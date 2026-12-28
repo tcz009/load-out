@@ -2,589 +2,589 @@
  "terry-hello": {
   "person": "terry",
   "words": "Alright, mate? Good to see you. Grab your gloves!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-hello.m4a",
+  "seconds": 3.03,
+  "sha256": "125bcddd876ca7151edca9d5908a80b67d511c2807090fd9e05040fcf4dd0f2e"
  },
  "terry-start": {
   "person": "terry",
   "words": "Right, heavy end or light end? Too late, I've got the light end!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-start.m4a",
+  "seconds": 4.39,
+  "sha256": "f67f937018d8d2e49e1313fe8baeecfc307bb369b934493910b43fb79f1d557b"
  },
  "terry-well-done": {
   "person": "terry",
   "words": "Now that is lovely. I'd put my name to that. I might, actually!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-well-done.m4a",
+  "seconds": 4.01,
+  "sha256": "225059003e01542c05a9f940df091c1d48243d30c04e7b996d5ac2f8202b1d24"
  },
  "terry-careful": {
   "person": "terry",
   "words": "Whoa, whoa, whoa! Slow down, you'll have my toes off!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-careful.m4a",
+  "seconds": 3.84,
+  "sha256": "357bc47c449d5da09ae60bfffb2896c5e7dfb24614f2eec25e7b374dcb3f211f"
  },
  "terry-waiting": {
   "person": "terry",
   "words": "My tea's gone cold waiting for this. That's two today!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-waiting.m4a",
+  "seconds": 4.22,
+  "sha256": "333798580eb14dc894a149a1464e859da955c6088c217c79cb741e41a404b292"
  },
  "terry-finish": {
   "person": "terry",
   "words": "Job done! Last one to the tea hut's buying!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "terry-finish.m4a",
+  "seconds": 3.03,
+  "sha256": "60a47c98f9b2abbb79a05caf1f584670646bb486547a3ca7e3a2b3d9279cebb5"
  },
  "rosa-hello": {
   "person": "rosa",
   "words": "Hello, lovely! You look like you need a cup of tea!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-hello.m4a",
+  "seconds": 3.2,
+  "sha256": "dde3b8d300b7447bddfa5af7296533bed877aff7f382a46f610ff4c1767a37aa"
  },
  "rosa-start": {
   "person": "rosa",
   "words": "Right, let's get this bar open. They're thirsty out there!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-start.m4a",
+  "seconds": 4.05,
+  "sha256": "c6912b92e9acb7914d63dc376b58b8e9f2f0f4f633328af237421bc01188d19e"
  },
  "rosa-well-done": {
   "person": "rosa",
   "words": "Oh, you're a star! There's a lemonade here with your name on it!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-well-done.m4a",
+  "seconds": 3.8,
+  "sha256": "d58f14b9e3f38555576e747e9229b0c083c7592559bd41ea6e16d8c97b9704e1"
  },
  "rosa-careful": {
   "person": "rosa",
   "words": "Mind the glasses! I've only just stacked those!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-careful.m4a",
+  "seconds": 3.2,
+  "sha256": "6877701db238604d97757bf479d5a3ed0b6f332b1e52cc149533b69b26779237"
  },
  "rosa-waiting": {
   "person": "rosa",
   "words": "Two hundred cups and one pair of hands. Fancy helping?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-waiting.m4a",
+  "seconds": 3.54,
+  "sha256": "a32f17e95640f95754fcf7b2f7073225e270fa30889fccbceb18ae84748c81e9"
  },
  "rosa-finish": {
   "person": "rosa",
   "words": "That's last orders, everyone! Cups in the bin, not on my bar!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rosa-finish.m4a",
+  "seconds": 3.67,
+  "sha256": "a73444abb7eeff4d1b5dc4c1b0deb454010184bfc0327cd95be7de9f5ea3e8aa"
  },
  "jake-hello": {
   "person": "jake",
   "words": "Alright, boss? I was here first, yeah? Write that down!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-hello.m4a",
+  "seconds": 3.58,
+  "sha256": "6b81f6becef910d8959a87210e34ff6837d8c2b455bf981b6fac0d13d691b154"
  },
  "jake-start": {
   "person": "jake",
   "words": "Watch and learn, yeah? I've got this. Probably!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-start.m4a",
+  "seconds": 3.97,
+  "sha256": "511b23d3b03727dc19232880b7bb9dbde29f1e3775b8a431c9943a04ac0f763f"
  },
  "jake-well-done": {
   "person": "jake",
   "words": "Oh, that's cold! That is so cold! Did you see that?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-well-done.m4a",
+  "seconds": 4.35,
+  "sha256": "83a4216d1e11519a1c956a427a882c3ee5bd5435e1a06f13b670d0013d6f168b"
  },
  "jake-careful": {
   "person": "jake",
   "words": "Nah, nah, nah! That wasn't me! It was like that already!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-careful.m4a",
+  "seconds": 4.14,
+  "sha256": "6fc4169f7fae9ecb3621ce6f00b8e6648946ebfae70f7d475709f123405453c3"
  },
  "jake-waiting": {
   "person": "jake",
   "words": "Is it lunch yet? I've already eaten mine. I need another one!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-waiting.m4a",
+  "seconds": 3.8,
+  "sha256": "a187b36a2ea745e8baf1d7308939d472365f12d4cc47e4190bd6e0dc380f27ce"
  },
  "jake-finish": {
   "person": "jake",
   "words": "We smashed that! Somebody tell my mum!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "jake-finish.m4a",
+  "seconds": 2.86,
+  "sha256": "58e45d71b885f0185b61a7a16432a4f2e7104e09cf770a7f44a1011ab72550fd"
  },
  "maya-hello": {
   "person": "maya",
   "words": "You're here, and you're early. I like you already!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "maya-hello.m4a",
+  "seconds": 3.16,
+  "sha256": "10e6e39c443ddfb37206ec2085898e90fb605871dc06d13b42b350d962046582"
  },
  "maya-start": {
   "person": "maya",
   "words": "Stand by, everyone. Deep breath. And... go!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "maya-start.m4a",
+  "seconds": 4.74,
+  "sha256": "fc538bfd773b4aea4c2c291200fce6cd8506ea8e89a833db767c6f297715c465"
  },
  "maya-well-done": {
   "person": "maya",
   "words": "Beautiful! That's going in my notes. The good notes!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "maya-well-done.m4a",
+  "seconds": 3.5,
+  "sha256": "0608f5eeab18a356070f0b5d4a5d02926ce12f136fad85475888592d6e60d117"
  },
  "maya-careful": {
   "person": "maya",
   "words": "Stop there, please! Nobody moves until I say so!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "maya-careful.m4a",
+  "seconds": 3.63,
+  "sha256": "a5d147dbce5195d536179fdd6bad87bdc4b23f5cde8bdf281facdbb49077f191"
  },
  "maya-waiting": {
   "person": "maya",
-  "words": "We're two minutes behind, and I can feel every one of them!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Two minutes late! And I can feel every one of them!",
+  "file": "maya-waiting.m4a",
+  "seconds": 3.11,
+  "sha256": "b51c5deb69659f441495a4cd628d09ff160667cdce2023f632b4b33a9010fd70"
  },
  "maya-finish": {
   "person": "maya",
   "words": "And that's the show! I'm not crying, you're crying. Brilliant work!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "maya-finish.m4a",
+  "seconds": 4.52,
+  "sha256": "079e7a12279028a776839f520a6e9085d13cde712c55e274080b5d6485b51a47"
  },
  "lee-hello": {
   "person": "lee",
   "words": "Evening. Pass, please. Lovely, in you go.",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "lee-hello.m4a",
+  "seconds": 5.16,
+  "sha256": "bee442070a607c1b216a2bac939fd7df3a2aedfb2ff2de7f3450ffdaa38530dd"
  },
  "lee-start": {
   "person": "lee",
-  "words": "Gates are opening. Walk, don't run. The stage isn't going anywhere!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "The gates are open! Walk, don't run. The stage isn't going anywhere!",
+  "file": "lee-start.m4a",
+  "seconds": 4.39,
+  "sha256": "d23f9b44b0275fbedc57f3eda68d75f7a261a7e53e5f891b9b4f6ddd6861509f"
  },
  "lee-well-done": {
   "person": "lee",
   "words": "Very tidy, that. I almost smiled!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "lee-well-done.m4a",
+  "seconds": 2.39,
+  "sha256": "63068b0e44f88d54610c0d1a428efa1cf905e443ba25c9dde4fcab623a2c6814"
  },
  "lee-careful": {
   "person": "lee",
   "words": "Not that way, please! And I don't care who your cousin is!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "lee-careful.m4a",
+  "seconds": 3.41,
+  "sha256": "1fca413916b3196f55c649bbdc54422347c98ad38d47d1852a6ede8406bc52a9"
  },
  "lee-waiting": {
   "person": "lee",
-  "words": "Quiet tonight. I've counted that fence four times!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Nice and quiet tonight. I've checked that fence twice already!",
+  "file": "lee-waiting.m4a",
+  "seconds": 3.84,
+  "sha256": "cd8fd164ad3930ddf3b0db1cbb099512513eb7ca9567b75580ee24d6fbb878a8"
  },
  "lee-finish": {
   "person": "lee",
   "words": "That's everyone out. Safe journey home, folks!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "lee-finish.m4a",
+  "seconds": 2.94,
+  "sha256": "61b9c070fbcd4197568740aef1dc973f7ad424e5b19cd50db872425f24d5faa6"
  },
  "sam-hello": {
   "person": "sam",
   "words": "Ah, there you are! Hat, boots, vest. Very good!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sam-hello.m4a",
+  "seconds": 3.54,
+  "sha256": "a9e05a40d2af8852eb884a36cc97c623e494fc3ca5dcf474be2f64d034a68aaa"
  },
  "sam-start": {
   "person": "sam",
   "words": "Before we start, has everybody read the plan? Anybody?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sam-start.m4a",
+  "seconds": 3.71,
+  "sha256": "4aa5ad17ca570b4d1e2c3a4162124d4d33d64a2748df25a9c16d94c8faf41f2b"
  },
  "sam-well-done": {
   "person": "sam",
-  "words": "Well, I must say, that was perfectly safe. I'm thrilled!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Well, I must say, that was perfectly safe. I am thrilled!",
+  "file": "sam-well-done.m4a",
+  "seconds": 3.71,
+  "sha256": "41815b54afc1ee9f6ea0a9470ec84a9e91ee6d5261ab88239a548ea10a9d04ee"
  },
  "sam-careful": {
   "person": "sam",
   "words": "Excuse me! Not like that! I made a poster about this!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sam-careful.m4a",
+  "seconds": 3.67,
+  "sha256": "c869be778bec9fa5a70145828c8d62b8dbe5ad343b367635ea0d3e060714f15c"
  },
  "sam-waiting": {
   "person": "sam",
   "words": "I've got a form for that. I've got a form for everything!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sam-waiting.m4a",
+  "seconds": 3.71,
+  "sha256": "0487c2ff786a651a7ccd6fb826b93fd6217d28a9355adba2085086c44bf0bfb2"
  },
  "sam-finish": {
   "person": "sam",
   "words": "No accidents all day! I might even loosen my tie!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sam-finish.m4a",
+  "seconds": 3.75,
+  "sha256": "ffb50134e4c2ec2187fa1f98d74671a54708fcee0c08050683aff28b7ae8db3b"
  },
  "colin-hello": {
   "person": "colin",
-  "words": "Here I am! One full truck, and I only got lost twice!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Here I am! One full truck, and I only took two wrong turns!",
+  "file": "colin-hello.m4a",
+  "seconds": 3.75,
+  "sha256": "2d06cf8b8109eeb2d34fdf49d6d9bc150153ba09113a31847eac99e3897eb1db"
  },
  "colin-start": {
   "person": "colin",
   "words": "Back doors are open. Mind yourselves, it's heavy!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "colin-start.m4a",
+  "seconds": 3.07,
+  "sha256": "d870f4f55e25726d76e0a5febb7303aa4e5c52fd11036303943fbec6cf9caa62"
  },
  "colin-well-done": {
   "person": "colin",
   "words": "That's the way! You can come and pack my shed next!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "colin-well-done.m4a",
+  "seconds": 2.6,
+  "sha256": "4509524ef6f4181cd2083f4d4414b8134216a37528ecb340d442a9d40b58ef8e"
  },
  "colin-careful": {
   "person": "colin",
   "words": "Easy, easy! I've got to drive that home, you know!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "colin-careful.m4a",
+  "seconds": 3.03,
+  "sha256": "5de1467fb9cf5a6444d23d75d4a460eeba0cd981bae78902b1eac13e8946fd9d"
  },
  "colin-waiting": {
   "person": "colin",
-  "words": "Take your time. I've got a flask and a crossword!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Take your time. I've got a hot flask and a good book!",
+  "file": "colin-waiting.m4a",
+  "seconds": 2.86,
+  "sha256": "6353d8691dcbe75a4b52716d258acbb7810cfdff75da5528880189065907c4c8"
  },
  "colin-finish": {
   "person": "colin",
   "words": "All empty! She'll feel light as a feather going home!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "colin-finish.m4a",
+  "seconds": 3.07,
+  "sha256": "e92025d144d8c31298e6c760323ce48e7379d90fc21b9157cb26c836e87a9382"
  },
  "mick-hello": {
   "person": "mick",
-  "words": "Hello, young'un! Come to see how it's done?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Hello, youngster! Come to see how it's done?",
+  "file": "mick-hello.m4a",
+  "seconds": 2.39,
+  "sha256": "91ceb96b122300388dae69ff8cb058a453f8fe61023265cbb8ec9f78788d962d"
  },
  "mick-start": {
   "person": "mick",
   "words": "Forty years, and I still love this bit. Off we go, then!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "mick-start.m4a",
+  "seconds": 3.5,
+  "sha256": "ba7032b9ea55cd7be7a48df9aa215f7b56f454916951bc8584117b43860e35a4"
  },
  "mick-well-done": {
   "person": "mick",
   "words": "Very smooth! I'd nearly let you drive mine. Nearly!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "mick-well-done.m4a",
+  "seconds": 3.97,
+  "sha256": "276114d13aa398216c9811e0574c64fe606a5422f92db5402221db47e6a77077"
  },
  "mick-careful": {
   "person": "mick",
   "words": "Steady on! She's a forklift, not a racing car!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "mick-careful.m4a",
+  "seconds": 2.99,
+  "sha256": "36ad2a1e728a4d4a26f76402d78aa62a88b132d7b539f0a2e02f2c436c320711"
  },
  "mick-waiting": {
   "person": "mick",
   "words": "I've had sandwiches older than you, you know!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "mick-waiting.m4a",
+  "seconds": 2.3,
+  "sha256": "456a569cb02cf7fcf3ff8079616b12bbbcf950b3104a84eee0b87bec4c8d8709"
  },
  "mick-finish": {
   "person": "mick",
-  "words": "Keys are back on the hook. Good day's work, that!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "The keys are back on the hook. That's a good day's work!",
+  "file": "mick-finish.m4a",
+  "seconds": 3.16,
+  "sha256": "318d776391c5d799cd1d22df68a62f420983c7afaffcf98db1e8d7bbfb649c26"
  },
  "steward-hello": {
   "person": "steward",
   "words": "Hello, sweetheart! Have you got your ticket?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "steward-hello.m4a",
+  "seconds": 2.52,
+  "sha256": "77490edec2356c248cfa68249b8d315b517075d395a26a25c8e7ebe9a7cef413"
  },
  "steward-start": {
   "person": "steward",
-  "words": "Here they come! Whistle ready, best smile on!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Here they come! I've got my whistle, and my best smile!",
+  "file": "steward-start.m4a",
+  "seconds": 3.41,
+  "sha256": "1e061b02c2f884bcc4c50732f3fd3021ad8bd265c2493f1c822e206a2df04140"
  },
  "steward-well-done": {
   "person": "steward",
   "words": "Oh, aren't you clever! Have a boiled sweet!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "steward-well-done.m4a",
+  "seconds": 2.77,
+  "sha256": "019fde8dc4393d516bfc4bc0fb315ceb969d6760f5ff773c525d4477365b41c7"
  },
  "steward-careful": {
   "person": "steward",
   "words": "Oi! No climbing on that! I can see you!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "steward-careful.m4a",
+  "seconds": 3.24,
+  "sha256": "42c1e0aab755c2baef18b2c1bfcc7edd25df70aeaf711081fa1d5ac46293e0b8"
  },
  "steward-waiting": {
   "person": "steward",
   "words": "My feet are killing me, but I wouldn't miss this!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "steward-waiting.m4a",
+  "seconds": 2.86,
+  "sha256": "6501c103079a9f22ef1e6d72b5790ed906df72691ad119c02af1697139d81fa3"
  },
  "steward-finish": {
   "person": "steward",
   "words": "Mind how you go, my loves! Take your rubbish with you!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "steward-finish.m4a",
+  "seconds": 3.03,
+  "sha256": "b0d8ca8bf7d8224cff9a844e0880cf25c8dc797d77a5f58aa588e5e9f8461831"
  },
  "dj-hello": {
   "person": "dj",
   "words": "Hey, hey! Is this thing on? Good, because I'm not quiet!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-hello.m4a",
+  "seconds": 3.46,
+  "sha256": "7b2bcabcde662fc661caa0e9eed6250453e203ef07d3f13e2e8f5370c1eae2f6"
  },
  "dj-start": {
   "person": "dj",
   "words": "Here we go! If you know it, sing it! If you don't, sing louder!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-start.m4a",
+  "seconds": 4.01,
+  "sha256": "e31bf7660ab485845dd7b972208a0ec76ad9544674a35806a4bb90d79cab1db3"
  },
  "dj-well-done": {
   "person": "dj",
   "words": "Yes! I'm putting your name in a song for that!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-well-done.m4a",
+  "seconds": 2.6,
+  "sha256": "18f4595aab8752201d0b8dbd0d8446da468c41ff796bab48700a7c42060404f3"
  },
  "dj-careful": {
   "person": "dj",
   "words": "Whoa! Who turned my speakers off?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-careful.m4a",
+  "seconds": 2.56,
+  "sha256": "46b5480d4e1e3e8e0a2ea47e346d250a2c8d527c70e1d53e27df3114aa74102f"
  },
  "dj-waiting": {
   "person": "dj",
   "words": "Come on, London! I can hear my own wellies squeaking!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-waiting.m4a",
+  "seconds": 3.03,
+  "sha256": "1113eb91a55e44d2fd45f176c82e67ea6ee651c1e558ac549c00e2f38a4348ee"
  },
  "dj-finish": {
   "person": "dj",
   "words": "You've been amazing! Get home safe, and drink some water!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "dj-finish.m4a",
+  "seconds": 3.58,
+  "sha256": "0e7a5b87d1811d382acca3fb9655003c47c257e692f587a61a8f34d046e8953c"
  },
  "medic-hello": {
   "person": "medic",
   "words": "Hi there! Nothing broken? Good, let's keep it that way!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-hello.m4a",
+  "seconds": 3.58,
+  "sha256": "ddfbf08a829e27205e0eb7eb621aba3bccfb01066033e74a046ff3a89a2cdc32"
  },
  "medic-start": {
   "person": "medic",
   "words": "First aid's open, everyone. Let's hope it's a quiet one!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-start.m4a",
+  "seconds": 3.41,
+  "sha256": "02ec453350dc629c69e6daa814608b2ee068adeee5c7f9df98b1e19104fffcb0"
  },
  "medic-well-done": {
   "person": "medic",
   "words": "Brilliant! You get a sticker. I don't give those to everyone!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-well-done.m4a",
+  "seconds": 3.37,
+  "sha256": "7404496821f813aff7b957369a27f215e52df6424175a6f6a9f48a7a5f8d65e1"
  },
  "medic-careful": {
   "person": "medic",
   "words": "Careful, please! I've only got so many plasters!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-careful.m4a",
+  "seconds": 3.29,
+  "sha256": "54652c4b5a6b9f1b90e5099524efae8d5718cd26f7f6869453ba8cffaf8f334b"
  },
  "medic-waiting": {
   "person": "medic",
   "words": "Have you had some water? A proper sip. I'm watching!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-waiting.m4a",
+  "seconds": 3.71,
+  "sha256": "0dc0fb9ebee7cb9d82df3c544f06452a4c27ad80fc05553d6783ed08a4e13941"
  },
  "medic-finish": {
   "person": "medic",
   "words": "Nobody hurt all day. That's my favourite kind of show!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "medic-finish.m4a",
+  "seconds": 3.41,
+  "sha256": "a5287f199553b90061ee641d90dacbea0a2b80bf3b2292198736c643aa966c6a"
  },
  "rigger-hello": {
   "person": "rigger",
   "words": "Alright? I'm off up there. Don't miss me too much!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rigger-hello.m4a",
+  "seconds": 3.54,
+  "sha256": "f9abc6228c80f01f9fda5832a448e581ae11751507ff7bf754be5aab28c09451"
  },
  "rigger-start": {
   "person": "rigger",
-  "words": "Clipped on, checked twice. Going up!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "words": "Harness on, and checked it twice. Going up!",
+  "file": "rigger-start.m4a",
+  "seconds": 3.75,
+  "sha256": "36a854db0892025d5aea3a31fd074572016e4357505080813898f946d5c45bc4"
  },
  "rigger-well-done": {
   "person": "rigger",
   "words": "Ooh, that's hanging lovely! Look at it!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rigger-well-done.m4a",
+  "seconds": 2.65,
+  "sha256": "ba965674c904f5cbab71e339d19d3c1d3118188c7bacca82bed374dd98f6ca45"
  },
  "rigger-careful": {
   "person": "rigger",
   "words": "Heads up below! Keep clear, please!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rigger-careful.m4a",
+  "seconds": 2.35,
+  "sha256": "9fa7d8f04c3e06bae050ba96717cf0368d90df3d4a8be9b528a74dea0f8266a5"
  },
  "rigger-waiting": {
   "person": "rigger",
   "words": "Best view in London, this! And nobody can reach me!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rigger-waiting.m4a",
+  "seconds": 3.75,
+  "sha256": "fe9cf29de118c7bba4b75a98fc266696fc1b1347900d718d37e675ec55cbaa86"
  },
  "rigger-finish": {
   "person": "rigger",
   "words": "All done up top. Now, where's my bacon roll?",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "rigger-finish.m4a",
+  "seconds": 3.71,
+  "sha256": "471dbe1973b14ecd0be1dc49d215c4fa6cae7ce1f7d66936f32670c2833bbe2b"
  },
  "pyro-hello": {
   "person": "pyro",
   "words": "You came! Good. You're going to want to look up!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-hello.m4a",
+  "seconds": 3.2,
+  "sha256": "1175ac5769756f8aa363dbb62cbacae588d3aa43e702472022b2ac0062c07548"
  },
  "pyro-start": {
   "person": "pyro",
   "words": "Everybody back behind the line, please. Thank you!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-start.m4a",
+  "seconds": 2.94,
+  "sha256": "a703989b126d007fa130ee641870643efd92090f2fb5e831850561be5e085e5d"
  },
  "pyro-well-done": {
   "person": "pyro",
   "words": "Did you see that gold? I've waited all year for that gold!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-well-done.m4a",
+  "seconds": 3.07,
+  "sha256": "83011db3355b5b7a7cdd185036dbb666ae367d87d3aa6ae2e7a9404817dd7a77"
  },
  "pyro-careful": {
   "person": "pyro",
   "words": "No, no, no! Nobody goes near my boxes!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-careful.m4a",
+  "seconds": 2.9,
+  "sha256": "4f63a62320d769c9e01c65b7057d95c36fab857190e0e4ed3532ae96ed5544aa"
  },
  "pyro-waiting": {
   "person": "pyro",
   "words": "Not yet. Not yet. Ooh, I do love this bit!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-waiting.m4a",
+  "seconds": 3.37,
+  "sha256": "f3dee6b87c3e3f72b3c452b269d5c4ae583dd883dc7c5d85ebf2949e175bf0b2"
  },
  "pyro-finish": {
   "person": "pyro",
   "words": "And that, everybody, is how you say goodnight!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "pyro-finish.m4a",
+  "seconds": 2.99,
+  "sha256": "3b13a982928cbaade4dc69f4b19057f24a9c7eac8df5933b783e00900f9fb10f"
  },
  "sound-hello": {
   "person": "sound",
   "words": "Alright? Come in, just don't touch anything!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-hello.m4a",
+  "seconds": 2.86,
+  "sha256": "dd67b6e69e6328da182bbd3dbb3e63693dd4eb88b530cdc488d05ac8d1c8061b"
  },
  "sound-start": {
   "person": "sound",
   "words": "Check, check. Lovely. Now nobody breathe on it!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-start.m4a",
+  "seconds": 3.8,
+  "sha256": "eaeac3636c954bcbeef21c03ad39ef8fe59cb1a67d386d4d692da56afa8ecf88"
  },
  "sound-well-done": {
   "person": "sound",
   "words": "Hear that? No, exactly. No buzz at all. Beautiful!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-well-done.m4a",
+  "seconds": 4.1,
+  "sha256": "114599fa720162abb6ab89fd01f5628b614a345cbe604d208a008b00fb8a9cfe"
  },
  "sound-careful": {
   "person": "sound",
   "words": "Whoa, what's that buzzing? That's not me!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-careful.m4a",
+  "seconds": 2.35,
+  "sha256": "b908a3dd2894eb54255e6add9c1ea02ae9f0f45aff17db4be450cae73b6b6ba8"
  },
  "sound-waiting": {
   "person": "sound",
   "words": "Give me five minutes. Alright, ten!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-waiting.m4a",
+  "seconds": 2.39,
+  "sha256": "f27289263182ee359d22d9a4311ca23ac69509bdc0bae75870a29e1821b3eeda"
  },
  "sound-finish": {
   "person": "sound",
   "words": "Faders down. Lovely gig, everyone!",
-  "file": null,
-  "seconds": null,
-  "sha256": null
+  "file": "sound-finish.m4a",
+  "seconds": 2.56,
+  "sha256": "65a105cbf1ec3d04cc5ffa7444b1379f2372fa6d09be166574c75cd2a23abc43"
  }
 }

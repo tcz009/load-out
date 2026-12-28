@@ -14,7 +14,8 @@ Terry was the first. The person is one skin with bones, laid over the plain work
 
 8. `node talk.mjs NAME OUT.mp4 SOUND...` films them talking, close up and then at the job's distance, with sound. Swap the sounds to try another voice, or NAME to try another person. The words come from `crew-voices.json` by file name, or write `file.m4a=The words said.` The end of the file name (hello, well-done, careful...) sets how the face acts it. `OUT-mouths.jpg` has every mouth shape in order, and it prints how closely the lips met on each m, b and p.
 
-9. `node heard.mjs OUT FOLDER_OF_RECORDINGS NAME` lends the recordings to the real job for one run and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
+9. `node heard.mjs OUT NAME` plays the real job with the game's own recordings and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
+10. `node cones.mjs OUT.mp4 NAME STEPS` films them walking up, setting kit down and leaving, from the front and then the side at normal speed, and prints the fastest turn, how far each boot swings and lifts, how far a boot points away from the body, and any slide. A job moves and poses its people only through `planWalk` and `CrewPose` in `src/render/crew-steps.ts`: a facing set in one frame is what makes a leg kick out.
 
 Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound is really heard in the recording (`speech-align.ts`) and played on the crew face (`crew-talk.ts`).
 

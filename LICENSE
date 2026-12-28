@@ -14,3 +14,10 @@ Third-party motion data: the walk of Jim and the 3D crew is adapted from "The 10
 (https://www.ianxmason.com/100style/), used under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). Changes: a few strides and one stop were
 averaged and fitted to Jim's own skeleton and feet, then to each crew member's.
+
+Third-party voice material: the crew's voices (everyone but Jim) are computer-made with Kyutai
+Pocket TTS (https://huggingface.co/kyutai/pocket-tts), used under CC BY 4.0. Most are based on
+recordings from the CSTR VCTK Corpus by Junichi Yamagishi, Christophe Veaux and Kirsten
+MacDonald, University of Edinburgh (https://datashare.ed.ac.uk/handle/10283/3443), used under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: new lines spoken in those
+voices, then levelled and trimmed. No endorsement by the people recorded is implied.

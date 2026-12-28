@@ -1,13 +1,9 @@
-// The real job with one person's recordings lent to it for this run only: does the right mouth move, in time, and stay shut with the sound off?
+// The real job with the game's own recordings: does the right mouth move, in time, and stay shut with the sound off?
 // Also the words on a phone held sideways, and the lighter figure beside the full one. Nothing is copied into the game.
-// node heard.mjs OUTDIR FOLDER_OF_RECORDINGS [person]
-import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync } from 'node:fs'; import { join } from 'node:path'; import { openCarPark } from './job.mjs';
-const [out, folder, person = 'terry'] = process.argv.slice(2), data = new URL('../../src/game/audio-data/crew-voices.json', import.meta.url); mkdirSync(out, { recursive: true });
-const lines = JSON.parse(readFileSync(data)); let lent = 0; for (const [id, l] of Object.entries(lines)) { const file = join(folder, id + '.m4a'); if (l.person === person && existsSync(file)) { lent++; Object.assign(l, { file: id + '.m4a', seconds: 3, sha256: createHash('sha256').update(readFileSync(file)).digest('hex') }); } } console.log('lent', lent, 'recordings');
-const { page, close } = await openCarPark(join(out, '.vite-heard'), 4199, async (page) => {
-  await page.route(/audio-data\/crew-voices\.json/, (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${JSON.stringify(lines)};` }));
-  await page.route(/\/audio\/packs\/crew\//, (r) => r.fulfill({ contentType: 'audio/mp4', headers: { 'accept-ranges': 'none' }, body: readFileSync(join(folder, new URL(r.request().url()).pathname.split('/').pop())) }));
-});
+// node heard.mjs OUTDIR [person]
+import { mkdirSync } from 'node:fs'; import { join } from 'node:path'; import { openCarPark } from './job.mjs';
+const [out, person = 'terry'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const { page, close } = await openCarPark(join(out, '.vite-heard'), 4199);
 const shot = (name) => page.screenshot({ path: `${out}/heard-${name}.jpg`, type: 'jpeg', quality: 90 });
 try {
   // Every frame: whose line, where in it, how loud, and what the mouth does.
