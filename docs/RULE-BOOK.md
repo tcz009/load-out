@@ -74,6 +74,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
+48. **Cable can be pulled from either end.** Neither end is the wrong one, so the player picks. (28 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Markers go down on the ground before any drone does. (28 Dec 2026)
