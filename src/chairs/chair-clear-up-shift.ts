@@ -27,7 +27,7 @@ export class ChairClearUpShift{
  readonly root:HTMLElement;
  private save:ChairSave;private job:ChairJob;private hand:ChairHand|null=null;private assistOn=false;
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.1,60);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private hall:ChairHall;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;
- private holding=false;private pointers=new Set<number>();private letting=false;/** a thumb that was already on the stick when a chair came up over the stack */private stale=false;private wasLooking=false;private fresh=false;private kept={yaw:0,pitch:0,zoom:1};
+ /** a tap over before the next picture still counts */private tapped=false;private holding=false;private pointers=new Set<number>();private letting=false;/** a thumb that was already on the stick when a chair came up over the stack */private stale=false;private wasLooking=false;private fresh=false;private kept={yaw:0,pitch:0,zoom:1};
  private above=false;private eye=V(0,5,10);private target=V(0,0,0);private up=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;/** which way the picture faces: 0 towards the stage, half a turn towards the doors */private face=0;private grip=.004;
  private note='';private noteTime=0;private words='';private gauge='';private label='';private lastTurn=-1;private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private pick:1|2|3;private reduced:boolean;private calls=0;private tris=0;
  /** Seconds into the lights going off; below zero when it is not running. */
@@ -48,9 +48,9 @@ export class ChairClearUpShift{
   this.hall=new ChairHall(this.scene,art);host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // The one button is held, not pressed: finger, mouse, or the space bar.
-  const b=q<HTMLButtonElement>('.sl-clamp');b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);try{b.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
+  const b=q<HTMLButtonElement>('.sl-clamp');b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);this.tapped=true;try{b.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
   const off=(e:PointerEvent)=>{this.pointers.delete(e.pointerId);};for(const k of ['pointerup','pointercancel'] as const)window.addEventListener(k,off,{signal});b.addEventListener('lostpointercapture',off,{signal});
-  window.addEventListener('keydown',e=>{if(e.key!==' '||!this.active||(e.target as HTMLElement).tagName==='INPUT')return;const t=(e.target as HTMLElement).closest?.('button');if(t&&t!==b)return;e.preventDefault();if(!e.repeat){this.holding=true;this.manual();}},{signal});
+  window.addEventListener('keydown',e=>{if(e.key!==' '||!this.active||(e.target as HTMLElement).tagName==='INPUT')return;const t=(e.target as HTMLElement).closest?.('button');if(t&&t!==b)return;e.preventDefault();if(!e.repeat){this.holding=this.tapped=true;this.manual();}},{signal});
   window.addEventListener('keyup',e=>{if(e.key===' ')this.holding=false;},{signal});window.addEventListener('blur',()=>this.letGo(),{signal});document.addEventListener('visibilitychange',()=>this.letGo(),{signal});
   // Reading a chair over a stack, a finger down on the picture belongs to the chair, and no longer to the crew.
   this.renderer.domElement.addEventListener('pointerdown',()=>{if(this.job.aim)this.manual();},{signal});
@@ -70,7 +70,7 @@ export class ChairClearUpShift{
  private get stage(){return this.job.stages.find(s=>s.id===this.job.h.stage)!;}
  private get facing(){return this.face+(this.job.aim?0:this.controls.look.yaw);}
  private keep(){try{this.save.hall=this.job.h;localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch{/* storage full or private: play on */}}
- private letGo(){this.holding=false;this.pointers.clear();}
+ private letGo(){this.holding=this.tapped=false;this.pointers.clear();}
  private manual(){if(this.assistOn){this.crewOff();this.say('You have it.',1.6);this.hud();}}
  private crewOff(){this.assistOn=false;this.hand=null;}
  private say(t:string,s=3){this.note=t;this.noteTime=s;}
@@ -103,10 +103,10 @@ export class ChairClearUpShift{
   if(!this.active)return;const j=this.job,had=!!j.aim,raw=this.controls.read(),looking=this.controls.looking;let input:Input;
   if(this.assistOn){this.hand??=new ChairHand();input=this.hand.next(dt,j);if(this.hand.lost){this.crewOff();this.quick=0;this.root.querySelector('.cc-cut')!.classList.add('on');return;}}
   else{
-   const push=Math.hypot(raw.steer,raw.throttle);if(push<.15)this.stale=false;const w=this.across(raw.steer,raw.throttle,this.facing);input={x:this.stale?0:w.x,z:this.stale?0:w.z,act:this.holding||this.pointers.size>0,letGo:this.letting};
+   const push=Math.hypot(raw.steer,raw.throttle);if(push<.15)this.stale=false;const w=this.across(raw.steer,raw.throttle,this.facing);input={x:this.stale?0:w.x,z:this.stale?0:w.z,act:this.holding||this.pointers.size>0||this.tapped,letGo:this.letting};
    if(had){const l=this.controls.look,d=this.across(-l.yaw/.006*this.grip,-l.pitch/.003*this.grip,this.face);if(looking&&!this.wasLooking)this.fresh=true;if(this.fresh){input.dx=d.x;input.dz=d.z;if(!looking&&this.wasLooking)input.release=true;}this.controls.look={yaw:0,pitch:0,zoom:1};}
   }
-  this.letting=false;this.wasLooking=looking;j.step(dt,input);
+  this.letting=this.tapped=false;this.wasLooking=looking;j.step(dt,input);
   if(!had&&j.aim){this.stale=true;this.fresh=false;this.kept={...this.controls.look};this.controls.look={yaw:0,pitch:0,zoom:1};this.yard('kit.velcro',.12,1.7);}else if(had&&!j.aim){this.stale=true;this.controls.look={...this.kept};}
   this.hear();
   if(j.h.stage==='count'&&j.h.short)this.shortFor+=dt;if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}

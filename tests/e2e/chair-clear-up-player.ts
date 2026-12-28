@@ -45,7 +45,7 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
    const i=brain.next(dt,j),face=s.face,right=i.x*Math.cos(face)-i.z*Math.sin(face),up=-i.x*Math.sin(face)-i.z*Math.cos(face);
    if(o.keys){
     if(i.letGo){await p.hold([]);await page.keyboard.press('h');}
-    else if(s.aim&&s.aim.drop<0){const e=j.off(),d=Math.hypot(e.x,e.z);await p.hold([]);if(d<.045||d<.12&&p.span>.09)await page.keyboard.press(' ',{delay:60});else{const kx=e.x*Math.cos(face)-e.z*Math.sin(face),ky=-e.x*Math.sin(face)-e.z*Math.cos(face),k=Math.abs(kx)>Math.abs(ky)?kx>0?'a':'d':ky>0?'s':'w';await page.keyboard.press(k,{delay:clamp(Math.max(Math.abs(kx),Math.abs(ky))/.5*1000*.85,20,500)});}}
+    else if(s.aim&&s.aim.drop<0){const e=j.off(),d=Math.hypot(e.x,e.z);await p.hold([]);if(rest>0)rest--;else if(d<.045||d<.16&&p.span>.09){await page.keyboard.press(' ',{delay:60});rest=2;}else{rest=2;const kx=e.x*Math.cos(face)-e.z*Math.sin(face),ky=-e.x*Math.sin(face)-e.z*Math.cos(face),k=Math.abs(kx)>Math.abs(ky)?kx>0?'a':'d':ky>0?'s':'w';await page.keyboard.press(k,{delay:clamp(Math.max(Math.abs(kx),Math.abs(ky))/.5*1000*.85,20,500)});}}
     else if(i.act)await p.hold([' ']);
     else{const m=Math.hypot(right,up);await p.hold(m<.12?[]:[...right>m*.38?['d']:right<-m*.38?['a']:[],...up>m*.38?['w']:up<-m*.38?['s']:[]]);}
    }else if(i.letGo){await p.lift();const b=await p.box('[data-pt=horn]');if(b){await p.down('horn',b.cx,b.cy);await p.lift();}}
