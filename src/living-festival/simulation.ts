@@ -5,7 +5,7 @@ import {newManager,advanceManager,activeJob,assignManager,finishManagerJob,type 
 import {CREATIVE_BY_ID,itemFootprint,itemQuantity,partsFor,type CreativeDraft} from '../venues/creative-plan';
 import {seedVenue} from '../venues/venue-plan';
 import {cleaningKitItem} from '../festival/cleaning-kit';
-import {chooseCleaning,faceWork,finishCleaning,dropNear,parkVips,stepVips,SWEEP_TICKS,type CleanStep,type VipState} from './festival-life';
+import {chooseCleaning,faceWork,finishCleaning,dropNear,makeWay,parkVips,stepVips,SWEEP_TICKS,type CleanStep,type VipState} from './festival-life';
 import {dropLitter,newLitter,LITTER_KINDS,type LitterLedger} from './litter';
 import {entranceArticulates,type GatePulse} from '../festival/entrance-motion';
 export const STEP_SECONDS=.25, MAX_TICKS=1200;
@@ -16,7 +16,7 @@ export type LivingGate=GatePulse&{id:string;assetId:string;x:number;z:number;yaw
 export type AdmissionState={enabled:boolean;gates:LivingGate[]};
 export const ENTRANCE_CLOSE_TICK=780, GATE_PASS_TICKS=12;
 export type Destination={kind:'show'|'food'|'rest'|'patrol'|'entry'|'welfare'|'cleanup'|'waste'|'facilities'|'ride';label:string;cell:Cell;/** The middle of the item itself, for facing it. */at?:Cell};
-export type Person={id:string;name:string;role:string;kind:'crew'|'guest';x:number;z:number;heading:number;task:string;target:string;visits:number;cell:Cell;path:Cell[];dwell:number;progress:number;/** What they came for, so they turn to it. */face?:Cell;blockedTicks:number;managerJob?:string;managerReached?:boolean;admitted?:boolean;departed?:boolean;withdrawn?:boolean;gateIntent?:{id:string;direction:GateDirection};gatePass?:GatePass;guestExperience?:GuestExperience;experienceDestination?:Destination['kind'];clean?:CleanStep;/** Stepping off the kerb beside a car, before joining the walkable grid. */kerb?:Cell&{start:number}};
+export type Person={id:string;name:string;role:string;kind:'crew'|'guest';x:number;z:number;heading:number;task:string;target:string;visits:number;cell:Cell;path:Cell[];dwell:number;progress:number;/** What they came for, so they turn to it. */face?:Cell;blockedTicks:number;managerJob?:string;managerReached?:boolean;admitted?:boolean;departed?:boolean;withdrawn?:boolean;gateIntent?:{id:string;direction:GateDirection};gatePass?:GatePass;guestExperience?:GuestExperience;experienceDestination?:Destination['kind'];clean?:CleanStep;/** Moving over for a cleaner without giving up what they were doing. */aside?:true;/** Stepping off the kerb beside a car, before joining the walkable grid. */kerb?:Cell&{start:number}};
 export type CleaningLitter={x:number;z:number;round:'clean-sweep'|'clean-final';cleared:boolean};
 export type CleaningState={bins:number;skips:number;carts:number;litter:CleaningLitter[]};
 export type LivingState={ticks:number;people:Person[];destinations:Destination[];signature:string;seed:number;blocked:Set<string>;width:number;length:number;manager?:ManagerState;cleaning?:CleaningState;admission?:AdmissionState;experience?:{patrolRounds:number;stageChecks:number};litter?:LitterLedger;vip?:VipState;/** The finished festival keeps living for as long as it is watched. */endless?:true;/** Where a packed crowd that never moves lets things fall behind it. */crowdEdge?:Cell[];/** Height of matting or trackway underfoot, for drawing only. */floor?:(x:number,z:number)=>number};
@@ -210,7 +210,7 @@ function choose(s:LivingState,p:Person,job?:ManagerJob){
   p.path=path;p.target=dest.label;p.task=dest.kind==='cleanup'?s.litter?'Walking the litter round':'Checking litter round':dest.kind==='waste'?'Checking waste collection point':dest.kind==='patrol'?'Walking site rounds':dest.kind==='entry'?'Checking in':dest.kind==='food'?'Visiting food stand':dest.kind==='rest'?'Taking a break':p.kind==='guest'?'Watching the show':p.role==='Stage manager'?'Checking stage cue':p.role==='Safety officer'?'Virtual readiness check':'Checking production';
   p.dwell=path.length?0:8+(random(s.seed+p.visits+s.ticks)%8);p.progress=0;if(job){p.task=job.title;p.managerReached=path.length===0;if(p.managerReached)job.status='on-site';}return;
  }
- p.experienceDestination=undefined;p.target='';p.task=job?'Call queued · waiting for route':'Standing by · no route';p.dwell=12;if(job)p.managerReached=false;
+ p.experienceDestination=undefined;p.target='';p.task=job?'Call queued · waiting for route':'Standing by · no route';p.dwell=s.litter&&makeWay(s,p)?1:12;if(job)p.managerReached=false;
 }
 export function stepLiving(s:LivingState){
  if(s.ticks>=MAX_TICKS&&!s.endless)return;
@@ -231,10 +231,10 @@ export function stepLiving(s:LivingState){
    // A cell and an in-progress step are reserved until the actor arrives.
    // This prevents visible bodies merging or swapping through one another.
    if(p.progress===0&&reservedCells(s,p).has(key(n))){
-    if(++p.blockedTicks>=8){p.path=[];p.gateIntent=undefined;p.task='Waiting for space';p.dwell=2;p.blockedTicks=0;p.managerReached=false;p.experienceDestination=undefined;p.clean=undefined;if(guest)guest.activity=undefined;}continue;
+    if(++p.blockedTicks>=8){p.path=[];p.gateIntent=undefined;p.task='Waiting for space';p.dwell=2;p.blockedTicks=0;p.managerReached=false;p.experienceDestination=undefined;p.clean=undefined;p.aside=undefined;if(guest)guest.activity=undefined;}continue;
    }
    p.blockedTicks=0;p.heading=Math.atan2(n.x-p.cell.x,n.z-p.cell.z);p.progress=Math.min(1,p.progress+.25);p.x=p.cell.x+(n.x-p.cell.x)*p.progress;p.z=p.cell.z+(n.z-p.cell.z)*p.progress;
-   if(p.progress===1){p.cell=p.path.shift()!;p.progress=0;if(!p.path.length){if(guest?.activity){arriveGuest(guest,s.ticks);turnTo(p);p.dwell=0;continue;}if(p.clean){p.dwell=SWEEP_TICKS;p.managerReached=true;faceWork(p,job);continue;}p.dwell=p.gateIntent?1:8+(random(s.seed+s.ticks+p.visits)%12);if(job&&p.managerJob===job.id){p.managerReached=true;job.status='on-site';}}}
+   if(p.progress===1){p.cell=p.path.shift()!;p.progress=0;if(!p.path.length){if(p.aside){p.aside=undefined;turnTo(p);continue;}if(guest?.activity){arriveGuest(guest,s.ticks);turnTo(p);p.dwell=0;continue;}if(p.clean){p.dwell=SWEEP_TICKS;p.managerReached=true;faceWork(p,job);continue;}p.dwell=p.gateIntent?1:8+(random(s.seed+s.ticks+p.visits)%12);if(job&&p.managerJob===job.id){p.managerReached=true;job.status='on-site';}}}
   }else if(p.dwell>0){p.dwell--;if(!p.dwell){if(p.clean){finishCleaning(s,p,job);continue;}if(p.gateIntent&&startGatePass(s,p))continue;if(!guest)p.visits++;
    if(s.experience&&p.kind==='crew'&&p.experienceDestination){if(p.experienceDestination==='patrol'||p.experienceDestination==='entry')s.experience.patrolRounds++;if(p.experienceDestination==='show')s.experience.stageChecks++;p.experienceDestination=undefined;}
    if(job&&p.managerReached&&!litterLeft(s,p)){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}

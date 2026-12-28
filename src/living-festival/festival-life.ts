@@ -31,7 +31,7 @@ export function chooseCleaning(s:LivingState,p:Person,job?:ManagerJob){
  const bins=s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>away(a.cell,p.cell)-away(b.cell,p.cell));
  const empty=()=>bins.some(d=>go([d.cell,...neighbours(d.cell),...neighbours(d.cell).flatMap(neighbours)].filter(c=>spare(s,c)&&!busy.has(cellKey(c))),{kind:'empty',...(d.at??d.cell)},d.label,'Emptying the litter sack'));
  // Full, passing a bin with a worthwhile load, or a radio call that is running out of time.
- if(load>=SACK_MAX||job&&load&&(load>=8||job.deadline-s.ticks<150)||load>=5&&bins.length&&away(bins[0].cell,p.cell)<4.5)return empty();
+ if(load>=SACK_MAX||job&&load&&(load>=6||job.deadline-s.ticks<260)||load>=5&&bins.length&&away(bins[0].cell,p.cell)<4.5)return empty();
  // Pieces under someone's feet wait until that person has moved.
  let tried=0;
  for(const item of free){
@@ -40,6 +40,22 @@ export function chooseCleaning(s:LivingState,p:Person,job?:ManagerJob){
   if(go(cells,{kind:'sweep',x:item.x,z:item.z},'Dropped litter','Sweeping up litter')){item.by=p.id;return true;}
  }
  return load>0&&empty();
+}
+/** Penned in by people standing still: the nearest one with room behind steps
+ * over a cell, and the gap works its way back to the cleaner. */
+export function makeWay(s:LivingState,p:Person){
+ if(!isCleaner(p))return false;if(s.people.some(o=>o.aside))return true;
+ const bin=s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>away(a.cell,p.cell)-away(b.cell,p.cell))[0],busy=reservedCells(s,p);if(!bin)return false;
+ const standing=(c:Cell)=>s.people.find(o=>o.kind==='guest'&&!o.path.length&&!o.gatePass&&!o.gateIntent&&!o.departed&&!o.withdrawn&&cellKey(o.cell)===cellKey(c));
+ // Whoever is next to the cleaner on the way out, whether or not somebody working blocks the straight line.
+ const queue=neighbours(p.cell).sort((a,b)=>away(a,bin.cell)-away(b,bin.cell)),seen=new Set([...queue,p.cell].map(cellKey));
+ while(queue.length&&seen.size<120){
+  const c=queue.shift()!,who=standing(c);if(!who)continue;
+  for(const n of neighbours(c)){const k=cellKey(n);if(seen.has(k)||!spare(s,n))continue;seen.add(k);
+   if(!busy.has(k)){who.path=[n];who.progress=0;who.aside=true;return true;}
+   queue.push(n);}
+ }
+ return false;
 }
 export const SWEEP_TICKS=7;
 export function faceWork(p:Person,job?:ManagerJob){if(p.clean)p.heading=Math.atan2(p.clean.x-p.cell.x,p.clean.z-p.cell.z);if(job)job.status='on-site';}

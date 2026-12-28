@@ -38,8 +38,10 @@ test('a manager radio call sends the lead for one sack and finishes only when it
  expect(job.status).toBe('complete');expect(carried).toBeGreaterThan(0);expect(litterCounts(s.litter!).binned-before).toBeGreaterThanOrEqual(carried);
 });
 test('both cleaning calls always end with a full sack in the bin, and the park stays tidy',()=>{
- for(const seed of [42,7,99,1234]){const s=createLiving({...draft(),seed},true,true,true)!,lead=s.people.find(p=>p.role==='Cleaning lead')!;
-  for(let t=0,at=0;t<MAX_TICKS;t++){for(const j of s.manager!.jobs)if(j.role==='Cleaning lead'&&j.status==='open'){assignLiving(s,j.id,lead.id);at=litterCounts(s.litter!).binned;}
+ // The last one used to leave the lead penned in by the crowd at the stage for the rest of the show.
+ const busy:CreativeDraft['items']=[{key:1,assetId:'set-lounge',x:0,z:-12,angle:0,height:0},{key:2,assetId:'cleaning-litter-bin',x:-3,z:10,angle:0,height:0},{key:3,assetId:'cleaning-wheelie-bin',x:2,z:10,angle:0,height:0},{key:4,assetId:'cleaning-skip',x:-6,z:16,angle:0,height:0},{key:5,assetId:'cleaning-cart',x:-9,z:16,angle:0,height:0}];
+ for(const [seed,wait,items] of [[42,0,draft().items],[7,0,draft().items],[1234,60,draft().items],[118785,60,busy]] as const){const s=createLiving({...draft(),seed,items:[...items]},true,true,true)!,lead=s.people.find(p=>p.role==='Cleaning lead')!;
+  for(let t=0,at=0;t<MAX_TICKS;t++){for(const j of s.manager!.jobs)if(j.role==='Cleaning lead'&&j.status==='open'&&t>=j.release+wait){assignLiving(s,j.id,lead.id);at=litterCounts(s.litter!).binned;}
    const busy=s.manager!.jobs.find(j=>j.role==='Cleaning lead'&&(j.status==='assigned'||j.status==='on-site'));stepLiving(s);if(busy?.status==='complete')expect(litterCounts(s.litter!).binned).toBeGreaterThan(at);}
   expect(s.manager!.jobs.filter(j=>j.role==='Cleaning lead').map(j=>j.status)).toEqual(['complete','complete']);const c=honest(s);expect(c.ground).toBeLessThan(c.dropped*.6);}
 });
