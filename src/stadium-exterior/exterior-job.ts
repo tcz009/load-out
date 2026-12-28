@@ -5,6 +5,7 @@ import {BATCHES,TOTAL,crossingFor,SEGMENTS,IN_SEGMENTS,CHANGES,OUT_SEGMENTS,init
 import './exterior.css';
 import '../barrier/pit-team-shift.css';
 import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
+import type {ForkInput} from '../plant/forklift-motion';
 import {StationDrive,bayFor,approachFor,type StationSave} from './station-drive';
 import {RecoveryDrive,parkStation,readStation,saveStation,type RecoverySave} from './station-recovery';
 const DRIVE_KEY='loadout.stadium-first-delivery.v1';
@@ -26,7 +27,7 @@ export class ExteriorJob{
  private s:ExteriorState;
  private recovery:RecoverySave|null;
  private record=readExteriorRecord();private scene:ExteriorScene|null=null;
- private abort=new AbortController();private driveAbort:AbortController|null=null;private driveControls:DriveControls|null=null;private manual:StationDrive|null=null;private manualReady=false;private frame=0;private lastFrame=0;private lastSaved=0;private lastVehicle='';private batch:Batch|null=null;private count=2;private turn:Turn='along';private issue='';private loading=true;
+ private abort=new AbortController();private driveAbort:AbortController|null=null;private driveControls:DriveControls|null=null;private manual:StationDrive|null=null;private manualReady=false;private frame=0;private lastFrame=0;private clock=0;private lastSaved=0;private lastVehicle='';private batch:Batch|null=null;private count=2;private turn:Turn='along';private issue='';private loading=true;
  private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void){
   this.sound=new JobSound(audio);
@@ -70,20 +71,26 @@ export class ExteriorJob{
  }
  private tick=(now:number)=>{
   const d=this.manual,c=this.driveControls,scene=this.scene;if(!d||!c||!scene||this.abort.signal.aborted)return;
-  const dt=Math.min(.05,(now-this.lastFrame)/1000);this.lastFrame=now;
+  const dt=Math.max(0,Math.min(.3,(now-this.lastFrame)/1000));this.lastFrame=now;
   if(document.hidden){scene.stopManual();this.frame=requestAnimationFrame(this.tick);return;}
   const v=d.vehicle(this.s);if(v!==this.lastVehicle){c.clear();c.resetLook();this.lastVehicle=v;}
-  const enabled=d.canDrive(this.s,this.selectedTag()),input=enabled?c.read():{throttle:0,steer:0,lift:0};
   const priorStage=d instanceof RecoveryDrive?d.stage:null;
-  const action=d.step(this.s,this.selectedTag(),input,dt);
-  if(action)this.apply(action);
-  if(this.manual!==d)return; // completion disposed the rig and its animation loop
+  // Real time on slow frames too, as in the other yard jobs: several small
+  // steps, never slow motion. A frame ends early when something happens in it.
+  let enabled=false,input:ForkInput={throttle:0,steer:0,lift:0},action:Action|null=null,left=dt;
+  do{
+   const step=Math.min(1/40,left);left-=step;this.clock+=step;
+   enabled=d.canDrive(this.s,this.selectedTag());input=enabled?c.read():{throttle:0,steer:0,lift:0};
+   action=d.step(this.s,this.selectedTag(),input,step);
+   if(action)this.apply(action);
+   if(this.manual!==d)return; // completion disposed the rig and its animation loop
+  }while(left>1e-4&&!action&&!d.event&&d.vehicle(this.s)===v&&(!(d instanceof RecoveryDrive)||d.stage===priorStage));
   if(d instanceof RecoveryDrive){
    this.root.dataset.recovery=d.stage;
    if(!action&&priorStage!==d.stage)this.saveManual();
   }
   scene.manualFrame(d,this.s,input,dt,c.look,enabled);const after=d.vehicle(this.s);
-  this.root.dataset.manualVehicle=after;this.root.dataset.manualNative=scene.nativeManual;this.root.dataset.manualLoaded=String(d.loaded);this.root.dataset.manualCarrying=String(d.forklift.carrying);
+  this.root.dataset.clock=this.clock.toFixed(3);this.root.dataset.manualVehicle=after;this.root.dataset.manualNative=scene.nativeManual;this.root.dataset.manualLoaded=String(d.loaded);this.root.dataset.manualCarrying=String(d.forklift.carrying);
   this.root.dataset.manualPose=JSON.stringify({fork:d.forklift.pose,truck:d.truck,cargo:d.cargo,event:d.event,motion:d.motion,loaded:d.loaded,done:d.done,board:d.board,closing:d.closing,arrived:d.arrived,followGap:d.localGap,tip:d.forklift.tip,geometry:scene.manualGeometry,tag:d.activeTag,bay:bayFor(d.activeTag),approach:approachFor(d.activeTag),issue:d.issue,pocket:d.pocket(this.s),returning:d.returning,returnStage:d.returnStage,racks:d.racks});
   const status=this.root.querySelector<HTMLElement>('.sx-manual-status');if(status){const message=d.issue||d.prompt(this.s,this.selectedTag());status.classList.toggle('sx-blocked',!!d.issue);if(status.textContent!==message)status.textContent=message;}
   const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!d.canDrive(this.s,this.selectedTag());
