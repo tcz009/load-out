@@ -26,7 +26,7 @@ describe('Flooring Crew, by hand',()=>{
  it('is played right through with the same controls, in the real order',()=>{
   const j=start(),seen=whole(j);if(process.env.SHOW)console.log(seen.log.join('\n'),j.s.time,seen.near,seen.turn,score(j.s),j.s.mine,j.s.clean);
   expect(j.s.phase).toBe('result');expect(j.laid).toBe(TILES);expect(j.s.loads.every(l=>l.at==='truck'&&l.left===0)).toBe(true);expect(j.s.loads).toHaveLength(LOADS);
-  expect(j.s.bumps).toBe(0);expect(seen.near).toBeGreaterThan(.42);expect(seen.turn).toBeLessThan(WALK.turn+.1);expect(j.s.time).toBeLessThan(GUESS.due);expect(j.s.mine).toBeGreaterThan(2);
+  expect(j.s.bumps).toBe(0);expect(seen.near).toBeGreaterThan(.42);expect(seen.turn).toBeLessThan(WALK.turn+.1);expect(j.s.time).toBeLessThan(GUESS.due);expect(seen.log.filter(l=>l.includes('short')).length).toBeLessThan(2);expect(j.s.mine).toBeGreaterThan(2);
   // Everybody off the road before anything drives up it, without walking through one another.
   let t=0;for(;!j.roadClear&&t<7;t+=DT){j.step(DT);proper(j,seen);}expect(j.roadClear,'still on the road').toBe(true);expect(seen.near).toBeGreaterThan(.42);
  });
@@ -57,4 +57,9 @@ describe('Flooring Crew, by hand',()=>{
   for(const t of [null,'','{','[]','{"v":2}','{"v":1,"phase":"work"}','{"v":1,"phase":"work","tiles":[],"loads":[]}',JSON.stringify({...freshSave(),phase:'work',loads:freshSave().loads.map(l=>({...l,left:0}))}),JSON.stringify({...freshSave(),phase:'work',fork:null})])expect(readSave(t).phase).toBe('brief');
  });
  it('takes stars off for crew left standing, bumps and a late road',()=>{const s=freshSave();s.time=200;expect(score(s).stars).toBe(3);expect(score({...s,short:60,bumps:2}).stars).toBe(2);expect(score({...s,short:90,bumps:4,time:GUESS.due+120}).stars).toBe(1);});
+});
+describe('on foot beside a pallet that is not quite square',()=>{
+ const at=(x:number,z:number,yaw=-.035)=>{const j=start();j.s.loads[1]={at:'down',x:1.119,y:0,z:2.27,yaw,left:22};j.s.aboard=false;for(const h of j.crew)h.rest=1e9;Object.assign(j.me,{x,z,heading:0});return j;};
+ it('goes round the corner instead of sticking on it',()=>{const j=at(1.903,1.413);for(let i=0;i<4/DT;i++){j.step(DT,{want:{x:0,z:1}});expect(pedestrianClear(j.me,j.around('me'),.17)).toBe(true);}expect(j.me.z).toBeGreaterThan(3.5);});
+ it('still stops, and stays put, walking square into the side of it',()=>{const j=at(1.119,1.2);for(let i=0;i<3/DT;i++)j.step(DT,{want:{x:0,z:1}});expect(j.me.z).toBeLessThan(1.6);expect(Math.abs(j.me.x-1.119)).toBeLessThan(.12);});
 });

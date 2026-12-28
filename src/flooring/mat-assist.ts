@@ -29,6 +29,8 @@ export function nextTask(j:MatJob):Task{
  const s=j.s,h=j.held;if(s.phase!=='work')return {do:'none',k:-1};
  if(h){const k=s.loads.indexOf(h);return h.left?{do:'bring',k,spot:setSpot(j)}:{do:'home',k};}
  const down=s.loads.filter(l=>l.at==='down'),empty=down.find(l=>!l.left),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
+ // Down with a mat in reach, you stay and lay. The empties are fetched for the last few, so the crew and the machine finish together.
+ if(empty&&!s.aboard&&left>8&&down.some(l=>l.left>1))return {do:'hand',k:s.mine};
  if(empty)return {do:'empty',k:s.loads.indexOf(empty)};if(full>=0&&down.length<2)return {do:'fetch',k:full};
  return left||j.laid<TILES?{do:'hand',k:s.mine}:{do:'none',k:-1};
 }
@@ -59,7 +61,7 @@ function search(j:MatJob,from:P,to:P,carrying:boolean,L:number):AssistStep[]|nul
 type Out={input:JobInput;press:boolean;lost:boolean};
 const STILL:ForkInput={throttle:0,steer:0,lift:0};
 export class MatAssist{
- private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private wait=0;private tries=0;private held=0;private going='';
+ private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private wait=0;private tries=0;private held=0;private going='';private last='';private jam=0;
  private straight(j:MatJob,d:number,speed=1):AssistStep{const a=axle(j.motion.pose),f=forward(j.motion.pose.heading);return {kind:'drive',path:line(a,{x:a.x+f.x*d,z:a.z+f.z*d},.2),reverse:d<0,speed};}
  /** Out from wherever the forks are, and down to travelling height. */
  private prelude(j:MatJob):AssistStep[]{
@@ -100,7 +102,9 @@ export class MatAssist{
   if(this.wait>0)return STILL;
   while(!this.run||this.run.done){const make=this.queue[0];if(!make){this.run=null;return STILL;}const steps=make();if(!steps){this.wait=.6;if(++this.tries>8)out.lost=true;return STILL;}this.queue.shift();this.run=new ForkliftAssist(steps);}
   const m=j.motion,i=this.run.input(m,j.target(),dt),p=m.pose;
-  if(Math.abs(i.throttle)>.05){const soon={...p,speed:Math.sign(i.throttle)*Math.max(.7,Math.abs(p.speed)),steer:i.steer},near=j.crew.some(h=>comingAt(soon,m.carrying?MAT_CARGO:null,AHEAD,h.walk,.9,.27));if(near&&this.held<3.5){this.held+=dt;return {...STILL,steer:i.steer};}if(!near)this.held=Math.max(0,this.held-dt);}
+  if(Math.abs(i.throttle)>.05){const soon={...p,speed:Math.sign(i.throttle)*Math.max(.7,Math.abs(p.speed)),steer:i.steer},near=j.crew.some(h=>comingAt(soon,m.carrying?MAT_CARGO:null,AHEAD,h.walk,.9,.27));if(near&&this.held<3.5){this.held+=dt;this.jam=0;return {...STILL,steer:i.steer};}if(!near)this.held=Math.max(0,this.held-dt);}
+  // Hard up against something and going nowhere: back straight out and line up again, like anybody would.
+  const now=[p.x,p.z,p.heading,p.fork].map(v=>v.toFixed(3)).join();this.jam=now===this.last&&(i.throttle||i.lift)?this.jam+dt:0;this.last=now;if(this.jam>1.5&&this.key){this.jam=0;this.build(j,nextTask(j));if(p.speed===0)this.queue.unshift(()=>[this.straight(j,-1.2)]);return STILL;}
   return i;
  }
  private walkTo(j:MatJob,key:string,find:()=>Pt|null,face:Pt,out:Out){const me=j.me;if(me.route&&this.going===key)return;if(this.wait>0)return;this.going=key;const p=find();if(!p||!me.goTo(p,face,j.around('me'))){this.wait=.35;this.going='';if(++this.tries>24)out.lost=true;}else this.tries=0;}

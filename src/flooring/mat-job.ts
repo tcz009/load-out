@@ -39,7 +39,8 @@ export type Cue='lift'|'set'|'home'|'take'|'put'|'clunk'|'kick'|'key'|'over'|'la
 export type JobEvent={cue:Cue;say:string};
 /** Somebody on the crew, and what they are doing. */
 export type Hand={walk:StageWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'|'clear';tile:number;src:number;t:number;rest:number;tries:number;then:'idle'|'carry'};
-const TIME={take:.9,lay:1.3,join:.5+.7*GUESS.keys} as const;
+/** How long the crew take over each part of a mat. Steady, so there is always laying left for the player's own hands. */
+const TIME={take:1.5,lay:2.3,join:.8+1.1*GUESS.keys} as const;
 /** Where the crew stand to watch the first vehicle go by. */
 const VERGE=3.3;
 /** How far in front of the feet the middle of a mat is as it goes down. */
@@ -92,7 +93,7 @@ export class MatJob{
   const s=this.s;if(s.phase==='result'&&dt>0)this.standBack(dt);if(s.phase!=='work'||!(dt>0))return;s.time+=dt;this.issueT-=dt;if(this.issueT<=0)this.issue='';if(this.late&&!this.lateTold){this.lateTold=true;this.say('late','First vehicle is at the gate. Keep going.');}
   this.drive(dt,s.aboard?input.drive??STILL:STILL);for(const h of this.crew)this.work(dt,h);if(!s.aboard)this.foot(dt,input);
   // Waiting is only the crew's time once the first mats have been brought to them.
-  const begun=s.loads.some(l=>l.at!=='truck'||l.left<GUESS.perLoad)&&(this.laid>0||this.steady>0),idle=begun&&this.openTiles().length>0&&!s.loads.some(l=>this.usable(l)&&l.left>0)&&this.crew.some(h=>h.job==='idle');if(idle){s.short+=dt;if(!this.told&&s.short>1.5){this.told=true;this.say('short','Crew are out of mats. Get that next pallet in.');}}else if(s.loads.some(l=>l.at==='down'&&l.left>2))this.told=false;this.waiting=idle;
+  const begun=s.loads.some(l=>l.at!=='truck'||l.left<GUESS.perLoad)&&(this.laid>0||this.steady>0),idle=begun&&!(this.held?.left&&this.motion.pose.z>-7)&&this.openTiles().length>0&&!s.loads.some(l=>this.usable(l)&&l.left>0)&&this.crew.some(h=>h.job==='idle');if(idle){s.short+=dt;if(!this.told&&s.short>1.5){this.told=true;this.say('short','Crew are out of mats. Get that next pallet in.');}}else if(s.loads.some(l=>l.at==='down'&&l.left>2))this.told=false;this.waiting=idle;
   if(this.laid===TILES&&s.loads.every(l=>l.at==='truck'&&!l.left)&&this.motion.pose.fork>0){s.phase='result';const r=score(s);s.stars=Math.max(s.stars,r.stars);s.tip=Math.max(s.tip,r.tip);this.say('done','Road’s down. Here comes the first one.');}
  }
  /** Everybody off the road before anything comes up it. */
@@ -121,21 +122,24 @@ export class MatJob{
  }
  /** Where to stand to put a mat down in its place. */
  before(i:number,from:Pt,solids:readonly PedestrianSolid[]):Pt|null{const t=tileSpot(i),ok=SIDES.map((d,k)=>({p:{x:t.x+d.x*OUT,z:t.z+d.z*OUT},k})).filter(o=>pedestrianClear(o.p,solids));return ok.sort((a,b)=>(a.k>1?3:a.k*.4)+gap(a.p,from)*.25-(b.k>1?3:b.k*.4)-gap(b.p,from)*.25)[0]?.p??null;}
+ /** Straight off the forks, before any pallet is down: only a patch for it to stand on is wanted, and quick, with the machine held there. */
+ private get patching(){return !this.s.loads.some(l=>l.at==='down')&&this.s.tiles.filter(Boolean).length<8;}
+ private get brisk(){return this.patching?.5:this.held?.left&&this.motion.pose.z>-7?.6:1;}
  private work(dt:number,h:Hand){
   const s=this.s,w=h.walk,solids=this.around(h),l=h.src>=0?s.loads[h.src]:null,set=(job:Hand['job'])=>{h.job=job;h.t=0;h.tries=0;},drop=()=>{h.tile=h.src=-1;w.stop();set('idle');h.rest=.2;};h.rest-=dt;h.t+=dt;
   // Somebody driving at them: out of the way first.
   const p=this.motion.pose,moving=Math.abs(p.speed)>.12;if(moving&&['idle','fetch','carry','clear'].includes(h.job)&&comingAt(p,this.held?MAT_CARGO:null,REACH-F25.frontAxle,w,1.1,.42)&&(h.job!=='clear'||!w.busy)){const q=stepClear(w,p,this.held?MAT_CARGO:null,REACH-F25.frontAxle,[...SITE,...s.loads.filter(o=>o.at==='down').map(o=>({id:'a pallet',x:o.x,z:o.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:o.yaw}))]);if(q&&w.goTo(q,null,solids)){if(h.job!=='clear')h.then=h.job==='carry'?'carry':'idle';if(h.then==='idle'){h.tile=h.src=-1;}set('clear');}}
   if(h.job==='idle'){
-   if(h.rest<=0){h.rest=.2;const tile=this.openTiles().sort((a,b)=>rowOf(a)+(a%COLS)*.34-rowOf(b)-(b%COLS)*.34)[0]??-1,at=tile<0?null:tileSpot(tile);
+   if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),tile=this.openTiles().sort((a,b)=>first(a)-first(b))[0]??-1,at=tile<0?null:tileSpot(tile);
     if(at){const src=s.loads.map((o,k)=>({o,k})).filter(({o,k})=>this.usable(o)&&o.left>this.crew.filter(c=>c.src===k&&(c.job==='fetch'||c.job==='take')).length).sort((a,b)=>gap(a.o,at)-gap(b.o,at))[0];const q=src&&this.beside(src.o,w,at,solids);if(src&&q&&w.goTo(q,src.o,solids)){h.tile=tile;h.src=src.k;set('fetch');}}
     if(h.job==='idle'&&w.arrived)w.stop();}
   }else if(h.job==='fetch'){
    if(!l||!this.usable(l))drop();else if(w.arrived&&w.facing)set('take');else if(!w.route){if(h.t>.25){h.t=0;const q=this.beside(l,w,tileSpot(h.tile),solids);if((!q||!w.goTo(q,l,solids))&&++h.tries>8)drop();}}
-  }else if(h.job==='take'){if(!l||!this.usable(l))drop();else if(h.t>=TIME.take){l.left--;h.src=-1;set('carry');w.stop();h.t=1;if(l.left===0&&l.at==='down')this.say('take','That pallet’s empty. Take it back when you can.');else this.say('take');}
+  }else if(h.job==='take'){if(!l||!this.usable(l))drop();else if(h.t>=TIME.take*this.brisk){l.left--;h.src=-1;set('carry');w.stop();h.t=1;if(l.left===0&&l.at==='down')this.say('take','That pallet’s empty. Take it back when you can.');else this.say('take');}
   }else if(h.job==='carry'){
    if(w.arrived&&w.facing&&gap(w,tileSpot(h.tile))<OUT+.1)set('lay');else if(!w.route||w.arrived&&gap(w,tileSpot(h.tile))>=OUT+.1){if(h.t>.25){h.t=0;const q=this.before(h.tile,w,solids);if(!q||!w.goTo(q,tileSpot(h.tile),solids))h.tries++;/* Somebody or something is on it: another place will do. */if(h.tries>8){h.tries=0;const other=this.openTiles()[0];if(other!==undefined)h.tile=other;}}}
-  }else if(h.job==='lay'){if(h.t>=TIME.lay){s.tiles[h.tile]=2;this.say('lay');set('join');}
-  }else if(h.job==='join'){if(h.t>=TIME.join){s.tiles[h.tile]=3;this.say('join');drop();h.rest=0;}
+  }else if(h.job==='lay'){if(h.t>=TIME.lay*this.brisk){s.tiles[h.tile]=2;this.say('lay');set('join');}
+  }else if(h.job==='join'){if(h.t>=TIME.join*this.brisk){s.tiles[h.tile]=3;this.say('join');drop();h.rest=0;}
   }else if(!w.busy&&h.t>.5){w.stop();set(h.then);if(h.then==='idle')h.tile=h.src=-1;}
   w.step(dt,{x:0,z:0},solids,h.job==='carry'?.74:.8);
  }
@@ -163,13 +167,13 @@ export class MatJob{
   const m=this.mode,p=this.motion.pose;if(m==='drive')return Math.abs(p.speed)<.06&&!this.held&&p.fork<.5&&this.s.tiles.some(t=>t===0)&&this.s.loads.some(l=>l.at==='down'&&l.left>0)&&this.steps().some(q=>pedestrianClear(q,this.around('me')))?{act:'down',verb:'GET DOWN',label:'lay some mats'}:null;
   if(m==='kick')return this.me.busy?null:{act:'kick',verb:'KICK',label:'it home'};if(m==='join')return this.me.busy?null:{act:'join',verb:'HOLD',label:'let go on green',hold:true};
   if(m==='carry'){const e=this.miss;return e&&Math.hypot(e.x,e.z)<.62?{act:'put',verb:'DROP IT',label:Math.hypot(e.x,e.z)<.17&&Math.abs(e.yaw)<.2?'bang on':'in the gap'}:null;}
-  if(m!=='walk')return null;const l=this.nearLoad(),cab=this.steps().some(q=>gap(q,this.me)<.75);if(l&&this.openTiles().length)return {act:'take',verb:'TAKE ONE',label:l.left+' left'};return cab?{act:'up',verb:'GET IN',label:'forklift'}:null;
+  if(m!=='walk')return null;const l=this.nearLoad(),cab=this.steps().some(q=>gap(q,this.me)<.75);if(l&&this.s.tiles.some((t,i)=>t===0&&!this.crew.some(c=>c.tile===i)))return {act:'take',verb:'TAKE ONE',label:l.left+' left'};return cab?{act:'up',verb:'GET IN',label:'forklift'}:null;
  }
  press(){
   const r=this.ready();if(!r)return;const me=this.me,s=this.s;
   if(r.act==='down'){const q=this.steps().filter(o=>pedestrianClear(o,this.around('me'))).sort((a,b)=>b.z-a.z)[0];Object.assign(me,q);me.stop();me.heading=this.motion.pose.heading;s.aboard=false;this.motion.pose.speed=0;this.say('down');}
   else if(r.act==='up'){s.aboard=true;me.stop();this.say('up');}
-  else if(r.act==='take'){const l=this.nearLoad()!,t=this.openTiles();l.left--;this.hands=t.reduce((a,b)=>gap(tileSpot(b),me)<gap(tileSpot(a),me)?b:a);me.stop();this.say('take',l.left===0?'Last one off that pallet.':'');}
+  else if(r.act==='take'){const l=this.nearLoad()!,t=this.openTiles();l.left--;this.hands=t.length?t.reduce((a,b)=>gap(tileSpot(b),me)<gap(tileSpot(a),me)?b:a):TILES;me.stop();this.say('take',l.left===0?'Last one off that pallet.':'');}
   else if(r.act==='put'){
    const e=this.miss!,i=this.hands,t=tileSpot(i),good=Math.hypot(e.x,e.z)<.17&&Math.abs(e.yaw)<.2,q=Math.PI/2,h=forward(Math.round(me.heading/q)*q),side=this.side(me,i),k=.3/Math.max(.3,Math.hypot(e.x,e.z));
    this.put={tile:i,x:good?0:e.x*k,z:good?0:e.z*k,yaw:good?0:clamp(e.yaw,-.4,.4)||.01,keys:side?GUESS.keys:0,turn:0,clean:good,wide:!good,side:side??{x:0,z:-1}};this.hands=-1;const stand=side??{x:-h.x,z:-h.z},to={x:t.x+stand.x*OUT,z:t.z+stand.z*OUT};if(!me.goTo(to,t,this.around('me')))me.goTo(me,t,this.around('me'));
