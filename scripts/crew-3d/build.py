@@ -9,12 +9,16 @@ raw, cfg, jim, out = sys.argv[sys.argv.index('--') + 1:][:4]
 C = json.load(open(cfg)); J = {k: Vector(v) for k, v in C['joints'].items()}; NAME = C['name']; os.makedirs(out, exist_ok=True)
 T0 = time.time(); log = lambda *a: print(f'[{time.time() - T0:6.1f}]', *a, flush=True)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+JR_ = {**J, **{k: Vector(v) for k, v in C.get('jointsRight', {}).items()}} # his right side where it differs, still written with +X outwards
+ARMS_OUT = abs(J['hand'].z - J['upper_arm'].z) < .15 # arms held straight out, not hanging
+FACE = {'x': .088, 'z': [.588, .803], 'top': .80, 'front': -.02, 'ear': [.60, .76, .105, .03], 'bun': None, **C.get('face', {})}; CHIN = C['chin']
 mz = lambda x: float(np.interp(x, *zip(*C['mouth']['z'])))
 
 # ---- the raw person, one closed skin
 bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=raw)
 hi = next(o for o in bpy.data.objects if o.type == 'MESH'); hi.data.transform(hi.matrix_world); hi.parent = None; hi.matrix_world = Matrix.Identity(4)
+if C.get('middle'): hi.data.transform(Matrix.Translation((-C['middle'], 0, 0))) # a raw figure can stand a little to one side; everything in person.json is measured after this
 for o in list(bpy.data.objects):
     if o is not hi: bpy.data.objects.remove(o)
 bsdf = next(n for n in hi.data.materials[0].node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -49,7 +53,7 @@ bm.verts.ensure_lookup_table(); bm.normal_update()
 tree = BVHTree.FromBMesh(bm)
 front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0]
 # pitted skin is ironed flat before anything is cut
-for h in C['heal']:
+for h in C.get('heal', []):
     c = front(*h['at']); vs = [v for v in bm.verts if (v.co - c).length < h['r']]
     for _ in range(12): bmesh.ops.smooth_vert(bm, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 # a stray strand is cut off at its root and the hole closed, so the skin stays one sound piece
@@ -113,10 +117,11 @@ log('mouth cut', len(way), 'steps')
 
 # ---- fewer triangles: most kept where people look
 bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+bun = lambda c: FACE['bun'] is not None and c.y > FACE['bun'][0] and c.z > FACE['bun'][1] # hair tied low at the back belongs to the head though it hangs below the chin
 def region(c):
-    if abs(c.x) > J['hand'].x - .012 and c.z < J['hand'].z + .03: return 'hands'
-    if c.z < C['headFrom'] - .02: return 'body'
-    return 'face' if (c.y < -.02 and c.z < .80) or (c.z > .60 and abs(c.x) > .105 and c.z < .76 and c.y < .03) else 'hair'
+    if abs(c.x) > J['hand'].x - .012 and (ARMS_OUT or c.z < J['hand'].z + .03): return 'hands'
+    if c.z < C['headFrom'] - .02 and not bun(c): return 'body'
+    e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
 bm.to_mesh(low.data); bm.free(); low.data.update()
 scene.view_layers[0].objects.active = low; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True)
 for part in ('body', 'hands', 'hair', 'face'):
@@ -130,7 +135,7 @@ bm.to_mesh(low.data); bm.free()
 low.data.materials.clear(); mats = {}
 for k in ('Body', 'Head'):
     m = bpy.data.materials.new(f'{NAME}_{k}'); m.use_nodes = True; low.data.materials.append(m); mats[k] = m
-for f in low.data.polygons: f.material_index = int(f.center.z > C['headFrom']); f.use_smooth = True
+for f in low.data.polygons: f.material_index = int(f.center.z > C['headFrom'] or bun(f.center)); f.use_smooth = True
 
 # ---- lay the skin out flat and bake the full detail onto it
 while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
@@ -172,7 +177,7 @@ def charts(ids, count, first, face=None):
     return own
 bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(low.data); bm.faces.ensure_lookup_table(); mark = {}
 for k, count in ((0, C.get('patches', {}).get('body', 60)), (1, C.get('patches', {}).get('head', 44))):
-    ids = [f.index for f in bm.faces if f.material_index == k]; own = charts(ids, count, (lambda c: -c[1] - 9 * abs(c[2] - .70) - 9 * abs(c[0])) if k else (lambda c: c[2]), (lambda c: c[1] < -.035 and abs(c[0]) < .088 and .588 < c[2] < .803) if k else None); mark.update({f: (k, int(o)) for f, o in zip(ids, own)}); log('patches', k, int(own.max()) + 1)
+    ids = [f.index for f in bm.faces if f.material_index == k]; own = charts(ids, count, (lambda c: -c[1] - 9 * abs(c[2] - sum(FACE['z']) / 2) - 9 * abs(c[0])) if k else (lambda c: c[2]), (lambda c: c[1] < -.035 and abs(c[0]) < FACE['x'] and FACE['z'][0] < c[2] < FACE['z'][1]) if k else None); mark.update({f: (k, int(o)) for f, o in zip(ids, own)}); log('patches', k, int(own.max()) + 1)
 for e in bm.edges: e.seam = len({mark[f.index] for f in e.link_faces}) > 1
 for k in (0, 1):
     bpy.ops.mesh.reveal(); bm = bmesh.from_edit_mesh(low.data) # the other sheet is hidden, or it would be laid out again on top
@@ -214,41 +219,46 @@ def bake(kind, source=None, samples=1):
 bake('colour', tex(colour_img)); bake('rough', tex(rough_img)); bake('place', geo.outputs['Position']); bake('NORMAL'); bake('AO', samples=24)
 
 # ---- whole areas brought to the approved picture's colour, keeping their own light and dark: skin, hair and so on (person.json "recolour")
-# each: `like` a colour of the raw model, `to` the wanted one (both as seen in a picture, 0 to 255), `near` how far around `like` still counts, `keep` how much of the light and dark stays,
-# and `where` an optional box in model space so one colour can mean two things
+# each: `like` a colour of the raw model, `to` the wanted one (both as seen in a picture, 0 to 255), `near` how far around `like` still counts: colour, how much darker, how much brighter, `keep` how much of the light and dark stays,
+# and `where` one or more boxes [low corner, high corner] in model space so one colour can mean two things
 lin = lambda c: (lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4))(np.asarray(c, float) / 255)
 def hue_like(a, like, near): # near in colour but whatever its brightness; dark or grey things have no colour to go by, so they also need the brightness
     la, ll = a @ np.array([.2126, .7152, .0722]), lin(like) @ np.array([.2126, .7152, .0722]); ca, cl = a / np.maximum(a.sum(-1, keepdims=True), 1e-4), lin(like) / lin(like).sum()
-    return (1 - ss(near[0] * .7, near[0], np.linalg.norm(ca - cl, axis=-1))) * (1 - ss(near[1] * .7, near[1], np.abs(np.log(np.maximum(la, 1e-4) / ll))))
+    return (1 - ss(near[0] * .7, near[0], np.linalg.norm(ca - cl, axis=-1))) * (lambda d: (1 - ss(near[1] * .7, near[1], -d)) * (1 - ss(near[-1] * .7, near[-1], d)))(np.log(np.maximum(la, 1e-4) / ll))
+as_was = {k: np.clip(maps[k, 'colour'], 1e-5, 1) for k in mats} # every rule goes by the raw colours, so one rule never picks up what another has just painted; a later rule wins
 for r in C.get('recolour', []):
     share = {}
     for k in mats:
-        w = hue_like(np.clip(maps[k, 'colour'], 1e-5, 1), r['like'], r['near']); q = maps[k, 'place']
-        if 'where' in r: w = w * np.all((q >= np.array(r['where'][0])) & (q <= np.array(r['where'][1])), axis=-1)
+        w = hue_like(as_was[k], r['like'], r['near']); q = maps[k, 'place']
+        if 'where' in r: w = w * np.any([np.all((q >= np.array(b_[0])) & (q <= np.array(b_[1])), axis=-1) for b_ in r['where']], axis=0)
         for _ in range(2): w = np.maximum(w, (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1)) / 4)
         share[k] = w
-    all_ = np.concatenate([maps[k, 'colour'][share[k] > .8] for k in mats])
+    all_ = np.concatenate([as_was[k][share[k] > .8] for k in mats])
     if len(all_) < 50: raise SystemExit(f"recolour {r['like']}: nothing on the model looks like that")
     mid_c = np.median(all_, axis=0); want = lin(r['to']); luma = np.array([.2126, .7152, .0722])
     for k in mats:
-        a = np.clip(maps[k, 'colour'], 1e-5, 1); tint = (a / mid_c) ** r.get('keep', .8); dim = ((a @ luma) / (mid_c @ luma))[..., None] ** r.get('keep', .8); w = share[k][..., None]
-        maps[k, 'colour'][:] = a * (1 - w) + np.clip(want * (dim * .75 + tint * .25), 0, 1) * w
+        a = as_was[k]; tint = (a / mid_c) ** r.get('keep', .8); dim = ((a @ luma) / (mid_c @ luma))[..., None] ** r.get('keep', .8); w = share[k][..., None]
+        maps[k, 'colour'][:] = maps[k, 'colour'] * (1 - w) + np.clip(want * (dim * .75 + tint * .25), 0, 1) * w
     log('recoloured', len(all_), 'from', (255 * np.where(mid_c <= .0031308, mid_c * 12.92, 1.055 * mid_c ** (1 / 2.4) - .055)).round().tolist(), 'to', r['to'])
 
 # ---- paint, by where each point of the skin is: colours here are linear
 col = maps['Head', 'colour']; at = maps['Head', 'place']; nor = maps['Head', 'NORMAL']; rgh = maps['Head', 'rough']; X, Y, Z = at[..., 0], at[..., 1], at[..., 2]; facing = (Y < -.03) & (np.abs(at).sum(-1) > 1e-6)
 rng = np.random.default_rng(7); skin = lambda x, z, r: np.median(col[facing & (np.hypot(X - x, Z - z) < r)], axis=0)
-for h in C['heal']:
+for h in C.get('heal', []):
     c = np.array(front(*h['at'])); d = np.linalg.norm(at - c, axis=-1); ring = col[(d > h['r'] * .95) & (d < h['r'] * 1.35)]; w = (1 - ss(h['r'] * .6, h['r'], d))[..., None]; bright = ring.sum(1); good = np.median(ring[bright > np.median(bright)], axis=0)
     col[:] = col * (1 - w) + good * w; nor[:] = nor * (1 - w) + np.array([.5, .5, 1]) * w; rgh[:] = rgh * (1 - w) + .55 * w
-for f in C['freckles']:
+for f in C.get('freckles', []):
     c = np.array(front(*f['at'])); d = np.linalg.norm(at - c, axis=-1); blush = (.35 * np.exp(-(d / (f['r'] * .8)) ** 2))[..., None]; col[:] = col * (1 - blush + blush * np.array([1.0, .72, .68]))
     for _ in range(f['n']):
         a, q = rng.uniform(0, 6.28), f['r'] * math.sqrt(rng.uniform()); p = front(f['at'][0] + math.cos(a) * q, f['at'][1] + math.sin(a) * q * .7)
         w = (rng.uniform(.35, .7) * (1 - ss(.0004, rng.uniform(.0012, .002), np.linalg.norm(at - np.array(p), axis=-1))))[..., None]; col[:] = col * (1 - w + w * np.array([.72, .45, .32]))
+if 'lips' in C: # lips by shape, from the line they meet on, so their edge is clean
+    q = C['lips']; hl = (C['mouth']['to'] - C['mouth']['from']) / 2; ml = (C['mouth']['to'] + C['mouth']['from']) / 2; u = np.clip(np.abs(X - ml) / (hl * q.get('wide', .92)), 0, 1); gap = Z - line(X)
+    up = q['up'] * (1 - u ** 2.2) ** .8 * (1 - .16 * np.exp(-(u / .16) ** 2)); dn = q['down'] * (1 - u ** 2) ** .75; soft = .0016
+    w = ((1 - ss(up - soft, up + soft, gap)) * (1 - ss(dn - soft, dn + soft, -gap)) * (u < 1) * facing)[..., None]; lum = (col @ np.array([.2126, .7152, .0722])); on = w[..., 0] > .8; c = lin(q['to']) * (np.clip(lum / np.median(lum[on]), .5, 1.5) ** .5)[..., None]; col[:] = col * (1 - w * .9) + c * w * .9
 I = C['iris']
 for e in C['eyes']:
-    d = np.hypot((X - e['at'][0]) / (e['half'][0] * .97), (Z - e['at'][1]) / (e['half'][1] * .95)); ball = ((1 - ss(.78, 1, d)) * facing)[..., None]; top = np.clip((Z - e['at'][1]) / e['half'][1], 0, 1)[..., None]
+    d = np.hypot((X - e['at'][0]) / (e['half'][0] * .97), (Z - e['at'][1]) / (e['half'][1] * .95)); rimw = (ss(.96, 1.03, d) * (1 - ss(1.5, 1.8, d)) * facing * ss(.42, .6, col.min(-1) / np.maximum(col.max(-1), 1e-4)) * (col.max(-1) > .12))[..., None]; col[:] = col * (1 - rimw) + skin(e['at'][0], e['at'][1] + .026, .005) * rimw; ball = ((1 - ss(.78, 1, d)) * facing)[..., None]; top = np.clip((Z - e['at'][1]) / e['half'][1], 0, 1)[..., None]
     white = np.array([.80, .78, .74]) * (1 - .38 * top ** 2) * (1 - .25 * np.clip(d, 0, 1)[..., None] ** 3); col[:] = col * (1 - .85 * ball) + white * .85 * ball
     r = np.hypot(X - e['iris'][0], Z - e['iris'][1]); a = np.arctan2(Z - e['iris'][1], X - e['iris'][0]); u = r / I['radius']
     c = np.array(I['colour'])[None, None] * (.7 + .5 * ss(.45, .8, u) + .12 * np.sin(a * 23) + .08 * np.sin(a * 41))[..., None] * (1.15 - .5 * top); c = c * (1 - .85 * ss(.78, .98, u))[..., None]
@@ -257,7 +267,7 @@ for e in C['eyes']:
     rgh[:] = rgh * (1 - ball) + .16 * ball; nor[:] = nor * (1 - ball) + np.array([.5, .5, 1]) * ball
 tone = C.get('tone', {}); grey = lambda a: (a @ np.array([.2126, .7152, .0722]))[..., None]
 for k in mats: a = np.clip(maps[k, 'colour'], 0, 1) ** tone.get('gamma', 1); g_ = grey(a); maps[k, 'colour'][:] = np.clip(g_ + (a - g_) * tone.get('colour', 1), 0, 1)
-lid = skin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + .026, .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
+LID = {'from': .026, 'wide': 1.04, 'lift': .35, **C.get('lid', {})}; lid = skin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
 SW = [lid, lid * .6, np.array([.020, .012, .010]), lip * np.array([.95, .7, .68]), np.array([.16, .035, .032]), np.array([.045, .010, .010]), np.array([.74, .70, .60])] # lid, lid edge, lash; lip, mouth, throat; teeth. A face may only blend two that are side by side
 rows = int(STRIP * SIZE) - 6; step = SIZE // len(SW)
 for i, c in enumerate(SW):
@@ -294,12 +304,16 @@ S = lambda v, m: Vector((v.x * m, v.y, v.z))
 arm = bpy.data.objects.new(f'{NAME}_Rig', bpy.data.armatures.new(f'{NAME}_Rig')); scene.collection.objects.link(arm); bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); bpy.context.view_layer.objects.active = arm
 FING = ('index', 'middle', 'ring', 'pinky')
 # each finger joint goes to the middle of its own finger
-def centre(p):
+def centre(p, m=1):
+    if ARMS_OUT: # palm to the back or the floor: straight through the finger from the front
+        a = tree.ray_cast(Vector((p.x * m, -1, p.z)), Vector((0, 1, 0)))[0]; c = a and tree.ray_cast(a + Vector((0, 1e-4, 0)), Vector((0, 1, 0)))[0]
+        return Vector((p.x, (a.y + c.y) / 2, p.z)) if c and c.y - a.y < .045 else p
     a = tree.ray_cast(Vector((1, p.y, p.z)), Vector((-1, 0, 0)))[0]
     if a is None: return p
     c = tree.ray_cast(a - Vector((1e-4, 0, 0)), Vector((-1, 0, 0)))[0]; return Vector(((a.x + c.x) / 2, p.y, p.z)) if c and a.x - c.x < .035 else p
 for f in FING:
-    for j in ('2', '3', '_end'): J[f + j] = centre(J[f + j])
+    for j in ('2', '3', '_end'):
+        own = f + j in C.get('jointsRight', {}); J[f + j] = centre(J[f + j]); JR_[f + j] = centre(JR_[f + j], -1) if own else J[f + j]
 bpy.ops.object.mode_set(mode='EDIT'); EB = arm.data.edit_bones
 def bone(name, head, R, length, parent, deform=True):
     e = EB.new(name); e.head = head; e.tail = head + R.col[1].normalized() * length; e.align_roll(R.col[2]); e.use_deform = deform
@@ -308,14 +322,16 @@ def bone(name, head, R, length, parent, deform=True):
 bone('root', Vector((0, 0, SOLE)), JR['root'], .1, None, False)
 for a, p, nx in (('hips', 'root', 'spine'), ('spine', 'hips', 'chest'), ('chest', 'spine', 'neck'), ('neck', 'chest', 'head'), ('head', 'neck', None)): bone(a, J[a], JR[a], (J[nx] - J[a]).length if nx else .2, p)
 for s, m in (('L', 1), ('R', -1)):
-    j = {k: S(v, m) for k, v in J.items()}; n_ = lambda k: f'{k}.{s}'
+    j = {k: S(v, m) for k, v in (J if m > 0 else JR_).items()}; n_ = lambda k: f'{k}.{s}'
     tdir = j['index1'] - j['pinky1']; fdir = (j['middle1'] + j['ring1']) / 2 - j['hand']; y = fdir.normalized(); t = (tdir - y * tdir.dot(y)).normalized()
     # in the hand's own joint: fingers along Y, thumb (0.648, 0, -0.762), as jim-arm.ts expects
     lt = Vector((.648 * m, 0, -.762)); lx = lt.cross(Vector((0, 1, 0))); wx = t.cross(y); R_ = Matrix((wx, y, t)).transposed() @ Matrix((lx, Vector((0, 1, 0)), lt))
-    fore = turn_to(R_, j['hand'] - j['forearm']); upper = turn_to(fore, j['forearm'] - j['upper_arm'])
+    # Arms made with the thumbs down are wound up: that turn is shared between the shoulder, elbow and wrist, so none of them wrings when the arm hangs
+    wind = lambda R, d, share: Matrix.Rotation(math.radians(C.get('wind', 0)) * share * m, 3, d.normalized()) @ turn_to(R, d); d_ = j['hand'] - j['forearm']
+    fore, twist, upper = wind(R_, d_, .67), wind(R_, d_, .33), wind(turn_to(R_, d_), j['forearm'] - j['upper_arm'], 1)
     bone(n_('clavicle'), j['clavicle'], turn_to(JR[n_('clavicle')], j['upper_arm'] - j['clavicle']), (j['upper_arm'] - j['clavicle']).length, 'chest')
     bone(n_('upper_arm'), j['upper_arm'], upper, (j['forearm'] - j['upper_arm']).length, n_('clavicle')); L_ = (j['hand'] - j['forearm']).length
-    bone(n_('forearm'), j['forearm'], fore, L_ / 2, n_('upper_arm')); bone(n_('forearm_twist'), (j['forearm'] + j['hand']) / 2, fore, L_ / 2, n_('forearm')); bone(n_('hand'), j['hand'], R_, .08, n_('forearm_twist'))
+    bone(n_('forearm'), j['forearm'], fore, L_ / 2, n_('upper_arm')); bone(n_('forearm_twist'), (j['forearm'] + j['hand']) / 2, twist, L_ / 2, n_('forearm')); bone(n_('hand'), j['hand'], R_, .08, n_('forearm_twist'))
     for f in (*FING, 'thumb'):
         pn, R0 = n_('hand'), R_
         for i in (1, 2, 3):
@@ -341,7 +357,8 @@ for i in np.nonzero(empty)[0]: W[i] = W[kd.find(P[i])[1]]
 kr = KDTree(len(hi.data.vertices)); hp = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get('co', hp); hp = hp.reshape(-1, 3)
 for i in range(0, len(hp), 3): kr.insert(hp[i], i)
 kr.balance(); near_ = np.array([kr.find(p)[1] for p in P]); vcol = vc[near_] # sRGB
-r_, g_, b_ = vcol.T; navy = (b_ > r_ * 1.08); skin_ = (r_ > .5) & (r_ > b_ * 1.15) & (b_ > .3)
+r_, g_, b_ = vcol.T; skin_ = (r_ > .5) & (r_ > b_ * 1.15) & (b_ > r_ * .5) & (b_ > .3); dz = CHIN - .585 # Terry's chin: neck rules are measured from the chin
+neckish = skin_ if C.get('bareNeck') else ~(b_ > r_ * 1.08)
 def give(mask, what): # what: {bone: share}; mask 0..1
     m = np.asarray(mask, float)[:, None]; t = np.zeros((nv, len(G)))
     for k, s in what.items(): t[:, gi[k]] = s
@@ -353,15 +370,18 @@ def soften(mask, times, k=.5):
         s = np.zeros_like(W); np.add.at(s, E_[:, 0], W[E_[:, 1]]); np.add.at(s, E_[:, 1], W[E_[:, 0]]); s /= np.maximum(s.sum(1, keepdims=True), 1e-9); m = (np.asarray(mask, float) * k)[:, None]; W[:] = W * (1 - m) + s * m
 central = np.abs(x) < .14
 # head and neck: a long neck bends over its length, the skull never does
-nk = (z > .44) & central & ~navy; t = ss(.545, .62, z + np.where(y < -.03, .035, 0)); give(nk * 1., {'chest': (1 - ss(.45, .5, z)), 'neck': ss(.45, .5, z) * (1 - t), 'head': t}); give((z > .60) * 1., {'head': 1})
-give((navy & (z > .40) & (z < .60) & (np.abs(x) < .13)) * 1., {'chest': 1}) # the hood lies on his back
+n0 = C.get('neckFrom', .45); nk = (z > n0 - .01) & central & neckish; t = ss(.545 + dz, .62 + dz, z + np.where(y < -.03, .035, 0)); give(nk * 1., {'chest': (1 - ss(n0, n0 + .05, z)), 'neck': ss(n0, n0 + .05, z) * (1 - t), 'head': t}); give((z > .60 + dz) * 1., {'head': 1})
+if FACE['bun']: give(((y > FACE['bun'][0]) & (z > FACE['bun'][1])) * 1., {'head': 1})
+if C.get('hood'): give(((b_ > r_ * 1.08) & (z > .40) & (z < .60) & (np.abs(x) < .13)) * 1., {'chest': 1}) # the hood lies on his back
 # vest and hoodie hem hang from the waist, not from a leg
 body = (z > C['hem']) & (np.abs(x) < .2) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
+if 'hemFollow' in C: # a loose hem is pushed up by the thighs when he squats, or they would come through it
+    k = C['hemFollow'] * body * (1 - ss(C['hem'], C['hem'] + .17, z)) * ss(.11, .03, y); a = ss(-.05, .05, x); W *= (1 - k)[:, None]; W[:, gi['thigh.L']] += k * a; W[:, gi['thigh.R']] += k * (1 - a)
 for s, m in (('L', 1), ('R', -1)):
     side = x * m > 0
-    kp = C['kneePads']; pad = side & (z > kp['z'][0]) & (z < kp['z'][1]) & (y < kp['front']) ; give(pad * ss(kp['front'], kp['front'] - .025, y), {f'shin.{s}': .7, f'thigh.{s}': .3})
+    if 'kneePads' in C: kp = C['kneePads']; pad = side & (z > kp['z'][0]) & (z < kp['z'][1]) & (y < kp['front']) ; give(pad * ss(kp['front'], kp['front'] - .025, y), {f'shin.{s}': .7, f'thigh.{s}': .3})
     bt = C['bootTop']; ankle = side & (z < bt + .25); give(ankle * (1 - ss(bt + .15, bt + .22, z)), {f'shin.{s}': 1}); fw = np.array(S(J['toe'] - J['foot'], m)); fw[2] = 0; ln = np.linalg.norm(fw); al = ((P - np.array(S(J['foot'], m))) @ (fw / ln)) / ln
-    boot = side * (1 - ss(bt - .008, bt + .004, z)); tt = ss(.78, 1.22, al); give(boot, {f'foot.{s}': 1 - tt, f'toe.{s}': tt})
+    boot = side * (1 - ss(*C.get('bootBlend', (bt - .008, bt + .004)), z)); tt = ss(.78, 1.22, al); give(boot, {f'foot.{s}': 1 - tt, f'toe.{s}': tt})
 if 'belt' in C:
     q = C['belt']; on = (x > q['x'][0]) & (x < q['x'][1]) & (y < q['y']) & (z > q['z'][0]) & (z < q['z'][1]); give(on * .9, {'hips': .45, 'thigh.L': .55}); soften(((x > .04) & (x < .24) & (z < .02) & (z > -.26) & (y < 0)) * 1., 3)
 soften(((z > -.62) & (z < -.26)) * 1., 2); soften(((z > .30) & (z < .52) & (np.abs(x) < .3)) * 1., 2)
@@ -388,16 +408,16 @@ def jawshare(p, lowside):
     t = float(ss(0, .028, gap)); side = float(1 - ss(.045, .105, abs(p[0] - mid))); back = float(ss(-.005, -.075, p[1])); return (lipw * (1 - t) + side * t) * back
 def jaw(p, w):
     a = w * math.radians(15); dy, dz = p[1] - hy, p[2] - hz; return np.array([0, hy + dy * math.cos(a) - dz * math.sin(a) - p[1], hz + dy * math.sin(a) + dz * math.cos(a) - p[2]]) + np.array([0, .004 * w, 0])
-gau = lambda p, c, s: math.exp(-sum(((a - b) / k) ** 2 for a, b, k in zip(p, c, s)))
+CHEEK = C.get('cheek', (.072, .705, 0)); gau = lambda p, c, s: math.exp(-sum(((a - b) / k) ** 2 for a, b, k in zip(p, c, s)))
 lo_ = [gi.get('head')]
 KEYS = ('blink', 'blinkArc', 'smile', 'jawOpen', 'mouthNarrow', 'browUp', 'browDown', 'eyeWide'); D = {k: np.zeros((nv, 3)) for k in KEYS}; rimset = set(loop); ends = [np.array(front(C['mouth']['from'], mz(C['mouth']['from']))), np.array(front(C['mouth']['to'], mz(C['mouth']['to'])))]
-grin = lambda p: sum(np.array([s * .009, .004, .010]) * gau(p, c, (.028, .05, .02)) + np.array([s * .001, -.0035, .0055]) * gau(p, (s * .072, c[1] + .005, .705), (.024, .05, .02)) for c, s in zip(ends, (-1, 1)))
+grin = lambda p: sum(np.array([s * .009, .004, .010]) * gau(p, c, (.028, .05, .02)) + np.array([s * .001, -.0035, .0055]) * gau(p, (CHEEK[2] + s * CHEEK[0], c[1] + .005, CHEEK[1]), (.024, .05, .02)) for c, s in zip(ends, (-1, 1)))
 purse = lambda p: sum(np.array([-s * .018, -.007, 0]) * gau(p, c, (.028, .05, .02)) for c, s in zip(ends, (-1, 1))) + np.array([0, -.009, 0]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .016))
-for i in np.nonzero((z > .55) & (y < .02) & (W[:, gi['head']] > .02))[0]:
+for i in np.nonzero((z > CHIN - .035) & (y < .02) & (W[:, gi['head']] > .02))[0]:
     p = P[i]; low_ = lower[i] if i in rimset else p[2] < line(p[0]); h = 1.
     D['jawOpen'][i] = jaw(p, jawshare(p, low_)) * h
     if not low_: D['jawOpen'][i] += np.array([0, 0, .002]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .01))
-    if hair_ := (vcol[i][0] > vcol[i][2] * 2.2 and p[2] > .80): continue
+    if p[2] > FACE['top'] and (vcol[i][0] > vcol[i][2] * 2.2 or C.get('darkHair')): continue
     D['smile'][i], D['mouthNarrow'][i] = grin(p), purse(p)
     for e in C['eyes']: # startled: the top lid jumps, the lower one gives a little
         (ex_, ez_), (hx_, hh_) = e['at'], e['half']; D['eyeWide'][i] += np.array([0, 0, .0042]) * gau(p, (ex_, p[1], ez_ + hh_ * 1.15), (hx_ * .95, 1, .0085)) - np.array([0, 0, .0016]) * gau(p, (ex_, p[1], ez_ - hh_ * 1.1), (hx_ * .9, 1, .007))
@@ -411,12 +431,12 @@ def new(p, sw, **k):
 # lids: rows that lie folded under the brow edge and roll down over the ball
 ROWS, COLS = 7, 13
 for e in C['eyes']:
-    (cx, cz), (hx, hz_) = e['at'], e['half']; hx *= 1.04; hz_ *= 1.06; ids = []
+    (cx, cz), (hx, hz_) = e['at'], e['half']; hx *= LID['wide']; hz_ *= 1.06; ids = []
     for r in range(ROWS):
         for c in range(COLS):
             u = c / (COLS - 1) * 2 - 1; ex = cx + u * hx; dome = math.sqrt(max(0, 1 - u * u)); top = cz + hz_ * dome; bot = cz - hz_ * dome * .96
-            q = front(ex, top); hid = np.array([ex, q.y + .0035, top + .0015]); T = r / (ROWS - 1); s = front(ex, top + (bot - top) * T); shut = np.array([ex, s.y - .0022 * (.35 + .65 * dome), s.z])
-            hm = front(ex, top + (bot - top) * T * .5); half_ = np.array([ex, hm.y - .0022 * (.35 + .65 * dome), hm.z]); ids.append(new(hid, 2 if r == ROWS - 1 else 1 if r == ROWS - 2 else 0, blink=shut - hid, blinkArc=half_ - (hid + shut) / 2))
+            q = front(ex, top); hid = np.array([ex, q.y + .0035, top + .0015]); T = r / (ROWS - 1); s = front(ex, top + (bot - top) * T); shut = np.array([ex, s.y - .0022 * (LID['lift'] + (1 - LID['lift']) * dome), s.z])
+            hm = front(ex, top + (bot - top) * T * .5); half_ = np.array([ex, hm.y - .0022 * (LID['lift'] + (1 - LID['lift']) * dome), hm.z]); ids.append(new(hid, 2 if r == ROWS - 1 else 1 if r == ROWS - 2 else 0, blink=shut - hid, blinkArc=half_ - (hid + shut) / 2))
     for r in range(ROWS - 1):
         for c in range(COLS - 1): a = ids[r * COLS + c]; add['f'] += [(a, a + COLS, a + COLS + 1), (a, a + COLS + 1, a + 1)]
 # inside of the mouth: a bag from the rim, and a row of upper teeth
