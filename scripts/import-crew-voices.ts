@@ -1,9 +1,8 @@
 /**
  * Bring the crew's recordings into the game from the private voice index.
  *
- *   npm run crew-voices:import                      the index in the sibling checkout
- *   npm run crew-voices:import -- <voice-index.json>
- *   npm run crew-voices:import -- --dry             only say what would change
+ *   npm run crew-voices:import -- <voice-index.json>          or set CREW_VOICE_INDEX
+ *   npm run crew-voices:import -- <voice-index.json> --dry    only say what would change
  *
  * Copies in only the clips whose hash changed, removes clips and lines the index
  * no longer has, rewrites src/game/audio-data/crew-voices.json and reruns the
@@ -90,7 +89,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const game = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const args = process.argv.slice(2), dry = args.includes('--dry');
   const given = args.find((arg) => !arg.startsWith('--')) ?? process.env.CREW_VOICE_INDEX;
-  const indexFile = given ? resolve(given) : join(game, '../load-out-claude-stadium/reports/Crew voices/Index/voice-index.json');
+  if (!given) { console.error('Say where the private voice index is: npm run crew-voices:import -- <path to voice-index.json>, or set CREW_VOICE_INDEX.'); process.exit(1); }
+  const indexFile = resolve(given);
   try {
     const result = importCrewVoices({ indexFile, clipDir: join(game, 'public/audio/packs/crew'), dataFile: join(game, 'src/game/audio-data/crew-voices.json'), dry });
     const say = (what: string, list: string[]) => console.log(`${what}: ${list.length}${list.length ? ` — ${list.join(', ')}` : ''}`);

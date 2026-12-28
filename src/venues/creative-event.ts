@@ -492,6 +492,6 @@ export class CreativeEvent{
  }else if(!job)this.followKey='';
  }
  else this.delivery.quiet();
- this.placeBed();if(this.venue?.updateCutaway(this.camera.position))this.dirty=true;if(this.venue?.tick(this.stage,dt,now/1000,this.liveVisual()))this.dirty=true;if(this.models.tick(now/1000))this.dirty=true;if(this.ready&&this.living.tick(dt,now/1000,motionPreference()))this.dirty=true;if(this.dirty){this.renderer.render(this.stage,this.camera);this.dirty=false;}};
+ this.placeBed();if(this.venue?.updateCutaway(this.camera.position))this.dirty=true;if(this.venue?.tick(this.stage,dt,now/1000,this.liveVisual()))this.dirty=true;if(this.models.tick(now/1000))this.dirty=true;if(this.ready&&this.living.tick(dt,now/1000,motionPreference(),this.camera))this.dirty=true;if(this.dirty){this.renderer.render(this.stage,this.camera);this.dirty=false;}};
  destroy(){this.delivery.quiet();this.chat.destroy();this.sound.dispose();this.living.dispose();this.filmAbort?.abort();this.closeFilmPlayer();this.audio.stopVoice();this.alive=false;saveDraft(this.draft);this.revision++;cancelAnimationFrame(this.raf);this.controls?.dispose();this.observer?.disconnect();this.venue?.dispose();this.models.dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.grid?.geometry.dispose();if(this.grid)(this.grid.material as T.Material).dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.clearGhosts();this.root.remove();}
 }

@@ -137,6 +137,8 @@ void main(){
  p.y=max(p.y,uFloor+0.02+aTurn.z*0.004);
  // Swept away just before the same piece is needed for the next shot.
  float size=uSize*started*min(1.0,uPower*4.0)*(1.0-smoothstep(uLoop-1.2,uLoop-0.1,age)*(1.0-uCalm))*smoothstep(0.0,0.12,age);
+ // A flake right in front of the lens would fill the picture, so it thins out as it gets there.
+ size*=smoothstep(1.2,3.0,length((modelViewMatrix*vec4(p,1.0)).xyz));
  p+=(across*position.x*0.62+up*position.y)*size;
  vColour=aColour*(0.58+0.42*abs(dot(face,vec3(0.28,0.86,0.42))));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
