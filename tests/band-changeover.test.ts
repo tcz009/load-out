@@ -5,6 +5,7 @@ import {SAVE_KEY,TIP,activeRiser,beginShift,CLEAR,calling,freshSave,itemsOf,push
 import {MARK,RISER,RiserMotion,markGrade,markMiss,pusherSpot,still,type RiserInput} from '../src/changeover/riser-motion';
 import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
 import {Follower,MANAGER,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
+import {wrapAngle} from '../src/plant/forklift-motion';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 const IDLE:RiserInput={throttle:0,steer:0,side:0},body={hx:1,hz:1,top:2},DT=1/60,HALF=Math.PI/2;
 const run=(m:RiserMotion,n:number,i:RiserInput,solids:Parameters<RiserMotion['step']>[2]=[],braked=false)=>{for(let t=0;t<n;t+=DT)m.step(DT,i,solids,braked);return m;};
@@ -96,9 +97,9 @@ export function crewRun(p:ShiftPlan,watch:(s:ChangeSave,people:[string,StageWalk
  while(s.phase!=='result'&&time<900){
   time+=DT;const r=activeRiser(s),n=r&&s.risers[r.id];if(r&&n!.step==='rolling'){if(!m){m=new RiserMotion(still(n!.x,n!.z,n!.heading),r.body);up.reset();gripped=false;}}else m=null;
   // The act stand waiting in the wing from the moment they are called.
-  const solids=solidsNow(s,m?r!.id:null),act=s.phase==='stand'?actRoles(s,p).map((_,i)=>person('act-'+i,doorSpot(i))):[],walk=[...walkable(solids),...STANDING,...act],o=crew.next(DT,s,me,m,solids,walk,gripped);if(o.lost)throw new Error('lost in '+s.phase+' at '+me.x.toFixed(1)+','+me.z.toFixed(1)+' going for '+targets(s).map(t=>t.thing));
-  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,r!.body),m.pose.heading,[...walk,...rollingRiser(s,r!,m.pose)],3.2);if(up.there)gripped=true;}else me.step(DT,{x:0,z:0},walk,s.hold?WALK.load[s.hold.kind]:1);
-  const far=second.step(DT,s,m?.pose??null,walk);watch(s,[['player',me],['second',second.walk]],m?[...walk,...rollingRiser(s,r!,m.pose)]:walk);
+  const solids=solidsNow(s,m?r!.id:null),act=s.phase==='stand'?actRoles(s,p).map((_,i)=>person('act-'+i,doorSpot(i))):[],walk=[...walkable(solids),...STANDING,...act],mine=[...walk,person('second',second.walk)],o=crew.next(DT,s,me,m,solids,mine,gripped);if(o.lost)throw new Error('lost in '+s.phase+' at '+me.x.toFixed(1)+','+me.z.toFixed(1)+' going for '+targets(s).map(t=>t.thing));
+  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,r!.body),m.pose.heading,[...mine,...rollingRiser(s,r!,m.pose)],3.2);if(up.there)gripped=true;}else me.step(DT,{x:0,z:0},mine,s.hold?WALK.load[s.hold.kind]:1);
+  const far=second.step(DT,s,m?.pose??null,[...walk,person('me',me)]);watch(s,[['player',me],['second',second.walk]],m?[...walk,...rollingRiser(s,r!,m.pose)]:walk);
   if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(!d.ok&&!/^brake/.test(o.touch))throw new Error(o.touch+': '+d.say);if(d.ok)s=d.s;}
   if(far){const d=touch(s,far);if(d.ok)s=d.s;}
  }
@@ -112,6 +113,8 @@ describe('nobody walks through anything solid',()=>{
   expect(s.phase).toBe('result');expect([...seen]).toEqual([]);});
  for(const p of SHIFTS)it(p.name+': the act have a clear way from the wing to every place',()=>{const s=clean(begin(p.id),q=>q.phase==='strip'||q.phase==='result'),solid=[...walkable(solidsNow(s)),...STANDING,person('me',CLEAR),person('second',{x:8.4,z:.3})],roles=actRoles(s,p);expect(roles.length).toBeGreaterThan(1);
   roles.forEach((r,i)=>{const w=new StageWalk(doorSpot(i)),to=r.path[0];expect(w.goTo(to,null,solid),r.part+' '+i).toBe(true);for(let t=0;t<40&&!w.arrived;t+=DT){w.step(DT,{x:0,z:0},solid,.62);expect(inside(w,solid),r.part+' '+i).toEqual([]);}expect(w.arrived,r.part+' '+i).toBe(true);});});
+ it('people turn at a walking pace and never stand in each other',()=>{for(const p of SHIFTS){const was=new Map<string,number>(),top=new Map<string,number>();let close=9,where='';crewRun(p,(q,people)=>{for(const [who,w] of people){const h=was.get(who);if(h!==undefined)top.set(who,Math.max(top.get(who)??0,Math.abs(wrapAngle(w.heading-h))/DT));was.set(who,w.heading);}const [a,b]=[people[0][1],people[1][1]],d=Math.hypot(a.x-b.x,a.z-b.z);if(d<close){close=d;where=q.phase+' '+a.x.toFixed(1)+','+a.z.toFixed(1);}});
+  console.log(p.name,[...top].map(([k,v])=>k+' '+Math.round(v*57.3)+' deg/s').join(', '),'closest',close.toFixed(2),where);expect(Math.max(...top.values()),p.name).toBeLessThan(5.6);expect(close,p.name+' '+where).toBeGreaterThan(.32);}});
  it('no two things that stay put stand in each other',()=>{for(const p of SHIFTS){const all=fixedSolids(p).filter(o=>!WALLS.includes(o));for(const a of all)for(const b of all)if(a.id<b.id&&!a.yaw&&!b.yaw)expect(Math.abs(a.x-b.x)<a.hx+b.hx-.01&&Math.abs(a.z-b.z)<a.hz+b.hz-.01,p.name+': '+a.id+' in '+b.id).toBe(false);}});
  it('no riser is pushed through the stage manager',()=>{for(const p of SHIFTS)for(const r of [...p.risersOff,...p.risersOn,...p.prop?[p.prop]:[]])for(let i=1;i<r.route.length;i++)for(let u=0;u<=1;u+=.02){const a=r.route[i-1],b=r.route[i],q={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,heading:a.heading};expect(inside(MANAGER,rollingRiser(begin(p.id),r,q)),p.name+' '+r.id).toEqual([]);}});
 });

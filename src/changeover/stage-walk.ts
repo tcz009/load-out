@@ -3,14 +3,16 @@ import {PEDESTRIAN_RADIUS,pedestrianClear,pedestrianRecovery,pedestrianRoute,ped
 import type {Target} from './changeover-state';
 /** The stagehand the player moves: the same thumb stick as the machines, on
  * foot. Solid things are solid; the shared pedestrian rules decide that. */
-export const WALK={speed:2.3,creep:.8,accel:9,turn:9,load:{item:.9,lead:1,steps:.72,piece:.85,skirt:.6}} as const;
+export const WALK={speed:2.3,creep:.8,accel:9,/** rad/s: a person coming round, not spinning */turn:5,load:{item:.9,lead:1,steps:.72,piece:.85,skirt:.6}} as const;
 /** How far ahead of the feet a thing in the hands is. */
 export const HANDS=.55;
 /** Half a person, elbows in, for working right up against something. */
 export const ELBOW=.2;
 export const walkable=(solids:readonly Solid[]):PedestrianSolid[]=>solids.filter(s=>(s.y0??0)<1.7).map(s=>({id:s.id,x:s.x,z:s.z,halfX:s.hx,halfZ:s.hz,yaw:s.yaw??0}));
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
-const ease=(a:number,b:number,dt:number)=>{const d=wrapAngle(b-a);return wrapAngle(a+clamp(d,-WALK.turn*dt,WALK.turn*dt));};
+export const ease=(a:number,b:number,dt:number)=>{const d=wrapAngle(b-a);return wrapAngle(a+clamp(d,-WALK.turn*dt,WALK.turn*dt));};
+/** Slower while the body is still coming round, so nobody slides sideways. */
+export const facingPace=(heading:number,way:number)=>clamp(Math.cos(wrapAngle(way-heading)),.2,1);
 export class StageWalk{
  x:number;z:number;heading=0;private vx=0;private vz=0;route:PedestrianPoint[]|null=null;/** to face once there */private face:PedestrianPoint|null=null;
  constructor(at:PedestrianPoint){this.x=at.x;this.z=at.z;}
@@ -26,13 +28,13 @@ export class StageWalk{
  step(dt:number,want:{x:number;z:number},solids:readonly PedestrianSolid[],pace=1){
   if(!(dt>0))return;let wx=want.x,wz=want.z,n=Math.hypot(wx,wz);const top=WALK.speed*pace;if(n>.12)this.stop();
   if(!pedestrianClear(this,solids)){const out=pedestrianRecovery(this,solids,1.4*dt);if(out){this.x=out.x;this.z=out.z;}}
-  if(this.route?.length){const q=this.route[0],dx=q.x-this.x,dz=q.z-this.z,d=Math.hypot(dx,dz),go=top*dt;
+  if(this.route?.length){const q=this.route[0],dx=q.x-this.x,dz=q.z-this.z,d=Math.hypot(dx,dz),go=top*dt*facingPace(this.heading,Math.atan2(dx,dz));
    if(d<=go){if(pedestrianSegmentClear(this,q,solids)){this.x=q.x;this.z=q.z;}this.route.shift();if(!this.route.length)this.vx=this.vz=0;return;}
    // Something has moved into the way: give up rather than walk through it.
    const next={x:this.x+dx/d*go,z:this.z+dz/d*go};if(!pedestrianSegmentClear(this,next,solids)){this.stop();this.vx=this.vz=0;return;}
-   this.vx=dx/d*top;this.vz=dz/d*top;this.x=next.x;this.z=next.z;this.heading=ease(this.heading,Math.atan2(dx,dz),dt);return;}
+   this.vx=dx/d*go/dt;this.vz=dz/d*go/dt;this.x=next.x;this.z=next.z;this.heading=ease(this.heading,Math.atan2(dx,dz),dt);return;}
   if(this.route){this.vx=this.vz=0;if(this.face)this.heading=ease(this.heading,Math.atan2(this.face.x-this.x,this.face.z-this.z),dt);return;}
-  if(n>1){wx/=n;wz/=n;n=1;}const k=Math.min(1,WALK.accel*dt/Math.max(.3,top)*1.6);this.vx+=(wx*top-this.vx)*k;this.vz+=(wz*top-this.vz)*k;if(n<.02&&this.speed<.05)this.vx=this.vz=0;
+  if(n>1){wx/=n;wz/=n;n=1;}if(n>.12){const f=facingPace(this.heading,Math.atan2(wx,wz));wx*=f;wz*=f;}const k=Math.min(1,WALK.accel*dt/Math.max(.3,top)*1.6);this.vx+=(wx*top-this.vx)*k;this.vz+=(wz*top-this.vz)*k;if(n<.02&&this.speed<.05)this.vx=this.vz=0;
   const to={x:this.x+this.vx*dt,z:this.z+this.vz*dt};
   if(pedestrianSegmentClear(this,to,solids)){this.x=to.x;this.z=to.z;}
   else if(pedestrianSegmentClear(this,{x:to.x,z:this.z},solids)){this.x=to.x;this.vz=0;}

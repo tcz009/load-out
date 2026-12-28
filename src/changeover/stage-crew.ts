@@ -3,7 +3,7 @@ import {pedestrianClear,pedestrianRecovery,pedestrianRoute,pedestrianSegmentClea
 import {DECK,STEPS,riserSolids,stepsSpot,type RiserPlan,type ShiftPlan} from './changeover-plan';
 import {activeRiser,castorSpot,stepsRiser,type ChangeSave} from './changeover-state';
 import {PUSHER} from './riser-motion';
-import {ELBOW,StageWalk,standFor,walkable} from './stage-walk';
+import {ELBOW,StageWalk,ease,facingPace,standFor,walkable} from './stage-walk';
 /** Where everybody but the player goes, and how. Nobody on this job walks
  * through anything solid: not the kit, not a riser on the move, not each other
  * while they stand. No rendering here, so the tests walk the real routes. */
@@ -22,16 +22,16 @@ export class Follower{
  private goal:PedestrianPoint|null=null;private again=0;private route:PedestrianPoint[]=[];there=false;
  reset(){this.goal=null;this.again=0;this.route=[];this.there=false;}
  step(dt:number,me:StageWalk,to:PedestrianPoint,heading:number,solids:readonly PedestrianSolid[],pace=2.6){
-  if(!(dt>0))return;me.stop();this.again-=dt;let left=pace*dt;const was={x:me.x,z:me.z};
+  if(!(dt>0))return;me.stop();this.again-=dt;const go=this.route[0]??to;let left=pace*dt*(this.there?1:Math.max(.35,facingPace(me.heading,Math.atan2(go.x-me.x,go.z-me.z))));const was={x:me.x,z:me.z};
   // Something has rolled up against them: they give way first.
-  if(!pedestrianClear(me,solids,ELBOW)){const out=pedestrianRecovery(me,solids,left,ELBOW);if(out){me.x=out.x;me.z=out.z;}}
+  if(!pedestrianClear(me,solids,ELBOW)){const out=pedestrianRecovery(me,solids,pace*dt,ELBOW);if(out){me.x=out.x;me.z=out.z;}}
   if(pedestrianSegmentClear(me,to,solids,ELBOW))this.route=[to];
   else if(this.again<=0||!this.goal||Math.hypot(this.goal.x-to.x,this.goal.z-to.z)>.3){this.again=.25;this.goal={x:to.x,z:to.z};this.route=pedestrianRoute(me,to,solids,ELBOW)?.slice(1)??[];}
   while(left>1e-6&&this.route.length){
    const q=this.route[0],dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz),go=Math.min(d,left),next=d>1e-6?{x:me.x+dx/d*go,z:me.z+dz/d*go}:q;
    if(!pedestrianSegmentClear(me,next,solids,ELBOW)){this.route=[];break;}me.x=next.x;me.z=next.z;left-=go;if(go>=d-1e-6)this.route=this.route.slice(1);else break;}
   const d=Math.hypot(to.x-me.x,to.z-me.z),gone=Math.hypot(me.x-was.x,me.z-was.z);this.there=d<.3;
-  const face=!this.there&&gone>pace*dt*.3?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=wrapAngle(me.heading+wrapAngle(face-me.heading)*Math.min(1,dt*9));
+  const face=!this.there&&gone>pace*dt*.2?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=ease(me.heading,face,dt);
  }
 }
 /** The second stagehand: walks beside a rolling riser, then sees to the far two brakes. */

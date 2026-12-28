@@ -5,7 +5,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import type {ShiftPlan} from './changeover-plan';
 import type {ChangeSave} from './changeover-state';
 import {MANAGER,STANDING,actRoles,doorSpot,person,type Role} from './stage-crew';
-import {StageWalk} from './stage-walk';
+import {StageWalk,ease} from './stage-walk';
 import {weldStatic} from '../render/scene-performance';
 import type {Stock} from './changeover-venue';
 /** Two stagehands in black, a stage manager in the wing, and the act. */
@@ -43,9 +43,9 @@ export class ChangeCast{
      // No clear way just now: wait for one. Nobody walks through the kit to get there.
      if(!p.walk.goTo(r.path[0],null,around)){p.walk.step(.1,{x:0,z:0},around);o.position.set(p.walk.x,0,p.walk.z);p.wait=.1;a.pose(0,false,0,0);continue;}p.leg=0;}
     if(!p.leg){p.walk.step(dt,{x:0,z:0},around,.62);o.position.set(p.walk.x,0,p.walk.z);o.rotation.y=p.walk.heading;if(p.walk.arrived){p.leg=1;if(r.path.length===1)p.on=true;}else if(!p.walk.route)p.leg=-1;}
-    else{const q=r.path[p.leg],d=V(q.x-o.position.x,q.y-o.position.y,q.z-o.position.z),l=d.length(),go=1.1*dt;if(l<=go){o.position.set(q.x,q.y,q.z);if(++p.leg>=r.path.length)p.on=true;}else{o.position.addScaledVector(d,go/l);if(Math.hypot(d.x,d.z)>.05)o.rotation.y=Math.atan2(d.x,d.z);}}
+    else{const q=r.path[p.leg],d=V(q.x-o.position.x,q.y-o.position.y,q.z-o.position.z),l=d.length(),go=1.1*dt;if(l<=go){o.position.set(q.x,q.y,q.z);if(++p.leg>=r.path.length)p.on=true;}else{o.position.addScaledVector(d,go/l);if(Math.hypot(d.x,d.z)>.05)o.rotation.y=ease(o.rotation.y,Math.atan2(d.x,d.z),dt);}}
     this.gait.pose(a);continue;}
-   const turn=Math.atan2(Math.sin(r.yaw-o.rotation.y),Math.cos(r.yaw-o.rotation.y));o.rotation.y+=turn*Math.min(1,dt*4);const beat=calm?0:Math.sin(time*3.7+i*1.3),slow=calm?0:Math.sin(time*.9+i*2);
+   o.rotation.y=ease(o.rotation.y,r.yaw,dt*.7);const beat=calm?0:Math.sin(time*3.7+i*1.3),slow=calm?0:Math.sin(time*.9+i*2);
    if(r.part==='drums')a.pose(0,false,.85,1,.9,{hands:[V(-.26,1.02+Math.max(0,beat)*.16,.36),V(.24,1.02+Math.max(0,-beat)*.16,.38)]});
    else if(r.part==='keys')a.pose(0,false,.04+.03*Math.abs(beat),1,1,{hands:[V(-.2+slow*.08,1.03+beat*.015,.4),V(.22+slow*.06,1.03-beat*.015,.4)]});
    else if(r.part==='guitar')a.pose(0,false,.05+.04*Math.abs(beat),1,1,{hands:[V(-.16,1+beat*.05,.24),V(.3,1.16,.22)]});
