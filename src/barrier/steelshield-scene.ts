@@ -14,7 +14,7 @@ import {FOLDED,STACKS,TIN,crewBeats,stowY,stowYaw,stowZ,type CrewBeat,type Panel
 import {SteelDrive} from './steelshield-drive';
 import {SteelshieldWheel} from './steelshield-wheel';
 import {TruckForklift} from './truck-forklift';
-type Deps={scene:T.Scene;root:HTMLElement;audio:AudioEngine;job:LogisticsJob;pieces:ReadonlyMap<string,T.Group>;kit:(id:string)=>T.Group;people:PedestrianActors;view:HTMLElement;canvas:HTMLElement;exit:()=>void;stage:(text:string)=>void};
+type Deps={scene:T.Scene;root:HTMLElement;audio:AudioEngine;job:LogisticsJob;pieces:ReadonlyMap<string,T.Group>;kit:(id:string)=>T.Group;people:PedestrianActors;view:HTMLElement;canvas:HTMLElement;exit:()=>void;stage:(text:string)=>void;crew:(k:string)=>void};
 /** Who works the truck forklift. Only a preference: it is not part of the saved job. */
 export type Hands='drive'|'watch';const HANDS_KEY='loadout.steelshield.hands.v1';
 /** Where one of the pair stands to see the driver in, clear of both rows. */
@@ -44,7 +44,7 @@ export class SteelshieldScene{
   this.road.push(addBox(d.scene,[4.4,.02,60],[LORRY.x,-.012,0],'#8d918c'));for(const x of [-2.12,2.12])this.road.push(addBox(d.scene,[.08,.012,60],[LORRY.x+x,.004,0],'#e9e4ce'));
   for(const a of [...this.crew.actors,...this.driver.actors]){a.root.visible=false;d.scene.add(a.root);}
   try{if(localStorage.getItem(HANDS_KEY)==='watch')this.hands='watch';}catch{/* private mode */}
-  this.wheel=new SteelshieldWheel(d.root,d.view,d.canvas,d.scene,{horn:()=>this.site?.horn(),site:()=>{if(this.drive?.callSite())this.wheel.say('Site forks are coming for the front one. Give them room.');},assist:()=>this.drive?.toggleAssist(),exit:d.exit,leaving:()=>{}});
+  this.wheel=new SteelshieldWheel(d.root,d.view,d.canvas,d.scene,{horn:()=>this.site?.horn(),site:()=>{if(this.drive?.callSite())this.wheel.say('Site forks are coming for the front one. Give them room.');},assist:()=>d.crew('assist'),manual:()=>{this.crewDrive(false);d.crew('manual');},exit:d.exit,leaving:()=>{}});
  }
  async load(){
   const [glb,tmf,site]=await Promise.all([loadFleetGlb('FB26'),TruckForklift.create(),ManualForklift.create(this.d.audio,STILLAGE.pocket,SITE.forkTip)]);
@@ -64,6 +64,11 @@ export class SteelshieldScene{
  /** The driving camera, while somebody is driving. */
  get camera():T.PerspectiveCamera|null{return this.drive&&this.wheel.active?this.wheel.camera:null;}
  get driving(){return !!this.drive;}
+ /** The crew have the wheel. */
+ get crewDriving(){return !!this.drive?.assistOn;}
+ crewDrive(on:boolean){if(this.drive&&this.drive.assistOn!==on)this.drive.toggleAssist();}
+ /** What the forklift is on, for counting one move at a time. */
+ get driveMove(){const d=this.drive;return d?[d.stage,d.target,d.carrying].join():'';}
  choose(h:Hands){this.hands=h;try{localStorage.setItem(HANDS_KEY,h);}catch{/* private mode */}}
  resize(){this.wheel.resize();}
  private get freed(){const c=this.clock;if(!c)return true;return c.kind==='unload'?c.t>=LANDED:!c.full&&c.t>=WORKED-CHAINED;}

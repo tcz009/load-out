@@ -24,6 +24,7 @@ function tree(file:string){
 class FakeEl{
  dataset:Record<string,string>={};style={setProperty(){}};hidden=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=1280;clientHeight=720;
  classList={add(){},remove(){},toggle(){}};get children(){return [this.querySelector('1st'),this.querySelector('2nd')];}private found=new Map<string,FakeEl>();constructor(readonly tagName:string){}
+ querySelectorAll(){return [];}
  querySelector(s:string){let e=this.found.get(s);if(!e)this.found.set(s,e=new FakeEl(s));return e;}
  append(){}remove(){}setAttribute(){}addEventListener(){}focus(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});}
 }

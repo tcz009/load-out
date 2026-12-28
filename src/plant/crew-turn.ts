@@ -10,7 +10,7 @@ export const CREW_ROW='<div class="pt-crew"></div>';
 export const CREW_STEP=1/40;
 /** Who has the job: the player, the crew for one move, or the crew for all of it. */
 export class CrewTurn{
- private turn:''|'next'|'whole'='';private from:string|null=null;private drawn='';
+ private turn:''|'next'|'whole'='';private from:string|null=null;private drawn=new WeakMap<Element,string>();
  get on(){return this.turn!=='';}
  get whole(){return this.turn==='whole';}
  /** The speed only counts while the crew have it. */
@@ -31,13 +31,16 @@ export class CrewTurn{
  }
  /** Runs `seconds` of real time in small steps, quicker while the crew have it.
   * The moment they let go, what is left of the time runs at normal speed. */
- run(seconds:number,step:(dt:number)=>boolean|void){
-  let left=seconds;while(left>1e-4){const pace=this.pace,d=Math.min(CREW_STEP,left*pace);if(step(d)===false)return;left-=d/pace;}
+ run(seconds:number,step:(dt:number)=>boolean|void,/** true while they are on something the player only asked for */theirs?:()=>boolean){
+  let left=seconds;while(left>1e-4){const pace=theirs?.()?crewSpeed():this.pace,d=Math.min(CREW_STEP,left*pace);if(step(d)===false)return;left-=d/pace;}
  }
  /** Puts the buttons on screen, only when they have changed, keeping the keyboard's place. */
- draw(root:HTMLElement){
-  const at=root.querySelector<HTMLElement>('.pt-crew');if(!at)return;const html=crewBar({moving:this.turn==='next',whole:this.whole,ready:true,attr:'data-pt'});if(html===this.drawn)return;
-  const had=document.activeElement instanceof HTMLElement&&at.contains(document.activeElement)?document.activeElement.dataset.pt:null;this.drawn=html;at.innerHTML=html;
+ draw(root:HTMLElement,/** the crew are on something already */busy=false){
+  root.dataset.turn=this.turn||'you';const html=crewBar({moving:this.turn==='next'||busy&&!this.whole,whole:this.whole,ready:true,attr:'data-pt'});for(const at of root.querySelectorAll<HTMLElement>('.pt-crew'))this.put(at,html);
+ }
+ private put(at:HTMLElement,html:string){
+  if(this.drawn.get(at)===html)return;
+  const e=document.activeElement as HTMLElement|null,had=e&&at.contains(e)?e.dataset.pt:null;this.drawn.set(at,html);at.innerHTML=html;
   if(had){const b=at.querySelector<HTMLButtonElement>('[data-pt="'+had+'"]');(b?.disabled?at.querySelector<HTMLButtonElement>('[data-pt="crew-whole"]'):b)?.focus({preventScroll:true});}
  }
 }
