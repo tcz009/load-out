@@ -229,7 +229,7 @@ export class RiversideScene{
  async sendVans(){
   const run=function*(this:RiversideScene):Script{
    yield* tween(.9,u=>{for(const v of VANS){const r=this.vans.get(v.id)!,deck=deckOf(v);r.ramp.rotation.z=-v.out*Math.atan2(deck,RAMP)*(1-u);r.ramp.position.set(v.x+v.out*RAMP*(.5-u),lerp(deck/2-.022,deck-.03,u),v.z);r.rig.setDoorOpenness(1-u);}});for(const r of this.vans.values()){r.ramp.visible=false;r.rig.setDoorOpenness(0,true);}
-   yield* wait(.3);for(const r of this.vans.values())r.rig.setWheelSpin(7);yield* tween(3.4,u=>{for(const v of VANS)this.vans.get(v.id)!.rig.root.position.x=this.vans.get(v.id)!.home.x-v.out*48*u*u;},false);for(const r of this.vans.values()){r.rig.setWheelSpin(0);r.rig.root.visible=false;}
+   yield* wait(.3);for(const r of this.vans.values())r.rig.setDriving(true);yield* tween(3.4,u=>{for(const v of VANS)this.vans.get(v.id)!.rig.root.position.x=this.vans.get(v.id)!.home.x-v.out*48*u*u;},false);for(const r of this.vans.values()){r.rig.setDriving(false);r.rig.root.visible=false;}
   }.call(this);
   await new Promise<void>(done=>{this.leaving={script:run,done};});
  }
