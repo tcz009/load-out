@@ -6,7 +6,7 @@ const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),K
 test.use({trace:{mode:'retain-on-failure',snapshots:false,screenshots:true,sources:true}});
 /** Nothing under a thumb is small, and nothing lies on anything else. */
 async function clear(page:Page){
- const s=page.locator('.chair-clear-up'),at=[];for(const q of ['.pt-stick','.sl-clamp','.pt-mid [data-pt=assist]','.pt-mid [data-pt=horn]','.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-head [data-pt=sound]']){const l=s.locator(q);if(await l.isVisible()){const b=await l.boundingBox();if(b)at.push({q,...b});}}
+ const s=page.locator('.chair-clear-up'),at=[];for(const q of ['.pt-stick','.sl-clamp','.crew-bar [data-pt=crew-next]','.crew-bar [data-pt=crew-whole]','.crew-bar [data-pt=crew-speed]','.pt-mid [data-pt=horn]','.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-head [data-pt=sound]']){const l=s.locator(q);if(await l.isVisible()){const b=await l.boundingBox();if(b)at.push({q,...b});}}
  const v=page.viewportSize()!;for(const a of at){expect(Math.min(a.width,a.height),a.q).toBeGreaterThanOrEqual(43.5);expect(a.x>=0&&a.y>=0&&a.x+a.width<=v.width+.5&&a.y+a.height<=v.height+.5,a.q+' on the screen').toBe(true);for(const c of at)if(a!==c)expect(a.x+a.width<=c.x+.5||c.x+c.width<=a.x+.5||a.y+a.height<=c.y+.5||c.y+c.height<=a.y+.5,a.q+' on '+c.q).toBe(true);}
 }
 async function open(page:Page,stars=[0,0,0],shift=1){
@@ -31,9 +31,9 @@ test('Chair Clear-up sideways',async({page},info)=>{
  test.setTimeout(1500000);await page.setViewportSize({width:844,height:390});const {s,errors}=await open(page);const end=await playShift(page,{limit:1380000,on:async b=>{await clear(page);if(b==='aim'||b==='loaded')await page.screenshot({path:info.outputPath('chairs-side-'+b+'.png')});}});
  expect(end.hall.tally.helped).toBe(0);await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});expect((await saved(page)).stars[0]).toBeGreaterThanOrEqual(2);expect(errors).toEqual([]);
 });
-test('Chair Clear-up keeps its place, and the crew finish a step when asked',async({page})=>{
- test.setTimeout(600000);const {s}=await open(page);await playShift(page,{limit:300000,until:q=>q.hall.stacks.some(k=>k.items.length>1)});
+test('Chair Clear-up keeps its place, and the crew finish the whole job when asked',async({page})=>{
+ test.setTimeout(1200000);const {s}=await open(page);await playShift(page,{limit:300000,until:q=>q.hall.stacks.some(k=>k.items.length>1)});
  await s.locator('.pt-head [data-pt=exit]').click();await expect(s).toHaveCount(0);const kept=await saved(page);expect(kept.phase).toBe('work');
  await openWorkshopJob(page,'open-chair-clear-up');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s).toHaveAttribute('data-phase','work');const back=await saved(page);expect(back.hall.stacks).toEqual(kept.hall.stacks);expect(Math.hypot(back.hall.me.x-kept.hall.me.x,back.hall.me.z-kept.hall.me.z)).toBeLessThan(.5);
- await s.locator('.pt-mid [data-pt=assist]').click();await expect(s).toHaveAttribute('data-assist','true');await expect(s).toHaveAttribute('data-stage','count',{timeout:400000});await expect(s).toHaveAttribute('data-assist','false',{timeout:20000});
+ await s.locator('[data-pt=crew-speed]').click();await s.locator('[data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-assist','true');/* on from one step into the next, through the change of crew, all the way to the lights */await expect(s).toHaveAttribute('data-stage','sweep',{timeout:400000});await expect(s).toHaveAttribute('data-assist','true');await expect(s).toHaveAttribute('data-phase','result',{timeout:560000});
 });
