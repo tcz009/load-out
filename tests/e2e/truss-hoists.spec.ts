@@ -1,4 +1,4 @@
-import {expect,test,type Page} from '@playwright/test';
+import {expect,test,type Page,type TestInfo} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {playShift} from './truss-hoists-player';
 const KEY='loadout.truss-hoists.v1',READY={timeout:60000};
@@ -6,12 +6,13 @@ const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),K
 const put=(page:Page,o:object)=>page.evaluate(([k,v])=>localStorage.setItem(k,v),[KEY,JSON.stringify(o)] as const);
 const tally={miscount:0,bumps:0,cuts:0,glances:0,refused:0,under:0,touches:0,tilts:0,time:0};
 const open=async(page:Page)=>{await openWorkshopJob(page,'open-truss-hoists');const s=page.locator('.truss-hoists');await expect(s).toHaveAttribute('data-rendered','true',READY);return s;};
+const shoot=async(page:Page,info:TestInfo,name:string)=>{const path=info.outputPath(name+'.png');await page.screenshot({path});await info.attach(name,{path,contentType:'image/png'});};
 const start=async(s:ReturnType<Page['locator']>,text:string)=>s.locator('.th-kit button',{hasText:text}).click();
 test('Truss and Hoists, shift one by hand: read, wheel, pin, clip, hoist and fly',async({page},info)=>{
  test.setTimeout(480000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const s=await open(page);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();
  // The wrong kit list is refused and counted; the right one starts the work.
  await start(s,'2 × 3 m · 1 × 1 m');await expect(s).toHaveAttribute('data-phase','brief');await expect(s.locator('.th-kit button.wrong')).toBeDisabled();await start(s,'2 × 3 m · 2 hoists');await expect(s).toHaveAttribute('data-do','lay');
- await playShift(page,async(b,n)=>{await info.attach(b+n,{body:await page.screenshot(),contentType:'image/png'});if(b==='fly')for(const q of await s.locator('.th-lever .pt-lift, .pt-levers .pt-lift').all()){const r=(await q.boundingBox())!;expect(r.width).toBeGreaterThanOrEqual(43.5);}});
+ await playShift(page,async(b,n)=>{await shoot(page,info,b+n);if(b==='fly')for(const q of await s.locator('.th-lever .pt-lift, .pt-levers .pt-lift').all()){const r=(await q.boundingBox())!;expect(r.width).toBeGreaterThanOrEqual(43.5);}});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(o.tally.miscount).toBe(1);expect(o.tally.under).toBe(0);expect(o.hookMiss).toHaveLength(2);
  await s.locator('[data-sl=next]').click();await expect(s).toHaveAttribute('data-shift','2');await expect(s).toHaveAttribute('data-phase','brief');expect(errors).toEqual([]);
 });
@@ -30,6 +31,6 @@ test('Truss and Hoists: nothing moves with somebody underneath while it is flown
 });
 for(const [id,kit] of [[2,'5 × 3 m · 1 × 1 m · 3 hoists'],[3,'8 × 3 m · 4 hoists']] as const)test('Truss and Hoists, shift '+id+' by hand, lights on while it is low',async({page},info)=>{
  test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await put(page,{v:1,shift:id,phase:'brief',step:0,pin:0,hooks:[],hookMiss:[],lamps:[],final:{height:0,level:0},tally,stars:[3,id>2?3:0,0]});const s=await open(page);await start(s,kit);
- await playShift(page,async(b,n)=>{await info.attach(b+n,{body:await page.screenshot(),contentType:'image/png'});},560000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});await info.attach('result',{body:await page.screenshot(),contentType:'image/png'});
+ await playShift(page,async(b,n)=>{await shoot(page,info,b+n);},560000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});await shoot(page,info,'result');
  const o=await saved(page);expect(o.stars[id-1],JSON.stringify(o.tally)).toBeGreaterThanOrEqual(2);expect(o.lamps).toHaveLength(3);
 });

@@ -98,7 +98,7 @@ export class TrussHall{
   // The hoist control on its case. GUESS: where it stands.
   const c=controlAt(plan);const table=new T.Group();table.add(put('flight'),put('flight',.4725));table.scale.set(.62,1,.76);table.position.set(c.x,0,c.z);const desk=put('control',.945);desk.scale.set(1.25,1.25,1.25);desk.position.set(c.x,-.236,c.z);const top=new T.Group();top.add(table,desk);s.add(top);top.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});compactPlantProp(top,false);
   const x0=plan.x0-.9,x1=runEnd(plan)+.9,gaps=plan.walks.filter(w=>w.during==='fly').map(w=>w.path.from.x).sort((a,b)=>a-b);
-  // The tape line on its posts, open at the walkways. It goes up once the run is laid and stays. GUESS: when it goes up.
+  // The tape line on its posts, open at the walkways. It goes up when everybody is out from under it, before it is flown. GUESS: when it goes up.
   this.fence=new T.Group();s.add(this.fence);const posts:T.Vector3[]=[],runs:{a:T.Vector3;b:T.Vector3}[]=[],side=(a:T.Vector3,b:T.Vector3)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/2));for(let i=0;i<=n;i++){const q=a.clone().lerp(b,i/n);if(!posts.some(o=>o.distanceTo(q)<.1))posts.push(q);if(i)runs.push({a:a.clone().lerp(b,(i-1)/n),b:q});}};
   for(const z of [-FENCE,FENCE]){let from=x0;for(const g of [...gaps,Infinity]){const to=Math.min(x1,g-.7);if(to>from+.3)side(V(from,0,z),V(to,0,z));from=g+.7;}}for(const x of [x0,x1])side(V(x,0,-FENCE),V(x,0,FENCE));
   const part=(name:string)=>{const o=this.art.tape.getObjectByName(name) as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: '+name);return o;},post=part('Post_A'),band=part('Tape'),pi=this.inst(this.fence,post.geometry,post.material as T.Material,posts.length),bi=this.inst(this.fence,this.band,band.material as T.Material,runs.length);bi.castShadow=false;
@@ -128,7 +128,7 @@ export class TrussHall{
  sync(dt:number,job:TrussJob,time:number,calm:boolean){
   const p=this.plan,step=job.step,mid=runMiddle(p),laid=job.laid,m=new T.Matrix4(),q=new T.Quaternion(),up=V(0,1,0),one=V(1,1,1),hooked=job.done('hook'),onMotors=hooked>=p.hoists.length,slope=onMotors?job.rig.slope:0,y=job.bottom(mid);
   this.run.position.set(mid,y,0);this.run.rotation.z=Math.atan(slope);let nl=0,ns=0;for(const i of laid){m.makeTranslation(lengthAt(p,i)-mid,0,0);if(p.lengths[i]===3)this.longs.setMatrixAt(nl++,m);else this.shorts.setMatrixAt(ns++,m);}this.longs.count=nl;this.shorts.count=ns;this.longs.instanceMatrix.needsUpdate=this.shorts.instanceMatrix.needsUpdate=true;
-  const all=laid.length===p.lengths.length;for(const t of this.tapes)t.visible=all;this.fence.visible=all&&job.done('pin')===job.count('pin');
+  const all=laid.length===p.lengths.length;for(const t of this.tapes)t.visible=all;this.fence.visible=step?.do==='fly'||!step;
   // ---- the length being wheeled in
   const push=job.push;this.loose.visible=this.dollies.visible=!!push&&step?.do==='lay';if(push&&step?.do==='lay'){
    const len=p.lengths[step.length],a=push.pose;this.loose.position.set(a.x,job.setting>0?setDown(job.setting):RIDE,a.z);this.loose.rotation.y=a.heading;this.looseArt.children[0].visible=len===3;this.looseArt.children[1].visible=len===1;
@@ -175,7 +175,7 @@ export class TrussHall{
   const h=job.pin,s=job.step;this.hammer.visible=!!h&&s?.do==='pin'&&h.stage!=='aim';if(!h||s?.do!=='pin')return;const k=CORNERS[s.corner],c=k.side,x=jointAt(this.plan,s.joint),head=c*(TRUSS.chord+SLEEVE+.012+(1-h.depth)*.1);
   // Struck: down fast, a moment on the pin, and back.
   const u=h.blow>0?1-h.blow/.3:0,back=h.blow>0?u<.3?1-u/.3:Math.min(.5,(u-.3)*.9):h.stage==='clip'?.55:h.raised;
-  this.hammer.position.set(x+.3,job.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.02,head+c*.075);this.hammer.rotation.set(0,c*back*.95,-c*0);this.hammerArt.position.set(-.3+.0,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(1.45);this.hammerArt.position.x=-.38;
+  this.hammer.scale.x=c;this.hammer.position.set(x+.3*c,job.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.02,head+c*.075);this.hammer.rotation.set(0,back*.95,0);this.hammerArt.position.set(-.3+.0,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(1.45);this.hammerArt.position.x=-.38;
  }
  /** Where the crew's hands are on the handle. */
  private handle(out:T.Vector3){return this.hammer.localToWorld(out.set(-.1,0,0));}
@@ -190,8 +190,9 @@ export class TrussHall{
    // The other one waits at the end of the run and takes the nose.
    const x=lengthAt(p,s.length)-half;if(job.setting>0)this.stand(mate,x+.35,-.66,0,.5,[-.12,.12].map(o=>V(x+.35+o,setDown(job.setting)+.3,-.17)),.2);else this.stand(mate,x-.25,-.95,look({x,z:-.95},push.pose));
   }else if(s?.do==='pin'){
-   const x=jointAt(p,s.joint),k=CORNERS[s.corner],o=k.side,grip=this.handle(V(0,0,0)),y=REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord,h=job.pin!,hold=V(x-.03+h.at.x*o,y+h.at.y+.015,o*(TRUSS.chord+.13+(h.stage==='aim'?.05:0)));
-   this.stand(me,x+.36,o*.74,o>0?Math.PI:0,1,h.stage==='aim'?[hold,V(x+.42,y+.16,o*.3)]:[V(x+.2,REST+TRUSS.size+.02,o*.13),grip],.26);this.stand(mate,x-.75,-o*.72,o>0?0:Math.PI,.9,[-.14,.14].map(u=>V(x-.75+u,REST+TRUSS.size+.02,-o*.13)),.2);
+   const x=jointAt(p,s.joint),k=CORNERS[s.corner],o=k.side,grip=this.handle(V(0,0,0)),y=REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord,h=job.pin!,hold=V(x+(h.at.x-.03)*o,y+h.at.y+.015,o*(TRUSS.chord+.13+(h.stage==='aim'?.05:0)));
+   // The same stance on both sides of the truss, turned round: on the far side it is seen from over there.
+   this.stand(me,x+.36*o,o*.74,o>0?Math.PI:0,1,h.stage==='aim'?[hold,V(x+.42*o,y+.16,o*.3)]:[V(x+.2*o,REST+TRUSS.size+.02,o*.13),grip],.26);this.stand(mate,x-.75*o,-o*.72,o>0?0:Math.PI,.9,[-.14,.14].map(u=>V(x-.75*o+u,REST+TRUSS.size+.02,-o*.13)),.2);
   }else if(s?.do==='hook'){
    const x=job.hook!.at,y=job.bottom(x)+TRUSS.size+MOTOR.up;this.stand(me,x-.34,.62,Math.PI-.35,.05,[V(x-.13,y+.02,.16),V(x-.13,y-.02,-.06)],.16);this.stand(mate,x+.36,-.66,-.35,.05,[V(x+.13,y,-.16),V(x+.13,y-.02,.05)],.14);
   }else if(s?.do==='lamp'){

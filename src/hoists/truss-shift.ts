@@ -202,10 +202,10 @@ export class TrussHoistsShift{
   }
   if(s.do==='hook'){const x=j.hook!.mark,y=j.bottom(x)+.55;return this.second?{eye:V(x-3.4,2.6,5.4),target:V(x,.8,0),fov:tall?60:46}:{eye:V(x+.5,y+1.35,3.3),target:V(lerp(x,j.hook!.at,.35),y-(tall?.22:.02),0),fov:(tall?56:42)*look.zoom};}
   if(s.do==='lamp'){
-   const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(p.lamps[s.lamp].x+.4,1.75,3),target:V(p.lamps[s.lamp].x,1.12-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
+   const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(lerp(p.lamps[s.lamp].x,x,.5)+.3,1.75,3.1),target:V(lerp(p.lamps[s.lamp].x,x,.5),1.12-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
    return this.second?{eye:V(x-2.8,2,1.6),target:V(x+.4,.7,-.6),fov:tall?62:50}:{eye:V(x-(tall?.62:.95),2.32,1.35),target:V(lerp(x,m.x,.75),.42,-.72),fov:(tall?66:52)*look.zoom};
   }
-  if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+.9,2.15,2.9),target:V(x+.75,1.42-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
+  if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+(tall?.6:.9),2.15,2.9),target:V(x+(tall?.42:.75),1.42-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
   // At the hoist control. Upright, look along the run from its near end so that every hoist is in the picture.
   const y=j.rig.height(mid),yaw=look.yaw,far=look.zoom;
   if(tall){
