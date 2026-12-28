@@ -49,6 +49,8 @@ export class FieldLife{
   this.scene.update(this.state.ticks*STEP_SECONDS+this.spare,this.reduced,this.spare/STEP_SECONDS);
   this.scene.view(camera);
  }
+ /** Changes when a model finishes loading, so a still picture knows to draw again. */
+ get art(){return this.group.children.length+this.scene.group.children.length+(this.scene.cars?.group.children.length??0);}
  get counts(){return litterCounts(this.state.litter!);}
  get arrival(){
   const now=this.state.ticks*STEP_SECONDS+this.spare,v=this.state.vip!,inside=v.people.filter(p=>p.admitted).length;

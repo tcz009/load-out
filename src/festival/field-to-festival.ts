@@ -55,7 +55,7 @@ export class FieldToFestivalJob {
   private drivePointer:number|null=null;private driveAxes:DriveAxes={...neutralDrive};private driveSmooth:DriveAxes={...neutralDrive};private driveHeld=new Map<number|string,string>();private drivePrecision=false;private wheelAngle=0;
   private lastControlKey='';private completedAt?:number;private completedMode?:FieldMode;private showCardReady=false;private showCardBusy=false;private showCardMessage='';
   private sound:JobSound;private engine:MachineSound;private speed=new SpeedReader();private heardAt=new T.Vector3();
-  private life?:FieldLife;private lifeAsked=false;private lifeSaid=0;private lifeRun=0;
+  private life?:FieldLife;private lifeAsked=false;private lifeSaid=0;private lifeRun=0;private lifeArt=-1;
   private cameraMove?:{start:number;from:T.Vector3;to:T.Vector3;focusFrom:T.Vector3;focusTo:T.Vector3};
   constructor(private readonly host:HTMLElement,private readonly audio:AudioEngine,private readonly options:FieldToFestivalOptions){
     this.sound=new JobSound(audio);this.engine=new MachineSound(audio);
@@ -408,17 +408,17 @@ export class FieldToFestivalJob {
     if(!this.life){
       if(this.lifeAsked||!reduced&&Number(this.root.dataset.showTime||0)<1.2)return;this.lifeAsked=true;
       const run=++this.lifeRun,wanted=()=>run===this.lifeRun&&!this.disposed&&this.finished&&this.root.isConnected;
-      void import('./field-life').then(({FieldLife:Life})=>Life.open(reduced,wanted)).then(life=>{if(!life)return;if(!wanted()){life.dispose();return;}this.life=life;this.world.add(this.life.group);this.lifeSaid=0;this.dirty=true;}).catch(()=>{this.lifeAsked=false;});return;
+      void import('./field-life').then(({FieldLife:Life})=>Life.open(reduced,wanted)).then(life=>{if(!life)return;if(!wanted()){life.dispose();return;}this.life=life;this.world.add(this.life.group);this.lifeSaid=0;this.dirty=true;}).catch(()=>{/* The finished site stands without it. */});return;
     }
     this.life.update(dt,this.camera);
-    if(now-this.lifeSaid<700)return;this.lifeSaid=now;if(reduced&&Number(this.root.dataset.showTime)<12)this.dirty=true;
+    if(now-this.lifeSaid<700)return;this.lifeSaid=now;if(reduced&&this.lifeArt!==this.life.art){this.lifeArt=this.life.art;this.dirty=true;}
     const c=this.life.counts,a=this.life.arrival,vip=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-vip"]')!,food=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-food-village"]')!;
     vip.hidden=food.hidden=false;const name={saloon:'saloon',limo:'stretch limo',minibus:'blacked-out minibus'};
     const say=(b:HTMLButtonElement,text:string)=>{if(b.textContent!==text)b.textContent=text;};
     say(vip,a.ride?'VIP arrivals: '+name[a.ride]+(a.phase==='arriving'?' on its way in':a.phase==='waiting'?' at the red carpet':' pulling away')+' · watch':a.inside?'VIP arrivals: '+a.inside+' guests in the VIP bar · watch':'VIP arrivals: first car due · watch');
-    say(food,'Food village: '+c.ground+' on the ground · '+(c.binned+c.carried)+' of '+c.dropped+' cleared · watch');
+    say(food,'Food village: '+c.ground+' on the ground · '+c.carried+' in sacks · '+c.binned+' binned · watch');
     Object.assign(this.root.dataset,{litterDropped:c.dropped,litterGround:c.ground,litterCarried:c.carried,litterBinned:c.binned,vipInside:a.inside,vipRide:a.ride??'',vipCars:a.cars.join(',')});
   }
-  private endLife(){this.lifeRun++;this.life?.dispose();this.life=undefined;this.lifeAsked=false;for(const id of ['f2f-vip','f2f-food-village'])this.root.querySelector<HTMLButtonElement>('[data-testid="'+id+'"]')!.hidden=true;for(const k of ['litterDropped','litterGround','litterCarried','litterBinned','vipInside','vipRide','vipCars'])delete this.root.dataset[k];}
+  private endLife(){this.lifeRun++;this.lifeArt=-1;this.life?.dispose();this.life=undefined;this.lifeAsked=false;for(const id of ['f2f-vip','f2f-food-village'])this.root.querySelector<HTMLButtonElement>('[data-testid="'+id+'"]')!.hidden=true;for(const k of ['litterDropped','litterGround','litterCarried','litterBinned','vipInside','vipRide','vipCars'])delete this.root.dataset[k];}
   destroy(){if(this.disposed)return;this.life?.dispose();this.life=undefined;this.engine.stop(false);this.sound.dispose();this.stopDelivery();this.disposed=true;cancelAnimationFrame(this.raf);clearTimeout(this.voiceTimer);this.observer?.disconnect();this.controls?.dispose();this.carry?.removeFromParent();for(const cargo of this.truckCargo)cargo.removeFromParent();this.tele?.dispose();this.truck?.dispose();this.visuals.dispose();this.marker?.geometry.dispose();(this.marker?.material as T.Material|undefined)?.dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();this.scene.environment=null;this.scene.clear();this.world.clear();this.ac.abort();this.root.replaceChildren();document.body.classList.remove('has-f2f-job');this.root.remove();}
 }
