@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
-import {CrewWalk,type CrewActor} from '../barrier/section-carry';
+import {CrewWalk,wrists,type CrewActor} from '../barrier/section-carry';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {addBox} from '../forklift/forklift-rigs';
 import {LITTER_KINDS,type LitterKind} from '../living-festival/litter';
@@ -13,18 +13,18 @@ import {blueprintKitAsset} from '../truss/kit-bench';
 import {roomSurfaceMaterial} from '../truss/room-environment-art';
 import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,FIXTURES,HALL,HEAP,STAGE,SWITCH,bayOf,crewOf,setSpotsOf,spotsOf,type Point,type Pose} from './chair-plan';
 import {Hold,offTube} from './chair-grip';
-import {BROOM,TROLLEY,ahead,type Chair,type ChairJob} from './chair-job';
+import {BROOM,CART_IDS,MOVER,ahead,cartOf,gap,turned,type Cart,type Chair,type ChairJob} from './chair-job';
 /** The hall for Chair Clear-up, drawn from the job's own plain object. One new
  * model, the chair; everything else is approved kit. Chairs are one instanced
  * draw however many there are, and each one glides from place to place, so
  * nothing jumps when it is lifted, stacked, wheeled or dropped. */
-const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),ease=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);},lerp=(a:number,b:number,u:number)=>a+(b-a)*u,UP=V(0,1,0),PI=Math.PI;
+const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),ease=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);},lerp=(a:number,b:number,u:number)=>a+(b-a)*u,UP=V(0,1,0),AXIS_X=V(1,0,0),PI=Math.PI;
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),band=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
-const URLS={chair:band('seating-stacking-chair'),trolley:band('seating-chair-trolley-empty'),bin:PUBLIC_BASE_URL+'assets/cleaning-kit/models/cleaning-wheelie-bin.glb',drape:kit('pipe-drape-black'),sub:band('festival-subwoofer'),case:kit('foh-sound-desk-case'),fire:kit('site-fire-point'),exit:kit('site-exit-sign')} as const;
+const URLS={chair:band('seating-stacking-chair'),mover:band('seating-chair-stack-mover'),bin:PUBLIC_BASE_URL+'assets/cleaning-kit/models/cleaning-wheelie-bin.glb',drape:kit('pipe-drape-black'),sub:band('festival-subwoofer'),case:kit('foh-sound-desk-case'),fire:kit('site-fire-point'),exit:kit('site-exit-sign')} as const;
 type ArtId=keyof typeof URLS;export type ChairArt=Record<ArtId,T.Group>&{litter:Awaited<ReturnType<typeof litterShapes>>};
 export async function loadChairArt():Promise<ChairArt>{const ids=Object.keys(URLS) as ArtId[],[litter,...all]=await Promise.all([litterShapes(),...ids.map(id=>loadPlantArt(URLS[id]))]);return {...Object.fromEntries(ids.map((id,i)=>[id,all[i]])),litter} as ChairArt;}
-/** Top of the trolley deck, how high a chair is carried, and how far in front. */
-export const DECK=.292,CARRY={y:.5,z:.52} as const;
+/** How high a chair is carried, and how far in front. */
+export const CARRY={y:.5,z:.52} as const;
 /** Three banks of lights, front to back, that go off one after another. */
 const TUBES=12;
 type Look={key:string;from:T.Vector3;turn:T.Quaternion;at:T.Vector3;q:T.Quaternion;u:number;time:number;arc:number};
@@ -34,7 +34,7 @@ export class ChairHall{
  get player(){return this.teams[this.on][0];}private get mates(){return this.teams[this.on].slice(1);}
  private sun=new T.DirectionalLight(0xfff1da,1);private hemi=new T.HemisphereLight(0xe8eefa,0x6b665d,1);private sky=new T.Color();private tubes:T.InstancedMesh;private tubeMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
  private chairs:T.InstancedMesh;private looks:Look[]=[];private bits=new Map<LitterKind,T.InstancedMesh>();private flies:Fly[]=[];private near=new T.Group();private skin=paintedMaterial(.78,0);
- private trolley=new T.Group();private bin=new T.Group();private binTilt=new T.Group();private broom=new T.Group();private broomHead=new T.Group();private broomPole:T.Mesh;private sack:T.Mesh;private slide=new T.Group();private pulled=0;
+ private movers=[0,1,2].map(()=>({at:new T.Group(),tip:new T.Group()}));private bin=new T.Group();private binTilt=new T.Group();private broom=new T.Group();private broomHead=new T.Group();private broomPole:T.Mesh;private sack:T.Mesh;private slide=new T.Group();private pulled=0;
  private spots=new T.Group();private sets=new T.Group();private rows=new T.Group();private heap=new T.Group();private out=new T.Group();private bay=new T.Group();private dock:T.Group;private dockMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.9});
  private ring:T.Mesh;private frame=new T.Group();private frameMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.95,depthTest:false});private pips:T.InstancedMesh;private pipMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false});private lamp:T.Mesh;
  private crews=[makeMojoCrew('crew',2),makeMojoCrew('steward',1),makeMojoCrew('effects',2),makeMojoCrew('effects',1)];private gait=new CrewWalk();private work=0;private bank=[1,1,1];private made:{dispose():void}[]=[];
@@ -69,12 +69,14 @@ export class ChairHall{
   let shape:T.Mesh|null=null;art.chair.updateMatrixWorld(true);art.chair.traverse(o=>{if(o instanceof T.Mesh)shape=o;});if(!shape)throw Error('The stacking chair model has changed');const m0=shape as T.Mesh,geo=m0.geometry.clone().applyMatrix4(m0.matrixWorld);this.made.push(geo);
   this.chairs=new T.InstancedMesh(geo,m0.material as T.Material,60);this.chairs.castShadow=this.chairs.receiveShadow=true;this.chairs.frustumCulled=false;this.chairs.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(this.chairs);
   for(const k of LITTER_KINDS){const i=new T.InstancedMesh(art.litter.shapes[k],art.litter.material,24);i.frustumCulled=false;i.castShadow=false;i.receiveShadow=true;i.count=0;i.instanceMatrix.setUsage(T.DynamicDrawUsage);this.bits.set(k,i);this.root.add(i);}
-  const cart=put('trolley',0,0,0);this.trolley.add(cart);compactPlantProp(this.trolley,false);this.wear(this.trolley);const wb=art.bin.clone(true);this.binTilt.add(wb);compactPlantProp(this.binTilt,false);this.wear(this.binTilt);for(const m of this.binTilt.children)m.position.set(0,-.1,.28);this.binTilt.position.set(0,.1,-.28);this.bin.add(this.binTilt);this.root.add(this.trolley,this.bin);
+  // Each mover turns about its own axle as it is tipped.
+  for(const m of this.movers){const frame=art.mover.clone(true);frame.position.set(0,-MOVER.axle.y,-MOVER.axle.z);m.tip.add(frame);this.wear(m.tip);m.tip.position.set(0,MOVER.axle.y,MOVER.axle.z);m.at.add(m.tip);this.root.add(m.at);}
+  const wb=art.bin.clone(true);this.binTilt.add(wb);compactPlantProp(this.binTilt,false);this.wear(this.binTilt);for(const m of this.binTilt.children)m.position.set(0,-.1,.28);this.binTilt.position.set(0,.1,-.28);this.bin.add(this.binTilt);this.root.add(this.bin);
   const wood=new T.MeshStandardMaterial({color:0xc8a475,roughness:.8});this.broomPole=new T.Mesh(new T.CylinderGeometry(.016,.018,1,10),wood);addBox(this.broomHead,[BROOM*2-.1,.05,.1],[0,.115,0],'#d8a32c');addBox(this.broomHead,[BROOM*2-.14,.1,.12],[0,.05,0],'#4b3a2a',{rough:1});this.broom.add(this.broomPole,this.broomHead);this.wear(this.broom);this.root.add(this.broom);
   const bag=new T.SphereGeometry(.19,16,12),q=bag.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i),a=Math.atan2(q.getZ(i),q.getX(i)),k=y>.07?Math.max(.12,1-(y-.07)*6.4):1+.07*Math.sin(a*5+y*20);q.setXYZ(i,q.getX(i)*k,y*1.4-.24,q.getZ(i)*k*.85);}bag.computeVertexNormals();this.sack=new T.Mesh(bag,new T.MeshStandardMaterial({color:0x15181c,roughness:.36,metalness:.08}));this.sack.castShadow=true;this.root.add(this.sack);
   // ---- tape and markers
   this.tape(this.heap,HEAP.x,HEAP.z,HEAP.half*2+.1,HEAP.half*2+.1,0,'#f4f6f8');this.tape(this.out,BIN_OUT.x,BIN_OUT.z,.95,1.15,0,'#ffce49');
-  this.dock=new T.Group();for(const [x,z,w2,d2] of [[0,-.56,1.66,.06],[0,.56,1.66,.06],[-.83,0,.06,1.18],[.83,0,.06,1.18]] as const){const m=new T.Mesh(new T.BoxGeometry(w2,.012,d2),this.dockMat);m.position.set(x,.014,z);this.dock.add(m);}const tip=new T.Mesh(new T.ConeGeometry(.2,.34,3),this.dockMat);tip.rotation.set(PI/2,0,0);tip.scale.z=.05;tip.position.set(0,.014,.05);this.dock.add(tip);compactPlantProp(this.dock,true);
+  this.dock=new T.Group();for(const [x,z,w2,d2] of [[0,-.26,.74,.06],[0,.86,.74,.06],[-.37,.3,.06,1.18],[.37,.3,.06,1.18]] as const){const m=new T.Mesh(new T.BoxGeometry(w2,.012,d2),this.dockMat);m.position.set(x,.014,z);this.dock.add(m);}const tip=new T.Mesh(new T.ConeGeometry(.2,.34,3),this.dockMat);tip.rotation.set(PI/2,0,0);tip.scale.z=.05;tip.position.set(0,.014,.05);this.dock.add(tip);compactPlantProp(this.dock,true);
   this.ring=new T.Mesh(new T.RingGeometry(.43,.5,40),new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.95,depthWrite:false}));this.ring.rotation.x=-PI/2;this.ring.renderOrder=3;
   for(const [x,z,w2,d2] of [[0,-.32,.66,.022],[0,.32,.66,.022],[-.32,0,.022,.66],[.32,0,.022,.66]] as const){const m=new T.Mesh(new T.BoxGeometry(w2,.012,d2),this.frameMat);m.position.set(x,0,z);this.frame.add(m);}compactPlantProp(this.frame,true);for(const m of this.frame.children)m.renderOrder=7;
   this.pips=new T.InstancedMesh(new T.ConeGeometry(.055,.13,4),this.pipMat,14);this.pips.frustumCulled=false;this.pips.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -95,28 +97,37 @@ export class ChairHall{
   this.looks=[];this.flies=[];this.pulled=j.h.open?1:0;this.bank=[1,1,1];this.chairs.count=s.total;
  }
  // ---- chairs
- private carry(p:Pose,n:number,out:{at:T.Vector3;q:T.Quaternion},lift=0){const o=ahead(p,0,CARRY.z+n*CHAIR.on);out.at.set(o.x,CARRY.y+n*CHAIR.up+lift,o.z);out.q.setFromAxisAngle(UP,p.yaw);}
- private stackSpot(j:ChairJob,slot:string,held:number,offer:string):{x:number;y:number;z:number;yaw:number;sx:number;sz:number}{
-  const on=slot.startsWith('trolley'),p=j.poseOf(slot);let x=p.x,z=p.z,y=on?DECK:0,yaw=p.yaw;
-  // While the button is held the stack slides across under the player's hands.
-  if(held>0&&(offer==='load'&&!on||offer==='unload'&&on)){const d=j.dock();if(d){const to=offer==='load'?d.slots.some(s=>s?.id===slot)&&(j.h.stage!=='rows'||j.marked().includes(slot))?[TROLLEY.side,-TROLLEY.side].map(s=>ahead(j.h.trolley,s,0)):[]:d.slots.filter(s=>s&&!j.stackAt(s.id)?.items.length) as Point[];const q=[...to].sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];if(q){const u=ease(held);x=lerp(x,q.x,u);z=lerp(z,q.z,u);y=offer==='load'?DECK*ease(held*3.4):DECK*(1-ease((held-.7)*3.4));}}}
-  return {x,y,z,yaw,sx:on?j.sway.x:0,sz:on?j.sway.z:0};
- }
+ private carry(p:Pose,n:number,out:{at:T.Vector3;q:T.Quaternion},lift=0,round=0){const o=ahead(p,Math.sin(round)*n*CHAIR.on,CARRY.z+Math.cos(round)*n*CHAIR.on);out.at.set(o.x,CARRY.y+n*CHAIR.up+lift,o.z);out.q.setFromAxisAngle(UP,p.yaw+round);}
+ /** How far each person has turned the chair round in their hands: they carry it with its back to them, and turn it
+  * on the way in to a stack that faces them, so it only has to be lowered. */
+ private round=[0,0,0];
+ private turnRound(dt:number,j:ChairJob){const h=j.h,to=j.places().map(s=>j.poseOf(s));[h.me,...h.crew].forEach((p,i)=>{
+  const full=i?h.crew[i-1].hand>0:j.hands.length>0,aim=i?null:j.aimPose(),near=aim??(h.stage==='rows'?null:to.filter(t=>gap(t,p)<2.3).sort((a,b)=>gap(a,p)-gap(b,p))[0]);let want=0;
+  if(full&&near){const q=turned(Math.atan2(p.x-near.x,p.z-near.z)-near.yaw);want=Math.abs(q)<(this.round[i]>PI/2?1.75:1.4)?PI:0;}
+  this.round[i]=full?this.round[i]+clamp(want-this.round[i],-dt*5.5,dt*5.5):0;});}
+ /** How far over mover `i` is drawn, with the give of the load on it. */
+ private tilt(j:ChairJob,i:number){const r=j.rigs[i];return r.cart.tilt+(r.cart.tilt>.2?clamp(r.sway.z,-.12,.12)*.6:0);}
+ /** A point on a tipped mover, in the hall. `at` is measured on it standing up. */
+ private onMover(c:Cart,tilt:number,at:T.Vector3){return at.sub(this.axle).applyAxisAngle(AXIS_X,-tilt).add(this.axle).applyAxisAngle(UP,c.yaw).add(V(c.x,0,c.z));}
+ private axle=V(0,MOVER.axle.y,MOVER.axle.z);
+ private onHandle(j:ChairJob,i:number,a:CrewActor){const r=j.rigs[i],t=this.tilt(j,i),h=MOVER.handle;return wrists(a,[-1,1].map(s=>this.onMover(r.cart,t,V(s*h.x,h.y,h.z))));}
  private place(j:ChairJob,c:Chair,out:{at:T.Vector3;q:T.Quaternion},time:number):string{
   const h=j.h;
   if(c.at==='you'){
-   const i=j.hands.indexOf(c),a=j.aim,p=j.aimPose();if(!a||!p||i<0){this.carry(h.me,Math.max(0,i),out,Math.sin(time*9)*.006);return 'you'+i;}
+   const i=j.hands.indexOf(c),a=j.aim,p=j.aimPose();if(!a||!p||i<0){this.carry(h.me,Math.max(0,i),out,Math.sin(time*9)*.006,this.round[0]);return 'you'+i;}
    const o=j.off(),n=a.kind==='stack'?j.stackAt(a.to)?.items.length??0:0,hang=.17*(1-Math.max(0,a.drop)),lean=n?this.top(j,a.to):{x:0,z:0},k=a.kind==='row'?j.hands.length-1-i:0;
-   if(k){this.carry(h.me,0,out);return 'you-under';}
+   if(k){this.carry(h.me,0,out,0,this.round[0]);return 'you-under';}
    out.at.set(p.x+lean.x+o.x+Math.sin(p.yaw)*(n+i)*CHAIR.on,(n+(a.kind==='row'?0:i))*CHAIR.up+hang,p.z+lean.z+o.z+Math.cos(p.yaw)*(n+i)*CHAIR.on);out.q.setFromAxisAngle(UP,p.yaw);
    // It goes across as fast as the person does, so it never leaves their hands.
-   const near=ease(Math.max(a.near??1,a.drop));if(near<1){const f=this.from0;this.carry(h.me,i,f);out.at.lerpVectors(f.at,out.at.clone(),near);out.q.slerpQuaternions(f.q,out.q.clone(),near);}return 'aim';
+   const near=ease(Math.max(a.near??1,a.drop));if(near<1){const f=this.from0;this.carry(h.me,i,f,0,this.round[0]);out.at.lerpVectors(f.at,out.at.clone(),near);out.q.slerpQuaternions(f.q,out.q.clone(),near);}return 'aim';
   }
-  if(c.at==='crew-0'||c.at==='crew-1'){this.carry(h.crew[c.at==='crew-0'?0:1],0,out);return c.at;}
+  if(c.at==='crew-0'||c.at==='crew-1'){const k=c.at==='crew-0'?0:1;this.carry(h.crew[k],0,out,0,this.round[k+1]);return c.at;}
   if(c.at==='stack'){
-   const s=h.stacks.find(s=>s.items.some(i=>i.id===c.id))!,p=this.stackSpot(j,s.slot,j.held,this.offer);let dx=0,dz=0,n=0;for(const i of s.items){dx+=i.dx;dz+=i.dz;if(i.id===c.id)break;n++;}
-   const y=n*CHAIR.up,bend=.35+.65*n/7,ax=-p.sx*bend,az=-p.sz*bend,lx=dx+Math.sin(ax)*y,lz=dz+n*CHAIR.on+Math.sin(az)*y,cs=Math.cos(p.yaw),sn=Math.sin(p.yaw);
-   out.at.set(p.x+lx*cs+lz*sn,p.y+y,p.z-lx*sn+lz*cs);out.q.setFromEuler(new T.Euler(az,p.yaw,-ax,'YXZ'));return 'stack-'+s.slot;
+   const s=h.stacks.find(s=>s.items.some(i=>i.id===c.id))!,p=j.poseOf(s.slot),on=s.slot.startsWith('trolley'),k=on?CART_IDS.indexOf(s.slot as typeof CART_IDS[number]):0,sway=j.rigs[k].sway,tilt=on?this.tilt(j,k):0;let dx=0,dz=0,n=0;for(const i of s.items){dx+=i.dx;dz+=i.dz;if(i.id===c.id)break;n++;}
+   // It gives sideways on a corner, more the higher up the stack.
+   const y=n*CHAIR.up,ax=on?-sway.x*(.35+.65*n/7):0,lx=dx+Math.sin(ax)*y,lz=dz+n*CHAIR.on;
+   if(on){const c=j.rigs[k].cart;out.at.copy(this.onMover(c,tilt,V(lx,y+.02*Math.min(1,tilt*8),MOVER.dock+lz)));out.q.setFromEuler(new T.Euler(-tilt,c.yaw,-ax,'YXZ'));return 'on-'+s.slot;}
+   const cs=Math.cos(p.yaw),sn=Math.sin(p.yaw);out.at.set(p.x+lx*cs+lz*sn,y,p.z-lx*sn+lz*cs);out.q.setFromAxisAngle(UP,p.yaw);return 'stack-'+s.slot;
   }
   if(c.tip){const f=ahead(c,0,.415);out.at.set(f.x,.3,f.z);out.q.setFromEuler(new T.Euler(-PI/2,c.yaw,0,'YXZ'));}else{out.at.set(c.x,0,c.z);out.q.setFromAxisAngle(UP,c.yaw);}return c.at+(c.tip?'-tip':'');
  }
@@ -124,10 +135,10 @@ export class ChairHall{
  private top(j:ChairJob,slot:string):Point{const s=j.stackAt(slot),p=j.poseOf(slot);if(!s)return {x:0,z:0};let x=0,z=0;for(const i of s.items){x+=i.dx;z+=i.dz;}const c=Math.cos(p.yaw),n=Math.sin(p.yaw);return {x:x*c+z*n,z:-x*n+z*c};}
  private from0={at:V(0,0,0),q:new T.Quaternion()};private offer='';private spot={at:V(0,0,0),q:new T.Quaternion()};private m=new T.Matrix4();private one=V(1,1,1);private tint=new T.Color();
  private drawChairs(dt:number,j:ChairJob,time:number){
-  const o=j.offer();this.offer=o?.id??'';
+  const o=j.offer();this.offer=o?.id??'';this.turnRound(dt,j);
   j.h.chairs.forEach((c,i)=>{
    const s=this.spot,key=this.place(j,c,s,time);let l=this.looks[i];if(!l)l=this.looks[i]={key,from:s.at.clone(),turn:s.q.clone(),at:s.at.clone(),q:s.q.clone(),u:1,time:.2,arc:0};
-   if(l.key!==key){const far=l.at.distanceTo(s.at),fell=l.key.startsWith('stack')&&key.startsWith('floor'),slid=l.key.startsWith('stack')&&key.startsWith('stack');l.from.copy(l.at);l.turn.copy(l.q);l.u=slid?1:0;l.time=fell?.55:l.key==='aim'&&key.startsWith('stack')?.06:.26;l.arc=fell?.3:far>1?.25:l.key.startsWith('floor')?.1:0;l.key=key;}
+   if(l.key!==key){const far=l.at.distanceTo(s.at),fell=/^(stack|on)-/.test(l.key)&&key.startsWith('floor'),slid=/^(stack|on)-/.test(l.key)&&/^(stack|on)-/.test(key);l.from.copy(l.at);l.turn.copy(l.q);l.u=slid?1:0;l.time=fell?.55:l.key==='aim'&&key.startsWith('stack')?.06:.26;l.arc=fell?.3:far>1?.25:l.key.startsWith('floor')?.1:0;l.key=key;}
    if(l.u<1){l.u=Math.min(1,l.u+dt/l.time);const u=ease(l.u);l.at.lerpVectors(l.from,s.at,u);l.at.y+=Math.sin(l.u*PI)*l.arc;l.q.slerpQuaternions(l.turn,s.q,u);}else{l.at.copy(s.at);l.q.copy(s.q);}
    this.chairs.setMatrixAt(i,this.m.compose(l.at,l.q,this.one));
    // Over a stack the chair in hand is the bright one.
@@ -135,7 +146,11 @@ export class ChairHall{
   });this.chairs.instanceMatrix.needsUpdate=true;if(this.chairs.instanceColor)this.chairs.instanceColor.needsUpdate=true;
  }
  /** For the checks: how far each wrist is from the tube it is on, and how long that arm is, for everybody with a chair in hand. */
- grips(j:ChairJob){const out:{who:string;gap:number;arm:number}[]=[],check=(who:string,a:CrewActor,id:number)=>{const l=this.looks[id-1];a.root.updateMatrixWorld(true);if(l)a.hands.forEach((g,k)=>out.push({who,gap:offTube(a.root.localToWorld(g.position.clone()).sub(l.at).applyQuaternion(l.q.clone().invert())),arm:a.shoulders[k].distanceTo(g.position)}));},c=j.aim?.kind==='row'?j.hands.at(-1):j.hands[0];if(c)check('you',this.player,c.id);j.h.crew.forEach((m,i)=>{if(m.hand)check('crew-'+i,this.mates[i],m.hand);});return out;}
+ grips(j:ChairJob){const out:{who:string;gap:number;arm:number;swap:boolean}[]=[],check=(who:string,a:CrewActor,id:number,swap:boolean)=>{const l=this.looks[id-1];a.root.updateMatrixWorld(true);if(l)a.hands.forEach((g,k)=>out.push({who,gap:offTube(a.root.localToWorld(g.position.clone()).sub(l.at).applyQuaternion(l.q.clone().invert())),arm:a.shoulders[k].distanceTo(g.position),swap}));},c=j.aim?.kind==='row'?j.hands.at(-1):j.hands[0];if(c)check('you',this.player,c.id,this.mine.t<1);j.h.crew.forEach((m,i)=>{if(m.hand)check('crew-'+i,this.mates[i],m.hand,this.theirs[i].t<1);});return out;}
+ /** For the checks: everybody pushing a mover. How far each wrist is from its grip, how long that arm is, and how near the chairs lean to the person. */
+ pushers(j:ChairJob){return j.rigs.flatMap((r,i)=>{if(!j.pushes(r)||r.join<1)return [];const a=i?this.mates[i-1]:this.player,t=this.tilt(j,i),h=MOVER.handle;a.root.updateMatrixWorld(true);
+  const want=[-1,1].map(s=>a.root.worldToLocal(this.onMover(r.cart,t,V(s*h.x,h.y,h.z)))),clear=(j.load(r)?.items??[]).reduce((n,{id})=>{const l=this.looks[id-1];return [[-.19,.8,-.3],[.19,.8,-.3],[0,.45,-.22],[-.268,0,-.278],[.268,0,-.278]].reduce((n,p)=>{const q=a.root.worldToLocal(V(p[0],p[1],p[2]).applyQuaternion(l.q).add(l.at));return Math.min(n,Math.hypot(q.x*.6,q.z));},n);},9);
+  return [{who:i?'crew-'+(i-1):'you',gap:Math.max(...a.hands.map(g=>Math.min(...want.map(w=>w.distanceTo(g.position))))),arm:Math.max(...a.hands.map((g,k)=>a.shoulders[k].distanceTo(g.position))),clear}];});}
  /** Where a chair is drawn at this moment. */
  seat(id:number){return this.looks[id-1]?.at;}
  // ---- rubbish
@@ -162,7 +177,7 @@ export class ChairHall{
   const n=j.hands.length,aim=j.aim;let hands:T.Vector3[]|undefined,crouch=0,lean=0;
   let grab=1;const look=(id:number)=>this.looks[id-1],mine=this.mine,held=(id:number,take=1)=>{const l=look(id);if(!l)return;hands=mine.hold(dt,a,l.at,l.q,take);grab=take;lean=mine.lean;crouch=mine.crouch;};
   if(n){held((aim?.kind==='row'?j.hands.at(-1)!:j.hands[0]).id);
-  }else if(h.push==='trolley'){hands=[V(-.3,1.1,.5),V(.3,1.1,.5)];lean=.1+clamp(Math.abs(j.speed)*.03,0,.08);}
+  }else if(h.push==='trolley'){hands=this.onHandle(j,0,a);grab=j.ride.join;lean=.06+.05*grab+clamp(Math.abs(j.speed)*.02,0,.05);}
   else if(h.push==='bin'){hands=[V(-.17,.98,.42),V(.17,.98,.42)];lean=.06;}
   else if(h.broom){const s=Math.sin(time*7)*.02*clamp(j.speed+1,0,1);hands=[V(-.07,1.18,.27+s),V(.1,.84,.46+s)];lean=.05;}
   else if(o&&this.work>.02){
@@ -175,13 +190,13 @@ export class ChairHall{
   // Just let go: the hands come off the chair, they do not jump away from it.
   if(!hands){const off=mine.let(dt);if(off){hands=off;grab=mine.on;lean=mine.lean;crouch=mine.crouch;}}
   this.gait.pose(a,crouch,hands?grab:0,.95,hands,lean);
-  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
+  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);if(c.push)this.gait.pose(m,0,j.rigs[i+1].join,.95,this.onHandle(j,i+1,m),.1);else this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
   // The sack hangs from the left hand, and goes up over the bin to be emptied.
   const full=h.sack/8;this.sack.visible=h.stage==='litter'&&h.sack>0;if(this.sack.visible){const w=a.hands[0].position.x<a.hands[1].position.x?a.hands[0]:a.hands[1],q=a.root.localToWorld(w.position.clone());if(o?.id==='tip'&&j.held>0){const t=V(h.bin.x,1.5,h.bin.z);q.lerp(t,ease(j.held*1.3));}this.sack.position.copy(q);this.sack.rotation.set(o?.id==='tip'?ease(j.held*1.4)*2.4:0,h.me.yaw,0);this.sack.scale.set(.62+.75*full,.7+.62*full,.62+.75*full);}
  }
  /** One picture's worth of moving. */
  sync(dt:number,j:ChairJob,time:number,still:boolean,active:boolean){
-  const h=j.h;this.trolley.position.set(h.trolley.x,0,h.trolley.z);this.trolley.rotation.y=h.trolley.yaw;this.bin.position.set(h.bin.x,0,h.bin.z);this.bin.rotation.y=h.bin.yaw;const back=h.push==='bin'?-.34:0;this.binTilt.rotation.x+=(back-this.binTilt.rotation.x)*Math.min(1,dt*8);
+  const h=j.h;this.movers.forEach((m,i)=>{m.at.visible=i<=h.crew.length;if(!m.at.visible)return;const c=cartOf(h,CART_IDS[i]);m.at.position.set(c.x,0,c.z);m.at.rotation.y=c.yaw;m.tip.rotation.x=-this.tilt(j,i);});this.bin.position.set(h.bin.x,0,h.bin.z);this.bin.rotation.y=h.bin.yaw;const back=h.push==='bin'?-.34:0;this.binTilt.rotation.x+=(back-this.binTilt.rotation.x)*Math.min(1,dt*8);
   this.pulled+=((h.open?1:this.offer==='curtain'?j.held*.6:0)-this.pulled)*Math.min(1,dt*7);this.slide.scale.z=1-.76*this.pulled;
   this.drawChairs(dt,j,time);this.people(dt,j,time);this.drawLitter(dt,j,time,still);
   // The broom: in hand it lies from the brush up to both hands, else against the wall.

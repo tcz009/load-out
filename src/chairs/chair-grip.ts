@@ -13,16 +13,17 @@ const PAIRS:readonly (readonly [number,number])[]=[0,1,2,3,4,5].flatMap(a=>[0,1,
 /** Shoulder to wrist with the arm out. */
 export const ARM=.62;
 /** One person's hold on one chair: both hands stay on the tubes wherever it goes,
- * and they change grip in a fifth of a second when they have come round it. */
+ * and when they have come round it they change grip one hand after the other,
+ * so there is always one on it. */
 export class Hold{
- private pair=-1;private old=-1;private t=1;private local:T.Vector3[]=[];/** 0 let go, 1 holding */on=0;crouch=0;lean=0;
+ private pair=-1;private old=-1;/** 0 to 1 through a change of grip */t=1;private local:T.Vector3[]=[];/** 0 let go, 1 holding */on=0;crouch=0;lean=0;
  /** Wrists in the person's own frame. `take` runs 0 to 1 as they reach for it. */
  hold(dt:number,a:CrewActor,at:T.Vector3,q:T.Quaternion,take=1){
   const all=places(at.y).map(p=>p.applyQuaternion(q).add(at)),two=(k:number)=>wrists(a,PAIRS[k].map(i=>all[i])),sh=[...a.shoulders].sort((m,n)=>m.x-n.x);
   const cost=(k:number)=>{const w=two(k),wide=w[1].x-w[0].x;return Math.max(w[0].distanceTo(sh[0]),w[1].distanceTo(sh[1]))+Math.max(0,.24-wide)*1.5;};
   let best=this.pair,least=best<0?9:cost(best)-.14;for(let k=0;k<PAIRS.length;k++){const c=cost(k);if(c<least){least=c;best=k;}}
   if(best!==this.pair){this.old=this.on>.5?this.pair:-1;this.pair=best;this.t=this.old<0?1:0;}
-  this.t=Math.min(1,this.t+dt/.2);const now=two(best);if(this.t<1){const was=two(this.old),u=this.t*this.t*(3-2*this.t);now.forEach((p,i)=>p.copy(was[i].lerp(p,u)));}
+  this.t=Math.min(1,this.t+dt/.3);const now=two(best);if(this.t<1){const was=two(this.old);now.forEach((p,i)=>{const k=clamp(this.t*2-i,0,1),u=k*k*(3-2*k);p.copy(was[i].lerp(p,u));});}
   // No arm is ever longer than it is: out of reach, the hand comes off the tube and follows.
   now.forEach((p,i)=>{const d=p.distanceTo(sh[i]);if(d>ARM)p.sub(sh[i]).multiplyScalar(ARM/d).add(sh[i]);});
   this.local=now;this.on=take;const far=(now[0].z+now[1].z)/2,y=(now[0].y+now[1].y)/2,k=Math.min(1,dt*12);this.lean+=(clamp((far-.26)*1.2,0,.28)*take-this.lean)*k;this.crouch+=(clamp((1.06-y)/.5,0,1.25)*take-this.crouch)*k;return now;

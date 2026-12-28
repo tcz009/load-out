@@ -7,7 +7,7 @@ import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {yardSky} from '../site-service/event-yard-wear';
 import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,HEAP,SAVE_KEY,SHIFTS,SWITCH,score,type Point} from './chair-plan';
-import {CATCH,ChairJob,SACK,SQUARE,TROLLEY,ahead,inHeap,loose,type Event,type Input,type OfferId} from './chair-job';
+import {CATCH,ChairJob,MOVER,SACK,SQUARE,ahead,handleOf,inHeap,loose,type Event,type Input,type OfferId} from './chair-job';
 import {ChairHand} from './chair-assist';
 import {ChairHall,loadChairArt,type ChairArt} from './chair-hall';
 import {freshSave,readSave,unlocked,type ChairSave,type Phase} from './chair-save';
@@ -17,7 +17,7 @@ import '../scissor/lamp-focus-shift.css';
 import './chair-clear-up-shift.css';
 /** Chair Clear-up: the event is over and the hall has to be handed back empty.
  * The player walks it, picks the rubbish off the seats, sets chairs down square
- * by hand, steers the trolley round to the bay, counts, sweeps and locks up. */
+ * by hand, tips each stack back on the mover and wheels it round to the bay, counts, sweeps and locks up. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u,ease=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);},gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),PI=Math.PI;
 /** What finishes one move, for "Next move". */
 const MOVES=new Set<Event['kind']>(['litter','tip','clean','crooked','square','let-go','short','curtain','heap','shovel','stand','stage','done']);
@@ -127,7 +127,7 @@ export class ChairClearUpShift{
    case 'litter':{const l=j.shift.litter.find(l=>!j.h.litter.includes(l.id)&&!this.told.has('l'+l.id));for(const o of j.shift.litter)if(!j.h.litter.includes(o.id)&&!this.told.has('l'+o.id)){this.told.add('l'+o.id);if(o===l)this.hall.toss(o.kind,this.at0);}this.yard('kit.velcro',.3,1.45+n*.03);if(n>=SACK)this.say('Sack is full. Tip it in the bin.',3);break;}
    case 'tip':this.yard('kit.flight_case_2',.35,1.35);this.audio.play('place');if(j.h.litter.length)this.say('That’s better. '+j.h.litter.length+' more to pick up.',2.4);break;
    case 'lift':this.yard('kit.spigot',.3,1.25+n*.12);if(n===1&&!this.told.has('carry')){this.told.add('carry');this.say(j.h.stage==='rows'?'Take it to a bare mark on the floor.':'Got it. Walk it over to the yellow tape, or grab a second one.',4);}break;
-   case 'clean':this.yard('kit.steeldeck_1',.5,1.4);this.audio.play('place');if(j.h.stage!=='rows'&&n>=j.o.stackHeight){this.say('Dead square. That stack is full.',2.6);this.voice.react(['placement.perfect']);}else this.say('Square on.',1.1);break;
+   case 'clean':this.yard('kit.steeldeck_1',.5,1.4);this.audio.play('place');if(j.h.stage!=='rows'&&n>=j.high){this.say('Dead square. That stack is full.',2.6);this.voice.react(['placement.perfect']);}else this.say('Square on.',1.1);break;
    case 'crooked':this.yard('kit.barrier_2',.4,1.35);this.say(j.h.stage==='rows'?'A bit off the mark, but it will do.':'That one is on crooked. The stack is starting to lean.',2.4);break;
    case 'miss':this.yard('kit.truss_pin',.3,.9);this.say('Not over it yet. Bring it into the frame first.',1.6);break;
    case 'full':this.say(e.id==='crew'?'Somebody is in the way. Give them a second.':'That stack is full.',1.8);break;
@@ -138,7 +138,9 @@ export class ChairClearUpShift{
    case 'no-room':this.say('No room to put it down here.',1.6);break;
    case 'square':this.yard('kit.steeldeck_1',.45,1.2);this.say('Straight as you like.',1.8);break;
    case 'grab':case 'bin':this.yard('kit.truss_pin',.35,1.2);if(e.kind==='bin')this.say('Tipped back. Steer it over to the doors.',2.6);break;
-   case 'load':this.yard('kit.rubber_ramp_1',.5,1.1);this.say('On board. Back out, then take the corners gently.',4);break;
+   case 'load':this.yard('kit.rubber_ramp_1',.5,1.1);this.say('That is the balance. Back out, then take the corners gently.',4);break;
+   case 'over':this.yard('kit.steeldeck_2',.35,1.3);this.say('A bit too far. The top of the stack shifted.',2.6);break;
+   case 'back':this.yard('kit.steeldeck_1',.4,1);this.say('It sat back down. Hold on a little longer.',2.6);break;
    case 'unload':this.yard('kit.rubber_ramp_1',.5,1);this.audio.play('place');this.say(j.h.stage==='rows'?'Now set them out on the marks.':'In the bay. '+this.stored()+' of '+this.shift.total+' away.',3);break;
    case 'knock':this.yard(e.id==='curtain'?'kit.velcro':'kit.barrier_2',clamp(.25+n*.25,.3,.8),1.05);this.say(e.id?.startsWith('crew')?'Mind the crew.':e.id?.startsWith('chair')?'There is a chair in the way. Move it, or go round.':e.id?.startsWith('stack')?'Careful of that stack.':'Careful. Back off and line up again.',2.4);break;
    case 'shed':this.hall.shed(j,n,e.at!);this.yard('kit.velcro',.2,1.7);if(!this.told.has('shed')){this.told.add('shed');this.say('Tip it off on the floor. The cleaners are in after you.',3.4);}break;
@@ -166,17 +168,17 @@ export class ChairClearUpShift{
  private guide():string{
   const j=this.job,h=j.h,o=j.offer(),n=j.hands.length,stick=o?.id as OfferId|undefined;
   if(j.aim){const e=j.off(),d=Math.hypot(e.x,e.z);if(j.aim.drop>=0)return 'Down it goes.';return d<SQUARE?'Square. Let go now.':d<CATCH?'Close. A touch more, then let go.':'Drag the chair until it sits in the frame.';}
-  if(h.push==='trolley'){const d=j.dock();if(!d)return 'Nothing for the trolley just now. Let go of it.';const f=j.fit(d);if(f.on)return j.loaded.length?'In place. Hold SLIDE OFF.':'In place. Hold SLIDE ON.';if(f.along<1.4&&f.along>-1.2&&Math.abs(f.across)<.6)return f.turn>.35?'Straighten up, then ease it in.':'Ease it in to the marks.';return j.loaded.length?h.stage==='rows'?'Bring them out to the yellow marks.':'Round to the bay. Slow on the corners, it sways.':'Bring the trolley up to the stacks.';}
+  if(h.push==='trolley'){const d=j.dock();if(!d)return j.tucked()?'Draw it straight back, clear of the stack.':'Nothing to move just now. Let go of the mover.';if(j.ride.tipping)return j.ride.cart.tilt<MOVER.balance-.06?'Ease it back until it balances.':j.ride.cart.tilt<MOVER.far?'That is the balance. Let go of the button.':'Too far. Let go of the button.';const f=j.fit(d);if(f.on)return j.loaded.length?'Over the mark. Hold STAND IT.':'Arms are under. Hold TIP BACK.';if(f.along<.4&&f.along>-1.4&&Math.abs(f.across)<.6)return f.turn>.35?'Straighten up, then ease it in.':j.loaded.length?'Ease it on to the mark.':'Push the arms in under the bottom chair.';return j.loaded.length?h.stage==='rows'?'Bring it out to the yellow mark.':'Round to the bay. Slow on the corners, it sways.':'Line the mover up behind the stack.';}
   if(h.push==='bin')return stick==='stand'?'On the mark. Stand it up.':'Steer the bin over to the big doors.';
   switch(h.stage){
    case 'litter':if(h.sack>=SACK||!h.litter.length)return stick==='tip'?'Hold TIP IT IN.':'Take the sack to the green bin.';return stick==='litter'?'Hold PICK UP.':'Walk to the next bit of rubbish.';
    case 'chairs':
     if(n)return n<2&&stick==='two'?'Take another one, or carry on to the yellow tape.':j.places().length?'Walk up to the yellow tape and the chair comes up over it.':'No stack free just now. Put it down a second.';
-    if(stick==='lift')return this.job.o.chairsLink?'Hold to unclip it, then lift.':'Hold LIFT.';if(stick==='square')return 'That stack is leaning. Hold SQUARE UP.';if(stick==='curtain')return 'Something behind this curtain? Give it a pull.';if(stick==='trolley')return 'Hold PUSH to take the trolley.';
-    if(j.dock()&&!j.places().length)return 'Those stacks are ready to go. Fetch the trolley.';if(j.dock())return 'A load is ready. Fetch the trolley, or keep stacking.';return loose(h).length?'Fetch the next chair.':'The crew have the last few in hand.';
+    if(stick==='lift')return this.job.o.chairsLink?'Hold to unclip it, then lift.':'Hold LIFT.';if(stick==='square')return 'That stack is leaning. Hold SQUARE UP.';if(stick==='curtain')return 'Something behind this curtain? Give it a pull.';if(stick==='trolley')return 'Hold PUSH to take the stack mover.';
+    if(j.dock()&&!j.places().length)return 'That stack is ready to go. Fetch the stack mover.';if(j.dock())return 'A stack is ready. Fetch the stack mover, or keep stacking.';return loose(h).length?'Fetch the next chair.':'The crew have the last few in hand.';
    case 'count':if(n)return 'Set it on the last stack in the bay.';if(h.short)return stick==='curtain'?'Hold PULL.':stick==='lift'?'Hold LIFT.':h.open?'Fetch it from behind the curtain.':this.shortFor>9?'Have you looked behind the black curtain?':'One short. Have a look round the hall.';return 'Walk along the bay. Each stack counts as you pass it.';
    case 'sweep':if(!h.broom)return stick==='broom'?'Hold BROOM.':'The broom is by the bin.';if(j.swept===h.bits.length)return stick==='shovel'?'Hold SHOVEL.':'Back to the white square to pick it up.';return h.bits.some(b=>b.on===undefined&&!inHeap(b))?'Push the broom through the bits on the floor.':'Now push the lot into the white square.';
-   case 'rows':if(n)return 'Walk up to a bare mark on the floor.';if(stick==='take')return 'Hold TAKE ONE.';if(stick==='trolley')return 'Hold PUSH to take the trolley.';if(h.stacks.some(s=>s.slot.startsWith('set')))return 'Take a chair off the stack.';return 'Fetch the marked stacks back with the trolley.';
+   case 'rows':if(n)return 'Walk up to a bare mark on the floor.';if(stick==='take')return 'Hold TAKE ONE.';if(stick==='trolley')return 'Hold PUSH to take the stack mover.';if(h.stacks.some(s=>s.slot.startsWith('set')))return 'Take a chair off the stack.';return 'Fetch the marked stacks back with the stack mover.';
    case 'bin':return stick==='bin'?'Hold TIP BACK.':'Over to the green bin.';
    case 'lights':return stick==='switch'?'Hold LIGHTS OFF.':'The switch is on the wall by the big doors.';
   }
@@ -222,10 +224,10 @@ export class ChairClearUpShift{
   if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
   switch(h.stage){
    case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.litterAt(i)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
-   case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(d&&!j.places().length||d&&!loose(h).length)return m(ahead(h.trolley,0,TROLLEY.handle),'Trolley');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
+   case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(d&&!j.places().length||d&&!loose(h).length)return m(handleOf(h.trolley),'Stack mover');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
    case 'count':{const s=near(h.stacks.filter(s=>!h.counted.includes(s.slot)).map(s=>j.poseOf(s.slot)));if(s&&!h.short)return m(s,'Count');if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Last stack'):null;}if(h.open){const c=near(loose(h));return c?m(c,'Chair'):null;}return this.shortFor>14?m(CURTAIN.handle,'Curtain',1.4):null;}
    case 'sweep':{if(!h.broom)return m(BROOM_HOME,'Broom');const b=near(h.bits.filter(b=>b.on===undefined&&!inHeap(b)));return b?gap(b,me)>2.4?m(b,'Bits',.4):null:m(HEAP,'White square',.2);}
-   case 'rows':{if(j.hands.length){const p=near(j.marks().map(i=>j.shift.rows[i]));return p?m(p,'Mark',.3):null;}const s=near(h.stacks.filter(s=>s.slot.startsWith('set')).map(s=>j.poseOf(s.slot)));return s?m(s,'Chairs'):m(ahead(h.trolley,0,TROLLEY.handle),'Trolley');}
+   case 'rows':{if(j.hands.length){const p=near(j.marks().map(i=>j.shift.rows[i]));return p?m(p,'Mark',.3):null;}const s=near(h.stacks.filter(s=>s.slot.startsWith('set')).map(s=>j.poseOf(s.slot)));return s?m(s,'Chairs'):m(handleOf(h.trolley),'Stack mover');}
    case 'bin':return m(h.bin,'Bin',1.3);case 'lights':return m(SWITCH,'Switch',1.4);
   }
  }

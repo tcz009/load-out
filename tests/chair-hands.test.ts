@@ -24,14 +24,17 @@ describe('hands on the chairs',()=>{
  it('both hands are on the chair while it is lined up, from every side and at every height, and follow the finger',()=>{
   const seen:string[]=[];for(let high=0;high<8;high++)for(let k=0;k<8;k++){
    const j=over(high,k*Math.PI/4);hall.lay(j);let gap=0,arm=0;
-   for(let i=0;i<150;i++){const t=i/60;j.step(1/60,{...still,dx:Math.cos(t*3)*.006,dz:Math.sin(t*4)*.005});hall.sync(1/60,j,t,false,true);if(!j.aim)break;if(i>50){const w=worst(j);gap=Math.max(gap,w.gap);arm=Math.max(arm,w.arm);}}
+   for(let i=0;i<150;i++){const t=i/60;j.step(1/60,{...still,dx:Math.cos(t*3)*.006,dz:Math.sin(t*4)*.005});hall.sync(1/60,j,t,false,true);if(!j.aim)break;if(i>60){const w=worst(j);gap=Math.max(gap,w.gap);arm=Math.max(arm,w.arm);}}
    seen.push(high+'/'+k*45+' gap '+gap.toFixed(3)+' arm '+arm.toFixed(3));expect.soft(gap,seen.at(-1)).toBeLessThan(.03);expect.soft(arm,seen.at(-1)).toBeLessThan(ARM+.03);
   }
   if(process.env.SHOW)process.stderr.write(seen.join('\n')+'\n');
  });
- it('player and crew keep both hands on every chair they carry through whole shifts, and let go when it drops',()=>{
-  for(const s of SHIFTS){const j=new ChairJob(newHall(s)),hand=new ChairHand();hall.lay(j);let t=0,n=0,off=0,arm=0,gap=0;const held=new Map<string,number>();
-   while(j.h.stage!=='count'&&t<500){j.step(1/40,hand.next(1/40,j));t+=1/40;hall.sync(1/40,j,t,false,true);const now=new Set<string>();for(const g of hall.grips(j)){now.add(g.who);const k=held.get(g.who)??0;if(k>16){n++;gap=Math.max(gap,g.gap);arm=Math.max(arm,g.arm);if(g.gap>.03)off++;}}for(const w of ['you','crew-0','crew-1'])held.set(w,now.has(w)?(held.get(w)??0)+1:0);}
-   if(process.env.SHOW)process.stderr.write(JSON.stringify({shift:s.id,looks:n,off,gap,arm})+'\n');expect(n).toBeGreaterThan(1000);expect(off/n).toBeLessThan(.004);expect(arm).toBeLessThan(ARM+.03);}
+ it('player and crew keep hold of every chair they carry through whole shifts, one hand always on it while they change grip, and let go when it drops',()=>{
+  for(const s of SHIFTS){const j=new ChairJob(newHall(s)),hand=new ChairHand();hall.lay(j);let t=0,n=0,off=0,arm=0,gap=0,swaps=0;const wheel={n:0,crew:0,gap:0,arm:0,clear:9};const held=new Map<string,number>();
+   while(j.h.stage!=='count'&&t<500){j.step(1/40,hand.next(1/40,j));t+=1/40;hall.sync(1/40,j,t,false,true);const now=new Set<string>();const all=hall.grips(j);for(const g of all){now.add(g.who);const k=held.get(g.who)??0;if(k>16){n++;arm=Math.max(arm,g.arm);const at=g.swap?Math.min(...all.filter(o=>o.who===g.who).map(o=>o.gap)):g.gap;swaps+=+g.swap;gap=Math.max(gap,at);if(at>.03)off++;}}
+    for(const p of hall.pushers(j)){wheel.n++;wheel.crew+=+(p.who!=='you');wheel.gap=Math.max(wheel.gap,p.gap);wheel.arm=Math.max(wheel.arm,p.arm);wheel.clear=Math.min(wheel.clear,p.clear);}for(const w of ['you','crew-0','crew-1'])held.set(w,now.has(w)?(held.get(w)??0)+1:0);}
+   if(process.env.SHOW)process.stderr.write(JSON.stringify({shift:s.id,looks:n,swaps,off,gap,arm,wheel})+'\n');expect(n).toBeGreaterThan(1000);expect(off/n).toBeLessThan(.004);expect(arm).toBeLessThan(ARM+.03);expect(swaps/n).toBeLessThan(.3);
+   // On the stack mover: both hands on the grips, no stretched arms, and the chairs lean on the frame, never on the person.
+   expect(wheel.n).toBeGreaterThan(400);if(s.crew)expect(wheel.crew).toBeGreaterThan(200);expect(wheel.gap).toBeLessThan(.03);expect(wheel.arm).toBeLessThan(ARM+.03);expect(wheel.clear).toBeGreaterThan(.2);}
  },60000);
 });

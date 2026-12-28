@@ -10,9 +10,11 @@ import type {LitterKind} from '../living-festival/litter';
 export const SETTINGS={
  /** How many chairs go in one stack: 8 to 10, said the owner on 28 December 2026. */
  stackHeight:8,
- /** GUESS 2: 'trolley' wheels the stacks to the bay; 'carried' builds them in the bay by hand. */
+ /** The same, for the busier shifts. */
+ laterHeight:10,
+ /** 'trolley' wheels each stack to the bay on the chair stack mover, said the owner on 28 December 2026; 'carried' builds them in the bay by hand. */
  movedBy:'trolley' as 'trolley'|'carried',
- /** GUESS 3: true adds a short hold to unclip each chair before it can be lifted. */
+ /** Most chairs just stand side by side, said the owner on 28 December 2026. True adds a short hold to unclip each one. */
  chairsLink:false as boolean,
  /** Chairs first, cleaners last, said the owner on 28 December 2026. 'rubbish' clears the seats before a chair is moved. */
  first:'chairs' as 'rubbish'|'chairs',
@@ -40,6 +42,8 @@ export const HIDDEN:Pose={x:-7.72,z:-1.05,yaw:.5};
 const SPOT_PITCH=.78,BAY_PITCH=.78,BAY_X=7.62;
 export const BIN_HOME:Pose={x:-5.6,z:8.2,yaw:0},BIN_OUT:Pose={x:5.5,z:8.05,yaw:0};
 export const TROLLEY_HOME:Pose={x:3,z:5.3,yaw:PI};
+/** Where the other crew's movers stand. */
+export const CARTS:readonly Pose[]=[{x:7.3,z:3.3,yaw:PI/2},{x:7.3,z:4.2,yaw:PI/2}];
 export const BROOM_HOME:Point={x:-7.2,z:8.5};
 export const HEAP={x:-3.1,z:5.7,half:.9} as const;
 export const SWITCH:Point={x:3.1,z:8.92};
@@ -88,25 +92,27 @@ const KEEP=[{x:-.4,z:6,r:2.1},{x:BIN_HOME.x,z:7.2,r:1.9},{x:3,z:5.6,r:1.7}];
 function shifts():Shift[]{
  const a=dice(7),tidy=neat([-3.7,-2.3,-.9,.5],[-3.9,-3.22,-2.54,-.7,-.02,.66],a,.5);tidy.pop();
  const b=dice(23),mess=strewn([...neat([-4.1,-2.6],[-3.4,-2.72,-2.04,-1.36],b,1.6)],47,{x0:-5.4,x1:5.1,z0:-4.7,z1:4.6},[...KEEP,{x:0,z:4.6,r:2}],b,.05);
- const c=dice(51),last=strewn([...neat([-4.2,-2.75],[-.2,.48,1.16,1.84,2.52],c,1.6)],59,{x0:-5.7,x1:5.3,z0:-4.9,z1:5},[...KEEP,{x:0,z:4.6,r:1.95}],c,.03);
+ const c=dice(51),last=strewn([...neat([-4.2,-2.75],[-.2,.48,1.16,1.84,2.52],c,1.6)],59,{x0:-5.7,x1:4.7,z0:-4.9,z1:5},[...KEEP,{x:0,z:4.6,r:1.95}],c,.03);
  const rows=[-3.7,-2.3].flatMap(z=>[-1.7,-1.02,-.34,.34,1.02,1.7].map(x=>({x,z,yaw:PI})));
  return [
   {id:1,name:'Tidy rows',brief:'The hall has emptied. Stack the chairs square and wheel them round to the store bay, then swap to the cleaners and leave a clean floor.',total:24,chairs:number(tidy),...dressed(tidy,8,11,3),crew:0,rows:[],doors:null},
-  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the trolley. Clear yourself a path first. You have one of the crew with you, and the cleaners come in after.',total:48,chairs:number(mess),...dressed(mess,10,18,5),crew:1,rows:[],doors:null},
+  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the stack mover. Clear yourself a path first. You have one of the crew with you, and the cleaners come in after.',total:48,chairs:number(mess),...dressed(mess,10,18,5),crew:1,rows:[],doors:null},
   {id:3,name:'Next event in an hour',brief:'Sixty chairs away, then the cleaners, then two neat rows out on the tape before the doors open. Two of the crew are with you.',total:60,chairs:number(last),...dressed(last,12,20,9),crew:2,rows,doors:780},
  ];
 }
 // ---- stacks -----------------------------------------------------------------
-export const stacksFor=(s:Shift,o:Settings=SETTINGS)=>Math.ceil(s.total/o.stackHeight);
+/** How many chairs make a full stack on this shift. */
+export const highOf=(s:Shift,o:Settings=SETTINGS)=>s.id===1?o.stackHeight:Math.max(o.stackHeight,o.laterHeight);
+export const stacksFor=(s:Shift,o:Settings=SETTINGS)=>Math.ceil(s.total/highOf(s,o));
 /** How many stacks come back out again for the rows. */
-export const stacksOut=(s:Shift,o:Settings=SETTINGS)=>s.rows.length?Math.max(1,Math.ceil((s.rows.length-lastStack(s,o))/o.stackHeight)+1):0;
-const lastStack=(s:Shift,o:Settings)=>s.total-(stacksFor(s,o)-1)*o.stackHeight;
+export const stacksOut=(s:Shift,o:Settings=SETTINGS)=>s.rows.length?Math.max(1,Math.ceil((s.rows.length-lastStack(s,o))/highOf(s,o))+1):0;
+const lastStack=(s:Shift,o:Settings)=>s.total-(stacksFor(s,o)-1)*highOf(s,o);
 const row=(id:string,n:number,pitch:number,at:(k:number)=>Pose):Slot[]=>Array.from({length:n},(_,i)=>({...at((i-(n-1)/2)*pitch),id:id+(i+1)}));
-/** Taped places against the right-hand wall. A stack in one faces the room. */
-export const bayOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>row('bay-',stacksFor(s,o),BAY_PITCH,k=>({x:BAY_X,z:-.6+k,yaw:-PI/2}));
-export const spotsOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>o.movedBy==='carried'?[]:row('spot-',Math.min(4,stacksFor(s,o)),SPOT_PITCH,k=>({x:k,z:4.6,yaw:0}));
+/** Taped places against the right-hand wall. Every stack has its back to the side the mover comes in from. */
+export const bayOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>row('bay-',stacksFor(s,o),BAY_PITCH,k=>({x:BAY_X,z:-.6+k,yaw:PI/2}));
+export const spotsOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>o.movedBy==='carried'?[]:row('spot-',Math.min(4,stacksFor(s,o)),SPOT_PITCH,k=>({x:k,z:4.6,yaw:PI}));
 /** Where the stacks for the rows are put down again. */
-export const setSpotsOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>s.rows.length?row('set-',stacksOut(s,o),SPOT_PITCH,k=>({x:k,z:.4,yaw:0})):[];
+export const setSpotsOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>s.rows.length?row('set-',stacksOut(s,o),SPOT_PITCH,k=>({x:k,z:.4,yaw:PI})):[];
 
 // ---- the order of the shift ---------------------------------------------------
 export type Stage=Readonly<{id:StageId;title:string;/** Said once, as the step opens. */open:string}>;
@@ -116,7 +122,7 @@ const STAGES:Record<StageId|'floor',Stage>={
  chairs:{id:'chairs',title:'Stack and wheel',open:'Pick a chair up and set it square on the yellow tape.'},
  count:{id:'count',title:'Count the bay',open:'That looks like the lot. Walk along the bay and count them.'},
  sweep:{id:'sweep',title:'Sweep the floor',open:'Floor next. The broom is by the bin.'},
- rows:{id:'rows',title:'Two neat rows',open:'Floor is clean, and you are back on the chairs. Two rows out for the next lot: bring the marked stacks back on the trolley.'},
+ rows:{id:'rows',title:'Two neat rows',open:'Floor is clean, and you are back on the chairs. Two rows out for the next lot: bring the marked stacks back on the mover.'},
  bin:{id:'bin',title:'Wheel the bin out',open:'Wheel the bin over to the big doors.'},
  lights:{id:'lights',title:'Lights',open:'Last job. The switch is on the wall by the doors.'},
 };
