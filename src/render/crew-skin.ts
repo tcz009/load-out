@@ -49,6 +49,7 @@ const OFF = 0.07, TWISTED = 0.5;
 /** How far he can sink and fold to reach the floor. */
 const SINK = 0.46, FOLD = 1.4;
 /** Share of a bow taken by the hips, the small of the back and the chest. */
+const ALONG = new THREE.Vector3();
 /** How far over: at least what the job asks. Leaning back against a load holds until the hands need more. */
 const bow = (need: number, bend: number): number => (need > 0 ? Math.max(bend, need * FOLD) : bend);
 const BOW = [0.42, 0.26, 0.32] as const;
@@ -287,7 +288,10 @@ export class CrewSkin {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
-    arm.curl(weight * (Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x) > 0.3 ? 0.35 : 0.75)); // round something narrow, flat against something wide
+    // Both hands round the sides of one load: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
+    const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
+    fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
+    arm.curl(weight * lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round)); // round something narrow, flat against something wide
     arm.hold(hand, handFrame(thumb, fingers), weight);
   }
 
