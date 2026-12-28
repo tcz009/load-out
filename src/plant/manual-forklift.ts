@@ -6,6 +6,8 @@ import {F25SeatedOperator} from './f25-seated-operator';
 import type {AudioEngine} from '../game/audio';
 import {MachineSound} from '../game/job-sound';
 import {F25,mastPoint,type ForkInput,type ForkPose,type Lie} from './forklift-motion';
+export type Out={lean:number;half:number;glance:number};
+const RIGHT:Out={lean:-1,half:.5625,glance:0};
 export type ForkView='chase'|'cab'|'forks'|'top';
 /** Approved F25 counterbalance driven directly from ForkliftMotion, with the
  * same machine recordings as Forklift Frenzy. Shared by any manual job. */
@@ -50,8 +52,10 @@ export class ManualForklift{
  setOperatorVisible(visible:boolean){if(this.seatedActor){this.seatedActor.root.visible=this.seated&&visible;if(visible)this.seatedActor.setFirstPerson(false);}else if(this.operator)this.operator.actors[0].root.visible=this.seated&&visible;}
  get operatorVisible(){return this.seatedActor?.bodyVisible??this.operator?.actors[0].root.visible??false;}
  /** `carry` eases 0 to 1 after a pickup, so no view ever jumps while driving. */
- view(view:ForkView,p:ForkPose,look:{yaw:number;pitch:number;zoom:number},carry=0,far=1,/** 0 looking forwards, 1 looking back over the tail; see ReverseView */back=0){
-  const v=this.flatView(view,p,look,carry,far,back),l=this.lie??{y:0,pitch:0,roll:0};if(!l.y&&!l.pitch&&!l.roll)return v;
+ /** The driver leans to one side to see past the load: 1 left, -1 right, 0 sat back. */
+ leanDriver(to:number){this.seatedActor?.leanTo(to);}
+ view(view:ForkView,p:ForkPose,look:{yaw:number;pitch:number;zoom:number},carry=0,far=1,/** 0 looking forwards, 1 looking back over the tail; see ReverseView */back=0,/** which side of a tall load the head is out of, how wide that load is, and a look to one side */out:Out=RIGHT){
+  const v=this.flatView(view,p,look,carry,far,back,out),l=this.lie??{y:0,pitch:0,roll:0};if(!l.y&&!l.pitch&&!l.roll)return v;
   // Seated or bolted to the carriage: the view leans with the machine. From
   // outside only the height follows, so the lean itself can be seen.
   const place=new T.Vector3(p.x,l.y,p.z);
@@ -59,7 +63,9 @@ export class ManualForklift{
   else for(const q of [v.eye,v.target])q.y+=l.y;
   return v;
  }
- private flatView(view:ForkView,p:ForkPose,look:{yaw:number;pitch:number;zoom:number},carry:number,far:number,behind:number){
+ private flatView(view:ForkView,p:ForkPose,look:{yaw:number;pitch:number;zoom:number},load:number,far:number,behind:number,out:Out){
+  // Changing sides they come in behind the wheel first, then go out again.
+  const carry=view==='cab'?load*Math.abs(out.lean):load,across=out.lean>0?-1:1,wider=Math.max(0,out.half-RIGHT.half);
   const f=new T.Vector3(Math.sin(p.heading),0,Math.cos(p.heading)),side=new T.Vector3(f.z,0,-f.x),base=new T.Vector3(p.x,0,p.z),up=new T.Vector3(0,1,0);
   if(this.seatedActor){this.seatedActor.root.visible=this.seated;this.seatedActor.setFirstPerson(view==='cab'&&(carry<.4||behind>.35)&&p.fork<.9);}
   else if(this.operator)this.operator.actors[0].root.visible=this.seated&&view!=='cab';
@@ -70,11 +76,11 @@ export class ManualForklift{
    // Loaded: leaning out to the right beside the mast, so its steel drops out of
    // the picture: the whole load on one side, the way ahead on the other. An
    // upright screen is narrow, so there it sits further back.
-   const k=Math.min(1,Math.max(0,(p.fork-.4)/.45)),turn=(v:T.Vector3)=>v.sub(base).applyAxisAngle(up,look.yaw).add(base);
+   const k=Math.min(1,Math.max(0,(p.fork-.4)/.45)),turn=(v:T.Vector3,more=0)=>v.sub(base).applyAxisAngle(up,look.yaw+more).add(base);
    const oldEye=at(1.05+.4*k,0,2+.12*k),eye=this.seated&&this.seatedActor?at(-.24,far>1?-.045:0,1.86).lerp(oldEye,k):oldEye,target=at(3+.4*k,0,.7+(far>1?.62:.2)*k-look.pitch*2),lift=Math.max(0,p.fork-.25)*.8;
    const [ea,el,ey,ta,tl,ty,fov]=far>1?[.35,-1.6,1.85,3.2,-.86,.62,76]:[1,-1.8,1.8,3.2,-.9,.6,65];
    const baseFov=this.seated&&this.seatedActor?74-6*k:68;
-   const seen={eye:eye.lerp(at(ea,el,ey+lift),carry),target:turn(target.lerp(at(ta,tl,ty+lift-look.pitch*2),carry)),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;
+   const seen={eye:eye.lerp(at(ea,(el-wider)*across,ey+lift),carry),target:turn(target.lerp(at(ta,(tl-wider)*across,ty+lift-look.pitch*2),carry),out.glance),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;
    // Going backwards: round in the seat and out past the counterweight. The head
    // comes in first, then turns by the clear side, so the view never cuts through a post.
    const seat=at(-.5,-.1,1.93),turnBy=Math.PI*behind,way=seen.target.clone().sub(seen.eye),flat=Math.hypot(way.x,way.z),yaw0=Math.atan2(way.x,way.z)-p.heading-look.yaw,yaw=p.heading+look.yaw+Math.atan2(Math.sin(yaw0),Math.cos(yaw0))*(1-behind)-turnBy,dip=way.y/Math.max(.2,flat)*(1-behind)+(-.23-look.pitch*.5)*behind;

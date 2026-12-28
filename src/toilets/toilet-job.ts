@@ -26,7 +26,7 @@ const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'
 const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1','kit.barrier_2','kit.rubber_ramp','kit.curtain_slide','kit.sliding_door','kit.strap_pull','kit.cable_reel','kit.flight_case_1','machine.van_horn'] as const;
 export class ToiletJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:ToiletScene;private state=loadToilets();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
- private lifts=0;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
+ private lifts=0;private saidSides=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job tc-job';this.root.dataset.testid='toilet-compound-job';
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><span class="tc-sign" role="status"></span><b></b><small></small></div>'+DRIVE_PAD;
@@ -34,6 +34,8 @@ export class ToiletJob{
   const on={signal:this.ac.signal},view=this.view();this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you);
   this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:()=>!!this.scene?.driving&&!this.scene.isOverview,manual:()=>{if(this.scene?.crewDriving&&!this.state.hands)this.swap(true);this.scene?.takeOver();},press:(act)=>this.lever(act),escape:()=>options.onExit(),leaving:()=>saveToilets(this.state)});
   this.root.querySelector('[data-pt=assist]')!.remove();
+  // Q and E put the head out of the left and the right, the same as a drag.
+  window.addEventListener('keydown',e=>{if(!this.scene?.driving||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='q'||k==='e')this.scene.leanTo(k==='q'?1:-1);},on);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)this.act(b.dataset.rv!,b.dataset.id??'');},on);
   let from=0,drag=-1;view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button')||this.scene?.driving&&!this.scene.isOverview)return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);
   this.render();void afterSceneShell().then(()=>this.open());
@@ -64,7 +66,7 @@ export class ToiletJob{
   scene.pace=(scene.driving?scene.crewDriving:!scene.you)?crewSpeed():1;
   if(drive){
    // Where it is and which way the stick works now, for a test with the real stick.
-   const p=scene.motion.pose,at=[p.x,p.z,p.heading,p.speed,p.steer,p.fork].map(n=>n.toFixed(3)).join()+','+Number(scene.motion.carrying)+','+scene.back.sense;if(this.root.dataset.at!==at)this.root.dataset.at=at;
+   const p=scene.motion.pose,at=[p.x,p.z,p.heading,p.speed,p.steer,p.fork].map(n=>n.toFixed(3)).join()+','+Number(scene.motion.carrying)+','+scene.back.sense+','+scene.out.side;if(this.root.dataset.at!==at)this.root.dataset.at=at;
    scene.look=this.pad.look;scene.input=this.pad.read();const r=scene.readout,box=this.root.querySelector<HTMLElement>('.tc-read')!,word=scene.sign??'',v=r.text+r.hint+r.ok+r.hot;if(box.dataset.sign!==word){box.dataset.sign=word;box.querySelector('.tc-sign')!.innerHTML=signWord(scene.sign);}if(box.dataset.v!==v){box.dataset.v=v;box.querySelector('b')!.textContent=r.text;box.querySelector('small')!.textContent=r.hint;box.classList.toggle('ok',r.ok);box.classList.toggle('hot',r.hot);}
    const gauge=driveGauge(scene.motion.pose,scene.motion.trimmed,scene.crewDriving),g=this.root.querySelector<HTMLElement>('.pt-gauge')!;if(g.dataset.read!==gauge){g.dataset.read=gauge;g.innerHTML=gauge;}
   }else scene.input={throttle:0,steer:0,lift:0} satisfies ForkInput;
@@ -89,7 +91,7 @@ export class ToiletJob{
   else if(e==='down')this.tell('That’ll do. Squared up.');
   else if(e==='tight'){this.quiet();this.held=false;}
   else if(e==='door')this.sound('kit.sliding_door',.35,1.35);
-  else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell(this.lifts++?'Got it. Keep it low and take it steady.':'Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');}
+  else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell(this.lifts++?'Got it. Keep it low and take it steady.':'Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');if(this.lifts>1)this.sides();}
   else if(e==='rocking')this.tell('Whoa, it’s rocking! Ease off.');
   else if(e==='over'){this.state={...s,over:s.over+1};this.sound('kit.barrier_1',.9,.6);this.tell('Over it goes! Back up so the crew can stand it up.');this.said='Well, that’s one way to empty it.';}
   else if(e==='clear')this.tell('Back right off so the crew can get to it.');
@@ -111,8 +113,10 @@ export class ToiletJob{
  private lever(act:string){
   const scene=this.scene;if(!scene?.driving)return;if(act==='horn')scene.fork.horn();
   else if(act==='creep'){this.pad.creep=!this.pad.creep;this.root.querySelector('[data-pt=creep]')!.setAttribute('aria-pressed',String(this.pad.creep));this.audio.play('click');}
-  else if(act==='view'){scene.view=VIEWS[(VIEWS.indexOf(scene.view)+1)%VIEWS.length];this.pad.resetLook();this.audio.play('click');this.render();}
+  else if(act==='view'){scene.view=VIEWS[(VIEWS.indexOf(scene.view)+1)%VIEWS.length];this.pad.resetLook();this.audio.play('click');this.render();this.sides();}
  }
+ /** Said once: how to see past it from the seat. */
+ private sides(){const s=this.scene;if(this.saidSides||!s||s.view!=='cab'||!s.motion.carrying||s.crewDriving)return;this.saidSides=true;this.tell('Head out the side to see past it. Drag across to look down the other side.');}
  private swap(hands:boolean){this.state={...this.state,hands};saveToilets(this.state);this.audio.play('click');this.tell(hands?'Right, it’s yours.':'The crew have got it. Sit back.');this.scene!.setHands(hands);if(hands)this.scene!.takeOver();else this.mine.clear();this.render();}
  private act(action:string,id:string){
   if(action==='exit'){saveToilets(this.state);this.options.onExit();return;}const scene=this.scene;if(!scene)return;

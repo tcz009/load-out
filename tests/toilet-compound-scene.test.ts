@@ -14,16 +14,16 @@ import {homeFor,trip} from '../src/toilets/toilet-run';
 import {ToiletScene} from '../src/toilets/toilet-scene';
 beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
-type Load={id:string;from:number;near:number;/** late to their place, in seconds of the last bit */late:number;hidden:number;close:number;signs:string[];halt:string;metres:number;reversed:number;down:number};
+type Load={id:string;from:number;near:number;/** late to their place, in seconds of the last bit */late:number;hidden:number;close:number;/** sides they looked down on the last bit */sides:number[];signs:string[];halt:string;metres:number;reversed:number;down:number};
 type Seen={signs:Record<string,number>;loads:Load[]};
 /** Everything a banksman must never do, looked at on every step of a whole shift. */
 function watchBanksman(s:any,t:number,seen:Seen,note:(t:string)=>void){
  const m=s.motion,p=m.pose,live=s.onForks;let l=seen.loads.at(-1);
  if(!live){if(l&&!l.down)l.down=t;return;}
- if(!l||l.down){l={id:live.unit.id,from:t,near:0,late:0,hidden:0,close:0,signs:[],halt:'',metres:0,reversed:0,down:0};seen.loads.push(l);}
+ if(!l||l.down){l={id:live.unit.id,from:t,near:0,late:0,hidden:0,close:0,sides:[],signs:[],halt:'',metres:0,reversed:0,down:0};seen.loads.push(l);}
  l.metres+=Math.abs(p.speed)/30;if(p.speed<0)l.reversed-=p.speed/30;
  const b=s.bank,a=b?.actor;if(!b)return;const off=Math.hypot(live.at.x-b.mark.mark.x,live.at.z-b.mark.mark.z);if(Math.abs(p.speed)<.02&&off<.3)l.halt=s.sign??'nothing';
- if(s.need.near&&s.need.turn<1.9){if(!l.near)l.near=t;if(!s.sign)l.late+=1/30;}
+ if(s.need.near&&s.need.turn<1.9){if(!l.near)l.near=t;if(Math.abs(s.out.lean)>.9&&!l.sides.includes(s.out.side))l.sides.push(s.out.side);if(!s.sign)l.late+=1/30;}
  if(process.env.TC_TRACE===l.id&&Math.round(t*30)%15===0)console.log(t.toFixed(1),'machine',p.x.toFixed(1),p.z.toFixed(1),'left',s.need.left.toFixed(1),'near',s.need.near,'mate',a&&[a.root.position.x.toFixed(1),a.root.position.z.toFixed(1)].join(),'to',b.at&&b.at.map((v:number)=>v.toFixed(1)).join(),b.there,s.sign);
  if(!a)return;const q={x:a.root.position.x,z:a.root.position.z},c=m.carried(),x=axle(p),ahead=Math.hypot(c.x-x.x,c.z-x.z),me={...q,hx:.2,hz:.2,yaw:0};
  if(footprint(x,p.heading,m.cargo,ahead,.15).some(r=>overlaps(r,me)))note('banksman touching the machine '+l.id+' '+t.toFixed(1));
@@ -67,7 +67,9 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
   expect(r.seen.loads.map(l=>l.id)).toHaveLength(SHIFTS[n-1].units.length);for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['slow','stop']:['come','slow','stop']));// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
    expect(l.late,l.id+' waited for').toBeLessThan(hands?3:.7);expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
    // Tommy: turn round, reverse the whole way, nose in for the last bit.
-   if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);}if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.length+10);else expect(r.state.byHand).toBe(0);
+   if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);
+   // And check both sides at the very end to get it right.
+   if(!hands)expect(l.sides,l.id+' looked down').toHaveLength(2);}if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.length+10);else expect(r.state.byHand).toBe(0);
  },60000);
 });
 describe('Toilet Compound from where the machine is parked',()=>{
