@@ -18,7 +18,6 @@ const NAMES=new RegExp(PLACES.source+'|'+PRODUCTS.source);
 
 /** Waiting for the owner, or not shown to players. Take a line out once it is settled. */
 const HELD:Record<string,RegExp>={
- 'game/voice-clips.ts':/Truck Tetris/, // old recordings, never played
  'game/levels/career.ts':/Camden Carnival Club/, // made-up firm, generated file
  'ops-index/roadmap-index.ts':NAMES, // developer list, no longer in the game's menus
 };

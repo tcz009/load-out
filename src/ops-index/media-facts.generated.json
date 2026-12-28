@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 632b752c5ee6e1a6778513c0413bf12822ab2883",
+  "baseCommit": "working-tree based on 755f0fa1269a4b0ce4dd0d7de1d529c854b5a775",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -1679,10 +1679,6 @@
       "blob": "f468740c3f0ad5e6b560fe6553295a7652afd81f",
       "seconds": 3.506
     },
-    "public/audio/voice/0287b5800ceb.m4a": {
-      "blob": "a93171d1fef6e12c556a47bb49a25527a44f5847",
-      "seconds": 3.529
-    },
     "public/audio/voice/0600fe65e786.m4a": {
       "blob": "9ce9419ddd12e0eb331db5f259548b7ece2d6fc3",
       "seconds": 3.669
@@ -1702,10 +1698,6 @@
     "public/audio/voice/10a4dcc019ed.m4a": {
       "blob": "07549d1a69c921d265a8e5b8efd5e8c125f58924",
       "seconds": 3.878
-    },
-    "public/audio/voice/133dc4c4d29b.m4a": {
-      "blob": "7f7de7f7760be668a0f53303930ffbf5b5479e66",
-      "seconds": 4.389
     },
     "public/audio/voice/143bc665dc26.m4a": {
       "blob": "1672df486d8a20a3388c412051e62262c6da1290",
@@ -1778,10 +1770,6 @@
     "public/audio/voice/2c1360362abb.m4a": {
       "blob": "6c8915ec48740f778a0dce5eac0b04cfabadd591",
       "seconds": 3.019
-    },
-    "public/audio/voice/2c61095ba876.m4a": {
-      "blob": "016db66861c0f1310b420c3036a1ab2e46b09746",
-      "seconds": 2.856
     },
     "public/audio/voice/2f1cb281d4e7.m4a": {
       "blob": "6c154dc7cc5271c29f60c577710531f5931235ee",
@@ -2134,10 +2122,6 @@
     "public/audio/voice/d06fb6003a75.m4a": {
       "blob": "f4f6b228aa5dac65c6794132abb7e7c51a3779c1",
       "seconds": 2.902
-    },
-    "public/audio/voice/d2f09d621410.m4a": {
-      "blob": "9ffe086632bb1ccee826244d00ecd7fde9b02571",
-      "seconds": 5.085
     },
     "public/audio/voice/d3f98956cee4.m4a": {
       "blob": "57903c563eec253d68c5facab1899f6486085079",

@@ -7,7 +7,6 @@ export type GafferKey =
   | 'startFestival'
   | 'startDaily'
   | 'startNightmare'
-  | 'startTetris'
   | 'select'
   | 'place'
   | 'invalid'
@@ -68,10 +67,6 @@ const LINES: Record<GafferKey, LineSet> = {
   startNightmare: {
     clean: ['Deep breath. This one’s a proper nightmare. You can do it.', 'Nightmare Shift. Expect the unexpected and stack accordingly.'],
     cheeky: ['Nightmare Shift. I’d say good luck, but you’ll need more than that.', 'Ah, the nightmare job. Put the kettle on, I mean the other kettle.'],
-  },
-  startTetris: {
-    clean: ['Endless kit, endless fun. Load each piece as it lands in your queue.', 'Load of Blocks: the kit keeps coming and the queue never stops. How far can you go?'],
-    cheeky: ['Endless kit. Lovely. I hope you didn’t have plans tonight.', 'Load of Blocks. No manifest, no mercy.'],
   },
   select: {
     clean: ['Good choice. Find it a home.', 'That’ll fit. Probably.', 'Right, where’s this one going?', 'Pick it up and slide it in.'],
