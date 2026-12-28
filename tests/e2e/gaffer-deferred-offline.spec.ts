@@ -9,7 +9,10 @@ test('cold Home defers the detailed hidden Gaffer and first actual offline loadi
   const isModel=(u:string)=>/\/jim-v3-mobile-[^/]+\.glb(?:\?.*)?$/.test(u);
   context.on('request',r=>{if(isModel(r.url()))(r.serviceWorker()?workerGlb:pageGlb).push(r.url());});
   page.on('response',r=>{if(isModel(r.url()))responses.push({url:r.url(),fromSW:r.fromServiceWorker(),status:r.status()});});
-  page.on('pageerror',e=>errors.push(e.message));
+  // Offline, WebKit reports every sound or lorry that was never saved as a page error; Chromium keeps quiet.
+  // Those are left out on purpose until first used, so only real faults count here.
+  const notSaved=/^no-response: |^\/127\.0\.0\.1:\d+\/(audio|assets)\//;
+  page.on('pageerror',e=>{if(!notSaved.test(e.message))errors.push(e.message);});
   const rig=()=>page.evaluate(()=>{
     const r=(window as any).__loadout.scene.gafferRig.root;
     return {otherJim:r.children.some((part:any)=>part.visible&&part.name!=='jim-v3-rig'),detailed:!!r.getObjectByName('jim_v3'),visible:r.parent.visible};
