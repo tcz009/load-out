@@ -10,7 +10,7 @@ export const DEPARTMENT_ROUTES:Record<Department,Route>={
  'Flooring':{action:'open-flooring-crew',label:'Flooring Crew',detail:'Complete a ground-protection shift.'},
  'Barriers':{action:'open-barrier-shift',label:'Barrier Crew',detail:'Finish a barrier shift.'},
  'Rigging':{action:'open-rig-prep',label:'Rigging Prep',detail:'Complete a rigging manifest.'},
- 'Cable':{action:'open-cable-crew',label:'Cable Crew',detail:'Finish the cable route.'},
+ 'Cable':{action:'open-cable-crew',label:'Cable Crew',detail:'Run the cable and cover the crossing.'},
  'LED':{action:'open-led-technician',label:'LED Technician',detail:'Build and test the LED wall.'},
  'Power':{action:'open-power-crew',label:'Power Crew',detail:'Complete a virtual distribution shift.'},
  'Seating':{action:'open-seating-crew',label:'Seating Crew',detail:'Complete a seating layout.'},
