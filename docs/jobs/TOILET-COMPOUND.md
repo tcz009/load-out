@@ -17,8 +17,8 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
 4. Set the urinals in the middle, between the two back-to-back rows.
 5. With every unit on its mark, put the Heras round it (toilets first, then the fence: confirmed by the owner on 28 December 2026): blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
-6. Hang the green cloth on the fence. **GUESS: cloth goes on after the clips.**
-7. Set the hand cleaning stands and connect the water point. **GUESS: water after the fence.**
+6. Set the hand cleaning stands and connect the water point. **GUESS: water before the scrim.**
+7. Hang the green cloth scrim on the fence last, after the clips (confirmed by the owner on 28 December 2026).
 8. Final walk: every door opens, every unit is level and stocked, then hand over to the attendant.
 
 ## What the player does by hand
@@ -40,6 +40,5 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Driving: the existing forklift controls and motion. Fence: the existing Heras job, not a second fence system.
 - Later link: the festival cleaners and visitors can use the finished compound.
 
-## Questions for the owner
-1. Does the cloth go on before or after the clips?
-2. Who does this job: site crew, or the toilet company's own crew?
+## Question for the owner
+1. Who does this job: site crew, or the toilet company's own crew?
