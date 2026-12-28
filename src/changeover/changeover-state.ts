@@ -87,6 +87,8 @@ export function landing(s:ChangeSave,thing:string,hands?:{x:number;z:number}):So
 export type Cue='unplug'|'lift'|'case'|'down'|'lead'|'plug'|'brake-off'|'brake-on'|'skirt'|'signal'|'dead'|'go'|'done'|'no';
 export type Did={s:ChangeSave;ok:boolean;say:string;cue:Cue;/** opens the close look at the stage box */box?:boolean;/** an exact, square or clean result worth a word from Jim */good?:boolean};
 const FRONT_FIRST='Front line first: mics, wedges and pedals. Then the riser rolls.';
+/** True when that touch ended an errand: hands empty and nothing half done. Picking up, unplugging and one brake of a pair are only the start of one. */
+export const errandOver=(s:ChangeSave,cue:Cue)=>!s.hold&&!(['unplug','lift','lead','brake-off','no'] as Cue[]).includes(cue)&&!Object.values(s.risers).some(r=>r.step==='rolling'||r.step==='braking'||r.skirt===1);
 export type Touch={/** where the thing in hand really is */x?:number;z?:number;/** the riser is still moving */moving?:boolean};
 /** One touch on one thing. Never changes `s`; out of order it changes nothing and says why. */
 export function touch(was:ChangeSave,thing:string,by:Touch={}):Did{

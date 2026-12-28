@@ -6,8 +6,9 @@ const JOBS:Job[]=[
  {name:'Roof Lamps',open:'open-roof-lamps',root:'.roof-lamps',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('.th-kit button',{hasText:'2 × 3 m · 2 hoists'}).click(),key:'s',move:120},
+ {name:'Band Changeover',open:'open-changeover',root:'.changeover',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
 ];
-const BAR=['next','whole','speed'].map(k=>'.crew-bar [data-pt=crew-'+k+']'),NEAR=['.pt-stick','.pt-lift','.pt-trim','.sl-clamp','.pt-mid [data-pt=creep]','.pt-mid [data-pt=horn]','.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-head [data-pt=sound]','.pt-step','.pt-voice'];
+const BAR=['next','whole','speed'].map(k=>'.crew-bar [data-pt=crew-'+k+']'),NEAR=['.pt-stick','.pt-lift','.pt-trim','.co-act','.sl-clamp','.pt-mid [data-pt=creep]','.pt-mid [data-pt=horn]','.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-head [data-pt=sound]','.pt-step','.pt-voice'];
 /** In the page: how long the button stayed dead after the crew let go. */
 const watch=(s:Locator)=>s.evaluate(root=>{const w=window as unknown as {__lag:number|null},r=root as HTMLElement;w.__lag=null;let seen=false,at=0;const look=()=>{if(r.dataset.assist==='true')seen=true;else if(seen){at||=performance.now();const b=r.querySelector<HTMLButtonElement>('[data-pt=crew-next]');if(b&&!b.disabled){w.__lag=performance.now()-at;return;}}requestAnimationFrame(look);};look();});
 const clear=async(page:Page,s:Locator,w:number,h:number)=>{

@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {ChangeAssist,RiserPilot,clearRun} from '../src/changeover/changeover-assist';
 import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,WALLS,fixedSolids,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
-import {SAVE_KEY,TIP,activeRiser,beginShift,CLEAR,calling,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
+import {SAVE_KEY,TIP,activeRiser,beginShift,CLEAR,calling,errandOver,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
 import {MARK,RISER,RiserMotion,markGrade,markMiss,pusherSpot,still,type RiserInput} from '../src/changeover/riser-motion';
 import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
 import {Follower,MANAGER,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
@@ -128,4 +128,11 @@ describe('wedged against the cases',()=>{
   for(let i=0;i<40;i++)m.step(1/40,{throttle:1,steer:0,side:0},solids);expect(from-m.pose.x).toBeLessThan(.013);m.halt();m.pose.castor=-1.17;
   const p=new RiserPilot(plan);let t=0;for(;t<90&&!p.done&&!p.lost;t+=1/40)m.step(1/40,p.next(1/40,m,solids),solids);expect(p.lost).toBe(false);expect(p.done).toBe(true);expect(m.clear(solids)).toBe(true);
  });
+});
+it('one next move is a whole errand: unplug, carry and case one thing, or roll a riser and brake it',()=>{
+ let s=begin(2);const go=(thing:string)=>{const d=touch(s,thing);expect(d.ok,thing+': '+d.say).toBe(true);s=d.s;return errandOver(s,d.cue);};let cased=0;
+ while(s.phase==='clear'){const t=targets(s)[0],over=go(t.thing);expect(over,t.verb).toBe(t.verb==='CASE IT');cased+=Number(over);}
+ expect(cased).toBe(shiftOf(s).clear.length);const r=activeRiser(s)!;expect(go('brake:'+r.id+':0')).toBe(false);expect(go('brake:'+r.id+':1')).toBe(false);
+ while(!s.risers[r.id].brakes.every(b=>!b))expect(go('brake:'+r.id+':'+s.risers[r.id].brakes.findIndex(Boolean))).toBe(false);
+ Object.assign(s.risers[r.id],r.to);expect(go('brake:'+r.id+':0')).toBe(false);let over=false;while(s.risers[r.id].step!=='done')over=go('brake:'+r.id+':'+s.risers[r.id].brakes.findIndex(b=>!b));expect(over).toBe(true);
 });

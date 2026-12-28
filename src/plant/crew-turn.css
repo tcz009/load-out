@@ -7,3 +7,4 @@
 .pt-crew .crew-bar button{pointer-events:auto;background:#1e3457f2;border:1px solid #7d99c2;border-radius:11px;color:#fff}
 .pt-crew .crew-bar button:disabled{opacity:.6}
 @media(max-height:460px){.pit-team[data-driving=true] .pt-top:has(.pt-crew){width:270px;grid-template-rows:minmax(42px,auto)}.pt-crew b{font-size:.84rem}.pt-crew small{font-size:.66rem}}
+@media(max-width:600px) and (min-height:461px){[data-driving=true] .pt-top:has(.pt-crew){grid-template-rows:minmax(68px,auto)}}
