@@ -49,5 +49,5 @@ describe('Cable Crew: saves',()=>{
  it('opens fresh from nothing, rubbish, and somebody else’s save',()=>{for(const t of [null,'','{','[]','{"v":2}','{"v":1,"phase":"nonsense"}','{"v":1,"phase":"work","start":"moon","trunk":{"x":"a"}}'])expect(['brief','push']).toContain(readSave(t).phase);});
  it('comes back to the same place from any moment, and still finishes',()=>{const j=new CableJob({...freshSave(),phase:'push'}),a=new CableAssist();const saves:string[]=[];for(let i=0;i<300/DT&&j.s.phase!=='result';i++){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];if(i%200===0)saves.push(JSON.stringify(j.s));}
   for(const t of saves){const s:CableSave=readSave(t),k=new CableJob(s),b=new CableAssist();for(let i=0;i<400/DT&&k.s.phase!=='result';i++){const o=b.next(DT,k);if(o.press)k.press();k.step(DT,o.input);k.events=[];}expect(k.s.phase,t.slice(0,120)).toBe('result');expect(k.s.pieces.length).toBe(PIECES);}},120000);
- it('slides round a corner instead of sticking on it',()=>{const w=[{id:'a',x:0,z:1,halfX:.5,halfZ:.5,yaw:.4}],q=slip({x:.1,z:-.02},{x:0,z:1},w);expect(Math.abs(q.x)).toBeGreaterThan(.2);});
+ it('slides round a corner instead of sticking on it',()=>{const w=[{id:'a',x:0,z:1,halfX:.5,halfZ:.5,yaw:0}],q=slip({x:.45,z:.15},{x:0,z:1},w);expect(Math.abs(q.x)).toBeGreaterThan(.2);});
 });

@@ -106,7 +106,7 @@ const hub:Record<string,readonly [string,string,string,string?]> = {
  'open-rig-prep':['src/rig-prep/rig-prep.ts','Identify and close all lifting-kit cases. Marks Rigging qualified.',TRAIN],
  'open-advanced-rigging':['src/crew-contracts/contracts.ts','Three graded manifest decisions; next grade unlocks with previous result.',GRADED_HIRE+' Rigging qualification.'],
  'open-truss-master':['src/truss/levels.ts; src/truss/modes.ts; src/truss/progress.ts','Truss blueprints and nine modes plus Raised stage build, separate stars/achievements. Blueprint Studio and room presets save designs; completion marks Truss construction.',LOCAL+' Sandbox designs earn no stars.'],
- 'open-cable-crew':['src/cable/cable-crew.ts','Route fictional cable, fit ramps and power on. Completes Cable qualification.',TRAIN],
+ 'open-cable-crew':['src/cable/cable-plan.ts; src/cable/cable-shift.ts; src/cable/cable-crew.ts','The front of house run by hand. The player pushes the cable trunk to either end, slides four ramp pieces together across the public way, pulls the long cable round the kit while a second person feeds it, lifts it into the ramps and presses the lids shut before the gates open. Snags and late gates cost points, never the job. The first version opens from the card. Completes Cable qualification.',LOCAL],
  'open-patch-crew':['src/patch-crew/patch-crew.ts','Match virtual patch leads to the plan. Completing all steps marks Patch qualified.',TRAIN],
  'open-soundcheck':['src/soundcheck/soundcheck.ts','Check the wireless kit and crew talkgroups. Completion marks Soundcheck qualified.',TRAIN],
  'open-show-control':['src/show-control/show-control.ts','Fit and connect virtual rack equipment, then power on. Completes Show control qualification.',TRAIN],
