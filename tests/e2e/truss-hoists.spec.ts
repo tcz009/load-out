@@ -18,10 +18,10 @@ test('Truss and Hoists, shift one by hand: read, wheel, pin, clip, hoist and fly
 });
 test('Truss and Hoists: a half-driven pin refuses its clip and is still half driven after a break',async({page})=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await put(page,{v:1,shift:1,phase:'work',step:2,pin:.62,hooks:[],hookMiss:[],lamps:[],final:{height:0,level:0},tally,stars:[0,0,0]});let s=await open(page);
- await expect(s).toHaveAttribute('data-do','pin');for(const b of ['.th-hit','.th-clip','.pt-head [data-pt=exit]','.pt-mid [data-pt=assist]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}
+ await expect(s).toHaveAttribute('data-do','pin');for(const b of ['.th-hit','.th-clip','.pt-head [data-pt=exit]','.pt-crew [data-pt=crew-whole]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}
  await s.locator('.th-clip').click();await expect(s.locator('.pt-step')).toContainText('62% in');await expect(s).toHaveAttribute('data-done','2');
  await s.locator('.pt-head [data-pt=exit]').click();await expect(s).toHaveCount(0);const o=await saved(page);expect(o.pin).toBeCloseTo(.62);expect(o.tally.refused).toBe(1);
- s=await open(page);await expect(s).toHaveAttribute('data-pin',/^drive,.*0\.620/);await s.locator('.pt-mid [data-pt=assist]').click();await expect(s).toHaveAttribute('data-done','3',{timeout:60000});await page.keyboard.press('w');await expect(s).toHaveAttribute('data-assist','false');
+ s=await open(page);await expect(s).toHaveAttribute('data-pin',/^drive,.*0\.620/);await s.locator('.pt-crew [data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-done','3',{timeout:60000});await page.keyboard.press('w');await expect(s).toHaveAttribute('data-assist','false');
 });
 test('Truss and Hoists: nothing moves with somebody underneath while it is flown',async({page})=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const lamps=[[-4,-3.6,-1.15],[-1.2,-1,-1.3],[2.3,1.9,-1.2]].map(([x,mx,mz])=>({x,aim:{pan:Math.atan2(mx-x,-mz),tilt:.75},miss:.02}));

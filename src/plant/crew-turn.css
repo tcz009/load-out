@@ -1,0 +1,9 @@
+/* The three crew buttons sit in the top strip, under what to do next: always clear of
+ * the stick and the levers, and on a row of their own so they never move under a thumb. */
+.pt-crew{display:none}
+[data-driving=true] .pt-top:has(.pt-crew){grid-template-rows:minmax(48px,auto)}
+[data-driving=true] .pt-top:has(.pt-crew)>.pt-step{align-self:start}
+[data-driving=true] .pt-crew{display:block;width:100%;max-width:380px;pointer-events:none}
+.pt-crew .crew-bar button{pointer-events:auto;background:#1e3457f2;border:1px solid #7d99c2;border-radius:11px;color:#fff}
+.pt-crew .crew-bar button:disabled{opacity:.6}
+@media(max-height:460px){.pit-team[data-driving=true] .pt-top:has(.pt-crew){width:270px;grid-template-rows:minmax(42px,auto)}.pt-crew b{font-size:.84rem}.pt-crew small{font-size:.66rem}}
