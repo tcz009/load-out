@@ -73,6 +73,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 43. **One look everywhere.** New characters, kit and lighting go into the older jobs too, the original lorry game included, so it all looks like one game. (28 Dec 2026)
 
 ## Still to ask the owner
+- Lorry stacking: which heavy cases does the game refuse to stack that really do stack? (the owner will name them while playing)
 Guesses in the game until answered:
 - Which hand signals the banksman uses, and how far out they take over.
 - Met: turned the right way up beside the stillage, or at the line?
