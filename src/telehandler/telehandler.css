@@ -25,7 +25,7 @@ body:has(.tele-job.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:flex!import
 /* Upright: stick, a narrow middle, then the two levers. */
 .tele-job .pt-lift button{width:66px!important}.tele-job .pt-tips button{width:70px}.tele-job .pt-mid{flex:1 1 0;min-width:0}.tele-job .pt-mid div{flex-direction:column;align-items:stretch}
 .tele-job .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 12px);white-space:nowrap}.tele-job .pt-gauge span:nth-child(n+3){display:inline}}
-@media(max-width:374px) and (min-height:461px){.tele-job .pt-stick{width:112px;height:112px}.tele-job .pt-lift button{width:56px!important}.tele-job .pt-tips button{width:60px}.tele-job .pt-levers{gap:6px}.tele-job .pt-lift small{font-size:.54rem}}
+@media(max-width:374px) and (min-height:461px){.tele-job .pt-stick{width:112px;height:112px}.tele-job .pt-lift button{width:56px!important}.tele-job .pt-tips button{width:60px}.tele-job .pt-levers{gap:6px}.tele-job .pt-lift small{font-size:.54rem}.tele-job .pt-gauge{bottom:calc(100% + 80px)}}
 /* Sideways: everything for the right hand keeps to the right edge, and the picture keeps the middle. */
 @media(max-height:460px){.app.overlay-telehandler .audio-subtitle-layer{top:calc(env(safe-area-inset-top) + 58px);max-width:min(46vw,330px)}
 .tele-card{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 60px);transform:none;width:min(380px,48%);padding:10px 14px;max-height:calc(100% - 70px);overflow:auto}.tele-card h3{margin:5px 0 2px;font-size:1.05rem}.tele-card p{font-size:.84rem;margin-bottom:8px}.tele-card select,.tele-card button{min-height:44px}
