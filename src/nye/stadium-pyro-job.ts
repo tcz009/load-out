@@ -89,7 +89,7 @@ export class StadiumPyroJob{
   if(e!=='hiss'){saveStadiumPyro(this.state);this.render();}
  }
  /** Back to tapping and watching, or hands on again. */
- private swap(hands:boolean){this.state={...this.state,hands};saveStadiumPyro(this.state);this.audio.play('click');this.message=hands?'Right, you’re on the kit.':'The crew have got it. Tap the number that goes next.';if(!hands)this.scene!.letCrew();this.render();}
+ private swap(hands:boolean){this.state={...this.state,hands};saveStadiumPyro(this.state);this.audio.play('click');this.message=hands?'Right, you’re on the kit.':'The crew have got it. Tap the number that goes next.';this.scene!.setHands(hands);if(!hands)this.byHand.clear();this.render();}
  private endLoops(){this.rolling?.stop(.1);this.rolling=undefined;}
  // ---- play ---------------------------------------------------------------
  private claimed(){return this.scene?.claimed??[];}
@@ -99,7 +99,7 @@ export class StadiumPyroJob{
   if(action==='restart'){if(confirm('Start this shift again from the beginning?'))this.restart();return;}
   if(action==='hands'){this.swap(id==='on');return;}
   if(action==='take'){const t=freeTask(this.state,this.claimed());if(!t)return;this.byHand.add(t.id);scene.begin(t,true);this.message='Number '+t.label+' is yours.';this.render();return;}
-  if(action==='crew'&&scene.you){const kind=scene.you.kind;this.audio.play('click');scene.letCrew();if(kind==='spray'||kind==='rounds')for(const t of tasksNow(this.state).filter(t=>!this.state.done.includes(t.id)&&!this.claimed().includes(t.id)))scene.begin(t);this.message='The crew have got this one.';this.render();return;}
+  if(action==='crew'&&scene.you){const kind=scene.you.kind;this.audio.play('click');scene.letCrew();this.byHand.clear();if(kind==='spray'||kind==='rounds')for(const t of tasksNow(this.state).filter(t=>!this.state.done.includes(t.id)&&!this.claimed().includes(t.id)))scene.begin(t);this.message='The crew have got this one.';this.render();return;}
   if(action==='sneak'){this.leave(true);return;}
   if(action==='mark'){
    const pick=pickMark(this.state,id,this.claimed());

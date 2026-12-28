@@ -207,13 +207,15 @@ export class StadiumPyroScene{
  }
  /** Theirs until it sits on the tape. Hands back whatever is left of the way if the crew are told to finish it. */
  private *steer(h:Hands,pose:(b:Body)=>void):Generator<void,readonly Point[],number>{
-  h.fit=fit(h.body,h.goal!);this.you=h;this.easy=false;this.look=0;this.onHands?.('yours');let on=0;
+  h.fit=fit(h.body,h.goal!);if(!this.state.hands)return h.route;this.you=h;this.easy=false;this.look=0;this.onHands?.('yours');let on=0;
   while(!this.easy){const dt=yield;this.handle(h,dt);pose(h.body);on=h.fit!.on&&Math.abs(h.body.speed)<1?on+dt:0;if(on>.18)break;}
   const {fit:f,body:from,goal:g}=h;if(this.easy){this.easy=false;this.you=null;return h.route;}
   this.onHands?.(f!.bang?'bang':'down');yield* tween(.3,u=>pose({x:lerp(from.x,g!.x,u),z:lerp(from.z,g!.z,u),yaw:spin(from.yaw,g!.yaw,u),speed:0}));this.you=null;return [];
  }
  /** Let the crew finish what is in hand. */
  letCrew(){this.easy=true;}
+ /** Hands on or just watching, from now on; whatever is on its way to the player goes to the crew. */
+ setHands(hands:boolean){this.state={...this.state,hands};if(!hands)this.letCrew();}
  /** Go round the rows yourself: stand by each one and it gets its tick. */
  startRounds(){if(!this.busy.has(this.me)&&!this.you)this.busy.set(this.me,this.goRound());}
  private *goRound():Script{
