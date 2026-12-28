@@ -1,6 +1,6 @@
 # Chair Clear-up: job plan
 
-Status: in build on branch `feature/chair-clear-up`; all three shifts are written, see "How it is built" below. Asked for by the owner on 28 December 2026. Source: one site photo (kept privately outside this repository).
+Status: all three shifts play from start to finish on branch `feature/chair-clear-up`; the three shared crew buttons are still to be added. See "How it is built" below. Asked for by the owner on 28 December 2026. Source: one site photo (kept privately outside this repository).
 Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## What the photo shows
