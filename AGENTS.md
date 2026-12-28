@@ -10,6 +10,8 @@
 
 ### Event-job changes
 
+**Read the owner's rule book first: [docs/RULE-BOOK.md](docs/RULE-BOOK.md). Every job is checked against it, and rules are named by number.** Read [docs/LIVE-EVENT-SIM-RULES.md](docs/LIVE-EVENT-SIM-RULES.md) and [docs/GAME-WORLD-RULES.md](docs/GAME-WORLD-RULES.md). Reuse game-state contracts instead of adding scenery-only shortcuts for crew-built kit. Demonstrate actual ordered success and blocked-out-of-order cases with tests.
+
 Read [docs/LIVE-EVENT-SIM-RULES.md](docs/LIVE-EVENT-SIM-RULES.md) and [docs/GAME-WORLD-RULES.md](docs/GAME-WORLD-RULES.md). Reuse game-state contracts instead of adding scenery-only shortcuts for crew-built kit. Demonstrate actual ordered success and blocked-out-of-order cases with tests.
 
 ### People never walk through solid things

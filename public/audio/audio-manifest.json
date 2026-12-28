@@ -65,6 +65,22 @@
       "audioCount": 3,
       "treeSha256": "ae7c78caea1a7dbb9c47fce52f59799c066dbda9365abb75016b12a1fd1465ca",
       "license": "Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included."
+    },
+    {
+      "id": "crew-voices",
+      "title": "LOAD OUT / Crew voices",
+      "archive": null,
+      "archiveSha256": null,
+      "archiveBytes": null,
+      "directory": "public/audio/packs/crew",
+      "manifest": null,
+      "counts": {
+        "lines": 84,
+        "audioFiles": 84
+      },
+      "audioCount": 84,
+      "treeSha256": "45bfce1767d8e727ad88930f09b9950ec324a533572574e29471740769d2800d",
+      "license": "Made for LOAD OUT on our own home server with local software and approved by the owner on 28 December 2026. No paid or online voice service. Jim is not in this pack."
     }
   ],
   "fallbacks": [

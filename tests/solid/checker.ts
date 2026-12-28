@@ -4,7 +4,9 @@
  * Test code only: nothing here is ever built in. */
 import * as T from 'three';
 
-export type Overlap={person:string;object:string;/** How far the thing reaches into the body, in metres. */depth:number;at:readonly [number,number,number];part:'body'|'legs'|'person'};
+/** Whether this person is one of those holding the thing, or what it is part of. */
+const holds=(thing:T.Object3D|null,index:number,person:T.Object3D):boolean=>{for(let o=thing;o;o=o.parent){const by=o.userData.heldBy as string[]|undefined;if(by&&((o as T.InstancedMesh).isInstancedMesh?by[index]===person.uuid:by.includes(person.uuid)))return true;}return false;};
+export type Overlap={person:string;object:string;/** How far the thing reaches into the body, in metres. */depth:number;at:readonly [number,number,number];part:'body'|'legs'|'person';/** It is in this very person's hands. */held?:boolean};
 export type Report=Overlap&{moment:string;time:number;count:number};
 
 /** A flat slice of a body: an oval of half width a and half depth b, turned by yaw. */
@@ -66,7 +68,7 @@ const JIM=[[2.05,.36,.27],[2.45,.40,.28],[2.85,.42,.27]] as const;
 const PART=/^(person|guest)-(.+)$/;
 export type CheckOptions={
  /** Things a body may be inside, with the reason; matched on the object's name. */
- allow?:readonly {person?:RegExp;object:RegExp;why:string;when?:RegExp;/** Only up to this deep. */most?:number}[];
+ allow?:readonly {person?:RegExp;object:RegExp;why:string;when?:RegExp;/** Only up to this deep. */most?:number;/** Only what this very person is holding: `userData.heldBy` on the thing names them. */holding?:boolean}[];
  /** Smallest overlap worth telling, in metres. */
  least?:number;
 };
@@ -131,13 +133,13 @@ export class SolidCheck{
     const add=(d:number,s:Slice)=>{if(d>depth){depth=d;part=s.part;}};
     if(t.shape.block)for(const s of b.slices){q.set(s.x,(s.y0+s.y1)/2,s.z).applyMatrix4(inverse);if(t.shape.box.containsPoint(q))add(Math.min(s.a,s.b),s);}
     t.shape.each(local,(a,c,d)=>{a.applyMatrix4(t.matrix);c.applyMatrix4(t.matrix);d.applyMatrix4(t.matrix);for(const s of b.slices){const r=reach(s,a,c,d);if(r<1)add((1-r)*Math.min(s.a,s.b),s);}});
-    if(depth>(this.o.least??.03)){const size=t.shape.box.getSize(new T.Vector3());out.push({person:b.name,object:(path(t.object)||'shape')+((t.object as T.InstancedMesh).isInstancedMesh?'#'+t.index:'')+' ['+size.toArray().map(n=>n.toFixed(2)).join('x')+' at '+t.box.getCenter(q).toArray().map(n=>n.toFixed(1)).join(',')+']',depth,at:[b.x,b.y,b.z],part});}
+    if(depth>(this.o.least??.03)){const size=t.shape.box.getSize(new T.Vector3());out.push({held:holds(t.object,t.index,b.root),person:b.name,object:(holds(t.object,t.index,b.root)?'OWN ':'')+(path(t.object)||'shape')+((t.object as T.InstancedMesh).isInstancedMesh?'#'+t.index:'')+' ['+size.toArray().map(n=>n.toFixed(2)).join('x')+' at '+t.box.getCenter(q).toArray().map(n=>n.toFixed(1)).join(',')+']',depth,at:[b.x,b.y,b.z],part});}
    }}
   // Two people in one place: bodies 32 cm apart are already touching.
   for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i]!,b=bodies[j]!;if(a.crowd&&b.crowd||Math.abs(a.y-b.y)>1.2)continue;const p=a.slices[1]!,r=b.slices[1]!,d=Math.hypot(p.x-r.x,p.z-r.z);if(d<.26)out.push({person:a.name,object:'person '+b.name,depth:.26-d,at:[a.x,a.y,a.z],part:'person'});}
   return out;
  }
- allowed(o:Overlap,moment:string){return this.o.allow?.find(a=>(!a.person||a.person.test(o.person))&&a.object.test(o.object)&&(!a.when||a.when.test(moment))&&o.depth<=(a.most??Infinity))?.why??null;}
+ allowed(o:Overlap,moment:string){return this.o.allow?.find(a=>(!a.person||a.person.test(o.person))&&a.object.test(o.object)&&(!a.when||a.when.test(moment))&&o.depth<=(a.most??Infinity)&&(!a.holding||!!o.held))?.why??null;}
  /** Looks once and remembers the worst of each pair. */
  sample(scene:T.Object3D,moment:string,time:number){
   for(const o of this.now(scene)){if(this.allowed(o,moment))continue;const name=o.object.replace(/#\d+| \[.*/g,''),size=/\[([^ ]+)/.exec(o.object)?.[1]??'',key=moment+'|'+o.person+'|'+name+size,r=this.reports.get(key);

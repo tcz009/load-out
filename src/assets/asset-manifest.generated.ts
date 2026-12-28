@@ -16973,6 +16973,48 @@ export const ASSET_MANIFEST: AssetManifest = {
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/festival-litter.glb"
+    },
+    {
+      "id": "model.crew.terry",
+      "displayName": "Terry, site crew",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "car-park-shift"
+      ],
+      "purpose": "Site crew person with bones and a talking face, worn over the plain working figure.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Terry's approved pictures turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "terry",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.83 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body and Head skins",
+        "materials": "Two, colour, roughness and bumps each.",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "22616 triangles, 2 draw calls, 1201516 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/terry-3a644291.glb"
     }
   ]
 };

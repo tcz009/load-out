@@ -116,6 +116,17 @@ export function departingGuest(i:number,admissionTime:number,elapsed:number,redu
  const d=T.MathUtils.clamp(delta*EXIT_SPEED,0,r.total),p=along(r,d),t=d/r.total;
  return {...p,zone:start.zone,visible:start.visible&&t<1,y:reduced?0:.035*Math.abs(Math.sin(elapsed*5+i)),walking:delta>0&&t<1,t};
 }
+/** When the last guest is `gap` metres from each place and only walking further
+ * away, in seconds after the show closes. The very routes the crowd is drawn on. */
+export function publicClearTimes(places:readonly {x:number;z:number}[],admissionTime:number,gap:number):number[]{
+ const clear=places.map(()=>0),step=.1;
+ for(let i=0;i<FESTIVAL_GUESTS;i++){
+  const start=guestPosition(i,admissionTime);if(!start.visible)continue;
+  const r=departureRoute(i,start),delay=routes[i].delay,end=delay+r.total/EXIT_SPEED;
+  for(let t=0;t<=end+step;t+=step){const p=along(r,(t-delay)*EXIT_SPEED);for(let k=0;k<places.length;k++)if((p.x-places[k].x)**2+(p.z-places[k].z)**2<gap*gap)clear[k]=Math.max(clear[k],Math.min(end,t+step));}
+ }
+ return clear;
+}
 /** The same route and same admission policy drive both draw and phase count. */
 export function visibleFestivalGuestCount(open:boolean,time:number,egress?:{start:number;elapsed:number},reduced=false):number{
  if(!open)return 0;let count=0;

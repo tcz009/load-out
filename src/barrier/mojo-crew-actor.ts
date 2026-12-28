@@ -19,6 +19,9 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
   const limbs=[-1,1].map(side=>({side:side as -1|1,upper:mesh('upperArm',shield?0x1c2747:0x3f4a53,root),fore:mesh('forearm',shield?skin:0x3f4a53,root),thigh:mesh('thigh',0x283949,root),shin:mesh('shin',shield?skin:0x283949,root),boot:mesh('boot',0x222733,root),hand:mesh('wrist',skin,root)}));
   const span=(m:T.Mesh,a:T.Vector3,b:T.Vector3)=>{const delta=b.clone().sub(a);m.position.copy(a).addScaledVector(delta,.5);m.scale.set(1,delta.length(),1);m.quaternion.setFromUnitVectors(axes,delta.normalize());};
   const shoulders=[new T.Vector3(),new T.Vector3()];
+  /** What the last pose asked of the body, for a finished 3D person worn over this figure (render/crew-skin.ts). */
+  const posture={walking:false,strides:false,reach:0,low:0,bend:0},plain=[...torso.children,...root.children.filter(o=>o!==torso)];let worn:T.Object3D|null=null;
+  const wear=(skin:T.Object3D|null)=>{worn?.removeFromParent();worn=skin;if(skin)root.add(skin);for(const o of plain)o.visible=!skin;};
   /** `gait` is a ground stride in the actor's own frame, so feet can be planted
    * in any travel direction; `hands` puts each wrist (left, right) on a point. */
   function pose(phase:number,walking:boolean,crouch:number,reach:number,gripHeight=.76,extra?:{gait?:{x:number;z:number};hands?:readonly T.Vector3[];/** feet planted; how far the shoulders come forward. Giving it, even 0, bends the body at real hips and knees */lean?:number}){
@@ -26,6 +29,7 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
    // Jobs that give a lean bend at the hip joint, so the trousers stay on the legs however low the crew go.
    const joined=extra?.lean!==undefined,hipY=HIP-low+bob,hipZ=-.08*crouch+lean*.25,bend=Math.min(MAX_BEND,Math.asin(Math.min(1,(.135*crouch+lean*.75)/(SHOULDER-HIP))));
    if(joined){torso.rotation.x=bend;torso.position.set(0,hipY-HIP*Math.cos(bend),hipZ-HIP*Math.sin(bend));}
+   Object.assign(posture,{walking,strides:!extra?.gait,reach,low,bend:torso.rotation.x});
   
    for(const l of limbs){const q=actorLimbPose(l.side,phase,walking),v=(p:readonly number[])=>new T.Vector3(p[0],p[1]+bob,p[2]);const shoulder=joined?new T.Vector3(q.shoulder[0],hipY+(SHOULDER-HIP)*Math.cos(bend),hipZ+(SHOULDER-HIP)*Math.sin(bend)):v(q.shoulder).add(new T.Vector3(0,-low,.055*crouch+lean)),hip=v(q.hip).add(new T.Vector3(0,-low,-.08*crouch+lean*.25));const foot=new T.Vector3(...q.foot),ankle=v(q.ankle),knee=v(q.knee).add(new T.Vector3(0,-low*.42,.19*crouch));
     if(extra?.gait&&walking){const s=l.side*gaitSwing(phase),gx=extra.gait.x*s,gz=extra.gait.z*s,up=q.foot[1];foot.x=q.foot[0]+gx;foot.z=gz;ankle.x=foot.x;ankle.z=gz;knee.x=l.side*.097+gx*.48;knee.z=gz*.48+up*.9+.015+.19*crouch;}
@@ -34,7 +38,7 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
     span(l.upper,shoulder,elbow);span(l.fore,elbow,hand);span(l.thigh,hip,knee);span(l.shin,knee,ankle);l.boot.position.copy(foot);l.hand.position.copy(hand);shoulders[l.side<0?0:1].copy(shoulder);
    }
   }
-  pose(0,false,0,0);return {root,pose,hands:limbs.map(l=>l.hand),/** Upper arms, shoulder at the lower end and elbow at the upper. */uppers:limbs.map(l=>l.upper),boots:limbs.map(l=>l.boot),/** Left and right shoulder joints in the actor's own frame, for measuring real reach. */shoulders:shoulders as readonly T.Vector3[]};
+  pose(0,false,0,0);return {root,pose,wear,posture:posture as Readonly<typeof posture>,hands:limbs.map(l=>l.hand),/** Upper arms, shoulder at the lower end and elbow at the upper. */uppers:limbs.map(l=>l.upper),boots:limbs.map(l=>l.boot),/** Left and right shoulder joints in the actor's own frame, for measuring real reach. */shoulders:shoulders as readonly T.Vector3[]};
  });
  return {actors,dispose(){for(const a of actors)a.root.removeFromParent();for(const g of Object.values(geometries))g.dispose();for(const m of materials)m.dispose();}};
 }

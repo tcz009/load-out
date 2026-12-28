@@ -44,6 +44,7 @@ import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
+import type { ChangeoverShift } from '../changeover/changeover-shift';
 import type { TrussHoistsShift } from '../hoists/truss-shift';
 import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
@@ -500,12 +501,13 @@ export class LoadOutApp {
   private emptiesJob: EmptiesJob | null = null;
   private plantDrop: PlantDropShift | null = null;
   private lampFocus: LampFocusShift | null = null;
+  private changeover: ChangeoverShift | null = null;
   private trussHoists: TrussHoistsShift | null = null;
   private roofLamps: RoofLampsShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'changeover' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -1759,7 +1761,8 @@ export class LoadOutApp {
         <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="tiny-note">© 2026 Cockney Entertainment. All rights reserved.</p>
-        <p class="tiny-note motion-credit">Jim’s walk uses movement data from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">The 100STYLE Dataset - Ian Mason</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: strides averaged and fitted to Jim.</p>
+        <p class="tiny-note motion-credit">Jim and the crew walk with movement data from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">The 100STYLE Dataset - Ian Mason</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: strides averaged and fitted to Jim, then to each of the crew.</p>
+        <p class="tiny-note voice-credit">The crew’s voices are computer-made with <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener noreferrer">Kyutai Pocket TTS</a>. Most are based on the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener noreferrer">CSTR VCTK Corpus</a> by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. Both are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: new lines spoken, levelled and trimmed. None of the people recorded endorse this game.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
         <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
       </section>
@@ -2557,6 +2560,16 @@ export class LoadOutApp {
       this.roofLamps=await RoofLampsShift.create(this.appEl,this.audio,()=>{this.roofLamps?.destroy();this.roofLamps=null;this.deactivateOverlay();});
       this.activateOverlay(this.roofLamps.root,'Roof Lamps: Cherry Picker','open-roof-lamps');
     }catch(error){console.error('Roof Lamps could not open',error);this.toast('Roof Lamps could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openChangeover(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='changeover';this.audio.stopVoice();
+    try{
+      const {ChangeoverShift}=await import('../changeover/changeover-shift');
+      this.changeover=await ChangeoverShift.create(this.appEl,this.audio,()=>{this.changeover?.destroy();this.changeover=null;this.deactivateOverlay();});
+      this.activateOverlay(this.changeover.root,'Band Changeover: Stage Crew','open-changeover');
+    }catch(error){console.error('Band Changeover could not open',error);this.toast('Band Changeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
   private async openPlantDrop(): Promise<void> {
@@ -3499,6 +3512,9 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-changeover':
+        void this.openChangeover();
+        return;
       case 'open-truss-hoists':
         void this.openTrussHoists();
         break;
@@ -4981,6 +4997,7 @@ export class LoadOutApp {
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
+        this.changeover?.update(dt, rawDt);
         this.trussHoists?.update(dt, rawDt);
         this.roofLamps?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
