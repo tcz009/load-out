@@ -8,9 +8,9 @@ export type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
 /** Over the shoulder of whoever stands on the platform, on to what they are
  * working at. `mark` null looks straight ahead. The mark sits right of the middle
  * and the work left of it, so a beam between them stays in the picture. */
-export function overShoulder(p:{x:number;z:number;heading:number;floor:number},work:{x:number;y:number;z:number},mark:boolean,tall:boolean,zoom=1):Shot{
- const o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return new T.Vector3(q.x,y,q.z);},far=Math.hypot(work.x-p.x,work.z-p.z),away=clamp((far-5.5)/6,0,1),back=lerp(.85,1.4,away),eye=o(tall?lerp(-.92,-.6,away):-.95,p.floor+2.35,-back);
- const flat=Math.hypot(work.x-eye.x,work.z-eye.z),yaw=Math.atan2(work.x-eye.x,work.z-eye.z)+(tall?.085:.13),drop=eye.y-work.y;
+export function overShoulder(p:{x:number;z:number;heading:number;floor:number},work:{x:number;y:number;z:number},mark:boolean,tall:boolean,zoom=1,/** which shoulder: 1 right, -1 left */side:1|-1=1,/** further out to the side, for a mark well round the corner */wide=0):Shot{
+ const o=(x:number,y:number,z:number)=>{const q=at(p,x*side,z);return new T.Vector3(q.x,y,q.z);},far=Math.hypot(work.x-p.x,work.z-p.z),away=clamp((far-5.5)/6,0,1),back=lerp(.85,1.4,away),/* the left has the control box: come in over it */near=side<0?.72:1,eye=o((tall?lerp(-.92,-.6,away):-.95)*near-wide,p.floor+2.35,-back);
+ const flat=Math.hypot(work.x-eye.x,work.z-eye.z),yaw=Math.atan2(work.x-eye.x,work.z-eye.z)+(tall?.085:.13)*side,drop=eye.y-work.y;
  return {eye,target:mark?new T.Vector3(eye.x+Math.sin(yaw)*flat,work.y+drop*(tall?.1:.12),eye.z+Math.cos(yaw)*flat):o(0,p.floor+.4,4),fov:((tall?70:50)-(far-6)*1.1)*zoom};
 }
 /** From one shot to another as the platform goes up; `u` runs from 0 to 1. */
@@ -20,8 +20,8 @@ export class WayMarker{
  readonly root=document.createElement('p');private arrow=document.createElement('i');private label=document.createElement('b');private q=new T.Vector3();
  constructor(host:HTMLElement){this.root.className='way-marker';this.root.setAttribute('aria-hidden','true');this.root.hidden=true;this.root.append(this.arrow,this.label);host.append(this.root);}
  hide(){this.root.hidden=true;}
- show(to:{x:number;z:number},text:string,camera:T.PerspectiveCamera,w:number,h:number){
-  const q=this.q.set(to.x,.5,to.z),tall=w<h;camera.updateMatrixWorld();q.applyMatrix4(camera.matrixWorldInverse);const behind=q.z>-.1;if(behind)q.z=-.1;q.applyMatrix4(camera.projectionMatrix);
+ show(to:{x:number;z:number;/** height, for a place that is not on the floor */y?:number},text:string,camera:T.PerspectiveCamera,w:number,h:number){
+  const q=this.q.set(to.x,to.y??.5,to.z),tall=w<h;camera.updateMatrixWorld();q.applyMatrix4(camera.matrixWorldInverse);const behind=q.z>-.1;if(behind)q.z=-.1;q.applyMatrix4(camera.projectionMatrix);
   // Kept clear of the header, the prompt and both thumbs.
   let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const x0=58,x1=w-58,y0=tall?h*.17:h*.25,y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2;let turn=90;
   if(behind||x<x0||x>x1||y<y0||y>y1){let dx=x-cx,dy=y-cy;if(behind&&Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min(Math.abs(dx)>1e-3?((dx>0?x1:x0)-cx)/dx:1e9,Math.abs(dy)>1e-3?((dy>0?y1:y0)-cy)/dy:1e9);x=cx+dx*k;y=cy+dy*k;turn=Math.atan2(dy,dx)*180/Math.PI;}

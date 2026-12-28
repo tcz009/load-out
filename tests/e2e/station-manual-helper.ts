@@ -1,48 +1,63 @@
 import {expect,type Page} from '@playwright/test';
-/** Real native shared keyboard/touch-pad controls, observing only published pose. */
+import type {AssistStep} from '../../src/plant/forklift-motion';
+import {PED_CARGO} from '../../src/stadium-exterior/station-drive';
+import {SteadyDriver,type Look} from './forklift-driver';
+import {Hands,type HandsOn} from './forklift-hands';
+import type {Seen} from './forklift-leg';
+import * as moves from './station-moves';
+type State=moves.StationView&{clock:number;phase:string|undefined;vehicle:string|undefined;carrying:boolean;tag:string;returning:boolean;truck:{z:number;speed:number};pocket:{inserted:number;engaged:boolean;level:number}|null;loaded:boolean;done:boolean;board:number;closing:string|null};
+/** One look: pose, vehicle and load all from the same picture. */
+const read=(s:Seen)=>({...JSON.parse(s.data.manualPose??'{}'),clock:s.clock,phase:s.data.transport,vehicle:s.data.manualVehicle,carrying:s.data.manualCarrying==='true'}) as State;
+/** Real native shared keyboard and stick controls, observing only published pose.
+ * The hands and the way of driving are the same as in the Pit Team tests. */
 export async function stationDriver(page:Page){
  const root=page.locator('.stadium-exterior');
  const action=(a:string,id?:string)=>root.locator('button[data-sx="'+a+'"]'+(id?'[data-id="'+id+'"]':''));
- const state=async()=>({...JSON.parse((await root.getAttribute('data-manual-pose'))??'{}'),phase:await root.getAttribute('data-transport'),vehicle:await root.getAttribute('data-manual-vehicle'),carrying:(await root.getAttribute('data-manual-carrying'))==='true'}) as {phase:string|null,vehicle:string|null,carrying:boolean,tag:string,returning:boolean,fork:{x:number;z:number;heading:number;fork:number;speed:number},truck:{z:number;speed:number},cargo:{x:number;z:number;y:number},bay:{x:number;z:number},approach:{z:number},pocket:{inserted:number;engaged:boolean;level:number}|null,loaded:boolean,done:boolean,board:number,closing:string|null};
- const wait=async(fn:(s:Awaited<ReturnType<typeof state>>)=>boolean)=>{await expect.poll(async()=>fn(await state()),{timeout:100000,intervals:[80,100,150]}).toBe(true);};
- const drive=async(keys:string[],fn:(s:Awaited<ReturnType<typeof state>>)=>boolean)=>{for(const k of keys)await page.keyboard.down(k);try{await wait(fn);}finally{for(const k of keys)await page.keyboard.up(k);}};
- const creep=async(on:boolean)=>{const b=root.locator('[data-pt=creep]');if((await b.getAttribute('aria-pressed')==='true')!==on)await b.click();};
- const curve=async(goal:number)=>{
-  const stick=root.locator('.pt-stick');await stick.scrollIntoViewIfNeeded();const b=await stick.boundingBox();if(!b)throw new Error('Native stick not visible');const x=b.x+b.width/2,y=b.y+b.height/2;
-  await page.mouse.move(x,y);await page.mouse.down();
-  const arc=async(angle:number)=>{const start=Date.now();while(Date.now()-start<25000){const d=angle-(await state()).fork.heading;if(Math.abs(d)<.038)return;await page.mouse.move(x+Math.max(-1,Math.min(1,d*4))*46,y+24);await page.waitForTimeout(55);}throw new Error('actual stick curve did not reach heading');};
-  try{await arc(goal);await arc(0);}finally{await page.mouse.up();}await wait(s=>Math.abs(s.fork.speed)<.015);
- };
- const pocket=async()=>{
-  const align=async(target:number)=>{const stick=root.locator('.pt-stick');await stick.scrollIntoViewIfNeeded();const b=await stick.boundingBox();if(!b)throw new Error('Native stick not visible');const x=b.x+b.width/2,y=b.y+b.height/2,reverse=(await state()).pocket!.inserted>target;
-   await page.mouse.move(x,y);await page.mouse.down();try{await page.mouse.move(x,y+(reverse?18:-18));await wait(s=>!!s.pocket&&(reverse?s.pocket.inserted<=target:s.pocket.inserted>=target));}finally{await page.mouse.up();}await wait(s=>Math.abs(s.fork.speed)<.015);};
-  if((await state()).pocket!.inserted<.36){await drive(['w'],s=>!!s.pocket&&s.pocket.inserted>=.36);await wait(s=>Math.abs(s.fork.speed)<.015);}
-  for(let i=0;i<6;i++){const e=(await state()).pocket!;if(e.engaged)return;if(Math.abs(e.level)>.07){await drive([e.level>0?'f':'r'],s=>!!s.pocket&&Math.abs(s.pocket.level)<.035);continue;}
-   if(e.inserted>1.09)await align(1.02);else if(e.inserted<.92)await align(.96);else {await wait(s=>!!s.pocket&&s.pocket.engaged);return;}}
-  await expect.poll(async()=>!!(await state()).pocket?.engaged).toBe(true);
- };
- return {root,action,state,wait,drive,creep,curve,pocket};
+ const state=async()=>read(await root.evaluate(e=>({clock:Number((e as HTMLElement).dataset.clock??0),data:{...(e as HTMLElement).dataset} as Record<string,string>,step:'',driving:true})));
+ /** The van and the waiting: hold these keys until it is so. Timed by the game's clock. */
+ const until=async(keys:string[],fn:(s:State)=>boolean,limit=60)=>{const hands=await Hands.on(page,'.stadium-exterior','keys');let s=read(await hands.look());const end=s.clock+limit,real=Date.now()+150000;
+  try{const held={steer:0,throttle:Number(keys.includes('w'))-Number(keys.includes('s')),lift:Number(keys.includes('r'))-Number(keys.includes('f'))};
+   while(!fn(s)){if(s.clock>end||Date.now()>real)throw new Error('Held '+(keys.join(' + ')||'nothing')+' for '+limit+' game seconds: '+JSON.stringify(s));await hands.hold(held);s=read(await hands.look());}
+  }finally{await hands.letGo();}return s;};
+ /** The forklift: a list of moves, driven by hand until `done`. */
+ const drive=async(plan:(s:State)=>AssistStep[],on:HandsOn,done:(s:State)=>boolean,limit=90)=>{
+  if(on!=='keys')await root.locator('.pt-stick').scrollIntoViewIfNeeded();
+  const hands=await Hands.on(page,'.stadium-exterior',on);let s=read(await hands.look()),driver=new SteadyDriver(plan(s),on==='keys',PED_CARGO);const end=s.clock+limit;
+  try{while(!done(s)){
+   if(s.clock>end)throw new Error('Not there after '+limit+' game seconds, at '+JSON.stringify(driver.step)?.slice(0,60)+': '+JSON.stringify(s));
+   if(moves.missed(s,driver.step))driver=new SteadyDriver(plan(s),on==='keys',PED_CARGO).after(driver);
+   const p=s.fork,at:Look={clock:s.clock,x:p.x,z:p.z,heading:p.heading,fork:p.fork,speed:p.speed,wheel:p.steer,carrying:s.carrying,stillage:s.cargo};
+   driver.span=hands.span;driver.delay=hands.delay;await hands.hold(driver.decide(at));s=read(await hands.look());
+  }}finally{await hands.letGo();}return s;};
+ return {root,action,state,until,drive};
 }
+const {stopped}=moves;
 export async function completeStationDelivery(page:Page,n:number){
- const {root,action,state,wait,drive,creep,curve,pocket}=await stationDriver(page);
+ const {root,action,state,until,drive}=await stationDriver(page);
  // The pose is only published once the vehicles are in, so wait for that before reading it.
  await expect(root).toHaveAttribute('data-manual-pose',/"bay"/,{timeout:60000});
- const tag=String(n+1).padStart(2,'0'),{bay,approach}=await state(),bayZ=bay.z,bayX=bay.x;
+ const tag=String(n+1).padStart(2,'0');
  await expect(root).toHaveAttribute('data-manual-native',/DS35:glb.*F25 x1/,{timeout:60000});
- await action('batch',tag).click();await action('spot').click();await wait(s=>s.board>=.999);await creep(true);
- await pocket();await drive(['r'],s=>s.fork.fork>.46&&s.carrying);
- if((await state()).cargo.z<-10.6){await creep(false);await drive(['w'],s=>s.cargo.z>-10.6);await wait(s=>Math.abs(s.fork.speed)<.015);await creep(true);}
- await drive(['r'],s=>s.fork.fork>1.33&&s.carrying);await drive(['w'],s=>s.cargo.z>-7.19);await wait(s=>Math.abs(s.fork.speed)<.015);await drive(['f'],s=>s.loaded);
- await drive(['s','f'],s=>s.fork.z<-12.16);await drive(['f'],s=>!!s.closing||s.phase==='flatbed');await wait(s=>s.phase==='flatbed');await creep(false);
- await drive(['w'],s=>s.phase!=='flatbed');if((await state()).phase==='crossing')await action('hold').click();if((await state()).vehicle!=='arena'){if(await root.locator('.pt-stick').isVisible())await drive(['w'],s=>s.vehicle==='arena');else await wait(s=>s.vehicle==='arena');}await action('spot').click();await wait(s=>s.board>=.999);await creep(true);
- await drive(['r'],s=>s.fork.fork>1.20);await pocket();await drive(['r'],s=>s.fork.fork>1.33&&s.carrying);
- await drive(['s'],s=>s.cargo.z<4.62);await wait(s=>Math.abs(s.fork.speed)<.015);await drive(['f'],s=>s.fork.fork<.46);await creep(false);
- if((await state()).cargo.z>approach.z){await drive(['s'],s=>s.cargo.z<approach.z);await wait(s=>Math.abs(s.fork.speed)<.015);}
- await curve(n%2?-1.37:1.37);if((await state()).cargo.z<bayZ-.65){await drive(['w'],s=>s.cargo.z>bayZ-.35);await wait(s=>Math.abs(s.fork.speed)<.015);}
- expect(Math.abs((await state()).cargo.x-bayX)).toBeLessThan(.65);await creep(true);
- await drive(['f'],s=>!s.carrying&&s.cargo.y===0);await drive(['s','f'],s=>s.fork.z<s.cargo.z-3.65);await wait(s=>s.done);
+ await action('batch',tag).click();await action('spot').click();await until([],s=>s.board>=.999);
+ // The levers only show once the banksman is in place and the boards are down.
+ const creep=root.locator('[data-pt=creep]');for(const on of ['true','false']){await creep.click();await expect(creep).toHaveAttribute('aria-pressed',on);}
+ // Out of the yard stack low, up over the van deck, on, and back clear.
+ await drive(moves.collect,'keys',s=>s.carrying);
+ await drive(moves.alongYard,'keys',s=>s.fork.fork>.46&&s.cargo.z>-10.6&&stopped(s));
+ await drive(moves.ontoVan,'keys',s=>s.loaded);
+ await drive(moves.clearOfVan,'keys',s=>!!s.closing||s.phase==='flatbed');await until([],s=>s.phase==='flatbed');
+ await until(['w'],s=>s.phase!=='flatbed');if((await state()).phase==='crossing')await action('hold').click();if((await state()).vehicle!=='arena'){if(await root.locator('.pt-stick').isVisible())await until(['w'],s=>s.vehicle==='arena');else await until([],s=>s.vehicle==='arena');}
+ await action('spot').click();await until([],s=>s.board>=.999);
+ // Off the van, back to the gold stripe, and round into the lit bay on the stick.
+ await drive(moves.collect,'keys',s=>s.carrying);
+ await drive(moves.offVan,'keys',s=>s.fork.fork<.46&&s.cargo.z<4.62&&stopped(s));
+ const {bay,approach}=await state();
+ await drive(moves.toStripe,'keys',s=>s.cargo.z<=approach.z+.05&&stopped(s));
+ await drive(moves.intoBay,'mixed',s=>s.cargo.z<bay.z+.2&&stopped(s));
+ const there=(await state()).cargo;expect(Math.abs(there.x-bay.x)).toBeLessThan(.65);expect(Math.abs(there.z-bay.z)).toBeLessThan(.8);
+ await until(['f'],s=>!s.carrying&&s.cargo.y===0);await drive(moves.outOfBay,'keys',s=>!!s.closing||s.done);await until([],s=>s.done);
  await expect(root.locator('.sx-stats').first()).toContainText((n+1)+'/10');
 }
 export async function completeStationReturn(page:Page,n:number){
- const {action,drive,wait}=await stationDriver(page);await action('return-next').click();await wait(s=>s.returning);await drive(['s'],s=>s.truck.z<=-5.19);await wait(s=>!s.returning&&s.tag===String(n+1).padStart(2,'0')&&s.vehicle==='yard');
+ const {action,until}=await stationDriver(page);await action('return-next').click();await until([],s=>s.returning);await until(['s'],s=>s.truck.z<=-5.19);await until([],s=>!s.returning&&s.tag===String(n+1).padStart(2,'0')&&s.vehicle==='yard',120);
 }

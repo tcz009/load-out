@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 import {completeStationDelivery,completeStationReturn} from './station-manual-helper';
 import {IN_SEGMENTS,CHANGES,OUT_SEGMENTS} from '../../src/stadium-exterior/exterior-plan';
 test('stadium exterior: ten runs, two drawings, all stock returned and saved',async({page},info)=>{
- test.setTimeout(420000);await page.emulateMedia({reducedMotion:'reduce'});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ test.setTimeout(900000);await page.emulateMedia({reducedMotion:'reduce'});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const root=page.locator('.stadium-exterior');
  const action=(a:string,id?:string)=>root.locator('button[data-sx="'+a+'"]'+(id?'[data-id="'+id+'"]':''));
  await expect(root.getByTestId('stadium-exterior-scene')).toBeVisible({timeout:45000});

@@ -38,7 +38,7 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
     span(l.upper,shoulder,elbow);span(l.fore,elbow,hand);span(l.thigh,hip,knee);span(l.shin,knee,ankle);l.boot.position.copy(foot);l.hand.position.copy(hand);shoulders[l.side<0?0:1].copy(shoulder);
    }
   }
-  pose(0,false,0,0);return {root,pose,wear,posture:posture as Readonly<typeof posture>,hands:limbs.map(l=>l.hand),boots:limbs.map(l=>l.boot),/** Left and right shoulder joints in the actor's own frame, for measuring real reach. */shoulders:shoulders as readonly T.Vector3[]};
+  pose(0,false,0,0);return {root,pose,wear,posture:posture as Readonly<typeof posture>,hands:limbs.map(l=>l.hand),/** Upper arms, shoulder at the lower end and elbow at the upper. */uppers:limbs.map(l=>l.upper),boots:limbs.map(l=>l.boot),/** Left and right shoulder joints in the actor's own frame, for measuring real reach. */shoulders:shoulders as readonly T.Vector3[]};
  });
  return {actors,dispose(){for(const a of actors)a.root.removeFromParent();for(const g of Object.values(geometries))g.dispose();for(const m of materials)m.dispose();}};
 }

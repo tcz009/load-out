@@ -1,5 +1,6 @@
 import {proportionalDriveSpeed} from '../forklift/drive-input';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
+import {rollBy} from '../plant/way-finder';
 import {Contacts,lineUp,near,raiseSpeed,type LiftEvent,type LiftInput,type Part,type Rect,type Spot} from '../plant/platform-lift';
 export {lineUp,type LiftEvent,type LiftInput,type Spot};
 /** Electric scissor lift motion for the native site-scissor-lift model. Pure
@@ -19,10 +20,7 @@ const workerRect=(p:LiftPose):Rect=>({...at(p,WORKER.x,WORKER.z),hx:WORKER.half,
 /** What can touch something: the machine under its rails, and the person who stands taller. */
 const partsOf=(p:LiftPose):Part[]=>[{rect:liftRect(p),top:p.floor+LIFT.rail},{rect:workerRect(p),top:p.floor+LIFT.head}];
 /** Move the fixed back axle by one arc: `go` is front wheel travel, `steer` its angle. */
-export function roll(p:{x:number;z:number;heading:number},go:number,steer:number){
- const turn=-go*Math.sin(steer)/LIFT.wheelbase,rear=go*Math.cos(steer),b=at(p,0,-LIFT.axle),mid=p.heading+turn/2,heading=p.heading+turn;
- const x=b.x+rear*Math.sin(mid),z=b.z+rear*Math.cos(mid);return {x:x+LIFT.axle*Math.sin(heading),z:z+LIFT.axle*Math.cos(heading),heading};
-}
+export const roll=(p:{x:number;z:number;heading:number},go:number,steer:number)=>rollBy(p,go,steer,LIFT);
 export class ScissorMotion{
  pose:LiftPose;
  /** What happened in the last step; the caller reads and clears it. */

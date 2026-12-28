@@ -16891,6 +16891,47 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/festival-kit/models/festival-vip-minibus.glb"
     },
     {
+      "id": "model.equipment.work-gloves",
+      "displayName": "Work gloves and sleeve",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 153600,
+      "screens": [
+        "rigger"
+      ],
+      "purpose": "Hands for close-ups on hands-on jobs: gripping a pin, gripping a handle or tube, and flat on a surface.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-work-gloves.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-work-gloves.py. Own cartoon design; no maker is copied.",
+      "tags": [
+        "festival-kit",
+        "hands"
+      ],
+      "notes": "One right hand in three poses. The left hand is the same shape mirrored. Drive it with src/plant/work-gloves.ts. Game art only.",
+      "model": {
+        "physicalDimensions": "0.12 × 0.23 × 0.07 m for the flat hand; the sleeve is 0.19 m long.",
+        "coordinateSystem": "glTF 2.0 right-handed. +X out of the thumb side, +Y from elbow to hand, +Z out of the palm.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Middle of what is held. Flat: on the surface under the palm. Sleeve: in the wrist.",
+        "origin": "Middle of what is held.",
+        "animations": "None. Swap the pose node.",
+        "bones": "None — one mesh for each pose.",
+        "nodes": "Grip_Pin (round a 28 mm bar), Grip_Handle (round a 46 mm bar), Flat, Sleeve. All four sit on the origin; show one pose and place Sleeve at the wrist.",
+        "materials": "5 plain colours: Leather, Patch, Cuff, Sleeve, Band.",
+        "collision": "Not supplied.",
+        "attachments": "The sleeve goes on at (0, -0.105, back of the hand); see WRIST and BACK in src/plant/work-gloves.ts.",
+        "loadingPoints": "None.",
+        "connectionPoints": "The held bar runs along X through the origin.",
+        "budget": "2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/work-gloves.glb"
+    },
+    {
       "id": "model.equipment.festival-litter",
       "displayName": "Festival litter set",
       "category": "equipment",

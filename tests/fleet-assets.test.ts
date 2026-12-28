@@ -71,9 +71,11 @@ describe('Fleet v1.1 asset map', () => {
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(140);
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(141);
     // Terry, the first crew person with a real 3D body and face.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.crew.terry');
+    // Gloved hands for close-ups.
+    expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.equipment.work-gloves');
     // Living festival: three VIP vehicles and the litter set.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.vehicle.festival-vip-saloon','model.vehicle.festival-vip-limo','model.vehicle.festival-vip-minibus','model.equipment.festival-litter']));
     // Plant Drop, approved for isolated gameplay testing.

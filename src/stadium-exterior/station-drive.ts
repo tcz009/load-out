@@ -1,6 +1,6 @@
 import {ForkliftMotion,F25,wrapAngle,stillageSolids,penetration,type CargoProfile,type ForkInput,type StillagePose,type Solid,type Support,type ForkliftSave} from '../plant/forklift-motion';
 import {proportionalDriveSpeed} from '../forklift/drive-input';
-import {BED_TOP,DROPSIDE_TRAVEL_SEC} from '../forklift/forklift-rigs';
+import {FLEET_BED_TOP as BED_TOP,DROPSIDE_TRAVEL_SEC} from '../forklift/flatbed-sizes';
 import {BATCHES,crossingFor,type Action,type Batch,type ExteriorState} from './exterior-plan';
 
 /** Fictional game carrier and existing native virtual extended-fork fitting.

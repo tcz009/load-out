@@ -15,6 +15,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
   job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
   job('open-lamp-focus','Lamp Focus: Scissor Lift','LIGHTS-UP DAY','Drive the scissor lift, go up to each lamp, swing it on to its mark and clamp it','rigging','site-scissor-lift'),
+  job('open-roof-lamps','Roof Lamps: Cherry Picker','FESTIVAL ROOF','Drive the cherry picker in, work the basket up to the stage roof and fix the front lamps by hand','rigging','v3-boom-lift'),
   job('open-plant-drop','Plant Drop: Forklift Pair','SITE SERVICES','Low-loader in · straps, ramps, gas change, two loads and all three machines home','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','15 shifts · indoor yards and rough terrain','forklift'),
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Six driving and lift shifts · includes FOH and stage barrier handover','forklift'),
@@ -39,6 +40,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-exhibition-contracts','Exhibition Contracts','THREE GRADED SHIFTS','Small stand, open island and deadline-driven multi-tenant expo','site','expo-shell-panel'),
  ]},
  {id:'rigging',title:'Rigging & Blueprint',caption:'Learn the kit, build truss and plan your rig',icon:'rigging',accent:'#c3aaff',jobs:[
+  job('open-truss-hoists','Truss and Hoists','HANDS-ON RIGGING','Wheel the truss in, pin and clip it, hang the lights and fly it level','rigging','rig-chain-motor'),
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
   job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Manifest checks, mixed stock and short shipments','rigging'),
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · raised stage, career and Studio','rigging','festival-truss-4m'),

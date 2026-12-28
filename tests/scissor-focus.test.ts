@@ -48,3 +48,10 @@ describe('shared platform lift parts',()=>{
  it('stops a move that goes deeper, lets one that backs out, and tells a contact once',()=>{const c=new Contacts(),part=(x:number)=>[{rect:{...rect,x},top:2}];expect(c.stops(part(-1),part(-.85),[low])).toBe('case');expect(c.stops(part(-.85),part(-.88),[low])).toBeNull();expect(c.fresh('case')).toBe(true);expect(c.fresh('case')).toBe(false);c.settle(part(-3),[low]);expect(c.fresh('case')).toBe(true);});
  it('raises in proportion to the lever and eases off at the top',()=>{const rule={down:1,top:10,up:.6,lower:.6,liftAccel:1},run=(lift:number,floor=5)=>{const p={floor,rise:0};for(let i=0;i<60;i++)p.rise=raiseSpeed(p,lift,1/30,rule,false);return p.rise;};expect(run(1)).toBeCloseTo(.6);expect(run(.5)).toBeCloseTo(.3);expect(run(1,9.95)).toBeLessThan(.2);expect(run(-1)).toBeCloseTo(-.6);});
 });
+describe('nose against a flight case on the way to lamp one',()=>{
+ // The places a slow browser test once stopped at. Nobody may be stuck there.
+ const spots=[[5.013,9.114,.495,-.376],[5.11,9.114,.501,-.375],[6.635,1.173,2.123,-.338]] as const,shift=SHIFTS[0],solids=solidsOf(shift);
+ const put=([x,z,heading,steer]:readonly [number,number,number,number])=>{const m=new ScissorMotion(x,z,heading);m.pose.steer=steer;return m;};
+ it('stops the machine going on, and lets the player back straight out',()=>{for(const p of spots){const a=put(p);go(a,2,{throttle:1},solids);expect(Math.hypot(a.pose.x-p[0],a.pose.z-p[1])).toBeLessThan(.1);const b=put(p);go(b,3,{throttle:-.6},solids);expect(Math.hypot(b.pose.x-p[0],b.pose.z-p[1])).toBeGreaterThan(1);}});
+ it('and the crew get from there to the lamp without touching anything',()=>{for(const p of spots){const m=put(p),lamp=lampById(1),hand=new LampHand(lamp),a=new ScissorAssist();let t=0;for(;t<30&&!(lineUp(m.pose,lampSpot(lamp)).along**2+lineUp(m.pose,lampSpot(lamp)).across**2<.09&&Math.abs(m.pose.speed)<.02);t+=1/40)m.step(1/40,a.next(1/40,m,{spot:lampSpot(lamp),hand,shift,solids,crosser:null}).input,solids);expect(t).toBeLessThan(30);expect(m.events.filter(e=>e.kind==='bump')).toEqual([]);}});
+});

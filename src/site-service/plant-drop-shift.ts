@@ -7,6 +7,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {markCrew} from '../venues/creative-career';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {woodland} from '../render/event-scenery';
+import {JobQuality} from '../render/job-quality';
 import {DRIVE_PAD,DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {ForkliftAssist,ForkliftMotion,STILLAGE,at,axle,line,missedChannels,route,stillageSolids,type ForkInput,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
@@ -40,7 +41,7 @@ type Truck={art:ManualForklift;motion:ForkliftMotion};
  * lorry, the straps and the gas. Every step goes through the shared rules. */
 export class PlantDropShift{
  readonly root:HTMLElement;
- private state:PairState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,150);private renderer:T.WebGLRenderer;private view:HTMLElement;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private dead=false;
+ private state:PairState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,150);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private dead=false;
  private hemi=new T.HemisphereLight(0xdce9f7,0x9a957f,2);private sun=new T.DirectionalLight(0xfff1d9,2.5);private trees:ReturnType<typeof woodland>;private venues:T.Group[]=[];private owned:T.Object3D[]=[];
  private trucks:Record<ForkKey,Truck>;private lift={x:0,z:deckPlace(SCISSOR).z,heading:0};private lorryZ:number=FAR;private straps=new Map<string,TieStrap>();private bottles=new Map<string,T.Group>();private loads=new Map<string,T.Group>();private cradle:T.Object3D;private hose:T.Object3D;private door:T.Object3D;private latch:T.Object3D;private cageOpen=0;private swing=0;
  private crew=makeMojoCrew('steward',2);private own=makeMojoCrew('crew',1);private verbs:CrewVerbs;private held=new Map<T.Object3D,{a:Actor;ahead:number;y:number;turn:number;side:number}>();private marker=new T.Group();
@@ -54,7 +55,7 @@ export class PlantDropShift{
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+DRIVE_PAD+'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D plant yard with the low-loader');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D plant yard with the low-loader');this.view.append(this.renderer.domElement);this.quality=new JobQuality('plant-drop',this.renderer,this.scene,1.5,()=>this.resize());
   this.scene.background=new T.Color(venue.sky);this.scene.fog=new T.Fog(venue.sky,50,120);this.scene.add(this.hemi,this.sun,this.sun.target);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:64});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.normalBias=.03;
   for(const [id,x,z,yaw] of [['service',-20,-8,Math.PI/2],['highstreet',21,-12,-Math.PI/2],['service',-20,-34,Math.PI/2],['community',21,-40,-Math.PI/2]] as const){const g=buildBarrierVenue({...venue,id:'plant-'+id+z,profile:id,name:id==='community'?'Assembly Rooms':'Site Stores',accent:id==='highstreet'?'#7b4a3c':'#46718c'} as typeof venue,'logistics');g.position.set(x,0,z);g.rotation.y=yaw;this.scene.add(g);this.venues.push(g);}
@@ -387,7 +388,7 @@ export class PlantDropShift{
   const lift=k&&!this.shot&&this.camera.aspect<.75?.055:0;if(this.raise!==lift){this.raise=Math.abs(this.raise-lift)<.002||e===1?lift:lerp(this.raise,lift,e);const w=this.view.clientWidth,h=this.view.clientHeight;if(this.raise)this.camera.setViewOffset(w,h,0,this.raise*h,w,h);else this.camera.clearViewOffset();}
   this.sun.target.position.set(this.target.x,0,this.target.z);this.sun.position.set(this.target.x-9,20,this.target.z-11);
  }
- private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);}
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private step(dt:number){
   this.dt=dt;this.time+=dt;this.verbs.tick(dt);const live=this.scripts;this.scripts=[];const keep=live.filter(g=>!g.next(dt).done);this.scripts=[...keep,...this.scripts];
   if(this.at){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}this.noteTime=Math.max(0,this.noteTime-dt);
@@ -405,14 +406,14 @@ export class PlantDropShift{
   for(const l of this.state.loads){const g=this.loads.get(l.id)!,p=l.pose;g.position.set(p.x,p.y,p.z);g.rotation.set(-(p.pitch??0),p.yaw,0,'YXZ');}
   if(this.engine){const near=clamp(1-(Math.hypot(this.eye.x,this.eye.z-this.lorryZ)-8)/62,0,1)**1.6;this.engine.setVolume(.03+.52*near);this.pull?.setVolume(this.rolling?.02+.83*near:0);}
   const [text,mark]=this.guide();this.marker.visible=!!mark&&this.viewMode!=='cab';if(mark)this.marker.position.copy(mark).add(V(0,.45+.09*Math.sin(this.time*3.4),0));const words=this.noteTime>0?this.note:text;if(this.soundOpen)placeSoundPanel(this.root);if(words!==this.prompt){this.prompt=words;this.root.querySelector('.pt-step')!.textContent=words;}
-  this.publish-=total;if(this.publish<=0){this.publish=.05;const d=this.root.dataset;if(this.at){const m=this.trucks[this.at].motion,p=m.pose;d.fork=[p.x,p.z,p.heading,p.fork,p.speed,m.lie.y].map(n=>n.toFixed(3)).join(',');d.carrying=String(m.carrying);d.leg=this.leg();const l=this.state.loads.find(q=>q.id===LOAD_FOR[this.at!])!.pose;d.load=[l.x,l.z,l.y,l.yaw].map(n=>n.toFixed(3)).join(',');const html=driveGauge(p,m.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}}d.lorry=this.here?'parked':this.state.yard.lorry==='gone'?'gone':'moving';}
-  this.frame(total);this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.publish-=total;if(this.publish<=0){this.publish=.05;const d=this.root.dataset;d.clock=this.time.toFixed(3);if(this.at){const m=this.trucks[this.at].motion,p=m.pose;d.wheel=p.steer.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed,m.lie.y].map(n=>n.toFixed(3)).join(',');d.carrying=String(m.carrying);d.leg=this.leg();const l=this.state.loads.find(q=>q.id===LOAD_FOR[this.at!])!.pose;d.load=[l.x,l.z,l.y,l.yaw].map(n=>n.toFixed(3)).join(',');const html=driveGauge(p,m.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}}d.lorry=this.here?'parked':this.state.yard.lorry==='gone'?'gone':'moving';}
+  this.frame(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  destroy(){
   this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.engineOn(false);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
   for(const s of this.straps.values())s.root.removeFromParent();for(const b of this.bottles.values())b.removeFromParent();for(const g of this.templates)disposePlantTree(g);disposePlantTree(this.cage);disposePlantTree(this.scissor);
   for(const k of FORKS)this.trucks[k].art.dispose();this.lorry.dispose();this.crew.dispose();this.own.dispose();for(const o of this.trees.owned)o.dispose();for(const g of this.venues)disposePlantTree(g);for(const o of this.owned)disposePlantTree(o);
-  this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
 /** Platform floor above the ground on the folded scissor lift. */

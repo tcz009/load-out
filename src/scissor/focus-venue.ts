@@ -5,7 +5,7 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
-import {landing,type Aim} from '../plant/lamp-focus';
+import {landing,type Aim,type FocusLamp} from '../plant/lamp-focus';
 import {buildDrumsheds} from '../truss/drumsheds-art';
 import {blueprintKitAsset} from '../truss/kit-bench';
 import {roomSurfaceMaterial} from '../truss/room-environment-art';
@@ -19,15 +19,15 @@ const URLS={truss:kit('box-3'),motor:kit('rig-chain-motor'),lamp:kit('light-prof
 type ArtId=keyof typeof URLS;export type FocusArt=Record<ArtId,T.Group>;
 export async function loadFocusArt():Promise<FocusArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as FocusArt;}
 /** Light in haze: soft at the edges, strongest at the lamp, gone before it lands. */
-function beamMaterial(color:number){return new T.ShaderMaterial({uniforms:{color:{value:new T.Color(color)},opacity:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,fog:false,
+export function beamMaterial(color:number){return new T.ShaderMaterial({uniforms:{color:{value:new T.Color(color)},opacity:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,fog:false,
  vertexShader:'varying vec3 vN;varying vec3 vE;varying float vL;void main(){vL=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);vE=-p.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*p;}',
  fragmentShader:'uniform vec3 color;uniform float opacity;varying vec3 vN;varying vec3 vE;varying float vL;void main(){float e=abs(dot(normalize(vN),normalize(vE)));float a=opacity*pow(e,1.7)*mix(.34,1.,vL*vL)*smoothstep(0.,.16,vL);gl_FragColor=vec4(color*a,a);\n#include <colorspace_fragment>\n}'});}
-const glow=(m:T.Mesh,o:number)=>{(m.material as T.ShaderMaterial).uniforms.opacity.value=o;};
+export const glow=(m:T.Mesh,o:number)=>{(m.material as T.ShaderMaterial).uniforms.opacity.value=o;};
 /** Warm white for the faces; one colour family per truss for the washes. */
 const LAMP_WHITE=0xffe3b8;
 export class LampRig{
  readonly pan=new T.Group();readonly tilt=new T.Group();readonly cone:T.Mesh;readonly pool:T.Mesh;readonly spot:T.SpotLight;/** 0 off to 1 full */level=0;private lens:T.MeshStandardMaterial;
- constructor(readonly lamp:Lamp,art:T.Group,disc:T.Texture,parent:T.Object3D){
+ constructor(readonly lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,private stage:{x:number;z0:number;z1:number;y:number}=STAGE){
   const g=art.clone(true);g.updateMatrixWorld(true);const fixed=new T.Group(),head=new T.Group();this.lens=new T.MeshStandardMaterial({color:0x9ab6c8,emissive:LAMP_WHITE,emissiveIntensity:0,roughness:.3});
   // The supplied lamp stands on its base. Hung from a truss it is the other way
   // up, so base and yoke stay put while the body tilts between the arms.
@@ -43,18 +43,18 @@ export class LampRig{
  grip(out:T.Vector3){return this.tilt.localToWorld(out.set(0,-.02,-.24));}
  /** `open` 0 is a tight focus on the deck; 1 is opened out over whoever stands on the mark. */
  aim(a:Aim,open=0){
-  const l=this.lamp;if(open){const q=landing(l,a);a={pan:a.pan,tilt:Math.atan2(l.y-l.deck-1.05*open,Math.hypot(q.x-l.x,q.z-l.z))};}this.pan.rotation.y=Math.PI-a.pan;this.tilt.rotation.x=a.tilt;this.pan.updateMatrixWorld(true);
-  const from=this.tilt.localToWorld(V(0,0,.21)),hit=landing(l,a),dir=V(Math.sin(a.pan)*Math.cos(a.tilt),-Math.sin(a.tilt),-Math.cos(a.pan)*Math.cos(a.tilt)),deck=Math.abs(hit.x)<STAGE.x&&hit.z>STAGE.z0+.05&&hit.z<STAGE.z1;
+  const l=this.lamp,S=this.stage;if(open){const q=landing(l,a);a={pan:a.pan,tilt:Math.atan2(l.y-l.deck-1.05*open,Math.hypot(q.x-l.x,q.z-l.z))};}this.pan.rotation.y=Math.PI-a.pan;this.tilt.rotation.x=a.tilt;this.pan.updateMatrixWorld(true);
+  const from=this.tilt.localToWorld(V(0,0,.21)),hit=landing(l,a),dir=V(Math.sin(a.pan)*Math.cos(a.tilt),-Math.sin(a.tilt),-Math.cos(a.pan)*Math.cos(a.tilt)),deck=Math.abs(hit.x)<S.x&&hit.z>S.z0+.05&&hit.z<S.z1;
   // Off the stage the light goes on to the backcloth or the floor, as it would.
-  const back=(STAGE.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(STAGE.y+.03-from.y)/dir.y:hit.z<STAGE.z1&&back>0&&Math.abs(from.x+dir.x*back)<STAGE.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=.055*far*(1-open)+1.15*open,on=this.level;
+  const back=(S.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(S.y+.03-from.y)/dir.y:hit.z<S.z1&&back>0&&Math.abs(from.x+dir.x*back)<S.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=.055*far*(1-open)+1.15*open,on=this.level;
   this.cone.visible=this.pool.visible=on>.01;this.cone.position.copy(from).lerp(to,.5);this.cone.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().negate());this.cone.scale.set(r,far,r);glow(this.cone,(.5-.12*open)*on);
   const wall=!deck&&far===back;this.pool.rotation.set(wall?0:-Math.PI/2,wall?0:-a.pan,0);this.pool.position.copy(to).addScaledVector(wall?V(0,0,1):V(0,1,0),.012);this.pool.scale.set(r*1.25,r*1.25/(wall?Math.max(.4,Math.cos(a.tilt)):Math.max(.3,Math.sin(a.tilt))),1);(this.pool.material as T.MeshBasicMaterial).opacity=(.85-.45*open)*on;
   this.spot.position.copy(from);this.spot.target.position.copy(to);this.spot.angle=.07*(1-open)+Math.atan(1.3/far)*open;this.spot.intensity=on*(3.6+1.6*open);this.lens.emissiveIntensity=on*3.2;
  }
 }
 /** A round beam with a clean edge: a focused lamp, not a glow. */
-function discTexture(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')!,f=g.createRadialGradient(64,64,0,64,64,63);f.addColorStop(0,'rgba(255,255,255,.95)');f.addColorStop(.6,'rgba(255,255,255,.72)');f.addColorStop(.78,'rgba(255,255,255,.5)');f.addColorStop(.9,'rgba(255,255,255,.08)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
-function words(text:string,color:string,w=256,h=128,size=92){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d')!;g.fillStyle=color;g.font='800 '+size+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4,w-12);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+export function discTexture(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')!,f=g.createRadialGradient(64,64,0,64,64,63);f.addColorStop(0,'rgba(255,255,255,.95)');f.addColorStop(.6,'rgba(255,255,255,.72)');f.addColorStop(.78,'rgba(255,255,255,.5)');f.addColorStop(.9,'rgba(255,255,255,.08)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
+export function words(text:string,color:string,w=256,h=128,size=92){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d')!;g.fillStyle=color;g.font='800 '+size+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4,w-12);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
 export class FocusVenue{
  readonly root=new T.Group();readonly lamps=new Map<number,LampRig>();readonly band=new T.Group();
  private hemi=new T.HemisphereLight(0xe3ecf8,0x59564f,1);readonly sun=new T.DirectionalLight(0xfff0d6,1);private sky=new T.Color();private blocks=new Map<BlockKind,T.InstancedMesh[]>();private walk=new T.Group();private spots=new Map<number,T.Group>();private marks=new Map<number,T.Group>();private bay=new T.Group();
