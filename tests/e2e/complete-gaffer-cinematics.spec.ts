@@ -39,6 +39,7 @@ test('Strap & Send shows only the one Jim beside the truck, from dispatch to the
 test('a tap opens the results at once while Jim is still on his last line',async({page})=>{
  test.setTimeout(180000);
  await boot(page);await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
+ await jimOnHisMark(page);
  await solveByHints(page);await page.locator('[data-action=send]').click();
  await page.waitForFunction(()=>String((window as any).__loadout.audio.getVoicePlaybackState().event).startsWith('reward.')||String((window as any).__loadout.audio.getVoicePlaybackState().event)==='level.threeStars',null,{timeout:45000});
  await expect(page.locator('.result-modal')).toHaveCount(0);
