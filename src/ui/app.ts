@@ -45,6 +45,7 @@ import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { ChangeoverShift } from '../changeover/changeover-shift';
+import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
@@ -500,10 +501,11 @@ export class LoadOutApp {
   private plantDrop: PlantDropShift | null = null;
   private lampFocus: LampFocusShift | null = null;
   private changeover: ChangeoverShift | null = null;
+  private roofLamps: RoofLampsShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'changeover' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'changeover' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2537,6 +2539,15 @@ export class LoadOutApp {
       this.activateOverlay(this.lampFocus.root,'Lamp Focus: Scissor Lift','open-lamp-focus');
     }catch(error){console.error('Lamp Focus could not open',error);this.toast('Lamp Focus could not open. Try again.');}finally{this.overlayOpening=null;}
   }
+  private async openRoofLamps(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='roof-lamps';this.audio.stopVoice();
+    try{
+      const {RoofLampsShift}=await import('../boom/roof-lamps-shift');
+      this.roofLamps=await RoofLampsShift.create(this.appEl,this.audio,()=>{this.roofLamps?.destroy();this.roofLamps=null;this.deactivateOverlay();});
+      this.activateOverlay(this.roofLamps.root,'Roof Lamps: Cherry Picker','open-roof-lamps');
+    }catch(error){console.error('Roof Lamps could not open',error);this.toast('Roof Lamps could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
 
   private async openChangeover(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
@@ -3491,6 +3502,9 @@ export class LoadOutApp {
       case 'open-changeover':
         void this.openChangeover();
         return;
+      case 'open-roof-lamps':
+        void this.openRoofLamps();
+        break;
       case 'open-lamp-focus':
         void this.openLampFocus();
         return;
@@ -4968,6 +4982,7 @@ export class LoadOutApp {
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
         this.changeover?.update(dt, rawDt);
+        this.roofLamps?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
         this.carParkShift?.update(dt,rawDt);
         this.waterRoundShift?.update(dt,rawDt);

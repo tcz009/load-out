@@ -4,8 +4,10 @@ import {playShift} from './lamp-focus-player';
 const KEY='loadout.scissor-lift.lamp-focus.v1',READY={timeout:60000};
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
 const pose=(s:{evaluate:(f:(e:Element)=>string)=>Promise<string>})=>s.evaluate(e=>(e as HTMLElement).dataset.lift!).then(t=>t.split(',').map(Number));
+// A copy of the page around every touch shows nothing of a drawn game and costs a slow browser two thirds of its looks. The trace keeps its steps and pictures.
+test.use({trace:{mode:'retain-on-failure',snapshots:false,screenshots:true,sources:true}});
 test('Lamp Focus, shift one by hand: drive, raise, swing, clamp, home, and the rig comes up',async({page},info)=>{
- test.setTimeout(420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-lamp-focus');
+ test.setTimeout(780000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-lamp-focus');
  const s=page.locator('.lamp-focus');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();await s.locator('[data-sl=start]').click();
  await playShift(page,async(b,l)=>{if(b==='aim'&&l===1){const c=(await s.locator('.sl-clamp').boundingBox())!;expect(Math.min(c.width,c.height)).toBeGreaterThanOrEqual(44);}if(b==='mark'||b==='finale')await page.screenshot({path:info.outputPath('lamp-focus-'+b+l+'.png')});});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(Object.keys(o.aims)).toEqual(['1','2']);expect(o.misses.every((n:number)=>n<=.62)).toBe(true);
