@@ -1,0 +1,106 @@
+/** The Main Stage clear-up after the show, played through the real scene class
+ * at normal speed: its own crowd, cleaners, ped crew, forklifts, gates, lorry
+ * and saves, with floor boxes taken from the real models. Only drawing, sound
+ * and the page are stand-ins, so this says nothing about how it looks. */
+import {readFileSync} from 'node:fs';
+import * as T from 'three';
+import {beforeAll,describe,expect,it,vi} from 'vitest';
+import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,type WorkingState} from '../src/barrier/working-site-plan';
+import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../src/barrier/stage-ped-plan';
+import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
+import {soloHandCentre} from '../src/barrier/solo-carry';
+import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,SWEEP_SECS,departingGuest} from '../src/barrier/working-site-visuals';
+vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};domElement=new FakeEl('canvas');setPixelRatio(){}setSize(){}render(){}dispose(){}forceContextLoss(){}}};});
+vi.mock('three/addons/controls/OrbitControls.js',()=>({OrbitControls:class{target=new T.Vector3();update(){}dispose(){}}}));
+vi.mock('../src/render/fleet-glb',async load=>{const real=await load<typeof import('../src/render/fleet-glb')>();return {...real,loadFleetGlb:async()=>new real.FleetGlb('T9',tree('public/assets/models/forklifts/telehandler.glb'),{} as never)};});
+vi.mock('../src/truss/kit-models',async load=>{const urls={...(await import('../src/truss/kit-bench')).KIT_MODEL_URLS,...(await import('../src/festival/festival-kit')).FESTIVAL_MODEL_URLS} as Record<string,string>;const made=new Map<string,T.Group>();return {...await load<object>(),loadKitModels:async()=>{},kitModel:(id:string)=>{let g=made.get(id);if(!g)made.set(id,g=footed(tree('public/'+urls[id].replace(/^.*?(assets\/)/,'$1').replace(/\?.*/,''))));return g;}};});
+vi.mock('../src/fx/show-fx',()=>({ShowFx:class{group=new T.Group();lightPeople(){}setQuality(){}update(){}dispose(){}}}));
+vi.mock('../src/venues/creative-career',async load=>({...await load<object>(),markCrew(){}}));
+vi.mock('../src/game/crew-chat',()=>({CrewChat:class{at(){}destroy(){}}}));
+/** Names, places and floor boxes of every part in a shipped model. */
+function tree(file:string){
+ type N={name?:string;children?:number[];matrix?:number[];translation?:number[];rotation?:number[];scale?:number[];mesh?:number};
+ const b=readFileSync(file),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString()) as {scene?:number;scenes:{nodes:number[]}[];nodes:N[];meshes:{primitives:{attributes:{POSITION:number}}[]}[];accessors:{min:number[];max:number[];normalized?:boolean;componentType:number}[]};
+ const box=(i:number)=>{const all=new T.Box3();for(const p of j.meshes[i].primitives){const a=j.accessors[p.attributes.POSITION],k=a.normalized?a.componentType===5122?32767:a.componentType===5123?65535:a.componentType===5120?127:255:1;all.expandByPoint(new T.Vector3(...a.min as [number,number,number]).divideScalar(k)).expandByPoint(new T.Vector3(...a.max as [number,number,number]).divideScalar(k));}const s=all.getSize(new T.Vector3()),c=all.getCenter(new T.Vector3());return new T.BoxGeometry(s.x,s.y,s.z).translate(c.x,c.y,c.z);};
+ const make=(i:number):T.Object3D=>{const n=j.nodes[i],o=n.mesh===undefined?new T.Group():new T.Mesh(box(n.mesh),new T.MeshStandardMaterial());o.name=n.name??'';if(n.matrix)new T.Matrix4().fromArray(n.matrix).decompose(o.position,o.quaternion,o.scale);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);for(const c of n.children??[])o.add(make(c));return o;};
+ const g=new T.Group();for(const n of j.scenes[j.scene??0].nodes)g.add(make(n));return g;
+}
+/** Kit models stand on the middle of their own footprint, as the game loads them. */
+function footed(g:T.Group){g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3()),out=new T.Group();g.position.set(-c.x,-b.min.y,-c.z);out.add(g);return out;}
+class FakeEl{
+ dataset:Record<string,string>={};style={setProperty(){},removeProperty(){}};hidden=false;disabled=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=390;clientHeight=600;
+ classList={add(){},remove(){},toggle(){}};private found=new Map<string,FakeEl>();constructor(readonly tagName:string){}
+ querySelector(s:string){let e=this.found.get(s);if(!e)this.found.set(s,e=new FakeEl(s));return e;}querySelectorAll(){return [];}getBoundingClientRect(){return {height:100};}
+ append(){}prepend(){}remove(){}setAttribute(){}addEventListener(){}focus(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});}
+}
+const saved=new Map<string,string>();
+beforeAll(()=>{Object.assign(globalThis,{matchMedia:()=>({matches:false}),document:{createElement:(t:string)=>new FakeEl(t),addEventListener(){},hidden:false,body:new FakeEl('body'),activeElement:null},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},devicePixelRatio:1,localStorage:{getItem:(k:string)=>saved.get(k)??null,setItem:(k:string,v:string)=>{saved.set(k,v);},removeItem:(k:string)=>{saved.delete(k);}}});});
+const audio={isUnlocked:false,getMusicCue:()=>'',setMusicCue(){},stopMusic(){},stopVoice(){},getVoiceState:()=>({busy:false}),requestVoice:()=>null,preloadYard:async()=>{},playYard:async()=>true,play(){}};
+type Inside={root:FakeEl;state:WorkingState;update(a:number,b?:number):void;destroy():void;requestEgress():void;startDrive():void;target():unknown;auto:boolean;pace:number;drive:unknown;speed:number;helperSpeed:number;egress:{elapsed:number;clearAt?:number}|null;pedestrianSolids():PedestrianSolid[];stagePeds:{crew:{root:T.Group}[];standing(s:WorkingState):number[]}};
+/** A site with the show running, every guest in and both machines parked. */
+function showRunning(){const s=initialSite();s.phase='show';s.handover=true;s.cableProgress=1;s.fitted=SITE_SLOTS.map(p=>p.id);s.loads=SITE_LOADS.map(()=>'yard');s.yardOrder=SITE_LOADS.map((_,i)=>i);s.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);s.position={...SHOW_PRIMARY_PARK.center};s.heading=SHOW_PRIMARY_PARK.heading;s.helper.position={...SHOW_HELPER_PARK.center};s.helper.heading=SHOW_HELPER_PARK.heading;s.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);s.stagePedStack='site';return s;}
+async function open(state:WorkingState){saved.clear();saved.set(SITE_KEY,JSON.stringify(state));const {WorkingSiteShift}=await import('../src/barrier/working-site-shift');const s=new WorkingSiteShift(new FakeEl('host') as never,audio as never,()=>{}) as unknown as Inside;for(let i=0;i<20;i++)await Promise.resolve();return s;}
+const STEP=1/30;
+const STAGE_START=FESTIVAL_ADMISSION_SECS+10;
+type Look={t:number;s:Inside;d:Record<string,string>;crew:{x:number;z:number;held:number|null;id:number|null}[];standing:number[];installed:number[]};
+const look=(s:Inside,t:number):Look=>{
+ const work=JSON.parse(s.root.dataset.stagePedWorkers||'[]') as (null|{id:number;gripped:boolean})[];
+ return {t,s,d:s.root.dataset,crew:s.stagePeds.crew.map((c,i)=>({x:c.root.position.x,z:c.root.position.z,held:work[i]?.gripped?work[i]!.id:null,id:work[i]?.id??null})),standing:s.stagePeds.standing(s.state),installed:s.state.stagePedInstalled!};
+};
+/** Plays on at 1x until `stop` says so. */
+function play(s:Inside,stop:(l:Look)=>boolean,limit=900){let t=0;while(t<limit){s.update(STEP,STEP);t+=STEP;if(stop(look(s,t)))return t;}throw new Error('Not reached in '+limit+' seconds');}
+const speedOf=(s:Inside)=>Math.max(Math.abs(s.speed),s.helperSpeed);
+/** The times of the single-file version this replaced, from this same harness. */
+const BEFORE={clearToStacked:226.7,afterShow:736.9};
+describe('Main Stage clear-up',()=>{
+ it('clears the ped line with five people, early and safely, and sends the forklifts out as the roads open',async()=>{
+  const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};
+  const s=await open(start);s.auto=true;
+  const at:Record<string,number>={},mark=(k:string,t:number,ok:boolean)=>{if(ok&&at[k]===undefined)at[k]=t;};
+  let busiest=0,closest=9,old:Look['crew']|null=null,oldStanding=STAGE_PED_SECTIONS.map(p=>p.id),longest=0,nearestGuest=99,handGap=0;const hands=new Set<number>(),inside=new Set<string>();
+  play(s,l=>{
+   const {t,d}=l;mark('clear',t,d.publicCount==='0');mark('picked',t,l.standing.length<36);mark('stacked',t,l.installed.length===0);mark('open',t,s.state.phase==='strike');mark('helper',t,s.helperSpeed>0);mark('player',t,Math.abs(s.speed)>.01);mark('done',t,s.state.phase==='complete');mark('away',t,s.state.phase==='complete'&&d.truckState==='away');
+   if(at.stacked===undefined||t<at.stacked+5){
+    const carrying=l.crew.filter(c=>c.held!==null).length;busiest=Math.max(busiest,carrying);l.crew.forEach((c,i)=>{if(c.held!==null)hands.add(i);});
+    // Every barrier is standing, in somebody's hands or on the rack: never two of one.
+    expect(l.standing.length+carrying).toBe(l.installed.length);expect((s.stagePeds as any).stackInstances[0].count).toBe(36-l.installed.length);expect((s.stagePeds as any).carriedInstances[0].count).toBe(carrying);
+    for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)closest=Math.min(closest,Math.hypot(l.crew[i].x-l.crew[j].x,l.crew[i].z-l.crew[j].z));
+    if(old)l.crew.forEach((c,i)=>{longest=Math.max(longest,Math.hypot(c.x-old![i].x,c.z-old![i].z));});old=l.crew;
+    const solids=s.pedestrianSolids();l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+t.toFixed(1));});
+    const recovery=(s.stagePeds as any).recovery;s.stagePeds.crew.forEach((a:any,i:number)=>{if(recovery.holds(i)&&recovery.workers[i].phase!=='set'){const h=soloHandCentre(a.hands),m=recovery.panels[i].elements;handGap=Math.max(handGap,Math.hypot(h.x-m[12],h.z-m[14]));}});
+    // Nobody from the public is near a section when it goes, or comes by it later.
+    for(const id of oldStanding)if(!l.standing.includes(id)){const p=STAGE_PED_SECTIONS[id];for(let e=s.egress?.elapsed??99;e<25;e+=.25)for(let g=0;g<FESTIVAL_GUESTS;g++){const q=departingGuest(g,STAGE_START,e);if(q.visible)nearestGuest=Math.min(nearestGuest,Math.hypot(q.x-p.x,q.z-p.z));}}
+    oldStanding=[...l.standing];
+   }
+   if(process.env.TRACE){const r=(s.stagePeds as any).recovery;r.workers.forEach((w:any,i:number)=>{const g=globalThis as any;g.use??={};g.log??=[];const c=l.crew[i],pc=g['p'+i]??c,still=Math.hypot(c.x-pc.x,c.z-pc.z)<.02,k=(at.stacked!==undefined?'after ':'')+(w.phase==='out'&&!w.path.length?'atline':w.path[0]?.hold?'hold':w.phase+(still&&w.phase!=='lift'&&w.phase!=='set'?' STILL':''));g['p'+i]=c;g.use[k]=(g.use[k]??0)+STEP;if(still&&/STILL/.test(k)&&Math.random()<.1&&!at.stacked)g.log.push(t.toFixed(1)+' '+i+' '+w.phase+' '+w.id+' '+c.x.toFixed(1)+','+c.z.toFixed(1));if(w.id!==g['i'+i]){g['i'+i]=w.id;if(w.id!==null)g.log.push(t.toFixed(1)+' #'+i+' -> '+w.id+'@'+STAGE_PED_SECTIONS[w.id].x);}});if(at.stacked===t)console.log(JSON.stringify((globalThis as any).use),'\n'+(globalThis as any).log.join(' | '));}
+   if(Number(d.publicCount)>0||at.open===undefined)expect(speedOf(s)).toBe(0);
+   return at.away!==undefined;
+  });
+  console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
+  expect(hands.size).toBe(5);expect(busiest).toBeGreaterThanOrEqual(4);
+  expect(at.picked).toBeLessThan(at.clear);expect(nearestGuest).toBeGreaterThan(10);
+  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked/3);
+  expect(at.open).toBeGreaterThanOrEqual(at.clear+SWEEP_SECS-.1);expect(at.helper-at.open).toBeLessThan(2);expect(at.player-at.open).toBeLessThan(2);
+  expect(at.away).toBeLessThan(BEFORE.afterShow*.8);
+  expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);
+  expect(s.root.dataset.pedestrianViolations).toBe('0');expect(s.root.dataset.pedestrianRecoveries).toBe('0');
+  expect(s.state.stagePedStack).toBe('returned');expect(s.state.loads.every(l=>l==='returned')).toBe(true);
+ },300000);
+ it('loads a save from the middle of the old single-file pick-up and finishes it',async()=>{
+  const old=showRunning();old.stageEgress={start:STAGE_START,elapsed:80,clearAt:20.4};old.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id).filter(id=>id>3&&id!==22&&id!==23);
+  const s=await open(old);s.auto=true;expect(s.state.stagePedInstalled).toHaveLength(30);
+  const opened=play(s,l=>l.s.state.phase==='strike',60);expect(opened).toBeLessThan(40);
+  expect(play(s,()=>speedOf(s)>.01,5)).toBeLessThan(2);play(s,l=>l.installed.length===0,120);play(s,l=>l.d.stagePedStack==='returned',240);
+ },120000);
+ it('puts a barrier back on the line when the game is closed while it is being carried',async()=>{
+  const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};let s=await open(start);s.auto=true;
+  play(s,l=>l.crew.filter(c=>c.held!==null).length>=3,60);const left=s.state.stagePedInstalled!.length;s.destroy();
+  const again=JSON.parse(saved.get(SITE_KEY)!) as WorkingState;expect(again.stagePedInstalled).toHaveLength(left);
+  s=await open(again);s.auto=true;expect(look(s,0).standing).toHaveLength(left);play(s,l=>l.installed.length===0,200);expect((s.stagePeds as any).stackInstances[0].count).toBe(36);
+ },120000);
+ it('has the next load waiting for a player at the controls when the roads open',async()=>{
+  const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};const s=await open(start);
+  play(s,l=>l.s.state.phase==='strike',60);expect(play(s,()=>s.target()!==null,2)).toBeLessThan(.5);
+  s.startDrive();expect(play(s,()=>Math.abs(s.speed)>.01,3)).toBeLessThan(1);
+ },120000);
+});
