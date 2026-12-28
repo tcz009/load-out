@@ -46,7 +46,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · raised stage, career and Studio','rigging','festival-truss-4m'),
  ]},
  {id:'production',title:'Show production',caption:'LED, sound, cable, lighting and control',icon:'production',accent:'#7dcaff',jobs:[
-  job('open-cable-crew','Cable Crew','CABLE RUN','Route cable, protect crossings and power on','cable'),
+  job('open-cable-crew','Cable Crew','CABLE RUN','Push the trunk, pull the cable by hand and ramp the crossing before the gates','cable'),
   job('open-patch-crew','Patch Crew','TECHNICAL CREW','Route audio, lighting and video leads','cable','signal-xlr-lead'),
   job('open-soundcheck','Soundcheck & Comms','AUDIO & COMMS','Wireless kit, in-ears and crew radio checks','sound','comms-overear-headset'),
   job('open-show-control','Show Control','CONTROL & RACKS','Fit and link audio, lighting and video racks','production','foh-lighting-desk'),

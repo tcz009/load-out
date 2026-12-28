@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {WALK} from '../src/changeover/stage-walk';
 import {CableAssist,moveOf} from '../src/cable/cable-assist';
 import {CableJob,SLOT_YAW,freshSave,readSave,score,slip,type CableSave,type JobInput} from '../src/cable/cable-job';
 import {CableLine} from '../src/cable/cable-line';
@@ -50,4 +51,7 @@ describe('Cable Crew: saves',()=>{
  it('comes back to the same place from any moment, and still finishes',()=>{const j=new CableJob({...freshSave(),phase:'push'}),a=new CableAssist();const saves:string[]=[];for(let i=0;i<300/DT&&j.s.phase!=='result';i++){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];if(i%200===0)saves.push(JSON.stringify(j.s));}
   for(const t of saves){const s:CableSave=readSave(t),k=new CableJob(s),b=new CableAssist();for(let i=0;i<400/DT&&k.s.phase!=='result';i++){const o=b.next(DT,k);if(o.press)k.press();k.step(DT,o.input);k.events=[];}expect(k.s.phase,t.slice(0,120)).toBe('result');expect(k.s.pieces.length).toBe(PIECES);}},120000);
  it('slides round a corner instead of sticking on it',()=>{const w=[{id:'a',x:0,z:1,halfX:.5,halfZ:.5,yaw:0}],q=slip({x:.45,z:.15},{x:0,z:1},w);expect(Math.abs(q.x)).toBeGreaterThan(.2);});
+});
+describe('Cable Crew: how the two of them move',()=>{
+ it('turn like people, never on the spot like a top, all through the job',()=>{const j=new CableJob({...freshSave(),phase:'push'}),a=new CableAssist(),was=[j.me.heading,j.mate.walk.heading],most=[0,0];for(let i=0;i<420/DT&&j.s.phase!=='result';i++){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];[j.me.heading,j.mate.walk.heading].forEach((h,k)=>{const d=Math.abs(Math.atan2(Math.sin(h-was[k]),Math.cos(h-was[k])))/DT;most[k]=Math.max(most[k],d);was[k]=h;});}console.log('fastest turn, rad/s: player '+most[0].toFixed(2)+', mate '+most[1].toFixed(2));expect(Math.max(...most)).toBeLessThan(WALK.turn+.1);},60000);
 });
