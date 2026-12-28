@@ -3,10 +3,10 @@
 .plant-header{display:flex;justify-content:space-between;gap:10px;align-items:center;flex:none}
 .plant-header span,.plant-eyebrow,.plant-objective>span{font-size:.68rem;letter-spacing:.10em;font-weight:900;color:#ffd458}
 .plant-header h2{margin:3px 0;font-size:clamp(1.15rem,4.2vw,2.2rem);line-height:1.08;color:white}
-.plant-yard button{border:1px solid #55728c;border-radius:9px;background:#244460;color:#fff;font:inherit;font-size:.80rem;font-weight:800;min-height:44px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
-.plant-yard button:focus-visible{outline:3px solid #80e7e1;outline-offset:-3px}
-.plant-yard button:disabled{opacity:.55;cursor:default}
-.plant-yard button:active:not(:disabled){background:#3c6683}
+.plant-yard button:where(:not(.ticket-run *)){border:1px solid #55728c;border-radius:9px;background:#244460;color:#fff;font:inherit;font-size:.80rem;font-weight:800;min-height:44px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
+.plant-yard button:where(:not(.ticket-run *)):focus-visible{outline:3px solid #80e7e1;outline-offset:-3px}
+.plant-yard button:where(:not(.ticket-run *)):disabled{opacity:.55;cursor:default}
+.plant-yard button:where(:not(.ticket-run *)):active:not(:disabled){background:#3c6683}
 .plant-hub{flex:1;min-height:0;overflow:auto;padding:0 2px 8px}
 .plant-intro{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 15px;background:#172e47;border:1px solid #496483;border-radius:12px;margin-bottom:10px}
 .plant-intro p{margin:0;font-size:.88rem;line-height:1.4}
@@ -43,7 +43,7 @@
 .plant-yard[data-result=pass] .plant-objective>span,.plant-yard[data-result=pass] .plant-objective strong{color:#a6e5b8}
 .plant-render-error{padding:12px}
 @media(max-width:800px){.plant-ticket-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px) and (orientation:portrait){.plant-intro{flex-direction:column;align-items:flex-start;gap:5px}.plant-ticket-grid{grid-template-columns:1fr}.plant-course{grid-template-columns:1fr;grid-template-rows:minmax(132px,35dvh) minmax(0,1fr);gap:6px}.plant-field{min-height:0}.plant-desk{padding:7px;gap:5px}.plant-controls{grid-template-columns:repeat(4,minmax(0,1fr))}.plant-controls button{padding:4px;font-size:.73rem}.plant-yard button{font-size:.75rem}.plant-objective strong{font-size:.88rem}.plant-objective p{margin:2px 0}.plant-readouts{gap:3px}}
+@media(max-width:620px) and (orientation:portrait){.plant-intro{flex-direction:column;align-items:flex-start;gap:5px}.plant-ticket-grid{grid-template-columns:1fr}.plant-course{grid-template-columns:1fr;grid-template-rows:minmax(132px,35dvh) minmax(0,1fr);gap:6px}.plant-field{min-height:0}.plant-desk{padding:7px;gap:5px}.plant-controls{grid-template-columns:repeat(4,minmax(0,1fr))}.plant-controls button{padding:4px;font-size:.73rem}.plant-yard button:where(:not(.ticket-run *)){font-size:.75rem}.plant-objective strong{font-size:.88rem}.plant-objective p{margin:2px 0}.plant-readouts{gap:3px}}
 @media(max-height:520px) and (orientation:landscape){.plant-controls{grid-template-columns:repeat(4,minmax(0,1fr))}.plant-desk{padding:5px}.plant-header h2{font-size:1.1rem}}
 
 /* A larger real 3D inspection area and a consistently structured thumb panel. */
