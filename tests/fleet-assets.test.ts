@@ -71,7 +71,9 @@ describe('Fleet v1.1 asset map', () => {
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(106);
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(110);
+    // Living festival: three VIP vehicles and the litter set.
+    expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.vehicle.festival-vip-saloon','model.vehicle.festival-vip-limo','model.vehicle.festival-vip-minibus','model.equipment.festival-litter']));
     // Plant Drop, approved for isolated gameplay testing.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.vehicle.plant-lowloader-kit','model.vehicle.f25-gas-kit','model.equipment.plant-tie-strap','model.equipment.forklift-gas-cylinder','model.equipment.gas-cylinder-cage']));
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model' && entry.category === 'equipment').map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.equipment.mojo-transport-stillage','model.equipment.stage-hardware-tin','model.equipment.steelshield-panel-high','model.equipment.steelshield-panel-low','model.equipment.steelshield-pedestrian-gate','model.equipment.steelshield-vehicle-gate','model.equipment.steelshield-transport-stillage','model.equipment.pit-straight-1m','model.equipment.pit-dolly-loaded','model.equipment.pit-angle-5p63','model.equipment.queue-belt-chrome-red','model.equipment.cleaning-litter-bin','model.equipment.cleaning-wheelie-bin','model.equipment.cleaning-skip','model.equipment.cleaning-cart','model.equipment.cable-ramp-pallet']));
