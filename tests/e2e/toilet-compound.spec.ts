@@ -43,7 +43,9 @@ test('Toilet Compound: a player turns round with a toilet on, reverses across, a
  await openWorkshopJob(page,'open-toilet-compound');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await expect(root).toHaveAttribute('data-mode','drive');
  const read=()=>root.evaluate(e=>{const [x,z,heading,speed,steer,fork,carrying,sense,side]=e.dataset.at!.split(',').map(Number);return {pose:{x,z,heading,speed,steer,fork,tilt:0,roll:0,shift:0},carrying:!!carrying,sense,side,clock:Number(e.querySelector<HTMLElement>('[data-clock]')!.dataset.clock),sign:e.querySelector<HTMLElement>('.tc-read')!.dataset.sign??'',word:e.querySelector('.tc-sign')!.textContent??'',done:Number(e.dataset.done)};});
  // The crew pick the first one up; the player takes the wheel as soon as it is off the ground.
- const p=SHIFTS[0],u=p.units.reduce((a,b)=>a.lot<b.lot?a:b);await root.locator('[data-rv=crew-next]').click();await expect.poll(async()=>{const r=await read();return r.carrying&&r.pose.fork>.2;},{timeout:90000,intervals:[60]}).toBe(true);
+ const p=SHIFTS[0];await root.locator('[data-rv=crew-next]').click();await expect.poll(async()=>{const r=await read();return r.carrying&&r.pose.fork>.2;},{timeout:90000,intervals:[60]}).toBe(true);
+ // Whichever one the crew chose: the one standing where the machine picked up.
+ const picked=(await read()).pose,u=p.units.reduce((a,b)=>Math.abs(a.stock.x-picked.x)<=Math.abs(b.stock.x-picked.x)?a:b);info.annotations.push({type:'unit',description:u.id});console.log('on the forks:',u.id,u.kind,picked.x);
  const pad=(await root.locator('.pt-stick').boundingBox())!,cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;await page.mouse.move(cx,cy);await page.mouse.down();
  // The other way round from the pad's own sums: where the thumb goes for this much throttle and steer.
  const stick=async(throttle:number,steer:number)=>{const n=Math.min(1,Math.hypot(throttle,steer)),r=n<.02?0:46*(.085+(1-.085)*n**(1/1.22)),l=Math.hypot(throttle,steer)||1;await page.mouse.move(cx+steer/l*r,cy-throttle/l*r);};

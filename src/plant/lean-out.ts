@@ -16,7 +16,7 @@ export function sideGaps(p:ForkPose,cargo:CargoProfile,ahead:number,solids:reado
  return out;
 }
 /** Seconds to come in from one side and go out of the other. */
-export const LEAN={across:.9,clearer:.25,look:.22} as const;
+export const LEAN={across:.9,clearer:.25,look:.22,further:.1} as const;
 const smooth=(u:number)=>u*u*(3-2*u);
 export class LeanOut{
  /** 1 out of the machine's left, -1 out of its right. */
@@ -29,6 +29,8 @@ export class LeanOut{
  pick(side:1|-1){this.side=side;this.mine=true;}
  /** One drag to a side is all it takes. True when it was used up. */
  drag(yaw:number){const to:1|-1=yaw>0?1:-1;if(Math.abs(yaw)<LEAN.look||to===this.side)return false;this.pick(to);return true;}
+ /** Looking further round the side they are on already stops here, so it never eats into the next drag across. */
+ hold(yaw:number){return this.side>0?Math.min(yaw,LEAN.further):Math.max(yaw,-LEAN.further);}
  step(dt:number,cut=false){const by=2*dt/LEAN.across;this.at=cut?this.side:this.at<this.side?Math.min(this.side,this.at+by):Math.max(this.side,this.at-by);}
  /** The load is down, or they are going backwards: start again next time. */
  rest(){this.asked=0;this.mine=false;}

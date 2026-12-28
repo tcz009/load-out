@@ -463,7 +463,7 @@ export class ToiletScene{
   if(!this.overview&&(this.state.stage==='place'||this.state.stage==='pull-out')){
    const p=this.motion.pose,wide=this.upright?1.35:1;this.back.look(dt,this.reduced);const turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,cab=this.view==='cab';
    // In the cab one drag to a side puts the head out of that side.
-   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto&&this.out.drag(this.look.yaw))this.look.yaw=0;this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
+   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
    if(this.upright&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){const cab=this.view==='cab',s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+(cab?.38:.12)),mix);c.fov=lerp(c.fov,76,mix);}
    // Chase: a touch higher and wider once two metres of toilet are up front.
    if(this.view==='chase'){c.eye.y+=this.carryView*(this.upright?1.1:.7);c.fov+=this.upright?6:0;}

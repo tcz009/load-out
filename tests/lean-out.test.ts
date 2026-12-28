@@ -22,3 +22,7 @@ describe('leaning out to see past a tall load',()=>{
  });
  it('looks one side then the other',()=>{expect([0,1,1.6,2.9,3.1].map(t=>checkBoth(t,1))).toEqual([1,1,-1,-1,1]);expect(checkBoth(1.6,-1)).toBe(1);});
 });
+it('a drag towards the side they are on already never uses up the next drag across',()=>{
+ for(const side of [1,-1] as const){const o=new LeanOut();o.pick(side);let yaw=0;const pull=(by:number)=>{for(let i=0;i<6;i++){yaw+=by/6;yaw=o.drag(yaw)?0:o.hold(yaw);}};
+  pull(side*.48);expect(o.side).toBe(side);pull(side*.48);expect(o.side).toBe(side);pull(-side*.48);expect(o.side).toBe(-side);pull(side*.48);expect(o.side).toBe(side);}
+});
