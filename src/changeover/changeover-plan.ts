@@ -87,7 +87,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
  {id:2,name:'The usual',brief:'Fifteen minutes. One riser off into the wing, one riser on to the green marks.',off:'act3',on:'act2',board:{start:'15:10',end:'15:25',minutes:15,riser:'14:50'},seconds:330,mc:true,prop:null,
   risersOff:[off([[9.4,-2.7]])],risersOn:[on('keys','keys','keyboard riser',0,-2.7,11.6,'near',[[11.5,2.1],[8.9,-.7],[5.6,-1.9],[2.2,-2.65]])],clear:BAND_OFF,
   set:[item('mic-a','mic','left mic','M2',-1.5,2.05,wait(0)),item('mic-b','mic','right mic','M3',1.5,2.05,wait(1)),item('wedge-a','wedge','left wedge','I1',-1.5,2.9,wait(2)),item('wedge-b','wedge','right wedge','I2',1.5,2.9,wait(3))],
-  blocks:[{kind:'case',x:8.3,z:3.1},{kind:'tall',x:17.7,z:3.2},{kind:'tall',x:18.6,z:3.2},{kind:'low',x:18.4,z:-4.5}]},
+  blocks:[{kind:'case',x:8.02,z:3.14},{kind:'tall',x:17.7,z:3.2},{kind:'tall',x:18.6,z:3.2},{kind:'low',x:18.4,z:-4.5}]},
  {id:3,name:'Headliner',brief:'Thirty minutes, a crowded wing, two risers to bring on and the lighting cart last of all.',off:'act3',on:'headliner',board:{start:'20:10',end:'20:40',minutes:30,riser:'19:20'},seconds:520,mc:true,
   // GUESS: the outgoing act has one riser and the headliner brings two.
   risersOff:[off([[4.2,-2.4],[9.2,-1.75],[11,-2.4]])],
@@ -95,7 +95,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
   // GUESS: the long lighting cart is the last thing on, pushed lengthways and left across the stage.
   prop:on('cart','cart','lighting cart',.4,-.55,18.7,undefined,[[12.6,2],[9.9,-.6],[6,-.55]],CART),clear:BAND_OFF,
   set:[item('vox','mic','singer mic','M2',0,2.1,wait(0)),item('bv','mic','backing mic','M3',2.5,1.95,wait(1)),item('gtr','pedals','guitar pedals','L1',-2.5,2.3,wait(2)),item('bass','pedals','bass pedals','L2',2.5,2.65,wait(3)),item('wedge-a','wedge','singer wedge','I1',0,3,wait(4)),item('wedge-b','wedge','guitar wedge','I2',-2.5,3,wait(5))],
-  blocks:[{kind:'case',x:8.3,z:3.1},{kind:'case',x:8.6,z:-4.95},{kind:'tall',x:9.9,z:-5.2},{kind:'low',x:19.4,z:-4.5},{kind:'case',x:19.4,z:-3.2},{kind:'tall',x:19.7,z:-1.6}]},
+  blocks:[{kind:'case',x:8.02,z:3.14},{kind:'case',x:8.6,z:-4.95},{kind:'tall',x:9.9,z:-5.2},{kind:'low',x:19.4,z:-4.5},{kind:'case',x:19.4,z:-3.2},{kind:'tall',x:19.7,z:-1.6}]},
 ];
 export const allRisers=(s:ShiftPlan):RiserPlan[]=>[...s.risersOff,...s.risersOn,...s.prop?[s.prop]:[]];
 const solid=(id:string,o:{x:number;z:number;hx:number;hz:number;yaw?:number},h:number):Solid=>({id,x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0,y1:h});

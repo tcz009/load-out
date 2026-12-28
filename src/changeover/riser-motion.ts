@@ -59,6 +59,9 @@ export class RiserMotion{
     // It stops dead against whatever it met, but may still swing clear or slide off it.
     if(p.turn&&!blocked({x:p.x,z:p.z,heading:turned})){p.heading=wrapAngle(turned);p.vx=p.vz=0;}
     else if(!blocked({...go,heading:p.heading})){p.x=go.x;p.z=go.z;p.turn=0;}
+    // Shoved along something, it scrapes on past it; only the push into it is lost.
+    else if(Math.abs(p.vx)>.02&&!blocked({x:go.x,z:p.z,heading:p.heading})){p.x=go.x;p.vz=p.turn=0;p.vx*=1-1.5*dt;}
+    else if(Math.abs(p.vz)>.02&&!blocked({x:p.x,z:go.z,heading:p.heading})){p.z=go.z;p.vx=p.turn=0;p.vz*=1-1.5*dt;}
     else p.vx=p.vz=p.turn=0;
    }
   }
