@@ -11,8 +11,9 @@ export async function probe(page:Page,name:string,{size=[1440,900],low=false,aa=
   const raf=window.requestAnimationFrame.bind(window);let at=-1;
   window.requestAnimationFrame=cb=>raf(t=>{const a=performance.now();if(t!==at){at=t;p.pics.push([a,0,p.calls,p.skipped]);}cb(t);const l=p.pics.at(-1)!;l[1]+=performance.now()-a;});
  },{aa});
+ // As the Settings screen would save it, before the game starts.
+ if(low)await page.addInitScript(()=>{const k='loadout.save.v1',v=JSON.parse(localStorage.getItem(k)??'{"version":1}');v.settings={...v.settings,quality:'low'};localStorage.setItem(k,JSON.stringify(v));});
  await page.setViewportSize({width:size[0],height:size[1]});await boot(page);
- if(low){await page.evaluate(()=>{for(const k of Object.keys(localStorage)){try{const v=JSON.parse(localStorage.getItem(k)!);if(v?.settings&&'quality' in v.settings){v.settings.quality='low';localStorage.setItem(k,JSON.stringify(v));}}catch{/* not a save */}}});await boot(page);}
  if(css)await page.addStyleTag({content:css});
  await openWorkshopJob(page,'open-plant-drop');const s=page.locator('.plant-drop');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await page.waitForTimeout(4000);
  const about=await page.evaluate(()=>{const c=document.querySelector<HTMLCanvasElement>('.plant-drop canvas')!,g=c.getContext('webgl2')!,x=g.getExtension('WEBGL_debug_renderer_info');return {canvas:c.width+'x'+c.height,quality:c.dataset.quality,cores:navigator.hardwareConcurrency,smooth:g.getContextAttributes()?.antialias,by:x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):''};});
