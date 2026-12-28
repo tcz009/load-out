@@ -35,7 +35,7 @@ type Look='yard'|'follow'|'top';
 /** A job that can be done now, and where it is done. */
 type Btn={id:string;label:string;at?:{x:number;z:number}};
 /** Somebody getting about on their own while the player is busy with something else. */
-type Stroll={target:PedestrianPoint;facing:number|null;done:()=>void;plan:ReturnType<typeof planWalk>|null;time:number;held:number};
+type Stroll={target:PedestrianPoint;facing:number|null;done:()=>void;plan:ReturnType<typeof planWalk>|null;time:number;held:number;/** How often they have looked for another way. */tries:number;/** No roomy way: they squeeze by. */close:boolean};
 type Target={x:number;z:number;heading:number;hand:number[];posture:string;seconds:number};
 /** How far ahead kit is set down, the step back from it, seconds before a hand is on its work, and how high up each thing both hands hold it. */
 const AHEAD=.55,BACK=.36,HAND_ON=.45,GRIP:Readonly<Record<LooseKind,number>>={cone:.52,bollard:.7,flag:.7};
@@ -220,18 +220,19 @@ export class CarParkShift{
  private poseGrip(a:Actor,name:string,crouch:number,x:number,y:number,z:number){this.poseOf(a).ask(name,crouch,wristsOn(x,y,z));}
  /** Sends somebody somewhere at a walk. `facing` is the way their work lies: they curve in and stop already turned to it.
   * They wait for whoever or whatever is in front of them, and find another way round if it stays there. */
- private go(a:Actor,target:PedestrianPoint,facing:number|null,done:()=>void=()=>{}){this.strolls.set(a,{target,facing,done,plan:null,time:0,held:0});}
+ private go(a:Actor,target:PedestrianPoint,facing:number|null,done:()=>void=()=>{}){this.strolls.set(a,{target,facing,done,plan:null,time:0,held:0,tries:0,close:false});}
  private laden(a:Actor){return !!Object.entries(this.park.hands).find(([crew,l])=>l.length&&this.actor(crew)===a);}
  private stand(a:Actor,phase=0,walk=false){if(this.laden(a))this.heldPose(a,phase,walk);else this.freePose(a,phase,walk);}
  private stroll(a:Actor,s:Stroll,d:number){
   const here={x:a.root.position.x,z:a.root.position.z},solids=this.footSolids(a);
   if(!s.plan){
-   const route=pedestrianRoute(here,s.target,solids);if(!route){this.stand(a);s.held+=d;if(s.held>3&&this.busy&&this.activeCrewOrder){this.strolls.delete(a);this.fail('Crew route blocked. No kit or gate state changed.');}return;}
+   // Round other people with room to spare, more than the distance they stop at, or they would plan the same way again for ever.
+   const wide=solids.map(q=>q.id.startsWith('person-')?{...q,halfX:q.halfX+.07,halfZ:q.halfZ+.07}:q),roomy=s.tries<3?pedestrianRoute(here,s.target,wide):null,route=roomy??pedestrianRoute(here,s.target,solids);s.close=!roomy;if(!route){this.stand(a);s.held+=d;if(s.held>3&&this.busy&&this.activeCrewOrder){this.strolls.delete(a);this.fail('Crew route blocked. No kit or gate state changed.');}return;}
    s.plan=planWalk(route,a.root.rotation.y,s.facing,this.laden(a)?STEPS.laden:STEPS.pace);s.time=s.held=0;
   }
   const p=s.plan.at(s.time+d),moves=p.x!==here.x||p.z!==here.z,people=solids.filter(q=>q.id.startsWith('person-'));
   // They stop short of each other, with room left to walk round.
-  if(moves&&(!pedestrianClear(p,solids,.2)&&pedestrianClear(here,solids,.2)||!pedestrianClear(p,people,.31)&&pedestrianClear(here,people,.31))){this.stand(a);s.held+=d;if(s.held>.7){s.plan=null;s.held=0;}return;}
+  if(moves&&(!pedestrianClear(p,solids,.2)&&pedestrianClear(here,solids,.2)||!s.close&&!pedestrianClear(p,people,.31)&&pedestrianClear(here,people,.31))){this.stand(a);s.held+=d;if(s.held>.7){s.plan=null;s.held=0;s.tries++;}return;}
   s.time+=d;a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.yaw;this.stand(a,p.gone*9,p.moving);
   if(s.time>=s.plan.seconds){this.stand(a);this.strolls.delete(a);s.done();}
  }
