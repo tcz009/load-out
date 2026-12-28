@@ -112,7 +112,8 @@ export class TeleMotion{
   if(Math.abs(p.reachRate)>1e-5){
    const next={...p,reach:clamp(p.reach+p.reachRate*dt,0,1)};
    // Inside a pallet the boom keeps its height as it slides, or the tines would bind on the boards.
-   if(lead?.inside&&!p.tilt)next.lift=clamp(liftFor(forkHeight(p),next.reach),T9.lowest,this.maxLift);
+   // It keeps doing so on the way out until the tips are off the platform too.
+   if((lead?.inside||lead?.square&&near1!.kept&&reach<=0&&lead.inserted>-.65&&lead.inserted<1.2&&Math.abs(lead.level)<.12&&!lever)&&!p.tilt)next.lift=clamp(liftFor(forkHeight(p),next.reach),T9.lowest,this.maxLift);
    const floor=this.load?.006:.012,low=this.lowest(next);if(low<floor&&low<this.lowest(p))next.lift+=Math.asin(clamp((floor-low)/(T9.arm+T9.slide*next.reach),0,1))/RAD;
    if(next.reach===p.reach)p.reachRate=0;
    else{const id=stops(next);if(id){const hit=Math.abs(p.reachRate)*T9.slide;p.reachRate=0;if(!(id==='load'&&lead?.engaged&&reach>0))this.tell(id,'reach',hit);}

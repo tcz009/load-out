@@ -84,7 +84,7 @@ export class TeleShift{
  clearance(loaded:boolean){
   const p=this.motion.pose,c=this.c,l=this.motion.load,hinge=p.z+T9.pivotZ,head=forkPoint(p,0,0).z+p.z,under=T9.forkY-(loaded?PALLET.boards:T9.tine),front=l?l.z+PALLET.hz-head:T9.tip;
   const angle=(z:number,y:number)=>Math.atan2(y-under-T9.pivotY,Math.max(.8,z-hinge-front))*180/Math.PI;
-  return Math.min(this.motion.maxLift,Math.max(angle(c.barrier-BARRIER_HALF,c.barrierTop+.1),loaded||head+T9.tip>c.target-.69?angle(c.target-.69,c.targetTop+.12):-9));
+  return Math.min(this.motion.maxLift,Math.max(angle(c.barrier-BARRIER_HALF,c.barrierTop+.1),loaded?angle(c.target-.69,c.targetTop+.12):-9));
  }
  /** Where the load would come down on the platform if the boom were lowered from here. The boom swings, so
   * it comes down further out than it hangs now. */
@@ -120,15 +120,15 @@ export class TeleShift{
      if(Math.abs(off)>.3||Math.abs(p.heading)>.1)return 'Not lined up with the blue bay. Back off and straighten up.';
     }else{if(nose>c.barrier-.95&&l.y<c.barrierTop+.05)return 'Raise it over the barrier as you come up.';return 'Carry it up to the yellow line.';}
    }
-   const over=nose>c.target-.69,at0=this.past();
+   const over=nose>c.target-.67&&l.y>c.targetTop-.03,at0=this.past(),slack=l.y<c.targetTop+.35?.27:.17;
    if(!over&&p.lift<this.clearance(true)-.4)return 'Raise the boom, up over the barrier and the platform.';
-   if(at0<-.24&&p.reach>.985)return 'The boom is right out. Bring it in and drive a bit closer.';
-   if(at0<-.16)return 'Extend the boom out over the blue bay.';if(at0>.2)return 'A bit too far. Bring the boom back.';
+   if(at0<-slack&&p.reach>.985)return 'The boom is right out. Bring it in and drive a bit closer.';
+   if(at0<-slack)return 'Extend the boom out over the blue bay.';if(at0>slack)return 'A bit too far. Bring the boom back.';
    return c.surface==='foh'?'Over the upper bay. Lower it down gently.':'Over the bay. Lower it down gently.';
   }
   if(this.phase==='retract'){
-   const l=this.job,e=m.entry(l);if(e.inserted>.02)return 'It is down. Bring the boom back, straight out.';
-   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&p.lift<this.clearance(false)-.4?'Raise the empty forks'+(forkPoint(p,0,T9.tip).z+p.z>c.target-.69?' clear of the platform':' over the barrier')+', then retract.':'Clear. Retract the boom all the way in.';
+   const l=this.job,e=m.entry(l);if(e.inserted>-.02)return 'It is down. Bring the boom back, straight out.';
+   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&forkPoint(p,0,T9.tip).z+p.z<c.target-.69&&p.lift<this.clearance(false)-.4?'Raise the empty forks over the barrier, then retract.':'Clear. Retract the boom all the way in.';
   }
   if(this.phase==='return'){if(!m.stowed)return 'Lower the boom before you drive.';const e=lineUp(p,{x:0,z:FOH_PARK_Z,heading:0}),last=this.delivered>=FOH_LOADS.length;
    if(Math.abs(e.along)<.35&&Math.abs(e.across)<.4)return p.lift>=4||p.reach>.02?'In the bay. Boom right down.':'Stop there.';

@@ -17,7 +17,7 @@ export class TeleDriver{
   if(s.phase==='collect'){
    const e=m.entry(s.job);
    if(p.lift>1&&p.reach<.02&&e.inserted<0)return {...still,lift:clamp(-p.lift/3,-1,-.3)};
-   if(e.inserted>-.35&&e.inserted<.05&&(Math.abs(e.across)>.09||Math.abs(p.heading)>.045)){this.backing=c.pickup-8.2;return still;}
+   if(e.inserted>-.6&&e.inserted<.3&&!e.inside&&(Math.abs(e.across)>.09||Math.abs(p.heading)>.045)){this.backing=c.pickup-8.2;return still;}
    if(e.engaged)return {...still,lift:m.stopped?.7:0};
    const left=1.08-e.inserted;return {...this.follow(s,1,clamp(left*.7,.18,Math.abs(p.heading)>.4||Math.abs(p.x)>.8?.55:.85)),...(e.inserted>-.15?{steer:0}:{})};
   }
@@ -29,17 +29,17 @@ export class TeleDriver{
     if(room<.7&&Math.abs(s.aim())>.2){this.backing=c.stop-4.5;return still;}
     const nose=l.z+.42,low=nose>c.barrier-1.1&&l.y<c.barrierTop+.08;
     if(low&&p.lift<16.5)return {...still,lift:clamp((16.8-p.lift)/2,.2,1)};
-    if(!(low&&nose>c.barrier-.6))return this.follow(s,1,clamp(room*.6,.12,.9));}
+    if(!(low&&nose>c.barrier-.3))return this.follow(s,1,clamp(room*.6,.12,.9));}
    if(!m.stopped)return still;
-   const over=l.z+.42>c.target-.72;
-   if(p.lift<s.clearance(true)-.2&&!(over&&l.y>c.targetTop+.02))return {...still,lift:clamp((s.clearance(true)+.4-p.lift)/2,.25,1)};
+   const over=l.z+.42>c.target-.67&&l.y>c.targetTop-.03;
+   if(p.lift<s.clearance(true)-.2&&!over)return {...still,lift:clamp((s.clearance(true)+.4-p.lift)/2,.25,1)};
    if(Math.abs(past)>(l.y<c.targetTop+.4?.26:.17))return {...still,creep:Math.abs(past)<.8,reach:-Math.sign(past)*clamp(Math.abs(past)*1.2,.3,1)};
    return {...still,creep:l.y<c.targetTop+.25,lift:clamp(-(l.y-c.targetTop)*2.2,-1,-.4)};
   }
   if(s.phase==='retract'){
    const e=m.entry(s.job);if(e.inserted>-.03)return {...still,reach:-.8};
    const far=forkPoint(p,0,T9.tip).z+p.z>c.barrier-.3;
-   if(far&&p.lift<s.clearance(false)-.2)return {...still,lift:.8};
+   if(far&&forkPoint(p,0,T9.tip).z+p.z<c.target-.69&&p.lift<s.clearance(false)-.2)return {...still,lift:.8};
    return {...still,reach:-1};
   }
   if(s.phase==='return'){
