@@ -766,6 +766,8 @@ export class GafferRig {
       headPitch: e.headPitch + e.nod * Math.sin(this.time * 7) * 0.07 - this.lift,
       headYaw: e.headYaw + (walk?.look ?? 0) + (this.truck ? this.v3.ride?.feel.look ?? 0 : 0) + this.glance,
       headRoll: e.headRoll,
+      gazeYaw: e.gazeYaw,
+      gazePitch: e.gazePitch,
     });
   }
 

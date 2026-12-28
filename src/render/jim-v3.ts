@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
 import type { CrewKitDef } from '../game/progression';
-import type { GafferReactionName } from './gaffer-animation';
+import { blinkCurve, mulberry32, type GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
 import { JimTea } from './jim-mug';
 import { JimRide } from './jim-ride';
@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-61298016.glb';
-export const JIM_V3_SHA256 = '61298016dc4de06dc24e977c78a3062b8a817e001a5d4d8129cd6a72ff02ba1c';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-ec239cb4.glb';
+export const JIM_V3_SHA256 = 'ec239cb4ba3c1622f4f71a695f954b66f14c30c1a5b5925600bea475f105b37a';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -40,9 +40,9 @@ export function loadJimV3(): Promise<JimTemplate | null> {
         const response = await fetch(URL_V3);
         if (!response.ok) throw new Error(`Jim V3 fetch failed: ${response.status}`);
         const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
-        // Body only: the live voice owns the face, so the authored face tracks must not compete with it.
+        // Body only: the live voice owns the face and his gaze owns the eyes, so the authored tracks must not compete with them.
         const clips = new Map(gltf.animations.map((clip) => [clip.name,
-          new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter((track) => !track.name.endsWith('morphTargetInfluences')))]));
+          new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.filter((track) => !track.name.endsWith('morphTargetInfluences') && !/^eye[LR]\./.test(track.name)))]));
         if (Object.values(JIM_V3_CLIPS).some((name) => !clips.has(name))) throw new Error('Jim V3 is missing a clip');
         template = { scene: gltf.scene, clips, gait: readJimGait(gltf.scene, clips.get(JIM_V3_CLIPS.idle)!, clips.get(JIM_V3_CLIPS.walk)!) };
         return template;
@@ -67,6 +67,8 @@ export interface JimPerformance {
   jaw: number; narrow: number; wide: number;
   blink: number; browRaise: number;
   headPitch: number; headYaw: number; headRoll: number;
+  /** Where his mind is, in radians off straight ahead; his eyes go there in quick glances. */
+  gazeYaw: number; gazePitch: number;
   /** Set while he is walking somewhere; its feet are in world space. */
   walk?: JimWalk | null;
   /** He is getting into, driving or getting out of his forklift. */
@@ -96,6 +98,9 @@ export class JimV3 {
   private readonly studio = jimStudio();
   private skylight: THREE.HemisphereLight | null = null;
   private sun: THREE.DirectionalLight | null = null;
+  private readonly eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[];
+  private readonly gaze = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, wait: 0, headYaw: 0, headPitch: 0 };
+  private readonly chance = mulberry32(0x9a22e);
   private readonly beatOf = { loud: 0, wait: 0, brow: 0, blink: 0, count: 0 };
   private readonly headPose = new THREE.Quaternion();
   private readonly beat = new THREE.Quaternion();
@@ -127,6 +132,10 @@ export class JimV3 {
     this.head = model.getObjectByName('head') ?? model;
     this.model = model;
     this.legs = new JimLegs(model);
+    this.eyes = ['eyeL', 'eyeR'].map((name) => {
+      const bone = model.getObjectByName(name) ?? new THREE.Object3D();
+      return { bone, rest: bone.quaternion.clone() };
+    });
     const across = new THREE.Vector3(1, 0, 0);
     this.thumb = ([['thumb2R', 0.28], ['thumb3R', 0.5]] as const).map(([name, angle]) => {
       const bone = model.getObjectByName(name) ?? new THREE.Object3D();
@@ -197,6 +206,7 @@ export class JimV3 {
 
     // The look off the front of the app. At rest both eyes are bright, with one brow a touch up and a warm closed smile;
     // the wink and the full grin are kept for a greeting, a thumbs up and praise.
+    this.glance(step, now);
     const stress = this.stress(step, now), { cheer, wave } = this.weights;
     const speech = now.talking ? 1 - 0.65 * cheer : 1;
     const grin = Math.max(cheer * speech, wave * 0.55 * speech, now.talking ? 0.14 + now.wide * 0.22 : 0);
@@ -225,7 +235,32 @@ export class JimV3 {
     b.wait -= step; b.blink = Math.max(0, b.blink - step);
     if (jump > 0.2 && b.wait <= 0) { b.wait = 0.85; b.count += 1; b.brow = 1; if (b.count % 2 === 0) b.blink = 0.17; }
     b.brow *= Math.exp(-3.2 * step);
-    return { brow: b.brow * 0.5, blink: Math.sin((b.blink / 0.17) * Math.PI) };
+    return { brow: b.brow * 0.5, blink: blinkCurve(1 - b.blink / 0.17) };
+  }
+
+  /** Eyes jump and then rest; they do not drift. While his head bobs they stay on what he is looking at. */
+  private glance(step: number, now: JimPerformance): void {
+    const g = this.gaze;
+    g.wait -= step;
+    if (g.wait <= 0) {
+      const keen = now.talking || this.gesture ? 0.55 : 1; // his eyes stay on you while he has something to say
+      const yaw = (now.gazeYaw * 1.2 + (this.chance() - 0.5) * 0.12) * keen, pitch = (now.gazePitch * 1.2 + (this.chance() - 0.5) * 0.08) * keen;
+      if (Math.hypot(yaw - g.toYaw, pitch - g.toPitch) > 0.16 && this.beatOf.blink === 0) this.beatOf.blink = 0.17;
+      g.toYaw = yaw; g.toPitch = pitch; g.wait = 0.5 + this.chance() * 1.7;
+    }
+    const jump = 1 - Math.exp(-32 * step), settle = 1 - Math.exp(-1.6 * step);
+    g.yaw += (g.toYaw - g.yaw) * jump; g.pitch += (g.toPitch - g.pitch) * jump;
+    g.headYaw += (now.headYaw - g.headYaw) * settle; g.headPitch += (now.headPitch - g.headPitch) * settle;
+    this.aimEyes(g.yaw - 0.7 * (now.headYaw - g.headYaw), g.pitch - 0.7 * (now.headPitch - g.headPitch));
+  }
+
+  /** Both eyes on one thing, with the lids going up and down with them. */
+  private aimEyes(yaw: number, pitch: number): void {
+    const x = THREE.MathUtils.clamp(pitch, -0.3, 0.35), y = THREE.MathUtils.clamp(yaw, -0.42, 0.42);
+    for (const eye of this.eyes) eye.bone.quaternion.setFromEuler(this.euler.set(x, y, 0, 'YXZ')).multiply(eye.rest);
+    this.euler.order = 'XYZ';
+    this.morph('lookDown', x / 0.35, -1);
+    this.studio.ahead.value.set(0, 0, 1).applyQuaternion(this.head.getWorldQuaternion(this.beat));
   }
 
   /** His key light, edge light and shine follow the job's own lamps, so he is as clear at night as by day and still belongs there. */
@@ -262,10 +297,10 @@ export class JimV3 {
     this.actions[clip].reset().play();
   }
 
-  private morph(name: string, value: number): void {
+  private morph(name: string, value: number, least = 0): void {
     for (const face of this.faces) {
       const index = face.morphTargetDictionary![name];
-      if (index !== undefined) face.morphTargetInfluences![index] = Math.min(1, Math.max(0, value));
+      if (index !== undefined) face.morphTargetInfluences![index] = Math.min(1, Math.max(least, value));
     }
   }
 }

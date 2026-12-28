@@ -82,25 +82,28 @@ RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[t
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
 at_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.maximum(ao,.80*((k1=='skin')*ss(100,112,at_)*ss(1.414,1.402,p[:,1]))) # no shadow from the hair that ends inside the neck
-XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.93),np.where(k1=='skin',np.maximum(shade,.80*np.exp(-((np.hypot((np.abs(XQ)-.0580)/.050,(p[:,1]-1.5265)/.044))**6))),shade))[:,None]**1.15)
+XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.93),np.where(k1=='skin',np.maximum(shade,.80*np.exp(-((np.hypot((np.abs(XQ)-.0536)/.050,(p[:,1]-1.5265)/.044))**6))),shade))[:,None]**1.15)
 jl_=.040*ss(.045,.118,np.abs(p[:,0]));sk=sk*(1-np.array([.60,.70,.72])*((k1=='skin')*ss(1.319,1.297,p[:,1]-jl_)*ss(-.02,.03,p[:,2]))[:,None]);sk=sk*(1+np.array([.07,.06,.05])*((k1=='skin')*np.exp(-((p[:,1]-jl_-1.330)/.009)**2)*ss(.0,.05,p[:,2]))[:,None]);sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
-lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.975,.96]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));fo=np.exp(-((v-.40-.05*(lu_/60)**2)/.030)**2)+.6*np.exp(-((v-.60-.05*(lu_/60)**2)/.028)**2);lc=lc*(1-np.array([.08,.11,.12])*(fo*ss(70,40,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
+lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);au_=(loc(R_LID)[0]-.5)*160;lu_=np.abs(au_);hv_=.13+.07*ss(0,55,au_)-.03*ss(-20,-55,au_);lash=ss(hv_+.05,hv_-.01,v)*ss(78,66,lu_)*up_ # a soft thick lash line, heaviest at the outer top
+lc=mix(sk*np.array([1.03,.99,.97]),hexl('#170c0a'),lash);lc=mix(lc,hexl('#c06a50'),(~up_)*ss(.12,.03,v)*.55);fo=.75*np.exp(-((v-.50)/.055)**2)*up_+.45*np.exp(-((v-.46)/.06)**2)*(~up_);lc=lc*(1-np.array([.16,.24,.26])*(fo*ss(80,55,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
 # brows, moustache: fine strands, near black
 b=k1=='tash';uu,vv=loc(R_TASH);sn=.45*noise(np.c_[uu*26+1.2*vv,vv*1.6,uu*0])+.55*noise(np.c_[uu*70+1.6*vv,vv*2.2,uu*0+9]);hc=mix(np.repeat(hexl('#080605')[None],len(p),0),hexl('#322d31'),ss(.52,.80,sn))*(.35+.65*np.clip(ao/.75,0,1))[:,None];c[b]=hc[b];H[b]=(sn*.0016)[b];rough[b]=.55
 # eyes
-b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hypot(dx,dy);IR=(np.degrees(np.arcsin(.0182/.035))/100)**.7;q_=r_/IR;an=np.arctan2(dy,dx);fib=noise(np.c_[np.cos(an)*9,np.sin(an)*9,q_*1.2])
-ew=mix(np.repeat(hexl('#f3eee6')[None],len(p),0),hexl('#d79a8c'),ss(.62,.98,r_)*.8);ir=mix(np.repeat(hexl('#40220f')[None],len(p),0),hexl('#7f4b1d'),ss(.35,.75,fib)*ss(.98,.6,q_)*ss(.40,.6,q_));ir=ir*(1+.9*ss(.1,.8,-dy/IR))[:,None];ir=mix(ir,hexl('#120805'),ss(.80,.98,q_));ir=mix(ir,hexl('#040202'),ss(.68,.60,q_))
-e=mix(ew,ir,ss(1.06,.96,q_));e=e*(1-.62*ss(.18,.95,dy/IR)*ss(2.2,1.2,np.abs(dx)/IR))[:,None];e=mix(e,np.ones(3),ss(.21,.14,np.hypot(dx/IR+.34,dy/IR-.38)));c[b]=e[b];rough[b]=.10
+b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hypot(dx,dy);IR=(30.5/100)**.7;q_=r_/IR;an=np.arctan2(dy,dx);fib=noise(np.c_[np.cos(an)*7,np.sin(an)*7,q_*1.5])
+ew=mix(np.repeat(hexl('#fbf8f3')[None],len(p),0),hexl('#efd5c8'),ss(.74,1.0,r_)*.6);el_=np.degrees(np.sign(dy)*(np.abs(dy))**(1/.7))*0+100*np.clip(r_,0,1)**(1/.7)*dy/np.maximum(r_,1e-6) # degrees above the middle of the eye
+ew=ew*(1-np.array([.38,.42,.42])*ss(8,38,el_)[:,None])
+ir=mix(np.repeat(hexl('#4a2310')[None],len(p),0),hexl('#ad5c1a'),ss(.05,.95,-dy/IR)*ss(.45,.66,q_)*ss(1.0,.80,q_)*.95);ir=ir*(.93+.14*fib)[:,None];ir=mix(ir,hexl('#1a0b05'),ss(.76,1.0,q_)*.92);ir=mix(ir,hexl('#050303'),ss(.68,.56,q_))
+e=mix(ew,ir,ss(1.05,.95,q_));e=e*(1-.55*ss(.30,1.0,dy/IR)*ss(1.1,.95,q_))[:,None];c[b]=e[b];rough[b]=.05
 # teeth, tongue
-b=k1=='teeth';xe=np.cumsum([.0160,.0138,.0126,.0114,.0104]);xe=np.r_[0,xe];gp_=np.min([np.abs(np.abs(p[:,0])/np.where(p[:,1]<1.3925,.94,1)-e) for e in xe],0);tc=hexl('#f4eee2')*(.72+.28*np.clip(ao/.5,0,1))[:,None]*(1-np.array([.20,.28,.36])*np.exp(-(gp_/.0007)**2)[:,None]);c[b]=tc[b];rough[b]=.20
+b=k1=='teeth';xe=np.cumsum([.0160,.0138,.0126,.0114,.0104]);xe=np.r_[0,xe];gp_=np.min([np.abs(np.abs(p[:,0])/np.where(p[:,1]<1.3925,.94,1)-e) for e in xe],0);tc=hexl('#f4eee2')*(.72+.28*np.clip(ao/.5,0,1))[:,None]*(1-np.array([.20,.28,.36])*np.exp(-(gp_/.0007)**2)[:,None]);c[b]=tc[b];rough[b]=.30
 b=k1=='tongue';c[b]=(hexl('#a8433f')*(.8+.4*noise(p*300))[:,None])[b];rough[b]=.4
 o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='teeth'),0]=1;o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
 # height to normal
 Hm=np.zeros((S,S));Hm[h]=H;Hm=spread(Hm,h,2);du=np.linalg.norm(np.roll(pos,-1,1)-np.roll(pos,1,1),axis=2)/2;dv=np.linalg.norm(np.roll(pos,-1,0)-np.roll(pos,1,0),axis=2)/2;in_=h&np.roll(h,1,0)&np.roll(h,-1,0)&np.roll(h,1,1)&np.roll(h,-1,1)&(du>1e-5)&(dv>1e-5)&(du<.006)&(dv<.006)
 gx=np.where(in_,(np.roll(Hm,-1,1)-np.roll(Hm,1,1))/2/np.maximum(du,1e-5),0);gy_=np.where(in_,(np.roll(Hm,-1,0)-np.roll(Hm,1,0))/2/np.maximum(dv,1e-5),0)
 nm_=np.zeros((len(p),3));nm_[:,2]=1;nm_[:,0]=-np.clip(gx[h],-1.1,1.1);nm_[:,1]=np.clip(gy_[h],-1.1,1.1);nm_/=np.linalg.norm(nm_,axis=1,keepdims=True)
-wk=(x<0)*(z>0);fan=sum(ln(yy+sl_*(X_-.104)+9*np.sign(sl_)*(X_-.104)**2,.0017,ss(.099,.108,X_)*ss(e0_,e0_-.020,X_)*a_) for yy,sl_,e0_,a_ in((1.5440,.62,.138,.8),(1.5360,.36,.148,1),(1.5275,.08,.152,1),(1.5190,-.20,.150,1),(1.5105,-.50,.142,.8)))+.6*seg(X_,y,[(.040,1.4960),(.062,1.4885),(.090,1.4950),(.104,1.5060)],.0022)
+wk=(x<0)*(z>0);fan=sum(ln(yy+sl_*(X_-.0996)+9*np.sign(sl_)*(X_-.0996)**2,.0026,ss(.096,.110,X_)*ss(e0_-.004,e0_-.026,X_)*a_) for yy,sl_,e0_,a_ in((1.5400,.50,.142,.6),(1.5265,.10,.152,.75),(1.5130,-.36,.146,.65)))+.45*seg(X_,y,[(.036,1.4960),(.058,1.4885),(.086,1.4950),(.100,1.5060)],.0030)
 arcs=lambda c0,k:sum(np.exp(-((y-yy-.010*np.cos((X_-c0)*30)+.0012*(noise(np.c_[x*60,y*9,z*0+i])-.5))/.0030)**2)*ss(.112,.080,X_)*a_*.8 for i,(yy,a_) in enumerate(((1.6000,1),(1.6095,1),(1.6185,.8))))
 frown=np.exp(-((np.abs(x)-.0085-.10*np.maximum(0,y-1.565))/.0019)**2)*ss(1.550,1.560,y)*ss(1.602,1.588,y)
 under_=np.exp(-((y-1.3700+13*x**2)/.0024)**2)*ss(.042,.022,X_)*(z>.1);folds=seg(X_,y,[(.050,1.476),(.066,1.462),(.079,1.442),(.085,1.420),(.083,1.402)],.0030)*(z>.05)
