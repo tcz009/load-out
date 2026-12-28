@@ -35,6 +35,8 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 
 - `face.py` does the last touches after paint: `faceShape` (rounder, shorter, wider), `browPiece` (brows as solid pieces that move with the skin), `forehead` (creases left out of the light, points untouched).
 - **Another person's face (`headFrom3d`, `head.py`):** `now` and `want` are this one's own landmarks before and after, `from` the same points on the other face, `iron` flattens moulded brows, `wide` is face width by height, `puff` pushes one place out, `rim` is the line it is sewn along (under the brow, before the ear, under the jaw). The build log must say `open edges 0`.
+- **Fresh skin (`skin`, `skin.py`):** paints face, ears and neck by place, so nothing of either raw picture is left. `collar` puts bare neck on the head's picture down to the cloth, so no picture edge crosses skin. `lashes` are solid and follow the blink. `ball` and `last` in `headFrom3d` round the nose end and clear the mouth corners.
+- **After any change to these scripts** build Terry into a scratch folder and `cmp` it with the approved file: it must stay byte for byte the same.
 - **The whole build in grey:** run `build.py`, `far.py` and `pack.py` with `GREY=1` into a folder of its own, then `shoot.mjs GLB OUT head`. Never put a grey model in `public/`.
 - **Check a shape in plain grey before a full build:** `blender -b --factory-startup -P grey.py -- maya.json SKIN.npz OUT.jpg`, where `SKIN.npz` comes from a build without `faceShape`.
 - Never smooth the points of a finished face to lose a crease: it pinches the chin and drags the paint.

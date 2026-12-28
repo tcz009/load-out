@@ -80,10 +80,11 @@ def radio(c, front):
 def curls(c, outside, grow):
     p = Piece()
     for s in (1, -1):
-        for x, y, top, end, r, turns, ph in c['each']:
-            T = np.linspace(0, 1, 46); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
-            path = [m + np.array([s * math.cos(a), math.sin(a), 0]) * r * min(1, .4 + t * 2) * (1 - .3 * t) for t, m in zip(T, mid) for a in [ph + t * turns * 2 * math.pi]]
-            p.tube(path, lambda t: .0108 * (1 - .6 * t ** 3) * min(1, .5 + t * 4), c['colour'], 7)
+        for x, y, top, end, r, turns, ph, thick, *only in c['each']: # how thick at the root; a last number of 1 or -1 is one side only
+            if only and only[0] != s: continue
+            T = np.linspace(0, 1, 34); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
+            path = [m + np.array([s * math.cos(a), math.sin(a) * .7, 0]) * r * min(1, .35 + t * 1.6) * (1 - .35 * t ** 3) for t, m in zip(T, mid) for a in [ph + (t + .035 * math.sin(t * 9 + ph)) * turns * 2 * math.pi]]
+            p.tube(path, lambda t: thick * (1 - .82 * t ** 1.5) * min(1, .6 + t * 4), c['colour'], 6 if thick > .004 else 4)
     return p
 
 def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):

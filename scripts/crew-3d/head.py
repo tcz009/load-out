@@ -49,7 +49,18 @@ def to_drawing(B, H, log=print):
     zs, k = np.array(H['wide']).T; hs = np.linspace(.4, 1, 601); g_ = np.exp(-(np.arange(-40, 41) / 14) ** 2 / 2); f = np.interp(q[:, 2], hs, np.convolve(np.pad(np.interp(hs, zs, k), 40, 'edge'), g_ / g_.sum(), 'valid')); q[:, 0] *= 1 + f * (1 - ss(.02, .09, q[:, 1])) * (1 - (1 - ss(.545, .575, q[:, 2])) * ss(-.1, -.05, q[:, 1])) # the jaw, not the neck behind it
     for g in H['puff']:
         for m in ((1, -1) if g['at'][0] else (1,)): d = (q - np.array(g['at']) * [m, 1, 1]) / np.array(g['r']); q = q + np.array(g['by']) * [m, 1, 1] * np.exp(-(d ** 2).sum(1))[:, None]
+    if 'ball' in H: q = ball(q, E, BVHTree.FromPolygons([Vector(p) for p in q], [[v.index for v in f.verts] for f in B.faces]), H['ball'])
     put(B, q); B.normal_update()
+def ball(q, E, tree, n):
+    """The nose end made again: evened right out, then blown up from inside by a few round shapes, and two nostrils pressed in from below. Depths are from the tip as it was."""
+    tip = front(tree, 0, n['tip'])[1]; w = ss(n['x'], n['x'] * .72, np.abs(q[:, 0])) * ss(n['z'][0], n['z'][0] + .006, q[:, 2]) * ss(n['z'][1], n['z'][1] - .02, q[:, 2]) * ss(tip + .06, tip + .045, q[:, 1]); q = even(q, E, w, n.get('times', 80))
+    for _ in range(3):
+        for g in n['round']:
+            for m in ((1, -1) if g['at'][0] else (1,)):
+                c = np.array([g['at'][0] * m, tip + g['at'][1], g['at'][2]]); r = np.array(g['r']); d = (q - c) / r; l = np.linalg.norm(d, axis=1); q = np.where(((l < 1) & (l > 1e-6) & (w > .01))[:, None], c + d / np.maximum(l, 1e-6)[:, None] * r, q)
+        q = even(q, E, w, n.get('soft', 5))
+    for m in (1, -1): c = np.array([n['nostril'][0] * m, tip + n['nostril'][1], n['nostril'][2]]); q = q + np.array([0, .001, n['deep']]) * np.exp(-(((q - c) / n['hole']) ** 2).sum(1))[:, None]
+    return q
 def reface(B, T, H, uv=True, stuff=None, log=print):
     """B: this head, already at the drawing. T: the other one, whole. Both bmesh, welded."""
     tb, tt = BVHTree.FromBMesh(B), BVHTree.FromBMesh(T); t = np.arange(40) / 40; R = H['rim']; a, b = flat(H['from']), flat(H['want'])
@@ -59,6 +70,8 @@ def reface(B, T, H, uv=True, stuff=None, log=print):
     # laid on the guide: near it at once, then evened out and laid on again so nothing is left bunched up
     for by, times in ((.7, 8), (.9, 8), (1, 6), (1, 2), (1, 0)):
         near = np.array([tb.find_nearest(Vector(p))[0][:] for p in q]); q = q + (near - q) * by; lid = np.min([np.hypot((q[:, 0] - v['at'][0]) / v['half'][0], (q[:, 2] - v['at'][1]) / v['half'][1]) for v in H['want']['eyes']], axis=0); q = even(q, E, .1 + .9 * ss(1.1, 1.35, lid), times, .4)
+    for s in H.get('last', []): # creases left past the corners of the mouth, and the tuck into the cheek
+        for m in (1, -1): d = np.hypot(q[:, 0] - s['at'][0] * m, q[:, 2] - s['at'][1]) / s['r']; w = (1 - ss(.55, 1, d)) * ss(s['from'], s['from'] + .003, q[:, 0] * m); q = even(q, E, w, s['times']); q[:, 1] += s.get('in', 0) * np.exp(-(d / .45) ** 2)
     put(T, q); T.normal_update()
     # this one's own face goes, up to just outside the other's edge
     edge = {v.index for e in T.edges if e.is_boundary for v in e.verts}; g = q[sorted(edge)]; c = np.array(H['centre']); ang = lambda p: (lambda d: np.arctan2(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1])), np.arctan2(d[:, 0], -d[:, 1])))(p - c)
