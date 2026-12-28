@@ -16,9 +16,9 @@ export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<vo
   const n=Math.hypot(steer,throttle);if(n<.02){await drop();return;}if(!stick){const b=(await job.locator('.pt-stick').boundingBox())!;stick={x:b.x+b.width/2,y:b.y+b.height/2};}
   if(!held){await page.mouse.move(stick.x,stick.y);await page.mouse.down();held=true;}const m=Math.min(1,n)**(1/1.22)*.915+.085;await page.mouse.move(stick.x+steer/n*m*46,stick.y-throttle/n*m*46);
  };
- const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let brain=new ScissorAssist(),task='',last=Date.now(),still='',since=last;const said=new Set<string>(),tell=async(b:Beat,l:number)=>{if(!said.has(b+l)){said.add(b+l);await on(b,l);last=Date.now();}};
+ const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let brain=new ScissorAssist(),task='',lag=0,last=Date.now(),still='',since=last;const said=new Set<string>(),tell=async(b:Beat,l:number)=>{if(!said.has(b+l)){said.add(b+l);await on(b,l);last=Date.now();}};
  try{while(Date.now()<end){
-  const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale',0);return;}
+  const s=await read(),now=Date.now(),dt=Math.min(2,(now-last)/1000);/* true time: the driver backs off and thinks again after 2.5 s against something, not after 25 looks */lag+=(dt-lag)*.2;last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale',0);return;}
   const shift=SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,spot=lamp?lampSpot(lamp):BAY;if(s.phase+id!==task){task=s.phase+id;brain=new ScissorAssist();}
   const [x,z,heading,floor,speed,steer]=s.lift.split(',').map(Number);Object.assign(m.pose,{x,z,heading,floor,speed,steer,rise:0});
   if(still!==s.lift+s.aim+s.clamp){still=s.lift+s.aim+s.clamp;since=now;}else if(now-since>30000)throw new Error('Jammed: '+JSON.stringify(s));
@@ -30,8 +30,10 @@ export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<vo
    for(let i=0;i<90;i++){const q=await read();if(q.focus!=='true'||Number(q.lamp)!==id)break;const [pan,tilt]=q.aim.split(',').map(Number);if(Number(q.clamp)>.45)await tell('clamp',id);px+=Math.max(-6,Math.min(6,(a.pan-pan)/.0019*.5));py+=Math.max(-6,Math.min(6,(a.tilt-tilt)/.0019*.5));await page.mouse.move(px,py);await page.waitForTimeout(45);}
    await page.mouse.up();await key(' ',false);await tell('tight',id);last=Date.now();continue;
   }
-  const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,out=brain.next(dt,m,{spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?{x:crew[0],z:crew[1],blocked:!crew[2],ahead:()=>({x:crew[0],z:crew[1]})}:null});if(out.lost)throw new Error('No way: '+JSON.stringify(s));
-  const l=out.input.lift;await key('r',l>.12);await key('f',l<-.12);await push(out.input.steer,out.input.throttle);
+  const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,todo={spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?{x:crew[0],z:crew[1],blocked:!crew[2],ahead:()=>({x:crew[0],z:crew[1]})}:null};let out=brain.next(dt,m,todo);
+  // The way is worked out in one go, however seldom a slow browser lets us look; and what is seen late is driven gently.
+  while(out.thinking)out=brain.next(0,m,todo);if(out.lost)throw new Error('No way: '+JSON.stringify(s));
+  const l=out.input.lift;await key('r',l>.12);await key('f',l<-.12);await push(out.input.steer,out.input.throttle*Math.max(.35,Math.min(1,.4/Math.max(.05,lag))));
   if(Math.abs(speed)>.4)await tell(lamp?'drive':'home',id);if(l>.12)await tell(floor>2?'raise':'lined',id);if(l<-.12)await tell('lower',id);await page.waitForTimeout(25);
  }}finally{await drop().catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});}
  throw new Error('Out of time: '+JSON.stringify(await read()));

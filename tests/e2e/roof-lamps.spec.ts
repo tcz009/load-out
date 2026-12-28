@@ -5,9 +5,9 @@ const KEY='loadout.cherry-picker.roof-lamps.v1',READY={timeout:60000};
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
 const boom=(s:{evaluate:(f:(e:Element)=>string)=>Promise<string>})=>s.evaluate(e=>(e as HTMLElement).dataset.boom!).then(t=>t.split(',').map(Number));
 test('Roof Lamps, shift one by hand: drive in, up to the truss, two lamps, fold down, home, and the show',async({page},info)=>{
- test.setTimeout(480000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-roof-lamps');
+ test.setTimeout(780000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-roof-lamps');
  const s=page.locator('.roof-lamps');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();await s.locator('[data-sl=start]').click();
- await playShift(page,{touch:info.project.name.includes('chromium'),on:async(b,l)=>{
+ await playShift(page,{limit:660000,touch:info.project.name.includes('chromium'),on:async(b,l)=>{
   // Nothing under a thumb is small, and nothing lies on anything else.
   if((b==='seated'||b==='up')&&l===1){const at=await Promise.all([...b==='up'?['[data-pt-hold=tilt-back]','[data-pt-hold=tilt-forward]']:['.sl-clamp'],'.pt-stick','.pt-lift','.pt-mid [data-pt=assist]','.pt-mid [data-pt=creep]','.pt-head [data-pt=exit]'].map(async q=>({q,...(await s.locator(q).boundingBox())!})));for(const a of at){expect(Math.min(a.width,a.height),a.q).toBeGreaterThanOrEqual(43.5);for(const c of at)if(a!==c)expect(a.x+a.width<=c.x+.5||c.x+c.width<=a.x+.5||a.y+a.height<=c.y+.5||c.y+c.height<=a.y+.5||a.q.includes('tilt')&&c.q.includes('tilt'),a.q+' on '+c.q).toBe(true);}}
   if(b==='mark'||b==='finale')await page.screenshot({path:info.outputPath('roof-lamps-'+b+l+'.png')});}});
