@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
+import {JobQuality} from '../render/job-quality';
 import {ChapterVoice} from '../game/chapter-voice';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk,wrists} from '../barrier/section-carry';
@@ -31,7 +32,7 @@ const STILL:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0};
 export class RoofLampsShift{
  readonly root:HTMLElement;
  private save:RoofSave;private motion=new BoomMotion(BAY);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:BoomAssist|null=null;private assistOn=false;
- private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.1,220);private renderer:T.WebGLRenderer;private view:HTMLElement;private venue:RoofVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private crewPaint=paintedMaterial(.78,0);
+ private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.1,220);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:RoofVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private crewPaint=paintedMaterial(.78,0);
  private input:BoomInput=STILL;private holding=false;private pointers=new Set<number>();private seated=false;/** 0 to 1 through the job in hand */private held=0;private tick=0;private lastTurn=-1;private lastAct='';
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;
  private note='';private noteTime=0;private words='';private gauge='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private way:WayMarker;
@@ -50,7 +51,7 @@ export class RoofLampsShift{
   // The two mast buttons of the shared pad slide the boom here.
   for(const [k,sign,name,label] of [['tilt-back','⇤','BOOM IN','Slide the boom in'],['tilt-forward','⇥','BOOM OUT','Slide the boom out']] as const){const b=q('[data-pt-hold='+k+']');b.setAttribute('aria-label',label);b.firstChild!.textContent=sign;b.querySelector('small')!.firstChild!.textContent=name;}
   q('[data-pt=assist]').firstChild!.textContent='Crew does it';
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('roof-lamps',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new RoofVenue(this.scene,art);this.scene.add(rig.root);
   for(const a of [this.crosserActor,this.guideActor])this.scene.add(a.root);
   const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.scene.add(this.carried);
@@ -209,7 +210,7 @@ export class RoofLampsShift{
   else card.innerHTML='<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+s.name+'</h3><p>'+s.brief+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
  }
  // ---- Picture --------------------------------------------------------------
- private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);}
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private shot():Shot{
   const p=this.motion.pose,tall=this.camera.aspect<.8,o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},look=this.controls.look;
   if(this.save.phase==='result'){
@@ -282,10 +283,10 @@ export class RoofLampsShift{
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   if(this.held!==this.lastTurn){this.lastTurn=this.held;this.root.querySelector<SVGElement>('.sl-turn')!.style.strokeDashoffset=String(100-this.held*100);}
   if((this.publish-=total)<=0){this.publish=.05;const d=this.root.dataset;d.boom=[p.x,p.z,p.heading,p.speed,p.steer,p.slew,p.raise,p.reach].map(n=>n.toFixed(3)).join(',');d.basket=[b.x,b.floor,b.z,b.heading,b.r].map(n=>n.toFixed(3)).join(',');d.aim=this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'';d.lamp=String(l?.id??0);d.miss=(this.hand?.miss??0).toFixed(3);d.held=this.held.toFixed(2);d.tally=[this.save.tally.bumps,this.save.tally.touches,this.save.tally.cuts,Math.round(this.save.tally.time)].join(',');d.crew=c?[c.x,c.z,c.walking?1:0].map(n=>n.toFixed(2)).join(','):'';d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}}
-  this.frame(total);this.pointer();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
+  this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.rig.dispose();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
-  this.carried.removeFromParent();this.venue.dispose();this.crew.dispose();this.others.dispose();this.crewPaint.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.carried.removeFromParent();this.venue.dispose();this.crew.dispose();this.others.dispose();this.crewPaint.dispose();this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

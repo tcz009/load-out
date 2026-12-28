@@ -7,21 +7,21 @@ import {BAY,SHIFTS,guideSolid,lampById,solidsOf} from '../../src/boom/boom-plan'
 export type Beat='drive'|'parked'|'raise'|'up'|'seated'|'act'|'mark'|'done'|'lower'|'home'|'finale';
 /** Two thumbs on a phone, or a mouse and the keyboard where a browser cannot be sent real touches. */
 export class Thumbs{
- private cdp:CDPSession|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;
+ private cdp:Promise<CDPSession>|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;
  constructor(private page:Page,private touch:boolean){}
  private async at(sel:string){let b=this.box.get(sel);if(!b){b=(await this.page.locator('.roof-lamps '+sel).boundingBox())??undefined;if(!b)throw Error('Not on screen: '+sel);this.box.set(sel,b);}return b;}
  /** After the layout changes, look again. */
  forget(){this.box.clear();}
  private async finger(id:number,to:{x:number;y:number}|null){
-  this.cdp??=await this.page.context().newCDPSession(this.page);const was=this.down.has(id);if(!to&&!was)return;if(to)this.down.set(id,to);else this.down.delete(id);
-  await this.cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type:to&&!was?'touchStart':this.down.size?'touchMove':'touchEnd',touchPoints:[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12}))});
+  const cdp=await(this.cdp??=this.page.context().newCDPSession(this.page)),was=this.down.has(id);if(!to&&!was)return;if(to)this.down.set(id,to);else this.down.delete(id);
+  await cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type:to&&!was?'touchStart':this.down.size?'touchMove':'touchEnd',touchPoints:[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12}))});
  }
  private async key(k:string,on:boolean){if(on===this.keys.has(k))return;if(on){this.keys.add(k);await this.page.keyboard.down(k);}else{this.keys.delete(k);await this.page.keyboard.up(k);}}
  /** A key can only be on or off, so a gentle push is a quick tap. */
  private pulse=(v:number)=>Math.abs(v)>.55||Math.abs(v)>.03&&Date.now()%240<240*Math.min(1,Math.abs(v)*1.5);
  async stick(steer:number,throttle:number){
   const n=Math.hypot(steer,throttle),b=await this.at('.pt-stick'),c={x:b.x+b.width/2,y:b.y+b.height/2};if(n<.02){if(this.touch)await this.finger(1,null);else if(this.mouse==='stick')await this.drop();return;}
-  const m=Math.min(1,n)**(1/1.22)*.915+.085,to={x:c.x+steer/n*m*46,y:c.y-throttle/n*m*46};if(this.touch){if(!this.down.has(1))await this.finger(1,c);await this.finger(1,to);}else await this.take('stick',c,to);
+  const m=Math.min(1,n)**(1/1.22)*.915+.085,to={x:c.x+steer/n*m*46,y:c.y-throttle/n*m*46};if(this.touch){const first=this.down.has(1)?null:this.finger(1,c);await Promise.all([first,this.finger(1,to)]);}else await this.take('stick',c,to);
  }
  private async drop(){if(this.mouse){this.mouse='';await this.page.mouse.up();}}
  /** The one mouse holds the stick or the lever, never both. */
@@ -69,10 +69,13 @@ export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:
   }
   const post=(park??shift.parks[shift.from[shift.from.length-1]]).guide,todo={park,lamp,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,act:null,shift,solids:[...solidsOf(shift),guideSolid(post)],crosser:cross};let out=brain.next(dt,m,todo);
   // The way is worked out in one go, however seldom a slow browser lets us look.
-  while(out.thinking)out=brain.next(0,m,todo);if(out.lost)throw new Error('No way: '+JSON.stringify(s));
-  const i=out.input,high=s.up==='true',ease=high?Math.max(.12,Math.min(1,.15/lag)):Math.max(.35,Math.min(1,.4/lag));let a=high?i.sway*ease:i.steer,f=(high?i.push:i.throttle)*ease,l=i.lift*ease;
+  while(out.thinking)out=brain.next(0,m,todo);
+  // Tired of shuffling is not the same as no way: only a fresh look from here that finds none is a fault.
+  if(out.lost){brain=new BoomAssist(2.5);out=brain.next(0,m,todo);while(out.thinking)out=brain.next(0,m,todo);}if(out.lost)throw new Error('No way: '+JSON.stringify(s));
+  const i=out.input,high=s.up==='true',ease=high?Math.max(.12,Math.min(1,.15/lag)):Math.max(.35,Math.min(1,.4/lag));let a=high?i.sway*ease:i.steer,f=(high?i.push:i.throttle)*ease,l=i.lift*(lamp?ease:1);
   // What is seen late is done gently; and one mouse does the bigger of the two moves first.
-  if(high&&!o.touch&&hands.slow&&Math.abs(l)>.02&&Math.hypot(a,f)>.02){if(Math.abs(l)>=Math.hypot(a,f))a=f=0;else l=0;}await hands.lift(l);await hands.reach(i.reach);await hands.stick(a,f);
+  if(high&&!o.touch&&hands.slow&&Math.abs(l)>.02&&Math.hypot(a,f)>.02){if(Math.abs(l)>=Math.hypot(a,f))a=f=0;else l=0;}// Each touch waits for a picture, so all fingers of one look go off together.
+  if(o.touch)await Promise.all([hands.lift(l),hands.reach(i.reach),hands.stick(a,f)]);else{await hands.lift(l);await hands.reach(i.reach);await hands.stick(a,f);}
   if(Math.abs(speed)>.8)await tell(lamp?'drive':'home',id);if(lamp&&i.lift>.12)await tell(floor>3.4?'up':high?'raise':'parked',id);if(i.lift<-.12&&high&&!lamp)await tell('lower',id);await page.waitForTimeout(22);
  }}finally{await hands.letGo().catch(()=>{});}
  throw new Error('Out of time: '+JSON.stringify(await read()));

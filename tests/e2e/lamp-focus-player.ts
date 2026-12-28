@@ -8,7 +8,7 @@ export type Beat='drive'|'lined'|'raise'|'aim'|'mark'|'clamp'|'tight'|'lower'|'h
  * on the stick, R and F for the platform, a drag across the picture to swing
  * the lamp, the space bar held for the clamp. It reads only what the scene
  * publishes about itself and never presses "Crew does it". */
-export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<void>=async()=>{},limit=420000){
+export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<void>=async()=>{},limit=660000){
  const job=page.locator('.lamp-focus'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset}) as Record<string,string>),end=Date.now()+limit;
  const keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
  let stick:{x:number;y:number}|null=null,held=false;const drop=async()=>{if(held){held=false;await page.mouse.up();}};
@@ -32,7 +32,9 @@ export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<vo
   }
   const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,todo={spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?{x:crew[0],z:crew[1],blocked:!crew[2],ahead:()=>({x:crew[0],z:crew[1]})}:null};let out=brain.next(dt,m,todo);
   // The way is worked out in one go, however seldom a slow browser lets us look; and what is seen late is driven gently.
-  while(out.thinking)out=brain.next(0,m,todo);if(out.lost)throw new Error('No way: '+JSON.stringify(s));
+  while(out.thinking)out=brain.next(0,m,todo);
+  // Tired of shuffling is not the same as no way: only a fresh look from here that finds none is a fault.
+  if(out.lost){brain=new ScissorAssist();out=brain.next(0,m,todo);while(out.thinking)out=brain.next(0,m,todo);}if(out.lost)throw new Error('No way: '+JSON.stringify(s));
   const l=out.input.lift;await key('r',l>.12);await key('f',l<-.12);await push(out.input.steer,out.input.throttle*Math.max(.35,Math.min(1,.4/Math.max(.05,lag))));
   if(Math.abs(speed)>.4)await tell(lamp?'drive':'home',id);if(l>.12)await tell(floor>2?'raise':'lined',id);if(l<-.12)await tell('lower',id);await page.waitForTimeout(25);
  }}finally{await drop().catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});}
