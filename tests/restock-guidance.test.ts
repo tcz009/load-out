@@ -32,7 +32,7 @@ function delivery(z=1.24,height=.236){
   controls:hands.controls,creep:false,
   motion,camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',liftY:.139,solids:[],pallets:[],stageIndex:0,
   cargo:{x:0,z:-.905,y:.139,yaw:Math.PI},room:{stores:{truck:{}},pallets:{},jobs:{one:{picked:true}}},job:'one',
-  renderer:{render(){}},audio:{playYard(){}},publish(){}
+  renderer:{render(){}},audio:{playYard(){}},chat:{at(){}},publish(){}
  });
  shift.phaseTo('pickup','Line up');
  const tick=(frames=1)=>{for(let i=0;i<frames;i++)shift.update(1/60)};

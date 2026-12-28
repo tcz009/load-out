@@ -80,7 +80,7 @@ export class ForkliftMotion{
  terrain:Terrain|null=null;
  /** Height and lean at this moment. */
  lie:Lie=LEVEL;
- constructor(x:number,z:number,heading:number,readonly cargo:CargoProfile=PIT_CARGO,readonly chassis:Chassis=F25_CHASSIS){this.pose={x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0};}
+ constructor(x:number,z:number,heading:number,/** What it is picking up. Change it only with nothing on the forks. */public cargo:CargoProfile=PIT_CARGO,readonly chassis:Chassis=F25_CHASSIS){this.pose={x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0};}
  save():ForkliftSave{return {pose:{...this.pose},hold:{...this.hold},carrying:this.carrying,trimmed:this.trimmed};}
  /** Back as it stood, at rest and with the wheels straight. */
  restore(s:ForkliftSave){this.pose={...s.pose,speed:0,steer:0,roll:0};this.hold={...s.hold};this.carrying=s.carrying;this.trimmed=!!s.trimmed;this.bump=null;this.settle();}

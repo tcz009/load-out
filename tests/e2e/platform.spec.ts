@@ -232,6 +232,7 @@ test.describe('platform, accessibility and offline', () => {
 
 
   test('one V3 Jim stands beside the truck, gestures and wears the chosen crew kit', async ({ page }) => {
+    test.setTimeout(180_000);
     await startFirstLevel(page);
     const jim = () => page.evaluate(() => {
       const root = (window as any).__loadout.scene.gafferRig.root;
@@ -248,7 +249,8 @@ test.describe('platform, accessibility and offline', () => {
     const start = await jim();
     expect(start.drawn.every((name) => name.startsWith('Jim_'))).toBe(true);
     expect(start.kits).toEqual([]);
-    await expect.poll(async () => (await jim()).handY, { timeout: 15_000 }).toBeLessThan(0.4);
+    // His opening gesture is 2.5 s of game time, which GitHub's Chromium stretches past 20 s at 2 to 3 pictures a second.
+    await expect.poll(async () => (await jim()).handY, { timeout: 60_000 }).toBeLessThan(0.4);
     // Watched on every drawn frame: a slow machine can draw the whole wave between two outside checks.
     await page.evaluate(() => {
       const rig = (window as any).__loadout.scene.gafferRig, hand = rig.root.getObjectByName('handR');

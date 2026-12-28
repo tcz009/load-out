@@ -41,7 +41,7 @@ describe('Jim and his forklift', () => {
     await vi.waitFor(() => expect(drive.root.visible).toBe(true), { timeout: 8000 });
     const model = rig.root.getObjectByName('jim_v3')!, at = (name: string) => model.getObjectByName(name)!.getWorldPosition(new THREE.Vector3());
     const seen = new Set<string>(), last = new Map<string, THREE.Vector3>(), jump = new Map<string, number>(), planted = new Map<string, THREE.Vector3>();
-    let time = 0, slip = 0, hat = 0, hands = 0;
+    let time = 0, slip = 0, hat = 0, hands = 0, lowest = 9;
     for (let i = 0; i < 60 * 90 && drive.stage !== 'done'; i += 1) {
       time += 1 / 60;
       drive.update(rig, 1 / 60, false, true);
@@ -52,6 +52,10 @@ describe('Jim and his forklift', () => {
         const now = at(bone);
         if (last.has(bone)) jump.set(bone, Math.max(jump.get(bone) ?? 0, now.distanceTo(last.get(bone)!)));
         last.set(bone, now);
+      }
+      if (drive.stage.startsWith('climbing')) { // holding the back post, his fist stays above the hood it stands on
+        const knuckles = drive.root.worldToLocal(at('middle1R'));
+        if (knuckles.y > 1.1 && knuckles.z < -0.44 && Math.abs(knuckles.x) < 0.54) lowest = Math.min(lowest, knuckles.y);
       }
       if (drive.stage === 'driving') {
         const inCab = (name: string) => drive.root.worldToLocal(at(name));
@@ -64,6 +68,8 @@ describe('Jim and his forklift', () => {
     expect([...seen]).toEqual(['waiting', 'turning out', 'walking out', 'climbing up', 'driving', 'climbing down', 'turning back', 'walking back', 'done']);
     expect(Math.hypot(rig.root.position.x - spot.x, rig.root.position.z - spot.z)).toBeLessThan(0.01);
     expect(slip).toBeLessThan(0.002);
+    expect(lowest).toBeGreaterThan(1.29); // the hood ends at 1.23, and there is half a fist below his knuckles
+    expect(lowest).toBeLessThan(1.4); // he does hold the post
     expect(hat).toBeLessThan(1.72); // the head joint; his hat is 0.46 above it and the roof is at 2.19
     expect(hands).toBeLessThan(0.33);
     // 3.5 m/s is 58 mm a frame; a dropped or snapped joint would show far above that.

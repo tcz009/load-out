@@ -16752,6 +16752,178 @@
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/fork-extensions-stored.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-saloon",
+      "displayName": "VIP saloon",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings two VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "Original luxury saloon with dark glass and a rear door that opens at the kerb.",
+      "model": {
+        "physicalDimensions": "2.23 × 1.49 × 5.40 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and opens the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "14269 triangles, 6 draw calls, 330968 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-saloon.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-limo",
+      "displayName": "Stretch limousine",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings four VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "The VIP saloon with a longer middle, sharing its lamps, wheels, doors and trim.",
+      "model": {
+        "physicalDimensions": "2.23 × 1.50 × 9.00 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and opens the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "15325 triangles, 6 draw calls, 363892 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-limo.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-minibus",
+      "displayName": "Blacked-out minibus",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings five VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "Black minibus with blacked-out windows and a sliding side door.",
+      "model": {
+        "physicalDimensions": "2.55 × 2.71 × 6.31 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and slides the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorSlide, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "16746 triangles, 6 draw calls, 396076 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-minibus.glb"
+    },
+    {
+      "id": "model.equipment.festival-litter",
+      "displayName": "Festival litter set",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 131072,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "What guests drop and the cleaning crew clears.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "litter"
+      ],
+      "notes": "Eight small shapes drawn as shared instances, one draw each.",
+      "model": {
+        "physicalDimensions": "Cups, plate, tray, bottle, can and napkin at true size, up to 0.23 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of each piece.",
+        "origin": "Ground, under the middle of each piece.",
+        "animations": "None.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "litter-cup, litter-cup-tipped, litter-cup-crushed, litter-plate, litter-tray, litter-bottle, litter-can, litter-napkin",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "1455 triangles, 8 draw calls, 68048 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-litter.glb"
     }
   ]
 }

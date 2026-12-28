@@ -14,6 +14,8 @@ import { HELP_VIDEOS } from '../ui/help-videos';
 import { CREATIVE_VOICE_PLAN } from '../game/creative-voice';
 import { ACTIVE_CUE, PHASE_CAPTION } from '../touring/tour-day-voice';
 import { LEGACY_MUSIC_TRACKS } from '../game/audio-music';
+import { CREW_SPEAKERS, CREW_VOICE_LINES, crewLabel, type CrewSpeakerId } from '../game/crew-speakers';
+import { crewLineUses } from '../game/crew-chat';
 import factsJson from './media-facts.generated.json';
 
 /**
@@ -23,7 +25,7 @@ import factsJson from './media-facts.generated.json';
  * hardware run. The snapshot records actual file metadata where available.
  * Music is metadata only. This module neither creates nor plays audio.
  */
-export type MediaCategory = 'Sound effects' | 'Gaffer voices' | 'Gaffer videos' | 'Films' | 'Music metadata';
+export type MediaCategory = 'Sound effects' | 'Gaffer voices' | 'Crew voices' | 'Gaffer videos' | 'Films' | 'Music metadata';
 export type MediaStatus =
   | 'Wired' | 'Optional' | 'Catalogue only' | 'Registered · unverified'
   | 'Legacy · inactive' | 'Guide' | 'Concept' | 'Fallback'
@@ -125,6 +127,21 @@ const voiceRows: MediaRecord[] = packs.flatMap(p => p.data.map(c => {
     related:refs([p.path,'src/game/audio.ts · ALL_GAFFER_CUES','public/audio/audio-manifest.json'],audit?['src/ui/cue-audit.ts']:[],hooks),
   },takes);
 }));
+/** Everybody but Jim: who, their words and every place they say them. */
+const crewRows: MediaRecord[] = Object.entries(CREW_VOICE_LINES).map(([id, line]) => {
+  const speaker = line.person as CrewSpeakerId, uses = crewLineUses(id);
+  const row = {
+    id: 'crew-voice:' + id,
+    title: (CREW_SPEAKERS[speaker].name || CREW_SPEAKERS[speaker].role) + ' · ' + id.slice(line.person.length + 1).replace(/-/g, ' '),
+    category: 'Crew voices' as const,
+    description: `${crewLabel(speaker)} · “${line.words}” · ${line.file ? duration(line.seconds ?? undefined) : 'not recorded yet, caption only'}. ${uses.length ? 'Used in: ' + uses.join(', ') + '.' : 'Not used anywhere yet.'} Optional chat, never over Jim.`,
+    related: ['src/game/audio-data/crew-voices.json · ' + id, 'src/game/crew-chat.ts · CREW_PLACES', 'npm run crew-voices:import'],
+  };
+  const status: MediaStatus = !uses.length ? 'Catalogue only' : line.file ? 'Optional' : 'Text only';
+  return line.file
+    ? withFiles({ ...row, status }, [variant('public/audio/packs/crew/' + line.file, 'Crew recording', line.seconds ?? undefined)])
+    : { ...row, status, source: 'src/game/audio-data/crew-voices.json' };
+});
 // The retained local Pocket recordings are not Jim's approved replacement pack.
 // Current AudioEngine degrades missing registered takes to text-only, rather
 // than substituting a legacy recording. The old class is exported but no active
@@ -238,7 +255,7 @@ const legacyMusicRows=legacyMusicNames.map(file=>{
     related:['src/game/audio-music.ts · LEGACY_MUSIC_TRACKS','public/audio/audio-manifest.json'],
   },[variant('public/audio/music/'+file,'Legacy track metadata',undefined,false)]);
 });
-const rows=[...yardRows,...spotRows,...synthRows,...voiceRows,...followspotRows,...legacyRows,...textOnlyRows,...reactionRows,...archivedReactions,...filmRows,...musicRows,...legacyMusicRows];
+const rows=[...yardRows,...spotRows,...synthRows,...voiceRows,...crewRows,...followspotRows,...legacyRows,...textOnlyRows,...reactionRows,...archivedReactions,...filmRows,...musicRows,...legacyMusicRows];
 /** Catch newly discovered files without inferring an unsupported gameplay role. */
 const indexed = new Set(rows.flatMap(row=>row.mediaFiles??[]));
 const unclassified=Object.keys(facts.files).filter(file=>!indexed.has(file)).map(file=>withFiles({
@@ -254,6 +271,8 @@ export const MEDIA_SUMMARY = Object.freeze({
   logicalRows:MEDIA_INDEX.length,
   jimEvents:voiceRows.length,
   jimTakes:voiceRows.flatMap(row=>row.mediaFiles??[]).length,
+  crewLines:crewRows.length,
+  crewClips:crewRows.flatMap(row=>row.mediaFiles??[]).length,
   followspotTakes:followspotRows.length,
   legacyPocketClips:legacyRows.length,
   yardSamples:yardRows.length,

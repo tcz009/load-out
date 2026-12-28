@@ -7,6 +7,7 @@ import {woodland} from '../render/event-scenery';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {pedestrianRoute,pedestrianRouteLength,pedestrianRoutePoint,pedestrianClear,type PedestrianSolid,type PedestrianPoint} from '../render/pedestrian-nav';
 import type {AudioEngine} from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {SupportCompletionRun} from './support-completions';
 import {CAR_PARK_CREW,CAR_PARK_TASKS,carParkOperationKeys,createCarParkCrewBoard,type CarParkCrewSlot} from './car-park-crew-board';
 import type {OperationLease,PhysicalManagerBoard,PhysicalOwner,WorkLease} from '../living-festival/physical-manager';
@@ -60,6 +61,7 @@ export class CarParkShift{
  private actionSignature='';
  private view:Look='follow';
  private dead=false;
+ private readonly chat:CrewChat<'car-park'>;
  private sound:ReturnType<AudioEngine['startYardLoop']>|null=null;
  private placing:{id:string;start:T.Vector3;end:Pose;u:number}|null=null;
  private activeMotion:string|null=null;
@@ -84,6 +86,7 @@ export class CarParkShift{
   this.site.actors[0].root.position.set(-6,0,5.8);this.security.actors[0].root.position.set(-2.8,0,.75);this.security.actors[0].root.rotation.y=Math.PI;
   for(const a of this.visitors.actors)a.root.visible=false;
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
+  this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:car-park',runId:globalThis.crypto?.randomUUID?.()??'car-park-'+Date.now()+'-'+Math.random()}){
@@ -169,6 +172,7 @@ export class CarParkShift{
    delete this.packageLeases.gate;this.focus.set(0,0,1);this.completionRun.finish(this.onComplete);
   }
   this.phase=p;this.busy=false;this.note=note;this.actionU=0;this.syncKit();this.syncJoints();this.publish();
+  if(p==='check')this.chat.at('cars',()=>this.phase==='check');else if(p==='enter')this.chat.at('gate',()=>this.phase==='enter'||this.phase==='park');else if(p==='complete')this.chat.at('empty');
  }
  private rollbackCrewOrder(){
   const active=this.activeCrewOrder;if(!active)return;this.activeCrewOrder=null;
@@ -344,5 +348,5 @@ export class CarParkShift{
   this.cameraEye.lerp(eye,Math.min(1,d*4));this.camera.position.copy(this.cameraEye);this.camera.lookAt(target);this.camera.fov=this.view==='yard'?53:top?47:portrait?58:49;this.camera.updateProjectionMatrix();this.renderer.render(this.scene,this.camera);
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
