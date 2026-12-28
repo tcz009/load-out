@@ -75,9 +75,9 @@ export function createFieldLife(warm=FIELD_WARM):LivingState{
  }
  const goals:Cell[]=[];for(const z of [18,17,16,15,14,13])goals.push({x:29,z},{x:27,z});
  s.vip={road:FIELD_ROAD,plans:rides(),goals:goals.slice(0,VIP_PEOPLE),area:'VIP bar',facing:Math.PI/2,people:[]};
- // The village has been busy since the doors opened, so there is a mess to clear.
- for(let i=0;i<80;i++){const n=random(4600+i*13),d=destinations[[0,1,2,3,7,8,10,0,1,3][i%10]],cell={x:d.cell.x+n%3-1,z:d.cell.z-Math.floor(n/3)%3};if(!blocked.has(cellKey(cell)))dropNear(s,cell,i%3?'food':'rest',i);}
  for(let i=0;i<warm*4;i++)stepLiving(s);
+ // The village has been busy since the doors opened. The mess is down when the player first looks, so they see it being cleared.
+ for(let i=0;i<72;i++){const n=random(4600+i*13),d=destinations[[7,10,8,0,10,7,3,1,10,2][i%10]],cell={x:d.cell.x+n%5-2,z:d.cell.z+Math.floor(n/5)%5-2};if(!blocked.has(cellKey(cell)))dropNear(s,cell,'food',i);}
  return s;
 }
 /** Every car has gone or parked and its guests are inside. */
