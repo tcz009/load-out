@@ -11,6 +11,11 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Two water points stand just outside the fence, each in its own small square.
 - On site: a straight row of toilets on grass, Heras in blocks with green cloth, a hand cleaning stand by the way in, and an attendant in hi-vis with a bucket and bags.
 
+## Who does what
+Confirmed by the owner on 28 December 2026: the toilet company's own crew put the toilets in place, then site crew do the rest.
+- **Toilet crew** (steps 1 to 4): the player is on the forklift. They have their own work clothes, so the change of crew is plain to see. **GUESS: the urinals are the toilet crew's too.**
+- **Site crew** (steps 5 to 8): the toilet crew pull out, the forklift leaves the compound, and the player carries on with the Heras.
+
 ## The shift, in player terms
 1. Open the drawing and see the marks on the grass: rows, door side, accessible ends, way in.
 2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. They are driven in by forklift, one on the forks at a time (confirmed by the owner on 28 December 2026).
@@ -41,4 +46,4 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Later link: the festival cleaners and visitors can use the finished compound.
 
 ## Question for the owner
-1. Who does this job: site crew, or the toilet company's own crew?
+1. Who connects the water: site crew, or a plumber?
