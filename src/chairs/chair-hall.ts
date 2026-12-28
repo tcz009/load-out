@@ -12,6 +12,7 @@ import {buildDrumsheds} from '../truss/drumsheds-art';
 import {blueprintKitAsset} from '../truss/kit-bench';
 import {roomSurfaceMaterial} from '../truss/room-environment-art';
 import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,FIXTURES,HALL,HEAP,STAGE,SWITCH,bayOf,crewOf,setSpotsOf,spotsOf,type Point,type Pose} from './chair-plan';
+import {Hold,offTube} from './chair-grip';
 import {BROOM,TROLLEY,ahead,type Chair,type ChairJob} from './chair-job';
 /** The hall for Chair Clear-up, drawn from the job's own plain object. One new
  * model, the chair; everything else is approved kit. Chairs are one instanced
@@ -107,7 +108,9 @@ export class ChairHall{
    const i=j.hands.indexOf(c),a=j.aim,p=j.aimPose();if(!a||!p||i<0){this.carry(h.me,Math.max(0,i),out,Math.sin(time*9)*.006);return 'you'+i;}
    const o=j.off(),n=a.kind==='stack'?j.stackAt(a.to)?.items.length??0:0,hang=.17*(1-Math.max(0,a.drop)),lean=n?this.top(j,a.to):{x:0,z:0},k=a.kind==='row'?j.hands.length-1-i:0;
    if(k){this.carry(h.me,0,out);return 'you-under';}
-   out.at.set(p.x+lean.x+o.x+Math.sin(p.yaw)*(n+i)*CHAIR.on,(n+(a.kind==='row'?0:i))*CHAIR.up+hang,p.z+lean.z+o.z+Math.cos(p.yaw)*(n+i)*CHAIR.on);out.q.setFromAxisAngle(UP,p.yaw);return 'aim';
+   out.at.set(p.x+lean.x+o.x+Math.sin(p.yaw)*(n+i)*CHAIR.on,(n+(a.kind==='row'?0:i))*CHAIR.up+hang,p.z+lean.z+o.z+Math.cos(p.yaw)*(n+i)*CHAIR.on);out.q.setFromAxisAngle(UP,p.yaw);
+   // It goes across as fast as the person does, so it never leaves their hands.
+   const near=ease(Math.max(a.near??1,a.drop));if(near<1){const f=this.from0;this.carry(h.me,i,f);out.at.lerpVectors(f.at,out.at.clone(),near);out.q.slerpQuaternions(f.q,out.q.clone(),near);}return 'aim';
   }
   if(c.at==='crew-0'||c.at==='crew-1'){this.carry(h.crew[c.at==='crew-0'?0:1],0,out);return c.at;}
   if(c.at==='stack'){
@@ -119,7 +122,7 @@ export class ChairHall{
  }
  /** Where the top chair of a stack has crept to, in the hall. */
  private top(j:ChairJob,slot:string):Point{const s=j.stackAt(slot),p=j.poseOf(slot);if(!s)return {x:0,z:0};let x=0,z=0;for(const i of s.items){x+=i.dx;z+=i.dz;}const c=Math.cos(p.yaw),n=Math.sin(p.yaw);return {x:x*c+z*n,z:-x*n+z*c};}
- private offer='';private spot={at:V(0,0,0),q:new T.Quaternion()};private m=new T.Matrix4();private one=V(1,1,1);private tint=new T.Color();
+ private from0={at:V(0,0,0),q:new T.Quaternion()};private offer='';private spot={at:V(0,0,0),q:new T.Quaternion()};private m=new T.Matrix4();private one=V(1,1,1);private tint=new T.Color();
  private drawChairs(dt:number,j:ChairJob,time:number){
   const o=j.offer();this.offer=o?.id??'';
   j.h.chairs.forEach((c,i)=>{
@@ -131,6 +134,8 @@ export class ChairHall{
    this.tint.setScalar(!j.aim?1:c.at==='you'?1.45:.72);this.chairs.setColorAt(i,this.tint);
   });this.chairs.instanceMatrix.needsUpdate=true;if(this.chairs.instanceColor)this.chairs.instanceColor.needsUpdate=true;
  }
+ /** For the checks: how far each wrist is from the tube it is on, and how long that arm is, for everybody with a chair in hand. */
+ grips(j:ChairJob){const out:{who:string;gap:number;arm:number}[]=[],check=(who:string,a:CrewActor,id:number)=>{const l=this.looks[id-1];a.root.updateMatrixWorld(true);if(l)a.hands.forEach((g,k)=>out.push({who,gap:offTube(a.root.localToWorld(g.position.clone()).sub(l.at).applyQuaternion(l.q.clone().invert())),arm:a.shoulders[k].distanceTo(g.position)}));},c=j.aim?.kind==='row'?j.hands.at(-1):j.hands[0];if(c)check('you',this.player,c.id);j.h.crew.forEach((m,i)=>{if(m.hand)check('crew-'+i,this.mates[i],m.hand);});return out;}
  /** Where a chair is drawn at this moment. */
  seat(id:number){return this.looks[id-1]?.at;}
  // ---- rubbish
@@ -148,26 +153,29 @@ export class ChairHall{
   for(const [k,m] of this.bits){m.count=n.get(k)??0;m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;}
  }
  // ---- people
+ private mine=new Hold();private theirs=[new Hold(),new Hold()];
  private local(a:CrewActor,p:T.Vector3){const y=a.root.rotation.y,c=Math.cos(y),n=Math.sin(y),q=p.clone().sub(a.root.position);return V(q.x*c-q.z*n,q.y,q.x*n+q.z*c);}
  private stand(a:CrewActor,p:Pose){a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.yaw;}
  private people(dt:number,j:ChairJob,time:number){
   const h=j.h;this.on=crewOf(h.stage,j.shift,j.o);for(const t of ['chairs','cleaners'] as const)this.teams[t].forEach((m,i)=>m.root.visible=t===this.on&&i<=h.crew.length);
   const a=this.player,o=j.offer();this.gait.dt=dt;this.stand(a,h.me);this.work+=((j.held>0?1:0)-this.work)*Math.min(1,dt*10);
   const n=j.hands.length,aim=j.aim;let hands:T.Vector3[]|undefined,crouch=0,lean=0;
-  if(n){
-   const c=j.hands[0],at=this.looks[c.id-1]?.at??V(h.me.x,1,h.me.z),t=this.local(a,at),far=Math.min(.62,Math.max(.3,t.z-.2)),y=clamp(at.y+CHAIR.seat-.02,.5,1.62);hands=[V(clamp(t.x,-.2,.2)-.24,y,far),V(clamp(t.x,-.2,.2)+.24,y,far)];lean=aim?clamp((far-.42)*.9,0,.2):0;crouch=aim&&y<.75?.35:0;
+  let grab=1;const look=(id:number)=>this.looks[id-1],mine=this.mine,held=(id:number,take=1)=>{const l=look(id);if(!l)return;hands=mine.hold(dt,a,l.at,l.q,take);grab=take;lean=mine.lean;crouch=mine.crouch;};
+  if(n){held((aim?.kind==='row'?j.hands.at(-1)!:j.hands[0]).id);
   }else if(h.push==='trolley'){hands=[V(-.3,1.1,.5),V(.3,1.1,.5)];lean=.1+clamp(Math.abs(j.speed)*.03,0,.08);}
   else if(h.push==='bin'){hands=[V(-.17,.98,.42),V(.17,.98,.42)];lean=.06;}
   else if(h.broom){const s=Math.sin(time*7)*.02*clamp(j.speed+1,0,1);hands=[V(-.07,1.18,.27+s),V(.1,.84,.46+s)];lean=.05;}
   else if(o&&this.work>.02){
    const w=this.work;if(o.id==='litter'){const s=this.litterSpot(j,o.of as number);if(s){const t=this.local(a,s),low=s.y<.1;hands=[V(-.26,low?.6:.72,.1),V(clamp(t.x,-.1,.3),low?.2:t.y+.08,clamp(t.z,.3,low?.5:.7))];lean=(low?.28:.22)*w;crouch=(low?1:.25)*w;}}
-   else if(o.id==='lift'||o.id==='two'){const c=j.chair(o.of as number),t=this.local(a,V(c.x,CHAIR.seat,c.z));hands=[V(t.x-.22,.5,Math.min(.6,t.z-.1)),V(t.x+.22,.5,Math.min(.6,t.z-.1))];lean=.24*w;crouch=.45*w;}
+   else if(o.id==='lift'||o.id==='two')held(o.of as number,w);
    else if(o.id==='tip'){hands=[V(-.16,1.12+.18*j.held,.5),V(.16,1.12+.18*j.held,.5)];}
    else if(o.id==='curtain'){const s=(j.held-.5)*.5;hands=[V(-.1+s,1.35,.42),V(.12+s,1.2,.42)];}
    else if(o.id==='switch')hands=[V(-.24,.86,.08),V(.12,1.32,.5)];else if(o.id==='square'){hands=[V(-.3,.9,.55),V(.3,.9,.55)];lean=.1;}else if(o.id==='shovel'){hands=[V(-.15,.5,.5),V(.2,.62,.42)];crouch=.7*w;lean=.2;}
   }else if(h.sack)hands=[V(-.3,.8,.16),V(.24,.84,.04)];
-  this.gait.pose(a,crouch,hands?1:0,.95,hands,lean);
-  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);if(c.hand)this.gait.pose(m,0,1,.95,[V(-.24,CARRY.y+CHAIR.seat,.36),V(.24,CARRY.y+CHAIR.seat,.36)],0);else this.gait.pose(m,0,0,.95,undefined,0);});
+  // Just let go: the hands come off the chair, they do not jump away from it.
+  if(!hands){const off=mine.let(dt);if(off){hands=off;grab=mine.on;lean=mine.lean;crouch=mine.crouch;}}
+  this.gait.pose(a,crouch,hands?grab:0,.95,hands,lean);
+  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
   // The sack hangs from the left hand, and goes up over the bin to be emptied.
   const full=h.sack/8;this.sack.visible=h.stage==='litter'&&h.sack>0;if(this.sack.visible){const w=a.hands[0].position.x<a.hands[1].position.x?a.hands[0]:a.hands[1],q=a.root.localToWorld(w.position.clone());if(o?.id==='tip'&&j.held>0){const t=V(h.bin.x,1.5,h.bin.z);q.lerp(t,ease(j.held*1.3));}this.sack.position.copy(q);this.sack.rotation.set(o?.id==='tip'?ease(j.held*1.4)*2.4:0,h.me.yaw,0);this.sack.scale.set(.62+.75*full,.7+.62*full,.62+.75*full);}
  }
@@ -175,7 +183,7 @@ export class ChairHall{
  sync(dt:number,j:ChairJob,time:number,still:boolean,active:boolean){
   const h=j.h;this.trolley.position.set(h.trolley.x,0,h.trolley.z);this.trolley.rotation.y=h.trolley.yaw;this.bin.position.set(h.bin.x,0,h.bin.z);this.bin.rotation.y=h.bin.yaw;const back=h.push==='bin'?-.34:0;this.binTilt.rotation.x+=(back-this.binTilt.rotation.x)*Math.min(1,dt*8);
   this.pulled+=((h.open?1:this.offer==='curtain'?j.held*.6:0)-this.pulled)*Math.min(1,dt*7);this.slide.scale.z=1-.76*this.pulled;
-  this.people(dt,j,time);this.drawChairs(dt,j,time);this.drawLitter(dt,j,time,still);
+  this.drawChairs(dt,j,time);this.people(dt,j,time);this.drawLitter(dt,j,time,still);
   // The broom: in hand it lies from the brush up to both hands, else against the wall.
   const stowed=!h.broom,head=stowed?{x:BROOM_HOME.x,z:BROOM_HOME.z-.05}:ahead(h.me,0,.84),top=stowed?V(BROOM_HOME.x,1.4,HALL.z1-.12):this.player.root.localToWorld(V(-.1,1.26,.21)),foot=V(head.x,.11,head.z),way=top.clone().sub(foot);this.broomHead.position.set(head.x,0,head.z);this.broomHead.rotation.y=stowed?0:h.me.yaw;this.broomPole.position.copy(foot).addScaledVector(way,.5);this.broomPole.scale.y=way.length();this.broomPole.quaternion.setFromUnitVectors(UP,way.normalize());this.broom.visible=true;
   // Only the marks for the step in hand.

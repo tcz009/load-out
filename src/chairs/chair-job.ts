@@ -1,6 +1,6 @@
 import {penetration} from '../plant/forklift-motion';
 import {PEDESTRIAN_RADIUS,PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRecovery,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {BIN_HOME,BIN_OUT,BROOM_HOME,CHAIR,CLEANER,CURTAIN,HALL,HEAP,REST,SETTINGS,SPAWN,SWITCH,TROLLEY_HOME,bayOf,chairSolid,crewOf,fixedSolids,noTally,setSpotsOf,shiftOf,spotsOf,stackSolid,stacksFor,stacksOut,stagesOf,type Point,type Pose,type Settings,type Shift,type Slot,type StageId,type Tally} from './chair-plan';
+import {BIN_HOME,BIN_OUT,BROOM_HOME,CHAIR,CLEANER,CURTAIN,HALL,HEAP,REST,SETTINGS,SPAWN,STACK,SWITCH,TROLLEY_HOME,bayOf,chairSolid,crewOf,fixedSolids,noTally,setSpotsOf,shiftOf,spotsOf,stackSolid,stacksFor,stacksOut,stagesOf,type Point,type Pose,type Settings,type Shift,type Slot,type StageId,type Tally} from './chair-plan';
 /** Chair Clear-up, played out with no drawing at all: who stands where, what is
  * in whose hands, how a stack leans and sways, and what counts as done. The
  * whole hall is one plain object, so it can be saved, tested and read back. */
@@ -67,7 +67,7 @@ export function slide(from:Point,dx:number,dz:number,solids:readonly PedestrianS
 export type OfferId='litter'|'tip'|'lift'|'two'|'square'|'trolley'|'load'|'unload'|'curtain'|'broom'|'shovel'|'take'|'bin'|'stand'|'switch';
 export type Offer={id:OfferId;label:string;hold:number;/** the chair, piece of rubbish or stack */of?:number|string};
 const OFFERS:Record<OfferId,[string,number]>={litter:['PICK UP',.16],tip:['TIP IT IN',.7],lift:['LIFT',.18],two:['TAKE TWO',.28],square:['SQUARE UP',.6],trolley:['PUSH',.12],load:['SLIDE ON',.8],unload:['SLIDE OFF',.8],curtain:['PULL',.9],broom:['BROOM',.18],shovel:['SHOVEL',.9],take:['TAKE ONE',.18],bin:['TIP BACK',.3],stand:['STAND IT',.3],switch:['LIGHTS OFF',.5]};
-export type Aim={kind:'stack'|'row';/** taped place, or the number of the row place */to:string;/** where the chair in hand is, off square, in the world */x:number;z:number;/** below zero while it hangs; 0 to 1 on its way down */drop:number;t:number};
+export type Aim={kind:'stack'|'row';/** taped place, or the number of the row place */to:string;/** where the chair in hand is, off square, in the world */x:number;z:number;/** below zero while it hangs; 0 to 1 on its way down */drop:number;/** 0 as the chair starts across, 1 once the person is close enough to hold it over the place */near?:number;t:number};
 export type Input={/** which way to go in the hall, up to 1 long */x:number;z:number;/** the hand button is down */act:boolean;/** metres a finger has dragged the chair since last time */dx?:number;dz?:number;/** the finger has let go of it */release?:boolean;/** the other button: put it down, or let go */letGo?:boolean};
 export type Event={kind:'step'|'litter'|'tip'|'lift'|'clean'|'crooked'|'miss'|'full'|'topple'|'drop'|'put'|'shed'|'swap'|'square'|'grab'|'let-go'|'load'|'unload'|'curtain'|'count'|'short'|'broom'|'heap'|'sweep'|'slip'|'shovel'|'bin'|'stand'|'switch'|'knock'|'spill'|'crew'|'stage'|'no-room'|'done';at?:Point;n?:number;id?:string};
 type Worker={walker:PedestrianWalker;goal:number;to:string;wait:number;stuck:number};
@@ -190,7 +190,7 @@ export class ChairJob{
  private reachFor(input:Input,m:number){
   const h=this.h,me=h.me,toward=(p:Point)=>{const a=Math.atan2(p.x-me.x,p.z-me.z);return m>.2?Math.cos(a-Math.atan2(input.x,input.z)):Math.cos(a-me.yaw);};
   const list=[...this.places().map(to=>({kind:'stack' as const,to,p:this.poseOf(to)})),...this.marks().map(i=>({kind:'row' as const,to:String(i),p:this.shift.rows[i]}))].filter(o=>gap(me,o.p)<1.02&&toward(o.p)>.5&&this.shy?.to!==o.to&&pedestrianClear(me,[o.kind==='row'?chairSolid({...o.p,id:0}):stackSolid(o.p,'')])).sort((a,b)=>gap(me,a.p)-toward(a.p)*.4-gap(me,b.p)+toward(b.p)*.4-(this.begun(a)?.45:0)+(this.begun(b)?.45:0));
-  const o=list[0];if(!o)return;const a=Math.atan2(me.x-o.p.x,me.z-o.p.z),side=Math.sin(a*3+me.x*5)>0?1:-1;this.vel={x:0,z:0};this.latch=true;this.held=0;this.aim={kind:o.kind,to:o.to,x:Math.sin(a)*.15+Math.cos(a)*.11*side,z:Math.cos(a)*.15-Math.sin(a)*.11*side,drop:-1,t:0};this.rev++;
+  const o=list[0];if(!o)return;const a=Math.atan2(me.x-o.p.x,me.z-o.p.z),side=Math.sin(a*3+me.x*5)>0?1:-1;this.vel={x:0,z:0};this.latch=true;this.held=0;this.aim={kind:o.kind,to:o.to,x:Math.sin(a)*.15+Math.cos(a)*.11*side,z:Math.cos(a)*.15-Math.sin(a)*.11*side,drop:-1,t:0,near:0};this.rev++;
  }
  private begun(o:{kind:string;to:string}){return o.kind==='stack'&&!!this.stackAt(o.to)?.items.length;}
  aimPose(){return this.aim?this.aim.kind==='row'?this.shift.rows[Number(this.aim.to)]:this.poseOf(this.aim.to):null;}
@@ -198,6 +198,10 @@ export class ChairJob{
  off():Point{const a=this.aim;if(!a)return {x:0,z:0};const w=this.hands.length>1&&a.kind==='stack'?.03:.015;return {x:a.x+Math.sin(a.t*2.3)*w,z:a.z+Math.sin(a.t*1.7+1)*w*.8};}
  private steady(dt:number,input:Input,act:boolean){
   const a=this.aim!,h=this.h,p=this.aimPose()!;const d=turned(Math.atan2(p.x-h.me.x,p.z-h.me.z)-h.me.yaw);h.me.yaw=turned(h.me.yaw+clamp(d,-dt*7,dt*7));
+  // Square on to the nearest side and in close, so the arms reach: up to the stack, never on it.
+  {const q=inside(p,h.me),ex=STACK.hx+.275,ez=STACK.hz+.275,k=Math.abs(q.x)/ex>Math.abs(q.z)/ez?{x:Math.sign(q.x)*ex,z:clamp(q.z,-.06,.06)}:{x:clamp(q.x,-.06,.06),z:Math.sign(q.z)*ez},o=ahead(p,k.x,k.z),l=gap(o,h.me);
+   if(l>.01){const u=Math.min(1,dt*1.5/l),s=[...this.solids(),a.kind==='row'?chairSolid({...p,id:0}):stackSolid(p,'')],to={x:h.me.x+(o.x-h.me.x)*u,z:h.me.z+(o.z-h.me.z)*u};if(pedestrianClear(to,s,.267)&&pedestrianSegmentClear(h.me,to,s,.267))Object.assign(h.me,to);}
+   if(a.near!==undefined)a.near=Math.min(1,a.near+dt/(l<.14?.16:.7));}
   if(a.drop>=0){a.drop+=dt/.16;if(a.drop>=1)this.land();return;}
   a.t+=dt;a.x+=input.x*.5*dt+(input.dx??0);a.z+=input.z*.5*dt+(input.dz??0);const o=this.off();
   if(Math.hypot(a.x,a.z)>.46){this.shy={to:a.to,t:1.1};this.aim=null;this.rev++;return;}

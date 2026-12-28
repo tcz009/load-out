@@ -1,0 +1,37 @@
+import * as T from 'three';
+import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
+import {ChairHand} from '../src/chairs/chair-assist';
+import {ChairJob,ahead,newHall,type Input} from '../src/chairs/chair-job';
+import {ChairHall,type ChairArt} from '../src/chairs/chair-hall';
+import {ARM} from '../src/chairs/chair-grip';
+import {SHIFTS} from '../src/chairs/chair-plan';
+import {LITTER_KINDS} from '../src/living-festival/litter';
+
+const block=()=>{const g=new T.Group();g.add(new T.Mesh(new T.BoxGeometry(.4,.4,.4),new T.MeshStandardMaterial()));return g;};
+const art=()=>new Proxy({litter:{shapes:Object.fromEntries(LITTER_KINDS.map(k=>[k,new T.BoxGeometry(.1,.1,.1)])),material:new T.MeshStandardMaterial(),dispose(){}}} as Record<string,unknown>,{get:(o,k:string)=>o[k]??(o[k]=block())}) as unknown as ChairArt;
+const still:Input={x:0,z:0,act:false};let hall:ChairHall;
+// No pictures are drawn here, so the paint brush takes every stroke and does nothing.
+const brush:unknown=new Proxy(()=>brush,{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='data'?new Uint8ClampedArray(4):brush,set:()=>true}),blank=()=>({width:0,height:0,style:{},getContext:()=>brush,addEventListener(){},removeEventListener(){}});
+beforeAll(()=>{vi.stubGlobal('document',{createElement:blank,createElementNS:blank});hall=new ChairHall(new T.Scene(),art());});
+/** A chair in hand over a stack this high, come up to from this way round. */
+function over(high:number,way:number){
+ const s=SHIFTS[0],h=newHall(s);h.chairs.slice(0,high).forEach(c=>{c.at='stack';});if(high)h.stacks=[{slot:'spot-2',items:h.chairs.slice(0,high).map(c=>({id:c.id,dx:0,dz:0}))}];h.chairs.forEach((c,i)=>{if(c.at==='floor'&&i<23){c.x=-5+(i%12)*.7;c.z=-4.4;}});
+ const c=h.chairs[high];c.at='you';const j=new ChairJob(h),p=j.poseOf('spot-2'),from=ahead({...p,yaw:p.yaw+way},0,.9);Object.assign(h.me,{x:from.x,z:from.z,yaw:Math.atan2(p.x-from.x,p.z-from.z)});j.aim={kind:'stack',to:'spot-2',x:.1,z:.05,drop:-1,t:0};return j;
+}
+afterAll(()=>{vi.unstubAllGlobals();});
+describe('hands on the chairs',()=>{
+ const worst=(j:ChairJob)=>hall.grips(j).reduce((n,g)=>({gap:Math.max(n.gap,g.gap),arm:Math.max(n.arm,g.arm)}),{gap:0,arm:0});
+ it('both hands are on the chair while it is lined up, from every side and at every height, and follow the finger',()=>{
+  const seen:string[]=[];for(let high=0;high<8;high++)for(let k=0;k<8;k++){
+   const j=over(high,k*Math.PI/4);hall.lay(j);let gap=0,arm=0;
+   for(let i=0;i<150;i++){const t=i/60;j.step(1/60,{...still,dx:Math.cos(t*3)*.006,dz:Math.sin(t*4)*.005});hall.sync(1/60,j,t,false,true);if(!j.aim)break;if(i>50){const w=worst(j);gap=Math.max(gap,w.gap);arm=Math.max(arm,w.arm);}}
+   seen.push(high+'/'+k*45+' gap '+gap.toFixed(3)+' arm '+arm.toFixed(3));expect.soft(gap,seen.at(-1)).toBeLessThan(.03);expect.soft(arm,seen.at(-1)).toBeLessThan(ARM+.03);
+  }
+  if(process.env.SHOW)process.stderr.write(seen.join('\n')+'\n');
+ });
+ it('player and crew keep both hands on every chair they carry through whole shifts, and let go when it drops',()=>{
+  for(const s of SHIFTS){const j=new ChairJob(newHall(s)),hand=new ChairHand();hall.lay(j);let t=0,n=0,off=0,arm=0,gap=0;const held=new Map<string,number>();
+   while(j.h.stage!=='count'&&t<500){j.step(1/40,hand.next(1/40,j));t+=1/40;hall.sync(1/40,j,t,false,true);const now=new Set<string>();for(const g of hall.grips(j)){now.add(g.who);const k=held.get(g.who)??0;if(k>16){n++;gap=Math.max(gap,g.gap);arm=Math.max(arm,g.arm);if(g.gap>.03)off++;}}for(const w of ['you','crew-0','crew-1'])held.set(w,now.has(w)?(held.get(w)??0)+1:0);}
+   if(process.env.SHOW)process.stderr.write(JSON.stringify({shift:s.id,looks:n,off,gap,arm})+'\n');expect(n).toBeGreaterThan(1000);expect(off/n).toBeLessThan(.004);expect(arm).toBeLessThan(ARM+.03);}
+ },60000);
+});
