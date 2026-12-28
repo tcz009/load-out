@@ -4918,7 +4918,7 @@ export class LoadOutApp {
       // Screen ownership, not a manually maintained list of overlay instances.
       // Field to Festival owns its own rAF; Operations Manual needs no scene render.
       if (this.appEl.classList.contains('has-overlay')) {
-        this.telehandler?.update(dt);
+        this.telehandler?.update(dt, rawDt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
