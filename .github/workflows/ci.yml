@@ -12,14 +12,23 @@ on:
         required: true
         default: full
         type: choice
-        options: [full, targeted, fast]
+        options: [full, targeted, picked, fast]
+      specs:
+        description: "Tier picked: browser test files, separated by spaces"
+        required: false
+        default: ""
+      match:
+        description: "Tier picked: only tests whose name matches"
+        required: false
+        default: "."
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Picked runs stand alone: several can run at once, beside a full run.
+  group: ci-${{ github.ref }}${{ inputs.tier == 'picked' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -144,6 +153,54 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-targeted
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # A few named test files in both browsers, for work in progress. Never part of
+  # the release proof.
+  picked:
+    name: "Picked tests (${{ matrix.project }})"
+    needs: [fast, browser-cache]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked' }}
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [iphone-chromium, iphone-webkit]
+    env:
+      PLAYWRIGHT_PREBUILT: "1"
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      SPECS: ${{ inputs.specs }}
+      MATCH: ${{ inputs.match }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Download the shared production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: app-dist
+          path: dist
+      - name: Run the picked tests
+        shell: bash
+        run: |
+          read -ra files <<< "$SPECS"
+          test "${#files[@]}" -gt 0
+          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-picked-${{ matrix.project }}
           path: playwright-report
           if-no-files-found: ignore
           retention-days: 14

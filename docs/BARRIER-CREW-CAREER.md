@@ -27,3 +27,7 @@ Shared site behaviour and future live-event foundations are tracked in [Common s
 ## Festival access and backstage readiness
 
 The optional Festival Entry Lanes specialist follows the Ped stadium shift; it does not add a career prerequisite. Main Mojo and Big Job now share working public and rigid gates, backstage Ped panel delivery and solo fitting, separate plant parking, production/welfare cabins, site buggy parking, and saved reverse get-out. The last crossing closes only after the rigid has left and plant and lights/buggies are ready. See [shared game rules](LIVE-EVENT-SIM-RULES.md) and [entry specialist](PED-ENTRY-SPECIALIST.md).
+
+## SteelShield: its own lorry, crew and forklift
+
+From Tommy: the SteelShield crew come with their own truck with a truck-mounted forklift on the back, and the site's forks work too. In `shield-stillage` the player takes that machine down off the lorry, lifts both stillages of panels to their marks, parks it, and does it all in reverse for the empties, the return and the load-out; the forklift goes back on the lorry last. It uses the shared `ForkliftMotion` and `DriveControls`, with an optional assist, a button that calls the site forklift over for the front stillage, and a "Crew drive" choice for anyone who would rather watch. That choice is a preference and is not part of the saved job. Points still to be confirmed with Tommy are marked `GUESS` in `src/barrier/steelshield-moves.ts`, `steelshield-crew.ts` and `steelshield-scene.ts`. Game only, not operating guidance.

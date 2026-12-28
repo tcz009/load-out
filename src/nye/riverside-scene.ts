@@ -12,7 +12,7 @@ import {CrewVerbs,V,all,lerp,spin,tween,wait,type Actor,type Script} from '../si
 import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {NyeFinale,eyeShowColour} from './nye-finale';
-import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,headset,kitArt,lightBeams,matArt,vanRamp} from './riverside-art';
+import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,headset,kitArt,lightBeams,matArt,vanRamp} from './riverside-art';
 import {RiversideMoves,Track,Turnstile,deckOf,groundAt} from './riverside-moves';
 import {ALL_TASKS,CLEAR,CONSOLE,FEED_X,FEED_Z,FENCE,GROUND,LANES,RAMP,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,inward,riverYaw,stageTasks,vanFor,vanSlot,type Bank,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
 import {isOut,openTasks,stageOf,type RiversideState} from './riverside-state';
@@ -276,10 +276,9 @@ export class RiversideScene{
  /** Screen place of a mark in view pixels, or null when it is out of shot. */
  mark(t:Task):{x:number;y:number}|null{const s=isOut(this.state,t)&&this.loose.has(t.id)?this.loose.get(t.id)!.root.position:null,p=V(s&&t.kit!=='mat'?s.x:t.x,t.kit==='fence'?1.1:.1,s&&t.kit!=='mat'?s.z:t.z).project(this.camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)return null;return {x:(p.x+1)/2*this.host.clientWidth,y:(1-p.y)/2*this.host.clientHeight};}
  private flameLevel(i:number):number{
-  const n=TASKS.flame.length,mid=(n-1)/2,hit=(t:number,at:number,hold=.45)=>{const u=t-at;return u<0?0:u<.07?u/.07:u<hold?1:Math.max(0,1-(u-hold)/.3);};
-  const pattern=(cue:number,t:number)=>cue===0?hit(t,0,.9):cue===1?hit(t,i*.08,.3):cue===2?Math.max(hit(t,i%2*.55),hit(t,1.1+(i+1)%2*.55)):cue===3?Math.max(hit(t,Math.abs(i-mid)*.11,.3),hit(t,1.2+(mid-Math.abs(i-mid))*.11,.3)):Math.max(hit(t,0,.35),hit(t,.75,.35),hit(t,1.5,1.3));
-  let v=0;for(const f of this.fired)v=Math.max(v,pattern(f.cue,this.time-f.at));
-  if(this.state.stage==='show'){const t=(this.time-this.showAt)-3.4;if(t>0){const c=t%12;v=Math.max(v,pattern([1,3,2,4][Math.floor(c/3)],c%3));}}
+  const n=TASKS.flame.length;
+  let v=0;for(const f of this.fired)v=Math.max(v,flamePattern(f.cue,this.time-f.at,i,n));
+  if(this.state.stage==='show'){const t=(this.time-this.showAt)-3.4;if(t>0){const c=t%12;v=Math.max(v,flamePattern([1,3,2,4][Math.floor(c/3)],c%3,i,n));}}
   return v;
  }
  private loop(){

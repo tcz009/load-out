@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 387 assets (40 planned slots + 347 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 387 assets (40 planned slots + 347 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 46 | 11 | 35 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 47 | 11 | 36 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -35,7 +35,7 @@ Every artwork family the game can show has at least one registry entry:
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
 | Equipment icons / thumbnails | `equipment.*` | 292 | 0 | 3 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 27 | 0 | 12 | 8 | 7 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*46 assets · 11 planned slots · 35 optional upgrades of shipped assets.*
+*47 assets · 11 planned slots · 36 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -477,6 +477,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Gas version of the standard counterbalance.
 - **Art brief:** Gas version of the standard counterbalance.
 - **Notes:** Approved F25 counterbalance with a rear gas cylinder on a swing-out cradle. Driving, mast, tilt and side-shift stay exactly as they are. Game art only.
+
+#### `model.vehicle.truck-forklift` — Truck-mounted forklift
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/truck-forklift.glb`) · **Version:** 1.0.0 · **Screens:** `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/truck-forklift.glb` or add the new file at the path in the register
+- **Why:** The forklift that rides on the back of the SteelShield crew's own lorry.
+- **Art brief:** The forklift that rides on the back of the SteelShield crew's own lorry.
+- **Notes:** Three wheels, mast that slides forward between low front legs, operator on the left. Hangs on the lorry by its forks. Game art only.
 
 #### `model.equipment.forklift-gas-cylinder` — Forklift gas cylinder
 

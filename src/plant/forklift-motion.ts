@@ -19,6 +19,11 @@ const LEVEL:Lie={y:0,pitch:0,roll:0};
 /** Measured from the supplied F25 and pit-dolly-empty GLBs. Forks enter along
  * carrier-local Z, through the dolly's two open fork channels at +/-.38. */
 export const F25={frontAxle:.78,wheelbase:1.56,half:.70,rear:-1.15,face:1.525,tip:2.66,tineAt:.38,tineHalf:.042,sideShift:.1,tine:.065,restTop:.175,minTop:.06,maxTop:2.05,liftSpeed:.34,maxSteer:.62,forward:3,reverse:1.9,creepForward:.85,creepReverse:.7,accel:1.7,brake:3.6} as const;
+/** Where another machine on the same controls differs from the F25. Metres in
+ * the same frame, with the front axle in the same place. `carriage` is for one
+ * whose mast stands ahead of its body: half the width behind the fork heels. */
+export type Chassis={rear:number;face:number;half:number;wheelbase:number;maxSteer:number;/** heel of the forks */heel:number;carriage?:number};
+const F25_CHASSIS:Chassis={rear:F25.rear,face:F25.face,half:F25.half,wheelbase:F25.wheelbase,maxSteer:F25.maxSteer,heel:F25.face};
 /** Tilt pivot at the foot of the F25 mast, and the travel its own clips use. */
 export const MAST={y:.16,z:1.203,back:.1,forward:.06,tiltSpeed:.09,shift:.14,shiftSpeed:.16,level:.004} as const;
 /** Where a point fixed to the mast ends up once the mast is tilted. */
@@ -75,7 +80,7 @@ export class ForkliftMotion{
  terrain:Terrain|null=null;
  /** Height and lean at this moment. */
  lie:Lie=LEVEL;
- constructor(x:number,z:number,heading:number,readonly cargo:CargoProfile=PIT_CARGO){this.pose={x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0};}
+ constructor(x:number,z:number,heading:number,readonly cargo:CargoProfile=PIT_CARGO,readonly chassis:Chassis=F25_CHASSIS){this.pose={x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0};}
  save():ForkliftSave{return {pose:{...this.pose},hold:{...this.hold},carrying:this.carrying,trimmed:this.trimmed};}
  /** Back as it stood, at rest and with the wheels straight. */
  restore(s:ForkliftSave){this.pose={...s.pose,speed:0,steer:0,roll:0};this.hold={...s.hold};this.carrying=s.carrying;this.trimmed=!!s.trimmed;this.bump=null;this.settle();}
@@ -87,14 +92,15 @@ export class ForkliftMotion{
  overlap(p:ForkPose,solids:readonly Solid[],stillage:StillagePose|null):number{return this.contact(p,solids,stillage).depth;}
  /** First thing touched, and how deep all contacts are together. */
  private contact(p:ForkPose,solids:readonly Solid[],stillage:StillagePose|null):{id:string|null;depth:number}{
-  const body=rect(p,F25.rear,F25.face-.02,F25.half),loaded=this.carrying&&stillage;let id:string|null=null,depth=0;
+  const c=this.chassis,body=rect(p,c.rear,c.face-.02,c.half),loaded=this.carrying&&stillage;let id:string|null=null,depth=0;
   const front:{r:Rect;y0:number;y1:number}[]=[];
+  if(c.carriage)front.push({r:rect(p,c.heel-.14,c.heel-.02,c.carriage),y0:p.fork-.02,y1:p.fork+.9});
   if(p.tilt){
    // Tilted: the same tines and load in short slices, each at its own height.
    const slice=(x:number,hx:number,y0:number,y1:number,z0:number,z1:number)=>{const q=[[y0,z0],[y0,z1],[y1,z0],[y1,z1]].map(([y,z])=>mastPoint(p.tilt,y,z)),a=Math.min(...q.map(o=>o.z)),b=Math.max(...q.map(o=>o.z));front.push({r:{...at(p,x,(a+b)/2),hx,hz:(b-a)/2,yaw:p.heading},y0:Math.min(...q.map(o=>o.y)),y1:Math.max(...q.map(o=>o.y))});};
-   const z0=F25.face-.02,run=(this.tip-z0)/6;for(const s of [-1,1])for(let i=0;i<6;i++)slice(p.shift+s*this.cargo.tineAt,F25.tineHalf,p.fork-F25.tine,p.fork,z0+i*run,z0+(i+1)*run);
+   const z0=c.heel-.02,run=(this.tip-z0)/6;for(const s of [-1,1])for(let i=0;i<6;i++)slice(p.shift+s*this.cargo.tineAt,F25.tineHalf,p.fork-F25.tine,p.fork,z0+i*run,z0+(i+1)*run);
    if(loaded)for(let i=0;i<4;i++){const y=p.fork-this.cargo.slab,h=this.cargo.loaded/4,turn=Math.abs(Math.sin(this.hold.yaw)),hx=this.cargo.hx+turn*this.cargo.hz,hz=this.cargo.hz+turn*this.cargo.hx;slice(this.hold.x+p.shift,hx,y+i*h,y+(i+1)*h,this.hold.z-hz,this.hold.z+hz);}
-  }else front.push(...[-1,1].map(s=>({r:{...at(p,p.shift+s*this.cargo.tineAt,(F25.face-.02+this.tip)/2),hx:F25.tineHalf,hz:(this.tip-F25.face+.02)/2,yaw:p.heading},y0:p.fork-F25.tine,y1:p.fork})));
+  }else front.push(...[-1,1].map(s=>({r:{...at(p,p.shift+s*this.cargo.tineAt,(c.heel-.02+this.tip)/2),hx:F25.tineHalf,hz:(this.tip-c.heel+.02)/2,yaw:p.heading},y0:p.fork-F25.tine,y1:p.fork})));
   if(loaded&&!p.tilt)front.push({r:stillageRect(this.carried(p),this.cargo),y0:p.fork-this.cargo.slab,y1:p.fork-this.cargo.slab+this.cargo.loaded});
   const list=this.carrying||!stillage?solids:[...solids,...stillageSolids(stillage,this.cargo)];
   for(const s of list){
@@ -107,7 +113,7 @@ export class ForkliftMotion{
  }
  carried(p:ForkPose=this.pose):StillagePose{const m=mastPoint(p.tilt,p.fork-this.cargo.slab,this.hold.z),c=at(p,this.hold.x+p.shift,m.z);return {...c,y:m.y,yaw:p.heading+this.hold.yaw,...p.tilt?{pitch:p.tilt*(Math.cos(this.hold.yaw)<0?-1:1)}:{}};}
  /** Lowest point of whatever is on the forks, or of the bare tines. */
- private lowest(p:ForkPose){const [y,z0,z1]=this.carrying?[p.fork-this.cargo.slab,this.hold.z-this.cargo.hz,this.hold.z+this.cargo.hz]:[p.fork-F25.tine,F25.face,this.tip];return Math.min(mastPoint(p.tilt,y,z0).y,mastPoint(p.tilt,y,z1).y);}
+ private lowest(p:ForkPose){const [y,z0,z1]=this.carrying?[p.fork-this.cargo.slab,this.hold.z-this.cargo.hz,this.hold.z+this.cargo.hz]:[p.fork-F25.tine,this.chassis.heel,this.tip];return Math.min(mastPoint(p.tilt,y,z0).y,mastPoint(p.tilt,y,z1).y);}
  /** Assist takes over: side-shift goes back to guidance. */
  release(){this.trimmed=false;}
  /** Tilt and side-shift levers. Forks and load move together, stop at anything
@@ -172,7 +178,7 @@ export class ForkliftMotion{
   // It needs the player's own drive, and a poor approach gets no help at all.
   const lead=!this.carrying&&stillage?this.entry(stillage):null,guided=!!lead&&lead.square&&Math.abs(lead.level)<.1&&lead.inserted>-.3&&lead.inserted<this.cargo.engageMax;
   if(Math.abs(p.speed)>1e-4){
-   const a=axle(p),run=Math.abs(p.speed)*dt*.4,h=p.heading-p.speed/F25.wheelbase*Math.tan(p.steer*F25.maxSteer)*dt*(guided?.12:1)+(guided?clamp(lead!.yaw,-run,run):0),mid=forward((h+p.heading)/2),ax=a.x+mid.x*p.speed*dt,az=a.z+mid.z*p.speed*dt,f=forward(h);
+   const a=axle(p),run=Math.abs(p.speed)*dt*.4,h=p.heading-p.speed/this.chassis.wheelbase*Math.tan(p.steer*this.chassis.maxSteer)*dt*(guided?.12:1)+(guided?clamp(lead!.yaw,-run,run):0),mid=forward((h+p.heading)/2),ax=a.x+mid.x*p.speed*dt,az=a.z+mid.z*p.speed*dt,f=forward(h);
    const next:ForkPose={...p,heading:h,x:ax-f.x*F25.frontAxle,z:az-f.z*F25.frontAxle};
    if(guided&&stillage&&!this.trimmed){const e=this.entry(stillage,next);next.shift+=clamp(clamp(e.across,-F25.sideShift,F25.sideShift)-next.shift,-.4*dt,.4*dt);}
    const now=this.contact(next,solids,stillage),touch=now.id,edge=this.terrain?.blocked(p,next)??null;
@@ -273,7 +279,7 @@ export class ForkliftAssist{
   const look=s.speed&&s.speed<1?.75:1.05;let j=this.cursor,d=0;while(j<path.length-1&&d<look){d+=Math.hypot(path[j+1].x-path[j].x,path[j+1].z-path[j].z);j++;}
   let gx=path[j].x,gz=path[j].z;if(d<look){gx+=tx/tl*(look-d);gz+=tz/tl*(look-d);}
   const f=forward(p.heading),ex=gx-a.x,ez=gz-a.z,along=(ex*f.x+ez*f.z)*dir,left=ex*f.z-ez*f.x,dist2=Math.max(.05,along*along+left*left),curve=2*left/dist2;
-  const steer=clamp(-Math.atan(curve*F25.wheelbase)/F25.maxSteer,-1,1);
+  const steer=clamp(-Math.atan(curve*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
   const top=s.speed??(s.reverse?1.25:2.1),limit=dir>0?(m.carrying?2.2:F25.forward):(m.carrying?1.4:F25.reverse),creep=p.fork>.75,cap=creep?(dir>0?F25.creepForward:F25.creepReverse):limit;
   const target=Math.min(top,Math.max(.16,Math.sqrt(2*.9*Math.max(0,-past>0?Math.max(remain,-past):remain))),1.1+1.6*(1-Math.abs(steer)));
   return {throttle:dir*clamp(target/cap,.1,1),steer:this.hold<.25&&Math.abs(p.speed)<.02?(this.hold+=dt,steer):steer,lift:0};
