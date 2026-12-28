@@ -80,6 +80,7 @@
 /* SteelShield: who works the forklift, and the whole screen for whoever does. */
 .bl-hands{display:flex;gap:6px;flex:1 1 100%}
 .bl-hands button{flex:1;min-height:44px;font-size:.8rem}
+@media(max-height:480px) and (orientation:landscape){.bl-controls:has(>.bl-hands)>button{flex:1 1 20%;min-width:0}.bl-hands{flex:1 1 42%}}
 .bl-wheel{position:absolute;inset:0;pointer-events:none;z-index:2}
 .bl-wheel[hidden]{display:none!important}
 .bl-shift[data-driving=true] :is(.bl-hud,.bl-plan){display:none}
