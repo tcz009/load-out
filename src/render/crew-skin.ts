@@ -54,7 +54,7 @@ const BOW = [0.42, 0.26, 0.32] as const;
 const HANG = 0.17, TURN_IN = 0.8;
 const LOST = 0.4;
 /** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
-export const FAR_DOTS = 190; const BACK_DOTS = 1.12;
+export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));

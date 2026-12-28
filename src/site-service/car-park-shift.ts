@@ -330,7 +330,10 @@ export class CarParkShift{
   this.renderer.domElement.addEventListener('pointerup',e=>{if(this.busy||this.phase!=='setup')return;const r=this.renderer.domElement.getBoundingClientRect();this.pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.pointer,this.camera);const hit=this.ray.intersectObjects([...this.markerMeshes.values()],false)[0];if(hit)this.act('place:'+hit.object.name);},{signal});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}else if(e.key.toLowerCase()==='v'){e.preventDefault();this.cycle();}},{signal});
  }
- private resize(){const v=this.q('.cp-scene'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
+ private resize(){const v=this.q('.cp-scene'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;
+  // A phone on its side has its words along the top, so the picture sits a little lower.
+  if(w>h&&h<=520)this.camera.setViewOffset(w,h,0,Math.round(-h*.07),w,h);else this.camera.clearViewOffset();
+  this.camera.updateProjectionMatrix();}
  private publish(){
   const p=this.park,cars=Object.values(p.cars),placed=MARKS.length-toDo(p).length,parked=cars.filter(c=>c.stage==='parked'||c.stage==='empty').length,gone=cars.filter(c=>c.stage==='gone').length;
   const titles:Record<Phase,string>={setup:'Set the entrance cones and bollard on their marked positions.',arrival:'Vehicles approaching the entrance.',check:'Check the first car and assign its bay.','release-in':'Release the barrier catch.','raise-in':'Raise the barrier only when all kit is ready.',enter:'Wave one checked car through.','lower-in':'Car clear. Lower the barrier.','latch-in':'Secure the entrance barrier.',park:'Guide the car into its assigned bay.','get-out':'Direct the visitor to the pedestrian waiting area.','return-guests':'Recall the correct visitor for the next departing car.',leave:'Guide the vehicle out through the return road.','release-out':'Release the exit barrier catch.','raise-out':'Raise the exit barrier.',exit:'Wave the departing car through.','lower-out':'Vehicle clear. Lower the arm.','latch-out':'Secure the barrier.',complete:'Shift complete. Two cars arrived, parked and left.'};
