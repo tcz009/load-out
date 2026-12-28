@@ -29,9 +29,9 @@ describe('chair clear-up',()=>{
  for(const [name,change] of [['stacks of six',{stackHeight:6}],['carried by hand',{movedBy:'carried'}],['chairs that link',{chairsLink:true}],['rubbish before chairs',{first:'rubbish'}],['rubbish off the seat into the sack',{seatRubbish:'sack'}],['rows before the cleaners',{rowsAfterClean:false}]] as const)it('still works with '+name,()=>{
   const o={...SETTINGS,...change} as Settings,r=play(SHIFTS[0],o);expect({lost:r.lost,through:r.through,stage:r.j.h.stage}).toEqual({lost:false,through:0,stage:'lights'});expect(r.j.done).toBe(true);
  });
- it('nobody gets through anything solid, however hard the stick is pushed',()=>{
+ it.each([77,311,507])('nobody gets through anything solid, however hard the stick is pushed (run %i)',by=>{
   // Three hundred wild charges about each hall: on foot, with chairs in hand, behind the stack mover and with the button mashed.
-  for(const by of [77,311,507])for(const shift of SHIFTS){
+  for(const shift of SHIFTS){
    let seed=shift.id*by;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const h=newHall(shift);h.stage='chairs';h.litter=[];const j=new ChairJob(h);let bad=0,pushedInto=0,moved=0;
    for(let k=0;k<300;k++){const a=r()*Math.PI*2,act=r()<.4,letGo=r()<.12;for(let t=0;t<40;t++){const was=[h.me,...h.crew].map(p=>({x:p.x,z:p.z})),pre=hallSolids(h,shift),p0=h.push;j.step(1/30,{x:Math.sin(a),z:Math.cos(a),act:act&&t%9<6,letGo:letGo&&t===0});
     const solids=hallSolids(h,shift,SETTINGS,h.push==='trolley'?'trolley-0':h.push);[h.me,...h.crew].forEach((p,i)=>{if(!pedestrianClear(p,i?hallSolids(h,shift,SETTINGS,h.crew[i-1].push?'trolley-'+i:''):solids,.265)||!(i?h.crew[i-1].push:p0||h.push)&&!pedestrianSegmentClear(was[i],p,pre.filter(b=>solids.some(s=>s.id===b.id&&s.x===b.x&&s.z===b.z)),.265))bad++;moved+=Math.hypot(p.x-was[i].x,p.z-was[i].z);});
