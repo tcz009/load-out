@@ -33,17 +33,18 @@ SOLE = P[:, 2].min(); SCALE = C['height'] / (P[:, 2].max() - SOLE)
 
 low = hi.copy(); low.data = hi.data.copy(); scene.collection.objects.link(low); low.name = NAME
 bm = bmesh.new(); bm.from_mesh(low.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-seen = set(); piles = []
-bm.verts.ensure_lookup_table()
-for v in bm.verts:
-    if v.index in seen: continue
-    st, pile = [v], [v]; seen.add(v.index)
-    while st:
-        for e in st.pop().link_edges:
-            for b in e.verts:
-                if b.index not in seen: seen.add(b.index); st.append(b); pile.append(b)
-    piles.append(pile)
-bmesh.ops.delete(bm, geom=[v for p in piles if len(p) < 200 for v in p], context='VERTS')
+def crumbs():
+    seen = set(); out = []
+    for v in bm.verts:
+        if v in seen: continue
+        st, pile = [v], [v]; seen.add(v)
+        while st:
+            for e in st.pop().link_edges:
+                for b in e.verts:
+                    if b not in seen: seen.add(b); st.append(b); pile.append(b)
+        if len(pile) < 200: out += pile
+    bmesh.ops.delete(bm, geom=out, context='VERTS')
+crumbs()
 bm.verts.ensure_lookup_table(); bm.normal_update()
 tree = BVHTree.FromBMesh(bm)
 front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0]
@@ -51,6 +52,33 @@ front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0]
 for h in C['heal']:
     c = front(*h['at']); vs = [v for v in bm.verts if (v.co - c).length < h['r']]
     for _ in range(12): bmesh.ops.smooth_vert(bm, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+# a stray strand is cut off at its root and the hole closed, so the skin stays one sound piece
+if C.get('trim'):
+    odd_before = (sum(e.is_boundary for e in bm.edges), sum(len(e.link_faces) > 2 for e in bm.edges))
+    vs = [v for v in bm.verts if any(all(a <= q <= b for a, q, b in zip(t['from'], v.co, t['to'])) for t in C['trim'])]; bmesh.ops.delete(bm, geom=vs, context='VERTS')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # points where two rims touch are taken out too, so every hole left has one plain rim; each is closed with a fan to its middle
+    for _ in range(20):
+        knots = [v for v in bm.verts if sum(e.is_boundary for e in v.link_edges) > 2 or (any(e.is_boundary for e in v.link_edges) and any(len(e.link_faces) > 2 for e in v.link_edges))]
+        if not knots: break
+        bmesh.ops.delete(bm, geom=knots, context='VERTS'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    crumbs()
+    rim = {e for e in bm.edges if e.is_boundary}; holes = []
+    while rim:
+        e = rim.pop(); loop_, v = [e.verts[0]], e.verts[1]
+        while v is not loop_[0]:
+            loop_.append(v); e = next(x for x in v.link_edges if x in rim); rim.discard(e); v = e.other_vert(v)
+        holes.append(loop_)
+    for h_ in holes:
+        m_ = bm.verts.new(sum((v.co for v in h_), Vector()) / len(h_)) if len(h_) > 3 else None
+        for i, v in enumerate(h_):
+            w = h_[(i + 1) % len(h_)]
+            if m_: bm.faces.new((v, w, m_))
+        if not m_: bm.faces.new(h_)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.verts.ensure_lookup_table(); bm.verts.index_update(); bm.faces.index_update(); bm.normal_update(); tree = BVHTree.FromBMesh(bm)
+    rim = [e for e in bm.edges if e.is_boundary]; log('trimmed', len(vs), 'points, holes', [len(h) for h in holes], 'open', len(rim), 'other odd edges', sum(not e.is_manifold for e in bm.edges) - len(rim), 'before', odd_before)
+    if rim: raise SystemExit('the trimmed strand left the skin open')
 log('welded', len(bm.verts), 'verts')
 
 # ---- open the mouth along its own crease
@@ -212,6 +240,8 @@ SW = [lid, lid * .6, np.array([.020, .012, .010]), lip * np.array([.95, .7, .68]
 rows = int(STRIP * SIZE) - 6; step = SIZE // len(SW)
 for i, c in enumerate(SW):
     col[:rows, i * step:(i + 1) * step] = c; nor[:rows, i * step:(i + 1) * step] = [.5, .5, 1]; rgh[:rows, i * step:(i + 1) * step] = .5; maps['Head', 'AO'][:rows, i * step:(i + 1) * step] = 1
+# the teeth cell gets a fine line between teeth and a shade at the gum
+gx, gz = np.meshgrid((np.arange(step) + .5) / step, (np.arange(rows) + .5) / rows); tooth = np.abs((gx * 9) % 1 - .5) * 2; col[:rows, 6 * step:7 * step] *= ((1 - .22 * ss(.86, 1, tooth)) * (1 - .35 * ss(.55, 1, gz)))[..., None]
 swatch = lambda i: ((i + .5) * step / SIZE, rows * .5 / SIZE)
 srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055)
 def save(name, a, size, q):
@@ -275,6 +305,7 @@ from mathutils.kdtree import KDTree
 kd = KDTree(nv)
 for i in np.nonzero(~empty)[0]: kd.insert(P[i], int(i))
 kd.balance()
+if empty.mean() > .05: raise SystemExit('bone heat found no way through the skin')
 for i in np.nonzero(empty)[0]: W[i] = W[kd.find(P[i])[1]]
 kr = KDTree(len(hi.data.vertices)); hp = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get('co', hp); hp = hp.reshape(-1, 3)
 for i in range(0, len(hp), 3): kr.insert(hp[i], i)
@@ -328,20 +359,22 @@ def jaw(p, w):
     a = w * math.radians(15); dy, dz = p[1] - hy, p[2] - hz; return np.array([0, hy + dy * math.cos(a) - dz * math.sin(a) - p[1], hz + dy * math.sin(a) + dz * math.cos(a) - p[2]]) + np.array([0, .004 * w, 0])
 gau = lambda p, c, s: math.exp(-sum(((a - b) / k) ** 2 for a, b, k in zip(p, c, s)))
 lo_ = [gi.get('head')]
-KEYS = ('blink', 'blinkArc', 'smile', 'jawOpen', 'mouthNarrow', 'browUp', 'browDown'); D = {k: np.zeros((nv, 3)) for k in KEYS}; rimset = set(loop); ends = [np.array(front(C['mouth']['from'], mz(C['mouth']['from']))), np.array(front(C['mouth']['to'], mz(C['mouth']['to'])))]
+KEYS = ('blink', 'blinkArc', 'smile', 'jawOpen', 'mouthNarrow', 'browUp', 'browDown', 'eyeWide'); D = {k: np.zeros((nv, 3)) for k in KEYS}; rimset = set(loop); ends = [np.array(front(C['mouth']['from'], mz(C['mouth']['from']))), np.array(front(C['mouth']['to'], mz(C['mouth']['to'])))]
+grin = lambda p: sum(np.array([s * .009, .004, .010]) * gau(p, c, (.028, .05, .02)) + np.array([s * .001, -.0035, .0055]) * gau(p, (s * .072, c[1] + .005, .705), (.024, .05, .02)) for c, s in zip(ends, (-1, 1)))
+purse = lambda p: sum(np.array([-s * .018, -.007, 0]) * gau(p, c, (.028, .05, .02)) for c, s in zip(ends, (-1, 1))) + np.array([0, -.009, 0]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .016))
 for i in np.nonzero((z > .55) & (y < .02) & (W[:, gi['head']] > .02))[0]:
     p = P[i]; low_ = lower[i] if i in rimset else p[2] < line(p[0]); h = 1.
     D['jawOpen'][i] = jaw(p, jawshare(p, low_)) * h
     if not low_: D['jawOpen'][i] += np.array([0, 0, .002]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .01))
     if hair_ := (vcol[i][0] > vcol[i][2] * 2.2 and p[2] > .80): continue
-    for c, s in zip(ends, (-1, 1)):
-        k = gau(p, c, (.028, .05, .02)); D['smile'][i] += np.array([s * .009, .004, .010]) * k + np.array([s * .001, -.0035, .0055]) * gau(p, (s * .072, c[1] + .005, .705), (.024, .05, .02)); D['mouthNarrow'][i] += np.array([-s * .014, -.004, 0]) * k
-    D['mouthNarrow'][i] += np.array([0, -.005, 0]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .014))
+    D['smile'][i], D['mouthNarrow'][i] = grin(p), purse(p)
+    for e in C['eyes']: # startled: the top lid jumps, the lower one gives a little
+        (ex_, ez_), (hx_, hh_) = e['at'], e['half']; D['eyeWide'][i] += np.array([0, 0, .0042]) * gau(p, (ex_, p[1], ez_ + hh_ * 1.15), (hx_ * .95, 1, .0085)) - np.array([0, 0, .0016]) * gau(p, (ex_, p[1], ez_ - hh_ * 1.1), (hx_ * .9, 1, .007))
     for c in C['brows']:
-        k = gau(p, (c[0], p[1], c[1]), (.036, 1, .011)); D['browUp'][i] += np.array([0, 0, .0095]) * k; D['browDown'][i] += np.array([-math.copysign(.002, c[0]), 0, -.006]) * k
+        k = gau(p, (c[0], p[1], c[1]), (.036, 1, .011)); D['browUp'][i] += np.array([0, 0, .015]) * gau(p, (c[0], p[1], c[1] + .002), (.036, 1, .013)); D['browDown'][i] += np.array([-math.copysign(.002, c[0]), 0, -.006]) * k
 add = dict(p=[], uv=[], k={k: [] for k in KEYS}, f=[])
 def new(p, sw, **k):
-    add['p'].append(np.array(p, float)); add['uv'].append(swatch(sw))
+    add['p'].append(np.array(p, float)); add['uv'].append(sw if isinstance(sw, tuple) else swatch(sw))
     for q in KEYS: add['k'][q].append(np.array(k.get(q, (0, 0, 0)), float))
     return nv + len(add['p']) - 1
 # lids: rows that lie folded under the brow edge and roll down over the ball
@@ -366,10 +399,12 @@ for depth, sq, sw in ((.004, .97, 3), (.014, .9, 4), (.040, .55, 5)):
     prev = ring
 mid_ = new([mid, cen[1] + .046, line(mid)], 5, jawOpen=(0, 0, -.012))
 for a in range(len(prev)): add['f'].append((prev[a], prev[(a + 1) % len(prev)], mid_))
-tid = []
+tid = []; TUCK = .009 # the teeth wait behind the top lip and only come into view as the jaw drops, so shut lips are shut
 for c in range(11):
-    u = (c / 10 * 2 - 1); tx = mid + u * half * .62; fy = front(tx, float(line(tx)) + .004).y
-    for r, dz in enumerate((.006, -.0045 + .0015 * u * u)): tid.append(new([tx, fy + .0085 + .006 * u * u, float(line(tx)) + dz], 6))
+    u = (c / 10 * 2 - 1); tx = mid + u * half * .7; fy = front(tx, float(line(tx)) + .004).y
+    for r, dz in enumerate((.007, -.0068 * (1 - .8 * u ** 4))):
+        p = np.array([tx, fy + .0105 + .007 * u * u, float(line(tx)) + dz + TUCK]); like = np.array([tx, fy, float(line(tx)) + .002])
+        tid.append(new(p, ((6 + .04 + .92 * (u + 1) / 2) * step / SIZE, rows * (.9 - .8 * r) / SIZE), jawOpen=(0, 0, -TUCK), smile=grin(like) + np.array([0, .002, 0]), mouthNarrow=purse(like)))
 for c in range(10): a = c * 2; add['f'] += [(tid[a], tid[a + 1], tid[a + 3]), (tid[a], tid[a + 3], tid[a + 2])]
 log('added', len(add['p']), 'verts for lids, mouth and teeth')
 

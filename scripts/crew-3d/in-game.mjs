@@ -1,20 +1,13 @@
 // A crew model in the real job, at phone size and normal speed. node in-game.mjs OUTDIR
 // Jim is stood beside them by this script only; the game itself does not put him there.
-import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../..', import.meta.url)), need = createRequire(root + 'package.json'); const { chromium } = need('@playwright/test'); const { createServer } = await import(need.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js'));
-const out = process.argv[2]; mkdirSync(out, { recursive: true });
-const server = await createServer({ root, cacheDir: out + '/.vite-game', logLevel: 'error', server: { port: 4198, host: '127.0.0.1', hmr: false, watch: null } }); await server.listen();
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); page.setDefaultTimeout(60000); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+import { mkdirSync, writeFileSync } from 'node:fs'; import { openCarPark } from './job.mjs';
+const out = process.argv[2]; mkdirSync(out, { recursive: true }); const { page, close } = await openCarPark(out + '/.vite-game');
 const shot = async (name) => { await page.screenshot({ path: `${out}/game-${name}.jpg`, type: 'jpeg', quality: 88 }); };
 const shift = page.locator('.car-park-shift'), idle = () => page.waitForFunction(() => { const d = document.querySelector('.car-park-shift')?.dataset; return d && (d.lastCollision || d.busy === 'false'); }, null, { timeout: 90000 });
 const click = (id) => shift.locator(`[data-cp-action="${id}"]`).click(), step = async (id) => { await click(id); await page.waitForTimeout(300); await idle(); };
 try {
-  await page.goto('http://127.0.0.1:4198/'); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 90000 });
-  await page.locator('[data-action="nav-workshop"]').first().click(); const job = page.locator('#screen-workshop [data-action="open-car-park"]');
-  if (!await job.isVisible()) { const group = await page.evaluate(async () => (await import('/src/ui/workshop-menu.ts')).groupForAction('open-car-park')); await page.locator(`#screen-workshop [data-action="workshop-group"][data-group="${group}"]`).click(); }
-  await job.click(); await shift.waitFor(); await page.waitForTimeout(1500);
-  console.log('worn', await page.evaluate(() => { window.S = window.__loadout.carParkShift; return !!window.S.terry; })); await shot('start');
+  await page.waitForTimeout(1500);
+  console.log('worn', await page.evaluate(() => { return !!window.S.terry; })); await shot('start');
   await page.evaluate(() => { const c = window.S.renderer.domElement, r = window.R = new MediaRecorder(c.captureStream(30), { mimeType: MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01F') ? 'video/mp4;codecs=avc1.42E01F' : 'video/webm', videoBitsPerSecond: 3e6 }); window.B = []; r.ondataavailable = (e) => window.B.push(e.data); r.start(500); });
   await step('open-cage'); await click('take-cones'); await page.waitForTimeout(1600); await shot('take-cones'); await idle(); await shot('holding');
   await click('place:C1'); await page.waitForTimeout(1300); await shot('carrying'); await page.waitForFunction(() => window.S.placing?.u > .8); await shot('placing'); await idle();
@@ -37,4 +30,4 @@ try {
     const mid = (l) => +l.sort((x, y) => x - y)[l.length >> 1].toFixed(2); return { cpu: mid(cpu), whole: mid(all), calls: S.renderer.info.render.calls, triangles: S.renderer.info.render.triangles }; }, who))); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await shift.locator('[data-cp=view]').click(); await page.waitForTimeout(1500); await shot('yard');
-} finally { await browser.close(); await server.close(); }
+} finally { await close(); }

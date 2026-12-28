@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { terry: 'assets/models/crew/terry-3070fdfa.glb' } as const;
+export const CREW_SKINS = { terry: 'assets/models/crew/terry-069212aa.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -59,6 +59,8 @@ const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.
 
 interface Foot { x: number; z: number; yaw: number; down: boolean; fromX: number; fromZ: number; fromYaw: number; t: number }
 
+const EULER = new THREE.Euler();
+
 export class CrewSkin {
   readonly root: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
@@ -87,6 +89,8 @@ export class CrewSkin {
   private readonly armLength: number; private readonly hipHeight: number; private readonly wide: number; private readonly trunk: readonly number[];
   /** Mouth, 0 to 1 each. Whoever plays a voice sets these. */
   readonly mouth = { open: 0, narrow: 0, smile: 0 };
+  /** What talking adds to the face and head (crew-talk.ts): brows up, eyes wide, a blink of its own, and the head's nod, turn and tilt. */
+  brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
@@ -263,15 +267,15 @@ export class CrewSkin {
   private glance(dt: number, stride: number): void {
     this.lookWait -= dt;
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
-    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, this.lookGoal * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
-    this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw));
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
   }
 
   private face(dt: number): void {
-    if (this.blinkAt < 0 && this.time > this.nextBlink) this.blinkAt = this.time;
+    if (this.blinkAt < 0 && this.time > this.nextBlink && this.stare < 0.05) this.blinkAt = this.time;
     const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
     if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
-    this.morph('blink', blink); this.morph('blinkArc', 4 * blink * (1 - blink));
+    const shut = Math.max(blink, this.wink); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', this.stare * (1 - shut));
     this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', this.mouth.smile);
   }
   morph(name: string, value: number): void {
