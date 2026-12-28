@@ -65,6 +65,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 57. **The forklift keeps the matting crew fed.** It drops the pallet on the laid part and goes for another while the crew lay. It comes back, puts the full pallet down and takes the empty stillage away. (28 Dec 2026)
 58. **Big jobs get more forklifts.** Up to four on a big pitch of matting, and the same on seating. A big stadium changeover has five or six going all the time to take the seating down. (28 Dec 2026)
 59. **Cranes lift the big seating on a stadium changeover,** a whole block at a time with the seats still on it, while the forklifts work on the rest. The crew take out the smaller ones at the bottom themselves. (28 Dec 2026)
+60. **Stadium matting is locked with a little key.** Somebody goes round locking the pieces together. (28 Dec 2026)
+61. **A stadium changeover can have two companies on it,** each doing its own seating its own way: one with a crane, one without. (28 Dec 2026)
 
 ## Halls and chairs
 39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. Eight to ten chairs in a stack. (28 Dec 2026)
@@ -110,4 +112,5 @@ Guesses in the game until answered:
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?
 - Pontoon: how many people carry a section, what are the clips like, and do the rails go on before the kit?
-- Stadium changeover: where does the crane put the seat blocks down, and what are the forklifts taking away?
+- Stadium changeover: on the side without a crane, what comes off first? Where does the crane put its blocks?
+- Site matting, not the stadium kind: when is it locked together, and with what?
