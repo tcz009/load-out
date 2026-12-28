@@ -1,5 +1,5 @@
-import {cellKey,stepLiving,type Cell,type Destination,type LivingState,type Person} from '../living-festival/simulation';
-import {VIP_PEOPLE} from '../living-festival/festival-life';
+import {cellKey,random,stepLiving,type Cell,type Destination,type LivingState,type Person} from '../living-festival/simulation';
+import {VIP_PEOPLE,dropNear} from '../living-festival/festival-life';
 import {initialGuest} from '../living-festival/guest-experience';
 import {newLitter} from '../living-festival/litter';
 import {RIDES,makeRoad,rideTimes,roadDistance,type RideKind,type RidePlan} from '../living-festival/vip-rides';
@@ -32,6 +32,8 @@ export const FIELD_BINS:readonly {id:'cleaning-litter-bin'|'cleaning-wheelie-bin
 ];
 const peds=LANE_PEDS.map((p):Block=>p.yaw?{id:'pedestrian barrier',x0:p.x-.35,x1:p.x+.35,z0:p.z-1.15,z1:p.z+1.15}:{id:'pedestrian barrier',x0:p.x-1.15,x1:p.x+1.15,z0:p.z-.35,z1:p.z+.35});
 export const FIELD_LIFE_BLOCKS:readonly Block[]=[...FIELD_SOLIDS,...peds,...FIELD_BINS.map(b=>({id:b.id,x0:b.x-.5,x1:b.x+.5,z0:b.z-.5,z1:b.z+.5}))];
+/** Battery uplights along the edges of the carpet. */
+export const CARPET_LIGHTS:readonly {x:number;z:number;yaw:number}[]=[{x:34.4,z:1.62,yaw:Math.PI},{x:31.4,z:1.62,yaw:Math.PI},{x:33.7,z:-1.48,yaw:0},{x:28.6,z:-1.48,yaw:0}];
 /** People keep to the food village, the back of the crowd and the VIP carpet. */
 const open=(x:number,z:number)=>z>=7&&z<=30&&x>=-4&&x<=31||x>=28&&x<=30&&z>=-1&&z<=7||x>=28&&x<=35&&Math.abs(z)<=1;
 export function fieldWalkable(x:number,z:number){return open(x,z)&&Math.hypot(x-BIG_TOP.x,z-BIG_TOP.z)>BIG_TOP.r+.35&&!FIELD_LIFE_BLOCKS.some(b=>x>b.x0-.3&&x<b.x1+.3&&z>b.z0-.3&&z<b.z1+.3);}
@@ -73,6 +75,8 @@ export function createFieldLife(warm=FIELD_WARM):LivingState{
  }
  const goals:Cell[]=[];for(const z of [18,17,16,15,14,13])goals.push({x:29,z},{x:27,z});
  s.vip={road:FIELD_ROAD,plans:rides(),goals:goals.slice(0,VIP_PEOPLE),area:'VIP bar',facing:Math.PI/2,people:[]};
+ // The village has been busy since the doors opened, so there is a mess to clear.
+ for(let i=0;i<80;i++){const n=random(4600+i*13),d=destinations[[0,1,2,3,7,8,10,0,1,3][i%10]],cell={x:d.cell.x+n%3-1,z:d.cell.z-Math.floor(n/3)%3};if(!blocked.has(cellKey(cell)))dropNear(s,cell,i%3?'food':'rest',i);}
  for(let i=0;i<warm*4;i++)stepLiving(s);
  return s;
 }

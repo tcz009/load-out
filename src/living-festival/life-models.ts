@@ -19,8 +19,10 @@ export async function litterShapes(){
 /** A plain-coloured model as one draw: each part's colour moves onto its corners. */
 export function onePiece(root:T.Object3D){
  const parts:T.BufferGeometry[]=[],box=new T.Box3().setFromObject(root),mid=box.getCenter(new T.Vector3());root.updateMatrixWorld(true);
- root.traverse(o=>{if(!(o instanceof T.Mesh))return;const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld).translate(-mid.x,-box.min.y,-mid.z) as T.BufferGeometry,n=g.attributes.position.count,c=(o.material as T.MeshStandardMaterial).color,colours=new Float32Array(n*3);
-  for(let i=0;i<n;i++)colours.set([c.r,c.g,c.b],i*3);for(const name of Object.keys(g.attributes))if(name!=='position'&&name!=='normal')g.deleteAttribute(name);g.setAttribute('color',new T.BufferAttribute(colours,3));parts.push(g);});
+ root.traverse(o=>{if(!(o instanceof T.Mesh))return;const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld).translate(-mid.x,-box.min.y,-mid.z) as T.BufferGeometry,n=g.attributes.position.count,m=o.material as T.MeshStandardMaterial,c=m.color.clone(),own=g.getAttribute('color'),colours=new Float32Array(n*3);
+  // A lamp that glows keeps its glow as a bright colour; painted corners keep their paint.
+  if(m.emissive)c.add(m.emissive);
+  for(let i=0;i<n;i++)colours.set(own?[c.r*own.getX(i),c.g*own.getY(i),c.b*own.getZ(i)]:[c.r,c.g,c.b],i*3);for(const name of Object.keys(g.attributes))if(name!=='position'&&name!=='normal')g.deleteAttribute(name);g.setAttribute('color',new T.BufferAttribute(colours,3));parts.push(g);});
  const geometry=mergeGeometries(parts);for(const p of parts)p.dispose();return geometry;
 }
 export const loadOnePiece=async(url:string)=>{const root=(await loader.loadAsync(url)).scene,g=onePiece(root);disposeModel(root);return g;};
