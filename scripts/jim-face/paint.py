@@ -118,7 +118,7 @@ hny=(HN[tv2,1]*w2).sum(1)
 lit=ss(.010,.085,gl) # how light the guide paints each strand
 C=np.zeros((len(q),3));HATC=hexl('#c6bfc0');C[sh_]=(HATC*(np.array([.60,.52,.50])+(1-np.array([.60,.52,.50]))*(ha*(1-.62*ss(.25,.7,-hny)))[:,None]))[sh_]
 silver=np.exp(-(((np.abs(np.degrees(np.arctan2(np.abs(q[:,0]),q[:,2])))-84)/20)**2+((q[:,1]-1.515)/.045)**2)**1.5)*hr # greying at the temples, as on the icon
-sn=noise(np.c_[q[:,2]*210,q[:,1]*210,q[:,0]*120]);dk_=mix(np.repeat(hexl('#070606')[None],len(q),0),hexl('#37333a'),lit**1.5);sv=mix(dk_,hexl('#a9a2a0'),silver*ss(.25,.95,lit)*(.62+.38*ss(.35,.70,sn)));C[hr]=(sv*(.40+.60*ha[:,None]))[hr];C[ta]=(mix(np.repeat(hexl('#060505')[None],len(q),0),hexl('#332f36'),lit**1.5)*(.45+.55*ha[:,None]))[ta];C[k2=='mark']=hexl('#0f2fc4');C[k2=='lining']=hexl('#0d0c0d')
+sn=noise(np.c_[q[:,2]*210,q[:,1]*210,q[:,0]*120]);dk_=mix(np.repeat(hexl('#070606')[None],len(q),0),hexl('#37333a'),lit**1.5);sv=mix(dk_,hexl('#a9a2a0'),silver*ss(.38,1.0,lit)*(.40+.45*ss(.42,.72,sn)));C[hr]=(sv*(.40+.60*ha[:,None]))[hr];C[ta]=(mix(np.repeat(hexl('#060505')[None],len(q),0),hexl('#332f36'),lit**1.5)*(.45+.55*ha[:,None]))[ta];C[k2=='mark']=hexl('#0f2fc4');C[k2=='lining']=hexl('#0d0c0d')
 def sheet2(v,fill):a=np.zeros((S2,S2,3))+fill;a[h2]=v;return spread(a,h2,5)
 def patch(a,v,cx=.9):y0,x0=int(.985*S2),int(cx*S2);a[y0-9:y0+9,x0-20:x0+20]=v;return a
 C2=patch(sheet2(C,hexl('#4a4749')),hexl('#0f2fc4'));O2=patch(sheet2(np.c_[.3+.7*ha,np.where(sh_,.46,np.where(ta,.50,.60)),np.zeros(len(q))],[1,.5,0]),[1,.75,0]);ns=np.where(sh_,.9,1.15)[:,None];gn_=unit(gn_*np.c_[ns,ns,np.ones(len(q))]);N2=patch(sheet2(gn_*.5+.5,[.5,.5,1]),[.5,.5,1])

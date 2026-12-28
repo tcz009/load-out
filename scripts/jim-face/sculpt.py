@@ -166,7 +166,7 @@ def browmoves(p,a):
   t=np.clip((np.abs(p[:,0])-.017)/.096,0,1);up=np.array([0,1,0]);arch=np.exp(-((t-.55)/.32)**2)[:,None]
   if a>0:wk=up*(.0070+.0085*arch-.004*(1-ss(0,.3,t))[:,None])
   else: # the wink off the icon: low inner end with a little hook, highest a third in from the outer end
-    ki=np.linspace(-.2,1.2,281);ky=np.interp(ki,[0,.13,.33,.50,.68,.82,1],[-.0290,-.0380,-.0300,-.0170,-.0050,-.0030,-.0060]);g_=np.exp(-(np.arange(-24,25)*.005/.045)**2);ky=np.convolve(np.pad(ky,24,'edge'),g_/g_.sum(),'valid')
+    ki=np.linspace(-.2,1.2,281);ky=np.interp(ki,[0,.13,.33,.50,.68,.82,1],[-.0290,-.0370,-.0300,-.0185,-.0095,-.0060,-.0050]);g_=np.exp(-(np.arange(-24,25)*.005/.060)**2);ky=np.convolve(np.pad(ky,24,'edge'),g_/g_.sum(),'valid')
     wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),np.interp(t,ki,ky),.0040-.0010*t]
   return {'browUp':up*(.0130+.004*arch),'browDown':np.c_[-np.sign(p[:,0])*.004,-.0125+.004*t,np.zeros(len(p))],'wink':wk}
 for x in br:
