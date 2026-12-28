@@ -200,7 +200,7 @@ def bigbin():
  # The hook lip: a hollow rail along the front that the lorry's hooks come up inside.
  y,z=BIN['lip'];zi=.5*D+.010
  prism(b,[(zi+.045,y),(.612,y),(.620,y-.010),(.620,y-.058),(.606,y-.058),(.606,y-.016),(zi+.045,y-.016)],-.52,.52,'lidgreen')
- for x in(-.52,-.26,0,.26,.52):box(b,x,y-.030,.580,.014,.052,.050,'lidgreen')
+ for x in(-.52,-.312,0,.312,.52):box(b,x,y-.030,.580,.014,.052,.050,'lidgreen')
  # Lifting pins at the sides, handles, drain plug, a reflective strip and a plain label.
  for s in(1,-1):
   rod(b,(s*.62,1.13,.18),(s*.665,1.13,.18),.045,'lidgreen',12);rod(b,(s*.66,1.13,.18),(s*.700,1.13,.18),.024,'galv',12)
@@ -263,11 +263,11 @@ def bake_bin(mat,uv,name='big-wheeled-bin',fill=0,root=None):
   if 'wheel' not in me:w=obj(wh,'CastorWheel_'+tag,mat,uv,o,(0,0,0));me['wheel']=w.data
   else:w=bpy.data.objects.new('CastorWheel_'+tag,me['wheel']);bpy.context.collection.objects.link(w);w.parent=o
   w.location=(0,.040,BIN['wheel'])
- empty('HookPoint',root,(0,BIN['lip'][0]-.016,.590));empty('PushPoint',root,(0,0,-.95));empty('DropPoint',root,(0,1.30,.05));return root,lid
+ empty('HookPoint',root,(0,BIN['lip'][0]-.016,.580));empty('PushPoint',root,(0,0,-.95));empty('DropPoint',root,(0,1.30,.05));return root,lid
 
 # ---------- the dustbin lorry ----------
 AXLES=(3.05,-.85,-2.15);TYRE=.50;HINGE=(3.34,-2.76)         # (y,z) of the tailgate hinge
-PIVOT=(1.50,-4.27);SOCKET=-5.01;SLIDE=(.09,.19);TIP=2.269    # lift: pivot, bin stand, comb touches then holds, tip angle
+PIVOT=(1.50,-4.27);SOCKET=-5.044;SLIDE=(.09,.19);TIP=2.21    # lift: pivot, bin stand, comb touches then holds, tip angle
 PACK=(2.10,-3.10);PACK_DIR=(-.869,-.495);PACK_RUN=.75;BLADE_OUT=1.95
 RAM=((3.02,-1.50),(2.02,-3.18))                               # body pin, tailgate pin
 SECTION=[(1.10,.98),(1.19,1.02),(1.225,1.10),(1.245,1.50),(1.25,2.00),(1.245,2.50),(1.225,2.95),(1.205,3.08),(1.16,3.20),(1.08,3.285),(.95,3.33),(.55,3.36)]

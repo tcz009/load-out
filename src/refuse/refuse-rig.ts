@@ -4,7 +4,7 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
  * which also checks that a hooked bin and the packer blade touch nothing on the way round.
  * Game kit only: sizes and movements are for play, not a guide to real machines. */
 export const REFUSE_MODEL_URLS={lorry:`${PUBLIC_BASE_URL}assets/cleaning-kit/models/dustbin-lorry.glb`,bin:`${PUBLIC_BASE_URL}assets/cleaning-kit/models/big-wheeled-bin.glb`,bags:`${PUBLIC_BASE_URL}assets/cleaning-kit/models/refuse-bags.glb`} as const;
-export const LIFT={/** where a bin stands to be hooked, from the lorry's own middle */stand:{x:0,z:-5.01},/** comb travel: touches the lip, then holds the bin clear */touch:.09,raise:.19,tip:2.269} as const;
+export const LIFT={/** where a bin stands to be hooked, from the lorry's own middle */stand:{x:0,z:-5.044},/** comb travel: touches the lip, then holds the bin clear */touch:.09,raise:.19,tip:2.21} as const;
 export const LID_OPEN=1.85;
 export const PACK={from:{y:2.10,z:-3.10},dir:{y:-.869,z:-.495},run:.75,out:1.95} as const;
 const HINGE={y:3.34,z:-2.76},RAM_BODY={y:3.02,z:-1.50},RAM_GATE={y:2.02,z:-3.18},TYRE=.5;

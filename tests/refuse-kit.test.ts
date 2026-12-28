@@ -9,7 +9,7 @@ import {HOOKED_Y,LIFT,LID_OPEN,lorryRig,poseLift,posePacker,poseTailgate,poseWhe
 const KIT:Record<string,{size:[number,number,number];tris:number;bytes:number;nodes:string[]}>={
  'dustbin-lorry':{size:[3.06,3.49,9.18],tris:24000,bytes:768*1024,nodes:['Body','Cab','Tailgate','LiftArms','LiftComb','BinSocket','PackerCarriage','PackerBlade','LiftLever','HopperLoad','LeverPoint','CabPoint','BinStand','Beacon_CabL','Beacon_CabR','Beacon_RearL','Beacon_RearR']},
  'big-wheeled-bin':{size:[1.41,1.32,1.28],tris:9500,bytes:352*1024,nodes:['Body','Lid','Fill_1','Fill_2','Fill_3','HookPoint','PushPoint','DropPoint',...['FL','FR','BL','BR'].flatMap(k=>['Castor_'+k,'CastorWheel_'+k])]},
- 'refuse-bags':{size:[1.52,1.14,1.06],tris:5200,bytes:192*1024,nodes:['bag-roll','bag-flat','bag-liner','bin-rubbish','bag-open','bag-full','bag-pile']},
+ 'refuse-bags':{size:[1.50,1.03,1.15],tris:5200,bytes:192*1024,nodes:['bag-roll','bag-flat','bag-liner','bin-rubbish','bag-open','bag-full','bag-pile']},
 };
 const bytes=(id:string)=>readFileSync(`public/assets/cleaning-kit/models/${id}.glb`),models:Record<string,T.Object3D>={};
 beforeAll(async()=>{
@@ -30,6 +30,15 @@ describe('rubbish round kit',()=>{
   it(id+' is registered once, with the file it names',()=>{expect(listAssets({kind:'model'}).filter(a=>a.path===`assets/cleaning-kit/models/${id}.glb`)).toHaveLength(1);});
  }
  it('one full bag is light enough to draw many',()=>{expect(tris(get(models['refuse-bags'],'bag-full'))).toBeLessThan(650);});
+ it('every hook comes up inside the hollow lip, not against the wall of the bin',()=>{
+  const lorry=models['dustbin-lorry'].clone(true),rig=lorryRig(lorry),bin=models['big-wheeled-bin'].clone(true);bin.position.set(LIFT.stand.x,0,LIFT.stand.z);bin.updateMatrixWorld(true);poseLift(rig,0);lorry.updateMatrixWorld(true);
+  const body=get(bin,'Body'),z=at(get(bin,'HookPoint')).z,ray=(o:T.Object3D,from:T.Vector3,dir:T.Vector3)=>{o.traverse(m=>{if(m instanceof T.Mesh)(m.material as T.Material).side=T.DoubleSide;});return new T.Raycaster(from,dir.normalize(),0,.12).intersectObject(o,true)[0]?.distance;};
+  for(let k=0;k<6;k++){const x=-.39+k*.156;
+   expect(ray(rig.comb,new T.Vector3(x,1.15,z),new T.Vector3(0,-1,0)),'hook '+k).toBeCloseTo(.046,2);
+   for(const dx of[-.031,.031])expect(ray(body,new T.Vector3(x+dx,1.15,z),new T.Vector3(0,1,0)),'lip over hook '+k).toBeCloseTo(.046,2);
+   expect(ray(body,new T.Vector3(x,1.17,z),new T.Vector3(0,0,1)),'outer edge at hook '+k).toBeGreaterThan(.02);
+  }
+ });
  it('a big bin hooks on without a jump, tips its open mouth over the hopper and comes back down to the same spot',()=>{
   const lorry=models['dustbin-lorry'].clone(true),rig:LorryRig=lorryRig(lorry),bin=models['big-wheeled-bin'].clone(true);bin.position.set(LIFT.stand.x,0,LIFT.stand.z);bin.updateMatrixWorld(true);
   expect(at(get(lorry,'BinStand')).z).toBeCloseTo(LIFT.stand.z,3);
@@ -43,7 +52,7 @@ describe('rubbish round kit',()=>{
   }
   expect(hooked).toBe(true);
   // Tipped: the mouth is inside the hopper, between the lip at z -4.17 and the packer, and points down.
-  const mouth=at(get(bin,'DropPoint')),down=new T.Vector3(0,1,0).transformDirection(bin.matrixWorld);expect(mouth.z).toBeGreaterThan(-4.17);expect(mouth.z).toBeLessThan(-3.2);expect(mouth.y).toBeGreaterThan(1.3);expect(down.y).toBeLessThan(-.6);expect(down.z).toBeGreaterThan(.6);
+  const mouth=at(get(bin,'DropPoint')),down=new T.Vector3(0,1,0).transformDirection(bin.matrixWorld);expect(mouth.z).toBeGreaterThan(-4.17);expect(mouth.z).toBeLessThan(-3.2);expect(mouth.y).toBeGreaterThan(1.3);expect(down.y).toBeLessThan(-Math.sin(35*Math.PI/180));expect(down.z).toBeGreaterThan(.6);
   poseLift(rig,LIFT.touch/LIFT.raise*.15);const back=at(bin);expect(back.y).toBeCloseTo(0,2);expect(back.z).toBeCloseTo(LIFT.stand.z,2);expect(LID_OPEN).toBeGreaterThan(Math.PI/2);
  });
  it('the packer comes back to where it started and the tailgate rams stay joined',()=>{

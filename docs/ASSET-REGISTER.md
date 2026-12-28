@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 422 total — 380 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 425 total — 383 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 323 | 323 | 0 | 0 | 0 | P0:0 P1:34 P2:289 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 31 | 29 | 0 | 0 | 2 | P0:0 P1:16 P2:8 P3:7 |
+| Equipment thumbnails (`equipment`) | 325 | 325 | 0 | 0 | 0 | P0:0 P1:36 P2:289 P3:0 |
+| Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **422** | **380** | **1** | **1** | **40** | P0:6 P1:81 P2:323 P3:12 |
+| **Total** | **425** | **383** | **1** | **1** | **40** | P0:6 P1:84 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -203,6 +203,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 16746 triangles, 6 draw calls, 396076 bytes. |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | `public/assets/festival-kit/models/work-gloves.glb` | GLB | 2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
+| `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
+| `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
+| `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1300,6 +1303,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions-stored.glb` |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/work-gloves.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
+| `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
+| `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8221,6 +8226,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 1455 triangles, 8 draw calls, 68048 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.big-wheeled-bin` — Big four-wheeled bin
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/big-wheeled-bin.glb` (registry path `assets/cleaning-kit/models/big-wheeled-bin.glb`; served from the public root, 303.6 KB)
+- **Purpose:** The big bin that black bags go into and the dustbin lorry tips.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 384.0 KB · shipped 303.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Hook lip on the front, hinged lid, two braked and two plain swivel wheels, and three heaps of bags to show how full it is.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `bin`
+
+**3D contract — `model.equipment.big-wheeled-bin`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.41 × 1.32 × 1.26 m (width over lifting pins × height × depth over lip and handle). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the bin; the hook lip faces +Z, the lid hinge is at the back. |
+| Origin | Ground, middle of the bin; the hook lip faces +Z, the lid hinge is at the back. |
+| Animations | None baked. The game opens the lid and turns the wheels. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, Lid, Castor_FL/FR/BL/BR > CastorWheel_*, Fill_1, Fill_2, Fill_3 (show one, or none) |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | HookPoint rests on the lorry lift. |
+| Loading points | DropPoint, over the open top. |
+| Connection points | PushPoint, where a crew member pushes from. |
+| Budget | 9172 triangles, 13 draw calls, 310852 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.refuse-bags` — Black refuse bags
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/refuse-bags.glb` (registry path `assets/cleaning-kit/models/refuse-bags.glb`; served from the public root, 173.0 KB)
+- **Purpose:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 192.0 KB · shipped 173.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `bags`
+
+**3D contract — `model.equipment.refuse-bags`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Full bag 0.58 × 0.75 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height. |
+| Origin | Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height. |
+| Animations | None. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | bag-roll, bag-flat, bag-liner, bin-rubbish, bag-open, bag-full, bag-pile |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 5018 triangles, 7 draw calls, 177144 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
@@ -8256,6 +8327,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-saloon.glb` |
 | `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-limo.glb` |
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-minibus.glb` |
+| `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/dustbin-lorry.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
@@ -9313,6 +9385,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | KerbPoint |
 | Budget | 16746 triangles, 6 draw calls, 396076 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.dustbin-lorry` — Dustbin lorry
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/dustbin-lorry.glb` (registry path `assets/cleaning-kit/models/dustbin-lorry.glb`; served from the public root, 685.1 KB)
+- **Purpose:** Rear-loading lorry that lifts, tips and takes away the site rubbish.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 768.0 KB · shipped 685.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Teal and cream lorry with an open hopper, a bin lift with hooks, a packer blade and a tailgate that swings up. Moved by src/refuse/refuse-rig.ts.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `lorry`
+
+**3D contract — `model.vehicle.dustbin-lorry`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 3.06 × 3.49 × 9.18 m (width over mirrors × height × length); 2.50 m wide body. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the lorry; front points to +Z, kerb side is +X. |
+| Origin | Ground, middle of the lorry; front points to +Z, kerb side is +X. |
+| Animations | None baked. The game turns the wheels, works the lift, packer, lever and tailgate. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, Cab, Steer_FrontL/R > Wheel_FrontL/R, Steer_DriveL/R > Wheel_DriveL/R, Steer_RearL/R > Wheel_RearL/R (right-hand wheels sit in a Face_ node turned half round), Tailgate > LiftArms > LiftComb > BinSocket, Tailgate > PackerCarriage > PackerBlade, LiftLever, HopperLoad, TailgateRam_L/R, TailgateRod_L/R, Beacon_CabL/R, Beacon_RearL/R |
+| Materials | One small colour strip shared by every part; lamps glow. Beacon lenses have a copy of it, so they can flash. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | BinSocket carries a hooked big-wheeled-bin. |
+| Loading points | HopperLoad shows bags lying in the hopper. |
+| Connection points | BinStand, LeverPoint, CabPoint |
+| Budget | 23064 triangles, 23 draw calls, 701544 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)
