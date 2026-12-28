@@ -25,7 +25,7 @@ export function grassTexture(seed:number,repeatX:number,repeatZ:number){
 }
 /** Layered, low-poly broadleaf woodland. Separate irregular canopy lobes,
  * branches and subtle contact shade read like trees at both near/far zoom. */
-export function woodland(width:number,length:number,seed:number,gate?:readonly number[],openFront=false){
+export function woodland(width:number,length:number,seed:number,gate?:readonly number[],openFront=false,clear?:(x:number,z:number)=>boolean){
  const r=rng(seed),group=new T.Group(),owned:Own[]=[],dummy=new T.Object3D();
  const positions:{x:number;z:number;h:number;yaw:number}[]=[];
  for(const side of [-1,1])for(let i=0;i<20;i++){
@@ -44,11 +44,13 @@ export function woodland(width:number,length:number,seed:number,gate?:readonly n
  const shade=mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:shadowTx,transparent:true,depthWrite:false}),positions.length);
  const shades=[0x365735,0x496d42,0x557648,0x607f4e,0x49683c,0x779050];
  for(const [i,p] of positions.entries()){
+ // A cleared tree keeps its place in the random order, so the rest of the wood never moves.
+ if(clear?.(p.x,p.z))p.h=0;
  const {x,z,h,yaw}=p;dummy.position.set(x,h*.30,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(h*.095,h*.62,h*.095);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
  dummy.position.set(x,.014,z);dummy.rotation.set(-Math.PI/2,0,yaw);dummy.scale.set(h*.90,h*.72,1);dummy.updateMatrix();shade.setMatrixAt(i,dummy.matrix);
  for(let b=0;b<3;b++){
  const a=yaw+b*2.094,from=vec(x,h*.40,z),to=vec(x+Math.cos(a)*h*.22,h*.74,z+Math.sin(a)*h*.21),d=to.clone().sub(from);
- dummy.position.copy(from).lerp(to,.5);dummy.quaternion.setFromUnitVectors(vec(0,1,0),d.clone().normalize());dummy.scale.set(h*.16,d.length(),h*.16);dummy.updateMatrix();branches.setMatrixAt(i*3+b,dummy.matrix);
+ dummy.position.copy(from).lerp(to,.5);dummy.quaternion.setFromUnitVectors(vec(0,1,0),h?d.clone().normalize():vec(0,1,0));dummy.scale.set(h*.16,d.length(),h*.16);dummy.updateMatrix();branches.setMatrixAt(i*3+b,dummy.matrix);
  }
  for(let b=0;b<7;b++){
  const a=yaw+b*2.4,rad=b===0?0:h*(.12+r()*.17),s=h*(.23+r()*.07);dummy.position.set(x+Math.cos(a)*rad,h*(b===0?.89:.67+r()*.15),z+Math.sin(a)*rad);

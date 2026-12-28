@@ -20,8 +20,8 @@ export function newManager(hasEntry:boolean,hasWelfare:boolean,hasCleaning=false
  ];
  if(hasAdmission)specs.push({id:'gate-open',title:'Open the virtual guest gates',detail:'Send the security lead to open your installed game entrance. Visitors will then check in; the preview closes later.',role:'Security lead',destination:'entry',release:0,deadline:320});
  if(hasCleaning)specs.push(
-  {id:'clean-sweep',title:'Litter sweep',detail:'Send the cleaning lead to collect the virtual litter around the audience area.',role:'Cleaning lead',destination:'cleanup',release:36,deadline:540},
-  {id:'clean-final',title:'Final clean before strike',detail:'Send the cleaning lead to the installed waste area for the final litter clear and site handover.',role:'Cleaning lead',destination:'waste',release:580,deadline:1120}
+  {id:'clean-sweep',title:'Litter sweep',detail:'Send the cleaning lead out to fill a waste sack and empty it in a bin.',role:'Cleaning lead',destination:'cleanup',release:36,deadline:540},
+  {id:'clean-final',title:'Final clean before strike',detail:'Send the cleaning lead round once more to fill a sack and empty it before strike.',role:'Cleaning lead',destination:'waste',release:580,deadline:1120}
  );
  return {jobs:specs.map(j=>({...j,status:j.release===0?'open':'scheduled'})),commands:[]};
 }
