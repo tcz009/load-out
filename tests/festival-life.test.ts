@@ -5,7 +5,7 @@ import {assignLiving,cellKey,createLiving,restoreLiving,stepLiving,MAX_TICKS,typ
 import {LITTER_MAX,SACK_MAX,binSack,dropLitter,litterCounts,newLitter,sackOf,sweepLitter} from '../src/living-festival/litter';
 import {RIDES,besideRide,rideCorners,rideState,rideTimes,type RideKind} from '../src/living-festival/vip-rides';
 import {VIP_PEOPLE} from '../src/living-festival/festival-life';
-import {FIELD_LIFE_BLOCKS,FIELD_ROAD,createFieldLife,fieldWalkable} from '../src/festival/field-life-plan';
+import {FIELD_LIFE_BLOCKS,FIELD_ROAD,createFieldLife,openFieldLife,fieldWalkable} from '../src/festival/field-life-plan';
 import {FIELD_BOUNDS,FIELD_SERVICE_GATE_X} from '../src/festival/festival-layout';
 const draft=():CreativeDraft=>({...newDraft('park',42,true),projectId:'life-test',items:[
  {key:1,assetId:'set-lounge',x:0,z:-12,angle:0,height:0},{key:2,assetId:'festival-burger-van',x:10,z:10,angle:90,height:0},
@@ -55,7 +55,7 @@ test('with a pit barrier up the crowd stands on its own side, where cleaners can
   expect(s.manager!.jobs.filter(j=>j.role==='Cleaning lead').map(j=>j.status)).toEqual(['complete','complete']);const c=litterCounts(s.litter!);expect(c.ground).toBeLessThan(c.dropped*.5);}
 });
 test('cars arrive, wait with the door open and leave without a jump',()=>{
- const plans=createFieldLife(0).vip!.plans;expect(plans.map(p=>p.kind)).toEqual(['saloon','minibus','limo']);
+ const plans=openFieldLife().vip!.plans;expect(plans.map(p=>p.kind)).toEqual(['saloon','minibus','limo']);
  for(const [i,plan] of plans.entries()){
   const k=rideTimes(plan);if(i)expect(plan.at).toBeGreaterThan(rideTimes(plans[i-1]).gone);
   let last=rideState(plan,plan.at);
@@ -65,7 +65,7 @@ test('cars arrive, wait with the door open and leave without a jump',()=>{
  }
 });
 test('the cars keep clear of every fence, stage, cabin and barrier on the finished field',()=>{
- for(const plan of createFieldLife(0).vip!.plans){const k=rideTimes(plan);
+ for(const plan of openFieldLife().vip!.plans){const k=rideTimes(plan);
   for(let t=plan.at;t<=k.gone;t+=.1){const s=rideState(plan,t);
    for(const [a,b] of rideCorners(plan.kind,s,.12).map((c,i,all)=>[c,all[(i+1)%4]]))for(let u=0;u<1;u+=.1){const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u,where=plan.kind+' '+x.toFixed(1)+','+z.toFixed(1);
     for(const q of FIELD_LIFE_BLOCKS)expect(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1,where+' '+q.id).toBe(false);

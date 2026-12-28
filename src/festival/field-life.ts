@@ -7,7 +7,7 @@ import {litterCounts} from '../living-festival/litter';
 import {rideState} from '../living-festival/vip-rides';
 import {STEP_SECONDS,stepLiving,type LivingState} from '../living-festival/simulation';
 import {disposeModel,loadOnePiece,onePiece} from '../living-festival/life-models';
-import {CARPET,CARPET_LIGHTS,FIELD_BINS,LANE_CONES,LANE_PEDS,FIELD_WARM,createFieldLife,fieldFloor,fieldLifeSettled} from './field-life-plan';
+import {CARPET,CARPET_LIGHTS,FIELD_BINS,LANE_CONES,LANE_PEDS,FIELD_WARM,messVillage,openFieldLife,fieldFloor,fieldLifeSettled} from './field-life-plan';
 /** The finished field after dark: people eating and dropping things, two
  * cleaners behind them, and VIPs stepping out of their cars on the carpet. */
 export class FieldLife{
@@ -17,8 +17,9 @@ export class FieldLife{
   * so a phone never stutters during the reveal. */
  static async open(reduced:boolean,wanted:()=>boolean):Promise<FieldLife|undefined>{
   // Reduced motion gets the settled evening: guests inside, the limousine parked.
-  const state=createFieldLife(0),end=reduced?fieldLifeSettled(state):FIELD_WARM/STEP_SECONDS;
+  const state=openFieldLife(),end=reduced?fieldLifeSettled(state):FIELD_WARM/STEP_SECONDS;
   while(state.ticks<end){const until=performance.now()+(reduced?14:6);while(state.ticks<end&&performance.now()<until)stepLiving(state);await new Promise(r=>requestAnimationFrame(r));if(!wanted())return;}
+  if(!reduced)messVillage(state);
   return new FieldLife(state,reduced);
  }
  private constructor(readonly state:LivingState,private readonly reduced:boolean){

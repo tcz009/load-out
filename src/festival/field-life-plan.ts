@@ -56,7 +56,8 @@ export function fieldFloor(x:number,z:number){
  if(x>34.4){const across=near(x,34.7,35.6)*(1-near(x,44,44.9)),along=near(z,-34,-32.6)*(1-near(z,33,35.4));return .11*across*along;}
  return z>6.3&&z<8.9&&x<33.7?.076:x>27.6&&z>-1.4&&z<11.8?.02:0;
 }
-export function createFieldLife(warm=FIELD_WARM):LivingState{
+/** The people, cars and bins, before anyone has moved. */
+export function openFieldLife():LivingState{
  const width=43,length=34,blocked=new Set<string>();
  for(let x=-width;x<=width;x++)for(let z=-length;z<=length;z++)if(!fieldWalkable(x,z))blocked.add(cellKey({x,z}));
  const stop=(kind:Destination['kind'],label:string,x:number,z:number,ax:number,az:number):Destination=>({kind,label,cell:{x,z},at:{x:ax,z:az}});
@@ -75,10 +76,16 @@ export function createFieldLife(warm=FIELD_WARM):LivingState{
  }
  const goals:Cell[]=[];for(const z of [18,17,16,15,14,13])goals.push({x:29,z},{x:27,z});
  s.vip={road:FIELD_ROAD,plans:rides(),goals:goals.slice(0,VIP_PEOPLE),area:'VIP bar',facing:Math.PI/2,people:[]};
- for(let i=0;i<warm*4;i++)stepLiving(s);
- // The village has been busy since the doors opened. The mess is down when the player first looks, so they see it being cleared.
- for(let i=0;i<72;i++){const n=random(4600+i*13),d=destinations[[7,10,8,0,10,7,3,1,10,2][i%10]],cell={x:d.cell.x+n%5-2,z:d.cell.z+Math.floor(n/5)%5-2};if(!blocked.has(cellKey(cell)))dropNear(s,cell,'food',i);}
  return s;
+}
+/** The same site a minute in, as the player finds it. */
+export function createFieldLife():LivingState{
+ const s=openFieldLife();for(let i=0;i<FIELD_WARM*4;i++)stepLiving(s);messVillage(s);return s;
+}
+/** The village has been busy since the doors opened. Laid after the warm-up, so
+ * the mess is still down when the player first looks and they see it cleared. */
+export function messVillage(s:LivingState){
+ for(let i=0;i<72;i++){const n=random(4600+i*13),d=s.destinations[[7,10,10,7,10,7,3,1,10,8][i%10]],cell={x:d.cell.x+n%5-2,z:d.cell.z+Math.floor(n/5)%5-2};if(!s.blocked.has(cellKey(cell)))dropNear(s,cell,'food',i);}
 }
 /** Every car has gone or parked and its guests are inside. */
 export const fieldLifeSettled=(s:LivingState)=>Math.ceil((rideTimes(s.vip!.plans[s.vip!.plans.length-1]).gone+45)*4);
