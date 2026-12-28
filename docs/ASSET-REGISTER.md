@@ -8276,7 +8276,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Full bag 0.58 × 0.75 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long. |
+| Physical dimensions | Full bag 0.58 × 0.73 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long. |
 | Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
 | Scale | 1 unit = 1 game metre. |
 | Pivot | Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height. |

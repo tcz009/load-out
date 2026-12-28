@@ -17082,7 +17082,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "notes": "Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.",
       "model": {
-        "physicalDimensions": "Full bag 0.58 × 0.75 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long.",
+        "physicalDimensions": "Full bag 0.58 × 0.73 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long.",
         "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
         "scale": "1 unit = 1 game metre.",
         "pivot": "Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height.",
