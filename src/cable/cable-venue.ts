@@ -43,7 +43,7 @@ export class CableVenue{
   put('top',-24,0,8,0,1.15,1.1,1.15);put('van',15.5,0,29.5,-Math.PI/2);put('bar',18.5,0,11,-Math.PI/2);put('bar',-18,0,30,Math.PI/2);
   const trees=new T.Group();trees.position.set(0,0,15);trees.scale.set(1.15,1.4,1.25);this.root.add(trees);addFestivalTreeline(trees as unknown as T.Scene);
   const board=canvasTexture(512,160,q=>{q.fillStyle='#142038';q.fillRect(0,0,512,160);q.fillStyle='#ffce49';q.font='800 82px system-ui';q.textAlign='center';q.fillText('ENTRANCE',256,108);});this.textures.push(board);
-  for(const e of [PATH.z0-.5,PATH.z1+.5])box([.09,3.3,.09],[9.75,1.65,e],'#aab3ba',{metal:.7,rough:.35});const sign=new T.Mesh(new T.PlaneGeometry(3.4,.95),new T.MeshStandardMaterial({map:board,roughness:.7,side:T.DoubleSide}));sign.position.set(9.75,3,(PATH.z0+PATH.z1)/2);sign.rotation.y=Math.PI/2;this.root.add(sign);
+  for(const e of [PATH.z0-.5,PATH.z1+.5])box([.09,3.3,.09],[9.75,1.65,e],'#aab3ba',{metal:.7,rough:.35});const sign=new T.Mesh(new T.PlaneGeometry(3.4,.95),new T.MeshStandardMaterial({map:board,roughness:.7,side:T.FrontSide}));const back=new T.Mesh(sign.geometry,new T.MeshStandardMaterial({color:'#142038',roughness:.8}));back.rotation.y=Math.PI;sign.add(back);sign.position.set(9.75,3,(PATH.z0+PATH.z1)/2);sign.rotation.y=Math.PI/2;this.root.add(sign);
   this.root.add(still);weldStatic([still],this.root);
   // ---- the public, waiting for the gates
   const people:AudiencePosition[]=[];for(let row=0;row<11;row++)for(let i=0;i<5;i++){const a=Math.sin(row*127.1+i*311.7)*43758.5,q=a-Math.floor(a);if(q>.93)continue;people.push({position:V(10.6+row*.95+(q-.5)*.4,0,PATH.z0+.42+i*.8+(q*7%1-.5)*.3),seated:false,yaw:-Math.PI/2+(q-.5)*.6});}

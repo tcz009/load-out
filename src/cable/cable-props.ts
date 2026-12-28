@@ -65,6 +65,8 @@ export class CableProps{
  }
  /** Where a piece's lid edge is, for the hands on it. */
  lidEdge(i:number,side:number){const r=this.ramps[i],y=.02+.02,p=V(side*.24,y,.31);r.lid.updateWorldMatrix(true,false);return r.lid.localToWorld(p);}
+ /** Where the cable lies: on the grass, over a ramp, or down in the channel of one it is in. */
+ private bed(p:{x:number;z:number},pieces:readonly Piece[]){const c=pieces.find(q=>q.in&&q.at==='laid'&&Math.abs(p.z-q.z)<PIECE.len/2&&Math.abs(p.x-q.x)<.1);return c?.08+.05*clamp(c.open,0,1):groundAt(p.x,p.z,pieces)+CABLE.r;}
  pieceY(i:number){return this.ramps[i].y;}
  /** A point on a piece, wherever it is drawn just now. */
  onPiece(i:number,x:number,y:number,z:number){const r=this.ramps[i].root;r.updateWorldMatrix(true,false);return r.localToWorld(V(x,y,z));}
@@ -84,7 +86,7 @@ export class CableProps{
   const pts=line.pts,n=pts.length-1,lip=V(f.lip.x,TRUNK.top+.035,f.lip.z),reach=j.fed?.5+.5*Math.sin(time*7):0,hop=j.fed&&line.feed>.05?.05+.07*reach:.03,g0=pts[Math.min(n,1)];
   this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.07+hop,(from.z+lip.z)/2),lip,V(lip.x+(g0.x-lip.x)*.34,.34,lip.z+(g0.z-lip.z)*.34)],14);
   const held=s.cable==='pull',rise=held?1.1+1.5*line.strain:0,start=q.length,smoothPts:T.Vector3[]=[];let run=0;
-  for(let i=n;i>=1;i--){const p=pts[i];if(i<n)run+=Math.hypot(p.x-pts[i+1].x,p.z-pts[i+1].z);let y=groundAt(p.x,p.z,s.pieces)+CABLE.r;if(run<rise){const u=1-run/rise;y=Math.max(y,1.36*u**(1.5+.6*(1-line.strain)));}if(line.wave!==null){const d=Math.abs(run-line.wave);if(d<1.1)y+=.34*Math.cos(d/1.1*Math.PI/2)**2;}
+  for(let i=n;i>=1;i--){const p=pts[i];if(i<n)run+=Math.hypot(p.x-pts[i+1].x,p.z-pts[i+1].z);let y=this.bed(p,s.pieces);if(run<rise){const u=1-run/rise;y=Math.max(y,1.36*u**(1.5+.6*(1-line.strain)));}if(line.wave!==null){const d=Math.abs(run-line.wave);if(d<1.1)y+=.34*Math.cos(d/1.1*Math.PI/2)**2;}
    if(j.mode==='guide'&&j.at>=0){const c=s.pieces[j.at],d=Math.abs(p.z-c.z);if(d<1.05)y=Math.max(y,CABLE.r+.27*Math.cos(d/1.05*Math.PI/2)**2);}smoothPts.push(V(p.x,y,p.z));}
   smoothPts.reverse();for(let i=0;i<smoothPts.length;i++){q.push(smoothPts[i]);const a=smoothPts[i],b=smoothPts[i+1],o=smoothPts[i-1]??a,e=smoothPts[i+2]??b;if(b)q.push(V((-(o.x+e.x)+9*(a.x+b.x))/16,Math.max((a.y+b.y)/2,CABLE.r),(-(o.z+e.z)+9*(a.z+b.z))/16));}
   if(held){// Over the shoulder and down the front, with both hands on it.

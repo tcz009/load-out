@@ -9,4 +9,4 @@
 .cable-run .co-tip{margin:-2px 0 8px;font-weight:700}.cable-run .sl-card .cr-old{font-size:.8rem;opacity:.85}
 @media(max-width:480px){.cable-run .pt-levers,.cable-run .co-act{min-width:94px}.cable-run .pt-levers{min-height:94px}.cable-run .co-act{width:94px;height:94px}}
 @media(max-width:600px) and (min-height:461px){.cable-run .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 40px);white-space:nowrap}.cable-run .pt-mid{justify-items:center;margin:0 auto}.cable-run .pt-mid div{flex-direction:column-reverse;align-items:center}}
-@media(max-height:460px){.cable-run .pt-trim{right:114px;bottom:0}.cable-run .co-act{width:98px;height:98px}.cable-run .pt-mid{bottom:calc(100% + 8px)}}
+@media(max-height:460px){.cable-run .pt-gauge{white-space:nowrap}.cable-run .cr-pull{width:48px}.cable-run:not([data-mode=push]) .pt-mid{width:auto}.cable-run .pt-trim{right:114px;bottom:0}.cable-run .co-act{width:98px;height:98px}.cable-run .pt-mid{bottom:calc(100% + 8px)}}

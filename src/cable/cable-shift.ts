@@ -164,6 +164,8 @@ export class CableShift{
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:s.cx,z:(PATH.z0+PATH.z1)/2}:s.phase==='brief'?s.trunk:j.me);
   const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||!g||r||Math.hypot(g.x-j.me.x,g.z-j.me.z)<1.5)this.way.hide();else this.way.show(g,g.text+' · '+Math.round(Math.hypot(g.x-j.me.x,g.z-j.me.z))+' m',this.camera,w,h);
+  // The crew buttons and Jim's words are in the top corner: the marker drops below them.
+  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */

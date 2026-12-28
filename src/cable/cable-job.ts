@@ -140,7 +140,7 @@ export class CableJob{
  private done(){const s=this.s;if(!s.pieces.every(p=>p.shut))return;s.phase='result';this.mode='none';this.me.stop();const r=score(s);s.stars=Math.max(s.stars,r.stars);s.tip=Math.max(s.tip,r.tip);this.tell('gates','Covered. Gates are open.');}
  // ---- Every step ---------------------------------------------------------------
  step(dt:number,input:JobInput=IDLE){
-  const s=this.s,me=this.me;if(!(dt>0)||s.phase==='brief'||s.phase==='result'){this.line?.rest(dt,this.cableSolids());return;}
+  const s=this.s,me=this.me;if(!(dt>0)||s.phase==='brief'||s.phase==='result'){if(dt>0)this.mate.low*=Math.max(0,1-dt*5);this.line?.rest(dt,this.cableSolids());return;}
   s.time+=dt;if(this.late){s.held+=dt;if(!this.lateTold){this.lateTold=true;this.tell('late','Gates are being held for us. Get it covered.');}}
   const push=Math.hypot(input.want.x,input.want.z)>.12;
   if(this.mode==='push'){
