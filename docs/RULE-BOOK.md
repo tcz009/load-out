@@ -64,7 +64,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 56. **The first mats come straight off the forks.** The forklift holds the pallet up, the crew take one mat off and lay it, then the next, until there is enough down to stand the pallet on. (28 Dec 2026)
 57. **The forklift keeps the matting crew fed.** It drops the pallet on the laid part and goes for another while the crew lay. It comes back, puts the full pallet down and takes the empty stillage away. (28 Dec 2026)
 58. **Big jobs get more forklifts.** Up to four on a big pitch of matting, and the same on seating. A big stadium changeover has five or six going all the time to take the seating down. (28 Dec 2026)
-59. **Cranes lift the big seating on a stadium changeover,** a whole block at a time with the seats still on it, while the forklifts work on the rest. (28 Dec 2026)
+59. **Cranes lift the big seating on a stadium changeover,** a whole block at a time with the seats still on it, while the forklifts work on the rest. The crew take out the smaller ones at the bottom themselves. (28 Dec 2026)
 
 ## Halls and chairs
 39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. Eight to ten chairs in a stack. (28 Dec 2026)
