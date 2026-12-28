@@ -22,7 +22,7 @@ import type {OperationLease,PhysicalManagerBoard,PhysicalOwner,WorkLease} from '
 import {CAGE_SLOTS,CARS,GATE,ITEMS,type CarKind,type LooseKind,type ParkSolid} from './car-park-data';
 import {at,carBoxes,carInBay,turn,type Pose,type CarStep,type Area} from './car-paths';
 import {begin,finish,cancel,carArrives,moveCar,waitingAt,crewAt,gateLook,cageLook,solidsOf,stackHeight,toDo,whereIs,wheelsOf,type Park,type Order,type Result,type CarMove,type Mark} from './car-park';
-import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,linedUp,pullArm,thumb,stepOnFoot,waveCar,type Rolling} from './car-park-hands';
+import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,linedUp,pullArm,thumb,stepOnFoot,waveCar,wayOnFoot,type Rolling} from './car-park-hands';
 import {CAR_PARK_ASSETS as ART} from './car-park-assets';
 import {initialCarPark,GATE_POSE,CAGE_POSE,ROW,MARKS,CAR_IDS,CAR_GUESTS,DEPARTURE_ORDER,GUEST_HOME,guestDoorPose,exitStop,sliceWhyOrder,sliceWhyMove,parkApproach,leaveAndReturn,ingress,departure,straight,routeCollision,collisionAt} from './car-park-slice-plan';
 import './car-park-shift.css';
@@ -227,7 +227,7 @@ export class CarParkShift{
   const here={x:a.root.position.x,z:a.root.position.z},solids=this.footSolids(a);
   if(!s.plan){
    // Round other people with room to spare, more than the distance they stop at, or they would plan the same way again for ever.
-   const wide=solids.map(q=>q.id.startsWith('person-')?{...q,halfX:q.halfX+.07,halfZ:q.halfZ+.07}:q),roomy=s.tries<3?pedestrianRoute(here,s.target,wide):null,route=roomy??pedestrianRoute(here,s.target,solids);s.close=!roomy;if(!route){this.stand(a);s.held+=d;if(s.held>3&&this.busy&&this.activeCrewOrder){this.strolls.delete(a);this.fail('Crew route blocked. No kit or gate state changed.');}return;}
+   const wide=solids.map(q=>q.id.startsWith('person-')?{...q,halfX:q.halfX+.07,halfZ:q.halfZ+.07}:q),roomy=s.tries<3?pedestrianRoute(here,s.target,wide):null,route=roomy??wayOnFoot(here,s.target,solids);s.close=!roomy;if(!route){this.stand(a);s.held+=d;if(s.held>3&&this.busy&&this.activeCrewOrder){this.strolls.delete(a);this.fail('Crew route blocked. No kit or gate state changed.');}return;}
    s.plan=planWalk(route,a.root.rotation.y,s.facing,this.laden(a)?STEPS.laden:STEPS.pace);s.time=s.held=0;
   }
   const p=s.plan.at(s.time+d),moves=p.x!==here.x||p.z!==here.z,people=solids.filter(q=>q.id.startsWith('person-'));
@@ -323,7 +323,7 @@ export class CarParkShift{
   for(let i=0;i<24;i++){
    const heading=turn(straight+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12),close={x:mark.x-Math.sin(heading)*AHEAD,z:mark.z-Math.cos(heading)*AHEAD},room={x:close.x-Math.sin(heading)*BACK,z:close.z-Math.cos(heading)*BACK},{x,z}=back?room:close;
    if(!pedestrianClear(room,solids)||!pedestrianClear(close,solids))continue;
-   const route=pedestrianRoute(from,{x,z},solids);if(!route)continue;
+   const route=wayOnFoot(from,{x,z},solids);if(!route)continue;
    const end=route[route.length-1],before=route[route.length-2]??from,last=Math.hypot(end.x-before.x,end.z-before.z),arrive=last>.05?Math.atan2(end.x-before.x,end.z-before.z):a.root.rotation.y;
    const c=pedestrianRouteLength(route)+Math.abs(turn(heading-arrive))*1.4+Math.max(0,.8-last)*Math.abs(turn(heading-arrive))+Math.abs(turn(arrive-a.root.rotation.y))*.15;
    if(c<cost){cost=c;best={...spot,x,z,heading};}

@@ -24,7 +24,7 @@ function wayTo(d:Data,from:{x:number;z:number},to:{x:number;z:number}){
  const park=initialCarPark();park.cage.open=true;const stood=MARKS.filter(m=>m.kind==='cone'?cones>0:kit.bollard1?.[0]==='ground').map(m=>({id:m.id,x:m.x,z:m.z,halfX:.23,halfZ:.23}));
  const box=(b:Area&{id:string}):PedestrianSolid=>({id:b.id,x:b.x,z:b.z,halfX:b.hx,halfZ:b.hz,yaw:b.yaw}),men=(JSON.parse(d.people) as number[][]).filter(([x,z])=>Math.hypot(x-from.x,z-from.z)>.05).map(([x,z],i)=>({id:'m'+i,x,z,halfX:.24,halfZ:.24}));
  const all=[...solidsOf(park).filter(b=>b.y1>.1).map(box),{id:'cabin',x:7,z:2,halfX:1.5,halfZ:1.365},...cars(d).map(box),...stood,...men].filter(s=>Math.hypot(s.x-to.x,s.z-to.z)>.9||/^gate|^cage/.test(s.id));
- return pedestrianRoute(from,to,all,.5)??pedestrianRoute(from,to,all,.33)??pedestrianRoute(from,to,all)??[from,to];
+ return pedestrianRoute(from,to,all,.5)??pedestrianRoute(from,to,all,.33)??pedestrianRoute(from,to,all)??pedestrianRoute(from,to,all,.2)??[from,to];
 }
 /** Which way to push so the car follows the arrows: the back axle chases a point a little further along. */
 class Eyes{

@@ -3,6 +3,7 @@
  * maths with no drawing, so tests can play it. Fictional game, not traffic guidance. */
 import {CARS,type CarKind} from './car-park-data';
 import {STEPS} from '../render/crew-steps';
+import {pedestrianClear,pedestrianRoute,type PedestrianPoint,type PedestrianSolid} from '../render/pedestrian-nav';
 import {at,turn,type CarStep,type Pose} from './car-paths';
 
 /** Everything here that is ours until the owner says so. */
@@ -96,3 +97,5 @@ export function stepOnFoot(p:OnFoot,way:{x:number;z:number},push:number,top:numb
  for(const [side,k] of [[0,1],[.5,.85],[-.5,.85],[1,.6],[-1,.6],[1.4,.35],[-1.4,.35]]){const h=heading+side,q={x:p.x+Math.sin(h)*go*k,z:p.z+Math.cos(h)*go*k};if(clear(p,q))return {...q,heading,spin,speed,gone:go*k,moving:speed>.12};}
  return stay;
 }
+/** The way on foot. Somebody the player left tight up against a post or the arm squeezes out first: from there no way with the usual room exists. */
+export const wayOnFoot=(from:PedestrianPoint,to:PedestrianPoint,solids:readonly PedestrianSolid[])=>pedestrianRoute(from,to,solids)??(pedestrianClear(from,solids)?null:pedestrianRoute(from,to,solids,.2));
