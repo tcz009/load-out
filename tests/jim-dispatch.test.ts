@@ -35,7 +35,7 @@ function sceneFixture() {
     const truck=new THREE.Group();
     const body=new THREE.Mesh(new THREE.BoxGeometry(W+1.4,H,D+1));
     body.position.set(W/2,H/2,D/2);truck.add(body);
-    scene.vehicleRig={W,H,D,root:truck,setWheelSpin(){},setDoorOpenness(){},setTailLiftTarget(){},setCameraSide(){},update(){}};
+    scene.vehicleRig={W,H,D,root:truck,setDriving(){},setDoorOpenness(){},setTailLiftTarget(){},setCameraSide(){},update(){}};
     scene.target.set(W/2,H/2,D/2);
     scene.gafferRoot.visible=true;
     scene.positionGaffer();scene.updateCamera();

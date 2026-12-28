@@ -491,6 +491,8 @@ export interface FlatbedRig {
   loadFleetModel(): Promise<void>;
   /** Spin all wheels (GLB nodes when active, procedural groups on fallback). */
   setWheelRoll(angle: number): void;
+  /** Turn each wheel by the road the lorry has covered, over its own radius. Forwards is positive. */
+  setWheelTravel(metres: number): void;
   setBeaconGlow(glow: number): void;
   /**
    * Top surface height for a cargo footprint centred at localZ. Flat decks are
@@ -629,6 +631,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   let fleetDisposed = false;
   let fleetBeacons: THREE.MeshStandardMaterial[] = [];
   let fleetRoll = 0;
+  let fleetTravel = 0;
   let fleetFitPlan: FlatbedFitPlan | null = null;
   let fleetFitReport: FleetFitReport | null = null;
   const dropsideSupported = spec.style === 'dropside';
@@ -680,6 +683,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     fleetModel: null,
     loadFleetModel,
     setWheelRoll,
+    setWheelTravel,
     setBeaconGlow,
     deckSurfaceY,
     getFitReport,
@@ -722,6 +726,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     fleetState.status = 'glb';
     fleetState.reason = null;
     if (fleetRoll !== 0) setWheelRoll(fleetRoll);
+    if (fleetTravel !== 0) setWheelTravel(fleetTravel);
   }
 
   function loadFleetModel(): Promise<void> {
@@ -763,6 +768,17 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
       return;
     }
     for (const wheel of wheels) wheel.rotation.x = angle;
+  }
+
+  function setWheelTravel(metres: number): void {
+    fleetTravel = metres;
+    if (fleetGlb) {
+      fleetGlb.rollWheels(metres);
+      return;
+    }
+    // Built wheels stand on the road, so the hub height is the radius.
+    const scale = root.getWorldScale(new THREE.Vector3()).y;
+    for (const wheel of wheels) wheel.rotation.x = metres / (wheel.position.y * scale);
   }
 
   function setBeaconGlow(glow: number): void {

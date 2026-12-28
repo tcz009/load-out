@@ -360,8 +360,8 @@ export class StadiumPyroScene{
   [...TASKS.flame].reverse().forEach((t,i)=>{const x=gatherAt(i)[0];if(sneak&&t.n===YOU)return;this.send(t.n,1.4+(i<8?i*.42:3.6+(i-8)*.42),[[x-(i<8?0:.5),-31.5],[AISLE.down+.6,-34],[AISLE.down+.6,-42.4],BAY.exit],null,2.4,a=>this.gone(a));});
   if(sneak)this.takeSeat(false);
   const run=function*(this:StadiumPyroScene):Script{
-   yield* tween(.9,u=>{this.setRamp(u);this.rig.setDoorOpenness(1-u);});this.ramp.visible=false;this.rig.setDoorOpenness(0,true);yield* wait(.5);for(const k of kit)k.visible=false;this.rig.setWheelSpin(7);
-   yield* tween(4.2,u=>{this.rig.root.position.z=this.home.z-60*u*u;kit.forEach((k,i)=>{k.position.z=z[i]-60*u*u;});},false);this.rig.setWheelSpin(0);this.vanGone();yield* wait(sneak?.2:3.4);
+   yield* tween(.9,u=>{this.setRamp(u);this.rig.setDoorOpenness(1-u);});this.ramp.visible=false;this.rig.setDoorOpenness(0,true);yield* wait(.5);for(const k of kit)k.visible=false;this.rig.setDriving(true);
+   yield* tween(4.2,u=>{this.rig.root.position.z=this.home.z-60*u*u;kit.forEach((k,i)=>{k.position.z=z[i]-60*u*u;});},false);this.rig.setDriving(false);this.vanGone();yield* wait(sneak?.2:3.4);
   }.call(this);
   await new Promise<void>(done=>{this.leaving={script:run,done};});
  }

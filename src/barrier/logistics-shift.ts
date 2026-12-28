@@ -461,12 +461,12 @@ export class LogisticsShift {
  private driveAway(dt:number){
   const l=this.leaving!,s=truckLeaving(l.time+=dt,l.duration);
   this.fork.root.position.set(DOCK.x+compactForkOffset(this.job)+s.backOff,0,DOCK.z);this.fork.root.rotation.y=-Math.PI/2;
-  this.nativeTruck!.setDoorOpenness(s.doors,true);this.nativeTruck!.setWheelSpin(s.driving?6:0);
+  this.nativeTruck!.setDoorOpenness(s.doors,true);this.nativeTruck!.setDriving(s.driving);
   this.truck.position.copy(this.truckHome).add(new T.Vector3(0,0,s.travel));
   this.rack.position.set(DOCK.x,COMPACT_DECK_Y,DOCK.z+s.travel);
   if(this.tin)this.tin.position.copy(this.tinDeck()).add(new T.Vector3(0,0,s.travel));
   this.restCrew(dt);this.redraw=true;
-  if(s.done){this.leaving=null;this.nativeTruck!.setWheelSpin(0);this.nativeTruck!.setDoorOpenness(1,true);this.audio.play('complete');this.sync();}
+  if(s.done){this.leaving=null;this.nativeTruck!.setDriving(false);this.nativeTruck!.setDoorOpenness(1,true);this.audio.play('complete');this.sync();}
  }
  private pedestrianSolids(skip?:string):PedestrianSolid[]{
   const solids:PedestrianSolid[]=this.job.slots.filter(slot=>this.state.placed.includes(slot.id)&&slot.id!==skip&&!(slot.id===this.megaSlot&&this.state.megaOpen)).map(slot=>({id:'logistics-'+slot.id,x:slot.x,z:slot.z,halfX:logisticsWidth(slot.kind)/2,halfZ:.09,yaw:slotYaw(slot)}));
