@@ -10,7 +10,10 @@ test('Toilet Compound: pick a shift, drive with the real stick, save and resume,
  // On the forks: the same pad as the other forklift jobs, big enough for a thumb, and it drives.
  await expect(root).toHaveAttribute('data-mode','drive');const stick=(await root.locator('.pt-stick').boundingBox())!;expect(Math.min(stick.width,stick.height)).toBeGreaterThanOrEqual(100);for(const b of await root.locator('button:visible').all()){const r=(await b.boundingBox())!;expect(r.height,await b.textContent()??'').toBeGreaterThanOrEqual(43.5);}
  const metres=async()=>parseFloat((await root.locator('.tc-read b').textContent())!),far=await metres();await page.keyboard.down('w');await expect.poll(metres,{timeout:20000}).toBeLessThan(far-1);await page.keyboard.up('w');await page.screenshot({path:info.outputPath('toilets-drive.png')});
- await button('Let the crew do it').click();await expect(root).toHaveAttribute('data-done','1',{timeout:90000});await leave();expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).done.length,KEY)).toBe(1);
+ await button('Let the crew do it').click();
+ // Slow machines draw few pictures, but a second of work is still a second.
+ const pace=await page.evaluate(async()=>{const el=document.querySelector<HTMLElement>('[data-testid=toilet-compound-job] [data-clock]')!,t0=performance.now(),c0=Number(el.dataset.clock);let n=0;while(performance.now()-t0<4000){await new Promise(requestAnimationFrame);n++;}const sec=(performance.now()-t0)/1000;return {pictures:+(n/sec).toFixed(1),pace:+((Number(el.dataset.clock)-c0)/sec).toFixed(2)};});console.log('toilet compound pace',JSON.stringify(pace));expect(pace.pace).toBeGreaterThan(.7);
+ await expect(root).toHaveAttribute('data-done','1',{timeout:90000});await leave();expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).done.length,KEY)).toBe(1);
  // Site crew: a block in the player's hands, then handed to the crew.
  await at('blocks');await expect(root).toHaveAttribute('data-hands','carry',{timeout:60000});await page.screenshot({path:info.outputPath('toilets-block.png')});await button('Let the crew do it').click();await expect.poll(async()=>Number(await root.getAttribute('data-done')),{timeout:60000}).toBeGreaterThan(0);await leave();
  // The last cloth goes up after everything else, then the doors and the hand-over.
