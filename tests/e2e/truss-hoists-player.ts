@@ -57,7 +57,7 @@ class Pusher{
  * the scene publishes, one drawn picture at a time, and it can only touch what is
  * on top at that spot: a covered lever fails. Runs for a few seconds, or until
  * the step is done, and always lets go at the end. */
-function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done when it was sent */done:string;to:number;call:boolean;seconds:number}):Promise<void>{
+function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done when it was sent */done:string;to:number;/** let go on the way at this height, to be looked at */pause:number;call:boolean;seconds:number}):Promise<void>{
  return new Promise((ok,no)=>{
   const id=11,d=root.dataset,until=performance.now()+o.seconds*1000,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));let on='',clock=Number(d.clock),span=.03,x=0,y=0;
   const send=(type:string,to:EventTarget)=>to.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:true,button:type==='pointermove'?-1:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));
@@ -70,7 +70,7 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
     if(d.under==='true'||d.coming==='true'){lift();const horn=root.querySelector<HTMLElement>('[data-pt=horn]');if(o.call&&d.under!=='true'&&horn?.offsetParent)top(horn).t.dispatchEvent(new MouseEvent('click',{detail:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));}
     else{
      // The big lever for the climb, then each hoist by itself; the furthest out first.
-     const h=d.hoists!.split(',').map(Number),mean=h.reduce((a,b)=>a+b,0)/h.length,left=o.to-mean,pace=(m:number)=>clamp(m/(span*4+.3)/.36,-1,1),near=Math.abs(left)<.16,want=h.map(v=>(near?o.to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(on),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.07)?i:-1;
+     const h=d.hoists!.split(',').map(Number),mean=h.reduce((a,b)=>a+b,0)/h.length;if(mean>o.pause){lift();return ok();}const left=o.to-mean,pace=(m:number)=>clamp(m/(span*4+.3)/.36,-1,1),near=Math.abs(left)<.16,want=h.map(v=>(near?o.to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(on),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.07)?i:-1;
      if(pick>=0){const v=clamp(pace(want[pick]),-.8,.8);pull('.th-lever [data-hoist="'+pick+'"]',Math.abs(v)<.08?Math.sign(want[pick])*.08:v);}else if(!near)pull('.pt-levers .pt-lift',pace(left));else lift();
     }}
    requestAnimationFrame(see);
@@ -111,8 +111,8 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
    if(miss>f.spot*(grip>0?.95:.5)){await p.lift();await drag((wp-pan)/a,(wt-tilt)/a);}else if(p.on!=='.th-hold'){const b=await p.box('.th-hold');await p.down('.th-hold',b.cx,b.cy);}
   }else if(step.do==='cable'){await tell('cable',n);await drag(canvas.width*.75,0);}
   else{
-   const h=nums(d.hoists);if(!h.length)continue;const mean=h.reduce((a,b)=>a+b,0)/h.length;if(mean>(step.do==='float'?.7:3))await tell(step.do,n);
-   await p.lift();await job.evaluate(workLevers,{done:d.done,to:(step.do==='float'?WORK:plan.trim)+.012,call:step.do==='fly',seconds:4});
+   const h=nums(d.hoists);if(!h.length)continue;const mean=h.reduce((a,b)=>a+b,0)/h.length;const show=step.do==='float'?.7:3;if(mean>show)await tell(step.do,n);
+   await p.lift();await job.evaluate(workLevers,{done:d.done,to:(step.do==='float'?WORK:plan.trim)+.012,pause:seen.has(step.do+n)?99:show,call:step.do==='fly',seconds:12});
   }
  }}finally{await p.leave();}
  throw new Error('Out of time: '+JSON.stringify((await p.look()).data));
