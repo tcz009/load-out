@@ -108,8 +108,8 @@
   "person": "jake",
   "words": "Nah, nah, nah! That wasn't me! It was like that already!",
   "file": "jake-careful.m4a",
-  "seconds": 4.14,
-  "sha256": "6fc4169f7fae9ecb3621ce6f00b8e6648946ebfae70f7d475709f123405453c3"
+  "seconds": 4.44,
+  "sha256": "0cd738bccbab10ddb6ac195d570cf03cfcb78285f6658a2d299a020c06b9df1a"
  },
  "jake-waiting": {
   "person": "jake",
@@ -402,8 +402,8 @@
   "person": "dj",
   "words": "Whoa! Who turned my speakers off?",
   "file": "dj-careful.m4a",
-  "seconds": 2.56,
-  "sha256": "46b5480d4e1e3e8e0a2ea47e346d250a2c8d527c70e1d53e27df3114aa74102f"
+  "seconds": 2.18,
+  "sha256": "72804f2a0d2c7b018b1442dacd1aa4497ee3d17987ccd84ebb0cea4dad2affe6"
  },
  "dj-waiting": {
   "person": "dj",
@@ -465,43 +465,43 @@
   "person": "rigger",
   "words": "Alright? I'm off up there. Don't miss me too much!",
   "file": "rigger-hello.m4a",
-  "seconds": 3.54,
-  "sha256": "f9abc6228c80f01f9fda5832a448e581ae11751507ff7bf754be5aab28c09451"
+  "seconds": 4.27,
+  "sha256": "72b4b1a562d4c8843a6fffe84bde744cd5f8cd03bf9355b2305a512311ec4515"
  },
  "rigger-start": {
   "person": "rigger",
   "words": "Harness on, and checked it twice. Going up!",
   "file": "rigger-start.m4a",
-  "seconds": 3.75,
-  "sha256": "36a854db0892025d5aea3a31fd074572016e4357505080813898f946d5c45bc4"
+  "seconds": 3.11,
+  "sha256": "e67790787511ecbf153b5240fade88c036d11249eec563b0f479e8dd1cff9870"
  },
  "rigger-well-done": {
   "person": "rigger",
   "words": "Ooh, that's hanging lovely! Look at it!",
   "file": "rigger-well-done.m4a",
-  "seconds": 2.65,
-  "sha256": "ba965674c904f5cbab71e339d19d3c1d3118188c7bacca82bed374dd98f6ca45"
+  "seconds": 3.2,
+  "sha256": "78764357d079610006b2564e7bdcb81e2c0aabd16e4b827adff8920a977da0e3"
  },
  "rigger-careful": {
   "person": "rigger",
   "words": "Heads up below! Keep clear, please!",
   "file": "rigger-careful.m4a",
-  "seconds": 2.35,
-  "sha256": "9fa7d8f04c3e06bae050ba96717cf0368d90df3d4a8be9b528a74dea0f8266a5"
+  "seconds": 2.69,
+  "sha256": "af7c3ebfec1c9d40cdc5523da6a96c8eafc6ed1d593759cb8d5f9e9227b5e86e"
  },
  "rigger-waiting": {
   "person": "rigger",
   "words": "Best view in London, this! And nobody can reach me!",
   "file": "rigger-waiting.m4a",
-  "seconds": 3.75,
-  "sha256": "fe9cf29de118c7bba4b75a98fc266696fc1b1347900d718d37e675ec55cbaa86"
+  "seconds": 3.58,
+  "sha256": "18ebfa09febeea816bb3028bed56d7e383e80acfb437b9ac963595f25fabcf71"
  },
  "rigger-finish": {
   "person": "rigger",
   "words": "All done up top. Now, where's my bacon roll?",
   "file": "rigger-finish.m4a",
-  "seconds": 3.71,
-  "sha256": "471dbe1973b14ecd0be1dc49d215c4fa6cae7ce1f7d66936f32670c2833bbe2b"
+  "seconds": 4.05,
+  "sha256": "daba9038642461921d4f1cce6e046a7f9ffef1a3a6a7245c4e216eba56790b41"
  },
  "pyro-hello": {
   "person": "pyro",

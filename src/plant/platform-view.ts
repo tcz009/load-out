@@ -23,7 +23,7 @@ export class WayMarker{
  show(to:{x:number;z:number;/** height, for a place that is not on the floor */y?:number},text:string,camera:T.PerspectiveCamera,w:number,h:number){
   const q=this.q.set(to.x,to.y??.5,to.z),tall=w<h;camera.updateMatrixWorld();q.applyMatrix4(camera.matrixWorldInverse);const behind=q.z>-.1;if(behind)q.z=-.1;q.applyMatrix4(camera.projectionMatrix);
   // Kept clear of the header, the prompt and both thumbs.
-  let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const x0=58,x1=w-58,y0=tall?h*.17:h*.25,y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2;let turn=90;
+  let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const half=Math.max(58,text.length*3.9+22),x0=half,x1=w-half,y0=tall?h*.17:h*.25,y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2;let turn=90;
   if(behind||x<x0||x>x1||y<y0||y>y1){let dx=x-cx,dy=y-cy;if(behind&&Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min(Math.abs(dx)>1e-3?((dx>0?x1:x0)-cx)/dx:1e9,Math.abs(dy)>1e-3?((dy>0?y1:y0)-cy)/dy:1e9);x=cx+dx*k;y=cy+dy*k;turn=Math.atan2(dy,dx)*180/Math.PI;}
   this.root.hidden=false;this.root.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)';this.arrow.style.transform='rotate('+turn.toFixed(0)+'deg)';if(this.label.textContent!==text)this.label.textContent=text;
  }

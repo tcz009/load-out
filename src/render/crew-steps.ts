@@ -1,0 +1,91 @@
+import * as T from 'three';
+
+/**
+ * How anybody on the crew gets about and handles kit, for jobs that move a working figure by hand. A body never turns or
+ * jumps in a single frame: people curve in, slow down, stop facing their work, and their hands travel to what they hold.
+ * Every job that puts a 3D person on a figure (crew-cast.ts) should walk and pose it with these two.
+ */
+export interface StepPoint { x: number; z: number }
+export interface StepFrame { x: number; z: number; yaw: number; /** Metres covered. */ gone: number; moving: boolean }
+export interface WalkPlan { seconds: number; length: number; at(time: number): StepFrame }
+
+/** Metres, seconds and radians. `spin` is turning on the spot, `turn` turning while on the move. */
+export const STEPS = { pace: 1.55, start: 3.2, stop: 2.1, turn: 2.4, spin: 2.2, swing: 16, ahead: 0.35, curve: 1.1, askew: 1.05, setOff: 0.5 } as const;
+const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), clamp = T.MathUtils.clamp;
+const ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+
+/** The whole walk worked out first: it stays on the route, and ends at rest, facing `endYaw` if there is work to face. */
+export function planWalk(route: readonly StepPoint[], startYaw: number, endYaw: number | null = null): WalkPlan {
+  const DT = 1 / 60, legs = route.slice(1).map((p, i) => ({ from: route[i], to: p, long: Math.hypot(p.x - route[i].x, p.z - route[i].z) })).filter((l) => l.long > 1e-6), length = legs.reduce((n, l) => n + l.long, 0);
+  const point = (s: number): StepPoint => { let left = clamp(s, 0, length); for (const l of legs) { if (left <= l.long) return { x: l.from.x + ((l.to.x - l.from.x) * left) / l.long, z: l.from.z + ((l.to.z - l.from.z) * left) / l.long }; left -= l.long; } return route[route.length - 1]; };
+  const last = legs.at(-1), arrive = last ? Math.atan2(last.to.x - last.from.x, last.to.z - last.from.z) : startYaw, end = endYaw ?? (last ? arrive : startYaw), frames: StepFrame[] = [];
+  let s = 0, v = 0, yaw = startYaw, w = 0; frames.push({ ...point(0), yaw, gone: 0, moving: false });
+  while (frames.length < 60 * 240 && (length - s > 1e-4 || Math.abs(near(yaw, end)) > 1e-3 || Math.abs(w) > 0.01)) {
+    const left = length - s; let want = end;
+    if (left > 1e-4) {
+      const here = point(s), there = point(s + STEPS.ahead); want = left > 0.02 && Math.hypot(there.x - here.x, there.z - here.z) > 1e-4 ? Math.atan2(there.x - here.x, there.z - here.z) : arrive;
+      // Coming up to the work they turn to face it, as far as a walk allows; anything more waits until they have stopped.
+      want += clamp(near(want, end), -0.7, 0.7) * ease(1 - left / STEPS.curve);
+    }
+    const off = near(yaw, want), most = v > 0.3 ? STEPS.turn : STEPS.spin, aim = clamp(Math.sign(off) * Math.min(Math.abs(off) * 7, Math.sqrt(2 * STEPS.swing * 0.55 * Math.abs(off))), -most, most);
+    w += clamp(aim - w, -STEPS.swing * DT, STEPS.swing * DT); const step = Math.abs(off) < 2e-3 && Math.abs(w) < 0.12 ? off : w * DT; if (step === off) w = 0; yaw += step;
+    // They turn most of the way before setting off; once going, only a sharp corner stops them.
+    const pace = Math.abs(off) > (v < 0.05 ? STEPS.setOff : STEPS.askew) ? 0 : STEPS.pace * (1 - 0.55 * (Math.abs(off) / STEPS.askew)), brake = Math.max(0.1, Math.sqrt(2 * STEPS.stop * Math.max(0, left)));
+    v = left > 1e-4 ? Math.min(v + clamp(pace - v, -STEPS.stop * 2 * DT, STEPS.start * DT), brake) : 0; s = Math.min(length, s + v * DT); if (length - s < 1e-4) s = length;
+    frames.push({ ...point(s), yaw, gone: s, moving: v > 0.12 && s < length });
+  }
+  const finish = frames[frames.length - 1]; finish.yaw = yaw + near(yaw, end); finish.moving = false; if (route.length) Object.assign(finish, point(length));
+  return { length, seconds: (frames.length - 1) * DT, at(time) {
+    const f = clamp(time / DT, 0, frames.length - 1), a = frames[Math.floor(f)], b = frames[Math.min(frames.length - 1, Math.floor(f) + 1)], k = f - Math.floor(f);
+    return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: a.yaw + (b.yaw - a.yaw) * k, gone: a.gone + (b.gone - a.gone) * k, moving: b.moving };
+  } };
+}
+
+type Posed = { pose(phase: number, walking: boolean, crouch: number, reach: number, grip?: number, extra?: { hands?: readonly T.Vector3[] }): void };
+/** Seconds hands and knees take from one kind of work to the next. */
+export const REACH_SECONDS = 0.45;
+
+/** What a figure's hands and knees are doing. Ask for a pose as often as you like; it is reached smoothly, never jumped to. */
+export class CrewPose {
+  private readonly now = { crouch: 0, reach: 0, right: new T.Vector3(-0.085, 1.3, 0.5), left: new T.Vector3(0.085, 1.3, 0.5) };
+  private readonly from = { crouch: 0, reach: 0, right: new T.Vector3(), left: new T.Vector3() };
+  private readonly to = { crouch: 0, reach: 0, right: new T.Vector3(-0.085, 1.3, 0.5), left: new T.Vector3(0.085, 1.3, 0.5) };
+  private name = 'free'; private part = 1; private phase = 0; private walking = false;
+  constructor(private readonly actor: Posed) {}
+
+  /** `name` says when the work changes; the same name with moving hands is followed exactly once they are there. */
+  ask(name: string, crouch: number, hands: readonly [right: T.Vector3, left: T.Vector3] | null, phase = 0, walking = false): void {
+    if (name !== this.name) { const f = this.from, n = this.now; f.crouch = n.crouch; f.reach = n.reach; f.right.copy(n.right); f.left.copy(n.left); this.name = name; this.part = 0; }
+    this.to.crouch = crouch; this.to.reach = hands ? 1 : 0; this.phase = phase; this.walking = walking;
+    if (hands) { this.to.right.copy(hands[0]); this.to.left.copy(hands[1]); } else { this.to.right.copy(this.from.right); this.to.left.copy(this.from.left); }
+    // Empty hands start from wherever they hang, so only the reach grows.
+    if (hands && this.from.reach < 0.02) { this.from.right.copy(hands[0]); this.from.left.copy(hands[1]); }
+  }
+  /** Once a frame, before anything reads the figure. */
+  update(dt: number): void {
+    this.part = Math.min(1, this.part + dt / REACH_SECONDS); const k = ease(this.part), n = this.now, f = this.from, t = this.to;
+    n.crouch = f.crouch + (t.crouch - f.crouch) * k; n.reach = f.reach + (t.reach - f.reach) * k; n.right.lerpVectors(f.right, t.right, k); n.left.lerpVectors(f.left, t.left, k);
+    this.actor.pose(this.phase, this.walking, n.crouch, n.reach, (n.right.y + n.left.y) / 2, { hands: [n.right, n.left] });
+  }
+  /** Middle of both hands, in the figure's own space: where what they carry hangs from. */
+  between(out: T.Vector3): T.Vector3 { return out.addVectors(this.now.right, this.now.left).multiplyScalar(0.5); }
+}
+
+/** Seconds of putting kit down: lower it, let go, lift the rest of the stack clear, step back. */
+export const PUT = { lower: 0.8, let: 0.18, lift: 0.6, back: 0.65 } as const;
+export interface PutFrame { /** Height of the hands and how far in front they are. */ y: number; z: number; crouch: number; /** Metres stepped back. */ back: number; released: boolean; /** 0 to 1: the kit turns square to its mark as it goes down. */ square: number }
+/** One thing, or the bottom one of a stack, set down in front. `down` is the grip with it standing on the ground, `clear` how high the rest must go to come off it (0 when nothing is left). They always step back, or they would be standing against it with no way round. */
+export function putDown(time: number, carry: { y: number; z: number }, reach: number, down: number, clear: number, stepBack = 0.36): PutFrame {
+  const a = ease(time / PUT.lower), b = PUT.lower + PUT.let, up = ease((time - b) / PUT.lift), back = ease((time - b - PUT.lift) / PUT.back), home = clear ? ease((time - b - PUT.lift - PUT.back * 0.62) / 0.5) : 0, low = clamp(0.08 + (carry.y - down) * 1.05, 0.1, 0.7), mix = (p: number, q: number, k: number) => p + (q - p) * k;
+  const top = clear || Math.min(carry.y, down + 0.18);
+  return { y: mix(mix(mix(carry.y, down, a), top, up), carry.y, home), z: mix(mix(carry.z, reach, ease(time / (PUT.lower * 0.8))), carry.z, back), crouch: mix(mix(0.05, low, a), 0.05, up), back: back * stepBack, released: time >= PUT.lower + PUT.let * 0.6, square: a };
+}
+export const putSeconds = (rest: boolean): number => PUT.lower + PUT.let + PUT.lift + PUT.back + (rest ? 0.28 : 0);
+
+/** Picking up from a rack or cage: hands go to it, take hold, and bring it to the carry. */
+export const TAKE = { reach: 0.5, hold: 0.12, lift: 0.8 } as const;
+export const takeSeconds = TAKE.reach + TAKE.hold + TAKE.lift;
+export function pickUp(time: number, from: { x: number; y: number; z: number }, carry: { y: number; z: number }): { x: number; y: number; z: number; held: boolean } {
+  const k = ease((time - TAKE.reach - TAKE.hold) / TAKE.lift), z = ease((time - TAKE.reach - TAKE.hold - 0.12) / (TAKE.lift - 0.12));
+  return { x: from.x * (1 - z), y: from.y + (carry.y - from.y) * k + 0.07 * Math.sin(Math.PI * k), z: from.z + (carry.z - from.z) * z, held: time >= TAKE.reach };
+}

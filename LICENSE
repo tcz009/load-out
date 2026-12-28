@@ -10,10 +10,10 @@ products without written permission from the copyright owner.
 Third-party runtime dependency: Three.js (MIT). Build and test tooling is used
 under its respective open-source licences but is not distributed as game content.
 
-Third-party motion data: Jim's walk is adapted from "The 100STYLE Dataset - Ian Mason"
+Third-party motion data: the walk of Jim and the 3D crew is adapted from "The 100STYLE Dataset - Ian Mason"
 (https://www.ianxmason.com/100style/), used under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). Changes: a few strides and one stop were
-averaged and fitted to Jim's own skeleton and feet.
+averaged and fitted to Jim's own skeleton and feet, then to each crew member's.
 
 Third-party voice material: the crew's voices (everyone but Jim) are computer-made with Kyutai
 Pocket TTS (https://huggingface.co/kyutai/pocket-tts), used under CC BY 4.0. Most are based on

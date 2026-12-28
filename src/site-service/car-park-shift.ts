@@ -1,11 +1,14 @@
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
+import {CrewPose,pickUp,planWalk,putDown,putSeconds,takeSeconds,TAKE,PUT} from '../render/crew-steps';
 import {addBox} from '../forklift/forklift-rigs';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {woodland} from '../render/event-scenery';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
-import {pedestrianRoute,pedestrianRouteLength,pedestrianRoutePoint,pedestrianClear,type PedestrianSolid,type PedestrianPoint} from '../render/pedestrian-nav';
+import {pedestrianRoute,pedestrianRouteLength,pedestrianClear,type PedestrianSolid,type PedestrianPoint} from '../render/pedestrian-nav';
 import type {AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
 import {SupportCompletionRun} from './support-completions';
@@ -23,6 +26,9 @@ type Phase='setup'|'arrival'|'check'|'release-in'|'raise-in'|'enter'|'lower-in'|
 type Tween={time:number;duration:number;draw:(u:number)=>void;done:()=>void};
 type Look='yard'|'follow'|'top';
 type Btn={id:string;label:string};
+type Target={x:number;z:number;heading:number;hand:number[];posture:string;seconds:number};
+/** Both hands on what is carried, in front of the chest; how far ahead kit is set down; seconds before a hand is on its work. */
+const CARRY={x:.085,y:1.3,z:.5},AHEAD=.55,BACK=.36,HAND_ON=.45;
 type Vehicle={kind:'hatchback'|'estate';root:T.Group;pose:Pose;driven:number;steer:number};
 const CAR_KIND:Record<string,'hatchback'|'estate'>={'blue-hatch':'hatchback','silver-estate':'estate'};
 const CABIN={x:7,z:2,hx:1.5,hz:1.365,y0:0,y1:3.04,id:'security cabin'};
@@ -39,6 +45,8 @@ export class CarParkShift{
  private readonly site=makeMojoCrew('crew',1);
  private readonly security=makeMojoCrew('steward',1);
  private readonly visitors=makeMojoCrew('performer',2);
+ /** Terry in full 3D over the site figure; without the model the plain figure stays. */
+ private readonly crew:CrewCast;
  private readonly items=new Map<string,T.Group>();
  private readonly cars=new Map<string,Vehicle>();
  private readonly markerMeshes=new Map<string,T.Mesh>();
@@ -63,14 +71,18 @@ export class CarParkShift{
  private dead=false;
  private readonly chat:CrewChat<'car-park'>;
  private sound:ReturnType<AudioEngine['startYardLoop']>|null=null;
- private placing:{id:string;start:T.Vector3;end:Pose;u:number}|null=null;
+ /** Kit on its way down to its mark: once let go it stands there, and the rest of the stack stays in the hands. */
+ private placing:{id:string;end:Pose;released:boolean;square:number}|null=null;
+ /** Kit coming out of the cage in somebody's hands. */
+ private lifting:{ids:string[];crew:string;kind:LooseKind;square:number}|null=null;
+ private readonly poses=new Map<Actor,CrewPose>();
  private activeMotion:string|null=null;
  private lastCollision='';
  private completionRun=new SupportCompletionRun();
  private readonly crewBoard:PhysicalManagerBoard;
  private activeCrewOrder:{id:string;work:WorkLease;operation:OperationLease;created:boolean}|null=null;
  private readonly packageLeases:Partial<Record<CarParkCrewSlot,WorkLease>>={};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner,terry:CrewTemplate|null){
   this.park=initialCarPark();this.park.blocked.push(CABIN);this.crewBoard=createCarParkCrewBoard(owner,this.park);
   this.root=document.createElement('section');this.root.className='bc-shift car-park-shift';
   this.root.innerHTML='<div class="cp-scene"></div><header class="cp-head"><button type="button" data-cp="exit">‹ Workshop</button><div><small>SITE & SECURITY CREW</small><h2>Car Park Open</h2></div><button type="button" data-cp="view" aria-label="Cycle car park camera">FOLLOW VIEW</button></header><div class="cp-status"><p class="cp-step"></p><p class="cp-count" aria-live="polite"></p><p class="cp-note"></p><p class="cp-crew-board" aria-label="Named crew task board"><span data-cp-crew="site"></span><span data-cp-crew="gate"></span></p></div><div class="cp-actions"></div>';
@@ -85,13 +97,14 @@ export class CarParkShift{
   for(const a of [this.site.actors[0],this.security.actors[0],...this.visitors.actors]){this.scene.add(a.root);a.pose(0,false,0,0);}
   this.site.actors[0].root.position.set(-6,0,5.8);this.security.actors[0].root.position.set(-2.8,0,.75);this.security.actors[0].root.rotation.y=Math.PI;
   for(const a of this.visitors.actors)a.root.visible=false;
+  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
   this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:car-park',runId:globalThis.crypto?.randomUUID?.()??'car-park-'+Date.now()+'-'+Math.random()}){
-  const [cage,gate,cone,bollard,hatch,estate,cabin]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin'])]);
-  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner);
+  const [cage,gate,cone,bollard,hatch,estate,cabin,terry]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin']),loadCrewSkin('terry')]);
+  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner,terry);
  }
  private q<E extends HTMLElement=HTMLElement>(s:string){return this.root.querySelector<E>(s)!;}
  private parts(g:T.Group,names:string[]){return Object.fromEntries(names.map(n=>{const o=g.getObjectByName(n);if(!o)throw new Error('Approved kit part missing: '+n);return [n,o];}));}
@@ -140,11 +153,21 @@ export class CarParkShift{
  private syncKit(){
   for(const [id,g] of this.items){const k=this.park.kinds[id] as LooseKind,ground=this.park.ground[id];if(ground){g.visible=true;g.position.set(ground.x,0,ground.z);g.rotation.set(ground.down?Math.PI/2:0,ground.heading,0);continue;}
    const slot=this.park.cage.slots.findIndex(l=>l.includes(id));if(slot>=0){const v=CAGE_SLOTS[slot],n=this.park.cage.slots[slot].indexOf(id),p=at(CAGE_POSE,v[0],v[2]);g.visible=true;g.position.set(p.x,v[1]+stackHeight(k,n),p.z);g.rotation.set(0,CAGE_POSE.heading,0);continue;}
-   const owner=Object.keys(this.park.hands).find(c=>this.park.hands[c].includes(id));if(owner){const a=this.actor(owner),stack=this.park.hands[owner],n=stack.indexOf(id);a.root.updateWorldMatrix(true,true);const hand=a.hands[1].getWorldPosition(V(0,0,0));g.visible=true;g.position.set(hand.x,Math.max(.025,hand.y-ITEMS[k].hand-stackHeight(k,stack.length-1))+stackHeight(k,n),hand.z);g.rotation.set(0,a.root.rotation.y,0);continue;}
+   const owner=Object.keys(this.park.hands).find(c=>this.park.hands[c].includes(id));if(owner){
+    // The first to go down is at the bottom, so a stack is lowered to its mark and the rest is lifted off it.
+    const placed=this.placing,rest=placed?.released?this.park.hands[owner].filter(o=>o!==placed.id):this.park.hands[owner];
+    g.visible=true;if(placed?.released&&id===placed.id){g.position.set(placed.end.x,0,placed.end.z);g.rotation.set(0,placed.end.heading,0);continue;}
+    this.hang(g,owner,k,rest.length,rest.length-1-rest.indexOf(id),placed?.end.heading??0,placed?.square??0);continue;
+   }
    g.visible=false;
   }
-  if(this.placing){const p=this.placing,g=this.items.get(p.id)!;g.visible=true;g.position.set(lerp(p.start.x,p.end.x,p.u),lerp(p.start.y,0,p.u),lerp(p.start.z,p.end.z,p.u));g.rotation.y=p.end.heading;}
+  if(this.lifting){const l=this.lifting;l.ids.forEach((id,n)=>this.hang(this.items.get(id)!,l.crew,l.kind,l.ids.length,n,CAGE_POSE.heading,1-l.square));}
   const todo=new Set(toDo(this.park).map(m=>m.id));for(const [id,m] of this.markerMeshes){(m.material as T.MeshBasicMaterial).color.set(todo.has(id)?'#ffcf3d':'#76dca0');m.visible=!(!todo.has(id)&&this.phase!=='setup');}
+ }
+ /** One piece of a stack of `count`, `n` up from the bottom, hanging from both hands. `square` turns it to line up with `heading`; these bases look the same every quarter turn. */
+ private hang(g:T.Group,crew:string,k:LooseKind,count:number,n:number,heading:number,square:number){
+  const a=this.actor(crew);a.root.updateWorldMatrix(true,false);const hand=a.root.localToWorld(this.poseOf(a).between(V(0,0,0))),yaw=a.root.rotation.y,quarter=Math.PI/2,off=turn(heading-yaw),near=off-Math.round(off/quarter)*quarter;
+  g.position.set(hand.x,Math.max(0,hand.y-ITEMS[k].hand-stackHeight(k,count-1))+stackHeight(k,n),hand.z);g.rotation.set(0,yaw+near*square,0);
  }
  private syncJoints(){
   const a=cageLook(this.park,this.actionU),b=gateLook(this.park,this.actionU);
@@ -152,16 +175,19 @@ export class CarParkShift{
   this.gateParts.Arm.rotation.z=rad(b.joints.Arm);this.gateParts.Latch_Catch.rotation.z=rad(b.joints.Latch_Catch);this.gateParts.Pin_Hold.position.y=.83+b.joints.Pin_Hold;
   this.gateParts.Lamp_Red.visible=b.show.includes('Lamp_Red');this.gateParts.Lamp_Green.visible=b.show.includes('Lamp_Green');
  }
- private heldPose(a:Actor,phase=0,walk=false){a.pose(phase,walk,.05,1,1.2,{hands:[V(-.12,1.2,.42),V(.12,1.2,.42)]});}
- private freePose(a:Actor,phase=0,walk=false){a.pose(phase,walk,0,0);}
- private poseHand(a:Actor,hand:T.Vector3,crouch=.4,carry=false){
-  a.root.updateWorldMatrix(true,true);const p=a.root.worldToLocal(hand.clone());a.pose(0,false,crouch,1,p.y,{hands:[p,carry?V(.12,1.2,.42):p.clone().add(V(.08,0,0))]});
+ private poseOf(a:Actor){let p=this.poses.get(a);if(!p)this.poses.set(a,p=new CrewPose(a));return p;}
+ private heldPose(a:Actor,phase=0,walk=false){this.poseOf(a).ask('carry',.05,[V(-CARRY.x,CARRY.y,CARRY.z),V(CARRY.x,CARRY.y,CARRY.z)],phase,walk);}
+ private freePose(a:Actor,phase=0,walk=false){this.poseOf(a).ask('free',0,null,phase,walk);}
+ private poseHand(a:Actor,hand:T.Vector3,crouch=.4){
+  a.root.updateWorldMatrix(true,false);const p=a.root.worldToLocal(hand.clone());this.poseOf(a).ask('work',crouch,[p,p.clone().add(V(.08,0,0))]);
  }
- private walk(a:Actor,target:PedestrianPoint,done:()=>void,allowCarry=false,excludeIds:string[]=[]){
-  const from={x:a.root.position.x,z:a.root.position.z},solids=this.footSolids(a).filter(b=>!excludeIds.includes(b.id));
-  const route=pedestrianRoute(from,target,solids);if(!route){this.fail('Crew cannot reach that mark without crossing kit.');return;}
-  const len=pedestrianRouteLength(route);if(len<.025){done();return;}
-  this.animate(Math.max(.15,len/1.55),u=>{const p=pedestrianRoutePoint(route,u),n=pedestrianRoutePoint(route,Math.min(1,u+.015));a.root.position.set(p.x,0,p.z);if(Math.hypot(n.x-p.x,n.z-p.z)>.001)a.root.rotation.y=Math.atan2(n.x-p.x,n.z-p.z);if(allowCarry)this.heldPose(a,u*len*9,true);else this.freePose(a,u*len*9,true);this.focus.set(p.x,0,p.z);},()=>{if(allowCarry)this.heldPose(a);else this.freePose(a);done();});
+ /** Both hands on one thing `y` up and `z` ahead. */
+ private poseGrip(a:Actor,name:string,crouch:number,x:number,y:number,z:number){this.poseOf(a).ask(name,crouch,[V(x-CARRY.x,y,z),V(x+CARRY.x,y,z)]);}
+ /** `facing` is the way their work lies: they curve in and stop already turned to it. */
+ private walk(a:Actor,target:PedestrianPoint,done:()=>void,allowCarry=false,facing:number|null=null){
+  const from={x:a.root.position.x,z:a.root.position.z},route=pedestrianRoute(from,target,this.footSolids(a));if(!route){this.fail('Crew cannot reach that mark without crossing kit.');return;}
+  const plan=planWalk(route,a.root.rotation.y,facing);if(plan.seconds<.02){done();return;}
+  this.animate(plan.seconds,u=>{const p=plan.at(u*plan.seconds);a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.yaw;if(allowCarry)this.heldPose(a,p.gone*9,p.moving);else this.freePose(a,p.gone*9,p.moving);this.focus.set(p.x,0,p.z);},()=>{if(allowCarry)this.heldPose(a);else this.freePose(a);done();});
  }
  private animate(seconds:number,draw:Tween['draw'],done:()=>void){this.tween={time:0,duration:Math.max(.08,seconds),draw,done};draw(0);}
  private trafficKitReady(){return !this.park.cage.open&&!toDo(this.park).length&&!Object.keys(this.park.jobs).length&&Object.values(whereIs(this.park)).every(loc=>loc.length===1&&loc[0]==='ground');}
@@ -181,12 +207,12 @@ export class CarParkShift{
   if(active.created&&this.crewBoard.releaseUnstarted(active.work)){
    for(const slot of ['site','gate'] as const)if(this.packageLeases[slot]===active.work)delete this.packageLeases[slot];
   }
-  this.placing=null;this.actionU=0;this.syncKit();this.syncJoints();
+  this.placing=null;this.lifting=null;this.actionU=0;this.syncKit();this.syncJoints();
  }
  private fail(note:string){this.rollbackCrewOrder();this.lastCollision=note;this.note=note;this.busy=false;this.tween=null;this.stopSound();this.publish();}
  private audioLoop(id:string,volume=.28){this.stopSound();this.sound=this.audio.startYardLoop(id,{volume,fadeIn:.15});}
  private stopSound(){this.sound?.stop(.18);this.sound=null;}
- private crewOrder(order:Order,target:{x:number;z:number;heading:number;hand:number[];posture:string;seconds:number},done:()=>void){
+ private crewOrder(order:Order,target:Target,done:()=>void){
   const refusal=sliceWhyOrder(this.park,order);if(refusal){this.note=refusal;this.publish();return;}
   const b=begin(this.park,order);if(b.refused||!b.id){this.note=b.refused??'Not ready.';this.publish();return;}
   const slot=order.crew as CarParkCrewSlot,person=CAR_PARK_CREW[slot];if(!person){this.note='No named crew for this operation.';this.publish();return;}
@@ -199,22 +225,33 @@ export class CarParkShift{
   const a=this.actor(order.crew),carry=!!this.park.hands[order.crew]?.length,id=b.id;
   const go=()=>{
    if(!this.crewBoard.arrive(operation)){this.fail('The crew assignment has ended.');return;}
-   a.root.rotation.y=target.heading;this.focus.set(target.x,0,target.z);this.note=order.do==='place'?'Setting out the kit.':order.do==='gate'?'Attendant working the barrier.':'Crew at the work position.';this.publish();
+   this.focus.set(target.x,0,target.z);this.note=order.do==='place'?'Setting out the kit.':order.do==='gate'?'Attendant working the barrier.':'Crew at the work position.';this.publish();
    const crouch=target.posture==='crouch'?1:target.posture==='stoop'?.6:.12;
-   const h=V(target.hand[0],target.hand[1],target.hand[2]);if(order.do==='take'){
-    const slot=this.park.cage.slots[order.slot-1],kind=this.park.kinds[slot.at(-1)!] as LooseKind;h.y=CAGE_SLOTS[order.slot-1][1]+ITEMS[kind].hand+stackHeight(kind,slot.length-1);
+   const h=V(target.hand[0],target.hand[1],target.hand[2]),carry=CARRY,stack=this.park.hands[order.crew]??[];
+   let seconds=HAND_ON+target.seconds,step:(t:number)=>void=t=>{
+    this.actionU=T.MathUtils.clamp((t-HAND_ON)/target.seconds,0,1);this.syncJoints();
+    if(order.do==='gate'&&(order.step==='raise'||order.step==='lower')){this.gate.updateWorldMatrix(true,true);const arm=this.gateParts.Anchor_HandArm.getWorldPosition(V(0,0,0));if(arm.distanceTo(a.root.position.clone().add(V(0,1.1,0)))<.9)this.poseHand(a,arm,Math.max(.4,1-arm.y*.6));else this.freePose(a);}
+    else this.poseHand(a,h,crouch);
+   };
+   if(order.do==='take'){
+    const slot=this.park.cage.slots[order.slot-1],ids=slot.slice(-order.count),kind=this.park.kinds[ids[0]] as LooseKind;h.y=CAGE_SLOTS[order.slot-1][1]+ITEMS[kind].hand+stackHeight(kind,slot.length-1);
+    a.root.updateWorldMatrix(true,false);const from=a.root.worldToLocal(h.clone());seconds=takeSeconds;step=t=>{
+     this.actionU=t/seconds;const g=pickUp(t,from,carry);this.poseGrip(a,'take',.12*(1-Math.min(1,Math.max(0,t-TAKE.reach)/TAKE.lift)),g.x,g.y,g.z);
+     if(g.held)this.lifting={ids,crew:order.crew,kind,square:T.MathUtils.smoothstep(t,TAKE.reach+TAKE.hold,TAKE.reach+TAKE.hold+TAKE.lift)};
+    };
+   }else if(order.do==='place'){
+    const item=stack.at(-1)!,k=this.park.kinds[item] as LooseKind,rest=stack.length-1,down=ITEMS[k].hand+stackHeight(k,rest),clear=rest?ITEMS[k].hand+stackHeight(k,rest-1)+ITEMS[k].y1-.03:0,stood=a.root.position.clone(),yaw=target.heading;
+    this.placing={id:item,end:order.at,released:false,square:0};seconds=putSeconds(rest>0);step=t=>{
+     this.actionU=Math.min(1,t/(PUT.lower+PUT.let));const p=putDown(t,carry,AHEAD,down,clear,BACK);this.placing!.released=p.released;this.placing!.square=p.square;
+     if(!rest&&t>PUT.lower+PUT.let)this.freePose(a);else this.poseGrip(a,'put',p.crouch,0,p.y,p.z);
+     a.root.position.set(stood.x-Math.sin(yaw)*p.back,0,stood.z-Math.cos(yaw)*p.back);
+    };
    }
-   if(order.do==='place'){const item=this.park.hands[order.crew].at(-1)!,g=this.items.get(item)!;this.placing={id:item,start:g.position.clone(),end:order.at,u:0};}
    void this.audio.playYard(order.do==='gate'?'kit.chain_run':order.do==='cage'?'kit.barn_doors':'kit.barrier_1',{volume:.32});
-   this.animate(target.seconds,u=>{
-    this.actionU=u;this.syncJoints();
-    if(this.placing){this.placing.u=u;const g=this.placing,start=g.start,k=this.park.kinds[g.id] as LooseKind;this.poseHand(a,V(lerp(start.x,g.end.x,u),lerp(start.y,0,u)+ITEMS[k].hand,lerp(start.z,g.end.z,u)),crouch,this.park.hands[order.crew].length>1);}
-    else if(order.do==='gate'&&(order.step==='raise'||order.step==='lower')){this.gate.updateWorldMatrix(true,true);const arm=this.gateParts.Anchor_HandArm.getWorldPosition(V(0,0,0));if(arm.distanceTo(a.root.position.clone().add(V(0,1.1,0)))<.9)this.poseHand(a,arm,Math.max(.4,1-arm.y*.6),false);else this.freePose(a);}
-    else this.poseHand(a,h,crouch,carry);
-   },()=>{
+   this.animate(seconds,u=>step(u*seconds),()=>{
     const result=finish(this.park,id);if(result.refused){this.fail(result.refused);return;}
     if(!this.crewBoard.finishOperation(operation)){this.fail('The physical work reservation has ended.');return;}
-    this.park=result.park;this.activeCrewOrder=null;this.placing=null;this.actionU=0;this.syncKit();this.syncJoints();this.busy=false;
+    this.park=result.park;this.activeCrewOrder=null;this.placing=null;this.lifting=null;this.actionU=0;this.syncKit();this.syncJoints();this.busy=false;
     if(slot==='site'&&this.trafficKitReady()){if(!this.crewBoard.complete(workLease,true)){this.fail('Traffic kit handover is not complete.');return;}delete this.packageLeases.site;}
     if(this.park.hands[order.crew]?.length)this.heldPose(a);else this.freePose(a);done();this.publish();
    });
@@ -222,13 +259,24 @@ export class CarParkShift{
   // If a route cannot be made, release the reservation rather than leave a
   // ghost job. No already-visible worker is teleported around a solid.
   const solids=this.footSolids(a);if(!pedestrianRoute({x:a.root.position.x,z:a.root.position.z},target,solids)){this.fail('Crew route blocked. No kit or gate state changed.');return;}
-  this.walk(a,target,go,carry);
+  this.walk(a,target,go,carry,target.heading);
+ }
+ /** Kit is set down in front of whoever carries it, from the side they come to it: the shortest walk that needs the least turning, with room to step back. */
+ private placeSpot(a:Actor,mark:Pose,spot:Target):Target|null{
+  const from={x:a.root.position.x,z:a.root.position.z},straight=Math.atan2(mark.x-from.x,mark.z-from.z),solids=this.footSolids(a);let best:Target|null=null,cost=Infinity;
+  for(let i=0;i<24;i++){
+   const heading=turn(straight+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12),x=mark.x-Math.sin(heading)*AHEAD,z=mark.z-Math.cos(heading)*AHEAD,room={x:x-Math.sin(heading)*BACK,z:z-Math.cos(heading)*BACK};
+   if(!pedestrianClear(room,solids)||!pedestrianClear({x,z},solids))continue;
+   const route=pedestrianRoute(from,{x,z},solids);if(!route)continue;
+   const end=route[route.length-1],before=route[route.length-2]??from,last=Math.hypot(end.x-before.x,end.z-before.z),arrive=last>.05?Math.atan2(end.x-before.x,end.z-before.z):a.root.rotation.y;
+   const c=pedestrianRouteLength(route)+Math.abs(turn(heading-arrive))*1.4+Math.max(0,.8-last)*Math.abs(turn(heading-arrive))+Math.abs(turn(arrive-a.root.rotation.y))*.15;
+   if(c<cost){cost=c;best={...spot,x,z,heading};}
+  }
+  return best;
  }
  private chooseMark(m:Mark){
   const kind=m.kind;if(kind!=='cone'&&kind!=='bollard')return;const atPose={x:m.x,z:m.z,heading:0},p=crewAt(kind,'place',atPose);if(!p)return;
-  // The measured bollard hand spot is inside its footprint + human radius;
-  // stand a further 13cm back so the newly placed solid cannot trap the worker.
-  const target=kind==='bollard'?{...p,x:p.x+.13}:p;
+  const target=this.placeSpot(this.site.actors[0],atPose,p);if(!target){this.note='No clear ground to set that down.';this.publish();return;}
   this.crewOrder({do:'place',at:atPose,crew:'site'},target,()=>{this.note=m.id+' placed.';});
  }
  private gateOrder(step:'release'|'raise'|'lower'|'latch',next:Phase){
@@ -325,7 +373,10 @@ export class CarParkShift{
   this.renderer.domElement.addEventListener('pointerup',e=>{if(this.busy||this.phase!=='setup')return;const r=this.renderer.domElement.getBoundingClientRect();this.pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.pointer,this.camera);const hit=this.ray.intersectObjects([...this.markerMeshes.values()],false)[0];if(hit)this.act('place:'+hit.object.name);},{signal});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}else if(e.key.toLowerCase()==='v'){e.preventDefault();this.cycle();}},{signal});
  }
- private resize(){const v=this.q('.cp-scene'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
+ private resize(){const v=this.q('.cp-scene'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;
+  // A phone on its side has its words along the top, so the picture sits a little lower.
+  if(w>h&&h<=520)this.camera.setViewOffset(w,h,0,Math.round(-h*.07),w,h);else this.camera.clearViewOffset();
+  this.camera.updateProjectionMatrix();}
  private publish(){
   const p=this.park,cars=Object.values(p.cars),placed=MARKS.length-toDo(p).length,parked=cars.filter(c=>c.stage==='parked'||c.stage==='empty').length,gone=cars.filter(c=>c.stage==='gone').length;
   const titles:Record<Phase,string>={setup:'Set the entrance cones and bollard on their marked positions.',arrival:'Vehicles approaching the entrance.',check:'Check the first car and assign its bay.','release-in':'Release the barrier catch.','raise-in':'Raise the barrier only when all kit is ready.',enter:'Wave one checked car through.','lower-in':'Car clear. Lower the barrier.','latch-in':'Secure the entrance barrier.',park:'Guide the car into its assigned bay.','get-out':'Direct the visitor to the pedestrian waiting area.','return-guests':'Recall the correct visitor for the next departing car.',leave:'Guide the vehicle out through the return road.','release-out':'Release the exit barrier catch.','raise-out':'Raise the exit barrier.',exit:'Wave the departing car through.','lower-out':'Vehicle clear. Lower the arm.','latch-out':'Secure the barrier.',complete:'Shift complete. Two cars arrived, parked and left.'};
@@ -340,7 +391,7 @@ export class CarParkShift{
  update(dt:number,_raw=dt){
   if(this.dead)return;const d=Math.min(.05,dt);this.time+=d;
   if(this.tween){const t=this.tween;t.time+=d;const u=Math.min(1,t.time/t.duration);t.draw(u);if(this.tween===t&&u>=1){this.tween=null;t.done();}}
-  this.syncKit();this.syncJoints();
+  for(const p of this.poses.values())p.update(d);this.syncKit();this.syncJoints();this.crew.update(d,this.camera,this.renderer.domElement.height);
   const target=this.view==='yard'?V(-1,0,-9):this.focus.clone(),portrait=this.camera.aspect<.85,top=this.view==='top',close=this.view==='follow'&&!['arrival','enter','park','leave','exit','complete'].includes(this.phase);
   if(close)target.y=.5;
   const y=this.view==='yard'?(portrait?38:30):top?18:close?(portrait?4.8:4.4):portrait?9.5:8.5;
@@ -348,5 +399,5 @@ export class CarParkShift{
   this.cameraEye.lerp(eye,Math.min(1,d*4));this.camera.position.copy(this.cameraEye);this.camera.lookAt(target);this.camera.fov=this.view==='yard'?53:top?47:portrait?58:49;this.camera.updateProjectionMatrix();this.renderer.render(this.scene,this.camera);
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.crew.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
