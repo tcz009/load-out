@@ -26,7 +26,7 @@ export type PedRecoveryScene={
 type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:boolean;gate?:boolean};
 type Station={side:'south'|'north';user:number|null;waiting:number;stand:number;row:number;face:number};
 type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
-type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number;/** Seconds without getting anywhere. */stall:number};
+type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number;/** Seconds without getting anywhere; below 0 while they squeeze by. */stall:number};
 const SPEED=7,STEP_IN=2,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
 /** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
@@ -112,14 +112,14 @@ export class StagePedRecovery{
   const mine=w.id===null?null:STAGE_PED_SECTIONS[w.id],spot=mine&&{x:mine.x,z:mine.z+(this.field(mine.id)?1:-1)*this.reach(mine.id)},close=spot&&away(at,spot)<.6?spot:null;
   for(const q of s.solids){
    if(q.id===own||close&&!pedestrianClear(close,[q]))continue;
-   if(!/^(plant|carried|forks)-/.test(q.id)){out.push(q);continue;}
+   if(!/^(plant|carried)-/.test(q.id)){out.push(q);continue;}
    const room=[.35,.2,.1].find(extra=>pedestrianClear(at,[{...q,halfX:q.halfX+extra,halfZ:q.halfZ+extra}]))??0;out.push({...q,halfX:q.halfX+room,halfZ:q.halfZ+room});
   }
   this.crew.forEach((a,j)=>{if(j!==i&&a.root.visible)person({id:'ped-crew-'+j,x:a.root.position.x,z:a.root.position.z,halfX:.24,halfZ:.24});});
   s.people.forEach(person);
   // A barrier in somebody else's hands is as wide as it is drawn. If two are ever stood
   // waiting for each other, they squeeze by rather than wait for ever.
-  if(w.stall<.6)this.workers.forEach((q,j)=>{
+  if(w.stall>=0)this.workers.forEach((q,j)=>{
    if(j===i||!q.held||q.id===null)return;const e=this.panels[j].elements,x=e[12],z=e[14];if(Math.max(Math.abs(x-at.x),Math.abs(z-at.z))>4)return;
    const size=[1,.8,.6].find(k=>pedestrianClear(at,[{id:'',x,z,halfX:STAGE_PED_SECTIONS[q.id!].width/2*k,halfZ:.3*k,yaw:q.heading}]));
    if(size)out.push({id:'ped-held-'+j,x,z,halfX:STAGE_PED_SECTIONS[q.id].width/2*size,halfZ:.3*size,yaw:q.heading});
@@ -128,7 +128,7 @@ export class StagePedRecovery{
  }
  private walkTo(i:number,x:number,z:number,s:PedRecoveryScene,dt:number,solids:readonly PedestrianSolid[],speed=SPEED){
   const a=this.crew[i],w=this.workers[i],old=a.root.position.clone(),arrived=s.walk(a,new T.Vector3(x,0,z),solids,dt,speed),delta=a.root.position.clone().sub(old);
-  w.step+=delta.length()*2.3;w.stall=arrived||delta.length()>.2*dt?Math.max(0,w.stall-dt*.5):w.stall+dt;return {arrived,delta};
+  w.step+=delta.length()*2.3;w.stall=w.stall<0?Math.min(0,w.stall+dt):delta.length()>.2*dt?0:w.stall+dt;if(w.stall>.5)w.stall=-1.2;return {arrived,delta};
  }
  private pose(i:number,delta:T.Vector3,raised:number,crouch:number,s:PedRecoveryScene){
   const a=this.crew[i],w=this.workers[i],walking=delta.lengthSq()>1e-7&&!s.fast,gait=herasCarryGait(delta,w.heading);
