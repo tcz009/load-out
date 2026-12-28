@@ -1,5 +1,6 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- New Workshop job, **Chair Clear-up**: the hall has emptied. Set every chair square on its stack with your finger, tip each stack back on the two-wheel stack mover and steer it round to the bay, count them and find the last one. Then swap to the cleaners: rubbish, floor, bin and lights.
 - Fix: lorry wheels are round all the way through a turn and stay on the road. They only looked right parked: moving off, the artic's stretched to twice their height and sank 42 cm. Every lorry, van and flatbed now turns its wheels by the road it covers, so none of them skid or turn backwards.
 - The living festival has VIP arrivals: a saloon, a stretch limousine and a blacked-out minibus drive in, stop at the drop-off, let their guests out and leave or park. On the finished Field to Festival site they stop at a red carpet beside the bar marquee.
 - Guests drop cups, plates, trays, bottles, cans and napkins where they eat and stand. The cleaning crew walks round, sweeps them up and empties the sack in a bin, and the counts on screen always add up.

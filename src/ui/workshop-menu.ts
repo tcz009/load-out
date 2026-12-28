@@ -34,6 +34,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Four shifts · trackway, pedestrian flooring and route planning','site','flooring-heavy-trackway-mat'),
   job('open-barrier-shift','Barrier Crew','CROWD PROTECTION',(BARRIER_FAMILIES.length*3)+' training shifts + '+(LOGISTICS_JOBS.length+ARTIC_JOBS.length+1)+' logistics jobs · build, unload and return','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
+  job('open-chair-clear-up','Chair Clear-up','AFTER THE EVENT','Clear the seats, stack the chairs square by hand, steer the trolley round to the bay, sweep up and lock up','seat'),
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
   job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Seating layout and virtual power allocation','site'),
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),
