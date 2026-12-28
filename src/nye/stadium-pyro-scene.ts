@@ -167,8 +167,8 @@ export class StadiumPyroScene{
   if(hands){const [hx,hz]=this.moves.behind(kit,HOLD);if(Math.hypot(a.root.position.x-hx,a.root.position.z-hz)>.2)yield* this.moves.walk(a,[...this.outOfBay(a),[hx,-31.9],[hx,hz]],PI,2.9);}
   yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LOAD_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
   if(!hands&&kit.position.x<25.4)yield* this.moves.roll(a,kit,HOLD,[[25.5,LOAD_Z]],2.6,false,true,near);yield* g.wait(turn,()=>this.moves.still(a,kit,HOLD));
-  yield* this.push(hands,t,a,kit,[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1.1],[at.x,FOOT[1]]],PI,2.1);yield* this.moves.roll(a,kit,HOLD,[[at.x,at.z]],2.1);yield* this.moves.swing(a,kit,HOLD,at.yaw);g.set(turn,null);yield* this.drop(a,kit);kit.position.y=at.y;kit.rotation.x=0;this.finish(t);
-  yield* this.moves.walk(a,[[at.x,FOOT[1]],[28.5,-33]],null,2.4);g.done();if(hands&&this.queue.some(q=>q.hands))return;const n=hands?YOU:t.n,i=[...TASKS.flame].reverse().findIndex(x=>x.n===n),[x,z]=gatherAt(i),via=i<8?-28.6:-27.5;yield* this.moves.walk(a,[[28.6,via],[x,via],[x,z]],PI,2.5);
+  yield* this.push(hands,t,a,kit,[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1.1],[at.x,FOOT[1]]],PI,2.8);yield* this.moves.roll(a,kit,HOLD,[[at.x,at.z]],2.7);yield* this.moves.swing(a,kit,HOLD,at.yaw);g.set(turn,null);yield* this.drop(a,kit);kit.position.y=at.y;kit.rotation.x=0;this.finish(t);
+  yield* this.moves.walk(a,[[at.x,FOOT[1]]],null,3);g.done();yield* this.moves.walk(a,[[28.6,-34],[28.6,-33]],null,2.6);if(hands&&this.queue.some(q=>q.hands))return;const n=hands?YOU:t.n,i=[...TASKS.flame].reverse().findIndex(x=>x.n===n),[x,z]=gatherAt(i),via=i<8?-28.6:-27.5;yield* this.moves.walk(a,[[28.6,via],[x,via],[x,z]],PI,2.5);
  }
  /** Out from between the rows by the nearer aisle, before crossing in front of them. */
  private outOfBay(a:Actor):Point[]{const {x,z}=a.root.position;if(z>-32.6||x>25.4)return [];const aisle=x>21.6?AISLE.up:AISLE.down,mid=z>-34.1?-33:z>-36.9?-35.8:z>-39.7?-38.6:-41.5;return [[x,mid],[aisle,mid],[aisle,-32.1]];}
@@ -275,28 +275,30 @@ export class StadiumPyroScene{
  private *bringOut(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const kit=this.kit.get(t.id)!,p=kit.position,g=this.gate,at=restAt(t,'mark'),mat=t.kit==='mat';yield* this.lineUp(a,turn);yield* this.moves.walk(a,[[VAN.x,FOOT[1]],[VAN.x,VAN.tail],[p.x*.75+VAN.x*.25,p.z+.5]],PI);
   this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));
-  const h=this.lift(t),carry=()=>this.moves.carryStep(a,kit,h);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-34.6]],null,2.2,carry);g.done();
+  const h=this.lift(t),carry=()=>this.moves.carryStep(a,kit,h);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-34.6]],null,2.2,carry);g.set(turn,null);g.done();
   if(mat){const x=at.x-MAT_LONG/2;yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[[27,-33],[27,LANE_Z],[x-.42,LANE_Z],[x-.42,LINE_Z]],PI/2),PI/2,V(x,MAT_SIZE.roll,LINE_Z),PI/2);yield* this.unroll(a,t,0,1);}
   else yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[[27,-33],[27,LANE_Z],[at.x,LANE_Z],[at.x,at.z+.42]],PI),PI,V(at.x,0,at.z),0);
   this.finish(t);yield* this.moves.walk(a,[[a.root.position.x,mat?WALK_Z:LANE_Z],[13.8,mat?WALK_Z:LANE_Z],[17,-28.4]],null,2.5);yield* this.toWait(a,this.crew.indexOf(a)+1,'pitch');
  }
+ /** One at a time at the pile of mats. */
+ private stacking:Actor|null=null;
  /** Somebody else is still standing there. */
  private taken(a:Actor,x:number,z:number){return this.crew.some(o=>o!==a&&o.root.visible&&Math.hypot(o.root.position.x-x,o.root.position.z-z)<1.7);}
  private *unroll(a:Actor,t:Task,from:number,to:number):Script{const m=this.mats.get(t.id)!,l=MAT_LONG,x0=flameX((t.n-1)*5+3)-l/2,dir=to>from?1:-1;this.loaded.add(a);a.root.rotation.y=dir*PI/2;
   yield* tween(2.4,u=>{const k=Math.max(.002,lerp(from,to,u));this.layMat(m,t,k);const x=x0+k*l;a.root.position.set(x-dir*.55,0,LINE_Z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,LINE_Z-.2),V(x-dir*.1,y,LINE_Z+.2)]));},false);yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));this.loaded.delete(a);}
  private *bringBack(t:Task,a:Actor,hands:boolean):Script{
   const kit=this.kit.get(t.id)!,at=restAt(t,'yard'),home=this.post(this.crew.indexOf(a)+1),out=this.outOfBay(a);if(a===this.me)yield* this.moves.walk(a,out,null,2.8);const x=a.root.position.x;
-  if(t.kit==='mat'){const x0=flameX((t.n-1)*5+3)-MAT_LONG/2;if(t.n===2)yield* wait(1.8);yield* this.moves.walk(a,[[x,OUT_Z],[x0+MAT_LONG+.5,OUT_Z],[x0+MAT_LONG+.5,LINE_Z]],-PI/2,2.8);yield* this.unroll(a,t,1,0);const m=this.mats.get(t.id)!;this.layMat(m,t,0,{x:x0,y:0,z:LINE_Z,yaw:0});kit.rotation.y=PI/2;yield* this.moves.walk(a,[[x0+.42,LINE_Z]],-PI/2,1.2);
-   this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));if(!hands){yield* this.moves.walk(a,[[x0,LANE_Z],[28.9,LANE_Z],[29.1,-29.9]],null,2.4,carry);while(this.taken(a,at.x,at.z+.4)){yield;carry();}}
+  if(t.kit==='mat'){const x0=flameX((t.n-1)*5+3)-MAT_LONG/2;if(t.n===2)yield* wait(3.2);yield* this.moves.walk(a,[[x,OUT_Z],[x0+MAT_LONG+.5,OUT_Z],[x0+MAT_LONG+.5,LINE_Z]],-PI/2,2.8);yield* this.unroll(a,t,1,0);const m=this.mats.get(t.id)!;this.layMat(m,t,0,{x:x0,y:0,z:LINE_Z,yaw:0});kit.rotation.y=PI/2;yield* this.moves.walk(a,[[x0+.42,LINE_Z]],-PI/2,1.2);
+   this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));if(!hands){yield* this.moves.walk(a,[[x0,LANE_Z],[28.9,LANE_Z],[29.1,-29.9]],null,2.4,carry);while(this.stacking||this.taken(a,at.x,at.z+.4)){yield;carry();}this.stacking=a;}
    yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[...(hands?[[x0,LANE_Z],[28.9,LANE_Z]]:[]) as Point[],[29.3,-30.7],[at.x,-31.6],[at.x,at.z+.42]],PI),PI,V(at.x,MAT_SIZE.roll,at.z),0,2.4);}
   else{yield* this.moves.walk(a,[[x,-31.9],[kit.position.x,WALK_Z],[kit.position.x,kit.position.z+.42]],PI,2.6);this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));yield* this.carryTo(t,a,[[kit.position.x,LANE_Z],[28.8,LANE_Z],[29.4,-32],[at.x+.42,at.z]],-PI/2,V(at.x,0,at.z),at.yaw,2.4);}
-  this.finish(t);yield* this.moves.walk(a,[...(t.kit==='mat'?[[30.1,-32.85],[28,-32.7]]:[[29.5,-32.6],[28,-32.4]]) as Point[],[26.6,-31.7],...(a===this.me?[[AISLE.down,-31.8],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85]]:[[home.at[0],-31.8]]) as Point[],home.at],home.face,2.4);
+  this.finish(t);if(this.stacking===a){yield* this.moves.walk(a,[[29.2,-32.8]],null,2.4);this.stacking=null;}yield* this.moves.walk(a,[...(t.kit==='mat'?[[28.6,-32.8],[28,-32.7]]:[[29.5,-32.6],[28,-32.4]]) as Point[],[26.6,-31.7],...(a===this.me?[[AISLE.down,-31.8],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85]]:[[home.at[0],-31.8]]) as Point[],home.at],home.face,2.4);
  }
  private *stow(t:Task,a:Actor,turn:number):Script{
   const kit=this.kit.get(t.id)!,p=kit.position,at=restAt(t,'van'),mat=t.kit==='mat',g=this.gate,home=this.post(this.crew.indexOf(a)+1),x=a.root.position.x;while(g.ahead(turn)>1){yield;this.verbs.step(a);}
-  yield* this.moves.walk(a,[[x,-31.8],[29.5,-31.8],...(mat?[[p.x,p.z+.42]] as Point[]:[[p.x+.42,p.z]] as Point[])],mat?PI:-PI/2,2.5);this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));
-  yield* g.wait(turn,carry);yield* this.carryTo(t,a,[[29.4,-32.4],[28.4,-32.6],[VAN.x,-33.4],[VAN.x,VAN.tail],[at.x*.75+VAN.x*.25,at.z+.45]],PI,V(at.x,at.y+(mat?MAT_SIZE.roll:0),at.z),mat?0:at.yaw);
-  this.finish(t);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-34.6]],null,2.3);g.done();yield* this.moves.walk(a,[[26.2,-32.2]],null,2.4);yield* this.moves.walk(a,[[home.at[0],-31.8],home.at],home.face,2.4);
+  yield* this.moves.walk(a,[[x,-31.8],[29.5,-31.8],...(mat?[[p.x,p.z+.42]] as Point[]:[[p.x+.42,p.z]] as Point[])],mat?PI:-PI/2,3);yield* g.wait(turn,()=>this.verbs.step(a));this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));
+  yield* this.carryTo(t,a,[[29.4,-32.4],[28.4,-32.6],[VAN.x,-33.4],[VAN.x,VAN.tail],[at.x*.75+VAN.x*.25,at.z+.45]],PI,V(at.x,at.y+(mat?MAT_SIZE.roll:0),at.z),mat?0:at.yaw,2.9);
+  this.finish(t);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-35]],null,2.9);g.set(turn,null);g.done();yield* this.moves.walk(a,[[26.2,-32.2]],null,2.4);yield* this.moves.walk(a,[[home.at[0],-31.8],home.at],home.face,2.4);
  }
  private *lookOver(t:Task,a:Actor):Script{
   const p=this.kit.get(t.id)!.position;yield* this.verbs.work(a,()=>V(p.x,.62,p.z+.12),.75,{crouch:.75,spread:.13,turn:.04});this.finish(t);yield* this.thumbsUp(a);
@@ -312,7 +314,8 @@ export class StadiumPyroScene{
   yield* this.moves.walk(a,[[17.2,-29.9],[home.at[0],-31.8],home.at],home.face,2.6);
  }
  // ---- everybody at once --------------------------------------------------
- private send(n:number,delay:number,path:readonly Point[],face:number|null,speed=2.3,then?:(a:Actor)=>void){const a=this.crew[n-1],moves=this.moves,verbs=this.verbs,before=this.busy.get(a);this.busy.set(a,(function*():Script{if(before)yield* before;let t=delay;while(t>0){t-=yield;verbs.step(a);}yield* moves.walk(a,path,face,speed);then?.(a);})());}
+ private send(n:number,delay:number,path:readonly Point[],face:number|null,speed=2.3,then?:(a:Actor)=>void){const a=this.crew[n-1],moves=this.moves,verbs=this.verbs,before=this.busy.get(a);this.busy.set(a,(function*():Script{// Already under way, so it is stepped by hand: yield* would hand it an empty first step.
+  if(before){let step=before.next(0);while(!step.done)step=before.next(yield);}let t=delay;while(t>0){t-=yield;verbs.step(a);}yield* moves.walk(a,path,face,speed);then?.(a);})());}
  /** Out through the back of the bay, front rank first. */
  crewOut(){const line=Array.from({length:FLAMES},(_,i)=>i+1).sort((a,b)=>waitAt(a)[1]-waitAt(b)[1]||waitAt(a)[0]-waitAt(b)[0]);line.forEach((n,i)=>{const [x,z]=waitAt(n);this.send(n,i*.5+(i>7?1.2:0),[...(z<-30.5?[[x,-32.1]]:[[x,-28.9],[17,-28.9]]) as Point[],[AISLE.down,-32.3],[AISLE.down,-42.4],BAY.exit],null,2.4,a=>this.gone(a));});}
  private gone(a:Actor){a.root.visible=false;a.root.position.set(0,0,-90-this.crew.indexOf(a)*2);}
@@ -358,7 +361,7 @@ export class StadiumPyroScene{
   if(stage.look==='show')return whole();
   if(stage.look==='gate'){add(15.8,-31,2);add(29,-31,2);add(27,-44,3);return {pts,dir:V(-.12,.4,1),fill:.92};}
   if(stage.id==='hold'){add(-11,LINE_Z,3);add(11,LINE_Z,3);return {pts,dir:V(.1,.26,1),fill:.95};}
-  if(stage.id==='stand-back'){if(s.cue===0){add(-11,LINE_Z,2);add(11,LINE_Z,2);return {pts,dir:V(.3,.42,1),fill:.95};}if(this.busy.has(this.me)){const p=this.me.root.position;add(p.x,p.z,2,this.upright?2.6:5);return {pts,dir:V(.35,.3,1),fill:.9};}for(const n of [1,5,11,15])add(...clearAt(n),2,.6);return {pts,dir:V(-.3,.42,1),fill:.8};}
+  if(stage.id==='stand-back'){if(s.cue===0){add(-11,LINE_Z,2);add(11,LINE_Z,2);return {pts,dir:V(.3,.42,1),fill:.95};}const still=this.crew.filter(a=>this.busy.has(a)).map(a=>a.root.position).sort((a,b)=>b.x-a.x);if(still.length>6){const p=still[still.length>>1];add(p.x,p.z,2,this.upright?2.6:5);return {pts,dir:V(.35,.3,1),fill:.9};}for(const n of [1,5,11,15])add(...clearAt(n),2,.6);return {pts,dir:V(-.3,.42,1),fill:.8};}
   if(stage.id==='crew-out'){for(const n of [3,8,13,7,14])add(...waitAt(n),2,.6);add(21,-38,2);return {pts,dir:V(-.1,.46,1),fill:.9};}
   const claimed=this.claimed,open=marksShown(s,claimed);
   if(!open.length&&this.busy.size){
@@ -370,6 +373,11 @@ export class StadiumPyroScene{
   if(!this.upright){for(const [a] of this.busy)add(a.root.position.x,a.root.position.z,1.9,.6);if(!this.busy.size&&/setup|load|mats$/.test(stage.id))add(VAN.x,VAN.tail+1,1.9,.8);}
   if(!pts.length)add(21,-37,2,4);return {pts,dir:stage.look==='bay'?V(-.1,.66,1):V(.06,.5,1),fill:.86};
  }
+ /** Ease to the new shot, or cut to it when that would swing the camera right round. */
+ private aimCamera(eye:T.Vector3,at:T.Vector3,k:number){
+  const was=this.lookAt.clone().sub(this.eyeAt).setY(0),now=at.clone().sub(eye).setY(0);if(was.dot(now)<0){k=1;const lens=this.you&&!this.overview?this.upright?60:52:42;this.camera.fov=lens;this.camera.updateProjectionMatrix();}
+  this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(at,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);
+ }
  private view(dt:number){
   const h=this.overview?null:this.you,lens=h?(this.upright?60:52):42;if(Math.abs(this.camera.fov-lens)>.05){this.camera.fov=this.reduced?lens:lerp(this.camera.fov,lens,Math.min(1,dt*5));this.camera.updateProjectionMatrix();}if(h){this.follow(h,dt);return;}
   const s=this.shot(),k=!this.framed||this.reduced?1:1-Math.exp(-dt*2.6);let eye:T.Vector3,focus:T.Vector3;
@@ -380,7 +388,7 @@ export class StadiumPyroScene{
    // Upright, the work sits low in the picture with the full stand rising behind it.
    if(this.upright&&work)focus.addScaledVector(up,far*tv*.3);eye=focus.clone().addScaledVector(dir,far);
   }
-  this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(focus,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);
+  this.aimCamera(eye,focus,k);
   // The lamp that throws the shadows follows the work.
   const t=this.lookAt;this.sun.target.position.set(t.x,0,t.z);this.sun.position.set(t.x-9,24,t.z+15);
  }
@@ -388,7 +396,7 @@ export class StadiumPyroScene{
  private follow(h:Hands,dt:number){
   const b=h.body,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),k=!this.framed||this.reduced?1:1-Math.exp(-dt*4.5),run=h.kind==='spray';let d=run?4.6:4.4,eye=V(0,0,0);
   for(;d>1.7;d-=.25){eye=V(b.x-f.x*d,(h.kind==='rounds'?3.9:2.6)+(4.6-d)*.35,b.z-f.z*d);if(!SOLID.some((s,i)=>i<3&&i>0&&eye.x>s.x0-.3&&eye.x<s.x1+.3&&eye.z>s.z0-.3&&eye.z<s.z1+.3))break;}
-  this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(V(b.x+f.x*2.6,.75,b.z+f.z*2.6),k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);this.sun.target.position.set(b.x,0,b.z);this.sun.position.set(b.x-9,24,b.z+15);
+  this.aimCamera(eye,V(b.x+f.x*2.6,.75,b.z+f.z*2.6),k);this.sun.target.position.set(b.x,0,b.z);this.sun.position.set(b.x-9,24,b.z+15);
  }
  private markAt(t:Task):T.Vector3{
   const s=this.state;if(t.kit==='spot')return V(flameX(t.n),.1,LINE_Z);if(t.kit==='tick'){const [x,z]=readyAt(t.n);return V(x,.1,z);}
@@ -420,6 +428,11 @@ export class StadiumPyroScene{
     if(Math.abs(left)>far||along>(same?.5:1.7)||along<-.7)return;const near=1-T.MathUtils.smoothstep(Math.abs(along),same?.3:.75,same?.5:1.7),off=(Math.abs(left)<.12&&same?i<j?far:-far:left>.12?left-far:left+far)*(going[j]?.62:1)*near;if(Math.abs(off)>Math.abs(want))want=off;});
    o.room=lerp(o.room,want,Math.min(1,dt*9));if(Math.abs(o.room)<.002)o.room=0;const k=Math.min(1,dt*12);o.x=lerp(o.x,fz*o.room,k);o.z=lerp(o.z,-fx*o.room,k);
   });
+  // However they came to it, shoulders never touch.
+  const free=crew.map(a=>a.root.visible&&!this.loaded.has(a)&&a!==this.you?.actor&&!stood(a.root.position)),gap=.5;
+  for(let pass=0;pass<2;pass++)crew.forEach((a,i)=>{if(!a.root.visible)return;for(let j=i+1;j<crew.length;j++){const b=crew[j];if(!b.root.visible||!free[i]&&!free[j])continue;
+   const p=this.aside[i],q=this.aside[j];let x=b.root.position.x+q.x-a.root.position.x-p.x,z=b.root.position.z+q.z-a.root.position.z-p.z;const d=Math.hypot(x,z);if(d>=gap)continue;if(d<.01){x=1;z=0;}else{x/=d;z/=d;}
+   const push=gap-d,mine=free[i]?free[j]?.5:1:0;p.x-=x*push*mine;p.z-=z*push*mine;q.x+=x*push*(1-mine);q.z+=z*push*(1-mine);}});
  }
  private draw(dt:number){
   const s=this.state,i=stageAt(s.stage),after=(id:string)=>i<0||i>=stageAt(id),show=s.stage==='walk-out',ease=(k:number)=>Math.min(1,dt*k),party=Math.max(0,1-(this.time-this.cheer)/5),out=after('stand-by');

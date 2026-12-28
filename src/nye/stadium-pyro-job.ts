@@ -26,7 +26,7 @@ const HOW:Record<string,string>={push:'Up to push, down to pull back, sides to s
 const LOOP={rolling:'kit.castors_smooth',hiss:'machine.air_brake'} as const;
 export class StadiumPyroJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:StadiumPyroScene;private state=loadStadiumPyro();
- private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private readonly stick:HandStick;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;
+ private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();/** Flames the others ran on for. */private readonly helped=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private readonly stick:HandStick;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job';this.root.dataset.testid='stadium-pyro-job';
   this.root.innerHTML='<header class="vt-head"><div><small>MATCH NIGHT · FOOTBALL STADIUM</small><h2>Stadium Pyro Crew</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole ground</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
@@ -85,7 +85,7 @@ export class StadiumPyroJob{
   else if(e==='down')this.message='That’ll do. The crew squared it up.';
   else if(e==='knock'){this.state={...this.state,bumps:this.state.bumps+1};this.message='Mind out! Steady with it.';void this.audio.playYard('kit.flight_case_1',{volume:.3,fallback:null}).catch(()=>{});}
   else if(e==='grass')this.said='Oi! Off the grass. The groundsman’s watching.';
-  else if(e==='help'){this.message='The others are running on to give you a hand.';for(const t of openTasks(this.state,this.claimed()))this.scene!.begin(t);for(const t of tasksNow(this.state).filter(t=>!this.state.done.includes(t.id)&&!this.claimed().includes(t.id)))this.scene!.begin(t);}
+  else if(e==='help'){this.message='The others are running on to give you a hand.';for(const t of tasksNow(this.state).filter(t=>!this.state.done.includes(t.id)&&!this.claimed().includes(t.id))){this.helped.add(t.id);this.scene!.begin(t);}}
   if(e!=='hiss'){saveStadiumPyro(this.state);this.render();}
  }
  /** Back to tapping and watching, or hands on again. */
@@ -137,8 +137,8 @@ export class StadiumPyroJob{
   this.busy=true;this.said=sneak?'Fourteen, on the van… hang on. Where’s number '+YOU+'?':words('truck.door');if(!sneak)this.voice.enter('door:'+(++this.last),'truck.door');this.audio.play('doors');this.render();
   void scene.sendVan(sneak).then(()=>{if(this.dead)return;this.busy=false;this.audio.play('complete');done();});
  }
- private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
- private restart(){this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.message='';this.voice.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
+ private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||!this.helped.delete(id)&&this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
+ private restart(){this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
  // ---- picture ------------------------------------------------------------
  private render(){
   const s=this.state,stage=stageOf(s),i=stageAt(s.stage),done=i<0?STAGES.length:i,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},sneaky=s.ending==='football';
