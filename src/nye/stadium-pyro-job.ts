@@ -56,7 +56,10 @@ export class StadiumPyroJob{
   else if(after)this.say(after);
   else if(stage.voice&&!(stage.id==='stand-by'&&this.state.cue))this.say(stage.voice);else this.said=stage.caption;
  }
- private callCue(){if(this.dead||!stageOf(this.state)?.called)return;this.say(CUE(this.state.cue));this.call={cue:this.state.cue,said:null,asked:performance.now()};this.render();}
+ private callCue(){if(this.dead||!stageOf(this.state)?.called)return;
+  // No call while anybody is still coming off the line.
+  if(!this.scene?.lineClear){this.timer=window.setTimeout(()=>this.callCue(),400);return;}
+  this.say(CUE(this.state.cue));this.call={cue:this.state.cue,said:null,asked:performance.now()};this.render();}
  /** How far through the call Jim is; negative until he says go. */
  private sinceGo():number|null{const c=this.call;if(!c)return null;const now=performance.now();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===CUE(c.cue);}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
  private frame(){

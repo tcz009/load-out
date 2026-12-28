@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on e7bc1a2b8955b8442ba7401324f8475fd2f091fb",
+  "baseCommit": "working-tree based on ff0891f1e41470f2b8e77dce1e1b1528b87f653e",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2242,7 +2242,7 @@
     ],
     "truck.door": [
       "src/barrier/working-site-shift.ts:214",
-      "src/nye/stadium-pyro-job.ts:137",
+      "src/nye/stadium-pyro-job.ts:140",
       "src/ui/app.ts:3330",
       "src/ui/audio-mapping.ts:510"
     ],
@@ -3008,7 +3008,7 @@
       "src/nye/stadium-pyro-job.ts · stadium desk calls"
     ],
     "gaffer.pyro.wrong": [
-      "src/nye/stadium-pyro-job.ts:116",
+      "src/nye/stadium-pyro-job.ts:119",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.newyear": [
@@ -3254,7 +3254,7 @@
       "src/barrier/pit-section-crew.ts:155",
       "src/barrier/pit-team-shift.ts:430",
       "src/game/audio.ts:111",
-      "src/nye/stadium-pyro-job.ts:86",
+      "src/nye/stadium-pyro-job.ts:89",
       "src/site-service/signal-round-shift.ts:24",
       "src/site-service/signal-round-shift.ts:55",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"

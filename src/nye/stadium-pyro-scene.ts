@@ -120,6 +120,8 @@ export class StadiumPyroScene{
   if(s.stage==='wheel-out'&&was!==undefined)this.toUnits();
   if(after('check'))this.match.play();
  }
+ /** Nobody left out by the units: the first cue waits for this. */
+ get lineClear():boolean{return this.crew.every(a=>!a.root.visible||!this.busy.has(a)||a.root.position.z<-31.5);}
  get claimed():string[]{return [...new Set([...this.queue.map(q=>q.task.id),...this.working])];}
  get idle(){return !this.busy.size&&!this.queue.length;}
  // ---- work ---------------------------------------------------------------
