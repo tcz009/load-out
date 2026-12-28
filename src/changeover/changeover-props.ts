@@ -36,7 +36,7 @@ class Castors{
  set(dt:number,yaw:number,heading:number,castor:number,roll:number,brakes:readonly boolean[]){
   this.spots.forEach((s,i)=>{const w=at({x:0,z:0,heading:yaw},s.x,s.z),l=at({x:0,z:0,heading:-heading},w.x,w.z),on=brakes[(l.z<0?0:2)+(l.x<0?1:0)];this.down[i]+=((on?1:0)-this.down[i])*ease(dt,14);
    this.b.makeRotationY(heading+castor-yaw+Math.PI).setPosition(s);this.parts[0].setMatrixAt(i,this.b);
-   for(const k of [1,2]){this.q.setFromAxisAngle(X,k===1?roll/.075:-.5*(1-this.down[i]));this.m.compose(this.off[k],this.q,ONE).premultiply(this.b);this.parts[k].setMatrixAt(i,this.m);}});for(const p of this.parts)p.instanceMatrix.needsUpdate=true;
+   for(const k of [1,2]){this.q.setFromAxisAngle(X,k===1?-roll/.075:-.5*(1-this.down[i]));this.m.compose(this.off[k],this.q,ONE).premultiply(this.b);this.parts[k].setMatrixAt(i,this.m);}});for(const p of this.parts)p.instanceMatrix.needsUpdate=true;
  }
  dispose(){for(const p of this.parts)p.dispose();}
 }
