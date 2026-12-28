@@ -57,7 +57,8 @@ export class ScissorTicket extends TicketRun{
   this.levers=input;m.step(dt,input,this.crosser?[...floor,this.crosser.solid()]:floor);
   const set=this.steady.set;this.steady.step(dt,p.speed,Math.abs(p.speed)>.03,hold&&this.part==='steady');if(this.steady.set&&!set){void this.host.audio.playYard('kit.butterfly_latch',{volume:.7});this.say('Steady as a rock. Take it up.',2.6);}
   for(const e of m.events){
-   if(e.kind==='raised')this.fault('raised','Lower right down before you move.');
+   // The last few centimetres down are not "up": nobody loses a point for being keen.
+   if(e.kind==='raised'){if(p.floor>LIFT.down+.15)this.fault('raised','Lower right down before you move.');}
    else if(e.kind==='overhead'){void this.host.audio.playYard('kit.truss_1',{volume:.8});this.fault('over','Come down a little.');}
    else if(e.kind==='bump'&&e.id.startsWith('cone')){this.cones.knock(e.id,p,floor);void this.host.audio.playYard('machine.lift_stop',{volume:.4,rate:1.3});if(e.hit>GUESSES.knock)this.fault('cone');}
    else if(e.kind==='bump'&&e.hit>GUESSES.knock){if(e.id==='person')this.fault('cut','Stop and let them by.');else{void this.host.audio.playYard(e.id.startsWith('case')?'kit.flight_case_1':'machine.lift_stop',{volume:.8});if(e.id.startsWith('case'))this.voice.react(['gaffer.reaction.cases']);this.fault('hit','Come away from it and line up again.');}}
