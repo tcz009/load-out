@@ -5,6 +5,7 @@ import {HAND_PAD,HandStick} from '../nye/hand-drive';
 import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
 import type {ForkInput} from '../plant/forklift-motion';
 import type {ForkView} from '../plant/manual-forklift';
+import {crewBar,crewSpeed,nextCrewSpeed} from '../ui/crew-bar';
 import {drawing} from './toilet-art';
 import {SHIFTS,STAGES,stageAt,type Unit} from './toilet-plan';
 import type {Hands,SceneEvent,ToiletScene} from './toilet-scene';
@@ -57,7 +58,9 @@ export class ToiletJob{
  // ---- every frame ------------------------------------------------------------
  private frame(){
   const scene=this.scene;if(!scene)return;const stage=stageOf(this.state);if(this.message&&performance.now()-this.messageAt>6500){this.message='';this.render();}
-  const drive=scene.driving&&!scene.isOverview;if(this.root.dataset.mode!==(drive?'drive':'foot'))this.render();
+  const drive=scene.driving&&!scene.isOverview;if(this.root.dataset.mode!==(drive?'drive':'foot')||this.root.dataset.crew!==String(scene.crewDriving))this.render();
+  // Never faster than life while it is in the player's own hands.
+  scene.pace=(scene.driving?scene.crewDriving:!scene.you)?crewSpeed():1;
   if(drive){
    scene.look=this.pad.look;scene.input=this.pad.read();const r=scene.readout,box=this.root.querySelector<HTMLElement>('.tc-read')!,v=r.text+r.hint+r.ok+r.hot;if(box.dataset.v!==v){box.dataset.v=v;box.querySelector('b')!.textContent=r.text;box.querySelector('small')!.textContent=r.hint;box.classList.toggle('ok',r.ok);box.classList.toggle('hot',r.hot);}
    const gauge=driveGauge(scene.motion.pose,scene.motion.trimmed,scene.crewDriving),g=this.root.querySelector<HTMLElement>('.pt-gauge')!;if(g.dataset.read!==gauge){g.dataset.read=gauge;g.innerHTML=gauge;}
@@ -107,31 +110,32 @@ export class ToiletJob{
   else if(act==='creep'){this.pad.creep=!this.pad.creep;this.root.querySelector('[data-pt=creep]')!.setAttribute('aria-pressed',String(this.pad.creep));this.audio.play('click');}
   else if(act==='view'){scene.view=VIEWS[(VIEWS.indexOf(scene.view)+1)%VIEWS.length];this.pad.resetLook();this.audio.play('click');this.render();}
  }
- private swap(hands:boolean){this.state={...this.state,hands};saveToilets(this.state);this.audio.play('click');this.tell(hands?'Right, it’s yours.':'The crew have got it. Sit back.');this.scene!.setHands(hands);if(!hands)this.mine.clear();this.render();}
+ private swap(hands:boolean){this.state={...this.state,hands};saveToilets(this.state);this.audio.play('click');this.tell(hands?'Right, it’s yours.':'The crew have got it. Sit back.');this.scene!.setHands(hands);if(hands)this.scene!.takeOver();else this.mine.clear();this.render();}
  private act(action:string,id:string){
   if(action==='exit'){saveToilets(this.state);this.options.onExit();return;}const scene=this.scene;if(!scene)return;
   if(action==='overview'){scene.setOverview(!scene.isOverview);this.pad.clear();this.render();return;}
   if(action==='view'){this.lever('view');return;}
   if(action==='start'){const n=Number(id);if(!isOpen(this.state,n))return;const same=this.state.stage===CHOOSE&&this.state.shift===n;this.audio.play('click');this.state=startShift(this.state,n);saveToilets(this.state);if(same){scene.sync(this.state);this.arrive();this.render();}else{this.close();this.render();void this.open();}return;}
   if(action==='menu'||action==='restart'){if(action==='restart'&&!confirm('Start this shift again from the beginning?'))return;this.state=action==='menu'?initialToilets(this.state,this.state.shift):startShift(this.state,this.state.shift);saveToilets(this.state);this.close();this.render();void this.open();return;}
-  if(action==='hands'){this.swap(id==='on');return;}
-  if(action==='crew'){this.audio.play('click');if(scene.driving){this.tell('The toilet crew have got this one.');void scene.crewDrive();}else if(scene.you){scene.letCrew();this.mine.clear();this.tell('The crew have got this one.');}this.render();return;}
+  if(action==='crew-speed'){nextCrewSpeed();this.audio.play('click');this.render();return;}
+  if(action==='crew-whole'){this.swap(!this.state.hands);return;}
+  if(action==='crew-next'){this.audio.play('click');if(scene.driving){this.tell('The toilet crew have got this one.');void scene.crewDrive();}else if(scene.you){scene.letCrew();this.mine.clear();this.tell('The crew have got this one.');}this.render();return;}
   if(action==='take'){const t=freeTask(this.state,scene.claimed);if(!t)return;this.mine.add(t.id);scene.begin(t,true);this.render();}
  }
  // ---- picture ----------------------------------------------------------------
  private render(){
   const s=this.state,scene=this.scene,stage=stageOf(s),i=stageAt(s.stage),list=tasksNow(s),drive=!!scene?.driving&&!scene.isOverview,you=scene?.you,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},plan=planOf(s);
-  Object.assign(this.root.dataset,{mode:drive?'drive':'foot',stage:s.stage,shift:String(s.shift),done:String(s.done.length),byhand:String(s.byHand),bang:String(s.bang),over:String(s.over),knocks:String(s.knocks),hands:s.hands?you?.kind??'wait':'watch',ready:String(!!scene)});
+  Object.assign(this.root.dataset,{mode:drive?'drive':'foot',stage:s.stage,shift:String(s.shift),done:String(s.done.length),byhand:String(s.byHand),bang:String(s.bang),over:String(s.over),knocks:String(s.knocks),hands:s.hands?you?.kind??'wait':'watch',crew:String(!!scene?.crewDriving),speed:String(crewSpeed()),ready:String(!!scene)});
   this.root.querySelector<HTMLElement>('.pt-drive')!.hidden=!drive;this.root.querySelector<HTMLElement>('.tc-read')!.hidden=!drive;const look=this.root.querySelector<HTMLElement>('.rv-look')!;look.setAttribute('aria-pressed',String(!!scene?.isOverview));look.hidden=!stage;
   const at=s.stage===COMPLETE?STAGES.length:Math.max(0,i);put('step',stage?'SHIFT '+s.shift+' · STEP '+(i+1)+' OF '+STAGES.length:s.stage===COMPLETE?'SHIFT '+s.shift+' HANDED OVER':'PICK A SHIFT');this.text('bar').style.width=(at+(stage?s.done.length/Math.max(1,list.length):0))/STAGES.length*100+'%';
   put('title',stage?.title??(s.stage===COMPLETE?'All yours, ready to go':'Three compounds to build'));put('brief',stage?!s.hands&&stage.tap||stage.brief:s.stage===COMPLETE?plan.units.length+' units in, fence up, water on, cloth tight. The attendant’s got it.':'Bring them in on the forks, then swap boots and fence it off.');put('caption',this.said||stage?.caption||'');put('message',this.message);
   const off=scene?'':' disabled',box=this.text('controls');let html='',kind='wait';
   if(s.stage===CHOOSE){kind='choose';html=SHIFTS.map(p=>{const open=isOpen(s,p.n);return '<button class="tc-shift'+(open?'':' shut')+'" data-rv="start" data-id="'+p.n+'"'+(open?off:' disabled')+'>'+drawing(p)+'<span><b>'+p.n+'. '+p.title+(s.finished.includes(p.n)?' ✓':'')+'</b><small>'+(open?p.brief:'Finish shift '+(p.n-1)+' first.')+'</small></span></button>';}).join('');}
   else if(!stage){kind='end';const next=SHIFTS.find(p=>p.n===s.shift+1);html='<div class="rv-score">'+(s.byHand||s.knocks||s.over?'<span><b>'+s.byHand+'</b>done by you</span><span><b>'+s.bang+'</b>you set dead on</span><span><b>'+s.knocks+'</b>knocks</span><span><b>'+s.over+'</b>tipped over</span>':'<span><b>'+plan.units.length+'</b>placed by the crew</span>')+'</div>'+(next?'<button class="rv-main" data-rv="start" data-id="'+next.n+'"'+off+'>Shift '+next.n+': '+next.title+'</button>':'<button class="rv-main" data-rv="exit">Back to the Workshop</button>')+'<button data-rv="menu"'+off+'>Pick a shift</button>';}
-  else if(stage.crew==='toilet'){kind='drive';html='<div class="rv-count"><b>'+(s.stage==='place'?s.done.length:list.length)+'</b> / '+(s.stage==='place'?list.length:list.length)+'</div><button data-rv="view"'+off+'>'+VIEW_NAME[scene?.view??'chase']+'</button>'+(s.hands?'<button data-rv="crew"'+(scene?.crewDriving?' disabled':off)+'>Let the crew do it</button>':'<button data-rv="hands" data-id="on"'+off+'>I’ll drive</button>');}
-  else if(s.hands&&you){kind='hands';html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(you.verb&&you.press!==null?'<button class="sp-spray" type="button" aria-label="Hold: '+you.verb.toLowerCase()+'">'+you.verb+'</button>':'<span class="sp-what">'+you.label+'</span>')+'<button data-rv="crew">Let the crew do it</button></div></div>';}
-  else if(s.hands){const claimed=scene?.claimed??[],free=freeTask(s,claimed),yours=claimed.some(id=>this.mine.has(id));html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE UP':'CREW ON IT')+'</b><small>'+(yours?'on your way to it':list.length-s.done.length+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take the next one yourself':'Stand by')+'</button><button data-rv="hands" data-id="off"'+off+'>Just watch</button>';}
-  else html='<div class="rv-next"><b class="small">CREW ON IT</b><small>'+(list.length-s.done.length)+' still to go</small></div><button data-rv="hands" data-id="on" class="sp-on"'+off+'>Hands on: I’ll do it</button>';
+  else if(stage.crew==='toilet'){kind='drive';html='<div class="rv-count"><b>'+(s.stage==='place'?s.done.length:list.length)+'</b> / '+(s.stage==='place'?list.length:list.length)+'</div><button data-rv="view"'+off+'>'+VIEW_NAME[scene?.view??'chase']+'</button>'+crewBar({moving:!!scene?.crewDriving,whole:!s.hands,ready:!!scene});}
+  else if(s.hands&&you){kind='hands';html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(you.verb&&you.press!==null?'<button class="sp-spray" type="button" aria-label="Hold: '+you.verb.toLowerCase()+'">'+you.verb+'</button>':'<span class="sp-what">'+you.label+'</span>')+'</div></div>'+crewBar({moving:false,whole:false,ready:!!scene});}
+  else if(s.hands){const claimed=scene?.claimed??[],free=freeTask(s,claimed),yours=claimed.some(id=>this.mine.has(id));html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE UP':'CREW ON IT')+'</b><small>'+(yours?'on your way to it':list.length-s.done.length+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take the next one yourself':'Stand by')+'</button>'+crewBar({moving:true,whole:false,ready:!!scene});}
+  else html='<div class="rv-next"><b class="small">CREW ON IT</b><small>'+(list.length-s.done.length)+' still to go</small></div>'+crewBar({moving:true,whole:true,ready:!!scene});
   if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=kind;
  }
  destroy(){this.dead=true;this.quiet();this.pad.clear();this.ac.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
