@@ -1,0 +1,2 @@
+/* Roof Lamps: only what this job adds to the shared driving layout and the hold button. */
+.roof-lamps .pt-stock:empty,.roof-lamps:not([data-up=true]) .pt-trim,.roof-lamps .pt-trim [data-pt-hold^=shift]{display:none}

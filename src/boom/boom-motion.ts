@@ -17,7 +17,7 @@ export type BoomEvent={kind:'bump'|'touch'|'landed'|'top'|'limit'|'centre'|'high
 /** Measured from the supplied model. Turntable centre is the origin. */
 export const BOOM={half:1.25,long:1.735,axle:1.2,wheelbase:2.4,wheel:.531,
  /** pins in the turntable's own frame: how far ahead, how high */pin:{r:-.3,y:1.751},lower:1.84,upper:2.503,jib:1.539,
- /** middle of the basket ahead of the pin it turns on */mount:.415,basket:{hx:.91,hz:.415,rail:1.12,head:1.84},tail:1.45,
+ /** middle of the basket ahead of the pin it turns on, far enough to turn beside the boom */mount:.56,basket:{hx:.91,hz:.415,rail:1.12,head:1.84},tail:1.45,
  slide:2.8,/** furthest the basket pin may be from the middle */limit:5.45,
  maxSteer:.68,steerRate:1.1,forward:2.1,reverse:1.3,creepForward:.7,creepReverse:.55,accel:1.1,brake:2.6,
  up:.72,down:.68,level:.68,slideRate:.6,/** how quickly the basket gathers speed */gather:1.1,/** fastest the turntable goes, rad/s */spin:.42,/** the basket turns itself square to the work */twist:.8} as const;
@@ -29,7 +29,7 @@ const RAD=Math.PI/180,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,
 export type Knuckles={/** elevations of the three sections */low:number;high:number;tip:number;/** ahead of the middle and above the ground: elbow, boom end, basket pin */elbow:{r:number;y:number};end:{r:number;y:number};pin:{r:number;y:number}};
 /** Where every joint is, in the upright plane of the boom. */
 export function knuckles(raise:number,reach:number):Knuckles{
- const low=mix(50,92,raise)*RAD,high=mix(-30,66,raise)*RAD,k=clamp(raise/.25,0,1),tip=mix(-45,-17.8,k*k*(3-2*k))*RAD;
+ const low=mix(50,92,raise)*RAD,high=mix(-14,66,raise)*RAD,k=clamp(raise/.25,0,1),tip=mix(-62,-17.8,k*k*(3-2*k))*RAD;
  const elbow={r:BOOM.pin.r-BOOM.lower*Math.cos(low),y:BOOM.pin.y+BOOM.lower*Math.sin(low)},l=BOOM.upper+reach,end={r:elbow.r+l*Math.cos(high),y:elbow.y+l*Math.sin(high)};
  return {low,high,tip,elbow,end,pin:{r:end.r+BOOM.jib*Math.cos(tip),y:end.y+BOOM.jib*Math.sin(tip)}};
 }
@@ -59,7 +59,7 @@ export function partsOf(p:BoomPose):Part[]{
 /** Boom angles that put the basket pin at a distance and a height, or null when it cannot get there. */
 export function solve(r:number,y:number):{raise:number;reach:number}|null{
  const up=(reach:number)=>{let a=0,b=1;if(knuckles(0,reach).pin.y>y||knuckles(1,reach).pin.y<y)return null;for(let i=0;i<26;i++){const m=(a+b)/2;if(knuckles(m,reach).pin.y<y)a=m;else b=m;}return (a+b)/2;};
- let a=0,b=BOOM.slide;const at0=up(0),at1=up(b);if(at0===null||at1===null||r>BOOM.limit)return null;if(r<knuckles(at0,0).pin.r-.02||r>knuckles(at1,b).pin.r+.02)return null;
+ let a=0,b:number=BOOM.slide;const at0=up(0),at1=up(b);if(at0===null||at1===null||r>BOOM.limit)return null;if(r<knuckles(at0,0).pin.r-.02||r>knuckles(at1,b).pin.r+.02)return null;
  for(let i=0;i<24;i++){const m=(a+b)/2,u=up(m);if(u===null)return null;if(knuckles(u,m).pin.r<r)a=m;else b=m;}const reach=(a+b)/2;return {raise:up(reach)!,reach};
 }
 export const parkedPose=(m:Spot):BoomPose=>({x:m.x,z:m.z,heading:m.heading,speed:0,steer:0,roll:0,slew:0,raise:0,reach:0,turn:0,round:0,out:0,rise:0,slide:0});

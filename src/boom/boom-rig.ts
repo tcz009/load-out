@@ -1,0 +1,82 @@
+import * as T from 'three';
+import type {AudioEngine} from '../game/audio';
+import {wrists,type CrewActor} from '../barrier/section-carry';
+import {STRIDE,walkPhase} from '../barrier/mojo-motion';
+import {addBox} from '../forklift/forklift-rigs';
+import {fuse,paintedMaterial} from '../plant/fuse';
+import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native-plant';
+import {PlatformSounds} from '../plant/platform-sounds';
+import {BOOM,DOWN,knuckles,type BoomInput,type BoomPose} from './boom-motion';
+/** The supplied boom lift with every joint working: wheels roll and steer, the
+ * turntable swings, both arms fold on their pins, the boom slides out, and the
+ * basket hangs level. Only the sliding sections and the lift rams are added. */
+const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),UP=V(0,1,0);
+const smooth=(n:number)=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
+/** The model's own angles between its pins, measured from straight ahead. */
+const REST={low:Math.PI-Math.atan2(1.68,.75),high:Math.atan2(.98,2.3),tip:Math.atan2(-.47,1.465)} as const;
+/** Where a person stands in the basket: at the control box, and at the work. GUESS: they ride in the basket. */
+const DRIVER={x:.42,z:-.06},WORKER={x:0,z:.12},BOX=V(.63,1.03,.27),TIE=V(-.3,.55,-.36);
+/** A rod from one point to another, both in the parent's frame. */
+function stretch(m:T.Mesh,a:T.Vector3,b:T.Vector3){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,d.divideScalar(l));}
+/** Take the pieces that `inside` picks out of a mesh; a piece is every triangle that shares corners. */
+function without(m:T.Mesh,inside:(b:T.Box3)=>boolean){
+ const g=m.geometry as T.BufferGeometry,p=g.getAttribute('position'),n=g.index?.count??p.count,at=(i:number)=>g.index?g.index.getX(i):i,ids=new Map<string,number>(),id:number[]=[];
+ for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e4)).join();if(!ids.has(k))ids.set(k,ids.size);id.push(ids.get(k)!);}
+ const up=Array.from({length:ids.size},(_,i)=>i),top=(a:number)=>{while(up[a]!==a)a=up[a]=up[up[a]];return a;};for(let i=0;i<n;i+=3){const a=top(id[at(i)]);up[top(id[at(i+1)])]=a;up[top(id[at(i+2)])]=top(a);}
+ const boxes=new Map<number,T.Box3>();for(let i=0;i<p.count;i++){const c=top(id[i]);if(!boxes.has(c))boxes.set(c,new T.Box3());boxes.get(c)!.expandByPoint(V(p.getX(i),p.getY(i),p.getZ(i)));}
+ const drop=new Set([...boxes].filter(([,b])=>inside(b)).map(([c])=>c)),keep:number[]=[];for(let i=0;i<n;i+=3)if(!drop.has(top(id[at(i)])))keep.push(at(i),at(i+1),at(i+2));m.geometry=g.clone();m.geometry.setIndex(keep);return drop.size;
+}
+export type Grip={at:T.Vector3;yaw:number};
+export class BoomRig{
+ readonly root=new T.Group();/** what the person stands in */readonly basket=new T.Group();
+ private turret=new T.Group();private lower=new T.Group();private upper=new T.Group();private jib=new T.Group();private wheels:T.Object3D[]=[];private slides:T.Mesh[]=[];private rams:{rod:T.Mesh;sleeve:T.Mesh;x:number}[]=[];private strap:T.Mesh;
+ private paint=paintedMaterial();private steel=new T.MeshStandardMaterial({color:0xc3ccd4,roughness:.34,metalness:.35});private web=new T.MeshStandardMaterial({color:0xff8a2b,roughness:.8});
+ private feet=V(DRIVER.x,0,DRIVER.z);private stride=0;private work=0;private grip=0;private sway=0;private noise=new PlatformSounds({forward:BOOM.forward,up:BOOM.up,down:DOWN});private swing:ReturnType<AudioEngine['startYardLoop']>|null=null;private slide:ReturnType<AudioEngine['startYardLoop']>|null=null;
+ private constructor(private model:T.Group,readonly person:CrewActor){
+  const find=(n:string)=>{const o=model.getObjectByName(n);if(!o)throw Error('Cherry picker part not found in the approved model: '+n);return o;};
+  const turret=find('boom-turret'),lower=find('boom-lower'),upper=find('boom-upper'),jib=find('boom-jib'),basket=find('operator-basket'),body=turret.parent!;
+  // Take the joints apart, each about its own pin.
+  this.wheels=['boom-wheel--105--12','boom-wheel-105--12','boom-wheel--105-12','boom-wheel-105-12'].map(find);for(const o of [basket,jib,upper,lower,turret,...this.wheels]){o.removeFromParent();}
+  const y=body.position.y;for(const w of this.wheels){w.position.y+=y;w.rotation.order='YXZ';this.root.add(w);fuse(w,this.paint);}
+  const chassis=new T.Group();chassis.position.y=y;chassis.add(...body.children);this.root.add(chassis);fuse(chassis,this.paint);
+  // The two fixed lift rams are redrawn as rams that move.
+  let gone=0;turret.traverse(o=>{if(o instanceof T.Mesh)gone+=without(o,b=>b.max.y>2.5&&b.max.x-b.min.x<.2);});if(gone!==2)throw Error('Cherry picker lift rams not found in the approved model');
+  this.turret.position.y=y;this.turret.add(turret);fuse(turret,this.paint);this.root.add(this.turret);
+  const joint=(g:T.Group,part:T.Object3D,rest:number)=>{part.position.set(0,0,0);part.rotation.set(rest,0,0);const holder=new T.Group();holder.add(part);g.add(holder);fuse(holder,this.paint);this.turret.add(g);};
+  // Each arm is laid out straight ahead, so its angle is simply how far it is raised.
+  joint(this.lower,lower,REST.low);joint(this.upper,upper,REST.high);joint(this.jib,jib,REST.tip);
+  basket.position.set(0,0,0);basket.rotation.y=Math.PI;const cage=new T.Group();cage.add(basket);addBox(cage,[.24,.16,.2],[0,.1,-BOOM.basket.hz-.06],'#555e66',{metal:.3});fuse(cage,this.paint);this.basket.add(cage);this.turret.add(this.basket);
+  for(const [hx,hy] of [[.118,.142],[.09,.11]]){const m=new T.Mesh(new T.BoxGeometry(hx*2,hy*2,2.3),this.steel);m.castShadow=true;this.upper.add(m);this.slides.push(m);}
+  const rod=(r:number,m:T.Material)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,1,12),m);o.castShadow=true;this.turret.add(o);return o;};for(const x of [-.25,.25])this.rams.push({x,rod:rod(.042,this.steel),sleeve:rod(.07,this.paintless)});
+  this.strap=new T.Mesh(new T.CylinderGeometry(.012,.012,1,6),this.web);this.basket.add(this.strap,person.root);
+ }
+ private paintless=new T.MeshStandardMaterial({color:0x39434d,roughness:.55,metalness:.3});
+ static async create(person:CrewActor){return new BoomRig(await loadPlantArt(PLANT_NATIVE_ASSETS.cherry),person);}
+ /** `lamp` is where hands go in the world while there is work in them. */
+ sync(dt:number,p:BoomPose,input:BoomInput,lamp:Grip|null,time:number,reduced:boolean){
+  const r=this.root,y0=this.turret.position.y,k=knuckles(p.raise,p.reach);r.position.set(p.x,0,p.z);r.rotation.y=p.heading;this.turret.rotation.y=p.slew;
+  const spin=p.roll/BOOM.wheel;this.wheels.forEach((w,i)=>w.rotation.set(spin,i<2?0:-p.steer,0,'YXZ'));
+  this.lower.position.set(0,BOOM.pin.y-y0,BOOM.pin.r);this.lower.rotation.x=k.low-Math.PI;this.upper.position.set(0,k.elbow.y-y0,k.elbow.r);this.upper.rotation.x=-k.high;this.jib.position.set(0,k.end.y-y0,k.end.r);this.jib.rotation.x=-k.tip;
+  this.slides[0].position.z=1.2+p.reach*.5;this.slides[1].position.z=1.25+p.reach;
+  for(const m of this.rams){const a=V(m.x,1.32-y0,-.74),b=V(m.x,BOOM.pin.y+Math.sin(k.low)*1.05-y0,BOOM.pin.r-Math.cos(k.low)*1.05),d=b.clone().sub(a).normalize();stretch(m.rod,a,b);stretch(m.sleeve,a,a.clone().addScaledVector(d,.78));}
+  // A long arm gives a little when it starts and stops. GUESS: how much.
+  const out=Math.max(0,k.pin.r-2)/3.4,busy=Math.min(1,Math.abs(p.rise)+Math.abs(p.out)+Math.abs(p.slide)+Math.abs(p.round)*3);this.sway+=((reduced?0:out*(.3+busy))-this.sway)*Math.min(1,dt*3);
+  this.basket.position.set(0,k.pin.y-y0+Math.sin(time*1.7)*.011*this.sway,k.pin.r);this.basket.rotation.y=p.turn;this.basket.translateZ(BOOM.mount);
+  // The person walks between the controls and the work.
+  const up=p.raise>.12;this.work+=((up?1:0)-this.work)*Math.min(1,dt*3);const w=smooth(this.work),x=DRIVER.x+(WORKER.x-DRIVER.x)*w,z=DRIVER.z+(WORKER.z-DRIVER.z)*w,go=Math.hypot(x-this.feet.x,z-this.feet.z);this.stride+=walkPhase(go);this.feet.set(x,.05,z);
+  const a=this.person;a.root.position.copy(this.feet);this.grip+=((lamp?1:0)-this.grip)*Math.min(1,dt*5);const moving=go>dt*.08,levers=[V(BOX.x+.05,BOX.y,BOX.z+input.throttle*.02),V(BOX.x-.09+input.steer*-.02,BOX.y,BOX.z)];
+  let hands=levers,yaw=.12*(1-w),reach=1;const far=V(.36,1.08,.4);
+  if(up){hands=[levers[0].lerp(far,w),levers[1].lerp(V(-.1,1.08,.4),w)];}
+  if(this.grip>.02&&lamp){r.updateMatrixWorld(true);const c=this.basket.worldToLocal(lamp.at.clone()),turn=Math.atan2(Math.sin(lamp.yaw-p.heading-p.slew-p.turn),Math.cos(lamp.yaw-p.heading-p.slew-p.turn)),side=V(Math.cos(turn),0,-Math.sin(turn)).multiplyScalar(.15),g=smooth(this.grip);hands=[hands[0].lerp(c.clone().add(side),g),hands[1].lerp(c.clone().sub(side),g)];yaw=turn*.5;}
+  a.root.rotation.y+=(yaw-a.root.rotation.y)*Math.min(1,dt*6);reach=smooth(reach);a.pose(this.stride,moving,0,reach,.95,{gait:{x:0,z:STRIDE*.4},hands:wrists(a,hands)});
+  stretch(this.strap,V(this.feet.x,1.02,this.feet.z-.13),TIE);
+ }
+ sound(audio:AudioEngine,dt:number,p:BoomPose){
+  this.noise.sync(audio,dt,{speed:p.speed,rise:p.rise,floor:p.raise?9:DOWN});
+  const s=Math.abs(p.round)/BOOM.spin,o=Math.max(Math.abs(p.slide)/BOOM.slideRate,Math.abs(p.out)/BOOM.level);
+  if(s>.08&&!this.swing)this.swing=audio.startYardLoop('machine.crane_slew',{volume:.3,rate:.9,fadeIn:.08});else if(s<=.04&&this.swing){this.swing.stop(.18);this.swing=null;}this.swing?.setRate(.78+Math.min(1,s)*.3);
+  if(o>.1&&!this.slide)this.slide=audio.startYardLoop('machine.boom_extend',{volume:.32,rate:1,fadeIn:.08});else if(o<=.05&&this.slide){this.slide.stop(.18);this.slide=null;}this.slide?.setRate(.82+Math.min(1,o)*.25);
+ }
+ quiet(){this.noise.quiet();for(const l of [this.swing,this.slide])l?.stop(.15);this.swing=this.slide=null;}
+ dispose(){this.quiet();this.person.root.removeFromParent();disposePlantTree(this.root);disposePlantTree(this.model);}
+}

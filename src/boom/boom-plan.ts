@@ -10,11 +10,13 @@ export const STAGE={x:6,z0:-8.6,z1:-2.6,y:1.3} as const;
 export type TrussId='front'|'middle'|'back';
 export const TRUSSES:Record<TrussId,{z:number;bottom:number}>={front:{z:-2,bottom:6.6},middle:{z:-5.3,bottom:6.6},back:{z:-8.6,bottom:6.6}};
 /** Half sizes of the approved 0.89 m roof truss, and where the towers stand. */
-export const ROOF={half:6.1,deep:.445,high:.89,tower:6.6,leg:.44,rafter:6.7,skin:7.62} as const;
+export const ROOF={half:6.1,deep:.445,high:.89,tower:6.62,leg:.45,rafter:6.7,skin:7.62} as const;
 /** The flown speakers either side, clear of the towers. */
 export const PA={x:7.95,z:-1.9,hx:.6,hz:.36,low:3.7} as const;
+/** Weights on the foot of each tower. */
+export const BALLAST={x:7.5,z:-2.35,back:-8.75,hx:.4,hz:.56,h:.9} as const;
 /** A lamp hangs from the chord nearest the field. */
-const HANG=.36;
+const HANG=.3;
 export type Lamp=FocusLamp&{truss:TrussId};
 const lamp=(id:number,truss:TrussId,x:number,mx:number,mz:number,pan:number,tilt:number,slip=0):Lamp=>({id,truss,x,y:TRUSSES[truss].bottom-HANG,z:TRUSSES[truss].z+.4,deck:STAGE.y,mark:{x:mx,z:mz},off:{pan,tilt},slip});
 export const LAMPS:readonly Lamp[]=[
@@ -31,7 +33,7 @@ export const REACH={ahead:.75,low:1.86,best:1.55,high:1.3,across:.42,along:.28,y
 export const lampSpot=(l:Lamp):Spot&{floor:number}=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI,floor:l.y-REACH.best});
 export type Seat={across:number;along:number;up:number;ok:boolean};
 /** How far the basket is from its place at a lamp: + to its own left, + past it, + too high. */
-export function seat(p:BoomPose,l:Lamp):Seat{const b=basketOf(p),s=lampSpot(l),e=lineUp(b,s),up=b.floor-s.floor,h=l.y-b.floor;return {across:e.across,along:e.along,up,ok:Math.abs(e.across)<=REACH.across&&Math.abs(e.along)<=REACH.along&&Math.abs(e.yaw)<=REACH.yaw&&h<=REACH.low&&h>=REACH.high};}
+export function seat(p:BoomPose,l:Lamp,/** a little more room once hands are on it, so it does not flicker */slack=0):Seat{const b=basketOf(p),s=lampSpot(l),e=lineUp(b,s),up=b.floor-s.floor,h=l.y-b.floor;return {across:e.across,along:e.along,up,ok:Math.abs(e.across)<=REACH.across+slack&&Math.abs(e.along)<=REACH.along+slack&&Math.abs(e.yaw)<=REACH.yaw+slack&&h<=REACH.low+slack&&h>=REACH.high-slack};}
 /** GUESS: the machine lives by the site gate, on the end of the trackway. */
 export const BAY:Spot={x:11.6,z:14.6,heading:Math.PI};
 export const BAY_ROOM={across:.6,along:.8,yaw:.4} as const,PARK_ROOM={across:.6,along:.6,yaw:.3} as const;
