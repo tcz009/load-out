@@ -61,13 +61,14 @@ def sleeve_tile(h,w):
  """Painted steel fork sleeve, unrolled: heel to tip across, round the section upwards (top face in the middle).
  Gives colour plus roughness and metal, so bare patches shine."""
  y=(np.mgrid[0:h,0:w][0]+.5)/h;x=(np.mgrid[0:h,0:w][1]+.5)/w;top=np.exp(-((y-.5)/.10)**4);under=np.exp(-((np.minimum(y,1-y))/.10)**4);edge=sum(np.exp(-((y-e)/.012)**2) for e in (.137,.363,.637,.863))
- n=.55*noise(h,w,14)+.45*noise(h,w,44);k=n+.17*top+.20*under+.22*edge+.42*np.clip((x-.72)/.28,0,1)**1.5+.10*np.exp(-(x/.02)**2)
- for _ in range(70):
-  j,i,L=rng.integers(0,h),rng.integers(0,w-12),int(rng.integers(8,60));k[j,i:i+L]+=.16*(top+under+.35)[j,i:i+L]
- m=np.clip((k-.72)/.10,0,1)[...,None];rust=np.clip(1-np.abs(k-.73)/.05,0,1)[...,None]*.55;v=(.93+.10*(noise(h,w,8)-.5))[...,None]
+ # Bare steel at the tip, along the corners and in long rubs on the top and underside; the sides keep their paint.
+ n=.30*noise(h,w,26)+.70*noise(h,w,120);k=n+.05*top+.12*under+.24*edge+.75*np.clip((x-.80)/.20,0,1)**1.3+.20*np.exp(-(x/.008)**2)
+ for _ in range(330):
+  j,L=int(rng.integers(0,h-1)),int(rng.integers(14,130));i=int(rng.integers(0,w-L));k[j:j+int(rng.integers(1,3)),i:i+L]+=(.05+.34*(top+under))[j,i]*np.sin(np.linspace(0,pi,L))
+ m=np.clip((k-.76)/.07,0,1)[...,None];rust=np.clip(1-np.abs(k-.765)/.035,0,1)[...,None]*.35;v=(.93+.10*(noise(h,w,8)-.5))[...,None]
  paint=np.array([.86,.60,.10])*v;steel=np.array([.50,.515,.53])*(.86+.28*noise(h,w,60))[...,None];c=paint*(1-m)+steel*m;c=c*(1-rust)+np.array([.36,.21,.12])*rust
  return np.concatenate([c,.52-.12*m,.82*m],-1)
-TILE={'deck':(deck_tile,112,256),'cast':(concrete_tile,224,256),'sleeve':(sleeve_tile,96,256)}
+TILE={'deck':(deck_tile,112,256),'cast':(concrete_tile,224,256),'sleeve':(sleeve_tile,192,512)}
 
 def solid(name,colour,metal=0,rough=.5,glow=None,strength=1,image=None,alpha=1,glowmap=None):
  m=bpy.data.materials.new(name);m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF']
@@ -84,7 +85,7 @@ class Kit:
  """One model: its shared colour-strip material, painted patches and extra materials."""
  def __init__(s,name,tiles=(),extra=None):
   bpy.ops.wm.read_factory_settings(use_empty=True);s.name=name;s.extra=extra() if extra else {};s.world={}
-  names=list(SWATCH);cell=8;W=256;rows=math.ceil(len(names)/(W//cell));H=rows*cell+sum(TILE[t][1] for t in tiles)
+  names=list(SWATCH);cell=8;W=512 if 'sleeve' in tiles else 256;rows=math.ceil(len(names)/(W//cell));H=rows*cell+sum(TILE[t][1] for t in tiles)
   col=np.zeros((H,W,3));mr=np.zeros((rows*cell,W,3));s.uv={};per=W//cell
   for i,n in enumerate(names):
    r,c=divmod(i,per);y,x=r*cell,c*cell;h,m,q=SWATCH[n];col[y:y+cell,x:x+cell]=hexrgb(h);mr[y:y+cell,x:x+cell]=(1,q,m);s.uv[n]=((x+cell/2)/W,(y+cell/2)/H)
@@ -871,13 +872,17 @@ def strap_loop():
    for x,o in ((-h,-t),(h,-t),(h,t),(-h,t)):e=c+m*o;v.append((x,e.y,e.z))
   return v
  v=skin(path);p=Part();p.closed(v,[(4*i+j,4*i+(j+1)%4,4*((i+1)%n)+(j+1)%4,4*((i+1)%n)+j) for i in range(n) for j in range(4)],'strap')
- o=k.obj(p,'Strap',r,smooth=30,weighted=False);o.shape_key_add(name='Basis');s=o.shape_key_add(name='Slack')
+ o=k.obj(p,'Strap',r,smooth=30,weighted=False);o.shape_key_add(name='Basis');s=o.shape_key_add(name='Slack');s.value=0
  for i,(a,b,c) in enumerate(skin(loose)):s.data[i].co=(a,-c,b)
  # Buckle where the pallet's own straps have theirs, with the tail of the strap tucked down behind.
  p=Part();y0,y1=T-.2011,T-.1411;z=Z+.0012
  for x in (-.0235,.0235):p.box(x,(y0+y1)/2,z+.0045,.005,y1-y0,.007,'steel',.0012)
  for y in (y0+.004,(y0+y1)/2,y1-.004):p.box(0,y,z+(.0065 if y==(y0+y1)/2 else .0045),.044,.007,.006,'steel',.0012)
- ribbon(p,[(y1-.010,z+.0030),(y0+.034,z+.0100),(y0+.004,z+.0095),(y0-.045,z+.0045),(y0-.115,z+.0075)],0,.016,'strap',.0009,(0,.006));k.obj(p,'Buckle',r,(0,(y0+y1)/2,Z));k.export(morph=True)
+ ribbon(p,[(y1-.010,z+.0030),(y0+.034,z+.0100),(y0+.004,z+.0095),(y0-.045,z+.0045),(y0-.115,z+.0075)],0,.016,'strap',.0009,(0,.006));o=k.obj(p,'Buckle',r,(0,(y0+y1)/2,Z))
+ # The buckle follows the strap out when it is slack.
+ o.shape_key_add(name='Basis');s=o.shape_key_add(name='Slack');s.value=0
+ for d in s.data:u=(d.co.z+(y0+y1)/2-U-q)/(T-U-2*q);d.co.y-=.070*sin(pi*min(1,max(0,u)))
+ k.export(morph=True)
 def strap_offcut():
  k=Kit('strap-offcut');r=k.place('StrapOffcut');p=Part();n=14
  path=[(.0012+.016*max(0,sin(pi*i/n*1.0))**2*(1 if i<9 else .55)+(.030*((i-11)/3)**2 if i>11 else 0),-.21+.42*i/n) for i in range(n+1)];ribbon(p,path,0,.016,'strap',.0011,(.007,-.010));k.obj(p,'Strap',r,smooth=70,weighted=False);k.export()

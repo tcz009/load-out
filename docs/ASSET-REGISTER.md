@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 411 total — 369 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 417 total — 375 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 315 | 315 | 0 | 0 | 0 | P0:0 P1:26 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 321 | 321 | 0 | 0 | 0 | P0:0 P1:32 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 28 | 26 | 0 | 0 | 2 | P0:0 P1:13 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **411** | **369** | **1** | **1** | **40** | P0:6 P1:70 P2:323 P3:12 |
+| **Total** | **417** | **375** | **1** | **1** | **40** | P0:6 P1:76 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -188,10 +188,16 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` | GLB | 2036 triangles, 1 draw calls, 71936 bytes. |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | `public/assets/festival-kit/models/stage-lighting-cart.glb` | GLB | 14500 triangles, 27 draw calls, 254832 bytes. |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | `public/assets/festival-kit/models/heras-green-cloth.glb` | GLB | 2948 triangles, 2 draw calls, 117220 bytes. |
-| `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33344 bytes. |
+| `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33240 bytes. |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | `public/assets/festival-kit/models/event-mat.glb` | GLB | 596 triangles, 6 draw calls, 38636 bytes. |
 | `model.equipment.event-mat-pallet` | Pallet of event mats | `production` | P1 | `public/assets/festival-kit/models/event-mat-pallet.glb` | GLB | 1584 triangles, 4 draw calls, 89876 bytes. |
 | `model.equipment.event-mat-field` | Event matting, laid | `production` | P1 | `public/assets/festival-kit/models/event-mat-field.glb` | GLB | 40 triangles, 1 draw calls, 37836 bytes. |
+| `model.equipment.strapping-tool` | Hand strapping tool | `production` | P1 | `public/assets/festival-kit/models/strapping-tool.glb` | GLB | 1720 triangles, 3 draw calls, 56416 bytes. |
+| `model.equipment.strapping-trolley` | Strapping reel trolley | `production` | P1 | `public/assets/festival-kit/models/strapping-trolley.glb` | GLB | 5938 triangles, 5 draw calls, 208408 bytes. |
+| `model.equipment.pallet-strap-loop` | Pallet strap, one loop | `production` | P1 | `public/assets/festival-kit/models/pallet-strap-loop.glb` | GLB | 528 triangles, 2 draw calls, 27820 bytes. |
+| `model.equipment.strap-offcut` | Strap offcut | `production` | P1 | `public/assets/festival-kit/models/strap-offcut.glb` | GLB | 116 triangles, 1 draw calls, 7716 bytes. |
+| `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | `public/assets/festival-kit/models/fork-extensions.glb` | GLB | 1512 triangles, 4 draw calls, 73308 bytes. |
+| `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | `public/assets/festival-kit/models/fork-extensions-stored.glb` | GLB | 1624 triangles, 5 draw calls, 77076 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1281,6 +1287,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.event-mat` | Event mat | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat.glb` |
 | `model.equipment.event-mat-pallet` | Pallet of event mats | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat-pallet.glb` |
 | `model.equipment.event-mat-field` | Event matting, laid | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat-field.glb` |
+| `model.equipment.strapping-tool` | Hand strapping tool | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/strapping-tool.glb` |
+| `model.equipment.strapping-trolley` | Strapping reel trolley | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/strapping-trolley.glb` |
+| `model.equipment.pallet-strap-loop` | Pallet strap, one loop | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/pallet-strap-loop.glb` |
+| `model.equipment.strap-offcut` | Strap offcut | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/strap-offcut.glb` |
+| `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions.glb` |
+| `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions-stored.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -7434,7 +7446,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Origin | Ground level at the model origin. |
 | Animations | Sag morph target on Tape. |
 | Bones | None — rigid node hierarchy. |
-| Bones / nodes | Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop. |
+| Bones / nodes | Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop (the file opens at 1). |
 | Materials | 2 PBR materials: KitPaint, WarningTape. |
 | Collision | Not supplied. Use bounds; the gameplay session owns collision. |
 | Attachments | Tape fixes at y 1.00 on each post. |
@@ -7809,10 +7821,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.crew-phone` — Crew phone
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/crew-phone.glb` (registry path `assets/festival-kit/models/crew-phone.glb`; served from the public root, 32.6 KB)
+- **Location / filename:** `public/assets/festival-kit/models/crew-phone.glb` (registry path `assets/festival-kit/models/crew-phone.glb`; served from the public root, 32.5 KB)
 - **Purpose:** Something for a crew member to look at or talk into.
 - **Screens:** `crew`
-- **Format / max size:** GLB · max 256.0 KB · shipped 32.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 32.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
@@ -7836,7 +7848,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | Origin is where the palm sits on the back. |
 | Loading points | None. |
 | Connection points | Screen has its own PhoneScreen material; both faces share one picture: emissiveMap.offset.x 0 is the call list, 0.5 is the site plan. |
-| Budget | 476 triangles, 2 draw calls, 33344 bytes. |
+| Budget | 476 triangles, 2 draw calls, 33240 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.event-mat` — Event mat
@@ -7936,6 +7948,204 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | Loose mats line up with it at the same 1.118 m pitch. |
 | Connection points | None. |
 | Budget | 40 triangles, 1 draw calls, 37836 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.strapping-tool` — Hand strapping tool
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/strapping-tool.glb` (registry path `assets/festival-kit/models/strapping-tool.glb`; served from the public root, 55.1 KB)
+- **Purpose:** Pulls a plastic strap tight round a pallet and seals it.
+- **Screens:** `yard`, `site-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 55.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** One combined hand tensioner and sealer for plastic strap. Size taken from public listings of 12 to 19 mm tools (385 × 62 × 207 mm); the strap path is widened to 32 mm to suit the straps on the matting pallet. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.strapping-tool`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.10 × 0.21 × 0.39 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the foot plate; handle towards -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | TensionLever: rotate about x, 0 at rest, pump between -0.7 and +0.4. SealLever: rotate about x, 0 at rest, +1.0 is sealed. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Grip is the hand point on the rear handle; TensionLever_Hold and SealLever_Hold move with the levers. |
+| Loading points | StrapPath: the strap passes here, along z. |
+| Connection points | None. |
+| Budget | 1720 triangles, 3 draw calls, 56416 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.strapping-trolley` — Strapping reel trolley
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/strapping-trolley.glb` (registry path `assets/festival-kit/models/strapping-trolley.glb`; served from the public root, 203.5 KB)
+- **Purpose:** Carries the strap, the hand tool and spare buckles round the yard.
+- **Screens:** `yard`, `site-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 203.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Two-wheeled dispenser with a 406 mm core reel and an open tool tray, about 1 m high as public listings give. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.strapping-trolley`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.53 × 1.02 × 0.88 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, below the reel; the strap comes off towards +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Reel turns about x; Wheel_L and Wheel_R turn about x; StrapTail can be hidden. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Handle is the push point; ToolTray is where the hand tool sits (turn it 90 degrees about y). |
+| Loading points | None. |
+| Connection points | Tip it back about the wheel axle at y 0.105, z -0.19. |
+| Budget | 5938 triangles, 5 draw calls, 208408 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.pallet-strap-loop` — Pallet strap, one loop
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/pallet-strap-loop.glb` (registry path `assets/festival-kit/models/pallet-strap-loop.glb`; served from the public root, 27.2 KB)
+- **Purpose:** One strap going on or coming off the matting pallet.
+- **Screens:** `yard`, `site-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 27.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Black 32 mm strap round the matting pallet and under its top boards, with buckle and tail. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.pallet-strap-loop`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.05 × 1.17 × 1.24 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Same origin height as event-mat-pallet: ground, under the middle of the load. |
+| Origin | Ground level at the model origin. |
+| Animations | Slack morph target on Strap and Buckle. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Morph Slack on Strap and Buckle: 0 is pulled tight (the file opens at 0), 0.14 lifts the strap into the hand tool standing on the load, 1 is loose. Buckle can be hidden until it is sealed. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | To band a pallet: hide Straps on event-mat-pallet, then add this at x -0.93, -0.33, 0.29 and 0.89. |
+| Budget | 528 triangles, 2 draw calls, 27820 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.strap-offcut` — Strap offcut
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/strap-offcut.glb` (registry path `assets/festival-kit/models/strap-offcut.glb`; served from the public root, 7.5 KB)
+- **Purpose:** Litter left after a pallet is cut open.
+- **Screens:** `yard`, `cleaners`
+- **Format / max size:** GLB · max 256.0 KB · shipped 7.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Snipped flat piece of the same black strap. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.strap-offcut`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.03 × 0.04 × 0.44 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; lies along Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 116 triangles, 1 draw calls, 7716 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.fork-extensions` — Fork extensions, pair
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/fork-extensions.glb` (registry path `assets/festival-kit/models/fork-extensions.glb`; served from the public root, 71.6 KB)
+- **Purpose:** Slip over the forks of the F25 to reach a deeper load.
+- **Screens:** `yard`, `barrier-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 71.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Steel sleeves with 5 mm plate, open at the heel, tapered at the tip, worn paint. 1.775 m from heel to tip: the 1.135 m fork fills 63.9 percent, above the usual 60 percent rule (AS 2359.15, also given in a truck maker manual). Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.fork-extensions`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.91 × 0.08 × 1.89 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the two heels. Each sleeve origin: heel, middle of the fork, at the fork top. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Sleeve_L and Sleeve_R slide along z; Pin_L and Pin_R slide out along x and stay with their sleeve. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hands go round the heel cheeks or under the tip. |
+| Loading points | For the F25 put each sleeve at x = fork spread, y = fork height, z = 1.525 in the machine frame. |
+| Connection points | The sleeve adds 5 mm above the fork and hangs 75 mm below fork height, so keep the fork at 0.105 or higher inside a pocket with a 0.03 floor. |
+| Budget | 1512 triangles, 4 draw calls, 73308 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.fork-extensions-stored` — Fork extensions, stored
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/fork-extensions-stored.glb` (registry path `assets/festival-kit/models/fork-extensions-stored.glb`; served from the public root, 75.3 KB)
+- **Purpose:** The pair put away in the yard.
+- **Screens:** `yard`
+- **Format / max size:** GLB · max 256.0 KB · shipped 75.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** The same two sleeves lying flat on two timber bearers with the pins in. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.fork-extensions-stored`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.52 × 0.16 × 1.92 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; sleeves lie along Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Same names as fork-extensions, plus Bearers. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Same as fork-extensions. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 1624 triangles, 5 draw calls, 77076 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
