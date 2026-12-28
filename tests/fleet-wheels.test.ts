@@ -87,7 +87,7 @@ describe('lorry and flatbed wheels', () => {
 
   it('stay round when a job stretches the whole lorry', () => {
     // Artic unload, the festival site and the barrier survey each scale the rig unevenly.
-    for (const scale of [[0.5, 0.5, 0.77], [0.75, 0.75, 0.77], [0.55, 0.5, 0.5]] as const) {
+    for (const scale of [[0.5, 0.5, 0.77], [0.75, 0.75, 0.77], [0.55, 0.5, 0.5]] as [number, number, number][]) {
       for (const lorry of all()) {
         lorry.root.scale.set(...scale);
         for (const pair of lorry.glb.wheels) expectRound(lorry, pair, lorry.ground * scale[1], `${lorry.id} at ${scale}`);
