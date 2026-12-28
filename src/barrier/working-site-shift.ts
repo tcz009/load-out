@@ -14,6 +14,7 @@ import type {KitModelId} from '../truss/kit-bench';
 import {LOGISTICS_MODELS,slotYaw,logisticsWidth,type LogisticsSlot} from './logistics-plan';
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {drawnSolids} from '../render/drawn-solids';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {crewBeat,smooth} from './mojo-motion';
 import {buildWorkingSiteLighting,buggyBodiesOverlap,type TowerWorkPhase} from './working-site-lighting';
@@ -143,6 +144,9 @@ export class WorkingSiteShift {
   // A dressed, already-operating fictional festival: all scenery and steward
   // loops lie outside the playable vehicle and barrier work zones.
   this.dressFestival(scene,foh,stage);this.siteSigns(scene);this.publicWayfinding(scene);const towerPhase=this.capstone?.phase==='getout'?'complete':this.state.phase;this.dieselLighting=buildWorkingSiteLighting(scene,{phase:towerPhase,prepared:this.state.loads.some(x=>x!=='truck')||this.state.cableProgress>0,progress:this.state.towerWork});this.root.dataset.siteTowers='4';this.updateSiteLighting(towerPhase,towerPhase==='strike'||!!this.egress,towerPhase==='strike'&&!this.state.towerWork?2.6:0);
+  // What people steer round is read from the stage and desks as drawn: the steps
+  // and the legs of the side screens were missing from the list kept by hand.
+  this.pedestrianScenery.push(...drawnSolids(stage,{id:'stage',skip:o=>this.strikeSpeakerUnits.some(u=>u.root===o)||o.name==='working-site-active-stage'||o===this.dj.actors[0].root}));
   this.treeInstances=addFestivalTreeline(scene);this.root.dataset.nativeTreeline='20';
   const treeMatrix=new T.Matrix4();for(let i=0;i<(this.treeInstances[0]?.count??0);i++){this.treeInstances[0].getMatrixAt(i,treeMatrix);const pos=new T.Vector3().setFromMatrixPosition(treeMatrix);this.pedestrianScenery.push({id:'tree-trunk-'+i,x:pos.x,z:pos.z,halfX:.28,halfZ:.28});}
   const gates=SITE_SLOTS.filter(t=>t.kind==='pit-cable-gate').sort((a,b)=>a.z-b.z),path=[new T.Vector3(0,.04,-15.5),new T.Vector3(gates[0].x,.04,gates[0].z),new T.Vector3(0,.04,7.6),new T.Vector3(gates[1].x,.04,gates[1].z)];this.cableCurve=new T.CatmullRomCurve3(path,false,'centripetal');const points=this.cableCurve.getPoints(40);

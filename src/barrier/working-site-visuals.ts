@@ -142,7 +142,7 @@ export function makeSweepLine(scene:T.Scene){
 export function makeFestivalCrowd(scene:T.Scene) {
  const root=new T.Group();root.name='working-site-animated-audience';scene.add(root);
  const geo=[new T.CapsuleGeometry(.133,.39,3,7),new T.SphereGeometry(.128,10,7),new T.SphereGeometry(.135,9,6),new T.CapsuleGeometry(.061,.38,2,6),new T.CapsuleGeometry(.064,.42,2,6),new T.BoxGeometry(.13,.10,.24)];
- const materials=geo.map(()=>new T.MeshStandardMaterial({color:0xffffff,roughness:.86}));
+ for(const [i,g] of geo.entries())g.name='guest-'+(i?i:'torso');const materials=geo.map(()=>new T.MeshStandardMaterial({color:0xffffff,roughness:.86}));
  const parts=geo.map((g,j)=>{const m=new T.InstancedMesh(g,materials[j],FESTIVAL_GUESTS*(j>=3?2:1));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.count=0;root.add(m);return m;});
  const shirts=['#403b50','#ba425e','#d7bd73','#247f9c','#688558','#e4d5c1','#242d36','#874a9c','#df8756','#3b577a'];
  const skins=['#543628','#9c654b','#d39a72','#e5b08d','#f0c6a6','#ad765d'];

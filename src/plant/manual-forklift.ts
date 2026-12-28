@@ -21,7 +21,7 @@ export class ManualForklift{
   glb.setShadows(true,true);this.root.add(glb.root);this.spreadForks(tineAt-.29,tineAt);this.measuredTip=new T.Box3().setFromObject(glb.node('Tines')!).max.z;
   const body=glb.node('F25');this.controls=body?articulateF25Controls(body):null;
   if(this.controls){this.seatedActor=new F25SeatedOperator(this.controls);this.root.add(this.seatedActor.root);}
-  else {this.operator=makeMojoCrew('crew',1);const a=this.operator.actors[0];a.root.position.set(0,.18,-.2);a.pose(0,false,1,.9,1.02);this.root.add(a.root);}
+  else {this.operator=makeMojoCrew('crew',1);const a=this.operator.actors[0];a.root.userData.seated=true;a.root.position.set(0,.18,-.2);a.pose(0,false,1,.9,1.02);this.root.add(a.root);}
  }
  static async create(audio:AudioEngine,tineAt=F25.tineAt as number,forkTip=F25.tip as number){return new ManualForklift(await loadFleetGlb('F25'),audio,tineAt,forkTip);}
  /** Nobody sits in a machine that is being carried or left parked. */

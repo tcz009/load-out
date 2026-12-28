@@ -10,7 +10,7 @@ const NOWHERE=new T.Matrix4().makeScale(0,0,0);
 const colourOf=(m:T.Mesh)=>(m.material as T.MeshStandardMaterial).color;
 const meshes=(root:T.Object3D)=>{const out:T.Mesh[]=[];root.traverse(o=>{if(o instanceof T.Mesh)out.push(o);});return out;};
 function plain(m:T.Mesh,matrix:T.Matrix4,colour?:T.Color){
- const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.applyMatrix4(matrix);
+ const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.applyMatrix4(matrix);g.name=m.geometry.name;
  if(colour){const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)colour.toArray(c,i*3);g.setAttribute('color',new T.BufferAttribute(c,3));}return g;
 }
 export class Squad{
@@ -24,7 +24,7 @@ export class Squad{
   actors.forEach(a=>a.root.updateMatrixWorld(true));const back=bodies[0].matrixWorld.clone().invert();
   // Head and body: whatever is the same colour on everybody becomes one piece.
   parts[0].forEach((m,k)=>{const colours=parts.map(p=>colourOf(p[k])),at=back.clone().multiply(m.matrixWorld);if(colours.every(c=>c.equals(colours[0])))same.push(plain(m,at,colours[0]));else add(plain(m,at),cloth(),[...bodies],all,colours);});
-  if(same.length){const m=cloth();m.vertexColors=true;add(mergeGeometries(same)!,m,[...bodies],all);for(const g of same)g.dispose();}
+  if(same.length){const m=cloth(),one=mergeGeometries(same)!;one.name=same.some(g=>g.name==='person-torso')?'person-torso':'person-parts';m.vertexColors=true;add(one,m,[...bodies],all);for(const g of same)g.dispose();}
   // Arms and legs move on their own: every left and right of one shape together.
   const firsts=meshes(actors[0].root).filter(m=>!parts[0].includes(m));
   actors.forEach((a,i)=>meshes(a.root).filter(m=>!parts[i].includes(m)).forEach((m,k)=>{const key=firsts[k].geometry,e=limbs.get(key)??{at:[],owner:[]};e.at.push(m);e.owner.push(i);limbs.set(key,e);}));

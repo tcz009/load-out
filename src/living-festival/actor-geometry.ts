@@ -47,7 +47,7 @@ export function actorGeometries(){
  const hair=hairCap();
  const hardhat=union([new T.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI*.52).scale(.112,.094,.123).translate(0,1.635,0),new T.CylinderGeometry(.116,.118,.018,14).scale(1,1,1.18).translate(0,1.638,.006),box(0,1.639,.105,.17,.017,.066)]);
  const wrist=oval(0,0,0,.038,.051,.033);
- return {
+ const all={
   torso:profile(torsoRows),
   hips:profile([[.785,0,0],[.79,.132,.091],[.85,.155,.101],[.94,.149,.102],[.95,0,0]]),
   upperArm:tapered(.043,.059,1),forearm:tapered(.034,.046,1),
@@ -65,6 +65,8 @@ export function actorGeometries(){
   rolePatch:union([box(-.113,1.265,.118,.074,.041,.014),box(0,1.265,-.122,.192,.052,.014)]),
   bag:union([box(0,1.125,-.124,.23,.263,.121),oval(0,1.21,-.176,.113,.073,.053)])
  };
+ // The name says which part of a person a shape is, wherever it is drawn.
+ for(const [part,g] of Object.entries(all))g.name='person-'+part;return all;
 }
 // profile has only position/normal, built-in box also has UVs. Normalise
 // attributes before merging unlike geometries.

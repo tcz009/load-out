@@ -14,7 +14,7 @@ export class F25SeatedOperator{
  private readonly pelvis=V(0,1.15,-.15);
  /** `look` dresses them as another crew, bare headed; without it nothing changes. */
  constructor(private controls:Pick<F25CabControls,'active'|'wheelGrip'|'leverGrip'|'snapshot'>,look?:{shirt:number;sleeve:number}){
-  this.root.name='F25_seated_game_operator';this.torso.name='F25_operator_torso';this.torso.position.copy(this.pelvis);this.root.add(this.torso,this.legs);this.legs.name='F25_operator_legs';
+  this.root.name='F25_seated_game_operator';this.root.userData.seated=true;this.torso.name='F25_operator_torso';this.torso.position.copy(this.pelvis);this.root.add(this.torso,this.legs);this.legs.name='F25_operator_legs';
   const skin=0xc68e65,shirt=look?.shirt??0xe4d03b,sleeve=look?.sleeve??0x34414b,pants=0x283949;
   for(const [name,col] of [['torso',shirt],['hips',pants],['bands',0xd5d8d0],['vestDetail',0x394951],['radio',0x232932]] as [ActorGeometryName,number][]){const m=this.mesh(name,col,this.torso);m.position.y=-.845;}
   this.head.name='F25_operator_head';this.head.position.set(0,1.405-.845,0);this.torso.add(this.head);

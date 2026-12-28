@@ -118,7 +118,7 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
  const towers=TOWER_POCKETS.map((p,i)=>{
   const {x,z}=p,base=new T.Group();base.name='diesel-tower-'+i;base.position.set(x,0,z);base.rotation.y=p.yaw;root.add(base);
   const forward=new T.Vector3(Math.sin(p.yaw),0,Math.cos(p.yaw)),cart=cartTemplate.clone(true);root.add(cart);
-  const driverCrew=makeMojoCrew('crew',1),driver=driverCrew.actors[0];driver.root.scale.setScalar(.77);driver.root.position.set(-.30,.51,.11);driver.pose(0,false,1,.86,1);cart.add(driver.root);
+  const driverCrew=makeMojoCrew('crew',1),driver=driverCrew.actors[0];driver.root.userData.seated=true;driver.root.scale.setScalar(.77);driver.root.position.set(-.30,.51,.11);driver.pose(0,false,1,.86,1);cart.add(driver.root);
   const fenceCrew=makeMojoCrew(),panels=TOWER_PANEL_LAYOUT.map((f,j)=>{
    const group=templates.get(f.width)!.clone(true);group.name='tower-'+i+'-heras-panel-'+j;group.visible=false;fenceRoot.add(group);return group;
   });
