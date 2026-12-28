@@ -16,6 +16,7 @@ import {BALLAST,BAY,BOX,FIELD,LAMPS,PA,ROOF,STAGE,STEPS,TOWER,TRUSSES,WASHES,lam
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
 const URLS={truss:fest('festival-truss-4m'),rafter:fest('festival-roof-rafter'),panel:fest('festival-roof-panel'),scrim:fest('festival-roof-scrim'),head:fest('festival-tower-head'),node:fest('festival-square-node'),array:fest('festival-line-array'),sub:fest('festival-subwoofer'),ballast:fest('festival-ballast'),rail:fest('festival-guardrail'),desk:fest('festival-foh-tower'),gen:fest('power-generator-trailer'),cabin:fest('crew-office-cabin'),bass:fest('band-bass-stack'),combo:fest('band-guitar-combo'),wedge:fest('band-wedge'),guitar:fest('band-guitar'),bassist:fest('band-bass'),mic:fest('band-boom-mic'),lamp:kit('light-profile-static'),wash:kit('light-moving-wash'),light:kit('site-tower-light'),peds:kit('pedestrian-barrier-stillage'),barrier:kit('pit-straight-1m'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk')} as const;
+type Shape={p:Float32Array;n:Float32Array};
 type ArtId=keyof typeof URLS;export type RoofArt=Record<ArtId,T.Group>;
 /** A few at a time: a phone on a weak signal does better than with all of them at once. */
 export async function loadRoofArt():Promise<RoofArt>{const ids=Object.keys(URLS) as ArtId[],out={} as RoofArt;let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<ids.length){const id=ids[i++];out[id]=await loadPlantArt(URLS[id]);}}));return out;}
@@ -35,7 +36,7 @@ export class RoofVenue{
  readonly root=new T.Group();readonly lamps=new Map<number,LampRig>();readonly sun=new T.DirectionalLight(0xfff1d8,3);private hemi=new T.HemisphereLight(0xdfeeff,0x6f7a52,1.5);private stageLight=new T.PointLight(0xffc890,0,16,1.6);
  private sky:T.Mesh<T.SphereGeometry,T.ShaderMaterial>;private stars=nightSky(9,85);private fog=new T.Fog(0xc4d9e6,34,120);private bits:{dispose():void}[]=[];private paint=paintedMaterial();/** black lamps against black cloth need a little light of their own */private black=Object.assign(paintedMaterial(.5,.2),{emissive:new T.Color(0x0e1419)});private blocks=new Map<BlockKind,T.InstancedMesh[]>();
  private shiftBits=new T.Group();private marks=new Map<number,T.Group>();private bay=new T.Group();private parks:T.Group[]=[];private ring:T.Mesh;private bull:T.Mesh;private ghost=new T.Group();private ghostPaint=new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.9,depthTest:true,toneMapped:false,fog:false});private washes:{cone:T.Mesh;pool:T.Mesh}[]=[];
- private players:ReturnType<typeof createStagePerformers>|null=null;private crowds:ReturnType<typeof raverCrowd>[]=[];private playing='';private level=0;private stage=new T.Group();private skin=new T.Group();private wires=new Map<number,{plugged:T.Object3D;loose:T.Object3D;bond:T.Object3D}>();private homes=new Map<number,T.Vector3>();
+ private players:ReturnType<typeof createStagePerformers>|null=null;private crowds:ReturnType<typeof raverCrowd>[]=[];private playing='';private level=0;private stage=new T.Group();private skin=new T.Group();private wires=new Map<number,{plugged:T.Object3D;loose:T.Object3D;bond:T.Object3D;end:T.Object3D;/** the loose lead hanging, and where it is with the plug in */hang:Shape;home:Shape;wire:T.Mesh;at:number}>();private homes=new Map<number,T.Vector3>();
  /** Left and right front tower with its speakers. */private wings=[0,1].map(()=>({group:new T.Group(),paint:Object.assign(paintedMaterial(),{transparent:true,depthWrite:false}),show:1}));
  constructor(private scene:T.Scene,private art:RoofArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target,this.stageLight);scene.fog=this.fog;this.stageLight.position.set(0,5.4,-5);
@@ -85,11 +86,21 @@ export class RoofVenue{
  /** The lamp's own power lead, in and out, and the safety wire over the truss. */
  private cables(l:Lamp){
   const y=TRUSSES[l.truss].bottom,black=new T.MeshStandardMaterial({color:0x14171b,roughness:.7}),wire=new T.MeshStandardMaterial({color:0xd5dbe0,roughness:.35,metalness:.4}),tube=(pts:T.Vector3[],r:number,m:T.Material)=>{const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,r,6),m);this.root.add(o);return o;};
-  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z-.01),V(l.x-.16,y-.2,l.z-.02),V(l.x-.05,y-.1,l.z)],.013,black),loose=new T.Group();loose.add(tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.05),V(l.x-.4,y-.44,l.z+.1)],.013,black));const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));end.position.set(l.x-.395,y-.49,l.z+.11);loose.add(end);this.root.add(loose);
-  const bond=tube([V(l.x+.03,y-.06,l.z),V(l.x+.12,y-.02,l.z+.03),V(l.x+.13,y+.1,l.z+.02),V(l.x+.05,y+.14,l.z)],.006,wire);this.wires.set(l.id,{plugged,loose,bond});this.homes.set(l.id,this.lamps.get(l.id)!.pan.position.clone());
+  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z-.01),V(l.x-.16,y-.2,l.z-.02),V(l.x-.05,y-.1,l.z)],.013,black),loose=new T.Group(),line=tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.05),V(l.x-.4,y-.44,l.z+.1)],.013,black),shape=(m:T.Mesh):Shape=>({p:(m.geometry.getAttribute('position').array as Float32Array).slice(),n:(m.geometry.getAttribute('normal').array as Float32Array).slice()});line.frustumCulled=false;loose.add(line);const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));this.seat(l,end,0);loose.add(end);this.root.add(loose);
+  const bond=tube([V(l.x+.03,y-.06,l.z),V(l.x+.12,y-.02,l.z+.03),V(l.x+.13,y+.1,l.z+.02),V(l.x+.05,y+.14,l.z)],.006,wire);this.wires.set(l.id,{plugged,loose,bond,end,hang:shape(line),home:shape(plugged),wire:line,at:0});this.homes.set(l.id,this.lamps.get(l.id)!.pan.position.clone());
  }
  /** How a lamp looks: `hung` 0 is off the truss (and out of sight), 1 is on its hook; `power` says whether its lead is in. */
- fit(id:number,hung:number,power:boolean,from:T.Vector3|null){const l=this.lamps.get(id)!,w=this.wires.get(id)!;l.pan.visible=hung>.02;w.plugged.visible=hung>=1&&power;w.loose.visible=!(hung>=1&&power);w.bond.visible=hung>=1;const h=this.homes.get(id)!;if(from&&hung<1)l.pan.position.copy(from).lerp(h,hung*hung*(3-2*hung));else l.pan.position.copy(h);}
+ fit(id:number,hung:number,power:boolean,from:T.Vector3|null,lead=0){this.bring(this.lamps.get(id)!.lamp as Lamp,lead);const l=this.lamps.get(id)!,w=this.wires.get(id)!;l.pan.visible=hung>.02;w.plugged.visible=hung>=1&&power;w.loose.visible=!(hung>=1&&power);w.bond.visible=hung>=1;const h=this.homes.get(id)!;if(from&&hung<1)l.pan.position.copy(from).lerp(h,hung*hung*(3-2*hung));else l.pan.position.copy(h);}
+ /** Bring the loose lead up to the lamp: `n` 0 hangs free, 1 is home. */
+ private bring(l:Lamp,n:number){
+  const w=this.wires.get(l.id)!,e=n*n*(3-2*n);if(e===w.at)return;w.at=e;
+  for(const [k,a,b] of [['position',w.hang.p,w.home.p],['normal',w.hang.n,w.home.n]] as const){const t=w.wire.geometry.getAttribute(k),q=t.array as Float32Array;for(let i=0;i<q.length;i++)q[i]=a[i]+(b[i]-a[i])*e;t.needsUpdate=true;}
+  this.seat(l,w.end,e);
+ }
+ /** The plug sits on the end of its lead and turns up into the lamp. */
+ private seat(l:Lamp,end:T.Object3D,e:number){const y=TRUSSES[l.truss].bottom,turn=2.3*e;end.rotation.z=turn;end.position.set(l.x-.4+.35*e+Math.sin(turn)*.05,y-.44+.34*e-Math.cos(turn)*.05,l.z+.1*(1-e));}
+ /** Where a hand holds the loose plug. */
+ plug(id:number){return this.wires.get(id)!.end.position;}
  /** A front tower that stands between the player and the basket goes see-through; it can still be touched. */
  see(side:0|1,clear:boolean,dt:number){const w=this.wings[side],m=w.group.children[0] as T.Mesh;w.show+=((clear?.13:1)-w.show)*Math.min(1,dt*7);const solid=w.show>.97;m.material=solid?this.paint:w.paint;w.paint.opacity=w.show;m.renderOrder=solid?0:8;}
  /** The roof comes off for the view from above. */

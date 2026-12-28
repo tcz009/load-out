@@ -26,10 +26,10 @@ function without(m:T.Mesh,inside:(b:T.Box3)=>boolean){
  const boxes=new Map<number,T.Box3>();for(let i=0;i<p.count;i++){const c=top(id[i]);if(!boxes.has(c))boxes.set(c,new T.Box3());boxes.get(c)!.expandByPoint(V(p.getX(i),p.getY(i),p.getZ(i)));}
  const drop=new Set([...boxes].filter(([,b])=>inside(b)).map(([c])=>c)),keep:number[]=[];for(let i=0;i<n;i+=3)if(!drop.has(top(id[at(i)])))keep.push(at(i),at(i+1),at(i+2));m.geometry=g.clone();m.geometry.setIndex(keep);return drop.size;
 }
-export type Grip={at:T.Vector3;yaw:number};
+export type Grip={at:T.Vector3;yaw:number;/** where a loose plug is, while it is in a hand */plug?:T.Vector3|null};
 export class BoomRig{
  readonly root=new T.Group();/** what the person stands in */readonly basket=new T.Group();
- private turret=new T.Group();private lower=new T.Group();private upper=new T.Group();private jib=new T.Group();private wheels:T.Object3D[]=[];private slides:T.Mesh[]=[];private rams:{rod:T.Mesh;sleeve:T.Mesh;x:number}[]=[];private strap:T.Mesh;
+ private turret=new T.Group();private lower=new T.Group();private upper=new T.Group();private jib=new T.Group();private wheels:T.Object3D[]=[];private slides:T.Mesh[]=[];private rams:{rod:T.Mesh;sleeve:T.Mesh;x:number}[]=[];private strap:T.Mesh;private joints:{m:T.Mesh;arm:T.Mesh;end:number}[]=[];private lead=0;private plug=V(0,0,0);
  private paint=paintedMaterial();private steel=new T.MeshStandardMaterial({color:0xc3ccd4,roughness:.34,metalness:.35});private web=new T.MeshStandardMaterial({color:0xff8a2b,roughness:.8});
  private feet=V(DRIVER.x,0,DRIVER.z);private stride=0;private work=0;private grip=0;private sway=0;private noise=new PlatformSounds({forward:BOOM.forward,up:BOOM.up,down:DOWN});private swing:ReturnType<AudioEngine['startYardLoop']>|null=null;private slide:ReturnType<AudioEngine['startYardLoop']>|null=null;
  private constructor(private model:T.Group,readonly person:CrewActor){
@@ -48,6 +48,8 @@ export class BoomRig{
   basket.position.set(0,0,0);basket.rotation.y=Math.PI;const cage=new T.Group();cage.add(basket);addBox(cage,[.24,.16,.2],[0,.1,-BOOM.basket.hz-.06],'#555e66',{metal:.3});fuse(cage,this.paint);this.basket.add(cage);this.turret.add(this.basket);
   for(const [hx,hy] of [[.118,.142],[.09,.11]]){const m=new T.Mesh(new T.BoxGeometry(hx*2,hy*2,2.3),this.steel);m.castShadow=true;this.upper.add(m);this.slides.push(m);}
   const rod=(r:number,m:T.Material)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,1,12),m);o.castShadow=true;this.turret.add(o);return o;};for(const x of [-.25,.25])this.rams.push({x,rod:rod(.042,this.steel),sleeve:rod(.07,this.paintless)});
+  // Arms held overhead show their ends, so this person gets round shoulders and elbows.
+  for(const u of person.uppers)for(const r of [.058,.046]){const m=new T.Mesh(new T.SphereGeometry(r,12,8),u.material);m.castShadow=true;person.root.add(m);this.joints.push({m,arm:u,end:r>.05?-.5:.5});}
   this.strap=new T.Mesh(new T.CylinderGeometry(.012,.012,1,6),this.web);this.basket.add(this.strap,person.root);
  }
  private paintless=new T.MeshStandardMaterial({color:0x39434d,roughness:.55,metalness:.3});
@@ -67,8 +69,11 @@ export class BoomRig{
   const a=this.person;a.root.position.copy(this.feet);this.grip+=((lamp?1:0)-this.grip)*Math.min(1,dt*5);const moving=go>dt*.08,levers=[V(BOX.x+.05,BOX.y,BOX.z+input.throttle*.02),V(BOX.x-.09+input.steer*-.02,BOX.y,BOX.z)];
   let hands=levers,yaw=.12*(1-w),reach=1;const far=V(.36,1.08,.4);
   if(up){hands=[levers[0].lerp(far,w),levers[1].lerp(V(-.1,1.08,.4),w)];}
-  if(this.grip>.02&&lamp){r.updateMatrixWorld(true);const c=this.basket.worldToLocal(lamp.at.clone()),turn=Math.atan2(Math.sin(lamp.yaw-p.heading-p.slew-p.turn),Math.cos(lamp.yaw-p.heading-p.slew-p.turn)),side=V(Math.cos(turn),0,-Math.sin(turn)).multiplyScalar(.15),g=smooth(this.grip);hands=[hands[0].lerp(c.clone().add(side),g),hands[1].lerp(c.clone().sub(side),g)];yaw=turn*.5;}
+  if(this.grip>.02&&lamp){r.updateMatrixWorld(true);const c=this.basket.worldToLocal(lamp.at.clone()),turn=Math.atan2(Math.sin(lamp.yaw-p.heading-p.slew-p.turn),Math.cos(lamp.yaw-p.heading-p.slew-p.turn)),side=V(Math.cos(turn),0,-Math.sin(turn)).multiplyScalar(.15),g=smooth(this.grip);hands=[hands[0].lerp(c.clone().add(side),g),hands[1].lerp(c.clone().sub(side),g)];yaw=turn*.5;
+   if(lamp.plug)this.plug.copy(this.basket.worldToLocal(lamp.plug.clone()));if(this.lead>.01){const i=hands[0].distanceTo(this.plug)<hands[1].distanceTo(this.plug)?0:1;hands[i]=hands[i].clone().lerp(this.plug,smooth(this.lead)*g);}}
+  this.lead+=((lamp?.plug?1:0)-this.lead)*Math.min(1,dt*7);
   a.root.rotation.y+=(yaw-a.root.rotation.y)*Math.min(1,dt*6);reach=smooth(reach);a.pose(this.stride,moving,0,reach,.95,{gait:{x:0,z:STRIDE*.4},hands:wrists(a,hands)});
+  for(const j of this.joints)j.m.position.set(0,j.end*j.arm.scale.y,0).applyQuaternion(j.arm.quaternion).add(j.arm.position);
   stretch(this.strap,V(this.feet.x,1.02,this.feet.z-.13),TIE);
  }
  sound(audio:AudioEngine,dt:number,p:BoomPose){
