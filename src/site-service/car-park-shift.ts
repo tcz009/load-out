@@ -28,7 +28,7 @@ type Look='yard'|'follow'|'top';
 type Btn={id:string;label:string};
 type Target={x:number;z:number;heading:number;hand:number[];posture:string;seconds:number};
 /** Both hands on what is carried, in front of the chest; how far ahead kit is set down; seconds before a hand is on its work. */
-const CARRY={x:.085,y:1.3,z:.5},AHEAD=.55,HAND_ON=.45;
+const CARRY={x:.085,y:1.3,z:.5},AHEAD=.55,BACK=.36,HAND_ON=.45;
 type Vehicle={kind:'hatchback'|'estate';root:T.Group;pose:Pose;driven:number;steer:number};
 const CAR_KIND:Record<string,'hatchback'|'estate'>={'blue-hatch':'hatchback','silver-estate':'estate'};
 const CABIN={x:7,z:2,hx:1.5,hz:1.365,y0:0,y1:3.04,id:'security cabin'};
@@ -242,7 +242,7 @@ export class CarParkShift{
    }else if(order.do==='place'){
     const item=stack.at(-1)!,k=this.park.kinds[item] as LooseKind,rest=stack.length-1,down=ITEMS[k].hand+stackHeight(k,rest),clear=rest?ITEMS[k].hand+stackHeight(k,rest-1)+ITEMS[k].y1-.03:0,stood=a.root.position.clone(),yaw=target.heading;
     this.placing={id:item,end:order.at,released:false,square:0};seconds=putSeconds(rest>0);step=t=>{
-     this.actionU=Math.min(1,t/(PUT.lower+PUT.let));const p=putDown(t,carry,AHEAD,down,clear);this.placing!.released=p.released;this.placing!.square=p.square;
+     this.actionU=Math.min(1,t/(PUT.lower+PUT.let));const p=putDown(t,carry,AHEAD,down,clear,BACK);this.placing!.released=p.released;this.placing!.square=p.square;
      if(!rest&&t>PUT.lower+PUT.let)this.freePose(a);else this.poseGrip(a,'put',p.crouch,0,p.y,p.z);
      a.root.position.set(stood.x-Math.sin(yaw)*p.back,0,stood.z-Math.cos(yaw)*p.back);
     };
@@ -265,7 +265,7 @@ export class CarParkShift{
  private placeSpot(a:Actor,mark:Pose,spot:Target):Target|null{
   const from={x:a.root.position.x,z:a.root.position.z},straight=Math.atan2(mark.x-from.x,mark.z-from.z),solids=this.footSolids(a);let best:Target|null=null,cost=Infinity;
   for(let i=0;i<24;i++){
-   const heading=turn(straight+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12),x=mark.x-Math.sin(heading)*AHEAD,z=mark.z-Math.cos(heading)*AHEAD,room={x:x-Math.sin(heading)*.4,z:z-Math.cos(heading)*.4};
+   const heading=turn(straight+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12),x=mark.x-Math.sin(heading)*AHEAD,z=mark.z-Math.cos(heading)*AHEAD,room={x:x-Math.sin(heading)*BACK,z:z-Math.cos(heading)*BACK};
    if(!pedestrianClear(room,solids)||!pedestrianClear({x,z},solids))continue;
    const route=pedestrianRoute(from,{x,z},solids);if(!route)continue;
    const end=route[route.length-1],before=route[route.length-2]??from,last=Math.hypot(end.x-before.x,end.z-before.z),arrive=last>.05?Math.atan2(end.x-before.x,end.z-before.z):a.root.rotation.y;

@@ -74,13 +74,13 @@ export class CrewPose {
 /** Seconds of putting kit down: lower it, let go, lift the rest of the stack clear, step back. */
 export const PUT = { lower: 0.8, let: 0.18, lift: 0.6, back: 0.65 } as const;
 export interface PutFrame { /** Height of the hands and how far in front they are. */ y: number; z: number; crouch: number; /** Metres stepped back. */ back: number; released: boolean; /** 0 to 1: the kit turns square to its mark as it goes down. */ square: number }
-/** One thing, or the bottom one of a stack, set down in front. `down` is the grip with it standing on the ground, `clear` how high the rest must go to come off it (0 when nothing is left). */
+/** One thing, or the bottom one of a stack, set down in front. `down` is the grip with it standing on the ground, `clear` how high the rest must go to come off it (0 when nothing is left). They always step back, or they would be standing against it with no way round. */
 export function putDown(time: number, carry: { y: number; z: number }, reach: number, down: number, clear: number, stepBack = 0.36): PutFrame {
-  const a = ease(time / PUT.lower), b = PUT.lower + PUT.let, up = ease((time - b) / PUT.lift), back = clear ? ease((time - b - PUT.lift) / PUT.back) : 0, home = clear ? ease((time - b - PUT.lift - PUT.back * 0.62) / 0.5) : 0, low = clamp(0.08 + (carry.y - down) * 1.05, 0.1, 0.7), mix = (p: number, q: number, k: number) => p + (q - p) * k;
+  const a = ease(time / PUT.lower), b = PUT.lower + PUT.let, up = ease((time - b) / PUT.lift), back = ease((time - b - PUT.lift) / PUT.back), home = clear ? ease((time - b - PUT.lift - PUT.back * 0.62) / 0.5) : 0, low = clamp(0.08 + (carry.y - down) * 1.05, 0.1, 0.7), mix = (p: number, q: number, k: number) => p + (q - p) * k;
   const top = clear || Math.min(carry.y, down + 0.18);
   return { y: mix(mix(mix(carry.y, down, a), top, up), carry.y, home), z: mix(mix(carry.z, reach, ease(time / (PUT.lower * 0.8))), carry.z, back), crouch: mix(mix(0.05, low, a), 0.05, up), back: back * stepBack, released: time >= PUT.lower + PUT.let * 0.6, square: a };
 }
-export const putSeconds = (rest: boolean): number => PUT.lower + PUT.let + PUT.lift + (rest ? PUT.back + 0.28 : 0);
+export const putSeconds = (rest: boolean): number => PUT.lower + PUT.let + PUT.lift + PUT.back + (rest ? 0.28 : 0);
 
 /** Picking up from a rack or cage: hands go to it, take hold, and bring it to the carry. */
 export const TAKE = { reach: 0.5, hold: 0.12, lift: 0.8 } as const;

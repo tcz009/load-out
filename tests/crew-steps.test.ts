@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { makeMojoCrew } from '../src/barrier/mojo-crew-actor';
 import { CREW_SKINS, CrewSkin, readCrewTemplate, type CrewTemplate } from '../src/render/crew-skin';
 import { CrewPose, PUT, STEPS, pickUp, planWalk, putDown, putSeconds, takeSeconds, type StepPoint } from '../src/render/crew-steps';
+import { pedestrianClear } from '../src/render/pedestrian-nav';
+import { ITEMS } from '../src/site-service/car-park-data';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
 const DT = 1 / 60, CARRY = { y: 1.3, z: .5 }, AHEAD = .55, V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), near = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -63,6 +65,9 @@ describe('hands and kit', () => {
   it('lowers a stack to the ground before letting go, and lifts the rest clear before stepping back', () => {
     const down = .945, clear = 1.625; let let_ = 0; for (let t = 0; t < putSeconds(true); t += DT) { const p = putDown(t, CARRY, AHEAD, down, clear); if (p.released && !let_) { let_ = t; expect(p.y).toBeCloseTo(down, 3); expect(p.back).toBe(0); } if (p.back > 0 && AHEAD + p.back - p.z < .35) expect(p.y).toBeGreaterThan(clear - .03); }
     expect(let_).toBeGreaterThan(PUT.lower); const end = putDown(putSeconds(true), CARRY, AHEAD, down, clear); expect(end.y).toBeCloseTo(CARRY.y, 2); expect(end.z).toBeCloseTo(CARRY.z, 2);
+  });
+  it('always ends clear of what was put down, whichever side they came from, so they can walk away', () => {
+    for (const rest of [true, false]) for (let i = 0; i < 48; i++) { const a = (i * Math.PI) / 24, end = putDown(putSeconds(rest), CARRY, AHEAD, .945, rest ? 1.625 : 0), far = AHEAD + end.back; for (const half of [ITEMS.cone, ITEMS.bollard].map((k) => Math.max(k.hx, k.hz))) expect(pedestrianClear({ x: Math.sin(a) * far, z: Math.cos(a) * far }, [{ id: 'kit', x: 0, z: 0, halfX: half, halfZ: half }]), `${i} ${rest}`).toBe(true); }
   });
   it('takes hold before anything leaves the rack, and brings it to the carry', () => { const from = { x: .05, y: 1.1, z: .62 }; expect(pickUp(0, from, CARRY).held).toBe(false); expect(pickUp(takeSeconds, from, CARRY)).toMatchObject({ x: 0, held: true }); expect(pickUp(takeSeconds, from, CARRY).y).toBeCloseTo(CARRY.y, 5); });
   it('never jumps between two kinds of work', () => {
