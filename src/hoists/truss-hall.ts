@@ -2,10 +2,11 @@ import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
-import {CrewWalk,wrists,type CrewActor} from '../barrier/section-carry';
+import {CrewWalk,type CrewActor} from '../barrier/section-carry';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {fuse,paintedGeometry,paintedMaterial} from '../plant/fuse';
 import {landing,type FocusLamp} from '../plant/lamp-focus';
+import {WorkGlove,gloveShapes,type GloveShapes,type Grip} from '../plant/work-gloves';
 import {weldStatic} from '../render/scene-performance';
 import {LampRig,discTexture,words} from '../scissor/focus-venue';
 import {blueprintKitAsset} from '../truss/kit-bench';
@@ -21,14 +22,20 @@ import {PUSH,setDown} from './truss-push';
  * loose end goes down into the tall bag at its side. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb');
-const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),clamp:kit('rig-beam-clamp'),control:kit('control-motor-controller'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
+const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),clamp:kit('rig-beam-clamp'),control:kit('control-motor-controller'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb',gloves:PUBLIC_BASE_URL+'assets/festival-kit/models/work-gloves.glb'} as const;
 type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
 /** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
 export const MOTOR={up:.34,link:.052,links:150,scale:1.12,bagZ:.3} as const;
 /** The tape line stands this far either side of the run. */
 const FENCE=2.35;
-const PIN_SCALE=1.55,SLEEVE=.037;
+const PIN_SCALE=1.55,SLEEVE=.037;/** Middle of the top tubes above the bottom of the truss. */const TOP=TRUSS.half+TRUSS.chord;
+/** Middle of the hand on a pin that has not gone in yet: at its head end, clear of the hole. */
+const PIN_HOLD=TRUSS.chord+.127;
+/** The hammer in its own swing: how far out its art sits, so that the head comes down on the pin, and where it is gripped. */
+const HAMMER={x:-.22,scale:1.45,grip:-.07,y:-.0125,slant:.8} as const;
+/** Sides of a light, behind its arms, where the hands go. */
+const LAMP={side:.087,back:-.13} as const;
 /** A lamp that rides on the truss. */
 class FlownLamp extends LampRig{
  readonly group:T.Group;private hook:T.Object3D;
@@ -41,7 +48,7 @@ export class TrussHall{
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();private front=new T.Group();
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
  private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private band:T.BufferGeometry;private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
- private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];
+ private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];private gloves=new Map<CrewActor,WorkGlove[]>();private gloveArt:GloveShapes;private motorSide:number;/** Upper arm and forearm. */private arms=[armGeometry(.059,.045),armGeometry(.047,.034)];
  /** Call before each picture: from outside the near wall its posts would stand in front of the truss. */
  seenFrom(z:number){this.front.visible=z<HALL.z1-.6;}
  constructor(private scene:T.Scene,private art:TrussArt){
@@ -81,6 +88,11 @@ export class TrussHall{
   // ---- people. Hard hats stay on: this is a build.
   for(const a of this.crews.flatMap(c=>c.actors)){this.torsos.push(fuse(a.root.children[0],this.skins));this.root.add(a.root);}
   [this.player,this.mate]=this.crews[0].actors;this.others=this.crews[1].actors;
+  // Work gloves on the two who do the job. The first hand of a crew actor is its right one.
+  this.gloveArt=gloveShapes(art.gloves);for(const a of [this.player,this.mate]){const pair=[false,true].map(left=>new WorkGlove(this.gloveArt,this.skins,left));this.gloves.set(a,pair);for(const g of pair)this.root.add(g.root);for(const h of a.hands)h.visible=false;
+   // Seen from this near, the shared crew's plain arms want to be round, with an elbow.
+   for(const i of [1,2,7,8]){const m=a.root.children[i] as T.Mesh;m.geometry=this.arms[i%6-1];}}
+  parts.body.computeBoundingBox();const side=parts.body.boundingBox!;this.motorSide=Math.max(-side.min.z,side.max.z)*MOTOR.scale-.02;
   const trunk=put('trunk',0,0,0);for(let i=0;i<2;i++){const g=trunk.clone(true);compactPlantProp(g,false);g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});g.scale.set(.74,.8,.8);const h2=new T.Mesh();h2.add(g);this.boxes.push(h2);this.root.add(h2);}
   this.root.add(this.run,this.loose,this.dollies,this.hammer,this.slideMark,this.shift);this.house(1);
  }
@@ -147,7 +159,7 @@ export class TrussHall{
    if(!laid.includes(j)||!laid.includes(j+1))continue;const mine=p.pins.map((o,i)=>({...o,i})).filter(o=>o.joint===j);
    for(let c=0;c<4;c++){const k=CORNERS[c],jx=jointAt(p,j);m.makeTranslation(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side*TRUSS.chord);this.sleeves.setMatrixAt(nsl++,m);
     const own=mine.find(o=>o.corner===c);if(!own){const pair=mine.find(o=>o.corner===c-2);if(!mine.length||pair&&job.clipped(pair.i))pin(j,c,1,true);}
-    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin)pin(j,c,job.pin.stage==='aim'?-.05:job.pin.depth,false,job.pin.at);}
+    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin){pin(j,c,job.pin.stage==='aim'?-.05:job.pin.depth,false,job.pin.at);if(job.pin.stage==='clip'){m.compose(this.clipAt(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side).add(V(-.015*k.side,0,-.05*k.side)),q.setFromAxisAngle(up,k.side*Math.PI/2),V(1.05,1.05,1.05));this.clips.setMatrixAt(nc++,m);}}}
   }
   for(const [i,n] of [[this.pins,np],[this.clips,nc],[this.sleeves,nsl]] as const){i.count=n;i.instanceMatrix.needsUpdate=true;}
   this.swing(job);
@@ -178,34 +190,50 @@ export class TrussHall{
   const h=job.pin,s=job.step;this.hammer.visible=!!h&&s?.do==='pin'&&h.stage!=='aim';if(!h||s?.do!=='pin')return;const k=CORNERS[s.corner],c=k.side,x=jointAt(this.plan,s.joint),head=c*(TRUSS.chord+SLEEVE+.012+(1-h.depth)*.1);
   // Struck: down fast, a moment on the pin, and back.
   const u=h.blow>0?1-h.blow/.3:0,back=h.blow>0?u<.3?1-u/.3:Math.min(.5,(u-.3)*.9):h.stage==='clip'?.55:h.raised;
-  this.hammer.scale.x=c;this.hammer.position.set(x+.3*c,job.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.02,head+c*.075);this.hammer.rotation.set(0,back*.95,0);this.hammerArt.position.set(-.3+.0,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(1.45);this.hammerArt.position.x=-.38;
+  // The handle comes in from low on the player's right, so that the hand on it is in the picture and the pin is not behind it.
+  const slant=-c*HAMMER.slant;this.hammer.scale.x=c;this.hammer.position.set(x+.3*c*Math.cos(slant),job.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.3*c*Math.sin(slant),head+c*.075);this.hammer.rotation.set(0,back*.95,slant,'ZYX');this.hammer.updateMatrixWorld(true);this.hammerArt.position.set(HAMMER.x,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(HAMMER.scale);
  }
- /** Where the crew's hands are on the handle. */
- private handle(out:T.Vector3){return this.hammer.localToWorld(out.set(-.1,0,0));}
+ /** Where the clip is held until it goes on: beside the pin, clear of it. */
+ private clipAt(x:number,y:number,o:number){return V(x+.1*o,y+.05,o*(TRUSS.chord+.15));}
  private rings(job:TrussJob,time:number,calm:boolean){
   const h=job.step?.do==='lamp'?job.light!.hand:null;this.ring.visible=this.bull.visible=!!h&&job.working;if(!h)return;const f=this.plan.focus,l=h.lamp,c=h.miss<=f.spot?0x5df08a:h.miss<=f.ring?0xffce49:0xff8a5c,k=calm?1:1+.03*Math.sin(time*5);for(const [m,r,y] of [[this.ring,f.ring,.02],[this.bull,f.spot,.024]] as const){m.position.set(l.mark.x,y,l.mark.z);m.scale.set(r*k,r*k,1);(m.material as T.MeshBasicMaterial).color.setHex(c);}
  }
- private stand(a:CrewActor,x:number,z:number,yaw:number,crouch=0,hands?:T.Vector3[],lean?:number){a.root.position.set(x,0,z);a.root.rotation.y=yaw;this.gait.pose(a,crouch,hands?1:0,1,hands?wrists(a,hands):undefined,lean);}
+ /** Stand somewhere with both hands on something. The gloves go on their holds and the arms go into the gloves.
+  * The hand nearer each hold takes it, unless `asGiven`: then the first is the right hand's. */
+ private stand(a:CrewActor,x:number,z:number,yaw:number,crouch:number,grips:readonly [Grip,Grip],lean:number,asGiven=false){
+  a.root.position.set(x,0,z);a.root.rotation.y=yaw;a.root.updateMatrixWorld(true);a.pose(0,false,crouch,1,1,{lean});
+  const local=grips.map(g=>({g,x:a.root.worldToLocal(g.at.clone()).x}));if(!asGiven)local.sort((p,q)=>p.x-q.x);
+  this.gait.pose(a,crouch,1,1,this.gloves.get(a)!.map((glove,i)=>{const g=local[i].g,elbow=a.root.localToWorld(a.shoulders[i].clone()).lerp(g.at,.55);elbow.y-=.08;return a.root.worldToLocal(glove.hold(g,elbow).clone());}),lean);
+ }
+ /** Standing by, arms down. */
+ private rest(a:CrewActor,x:number,z:number,yaw:number){const f=V(Math.sin(yaw),0,Math.cos(yaw)),hang=(s:number):Grip=>({pose:'Grip_Handle',at:V(x+Math.cos(yaw)*s*.23+f.x*.09,.8,z-Math.sin(yaw)*s*.23+f.z*.09),thumb:f});this.stand(a,x,z,yaw,0,[hang(-1),hang(1)],.02);}
+ /** Both hands over a bar that runs along x, thumbs towards each other, wrists on side `o` of it and only a little up. */
+ private bar(a:T.Vector3,b:T.Vector3,o:number):[Grip,Grip]{const d=b.clone().sub(a),from=V(0,.3,o);return [{pose:'Grip_Handle',at:a,thumb:d,from},{pose:'Grip_Handle',at:b,thumb:d.clone().negate(),from}];}
+ /** Both hands flat on either side of something. */
+ private sides(a:T.Vector3,b:T.Vector3):[Grip,Grip]{const d=b.clone().sub(a);return [{pose:'Flat',at:a,palm:d},{pose:'Flat',at:b,palm:d.clone().negate()}];}
  private people(dt:number,job:TrussJob,time:number){
   this.gait.dt=dt;const p=this.plan,s=job.step,me=this.player,mate=this.mate,c=job.control,look=(a:{x:number;z:number},b:{x:number;z:number})=>Math.atan2(b.x-a.x,b.z-a.z);
   if(s?.do==='lay'){
-   const push=job.push!,q=push.person,h=push.pose.heading,half=push.length/2,end=V(q.x+Math.sin(h)*(PUSH.behind+.04),RIDE+.42,q.z+Math.cos(h)*(PUSH.behind+.04)),side=V(Math.cos(h),0,-Math.sin(h));if(job.setting>0)end.y=setDown(job.setting)+.42;this.stand(me,q.x,q.z,h,.12,[-.14,.14].map(o=>end.clone().addScaledVector(side,o)),.12);
+   const push=job.push!,q=push.person,h=push.pose.heading,half=push.length/2,ahead=V(Math.sin(h),0,Math.cos(h)),end=V(q.x,(job.setting>0?setDown(job.setting):RIDE)+TOP,q.z).addScaledVector(ahead,PUSH.behind+.1),side=V(Math.cos(h),0,-Math.sin(h)),tube=(o:number):Grip=>({pose:'Grip_Handle',at:end.clone().addScaledVector(side,o*TRUSS.chord),thumb:ahead});this.stand(me,q.x,q.z,h,.12,[tube(-1),tube(1)],.12);
    // The other one waits at the end of the run and takes the nose.
-   const x=lengthAt(p,s.length)-half;if(job.setting>0)this.stand(mate,x+.35,-.66,0,.5,[-.12,.12].map(o=>V(x+.35+o,setDown(job.setting)+.3,-.17)),.2);else this.stand(mate,x-.25,-.95,look({x,z:-.95},push.pose));
+   const x=lengthAt(p,s.length)-half;if(job.setting>0)this.stand(mate,x+.35,-.66,0,.5,this.bar(V(x+.23,setDown(job.setting)+TOP,-TRUSS.chord),V(x+.47,setDown(job.setting)+TOP,-TRUSS.chord),-1),.2);else this.rest(mate,x-.25,-.95,look({x,z:-.95},push.pose));
   }else if(s?.do==='pin'){
-   const x=jointAt(p,s.joint),k=CORNERS[s.corner],o=k.side,grip=this.handle(V(0,0,0)),y=REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord,h=job.pin!,hold=V(x+(h.at.x-.03)*o,y+h.at.y+.015,o*(TRUSS.chord+.13+(h.stage==='aim'?.05:0)));
+   const x=jointAt(p,s.joint),k=CORNERS[s.corner],o=k.side,y=REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord,h=job.pin!;
+   // One hand has the pin by its head end, wrist out to the side so that the hole stays in sight. Then it steadies the truss while the other one hits, and then it has the clip.
+   const near:Grip=h.stage==='aim'?{pose:'Grip_Pin',at:V(x+h.at.x*o,y+h.at.y,o*PIN_HOLD),thumb:V(0,0,-o),from:V(o,.42,0)}:h.stage==='clip'?{pose:'Grip_Pin',at:this.clipAt(x,y,o),thumb:V(0,0,-o),from:V(o,.42,0)}:{pose:'Grip_Handle',at:V(x+.22*o,REST+TOP,o*TRUSS.chord),thumb:V(o,0,0),from:V(0,.3,o)};
+   const far:Grip=h.stage==='aim'?{pose:'Grip_Handle',at:V(x+.5*o,REST+TOP,o*TRUSS.chord),thumb:V(-o,0,0),from:V(0,.3,o)}:{pose:'Grip_Handle',at:this.hammer.localToWorld(V(HAMMER.grip,HAMMER.y,0)),thumb:this.hammer.localToWorld(V(HAMMER.grip-1,HAMMER.y,0)).sub(this.hammer.localToWorld(V(HAMMER.grip,HAMMER.y,0))),from:V(.25*o,.25,o)};
    // The same stance on both sides of the truss, turned round: on the far side it is seen from over there.
-   this.stand(me,x+.36*o,o*.74,o>0?Math.PI:0,1,h.stage==='aim'?[hold,V(x+.42*o,y+.16,o*.3)]:[V(x+.2*o,REST+TRUSS.size+.02,o*.13),grip],.26);this.stand(mate,x-.75*o,-o*.72,o>0?0:Math.PI,.9,[-.14,.14].map(u=>V(x-.75*o+u,REST+TRUSS.size+.02,-o*.13)),.2);
+   this.stand(me,x+.42*o,o*.74,o>0?Math.PI:0,1,[far,near],.26,true);this.stand(mate,x-.75*o,-o*.72,o>0?0:Math.PI,.9,this.bar(V(x-.75*o-.14,REST+TOP,-o*TRUSS.chord),V(x-.75*o+.14,REST+TOP,-o*TRUSS.chord),-o),.2);
   }else if(s?.do==='hook'){
-   const x=job.hook!.at,y=job.bottom(x)+TRUSS.size+MOTOR.up;this.stand(me,x-.34,.62,Math.PI-.35,.05,[V(x-.13,y+.02,.16),V(x-.13,y-.02,-.06)],.16);this.stand(mate,x+.36,-.66,-.35,.05,[V(x+.13,y,-.16),V(x+.13,y-.02,.05)],.14);
+   const x=job.hook!.at,y=job.bottom(x)+TRUSS.size+MOTOR.up;this.stand(me,x-.34,.62,Math.PI-.35,.05,[{pose:'Flat',at:V(x-this.motorSide,y+.04,.12),palm:V(1,0,0)},{pose:'Flat',at:V(x-this.motorSide,y-.05,.02),palm:V(1,0,0)}],.16);this.stand(mate,x+.36,-.66,-.35,.05,[{pose:'Flat',at:V(x+this.motorSide,y+.04,-.12),palm:V(-1,0,0)},{pose:'Flat',at:V(x+this.motorSide,y-.05,-.02),palm:V(-1,0,0)}],.14);
   }else if(s?.do==='lamp'){
-   const w=job.light!,l=this.lamps[s.lamp],at=l.grip(V(0,0,0)),x=w.slide.at;if(w.hand){const yaw=Math.PI-w.hand.aim.pan,sx=Math.cos(yaw),sz=-Math.sin(yaw),bx=x-Math.sin(yaw)*.66,bz=-Math.cos(yaw)*.66;this.stand(me,bx,bz,yaw,.1,[-.1,.1].map(o=>at.clone().add(V(sx*o,0,sz*o))),.1);}else this.stand(me,x,.6,Math.PI,.05,[V(x-.13,l.lamp.y+.05,.1),V(x+.13,l.lamp.y+.05,.1)],.12);
-   this.stand(mate,x+1.5,.72,Math.PI,0,[V(x+1.4,job.rig.height(x)+.12,.16),V(x+1.62,job.rig.height(x)+.12,.16)],.05);
+   const w=job.light!,l=this.lamps[s.lamp],x=w.slide.at,hands=this.sides(l.tilt.localToWorld(V(-LAMP.side,0,LAMP.back)),l.tilt.localToWorld(V(LAMP.side,0,LAMP.back)));if(w.hand){const yaw=Math.PI-w.hand.aim.pan,bx=x-Math.sin(yaw)*.66,bz=-Math.cos(yaw)*.66;this.stand(me,bx,bz,yaw,.1,hands,.1);}else this.stand(me,x,.6,Math.PI,.05,hands,.12);
+   this.stand(mate,x+1.5,.72,Math.PI,0,this.bar(V(x+1.38,job.rig.height(x)+TRUSS.half-TRUSS.chord,TRUSS.chord),V(x+1.64,job.rig.height(x)+TRUSS.half-TRUSS.chord,TRUSS.chord),1),.05);
   }else if(s?.do==='cable'){
-   const x=job.cable!.at,y=job.rig.height(x)+TRUSS.half+TRUSS.chord;this.stand(me,x+.12,.58,Math.PI-.5,0,[V(x,y+.02,.2),V(x+.24,y-.12,.26)],.06);this.stand(mate,Math.max(p.x0+.4,x-1.7),.66,Math.PI-.6,0,[V(Math.max(p.x0+.4,x-1.7)-.1,y,.17),V(Math.max(p.x0+.4,x-1.7)+.1,y-.05,.17)],.05);
+   const x=job.cable!.at,y=job.rig.height(x)+TRUSS.half+TRUSS.chord;const m=Math.max(p.x0+.4,x-1.7);this.stand(me,x+.12,.58,Math.PI-.5,0,[{pose:'Grip_Pin',at:V(x-.02,y+.012,TRUSS.chord+.034),thumb:V(1,0,0)},{pose:'Grip_Pin',at:V(x+.24,y-.12,.26),thumb:V(-1,.35,-.2)}],.06);this.stand(mate,m,.66,Math.PI-.6,0,this.bar(V(m-.12,y,TRUSS.chord),V(m+.12,y,TRUSS.chord),1),.05);
   }else{
    // At the hoist control, well out from under it; the other one watches from the end.
-   const live=job.hoisting&&job.working;this.stand(me,c.x,c.z+.68,Math.PI,0,[V(c.x-.13,1.12,c.z+.24),V(c.x+.13,1.12,c.z+.24)],live?.06:.02);this.stand(mate,p.x0-1.9,2.5,look({x:p.x0-1.9,z:2.5},{x:runMiddle(p),z:0}));
+   const live=job.hoisting&&job.working;this.stand(me,c.x,c.z+.68,Math.PI,0,[-.13,.13].map((o):Grip=>({pose:'Flat',at:V(c.x+o,1.1,c.z+.2),palm:V(0,-1,0)})) as [Grip,Grip],live?.06:.02);this.rest(mate,p.x0-1.9,2.5,look({x:p.x0-1.9,z:2.5},{x:runMiddle(p),z:0}));
   }
   this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i];a.root.visible=b.visible=!!w;if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));a.root.rotation.y+=turn*Math.min(1,dt*5);this.gait.pose(a,0,1,.98);const f=a.root.rotation.y;b.position.set(o.x+Math.sin(f)*.42,.86,o.z+Math.cos(f)*.42);b.rotation.y=f;});void time;
  }
@@ -217,8 +245,10 @@ export class TrussHall{
  /** Where a hung light lands now that it is up. */
  spotOf(i:number){return landing(this.lamps[i].lamp,this.aimOf(i));}
  follow(x:number,z:number){this.sun.target.position.set(x,0,z);this.sun.position.set(x+4.5,14,z+6);}
- dispose(){for(const c of this.crews)c.dispose();for(const m of this.torsos)m.geometry.dispose();for(const l of this.lamps)l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);disposePlantTree(this.wheelsOff);for(const g of Object.values(this.art))disposePlantTree(g);for(const t of this.textures)t.dispose();this.band.dispose();this.long.dispose();this.short.dispose();this.paint.dispose();this.kitPaint.dispose();this.skins.dispose();}
+ dispose(){for(const c of this.crews)c.dispose();for(const m of this.torsos)m.geometry.dispose();for(const g of [...Object.values(this.gloveArt),...this.arms])g.dispose();for(const l of this.lamps)l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);disposePlantTree(this.wheelsOff);for(const g of Object.values(this.art))disposePlantTree(g);for(const t of this.textures)t.dispose();this.band.dispose();this.long.dispose();this.short.dispose();this.paint.dispose();this.kitPaint.dispose();this.skins.dispose();}
 }
+/** An arm one unit long from near to far end, rounded off so that two of them meet in an elbow. Drawn about a quarter as long. */
+function armGeometry(from:number,to:number){const p:T.Vector2[]=[],end=(r:number,y:number,s:number)=>[1.5,1.05,.6,.2].map(a=>new T.Vector2(r*Math.cos(a),y+s*r*Math.sin(a)/.27));p.push(...end(from,-.5,-1),...end(to,.5,1).reverse());return new T.LatheGeometry(p,18);}
 /** Takes one shift's things away. Kit shapes and paints are shared, so only what was made for the shift is let go. */
 function drop(o:T.Object3D){o.traverse(c=>{if(c instanceof T.InstancedMesh)c.dispose();});o.removeFromParent();}
 /** Two metres of warning tape at its own height, hanging a little. The sag is a morph in the model; it is

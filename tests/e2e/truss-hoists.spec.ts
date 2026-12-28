@@ -12,7 +12,7 @@ test('Truss and Hoists, shift one by hand: read, wheel, pin, clip, hoist and fly
  test.setTimeout(480000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const s=await open(page);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();
  // The wrong kit list is refused and counted; the right one starts the work.
  await start(s,'2 × 3 m · 1 × 1 m');await expect(s).toHaveAttribute('data-phase','brief');await expect(s.locator('.th-kit button.wrong')).toBeDisabled();await start(s,'2 × 3 m · 2 hoists');await expect(s).toHaveAttribute('data-do','lay');
- await playShift(page,async(b,n)=>{await shoot(page,info,b+n);if(b==='fly')for(const q of await s.locator('.th-lever .pt-lift, .pt-levers .pt-lift').all()){const r=(await q.boundingBox())!;expect(r.width).toBeGreaterThanOrEqual(43.5);}});
+ await playShift(page,async(b,n)=>{await shoot(page,info,b+n);/* once the pin is home nothing may still say to hit it */if(b==='home')await expect(s.locator('.pt-step')).toHaveText('It is home. Put the clip on.');if(b==='fly')for(const q of await s.locator('.th-lever .pt-lift, .pt-levers .pt-lift').all()){const r=(await q.boundingBox())!;expect(r.width).toBeGreaterThanOrEqual(43.5);}});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(o.tally.miscount).toBe(1);expect(o.tally.under).toBe(0);expect(o.hookMiss).toHaveLength(2);
  await s.locator('[data-sl=next]').click();await expect(s).toHaveAttribute('data-shift','2');await expect(s).toHaveAttribute('data-phase','brief');expect(errors).toEqual([]);
 });

@@ -4,6 +4,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel,showLever} from '../plant/drive-controls';
 import {at} from '../plant/forklift-motion';
 import {WayMarker,type Shot} from '../plant/platform-view';
+import {JobQuality} from '../render/job-quality';
 import {HoistLevers} from './hoist-levers';
 import {TrussAssist} from './truss-assist';
 import {drawingOf,kitWords} from './truss-drawing';
@@ -22,7 +23,7 @@ type Loop=ReturnType<AudioEngine['startYardLoop']>;
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n),CARD_AT=6.5,/** width of truss in each half of the picture of the ends, metres */END=2.5;
 export class TrussHoistsShift{
  readonly root:HTMLElement;
- private save:TrussSave;private job!:TrussJob;private assist:TrussAssist|null=null;private assistOn=false;private renderer:T.WebGLRenderer;private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.05,90);private endCam=new T.PerspectiveCamera(10,1,1,90);private hall:TrussHall;private view:HTMLElement;private observer:ResizeObserver;private abort=new AbortController();private controls:DriveControls;private levers:HoistLevers;private voice:ChapterVoice;private way:WayMarker;
+ private save:TrussSave;private job!:TrussJob;private assist:TrussAssist|null=null;private assistOn=false;private renderer:T.WebGLRenderer;private quality:JobQuality;private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.05,90);private endCam=new T.PerspectiveCamera(10,1,1,90);private hall:TrussHall;private view:HTMLElement;private observer:ResizeObserver;private abort=new AbortController();private controls:DriveControls;private levers:HoistLevers;private voice:ChapterVoice;private way:WayMarker;
  private holding=false;private pointers=new Set<number>();private tap=false;private clip=false;private call=false;private second=false;private eye=V(0,3,9);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;
  private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private finale=-1;private house=1;private lit:number[]=[];private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private calls=0;private wrong=new Set<number>();private loops:{roll:Loop|null;motor:Loop|null;chain:Loop|null}={roll:null,motor:null,chain:null};private grab=0;private lookWas={yaw:0,pitch:0};
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:TrussArt){
@@ -39,7 +40,7 @@ export class TrussHoistsShift{
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
   q('.pt-stick').setAttribute('aria-label','Push and steer the trolley. Drag from where you touch. Keyboard W A S D');const all=q('.pt-lift');all.setAttribute('aria-label','Every hoist together. Slide up to raise, down to lower');q('[data-pt-hold=up]').setAttribute('aria-label','Raise every hoist');q('[data-pt-hold=down]').setAttribute('aria-label','Lower every hoist');q('[data-pt-hold=up] small').firstChild!.textContent='ALL UP';q('[data-pt-hold=down] small').firstChild!.textContent='ALL DOWN';q('[data-pt=assist]').firstChild!.textContent='Crew does it';q('[data-pt=horn]').firstChild!.textContent='Stand clear!';q('[data-pt=creep]').firstChild!.textContent='Slow';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.info.autoReset=false;this.renderer.domElement.setAttribute('aria-label','3D hall with a lighting truss on chain hoists');this.view.append(this.renderer.domElement);
-  this.hall=new TrussHall(this.scene,art);host.append(this.root);const signal=this.abort.signal;
+  this.hall=new TrussHall(this.scene,art);this.quality=new JobQuality('truss-hoists',this.renderer,this.scene,1.5,()=>this.resize());host.append(this.root);const signal=this.abort.signal;
   this.levers=new HoistLevers(()=>this.manual(),signal);q('.pt-drive').append(this.levers.root);all.addEventListener('pointerdown',()=>this.levers.pick(0),{signal});
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});
   // Hands: held to tighten, tapped to hammer or clip. Finger, mouse or key.
@@ -123,7 +124,7 @@ export class TrussHoistsShift{
   if(e.kind==='pin'){
    if(e.what==='set'){this.play('kit.spigot',.6);this.say('In the hole. Hit it when the marker is in the green.',2.6);this.hud();}
    if(e.what==='good')this.play('kit.truss_pin',.95);if(e.what==='fair'){this.play('kit.truss_pin',.7,.9);this.say('Bit early or late. It still moved.',1.4);}if(e.what==='glance'){this.play('kit.truss_1',.35,1.5);this.say('Glanced off. Wait for the green.',1.8);}
-   if(e.what==='home'){this.audio.play('place');this.hud();}
+   if(e.what==='home'){this.audio.play('place');/* Whatever was being said about hitting it is over. */this.noteTime=0;this.hud();}
    if(e.what==='refused'){this.audio.play('invalid');const h=this.job.pin!;this.say(h.stage==='aim'?'No pin in yet. Bring it to the hole first.':'The pin is only '+Math.round(h.depth*100)+'% in. The clip will not go on until it is home.',3.4);}
    if(e.what==='clipped')this.play('kit.butterfly_latch',.8,1.2);
   }else if(e.kind==='bump'){this.play(e.id.startsWith('case')||e.id.startsWith('motor')?'kit.flight_case_1':e.id.startsWith('length')?'kit.truss_1':'machine.lift_stop',.75);this.say(e.id.startsWith('length')?'You have hit the run. Back off and come in square.':e.id.startsWith('motor')?'Mind the hoists. Back away.':e.id.startsWith('case')?'You have hit the cases. Back away and line up again.':e.id==='person'?'Crew in the way. Stop and wait.':'Back away and line up again.',3.2);if(e.id.startsWith('case'))this.voice.react(['gaffer.reaction.cases']);this.keep();}
@@ -182,7 +183,7 @@ export class TrussHoistsShift{
   else card.innerHTML='<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+p.name+'</h3><p>'+p.brief+'</p>'+drawingOf(p)+'<p class="th-ask">Read the drawing. What do we need?</p><div class="th-kit">'+kitChoices(p).map((c,i)=>'<button type="button" data-sl="kit" data-value="'+i+'"'+(this.wrong.has(i)?' class="wrong" disabled':'')+'>'+kitWords(c.kit)+'</button>').join('')+'</div>';
  }
  // ---- Picture --------------------------------------------------------------
- private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);this.cut=true;}
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.cut=true;}
  private shot():Shot{
   const p=this.plan,j=this.job,s=j.step,aspect=this.camera.aspect,tall=aspect<.8,look=this.controls.look,mid=runMiddle(p),len=runLength(p),x0=p.x0,end=runEnd(p);
   /** Far enough back to get `w` metres across the picture. */
@@ -219,12 +220,13 @@ export class TrussHoistsShift{
   const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*6);this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=k===1?v.fov:lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private draw(){
-  const r=this.renderer,w=this.view.clientWidth,h=this.view.clientHeight;r.info.reset();if(!this.split){r.setScissorTest(false);r.setViewport(0,0,w,h);this.hall.seenFrom(this.camera.position.z);r.render(this.scene,this.camera);}
+  // First, as easing the picture can change its size and how often shadows are drawn.
+  this.quality.frame();const r=this.renderer,w=this.view.clientWidth,h=this.view.clientHeight,shadows=r.shadowMap.autoUpdate;r.info.reset();if(!this.split){r.setScissorTest(false);r.setViewport(0,0,w,h);this.hall.seenFrom(this.camera.position.z);r.render(this.scene,this.camera);}
   else{
    // Each end from the side and from far off, so that level looks level across the middle.
    const c=this.endCam,half=w/2,y=this.job.rig.height(this.job.rig.middle),far=26;c.aspect=half/h;c.fov=2*Math.atan(END/2/c.aspect/far)*180/Math.PI;c.updateProjectionMatrix();this.hall.seenFrom(far);r.setScissorTest(true);
    for(const right of [0,1]){const x=right?runEnd(this.plan)-END/2+.25:this.plan.x0+END/2-.25,eye=y+.3-(h>w?.35:0)*END/2/c.aspect*.5;c.position.set(x,eye,far);c.lookAt(x,eye,0);r.setViewport(right*half,0,half,h);r.setScissor(right*half,0,half,h);r.render(this.scene,c);r.shadowMap.autoUpdate=false;}
-   r.shadowMap.autoUpdate=true;r.setScissorTest(false);
+   r.shadowMap.autoUpdate=shadows;r.setScissorTest(false);
   }
   this.calls=r.info.render.calls;
  }
@@ -258,6 +260,6 @@ export class TrussHoistsShift{
   const done=STAGES.filter(k=>j.count(k)),now=j.step?.do,line=this.active?done.map(k=>{const a=j.done(k),c=j.count(k);return (k===now?'▸ ':'')+STAGE_NAME[k]+(a>=c?' ✓':c>1?' '+a+'/'+c:'');}).join(' · '):'';if(line!==this.stock){this.stock=line;this.root.querySelector('.pt-stock')!.textContent=line;}
  }
  destroy(){
-  if(this.dead)return;this.keep();this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.quiet();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');this.hall.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  if(this.dead)return;this.keep();this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.quiet();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');this.quality.end();this.hall.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
