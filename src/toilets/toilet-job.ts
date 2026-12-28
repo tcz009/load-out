@@ -1,0 +1,138 @@
+import {ChapterVoice} from '../game/chapter-voice';
+import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
+import {afterSceneShell,sceneLoading} from '../render/scene-performance';
+import {HAND_PAD,HandStick} from '../nye/hand-drive';
+import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
+import type {ForkInput} from '../plant/forklift-motion';
+import type {ForkView} from '../plant/manual-forklift';
+import {drawing} from './toilet-art';
+import {SHIFTS,STAGES,stageAt,type Unit} from './toilet-plan';
+import type {Hands,SceneEvent,ToiletScene} from './toilet-scene';
+import {CHOOSE,COMPLETE,finishTask,freeTask,initialToilets,isOpen,loadToilets,nextOff,planOf,saveToilets,setDown,stageOf,startShift,tasksNow,type Drop} from './toilet-state';
+import '../venues/venue-job.css';
+import '../nye/riverside.css';
+import '../nye/stadium-pyro.css';
+import '../plant/drive-controls.css';
+import './toilet.css';
+/** The Toilet Compound's screen. On the forklift the view fills the phone and
+ * the usual driving controls sit over it; on foot it is the stadium job's stick
+ * and hold button. Anybody who would sooner watch can, piece by piece or all of it. */
+const HOW:Record<Hands['kind'],string>={carry:'Walk it over and stop on the tape.',panel:'It’s three metres wide. Go round the outside, then square it up on the tape.',pair:'Your mate walks backwards. Take it wide and steady.',hose:'Walk the hose over to the stand.',cloth:'Walk along the fence. The cloth comes off the roll as you go.',walk:'Walk over and stop on the tape.'};
+const HOLD:Record<string,string>={CONNECT:'Hold the button to push it on and turn it.',TIGHTEN:'Hold the button till it stops turning.','PULL TIGHT':'Hold the button to pull it tight.',OPEN:'Hold the button to open it.','ALL YOURS':'Hold the button to hand it over.'};
+const VIEWS:readonly ForkView[]=['chase','cab','forks','top'],VIEW_NAME:Record<ForkView,string>={chase:'Outside',cab:'In the cab',forks:'On the forks',top:'From above'};
+const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'';
+const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1','kit.barrier_2','kit.rubber_ramp','kit.curtain_slide','kit.sliding_door','kit.strap_pull','kit.cable_reel','kit.flight_case_1','machine.van_horn'] as const;
+export class ToiletJob{
+ readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:ToiletScene;private state=loadToilets();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
+ private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
+ constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
+  this.root.className='vt-job rv-job sp-job tc-job';this.root.dataset.testid='toilet-compound-job';
+  this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">Whole job</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><b></b><small></small></div>'+DRIVE_PAD;
+  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
+  const on={signal:this.ac.signal},view=this.view();this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you);
+  this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:()=>!!this.scene?.driving&&!this.scene.isOverview,manual:()=>{if(this.scene?.crewDriving&&!this.state.hands)this.swap(true);this.scene?.takeOver();},press:(act)=>this.lever(act),escape:()=>options.onExit(),leaving:()=>saveToilets(this.state)});
+  this.root.querySelector('[data-pt=assist]')!.remove();
+  this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)this.act(b.dataset.rv!,b.dataset.id??'');},on);
+  let from=0,drag=-1;view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button')||this.scene?.driving&&!this.scene.isOverview)return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);
+  this.render();void afterSceneShell().then(()=>this.open());
+ }
+ private view(){return this.root.querySelector<HTMLElement>('.rv-view')!;}
+ private text(name:string){return this.root.querySelector<HTMLElement>('[data-rv-text="'+name+'"]')!;}
+ private async open(){
+  if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
+  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
+  catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
+ }
+ private close(){this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
+ // ---- sound ----------------------------------------------------------------
+ private say(event:string){this.said=words(event);this.voice.enter(event+':'+(++this.last),event);}
+ private sound(id:string,volume=.6,rate=1){void this.audio.playYard(id as never,{volume,rate,fallback:null}).catch(()=>{});}
+ private quiet(){this.working?.stop(.1);this.working=undefined;}
+ private tell(text:string){this.message=text;this.messageAt=performance.now();}
+ private arrive(){
+  const stage=stageOf(this.state);if(stage?.crew==='toilet'&&this.scene)this.scene.fork.start();
+  if(stage){if(stage.voice)this.say(stage.voice);else this.said=stage.caption;}
+  else if(this.state.stage===COMPLETE)this.say(this.state.knocks||this.state.over?'gaffer.reaction.teabreak':'gaffer.reaction.clean');else this.said='Toilets today. Somebody’s got to do it!';
+ }
+ // ---- every frame ------------------------------------------------------------
+ private frame(){
+  const scene=this.scene;if(!scene)return;const stage=stageOf(this.state);if(this.message&&performance.now()-this.messageAt>6500){this.message='';this.render();}
+  const drive=scene.driving&&!scene.isOverview;if(this.root.dataset.mode!==(drive?'drive':'foot'))this.render();
+  if(drive){
+   scene.look=this.pad.look;scene.input=this.pad.read();const r=scene.readout,box=this.root.querySelector<HTMLElement>('.tc-read')!,v=r.text+r.hint+r.ok+r.hot;if(box.dataset.v!==v){box.dataset.v=v;box.querySelector('b')!.textContent=r.text;box.querySelector('small')!.textContent=r.hint;box.classList.toggle('ok',r.ok);box.classList.toggle('hot',r.hot);}
+   const gauge=driveGauge(scene.motion.pose,scene.motion.trimmed,scene.crewDriving),g=this.root.querySelector<HTMLElement>('.pt-gauge')!;if(g.dataset.read!==gauge){g.dataset.read=gauge;g.innerHTML=gauge;}
+  }else scene.input={throttle:0,steer:0,lift:0} satisfies ForkInput;
+  if(!stage)return;
+  if(stage.crew==='toilet'){if(!this.state.hands&&scene.driving&&!scene.crewDriving&&!scene.claimed.length)void scene.crewDrive();return;}
+  this.crank();this.hands();
+ }
+ private crank(){const scene=this.scene!,next=nextOff(this.state,scene.claimed.filter(id=>tasksNow(this.state).some(t=>t.id===id)));if(!next)return;if(next.yours)this.mine.add(next.task.id);scene.begin(next.task,next.yours);this.render();}
+ private hands(){
+  const scene=this.scene!,h=scene.you,key=h?h.kind+h.label+(h.press===null?'':'!'):'';scene.hand=this.stick.read();if(key!==this.holding){this.holding=key;this.stick.clear();this.render();}
+  const down=!!h&&h.press!==null&&scene.hand.spray;if(down!==this.held){this.held=down;this.quiet();if(down){const id={TIGHTEN:'kit.ratchet',CONNECT:'kit.cable_reel','PULL TIGHT':'kit.strap_pull'}[h!.verb];if(id)this.working=this.audio.startYardLoop(id as never,{volume:.5,rate:h!.verb==='TIGHTEN'?1.25:1,fadeIn:.04});}}
+  if(!h)return;const info=this.root.querySelector<HTMLElement>('.sp-info'),b=this.root.querySelector<HTMLElement>('.sp-spray');if(b)b.style.setProperty('--fill',Math.round((h.press??0)*100)+'%');if(!info)return;
+  const f=h.fit,[big,small]=h.press!==null?[Math.round(h.press*100)+'%',h.press<1?'keep holding':'done']:[f.on?'STOP THERE':f.off<9.95?f.off.toFixed(1)+' m':Math.round(f.off)+' m',f.on?'you’re on it':f.off<1.3?f.turn>.6?'square it up':'nearly there':'follow the arrow'];
+  if(info.dataset.v!==big+small){info.dataset.v=big+small;info.querySelector('b')!.textContent=big;info.querySelector('small')!.textContent=small;info.classList.toggle('ok',f.on);}
+ }
+ // ---- what happened ----------------------------------------------------------
+ private event(e:SceneEvent){
+  const scene=this.scene!,h=scene.you,s=this.state;
+  if(e==='yours'&&h){const told=h.kind+h.verb;this.tell(this.toldFor===told?'':HOW[h.kind]);this.toldFor=told;this.audio.play('select');}
+  else if(e==='hold'&&h)this.tell(HOLD[h.verb]??'');
+  else if(e==='bang'){this.tell('Bang on the tape.');}
+  else if(e==='down')this.tell('That’ll do. Squared up.');
+  else if(e==='tight'){this.quiet();this.held=false;}
+  else if(e==='door')this.sound('kit.sliding_door',.35,1.35);
+  else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell('Got it. Keep it low and take it steady, they’re tall.');}
+  else if(e==='rocking')this.tell('Whoa, it’s rocking! Ease off.');
+  else if(e==='over'){this.state={...s,over:s.over+1};this.sound('kit.barrier_1',.9,.6);this.tell('Over it goes! Back up so the crew can stand it up.');this.said='Well, that’s one way to empty it.';}
+  else if(e==='clear')this.tell('Back right off so the crew can get to it.');
+  else if(e==='upright')this.tell('Back on its feet. Go and pick it up again.');
+  else if(e==='knock'){this.state={...s,knocks:s.knocks+1};if(scene.driving){this.sound('kit.flight_case_1',.5,.8);if((this.state.knocks-1)%3===0)this.say('gaffer.reaction.forklift_not_bumper');this.tell(scene.motion.bump==='crew'?'Mind the crew!':scene.motion.bump?'That’s '+scene.motion.bump+'.':'Mind out!');}else{this.sound('kit.barrier_2',.35);this.tell('Mind out! Steady with it.');}}
+  saveToilets(this.state);this.render();
+ }
+ private drop(u:Unit,d:Drop,byHand:boolean){
+  this.sound('machine.forks_out',.8);
+  const text={bang:'Dead on. Look at that!',near:'That’ll do. Back out and the crew will square it up.',backwards:'Door’s facing the wrong way! Nobody wants to queue round the back. Back out, the crew will turn it.','wrong-mark':u.kind==='access'?'That’s the big accessible one. It goes on the mark with the A.':'That mark’s for a '+({wc:'toilet',access:'big accessible one',urinal:'urinal'}[d.mark?.kind??'wc'])+'. Pick it back up.',loose:'Not on a mark yet. Pick it back up and have another go.'}[d.result];
+  if(byHand||d.result==='backwards')this.tell(text);const was=this.state.stage;this.state=setDown(this.state,u,d,byHand);if(d.result==='bang'&&byHand)this.audio.play('complete');else this.audio.play(d.mark&&d.result!=='wrong-mark'?'place':'invalid');
+  saveToilets(this.state);this.scene!.sync(this.state);if(this.state.stage!==was)this.arrive();this.render();
+ }
+ private landed(id:string){
+  const was=this.state.stage,byHand=this.mine.delete(id);if(was==='blocks')this.sound('kit.rubber_ramp',byHand?.7:.25);else if(was==='panels')this.sound('kit.barrier_1',byHand?.6:.2);else if(was==='cloth')this.sound('kit.curtain_slide',byHand?.5:.2);else this.audio.play('place');
+  this.state=finishTask(this.state,id,byHand);saveToilets(this.state);this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();if(this.state.stage===COMPLETE)this.audio.play('complete');}this.render();
+ }
+ // ---- buttons ----------------------------------------------------------------
+ private lever(act:string){
+  const scene=this.scene;if(!scene?.driving)return;if(act==='horn')scene.fork.horn();
+  else if(act==='creep'){this.pad.creep=!this.pad.creep;this.root.querySelector('[data-pt=creep]')!.setAttribute('aria-pressed',String(this.pad.creep));this.audio.play('click');}
+  else if(act==='view'){scene.view=VIEWS[(VIEWS.indexOf(scene.view)+1)%VIEWS.length];this.pad.resetLook();this.audio.play('click');this.render();}
+ }
+ private swap(hands:boolean){this.state={...this.state,hands};saveToilets(this.state);this.audio.play('click');this.tell(hands?'Right, it’s yours.':'The crew have got it. Sit back.');this.scene!.setHands(hands);if(!hands)this.mine.clear();this.render();}
+ private act(action:string,id:string){
+  if(action==='exit'){saveToilets(this.state);this.options.onExit();return;}const scene=this.scene;if(!scene)return;
+  if(action==='overview'){scene.setOverview(!scene.isOverview);this.pad.clear();this.render();return;}
+  if(action==='view'){this.lever('view');return;}
+  if(action==='start'){const n=Number(id);if(!isOpen(this.state,n))return;const same=this.state.stage===CHOOSE&&this.state.shift===n;this.audio.play('click');this.state=startShift(this.state,n);saveToilets(this.state);if(same){scene.sync(this.state);this.arrive();this.render();}else{this.close();this.render();void this.open();}return;}
+  if(action==='menu'||action==='restart'){if(action==='restart'&&!confirm('Start this shift again from the beginning?'))return;this.state=action==='menu'?initialToilets(this.state,this.state.shift):startShift(this.state,this.state.shift);saveToilets(this.state);this.close();this.render();void this.open();return;}
+  if(action==='hands'){this.swap(id==='on');return;}
+  if(action==='crew'){this.audio.play('click');if(scene.driving){this.tell('The toilet crew have got this one.');void scene.crewDrive();}else if(scene.you){scene.letCrew();this.mine.clear();this.tell('The crew have got this one.');}this.render();return;}
+  if(action==='take'){const t=freeTask(this.state,scene.claimed);if(!t)return;this.mine.add(t.id);scene.begin(t,true);this.render();}
+ }
+ // ---- picture ----------------------------------------------------------------
+ private render(){
+  const s=this.state,scene=this.scene,stage=stageOf(s),i=stageAt(s.stage),list=tasksNow(s),drive=!!scene?.driving&&!scene.isOverview,you=scene?.you,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},plan=planOf(s);
+  Object.assign(this.root.dataset,{mode:drive?'drive':'foot',stage:s.stage,shift:String(s.shift),done:String(s.done.length),byhand:String(s.byHand),bang:String(s.bang),over:String(s.over),knocks:String(s.knocks),hands:s.hands?you?.kind??'wait':'watch',ready:String(!!scene)});
+  this.root.querySelector<HTMLElement>('.pt-drive')!.hidden=!drive;this.root.querySelector<HTMLElement>('.tc-read')!.hidden=!drive;const look=this.root.querySelector<HTMLElement>('.rv-look')!;look.setAttribute('aria-pressed',String(!!scene?.isOverview));look.hidden=!stage;
+  const at=s.stage===COMPLETE?STAGES.length:Math.max(0,i);put('step',stage?'SHIFT '+s.shift+' · STEP '+(i+1)+' OF '+STAGES.length:s.stage===COMPLETE?'SHIFT '+s.shift+' HANDED OVER':'PICK A SHIFT');this.text('bar').style.width=(at+(stage?s.done.length/Math.max(1,list.length):0))/STAGES.length*100+'%';
+  put('title',stage?.title??(s.stage===COMPLETE?'All yours, ready to go':'Three compounds to build'));put('brief',stage?!s.hands&&stage.tap||stage.brief:s.stage===COMPLETE?plan.units.length+' units in, fence up, water on, cloth tight. The attendant’s got it.':'Bring them in on the forks, then swap boots and fence it off.');put('caption',this.said||stage?.caption||'');put('message',this.message);
+  const off=scene?'':' disabled',box=this.text('controls');let html='',kind='wait';
+  if(s.stage===CHOOSE){kind='choose';html=SHIFTS.map(p=>{const open=isOpen(s,p.n);return '<button class="tc-shift'+(open?'':' shut')+'" data-rv="start" data-id="'+p.n+'"'+(open?off:' disabled')+'>'+drawing(p)+'<span><b>'+p.n+'. '+p.title+(s.finished.includes(p.n)?' ✓':'')+'</b><small>'+(open?p.brief:'Finish shift '+(p.n-1)+' first.')+'</small></span></button>';}).join('');}
+  else if(!stage){kind='end';const next=SHIFTS.find(p=>p.n===s.shift+1);html='<div class="rv-score">'+(s.byHand||s.knocks||s.over?'<span><b>'+s.byHand+'</b>done by you</span><span><b>'+s.bang+'</b>you set dead on</span><span><b>'+s.knocks+'</b>knocks</span><span><b>'+s.over+'</b>tipped over</span>':'<span><b>'+plan.units.length+'</b>placed by the crew</span>')+'</div>'+(next?'<button class="rv-main" data-rv="start" data-id="'+next.n+'"'+off+'>Shift '+next.n+': '+next.title+'</button>':'<button class="rv-main" data-rv="exit">Back to the Workshop</button>')+'<button data-rv="menu"'+off+'>Pick a shift</button>';}
+  else if(stage.crew==='toilet'){kind='drive';html='<div class="rv-count"><b>'+(s.stage==='place'?s.done.length:list.length)+'</b> / '+(s.stage==='place'?list.length:list.length)+'</div><button data-rv="view"'+off+'>'+VIEW_NAME[scene?.view??'chase']+'</button>'+(s.hands?'<button data-rv="crew"'+(scene?.crewDriving?' disabled':off)+'>Let the crew do it</button>':'<button data-rv="hands" data-id="on"'+off+'>I’ll drive</button>');}
+  else if(s.hands&&you){kind='hands';html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(you.verb&&you.press!==null?'<button class="sp-spray" type="button" aria-label="Hold: '+you.verb.toLowerCase()+'">'+you.verb+'</button>':'<span class="sp-what">'+you.label+'</span>')+'<button data-rv="crew">Let the crew do it</button></div></div>';}
+  else if(s.hands){const claimed=scene?.claimed??[],free=freeTask(s,claimed),yours=claimed.some(id=>this.mine.has(id));html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE UP':'CREW ON IT')+'</b><small>'+(yours?'on your way to it':list.length-s.done.length+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take the next one yourself':'Stand by')+'</button><button data-rv="hands" data-id="off"'+off+'>Just watch</button>';}
+  else html='<div class="rv-next"><b class="small">CREW ON IT</b><small>'+(list.length-s.done.length)+' still to go</small></div><button data-rv="hands" data-id="on" class="sp-on"'+off+'>Hands on: I’ll do it</button>';
+  if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=kind;
+ }
+ destroy(){this.dead=true;this.quiet();this.pad.clear();this.ac.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+}

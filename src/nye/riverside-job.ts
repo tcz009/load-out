@@ -1,5 +1,6 @@
 import {ChapterVoice} from '../game/chapter-voice';
 import {PYRO_GAFFER_CUES,type AudioEngine} from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {NyeFinaleAudio} from './nye-finale-audio';
 import {STAGES,stageTasks,vanFor,type Kit} from './riverside-plan';
@@ -16,14 +17,14 @@ const LINE=(id:string)=>'gaffer.pyro.'+id;
 const words=(id:string)=>PYRO_GAFFER_CUES.find(c=>c.event===LINE(id))?.caption??'';
 type Call={cue:number;said:number|null;asked:number};
 export class RiversideJob{
- readonly root=document.createElement('section');private readonly voice:ChapterVoice;private readonly finale:NyeFinaleAudio;private scene?:RiversideScene;private state=loadRiverside();
+ readonly root=document.createElement('section');private readonly voice:ChapterVoice;private readonly chat:CrewChat<'riverside'>;private readonly finale:NyeFinaleAudio;private scene?:RiversideScene;private state=loadRiverside();
  private readonly ac=new AbortController();private readonly byHand=new Set<string>();private marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private message='';private said='';private last=0;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job';this.root.dataset.testid='riverside-job';
   this.root.innerHTML='<header class="vt-head"><div><small>NEW YEAR’S EVE · RIVERSIDE</small><h2>Pyro Crew &amp; lights</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole site</button></div><aside class="vt-panel rv-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');
   // The line on screen is always shown, so the shared subtitle has nothing to add.
-  this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});this.finale=new NyeFinaleAudio(audio);
+  this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});this.chat=new CrewChat(audio,'riverside');this.finale=new NyeFinaleAudio(audio);
   const on={signal:this.ac.signal};
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)void this.act(b.dataset.rv!,b.dataset.id??'');},on);
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();options.onExit();}else if(this.call&&/^[1-5]$/.test(e.key))void this.act('cue',String(+e.key-1));},on);
@@ -35,9 +36,14 @@ export class RiversideJob{
  private text(name:string){return this.root.querySelector<HTMLElement>('[data-rv-text="'+name+'"]')!;}
  // ---- Jim ----------------------------------------------------------------
  private say(id:string){this.said=words(id);this.voice.enter(id+':'+(++this.last),LINE(id));}
+ /** The Pyro Crew's own chat, on the kit steps only: never while a line is held, cleared or called. */
+ private chatter(){
+  const id=this.state.stage,moment=id==='mats'?'kit':id==='flames'?'ready':id==='flames-in'?'after':id===COMPLETE?'done':null;
+  if(moment)this.chat.at(moment,()=>this.state.stage===id);
+ }
  /** Something new has started: the line, the sound and, at midnight, the first call. */
  private arrive(after?:string|null){
-  const stage=stageOf(this.state),show=stage?.id==='show';clearTimeout(this.timer);this.call=undefined;
+  this.chatter();const stage=stageOf(this.state),show=stage?.id==='show';clearTimeout(this.timer);this.call=undefined;
   if(stage?.id==='clear'||stage?.called)this.finale.warm();this.finale.setLive(show,show&&after!==undefined);this.options.onShow(show);
   if(stage?.called){if(after)this.say(after);else this.said='Hands on the desk.';this.timer=window.setTimeout(()=>this.callCue(),after?4200:1200);}
   else if(after)this.say(after);else if(stage?.voice)this.say(stage.voice);else this.said=stage?.caption??words('wrap');
@@ -81,7 +87,7 @@ export class RiversideJob{
  }
  private next(which:number,after:string|null){const was=this.state.stage;this.state=pressCue(this.state,which);saveRiverside(this.state);if(this.state.stage!==was){this.scene!.sync(this.state);this.message='';this.arrive(after);}else if(after)this.say(after);this.render();}
  private landed(id:string){const was=this.state.stage;this.state=finishTask(this.state,id,this.byHand.delete(id));saveRiverside(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
- private restart(){this.scene!.destroy();this.scene=undefined;this.state=initialRiverside();saveRiverside(this.state);this.byHand.clear();this.message='';this.voice.reset();clearTimeout(this.timer);this.call=undefined;const loading=sceneLoading(this.view());this.render();void import('./riverside-scene').then(({RiversideScene})=>RiversideScene.create(this.view(),this.state,id=>this.landed(id))).then(s=>{if(this.dead){s.destroy();return;}this.scene=s;s.onFrame=()=>this.frame();loading.remove();this.arrive();this.render();});}
+ private restart(){this.scene!.destroy();this.scene=undefined;this.state=initialRiverside();saveRiverside(this.state);this.byHand.clear();this.message='';this.voice.reset();this.chat.reset();clearTimeout(this.timer);this.call=undefined;const loading=sceneLoading(this.view());this.render();void import('./riverside-scene').then(({RiversideScene})=>RiversideScene.create(this.view(),this.state,id=>this.landed(id))).then(s=>{if(this.dead){s.destroy();return;}this.scene=s;s.onFrame=()=>this.frame();loading.remove();this.arrive();this.render();});}
  // ---- picture ------------------------------------------------------------
  private render(){
   const s=this.state,stage=stageOf(s),i=STAGES.findIndex(x=>x.id===s.stage),done=i<0?STAGES.length:i,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;};
@@ -98,5 +104,5 @@ export class RiversideJob{
   const host=this.root.querySelector('.rv-marks')!,want=this.scene?open:[];for(const [id,b] of this.marks)if(!want.some(t=>t.id===id)){b.remove();this.marks.delete(id);}
   for(const t of want)if(!this.marks.has(t.id)){const b=document.createElement('button');b.dataset.rv='mark';b.dataset.id=t.id;b.textContent=t.label;b.hidden=true;b.className='rv-mark '+t.kit;b.setAttribute('aria-label',NAMES[t.kit].toLowerCase()+' '+t.label+(t.pick==='match'?', '+vanFor(t).id.replace('-',' ')+' van':''));host.append(b);this.marks.set(t.id,b);}
  }
- destroy(){this.dead=true;this.ac.abort();clearTimeout(this.timer);saveRiverside(this.state);this.finale.destroy();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.dead=true;this.chat.destroy();this.ac.abort();clearTimeout(this.timer);saveRiverside(this.state);this.finale.destroy();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

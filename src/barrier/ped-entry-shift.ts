@@ -3,6 +3,7 @@ import {addBox} from '../forklift/forklift-rigs';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import type {KitModelId} from '../truss/kit-bench';
 import type {AudioEngine} from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {markCrew} from '../venues/creative-career';
 import {entranceMotion,CLOSED_ENTRANCE} from '../festival/entrance-motion';
 import {makeMojoCrew} from './mojo-crew-actor';
@@ -65,7 +66,9 @@ export class PedEntryShift{
  private guide=new T.Group();private move:Carry|null=null;private selectedBay:string|null=null;private delivery=0;private delivering=false;
  private issue='';private time=0;private demoElapsed=0;private closeView=false;private dead=false;private lastUI='';
  private dragPointer:number|null=null;private readonly ray=new T.Raycaster();private readonly ground=new T.Plane(new T.Vector3(0,1,0),0);private readonly ghost=new T.Mesh(new T.BoxGeometry(1,.9,.12),new T.MeshBasicMaterial({color:0xb0dcce,wireframe:true,transparent:true,opacity:.82}));
+ private readonly chat:CrewChat<'ped-entry'>;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
+  this.chat=new CrewChat(audio,'ped-entry');
   this.root=document.createElement('section');this.root.className='bc-shift pe-shift';this.root.dataset.pedEntry='specialist';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / PED CREW SPECIALIST</small><h2>Festival Entry Lanes</h2></div><button data-pe="exit">Shifts</button></header><div class="bc-view"><div class="bc-hud"><span>1 CREW · SOLO PED JOB</span><button data-pe="camera" aria-pressed="false">Crew view</button></div></div><div class="bc-challenge"><div class="bc-challenge-actions"></div><p class="bc-challenge-message" role="status" aria-live="polite"></p></div><footer class="bc-footer"><div><small data-pe-counter></small><p data-pe-note></p></div></footer>';
   this.view=this.root.querySelector('.bc-view')!;this.action=this.root.querySelector('.bc-challenge-actions')!;this.counter=this.root.querySelector('[data-pe-counter]')!;this.note=this.root.querySelector('[data-pe-note]')!;this.status=this.root.querySelector('.bc-challenge-message')!;
@@ -135,7 +138,7 @@ export class PedEntryShift{
  }
  private handle(a:PedEntryAction){const result=pedEntryStep(this.state,a);if(result.error){this.issue=result.error;this.audio.play('invalid');this.sync();return;}
   if(a.type==='fit'||a.type==='return'){const piece=PED_ENTRY_DRAWING.find(p=>p.id===a.id)!;this.selectedBay=null;this.issue='';this.move={piece,reverse:a.type==='return',target:result.state,route:carryRoute(piece,a.type==='return'),leg:0,t:0,approach:true};this.audio.play('pickup');this.sync();return;}
-  this.state=result.state;this.issue='';if(a.type==='cancel')this.selectedBay=null;if(a.type==='inspect'){this.demoElapsed=0;for(const actor of this.stewards.actors)actor.root.visible=true;this.audio.requestVoice(['gaffer.barrier.ped_done'],{force:true});}
+  this.state=result.state;this.issue='';if(a.type==='cancel')this.selectedBay=null;if(a.type==='inspect'){this.demoElapsed=0;for(const actor of this.stewards.actors)actor.root.visible=true;this.audio.requestVoice(['gaffer.barrier.ped_done'],{force:true});this.chat.at('guests',()=>this.stewards.actors[0].root.visible);}
   this.audio.play('click');this.sync();
  }
  private solids(skip?:EntryPiece):PedestrianSolid[]{
@@ -195,7 +198,7 @@ export class PedEntryShift{
    }
   }
  }
- private reset(){this.state=initialPedEntry();this.issue='';this.selectedBay=null;this.move=null;this.delivery=0;this.delivering=false;this.demoElapsed=0;this.gatesAngle[0]=this.gatesAngle[1]=0;this.gates.forEach(g=>g.set(CLOSED_ENTRANCE));this.positionStock(SHIP_OFFSET);this.pedestrians.move(this.crew.actors[0].root,CREW_REST,this.solids(),0,true);this.stewards.actors.forEach(a=>a.root.visible=false);this.visitors.forEach(p=>{p.visible=false;p.done=false;p.leg=0;p.actor.root.visible=false;});this.lastUI='';this.dragPointer=null;this.ghost.visible=false;this.sync();}
+ private reset(){this.chat.reset();this.state=initialPedEntry();this.issue='';this.selectedBay=null;this.move=null;this.delivery=0;this.delivering=false;this.demoElapsed=0;this.gatesAngle[0]=this.gatesAngle[1]=0;this.gates.forEach(g=>g.set(CLOSED_ENTRANCE));this.positionStock(SHIP_OFFSET);this.pedestrians.move(this.crew.actors[0].root,CREW_REST,this.solids(),0,true);this.stewards.actors.forEach(a=>a.root.visible=false);this.visitors.forEach(p=>{p.visible=false;p.done=false;p.leg=0;p.actor.root.visible=false;});this.lastUI='';this.dragPointer=null;this.ghost.visible=false;this.sync();}
  private sync(){
   const s=this.state,total=PED_ENTRY_DRAWING.length,next=pedEntryNext(s),ret=pedEntryReturn(s);
   this.root.dataset.phase=this.delivering?'delivery-moving':this.move?'carry':s.phase;this.root.dataset.placed=String(s.installed.length);this.root.dataset.returned=String(s.phase==='strike'||s.phase==='complete'?total-s.installed.length:0);this.root.dataset.gateOpen=s.open.join(',');this.root.dataset.laneCounts=s.admitted.join(',');this.root.dataset.gateArt='articulated-lineup';this.root.dataset.planBay=next?.id??'';this.root.dataset.orientation=s.orientation;
@@ -233,5 +236,5 @@ export class PedEntryShift{
   this.root.dataset.gateAngles=this.gatesAngle.map(a=>a.toFixed(3)).join(',');this.root.dataset.guestVisible=String(this.visitors.filter(p=>p.actor.root.visible).length);this.root.dataset.guestInGate=String(this.visitors.filter(p=>p.actor.root.visible&&Math.abs(p.actor.root.position.z-ENTRY_GATE_Z)<1.15).length);this.root.dataset.moving=String(!!this.move);this.pedestrians.publish(this.root);
   if(this.closeView)this.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
- destroy(){this.dead=true;this.controller.abort();this.observer.disconnect();this.audio.stopVoice();this.crew.dispose();this.stewards.dispose();this.publicCrew.forEach(c=>c.dispose());this.sharedModels.forEach(g=>g.removeFromParent());document.documentElement.style.removeProperty('--bc-caption-offset');const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();this.scene.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.dead=true;this.chat.destroy();this.controller.abort();this.observer.disconnect();this.audio.stopVoice();this.crew.dispose();this.stewards.dispose();this.publicCrew.forEach(c=>c.dispose());this.sharedModels.forEach(g=>g.removeFromParent());document.documentElement.style.removeProperty('--bc-caption-offset');const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();this.scene.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

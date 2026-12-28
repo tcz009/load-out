@@ -7,7 +7,7 @@ export const isCleaner=(p:Person)=>p.role==='Cleaning lead'||p.role==='Cleaning 
  * follow the actual handle so the broom isn't a loose prop. No physics. */
 export function cleaningBroomPose(p:Person,job:ManagerJob|undefined,time:number,reduced=false):BroomPose{
  const patrolSweep=!job&&p.path.length===0&&p.dwell>0&&p.task==='Checking litter round';
- const sweeping=(!!job&&job.status==='on-site'&&job.role==='Cleaning lead')||patrolSweep;
+ const sweeping=p.clean?p.clean.kind==='sweep'&&!p.path.length&&p.dwell>0:(!!job&&job.status==='on-site'&&job.role==='Cleaning lead')||patrolSweep;
  const sweep=reduced?0:Math.sin(time*5.5),walking=!reduced&&p.path.length>0?Math.sin(time*8):0;
  const head:BroomPoint=sweeping?[.33+sweep*.28,.125,.58+.06*(1-Math.abs(sweep))]:[.39,.24+walking*.018,.14+walking*.035];
  const top:BroomPoint=sweeping?[.08+sweep*.07,1.28,.16]:[.39,1.36,.10];
