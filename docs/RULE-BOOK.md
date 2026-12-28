@@ -29,7 +29,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 
 ## Barriers and fencing
 15. **Ped, Met and Heras: one person each. Front of stage: two.**
-16. **Peds after the show:** several crew at once, never one person one at a time. (28 Dec 2026)
+16. **Peds after the show:** five people on it at once, never one person one at a time. (28 Dec 2026)
 17. **Met:** slide it off to the side of the stillage, then carry it in. (27 Dec 2026)
 18. **Heras:** feet, then panels, then clips last, tightened with a four-way podger or a rattle gun. (27 Dec 2026)
 19. **Heras clips come in a bag** with the fence crew. (27 Dec 2026)
@@ -60,6 +60,9 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Ground
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
 
+## Halls and chairs
+39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. (28 Dec 2026)
+
 ## People and sound
 36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
 37. **Voices sound like real Londoners,** never robotic, never American.
@@ -71,6 +74,9 @@ Guesses in the game until answered:
 - Met: turned the right way up beside the stillage, or at the line?
 - How Heras and Chapter 8 arrive, and how Chapter 8 stacks and links.
 - Fork extensions and banding: who does it, and when.
+- Front of stage: is the bolting always done from the stage side with an impact driver, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
+- Chairs: how many to a stack, do they link in rows, and does the rubbish come first?
+- Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
 - Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
 - Riser: how many push it, who calls it, and how it breaks down.
