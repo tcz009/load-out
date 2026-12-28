@@ -12,6 +12,8 @@ export type Roller={
  /** nothing whose underside is above this can be met on the move */tall:number;/** furthest corner from the middle, for a quick no */span:number;
  /** footprint on the move */shape(p:Place,gap:number):Rect;
  /** how far ahead it looks along the way when it steers */reach:number;/** metres over which it slows to a stop */ease:number;
+ /** longest straight run on to the mark, and how much wider than the scissor lift it may line up for it */run?:number;line?:number;
+ /** places it would rather not hang about in, like a walkway: 0 is fine, 1 is only to pass straight over */wary?(p:Place):number;
 };
 /** Move the fixed back axle by one arc: `go` is front wheel travel, `steer` its angle. */
 export function rollBy(p:Place,go:number,steer:number,r:{wheelbase:number;axle:number}):Place{
@@ -26,7 +28,7 @@ const fits=(k:Roller,p:Place,solids:readonly Solid[],gap:number)=>{const r=k.sha
 /** Yields now and then, so a phone can spread the thinking over a few frames.
  * Returns the legs, forward and reverse, or null when there is no way. */
 export function* findWay(k:Roller,from:Place,to:Spot,solids:readonly Solid[],gap=.13):Generator<void,Leg[]|null,void>{
- const STEP=k.step,floor=solids.filter(s=>(s.y0??0)<k.tall),key=(p:Place)=>{const h=((Math.round(p.heading/(Math.PI*2)*HEADS)%HEADS)+HEADS)%HEADS;return (Math.round(p.x/k.cell)+100)*100000+(Math.round(p.z/k.cell)+100)*100+h;};
+ const STEP=k.step,wide=k.line??1,floor=solids.filter(s=>(s.y0??0)<k.tall),key=(p:Place)=>{const h=((Math.round(p.heading/(Math.PI*2)*HEADS)%HEADS)+HEADS)%HEADS;return (Math.round(p.x/k.cell)+100)*100000+(Math.round(p.z/k.cell)+100)*100+h;};
  const f=forward(to.heading),open=new Heap(),best=new Map<number,number>(),closed=new Set<number>();
  const ahead=(p:Place)=>{const e=lineUp(p,to);return Math.hypot(e.across,e.along)*1.02+Math.abs(e.yaw)*.55+Math.min(1.2,Math.abs(e.across))*.6;};
  // Already wedged close to something: allow the gap it has.
@@ -35,10 +37,10 @@ export function* findWay(k:Roller,from:Place,to:Spot,solids:readonly Solid[],gap
  while(open.size){
   const n=open.pop(),id=key(n)*2+(n.gear>0?1:0);if(closed.has(id))continue;closed.add(id);if(++count%30===0)yield;if(count>60000)break;
   // Straight on to the mark, or straight back on to it, from anywhere on its line.
-  const e=lineUp(n,to),run=Math.abs(e.along),easy=Math.min(1,run/1.6);if(run<3.2&&Math.abs(e.across)<.05+.1*easy&&Math.abs(e.yaw)<.06+.12*easy){let ok=true;for(let s=0;s<run&&ok;s+=.2)ok=fits(k,{x:to.x+f.x*s*Math.sign(e.along),z:to.z+f.z*s*Math.sign(e.along),heading:to.heading},floor,Math.min(room,.05));if(ok&&(run>.5||n===start)){end=n;break;}}
+  const e=lineUp(n,to),run=Math.abs(e.along),easy=Math.min(1,run/(1.6*wide));if(run<(k.run??3.2)&&Math.abs(e.across)<.05+.1*easy*wide&&Math.abs(e.yaw)<.06+.12*easy){let ok=true;for(let s=0;s<run&&ok;s+=.2)ok=fits(k,{x:to.x+f.x*s*Math.sign(e.along),z:to.z+f.z*s*Math.sign(e.along),heading:to.heading},floor,Math.min(room,.05));if(ok&&(run>.5||n===start)){end=n;break;}}
   for(const gear of [1,-1] as const)for(const turn of k.turns){
    const m=rollBy(n,gear*STEP,turn,k);if(!fits(k,m,floor,room)||!fits(k,rollBy(n,gear*STEP/2,turn,k),floor,room))continue;
-   const cost=n.cost+STEP*(gear<0?1.7:1)*(1+Math.abs(turn)*.22)+(gear!==n.gear&&n.from?1.1:0)+Math.abs(turn-n.turn)*.12+(fits(k,m,floor,room+.16)?0:.14),kk=key(m)*2+(gear>0?1:0);
+   const cost=n.cost+STEP*(gear<0?1.7:1)*(1+Math.abs(turn)*.22)+(gear!==n.gear&&n.from?1.1+7*(k.wary?.(n)??0):0)+Math.abs(turn-n.turn)*.12+(fits(k,m,floor,room+.16)?0:.14)+(k.wary?.(m)??0)*.35,kk=key(m)*2+(gear>0?1:0);
    if(closed.has(kk)||(best.get(kk)??Infinity)<=cost)continue;best.set(kk,cost);open.push({...m,gear,turn,cost,from:n,rank:cost+LEAN*ahead(m)});
   }
  }

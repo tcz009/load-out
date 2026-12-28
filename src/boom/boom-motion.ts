@@ -13,7 +13,7 @@ export {lineUp,type Spot};
 export type BoomPose={x:number;z:number;heading:number;/** front wheel speed, + forwards */speed:number;/** front wheel angle, + to the machine's right */steer:number;roll:number;/** turntable angle from straight ahead, + to the machine's left */slew:number;raise:number;reach:number;/** the way the basket faces, against the boom, + to the left */turn:number;/** speeds of the basket: round, along the ground and up */round:number;out:number;rise:number;slide:number};
 /** `sway` and `push` move the basket level: + to its own right and + forwards. `reach` slides the boom, + out. */
 export type BoomInput=LiftInput&{sway:number;push:number;reach:number};
-export type BoomEvent={kind:'bump'|'touch'|'landed'|'top'|'limit'|'retract'|'centre'|'higher';id:string;hit:number};
+export type BoomEvent={kind:'bump'|'touch'|'landed'|'top'|'limit'|'centre'|'higher';id:string;hit:number};
 /** Measured from the supplied model. Turntable centre is the origin. */
 export const BOOM={half:1.25,long:1.735,axle:1.2,wheelbase:2.4,wheel:.531,
  /** pins in the turntable's own frame: how far ahead, how high */pin:{r:-.3,y:1.751},lower:1.84,upper:2.503,jib:1.539,
@@ -73,7 +73,7 @@ export class BoomMotion{
  constructor(m:Spot){this.pose=parkedPose(m);}
  /** Folded down over the front: the only time the machine will travel.
   * Real machines differ: some creep with the boom up. GUESS: this one will not. */
- get folded(){const p=this.pose;return p.raise<=.004&&p.reach<=.02&&Math.abs(p.slew)<=.03;}
+ get folded(){const p=this.pose;return p.raise<=1e-4;}
  get stopped(){const p=this.pose;return Math.abs(p.speed)<.02&&this.still;}
  /** The basket is not moving. */
  get still(){const p=this.pose;return Math.abs(p.round)<.03&&Math.abs(p.out)<.03&&Math.abs(p.rise)<.03&&Math.abs(p.slide)<.03;}
@@ -109,11 +109,11 @@ export class BoomMotion{
   if(Math.abs(du)>1e-6||Math.abs(ds)>1e-6){
    const spread=g.ur*du+g.tr*ds;if(spread>0){const k=clamp((BOOM.limit-b.r)/.45,0,1);this.once('limit',k<.12&&spread>.05);du*=k;ds*=k;}else if(spread<-.05)this.once('limit',false);
    const was=p.raise;let raise=clamp(p.raise+du*dt,0,1),reach=clamp(p.reach+ds*dt,0,BOOM.slide);
-   // Folding down: slid in first, round to the front and square, before it comes near the wheels.
+   // Folding down: it slides itself in and squares up, but the player brings it round to the front.
    if(raise<CLEAR&&raise<was){
-    const wide=Math.abs(p.slew)>HOMING,long=reach>.12;if(wide||long){raise=Math.min(was,CLEAR);p.rise=0;this.once(wide?'centre':'retract',true);}
+    const wide=Math.abs(p.slew)>HOMING,long=reach>.12;if(wide||long){raise=Math.min(was,CLEAR);if(wide)p.rise=0;else reach=Math.max(0,reach-BOOM.slideRate*dt);this.once('centre',wide);}
     else{reach=Math.max(0,reach-.35*dt);const wait=Math.abs(p.turn)>.05?CLEAR:Math.abs(p.slew)>.03||reach>.02?CLEAR*.55:0;raise=Math.max(raise,Math.min(was,wait));}
-   }else if(raise>was){this.once('centre',false);this.once('retract',false);}
+   }else if(raise>was)this.once('centre',false);
    if(this.move({...p,raise,reach},all)){p.rise=p.out=p.slide=0;}
    else if(p.raise<=0&&was>0){Object.assign(p,{rise:0,out:0,round:0,slide:0,reach:0,slew:0,turn:0});this.rest=true;this.events.push({kind:'landed',id:'boom',hit:0});}
    else if(p.raise>=1&&was<1){p.rise=0;this.events.push({kind:'top',id:'boom',hit:0});}
