@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {ChangeAssist,RiserPilot,clearRun} from '../src/changeover/changeover-assist';
-import {BAY,MC,PIECES,SHIFTS,SOCKETS,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
+import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
 import {SAVE_KEY,TIP,activeRiser,beginShift,calling,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
 import {MARK,RISER,RiserMotion,markGrade,markMiss,still,type RiserInput} from '../src/changeover/riser-motion';
 import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
@@ -104,10 +104,12 @@ export function crewRun(p:ShiftPlan){
 }
 describe('crew does it',()=>{for(const p of SHIFTS)it(p.name+' from start to finish, on time and without a bump',()=>{const {s,time,bumps}=crewRun(p);expect(s.phase).toBe('result');expect(bumps).toBe(0);s.tally.time=0;expect(score(s).total).toBeGreaterThanOrEqual(97);console.log(p.name,Math.round(time)+' s');});});
 describe('wedged against the cases',()=>{
- it.each([2.3,1.9,1.45])('the crew ease a riser jammed at %s back and still get it on to its marks',z=>{
-  const s=beginShift({stars:[3,3,0],tips:[0,0,0]},3),plan=SHIFTS[2].risersOn[0];for(const i of SHIFTS[2].clear)s.items['clear:'+i.id].at='case';Object.assign(s.risers.old,{...SHIFTS[2].risersOff[0].to,step:'done'});s.phase='on';s.risers[plan.id].step='rolling';
-  const solids=solidsNow(s,plan.id),m=new RiserMotion(still(plan.from.x,z,plan.from.heading),plan.body);
-  for(let i=0;i<40*8;i++)m.step(1/40,{throttle:1,steer:0,side:0},solids);expect(m.speed).toBeLessThan(.05);expect(m.pose.x).toBeGreaterThan(plan.to.x+4);
-  const p=new RiserPilot(plan);for(let i=0;i<40*90&&!p.done&&!p.lost;i++)m.step(1/40,p.next(1/40,m,solids),solids);expect(p.lost).toBe(false);expect(p.done).toBe(true);expect(m.clear(solids)).toBe(true);
+ // Where the browser tests really got stuck: one corner caught on the stack beside the way on by 2 cm, so the way round looked clear and the crew kept shoving.
+ it.each([.0005,.004,.012])('the crew free a riser wedged with a gap of %s m and still get it on to its marks',gap=>{
+  const p3=SHIFTS[2],s=beginShift({stars:[3,3,0],tips:[0,0,0]},3),plan=p3.risersOn[0],stack=p3.blocks[0];for(const i of p3.clear)s.items['clear:'+i.id].at='case';Object.assign(s.risers.old,{...p3.risersOff[0].to,step:'done'});s.phase='on';s.risers[plan.id].step='rolling';
+  const solids=solidsNow(s,plan.id),m=new RiserMotion({...still(stack.x+BLOCK_SIZE.case.hx+plan.body.hz+gap,stack.z-BLOCK_SIZE.case.hz-plan.body.hx+.022,-HALF),castor:-1.17},plan.body),from=m.pose.x;expect(m.clear(solids)).toBe(true);
+  // Straight ahead there is no way through it.
+  for(let i=0;i<40;i++)m.step(1/40,{throttle:1,steer:0,side:0},solids);expect(from-m.pose.x).toBeLessThan(.013);m.halt();m.pose.castor=-1.17;
+  const p=new RiserPilot(plan);let t=0;for(;t<90&&!p.done&&!p.lost;t+=1/40)m.step(1/40,p.next(1/40,m,solids),solids);expect(p.lost).toBe(false);expect(p.done).toBe(true);expect(m.clear(solids)).toBe(true);
  });
 });
