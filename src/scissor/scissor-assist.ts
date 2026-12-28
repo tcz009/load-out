@@ -11,7 +11,8 @@ const ROLLER:Roller={maxSteer:LIFT.maxSteer,wheelbase:LIFT.wheelbase,axle:LIFT.a
 export const findWay=(from:Place,to:Spot,solids:readonly Solid[],gap?:number)=>wayFor(ROLLER,from,to,solids,gap);
 export const findWayNow=(from:Place,to:Spot,solids:readonly Solid[],gap?:number)=>wayNow(ROLLER,from,to,solids,gap);
 export type AssistTask={spot:Spot;hand:LampHand|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:{x:number;z:number;blocked:boolean;/** seconds before they set off again */wait?:number;ahead(d:number):{x:number;z:number}}|null};
-export type AssistOut={input:LiftInput;swing:{pan:number;tilt:number};clamp:boolean;thinking:boolean;lost:boolean};
+/** What the crew are on: one of these is one "next move". */export type Doing='drive'|'up'|'lamp'|'down'|'home';
+export type AssistOut={doing:Doing;input:LiftInput;swing:{pan:number;tilt:number};clamp:boolean;thinking:boolean;lost:boolean};
 /** The bay is as good nose in as nose out. */
 export const turned=(m:Spot):Spot=>({x:m.x,z:m.z,heading:m.heading+Math.PI});
 /** Does one task from start to finish: lower, drive, line up, raise, point, clamp, lower. */
@@ -19,11 +20,11 @@ export class ScissorAssist{
  private think:ReturnType<typeof findWay>|null=null;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;
  private drop(){this.think=null;this.way=null;}
  next(dt:number,m:ScissorMotion,t:AssistTask):AssistOut{
-  const out:AssistOut={input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,home=!t.hand,spot=home&&Math.abs(lineUp(p,t.spot).yaw)>Math.PI/2?turned(t.spot):t.spot,e=lineUp(p,spot),there=Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.7);
-  if(!there&&!m.lowered){out.input.lift=-1;return out;}
+  const out:AssistOut={doing:'drive',input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,home=!t.hand,spot=home&&Math.abs(lineUp(p,t.spot).yaw)>Math.PI/2?turned(t.spot):t.spot,e=lineUp(p,spot),there=Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.7);
+  if(!there&&!m.lowered){out.doing='down';out.input.lift=-1;return out;}
   if(there&&m.stopped||there&&!m.lowered){this.drop();
-   if(!t.hand){if(!m.lowered)out.input.lift=-1;return out;}
-   const l=t.hand.lamp,side=reachSide(p.floor,l),gap=l.y-REACH.best-p.floor;if(side||Math.abs(gap)>.07){out.input.lift=Math.max(-1,Math.min(1,gap*2.6));if(Math.abs(gap)<.07)out.input.lift=0;if(side)return out;}
+   if(!t.hand){out.doing=m.lowered?'home':'down';if(!m.lowered)out.input.lift=-1;return out;}
+   const l=t.hand.lamp,side=reachSide(p.floor,l),gap=l.y-REACH.best-p.floor;out.doing=side?'up':'lamp';if(side||Math.abs(gap)>.07){out.input.lift=Math.max(-1,Math.min(1,gap*2.6));if(Math.abs(gap)<.07)out.input.lift=0;if(side)return out;}
    if(Math.abs(p.rise)>.02)return out;const want=aimAt(l),dp=want.pan-t.hand.want.pan,dt2=want.tilt-t.hand.want.tilt,lim=.24*dt,near=t.hand.miss;
    out.swing={pan:Math.max(-lim,Math.min(lim,dp)),tilt:Math.max(-lim,Math.min(lim,dt2))};out.clamp=near<t.shift.spot*.7||t.hand.clamp>0&&near<t.shift.ring;return out;
   }

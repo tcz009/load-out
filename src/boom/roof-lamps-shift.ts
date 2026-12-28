@@ -4,7 +4,8 @@ import {JobQuality} from '../render/job-quality';
 import {ChapterVoice} from '../game/chapter-voice';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk,wrists} from '../barrier/section-carry';
-import {DRIVE_PAD,DriveControls,placeSoundPanel} from '../plant/drive-controls';
+import {DriveControls,placeSoundPanel} from '../plant/drive-controls';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {paintedGeometry,paintedMaterial} from '../plant/fuse';
 import {LampHand,type Aim} from '../plant/lamp-focus';
@@ -31,7 +32,7 @@ function hides(e:{x:number;z:number},b:{x:number;z:number},s:1|-1){for(const u o
 const STILL:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0};
 export class RoofLampsShift{
  readonly root:HTMLElement;
- private save:RoofSave;private motion=new BoomMotion(BAY);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:BoomAssist|null=null;private assistOn=false;
+ private save:RoofSave;private motion=new BoomMotion(BAY);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:BoomAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.1,220);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:RoofVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private crewPaint=paintedMaterial(.78,0);
  private input:BoomInput=STILL;private holding=false;private pointers=new Set<number>();private seated=false;/** 0 to 1 through the job in hand */private held=0;private tick=0;private lastTurn=-1;private lastAct='';
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;
@@ -44,13 +45,13 @@ export class RoofLampsShift{
   this.root=document.createElement('section');this.root.className='bc-shift pit-team roof-lamps';this.root.dataset.job='roof-lamps';
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>FESTIVAL ROOF · CHERRY PICKER</small><h2>Roof Lamps</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Site'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
-   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+DRIVE_PAD
+   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
    +'<button type="button" class="sl-clamp" data-sl="clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b></b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
   q('.pt-stick').setAttribute('aria-label','Drive and steer. With the basket up it moves the basket, and at a lamp it nudges the lamp. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-lift').setAttribute('aria-label','Basket lever. Slide up to raise, down to lower; further is faster');q('[data-pt-hold=up]').setAttribute('aria-label','Raise basket');q('[data-pt-hold=down]').setAttribute('aria-label','Lower basket');q('.pt-trim').setAttribute('aria-label','Boom reach');
   // The two mast buttons of the shared pad slide the boom here.
   for(const [k,sign,name,label] of [['tilt-back','⇤','BOOM IN','Slide the boom in'],['tilt-forward','⇥','BOOM OUT','Slide the boom out']] as const){const b=q('[data-pt-hold='+k+']');b.setAttribute('aria-label',label);b.firstChild!.textContent=sign;b.querySelector('small')!.firstChild!.textContent=name;}
-  q('[data-pt=assist]').firstChild!.textContent='Crew does it';
+  
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('roof-lamps',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new RoofVenue(this.scene,art);this.scene.add(rig.root);
   for(const a of [this.crosserActor,this.guideActor])this.scene.add(a.root);
@@ -85,12 +86,12 @@ export class RoofLampsShift{
  private get act():Act{return this.shift.acts[this.save.act];}
  private keep(){try{this.save.pose=this.motion.save().pose;localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch{/* storage full or private: play on */}}
  private letGo(){this.holding=false;this.pointers.clear();}
- private manual(){if(this.assistOn){this.assistOn=false;this.assist=null;this.say('You have the controls.',2);this.hud();}}
+ private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the controls.',2);this.hud();}}
  private say(t:string,s=3.2){this.note=t;this.noteTime=s;}
  private yard(id:Parameters<AudioEngine['playYard']>[0],volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  this.motion.restore(this.save);this.motion.face=Math.PI;this.solids=solidsOf(this.shift);this.venue.show([]);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.assistOn=false;this.finale=-1;this.seated=false;this.held=0;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.lit.clear();this.cut=true;this.close=0;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.sky=this.dusk();
+  this.motion.restore(this.save);this.motion.face=Math.PI;this.solids=solidsOf(this.shift);this.venue.show([]);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.turn.off();this.finale=-1;this.seated=false;this.held=0;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.lit.clear();this.cut=true;this.close=0;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.sky=this.dusk();
   // A save made standing in something that has since moved goes back to the bay.
   if(this.active&&!this.motion.clear(this.solids))this.motion=new BoomMotion(BAY);
   const g=this.post;this.guideActor.root.position.set(g.x,0,g.z);if(this.save.phase==='result'){this.finale=99;this.sky=1;}
@@ -111,7 +112,7 @@ export class RoofLampsShift{
   if(k==='view'){this.viewMode=VIEWS[(VIEWS.indexOf(this.viewMode)+1)%3];this.cut=true;this.controls.resetLook();this.say(this.viewMode==='chase'?'Following the machine':this.viewMode==='basket'?'From the basket':'From above',1.4);}
   if(k==='creep')this.controls.creep=!this.controls.creep;
   if(k==='horn')this.yard('machine.van_horn',.6,1.2);
-  if(k==='assist'){this.assistOn=!this.assistOn;this.assist=null;this.controls.clear();this.letGo();}
+  if(this.turn.press(k)){this.assist=null;this.controls.clear();this.letGo();}
   this.hud();
  }
  // ---- Play -----------------------------------------------------------------
@@ -126,8 +127,8 @@ export class RoofLampsShift{
   if(near!==this.seated){this.seated=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(near)this.audio.play('place');else{this.letGo();this.held=0;}this.hud();}
   const raw=this.controls.read(),down=this.motion.folded,aiming=this.seated&&this.act==='clamp';let input:BoomInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep,sway:raw.steer,push:raw.throttle,reach:-(raw.tilt??0)},hold=this.holding||this.pointers.size>0;
   if(this.assistOn){
-   this.assist??=new BoomAssist();const a=this.assist.next(dt,this.motion,{park:this.park,lamp,hand:this.hand,act:lamp?this.act:null,shift:this.shift,solids:[...this.solids,guideSolid(this.post)],crosser:this.crosser});input=a.input;hold=a.hold;this.hand?.swing(a.swing.pan,a.swing.tilt);if(a.stay&&this.crosser&&this.crosser.wait>0)this.crosser.wait=Math.max(this.crosser.wait,.3);
-   if(a.lost){this.assistOn=false;this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}
+   this.assist??=new BoomAssist();const a=this.assist.next(dt,this.motion,{park:this.park,lamp,hand:this.hand,act:lamp?this.act:null,shift:this.shift,solids:[...this.solids,guideSolid(this.post)],crosser:this.crosser});if(this.turn.over(a.doing+this.save.done+(a.doing==='lamp'?this.act:''))){this.assist=null;input=STILL;hold=false;this.hud();}else{input=a.input;hold=a.hold;this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.stay&&this.crosser&&this.crosser.wait>0)this.crosser.wait=Math.max(this.crosser.wait,.3);
+   if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}
   }else if(aiming&&this.hand){
    // Pointing the lamp, the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
    const look=this.controls.look,fov=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
@@ -169,7 +170,7 @@ export class RoofLampsShift{
   if(id.startsWith('case'))this.voice.react(['gaffer.reaction.cases']);else if(up)this.voice.react(['gaffer.reaction.watch_kit']);
  }
  private finish(){
-  const r=score(this.shift,this.save.misses,this.save.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.assistOn=false;this.assist=null;this.finale=0;this.controls.clear();this.rig.quiet();this.setPhase('result');
+  const r=score(this.shift,this.save.misses,this.save.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.turn.off();this.assist=null;this.finale=0;this.controls.clear();this.rig.quiet();this.setPhase('result');
   this.audio.setMusicCue('menu');this.audio.setAmbience('venue.festival',{fade:1.2});this.yard('kit.butterfly_latch',.6);this.voice.enter('finale','gaffer.v3.room.preview');
  }
  // ---- What the player is told ----------------------------------------------
@@ -202,7 +203,7 @@ export class RoofLampsShift{
  private hud(){
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;d.phase=this.save.phase;d.shift=String(this.save.shift);d.driving=String(this.active);d.assist=String(this.assistOn);d.focus=String(this.seated);d.up=String(!this.motion.folded);d.sound=this.soundOpen?'open':'';d.view=this.viewMode;d.done=String(this.save.done);d.act=this.lamp?this.act:'';
   q('.pt-drive').hidden=!this.active;const b=q('.sl-clamp');b.hidden=!this.seated||!this.active;if(this.lastAct!==d.act){this.lastAct=d.act;if(this.lamp){b.querySelector('b')!.textContent=ACTS[this.act].label;b.setAttribute('aria-label','Hold to '+ACTS[this.act].label.toLowerCase());}}
-  q('[data-pt=view]').hidden=!this.active;for(const [k,on] of [['creep',this.controls.creep],['assist',this.assistOn]] as const)q('.pt-mid [data-pt='+k+']').setAttribute('aria-pressed',String(on));
+  q('[data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);
   q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.finale>CARD_AT;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?this.save.phase:'';if(!show)return;
   const s=this.shift;
@@ -273,7 +274,7 @@ export class RoofLampsShift{
   a.pose(0,false,0,w.mix,.95,{hands});
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
   this.rig.sync(total,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);

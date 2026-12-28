@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 423 assets (40 planned slots + 383 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 424 assets (40 planned slots + 384 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 423 assets (40 planned slots + 383 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 82 | 11 | 71 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 83 | 11 | 72 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 324 | 0 | 35 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 325 | 0 | 36 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 31 | 0 | 16 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*82 assets · 11 planned slots · 71 optional upgrades of shipped assets.*
+*83 assets · 11 planned slots · 72 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 

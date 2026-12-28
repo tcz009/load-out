@@ -20,7 +20,8 @@ function levers(p:BoomPose,out:number,round:number,up:number):Partial<BoomInput>
  const way=p.heading+p.slew,b=basketOf(p),x=Math.sin(way)*out+Math.cos(way)*round,z=Math.cos(way)*out-Math.sin(way)*round,fx=Math.sin(b.heading),fz=Math.cos(b.heading);return {push:x*fx+z*fz,sway:-x*fz+z*fx,lift:up};
 }
 export type AssistTask={park:Park|null;lamp:Lamp|null;hand:LampHand|null;act:Act|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:Crosser|null};
-export type AssistOut={input:BoomInput;swing:{pan:number;tilt:number};hold:boolean;thinking:boolean;lost:boolean;/** whoever is crossing is asked to wait where they are */stay:boolean};
+/** What the crew are on: one of these is one "next move". */export type Doing='drive'|'up'|'lamp'|'down'|'home';
+export type AssistOut={doing:Doing;input:BoomInput;swing:{pan:number;tilt:number};hold:boolean;thinking:boolean;lost:boolean;/** whoever is crossing is asked to wait where they are */stay:boolean};
 /** How far under its place the basket travels, so nobody's hard hat meets the roof. */
 const UNDER=.6;
 /** How many things the plain box round the folded machine lies on. */
@@ -31,11 +32,11 @@ export class BoomAssist{
  /** `rough` above 1 settles for less exact places: for hands that see a little late */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
-  const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:false},p=m.pose,home=!t.park,base:Spot=t.park??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
+  const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={doing:'drive',input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:false},p=m.pose,home=!t.park,base:Spot=t.park??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
   const want=t.lamp?boomFor(p,t.lamp):null,good=!!t.lamp&&seat(p,t.lamp).ok,there=this.parkedOk(p,spot,home)||!!t.lamp&&!m.folded&&!!want||good;
-  if(!there||home){if(!m.folded){out.input={...zero,...this.fold(p)};return out;}}
+  if(!there||home){if(!m.folded){out.doing='down';out.input={...zero,...this.fold(p)};return out;}}
   if(there&&m.stopped||there&&!m.folded){
-   if(home)return out;this.think=this.way=null;if(!want){this.lost=out.lost=true;return out;}
+   out.doing=home?'home':good?'lamp':'up';if(home)return out;this.think=this.way=null;if(!want){this.lost=out.lost=true;return out;}
    const key='lamp'+t.lamp!.id;if(this.for!==key){this.for=key;this.stage=good?'up':'in';}
    const near=this.reach(p,want);if(near){out.input={...zero,...near};if(!good)return out;}
    if(!m.still||!good||!t.act)return out;if(t.act!=='clamp'){out.hold=true;return out;}
