@@ -1,7 +1,9 @@
 """Changeover and hoist kit: rolling riser, access steps, deck trolley, stage fan, impact driver,
 marking tape, warning tape, tall ballast block, mesh crowd barrier, running order board,
 show drone (crowd and close-up versions), the see-through LED mesh panels, riser skirt,
-lighting cart, green Heras cloth, a crew phone and grey event matting (loose, palleted, laid).
+lighting cart, green Heras cloth, a crew phone grey event matting (loose, palleted, laid)
+and a pallet bander: hand tool, strapping trolley, one strap loop and a snipped offcut;
+and slip-on fork extensions for the F25 (as fitted, and stored on two bearers).
 Run: blender -b -t 3 -P scripts/bake-changeover-kit.py [-- riser steps ... ] [--pictures DIR]
 Original designs for the game. No maker, company, event or serial number is copied or written on anything.
 
@@ -30,7 +32,7 @@ SWATCH={
  'ply':('a98a63',0,.8),'tread':('26272a',0,.92),'green':('49e23c',0,.6),'case':('1c1f23',.1,.55),'shell':('d9dcdc',.1,.42),
  'paint':('1b1c20',.3,.45),'graphite':('2c3036',.05,.5),'cream':('e4dcc6',0,.48),'grip':('15171a',0,.88),'amber':('ff9b21',0,.35),
  'red':('c2202b',0,.42),'grey':('9ba1a6',0,.42),'card':('b08a5c',0,.88),'yellow':('f7cf12',0,.5),'orange':('f07a1c',0,.45),
- 'carbon':('34383d',.35,.42),'white':('eceeee',0,.5),'copper':('b06a3a',.9,.35),'board':('5a4230',0,.7),'cloth':('101113',0,.93),'hem':('0f2a20',0,.9),'phone':('22303c',.35,.32),'lens':('05070b',.2,.08),'concrete':('8f908c',0,.94),'matlight':('b9bfc3',0,.62),'matrib':('a3aab0',0,.66),'timber':('b08d62',0,.86),'timberdark':('8f6f4a',0,.9),
+ 'carbon':('34383d',.35,.42),'white':('eceeee',0,.5),'copper':('b06a3a',.9,.35),'board':('5a4230',0,.7),'cloth':('101113',0,.93),'hem':('0f2a20',0,.9),'phone':('22303c',.35,.32),'lens':('05070b',.2,.08),'concrete':('8f908c',0,.94),'matlight':('b9bfc3',0,.62),'matrib':('a3aab0',0,.66),'timber':('b08d62',0,.86),'timberdark':('8f6f4a',0,.9),'strap':('17181b',0,.5),'sleevepaint':('d8960f',0,.52),
 }
 hexrgb=lambda h:[int(h[i:i+2],16)/255 for i in (0,2,4)]
 rng=np.random.default_rng(1228)
@@ -55,7 +57,17 @@ def concrete_tile(h,w):
  for _ in range(150):
   y,x=rng.integers(1,h-2),rng.integers(1,w-2);v[y,x]-=.17;v[y+1,x]+=.03
  return np.stack([v,v*.997,v*.97],-1)
-TILE={'deck':(deck_tile,112,256),'cast':(concrete_tile,224,256)}
+def sleeve_tile(h,w):
+ """Painted steel fork sleeve, unrolled: heel to tip across, round the section upwards (top face in the middle).
+ Gives colour plus roughness and metal, so bare patches shine."""
+ y=(np.mgrid[0:h,0:w][0]+.5)/h;x=(np.mgrid[0:h,0:w][1]+.5)/w;top=np.exp(-((y-.5)/.10)**4);under=np.exp(-((np.minimum(y,1-y))/.10)**4);edge=sum(np.exp(-((y-e)/.012)**2) for e in (.137,.363,.637,.863))
+ n=.55*noise(h,w,14)+.45*noise(h,w,44);k=n+.17*top+.20*under+.22*edge+.42*np.clip((x-.72)/.28,0,1)**1.5+.10*np.exp(-(x/.02)**2)
+ for _ in range(70):
+  j,i,L=rng.integers(0,h),rng.integers(0,w-12),int(rng.integers(8,60));k[j,i:i+L]+=.16*(top+under+.35)[j,i:i+L]
+ m=np.clip((k-.72)/.10,0,1)[...,None];rust=np.clip(1-np.abs(k-.73)/.05,0,1)[...,None]*.55;v=(.93+.10*(noise(h,w,8)-.5))[...,None]
+ paint=np.array([.86,.60,.10])*v;steel=np.array([.50,.515,.53])*(.86+.28*noise(h,w,60))[...,None];c=paint*(1-m)+steel*m;c=c*(1-rust)+np.array([.36,.21,.12])*rust
+ return np.concatenate([c,.52-.12*m,.82*m],-1)
+TILE={'deck':(deck_tile,112,256),'cast':(concrete_tile,224,256),'sleeve':(sleeve_tile,96,256)}
 
 def solid(name,colour,metal=0,rough=.5,glow=None,strength=1,image=None,alpha=1,glowmap=None):
  m=bpy.data.materials.new(name);m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF']
@@ -78,7 +90,9 @@ class Kit:
    r,c=divmod(i,per);y,x=r*cell,c*cell;h,m,q=SWATCH[n];col[y:y+cell,x:x+cell]=hexrgb(h);mr[y:y+cell,x:x+cell]=(1,q,m);s.uv[n]=((x+cell/2)/W,(y+cell/2)/H)
   s.tiles={};y=rows*cell;full=np.zeros((H,W,3));full[:rows*cell]=mr
   for t in tiles:
-   f,h,w=TILE[t];col[y:y+h,:w]=np.clip(f(h,w),0,1);full[y:y+h,:w]=(1,.93 if t=='cast' else .86,0);s.tiles[t]=(1/W,(y+1)/H,(w-1)/W,(y+h-1)/H);y+=h
+   f,h,w=TILE[t];a=np.clip(f(h,w),0,1);col[y:y+h,:w]=a[...,:3];full[y:y+h,:w]=(1,.93 if t=='cast' else .86,0)
+   if a.shape[2]>3:full[y:y+h,:w,1:]=a[...,3:]
+   s.tiles[t]=(1/W,(y+1)/H,(w-1)/W,(y+h-1)/H);y+=h
   m=bpy.data.materials.new('KitPaint');m.use_nodes=True;t=m.node_tree;p=t.nodes['Principled BSDF']
   a=s.image('colour',col,'sRGB','jpg' if tiles else 'png',t);b=s.image('surface',full[::4,::4] if tiles else full,'Non-Color','png',t)
   t.links.new(a.outputs[0],p.inputs['Base Color']);sep=t.nodes.new('ShaderNodeSeparateColor');t.links.new(b.outputs[0],sep.inputs[0])
@@ -678,13 +692,13 @@ def phone():
 PITCH,LIP,THICK=1.118,.102,.038
 def mat_colour(n,dots,seed):
  """One mat seen from above, n pixels square: blue-grey plastic, light scuffs, dark joint line."""
- q=np.random.default_rng(seed);v=.525+.045*(noise(n,n,3)-.5)+.03*(noise(n,n,14)-.5);yy,xx=np.mgrid[0:n,0:n]/n
+ q=np.random.default_rng(seed);v=.545+.045*(noise(n,n,3)-.5)+.03*(noise(n,n,14)-.5);yy,xx=np.mgrid[0:n,0:n]/n
  for _ in range(34):
   x,y,a,L,w=q.random(),q.random(),q.random()*pi,.03+.16*q.random(),.0012+.0016*q.random();dx,dy=xx-x,yy-y;t=dx*cos(a)+dy*sin(a);d=-dx*sin(a)+dy*cos(a)+(q.random()-.5)*2.5*t*t
   v+=(.055 if q.random()<.72 else -.06)*np.exp(-(d/w)**2)*np.clip(1-np.abs(t)/L,0,1)
  for _ in range(3):
   x,y,a=q.random(),q.random(),q.random()*pi;d=-(xx-x)*sin(a)+(yy-y)*cos(a);v-=.022*np.exp(-(d/.055)**4)*(.5+noise(n,n,24))
- e=np.minimum(np.minimum(xx,1-xx),np.minimum(yy,1-yy));v+=.025*np.exp(-((e-.010)/.004)**2);c=np.stack([v*.97,v*1.0,v*1.035],-1)
+ e=np.minimum(np.minimum(xx,1-xx),np.minimum(yy,1-yy));v+=.025*np.exp(-((e-.010)/.004)**2);c=np.stack([v*.955,v*1.0,v*1.045],-1)
  c*=(1-.72*np.clip(1-e/.0042,0,1))[...,None]
  if dots:
   k=1-.051/PITCH;h=.28/PITCH
@@ -769,9 +783,149 @@ def event_mat_field():
  v=[(x,y,z) for x in (-S,S) for y in (0,THICK) for z in (-S,S)];p.add(v,[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)],'mat',[[(.25,.5)]*4]*4);shade+=[.62]*4
  tint(k.obj(p,'EventMatField',None,weighted=False,smooth=30),shade);k.export()
 
+# Pallet bander. Sizes from public listings: hand tensioner 385 x 62 x 207 mm, dispenser trolley about 1 m
+# high for a 406 mm core. The strap is 32 mm wide to match the straps already on event-mat-pallet.
+def profile(p,outline,width,c,b=0,x=0):
+ """A (z,y) side view given a width along x."""
+ p.prism(outline,width,c,b,Matrix.Translation((x,0,0))@Matrix.Rotation(-pi/2,4,'Y'))
+def sleeve(p,a,b,r,c,n=12):
+ d=Vector(b)-Vector(a);L=d.length;p.lathe(a,d,[(0,0),(0,r*.86),(L*.04,r),(L*.30,r*1.05),(L*.62,r*.98),(L*.92,r*1.08),(L*.98,r),(L,r*.6),(L,0)],c,n)
+def strapping_tool():
+ k=Kit('strapping-tool');r=k.place('StrappingTool');p=Part()
+ # Foot plate, side cheek and housing: the strap slides in from the open left side.
+ profile(p,[(-.120,.002),(.128,.002),(.145,.008),(.145,.010),(-.125,.010),(-.125,.005)],.064,'steel',.001);p.box(0,.001,.01,.050,.002,.200,'iron')
+ p.box(-.0315,.036,.010,.007,.060,.230,'iron',.002)
+ profile(p,[(-.112,.017),(.030,.017),(.036,.026),(.036,.060),(.016,.082),(-.058,.092),(-.106,.082),(-.118,.052)],.054,'graphite',.005)
+ profile(p,[(-.088,.034),(.014,.034),(.014,.056),(-.004,.070),(-.056,.076),(-.088,.066)],.0565,'amber',.002)
+ profile(p,[(.044,.017),(.108,.017),(.114,.026),(.114,.052),(.098,.070),(.056,.070),(.044,.058)],.050,'steel',.004)
+ p.box(0,.036,.040,.030,.030,.012,'iron');p.box(0,.0155,.079,.040,.005,.040,'iron',.001)
+ for z,y in ((-.095,.030),(.026,.030),(.056,.028),(.102,.028)):
+  for s in (-1,1):p.lathe((s*.0245,y,z),(s,0,0),[(0,.0055),(.0045,.0055),(.0055,.0045),(.0055,0)],'galv',6)
+ p.lathe((0,.0265,-.045),(1,0,0),[(-.017,0),(-.017,.0125),(.017,.0125),(.017,0)],'galv',14)
+ p.sweep(fillet([(0,.074,-.080),(0,.108,-.112),(0,.112,-.236)],.022,4),.0105,'iron',8);sleeve(p,(0,.1085,-.134),(0,.1125,-.240),.0165,'rubber')
+ k.obj(p,'Body',r);k.place('Grip',None,r,(0,.111,-.187));k.place('StrapPath',None,r,(0,.0105,0))
+ # Ratchet lever on the left cheek: back and forth winds the strap tight.
+ p=Part();P=(.040,.056,-.045);d=Vector((0,.883,-.469));at=lambda t,x=.044:(x,P[1]+d.y*t,P[2]+d.z*t)
+ teeth=[(P[2]+(.0265 if i%2 else .0225)*cos(2*pi*i/24),P[1]+(.0265 if i%2 else .0225)*sin(2*pi*i/24)) for i in range(24)];profile(p,teeth,.009,'galv',0,.0345)
+ p.lathe((.029,P[1],P[2]),(1,0,0),[(0,.012),(.021,.012),(.023,.009),(.023,0)],'steel',12);p.bar(at(-.012),at(.090),.007,.022,'steel',.002,(0,0,1));p.box(.044,P[1]+.030,P[2]+.006,.010,.012,.016,'iron',.002);sleeve(p,at(.074),at(.172),.0135,'red')
+ lever=k.obj(p,'TensionLever',r,P);k.place('TensionLever_Hold',None,lever,at(.128))
+ # Seal lever: forked round the sealing head, pushed forward and down to crimp.
+ p=Part();P=(0,.058,.079);d=Vector((0,.937,.350));at=lambda t,x=0:(x,P[1]+d.y*t,P[2]+d.z*t)
+ for s in (-1,1):p.bar(at(-.010,s*.0305),at(.066,s*.0305),.007,.020,'steel',.002,(0,0,1));p.lathe((s*.025,P[1],P[2]),(s,0,0),[(0,.011),(.013,.011),(.015,.008),(.015,0)],'galv',10)
+ p.bar(at(.062,-.034),at(.062,.034),.020,.012,'steel',.002,tuple(d));p.tube(at(.060),at(.100),.0080,'iron',8);sleeve(p,at(.074),at(.158),.0135,'rubber')
+ lever=k.obj(p,'SealLever',r,P);k.place('SealLever_Hold',None,lever,at(.118));k.export()
+def strapping_trolley():
+ k=Kit('strapping-trolley');r=k.place('StrappingTrolley');p=Part();X=.205;HY=.355;R=.0135
+ for s in (-1,1):
+  x=s*X;p.sweep(fillet([(x,.014,.250),(x,.014,.10),(x,.105,-.190),(x,.955,-.285),(x,1.000,-.350)],.06,4),R,'paint',9);p.tube((x,.018,.200),(x,HY,0),.0115,'paint',8,caps=False);p.tube((x,HY,-.2175),(x,HY,.012),.0115,'paint',8,caps=False)
+  p.lathe((x-s*.016,HY,0),(s,0,0),[(0,.030),(.030,.030),(.033,.026),(.033,0)],'iron',14);p.box(x,.008,.246,.034,.016,.034,'rubber',.004)
+  sleeve(p,(x,.963,-.297),(x,1.003,-.356),.0185,'rubber',10)
+ p.tube((-X,.014,.232),(X,.014,.232),.0115,'paint',8,caps=False);p.tube((-X,.945,-.284),(X,.945,-.284),.0115,'paint',8,caps=False);p.tube((-.262,.105,-.190),(.262,.105,-.190),.010,'steel',8)
+ p.tube((-X,HY,0),(X,HY,0),.010,'steel',8,caps=False);p.lathe((X+.017,HY,0),(1,0,0),[(0,.016),(.012,.016),(.014,.010),(.014,0)],'steel',6)
+ # Open tool tray on two brackets, big enough to lay the hand tool in.
+ y=.700;z0,z1=-.250,-.020;W=.212;slab(p,-W,W,y,y+.003,z0,z1,'graphite')
+ for a in ((-W,-W+.003,y,y+.062,z0,z1),(W-.003,W,y,y+.062,z0,z1),(-W,W,y,y+.062,z0,z0+.003),(-W,W,y,y+.045,z1-.003,z1)):slab(p,*a,'graphite')
+ for a,b in (((-W,y+.062,z0),(W,y+.062,z0)),((-W,y+.045,z1),(W,y+.045,z1))):p.tube(a,b,.0045,'graphite',6)
+ for s in (-1,1):p.tube((s*X,y+.062,z0),(s*X,y+.053,z1),.0045,'graphite',6);p.bar((s*.190,y-.006,-.258),(s*.190,y-.006,-.040),.014,.012,'iron');p.bar((s*.190,.590,-.244),(s*.190,y-.010,-.080),.010,.012,'iron')
+ # A few loose buckles in the tray.
+ for x,z,a in ((.150,-.060,.3),(.135,-.105,1.2),(.172,-.130,2.1)):p.ring((x,y+.0055,z),(0,1,0),.013,.0022,'galv',8,4)
+ k.obj(p,'Frame',r);k.place('ToolTray',None,r,(0,y+.003,-.135));k.place('Handle',None,r,(0,.983,-.326))
+ # Reel: two spoked cheeks, card core and the wound strap.
+ p=Part();c=(0,HY,0);w=.086;CO=.203;OD=.262
+ p.lathe((0,HY,0),(1,0,0),[(-w,CO-.006),(-w,CO),(w,CO),(w,CO-.006),(-w,CO-.006)],'card',28)
+ q=[];n=5
+ for i in range(n):
+  a=-w+.006+(2*w-.012)*i/n;b=a+(2*w-.012)/n;R0=OD-.004*(i%2);q+=[(a+.0008,CO if i==0 else R0-.004),(a+.0014,R0),(b-.0014,R0),(b-.0008,R0-.004)]
+ q+=[(w-.006,CO)];p.lathe((0,HY,0),(1,0,0),q,'strap',32)
+ for s in (-1,1):
+  x=s*(w+.004);p.ring((x,HY,0),(1,0,0),.285,.0058,'steel',32,5);p.ring((x,HY,0),(1,0,0),CO-.010,.0050,'steel',24,4);p.lathe((x-s*.006,HY,0),(s,0,0),[(0,.0105),(0,.032),(.020,.032),(.022,.026),(.022,.0105)],'steel',14)
+  for i in range(5):a=2*pi*i/5+.3;p.bar((x,HY+.028*sin(a),.028*cos(a)),(x,HY+.284*sin(a),.284*cos(a)),.004,.016,'steel',0,(-0.0,cos(a),-sin(a)))
+ k.obj(p,'Reel',r,c)
+ for n_,s in (('Wheel_L',1),('Wheel_R',-1)):
+  p=Part();p.lathe((s*.238,.105,-.190),(1,0,0),[(-.018,.011),(-.018,.030),(-.010,.034),(-.010,.070),(-.019,.078),(-.019,.098),(-.013,.105),(.013,.105),(.019,.098),(.019,.078),(.010,.070),(.010,.034),(.018,.030),(.018,.011)],['steel','steel','red','red']+['rubber']*5+['red','red','steel','steel'],24);p.lathe((s*.257,.105,-.190),(s,0,0),[(0,.0125),(.008,.0125),(.010,.008),(.010,0)],'galv',8);k.obj(p,n_,r,(s*.238,.105,-.190))
+ # Free end of the strap, off the top of the coil and down to the floor in front.
+ p=Part();ribbon(p,[(HY+OD,.0),(HY+OD-.004,.060),(.590,.150),(.500,.255),(.360,.312),(.200,.330),(.080,.345),(.018,.385),(.0045,.440),(.0035,.520)],0,.016,'strap');k.obj(p,'StrapTail',r,(0,HY+OD,0),smooth=70,weighted=False);k.export()
+def ribbon(p,path,x,half,c,t=.0011,cut=(0,0)):
+ """Flat strap following a (y,z) path; `cut` slants each end."""
+ pts=[Vector((0,y,z)) for y,z in path];n=len(pts);v=[]
+ for i,q in enumerate(pts):
+  d=(pts[min(n-1,i+1)]-pts[max(0,i-1)]).normalized();m=Vector((0,d.z,-d.y));s=cut[0] if i==0 else cut[1] if i==n-1 else 0
+  for h,o in ((-half,t),(half,t),(half,-t),(-half,-t)):b=q+m*o+d*(s*h/half);v.append((x+h,b.y,b.z))
+ f=[(3,2,1,0),tuple(4*(n-1)+j for j in range(4))]
+ for i in range(n-1):
+  for j in range(4):a,b=4*i+j,4*i+(j+1)%4;f.append((a,b,b+4,a+4))
+ p.closed(v,f,c)
+LOOP=dict(top=1.2811,under=.1169,side=.61335)
+def strap_loop():
+ """One tight band round the matting pallet, over the mats and under the top boards. Shape key: Slack."""
+ k=Kit('pallet-strap-loop');r=k.place('PalletStrapLoop');T,U,Z=LOOP['top'],LOOP['under'],LOOP['side'];q=.010;path=[];loose=[]
+ def run(a,b,bow,m):
+  for i in range(m):
+   u=i/m;s=sin(pi*u);y,z=a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u;path.append((y,z));loose.append((y+bow[0]*s,z+bow[1]*s))
+ run((U,-Z+q),(U,Z-q),(-.018,0),6);run((U,Z-q),(U+q,Z),(0,0),1);run((U+q,Z),(T-q,Z),(0,.070),8);run((T-q,Z),(T,Z-q),(0,0),1);run((T,Z-q),(T,-Z+q),(.075,0),8);run((T,-Z+q),(T-q,-Z),(0,0),1);run((T-q,-Z),(U+q,-Z),(0,-.060),8);run((U+q,-Z),(U,-Z+q),(0,0),1)
+ n=len(path);h=.016;t=.0011
+ def skin(P):
+  v=[]
+  for i in range(n):
+   a,b=Vector((0,*path[i-1])),Vector((0,*path[(i+1)%n]));d=(b-a).normalized();m=Vector((0,-d.z,d.y));c=Vector((0,*P[i]))
+   for x,o in ((-h,-t),(h,-t),(h,t),(-h,t)):e=c+m*o;v.append((x,e.y,e.z))
+  return v
+ v=skin(path);p=Part();p.closed(v,[(4*i+j,4*i+(j+1)%4,4*((i+1)%n)+(j+1)%4,4*((i+1)%n)+j) for i in range(n) for j in range(4)],'strap')
+ o=k.obj(p,'Strap',r,smooth=30,weighted=False);o.shape_key_add(name='Basis');s=o.shape_key_add(name='Slack')
+ for i,(a,b,c) in enumerate(skin(loose)):s.data[i].co=(a,-c,b)
+ # Buckle where the pallet's own straps have theirs, with the tail of the strap tucked down behind.
+ p=Part();y0,y1=T-.2011,T-.1411;z=Z+.0012
+ for x in (-.0235,.0235):p.box(x,(y0+y1)/2,z+.0045,.005,y1-y0,.007,'steel',.0012)
+ for y in (y0+.004,(y0+y1)/2,y1-.004):p.box(0,y,z+(.0065 if y==(y0+y1)/2 else .0045),.044,.007,.006,'steel',.0012)
+ ribbon(p,[(y1-.010,z+.0030),(y0+.034,z+.0100),(y0+.004,z+.0095),(y0-.045,z+.0045),(y0-.115,z+.0075)],0,.016,'strap',.0009,(0,.006));k.obj(p,'Buckle',r,(0,(y0+y1)/2,Z));k.export(morph=True)
+def strap_offcut():
+ k=Kit('strap-offcut');r=k.place('StrapOffcut');p=Part();n=14
+ path=[(.0012+.016*max(0,sin(pi*i/n*1.0))**2*(1 if i<9 else .55)+(.030*((i-11)/3)**2 if i>11 else 0),-.21+.42*i/n) for i in range(n+1)];ribbon(p,path,0,.016,'strap',.0011,(.007,-.010));k.obj(p,'Strap',r,smooth=70,weighted=False);k.export()
+
+# Slip-on fork extensions for the F25. Its tine is 1.135 m heel to tip, 84 x 65 mm once spread. Clearances and
+# 5 mm plate follow a published size table (65 mm fork: 70 mm inside height). Local origin of a sleeve is the
+# heel: x middle of the tine, y the TOP of the tine, z the front face of the shank.
+SLEEVE=dict(length=1.775,inner=.046,deep=.070,wall=.005,ear=.112,pinz=-.096,piny=-.038)
+def fork_extensions(stored):
+ k=Kit('fork-extensions'+('-stored' if stored else ''),('sleeve',));r=k.place('ForkExtensions');q=SLEEVE;I,D,W,L=q['inner'],q['deep'],q['wall'],q['length'];p=Part()
+ def ringat(z,half,top,bot,c):return [(0,bot,z),(half-c,bot,z),(half,bot+c,z),(half,top-c,z),(half-c,top,z),(0,top,z),(-half+c,top,z),(-half,top-c,z),(-half,bot+c,z),(-half+c,bot,z)]
+ H=I+W;secs=[(0,H,W,-D-W,.004),(.5,H,W,-D-W,.004),(1.0,H,W,-D-W,.004),(L-.330,H,W,-D-W,.004),(L-.120,H-.004,W,-.046,.004),(L-.022,.040,.003,-.020,.004),(L,.032,-.001,-.014,.003)]
+ rows=[ringat(*s) for s in secs];per=[0]
+ for a,b in zip(rows[0],rows[0][1:]+rows[0][:1]):per.append(per[-1]+math.dist(a,b))
+ per=[t/per[-1] for t in per]
+ for a,b,s,t in zip(rows,rows[1:],secs,secs[1:]):
+  for j in range(10):
+   e=(j+1)%10;p.add([a[j],a[e],b[e],b[j]],[(0,1,2,3)],'sleeve',[[(s[0]/L,per[j]),(s[0]/L,per[j+1]),(t[0]/L,per[j+1]),(t[0]/L,per[j])]])
+ p.add(rows[-1],[tuple(range(10))],'steel')
+ # Open heel: rim, then the tunnel the tine slides into, closed off past the tip.
+ inner=ringat(0,I,0,-D,.0015);deep=ringat(1.150,I,0,-D,.0015)
+ for j in range(10):
+  e=(j+1)%10;p.add([rows[0][j],inner[j],inner[e],rows[0][e]],[(0,1,2,3)],'steel');p.add([inner[j],deep[j],deep[e],inner[e]],[(0,1,2,3)],'iron')
+ p.add(deep,[tuple(range(9,-1,-1))],'hole')
+ # Cheeks that straddle the shank, with the pin holes behind it.
+ for s in (-1,1):
+  p.box(s*(I+W/2),-.038,-q['ear']/2+.001,W,.056,q['ear'],'sleevepaint',.0012)
+  for x in (s*(H+.0003),s*(I-.0003)):p.disc((x,q['piny'],q['pinz']),(1 if x>s*(I+W/2) else -1,0,0),.0088,'hole',12)
+  p.lathe((s*H,q['piny'],q['pinz']),(s,0,0),[(0,.0145),(.004,.0140),(.004,.0088)],'steel',12)
+ p.box(H+.0008,-.034,.200,.0016,.034,.070,'alu',.0005)
+ for z in (.171,.229):p.disc((H+.0017,-.034,z),(1,0,0),.0022,'iron',6)
+ ob=k.obj(p,'Sleeve',None,smooth=30,weighted=False);sleeve_=ob.data;bpy.data.objects.remove(ob)
+ p=Part();o=(0,q['piny'],q['pinz']);e=H+.004
+ p.lathe((-e-.016,*o[1:]),(1,0,0),[(0,0),(0,.0045),(.004,.0070),(2*e+.020,.0070),(2*e+.020,.0125),(2*e+.027,.0125),(2*e+.027,0)],'galv',12)
+ p.ring((e+.024,o[1]-.0125,o[2]),(1,0,0),.017,.0021,'galv',14,5);p.box(-e-.0105,o[1]-.006,o[2],.0045,.030,.0085,'red',.0015)
+ ob=k.obj(p,'Pin',None,o,weighted=False);pin=ob.data;bpy.data.objects.remove(ob)
+ if stored:
+  p=Part()
+  for i,z in enumerate((-.52,.52)):p.box(0,.0375,z+.02*i,.52,.075,.075,'timber',.003);p.box(0,.0372,z+.02*i,.5205,.066,.066,'timberdark')
+  k.obj(p,'Bearers',r,weighted=False)
+ y=(.075 if stored else 0)+D+W
+ for n,x,z in (('L',.115 if stored else .38,-.86 if stored else 0),('R',-.115 if stored else -.38,-.83 if stored else 0)):
+  a=k.place('Sleeve_'+n,sleeve_,r,(x,y,z));k.place('Pin_'+n,pin,a,(x,y+o[1],z+o[2]))
+ k.export()
+
 JOBS={'riser':riser,'steps':steps,'trolley-empty':lambda:trolley(False),'trolley-loaded':lambda:trolley(True),'fan':fan,'driver':driver,'marking':marking,'warning':warning,'ballast':ballast,'barrier':barrier,'board':orderboard,
  'drone':lambda:drone(False),'drone-close':lambda:drone(True),'panel-500':lambda:panel(False),'panel-1000':lambda:panel(True),
- 'skirt-hung':lambda:skirt(False),'skirt-rolled':lambda:skirt(True),'cart':cart,'cloth':cloth,'phone':phone,'mat':event_mat,'mat-pallet':event_mat_pallet,'mat-field':event_mat_field}
+ 'skirt-hung':lambda:skirt(False),'skirt-rolled':lambda:skirt(True),'cart':cart,'cloth':cloth,'phone':phone,'mat':event_mat,'mat-pallet':event_mat_pallet,'mat-field':event_mat_field,'bander':strapping_tool,'bander-trolley':strapping_trolley,'strap-loop':strap_loop,'offcut':strap_offcut,'fork-ext':lambda:fork_extensions(False),'fork-ext-stored':lambda:fork_extensions(True)}
 if __name__=='__main__':
  only=[a for a in ARGS if a in JOBS] or list(JOBS)
  failed=[]
