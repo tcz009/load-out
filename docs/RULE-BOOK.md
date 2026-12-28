@@ -70,6 +70,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
 37. **Voices sound like real Londoners,** never robotic, never American.
 38. **No real brands, logos, venue names or faces.** Ever.
+43. **One look everywhere.** New characters, kit and lighting go into the older jobs too, the original lorry game included, so it all looks like one game. (28 Dec 2026)
 
 ## Still to ask the owner
 Guesses in the game until answered:
