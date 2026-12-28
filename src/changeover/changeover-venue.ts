@@ -28,11 +28,13 @@ export async function loadChangeArt():Promise<ChangeArt>{
  const ids=Object.keys(URLS) as ArtId[],list=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));
  return Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as ChangeArt;
 }
+/** All a model's plain paints in one piece, so a mic is one thing to draw and not six. */
+export function oneCoat(o:T.Object3D){for(const m of weldStatic([o],o))m.name='One coat';const bare:T.Object3D[]=[];o.traverse(m=>{if(m instanceof T.Mesh&&m.layers.mask===0)bare.push(m);});for(const m of bare){(m as T.Mesh).geometry.dispose();m.removeFromParent();}}
 /** One copy of a model, base centred on the floor, drawn in as few pieces as its paints allow. */
 export class Stock{
  private made=new Map<ArtId,T.Group>();constructor(readonly art:ChangeArt){}
  take(id:ArtId):T.Group{
-  let g=this.made.get(id);if(!g){const a=this.art[id],b=new T.Box3().setFromObject(a),c=b.getCenter(V()),o=new T.Group();a.position.sub(V(c.x,b.min.y,c.z));o.add(a);compactPlantProp(o,true);o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});g=o;this.made.set(id,g);}
+  let g=this.made.get(id);if(!g){const a=this.art[id],b=new T.Box3().setFromObject(a),c=b.getCenter(V()),o=new T.Group();a.position.sub(V(c.x,b.min.y,c.z));o.add(a);compactPlantProp(o,true);o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});oneCoat(o);g=o;this.made.set(id,g);}
   return g.clone(true);
  }
  /** One named part of a model, on its own origin. */
@@ -46,13 +48,15 @@ const PLATE={w:.68,h:.36,y:.62,tilt:.95} as const;
 export function socketSpot(i:number){const u=(i%4-1.5)*.16,v=(.5-(i>>2))*.16+.012,c=Math.cos(PLATE.tilt),n=Math.sin(PLATE.tilt);return V(BOX.x+u,PLATE.y+v*c,BOX.z-v*n+.02);}
 export const TAPE_GREEN='#35d96b',BAY_YELLOW='#ffce49';
 /** Light for each shift: afternoon, low sun, and dusk. */
-const MOODS={1:{top:0x3f86c9,low:0xcfe4f2,sun:0xfff1d8,hemi:2.15,key:2.5,from:[7,13,9]},2:{top:0x4a7db4,low:0xffdcae,sun:0xffd09a,hemi:1.75,key:2.6,from:[-9,8,12]},3:{top:0x16254c,low:0xd98f6e,sun:0xffb48a,hemi:1.25,key:1.5,from:[-10,7,12]}} as const;
+const MOODS={1:{top:0x3f86c9,low:0xcfe4f2,sun:0xfff1d8,hemi:2.15,key:2.5,from:[7,13,9]},2:{top:0x4a7db4,low:0xffdcae,sun:0xffd09a,hemi:1.75,key:2.6,from:[-9,8,12]},3:{top:0x16254c,low:0xd98f6e,sun:0xffb48a,hemi:1.7,key:1.8,from:[-10,7,12]}} as const;
+/** Working lights: over the stage until the go, and in the wing for as long as there is work there. */
+const WORK={1:{stage:0,wing:14},2:{stage:10,wing:34},3:{stage:46,wing:52}} as const;
 type Lid={hinge:T.Group;open:number;want:number};
 export class ChangeVenue{
  readonly root=new T.Group();/** built again for each shift */readonly set=new T.Group();readonly rig=new T.Group();readonly crowd:ReturnType<typeof audienceMesh>;
- private hemi=new T.HemisphereLight(0xe8f1ff,0x6b6258,2);readonly sun=new T.DirectionalLight(0xffffff,2.4);private sky:T.Mesh;private lids=new Map<string,Lid>();private textures:T.Texture[]=[];private bay=new T.Group();private mood:(typeof MOODS)[1|2|3]=MOODS[1];private lamps:T.MeshBasicMaterial;private plate:T.Mesh;private plugs=new Map<SocketId,T.Mesh>();private leds=new Map<SocketId,T.MeshBasicMaterial>();
+ private hemi=new T.HemisphereLight(0xe8f1ff,0x6b6258,2);readonly sun=new T.DirectionalLight(0xffffff,2.4);private sky:T.Mesh;private lids=new Map<string,Lid>();private textures:T.Texture[]=[];private bay=new T.Group();private mood:(typeof MOODS)[1|2|3]=MOODS[1];private bulbs:(typeof WORK)[1|2|3]=WORK[1];private work=[new T.PointLight(0xfff0d6,0,15,1.7),new T.PointLight(0xffe6bd,0,17,1.7)] as const;private lamps:T.MeshBasicMaterial;private plate:T.Mesh;private plugs=new Map<SocketId,T.Mesh>();private leds=new Map<SocketId,T.MeshBasicMaterial>();
  constructor(private scene:T.Scene,private stock:Stock){
-  scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.fog=new T.Fog(0xcfe4f2,34,95);this.root.add(this.set,this.rig);
+  scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.fog=new T.Fog(0xcfe4f2,34,95);this.root.add(this.set,this.rig,...this.work);this.work[0].position.set(.5,5.4,.4);this.work[1].position.set(13.6,4.6,-.4);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:34});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;
   const dome=new T.SphereGeometry(88,24,12);dome.setAttribute('color',new T.BufferAttribute(new Float32Array(dome.attributes.position.count*3),3));this.sky=new T.Mesh(dome,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));this.sky.renderOrder=-5;this.root.add(this.sky);
   const still=new T.Group(),put=(...a:Parameters<Stock['put']>)=>{const g=stock.put(...a);still.add(g);return g;},y0=-STAGE.drop,box=(s:[number,number,number],p:[number,number,number],c:string,o={})=>addBox(still,s,p,c,o);
@@ -117,12 +121,12 @@ export class ChangeVenue{
   const sheet=canvasTexture(420,594,c=>{c.fillStyle='#fbfaf4';c.fillRect(0,0,420,594);c.fillStyle='#17191d';c.font='800 34px system-ui';c.fillText('RUNNING ORDER',26,58);c.font='600 22px system-ui';let y=110;for(const [t,n,f] of [[s.board.start,actName(s.off)+' off',0],['',s.board.minutes+' min changeover',1],[s.board.end,actName(s.on)+' on',0],['','Riser '+s.board.riser,1]] as const){c.fillStyle=f?'#ffe27a':'#e9ecef';c.fillRect(20,y-28,380,62);c.fillStyle='#17191d';c.fillText(t,30,y+10);c.fillText(n,t?112:30,y+10);y+=82;}});this.textures.push(sheet);
   const rest=s.blocks[0],board=this.stock.art.board.clone(true);board.traverse(o=>{if(o instanceof T.Mesh&&(o.material as T.Material).name==='BoardFace')o.material=new T.MeshStandardMaterial({map:sheet,roughness:.9});});board.position.set(rest.x-.35,BLOCK_SIZE[rest.kind].h,rest.z-.1);board.rotation.y=-2.4;board.scale.setScalar(1.25);this.set.add(board);
   this.set.add(still,tape);weldStatic([still,tape],this.set);
-  this.mood=MOODS[s.id];const top=new T.Color(this.mood.top),low=new T.Color(this.mood.low),c=new T.Color(),g=this.sky.geometry,p=g.attributes.position,k=g.attributes.color as T.BufferAttribute;for(let i=0;i<p.count;i++){c.copy(low).lerp(top,clamp(p.getY(i)/50,0,1)**.65);k.setXYZ(i,c.r,c.g,c.b);}k.needsUpdate=true;(this.scene.fog as T.Fog).color.copy(low);this.scene.background=low;this.sun.color.set(this.mood.sun);this.light(0);
+  this.mood=MOODS[s.id];this.bulbs=WORK[s.id];const top=new T.Color(this.mood.top),low=new T.Color(this.mood.low),c=new T.Color(),g=this.sky.geometry,p=g.attributes.position,k=g.attributes.color as T.BufferAttribute;for(let i=0;i<p.count;i++){c.copy(low).lerp(top,clamp(p.getY(i)/50,0,1)**.65);k.setXYZ(i,c.r,c.g,c.b);}k.needsUpdate=true;(this.scene.fog as T.Fog).color.copy(low);this.scene.background=low;this.sun.color.set(this.mood.sun);this.light(0);
  }
  /** Which sockets are in use, and which one is being called. */
  sockets(used:ReadonlySet<SocketId>,call:SocketId|null,time:number){for(const [id,p] of this.plugs){p.visible=used.has(id)||id==='M1';this.leds.get(id)!.color.set(id===call&&Math.sin(time*7)>0?0xffe14d:p.visible?0x35ff7a:0x2a3038);}}
  /** `show` 0 is changeover light, 1 the act is on. */
- light(show:number){const m=this.mood;this.hemi.intensity=lerp(m.hemi,m.hemi*.5,show);this.sun.intensity=lerp(m.key,m.key*.45,show);this.lamps.color.setScalar(lerp(.5,1,show));}
+ light(show:number){const m=this.mood;this.hemi.intensity=lerp(m.hemi,m.hemi*.65,show);this.work[0].intensity=lerp(this.bulbs.stage,this.bulbs.stage*.3,show);this.work[1].intensity=lerp(this.bulbs.wing,56,show);this.sun.intensity=lerp(m.key,m.key*.45,show);this.lamps.color.setScalar(lerp(.5,1,show));}
  step(dt:number,eye:T.Vector3,follow:{x:number;z:number}){
   for(const l of this.lids.values())if(l.open!==l.want){l.open+=clamp(l.want-l.open,-dt*3,dt*3);l.hinge.rotation.x=-1.75*l.open*l.open*(3-2*l.open);}
   this.rig.visible=eye.y<6;this.sky.position.set(eye.x,0,eye.z);const f=this.mood.from;this.sun.target.position.set(follow.x,0,follow.z);this.sun.position.set(follow.x+f[0],f[1],follow.z+f[2]);

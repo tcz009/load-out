@@ -6,12 +6,15 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {DECK,STEPS,stepsSpot,type ShiftPlan} from './changeover-plan';
 import {stepsRiser,type ChangeSave} from './changeover-state';
 import {StageWalk} from './stage-walk';
+import {weldStatic} from '../render/scene-performance';
 import type {Stock} from './changeover-venue';
 /** Two stagehands in black, a stage manager in the wing, and the act. */
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),BLACKS=[0x17191d,0x1d2026];
 type Troupe=ReturnType<typeof makeMojoCrew>;
 /** The shared people, dressed in stage blacks or in the act's own colours. */
-function dress(t:Troupe,shirts:readonly number[],legs:readonly number[]){t.actors.forEach((a,i)=>{let torso:T.MeshStandardMaterial|undefined;a.root.traverse(o=>{if(!(o instanceof T.Mesh))return;const m=o.material as T.MeshStandardMaterial,c=m.color.getHex();if(c===0x473568){torso=m;m.color.set(shirts[i%shirts.length]);}else if(c===0x283949)m.color.set(legs[i%legs.length]);});void torso;a.root.traverse(o=>{if(o instanceof T.Mesh&&(o.material as T.MeshStandardMaterial).color.getHex()===0x3f4a53&&o.scale.y<.24)(o.material as T.MeshStandardMaterial).color.set(shirts[i%shirts.length]);});});return t;}
+function dress(t:Troupe,shirts:readonly number[],legs:readonly number[]){t.actors.forEach((a,i)=>{let torso:T.MeshStandardMaterial|undefined;a.root.traverse(o=>{if(!(o instanceof T.Mesh))return;const m=o.material as T.MeshStandardMaterial,c=m.color.getHex();if(c===0x473568){torso=m;m.color.set(shirts[i%shirts.length]);}else if(c===0x283949)m.color.set(legs[i%legs.length]);});void torso;a.root.traverse(o=>{if(o instanceof T.Mesh&&(o.material as T.MeshStandardMaterial).color.getHex()===0x3f4a53&&o.scale.y<.24)(o.material as T.MeshStandardMaterial).color.set(shirts[i%shirts.length]);});});return oneBody(t);}
+/** Head, face, hair and trunk move as one, so they are drawn as one. */
+function oneBody(t:Troupe):Troupe{const made:T.Mesh[]=[];for(const a of t.actors)for(const g of a.root.children)if(g instanceof T.Group)made.push(...weldStatic([g],g));const drop=t.dispose;t.dispose=()=>{for(const m of made){m.geometry.dispose();(m.material as T.Material).dispose();}drop();};return t;}
 type Role={part:'sing'|'keys'|'guitar'|'drums';x:number;z:number;y:number;yaw:number;path:{x:number;y:number;z:number}[]};
 type Player={actor:CrewActor;role:Role;walk:StageWalk;leg:number;prop:T.Group|null;on:boolean;wait:number};
 /** Where the act waits, out of the crowd's sight. */

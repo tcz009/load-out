@@ -9,5 +9,5 @@
 .changeover .co-order{border-collapse:collapse;width:100%;margin:0 0 10px;font-size:.88rem;text-align:left}.co-order td{padding:4px 6px;border-top:1px solid #5574a266}.co-order tr:first-child td{border-top:0}.co-order td:first-child{font-variant-numeric:tabular-nums;font-weight:800;color:#ffe0a2;width:3.6em}.co-order td:last-child{text-align:right;color:#c8d6ea}
 .changeover .co-tip{margin:-2px 0 8px;font-weight:700}
 @media(max-width:480px){.changeover .pt-levers,.co-act{min-width:94px}.changeover .pt-levers{min-height:94px}.co-act{width:94px;height:94px}}
-@media(max-width:600px) and (min-height:461px){.changeover .pt-mid{justify-items:center;margin:0 auto}.changeover .pt-mid div{flex-direction:column-reverse;align-items:center}}
+@media(max-width:600px) and (min-height:461px){.changeover .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 40px);white-space:nowrap}.changeover .pt-mid{justify-items:center;margin:0 auto}.changeover .pt-mid div{flex-direction:column-reverse;align-items:center}}
 @media(max-height:460px){.changeover .pt-trim{right:114px;bottom:0}.changeover .co-act{width:98px;height:98px}.changeover .pt-mid{bottom:calc(100% + 8px)}.changeover .co-order{font-size:.78rem;margin-bottom:6px}.co-order td{padding:2px 5px}}

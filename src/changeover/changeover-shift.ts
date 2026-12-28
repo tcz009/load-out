@@ -76,7 +76,7 @@ export class ChangeoverShift{
   const s=this.save;this.me=new StageWalk(s.me);this.mate=new StageWalk({x:8.4,z:.3});this.mateFor='';this.motion=null;this.pending=null;this.assist=null;this.assistOn=false;this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;
   this.venue.layout(this.plan);this.props.layout(s);this.cast.strike();this.showing=s.phase==='strip'||s.phase==='result'?60:-1;if(this.showing>=0)this.cast.layout(s,this.plan);this.pick=s.shift;this.refresh();this.hud();
  }
- private refresh(){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=walkable(this.solids);}
+ private refresh(){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);const back=pusherSpot(this.motion.pose,rolling.body);if(Math.hypot(back.x-this.me.x,back.z-this.me.z)>1.7){this.me.x=back.x;this.me.z=back.z;this.me.heading=n.heading;}this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=walkable(this.solids);}
  private choose(k:string,n:number){
   this.audio.play('click');
   if(k==='shift'){if((n===1||n===2||n===3)&&unlocked(this.save,n)){this.pick=n;if(this.save.shift!==n){this.save=beginShift(this.save,n);this.keep();this.restore();}this.hud();}return;}
@@ -188,7 +188,7 @@ export class ChangeoverShift{
   const tall=this.camera.aspect<.8,look=this.controls.look,s=this.save;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12);return {eye:V(-4.4+a,tall?4.2:3.1,tall?-5:-5.1),target:V(tall?.4:1.6,tall?-.7:.5,6),fov:tall?66:52};}
   if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.13);return tall?{eye:V(a*1.6,3,12.6),target:V(0,-1.4,-2),fov:62}:{eye:V(-2.5+a*2,2.7,10),target:V(1.4,.7,-2),fov:50};}
-  if(this.atBox)return {eye:V(BOX.x,tall?1.62:1.3,BOX.z+(tall?1.02:.72)),target:V(BOX.x,tall?.42:.53,BOX.z+(tall?.1:.02)),fov:tall?52:42};
+  if(this.atBox)return {eye:V(BOX.x,tall?1.62:1.3,BOX.z+(tall?1.02:.72)),target:V(BOX.x,tall?.42:.53,BOX.z+(tall?.1:.02)),fov:tall?57:44};
   const r=activeRiser(s),m=this.motion;let yaw:number,f:T.Vector3;
   if(m&&r){yaw=m.pose.heading;f=V(m.pose.x,.9,m.pose.z);this.yaw=yaw;
    if(this.viewMode==='high'){const to=riserMiss(r,m.pose).off<4?at({x:m.pose.x,z:m.pose.z,heading:0},(r.to.x-m.pose.x)*.35,(r.to.z-m.pose.z)*.35):at(m.pose,0,1.2);return {eye:V(to.x-Math.sin(yaw)*1.4,(tall?12:9.2)*look.zoom,to.z-Math.cos(yaw)*1.4),target:V(to.x,0,to.z),fov:46};}
@@ -196,7 +196,7 @@ export class ChangeoverShift{
    const d=(tall?5.6:4.9)*look.zoom+r.body.hz-1,h=yaw+Math.PI+look.yaw+.22,e=clamp(.62+look.pitch,.1,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.5,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.5,.3,f.z+Math.cos(yaw)*1.5),fov:tall?62:52};}
   // On foot: out towards the crowd on stage, back towards the stage from the wing, and in line with a riser about to go.
   const next=this.nearest(),far=next?Math.hypot(next.x-this.me.x,next.z-this.me.z):0;if(next&&far>1.5)this.sight=Math.atan2(next.x-this.me.x,next.z-this.me.z);
-  const wing=this.me.x>7,face=this.sight!==null?this.sight:r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);
+  const wing=this.me.x>7,face=this.sight!==null?this.sight:r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);const over=this.viewMode==='high'?0:.42;f.x-=Math.cos(yaw)*over;f.z+=Math.sin(yaw)*over;
   if(this.viewMode==='high'){const u=next?Math.min(far,7):0,mx=f.x+Math.sin(yaw)*u*.5,mz=f.z+Math.cos(yaw)*u*.5;return {eye:V(mx-Math.sin(yaw)*1.6,((tall?10:7.8)+u*(tall?.55:.9))*look.zoom,mz-Math.cos(yaw)*1.6),target:V(mx,0,mz),fov:52};}
   const low=this.viewMode==='side',d=(tall?4.5:3.9)*look.zoom*(low?.72:1),h=yaw+Math.PI+look.yaw+(low?.5:0),e=clamp((low?.2:.42)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.35,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.3,.75,f.z+Math.cos(yaw)*1.3),fov:tall?62:52};
  }
