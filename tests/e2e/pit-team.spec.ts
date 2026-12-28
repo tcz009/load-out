@@ -52,6 +52,10 @@ test('Pit Team show: audience is gone and the gate open before plant brings the 
  const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true});await expect(shift).toHaveAttribute('data-public','true');await idle(page);await expect(page.locator('.pt-drive')).toBeHidden();
  await press(page,'close');await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:40000});await expect(shift).toHaveAttribute('data-public','false');await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','strike');
 });
+test('Pit Team show: Maya turns up to call it, and Skip goes straight to the stage',async({page})=>{
+ const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true}),skip=page.locator('.end-skip');await expect(shift).toHaveAttribute('data-ending',/coming|stopped|talking/,{timeout:20000});await expect(skip).toBeVisible();await skip.click();
+ await expect(shift).toHaveAttribute('data-ending','staying');await expect(skip).toBeHidden();await idle(page);await press(page,'close');await expect(shift).toHaveAttribute('data-ending','',{timeout:60000});
+});
 for(const how of ['held Enter','very fast clicks'] as const)test('Pit Team show cannot be ended before it starts, or lock up, with '+how,async({page})=>{
  const shift=await open(page,{...crewed,phase:'inspect',placed:all,installed:all,bolts:0,handover:false});await idle(page);const said=await prompts(shift);
  // Every button the job offers, for as long as it offers one, until the show is on.

@@ -1,4 +1,5 @@
 import type { AudioEngine } from './audio';
+import { GAFFER_SPEAKER, crewLabel } from './crew-speakers';
 import type { NyePhase } from '../nye/nye-state';
 import type { Phase as DronePhase } from '../drone/drone-state';
 import type { Phase as PontoonPhase } from '../pontoon/pontoon-state';
@@ -113,7 +114,7 @@ export class ChapterVoice {
       return;
     }
     const visible = state.subtitles && !!state.currentCaption;
-    const text = visible ? 'GAFFER · ' + state.currentCaption : '';
+    const text = visible ? (state.speaker && state.speaker !== GAFFER_SPEAKER ? crewLabel(state.speaker) : 'GAFFER') + ' · ' + state.currentCaption : '';
     if (this.subtitle.textContent !== text) this.subtitle.textContent = text;
     this.subtitle.hidden = !visible;
     this.later(() => this.updateSubtitle(), 100);
