@@ -5084,6 +5084,9 @@ export class LoadOutApp {
     const level = this.playLevel;
     if (!level) return;
     const now = performance.now();
+    // Jim opens the shift before he jokes. His walk runs on frames and this clock
+    // does not, so on a slow phone a joke could otherwise come before he arrives.
+    if (this.jimIntroPending) { this.nextBanterAt = now + firstBanterDelayMs(mode); return; }
     const schedule = this.banterSchedule();
     const due = nextBanterAttemptMs({
       now,

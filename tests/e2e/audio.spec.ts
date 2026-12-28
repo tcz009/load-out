@@ -78,6 +78,8 @@ async function startFirstCareerViaUi(page: Page): Promise<void> {
   const replace = page.locator('[data-action="replace-shift"]');
   if (await replace.isVisible().catch(() => false)) await replace.click();
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game', undefined, { timeout: 60_000, polling: 150 });
+  // Jim says his opening line once he has walked to his mark, however long the machine takes to draw that.
+  await page.waitForFunction(() => !['pending', 'entering'].includes((window as any).__loadout.getDebugState().jimEntry.phase), undefined, { timeout: 90_000, polling: 100 });
 }
 
 test.describe('Audio v1 — gameplay + settings integration', () => {

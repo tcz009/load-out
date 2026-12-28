@@ -1,6 +1,7 @@
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {facingTo,turnTowards} from './crew-turn';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {crewBeat} from './mojo-motion';
 import {attachSoloKit,soloBodyClearance,soloCarryOrientation,soloGripAt,soloKit,soloYaw,SOLOCARRY,type SoloGrip,type SoloGripProfile} from './solo-carry';
@@ -599,7 +600,7 @@ class BarrierJob {
    this.root.dataset.soloGripActive='true';this.root.dataset.soloGripError=error.toFixed(5);this.root.dataset.soloGripMaxError=solo.maxError.toFixed(5);this.root.dataset.soloGripSamples=String(solo.samples);this.root.dataset.soloMinBodyClearance=solo.minBodyClearance.toFixed(5);
   };
   if(solo.phase==='approach'){
-   this.root.dataset.crewAction='Approach';actor.root.rotation.y=solo.pickup.facing;const reached=stood(solo.pickup);actor.pose(solo.elapsed*12,!reached&&!fast,0,0);if(reached)begin('lift');
+   this.root.dataset.crewAction='Approach';actor.root.rotation.y=fast?solo.pickup.facing:turnTowards(actor.root.rotation.y,solo.pickup.facing,dt);const reached=stood(solo.pickup)&&facingTo(actor.root.rotation.y,solo.pickup.facing);actor.pose(solo.elapsed*12,!reached&&!fast,0,0);if(reached)begin('lift');
   }else if(solo.phase==='lift'){
    this.root.dataset.crewAction='Take hold';const t=Math.min(1,solo.elapsed/(fast?.04:.31));attach(p.lift*ease(t),solo.fromYaw,solo.pickup.facing,p.crouch*(1-t),false);if(t===1)begin('carry');
   }else if(solo.phase==='carry'){
@@ -668,7 +669,7 @@ class BarrierJob {
   }
   if(this.walkBack&&!this.move&&!this.directPed?.busy){
    const w=this.walkBack,u=Math.min(1,(w.t+=dt)/w.duration);
-   const arrived=this.crew.actors.map((a,i)=>{const to=this.crewRest(i),from=a.root.position.clone(),done=this.pedestrians.move(a.root,to,this.pedestrianSolids(),dt*(reduce()?160:5));const delta=a.root.position.clone().sub(from);if(delta.lengthSq()>.0001)a.root.rotation.y=Math.atan2(delta.x,delta.z);a.pose(w.t*30+i*Math.PI,!done&&!reduce(),0,0);if(done){a.root.rotation.y=Math.PI;a.pose(0,false,0,0);}return done;});
+   const arrived=this.crew.actors.map((a,i)=>{const to=this.crewRest(i),from=a.root.position.clone(),done=this.pedestrians.move(a.root,to,this.pedestrianSolids(),dt*(reduce()?160:5));const delta=a.root.position.clone().sub(from),face=done?Math.PI:delta.lengthSq()>1e-7?Math.atan2(delta.x,delta.z):a.root.rotation.y;a.root.rotation.y=reduce()?face:turnTowards(a.root.rotation.y,face,dt);a.pose(w.t*30+i*Math.PI,!done&&!reduce(),0,0);if(!done||!facingTo(a.root.rotation.y,Math.PI))return false;a.root.rotation.y=Math.PI;a.pose(0,false,0,0);return true;});
    if(u===1&&arrived.every(Boolean))this.walkBack=undefined;
   }
   if(this.open){

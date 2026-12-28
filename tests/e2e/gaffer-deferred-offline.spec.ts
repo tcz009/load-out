@@ -39,7 +39,8 @@ test('cold Home defers the detailed hidden Gaffer and first actual offline loadi
     await page.locator('[data-action="open-next"]').click();
     await page.locator('[data-action="confirm-start"]').click();
     await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game',null,{timeout:45000});
-    expect((await rig()).visible).toBe(true);
+    // Jim walks in once his model is there, so he is out of sight until then.
+    await expect.poll(async()=>(await rig()).visible,{timeout:60000}).toBe(true);
     // The first actual offline game shows no Jim until Workbox
     // supplies the one V3 model from installation.
     await expect.poll(async()=>(await rig()).detailed,{timeout:30000}).toBe(true);
