@@ -7,6 +7,7 @@ import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { CAREER_LEVELS } from '../game/levels/career';
 import { dimsFor } from '../game/orientation';
+import { FLEET_BED_TOP } from '../forklift/flatbed-sizes';
 
 /**
  * Fleet v2.3 bay / flatbed fit.
@@ -39,7 +40,7 @@ import { dimsFor } from '../game/orientation';
  */
 
 export const FLEET_GROUND_Y = -1.1;
-export const FLEET_BED_TOP = 1.07;
+export { FLEET_BED_TOP };
 export const FLEET_CELL = 0.5;
 /** source/fleet.json SF44 zone Deck0 (the raised front deck) spans 2.70 m. */
 export const SF44_UPPER_ZONE_LENGTH = 2.7;

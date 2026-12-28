@@ -27,6 +27,7 @@ import {smooth} from './mojo-motion';
 import {tidyTin} from './hardware-tin';
 import {CrewWalk,leafHold,lowCrouch,sectionEdge,sectionFaces,sectionPlaces,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
+import {JobQuality} from '../render/job-quality';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 import {logisticsStep,newLogisticsState,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsSlot,type LogisticsState} from './logistics-plan';
 import {BAYS,carryView,FENCE_FEET,FENCE_PANELS,GATE,IN_BODY,LAYDOWN,LEG_DROP,LEAF,LEG_FOR_PHASE,LEG_START,ON_LIFT,PARK,PIT_Z,SITE_SOLIDS,STORE,TAIL_EDGE,TIN_ON_STACK,TIN_SPOT,TRUCK,assistPlan,assistReaches,clearOfTail,delivered,gateSolid,parked,stackY,tailZone,truckSolids,truckSupport,type Leg} from './pit-team-plan';
@@ -100,7 +101,7 @@ const spin=(a:number,b:number,u:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a
 /** Playable shift built on the shared manual forklift and native fleet truck. */
 export class PitTeamShift{
  readonly root:HTMLElement;
- private state:LogisticsState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,140);private renderer:T.WebGLRenderer;
+ private state:LogisticsState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,140);private renderer:T.WebGLRenderer;private quality:JobQuality;
  private view:HTMLElement;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private reactions=new JimReactions();private dead=false;
  private hemi=new T.HemisphereLight(0xdce9f7,0x9a957f,2);private sun=new T.DirectionalLight(0xfff1d9,2.5);private venueSet:T.Group;private trees:ReturnType<typeof woodland>;private extras:T.Group[]=[];private merged:T.BufferGeometry[]=[];private owned:T.Object3D[]=[];
  private motion=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);private stillage:StillagePose={...ON_LIFT};private stillageArt=new T.Group();private dolly=kit('pit-dolly-empty');private stock:T.Group[]=[];
@@ -121,7 +122,7 @@ export class PitTeamShift{
    +DRIVE_PAD
    +'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D loading yard and pit');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D loading yard and pit');this.view.append(this.renderer.domElement);this.quality=new JobQuality('pit-team',this.renderer,this.scene,1.5,()=>this.resize());
   this.scene.background=new T.Color(venue.sky);this.scene.fog=new T.Fog(venue.sky,45,110);this.scene.add(this.hemi,this.sun,this.sun.target);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.normalBias=.03;
   this.venueSet=buildBarrierVenue(venue,'logistics');this.venueSet.position.set(1.4,0,-11.5);this.scene.add(this.venueSet);
@@ -594,7 +595,7 @@ export class PitTeamShift{
   const lift=this.driving&&!this.shot&&this.camera.aspect<.75?.055:0;if(this.raise!==lift){this.raise=Math.abs(this.raise-lift)<.002||k===1?lift:lerp(this.raise,lift,k);const w=this.view.clientWidth,h=this.view.clientHeight;if(this.raise)this.camera.setViewOffset(w,h,0,this.raise*h,w,h);else this.camera.clearViewOffset();}
   this.sun.target.position.set(this.target.x,0,this.target.z);this.sun.position.set(this.target.x-9,20,this.target.z+11);
  }
- private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);}
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private step(dt:number){
   this.dt=dt;this.time+=dt;const live=this.scripts;this.scripts=[];const keep=live.filter(g=>!g.next(dt).done);this.scripts=[...keep,...this.scripts];
   if(this.driving){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}else this.input={throttle:0,steer:0,lift:0};
@@ -612,16 +613,16 @@ export class PitTeamShift{
   if(!show)for(const a of this.band.actors)a.root.visible=false;else if(this.playing)this.band.actors.forEach((a,i)=>{const n=1-i,j=this.jam;a.root.rotation.y=j*((n?-.2:.2)+.12*Math.sin(this.time*1.3+n));a.pose(this.time*4+n,false,j*(.12+.12*Math.sin(this.time*5+n)),.75*j,1.12+.08*Math.sin(this.time*5));});
   const [text,at]=this.guide();this.marker.visible=!!at&&this.viewMode!=='cab';if(at)this.marker.position.copy(at).add(V(0,.45+.09*Math.sin(this.time*3.4),0));
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
-  this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
+  this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
    if(this.driving){
     const html=driveGauge(p,this.motion.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}
    }}
-  this.hearTruck();this.frame(total);this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.hearTruck();this.frame(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  destroy(){
   this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.truckSound(false);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
   this.fork.dispose();this.rigid.dispose();this.crew.dispose();this.fold.dispose();this.load.dispose();for(const o of this.trees.owned)o.dispose();for(const g of [this.venueSet,...this.extras])disposePlantTree(g);this.driver.dispose();this.band.dispose();this.audience.dispose();for(const g of [...this.merged,...this.tinOwn])g.dispose();for(const o of this.owned)disposePlantTree(o);
   // Shared kit templates stay in their cache; only this scene's own meshes go.
-  this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
