@@ -1,0 +1,48 @@
+# Toilet Compound: job plan
+
+Status: PLAN, not built. Asked for by the owner on 28 December 2026. Sources: the owner's site plan and site photos (kept privately outside this repository).
+The game layout is invented. The real plan is not copied here.
+Anything marked **GUESS** is not from the owner and must be confirmed.
+
+## What the photos show
+- A drawing of one fenced compound: three rows of toilets, with larger units marked A at the row ends (accessible toilets).
+- Two rows stand back to back with their doors facing outwards. The third row stands on its own.
+- Loose units sit in the gap between the two back-to-back rows. **GUESS: these are the urinals.** Short fence runs close the ends of that gap.
+- Two water points stand just outside the fence, each in its own small square.
+- On site: a straight row of toilets on grass, Heras in blocks with green cloth, a hand cleaning stand by the way in, and an attendant in hi-vis with a bucket and bags.
+
+## The shift, in player terms
+1. Open the drawing and see the marks on the grass: rows, door side, accessible ends, way in.
+2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. **GUESS: moved by forklift or telehandler.**
+3. Put the accessible units at the row ends, on the level side, with clear room at the door.
+4. Set the loose units in the middle.
+5. Put the Heras round it: blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
+6. Hang the green cloth on the fence. **GUESS: cloth goes on after the clips.**
+7. Set the hand cleaning stands and connect the water point. **GUESS: water after the fence.**
+8. Final walk: every door opens, every unit is level and stocked, then hand over to the attendant.
+
+## What the player does by hand
+- Drives each unit in and lines it up. A tall light unit sways on the forks, so rough driving shows.
+- Turns each unit the right way: a door facing the back of another row is a plain, funny mistake and easy to undo.
+- Pulls the cloth tight along the fence and ties it.
+- Opens each door on the final walk.
+
+## Three shifts
+| Shift | Units | Change |
+|---|---|---|
+| First row | 5 and one accessible | Straight line, one way in |
+| Back to back | Two rows of 5, accessible ends, urinals between | Doors must face out, tighter driving |
+| Doors open soon | Three short rows, fence, cloth, water, hand cleaning | The full compound before the crowd arrives |
+
+## Reuse, do not remake
+- Models: `welfare-portable-wc`, `welfare-access-wc`, `welfare-urinal-pod`, `welfare-handwash-station`, `welfare-water-ibc`, water hoses, Heras panels, blocks and clips.
+- Being made: green cloth for a Heras panel (photo kit).
+- Driving: the telehandler or forklift jobs. Fence: the existing Heras job, not a second fence system.
+- Later link: the festival cleaners and visitors can use the finished compound.
+
+## Questions for the owner
+1. How do toilets come off the lorry and get to their marks: forklift, telehandler, lorry crane or by hand?
+2. Are the loose units in the middle urinals?
+3. Is the fence up before the toilets go in, or after?
+4. Does the cloth go on before or after the clips?
+5. Who does this job: site crew, or the toilet company's own crew?
