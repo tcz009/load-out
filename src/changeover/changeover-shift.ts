@@ -3,7 +3,8 @@ import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
 import {ShowFx} from '../fx/show-fx';
 import {fxQuality} from '../fx/fx-core';
-import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {WayMarker,type Shot} from '../plant/platform-view';
 import {JobQuality} from '../render/job-quality';
@@ -12,7 +13,7 @@ import {ChangeAssist} from './changeover-assist';
 import {ChangeCast} from './changeover-cast';
 import {BOX,DECK,ITEM_SIZE,MC,SHIFTS,SOCKETS,STAGE,TAPE,WING,allRisers,socketName} from './changeover-plan';
 import {ChangeProps,holdHands} from './changeover-props';
-import {SAVE_KEY,activeRiser,beginShift,calling,castorSpot,itemsOf,landing,readSave,riserMiss,score,shiftOf,solidsNow,targets,touch,unlocked,type ChangeSave,type Cue,type Target} from './changeover-state';
+import {SAVE_KEY,activeRiser,beginShift,calling,castorSpot,errandOver,itemsOf,landing,readSave,riserMiss,score,shiftOf,solidsNow,targets,touch,unlocked,type ChangeSave,type Cue,type Target} from './changeover-state';
 import {ChangeVenue,Stock,V,loadChangeArt,socketSpot,type ChangeArt} from './changeover-venue';
 import {PUSHER,RiserMotion,pusherSpot,still,type RiserInput} from './riser-motion';
 import {Follower,SecondHand,person,rollingRiser} from './stage-crew';
@@ -34,7 +35,7 @@ const SOUND:Partial<Record<Cue,readonly [string,number,number]>>={unplug:['kit.b
 export class ChangeoverShift{
  readonly root:HTMLElement;
  private save:ChangeSave;private motion:RiserMotion|null=null;private solids:Solid[]=[];private ground:PedestrianSolid[]=[];/** the ground, and everybody standing on it */private around:PedestrianSolid[]=[];private me:StageWalk;private second=new SecondHand();private walkUp=new Follower();/** hands on the riser */private gripped=false;private pending:{thing:string;stand:{x:number;z:number}}|null=null;
- private assist:ChangeAssist|null=null;private assistOn=false;private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,140);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock;private venue:ChangeVenue;private props:ChangeProps;private cast:ChangeCast;private fx:ShowFx;private quality:JobQuality;
+ private assist:ChangeAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}/** errands finished, start to end: one of them is one "next move" */private errands=0;private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,140);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock;private venue:ChangeVenue;private props:ChangeProps;private cast:ChangeCast;private fx:ShowFx;private quality:JobQuality;
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:View='behind';private eye=V(-2,3,-6);private target=V(0,1,2);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;private atBox=false;
  private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private pick:1|2|3;private reduced:boolean;private calls=0;private late=false;private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;private taps=new Map<number,{x:number;y:number;t:number;still:boolean}>();
  /** Seconds since the go; below zero until then. */
@@ -45,9 +46,9 @@ export class ChangeoverShift{
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus changeover';this.root.dataset.job='band-changeover';
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>SHOW DAY · STAGE CREW</small><h2>Band Changeover</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Crowd'],['sfxVolume','Kit'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
-   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+DRIVE_PAD+'<div class="sl-card" hidden></div>';
+   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  q('.pt-stick').setAttribute('aria-label','Walk, or push and steer a riser. Drag from where you touch. Keyboard W A S D');q('.pt-trim').setAttribute('aria-label','Walk the riser sideways');q('[data-pt=assist]').firstChild!.textContent='Crew does it';
+  q('.pt-stick').setAttribute('aria-label','Walk, or push and steer a riser. Drag from where you touch. Keyboard W A S D');q('.pt-trim').setAttribute('aria-label','Walk the riser sideways');
   q('[data-pt-hold=shift-left]').innerHTML='◀<small>LEFT<kbd>Z</kbd></small>';q('[data-pt-hold=shift-left]').setAttribute('aria-label','Push the riser sideways to the left');q('[data-pt-hold=shift-right]').innerHTML='▶<small>RIGHT<kbd>C</kbd></small>';q('[data-pt-hold=shift-right]').setAttribute('aria-label','Push the riser sideways to the right');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival stage and wing with a band’s kit');this.view.append(this.renderer.domElement);
@@ -69,12 +70,12 @@ export class ChangeoverShift{
  private get plan(){return shiftOf(this.save);}
  private get active(){return this.save.phase!=='brief'&&this.save.phase!=='result'&&!this.dead;}
  private keep(){try{this.save.me={x:this.me.x,z:this.me.z};localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch{/* storage full or private: play on */}}
- private manual(){if(this.assistOn){this.assistOn=false;this.assist=null;this.me.stop();this.say('You have it.',1.6);this.hud();}}
+ private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.me.stop();this.say('You have it.',1.6);this.hud();}}
  private say(t:string,s=3.4){if(!t)return;this.note=t;this.noteTime=s;}
  private hear(id:string,volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  const s=this.save;this.me=new StageWalk(s.me);this.second=new SecondHand();this.motion=null;this.pending=null;this.assist=null;this.assistOn=false;this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;
+  const s=this.save;this.me=new StageWalk(s.me);this.second=new SecondHand();this.motion=null;this.pending=null;this.assist=null;this.turn.off();this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;
   this.venue.layout(this.plan);this.props.layout(s);this.cast.strike();this.showing=s.phase==='strip'||s.phase==='result'?60:-1;if(this.showing>=0)this.cast.layout(s,this.plan);this.pick=s.shift;this.refresh(true);this.hud();
  }
  private refresh(opened=false){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);const back=pusherSpot(this.motion.pose,rolling.body);this.walkUp.reset();this.gripped=opened;/* Opened part way through a push: already behind it. */if(opened){this.me.x=back.x;this.me.z=back.z;this.me.heading=n.heading;}this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=walkable(this.solids);this.around=[...this.ground,...this.cast.standing,person('second',this.second.walk)];}
@@ -90,7 +91,7 @@ export class ChangeoverShift{
   if(k==='box'){this.atBox=false;this.cut=true;}
   if(k==='view'){if(this.atBox)this.atBox=false;else{this.viewMode=VIEWS[(VIEWS.indexOf(this.viewMode)+1)%VIEWS.length];this.say(VIEW_NAME[this.viewMode],1.3);}this.cut=true;this.controls.resetLook();}
   if(k==='creep')this.controls.creep=!this.controls.creep;
-  if(k==='assist'){this.assistOn=!this.assistOn;this.assist=null;this.pending=null;this.me.stop();this.controls.clear();}
+  if(this.turn.press(k)){this.assist=null;this.pending=null;this.me.stop();this.controls.clear();}
   if(k==='act'){this.manual();const t=this.ready();if(t)this.reach(t.thing);}
   this.hud();
  }
@@ -124,18 +125,20 @@ export class ChangeoverShift{
  private act(thing:string,mate=false){
   const h=this.me.hands(),phase=this.save.phase,d=touch(this.save,thing,{x:h.x,z:h.z,moving:!!this.motion&&!this.motion.stopped}),tally=d.s.tally;if(d.box){if(!this.assistOn){this.atBox=true;this.cut=true;this.controls.resetLook();this.me.stop();this.hud();}return;}
   this.save=d.s;if(!d.ok){if(d.say){this.audio.play('invalid');this.say(d.say,4);}if(tally!==undefined)this.keep();return;}
+  if(!mate&&errandOver(this.save,d.cue))this.errands++;
   if(thing.startsWith('sock'))this.atBox=false,this.cut=true;const n=SOUND[d.cue];if(n)this.hear(...n);if(d.cue==='signal')this.audio.play('place');if(d.good){this.audio.play('complete');this.voice.react(['placement.perfect']);}
   if(!mate||this.save.phase!==phase)this.say(d.say,4);if(d.cue==='go')this.go();if(this.save.phase==='result'&&phase!=='result')this.finish(d.cue==='go');else if(d.cue==='dead')this.voice.react(['mistake.close']);this.refresh();this.keep();this.hud();
  }
  /** Everyone is clear: the stage manager gives the go and the act walks on. */
  private go(){this.showing=0;if(!this.cast.called)this.cast.layout(this.save,this.plan);this.hear('venue.nye_crowd_cheer',.6);}
- private finish(now:boolean){const r=score(this.save),i=this.save.shift-1;this.save.stars[i]=Math.max(this.save.stars[i],r.stars);this.save.tips[i]=Math.max(this.save.tips[i],r.tip);this.assistOn=false;this.assist=null;this.controls.clear();this.cut=true;this.audio.setMusicCue('menu');if(!now)this.showing=Math.max(this.showing,CLOSE_UP);this.voice.enter('finale','reward.finish');}
+ private finish(now:boolean){const r=score(this.save),i=this.save.shift-1;this.save.stars[i]=Math.max(this.save.stars[i],r.stars);this.save.tips[i]=Math.max(this.save.tips[i],r.tip);this.turn.off();this.assist=null;this.controls.clear();this.cut=true;this.audio.setMusicCue('menu');if(!now)this.showing=Math.max(this.showing,CLOSE_UP);this.voice.enter('finale','reward.finish');}
  // ---- Play -----------------------------------------------------------------
  private step(dt:number){
   this.around=[...this.ground,...this.cast.standing,person('second',this.second.walk)];this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);if(this.showing>=0)this.showing+=dt;if(!this.active)return;
   const s=this.save,r=activeRiser(s),raw=this.controls.read();let input:RiserInput={throttle:raw.throttle,steer:raw.steer,side:raw.shift??0,creep:raw.creep};
   if(this.showing<0){s.tally.time+=dt;if(!this.late&&s.tally.time>this.plan.seconds){this.late=true;this.say('Running late. It only costs you the tip.',4);this.voice.react(['gaffer.v3.shift.overtime']);this.hud();}}
-  if(this.assistOn){this.assist??=new ChangeAssist();const a=this.assist.next(dt,s,this.me,this.motion,this.solids,this.around,this.gripped);input=a.riser;if(a.lost){this.assistOn=false;this.assist=null;this.me.stop();this.say('The crew cannot find a clear way from here. Move it a little and ask again.',5);this.hud();}else if(a.touch)this.act(a.touch);}
+  if(this.assistOn&&this.turn.over(String(this.errands))){this.assist=null;this.me.stop();this.hud();}
+  if(this.assistOn){this.assist??=new ChangeAssist();const a=this.assist.next(dt,s,this.me,this.motion,this.solids,this.around,this.gripped);input=a.riser;if(a.lost){this.turn.off();this.assist=null;this.me.stop();this.say('The crew cannot find a clear way from here. Move it a little and ask again.',5);this.hud();}else if(a.touch)this.act(a.touch);}
   if(this.motion&&r){
    const m=this.motion;if(!this.gripped)input={throttle:0,steer:0,side:0};m.step(dt,input,this.solids);const n=this.save.risers[r.id];if(n.step==='rolling')Object.assign(n,{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});
    for(const e of m.events)if(e.kind==='bump')this.bump(e.id,e.hit);m.events=[];
@@ -170,7 +173,7 @@ export class ChangeoverShift{
  }
  private hud(){
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,s=this.save;d.phase=s.phase;d.shift=String(s.shift);d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=this.motion?'push':this.atBox?'box':'walk';d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(this.late&&this.showing<0);
-  q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;for(const [k,on] of [['creep',this.controls.creep],['assist',this.assistOn]] as const)q('.pt-mid [data-pt='+k+']').setAttribute('aria-pressed',String(on));q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
+  q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=s.phase==='result',show=s.phase==='brief'||result&&this.showing>=CLOSE_UP;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;const p=this.plan;
   if(result){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Ran '+r.late+' s late. Tip £'+r.tip:'On time. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Square, tight and not a scratch.</span></li>')+'</ul><div>'+(s.shift<3?'<button type="button" class="main" data-sl="next">Shift '+(s.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button><button type="button" data-sl="leave">Workshop</button></div>';}
   else card.innerHTML='<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(s,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?s.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(s.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+p.name+'</h3><p>'+p.brief+'</p><table class="co-order" aria-label="Running order"><tbody><tr><td>'+p.board.start+'</td><td>'+actName(p.off)+'</td><td>off</td></tr><tr><td>'+p.board.end+'</td><td>'+actName(p.on)+'</td><td>on</td></tr></tbody></table><div><button type="button" class="main" data-sl="start">Start</button></div>';
@@ -224,7 +227,7 @@ export class ChangeoverShift{
  private nearest(){const l=targets(this.save);return l.length?l.reduce((a,b)=>Math.hypot(a.x-this.me.x,a.z-this.me.z)<=Math.hypot(b.x-this.me.x,b.z-this.me.z)?a:b):null;}private sight:number|null=null;
  private crouch=0;private mateLow=0;
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const s=this.save,h=this.me.hands(),r=activeRiser(s);this.people(total);const lid=this.props.sync(total,s,{...h,heading:this.me.heading},this.motion&&r?{id:r.id,pose:this.motion.pose}:null,this.wrist);this.venue.openLid(lid);this.venue.sockets(this.props.used(s),calling(s)?.socket??null,this.time);
   const on=this.showing>=0;this.light+=((on?1:0)-this.light)*Math.min(1,total*1.2);this.venue.light(this.light);this.fx.update(Math.max(0,this.showing),on?Math.min(1,this.showing/3)*(s.shift===1?.35:s.shift===2?.8:1):0);if(on)this.cast.show(total,this.time,[...this.ground,person('me',this.me),person('second',this.second.walk)],this.showing>50&&!this.told.has('act'),this.reduced);if(on)this.told.add('act');else if(s.phase==='stand'){if(!this.cast.called)this.cast.layout(s,this.plan);this.cast.ready(this.time,this.reduced);}
   if(s.phase==='result'&&this.showing>=CLOSE_UP&&!this.told.has('card')){this.told.add('card');this.hud();}this.venue.step(total,this.camera.position,s.phase==='result'?{x:0,z:0}:this.me);

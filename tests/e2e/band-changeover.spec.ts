@@ -22,10 +22,10 @@ for(const id of [2,3] as const)test('Band Changeover, shift '+id+' by hand: rise
 });
 test('Band Changeover: front line before risers, keeps its place, and the crew can do it',async({page})=>{
  test.setTimeout(300000);const early=beginShift({stars:[3,0,0],tips:[0,0,0]},2);early.phase='clear';early.me={x:-1.9,z:-2.7};const s=await open(page,early);
- for(const b of ['.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-mid [data-pt=assist]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}
+ for(const b of ['.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-crew [data-pt=crew-whole]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}
  // Out of order: no brake target is offered while the front line stands.
  expect(await s.getAttribute('data-targets')).not.toContain('brake');await expect(s.locator('.pt-step')).toContainText(/Front line first|Unplug/);
- await s.locator('.pt-mid [data-pt=assist]').click();await expect(s).toHaveAttribute('data-assist','true');await expect.poll(async()=>(await saved(page)).items['clear:vox'].at,{timeout:90000}).not.toBe('stage');await page.keyboard.press('s');await expect(s).toHaveAttribute('data-assist','false');
+ await s.locator('.pt-crew [data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-assist','true');await expect.poll(async()=>(await saved(page)).items['clear:vox'].at,{timeout:90000}).not.toBe('stage');await page.keyboard.press('s');await expect(s).toHaveAttribute('data-assist','false');
  const was=await saved(page);await s.locator('.pt-head [data-pt=exit]').click();await expect(s).toHaveCount(0);await openWorkshopJob(page,'open-changeover');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s).toHaveAttribute('data-phase','clear');expect((await saved(page)).items['clear:vox'].at).toBe(was.items['clear:vox'].at);
 });
 test('Band Changeover: brakes hold the riser, then it rolls slowly and carries on',async({page})=>{
