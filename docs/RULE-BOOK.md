@@ -17,6 +17,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 5. **Nobody stands about.** Slow work gets more hands on it, and each person starts as soon as their patch is clear. (28 Dec 2026)
 6. **Kit is real.** It arrives, it is counted, and it all goes home, tins included. Nothing appears or vanishes.
 7. **Works on a phone** held upright and sideways, with controls that feel natural. (27 Dec 2026)
+49. **Some trucks stay, some go and come back.** On a big festival site some trucks stay on site. Others leave once they are empty and have to be back at a set time. (28 Dec 2026)
 
 ## Forklifts and plant
 8. **Cannot see past the load? Reverse.** Turn round and go backwards the whole way, then turn in for the last bit. (28 Dec 2026)
