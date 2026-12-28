@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {ForkliftAssist,axle,type ForkliftMotion} from '../../src/plant/forklift-motion';
+import {ForkliftAssist,type ForkliftMotion} from '../../src/plant/forklift-motion';
 import {reverseRun,reverseSteps} from '../../src/plant/reverse-run';
 import {LOADS} from '../../src/toilets/toilet-load';
 import {SHIFTS} from '../../src/toilets/toilet-plan';
@@ -48,7 +48,8 @@ test('Toilet Compound: a player turns round with a toilet on, reverses across, a
  // The other way round from the pad's own sums: where the thumb goes for this much throttle and steer.
  const stick=async(throttle:number,steer:number)=>{const n=Math.min(1,Math.hypot(throttle,steer)),r=n<.02?0:46*(.085+(1-.085)*n**(1/1.22)),l=Math.hypot(throttle,steer)||1;await page.mouse.move(cx+steer/l*r,cy-throttle/l*r);};
  await stick(0,0);await expect(root).toHaveAttribute('data-crew','false');await expect.poll(async()=>Math.abs((await read()).pose.speed),{timeout:20000}).toBeLessThan(.05);
- const back=standOff(u.kind),from=axle((await read()).pose),mark={x:u.mark.x,z:u.mark.z-back+.78},solids=yardSolids(p.units.filter(o=>o!==u).map(o=>({kind:o.kind,at:o.stock,set:false}))),way=reverseRun(from,mark,(await read()).pose.heading,LOADS[u.kind],back-.78,solids)??reverseRun(from,mark,(await read()).pose.heading,LOADS[u.kind],back-.78,solids,.1);expect(way,'room to turn').toBeTruthy();
+ // The same way round the crew had started on, from where the toilet stood.
+ const back=standOff(u.kind)-.78,solids=yardSolids(p.units.filter(o=>o!==u).map(o=>({kind:o.kind,at:o.stock,set:false}))),plan=(room:number)=>reverseRun({x:u.stock.x,z:u.stock.z-back},{x:u.mark.x,z:u.mark.z-back},0,LOADS[u.kind],back,solids,room),way=plan(.2)??plan(.12);expect(way,'room to turn').toBeTruthy();
  const robot=new ForkliftAssist(reverseSteps(way!)),signs:string[]=[];let looked=false,reversed=0,last=await read(),fault='';const until=Date.now()+200000;
  while(!robot.done&&Date.now()<until){
   const r=await read(),dt=Math.max(.001,r.clock-last.clock);if(!r.carrying){fault='lost the load';break;}if(r.pose.speed<0)reversed+=Math.hypot(r.pose.x-last.pose.x,r.pose.z-last.pose.z);last=r;
