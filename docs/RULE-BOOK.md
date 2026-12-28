@@ -64,6 +64,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 56. **The first mats come straight off the forks.** The forklift holds the pallet up, the crew take one mat off and lay it, then the next, until there is enough down to stand the pallet on. (28 Dec 2026)
 57. **The forklift keeps the matting crew fed.** It drops the pallet on the laid part and goes for another while the crew lay. It comes back, puts the full pallet down and takes the empty stillage away. (28 Dec 2026)
 58. **Big jobs get more forklifts.** Up to four on a big pitch of matting, and the same on seating. A big stadium changeover has five or six going all the time to take the seating down. (28 Dec 2026)
+59. **Cranes lift the big seating on a stadium changeover,** while the forklifts work on the rest. (28 Dec 2026)
 
 ## Halls and chairs
 39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. Eight to ten chairs in a stack. (28 Dec 2026)
@@ -109,3 +110,4 @@ Guesses in the game until answered:
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?
 - Pontoon: how many people carry a section, what are the clips like, and do the rails go on before the kit?
+- Stadium changeover: what does the crane lift, a whole block of seats or the frame under it, and where does it put it down?
