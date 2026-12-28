@@ -1,6 +1,6 @@
 import {penetration} from '../plant/forklift-motion';
 import {PEDESTRIAN_RADIUS,PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRecovery,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {BIN_HOME,BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,HALL,HEAP,REST,SETTINGS,SPAWN,SWITCH,TROLLEY_HOME,bayOf,chairSolid,fixedSolids,noTally,setSpotsOf,shiftOf,spotsOf,stackSolid,stacksFor,stacksOut,stagesOf,type Point,type Pose,type Settings,type Shift,type Slot,type StageId,type Tally} from './chair-plan';
+import {BIN_HOME,BIN_OUT,BROOM_HOME,CHAIR,CLEANER,CURTAIN,HALL,HEAP,REST,SETTINGS,SPAWN,SWITCH,TROLLEY_HOME,bayOf,chairSolid,crewOf,fixedSolids,noTally,setSpotsOf,shiftOf,spotsOf,stackSolid,stacksFor,stacksOut,stagesOf,type Point,type Pose,type Settings,type Shift,type Slot,type StageId,type Tally} from './chair-plan';
 /** Chair Clear-up, played out with no drawing at all: who stands where, what is
  * in whose hands, how a stack leans and sways, and what counts as done. The
  * whole hall is one plain object, so it can be saved, tested and read back. */
@@ -19,7 +19,7 @@ export type Item={id:number;dx:number;dz:number};
 export type Stack={slot:string;items:Item[]};
 export type Hall={
  shift:1|2|3;stage:StageId;me:Pose;chairs:Chair[];stacks:Stack[];trolley:Pose;bin:Pose;push:''|'trolley'|'bin';
- /** Rubbish still on chairs, by its number in the plan. */litter:number[];sack:number;binned:number;
+ /** Rubbish not in the sack yet, by its number in the plan. */litter:number[];/** Which of it has come off its chair, and where it lies. */fallen:(Point&{id:number})[];sack:number;binned:number;
  bits:(Point&{kind:string;turn:number;/** in front of the broom, this far to its left */on?:number})[];broom:boolean;/** The curtain is pulled. */open:boolean;/** Stacks counted so far. */counted:string[];/** The count came up short. */short:boolean;
  crew:(Pose&{hand:number})[];tally:Tally;
 };
@@ -33,7 +33,7 @@ const REACH=.98,STAND=.22;
 
 export function newHall(shift:Shift,o:Settings=SETTINGS):Hall{
  return {shift:shift.id,stage:stagesOf(shift,o)[0].id,me:{...SPAWN},chairs:shift.chairs.map(c=>({id:c.id,x:c.x,z:c.z,yaw:c.yaw,...c.tip?{tip:true}:{},at:'floor' as At})),stacks:[],trolley:{...TROLLEY_HOME},bin:{...BIN_HOME},push:'',
-  litter:shift.litter.map(l=>l.id),sack:0,binned:0,bits:shift.bits.map(b=>({x:b.x,z:b.z,kind:b.kind,turn:b.turn})),broom:false,open:false,counted:[],short:false,crew:REST.slice(0,shift.crew).map(p=>({...p,hand:0})),tally:noTally()};
+  litter:shift.litter.map(l=>l.id),fallen:[],sack:0,binned:0,bits:shift.bits.map(b=>({x:b.x,z:b.z,kind:b.kind,turn:b.turn})),broom:false,open:false,counted:[],short:false,crew:REST.slice(0,shift.crew).map(p=>({...p,hand:0})),tally:noTally()};
 }
 // ---- places ---------------------------------------------------------------------
 export type Dock={id:string;/** the two taped places, left out if there is no such place */slots:(Slot|undefined)[];pose:Pose;/** where to line up from */from:Point};
@@ -69,7 +69,7 @@ export type Offer={id:OfferId;label:string;hold:number;/** the chair, piece of r
 const OFFERS:Record<OfferId,[string,number]>={litter:['PICK UP',.16],tip:['TIP IT IN',.7],lift:['LIFT',.18],two:['TAKE TWO',.28],square:['SQUARE UP',.6],trolley:['PUSH',.12],load:['SLIDE ON',.8],unload:['SLIDE OFF',.8],curtain:['PULL',.9],broom:['BROOM',.18],shovel:['SHOVEL',.9],take:['TAKE ONE',.18],bin:['TIP BACK',.3],stand:['STAND IT',.3],switch:['LIGHTS OFF',.5]};
 export type Aim={kind:'stack'|'row';/** taped place, or the number of the row place */to:string;/** where the chair in hand is, off square, in the world */x:number;z:number;/** below zero while it hangs; 0 to 1 on its way down */drop:number;t:number};
 export type Input={/** which way to go in the hall, up to 1 long */x:number;z:number;/** the hand button is down */act:boolean;/** metres a finger has dragged the chair since last time */dx?:number;dz?:number;/** the finger has let go of it */release?:boolean;/** the other button: put it down, or let go */letGo?:boolean};
-export type Event={kind:'step'|'litter'|'tip'|'lift'|'clean'|'crooked'|'miss'|'full'|'topple'|'drop'|'put'|'square'|'grab'|'let-go'|'load'|'unload'|'curtain'|'count'|'short'|'broom'|'heap'|'sweep'|'slip'|'shovel'|'bin'|'stand'|'switch'|'knock'|'spill'|'crew'|'stage'|'no-room'|'done';at?:Point;n?:number;id?:string};
+export type Event={kind:'step'|'litter'|'tip'|'lift'|'clean'|'crooked'|'miss'|'full'|'topple'|'drop'|'put'|'shed'|'swap'|'square'|'grab'|'let-go'|'load'|'unload'|'curtain'|'count'|'short'|'broom'|'heap'|'sweep'|'slip'|'shovel'|'bin'|'stand'|'switch'|'knock'|'spill'|'crew'|'stage'|'no-room'|'done';at?:Point;n?:number;id?:string};
 type Worker={walker:PedestrianWalker;goal:number;to:string;wait:number;stuck:number};
 
 export class ChairJob{
@@ -142,7 +142,7 @@ export class ChairJob{
   const n=this.hands.length;
   if(h.stage==='litter'){
    if(h.sack&&(h.sack>=SACK||!h.litter.length)&&near(h.bin,1.15))return make('tip');if(h.sack>=SACK)return null;
-   const l=pick(this.shift.litter.filter(l=>h.litter.includes(l.id)).map(l=>({...this.chair(l.chair),of:l.id})));if(l)return make('litter',l.of);return h.sack&&near(h.bin,1.15)?make('tip'):null;
+   const l=pick(this.shift.litter.filter(l=>h.litter.includes(l.id)).map(l=>({...this.litterAt(l.id),of:l.id})));if(l)return make('litter',l.of);return h.sack&&near(h.bin,1.15)?make('tip'):null;
   }
   if(h.stage==='chairs'||h.stage==='count'){
    const c=n<2?pick(loose(h)):undefined;if(c)return n?make('two',c.id):{...make('lift',c.id),...this.o.chairsLink?{label:'UNCLIP',hold:1}:{}};if(n)return null;
@@ -217,7 +217,7 @@ export class ChairJob{
  private act(o:Offer){
   const h=this.h;
   switch(o.id){
-   case 'litter':h.litter=h.litter.filter(i=>i!==o.of);h.sack++;this.say({kind:'litter',n:h.sack});break;
+   case 'litter':h.litter=h.litter.filter(i=>i!==o.of);h.fallen=h.fallen.filter(f=>f.id!==o.of);h.sack++;this.say({kind:'litter',n:h.sack});break;
    case 'tip':h.binned+=h.sack;h.sack=0;this.say({kind:'tip',at:h.bin});break;
    case 'lift':case 'two':{const c=this.chair(o.of as number);c.at='you';delete c.tip;this.shedLitter(c);this.say({kind:'lift',n:this.hands.length});break;}
    case 'take':{const s=this.stackAt(o.of as string)!,i=s.items.pop()!;this.chair(i.id).at='you';if(!s.items.length)h.stacks.splice(h.stacks.indexOf(s),1);this.shy={to:'*',t:.2};this.say({kind:'lift',n:this.hands.length});break;}
@@ -236,7 +236,9 @@ export class ChairJob{
   }
  }
  /** Rubbish nobody cleared first falls on the floor when the chair is lifted. */
- private shedLitter(c:Chair){for(const l of this.shift.litter)if(l.chair===c.id&&this.h.litter.includes(l.id)){this.h.litter=this.h.litter.filter(i=>i!==l.id);this.h.bits.push({x:clamp(c.x,-5.6,3.6),z:clamp(c.z,-4.4,3.4),kind:l.kind,turn:l.turn});}}
+ private shedLitter(c:Chair){for(const l of this.shift.litter)if(l.chair===c.id&&this.h.litter.includes(l.id)){if(this.o.seatRubbish==='sack'){this.h.litter=this.h.litter.filter(i=>i!==l.id);this.h.binned++;}else if(!this.h.fallen.some(f=>f.id===l.id)){const p=ahead(c,l.dx*3,.34);this.h.fallen.push({id:l.id,x:clamp(p.x,-5.6,4.4),z:clamp(p.z,-4.6,3.9)});}this.say({kind:'shed',n:l.id,at:{x:c.x,z:c.z}});}}
+ /** Where a piece of rubbish is: on its chair, or on the floor where it fell. */
+ litterAt(id:number):Point{return this.h.fallen.find(f=>f.id===id)??this.chair(this.shift.litter.find(l=>l.id===id)!.chair);}
  // ---- pushing
  private follow(){const h=this.h,b=h.push==='bin'?h.bin:h.trolley,q=ahead(b,0,h.push==='bin'?BIN.handle:TROLLEY.handle);h.me.x=q.x;h.me.z=q.z;h.me.yaw=b.yaw;}
  /** The last few centimetres while the stacks slide across: the deck squares itself to the tape. */
@@ -278,7 +280,7 @@ export class ChairJob{
  }
  private settleBit(b:Point){const solids=this.solids();for(let i=0;i<40&&!pedestrianClear(b,solids,.5);i++){const l=gap(b,HEAP)||1;b.x+=(HEAP.x-b.x)/l*.2;b.z+=(HEAP.z-b.z)/l*.2;}}
  /** Nothing is left lying where a broom could not get behind it. */
- private clearUnder(){const solids=this.solids(),trolley=solids.filter(s=>s.id==='trolley');for(const b of this.h.bits)for(let i=0;i<40&&!(pedestrianClear(b,solids,.7)&&pedestrianClear(b,trolley,1.3));i++){const l=gap(b,HEAP)||1;b.x+=(HEAP.x-b.x)/l*.2;b.z+=(HEAP.z-b.z)/l*.2;}}
+ private clearUnder(){const solids=this.solids(),trolley=solids.filter(s=>s.id==='trolley');for(const b of [...this.h.bits,...this.h.fallen])for(let i=0;i<40&&!(pedestrianClear(b,solids,.7)&&pedestrianClear(b,trolley,1.3));i++){const l=gap(b,HEAP)||1;b.x+=(HEAP.x-b.x)/l*.2;b.z+=(HEAP.z-b.z)/l*.2;}}
  // ---- counting the bay
  private count(dt:number){
   const h=this.h;if(h.stage!=='count')return;this.countWait-=dt;if(this.countWait>0||this.hands.length)return;
@@ -291,6 +293,14 @@ export class ChairJob{
   const h=this.h,c=h.crew[i],w=this.workers[i],solids=[...this.still(),person(h.me,'you'),...h.crew.flatMap((o,k)=>k===i?[]:[person(o,'crew-'+k)])];
   const go=(p:Point,near:number)=>{const goal=pedestrianOutside(p,solids);if(!goal)return false;const to=w.walker.step(c,goal,solids,dt*1.35);if(pedestrianSegmentClear(c,to,solids)){const d=gap(c,to);if(d>1e-4){c.yaw=turned(c.yaw+clamp(turned(Math.atan2(to.x-c.x,to.z-c.z)-c.yaw),-dt*7,dt*7));w.stuck=0;}else w.stuck+=dt;c.x=to.x;c.z=to.z;}else w.stuck+=dt;return gap(c,p)<near;},face=(p:Point)=>{c.yaw=turned(c.yaw+clamp(turned(Math.atan2(p.x-c.x,p.z-c.z)-c.yaw),-dt*7,dt*7));};
   if(!pedestrianClear(c,solids)){const out=pedestrianRecovery(c,solids,dt*1.5);if(out)Object.assign(c,out);return;}
+  // The cleaners each take what is nearest them, and leave the player plenty.
+  if(crewOf(h.stage,this.shift,this.o)==='cleaners'&&(h.stage==='litter'||h.stage==='sweep')){
+   const taken=this.workers.filter((_,k)=>k!==i).map(t=>t.to),near=<T extends Point>(l:T[])=>l.filter(p=>gap(p,h.me)>1.6).sort((a,b)=>gap(a,c)-gap(b,c))[0],floor=h.stage==='litter'?h.litter.length>3?h.litter.map(id=>({...this.litterAt(id),key:'l'+id})):[]:h.bits.length>4?h.bits.filter(b=>b.on===undefined&&gap(b,HEAP)>1.4).map(b=>({x:b.x,z:b.z,key:'b'+b.x+','+b.z})):[];
+   if(w.stuck>2.5){w.stuck=0;w.to='';w.wait=.8;}
+   const mine=floor.find(p=>p.key===w.to);if(!mine){w.wait=0;w.to=near(floor.filter(p=>!taken.includes(p.key)))?.key??'';if(!w.to&&gap(c,REST[i])>.35)go(REST[i],.3);return;}
+   if(w.wait>0){w.wait-=dt;if(w.wait<=0){w.to='';if(h.stage==='litter'){const id=+mine.key.slice(1);h.litter=h.litter.filter(l=>l!==id);h.fallen=h.fallen.filter(f=>f.id!==id);}else h.bits=h.bits.filter(b=>'b'+b.x+','+b.z!==mine.key);h.binned++;this.rev++;}return;}
+   if(go(mine,.62)){face(mine);w.wait=.5;}return;
+  }
   if(h.stage!=='chairs'){w.goal=0;w.to='';if(gap(c,REST[i])>.35)go(REST[i],.3);else c.yaw=turned(c.yaw+clamp(turned(REST[i].yaw-c.yaw),-dt*4,dt*4));return;}
   if(w.stuck>2.5){w.stuck=0;w.goal=0;w.to='';w.wait=.8;}
   if(w.wait>0){w.wait-=dt;if(w.wait>0)return;
@@ -308,13 +318,13 @@ export class ChairJob{
  wrapUp(){
   const h=this.h,s=this.shift;if(this.done)return;this.aim=null;this.held=0;h.push='';this.speed=0;this.swing=0;this.vel={x:0,z:0};
   const shelve=(list:Chair[])=>{const bay=bayOf(s,this.o);h.stacks=[];list.forEach((c,i)=>{const slot=bay[Math.floor(i/this.o.stackHeight)].id;let k=this.stackAt(slot);if(!k)h.stacks.push(k={slot,items:[]});k.items.push({id:c.id,dx:0,dz:0});c.at='stack';delete c.tip;});for(const c of h.crew)c.hand=0;};
-  if(h.stage==='litter'){h.binned+=h.sack+h.litter.length;h.litter=[];h.sack=0;}
+  if(h.stage==='litter'){h.binned+=h.sack+h.litter.length;h.litter=[];h.fallen=[];h.sack=0;}
   else if(h.stage==='chairs'||h.stage==='count'){if(h.stage==='count')h.open=true;for(const c of h.chairs)this.shedLitter(c);shelve(h.chairs.filter(c=>visible(h,c.id)));Object.assign(h.trolley,TROLLEY_HOME);if(h.stage==='count')h.counted=h.stacks.map(k=>k.slot);}
   else if(h.stage==='sweep'){h.binned+=h.bits.length;h.bits=[];h.broom=false;}
   else if(h.stage==='rows'){const n=s.rows.length;s.rows.forEach((r,i)=>{Object.assign(h.chairs[i],r,{at:'row'});delete h.chairs[i].tip;});shelve(h.chairs.slice(n));Object.assign(h.trolley,TROLLEY_HOME);}
   else if(h.stage==='bin')Object.assign(h.bin,BIN_OUT);
   else{this.say({kind:'switch'});this.done=true;this.say({kind:'done'});return;}
-  this.rev++;this.free();h.crew.forEach(c=>{const l=this.still();if(!pedestrianClear(c,l)){const p=pedestrianOutside(c,l);if(p)Object.assign(c,p);}});this.say({kind:'step'});this.progress();
+  this.events=this.events.filter(e=>e.kind!=='shed');this.rev++;this.free();h.crew.forEach(c=>{const l=this.still();if(!pedestrianClear(c,l)){const p=pedestrianOutside(c,l);if(p)Object.assign(c,p);}});this.say({kind:'step'});this.progress();
  }
  // ---- what comes next
  private progress(){
@@ -325,7 +335,10 @@ export class ChairJob{
   else if(h.stage==='sweep')next=!h.bits.length;
   else if(h.stage==='rows')next=!n&&!this.marks().length&&!h.push;
   else if(h.stage==='bin')next=!h.push&&gap(h.bin,BIN_OUT)<.05;
-  if(!next)return;const l=this.stages,i=l.findIndex(s=>s.id===h.stage);if(i+1>=l.length)return;h.stage=l[i+1].id;if(h.stage==='sweep')this.clearUnder();this.held=0;this.latch=true;this.say({kind:'stage',id:h.stage});
+  if(!next)return;const l=this.stages,i=l.findIndex(s=>s.id===h.stage);if(i+1>=l.length)return;const was=crewOf(h.stage,this.shift,this.o);h.stage=l[i+1].id;const now=crewOf(h.stage,this.shift,this.o);if(h.stage==='sweep'||h.stage==='litter'&&now==='cleaners')this.clearUnder();this.held=0;this.latch=true;
+  // A different pair of boots: the next crew start from where they come in.
+  if(was!==now){h.broom=false;this.speed=0;this.vel={x:0,z:0};Object.assign(h.me,now==='cleaners'?CLEANER:SPAWN);this.free();this.say({kind:'swap',id:now});}
+  this.say({kind:'stage',id:h.stage});this.progress();
  }
 }
 export const inHeap=(b:Point)=>Math.abs(b.x-HEAP.x)<HEAP.half&&Math.abs(b.z-HEAP.z)<HEAP.half;

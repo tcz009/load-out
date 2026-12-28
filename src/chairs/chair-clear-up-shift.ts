@@ -97,7 +97,9 @@ export class ChairClearUpShift{
  // ---- Play -----------------------------------------------------------------
  /** The stick as the player sees it, turned into a way across the hall. */
  private across(right:number,up:number,face:number):Point{const c=Math.cos(face),s=Math.sin(face);return {x:right*c-up*s,z:-right*s-up*c};}
+ /** A cut to black and up again when the next crew take over. */private swapped=0;/** Where the bit being picked up lies. */private at0=V(0,0,0);
  private step(dt:number){
+  if(this.swapped>0&&(this.swapped-=dt)<=0&&this.quick<0)this.root.querySelector('.cc-cut')!.classList.remove('on');
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);if(this.finale>=0)this.finale+=dt;
   if(this.quick>=0){this.quick+=dt;if(this.quick>.35&&!this.told.has('quick')){this.told.add('quick');this.job.wrapUp();this.hear();}if(this.quick>.75){this.quick=-1;this.told.delete('quick');this.root.querySelector('.cc-cut')!.classList.remove('on');this.cut=true;this.hud();}return;}
   if(!this.active)return;const j=this.job,had=!!j.aim,raw=this.controls.read(),looking=this.controls.looking;let input:Input;
@@ -106,7 +108,7 @@ export class ChairClearUpShift{
    const push=Math.hypot(raw.steer,raw.throttle);if(push<.15||!had&&(this.staleFor-=dt)<0)this.stale=false;const w=this.across(raw.steer,raw.throttle,this.facing);input={x:this.stale?0:w.x,z:this.stale?0:w.z,act:this.holding||this.pointers.size>0||this.tapped,letGo:this.letting};
    if(had){const l=this.controls.look,d=this.across(-l.yaw/.006*this.grip,-l.pitch/.003*this.grip,this.face);if(looking&&!this.wasLooking)this.fresh=true;if(this.fresh){input.dx=d.x;input.dz=d.z;if(!looking&&this.wasLooking)input.release=true;}this.controls.look={yaw:0,pitch:0,zoom:1};}
   }
-  this.letting=this.tapped=false;this.wasLooking=looking;j.step(dt,input);
+  this.letting=this.tapped=false;this.wasLooking=looking;{const o=j.offer();if(o?.id==='litter')this.at0=this.hall.litterSpot(j,o.of as number)??this.at0;}j.step(dt,input);
   if(!had&&j.aim){this.stale=true;this.fresh=false;this.kept={...this.controls.look};this.controls.look={yaw:0,pitch:0,zoom:1};this.yard('kit.velcro',.12,1.7);}else if(had&&!j.aim){/* a moment's grace, so a nudge does not become a stride; after that a held key walks */this.stale=true;this.staleFor=.45;this.controls.look={...this.kept};}
   this.hear();
   if(j.h.stage==='count'&&j.h.short)this.shortFor+=dt;if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
@@ -115,8 +117,8 @@ export class ChairClearUpShift{
  private on(e:Event){
   const n=e.n??0,j=this.job;
   switch(e.kind){
-   case 'litter':{const l=j.shift.litter.find(l=>!j.h.litter.includes(l.id)&&!this.told.has('l'+l.id));for(const o of j.shift.litter)if(!j.h.litter.includes(o.id)&&!this.told.has('l'+o.id)){this.told.add('l'+o.id);const c=j.chair(o.chair),s=ahead(c,o.dx,o.dz);if(o===l)this.hall.toss(o.kind,V(s.x,CHAIR.seat+.05,s.z));}this.yard('kit.velcro',.3,1.45+n*.03);if(n>=SACK)this.say('Sack is full. Tip it in the bin.',3);break;}
-   case 'tip':this.yard('kit.flight_case_2',.35,1.35);this.audio.play('place');if(j.h.litter.length)this.say('That’s better. '+j.h.litter.length+' more on the seats.',2.4);break;
+   case 'litter':{const l=j.shift.litter.find(l=>!j.h.litter.includes(l.id)&&!this.told.has('l'+l.id));for(const o of j.shift.litter)if(!j.h.litter.includes(o.id)&&!this.told.has('l'+o.id)){this.told.add('l'+o.id);if(o===l)this.hall.toss(o.kind,this.at0);}this.yard('kit.velcro',.3,1.45+n*.03);if(n>=SACK)this.say('Sack is full. Tip it in the bin.',3);break;}
+   case 'tip':this.yard('kit.flight_case_2',.35,1.35);this.audio.play('place');if(j.h.litter.length)this.say('That’s better. '+j.h.litter.length+' more to pick up.',2.4);break;
    case 'lift':this.yard('kit.spigot',.3,1.25+n*.12);if(n===1&&!this.told.has('carry')){this.told.add('carry');this.say(j.h.stage==='rows'?'Take it to a bare mark on the floor.':'Got it. Walk it over to the yellow tape, or grab a second one.',4);}break;
    case 'clean':this.yard('kit.steeldeck_1',.5,1.4);this.audio.play('place');if(j.h.stage!=='rows'&&n>=j.o.stackHeight){this.say('Dead square. That stack is full.',2.6);this.voice.react(['placement.perfect']);}else this.say('Square on.',1.1);break;
    case 'crooked':this.yard('kit.barrier_2',.4,1.35);this.say(j.h.stage==='rows'?'A bit off the mark, but it will do.':'That one is on crooked. The stack is starting to lean.',2.4);break;
@@ -132,6 +134,8 @@ export class ChairClearUpShift{
    case 'load':this.yard('kit.rubber_ramp_1',.5,1.1);this.say('On board. Back out, then take the corners gently.',4);break;
    case 'unload':this.yard('kit.rubber_ramp_1',.5,1);this.audio.play('place');this.say(j.h.stage==='rows'?'Now set them out on the marks.':'In the bay. '+this.stored()+' of '+this.shift.total+' away.',3);break;
    case 'knock':this.yard(e.id==='curtain'?'kit.velcro':'kit.barrier_2',clamp(.25+n*.25,.3,.8),1.05);this.say(e.id?.startsWith('crew')?'Mind the crew.':e.id?.startsWith('chair')?'There is a chair in the way. Move it, or go round.':e.id?.startsWith('stack')?'Careful of that stack.':'Careful. Back off and line up again.',2.4);break;
+   case 'shed':this.hall.shed(j,n,e.at!);this.yard('kit.velcro',.2,1.7);if(!this.told.has('shed')){this.told.add('shed');this.say('Tip it off on the floor. The cleaners are in after you.',3.4);}break;
+   case 'swap':{const c=this.root.querySelector<HTMLElement>('.cc-cut')!;c.style.transition='none';c.classList.add('on');void c.offsetWidth;c.style.transition='';this.swapped=.45;this.cut=true;this.letGo();this.face=this.wantFace();}break;
    case 'curtain':this.yard('kit.curtain_slide',.8);this.say('There it is. One more chair behind the curtain.',4);break;
    case 'count':this.audio.play('click');this.say(n+' in the bay.',1.4);break;
    case 'short':this.say(n===1?'One short. There is another chair in this hall somewhere.':n+' short. There are more chairs somewhere.',5);break;
@@ -210,7 +214,7 @@ export class ChairClearUpShift{
   const j=this.job,h=j.h,me=h.me,m=(p:Point,t:string,y=1.2)=>({at:p,y,text:t+' · '+Math.max(1,Math.round(gap(me,p)))+' m'}),near=(l:readonly Point[])=>[...l].sort((a,b)=>gap(a,me)-gap(b,me))[0];if(j.aim||j.offer())return null;
   if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
   switch(h.stage){
-   case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.chair(j.shift.litter.find(l=>l.id===i)!.chair)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
+   case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.litterAt(i)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
    case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(d&&!j.places().length||d&&!loose(h).length)return m(ahead(h.trolley,0,TROLLEY.handle),'Trolley');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
    case 'count':{const s=near(h.stacks.filter(s=>!h.counted.includes(s.slot)).map(s=>j.poseOf(s.slot)));if(s&&!h.short)return m(s,'Count');if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Last stack'):null;}if(h.open){const c=near(loose(h));return c?m(c,'Chair'):null;}return this.shortFor>14?m(CURTAIN.handle,'Curtain',1.4):null;}
    case 'sweep':{if(!h.broom)return m(BROOM_HOME,'Broom');const b=near(h.bits.filter(b=>b.on===undefined&&!inHeap(b)));return b?gap(b,me)>2.4?m(b,'Bits',.4):null:m(HEAP,'White square',.2);}

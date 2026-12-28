@@ -8,14 +8,18 @@ import type {LitterKind} from '../living-festival/litter';
 /** GUESSES. Four things nobody has confirmed yet, one setting each. Change the
  * value here and the whole job follows: layout, words, crew help and tests. */
 export const SETTINGS={
- /** GUESS 1: how many chairs go in one stack. */
+ /** How many chairs go in one stack: 8 to 10, said the owner on 28 December 2026. */
  stackHeight:8,
  /** GUESS 2: 'trolley' wheels the stacks to the bay; 'carried' builds them in the bay by hand. */
  movedBy:'trolley' as 'trolley'|'carried',
  /** GUESS 3: true adds a short hold to unclip each chair before it can be lifted. */
  chairsLink:false as boolean,
- /** GUESS 4: 'rubbish' clears the seats first; 'chairs' lets it fall and be swept up. */
- first:'rubbish' as 'rubbish'|'chairs',
+ /** Chairs first, cleaners last, said the owner on 28 December 2026. 'rubbish' clears the seats before a chair is moved. */
+ first:'chairs' as 'rubbish'|'chairs',
+ /** GUESS: rubbish left on a seat is tipped off on to the floor as the chair is picked up; 'sack' puts it straight in the rubbish. */
+ seatRubbish:'floor' as 'floor'|'sack',
+ /** GUESS: rows for the next event go out once the floor is clean. */
+ rowsAfterClean:true as boolean,
 };
 export type Settings=typeof SETTINGS;
 
@@ -76,7 +80,7 @@ function dressed(chairs:readonly Pose[],n:number,bits:number,seed:number):{litte
  // Only on chairs somebody can walk up to before any have been moved.
  const r=dice(seed),near=walkable(chairs),order=chairs.map((c,i)=>({i,tip:(c as ChairStart).tip,k:r()})).filter(o=>!o.tip&&near(chairs[o.i])).sort((a,b)=>a.k-b.k);
  const litter=order.slice(0,n).map((o,k)=>({id:k+1,kind:LITTER[k%LITTER.length],chair:o.i+1,dx:(r()-.5)*.14,dz:(r()-.5)*.12,turn:r()*6}));
- const floor=order.slice(n,n+bits).map((o,k)=>{const c=chairs[o.i];return {x:Math.max(-5.6,Math.min(3.6,c.x+(r()-.5)*.5)),z:Math.max(-4.4,Math.min(3.4,c.z+(r()-.5)*.5)),kind:LITTER[(k*3+1)%LITTER.length],turn:r()*6};});
+ const floor=order.slice(n,n+bits).map((o,k)=>{const c=chairs[o.i];return {x:Math.max(-5.6,Math.min(4.4,c.x+(r()-.5)*1.6)),z:Math.max(-4.6,Math.min(3.9,c.z+(r()-.5)*1.6)),kind:LITTER[(k*3+1)%LITTER.length],turn:r()*6};});
  return {litter,bits:floor};
 }
 const number=(l:readonly (Pose&{tip?:boolean})[]):ChairStart[]=>[...l.map((c,i)=>({...c,id:i+1})),{...HIDDEN,id:l.length+1}];
@@ -87,9 +91,9 @@ function shifts():Shift[]{
  const c=dice(51),last=strewn([...neat([-4.2,-2.75],[-.2,.48,1.16,1.84,2.52],c,1.6)],59,{x0:-5.7,x1:5.3,z0:-4.9,z1:5},[...KEEP,{x:0,z:4.6,r:1.95}],c,.03);
  const rows=[-3.7,-2.3].flatMap(z=>[-1.7,-1.02,-.34,.34,1.02,1.7].map(x=>({x,z,yaw:PI})));
  return [
-  {id:1,name:'Tidy rows',brief:'The hall has emptied. Rubbish off the seats, then stack the chairs square and wheel them round to the store bay.',total:24,chairs:number(tidy),...dressed(tidy,8,7,3),crew:0,rows:[],doors:null},
-  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the trolley. Clear yourself a path first. You have one of the crew with you.',total:48,chairs:number(mess),...dressed(mess,10,8,5),crew:1,rows:[],doors:null},
-  {id:3,name:'Next event in an hour',brief:'Sixty chairs away, floor swept, then two neat rows out on the tape before the doors open. Two of the crew are with you.',total:60,chairs:number(last),...dressed(last,12,9,9),crew:2,rows,doors:780},
+  {id:1,name:'Tidy rows',brief:'The hall has emptied. Stack the chairs square and wheel them round to the store bay, then swap to the cleaners and leave a clean floor.',total:24,chairs:number(tidy),...dressed(tidy,8,11,3),crew:0,rows:[],doors:null},
+  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the trolley. Clear yourself a path first. You have one of the crew with you, and the cleaners come in after.',total:48,chairs:number(mess),...dressed(mess,10,18,5),crew:1,rows:[],doors:null},
+  {id:3,name:'Next event in an hour',brief:'Sixty chairs away, then the cleaners, then two neat rows out on the tape before the doors open. Two of the crew are with you.',total:60,chairs:number(last),...dressed(last,12,20,9),crew:2,rows,doors:780},
  ];
 }
 // ---- stacks -----------------------------------------------------------------
@@ -106,16 +110,21 @@ export const setSpotsOf=(s:Shift,o:Settings=SETTINGS):Slot[]=>s.rows.length?row(
 
 // ---- the order of the shift ---------------------------------------------------
 export type Stage=Readonly<{id:StageId;title:string;/** Said once, as the step opens. */open:string}>;
-const STAGES:Record<StageId,Stage>={
+const STAGES:Record<StageId|'floor',Stage>={
+ floor:{id:'litter',title:'Rubbish in the sack',open:'Chairs are done. You are one of the cleaners now: rubbish in the sack, then tip it in the bin.'},
  litter:{id:'litter',title:'Rubbish off the seats',open:'Rubbish off the seats first. Fill your sack, then tip it in the bin.'},
- chairs:{id:'chairs',title:'Stack and wheel',open:'Now the chairs. Pick one up and set it square on the yellow tape.'},
+ chairs:{id:'chairs',title:'Stack and wheel',open:'Pick a chair up and set it square on the yellow tape.'},
  count:{id:'count',title:'Count the bay',open:'That looks like the lot. Walk along the bay and count them.'},
  sweep:{id:'sweep',title:'Sweep the floor',open:'Floor next. The broom is by the bin.'},
- rows:{id:'rows',title:'Two neat rows',open:'Now set two rows out for the next lot. Bring the marked stacks back on the trolley.'},
+ rows:{id:'rows',title:'Two neat rows',open:'Floor is clean, and you are back on the chairs. Two rows out for the next lot: bring the marked stacks back on the trolley.'},
  bin:{id:'bin',title:'Wheel the bin out',open:'Wheel the bin over to the big doors.'},
  lights:{id:'lights',title:'Lights',open:'Last job. The switch is on the wall by the doors.'},
 };
-export function stagesOf(s:Shift,o:Settings=SETTINGS):readonly Stage[]{return [...o.first==='rubbish'?[STAGES.litter]:[],STAGES.chairs,STAGES.count,STAGES.sweep,...s.rows.length?[STAGES.rows]:[],STAGES.bin,STAGES.lights];}
+export function stagesOf(s:Shift,o:Settings=SETTINGS):readonly Stage[]{const rows=s.rows.length?[STAGES.rows]:[],late=o.rowsAfterClean;return [...o.first==='rubbish'?[STAGES.litter]:[],STAGES.chairs,STAGES.count,...late?[]:rows,...o.first==='chairs'?[STAGES.floor]:[],STAGES.sweep,STAGES.bin,...late?rows:[],STAGES.lights];}
+/** Whose job a step is. The cleaners are their own crew, and come in once the chairs are clear. */
+export function crewOf(stage:StageId,s:Shift,o:Settings=SETTINGS):'chairs'|'cleaners'{if(stage==='lights'){const l=stagesOf(s,o);stage=l[l.length-2].id;}return o.first==='chairs'&&(stage==='litter'||stage==='sweep'||stage==='bin')?'cleaners':'chairs';}
+/** Where the cleaner starts, by the bin and the broom. */
+export const CLEANER:Pose={x:-4.3,z:6.9,yaw:PI};
 
 // ---- what is solid ------------------------------------------------------------
 const wall=(id:string,a:Point,b:Point)=>pedestrianWall(id,a,b,.2);

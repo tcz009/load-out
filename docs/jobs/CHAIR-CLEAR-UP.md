@@ -7,13 +7,19 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - A black hall after an event: dozens of padded chairs with chrome legs, left at all angles, some still in part rows.
 - A wheelie bin by the wall and crew in hi-vis.
 
+## Confirmed by the owner, 28 December 2026
+- **Chairs first, cleaners last.** The rubbish and the floor are done once the chairs are clear.
+- **Stacks are 8 to 10 chairs.** Shift 1 uses 8.
+- **Stacks move on a chair stack mover**, a little two-wheel trolley, one stack at a time.
+- **Or on your back.** Stand with your back to the stack, one hand on the top chair (or as high as you reach) and one on the bottom, lean forward so it comes off the floor, and walk.
+- **Most chairs just stand side by side; some come with plastic clips** that join them.
+
 ## The shift, in player terms
-1. The hall has emptied. Rubbish off the seats first. **GUESS.**
-2. Unlink any chairs still joined in rows. **GUESS: this type links together.**
-3. Pick up a chair, set it square on the stack, and keep each stack to its height.
-4. Tip the stack onto the chair trolley and wheel it out through the gaps. **GUESS: moved on a trolley.**
-5. Park the stacks in their store bay, straight and counted.
-6. Sweep the floor, wheel the bin out, lights off.
+1. The hall has emptied. Pick up a chair, tip off whatever was left on it, and set it square on the stack. **GUESS: rubbish on a seat is tipped on to the floor for the cleaners (`seatRubbish`).**
+2. Move the stacks to their store bay, straight and counted, and find the last chair.
+3. Swap to the cleaners, who are their own crew: rubbish in the sack, sweep the floor, wheel the bin out.
+4. Shift 3 only: back to the chair crew for two new rows. **GUESS: rows go out after the floor is clean (`rowsAfterClean`).**
+5. Lights off.
 
 ## What the player does by hand
 - Drags a chair onto the stack: square lands with a clean click, crooked makes the stack lean.
@@ -35,21 +41,21 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Needed: one new model, a padded stacking chair with chrome legs that sits properly on itself. The game's present chairs fold, so they cannot be stacked like the ones in the photo.
 - Draw the chairs as instances, so sixty cost about the same as one.
 
-## Questions for the owner
-1. How many chairs go in one stack?
-2. Trolley, sack truck or carried?
-3. Do these chairs link together in rows?
-4. Rubbish first, or chairs first?
+## Questions still open
+1. When there is rubbish on a seat, is it tipped on the floor for the cleaners, or does it go straight in a sack?
+2. Are the new rows put out after the cleaners have finished?
 
 ## How it is built
-- `src/chairs/chair-plan.ts`: the hall, the three shifts and the four settings below. `chair-job.ts`: the rules, with no pictures in them. `chair-assist.ts`: "Crew does it". `chair-hall.ts`: the picture. `chair-clear-up-shift.ts`: the screen and controls. `chair-save.ts`: keeping the place.
-- The four guesses are one line each in `SETTINGS`, and a test finishes a shift with every one of them turned round:
+- `src/chairs/chair-plan.ts`: the hall, the three shifts and the settings below. `chair-job.ts`: the rules, with no pictures in them. `chair-assist.ts`: "Crew does it". `chair-hall.ts`: the picture. `chair-clear-up-shift.ts`: the screen and controls. `chair-save.ts`: keeping the place.
+- The choices are one line each in `SETTINGS`, and a test finishes a shift with every one of them turned round:
 
-| Setting | Built as | Question |
+| Setting | Built as | Whose word |
 |---|---|---|
-| `stackHeight` | 8 | 1 |
-| `movedBy` | trolley | 2 |
-| `chairsLink` | false | 3 |
-| `first` | rubbish | 4 |
+| `stackHeight` | 8 | owner, 8 to 10 |
+| `movedBy` | trolley | owner; the two-wheel stack mover replaces the flat trolley next |
+| `chairsLink` | false | owner: most do not; the clipped sort comes later |
+| `first` | chairs | owner |
+| `seatRubbish` | floor | guess |
+| `rowsAfterClean` | true | guess |
 
 - Everybody in the hall uses the shared pedestrian rules. `hallSolids` lists every chair, stack, wall and piece of kit, the trolley and the bin; the tests follow every stride of all three shifts, and three hundred blind charges about each hall.

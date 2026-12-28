@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {ChairHand} from '../src/chairs/chair-assist';
 import {ChairJob,LEAN_MAX,ahead,docksOf,hallSolids,leanOf,newHall,turned,type Event,type Input} from '../src/chairs/chair-job';
-import {CURTAIN,SETTINGS,SHIFTS,noTally,score,stagesOf,type Settings,type Shift} from '../src/chairs/chair-plan';
+import {BIN_HOME,BIN_OUT,CURTAIN,SETTINGS,SHIFTS,crewOf,noTally,score,stagesOf,type Settings,type Shift} from '../src/chairs/chair-plan';
 import {freshSave,readSave,unlocked,validHall} from '../src/chairs/chair-save';
 import {pedestrianClear,pedestrianSegmentClear} from '../src/render/pedestrian-nav';
 
@@ -10,9 +10,9 @@ function play(shift:Shift,o:Settings=SETTINGS,limit=1500){
  const j=new ChairJob(newHall(shift,o),o),hand=new ChairHand(),events:Event[]=[],marks:Record<string,number>={};let t=0,through=0,lost=false;
  while(!j.done&&t<limit){
   const before=[j.h.me,...j.h.crew].map(p=>({x:p.x,z:p.z})),pushed=j.h.push,held=j.hands.length,pre=hallSolids(j.h,shift,o);
-  const input=hand.next(1/40,j);j.step(1/40,input);t+=1/40;events.push(...j.events);for(const e of j.events)if(e.kind==='stage'||e.kind==='done')marks[e.id??'done']=Math.round(t);j.events=[];
+  const input=hand.next(1/40,j);j.step(1/40,input);t+=1/40;events.push(...j.events);for(const e of j.events)if(e.kind==='stage'||e.kind==='done')marks[e.id??'done']=Math.round(t);const swap=j.events.some(e=>e.kind==='swap');/* the player is somebody else now, and starts where they came in */j.events=[];
   // Where everybody is must be clear floor, and so must the way they took.
-  const solids=hallSolids(j.h,shift,o,j.h.push);[j.h.me,...j.h.crew].forEach((p,i)=>{if(!pedestrianClear(p,i?hallSolids(j.h,shift,o):solids,.265))through++;else if(!(i===0&&(pushed||j.h.push))&&!pedestrianSegmentClear(before[i],p,pre,.265))through++;});void held;
+  const solids=hallSolids(j.h,shift,o,j.h.push);[j.h.me,...j.h.crew].forEach((p,i)=>{if(!pedestrianClear(p,i?hallSolids(j.h,shift,o):solids,.265))through++;else if(!(i===0&&(pushed||j.h.push||swap))&&!pedestrianSegmentClear(before[i],p,pre,.265))through++;});void held;
   if(hand.lost){lost=true;break;}
  }
  return {j,t,events,through,lost,marks};
@@ -26,7 +26,7 @@ describe('chair clear-up',()=>{
  });
 
  // The four guesses are one setting each. Turning any of them round still gives a shift that can be finished.
- for(const [name,change] of [['stacks of six',{stackHeight:6}],['carried by hand',{movedBy:'carried'}],['chairs that link',{chairsLink:true}],['chairs before rubbish',{first:'chairs'}]] as const)it('still works with '+name,()=>{
+ for(const [name,change] of [['stacks of six',{stackHeight:6}],['carried by hand',{movedBy:'carried'}],['chairs that link',{chairsLink:true}],['rubbish before chairs',{first:'rubbish'}],['rubbish off the seat into the sack',{seatRubbish:'sack'}],['rows before the cleaners',{rowsAfterClean:false}]] as const)it('still works with '+name,()=>{
   const o={...SETTINGS,...change} as Settings,r=play(SHIFTS[0],o);expect({lost:r.lost,through:r.through,stage:r.j.h.stage}).toEqual({lost:false,through:0,stage:'lights'});expect(r.j.done).toBe(true);
  });
  it('nobody gets through anything solid, however hard the stick is pushed',()=>{
@@ -61,6 +61,19 @@ describe('chair clear-up',()=>{
  });
  it('shift three ends with two straight rows on the tape',()=>{
   const {j}=play(SHIFTS[2]),out=j.h.chairs.filter(c=>c.at==='row');expect(out).toHaveLength(12);for(const m of SHIFTS[2].rows){const c=out.find(c=>Math.hypot(c.x-m.x,c.z-m.z)<.1);expect(c).toBeDefined();expect(Math.abs(turned(c!.yaw-m.yaw))).toBeLessThan(.2);}
+ });
+ it('chairs come first and the cleaners last, and what was on the seats is on the floor for them',()=>{
+  expect(stagesOf(SHIFTS[0]).map(s=>s.id)).toEqual(['chairs','count','litter','sweep','bin','lights']);expect(stagesOf(SHIFTS[2]).map(s=>s.id)).toEqual(['chairs','count','litter','sweep','bin','rows','lights']);
+  for(const s of SHIFTS){expect(crewOf('chairs',s)).toBe('chairs');expect(crewOf('sweep',s)).toBe('cleaners');expect(crewOf('lights',s)).toBe(s.rows.length?'chairs':'cleaners');}
+  const h=newHall(SHIFTS[0]),j=new ChairJob(h);while(h.stage!=='litter'){expect(h.binned).toBe(0);j.wrapUp();}
+  expect(h.fallen.map(f=>f.id).sort()).toEqual([...h.litter].sort());expect(h.litter).toHaveLength(8);expect(j.events.filter(e=>e.kind==='swap').map(e=>e.id)).toEqual(['cleaners']);for(const f of h.fallen)expect(pedestrianClear(f,hallSolids(h,SHIFTS[0]),.5)).toBe(true);
+ });
+ it('a shift saved in the old order opens with nothing lost',()=>{
+  const old=(stage:string,change:(h:Record<string,unknown>)=>void=()=>{})=>{const h=JSON.parse(JSON.stringify(newHall(SHIFTS[2])));delete h.fallen;h.stage=stage;change(h);return readSave(JSON.stringify({...freshSave(3,[3,3,0]),phase:'work',hall:h}));};
+  // Half the seats cleared, three bits in the sack.
+  const a=old('litter',h=>{h.litter=[1,2,3];h.sack=3;h.binned=6;});expect(a).toMatchObject({phase:'work',stars:[3,3,0]});expect(a.hall).toMatchObject({stage:'chairs',litter:[1,2,3],sack:0,binned:9,fallen:[]});
+  // Rows already going out, which used to come before the bin.
+  const j=new ChairJob(newHall(SHIFTS[2]));while(j.h.stage!=='rows')j.wrapUp();const b=old('rows',h=>{Object.assign(h,JSON.parse(JSON.stringify(j.h)),{bin:{...BIN_HOME}});delete h.fallen;});expect(b.phase).toBe('work');expect(b.hall.bin).toEqual(BIN_OUT);const k=new ChairJob(b.hall);k.wrapUp();k.wrapUp();expect(k.done).toBe(true);
  });
  it('the crew can always finish the step in hand, from anywhere in it',()=>{
   for(const shift of SHIFTS)for(const start of stagesOf(shift)){const h=newHall(shift),j=new ChairJob(h);while(h.stage!==start.id)j.wrapUp();j.wrapUp();const s=hallSolids(h,shift);expect(pedestrianClear(h.me,s)).toBe(true);for(const c of h.crew)expect(pedestrianClear(c,s)).toBe(true);expect(validHall(JSON.parse(JSON.stringify(h)))).toBe(true);if(start.id!=='lights')expect(h.stage).not.toBe(start.id);else expect(j.done).toBe(true);}

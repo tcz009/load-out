@@ -32,8 +32,8 @@ test('Chair Clear-up sideways',async({page},info)=>{
  expect(end.hall.tally.helped).toBe(0);await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});expect((await saved(page)).stars[0]).toBeGreaterThanOrEqual(2);expect(errors).toEqual([]);
 });
 test('Chair Clear-up keeps its place, and the crew finish a step when asked',async({page})=>{
- test.setTimeout(600000);const {s}=await open(page);await playShift(page,{limit:300000,until:q=>q.hall.litter.length<=6});
+ test.setTimeout(600000);const {s}=await open(page);await playShift(page,{limit:300000,until:q=>q.hall.stacks.some(k=>k.items.length>1)});
  await s.locator('.pt-head [data-pt=exit]').click();await expect(s).toHaveCount(0);const kept=await saved(page);expect(kept.phase).toBe('work');
- await openWorkshopJob(page,'open-chair-clear-up');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s).toHaveAttribute('data-phase','work');const back=await saved(page);expect(back.hall.litter).toEqual(kept.hall.litter);expect(Math.hypot(back.hall.me.x-kept.hall.me.x,back.hall.me.z-kept.hall.me.z)).toBeLessThan(.5);
- await s.locator('.pt-mid [data-pt=assist]').click();await expect(s).toHaveAttribute('data-assist','true');await expect(s).toHaveAttribute('data-stage','chairs',{timeout:400000});await expect(s).toHaveAttribute('data-assist','false',{timeout:20000});
+ await openWorkshopJob(page,'open-chair-clear-up');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s).toHaveAttribute('data-phase','work');const back=await saved(page);expect(back.hall.stacks).toEqual(kept.hall.stacks);expect(Math.hypot(back.hall.me.x-kept.hall.me.x,back.hall.me.z-kept.hall.me.z)).toBeLessThan(.5);
+ await s.locator('.pt-mid [data-pt=assist]').click();await expect(s).toHaveAttribute('data-assist','true');await expect(s).toHaveAttribute('data-stage','count',{timeout:400000});await expect(s).toHaveAttribute('data-assist','false',{timeout:20000});
 });

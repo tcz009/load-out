@@ -41,7 +41,7 @@ export class ChairHand{
   this.press=false;if(h.push)return this.pushing(dt,j,h.push);
   const offer=j.offer(),n=j.hands.length;
   switch(h.stage){
-   case 'litter':{if(offer?.id==='tip'||offer?.id==='litter')return {...STILL,act:true};if(h.sack>=SACK||!h.litter.length)return this.walk(dt,j,h.bin,.9);const l=this.nearest(j,j.shift.litter.filter(l=>h.litter.includes(l.id)).map(l=>({...j.chair(l.chair),of:'l'+l.id})));return l?this.walk(dt,j,l,.85):STILL;}
+   case 'litter':{if(offer?.id==='tip'||offer?.id==='litter')return {...STILL,act:true};if(h.sack>=SACK||!h.litter.length)return this.walk(dt,j,h.bin,.9);const l=this.nearest(j,j.shift.litter.filter(l=>h.litter.includes(l.id)).map(l=>({...j.litterAt(l.id),of:'l'+l.id})));return l?this.walk(dt,j,l,.85):STILL;}
    case 'chairs':case 'count':{
     if(offer&&['lift','two','trolley','curtain','square'].includes(offer.id)&&!(offer.id==='two'&&(j.places().every(p=>(j.stackAt(p)?.items.length??0)>j.o.stackHeight-2)))&&!(offer.id==='trolley'&&!j.dock()))return {...STILL,act:true};
     if(n){const to=j.places().sort((a,b)=>(j.stackAt(b)?.items.length??0)-(j.stackAt(a)?.items.length??0)||gap(j.poseOf(a),h.me)-gap(j.poseOf(b),h.me)).find(p=>!this.shun(p));return to?this.walk(dt,j,j.poseOf(to),.4):this.back(j);}

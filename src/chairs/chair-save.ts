@@ -1,4 +1,4 @@
-import {CURTAIN,HALL,SETTINGS,SHIFTS,bayOf,setSpotsOf,shiftOf,spotsOf,stagesOf,type Settings} from './chair-plan';
+import {BIN_OUT,CURTAIN,HALL,SETTINGS,SHIFTS,bayOf,setSpotsOf,shiftOf,spotsOf,stagesOf,type Settings} from './chair-plan';
 import {newHall,visible,type Hall} from './chair-job';
 /** What is kept between visits: the shift in hand, the whole hall as it stands, and the stars earned. */
 export type Phase='brief'|'work'|'result';
@@ -14,15 +14,17 @@ export function validHall(o:unknown,settings:Settings=SETTINGS):o is Hall{
  if(!Array.isArray(h.chairs)||h.chairs.length!==s.total||h.chairs.some((c,i)=>c?.id!==i+1||!pose(c)||!['floor','you','crew-0','crew-1','stack','row'].includes(c.at)))return false;
  if(!Array.isArray(h.stacks)||h.stacks.some(k=>!k||!slots.has(k.slot)||!Array.isArray(k.items)||!k.items.length||k.items.length>settings.stackHeight||k.items.some(i=>!i||!whole(i.id,1,s.total)||!num(i.dx,-1,1)||!num(i.dz,-1,1)))||new Set(h.stacks.map(k=>k.slot)).size!==h.stacks.length)return false;
  const stacked=h.stacks.flatMap(k=>k.items.map(i=>i.id));if(new Set(stacked).size!==stacked.length||h.chairs.some(c=>(c.at==='stack')!==stacked.includes(c.id))||h.chairs.filter(c=>c.at==='you').length>2)return false;
- if(!Array.isArray(h.litter)||h.litter.some(i=>!s.litter.some(l=>l.id===i))||!whole(h.sack,0,99)||!whole(h.binned,0,999)||!Array.isArray(h.bits)||h.bits.length>60||h.bits.some(b=>!b||!num(b.x,-20,20)||!num(b.z,-20,20)||typeof b.kind!=='string'||!num(b.turn,-50,50)))return false;
+ if(!Array.isArray(h.litter)||h.litter.some(i=>!s.litter.some(l=>l.id===i))||!Array.isArray(h.fallen)||h.fallen.some(f=>!f||!h.litter.includes(f.id)||!num(f.x,-20,20)||!num(f.z,-20,20))||!whole(h.sack,0,99)||!whole(h.binned,0,999)||!Array.isArray(h.bits)||h.bits.length>60||h.bits.some(b=>!b||!num(b.x,-20,20)||!num(b.z,-20,20)||typeof b.kind!=='string'||!num(b.turn,-50,50)))return false;
  if(!Array.isArray(h.counted)||h.counted.some(c=>!slots.has(c))||!Array.isArray(h.crew)||h.crew.length!==s.crew||h.crew.some((c,i)=>!pose(c)||!whole(c.hand,0,s.total)||h.chairs.filter(k=>k.at==='crew-'+i).length!==(c.hand?1:0)||c.hand&&h.chairs[c.hand-1].at!=='crew-'+i))return false;
  // The last chair stays behind the curtain until somebody pulls it.
  const last=h.chairs[s.total-1];if(!h.open&&(last.at!=='floor'||last.x>CURTAIN.x)||!h.open&&h.chairs.some(c=>!visible(h,c.id)&&c!==last))return false;
  const t=h.tally;return !!t&&(['clean','crooked','drops','spills','knocks','helped'] as const).every(k=>whole(t[k],0,1e5))&&num(t.time,0,1e7);
 }
+/** Saves from when the rubbish came before the chairs: what was left on the seats stays there, and falls off as each chair is lifted. */
+function turnRound(h:Hall){if(!h||typeof h!=='object'||h.fallen!==undefined||!Array.isArray(h.litter))return;h.fallen=[];if(h.stage==='litter'){h.stage='chairs';h.binned+=h.sack;h.sack=0;}else if(h.stage==='rows'&&h.push!=='bin')h.bin={...BIN_OUT};}
 /** Anything that is not a whole save starts afresh; stars already earned are kept when they can be read. */
 export function readSave(text:string|null):ChairSave{
  if(!text)return freshSave();let o:Partial<ChairSave>;try{o=JSON.parse(text);}catch{return freshSave();}if(!o||typeof o!=='object'||o.v!==1)return freshSave();
- const stars=(Array.isArray(o.stars)&&o.stars.length===3&&o.stars.every(n=>whole(n,0,3))?[...o.stars]:[0,0,0]) as [number,number,number],id=o.shift;if(id!==1&&id!==2&&id!==3||!unlocked({stars},id))return freshSave(1,stars);
+ turnRound(o.hall as Hall);const stars=(Array.isArray(o.stars)&&o.stars.length===3&&o.stars.every(n=>whole(n,0,3))?[...o.stars]:[0,0,0]) as [number,number,number],id=o.shift;if(id!==1&&id!==2&&id!==3||!unlocked({stars},id))return freshSave(1,stars);
  if(o.phase!=='brief'&&o.phase!=='work'&&o.phase!=='result'||!validHall(o.hall)||o.hall.shift!==id)return freshSave(id,stars);return {v:1,phase:o.phase,shift:id,hall:o.hall,stars,help:typeof o.help==='string'?o.help.slice(0,20):''};
 }
