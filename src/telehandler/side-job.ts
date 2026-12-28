@@ -218,7 +218,8 @@ export class TelehandlerSideJob {
   }
   private readout(){
     const p=this.shift.motion.pose,text=driveGauge({speed:p.speed,fork:Math.max(0,forkHeight(p)-.09)+.06,tilt:p.tilt,shift:0},false,false);
-    return text+(p.reach>.005?' <span>OUT '+Math.round(p.reach*100)+'%</span>':'')+' <span>'+clock(this.elapsed)+'</span>';
+    // With the boom out it cannot travel, so how far out takes the place of the speed.
+    return (p.reach>.035?text.replace(/<span>.*?<\/span>/,'<span>OUT '+Math.round(p.reach*100)+'%</span>'):text)+' <span>'+clock(this.elapsed)+'</span>';
   }
   private buildYard(){
     const g=this.scenery,c=this.scenario;
@@ -399,7 +400,8 @@ export class TelehandlerSideJob {
   }
   private frame(dt:number){
     // The working view comes in only when the boom is really the job: past the angle it may travel at, or going out.
-    const p=this.shift.motion.pose,want=!this.shift.motion.stowed?1:0;this.reach=this.calm?want:clamp(this.reach+clamp(want-this.reach,-.9*dt,.9*dt),0,1);
+    // It also shows the finished drop.
+    const p=this.shift.motion.pose,want=!this.shift.motion.stowed||!this.shift.driving?1:0;this.reach=this.calm?want:clamp(this.reach+clamp(want-this.reach,-.9*dt,.9*dt),0,1);
     const v=this.shot(),limit=yardEnd(this.scenario)-.4;if(this.scenario.surface==='arena')v.eye.z=Math.min(v.eye.z,limit);
     if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(v.eye),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(v.eye);this.wanted.target.copy(v.target);
     const k=this.cut||this.view==='cab'||this.view==='forks'?1:1-Math.exp(-dt*7);this.cut=false;this.eye.lerp(v.eye,k);this.target.lerp(v.target,k);

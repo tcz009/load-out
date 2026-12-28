@@ -103,7 +103,7 @@ export class TeleShift{
  get mark():{x:number;z:number;text:string;away:number}|null{
   const p=this.motion.pose,c=this.c,to=(x:number,z:number,text:string,ahead:number)=>{const n=at(p,ahead?LINE:0,ahead);return {x,z,text,away:Math.hypot(x-n.x,z-n.z)};};
   if(this.phase==='collect'){const l=this.job;return this.motion.entry(l).inserted<-.5?to(l.x,l.z,'Pallet',T9.pivotZ+T9.arm+T9.tip+PALLET.hz):null;}
-  if(this.phase==='carry')return this.motion.stowed&&p.z<c.stop-1?to(LINE,c.stop+T9.long,'Yellow line',T9.long):null;
+  if(this.phase==='carry')return this.motion.stowed&&p.z<c.stop-2.5?to(LINE,c.stop+T9.long,'Yellow line',T9.long):null;
   if(this.phase==='return'&&this.motion.stowed)return this.parked?null:to(0,FOH_PARK_Z,'Bay',0);
   return null;
  }

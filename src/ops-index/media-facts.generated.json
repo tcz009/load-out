@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 9c1fdbccc51c0062924429092b9037967704f2e3",
+  "baseCommit": "working-tree based on a1e7d4c5aa0283ce1a92beeca8e07ff96f57cd4e",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3319,7 +3319,7 @@
       "src/site-service/restock-shift.ts:110",
       "src/site-service/restock-shift.ts:224",
       "src/stadium/stadium-changeover-job.ts:25",
-      "src/telehandler/side-job.ts:449"
+      "src/telehandler/side-job.ts:451"
     ],
     "kit.chain_run": [
       "src/barrier/pit-team-shift.ts:145",
