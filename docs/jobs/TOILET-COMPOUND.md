@@ -7,7 +7,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 ## What the photos show
 - A drawing of one fenced compound: three rows of toilets, with larger units marked A at the row ends (accessible toilets).
 - Two rows stand back to back with their doors facing outwards. The third row stands on its own.
-- Loose units sit in the gap between the two back-to-back rows. **GUESS: these are the urinals.** Short fence runs close the ends of that gap.
+- Loose units sit in the gap between the two back-to-back rows. These are the urinals (confirmed by the owner on 28 December 2026). Short fence runs close the ends of that gap.
 - Two water points stand just outside the fence, each in its own small square.
 - On site: a straight row of toilets on grass, Heras in blocks with green cloth, a hand cleaning stand by the way in, and an attendant in hi-vis with a bucket and bags.
 
@@ -15,7 +15,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 1. Open the drawing and see the marks on the grass: rows, door side, accessible ends, way in.
 2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. They are driven in by forklift, one on the forks at a time (confirmed by the owner on 28 December 2026).
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
-4. Set the loose units in the middle.
+4. Set the urinals in the middle, between the two back-to-back rows.
 5. With every unit on its mark, put the Heras round it (toilets first, then the fence: confirmed by the owner on 28 December 2026): blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
 6. Hang the green cloth on the fence. **GUESS: cloth goes on after the clips.**
 7. Set the hand cleaning stands and connect the water point. **GUESS: water after the fence.**
@@ -41,6 +41,5 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Later link: the festival cleaners and visitors can use the finished compound.
 
 ## Questions for the owner
-1. Are the loose units in the middle urinals?
-2. Does the cloth go on before or after the clips?
-3. Who does this job: site crew, or the toilet company's own crew?
+1. Does the cloth go on before or after the clips?
+2. Who does this job: site crew, or the toilet company's own crew?
