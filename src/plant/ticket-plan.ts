@@ -120,6 +120,10 @@ export const LIFT_COURSES:Record<Stage,LiftCourse>={
 };
 export const hallSolids=(c:LiftCourse):Solid[]=>solidsOf(c.shift);
 export const LIFT_HOME=BAY;
+/** On the spot, and with a clear way up: any closer and the guard rail comes up under the lamp. */
+export const LAMP_ROOM=.185;
+export const tooClose=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&s.z-p.z>LAMP_ROOM;
+export const underLamp=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&!tooClose(p,s);
 /** Left in its box, either way round. */
 export const liftParked=(c:LiftCourse,p:{x:number;z:number;heading:number})=>onSpot(p,c.park,BAY_ROOM)||onSpot(p,{...c.park,heading:c.park.heading+Math.PI},BAY_ROOM);
 /** The level: a bubble that swings with how hard the machine was stopped, and

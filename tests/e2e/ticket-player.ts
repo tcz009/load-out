@@ -1,12 +1,13 @@
 import {expect,type Page} from '@playwright/test';
+import {SteadyDriver} from './forklift-driver';
 import {Hands} from './forklift-hands';
-import {F25,ForkliftAssist,ForkliftMotion,overlaps} from '../../src/plant/forklift-motion';
+import {F25,axle,overlaps,type ForkPose} from '../../src/plant/forklift-motion';
 import {aimAt,LampHand} from '../../src/plant/lamp-focus';
 import {CASES,FORK_COURSES,LIFT_COURSES,LIFT_HOME,coneSolid,forkSteps,hallSolids,joinSteps,mayCross,yardSolids,type ForkPart} from '../../src/plant/ticket-plan';
 import type {Stage} from '../../src/plant/training';
 import {ScissorAssist} from '../../src/scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect} from '../../src/scissor/scissor-motion';
-import {lampById,lampSpot} from '../../src/scissor/scissor-plan';
+import {Crosser,lampById,lampSpot,type Walkway} from '../../src/scissor/scissor-plan';
 /** Plays the two driven tickets with real hands: the stick or W A S D, R and F,
  * the space bar, and a drag across the picture for the lamp. It reads only what
  * the scene says about itself and never asks the crew. */
@@ -22,17 +23,21 @@ export async function driveTicket(page:Page,machine:'forklift'|'scissor',stage:S
  await expect(page.locator(RUN)).toHaveAttribute('data-phase','done');await tell('done');await expect(page.locator(RUN)).toHaveAttribute('data-card','done',{timeout:60_000});
 }
 async function driveFork(page:Page,stage:Stage,on:On,tell:Tell){
- const c=FORK_COURSES[stage],m=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,CASES),hands=await Hands.on(page,RUN,on);let robot:ForkliftAssist|null=null,part='',last=-1,tries=0;const told=new Set<string>();
+ const c=FORK_COURSES[stage],hands=await Hands.on(page,RUN,on),told=new Set<string>(),say=async(p:string)=>{if(!told.has(p)){told.add(p);await tell(p);}};let driver:SteadyDriver|null=null,part='',idle=0,tries=0;
  try{for(;;){
-  const s=await hands.look(),d=s.data;if(d.phase!=='run')return;const [x,z,heading,fork,speed]=d.fork.split(',').map(Number),[lx,lz,yaw]=d.load.split(',').map(Number),load={x:lx,z:lz,y:0,yaw};Object.assign(m.pose,{x,z,heading,fork,speed});m.carrying=d.carrying==='true';
+  const s=await hands.look(),d=s.data;if(d.phase!=='run')return;const [x,z,heading,fork,speed,wheel]=d.fork.split(',').map(Number),[lx,lz,yaw]=d.load.split(',').map(Number),at={clock:s.clock,x,z,heading,fork,speed,wheel,carrying:d.carrying==='true',stillage:{x:lx,z:lz,y:0,yaw}};
   // Nobody is ever inside the machine, its load, anything standing in the yard, or somebody else.
   const men=[d.mate,d.crew].filter(Boolean).map(t=>t.split(',').map(Number)).map(q=>({x:q[0],z:q[1],hx:.2,hz:.2,yaw:0})),body={x:x+Math.sin(heading)*.19,z:z+Math.cos(heading)*.19,hx:F25.half,hz:1.33,yaw:heading};
   for(const a of men)for(const b of [body,{x:lx,z:lz,hx:CASES.hx,hz:CASES.hz,yaw},...yardSolids(c).map(q=>({...q,yaw:q.yaw??0})),...men.filter(o=>o!==a)])if(overlaps(a,b))throw new Error('Somebody is inside something: '+JSON.stringify({a,b,d}));
-  const dt=last<0?.02:Math.min(.3,s.clock-last);last=s.clock;if(!robot||robot.done){const now=d.part as ForkPart;if(now!==part){part=now;tries=0;}else if(++tries>40)throw new Error('Stuck: '+JSON.stringify(d));const steps=forkSteps(c,now);robot=new ForkliftAssist(joinSteps(steps,m.pose)??steps);if(!told.has(now)){told.add(now);await tell(now);}}
-  let i=robot.input(m,load,dt);
-  if(d.crew&&i.throttle<0&&m.carrying&&c.walk){const [cx,cz,dir,wait]=d.crew.split(',').map(Number),way=Math.sign(c.end.x-c.turn.x),go=(cx-x)*way-2.1;if(go<1.7&&!mayCross({x:cx,z:cz,dir:dir as 1|-1,wait,path:c.walk},go,7,1.2)){i={...i,throttle:0};if(!told.has('wait')){told.add('wait');await tell('wait');}}}
-  if(d.sign&&!told.has(d.sign)){told.add(d.sign);await tell('sign-'+d.sign);}
-  await hands.hold({throttle:tap(on,i.throttle,s.clock),steer:tap(on,Number(d.sense)<0?-i.steer:i.steer,s.clock),lift:i.lift});
+  const now=d.part as ForkPart,next=(!driver||!driver.step)&&now!==part;
+  if(next){part=now;tries=0;const steps=forkSteps(c,now),pose={x,z,heading,fork,speed,steer:0,roll:0,tilt:0,shift:0};driver=new SteadyDriver(joinSteps(steps,pose)??steps,on==='keys',CASES).after(driver);idle=s.clock;await say(now);}
+  else if(driver!.step)idle=s.clock;
+  // Every move made and still not there: back off a little and come in again.
+  else if(s.clock-idle>1.5){if(++tries>5)throw new Error('Stuck: '+JSON.stringify(d));driver=driver!.redo(axle({x,z,heading} as ForkPose))??new SteadyDriver(forkSteps(c,now),on==='keys',CASES).after(driver);idle=s.clock;}
+  driver!.span=hands.span;driver!.delay=hands.delay;let wait=false;const step=driver!.step;
+  if(d.crew&&at.carrying&&step?.kind==='drive'&&step.reverse&&c.walk){const [cx,cz,dir,left]=d.crew.split(',').map(Number),way=Math.sign(c.end.x-c.turn.x),go=(cx-x)*way-2.1-hands.delay;wait=go<1.7&&!mayCross({x:cx,z:cz,dir:dir as 1|-1,wait:left,path:c.walk},go,7,1.2);if(wait)await say('wait');}
+  if(d.sign)await say('sign-'+d.sign);
+  const h=wait?driver!.rest(at):driver!.decide(at);await hands.hold(Number(d.sense)<0?{...h,steer:-h.steer}:h);
  }}finally{await hands.letGo();}
 }
 async function driveLift(page:Page,stage:Stage,on:On,tell:Tell){
@@ -43,7 +48,7 @@ async function driveLift(page:Page,stage:Stage,on:On,tell:Tell){
   try{for(;;){
    const s=await hands.look(),d=s.data;part=d.part;if(d.crew){const [cx,cz]=d.crew.split(',').map(Number),q=d.lift.split(',').map(Number);if(overlaps({x:cx,z:cz,hx:.2,hz:.2,yaw:0},liftRect({x:q[0],z:q[1],heading:q[2]})))throw new Error('Somebody is inside the lift: '+JSON.stringify(d));}if(d.phase!=='run'||part==='lamp'||part==='steady'&&Math.abs(Number(d.lift.split(',')[4]))<.02)break;await say(part);const [x,z,heading,floor,speed,steer]=d.lift.split(',').map(Number);Object.assign(m.pose,{x,z,heading,floor,speed,steer,rise:0});
    if(part==='up'){await hands.hold({throttle:0,steer:0,lift:1});continue;}
-   if((d.lamp==='0')!==home){home=true;brain=new ScissorAssist();}const w=d.crew?d.crew.split(',').map(Number):null,todo={spot:home?c.park:lampSpot(lamp),hand:home?null:new LampHand(lamp,aimAt(lamp)),shift:c.shift,solids,crosser:w?{x:w[0],z:w[1],blocked:!w[2],ahead:()=>({x:w[0],z:w[1]})}:null};
+   if((d.lamp==='0')!==home){home=true;brain=new ScissorAssist();}const w=d.crew?d.crew.split(',').map(Number):null,todo={spot:home?c.park:lampSpot(lamp),hand:home?null:new LampHand(lamp,aimAt(lamp)),shift:c.shift,solids,crosser:w?walker(c.shift.walk!,w):null};
    let out=brain.next(last<0?.02:Math.min(.3,s.clock-last),m,todo);last=s.clock;while(out.thinking)out=brain.next(0,m,todo);if(out.lost)throw new Error('No way: '+JSON.stringify(d));
    await hands.hold({throttle:tap(on,out.input.throttle*(on==='keys'?.7:1),s.clock),steer:on==='keys'?nudge(out.input.steer,steer/LIFT.maxSteer):out.input.steer,lift:Math.abs(out.input.lift)>.12?Math.sign(out.input.lift):0});
   }}finally{await hands.letGo();}
@@ -57,6 +62,8 @@ async function driveLift(page:Page,stage:Stage,on:On,tell:Tell){
   }
  }
 }
+/** The person crossing, as they can be seen: where they are and which way they are going. */
+const walker=(path:Walkway,[x,z,walking,dir]:number[])=>{const q=new Crosser(path);q.u=Math.hypot(x-path.from.x,z-path.from.z);q.dir=dir<0?-1:1;q.wait=0;q.blocked=!walking;return q;};
 /** Steering by keys: on until the wheels are round that far, off, and on again as they come back. */
 const nudge=(want:number,now:number)=>want>0&&want>now+.06?1:want<0&&want<now-.06?-1:0;
 /** A key is down or up: half lock is tapping it half the time. */

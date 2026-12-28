@@ -167,7 +167,7 @@ export class ForkliftTicket extends TicketRun{
   const p=this.motion.pose;this.fork.sync(p,dt,undefined,this.levers);if(this.phase==='run')this.fork.sound(dt,p,this.levers);for(const c of this.copies)c.update();this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);this.back.look(dt,this.reduced);this.out.step(dt,this.reduced);
   this.veil.style.opacity=String(this.fade>0?Math.min(1,2.4*Math.min(this.fade,1-this.fade)):0);
   const word=this.phase==='run'?signWord(this.sign):'';if(word!==this.signWas){this.signWas=word;const e=this.q('.tr-sign');e.innerHTML=word;e.hidden=!word;}
-  const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,b=this.crew.actors[0].root.position;Object.assign(this.root.dataset,{fork:n(p.x,p.z,p.heading,p.fork,p.speed),sense:String(this.back.sense),carrying:String(this.motion.carrying),load:n(this.load.x,this.load.z,this.load.yaw),part:this.part,sign:this.sign??'',mate:n(b.x,b.z),crew:c?n(c.x,c.z,c.dir,c.wait):''});
+  const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,b=this.crew.actors[0].root.position;Object.assign(this.root.dataset,{fork:n(p.x,p.z,p.heading,p.fork,p.speed,p.steer),sense:String(this.back.sense),carrying:String(this.motion.carrying),load:n(this.load.x,this.load.z,this.load.yaw),part:this.part,sign:this.sign??'',mate:n(b.x,b.z),crew:c?n(c.x,c.z,c.dir,c.wait):''});
  }
  protected guide(){
   const p=this.motion.pose,m=this.motion;if(this.issue)return this.issue;

@@ -2,11 +2,11 @@ import {describe,expect,it} from 'vitest';
 import {ForkliftAssist,ForkliftMotion,axle,overlaps,type Solid,type StillagePose} from '../src/plant/forklift-motion';
 import {cannotSeePast} from '../src/plant/reverse-view';
 import {STAGES,begin,courseFor,normaliseProgress,recordPlantProgress,stageAllowed} from '../src/plant/training';
-import {CARRY,CASES,DRIVEN,FORK_COURSES,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
+import {CARRY,CASES,DRIVEN,FORK_COURSES,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,underLamp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
 import {banksmanSpot} from '../src/plant/ticket-mate';
 import {findWayNow} from '../src/scissor/scissor-assist';
 import {ScissorMotion} from '../src/scissor/scissor-motion';
-import {lampById,lampSpot,PERSON} from '../src/scissor/scissor-plan';
+import {lampById,lampSpot,reachSide,PERSON} from '../src/scissor/scissor-plan';
 const rects=(list:readonly Solid[])=>list.map(s=>({...s,yaw:s.yaw??0}));
 describe('driven forklift ticket',()=>{
  it('has a load the driver cannot see past, so it has to come out backwards',()=>expect(cannotSeePast(CASES,CARRY)).toBe(true));
@@ -29,6 +29,14 @@ describe('driven scissor lift ticket',()=>{
   const c=LIFT_COURSES[stage],solids=[...hallSolids(c),...c.cones.map(coneSolid)],spot=lampSpot(lampById(c.lamp));
   for(const [a,b] of [[LIFT_HOME,spot],[spot,c.park]])expect(findWayNow(a,b,solids,.07)).toBeTruthy();
   for(const q of [spot,c.park])expect(new ScissorMotion(q.x,q.z,q.heading).clear(solids,.05)).toBe(true);
+ });
+ it('gives the lift a clear way up from anywhere that counts as on the spot',()=>{
+  for(const stage of STAGES){const c=LIFT_COURSES[stage],l=lampById(c.lamp),q=lampSpot(l),solids=hallSolids(c);let tried=0;
+   for(let x=-.29;x<.3;x+=.145)for(let z=-.29;z<.3;z+=.0483)for(const yaw of [-.24,-.12,0,.12,.24]){
+    const m=new ScissorMotion(q.x+x,q.z+z,q.heading+yaw);if(!underLamp(m.pose,q))continue;tried++;
+    for(let i=0;i<900&&reachSide(m.pose.floor,l)<0;i++)m.step(1/30,{throttle:0,steer:0,lift:1},solids);
+    expect({stage,x,z,yaw,met:m.events.map(e=>e.id)}).toEqual({stage,x,z,yaw,met:[]});expect(reachSide(m.pose.floor,l)).toBe(0);}
+   expect(tried).toBeGreaterThan(100);}
  });
  it('settles its level sooner after a gentle stop, and only counts held in the middle',()=>{
   const run=(brake:number)=>{const s=new Steady();let v=1.5,t=0;while(v>0){s.step(.025,v,true,false);v=Math.max(0,v-brake*.025);}while(!s.set&&t<20){s.step(.025,0,false,true);t+=.025;}return t;};

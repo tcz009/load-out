@@ -10,7 +10,7 @@ import {ScissorRig} from '../scissor/scissor-rig';
 import {at,overlaps,wrapAngle,type Solid} from './forklift-motion';
 import {LampHand,type Aim} from './lamp-focus';
 import {blendShot,overShoulder,type Shot} from './platform-view';
-import {GUESSES,LIFT_COURSES,Steady,hallSolids,liftParked,type LiftCourse} from './ticket-plan';
+import {GUESSES,LIFT_COURSES,Steady,hallSolids,liftParked,tooClose,underLamp,type LiftCourse} from './ticket-plan';
 import {Cones,TicketRun,V,clamp,lerp,type TicketHost} from './ticket-run';
 /** The scissor lift ticket, driven: over to the mark, steady it, up, one lamp
  * pointed and clamped by hand, right down, and home. */
@@ -37,8 +37,8 @@ export class ScissorTicket extends TicketRun{
   this.motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);this.hand=new LampHand(this.lamp);this.aim=null;this.done=this.pulled=false;this.steady=new Steady();this.assist=null;this.levers=STILL;this.high=0;this.house=1;this.part='drive';this.cones.set(this.c.cones);
   const w=this.c.shift.walk,o=this.crew.actors[1].root;this.crosser=w?new Crosser(w):null;o.visible=this.trunk.visible=!!w;o.position.set(0,0,0);if(this.crosser)o.rotation.y=this.crosser.heading;
  }
- private get focusing(){return this.phase==='run'&&!this.done&&!this.motion.lowered&&onSpot(this.motion.pose,this.spot)&&reachSide(this.motion.pose.floor,this.lamp)===0;}
- private now():Part{const m=this.motion;if(this.done)return m.lowered?'home':'down';if(!onSpot(m.pose,this.spot))return m.lowered?'drive':'down';return this.focusing?'lamp':this.steady.set||!m.lowered?'up':'steady';}
+ private get focusing(){return this.phase==='run'&&!this.done&&!this.motion.lowered&&underLamp(this.motion.pose,this.spot)&&reachSide(this.motion.pose.floor,this.lamp)===0;}
+ private now():Part{const m=this.motion;if(this.done)return m.lowered?'home':'down';if(!underLamp(m.pose,this.spot))return m.lowered?'drive':'down';return this.focusing?'lamp':this.steady.set||!m.lowered?'up':'steady';}
  private inWay=(x:number,z:number,gap:number)=>overlaps(liftRect(this.motion.pose),{x,z,hx:PERSON+gap,hz:PERSON+gap,yaw:0});
  protected override crewStart(){this.assist=null;}
  protected step(dt:number){
@@ -53,7 +53,7 @@ export class ScissorTicket extends TicketRun{
    // Up at the lamp the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
    const look=this.controls.look,k=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*k,look.pitch/.003*k);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};}
   // Nobody goes up until it is steady.
-  if(!this.done&&m.lowered&&input.lift>.1&&!this.steady.set){if(!this.pulled&&onSpot(p,this.spot))this.fault('early','Hold STEADY first.');else if(!this.pulled)this.say('Get it in the yellow box first.',2);this.pulled=true;input={...input,lift:0};}else if(input.lift<=.1)this.pulled=false;
+  if(!this.done&&m.lowered&&input.lift>.1&&!this.steady.set){if(!this.pulled&&underLamp(p,this.spot))this.fault('early','Hold STEADY first.');else if(!this.pulled)this.say('Get it in the yellow box first.',2);this.pulled=true;input={...input,lift:0};}else if(input.lift<=.1)this.pulled=false;
   this.levers=input;m.step(dt,input,this.crosser?[...floor,this.crosser.solid()]:floor);
   const set=this.steady.set;this.steady.step(dt,p.speed,Math.abs(p.speed)>.03,hold&&this.part==='steady');if(this.steady.set&&!set){void this.host.audio.playYard('kit.butterfly_latch',{volume:.7});this.say('Steady as a rock. Take it up.',2.6);}
   for(const e of m.events){
@@ -89,12 +89,13 @@ export class ScissorTicket extends TicketRun{
   this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);if(run)this.rig.sound(this.host.audio,dt,p);
   this.venue.target(this.done?null:this.c.lamp,this.c.shift);this.venue.rings(run&&this.high>.4&&!this.done?this.lamp:null,this.c.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(won?0:p.x,won?-3:p.z);
   this.box.visible=this.done;const show=run&&this.part==='steady'&&Math.abs(p.speed)<.05;this.level.hidden=!show;if(show){this.bubble.style.transform='translateX('+(this.steady.bubble*80).toFixed(1)+'px)';this.level.classList.toggle('ok',Math.abs(this.steady.bubble)<GUESSES.bubble);}
-  const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,d=this.root.dataset;Object.assign(d,{lift:n(p.x,p.z,p.heading,p.floor,p.speed,p.steer),aim:this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'',lamp:String(this.done?0:this.c.lamp),miss:(this.hand?.miss??0).toFixed(3),clamp:(this.hand?.clamp??0).toFixed(2),part:this.part,steady:this.steady.done.toFixed(2),crew:c?n(c.x,c.z,c.walking?1:0):''});
+  const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,d=this.root.dataset;Object.assign(d,{lift:n(p.x,p.z,p.heading,p.floor,p.speed,p.steer),aim:this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'',lamp:String(this.done?0:this.c.lamp),miss:(this.hand?.miss??0).toFixed(3),clamp:(this.hand?.clamp??0).toFixed(2),part:this.part,steady:this.steady.done.toFixed(2),crew:c?n(c.x,c.z,c.walking?1:0,c.dir):''});
  }
  protected guide(){
   const p=this.motion.pose,l=this.lamp;
-  if(this.part==='home')return liftParked(this.c,p)?'Stop there.':'Last bit: back it into the yellow box and leave it there.';
+  if(this.part==='home')return liftParked(this.c,p)?'Stop there.':'Last bit: back it into the yellow box.';
   if(this.part==='down')return this.done?'Lower right down before you move.':'Lower right down, then line up again.';
+  if(this.part==='drive'&&tooClose(p,this.spot))return 'A touch too close. Back it up a bit.';
   if(this.part==='steady')return !this.motion.stopped?'Stop there.':'Hold STEADY until the bubble sits still.';
   if(this.part==='up')return reachSide(p.floor,l)>0?'Too high. Come down to the lamp.':'Take it up until the lamp is in reach.';
   if(this.part==='lamp'&&this.hand){const m=this.hand.miss,s=this.c.shift;return m>s.ring?'Drag to swing the lamp on to its mark.':m>s.spot&&!this.hand.clamp?'Nearly there. A touch more, then hold CLAMP.':this.hand.clamp&&s.creep?'It creeps as it bites. Nudge it back.':'On the mark. Hold CLAMP.';}
