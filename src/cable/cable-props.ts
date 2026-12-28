@@ -1,0 +1,101 @@
+import * as T from 'three';
+import {addBox,addCylinder} from '../forklift/forklift-rigs';
+import {V,canvasTexture} from '../changeover/changeover-venue';
+import {at,wrapAngle} from '../plant/forklift-motion';
+import {disposePlantTree} from '../plant/native-plant';
+import {welded} from '../render/scene-performance';
+import {CABLE,PICK,PIECE,PULL,TRUNK} from './cable-plan';
+import type {CableJob,Piece} from './cable-job';
+import type {CableStock} from './cable-venue';
+/** The kit in people's hands: the trunk with the cable in it, the cable itself, and the ramps. */
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),smooth=(a:number,b:number,v:number)=>{const u=clamp((v-a)/(b-a),0,1);return u*u*(3-2*u);};
+/** How high the top of a ramp piece is, this far from its middle. */
+const profile=(across:number,open:number)=>{const d=Math.abs(across),top=open>.3?PIECE.top:PIECE.h;return top*(1-smooth(.15,PIECE.wide/2,d));};
+/** The height of the ground somewhere: the grass, or the top of a ramp that is down. */
+export function groundAt(x:number,z:number,pieces:readonly Piece[]){let y=0;for(const p of pieces)if(p.at==='laid'&&Math.abs(z-p.z)<PIECE.len/2&&Math.abs(x-p.x)<PIECE.wide/2)y=Math.max(y,profile(x-p.x,p.open));return y;}
+/** A tube along a list of points that is redrawn in place, with no new memory. */
+const SIDES=6;
+class Rope{
+ readonly mesh:T.Mesh;private pos:Float32Array;private nor:Float32Array;private side=V();private up=V();private dir=V();
+ constructor(private most:number,private r:number,mat:T.Material){
+  const g=new T.BufferGeometry();this.pos=new Float32Array(most*SIDES*3);this.nor=new Float32Array(most*SIDES*3);for(const [k,a] of [['position',this.pos],['normal',this.nor]] as const){const b=new T.BufferAttribute(a,3);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);}
+  const ix:number[]=[];for(let i=0;i<most-1;i++)for(let k=0;k<SIDES;k++){const a=i*SIDES+k,b=i*SIDES+(k+1)%SIDES;ix.push(a,a+SIDES,b,b,a+SIDES,b+SIDES);}g.setIndex(ix);this.mesh=new T.Mesh(g,mat);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;
+ }
+ draw(p:readonly T.Vector3[]){
+  const n=Math.min(p.length,this.most);this.mesh.visible=n>1;if(n<2)return;
+  for(let i=0;i<n;i++){this.dir.copy(p[Math.min(n-1,i+1)]).sub(p[Math.max(0,i-1)]).normalize();this.side.set(this.dir.z,0,-this.dir.x);if(this.side.lengthSq()<1e-6)this.side.set(1,0,0);this.side.normalize();this.up.crossVectors(this.dir,this.side);for(let k=0;k<SIDES;k++){const a=k/SIDES*Math.PI*2,c=Math.cos(a),s=Math.sin(a),o=(i*SIDES+k)*3;for(const [j,x] of (['x','y','z'] as const).entries()){const d=this.side[x]*c+this.up[x]*s;this.nor[o+j]=d;this.pos[o+j]=p[i][x]+d*this.r;}}}
+  const g=this.mesh.geometry;g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;g.setDrawRange(0,(n-1)*SIDES*6);
+ }
+}
+/** One turn of the figure of eight in the trunk, and how many of them the whole length makes. */
+const EIGHT=48,LOOPS=16,eight=(u:number,out:T.Vector3)=>{const a=u*Math.PI*2;return out.set(.225*Math.sin(2*a),0,.5*Math.sin(a));};
+class Trunk{
+ readonly root=new T.Group();private lid=new T.Group();private pile:T.InstancedMesh;private top:T.Mesh;private side=0;private castors:T.Group[]=[];private wheels:T.Object3D[]=[];private roll=0;private badge:T.Texture;
+ constructor(rubber:T.Material){
+  const {hx,hz,base,top}=TRUNK,blue='#2b4f86',edge='#c3ccd3',h=top-base,m=(base+top)/2,box=new T.Group(),b=(s:[number,number,number],p:[number,number,number],c:string,o={})=>addBox(box,s,p,c,o);
+  b([hx*2,.03,hz*2],[0,base+.015,0],'#1a1d22');for(const s of [-1,1]){b([.02,h,hz*2],[s*(hx-.01),m,0],blue,{rough:.55});b([hx*2,h,.02],[0,m,s*(hz-.01)],blue,{rough:.55});b([.028,.028,hz*2+.01],[s*(hx-.008),top-.012,0],edge,{metal:.75,rough:.32});b([hx*2+.01,.028,.028],[0,top-.012,s*(hz-.008)],edge,{metal:.75,rough:.32});b([.03,.03,hz*2],[s*(hx-.008),base+.014,0],edge,{metal:.75,rough:.32});b([hx*2,.03,.03],[0,base+.014,s*(hz-.008)],edge,{metal:.75,rough:.32});for(const e of [-1,1])b([.032,h,.032],[s*(hx-.008),m,e*(hz-.008)],edge,{metal:.75,rough:.32});}
+  // Butterfly catches on the long sides, and a bar to push on at each end.
+  for(const s of [-1,1])for(const e of [-.36,.36])b([.012,.12,.1],[s*(hx+.004),top-.11,e],'#8d979f',{metal:.7,rough:.35});for(const e of [-1,1]){const a=addCylinder(box,.014,.4,[0,top-.12,e*(hz+.035)],'#8d979f',{metal:.7,rough:.35} as never);a.rotation.z=Math.PI/2;for(const s of [-.17,.17])b([.02,.02,.05],[s,top-.12,e*(hz+.015)],'#8d979f',{metal:.7,rough:.35});}
+  this.root.add(welded(box));
+  this.badge=canvasTexture(256,96,c=>{c.fillStyle='#f4f1e6';c.fillRect(0,0,256,96);c.strokeStyle='#142038';c.lineWidth=8;c.strokeRect(4,4,248,88);c.fillStyle='#142038';c.font='800 58px system-ui';c.textAlign='center';c.fillText('CABLE',128,69);});for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(.42,.16),new T.MeshStandardMaterial({map:this.badge,roughness:.8}));p.position.set(s*(hx+.006),m-.02,0);p.rotation.y=s*Math.PI/2;this.root.add(p);}
+  const lid=new T.Group(),l=(s:[number,number,number],p:[number,number,number],c:string,o={})=>addBox(lid,s,p,c,o);l([hx*2,.05,hz*2],[hx,.027,0],blue,{rough:.55});for(const s of [0,1])l([.03,.056,hz*2+.01],[s*hx*2,.028,0],edge,{metal:.75,rough:.32});for(const s of [-1,1])l([hx*2+.02,.056,.03],[hx,.028,s*hz],edge,{metal:.75,rough:.32});l([hx*2-.07,.006,hz*2-.07],[hx,-.001,0],'#2a2e35',{rough:1});this.lid.add(welded(lid));this.root.add(this.lid);
+  for(const x of [-1,1])for(const z of [-1,1]){const c=new T.Group(),f=new T.Group();addBox(f,[.07,.02,.07],[0,base-.012,0],'#8d979f',{metal:.7,rough:.35});for(const s of [-1,1])addBox(f,[.008,.09,.045],[s*.026,base-.062,.018],'#8d979f',{metal:.7,rough:.35});c.add(welded(f));const w=new T.Mesh(new T.CylinderGeometry(.058,.058,.036,16).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color:0x24272c,roughness:.8}));w.position.set(0,.058,.03);w.castShadow=true;c.add(w);c.position.set(x*(hx-.08),0,z*(hz-.09));this.root.add(c);this.castors.push(c);this.wheels.push(w);}
+  // The pile: one figure of eight after another, each lying a little differently from the last.
+  const run=Array.from({length:EIGHT+1},(_,i)=>eight(i/EIGHT,V())),curve=new T.CatmullRomCurve3(run.slice(0,-1),true),g=new T.TubeGeometry(curve,EIGHT,CABLE.r,5,true);this.pile=new T.InstancedMesh(g,rubber,LOOPS);this.pile.castShadow=this.pile.receiveShadow=true;const q=new T.Matrix4();for(let i=0;i<LOOPS;i++)this.pile.setMatrixAt(i,this.bed(i,q));this.pile.frustumCulled=false;this.root.add(this.pile);this.top=new T.Mesh(g.clone(),rubber);this.top.castShadow=true;this.top.matrixAutoUpdate=false;this.root.add(this.top);
+ }
+ private bed(i:number,m:T.Matrix4){const w=Math.sin(i*2.4)*.055;return m.makeRotationY(w).scale(V(1-.05*(i%3),1,1-.035*((i*2)%3))).setPosition(Math.sin(i*5.1)*.022,TRUNK.base+.055+i*.031,Math.cos(i*3.7)*.03);}
+ /** What is left in it, 1 full to 0 empty. Gives back where the cable lifts off the pile. */
+ fill(left:number,out:T.Vector3){const n=clamp(left,0,1)*LOOPS,whole=Math.max(0,Math.ceil(n)-1),part=n-whole;this.pile.count=whole;this.top.visible=n>.01;if(n<=.01)return out.set(0,TRUNK.base+.05,0).applyMatrix4(this.root.matrixWorld);const segs=Math.max(1,Math.round(part*EIGHT));this.top.geometry.setDrawRange(0,segs*30);this.bed(whole,this.top.matrix);return eight(segs/EIGHT,out).applyMatrix4(this.top.matrix).applyMatrix4(this.root.matrixWorld);}
+ set(x:number,z:number,heading:number,open:number,side:number,moved:number,castor:number){this.root.position.set(x,0,z);this.root.rotation.y=heading;if(side!==this.side){this.side=side;/* Hinged on the side the cable does not come over. */this.lid.position.set(-side*TRUNK.hx,TRUNK.top,0);this.lid.rotation.y=side>0?0:Math.PI;}const u=open*open*(3-2*open);this.lid.children[0].rotation.z=u*1.68;this.roll+=moved/.058;for(const w of this.wheels)w.rotation.x=this.roll;for(const c of this.castors)c.rotation.y=castor;this.root.updateMatrixWorld();}
+ dispose(){this.badge.dispose();this.pile.dispose();}
+}
+/** A ramp piece: the supplied model, with its own lid on its own hinge. */
+type Ramp={root:T.Group;lid:T.Object3D;y:number;/** being picked up: from here to the hands */from:T.Vector3;yaw:number;u:number;held:boolean};
+const SHUT=0,OPEN=-2.03;
+export class CableProps{
+ readonly root=new T.Group();private rubber=new T.MeshStandardMaterial({color:0x22262e,roughness:.62});private rope:Rope;private trunk:Trunk;private ramps:Ramp[]=[];private path:T.Vector3[]=[];private tape:T.InstancedMesh;private plug:T.Group;private lift=V();private last={x:0,z:0};
+ /** where the player's two hands are on the cable, and the feeder's */readonly grip=[V(),V()];readonly fed=[V(),V()];
+ constructor(scene:T.Object3D,stock:CableStock){
+  scene.add(this.root);this.trunk=new Trunk(this.rubber);this.root.add(this.trunk.root);this.rope=new Rope(520,CABLE.r,this.rubber);this.root.add(this.rope.mesh);
+  // Coloured tape round it every couple of metres: it shows how fast the cable is coming.
+  this.tape=new T.InstancedMesh(new T.CylinderGeometry(CABLE.r*1.12,CABLE.r*1.12,.09,8).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0xffb733,roughness:.6}),24);this.tape.frustumCulled=false;this.root.add(this.tape);
+  this.plug=new T.Group();const p=new T.Group();addCylinder(p,.034,.16,[0,0,.05],'#b9c2ca',{metal:.8,rough:.3} as never).rotation.x=Math.PI/2;addCylinder(p,.04,.05,[0,0,-.02],'#3a424b').rotation.x=Math.PI/2;this.plug.add(welded(p));this.root.add(this.plug);
+  const lidded=(()=>{const src=stock.art.cover;src.updateMatrixWorld(true);let lid:T.Object3D|null=null;src.traverse(o=>{if(!(o instanceof T.Mesh)&&Math.abs(o.position.y-.11)<.02&&Math.abs(o.position.z+.16)<.02&&o.children.length>8)lid=o;});if(!lid)throw Error('Cable ramp art has changed: no lid');const l=lid as T.Object3D,top=new T.Group();for(const c of l.children)top.add(c.clone(true));l.visible=false;const base=src.clone(true);l.visible=true;const gone:T.Object3D[]=[];base.traverse(o=>{if(!o.visible)gone.push(o);});for(const o of gone)o.removeFromParent();return {base:welded(base),top:welded(top)};})();
+  for(let i=0;i<4;i++){const root=new T.Group(),b=lidded.base.clone(true),hinge=new T.Group();hinge.position.set(0,.11,-.16);hinge.add(lidded.top.clone(true));root.add(b,hinge);root.traverse(o=>{if(o instanceof T.Mesh&&o.layers.mask){o.castShadow=o.receiveShadow=true;}});this.root.add(root);this.ramps.push({root,lid:hinge,y:.14+i*.165,from:V(),yaw:0,u:1,held:false});}
+ }
+ /** Where a piece's lid edge is, for the hands on it. */
+ lidEdge(i:number,side:number){const r=this.ramps[i],y=.02+.02,p=V(side*.24,y,.31);r.lid.updateWorldMatrix(true,false);return r.lid.localToWorld(p);}
+ pieceY(i:number){return this.ramps[i].y;}
+ /** A point on a piece, wherever it is drawn just now. */
+ onPiece(i:number,x:number,y:number,z:number){const r=this.ramps[i].root;r.updateWorldMatrix(true,false);return r.localToWorld(V(x,y,z));}
+ /** Everything where the job says it is. */
+ sync(dt:number,j:CableJob,time:number){
+  const s=j.s,pose=j.pose,m=j.trunk,f=j.feed,moved=Math.hypot(pose.x-this.last.x,pose.z-this.last.z);this.trunk.set(pose.x,pose.z,pose.heading,s.lid,f?.side??1,moved<1?moved*(m&&m.speed>=0?1:-1):0,m?m.pose.castor:0);this.last={x:pose.x,z:pose.z};
+  const from=this.trunk.fill(j.line?j.line.left/PULL.length:1,this.lift);
+  // ---- the ramps
+  s.pieces.forEach((p,i)=>{const r=this.ramps[i],held=p.at==='hand'||p.at==='mate',want=p.at==='stack'?.14+i*.165:held?.86:0,rest=p.at==='stack'||p.at==='staged';if(held&&!r.held){r.from.copy(r.root.position);r.yaw=r.root.rotation.y;r.u=0;}r.held=held;
+   if(held){r.u=Math.min(1,r.u+dt/PICK);const u=smooth(0,1,r.u);r.y=r.from.y+(want-r.from.y)*u;r.root.position.set(r.from.x+(p.x-r.from.x)*u,r.y,r.from.z+(p.z-r.from.z)*u);r.root.rotation.y=r.yaw+wrapAngle(p.yaw-r.yaw)*u;}
+   else{r.y=rest&&p.at==='stack'?want:Math.max(want,r.y-dt*2.2);r.root.position.set(p.x,r.y,p.z);r.root.rotation.y=p.yaw;}r.lid.rotation.x=SHUT+(OPEN-SHUT)*p.open*p.open*(3-2*p.open);});
+  // ---- the cable: up off the pile, over the side, along the ground, and up to the shoulder
+  const line=j.line,q=this.path;q.length=0;this.plug.visible=true;
+  if(!line||!f){// The end hangs over the edge, ready to be taken.
+   if(s.lid>.35&&f){const lip=V(f.lip.x,TRUNK.top+.03,f.lip.z),u=smooth(.35,1,s.lid),g=f.ground;this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.09,(from.z+lip.z)/2),lip,V(lip.x+(g.x-lip.x)*.24,TRUNK.top-.2,lip.z+(g.z-lip.z)*.24),V(lip.x+(g.x-lip.x)*.3,TRUNK.top-.2-.3*u,lip.z+(g.z-lip.z)*.3)],24);this.rope.draw(q);this.end(q);}
+   else{this.rope.mesh.visible=false;this.plug.visible=false;}this.tape.count=0;return;}
+  const pts=line.pts,n=pts.length-1,lip=V(f.lip.x,TRUNK.top+.035,f.lip.z),reach=j.fed?.5+.5*Math.sin(time*7):0,hop=j.fed&&line.feed>.05?.05+.07*reach:.03,g0=pts[Math.min(n,1)];
+  this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.07+hop,(from.z+lip.z)/2),lip,V(lip.x+(g0.x-lip.x)*.34,.34,lip.z+(g0.z-lip.z)*.34)],14);
+  const held=s.cable==='pull',rise=held?1.1+1.5*line.strain:0,start=q.length,smoothPts:T.Vector3[]=[];let run=0;
+  for(let i=n;i>=1;i--){const p=pts[i];if(i<n)run+=Math.hypot(p.x-pts[i+1].x,p.z-pts[i+1].z);let y=groundAt(p.x,p.z,s.pieces)+CABLE.r;if(run<rise){const u=1-run/rise;y=Math.max(y,1.36*u**(1.5+.6*(1-line.strain)));}if(line.wave!==null){const d=Math.abs(run-line.wave);if(d<1.1)y+=.34*Math.cos(d/1.1*Math.PI/2)**2;}
+   if(j.mode==='guide'&&j.at>=0){const c=s.pieces[j.at],d=Math.abs(p.z-c.z);if(d<1.05)y=Math.max(y,CABLE.r+.27*Math.cos(d/1.05*Math.PI/2)**2);}smoothPts.push(V(p.x,y,p.z));}
+  smoothPts.reverse();for(let i=0;i<smoothPts.length;i++){q.push(smoothPts[i]);const a=smoothPts[i],b=smoothPts[i+1],o=smoothPts[i-1]??a,e=smoothPts[i+2]??b;if(b)q.push(V((-(o.x+e.x)+9*(a.x+b.x))/16,Math.max((a.y+b.y)/2,CABLE.r),(-(o.z+e.z)+9*(a.z+b.z))/16));}
+  if(held){// Over the shoulder and down the front, with both hands on it.
+   const w=j.me,o=(x:number,y:number,z:number)=>{const p=at(w,x,z);return V(p.x,y,p.z);};this.grip[0].copy(o(-.1,1.12,.27));this.grip[1].copy(o(-.03,.93,.27));this.bend(q,[q.pop()!,o(-.15,1.47,-.01),o(-.14,1.36,.17),this.grip[0].clone(),this.grip[1].clone(),o(0,.7,.24)],14);}
+  this.rope.draw(q);this.end(q);
+  // Hands on the bit between the pile and the edge, one over the other.
+  const a=q[4],b=q[Math.min(start-1,8)];this.fed[0].lerpVectors(a,b,.25+.5*reach);this.fed[1].lerpVectors(a,b,.75-.5*reach);
+  // The tape marks ride on the cable, so they are counted from the far end back.
+  let seen=0,k=0;const M=new T.Matrix4(),Q=new T.Quaternion(),Z=V(0,0,1),d=V();for(let i=q.length-1;i>start&&k<24;i--){d.copy(q[i-1]).sub(q[i]);const l=d.length();if(seen<1.5&&seen+l>=1.5||Math.floor((seen-1.5)/2)!==Math.floor((seen+l-1.5)/2)&&seen>=1.5){M.compose(V().lerpVectors(q[i],q[i-1],.5),Q.setFromUnitVectors(Z,d.normalize()),V(1,1,1));this.tape.setMatrixAt(k++,M);}seen+=l;}this.tape.count=k;this.tape.instanceMatrix.needsUpdate=true;
+ }
+ private bend(into:T.Vector3[],p:T.Vector3[],n:number){const c=new T.CatmullRomCurve3(p,false,'centripetal');for(let i=0;i<=n;i++)into.push(c.getPoint(i/n));}
+ private end(q:readonly T.Vector3[]){const a=q[q.length-2],b=q[q.length-1];this.plug.position.copy(b);this.plug.quaternion.setFromUnitVectors(V(0,0,1),b.clone().sub(a).normalize());}
+ dispose(){this.trunk.dispose();this.tape.dispose();this.rubber.dispose();disposePlantTree(this.root);}
+}

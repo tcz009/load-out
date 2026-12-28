@@ -1,0 +1,216 @@
+import {RiserMotion,pusherSpot,still,type RiserInput} from '../changeover/riser-motion';
+import {Follower,person} from '../changeover/stage-crew';
+import {StageWalk,WALK,standFor,walkable} from '../changeover/stage-walk';
+import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
+import {pedestrianClear,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
+import {CableLine,type Pt} from './cable-line';
+import {ENDS,GUESS,PATH,PICK,PIECE,PIECES,PULL,RING,SHIFT,STACK,TRUNK,TRUNK_BODY,feedPlaces,other,siteSolids,slotSpot,type EndId} from './cable-plan';
+/** The whole job with nothing drawn: push the trunk, pull the cable, ramps over
+ * the crossing. The screen and the tests both play this one copy. */
+export const SAVE_KEY='loadout.cable-run.v1';
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
+/** A ramp piece. `open` is its lid, 1 up and 0 shut. Yaw 0 lays it along X. */
+export type Piece={at:'stack'|'mate'|'staged'|'hand'|'slide'|'laid';x:number;z:number;yaw:number;slot:number;open:number;in:boolean;shut:boolean};
+export type CableSave={v:1;phase:'brief'|'push'|'work'|'result';time:number;start:EndId|null;trunk:{x:number;z:number;heading:number};lid:number;cable:'trunk'|'pull'|'tidy'|'down';pts:Pt[];cx:number;pieces:Piece[];snags:number;held:number;/** which went down first, once it is known */order:''|'ramps'|'cable';stars:number;tip:number;me:Pt};
+/** Ramp pieces lie across the public way with their lids on the east side. */
+export const SLOT_YAW=-Math.PI/2;
+const stackSpot=(i:number):Piece=>({at:'stack',x:STACK.x,z:STACK.z,yaw:0,slot:-1,open:0,in:false,shut:false,...{i}}) as Piece;
+export function freshSave(keep:{stars:number;tip:number}={stars:0,tip:0}):CableSave{
+ const back=pusherSpot(TRUNK,TRUNK_BODY);return {v:1,phase:'brief',time:0,start:null,trunk:{x:TRUNK.x,z:TRUNK.z,heading:TRUNK.heading},lid:0,cable:'trunk',pts:[],cx:PATH.mark,pieces:Array.from({length:PIECES},(_,i)=>{const p=stackSpot(i);return {at:p.at,x:p.x,z:p.z,yaw:p.yaw,slot:p.slot,open:p.open,in:p.in,shut:p.shut};}),snags:0,held:0,order:'',stars:keep.stars,tip:keep.tip,me:{x:back.x,z:back.z}};
+}
+const num=(v:unknown,a:number,b:number,d:number)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
+/** Reads a save, whatever is in it. Things in somebody's hands go back where they were put down last. */
+export function readSave(text:string|null):CableSave{
+ let o:Partial<CableSave>|null=null;try{o=JSON.parse(text??'null') as Partial<CableSave>;}catch{/* not ours */}const base=freshSave();if(!o||typeof o!=='object'||o.v!==1)return base;
+ const s=freshSave({stars:Math.round(num(o.stars,0,3,0)),tip:num(o.tip,0,GUESS.tip,0)});if(!['push','work','result'].includes(o.phase as string))return s;
+ s.time=num(o.time,0,36000,0);s.snags=num(o.snags,0,999,0);s.held=num(o.held,0,36000,0);s.order=o.order==='ramps'||o.order==='cable'?o.order:'';s.me={x:num(o.me?.x,-10.5,9,s.me.x),z:num(o.me?.z,-3,33.4,s.me.z)};s.trunk={x:num(o.trunk?.x,-10,8.6,s.trunk.x),z:num(o.trunk?.z,0,33,s.trunk.z),heading:num(o.trunk?.heading,-7,7,s.trunk.heading)};
+ if(o.phase==='result')return s;s.phase='push';if(o.phase!=='work'||o.start!=='foh'&&o.start!=='stage')return s;
+ s.phase='work';s.start=o.start;s.lid=num(o.lid,0,1,0)>.5?1:0;s.cx=num(o.cx,-9,8,PATH.mark);
+ const pts=Array.isArray(o.pts)?o.pts.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,400).map(p=>({x:p.x,z:p.z})):[];
+ if(pts.length>2&&(o.cable==='pull'||o.cable==='tidy'||o.cable==='down')){s.pts=pts;s.cable=o.cable==='pull'?'pull':'down';s.lid=1;}
+ const taken=new Set<number>();if(Array.isArray(o.pieces))o.pieces.slice(0,PIECES).forEach((p,i)=>{if(!p||p.at!=='laid')return;const k=Math.round(num(p.slot,-1,PIECES-1,-1));if(k<0||taken.has(k))return;taken.add(k);const q=slotSpot(s.cx,k),inn=!!p.in&&s.cable==='down',shut=!!p.shut&&inn;s.pieces[i]={at:'laid',x:q.x,z:q.z,yaw:SLOT_YAW,slot:k,open:shut?0:1,in:inn,shut};});
+ return s;
+}
+export type Mode='push'|'walk'|'pull'|'carry'|'slide'|'guide'|'lid'|'tidy'|'none';
+export type JobInput={/** which way to walk or slide, in the world, 0 to 1 long */want:Pt;/** pushing the trunk */push?:RiserInput;/** + turns a ramp piece to the left */turn?:number;/** the button is held down */hold?:boolean};
+export type Ready={act:'park'|'lid'|'end'|'ramp'|'put'|'lay'|'flick'|'lift'|'drop'|'shut';verb:string;label:string;hold?:boolean};
+export type Cue='park'|'lid'|'end'|'ramp'|'put'|'clunk'|'lay'|'flick'|'free'|'snag'|'out'|'lift'|'drop'|'miss'|'shut'|'bump'|'late'|'gates'|'no';
+export type JobEvent={cue:Cue;say:string};
+const IDLE:JobInput={want:{x:0,z:0}};
+/** The feeder and everything else they turn a hand to. */
+export type Mate={walk:StageWalk;job:'push'|'feed'|'fetch'|'stage'|'hold'|'rest';/** hands on the cable at the trunk */feeding:boolean;/** down on one knee */low:number;piece:number};
+export class CableJob{
+ readonly site=siteSolids();me:StageWalk;mate:Mate;trunk:RiserMotion|null=null;line:CableLine|null=null;mode:Mode='none';events:JobEvent[]=[];/** the piece being carried, slid or worked at */at=-1;
+ /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private snagged='';private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private mateDone=0;private mateAim=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;
+ constructor(public s:CableSave){
+  this.me=new StageWalk(s.me);this.mate={walk:new StageWalk({x:s.trunk.x+.9,z:s.trunk.z+.6}),job:'rest',feeding:false,low:0,piece:-1};this.lateTold=s.time>GUESS.gates;
+  if(s.phase==='push'||s.phase==='brief'){this.trunk=new RiserMotion(still(s.trunk.x,s.trunk.z,s.trunk.heading),TRUNK_BODY);const b=pusherSpot(s.trunk,TRUNK_BODY);this.me.x=b.x;this.me.z=b.z;this.me.heading=s.trunk.heading;this.mode='push';this.grip=true;const m=at(s.trunk,-1.05,.1);this.mate.walk.x=m.x;this.mate.walk.z=m.z;this.mate.walk.heading=s.trunk.heading;}
+  else if(s.phase==='work'){const f=this.feed!;this.mate.walk.x=f.stand.x;this.mate.walk.z=f.stand.z;this.mate.walk.heading=Math.atan2(s.trunk.x-f.stand.x,s.trunk.z-f.stand.z);this.mode='walk';if(s.pts.length>2){this.line=new CableLine(f.ground,f.ground,PULL.length,s.pts);if(s.cable==='pull'){const h=this.line.hand;this.me.x=h.x;this.me.z=h.z;const b=this.line.pts[this.line.pts.length-4]??h;this.me.heading=Math.atan2(h.x-b.x,h.z-b.z);this.mode='pull';}}}
+  const w=this.walls();for(const p of [this.me,this.mate.walk])if(!pedestrianClear(p,w))p.step(1/40,{x:0,z:0},w);
+ }
+ get booked(){return SHIFT.booked;}
+ get feed(){return this.s.start?feedPlaces(this.s.trunk,ENDS[other(this.s.start)]):null;}
+ get far():EndId|null{return this.s.start?other(this.s.start):null;}
+ /** Walking up to something the button was pressed for. */
+ get working(){return !!this.pending;}
+ get late(){return this.s.time>GUESS.gates;}
+ private tell(cue:Cue,say=''){this.events.push({cue,say});}
+ // ---- What is solid ----------------------------------------------------------
+ /** Solid for the cable: everything standing on the site, the trunk, ramp pieces waiting to be used, lids that are up, and the feeder. */
+ cableSolids():Solid[]{
+  const s=this.s,f=this.feed,parts=s.pieces.filter(p=>p.at==='staged'||p.at==='laid'&&p.open>.3),key=[s.phase,s.trunk.x,s.trunk.z,...parts.map(p=>p.at+p.x+','+p.z+','+p.yaw)].join('|');if(key===this.solidsKey)return this.solidsNow;this.solidsKey=key;
+  const out:Solid[]=[...this.site];if(s.phase==='work')out.push({id:'trunk',x:s.trunk.x,z:s.trunk.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:s.trunk.heading});if(f&&this.booked>1)out.push({id:'feeder',x:f.stand.x,z:f.stand.z,hx:.16,hz:.16});
+  for(const [i,p] of s.pieces.entries())if(parts.includes(p))out.push(p.at==='staged'?{id:'piece'+i,x:p.x,z:p.z,hx:PIECE.len/2,hz:PIECE.wide/2,yaw:p.yaw}:this.lidOf(p,i));
+  return this.solidsNow=out;
+ }
+ private lidOf(p:Piece,i=0):Solid{return {id:'lid'+i,...at({x:p.x,z:p.z,heading:p.yaw},0,-PIECE.lid),hx:PIECE.len/2,hz:.08,yaw:p.yaw};}
+ /** Solid for people: the same things, without the cable's own feeder. */
+ walls():PedestrianSolid[]{return walkable(this.cableSolids().filter(o=>o.id!=='feeder'));}
+ /** What the player walks round, and what the mate walks round. */
+ around(who:'me'|'mate'):PedestrianSolid[]{const w=this.walls();if(this.s.phase!=='work')w.push(...walkable([{id:'trunk',x:this.pose.x,z:this.pose.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:this.pose.heading}]));if(who==='mate')w.push(person('me',this.me));else if(this.booked>1)w.push(person('mate',this.mate.walk));return w;}
+ get pose(){return this.trunk?.pose??this.s.trunk;}
+ // ---- What the button does -----------------------------------------------------
+ /** Which end the trunk is close enough to, to be parked. */
+ atEnd():EndId|null{const p=this.pose;return (Object.keys(ENDS) as EndId[]).find(e=>gap(p,ENDS[e])<=RING)??null;}
+ get unlaid(){return this.s.pieces.filter(p=>p.at!=='laid').length;}
+ /** The slot the next piece goes in: against the ones already down, or at either edge of the path. */
+ nextSlot(from:Pt):number{const down=new Set(this.s.pieces.filter(p=>p.at==='laid').map(p=>p.slot)),open=[0,1,2,3].filter(i=>!down.has(i)&&(down.size?down.has(i-1)||down.has(i+1):i===0||i===PIECES-1));return open.sort((a,b)=>gap(slotSpot(this.s.cx,a),from)-gap(slotSpot(this.s.cx,b),from))[0]??-1;}
+ /** The next piece the cable goes into, or whose lid is still up. */
+ nextIn():number{const s=this.s;if(s.cable!=='down'||this.unlaid)return -1;const l=s.pieces.map((p,i)=>({p,i})).filter(o=>!o.p.shut),half=l.find(o=>o.p.in);if(half)return half.i;return l.sort((a,b)=>(gap(a.p,this.me)+a.p.slot*.001)-(gap(b.p,this.me)+b.p.slot*.001))[0]?.i??-1;}
+ /** Where the player kneels to work at a laid piece. */
+ kneel(i:number):Pt{const p=this.s.pieces[i];return {x:p.x-.6+Math.min(0,p.in?0:Math.max(-.45,this.asideOf(p)+.1)),z:p.z};}
+ ready():Ready|null{
+  const s=this.s,me=this.me,m=this.mode;if(this.pending)return null;
+  if(m==='push'){const e=this.atEnd();return e&&this.trunk!.speed<.2?{act:'park',verb:'PARK IT',label:'start at '+ENDS[e].short}:null;}
+  if(m==='pull'){if(this.far&&gap(me,ENDS[this.far])<=RING)return {act:'lay',verb:'LAY IT DOWN',label:'cable is home'};return GUESS.flick&&this.line!.against.size&&(this.line!.caught||this.line!.strain>.4||this.stall>0||this.snagged)?{act:'flick',verb:'FLICK IT',label:this.line!.slack?'over the corner':'step back first'}:null;}
+  if(m==='carry'){const h=me.hands(.62),k=this.nextSlot(h);return k>=0&&gap(h,slotSpot(s.cx,k))<.8?{act:'put',verb:'PUT IT DOWN',label:'then slide it in'}:null;}
+  if(m==='guide')return {act:'drop',verb:'LET GO',label:Math.abs(this.aside)<.08?'over the channel':'not over it yet'};
+  if(m==='lid')return {act:'shut',verb:'PRESS',label:'hold it down',hold:true};if(m!=='walk')return null;
+  const near:(Ready&{d:number})[]=[];
+  if(s.lid<.5&&s.start&&this.booked<2&&gap(me,s.trunk)<1.5)near.push({act:'lid',verb:'OPEN IT',label:'cable trunk',d:0});
+  if(s.cable==='trunk'&&s.lid>.9){const f=this.feed!,d=gap(me,f.ground);if(d<1.05)near.push({act:'end',verb:'TAKE THE END',label:'and walk it out',d});}
+  if(this.unlaid){const p=this.source();if(p){const d=gap(me,p);if(d<1.35)near.push({act:'ramp',verb:'PICK IT UP',label:'ramp piece',d:d+.2});}}
+  const i=this.nextIn();if(i>=0){const p=s.pieces[i],d=gap(me,this.kneel(i));if(d<1&&p.open>.9)near.push(p.in?{act:'shut',verb:'PRESS',label:'hold the lid down',hold:true,d}:{act:'lift',verb:'LIFT IT IN',label:'cable into the ramp',d});}
+  near.sort((a,b)=>a.d-b.d);return near[0]??null;
+ }
+ /** The nearest ramp piece there is to pick up. */
+ source():Piece|null{const l=this.s.pieces.filter(p=>p.at==='staged'),st=this.s.pieces.filter(p=>p.at==='stack');if(st.length)l.push(st[st.length-1]);return l.sort((a,b)=>gap(a,this.me)-gap(b,this.me))[0]??null;}
+ /** Presses the button. */
+ press(){
+  const r=this.ready();if(!r)return;const s=this.s,me=this.me;
+  if(r.act==='park'){const e=this.atEnd()!,p=this.trunk!.pose;s.trunk={x:p.x,z:p.z,heading:p.heading};s.start=e;s.phase='work';this.trunk=null;this.mode='walk';this.grip=false;me.stop();this.solidsKey='';this.tell('park','Parked. Ramps go down first, really. Or take the end and pull.');return;}
+  if(r.act==='lid'){s.lid=1;this.tell('lid');return;}
+  if(r.act==='end'){const f=this.feed!;this.line=new CableLine(f.ground,this.handAt());s.cable='pull';if(!s.order)s.order=s.pieces.some(p=>p.at==='laid')?'ramps':'cable';this.mode='pull';me.stop();this.tell('end','Walk it out. Go wide round the corners.');return;}
+  if(r.act==='ramp'){this.begin('ramp',s.pieces.indexOf(this.source()!));return;}
+  if(r.act==='put'){const p=s.pieces[this.at],h=me.hands(.62);p.at='slide';p.slot=this.nextSlot(h);p.x=h.x;p.z=h.z;this.off={x:me.x-h.x,z:me.z-h.z};this.mode='slide';me.stop();this.tell('put','Slide it up until it clunks.');return;}
+  if(r.act==='flick'){if(this.line!.flick())this.tell('flick');else this.tell('no','Too tight to flick. Step back a pace first.');return;}
+  if(r.act==='lay'){this.layDown();return;}
+  if(r.act==='lift'||r.act==='shut'&&this.mode==='walk'){const i=this.nextIn();this.begin(r.act,i);return;}
+  if(r.act==='drop'){const p=s.pieces[this.at];if(Math.abs(this.aside)<.08){this.settle(this.at);p.in=true;this.mode=GUESS.lids?'lid':'walk';if(!GUESS.lids){p.open=0;p.shut=true;this.solidsKey='';this.done();}this.tell('drop','In. Now hold the lid down.');}else this.tell('miss','Not over the channel. Bring it across.');}
+ }
+ private begin(act:Ready['act'],i:number){
+  const p=this.s.pieces[i],w=this.around('me'),try_=(to:Pt,face:Pt)=>this.me.goTo(to,face,w);this.pending={act,piece:i};if(act==='ramp'){for(const to of this.lifts(p,this.me))if(pedestrianClear(to,w)&&try_(to,p))return;this.pending=null;this.tell('no','No way in to that from here.');return;}
+  this.at=i;const to=this.kneel(i);if(!try_(to,{x:p.x+2,z:p.z})){const alt=standFor(this.me,{x:to.x,z:to.z,reach:.5},w);if(!alt||!try_(alt,{x:p.x,z:p.z})){this.pending=null;this.tell('no','No way in to that from here.');}}
+ }
+ /** Either long side of a ramp piece, close enough to get both hands under it. */
+ private lifts(p:Piece,from:Pt){const off=p.at==='stack'?STACK.hz+.34:.64,l=[at({x:p.x,z:p.z,heading:p.yaw},0,off),at({x:p.x,z:p.z,heading:p.yaw},0,-off)];return l.sort((a,b)=>gap(a,from)-gap(b,from));}
+ private raise(i:number){const p=this.s.pieces[i];this.at=i;p.at='hand';this.mode='carry';this.lift=PICK;if(!this.s.order)this.s.order=this.s.cable==='trunk'?'ramps':'cable';this.solidsKey='';this.tell('ramp');}
+ /** Where the cable is in the hand, over the shoulder. Never further out than the body itself. */
+ handAt(){return at(this.me,-.14,-.12);}
+ // ---- The cable across the path -------------------------------------------------
+ private asideOf(p:Piece){const l=this.line;if(!l)return 0;let n=0,x=0;for(const q of l.pts)if(Math.abs(q.z-p.z)<PIECE.len/2){x+=q.x;n++;}return n?x/n-p.x:0;}
+ private layDown(){
+  const s=this.s,l=this.line!,home=ENDS[this.far!];s.cable='tidy';this.mode='tidy';this.me.stop();const pts=l.pts.map(p=>({...p})),north=this.s.start==='foh',z0=PATH.z0-.35,z1=PATH.z1+.35,before=(p:Pt)=>north?p.z<z0:p.z>z1,after=(p:Pt)=>north?p.z>z1:p.z<z0;
+  // The one stretch that goes over the path; any loops the player walked in it are pulled out straight.
+  let b=pts.findIndex((p,i)=>after(p)&&pts.slice(i).every(q=>!before(q)));if(b<0)b=pts.length-1;let a=b;while(a>0&&!before(pts[a]))a--;
+  const to=pts.map(p=>({...p})),from=pts[a],end=pts[b],mean=(from.x+end.x)/2;if(!s.pieces.some(p=>p.at==='laid'))s.cx=clamp(mean+.68,-8.5,6.5);
+  const lo=s.cx-.95,hi=s.cx-.5,tilt=Math.min(1,.45/Math.max(.01,Math.abs(end.x-from.x))),mid=clamp(mean,lo+.1,hi-.05);
+  for(let i=a;i<=b;i++){const u=(i-a)/Math.max(1,b-a),z=(north?z0:z1)+((north?z1:z0)-(north?z0:z1))*u;to[i]={x:clamp(mid+(end.x-from.x)*tilt*(u-.5),lo,hi),z};}
+  // Loops either side come back off the path, and the bends into it are eased.
+  for(let i=0;i<to.length;i++)if(i<a||i>b){if(to[i].z>z0&&to[i].z<z1)to[i].z=(i<a)===north?z0:z1;}
+  for(const [edge,way] of [[a,-1],[b,1]] as const){const d=to[edge].x-pts[edge].x;for(let k=1;k<=16;k++){const i=edge+way*k;if(i<1||i>to.length-2)break;to[i].x+=d*Math.cos(k/17*Math.PI/2)**2;}}
+  to[to.length-1]={...pts[pts.length-1]};const most=Math.max(...to.map((p,i)=>gap(p,pts[i])));this.tidy={from:pts,to,t:0,len:clamp(most*.55,.5,3.2)};
+  this.tell('lay',s.cable&&Math.abs(mean-s.cx)>1.7?'It is wide of the ramps. We will drag it across.':'Cable is '+(gap(this.me,home)<.5?'right home':'home')+'. '+l.left.toFixed(0)+' m left in the trunk.');
+ }
+ /** The bit of cable over one piece, let down into its channel. */
+ private settle(i:number){const p=this.s.pieces[i],l=this.line!;for(const q of l.pts)if(Math.abs(q.z-p.z)<PIECE.len/2+.02)q.x=p.x;this.aside=0;}
+ /** Lifts and moves the cable at one piece; what is already in a channel stays there. */
+ private draw(i:number){const p=this.s.pieces[i],l=this.line!,held=this.s.pieces.filter(q=>q.in);l.pts.forEach((q,k)=>{const o=this.lifted[k];if(!o||k===0||k===l.pts.length-1||held.some(h=>Math.abs(o.z-h.z)<PIECE.len/2+.02))return;const d=Math.abs(o.z-p.z),w=d<.5?1:d<1.9?Math.cos((d-.5)/1.4*Math.PI/2)**2:0;if(w)q.x=o.x+(p.x+this.aside-o.x-(o.x-this.mean))*w*1+(o.x-this.mean)*w;});}
+ private mean=0;
+ private done(){const s=this.s;if(!s.pieces.every(p=>p.shut))return;s.phase='result';this.mode='none';this.me.stop();const r=score(s);s.stars=Math.max(s.stars,r.stars);s.tip=Math.max(s.tip,r.tip);this.tell('gates','Covered. Gates are open.');}
+ // ---- Every step ---------------------------------------------------------------
+ step(dt:number,input:JobInput=IDLE){
+  const s=this.s,me=this.me;if(!(dt>0)||s.phase==='brief'||s.phase==='result'){this.line?.rest(dt,this.cableSolids());return;}
+  s.time+=dt;if(this.late){s.held+=dt;if(!this.lateTold){this.lateTold=true;this.tell('late','Gates are being held for us. Get it covered.');}}
+  const push=Math.hypot(input.want.x,input.want.z)>.12;
+  if(this.mode==='push'){
+   const t=this.trunk!,w=this.site;t.step(dt,this.grip?input.push??{throttle:0,steer:0,side:0}:{throttle:0,steer:0,side:0},w);for(const e of t.events)if(e.kind==='bump'&&e.hit>.15)this.tell('bump','Mind the trunk.');t.events=[];s.trunk={x:t.pose.x,z:t.pose.z,heading:t.pose.heading};
+   this.walkUp.step(dt,me,pusherSpot(t.pose,TRUNK_BODY),t.pose.heading,this.around('me'),3.2);if(this.walkUp.there)this.grip=true;
+  }else if(this.mode==='walk'||this.mode==='carry'){
+   if(push&&this.pending)this.pending=null;{const w=this.around('me');this.lift=Math.max(0,this.lift-dt);me.step(dt,this.pending||this.lift>0?{x:0,z:0}:slip(me,input.want,w),w,this.mode==='carry'?.72:1);}
+   if(this.pending){const p=this.pending,k=s.pieces[p.piece];if(!me.route)this.pending=null;else if(me.arrived&&me.facing){this.pending=null;me.stop();if(p.act==='ramp')this.raise(p.piece);else if(p.act==='lift'){this.mode='guide';this.mean=this.asideOf(k)+k.x;this.aside=this.asideOf(k);this.lifted=this.line!.pts.map(q=>({...q}));this.tell('lift','Bring it over the channel, then let go.');}else this.mode='lid';}}
+   if((this.mode as Mode)==='carry'){const p=s.pieces[this.at],h=me.hands(.62);p.x=h.x;p.z=h.z;const flip=Math.abs(wrapAngle(me.heading-SLOT_YAW))>Math.PI/2?Math.PI:0;p.yaw+=wrapAngle(me.heading+flip-p.yaw)*Math.min(1,dt*9);}
+  }else if(this.mode==='pull')this.haul(dt,input);
+  else if(this.mode==='slide')this.slide(dt,input);
+  else if(this.mode==='guide'){const p=s.pieces[this.at];this.aside=clamp(this.aside+input.want.x*.85*dt,-1.25,.3);this.draw(this.at);const x=Math.min(p.x-.6,p.x+this.aside-.5),to={x,z:p.z};if(pedestrianSegmentClear(me,to,this.around('me')))me.x=to.x;}
+  else if(this.mode==='lid'){const p=s.pieces[this.at];p.open=clamp(p.open+(input.hold?-1/.6:1/.35)*dt,0,1);if(p.open<=.001){p.open=0;p.shut=true;this.mode='walk';this.at=-1;this.solidsKey='';const left=s.pieces.filter(q=>!q.shut).length;this.tell('shut',left?left+' to go.':'');this.done();}else if(push&&!input.hold&&p.open>.98){this.mode='walk';this.at=-1;}}
+  else if(this.mode==='tidy'){const t=this.tidy!;t.t=Math.min(1,t.t+dt/t.len);const u=t.t*t.t*(3-2*t.t);this.line!.pts=t.from.map((p,i)=>({x:p.x+(t.to[i].x-p.x)*u,z:p.z+(t.to[i].z-p.z)*u}));this.line!.rest(dt,this.site);if(t.t>=1){this.tidy=null;s.cable='down';this.mode='walk';}}
+  for(const p of s.pieces)if(p.at==='laid'&&!p.shut&&!(this.mode==='lid'&&s.pieces[this.at]===p)&&p.open<1){/* A lid only comes up once nobody is standing where it goes. */const lid=walkable([this.lidOf(p)]);if(p.open<.28||p.open>.3||[me,this.mate.walk].every(q=>pedestrianClear(q,lid))){p.open=Math.min(1,p.open+dt*2.5);if(p.open>.28&&p.open<=.3+dt*2.5&&![me,this.mate.walk].every(q=>pedestrianClear(q,lid)))p.open=.28;this.solidsKey='';}}
+  if(this.line&&this.mode!=='pull'&&this.mode!=='tidy'&&s.cable==='pull')this.line.rest(dt,this.cableSolids());
+  if(this.booked>1&&(s.phase as string)!=='result')this.help(dt);
+  s.me={x:me.x,z:me.z};if(this.line)s.pts=this.line.pts;
+ }
+ /** Is somebody feeding it out of the trunk? */
+ get fed(){return this.booked>1&&this.mate.feeding;}
+ private haul(dt:number,input:JobInput){
+  const me=this.me,l=this.line!,push=Math.hypot(input.want.x,input.want.z)>.12,solids=this.cableSolids(),away=(()=>{const b=l.pts[Math.max(0,l.pts.length-3)];return (input.want.x*(me.x-b.x)+input.want.z*(me.z-b.z))>=0;})();
+  // Walking back towards the cable costs nothing; pulling it on costs whatever it weighs.
+  const pace=away?PULL.pace*Math.max(0,1-l.strain**1.35):PULL.pace*.8;{const w=this.around('me');me.step(dt,pace<.03?{x:0,z:0}:slip(me,input.want,w),w,Math.max(.03,pace));}if(pace<.03&&push)me.heading+=clamp(wrapAngle(Math.atan2(input.want.x,input.want.z)-me.heading),-WALK.turn*dt,WALK.turn*dt);
+  if(pace<.03&&push){l.strainOn(dt,solids);this.stall+=dt;return;}
+  const h=this.handAt();let real=l.step(dt,h,solids,this.fed);
+  if(gap(real,h)>.002){const to={x:me.x+real.x-h.x,z:me.z+real.z-h.z};if(pedestrianSegmentClear(me,to,this.around('me'))){me.x=to.x;me.z=to.z;}real=this.handAt();if(!this.warned&&l.left<.3){this.warned=true;this.tell('out','That is all of it. Take it in closer to the corners.');}}else if(l.left>1.5)this.warned=false;
+  const slow=push&&away&&me.speed<.3;this.stall=slow&&l.caught?this.stall+dt:Math.max(0,this.stall-dt*2);
+  if(l.caught&&l.caught!==this.snagged){this.snagged=l.caught;this.s.snags++;this.tell('snag','It has caught on '+thing(l.caught)+'. Step back and flick it over.');}
+  if(this.snagged&&!l.against.has(this.snagged)){this.snagged='';this.tell('free','That is off. Go wide.');}
+ }
+ private slide(dt:number,input:JobInput){
+  const p=this.s.pieces[this.at],q=slotSpot(this.s.cx,p.slot),down=this.s.pieces.filter(o=>o.at==='laid'),was={x:p.x,z:p.z},n=Math.hypot(input.want.x,input.want.z),k=n>1?1/n:1;p.x+=input.want.x*k*.62*dt;p.z+=input.want.z*k*.62*dt;p.yaw+=clamp(input.turn??0,-1,1)*1.5*dt;
+  // It drops in square by itself once it is nearly there, like a lug finding its slot.
+  const dy=()=>wrapAngle(p.yaw-SLOT_YAW),near=Math.hypot(p.x-q.x,p.z-q.z);if(near<.14&&Math.abs(dy())<.22){p.yaw-=clamp(dy(),-.5*dt,.5*dt);const g=Math.min(1,dt*3);p.x+=(q.x-p.x)*g;p.z+=(q.z-p.z)*g;}
+  // Up against its neighbour it stops.
+  for(const o of down)if(Math.abs(p.x-o.x)<PIECE.wide*.92&&Math.abs(p.z-o.z)<PIECE.len)p.z=o.z+Math.sign(p.slot-o.slot)*PIECE.len;
+  const d=Math.hypot(p.x-q.x,p.z-q.z);if(d>1.5){p.x=was.x;p.z=was.z;}
+  const to={x:p.x+this.off.x,z:p.z+this.off.z};if(pedestrianSegmentClear(this.me,to,this.around('me')))Object.assign(this.me,to);this.me.step(dt,{x:0,z:0},this.around('me'));
+  if(d<.05&&Math.abs(dy())<.07){Object.assign(p,{at:'laid',x:q.x,z:q.z,yaw:SLOT_YAW,open:.01});this.mode='walk';this.at=-1;this.solidsKey='';const left=this.unlaid;this.tell('clunk',left?left+' more to go.':this.s.cable==='trunk'?'All four down. Now take the end.':'All four down. Now lift the cable in.');}
+ }
+ /** Degrees and centimetres still to go for the piece being slid. */
+ get miss(){const p=this.s.pieces[this.at];if(this.mode!=='slide'||!p)return null;const q=slotSpot(this.s.cx,p.slot);return {off:Math.hypot(p.x-q.x,p.z-q.z),yaw:wrapAngle(p.yaw-SLOT_YAW)};}
+ // ---- The second person ----------------------------------------------------------
+ private help(dt:number){
+  const s=this.s,m=this.mate,w=m.walk,f=this.feed,low=(v:number)=>{this.mateAim=v;};m.low+=(this.mateAim-m.low)*Math.min(1,dt*6);m.feeding=false;
+  if(this.mode==='push'){// A hand on the side of the trunk, whichever side there is room.
+   m.job='push';low(0);const p=this.trunk!.pose,all=this.around('mate'),to=[at(p,-.78,.15),at(p,.78,.15),at(p,-.3,1.25)].find(q=>pedestrianClear(q,all,.2))??w;this.mateUp.step(dt,w,to,p.heading,all);return;}
+  if(!f)return;const pulling=s.cable==='trunk'?!s.pieces.some(p=>p.at==='stack')||s.lid<1:s.cable==='pull',all=this.around('mate'),go=(to:Pt,face:Pt)=>{if(!w.route&&gap(w,to)>.12||w.arrived&&gap(w,to)>.3||this.wait<=0&&w.arrived&&gap(w,to)>.12){this.wait=.5;w.goTo(to,face,all);}w.step(dt,{x:0,z:0},all,.95);return gap(w,to)<=.12&&w.facing;};this.wait-=dt;
+  if(m.piece>=0){// Carrying one across to where the player wants it next.
+   const p=s.pieces[m.piece],to=this.stage(m.piece);m.job='stage';low(0);const h=w.hands(.62);if(p.at!=='mate'){m.piece=-1;w.stop();return;}if((this.mateDone-=dt)>0){p.x=h.x;p.z=h.z;return;}p.x=h.x;p.z=h.z;p.yaw+=wrapAngle(w.heading-p.yaw)*Math.min(1,dt*8);if(go(to.stand,to)){low(1);if(m.low>.85){Object.assign(p,{at:'staged',x:to.x,z:to.z,yaw:w.heading});this.solidsKey='';m.piece=-1;w.stop();this.mateDone=.35;}}return;}
+  if((this.mateDone-=dt)>0){low(0);w.step(dt,{x:0,z:0},all);return;}
+  if(pulling){m.job='feed';low(0);if(go(f.stand,s.trunk)){if(s.lid<1){s.lid=Math.min(1,s.lid+dt*1.1);if(s.lid>=1)this.tell('lid',s.cable==='trunk'?'Lid is up. I will feed it out to you.':'');}else m.feeding=s.cable==='pull';}return;}
+  const st=s.pieces.map((p,i)=>({p,i})).filter(o=>o.p.at==='stack'),taken=this.mode==='carry'||this.mode==='slide';
+  if(st.length>(taken?0:1)||st.length&&s.pieces.some(p=>p.at==='staged')){m.job='fetch';const p=st[st.length-1],to=this.lifts(p.p,w).find(q=>pedestrianClear(q,all))??w;if(gap(w,to)<.14&&(w.arrived||!w.busy)){const face=Math.atan2(STACK.x-w.x,STACK.z-w.z);w.heading+=clamp(wrapAngle(face-w.heading),-WALK.turn*dt,WALK.turn*dt);low(.8);if(m.low>.7&&Math.abs(wrapAngle(face-w.heading))<.15){p.p.at='mate';m.piece=p.i;w.stop();this.mateDone=PICK;}}else{low(0);go(to,STACK);}return;}
+  // Then down on the far side of the ramps, holding the cable steady one piece ahead.
+  if(s.cable==='down'){m.job='hold';const i=this.nextIn(),p=s.pieces[i];if(p){const ahead=s.pieces.find(q=>!q.shut&&Math.abs(q.slot-p.slot)===1)??p,to={x:p.x+.72,z:ahead===p?p.z+(p.slot>1?.55:-.55):ahead.z};const there=go(to,{x:p.x,z:to.z});low(there?1:0);}else low(0);return;}
+  m.job='feed';low(0);go(f.stand,s.trunk);
+ }
+ /** Where the mate leaves each piece: in a row beside the path, out of the cable's way. */
+ private stage(i:number){const n=this.s.pieces.filter((p,k)=>p.at==='staged'&&k!==i).length,x=this.s.cx+1.75,z=PATH.z0+.7+n*.95;return {x,z,stand:{x:x+.62,z}};}
+}
+/** Walking into something at an angle, a person goes along it instead of stopping dead. */
+export function slip(me:Pt,want:Pt,solids:readonly PedestrianSolid[]):Pt{
+ const n=Math.hypot(want.x,want.z);if(n<.12)return want;const go=(a:number)=>{const c=Math.cos(a),d=Math.sin(a);return {x:want.x*c+want.z*d,z:want.z*c-want.x*d};},free=(w:Pt)=>pedestrianSegmentClear(me,{x:me.x+w.x/n*.09,z:me.z+w.z/n*.09},solids);if(free(want))return want;
+ const past=(w:Pt)=>{const q={x:me.x+w.x/n*.5,z:me.z+w.z/n*.5};return pedestrianSegmentClear(me,q,solids)&&pedestrianSegmentClear(q,{x:q.x+want.x/n*.4,z:q.z+want.z/n*.4},solids);};
+ // Round a corner that is within half a step first; otherwise along whichever way gives most.
+ for(let a=.15;a<2;a+=.15)for(const k of [a,-a]){const w=go(k);if(past(w))return {x:w.x*.75,z:w.z*.75};}
+ for(let a=.15;a<1.5;a+=.15)for(const k of [a,-a]){const w=go(k);if(free(w)){const c=Math.max(.3,Math.cos(a));return {x:w.x*c,z:w.z*c};}}return want;
+}
+export const thing=(id:string)=>id==='delay'?'the delay tower':id==='genset'?'the generator':id==='mats'?'the mat pallet':id==='trunk'?'the trunk':id==='feeder'?'your mate':id.startsWith('bin')?'the bins':id.startsWith('lid')||id.startsWith('piece')?'a ramp':id==='stack'?'the ramp pallet':'the barrier';
+export function score(s:CableSave){const lines:{text:string;points:number}[]=[],snags=Math.min(30,s.snags*8),late=Math.round(s.held);if(snags)lines.push({text:s.snags+(s.snags>1?' snags':' snag'),points:-snags});if(late)lines.push({text:'Gates held '+late+' s',points:-Math.min(40,10+Math.floor(late/4))});const total=100+lines.reduce((a,l)=>a+l.points,0);return {total,lines,late,stars:total>=88?3:total>=65?2:1,tip:late?Math.max(0,GUESS.tip-5-Math.floor(late/6)):GUESS.tip};}

@@ -55,6 +55,7 @@ import type { PatchCrew } from '../patch-crew/patch-crew';
 import type { Soundcheck } from '../soundcheck/soundcheck';
 import type { ShowControl } from '../show-control/show-control';
 import type { LedTechnician } from '../led/led-technician';
+import type { CableShift } from '../cable/cable-shift';
 import type { CableCrew } from '../cable/cable-crew';
 import type { BarrierShift } from '../barrier/barrier-shift';
 import type { TelehandlerSideJob } from '../telehandler/side-job';
@@ -478,7 +479,7 @@ export class LoadOutApp {
   private sortCageRoundShift:SortCageRoundShift|null=null;
   private yellowFoldingShift:YellowFoldingShift|null=null;
   private redCanShift:RedCanShift|null=null;
-  private cableCrew: CableCrew | null = null;
+  private cableCrew: CableCrew | CableShift | null = null;
   private receivingJob: DeliveryReceiving | null = null;
   private siteAccessJob: SiteAccess | null = null;
   private rigPrepJob: RigPrep | null = null;
@@ -2727,6 +2728,19 @@ export class LoadOutApp {
   }
 
   private async openCableCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
+    try {
+      const { CableShift } = await import('../cable/cable-shift');
+      const leave=()=>{this.cableCrew?.destroy();this.cableCrew=null;this.deactivateOverlay();};
+      this.cableCrew = await CableShift.create(this.appEl, this.audio, leave, () => {leave();void this.openFirstCableCrew();});
+      this.activateOverlay(this.cableCrew.root, 'Cable Crew', 'open-cable-crew');
+    } catch (error) {
+      console.error('Cable Crew could not open',error);this.toast('Cable Crew could not open. Try again.');
+    } finally {this.overlayOpening = null;}
+  }
+  /** The first Cable Crew job. Kept, behind the new one's card, until the new one is accepted. */
+  private async openFirstCableCrew(): Promise<void> {
     if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
     try {
@@ -5007,7 +5021,7 @@ export class LoadOutApp {
         this.sortCageRoundShift?.update(dt,rawDt);
         this.yellowFoldingShift?.update(dt,rawDt);
         this.redCanShift?.update(dt,rawDt);
-        this.cableCrew?.update(dt);
+        this.cableCrew?.update(dt, rawDt);
         this.receivingJob?.update(dt);
         this.siteAccessJob?.update(dt);
         this.rigPrepJob?.update(dt);

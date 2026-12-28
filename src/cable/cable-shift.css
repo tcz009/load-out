@@ -1,0 +1,12 @@
+/* Cable Crew: only what this job adds to the shared driving layout. */
+.cable-run :is(.pt-lift,.pt-trim [data-pt-hold^=tilt],.pt-mid [data-pt=horn]),.cable-run .pt-stock:empty,.cable-run:not([data-mode=push],[data-mode=slide]) .pt-trim,.cable-run:not([data-mode=push]) .pt-mid [data-pt=creep]{display:none}
+.cable-run .pt-levers{position:relative;min-width:104px;min-height:104px}
+.cable-run .pt-trim{position:absolute;left:auto;right:0;bottom:calc(100% + 10px);transform:none;display:grid;grid-template-columns:auto auto;gap:0}
+.cable-run .pt-drive .pt-trim button{width:62px;height:54px;font-size:1.05rem}.cable-run .pt-drive .pt-trim [data-pt-hold=shift-left]{border-radius:27px 0 0 27px;border-right-width:0;margin:0}.cable-run .pt-drive .pt-trim [data-pt-hold=shift-right]{border-radius:0 27px 27px 0}
+.cable-run .co-act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.cable-run .co-act.on{transform:scale(.94);background:#ffe08a!important}
+.cable-run .pt-gauge span{white-space:nowrap}.cable-run[data-late=true] .pt-gauge{color:#ffb39a}
+.cr-pull{display:inline-block;position:relative;width:64px;height:10px;border-radius:5px;background:#ffffff33;overflow:hidden;vertical-align:-1px}.cr-pull i{position:absolute;inset:0;transform-origin:0 50%;background:#6fe08f}.cr-pull[data-heavy='1'] i{background:#ffce49}.cr-pull[data-heavy='2'] i{background:#ff7d5c}
+.cable-run .co-tip{margin:-2px 0 8px;font-weight:700}.cable-run .sl-card .cr-old{font-size:.8rem;opacity:.85}
+@media(max-width:480px){.cable-run .pt-levers,.cable-run .co-act{min-width:94px}.cable-run .pt-levers{min-height:94px}.cable-run .co-act{width:94px;height:94px}}
+@media(max-width:600px) and (min-height:461px){.cable-run .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 40px);white-space:nowrap}.cable-run .pt-mid{justify-items:center;margin:0 auto}.cable-run .pt-mid div{flex-direction:column-reverse;align-items:center}}
+@media(max-height:460px){.cable-run .pt-trim{right:114px;bottom:0}.cable-run .co-act{width:98px;height:98px}.cable-run .pt-mid{bottom:calc(100% + 8px)}}
