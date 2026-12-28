@@ -6,7 +6,7 @@ import {ChairJob,type Aim,type Hall} from '../../src/chairs/chair-job';
  * it" decides what to do next, and every move of it is then made with a real
  * finger on the real stick, button and picture, or with real keys. It never
  * presses "Crew does it", and only one finger is ever down. */
-export type Told={hall:Hall;aim:Aim|null;held:number;speed:number;swing:number;face:number;grip:number;assist:boolean};
+export type Told={hall:Hall;aim:Aim|null;held:number;speed:number;turn:'you'|'crew';rigs:{to:string;tipping:string;speed:number;swing:number;back:boolean;over:boolean}[];face:number;grip:number;assist:boolean};
 export type Seen=Told&{data:Record<string,string>};
 type InPage={__ccSeen:(s:Seen)=>void};type Root=HTMLElement&{job:()=>Told};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),SEL='.chair-clear-up ';
@@ -40,8 +40,8 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
  try{
   while(s.data.phase==='work'){
    if(Date.now()>end)throw new Error('Out of time at '+JSON.stringify({stage:s.hall.stage,time:s.hall.tally.time,me:s.hall.me,push:s.hall.push,at:s.hall.trolley,offer:s.data.offer,span:p.span,lost:brain.lost}));if(o.until?.(s))break;
-   await tell(s.hall.stage);if(s.aim&&(s.hall.stacks.find(k=>k.slot===s.aim!.to)?.items.length??0)>=2)await tell('aim');if(s.hall.push==='trolley')await tell(s.hall.stacks.some(k=>k.slot.startsWith('trolley'))?'loaded':'pushing');
-   const j=new ChairJob(s.hall),me={...s.hall.me};Object.assign(j.h.me,me);Object.assign(j,{aim:s.aim,held:s.held,speed:s.speed,swing:s.swing});const dt=clamp(s.hall.tally.time-was,.001,.5);was=s.hall.tally.time;
+   await tell(s.hall.stage);if(s.aim&&(s.hall.stacks.find(k=>k.slot===s.aim!.to)?.items.length??0)>=2)await tell('aim');if(s.hall.push==='trolley')await tell(s.hall.stacks.some(k=>k.slot==='trolley-0')?s.rigs[0].tipping?'tipping':'loaded':'pushing');
+   const j=new ChairJob(s.hall),me={...s.hall.me};Object.assign(j.h.me,me);Object.assign(j,{aim:s.aim,held:s.held,turn:s.turn});j.rigs.forEach((r,i)=>Object.assign(r,s.rigs[i]));const dt=clamp(s.hall.tally.time-was,.001,.5);was=s.hall.tally.time;
    const i=brain.next(dt,j),face=s.face,right=i.x*Math.cos(face)-i.z*Math.sin(face),up=-i.x*Math.sin(face)-i.z*Math.cos(face);
    if(o.keys){
     if(i.letGo){await p.hold([]);await page.keyboard.press('h');}

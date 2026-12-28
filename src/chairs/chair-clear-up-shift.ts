@@ -61,7 +61,7 @@ export class ChairClearUpShift{
   this.root.addEventListener('click',e=>{const t=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-sl]');if(t&&!t.disabled&&t.dataset.sl!=='clamp')this.choose(t.dataset.sl!,Number(t.dataset.value));},{signal});
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   // For the browser tests' player: the same plain object the rules run on.
-  Object.assign(this.root,{job:()=>({hall:this.job.h,aim:this.job.aim,held:this.job.held,speed:this.job.speed,swing:this.job.swing,face:this.facing,grip:this.grip,assist:this.assistOn})});
+  Object.assign(this.root,{job:()=>({hall:this.job.h,aim:this.job.aim,held:this.job.held,speed:this.job.speed,turn:this.job.turn,rigs:this.job.rigs.map(({to,tipping,speed,swing,back,over})=>({to,tipping,speed,swing,back,over})),face:this.facing,grip:this.grip,assist:this.assistOn})});
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.6});void audio.preloadYard(['kit.castors_smooth','kit.curtain_slide','kit.steeldeck_1','kit.steeldeck_2','kit.barrier_1','kit.barrier_2','kit.spigot','kit.truss_pin','kit.velcro','kit.butterfly_latch','kit.rubber_ramp_1','kit.flight_case_2','machine.lift_stop','machine.tyre_squeak']);
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
