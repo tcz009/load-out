@@ -7,16 +7,22 @@ import {litterCounts} from '../living-festival/litter';
 import {rideState} from '../living-festival/vip-rides';
 import {STEP_SECONDS,stepLiving,type LivingState} from '../living-festival/simulation';
 import {disposeModel,loadOnePiece,onePiece} from '../living-festival/life-models';
-import {CARPET,FIELD_BINS,LANE_CONES,LANE_PEDS,createFieldLife,fieldFloor,fieldLifeSettled} from './field-life-plan';
+import {CARPET,FIELD_BINS,LANE_CONES,LANE_PEDS,FIELD_WARM,createFieldLife,fieldFloor,fieldLifeSettled} from './field-life-plan';
 /** The finished field after dark: people eating and dropping things, two
  * cleaners behind them, and VIPs stepping out of their cars on the carpet. */
 export class FieldLife{
- readonly group=new T.Group();readonly state:LivingState;
- private readonly scene:LivingScene;private readonly owned:{dispose():void}[]=[];private spare=0;private disposed=false;private still=false;
- constructor(private readonly reduced:boolean){
-  this.group.name='field-life';this.state=createFieldLife();
+ readonly group=new T.Group();
+ private readonly scene:LivingScene;private readonly owned:{dispose():void}[]=[];private spare=0;private disposed=false;
+ /** The minute before the player looks is worked out a few milliseconds a frame,
+  * so a phone never stutters during the reveal. */
+ static async open(reduced:boolean,wanted:()=>boolean):Promise<FieldLife|undefined>{
   // Reduced motion gets the settled evening: guests inside, the limousine parked.
-  if(reduced){const end=fieldLifeSettled(this.state);while(this.state.ticks<end)stepLiving(this.state);}
+  const state=createFieldLife(0),end=reduced?fieldLifeSettled(state):FIELD_WARM/STEP_SECONDS;
+  while(state.ticks<end){const until=performance.now()+(reduced?14:6);while(state.ticks<end&&performance.now()<until)stepLiving(state);await new Promise(r=>requestAnimationFrame(r));if(!wanted())return;}
+  return new FieldLife(state,reduced);
+ }
+ private constructor(readonly state:LivingState,private readonly reduced:boolean){
+  this.group.name='field-life';
   this.scene=new LivingScene(this.state);this.group.add(this.scene.group);this.dress();void this.stock();
  }
  private keep<X extends {dispose():void}>(x:X){this.owned.push(x);return x;}
@@ -39,10 +45,8 @@ export class FieldLife{
   for(const id of ['cleaning-litter-bin','cleaning-wheelie-bin','cleaning-cart'] as const)await add(CLEANING_MODEL_URLS[id],FIELD_BINS.filter(b=>b.id===id),id);
  }
  update(dt:number,camera:T.PerspectiveCamera){
-  if(!this.reduced||!this.still){
-   if(!this.reduced){this.spare=Math.min(1,this.spare+dt);while(this.spare>=STEP_SECONDS){stepLiving(this.state);this.spare-=STEP_SECONDS;}}
-   this.scene.update(this.state.ticks*STEP_SECONDS+this.spare,this.reduced,this.spare/STEP_SECONDS);this.still=true;
-  }
+  if(!this.reduced){this.spare=Math.min(1,this.spare+dt);while(this.spare>=STEP_SECONDS){stepLiving(this.state);this.spare-=STEP_SECONDS;}}
+  this.scene.update(this.state.ticks*STEP_SECONDS+this.spare,this.reduced,this.spare/STEP_SECONDS);
   this.scene.view(camera);
  }
  get counts(){return litterCounts(this.state.litter!);}

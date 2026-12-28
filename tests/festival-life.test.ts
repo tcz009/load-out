@@ -58,7 +58,7 @@ test('the cars keep clear of every fence, stage, cabin and barrier on the finish
  expect(FIELD_ROAD.length).toBeGreaterThan(150);
 });
 test('on the finished field guests, cleaners and VIPs all keep moving with no overlap and no lost litter',()=>{
- const s=createFieldLife(),start=honest(s);expect(start.dropped).toBeGreaterThan(8);expect(s.people).toHaveLength(16);
+ const s=createFieldLife(),start=honest(s);expect(start.dropped).toBeGreaterThan(4);expect(s.people).toHaveLength(16);
  const end=Math.ceil((rideTimes(s.vip!.plans[2]).gone+60)*4);let sweeps=0,last=start.ground,peak=0;
  while(s.ticks<end){stepLiving(s);const c=honest(s);if(c.ground<last)sweeps++;last=c.ground;peak=Math.max(peak,c.ground);apart(s);
   for(const p of [...s.people,...s.vip!.people])expect(fieldWalkable(p.cell.x,p.cell.z)).toBe(true);
@@ -66,7 +66,6 @@ test('on the finished field guests, cleaners and VIPs all keep moving with no ov
    for(const p of [...s.people,...s.vip!.people]){const dx=p.x-r.x,dz=p.z-r.z,c=Math.cos(r.heading),q=Math.sin(r.heading);expect(Math.abs(c*dx-q*dz)>RIDES[plan.kind].width/2+.25||Math.abs(q*dx+c*dz)>RIDES[plan.kind].length/2+.25).toBe(true);}}}
  expect(sweeps).toBeGreaterThan(10);expect(peak).toBeLessThan(60);
  expect(s.vip!.people).toHaveLength(VIP_PEOPLE);expect(s.vip!.people.every(p=>p.admitted)).toBe(true);
- console.log('field litter',litterCounts(s.litter!),'peak',peak,'seconds',s.ticks/4);
 });
 test('the creative park drop-off stays outside the field and every VIP gets in',()=>{
  for(const seed of [42,7,20261222]){const d={...draft(),seed,items:draft().items.slice(0,1)},s=createLiving(d,false,true,true)!,spec=seedVenue(seed,'park');expect(s.vip).toBeDefined();

@@ -19,7 +19,7 @@ export type Destination={kind:'show'|'food'|'rest'|'patrol'|'entry'|'welfare'|'c
 export type Person={id:string;name:string;role:string;kind:'crew'|'guest';x:number;z:number;heading:number;task:string;target:string;visits:number;cell:Cell;path:Cell[];dwell:number;progress:number;/** What they came for, so they turn to it. */face?:Cell;blockedTicks:number;managerJob?:string;managerReached?:boolean;admitted?:boolean;departed?:boolean;withdrawn?:boolean;gateIntent?:{id:string;direction:GateDirection};gatePass?:GatePass;guestExperience?:GuestExperience;experienceDestination?:Destination['kind'];clean?:CleanStep;/** Stepping off the kerb beside a car, before joining the walkable grid. */kerb?:Cell&{start:number}};
 export type CleaningLitter={x:number;z:number;round:'clean-sweep'|'clean-final';cleared:boolean};
 export type CleaningState={bins:number;skips:number;carts:number;litter:CleaningLitter[]};
-export type LivingState={ticks:number;people:Person[];destinations:Destination[];signature:string;seed:number;blocked:Set<string>;width:number;length:number;manager?:ManagerState;cleaning?:CleaningState;admission?:AdmissionState;experience?:{patrolRounds:number;stageChecks:number};litter?:LitterLedger;vip?:VipState;/** The finished festival keeps living for as long as it is watched. */endless?:true;/** Height of matting or trackway underfoot, for drawing only. */floor?:(x:number,z:number)=>number};
+export type LivingState={ticks:number;people:Person[];destinations:Destination[];signature:string;seed:number;blocked:Set<string>;width:number;length:number;manager?:ManagerState;cleaning?:CleaningState;admission?:AdmissionState;experience?:{patrolRounds:number;stageChecks:number};litter?:LitterLedger;vip?:VipState;/** The finished festival keeps living for as long as it is watched. */endless?:true;/** Where a packed crowd that never moves lets things fall behind it. */crowdEdge?:Cell[];/** Height of matting or trackway underfoot, for drawing only. */floor?:(x:number,z:number)=>number};
 const key=(p:Cell)=>p.x+','+p.z;
 export const cellKey=key;
 const gap=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
@@ -238,6 +238,7 @@ export function stepLiving(s:LivingState){
    if(job&&p.managerReached){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}
   else choose(s,p,job);
  }
+ if(s.crowdEdge&&s.ticks%26===0){const n=random(s.seed+s.ticks*7);dropNear(s,s.crowdEdge[n%s.crowdEdge.length],'show',n%499);}
  stepVips(s);
 }
 export function experienceSummary(s:LivingState){

@@ -39,7 +39,7 @@ export function fieldWalkable(x:number,z:number){return open(x,z)&&Math.hypot(x-
  * open ground behind the stillage and back out on the far lane. */
 export const FIELD_ROAD=makeRoad([{x:41.4,z:66},{x:41.4,z:27,r:14},{x:37.5,z:17,r:14},{x:37.5,z:-17.5,r:7},{x:34.2,z:-23.5,r:5},{x:34.2,z:-32.3,r:4.4},{x:43.2,z:-32.3,r:4.4},{x:43.2,z:-25.5,r:5},{x:37.6,z:-17.5,r:7},{x:37.6,z:-9,r:14},{x:41.4,z:4,r:14},{x:41.4,z:66}]);
 /** Seconds the food village has already been running when the player looks. */
-export const FIELD_WARM=75;
+export const FIELD_WARM=60;
 function rides():RidePlan[]{
  let at=FIELD_WARM+16;const out:RidePlan[]=[];
  for(const kind of ['saloon','minibus','limo'] as RideKind[]){
@@ -64,7 +64,8 @@ export function createFieldLife(warm=FIELD_WARM):LivingState{
   stop('rest','picnic spot',22,14,24,16),stop('rest','picnic spot',29,22,28,24),stop('rest','picnic spot',0,12,3,10),stop('rest','picnic spot',24,19,22,20),
   ...FIELD_BINS.filter(b=>b.id!=='cleaning-cart').map(b=>stop('waste','the nearest bin',b.x+(b.x>25?-1:1),b.z,b.x,b.z)),
  ];
- const s:LivingState={ticks:0,people:[],destinations,signature:'field-to-festival',seed:46368,blocked,width,length,experience:{patrolRounds:0,stageChecks:0},cleaning:{bins:5,skips:0,carts:1,litter:[]},litter:newLitter(),endless:true,floor:fieldFloor};
+ const s:LivingState={ticks:0,people:[],destinations,signature:'field-to-festival',seed:46368,blocked,width,length,experience:{patrolRounds:0,stageChecks:0},cleaning:{bins:5,skips:0,carts:1,litter:[]},litter:newLitter(),endless:true,floor:fieldFloor,
+  crowdEdge:Array.from({length:17},(_,i)=>({x:8+i,z:7}))};
  const cells:Cell[]=[[23,17],[28,21],[20,29],[23,29],[25,28],[29,25],[21,13],[24,9],[18,10],[14,12],[8,10],[2,13],[-2,10],[25,20],[20,23],[12,9]].map(([x,z])=>({x,z}));
  for(const [i,cell] of cells.entries()){
   const crew=i<2,person:Person={id:'person-'+i,name:crew?['Alex','Jo'][i]:'Guest '+(i-1),role:crew?['Cleaning lead','Cleaning attendant'][i]:'Visitor',kind:crew?'crew':'guest',x:cell.x,z:cell.z,heading:i,task:'',target:'',visits:0,cell,path:[],dwell:0,progress:0,blockedTicks:0,...(crew?{}:{guestExperience:initialGuest(46368+i)})};
