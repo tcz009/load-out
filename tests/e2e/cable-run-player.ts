@@ -37,7 +37,7 @@ export async function playCable(page:Page,o:{hands:Hands;start:EndId;most:number
    const wanted=cableFirst&&d.cable==='trunk'?['TAKE THE END']:d.pieces!.split(' ').some(p=>!p.startsWith('laid'))?mode==='carry'?['PUT IT DOWN']:['PICK IT UP']:d.cable==='trunk'?['TAKE THE END']:['LIFT IT IN','PRESS'];if(wanted.includes(verb)){press();return;}
    const [gx,gz]=cableFirst&&d.cable==='trunk'?nums(d.ground):nums(d.goal);if(gz===undefined||!Number.isFinite(gz))return stick(0,0);
    /* Round the kit and the ramps, the way anybody can see to go. */
-   const last0=route[route.length-1];if(!last0||Math.hypot(last0.x-gx,last0.z-gz)>.6||now-planned>4000){planned=now;const row=nums(d.row),t=nums(d.trunk);route=around({x:mx,z:mz},{x:gx,z:gz},[...kit,{x:t[0],z:t[1],hx:.33,hz:.62,yaw:t[2]},...(d.pieces!.includes('laid')?[{x:row[0],z:(row[1]+row[2])/2,hx:.3,hz:2.1,yaw:0}]:[])]);}
+   const last0=route[route.length-1];if(!last0||Math.hypot(last0.x-gx,last0.z-gz)>.6||now-planned>1500){planned=now;const row=nums(d.row),t=nums(d.trunk);route=around({x:mx,z:mz},{x:gx,z:gz},[...kit,{x:t[0],z:t[1],hx:.33,hz:.62,yaw:t[2]},{x:nums(d.mate)[0],z:nums(d.mate)[1],hx:.1,hz:.1,yaw:0},...(d.pieces!.includes('laid')?[{x:row[0],z:(row[1]+row[2])/2,hx:.3,hz:2.1,yaw:0}]:[])]);}
    while(route.length>1&&Math.hypot(route[0].x-mx,route[0].z-mz)<.35)route.shift();head(route[0].x,route[0].z);
   };requestAnimationFrame(loop);
  },[o.hands,way,far,ENDS[o.start],!!o.cableFirst,siteSolids().map(({x,z,hx,hz,yaw})=>({x,z,hx,hz,yaw:yaw??0}))] as const);

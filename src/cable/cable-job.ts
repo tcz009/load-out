@@ -166,11 +166,14 @@ export class CableJob{
   const me=this.me,l=this.line!,push=Math.hypot(input.want.x,input.want.z)>.12,solids=this.cableSolids(),away=(()=>{const b=l.pts[Math.max(0,l.pts.length-3)];return (input.want.x*(me.x-b.x)+input.want.z*(me.z-b.z))>=0;})();
   // Walking back towards the cable costs nothing; pulling it on costs whatever it weighs.
   const pace=away?PULL.pace*Math.max(0,1-l.strain**1.35):PULL.pace*.8;{const w=this.around('me');me.step(dt,pace<.03?{x:0,z:0}:slip(me,input.want,w),w,Math.max(.03,pace));}if(pace<.03&&push)me.heading+=clamp(wrapAngle(Math.atan2(input.want.x,input.want.z)-me.heading),-WALK.turn*dt,WALK.turn*dt);
-  if(pace<.03&&push){l.strainOn(dt,solids);this.stall+=dt;return;}
+  if(pace<.03&&push){l.strainOn(dt,solids);this.stall+=dt;this.snagging();return;}
   const h=this.handAt();let real=l.step(dt,h,solids,this.fed);
   if(gap(real,h)>.002){const to={x:me.x+real.x-h.x,z:me.z+real.z-h.z};if(pedestrianSegmentClear(me,to,this.around('me'))){me.x=to.x;me.z=to.z;}real=this.handAt();if(!this.warned&&l.left<.3){this.warned=true;this.tell('out','That is all of it. Take it in closer to the corners.');}}else if(l.left>1.5)this.warned=false;
   const slow=push&&away&&me.speed<.3;this.stall=slow&&l.caught?this.stall+dt:Math.max(0,this.stall-dt*2);
-  if(l.caught&&l.caught!==this.snagged){this.snagged=l.caught;this.s.snags++;this.tell('snag','It has caught on '+thing(l.caught)+'. Step back and flick it over.');}
+  this.snagging();
+ }
+ private snagging(){
+  const l=this.line!;if(l.caught&&l.caught!==this.snagged){this.snagged=l.caught;this.s.snags++;this.tell('snag','It has caught on '+thing(l.caught)+'. Step back and flick it over.');}
   if(this.snagged&&!l.against.has(this.snagged)){this.snagged='';this.tell('free','That is off. Go wide.');}
  }
  private slide(dt:number,input:JobInput){

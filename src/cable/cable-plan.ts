@@ -34,7 +34,7 @@ export const PULL={
  /** drag for each metre being dragged */weight:5.4,/** out of the trunk, with somebody feeding it, and without */fed:8,unfed:62,
  /** more than this and the player cannot shift it */most:300,/** walking pace with nothing on it */pace:.86,
  /** how a corner multiplies the drag, for each radian it is bent round it */corner:2.1,ground:.13,/** rubbing on a corner bites: this much worse for each metre dragged over it, up to a limit */bite:.4,bitten:1.8,/** and once it has caught, this much worse: it is not going to come */hooked:7,
- /** a tight cable slides sideways towards the corner when it is bent harder than the ground can hold */hold:34,slide:.02,
+ /** a tight cable slides sideways towards the corner when it is bent harder than the ground can hold */hold:20,slide:.06,
  /** how far a flick throws it clear, and how fast the flick runs down it */throw:1.15,flick:20,
 } as const;
 /** A cable this thick, kept this far off anything solid. */

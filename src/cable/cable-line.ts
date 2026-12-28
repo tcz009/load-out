@@ -54,7 +54,7 @@ export class CableLine{
   this.feed+=((dt>0?Math.max(0,this.out-before)/dt:0)-this.feed)*Math.min(1,dt*10);return {...this.hand};
  }
  /** Leaning on it with all their weight, and it is not coming. */
- strainOn(dt:number,solids:readonly Solid[]){this.solids(solids);this.pull+=(PULL.most-this.pull)*Math.min(1,dt*5);this.feed*=Math.max(0,1-dt*8);}
+ strainOn(dt:number,solids:readonly Solid[]){this.solids(solids);this.pull+=(PULL.most-this.pull)*Math.min(1,dt*5);this.feed*=Math.max(0,1-dt*8);/* Stopped dead: whatever it is bent round most is what has it. */if(!this.caught){let most=0;for(const [id,b] of this.bent)if(b.a>most){most=b.a;this.caught=id;}}}
  private feel(dt:number,rub:ReadonlyMap<string,number>){for(const id of this.touch)if(id&&!this.bent.has(id))this.bent.set(id,{a:0,gone:0});for(const [id,b] of this.bent){const on=this.touch.includes(id);b.gone=on?0:b.gone+dt;b.a+=((rub.get(id)??(on?b.a:0))-b.a)*Math.min(1,dt*8);if(b.gone>.4)this.bent.delete(id);}}
  /** What it is lying against. */
  get against(){return this.bent;}
