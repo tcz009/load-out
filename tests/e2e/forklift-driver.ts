@@ -24,7 +24,9 @@ export class SteadyDriver{
  /** Thinks about this move only: the next one is not begun until this one is seen done. */
  private clone(){const a=Object.assign(Object.create(Object.getPrototypeOf(this.assist)) as ForkliftAssist,this.assist);return Object.assign(a,{steps:this.assist.steps.slice(0,this.assist.steps.indexOf(this.assist.step!)+1)});}
  private roll(from:ForkliftMotion,box:StillagePose|null,seconds:number,hands:(m:ForkliftMotion,dt:number)=>Held){
-  const m=new ForkliftMotion(0,0,0,from.cargo);m.restore(from.save());Object.assign(m.pose,from.pose);let s=box;
+  const m=new ForkliftMotion(0,0,0,from.cargo);m.restore(from.save());Object.assign(m.pose,from.pose);
+  // Too far off to touch in this time: leaving it out changes nothing but the work.
+  let s=box&&Math.hypot(box.x-m.pose.x,box.z-m.pose.z)>7+3*seconds?null:box;
   for(let left=seconds;left>1e-6;){const dt=Math.min(TICK,left);s=m.step(hands(m,dt),dt,[],[],s).stillage;left-=dt;}
   return m;
  }
@@ -89,7 +91,9 @@ export class SteadyDriver{
   const dab=span*5,wants=steer-start.pose.steer,turn=dab<.75?[Math.abs(wants)<dab*.5?(Math.abs(steer)>.5?Math.sign(steer):0):Math.sign(wants)]:STEER;
   const first=try9(start,ideal,go0?[go0]:GO).filter(t=>turn.includes(t.held.steer));let best=first[0],least=Infinity;
   const later=span>.08?this.roll(ideal,box,span,(q,dt)=>ahead.input(q,look.stillage,dt)):null;
-  for(const t of first){const c=t.cost+(later?Math.min(...try9(t.end,later,GO).map(q=>q.cost)):0);if(c<least){least=c;best=t;}}
+  // Likeliest first. A second look can only add to the cost, so a way that is already
+  // dearer than the best pair needs none. Of equals the earlier in the list still wins.
+  let pick=-1;for(const [n,t] of [...first.entries()].sort((a,b)=>a[1].cost-b[1].cost)){if(t.cost>least)break;const c=t.cost+(later?Math.min(...try9(t.end,later,GO).map(q=>q.cost)):0);if(c<least||c===least&&n<pick){least=c;best=t;pick=n;}}
   return this.give(best.held);
  }
 }
