@@ -117,6 +117,7 @@ import {
 } from './studio';
 import type { Issue, LevelDef, PlacedPiece, StageTheme, Vec3 } from './types';
 import { gridToM } from './types';
+import {setHtml} from '../ui/steady-text';
 
 /* -------------------------------------------------------------------------- */
 /* Public types                                                               */
@@ -1627,7 +1628,7 @@ export class TrussMaster {
     if (playHint) {
       if (isFree) {
         playHint.hidden = false;
-        playHint.innerHTML = `Tap a palette part, then tap the rig to snap it on. <button class="tm-linkbtn" data-action="save-free" data-testid="truss-save-free">💾 Save it to Blueprint Studio</button>`;
+        setHtml(playHint,`Tap a palette part, then tap the rig to snap it on. <button class="tm-linkbtn" data-action="save-free" data-testid="truss-save-free">💾 Save it to Blueprint Studio</button>`);
       } else {
         playHint.hidden = true;
       }
