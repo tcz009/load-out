@@ -9,7 +9,7 @@ The **Operations Manual** opens from Crew Workshop and the Home Help screen. It 
 - **Sounds:** existing sampled sound effects and procedural feedback events. Music appears as metadata only; no preview is added for music.
 - **Voices:** current and optional Gaffer/Jim event mappings, take alternatives, written-only lines, and clearly labelled retained/inactive recordings.
 - **Films:** existing Gaffer cut-ins and Help videos; genuine gameplay guides and concept/showcase films remain separate. Preview only on deliberate selection.
-- **Roadmap:** development backlog from the 24 December conversation stocktake. Partial/planned items are not additional playable jobs.
+- **Roadmap:** no longer shown to players. The team list lives in `src/ops-index/roadmap-index.ts`; partial and planned items there are not playable jobs.
 - **Connections:** documented links between records, with exact source locations where useful. Direct actions open actual parent game sections, not fabricated deep links. Home features Field to Festival in guided mode; saved runs retain their checkpoint and chosen build style, and Workshop still opens full manual.
 
 Search updates each tab's count. JSON/CSV downloads contain the complete index including linked IDs and source-labelled credits, not player saves or personal information.

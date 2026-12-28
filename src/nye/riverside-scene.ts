@@ -51,7 +51,7 @@ export class RiversideScene{
  private constructor(private readonly host:HTMLElement,state:RiversideState,private readonly onDone:(id:string)=>void,art:Readonly<Record<'dolly'|'flame'|'extinguisher',T.Object3D>>,desk:T.Group){if(import.meta.env.DEV)(window as any).__rv=this;
   const phone=matchMedia('(max-width:760px)').matches;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  this.renderer.domElement.setAttribute('aria-label','3D riverside by the London Eye');host.prepend(this.renderer.domElement);
+  this.renderer.domElement.setAttribute('aria-label','3D riverside by the Big Wheelie');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(0x060a16);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
   this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
@@ -229,7 +229,7 @@ export class RiversideScene{
  async sendVans(){
   const run=function*(this:RiversideScene):Script{
    yield* tween(.9,u=>{for(const v of VANS){const r=this.vans.get(v.id)!,deck=deckOf(v);r.ramp.rotation.z=-v.out*Math.atan2(deck,RAMP)*(1-u);r.ramp.position.set(v.x+v.out*RAMP*(.5-u),lerp(deck/2-.022,deck-.03,u),v.z);r.rig.setDoorOpenness(1-u);}});for(const r of this.vans.values()){r.ramp.visible=false;r.rig.setDoorOpenness(0,true);}
-   yield* wait(.3);for(const r of this.vans.values())r.rig.setWheelSpin(7);yield* tween(3.4,u=>{for(const v of VANS)this.vans.get(v.id)!.rig.root.position.x=this.vans.get(v.id)!.home.x-v.out*48*u*u;},false);for(const r of this.vans.values()){r.rig.setWheelSpin(0);r.rig.root.visible=false;}
+   yield* wait(.3);for(const r of this.vans.values())r.rig.setDriving(true);yield* tween(3.4,u=>{for(const v of VANS)this.vans.get(v.id)!.rig.root.position.x=this.vans.get(v.id)!.home.x-v.out*48*u*u;},false);for(const r of this.vans.values()){r.rig.setDriving(false);r.rig.root.visible=false;}
   }.call(this);
   await new Promise<void>(done=>{this.leaving={script:run,done};});
  }

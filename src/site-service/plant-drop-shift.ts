@@ -28,6 +28,7 @@ import {rollingWheels} from './rolling-wheels';
 import {LowLoader,TieStrap,siteArt} from './low-loader';
 import {CrewVerbs,V,all,clamp,lerp,spin,tween,wait,type Actor,type Script} from './crew-verbs';
 import {BAY,CAGE_AT,DIESEL,EDGE,GAS,LOAD_FOR,MACHINE_NAME,SCISSOR,SITE,STAGE,DELIVERY,deckGap,deckPlace,fullSlot,freeSlot,machine,newPair,nextSwap,onStage,parkedInBay,parkedOnDeck,planDeliver,planFetch,planHome,planOff,planOn,readPair,stock,strapsLeft,swapStep,task,trailerStep,whyDrive,writePair,type Load,type MachineKey,type PairState,type SwapId} from './forklift-pair';
+import {setHtml} from '../ui/steady-text';
 
 const KIT=['pit-folded','pit-dolly-empty','site-wheelie-bin','site-fire-point','heras-stillage'];
 export const preloadPlantDrop=()=>loadKitModels(KIT);
@@ -367,7 +368,7 @@ export class PlantDropShift{
  private hud(){
   const s=this.state,y=s.yard,t=task(s),q=(k:string)=>this.root.querySelector<HTMLElement>(k)!,B=(k:string,x:string,main=false)=>'<button type="button" data-pt="'+k+'"'+(main?' class="main"':'')+'>'+x+'</button>',d=this.root.dataset;
   d.task=t.id;d.machine=t.machine??'';d.busy=String(this.busy);d.driving=String(!!this.at);d.phase=y.phase;
-  q('.pt-sound').hidden=!this.soundOpen;d.sound=this.soundOpen?'open':'';placeSoundPanel(this.root);q('[data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));q('.pt-drive').hidden=!this.at;q('[data-pt=view]').innerHTML=this.at?'<span>VIEW · </span>'+{chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'}[this.viewMode]:'<span>RESET </span>VIEW';
+  q('.pt-sound').hidden=!this.soundOpen;d.sound=this.soundOpen?'open':'';placeSoundPanel(this.root);q('[data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));q('.pt-drive').hidden=!this.at;setHtml(q('[data-pt=view]'),this.at?'<span>VIEW · </span>'+{chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'}[this.viewMode]:'<span>RESET </span>VIEW');
   q('[data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));q('[data-pt=assist]').setAttribute('aria-pressed',String(this.assistOn));
   const c=stock(s);q('.pt-stock').textContent='Machines on lorry '+y.machines.filter(m=>m.place==='deck').length+'/'+c.machines+' · straps on '+Object.values(y.straps).filter(v=>v==='fitted').length+'/'+c.straps+' · full gas '+c.full+'/'+c.bottles+' · loads at stage '+s.loads.filter(l=>l.at==='stage').length+'/2';d.stock=String(c.right);
   const name=t.machine?MACHINE_NAME[t.machine]:'';const go=({open:'Ramps down',unstrap:'Straps off the '+name,off:t.machine===SCISSOR?'Scissor lift off':'Drive the '+name+' off',swap:({'hose-off':'Hose off, cradle out','swing-out':'Cradle out','take-empty':'Empty bottle to the cage','store-empty':'Empty bottle to the cage','take-full':'Bring a full bottle','fit-full':'Fit the full bottle','swing-in':'Swing in and connect','hose-on':'Connect the hose'} as Record<string,string>)[nextSwap(s)??''],work:'Drive the '+name,return:'Send the plant home',on:t.machine===SCISSOR?'Scissor lift on':'Drive the '+name+' on',strap:'Tie down the '+name,close:'Close up and send it'} as Record<string,string|undefined>)[t.id];

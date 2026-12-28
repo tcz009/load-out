@@ -542,7 +542,7 @@ export class SceneController {
     this.vehicleRig!.setTailLiftTarget(0);
     this.vehicleRig!.setDoorOpenness(0);
     this.vehicleRig!.setDoorOpenness(1);
-    this.vehicleRig!.setWheelSpin(0);
+    this.vehicleRig!.setDriving(false);
     this.vehicleRig!.root.position.z = 0;
     this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
     this.gridRoot.position.z = 0;
@@ -579,7 +579,7 @@ export class SceneController {
     this.ensureGaffer(kit, false);
     this.vehicleRig!.setDoorOpenness(0, true);
     this.vehicleRig!.setTailLiftTarget(-0.86, true);
-    this.vehicleRig!.setWheelSpin(0);
+    this.vehicleRig!.setDriving(false);
     this.vehicleRig!.root.position.z = 0;
     this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
     this.gridRoot.visible = false;
@@ -977,7 +977,7 @@ export class SceneController {
     this.confettiSpawned = false;
     this.piecesRoot.position.z = 0;
     if (this.vehicleRig) {
-      this.vehicleRig.setWheelSpin(0);
+      this.vehicleRig.setDriving(false);
       this.vehicleRig.root.position.z = 0;
     }
     if (this.confetti) this.confetti.visible = false;
@@ -1085,7 +1085,7 @@ export class SceneController {
       this.updateCamera(true);
     }
     if (this.vehicleRig) {
-      if (this.celebrationElapsed > 0.55) this.vehicleRig.setWheelSpin(7.5);
+      if (this.celebrationElapsed > 0.55) this.vehicleRig.setDriving(true);
       const since = Math.max(0, this.celebrationElapsed - 0.95);
       const eased = Math.min(1, since / (DEPARTURE_END - .95));
       const departureZ = -(eased * eased * (3 - 2 * eased)) * DEPARTURE;

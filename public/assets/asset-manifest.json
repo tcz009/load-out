@@ -16924,6 +16924,88 @@
       "path": "assets/festival-kit/models/work-gloves.glb"
     },
     {
+      "id": "model.equipment.seating-stacking-chair",
+      "displayName": "Padded stacking chair",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 73728,
+      "screens": [
+        "chair-clear-up"
+      ],
+      "purpose": "The chair lifted, stacked and wheeled away in Chair Clear-up, drawn as instances.",
+      "replacement": "Preserve real size, the ground pivot and how one sits on the next. Rebuild with scripts/bake-stacking-chair.py, which stops if a stacked pair would cut into each other.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-stacking-chair.py. Own plain design; no maker is copied.",
+      "tags": [
+        "festival-kit",
+        "seating"
+      ],
+      "notes": "Each chair in a stack sits 0.12 m above and 0.012 m in front of the one below. Game art only.",
+      "model": {
+        "physicalDimensions": "0.575 × 0.832 × 0.579 m; seat top at 0.455 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Whoever sits in it faces +Z.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the seat.",
+        "origin": "Ground, under the middle of the seat.",
+        "animations": "None.",
+        "bones": "None — one rigid mesh.",
+        "nodes": "stacking-chair",
+        "materials": "One small colour strip shared by every part.",
+        "collision": "Not supplied. The job's plan owns the footprint, 0.6 × 0.6 m.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "The next chair in a stack goes at (0, 0.12, 0.012).",
+        "budget": "1416 triangles, 1 draw call, 58388 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/seating-stacking-chair.glb"
+    },
+    {
+      "id": "model.equipment.seating-chair-stack-mover",
+      "displayName": "Chair stack mover",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 131072,
+      "screens": [
+        "chair-clear-up"
+      ],
+      "purpose": "The two-wheel frame that carries one stack of chairs to the bay in Chair Clear-up.",
+      "replacement": "Preserve real size, the pivot, the axle, the two wheel parts and how a stack sits on it. Rebuild with scripts/bake-chair-stack-mover.py, which stops if it would cut into a stack of ten.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-chair-stack-mover.py. Own plain design; no maker is copied.",
+      "tags": [
+        "festival-kit",
+        "seating"
+      ],
+      "notes": "The middle of the stack stands 0.43 m in front of the frame. It tips about the axle, 0.11 m up and 0.10 m behind the frame. Game art only.",
+      "model": {
+        "physicalDimensions": "0.49 × 1.291 × 0.82 m; arms at 0.372 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. It is pushed towards +Z.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the frame.",
+        "origin": "Ground, under the middle of the frame.",
+        "animations": "None.",
+        "bones": "None — a rigid frame and two wheels that turn about X.",
+        "nodes": "chair-stack-mover, wheel-left, wheel-right",
+        "materials": "One small colour strip shared by every part.",
+        "collision": "Not supplied. MOVER in src/chairs/chair-job.ts owns the footprint, which grows as a stack leans back.",
+        "attachments": "Grips at (±0.09, 1.27, -0.055).",
+        "loadingPoints": "A stack stands at (0, 0, 0.43), facing +Z.",
+        "connectionPoints": "None.",
+        "budget": "2420 triangles, 3 draw calls, 111608 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/seating-chair-stack-mover.glb"
+    },
+    {
       "id": "model.equipment.festival-litter",
       "displayName": "Festival litter set",
       "category": "equipment",

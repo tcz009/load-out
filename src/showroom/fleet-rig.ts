@@ -737,7 +737,7 @@ function proceduralFleetState(vehicle: ShowroomVehicle): FleetDebugState {
     status: 'procedural',
     assetId: null,
     source: 'procedural',
-    reason: `No supplied DeepSeek Fleet v1.1 GLB is mapped to ${vehicle.id}.`,
+    reason: `No supplied Fleet v1.1 GLB is mapped to ${vehicle.id}.`,
   };
 }
 
@@ -814,7 +814,7 @@ export class FleetVehicleRig implements ShowroomRigHandle {
       model: code,
       status,
       assetId: FLEET_MODELS[code].assetId,
-      source: 'DeepSeek Fleet v1.1',
+      source: 'Fleet v1.1',
       reason: null,
     };
   }
@@ -902,7 +902,7 @@ export class FleetVehicleRig implements ShowroomRigHandle {
       model: code,
       status: 'glb',
       assetId: FLEET_MODELS[code].assetId,
-      source: 'DeepSeek Fleet v1.1',
+      source: 'Fleet v1.1',
       reason: null,
     };
     this.emit();
@@ -921,7 +921,7 @@ export class FleetVehicleRig implements ShowroomRigHandle {
       model: code,
       status: code ? 'fallback' : 'procedural',
       assetId: code ? FLEET_MODELS[code].assetId : null,
-      source: code ? 'DeepSeek Fleet v1.1' : 'procedural',
+      source: code ? 'Fleet v1.1' : 'procedural',
       reason: `GLB unavailable — showing the procedural fallback: ${message}`,
     };
     this.emit();

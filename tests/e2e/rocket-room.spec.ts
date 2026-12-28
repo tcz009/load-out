@@ -19,6 +19,6 @@ test('Rocket Great Hall and second arena use editable period kit and save the re
  }
  await page.getByTestId('truss-open-studio').click();
  if(await page.getByTestId('truss-studio-toggle').getAttribute('aria-expanded')==='false')await page.getByTestId('truss-studio-toggle').click();
- await page.getByTestId('truss-studio-library').click();await page.getByTestId('truss-studio-library-list').getByRole('button').filter({hasText:'Holloway Road Great Hall'}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length)).toBe(38);
- await expect(page.getByTestId('truss-studio-toggle')).toContainText('Holloway Road Great Hall');expect(errors).toEqual([]);
+ await page.getByTestId('truss-studio-library').click();await page.getByTestId('truss-studio-library-list').getByRole('button').filter({hasText:'The Wonky Floorboard · great hall'}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length)).toBe(38);
+ await expect(page.getByTestId('truss-studio-toggle')).toContainText('The Wonky Floorboard · great hall');expect(errors).toEqual([]);
 });

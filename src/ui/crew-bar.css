@@ -1,0 +1,6 @@
+/* One row, three thumb-sized buttons, the same in every job. */
+.crew-bar{display:grid;grid-template-columns:1.15fr 1.15fr .8fr;gap:6px;width:100%;grid-column:1/-1;flex-basis:100%}
+.crew-bar button{display:grid;place-content:center;justify-items:center;gap:1px;min-width:0;min-height:48px;margin:0;padding:5px 4px;white-space:nowrap;touch-action:manipulation}
+.crew-bar b{font:900 15px/1.15 system-ui}.crew-bar small{font:600 11px/1.15 system-ui;opacity:.85}
+.crew-bar button[aria-pressed=true]{outline:2px solid #ffd43b;outline-offset:-2px}
+@media(max-height:460px){.crew-bar button{min-height:44px;padding:3px 4px}}

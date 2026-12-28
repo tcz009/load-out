@@ -3,9 +3,9 @@
 import {HEADLINER,MINOR_ACTS,activeAct,applyTourMove,canAdvance,counts,createTour,crewBatch,type Move,type TourState} from './tour-day';
 export const FESTIVAL_STORY_KEY='loadout.festival-story.v1';
 export const STORY_CHAPTERS=[
- {id:'borde-hill',name:'Borde Hill',brief:'One AV build day, four live show days, then the full strike.',shows:[
+ {id:'borde-hill',name:'Muddy Bottom',brief:'One AV build day, four live show days, then the full strike.',shows:[
   {act:'act1',label:'Day 1 · Acoustic set'},{act:'act2',label:'Day 2 · Keys programme'},{act:'act3',label:'Day 3 · Live band'},{act:'headliner',label:'Day 4 · Closing show'}]},
- {id:'brockwell',name:'Brockwell Live',brief:'Five shows over two weekends. Keep the site built; change artist production and recover everything after the finale.',shows:[
+ {id:'brockwell',name:'Squirrel Park Live',brief:'Five shows over two weekends. Keep the site built; change artist production and recover everything after the finale.',shows:[
   {act:'act1',label:'Weekend 1 · Show 1',},{act:'act3',label:'Weekend 1 · Show 2'},{act:'act2',label:'Weekend 1 · Show 3'},{act:'act1',label:'Weekend 2 · Show 4'},{act:'headliner',label:'Weekend 2 · Show 5'}]},
 ] as const;
 type StoryPhase='build'|'show'|'handover'|'strike'|'chapter-complete';
@@ -45,12 +45,12 @@ export function storyAdvanceLabel(s:FestivalStory):string|undefined{
  if(s.phase==='show'&&s.tour.phase==='headliner-prep'&&canAdvance(s.tour))return 'Prepare headline show';
  if(s.phase==='handover')return undefined;
  if(s.phase==='strike'&&s.tour.phase==='tour-dispatch')return 'Send production truck · settle chapter';
- if(s.phase==='chapter-complete')return storyDone(s)?undefined:'Open Brockwell Live chapter';
+ if(s.phase==='chapter-complete')return storyDone(s)?undefined:'Open Squirrel Park Live chapter';
 }
 export function applyFestivalStory(s:FestivalStory,command:StoryCommand):StoryResult{
  if(command.kind==='next'){
   if(s.phase!=='chapter-complete'||storyDone(s))return fail(s,'Finish this chapter first.');
-  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Brockwell build day. Set the infrastructure once for both weekends.');
+  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Squirrel Park build day. Set the infrastructure once for both weekends.');
  }
  if(command.kind==='handover'){
   if(s.phase!=='handover')return fail(s,'No overnight handover is waiting.');

@@ -1,5 +1,6 @@
 import type {OpsRecord} from './operations-index';
-/** Deliberate development backlog, not playable stock or promised release dates.
+/** For the team only: the game no longer shows this list to players.
+ * Deliberate development backlog, not playable stock or promised release dates.
  * Audited against the local 3.4.4 beta, 24 Dec 2026. Keep evidence and future scope
  * separate; update this list alongside the full conversation-to-game stocktake. */
 export const ROADMAP_INDEX:readonly OpsRecord[]=[

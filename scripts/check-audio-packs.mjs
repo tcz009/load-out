@@ -67,7 +67,7 @@ for (const cue of cues) {
   }
 }
 check(crewCues.length === 63, `expected 63 Crew Workshop/Festival voice cues, got ${crewCues.length}`);
-check(shiftCues.length === 4, `expected four contextual shift cues, got ${shiftCues.length}`);
+check(shiftCues.length === 7, `expected seven shift, Load of Blocks and job-ending cues, got ${shiftCues.length}`);
 check(priorityCues.length === 39, `expected 39 new contextual Jim cues, got ${priorityCues.length}`);
 check(operationsCues.length === 20, `expected 20 operations Jim cues, got ${operationsCues.length}`);
 check(reactionCues.length === 15, `expected 15 approved reactive Jim cues, got ${reactionCues.length}`);
@@ -141,12 +141,12 @@ if (process.argv.includes('--write')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
-  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files.`);
+  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files.`);
 } else {
   check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
   check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files; manifest and register in sync.`);
+  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files; manifest and register in sync.`);
 }
 function renderDocs() {
   const lines = [];

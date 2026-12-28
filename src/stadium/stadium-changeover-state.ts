@@ -21,7 +21,7 @@ const baseball:Stock={...open,W1:'outer',W2:'outer',B1:'field',B2:'field'};
 const monster:Stock={...open,W1:'outer',W2:'outer',M1:'field',M2:'field'};
 const athletics:Stock={...open,W1:'outer',W2:'outer'};
 export const STADIUM_STAGES=[
- {id:'concert',label:'Concert load-in',brief:'Protect the pitch first with Terram and white flooring. Football banks out, stand kit into stillages, stage and PA/LED in. Watch the old pitch give way to the concert.',target:concert},
+ {id:'concert',label:'Concert load-in',brief:'Protect the pitch first with groundsheet and white flooring. Football banks out, stand kit into stillages, stage and PA/LED in. Watch the old pitch give way to the concert.',target:concert},
  {id:'baseball',label:'Baseball conversion',brief:'Return the concert stock, move the west banks to their marked outer game positions and bring in the tagged baseball kits.',target:baseball},
  {id:'monster',label:'Monster trucks',brief:'Return the baseball kits, then place the fictional dirt course and marker packs. Reveal the arena.',target:monster},
  {id:'athletics',label:'Athletics meet',brief:'Return the motorsport packs, collect the pitch protection and reveal the running track with the banks out. Confirm the clear game plan.',target:athletics},
@@ -29,11 +29,11 @@ export const STADIUM_STAGES=[
 ] as const;
 /** Ordered fictional game checkpoints; actual site procedures are not represented. */
 export const PITCH_PROTECTION_STOCK=[
- {id:'P1',label:'Terram underlay bundle'}, {id:'P2',label:'White flooring pallet batch'}
+ {id:'P1',label:'Groundsheet bundle'}, {id:'P2',label:'White flooring pallet batch'}
 ] as const;
 const cover=[
- {id:'deliver-underlay',label:'Forklift delivers Terram bundle'},
- {id:'lay-underlay',label:'Crew lays Terram underlay'},
+ {id:'deliver-underlay',label:'Forklift delivers groundsheet bundle'},
+ {id:'lay-underlay',label:'Crew lays groundsheet'},
  {id:'return-underlay-carrier',label:'Forklift returns empty carrier'},
  {id:'deliver-floor',label:'Forklift delivers white flooring'},
  {id:'lay-floor',label:'Crew lays white flooring'},
@@ -42,8 +42,8 @@ const cover=[
 const uncover=[
  {id:'lift-floor',label:'Crew lifts white flooring'},
  {id:'collect-floor',label:'Forklift collects flooring pallet'},
- {id:'lift-underlay',label:'Crew gathers Terram underlay'},
- {id:'collect-underlay',label:'Forklift collects Terram bundle'}
+ {id:'lift-underlay',label:'Crew gathers groundsheet'},
+ {id:'collect-underlay',label:'Forklift collects groundsheet bundle'}
 ] as const;
 export const PITCH_ACTIONS=[...cover,...uncover,...cover,...uncover] as const;
 export type PitchAction=typeof PITCH_ACTIONS[number]['id'];

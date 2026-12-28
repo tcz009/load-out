@@ -44,7 +44,9 @@ import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
+import type { ChangeoverShift } from '../changeover/changeover-shift';
 import type { TrussHoistsShift } from '../hoists/truss-shift';
+import type { ChairClearUpShift } from '../chairs/chair-clear-up-shift';
 import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
@@ -54,6 +56,7 @@ import type { PatchCrew } from '../patch-crew/patch-crew';
 import type { Soundcheck } from '../soundcheck/soundcheck';
 import type { ShowControl } from '../show-control/show-control';
 import type { LedTechnician } from '../led/led-technician';
+import type { CableShift } from '../cable/cable-shift';
 import type { CableCrew } from '../cable/cable-crew';
 import type { BarrierShift } from '../barrier/barrier-shift';
 import type { TelehandlerSideJob } from '../telehandler/side-job';
@@ -223,7 +226,7 @@ const MODE_META: Record<GameMode, ModeMeta> = {
     description: 'A countdown shift. Load it, balance it and strap it before the clock runs out.',
   },
   tetris: {
-    label: 'Truck Tetris',
+    label: 'Load of Blocks',
     cardText: 'Endless incoming kit. How far can you go?',
     icon: '▦',
     color: '#30bdf5',
@@ -477,7 +480,7 @@ export class LoadOutApp {
   private sortCageRoundShift:SortCageRoundShift|null=null;
   private yellowFoldingShift:YellowFoldingShift|null=null;
   private redCanShift:RedCanShift|null=null;
-  private cableCrew: CableCrew | null = null;
+  private cableCrew: CableCrew | CableShift | null = null;
   private receivingJob: DeliveryReceiving | null = null;
   private siteAccessJob: SiteAccess | null = null;
   private rigPrepJob: RigPrep | null = null;
@@ -500,12 +503,14 @@ export class LoadOutApp {
   private emptiesJob: EmptiesJob | null = null;
   private plantDrop: PlantDropShift | null = null;
   private lampFocus: LampFocusShift | null = null;
+  private changeover: ChangeoverShift | null = null;
   private trussHoists: TrussHoistsShift | null = null;
+  private chairClearUp: ChairClearUpShift | null = null;
   private roofLamps: RoofLampsShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'chair-clear-up' | 'changeover' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -1643,7 +1648,7 @@ export class LoadOutApp {
       <div class="stats-grid">
         ${this.statCard('Jobs completed', String(this.save.stats.jobsCompleted), '#ffd43b')}
         ${this.statCard('Items loaded', String(this.save.stats.itemsLoaded), '#43cdf5')}
-        ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
+        ${this.statCard('Load of Blocks best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
       <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
@@ -2003,7 +2008,7 @@ export class LoadOutApp {
   private openTetrisBrief(): void {
     this.showModal(`
       ${this.closeButtonHtml()}
-      <p class="modal-kicker">TRUCK TETRIS</p>
+      <p class="modal-kicker">LOAD OF BLOCKS</p>
       <h2 class="modal-title">Endless incoming kit.</h2>
       <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
       <div class="brief-goals">
@@ -2013,7 +2018,7 @@ export class LoadOutApp {
       </div>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal">Back</button>
-        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Truck Tetris <span aria-hidden="true">→</span></button>
+        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Load of Blocks <span aria-hidden="true">→</span></button>
       </div>`, 'tetris-brief', { dismissible: true, dismissBehavior: 'close' });
   }
 
@@ -2425,7 +2430,10 @@ export class LoadOutApp {
     this.updateHudStatic();
     this.startAmbience(session.level.location, locationDef(session.level.location).weather);
     this.startTruckAudio(session.level.vehicleId);
-    if (!restored) this.requestCues(['shift.start'], { contentFallback: true });
+    if (!restored) {
+      const cheeky = !this.save.settings.familyFriendly && Math.random() < 0.5;
+      this.requestCues([cheeky ? 'gaffer.blocks.cheeky' : 'gaffer.blocks.start'], { contentFallback: true });
+    }
     this.afterStateChange({ resetChips: true });
   }
 
@@ -2540,6 +2548,15 @@ export class LoadOutApp {
       this.activateOverlay(this.lampFocus.root,'Lamp Focus: Scissor Lift','open-lamp-focus');
     }catch(error){console.error('Lamp Focus could not open',error);this.toast('Lamp Focus could not open. Try again.');}finally{this.overlayOpening=null;}
   }
+  private async openChairClearUp(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='chair-clear-up';this.audio.stopVoice();
+    try{
+      const {ChairClearUpShift}=await import('../chairs/chair-clear-up-shift');
+      this.chairClearUp=await ChairClearUpShift.create(this.appEl,this.audio,()=>{this.chairClearUp?.destroy();this.chairClearUp=null;this.deactivateOverlay();});
+      this.activateOverlay(this.chairClearUp.root,'Chair Clear-up','open-chair-clear-up');
+    }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
   private async openTrussHoists(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='truss-hoists';this.audio.stopVoice();
@@ -2558,6 +2575,16 @@ export class LoadOutApp {
       this.roofLamps=await RoofLampsShift.create(this.appEl,this.audio,()=>{this.roofLamps?.destroy();this.roofLamps=null;this.deactivateOverlay();});
       this.activateOverlay(this.roofLamps.root,'Roof Lamps: Cherry Picker','open-roof-lamps');
     }catch(error){console.error('Roof Lamps could not open',error);this.toast('Roof Lamps could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openChangeover(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='changeover';this.audio.stopVoice();
+    try{
+      const {ChangeoverShift}=await import('../changeover/changeover-shift');
+      this.changeover=await ChangeoverShift.create(this.appEl,this.audio,()=>{this.changeover?.destroy();this.changeover=null;this.deactivateOverlay();});
+      this.activateOverlay(this.changeover.root,'Band Changeover: Stage Crew','open-changeover');
+    }catch(error){console.error('Band Changeover could not open',error);this.toast('Band Changeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
   private async openPlantDrop(): Promise<void> {
@@ -2718,6 +2745,19 @@ export class LoadOutApp {
     if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
     try {
+      const { CableShift } = await import('../cable/cable-shift');
+      const leave=()=>{this.cableCrew?.destroy();this.cableCrew=null;this.deactivateOverlay();};
+      this.cableCrew = await CableShift.create(this.appEl, this.audio, leave, () => {leave();void this.openFirstCableCrew();});
+      this.activateOverlay(this.cableCrew.root, 'Cable Crew', 'open-cable-crew');
+    } catch (error) {
+      console.error('Cable Crew could not open',error);this.toast('Cable Crew could not open. Try again.');
+    } finally {this.overlayOpening = null;}
+  }
+  /** The first Cable Crew job. Kept, behind the new one's card, until the new one is accepted. */
+  private async openFirstCableCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
+    try {
       const { openCableCrew } = await import('../cable/cable-crew');
       this.cableCrew = await openCableCrew(this.appEl, this.audio, () => {
         this.cableCrew?.destroy();this.cableCrew = null;this.deactivateOverlay();
@@ -2870,8 +2910,8 @@ export class LoadOutApp {
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
       const Job=shift==='toilets'?(await import('../toilets/toilet-job')).ToiletJob:shift==='stadium'?(await import('../nye/stadium-pyro-job')).StadiumPyroJob:shift==='riverside'?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
-      this.nyeJob=new Job(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
-      const [title,action]=({pods:['London Eye NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro'],toilets:['Toilet Compound','open-toilet-compound']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
+      this.nyeJob=new Job(this.appEl,this.audio,{crewKit:activeCrewKit(this.save),onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
+      const [title,action]=({pods:['Big Wheelie NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro'],toilets:['Toilet Compound','open-toilet-compound']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
@@ -3500,6 +3540,12 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-chair-clear-up':
+        void this.openChairClearUp();
+        break;
+      case 'open-changeover':
+        void this.openChangeover();
+        return;
       case 'open-truss-hoists':
         void this.openTrussHoists();
         break;
@@ -4425,7 +4471,7 @@ export class LoadOutApp {
     }
     const meta = MODE_META[ctx.mode];
     const title = ctx.mode === 'tetris'
-      ? 'Truck Tetris — shift over!'
+      ? 'Load of Blocks — shift over!'
       : ctx.festivalFinal
         ? 'Festival cleared!'
         : ctx.result.stars === 3
@@ -4982,7 +5028,9 @@ export class LoadOutApp {
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
+        this.changeover?.update(dt, rawDt);
         this.trussHoists?.update(dt, rawDt);
+        this.chairClearUp?.update(dt, rawDt);
         this.roofLamps?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
         this.carParkShift?.update(dt,rawDt);
@@ -4991,7 +5039,7 @@ export class LoadOutApp {
         this.sortCageRoundShift?.update(dt,rawDt);
         this.yellowFoldingShift?.update(dt,rawDt);
         this.redCanShift?.update(dt,rawDt);
-        this.cableCrew?.update(dt);
+        this.cableCrew?.update(dt, rawDt);
         this.receivingJob?.update(dt);
         this.siteAccessJob?.update(dt);
         this.rigPrepJob?.update(dt);

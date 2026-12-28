@@ -9,6 +9,7 @@ import {monitoringStatus} from './monitoring';
 import type {CrewMoment} from '../game/crew-chat';
 import * as T from 'three';
 import type {CreativeDraft} from '../venues/creative-plan';
+import {setText} from '../ui/steady-text';
 export class LivingPanel {
  readonly element=document.createElement('section');
  private scene?:LivingScene;
@@ -72,7 +73,7 @@ export class LivingPanel {
  private render(){
   const state=this.state;this.element.querySelector<HTMLElement>('[data-lf=controls]')!.hidden=!state;
   this.element.querySelector<HTMLElement>('[data-lf=manager-start]')!.hidden=!!state;
-  this.element.querySelector('[data-lf=toggle]')!.textContent=state?'End preview':'Start preview';
+  setText(this.element.querySelector('[data-lf=toggle]')!,state?'End preview':'Start preview');
   if(!state)return;
   const admission=this.element.querySelector<HTMLElement>('[data-lf=admission]')!,gateView=this.element.querySelector<HTMLElement>('[data-lf=gate-view]')!;
   const gates=state.admission;admission.hidden=gateView.hidden=!gates;

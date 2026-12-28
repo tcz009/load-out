@@ -14,9 +14,9 @@ export const HELP_VIDEOS: readonly HelpVideo[] = [
   { id: 'next-shift', title: 'The Next Shift', description: 'The original LOAD OUT expansion showcase.', kind: 'preview' },
   { id: 'full-festival', title: 'The full festival build', description: 'A cinematic two-stage festival construction concept.', kind: 'preview' },
   { id: 'stadium', title: 'Stadium to Showtime', description: 'Pitch protection, stage assembly and the concert reveal.', kind: 'preview' },
-  { id: 'brockwell', title: 'Brockwell Park', description: 'A park festival concept, from load-in to showtime.', kind: 'preview' },
+  { id: 'brockwell', title: 'Squirrel Park', description: 'A park festival concept, from load-in to showtime.', kind: 'preview' },
   { id: 'weekender', title: 'The Big Weekender', description: 'A multi-area festival concept with a complete site build.', kind: 'preview' },
-  { id: 'future-myth', title: 'Future Myth: NYE 1993–94', description: 'A heritage layout concept inspired by the original Roller Express flyer.', kind: 'preview' },
+  { id: 'future-myth', title: 'Glowstick Gary’s: Roller Express', description: 'An old-school New Year rave concept, with horn bins, haze and lasers.', kind: 'preview' },
 ];
 
 export const helpVideoUrl = (id: string, extension: 'mp4' | 'webp'): string =>

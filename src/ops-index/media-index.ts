@@ -251,7 +251,7 @@ const legacyMusicRows=legacyMusicNames.map(file=>{
   const fallback=Object.entries(LEGACY_MUSIC_TRACKS).find(([,t])=>t.file===file);
   return withFiles({
     id:'music:legacy-'+file,title:humanise(file.replace(/\.[^.]+$/,'')),category:'Music metadata',status:'Metadata only',
-    description:fallback ? `Registered legacy music fallback for ${fallback[0]}; only used if pack route fails. Metadata only; no audio preview.`:'Retained older soundtrack file; no current legacy cue mapping. Metadata only; no audio preview.',
+    description:fallback ? `Registered legacy music fallback for ${fallback[0]}; used if the pack route fails, and as a later tune in the running order where listed. Metadata only; no audio preview.`:'Older soundtrack file, played as a later tune in the running order. Metadata only; no audio preview.',
     related:['src/game/audio-music.ts · LEGACY_MUSIC_TRACKS','public/audio/audio-manifest.json'],
   },[variant('public/audio/music/'+file,'Legacy track metadata',undefined,false)]);
 });

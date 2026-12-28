@@ -4,6 +4,10 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {HERAS_BEGINNER,herasInventoryContact,beginnerHerasInventory} from '../barrier/heras-crew-art';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {ForkliftAssist,ForkliftMotion,axle,overlaps,type ForkInput,type StillagePose} from '../plant/forklift-motion';
+import {BANKSMAN,approach,armsFor,comingAt,footprint,nextSign,standFor,stepClear,type Approach,type Sign,type Stand} from '../plant/banksman';
+import {F25,wrapAngle} from '../plant/forklift-motion';
+import {ReverseView,cannotSeePast} from '../plant/reverse-view';
+import {LeanOut,checkBoth,sideGaps} from '../plant/lean-out';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {disposePlantTree} from '../plant/native-plant';
 import {woodland} from '../render/event-scenery';
@@ -16,7 +20,13 @@ import {RiversideMoves,type Block} from '../nye/riverside-moves';
 import {TOILET_CLOTHES,dress,dressDriver,loadToiletArt,sprayMarks,type ToiletArt} from './toilet-art';
 import {LOADS,STILL,lean,mood,rock,type Sway} from './toilet-load';
 import {BAY,DEEP,HALF,LANE,LANE_BACK,STORE,stageAt,tasksOf,type Point,type Shift,type Spot,type Task,type Unit} from './toilet-plan';
-import {CARRY as CARRY_AT,PICK as PICK_AT,homeFor,pickTarget,trip,wayRound,yardSolids} from './toilet-run';
+import {CARRY as CARRY_AT,CREW_CARRY,PICK as PICK_AT,homeFor,pickTarget,trip,wayRound,yardSolids} from './toilet-run';
+import type {CrewKitDef} from '../game/progression';
+import {JIM_WAY} from './toilet-way';
+import {JimRollsUp} from '../render/arrivals/jim-rolls-up';
+import {releaseBorrowedResources,type Owned} from '../render/dispose-scene';
+import {MachineSound} from '../game/job-sound';
+import {ToiletPublic,type Loo} from './toilet-public';
 import {COMPLETE,CHOOSE,counts,isDone,isPast,judge,markFor,planOf,stageOf,tasksNow,wanted,type Drop,type ToiletState} from './toilet-state';
 /** The compound in 3D. The saved job says what is done; this moves it there on
  * the forks or in somebody's hands, and films whatever the player is doing. */
@@ -25,7 +35,9 @@ const PANEL_Y=HERAS_BEGINNER.panelSeatY,LIFTED=.15,CLIP_Y=PANEL_Y+1.43,REACH=.42
 type Live={unit:Unit;root:T.Group;tilt:T.Group;door:T.Group;at:StillagePose;/** 'busy': somebody else has hold of it. */place:'stock'|'forks'|'loose'|'fallen'|'busy'|'mark';fall?:{x:number;z:number}};
 /** What the player has in hand on foot. */
 export type Hands={kind:'carry'|'panel'|'pair'|'hose'|'cloth'|'walk';label:string;verb:string;actor:Actor;body:Body;gait:Gait;/** Places on the load that must stay clear: across, ahead, radius. */points:readonly (readonly [number,number,number])[];route:Point[];goal:Goal;fit:Fit;/** 0 to 1 while the button is held, once in place. */press:number|null};
-export type SceneEvent='yours'|'hold'|'bang'|'down'|'knock'|'pickup'|'loose'|'wrong-mark'|'backwards'|'near'|'over'|'upright'|'rocking'|'clear'|'crew'|'tight'|'door'|'swap';
+export type SceneEvent='yours'|'hold'|'bang'|'down'|'knock'|'pickup'|'loose'|'wrong-mark'|'backwards'|'near'|'over'|'upright'|'rocking'|'clear'|'crew'|'tight'|'door'|'swap'|'jim-here'|'jim-drives';
+/** What the readout says under the distance while the banksman is showing something. */
+const HINT:Record<Sign,string>={come:'keep coming',left:'bring it left',right:'bring it right',slow:'nearly there',stop:'hold it there'};
 type Shot={at:T.Vector3;dir:T.Vector3;wide:number;high:number};
 export class ToiletScene{
  readonly world=new T.Scene();readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(46,1,.12,190);
@@ -34,14 +46,16 @@ export class ToiletScene{
  private readonly copies:Copies[]=[];readonly units:Live[];private readonly panels:T.Group[]=[];private readonly blocks:T.Group[]=[];private readonly clips:T.Group[]=[];private readonly cloths:{root:T.Group;cloth:T.Group;ties:T.Group;roll:T.Group;u:number;slack:number}[]=[];private readonly basins:T.Group[]=[];private readonly tanks:T.Group[]=[];private readonly hoses:{path:Point[];mesh:T.Mesh;end:T.Vector3}[]=[];
  private readonly driver=new T.Group();private readonly marks:T.Group;private readonly tape=new T.Group();private readonly arrow:T.Mesh;private readonly sun=new T.DirectionalLight(0xfff0d6,2.9);
  // ---- the machine --------------------------------------------------------
- readonly motion:ForkliftMotion;view:ForkView='chase';look={yaw:0,pitch:0,zoom:1};input:ForkInput=IDLE;sway:Sway=STILL;private carryView=0;private target:Live|null=null;private auto:{assist:ForkliftAssist;live:Live}|null=null;private was='steady';/** Metres to the mark, and which way. */ readout={text:'',hint:'',ok:false,hot:false};
+ readonly motion:ForkliftMotion;view:ForkView='chase';look={yaw:0,pitch:0,zoom:1};input:ForkInput=IDLE;sway:Sway=STILL;private carryView=0;private target:Live|null=null;private auto:{assist:ForkliftAssist;live:Live;mark:Unit}|null=null;private was='steady';/** Metres to the mark, and which way. */ readout={text:'',hint:'',ok:false,hot:false};
+ /** Looking the way it travels with a tall one on. */readonly back=new ReverseView();/** Head out of the side going forwards with it. */readonly out=new LeanOut();private lastBit=0;private glance=0;
+ /** What the banksman shows now, if anything, and what the machine needs. */sign:Sign|null=null;private need:Approach|null=null;private bank:{actor:Actor|null;mark:Unit;/** how long another mark has been nearer */other:number;stand:Stand|null;at:Point|null;there:boolean}|null=null;private framing=1;private pan=0;
  private readonly queue:{task:Task;hands:boolean}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private readonly dipper:HTMLElement;private dipping=false;private knockAt=-9;
  private eyeAt=V(-8,9,-28);private lookAt=V(0,0,-8);private framed=false;private overview=false;private orbitBy=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  /** The stick on foot, as the job reads it, and what it moves. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;
  onFrame?:()=>void;onEvent?:(e:SceneEvent)=>void;onDrop?:(u:Unit,d:Drop,byHand:boolean)=>void;onDone?:(id:string)=>void;
- static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine){const [art,fork]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt)]);return new ToiletScene(host,state,art,fork);}
- private constructor(private readonly host:HTMLElement,state:ToiletState,art:ToiletArt,readonly fork:ManualForklift){if(import.meta.env.DEV)(window as any).__tc=this;
+ static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine,kit:CrewKitDef){const [art,fork]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt)]);return new ToiletScene(host,state,art,fork,audio,kit);}
+ private constructor(private readonly host:HTMLElement,state:ToiletState,art:ToiletArt,readonly fork:ManualForklift,private readonly audio:AudioEngine,private readonly kit:CrewKitDef){if(import.meta.env.DEV)(window as any).__tc=this;
   const p=this.plan=planOf(state);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D toilet compound on a festival field');host.prepend(this.renderer.domElement);this.dipper=document.createElement('div');this.dipper.className='tc-dip';host.append(this.dipper);
@@ -91,7 +105,7 @@ export class ToiletScene{
  private showCloth(c:{cloth:T.Group;ties:T.Group;roll:T.Group;u:number;slack:number}){c.cloth.visible=c.u>.01;c.ties.visible=c.u===1&&c.slack<.5;c.cloth.scale.set(Math.max(.01,c.u),1-.055*c.slack,1+1.6*c.slack);c.cloth.position.x=-1.5*(1-c.u);if(c.u===1)c.roll.visible=false;}
  /** Everything not in somebody's hands stands where the saved job says. */
  sync(s:ToiletState,fresh=false){
-  const was=this.state?.stage;this.state=s;const p=this.plan;
+  const was=this.state?.stage;this.state=s;const p=this.plan;this.theEnd(was,fresh);
   for(const u of this.units){const m=isPast(s,'place')?u.unit.id:s.at[u.unit.id];if(!m||u.place==='busy'||u.place==='forks'||u.place==='fallen')continue;if(fresh||u.place==='stock'){u.place='mark';u.at={...p.units.find(x=>x.id===m)!.mark,y:0};}this.showUnit(u);}
   if(fresh)for(const u of this.units)this.showUnit(u);
   for(const id of ['blocks','panels','clips','basins','water','cloth','doors'])for(const t of tasksOf(p,id))if(!this.working.has(t.id))this.rest(t);
@@ -102,6 +116,36 @@ export class ToiletScene{
    this.crew.forEach((a,i)=>{a.root.visible=!toilet;const [x,z]=this.crewSpot(i);this.verbs.place(a,toilet?60+i:x+(fresh?0:4.5),z,-PI/2);if(!fresh&&!toilet)this.busy.set(a,this.moves.walk(a,[[x,z]],-PI/2,1.9));});
    if(!toilet)this.fork.stop(false);}
   const [ax,az]=this.attendantSpot;this.attendant.root.visible=s.stage===COMPLETE||s.stage==='hand-over'||s.stage==='doors';this.verbs.place(this.attendant,ax,az,0);
+ }
+ // ---- the end: Jim rolls up, and the public after him ----------------------
+ private jim:JimRollsUp|null=null;private visitors:ToiletPublic|null=null;private jimEngine:MachineSound|null=null;private readonly borrowed=new Set<Owned>();
+ /** He is got ready while the last doors are being opened, so he is never late. */
+ private theEnd(was:string|undefined,fresh:boolean){
+  const s=this.state;if(!isPast(s,'cloth'))return;
+  if(!this.jim){
+   const jim=this.jim=new JimRollsUp(this.world,{kit:this.kit,route:JIM_WAY,reducedMotion:this.reduced,voice:()=>this.audio.getVoicePlaybackState()});
+   jim.onStopped=()=>{this.jimEngine?.stop();this.onEvent?.('jim-here');this.visitors?.open(this.reduced);};
+   const {way,loos}=this.publicWay();this.visitors=new ToiletPublic(this.world,way,loos);
+  }
+  if(s.stage!==COMPLETE||was===COMPLETE)return;
+  this.jim.start();
+  // Whoever handed it over gets out of the way in.
+  if(!fresh)this.crew.forEach((a,i)=>{const p=a.root.position,[x,z]=this.crewSpot(i);if(Math.hypot(p.x-this.plan.wayIn.x,p.z-this.plan.wayIn.z)<3)this.busy.set(a,this.moves.walk(a,this.path([p.x,p.z],[[x,z]],LANE),-PI/2,1.9));});
+ }
+ /** The front row, door by door: its doors face the way in. */
+ private publicWay():{way:Point;loos:Loo[]}{
+  const w=this.plan.wayIn,front=this.units.filter(u=>u.unit.kind!=='urinal'&&Math.abs(turned(u.unit.mark.yaw))<.1),line=Math.max(...front.map(u=>u.unit.mark.z+DEEP[u.unit.kind]));
+  const loos=front.filter(u=>line-u.unit.mark.z-DEEP[u.unit.kind]<.2).map((u):Loo=>{const {hinge,stand}=this.leaf(u),m=u.unit.mark;return {stand:[m.x+stand,m.z+hinge.z+.66],inside:[m.x,m.z-.1],yaw:PI,open:k=>{u.door.rotation.y=-1.75*k;}};});
+  return {way:[w.x,w.z],loos};
+ }
+ private jimShot():Shot|null{
+  const j=this.jim;if(!j||this.state.stage!==COMPLETE||j.stage==='waiting')return null;const w=this.plan.wayIn,m=j.mark;
+  // Watch him in, go in close for his line and his thumbs up, then pull back for the queue.
+  if(j.stage==='driving'&&j.left>2.2){
+   // From one spot by the track, turning to follow him: the trees are behind it whatever the shape of the screen.
+   const at=V(j.at.x-.5,1.25,j.at.z),dir=V(m.x-.4,2.7,m.z+7.2).sub(at),room=(dir.length()-2)*2*Math.tan(46*PI/360);return {at,dir,wide:room*this.camera.aspect,high:0};}
+  if(j.stage!=='staying')return {at:V(m.x-.2,1.5,m.z),dir:V(.05,.07,1),wide:1.75,high:1.45};
+  return {at:V((m.x+w.x)/2+.1,1.15,m.z-1.2),dir:V(.12,.24,1),wide:5.6,high:3.2};
  }
  private mateSpot(i:number):Point{return [this.plan.fence.x0+.5+i*.9,2.5+i*.55];}
  private crewSpot(i:number):Point{return [this.storeX-2+(i%2)*.85,this.stand(0)-1.7-i*1.05];}
@@ -117,16 +161,16 @@ export class ToiletScene{
  async crewDrive(){
   if(this.auto||!this.driving)return;if(this.state.stage==='pull-out'){if(!this.working.has('out-1')){this.working.add('out-1');void this.leave();}return;}
   const p=this.motion.pose,list=this.waiting,live=this.onForks??list.find(u=>u.place==='stock'&&u.unit.lot===Math.min(...list.map(o=>o.unit.lot))&&Math.abs(u.unit.stock.x-p.x)<.8&&p.z<u.unit.stock.z-3)??list.find(u=>u===this.target)??list[0];if(!live)return;const home=homeFor(live.unit),near=!this.motion.carrying&&live.place==='stock'&&Math.hypot(p.x-home.x,p.z-home.z)<.8&&Math.abs(turned(p.heading))<.3;
-  const go=()=>{const mark=markFor(this.state,live.unit,live.unit.mark);if(!mark)return;const lots=this.units.filter(u=>u!==live&&u.place==='stock').sort((a,b)=>a.unit.lot-b.unit.lot),next=lots[0];this.auto={live,assist:new ForkliftAssist(trip(live.unit,mark.mark,next?.unit))};};
+  const go=()=>{const mark=markFor(this.state,live.unit,live.unit.mark);if(!mark)return;const lots=this.units.filter(u=>u!==live&&u.place==='stock').sort((a,b)=>a.unit.lot-b.unit.lot),next=lots[0];this.auto={live,mark,assist:new ForkliftAssist(trip(live.unit,mark.mark,next?.unit,CREW_CARRY==='reverse'?this.solids(live,false):undefined))};};
   if(near){go();return;}
   await this.dip('Back to the delivery for this one',()=>{this.motion.carrying=false;this.motion.pose={...home};this.sway=STILL;live.place='stock';live.at={...live.unit.stock,y:0};this.leanUnit(live,0,0);this.showUnit(live);this.target=live;});go();
  }
  /** Any lever touched: the machine is the player's again. */
  takeOver(){if(this.auto){this.auto=null;this.onEvent?.('swap');}}
- private solids(skip:Live|null){
+ private solids(skip:Live|null,people=true){
   const list=yardSolids(this.units.filter(u=>u!==skip&&u.place!=='fallen').map(u=>({kind:u.unit.kind,at:u.at,set:u.place==='mark'}))),p=this.plan;
   for(const u of this.units){if(u.place==='fallen'&&u.fall){const s=this.fallen(u);list.push({id:'the one on its side',...s,y1:1.2});}if(u.unit.kind==='access'&&u.place!=='forks'&&u!==this.onForks){const f=DEEP.access-.1;list.push({id:'the ramp',x:u.at.x+Math.sin(u.at.yaw)*f,z:u.at.z+Math.cos(u.at.yaw)*f,hx:.8,hz:.1,yaw:u.at.yaw,y0:.02,y1:.09});}}
-  for(const a of this.mates)list.push({id:'crew',x:a.root.position.x,z:a.root.position.z,hx:.28,hz:.28,y1:1.8});
+  if(people)for(const a of this.mates)list.push({id:'crew',x:a.root.position.x,z:a.root.position.z,hx:.28,hz:.28,y1:1.8});
   for(const s of p.ibc)list.push({id:'the water tank',x:s.x,z:s.z,hx:.63,hz:.57,y1:1.2});list.push({id:'the fencing',x:this.storeX+.4,z:4.2,hx:1.7,hz:3.6,y1:1});return list;
  }
  /** Ground a unit covers lying on its side. */
@@ -137,7 +181,7 @@ export class ToiletScene{
   const under=m.carrying?null:this.units.find(u=>u.place==='mark'&&Math.hypot(u.at.x-m.pose.x,u.at.z-m.pose.z)<5&&m.entry(u.at).inserted>-.02&&Math.abs(m.entry(u.at).across)<.6)??null;
   if(!m.carrying&&!under){this.target=this.auto?.live??pickTarget(m,this.waiting.map(u=>({unit:u.unit,at:u.at,live:u})))?.live??null;}
   const live=carried??under??this.target;if(!m.carrying&&live)m.cargo=LOADS[live.unit.kind];
-  const read=this.auto?this.auto.assist.input(m,(this.auto.live.at),dt):this.input,input=under&&read.lift>0&&m.pose.fork>PICK_AT-.004?{...read,lift:0}:read,before={...m.pose};
+  const read=this.auto?this.auto.assist.input(m,(this.auto.live.at),dt):this.back.sense<0?{...this.input,steer:-this.input.steer}:this.input,input=under&&read.lift>0&&m.pose.fork>PICK_AT-.004?{...read,lift:0}:read,before={...m.pose};
   m.bump=null;const r=m.step(input,dt,this.solids(live),[],live?.at??null);if(live&&r.stillage)live.at=r.stillage;const p=m.pose,along=dt?(p.speed-before.speed)/dt:0,bend=dt?turned(p.heading-before.heading)/dt*p.speed:0,hit=m.bump&&Math.abs(before.speed)>.25?before.speed:0;
   if(hit&&this.time-this.knockAt>1){this.knockAt=this.time;this.onEvent?.('knock');}
   if(m.carrying&&live){
@@ -149,7 +193,7 @@ export class ToiletScene{
   if(r.event==='drop'&&live){this.leanUnit(live,0,0);this.sway=STILL;this.dropped(live);}
   if(this.auto?.assist.done){this.auto=null;}
   if(this.state.stage==='pull-out'&&!this.working.has('out-1')&&Math.hypot(p.x-this.plan.out.x,p.z-this.plan.out.z)<1.5){this.working.add('out-1');void this.leave();}
-  this.fork.sync(p,dt,undefined,input);this.fork.sound(dt,p,input);this.read(live,r.issue);
+  this.watch(live,dt);this.fork.sync(p,dt,undefined,input);this.fork.sound(dt,p,input);this.read(live,r.issue);
  }
  /** The last couple of metres with a load on: a light touch on the wheel, only while it is moving. */
  private ease(live:Live,dt:number,input:ForkInput){
@@ -163,14 +207,80 @@ export class ToiletScene{
   if(!live)return;
   if(!this.motion.carrying&&live.place==='mark'){r.text='IT’S DOWN';r.hint=issue??'forks low, back right out';r.ok=true;return;}
   if(!this.motion.carrying){const e=this.motion.entry(live.at),d=Math.max(0,-e.inserted);r.text=e.inserted>.88&&e.engaged?'FORKS IN':d<9.95?d.toFixed(1)+' m':Math.round(d)+' m';r.ok=e.engaged;r.hint=issue??(e.engaged?'lift it':e.inserted>-1.2&&!e.square&&e.inserted<.5?'line the forks up':e.inserted>0?'drive right in':'to the next one');return;}
-  const mark=markFor(this.state,live.unit,live.at)?.mark;if(!mark)return;const dx=mark.x-live.at.x,dz=mark.z-live.at.z,off=Math.hypot(dx,dz),wrong=Math.abs(turned(live.at.yaw-mark.yaw)),c=Math.cos(p.heading),s=Math.sin(p.heading),left=dx*c-dz*s,ahead=dx*s+dz*c;
-  r.ok=off<.3&&wrong<.25;r.text=r.ok?'LOWER IT':off<9.95?off.toFixed(1)+' m':Math.round(off)+' m';r.hint=issue??(this.was==='rocking'?'steady, it’s rocking':r.ok?'you’re on the mark':wrong>PI-.6&&off<3?'door’s the wrong way':off<4&&Math.abs(left)>.22?left>0?'go left a bit':'go right a bit':off<2&&ahead<-.2?'back up a touch':p.fork>.55?'keep it low':'to its mark');
+  const mark=(this.bank?.mark??markFor(this.state,live.unit,live.at))?.mark;if(!mark)return;const n=this.need,dx=mark.x-live.at.x,dz=mark.z-live.at.z,off=Math.hypot(dx,dz),wrong=Math.abs(turned(live.at.yaw-mark.yaw)),c=Math.cos(p.heading),s=Math.sin(p.heading),left=dx*c-dz*s,ahead=dx*s+dz*c;
+  r.ok=off<.3&&wrong<.25;r.text=r.ok?'LOWER IT':off<9.95?off.toFixed(1)+' m':Math.round(off)+' m';r.hint=issue??(this.was==='rocking'?'steady, it’s rocking':r.ok?'you’re on the mark':wrong>PI-.6&&off<3?'door’s the wrong way':this.back.on?n&&Math.abs(n.turn)>1.9?n.left<3?'turn round now, then nose in':'straight back to the marks':'far enough? turn in':this.sign?n?.lost?'too wide, back off and come again':HINT[this.sign]:off<4&&Math.abs(left)>.22?left>0?'go left a bit':'go right a bit':off<2&&ahead<-.2?'back up a touch':p.fork>.55?'keep it low':'to its mark');
+ }
+ /** Where the driver looks, and what the banksman makes of it. */
+ private watch(live:Live|null,dt:number){
+  const m=this.motion,p=m.pose,on=m.carrying&&live?live:null,tall=!!on&&cannotSeePast(m.cargo,p.fork);let b=this.bank;
+  if(!on){this.bank=null;this.need=null;this.sign=null;}
+  else{
+   const best=this.auto?.mark??markFor(this.state,on.unit,on.at);if(!best){this.bank=null;this.need=null;this.sign=null;}
+   else{
+    if(!b)b=this.bank={actor:null,mark:best,other:0,stand:null,at:null,there:false};
+    // The crew know which mark they are going to. A player weaving about, or
+    // swinging round to nose in, does not send anybody running to and fro.
+    b.other=best===b.mark||this.need&&Math.abs(this.need.turn)>1.2?0:b.other+dt;if(b.other>.7||this.auto&&best!==b.mark||Object.values(this.state.at).includes(b.mark.id)){b.mark=best;b.other=0;b.stand=null;}
+    const heading=wrapAngle(b.mark.mark.yaw-wrapAngle(on.at.yaw-p.heading)),need=this.need=approach(p,on.at,b.mark.mark,heading);this.place(b,on,heading,need);
+    this.sign=need.near&&b.there?nextSign(need,this.sign):null;}
+  }
+  this.back.drive(dt,p.speed,tall&&(this.view==='chase'||this.view==='cab'),this.auto?0:this.input.steer,!!this.need&&Math.abs(this.need.turn)<1.2&&this.need.left<BANKSMAN.from);
+  // Going forwards they put their head out. The side with the closest hazards comes first.
+  const near=!!this.need?.near&&Math.abs(this.need.turn)<1.2,ahead=tall&&!this.back.on&&p.speed>-.05;if(!on||this.back.on)this.out.rest();
+  else if(tall&&live){
+   if(!this.auto)this.out.offer(near?2:1,sideGaps(p,m.cargo,this.reach,this.solids(live)));
+   else{if(!near)this.lastBit=0;else if(!this.lastBit)this.out.offer(1,sideGaps(p,m.cargo,this.reach,this.solids(live)));
+    // The crew's driver looks down one side, then the other, on the last bit.
+    if(near){const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.out.side=-this.out.side as 1|-1;}}
+  }
+  this.fork.leanDriver?.(ahead&&(!this.auto||near)?this.out.side:0);
+ }
+ /** The player looks down this side: 1 left, -1 right. */
+ leanTo(side:1|-1){if(this.motion.carrying&&!this.back.on&&!this.auto)this.out.pick(side);}
+ private get reach(){const c=this.motion.carried(),a=axle(this.motion.pose);return Math.hypot(c.x-a.x,c.z-a.z);}
+ /** Keeps the banksman's own spot clear of the machine, its line and everything solid. */
+ private place(b:NonNullable<ToiletScene['bank']>,on:Live,heading:number,need:Approach){
+  const solids=this.solids(on,false),cargo=this.motion.cargo,ahead=this.reach,{pose}=this.motion;
+  if(!b.stand){const drive=this.auto?.assist.steps.filter(s=>s.kind==='drive')??[],path=drive.slice(2,-1).flatMap(s=>s.kind==='drive'?s.path.map((q,i)=>{const n=s.path[i+1]??q,l=s.path[i-1]??q,a=i<s.path.length-1?q:l,z=i<s.path.length-1?n:q;return {at:q,heading:Math.atan2(z.x-a.x,z.z-a.z)+(s.reverse?PI:0)};}):[]);
+   // Out there already when it changes its mind: they stay on their own side of its new line, never across the front of it.
+   const me=b.there||need.left<9?b.actor?.root.position:null,was=me?{x:me.x,z:me.z,side:((me.x-b.mark.mark.x)*Math.cos(heading)-(me.z-b.mark.mark.z)*Math.sin(heading)>0?1:-1) as 1|-1}:null;
+   b.stand=standFor({mark:b.mark.mark,heading,cargo,ahead,solids,pose,path,was});if(!b.stand){b.at=null;return;}}
+  // As it comes in they step out a bit further, if there is room.
+  const f=[Math.sin(heading),Math.cos(heading)],k=clamp((3.6-need.left)/1.6,0,1)*BANKSMAN.aside*b.stand.side,out:Point=[b.stand.x+f[1]*k,b.stand.z-f[0]*k];
+  b.at=solids.some(s=>(s.y1??3)>.1&&overlaps({x:s.x,z:s.z,hx:s.hx+.3,hz:s.hz+.3,yaw:s.yaw??0},{x:out[0],z:out[1],hx:.02,hz:.02,yaw:0}))?[b.stand.x,b.stand.z]:out;
+ }
+ /** Out to the side of the last bit, facing the driver, until it is down. */
+ private *guide(a:Actor):Script{
+  const p=a.root.position,b=this.bank;if(!b)return;b.actor=a;const mine=()=>this.bank===b&&this.motion.carrying,seat=()=>{const q=this.motion.pose;return Math.atan2(q.x-Math.sin(q.heading)*.24-p.x,q.z-Math.cos(q.heading)*.24-p.z);};let arms=0,shown:Sign|null=null,pointing=1;const hands=[V(0,0,0),V(0,0,0)];
+  while(mine()){
+   const m=this.motion,risk=comingAt(m.pose,m.cargo,this.reach,{x:p.x,z:p.z});let to:Point|null=b.at,quick=1.25;
+   if(risk){const s=stepClear({x:p.x,z:p.z},m.pose,m.cargo,this.reach,this.solids(this.onForks??null,false));to=s?[s.x,s.z]:null;quick=2.9;}
+   const d=to?Math.hypot(to[0]-p.x,to[1]-p.z):0;
+   // Nobody sets off across the front of a machine that is on the move: they wait for it to go by or stop.
+   if(!risk&&to&&d>.3&&Math.abs(m.pose.speed)>.1&&[.25,.5,.75].some(u=>comingAt(m.pose,m.cargo,this.reach,{x:p.x+(to![0]-p.x)*u,z:p.z+(to![1]-p.z)*u},2.6,.35)))to=null;
+   if(!risk&&to&&d>1.4){
+    b.there=false;const goal=to,walk=this.moves.walk(a,this.round(a,[goal]),null,2.7);let step=walk.next(0);
+    while(!step.done){const dt=yield;if(!mine())break;if(comingAt(m.pose,m.cargo,this.reach,{x:p.x,z:p.z},.9,.4)||!b.at||Math.hypot(b.at[0]-goal[0],b.at[1]-goal[1])>1)break;step=walk.next(dt);}arms=0;
+    if(!step.done)continue;
+   }
+   const dt=yield;if(!mine())break;
+   if(to&&d>.02){const go=Math.min(d,dt*quick);p.x+=(to[0]-p.x)/d*go;p.z+=(to[1]-p.z)/d*go;}
+   const by=turned(seat()-a.root.rotation.y);a.root.rotation.y+=clamp(by,-dt*4.5,dt*4.5);b.there=!risk&&!!b.at&&Math.hypot(b.at[0]-p.x,b.at[1]-p.z)<.45&&Math.abs(by)<.5;
+   // Arms go up and come down, and move straight from one signal to the next: "stop" goes up at once.
+   const want=risk?null:this.sign;if(want!==shown&&(want||(arms-=dt*6)<=0)){const from=shown;shown=want;arms=Math.max(0,arms);if(shown&&!from)armsFor(shown,this.time,pointing).forEach((h,i)=>hands[i].set(...h));if(shown==='left'||shown==='right'){const q=m.pose.heading,l=(shown==='left'?1:-1),y=a.root.rotation.y;pointing=l*(Math.cos(q)*Math.cos(y)+Math.sin(q)*Math.sin(y))>0?1:-1;}}else if(want===shown)arms=clamp(arms+(shown?dt*5:-dt*5),0,1);if(shown)armsFor(shown,this.time,pointing).forEach((h,i)=>hands[i].lerp(V(...h),Math.min(1,dt*11)));
+   this.verbs.step(a,0,arms,1,shown?hands:undefined);
+  }
+  if(this.bank===b)b.actor=null;
+  // Arms down, and wait there while it backs off.
+  if(shown)yield* tween(.25,u=>this.verbs.step(a,0,arms*(1-u),1,hands));
  }
  private dropped(live:Live){
   const d=judge(this.state,live.unit,live.at),mine=!this.auto;live.place='loose';if(!counts(d)){this.onDrop?.(live.unit,d,mine);return;}
   live.place='mark';this.onDrop?.(live.unit,d,mine);if(d.result!=='bang'||!mine||d.off>.02)this.shuffle(live,d.mark!.mark,d.result==='backwards');
  }
- private get free(){return this.mates.find(a=>!this.busy.has(a));}
+ /** Whoever of the toilet crew has nothing on, the nearest to this place first. */
+ private freeNear(x:number,z:number){const far=(a:Actor)=>Math.hypot(a.root.position.x-x,a.root.position.z-z);return this.mates.filter(a=>a.root.visible&&!this.busy.has(a)).sort((a,b)=>far(a)-far(b))[0];}
+ private get free(){const p=this.motion.pose;return this.freeNear(p.x,p.z);}
  /** Machine well clear of this patch of ground. */
  private clearOf(r:{x:number;z:number;hx:number;hz:number;yaw:number},gap:number){const p=this.motion.pose,mid=.75,m={x:p.x+Math.sin(p.heading)*mid,z:p.z+Math.cos(p.heading)*mid,hx:.72+gap,hz:1.95+gap,yaw:p.heading};return !overlaps(m,r);}
  /** A mate walks the unit on to its line once the forks are out, or right round if the door faces the wrong way. */
@@ -224,6 +334,8 @@ export class ToiletScene{
  private dispatch(){
   const watch=!this.state.hands;for(let i=0;i<this.queue.length;i++){const {task,hands}=this.queue[i],solo=!['blocks','panels','clips','cloth'].includes(task.stage),a=hands||solo?this.me:this.crew.find((c,k)=>(k>0||watch)&&!this.busy.has(c));if(!a||this.busy.has(a)||!hands&&!solo&&this.time-this.lastOff<1.3)continue;this.lastOff=this.time;this.queue.splice(i--,1);this.busy.set(a,this.script(task,a,hands));}
   for(const job of [...this.chores]){const a=this.free;if(!a)break;this.chores.splice(this.chores.indexOf(job),1);this.busy.set(a,job(a));}
+  const b=this.bank;if(b&&!b.actor&&b.at){const a=this.freeNear(...b.at);if(a){b.actor=a;this.busy.set(a,this.guide(a));}}
+  if(this.driving&&!this.bank)this.mates.forEach((a,i)=>{const [x,z]=this.mateSpot(i),p=a.root.position;if(a.root.visible&&!this.busy.has(a)&&Math.hypot(p.x-x,p.z-z)>.5&&this.clearOf({x:p.x,z:p.z,hx:.1,hz:.1,yaw:0},2.2))this.busy.set(a,this.moves.walk(a,this.round(a,[[x,z]]),PI,2.3));});
   // Nothing to do: back to the store, out of everybody's way.
   if(this.crew[0].root.visible)this.crew.forEach((a,i)=>{const [x,z]=this.crewSpot(i),p=a.root.position;if(this.busy.has(a)||this.queue.some(q=>q.hands)&&!i||Math.hypot(p.x-x,p.z-z)<.4||isPast(this.state,'cloth')&&!i)return;this.busy.set(a,this.go(a,[[x,z]],-PI/2,2.2));});
  }
@@ -365,7 +477,7 @@ export class ToiletScene{
  private pointTheWay(){
   const h=this.you,p=this.motion.pose,live=this.onForks,m=this.tape.children[0] as T.Mesh,paint=m.material as T.MeshBasicMaterial;let spot:Spot|null=null,wide=1,deep=1,to:Point|null=null,from:Body=h?.body??{x:p.x,z:p.z,yaw:p.heading,speed:0},ok=!!h?.fit.on,near=h?h.fit.off<1.3:false,ahead=1.25;
   if(h){if(h.press===null){spot={...h.goal};if(h.kind==='panel'||h.kind==='carry'){const d=h.kind==='panel'?REACH:.82;spot={x:h.goal.x+Math.sin(h.goal.yaw)*d,z:h.goal.z+Math.cos(h.goal.yaw)*d,yaw:h.goal.yaw};wide=h.kind==='panel'?3:.9;deep=h.kind==='panel'?.5:.9;}if(h.kind==='pair'){wide=.95;deep=1.9;}to=h.route[0]??null;}}
-  else if(this.driving&&!this.auto){ahead=3.5;const a=axle(p);from={...from,x:a.x,z:a.z};if(this.state.stage==='pull-out'){spot=this.plan.out;wide=deep=2.6;to=[spot.x,spot.z];near=false;}else if(live){const k=markFor(this.state,live.unit,live.at);if(k){spot=k.mark;wide=HALF[live.unit.kind]*2+.2;deep=DEEP[live.unit.kind]*2+.2;to=[spot.x,spot.z];ok=this.readout.ok;near=Math.hypot(live.at.x-spot.x,live.at.z-spot.z)<2.4;}}else if(this.target){const t=this.target.at;spot=t;wide=HALF[this.target.unit.kind]*2+.3;deep=DEEP[this.target.unit.kind]*2+.3;to=[t.x,t.z];near=Math.hypot(t.x-p.x,t.z-p.z)<4.5;}}
+  else if(this.driving&&!this.auto){ahead=3.5;const a=axle(p);from={...from,x:a.x,z:a.z};if(this.state.stage==='pull-out'){spot=this.plan.out;wide=deep=2.6;to=[spot.x,spot.z];near=false;}else if(live){if(p.speed<-.05||this.back.on)ahead=5;const k=this.bank?.mark??markFor(this.state,live.unit,live.at);if(k){spot=k.mark;wide=HALF[live.unit.kind]*2+.2;deep=DEEP[live.unit.kind]*2+.2;to=[spot.x,spot.z];ok=this.readout.ok;near=Math.hypot(live.at.x-spot.x,live.at.z-spot.z)<2.4;}}else if(this.target){const t=this.target.at;spot=t;wide=HALF[this.target.unit.kind]*2+.3;deep=DEEP[this.target.unit.kind]*2+.3;to=[t.x,t.z];near=Math.hypot(t.x-p.x,t.z-p.z)<4.5;}}
   this.tape.visible=!!spot;if(spot){this.tape.position.set(spot.x,0,spot.z);this.tape.rotation.y=spot.yaw;this.tape.scale.set(wide,1,deep);paint.color.setHex(ok?0x5df09a:0xffcf59);paint.opacity=this.reduced?.95:.75+.25*Math.sin(this.time*5);}
   this.arrow.visible=!!to&&!near;if(to){const dx=to[0]-from.x,dz=to[1]-from.z,d=Math.hypot(dx,dz)||1,o=Math.min(ahead,d*.8);this.arrow.position.set(from.x+dx/d*o,.05,from.z+dz/d*o);this.arrow.rotation.y=Math.atan2(dx,dz);this.arrow.scale.setScalar(h?1:1.7);}
  }
@@ -377,7 +489,7 @@ export class ToiletScene{
  private shot():Shot{
   const f=this.plan.fence,mid=V((f.x0+f.x1)/2,.9,(f.z0+f.z1)/2),wide=f.x1-f.x0+1.5,s=this.state;
   if(this.overview)return {at:mid.clone().add(V(0,0,isPast(s,'place')?0:-6)),dir:V(.25,.75,1),wide:wide+(isPast(s,'place')?1:4),high:8};
-  if(s.stage===CHOOSE)return {at:V(1,1,this.plan.units[0].stock.z),dir:V(-.35,.32,1),wide:15,high:5};if(s.stage===COMPLETE)return {at:mid.clone().add(V(0,.2,1.5)),dir:V(-.2,.34,1),wide,high:4.5};
+  if(s.stage===CHOOSE)return {at:V(1,1,this.plan.units[0].stock.z),dir:V(-.35,.32,1),wide:15,high:5};const jim=this.jimShot();if(jim)return jim;if(s.stage===COMPLETE)return {at:mid.clone().add(V(0,.2,1.5)),dir:V(-.2,.34,1),wide,high:4.5};
   const lead=this.crew.find(a=>this.busy.has(a)&&this.loaded.has(a))??this.crew.find(a=>this.busy.has(a))??this.me,q=lead.root.position,dir=V(q.x-mid.x,0,q.z-mid.z).normalize();return {at:V(q.x,1,q.z),dir:dir.setY(.5),wide:4.6,high:3};
  }
  private aim(eye:T.Vector3,at:T.Vector3,k:number,fov:number){this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(at,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);const f=lerp(this.camera.fov,fov,Math.max(k,.12));if(Math.abs(f-this.camera.fov)>.01){this.camera.fov=f;this.camera.updateProjectionMatrix();}}
@@ -385,7 +497,9 @@ export class ToiletScene{
   const cut=!this.framed||this.reduced,h=this.you,light=(p:T.Vector3)=>{this.sun.target.position.set(p.x,0,p.z);this.sun.position.set(p.x-11,21,p.z+13);};
   this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);
   if(!this.overview&&(this.state.stage==='place'||this.state.stage==='pull-out')){
-   const p=this.motion.pose,c=this.fork.view(this.view,p,this.look,this.carryView,this.upright?1.35:1);
+   const p=this.motion.pose,wide=this.upright?1.35:1;this.back.look(dt,this.reduced);const turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,cab=this.view==='cab';
+   // In the cab one drag to a side puts the head out of that side.
+   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
    if(this.upright&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){const cab=this.view==='cab',s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+(cab?.38:.12)),mix);c.fov=lerp(c.fov,76,mix);}
    // Chase: a touch higher and wider once two metres of toilet are up front.
    if(this.view==='chase'){c.eye.y+=this.carryView*(this.upright?1.1:.7);c.fov+=this.upright?6:0;}
@@ -396,11 +510,28 @@ export class ToiletScene{
    if(h.kind==='panel')eye.y+=.9;this.aim(eye,V(b.x+f.x*2.2,h.press!==null?1.15:.85,b.z+f.z*2.2),cut?1:1-Math.exp(-dt*4.8),this.upright?60:52);light(V(b.x,0,b.z));return;}
   const s=this.shot(),dir=s.dir.normalize().applyAxisAngle(V(0,1,0),this.orbitBy),tv=Math.tan(46*PI/360),far=Math.max(s.wide/2/(tv*this.camera.aspect),s.high/2/tv)+2;this.aim(s.at.clone().addScaledVector(dir,far),s.at,cut?1:1-Math.exp(-dt*2.4),46);light(this.lookAt);
  }
- private shown:ForkView|null=null;
+ /** From outside: stand back and move over just enough to keep the banksman and the
+  * machine together in the clear part of the screen, between the buttons. */
+ private frameMate(c:{eye:T.Vector3;target:T.Vector3;fov:number},dt:number,turn:number){
+  const n=this.need,b=this.bank,a=b?.actor&&n&&this.view==='chase'&&!this.auto?.assist.done&&turn<.6&&(n.near||n.left<BANKSMAN.from+1.5&&Math.abs(n.turn)<1.9)?b.actor:null,f=c.target.clone().sub(c.eye).normalize(),side=V(-f.z,0,f.x).normalize();let want=1,over=0;
+  if(a){
+   // A phone on its side has its words and buttons down the left, and levers on the right.
+   const half=Math.tan(c.fov*PI/360)*this.camera.aspect,[l,r]=this.upright?[-.92,.92]:this.host.clientHeight<=460?[-.2,.44]:[-.8,.8],at=(p:T.Vector3,w:number)=>{const q=p.clone().setY(1).sub(c.eye),deep=Math.max(1,q.dot(f));return [(q.dot(side)-w)/deep/half,(q.dot(side)+w)/deep/half,deep];},m=at(this.fork.root.position,.75),q=at(a.root.position,.5),lo=Math.min(m[0],q[0]),hi=Math.max(m[1],q[1]);
+   want=clamp(this.framing*(hi-lo)/(r-l),1,1.7);let d=0;if(lo<l)d=lo-l;if(hi-d>r)d=hi-r;over=clamp(d*half*(m[2]+q[2])/2,-3.2,3.2);}
+  const k=Math.min(1,dt*2.6);this.framing+=(want-this.framing)*k;this.pan+=(over-this.pan)*k;c.eye.addScaledVector(side,this.pan);c.target.addScaledVector(side,this.pan);
+ }
+ /** In the cab: turn the head just enough to keep the banksman in sight. Upright there is little
+  * to each side, and on its side a phone has its words and buttons down the left. */
+ private glanceAt(c:{eye:T.Vector3;target:T.Vector3;fov:number},dt:number,turn:number){
+  const a=this.view==='cab'&&this.need?.near&&this.bank?.there&&turn<.3?this.bank.actor:null;let want=0;
+  if(a){const q=a.root.position,way=wrapAngle(Math.atan2(q.x-c.eye.x,q.z-c.eye.z)-Math.atan2(c.target.x-c.eye.x,c.target.z-c.eye.z)+this.glance),half=Math.tan(c.fov*PI/360)*this.camera.aspect,room=way>0&&!this.upright&&this.host.clientHeight<=460?Math.atan(half*.1):Math.atan(half)-.13;if(Math.sign(way)===this.out.side)want=Math.sign(way)*clamp(Math.abs(way)-room,0,.24);}
+  this.glance+=(want-this.glance)*Math.min(1,dt*2.6);
+ }
+ private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
   // Real time on slow pictures too: several small steps, never slow motion.
-  const n=Math.max(1,Math.ceil(gone/.05));for(let i=0;i<n;i++){this.time+=gone/n;this.advance(gone/n);}this.draw(gone);
+  const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05));for(let i=0;i<n;i++){this.time+=run/n;this.advance(run/n);}this.draw(gone);
  }
  /** Everybody's work, one step on. */
  private advance(dt:number){
@@ -413,8 +544,8 @@ export class ToiletScene{
   const block=this.crew.some(b=>{if(b===a||!b.root.visible||b!==you&&!(this.loaded.has(a)&&this.loaded.has(b)))return false;const x=b.root.position.x-p.x,z=b.root.position.z-p.z,d=Math.hypot(x,z);return d<1.5&&d>.05&&(x*Math.sin(yaw)+z*Math.cos(yaw))/d>.6&&(Math.cos(b.root.rotation.y-yaw)>-.2||this.crew.indexOf(a)>this.crew.indexOf(b));});
   this.held.set(a,block?t+dt>4?-1.5:t+dt:0);if(block)this.verbs.step(a);return block;
  }
- private draw(dt:number){this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>this.squad.update());for(const c of this.copies)c.update();this.film(dt);this.renderer.render(this.world,this.camera);Object.assign(this.host.dataset,{rendered:'true',clock:this.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();}
+ private draw(dt:number){if(this.jim){const j=this.jim,was=j.stage;j.update(dt,this.camera);this.visitors!.update(dt,this.time);if(was==='waiting'&&j.stage==='driving'){this.jimEngine=new MachineSound(this.audio,undefined,.8);this.jimEngine.start(false);this.onEvent?.('jim-drives');}if(j.stage==='driving')this.jimEngine?.drive(dt,j.speed,F25.forward);}this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>this.squad.update());for(const c of this.copies)c.update();this.film(dt);this.renderer.render(this.world,this.camera);Object.assign(this.host.dataset,{rendered:'true',clock:this.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles),jim:this.jim?.stage??'',inside:String(this.visitors?.inside??0)});this.onFrame?.();}
  /** For checking by eye and in tests: where the job really stands. */
- report(){const p=this.motion.pose;return {pose:{...p},carrying:this.motion.carrying,lean:lean(this.sway),units:this.units.map(u=>({id:u.unit.id,place:u.place,x:u.at.x,z:u.at.z,yaw:u.at.yaw})),auto:!!this.auto,busy:this.busy.size,tasks:tasksNow(this.state).length,stage:stageOf(this.state)?.id??this.state.stage,index:stageAt(this.state.stage),carryAt:CARRY_AT,bay:BAY};}
- destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.fork.dispose();for(const c of this.people)c.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.dipper.remove();}
+ report(){const p=this.motion.pose;return {pose:{...p},carrying:this.motion.carrying,lean:lean(this.sway),sign:this.sign,need:this.need&&{...this.need},back:this.back.on,turn:this.back.turn,head:this.out.lean,banksman:this.bank?.actor?{x:this.bank.actor.root.position.x,z:this.bank.actor.root.position.z,there:this.bank.there}:null,units:this.units.map(u=>({id:u.unit.id,place:u.place,x:u.at.x,z:u.at.z,yaw:u.at.yaw})),auto:!!this.auto,busy:this.busy.size,tasks:tasksNow(this.state).length,stage:stageOf(this.state)?.id??this.state.stage,index:stageAt(this.state.stage),carryAt:CARRY_AT,bay:BAY};}
+ destroy(){this.dead=true;this.jimEngine?.stop(false);this.jim?.dispose(this.borrowed);this.visitors?.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.fork.dispose();for(const c of this.people)c.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);releaseBorrowedResources(this.borrowed);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.dipper.remove();}
 }

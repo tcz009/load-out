@@ -32,6 +32,16 @@ Confirmed by the owner on 28 December 2026: the toilet company's own crew put th
 - Pulls the cloth tight along the fence and ties it.
 - Opens each door on the final walk.
 
+## Driving with one on the forks
+From the owner, 28 December 2026 (rule book, 8 to 11):
+- You cannot see past a toilet. Turn round, reverse the whole way, then nose in for the last bit. The crew's own driver does this every time.
+- A banksman sees the driver in on that last bit, standing where the driver can see them.
+- Going forwards is fine too, with your head out of the side. It is never marked down.
+- Lean to the side with the closest hazards first, keep swapping, and check both sides at the very end.
+
+Where it lives, shared by any job on this forklift: `src/plant/reverse-view.ts` (looking back), `src/plant/reverse-run.ts` (the way round), `src/plant/banksman.ts` (what to signal, where to stand), `src/plant/lean-out.ts` (head out of the side).
+**GUESS**, all in the `BANKSMAN` table at the top of `banksman.ts`: the shape of each signal and its word, that the banksman takes over 7 metres out, and that they stand 2.4 metres to the side. `CREW_CARRY` in `toilet-run.ts` turns the crew's own way across back to forwards.
+
 ## Three shifts
 | Shift | Units | Change |
 |---|---|---|
