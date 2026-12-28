@@ -1,5 +1,11 @@
 # QA report — LOAD OUT
 
+## Plant Training Yard — forklift and scissor lift driven by hand (28 December 2026, branch feature/plant-yard-hands-on)
+
+- The forklift and scissor lift tickets are real driving, start to finish, in all three stages; the other four tickets still go one step at a time. Ticket ids, unlock order, rewards and saved progress are unchanged, and a unit test and a browser test keep an old save.
+- Played through the real buttons at normal speed, upright and sideways, by stick and by keyboard, in Chrome on a Mac. Not played by a person on a physical iPhone.
+- GUESS settings (mark size, steady time, how many errors fail) are named in `src/plant/ticket-plan.ts`. Game fun only, not operator training.
+
 ## v3.4.37 — Festival access, backstage logistics and solo barrier carries (beta candidate)
 
 - Integrated candidate code: TypeScript, 1,095 unit tests across 157 files, 100 existing career replays / 2,635 required placements, version, 367 registered assets, 396 existing audio files, 576 runtime media facts and production PWA build passed. All 638 browser cases allocated exactly once across 14 mixed Chromium/WebKit shards. No new paid assets or recording generation.
