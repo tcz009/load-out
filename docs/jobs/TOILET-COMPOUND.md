@@ -16,7 +16,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. They are driven in by forklift, one on the forks at a time (confirmed by the owner on 28 December 2026).
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
 4. Set the loose units in the middle.
-5. Put the Heras round it: blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
+5. With every unit on its mark, put the Heras round it (toilets first, then the fence: confirmed by the owner on 28 December 2026): blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
 6. Hang the green cloth on the fence. **GUESS: cloth goes on after the clips.**
 7. Set the hand cleaning stands and connect the water point. **GUESS: water after the fence.**
 8. Final walk: every door opens, every unit is level and stocked, then hand over to the attendant.
@@ -42,6 +42,5 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## Questions for the owner
 1. Are the loose units in the middle urinals?
-2. Is the fence up before the toilets go in, or after?
-3. Does the cloth go on before or after the clips?
-4. Who does this job: site crew, or the toilet company's own crew?
+2. Does the cloth go on before or after the clips?
+3. Who does this job: site crew, or the toilet company's own crew?
