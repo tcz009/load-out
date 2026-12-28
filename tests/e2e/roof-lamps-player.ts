@@ -1,4 +1,5 @@
 import type {CDPSession,Page} from '@playwright/test';
+import {OnTheWay,look} from './quick-eyes';
 import {LampHand,aimAt} from '../../src/plant/lamp-focus';
 import {Crosser} from '../../src/scissor/scissor-plan';
 import {BoomAssist} from '../../src/boom/boom-assist';
@@ -7,14 +8,15 @@ import {BAY,SHIFTS,guideSolid,lampById,solidsOf} from '../../src/boom/boom-plan'
 export type Beat='drive'|'parked'|'raise'|'up'|'seated'|'act'|'mark'|'done'|'lower'|'home'|'finale';
 /** Two thumbs on a phone, or a mouse and the keyboard where a browser cannot be sent real touches. */
 export class Thumbs{
- private cdp:Promise<CDPSession>|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;
+ private cdp:Promise<CDPSession>|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';private moves=new OnTheWay();/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;
  constructor(private page:Page,private touch:boolean){}
  private async at(sel:string){let b=this.box.get(sel);if(!b){b=(await this.page.locator('.roof-lamps '+sel).boundingBox())??undefined;if(!b)throw Error('Not on screen: '+sel);this.box.set(sel,b);}return b;}
  /** After the layout changes, look again. */
  forget(){this.box.clear();}
  private async finger(id:number,to:{x:number;y:number}|null){
   const cdp=await(this.cdp??=this.page.context().newCDPSession(this.page)),was=this.down.has(id);if(!to&&!was)return;if(to)this.down.set(id,to);else this.down.delete(id);
-  await cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type:to&&!was?'touchStart':this.down.size?'touchMove':'touchEnd',touchPoints:[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12}))});
+  const points=[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12})),type=to&&!was?'touchStart' as const:this.down.size?'touchMove' as const:'touchEnd' as const;
+  const go=()=>cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type,touchPoints:points});await this.moves.send(go);
  }
  private async key(k:string,on:boolean){if(on===this.keys.has(k))return;if(on){this.keys.add(k);await this.page.keyboard.down(k);}else{this.keys.delete(k);await this.page.keyboard.up(k);}}
  /** A key can only be on or off, so a gentle push is a quick tap. */
@@ -23,9 +25,9 @@ export class Thumbs{
   const n=Math.hypot(steer,throttle),b=await this.at('.pt-stick'),c={x:b.x+b.width/2,y:b.y+b.height/2};if(n<.02){if(this.touch)await this.finger(1,null);else if(this.mouse==='stick')await this.drop();return;}
   const m=Math.min(1,n)**(1/1.22)*.915+.085,to={x:c.x+steer/n*m*46,y:c.y-throttle/n*m*46};if(this.touch){const first=this.down.has(1)?null:this.finger(1,c);await Promise.all([first,this.finger(1,to)]);}else await this.take('stick',c,to);
  }
- private async drop(){if(this.mouse){this.mouse='';await this.page.mouse.up();}}
+ private async drop(){if(this.mouse){this.mouse='';await this.moves.rest();await this.page.mouse.up();}}
  /** The one mouse holds the stick or the lever, never both. */
- private async take(what:string,from:{x:number;y:number},to:{x:number;y:number}){if(this.mouse!==what){await this.drop();await this.page.mouse.move(from.x,from.y);await this.page.mouse.down();this.mouse=what;}await this.page.mouse.move(to.x,to.y);}
+ private async take(what:string,from:{x:number;y:number},to:{x:number;y:number}){if(this.mouse!==what){await this.drop();await this.page.mouse.move(from.x,from.y);await this.page.mouse.down();this.mouse=what;}await this.moves.send(()=>this.page.mouse.move(to.x,to.y));}
  async lift(v:number){
   if(!this.touch&&this.slow){await this.key('r',false);await this.key('f',false);if(Math.abs(v)<.02){if(this.mouse==='lift')await this.drop();return;}const b=await this.at('.pt-lift'),x=b.x+b.width/2,y=b.y+b.height/2;return this.take('lift',{x,y},{x,y:y-Math.sign(v)*(.12+.88*Math.min(1,Math.abs(v))**(1/1.3))*b.height*.25});}
   if(!this.touch){await this.key('r',v>0&&this.pulse(v));await this.key('f',v<0&&this.pulse(v));return;}if(Math.abs(v)<.02)return this.finger(2,null);
@@ -36,13 +38,13 @@ export class Thumbs{
  }
  async hold(on:boolean){if(!this.touch)return this.key(' ',on);if(!on)return this.finger(4,null);if(this.down.has(4))return;const b=await this.at('.sl-clamp');await this.finger(4,{x:b.x+b.width/2,y:b.y+b.height/2});}
  /** One finger across the picture. */
- async drag(dx:number,dy:number,cx:number,cy:number){const n=12,p=(i:number)=>({x:cx-dx/2+dx*i/n,y:cy-dy/2+dy*i/n});if(this.touch){for(let i=0;i<=n;i++)await this.finger(5,p(i));await this.finger(5,null);return;}const a=p(0);await this.page.mouse.move(a.x,a.y);await this.page.mouse.down();for(let i=1;i<=n;i++){const q=p(i);await this.page.mouse.move(q.x,q.y);}await this.page.mouse.up();}
- async letGo(){for(const id of [...this.down.keys()])await this.finger(id,null);await this.drop();for(const k of [...this.keys])await this.key(k,false);}
+ async drag(dx:number,dy:number,cx:number,cy:number){const n=6,p=(i:number)=>({x:cx-dx/2+dx*i/n,y:cy-dy/2+dy*i/n});if(this.touch){for(let i=0;i<=n;i++)await this.finger(5,p(i));await this.finger(5,null);return;}const a=p(0);await this.page.mouse.move(a.x,a.y);await this.page.mouse.down();for(let i=1;i<=n;i++){const q=p(i);await this.moves.send(()=>this.page.mouse.move(q.x,q.y));}await this.moves.rest();await this.page.mouse.up();}
+ async letGo(){for(const id of [...this.down.keys()])await this.finger(id,null);await this.moves.rest();await this.drop();for(const k of [...this.keys])await this.key(k,false);}
 }
 /** Plays the shift that is open, start to finish, the way a person does. It
  * reads only what the scene publishes about itself and never presses "Crew does it". */
 export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:number,act:string)=>Promise<void>;limit?:number}={}){
- const job=page.locator('.roof-lamps'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset}) as Record<string,string>),end=Date.now()+(o.limit??420000),hands=new Thumbs(page,!!o.touch);
+ const job=page.locator('.roof-lamps'),read=()=>look(page,'.roof-lamps'),end=Date.now()+(o.limit??420000),hands=new Thumbs(page,!!o.touch);
  const m=new BoomMotion(BAY);let brain=new BoomAssist(2.5),task='',lag=0,last=Date.now(),still='',since=last,up='',old:{slew:number;floor:number;r:number}|null=null;let cross:Crosser|null=null,crossFor='';const said=new Set<string>(),tell=async(b:Beat,l:number,a='')=>{if(o.on&&!said.has(b+l+a)){said.add(b+l+a);if(hands.slow&&b!=='act')await hands.letGo();await o.on(b,l,a);last=Date.now();}};
  try{while(Date.now()<end){
   const s=await read(),now=Date.now(),gone=Math.max(.001,(now-last)/1000),dt=Math.min(2,gone);/* true time, or a slow browser waits ten times too long before it thinks again */last=now;lag+=(Math.min(2,gone)-lag)*.2;hands.slow=lag>.2;if(s.phase==='result'){await hands.letGo();await tell('finale',0);return;}
