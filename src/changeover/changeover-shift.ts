@@ -126,7 +126,7 @@ export class ChangeoverShift{
   if(!mate||this.save.phase!==phase)this.say(d.say,4);if(d.cue==='go')this.go();if(this.save.phase==='result'&&phase!=='result')this.finish(d.cue==='go');else if(d.cue==='dead')this.voice.react(['mistake.close']);this.refresh();this.keep();this.hud();
  }
  /** Everyone is clear: the stage manager gives the go and the act walks on. */
- private go(){this.showing=0;this.cast.layout(this.save,this.plan);this.hear('venue.nye_crowd_cheer',.6);}
+ private go(){this.showing=0;if(!this.cast.called)this.cast.layout(this.save,this.plan);this.hear('venue.nye_crowd_cheer',.6);}
  private finish(now:boolean){const r=score(this.save),i=this.save.shift-1;this.save.stars[i]=Math.max(this.save.stars[i],r.stars);this.save.tips[i]=Math.max(this.save.tips[i],r.tip);this.assistOn=false;this.assist=null;this.controls.clear();this.cut=true;this.audio.setMusicCue('menu');if(!now)this.showing=Math.max(this.showing,CLOSE_UP);this.voice.enter('finale','reward.finish');}
  // ---- Play -----------------------------------------------------------------
  private step(dt:number){
@@ -187,7 +187,7 @@ export class ChangeoverShift{
  private shot(dt:number):Shot{
   const tall=this.camera.aspect<.8,look=this.controls.look,s=this.save;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12);return {eye:V(-4.4+a,tall?4.2:3.1,tall?-5:-5.1),target:V(tall?.4:1.6,tall?-.7:.5,6),fov:tall?66:52};}
-  if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.13);return tall?{eye:V(a*1.6,3,12.6),target:V(0,-1.4,-2),fov:62}:{eye:V(-2.5+a*2,2.7,10),target:V(1.4,.7,-2),fov:50};}
+  if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.13);return tall?{eye:V(a*1.6,3,12.6),target:V(0,-1.3,-2),fov:56}:{eye:V(-2.5+a*2,2.7,10),target:V(1.4,.7,-2),fov:50};}
   if(this.atBox)return {eye:V(BOX.x,tall?1.62:1.3,BOX.z+(tall?1.02:.72)),target:V(BOX.x,tall?.42:.53,BOX.z+(tall?.1:.02)),fov:tall?57:44};
   const r=activeRiser(s),m=this.motion;let yaw:number,f:T.Vector3;
   if(m&&r){yaw=m.pose.heading;f=V(m.pose.x,.9,m.pose.z);this.yaw=yaw;
@@ -195,7 +195,7 @@ export class ChangeoverShift{
    if(this.viewMode==='side'){const e=at(m.pose,-(r.body.hx+(tall?3.2:2.7)*look.zoom),-r.body.hz*.4),t=at(m.pose,0,r.body.hz+.5);return {eye:V(e.x,2.1+look.pitch,e.z),target:V(t.x,.3,t.z),fov:tall?66:54};}
    const d=(tall?5.6:4.9)*look.zoom+r.body.hz-1,h=yaw+Math.PI+look.yaw+.22,e=clamp(.62+look.pitch,.1,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.5,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.5,.3,f.z+Math.cos(yaw)*1.5),fov:tall?62:52};}
   // On foot: out towards the crowd on stage, back towards the stage from the wing, and in line with a riser about to go.
-  const next=this.nearest(),far=next?Math.hypot(next.x-this.me.x,next.z-this.me.z):0;if(next&&far>1.5)this.sight=Math.atan2(next.x-this.me.x,next.z-this.me.z);
+  const next=this.nearest(),far=next?Math.hypot(next.x-this.me.x,next.z-this.me.z):0;if(next&&s.phase==='on'&&next.thing.startsWith('skirt')&&far<3.4)this.sight=Math.PI;else if(next&&far>1.5)this.sight=Math.atan2(next.x-this.me.x,next.z-this.me.z);
   const wing=this.me.x>7,face=this.sight!==null?this.sight:r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);const over=this.viewMode==='high'?0:.42;f.x-=Math.cos(yaw)*over;f.z+=Math.sin(yaw)*over;
   if(this.viewMode==='high'){const u=next?Math.min(far,7):0,mx=f.x+Math.sin(yaw)*u*.5,mz=f.z+Math.cos(yaw)*u*.5;return {eye:V(mx-Math.sin(yaw)*1.6,((tall?10:7.8)+u*(tall?.55:.9))*look.zoom,mz-Math.cos(yaw)*1.6),target:V(mx,0,mz),fov:52};}
   const low=this.viewMode==='side',d=(tall?4.5:3.9)*look.zoom*(low?.72:1),h=yaw+Math.PI+look.yaw+(low?.5:0),e=clamp((low?.2:.42)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.35,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.3,.75,f.z+Math.cos(yaw)*1.3),fov:tall?62:52};
@@ -230,7 +230,7 @@ export class ChangeoverShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
   const s=this.save,h=this.me.hands(),r=activeRiser(s);this.people(total);const lid=this.props.sync(total,s,{...h,heading:this.me.heading},this.motion&&r?{id:r.id,pose:this.motion.pose}:null,this.wrist);this.venue.openLid(lid);this.venue.sockets(this.props.used(s),calling(s)?.socket??null,this.time);
-  const on=this.showing>=0;this.light+=((on?1:0)-this.light)*Math.min(1,total*1.2);this.venue.light(this.light);this.fx.update(Math.max(0,this.showing),on?Math.min(1,this.showing/3)*(s.shift===1?.35:s.shift===2?.6:1):0);if(on)this.cast.show(total,this.time,this.ground,this.showing>50&&!this.told.has('act'),this.reduced);if(on)this.told.add('act');
+  const on=this.showing>=0;this.light+=((on?1:0)-this.light)*Math.min(1,total*1.2);this.venue.light(this.light);this.fx.update(Math.max(0,this.showing),on?Math.min(1,this.showing/3)*(s.shift===1?.35:s.shift===2?.8:1):0);if(on)this.cast.show(total,this.time,this.ground,this.showing>50&&!this.told.has('act'),this.reduced);if(on)this.told.add('act');else if(s.phase==='stand'){if(!this.cast.called)this.cast.layout(s,this.plan);this.cast.ready(this.time,this.reduced);}
   if(s.phase==='result'&&this.showing>=CLOSE_UP&&!this.told.has('card')){this.told.add('card');this.hud();}this.venue.step(total,this.camera.position,s.phase==='result'?{x:0,z:0}:this.me);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const t=this.active&&!this.assistOn?this.ready():null,key=t?t.verb+'|'+t.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!t;if(t){b.children[0].textContent=t.verb;b.children[1].textContent=t.label;}}

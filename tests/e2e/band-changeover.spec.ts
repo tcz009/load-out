@@ -10,8 +10,8 @@ const open=async(page:Page,save?:ChangeSave)=>{await page.emulateMedia({reducedM
 /** Front line in its cases, the old riser still on stage. */
 const cleared=()=>{const s=beginShift({stars:[3,0,0],tips:[0,0,0]},2);for(const i of SHIFTS[1].clear)Object.assign(s.items['clear:'+i.id],{at:'case',lead:null});s.phase='off';return s;};
 test('Band Changeover, shift one by hand: unplug, case, set, plug, line check, clear',async({page},info)=>{
- test.setTimeout(SLOW?1500000:420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const s=await open(page);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();await expect(s.locator('.co-order')).toContainText('Keyboard duo');await s.locator('[data-sl=start]').click();
- await playShift(page,async b=>{await page.screenshot({path:info.outputPath('changeover-'+b+'.png')});},SLOW?1300000:360000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(SHIFTS[0].set.every(i=>o.items['set:'+i.id].lead===i.socket)).toBe(true);
+ test.setTimeout(SLOW?1100000:420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const s=await open(page);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();await expect(s.locator('.co-order')).toContainText('Keyboard duo');await s.locator('[data-sl=start]').click();
+ await playShift(page,async b=>{await page.screenshot({path:info.outputPath('changeover-'+b+'.png')});},SLOW?1000000:360000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(SHIFTS[0].set.every(i=>o.items['set:'+i.id].lead===i.socket)).toBe(true);
  await s.locator('[data-sl=next]').click();await expect(s).toHaveAttribute('data-shift','2');await expect(s).toHaveAttribute('data-phase','brief');expect(errors).toEqual([]);
 });
 for(const id of [2,3] as const)test('Band Changeover, shift '+id+' by hand: risers off and on, skirt, steps, front line'+(id===3?', lighting cart':'')+' and strip',async({page},info)=>{

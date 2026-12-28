@@ -14,11 +14,11 @@ type Troupe=ReturnType<typeof makeMojoCrew>;
 /** The shared people, dressed in stage blacks or in the act's own colours. */
 function dress(t:Troupe,shirts:readonly number[],legs:readonly number[]){t.actors.forEach((a,i)=>{let torso:T.MeshStandardMaterial|undefined;a.root.traverse(o=>{if(!(o instanceof T.Mesh))return;const m=o.material as T.MeshStandardMaterial,c=m.color.getHex();if(c===0x473568){torso=m;m.color.set(shirts[i%shirts.length]);}else if(c===0x283949)m.color.set(legs[i%legs.length]);});void torso;a.root.traverse(o=>{if(o instanceof T.Mesh&&(o.material as T.MeshStandardMaterial).color.getHex()===0x3f4a53&&o.scale.y<.24)(o.material as T.MeshStandardMaterial).color.set(shirts[i%shirts.length]);});});return oneBody(t);}
 /** Head, face, hair and trunk move as one, so they are drawn as one. */
-function oneBody(t:Troupe):Troupe{const made:T.Mesh[]=[];for(const a of t.actors)for(const g of a.root.children)if(g instanceof T.Group)made.push(...weldStatic([g],g));const drop=t.dispose;t.dispose=()=>{for(const m of made){m.geometry.dispose();(m.material as T.Material).dispose();}drop();};return t;}
+function oneBody(t:Troupe):Troupe{const made:T.Mesh[]=[];for(const a of t.actors)for(const g of a.root.children)if(g instanceof T.Group)made.push(...weldStatic([g],g));for(const a of t.actors)for(const m of [...a.hands,...a.boots])m.castShadow=false;const drop=t.dispose;t.dispose=()=>{for(const m of made){m.geometry.dispose();(m.material as T.Material).dispose();}drop();};return t;}
 type Role={part:'sing'|'keys'|'guitar'|'drums';x:number;z:number;y:number;yaw:number;path:{x:number;y:number;z:number}[]};
 type Player={actor:CrewActor;role:Role;walk:StageWalk;leg:number;prop:T.Group|null;on:boolean;wait:number};
 /** Where the act waits, out of the crowd's sight. */
-const DOOR={x:9.4,z:-1.2} as const;
+const DOOR={x:10.5,z:1.5} as const;
 export class ChangeCast{
  readonly root=new T.Group();readonly crew=dress(makeMojoCrew('performer',2),BLACKS,[0x1b1e23,0x22262c]);readonly manager=dress(makeMojoCrew('performer',1),[0x20242a],[0x2a2f36]);
  private troupes:Troupe[]=[];private players:Player[]=[];readonly gait=new CrewWalk();private wave=0;
@@ -33,10 +33,13 @@ export class ChangeCast{
   for(const r of p.risersOn)r.load==='drums'?climb(r.id,0,-.62,'drums'):climb(r.id,-.3,-.34,'keys');
   for(const i of p.set){if(i.kind==='keys')roles.push({part:'keys',x:i.x,z:i.z-.5,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.62}]});else if(i.kind==='mic'&&!(p.id===1&&i.id==='mic-a'))roles.push({part:'sing',x:i.x,z:i.z-.46,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.52}]});else if(i.kind==='pedals'&&i.id==='gtr')roles.push({part:'guitar',x:i.x,z:i.z-.5,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.55}]});}
   const tops=[0xc2452d,0x2b8f86,0xe0b23c,0x6b4fa3,0xd96f94],list=roles.slice(0,p.on==='act2'?2:5);
-  for(let i=0;i<list.length;i+=2){const t=dress(makeMojoCrew('performer',Math.min(2,list.length-i) as 1|2),[tops[i%5],tops[(i+1)%5]],[0x232838,0x3a2e2a]);this.troupes.push(t);t.actors.forEach((actor,k)=>{const role=list[i+k],q=i+k;actor.root.position.set(DOOR.x+(q>>1)*.75,0,DOOR.z+(q%2)*.7);actor.root.rotation.y=-Math.PI/2;let prop:T.Group|null=null;
+  for(let i=0;i<list.length;i+=2){const t=dress(makeMojoCrew('performer',Math.min(2,list.length-i) as 1|2),[tops[i%5],tops[(i+1)%5]],[0x232838,0x3a2e2a]);this.troupes.push(t);/* Out in the lights the act's bodies throw the shadow; their arms and legs need not. */for(const a of t.actors)for(const m of a.root.children)if(m instanceof T.Mesh)m.castShadow=false;t.actors.forEach((actor,k)=>{const role=list[i+k],q=i+k;actor.root.position.set(DOOR.x+(q>>1)*.75,0,DOOR.z+(q%2)*.7);actor.root.rotation.y=-Math.PI/2;let prop:T.Group|null=null;
    if(role.part==='guitar'){prop=this.stock.put('guitar',.16,.72,.17);prop.rotation.z=1.05;actor.root.add(prop);}this.root.add(actor.root);this.players.push({actor,role,walk:new StageWalk({x:actor.root.position.x,z:actor.root.position.z}),leg:-1,prop,on:false,wait:.5+q*.7});actor.root.visible=false;});}
  }
  strike(){for(const t of this.troupes)t.dispose();this.troupes=[];this.players=[];}
+ get called(){return this.players.length>0;}
+ /** Called to the wing: they stand ready while the stage is cleared. */
+ ready(time:number,calm:boolean){for(const [i,p] of this.players.entries()){p.actor.root.visible=true;p.actor.pose(0,false,calm?0:.03+.03*Math.sin(time*1.1+i*1.7),0);}}
  get playing(){return this.players.length>0&&this.players.every(p=>p.on);}
  /** The act walks on and plays. `already` puts them where they would be by now, for a save opened later. */
  show(dt:number,time:number,solids:readonly PedestrianSolid[],already:boolean,calm:boolean){
