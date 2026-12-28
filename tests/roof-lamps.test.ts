@@ -57,3 +57,12 @@ describe('crew does it with the cherry picker',()=>{
  },90000);
  it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:6,hx:9,hz:.3},{id:'b',x:0,z:-6,hx:9,hz:.3},{id:'c',x:6,z:0,hx:.3,hz:9},{id:'d',x:-6,z:0,hx:.3,hz:9}];expect(findWayNow({x:0,z:14,heading:0},{x:0,z:0,heading:0},s)).toBeNull();},60000);
 });
+describe('nose against the barrier stack on the way to lamp one',()=>{
+ const shift=SHIFTS[0],park=shift.parks[shift.from[0]],lamp=lampById(1),solids=[...solidsOf(shift),guideSolid(park.guide)];
+ // Where a slow test player, and a push on full lock, really came to a stop against it.
+ it.each([[10.355,11.019,-2.706],[9.839,12.028,-2.953],[9.822,11.871,-2.96],[10.316,9.645,-2.706]])('the crew roll clear and carry on from %f, %f',(x,z,heading)=>{
+  const m=new BoomMotion(BAY),a=new BoomAssist();Object.assign(m.pose,{x,z,heading});let t=0,lost=false,bumps=0;
+  for(;t<75&&m.folded&&!lost;t+=1/40){const o=a.next(1/40,m,{park,lamp,hand:new LampHand(lamp,aimAt(lamp)),act:null,shift,solids,crosser:null});lost=o.lost;m.step(1/40,o.input,solids);for(const e of m.events.splice(0))if(e.kind==='bump')bumps++;}
+  expect(lost).toBe(false);expect(m.folded,'up at the lamp within 75 s, was at '+m.pose.x.toFixed(2)+', '+m.pose.z.toFixed(2)).toBe(false);expect(bumps).toBe(0);
+ });
+});

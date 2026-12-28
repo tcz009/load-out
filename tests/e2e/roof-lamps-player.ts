@@ -60,9 +60,9 @@ export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:
    const act=s.act;await tell('seated',id);
    if(act==='clamp'){
     const box=(await job.locator('canvas').boundingBox())!,a=aimAt(lamp),cx=box.x+box.width*.5,cy=box.y+box.height*.4;
-    for(let i=0;i<16;i++){const q=await read();if(q.focus!=='true'||q.act!=='clamp')break;const [pan,tilt]=q.aim.split(',').map(Number);if(Number(q.miss)<shift.spot*.6)break;await hands.drag(Math.max(-130,Math.min(130,(a.pan-pan)/.0019)),Math.max(-110,Math.min(110,(a.tilt-tilt)/.0019)),cx,cy);await page.waitForTimeout(450);}
+    for(let i=0;i<16;i++){const q=await read();if(q.focus!=='true'||q.act!=='clamp')break;const [pan,tilt]=q.aim.split(',').map(Number);if(Number(q.miss)<shift.spot*.6)break;await hands.drag(Math.max(-130,Math.min(130,(a.pan-pan)/.0019)),Math.max(-110,Math.min(110,(a.tilt-tilt)/.0019)),cx,cy);await page.waitForTimeout(450+lag*1000);}
     await tell('mark',id);await hands.hold(true);
-    for(let i=0;i<120;i++){const q=await read();if(q.focus!=='true'||q.act!=='clamp'||Number(q.lamp)!==id)break;const [pan,tilt]=q.aim.split(',').map(Number),px=(a.pan-pan)/.2/.05*.4,py=(a.tilt-tilt)/.13/.05*.4;if(Number(q.held)>.45)await tell('act',id,act);
+    let seen=Date.now();for(let i=0;i<120;i++){const q=await read(),/* a nudge lasts until the next look, so a slow look needs a gentler one */look=Math.max(.05,(Date.now()-seen)/1000*1.6);seen=Date.now();if(q.focus!=='true'||q.act!=='clamp'||Number(q.lamp)!==id)break;const [pan,tilt]=q.aim.split(',').map(Number),px=(a.pan-pan)/.2/look*.4,py=(a.tilt-tilt)/.13/look*.4;if(Number(q.held)>.45)await tell('act',id,act);
      // The left thumb keeps nudging while the right one holds.
      if(Number(q.miss)>shift.spot*.35)await hands.stick(Math.max(-1,Math.min(1,px)),-Math.max(-1,Math.min(1,py)));else await hands.stick(0,0);await page.waitForTimeout(40);}
     await hands.stick(0,0);

@@ -1,6 +1,6 @@
 import {overlaps,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {aimAt,type LampHand} from '../plant/lamp-focus';
-import {WayDriver,findWay as wayFor,findWayNow as wayNow,type Place,type Roller} from '../plant/way-finder';
+import {WayDriver,findWay as wayFor,findWayNow as wayNow,rollBy,type Place,type Roller} from '../plant/way-finder';
 import {BOOM,CLEAR,FOLDED,HOMING,basketOf,boomRect,lineUp,solve,type BoomInput,type BoomMotion,type BoomPose,type Spot} from './boom-motion';
 import type {Crosser} from '../scissor/scissor-plan';
 import {BAY,PERSON,lampSpot,seat,turned,type Act,type Lamp,type Park,type ShiftPlan} from './boom-plan';
@@ -23,9 +23,11 @@ export type AssistTask={park:Park|null;lamp:Lamp|null;hand:LampHand|null;act:Act
 export type AssistOut={input:BoomInput;swing:{pan:number;tilt:number};hold:boolean;thinking:boolean;lost:boolean;/** whoever is crossing is asked to wait where they are */stay:boolean};
 /** How far under its place the basket travels, so nobody's hard hat meets the roof. */
 const UNDER=.6;
+/** How many things the plain box round the folded machine lies on. */
+const touching=(p:Place,solids:readonly Solid[])=>{const k=boomRect(p);let n=0;for(const q of solids)if((q.y0??0)<ROLLER.tall&&overlaps(k,{x:q.x,z:q.z,hx:q.hx,hz:q.hz,yaw:q.yaw??0}))n++;return n;};
 type Stage='in'|'height'|'swing'|'out'|'up';
 export class BoomAssist{
- private think:ReturnType<typeof wayFor>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private stage:Stage='in';private for='';
+ private think:ReturnType<typeof wayFor>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private rolls=0;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private stage:Stage='in';private for='';
  /** `rough` above 1 settles for less exact places: for hands that see a little late */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
@@ -41,14 +43,16 @@ export class BoomAssist{
    out.swing={pan:clamp(a.pan-h.want.pan,-lim,lim),tilt:clamp(a.tilt-h.want.tilt,-lim,lim)};out.hold=miss<t.shift.spot*.7||h.clamp>0&&miss<t.shift.ring;return out;
   }
   this.for='';if(this.lost||there&&!this.way)return out;
-  if(this.back.time>0){this.back.time-=dt;out.input={...zero,throttle:this.back.go};return out;}
+  if(this.back.time>0){this.back.time-=dt;const o=t.crosser,far=rollBy(p,Math.sign(this.back.go)*.8,0,ROLLER);/* never on to whoever is walking behind it */if(!o||!overlaps(boomRect(far,.3),{x:o.x,z:o.z,hx:PERSON,hz:PERSON,yaw:0}))out.input={...zero,throttle:this.back.go};return out;}
+  // Nose up against something: the way is planned with one plain box round machine and basket, a little bigger than it is, so roll clear first.
+  if(!this.way&&!this.think&&this.rolls<4){const on=(q:Place)=>touching(q,t.solids);if(on(p)){this.rolls++;const back=[.5,1].reduce((n,d)=>n+on(rollBy(p,-d,0,ROLLER)),0),front=[.5,1].reduce((n,d)=>n+on(rollBy(p,d,0,ROLLER)),0);this.back={go:back<=front?-.6:.6,time:1.4};return out;}}
   if(!this.way){{const c=t.crosser;this.think??=wayFor(c?{...ROLLER,wary:q=>onWalk(q,c)?1:0}:ROLLER,p,spot,t.solids,[.22,.12,.05][Math.min(2,this.tries)]);}out.thinking=true;const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(ROLLER,r.value);this.slack=0;}
   const w=this.way.input(p);out.input={...zero,throttle:w.throttle,steer:w.steer};if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
   // Give way: it waits short of the walkway until whoever is walking has reached one end, clear of its path. They are then asked to hold there.
   const c=t.crosser;if(c&&w.throttle){const next=this.way.coming(12),over=onWalk(p,c);if(over||next.slice(0,5).some(q=>onWalk(q,c))){const clear=c.wait>0&&!next.some(q=>overlaps(boomRect(q,.45),{x:c.x,z:c.z,hx:PERSON,hz:PERSON,yaw:0}));out.stay=clear;if(!clear&&!over)out.input={...out.input,throttle:0};}}
   if(c?.blocked&&onWalk(p,c)&&Math.abs(p.speed)<.05){const k=boomRect(p),f=(c.x-k.x)*Math.sin(p.heading)+(c.z-k.z)*Math.cos(p.heading);this.back={go:f>0?-.6:.6,time:2.2};this.way=null;return {...out,input:zero};}
   // Stuck against something it did not expect: think again from here.
-  this.slack=out.input.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.slack=0;this.tries++;this.way=null;}
+  this.slack=out.input.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.slack=0;this.tries++;this.way=null;if(this.rolls++<4)this.back={go:out.input.throttle>0?-.6:.6,time:1.4};}
   return out;
  }
  /** In, up out of the way, round to the front, and down. */
