@@ -24,14 +24,14 @@ const HOW:Record<Hands['kind'],string>={carry:'Walk it over and stop on the tape
 const HOLD:Record<string,string>={CONNECT:'Hold the button to push it on and turn it.',TIGHTEN:'Hold the button till it stops turning.','PULL TIGHT':'Hold the button to pull it tight.',OPEN:'Hold the button to open it.','ALL YOURS':'Hold the button to hand it over.'};
 const VIEWS:readonly ForkView[]=['chase','cab','forks','top'],VIEW_NAME:Record<ForkView,string>={chase:'Outside',cab:'In the cab',forks:'On the forks',top:'From above'};
 const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'';
-const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1','kit.barrier_2','kit.rubber_ramp','kit.curtain_slide','kit.sliding_door','kit.strap_pull','kit.cable_reel','kit.flight_case_1','machine.van_horn'] as const;
+const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1','kit.barrier_2','kit.rubber_ramp','kit.curtain_slide','kit.sliding_door','kit.strap_pull','kit.cable_reel','kit.flight_case_1','machine.van_horn','venue.nye_crowd_cheer'] as const;
 export class ToiletJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:ToiletScene;private state=loadToilets();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
- private lifts=0;private saidSides=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
+ private lifts=0;private saidSides=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private cheer?:ReturnType<typeof setTimeout>;private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{crewKit:CrewKitDef;onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job tc-job';this.root.dataset.testid='toilet-compound-job';
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><span class="tc-sign" role="status"></span><b></b><small></small></div>'+DRIVE_PAD;
-  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
+  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});audio.setAmbience('venue.festival',{fade:1.2});
   const on={signal:this.ac.signal},view=this.view();this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you);
   this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:()=>!!this.scene?.driving&&!this.scene.isOverview,manual:()=>{if(this.scene?.crewDriving&&!this.state.hands)this.swap(true);this.scene?.takeOver();},press:(act)=>this.lever(act),escape:()=>options.onExit(),leaving:()=>saveToilets(this.state)});
   this.root.querySelector('[data-pt=assist]')!.remove();
@@ -48,7 +48,7 @@ export class ToiletJob{
   try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
   catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
- private close(){this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
+ private close(){clearTimeout(this.cheer);this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
  // ---- sound ----------------------------------------------------------------
  private say(event:string){this.said=words(event);this.voice.enter(event+':'+(++this.last),event);}
  private sound(id:string,volume=.6,rate=1){void this.audio.playYard(id as never,{volume,rate,fallback:null}).catch(()=>{});}
@@ -91,7 +91,9 @@ export class ToiletJob{
   else if(e==='bang'){this.tell('Bang on the tape.');}
   else if(e==='down')this.tell('That’ll do. Squared up.');
   else if(e==='tight'){this.quiet();this.held=false;}
-  else if(e==='jim-here')this.say('gaffer.toilets.done');
+  else if(e==='jim-here'){this.say('gaffer.toilets.done');
+   // The public are let in as he says it: a cheer once he has finished, never over him.
+   this.cheer=setTimeout(()=>this.sound('venue.nye_crowd_cheer',.4),3600);}
   else if(e==='door')this.sound('kit.sliding_door',.35,1.35);
   else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell(this.lifts++?'Got it. Keep it low and take it steady.':'Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');if(this.lifts>1)this.sides();}
   else if(e==='rocking')this.tell('Whoa, it’s rocking! Ease off.');
@@ -147,5 +149,5 @@ export class ToiletJob{
   else html='<div class="rv-next"><b class="small">CREW ON IT</b><small>'+(list.length-s.done.length)+' still to go</small></div>'+crewBar({moving:true,whole:true,ready:!!scene});
   if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=kind;
  }
- destroy(){this.dead=true;this.quiet();this.pad.clear();this.ac.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.dead=true;clearTimeout(this.cheer);this.audio.setAmbience(null,{fade:.4});this.quiet();this.pad.clear();this.ac.abort();this.scene?.destroy();this.voice.destroy();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }
