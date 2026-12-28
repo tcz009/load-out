@@ -6,6 +6,8 @@ import type {Target} from './changeover-state';
 export const WALK={speed:2.3,creep:.8,accel:9,turn:9,load:{item:.9,lead:1,steps:.72,piece:.85,skirt:.6}} as const;
 /** How far ahead of the feet a thing in the hands is. */
 export const HANDS=.55;
+/** Half a person, elbows in, for working right up against something. */
+export const ELBOW=.2;
 export const walkable=(solids:readonly Solid[]):PedestrianSolid[]=>solids.filter(s=>(s.y0??0)<1.7).map(s=>({id:s.id,x:s.x,z:s.z,halfX:s.hx,halfZ:s.hz,yaw:s.yaw??0}));
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const ease=(a:number,b:number,dt:number)=>{const d=wrapAngle(b-a);return wrapAngle(a+clamp(d,-WALK.turn*dt,WALK.turn*dt));};
@@ -42,9 +44,9 @@ export class StageWalk{
  get facing(){return !this.face||Math.abs(wrapAngle(Math.atan2(this.face.x-this.x,this.face.z-this.z)-this.heading))<.12;}
 }
 export const inReach=(p:PedestrianPoint,t:Pick<Target,'x'|'z'|'reach'>)=>Math.hypot(t.x-p.x,t.z-p.z)<=t.reach;
-/** Somewhere clear to stand and work at a thing, nearest first. `off` stands that far away exactly. */
-export function standFor(from:PedestrianPoint,t:Pick<Target,'x'|'z'|'reach'>,solids:readonly PedestrianSolid[],off?:number):PedestrianPoint|null{
- const all:PedestrianPoint[]=[];for(const r of off===undefined?[t.reach*.72,t.reach*.86,t.reach*.96]:[off])for(let i=0;i<24;i++){const a=i*Math.PI/12,p={x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r};if(pedestrianClear(p,solids,PEDESTRIAN_RADIUS+.02))all.push(p);}
+/** Somewhere clear to stand and work at a thing, nearest first. `off` stands that far away exactly; `down` is what is about to be set down there. */
+export function standFor(from:PedestrianPoint,t:Pick<Target,'x'|'z'|'reach'>,solids:readonly PedestrianSolid[],off?:number,down?:PedestrianSolid|null):PedestrianPoint|null{
+ const all:PedestrianPoint[]=[];for(const r of off===undefined?[t.reach*.72,t.reach*.86,t.reach*.96]:[off])for(let i=0;i<24;i++){const a=i*Math.PI/12,p={x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r};if(pedestrianClear(p,solids,PEDESTRIAN_RADIUS+.02)&&(!down||pedestrianClear(p,[down],ELBOW)))all.push(p);}
  all.sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z));
  for(const p of all.slice(0,10))if(pedestrianRoute(from,p,solids))return p;return null;
 }

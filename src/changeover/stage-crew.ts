@@ -1,14 +1,12 @@
-import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
+import {at,wrapAngle} from '../plant/forklift-motion';
 import {pedestrianClear,pedestrianRecovery,pedestrianRoute,pedestrianSegmentClear,type PedestrianPoint,type PedestrianSolid} from '../render/pedestrian-nav';
-import {STEPS,riserSolids,stepsSpot,type RiserPlan,type ShiftPlan} from './changeover-plan';
+import {DECK,STEPS,riserSolids,stepsSpot,type RiserPlan,type ShiftPlan} from './changeover-plan';
 import {activeRiser,castorSpot,stepsRiser,type ChangeSave} from './changeover-state';
 import {PUSHER} from './riser-motion';
-import {StageWalk,standFor,walkable} from './stage-walk';
+import {ELBOW,StageWalk,standFor,walkable} from './stage-walk';
 /** Where everybody but the player goes, and how. Nobody on this job walks
  * through anything solid: not the kit, not a riser on the move, not each other
  * while they stand. No rendering here, so the tests walk the real routes. */
-/** Half a person, elbows in, for working right up against a riser. */
-export const ELBOW=.2;
 /** The stage manager's place in the wing. */
 export const MANAGER={x:7.75,z:1.75,yaw:-1.9} as const;
 /** GUESS: where the act waits, out of the crowd's sight. */
@@ -17,7 +15,7 @@ export const doorSpot=(q:number)=>({x:DOOR.x+(q>>1)*.75,z:DOOR.z+(q%2)*.7});
 export const person=(id:string,p:PedestrianPoint):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:.16,halfZ:.16});
 export const STANDING:readonly PedestrianSolid[]=[person('manager',MANAGER)];
 /** The riser being pushed, as something to walk round. */
-export const rollingSolids=(r:RiserPlan,p:{x:number;z:number;heading:number},steps:boolean):Solid[]=>riserSolids(r,p,steps);
+export const rollingRiser=(s:ChangeSave,r:RiserPlan,p:{x:number;z:number;heading:number})=>walkable(riserSolids(r,p,r.id==='old'&&s.oldSteps==='on'));
 /** Walks to a place that may itself be moving, such as beside a rolling riser,
  * round whatever is in the way, and keeps up with it from there. */
 export class Follower{
@@ -45,7 +43,7 @@ export class SecondHand{
  step(dt:number,s:ChangeSave,pose:{x:number;z:number;heading:number}|null,ground:readonly PedestrianSolid[]):string|null{
   const r=activeRiser(s),n=r&&s.risers[r.id],me=this.walk;
   if(r&&n?.step==='rolling'){
-   const p=pose??n,all=[...ground,...walkable(rollingSolids(r,p,s.oldSteps==='on'&&r.id==='old'))],b=r.body,places=[at(p,-(b.hx+.36),b.hz-.3),at(p,-(b.hx+.36),-b.hz+.3),at(p,-PUSHER.x-.35,-(b.hz+PUSHER.behind)),at(p,-PUSHER.x-.35,-(b.hz+PUSHER.behind+.7))],to=places.find(q=>pedestrianClear(q,all,ELBOW))??me;
+   const p=pose??n,all=[...ground,...rollingRiser(s,r,p)],b=r.body,places=[at(p,-(b.hx+.36),b.hz-.3),at(p,-(b.hx+.36),-b.hz+.3),at(p,-PUSHER.x-.35,-(b.hz+PUSHER.behind)),at(p,-PUSHER.x-.35,-(b.hz+PUSHER.behind+.7))],to=places.find(q=>pedestrianClear(q,all,ELBOW))??me;
    this.follow.step(dt,me,to,wrapAngle(p.heading+.5),all);this.job='';return null;}
   this.follow.reset();
   const started=!!r&&(n!.step==='braking'||n!.step==='locked'&&(!n!.brakes[0]||!n!.brakes[1])),i=started?[2,3].find(k=>n!.brakes[k]===(n!.step==='locked')):undefined,spot=r&&i!==undefined?castorSpot(r,n!,i):null,rest=r?at(n!,-(r.body.hx+.6),r.body.hz-.2):{x:8.4,z:.3},key=spot?'b'+r!.id+i+n!.step:'w'+(r?.id??'');
@@ -57,12 +55,12 @@ export class SecondHand{
 }
 /** One of the act: what they play, where, and the way on. The first point of the path is reached on foot. */
 export type Role={part:'drums'|'keys'|'sing'|'guitar';x:number;z:number;y:number;yaw:number;path:{x:number;y:number;z:number}[]};
-export function actRoles(s:ChangeSave,p:ShiftPlan,deck:number):Role[]{
+export function actRoles(s:ChangeSave,p:ShiftPlan):Role[]{
  const roles:Role[]=[],climb=(id:string,lx:number,lz:number,part:Role['part'])=>{
   const n=s.risers[id],r=p.risersOn.find(q=>q.id===id)!,yaw=n.heading+r.turn,top=at({x:n.x,z:n.z,heading:yaw},lx,lz),has=stepsRiser(s)?.id===id,step=has?stepsSpot(n,r):null;
   // Up the steps where there are some. GUESS: otherwise they climb on from the back.
   const foot=step?at(step,0,STEPS.out+.32):at({x:n.x,z:n.z,heading:yaw},lx,-r.body.hx-.42),lip=step?at(step,0,-STEPS.out-.15):at({x:n.x,z:n.z,heading:yaw},lx,-r.body.hx+.2);
-  roles.push({part,x:top.x,z:top.z,y:deck,yaw,path:[{...foot,y:0},{...lip,y:deck},{...top,y:deck}]});};
+  roles.push({part,x:top.x,z:top.z,y:DECK.h,yaw,path:[{...foot,y:0},{...lip,y:DECK.h},{...top,y:DECK.h}]});};
  for(const r of p.risersOn)r.load==='drums'?climb(r.id,0,-.62,'drums'):climb(r.id,-.3,-.34,'keys');
  for(const i of p.set){if(i.kind==='keys')roles.push({part:'keys',x:i.x,z:i.z-.5,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.62}]});else if(i.kind==='mic'&&!(p.id===1&&i.id==='mic-a'))roles.push({part:'sing',x:i.x,z:i.z-.46,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.52}]});else if(i.kind==='pedals'&&i.id==='gtr')roles.push({part:'guitar',x:i.x,z:i.z-.5,y:0,yaw:0,path:[{x:i.x,y:0,z:i.z-.55}]});}
  return roles.slice(0,p.on==='act2'?2:5);

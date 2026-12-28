@@ -32,7 +32,7 @@ test('Band Changeover: brakes hold the riser, then it rolls slowly and carries o
  test.setTimeout(240000);const c=cleared();c.me={x:-1.75,z:-2.7};const s=await open(page,c),x=async()=>Number(((await s.getAttribute('data-riser'))||'0').split(',')[0]);await expect(s).toHaveAttribute('data-mode','walk');
  // Two brakes on this side are the player's: touch each one, and the stagehand walks to it and lets it off. The other two are the mate's.
  for(const b of ['brake:old:0','brake:old:1']){const spot=async()=>((await s.getAttribute('data-spots'))||'').split(' ').find(t=>t.startsWith(b+'@'))?.split('@')[1].replace('!','').split(',').map(Number);await expect.poll(async()=>!!(await spot()),{timeout:15000}).toBe(true);await page.waitForTimeout(500);const [x,y]=(await spot())!,box=(await s.locator('canvas').boundingBox())!;await page.mouse.click(box.x+x,box.y+y);await expect.poll(async()=>(await saved(page)).risers.old.brakes[Number(b.at(-1))],{timeout:20000}).toBe(false);}
- await expect(s).toHaveAttribute('data-mode','push',{timeout:30000});
+ await expect(s).toHaveAttribute('data-mode','push',{timeout:30000});await expect(s).toHaveAttribute('data-grip','true',{timeout:30000});
  const from=await x();await page.keyboard.down('w');await page.waitForTimeout(1800);await page.keyboard.up('w');const let0=await x();expect(let0).toBeGreaterThan(from+.2);await page.waitForTimeout(700);expect(await x()).toBeGreaterThan(let0);expect((await saved(page)).risers.old.brakes).toEqual([false,false,false,false]);
 });
 for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('Band Changeover: nothing lies over anything else at '+w+' by '+h,async({page})=>{

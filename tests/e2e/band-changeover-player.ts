@@ -25,6 +25,7 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
   const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale');if(process.env.CI)console.log('timeline: '+log.join(' | '));return;}
   await note(s,now);
   if(said.size<20&&s.phase!=='brief')await tell(s.phase as Beat);const now0=s.me+s.riser+s.hold+s.phase+s.targets;if(now0!==still0){still0=now0;since=now;}else if(now-since>30000)throw new Error('Jammed: '+JSON.stringify(s));
+  if(s.mode==='push'&&s.grip!=='true'){await page.waitForTimeout(80);continue;}
   if(s.mode==='push'&&s.riser){
    const plan=allRisers(SHIFTS[Number(s.shift)-1]).find(r=>r.id===s.active)!,[x,z,heading,vx,vz,turn,castor]=s.riser.split(',').map(Number);if(pilot?.plan!==plan){pilot=new RiserPilot(plan);m=new RiserMotion(still(x,z,heading),plan.body);solids=solidsNow(await save(),plan.id);}
    Object.assign(m!.pose,{x,z,heading,vx,vz,turn,castor});const o=pilot.next(dt,m!,solids);if(pilot.lost)throw new Error('No way: '+JSON.stringify(s));

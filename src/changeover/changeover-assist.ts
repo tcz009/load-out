@@ -1,10 +1,10 @@
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {near} from '../plant/platform-lift';
-import type {PedestrianSolid} from '../render/pedestrian-nav';
+import {pedestrianClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {RISER,riserParts,type RiserInput,type RiserMotion} from './riser-motion';
 import {allRisers,type RiserPlan} from './changeover-plan';
-import {itemsOf,shiftOf,targets,type ChangeSave,type Target} from './changeover-state';
-import {HANDS,StageWalk,inReach,standFor} from './stage-walk';
+import {itemsOf,landing,shiftOf,targets,type ChangeSave,type Target} from './changeover-state';
+import {ELBOW,HANDS,StageWalk,inReach,standFor,walkable} from './stage-walk';
 /** "Crew does it": pushes, walks and touches through the very same controls the
  * player has, no faster and with no way through anything. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
@@ -36,16 +36,17 @@ export type AssistOut={riser:RiserInput;/** touch this now */touch:string|null;l
 const far=(t:Target,p:{x:number;z:number})=>Math.hypot(t.x-p.x,t.z-p.z);
 export class ChangeAssist{
  private pilot:RiserPilot|null=null;private wait=0;private tries=0;private going='';lost=false;
- next(dt:number,s:ChangeSave,me:StageWalk,m:RiserMotion|null,solids:readonly Solid[],walk:readonly PedestrianSolid[]):AssistOut{
+ next(dt:number,s:ChangeSave,me:StageWalk,m:RiserMotion|null,solids:readonly Solid[],walk:readonly PedestrianSolid[],/** hands on the riser */gripped=true):AssistOut{
   const out:AssistOut={riser:REST,touch:null,lost:this.lost};
+  if(m&&!gripped)return out;
   if(m){const plan=allRisers(shiftOf(s)).find(r=>s.risers[r.id].step==='rolling')!;if(this.pilot?.plan!==plan)this.pilot=new RiserPilot(plan);out.riser=this.pilot.next(dt,m,solids);out.lost=this.lost=this.pilot.lost;if(this.pilot.done)out.touch='brake:'+plan.id+':0';return out;}
   this.pilot=null;if((this.wait-=dt)>0)return out;const list=targets(s);if(!list.length)return out;
   if(me.busy)return out;
   const kept=list.find(t=>t.thing===this.going),best=kept??list.reduce((a,b)=>far(a,me)<=far(b,me)?a:b),mark=best.thing.startsWith('mark:');
-  const there=mark?me.arrived&&me.facing&&this.going===best.thing:inReach(me,best)&&(!me.route||me.facing);
+  const land=landing(s,best.thing),down=land?walkable([land])[0]:null,there=mark?me.arrived&&me.facing&&this.going===best.thing:inReach(me,best)&&(!me.route||me.facing)&&(!down||pedestrianClear(me,[down],ELBOW));
   if(there){this.wait=.3;this.tries=0;this.going='';me.stop();out.touch=best.thing==='box'?'sock:'+itemsOf(shiftOf(s)).find(q=>q.key===s.hold!.id)!.item.socket:best.thing;return out;}
   if(kept&&me.arrived)return out;
-  const stand=standFor(me,best,walk,mark?HANDS:undefined);this.going=best.thing;
+  const stand=standFor(me,best,walk,mark?HANDS:undefined,down);this.going=best.thing;
   if(!stand||!me.goTo(stand,best,walk)){this.going='';this.wait=.6;if(++this.tries>6)this.lost=out.lost=true;}return out;
  }
 }

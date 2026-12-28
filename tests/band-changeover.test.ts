@@ -2,8 +2,10 @@ import {describe,expect,it} from 'vitest';
 import {ChangeAssist,RiserPilot,clearRun} from '../src/changeover/changeover-assist';
 import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
 import {SAVE_KEY,TIP,activeRiser,beginShift,calling,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
-import {MARK,RISER,RiserMotion,markGrade,markMiss,still,type RiserInput} from '../src/changeover/riser-motion';
+import {MARK,RISER,RiserMotion,markGrade,markMiss,pusherSpot,still,type RiserInput} from '../src/changeover/riser-motion';
 import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
+import {Follower,MANAGER,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
+import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 const IDLE:RiserInput={throttle:0,steer:0,side:0},body={hx:1,hz:1,top:2},DT=1/60,HALF=Math.PI/2;
 const run=(m:RiserMotion,n:number,i:RiserInput,solids:Parameters<RiserMotion['step']>[2]=[],braked=false)=>{for(let t=0;t<n;t+=DT)m.step(DT,i,solids,braked);return m;};
 const begin=(id:1|2|3)=>{const s=beginShift({stars:[3,3,3],tips:[0,0,0]},id);s.phase='clear';return s;};
@@ -89,19 +91,29 @@ describe('on foot',()=>{
  it('a push on the stick takes over from a walk',()=>{const w=new StageWalk({x:0,z:0});w.goTo({x:0,z:5},null,[]);w.step(DT,{x:1,z:0},[]);expect(w.route).toBeNull();});
 });
 /** The whole job at normal speed through motion, walking and touch, with nothing placed by hand. */
-export function crewRun(p:ShiftPlan){
- let s=begin(p.id),m:RiserMotion|null=null,time=0;const crew=new ChangeAssist(),me=new StageWalk(s.me);let bumps=0;
+export function crewRun(p:ShiftPlan,watch:(s:ChangeSave,people:[string,StageWalk][],solid:PedestrianSolid[])=>void=()=>{}){
+ let s=begin(p.id),m:RiserMotion|null=null,time=0,gripped=false;const crew=new ChangeAssist(),me=new StageWalk(s.me),second=new SecondHand(),up=new Follower();let bumps=0;
  while(s.phase!=='result'&&time<900){
-  time+=DT;const r=activeRiser(s),n=r&&s.risers[r.id];if(r&&n!.step==='rolling'){if(!m)m=new RiserMotion(still(n!.x,n!.z,n!.heading),r.body);}else m=null;
-  const solids=solidsNow(s,m?r!.id:null),walk=walkable(solids),o=crew.next(DT,s,me,m,solids,walk);if(o.lost)throw new Error('lost in '+s.phase+' at '+me.x.toFixed(1)+','+me.z.toFixed(1)+' going for '+targets(s).map(t=>t.thing));
-  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});}else me.step(DT,{x:0,z:0},walk,s.hold?WALK.load[s.hold.kind]:1);
-  if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(!d.ok)throw new Error(o.touch+': '+d.say);s=d.s;
-   // The second crew member sees to the two far brakes.
-   const q=/^brake:(.+):[01]$/.exec(o.touch);if(q&&s.risers[q[1]].step!=='done'){const far=o.touch.endsWith('0')?2:3,e=touch(s,'brake:'+q[1]+':'+far);if(e.ok)s=e.s;}
-   if(m&&activeRiser(s)?.id!==r!.id||m&&s.risers[r!.id].step!=='rolling'){const w=m.pose,a=w.heading;me.x=w.x-Math.sin(a)*(r!.body.hz+.42);me.z=w.z-Math.cos(a)*(r!.body.hz+.42);}}
+  time+=DT;const r=activeRiser(s),n=r&&s.risers[r.id];if(r&&n!.step==='rolling'){if(!m){m=new RiserMotion(still(n!.x,n!.z,n!.heading),r.body);up.reset();gripped=false;}}else m=null;
+  // The act stand waiting in the wing from the moment they are called.
+  const solids=solidsNow(s,m?r!.id:null),act=s.phase==='stand'?actRoles(s,p).map((_,i)=>person('act-'+i,doorSpot(i))):[],walk=[...walkable(solids),...STANDING,...act],o=crew.next(DT,s,me,m,solids,walk,gripped);if(o.lost)throw new Error('lost in '+s.phase+' at '+me.x.toFixed(1)+','+me.z.toFixed(1)+' going for '+targets(s).map(t=>t.thing));
+  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,r!.body),m.pose.heading,[...walk,...rollingRiser(s,r!,m.pose)],3.2);if(up.there)gripped=true;}else me.step(DT,{x:0,z:0},walk,s.hold?WALK.load[s.hold.kind]:1);
+  const far=second.step(DT,s,m?.pose??null,walk);watch(s,[['player',me],['second',second.walk]],m?[...walk,...rollingRiser(s,r!,m.pose)]:walk);
+  if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(!d.ok&&!/^brake/.test(o.touch))throw new Error(o.touch+': '+d.say);if(d.ok)s=d.s;}
+  if(far){const d=touch(s,far);if(d.ok)s=d.s;}
  }
  return {s,time,bumps};
 }
+/** How deep a body of this size stands in anything solid. */
+const inside=(p:{x:number;z:number},solid:readonly PedestrianSolid[],r=.17)=>solid.filter(b=>!pedestrianClear(p,[b],r)).map(b=>b.id);
+describe('nobody walks through anything solid',()=>{
+ for(const p of SHIFTS)it(p.name+': player and second stagehand, start to finish',()=>{const seen=new Map<string,string>(),was=new Map<string,{x:number;z:number}>();
+  const {s}=crewRun(p,(q,people,solid)=>{for(const [who,w] of people){for(const id of inside(w,solid))seen.set(who+' in '+id,q.phase+' at '+w.x.toFixed(2)+','+w.z.toFixed(2));const o=was.get(who);if(o&&Math.hypot(w.x-o.x,w.z-o.z)>3.3*DT+.001)seen.set(who+' jumped '+Math.hypot(w.x-o.x,w.z-o.z).toFixed(2)+' m',q.phase);was.set(who,{x:w.x,z:w.z});}});
+  expect(s.phase).toBe('result');expect([...seen]).toEqual([]);});
+ for(const p of SHIFTS)it(p.name+': the act have a clear way from the wing to every place',()=>{const s=clean(begin(p.id),q=>q.phase==='strip'||q.phase==='result'),solid=[...walkable(solidsNow(s)),...STANDING],roles=actRoles(s,p);expect(roles.length).toBeGreaterThan(1);
+  roles.forEach((r,i)=>{const w=new StageWalk(doorSpot(i)),to=r.path[0];expect(w.goTo(to,null,solid),r.part+' '+i).toBe(true);for(let t=0;t<40&&!w.arrived;t+=DT){w.step(DT,{x:0,z:0},solid,.62);expect(inside(w,solid),r.part+' '+i).toEqual([]);}expect(w.arrived,r.part+' '+i).toBe(true);});});
+ it('no riser is pushed through the stage manager',()=>{for(const p of SHIFTS)for(const r of [...p.risersOff,...p.risersOn,...p.prop?[p.prop]:[]])for(let i=1;i<r.route.length;i++)for(let u=0;u<=1;u+=.02){const a=r.route[i-1],b=r.route[i],q={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,heading:a.heading};expect(inside(MANAGER,rollingRiser(begin(p.id),r,q)),p.name+' '+r.id).toEqual([]);}});
+});
 describe('crew does it',()=>{for(const p of SHIFTS)it(p.name+' from start to finish, on time and without a bump',()=>{const {s,time,bumps}=crewRun(p);expect(s.phase).toBe('result');expect(bumps).toBe(0);s.tally.time=0;expect(score(s).total).toBeGreaterThanOrEqual(97);console.log(p.name,Math.round(time)+' s');});});
 describe('wedged against the cases',()=>{
  // Where the browser tests really got stuck: one corner caught on the stack beside the way on by 2 cm, so the way round looked clear and the crew kept shoving.

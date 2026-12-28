@@ -78,6 +78,11 @@ export function solidsNow(s:ChangeSave,rolling:string|null=null):Solid[]{
  for(const {key:k,item:i} of itemsOf(p)){const n=s.items[k];if((n.at==='stage'||n.at==='wait'||n.at==='mark')&&ITEM_SIZE[i.kind].h>.2)out.push(itemSolid(k,i,n));}
  if(s.steps==='wait')out.push(stepsSolid('steps',STEPS_WAIT));if(s.steps==='set')out.push(stepsSolid('steps',stepsSpot(s.risers[stepsRiser(s)!.id],stepsRiser(s)!)));if(s.oldSteps==='away')out.push(stepsSolid('steps-old',STEPS_AWAY));return out;
 }
+/** What will be standing there once this is put down, so nobody is standing in it. */
+export function landing(s:ChangeSave,thing:string,hands?:{x:number;z:number}):Solid|null{
+ const [kind,id]=thing.split(':');if(kind==='steps-mark')return stepsSolid('steps',stepsSpot(s.risers[stepsRiser(s)!.id],stepsRiser(s)!));if(kind==='steps-away')return stepsSolid('steps-old',STEPS_AWAY);if(kind!=='mark')return null;
+ const i=shiftOf(s).set.find(q=>q.id===id);return i&&ITEM_SIZE[i.kind].h>.2?itemSolid(key('set',i),i,hands??i):null;
+}
 // ---- What a touch does ---------------------------------------------------------------
 export type Cue='unplug'|'lift'|'case'|'down'|'lead'|'plug'|'brake-off'|'brake-on'|'skirt'|'signal'|'dead'|'go'|'done'|'no';
 export type Did={s:ChangeSave;ok:boolean;say:string;cue:Cue;/** opens the close look at the stage box */box?:boolean;/** an exact, square or clean result worth a word from Jim */good?:boolean};
