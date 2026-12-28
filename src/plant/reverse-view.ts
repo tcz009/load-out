@@ -6,7 +6,7 @@ import type {CargoProfile} from './forklift-motion';
 export const EYE=1.86;
 export const cannotSeePast=(cargo:CargoProfile,fork:number)=>fork-cargo.slab+cargo.loaded>EYE;
 /** Metres back before the view turns, the same while shunting at a mark, and metres forward before it comes back. */
-export const TURN_VIEW={after:1.2,shunt:3.5,forward:.35,seconds:.95,centred:.12} as const;
+export const TURN_VIEW={after:1.2,shunt:3.5,forward:.35,seconds:1.6,centred:.12} as const;
 const smooth=(u:number)=>u*u*(3-2*u);
 export class ReverseView{
  /** Going backwards for long enough to look that way. */

@@ -215,7 +215,7 @@ export class ToiletScene{
  }
  /** Out to the side of the last bit, facing the driver, until it is down. */
  private *guide(a:Actor):Script{
-  const p=a.root.position,b=this.bank;if(!b)return;b.actor=a;const mine=()=>this.bank===b&&this.motion.carrying,seat=()=>{const q=this.motion.pose;return Math.atan2(q.x-Math.sin(q.heading)*.24-p.x,q.z-Math.cos(q.heading)*.24-p.z);};let arms=0,shown:Sign|null=null,pointing=1;
+  const p=a.root.position,b=this.bank;if(!b)return;b.actor=a;const mine=()=>this.bank===b&&this.motion.carrying,seat=()=>{const q=this.motion.pose;return Math.atan2(q.x-Math.sin(q.heading)*.24-p.x,q.z-Math.cos(q.heading)*.24-p.z);};let arms=0,shown:Sign|null=null,pointing=1;const hands=[V(0,0,0),V(0,0,0)];
   while(mine()){
    const m=this.motion,risk=comingAt(m.pose,m.cargo,this.reach,{x:p.x,z:p.z});let to:Point|null=b.at,quick=1.25;
    if(risk){const s=stepClear({x:p.x,z:p.z},m.pose,m.cargo,this.reach,this.solids(this.onForks??null,false));to=s?[s.x,s.z]:null;quick=2.9;}
@@ -230,13 +230,13 @@ export class ToiletScene{
    const dt=yield;if(!mine())break;
    if(to&&d>.02){const go=Math.min(d,dt*quick);p.x+=(to[0]-p.x)/d*go;p.z+=(to[1]-p.z)/d*go;}
    const by=turned(seat()-a.root.rotation.y);a.root.rotation.y+=clamp(by,-dt*4.5,dt*4.5);b.there=!risk&&!!b.at&&Math.hypot(b.at[0]-p.x,b.at[1]-p.z)<.45&&Math.abs(by)<.5;
-   // Arms go up, change over, and come down; they never jump from one shape to the next.
-   const want=risk?null:this.sign;if(want!==shown){arms-=dt*6;if(arms<=0){arms=0;shown=want;if(shown==='left'||shown==='right'){const q=m.pose.heading,l=(shown==='left'?1:-1),y=a.root.rotation.y;pointing=l*(Math.cos(q)*Math.cos(y)+Math.sin(q)*Math.sin(y))>0?1:-1;}}}else arms=clamp(arms+(shown?dt*5:-dt*5),0,1);
-   this.verbs.step(a,0,arms,1,shown?armsFor(shown,this.time,pointing).map(h=>V(...h)):undefined);
+   // Arms go up and come down, and move straight from one signal to the next: "stop" goes up at once.
+   const want=risk?null:this.sign;if(want!==shown&&(want||(arms-=dt*6)<=0)){const from=shown;shown=want;arms=Math.max(0,arms);if(shown&&!from)armsFor(shown,this.time,pointing).forEach((h,i)=>hands[i].set(...h));if(shown==='left'||shown==='right'){const q=m.pose.heading,l=(shown==='left'?1:-1),y=a.root.rotation.y;pointing=l*(Math.cos(q)*Math.cos(y)+Math.sin(q)*Math.sin(y))>0?1:-1;}}else if(want===shown)arms=clamp(arms+(shown?dt*5:-dt*5),0,1);if(shown)armsFor(shown,this.time,pointing).forEach((h,i)=>hands[i].lerp(V(...h),Math.min(1,dt*11)));
+   this.verbs.step(a,0,arms,1,shown?hands:undefined);
   }
   if(this.bank===b)b.actor=null;
   // Arms down, and wait there while it backs off.
-  const last=shown;if(last)yield* tween(.25,u=>this.verbs.step(a,0,arms*(1-u),1,armsFor(last,this.time,pointing).map(h=>V(...h))));
+  if(shown)yield* tween(.25,u=>this.verbs.step(a,0,arms*(1-u),1,hands));
  }
  private dropped(live:Live){
   const d=judge(this.state,live.unit,live.at),mine=!this.auto;live.place='loose';if(!counts(d)){this.onDrop?.(live.unit,d,mine);return;}

@@ -42,7 +42,7 @@ describe('reversing with a tall load',()=>{
  it('only counts as tall when it stands above the driver’s eyes',()=>{expect(cannotSeePast(LOAD,.3)).toBe(true);expect(cannotSeePast({...LOAD,loaded:1.1},.3)).toBe(false);});
  const go=(v:ReverseView,speed:number,metres:number,stick=0,tall=true,near=false)=>{for(let m=0;m<metres;m+=Math.abs(speed)/60){v.drive(1/60,speed,tall,stick,near);v.look(1/60);}};
  it('looks back after a good stretch, not for a shunt, and comes round again going forwards',()=>{
-  const v=new ReverseView();go(v,-1,TURN_VIEW.after*.7);expect(v.on).toBe(false);go(v,1,.5);go(v,-1,TURN_VIEW.after*.7);expect(v.on,'two short shunts are not one long one').toBe(false);go(v,-1,2);expect(v.on).toBe(true);expect(v.turn).toBe(1);go(v,1,TURN_VIEW.forward+1.2);expect(v.on).toBe(false);expect(v.turn).toBe(0);
+  const v=new ReverseView();go(v,-1,TURN_VIEW.after*.7);expect(v.on).toBe(false);go(v,1,.5);go(v,-1,TURN_VIEW.after*.7);expect(v.on,'two short shunts are not one long one').toBe(false);go(v,-1,3.2);expect(v.on).toBe(true);expect(v.turn).toBe(1);go(v,1,TURN_VIEW.forward+1.8);expect(v.on).toBe(false);expect(v.turn).toBe(0);
   go(v,-1,3,0,true,true);expect(v.on,'shunting at a mark').toBe(false);go(v,-1,5,0,false);expect(v.on,'nothing on the forks').toBe(false);
  });
  it('swings smoothly, and never swaps the steering in the middle of a bend',()=>{

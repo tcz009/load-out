@@ -56,7 +56,7 @@ export class DriveControls{
    if(h?.closest('.pt-lift')){e.preventDefault();const l=h.closest('.pt-reach')?this.reach:this.lever;if(l.id>=0)return;l.id=e.pointerId;l.el=h.closest<HTMLElement>('.pt-lift');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}this.pull(e.clientY,l);host.manual();}
    else if(h){e.preventDefault();this.held.set(e.pointerId,{act:h.dataset.ptHold!,el:h});h.classList.add('on');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}host.manual();}
    else if((s||zone&&e.pointerType!=='mouse')&&this.stick.id<0){e.preventDefault();Object.assign(this.stick,{id:e.pointerId,ox:e.clientX,oz:e.clientY});const pad=s??root.querySelector<HTMLElement>('.pt-stick');if(pad&&e.pointerType!=='mouse')this.bring(pad,e.clientX,e.clientY);try{pad?.setPointerCapture(e.pointerId);}catch{/* optional */}pad?.classList.add('on');host.manual();}
-   else if(t===canvas||zone||t instanceof HTMLCanvasElement&&t.parentElement===canvas){
+   else if(t===canvas||zone||t.tagName==='CANVAS'&&t.parentElement===canvas){
     if(e.pointerType==='touch'){this.pinch.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pinch.size===2)this.lookPointer=null;}
     if(!this.lookPointer&&this.pinch.size<2)this.lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};try{t.setPointerCapture(e.pointerId);}catch{/* optional */}
    }
