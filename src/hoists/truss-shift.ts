@@ -198,9 +198,9 @@ export class TrussHoistsShift{
   }
   if(s.do==='pin'){
    const k=CORNERS[s.corner],x=jointAt(p,s.joint),y=j.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,o=k.side,z=o*TRUSS.chord;if(this.second)return {eye:V(x-1.5,1.9,o*2.7),target:V(x,.35,0),fov:tall?60:46};
-   return {eye:V(x-.3*o,y+.66,z+o*.62),target:V(x+(tall?0:.05*o),y+(tall?-.055:-.015),z),fov:(tall?46:36)*clamp(look.zoom,.8,1.3)};
+   return {eye:V(x-.3*o,y+.66,z+o*.62),target:V(x+(tall?0:.05*o),y+(tall?-.055:-.015),z),fov:(tall?58:42)*clamp(look.zoom,.8,1.3)};
   }
-  if(s.do==='hook'){const x=j.hook!.mark,y=j.bottom(x)+.55;return this.second?{eye:V(x-3.4,2.6,5.4),target:V(x,.8,0),fov:tall?60:46}:{eye:V(x+.5,y+1.35,3.1),target:V(x+.05,y-(tall?.18:.02),0),fov:(tall?52:42)*look.zoom};}
+  if(s.do==='hook'){const x=j.hook!.mark,y=j.bottom(x)+.55;return this.second?{eye:V(x-3.4,2.6,5.4),target:V(x,.8,0),fov:tall?60:46}:{eye:V(x+.5,y+1.35,3.3),target:V(lerp(x,j.hook!.at,.35),y-(tall?.22:.02),0),fov:(tall?56:42)*look.zoom};}
   if(s.do==='lamp'){
    const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(p.lamps[s.lamp].x+.4,1.75,3),target:V(p.lamps[s.lamp].x,1.12-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
    return this.second?{eye:V(x-2.8,2,1.6),target:V(x+.4,.7,-.6),fov:tall?62:50}:{eye:V(x-(tall?.62:.95),2.32,1.35),target:V(lerp(x,m.x,.75),.42,-.72),fov:(tall?66:52)*look.zoom};
@@ -208,7 +208,10 @@ export class TrussHoistsShift{
   if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+.9,2.15,2.9),target:V(x+.75,1.42-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
   // At the hoist control. Upright, look along the run from its near end so that every hoist is in the picture.
   const y=j.rig.height(mid),yaw=look.yaw,far=look.zoom;
-  if(tall){const from=V(x0-3.1,clamp(y*.5+2.1,2.7,5),4.9*far+1);return {eye:from.add(V(Math.sin(yaw)*3,look.pitch*2,0)),target:V(mid-len*.2,y+.1-(s.do==='fly'?.75:.35),0),fov:len>12?58:62};}
+  if(tall){
+   const d=(len>12?5.4:5)*far,z=(len>12?3.3:4.9)*far,ex=x0-d,near=Math.atan2(d,z),away=Math.atan2(d+len,z),a=(near+away)/2+yaw*.5,ey=clamp(y*.5+2.1,2.7,5)+look.pitch*2,r=Math.hypot(d+len*.35,z);
+   return {eye:V(ex,ey,z),target:V(ex+Math.sin(a)*r,lerp(ey,y,.8)-(s.do==='fly'?1.1:.9),z-Math.cos(a)*r),fov:64};
+  }
   const fov=46,d=clamp(back(len+2.6,fov),7.5,19)*far;return {eye:V(mid+Math.sin(yaw)*d*.7,clamp(y*.45+1.7+look.pitch*3,1.5,7.5),d),target:V(mid,Math.max(1,y*.72),0),fov};
  }
  private frame(dt:number){
@@ -244,7 +247,7 @@ export class TrussHoistsShift{
   if(j.pin&&j.pin.stage!=='aim'){const a=j.pin.swing*Math.PI*2,m=this.root.querySelector<SVGElement>('.th-hand')!;m.setAttribute('cx',(50+45*Math.cos(a)).toFixed(1));m.setAttribute('cy',(50+45*Math.sin(a)).toFixed(1));}
   if(this.active&&j.hoisting)this.hoistsOut();
   if((this.publish-=total)<=0){this.publish=.05;this.report();}
-  this.frame(total);if(this.active&&s?.do==='lay'&&!j.setting){const to={x:lengthAt(this.plan,s.length),z:0},a=j.push!.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(far>.8)this.way.show(to,this.plan.lengths[s.length]+' m · '+Math.max(1,Math.round(far))+' m away',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else this.way.hide();
+  this.frame(total);if(this.active&&s?.do==='lay'&&!j.setting){const to={x:lengthAt(this.plan,s.length),z:0},a=j.push!.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(far>.8)this.way.show(to,Math.max(1,Math.round(far))+' m to go',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else this.way.hide();
   this.draw();this.root.dataset.rendered='true';void result;void HANG;void HALL;
  }
  /** What the tests, and the browser player, read. */

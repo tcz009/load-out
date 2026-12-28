@@ -25,7 +25,7 @@ type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
 /** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
 export const MOTOR={up:.34,link:.052,links:150,scale:1.12,bagZ:.3} as const;
-const PIN_SCALE=1.55,SLEEVE=.031;
+const PIN_SCALE=1.55,SLEEVE=.037;
 /** A lamp that rides on the truss. */
 class FlownLamp extends LampRig{
  readonly group:T.Group;private hook:T.Object3D;
@@ -37,7 +37,7 @@ export class TrussHall{
  readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xf3f6ff,1);lamps:FlownLamp[]=[];
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
- private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
+ private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
  private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];
  constructor(private scene:T.Scene,private art:TrussArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
@@ -55,7 +55,8 @@ export class TrussHall{
   addBox(fixed,[4.8,4.2,.1],[-11,2.1,z0+.06],'#59636d',{metal:.4});for(let y=.35;y<4.1;y+=.38)addBox(fixed,[4.7,.03,.05],[-11,y,z0+.13],'#39424a');
   const put=(id:ArtId,x:number,y:number,z:number,yaw=0,s=1)=>{const g=art[id].clone(true),b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0)),o=new T.Group();g.position.set(-c.x,-b.min.y,-c.z);o.add(g);o.position.set(x,y,z);o.rotation.y=yaw;o.scale.setScalar(s);return o;};
   fixed.add(put('fire',x0+.4,0,-2.4,Math.PI/2),put('exit',-7.4,2.75,z0+.12),put('exit',13.4,2.75,z0+.12));
-  this.root.add(fixed);fixed.traverse(o=>{if(o instanceof T.Mesh)o.receiveShadow=true;});weldStatic([fixed],this.root);
+  this.root.add(fixed);// The steel overhead would lay stripes over the floor the player has to read.
+  fixed.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=true;o.castShadow=false;}});weldStatic([fixed],this.root);
   this.bays=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});const m4=new T.Matrix4(),lights=new T.InstancedMesh(new T.CylinderGeometry(.34,.34,.05,24),this.bays,15),caps=new T.InstancedMesh(new T.CylinderGeometry(.13,.37,.3,18),new T.MeshStandardMaterial({color:0x23282e,roughness:.7}),15);
   for(let i=0;i<15;i++){m4.makeTranslation(-12.2+(i%5)*7,h-1.05,z0+4+Math.floor(i/5)*6.4);lights.setMatrixAt(i,m4);m4.makeTranslation(-12.2+(i%5)*7,h-.87,z0+4+Math.floor(i/5)*6.4);caps.setMatrixAt(i,m4);}this.root.add(lights,caps);
   // ---- repeated kit
@@ -65,7 +66,7 @@ export class TrussHall{
   this.chain=inst(linkGeometry(),new T.MeshStandardMaterial({color:0x7d8791,roughness:.38,metalness:.6}),4*MOTOR.links);
   this.pins=inst(paintedGeometry(art.pin),this.kitPaint,32);this.clips=inst(paintedGeometry(art.clip),this.kitPaint,32,false);this.sleeves=inst(sleeveGeometry(),this.paint,32);
   const hammer=new T.Mesh(paintedGeometry(art.hammer),this.kitPaint);hammer.castShadow=true;this.hammerArt.add(hammer);this.hammer.add(this.hammerArt);this.hammer.visible=false;
-  this.line=inst(new T.BoxGeometry(.34,.018,.018),this.lineMat,72,false);this.line.receiveShadow=false;this.line.renderOrder=6;
+  this.line=inst(new T.BoxGeometry(.34,.018,.018),this.lineMat,72,false);this.line.receiveShadow=false;this.line.renderOrder=6;this.posts=inst(new T.BoxGeometry(.018,1,.018),this.lineMat,2,false);this.posts.receiveShadow=false;
   // Both castored bases and their packers, under a length being wheeled.
   const base=new T.Group(),trolley=put('dolly',0,0,0,0,1),size=new T.Box3().setFromObject(trolley).getSize(V(0,0,0)),k=.62/Math.max(size.x,size.z);trolley.scale.setScalar(k);if(size.x>size.z)trolley.rotation.y=Math.PI/2;base.add(trolley);const deck=Math.min(RIDE-.05,size.y*k);addBox(base,[.5,RIDE-deck,.12],[0,(RIDE+deck)/2,0],'#8a6a45');for(const x of [-.215,.215])addBox(base,[.05,.1,.12],[x,RIDE+.05,0],'#8a6a45');
   try{fuse(base,this.kitPaint);}catch{compactPlantProp(base,false);}this.wheelsOff.add(base);this.looseArt.rotation.y=Math.PI/2;this.loose.add(this.looseArt);
@@ -80,7 +81,7 @@ export class TrussHall{
  private inst(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,n:number){const i=new T.InstancedMesh(g,m,Math.max(1,n));i.count=n;i.castShadow=i.receiveShadow=true;i.frustumCulled=false;parent.add(i);return i;}
  /** Put a shift out: its cases, marks, walkways, lamps and lengths. */
  layout(plan:ShiftPlan){
-  this.plan=plan;this.chainKey='';for(const l of this.lamps)l.spot.dispose();this.lamps=[];this.marks=[];
+  this.plan=plan;this.chainKey='';for(const l of this.lamps)l.spot.dispose();this.lamps=[];this.marks=[];this.tapes=[];
   for(const c of [...this.shift.children])drop(c);for(const c of [...this.run.children])drop(c);this.looseArt.clear();
   const s=this.shift,m=new T.Matrix4(),mid=runMiddle(plan),still=new T.Group();
   // Cases by kind, instanced.
@@ -104,7 +105,7 @@ export class TrussHall{
   s.add(still);still.traverse(o=>{if(o instanceof T.Mesh)o.receiveShadow=true;});compactPlantProp(still,true);
   // The run itself.
   const nl=plan.lengths.filter(l=>l===3).length,ns=plan.lengths.length-nl;this.longs=this.inst(this.run,this.long,this.paint,nl);this.shorts=this.inst(this.run,this.short,this.paint,ns);
-  const tape=(xs:readonly number[],color:number)=>{const i=this.inst(this.run,new T.CylinderGeometry(.0275,.0275,.09,12).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color,roughness:.6}),xs.length*2);i.castShadow=false;xs.forEach((x,n)=>{for(const k of [0,1]){m.makeTranslation(x-mid,TRUSS.half+(k?1:-1)*TRUSS.chord,TRUSS.chord);i.setMatrixAt(n*2+k,m);}});};
+  const tape=(xs:readonly number[],color:number)=>{const i=this.inst(this.run,new T.CylinderGeometry(.0275,.0275,.09,12).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color,roughness:.6}),xs.length*2);i.castShadow=false;this.tapes.push(i);xs.forEach((x,n)=>{for(const k of [0,1]){m.makeTranslation(x-mid,TRUSS.half+(k?1:-1)*TRUSS.chord,TRUSS.chord);i.setMatrixAt(n*2+k,m);}});};
   tape(plan.hoists,0xff5a3c);if(plan.lamps.length)tape(plan.lamps.map(l=>l.x),0xffe14d);
   // Lights, their tape crosses, and the cable that feeds them.
   plan.lamps.forEach((l,i)=>{const r=new FlownLamp(lampAt(plan,i),this.art.lamp,this.disc,s);this.lamps.push(r);const g=new T.Group();for(const a of [Math.PI/4,-Math.PI/4])addBox(g,[.44,.008,.06],[l.mark.x,.014,l.mark.z],'#ffffff').rotation.y=a;const t=words(String(i+1),'#ffffff'),k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));this.textures.push(t);k.rotation.x=-Math.PI/2;k.position.set(l.mark.x+.38,.016,l.mark.z);g.add(k);s.add(g);this.marks.push(g);});
@@ -120,6 +121,7 @@ export class TrussHall{
  sync(dt:number,job:TrussJob,time:number,calm:boolean){
   const p=this.plan,step=job.step,mid=runMiddle(p),laid=job.laid,m=new T.Matrix4(),q=new T.Quaternion(),up=V(0,1,0),one=V(1,1,1),hooked=job.done('hook'),onMotors=hooked>=p.hoists.length,slope=onMotors?job.rig.slope:0,y=job.bottom(mid);
   this.run.position.set(mid,y,0);this.run.rotation.z=Math.atan(slope);let nl=0,ns=0;for(const i of laid){m.makeTranslation(lengthAt(p,i)-mid,0,0);if(p.lengths[i]===3)this.longs.setMatrixAt(nl++,m);else this.shorts.setMatrixAt(ns++,m);}this.longs.count=nl;this.shorts.count=ns;this.longs.instanceMatrix.needsUpdate=this.shorts.instanceMatrix.needsUpdate=true;
+  for(const t of this.tapes)t.visible=laid.length===p.lengths.length;
   // ---- the length being wheeled in
   const push=job.push;this.loose.visible=this.dollies.visible=!!push&&step?.do==='lay';if(push&&step?.do==='lay'){
    const len=p.lengths[step.length],a=push.pose;this.loose.position.set(a.x,job.setting>0?setDown(job.setting):RIDE,a.z);this.loose.rotation.y=a.heading;this.looseArt.children[0].visible=len===3;this.looseArt.children[1].visible=len===1;
@@ -135,7 +137,7 @@ export class TrussHall{
    if(!laid.includes(j)||!laid.includes(j+1))continue;const mine=p.pins.map((o,i)=>({...o,i})).filter(o=>o.joint===j);
    for(let c=0;c<4;c++){const k=CORNERS[c],jx=jointAt(p,j);m.makeTranslation(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side*TRUSS.chord);this.sleeves.setMatrixAt(nsl++,m);
     const own=mine.find(o=>o.corner===c);if(!own){const pair=mine.find(o=>o.corner===c-2);if(!mine.length||pair&&job.clipped(pair.i))pin(j,c,1,true);}
-    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin)pin(j,c,job.pin.stage==='aim'?-.35:job.pin.depth,false,job.pin.at);}
+    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin)pin(j,c,job.pin.stage==='aim'?-.05:job.pin.depth,false,job.pin.at);}
   }
   for(const [i,n] of [[this.pins,np],[this.clips,nc],[this.sleeves,nsl]] as const){i.count=n;i.instanceMatrix.needsUpdate=true;}
   this.swing(job);
@@ -143,7 +145,9 @@ export class TrussHall{
   const hung=job.save.lamps.length,ready=onMotors&&job.done('float')>0;this.lamps.forEach((l,i)=>{const now=step?.do==='lamp'&&step.lamp===i,x=i<hung?job.save.lamps[i].x:now?job.light!.slide.at:p.lamps[i].x+p.lamps[i].off;l.group.visible=ready;l.place(x,job.rig.height(x));l.aim(i<hung?job.save.lamps[i].aim:now&&job.light!.hand?job.light!.hand.aim:{pan:0,tilt:.9});this.marks[i].visible=ready&&job.working;});
   if(this.cable){const run=step?.do==='cable'?(job.cable!.at-job.cableEnds.from)/(job.cableEnds.to-job.cableEnds.from):job.done('cable')?1:0,g=this.cable.geometry,total=g.index!.count;this.cable.visible=this.tail!.visible=run>.005;g.setDrawRange(0,Math.floor(total*clamp(run,0,1)/36)*36);this.ties!.count=Math.floor(run*(job.cableEnds.to-job.cableEnds.from)/.96+.001)+(run>.005?1:0);const x=job.cableEnds.from,top=job.rig.height(x)+TRUSS.half+TRUSS.chord;this.tail!.position.set(x,top/2,TRUSS.chord+.05);this.tail!.scale.y=top;}
   // ---- where to stop: a line in the air at the height on the drawing
-  this.line.visible=job.hoisting&&job.working;if(this.line.visible){const t=job.target,ok=Math.abs(job.off)<=t.near&&Math.abs(job.rig.tilt)<=t.level;this.lineMat.color.setHex(job.stopped?0xff6a4d:ok?0x5df08a:0xffce49);const from=p.x0-.8,n=Math.min(72,Math.ceil((runEnd(p)-p.x0+1.6)/.5));for(let i=0;i<n;i++){m.makeTranslation(from+.25+i*.5,t.at,.24);this.line.setMatrixAt(i,m);}this.line.count=n;this.line.instanceMatrix.needsUpdate=true;}
+  this.line.visible=job.hoisting&&job.working;if(this.line.visible){const t=job.target,ok=Math.abs(job.off)<=t.near&&Math.abs(job.rig.tilt)<=t.level;this.lineMat.color.setHex(job.stopped?0xff6a4d:ok?0x5df08a:0xffce49);const from=p.x0-.8,n=Math.min(72,Math.ceil((runEnd(p)-p.x0+1.6)/.5));for(let i=0;i<n;i++){m.makeTranslation(from+.25+i*.5,t.at,.24);this.line.setMatrixAt(i,m);}this.line.count=n;this.line.instanceMatrix.needsUpdate=true;
+   // A thin post at each end stands the line on the floor, so its height reads.
+   [from,from+n*.5].forEach((x,i)=>{m.makeScale(1,t.at,1);m.setPosition(x,t.at/2,.24);this.posts.setMatrixAt(i,m);});this.posts.count=2;this.posts.instanceMatrix.needsUpdate=true;}else this.posts.count=0;
   const mark=step?.do==='hook'?{x:job.hook!.mark,y:job.bottom(job.hook!.mark)+TRUSS.size+.12,ok:job.hook!.miss}:step?.do==='lamp'&&!job.light!.hand?{x:job.light!.slide.mark,y:job.rig.height(0)+TRUSS.size+.16,ok:job.light!.slide.miss}:null;this.slideMark.visible=!!mark;if(mark){this.slideMark.position.set(mark.x,mark.y+(calm?0:Math.sin(time*4)*.02),TRUSS.chord+.02);(this.slideMark.material as T.MeshBasicMaterial).color.setHex(mark.ok<.05?0x5df08a:mark.ok<.14?0xffce49:0xff8a5c);}
   this.rings(job,time,calm);this.people(dt,job,time);
  }
