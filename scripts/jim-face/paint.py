@@ -42,12 +42,12 @@ def scatter(P,T,per=2.2e6):
   A_=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1)/2;n=np.minimum(np.ceil(A_*per).astype(int),400);i=np.repeat(np.arange(len(T)),n);r=np.random.default_rng(3).random((len(i),2));f=r.sum(1)>1;r[f]=1-r[f];w=np.c_[r,1-r.sum(1)];return (P[T[i]]*w[...,None]).sum(1)
 AO=sky_seen(P1,N1,np.concatenate([scatter(P1,T1),scatter(HP,HT)]))
 # ---- the new sheet
-h,tri,w,pos=uvmap(P1,U1,T1,S);tv=T1[tri[h]];k1=K1[tv[:,0]];p=pos[h].astype(float);ao=(AO[tv]*w).sum(1);ta_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.where(k1=='skin',np.maximum(ao,.92*np.clip(1.6*np.exp(-(((ta_-76)/20)**4+((p[:,1]-1.515)/.075)**4)),0,1)),ao);uv_=np.argwhere(h)[:,::-1].astype(float)/S+.5/S
+h,tri,w,pos=uvmap(P1,U1,T1,S);tv=T1[tri[h]];k1=K1[tv[:,0]];p=pos[h].astype(float);ao=(AO[tv]*w).sum(1);ta_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.where((k1=='skin')|(k1=='lid'),np.maximum(ao,.92*np.clip(1.6*np.exp(-(((ta_-76)/20)**4+((p[:,1]-1.515)/.075)**4)),0,1)),ao);uv_=np.argwhere(h)[:,::-1].astype(float)/S+.5/S
 c=np.zeros((len(p),3));o=np.zeros((len(p),3));o[:,0]=1;H=np.zeros(len(p));x,y,z=p.T;ax=np.abs(x);X_=RT*np.abs(np.arctan2(x/slim(y),z));rough=np.full(len(p),.6)
 loc=lambda R:((uv_[:,0]-R[0])/(R[2]-R[0]),(uv_[:,1]-R[1])/(R[3]-R[1]))
 gq=lambda cx,cy,rx,ry:np.exp(-((X_-cx)/rx)**2-((y-cy)/ry)**2)
 # skin and ears
-s=k1=='skin';e_=k1=='ear';l_=k1=='lid';n_k=k1=='nose';sl=s|e_|l_|n_k;SKIN=hexl('#d98752')
+s=(k1=='skin')|(k1=='lid');e_=k1=='ear';l_=k1=='lid';n_k=k1=='nose';sl=s|e_|l_|n_k;SKIN=hexl('#d98752')
 sk=np.repeat(SKIN[None],len(p),0)*(1+.05*(noise(p*70)-.5)+.05*(noise(p*230+5)-.5))[:,None]
 sk=mix(sk,hexl('#d5935c'),.50*gq(.02,1.590,.085,.034)+.30*gq(.125,1.545,.030,.030))        # yellower forehead and temples
 sk=mix(sk,hexl('#c58055'),.45*ss(1.420,1.375,y)*ss(-.02,.05,z)*ss(1.285,1.31,y))                          # cooler round the jaw
@@ -75,36 +75,37 @@ smile=seg(X_,y,SMILE,.0034)*ss(1.390,1.410,y);bag=seg(X_,y,[(.040,1.4855),(.060,
 glab=np.exp(-((X_-.0095-.08*np.maximum(0,y-1.565))/.0016)**2)*ss(1.552,1.561,y)*ss(1.598,1.588,y);cleft=np.exp(-(X_/.0026)**2)*np.exp(-((y-1.340)/np.where(y>1.340,.015,.010))**2)
 lines=np.clip(fore*.10+crow*.42+smile*.14+cleft*.20,0,1.2)*(z>.02)*s
 sk=mix(sk,sk*np.array([.66,.42,.36]),lines*.62)
-H+=s*(-lines*.0009-.00030*ss(.60,.86,noise(p*760))+.00024*(noise(p*240)-.5)+fl*.00016)+(n_k+.9*l_)*(.00018*(noise(p*520)-.5)+.00020*(noise(p*200)-.5))+e_*.0002*(noise(p*240)-.5)
+H+=np.where(k1=='lid',.35,1)*s*(-lines*.0009-.00030*ss(.60,.86,noise(p*760))+.00024*(noise(p*240)-.5)+fl*.00016)+n_k*(.00018*(noise(p*520)-.5)+.00020*(noise(p*200)-.5))+e_*.0002*(noise(p*240)-.5)
 sk=mix(sk,hexl('#120d0c'),s*np.maximum(ss(1.520,1.530,y)*ss(.206,.216,X_),ss(1.440,1.450,y)*ss(.345,.365,X_))) # the scalp under hat and hair is dark
 # lips and the inside of the mouth
-RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
+RING=np.full(len(P1),99.);RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
-at_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.maximum(ao,.80*((k1=='skin')*ss(100,112,at_)*ss(1.414,1.402,p[:,1]))) # no shadow from the hair that ends inside the neck
-XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.96),np.where(k1=='skin',np.maximum(np.maximum(shade,.87*np.exp(-((np.hypot((np.abs(XQ)-.0536)/.050,(p[:,1]-1.5265)/.044))**6))),.95*np.exp(-((np.abs(XQ)-.058)/.066)**6-((p[:,1]-1.587)/.030)**6)*(p[:,2]>0)),shade))[:,None]**1.15)
-jl_=.040*ss(.045,.118,np.abs(p[:,0]));sk=sk*(1-np.array([.60,.70,.72])*((k1=='skin')*ss(1.319,1.297,p[:,1]-jl_)*ss(-.02,.03,p[:,2]))[:,None]);sk=sk*(1+np.array([.07,.06,.05])*((k1=='skin')*np.exp(-((p[:,1]-jl_-1.330)/.009)**2)*ss(.0,.05,p[:,2]))[:,None]);sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
+at_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.maximum(ao,.80*(s*ss(100,112,at_)*ss(1.414,1.402,p[:,1]))) # no shadow from the hair that ends inside the neck
+XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*(np.where(s,np.maximum(np.maximum(shade,.87*np.exp(-((np.hypot((np.abs(XQ)-.0536)/.050,(p[:,1]-1.5265)/.044))**6))),.95*np.exp(-((np.abs(XQ)-.058)/.066)**6-((p[:,1]-1.587)/.030)**6)*(p[:,2]>0)),shade))[:,None]**1.15)
+jl_=.040*ss(.045,.118,np.abs(p[:,0]));sk=sk*(1-np.array([.60,.70,.72])*(s*ss(1.319,1.297,p[:,1]-jl_)*ss(-.02,.03,p[:,2]))[:,None]);sk=sk*(1+np.array([.07,.06,.05])*(s*np.exp(-((p[:,1]-jl_-1.330)/.009)**2)*ss(.0,.05,p[:,2]))[:,None]);sk=mix(sk,hexl('#0d0b0c'),s*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
-lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);au_=(loc(R_LID)[0]-.5)*160;lu_=np.abs(au_);hv_=.115+.045*ss(0,45,au_);lash=ss(hv_+.05,hv_-.02,v)*np.where(au_>0,ss(76,60,au_),ss(49,34,-au_))*up_ # a fine soft lash line that fades out before the corners
-lc=mix(sk*np.array([1.03,.99,.97]),hexl('#24130e'),lash*.95);lc=mix(lc,hexl('#c98468'),(~up_)*ss(.12,.03,v)*.30);fo=.45*np.exp(-((v-.50)/.055)**2)*up_+.20*np.exp(-((v-.46)/.06)**2)*(~up_);lc=lc*(1-np.array([.16,.24,.26])*(fo*ss(80,55,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
+lu,lv=loc(R_LID);lh=100/152;up_=lv<lh*.5;v=np.abs(lv/lh*2-1);cu=np.clip((lu-.02)/.96,0,1)*2-1 # v runs from the wet edge out to just past the fold; cu from the inner corner to the outer
+wd_=np.where(up_,.225-.06*ss(.2,-1,cu)-.07*ss(.6,1,cu),.155*ss(.15,1,cu));lash=ss(wd_+.09,wd_-.06,v)*np.where(up_,ss(-1.05,-.70,cu)*.94,.94*ss(.20,.95,cu))
+lc=mix(sk,hexl('#c98a6a'),(~up_)*ss(.30,.05,v)*.35);lc=mix(lc,hexl('#7a3a22'),(~up_)*ss(.16,.02,v)*.55);lc=mix(lc,hexl('#2a130c'),lash);fo=np.where(up_,.58*ss(.80,.35,np.abs(cu)),.18*ss(.70,.30,np.abs(cu)))*np.exp(-((v-.86)/.050)**2);lc=lc*(1-np.array([.24,.36,.38])*fo[:,None]);lk_=l_&(uv_[:,1]>R_LID[1]-.003)&(uv_[:,0]>R_LID[0]-.003)&(uv_[:,0]<R_LID[2]+.003);c[lk_]=lc[lk_];rough[l_]=np.maximum(rough[l_],.60)
 # brows, moustache: fine strands, near black
 b=k1=='tash';uu,vv=loc(R_TASH);sw=uu-.45*(1-np.exp(-vv/.18));s1=noise(np.c_[sw*30,vv*1.8,uu*0]);s2=noise(np.c_[sw*74,vv*2.6,uu*0+9]);sn=.4*s1+.6*s2;hc=mix(np.repeat(hexl('#110c0a')[None],len(p),0),hexl('#3b2f28'),ss(.46,.80,sn))*(.6+.4*np.clip(ao/.75,0,1))[:,None]
 bare=np.clip(1.0*ss(.075,.0,vv)+.75*ss(.09,.0,np.minimum(uu,1-uu)),0,1);hc=mix(hc,SKIN*np.array([.50,.40,.36]),bare*ss(.42,.60,s2)*.8);c[b]=hc[b];H[b]=(sn*.0010)[b];rough[b]=.88 # brows: fine matt hairs combed up and out, thinning at the ends
 # eyes
-b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hypot(dx,dy);IR=(30.5/100)**.7;q_=r_/IR;an=np.arctan2(dy,dx);fib=noise(np.c_[np.cos(an)*7,np.sin(an)*7,q_*1.5])
-ew=mix(np.repeat(hexl('#fbf8f3')[None],len(p),0),hexl('#efd5c8'),ss(.74,1.0,r_)*.6);el_=np.degrees(np.sign(dy)*(np.abs(dy))**(1/.7))*0+100*np.clip(r_,0,1)**(1/.7)*dy/np.maximum(r_,1e-6) # degrees above the middle of the eye
-ew=ew*(1-np.array([.38,.42,.42])*ss(8,38,el_)[:,None])
-ir=mix(np.repeat(hexl('#4a2310')[None],len(p),0),hexl('#ad5c1a'),ss(.05,.95,-dy/IR)*ss(.45,.66,q_)*ss(1.0,.80,q_)*.95);ir=ir*(.93+.14*fib)[:,None];ir=mix(ir,hexl('#1a0b05'),ss(.76,1.0,q_)*.92);ir=mix(ir,hexl('#050303'),ss(.68,.56,q_))
-e=mix(ew,ir,ss(1.05,.95,q_));e=e*(1-.55*ss(.30,1.0,dy/IR)*ss(1.1,.95,q_))[:,None];c[b]=e[b];rough[b]=.05
+b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;an=np.arctan2(dy,dx);q_=(np.hypot(dx,dy)*1.03)**.7;dq=q_*np.sin(an);fib=noise(np.c_[np.cos(an)*7,np.sin(an)*7,q_*1.5]);WH=hexl('#fbf8f3')
+ir=mix(np.repeat(hexl('#4a2310')[None],len(p),0),hexl('#ad5c1a'),ss(.05,.95,-dq)*ss(.45,.66,q_)*ss(1.0,.80,q_)*.95);ir=ir*(.93+.14*fib)[:,None];ir=mix(ir,hexl('#1a0b05'),ss(.76,1.0,q_)*.92);ir=mix(ir,hexl('#050303'),ss(.68,.56,q_))
+e=mix(np.repeat(WH[None],len(p),0),ir,ss(1.05,.95,q_));e=e*(1-.55*ss(.30,1.0,dq)*ss(1.1,.95,q_))[:,None];c[b]=e[b];rough[b]=.05
+b=k1=='white';wv=np.clip((lv-(lh+.05))/(1-lh-.05)/.97,0,1);wu=np.clip((lu-.04)/.92,0,1)*2-1;ew=mix(np.repeat(WH[None],len(p),0),hexl('#eccfc2'),ss(.80,1.0,np.abs(wu))*.55) # the white, with the lid's soft shadow along its top and a lighter one round the rest
+ew=ew*(1-np.array([.50,.57,.58])*np.clip(.95*ss(.32,.02,wv)+.55*ss(.13,.0,1-wv)+.45*ss(.86,1.,np.abs(wu)),0,1)[:,None]);c[b]=ew[b];rough[b]=.05
 # teeth, tongue
 b=k1=='teeth';xe=np.cumsum([.0160,.0138,.0126,.0114,.0104]);xe=np.r_[0,xe];gp_=np.min([np.abs(np.abs(p[:,0])/np.where(p[:,1]<1.3925,.94,1)-e) for e in xe],0);tc=hexl('#f4eee2')*(.72+.28*np.clip(ao/.5,0,1))[:,None]*(1-np.array([.20,.28,.36])*np.exp(-(gp_/.0007)**2)[:,None]);c[b]=tc[b];rough[b]=.30
 b=k1=='tongue';c[b]=(hexl('#a8433f')*(.8+.4*noise(p*300))[:,None])[b];rough[b]=.4
-o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='teeth'),0]=1;o[l_,0]=np.maximum(o[l_,0],.93);o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
+o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='white')|(k1=='teeth'),0]=1;o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
 # height to normal
 Hm=np.zeros((S,S));Hm[h]=H;Hm=spread(Hm,h,2);du=np.linalg.norm(np.roll(pos,-1,1)-np.roll(pos,1,1),axis=2)/2;dv=np.linalg.norm(np.roll(pos,-1,0)-np.roll(pos,1,0),axis=2)/2;in_=h&np.roll(h,1,0)&np.roll(h,-1,0)&np.roll(h,1,1)&np.roll(h,-1,1)&(du>1e-5)&(dv>1e-5)&(du<.006)&(dv<.006)
 gx=np.where(in_,(np.roll(Hm,-1,1)-np.roll(Hm,1,1))/2/np.maximum(du,1e-5),0);gy_=np.where(in_,(np.roll(Hm,-1,0)-np.roll(Hm,1,0))/2/np.maximum(dv,1e-5),0)
 nm_=np.zeros((len(p),3));nm_[:,2]=1;nm_[:,0]=-np.clip(gx[h],-1.1,1.1);nm_[:,1]=np.clip(gy_[h],-1.1,1.1);nm_/=np.linalg.norm(nm_,axis=1,keepdims=True)
-wk=(x<0)*(z>0);fan=sum(ln(yy+sl_*(X_-.0996)+9*np.sign(sl_)*(X_-.0996)**2,.0026,ss(.096,.110,X_)*ss(e0_-.004,e0_-.026,X_)*a_) for yy,sl_,e0_,a_ in((1.5400,.50,.142,.6),(1.5265,.10,.152,.75),(1.5130,-.36,.146,.65)))+.45*seg(X_,y,[(.036,1.4960),(.058,1.4885),(.086,1.4950),(.100,1.5060)],.0030)
+wk=(x<0)*(z>0);fan=sum(ln(yy+sl_*(X_-.0996)+9*np.sign(sl_)*(X_-.0996)**2,.0040,ss(.097,.114,X_)*ss(e0_-.004,e0_-.026,X_)*a_*.6) for yy,sl_,e0_,a_ in((1.5400,.50,.142,.6),(1.5265,.10,.152,.75),(1.5130,-.36,.146,.65)))+.45*seg(X_,y,[(.036,1.4960),(.058,1.4885),(.086,1.4950),(.100,1.5060)],.0030)
 arcs=lambda c0,k:sum(np.exp(-((y-yy-.010*np.cos((X_-c0)*30)+.0012*(noise(np.c_[x*60,y*9,z*0+i])-.5))/.0030)**2)*ss(.112,.080,X_)*a_*.8 for i,(yy,a_) in enumerate(((1.6000,1),(1.6095,1),(1.6185,.8))))
 frown=np.exp(-((np.abs(x)-.0085-.10*np.maximum(0,y-1.565))/.0019)**2)*ss(1.550,1.560,y)*ss(1.602,1.588,y)
 under_=np.exp(-((y-1.3700+13*x**2)/.0024)**2)*ss(.042,.022,X_)*(z>.1);folds=seg(X_,y,[(.050,1.476),(.066,1.462),(.079,1.442),(.085,1.420),(.083,1.402)],.0030)*(z>.05)

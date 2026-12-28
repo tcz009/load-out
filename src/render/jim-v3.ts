@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-0444acf6.glb';
-export const JIM_V3_SHA256 = '0444acf6f554f789e669d36c9eedbc8edfe7a1f8b3d722c7e001387525748fb7';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-921916e2.glb';
+export const JIM_V3_SHA256 = '921916e2c2085ad0dd858ca70dfdc8456148508fbad30c2c886a531b61685c93';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -216,7 +216,9 @@ export class JimV3 {
     this.morph('jawOpen', now.jaw);
     this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
     this.morph('smile', (0.32 + now.wide * 0.3 + now.jaw * 0.2) * (1 - grin));
-    this.morph('blink', Math.max(now.blink, stress.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0) * (1 - wink));
+    const blink = Math.min(1, Math.max(now.blink, stress.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0) * (1 - wink));
+    this.morph('blink', blink);
+    this.morph('blinkArc', 4 * blink * (1 - blink)); // half way down, his lids ride over the ball rather than cutting through it
     this.morph('browUp', now.browRaise * 3 + stress.brow);
     this.studio.crease.value.set(Math.max(0, wink - 0.1) / 0.9, grin, Math.min(1, now.browRaise * 3 + stress.brow));
     this.matchLight();

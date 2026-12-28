@@ -26,7 +26,7 @@ describe('Jim and his eyes', () => {
     model.traverse((o) => { if (o instanceof THREE.Mesh && o.morphTargetDictionary?.lookDown !== undefined) face ??= o; });
     // Where each eye points, seen from his own head.
     const aim = (i: number) => new THREE.Vector3(0, 0, 1).applyQuaternion(eyes[i].quaternion.clone().multiply(rest[i].clone().invert()));
-    let still = 0, quick = 0, widest = 0, last = aim(0);
+    let blinks = 0, still = 0, quick = 0, widest = 0, last = aim(0);
     for (let i = 1; i <= 40 * 60; i += 1) {
       rig.update(STEP, i * STEP); site.updateMatrixWorld(true);
       const left = aim(0), right = aim(1), speed = left.angleTo(last) / STEP;
@@ -34,6 +34,9 @@ describe('Jim and his eyes', () => {
       expect(eyes[0].parent).toBe(head);
       const lid = face!.morphTargetInfluences![face!.morphTargetDictionary!.lookDown];
       expect(lid).toBeCloseTo(Math.asin(-left.y) / 0.35, 4);
+      const shape = (name: string) => face!.morphTargetInfluences![face!.morphTargetDictionary![name]], shut = shape('blink');
+      expect(shape('blinkArc')).toBeCloseTo(4 * shut * (1 - shut), 6); // half way down the lids ride over the ball
+      if (shut > 0.4) blinks += 1;
       if (speed < 0.12) still += 1;
       if (speed > 0.8) quick += 1;
       widest = Math.max(widest, left.angleTo(new THREE.Vector3(0, 0, 1)));
@@ -41,6 +44,7 @@ describe('Jim and his eyes', () => {
     }
     expect(still / 2400).toBeGreaterThan(0.6);
     expect(quick).toBeGreaterThan(20);
+    expect(blinks).toBeGreaterThan(5);
     expect(widest).toBeGreaterThan(0.1);
     expect(widest).toBeLessThan(0.45);
     rig.dispose();
