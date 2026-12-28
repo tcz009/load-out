@@ -112,8 +112,8 @@ export class ToiletScene{
  private get waiting(){return this.units.filter(u=>u.place==='stock'||u.place==='loose');}
  /** The toilet crew take this one: from behind it, with the same stick and lever. */
  async crewDrive(){
-  if(this.auto||!this.driving)return;if(this.state.stage==='pull-out'){this.working.clear();this.finish('out-1');return;}
-  const live=this.onForks??this.target??this.waiting[0]??this.units.find(u=>u.place==='fallen');if(!live)return;const home=homeFor(live.unit),p=this.motion.pose,near=!this.motion.carrying&&live.place==='stock'&&Math.hypot(p.x-home.x,p.z-home.z)<.8&&Math.abs(turned(p.heading))<.3;
+  if(this.auto||!this.driving)return;if(this.state.stage==='pull-out'){if(!this.working.has('out-1')){this.working.add('out-1');void this.leave();}return;}
+  const live=this.onForks??this.target??this.waiting[0];if(!live)return;const home=homeFor(live.unit),p=this.motion.pose,near=!this.motion.carrying&&live.place==='stock'&&Math.hypot(p.x-home.x,p.z-home.z)<.8&&Math.abs(turned(p.heading))<.3;
   const go=()=>{const mark=markFor(this.state,live.unit,live.unit.mark);if(!mark)return;const next=this.units.find(u=>u!==live&&u.place==='stock');this.auto={live,assist:new ForkliftAssist(trip(live.unit,mark.mark,next?.unit))};};
   if(near){go();return;}
   await this.dip('Back to the delivery for this one',()=>{this.motion.carrying=false;this.motion.pose={...home};this.sway=STILL;live.place='stock';live.at={...live.unit.stock,y:0};this.leanUnit(live,0,0);this.showUnit(live);this.target=live;});go();
@@ -200,7 +200,9 @@ export class ToiletScene{
  private machineBlock():Block{const p=this.motion.pose,x=p.x+Math.sin(p.heading)*.75,z=p.z+Math.cos(p.heading)*.75,s=Math.abs(Math.sin(p.heading)),c=Math.abs(Math.cos(p.heading)),hx=.75*c+1.95*s+.4,hz=.75*s+1.95*c+.4;return {x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz};}
  private unitBlocks(skip:Live|null,room=.4):Block[]{return this.units.filter(u=>u!==skip&&u.place!=='forks').map(u=>{const hx=HALF[u.unit.kind]+room,hz=DEEP[u.unit.kind]+room;return {x0:u.at.x-hx,x1:u.at.x+hx,z0:u.at.z-hz,z1:u.at.z+hz};});}
  /** Through the gate: the toilet crew go, site crew come on. */
- private async leave(){this.fork.stop(true);await this.dip('Toilet crew away. Site crew on.',()=>this.finish('out-1'));}
+ private async leave(){this.fork.stop(true);await this.dip('Toilet crew away. Site crew on.',()=>{
+   // Whatever was still being shuffled is square by the time they have gone.
+   this.chores.length=0;for(const a of this.mates){this.busy.delete(a);this.loaded.delete(a);}for(const u of this.units){const m=this.plan.units.find(x=>x.id===(this.state.at[u.unit.id]??u.unit.id))!;u.place='mark';u.at={...m.mark,y:0};this.leanUnit(u,0,0);this.showUnit(u);}this.finish('out-1');});}
  private async dip(text:string,middle:()=>void){this.dipping=true;this.dipper.textContent=text;this.dipper.classList.add('on');await new Promise(r=>setTimeout(r,620));if(this.dead)return;middle();this.framed=false;await new Promise(r=>setTimeout(r,680));this.dipper.classList.remove('on');this.dipping=false;}
  // ---- site crew -------------------------------------------------------------
  get claimed():string[]{return [...this.working];}
