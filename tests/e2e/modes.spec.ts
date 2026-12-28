@@ -57,14 +57,17 @@ test.describe('modes and progression through the UI', () => {
     expect(stored[dateKey].stars).toBeGreaterThan(0);
   });
 
-  test('Truck Tetris refills the queue, scores and finishes on demand', async ({ page }) => {
+  test('Load of Blocks refills the queue, scores and finishes on demand', async ({ page }) => {
     await boot(page);
+    const opening = page.waitForResponse((r) => /\/audio\/packs\/gaffer\/crew\/gaffer\.blocks\.(start|cheeky)\.mp3/.test(r.url()));
     await startViaMode(page, 'tetris');
     await page.locator('[data-action="confirm-tetris"]').click();
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
     await page.waitForTimeout(800);
     let state = await debugState(page);
     expect(state.isTetris).toBe(true);
+    expect((await opening).ok()).toBe(true);
+    await expect(page.locator('#gaffer-text')).toContainText('Load of Blocks');
     expect(state.play.queue).toHaveLength(3);
     for (let i = 0; i < 4; i += 1) {
       await page.keyboard.press('h');

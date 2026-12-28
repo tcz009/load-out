@@ -2427,7 +2427,10 @@ export class LoadOutApp {
     this.updateHudStatic();
     this.startAmbience(session.level.location, locationDef(session.level.location).weather);
     this.startTruckAudio(session.level.vehicleId);
-    if (!restored) this.requestCues(['shift.start'], { contentFallback: true });
+    if (!restored) {
+      const cheeky = !this.save.settings.familyFriendly && Math.random() < 0.5;
+      this.requestCues([cheeky ? 'gaffer.blocks.cheeky' : 'gaffer.blocks.start'], { contentFallback: true });
+    }
     this.afterStateChange({ resetChips: true });
   }
 
