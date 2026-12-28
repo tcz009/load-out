@@ -19,7 +19,7 @@ const key=(act:'clear'|'set',i:Item)=>act+':'+i.id;
 export const itemKey=key;
 /** Every front line item of the shift with its key, old act first. */
 export const itemsOf=(p:ShiftPlan)=>[...p.clear.map(i=>({key:key('clear',i),act:'clear' as const,item:i})),...p.set.map(i=>({key:key('set',i),act:'set' as const,item:i}))];
-export const START={x:2.9,z:.4} as const;
+export const START={x:.1,z:-.5} as const;
 export function beginShift(s:Pick<ChangeSave,'stars'|'tips'>,id:1|2|3):ChangeSave{
  const p=SHIFTS[id-1],items:Record<string,ItemNow>={},risers:Record<string,RiserNow>={};
  for(const {key:k,act,item:i} of itemsOf(p))items[k]=act==='clear'?{at:'stage',lead:i.socket,x:i.x,z:i.z,miss:0}:{at:'wait',lead:null,x:i.from!.x,z:i.from!.z,miss:0};
@@ -51,7 +51,7 @@ export function targets(s:ChangeSave):Target[]{
  const p=shiftOf(s),out:Target[]=[],hold=s.hold,add=(thing:string,q:{x:number;z:number},y:number,verb:string,label:string,reach=REACH,stand?:{x:number;z:number})=>out.push({thing,x:q.x,z:q.z,y,reach,verb,label,...stand?{stand}:{}});
  if(hold){
   if(hold.kind==='item'){const i=itemsOf(p).find(o=>o.key===hold.id)!;if(i.act==='clear'){const c=CASES.find(q=>q.kind===i.item.kind)!;add('case:'+c.kind,c,.7,'CASE IT',c.name,1.15);}else add('mark:'+i.item.id,i.item,.02,'PUT DOWN',i.item.name+' tape',1);}
-  if(hold.kind==='lead')add('box',BOX,.5,'PLUG IN','stage box',1.15);
+  if(hold.kind==='lead')add('box',BOX,.5,'PLUG IN','stage box',1.25);
   if(hold.kind==='steps')hold.id==='old'?add('steps-away',STEPS_AWAY,.02,'PUT DOWN','steps bay',1.2):add('steps-mark',stepsSpot(s.risers[stepsRiser(s)!.id],stepsRiser(s)!),.02,'PUT DOWN','riser side',1.25);
   if(hold.kind==='skirt'){const [id,end]=hold.id.split(':'),r=p.risersOn.find(q=>q.id===id)!;add('skirt:'+id+':'+(1-Number(end)),skirtEnd(s.risers[id],r,1-Number(end)),.95,'FIX IT','far end of the skirt',1);}
   if(hold.kind==='piece'){const c=KIT_CASES.find(q=>q.id===PIECES.find(o=>o.id===hold.id)!.home)!;add('kitcase:'+c.id,c,.7,'CASE IT',c.name,1.15);}

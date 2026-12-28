@@ -25,13 +25,27 @@ class Lead{
  hide(){this.mesh.visible=false;}
  dispose(){this.mesh.geometry.dispose();(this.mesh.material as T.Material).dispose();this.mesh.removeFromParent();}
 }
+/** Four castors a deck, each its own swivel, wheel and brake, drawn three pieces a riser. */
+class Castors{
+ private spots:T.Vector3[]=[];private parts:T.InstancedMesh[]=[];private off:T.Vector3[]=[];private down:number[]=[];private m=new T.Matrix4();private b=new T.Matrix4();private q=new T.Quaternion();
+ constructor(stock:Stock,rows:readonly number[],into:T.Object3D){
+  const ends=['BL','BR','FL','FR'];for(const z of rows)for(const e of ends){const l=stock.art.riser.getObjectByName('Leg_'+e)!.position,c=stock.art.riser.getObjectByName('Castor_'+e)!.position;this.spots.push(V(l.x+c.x,l.y+c.y,l.z+c.z+z));this.down.push(1);}
+  for(const k of ['Castor','Wheel','Brake']){const p=stock.part('riser',k+'_FL'),i=new T.InstancedMesh(p.geometry,p.material as T.Material,this.spots.length);i.castShadow=true;i.frustumCulled=false;into.add(i);this.parts.push(i);this.off.push(k==='Castor'?V():p.position.clone());}
+ }
+ /** `heading` and `yaw`: the way it is pushed and the way its art faces. */
+ set(dt:number,yaw:number,heading:number,castor:number,roll:number,brakes:readonly boolean[]){
+  this.spots.forEach((s,i)=>{const w=at({x:0,z:0,heading:yaw},s.x,s.z),l=at({x:0,z:0,heading:-heading},w.x,w.z),on=brakes[(l.z<0?0:2)+(l.x<0?1:0)];this.down[i]+=((on?1:0)-this.down[i])*ease(dt,14);
+   this.b.makeRotationY(heading+castor-yaw+Math.PI).setPosition(s);this.parts[0].setMatrixAt(i,this.b);
+   for(const k of [1,2]){this.q.setFromAxisAngle(X,k===1?roll/.075:-.5*(1-this.down[i]));this.m.compose(this.off[k],this.q,ONE).premultiply(this.b);this.parts[k].setMatrixAt(i,this.m);}});for(const p of this.parts)p.instanceMatrix.needsUpdate=true;
+ }
+ dispose(){for(const p of this.parts)p.dispose();}
+}
+const X=V(1,0,0),ONE=V(1,1,1);
 class RiserView{
- readonly root=new T.Group();private castors:T.Object3D[]=[];private wheels:T.Object3D[]=[];private brakes:T.Object3D[]=[];private skirt:T.Mesh|null=null;private made=-1;
+ readonly root=new T.Group();private castors:Castors|null=null;private skirt:T.Mesh|null=null;private turned=0;private rolled=0;
  constructor(readonly plan:RiserPlan,stock:Stock,parent:T.Object3D){
-  const still=new T.Group(),h=DECK.h,two=plan.body.hx>1;this.root.add(still);
-  if(plan.load!=='cart')for(const z of two?[-DECK.d/2,DECK.d/2]:[0]){
-   still.add(stock.put('riser',0,h-.372,z,0,DECK.w/2,1,DECK.d/2));
-   for(const x of [-1,1])for(const e of [-1,1]){const lx=x*(DECK.w/2-.14),lz=z+e*(DECK.d/2-.12);addBox(still,[.05,h-.5,.05],[lx,(h-.5)/2+.16,lz],'#aeb6bd',{metal:.7,rough:.35});const c=new T.Group();c.position.set(lx,0,lz);addBox(c,[.09,.05,.07],[0,.15,0],'#3b434b',{metal:.6});const wheel=new T.Mesh(new T.CylinderGeometry(.065,.065,.04,16).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color:0xb2352c,roughness:.6}));wheel.position.set(0,.065,-.035);c.add(wheel);const b=addBox(c,[.07,.02,.09],[0,.14,.06],'#ffce49');this.castors.push(c);this.wheels.push(wheel);this.brakes.push(b);this.root.add(c);}}
+  const still=new T.Group(),h=DECK.h,rows=plan.body.hx>1?[-DECK.d/2,DECK.d/2]:[0];this.root.add(still);
+  if(plan.load!=='cart'){for(const z of rows){const g=stock.art.riser.clone(true);for(const o of [...['BL','BR','FL','FR'].map(e=>g.getObjectByName('Castor_'+e)!)])o.removeFromParent();g.position.z=z;g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});still.add(g);}this.castors=new Castors(stock,rows,this.root);}
   // ---- what it carries, dressed before it ever moves
   const put=(...a:Parameters<Stock['put']>)=>still.add(stock.put(...a));
   if(plan.id==='old')void 0;
@@ -42,17 +56,14 @@ class RiserView{
  }
  sync(dt:number,s:ChangeSave,pose:RiserPose|null){
   const n=s.risers[this.plan.id],yaw=n.heading+this.plan.turn;this.root.position.set(n.x,0,n.z);this.root.rotation.y=yaw;
-  if(pose)for(const [i,c] of this.castors.entries()){c.rotation.y=n.heading+pose.castor-yaw;this.wheels[i].rotation.x=pose.roll/.065;}
-  // The save counts brakes as the riser is pushed; find the one nearest each castor.
-  this.brakes.forEach((b,i)=>{const c=this.castors[i].position,q=at({x:0,z:0,heading:yaw},c.x,c.z),l=at({x:0,z:0,heading:-n.heading},q.x,q.z),on=n.brakes[(l.z<0?0:2)+(l.x<0?1:0)],want=on?.5:-.25;b.rotation.x+=(want-b.rotation.x)*ease(dt,14);});
-  void this.made;
+  if(pose){this.turned=pose.castor;this.rolled=pose.roll;}this.castors?.set(dt,yaw,n.heading,this.turned,this.rolled,n.brakes);
  }
  /** Cloth along the crowd side, from the end already fixed to wherever the other end is held. */
  cloth(s:ChangeSave,hand:T.Vector3|null){
   const k=this.skirt;if(!k)return;const n=s.risers[this.plan.id];k.visible=n.skirt>0;if(!k.visible)return;const w=this.plan.body.hz*2,z=this.plan.body.hx+.02,h=DECK.h-.06;if(n.skirt===2){k.position.set(0,h/2+.03,z);k.scale.set(w,h,1);k.rotation.set(0,0,0);return;}
   const first=s.hold?.id.endsWith(':1')?-1:1,l=hand?this.root.worldToLocal(hand.clone()):V(first*w/2,h,z),x0=first*w/2,x1=Math.max(-w/2,Math.min(w/2,l.x)),wide=Math.max(.12,Math.abs(x1-x0));k.scale.set(wide,h,1);k.position.set((x0+x1)/2,h/2+.03,z);
  }
- dispose(){this.skirt?.geometry.dispose();(this.skirt?.material as T.Material|undefined)?.dispose();this.root.traverse(o=>{if(o instanceof T.Mesh&&o.name==='Welded scenery'){o.geometry.dispose();(o.material as T.Material).dispose();}});this.root.removeFromParent();}
+ dispose(){this.castors?.dispose();this.skirt?.geometry.dispose();(this.skirt?.material as T.Material|undefined)?.dispose();this.root.traverse(o=>{if(o instanceof T.Mesh&&o.name==='Welded scenery'){o.geometry.dispose();(o.material as T.Material).dispose();}});this.root.removeFromParent();}
 }
 export class ChangeProps{
  readonly root=new T.Group();private loose=new Map<string,Loose>();private leads=new Map<string,Lead>();private risers=new Map<string,RiserView>();private fresh=true;
@@ -63,7 +74,7 @@ export class ChangeProps{
   for(const {key,item:i} of itemsOf(p)){const parts=i.kind==='keys'?[k.put('keystand',0,0,0),k.put('keys',0,.86,0)]:[k.put(i.kind,0,0,0)];this.thing(key,'case:'+i.kind,...parts);this.leads.set(key,new Lead(this.root,key.startsWith('clear')?0x3d4650:0x24282e,.22+(key.length%3)*.12));}
   for(const r of allRisers(p))this.risers.set(r.id,new RiserView(r,k,this.root));
   if(p.risersOff.length)for(const q of PIECES)this.thing('piece:'+q.id,'kitcase:'+q.home,k.put(q.id,0,0,0));
-  const steps=()=>{const g=new T.Group();for(let i=0;i<4;i++){addBox(g,[STEPS.w*2,.04,.24],[0,.9-(i+1)*.18+.0,-STEPS.out+.13+i*.24],'#7c868e',{metal:.6,rough:.4});addBox(g,[STEPS.w*2,.012,.03],[0,.9-(i+1)*.18+.025,-STEPS.out+.24+i*.24],'#35d96b');}for(const x of [-1,1]){const rail=addBox(g,[.04,.04,1.2],[x*(STEPS.w-.02),1.42,0],'#aeb6bd',{metal:.7,rough:.35});rail.rotation.x=.64;for(const z of [-.42,.42])addBox(g,[.04,1.05,.04],[x*(STEPS.w-.02),z<0?1.25:.62,z],'#aeb6bd',{metal:.7,rough:.35});const str=addBox(g,[.03,.12,1.2],[x*(STEPS.w-.02),.44,0],'#5a646c',{metal:.6});str.rotation.x=.64;}return welded(g);};
+  const steps=()=>k.put('steps',0,0,0);
   if(s.steps!=='none')this.thing('steps','',steps());if(s.oldSteps!=='none')this.thing('oldsteps','',steps());
  }
  /** Where a thing is drawn just now. */

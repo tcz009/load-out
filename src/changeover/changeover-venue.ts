@@ -6,7 +6,7 @@ import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-pl
 import {audienceMesh,type AudiencePosition} from '../render/event-scenery';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,actName,allRisers,type ShiftPlan,type SocketId} from './changeover-plan';
+import {BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,actName,type ShiftPlan,type SocketId} from './changeover-plan';
 import {at} from '../plant/forklift-motion';
 /** The festival stage from the crew's side: deck, wing, front of house and the
  * crowd. Approved kit art only; every footprint comes from changeover-plan. */
@@ -19,7 +19,7 @@ const URLS={
  mic:band('band-boom-mic'),wedge:band('band-wedge'),pedals:band('band-pedalboard'),keys:band('band-keyboard'),keystand:band('band-keyboard-stand'),throne:band('band-drum-throne'),kit:band('band-drumkit'),guitar:band('band-guitar'),combo:band('band-guitar-combo'),bass:band('band-bass-stack'),
  kick:band('band-kick'),'floor-tom':band('band-floor-tom'),'rack-tom':band('band-rack-tom'),snare:band('band-snare'),'hi-hat':band('band-hi-hat'),crash:band('band-crash'),
  'case-mic':band('band-mic-case'),'case-pedals':band('band-pedal-case'),'case-wedge':band('band-wedge-case'),'case-drum':band('band-drum-case'),'case-tom':band('band-tom-case'),'case-cymbal':band('band-cymbal-case'),
- riser:band('band-drum-riser'),
+ riser:band('stage-rolling-riser'),steps:band('stage-riser-steps'),tape:band('stage-marking-tape'),board:band('stage-running-order-board'),
 } as const;
 export type ArtId=keyof typeof URLS;export type ChangeArt=Record<ArtId,T.Group>;
 /** Approved models only: one missing model stops the job, and nothing is faked. */
@@ -34,6 +34,8 @@ export class Stock{
   let g=this.made.get(id);if(!g){const a=this.art[id],b=new T.Box3().setFromObject(a),c=b.getCenter(V()),o=new T.Group();a.position.sub(V(c.x,b.min.y,c.z));o.add(a);compactPlantProp(o,true);o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});g=o;this.made.set(id,g);}
   return g.clone(true);
  }
+ /** One named part of a model, on its own origin. */
+ part(id:ArtId,name:string){const o=this.art[id].getObjectByName(name);if(!(o instanceof T.Mesh))throw Error(name+' not found in the approved '+id+' model');return o;}
  put(id:ArtId,x:number,y:number,z:number,yaw=0,sx=1,sy=1,sz=1){const g=this.take(id);g.position.set(x,y,z);g.rotation.y=yaw;g.scale.set(sx,sy,sz);return g;}
  dispose(){for(const g of this.made.values())disposePlantTree(g);for(const g of Object.values(this.art))disposePlantTree(g);}
 }
@@ -84,6 +86,9 @@ export class ChangeVenue{
   this.root.add(still);weldStatic([still],this.root);
  }
  private tape(g:T.Object3D,x:number,z:number,w:number,d:number,color:string,yaw=0){const m=addBox(g as T.Group,[w,.006,d],[x,.006,z],color);m.rotation.y=yaw;m.castShadow=false;m.receiveShadow=true;return m;}
+ /** A taped mark from the kit, green for the next act. */
+ private green:T.MeshStandardMaterial|null=null;
+ private mark(name:string,x:number,z:number,yaw:number,size:number){const from=this.stock.part('tape',name);if(!this.green){this.green=(from.material as T.MeshStandardMaterial).clone();this.green.color.set(TAPE_GREEN);}const m=new T.Mesh(from.geometry,this.green);m.position.set(x,.004,z);m.rotation.y=yaw;m.scale.set(size,1,size);m.receiveShadow=true;return m;}
  /** A case that opens: the lid is the top of the supplied model, hinged at its back edge. */
  private lidded(id:ArtId,name:string,x:number,z:number,yaw:number){
   const g=this.stock.put(id,x,0,z,yaw),b=new T.Box3().setFromObject(this.stock.take(id)),h=b.max.y,cut=h*.68,hinge=new T.Group();hinge.position.set(0,cut,b.min.z);
@@ -102,14 +107,14 @@ export class ChangeVenue{
   const still=new T.Group();for(const b of s.blocks){const n=b.kind==='low'?1:b.kind==='case'?2:3,h=b.kind==='tall'?.34:.472;for(let i=0;i<n;i++)still.add(this.stock.put(b.kind==='tall'?'trunk':'flight',b.x,i*h,b.z,b.yaw??0));}
   if(s.mc)still.add(this.stock.put('mic',MC.x,0,MC.z,0));
   // ---- tape: green for the next act, yellow for the bay the old riser goes to
-  const tape=new T.Group();for(const r of [...s.risersOn,...s.prop?[s.prop]:[]])for(const sx of [-1,1])for(const sz of [-1,1]){const len=.34,c=at(r.to,sx*(r.body.hx+.05),sz*(r.body.hz+.05)),along=at(r.to,sx*(r.body.hx+.05),sz*(r.body.hz+.05-len/2)),across=at(r.to,sx*(r.body.hx+.05-len/2),sz*(r.body.hz+.05));void c;this.tape(tape,along.x,along.z,.06,len,TAPE_GREEN,r.to.heading);this.tape(tape,across.x,across.z,len,.06,TAPE_GREEN,r.to.heading);}
-  for(const i of s.set)for(const a of [Math.PI/4,-Math.PI/4])this.tape(tape,i.x,i.z,.3,.045,TAPE_GREEN,a);
+  const tape=new T.Group();for(const r of [...s.risersOn,...s.prop?[s.prop]:[]])for(const [i,[sx,sz]] of ([[1,1],[1,-1],[-1,-1],[-1,1]] as const).entries()){const c=at(r.to,sx*(r.body.hx+.05),sz*(r.body.hz+.05));tape.add(this.mark('Mark_Corner',c.x,c.z,r.to.heading+Math.PI+i*Math.PI/2,2));}
+  for(const i of s.set)tape.add(this.mark('Mark_Cross',i.x,i.z,Math.PI/4,2.2));
   if(s.risersOff.length){const b=s.risersOff[0].body,hx=b.hz+.25,z0=BAY.z-b.hx-.98-.2,z1=BAY.z+b.hx+.25;for(const z of [z0,z1])this.tape(tape,BAY.x,z,hx*2,.08,BAY_YELLOW);for(const x of [-1,1])this.tape(tape,BAY.x+x*hx,(z0+z1)/2,.08,z1-z0,BAY_YELLOW);}
   // The running order: fictional acts, the times from the plan.
   const sheet=canvasTexture(420,594,c=>{c.fillStyle='#fbfaf4';c.fillRect(0,0,420,594);c.fillStyle='#17191d';c.font='800 34px system-ui';c.fillText('RUNNING ORDER',26,58);c.font='600 22px system-ui';let y=110;for(const [t,n,f] of [[s.board.start,actName(s.off)+' off',0],['',s.board.minutes+' min changeover',1],[s.board.end,actName(s.on)+' on',0],['','Riser '+s.board.riser,1]] as const){c.fillStyle=f?'#ffe27a':'#e9ecef';c.fillRect(20,y-28,380,62);c.fillStyle='#17191d';c.fillText(t,30,y+10);c.fillText(n,t?112:30,y+10);y+=82;}});this.textures.push(sheet);
-  const board=new T.Mesh(new T.PlaneGeometry(.42,.6),new T.MeshStandardMaterial({map:sheet,roughness:.9}));board.position.set(7.17,1.5,1.75);board.rotation.y=Math.PI/2;this.set.add(board);
+  const rest=s.blocks[0],board=this.stock.art.board.clone(true);board.traverse(o=>{if(o instanceof T.Mesh&&(o.material as T.Material).name==='BoardFace')o.material=new T.MeshStandardMaterial({map:sheet,roughness:.9});});board.position.set(rest.x-.35,BLOCK_SIZE[rest.kind].h,rest.z-.1);board.rotation.y=-2.4;board.scale.setScalar(1.25);this.set.add(board);
   this.set.add(still,tape);weldStatic([still,tape],this.set);
-  this.mood=MOODS[s.id];const top=new T.Color(this.mood.top),low=new T.Color(this.mood.low),c=new T.Color(),g=this.sky.geometry,p=g.attributes.position,k=g.attributes.color as T.BufferAttribute;for(let i=0;i<p.count;i++){c.copy(low).lerp(top,clamp(p.getY(i)/50,0,1)**.65);k.setXYZ(i,c.r,c.g,c.b);}k.needsUpdate=true;(this.scene.fog as T.Fog).color.copy(low);this.scene.background=low;this.sun.color.set(this.mood.sun);this.light(0);void allRisers;void BLOCK_SIZE;
+  this.mood=MOODS[s.id];const top=new T.Color(this.mood.top),low=new T.Color(this.mood.low),c=new T.Color(),g=this.sky.geometry,p=g.attributes.position,k=g.attributes.color as T.BufferAttribute;for(let i=0;i<p.count;i++){c.copy(low).lerp(top,clamp(p.getY(i)/50,0,1)**.65);k.setXYZ(i,c.r,c.g,c.b);}k.needsUpdate=true;(this.scene.fog as T.Fog).color.copy(low);this.scene.background=low;this.sun.color.set(this.mood.sun);this.light(0);
  }
  /** Which sockets are in use, and which one is being called. */
  sockets(used:ReadonlySet<SocketId>,call:SocketId|null,time:number){for(const [id,p] of this.plugs){p.visible=used.has(id)||id==='M1';this.leds.get(id)!.color.set(id===call&&Math.sin(time*7)>0?0xffe14d:p.visible?0x35ff7a:0x2a3038);}}

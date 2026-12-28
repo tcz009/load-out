@@ -73,7 +73,7 @@ export class ChangeoverShift{
  private hear(id:string,volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  const s=this.save;this.me=new StageWalk(s.me);this.mate=new StageWalk({x:8.4,z:.3});this.mateFor='';this.motion=null;this.pending=null;this.assist=null;this.assistOn=false;this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;
+  const s=this.save;this.me=new StageWalk(s.me);this.mate=new StageWalk({x:8.4,z:.3});this.mateFor='';this.motion=null;this.pending=null;this.assist=null;this.assistOn=false;this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;
   this.venue.layout(this.plan);this.props.layout(s);this.cast.strike();this.showing=s.phase==='strip'||s.phase==='result'?60:-1;if(this.showing>=0)this.cast.layout(s,this.plan);this.pick=s.shift;this.refresh();this.hud();
  }
  private refresh(){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=walkable(this.solids);}
@@ -167,7 +167,7 @@ export class ChangeoverShift{
   if(r){const n=s.risers[r.id];if(n.step==='locked')return !n.brakes[0]&&!n.brakes[1]?'Hold on. The far brakes are coming off.':'Front line is clear. Take the brakes off the '+r.name+'.';if(n.step==='braking')return 'Brakes on, all four.';
    const m=riserMiss(r,this.motion?.pose??n);if(m.inside)return r.bay?'In the bay. Stop it there and put the brakes on.':m.off<.07&&m.yaw<.035?'Dead on. Stop it there and put the brakes on.':'On the marks. Ease it square, then brakes on.';
    return r.bay?'Push it through into the wing and park it in the yellow bay.':m.off<1.6?'Nearly there. Creep, and try VIEW from above.':'Bring the '+r.name+' on to the green marks.';}
-  if(s.phase==='clear')return this.showing<0&&s.tally.time<6?'Front line first: touch the mics, wedge and pedals.':'Unplug it, then carry it to its case.';if(s.phase==='on')return targets(s)[0]?.thing.startsWith('skirt')?'Brakes are on. Fit the black skirt along the front.':'Bring the steps back to the riser.';
+  if(s.phase==='clear')return this.showing<0&&s.tally.time<6?'Front line first. Tap a mic to unplug it.':'Unplug it, then carry it to its case.';if(s.phase==='on')return targets(s)[0]?.thing.startsWith('skirt')?'Brakes are on. Fit the black skirt along the front.':'Bring the steps back to the riser.';
   if(s.phase==='set')return 'Set and plug the front line from the green crosses.';const c=calling(s);if(c)return 'Line check: “'+socketName(c.socket)+', please.” Tap the '+c.name+'.';if(s.phase==='stand')return 'Everyone clear. Get into the wing.';if(s.phase==='strip')return 'They are on. Strip the old riser into its cases.';return '';
  }
  private readout(){
@@ -195,8 +195,9 @@ export class ChangeoverShift{
    if(this.viewMode==='side'){const e=at(m.pose,-(r.body.hx+(tall?3.2:2.7)*look.zoom),-r.body.hz*.4),t=at(m.pose,0,r.body.hz+.5);return {eye:V(e.x,2.1+look.pitch,e.z),target:V(t.x,.3,t.z),fov:tall?66:54};}
    const d=(tall?5.6:4.9)*look.zoom+r.body.hz-1,h=yaw+Math.PI+look.yaw+.22,e=clamp(.62+look.pitch,.1,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.5,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.5,.3,f.z+Math.cos(yaw)*1.5),fov:tall?62:52};}
   // On foot: out towards the crowd on stage, back towards the stage from the wing, and in line with a riser about to go.
-  const wing=this.me.x>7,face=r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);
-  if(this.viewMode==='high')return {eye:V(f.x-Math.sin(yaw)*2.2,(tall?9.5:7.4)*look.zoom,f.z-Math.cos(yaw)*2.2),target:V(f.x+Math.sin(yaw)*.8,0,f.z+Math.cos(yaw)*.8),fov:50};
+  const next=this.nearest(),far=next?Math.hypot(next.x-this.me.x,next.z-this.me.z):0;if(next&&far>1.5)this.sight=Math.atan2(next.x-this.me.x,next.z-this.me.z);
+  const wing=this.me.x>7,face=this.sight!==null?this.sight:r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);
+  if(this.viewMode==='high'){const u=next?Math.min(far,7):0,mx=f.x+Math.sin(yaw)*u*.5,mz=f.z+Math.cos(yaw)*u*.5;return {eye:V(mx-Math.sin(yaw)*1.6,((tall?10:7.8)+u*(tall?.55:.9))*look.zoom,mz-Math.cos(yaw)*1.6),target:V(mx,0,mz),fov:52};}
   const low=this.viewMode==='side',d=(tall?4.5:3.9)*look.zoom*(low?.72:1),h=yaw+Math.PI+look.yaw+(low?.5:0),e=clamp((low?.2:.42)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.35,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.3,.75,f.z+Math.cos(yaw)*1.3),fov:tall?62:52};
  }
  private frame(dt:number){
@@ -206,7 +207,7 @@ export class ChangeoverShift{
  private pointer(){
   const s=this.save,r=activeRiser(s),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||this.atBox){this.way.hide();return;}
   if(this.motion&&r){const m=riserMiss(r,this.motion.pose);if(m.inside)this.way.hide();else this.way.show(r.to,(r.bay?'Bay · ':'Marks · ')+m.off.toFixed(1)+' m',this.camera,w,h);return;}
-  const list=targets(s);if(!list.length||this.ready()){this.way.hide();return;}const t=list.reduce((a,b)=>Math.hypot(a.x-this.me.x,a.z-this.me.z)<=Math.hypot(b.x-this.me.x,b.z-this.me.z)?a:b);this.way.show(t,t.label[0].toUpperCase()+t.label.slice(1)+' · '+Math.max(1,Math.round(Math.hypot(t.x-this.me.x,t.z-this.me.z)))+' m',this.camera,w,h);
+  const t=this.nearest();if(!t||this.ready()){this.way.hide();return;}this.way.show(t,t.label[0].toUpperCase()+t.label.slice(1)+' · '+Math.max(1,Math.round(Math.hypot(t.x-this.me.x,t.z-this.me.z)))+' m',this.camera,w,h);
  }
  /** Light up what is wanted next, and show where a carried thing would land. */
  private hints(){
@@ -223,6 +224,8 @@ export class ChangeoverShift{
   else{const t=this.ready(),low=t?.thing.startsWith('brake')?.8:0;this.crouch+=(low-this.crouch)*Math.min(1,dt*6);this.cast.hold(a,hands,s.hold?.06:this.crouch,this.grip);const n=r&&s.risers[r.id],kneel=n&&!this.mate.busy&&this.mateFor.startsWith('b')?.85:0;this.mateLow+=(kneel-this.mateLow)*Math.min(1,dt*6);this.cast.hold(b,null,this.mateLow);}
   this.wrist.set(h.x,.9,h.z);this.cast.cue(dt,this.showing>=0&&this.showing<4);
  }
+ /** The nearest thing wanted now: the camera swings gently round to it. */
+ private nearest(){const l=targets(this.save);return l.length?l.reduce((a,b)=>Math.hypot(a.x-this.me.x,a.z-this.me.z)<=Math.hypot(b.x-this.me.x,b.z-this.me.z)?a:b):null;}private sight:number|null=null;
  private crouch=0;private mateLow=0;
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}

@@ -3459,7 +3459,7 @@ export class LoadOutApp {
         void this.openAdvancedContracts('production',dataset.contract);return;
       case 'open-changeover':
         void this.openChangeover();
-        break;
+        return;
       case 'open-lamp-focus':
         void this.openLampFocus();
         return;

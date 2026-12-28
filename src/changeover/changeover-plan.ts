@@ -51,7 +51,7 @@ const SQUARE={hx:DECK.w/2,hz:DECK.w/2},SINGLE={hx:DECK.d/2,hz:DECK.w/2},deck=DEC
 export const CART={hx:.5,hz:1.7} as const;
 export const RISER_TOP:Record<Load,number>={drums:2.5,keys:2.1,cart:2.2};
 /** Steps with a handrail. `out` is how far they stand out from the riser. */
-export const STEPS={w:.53,out:.49,h:1.86} as const;
+export const STEPS={w:.55,out:.49,h:1.86} as const;
 const on=(id:string,load:Load,name:string,x:number,z:number,queue:number,steps:'near'|'far'|undefined,route:readonly (readonly [number,number])[],size:{hx:number;hz:number}=load==='keys'?SINGLE:SQUARE):RiserPlan=>({id,load,name,from:{x:queue,z:2.3,heading:-HALF},to:{x,z,heading:-HALF},bay:false,turn:HALF,body:{...size,top:RISER_TOP[load]},route:[...route.map(([a,b])=>({x:a,z:b,heading:-HALF})),{x,z,heading:-HALF}],...steps?{steps}:{},...load==='cart'?{}:{skirt:true}});
 /** Side of stage, clear of the way on. The owner's rule: parked here, stripped once the next act has started. */
 export const BAY:Spot={x:13,z:-2.75,heading:HALF};
