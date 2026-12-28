@@ -813,9 +813,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.terry` — Terry, site crew
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/terry-e3f14b48.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
-- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.24 MB
-- **Goes to:** replace `public/assets/models/crew/terry-e3f14b48.glb` or add the new file at the path in the register
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/terry-3a644291.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/terry-3a644291.glb` or add the new file at the path in the register
 - **Why:** Site crew person with bones and a talking face, worn over the plain working figure.
 - **Art brief:** Site crew person with bones and a talking face, worn over the plain working figure.
 - **Notes:** If it does not load, the plain figure stays.

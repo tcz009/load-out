@@ -13,9 +13,10 @@ const dressed = () => { const crew = makeMojoCrew('crew', 1), actor = crew.actor
 
 describe('a finished 3D person over a crew figure', () => {
   it('is light enough for a phone and has the face shapes speech and blinking need', () => {
-    const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()), prims = json.meshes.flatMap((m: { primitives: unknown[] }) => m.primitives) as Array<{ indices: number }>;
-    const triangles = prims.reduce((n, p) => n + json.accessors[p.indices].count / 3, 0);
-    expect(file.length).toBeLessThan(1_300_000); expect(triangles).toBeGreaterThan(15_000); expect(triangles).toBeLessThan(25_000); expect(prims).toHaveLength(2);
+    const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()), count = (far: boolean) => (json.meshes as Array<{ name: string; primitives: Array<{ indices: number }> }>).filter((m) => m.name.endsWith('_Far') === far).flatMap((m) => m.primitives.map((p) => json.accessors[p.indices].count / 3 as number)), near = count(false), far = count(true);
+    const triangles = near.reduce((a, b) => a + b, 0), light = far.reduce((a, b) => a + b, 0);
+    expect(file.length).toBeLessThan(1_400_000); expect(triangles).toBeGreaterThan(15_000); expect(triangles).toBeLessThan(25_000); expect(near).toHaveLength(2);
+    expect(far).toHaveLength(2); expect(light).toBeGreaterThan(3_000); expect(light).toBeLessThan(6_000);
     const names = new Set(json.meshes.flatMap((m: { extras?: { targetNames?: string[] } }) => m.extras?.targetNames ?? []));
     for (const n of ['blink', 'blinkArc', 'jawOpen', 'mouthNarrow', 'smile', 'browUp', 'browDown']) expect(names, n).toContain(n);
   });

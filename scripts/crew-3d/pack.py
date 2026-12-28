@@ -59,12 +59,15 @@ rest = {k: (np.array(b['turn']), np.array(b['at'])) for k, b in B.items()}; loca
 for k, b in B.items():
     if b['parent']: q, t = rest[b['parent']]; local[k] = (qm(qc(q), rest[k][0]), rot(qc(q), rest[k][1] - t))
     else: local[k] = rest[k]
-G['nodes'] = [dict(name=NAME, children=[1, 2, 3])] + [dict(name=f'{NAME}_{p}', mesh=i, skin=0) for i, p in enumerate(('Body', 'Head'))]; G['scenes'][0]['nodes'] = [0]
+far = os.path.exists(f'{src}/far.npz') # its node goes last, so everything before it stays as it was
+G['nodes'] = [dict(name=NAME, children=[1, 2, 3] + ([3 + len(names)] if far else []))] + [dict(name=f'{NAME}_{p}', mesh=i, skin=0) for i, p in enumerate(('Body', 'Head'))]; G['scenes'][0]['nodes'] = [0]
 for k in names:
     q, t = local[k]; q = q / np.linalg.norm(q); d = dict(name=k, translation=t.round(6).tolist(), rotation=q.round(7).tolist()); ch = [3 + names.index(c) for c in names if B[c]['parent'] == k]
     if ch: d['children'] = ch
     G['nodes'].append(d)
 ibm = np.stack([np.linalg.inv(mat(rest[k][0], rest[k][1])).T.reshape(-1) for k in names]).astype(np.float32); G['skins'] = [dict(joints=[3 + i for i in range(len(names))], skeleton=3, inverseBindMatrices=put(ibm, 'MAT4'))]
+
+if far: G['nodes'].append(dict(name=f'{NAME}_Far', mesh=2, skin=0))
 
 # ---- Jim's own way of standing and walking: turns only, as every joint has the same axes; hips travel by leg length
 jr = {n['name']: n for n in JN if 'name' in n}; leg = lambda g: g('shin.L') + g('foot.L'); ratio = leg(lambda k: np.linalg.norm(local[k][1])) / leg(lambda k: np.linalg.norm(jr[k]['translation'])); print('leg ratio', round(ratio, 3))
@@ -88,6 +91,15 @@ for clip in ('Idle', 'Walk'):
         o = put(v.astype(np.float32), 'VEC3') if pth == 'translation' else put(np.round(v / np.linalg.norm(v, axis=1, keepdims=True) * 32767).astype(np.int16), 'VEC4', norm=True)
         sm.append(dict(input=times[tk], output=o, interpolation='LINEAR')); chans.append(dict(sampler=len(sm) - 1, target=dict(node=3 + names.index(nm), path=pth)))
     G['animations'].append(dict(name=clip, samplers=sm, channels=chans))
+
+# ---- the lighter figure from far.py: same bones and pictures, no face shapes
+if far:
+    F = np.load(f'{src}/far.npz'); order = np.argsort(-F['W'], 1)[:, :4]; w4 = np.take_along_axis(F['W'], order, 1); j4 = jointno[order]; wb = np.floor(w4 / w4.sum(1, keepdims=True) * 255); wb[:, 0] += 255 - wb.sum(1); j4 = np.where(wb > 0, j4, 0); parts = []
+    for m in (0, 1):
+        t, u = F['tri'][F['mat'] == m], F['uvl'][F['mat'] == m]; key = np.concatenate([t.reshape(-1, 1), np.round(u.reshape(-1, 2) * 65535)], 1); uq, inv = np.unique(key, axis=0, return_inverse=True); vi = uq[:, 0].astype(int)
+        parts.append(dict(attributes=dict(POSITION=put(F['P'][vi].astype(np.float32), 'VEC3', mm=True, target=34962), NORMAL=put(np.round(F['N'][vi] * 127).astype(np.int8), 'VEC3', norm=True, target=34962, pad=1), TEXCOORD_0=put(np.stack([uq[:, 1], 65535 - uq[:, 2]], 1).clip(0, 65535).astype(np.uint16), 'VEC2', norm=True, target=34962),
+            JOINTS_0=put(j4[vi].astype(np.uint8), 'VEC4', target=34962), WEIGHTS_0=put(wb[vi].astype(np.uint8), 'VEC4', norm=True, target=34962)), indices=put(inv.reshape(-1).astype(np.uint16), 'SCALAR', target=34963), material=m)); print('Far', ('Body', 'Head')[m], 'triangles', len(t), 'verts', len(vi))
+    G['meshes'].append(dict(name=f'{NAME}_Far', primitives=parts))
 blob = b''
 for v, b in zip(G['bufferViews'], views): v['byteOffset'] = len(blob); blob += b + b'\0' * (-len(b) % 4)
 G['buffers'] = [dict(byteLength=len(blob))]; G['accessors'] = acc; js = json.dumps(G, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)

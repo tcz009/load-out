@@ -16982,7 +16982,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "format": "glb",
       "status": "production",
       "priority": "P1",
-      "maxBytes": 1300000,
+      "maxBytes": 1400000,
       "screens": [
         "car-park-shift"
       ],
@@ -17014,7 +17014,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "budget": "22616 triangles, 2 draw calls, 1201516 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/terry-e3f14b48.glb"
+      "path": "assets/models/crew/terry-3a644291.glb"
     }
   ]
 };

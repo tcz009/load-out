@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { terry: 'assets/models/crew/terry-e3f14b48.glb' } as const;
+export const CREW_SKINS = { terry: 'assets/models/crew/terry-3a644291.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -53,6 +53,8 @@ const BOW = [0.42, 0.26, 0.32] as const;
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
 const HANG = 0.17, TURN_IN = 0.8;
 const LOST = 0.4;
+/** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
+export const FAR_DOTS = 190; const BACK_DOTS = 1.12;
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -73,6 +75,7 @@ export class CrewSkin {
   private readonly hipClip = new THREE.Vector3();
   private readonly hips: THREE.Object3D; private readonly spine: THREE.Object3D; private readonly chest: THREE.Object3D; private readonly head: THREE.Object3D;
   private readonly faces: THREE.Mesh[] = [];
+  private readonly near: THREE.Mesh[] = []; private readonly far: THREE.Mesh[] = []; private shows = 0; private height = 1.8;
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly studio = jimStudio();
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
@@ -94,20 +97,23 @@ export class CrewSkin {
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
-    this.chance = mulberry32(seed * 7919);
+    this.chance = mulberry32(seed * 7919); const dressed = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     model.traverse((o) => {
       if (o instanceof THREE.Bone) { this.bones.push(o); this.clip.push(o.quaternion.clone()); }
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // his bones carry him outside his resting bounds
       if (o.morphTargetInfluences) this.faces.push(o);
-      const m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; o.material = m; this.materials.push(m);
+      const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); (light ? this.far : this.near).push(o); o.visible = !light;
+      let m = dressed.get(o.material as THREE.Material);
+      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio)); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
+      o.material = m;
     });
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
     this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
     this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
     model.updateMatrixWorld(true); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
-    this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
+    this.height = height('head').y + 0.3; this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
     this.mixer = new THREE.AnimationMixer(model);
     this.idle = this.mixer.clipAction(source.idle).play(); this.idle.time = this.chance() * source.idle.duration;
     this.stride = this.mixer.clipAction(source.gait.clips.walk).play().setEffectiveWeight(0); this.stride.timeScale = 0;
@@ -117,6 +123,18 @@ export class CrewSkin {
     actor.wear(model);
     this.update(0);
   }
+
+  /** Small in the picture: the lighter figure, on the same bones. Near enough to see a face, or talking: the full one. */
+  show(camera: THREE.PerspectiveCamera, dots: number): void {
+    if (!this.far.length) return;
+    const away = V1.setFromMatrixPosition(camera.matrixWorld).distanceTo(this.actor.root.getWorldPosition(V2)), tall = (dots * this.height * camera.zoom) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.max(0.1, away));
+    const light = !this.talking && tall < FAR_DOTS * (this.small ? BACK_DOTS : 1), first = this.shows++ === 0; this.small = light;
+    // Both are drawn once at the start, so a phone builds everything it needs before the first swap.
+    for (const m of this.far) m.visible = light || first; for (const m of this.near) m.visible = !light || first;
+  }
+  private small = false;
+  /** True while the lighter figure is the one on show. */
+  get distant(): boolean { return this.small; }
 
   /** Call once a frame, after the job has moved and posed its figure. */
   update(dt: number): void {
@@ -241,14 +259,14 @@ export class CrewSkin {
   /** Bow a joint forward about the axis across him, whatever pose it is in. */
   private tip(bone: THREE.Object3D, angle: number): void {
     if (Math.abs(angle) < 1e-4) return;
-    this.root.updateWorldMatrix(true, true);
+    this.root.updateWorldMatrix(true, false); // the bone brings its own chain up to date below
     const across = V1.set(1, 0, 0).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(across, angle).multiply(bone.getWorldQuaternion(Q2));
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
   }
 
   private hang(share: number): void {
     if (share < 0.01) return;
-    this.root.updateWorldMatrix(true, true);
+    this.root.updateWorldMatrix(true, false);
     for (const s of SIDES) {
       const m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
       const turn = Q.setFromAxisAngle(ahead, -m * HANG * share).multiply(upper.getWorldQuaternion(Q2)); upper.quaternion.copy(upper.parent!.getWorldQuaternion(Q2).invert().multiply(turn));

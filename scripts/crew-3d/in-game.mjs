@@ -7,7 +7,7 @@ const shift = page.locator('.car-park-shift'), idle = () => page.waitForFunction
 const click = (id) => shift.locator(`[data-cp-action="${id}"]`).click(), step = async (id) => { await click(id); await page.waitForTimeout(300); await idle(); };
 try {
   await page.waitForTimeout(1500);
-  console.log('worn', await page.evaluate(() => { return !!window.S.terry; })); await shot('start');
+  console.log('worn', await page.evaluate(() => { return !!window.S.crew.skin("terry"); })); await shot('start');
   await page.evaluate(() => { const c = window.S.renderer.domElement, r = window.R = new MediaRecorder(c.captureStream(30), { mimeType: MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01F') ? 'video/mp4;codecs=avc1.42E01F' : 'video/webm', videoBitsPerSecond: 3e6 }); window.B = []; r.ondataavailable = (e) => window.B.push(e.data); r.start(500); });
   await step('open-cage'); await click('take-cones'); await page.waitForTimeout(1600); await shot('take-cones'); await idle(); await shot('holding');
   await click('place:C1'); await page.waitForTimeout(1300); await shot('carrying'); await page.waitForFunction(() => window.S.placing?.u > .8); await shot('placing'); await idle();
@@ -26,7 +26,7 @@ try {
   const words = (on) => page.evaluate((on) => { const c = window.S.renderer.domElement; for (const e of document.querySelectorAll('.car-park-shift *')) if (!e.contains(c)) e.style.visibility = on ? '' : 'hidden'; }, on);
   await words(false); await near(3.5, 'sideways-beside-jim-near'); await words(true); await near(0, 'sideways-beside-jim');
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(1500);
-  const dress = (who) => page.evaluate((who) => { const S = window.S; S.worn ??= S.terry; S.terry = who === 'new' ? S.worn : null; S.site.actors[0].wear(who === 'new' ? S.worn.root : null); }, who);
+  const dress = (who) => page.evaluate((who) => { const S = window.S; S.worn ??= S.crew; S.crew = who === "new" ? S.worn : { update() {}, dispose() {} }; S.site.actors[0].wear(who === "new" ? S.worn.skin("terry").root : null); }, who);
   await dress('old'); await page.waitForTimeout(300); await shot('beside-jim-old');
   // Pictures a second as the game runs by itself, at full speed and on a machine four times slower.
   const cdp = await page.context().newCDPSession(page);
@@ -35,7 +35,7 @@ try {
   // The cost of one frame, finished on the graphics chip, with Jim out of the way.
   await page.evaluate(() => { const S = window.S; S.update = S.plainUpdate; window.J.visible = false; });
   for (const slow of [1, 4]) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow }); for (const round of [1, 2]) for (const who of ['old', 'new']) console.log('frame', slow + 'x', round, who, JSON.stringify(await page.evaluate((who) => {
-    const S = window.S, a = S.site.actors[0], gl = S.renderer.getContext(), px = new Uint8Array(4), cpu = [], all = []; S.terry = who === 'new' ? S.worn : null; a.wear(who === 'new' ? S.worn.root : null);
+    const S = window.S, a = S.site.actors[0], gl = S.renderer.getContext(), px = new Uint8Array(4), cpu = [], all = []; S.crew = who === "new" ? S.worn : { update() {}, dispose() {} }; a.wear(who === "new" ? S.worn.skin("terry").root : null);
     for (let i = 0; i < 90; i++) { a.pose(i * .15, true, .05, 1, 1.2, { hands: [S.focus.clone().set(-.12, 1.2, .42), S.focus.clone().set(.12, 1.2, .42)] }); const t = performance.now(); S.update(1 / 60); const m = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 20) { cpu.push(m - t); all.push(performance.now() - t); } }
     const mid = (l) => +l.sort((x, y) => x - y)[l.length >> 1].toFixed(2); return { cpu: mid(cpu), whole: mid(all), calls: S.renderer.info.render.calls, triangles: S.renderer.info.render.triangles }; }, who))); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

@@ -31,6 +31,8 @@ export class CrewTalk {
 
   /** A line whose shapes are already in step with its recording (speech-align.ts). */
   say(plan: VisemePlan): void { this.plan = plan; this.wait = 0.25; }
+  /** Better timing for the line already being said. */
+  fit(plan: VisemePlan): void { if (this.plan) this.plan = plan; }
   stop(): void { this.plan = null; }
 
   /** `time` is the place in the recording, `level` its loudness as the audio engine measures it. */

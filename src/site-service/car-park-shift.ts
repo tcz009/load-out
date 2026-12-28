@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
-import {CrewSkin,loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import {addBox} from '../forklift/forklift-rigs';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {woodland} from '../render/event-scenery';
@@ -41,7 +42,7 @@ export class CarParkShift{
  private readonly security=makeMojoCrew('steward',1);
  private readonly visitors=makeMojoCrew('performer',2);
  /** Terry in full 3D over the site figure; without the model the plain figure stays. */
- private terry:CrewSkin|null=null;
+ private readonly crew:CrewCast;
  private readonly items=new Map<string,T.Group>();
  private readonly cars=new Map<string,Vehicle>();
  private readonly markerMeshes=new Map<string,T.Mesh>();
@@ -88,7 +89,7 @@ export class CarParkShift{
   for(const a of [this.site.actors[0],this.security.actors[0],...this.visitors.actors]){this.scene.add(a.root);a.pose(0,false,0,0);}
   this.site.actors[0].root.position.set(-6,0,5.8);this.security.actors[0].root.position.set(-2.8,0,.75);this.security.actors[0].root.rotation.y=Math.PI;
   for(const a of this.visitors.actors)a.root.visible=false;
-  if(terry)this.terry=new CrewSkin(this.site.actors[0],terry);
+  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
   this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
@@ -344,7 +345,7 @@ export class CarParkShift{
  update(dt:number,_raw=dt){
   if(this.dead)return;const d=Math.min(.05,dt);this.time+=d;
   if(this.tween){const t=this.tween;t.time+=d;const u=Math.min(1,t.time/t.duration);t.draw(u);if(this.tween===t&&u>=1){this.tween=null;t.done();}}
-  this.syncKit();this.syncJoints();this.terry?.update(d);
+  this.syncKit();this.syncJoints();this.crew.update(d,this.camera,this.renderer.domElement.height);
   const target=this.view==='yard'?V(-1,0,-9):this.focus.clone(),portrait=this.camera.aspect<.85,top=this.view==='top',close=this.view==='follow'&&!['arrival','enter','park','leave','exit','complete'].includes(this.phase);
   if(close)target.y=.5;
   const y=this.view==='yard'?(portrait?38:30):top?18:close?(portrait?4.8:4.4):portrait?9.5:8.5;
@@ -352,5 +353,5 @@ export class CarParkShift{
   this.cameraEye.lerp(eye,Math.min(1,d*4));this.camera.position.copy(this.cameraEye);this.camera.lookAt(target);this.camera.fov=this.view==='yard'?53:top?47:portrait?58:49;this.camera.updateProjectionMatrix();this.renderer.render(this.scene,this.camera);
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.terry?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.abort.abort();this.observer.disconnect();this.stopSound();this.crew.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
