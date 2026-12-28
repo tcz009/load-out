@@ -79,6 +79,9 @@ How the work is really done, from the owner, who does it for a living. Every job
 45. **Mark the grid out first.** Markers go down on the ground before any drone does. (28 Dec 2026)
 46. **Drones come in stacks of eight.** The crew bring a stack over and set the drones out one to each mark. How long the lines are each way depends on how many drones there are. (28 Dec 2026)
 
+## Pontoons
+47. **Pontoons are built on the water, in sections.** The crew carry each section in, put it in the water, then clip it to the last one. No crane. (28 Dec 2026)
+
 ## Still to ask the owner
 - Lorry stacking: which heavy cases does the game refuse to stack that really do stack? (the owner will name them while playing)
 Guesses in the game until answered:
@@ -94,3 +97,4 @@ Guesses in the game until answered:
 - Riser: how many push it, who calls it, and how it breaks down.
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: are the markers small discs or cones, how far apart are they, and after landing are the drones picked up in stacks of eight again?
+- Pontoon: how many people carry a section, what are the clips like, and do the rails go on before the kit?
