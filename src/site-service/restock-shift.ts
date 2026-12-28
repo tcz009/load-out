@@ -21,6 +21,7 @@ import type {OperationLease,PhysicalManagerBoard,PhysicalOwner,WorkLease} from '
 import {newRoom,deliver,begin,pickUp,finish,cancel,tally,drive,type Stockroom,type Order,type Result} from './restock';
 import {STORES,GOODS} from './restock-data';
 import './restock-shift.css';
+import {setText} from '../ui/steady-text';
 type Phase='arrival'|'opening'|'ready'|'stage'|'pickup'|'carry'|'clear'|'store'|'closing'|'depart'|'complete';
 type Tween={time:number;duration:number;draw:(u:number)=>void;done:()=>void};
 const lerp=T.MathUtils.lerp;
@@ -306,16 +307,16 @@ export class RestockShift{
  private publish(){
   const n=Object.values(this.room.pallets).filter(p=>p.at.in==='bay').length,p=this.motion.pose;
   const steps:Record<Phase,string>={arrival:'Call the refrigerated rigid to the loading bay.',opening:'Wait for the rigid to park and open.',ready:'Bring the next pallet to the tail lift.',stage:'Crew unloading wrapped stock.',pickup:'Drive to the pallet, align the forks and lift.',carry:'Take the wrapped pallet to BAR GOODS IN. Lower it inside the yellow bay.',clear:'Reverse until the forks are fully clear.',store:'Bar crew putting stock into storage.',closing:'Supplier packing the lift and shutting doors.',depart:'Supplier departing on the service road.',complete:'Shift complete. Four pallets handed over.'};
-  this.q('.rs-step').textContent=steps[this.phase];this.q('.rs-stock').textContent=n+' / 4 pallets checked · '+n*GOODS.pop.max+' / '+RESTOCK_GOAL*GOODS.pop.max+' cases · '+(RESTOCK_GOAL-n)+' pending';
-  const hint=this.canDrive?this.hints.text(this.time,this.note,this.waitingEntry,this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in==='floor'):this.note;this.q('.rs-note').textContent=hint;this.q('.rs-note').hidden=!hint;
+  setText(this.q('.rs-step'),steps[this.phase]);setText(this.q('.rs-stock'),n+' / 4 pallets checked · '+n*GOODS.pop.max+' / '+RESTOCK_GOAL*GOODS.pop.max+' cases · '+(RESTOCK_GOAL-n)+' pending');
+  const hint=this.canDrive?this.hints.text(this.time,this.note,this.waitingEntry,this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in==='floor'):this.note;setText(this.q('.rs-note'),hint);this.q('.rs-note').hidden=!hint;
   const board=this.crewBoard.snapshot(),crewLabels={open:'Standby',assigned:'En route','on-site':'Working',complete:'Done',scheduled:'Scheduled',missed:'Missed'};
   for(const slot of ['cold','fork','bar'] as const){const person=RESTOCK_CREW[slot],tasks=board.tasks.filter(t=>t.personId===person.id),done=tasks.filter(t=>t.status==='complete').length,active=tasks.find(t=>t.status==='assigned'||t.status==='on-site'),status=active?.status??(done===tasks.length?'complete':'open'),el=this.q<HTMLElement>('[data-rs-crew='+slot+']');const text=person.name+' · '+(slot==='cold'?'Delivery':slot==='fork'?'F25 (you)':'Bar')+' · '+crewLabels[status]+(slot==='cold'?'':' '+done+'/4');if(el.textContent!==text)el.textContent=text;el.dataset.status=status;this.root.dataset[slot+'Task']=status;}
   Object.assign(this.root.dataset,{boardOwner:board.owner.runId,boardEvent:board.owner.eventId,boardClaims:JSON.stringify(board.claims),boardOperations:String(board.operations),crewBoard:JSON.stringify(board.tasks),boardFailed:String(this.failed)});
   const button=this.q<HTMLButtonElement>('[data-rs="action"]'),labels:Partial<Record<Phase,string>>={arrival:'Receive refrigerated rigid',ready:'Unload pallet '+(this.stageIndex+1)+' of 4',complete:'Back to Workshop'};
-  button.hidden=this.failed||!labels[this.phase];button.textContent=labels[this.phase]??'';
+  button.hidden=this.failed||!labels[this.phase];setText(button,labels[this.phase]??'');
   this.q('.pt-drive').hidden=!this.canDrive;const gauge=driveGauge(p,this.motion.trimmed,false),gaugeEl=this.q('.pt-gauge');if(gaugeEl.dataset.read!==gauge){gaugeEl.dataset.read=gauge;gaugeEl.innerHTML=gauge;}
   this.q('[data-rs="creep"]').setAttribute('aria-pressed',String(this.creep));
-  this.q('[data-rs="view"]').textContent=this.view.toUpperCase()+' VIEW';
+  setText(this.q('[data-rs="view"]'),this.view.toUpperCase()+' VIEW');
   Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),palletX:String(this.cargo?.x??''),palletY:String(this.cargo?.y??''),palletZ:String(this.cargo?.z??''),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),tweenProgress:String(this.tween?this.tween.time/this.tween.duration:0),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
  }
  update(dt:number,_rawDt=dt){
