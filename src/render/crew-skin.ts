@@ -1,0 +1,302 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { PUBLIC_BASE_URL } from '../assets/public-base';
+import type { makeMojoCrew } from '../barrier/mojo-crew-actor';
+import { blinkAmountAt, mulberry32 } from './gaffer-animation';
+import { JimArm, handFrame } from './jim-arm';
+import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
+import { dressJim, jimStudio } from './jim-skin';
+import { jimSkyTexture } from './jim-sky';
+import { JimLegs, type FootTarget } from './jim-walk';
+
+/**
+ * A finished 3D person laid over a working crew figure. The job still moves and poses the plain figure; this reads where
+ * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
+ * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
+ */
+export const CREW_SKINS = { terry: 'assets/models/crew/terry-3070fdfa.glb' } as const;
+export type CrewSkinId = keyof typeof CREW_SKINS;
+export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
+
+export interface CrewTemplate { scene: THREE.Object3D; idle: THREE.AnimationClip; gait: JimGait }
+const ready = new Map<CrewSkinId, Promise<CrewTemplate | null>>();
+
+export function readCrewTemplate(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): CrewTemplate {
+  const clip = (name: string) => { const c = gltf.animations.find((a) => a.name === name); if (!c) throw new Error(`Crew model has no ${name}`); return c; };
+  return { scene: gltf.scene, idle: clip('Idle'), gait: readJimGait(gltf.scene, clip('Idle'), clip('Walk')) };
+}
+
+/** Null when it cannot be had; the next job asks again. */
+export function loadCrewSkin(id: CrewSkinId): Promise<CrewTemplate | null> {
+  let wait = ready.get(id);
+  if (!wait) {
+    wait = new GLTFLoader().loadAsync(PUBLIC_BASE_URL + CREW_SKINS[id]).then(readCrewTemplate).catch((error) => {
+      console.warn(`Crew model ${id} is unavailable`, error);
+      ready.delete(id);
+      return null;
+    });
+    ready.set(id, wait);
+  }
+  return wait;
+}
+
+/** Longest and shortest step, in metres, and how a step grows with speed. */
+const STEP = { most: 0.62, least: 0.26, base: 0.27, perSpeed: 0.23, aside: 0.3 };
+const SETTLE_SECONDS = 0.3;
+/** A boot this far off its place, or turned this far, is picked up and put right. */
+const OFF = 0.07, TWISTED = 0.5;
+/** How far he can sink and fold to reach the floor. */
+const SINK = 0.46, FOLD = 1.4;
+/** Share of a bow taken by the hips, the small of the back and the chest. */
+const BOW = [0.42, 0.26, 0.32] as const;
+/** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
+const HANG = 0.17, TURN_IN = 0.8;
+const LOST = 0.4;
+
+const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+interface Foot { x: number; z: number; yaw: number; down: boolean; fromX: number; fromZ: number; fromYaw: number; t: number }
+
+export class CrewSkin {
+  readonly root: THREE.Object3D;
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly idle: THREE.AnimationAction;
+  private readonly stride: THREE.AnimationAction;
+  private readonly legs: JimLegs;
+  private readonly arms: Record<Side, JimArm>;
+  private readonly bones: THREE.Object3D[] = [];
+  private readonly clip: THREE.Quaternion[] = [];
+  private readonly hipClip = new THREE.Vector3();
+  private readonly hips: THREE.Object3D; private readonly spine: THREE.Object3D; private readonly chest: THREE.Object3D; private readonly head: THREE.Object3D;
+  private readonly faces: THREE.Mesh[] = [];
+  private readonly materials: THREE.MeshStandardMaterial[] = [];
+  private readonly studio = jimStudio();
+  private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
+  private readonly feet: Record<Side, Foot>;
+  private readonly targets: Record<Side, FootTarget>;
+  private readonly home: Record<Side, THREE.Vector3>;
+  private readonly chance: () => number;
+  private readonly last = new THREE.Vector3(NaN, 0, 0);
+  private readonly heading = new THREE.Vector3(0, 0, 1);
+  private speed = 0; private going = 0; private phase = 0; private started = 0;
+  private sink = 0; private fold = 0; private grip = 0;
+  private time = 0; private nextBlink = 1.2; private blinkAt = -1;
+  private lookYaw = 0; private lookGoal = 0; private lookWait = 1;
+  private readonly armLength: number; private readonly hipHeight: number; private readonly wide: number; private readonly trunk: readonly number[];
+  /** Mouth, 0 to 1 each. Whoever plays a voice sets these. */
+  readonly mouth = { open: 0, narrow: 0, smile: 0 };
+
+  constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
+    const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
+    this.chance = mulberry32(seed * 7919);
+    model.traverse((o) => {
+      if (o instanceof THREE.Bone) { this.bones.push(o); this.clip.push(o.quaternion.clone()); }
+      if (!(o instanceof THREE.Mesh)) return;
+      o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // his bones carry him outside his resting bounds
+      if (o.morphTargetInfluences) this.faces.push(o);
+      const m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; o.material = m; this.materials.push(m);
+    });
+    const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
+    this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
+    this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
+    this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
+    model.updateMatrixWorld(true); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
+    this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
+    this.mixer = new THREE.AnimationMixer(model);
+    this.idle = this.mixer.clipAction(source.idle).play(); this.idle.time = this.chance() * source.idle.duration;
+    this.stride = this.mixer.clipAction(source.gait.clips.walk).play().setEffectiveWeight(0); this.stride.timeScale = 0;
+    this.home = { L: source.gait.L.stand.at.clone(), R: source.gait.R.stand.at.clone() };
+    const foot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, fromX: 0, fromZ: 0, fromYaw: 0, t: 0 }), target = (): FootTarget => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), toe: new THREE.Quaternion(), planted: true });
+    this.feet = { L: foot(), R: foot() }; this.targets = { L: target(), R: target() };
+    actor.wear(model);
+    this.update(0);
+  }
+
+  /** Call once a frame, after the job has moved and posed its figure. */
+  update(dt: number): void {
+    const root = this.actor.root, p = root.position, yaw = root.rotation.y, pose = this.actor.posture;
+    this.time += dt;
+    let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
+    if (!(moved < LOST)) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = 0; }
+    this.last.copy(p);
+    const on = moved > 1e-5 && dt > 0;
+    // A climb or a shuffle on the spot is the job's own footwork: follow it.
+    const own = !on && pose.walking && this.speed < 0.05 && pose.strides;
+    this.speed = dt > 0 ? THREE.MathUtils.damp(this.speed, on ? moved / dt : 0, on ? 10 : 14, dt) : this.speed;
+    if (on) { const w = 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, this.going < 0.05 ? 1 : w), 0, lerp(this.heading.z, mz / moved, this.going < 0.05 ? 1 : w)).normalize(); }
+    if (on) this.walk(moved, dt, p, yaw); else if (!own) this.settle(dt, p, yaw);
+    const forward = this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw);
+    this.going = dt > 0 ? THREE.MathUtils.damp(this.going, on ? 1 : 0, on ? 9 : 7, dt) : this.going;
+    const stride = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.1, 0.35, 1);
+
+    // Jim's standing and walking carry the body; put back what the last frame laid on top before they run.
+    this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i])); if (this.time > dt) this.hips.position.copy(this.hipClip);
+    this.idle.setEffectiveWeight(1 - stride); this.stride.setEffectiveWeight(stride);
+    this.stride.time = (THREE.MathUtils.euclideanModulo(this.phase, STRIDES) / STRIDES) * this.stride.getClip().duration;
+    this.mixer.update(dt);
+    this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
+
+    // How low and how far over: never less than the job asks, and as much more as real arms need to get there.
+    const hands = this.actor.hands.map((h) => h.position), reach = pose.reach;
+    let need = 0;
+    if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
+    need *= ease(reach);
+    const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
+    this.sink += (Math.max(pose.low, need * SINK) - this.sink) * k; this.fold += (Math.max(pose.bend, need * FOLD) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
+    this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
+    this.hang(1 - ease(this.grip)); this.glance(dt, stride);
+
+    this.root.updateWorldMatrix(true, true);
+    for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
+    this.legs.place(this.targets, dt);
+    if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
+    this.face(dt); this.light();
+  }
+
+  /** Boots back under him, for a job that puts him somewhere new. */
+  private stand(s: Side, p: THREE.Vector3, yaw: number): void {
+    const h = this.spot(s, p, yaw), f = this.feet[s]; f.x = f.fromX = h.x; f.z = f.fromZ = h.z; f.yaw = f.fromYaw = yaw; f.down = true; f.t = 0;
+  }
+  /** Where a boot belongs under a body standing at p. */
+  private spot(s: Side, p: { x: number; z: number }, yaw: number, narrow = 1): { x: number; z: number } {
+    const h = this.home[s], c = Math.cos(yaw), n = Math.sin(yaw); return { x: p.x + h.x * narrow * c + h.z * n, z: p.z - h.x * narrow * n + h.z * c };
+  }
+
+  /** Footfalls from the ground he really covers: a boot stays where it lands until it is its turn to leave. */
+  private walk(moved: number, dt: number, p: THREE.Vector3, yaw: number): void {
+    const aside = Math.abs(this.heading.x * Math.cos(yaw) - this.heading.z * Math.sin(yaw));
+    const length = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside));
+    if (this.going < 0.05 && this.feet.L.down && this.feet.R.down) {
+      // The boot that is further behind goes first.
+      const behind = (s: Side) => (this.feet[s].x - p.x) * this.heading.x + (this.feet[s].z - p.z) * this.heading.z;
+      this.phase = Math.floor(this.phase) + (behind('L') <= behind('R') ? TOE_OFF : TOE_OFF + 0.5); this.started = 1;
+    }
+    this.phase += (moved / (2 * length)) * (1 + 0.7 * this.started); this.started = Math.max(0, this.started - moved / length);
+    for (const s of SIDES) {
+      const f = this.feet[s], c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1);
+      if (c < TOE_OFF) { if (!f.down) { f.down = true; } continue; }
+      if (f.down) { f.down = false; f.fromX = f.x; f.fromZ = f.z; f.fromYaw = f.yaw; }
+      f.t = (c - TOE_OFF) / (1 - TOE_OFF);
+      const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, yaw, lerp(0.7, 1, aside));
+      const u = this.source.gait[s].swing[Math.round(c * SAMPLES)] ?? f.t;
+      f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, yaw) * ease(f.t);
+    }
+    void dt;
+  }
+
+  /** Standing still or turning on the spot: one boot at a time is picked up and put down where it belongs. */
+  private settle(dt: number, p: THREE.Vector3, yaw: number): void {
+    const off = (s: Side) => { const h = this.spot(s, p, yaw), f = this.feet[s]; return Math.hypot(h.x - f.x, h.z - f.z) / OFF + Math.abs(near(f.yaw, yaw)) / TWISTED; };
+    if (this.feet.L.down && this.feet.R.down) {
+      const s: Side = off('L') >= off('R') ? 'L' : 'R', f = this.feet[s];
+      if (off(s) > 1) { f.down = false; f.t = 0; f.fromX = f.x; f.fromZ = f.z; f.fromYaw = f.yaw; }
+    }
+    for (const s of SIDES) {
+      const f = this.feet[s]; if (f.down) continue;
+      const left = Math.max(1e-3, 1 - f.t), share = Math.min(1, dt / SETTLE_SECONDS / left), h = this.spot(s, p, yaw);
+      f.t = Math.min(1, f.t + dt / SETTLE_SECONDS); f.x += (h.x - f.x) * share; f.z += (h.z - f.z) * share; f.yaw += near(f.yaw, yaw) * share;
+      if (f.t >= 1) f.down = true;
+    }
+  }
+
+  /** Pose one boot on its real sole, heel first and off the toe when he walks forwards, flat for anything else. */
+  private step(s: Side, ground: number, yaw: number, own: boolean, forward: number): void {
+    const f = this.feet[s], out = this.targets[s], g = this.source.gait[s], size = 1;
+    let along = 0, lift = 0, turn = f.yaw, x = f.x, z = f.z;
+    out.planted = f.down; out.turn.identity(); out.toe.copy(g.flat.toe);
+    if (own) {
+      const boot = this.actor.boots[s === 'L' ? 1 : 0].position, c = Math.cos(yaw), n = Math.sin(yaw), bx = boot.x, bz = boot.z + this.home[s].z;
+      x = f.x = this.last.x + bx * c + bz * n; z = f.z = this.last.z - bx * n + bz * c; turn = f.yaw = yaw; lift = boot.y;
+    } else {
+      const c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1), heel = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.2, 0, 1);
+      if (heel > 0.01 && (f.down ? c < TOE_OFF : c >= TOE_OFF)) {
+        const k = c * SAMPLES, lo = Math.min(SAMPLES - 1, Math.floor(k)), a = g.cycle[lo], b = g.cycle[lo + 1];
+        out.turn.slerp(Q.copy(a.turn).slerp(b.turn, k - lo), heel); out.toe.slerp(Q.copy(a.toe).slerp(b.toe, k - lo), heel);
+        along = f.down ? lerp(a.at.z, b.at.z, k - lo) * heel : lerp(g.cycle[Math.round(TOE_OFF * SAMPLES)].at.z, g.cycle[SAMPLES].at.z, f.t) * heel;
+        if (!f.down) lift = Math.max(clearance(f.t), lerp(a.at.y, b.at.y, k - lo) * heel * 0.35);
+      }
+      if (!f.down) lift = Math.max(lift, Math.sin(Math.PI * clamp(f.t, 0, 1)) * (0.05 - 0.03 * heel));
+    }
+    out.turn.multiply(g.stand.turn);
+    const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
+    out.at.set(x + Math.sin(turn) * along * size, ground + low + lift, z + Math.cos(turn) * along * size);
+    out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
+  }
+
+  private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
+  /** How far short his hands would be if he went this low. */
+  private short(hands: readonly THREE.Vector3[], need: number, low: number, bend: number): number {
+    const sink = Math.max(low, need * SINK), fold = Math.max(bend, need * FOLD); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
+    this.trunk.forEach((part, i) => { turn += fold * BOW[i]; y += Math.cos(turn) * part; z += Math.sin(turn) * part; });
+    let far = 0; for (const h of hands) far = Math.max(far, Math.hypot(Math.max(0, Math.abs(h.x) - this.wide), h.y - y, h.z - z) - this.armLength - 0.04);
+    return far;
+  }
+  /** Bow a joint forward about the axis across him, whatever pose it is in. */
+  private tip(bone: THREE.Object3D, angle: number): void {
+    if (Math.abs(angle) < 1e-4) return;
+    this.root.updateWorldMatrix(true, true);
+    const across = V1.set(1, 0, 0).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(across, angle).multiply(bone.getWorldQuaternion(Q2));
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+  }
+
+  private hang(share: number): void {
+    if (share < 0.01) return;
+    this.root.updateWorldMatrix(true, true);
+    for (const s of SIDES) {
+      const m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
+      const turn = Q.setFromAxisAngle(ahead, -m * HANG * share).multiply(upper.getWorldQuaternion(Q2)); upper.quaternion.copy(upper.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+      twist.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.6 * share)); hand.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.4 * share));
+    }
+  }
+
+  private hold(s: Side, hand: THREE.Vector3, weight: number): void {
+    const m = s === 'L' ? 1 : -1, arm = this.arms[s];
+    const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
+    const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
+    arm.curl(weight * (Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x) > 0.3 ? 0.35 : 0.75)); // round something narrow, flat against something wide
+    arm.hold(hand, handFrame(thumb, fingers), weight);
+  }
+
+  private glance(dt: number, stride: number): void {
+    this.lookWait -= dt;
+    if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, this.lookGoal * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw));
+  }
+
+  private face(dt: number): void {
+    if (this.blinkAt < 0 && this.time > this.nextBlink) this.blinkAt = this.time;
+    const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
+    if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
+    this.morph('blink', blink); this.morph('blinkArc', 4 * blink * (1 - blink));
+    this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', this.mouth.smile);
+  }
+  morph(name: string, value: number): void {
+    for (const f of this.faces) { const i = f.morphTargetDictionary![name]; if (i !== undefined) f.morphTargetInfluences![i] = clamp(value, 0, 1); }
+  }
+
+  /** Jim's own rule: the light on him follows the lamps of the job. */
+  private light(): void {
+    if (!this.lamps) {
+      let top: THREE.Object3D = this.root; while (top.parent) top = top.parent;
+      if (!(top instanceof THREE.Scene)) return;
+      this.lamps = { sky: (top.getObjectByProperty('isHemisphereLight', true) as THREE.HemisphereLight | undefined) ?? null, sun: (top.getObjectByProperty('isDirectionalLight', true) as THREE.DirectionalLight | undefined) ?? null };
+    }
+    const { sky, sun } = this.lamps; if (!sky) return;
+    const day = THREE.MathUtils.smoothstep((0.2126 * sky.color.r + 0.7152 * sky.color.g + 0.0722 * sky.color.b) * sky.intensity, 0, 0.5);
+    for (const m of this.materials) m.envMapIntensity = 0.15 + 0.06 * day;
+    this.studio.key.value.setRGB(1, 0.9, 0.76); if (sun) this.studio.key.value.lerp(sun.color, 0.3); this.studio.key.value.multiplyScalar(1.4 - 0.65 * day);
+    this.studio.rim.value.setRGB(0.95 - 0.35 * day, 1.15 - 0.45 * day, 1.6 - 0.7 * day);
+  }
+
+  /** Geometry and pictures are shared with the next job; only what is his own goes. */
+  dispose(): void {
+    this.mixer.stopAllAction(); this.actor.wear(null); this.root.removeFromParent();
+    this.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    for (const m of this.materials) m.dispose();
+  }
+}
+const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
