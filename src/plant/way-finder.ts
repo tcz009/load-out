@@ -1,0 +1,74 @@
+import {forward,line,overlaps,type Solid} from './forklift-motion';
+import {lineUp,type LiftInput,type Rect,type Spot} from './platform-lift';
+/** Finds a clear way across a real floor for any machine with a fixed back axle
+ * and steered front wheels, and drives it with the same levers the player has.
+ * Pure game maths in metres. The scissor lift and the cherry picker share it. */
+export type Place={x:number;z:number;heading:number};
+type Node=Place&{gear:1|-1;cost:number;from:Node|null;turn:number;rank:number};
+export type Leg={gear:1|-1;points:Place[]};
+export type Roller={
+ maxSteer:number;wheelbase:number;/** back axle behind the middle */axle:number;
+ /** wheel angles it tries */turns:readonly number[];/** metres tried at a time, and the grid it remembers */step:number;cell:number;
+ /** nothing whose underside is above this can be met on the move */tall:number;/** furthest corner from the middle, for a quick no */span:number;
+ /** footprint on the move */shape(p:Place,gap:number):Rect;
+ /** how far ahead it looks along the way when it steers */reach:number;/** metres over which it slows to a stop */ease:number;
+};
+/** Move the fixed back axle by one arc: `go` is front wheel travel, `steer` its angle. */
+export function rollBy(p:Place,go:number,steer:number,r:{wheelbase:number;axle:number}):Place{
+ const turn=-go*Math.sin(steer)/r.wheelbase,rear=go*Math.cos(steer),bx=p.x-r.axle*Math.sin(p.heading),bz=p.z-r.axle*Math.cos(p.heading),mid=p.heading+turn/2,heading=p.heading+turn;
+ const x=bx+rear*Math.sin(mid),z=bz+rear*Math.cos(mid);return {x:x+r.axle*Math.sin(heading),z:z+r.axle*Math.cos(heading),heading};
+}
+const HEADS=24,/** how hard it heads for the mark: more is quicker to work out, less is a shorter drive */LEAN=1.8;
+class Heap{private a:Node[]=[];get size(){return this.a.length;}
+ push(n:Node){const a=this.a;let i=a.length;a.push(n);while(i){const p=i-1>>1;if(a[p].rank<=n.rank)break;a[i]=a[p];i=p;}a[i]=n;}
+ pop(){const a=this.a,top=a[0],n=a.pop()!;if(a.length){let i=0;for(;;){let c=i*2+1;if(c>=a.length)break;if(c+1<a.length&&a[c+1].rank<a[c].rank)c++;if(a[c].rank>=n.rank)break;a[i]=a[c];i=c;}a[i]=n;}return top;}}
+const fits=(k:Roller,p:Place,solids:readonly Solid[],gap:number)=>{const r=k.shape(p,gap);for(const s of solids){const reach=Math.hypot(s.hx,s.hz)+k.span;if(Math.abs(s.x-p.x)>reach||Math.abs(s.z-p.z)>reach)continue;if(overlaps(r,{x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0}))return false;}return true;};
+/** Yields now and then, so a phone can spread the thinking over a few frames.
+ * Returns the legs, forward and reverse, or null when there is no way. */
+export function* findWay(k:Roller,from:Place,to:Spot,solids:readonly Solid[],gap=.13):Generator<void,Leg[]|null,void>{
+ const STEP=k.step,floor=solids.filter(s=>(s.y0??0)<k.tall),key=(p:Place)=>{const h=((Math.round(p.heading/(Math.PI*2)*HEADS)%HEADS)+HEADS)%HEADS;return (Math.round(p.x/k.cell)+100)*100000+(Math.round(p.z/k.cell)+100)*100+h;};
+ const f=forward(to.heading),open=new Heap(),best=new Map<number,number>(),closed=new Set<number>();
+ const ahead=(p:Place)=>{const e=lineUp(p,to);return Math.hypot(e.across,e.along)*1.02+Math.abs(e.yaw)*.55+Math.min(1.2,Math.abs(e.across))*.6;};
+ // Already wedged close to something: allow the gap it has.
+ const room=fits(k,from,floor,gap)?gap:fits(k,from,floor,.04)?.04:0;
+ const start:Node={x:from.x,z:from.z,heading:from.heading,gear:1,cost:0,from:null,turn:0,rank:ahead(from)};open.push(start);let count=0,end:Node|null=null;
+ while(open.size){
+  const n=open.pop(),id=key(n)*2+(n.gear>0?1:0);if(closed.has(id))continue;closed.add(id);if(++count%30===0)yield;if(count>60000)break;
+  // Straight on to the mark, or straight back on to it, from anywhere on its line.
+  const e=lineUp(n,to),run=Math.abs(e.along),easy=Math.min(1,run/1.6);if(run<3.2&&Math.abs(e.across)<.05+.1*easy&&Math.abs(e.yaw)<.06+.12*easy){let ok=true;for(let s=0;s<run&&ok;s+=.2)ok=fits(k,{x:to.x+f.x*s*Math.sign(e.along),z:to.z+f.z*s*Math.sign(e.along),heading:to.heading},floor,Math.min(room,.05));if(ok&&(run>.5||n===start)){end=n;break;}}
+  for(const gear of [1,-1] as const)for(const turn of k.turns){
+   const m=rollBy(n,gear*STEP,turn,k);if(!fits(k,m,floor,room)||!fits(k,rollBy(n,gear*STEP/2,turn,k),floor,room))continue;
+   const cost=n.cost+STEP*(gear<0?1.7:1)*(1+Math.abs(turn)*.22)+(gear!==n.gear&&n.from?1.1:0)+Math.abs(turn-n.turn)*.12+(fits(k,m,floor,room+.16)?0:.14),kk=key(m)*2+(gear>0?1:0);
+   if(closed.has(kk)||(best.get(kk)??Infinity)<=cost)continue;best.set(kk,cost);open.push({...m,gear,turn,cost,from:n,rank:cost+LEAN*ahead(m)});
+  }
+ }
+ if(!end)return null;
+ const nodes:Node[]=[];for(let n:Node|null=end;n;n=n.from)nodes.unshift(n);
+ const legs:Leg[]=[];nodes.forEach((n,i)=>{const gear=i?n.gear:nodes[1]?.gear??1;let l=legs[legs.length-1];if(!l||l.gear!==gear){const last=l?.points[l.points.length-1];l={gear,points:last?[last]:[]};legs.push(l);}l.points.push({x:n.x,z:n.z,heading:n.heading});});
+ const last={x:to.x,z:to.z,heading:to.heading},tail=line(end,to,.3).slice(1,-1).map(p=>({x:p.x,z:p.z,heading:to.heading}));if(Math.hypot(end.x-to.x,end.z-to.z)>.03){const gear:1|-1=lineUp(end,to).along>0?-1:1,l=legs[legs.length-1];if(l&&(l.gear===gear||l.points.length<2)){l.gear=gear;l.points.push(...tail,last);}else legs.push({gear,points:[{x:end.x,z:end.z,heading:end.heading},...tail,last]});}
+ return legs;
+}
+export function findWayNow(k:Roller,from:Place,to:Spot,solids:readonly Solid[],gap?:number){const g=findWay(k,from,to,solids,gap);for(;;){const r=g.next();if(r.done)return r.value;}}
+/** Follows legs with the back axle, slowing into turns and stops. */
+export class WayDriver{
+ private leg=0;private at=0;done=false;
+ constructor(readonly k:Roller,readonly legs:Leg[]){}
+ /** Metres to the end of this leg. */
+ private left(p:Place){const l=this.legs[this.leg],pts=l.points;let n=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z);for(let i=this.at;i+1<pts.length;i++)n+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);return n;}
+ /** Places it will be in over the next few metres. */
+ coming(metres:number){const pts=this.legs[this.leg]?.points??[];return pts.slice(this.at+1,this.at+2+Math.ceil(metres/this.k.step));}
+ input(p:Place&{speed:number;steer:number}):LiftInput{
+  const k=this.k,last=this.leg===this.legs.length-1;if(this.done||!this.legs.length){this.done=true;return {throttle:0,steer:0,lift:0};}
+  const l=this.legs[this.leg],pts=l.points;while(this.at+1<pts.length&&Math.hypot(pts[this.at+1].x-p.x,pts[this.at+1].z-p.z)<=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z))this.at++;
+  const end=pts[pts.length-1],f=forward(end.heading),past=((p.x-end.x)*f.x+(p.z-end.z)*f.z)*l.gear,left=this.left(p);
+  if(this.at>=pts.length-2&&past>-.03||left<.05){if(Math.abs(p.speed)>.03)return {throttle:0,steer:p.steer/k.maxSteer,lift:0};if(last){this.done=true;return {throttle:0,steer:0,lift:0};}this.leg++;this.at=0;return {throttle:0,steer:0,lift:0};}
+  // Aim the back axle at a point a little further along.
+  const back=(q:Place)=>({x:q.x-k.axle*Math.sin(q.heading),z:q.z-k.axle*Math.cos(q.heading)}),r=back(p);let i=this.at;while(i+1<pts.length&&Math.hypot(back(pts[i]).x-r.x,back(pts[i]).z-r.z)<k.reach)i++;
+  let goal=back(pts[i]);if(i===pts.length-1&&Math.hypot(goal.x-r.x,goal.z-r.z)<k.reach){const run=k.reach-Math.hypot(goal.x-r.x,goal.z-r.z);goal={x:goal.x+f.x*run*l.gear,z:goal.z+f.z*run*l.gear};}
+  const dx=goal.x-r.x,dz=goal.z-r.z,s=Math.sin(p.heading),c=Math.cos(p.heading),across=dx*c-dz*s,d2=Math.max(.05,dx*dx+dz*dz);
+  const want=Math.max(-k.maxSteer,Math.min(k.maxSteer,-Math.atan(2*across/d2*k.wheelbase))),off=Math.abs(want-p.steer);
+  // Turn the wheels first, then roll: it can do that standing still.
+  if(Math.abs(p.speed)<.05&&off>.3)return {throttle:0,steer:want/k.maxSteer,lift:0};
+  const pace=Math.max(.14,Math.min(1,left/k.ease))*(1-.35*Math.min(1,Math.abs(want)/k.maxSteer))*(off>.35?.45:1);return {throttle:l.gear*pace,steer:want/k.maxSteer,lift:0};
+ }
+}
