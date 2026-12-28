@@ -16335,6 +16335,172 @@
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/heras-green-cloth.glb"
+    },
+    {
+      "id": "model.equipment.crew-phone",
+      "displayName": "Crew phone",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Something for a crew member to look at or talk into.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Original phone with a call-list screen and an invented site plan. Game art only.",
+      "model": {
+        "physicalDimensions": "0.07 × 0.15 × 0.01 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Palm point on the back, 59 mm above the bottom edge; screen faces +Z, top is +Y.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "None.",
+        "materials": "2 PBR materials: KitPaint, PhoneScreen.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Origin is where the palm sits on the back.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Screen has its own PhoneScreen material; both faces share one picture: emissiveMap.offset.x 0 is the call list, 0.5 is the site plan.",
+        "budget": "476 triangles, 2 draw calls, 33344 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/crew-phone.glb"
+    },
+    {
+      "id": "model.equipment.event-mat",
+      "displayName": "Event mat",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "Grey plastic mat that is laid by hand to make a clean floor or walkway.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Square 1.22 m mat, 38 mm thick, about 20 kg, fine tread on top and an open ribbed core underneath. Game art only.",
+      "model": {
+        "physicalDimensions": "1.22 × 0.04 × 1.22 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the 1.118 m top plate (not the middle of the whole mat).",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Fastener_1 to 4: quarter turn about y locks them.",
+        "materials": "2 PBR materials: KitPaint, EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hold it on edge by any side; the ribs show on the back.",
+        "loadingPoints": "Lay on a 1.118 m grid, all facing the same way: the under-lips on -X and -Z slide below the next mats and the tops finish flush.",
+        "connectionPoints": "None.",
+        "budget": "596 triangles, 6 draw calls, 38636 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat.glb"
+    },
+    {
+      "id": "model.equipment.event-mat-pallet",
+      "displayName": "Pallet of event mats",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "A delivery of sixty mats.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Two stacks of thirty mats, 1.14 m of matting on a 2.44 m timber pallet, strapped. Game art only.",
+      "model": {
+        "physicalDimensions": "2.45 × 1.28 × 1.24 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; long side along X.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Stack_A, Stack_B, Straps can be hidden. To take mats off the top, call geometry.setDrawRange(0, 66 * matsLeft) on a stack with its own geometry copy.",
+        "materials": "2 PBR materials: KitPaint, EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Forks go in from the long side, between the two middle bearers.",
+        "loadingPoints": "None.",
+        "connectionPoints": "About 1.2 tonnes.",
+        "budget": "1584 triangles, 4 draw calls, 89876 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat-pallet.glb"
+    },
+    {
+      "id": "model.equipment.event-mat-field",
+      "displayName": "Event matting, laid",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard"
+      ],
+      "purpose": "Cheap floor for covering whole yards.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.",
+      "model": {
+        "physicalDimensions": "4.47 × 0.04 × 4.47 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; top at y 0.038.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "None.",
+        "materials": "1 PBR material: EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Repeat every 4.472 m in X and Z with one InstancedMesh: any area is one draw.",
+        "loadingPoints": "Loose mats line up with it at the same 1.118 m pitch.",
+        "connectionPoints": "None.",
+        "budget": "40 triangles, 1 draw calls, 37836 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat-field.glb"
     }
   ]
 }

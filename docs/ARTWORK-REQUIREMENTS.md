@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 407 assets (40 planned slots + 367 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 411 assets (40 planned slots + 371 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 407 assets (40 planned slots + 367 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 66 | 11 | 55 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 70 | 11 | 59 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 311 | 0 | 22 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 315 | 0 | 26 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*66 assets · 11 planned slots · 55 optional upgrades of shipped assets.*
+*70 assets · 11 planned slots · 59 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -675,6 +675,42 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Netting that stops people seeing through a fence.
 - **Art brief:** Netting that stops people seeing through a fence.
 - **Notes:** See-through green netting with hems, eyelets and cable ties. Game art only.
+
+#### `model.equipment.crew-phone` — Crew phone
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/crew-phone.glb`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/crew-phone.glb` or add the new file at the path in the register
+- **Why:** Something for a crew member to look at or talk into.
+- **Art brief:** Something for a crew member to look at or talk into.
+- **Notes:** Original phone with a call-list screen and an invented site plan. Game art only.
+
+#### `model.equipment.event-mat` — Event mat
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat.glb` or add the new file at the path in the register
+- **Why:** Grey plastic mat that is laid by hand to make a clean floor or walkway.
+- **Art brief:** Grey plastic mat that is laid by hand to make a clean floor or walkway.
+- **Notes:** Square 1.22 m mat, 38 mm thick, about 20 kg, fine tread on top and an open ribbed core underneath. Game art only.
+
+#### `model.equipment.event-mat-pallet` — Pallet of event mats
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat-pallet.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat-pallet.glb` or add the new file at the path in the register
+- **Why:** A delivery of sixty mats.
+- **Art brief:** A delivery of sixty mats.
+- **Notes:** Two stacks of thirty mats, 1.14 m of matting on a 2.44 m timber pallet, strapped. Game art only.
+
+#### `model.equipment.event-mat-field` — Event matting, laid
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat-field.glb`) · **Version:** 1.0.0 · **Screens:** `yard`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat-field.glb` or add the new file at the path in the register
+- **Why:** Cheap floor for covering whole yards.
+- **Art brief:** Cheap floor for covering whole yards.
+- **Notes:** Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
