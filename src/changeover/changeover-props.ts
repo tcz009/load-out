@@ -9,6 +9,7 @@ import {SOCKETS} from './changeover-plan';
 import {Stock,V,socketSpot} from './changeover-venue';
 /** Everything in this job that is carried, plugged or pushed. Things ease from
  * where they are to where the save says they are; nothing jumps or appears. */
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const ease=(dt:number,rate:number)=>1-Math.exp(-dt*rate);
 type Loose={root:T.Group;to:T.Vector3;yaw:number;/** in its case; seconds since */gone:number;home:string};
 /** How high things are carried, measured to their base. */
@@ -28,9 +29,9 @@ class Lead{
 /** Four castors a deck, each its own swivel, wheel and brake, drawn three pieces a riser. */
 class Castors{
  private spots:T.Vector3[]=[];private parts:T.InstancedMesh[]=[];private off:T.Vector3[]=[];private down:number[]=[];private m=new T.Matrix4();private b=new T.Matrix4();private q=new T.Quaternion();
- constructor(stock:Stock,rows:readonly number[],into:T.Object3D){
-  const ends=['BL','BR','FL','FR'];for(const z of rows)for(const e of ends){const l=stock.art.riser.getObjectByName('Leg_'+e)!.position,c=stock.art.riser.getObjectByName('Castor_'+e)!.position;this.spots.push(V(l.x+c.x,l.y+c.y,l.z+c.z+z));this.down.push(1);}
-  for(const k of ['Castor','Wheel','Brake']){const p=stock.part('riser',k+'_FL'),i=new T.InstancedMesh(p.geometry,p.material as T.Material,this.spots.length);i.castShadow=true;i.frustumCulled=false;into.add(i);this.parts.push(i);this.off.push(k==='Castor'?V():p.position.clone());}
+ constructor(stock:Stock,id:'riser'|'cart',rows:readonly number[],into:T.Object3D){
+  for(const z of rows)for(const e of CASTORS[id]){const l=stock.art[id].getObjectByName('Leg_'+e)!.position,c=stock.art[id].getObjectByName('Castor_'+e)!.position;this.spots.push(V(l.x+c.x,l.y+c.y,l.z+c.z+z));this.down.push(1);}
+  for(const k of ['Castor','Wheel','Brake']){const p=stock.part(id,k+'_FL'),i=new T.InstancedMesh(p.geometry,p.material as T.Material,this.spots.length);i.castShadow=true;i.frustumCulled=false;into.add(i);this.parts.push(i);this.off.push(k==='Castor'?V():p.position.clone());}
  }
  /** `heading` and `yaw`: the way it is pushed and the way its art faces. */
  set(dt:number,yaw:number,heading:number,castor:number,roll:number,brakes:readonly boolean[]){
@@ -40,18 +41,21 @@ class Castors{
  }
  dispose(){for(const p of this.parts)p.dispose();}
 }
-const X=V(1,0,0),ONE=V(1,1,1);
+const X=V(1,0,0),ONE=V(1,1,1),CASTORS={riser:['BL','BR','FL','FR'],cart:['BL','BR','FL','FR','ML','MR']} as const;
 class RiserView{
- readonly root=new T.Group();private castors:Castors|null=null;private skirt:T.Mesh|null=null;private turned=0;private rolled=0;
+ readonly root=new T.Group();private castors:Castors|null=null;private skirt:T.Group|null=null;private roll:T.Group|null=null;private turned=0;private rolled=0;
  constructor(readonly plan:RiserPlan,stock:Stock,parent:T.Object3D){
   const still=new T.Group(),h=DECK.h,rows=plan.body.hx>1?[-DECK.d/2,DECK.d/2]:[0];this.root.add(still);
-  if(plan.load!=='cart'){for(const z of rows){const g=stock.art.riser.clone(true);for(const o of [...['BL','BR','FL','FR'].map(e=>g.getObjectByName('Castor_'+e)!)])o.removeFromParent();g.position.z=z;g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});still.add(g);}this.castors=new Castors(stock,rows,this.root);}
+  if(plan.load!=='cart'){for(const z of rows){const g=stock.art.riser.clone(true);for(const o of [...['BL','BR','FL','FR'].map(e=>g.getObjectByName('Castor_'+e)!)])o.removeFromParent();g.position.z=z;g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});still.add(g);}this.castors=new Castors(stock,'riser',rows,this.root);}
+  else{const g=stock.art.cart.clone(true);for(const e of CASTORS.cart)g.getObjectByName('Castor_'+e)!.removeFromParent();g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});still.add(g);g.updateMatrixWorld(true);
+   // Big moving lights on the uprights, as in the kit's own sockets.
+   for(let i=1;i<5;i++){const p=stock.art.cart.getObjectByName('Socket_Top_'+i)!.position;still.add(stock.put('mover',p.x,p.y,p.z,i%2?.25:-.25,1.25,1.25,1.25));}this.castors=new Castors(stock,'cart',[0],this.root);}
   // ---- what it carries, dressed before it ever moves
   const put=(...a:Parameters<Stock['put']>)=>still.add(stock.put(...a));
   if(plan.id==='old')void 0;
   else if(plan.load==='drums'){put('kit',0,h,.12);}
   else if(plan.load==='keys'){put('keystand',-.3,h,.12);put('keys',-.3,h+.86,.12);put('throne',-.3,h,-.38);put('combo',.75,h,-.22);put('pedals',.72,h,.36);}
-  if(plan.skirt){this.skirt=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshStandardMaterial({color:0x111317,roughness:1,side:T.DoubleSide}));this.skirt.castShadow=true;this.skirt.visible=false;this.root.add(this.skirt);}
+  if(plan.skirt){this.skirt=new T.Group();const g=stock.art.skirt.clone(true);g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.skirt.add(g);this.roll=stock.put('skirt-roll',0,0,0);this.roll.scale.set(.5,1,1);this.skirt.visible=this.roll.visible=false;this.root.add(this.skirt,this.roll);}
   welded(still);parent.add(this.root);
  }
  sync(dt:number,s:ChangeSave,pose:RiserPose|null){
@@ -60,10 +64,11 @@ class RiserView{
  }
  /** Cloth along the crowd side, from the end already fixed to wherever the other end is held. */
  cloth(s:ChangeSave,hand:T.Vector3|null){
-  const k=this.skirt;if(!k)return;const n=s.risers[this.plan.id];k.visible=n.skirt>0;if(!k.visible)return;const w=this.plan.body.hz*2,z=this.plan.body.hx+.02,h=DECK.h-.06;if(n.skirt===2){k.position.set(0,h/2+.03,z);k.scale.set(w,h,1);k.rotation.set(0,0,0);return;}
-  const first=s.hold?.id.endsWith(':1')?-1:1,l=hand?this.root.worldToLocal(hand.clone()):V(first*w/2,h,z),x0=first*w/2,x1=Math.max(-w/2,Math.min(w/2,l.x)),wide=Math.max(.12,Math.abs(x1-x0));k.scale.set(wide,h,1);k.position.set((x0+x1)/2,h/2+.03,z);
+  const k=this.skirt,roll=this.roll;if(!k||!roll)return;const n=s.risers[this.plan.id],w=DECK.w,z=this.plan.body.hx;k.visible=n.skirt>0;roll.visible=n.skirt===1;if(!k.visible)return;if(n.skirt===2){k.position.set(0,0,z);k.scale.set(1,1,1);return;}
+  // What is left on the roll goes along with the hands; the rest hangs from the end already fixed.
+  const first=s.hold?.id.endsWith(':1')?-1:1,l=hand?this.root.worldToLocal(hand.clone()):V(first*w/2,.9,z),x0=first*w/2,x1=clamp(l.x,-w/2,w/2),wide=Math.max(.1,Math.abs(x1-x0));k.scale.set(wide/w,1,1);k.position.set((x0+x1)/2,0,z);roll.position.set(l.x,.8,Math.max(z+.08,l.z));roll.rotation.y=Math.PI/2;
  }
- dispose(){this.castors?.dispose();this.skirt?.geometry.dispose();(this.skirt?.material as T.Material|undefined)?.dispose();this.root.traverse(o=>{if(o instanceof T.Mesh&&o.name==='Welded scenery'){o.geometry.dispose();(o.material as T.Material).dispose();}});this.root.removeFromParent();}
+ dispose(){this.castors?.dispose();this.root.traverse(o=>{if(o instanceof T.Mesh&&o.name==='Welded scenery'){o.geometry.dispose();(o.material as T.Material).dispose();}});this.root.removeFromParent();}
 }
 export class ChangeProps{
  readonly root=new T.Group();private loose=new Map<string,Loose>();private leads=new Map<string,Lead>();private risers=new Map<string,RiserView>();private fresh=true;

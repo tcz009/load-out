@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 396 total — 354 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 411 total — 369 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 300 | 300 | 0 | 0 | 0 | P0:0 P1:11 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 315 | 315 | 0 | 0 | 0 | P0:0 P1:26 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 28 | 26 | 0 | 0 | 2 | P0:0 P1:13 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **396** | **354** | **1** | **1** | **40** | P0:6 P1:55 P2:323 P3:12 |
+| **Total** | **411** | **369** | **1** | **1** | **40** | P0:6 P1:70 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -173,10 +173,25 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-steps` | Riser access steps with handrails | `production` | P1 | `public/assets/festival-kit/models/stage-riser-steps.glb` | GLB | 2376 triangles, 3 draw calls, 75564 bytes. |
 | `model.equipment.stage-deck-trolley-empty` | Deck trolley, empty | `production` | P1 | `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` | GLB | 8994 triangles, 19 draw calls, 175936 bytes. |
 | `model.equipment.stage-deck-trolley-loaded` | Deck trolley with seven decks | `production` | P1 | `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` | GLB | 18640 triangles, 26 draw calls, 176644 bytes. |
+| `model.equipment.stage-fan` | Stage fan on its case | `production` | P1 | `public/assets/festival-kit/models/stage-fan.glb` | GLB | 7232 triangles, 4 draw calls, 245544 bytes. |
 | `model.equipment.stage-impact-driver` | Cordless impact driver | `production` | P1 | `public/assets/festival-kit/models/stage-impact-driver.glb` | GLB | 2389 triangles, 3 draw calls, 92556 bytes. |
 | `model.equipment.stage-marking-tape` | Floor marking tape and marks | `production` | P1 | `public/assets/festival-kit/models/stage-marking-tape.glb` | GLB | 884 triangles, 4 draw calls, 37864 bytes. |
 | `model.equipment.stage-warning-tape` | Warning tape and posts | `production` | P1 | `public/assets/festival-kit/models/stage-warning-tape.glb` | GLB | 1812 triangles, 3 draw calls, 50720 bytes. |
+| `model.equipment.stage-ballast-block` | Tall concrete ballast block | `production` | P1 | `public/assets/festival-kit/models/stage-ballast-block.glb` | GLB | 628 triangles, 1 draw calls, 32096 bytes. |
+| `model.equipment.crowd-barrier-mesh` | Mesh-filled crowd barrier | `production` | P1 | `public/assets/festival-kit/models/crowd-barrier-mesh.glb` | GLB | 2856 triangles, 3 draw calls, 102732 bytes. |
 | `model.equipment.stage-running-order-board` | Running order board | `production` | P1 | `public/assets/festival-kit/models/stage-running-order-board.glb` | GLB | 780 triangles, 3 draw calls, 31036 bytes. |
+| `model.equipment.show-drone` | Show drone (crowd version) | `production` | P1 | `public/assets/festival-kit/models/show-drone.glb` | GLB | 712 triangles, 6 draw calls, 35288 bytes. |
+| `model.equipment.show-drone-close` | Show drone (close-up version) | `production` | P1 | `public/assets/festival-kit/models/show-drone-close.glb` | GLB | 5430 triangles, 6 draw calls, 188052 bytes. |
+| `model.equipment.led-mesh-panel-500` | LED mesh panel, 500 mm | `production` | P1 | `public/assets/festival-kit/models/led-mesh-panel-500.glb` | GLB | 1224 triangles, 2 draw calls, 45032 bytes. |
+| `model.equipment.led-mesh-panel-1000` | LED mesh panel, 1000 mm | `production` | P1 | `public/assets/festival-kit/models/led-mesh-panel-1000.glb` | GLB | 1720 triangles, 2 draw calls, 67860 bytes. |
+| `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` | GLB | 2200 triangles, 1 draw calls, 57724 bytes. |
+| `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` | GLB | 2036 triangles, 1 draw calls, 71936 bytes. |
+| `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | `public/assets/festival-kit/models/stage-lighting-cart.glb` | GLB | 14500 triangles, 27 draw calls, 254832 bytes. |
+| `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | `public/assets/festival-kit/models/heras-green-cloth.glb` | GLB | 2948 triangles, 2 draw calls, 117220 bytes. |
+| `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33344 bytes. |
+| `model.equipment.event-mat` | Event mat | `production` | P1 | `public/assets/festival-kit/models/event-mat.glb` | GLB | 596 triangles, 6 draw calls, 38636 bytes. |
+| `model.equipment.event-mat-pallet` | Pallet of event mats | `production` | P1 | `public/assets/festival-kit/models/event-mat-pallet.glb` | GLB | 1584 triangles, 4 draw calls, 89876 bytes. |
+| `model.equipment.event-mat-field` | Event matting, laid | `production` | P1 | `public/assets/festival-kit/models/event-mat-field.glb` | GLB | 40 triangles, 1 draw calls, 37836 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1247,10 +1262,25 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-steps` | Riser access steps with handrails | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-steps.glb` |
 | `model.equipment.stage-deck-trolley-empty` | Deck trolley, empty | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` |
 | `model.equipment.stage-deck-trolley-loaded` | Deck trolley with seven decks | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` |
+| `model.equipment.stage-fan` | Stage fan on its case | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-fan.glb` |
 | `model.equipment.stage-impact-driver` | Cordless impact driver | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-impact-driver.glb` |
 | `model.equipment.stage-marking-tape` | Floor marking tape and marks | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-marking-tape.glb` |
 | `model.equipment.stage-warning-tape` | Warning tape and posts | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-warning-tape.glb` |
+| `model.equipment.stage-ballast-block` | Tall concrete ballast block | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-ballast-block.glb` |
+| `model.equipment.crowd-barrier-mesh` | Mesh-filled crowd barrier | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/crowd-barrier-mesh.glb` |
 | `model.equipment.stage-running-order-board` | Running order board | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-running-order-board.glb` |
+| `model.equipment.show-drone` | Show drone (crowd version) | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/show-drone.glb` |
+| `model.equipment.show-drone-close` | Show drone (close-up version) | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/show-drone-close.glb` |
+| `model.equipment.led-mesh-panel-500` | LED mesh panel, 500 mm | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/led-mesh-panel-500.glb` |
+| `model.equipment.led-mesh-panel-1000` | LED mesh panel, 1000 mm | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/led-mesh-panel-1000.glb` |
+| `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` |
+| `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` |
+| `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-lighting-cart.glb` |
+| `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/heras-green-cloth.glb` |
+| `model.equipment.crew-phone` | Crew phone | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/crew-phone.glb` |
+| `model.equipment.event-mat` | Event mat | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat.glb` |
+| `model.equipment.event-mat-pallet` | Pallet of event mats | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat-pallet.glb` |
+| `model.equipment.event-mat-field` | Event matting, laid | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat-field.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -7281,6 +7311,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 18640 triangles, 26 draw calls, 176644 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.stage-fan` — Stage fan on its case
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-fan.glb` (registry path `assets/festival-kit/models/stage-fan.glb`; served from the public root, 239.8 KB)
+- **Purpose:** Side-stage fan that moves haze and cools the band.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 239.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Round fan in an eight-sided front, on a yoke and a black flight case. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-fan`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.69 × 1.13 × 0.52 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; blows towards +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Head tilts about X, Blades (inside Head) spin about Z, Yoke turns about Y. Case can be hidden to use the fan alone. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Yoke stands on the case top at y 0.518. |
+| Budget | 7232 triangles, 4 draw calls, 245544 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.equipment.stage-impact-driver` — Cordless impact driver
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -7380,6 +7443,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 1812 triangles, 3 draw calls, 50720 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.stage-ballast-block` — Tall concrete ballast block
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-ballast-block.glb` (registry path `assets/festival-kit/models/stage-ballast-block.glb`; served from the public root, 31.3 KB)
+- **Purpose:** Heavy block seen under the stage, holding the roof legs down.
+- **Screens:** `rigger`
+- **Format / max size:** GLB · max 256.0 KB · shipped 31.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Cast block with fork slots and two sunk lifting loops. Larger, plainer companion to festival-ballast. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-ballast-block`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.50 × 1.28 × 0.75 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Lifting loops at x ±0.42, y 1.28. |
+| Loading points | Fork slots at x ±0.36, 0.20 wide and 0.09 high. |
+| Connection points | None. |
+| Budget | 628 triangles, 1 draw calls, 32096 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.crowd-barrier-mesh` — Mesh-filled crowd barrier
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/crowd-barrier-mesh.glb` (registry path `assets/festival-kit/models/crowd-barrier-mesh.glb`; served from the public root, 100.3 KB)
+- **Purpose:** Pedestrian barrier filled with welded mesh.
+- **Screens:** `barrier-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 100.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Same height and length class as the plain pedestrian barrier, with hooks one end and eyes the other. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.crowd-barrier-mesh`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.33 × 1.10 × 0.66 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Foot_Left, Foot_Right swing about Y. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Anchor_HookEnd and Anchor_EyeEnd; barriers join every 2.31 m along X. |
+| Budget | 2856 triangles, 3 draw calls, 102732 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.equipment.stage-running-order-board` — Running order board
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -7411,6 +7540,402 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | Face has its own BoardFace material with 0 to 1 picture coordinates, 0.297 × 0.408 m, for a canvas texture. |
 | Budget | 780 triangles, 3 draw calls, 31036 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.show-drone` — Show drone (crowd version)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/show-drone.glb` (registry path `assets/festival-kit/models/show-drone.glb`; served from the public root, 34.5 KB)
+- **Purpose:** Light version for whole fields of drones.
+- **Screens:** `drone-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 34.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Frosted body that glows, red and grey propeller pairs, black legs. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.show-drone`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.47 × 0.13 × 0.43 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; battery lead at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Prop_FL_Grey, Prop_BR_Grey, Prop_FR_Red, Prop_BL_Red spin about Y, each pair the opposite way. |
+| Materials | 2 PBR materials: KitPaint, DroneLamp. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Lamp has its own DroneLamp material: set emissive to colour the light. Four meshes in all (Frame, Lamp, two propellers) for instancing. |
+| Budget | 712 triangles, 6 draw calls, 35288 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.show-drone-close` — Show drone (close-up version)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/show-drone-close.glb` (registry path `assets/festival-kit/models/show-drone-close.glb`; served from the public root, 183.6 KB)
+- **Purpose:** Same drone for the pit bench and close cameras.
+- **Screens:** `drone-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 183.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** As show-drone with motors, screws, leads and curved legs. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.show-drone-close`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.47 × 0.15 × 0.43 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; battery lead at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Same names as show-drone. |
+| Materials | 2 PBR materials: KitPaint, DroneLamp. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Same as show-drone. |
+| Budget | 5430 triangles, 6 draw calls, 188052 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.led-mesh-panel-500` — LED mesh panel, 500 mm
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/led-mesh-panel-500.glb` (registry path `assets/festival-kit/models/led-mesh-panel-500.glb`; served from the public root, 44.0 KB)
+- **Purpose:** See-through screen panel, seen from behind on stage.
+- **Screens:** `led-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 44.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Open louvre panel in the same 500 mm family as led-cabinet-500. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.led-mesh-panel-500`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.50 × 0.50 × 0.09 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Panel centre, as led-cabinet-500 (not the ground). |
+| Origin | Panel centre. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | 2 PBR materials: KitPaint, Screen. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Same width, height and front plane as led-cabinet-500. Screen has its own Screen material with 0 to 1 picture coordinates over the whole panel. |
+| Budget | 1224 triangles, 2 draw calls, 45032 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.led-mesh-panel-1000` — LED mesh panel, 1000 mm
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/led-mesh-panel-1000.glb` (registry path `assets/festival-kit/models/led-mesh-panel-1000.glb`; served from the public root, 66.3 KB)
+- **Purpose:** See-through screen panel, seen from behind on stage.
+- **Screens:** `led-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 66.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Open louvre panel in the same 500 mm family as led-cabinet-1000. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.led-mesh-panel-1000`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.50 × 1.00 × 0.09 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Panel centre, as led-cabinet-1000 (not the ground). |
+| Origin | Panel centre. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | 2 PBR materials: KitPaint, Screen. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Same width, height and front plane as led-cabinet-1000. Screen has its own Screen material with 0 to 1 picture coordinates over the whole panel. |
+| Budget | 1720 triangles, 2 draw calls, 67860 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-riser-skirt-hung` — Riser skirt, hung
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` (registry path `assets/festival-kit/models/stage-riser-skirt-hung.glb`; served from the public root, 56.4 KB)
+- **Purpose:** Black cloth that hides the legs once the riser is in place.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 56.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Heavy black cloth in soft folds for the long edge of a 0.9 m riser. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-riser-skirt-hung`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.44 × 0.89 × 0.11 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of the top edge; cloth faces +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Skirt drops from its top edge (squash scale.y to show it being let down). |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Top edge at y 0.90. Hang it at z 0.612 on stage-rolling-riser; scale.x by 0.5 for the short edge. |
+| Budget | 2200 triangles, 1 draw calls, 57724 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-riser-skirt-rolled` — Riser skirt, rolled and tied
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` (registry path `assets/festival-kit/models/stage-riser-skirt-rolled.glb`; served from the public root, 70.3 KB)
+- **Purpose:** The same cloth as carried and packed.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 70.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Rolled cloth with two ties. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-riser-skirt-rolled`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.89 × 0.14 × 0.24 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; roll lies along X. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Ties at x ±0.24 are the hand positions. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 2036 triangles, 1 draw calls, 71936 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-lighting-cart` — Lighting cart
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-lighting-cart.glb` (registry path `assets/festival-kit/models/stage-lighting-cart.glb`; served from the public root, 248.9 KB)
+- **Purpose:** Rolls a whole row of moving lights on or off in one push.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 248.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** 4 m low truss on six braked castors, uprights and a double push rail, black cloth on the ends. Comes without lights. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-lighting-cart`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 4.32 × 1.26 × 0.83 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; long side along X. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Castor_*, Wheel_*, Brake_* under Leg_FL/FR/ML/MR/BL/BR; EndCloth_Left, EndCloth_Right lift off. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Push rails at y 1.20, running 0.16 m past each end. |
+| Loading points | Socket_Top_1 to 4 for light-moving-profile, Socket_Base_1 to 4 for light-moving-wash. Add the light as a child with scale 1.7 and position y -0.303; the socket already turns it upright. |
+| Connection points | None. |
+| Budget | 14500 triangles, 27 draw calls, 254832 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/heras-green-cloth.glb` (registry path `assets/festival-kit/models/heras-green-cloth.glb`; served from the public root, 114.5 KB)
+- **Purpose:** Netting that stops people seeing through a fence.
+- **Screens:** `barrier-crew`, `toilet-compound`
+- **Format / max size:** GLB · max 256.0 KB · shipped 114.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** See-through green netting with hems, eyelets and cable ties. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.heras-green-cloth`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 3.01 × 1.92 × 0.12 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Same point as the panel: bottom of its legs, middle. The cloth is on the +Z face. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Cloth and Ties can be shown separately. |
+| Materials | 2 PBR materials: HerasCloth, KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Same origin as the crew Heras panel (3.0 × 1.99 m): add it as a child of the panel. Uses its own HerasCloth material, opacity 0.90. |
+| Budget | 2948 triangles, 2 draw calls, 117220 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.crew-phone` — Crew phone
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/crew-phone.glb` (registry path `assets/festival-kit/models/crew-phone.glb`; served from the public root, 32.6 KB)
+- **Purpose:** Something for a crew member to look at or talk into.
+- **Screens:** `crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 32.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Original phone with a call-list screen and an invented site plan. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.crew-phone`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.07 × 0.15 × 0.01 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Palm point on the back, 59 mm above the bottom edge; screen faces +Z, top is +Y. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | None. |
+| Materials | 2 PBR materials: KitPaint, PhoneScreen. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Origin is where the palm sits on the back. |
+| Loading points | None. |
+| Connection points | Screen has its own PhoneScreen material; both faces share one picture: emissiveMap.offset.x 0 is the call list, 0.5 is the site plan. |
+| Budget | 476 triangles, 2 draw calls, 33344 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.event-mat` — Event mat
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/event-mat.glb` (registry path `assets/festival-kit/models/event-mat.glb`; served from the public root, 37.7 KB)
+- **Purpose:** Grey plastic mat that is laid by hand to make a clean floor or walkway.
+- **Screens:** `yard`, `site-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 37.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Square 1.22 m mat, 38 mm thick, about 20 kg, fine tread on top and an open ribbed core underneath. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.event-mat`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.22 × 0.04 × 1.22 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of the 1.118 m top plate (not the middle of the whole mat). |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Fastener_1 to 4: quarter turn about y locks them. |
+| Materials | 2 PBR materials: KitPaint, EventMat. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hold it on edge by any side; the ribs show on the back. |
+| Loading points | Lay on a 1.118 m grid, all facing the same way: the under-lips on -X and -Z slide below the next mats and the tops finish flush. |
+| Connection points | None. |
+| Budget | 596 triangles, 6 draw calls, 38636 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.event-mat-pallet` — Pallet of event mats
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/event-mat-pallet.glb` (registry path `assets/festival-kit/models/event-mat-pallet.glb`; served from the public root, 87.8 KB)
+- **Purpose:** A delivery of sixty mats.
+- **Screens:** `yard`, `site-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 87.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Two stacks of thirty mats, 1.14 m of matting on a 2.44 m timber pallet, strapped. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.event-mat-pallet`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.45 × 1.28 × 1.24 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; long side along X. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Stack_A, Stack_B, Straps can be hidden. To take mats off the top, call geometry.setDrawRange(0, 66 * matsLeft) on a stack with its own geometry copy. |
+| Materials | 2 PBR materials: KitPaint, EventMat. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Forks go in from the long side, between the two middle bearers. |
+| Loading points | None. |
+| Connection points | About 1.2 tonnes. |
+| Budget | 1584 triangles, 4 draw calls, 89876 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.event-mat-field` — Event matting, laid
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/event-mat-field.glb` (registry path `assets/festival-kit/models/event-mat-field.glb`; served from the public root, 36.9 KB)
+- **Purpose:** Cheap floor for covering whole yards.
+- **Screens:** `yard`
+- **Format / max size:** GLB · max 256.0 KB · shipped 36.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.event-mat-field`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 4.47 × 0.04 × 4.47 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; top at y 0.038. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | None. |
+| Materials | 1 PBR material: EventMat. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Repeat every 4.472 m in X and Z with one InstancedMesh: any area is one draw. |
+| Loading points | Loose mats line up with it at the same 1.118 m pitch. |
+| Connection points | None. |
+| Budget | 40 triangles, 1 draw calls, 37836 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)

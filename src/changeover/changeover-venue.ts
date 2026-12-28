@@ -19,7 +19,7 @@ const URLS={
  mic:band('band-boom-mic'),wedge:band('band-wedge'),pedals:band('band-pedalboard'),keys:band('band-keyboard'),keystand:band('band-keyboard-stand'),throne:band('band-drum-throne'),kit:band('band-drumkit'),guitar:band('band-guitar'),combo:band('band-guitar-combo'),bass:band('band-bass-stack'),
  kick:band('band-kick'),'floor-tom':band('band-floor-tom'),'rack-tom':band('band-rack-tom'),snare:band('band-snare'),'hi-hat':band('band-hi-hat'),crash:band('band-crash'),
  'case-mic':band('band-mic-case'),'case-pedals':band('band-pedal-case'),'case-wedge':band('band-wedge-case'),'case-drum':band('band-drum-case'),'case-tom':band('band-tom-case'),'case-cymbal':band('band-cymbal-case'),
- riser:band('stage-rolling-riser'),steps:band('stage-riser-steps'),tape:band('stage-marking-tape'),board:band('stage-running-order-board'),
+ riser:band('stage-rolling-riser'),steps:band('stage-riser-steps'),tape:band('stage-marking-tape'),board:band('stage-running-order-board'),cart:band('stage-lighting-cart'),skirt:band('stage-riser-skirt-hung'),'skirt-roll':band('stage-riser-skirt-rolled'),fan:band('stage-fan'),mover:band('v3-light-hybrid-pro'),
 } as const;
 export type ArtId=keyof typeof URLS;export type ChangeArt=Record<ArtId,T.Group>;
 /** Approved models only: one missing model stops the job, and nothing is faked. */
@@ -83,6 +83,8 @@ export class ChangeVenue{
   this.rig.add(up);weldStatic([up],this.rig);
   // Leave lights glowing where the lamps are, so the rig reads as live from the deck.
   const lens=new T.InstancedMesh(new T.CircleGeometry(.1,14),this.lamps,16),m=new T.Matrix4(),q=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));for(let i=0;i<16;i++){m.compose(V(-5.6+(i>>1)*1.6,5.8,i%2?3.1:-4.7),q,V(1,1,1));lens.setMatrixAt(i,m);}this.rig.add(lens);
+  // Blowers either side of the drum mark, turned in on the act.
+  put('fan',-3.95,0,-4.7,.5);put('fan',5.6,0,2.55,-2.2);
   this.root.add(still);weldStatic([still],this.root);
  }
  private tape(g:T.Object3D,x:number,z:number,w:number,d:number,color:string,yaw=0){const m=addBox(g as T.Group,[w,.006,d],[x,.006,z],color);m.rotation.y=yaw;m.castShadow=false;m.receiveShadow=true;return m;}

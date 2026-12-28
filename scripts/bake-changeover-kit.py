@@ -1,7 +1,7 @@
 """Changeover and hoist kit: rolling riser, access steps, deck trolley, stage fan, impact driver,
 marking tape, warning tape, tall ballast block, mesh crowd barrier, running order board,
 show drone (crowd and close-up versions), the see-through LED mesh panels, riser skirt,
-lighting cart, green Heras cloth and a crew phone.
+lighting cart, green Heras cloth, a crew phone and grey event matting (loose, palleted, laid).
 Run: blender -b -t 3 -P scripts/bake-changeover-kit.py [-- riser steps ... ] [--pictures DIR]
 Original designs for the game. No maker, company, event or serial number is copied or written on anything.
 
@@ -10,7 +10,7 @@ panels are centred instead, exactly like led-cabinet-500 and led-cabinet-1000, a
 origin is where the palm sits on its back).
 Nearly everything on a model shares one material with a tiny colour strip, so a node is one draw.
 Parts the game colours or writes on have a material of their own: BoardFace, Screen, DroneLamp, MarkingTape,
-WarningTape, HerasCloth, PhoneScreen.
+WarningTape, HerasCloth, PhoneScreen, EventMat.
 """
 import bpy, json, math, sys, tempfile, traceback
 import numpy as np
@@ -30,7 +30,7 @@ SWATCH={
  'ply':('a98a63',0,.8),'tread':('26272a',0,.92),'green':('49e23c',0,.6),'case':('1c1f23',.1,.55),'shell':('d9dcdc',.1,.42),
  'paint':('1b1c20',.3,.45),'graphite':('2c3036',.05,.5),'cream':('e4dcc6',0,.48),'grip':('15171a',0,.88),'amber':('ff9b21',0,.35),
  'red':('c2202b',0,.42),'grey':('9ba1a6',0,.42),'card':('b08a5c',0,.88),'yellow':('f7cf12',0,.5),'orange':('f07a1c',0,.45),
- 'carbon':('34383d',.35,.42),'white':('eceeee',0,.5),'copper':('b06a3a',.9,.35),'board':('5a4230',0,.7),'cloth':('101113',0,.93),'hem':('0f2a20',0,.9),'phone':('22303c',.35,.32),'lens':('05070b',.2,.08),'concrete':('8f908c',0,.94),
+ 'carbon':('34383d',.35,.42),'white':('eceeee',0,.5),'copper':('b06a3a',.9,.35),'board':('5a4230',0,.7),'cloth':('101113',0,.93),'hem':('0f2a20',0,.9),'phone':('22303c',.35,.32),'lens':('05070b',.2,.08),'concrete':('8f908c',0,.94),'matlight':('b9bfc3',0,.62),'matrib':('a3aab0',0,.66),'timber':('b08d62',0,.86),'timberdark':('8f6f4a',0,.9),
 }
 hexrgb=lambda h:[int(h[i:i+2],16)/255 for i in (0,2,4)]
 rng=np.random.default_rng(1228)
@@ -112,7 +112,7 @@ class Kit:
   o.location=(at[0]-b[0],-(at[2]-b[2]),at[1]-b[1]);o.rotation_euler[2]=yaw;return o
  def export(s,morph=False):
   bpy.ops.object.select_all(action='SELECT');f=OUT/(s.name+'.glb')
-  bpy.ops.export_scene.gltf(filepath=str(f),export_format='GLB',use_selection=True,export_yup=True,export_apply=False,export_animations=False,export_cameras=False,export_lights=False,export_image_format='AUTO',export_morph=morph,export_morph_normal=False,export_extras=True)
+  bpy.ops.export_scene.gltf(filepath=str(f),export_format='GLB',use_selection=True,export_yup=True,export_apply=False,export_animations=False,export_cameras=False,export_lights=False,export_image_format='AUTO',export_morph=morph,export_morph_normal=False,export_vertex_color='ACTIVE',export_extras=True)
   bpy.context.view_layer.update();lo=[9e9]*3;hi=[-9e9]*3;tris=draws=0
   for o in bpy.data.objects:
    if o.type!='MESH':continue
@@ -432,7 +432,7 @@ def warning():
 
 def ballast():
  k=Kit('stage-ballast-block',('cast',));r=k.place('BallastBlock');BW,BH,BD=1.50,1.20,.75;p=Part();e=lambda x:[(x-.10,0),(x-.10,.09),(x+.10,.09),(x+.10,0)]
- body=Part();body.prism([(-BW/2,0)]+e(-.36)+e(.36)+[(BW/2,0),(BW/2,BH),(-BW/2,BH)],BD,'cast',.028)
+ body=Part();body.prism([(-BW/2,0)]+e(-.36)+e(.36)+[(BW/2,0),(BW/2,BH),(-BW/2,BH)],BD,'cast',.040)
  for i,q in enumerate(body.f):
   a,b,c=(Vector(body.v[j]) for j in q[:3]);m=(b-a).cross(c-a)
   if len(q)>4:m=Vector((0,0,1))
@@ -568,14 +568,14 @@ def skirt(rolled):
   p.loft(rows,'cloth',caps=False)
   for s in (-1,1):
    # The rolled end shows its turns as raised rings, and each tie is a tape with a small knot.
-   for q in (.018,.034,.050,.064):p.ring((s*(D/2-.004),R*.92,0),(1,0,0),q,.0065,'cloth',18,4)
+   for q in (.018,.033,.047,.0605):p.ring((s*(D/2-.004),R*.92,0),(1,0,0),q,.0065,'cloth',18,4)
    p.disc((s*(D/2-.006),R*.92,0),(s,0,0),R*.97,'cloth',18);x=s*.27*D;p.lathe((x-.012,R*.92,0),(1,0,0),[(0,.0615),(.001,.0665),(.023,.0665),(.024,.0615)],'grip',20);p.box(x,R*.92+.066,.006,.030,.014,.022,'grip',.004)
-  p.box(.02,.0035,.115,D*.93,.005,.090,'cloth',.002)
+  p.box(.012,.0035,.080,D*.95,.005,.150,'cloth',.002)
  else:
   N=88;rows=[]
   for i,h in enumerate((0,.05,.16,.36,.62,.86,1)):
    row=[];amp=.004+.022*min(1,h/.36)
-   for j in range(N+1):u=j/N;x=(u-.5)*T;w=sin(u*2*pi*11+.9*sin(u*9))+.35*sin(u*2*pi*23+2);row.append((x+.004*w*h,.900-D*h+(.004*sin(j*1.7) if h==1 else 0),.012+amp*(1+w)*.75))
+   for j in range(N+1):u=j/N;x=(u-.5)*T;w=sin(u*2*pi*11+.9*sin(u*9))+.35*sin(u*2*pi*23+2);row.append((x+.004*w*h,.900-D*h+(.004*sin(j*1.7) if h==1 else 0),.012+.050*h+amp*(1+w)*.75))
    rows.append(row)
   v=[q for row in rows for q in row];m=N+1;f=[(i*m+j,(i+1)*m+j,(i+1)*m+j+1,i*m+j+1) for i in range(len(rows)-1) for j in range(N)];p.add(v,f,'cloth');p.add([(x,y,z-.003) for x,y,z in v],[q[::-1] for q in f],'cloth')
   p.box(0,.882,.004,T,.036,.006,'grip',.002);p.box(0,.882,.0205,T-.004,.040,.004,'cloth',.0015)
@@ -585,27 +585,27 @@ def cart():
  """Low truss on castors with a waist-high double rail. Existing moving lights stand on its sockets."""
  k=Kit('stage-lighting-cart');r=k.place('LightingCart');p=Part();LL,Z,Y0,Y1,RY=4.0,.37,.27,.61,1.20;C=.0245;n=10
  for s in (-1,1):
-  for y in (Y0,Y1):p.tube((-LL/2,y,s*Z),(LL/2,y,s*Z),C,'aludark',12)
-  for i in range(n):a=-LL/2+.06+(LL-.12)*i/n;b=-LL/2+.06+(LL-.12)*(i+1)/n;p.tube((a,Y0 if i%2 else Y1,s*Z),(b,Y1 if i%2 else Y0,s*Z),.0125,'aludark',7,caps=False)
-  for x in (-LL/2+.03,LL/2-.03):p.tube((x,Y0,s*Z),(x,Y1,s*Z),.0165,'aludark',8,caps=False)
+  for y in (Y0,Y1):p.tube((-LL/2,y,s*Z),(LL/2,y,s*Z),C,'aludark',10)
+  for i in range(n):a=-LL/2+.06+(LL-.12)*i/n;b=-LL/2+.06+(LL-.12)*(i+1)/n;p.tube((a,Y0 if i%2 else Y1,s*Z),(b,Y1 if i%2 else Y0,s*Z),.0125,'aludark',5,caps=False)
+  for x in (-LL/2+.03,LL/2-.03):p.tube((x,Y0,s*Z),(x,Y1,s*Z),.0165,'aludark',6,caps=False)
  for i in range(n//2+1):
-  x=-LL/2+.03+(LL-.06)*i/(n//2);p.tube((x,Y0,-Z),(x,Y0,Z),.0165,'aludark',8,caps=False);p.tube((x,Y1,-Z),(x,Y1,Z),.0165,'aludark',8,caps=False)
- for i in range(n//2):a=-LL/2+.03+(LL-.06)*i/(n//2);b=a+(LL-.06)/(n//2);p.tube((a,Y0,Z if i%2 else -Z),(b,Y0,-Z if i%2 else Z),.0115,'aludark',6,caps=False)
+  x=-LL/2+.03+(LL-.06)*i/(n//2);p.tube((x,Y0,-Z),(x,Y0,Z),.0165,'aludark',6,caps=False);p.tube((x,Y1,-Z),(x,Y1,Z),.0165,'aludark',6,caps=False)
+ for i in range(n//2):a=-LL/2+.03+(LL-.06)*i/(n//2);b=a+(LL-.06)/(n//2);p.tube((a,Y0,Z if i%2 else -Z),(b,Y0,-Z if i%2 else Z),.0115,'aludark',5,caps=False)
  for x in (-1.85,-1.10,0,1.10,1.85):
   for s in (-1,1):
-   z=s*.105;p.tube((x,Y0,z),(x,RY,z),.0242,'paint',12,caps=False);p.lathe((x,RY-.030,z),(0,1,0),[(0,.0245),(0,.031),(.060,.031),(.060,.0245)],'iron',10)
+   z=s*.105;p.tube((x,Y0,z),(x,RY,z),.0242,'paint',9,caps=False);p.lathe((x,RY-.030,z),(0,1,0),[(0,.0245),(0,.031),(.060,.031),(.060,.0245)],'iron',8)
    for y in (Y0,Y1):p.box(x,y,z,.062,.056,.062,'iron',.006)
   p.box(x,Y1-.040,0,.040,.040,.150,'iron',.003);p.box(x,Y0,0,.036,.030,2*Z,'iron',.003);p.box(x,Y1,0,.036,.030,2*Z,'iron',.003)
  for s in (-1,1):
   p.sweep([(-LL/2-.16,RY,s*.105),(LL/2+.16,RY,s*.105)],.0242,'paint',12)
-  for e in (-1,1):p.lathe((e*(LL/2+.035),RY,s*.105),(e,0,0),[(0,.0245),(0,.0280),(.120,.0280),(.127,.024),(.127,0)],'rubber',12)
+  for e in (-1,1):p.lathe((e*(LL/2+.035),RY,s*.105),(e,0,0),[(0,.0245),(0,.0280),(.120,.0280),(.127,.024),(.127,0)],'rubber',10)
  top=(-1.48,-.55,.55,1.48);base=(-1.48,-.55,.55,1.48)
  for x in top:
   p.box(x,RY+.031,0,.340,.014,.290,'iron',.004)
   for a in (-1,1):p.box(x+a*.12,RY,-.105,.034,.066,.062,'steel',.005);p.box(x+a*.12,RY,.105,.034,.066,.062,'steel',.005)
  for x in base:p.box(x,Y1+.031,-.235,.300,.012,.300,'iron',.004)
  # Mains and data loom clipped along the rail, with a drop to every light, and a small power box.
- loom=[(-LL/2+.10+(LL-.2)*i/30,RY-.040-.010*abs(sin(i*.93)),.118+.010*sin(i*1.9)) for i in range(31)];p.sweep(loom,.0095,'rubber',6);p.sweep([(x,y-.012,z-.018) for x,y,z in loom],.0065,'rubber',5)
+ loom=[(-LL/2+.10+(LL-.2)*i/30,RY-.040-.010*abs(sin(i*.93)),.118+.010*sin(i*1.9)) for i in range(31)];p.sweep(loom,.0095,'rubber',5)
  for x in top:p.sweep(fillet([(x+.20,RY-.045,.12),(x+.21,RY+.06,.15),(x+.15,RY+.052,.10)],.03,3),.0060,'rubber',6)
  for x in base:p.sweep(fillet([(x+.20,RY-.05,.10),(x+.23,Y1+.22,.0),(x+.17,Y1+.05,-.14)],.10,4),.0060,'rubber',6)
  p.box(0,Y0+.115,.20,.42,.16,.22,'case',.010)
@@ -625,9 +625,9 @@ def cart():
 
 def cloth():
  """Green netting tied to the face of the crew's 3.0 x 1.99 m Heras panel. Same origin as that panel."""
- k=Kit('heras-green-cloth',extra=lambda:{'net':solid('HerasCloth','0f4a34',0,.88,alpha=.86)});r=k.place('HerasGreenCloth');X,Y0,Y1,F=1.485,.085,1.985,.040;p=Part();nx,ny=22,9
+ k=Kit('heras-green-cloth',extra=lambda:{'net':solid('HerasCloth','0b3a29',0,.9,alpha=.9)});r=k.place('HerasGreenCloth');X,Y0,Y1,F=1.485,.085,1.985,.040;p=Part();nx,ny=22,9
  def at(u,h):
-  x=(u-.5)*2*X;pull=.5+.5*cos(2*pi*u*7);edge=min(1,min(h,1-h)*5);z=F+.004+.016*edge*(sin(u*13+h*3)+.6*sin(u*29-h*5)+1.2)*.5+.006*(1-edge);sag=.014*(1-pull)*(1 if h>.99 else 0)-.012*(1-pull)*(1 if h<.01 else 0);return (x,Y0+(Y1-Y0)*h-sag,z)
+  x=(u-.5)*2*X;pull=.5+.5*cos(2*pi*u*7);edge=min(1,min(h,1-h)*5);z=F+.004+.024*edge*(sin(u*13+h*3)+.6*sin(u*29-h*5)+1.2)*.5+.006*(1-edge);sag=.014*(1-pull)*(1 if h>.99 else 0)-.012*(1-pull)*(1 if h<.01 else 0);return (x,Y0+(Y1-Y0)*h-sag,z)
  v=[at(i/nx,j/ny) for j in range(ny+1) for i in range(nx+1)];m=nx+1;p.add(v,[(j*m+i,j*m+i+1,(j+1)*m+i+1,(j+1)*m+i) for j in range(ny) for i in range(nx)],'net');k.obj(p,'Cloth',r,smooth=80,weighted=False)
  p=Part()
  for h0,h1 in ((0,.022),(.978,1)):
@@ -637,9 +637,9 @@ def cloth():
   p.add(v,f,'hem')
  for i in range(8):
   for y,d in ((1.961,1),(.135,-1)):
-   x=-X+.05+(2*X-.10)*i/7;p.lathe((x,y,F+.006),(0,0,1),[(0,.0065),(0,.013),(.003,.012),(.003,.0065)],'steel',9);p.ring((x,y+d*.004,0),(1,0,0),.042,.0022,'black',12,4);p.tube((x,y+d*.02,F+.008),(x+.012,y-d*.035,F+.016),.0018,'black',4)
+   x=-X+.05+(2*X-.10)*i/7;p.lathe((x,y,F+.006),(0,0,1),[(0,.0065),(0,.013),(.003,.012),(.003,.0065)],'steel',9);p.ring((x,y+d*.004,0),(1,0,0),.042,.0022,'black',10,3);p.tube((x,y+d*.02,F+.008),(x+.012,y-d*.035,F+.016),.0018,'black',4)
  for s in (-1,1):
-  for y in (.55,1.0,1.5):p.ring((s*1.462,y,0),(0,1,0),.042,.0022,'black',12,4)
+  for y in (.55,1.0,1.5):p.ring((s*1.462,y,0),(0,1,0),.042,.0022,'black',10,3)
  k.obj(p,'Ties',r,weighted=False);k.export()
 
 def phone_faces(file):
@@ -653,13 +653,13 @@ def phone_faces(file):
  rect(0,0,128,256,'14202b');rect(10,8,30,12,'8fa3b3',2);rect(104,8,118,13,'6fdc8c',2);disc(64,54,25,'f0a63c');disc(64,47,9,'fff3dc');rect(48,58,80,72,'fff3dc',8);rect(34,88,94,97,'f4f7f9',4);rect(46,103,82,108,'7f94a5',2)
  for i,c in enumerate(('46b3e6','e67a5c','9a82e0')):y=122+i*28;rect(8,y,120,y+23,'1f3040',6);disc(21,y+11.5,7,c);rect(34,y+5,34+(52,40,60)[i],y+10,'dfe8ee',2);rect(34,y+14,34+(70,58,46)[i],y+17,'6e8596',1.5)
  disc(36,229,14,'e2483d');rect(28,226,44,232,'ffffff',3);disc(92,229,14,'35c065');rect(84,226,100,232,'ffffff',3)
- rect(128,0,256,256,'cfe3bf');rect(128,0,256,26,'24495e');rect(138,9,196,17,'f3f7f9',3);disc(244,13,5,'f0a63c')
+ call=img[:,:128*S].copy();rect(128,0,256,256,'cfe3bf');rect(128,0,256,26,'24495e');rect(138,9,196,17,'f3f7f9',3);disc(244,13,5,'f0a63c')
  line([(128,214),(170,200),(210,206),(256,190)],13,'e9e2cf');line([(196,204),(190,150),(206,96)],9,'e9e2cf');disc(238,232,16,'8fbf7c');disc(146,240,11,'8fbf7c');disc(246,44,10,'8fbf7c')
  rect(150,42,196,64,'3f5f8a',3);rect(158,64,188,70,'86a4c9',1)
  for i in range(5):rect(214,62+i*14,226,72+i*14,'e07f4f',2);rect(230,62+i*14,242,72+i*14,'e07f4f',2)
  for i in range(6):rect(140+i*11,166,148+i*11,175,'3a9d9a',1.5)
  rect(140,96,176,130,'f2d36b',4);line([(136,36),(250,36),(250,150),(136,184),(136,36)],1.8,'b5423a');disc(200,120,7,'d9342b');disc(200,120,3,'ffffff')
- out=img.reshape(H,S,Wd,S,3).mean((1,3))[::-1];im=bpy.data.images.new('faces',Wd,H,alpha=False);im.pixels=np.concatenate([out,np.ones((H,Wd,1))],-1).astype('f').ravel();im.filepath_raw=str(file);im.file_format='JPEG';im.save(quality=88);bpy.data.images.remove(im)
+ img[:,:128*S]=call;out=img.reshape(H,S,Wd,S,3).mean((1,3))[::-1];im=bpy.data.images.new('faces',Wd,H,alpha=False);im.pixels=np.concatenate([out,np.ones((H,Wd,1))],-1).astype('f').ravel();im.filepath_raw=str(file);im.file_format='JPEG';im.save(quality=88);bpy.data.images.remove(im)
 def phone():
  art=TMP/'phone-faces.jpg';phone_faces(art)
  def extra():im=bpy.data.images.load(str(art));im.pack();return {'screen':solid('PhoneScreen','000000',0,.12,glowmap=im,strength=1)}
@@ -673,9 +673,105 @@ def phone():
  k.obj(p,'Body',r);p=Part();w,h=PW-.0060,PH-.0100;q=[(v.x,v.y) for v in fillet([Vector((a*w/2,b*h/2,0)) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))],.0095,4,True)]
  p.add([(x,y+cy,PT+.0003) for x,y in q],[tuple(range(len(q)))],'screen',[[((x/w+.5)*.5,y/h+.5) for x,y in q]]);k.obj(p,'Screen',r,weighted=False);k.export()
 
+# Event matting. A mat is two 1.118 m plates, the lower one slid 102 mm towards -x and -z: that
+# gives two neighbouring under-lips, 1.22 m overall, and mats that drop flush on a 1.118 m grid.
+PITCH,LIP,THICK=1.118,.102,.038
+def mat_colour(n,dots,seed):
+ """One mat seen from above, n pixels square: blue-grey plastic, light scuffs, dark joint line."""
+ q=np.random.default_rng(seed);v=.525+.045*(noise(n,n,3)-.5)+.03*(noise(n,n,14)-.5);yy,xx=np.mgrid[0:n,0:n]/n
+ for _ in range(34):
+  x,y,a,L,w=q.random(),q.random(),q.random()*pi,.03+.16*q.random(),.0012+.0016*q.random();dx,dy=xx-x,yy-y;t=dx*cos(a)+dy*sin(a);d=-dx*sin(a)+dy*cos(a)+(q.random()-.5)*2.5*t*t
+  v+=(.055 if q.random()<.72 else -.06)*np.exp(-(d/w)**2)*np.clip(1-np.abs(t)/L,0,1)
+ for _ in range(3):
+  x,y,a=q.random(),q.random(),q.random()*pi;d=-(xx-x)*sin(a)+(yy-y)*cos(a);v-=.022*np.exp(-(d/.055)**4)*(.5+noise(n,n,24))
+ e=np.minimum(np.minimum(xx,1-xx),np.minimum(yy,1-yy));v+=.025*np.exp(-((e-.010)/.004)**2);c=np.stack([v*.97,v*1.0,v*1.035],-1)
+ c*=(1-.72*np.clip(1-e/.0042,0,1))[...,None]
+ if dots:
+  k=1-.051/PITCH;h=.28/PITCH
+  for x,y in ((k,.5-h),(k,.5+h),(.5-h,1-k),(.5+h,1-k)):
+   d=np.hypot(xx-x,yy-y)*PITCH;c[d<.034]=.30;c[d<.030]=.115;s0=(np.abs((xx-x)+(yy-y))*PITCH/2**.5<.0042)&(d<.021);c[s0]=.035
+ return np.clip(c,0,1)
+def tread_normal(n=128):
+ """Four raised bars, two each way: the pattern is 56 mm across and repeats 20 times on a mat."""
+ yy,xx=(np.mgrid[0:n,0:n]+.5)/n;h=np.zeros((n,n))
+ for x,y,a in ((.25,.25,1),(.75,.75,1),(.75,.25,-1),(.25,.75,-1)):
+  for ox in (-1,0,1):
+   for oy in (-1,0,1):
+    dx,dy=xx-x-ox,yy-y-oy;t=(dx+a*dy)/2**.5;d=(-a*dx+dy)/2**.5;g=np.hypot(np.maximum(np.abs(t)-.150,0),d);h=np.maximum(h,np.clip((.062-g)/.030,0,1))
+ h=h*h*(3-2*h);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*n/2;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*n/2;f=.045;v=np.stack([-gx*f,-gy*f,np.ones((n,n))],-1);return v/np.linalg.norm(v,axis=-1,keepdims=True)*.5+.5
+def mat_material(k,n,tiles,dots):
+ """EventMat: colour (one or two different mats side by side) with the tread as a small repeating normal map."""
+ m=bpy.data.materials.new('EventMat');m.use_nodes=True;t=m.node_tree;p=t.nodes['Principled BSDF'];p.inputs['Roughness'].default_value=.62;p.inputs['Metallic'].default_value=0
+ a=k.image('mat',np.concatenate([mat_colour(n,dots,60+i) for i in range(tiles)],1),'sRGB','jpg',t);t.links.new(a.outputs[0],p.inputs['Base Color'])
+ b=k.image('tread',tread_normal(),'Non-Color','png',t);uv=t.nodes.new('ShaderNodeUVMap');uv.uv_map='UVMap';mp=t.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(20*tiles,20,1);t.links.new(uv.outputs[0],mp.inputs[0]);t.links.new(mp.outputs[0],b.inputs[0])
+ q=t.nodes.new('ShaderNodeNormalMap');t.links.new(b.outputs[0],q.inputs['Color']);t.links.new(q.outputs[0],p.inputs['Normal']);k.extra['mat']=m
+def tint(ob,shade):
+ """Vertex shade, one value for each corner of each face, in face order."""
+ a=ob.data.color_attributes.new('Shade','FLOAT_COLOR','CORNER');i=0
+ for poly,c in zip(ob.data.polygons,shade):
+  for li in poly.loop_indices:a.data[li].color=(c,c,c,1)
+ ob.data.color_attributes.active_color=a
+FLAT=(.5,.5)
+def topuv(x,z,cx=0,cz=0):return ((x-cx)/PITCH+.5,.5-(z-cz)/PITCH)
+def slab(p,x0,x1,y0,y1,z0,z1,c,sides='xXyYzZ'):
+ """Plain square-edged block, with only the faces that can be seen."""
+ v=[(x,y,z) for x in (x0,x1) for y in (y0,y1) for z in (z0,z1)];F={'x':(0,1,3,2),'X':(4,6,7,5),'y':(0,4,5,1),'Y':(2,3,7,6),'z':(0,2,6,4),'Z':(1,5,7,3)};p.add(v,[F[f] for f in sides],c)
+def event_mat():
+ k=Kit('event-mat');mat_material(k,512,1,False);r=k.place('EventMat');H,M=PITCH/2,THICK/2;p=Part();v=[(-H,THICK,-H),(-H,THICK,H),(H,THICK,H),(H,THICK,-H)];p.add(v,[(0,1,2,3)],'mat',[[topuv(a,c) for a,_,c in v]])
+ def sheet(q,f,c='mat'):p.add(q,[f],c,[[FLAT]*4] if c=='mat' else None)
+ for x0,x1,y0,y1 in ((-H,H,M,THICK),(-H-LIP,H-LIP,0,M)):
+  a=[(x,y,z) for x in (x0,x1) for y in (y0,y1) for z in (x0,x1)]
+  for f in ((0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)):sheet(a,f)
+ a,b=-H-LIP,H-LIP
+ # Top of the two under-lips, underside of the two over-lips.
+ sheet([(a,M,a),(a,M,b),(-H,M,b),(-H,M,a)],(0,1,2,3));sheet([(-H,M,a),(-H,M,-H),(b,M,-H),(b,M,a)],(0,1,2,3))
+ sheet([(b,M,-H),(H,M,-H),(H,M,H),(b,M,H)],(0,1,2,3),'matlight');sheet([(-H,M,b),(b,M,b),(b,M,H),(-H,M,H)],(0,1,2,3),'matlight')
+ # Ribbed core, open downwards: roof, rim and a grid of ribs.
+ w=.012;sheet([(a+w,M-.002,a+w),(b-w,M-.002,a+w),(b-w,M-.002,b-w),(a+w,M-.002,b-w)],(0,1,2,3),'matrib')
+ for q in ((a,a+w,a,b,'yX'),(b-w,b,a,b,'yx'),(a+w,b-w,a,a+w,'yZ'),(a+w,b-w,b-w,b,'yz')):slab(p,q[0],q[1],0,M,q[2],q[3],'matlight',q[4])
+ N=9
+ for i in range(1,N):x=a+(b-a)*i/N;slab(p,x-.003,x+.003,.0008,M,a+w,b-w,'matlight','xXy');slab(p,a+w,b-w,.0012,M,x-.003,x+.003,'matlight','zZy')
+ ob=k.obj(p,'Mat',r,smooth=30,weighted=False);tint(ob,[1 if c!='mat' or i==0 else .80 if i<5 else .66 if i<9 else .72 for i,c in enumerate(p.c)])
+ c=H-LIP/2;q=Part();o=(c,THICK,.28);q.lathe((c,THICK-.001,.28),(0,1,0),[(0,.034),(.0016,.033),(.0016,.030),(.0026,.029),(.0026,0)],['graphite','hole','rubber','rubber'],16);d=.021/2**.5;e=.0042/2**.5;y=THICK+.0019
+ q.add([(c-d-e,y,.28-d+e),(c+d-e,y,.28+d+e),(c+d+e,y,.28+d-e),(c-d+e,y,.28-d-e)],[(0,1,2,3)],'hole');first=k.obj(q,'Fastener_1',r,o,weighted=False)
+ for i,(x,z) in enumerate(((c,-.28),(.28,c),(-.28,c))):k.place(f'Fastener_{i+2}',first.data,r,(x,THICK,z))
+ k.export()
+def event_mat_pallet():
+ """Sixty mats: two stacks of thirty on a 2.44 m timber pallet, forks in from the long side."""
+ k=Kit('event-mat-pallet');mat_material(k,256,1,True);r=k.place('EventMatPallet');base=.140;p=Part();W=.022
+ for x in (-1.172,-.42,.42,1.172):slab(p,x-.045,x+.045,W,base-W,-.61,.61,'timberdark','xXzZ')
+ for i in range(7):z=-.545+1.09*i/6;slab(p,-1.22,1.22,base-W,base,z-.065,z+.065,('timber','ply','timber','timberdark')[i%4])
+ for z in (-.545,0,.545):slab(p,-1.22,1.22,0,W,z-.065,z+.065,'timber')
+ k.obj(p,'Pallet',r,weighted=False,smooth=30)
+ p=Part();shade=[];q=np.random.default_rng(7);H,M=PITCH/2,THICK/2;n=30
+ for i in range(n):
+  y=base+i*THICK+.0006;ox,oz=.051+(q.random()-.5)*.005,.051+(q.random()-.5)*.007;g=.88+.12*q.random();o=(ox-.6125,oz)
+  for x0,x1,y0,y1,c in ((-H-LIP,H-LIP,0,M,.58),(-H,H,M,THICK-.0012,.80)):
+   v=[(o[0]+x,y+h,o[1]+z) for x in (x0,x1) for h in (y0,y1) for z in (x0,x1)];p.add(v,[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)],'mat',[[FLAT]*4]*4);shade+=[c*g]*4
+  a,b=-H-LIP,H-LIP
+  for v in ([(a,M,a),(a,M,b),(-H,M,b),(-H,M,a)],[(-H,M,a),(-H,M,-H),(b,M,-H),(b,M,a)]):p.add([(o[0]+x,y+h,o[1]+z) for x,h,z in v],[(0,1,2,3)],'mat',[[FLAT]*4]);shade.append(.62*g)
+  v=[(-H,-H),(-H,H),(H,H),(H,-H)];p.add([(o[0]+x,y+THICK-.0012,o[1]+z) for x,z in v],[(0,1,2,3)],'mat',[[topuv(x,z) for x,z in v]]);shade.append(g)
+ one=k.obj(p,'Stack_A',r,(-.6125,base,0),weighted=False,smooth=30);tint(one,shade);two=k.place('Stack_B',one.data,r,(.6125,base,0));p=Part();top=base+n*THICK
+ for x in (-.93,-.33,.29,.89):
+  slab(p,x-.016,x+.016,top,top+.0022,-.614,.614,'black','xXY');slab(p,x-.016,x+.016,base-W,top+.0022,.612,.6145,'black','xXZ');slab(p,x-.016,x+.016,base-W,top+.0022,-.6145,-.612,'black','xXz');slab(p,x-.026,x+.026,top-.20,top-.14,.6145,.624,'steel','xXyYZ')
+ k.obj(p,'Straps',r,weighted=False,smooth=30);k.export()
+def event_mat_field():
+ """Laid floor, 4 by 4 mats in one draw. Repeat it (instanced) every 4.472 m for any size of yard."""
+ k=Kit('event-mat-field');mat_material(k,512,2,True);n=4;S=n*PITCH/2;q=np.random.default_rng(11);p=Part();shade=[];H=PITCH/2
+ for i in range(n):
+  for j in range(n):
+   cx,cz=(i-(n-1)/2)*PITCH,(j-(n-1)/2)*PITCH;v=[(cx-H,cz-H),(cx-H,cz+H),(cx+H,cz+H),(cx+H,cz-H)];side=int(q.integers(2));flip=q.random()<.5;uv=[]
+   for x,z in v:
+    a,b=topuv(x,z,cx,cz)
+    if flip:a,b=1-b,1-a
+    uv.append(((a+side)/2,b))
+   p.add([(x,THICK,z) for x,z in v],[(0,1,2,3)],'mat',[uv]);shade.append(.86+.14*q.random())
+ v=[(x,y,z) for x in (-S,S) for y in (0,THICK) for z in (-S,S)];p.add(v,[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)],'mat',[[(.25,.5)]*4]*4);shade+=[.62]*4
+ tint(k.obj(p,'EventMatField',None,weighted=False,smooth=30),shade);k.export()
+
 JOBS={'riser':riser,'steps':steps,'trolley-empty':lambda:trolley(False),'trolley-loaded':lambda:trolley(True),'fan':fan,'driver':driver,'marking':marking,'warning':warning,'ballast':ballast,'barrier':barrier,'board':orderboard,
  'drone':lambda:drone(False),'drone-close':lambda:drone(True),'panel-500':lambda:panel(False),'panel-1000':lambda:panel(True),
- 'skirt-hung':lambda:skirt(False),'skirt-rolled':lambda:skirt(True),'cart':cart,'cloth':cloth,'phone':phone}
+ 'skirt-hung':lambda:skirt(False),'skirt-rolled':lambda:skirt(True),'cart':cart,'cloth':cloth,'phone':phone,'mat':event_mat,'mat-pallet':event_mat_pallet,'mat-field':event_mat_field}
 if __name__=='__main__':
  only=[a for a in ARGS if a in JOBS] or list(JOBS)
  failed=[]

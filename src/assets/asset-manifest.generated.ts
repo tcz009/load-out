@@ -15728,6 +15728,47 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/festival-kit/models/stage-deck-trolley-loaded.glb"
     },
     {
+      "id": "model.equipment.stage-fan",
+      "displayName": "Stage fan on its case",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Side-stage fan that moves haze and cools the band.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Round fan in an eight-sided front, on a yoke and a black flight case. Game art only.",
+      "model": {
+        "physicalDimensions": "0.69 × 1.13 × 0.52 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; blows towards +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Head tilts about X, Blades (inside Head) spin about Z, Yoke turns about Y. Case can be hidden to use the fan alone.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Yoke stands on the case top at y 0.518.",
+        "budget": "7232 triangles, 4 draw calls, 245544 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-fan.glb"
+    },
+    {
       "id": "model.equipment.stage-impact-driver",
       "displayName": "Cordless impact driver",
       "category": "equipment",
@@ -15852,6 +15893,88 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/festival-kit/models/stage-warning-tape.glb"
     },
     {
+      "id": "model.equipment.stage-ballast-block",
+      "displayName": "Tall concrete ballast block",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "rigger"
+      ],
+      "purpose": "Heavy block seen under the stage, holding the roof legs down.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Cast block with fork slots and two sunk lifting loops. Larger, plainer companion to festival-ballast. Game art only.",
+      "model": {
+        "physicalDimensions": "1.50 × 1.28 × 0.75 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Lifting loops at x ±0.42, y 1.28.",
+        "loadingPoints": "Fork slots at x ±0.36, 0.20 wide and 0.09 high.",
+        "connectionPoints": "None.",
+        "budget": "628 triangles, 1 draw calls, 32096 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-ballast-block.glb"
+    },
+    {
+      "id": "model.equipment.crowd-barrier-mesh",
+      "displayName": "Mesh-filled crowd barrier",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "barrier-crew"
+      ],
+      "purpose": "Pedestrian barrier filled with welded mesh.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Same height and length class as the plain pedestrian barrier, with hooks one end and eyes the other. Game art only.",
+      "model": {
+        "physicalDimensions": "2.33 × 1.10 × 0.66 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Foot_Left, Foot_Right swing about Y.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Anchor_HookEnd and Anchor_EyeEnd; barriers join every 2.31 m along X.",
+        "budget": "2856 triangles, 3 draw calls, 102732 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/crowd-barrier-mesh.glb"
+    },
+    {
       "id": "model.equipment.stage-running-order-board",
       "displayName": "Running order board",
       "category": "equipment",
@@ -15891,6 +16014,501 @@ export const ASSET_MANIFEST: AssetManifest = {
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/stage-running-order-board.glb"
+    },
+    {
+      "id": "model.equipment.show-drone",
+      "displayName": "Show drone (crowd version)",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "drone-crew"
+      ],
+      "purpose": "Light version for whole fields of drones.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Frosted body that glows, red and grey propeller pairs, black legs. Game art only.",
+      "model": {
+        "physicalDimensions": "0.47 × 0.13 × 0.43 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; battery lead at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Prop_FL_Grey, Prop_BR_Grey, Prop_FR_Red, Prop_BL_Red spin about Y, each pair the opposite way.",
+        "materials": "2 PBR materials: KitPaint, DroneLamp.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Lamp has its own DroneLamp material: set emissive to colour the light. Four meshes in all (Frame, Lamp, two propellers) for instancing.",
+        "budget": "712 triangles, 6 draw calls, 35288 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/show-drone.glb"
+    },
+    {
+      "id": "model.equipment.show-drone-close",
+      "displayName": "Show drone (close-up version)",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "drone-crew"
+      ],
+      "purpose": "Same drone for the pit bench and close cameras.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "As show-drone with motors, screws, leads and curved legs. Game art only.",
+      "model": {
+        "physicalDimensions": "0.47 × 0.15 × 0.43 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; battery lead at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Same names as show-drone.",
+        "materials": "2 PBR materials: KitPaint, DroneLamp.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Same as show-drone.",
+        "budget": "5430 triangles, 6 draw calls, 188052 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/show-drone-close.glb"
+    },
+    {
+      "id": "model.equipment.led-mesh-panel-500",
+      "displayName": "LED mesh panel, 500 mm",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "led-crew"
+      ],
+      "purpose": "See-through screen panel, seen from behind on stage.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Open louvre panel in the same 500 mm family as led-cabinet-500. Game art only.",
+      "model": {
+        "physicalDimensions": "0.50 × 0.50 × 0.09 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Panel centre, as led-cabinet-500 (not the ground).",
+        "origin": "Panel centre.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "2 PBR materials: KitPaint, Screen.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Same width, height and front plane as led-cabinet-500. Screen has its own Screen material with 0 to 1 picture coordinates over the whole panel.",
+        "budget": "1224 triangles, 2 draw calls, 45032 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/led-mesh-panel-500.glb"
+    },
+    {
+      "id": "model.equipment.led-mesh-panel-1000",
+      "displayName": "LED mesh panel, 1000 mm",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "led-crew"
+      ],
+      "purpose": "See-through screen panel, seen from behind on stage.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Open louvre panel in the same 500 mm family as led-cabinet-1000. Game art only.",
+      "model": {
+        "physicalDimensions": "0.50 × 1.00 × 0.09 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Panel centre, as led-cabinet-1000 (not the ground).",
+        "origin": "Panel centre.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "2 PBR materials: KitPaint, Screen.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Same width, height and front plane as led-cabinet-1000. Screen has its own Screen material with 0 to 1 picture coordinates over the whole panel.",
+        "budget": "1720 triangles, 2 draw calls, 67860 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/led-mesh-panel-1000.glb"
+    },
+    {
+      "id": "model.equipment.stage-riser-skirt-hung",
+      "displayName": "Riser skirt, hung",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Black cloth that hides the legs once the riser is in place.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Heavy black cloth in soft folds for the long edge of a 0.9 m riser. Game art only.",
+      "model": {
+        "physicalDimensions": "2.44 × 0.89 × 0.11 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the top edge; cloth faces +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Skirt drops from its top edge (squash scale.y to show it being let down).",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Top edge at y 0.90. Hang it at z 0.612 on stage-rolling-riser; scale.x by 0.5 for the short edge.",
+        "budget": "2200 triangles, 1 draw calls, 57724 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-riser-skirt-hung.glb"
+    },
+    {
+      "id": "model.equipment.stage-riser-skirt-rolled",
+      "displayName": "Riser skirt, rolled and tied",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "The same cloth as carried and packed.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Rolled cloth with two ties. Game art only.",
+      "model": {
+        "physicalDimensions": "0.89 × 0.14 × 0.24 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; roll lies along X.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Ties at x ±0.24 are the hand positions.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "2036 triangles, 1 draw calls, 71936 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-riser-skirt-rolled.glb"
+    },
+    {
+      "id": "model.equipment.stage-lighting-cart",
+      "displayName": "Lighting cart",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Rolls a whole row of moving lights on or off in one push.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "4 m low truss on six braked castors, uprights and a double push rail, black cloth on the ends. Comes without lights. Game art only.",
+      "model": {
+        "physicalDimensions": "4.32 × 1.26 × 0.83 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; long side along X.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Castor_*, Wheel_*, Brake_* under Leg_FL/FR/ML/MR/BL/BR; EndCloth_Left, EndCloth_Right lift off.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Push rails at y 1.20, running 0.16 m past each end.",
+        "loadingPoints": "Socket_Top_1 to 4 for light-moving-profile, Socket_Base_1 to 4 for light-moving-wash. Add the light as a child with scale 1.7 and position y -0.303; the socket already turns it upright.",
+        "connectionPoints": "None.",
+        "budget": "14500 triangles, 27 draw calls, 254832 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-lighting-cart.glb"
+    },
+    {
+      "id": "model.equipment.heras-green-cloth",
+      "displayName": "Green cloth for a Heras panel",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "barrier-crew",
+        "toilet-compound"
+      ],
+      "purpose": "Netting that stops people seeing through a fence.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "See-through green netting with hems, eyelets and cable ties. Game art only.",
+      "model": {
+        "physicalDimensions": "3.01 × 1.92 × 0.12 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Same point as the panel: bottom of its legs, middle. The cloth is on the +Z face.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Cloth and Ties can be shown separately.",
+        "materials": "2 PBR materials: HerasCloth, KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Same origin as the crew Heras panel (3.0 × 1.99 m): add it as a child of the panel. Uses its own HerasCloth material, opacity 0.90.",
+        "budget": "2948 triangles, 2 draw calls, 117220 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/heras-green-cloth.glb"
+    },
+    {
+      "id": "model.equipment.crew-phone",
+      "displayName": "Crew phone",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Something for a crew member to look at or talk into.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Original phone with a call-list screen and an invented site plan. Game art only.",
+      "model": {
+        "physicalDimensions": "0.07 × 0.15 × 0.01 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Palm point on the back, 59 mm above the bottom edge; screen faces +Z, top is +Y.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "None.",
+        "materials": "2 PBR materials: KitPaint, PhoneScreen.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Origin is where the palm sits on the back.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Screen has its own PhoneScreen material; both faces share one picture: emissiveMap.offset.x 0 is the call list, 0.5 is the site plan.",
+        "budget": "476 triangles, 2 draw calls, 33344 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/crew-phone.glb"
+    },
+    {
+      "id": "model.equipment.event-mat",
+      "displayName": "Event mat",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "Grey plastic mat that is laid by hand to make a clean floor or walkway.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Square 1.22 m mat, 38 mm thick, about 20 kg, fine tread on top and an open ribbed core underneath. Game art only.",
+      "model": {
+        "physicalDimensions": "1.22 × 0.04 × 1.22 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the 1.118 m top plate (not the middle of the whole mat).",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Fastener_1 to 4: quarter turn about y locks them.",
+        "materials": "2 PBR materials: KitPaint, EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hold it on edge by any side; the ribs show on the back.",
+        "loadingPoints": "Lay on a 1.118 m grid, all facing the same way: the under-lips on -X and -Z slide below the next mats and the tops finish flush.",
+        "connectionPoints": "None.",
+        "budget": "596 triangles, 6 draw calls, 38636 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat.glb"
+    },
+    {
+      "id": "model.equipment.event-mat-pallet",
+      "displayName": "Pallet of event mats",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "A delivery of sixty mats.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Two stacks of thirty mats, 1.14 m of matting on a 2.44 m timber pallet, strapped. Game art only.",
+      "model": {
+        "physicalDimensions": "2.45 × 1.28 × 1.24 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; long side along X.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Stack_A, Stack_B, Straps can be hidden. To take mats off the top, call geometry.setDrawRange(0, 66 * matsLeft) on a stack with its own geometry copy.",
+        "materials": "2 PBR materials: KitPaint, EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Forks go in from the long side, between the two middle bearers.",
+        "loadingPoints": "None.",
+        "connectionPoints": "About 1.2 tonnes.",
+        "budget": "1584 triangles, 4 draw calls, 89876 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat-pallet.glb"
+    },
+    {
+      "id": "model.equipment.event-mat-field",
+      "displayName": "Event matting, laid",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard"
+      ],
+      "purpose": "Cheap floor for covering whole yards.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.",
+      "model": {
+        "physicalDimensions": "4.47 × 0.04 × 4.47 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; top at y 0.038.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "None.",
+        "materials": "1 PBR material: EventMat.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Repeat every 4.472 m in X and Z with one InstancedMesh: any area is one draw.",
+        "loadingPoints": "Loose mats line up with it at the same 1.118 m pitch.",
+        "connectionPoints": "None.",
+        "budget": "40 triangles, 1 draw calls, 37836 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/event-mat-field.glb"
     }
   ]
 };

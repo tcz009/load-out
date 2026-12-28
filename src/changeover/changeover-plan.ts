@@ -10,7 +10,7 @@ import {riserParts,type RiserBody} from './riser-motion';
  *
  * GUESS: every size and distance here is chosen for play. */
 export const STAGE={x0:-6.9,x1:6.7,z0:-5.6,z1:3.75,drop:1.5} as const;
-export const WING={x0:7.1,x1:21.2,z0:-5.6,z1:3.75} as const;
+export const WING={x0:7.1,x1:21.9,z0:-5.6,z1:3.75} as const;
 /** The way through from the wing on to the stage. */
 export const OPENING={z0:-5.35,z1:.9} as const;
 const wall=(id:string,x0:number,x1:number,z0:number,z1:number):Solid=>({id,x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2});
@@ -48,7 +48,7 @@ const HALF=Math.PI/2;
 export const DECK={w:2.44,d:1.22,h:.9} as const;
 const SQUARE={hx:DECK.w/2,hz:DECK.w/2},SINGLE={hx:DECK.d/2,hz:DECK.w/2},deck=DECK.w/2;
 /** A long low truss cart with a row of big moving lights, half sizes as it is pushed. */
-export const CART={hx:.5,hz:1.7} as const;
+export const CART={hx:.42,hz:2.16} as const;
 export const RISER_TOP:Record<Load,number>={drums:2.5,keys:2.1,cart:2.2};
 /** Steps with a handrail. `out` is how far they stand out from the riser. */
 export const STEPS={w:.55,out:.49,h:1.86} as const;
@@ -95,7 +95,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
   risersOff:[off([[4.2,-2.4],[9.2,-1.75],[11,-2.4]])],
   risersOn:[on('drums','drums','drum riser',-1.2,-2.7,11.4,'far',[[11.2,2.1],[8.9,-.7],[5.6,-1.9],[2.2,-2.6]]),on('keys','keys','keyboard riser',2.6,-2.7,14.6,undefined,[[11.5,2.1],[8.9,-.7],[5.9,-2.1]])],
   // GUESS: the long lighting cart is the last thing on, pushed lengthways and left across the stage.
-  prop:on('cart','cart','lighting cart',.4,-.5,18.3,undefined,[[12.6,2],[9.9,-.6],[6,-.55]],CART),clear:BAND_OFF,
+  prop:on('cart','cart','lighting cart',.4,-.55,18.7,undefined,[[12.6,2],[9.9,-.6],[6,-.55]],CART),clear:BAND_OFF,
   set:[item('vox','mic','singer mic','M2',0,2.1,wait(0)),item('bv','mic','backing mic','M3',2.5,1.95,wait(1)),item('gtr','pedals','guitar pedals','L1',-2.5,2.3,wait(2)),item('bass','pedals','bass pedals','L2',2.5,2.65,wait(3)),item('wedge-a','wedge','singer wedge','I1',0,3,wait(4)),item('wedge-b','wedge','guitar wedge','I2',-2.5,3,wait(5))],
   blocks:[{kind:'case',x:8.3,z:3.1},{kind:'case',x:8.6,z:-4.95},{kind:'tall',x:9.9,z:-5.2},{kind:'low',x:19.4,z:-4.5},{kind:'case',x:19.4,z:-3.2},{kind:'tall',x:19.7,z:-1.6}]},
 ];

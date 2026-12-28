@@ -167,7 +167,7 @@ export function readSave(text:string|null):ChangeSave{
  if(Array.isArray(o.stars)&&o.stars.length===3&&o.stars.every(n=>Number.isInteger(n)&&num(n,0,3)))fresh.stars=[...o.stars] as [number,number,number];
  if(Array.isArray(o.tips)&&o.tips.length===3&&o.tips.every(n=>Number.isInteger(n)&&num(n,0,TIP)))fresh.tips=[...o.tips] as [number,number,number];
  const id=o.shift;if(id!==1&&id!==2&&id!==3||!unlocked(fresh,id))return fresh;
- const again=beginShift(fresh,id),p=SHIFTS[id-1];if(!one(o.phase,PHASES))return again;const x=(n:unknown)=>num(n,-8,22),z=(n:unknown)=>num(n,-7,6);
+ const again=beginShift(fresh,id),p=SHIFTS[id-1];if(!one(o.phase,PHASES))return again;const x=(n:unknown)=>num(n,-8,23),z=(n:unknown)=>num(n,-7,6);
  try{
   for(const k of Object.keys(again.items)){const n=o.items![k];if(!one(n.at,['stage','wait','hand','case','mark'] as const)||!x(n.x)||!z(n.z)||!num(n.miss,0,TAPE.ring)||!(n.lead===null||n.lead==='hand'||SOCKETS.some(q=>q.id===n.lead)))return again;again.items[k]={at:n.at,lead:n.lead,x:n.x,z:n.z,miss:n.miss};}
   for(const k of Object.keys(again.risers)){const n=o.risers![k];if(!x(n.x)||!z(n.z)||!num(n.heading,-7,7)||!Array.isArray(n.brakes)||n.brakes.length!==4||!one(n.step,['locked','rolling','braking','done'] as const)||!num(n.off,0,1)||!num(n.yaw,0,1)||!one(n.skirt,[0,1,2] as const))return again;again.risers[k]={x:n.x,z:n.z,heading:n.heading,brakes:n.brakes.map(Boolean) as RiserNow['brakes'],step:n.step,off:n.off,yaw:n.yaw,skirt:n.skirt};}
