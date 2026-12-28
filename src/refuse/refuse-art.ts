@@ -1,5 +1,4 @@
 import * as T from 'three';
-import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {melt} from '../toilets/toilet-art';
@@ -13,10 +12,10 @@ function own(root:T.Object3D,name:string,keepPlace=false):T.Group{
  if(o instanceof T.Mesh){const m=new T.Mesh(o.geometry,o.material);m.castShadow=m.receiveShadow=true;m.quaternion.copy(new T.Quaternion());if(keepPlace)m.position.copy(o.position);g.add(m);}return g;
 }
 export const LID_AT={y:1.26,z:-.62} as const,CASTORS=[[.44,.33],[-.44,.33],[.44,-.33],[-.44,-.33]] as const;
-const THINGS:Record<Thing['model'],keyof typeof FESTIVAL_MODEL_URLS>={burger:'festival-burger-van',coffee:'festival-coffee-van',chips:'festival-chips-trailer',bar:'festival-bar-trailer',generator:'power-generator-trailer',barrier:'crowd-barrier-mesh',case:'band-bass-amp-case'};
+const THINGS:Record<Thing['model'],string>={burger:'festival-burger-van',coffee:'festival-coffee-van',chips:'festival-chips-trailer',bar:'festival-bar-trailer',generator:'power-generator-trailer',barrier:'crowd-barrier-mesh',case:'band-bass-amp-case'};
 export type RefuseArt={lorry:LorryRig;beacons:T.Mesh[];bin:{body:T.Group;lid:T.Group;castor:T.Group;wheel:T.Group;fills:T.Group[]};bag:T.Group;liner:T.Group;rubbish:T.Group;roll:T.Group;site:T.Group;litter:T.Group;things:Record<string,T.Group>};
 export async function loadRefuseArt(things:readonly Thing[]):Promise<RefuseArt>{
- const kinds=[...new Set(things.map(t=>t.model))],[lorry,bin,bags,site,drop,...kit]=await Promise.all([loadPlantArt(REFUSE_MODEL_URLS.lorry),loadPlantArt(REFUSE_MODEL_URLS.bin),loadPlantArt(REFUSE_MODEL_URLS.bags),load(PUBLIC_BASE_URL+'assets/cleaning-kit/models/cleaning-litter-bin.glb'),loadPlantArt(PUBLIC_BASE_URL+'assets/festival-kit/models/festival-litter.glb'),...kinds.map(k=>load(FESTIVAL_MODEL_URLS[THINGS[k]]))]);
+ const kinds=[...new Set(things.map(t=>t.model))],[lorry,bin,bags,site,drop,...kit]=await Promise.all([loadPlantArt(REFUSE_MODEL_URLS.lorry),loadPlantArt(REFUSE_MODEL_URLS.bin),loadPlantArt(REFUSE_MODEL_URLS.bags),load(PUBLIC_BASE_URL+'assets/cleaning-kit/models/cleaning-litter-bin.glb'),loadPlantArt(PUBLIC_BASE_URL+'assets/festival-kit/models/festival-litter.glb'),...kinds.map(k=>load(PUBLIC_BASE_URL+'assets/festival-kit/models/'+THINGS[k]+'.glb'))]);
  const beacons:T.Mesh[]=[];lorry.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=o.receiveShadow=true;if(o.name.startsWith('Beacon')){o.material=(o.material as T.Material).clone();o.castShadow=false;beacons.push(o);}}});
  // Dropped cups and trays round a bin that has been left too long.
  const litter=new T.Group();['litter-cup-crushed','litter-tray','litter-cup-tipped','litter-can','litter-napkin','litter-bottle','litter-plate','litter-cup-tipped'].forEach((n,i)=>{const g=own(drop,n),a=i*2.4+.5,r=.42+.05*(i%3);g.position.set(Math.sin(a)*r,.004,Math.cos(a)*r);g.rotation.y=i*1.7;litter.add(g);});
