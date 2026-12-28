@@ -40,6 +40,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-exhibition-contracts','Exhibition Contracts','THREE GRADED SHIFTS','Small stand, open island and deadline-driven multi-tenant expo','site','expo-shell-panel'),
  ]},
  {id:'rigging',title:'Rigging & Blueprint',caption:'Learn the kit, build truss and plan your rig',icon:'rigging',accent:'#c3aaff',jobs:[
+  job('open-truss-hoists','Truss and Hoists','HANDS-ON RIGGING','Wheel the truss in, pin and clip it, hang the lights and fly it level','rigging','rig-chain-motor'),
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
   job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Manifest checks, mixed stock and short shipments','rigging'),
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · raised stage, career and Studio','rigging','festival-truss-4m'),
