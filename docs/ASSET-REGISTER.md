@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 388 total — 346 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 396 total — 354 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 292 | 292 | 0 | 0 | 0 | P0:0 P1:3 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 300 | 300 | 0 | 0 | 0 | P0:0 P1:11 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 28 | 26 | 0 | 0 | 2 | P0:0 P1:13 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **388** | **346** | **1** | **1** | **40** | P0:6 P1:47 P2:323 P3:12 |
+| **Total** | **396** | **354** | **1** | **1** | **40** | P0:6 P1:55 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -169,6 +169,14 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | `public/assets/site-service-kit/models/truck-forklift.glb` | GLB | 10344 triangles, 29 draw calls, 404440 bytes. |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` | GLB | 2044 triangles, 4 draw calls, 78192 bytes. |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` | GLB | 2770 triangles, 8 draw calls, 184084 bytes. |
+| `model.equipment.stage-rolling-riser` | Rolling riser, 8 × 4 ft | `production` | P1 | `public/assets/festival-kit/models/stage-rolling-riser.glb` | GLB | 7178 triangles, 17 draw calls, 131348 bytes. |
+| `model.equipment.stage-riser-steps` | Riser access steps with handrails | `production` | P1 | `public/assets/festival-kit/models/stage-riser-steps.glb` | GLB | 2376 triangles, 3 draw calls, 75564 bytes. |
+| `model.equipment.stage-deck-trolley-empty` | Deck trolley, empty | `production` | P1 | `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` | GLB | 8994 triangles, 19 draw calls, 175936 bytes. |
+| `model.equipment.stage-deck-trolley-loaded` | Deck trolley with seven decks | `production` | P1 | `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` | GLB | 18640 triangles, 26 draw calls, 176644 bytes. |
+| `model.equipment.stage-impact-driver` | Cordless impact driver | `production` | P1 | `public/assets/festival-kit/models/stage-impact-driver.glb` | GLB | 2389 triangles, 3 draw calls, 92556 bytes. |
+| `model.equipment.stage-marking-tape` | Floor marking tape and marks | `production` | P1 | `public/assets/festival-kit/models/stage-marking-tape.glb` | GLB | 884 triangles, 4 draw calls, 37864 bytes. |
+| `model.equipment.stage-warning-tape` | Warning tape and posts | `production` | P1 | `public/assets/festival-kit/models/stage-warning-tape.glb` | GLB | 1812 triangles, 3 draw calls, 50720 bytes. |
+| `model.equipment.stage-running-order-board` | Running order board | `production` | P1 | `public/assets/festival-kit/models/stage-running-order-board.glb` | GLB | 780 triangles, 3 draw calls, 31036 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1235,6 +1243,14 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.plant-tie-strap` | Plant tie-down strap | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-tie-strap.glb` |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` |
+| `model.equipment.stage-rolling-riser` | Rolling riser, 8 × 4 ft | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-rolling-riser.glb` |
+| `model.equipment.stage-riser-steps` | Riser access steps with handrails | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-steps.glb` |
+| `model.equipment.stage-deck-trolley-empty` | Deck trolley, empty | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` |
+| `model.equipment.stage-deck-trolley-loaded` | Deck trolley with seven decks | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` |
+| `model.equipment.stage-impact-driver` | Cordless impact driver | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-impact-driver.glb` |
+| `model.equipment.stage-marking-tape` | Floor marking tape and marks | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-marking-tape.glb` |
+| `model.equipment.stage-warning-tape` | Warning tape and posts | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-warning-tape.glb` |
+| `model.equipment.stage-running-order-board` | Running order board | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-running-order-board.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -7131,6 +7147,270 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | Slot_1, Slot_2, Slot_3, Slot_4, Slot_5, Slot_6 |
 | Connection points | Anchor_Crew |
 | Budget | 2770 triangles, 8 draw calls, 184084 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-rolling-riser` — Rolling riser, 8 × 4 ft
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-rolling-riser.glb` (registry path `assets/festival-kit/models/stage-rolling-riser.glb`; served from the public root, 128.3 KB)
+- **Purpose:** The wheeled deck a band is set up on side stage, then rolled into place.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 128.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Lattice-sided 8 × 4 ft deck on four castor legs, 0.9 m high. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-rolling-riser`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.45 × 0.90 × 1.25 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Leg_FL/FR/BL/BR lift out; under each: Castor_* turns about Y, Wheel_* spins about X, Brake_* turns about X (rest is off, +2.2 rad is on). |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | Deck top is y 0.90. |
+| Connection points | Lattice rails share bolt holes with stage-deck-trolley decks. |
+| Budget | 7178 triangles, 17 draw calls, 131348 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-riser-steps` — Riser access steps with handrails
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-riser-steps.glb` (registry path `assets/festival-kit/models/stage-riser-steps.glb`; served from the public root, 73.8 KB)
+- **Purpose:** Short steps that go up to the rolling riser.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 73.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Three treads, 0.9 m rise, green edge tape, a handrail each side. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-riser-steps`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.09 × 1.85 × 0.98 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the top edge; steps come down towards +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Handrail_Left, Handrail_Right lift off. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | The z = 0 face sits against the edge of stage-rolling-riser (its front edge is z 0.61). |
+| Budget | 2376 triangles, 3 draw calls, 75564 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-deck-trolley-empty` — Deck trolley, empty
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` (registry path `assets/festival-kit/models/stage-deck-trolley-empty.glb`; served from the public root, 171.8 KB)
+- **Purpose:** Wheels decks on and off the stage.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 171.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Wheeled 8 × 4 ft bed with a black end frame and push bar at each end. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-deck-trolley-empty`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.71 × 1.73 × 1.25 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | EndFrame_Left, EndFrame_Right; Leg_*, Castor_*, Wheel_*, Brake_* as on stage-rolling-riser. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Push bars at y 1.02, x ±1.34. |
+| Loading points | First deck sits at y 0.57; each deck adds 0.1705 m. |
+| Connection points | None. |
+| Budget | 8994 triangles, 19 draw calls, 175936 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-deck-trolley-loaded` — Deck trolley with seven decks
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` (registry path `assets/festival-kit/models/stage-deck-trolley-loaded.glb`; served from the public root, 172.5 KB)
+- **Purpose:** The same trolley stacked for the push.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 172.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Seven loose 8 × 4 ft decks, each its own node sharing one mesh. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-deck-trolley-loaded`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.71 × 1.76 × 1.27 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Deck_1 (bottom) to Deck_7 (top) lift off one at a time; the rest as stage-deck-trolley-empty. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Push bars at y 1.02, x ±1.34. |
+| Loading points | Deck_1 to Deck_7. |
+| Connection points | None. |
+| Budget | 18640 triangles, 26 draw calls, 176644 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-impact-driver` — Cordless impact driver
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-impact-driver.glb` (registry path `assets/festival-kit/models/stage-impact-driver.glb`; served from the public root, 90.4 KB)
+- **Purpose:** Crew tool for bolting decks and legs.
+- **Screens:** `band-changeover`, `rigger`
+- **Format / max size:** GLB · max 256.0 KB · shipped 90.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Generic charcoal and cream tool with a socket bit. No maker. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-impact-driver`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.09 × 0.24 × 0.21 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground under the battery, so it can stand on a deck; bit points to +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Bit spins about Z, Trigger squeezes along -Z. |
+| Materials | 1 PBR material: KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Anchor_Hand (grip), Anchor_BitTip (socket face). |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 2389 triangles, 3 draw calls, 92556 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-marking-tape` — Floor marking tape and marks
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-marking-tape.glb` (registry path `assets/festival-kit/models/stage-marking-tape.glb`; served from the public root, 37.0 KB)
+- **Purpose:** Tape roll and the marks that show where a riser lands.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 37.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Bright green roll plus a torn corner mark and a cross mark. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-marking-tape`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.60 × 0.05 × 0.19 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Each piece on the ground at its own origin. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Roll, Mark_Corner, Mark_Cross are separate pieces to clone on their own. |
+| Materials | 2 PBR materials: MarkingTape, KitPaint. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Mark_Corner turns about the outside of its corner; recolour with the MarkingTape material. |
+| Budget | 884 triangles, 4 draw calls, 37864 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-warning-tape` — Warning tape and posts
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-warning-tape.glb` (registry path `assets/festival-kit/models/stage-warning-tape.glb`; served from the public root, 49.5 KB)
+- **Purpose:** Keeps people out from under the lift and back from a stage edge.
+- **Screens:** `rigger`
+- **Format / max size:** GLB · max 256.0 KB · shipped 49.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Two weighted posts and a strip reading CAUTION / KEEP CLEAR. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-warning-tape`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.38 × 1.07 × 0.38 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground under Post_A. |
+| Origin | Ground level at the model origin. |
+| Animations | Sag morph target on Tape. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop. |
+| Materials | 2 PBR materials: KitPaint, WarningTape. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Tape fixes at y 1.00 on each post. |
+| Loading points | None. |
+| Connection points | Tape starts at its origin and runs 2 m along +X. |
+| Budget | 1812 triangles, 3 draw calls, 50720 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.stage-running-order-board` — Running order board
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/stage-running-order-board.glb` (registry path `assets/festival-kit/models/stage-running-order-board.glb`; served from the public root, 30.3 KB)
+- **Purpose:** Shows the game’s own made-up running order.
+- **Screens:** `band-changeover`
+- **Format / max size:** GLB · max 256.0 KB · shipped 30.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** Clipboard with a blank sheet, clip, marker and folding back leg. Game art only.
+- **Tags:** `festival-kit`, `changeover-kit`
+
+**3D contract — `model.equipment.stage-running-order-board`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.35 × 0.50 × 0.04 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the bottom edge; faces +Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Prop opens about X (0.42 rad stands it, with the board leaned back 0.2 rad). |
+| Materials | 2 PBR materials: KitPaint, BoardFace. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | Face has its own BoardFace material with 0 to 1 picture coordinates, 0.297 × 0.408 m, for a canvas texture. |
+| Budget | 780 triangles, 3 draw calls, 31036 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)

@@ -15554,6 +15554,335 @@
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/site-service-kit/models/gas-cylinder-cage.glb"
+    },
+    {
+      "id": "model.equipment.stage-rolling-riser",
+      "displayName": "Rolling riser, 8 × 4 ft",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "The wheeled deck a band is set up on side stage, then rolled into place.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Lattice-sided 8 × 4 ft deck on four castor legs, 0.9 m high. Game art only.",
+      "model": {
+        "physicalDimensions": "2.45 × 0.90 × 1.25 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Leg_FL/FR/BL/BR lift out; under each: Castor_* turns about Y, Wheel_* spins about X, Brake_* turns about X (rest is off, +2.2 rad is on).",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "Deck top is y 0.90.",
+        "connectionPoints": "Lattice rails share bolt holes with stage-deck-trolley decks.",
+        "budget": "7178 triangles, 17 draw calls, 131348 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-rolling-riser.glb"
+    },
+    {
+      "id": "model.equipment.stage-riser-steps",
+      "displayName": "Riser access steps with handrails",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Short steps that go up to the rolling riser.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Three treads, 0.9 m rise, green edge tape, a handrail each side. Game art only.",
+      "model": {
+        "physicalDimensions": "1.09 × 1.85 × 0.98 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the top edge; steps come down towards +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Handrail_Left, Handrail_Right lift off.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "The z = 0 face sits against the edge of stage-rolling-riser (its front edge is z 0.61).",
+        "budget": "2376 triangles, 3 draw calls, 75564 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-riser-steps.glb"
+    },
+    {
+      "id": "model.equipment.stage-deck-trolley-empty",
+      "displayName": "Deck trolley, empty",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Wheels decks on and off the stage.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Wheeled 8 × 4 ft bed with a black end frame and push bar at each end. Game art only.",
+      "model": {
+        "physicalDimensions": "2.71 × 1.73 × 1.25 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "EndFrame_Left, EndFrame_Right; Leg_*, Castor_*, Wheel_*, Brake_* as on stage-rolling-riser.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Push bars at y 1.02, x ±1.34.",
+        "loadingPoints": "First deck sits at y 0.57; each deck adds 0.1705 m.",
+        "connectionPoints": "None.",
+        "budget": "8994 triangles, 19 draw calls, 175936 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-deck-trolley-empty.glb"
+    },
+    {
+      "id": "model.equipment.stage-deck-trolley-loaded",
+      "displayName": "Deck trolley with seven decks",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "The same trolley stacked for the push.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Seven loose 8 × 4 ft decks, each its own node sharing one mesh. Game art only.",
+      "model": {
+        "physicalDimensions": "2.71 × 1.76 × 1.27 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Deck_1 (bottom) to Deck_7 (top) lift off one at a time; the rest as stage-deck-trolley-empty.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Push bars at y 1.02, x ±1.34.",
+        "loadingPoints": "Deck_1 to Deck_7.",
+        "connectionPoints": "None.",
+        "budget": "18640 triangles, 26 draw calls, 176644 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-deck-trolley-loaded.glb"
+    },
+    {
+      "id": "model.equipment.stage-impact-driver",
+      "displayName": "Cordless impact driver",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover",
+        "rigger"
+      ],
+      "purpose": "Crew tool for bolting decks and legs.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Generic charcoal and cream tool with a socket bit. No maker. Game art only.",
+      "model": {
+        "physicalDimensions": "0.09 × 0.24 × 0.21 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground under the battery, so it can stand on a deck; bit points to +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Bit spins about Z, Trigger squeezes along -Z.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Anchor_Hand (grip), Anchor_BitTip (socket face).",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "2389 triangles, 3 draw calls, 92556 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-impact-driver.glb"
+    },
+    {
+      "id": "model.equipment.stage-marking-tape",
+      "displayName": "Floor marking tape and marks",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Tape roll and the marks that show where a riser lands.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Bright green roll plus a torn corner mark and a cross mark. Game art only.",
+      "model": {
+        "physicalDimensions": "0.60 × 0.05 × 0.19 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Each piece on the ground at its own origin.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Roll, Mark_Corner, Mark_Cross are separate pieces to clone on their own.",
+        "materials": "2 PBR materials: MarkingTape, KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Mark_Corner turns about the outside of its corner; recolour with the MarkingTape material.",
+        "budget": "884 triangles, 4 draw calls, 37864 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-marking-tape.glb"
+    },
+    {
+      "id": "model.equipment.stage-warning-tape",
+      "displayName": "Warning tape and posts",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "rigger"
+      ],
+      "purpose": "Keeps people out from under the lift and back from a stage edge.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Two weighted posts and a strip reading CAUTION / KEEP CLEAR. Game art only.",
+      "model": {
+        "physicalDimensions": "2.38 × 1.07 × 0.38 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground under Post_A.",
+        "origin": "Ground level at the model origin.",
+        "animations": "Sag morph target on Tape.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop.",
+        "materials": "2 PBR materials: KitPaint, WarningTape.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Tape fixes at y 1.00 on each post.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Tape starts at its origin and runs 2 m along +X.",
+        "budget": "1812 triangles, 3 draw calls, 50720 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-warning-tape.glb"
+    },
+    {
+      "id": "model.equipment.stage-running-order-board",
+      "displayName": "Running order board",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "band-changeover"
+      ],
+      "purpose": "Shows the game’s own made-up running order.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Clipboard with a blank sheet, clip, marker and folding back leg. Game art only.",
+      "model": {
+        "physicalDimensions": "0.35 × 0.50 × 0.04 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the bottom edge; faces +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Prop opens about X (0.42 rad stands it, with the board leaned back 0.2 rad).",
+        "materials": "2 PBR materials: KitPaint, BoardFace.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Face has its own BoardFace material with 0 to 1 picture coordinates, 0.297 × 0.408 m, for a canvas texture.",
+        "budget": "780 triangles, 3 draw calls, 31036 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/stage-running-order-board.glb"
     }
   ]
 }

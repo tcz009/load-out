@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 396 assets (40 planned slots + 356 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 47 | 11 | 36 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 55 | 11 | 44 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 292 | 0 | 3 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 300 | 0 | 11 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*47 assets · 11 planned slots · 36 optional upgrades of shipped assets.*
+*55 assets · 11 planned slots · 44 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -504,6 +504,78 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Where forklift cylinders are kept and counted.
 - **Art brief:** Where forklift cylinders are kept and counted.
 - **Notes:** Original lockable mesh cage for six counted forklift cylinders. Game art only, not a storage standard.
+
+#### `model.equipment.stage-rolling-riser` — Rolling riser, 8 × 4 ft
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-rolling-riser.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-rolling-riser.glb` or add the new file at the path in the register
+- **Why:** The wheeled deck a band is set up on side stage, then rolled into place.
+- **Art brief:** The wheeled deck a band is set up on side stage, then rolled into place.
+- **Notes:** Lattice-sided 8 × 4 ft deck on four castor legs, 0.9 m high. Game art only.
+
+#### `model.equipment.stage-riser-steps` — Riser access steps with handrails
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-riser-steps.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-riser-steps.glb` or add the new file at the path in the register
+- **Why:** Short steps that go up to the rolling riser.
+- **Art brief:** Short steps that go up to the rolling riser.
+- **Notes:** Three treads, 0.9 m rise, green edge tape, a handrail each side. Game art only.
+
+#### `model.equipment.stage-deck-trolley-empty` — Deck trolley, empty
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-deck-trolley-empty.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-deck-trolley-empty.glb` or add the new file at the path in the register
+- **Why:** Wheels decks on and off the stage.
+- **Art brief:** Wheels decks on and off the stage.
+- **Notes:** Wheeled 8 × 4 ft bed with a black end frame and push bar at each end. Game art only.
+
+#### `model.equipment.stage-deck-trolley-loaded` — Deck trolley with seven decks
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-deck-trolley-loaded.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-deck-trolley-loaded.glb` or add the new file at the path in the register
+- **Why:** The same trolley stacked for the push.
+- **Art brief:** The same trolley stacked for the push.
+- **Notes:** Seven loose 8 × 4 ft decks, each its own node sharing one mesh. Game art only.
+
+#### `model.equipment.stage-impact-driver` — Cordless impact driver
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-impact-driver.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`, `rigger`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-impact-driver.glb` or add the new file at the path in the register
+- **Why:** Crew tool for bolting decks and legs.
+- **Art brief:** Crew tool for bolting decks and legs.
+- **Notes:** Generic charcoal and cream tool with a socket bit. No maker. Game art only.
+
+#### `model.equipment.stage-marking-tape` — Floor marking tape and marks
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-marking-tape.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-marking-tape.glb` or add the new file at the path in the register
+- **Why:** Tape roll and the marks that show where a riser lands.
+- **Art brief:** Tape roll and the marks that show where a riser lands.
+- **Notes:** Bright green roll plus a torn corner mark and a cross mark. Game art only.
+
+#### `model.equipment.stage-warning-tape` — Warning tape and posts
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-warning-tape.glb`) · **Version:** 1.0.0 · **Screens:** `rigger`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-warning-tape.glb` or add the new file at the path in the register
+- **Why:** Keeps people out from under the lift and back from a stage edge.
+- **Art brief:** Keeps people out from under the lift and back from a stage edge.
+- **Notes:** Two weighted posts and a strip reading CAUTION / KEEP CLEAR. Game art only.
+
+#### `model.equipment.stage-running-order-board` — Running order board
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-running-order-board.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-running-order-board.glb` or add the new file at the path in the register
+- **Why:** Shows the game’s own made-up running order.
+- **Art brief:** Shows the game’s own made-up running order.
+- **Notes:** Clipboard with a blank sheet, clip, marker and folding back leg. Game art only.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
