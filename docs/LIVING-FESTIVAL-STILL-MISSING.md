@@ -12,7 +12,7 @@ Checked on 28 December 2026 against every model file in `public/assets` (523 wit
 | Picnic blankets and people sitting on the grass | Tommy's site photo shows most of the crowd sitting on grass | Seated crowd figures, but only on chairs |
 | Queue lanes at the bars and food vans | Guests queue in a loose group now | Chrome belt posts, pedestrian barriers |
 | Information and lost property tent, with a counter | Lost phones, lost children and directions make good small jobs | Pagoda, trestle table, security desk |
-| Signs and a site map board | Guests need to find toilets, water, first aid and stages | Only the recycling sign and the lettering on the stages |
+| Site map board and hanging signs for toilets, water and first aid | Guests need to find their way around | Direction sign, exit sign, recycling sign |
 | Recycling and general waste bins side by side | The cleaners could sort what they pick up | Litter bin, wheelie bin, recycling cage |
 | Litter picker, dustpan and waste sack to hold in the hand | Cleaners only hold a broom; the picker is moulded onto the trolley | Cleaning trolley |
 
@@ -38,7 +38,7 @@ Checked by the lead and again here: none of these has a model.
 
 | Missing | Where it goes |
 | --- | --- |
-| Large stage fan | Side stage, on or next to a flight case beside the haze machine |
+| Large stage fan | Side stage, on or next to a flight case beside the haze machine we already have |
 | Orange floor blower | Drying decks, carpet and wet flooring |
 | Cordless impact driver | In the hand for stage, truss and barrier crews |
 | Rolling riser legs with castors | Under the drum riser, so the band can be rolled on and off |
