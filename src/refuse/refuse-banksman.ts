@@ -11,7 +11,7 @@ export function signalFor(p:LorryPose,s:Shift,path:readonly Point[]):{signal:Sig
  return w.left<2.2?{signal:'steady',text:'STEADY · '+w.left.toFixed(1)+' m'}:{signal:'back',text:'BACK · '+Math.round(w.left)+' m'};
 }
 /** Beside where the back of the lorry stops, out of its way and in the driver's mirror. `i` 1 is the banksman, 0 their mate. */
-export function banksmanSpot(s:Pick<Shift,'stop'|'side'>,i:number):Spot{return {...local(s.stop,s.side*(2.75+i*.95),-6.1),yaw:Math.atan2(Math.sin(s.stop.yaw-s.side*.55),Math.cos(s.stop.yaw-s.side*.55))};}
+export function banksmanSpot(s:Pick<Shift,'stop'|'side'>,i:number):Spot{return {...local(s.stop,s.side*(i?2.35:3.55),-6.1),yaw:Math.atan2(Math.sin(s.stop.yaw-s.side*.55),Math.cos(s.stop.yaw-s.side*.55))};}
 /** Both wrists in the banksman's own frame, x+ to their left: big, slow and plain from a cab. */
 export function signalHands(signal:Signal,time:number):readonly [readonly [number,number,number],readonly [number,number,number]]{
  const w=Math.sin(time*4.4),out=(side:number)=>[[side<0?-.6:-.2,side<0?1.34+.05*w:.93,side<0?.16:.2],[side>0?.6:.2,side>0?1.34+.05*w:.93,side>0?.16:.2]] as const;

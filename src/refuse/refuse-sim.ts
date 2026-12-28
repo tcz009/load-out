@@ -135,7 +135,7 @@ export class RefuseSim{
  private put(a:Agent,was:Body,b:Body){const bin=a.with;if(bin){bin.rolled+=(b.x-was.x)*Math.sin(b.yaw)+(b.z-was.z)*Math.cos(b.yaw);bin.x=b.x;bin.z=b.z;bin.yaw=b.yaw;this.face(a,b.yaw);}else{a.x=b.x;a.z=b.z;a.yaw=b.yaw;}}
  /** Hold the button to do it; the crew finish it if asked. */
  private *hold(hands:boolean,verb:string,seconds:number,pose:(u:number)=>void):Script{
-  const y=this.you;if(!hands||!y){yield* this.tween(seconds*1.1,pose);return;}y.verb=verb;y.press=0;let u=0,wait=0;while(u<1){const dt=yield,on=this.easy||!this.state.hands||this.input.spray;if(on)u=Math.min(1,u+dt/seconds);else wait+=dt;y.press=u;pose(u);}
+  const y=this.you;if(!hands||!y){yield* this.tween(seconds*1.1,pose);return;}if(y.verb!==verb){y.verb=verb;this.onEvent?.('hold');}y.press=0;let u=0,wait=0;while(u<1){const dt=yield,on=this.easy||!this.state.hands||this.input.spray;if(on)u=Math.min(1,u+dt/seconds);else wait+=dt;y.press=u;pose(u);}
  }
  private letGo(){this.you=null;this.easy=false;}
  letCrew(){if(this.you?.mode==='drive'){this.crewDrive();return;}this.easy=true;}
@@ -221,7 +221,7 @@ export class RefuseSim{
   // Its pusher steps right back; the lorry's own crew hook it on.
   a.script=function*(this:RefuseSim):Script{const h=this.idle(a);yield* this.go(a,local(s,-this.plan.side*1.1,-2.6),null,1.7,.3);yield* this.go(a,h,h.yaw,1.7,.25);}.call(this);
   while(hook.script)yield;const at=local(s,this.plan.side*1.04,.12),face=turned(s.yaw-this.plan.side*PI/2);yield* this.go(hook,at,face,1.7);const lip=local(s,this.plan.side*.6,.5);yield* this.tween(.85,u=>{hook.act={kind:'hook',u,at:{x:lip.x,y:1.12+.05*Math.sin(u*9),z:lip.z}};});hook.act=NONE;
-  const w=this.waitSpot(0);hook.script=this.go(hook,w,w.yaw,1.8);while(far(hook,s)<1.75||far(a,s)<1.75||op.script)yield;
+  const w={...local(this.lorry.pose,this.plan.side*3.1,-.6),yaw:turned(this.lorry.pose.yaw+PI-this.plan.side*.5)};hook.script=this.go(hook,w,w.yaw,1.8);while(far(hook,s)<1.75||far(a,s)<1.75||op.script)yield;
   // Up, tip, shake, down.
   this.zone=true;b.where='lift';this.lift=newLift();const l=this.lift,start=b.bags;if(next){const c=this.freeCleaner();if(c&&c!==me)c.script=this.bringUp(next,c);}
   if(this.state.hands){this.you={mode:'lever',label:'BIG BIN '+(t.i+1),verb:'',agent:op,goal:null,fit:NOFIT,press:null};this.easy=false;this.onEvent?.('yours');}
@@ -236,7 +236,7 @@ export class RefuseSim{
  private *driveOut():Script{
   while(this.packing!==null||this.big.some(b=>b.where!=='ground')||this.cleaners.some(a=>a.with)||this.away.length)yield;
   // The two of them climb up in the cab, door side.
-  const door=local(this.lorry.pose,1.72,3.7);yield* this.wait(.1);let k=0;for(const a of this.crew)a.script=function*(this:RefuseSim,i:number):Script{yield* this.wait(i*1.3);yield* this.go(a,i?local(this.lorry.pose,1.9,2.4):door,turned(this.lorry.pose.yaw-PI/2),2,.12);if(i){while(!this.crew[0].gone)yield;yield* this.go(a,door,turned(this.lorry.pose.yaw-PI/2),2,.12);}yield* this.wait(.35);a.gone=true;}.call(this,k++);
+  const door=local(this.lorry.pose,1.72,3.7);yield* this.wait(.1);let k=0;for(const a of this.crew)a.script=function*(this:RefuseSim,i:number):Script{yield* this.wait(i*1.3);yield* this.go(a,i?local(this.lorry.pose,3.1,2.2):door,turned(this.lorry.pose.yaw-PI/2),2,.12);if(i){while(!this.crew[0].gone)yield;yield* this.go(a,door,turned(this.lorry.pose.yaw-PI/2),2,.12);}yield* this.wait(.35);a.gone=true;}.call(this,k++);
   while(this.crew.some(a=>!a.gone))yield;yield* this.atWheel('OUT OF THE GATE');this.onEvent?.('leaving');const g=gateOf(this.plan);
   while(true){const dt=yield;this.wheel(dt,this.out,false);if((this.lorry.pose.x-g.x)*this.plan.out>0){const byHand=!this.crewDriving;this.letGo();this.finish({id:'away-1',stage:'away',i:0},byHand);return;}}
  }

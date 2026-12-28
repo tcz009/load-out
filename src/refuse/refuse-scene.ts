@@ -107,7 +107,7 @@ export class RefuseScene{
    g.visible=false;if(l.neck){this.bagAt(g,l.neck,l.at.yaw);const s=held&&l.neck.y<1.75?.78:1;g.scale.set(s,1,s);}else if(l.bag)this.bagAt(g,{...l.bag,y:.73},l.at.yaw+.6);
   });
   sim.cleaners.forEach((a,i)=>{
-   const g=this.carried[i],roll=this.rolls[i];g.visible=roll.visible=false;if(a.act.kind==='roll'){const h=this.actors.get(a)!.hands[1].getWorldPosition(V(0,0,0));roll.visible=true;roll.position.set(h.x,h.y-.1,h.z);roll.rotation.y=a.yaw;}
+   const g=this.carried[i],roll=this.rolls[i];g.visible=roll.visible=false;if(a.act.kind==='roll'){const h=this.actors.get(a)!.hands[1].getWorldPosition(V(0,0,0));roll.visible=true;roll.position.set(h.x,h.y-.07,h.z);roll.rotation.set(0,a.yaw+PI/2,-.95);}
    if(a.act.kind==='bag')this.bagAt(g,shoulder(a),a.yaw,.34,.74);else if(a.act.kind==='drop'&&a.act.at)this.bagAt(g,a.act.at,a.yaw,.34*(1-a.act.u),lerp(.74,1,a.act.u));
   });
   rig.root.visible=sim.lorryHere;const p=sim.lorry.pose;rig.root.position.set(p.x,0,p.z);rig.root.rotation.y=p.yaw;poseWheels(rig,p.rolled,-p.steer);const lifting=sim.big.find(b=>b.where==='lift');poseLift(rig,lifting?sim.lift.u:0);rig.lever.rotation.x=lifting?-.42*clamp(sim.lift.v*4,-1,1):0;posePacker(rig,sim.packing??0);rig.load.visible=sim.load>0&&!(sim.packing!==null&&sim.packing>.6);
@@ -128,13 +128,13 @@ export class RefuseScene{
   const sim=this.sim,y=sim.you,paint=(this.tape.children[0] as T.Mesh).material as T.MeshBasicMaterial;this.bay.visible=sim.state.stage==='reverse'&&sim.lorryHere&&!sim.comingIn;this.tape.visible=this.arrow.visible=false;if(!y||!y.goal||y.press!==null)return;
   const bin=y.agent.with,at=bin??y.agent,g=y.goal,near=y.fit.off<1.4;this.way={off:y.fit.off,turn:turned((y.fit.off<.32?g.yaw:Math.atan2(g.x-at.x,g.z-at.z))-at.yaw)};this.tape.visible=true;this.tape.position.set(g.x,0,g.z);this.tape.rotation.y=g.yaw;this.tape.scale.set(bin?BIG.hx*2+.1:.8,1,bin?1.4:.8);paint.color.setHex(y.fit.on?0x5df09a:0xffcf59);paint.opacity=this.reduced?.95:.75+.25*Math.sin(sim.time*5);if(near)return;
   if(sim.time-this.routeAt>.4||sim.time<this.routeAt){this.routeAt=sim.time;const solids=sim.solids(bin),r=bin?TURNING:BODY,to=bin?local(g,0,-1.8):g,a=pedestrianOutside(at,solids,r),b=pedestrianOutside(to,solids,r);this.route=(a&&b&&pedestrianRoute(a,b,solids,r))||[at,g];}
-  const next=this.route.slice(1).find(q=>Math.hypot(q.x-at.x,q.z-at.z)>.9)??g,dx=next.x-at.x,dz=next.z-at.z,l=Math.hypot(dx,dz)||1,o=Math.min(bin?1.7:1.25,l*.8);this.way.turn=turned(Math.atan2(dx,dz)-at.yaw);this.arrow.visible=true;this.arrow.position.set(at.x+dx/l*o,.05,at.z+dz/l*o);this.arrow.rotation.y=Math.atan2(dx,dz);this.arrow.scale.setScalar(1.1);
+  const next=this.route.slice(1).find(q=>Math.hypot(q.x-at.x,q.z-at.z)>.9)??g,dx=next.x-at.x,dz=next.z-at.z,l=Math.hypot(dx,dz)||1,o=Math.min(bin?2.3:1.7,l*.8);this.way.turn=turned(Math.atan2(dx,dz)-at.yaw);this.arrow.visible=true;this.arrow.position.set(at.x+dx/l*o,.05,at.z+dz/l*o);this.arrow.rotation.y=Math.atan2(dx,dz);this.arrow.scale.setScalar(bin?2:1.7);
  }
  private read(){
   const sim=this.sim,y=sim.you,r=this.readout;Object.assign(r,{text:'',hint:'',ok:false,hot:false});if(!y)return;const p=sim.lorry.pose;
   if(y.mode==='drive'){if(sim.state.stage==='away'){r.text='OUT OF THE GATE';r.hint='follow the road';return;}if(sim.comingIn){r.text='DRIVE FORWARD';r.hint='on past the bins, then back to them';return;}
-   const s=sim.signal,f=fitOf(p,sim.plan.stop);if(s){r.text=s.text;r.ok=s.signal==='hold';r.hot=s.signal==='left'||s.signal==='right';r.hint=s.signal==='hold'?'let go, that’s it':f.along<-.45?'a bit too far, pull forward':'watch your banksman';}return;}
-  if(y.mode==='lever'){const l=sim.lift,u=l.u;if(l.left<=0){r.text=u<.2?'EASY…':'BRING IT DOWN';r.hint=u<.2?'gently on to its wheels':'it’s empty';r.ok=true;}else if(l.left<=STUCK+1e-6&&u>.8){r.text='SHAKE IT';r.hint='down and up, quick as you like';r.hot=true;}else{r.text=u<.15?'RAISE IT':'TIP IT RIGHT OVER';r.hint=Math.round(u*100)+'% up';}}
+   const s=sim.signal,f=fitOf(p,sim.plan.stop);if(s){r.text=s.text;r.ok=s.signal==='hold';r.hot=s.signal==='left'||s.signal==='right';r.hint=s.signal==='hold'?'let go, that’s it':f.along<-.45?'a bit too far, pull forward':Math.hypot(p.x-sim.plan.stop.x,p.z-sim.plan.stop.z)>9?'your banksman’s waiting at the bins':'watch your banksman';}return;}
+  if(y.mode==='lever'){const l=sim.lift,u=l.u;if(l.left<=0){r.text=u<.2?'EASY…':'BRING IT DOWN';r.hint=u<.2?'gently on to its wheels':'it’s empty';r.ok=true;}else if(l.left<=STUCK+1e-6&&u>.8){r.text='SHAKE IT';r.hint='down and up, quick as you like';r.hot=true;}else if(u>.97){r.text='HOLD IT THERE';r.hint='let it slide out';r.ok=true;}else{r.text=u<.15?'RAISE IT':'TIP IT RIGHT OVER';r.hint=Math.round(u*100)+'% up';}}
  }
  // ---- filming --------------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.orbitBy=0;}get isOverview(){return this.overview;}
@@ -154,14 +154,14 @@ export class RefuseScene{
    // Head out of the window, either side, looking down the length of it.
    if(this.view==='left'||this.view==='right'){const s=this.view==='left'?1:-1;this.aim(on(2.35*s,2.35,3.9),on(1.75*s,1.0,-9),1,this.upright?74:56);}
    else if(this.view==='top'){const h=(this.upright?25:15)*z,at=on(0,0,back?-3.5-left*.4:2);this.aim(at.clone().add(on(0,h,-.2)).sub(on(0,0,0)),at,cut?1:1-Math.exp(-dt*8),50);}
-   else{const d=(back?9.5+left*.85:12)*z,h=(back?4.7+left*.42:5.4)*z*(1+this.look.pitch),q=V(-Math.sin(p.yaw+yaw)*d,h,-Math.cos(p.yaw+yaw)*d),at=on(0,back?.9:1.8,back?-4.2-left*.35:3);this.aim(on(0,0,back?-3:0).add(q),at,cut?1:1-Math.exp(-dt*7),this.upright?64:50);}
+   else{const d=(back?(this.upright?12.5:10.5)+left*1.1:12)*z,h=(back?5.6+left*.42:5.4)*z*(1+this.look.pitch),q=V(-Math.sin(p.yaw+yaw)*d,h,-Math.cos(p.yaw+yaw)*d),at=on(back?sim.plan.side*.7:0,back?.9:1.8,back?-4.6-left*.45:3);this.aim(on(back?sim.plan.side*.7:0,0,back?-3:0).add(q),at,cut?1:1-Math.exp(-dt*7),this.upright?64:50);}
    light(p.x,p.z);return;}
   if(y?.mode==='lever'||!y&&sim.big.some(b=>b.where==='lift')){const s=1+(this.upright?.35:0),a=this.orbitBy,o=V(4.1*s,2.5*s,-3.6*s).applyAxisAngle(V(0,1,0),a),at=on(.35,1.75,-4.5);this.aim(on(.35+o.x,o.y+.4,-4.5+o.z),at,k(3),this.upright?56:48);light(p.x,p.z);return;}
-  if(y){const b=y.agent.with??y.agent,yaw=b.yaw+this.orbitBy,f=V(Math.sin(yaw),0,Math.cos(yaw)),still=y.press!==null,side=still?.9:0,solids=sim.solids(y.agent.with).filter(s=>s.halfX>1||s.halfZ>1);let d=y.agent.with?5.4:still?3:4.5,eye=V(0,0,0);
+  if(y){const b=y.agent.with??y.agent,yaw=b.yaw+this.orbitBy,f=V(Math.sin(yaw),0,Math.cos(yaw)),still=y.press!==null,side=still?1.5:0,solids=sim.solids(y.agent.with).filter(s=>s.halfX>1||s.halfZ>1);let d=y.agent.with?5.4:still?3:4.5,eye=V(0,0,0);
    for(;d>1.7;d-=.2){eye=V(b.x-f.x*d-f.z*side,2.3+d*.26,b.z-f.z*d+f.x*side);if(!solids.some(s=>{const c=Math.cos(s.yaw??0),n=Math.sin(s.yaw??0),x=eye.x-s.x,z=eye.z-s.z;return Math.abs(x*c-z*n)<s.halfX+.3&&Math.abs(x*n+z*c)<s.halfZ+.3&&(s.id.startsWith('barrier')?eye.y<1.3:true);}))break;}
-   this.aim(eye,V(b.x+f.x*2,still?1.05:.8,b.z+f.z*2),k(4.8),this.upright?60:52);light(b.x,b.z);return;}
+   this.aim(eye,V(b.x+f.x*(still?1.2:3.4),still?1:.8,b.z+f.z*(still?1.2:3.4)),k(4.8),this.upright?60:52);light(b.x,b.z);return;}
   // Just watching: stay with one person for a while, then go to whoever is busiest.
-  const busy=(a:Agent)=>a.gone?-9:(a.with?5:0)+(({tie:4,line:4,drop:4,hook:5,bag:3} as Record<string,number>)[a.act.kind]??(a.script?1:0));if(!this.lead||this.lead.gone||sim.time-this.leadAt>7||busy(this.lead)<1){this.lead=[...sim.cleaners,...sim.crew].sort((a,b)=>busy(b)-busy(a))[0];this.leadAt=sim.time;}
+  const busy=(a:Agent)=>a.gone?-9:(a.with?5:0)+(({tie:4,line:4,drop:4,hook:5,bag:3} as Record<string,number>)[a.act.kind]??(a.script?1:0));const best=[...sim.cleaners,...sim.crew].sort((a,b)=>busy(b)-busy(a))[0],since=sim.time-this.leadAt;if(!this.lead||this.lead.gone||since>7||busy(this.lead)<1||since>1.2&&busy(best)>busy(this.lead)+1){this.lead=best;this.leadAt=sim.time;}
   const a=this.lead,at=V(a.x,1,a.z);this.aim(this.fitting(at,V(.35,.6,1),5.4,3.6),at,k(2.2),46);light(a.x,a.z);
  }
  // ---- running ----------------------------------------------------------------------
