@@ -119,14 +119,14 @@ export class TeleShift{
   }
   if(this.phase==='carry'){
    const l=m.load!,nose=l.z+PALLET.hz,off=this.aim();
-   if(this.short!==null)return p.reach>STOWED.reach?'The boom is right out. Bring it in, then drive a bit closer.':p.lift>STOWED.lift?'Lower the boom a little so it can drive.':'Now drive a bit closer.';
+   if(this.short!==null)return p.reach>STOWED.reach?'The boom is right out. Bring it in, then drive a bit closer.':p.lift>STOWED.lift?'Lower the boom a little so it can drive.':nose>c.barrier-.95&&l.y<c.barrierTop+.05?'Raise it over the barrier as you come up.':'Now drive a bit closer.';
    if(m.stowed&&p.reach<.02){
     if(Math.abs(p.heading)>.5||p.z>c.barrier)return 'Bring it round to the yellow lane.';
     if(p.z>c.barrier-T9.long-1.1&&nose>c.barrier-1.2||p.z>=c.stop-.5){
      if(Math.abs(off)>.3||Math.abs(p.heading)>.1)return 'Not lined up with the blue bay. Back off and straighten up.';
     }else{if(nose>c.barrier-.95&&l.y<c.barrierTop+.05)return 'Raise it over the barrier as you come up.';return 'Carry it up to the yellow line.';}
    }
-   const over=nose>c.target-.67&&l.y>c.targetTop-.03,at0=this.past(),slack=l.y<c.targetTop+.35?.27:.17;
+   const over=nose>c.target-.67&&l.y>c.targetTop-.03,at0=this.past(),slack=l.y<c.targetTop+.35||p.reach>.985?.27:.17;
    if(!over&&p.lift<this.clearance(true)-.4)return 'Raise the boom, up over the barrier and the platform.';
    if(at0<-slack)return 'Extend the boom out over the blue bay.';if(at0>slack)return 'A bit too far. Bring the boom back.';
    return c.surface==='foh'?'Over the upper bay. Lower it down gently.':'Over the bay. Lower it down gently.';

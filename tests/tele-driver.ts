@@ -7,7 +7,7 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 export class TeleDriver{
  private backing=0;private closer=false;
  /** `calm` is for slow pictures: gentler on the stick, because what it sees is already old. */
- constructor(private calm=false){}
+ constructor(private calm=false,/** stops this far short of the yellow line at first */private early=0){}
  /** Steer on to the line x = 0, pointing at +Z, in either gear. */
  private follow(s:TeleShift,dir:1|-1,speed:number){
   const p=s.motion.pose,x=p.x+Math.sin(p.heading)*T9.turnAt,want=-dir*Math.sign(x)*Math.min(dir>0?1:.35,Math.atan2(Math.abs(x),dir>0?1.35:3));
@@ -24,7 +24,7 @@ export class TeleDriver{
    const left=1.08-e.inserted;return {...this.follow(s,1,clamp(left*.7,.18,Math.abs(p.heading)>.4||Math.abs(p.x)>.8?.55:.85)),...(e.inserted>-.15?{steer:0}:{})};
   }
   if(s.phase==='carry'){
-   const l=m.load!,past=s.past(),room=c.stop-p.z;
+   const l=m.load!,past=s.past(),room=c.stop-this.early-p.z;
    if(p.reach<.02&&l.y<.12)return {...still,lift:.7};
    if(!this.closer&&p.reach<.02&&room>.06&&(p.lift<=17.8||room>.7)){
     if(p.lift>17.9)return {...still,creep:true,lift:-.35};
@@ -34,11 +34,11 @@ export class TeleDriver{
     if(low&&p.lift<(tight?15.4:over-.5))return {...still,creep:tight,lift:tight?.5:clamp((over+1-p.lift)/4,.2,1)};
     if(!(low&&nose>c.barrier-.3))return this.follow(s,1,clamp(room*.6,.12,.9));}
    if(p.reach>.985&&past<-.27)this.closer=true;
-   if(this.closer){if(p.reach>.02)return {...still,reach:-1};if(p.lift>17.3)return {...still,creep:true,lift:-.5};if(room>.06)return this.follow(s,1,clamp(room*.6,.12,.5));this.closer=false;}
+   if(this.closer){if(p.reach>.02)return {...still,reach:-1};if(p.lift>17.3)return {...still,creep:true,lift:-.5};this.closer=false;this.early=0;return still;}
    if(!m.stopped)return still;
    const over=l.z+.42>c.target-.67&&l.y>c.targetTop-.03;
    if(p.lift<s.clearance(true)-.2&&!over)return {...still,lift:clamp((s.clearance(true)+.4-p.lift)/2,.25,1)};
-   if(Math.abs(past)>(l.y<c.targetTop+.4?.26:.17))return {...still,creep:Math.abs(past)<.8,reach:-Math.sign(past)*clamp(Math.abs(past)*1.2,.3,1)};
+   if(Math.abs(past)>(p.reach>.985?.27:l.y<c.targetTop+.4?.26:.17))return {...still,creep:Math.abs(past)<.8,reach:-Math.sign(past)*clamp(Math.abs(past)*1.2,.3,1)};
    return {...still,creep:l.y<c.targetTop+.25,lift:clamp(-(l.y-c.targetTop)*2.2,-1,-.4)};
   }
   if(s.phase==='retract'){
