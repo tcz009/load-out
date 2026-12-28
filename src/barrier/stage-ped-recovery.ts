@@ -27,7 +27,7 @@ type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:b
 type Station={side:'south'|'north';user:number|null;waiting:number;stand:number;row:number;face:number};
 type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
 type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number};
-const SPEED=7,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
+const SPEED=7,STEP_IN=2,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
 /** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
 const PED_CREW_READY=[0,1,2,3,4].map(i=>({x:-18.9+i*1.3,z:-15.9}));
@@ -41,7 +41,7 @@ const LANE_EAST_X=21.45,LANE_EAST_OUT_X=23.2,WEST=-Math.PI/2,FIELD_REACH=.455;
 const BACK={shut:{home:-24.72,out:-26.6},open:{home:-24.1,out:-25.15}};
 const BEHIND_STAGE_Z=-24.12;
 /** How far ahead of a moving machine people keep clear, and half the width of that strip. */
-const MACHINE={ahead:9,side:1.8};
+const MACHINE={ahead:9,behind:0,side:1.8},LORRY={ahead:80,behind:9,side:2.6};
 const away=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export class StagePedRecovery{
  private workers:Worker[];
@@ -61,9 +61,9 @@ export class StagePedRecovery{
  get diagnostics(){return this.workers.map((w,i)=>w.id===null?null:{id:w.id,reverse:true,gripped:w.held,x:Number(this.crew[i].root.position.x.toFixed(2)),z:Number(this.crew[i].root.position.z.toFixed(2)),doing:w.phase});}
  /** The crew camera stays with one person rather than jumping between them. */
  get focus(){const lead=this.crew[0].root;return lead.visible?lead.position.clone().add(new T.Vector3(0,.6,0)):undefined;}
- private seen=new Map<string,{x:number;z:number}>();private moving:{x:number;z:number;dx:number;dz:number}[]=[];
+ private seen=new Map<string,{x:number;z:number}>();private moving:{x:number;z:number;dx:number;dz:number;lorry:boolean}[]=[];
  update(s:PedRecoveryScene,dt:number){
-  this.moving=[];for(const q of s.solids)if(q.id.startsWith('plant-')){const old=this.seen.get(q.id),d=old?away(q,old):0;if(old&&d>.01)this.moving.push({x:q.x,z:q.z,dx:(q.x-old.x)/d,dz:(q.z-old.z)/d});this.seen.set(q.id,{x:q.x,z:q.z});}
+  this.moving=[];for(const q of s.solids)if(q.id.startsWith('plant-')||q.id==='rigid-body'){const old=this.seen.get(q.id),d=old?away(q,old):0;if(old&&d>.01)this.moving.push({x:q.x,z:q.z,dx:(q.x-old.x)/d,dz:(q.z-old.z)/d,lorry:q.id==='rigid-body'});this.seen.set(q.id,{x:q.x,z:q.z});}
   this.workers.forEach((w,i)=>{
    const actor=this.crew[i],at=actor.root.position;
    if(!actor.root.visible){const p=(s.fresh?PED_CREW_READY:PED_CREW_REST)[i];s.walk(actor,new T.Vector3(p.x,0,p.z),this.around(i,s),dt,SPEED);actor.root.visible=true;actor.root.rotation.y=w.heading=NORTH;}
@@ -116,8 +116,8 @@ export class StagePedRecovery{
   s.people.forEach(person);
   return out;
  }
- private walkTo(i:number,x:number,z:number,s:PedRecoveryScene,dt:number,solids:readonly PedestrianSolid[]){
-  const a=this.crew[i],w=this.workers[i],old=a.root.position.clone(),arrived=s.walk(a,new T.Vector3(x,0,z),solids,dt,SPEED),delta=a.root.position.clone().sub(old);
+ private walkTo(i:number,x:number,z:number,s:PedRecoveryScene,dt:number,solids:readonly PedestrianSolid[],speed=SPEED){
+  const a=this.crew[i],w=this.workers[i],old=a.root.position.clone(),arrived=s.walk(a,new T.Vector3(x,0,z),solids,dt,speed),delta=a.root.position.clone().sub(old);
   w.step+=delta.length()*2.3;return {arrived,delta};
  }
  private pose(i:number,delta:T.Vector3,raised:number,crouch:number,s:PedRecoveryScene){
@@ -143,7 +143,7 @@ export class StagePedRecovery{
    w.heading=s.fast?NORTH:turnTowards(w.heading,NORTH,dt);this.pose(i,still,0,0,s);return;
   }
   if(stop.hold&&w.station){const mine=w.station;if(mine.user===null){mine.user=i;mine.waiting--;}if(mine.user!==i){w.heading=s.fast?mine.face:turnTowards(w.heading,mine.face,dt);this.pose(i,still,GRIP.lift,.05,s);return;}w.path.shift();return;}
-  if(stop.gate){if(this.moving.some(m=>m.x>-28&&m.x<-4&&m.z>-30&&m.z<-19)){this.pose(i,still,0,.05,s);return;}w.path.shift();return;}
+  if(stop.gate){if(this.moving.some(m=>!m.lorry&&m.x>-28&&m.x<-4&&m.z>-30&&m.z<-19)){this.pose(i,still,0,.05,s);return;}w.path.shift();return;}
   if(this.mustWait(at,stop)){this.pose(i,still,GRIP.lift,.05,s);return;}
   if(this.letPast(at,stop,w)){
    const aside=this.walkTo(i,at.x,BEHIND_STAGE_Z,s,dt,this.around(i,s));w.heading=s.fast?NORTH:turnTowards(w.heading,NORTH,dt);this.pose(i,aside.delta,0,.05,s);return;
@@ -163,16 +163,21 @@ export class StagePedRecovery{
  }
  /** Behind the stage, the empty-handed step in against it while a machine goes by. */
  private letPast(at:{x:number;z:number},stop:Stop,w:Worker){
-  return !w.held&&stop.z===BACK.open.out&&at.x>-16&&at.z<-23.9&&at.z>-26&&this.moving.some(m=>Math.abs(m.z-at.z)<3&&Math.abs(m.dx)>.5&&(at.x-m.x)*m.dx>-2.6&&Math.abs(at.x-m.x)<14);
+  return !w.held&&stop.z===BACK.open.out&&at.x>-16&&at.z<-23.9&&at.z>-26&&this.moving.some(m=>!m.lorry&&Math.abs(m.z-at.z)<3&&Math.abs(m.dx)>.5&&(at.x-m.x)*m.dx>-2.6&&Math.abs(at.x-m.x)<14);
  }
  /** Nobody steps out in front of a machine that is on the move; anyone already there walks on. */
  private mustWait(at:{x:number;z:number},stop:Stop){
   const far=away(at,stop);if(far<.05)return false;const next=Math.min(1,1.2/far),to={x:at.x+(stop.x-at.x)*next,z:at.z+(stop.z-at.z)*next};
-  return this.moving.some(m=>{const inWay=(p:{x:number;z:number})=>{const x=p.x-m.x,z=p.z-m.z,along=x*m.dx+z*m.dz;return along>0&&along<MACHINE.ahead&&Math.abs(x*m.dz-z*m.dx)<MACHINE.side;};return !inWay(at)&&inWay(to);});
+  return this.moving.some(m=>{const inWay=(p:{x:number;z:number})=>{const x=p.x-m.x,z=p.z-m.z,along=x*m.dx+z*m.dz,strip=m.lorry?LORRY:MACHINE;return along>-strip.behind&&along<strip.ahead&&Math.abs(x*m.dz-z*m.dx)<strip.side;};return !inWay(at)&&inWay(to);});
  }
  private lift(i:number,s:PedRecoveryScene,dt:number){
   const w=this.workers[i],a=this.crew[i],p=STAGE_PED_SECTIONS[w.id!],side=this.field(p.id)?1:-1,solids=this.around(i,s),still=new T.Vector3();
-  if(!w.held){const {delta}=this.walkTo(i,p.x,p.z+side*this.reach(p.id),s,dt,solids);this.pose(i,delta,0,0,s);if(away(a.root.position,{x:p.x,z:p.z+side*this.reach(p.id)})>.03)return;a.root.position.set(p.x,0,p.z+side*this.reach(p.id));w.held=true;w.t=0;}
+  // One easy step in, both feet down, and only then do the hands take hold.
+  if(!w.held){
+   const near={x:p.x,z:p.z+side*this.reach(p.id)};
+   if(away(a.root.position,near)>.03){const {delta}=this.walkTo(i,near.x,near.z,s,dt,solids,STEP_IN);this.pose(i,delta,0,0,s);if(s.fast&&away(a.root.position,near)<.03)a.root.position.set(near.x,0,near.z);return;}
+   w.held=true;w.t=0;
+  }
   w.t+=dt;const u=Math.min(1,w.t/(s.fast?.04:LIFT_SECS)),e=u*u*(3-2*u);this.pose(i,still,GRIP.lift*e,GRIP.crouch*(1-u),s);
   if(u===1)this.carryHome(i,s);
  }

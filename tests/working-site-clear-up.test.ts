@@ -58,7 +58,7 @@ describe('Main Stage clear-up',()=>{
   const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};
   const s=await open(start);s.auto=true;
   const at:Record<string,number>={},mark=(k:string,t:number,ok:boolean)=>{if(ok&&at[k]===undefined)at[k]=t;};
-  let busiest=0,closest=9,old:Look['crew']|null=null,oldStanding=STAGE_PED_SECTIONS.map(p=>p.id),longest=0,nearestGuest=99,handGap=0;const hands=new Set<number>(),inside=new Set<string>();
+  let busiest=0,closest=9,old:Look['crew']|null=null,oldStanding=STAGE_PED_SECTIONS.map(p=>p.id),longest=0,nearestGuest=99,handGap=0,fastestTurn=0,kick=0;const facing:number[]=[];let before:Look['crew']|null=null;const hands=new Set<number>(),inside=new Set<string>();
   play(s,l=>{
    const {t,d}=l;mark('clear',t,d.publicCount==='0');mark('picked',t,l.standing.length<36);mark('stacked',t,l.installed.length===0);mark('open',t,s.state.phase==='strike');mark('helper',t,s.helperSpeed>0);mark('player',t,Math.abs(s.speed)>.01);mark('done',t,s.state.phase==='complete');mark('away',t,s.state.phase==='complete'&&d.truckState==='away');
    if(at.stacked===undefined||t<at.stacked+5){
@@ -68,7 +68,10 @@ describe('Main Stage clear-up',()=>{
     for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)closest=Math.min(closest,Math.hypot(l.crew[i].x-l.crew[j].x,l.crew[i].z-l.crew[j].z));
     if(old)l.crew.forEach((c,i)=>{longest=Math.max(longest,Math.hypot(c.x-old![i].x,c.z-old![i].z));});old=l.crew;
     const solids=[...s.pedestrianSolids(),...STAGE_DRESSING_SOLIDS];l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+t.toFixed(1));});
-    const recovery=(s.stagePeds as any).recovery;s.stagePeds.crew.forEach((a:any,i:number)=>{if(recovery.holds(i)&&recovery.workers[i].phase!=='set'){const h=soloHandCentre(a.hands),m=recovery.panels[i].elements;handGap=Math.max(handGap,Math.hypot(h.x-m[12],h.z-m[14]));}});
+    const recovery=(s.stagePeds as any).recovery;
+    // Nobody snaps round, and nobody takes a step while bending to lift or set down.
+    s.stagePeds.crew.forEach((a,i)=>{const h=a.root.rotation.y,turn=facing[i]===undefined?0:Math.abs(Math.atan2(Math.sin(h-facing[i]),Math.cos(h-facing[i])));if(t>.1)fastestTurn=Math.max(fastestTurn,turn/STEP);facing[i]=h;const w=recovery.workers[i];if(w.phase==='set'||w.phase==='lift'&&w.held)kick=Math.max(kick,Math.hypot(l.crew[i].x-(before?.[i].x??l.crew[i].x),l.crew[i].z-(before?.[i].z??l.crew[i].z)));});before=l.crew;
+    s.stagePeds.crew.forEach((a:any,i:number)=>{if(recovery.holds(i)&&recovery.workers[i].phase!=='set'){const h=soloHandCentre(a.hands),m=recovery.panels[i].elements;handGap=Math.max(handGap,Math.hypot(h.x-m[12],h.z-m[14]));}});
     // Nobody from the public is near a section when it goes, or comes by it later.
     for(const id of oldStanding)if(!l.standing.includes(id)){const p=STAGE_PED_SECTIONS[id];for(let e=s.egress?.elapsed??99;e<25;e+=.25)for(let g=0;g<FESTIVAL_GUESTS;g++){const q=departingGuest(g,STAGE_START,e);if(q.visible)nearestGuest=Math.min(nearestGuest,Math.hypot(q.x-p.x,q.z-p.z));}}
     oldStanding=[...l.standing];
@@ -76,13 +79,13 @@ describe('Main Stage clear-up',()=>{
    if(Number(d.publicCount)>0||at.open===undefined)expect(speedOf(s)).toBe(0);
    return at.away!==undefined;
   });
-  console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
+  console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),fastestTurn:+fastestTurn.toFixed(1),stepWhileHandling:+kick.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
   expect(hands.size).toBe(5);expect(busiest).toBeGreaterThanOrEqual(4);
   expect(at.picked).toBeLessThan(at.clear);expect(nearestGuest).toBeGreaterThan(10);
   expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.4);
   expect(at.open).toBeGreaterThanOrEqual(at.clear+SWEEP_SECS-.1);expect(at.helper-at.open).toBeLessThan(2);expect(at.player-at.open).toBeLessThan(2);
   expect(at.away).toBeLessThan(BEFORE.afterShow*.8);
-  expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);
+  expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);expect(fastestTurn).toBeLessThan(9.1);expect(kick).toBeLessThan(.03);
   expect(s.root.dataset.pedestrianViolations).toBe('0');expect(s.root.dataset.pedestrianRecoveries).toBe('0');
   expect(s.state.stagePedStack).toBe('returned');expect(s.state.loads.every(l=>l==='returned')).toBe(true);
  },300000);

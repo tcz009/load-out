@@ -44,7 +44,8 @@ describe('the crew data file', () => {
     const rest = files('src').filter((file) => !file.endsWith('crew-voices.json')).map((file) => [file, readFileSync(file, 'utf8')] as const);
     for (const [id, line] of lines) for (const [file, text] of rest) {
       expect(text.includes(line.words), `${file} repeats ${id}`).toBe(false);
-      expect(text.includes(`${id}.m4a`), `${file} names the clip of ${id}`).toBe(false);
+      // The media list is generated from the files on disk, so it names every clip by design.
+      if (!file.endsWith('media-facts.generated.json')) expect(text.includes(`${id}.m4a`), `${file} names the clip of ${id}`).toBe(false);
     }
   });
 
