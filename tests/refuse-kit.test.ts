@@ -7,8 +7,8 @@ import {HOOKED_Y,LIFT,LID_OPEN,lorryRig,poseLift,posePacker,poseTailgate,poseWhe
 
 /** The rubbish round kit: real files, real sizes, and a big bin that truly hooks on and tips into the lorry. */
 const KIT:Record<string,{size:[number,number,number];tris:number;bytes:number;nodes:string[]}>={
- 'dustbin-lorry':{size:[3.06,3.50,9.15],tris:24000,bytes:768*1024,nodes:['Body','Cab','Tailgate','LiftArms','LiftComb','BinSocket','PackerCarriage','PackerBlade','LiftLever','HopperLoad','LeverPoint','CabPoint','BinStand','Beacon_CabL','Beacon_CabR','Beacon_RearL','Beacon_RearR']},
- 'big-wheeled-bin':{size:[1.41,1.32,1.24],tris:9500,bytes:352*1024,nodes:['Body','Lid','Fill_1','Fill_2','Fill_3','HookPoint','PushPoint','DropPoint',...['FL','FR','BL','BR'].flatMap(k=>['Castor_'+k,'CastorWheel_'+k])]},
+ 'dustbin-lorry':{size:[3.06,3.49,9.18],tris:24000,bytes:768*1024,nodes:['Body','Cab','Tailgate','LiftArms','LiftComb','BinSocket','PackerCarriage','PackerBlade','LiftLever','HopperLoad','LeverPoint','CabPoint','BinStand','Beacon_CabL','Beacon_CabR','Beacon_RearL','Beacon_RearR']},
+ 'big-wheeled-bin':{size:[1.41,1.32,1.28],tris:9500,bytes:352*1024,nodes:['Body','Lid','Fill_1','Fill_2','Fill_3','HookPoint','PushPoint','DropPoint',...['FL','FR','BL','BR'].flatMap(k=>['Castor_'+k,'CastorWheel_'+k])]},
  'refuse-bags':{size:[1.52,1.14,1.06],tris:5200,bytes:192*1024,nodes:['bag-roll','bag-flat','bag-liner','bin-rubbish','bag-open','bag-full','bag-pile']},
 };
 const bytes=(id:string)=>readFileSync(`public/assets/cleaning-kit/models/${id}.glb`),models:Record<string,T.Object3D>={};

@@ -128,9 +128,9 @@ def bag(p,h=.60,r=.27,seed=1,n=14,lean=0,tied=True,at=(0,0,0),turn=0,squash=1,fu
  g=Part()
  if tied:
   # The knot is a tight collar, and above it the gathered top flares out in a floppy frill.
-  m=8 if n<14 else 12;c=cy(h*.96);turned=lambda rr,y,w=0,dx=0:[(c.x+dx+cos(2*pi*i/m)*rr*(1+w*(1 if i%2 else -1)),c.y+y+w*.030*sin(i*2.5+ph[4]),c.z+sin(2*pi*i/m)*rr*(1+w*(1 if i%2 else -1))) for i in range(m)]
+  m=10 if n<14 else 14;c=cy(h*.96);turned=lambda rr,y,w=0,dx=0:[(c.x+dx+cos(2*pi*i/m)*rr*(1+w*(1 if i%2 else -1)),c.y+y+w*.030*sin(i*2.5+ph[4]),c.z+sin(2*pi*i/m)*rr*(1+w*(1 if i%2 else -1))) for i in range(m)]
   rings(g,rows,'bag');rings(g,[turned(.020,-.012),turned(.034,0),turned(.036,.014),turned(.018,.026)],'bagfold')
-  rings(g,[turned(.014,.020),turned(.034,.055,.30,.006),turned(.068,.098,.42,.022),turned(.064,.100,.42,.022),turned(.022,.060,.30,.006)],lambda i,j:'bagin' if i>2 else 'bagfold')
+  rings(g,[turned(.014,.020),turned(.032,.050,.14,.006),turned(.058,.092,.17,.020),turned(.054,.094,.17,.020),turned(.022,.055,.14,.006)],lambda i,j:'bagin' if i>2 else 'bagfold')
  else:
   # Neck still open: the plastic stands up in soft pleats and turns out at the lip.
   for t,s in((.955,.95),(1.0,1.03)):
@@ -179,7 +179,7 @@ def bags():
  return out
 
 # ---------- the big four-wheeled bin ----------
-BIN=dict(w=1.26,d=1.00,top=1.24,hinge=(1.262,-.575),lip=(1.212,.545),castor=(.44,.33),wheel=.10)
+BIN=dict(w=1.26,d=1.00,top=1.24,hinge=(1.262,-.600),lip=(1.212,.545),castor=(.44,.33),wheel=.10)
 def bigbin():
  b,l=Part(),Part();W,D,T=BIN['w'],BIN['d'],BIN['top'];wall=lambda y:(1.10+(W-1.10)*((y-.22)/(T-.22)),.80+(D-.80)*((y-.22)/(T-.22)))
  # Body: an outside, a rolled rim, an inside and a floor, all one shell.
@@ -218,8 +218,8 @@ def bigbin():
  for sx in(1,-1):
   for sz in(1,-1):box(b,sx*cx,.205,sz*cz,.15,.022,.15,'galv')
  # Lid: a shallow crowned shell with pressed ribs, handles at the front, two hinge lugs at the back.
- hy,hz=BIN['hinge'];dz=1.140;mid=.005;R=lambda w,d,r,y:rrect(w,d,r,y,4,mid)
- out=[R(1.392,dz,.135,1.222),R(1.392,dz,.135,1.262),R(1.365,dz-.027,.125,1.284),R(1.02,dz-.33,.10,1.310),R(.46,.26,.08,1.320)];ins=[R(.46,.26,.08,1.300),R(1.02,dz-.33,.10,1.290),R(1.352,dz-.040,.118,1.264),R(1.370,dz-.022,.124,1.222)]
+ hy,hz=BIN['hinge'];dz=1.160;mid=-.005;R=lambda w,d,r,y:rrect(w,d,r,y,4,mid)
+ out=[R(1.408,dz,.130,1.222),R(1.408,dz,.130,1.262),R(1.381,dz-.027,.125,1.284),R(1.02,dz-.33,.10,1.310),R(.46,.26,.08,1.320)];ins=[R(.46,.26,.08,1.300),R(1.02,dz-.33,.10,1.290),R(1.370,dz-.038,.112,1.264),R(1.388,dz-.020,.120,1.222)]
  n=len(out[0]);allr=out+ins;v=[p for r in allr for p in r];fs=[];cs=[]
  for i in list(range(4))+[5,6,7]:
   for j in range(n):k=(j+1)%n;fs.append((i*n+j,i*n+k,(i+1)*n+k,(i+1)*n+j));cs.append('lidgreen' if i<4 else 'ribgreen')
@@ -229,9 +229,9 @@ def bigbin():
  for s in(1,-1):
   rod(l,(s*.20,1.262,.590),(s*.38,1.262,.590),.013,'trim',8)
   for x in(.20,.38):rod(l,(s*x,1.262,.560),(s*x,1.262,.592),.012,'trim',6)
-  box(l,s*.42,1.262,-.580,.11,.036,.050,'lidgreen',.008);rod(l,(s*.354,hy,hz-.020),(s*.486,hy,hz-.020),.012,'galv',8)
+  box(l,s*.42,1.262,-.602,.11,.036,.056,'lidgreen',.008);rod(l,(s*.354,hy,hz-.020),(s*.486,hy,hz-.020),.012,'galv',8)
   
-  for x in(.335,.505):box(b,s*x,1.192,-.585,.030,.030,.110,'green');box(b,s*x,1.236,-.608,.030,.062,.064,'green')
+  for x in(.335,.505):box(b,s*x,1.192,-.600,.030,.030,.130,'green');box(b,s*x,1.236,-.633,.030,.062,.064,'green')
  # Fills: bags heaped at three levels, held inside the walls.
  fills=[]
  for lvl,(spots,base) in enumerate((([(-.27,.09,.2),(.03,-.13,1.4),(.28,.10,2.4)],.27),([(-.31,-.13,.3),(-.29,.17,1.8),(.02,.02,2.2),(.31,-.14,3.1),(.30,.16,.9)],.52),([(-.30,-.14,.5),(-.29,.15,2.0),(-.02,-.13,2.9),(.04,.15,1.2),(.31,-.11,.1),(.30,.15,2.6)],.72))):
@@ -572,7 +572,7 @@ if __name__=='__main__':
   lid.rotation_euler[0]=0;print('LID',own or 'opens without touching its own bin')
   print('CLEARANCE fills',inside or 'bags stay inside the walls')
   if PICTURES:
-   person((2.0,-.55),.4);F.picture('bin',[('front',(2.0,1.7,3.2),(.25,.72,0),42),('back',(-2.2,1.8,-2.9),(.1,.70,0),42),('under',(1.3,.10,2.2),(0,.45,0),36)],S)
+   person((1.75,-.35),.4);F.picture('bin',[('front',(2.0,1.7,3.9),(.55,.80,0),42),('back',(-2.2,1.8,-2.9),(.1,.70,0),42),('under',(1.3,.10,2.2),(0,.45,0),36)],S)
    for i in(1,2,3):
     lid.rotation_euler[0]=-1.85
     for k in(1,2,3):bpy.data.objects[f'Fill_{k}'].hide_render=k!=i
