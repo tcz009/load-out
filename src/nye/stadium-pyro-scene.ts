@@ -19,6 +19,8 @@ import {COMPLETE,cameBack,marksShown,openTasks,placeOf,stageOf,stillLit,type Sta
 const PI=Math.PI,HOLD=HANDLES.flame,GRIP=HOLD.back+.4,MAT_STRETCH=1.42,MAT_LONG=MAT_SIZE.length*MAT_STRETCH;
 /** Kit coming back stops here, clear of the front row, on its way to the van. */
 const LOAD_Z=-32.2;
+/** Off the foot of the ramp straight to this side, so the next unit can come on. */
+const OFF_X=28.9;
 /** Out along the mats, inside the lane the kit comes back down. */
 const OUT_Z=-27.3;
 /** Past the front rank: over to the van nearer them, back from the bay further off, so nobody meets head-on. */
@@ -127,14 +129,15 @@ export class StadiumPyroScene{
  // ---- work ---------------------------------------------------------------
  /** Whose job it is: everybody has their own unit, the front row do the rest. */
  private get me(){return this.crew[YOU-1];}
- private who(t:Task,hands=false):Actor{if(hands)return this.me;if(t.kit==='spot'&&this.state.hands)return this.crew[t.n<=YOU?0:2];return this.crew[(t.kit==='mat'?t.n:t.kit==='extinguisher'?[4,5,2][t.n-1]:t.kit==='spot'?Math.floor((t.n-1)/5)+1:t.n)-1];}
- begin(task:Task,hands=false){const s=this.state.stage;if(hands&&s==='load'&&task.n!==YOU)this.toGather(task.n);this.queue.push({task,hands,turn:this.usesVan(task,s)?this.gate.ticket():task.kit==='flame'?this.crossing.ticket():0});this.working.add(task.id);}
+ /** Onto the van: you bring the second mat, and nobody carries just before their own unit is due. */
+ private who(t:Task,hands=false):Actor{if(hands)return this.me;if(this.state.stage==='load'&&t.kit!=='flame')return this.crew[(t.kit==='mat'?[2,YOU,4]:[3,1,5])[t.n-1]-1];if(t.kit==='spot'&&this.state.hands)return this.crew[t.n<=YOU?0:2];return this.crew[(t.kit==='mat'?t.n:t.kit==='extinguisher'?[4,5,2][t.n-1]:t.kit==='spot'?Math.floor((t.n-1)/5)+1:t.n)-1];}
+ begin(task:Task,hands=false){const s=this.state.stage;if(hands&&s==='load'&&task.kit==='flame'&&task.n!==YOU)this.toGather(task.n);this.queue.push({task,hands,turn:this.usesVan(task,s)?this.gate.ticket():task.kit==='flame'?this.crossing.ticket():0});this.working.add(task.id);}
  private usesVan(t:Task,stage:string){return stage==='setup'&&t.kit==='flame'||stage==='mats'||stage==='load';}
  private dispatch(){for(let i=0;i<this.queue.length;i++){const {task,turn,hands}=this.queue[i],a=this.who(task,hands);if(this.busy.has(a))continue;this.queue.splice(i--,1);this.busy.set(a,this.script(task,a,turn,hands));}}
  private script(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const s=this.state.stage;
   if(t.kit==='tick')return this.lookOver(t,a);if(t.kit==='spot')return this.putOut(t,a);
-  if(t.kit!=='flame')return s==='mats'?this.bringOut(t,a,turn,hands):s==='mats-out'?this.bringBack(t,a,hands):this.stow(t,a,turn);
+  if(t.kit!=='flame')return s==='mats'?this.bringOut(t,a,turn,hands):s==='mats-out'?this.bringBack(t,a,hands):this.stow(t,a,turn,hands);
   return s==='setup'?this.offVan(t,a,turn,hands):s==='push-on'?this.pushOn(t,a,turn,hands):s==='wheel-out'?this.wheelOut(t,a,turn,hands):this.ontoVan(t,a,turn,hands);
  }
  /** The piece is down: count it now, not when the crew have strolled back. */
@@ -170,9 +173,12 @@ export class StadiumPyroScene{
   const g=this.gate,kit=this.kit.get(t.id)!,at=restAt(t,'van'),near=()=>g.crowded(turn,kit.position);
   if(hands){const [hx,hz]=this.moves.behind(kit,HOLD);if(Math.hypot(a.root.position.x-hx,a.root.position.z-hz)>.2)yield* this.moves.walk(a,[...this.outOfBay(a),[hx,-31.9],[hx,hz]],PI,2.9);}
   yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LOAD_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
-  if(!hands&&kit.position.x<25.4)yield* this.moves.roll(a,kit,HOLD,[[25.5,LOAD_Z]],2.6,false,true,near);yield* g.wait(turn,()=>this.moves.still(a,kit,HOLD));
-  yield* this.push(hands,t,a,kit,[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1.1],[at.x,FOOT[1]]],PI,2.8);yield* this.moves.roll(a,kit,HOLD,[[at.x,at.z]],2.7);yield* this.moves.swing(a,kit,HOLD,at.yaw);g.set(turn,null);yield* this.drop(a,kit);kit.position.y=at.y;kit.rotation.x=0;this.finish(t);
-  yield* this.moves.walk(a,[[at.x,FOOT[1]]],null,3);g.done();yield* this.moves.walk(a,[[28.6,-34],[28.6,-33]],null,2.6);if(hands&&this.queue.some(q=>q.hands))return;const n=hands?YOU:t.n,i=[...TASKS.flame].reverse().findIndex(x=>x.n===n),[x,z]=gatherAt(i),via=i<8?-28.6:-27.5;yield* this.moves.walk(a,[[28.6,via],[x,via],[x,z]],PI,2.5);
+  if(!hands&&kit.position.x<25.4)yield* this.moves.roll(a,kit,HOLD,[[25.5,LOAD_Z]],2.6,false,true,near);// Next up stands square to the ramp, just off the foot of it, while the one in front walks out past.
+  if(!hands){while(g.ahead(turn)>1){yield;this.moves.still(a,kit,HOLD);}if(!g.open(turn)){while(near()){yield;this.moves.still(a,kit,HOLD);}yield* this.moves.roll(a,kit,HOLD,[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1]],2.6,false,true,near);yield* this.moves.swing(a,kit,HOLD,PI);}}
+  yield* g.wait(turn,()=>this.moves.still(a,kit,HOLD));if(!hands&&at.x>VAN.x+.3)yield* wait(.25);
+  const on:Point[]=[...(kit.position.z>LOAD_Z-.5?[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1.1]]:[]) as Point[],[at.x,FOOT[1]]];
+  if(hands){yield* this.push(hands,t,a,kit,on,PI,2.8);yield* this.moves.roll(a,kit,HOLD,[[at.x,at.z]],2.7);}else yield* this.moves.roll(a,kit,HOLD,[...on,[at.x,at.z]],2.8);yield* this.moves.swing(a,kit,HOLD,at.yaw);g.set(turn,null);yield* this.drop(a,kit);kit.position.y=at.y;kit.rotation.x=0;this.finish(t);
+  yield* this.moves.walk(a,[[at.x,FOOT[1]]],null,3);g.done();yield* this.moves.walk(a,[[OFF_X,FOOT[1]+.05],[OFF_X,-33]],null,3);if(hands&&this.queue.some(q=>q.hands))return;const n=hands?YOU:t.n,i=[...TASKS.flame].reverse().findIndex(x=>x.n===n),[x,z]=gatherAt(i),via=i<8?-28.6:-27.5;yield* this.moves.walk(a,[[28.6,via],[x,via],[x,z]],PI,2.5);
  }
  /** Out from between the rows by the nearer aisle, before crossing in front of them. */
  private outOfBay(a:Actor):Point[]{const {x,z}=a.root.position;if(z>-32.6||x>25.4)return [];const aisle=x>21.6?AISLE.up:AISLE.down,mid=z>-34.1?-33:z>-36.9?-35.8:z>-39.7?-38.6:-41.5;return [[x,mid],[aisle,mid],[aisle,-32.1]];}
@@ -300,11 +306,25 @@ export class StadiumPyroScene{
   else{yield* this.moves.walk(a,[[x,-31.9],[kit.position.x,WALK_Z],[kit.position.x,kit.position.z+.42]],PI,2.6);this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));yield* this.carryTo(t,a,[[kit.position.x,LANE_Z],[28.8,LANE_Z],[29.4,-32],[at.x+.42,at.z]],-PI/2,V(at.x,0,at.z),at.yaw,2.4);}
   this.finish(t);if(this.stacking===a){yield* this.moves.walk(a,[[29.2,-32.8]],null,2.4);this.stacking=null;}yield* this.moves.walk(a,[...(t.kit==='mat'?[[28.6,-32.8],[28,-32.7]]:[[29.5,-32.6],[28,-32.4]]) as Point[],[26.6,-31.7],...(a===this.me?[[AISLE.down,-31.8],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85]]:[[home.at[0],-31.8]]) as Point[],home.at],home.face,2.4);
  }
- private *stow(t:Task,a:Actor,turn:number):Script{
-  const kit=this.kit.get(t.id)!,p=kit.position,at=restAt(t,'van'),mat=t.kit==='mat',g=this.gate,home=this.post(this.crew.indexOf(a)+1),x=a.root.position.x;while(g.ahead(turn)>1){yield;this.verbs.step(a);}
-  yield* this.moves.walk(a,[[x,-31.8],[29.5,-31.8],...(mat?[[p.x,p.z+.42]] as Point[]:[[p.x+.42,p.z]] as Point[])],mat?PI:-PI/2,3);yield* g.wait(turn,()=>this.verbs.step(a));this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));
-  yield* this.carryTo(t,a,[[29.4,-32.4],[28.4,-32.6],[VAN.x,-33.4],[VAN.x,VAN.tail],[at.x*.75+VAN.x*.25,at.z+.45]],PI,V(at.x,at.y+(mat?MAT_SIZE.roll:0),at.z),mat?0:at.yaw,2.9);
-  this.finish(t);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-35]],null,2.9);g.set(turn,null);g.done();yield* this.moves.walk(a,[[26.2,-32.2]],null,2.4);yield* this.moves.walk(a,[[home.at[0],-31.8],home.at],home.face,2.4);
+ /** Up the ramp with a mat or an extinguisher. The next one is picked up and stood
+  * ready beside the foot of the ramp while this one goes in and comes out. */
+ private *stow(t:Task,a:Actor,turn:number,hands:boolean):Script{
+  const kit=this.kit.get(t.id)!,p=kit.position,at=restAt(t,'van'),mat=t.kit==='mat',g=this.gate,h=this.lift(t),me=a===this.me,home=this.post(this.crew.indexOf(a)+1),last=t.kit==='extinguisher'&&t.n===1,IN=VAN.x+.45,OUT=VAN.x-.5;
+  if(me)yield* this.moves.walk(a,this.outOfBay(a),null,2.9);while(g.ahead(turn)>2){yield;this.verbs.step(a);}
+  yield* this.moves.walk(a,[[a.root.position.x,-31],[29.5,-31]],null,3);while(g.ahead(turn)>1){yield;this.verbs.step(a);}
+  yield* this.moves.walk(a,mat?[[p.x,p.z+.42]]:[[29.5,p.z],[p.x+.42,p.z]],mat?PI:-PI/2,3);this.loaded.add(a);yield* this.moves.pickUp(a,kit,h);const carry=()=>this.moves.carryStep(a,kit,h);
+  // Yours starts a few steps clear of the stand, square to the ramp, so the view behind you is open.
+  if(hands){yield* this.moves.walk(a,[[29.3,-32],[28.2,-30.6]],null,2.6,carry);yield* this.moves.turn(a,PI,carry);}
+  if(!g.open(turn)){if(!hands)yield* this.moves.walk(a,t.id==='mat-1'&&this.state.hands?[[30.7,-31.9]]:[[29.4,-32.4],[28.7,-32.9]],null,2.6,carry);while(!g.open(turn)){yield;carry();}}
+  const way=yield* this.haul(hands,t,a,hands?[[27.8,-33],[IN,FOOT[1]]]:[...(a.root.position.x>29?[[29.4,-32.4]]:[]) as Point[],[28.4,-32.9],[IN+.1,-33.9],[IN,FOOT[1]]],PI);
+  if(last&&way.length)yield* this.moves.walk(a,way,PI,2.6,carry);
+  // From here the units may line up behind: everybody is out of their lane.
+  g.set(turn,null);yield* this.carryTo(t,a,[...(last?[]:way),[IN,VAN.tail],[at.x*.75+VAN.x*.25,at.z+.45]],PI,V(at.x,at.y+(mat?MAT_SIZE.roll:0),at.z),mat?0:at.yaw,2.9);
+  this.finish(t);if(!last)g.done();
+  // In by one side of the ramp and out by the other, then home in front of the lane the units use.
+  if(last){yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,FOOT[1]]],null,3);g.done();yield* this.moves.walk(a,[[OFF_X,FOOT[1]+.05],[OFF_X,-31]],null,2.7);}
+  else yield* this.moves.walk(a,[[OUT,VAN.tail-.4],[OUT,FOOT[1]],[25.6,-33.6],[25.6,-31]],null,2.8);if(hands&&this.queue.some(q=>q.hands))return;
+  yield* this.moves.walk(a,(me?[[AISLE.down,-31],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85],home.at]:[[home.at[0],-31],home.at]) as Point[],home.face,2.5);
  }
  private *lookOver(t:Task,a:Actor):Script{
   const p=this.kit.get(t.id)!.position;yield* this.verbs.work(a,()=>V(p.x,.62,p.z+.12),.75,{crouch:.75,spread:.13,turn:.04});this.finish(t);yield* this.thumbsUp(a);

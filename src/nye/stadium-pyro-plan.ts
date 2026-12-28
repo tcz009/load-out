@@ -30,9 +30,9 @@ export const FLAMES=15,FLAME_PITCH=1.5,YOU=8;
 export const flameX=(n:number)=>(n-8)*FLAME_PITCH;
 /** What the player does with their own two hands at each stage, by task id. The
  * crew get on with the rest round them; anything not yet started can be taken too. */
-export const YOURS:Readonly<Record<string,readonly string[]>>={setup:['flame-13','flame-08','flame-03'],mats:['mat-3'],'push-on':['flame-08'],'wheel-out':['flame-08'],'mats-out':['mat-3'],load:['flame-03','flame-08','flame-13']};
+export const YOURS:Readonly<Record<string,readonly string[]>>={setup:['flame-13','flame-08','flame-03'],mats:['mat-3'],'push-on':['flame-08'],'wheel-out':['flame-08'],'mats-out':['mat-3'],load:['mat-2','flame-03','flame-08','flame-13']};
 /** How many pieces the crew have on the go at once while the player works. */
-export const ON_THE_GO:Readonly<Record<string,number>>={'push-on':15,'wheel-out':15,'mats-out':6};
+export const ON_THE_GO:Readonly<Record<string,number>>={load:4,'push-on':15,'wheel-out':15,'mats-out':6};
 /** Seconds to get round the ones still alight before the others run on to help. */
 export const RUN_ON=45;
 /** Three rows of five in the bay, the far marks in the front row so they lead out. GUESS. */
@@ -93,7 +93,7 @@ export const STAGES:readonly Stage[]=[
  {id:'wheel-out',title:'Wheel the units out',brief:'Nearest the bay goes first. Fall in with yours when number 9 is clear.',tap:'Nearest the bay goes first. Tap the number that goes next.',caption:'Same fifteen, back in the bay. Nice and steady.',jobs:['flame'],to:'ready',look:'line'},
  {id:'mats-out',title:'Mats and extinguishers out',brief:'Roll the mats up and leave that touchline clean.',caption:'Mats up. Leave it how we found it.',jobs:['mat','extinguisher'],to:'yard',look:'line'},
  {id:'check',title:'Check every one is out',brief:'Walk the rows and look at every one. Nothing goes on the van until all fifteen are done.',tap:'All fifteen, one at a time. Nothing goes on the van until they are done.',caption:'Every single one, mate. I want fifteen ticks.',jobs:['tick'],look:'bay'},
- {id:'load',title:'Load the van',brief:'Mats at the front, then units. Last one off goes on first.',caption:'Load her up. Count them in.',jobs:['mat','extinguisher','flame'],to:'van',look:'bay'},
+ {id:'load',title:'Load the van',brief:'Mats at the front, then units. Bring a mat over, then your own units.',caption:'Load her up. Count them in.',jobs:['mat','extinguisher','flame'],to:'van',look:'bay'},
  {id:'home',title:'Everybody home',brief:'All on board and the match has only just started. Shut the doors and send the van.',caption:'Fifteen out, fifteen back. Lovely job, crew.',voice:'gaffer.pyro.wrap',cues:['SHUT UP AND SEND THE VAN'],look:'gate'},
 ];
 export const stageAt=(id:string)=>STAGES.findIndex(s=>s.id===id);
