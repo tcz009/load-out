@@ -5,6 +5,7 @@ import {compactPlantProp} from '../plant/native-plant';
 import {nightSky} from '../render/event-scenery';
 import {BOWL_SEGMENTS,bowlPoint,buildStadiumBowl} from '../stadium/stadium-bowl';
 import {bar,box} from './riverside-art';
+import {MatchNight} from './stadium-match-night';
 import {BAY,BOARDS,BOWL,PITCH,SEAT} from './stadium-pyro-plan';
 /** The ground itself: the changeover job's own bowl, closed all the way round,
  * with a football pitch in it, a vehicle bay under one corner and a full house.
@@ -61,7 +62,7 @@ export class Crowd{
 }
 
 /** The shared bowl, its seat boxes swapped for a lighter chair and a person in each. */
-function bowl(world:T.Object3D):Fan[]{
+function bowl(world:T.Object3D):{fans:Fan[];lamps:T.Vector3[]}{
  const g=new T.Group(),bay:readonly number[]=BAY.segments,open=(i:number)=>bay.includes(i);buildStadiumBowl(g,{grounds:false,open,far:()=>true,high:()=>true,wall:i=>!open(i)});
  const base=g.getObjectByName('individual-seat-bases') as T.InstancedMesh,back=g.getObjectByName('individual-seat-backs') as T.InstancedMesh,fans:Fan[]=[],a=new T.Matrix4(),b=new T.Matrix4(),p=V(),q=V();
  const r=rng(77);for(let k=0;k<base.count;k++){
@@ -79,7 +80,7 @@ function bowl(world:T.Object3D):Fan[]{
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(wall,3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x59646e,roughness:.9,side:T.DoubleSide}));m.receiveShadow=true;g.add(m);
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d')!,glow=x.createRadialGradient(32,32,0,32,32,32);glow.addColorStop(0,'rgba(255,255,255,1)');glow.addColorStop(.18,'rgba(235,242,255,.55)');glow.addColorStop(1,'rgba(200,220,255,0)');x.fillStyle=glow;x.fillRect(0,0,64,64);
  const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(halo,3));const halos=new T.Points(hg,new T.PointsMaterial({map:new T.CanvasTexture(c),size:4.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.75,color:0xe6efff}));halos.name='floodlight-halos';g.add(halos);
- g.scale.setScalar(BOWL);world.add(g);return fans;
+ g.scale.setScalar(BOWL);world.add(g);return {fans,lamps:Array.from({length:halo.length/3},(_,k)=>V(halo[k*3],halo[k*3+1],halo[k*3+2]).multiplyScalar(BOWL))};
 }
 function pitch(world:T.Object3D){
  const flat=(list:readonly (readonly [number,number,number,number,number])[],y:number)=>{const p:number[]=[],c:number[]=[],uv:number[]=[],k=new T.Color();for(const [x0,z0,x1,z1,hex] of list){k.setHex(hex);for(const [x,z] of [[x0,z0],[x0,z1],[x1,z1],[x0,z0],[x1,z1],[x1,z0]]){p.push(x,y,z);c.push(k.r,k.g,k.b);uv.push(x/5,z/5);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;};
@@ -113,10 +114,10 @@ class Screens{
  show(a:string,b:string){if(this.shown===a+b)return;this.shown=a+b;const x=this.c.getContext('2d')!;x.fillStyle='#120a2c';x.fillRect(0,0,512,144);x.fillStyle='#6b3fd1';x.fillRect(0,0,512,10);x.fillRect(0,134,512,10);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='900 58px system-ui';x.fillText(a,256,58,490);x.fillStyle='#5fe0c0';x.font='800 30px system-ui';x.fillText(b,256,110,490);this.map.needsUpdate=true;}
 }
 export function buildGround(world:T.Scene,still:boolean){
- pitch(world);const crowd=new Crowd(bowl(world),still);world.add(crowd.group);boards(world);const screens=new Screens(world),sky=nightSky(9,170);sky.points.visible=true;world.add(sky.points);
+ pitch(world);const {fans,lamps}=bowl(world),crowd=new Crowd(fans,still),night=new MatchNight(lamps);world.add(night.group);world.add(crowd.group);boards(world);const screens=new Screens(world),sky=nightSky(9,170);sky.points.visible=true;world.add(sky.points);
  // Bay fittings: lamps on the ceiling and hazard edges on the walls.
  const g=new T.Group(),lamp=new T.MeshBasicMaterial({color:0xfff0d0}),kerb=new T.MeshStandardMaterial({color:0xe6b93a,roughness:.7});for(const x of [20,25,30])box(g,lamp,2.6,.07,.22,x,6.78,-47).castShadow=false;box(g,kerb,.14,.16,11.4,BAY.left+.1,.08,-38.4);compactPlantProp(g,true);world.add(g);
- return {crowd,screens,sky};
+ return {crowd,screens,sky,night};
 }
 
 /** Soft white puffs: an extinguisher's cloud, and the haze the flames leave. */

@@ -11,6 +11,7 @@ import {HANDLES,MAT_SIZE,NumberPlates,box,flameJets,flamePattern,headset,kitArt,
 import {RiversideMoves,Turnstile,aroundBlocks} from './riverside-moves';
 import {CARRY,PUSH,RUN,clear,drive,fit,guide,inSpray,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from './hand-drive';
 import {Match} from './stadium-match';
+import {NOZZLE,fiveMats,flameCase,unrolled} from './stadium-match-night';
 import {AISLE,BAY,BLOCKS,CONSOLE,FLAMES,FOOT,GRASS_Z,KIT_TASKS,LANE_Z,LINE_Z,RUN_ON,SEAT,SOLID,TASKS,VAN,WALK_Z,YOU,clearAt,deck,flameX,gatherAt,groundAt,readyAt,restAt,stageAt,stageTasks,waitAt,type Place,type Point,type Task} from './stadium-pyro-plan';
 import {Puffs,buildGround} from './stadium-pyro-set';
 import {COMPLETE,cameBack,marksShown,openTasks,placeOf,stageOf,stillLit,type StadiumPyroState} from './stadium-pyro-state';
@@ -52,8 +53,8 @@ export class StadiumPyroScene{
  /** The stick, as the job reads it, and what it is moving. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;private tape!:T.Group;private arrow!:T.Mesh;private grassAt=-9;private knockAt=-9;
  static async create(host:HTMLElement,state:StadiumPyroState,onDone:(id:string)=>void){
-  const [flame,extinguisher,desk]=await Promise.all([kitArt('prolight-flame-unit'),kitArt('prolight-crew-extinguisher'),loadPlantArt(KIT_MODEL_URLS['foh-lighting-desk']).catch(()=>new T.Group())]);
-  return new StadiumPyroScene(host,state,onDone,flame,extinguisher,desk);
+  const [extinguisher,desk]=await Promise.all([kitArt('prolight-crew-extinguisher'),loadPlantArt(KIT_MODEL_URLS['foh-lighting-desk']).catch(()=>new T.Group())]);
+  return new StadiumPyroScene(host,state,onDone,flameCase(),extinguisher,desk);
  }
  private constructor(private readonly host:HTMLElement,state:StadiumPyroState,private readonly onDone:(id:string)=>void,flame:T.Object3D,extinguisher:T.Object3D,desk:T.Group){if(import.meta.env.DEV)(window as any).__sp=this;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
@@ -67,15 +68,15 @@ export class StadiumPyroScene{
   this.crew=all.slice(0,FLAMES);this.operator=all[FLAMES];this.squad=new Squad(all);this.world.add(this.squad.group);
   this.moves=new RiversideMoves(this.verbs,this.crew,this.loaded,{ground:groundAt,around:c=>aroundBlocks(c,BLOCKS)});
   this.plates=new NumberPlates(TASKS.flame.map(t=>t.label));const units:T.Object3D[]=[];
-  for(const t of TASKS.flame){const root=new T.Group(),back=this.plates.plate(t.label,.2),nose=this.plates.plate(t.label,.2);back.rotation.y=PI;back.position.set(0,.74,-HOLD.back-.03);nose.position.set(0,.34,.205);root.add(back,nose);this.world.add(root);this.kit.set(t.id,root);units.push(root);}
+  for(const t of TASKS.flame){const root=new T.Group(),back=this.plates.plate(t.label,.17),nose=this.plates.plate(t.label,.2);back.rotation.y=PI;back.position.set(-.02,.71,-.2);nose.position.set(0,.36,.195);root.add(back,nose);this.world.add(root);this.kit.set(t.id,root);units.push(root);}
   this.units=new Copies(flame,units);this.world.add(this.units.group);
-  for(const t of TASKS.mat){const m=matArt();this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
+  for(const t of TASKS.mat){const m=matArt();fiveMats(m.flat,MAT_LONG);this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
   for(const t of TASKS.extinguisher){const root=new T.Group();root.add(extinguisher.clone(true));this.kit.set(t.id,root);this.world.add(root);}
   const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'});this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
   void this.rig.loadFleetModel().then(()=>{if(!this.dead){this.rig.fleetModel?.setVisible('TailLift',false);this.rig.fleetModel?.setShadows(true,true);}}).catch(()=>{});
   this.ramp=vanRamp(VAN.ramp,deck,1.95);this.setRamp(0);this.world.add(this.ramp);
   this.buildDesk(desk);
-  const places=Array.from({length:FLAMES},(_,i)=>V(flameX(i+1),.5,LINE_Z+.02));this.jets=flameJets(places,1.45);this.embers=flameJets(places,.2);this.world.add(this.jets.mesh,this.embers.mesh);
+  const places=Array.from({length:FLAMES},(_,i)=>V(flameX(i+1),NOZZLE.y,LINE_Z+NOZZLE.z));this.jets=flameJets(places,1.45);this.embers=flameJets(places,.2);this.world.add(this.jets.mesh,this.embers.mesh);
   this.buildTape();this.sync(state);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
@@ -95,7 +96,7 @@ export class StadiumPyroScene{
  private layMat(m:Mat,t:Task,u:number,at=restAt(t,'mark')){
   const l=MAT_LONG,r=MAT_SIZE.roll;m.flat.visible=u>0;m.roll.visible=u<1;m.root.rotation.set(0,0,0);
   if(u===0){m.root.position.set(at.x,at.y+r,at.z);m.roll.position.set(0,0,0);m.roll.rotation.y=0;m.roll.scale.setScalar(1);return;}
-  const k=Math.max(.3,Math.sqrt(1-u*.92)),x=flameX((t.n-1)*5+3);m.root.position.set(x-l/2,0,LINE_Z);m.flat.scale.x=u*MAT_STRETCH;m.roll.rotation.y=PI/2;m.roll.scale.set(1,k,k);m.roll.position.set(u*l,r*k,0);
+  const k=Math.max(.3,Math.sqrt(1-u*.92)),x=flameX((t.n-1)*5+3);m.root.position.set(x-l/2,0,LINE_Z);unrolled(m.flat,u*l);m.roll.rotation.y=PI/2;m.roll.scale.set(1,k,k);m.roll.position.set(u*l,r*k,0);
  }
  /** Where crew member `n` stands when nobody has asked them for anything. */
  private post(n:number):{at:Point;face:number;away?:boolean}{
@@ -464,6 +465,7 @@ export class StadiumPyroScene{
   // Afternoon light for the set-up, floodlights once the crowd is in, down again for the walk-out.
   this.dark=lerp(this.dark,out?1:0,ease(.5));this.sky.lerpColors(this.dusk,this.night,this.dark);(this.ground.sky.mat as T.PointsMaterial).opacity=this.dark*.8;this.sun.color.lerpColors(new T.Color(0xffe4c4),new T.Color(0xeaf1ff),this.dark);
   this.sun.intensity=lerp(this.sun.intensity,show?.6:out?2.3:2.2,ease(2));this.fill.intensity=lerp(this.fill.intensity,show?.55:out?1.25:1.7,ease(2));
+  this.ground.night.update(dt,this.time,{dark:this.dark,watering:!after('stand-back'),still:this.reduced,px:this.renderer.domElement.height});
   this.ground.crowd.update(dt,this.time,{full:out?1:0,joy:show?(s.cue?.55+party*.45:.35):this.match.since<7?1:out?.12+party*.4:0,standing:show||s.stage==='hold'||this.match.since<8?1:.12});
   this.ground.screens.show(...((s.stage===COMPLETE||after('check'))?['HOME '+this.match.score+' AWAY','FIRST HALF']:show?['HERE THEY COME','MAKE SOME NOISE']:out?['WELCOME','FULL HOUSE TONIGHT']:['WELCOME','GATES OPEN SOON']) as [string,string]);
   let heat=0;this.jets.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.embers.set(this.time*.8,k=>this.burning[k]*(.75+.25*Math.sin(this.time*7+k)));
