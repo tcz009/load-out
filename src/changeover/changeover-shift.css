@@ -1,0 +1,13 @@
+/* Band Changeover: only what this job adds to the shared driving layout. */
+.changeover :is(.pt-lift,.pt-trim [data-pt-hold^=tilt],.pt-mid [data-pt=horn]),.changeover .pt-stock:empty,.changeover:not([data-mode=push]) :is(.pt-trim,.pt-mid [data-pt=creep]){display:none}
+.changeover .pt-levers{position:relative;min-width:104px;min-height:104px}
+.changeover .pt-trim{position:absolute;left:auto;right:0;bottom:calc(100% + 10px);transform:none;display:grid;grid-template-columns:auto auto;gap:0}
+.changeover .pt-drive .pt-trim button{width:62px;height:54px;font-size:1.05rem}.changeover .pt-drive .pt-trim [data-pt-hold=shift-left]{border-radius:27px 0 0 27px;border-right-width:0;margin:0}.changeover .pt-drive .pt-trim [data-pt-hold=shift-right]{border-radius:0 27px 27px 0}
+.co-act{position:absolute;right:0;bottom:0;pointer-events:auto;width:104px;height:104px;padding:6px!important;border-radius:50%!important;background:#ffce49!important;color:#142038!important;border:2px solid #ffe6a0!important;display:grid;place-content:center;justify-items:center;line-height:1.08;box-shadow:0 6px 18px #0007;text-align:center}
+.co-act[hidden]{display:none!important}.co-act b{font-size:.86rem;letter-spacing:.01em}.co-act small{font-size:.66rem;opacity:.8}.co-act:active{transform:scale(.96)}
+.changeover .pt-gauge span{white-space:nowrap}.changeover[data-late=true] .pt-gauge{color:#ffb39a}
+.changeover .co-order{border-collapse:collapse;width:100%;margin:0 0 10px;font-size:.88rem;text-align:left}.co-order td{padding:4px 6px;border-top:1px solid #5574a266}.co-order tr:first-child td{border-top:0}.co-order td:first-child{font-variant-numeric:tabular-nums;font-weight:800;color:#ffe0a2;width:3.6em}.co-order td:last-child{text-align:right;color:#c8d6ea}
+.changeover .co-tip{margin:-2px 0 8px;font-weight:700}
+@media(max-width:480px){.changeover .pt-levers,.co-act{min-width:94px}.changeover .pt-levers{min-height:94px}.co-act{width:94px;height:94px}}
+@media(max-width:600px) and (min-height:461px){.changeover .pt-mid{justify-items:center;margin:0 auto}.changeover .pt-mid div{flex-direction:column-reverse;align-items:center}}
+@media(max-height:460px){.changeover .pt-trim{right:114px;bottom:0}.changeover .co-act{width:98px;height:98px}.changeover .pt-mid{bottom:calc(100% + 8px)}.changeover .co-order{font-size:.78rem;margin-bottom:6px}.co-order td{padding:2px 5px}}

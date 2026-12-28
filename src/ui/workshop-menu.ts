@@ -57,6 +57,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-nye-crew','London Eye NYE','LIGHTING CAREER','Three shifts · 32 pods · midnight lighting and load-outs','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER','Three shifts · floating platform · riverside show · strike','events'),
+  job('open-changeover','Band Changeover: Stage Crew','SHOW DAY','Clear one act, roll the risers on to their marks, plug up the next and beat the running order','events','band-boom-mic'),
   job('open-stadium-changeover','Stadium Summer Changeover','FIVE LINKED SHIFTS','Protect pitch · concert, baseball, trucks, athletics and football restoration','events','seating-grandstand-tip-up-seat'),
   job('open-tour-day','The Full Shift','TOURING CAREER','Full Shift or Festival Story · Borde Hill & Brockwell','events'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
