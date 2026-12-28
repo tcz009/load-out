@@ -4,6 +4,8 @@ import {playShift} from './roof-lamps-player';
 const KEY='loadout.cherry-picker.roof-lamps.v1',READY={timeout:60000};
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
 const boom=(s:{evaluate:(f:(e:Element)=>string)=>Promise<string>})=>s.evaluate(e=>(e as HTMLElement).dataset.boom!).then(t=>t.split(',').map(Number));
+// A copy of the page around every touch shows nothing of a drawn game and costs a slow browser two thirds of its looks. The trace keeps its steps and pictures.
+test.use({trace:{mode:'retain-on-failure',snapshots:false,screenshots:true,sources:true}});
 test('Roof Lamps, shift one by hand: drive in, up to the truss, two lamps, fold down, home, and the show',async({page},info)=>{
  test.setTimeout(780000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-roof-lamps');
  const s=page.locator('.roof-lamps');await expect(s).toHaveAttribute('data-rendered','true',READY);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();await s.locator('[data-sl=start]').click();
