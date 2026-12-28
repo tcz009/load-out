@@ -79,6 +79,9 @@ How the work is really done, from the owner, who does it for a living. Every job
 37. **Voices sound like real Londoners,** never robotic, never American.
 38. **No real brands, logos, venue names or faces.** Ever. Use made-up names with a bit of a wink. Everyday site words stay, because that is just what the crew call them: Heras, Steeldeck, Transit. Words only, never the maker's logo. (28 Dec 2026)
 43. **One look everywhere.** New characters, kit and lighting go into the older jobs too, the original lorry game included, so it all looks like one game. (28 Dec 2026)
+62. **Somebody rolls up at the end.** Most jobs finish with one of the crew turning up in their own way with their own line and a thumbs up, and then the job gets used: the public come in. Jim on the forklift with a tea for the toilets, the rigger down a rope for rigging. Not the same one every time. (28 Dec 2026)
+63. **The health and safety man pops in now and then.** (28 Dec 2026)
+64. **Not the same song all the time.** The music changes during a job. (28 Dec 2026)
 
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)

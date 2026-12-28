@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 231d39bd5f7282a1522720f9d08891049096f332",
+  "baseCommit": "working-tree based on 29a07945345ce0342dda7f8e49b266eb21ed45aa",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3441,7 +3441,7 @@
       "src/barrier/pit-team-shift.ts:147",
       "src/barrier/pit-team-shift.ts:282",
       "src/drone/drone-job.ts:35",
-      "src/game/audio.ts:117",
+      "src/game/audio.ts:119",
       "src/game/job-sound.ts:67",
       "src/game/job-sound.ts:68",
       "src/site-service/plant-drop-shift.ts:84",
@@ -3511,8 +3511,8 @@
     "machine.van_horn": [
       "src/boom/roof-lamps-shift.ts:69",
       "src/boom/roof-lamps-shift.ts:114",
-      "src/game/audio.ts:115",
-      "src/game/audio.ts:145",
+      "src/game/audio.ts:117",
+      "src/game/audio.ts:147",
       "src/game/job-sound.ts:101",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:138",
@@ -3607,7 +3607,7 @@
     "kit.castors_smooth": [
       "src/dispatch/receiving.ts:61",
       "src/drone/drone-job.ts:41",
-      "src/game/audio.ts:118",
+      "src/game/audio.ts:120",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:242",
       "src/nye/stadium-pyro-job.ts:27",
@@ -3669,7 +3669,7 @@
       "src/changeover/changeover-shift.ts:34",
       "src/changeover/changeover-shift.ts:66",
       "src/empties/empties-job.ts:29",
-      "src/game/audio.ts:112",
+      "src/game/audio.ts:114",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:131",
       "src/nye/stadium-pyro-job.ts:95",
@@ -3684,7 +3684,7 @@
     ],
     "kit.flight_case_2": [
       "src/empties/empties-job.ts:29",
-      "src/game/audio.ts:112",
+      "src/game/audio.ts:114",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_1": [
@@ -3758,7 +3758,7 @@
     ],
     "kit.pallet_1": [
       "src/barrier/pit-team-shift.ts:515",
-      "src/game/audio.ts:113",
+      "src/game/audio.ts:115",
       "src/site-access/physical-access-round.ts:83",
       "src/site-access/physical-access-round.ts:107",
       "src/site-service/plant-drop-shift.ts:84",
@@ -3766,7 +3766,7 @@
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_2": [
-      "src/game/audio.ts:113",
+      "src/game/audio.ts:115",
       "src/site-access/physical-access-round.ts:107",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
@@ -3807,7 +3807,7 @@
       "src/boom/roof-lamps-shift.ts:153",
       "src/changeover/changeover-shift.ts:34",
       "src/changeover/changeover-shift.ts:66",
-      "src/game/audio.ts:114",
+      "src/game/audio.ts:116",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:145",
       "src/scissor/lamp-focus-shift.ts:58",
@@ -3913,7 +3913,7 @@
       "src/barrier/working-site-shift.ts:208",
       "src/drone/drone-job.ts:37",
       "src/drone/drone-job.ts:62",
-      "src/game/audio.ts:116",
+      "src/game/audio.ts:118",
       "src/pontoon/pontoon-job.ts:40",
       "src/site-service/car-park-shift.ts:104",
       "src/site-service/car-park-shift.ts:256",
