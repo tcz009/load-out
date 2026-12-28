@@ -1,0 +1,50 @@
+import {forward,wrapAngle,type Solid} from '../plant/forklift-motion';
+import {PEDESTRIAN_RADIUS,pedestrianClear,pedestrianRecovery,pedestrianRoute,pedestrianSegmentClear,type PedestrianPoint,type PedestrianSolid} from '../render/pedestrian-nav';
+import type {Target} from './changeover-state';
+/** The stagehand the player moves: the same thumb stick as the machines, on
+ * foot. Solid things are solid; the shared pedestrian rules decide that. */
+export const WALK={speed:2.3,creep:.8,accel:9,turn:9,load:{item:.9,lead:1,steps:.72,piece:.85,skirt:.6}} as const;
+/** How far ahead of the feet a thing in the hands is. */
+export const HANDS=.55;
+export const walkable=(solids:readonly Solid[]):PedestrianSolid[]=>solids.filter(s=>(s.y0??0)<1.7).map(s=>({id:s.id,x:s.x,z:s.z,halfX:s.hx,halfZ:s.hz,yaw:s.yaw??0}));
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
+const ease=(a:number,b:number,dt:number)=>{const d=wrapAngle(b-a);return wrapAngle(a+clamp(d,-WALK.turn*dt,WALK.turn*dt));};
+export class StageWalk{
+ x:number;z:number;heading=0;private vx=0;private vz=0;route:PedestrianPoint[]|null=null;/** to face once there */private face:PedestrianPoint|null=null;
+ constructor(at:PedestrianPoint){this.x=at.x;this.z=at.z;}
+ get speed(){return Math.hypot(this.vx,this.vz);}
+ get arrived(){return !!this.route&&this.route.length===0;}
+ get busy(){return !!this.route&&this.route.length>0;}
+ stop(){this.route=null;this.face=null;}
+ /** Where a thing in the hands is. */
+ hands(ahead=HANDS){const f=forward(this.heading);return {x:this.x+f.x*ahead,z:this.z+f.z*ahead};}
+ /** Set off on foot, round whatever is in the way. False when there is no way. */
+ goTo(to:PedestrianPoint,face:PedestrianPoint|null,solids:readonly PedestrianSolid[]){const r=pedestrianRoute(this,to,solids);this.route=r?.slice(1)??null;this.face=face;return !!r;}
+ /** `want` is a world direction, 0 to 1 long. Any push of the stick ends a walk the crew were making on their own. */
+ step(dt:number,want:{x:number;z:number},solids:readonly PedestrianSolid[],pace=1){
+  if(!(dt>0))return;let wx=want.x,wz=want.z,n=Math.hypot(wx,wz);const top=WALK.speed*pace;if(n>.12)this.stop();
+  if(!pedestrianClear(this,solids)){const out=pedestrianRecovery(this,solids,1.4*dt);if(out){this.x=out.x;this.z=out.z;}}
+  if(this.route?.length){const q=this.route[0],dx=q.x-this.x,dz=q.z-this.z,d=Math.hypot(dx,dz),go=top*dt;
+   if(d<=go){if(pedestrianSegmentClear(this,q,solids)){this.x=q.x;this.z=q.z;}this.route.shift();if(!this.route.length)this.vx=this.vz=0;return;}
+   // Something has moved into the way: give up rather than walk through it.
+   const next={x:this.x+dx/d*go,z:this.z+dz/d*go};if(!pedestrianSegmentClear(this,next,solids)){this.stop();this.vx=this.vz=0;return;}
+   this.vx=dx/d*top;this.vz=dz/d*top;this.x=next.x;this.z=next.z;this.heading=ease(this.heading,Math.atan2(dx,dz),dt);return;}
+  if(this.route){this.vx=this.vz=0;if(this.face)this.heading=ease(this.heading,Math.atan2(this.face.x-this.x,this.face.z-this.z),dt);return;}
+  if(n>1){wx/=n;wz/=n;n=1;}const k=Math.min(1,WALK.accel*dt/Math.max(.3,top)*1.6);this.vx+=(wx*top-this.vx)*k;this.vz+=(wz*top-this.vz)*k;if(n<.02&&this.speed<.05)this.vx=this.vz=0;
+  const to={x:this.x+this.vx*dt,z:this.z+this.vz*dt};
+  if(pedestrianSegmentClear(this,to,solids)){this.x=to.x;this.z=to.z;}
+  else if(pedestrianSegmentClear(this,{x:to.x,z:this.z},solids)){this.x=to.x;this.vz=0;}
+  else if(pedestrianSegmentClear(this,{x:this.x,z:to.z},solids)){this.z=to.z;this.vx=0;}
+  else this.vx=this.vz=0;
+  if(n>.12)this.heading=ease(this.heading,Math.atan2(wx,wz),dt);
+ }
+ /** Facing what it walked up to. */
+ get facing(){return !this.face||Math.abs(wrapAngle(Math.atan2(this.face.x-this.x,this.face.z-this.z)-this.heading))<.12;}
+}
+export const inReach=(p:PedestrianPoint,t:Pick<Target,'x'|'z'|'reach'>)=>Math.hypot(t.x-p.x,t.z-p.z)<=t.reach;
+/** Somewhere clear to stand and work at a thing, nearest first. `off` stands that far away exactly. */
+export function standFor(from:PedestrianPoint,t:Pick<Target,'x'|'z'|'reach'>,solids:readonly PedestrianSolid[],off?:number):PedestrianPoint|null{
+ const all:PedestrianPoint[]=[];for(const r of off===undefined?[t.reach*.72,t.reach*.86,t.reach*.96]:[off])for(let i=0;i<24;i++){const a=i*Math.PI/12,p={x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r};if(pedestrianClear(p,solids,PEDESTRIAN_RADIUS+.02))all.push(p);}
+ all.sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z));
+ for(const p of all.slice(0,10))if(pedestrianRoute(from,p,solids))return p;return null;
+}
