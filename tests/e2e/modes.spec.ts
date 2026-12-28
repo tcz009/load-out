@@ -67,7 +67,7 @@ test.describe('modes and progression through the UI', () => {
     let state = await debugState(page);
     expect(state.isTetris).toBe(true);
     expect((await opening).ok()).toBe(true);
-    await expect(page.locator('#gaffer-text')).toContainText('Load of Blocks');
+    await expect(page.locator('.audio-subtitle-text')).toContainText('Load of Blocks');
     expect(state.play.queue).toHaveLength(3);
     for (let i = 0; i < 4; i += 1) {
       await page.keyboard.press('h');
