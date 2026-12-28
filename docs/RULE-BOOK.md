@@ -54,6 +54,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Flames and effects
 31. **Order:** set up and get ready, crew go out, come back to stand by, push into position, stand back, then fire with the crowd in as the players walk out. (27 and 28 Dec 2026)
 32. **Afterwards:** crew stand down, the main controller takes over, then crew run on with small extinguishers for anything still alight. Wheel it all out, check every one is out, load the van, go home. (27 Dec 2026)
+65. **After stadium flames, half the units go left and half go right.** The left half have the longer walk, round through the tunnel. Everybody meets in the car park. (28 Dec 2026)
+66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)

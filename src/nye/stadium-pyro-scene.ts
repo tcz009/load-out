@@ -12,7 +12,7 @@ import {RiversideMoves,Turnstile,aroundBlocks} from './riverside-moves';
 import {CARRY,PUSH,RUN,clear,drive,fit,guide,inSpray,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from './hand-drive';
 import {Match} from './stadium-match';
 import {NOZZLE,fiveMats,flameCase,unrolled} from './stadium-match-night';
-import {AISLE,BAY,BLOCKS,CONSOLE,FLAMES,FOOT,GRASS_Z,KIT_TASKS,LANE_Z,LINE_Z,RUN_ON,SEAT,SOLID,TASKS,VAN,WALK_Z,YOU,clearAt,deck,flameX,gatherAt,groundAt,readyAt,restAt,stageAt,stageTasks,waitAt,type Place,type Point,type Task} from './stadium-pyro-plan';
+import {AISLE,BAY,BLOCKS,CONSOLE,FLAMES,FOOT,GRASS_Z,KIT_TASKS,LANE_Z,LINE_Z,RUN_ON,SEAT,SOLID,TASKS,VAN,WALK_Z,YOU,clearAt,deck,flameX,gatherAt,goesLeft,leftWay,groundAt,readyAt,restAt,stageAt,stageTasks,waitAt,type Place,type Point,type Task} from './stadium-pyro-plan';
 import {Puffs,buildGround} from './stadium-pyro-set';
 import {COMPLETE,cameBack,marksShown,openTasks,placeOf,stageOf,stillLit,type StadiumPyroState} from './stadium-pyro-state';
 /** The stadium shift in 3D. The saved job decides where kit belongs; this moves
@@ -37,7 +37,7 @@ type Shot={pts:T.Vector3[];dir:T.Vector3;fill:number}|{eye:T.Vector3;at:T.Vector
 export class StadiumPyroScene{
  readonly world=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(42,1,.2,320);
  private readonly verbs=new CrewVerbs(()=>[],()=>{});private readonly crew:Actor[];private readonly operator:Actor;private readonly squad:Squad;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
- private readonly loaded=new Set<Actor>();private readonly busy=new Map<Actor,Script>();private readonly moves:RiversideMoves;private readonly gate=new Turnstile();private readonly crossing=new Turnstile();
+ private readonly loaded=new Set<Actor>();private readonly busy=new Map<Actor,Script>();private readonly moves:RiversideMoves;private readonly gate=new Turnstile();private readonly crossing=new Turnstile();private readonly round=new Turnstile();
  private readonly queue:{task:Task;turn:number;hands:boolean}[]=[];private readonly working=new Set<string>();
  /** How far each of the crew is leaning off their line to let somebody past, and where they were. */
  private readonly aside:{x:number;z:number;px:number;pz:number;room:number}[]=[];
@@ -132,7 +132,7 @@ export class StadiumPyroScene{
  private get me(){return this.crew[YOU-1];}
  /** Onto the van: you bring the second mat, and nobody carries just before their own unit is due. */
  private who(t:Task,hands=false):Actor{if(hands)return this.me;if(this.state.stage==='load'&&t.kit!=='flame')return this.crew[(t.kit==='mat'?[2,YOU,4]:[3,1,5])[t.n-1]-1];if(t.kit==='spot'&&this.state.hands)return this.crew[t.n<=YOU?0:2];return this.crew[(t.kit==='mat'?t.n:t.kit==='extinguisher'?[4,5,2][t.n-1]:t.kit==='spot'?Math.floor((t.n-1)/5)+1:t.n)-1];}
- begin(task:Task,hands=false){const s=this.state.stage;if(hands&&s==='load'&&task.kit==='flame'&&task.n!==YOU)this.toGather(task.n);this.queue.push({task,hands,turn:this.usesVan(task,s)?this.gate.ticket():task.kit==='flame'?this.crossing.ticket():0});this.working.add(task.id);}
+ begin(task:Task,hands=false){const s=this.state.stage;if(hands&&s==='load'&&task.kit==='flame'&&task.n!==YOU)this.toGather(task.n);this.queue.push({task,hands,turn:this.usesVan(task,s)?this.gate.ticket():task.kit==='flame'?(s==='wheel-out'&&goesLeft(task.n)?this.round:this.crossing).ticket():0});this.working.add(task.id);}
  private usesVan(t:Task,stage:string){return stage==='setup'&&t.kit==='flame'||stage==='mats'||stage==='load';}
  private dispatch(){for(let i=0;i<this.queue.length;i++){const {task,turn,hands}=this.queue[i],a=this.who(task,hands);if(this.busy.has(a))continue;this.queue.splice(i--,1);this.busy.set(a,this.script(task,a,turn,hands));}}
  private script(t:Task,a:Actor,turn:number,hands:boolean):Script{
@@ -166,9 +166,9 @@ export class StadiumPyroScene{
   yield* this.push(hands,t,a,kit,[[kit.position.x,LANE_Z],[x,LANE_Z],[x,LINE_Z]],0,2.9,()=>g.crowded(turn,kit.position));yield* this.moves.swing(a,kit,HOLD,0);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
  }
  private *wheelOut(t:Task,a:Actor,turn:number,hands:boolean):Script{
-  const g=this.crossing,kit=this.kit.get(t.id)!,[x,z]=readyAt(t.n),near=()=>g.crowded(turn,kit.position);yield* this.moves.walk(a,[this.moves.behind(kit,HOLD)],0);yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
-  yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LANE_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
-  yield* this.push(hands,t,a,kit,[[x,LANE_Z],[x,z]],PI,2.9,near);yield* this.moves.swing(a,kit,HOLD,PI);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
+  const left=goesLeft(t.n),g=left?this.round:this.crossing,kit=this.kit.get(t.id)!,[x,z]=readyAt(t.n),near=()=>g.crowded(turn,kit.position);yield* this.moves.walk(a,[this.moves.behind(kit,HOLD)],0);yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);
+  yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LANE_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,left?-PI/2:PI/2);
+  yield* this.push(hands,t,a,kit,left?leftWay(t.n):[[x,LANE_Z],[x,z]],PI,left?3.1:2.9,near);yield* this.moves.swing(a,kit,HOLD,PI);g.set(turn,null);yield* this.drop(a,kit);this.finish(t);
  }
  private *ontoVan(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const g=this.gate,kit=this.kit.get(t.id)!,at=restAt(t,'van'),near=()=>g.crowded(turn,kit.position);
@@ -396,7 +396,7 @@ export class StadiumPyroScene{
   }
   const first=open[0]??openTasks(s,claimed)[0],group=!first?[]:first.kit==='flame'?stageTasks(stage,s.lit).filter(t=>t.group===first.group&&t.kit==='flame'):open;
   for(const t of group){const p=this.markAt(t);add(p.x,p.z,1.3,t.kit==='mat'?3.4:.8);}
-  if(!this.upright){for(const [a] of this.busy)add(a.root.position.x,a.root.position.z,1.9,.6);if(!this.busy.size&&/setup|load|mats$/.test(stage.id))add(VAN.x,VAN.tail+1,1.9,.8);}
+  if(!this.upright){for(const [a] of this.busy)if(stage.id!=='wheel-out'||a.root.position.z>-33)add(a.root.position.x,a.root.position.z,1.9,.6);if(!this.busy.size&&/setup|load|mats$/.test(stage.id))add(VAN.x,VAN.tail+1,1.9,.8);}
   if(!pts.length)add(21,-37,2,4);return {pts,dir:stage.look==='bay'?V(-.1,.66,1):V(.06,.5,1),fill:.86};
  }
  /** Ease to the new shot, or cut to it when that would swing the camera right round. */
@@ -421,7 +421,7 @@ export class StadiumPyroScene{
  /** Over the shoulder while the player is steering, tucked in where a wall is close behind. */
  private follow(h:Hands,dt:number){
   const b=h.body,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),k=!this.framed||this.reduced?1:1-Math.exp(-dt*4.5),run=h.kind==='spray';let d=run?4.6:4.4,eye=V(0,0,0);
-  for(;d>1.7;d-=.25){eye=V(b.x-f.x*d,(h.kind==='rounds'?3.9:2.6)+(4.6-d)*.35,b.z-f.z*d);if(!SOLID.some((s,i)=>i<3&&i>0&&eye.x>s.x0-.3&&eye.x<s.x1+.3&&eye.z>s.z0-.3&&eye.z<s.z1+.3))break;}
+  for(;d>1.7;d-=.25){eye=V(b.x-f.x*d,(h.kind==='rounds'?3.9:2.6)+(4.6-d)*.35,b.z-f.z*d);if(!SOLID.some((s,i)=>i!==0&&i!==3&&eye.x>s.x0-.3&&eye.x<s.x1+.3&&eye.z>s.z0-.3&&eye.z<s.z1+.3))break;}
   this.aimCamera(eye,V(b.x+f.x*2.6,.75,b.z+f.z*2.6),k);this.sun.target.position.set(b.x,0,b.z);this.sun.position.set(b.x-9,24,b.z+15);
  }
  private markAt(t:Task):T.Vector3{

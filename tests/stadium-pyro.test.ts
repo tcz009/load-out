@@ -4,7 +4,7 @@ import * as T from 'three';
 import {ALL_GAFFER_CUES} from '../src/game/audio';
 import {CARRY,PUSH,RUN,clear,drive,fit,guide,inSpray,pressGrade,type Body} from '../src/nye/hand-drive';
 import {aroundBlocks} from '../src/nye/riverside-moves';
-import {BLOCKS,FLAMES,KIT_TASKS,LIT_WAYS,SOLID,STAGES,TASKS,YOU,YOURS,clearAt,gatherAt,groundAt,litUnits,readyAt,restAt,stageTasks,waitAt,type Point} from '../src/nye/stadium-pyro-plan';
+import {BLOCKS,FLAMES,KIT_TASKS,LIT_WAYS,SOLID,STAGES,TASKS,YOU,YOURS,clearAt,flameX,gatherAt,goesLeft,groundAt,leftWay,litUnits,readyAt,restAt,stageTasks,waitAt,type Point} from '../src/nye/stadium-pyro-plan';
 import {COMPLETE,STADIUM_PYRO_KEY,canSneak,finishTask,initialStadiumPyro,isStadiumPyroCompleted,loadStadiumPyro,marksShown,nextOff,openTasks,outCount,pickMark,placeOf,pressCue,saveStadiumPyro,sneakIn,stageOf,stillLit,tasksNow,validStadiumPyro,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
 import {buildStadiumBowl} from '../src/stadium/stadium-bowl';
 const kept=new Map<string,string>();
@@ -68,6 +68,15 @@ describe('Stadium Pyro Crew match night',()=>{
   while(t<40&&!(fit(b,goal).on&&Math.abs(b.speed)<1)){const [gx,gz]=way[0],d=Math.hypot(gx-b.x,gz-b.z);if(way.length>1&&d<.5){way.shift();continue;}const off=Math.atan2(Math.sin(Math.atan2(gx-b.x,gz-b.z)-b.yaw),Math.cos(Math.atan2(gx-b.x,gz-b.z)-b.yaw));
    b=clear(guide(drive(b,{steer:Math.max(-1,Math.min(1,-off*2)),throttle:Math.abs(off)>.6?0:d<1?.35:.9,spray:false},PUSH,.02),goal,.02),[],SOLID,.34,.67).body;t+=.02;}
   expect(fit(b,goal).on).toBe(true);expect(t).toBeLessThan(25);
+ });
+ it('wheels half out to the left and half to the right, and number 8 can be steered the long way round',()=>{
+  const out=stageTasks(STAGES.find(x=>x.id==='wheel-out')!).map(t=>t.n);expect(out).toEqual([15,14,13,12,11,10,9,1,2,3,4,5,6,7,8]);expect(out.filter(goesLeft)).toHaveLength(8);
+  for(const n of out.filter(goesLeft)){let p:Point=[flameX(n),-28.4];for(const q of leftWay(n)){for(let u=0;u<=1;u+=.01){const x=p[0]+(q[0]-p[0])*u,z=p[1]+(q[1]-p[1])*u;for(const o of SOLID)expect(x>o.x0-.34&&x<o.x1+.34&&z>o.z0-.34&&z<o.z1+.34).toBe(false);}p=q;}expect(p).toEqual(readyAt(n));}
+  // The same simple driver, all the way round with everybody else already parked.
+  const [x,z]=readyAt(YOU),goal={x,z,yaw:Math.PI},way=leftWay(YOU),parked=out.filter(n=>n!==YOU).map(n=>({x:readyAt(n)[0],z:readyAt(n)[1],r:.27}));let b:Body={x:flameX(YOU),z:-28.4,yaw:-Math.PI/2,speed:0},t=0;
+  while(t<90&&!(fit(b,goal).on&&Math.abs(b.speed)<1)){const [gx,gz]=way[0],d=Math.hypot(gx-b.x,gz-b.z);if(way.length>1&&d<.5){way.shift();continue;}const off=Math.atan2(Math.sin(Math.atan2(gx-b.x,gz-b.z)-b.yaw),Math.cos(Math.atan2(gx-b.x,gz-b.z)-b.yaw));
+   b=clear(guide(drive(b,{steer:Math.max(-1,Math.min(1,-off*2)),throttle:Math.abs(off)>.6?0:d<1?.35:.9,spray:false},PUSH,.02),goal,.02),parked,SOLID,.34,.67).body;t+=.02;}
+  expect(fit(b,goal).on).toBe(true);expect(t).toBeGreaterThan(20);expect(t).toBeLessThan(60);
  });
  it('stops kit and people going through anything, however hard they push',()=>{
   for(const s of SOLID.slice(0,4))for(const gait of [PUSH,CARRY,RUN]){let b:Body={x:(Math.max(s.x0,-14)+s.x1)/2,z:s.z1+2,yaw:Math.PI,speed:0};for(let i=0;i<300;i++)b=clear(drive(b,{throttle:1,steer:0,spray:false},gait,.03),[],SOLID,.3).body;expect(b.z).toBeGreaterThanOrEqual(s.z1+.29);}

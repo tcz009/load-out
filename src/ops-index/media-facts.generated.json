@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 2f116bc3439aee746f050d107302c5c5391144b2",
+  "baseCommit": "working-tree based on 700d02535ea393bf7f1c6716d5fc618d80ffaf7a",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2497,7 +2497,7 @@
     ],
     "truck.door": [
       "src/barrier/working-site-shift.ts:223",
-      "src/nye/stadium-pyro-job.ts:146",
+      "src/nye/stadium-pyro-job.ts:148",
       "src/ui/app.ts:3454",
       "src/ui/audio-mapping.ts:567"
     ],
@@ -2723,7 +2723,7 @@
     ],
     "secret.vince": [],
     "secret.spurs": [
-      "src/nye/stadium-pyro-plan.ts:86",
+      "src/nye/stadium-pyro-plan.ts:95",
       "src/ui/audio-mapping.ts:910"
     ],
     "secret.tea": [
@@ -3260,19 +3260,19 @@
       "src/game/jim-reactions.ts:12"
     ],
     "gaffer.pyro.start": [
-      "src/nye/stadium-pyro-plan.ts:82",
+      "src/nye/stadium-pyro-plan.ts:91",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.mats": [
-      "src/nye/stadium-pyro-plan.ts:84",
+      "src/nye/stadium-pyro-plan.ts:93",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.radio": [
-      "src/nye/stadium-pyro-plan.ts:86",
+      "src/nye/stadium-pyro-plan.ts:95",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.clear": [
-      "src/nye/stadium-pyro-plan.ts:88",
+      "src/nye/stadium-pyro-plan.ts:97",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.standby": [
@@ -3299,18 +3299,18 @@
       "src/nye/stadium-pyro-job.ts · stadium desk calls"
     ],
     "gaffer.pyro.wrong": [
-      "src/nye/stadium-pyro-job.ts:125",
+      "src/nye/stadium-pyro-job.ts:127",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.newyear": [
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.hold": [
-      "src/nye/stadium-pyro-plan.ts:91",
+      "src/nye/stadium-pyro-plan.ts:100",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.wrap": [
-      "src/nye/stadium-pyro-plan.ts:97",
+      "src/nye/stadium-pyro-plan.ts:106",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ]
   },
@@ -3692,7 +3692,7 @@
       "src/game/audio.ts:114",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:131",
-      "src/nye/stadium-pyro-job.ts:95",
+      "src/nye/stadium-pyro-job.ts:97",
       "src/scissor/lamp-focus-shift.ts:58",
       "src/scissor/lamp-focus-shift.ts:132",
       "src/site-service/signal-round-shift.ts:27",
