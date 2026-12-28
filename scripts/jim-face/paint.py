@@ -75,20 +75,20 @@ smile=seg(X_,y,SMILE,.0034)*ss(1.390,1.410,y);bag=seg(X_,y,[(.040,1.4855),(.060,
 glab=np.exp(-((X_-.0095-.08*np.maximum(0,y-1.565))/.0016)**2)*ss(1.552,1.561,y)*ss(1.598,1.588,y);cleft=np.exp(-(X_/.0026)**2)*np.exp(-((y-1.340)/np.where(y>1.340,.015,.010))**2)
 lines=np.clip(fore*.10+crow*.42+smile*.14+cleft*.20,0,1.2)*(z>.02)*s
 sk=mix(sk,sk*np.array([.66,.42,.36]),lines*.62)
-H+=s*(-lines*.0009-.00030*ss(.60,.86,noise(p*760))+.00024*(noise(p*240)-.5)+fl*.00016)+n_k*(.00018*(noise(p*520)-.5)+.00020*(noise(p*200)-.5))+e_*.0002*(noise(p*240)-.5)
+H+=s*(-lines*.0009-.00030*ss(.60,.86,noise(p*760))+.00024*(noise(p*240)-.5)+fl*.00016)+(n_k+.9*l_)*(.00018*(noise(p*520)-.5)+.00020*(noise(p*200)-.5))+e_*.0002*(noise(p*240)-.5)
 sk=mix(sk,hexl('#120d0c'),s*np.maximum(ss(1.520,1.530,y)*ss(.206,.216,X_),ss(1.440,1.450,y)*ss(.345,.365,X_))) # the scalp under hat and hair is dark
 # lips and the inside of the mouth
 RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
 at_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.maximum(ao,.80*((k1=='skin')*ss(100,112,at_)*ss(1.414,1.402,p[:,1]))) # no shadow from the hair that ends inside the neck
-XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.93),np.where(k1=='skin',np.maximum(np.maximum(shade,.80*np.exp(-((np.hypot((np.abs(XQ)-.0536)/.050,(p[:,1]-1.5265)/.044))**6))),.95*np.exp(-((np.abs(XQ)-.058)/.066)**6-((p[:,1]-1.587)/.030)**6)*(p[:,2]>0)),shade))[:,None]**1.15)
+XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.96),np.where(k1=='skin',np.maximum(np.maximum(shade,.87*np.exp(-((np.hypot((np.abs(XQ)-.0536)/.050,(p[:,1]-1.5265)/.044))**6))),.95*np.exp(-((np.abs(XQ)-.058)/.066)**6-((p[:,1]-1.587)/.030)**6)*(p[:,2]>0)),shade))[:,None]**1.15)
 jl_=.040*ss(.045,.118,np.abs(p[:,0]));sk=sk*(1-np.array([.60,.70,.72])*((k1=='skin')*ss(1.319,1.297,p[:,1]-jl_)*ss(-.02,.03,p[:,2]))[:,None]);sk=sk*(1+np.array([.07,.06,.05])*((k1=='skin')*np.exp(-((p[:,1]-jl_-1.330)/.009)**2)*ss(.0,.05,p[:,2]))[:,None]);sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
-lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);au_=(loc(R_LID)[0]-.5)*160;lu_=np.abs(au_);hv_=.085+.035*ss(0,45,au_);lash=ss(hv_+.05,hv_-.02,v)*np.where(au_>0,ss(74,52,au_),ss(48,26,-au_))*up_ # a fine soft lash line that fades out before the corners
-lc=mix(sk*np.array([1.03,.99,.97]),hexl('#2a1610'),lash*.92);lc=mix(lc,hexl('#c98468'),(~up_)*ss(.12,.03,v)*.30);fo=.45*np.exp(-((v-.50)/.055)**2)*up_+.20*np.exp(-((v-.46)/.06)**2)*(~up_);lc=lc*(1-np.array([.16,.24,.26])*(fo*ss(80,55,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
+lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);au_=(loc(R_LID)[0]-.5)*160;lu_=np.abs(au_);hv_=.115+.045*ss(0,45,au_);lash=ss(hv_+.05,hv_-.02,v)*np.where(au_>0,ss(76,60,au_),ss(49,34,-au_))*up_ # a fine soft lash line that fades out before the corners
+lc=mix(sk*np.array([1.03,.99,.97]),hexl('#24130e'),lash*.95);lc=mix(lc,hexl('#c98468'),(~up_)*ss(.12,.03,v)*.30);fo=.45*np.exp(-((v-.50)/.055)**2)*up_+.20*np.exp(-((v-.46)/.06)**2)*(~up_);lc=lc*(1-np.array([.16,.24,.26])*(fo*ss(80,55,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
 # brows, moustache: fine strands, near black
-b=k1=='tash';uu,vv=loc(R_TASH);sw=uu-.45*(1-np.exp(-vv/.18));s1=noise(np.c_[sw*30,vv*1.8,uu*0]);s2=noise(np.c_[sw*74,vv*2.6,uu*0+9]);sn=.4*s1+.6*s2;hc=mix(np.repeat(hexl('#15100e')[None],len(p),0),hexl('#46382f'),ss(.46,.80,sn))*(.6+.4*np.clip(ao/.75,0,1))[:,None]
+b=k1=='tash';uu,vv=loc(R_TASH);sw=uu-.45*(1-np.exp(-vv/.18));s1=noise(np.c_[sw*30,vv*1.8,uu*0]);s2=noise(np.c_[sw*74,vv*2.6,uu*0+9]);sn=.4*s1+.6*s2;hc=mix(np.repeat(hexl('#110c0a')[None],len(p),0),hexl('#3b2f28'),ss(.46,.80,sn))*(.6+.4*np.clip(ao/.75,0,1))[:,None]
 bare=np.clip(1.0*ss(.075,.0,vv)+.75*ss(.09,.0,np.minimum(uu,1-uu)),0,1);hc=mix(hc,SKIN*np.array([.50,.40,.36]),bare*ss(.42,.60,s2)*.8);c[b]=hc[b];H[b]=(sn*.0010)[b];rough[b]=.88 # brows: fine matt hairs combed up and out, thinning at the ends
 # eyes
 b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hypot(dx,dy);IR=(30.5/100)**.7;q_=r_/IR;an=np.arctan2(dy,dx);fib=noise(np.c_[np.cos(an)*7,np.sin(an)*7,q_*1.5])
@@ -99,7 +99,7 @@ e=mix(ew,ir,ss(1.05,.95,q_));e=e*(1-.55*ss(.30,1.0,dy/IR)*ss(1.1,.95,q_))[:,None
 # teeth, tongue
 b=k1=='teeth';xe=np.cumsum([.0160,.0138,.0126,.0114,.0104]);xe=np.r_[0,xe];gp_=np.min([np.abs(np.abs(p[:,0])/np.where(p[:,1]<1.3925,.94,1)-e) for e in xe],0);tc=hexl('#f4eee2')*(.72+.28*np.clip(ao/.5,0,1))[:,None]*(1-np.array([.20,.28,.36])*np.exp(-(gp_/.0007)**2)[:,None]);c[b]=tc[b];rough[b]=.30
 b=k1=='tongue';c[b]=(hexl('#a8433f')*(.8+.4*noise(p*300))[:,None])[b];rough[b]=.4
-o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='teeth'),0]=1;o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
+o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='teeth'),0]=1;o[l_,0]=np.maximum(o[l_,0],.93);o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
 # height to normal
 Hm=np.zeros((S,S));Hm[h]=H;Hm=spread(Hm,h,2);du=np.linalg.norm(np.roll(pos,-1,1)-np.roll(pos,1,1),axis=2)/2;dv=np.linalg.norm(np.roll(pos,-1,0)-np.roll(pos,1,0),axis=2)/2;in_=h&np.roll(h,1,0)&np.roll(h,-1,0)&np.roll(h,1,1)&np.roll(h,-1,1)&(du>1e-5)&(dv>1e-5)&(du<.006)&(dv<.006)
 gx=np.where(in_,(np.roll(Hm,-1,1)-np.roll(Hm,1,1))/2/np.maximum(du,1e-5),0);gy_=np.where(in_,(np.roll(Hm,-1,0)-np.roll(Hm,1,0))/2/np.maximum(dv,1e-5),0)

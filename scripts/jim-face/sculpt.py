@@ -53,7 +53,7 @@ def shell(p):
   s_,c_=np.abs(np.sin(a)),np.maximum(np.cos(a),0);jn=2.15 if LEAN[0] else 3.1;jr=((s_/JW(y))**jn+(c_/JF(y))**jn)**(-1/jn);jr=np.where(np.cos(a)>-.25,jr,0);k_=.014;h_=np.clip(.5+.5*(jr-r)/k_,0,1);r=r+(jr-r)*h_+k_*h_*(1-h_)*(jr>r-.02)
   if not LEAN[0]:r=r+.0060*np.exp(-((np.degrees(np.abs(a))-50)/20)**2-((y-1.452)/np.where(y>1.452,.022,.032))**2) # the apple of the cheek
   r=np.maximum(r,NK(y)*ss(1.75,.95,np.abs(a)))
-  d=np.hypot((X-.0662)/np.where(X>.0662,.0440,.0480),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0150,.0130)*(1-ss(.60,1.02,d))      # sockets: the lids stand in these
+  d=np.hypot((X-.0662)/np.where(X>.0662,.0440,.0480),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0150,.0130)*(1-ss(.60,1.02,d))-.0060*np.exp(-((X-.0400)/.0130)**2-((y-1.5110)/.0150)**2)*ss(.012,.028,X)      # sockets: the lids stand in these
   r=r+.0036*g2(X,y,.0150,1.3430,.0115,.0150)-.0078*np.exp(-(X/.0066)**2)*np.exp(-((y-1.3400)/np.where(y>1.3400,.0170,.0130))**2)   # the dimple in his chin, a pad either side
   r=r-.0026*np.exp(-((y-1.3760-9*X**2)/.0060)**2)*ss(.050,.020,X)+.0014*g2(X,y,0,1.3620,.030,.0080)                                 # hollow under the lower lip
   return np.hypot(p[:,0],p[:,2])-r
@@ -210,7 +210,7 @@ def brow():
   c2=bp[:,:2];tg=unit(np.gradient(c2,axis=0));sd=np.c_[-tg[:,1],tg[:,0]];xy=[];hi=[]
   rag=np.array([.0016,.0002,.0004,-.0009,.0001,-.0012,-.0004,-.0014,-.0002,-.0010,.0004,.0014]) # hair ends of uneven length
   for i in range(27):
-    xy.append(c2[i]+sd[i]*(BS*bp[i,3])[:,None]+tg[i]*(rag*[1,.45,.15,0][min(i,3)])[:,None]);hi.append((.0009+.0040*ss(0,.16,bt[i])*ss(1.02,.62,bt[i]))*np.maximum(1-np.abs(BS)**2.6,0)**.62-.0011*np.abs(BS)**8-.0009*(i==0)-.0006*(i==26))
+    xy.append(c2[i]+sd[i]*(BS*bp[i,3])[:,None]+tg[i]*(.6*rag*[1,.45,.15,0][min(i,3)])[:,None]);hi.append((.0009+.0040*ss(0,.16,bt[i])*ss(1.02,.62,bt[i]))*np.maximum(1-np.abs(BS)**2.6,0)**.62-.0011*np.abs(BS)**8-.0009*(i==0)-.0006*(i==26))
   xy=np.concatenate(xy);hi=np.concatenate(hi);b0=browskin(xy[:,0],xy[:,1],np.full(len(xy),.145));n0=unit(grad(b0));p=b0+n0*hi[:,None];t_=[]
   for i in range(26):
     for k in range(NB_-1):x=i*NB_+k;y=x+NB_;t_+=[[x,y,x+1],[x+1,y,y+1]]
@@ -228,7 +228,7 @@ def browride(b0,hi,a): # wherever the skin goes the brow lies on it, never throu
 bx,b0,bh=brow();new.append([*bx,'tash',browride(b0,bh,1)]);new.append([*mirror(bx),'tash',browride(b0,bh,-1)])
 # ---- lids
 LK=(0,0,.03,.09,.2,.34,.5,.74,1);LV=(0,.07,.14,.22,.34,.48,.62,.8,1) # from the eye out: the rim, its round shoulder, the lid, the fold and the part under the skin
-LR={(True,1):(.0349,.0374,.0389,.0396,.0394,.0382,.0390,.0375,.0350),(True,0):(.0349,.0380,.0394,.0400,.0402,.0402,.0399,.0382,.0350),(False,1):(.0349,.0364,.0378,.0388,.0393,.0390,.0383,.0367,.0345)};LR[False,0]=LR[False,1]
+LR={(True,1):(.0349,.0367,.0378,.0386,.0388,.0380,.0389,.0375,.0350),(True,0):(.0349,.0380,.0394,.0400,.0402,.0402,.0399,.0382,.0350),(False,1):(.0349,.0364,.0378,.0388,.0393,.0390,.0383,.0367,.0345)};LR[False,0]=LR[False,1]
 AZ=np.array([-80,-66,-56,-50,-47,-43,-37,-29,-20,-10,0,10,20,30,40,49,57,64,70,75,80.]) # closest at the corners, so they are round
 def lid(E,upper,out=0,drop=0,pw=None,fold=1):
   az=np.radians(AZ);e0=np.radians(-3+drop+6*ss(5,72,AZ));sh=np.maximum(np.cos(np.clip(np.where(az>0,az*90/75,az*90/50),-np.pi/2,np.pi/2)),0)**(pw or np.where(AZ>0,.35 if upper else .44,.50 if upper else .44));ed=e0+(np.radians(E)-e0)*sh;far=np.radians(84 if upper else -80);rows=[];uv=[]
@@ -244,7 +244,7 @@ def lid(E,upper,out=0,drop=0,pw=None,fold=1):
 for a in(1,-1): # at rest the top lid lies on the iris and the lower one just meets it; only raised brows open them wide
   for up in(True,False):
     E=(43.5 if a>0 else 42) if up else -37;x=lid(E,up);d=lambda e,*k:lid(e,up,*k)[0]-x[0]
-    mm={'blink':d(-20 if up else -17.5,0,-23,1.0,0),'browUp':d(E+(8 if up else -4)),'browDown':d(E-(6 if up else 0)),'smile':d(E+(-1 if up else 8)),'grin':(gl:=d(E-3 if up else -24,.0004)),'wink':(d(E+2 if up else -42) if a>0 else d(8 if up else -11.5,.0004,-9,.7,.3)-gl),'lookDown':d(E-(18 if up else 7))}
+    mm={'blink':d(-20 if up else -17.5,0,-23,1.0,0),'browUp':d(E+(8 if up else -4)),'browDown':d(E-(6 if up else 0)),'smile':d(E+(-1 if up else 8)),'grin':(gl:=d(E-3 if up else -24,.0004)),'wink':(d(E+2 if up else -42) if a>0 else d(10.5 if up else -12.5,.0004,-9,.95,.3)-gl),'lookDown':d(E-(18 if up else 7))}
     if a<0:x=mirror(x);mm={k:v*MX for k,v in mm.items()}
     mm['blinkL' if a>0 else 'blinkR']=mm['blink'];new.append([*x,'lid',mm])
 # ---- the ball of the nose: its own clean shape, seated in the face
