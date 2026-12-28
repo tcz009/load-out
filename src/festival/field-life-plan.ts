@@ -33,7 +33,7 @@ export const FIELD_BINS:readonly {id:'cleaning-litter-bin'|'cleaning-wheelie-bin
 const peds=LANE_PEDS.map((p):Block=>p.yaw?{id:'pedestrian barrier',x0:p.x-.35,x1:p.x+.35,z0:p.z-1.15,z1:p.z+1.15}:{id:'pedestrian barrier',x0:p.x-1.15,x1:p.x+1.15,z0:p.z-.35,z1:p.z+.35});
 export const FIELD_LIFE_BLOCKS:readonly Block[]=[...FIELD_SOLIDS,...peds,...FIELD_BINS.map(b=>({id:b.id,x0:b.x-.5,x1:b.x+.5,z0:b.z-.5,z1:b.z+.5}))];
 /** Battery uplights along the edges of the carpet. */
-export const CARPET_LIGHTS:readonly {x:number;z:number;yaw:number}[]=[{x:34.4,z:1.62,yaw:Math.PI},{x:31.4,z:1.62,yaw:Math.PI},{x:33.7,z:-1.48,yaw:0},{x:28.6,z:-1.48,yaw:0}];
+export const CARPET_LIGHTS:readonly {x:number;z:number;yaw:number}[]=[{x:34.4,z:1.62,yaw:Math.PI},{x:31.4,z:1.62,yaw:Math.PI},{x:33.7,z:-1.48,yaw:0},{x:29.1,z:-1.48,yaw:0}];
 /** People keep to the food village, the back of the crowd and the VIP carpet. */
 const open=(x:number,z:number)=>z>=7&&z<=30&&x>=-4&&x<=31||x>=28&&x<=30&&z>=-1&&z<=7||x>=28&&x<=35&&Math.abs(z)<=1;
 export function fieldWalkable(x:number,z:number){return open(x,z)&&Math.hypot(x-BIG_TOP.x,z-BIG_TOP.z)>BIG_TOP.r+.35&&!FIELD_LIFE_BLOCKS.some(b=>x>b.x0-.3&&x<b.x1+.3&&z>b.z0-.3&&z<b.z1+.3);}

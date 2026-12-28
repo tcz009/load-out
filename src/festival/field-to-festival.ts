@@ -160,7 +160,7 @@ export class FieldToFestivalJob {
     else if(mode==='power-view'){position=[-2.5,8.5,-34.5];focus=[-7,.65,-29.8];}
     else if(mode==='cable-view'){position=[-2.2,4.5,14.4];focus=[-7,.35,8.9];}
     else if(mode==='vip'){position=[22.5,6.4,-9.5];focus=[34.4,.6,-1.6];}
-    else if(mode==='food-village'){position=[20.2,6.4,6.6];focus=[24.6,.5,18.5];}
+    else if(mode==='food-village'){position=[20.4,5.6,10];focus=[24.8,.2,20];}
     else if(mode==='security'){position=[-2.5,8,35.4];focus=[-10.7,1.15,32.7];}
     else if(mode==='task'&&this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked&&!this.holding){
       const [x,,z]=STAGE_HARDWARE_TIN;focus=[x,.22,z];position=[x+1.2,1.25,z+1.48];this.controls.minDistance=1.7;
