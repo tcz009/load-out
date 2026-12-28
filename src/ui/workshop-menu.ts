@@ -14,6 +14,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
   job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
+  job('open-lamp-focus','Lamp Focus: Scissor Lift','LIGHTS-UP DAY','Drive the scissor lift, go up to each lamp, swing it on to its mark and clamp it','rigging','site-scissor-lift'),
   job('open-plant-drop','Plant Drop: Forklift Pair','SITE SERVICES','Low-loader in · straps, ramps, gas change, two loads and all three machines home','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','15 shifts · indoor yards and rough terrain','forklift'),
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Six driving and lift shifts · includes FOH and stage barrier handover','forklift'),
@@ -52,6 +53,8 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  ]},
  {id:'events',title:'Build an event',caption:'Put all the departments together in 3D',icon:'events',accent:'#ffd269',jobs:[
   job('open-field-to-festival','Field to Festival','FLAGSHIP JOB','From empty field to a live two-stage show','events'),
+  job('open-nye-riverside','NYE Pyro Crew','NEW YEAR’S EVE','Riverside lights, fifteen flames and Jim on the comms','events'),
+  job('open-stadium-pyro','Stadium Pyro Crew','MATCH NIGHT','Packed football ground, fifteen flames and a van to load','events'),
   job('open-nye-crew','London Eye NYE','LIGHTING CAREER','Three shifts · 32 pods · midnight lighting and load-outs','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER','Three shifts · floating platform · riverside show · strike','events'),
@@ -70,6 +73,25 @@ export const LED_JOBS:MenuJob[]=[
  job('open-led-ground-stack','Ground Stack','02 · GROUND SUPPORTED','Base rails · rear supports · cabinet build','led','led-stack-foot'),
  job('open-led-flown','Flown Wall','03 · SUSPENDED','Motors · flying bars · cabinet build and power-up','led','led-flying-bar-1000'),
 ];
+/** How a long department is read on screen. A job not named here joins the first
+ * heading, so a new job can never go missing from its menu. */
+const SECTIONS:Partial<Record<WorkshopGroupId,{title:string;actions:string[]}[]>>={
+ site:[
+  {title:'Full crews',actions:['open-barrier-shift','open-stadium-exterior','open-site-access','open-flooring-crew','open-seating-crew','open-power-crew','open-exhibition-crew','open-chippy-crew']},
+  {title:'Quick rounds',actions:['open-fizzy-pop-run','open-red-can-round','open-water-round','open-sort-cage-round','open-signal-round','open-yellow-folding','open-car-park']},
+  {title:'Graded contracts',actions:['open-advanced-site','open-exhibition-contracts']},
+ ],
+ events:[
+  {title:'Show nights',actions:['open-field-to-festival','open-nye-riverside','open-nye-crew','open-drone-crew','open-pontoon-crew']},
+  {title:'Changeovers and tours',actions:['open-stadium-changeover','open-tour-day']},
+  {title:'Make your own',actions:['open-own-event','open-venue-takeover']},
+ ],
+};
+export function jobSections(group:WorkshopGroup):{title:string;jobs:MenuJob[]}[]{
+ const plan=SECTIONS[group.id];if(!plan)return [{title:'',jobs:group.jobs}];
+ const named=new Set(plan.flatMap(s=>s.actions)),find=(a:string)=>group.jobs.filter(j=>j.action===a);
+ return plan.map((s,i)=>({title:s.title,jobs:[...s.actions.flatMap(find),...(i?[]:group.jobs.filter(j=>!named.has(j.action)))]}));
+}
 export function groupForAction(action:string):WorkshopGroupId|undefined{return (action==='resume-delivery'||action==='resume-delivery-workshop')?'logistics':LED_JOBS.some(j=>j.action===action)?'production':WORKSHOP_GROUPS.find(g=>g.jobs.some(j=>j.action===action))?.id;}
 const paths:Record<MenuIcon,string>={
  home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',

@@ -13,13 +13,15 @@ import {CLEANING_KIT,cleaningKitItem} from '../festival/cleaning-kit';
 import {FESTIVAL_BLUEPRINTS,scaffoldKitItem} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
 import {FIELD_LAYOUT,MAIN,LOUNGE,type Placement,type Vec} from '../festival/festival-layout';
+import {blueprintSet,restoreDesign,turnAbout,type RigPart} from './blueprint-rigs';
+import {loadDesigns,type DesignDef} from '../truss/studio';
 import {normalizeLogistics,newLogistics,type LogisticsState} from './creative-logistics';
 import {seedVenue,expoBays,expoPowerPoints,expoStandPhases,type ExpoBay,type VenueFamily} from './venue-plan';
 export const FAMILIES:VenueFamily[]=['park','field','stadium','arena','expo'];
-export type CreativeAsset={id:string;name:string;group:string;parts:Placement[];price:number;footprint?:readonly[number,number];overlay?:boolean;tags:string[]};
+export type CreativeAsset={id:string;name:string;group:string;/** Kept for an event that uses it, no longer in the kit list. */retired?:boolean;design?:DesignDef;parts:RigPart[];price:number;footprint?:readonly[number,number];overlay?:boolean;tags:string[]};
 export type CreativeItem={key:number;assetId:string;x:number;z:number;angle:number;height:number;quantity?:number};
 export type CreativeContractId='community'|'band-rush'|'weekender'|ExhibitionContractId;
-export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean;show?:ShowState};
+export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean;show?:ShowState;/** The Blueprint designs this event was built with. */blueprints?:DesignDef[]};
 const cost=(id:string)=>siteSceneryKitItem(id)?.hireCredits??(id.includes('generator')?420:id.includes('led-outdoor')?35:id.includes('truss')?40:id.includes('deck')?30:id.includes('chair')?8:id.includes('light')?55:id.includes('line-array')?80:(pitInstalled(id)||id.includes('barrier'))?18:queueBarrier(id)?10:pitVariant(id)?8:id.includes('flooring')?9:id.includes('cabin')||id.includes('van')?260:25);
 const centre=(parts:Placement[],x:number,z:number)=>parts.map(p=>({...p,p:[p.p[0]-x,p.p[1],p.p[2]-z] as Vec}));
 const pack=(id:string,name:string,group:string,parts:Placement[],tags:string[],footprint?:readonly[number,number],overlay=false):CreativeAsset=>({id,name,group,parts,price:parts.reduce((a,p)=>a+cost(p.id),0),tags,footprint,overlay});
@@ -60,6 +62,20 @@ const packs=[
 function tagsFor(id:string,group:string){return [scaffoldKitItem(id)?'scaffold':'',touringTransportItem(id)?'touring-transport':'',medicalKitItem(id)?'medical-welfare':'',cleaningKitItem(id)?'cleaning-kit':'',securityKitItem(id)?'security-scenery':'',entranceKitItem(id)?'event-scenery':'',id.includes('generator')||id.includes('distro')?'power':'',id==='mojo-front-barrier'||pitInstalled(id)?'barrier':'',queueBarrier(id)?'queue-barrier':'',(id.startsWith('prolight-')?group==='lighting':group==='lighting'||id==='expo-rail-spot'||id.includes('light-')||id.includes('festival-light'))?'lighting':'',group==='audio'||id.includes('line-array')||id.includes('speaker')||id.includes('subwoofer')?'audio':'',id.includes('led-outdoor')||id.includes('screen-tv')||id.includes('led-cabinet')?'screen':'',id.includes('deck')&&!touringTransportItem(id)?'deck':'',id.includes('expo-shell-panel')?'expo-piece':''].filter(Boolean);}
 export const CREATIVE_ASSETS:CreativeAsset[]=[...packs,...COMPONENTS.map(c=>single(c.id,c.name,c.paletteGroup,tagsFor(c.id,c.paletteGroup))),single('heras_fence','Heras fence panel','sitekit'),single('fence_foot','Heras fence foot','sitekit'),single('cable_ramp','Cable ramp','sitekit')];
 export const CREATIVE_BY_ID=Object.assign(Object.create(null),Object.fromEntries(CREATIVE_ASSETS.map(a=>[a.id,a]))) as Record<string,CreativeAsset>;
+export const BLUEPRINT_GROUP='Your Blueprint designs';
+function addBlueprint(design:DesignDef,retired:boolean):string|null{
+ const set=blueprintSet(design);if(!set)return null;
+ const known=CREATIVE_BY_ID[set.id];if(known){if(!retired)known.retired=false;return set.id;}
+ const tags=new Set(set.parts.flatMap(p=>CREATIVE_BY_ID[p.id]?.tags??[]));if(set.stage)tags.add('stage');
+ const asset:CreativeAsset={...pack(set.id,set.name,BLUEPRINT_GROUP,set.parts,[...tags],set.footprint,set.overlay),design:set.design,retired};
+ CREATIVE_ASSETS.push(asset);CREATIVE_BY_ID[set.id]=asset;return set.id;
+}
+/** Put the saved Blueprint designs that stand up into the kit list. */
+export function listBlueprints(designs:readonly DesignDef[]=loadDesigns()):CreativeAsset[]{
+ for(const a of CREATIVE_ASSETS)if(a.design)a.retired=true;
+ return designs.flatMap(d=>{const id=addBlueprint(d,false);return id?[CREATIVE_BY_ID[id]]:[];});
+}
+const blueprintsIn=(d:CreativeDraft)=>[...new Set([...d.items,...(d.logistics?.jobs??[]).map(j=>j.item)].map(i=>i.assetId))].flatMap(id=>CREATIVE_BY_ID[id]?.design??[]);
 /** Quantity is repeat count, except the established seat and barrier packages. */
 export function quantityBounds(id:string):{min:number;max:number;default:number}{
  const a=CREATIVE_BY_ID[id];
@@ -100,7 +116,7 @@ function repeatGrid(item:CreativeItem):{cols:number;rows:number;dx:number;dz:num
  const cols=!!mojoSpecialKitItem(id)||id==='pit-straight-1m'||/barrier|fence|chapter-8|^met-/.test(id)?n:Math.min(n,Math.ceil(Math.sqrt(n*dz/dx)));
  return {cols,rows:Math.ceil(n/cols),dx,dz};
 }
-function localParts(item:CreativeItem):Placement[]{
+function localParts(item:CreativeItem):RigPart[]{
  const a=CREATIVE_BY_ID[item.assetId];if(!a)return [];
  const n=itemQuantity(item),b=quantityBounds(item.assetId);
  if(n===b.default)return a.parts;
@@ -108,7 +124,7 @@ function localParts(item:CreativeItem):Placement[]{
  const template=a.parts[0];
  return Array.from({length:n},(_,i)=>({...template,p:[(i%cols-(cols-1)/2)*dx,template.p[1],(Math.floor(i/cols)-(rows-1)/2)*dz]}));
 }
-export const partsFor=(item:CreativeItem):Placement[]=>{const r=item.angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return localParts(item).map(p=>({...p,p:[item.x+p.p[0]*c+p.p[2]*s,item.height+p.p[1],item.z-p.p[0]*s+p.p[2]*c],rotation:[p.rotation?.[0]??0,(p.rotation?.[1]??0)+r,p.rotation?.[2]??0]}));};
+export const partsFor=(item:CreativeItem):RigPart[]=>{const r=item.angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return localParts(item).map(p=>({...p,p:[item.x+p.p[0]*c+p.p[2]*s,item.height+p.p[1],item.z-p.p[0]*s+p.p[2]*c],rotation:[p.rotation?.[0]??0,(p.rotation?.[1]??0)+r,p.rotation?.[2]??0],...(p.turn?{turn:turnAbout(p.turn,r)}:{})}));};
 export function itemPartCount(item:CreativeItem){return localParts(item).length;}
 export function itemPrice(item:CreativeItem){return localParts(item).reduce((sum,p)=>sum+cost(p.id),0);}
 export function itemFootprint(item:CreativeItem):readonly[number,number]{
@@ -119,6 +135,7 @@ export function itemFootprint(item:CreativeItem):readonly[number,number]{
 /** Existing asset transforms are preserved; labels follow the original build checkpoints. */
 export function installPhase(item:CreativeItem,index:number):string{
  const id=item.assetId;
+ if(CREATIVE_BY_ID[id]?.design)return 'Build your Blueprint design';
  if(id==='set-expo'||id==='set-expo-drape'){
   let i=Math.max(0,index);for(const p of id==='set-expo'?expoShellPhases:expoDrapePhases){if(i<p.parts.length)return p.label;i-=p.parts.length;}
  }
@@ -221,7 +238,7 @@ export function showIssues(d:CreativeDraft){return checkShowIssues(d);}
 function powerLayoutSignature(d:CreativeDraft){return JSON.stringify([d.family,d.seed,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,itemQuantity(i)])]);}
 export function newDraft(family:VenueFamily,seed:number,practice=true):CreativeDraft{return {powerRules:2,projectId:'event-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),family,seed:seed>>>0,name:'My '+(family==='expo'?'exhibition':'event'),practice,items:[],running:false,instantMode:family==='park'&&practice,expoPlan:family==='expo',logistics:newLogistics()};}
 const KEY='loadout.own-event.v1',PROJECTS_KEY='loadout.own-event.projects.v1';
-export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
+export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(Array.isArray(d.blueprints))for(const b of d.blueprints.slice(0,40)){const design=restoreDesign(b);if(design)addBlueprint(design,true);}if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
  out.logistics=normalizeLogistics(d.logistics);
  const accepted=out.items.slice();
  out.logistics.jobs=out.logistics.jobs.filter(j=>{
@@ -244,4 +261,4 @@ export function readDraft(){try{return normalDraft(JSON.parse(localStorage.getIt
 function rawProjects():CreativeDraft[]{try{const p=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]');return Array.isArray(p)?p.filter(x=>x&&typeof x.projectId==='string'):[];}catch{return [];}}
 export function listProjects(){return rawProjects().map(({projectId,name,family,seed,items})=>({projectId,name:typeof name==='string'?name:'Saved event',family,seed,items:Array.isArray(items)?items.length:0}));}
 export function readProject(id:string){const raw=rawProjects().find(p=>p.projectId===id);return raw?normalDraft(raw):null;}
-export function saveDraft(d:CreativeDraft){try{localStorage.setItem(KEY,JSON.stringify(d));const projects=rawProjects().filter(p=>p.projectId!==d.projectId);localStorage.setItem(PROJECTS_KEY,JSON.stringify([d,...projects].slice(0,50)));return true;}catch{return false;}}
+export function saveDraft(draft:CreativeDraft){const blueprints=blueprintsIn(draft),{blueprints:_,...rest}=draft,d:CreativeDraft=blueprints.length?{...rest,blueprints}:rest;try{localStorage.setItem(KEY,JSON.stringify(d));const projects=rawProjects().filter(p=>p.projectId!==d.projectId);localStorage.setItem(PROJECTS_KEY,JSON.stringify([d,...projects].slice(0,50)));return true;}catch{return false;}}

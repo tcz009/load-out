@@ -242,14 +242,14 @@
     "file": "kit/truss_1.mp3",
     "loop": false,
     "seconds": 1.32,
-    "gain": 0.48
+    "gain": 0.85
   },
   {
     "id": "kit.truss_2",
     "file": "kit/truss_2.mp3",
     "loop": false,
     "seconds": 1.34,
-    "gain": 0.48
+    "gain": 1.0
   },
   {
     "id": "kit.barrier_1",
@@ -326,35 +326,35 @@
     "file": "kit/ratchet.mp3",
     "loop": false,
     "seconds": 1.42,
-    "gain": 0.48
+    "gain": 1.0
   },
   {
     "id": "kit.strap_pull",
     "file": "kit/strap_pull.mp3",
     "loop": false,
     "seconds": 0.88,
-    "gain": 0.48
+    "gain": 0.34
   },
   {
     "id": "kit.butterfly_latch",
     "file": "kit/butterfly_latch.mp3",
     "loop": false,
     "seconds": 0.54,
-    "gain": 0.48
+    "gain": 0.7
   },
   {
     "id": "kit.truss_pin",
     "file": "kit/truss_pin_clack.mp3",
     "loop": false,
     "seconds": 0.71,
-    "gain": 0.48
+    "gain": 0.68
   },
   {
     "id": "kit.spigot",
     "file": "kit/spigot_seat.mp3",
     "loop": false,
     "seconds": 0.86,
-    "gain": 0.48
+    "gain": 1.0
   },
   {
     "id": "kit.tape_rip",
@@ -396,7 +396,7 @@
     "file": "kit/velcro.mp3",
     "loop": false,
     "seconds": 0.57,
-    "gain": 0.48
+    "gain": 0.34
   },
   {
     "id": "venue.warehouse",

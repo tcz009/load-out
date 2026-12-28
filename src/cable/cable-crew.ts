@@ -143,7 +143,7 @@ export class CableCrew {
   cable.quaternion.setFromUnitVectors(Y,delta.clone().normalize());const start=this.tech.root.position.clone();const end=b.clone().setY(0);end.x+=.29;this.tech.root.rotation.y=Math.atan2(delta.x,delta.z);
   this.audio.play('pickup');
   this.reelLoop=this.audio.startYardLoop('kit.cable_reel');
-  this.animate(1.25,u=>{const t=ease(u);cable.scale.y=Math.max(.001,t);cable.position.copy(a).addScaledVector(delta,t*.5);this.tech.root.position.lerpVectors(start,end,t);pose(this.tech,t*34,true);},()=>{this.reelLoop?.stop();this.reelLoop=null;pose(this.tech,0);this.routed++;this.audio.play('place');if(this.routed===3)this.phase='ramps';if(this.routed===3)this.audio.requestVoice(['gaffer.cable.ramps'],{force:true});});
+  this.animate(1.25,u=>{const t=ease(u);cable.scale.y=Math.max(.001,t);cable.position.copy(a).addScaledVector(delta,t*.5);this.tech.root.position.lerpVectors(start,end,t);pose(this.tech,t*34,true);},()=>{this.reelLoop?.stop();this.reelLoop=null;pose(this.tech,0);this.routed++;void this.audio.playYard(this.routed%2?'kit.cable_trunk_1':'kit.cable_trunk_2',{volume:.6});if(this.routed===3)this.phase='ramps';if(this.routed===3)this.audio.requestVoice(['gaffer.cable.ramps'],{force:true});});
  }
  private cover(){
   const g=this.rampModels[this.installed],from=g.position.clone(),to=RAMPS[this.installed];this.audio.play('pickup');

@@ -35,6 +35,8 @@ export class CityYard{
  constructor(private van:VehicleRig,private cases:readonly T.Object3D[],private homeZ:number){}
  get leaving(){return this.stage!=='idle';}
  get sendOff(){return this.stage;}
+ /** What can be heard right now, read from the movement itself. */
+ get motion(){const leg=this.job?.legs[0],lift=this.stage==='lift'||!!leg&&'lift' in leg;return {rolling:!!leg&&!lift,lift,doors:this.stage==='doors',pull:this.stage==='drive'?Math.min(1,this.road/DRIVE.time*1.6):0};}
  get busy(){return !!this.job||this.queue.length>0||this.leaving;}
  get active(){return this.job?.i??-1;}
  private get lift(){const g=this.van.fleetModel;return g?g.node('TailLift')??null:this.van.root.getObjectByName('vehicle-tail-lift')??null;}

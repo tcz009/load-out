@@ -22,8 +22,8 @@ function tree(file:string){
  const g=new T.Group();for(const n of j.scenes[j.scene??0].nodes)g.add(make(n));return g;
 }
 class FakeEl{
- dataset:Record<string,string>={};style:Record<string,string>={};hidden=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=1280;clientHeight=720;
- classList={add(){},remove(){}};private found=new Map<string,FakeEl>();constructor(readonly tagName:string){}
+ dataset:Record<string,string>={};style={setProperty(){}};hidden=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=1280;clientHeight=720;
+ classList={add(){},remove(){},toggle(){}};get children(){return [this.querySelector('1st'),this.querySelector('2nd')];}private found=new Map<string,FakeEl>();constructor(readonly tagName:string){}
  querySelector(s:string){let e=this.found.get(s);if(!e)this.found.set(s,e=new FakeEl(s));return e;}
  append(){}remove(){}setAttribute(){}addEventListener(){}focus(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});}
 }

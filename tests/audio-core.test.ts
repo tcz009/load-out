@@ -332,9 +332,13 @@ class FakeAudioContext {
   }
 }
 
+let tapping = false;
+const inTap = () => tapping;
 class FakeAudio {
   static instances: FakeAudio[] = [];
-  static playMode: 'resolve' | 'reject' = 'resolve';
+  static playMode: 'resolve' | 'reject' | 'safari' = 'resolve';
+  /** Safari: this player may start by itself once load() or play() has run inside a finished tap. */
+  touched = false;
   src = '';
   preload = '';
   volume = 1;
@@ -361,6 +365,8 @@ class FakeAudio {
   play(): Promise<void> {
     this.paused = false;
     this.ended = false;
+    if (inTap()) this.touched = true;
+    if (FakeAudio.playMode === 'safari' && !this.touched) return Promise.reject(new Error('NotAllowedError'));
     if (FakeAudio.playMode === 'reject') return Promise.reject(new Error('autoplay blocked'));
     return Promise.resolve();
   }
@@ -371,7 +377,7 @@ class FakeAudio {
     if (name === 'src') this.src = '';
   }
   load(): void {
-    // no-op
+    if (inTap()) this.touched = true;
   }
   dispatch(type: string): void {
     for (const fn of [...(this.listeners.get(type) ?? [])]) fn();
@@ -1008,8 +1014,8 @@ describe('Yard helpers (pure)', () => {
     expect(clampYardVolume(Number.NaN)).toBe(1);
     const row = findYardRow(YARD_SOUNDS, 'kit.ratchet');
     expect(row).toBeDefined();
-    expect(yardGain(row!, 1)).toBeCloseTo(0.48, 10);
-    expect(yardGain(row!, 0.5)).toBeCloseTo(0.24, 10);
+    expect(yardGain(row!, 1)).toBeCloseTo(row!.gain, 10);
+    expect(yardGain(row!, 0.5)).toBeCloseTo(row!.gain / 2, 10);
     expect(yardGain(row!, 0)).toBe(0);
   });
 });
@@ -1220,6 +1226,30 @@ describe('AudioEngine music playback', () => {
 // ===========================================================================
 
 describe('AudioEngine voice playback', () => {
+  it('lets Jim speak seconds after the last tap in Safari', async () => {
+    vi.stubGlobal('navigator', { get userActivation() { return { isActive: tapping }; } });
+    try {
+      FakeAudio.playMode = 'safari';
+      const h = createHarness();
+      await h.start(); // finger down: Safari does not count it yet
+      tapping = true;
+      const lifted = h.engine.unlock();
+      tapping = false;
+      await lifted;
+      const loads = vi.spyOn(h.audio!, 'load');
+      await h.engine.unlock();
+      expect(loads).not.toHaveBeenCalled(); // ready once, then left alone
+      expect(h.engine.requestVoice(['shift.start'])).not.toBeNull();
+      await flush(12);
+      const { voice } = h.engine.getAudioDebugState();
+      expect(voice.errors).toBe(0);
+      expect(voice.textOnly).toBe(false);
+      expect(voice.playing).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('delivers a cue, ducks music ~9 dB, blocks overlap and releases on the real ended event', async () => {
     const h = createHarness();
     await h.start();
@@ -1775,7 +1805,7 @@ describe('AudioEngine yard one-shots and legacy mapping', () => {
     expect(first.started).toBe(true);
     expect(first.loop).toBe(false);
     expect(first.playbackRate.value).toBeCloseTo(1, 6);
-    expect(firstGain.gain.value).toBeCloseTo(0.48, 6);
+    expect(firstGain.gain.value).toBeCloseTo(findYardRow(YARD_SOUNDS, 'kit.ratchet')!.gain, 6);
     // One-shots route to the un-ducked sfx bus, not the loop bus.
     expect(firstGain.outputs[0]).toBe(ctx.gains[2]);
 
@@ -1785,7 +1815,7 @@ describe('AudioEngine yard one-shots and legacy mapping', () => {
     const second = ctx.sources[ctx.sources.length - 1];
     const secondGain = ctx.gains[ctx.gains.length - 1];
     expect(second.playbackRate.value).toBeCloseTo(1.5, 6); // clamped
-    expect(secondGain.gain.value).toBeCloseTo(0.24, 6);
+    expect(secondGain.gain.value).toBeCloseTo(findYardRow(YARD_SOUNDS, 'kit.ratchet')!.gain / 2, 6);
     dbg = h.engine.getAudioDebugState();
     expect(dbg.yard.plays).toBe(2);
     expect(dbg.yard.activeOneShots).toBe(2);
@@ -2131,6 +2161,33 @@ describe('AudioEngine yard loops and ambience', () => {
     const dbg = h.engine.getAudioDebugState();
     expect(dbg.yard.ambience).toBe('venue.festival');
     expect(dbg.yard.rain).toBe(true);
+  });
+
+  it('holds the place bed while a job is paused, through a hidden tab too, and says when anyone is talking', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.setAmbience('venue.arena');
+    await flush();
+    h.engine.holdAmbience(true);
+    expect(h.engine.getAudioDebugState().yard.ambience).toBeNull();
+    await h.engine.suspendForVisibility();
+    await h.engine.resumeForVisibility();
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBeNull();
+    h.engine.holdAmbience(false);
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBe('venue.arena');
+    // Leaving a paused job must not leave the next job's bed held.
+    h.engine.holdAmbience(true);
+    h.engine.setAmbience(null);
+    h.engine.setAmbience('venue.backstage');
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBe('venue.backstage');
+    expect(h.engine.speaking).toBe(false);
+    h.engine.setVoiceActive(true);
+    expect(h.engine.speaking).toBe(true);
+    h.engine.setVoiceActive(false);
+    expect(h.engine.speaking).toBe(false);
   });
 
   it('drops a stale ambience load when the venue changes before its decode finishes', async () => {

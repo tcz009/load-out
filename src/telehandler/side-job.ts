@@ -1,6 +1,7 @@
 import {markCrew} from '../venues/creative-career';
 import {JimReactions,telehandlerUnsafeAttempt} from '../game/jim-reactions';
-import type {VoiceDelivery} from '../game/audio';
+import type {AudioEngine,VoiceDelivery} from '../game/audio';
+import {JobSound,MachineSound,SpeedReader} from '../game/job-sound';
 
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -14,7 +15,8 @@ import {stickAxes,smoothDrive,neutralDrive,PRECISION_FACTORS,type DriveAxes} fro
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import './telehandler.css';
 
-type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void; optionalVoice?:(events:readonly string[])=>VoiceDelivery|null};
+type Options={audio:AudioEngine;onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void; optionalVoice?:(events:readonly string[])=>VoiceDelivery|null};
+const BEDS={yard:'venue.loading_bay',field:'venue.loading_bay',foh:'venue.loading_bay',arena:'venue.arena',night:'venue.night_yard'} as const;
 const titles={collect:'01 · Pick up',carry:'02 · Reach and land',retract:'03 · Retract',return:'04 · Return to yard',handover:'04 · Crew handover',complete:'✓ Shift complete'};
 const hints={collect:'Steer around the yard and line the low forks up with the pallet. Press Pick up.',carry:'Steer into the yellow approach lane with the boom retracted. Raise above the barrier, extend over it, then lower onto the landing bay.',retract:'Take the forks out of the pallet. As the empty forks approach the barrier, raise them, then retract all the way.',return:'Return the empty machine to the painted bay.',handover:'Both receiving crew are ready. Confirm handover.',complete:'Load landed and boom retracted. Nice one.'};
 const keys:Record<string,string>={KeyW:'forward',ArrowUp:'forward',KeyS:'reverse',ArrowDown:'reverse',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract'};
@@ -48,6 +50,7 @@ export class TelehandlerSideJob {
   private praisePending=false;
   private nextOptionalAttempt=0;
   private manuallyPaused=false;
+  private sound:JobSound;private engine:MachineSound;private speed=new SpeedReader();private heard:Pose=this.replay.pose;private ramTail=0;private ramDown=false;private stalled=false;
   private stickPointer:number|null=null;private axes:DriveAxes={...neutralDrive};private smooth:DriveAxes={...neutralDrive};private precision=false;private motion='stopped';
   private held=new Map<number|string,string>();
   private validAt=new Map<string,number>();
@@ -65,6 +68,7 @@ export class TelehandlerSideJob {
   private viewBox:HTMLElement;
   private cuePlayed=new Set<string>();
   constructor(container:HTMLElement,private options:Options){
+    this.sound=new JobSound(options.audio);this.engine=new MachineSound(options.audio);this.placeBed();
     this.root=document.createElement('section');
     this.root.className='tele-job';
     this.root.innerHTML=`
@@ -212,6 +216,8 @@ export class TelehandlerSideJob {
     if(next.phase===old.phase&&telehandlerUnsafeAttempt(next.message))this.unsafeAttempt=true;
     if(next.message&&next.message!==old.message)this.setMessage(next.message);
     if(next.phase==='complete'&&old.phase!=='complete'){this.praisePending=!this.unsafeAttempt;this.resultAge=0;this.nextOptionalAttempt=0;if(this.scenario.surface==='foh'){this.options.stopVoice();this.cue('foh-complete');}markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.neutralize();this.drawPending=true;}
+    if(next.phase==='carry'&&old.phase==='collect')this.sound.hit('machine.forks_in',.95);
+    if(next.phase==='retract'&&old.phase==='carry'){this.sound.hit('machine.forks_out',.8);this.sound.land(this.scenario.cargo==='mojo'?'steeldeck':'pallet',.9);}
     if(next.cue&&next.cue!==old.cue)this.cue(next.cue);
     if(next.pose!==old.pose){
       const dz=next.pose.z-old.pose.z,dx=(next.pose.x??0)-(old.pose.x??0);this.wheel-=Math.hypot(dx,dz)*Math.sign(dx*Math.sin(next.pose.heading??0)+dz*Math.cos(next.pose.heading??0))/.53;
@@ -236,12 +242,27 @@ export class TelehandlerSideJob {
     const moved=Math.hypot(next.pose.z-prev.z,(next.pose.x??0)-(prev.x??0))>1e-7;
     this.setMotion(moved?(throttle<0?'reverse':'forward'):'blocked');this.setJob(next);this.drawPending=true;
   }
+  private placeBed(){this.options.audio.setAmbience(BEDS[this.scenario.surface],{fade:.6,volume:.8});}
+  /** Engine and rams follow the machine on screen, never the button. */
+  private soundTick(dt:number){
+    const phase=this.replay.phase,on=Boolean(this.fleet)&&!this.manuallyPaused&&phase!=='complete'&&phase!=='handover',p=this.replay.pose,q=this.heard;this.heard=p;this.sound.pause(this.manuallyPaused);
+    if(!on){if(this.engine.running){this.stalled=this.manuallyPaused;this.engine.stop(!this.manuallyPaused);}this.speed.reset();this.ramTail=0;return;}
+    if(!this.engine.running){this.engine.start(!this.stalled);this.stalled=false;}
+    const top=2.05,h=p.heading??0,metres=((p.x??0)-(q.x??0))*Math.sin(h)+(p.z-q.z)*Math.cos(h),lift=p.lift-q.lift,reach=p.extension-q.extension;
+    this.engine.drive(dt,this.speed.read(dt,T.MathUtils.clamp(metres,-top*dt,top*dt)),top,lift>.001);
+    if(Math.abs(lift)>.001){this.ramTail=.14;this.ramDown=lift<0;this.engine.hydraulics(lift>0?1:.8,'');}
+    else if(Math.abs(reach)>.0001){this.ramTail=.14;this.ramDown=reach<0;this.engine.hydraulics(reach>0?1:.84,'','machine.boom_extend');}
+    // A held key moves one step, waits, then runs on: that wait is not the ram stopping.
+    else if([...this.validAt.values()].some(at=>performance.now()<at+60)){/* keep the ram running */}
+    else if(this.ramTail>0&&(this.ramTail-=dt)<=0)this.engine.hydraulics(null,this.ramDown&&p.lift<.05&&p.extension<.025?'machine.lift_stop':p.extension<.025&&this.ramDown?'machine.boom_retract':'machine.hydraulic_release');
+  }
   private restart(){
+    this.sound.pause(false);this.sound.hush();this.engine.stop(false);this.stalled=false;this.speed.reset();
     this.neutralize();this.options.stopVoice();this.cuePlayed.clear();this.fohTransfer=[0,0];this.receivingProgress=0;this.cabLook=0;this.replay=initialJob(this.scenario.id);this.manuallyPaused=false;this.elapsed=0;this.reactions.reset();this.unsafeAttempt=false;this.idleSeconds=0;this.resultAge=0;this.praisePending=false;this.nextOptionalAttempt=0;this.setMessage(this.replay.message);
-    this.wheel=0;this.steerAngle=0;this.orbit=.34;this.zoom=1;this.drawPending=true;if(this.fleet)this.cue('start');this.renderHud();
+    this.heard=this.replay.pose;this.wheel=0;this.steerAngle=0;this.orbit=.34;this.zoom=1;this.drawPending=true;if(this.fleet)this.cue('start');this.renderHud();
   }
   private updateChooser(){const select=this.root.querySelector<HTMLSelectElement>('[data-tel-scenario]')!;select.replaceChildren();for(const s of TELE_CHALLENGES){const o=document.createElement('option');o.value=s.id;o.textContent=(this.progress[s.id]?'✓ ':'')+s.title;select.append(o);}select.value=this.scenario.id;this.field('[data-tel-title]').textContent=this.scenario.title;this.field('[data-tel-progress]').textContent=Object.keys(this.progress).length+' / '+TELE_CHALLENGES.length+' complete';}
-  private chooseScenario(id:string){const s=teleScenario(id);if(s.id===this.scenario.id)return;this.scenario=s;this.freeScenery();this.scenery.clear();this.pallet=new T.Group();this.fohLighting=new T.Group();this.receivers=new T.Group();this.pair=[];this.receivedBarrier=new T.Group();this.buildYard();this.updateChooser();this.restart();this.setMessage(s.description);this.renderHud();this.root.focus({preventScroll:true});}
+  private chooseScenario(id:string){const s=teleScenario(id);if(s.id===this.scenario.id)return;this.scenario=s;this.placeBed();this.freeScenery();this.scenery.clear();this.pallet=new T.Group();this.fohLighting=new T.Group();this.receivers=new T.Group();this.pair=[];this.receivedBarrier=new T.Group();this.buildYard();this.updateChooser();this.restart();this.setMessage(s.description);this.renderHud();this.root.focus({preventScroll:true});}
   private freeScenery(){disposeSceneResources(this.scenery,new Set<T.Material|T.Texture>([metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge,...this.sceneryShared]));this.sceneryShared.clear();}
   private setView(view:typeof this.view){this.view=view;this.field('[data-tel-cam]').textContent=view==='fork'?'FORK VIEW':view==='yard'?'YARD VIEW':view==='side'?'SIDE VIEW':view==='cab'?'DRIVER CAB':'OVERHEAD';this.root.dataset.camera=view;this.cab.root.visible=view==='cab';for(const m of this.cabGlass){m.transparent=view==='cab';m.opacity=view==='cab'?.09:1;m.depthWrite=view!=='cab';m.needsUpdate=true;}this.root.querySelector<HTMLButtonElement>('[data-tel-action=cab]')!.setAttribute('aria-pressed',String(view==='cab'));const b=this.root.querySelector<HTMLButtonElement>('[data-tel-action=camera]')!;b.textContent=view==='fork'?'Yard view':'Fork view';b.setAttribute('aria-pressed',String(view==='fork'));this.root.querySelector<HTMLSelectElement>('[data-tel-view]')!.value=view;this.drawPending=true;}
   private renderHud(){
@@ -467,6 +488,7 @@ export class TelehandlerSideJob {
       }
       for(const a of actions)if(!['forward','reverse','left','right'].includes(a))this.step(a,dt);
     }else this.stopMotion();
+    this.soundTick(dt);
     const j=this.replay;
     // Optional speech never replaces or interrupts the original required cues.
     // Only a short, bounded post-completion window can offer the clean praise.
@@ -488,8 +510,9 @@ export class TelehandlerSideJob {
         }
       }
     }else this.idleSeconds=0;
-    if(this.scenario.surface==='foh'&&!this.manuallyPaused){for(let i=0;i<2;i++)if((j.delivered??0)>i&&(j.phase!=='retract'||(j.delivered??0)>i+1)&&this.fohTransfer[i]<1){this.fohTransfer[i]=Math.min(1,this.fohTransfer[i]+dt*1.8);this.drawPending=true;}}
-    if(this.scenario.cargo==='mojo'&&this.replay.phase==='complete'&&this.receivingProgress<1&&!this.manuallyPaused){this.receivingProgress=Math.min(1,this.receivingProgress+dt*.75);this.drawPending=true;}
+    if(this.scenario.surface==='foh'&&!this.manuallyPaused){for(let i=0;i<2;i++)if((j.delivered??0)>i&&(j.phase!=='retract'||(j.delivered??0)>i+1)&&this.fohTransfer[i]<1){this.fohTransfer[i]=Math.min(1,this.fohTransfer[i]+dt*1.8);this.drawPending=true;if(this.fohTransfer[i]===1)this.sound.land('pallet',.55);}}
+    this.sound.loop('jack','kit.pallet_jack',this.scenario.surface==='foh'&&this.fohTransfer.some(t=>t>0&&t<1),{volume:.6});
+    if(this.scenario.cargo==='mojo'&&this.replay.phase==='complete'&&this.receivingProgress<1&&!this.manuallyPaused){const was=this.receivingProgress;this.receivingProgress=Math.min(1,was+dt*.75);this.drawPending=true;if(was<.24&&this.receivingProgress>=.24||this.receivingProgress===1)this.sound.land('barrier',.8);}
     if(!this.drawPending)return;
     this.drawPending=false;
     const job=this.replay,p=job.pose,s=socket(p),c=this.scenario;
@@ -533,7 +556,7 @@ export class TelehandlerSideJob {
     this.root.dataset.cameraOrbit=this.orbit.toFixed(3);this.root.dataset.cabLook=this.cabLook.toFixed(3);this.renderer.render(this.scene,this.camera);
   }
   destroy(){
-    if(this.done)return;this.done=true;this.lifetime.abort();this.observers.disconnect();this.neutralize();this.options.stopVoice();if(this.fleet)this.fleet.dispose();else disposeSceneResources(this.cab.root);
+    if(this.done)return;this.done=true;this.engine.stop(false);this.sound.dispose();this.lifetime.abort();this.observers.disconnect();this.neutralize();this.options.stopVoice();if(this.fleet)this.fleet.dispose();else disposeSceneResources(this.cab.root);
     this.freeScenery();this.scenery.clear();
     if(this.contactShadow)disposeSceneResources(this.contactShadow);this.contactShadow=null;
     this.fleet=null;this.cabGlass=[];this.pair=[];this.drag=null;this.pallet.clear();this.fohLighting.clear();this.receivers.clear();this.receivedBarrier.clear();

@@ -11,25 +11,7 @@
 .pt-top p{margin:0;border-radius:9px;background:#142541e0;padding:6px 11px;font-size:.86rem;font-weight:700;line-height:1.25}
 .pt-top .pt-stock{font-size:.72rem;color:#c8d6ea;padding:3px 9px}
 .pt-top .pt-voice{color:#ffe0a1;font-size:.8rem;background:#0f1c33e6}
-.pt-drive{position:absolute;z-index:2;inset:auto 0 calc(env(safe-area-inset-bottom) + 14px);display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}
-.pt-stick{pointer-events:auto;position:relative;width:132px;height:132px;flex:none;border-radius:50%;background:#142541b8;border:2px solid #7d99c2;touch-action:none;cursor:grab}
-.pt-stick b{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:#ffce49;transform:translate(-50%,-50%);box-shadow:0 2px 8px #0008}
-.pt-stick i{position:absolute;font-style:normal;font-size:.8rem;color:#dbe7fa}
-.pt-stick i:nth-child(1){top:5px;left:50%;transform:translateX(-50%)}.pt-stick i:nth-child(2){bottom:5px;left:50%;transform:translateX(-50%)}.pt-stick i:nth-child(3){left:8px;top:50%;transform:translateY(-50%)}.pt-stick i:nth-child(4){right:8px;top:50%;transform:translateY(-50%)}
-.pt-mid{min-width:0;display:grid;gap:6px;justify-items:center}
-.pt-mid div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.pt-mid button{pointer-events:auto;background:#142541e0;padding:6px 10px}
-.pit-team button[aria-pressed=true],.pit-team button.main,.pt-mast button.on{background:#ffce49;color:#142038;border-color:#ffe6a0}
-.pt-gauge{margin:0;background:#142541d8;border-radius:8px;padding:3px 8px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
-.pt-gauge span+span::before{content:'· '}
-.pt-mast{display:grid;gap:8px;flex:none}
-.pt-mast button{pointer-events:auto;width:72px;height:62px;padding:0;background:#142541d8;touch-action:none;font-size:1.05rem}
-.pt-levers{display:flex;align-items:flex-end;gap:8px;flex:none;position:relative}
-.pt-trim{grid-template-columns:auto auto;gap:6px}
-.pt-mast.pt-trim button{position:relative;width:66px;height:48px;padding:0;font-size:.95rem}
-.pt-mast.pt-trim small{font-size:.54rem;white-space:nowrap}
-.pt-mast.pt-trim kbd{position:absolute;top:3px;right:6px;margin:0;font-size:.62rem}
-.pt-mast small{display:block;font-size:.62rem;pointer-events:none}
+.pit-team button[aria-pressed=true],.pit-team button.main{background:#ffce49;color:#142038;border-color:#ffe6a0}
 .pt-actions{position:absolute;z-index:2;inset:auto 0 calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;pointer-events:none}
 .pt-actions button{pointer-events:auto;background:#1e3457f2;min-height:50px;padding:8px 18px}
 /* Levels write to the game's own saved sound settings. */
@@ -41,16 +23,9 @@
 .pit-team kbd{display:none;margin-left:5px;font:inherit;opacity:.65}
 @media(hover:hover) and (pointer:fine){.pit-team kbd{display:inline}}
 /* The app's floating caption card would sit over the controls; this shift shows the same words above. */
-body:has(.pit-team) #gaffer-subtitle{display:none!important}
-@media(max-width:480px){.pt-head h2 span,.pt-head button span{display:none}.pt-head small{display:none}.pt-head h2{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pt-top p{font-size:.8rem;padding:5px 9px}.pt-head button{font-size:.76rem;padding:6px 9px}.pt-stick{width:118px;height:118px}.pt-mid button{font-size:.74rem;padding:5px 8px}.pt-gauge{font-size:.64rem}.pt-drive{padding:0 max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));gap:5px}.pt-head{gap:6px}.pt-head div{padding:4px 7px}.pt-mast button{width:64px}}
+body:has(.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:none!important}
+@media(max-width:480px){.pt-head h2 span,.pt-head button span{display:none}.pt-head small{display:none}.pt-head h2{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pt-top p{font-size:.8rem;padding:5px 9px}.pt-head button{font-size:.76rem;padding:6px 9px}.pt-head{gap:6px}.pt-head div{padding:4px 7px}}
 @media(max-height:460px){.pt-top{top:calc(env(safe-area-inset-top) + 8px);width:min(440px,46%)}.pt-head div{display:none}.pt-head [data-pt=sound]{margin-left:auto}.pt-sound{top:calc(env(safe-area-inset-top) + 54px);padding:2px 12px}}
-/* Upright phones: tilt and side-shift are one row between the tines, never over them. */
-@media(max-width:600px) and (min-height:461px){.pt-levers{position:static}.pt-trim{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);grid-template-columns:repeat(4,auto);gap:6px}.pt-mast.pt-trim button{width:56px;height:46px}.pt-mast.pt-trim small{font-size:.52rem}}
-/* Beside the stick, so the middle of the picture belongs to the forks. */
-.pt-mid{margin-right:auto;justify-items:start}
-/* Sideways phones: above the levers. Beside the stick they would sit on the carried stock. */
-@media(max-height:460px){.pt-mid{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(100% + 6px);width:220px;margin:0;justify-items:end;gap:4px}.pt-mid div{width:100%;flex-wrap:nowrap}.pt-mid div button{flex:1 1 0;min-width:0;padding:6px 2px;font-size:.82rem}.pt-gauge{font-size:.62rem;padding:2px 7px}}
-@media(max-width:600px) and (min-height:461px){.pt-mid{margin-right:0;justify-items:center}}
 /* At the wheel the load and the way ahead need the middle of the screen. The
  * prompt moves into the top corner beside the back button; the job title and
  * the stock count come back when the machine is parked. */

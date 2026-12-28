@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 372 assets (40 planned slots + 332 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 372 assets (40 planned slots + 332 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 31 | 11 | 20 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 47 | 11 | 36 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,12 +30,12 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 4 | 1 | 1 | 2 | 0 |
+| Backgrounds | `background.*` | 19 | 1 | 16 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
 | Equipment icons / thumbnails | `equipment.*` | 292 | 0 | 3 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 27 | 0 | 12 | 8 | 7 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*31 assets · 11 planned slots · 20 optional upgrades of shipped assets.*
+*47 assets · 11 planned slots · 36 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -331,6 +331,126 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Compact actual game scene preview for the direct guided Field to Festival launch card.
 - **Art brief:** Compact actual game scene preview for the direct guided Field to Festival launch card.
 
+#### `ui.job.nye-riverside` — New Year's Eve Pyro Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/nye-riverside.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/nye-riverside.webp` or add the new file at the path in the register
+- **Why:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
+- **Art brief:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
+
+#### `ui.job.signal-round` — Signal Check job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/signal-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/signal-round.webp` or add the new file at the path in the register
+- **Why:** Real view of Signal Check from the game, used on its job card.
+- **Art brief:** Real view of Signal Check from the game, used on its job card.
+
+#### `ui.job.sort-cage-round` — Sort It Out job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/sort-cage-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/sort-cage-round.webp` or add the new file at the path in the register
+- **Why:** Real view of Sort It Out from the game, used on its job card.
+- **Art brief:** Real view of Sort It Out from the game, used on its job card.
+
+#### `ui.job.yellow-folding` — Folding Kit job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/yellow-folding.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/yellow-folding.webp` or add the new file at the path in the register
+- **Why:** Real view of Folding Kit from the game, used on its job card.
+- **Art brief:** Real view of Folding Kit from the game, used on its job card.
+
+#### `ui.job.red-can-round` — Red Can Round job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/red-can-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/red-can-round.webp` or add the new file at the path in the register
+- **Why:** Real view of Red Can Round from the game, used on its job card.
+- **Art brief:** Real view of Red Can Round from the game, used on its job card.
+
+#### `ui.job.water-round` — Water Round job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/water-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/water-round.webp` or add the new file at the path in the register
+- **Why:** Real view of Water Round from the game, used on its job card.
+- **Art brief:** Real view of Water Round from the game, used on its job card.
+
+#### `ui.job.cable-crew` — Cable Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/cable-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/cable-crew.webp` or add the new file at the path in the register
+- **Why:** Real view of Cable Crew from the game, used on its job card.
+- **Art brief:** Real view of Cable Crew from the game, used on its job card.
+
+#### `ui.job.nye-crew` — London Eye NYE job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/nye-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/nye-crew.webp` or add the new file at the path in the register
+- **Why:** Real view of London Eye NYE from the game, used on its job card.
+- **Art brief:** Real view of London Eye NYE from the game, used on its job card.
+
+#### `ui.job.drone-crew` — Drone Show Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/drone-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/drone-crew.webp` or add the new file at the path in the register
+- **Why:** Real view of Drone Show Crew from the game, used on its job card.
+- **Art brief:** Real view of Drone Show Crew from the game, used on its job card.
+
+#### `ui.job.pontoon-crew` — Pontoon Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/pontoon-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/pontoon-crew.webp` or add the new file at the path in the register
+- **Why:** Real view of Pontoon Crew from the game, used on its job card.
+- **Art brief:** Real view of Pontoon Crew from the game, used on its job card.
+
+#### `ui.job.stadium-changeover` — Stadium Summer Changeover job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/stadium-changeover.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/stadium-changeover.webp` or add the new file at the path in the register
+- **Why:** Real view of Stadium Summer Changeover from the game, used on its job card.
+- **Art brief:** Real view of Stadium Summer Changeover from the game, used on its job card.
+
+#### `ui.job.telehandler` — Telehandler Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/telehandler.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/telehandler.webp` or add the new file at the path in the register
+- **Why:** Real view of Telehandler Crew from the game, used on its job card.
+- **Art brief:** Real view of Telehandler Crew from the game, used on its job card.
+
+#### `ui.job.plant-drop` — Plant Drop job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/plant-drop.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/plant-drop.webp` or add the new file at the path in the register
+- **Why:** Real view of Plant Drop from the game, used on its job card.
+- **Art brief:** Real view of Plant Drop from the game, used on its job card.
+
+#### `ui.job.fizzy-pop-run` — Fizzy Pop Run job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/fizzy-pop-run.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/fizzy-pop-run.webp` or add the new file at the path in the register
+- **Why:** Real view of Fizzy Pop Run from the game, used on its job card.
+- **Art brief:** Real view of Fizzy Pop Run from the game, used on its job card.
+
+#### `ui.job.field-to-festival` — Field to Festival job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/field-to-festival.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
+- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/field-to-festival.webp` or add the new file at the path in the register
+- **Why:** Real view of Field to Festival from the game, used on its job card.
+- **Art brief:** Real view of Field to Festival from the game, used on its job card.
+
 #### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
 
 - **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/plant-lowloader-kit.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
@@ -357,6 +477,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Gas version of the standard counterbalance.
 - **Art brief:** Gas version of the standard counterbalance.
 - **Notes:** Approved F25 counterbalance with a rear gas cylinder on a swing-out cradle. Driving, mast, tilt and side-shift stay exactly as they are. Game art only.
+
+#### `model.vehicle.truck-forklift` — Truck-mounted forklift
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/truck-forklift.glb`) · **Version:** 1.0.0 · **Screens:** `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/truck-forklift.glb` or add the new file at the path in the register
+- **Why:** The forklift that rides on the back of the SteelShield crew's own lorry.
+- **Art brief:** The forklift that rides on the back of the SteelShield crew's own lorry.
+- **Notes:** Three wheels, mast that slides forward between low front legs, operator on the left. Hangs on the lorry by its forks. Game art only.
 
 #### `model.equipment.forklift-gas-cylinder` — Forklift gas cylinder
 

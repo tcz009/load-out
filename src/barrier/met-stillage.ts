@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {TURN_SPEED,turnTowards} from './crew-turn';
 import {kitModel} from '../truss/kit-models';
 import type {AudioEngine} from '../game/audio';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
@@ -91,7 +92,7 @@ export class MetStillageCrew{
  private *walkTo(x:number,z:number,facing:number):Script{
   const a=this.d.actor,goal=V(x,0,z);let waited=0;
   while(true){const dt=yield;waited+=dt;const b=a.root.position.clone(),there=this.d.move(a,goal,this.d.solids(),dt*3)&&a.root.position.distanceTo(goal)<.09,m=a.root.position.clone().sub(b);
-   if(there||m.lengthSq()<1e-7)a.root.rotation.y+=clamp(Math.atan2(Math.sin(facing-a.root.rotation.y),Math.cos(facing-a.root.rotation.y)),-dt*9,dt*9);else a.root.rotation.y=spin(a.root.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*12));
+   if(there||m.lengthSq()<1e-7)a.root.rotation.y=turnTowards(a.root.rotation.y,facing,dt);else a.root.rotation.y=turnTowards(a.root.rotation.y,Math.atan2(m.x,m.z),dt,TURN_SPEED,Math.min(1,dt*12));
    this.gait.pose(a);if(there&&Math.abs(Math.sin((facing-a.root.rotation.y)/2))<.03||waited>9)return;}
  }
  /** Both hands on the frame or mesh at height `grip` of the barrier. The barrier

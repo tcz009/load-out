@@ -5,7 +5,7 @@ test('future Gaffer dialogue retains the exact original approved voice and model
 
 test('every registered active Jim group uses original v4 and the twenty replaced masters are tracked',()=>{
  const lock=json('docs/audio-packs/gaffer-voice-lock.json');
- for(const [group,file] of Object.entries({original:'cues',crew:'crew-voice-cues',shift:'shift-voice-cues',priority:'priority-voice-cues',operations:'operations-voice-cues'})){
+ for(const [group,file] of Object.entries({original:'cues',crew:'crew-voice-cues',shift:'shift-voice-cues',priority:'priority-voice-cues',operations:'operations-voice-cues',pyro:'pyro-voice-cues'})){
    const cues=json('src/game/audio-data/'+file+'.json');
    expect(lock.activeGroups[group]).toEqual({events:cues.length,model:lock.preferredRecordingModel});
  }

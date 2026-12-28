@@ -25,6 +25,8 @@ export async function stationDriver(page:Page){
 }
 export async function completeStationDelivery(page:Page,n:number){
  const {root,action,state,wait,drive,creep,curve,pocket}=await stationDriver(page);
+ // The pose is only published once the vehicles are in, so wait for that before reading it.
+ await expect(root).toHaveAttribute('data-manual-pose',/"bay"/,{timeout:60000});
  const tag=String(n+1).padStart(2,'0'),{bay,approach}=await state(),bayZ=bay.z,bayX=bay.x;
  await expect(root).toHaveAttribute('data-manual-native',/DS35:glb.*F25 x1/,{timeout:60000});
  await action('batch',tag).click();await action('spot').click();await wait(s=>s.board>=.999);await creep(true);

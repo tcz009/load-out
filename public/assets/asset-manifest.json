@@ -14778,6 +14778,532 @@
       ]
     },
     {
+      "id": "ui.job.nye-riverside",
+      "displayName": "New Year's Eve Pyro Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/nye-riverside.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.",
+      "replacement": "Recapture the finished show from the actual game, crop to the wheel and flames, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game canvas of the riverside Pyro Crew finale, 27 December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.signal-round",
+      "displayName": "Signal Check job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/signal-round.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Signal Check from the game, used on its job card.",
+      "replacement": "Capture Signal Check from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Signal Check, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.sort-cage-round",
+      "displayName": "Sort It Out job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/sort-cage-round.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Sort It Out from the game, used on its job card.",
+      "replacement": "Capture Sort It Out from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Sort It Out, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.yellow-folding",
+      "displayName": "Folding Kit job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/yellow-folding.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Folding Kit from the game, used on its job card.",
+      "replacement": "Capture Folding Kit from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Folding Kit, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.red-can-round",
+      "displayName": "Red Can Round job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/red-can-round.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Red Can Round from the game, used on its job card.",
+      "replacement": "Capture Red Can Round from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Red Can Round, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.water-round",
+      "displayName": "Water Round job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/water-round.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Water Round from the game, used on its job card.",
+      "replacement": "Capture Water Round from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Water Round, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.cable-crew",
+      "displayName": "Cable Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/cable-crew.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Cable Crew from the game, used on its job card.",
+      "replacement": "Capture Cable Crew from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Cable Crew, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.nye-crew",
+      "displayName": "London Eye NYE job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/nye-crew.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of London Eye NYE from the game, used on its job card.",
+      "replacement": "Capture London Eye NYE from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of London Eye NYE, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.drone-crew",
+      "displayName": "Drone Show Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/drone-crew.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Drone Show Crew from the game, used on its job card.",
+      "replacement": "Capture Drone Show Crew from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Drone Show Crew, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.pontoon-crew",
+      "displayName": "Pontoon Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/pontoon-crew.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Pontoon Crew from the game, used on its job card.",
+      "replacement": "Capture Pontoon Crew from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Pontoon Crew, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.stadium-changeover",
+      "displayName": "Stadium Summer Changeover job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/stadium-changeover.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Stadium Summer Changeover from the game, used on its job card.",
+      "replacement": "Capture Stadium Summer Changeover from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Stadium Summer Changeover, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.telehandler",
+      "displayName": "Telehandler Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/telehandler.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Telehandler Crew from the game, used on its job card.",
+      "replacement": "Capture Telehandler Crew from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Telehandler Crew, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.plant-drop",
+      "displayName": "Plant Drop job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/plant-drop.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Plant Drop from the game, used on its job card.",
+      "replacement": "Capture Plant Drop from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Plant Drop, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.fizzy-pop-run",
+      "displayName": "Fizzy Pop Run job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/fizzy-pop-run.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Fizzy Pop Run from the game, used on its job card.",
+      "replacement": "Capture Fizzy Pop Run from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Fizzy Pop Run, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
+      "id": "ui.job.field-to-festival",
+      "displayName": "Field to Festival job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/field-to-festival.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "workshop"
+      ],
+      "purpose": "Real view of Field to Festival from the game, used on its job card.",
+      "replacement": "Capture Field to Festival from the actual game, crop to the main kit, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game view of Field to Festival, December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
       "id": "model.vehicle.plant-lowloader-kit",
       "displayName": "Plant transporter kit for SF44",
       "category": "vehicle",
@@ -14902,6 +15428,48 @@
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/site-service-kit/models/f25-gas-kit.glb"
+    },
+    {
+      "id": "model.vehicle.truck-forklift",
+      "displayName": "Truck-mounted forklift",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "barrier-logistics"
+      ],
+      "purpose": "The forklift that rides on the back of the SteelShield crew's own lorry.",
+      "replacement": "Preserve game dimensions, named moving parts and the lorry fittings. Rebuild with scripts/bake-truck-forklift.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-truck-forklift.py. Drawn from the general shape of the type; no maker name, badge or livery.",
+      "tags": [
+        "site-service-kit",
+        "barrier-logistics",
+        "plant"
+      ],
+      "notes": "Three wheels, mast that slides forward between low front legs, operator on the left. Hangs on the lorry by its forks. Game art only.",
+      "model": {
+        "physicalDimensions": "2.24 × 2.36 × 3.21 m (width × height × length), forks in.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "On the ground midway between the two front wheels; forks point to +Z.",
+        "origin": "Ground, front axle.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "WheelFrontLeft, WheelFrontRight, SteerRear, WheelRear, MastReach, MastInner, Carriage, Forks, SteeringWheel, Beacon",
+        "materials": "Solid PBR materials, no textures.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "ForkSocket",
+        "connectionPoints": "LorryMount (LorryPockets, LorryChains), SeatPoint",
+        "budget": "10344 triangles, 29 draw calls, 404440 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/truck-forklift.glb"
     },
     {
       "id": "model.equipment.forklift-gas-cylinder",

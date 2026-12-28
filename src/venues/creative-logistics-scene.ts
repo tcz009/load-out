@@ -25,6 +25,8 @@ export class CreativeLogisticsScene{
  private geometries=new Set<T.BufferGeometry>();private materials=new Set<T.Material>();
  private workerMat=new Map<number,T.MeshStandardMaterial>();
  private currentTruckKey:number|null=null;private readonly expoRoutes=new Map<number,T.CatmullRomCurve3>();private venue?:ReturnType<typeof seedVenue>;private venueKey='';
+ /** The vehicle and the lift now on screen, so sound can follow their real movement. */
+ get moving(){const j=this.currentTruckKey===null?undefined:this.jobs.get(this.currentTruckKey);return {key:this.currentTruckKey,truck:j?.truck.root??null,lift:this.lift?.root.visible?this.lift.root:null,forks:this.lift?.carriage.position.y??0};}
  constructor(private model:(id:string)=>Promise<CreativeModel>){this.group.name='Creative logistics';this.group.add(this.cargo.holder);}
  private visual():ModelVisual{return {holder:new T.Group(),id:'',token:0,ready:false};}
  private setAsset(vis:ModelVisual,id:string,size?:readonly number[]){

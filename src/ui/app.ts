@@ -1,3 +1,4 @@
+import type {DesignDef} from '../truss/studio';
 import type {WaterRoundShift} from '../site-service/water-round-shift';
 import type {SignalRoundShift} from '../site-service/signal-round-shift';
 import type {SortCageRoundShift} from '../site-service/sort-cage-round-shift';
@@ -11,15 +12,17 @@ import type {OperationsIndex} from '../ops-index/operations-index';
 import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
+import type {RiversideJob} from '../nye/riverside-job';
+import type {StadiumPyroJob} from '../nye/stadium-pyro-job';
 import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
-import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,jobSections,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import {FIELD_TASK_COUNT,readFieldRun} from '../festival/festival-progress';
-import {flagshipCardHtml} from './flagship-card';
+import {flagshipCardHtml, newYearCardHtml} from './flagship-card';
 import {completedShowFamilies,credits,readEventLedger} from '../venues/creative-results';
 import {creativeCareer,careerPathText,readTraining,DEPARTMENTS} from '../venues/creative-career';
 import {TICKETS,readPlantProgress,type TicketId,type Stage} from '../plant/training';
@@ -39,6 +42,7 @@ import type { FlooringCrew } from '../flooring/flooring-crew';
 import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
+import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
@@ -57,6 +61,8 @@ import {
   BANTER_OPTIONS,
   ONCE_PER_RUN_CUES,
   ambienceForLocation,
+  bedForJob,
+  JOB_BED,
   banterAttemptAt,
   banterGapMs,
   banterPoolForContext,
@@ -139,6 +145,8 @@ import {
 import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
 import { readShift, writeShift } from '../game/shift-storage';
 import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
+import { setJobQuality } from '../render/job-quality';
+import { setFxQuality } from '../fx/fx-core';
 import { TetrisSession } from '../game/tetris';
 import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
@@ -146,7 +154,7 @@ import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } 
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { loadJimV3 } from '../render/jim-v3';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
-import { assetUrl } from '../assets';
+import { assetUrl, hasAsset } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone, forkliftLevelCount } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
 import type { KitShowroom as KitShowroomInstance } from '../showroom/kit-showroom';
@@ -476,17 +484,18 @@ export class LoadOutApp {
   private festivalJob: FieldToFestivalJob | null = null;
   private tourDayJob: TourDayJob | null = null;
   private stadiumJob: StadiumChangeoverJob | null = null;
-  private nyeJob: NyeJob | null = null;
+  private nyeJob: NyeJob | RiversideJob | StadiumPyroJob | null = null;
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
   private crewContracts: CrewContracts | null = null;
   private emptiesJob: EmptiesJob | null = null;
   private plantDrop: PlantDropShift | null = null;
+  private lampFocus: LampFocusShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -1035,7 +1044,9 @@ export class LoadOutApp {
     // current level, not a new ceiling (only configureAuto / an explicit Auto pick
     // sets the ceiling). Passing it here would make recovery impossible.
     this.adaptiveQuality.setSetting(this.save.settings.quality, performance.now());
+    setJobQuality(this.save.settings.quality);
     this.scene.setQuality(quality, window.devicePixelRatio || 1);
+    setFxQuality(quality);
     this.scene.setAutoOrbit(this.screen !== 'game');
   }
 
@@ -1389,7 +1400,20 @@ export class LoadOutApp {
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
     const vehicle = vehicleDef(nextLevel.vehicleId);
     const location = locationDef(nextLevel.location);
-    const field=readFieldRun();const feature=flagshipCardHtml(field.step,FIELD_TASK_COUNT);
+    const field=readFieldRun();const feature=newYearCardHtml(new Date())+flagshipCardHtml(field.step,FIELD_TASK_COUNT);
+    // Somebody who has never finished a job gets one clear place to start.
+    const newcomer=!this.parked&&this.save.stats.jobsCompleted===0&&nextNumber===1;
+    const nextJob=`<button type="button" class="next-job${!this.parked&&!newcomer?' home-loading-secondary':''}" data-action="open-next">
+          <span class="next-job-copy">
+            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : newcomer ? 'START HERE · JOB 001' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
+            <strong>${esc(nextLevel.title)}</strong>
+            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
+          </span>
+          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
+        </button>`;
+    const mainStage=`<button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
+          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
+        </button>`;
     screen.innerHTML = `
       <div class="home-hero">
         <div class="home-hero-copy">
@@ -1405,23 +1429,13 @@ export class LoadOutApp {
           <small>${esc(this.parked.session.level.title)} · ${esc(MODE_META[this.parked.session.mode].label)}</small></span>
           <span class="next-job-go">Back to the load <span aria-hidden="true">→</span></span>
         </button>` : ''}
-        ${!this.parked?feature:''}
-        <button type="button" class="next-job${!this.parked?' home-loading-secondary':''}" data-action="open-next">
-          <span class="next-job-copy">
-            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
-            <strong>${esc(allDone ? nextLevel.title : nextLevel.title)}</strong>
-            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
-          </span>
-          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
-        </button>
-        ${this.parked?feature:''}
+        ${this.parked||newcomer?nextJob+feature:feature+nextJob}
         ${this.rankStripHtml()}
-        <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
-          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
-        </button>
+        ${newcomer?'':mainStage}
         ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
         <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
         <div class="department-grid home-department-grid">${this.departmentCardsHtml()}</div>
+        ${newcomer?mainStage:''}
         <div class="section-heading home-mode-heading"><div><span class="eyebrow">LOADING CHALLENGES</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} modes</span></div>
         <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
@@ -1457,8 +1471,10 @@ export class LoadOutApp {
     if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
     if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
     const completed=isSupportJob(j.action)?readSupportCompletions(this.storage)[j.action]??0:0;
-    const picture=j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
-    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
+    // A photograph of the job itself first, then its kit, then the plain icon.
+    const scene=`ui.job.${j.action.replace('open-','')}`,photo=hasAsset(scene);
+    const picture=photo?assetUrl(scene):j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
+    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art${photo?' is-scene':''}">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
   }
 
   private renderWorkshopScreen(): void {
@@ -1466,7 +1482,7 @@ export class LoadOutApp {
     const group=WORKSHOP_GROUPS.find(g=>g.id===this.workshopGroup);
     if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><button type="button" class="ops-index-entry secondary-button" data-action="open-operations-index"><span><strong>Operations Manual</strong><small>Game inventory, jobs, earnings, voices, sound effects, films and connections</small></span><span aria-hidden="true">›</span></button><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
     const led=this.workshopLed&&group.id==='production';
-    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?LED_JOBS:group.jobs).map(j=>this.workshopJobHtml(j,group.accent)).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
+    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?[{title:'',jobs:LED_JOBS}]:jobSections(group)).map(s=>(s.title?`<h2 class="workshop-section">${esc(s.title)}</h2>`:'')+s.jobs.map(j=>this.workshopJobHtml(j,group.accent)).join('')).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
   }
 
   private renderCareerScreen(): void {
@@ -1676,7 +1692,7 @@ export class LoadOutApp {
         <h2>Sound</h2>
         <p class="card-note">Mix the shift: music, machinery, venue and the Gaffer. <strong>Mute all</strong> silences everything without losing your slider positions.</p>
         <p class="card-note mute-note" id="mute-note"${this.save.settings.muteAll ? '' : ' hidden'}>All sound is muted. Your volume sliders keep their values for when you switch it back off.</p>
-        ${this.switchRow('muteAll', 'Mute all', 'Silence every bus at once. Slider values are kept for when you switch it back off.')}
+        ${this.switchRow('muteAll', 'Mute all', 'Silence the whole game. Your sliders stay where you left them.')}
         ${this.rangeRow('masterVolume', 'Master volume', 'One control over every sound in the game.', this.save.settings.masterVolume)}
         ${this.rangeRow('musicVolume', 'Music', 'UK Garage for menus, Funky Breaks for standard loads, Drum & Bass for timed shifts.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Machinery & effects', 'Engines, forks, impacts, ratchets, doors and horns.', this.save.settings.sfxVolume)}
@@ -1710,6 +1726,7 @@ export class LoadOutApp {
         <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="tiny-note">© 2026 Cockney Entertainment. All rights reserved.</p>
+        <p class="tiny-note">Jim’s walk is adapted from motion capture in The 100STYLE Dataset by Ian Mason (ianxmason.com/100style), used under CC BY 4.0.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
         <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
       </section>
@@ -2417,6 +2434,8 @@ export class LoadOutApp {
     this.overlayReturnAction = returnAction;
     this.overlayReturnScreen=this.screen==='game'?'workshop':this.screen;
     if(this.overlayReturnScreen==='workshop'){this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;this.workshopLed=LED_JOBS.some(j=>j.action===returnAction);}
+    const bed = bedForJob(returnAction);
+    if (bed) this.audio.setAmbience(bed, JOB_BED);
     if (!root) return;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -2432,6 +2451,7 @@ export class LoadOutApp {
     const action = this.overlayReturnAction;
     this.overlayReturnAction = null;
     if (!action) return;
+    this.audio.setAmbience(null, { fade: 0.4 });
     this.showScreen(this.overlayReturnScreen);
     window.requestAnimationFrame(() => {
       const target=[...this.appEl.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(el=>el.offsetParent!==null)??this.appEl.querySelector<HTMLElement>('.nav-item.is-active');target?.focus({preventScroll:false});
@@ -2476,6 +2496,16 @@ export class LoadOutApp {
     }catch(error){console.error('Empties could not open',error);this.toast('Empties could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  private async openLampFocus(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='lamp-focus';this.audio.stopVoice();
+    try{
+      const {LampFocusShift}=await import('../scissor/lamp-focus-shift');
+      this.lampFocus=await LampFocusShift.create(this.appEl,this.audio,()=>{this.lampFocus?.destroy();this.lampFocus=null;this.deactivateOverlay();});
+      this.activateOverlay(this.lampFocus.root,'Lamp Focus: Scissor Lift','open-lamp-focus');
+    }catch(error){console.error('Lamp Focus could not open',error);this.toast('Lamp Focus could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openPlantDrop(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='plant-drop';this.audio.stopVoice();
@@ -2502,7 +2532,7 @@ export class LoadOutApp {
     try{
       const {PlantYard}=await import('../plant/plant-yard');
       const close=()=>{yard.destroy();this.plantYard=null;this.deactivateOverlay();};
-      const yard=new PlantYard(this.appEl,{reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();},initialCourse:ticket&&stage?{id:ticket,stage}:undefined});
+      const yard=new PlantYard(this.appEl,{audio:this.audio,reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();},initialCourse:ticket&&stage?{id:ticket,stage}:undefined});
       this.plantYard=yard;
       this.activateOverlay(yard.root,'Plant Training Yard',ticket&&stage?'career-plant-course':'open-plant-yard');
     }catch(error){console.error('Plant Training Yard could not open',error);this.toast('Plant Training Yard could not open. Try again.');}finally{this.overlayOpening=null;}
@@ -2527,6 +2557,7 @@ export class LoadOutApp {
           } as const;
           this.requestCues([event[cue]], { force: true });
         },
+        audio: this.audio,
         stopVoice: () => this.audio.stopVoice(),
         optionalVoice: events => {try{return this.audio.requestVoice(events);}catch{return null;}},
         onExit: () => {
@@ -2749,11 +2780,11 @@ export class LoadOutApp {
     }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
-  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string):Promise<void>{
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef):Promise<void>{
     if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();};
-      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts'});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
       this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
@@ -2780,13 +2811,13 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
 
-  private async openNyeCrew(): Promise<void> {
+  private async openNyeCrew(shift:'pods'|'riverside'|'stadium'='pods'): Promise<void> {
     if(this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
-      const {NyeJob}=await import('../nye/nye-job');
-      this.nyeJob=new NyeJob(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
-      this.activateOverlay(this.nyeJob.root,'London Eye NYE career preview','open-nye-crew');
+      const Job=shift==='stadium'?(await import('../nye/stadium-pyro-job')).StadiumPyroJob:shift==='riverside'?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
+      this.nyeJob=new Job(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
+      const [title,action]=({pods:['London Eye NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
@@ -2891,6 +2922,7 @@ export class LoadOutApp {
       this.truss = new TrussMaster(this.appEl, {
         audio: this.audio,
         onExit: () => this.closeTrussMaster(),
+        onEvent: design => { this.closeTrussMaster(); void this.openVenueTakeover(undefined, undefined, true, undefined, design); },
       });
       this.activateOverlay(this.appEl.querySelector<HTMLElement>('.tm-root'), 'Truss Master and Blueprint Studio', 'open-truss-master');
       if(delivery)this.truss.openDeliveredStudio(delivery.name,delivery.stock);
@@ -3414,6 +3446,9 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-lamp-focus':
+        void this.openLampFocus();
+        return;
       case 'open-plant-drop':
         void this.openPlantDrop();return;
       case 'open-plant-yard':
@@ -3492,6 +3527,10 @@ export class LoadOutApp {
         void this.openPontoonCrew();return;
       case 'open-drone-crew':
         void this.openDroneCrew();return;
+      case 'open-nye-riverside':
+        void this.openNyeCrew('riverside');return;
+      case 'open-stadium-pyro':
+        void this.openNyeCrew('stadium');return;
       case 'open-nye-crew':
         void this.openNyeCrew();
         return;
@@ -4770,7 +4809,8 @@ export class LoadOutApp {
     window.addEventListener('pointerup', this.onCanvasPointerUp);
     window.addEventListener('pointercancel', this.onCanvasPointerCancel);
     // Keep this listening: after a lock-screen resume a browser may need a fresh gesture.
-    document.addEventListener('pointerdown', () => void this.audio.unlock(), { capture: true });
+    // Safari only counts the finished tap, so listen for both.
+    for (const type of ['pointerdown', 'click']) document.addEventListener(type, () => void this.audio.unlock(), { capture: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         void this.audio.suspendForVisibility();
@@ -4879,6 +4919,7 @@ export class LoadOutApp {
         this.followspot?.update(dt);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
+        this.lampFocus?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
         this.carParkShift?.update(dt,rawDt);
         this.waterRoundShift?.update(dt,rawDt);
@@ -5047,6 +5088,9 @@ export class LoadOutApp {
     const level = this.playLevel;
     if (!level) return;
     const now = performance.now();
+    // Jim opens the shift before he jokes. His walk runs on frames and this clock
+    // does not, so on a slow phone a joke could otherwise come before he arrives.
+    if (this.jimIntroPending) { this.nextBanterAt = now + firstBanterDelayMs(mode); return; }
     const schedule = this.banterSchedule();
     const due = nextBanterAttemptMs({
       now,

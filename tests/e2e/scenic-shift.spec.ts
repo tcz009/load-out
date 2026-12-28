@@ -30,6 +30,6 @@ test('opens Scenic Shift and sends the complete load', async ({ page }) => {
   expect(loaded.play.send.ok).toBe(true);
   await page.locator('#send-btn').click();
   await expect.poll(async () => (await debugState(page)).play.status).toBe('complete');
-  await expect(modal).toBeVisible();
+  await expect(modal).toBeVisible({ timeout: 45_000 });
   expect(errors).toEqual([]);
 });

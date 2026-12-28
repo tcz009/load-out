@@ -133,7 +133,8 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
       const audio = (window as any).__loadout.audio;
       return { event: audio.getAudioDebugState().voice.currentEvent, src: audio.voiceAudio?.src };
     })).toMatchObject({ event: 'forklift.start', src: expect.stringContaining('/audio/packs/gaffer/A/forklift.start.mp3') });
-    expect(voiceRequests).toEqual(voiceRequests.filter((path) => path.startsWith('/audio/packs/gaffer/A/')));
+    // Jim only: his job lines, plus his own approved reactions for a clean drive.
+    expect(voiceRequests).toEqual(voiceRequests.filter((path) => /^\/audio\/packs\/gaffer\/(A|reactions)\//.test(path)));
     await page.locator('[data-ff="hub"]').click();
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-workshop')).toBeVisible();

@@ -34,7 +34,7 @@ body:has(.tm-root.ds-open) #gaffer-subtitle,body:has(.tm-root.ds-open) #gaffer-b
   .tm-drawing-school .ds-scroll {height:auto;min-height:100px;max-height:none;flex:1 1 0;overflow:auto}
   .tm-drawing-school .ds-caption {font-size:11px;min-height:28px;line-height:1.2}
   .tm-drawing-school .ds-summary {order:2;max-height:none;min-height:0;overflow:auto;padding:6px;gap:5px}
-  .tm-drawing-school .ds-summary>.ds-equipment {min-height:44px;flex:1 0 auto;overflow:visible}
+  .tm-drawing-school .ds-summary>.ds-equipment {min-height:44px;max-height:none;flex:1 0 auto;overflow:visible}
   .tm-drawing-school .ds-footer {flex:0 0 auto;gap:3px;display:block}
   .tm-drawing-school .ds-footer span {display:block;font-size:9px;margin-bottom:2px}
   .tm-drawing-school .ds-footer>div {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}

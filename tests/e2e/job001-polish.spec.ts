@@ -160,7 +160,8 @@ test.describe('Job 001 polish — full shift flow', () => {
       state = await debugState(page);
       expect(state.play.send.ok, `${vp.name}: all required kit is loaded`).toBe(true);
       await page.locator('#send-btn').click();
-      await expect(page.locator('#modal-root')).toBeVisible({ timeout: 10_000 });
+      // Jim walks over and says his line first; the sheet follows.
+    await expect(page.locator('#modal-root')).toBeVisible({ timeout: 45_000 });
       await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 8_000 });
       expect(await page.locator('.result-stars .star-on').count(), `${vp.name}: a scored result is shown`).toBeGreaterThan(0);
       await expect(page.locator('#modal-root')).toContainText('Next job');

@@ -343,6 +343,14 @@ export class ConstructionEngine {
       }
     }
 
+    // 5. The first screen of a wall hangs from a half-coupler; the rest snap edge to edge.
+    if (comp.shape === 'led-cabinet') {
+      for (const p of index.pieces) {
+        if (p.comp.shape !== 'clamp') continue;
+        for (let o = 0; o < orientationCount(comp.orientationMode); o += 1) addRaw({ componentId: comp.id, anchor: [...p.placement.anchor] as GridPos, orientation: o }, 'support');
+      }
+    }
+
     const missing = this.getMissingKeys();
     const out: SnapCandidate[] = [];
     for (const raw of raws.values()) {

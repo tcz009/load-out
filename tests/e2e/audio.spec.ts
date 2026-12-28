@@ -78,6 +78,8 @@ async function startFirstCareerViaUi(page: Page): Promise<void> {
   const replace = page.locator('[data-action="replace-shift"]');
   if (await replace.isVisible().catch(() => false)) await replace.click();
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game', undefined, { timeout: 60_000, polling: 150 });
+  // Jim says his opening line once he has walked to his mark, however long the machine takes to draw that.
+  await page.waitForFunction(() => !['pending', 'entering'].includes((window as any).__loadout.getDebugState().jimEntry.phase), undefined, { timeout: 90_000, polling: 100 });
 }
 
 test.describe('Audio v1 — gameplay + settings integration', () => {
@@ -213,6 +215,9 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     // Skip the tutorial job so one shift-start cue plays with no auto-coach queued behind it.
     await page.evaluate(() => (window as any).__loadout.debugSetProgress(1));
     await startFirstCareerViaUi(page);
+
+    // Jim saves his opening line until he has walked in, so let him say it first.
+    await expect.poll(() => page.evaluate(() => ((window as any).__loadout.getDebugState().audio.saidCues as string[]).some((e) => /^(shift\.start|truck\.start)$/.test(e))), { timeout: 45_000 }).toBe(true);
 
     // Slow software Chromium can take long enough to return from the level start
     // that the automatic shift.start cue has already finished. Restart a real
@@ -487,6 +492,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     test.setTimeout(180_000);
     await boot(page);
     await page.locator('[data-action="nav-settings"]').click(); // unlock audio
+    // Sound is on test here, not graphics: on a slow drawing machine Jim cannot reach his mark in time to speak.
+    await page.locator('[data-action="set-quality"][data-quality="low"]').click();
     // Unlock job 7 (Cable Tangle: has cable_trunk, transit van) via debug progress, then use the real UI.
     await page.evaluate(() => (window as any).__loadout.debugSetProgress(6));
     await page.locator('[data-action="nav-home"]').click();
@@ -530,7 +537,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       return s?.send?.ok;
     }, { timeout: 20_000 }).toBe(true);
     await page.locator('[data-action="send"]').click();
-    await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
+    await expect(page.locator('.result-modal')).toBeVisible({ timeout: 45_000 });
     await expect
       .poll(async () => {
         const s = await audioState(page);
@@ -543,15 +550,17 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       }, { timeout: 8_000 })
       .toEqual({ ratchet: true, doors: true, horn: true });
     // Result modal gets a state-true reward cue (never the tutorial or a mistake line).
-    await expect
+    // A machine too slow to walk Jim to his mark opens the results without it, by design.
+    const sendOff = await page.evaluate(() => (window as any).__loadout.scene.jimDispatch);
+    if (sendOff === 'cancelled') expect((await audioState(page)).lastVoiceEvent).toBe('truck.dispatch');
+    else await expect
       .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
       .toMatch(/^(level\.threeStars|reward\.[a-z]+|truss\.done)$/);
     a = await audioState(page);
-    // Modal sheets sit above the caption layer, so the reward caption is held
-    // behind the result sheet rather than painting over it.
+    // Jim says his line beside the bay before the sheet opens, so nothing of
+    // it is left painted over the results.
     expect(a.subtitleVisible).toBe(false);
-    expect(a.subtitle.caption.length).toBeGreaterThan(0);
-    expect(a.history.some((h) => h.kind === 'voice' && /^(reward\.|level\.threeStars)/.test(h.id))).toBe(true);
+    expect(a.history.some((h) => h.kind === 'voice' && /^(reward\.|level\.threeStars)/.test(h.id))).toBe(sendOff !== 'cancelled');
     // Closing the career result returns Home: bay loops/ambience stop, menu bed returns.
     await page.locator('.result-modal [data-action="close-modal"]').click();
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'home', undefined, { timeout: 30_000, polling: 150 });

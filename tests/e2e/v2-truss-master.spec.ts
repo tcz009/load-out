@@ -81,6 +81,7 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
     // Blueprint Studio: import a documented valid design, validate, save, preview, play and solve.
     await page.locator('[data-testid="truss-open-studio"]').click();
     await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio');
+    await page.locator('[data-testid="truss-studio-more"]').click();
     await page.locator('[data-testid="truss-studio-import"]').click();
     await page.locator('[data-testid="truss-import-text"]').fill(JSON.stringify(STUDIO_DESIGN));
     await page.locator('[data-testid="truss-import-submit"]').click();
@@ -88,7 +89,13 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
       const s = (window as any).__loadout.truss.getDebugState();
       return s.screen === 'studio' && s.studio?.name === 'Starter Goalpost';
     });
-    await page.locator('[data-testid="truss-studio-validate"]').click();
+    await page.locator('[data-testid="blueprint-try"]').click();
+    await expect(page.locator('[data-testid="blueprint-result"]')).toHaveAttribute('data-ok', 'true');
+    const skip = page.locator('[data-testid="truss-power-on-skip"]');
+    if (await skip.isVisible()) await skip.click();
+    // A pass clears the view to the rig; Design it brings the tools back.
+    await expect(page.locator('[data-testid="truss-studio-save"]')).toBeHidden();
+    await page.locator('[data-testid="blueprint-design"]').click();
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.truss.getDebugState().studio?.valid)).toBe(true);
     await expect(page.locator('[data-testid="truss-studio-validation"]')).toHaveAttribute('data-valid', 'true');
     await page.locator('[data-testid="truss-studio-save"]').click();
@@ -96,7 +103,7 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
     await page.locator('[data-testid="truss-studio-preview"]').click();
     await expect(page.locator('[data-testid="truss-viewer"]')).toBeVisible();
     await page.locator('[data-testid="truss-viewer-close-bottom"]').click();
-    await page.locator('[data-testid="truss-studio-play"]').click();
+    await page.locator('[data-testid="blueprint-build"]').click();
     await page.waitForFunction(() => {
       const s = (window as any).__loadout.truss.getDebugState();
       return s.screen === 'play' && s.studioRun === true && s.phase === 'playing';

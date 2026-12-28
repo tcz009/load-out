@@ -73,6 +73,7 @@ test('Blueprint Studio Import remains scrollable at keyboard-sized heights', asy
   await page.setViewportSize({ width: 402, height: 812 });
   await openTruss(page);
   await page.getByTestId('truss-open-studio').click();
+  await page.getByTestId('truss-studio-more').click();
   await page.getByTestId('truss-studio-import').click();
   await page.getByTestId('truss-import-text').focus();
   await phoneFrame(page, 320, 250, [47, 0, 34, 0]);

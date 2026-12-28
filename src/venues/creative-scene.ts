@@ -7,6 +7,8 @@ import {audienceMesh,easeReveal} from '../render/event-scenery';
 import {showCue,SHOW_COLORS,makeBeamTexture,makeGlowTexture,makeLightPool,showBeamMaterial,CrowdSpacing} from '../render/show-presentation';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KIT_COMPONENT_MODELS,KIT_MODEL_URLS} from '../truss/kit-bench';
+import {kitModel,loadKitModels} from '../truss/kit-models';
+import type {RigPart} from './blueprint-rigs';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {buildBlueprintInspectionModel} from '../truss/scene';
 import {equipmentSnapshotGroup} from '../render/equipment-models';
@@ -28,9 +30,15 @@ export class CreativeScene{
  if(['heras_fence','fence_foot','cable_ramp'].includes(id))root=equipmentSnapshotGroup(id);else if(url){try{root=(await this.loader.loadAsync(url)).scene;}catch{root=buildBlueprintInspectionModel(id);}}else root=buildBlueprintInspectionModel(id);
  const box=new T.Box3().setFromObject(root),size=box.getSize(vec());root.position.sub(pitVariant(id)?vec(0,box.min.y,0):vec((box.min.x+box.max.x)/2,box.min.y,(box.min.z+box.max.z)/2));root.updateMatrixWorld(true);
  const meshes:Model['meshes']=[];root.traverse(o=>{if(o instanceof T.Mesh){const pivot=entranceArticulates(id)?entrancePivot(o):undefined;meshes.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone(),...(pivot?{gatePivot:{kind:pivot.kind,point:pivot.node.getWorldPosition(vec())}}:{})});}});const m={root,size,meshes,shared:['heras_fence','fence_foot','cable_ramp'].includes(id)};return m;})();this.models.set(id,pending);pending.catch(()=>this.models.delete(id));return pending;}
+ /** Blueprint kit hung on its own joints, exactly as the Studio draws it; the
+  * loose kit above is centred on the ground instead. */
+ private rigModel(id:string):Promise<Model>{const key='rig:'+id;let pending=this.models.get(key);if(pending)return pending;pending=(async()=>{
+  const modelId=KIT_COMPONENT_MODELS[id];if(modelId)await loadKitModels([modelId]);const fitted=modelId?kitModel(modelId):undefined,root=fitted?fitted.clone(true):buildBlueprintInspectionModel(id);root.updateMatrixWorld(true);
+  const meshes:Model['meshes']=[];root.traverse(o=>{if(o instanceof T.Mesh)meshes.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()});});
+  return {root,size:new T.Box3().setFromObject(root).getSize(vec()),meshes,shared:!!fitted};})();this.models.set(key,pending);pending.catch(()=>this.models.delete(key));return pending;}
  async build(item:CreativeItem,visibleCount=Infinity){
  const revision=++this.revisionSerial;this.revisions.set(item.key,revision);this.desired.set(item.key,visibleCount);
- const parts=partsFor(item),by=new Map<string,{part:Placement;ordinal:number}[]>();
+ const parts=partsFor(item),by=new Map<string,{part:RigPart;ordinal:number}[]>();
  parts.forEach((part,ordinal)=>{
   // Legacy 4.9m virtual hire banks retain original billing/stock and save IDs;
   // render five individual near-1m units instead of one stretched barrier.
@@ -46,11 +54,11 @@ export class CreativeScene{
  const ids=[...by.keys()];const current=()=>!this.dead&&this.revisions.get(item.key)===revision;
  for(let i=0;i<ids.length;i+=6){
  await Promise.all(ids.slice(i,i+6).map(async id=>{
- const template=await this.model(id);if(!current())return;
- const list=by.get(id)!,dummy=new T.Object3D(),batch:CreativeBatch={indices:list.map(p=>p.ordinal),meshes:[]};if(entranceArticulates(id))batch.gates={ids:list.map(p=>item.key+':'+p.ordinal),transforms:[],moving:[],last:[]};
+ const list=by.get(id)!,template=await(list[0].part.turn?this.rigModel(id):this.model(id));if(!current())return;
+ const dummy=new T.Object3D(),batch:CreativeBatch={indices:list.map(p=>p.ordinal),meshes:[]};if(entranceArticulates(id)&&!list[0].part.turn)batch.gates={ids:list.map(p=>item.key+':'+p.ordinal),transforms:[],moving:[],last:[]};
  for(const mesh of template.meshes){
  const im=new T.InstancedMesh(mesh.geometry,mesh.material,list.length);im.frustumCulled=false;
- list.forEach(({part:p},i)=>{dummy.position.set(...p.p);const r=p.rotation??[0,0,0];dummy.quaternion.setFromEuler(new T.Euler(...r));if(p.size)dummy.scale.set(p.size[0]/Math.max(.001,template.size.x),p.size[1]/Math.max(.001,template.size.y),p.size[2]/Math.max(.001,template.size.z));else dummy.scale.setScalar(1);dummy.updateMatrix();if(batch.gates&&!batch.gates.transforms[i])batch.gates.transforms[i]=dummy.matrix.clone();im.setMatrixAt(i,dummy.matrix.clone().multiply(mesh.matrix));});
+ list.forEach(({part:p},i)=>{dummy.position.set(...p.p);if(p.turn)dummy.quaternion.set(...p.turn);else dummy.quaternion.setFromEuler(new T.Euler(...(p.rotation??[0,0,0])));if(p.size)dummy.scale.set(p.size[0]/Math.max(.001,template.size.x),p.size[1]/Math.max(.001,template.size.y),p.size[2]/Math.max(.001,template.size.z));else dummy.scale.setScalar(1);dummy.updateMatrix();if(batch.gates&&!batch.gates.transforms[i])batch.gates.transforms[i]=dummy.matrix.clone();im.setMatrixAt(i,dummy.matrix.clone().multiply(mesh.matrix));});
  im.instanceMatrix.needsUpdate=true;im.count=0;g.add(im);batch.meshes.push(im);if(batch.gates&&mesh.gatePivot)batch.gates.moving.push({mesh:im,matrix:mesh.matrix,kind:mesh.gatePivot.kind,point:mesh.gatePivot.point});
  }batches.push(batch);}));
  if(!current())break;
@@ -77,6 +85,7 @@ export class CreativeScene{
   }
  }
  logisticsFocus(key:number){return this.logistics.focus(key);}
+ logisticsMoving(){return this.logistics.moving;}
  updateLogistics(state:LogisticsState,draft:CreativeDraft){for(const j of state.jobs)this.setInstalled(j.key,j.installed);this.logistics.update(state,draft);}
  private disposeInstances(g:T.Group){g.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();});g.removeFromParent();g.clear();}
  remove(key:number){this.revisions.delete(key);this.desired.delete(key);const o=this.items.get(key);if(o){this.disposeInstances(o.group);this.items.delete(key);}}

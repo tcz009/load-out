@@ -129,7 +129,8 @@ test.describe('real mobile gameplay', () => {
     expect((await debugState(page)).play.elapsedSec).toBeLessThan(70);
     await page.screenshot({ path: '.qa/e2e-ready.png' });
     await page.locator('#send-btn').click();
-    await expect(page.locator('#modal-root')).toBeVisible({ timeout: 10_000 });
+    // Jim walks over and says his line first; the sheet follows.
+    await expect(page.locator('#modal-root')).toBeVisible({ timeout: 45_000 });
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 8_000 });
     await expect(page.locator('.result-stars .star-on')).toHaveCount(3);
     await expect(page.locator('#modal-root')).toContainText('Next job');

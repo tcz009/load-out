@@ -1,4 +1,12 @@
 /* Imported by the Workbox worker. No storage/cache deletion and no autonomous skipWaiting. */
+// A brand new player has no older game open, so the first worker may look after
+// the page straight away and keep its sounds and vehicles for offline play. An
+// update never does this: it waits for the guarded acceptance below.
+let firstInstall = false;
+self.addEventListener('install', () => { firstInstall = !self.registration.active; });
+self.addEventListener('activate', event => {
+  if (firstInstall) event.waitUntil(self.clients.claim());
+});
 self.addEventListener('message', event => {
   const message = event.data;
   if (!message || typeof message !== 'object') return;

@@ -13,7 +13,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   timeout: 150_000,
   expect: { timeout: 8_000 },
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  // On CI print each failure as it happens: a job stopped at its time limit
+  // would otherwise lose every reason.
+  reporter: [[process.env.CI ? 'line' : 'list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',

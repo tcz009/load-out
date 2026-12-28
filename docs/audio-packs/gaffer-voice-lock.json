@@ -32,6 +32,10 @@
     "operations": {
       "events": 20,
       "model": "eleven_v4"
+    },
+    "pyro": {
+      "events": 14,
+      "model": "eleven_v4"
     }
   }
 }

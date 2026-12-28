@@ -1733,12 +1733,12 @@ export class TrussScene {
     this.applyOrtho();
   }
 
-  /** Re-centre the full-canvas projection in the uncovered viewer stage. */
-  setViewerFrame(frame?: { x: number; y: number; width: number; height: number }): void {
+  /** Re-centre the full-canvas projection in the uncovered viewer stage. `zoom` sets the size outright. */
+  setViewerFrame(frame?: { x: number; y: number; width: number; height: number; zoom?: number }): void {
     const usable = frame && frame.width > 0 && frame.height > 0;
     for (const camera of [this.perspective, this.ortho]) {
       if (usable) {
-        camera.zoom = Math.max(0.2, Math.min(1, 1.12 * frame.width / this.width, 1.48 * frame.height / this.height));
+        camera.zoom = frame.zoom ?? Math.max(0.2, Math.min(1, 1.12 * frame.width / this.width, 1.48 * frame.height / this.height));
         camera.setViewOffset(this.width, this.height,
           this.width / 2 - frame.x, this.height / 2 - frame.y, this.width, this.height);
       } else {

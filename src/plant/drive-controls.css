@@ -1,0 +1,44 @@
+/* The driving controls every machine shares. A job may place them, never redraw them. */
+.pt-drive{position:absolute;z-index:2;inset:auto 0 calc(env(safe-area-inset-bottom) + 14px);display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}
+.pt-drive[hidden]{display:none!important}
+.pt-drive{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pt-drive kbd{display:none;margin-left:5px;font:inherit;opacity:.65}
+@media(hover:hover) and (pointer:fine){.pt-drive kbd{display:inline}}
+/* Left thumb: the stick comes to wherever in this area it lands. */
+.pt-zone{position:absolute;z-index:-1;left:0;bottom:calc(-14px - env(safe-area-inset-bottom));width:46vw;height:min(46vh,340px);pointer-events:auto;touch-action:none}
+.pt-stick{--push:0;--way:0rad;pointer-events:auto;position:relative;width:136px;height:136px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 42%,#26406ab0,#0d1a33c4 72%);box-shadow:inset 0 0 0 2px #b9cdeb8c,inset 0 0 0 9px #ffffff12,0 6px 18px #0006;touch-action:none;cursor:grab;transition:translate .16s ease-out}
+.pt-stick.on{transition:none;cursor:grabbing}
+/* A bright edge shows which way, and how hard, the machine is being pushed. */
+.pt-stick::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from calc(var(--way) - 34deg),#ffce49 0 68deg,#0000 68deg);-webkit-mask:radial-gradient(circle closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(circle closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));opacity:var(--push)}
+.pt-stick b{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffe9a8,#ffce49 46%,#d99a16);transform:translate(-50%,-50%);box-shadow:0 5px 12px #0009,inset 0 0 0 2px #fff6}
+.pt-stick i{position:absolute;font-style:normal;font-size:.72rem;color:#dbe7fa;opacity:.85}
+.pt-stick i:nth-child(1){top:11px;left:50%;transform:translateX(-50%)}.pt-stick i:nth-child(2){bottom:11px;left:50%;transform:translateX(-50%)}.pt-stick i:nth-child(3){left:12px;top:50%;transform:translateY(-50%)}.pt-stick i:nth-child(4){right:12px;top:50%;transform:translateY(-50%)}
+.pt-mid{min-width:0;display:grid;gap:6px;justify-items:start;margin-right:auto}
+.pt-mid div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.pt-drive .pt-mid button{pointer-events:auto;background:#12233fd9;border:1px solid #b9cdeb66;border-radius:22px;padding:6px 13px;box-shadow:0 3px 10px #0005}
+.pt-drive .pt-mast button.on,.pt-drive .pt-mid button[aria-pressed=true]{background:#ffce49;color:#142038;border-color:#ffe6a0}
+.pt-drive .pt-mid button:active{transform:scale(.95)}
+.pt-gauge{margin:0;background:#0f1d36d9;border-radius:9px;padding:3px 9px;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.pt-gauge span+span::before{content:'· '}
+.pt-levers{display:flex;align-items:flex-end;gap:10px;flex:none;position:relative}
+.pt-mast{display:grid;flex:none}
+.pt-mast small{display:block;font-size:.62rem;pointer-events:none}
+/* Right thumb: one lever. Slide it, or press either end. */
+.pt-lift{--lever:0;position:relative;pointer-events:auto;touch-action:none;border-radius:38px;background:linear-gradient(#26406ac4,#0d1a33d4 50%,#26406ac4);box-shadow:inset 0 0 0 2px #b9cdeb8c,0 6px 18px #0006;overflow:hidden}
+:is(.pt-drive,.ff-controls) .pt-lift button{pointer-events:auto;width:76px;height:74px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;touch-action:none;font-size:1.1rem;line-height:1.1}
+:is(.pt-drive,.ff-controls) .pt-lift button:first-child{padding-bottom:20px}:is(.pt-drive,.ff-controls) .pt-lift button:nth-child(2){padding-top:20px}
+:is(.pt-drive,.ff-controls) .pt-mast.pt-lift button:is(.on,.is-held){background:#ffce4940;color:#ffe08a}
+.pt-lever-knob{position:absolute;left:12px;right:12px;top:50%;height:22px;margin-top:-11px;border-radius:11px;background:linear-gradient(#ffe9a8,#ffce49 45%,#d99a16);box-shadow:0 4px 10px #0009,inset 0 0 0 1px #fff7;transform:translateY(calc(var(--lever)*-34px));transition:transform .14s ease-out;pointer-events:none}
+.pt-lift.on .pt-lever-knob{transition:none}
+/* Tilt and side-shift: two rockers, each a pair of ends. */
+.pt-trim{grid-template-columns:auto auto;gap:6px 0}
+.pt-drive .pt-trim button{pointer-events:auto;position:relative;width:62px;height:50px;padding:0;font-size:.95rem;background:#12233fd9;border:1px solid #b9cdeb66;touch-action:none}
+.pt-drive .pt-trim button:nth-child(odd){border-radius:25px 0 0 25px;border-right-width:0}.pt-drive .pt-trim button:nth-child(even){border-radius:0 25px 25px 0}
+.pt-trim small{font-size:.54rem;white-space:nowrap}
+.pt-drive .pt-trim kbd{position:absolute;top:3px;right:8px;margin:0;font-size:.62rem}
+@media(max-width:480px){.pt-stick{width:126px;height:126px}.pt-drive .pt-mid button{font-size:.74rem;padding:5px 9px}.pt-gauge{font-size:.64rem}.pt-drive{padding:0 max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));gap:5px}:is(.pt-drive,.ff-controls) .pt-lift button{width:70px}}
+/* Upright phones: tilt and side-shift are one row between the tines, never over them. */
+@media(max-width:600px) and (min-height:461px){.pt-levers{position:static}.pt-trim{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);grid-template-columns:repeat(4,auto);gap:0}.pt-drive .pt-trim button{width:56px;height:46px}.pt-trim small{font-size:.52rem}.pt-drive .pt-trim button:nth-child(2){margin-right:10px}.pt-mid{margin-right:0;justify-items:center}}
+/* Sideways phones: above the levers. Beside the stick they would sit on the carried stock. */
+@media(max-height:460px){.pt-mid{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(100% + 6px);width:220px;margin:0;justify-items:end;gap:4px}.pt-mid div{width:100%;flex-wrap:nowrap}.pt-drive .pt-mid div button{flex:1 1 0;min-width:0;padding:6px 2px;font-size:.82rem}.pt-gauge{font-size:.62rem;padding:2px 7px}:is(.pt-drive,.ff-controls) .pt-lift button{height:66px}}
+@media(prefers-reduced-motion:reduce){.pt-stick,.pt-lever-knob{transition:none}}

@@ -9,7 +9,10 @@ test('cold Home defers the detailed hidden Gaffer and first actual offline loadi
   const isModel=(u:string)=>/\/jim-v3-mobile-[^/]+\.glb(?:\?.*)?$/.test(u);
   context.on('request',r=>{if(isModel(r.url()))(r.serviceWorker()?workerGlb:pageGlb).push(r.url());});
   page.on('response',r=>{if(isModel(r.url()))responses.push({url:r.url(),fromSW:r.fromServiceWorker(),status:r.status()});});
-  page.on('pageerror',e=>errors.push(e.message));
+  // Offline, WebKit reports every sound or lorry that was never saved as a page error; Chromium keeps quiet.
+  // Those are left out on purpose until first used, so only real faults count here.
+  const notSaved=/^no-response: |^\/127\.0\.0\.1:\d+\/(audio|assets)\//;
+  page.on('pageerror',e=>{if(!notSaved.test(e.message))errors.push(e.message);});
   const rig=()=>page.evaluate(()=>{
     const r=(window as any).__loadout.scene.gafferRig.root;
     return {otherJim:r.children.some((part:any)=>part.visible&&part.name!=='jim-v3-rig'),detailed:!!r.getObjectByName('jim_v3'),visible:r.parent.visible};
@@ -39,7 +42,8 @@ test('cold Home defers the detailed hidden Gaffer and first actual offline loadi
     await page.locator('[data-action="open-next"]').click();
     await page.locator('[data-action="confirm-start"]').click();
     await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game',null,{timeout:45000});
-    expect((await rig()).visible).toBe(true);
+    // Jim walks in once his model is there, so he is out of sight until then.
+    await expect.poll(async()=>(await rig()).visible,{timeout:60000}).toBe(true);
     // The first actual offline game shows no Jim until Workbox
     // supplies the one V3 model from installation.
     await expect.poll(async()=>(await rig()).detailed,{timeout:30000}).toBe(true);

@@ -5,7 +5,10 @@ import {combineFieldGeometries,fieldTemplateSphere} from './field-geometry';
 import {woodland,nightSky,audienceMesh} from '../render/event-scenery';
 import {fieldGroundSurface} from './field-surface';
 import {fieldMaterialFinish} from './field-material-finish';
-import {showCue,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
+import {showCue,DAYLIGHT,NIGHTLIGHT} from '../render/show-presentation';
+import {ShowFx} from '../fx/show-fx';
+import {fxQuality} from '../fx/fx-core';
+import {FIELD_SHOW} from '../fx/field-show';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {buildBlueprintInspectionModel} from '../truss/scene';
 import { equipmentSnapshotGroup } from '../render/equipment-models';
@@ -76,11 +79,10 @@ function loadTemplate(id:string):Promise<Template>{
  templateCache.set(id,promise);return promise;
 }
 type Sign={o:T.Mesh;step:number};
-type Beam={mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number;width:number;sweep:number};
 export class FestivalVisuals{
  readonly group=new T.Group();readonly crowd=new T.Group();
  private templates=new Map<string,Template>();private hardwarePreview?:T.Group;private instances:Inst[]=[];private fairRides:{object:T.Group;part:TimedPart;template:Template;motion:ReturnType<typeof fairgroundMotion>}[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
- private beams:Beam[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
+ private fx?:ShowFx;private bulbs:T.Mesh[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
  private stagePeople:T.Group[]=[];private performers?:ReturnType<typeof createStagePerformers>;private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
  private disposables:{dispose:()=>void}[]=[];private env?:T.WebGLRenderTarget;private borrowed=new Set<Owned>();private disposed=false;
@@ -190,27 +192,10 @@ export class FestivalVisuals{
    }
  }
  private createLights(){
-  const colors=[0x63c9ff,0xd18dff,0x59efeb,0xffc27b] as const,beamMap=makeBeamTexture(),glowMap=makeGlowTexture();this.disposables.push(beamMap,glowMap);
-  const add=(from:T.Vector3,to:T.Vector3,i:number,width=.85,sweep=1.5)=>{const mat=showBeamMaterial(beamMap,colors[i%4]);mat.side=T.FrontSide;const o=new T.Mesh(new T.ConeGeometry(1,1,12,1,true),mat);o.visible=false;this.group.add(o);this.beams.push({mesh:o,from,to,phase:i*.73,width,sweep});this.disposables.push(mat,o.geometry);
-  const glowMat=new T.SpriteMaterial({map:glowMap,color:colors[i%4],transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});const glow=new T.Sprite(glowMat);glow.position.copy(from);glow.scale.set(.83,.83,1);glow.visible=false;this.group.add(glow);this.glows.push(glow);this.disposables.push(glowMat);
-  };
-  const pool=(x:number,y:number,z:number,w:number,d:number,i:number)=>{const mesh=makeLightPool(glowMap,colors[i%4],x,y,z,w,d);this.group.add(mesh);this.pools.push(mesh);this.disposables.push(mesh.geometry,mesh.material);};
-  for(let i=0;i<4;i++)pool(MAIN.x-7+i*4.7,MAIN.deck+.19,MAIN.z+1,7,7,i);
-  for(let i=0;i<3;i++)pool(LOUNGE.x-3+i*3,LOUNGE.deck+.04,LOUNGE.z+1.2,4,4,i+1);
-  pool(MAIN.x-5,.067,PIT_Z+2.65,12,8,0);pool(MAIN.x+5,.067,PIT_Z+2.75,12,8,1);
-  // All beams originate at the nine real front truss fixtures. Fan some
-  // across the pit/audience and turn a pair back into a stage key wash.
-  const fan=[-3.4,3.5,0,-1.1,0,1.1,0,-3.5,3.4];
-  for(let i=0;i<9;i++){
-   const stageWash=i===2||i===6;
-   const target=stageWash?V(MAIN.x+(i===2?-2.7:2.7),MAIN.deck+.2,MAIN.z+1.5):V(MAIN.x-8+i*2+fan[i],i===4?1.7:.15,MAIN.z+12+(i%3)*2.3);
-   add(V(MAIN.x-8+i*2,MAIN.roof-.3,MAIN.z+5.15),target,i,stageWash?1.18:.78,stageWash?.25:1.45);
-  }
-  for(let i=0;i<4;i++)add(V(LOUNGE.x-3.6+i*2.4,LOUNGE.roof-.6,LOUNGE.z+3.6),V(LOUNGE.x-3.6+i*2.4,.1,LOUNGE.z+10),i+9,.64,.62);
+  // Beams, haze, confetti, sparks and fireworks: one instanced draw each.
+  const fx=this.fx=new ShowFx(FIELD_SHOW,this.reduced,fxQuality());this.group.add(fx.group);this.disposables.push(fx);
   const bulbmat=new T.MeshBasicMaterial({color:'#ffd99b'});const bulbgeo=new T.SphereGeometry(.057,8,6);this.disposables.push(bulbmat,bulbgeo);
   const bulbBatch=new T.InstancedMesh(bulbgeo,bulbmat,49);let bi=0;for(let i=0;i<7;i++)for(let j=0;j<7;j++){const u=(j+.5)/7;this.dummy.position.set(-7+(u-.5)*3.2,2.45-.27*Math.sin(Math.PI*u),-3+i*5);this.dummy.rotation.set(0,0,0);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();bulbBatch.setMatrixAt(bi++,this.dummy.matrix);}bulbBatch.instanceMatrix.needsUpdate=true;bulbBatch.computeBoundingSphere();bulbBatch.visible=false;this.group.add(bulbBatch);this.bulbs.push(bulbBatch);this.disposables.push(bulbBatch);
-  const hazeTx=texture(128,128,c=>{const gr=c.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(211,223,246,.50)');gr.addColorStop(.45,'rgba(202,220,245,.16)');gr.addColorStop(1,'rgba(206,220,247,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);});this.disposables.push(hazeTx);
-  for(let i=0;i<6;i++){const mat=new T.SpriteMaterial({map:hazeTx,color:'#b7cde9',transparent:true,opacity:.14,depthWrite:false});const o=new T.Sprite(mat);o.visible=false;this.group.add(o);this.haze.push(o);this.disposables.push(mat);}
   // A few bounded fills lift the set without dozens of expensive mobile spotlights.
   for(const [x,z] of [[-7,7],[-27,18],[11,23],[24,26]]){const l=new T.PointLight(0xffc16d,0,12,1.5);l.position.set(x,3,z);this.group.add(l);this.lights.push(l);}
   const stageFill=new T.PointLight(0x76c5ff,0,19,1.55);stageFill.position.set(MAIN.x-4.4,5.7,MAIN.z+3.2);this.group.add(stageFill);this.lights.push(stageFill);
@@ -230,8 +215,8 @@ export class FestivalVisuals{
      add(x,0,z);
    }
    for(let i=0;i<32;i++){const side=i%2?-1:1;add(-7+side*(1.2+rnd()*.25),0,9+Math.floor(i/2)*1.35);}
-   this.audience=audienceMesh(this.people.map(p=>({position:V(p.x,p.y,p.z),seated:p.seated,yaw:Math.PI})),46368,'field');this.crowd.add(this.audience.group);this.disposables.push(...this.audience.owned);this.crowd.visible=false;
-   const performers=this.performers=createStagePerformers();performers.group.visible=false;this.stagePeople.push(performers.group);this.group.add(performers.group);this.disposables.push(...performers.owned);
+   this.audience=audienceMesh(this.people.map(p=>({position:V(p.x,p.y,p.z),seated:p.seated,yaw:Math.PI})),46368,'field');this.crowd.add(this.audience.group);this.fx?.lightPeople(this.audience.group);this.disposables.push(...this.audience.owned);this.crowd.visible=false;
+   const performers=this.performers=createStagePerformers();performers.group.visible=false;this.fx?.lightPeople(performers.group);this.stagePeople.push(performers.group);this.group.add(performers.group);this.disposables.push(...performers.owned);
  }
  makeCarry(id:string):T.Group|undefined{
   const t=this.templates?.get(id);if(!t)return;const g=new T.Group();
@@ -279,8 +264,8 @@ export class FestivalVisuals{
   if(finished!==this.live){
    this.live=finished;this.showAge=0;changed=true;for(const ride of this.fairRides)ride.motion.update(0);
    scene.background=finished?this.twilight.copy(this.day).lerp(this.night,.76):this.day;scene.fog=finished?this.fogNight:this.fogDay;
-   this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;for(const x of this.haze)x.visible=finished;
-   if(this.sky)this.sky.points.visible=finished;for(const p of this.pools)p.visible=finished;for(const g of this.glows)g.visible=finished;
+   this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;
+   if(this.sky)this.sky.points.visible=finished;
   }
   if(!finished){if(this.hemi)this.hemi.intensity=DAYLIGHT.hemi;if(this.sun)this.sun.intensity=DAYLIGHT.sun;if(this.rim)this.rim.intensity=DAYLIGHT.rim;scene.environmentIntensity=DAYLIGHT.environment;for(const l of this.lights)l.intensity=0;}
   if(finished){
@@ -295,12 +280,9 @@ export class FestivalVisuals{
    for(const o of this.screens)(o.material as T.MeshBasicMaterial).opacity=screen;
    for(const o of this.bulbs)o.visible=power>.1;for(const o of this.stagePeople)o.visible=power>.1;
    for(const [i,l]of this.lights.entries())l.intensity=power*(i<4?17:i===6?18:i===4?100:88);
-   for(const [i,pool] of this.pools.entries())(pool.material as T.MeshBasicMaterial).opacity=power*(i<7?.38:.25);
-   this.glows.forEach((g,i)=>g.material.opacity=power*(.85+.08*Math.cos(motion*1.2+i)));
-   for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(motion*.68+b.phase)*b.sweep;dest.z+=Math.cos(motion*.51+b.phase)*b.sweep*.4;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(b.width,d.length(),b.width);(b.mesh.material as T.MeshBasicMaterial).opacity=beams*(.325+.025*Math.sin(motion*1.15+b.phase));}
-   for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.55+Math.sin(motion*.8+i)*.13,MAIN.z+1.1+Math.sin(motion*.33+i)*.40);h.scale.set(4.0,1.58,1);h.material.opacity=beams*.29;}
+   this.fx?.setQuality(fxQuality());this.fx?.update(age,beams);
    this.performers?.equip(id=>this.makeCarry(id));this.performers?.pose(motion,this.reduced);
-  }else for(const b of this.beams)b.mesh.visible=false;
+  }else this.fx?.update(0,0);
   return changed;
  }
  dispose(){if(this.disposed)return;this.disposed=true;for(const ride of this.fairRides)ride.object.removeFromParent();this.fairRides=[];for(const i of this.instances)for(const m of i.instances)m.dispose();for(const d of this.disposables)d.dispose();releaseBorrowedResources(this.borrowed);this.sun?.shadow.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();this.group.clear();this.crowd.clear();this.instances=[];this.disposables=[];this.templates.clear();}

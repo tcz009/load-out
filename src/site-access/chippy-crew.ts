@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
+import {JobSound,type KitFamily} from '../game/job-sound';
 import {CrewView,cube,sign} from './crew-view';
 import {KIOSK_PARTS,startChippy,buildKiosk,inspectKiosk,startStrike,selectStrike,packKiosk,chippyStars,type KioskPart,type PackBay,type ChippyJob,type ChippyState} from './chippy-state';
 import {recordSiteShift} from './site-progression';
@@ -48,7 +49,9 @@ function buildPart(id:KioskPart){const g=new T.Group();
 }
 export class ChippyCrew{
  readonly root:HTMLElement;private view:CrewView;private state:ChippyState;private parts=new Map<KioskPart,T.Group>();private packs=new Map<KioskPart,T.Group>();private ladder:T.Group;private publicLight:T.Mesh;private motion?:{part:KioskPart;returning:boolean;t:number};private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,exit:()=>void,back:()=>void,private job:ChippyJob){
+  this.sound=new JobSound(audio);
   this.state=startChippy(job);this.view=new CrewView(host,{title:job==='chippy-build'?'Pop-up Get-In':'Night Strike',department:'CHIPPY CREW',exit,back,width:11.9,height:10.4,className:'chippy-shift'});this.root=this.view.root;const scene=this.view.scene;scene.background=new T.Color(0x9baab6);
   // Shopping-centre setting: porcelain grid, glass rail, fascia lights and clean public aisle.
   cube(scene,[18,.09,17],[0,-.07,0],0xcad0d0,0,.31);
@@ -101,12 +104,14 @@ export class ChippyCrew{
    else for(const p of KIOSK_PARTS)if(s.installed.includes(p.id))this.view.button('select','Remove '+p.label,p.id);
   }else this.view.button('restart','Play again');
  }
+ /** Timber and ply have no recording of their own; the pallet is the nearest wood. */
+ private hear(part:KioskPart){const KIT:Partial<Record<KioskPart,KitFamily>>={barriers:'barrier',floor:'rubber_ramp',display:'flight_case'};this.sound.land(KIT[part]??'pallet',.65);}
  update(dt:number){
   if(this.motion){const m=this.motion;m.t+=dt;const n=Math.min(1,m.t/(this.reduced?.07:.52)),e=n*n*(3-2*n);const g=this.parts.get(m.part)!;
    g.position.set(m.returning?-3.5*e:-3.5*(1-e),Math.sin(Math.PI*n)*.22,0);
-   if(n===1){this.motion=undefined;this.refresh();}
+   if(n===1){this.hear(m.part);this.motion=undefined;this.refresh();}
   }
   this.view.render();
  }
- destroy(){this.view.destroy();}
+ destroy(){this.sound.dispose();this.view.destroy();}
 }

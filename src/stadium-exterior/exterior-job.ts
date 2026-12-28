@@ -1,4 +1,5 @@
 import type {AudioEngine} from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import {ExteriorScene,preloadExterior} from './exterior-scene';
 import {BATCHES,TOTAL,crossingFor,SEGMENTS,IN_SEGMENTS,CHANGES,OUT_SEGMENTS,initialExterior,writeExterior,readExteriorRecord,recordExterior,exteriorStep,panelsInstalled,panelsAvailable,scoreExterior,type ExteriorState,type Batch,type Action,type Turn} from './exterior-plan';
 import './exterior.css';
@@ -26,7 +27,9 @@ export class ExteriorJob{
  private recovery:RecoverySave|null;
  private record=readExteriorRecord();private scene:ExteriorScene|null=null;
  private abort=new AbortController();private driveAbort:AbortController|null=null;private driveControls:DriveControls|null=null;private manual:StationDrive|null=null;private manualReady=false;private frame=0;private lastFrame=0;private lastSaved=0;private lastVehicle='';private batch:Batch|null=null;private count=2;private turn:Turn='along';private issue='';private loading=true;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void){
+  this.sound=new JobSound(audio);
   const restored=readStation();
   this.s=restored.state;this.recovery=restored.recovery;
   this.root=document.createElement('section');this.root.className='stadium-exterior';host.append(this.root);
@@ -115,7 +118,7 @@ export class ExteriorJob{
    this.saveManual();
   }
   this.issue=result.issue??(saved?'':'Storage unavailable. This progress was not saved.');
-  if(result.issue)this.audio.play('invalid');else this.audio.play('select');
+  if(result.issue)this.audio.play('invalid');else if(a.type==='deliver'||a.type==='return')this.sound.land('steeldeck',.8);else if((a.type==='assist'||a.type==='assist-return')&&!physical)this.sound.after(matchMedia('(prefers-reduced-motion: reduce)').matches?0:.8,()=>this.sound.land('steeldeck',.8));else this.audio.play('select');
   if(!result.issue&&(a.type==='deliver'||a.type==='return'||a.type==='assist'||a.type==='assist-return'))this.batch=null;
   if(old!=='complete'&&this.s.phase==='complete'){if(saved)this.record=recordExterior(this.s);this.audio.play('complete');}
   this.render(result.issue||physical?undefined:a);
@@ -184,5 +187,5 @@ export class ExteriorJob{
   if(this.manual){const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!this.manualReady||!this.manual.canDrive(s,this.selectedTag());}
   this.root.querySelector<HTMLElement>('.sx-main')!.scrollTop=scroll;
  }
- destroy(){this.saveManual();this.abort.abort();this.driveAbort?.abort();cancelAnimationFrame(this.frame);this.scene?.destroy();this.root.remove();}
+ destroy(){this.sound.dispose();this.saveManual();this.abort.abort();this.driveAbort?.abort();cancelAnimationFrame(this.frame);this.scene?.destroy();this.root.remove();}
 }

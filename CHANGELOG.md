@@ -1,5 +1,12 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- Blueprint has three steps on the 3D Studio and the drawing desk: **Design it, Try it, Build it**. Try it says in plain words whether the rig stands up and switches its show on. Files and imports moved under More.
+- Fix: LED screens can be hung from a clamp by hand. The game never offered a spot for the first one, so the ready-made LED wall stuck at 8 of 16 parts.
+- A Blueprint design that passes can be taken to Own Your Event as one set of kit. A saved event keeps its own copy, whatever happens to the drawing.
+- Fix: in a room plan Jim's words appeared twice, one on top of the other, over the three steps. They show once, in the free space. Sideways, rooms and rigs are drawn at a proper size beside the panels.
+- Field to Festival, the Main Stage working site and the Drone Show have a proper show: beams in haze, coloured light on the crowd, confetti that lands, spark fountains and, in the field, fireworks. Brightness changes slowly, and reduced motion gives a still picture.
+- Every Workshop job has its own place sound, and most now have contacts and machines that follow what is really moving. Loud contacts drop while Jim talks.
+- Yard jobs now follow the Quality setting. On Auto they ease sharpness, shadows and sky reflection only when the device falls behind, and give them back when it catches up.
 - Jim walks from a real person's recorded steps: heels land, toes push off, boots stay planted, and he settles into a stop. On the spot he steps round to face you.
 - On some shifts Jim has his own mug of tea. In the career he carries it in; in Forklift Frenzy it stands on his kit case and he picks it up for a sip.
 - On every third Forklift Frenzy shift Jim walks out to his own forklift behind the yard, climbs up, drives a lap, parks and comes back. With the controls left alone the follow view turns to watch him. Not under reduced motion.

@@ -124,7 +124,6 @@
 .ff-modal-quote { font-style: italic; color: #4e5c7a; margin: 8px 0 12px; }
 .ff-modal-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .ff-modal-actions button { min-height: 45px; border: 0; border-radius: 12px; padding: 10px 13px; font-size: 11px; font-weight: 1000; }
-.ff-secondary { background: #e6ecf5; }
 .ff-modal-actions .ff-modal-secondary { background: #e6ecf5; color: #20365c; }
 
 @media (max-height: 680px) {
@@ -217,3 +216,21 @@
 .ff-drive-zone .ff-knob{width:61px;height:61px}
 .ff-drive-zone .ff-knob small{font-size:8px;letter-spacing:0}
 .ff-dpad-state{grid-area:2/2;display:flex;align-items:center;justify-content:center;color:#fff;font-size:7.5px;font-weight:1000;pointer-events:none;text-shadow:0 1px 3px #132044}
+
+/* The shared driving look: see plant/drive-controls.css. Lever on the right, rockers beside it. */
+.ff-hydraulics{flex-direction:row;align-items:flex-end;gap:8px;padding:0;border:0;background:none;box-shadow:none}
+.ff-rockers{display:grid;gap:7px}
+.ff-hold-row{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 0}
+.ff-hold-row span{grid-column:1/-1;width:auto;text-align:center;font-size:8px;text-shadow:0 1px 3px #07152e}
+.ff-hold-row button{width:48px;height:46px;min-height:44px;min-width:44px;border-color:#b9cdeb66;background:#12233fd9}
+.ff-hold-row button:nth-of-type(1){border-radius:23px 0 0 23px;border-right-width:0}.ff-hold-row button:nth-of-type(2){border-radius:0 23px 23px 0}
+.ff-hold-row button.is-held{background:#ffce49;color:#142038}
+.ff-controls .pt-lift button{color:#fff;font-weight:900}
+.ff-drive-zone .ff-stick{--push:0;--way:0rad;background:radial-gradient(circle at 50% 42%,#26406ab0,#0d1a33c4 72%);border-color:#b9cdeb8c;transition:translate .16s ease-out}
+.ff-drive-zone .ff-stick.is-driving{transition:none;border-color:#b9cdeb8c;box-shadow:inset 0 0 0 9px #ffffff12,0 6px 18px #0006}
+.ff-drive-zone .ff-stick::after{content:none}
+.ff-drive-zone .ff-stick::before{inset:-2px;height:auto;border-radius:50%;background:conic-gradient(from calc(var(--way) - 34deg),#ffce49 0 68deg,#0000 68deg);-webkit-mask:radial-gradient(circle closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(circle closest-side,#0000 calc(100% - 7px),#000 calc(100% - 6px));opacity:var(--push)}
+.ff-knob{background:radial-gradient(circle at 38% 30%,#ffe9a8,#ffce49 46%,#d99a16);border-color:#fff6;color:#1f2f4d}
+@media(max-height:680px){.ff-hydraulics{padding:0;gap:6px}.ff-hold-row button{width:44px;height:44px;min-height:44px;min-width:44px}.ff-controls .pt-lift button{width:62px;height:58px}}
+@media(max-width:340px){.ff-hydraulics{padding:0;gap:4px}.ff-controls .pt-lift button{width:56px}}
+@media(prefers-reduced-motion:reduce){.ff-drive-zone .ff-stick{transition:none}}

@@ -4,7 +4,7 @@ import { boot } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 const testId = {
-  studio: 'truss-open-studio', power: 'truss-studio-power-on', lens: 'truss-power-on', skip: 'truss-power-on-skip',
+  studio: 'truss-open-studio', power: 'blueprint-try', lens: 'truss-power-on', skip: 'truss-power-on-skip',
 };
 const read = (p: Page) => p.evaluate(() => (window as any).__loadout.truss.scene.powerOn.debug);
 async function setup(page: Page) {
@@ -38,7 +38,10 @@ test('validated kit powers up progressively, then Skip restores Studio and desig
   await setup(page);
   await page.getByTestId("truss-studio-new").click();
 
-  await expect(page.getByTestId(testId.power)).toBeDisabled();
+  // Nothing drawn yet: Try it says so in words and leaves the lights off.
+  await page.getByTestId(testId.power).click();
+  await expect(page.getByTestId('blueprint-result')).toHaveAttribute('data-ok','false');
+  await expect(page.getByTestId(testId.lens)).toBeHidden();
   await addRig(page);
   const before = await page.evaluate(() => (window as any).__loadout.truss.getDebugState().placed);
   await page.getByTestId(testId.power).click();
@@ -68,7 +71,7 @@ test('successful challenge shows the reveal and restores earned results; reduced
     t.loadStudioDesign({...design, pieces: design.pieces.filter((p: any) => p.componentId !== 'led-cabinet-500')});
     t.renderStudio();
   });
-  await page.getByTestId('truss-studio-play').click();
+  await page.getByTestId('blueprint-build').click();
   await page.evaluate(() => (window as any).__loadout.truss.debugAutoSolve());
   await expect(page.getByTestId(testId.lens)).toBeVisible();
   await page.getByTestId(testId.skip).click();

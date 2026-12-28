@@ -17,6 +17,8 @@ import {instantiateEquipment} from '../render/equipment-models';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import type {AudioEngine} from '../game/audio';
+import {ARTIC_TRUCK,JobSound,MachineSound,RIGID_TRUCK,SpeedReader} from '../game/job-sound';
+import {impactSoundForEquipment,kitFamilyOf} from '../ui/audio-mapping';
 import {tourOperationsCue} from '../game/operations-voice';
 import {ACTIVE_CUE,PHASE_CAPTION,requestShiftForecast} from './tour-day-voice';
 import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairStatus,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,shiftForecast,type Move,type TourState} from './tour-day';
@@ -42,9 +44,10 @@ export class TourDayJob {
  private currentItems=new Map<number,CreativeItem>();private van?:VehicleRig;private vanId='';private packed=new Map<string,T.Group>();
  private marker:T.Mesh;private transfer?:T.Group;private transferId='';private faultMarker:T.Mesh;private faultKit?:T.Group;private visibleFault='';private ac=new AbortController();private live=false;private speechPhase='';private voiceTimer=0;
  private previousTime=performance.now();private vehicleMoving=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private cameraMode:TourView='wide';private ownerOffset=0;
+ private readonly sound:JobSound;private engine?:MachineSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void;reducedMotion?:boolean;crewKit:CrewKitDef}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
-  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story · Borde Hill &amp; Brockwell</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Game-only kit rules. Fictional festival schedules and manifests, manual kit transfers and simulated show incidents, not real operating guidance.</p><button data-tour-action="restart" data-tour="restart">Restart this preview</button></aside></main>';
+  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story · Borde Hill &amp; Brockwell</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Game-only kit rules. Fictional festival schedules and manifests, manual kit transfers and simulated show incidents, not real operating guidance.</p><button data-tour-action="restart" data-tour="restart">Restart this preview</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
   this.marker=new T.Mesh(new T.RingGeometry(.7,.98,40),new T.MeshBasicMaterial({color:0xffd45d,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.world.add(this.marker);
   this.faultMarker=new T.Mesh(new T.SphereGeometry(.25,12,8),new T.MeshBasicMaterial({color:0xff593e}));this.faultMarker.position.set(-4,MAIN.deck+.7,-12);this.faultMarker.visible=false;this.world.add(this.faultMarker);
@@ -68,7 +71,7 @@ export class TourDayJob {
    const now=performance.now(),night=['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(this.state.phase);
    this.control.update();this.terrain.tick(this.world,.05,now/1000,night);if(this.live)this.models.tick(now/1000);
    if(this.van){this.van.setCameraSide(this.camera.position.x-YARD_X);this.van.update(.05);}
-   this.renderer.render(this.world,this.camera);this.ready=true;this.get('scene-loading').hidden=true;this.say();this.render();this.dirty=false;this.previousTime=performance.now();this.raf=requestAnimationFrame(()=>this.loop());}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
+   this.renderer.render(this.world,this.camera);this.ready=true;this.placeBed();this.get('scene-loading').hidden=true;this.say();this.render();this.dirty=false;this.previousTime=performance.now();this.raf=requestAnimationFrame(()=>this.loop());}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
  }
  private focus(mode:TourView){
   this.cameraMode=mode;const focus=mode==='brief'?v(JIM.x-1.1,2.05,JIM.z):mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X+3,1,YARD_Z-2):mode==='wing'?v(-17,1,-20):v(0,2,-12);
@@ -77,7 +80,7 @@ export class TourDayJob {
  private saveCurrent(){if(this.story)saveFestivalStory(this.story);else saveTour(this.state);}
  private async switchMode(story:boolean){
   if(!this.ready||this.busy||Boolean(this.story)===story)return;
-  this.saveCurrent();this.audio.stopVoice();this.speechPhase='';
+  this.hushAll();this.saveCurrent();this.audio.stopVoice();this.speechPhase='';
   if(this.live){this.models.stopShow();this.live=false;this.options.onShow(false);}
   this.story=story?loadFestivalStory():null;this.state=this.story?.tour??loadTour();
   this.selected=null;this.message=story?'Festival Story preview · progress saves separately from Full Shift.':'Your original Full Shift progress is unchanged.';
@@ -103,7 +106,7 @@ export class TourDayJob {
   if(action==='place'&&this.selected){void this.perform(this.selected);return;}
   if(action==='crew'){void this.perform('crew');return;}
   if(action==='advance'){void this.perform({kind:'advance'});return;}
-  if(action==='restart'&&!this.story&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
+  if(action==='restart'&&!this.story&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.hushAll();this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
  },{signal:this.ac.signal});
  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}else if(e.key==='Enter'&&this.selected&&e.target===this.renderer.domElement){e.preventDefault();void this.perform(this.selected);}},{signal:this.ac.signal});}
  private jim:SiteJim|null=null;
@@ -163,6 +166,9 @@ export class TourDayJob {
   if(c&&!this.transfer){this.transfer=instantiateEquipment(c.typeId,true);this.transferId=c.id;this.transfer.position.copy(this.transferPoint());this.world.add(this.transfer);}
  }
  private faultPoint(id:string){return id==='speaker'?v(-3,MAIN.deck+.08,-12):v(8,MAIN.deck+.08,-13);}
+ /** The field between acts, the crowd while a band is on. */
+ private placeBed(){this.audio.setAmbience(this.live?'venue.festival':'venue.loading_bay',{fade:1,volume:.8});}
+ private hushAll(){this.sound.hush();this.engine?.stop(false);this.engine=undefined;}
  private async repairVisual(){
   const f=activeFault(this.state);if(!f||this.reduced)return;
   const start=v(-16,.1,-20),end=this.faultPoint(f.id),g=instantiateEquipment(f.id==='speaker'?'band-wedge-case':'power-cable-reel',true);
@@ -172,7 +178,7 @@ export class TourDayJob {
    if(old)old.position.lerpVectors(end,start,t);g.position.lerpVectors(start,end,t);this.dirty=true;
    if(t===1)resolve();else requestAnimationFrame(tick);
   };tick();});
-  old?.removeFromParent();g.removeFromParent();this.faultKit=undefined;this.visibleFault='';this.busy=false;
+  this.sound.land(f.id==='speaker'?'speaker':'cable_trunk',.7);old?.removeFromParent();g.removeFromParent();this.faultKit=undefined;this.visibleFault='';this.busy=false;
  }
  private async syncFault(){
   const fault=activeFault(this.state),status=repairStatus(this.state),id=fault?fault.id+':'+status:'';
@@ -197,7 +203,7 @@ export class TourDayJob {
   this.world.add(g);this.busy=true;this.render();
   const started=performance.now(),duration=850;
   await new Promise<void>(resolve=>{const tick=()=>{if(!this.active){resolve();return;}const f=Math.min(1,(performance.now()-started)/duration);g.position.lerpVectors(start,end,f);g.position.y+=Math.sin(f*Math.PI)*.25;this.dirty=true;if(f===1)resolve();else requestAnimationFrame(tick);};tick();});
-  g.removeFromParent();this.busy=false;
+  this.sound.hit(impactSoundForEquipment(c.typeId,before.cases.indexOf(c)%2?1:2)??'kit.flight_case_1',.75);g.removeFromParent();this.busy=false;
  }
  private async perform(move:Move|'crew'){
   if(this.busy||!this.ready)return;const before=this.state,prior=this.state.phase;
@@ -205,7 +211,7 @@ export class TourDayJob {
   if(storyResult)this.story=storyResult.state;
   const result=storyResult?{...storyResult,state:storyResult.state.tour}:move==='crew'?crewBatch(this.state):applyTourMove(this.state,move);
   this.state=result.state;this.message=result.message;this.selected=null;this.saveCurrent();
-  if(result.ok){this.audio.play(move==='crew'||move.kind!=='advance'?'place':'click');if(prior!==this.state.phase){this.audio.stopVoice();this.say();if(this.state.phase==='headliner-prep')this.focus('wing');else if(this.state.phase==='headliner-ready')this.focus('stage');else if(this.state.phase==='minor-arrival')this.focus('yard');}}
+  if(result.ok){const seen=!this.reduced&&move!=='crew'&&(move.kind==='case'||move.kind==='repair'||move.kind==='rig');if(!seen)this.audio.play(move==='crew'?'place':'click');if(prior!==this.state.phase){this.audio.stopVoice();this.say();if(this.state.phase==='headliner-prep')this.focus('wing');else if(this.state.phase==='headliner-ready')this.focus('stage');else if(this.state.phase==='minor-arrival')this.focus('yard');}}
   else this.audio.play('invalid');
   if(result.ok&&move!=='crew'&&move.kind==='advance'&&(prior==='minor-dispatch'||prior==='tour-dispatch')&&this.van){
    this.busy=true;this.render();await this.driveVehicle(this.van,false);if(!this.active)return;
@@ -231,7 +237,7 @@ export class TourDayJob {
  }
  private async reveal(item:CreativeItem,building:boolean){
   const n=partsFor(item).length;if(this.reduced||n<2){this.models.setInstalled(item.key,building?n:0);return;}
-  const start=performance.now(),duration=Math.min(4200,Math.max(350,n*18));
+  const start=performance.now(),duration=Math.min(4200,Math.max(350,n*18));this.sound.build(kitFamilyOf(partsFor(item)[0]?.id??item.assetId),n,duration/1000,.05,.6);
   await new Promise<void>(resolve=>{const tick=()=>{if(!this.active){resolve();return;}const fraction=Math.min(1,(performance.now()-start)/duration);this.models.setInstalled(item.key,building?Math.ceil(n*fraction):Math.floor(n*(1-fraction)));this.dirty=true;if(fraction===1)resolve();else requestAnimationFrame(tick);};tick();});
  }
  private async sync(){
@@ -256,26 +262,31 @@ export class TourDayJob {
   await this.syncVehicle();if(!this.active)return;this.syncTransfer();
   await this.syncFault();if(!this.active)return;
   const live=this.state.phase==='minor-live'||this.state.phase==='headliner-live';
-  if(live!==this.live){this.live=live;this.options.onShow(live);if(live){this.focus('wide');this.control.target.copy(v(0,2,-8));this.camera.position.copy(v(21,19,28));this.control.update();this.dirty=true;this.models.show({...this.venueDraft,items:desired,running:true});}else this.models.stopShow();}
+  if(live!==this.live){this.live=live;this.options.onShow(live);this.placeBed();if(live)this.sound.cheer();if(live){this.focus('wide');this.control.target.copy(v(0,2,-8));this.camera.position.copy(v(21,19,28));this.control.update();this.dirty=true;this.models.show({...this.venueDraft,items:desired,running:true});}else this.models.stopShow();}
   this.dirty=true;
  }
  private async driveVehicle(rig:VehicleRig,arriving:boolean){
   if(this.reduced||!this.active){rig.root.position.z=arriving?YARD_Z:YARD_EXIT_Z;rig.root.visible=arriving;rig.setDoorOpenness(arriving?1:0,true);return;}
   // The last truck pulls away past Jim while he sees it off.
   this.focus(!arriving&&this.state.phase==='complete'?'brief':'yard');this.vehicleMoving=true;rig.root.visible=true;rig.setDoorOpenness(0,arriving);
-  const started=performance.now(),doorDelay=arriving?0:900,travel=1600;
+  this.engine?.stop(false);const engine=this.engine=new MachineSound(this.audio,this.vehicleId==='artic44'?ARTIC_TRUCK:RIGID_TRUCK,.8),pace=new SpeedReader();engine.start(!arriving);if(!arriving)this.sound.hit('kit.barn_doors',.8);
+  const started=performance.now(),doorDelay=arriving?0:900,travel=1600,gap=YARD_EXIT_Z-YARD_Z;let was=started;
   rig.root.position.z=arriving?YARD_EXIT_Z:YARD_Z;
   await new Promise<void>(resolve=>{const tick=()=>{
    if(!this.active||rig!==this.van){resolve();return;}
    const f=Math.max(0,Math.min(1,(performance.now()-started-doorDelay)/travel)),e=f*f*(3-2*f);
-   rig.root.position.z=arriving?YARD_EXIT_Z-(YARD_EXIT_Z-YARD_Z)*e:YARD_Z+(YARD_EXIT_Z-YARD_Z)*e;rig.setWheelSpin(f>0&&f<1?(arriving?-8:8):0);this.dirty=true;
+   rig.root.position.z=arriving?YARD_EXIT_Z-(YARD_EXIT_Z-YARD_Z)*e:YARD_Z+(YARD_EXIT_Z-YARD_Z)*e;rig.setWheelSpin(f>0&&f<1?(arriving?-8:8):0);this.dirty=true;const now=performance.now(),dt=(now-was)/1000;was=now;
+   // Eased travel peaks at one and a half times its average speed. Trucks back in, so arriving is reverse.
+   engine.drive(dt,pace.read(dt,f>0&&f<1?(arriving?-1:1)*6*f*(1-f)*Math.abs(gap)/(travel/1000)*dt:0),1.5*Math.abs(gap)/(travel/1000));
    if(f>=1){resolve();return;}requestAnimationFrame(tick);
   };tick();});
+  if(this.engine===engine){engine.stop(arriving&&this.active);this.engine=undefined;if(arriving&&this.active){this.sound.hit('machine.air_brake',.7);this.sound.after(.5,()=>this.sound.hit('kit.barn_doors',.7));}}
   this.vehicleMoving=false;if(this.active&&rig===this.van){rig.root.visible=arriving;if(arriving)rig.setDoorOpenness(1);this.dirty=true;}
  }
+ private vehicleId='';
  private async syncVehicle(){
   const a=activeAct(this.state),id=a.headline?'artic44':a.vehicle;
-  const fresh=this.vanId!==a.id||!this.van;
+  const fresh=this.vanId!==a.id||!this.van;this.vehicleId=id;
   if(fresh){
    if(this.van){this.van.root.removeFromParent();this.van.dispose();}
    this.packed.clear();const def=vehicleDef(id);
@@ -367,5 +378,5 @@ export class TourDayJob {
  }
  update(_dt:number){/* own renderer loop, compatible with app overlay */}
  getDebugState(){return {state:this.state,story:this.story,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
- destroy(){this.active=false;clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.active=false;this.engine?.stop(false);this.sound.dispose();clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
 }

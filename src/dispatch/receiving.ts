@@ -9,6 +9,7 @@ import {KIT_MODEL_URLS,KIT_COMPONENT_MODELS,KIT_COMPONENT_THUMBNAILS} from '../t
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {instantiateEquipment} from '../render/equipment-models';
 import {type AudioEngine} from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import '../rig-prep/rig-prep.css';
 const urls=KIT_MODEL_URLS as Record<string,string>;const direct=(id:string)=>urls[id]??FESTIVAL_MODEL_URLS[id];
@@ -17,7 +18,9 @@ function fit(model:T.Group,max:number){const b=new T.Box3().setFromObject(model)
 export class DeliveryReceiving{
  readonly root:HTMLElement;private view:HTMLElement;private actions:HTMLElement;private scene=new T.Scene();private renderer:T.WebGLRenderer;private camera=new T.OrthographicCamera(-1,1,1,-1,.01,70);
  private abort=new AbortController();private resizeObserver:ResizeObserver;private display=new T.Group();private incoming=new T.Group();private batches;private level;private busy=false;private moving:T.Group[]=[];private elapsed=0;private token=0;private checked:number;private loader=new GLTFLoader();private loaded=new Map<string,T.Group>();private done=false;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private receipt:DeliveryReceipt,private audio:AudioEngine,private exit:()=>void,private studio:(stock:Record<string,number>,name:string)=>void){
+  this.sound=new JobSound(audio);
   this.level=dispatchJob(receipt.jobId)!;this.batches=deliveryBatches(this.level);this.checked=receipt.checked;
   this.root=document.createElement('section');this.root.className='bc-shift rp-shift delivery-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / VENUE RECEIVING</small><h2></h2></div><button data-dr="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"><small>CHECK DELIVERED STOCK</small><strong data-dr-plan></strong><div style="margin-top:5px;color:#aac9e8;font-size:.76rem">CARRIER &nbsp; → &nbsp; EXPECTED KIT PREVIEW</div></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="delivery-count"></small><p data-testid="delivery-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
@@ -55,11 +58,12 @@ export class DeliveryReceiving{
  }
  private resize(){const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;const a=w/h,hh=Math.max(1.8,3.2/a);this.camera.position.set(3.1,5.6,7.5);this.camera.lookAt(0,.8,0);Object.assign(this.camera,{left:-hh*a,right:hh*a,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);}
  update(dt:number){
+  this.sound.loop('roll','kit.castors_smooth',this.receiving,{volume:.5});
   if(this.receiving){this.elapsed+=dt;const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?.09:.75,t=Math.min(1,this.elapsed/duration);for(const m of this.moving){const target=m.userData.target as T.Vector3;m.position.lerpVectors(new T.Vector3(-.9,.85,target.z),target,t*t*(3-2*t));}
-   if(t>=1){this.receiving=false;this.checked++;this.receipt={...this.receipt,checked:this.checked};writeDelivery(this.receipt);this.audio.play('click');this.root.dataset.checked=String(this.checked);window.setTimeout(()=>{if(!this.abort.signal.aborted)void this.next();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);}
+   if(t>=1){this.receiving=false;this.checked++;this.receipt={...this.receipt,checked:this.checked};writeDelivery(this.receipt);this.sound.land('flight_case',.65);this.root.dataset.checked=String(this.checked);window.setTimeout(()=>{if(!this.abort.signal.aborted)void this.next();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:280);}
   }
   this.renderer.render(this.scene,this.camera);
  }
  private receiving=false;
- destroy(){this.abort.abort();this.token++;this.resizeObserver.disconnect();this.display.clear();this.incoming.clear();this.moving=[];disposeSceneResources([this.scene,...this.loaded.values()]);this.loaded.clear();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.sound.dispose();this.abort.abort();this.token++;this.resizeObserver.disconnect();this.display.clear();this.incoming.clear();this.moving=[];disposeSceneResources([this.scene,...this.loaded.values()]);this.loaded.clear();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WIRELESS_PARTS,SOUNDCHECK_STEPS,wirelessPart } from '../truss/wireless-comms-kit';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import './soundcheck.css';
 type Family='rf'|'monitor'|'comms';
@@ -27,7 +28,9 @@ export class Soundcheck{
  private family=0;private checked=0;private index=0;private phase:Phase='issue';private warning='';
  private modelGroups:T.Group[]=[new T.Group(),new T.Group(),new T.Group()];private stock:T.Group[]=[];
  private ghost?:T.LineSegments;private move?:Move;private bars:T.Mesh[]=[];private elapsed=0;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
+  this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift wc-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Soundcheck &amp; Comms</h2></div><button data-wc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view wc-view"><div class="wc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="wc-count"></small><p data-testid="wc-message" aria-live="polite"></p></div><div class="wc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.wc-view')!;this.actions=this.root.querySelector('.wc-actions')!;this.plan=this.root.querySelector('.wc-plan')!;
@@ -69,7 +72,7 @@ export class Soundcheck{
   original.position.sub(new T.Vector3(centre.x,bounds.min.y,centre.z));const model=new T.Group();model.add(original);const factor=Math.min(1.55,.37/Math.max(size.x,size.y,size.z));model.scale.setScalar(factor);
   const to=this.target(),from=to.clone().add(new T.Vector3(0,.32,.39));model.position.copy(from);this.modelGroups[this.family].add(model);this.stock.push(model);this.warning='';this.audio.play('pickup');
   this.move={model,from,to,t:0,length:matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.75,done:()=>{
-   this.audio.play('rotate');this.index++;
+   this.sound.land('flight_case',.4);this.index++;
    if(this.index===SOUNDCHECK_STEPS.length||this.step().family!==step.family){this.phase='check';this.clearGhost();if(this.family===0)this.audio.requestVoice(['gaffer.power.check'],{force:true});}else this.prepare();
    this.refresh();
   }};this.refresh();
@@ -112,6 +115,7 @@ export class Soundcheck{
   this.renderer.render(this.scene,this.camera);
  }
  destroy(){
+  this.sound.dispose();
   document.body.style.removeProperty('--wc-footer-h');this.abort.abort();this.observer.disconnect();this.clearGhost();
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();
   const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);}}});

@@ -28,7 +28,7 @@ test.describe('modes and progression through the UI', () => {
     // is covered separately, so clear the hint flag before checking three stars.
     await page.evaluate(() => { (window as any).__loadout.play.hints = 0; });
     await page.locator('#send-btn').click();
-    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
     await expect(page.locator('.result-stars .star-on')).toHaveCount(3);
     await expect(page.locator('#modal-root')).toContainText('Perfect target hit');
     expect((await debugState(page)).result.mode).toBe('perfect');
@@ -51,7 +51,7 @@ test.describe('modes and progression through the UI', () => {
     expect((await debugState(page)).playLevelId).toBe(`DAILY-${dateKey}`);
     await solveByHints(page);
     await page.locator('#send-btn').click();
-    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('loadout.save.v1') || '{}').daily);
     expect(stored[dateKey]).toBeTruthy();
     expect(stored[dateKey].stars).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ test.describe('modes and progression through the UI', () => {
     expect(state.play.queue).toHaveLength(3);
     expect(state.play.score).toBeGreaterThan(0);
     await page.locator('#send-btn').click();
-    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 10_000 });
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
     await expect(page.locator('#modal-root')).toContainText('Truck Tetris — shift over!');
     await expect(page.locator('#modal-root')).toContainText('ITEMS LOADED');
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem('loadout.save.v1') || '{}'));
@@ -106,11 +106,11 @@ test.describe('modes and progression through the UI', () => {
       await solveAllPending(page);
       await page.locator('#send-btn').click();
       if (stage < 2) {
-        await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'stage-complete', undefined, { timeout: 10_000 });
+        await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'stage-complete', undefined, { timeout: 45_000 });
         await page.locator('[data-action="festival-next"]').click();
         await page.waitForFunction((next) => (window as any).__loadout.getDebugState().festival?.index === next, stage + 1);
       } else {
-        await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 10_000 });
+        await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
       }
     }
     await expect(page.locator('#modal-root')).toContainText('Festival cleared!');

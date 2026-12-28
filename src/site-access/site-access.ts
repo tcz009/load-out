@@ -9,6 +9,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SITE_PARTS,SITE_PLAN} from '../truss/site-access-kit';
 import {KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import type {AudioEngine} from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import '../rig-prep/rig-prep.css';
 type P=[number,number,number];
@@ -18,7 +19,9 @@ const arrows=[{key:'forward',x:0,z:1,label:'↑ Drive'},{key:'back',x:0,z:-1,lab
 class IntroSiteAccess{
  readonly root:HTMLElement;private view:HTMLElement;private actions:HTMLElement;private renderer:T.WebGLRenderer;private scene=new T.Scene();private camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
  private observer:ResizeObserver;private abort=new AbortController();private placed:T.Group[]=[];private markers:T.Group=new T.Group();private cart:T.Group;private marker:T.Mesh;private index=0;private waypoint=0;private phase:'set'|'drive'|'ready'='set';private active:string|null=null;private message='';private motion?:{model:T.Group;from:T.Vector3;to:T.Vector3;t:number;done:()=>void};private front=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private more:()=>void){
+  this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift rp-shift sa-shift';
   this.root.innerHTML='<header class="bc-head sa-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Site Access Crew</h2></div><div class="sa-head-actions"><button data-sa="camera">Camera</button><button data-sa="shifts">Shifts</button><button data-sa="exit" aria-label="Back to Home">Back</button></div></header><div class="bc-view rp-view"><div class="rp-plan"><small>SITE ACCESS CREW</small><strong data-sa-plan></strong></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sa-count"></small><p data-testid="sa-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
@@ -58,7 +61,7 @@ class IntroSiteAccess{
  private move(model:T.Group,to:T.Vector3,done:()=>void){this.motion={model,from:model.position.clone(),to,t:0,done};this.refresh();}
  private place(){const p=SITE_PLAN[this.index];if(this.active!==p.id){this.message='Not that item. Check the plan and choose the correct kit.';this.audio.play('invalid');this.refresh();return;}
   const model=this.templates.get(p.id)!.clone(true);model.position.set(p.x,.9,p.z+.8);model.rotation.y=p.rot;this.scene.add(model);this.placed.push(model);this.message='';this.audio.play('pickup');const y=p.id==='site-fence-clamp'?.99:.045;
-  this.move(model,new T.Vector3(p.x,y,p.z),()=>{this.index++;this.active=null;this.audio.play('rotate');if(this.index===SITE_PLAN.length){this.phase='drive';this.cart.visible=true;}this.refresh();});
+  this.move(model,new T.Vector3(p.x,y,p.z),()=>{this.index++;this.active=null;if(p.id==='site-fence-clamp')this.sound.hit('kit.truss_pin',.6);else this.sound.land(/sign|cone/.test(p.id)?'rubber_ramp':'barrier',.65);if(this.index===SITE_PLAN.length){this.phase='drive';this.cart.visible=true;}this.refresh();});
  }
  private drive(key:string){const d=arrows.find(a=>a.key===key);if(!d)return;
   const target=route[this.waypoint];const old=this.cart.position;const next=old.clone().add(new T.Vector3(d.x*1.55,0,d.z*1.55));next.x=Math.max(-1.3,Math.min(1.3,next.x));next.z=Math.max(-7.2,Math.min(1.4,next.z));
@@ -79,8 +82,8 @@ class IntroSiteAccess{
  }
  private resize(){const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;const aspect=w/h,driving=this.phase==='drive',centerZ=driving?this.cart.position.z+1.1:-1.2,wide=driving?3.4:7.4,hh=Math.max(driving?3.3:6.15,wide/aspect);this.camera.position.set(this.front?0:driving?3.2:11,driving?6.1:11,centerZ+(driving?-9:15));this.camera.lookAt(0,.6,centerZ);Object.assign(this.camera,{left:-hh*aspect,right:hh*aspect,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);}
  private reset(){for(const m of this.placed)m.removeFromParent();this.placed=[];this.index=0;this.waypoint=0;this.cart.visible=false;this.cart.position.set(0,.04,-7.2);this.cart.rotation.y=0;this.phase='set';this.active=null;this.message='';this.refresh();}
- update(dt:number){if(this.motion){const m=this.motion;m.t+=dt;const t=Math.min(1,m.t/(this.reduced?.08:.65));m.model.position.lerpVectors(m.from,m.to,t*t*(3-2*t));if(t===1){this.motion=undefined;m.done();}else if(this.phase==='drive'){const z=this.cart.position.z+1.1;this.camera.position.z=z-9;this.camera.lookAt(0,.6,z);}}this.renderer.render(this.scene,this.camera);}
- destroy(){this.abort.abort();this.observer.disconnect();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)tex.add(t);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ update(dt:number){this.sound.loop('cart','machine.diesel_idle',this.phase==='drive',{volume:this.motion?.34:.12,rate:this.motion?1.1:.95,fadeIn:.2});if(this.motion){const m=this.motion;m.t+=dt;const t=Math.min(1,m.t/(this.reduced?.08:.65));m.model.position.lerpVectors(m.from,m.to,t*t*(3-2*t));if(t===1){this.motion=undefined;m.done();}else if(this.phase==='drive'){const z=this.cart.position.z+1.1;this.camera.position.z=z-9;this.camera.lookAt(0,.6,z);}}this.renderer.render(this.scene,this.camera);}
+ destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)tex.add(t);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 
 type ActiveShift=IntroSiteAccess|AccessRound|ChippyCrew|PhysicalAccessRound;

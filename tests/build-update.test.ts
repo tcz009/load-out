@@ -19,7 +19,7 @@ describe('guarded build acceptance',()=>{
 describe('waiting-worker single-client guard',()=>{
  const src=readFileSync('public/pwa-update-guard.js','utf8');
  function guard(windows:{id:string,url:string}[]){
-  let handler:any;const skipWaiting=vi.fn(async()=>{});const self={__LOADOUT_BUILD_IDENTITY__:next,registration:{scope:'https://example.test/game/'},clients:{matchAll:vi.fn(async()=>windows)},skipWaiting,addEventListener:(_type:string,cb:any)=>{handler=cb;}};
+  let handler:any;const skipWaiting=vi.fn(async()=>{});const self={__LOADOUT_BUILD_IDENTITY__:next,registration:{scope:'https://example.test/game/'},clients:{matchAll:vi.fn(async()=>windows)},skipWaiting,addEventListener:(type:string,cb:any)=>{if(type==='message')handler=cb;}};
   runInNewContext(src,{self,URL});
   async function message(data:object,source={id:'a'}){let promise:Promise<void>|undefined;let reply:any;const stopImmediatePropagation=vi.fn();handler({data,source,ports:[{postMessage:(x:any)=>{reply=x;}}],waitUntil:(p:Promise<void>)=>{promise=p;},stopImmediatePropagation});await promise;return {reply,stopImmediatePropagation};}
   return {skipWaiting,message};
@@ -27,6 +27,7 @@ describe('waiting-worker single-client guard',()=>{
  const a={id:'a',url:'https://example.test/game/'},b={id:'b',url:'https://example.test/game/#workshop'};
  it('reports compiled waiting worker identity and permits only exact single window acceptance',async()=>{const g=guard([a]);expect((await g.message({type:'LOADOUT_BUILD_IDENTITY'})).reply.identity).toEqual(next);expect((await g.message({type:'LOADOUT_ACCEPT_UPDATE',...next})).reply.accepted).toBe(true);expect(g.skipWaiting).toHaveBeenCalledOnce();});
  it('defers for any other in-scope window including uncontrolled; wrong build and unknown source denied',async()=>{const g=guard([a,b]);expect((await g.message({type:'LOADOUT_ACCEPT_UPDATE',...next})).reply.accepted).toBe(false);expect(g.skipWaiting).not.toHaveBeenCalled();const h=guard([a]);expect((await h.message({type:'LOADOUT_ACCEPT_UPDATE',...old})).reply.accepted).toBe(false);expect((await h.message({type:'LOADOUT_ACCEPT_UPDATE',...next},{id:'other'})).reply.accepted).toBe(false);expect(h.skipWaiting).not.toHaveBeenCalled();});
+ it('looks after the page at once on a first install, and never on an update',()=>{for(const active of [null,{}]){const on:Record<string,any>={},claim=vi.fn(async()=>{});runInNewContext(src,{URL,self:{registration:{scope:'https://example.test/game/',active},clients:{claim},addEventListener:(type:string,cb:any)=>{on[type]=cb;}}});on.install({});on.activate({waitUntil:()=>{}});expect(claim).toHaveBeenCalledTimes(active?0:1);}});
  it('blocks default Workbox SKIP_WAITING message, so only guarded protocol activates',async()=>{const g=guard([a,b]);const x=await g.message({type:'SKIP_WAITING'});expect(x.stopImmediatePropagation).toHaveBeenCalledOnce();expect(g.skipWaiting).not.toHaveBeenCalled();});
 });
 describe('static release configuration',()=>{

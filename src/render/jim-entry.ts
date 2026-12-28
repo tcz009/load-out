@@ -3,13 +3,14 @@ import {walkPath,type WalkEnd} from './jim-walk';
 export type EntryMark={x:number;z:number;scale:number};
 export type EntryRoute={start:WalkEnd;end:WalkEnd;path:ReturnType<typeof walkPath>};
 /** This first native entrance is deliberately scoped to the open warehouse
- * apron: the actual warehouse scene rack props are behind z=-1.5, and all
- * positive-z ground between x=0 and 22 is the unobstructed painted apron.
+ * apron: the nearest rack stands from x=10 with its front face at z=-1.25, and
+ * the ground in front of it between x=0 and 22 is clear.
  * The truck's actual visible mesh envelope (including doors) still overrides
  * the static apron bounds; the radius encloses Jim's independent arm sweep. */
+const RACK_FRONT=-1.2;
 export function warehouseEntryClear(p:{x:number;z:number},hull:THREE.Box3,scale:number):boolean{
  const r=1.95*scale+.04;
- if(p.x-r<0||p.x+r>22||p.z-r<-.05||p.z+r>18)return false;
+ if(p.x-r<0||p.x+r>22||p.z-r<RACK_FRONT||p.z+r>18)return false;
  const dx=Math.max(0,p.x-hull.max.x,hull.min.x-p.x),dz=Math.max(0,p.z-hull.max.z,hull.min.z-p.z);
  return Math.hypot(dx,dz)>=r;
 }

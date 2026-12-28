@@ -5,7 +5,7 @@ test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen'
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.emulateMedia({reducedMotion:'reduce'});
  await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'normal'});a.stopVoice();});await openWorkshopJob(page,'open-truss-master');await expect.poll(()=>page.evaluate(()=>!(window as any).__loadout.audio.getVoiceState().busy),{timeout:15000}).toBe(true);
- await page.getByTestId('truss-room-gala').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.room.gala');await expect(page.getByTestId('truss-gaffer')).toContainText('Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.');
+ await page.getByTestId('truss-room-gala').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.room.gala');await expect(page.locator('.audio-subtitle-layer[data-visible=true]')).toContainText('Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.');
  const state=()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState());
  const count=()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length);
  const point=async(x:number,z:number,y=0)=>page.evaluate(({x,z,y})=>{

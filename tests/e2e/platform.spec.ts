@@ -1,7 +1,7 @@
 import { EQUIPMENT } from '../../src/game/equipment';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { boot, debugState, startFirstLevel } from './helpers';
+import { jimOnHisMark, boot, debugState, startFirstLevel } from './helpers';
 
 test.describe('platform, accessibility and offline', () => {
   test('portrait game becomes a usable side-dock layout in landscape', async ({ page }) => {
@@ -244,12 +244,19 @@ test.describe('platform, accessibility and offline', () => {
       return { drawn, handY: hand ? hand.matrixWorld.elements[13] : 0, at: root.position.toArray(), kits };
     });
     await expect.poll(async () => (await jim()).drawn.length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await jimOnHisMark(page);
     const start = await jim();
     expect(start.drawn.every((name) => name.startsWith('Jim_'))).toBe(true);
     expect(start.kits).toEqual([]);
     await expect.poll(async () => (await jim()).handY, { timeout: 15_000 }).toBeLessThan(0.4);
-    await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave', 2));
-    await expect.poll(async () => (await jim()).handY, { timeout: 5_000 }).toBeGreaterThan(1);
+    // Watched on every drawn frame: a slow machine can draw the whole wave between two outside checks.
+    await page.evaluate(() => {
+      const rig = (window as any).__loadout.scene.gafferRig, hand = rig.root.getObjectByName('handR');
+      (window as any).__wave = 0;
+      const look = () => { (window as any).__wave = Math.max((window as any).__wave, hand.matrixWorld.elements[13]); requestAnimationFrame(look); };
+      look(); rig.react('wave', 2);
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__wave), { timeout: 15_000 }).toBeGreaterThan(1);
     expect((await jim()).at).toEqual(start.at);
     await page.evaluate(() => {
       const app = (window as any).__loadout;
@@ -260,10 +267,19 @@ test.describe('platform, accessibility and offline', () => {
     await expect.poll(async () => (await jim()).kits).toEqual(expect.arrayContaining(['vest:#ff5fa2', 'hat:#ffd52d']));
   });
 
-  test('a blocked Jim download never brings back a different-looking Jim', async ({ page }) => {
-    await page.route(/jim-v3-mobile-[^/]+\.glb/, (route) => route.abort());
-    await startFirstLevel(page);
-    await page.waitForTimeout(1500);
-    expect(await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.children.filter((part: any) => part.visible).length)).toBe(0);
+  test.describe('without the offline copy', () => {
+    // The game's own offline store would answer for him and the block would block nothing.
+    test.use({ serviceWorkers: 'block' });
+    test('a blocked Jim download never brings back a different-looking Jim', async ({ page }) => {
+      await page.route(/jim-v3-mobile-[^/]+\.glb/, (route) => route.abort());
+      await startFirstLevel(page);
+      await page.waitForTimeout(1500);
+      // No Jim yet means no body at all, never the plain timing parts behind him.
+      expect(await page.evaluate(() => {
+        const drawn: string[] = [];
+        (window as any).__loadout.scene.gafferRig.root.traverseVisible((part: any) => { if (part.isMesh || part.isSprite) drawn.push(part.name); });
+        return drawn;
+      })).toEqual([]);
+    });
   });
 });

@@ -40,7 +40,8 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
         pending = true;
         // The caption strip slides in from the side for about 200 ms. Sample the
         // first stable real frame, not its intermediate slide-in geometry.
-        window.setTimeout(() => {
+        // A slow machine can take longer than the 200 ms, so ask the animation.
+        window.setTimeout(() => void Promise.allSettled(speech.getAnimations().map((a) => a.finished)).then(() => {
         pending = false;
         if (!speech.isConnected || !visible(speech)) return;
         const subtitle = find('.audio-subtitle-layer');
@@ -62,7 +63,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
           hydraulics: rect(find('.ff-hydraulics')),
         };
         observer.disconnect();
-        }, 450);
+        }), 450);
       };
       const observer = new MutationObserver(read);
       observer.observe(document.body, { childList: true, subtree: true, attributes: true });
@@ -81,11 +82,13 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     expect(prompt).not.toBeNull();
     expect(dock).not.toBeNull();
     expect(radio.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-    expect(radio.y + radio.height).toBeLessThanOrEqual(canvas.y + 1);
+    // Upright, the caption has its own strip above the yard; sideways the yard fills the screen under it.
+    if (height > width) expect(radio.y + radio.height).toBeLessThanOrEqual(canvas.y + 1);
+    else expect(canvas.height).toBeGreaterThanOrEqual(height - 1);
     expect(radio.y + radio.height).toBeLessThanOrEqual(controls.y);
     expect(radio.x).toBeGreaterThanOrEqual(0);
     expect(radio.x + radio.width).toBeLessThanOrEqual(width);
-    expect(prompt.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
+    if (height > width) expect(prompt.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
     expect(prompt.y + prompt.height).toBeLessThanOrEqual(dock.y);
     if (width > height) {
       expect(secondary).not.toBeNull();

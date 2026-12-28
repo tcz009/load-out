@@ -1,5 +1,6 @@
 import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
+import {leverValue,placeStick,showLever} from '../plant/drive-controls';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
@@ -213,6 +214,8 @@ export class ForkliftFrenzy {
   private keys = new Set<string>();
   private held = new Set<string>();
   private heldPointers=new Map<number,{action:string;target:HTMLElement}>();
+  /** The spring-back lift lever: whose thumb is on it, and how far it is pushed. */
+  private lever = { id: null as number | null, value: 0 };
   private joystick = { x: 0, y: 0, steer:0,throttle:0, originX:0,originY:0, pointer: null as number | null };
   private driveButtons=false;
   private heldKeyboard=new Map<string,string>();
@@ -499,6 +502,7 @@ export class ForkliftFrenzy {
     this.held.clear();for(const {target} of this.heldPointers.values())target.classList.remove('is-held');this.heldPointers.clear();
     this.ui.querySelectorAll('.is-held').forEach(el=>el.classList.remove('is-held'));
     this.joystick.x=0;this.joystick.y=0;this.joystick.steer=0;this.joystick.throttle=0;this.joystick.pointer=null;
+    this.pullLever(null);
     this.lookPointer = null;this.lookTouches.clear();
     for(const {pointer,target} of captures)try{if(target.hasPointerCapture(pointer))target.releasePointerCapture(pointer);}catch{}
     Object.assign(this.input,{x:0,y:0,throttle:0,steer:0,lift:0,tilt:0,shift:0});
@@ -577,6 +581,11 @@ export class ForkliftFrenzy {
     const target = (event.target as Element | null)?.closest<HTMLElement>('[data-ff-hold]');
     if (target) {
       event.preventDefault();
+      if (target.closest('.pt-lift')) {
+        if (this.lever.id !== null) return;
+        this.lever.id=event.pointerId;try{target.setPointerCapture(event.pointerId);}catch{/* global release still stops motion */}
+        this.pullLever(event.clientY);return;
+      }
       this.held.add(target.dataset.ffHold ?? '');
       target.classList.add('is-held');
       try {
@@ -587,15 +596,31 @@ export class ForkliftFrenzy {
       this.heldPointers.set(event.pointerId,{action:target.dataset.ffHold??'',target});
       return;
     }
-    const stick = (event.target as Element | null)?.closest<HTMLElement>('.ff-stick');
-    if (stick && this.joystick.pointer === null) {
-      event.preventDefault();
-      this.joystick.pointer = event.pointerId;
-      this.joystick.originX=event.clientX;this.joystick.originY=event.clientY;
-      try{stick.setPointerCapture(event.pointerId);}catch{/* global release still stops motion */}
-      this.updateJoystick(event);
-    }
+    const under = event.target as Element | null;
+    // The strip round the stick belongs to it too; there is no dead ground for a thumb.
+    const stick = under?.closest<HTMLElement>('.ff-stick') ?? (under?.closest('.ff-drive-zone') && !under.closest('button') ? this.nearStick(event) : null);
+    if (stick && this.joystick.pointer === null) this.takeStick(stick,event);
   };
+
+  private takeStick(stick:HTMLElement,event:PointerEvent):void{
+    event.preventDefault();
+    this.joystick.pointer = event.pointerId;
+    this.joystick.originX=event.clientX;this.joystick.originY=event.clientY;
+    if(event.pointerType==='touch')placeStick(stick,event.clientX,event.clientY,{left:0,right:innerWidth,top:0,bottom:innerHeight});
+    try{stick.setPointerCapture(event.pointerId);}catch{/* global release still stops motion */}
+    this.updateJoystick(event);
+  }
+  /** A thumb that lands just off the stick still means the stick. */
+  private nearStick(event:PointerEvent):HTMLElement|null{
+    const stick=this.ui.querySelector<HTMLElement>('.ff-stick');if(!stick||stick.hidden||event.pointerType!=='touch'||this.joystick.pointer!==null)return null;
+    const r=stick.getBoundingClientRect(),reach=56;return event.clientX<r.right+reach&&event.clientX>r.left-reach&&event.clientY>r.top-reach&&event.clientY<r.bottom+reach?stick:null;
+  }
+  /** `null` lets go: the lever springs back to the middle. */
+  private pullLever(y:number|null):void{
+    const el=this.ui.querySelector<HTMLElement>('.pt-lift');if(y===null||!el)this.lever={id:null,value:0};
+    else{const r=el.getBoundingClientRect();this.lever.value=leverValue(y,r.top,r.height);}
+    if(el)showLever(el,this.lever.value,this.lever.id!==null);
+  }
 
   private onPointerMove = (event: PointerEvent): void => {
     if(this.lookTouches.has(event.pointerId)){
@@ -609,6 +634,7 @@ export class ForkliftFrenzy {
       event.preventDefault();
       return;
     }
+    if (event.pointerId === this.lever.id) { this.pullLever(event.clientY); return; }
     if (event.pointerId !== this.joystick.pointer) return;
     this.updateJoystick(event);
   };
@@ -616,6 +642,7 @@ export class ForkliftFrenzy {
   private onCanvasPointerDown = (event: PointerEvent): void => {
     if (this.mode !== 'play' || this.finishing || this.manualPause || this.paused) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const stick=this.nearStick(event);if(stick){this.takeStick(stick,event);return;}
     if (this.cameraMode === 'cab' || this.cameraMode === 'forks') return;
     if(this.lookPointer!==null){if(event.pointerType==='touch'&&this.lookTouches.size<2){event.preventDefault();this.lookTouches.set(event.pointerId,{x:event.clientX,y:event.clientY});try{this.canvas.setPointerCapture(event.pointerId);}catch{/* optional */}}return;}
     event.preventDefault();
@@ -687,7 +714,8 @@ export class ForkliftFrenzy {
     if(!stick||!knob)return;
     const travel=Math.max(8,(stick.clientWidth-knob.clientWidth)/2-5);
     knob.style.transform=`translate(calc(-50% + ${this.joystick.x*travel}px),calc(-50% + ${this.joystick.y*travel}px))`;
-    stick.classList.toggle('is-driving',this.joystick.pointer!==null);
+    stick.classList.toggle('is-driving',this.joystick.pointer!==null);if(this.joystick.pointer===null)stick.style.translate='';
+    stick.style.setProperty('--push',Math.min(1,Math.hypot(this.joystick.x,this.joystick.y)).toFixed(2));stick.style.setProperty('--way',`${Math.atan2(this.joystick.x,-this.joystick.y).toFixed(3)}rad`);
   }
 
   private updateDriveUi():void{
@@ -705,6 +733,7 @@ export class ForkliftFrenzy {
     if((event.type==='pointercancel'||event.type==='lostpointercapture')&&(event.pointerId===this.joystick.pointer||this.heldPointers.has(event.pointerId))){this.clearInputs();return;}
     const control=this.heldPointers.get(event.pointerId);if(control){this.heldPointers.delete(event.pointerId);if(![...this.heldPointers.values()].some(v=>v.action===control.action)&&![...this.heldKeyboard.values()].includes(control.action)){this.held.delete(control.action);control.target.classList.remove('is-held');}}
     if(this.lookTouches.has(event.pointerId))this.lookTouches.delete(event.pointerId);if(event.pointerId===this.lookPointer){const other=this.lookTouches.entries().next().value;if(other){this.lookPointer=other[0];this.lookLast={...other[1]};}else this.lookPointer=null;}else if(this.lookTouches.size===1){const other=this.lookTouches.values().next().value;if(other)this.lookLast={...other};}
+    if (event.pointerId === this.lever.id) this.pullLever(null);
     if (event.pointerId === this.joystick.pointer) {
       this.joystick.pointer = null;
       this.joystick.x = 0;
@@ -752,7 +781,7 @@ export class ForkliftFrenzy {
         <details class="ff-how">
           <summary>HOW TO DRIVE LIKE A PRO</summary>
           <p><b>Drive:</b> left thumb joystick: touch anywhere and drag up/down to drive, left/right to steer together. Small movement means slow travel. Alternatively tap BUTTONS for hold-to-drive arrows, or use WASD / arrows. The rear wheels steer — swing wide and take it easy.</p>
-          <p><b>Forks:</b> hold LIFT ▲ / ▼. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
+          <p><b>Forks:</b> push the LIFT lever up or down with your right thumb: a little for slow, all the way for full speed, let go to stop. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
           <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
           <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer. Tap FREE CAM, drag to look, pinch or use + / − to zoom; tap VIEW to return to FOLLOW. FORK VIEW gives a close-up of your forks. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · M free camera · P pause · B assist.</p>
@@ -1099,10 +1128,10 @@ export class ForkliftFrenzy {
           <div class="ff-direction-buttons" role="group" aria-label="Hold direction buttons" hidden><span class="ff-dpad-state" data-ff-drive-state>STOPPED</span><button data-ff-hold="drive-forward" aria-label="Hold forward">▲</button><button data-ff-hold="steer-left" aria-label="Hold steer left">◀</button><button data-ff-hold="drive-reverse" aria-label="Hold reverse">▼</button><button data-ff-hold="steer-right" aria-label="Hold steer right">▶</button></div>
           <div class="ff-drive-tools"><button class="ff-icon-btn ff-creep" data-ff="creep" id="ff-creep" aria-label="Creep speed" aria-pressed="false">PRECISION<small>OFF</small></button><button class="ff-icon-btn" data-ff="drive-controls" aria-label="Switch stick or direction buttons" aria-pressed="false">BUTTONS</button></div>
         </div>
-        <div class="ff-hydraulics" role="group" aria-label="Separate mast controls"><strong class="ff-mast-title">MAST</strong>
-          <div class="ff-hold-row"><span>LIFT</span><button data-ff-hold="lift-down" aria-label="Lower forks">▼</button><button data-ff-hold="lift-up" aria-label="Raise forks">▲</button></div>
+        <div class="ff-hydraulics" role="group" aria-label="Separate mast controls"><div class="ff-rockers">
           <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀</button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶</button></div>
-          <div class="ff-hold-row"><span>SIDE</span><button data-ff-hold="shift-left" aria-label="Side shift left">←</button><button data-ff-hold="shift-right" aria-label="Side shift right">→</button></div>
+          <div class="ff-hold-row"><span>SIDE SHIFT</span><button data-ff-hold="shift-left" aria-label="Side shift left">←</button><button data-ff-hold="shift-right" aria-label="Side shift right">→</button></div></div>
+          <div class="pt-mast pt-lift" role="group" aria-label="Fork lift lever. Slide up to raise, down to lower; further is faster"><button data-ff-hold="lift-up" aria-label="Raise forks">▲<small>LIFT</small></button><button data-ff-hold="lift-down" aria-label="Lower forks">▼<small>LOWER</small></button><b class="pt-lever-knob" aria-hidden="true"></b></div>
         </div>
       </section>
       <div class="ff-secondary">
@@ -1218,7 +1247,7 @@ export class ForkliftFrenzy {
     const steer=(keys.has('d')||keys.has('arrowright')||hold('steer-right')?1:0)-(keys.has('a')||keys.has('arrowleft')||hold('steer-left')?1:0);
     this.input.throttle=THREE.MathUtils.clamp(forward+this.joystick.throttle,-1,1);
     this.input.steer=THREE.MathUtils.clamp(steer+this.joystick.steer,-1,1);
-    this.input.lift = (hold('lift-up') || keys.has('r') ? 1 : 0) - (hold('lift-down') || keys.has('f') ? 1 : 0);
+    this.input.lift = THREE.MathUtils.clamp((hold('lift-up') || keys.has('r') ? 1 : 0) - (hold('lift-down') || keys.has('f') ? 1 : 0) + this.lever.value, -1, 1);
     this.input.tilt = (hold('tilt-forward') || keys.has('g') ? 1 : 0) - (hold('tilt-back') || keys.has('t') ? 1 : 0);
     this.input.shift = (hold('shift-right') || keys.has('c') ? 1 : 0) - (hold('shift-left') || keys.has('z') ? 1 : 0);
   }

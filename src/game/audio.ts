@@ -4,6 +4,7 @@ import shiftVoiceCuesJson from './audio-data/shift-voice-cues.json';
 import priorityVoiceCuesJson from './audio-data/priority-voice-cues.json';
 import operationsVoiceCuesJson from './audio-data/operations-voice-cues.json';
 import reactionVoiceCuesJson from './audio-data/reaction-voice-cues.json';
+import pyroVoiceCuesJson from './audio-data/pyro-voice-cues.json';
 import soundsJson from './audio-data/sounds.json';
 import tracksJson from './audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
@@ -128,7 +129,9 @@ export const SHIFT_GAFFER_CUES: readonly GafferCue[] = shiftVoiceCuesJson as unk
 export const PRIORITY_GAFFER_CUES: readonly GafferCue[] = priorityVoiceCuesJson as unknown as GafferCue[];
 export const OPERATIONS_GAFFER_CUES: readonly GafferCue[] = operationsVoiceCuesJson as unknown as GafferCue[];
 export const REACTION_GAFFER_CUES: readonly GafferCue[] = reactionVoiceCuesJson as unknown as GafferCue[];
-export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES, ...SHIFT_GAFFER_CUES, ...PRIORITY_GAFFER_CUES, ...OPERATIONS_GAFFER_CUES, ...REACTION_GAFFER_CUES];
+/** Jim on the comms for the Pyro Crew: made-up game cues only. */
+export const PYRO_GAFFER_CUES: readonly GafferCue[] = pyroVoiceCuesJson as unknown as GafferCue[];
+export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES, ...SHIFT_GAFFER_CUES, ...PRIORITY_GAFFER_CUES, ...OPERATIONS_GAFFER_CUES, ...REACTION_GAFFER_CUES, ...PYRO_GAFFER_CUES];
 export const YARD_SOUNDS: readonly YardSoundRow[] = soundsJson as unknown as YardSoundRow[];
 export const MUSIC_TRACKS_PACK: readonly MusicTrackRow[] = tracksJson as unknown as MusicTrackRow[];
 
@@ -631,6 +634,8 @@ export class AudioEngine {
   // Voice state
   private speechListener: SpeechListener | null = null;
   private voiceAudio: HTMLAudioElement | null = null;
+  /** True once a real tap has touched the voice player, so Safari lets it start by itself later. */
+  private voiceReady = false;
   private voiceCleanup: (() => void) | null = null;
   // Voice is routed through WebAudio when available: element -> voiceGain (voiceVolume)
   // -> analyser (pass-through tap) -> masterGain -> highpass -> limiter -> destination.
@@ -659,6 +664,7 @@ export class AudioEngine {
   private voiceCounters: VoiceCounters = { deliveries: 0, ended: 0, interrupted: 0, errors: 0, fallbacks: 0, auditions: 0 };
 
   // Yard state
+  private ambienceHeld = false;
   private desiredAmbience: { id: string; options: AmbienceOptions } | null = null;
   private synthLoopFallbacks = new Set<YardFallbackLoop>();
 
@@ -869,7 +875,7 @@ export class AudioEngine {
   private onResumed(): void {
     if (this.hiddenForVisibility || this.disposed || !this.ctx) return;
     if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
-    if (this.desiredAmbience) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
+    if (this.desiredAmbience && !this.ambienceHeld) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
   /** Call from a real user gesture. Safe to call repeatedly; creates the single AudioContext once. */
@@ -964,6 +970,7 @@ export class AudioEngine {
       this.musicLoadStarted = true;
       void this.selectMusic();
     }
+    this.readyVoice();
     const resumed = await this.attemptResume('gesture');
     if (resumed) this.onResumed();
   }
@@ -1068,6 +1075,7 @@ export class AudioEngine {
     if (this.voiceAudio) {
       const audio = this.voiceAudio;
       this.voiceAudio = null;
+      this.voiceReady = false;
       try {
         audio.pause();
         audio.removeAttribute('src');
@@ -1744,6 +1752,26 @@ export class AudioEngine {
     osc.stop(t + 0.1);
   }
 
+  /** A whoosh for the stage flames, on the effects bus. */
+  flameBurst(seconds: number): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, t);
+    filter.frequency.exponentialRampToValueAtTime(260, t + seconds);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.5, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    src.connect(filter).connect(g).connect(this.sfxGain);
+    src.start(t);
+    src.stop(t + seconds + 0.02);
+  }
+
   private hat(t: number, volume: number, open = false): void {
     if (!this.ctx || !this.synthGain || !this.noiseBuffer) return;
     const src = this.ctx.createBufferSource();
@@ -1813,6 +1841,11 @@ export class AudioEngine {
     if (active) this.speechHolders.add('legacy');
     else this.speechHolders.delete('legacy');
     this.applyGains();
+  }
+
+  /** True while anyone is talking, so a job can keep its loud contacts under Jim. */
+  get speaking(): boolean {
+    return this.speechHolders.size > 0;
   }
 
   // -------------------------------------------------------------------------
@@ -2089,6 +2122,22 @@ export class AudioEngine {
     this.voiceAudio = audio;
     this.attachVoiceGraph(audio);
     return audio;
+  }
+
+  /**
+   * Safari refuses to start a player that no tap has ever touched. Jim's lines
+   * come seconds after the last tap, once he has walked in, so each tap readies
+   * the one voice player until a tap that counts has done it. load() is enough
+   * and makes no sound. A finger going down does not count there; lifting does.
+   */
+  private readyVoice(): void {
+    if (this.voiceReady || this.voicePlaying) return;
+    try {
+      this.ensureVoiceAudio().load();
+      this.voiceReady = (globalThis as { navigator?: Navigator }).navigator?.userActivation?.isActive === true;
+    } catch {
+      // No audio element here: voice lines already fall back to captions.
+    }
   }
 
   /** Raw linear RMS (0..1) of the analyser window, or null when unavailable. */
@@ -2749,6 +2798,7 @@ export class AudioEngine {
    */
   setAmbience(id: string | null, options: AmbienceOptions = {}): void {
     if (this.disposed) return;
+    this.ambienceHeld = false;
     if (id === null) {
       this.desiredAmbience = null;
       this.yard.setAmbience(null, options);
@@ -2758,6 +2808,14 @@ export class AudioEngine {
     this.desiredAmbience = row ? { id: row.id, options: { ...options } } : null;
     if (!this.ctx || this.hiddenForVisibility) return;
     this.yard.setAmbience(row ? row.id : id, options);
+  }
+
+  /** Pause the place bed without forgetting it; false brings the same bed back. */
+  holdAmbience(on: boolean): void {
+    if (this.disposed || this.ambienceHeld === on) return;
+    this.ambienceHeld = on;
+    if (on) this.yard.setAmbience(null, { fade: 0.3 });
+    else if (this.desiredAmbience && this.ctx && !this.hiddenForVisibility) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
   /** Stop all yard loops, one-shots and ambience; releases decoded buffers unless `release:false`. */

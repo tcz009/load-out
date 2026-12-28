@@ -17,6 +17,10 @@ test('Home, workshops, LED subpage and all menu destinations stay ordered and fi
  for(const group of WORKSHOP_GROUPS){
   await page.locator('#screen-workshop [data-group="'+group.id+'"]').click();
   for(const job of group.jobs)await expect(page.locator('#screen-workshop [data-action="'+job.action+'"]')).toBeVisible();
+  // Every picture on a job card loads; a missing one would leave a blank square.
+  await page.locator('#screen-workshop .workshop-job-card').last().scrollIntoViewIfNeeded();
+  await page.locator('#screen-workshop .workshop-job-art img').evaluateAll(images=>images.forEach(img=>{(img as HTMLImageElement).loading='eager';}));
+  await expect.poll(()=>page.locator('#screen-workshop .workshop-job-art img').evaluateAll(images=>images.filter(img=>!(img as HTMLImageElement).complete||!(img as HTMLImageElement).naturalWidth).map(img=>(img as HTMLImageElement).src))).toEqual([]);
   if(group.id==='production'){
    await expect(page.locator('#screen-workshop [data-action=open-led-menu]')).toHaveCount(1);
    await expect(page.locator('#screen-workshop [data-action=open-led-ground-stack]')).toHaveCount(0);

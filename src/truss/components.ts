@@ -864,7 +864,7 @@ for(const [i,p] of PIT_VARIANT_KIT.entries()) COMPONENT_LIST.push({
 });
 for(const [i,p] of PROLIGHT_KIT.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.detail+' Original visual game stock; not operating guidance.',
- category:'dressing',shape:'handover-display',variant:'prolight-effects',paletteGroup:['mirror-ball','confetti','co2-plume'].includes(p.variant)?'showkit':'lighting',
+ category:'dressing',shape:'handover-display',variant:'prolight-effects',paletteGroup:['mirror-ball','confetti','co2-plume','flame-unit','extinguisher'].includes(p.variant)?'showkit':'lighting',
  paletteOrder:1170+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['prolight-effects','catalogue-only']
 });
 for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({

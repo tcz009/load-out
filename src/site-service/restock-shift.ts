@@ -11,7 +11,7 @@ import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {RESTOCK_MODEL_URLS as ART} from './restock-assets';
 import {addBox} from '../forklift/forklift-rigs';
-import {thumbAxes} from '../forklift/drive-input';
+import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
 import type {AudioEngine} from '../game/audio';
 import {SupportCompletionRun} from './support-completions';
 import {RestockHints,restockRearView} from './restock-advice';
@@ -32,6 +32,8 @@ const SLOTS=['Slot_Pallet_11','Slot_Pallet_12','Slot_Pallet_09','Slot_Pallet_10'
 const STORED=RESTOCK_STORAGE;
 const idleInput:ForkInput={throttle:0,steer:0,lift:0};
 const poses=(i:number)=>{const slot=STORES.truck.slots.find(s=>s.id===SLOTS[i])!;return {x:-slot.at[0],y:slot.at[1],z:TRUCK_Z-slot.at[2],yaw:Math.PI*1.5};};
+/** The shared pad, with this job's own names on Creep and Horn. Guidance is not offered here. */
+const PAD=DRIVE_PAD.replace('data-pt="creep"','data-rs="creep"').replace('data-pt="horn"','data-rs="horn"').replace(/<button[^>]*data-pt="assist".*?<\/button>/,'');
 export const RESTOCK_GOAL=4;
 /** Real native F25 drives the same shared movement, lift, tilt and side-shift
  * as Pit Team. The stock ledger changes only when the corresponding contact
@@ -69,7 +71,7 @@ export class RestockShift{
  private time=0;
  private readonly hints=new RestockHints();
  private lastPublish=0;
- private thumb={id:-1,x:0,y:0,steer:0,throttle:0};
+ private controls!:DriveControls;
  private creep=false;
  private dead=false;
  private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;
@@ -80,7 +82,7 @@ export class RestockShift{
  private failed=false;
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private fork:ManualForklift,private truck:T.Group,pop:T.Group,private jack:T.Group,private bar:T.Group,private container:T.Group,private onComplete:()=>void,owner:PhysicalOwner){
   this.root=document.createElement('section');this.root.className='bc-shift restock-shift';
-  this.root.innerHTML='<div class="rs-scene"></div><header class="rs-head"><button type="button" data-rs="exit">‹ Workshop</button><div><small>SITE CREW · RESTOCK</small><h2>Fizzy Pop Run</h2></div><button type="button" data-rs="view" aria-label="Cycle camera">VIEW</button></header><div class="rs-status"><p class="rs-step"></p><p class="rs-stock" aria-live="polite"></p><p class="rs-note"></p><p class="rs-crew-board" aria-label="Named crew task board"><span data-rs-crew="cold"></span><span data-rs-crew="fork"></span><span data-rs-crew="bar"></span></p></div><div class="rs-panel"><button type="button" data-rs="action"></button><div class="rs-controls" hidden><div class="rs-stick" role="group" aria-label="Drive and steer. Drag or WASD."><i>▲</i><i>▼</i><i>◀</i><i>▶</i><b></b></div><div class="rs-mid"><p class="rs-gauge"></p><button type="button" data-rs="creep" aria-pressed="false">CREEP E</button><button type="button" data-rs="horn">HORN H</button></div><div class="rs-levers">'+[['tilt-back','◀','TILT T'],['tilt-forward','▶','TILT G'],['shift-left','←','SHIFT Z'],['shift-right','→','SHIFT C'],['up','▲','LIFT R'],['down','▼','LOWER F']].map(([act,txt,label])=>'<button type="button" data-rs-hold="'+act+'" aria-label="'+label+'">'+txt+'<small>'+label+'</small></button>').join('')+'</div></div></div>';
+  this.root.innerHTML='<div class="rs-scene"></div><header class="rs-head"><button type="button" data-rs="exit">‹ Workshop</button><div><small>SITE CREW · RESTOCK</small><h2>Fizzy Pop Run</h2></div><button type="button" data-rs="view" aria-label="Cycle camera">VIEW</button></header><div class="rs-status"><p class="rs-step"></p><p class="rs-stock" aria-live="polite"></p><p class="rs-note"></p><p class="rs-crew-board" aria-label="Named crew task board"><span data-rs-crew="cold"></span><span data-rs-crew="fork"></span><span data-rs-crew="bar"></span></p></div><div class="rs-panel"><button type="button" data-rs="action"></button></div>'+PAD;
   this.truckDoors=['Door-1','Door1'].map(n=>this.require(truck,n));this.lift=this.require(truck,'TailLift');this.hinge=this.require(truck,'LiftHinge');this.curtain=this.require(truck,'Strip_Curtain');truck.traverse(o=>{if(o.name.startsWith('Wheel_'))this.wheels.push(o);});
   this.room=newRoom({stores:{truck:{kind:'truck',doors:'driving',away:true}},bays:STORED.map((_,i)=>'bar-'+(i+1)),bars:{bar:{room:{pop:RESTOCK_GOAL*GOODS.pop.max}}}});
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
@@ -118,7 +120,7 @@ export class RestockShift{
  /** Thin adapter to the same shared physical board used by Car Park. The
   * Stockroom reducer remains authoritative and F25 input remains manual. */
  private failManagement(note:string):false{
-  this.failed=true;this.tween=null;this.keys.clear();this.held.clear();this.thumb.id=-1;this.thumb.steer=this.thumb.throttle=0;this.stopLoop();this.fork.stop(false);
+  this.failed=true;this.tween=null;this.controls.clear();this.stopLoop();this.fork.stop(false);
   // No checkpoint/resume in this shift. On a structural refusal don't invent a
   // dropped pallet, shut door or completed task to recover. Exit and restart.
   this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.note=note+' · Return to Workshop to restart.';this.publish();return false;
@@ -189,7 +191,7 @@ export class RestockShift{
    if(!transferred||!this.finishPackage(RESTOCK_SUPPLIER_TASK,restockHandoverReady(this.room,this.stageIndex,RESTOCK_GOAL,this.motion.carrying))||!this.crewBoard.allComplete){if(!this.failed)this.failManagement('The crew handover is not complete.');return;}
    this.completionRun.finish(this.onComplete);
   }
-  this.phase=p;this.note=note;this.hints.clear();if(!keep){this.keys.clear();this.held.clear();this.thumb.id=-1;this.thumb.steer=this.thumb.throttle=0;}this.publish();
+  this.phase=p;this.note=note;this.hints.clear();if(!keep){this.controls.clear();}this.publish();
  }
  private action(){
   if(this.tween||this.failed)return;
@@ -279,25 +281,14 @@ export class RestockShift{
  }
  private readInput():ForkInput{
   if(!this.canDrive)return idleInput;
-  const a=(k:string)=>this.keys.has(k),b=(v:string)=>[...this.held.values()].includes(v);
-  return {throttle:Number(a('w')||a('arrowup'))-Number(a('s')||a('arrowdown'))||this.thumb.throttle,steer:Number(a('d')||a('arrowright'))-Number(a('a')||a('arrowleft'))||this.thumb.steer,lift:Number(a('r')||b('up'))-Number(a('f')||b('down')),tilt:Number(a('t')||b('tilt-back'))-Number(a('g')||b('tilt-forward')),shift:Number(a('z')||b('shift-left'))-Number(a('c')||b('shift-right')),creep:this.creep};
+  return {...this.controls.read(),creep:this.creep};
  }
- private cycleView(){const views:RestockView[]=['chase','forks','cab','rear','top'];this.view=views[(views.indexOf(this.view)+1)%views.length];this.publish();}
+ private cycleView(){const views:RestockView[]=['chase','forks','cab','rear','top'];this.view=views[(views.indexOf(this.view)+1)%views.length];this.controls.resetLook();this.publish();}
  private bind(){
   const {signal}=this.abort;
   this.root.addEventListener('click',e=>{const act=(e.target as HTMLElement).closest<HTMLElement>('[data-rs]')?.dataset.rs;switch(act){case 'exit':this.exit();break;case 'action':this.action();break;case 'view':this.cycleView();break;case 'creep':this.creep=!this.creep;this.publish();break;case 'horn':this.fork.horn();break;}},{signal});
-  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','r','f','t','g','z','c','e','v','h','escape'].includes(k))return;e.preventDefault();if(e.repeat)return;if(k==='escape')this.exit();else if(k==='v')this.cycleView();else if(k==='e'){this.creep=!this.creep;this.publish();}else if(k==='h')this.fork.horn();else this.keys.add(k);},{signal});
-  window.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()),{signal});
-  const clear=()=>{this.keys.clear();this.held.clear();this.thumb.id=-1;this.thumb.steer=this.thumb.throttle=0;this.q('.rs-stick b').style.transform='translate(-50%,-50%)';};
-  window.addEventListener('blur',clear,{signal});document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();},{signal});
-  for(const button of this.root.querySelectorAll<HTMLElement>('[data-rs-hold]')){
-   button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);this.held.set(e.pointerId,button.dataset.rsHold!);},{signal});
-   for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>this.held.delete((e as PointerEvent).pointerId),{signal});
-  }
-  const stick=this.q('.rs-stick');
-  stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);this.thumb={id:e.pointerId,x:e.clientX,y:e.clientY,steer:0,throttle:0};},{signal});
-  stick.addEventListener('pointermove',e=>{if(e.pointerId!==this.thumb.id)return;const a=thumbAxes(e.clientX-this.thumb.x,e.clientY-this.thumb.y,stick.clientWidth*.38);this.thumb.steer=a.steer;this.thumb.throttle=a.throttle;this.q('.rs-stick b').style.transform='translate(calc(-50% + '+(a.x*34)+'px),calc(-50% + '+(a.y*34)+'px))';},{signal});
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,e=>{if((e as PointerEvent).pointerId===this.thumb.id){this.thumb.id=-1;this.thumb.steer=this.thumb.throttle=0;this.q('.rs-stick b').style.transform='translate(-50%,-50%)';}},{signal});
+  this.controls=new DriveControls(this.root,this.q('.rs-scene'),this.renderer.domElement,signal,{driving:()=>this.canDrive,manual:()=>{},escape:()=>this.exit(),leaving:()=>{},
+   press:act=>{if(act==='view')this.cycleView();else if(act==='creep'){this.creep=!this.creep;this.publish();}else if(act==='horn')this.fork.horn();}});
  }
  private resize(){const el=this.q('.rs-scene'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  /** Forks against the pallet that is waiting to be picked up. */
@@ -312,7 +303,7 @@ export class RestockShift{
   Object.assign(this.root.dataset,{boardOwner:board.owner.runId,boardEvent:board.owner.eventId,boardClaims:JSON.stringify(board.claims),boardOperations:String(board.operations),crewBoard:JSON.stringify(board.tasks),boardFailed:String(this.failed)});
   const button=this.q<HTMLButtonElement>('[data-rs="action"]'),labels:Partial<Record<Phase,string>>={arrival:'Receive refrigerated rigid',ready:'Unload pallet '+(this.stageIndex+1)+' of 4',complete:'Back to Workshop'};
   button.hidden=this.failed||!labels[this.phase];button.textContent=labels[this.phase]??'';
-  this.q('.rs-controls').hidden=!this.canDrive;this.q('.rs-gauge').textContent=Math.round(Math.abs(p.speed)*3.6)+' km/h · '+p.fork.toFixed(2)+' m · '+this.view.toUpperCase();
+  this.q('.pt-drive').hidden=!this.canDrive;const gauge=driveGauge(p,this.motion.trimmed,false),gaugeEl=this.q('.pt-gauge');if(gaugeEl.dataset.read!==gauge){gaugeEl.dataset.read=gauge;gaugeEl.innerHTML=gauge;}
   this.q('[data-rs="creep"]').setAttribute('aria-pressed',String(this.creep));
   this.q('[data-rs="view"]').textContent=this.view.toUpperCase()+' VIEW';
   Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),palletX:String(this.cargo?.x??''),palletY:String(this.cargo?.y??''),palletZ:String(this.cargo?.z??''),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),tweenProgress:String(this.tween?this.tween.time/this.tween.duration:0),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
@@ -349,7 +340,7 @@ export class RestockShift{
    if(this.view==='rear'){this.fork.setOperatorVisible(true);const c=restockRearView(p,this.camera.aspect);this.camera.position.copy(c.eye);this.camera.lookAt(c.target);this.camera.fov=c.fov;}
    else{
     const portrait=this.camera.aspect<.85;
-    const c=this.fork.view(this.view,p,{yaw:0,pitch:0,zoom:1},this.carryView,portrait?1.35:1);
+    const c=this.fork.view(this.view,p,this.controls.look,this.carryView,portrait?1.35:1);
     if(portrait&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){
      // Lean past the wheel in cab view. Frame the pocket mouths rather
      // than the far tips, which disappear inside the pallet at full entry.
