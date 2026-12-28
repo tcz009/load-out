@@ -49,6 +49,9 @@ const OFF = 0.07, TWISTED = 0.5;
 /** How far he can sink and fold to reach the floor. */
 const SINK = 0.46, FOLD = 1.4;
 /** Share of a bow taken by the hips, the small of the back and the chest. */
+const ALONG = new THREE.Vector3();
+/** How far over: at least what the job asks. Leaning back against a load holds until the hands need more. */
+const bow = (need: number, bend: number): number => (need > 0 ? Math.max(bend, need * FOLD) : bend);
 const BOW = [0.42, 0.26, 0.32] as const;
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
 const HANG = 0.17, TURN_IN = 0.8;
@@ -172,7 +175,7 @@ export class CrewSkin {
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * SINK) - this.sink) * k; this.fold += (Math.max(pose.bend, need * FOLD) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.sink += (Math.max(pose.low, need * SINK) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
     this.hang(1 - ease(this.grip)); this.glance(dt, stride);
@@ -258,7 +261,7 @@ export class CrewSkin {
   private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
   /** How far short his hands would be if he went this low. */
   private short(hands: readonly THREE.Vector3[], need: number, low: number, bend: number): number {
-    const sink = Math.max(low, need * SINK), fold = Math.max(bend, need * FOLD); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
+    const sink = Math.max(low, need * SINK), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
     this.trunk.forEach((part, i) => { turn += fold * BOW[i]; y += Math.cos(turn) * part; z += Math.sin(turn) * part; });
     let far = 0; for (const h of hands) far = Math.max(far, Math.hypot(Math.max(0, Math.abs(h.x) - this.wide), h.y - y, h.z - z) - this.armLength - 0.04);
     return far;
@@ -285,7 +288,10 @@ export class CrewSkin {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
-    arm.curl(weight * (Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x) > 0.3 ? 0.35 : 0.75)); // round something narrow, flat against something wide
+    // Both hands round the sides of one load: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
+    const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
+    fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
+    arm.curl(weight * lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round)); // round something narrow, flat against something wide
     arm.hold(hand, handFrame(thumb, fingers), weight);
   }
 

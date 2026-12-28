@@ -34,7 +34,7 @@ export class ChairHall{
  get player(){return this.teams[this.on][0];}private get mates(){return this.teams[this.on].slice(1);}
  private sun=new T.DirectionalLight(0xfff1da,1);private hemi=new T.HemisphereLight(0xe8eefa,0x6b665d,1);private sky=new T.Color();private tubes:T.InstancedMesh;private tubeMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
  private chairs:T.InstancedMesh;private looks:Look[]=[];private bits=new Map<LitterKind,T.InstancedMesh>();private flies:Fly[]=[];private near=new T.Group();private skin=paintedMaterial(.78,0);
- private movers=[0,1,2].map(()=>({at:new T.Group(),tip:new T.Group()}));private bin=new T.Group();private binTilt=new T.Group();private broom=new T.Group();private broomHead=new T.Group();private broomPole:T.Mesh;private sack:T.Mesh;private slide=new T.Group();private pulled=0;
+ private movers=[0,1,2].map(()=>({at:new T.Group(),tip:new T.Group(),wheels:[] as T.Object3D[],/** ground each wheel has covered */run:[0,0],was:{x:0,z:0,yaw:0}}));private bin=new T.Group();private binTilt=new T.Group();private broom=new T.Group();private broomHead=new T.Group();private broomPole:T.Mesh;private sack:T.Mesh;private slide=new T.Group();private pulled=0;
  private spots=new T.Group();private sets=new T.Group();private rows=new T.Group();private heap=new T.Group();private out=new T.Group();private bay=new T.Group();private dock:T.Group;private dockMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.9});
  private ring:T.Mesh;private frame=new T.Group();private frameMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.95,depthTest:false});private pips:T.InstancedMesh;private pipMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false});private lamp:T.Mesh;
  private crews=[makeMojoCrew('crew',2),makeMojoCrew('steward',1),makeMojoCrew('effects',2),makeMojoCrew('effects',1)];private gait=new CrewWalk();private work=0;private bank=[1,1,1];private made:{dispose():void}[]=[];
@@ -70,7 +70,7 @@ export class ChairHall{
   this.chairs=new T.InstancedMesh(geo,m0.material as T.Material,60);this.chairs.castShadow=this.chairs.receiveShadow=true;this.chairs.frustumCulled=false;this.chairs.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(this.chairs);
   for(const k of LITTER_KINDS){const i=new T.InstancedMesh(art.litter.shapes[k],art.litter.material,24);i.frustumCulled=false;i.castShadow=false;i.receiveShadow=true;i.count=0;i.instanceMatrix.setUsage(T.DynamicDrawUsage);this.bits.set(k,i);this.root.add(i);}
   // Each mover turns about its own axle as it is tipped.
-  for(const m of this.movers){const frame=art.mover.clone(true);frame.position.set(0,-MOVER.axle.y,-MOVER.axle.z);m.tip.add(frame);this.wear(m.tip);m.tip.position.set(0,MOVER.axle.y,MOVER.axle.z);m.at.add(m.tip);this.root.add(m.at);}
+  for(const m of this.movers){const frame=art.mover.clone(true);frame.position.set(0,-MOVER.axle.y,-MOVER.axle.z);m.wheels=['wheel-left','wheel-right'].map(n=>frame.getObjectByName(n)!);if(m.wheels.some(w=>!w))throw Error('The stack mover model has changed');m.tip.add(frame);this.wear(m.tip);m.tip.position.set(0,MOVER.axle.y,MOVER.axle.z);m.at.add(m.tip);this.root.add(m.at);}
   const wb=art.bin.clone(true);this.binTilt.add(wb);compactPlantProp(this.binTilt,false);this.wear(this.binTilt);for(const m of this.binTilt.children)m.position.set(0,-.1,.28);this.binTilt.position.set(0,.1,-.28);this.bin.add(this.binTilt);this.root.add(this.bin);
   const wood=new T.MeshStandardMaterial({color:0xc8a475,roughness:.8});this.broomPole=new T.Mesh(new T.CylinderGeometry(.016,.018,1,10),wood);addBox(this.broomHead,[BROOM*2-.1,.05,.1],[0,.115,0],'#d8a32c');addBox(this.broomHead,[BROOM*2-.14,.1,.12],[0,.05,0],'#4b3a2a',{rough:1});this.broom.add(this.broomPole,this.broomHead);this.wear(this.broom);this.root.add(this.broom);
   const bag=new T.SphereGeometry(.19,16,12),q=bag.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i),a=Math.atan2(q.getZ(i),q.getX(i)),k=y>.07?Math.max(.12,1-(y-.07)*6.4):1+.07*Math.sin(a*5+y*20);q.setXYZ(i,q.getX(i)*k,y*1.4-.24,q.getZ(i)*k*.85);}bag.computeVertexNormals();this.sack=new T.Mesh(bag,new T.MeshStandardMaterial({color:0x15181c,roughness:.36,metalness:.08}));this.sack.castShadow=true;this.root.add(this.sack);
@@ -151,6 +151,8 @@ export class ChairHall{
  pushers(j:ChairJob){return j.rigs.flatMap((r,i)=>{if(!j.pushes(r)||r.join<1)return [];const a=i?this.mates[i-1]:this.player,t=this.tilt(j,i),h=MOVER.handle;a.root.updateMatrixWorld(true);
   const want=[-1,1].map(s=>a.root.worldToLocal(this.onMover(r.cart,t,V(s*h.x,h.y,h.z)))),clear=(j.load(r)?.items??[]).reduce((n,{id})=>{const l=this.looks[id-1];return [[-.19,.8,-.3],[.19,.8,-.3],[0,.45,-.22],[-.268,0,-.278],[.268,0,-.278]].reduce((n,p)=>{const q=a.root.worldToLocal(V(p[0],p[1],p[2]).applyQuaternion(l.q).add(l.at));return Math.min(n,Math.hypot(q.x*.6,q.z));},n);},9);
   return [{who:i?'crew-'+(i-1):'you',gap:Math.max(...a.hands.map(g=>Math.min(...want.map(w=>w.distanceTo(g.position))))),arm:Math.max(...a.hands.map((g,k)=>a.shoulders[k].distanceTo(g.position))),clear}];});}
+ /** For the checks: how far each wheel of a mover has been turned, in metres of ground. */
+ rolled(i:number){return [...this.movers[i].run];}
  /** Where a chair is drawn at this moment. */
  seat(id:number){return this.looks[id-1]?.at;}
  // ---- rubbish
@@ -196,7 +198,9 @@ export class ChairHall{
  }
  /** One picture's worth of moving. */
  sync(dt:number,j:ChairJob,time:number,still:boolean,active:boolean){
-  const h=j.h;this.movers.forEach((m,i)=>{m.at.visible=i<=h.crew.length;if(!m.at.visible)return;const c=cartOf(h,CART_IDS[i]);m.at.position.set(c.x,0,c.z);m.at.rotation.y=c.yaw;m.tip.rotation.x=-this.tilt(j,i);});this.bin.position.set(h.bin.x,0,h.bin.z);this.bin.rotation.y=h.bin.yaw;const back=h.push==='bin'?-.34:0;this.binTilt.rotation.x+=(back-this.binTilt.rotation.x)*Math.min(1,dt*8);
+  const h=j.h;this.movers.forEach((m,i)=>{m.at.visible=i<=h.crew.length;if(!m.at.visible)return;const c=cartOf(h,CART_IDS[i]);m.at.position.set(c.x,0,c.z);m.at.rotation.y=c.yaw;const tilt=this.tilt(j,i);m.tip.rotation.x=-tilt;
+   // The wheels turn by the ground each one covers, and stand still while the frame tips.
+   const go=(c.x-m.was.x)*Math.sin(c.yaw)+(c.z-m.was.z)*Math.cos(c.yaw),spin=turned(c.yaw-m.was.yaw);if(Math.hypot(c.x-m.was.x,c.z-m.was.z)<.6)m.run.forEach((_,k)=>{m.run[k]+=go-(k?-1:1)*.217*spin;});m.was={x:c.x,z:c.z,yaw:c.yaw};m.wheels.forEach((w,k)=>{w.rotation.x=m.run[k]/MOVER.axle.y+tilt;});});this.bin.position.set(h.bin.x,0,h.bin.z);this.bin.rotation.y=h.bin.yaw;const back=h.push==='bin'?-.34:0;this.binTilt.rotation.x+=(back-this.binTilt.rotation.x)*Math.min(1,dt*8);
   this.pulled+=((h.open?1:this.offer==='curtain'?j.held*.6:0)-this.pulled)*Math.min(1,dt*7);this.slide.scale.z=1-.76*this.pulled;
   this.drawChairs(dt,j,time);this.people(dt,j,time);this.drawLitter(dt,j,time,still);
   // The broom: in hand it lies from the brush up to both hands, else against the wall.

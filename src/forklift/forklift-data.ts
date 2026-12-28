@@ -363,7 +363,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Stacking and load order',
   },
   {
-    id: 'FF003', number: 3, title: 'The Electric Dash', client: 'Shoreditch Design Week',
+    id: 'FF003', number: 3, title: 'The Electric Dash', client: 'Beards and Flat Whites Week',
     brief: 'A compact electric truck, a tight loading bay and a row of barriers to bring in.',
     environment: 'exhibition', forkliftId: 'compact-electric', unlockStars: 4,
     parTime: 170, balanceMin: 25,
@@ -371,7 +371,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Compact electric forklift',
   },
   {
-    id: 'FF004', number: 4, title: 'Truss Me, It’s Easy', client: 'Camden Roundhouse',
+    id: 'FF004', number: 4, title: 'Truss Me, It’s Easy', client: 'The Nearly Round House',
     brief: 'Aluminium truss and scaffold tubes. Long kit wants turning, light kit goes high.',
     environment: 'london_backstage', forkliftId: 'counterbalance', unlockStars: 7,
     parTime: 200, balanceMin: 25,
@@ -379,7 +379,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Long aluminium truss',
   },
   {
-    id: 'FF005', number: 5, title: 'Heavy Metal, Lovely', client: 'Hampshire County Show',
+    id: 'FF005', number: 5, title: 'Heavy Metal, Lovely', client: 'Prize Marrow County Show',
     brief: 'A heavy-duty forklift, chunky steel decks and a generous 7.5-tonne flatbed.',
     environment: 'equipment_yard', forkliftId: 'heavy-duty', unlockStars: 9,
     parTime: 230, balanceMin: 25,
@@ -387,7 +387,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Heavy-duty forklift',
   },
   {
-    id: 'FF006', number: 6, title: 'Rough Ground, Soft Hands', client: 'Latitude Festival',
+    id: 'FF006', number: 6, title: 'Rough Ground, Soft Hands', client: 'Wellies and Regrets Festival',
     brief: 'Grass underfoot and a big site to cross. Trackway panels, ballast and a generator.',
     environment: 'festival_field', forkliftId: 'rough-terrain', terrain:'field', unlockStars: 12,
     parTime: 260, balanceMin: 20,
@@ -403,7 +403,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Mixed load, five kinds of kit',
   },
   {
-    id: 'FF008', number: 8, title: 'Two Horses, One Matinee', client: 'Horse Guards Parade',
+    id: 'FF008', number: 8, title: 'Two Horses, One Matinee', client: 'The Long Face Horse Show',
     brief: 'Two flatbeds, two loads. Stack the barriers and keep the ballast low.',
     environment: 'stadium', forkliftId: 'rough-terrain', unlockStars: 18,
     parTime: 320, balanceMin: 15, timeLimit: 520,
@@ -414,7 +414,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Two trucks in one shift',
   },
   {
-    id: 'FF009', number: 9, title: 'Night Shift Crunch', client: 'O2 Arena',
+    id: 'FF009', number: 9, title: 'Night Shift Crunch', client: 'The Big Colander Arena',
     brief: 'Floodlights, an articulated 44-tonner and a proper mixed load. The clock is on you.',
     environment: 'night_floodlights', forkliftId: 'heavy-duty', unlockStars: 21,
     parTime: 340, balanceMin: 20, timeLimit: 560,
@@ -422,7 +422,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     newThing: 'Articulated 44T flatbed',
   },
   {
-    id: 'FF010', number: 10, title: 'The Step-Frame Showstopper', client: 'Royal Albert Hall',
+    id: 'FF010', number: 10, title: 'The Step-Frame Showstopper', client: 'Uncle Bert’s Hall',
     brief: 'The grand finale: long truss, heavy decks, cases and a step-frame trailer fit for the West End.',
     environment: 'festival_field', forkliftId: 'rough-terrain', terrain:'field', unlockStars: 25,
     parTime: 380, balanceMin: 20, timeLimit: 620,

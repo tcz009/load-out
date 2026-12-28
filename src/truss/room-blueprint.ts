@@ -1,3 +1,4 @@
+import {THEATRE_NAME} from './theatre-name';
 import {DRUMSHEDS_ROOMS,drumshedsDimensions} from './drumsheds-art';
 import {PROLIGHT_KIT} from './prolight-kit';
 import { PIT_VARIANT_KIT } from '../barrier/pit-variant-kit';
@@ -10,21 +11,21 @@ export const ROOM_PRESETS = [
   { id:'empty', label:'Empty function room', description:'A flexible blank room for your own corporate or hotel event.', grid:{width:28,depth:24,height:10}, aisle:false },
   { id:'warehouse-rave', label:'Old School Warehouse Rave', description:'Fictional 1990s warehouse venue. Build a period-inspired wall of sound and DJ booth.', grid:{width:40,depth:36,height:14}, aisle:false },
   { id:'modern-club', label:'Modern Industrial Club', description:'Original industrial dance venue with contemporary AV, touring PA and show effects.', grid:{width:48,depth:36,height:16}, aisle:false },
-  { id:'printworks-inspired', label:'Printworks · compact practice hall', description:'Legacy compact practice room; not the dimensions of the real building.', grid:{width:28,depth:48,height:20}, aisle:false },
-  { id:'drumsheds-inspired', label:'Drumsheds · industrial hall inspired', description:'Wide industrial hall with a large contemporary stage and LED banks. Fictional layout, not a venue survey.', grid:{width:48,depth:48,height:20}, aisle:false },
-  { id:'ministry-inspired', label:'Ministry of Sound · Box inspired', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Fictional layout, not a venue survey.', grid:{width:28,depth:28,height:14}, aisle:false },
-  { id:'koko-inspired', label:'KOKO · theatre inspired', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Fictional layout, not a venue survey.', grid:{width:32,depth:40,height:20}, aisle:false },
-  { id:'roller-express-inspired', label:'Future Myth · Roller Express 1993/94', description:'A period-inspired Edmonton rave tribute: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Fictional layout, not a reconstruction.', grid:{width:48,depth:40,height:14}, aisle:false },
-  { id:'roller-express-arena2-inspired', label:'Future Myth · Ancient Mystics room', description:'An intimate second room tribute with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Fictional layout, not a reconstruction.', grid:{width:32,depth:30,height:14}, aisle:false },
-  { id:'printworks-press-2022', label:'Printworks 2022 · Press Halls', description:'Pre-closure music-season Electronic Side: 80 × 13 m, 16.8 m tall. Long dancefloor, side mezzanines and overhead steel. Historical dimensions; rig and fixtures are editable artistic reconstruction.', grid:{width:26,depth:160,height:34}, aisle:false },
-  { id:'printworks-live-2022', label:'Printworks 2022 · Live Side', description:'Pre-closure music-season Live Side: 65 × 13 m, 16.8 m tall. Parallel press hall with its own editable event production. Historical dimensions, illustrative interior.', grid:{width:26,depth:130,height:34}, aisle:false },
-  { id:'printworks-inkwells-2022', label:'Printworks 2022 · Inkwells', description:'Basement beneath the Press Halls: 118 × 8.5 m, 2.7 m ceiling, concrete colonnades and ink pipework. Historical dimensions; exact column and production positions are illustrative.', grid:{width:17,depth:236,height:6}, aisle:false },
-  { id:'koko-theatre-2025', label:'KOKO · Camden Palace auditorium', description:'2025 restored-theatre interpretation. Curved two-tier balconies, ornate proscenium, raised house stage, editable LED/PA and show kit. Proportional game envelope, not a surveyed modern plan.', grid:{width:26,depth:48,height:24}, aisle:false },
-  { id:'bagleys-main-inspired', label:"Bagley's Studios · upstairs main", description:'1990s King’s Cross tribute: purple-painted exposed brick, timber roof structure and a wall of sound. Illustrative game dimensions and rig, not a surveyed layout.', grid:{width:48,depth:40,height:14}, aisle:false },
-  { id:'bagleys-gold-bar-inspired', label:"Bagley's Studios · Gold Bar", description:'Intimate foyer DJ room inspired by first-hand accounts, with amber-lit industrial brick arches. Illustrative game dimensions and rig, not a surveyed layout.', grid:{width:28,depth:24,height:9}, aisle:false },
+  { id:'printworks-inspired', label:'The Draughty Corridor · practice hall', description:'Compact practice room to learn in before the long halls. Fictional layout.', grid:{width:28,depth:48,height:20}, aisle:false },
+  { id:'drumsheds-inspired', label:'The Echo Barn · practice hall', description:'Wide industrial hall with a large contemporary stage and LED banks. Fictional layout.', grid:{width:48,depth:48,height:20}, aisle:false },
+  { id:'ministry-inspired', label:'The Say That Again · sound room', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Very loud. Fictional layout.', grid:{width:28,depth:28,height:14}, aisle:false },
+  { id:'koko-inspired', label:THEATRE_NAME+' · practice stage', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Fictional layout.', grid:{width:32,depth:40,height:20}, aisle:false },
+  { id:'roller-express-inspired', label:"Glowstick Gary's · Roller Express 1993/94", description:'Old-school rave: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Fictional layout.', grid:{width:48,depth:40,height:14}, aisle:false },
+  { id:'roller-express-arena2-inspired', label:"Glowstick Gary's · back room", description:'A smaller second room with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Fictional layout.', grid:{width:32,depth:30,height:14}, aisle:false },
+  { id:'printworks-press-2022', label:'The Draughty Corridor · big hall', description:'Very long, very tall hall. Long dancefloor, side mezzanines and overhead steel. Bring a coat. Fictional layout.', grid:{width:26,depth:160,height:34}, aisle:false },
+  { id:'printworks-live-2022', label:'The Draughty Corridor · side hall', description:'The big hall’s shorter neighbour, with its own show to build. Fictional layout.', grid:{width:26,depth:130,height:34}, aisle:false },
+  { id:'printworks-inkwells-2022', label:'The Draughty Corridor · basement', description:'Long, low basement with a 2.7 m ceiling, concrete columns and pipework. Mind your head. Fictional layout.', grid:{width:17,depth:236,height:6}, aisle:false },
+  { id:'koko-theatre-2025', label:THEATRE_NAME+' · auditorium', description:'Old London theatre. Curved two-tier balconies, ornate stage arch, raised house stage, editable LED/PA and show kit. Fictional layout.', grid:{width:26,depth:48,height:24}, aisle:false },
+  { id:'bagleys-main-inspired', label:'The Dusty Biscuit · upstairs', description:'Old-school club room: purple-painted brick, timber roof and a wall of sound. Fictional layout.', grid:{width:48,depth:40,height:14}, aisle:false },
+  { id:'bagleys-gold-bar-inspired', label:'The Dusty Biscuit · snug bar', description:'Small DJ room off the foyer, with amber-lit brick arches. Fictional layout.', grid:{width:28,depth:24,height:9}, aisle:false },
   ...DRUMSHEDS_ROOMS,
-  { id:'rocket-great-hall-inspired', label:'The Rocket · Holloway Road Great Hall', description:'1990s rave tribute in a Victorian vaulted proscenium hall. Historically inspired game layout, not a measured floor plan.', grid:{width:36,depth:44,height:16}, aisle:false },
-  { id:'rocket-classics-inspired', label:'The Rocket · 1994 Classics Arena inspired', description:'Separate classics room advertised in 1994; imagined compact lower-room vibe echoes the later Rocket bar. No claim of exact historic location or layout.', grid:{width:28,depth:30,height:8}, aisle:false },
+  { id:'rocket-great-hall-inspired', label:'The Wonky Floorboard · great hall', description:'Old-school rave in a tall vaulted hall with a proper stage arch. Fictional layout.', grid:{width:36,depth:44,height:16}, aisle:false },
+  { id:'rocket-classics-inspired', label:'The Wonky Floorboard · back room', description:'Small, low room playing the classics. Fictional layout.', grid:{width:28,depth:30,height:8}, aisle:false },
 ] as const;
 export type RoomPreset = typeof ROOM_PRESETS[number];
 const EFFECT_ROOM_KIT=PROLIGHT_KIT.map(p=>p.id);
@@ -43,7 +44,7 @@ export const CLUB_KIT=[
 export const isClubRoom=(room:RoomPreset|undefined)=>Boolean(room && !['conference','gala','empty'].includes(room.id));
 export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells'|'koko-theatre'|'bagleys-main'|'bagleys-gold';
 export const isDrumsheds=(room:RoomPreset|undefined):boolean=>Boolean(room&&drumshedsDimensions(room.id));
-export const roomDimensionsLabel=(r:RoomPreset)=>{const m=drumshedsDimensions(r.id);return m?m[0]+' × '+m[1]+' m · '+(r.id==='drumsheds-z'?'ceiling estimate 3.5 m':m[2]+' m high')+' · build grid '+r.grid.width/2+' × '+r.grid.depth/2+' m':r.grid.width/2+' × '+r.grid.depth/2+' m';};
+export const roomDimensionsLabel=(r:RoomPreset)=>{const m=drumshedsDimensions(r.id);return m?m[0]+' × '+m[1]+' m · '+(r.id==='drumsheds-z'?'3.5 m high':m[2]+' m high')+' · build grid '+r.grid.width/2+' × '+r.grid.depth/2+' m':r.grid.width/2+' × '+r.grid.depth/2+' m';};
 const clubProfiles:Partial<Record<RoomPreset['id'],ClubProfile>> = {
  'rocket-great-hall-inspired':'retro','rocket-classics-inspired':'retro',
  'drumsheds-x':'industrial','drumsheds-y':'industrial','drumsheds-z':'industrial',

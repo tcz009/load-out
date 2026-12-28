@@ -126,7 +126,7 @@ export class DrawingSchool {
      if(historic&&plan){
       const copy=plan.cloneNode(true) as SVGSVGElement;copy.removeAttribute('style');copy.removeAttribute('class');
       copy.setAttribute('width',String((d.grid.width+3)*25));copy.setAttribute('height',String((d.grid.depth+3)*25));
-      const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=d.name+' — historical dimensions, fictional event layout';copy.prepend(title);
+      const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=d.name+' — game dimensions, fictional event layout';copy.prepend(title);
       const style=document.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.ds-grid{fill:none}.ds-grid .minor{stroke:#c9d6e4;stroke-width:.035}.ds-grid .major{stroke:#9eb6cb;stroke-width:.07}';copy.prepend(style);
       this.h.download(d.id+'-drawing.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml');
      }else this.h.download(d.id+'-drawing.svg',drawingSheetSvg(d.pieces,d.name),'image/svg+xml');this.message='Drawing sheet exported. Open or print from a browser.';break;}

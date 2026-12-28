@@ -31,7 +31,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'shift.start': {
     status: 'triggered',
-    trigger: 'app.ts applyInitialGafferLine / startTetris — every non-tutorial shift opening (and tetris start)',
+    trigger: 'app.ts applyInitialGafferLine — every non-tutorial shift opening',
   },
   'placement.rotate': {
     status: 'triggered',

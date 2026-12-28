@@ -23,8 +23,9 @@ import { FLEET_BED_TOP } from '../forklift/flatbed-sizes';
  *   - Everything below the deck is re-mapped linearly into the 1.1 m gap
  *     between the road (GROUND_Y) and the deck floor (y = 0). Source ground
  *     lands on GROUND_Y, the deck stays at 0; only the chassis/suspension band
- *     is compressed. Wheel hubs are re-seated on the same map so they still
- *     spin around their true centre and their tyres are re-rounded in Z.
+ *     is compressed. Wheel hubs are re-seated on the same map; the wheels
+ *     themselves are never warped and hang on a node that cancels the uneven
+ *     scale, so they stay round at every angle (see mountWheels).
  *
  * Flatbed fit:
  *   - The physical deck top is scaled to cover the cargo grid footprint
@@ -232,9 +233,10 @@ function warpRestPose(glb: FleetGlb, warpSource: (point: THREE.Vector3) => void)
   root.updateMatrixWorld(true);
 
   const vertex = new THREE.Vector3();
+  const wheels = wheelMeshes(glb);
   root.traverse((node) => {
     const mesh = node as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || wheels.has(mesh)) return;
     const geometry = mesh.geometry;
     const attribute = geometry.getAttribute('position') as THREE.BufferAttribute;
     const oldMatrix = restMatrix.get(mesh)!;
@@ -261,30 +263,65 @@ function warpRestPose(glb: FleetGlb, warpSource: (point: THREE.Vector3) => void)
 }
 
 /**
- * Make each wheel circular in the Y/Z plane for the parked view: the anisotropic
- * fit stretches tyre width along Z. The local Z axis of a wheel mesh is its
- * rolling direction (the wheel node origin is the axle centre), so scaling the
- * geometry Z around its origin restores a round tyre without moving its hub.
+ * Sits above one wheel's steer node and cancels the uneven scale of everything
+ * over it. The fit stretches a lorry by different amounts along, across and up,
+ * and some jobs stretch it again. Correcting that inside the turning wheel only
+ * works in the parked pose, so it is done out here: what steers and what spins
+ * below this node only ever sees one equal scale, and stays round.
  */
-function roundWheelsZ(glb: FleetGlb): void {
+class WheelAxle extends THREE.Group {
+  /** Tyre size against the lorry's own height scale: keeps the tread on the road. */
+  size = 1;
+
+  override updateMatrix(): void {
+    const above = this.parent?.matrixWorld.elements;
+    if (above) {
+      const x = Math.hypot(above[0]!, above[1]!, above[2]!);
+      const y = Math.hypot(above[4]!, above[5]!, above[6]!);
+      const z = Math.hypot(above[8]!, above[9]!, above[10]!);
+      if (x > 0 && y > 0 && z > 0) this.scale.set(y / x, 1, y / z).multiplyScalar(this.size);
+    }
+    super.updateMatrix();
+  }
+
+  override copy(source: this, recursive?: boolean): this {
+    super.copy(source, recursive);
+    this.size = source.size;
+    return this;
+  }
+}
+
+/** Meshes that belong to a wheel. Their shape is never warped, only their hub is moved. */
+function wheelMeshes(glb: FleetGlb): Set<THREE.Object3D> {
+  const meshes = new Set<THREE.Object3D>();
+  for (const pair of glb.wheels) pair.wheel.traverse((node) => meshes.add(node));
+  return meshes;
+}
+
+/**
+ * Hang each wheel on a `WheelAxle`, sized so the tyre reaches from its fitted hub
+ * to the road. The tyre keeps the width the fit gave it: width is along the
+ * spin axis, so it cannot upset a turning wheel. `groundY` is in the same frame
+ * as the fitted root.
+ */
+function mountWheels(glb: FleetGlb, groundY: number): void {
   glb.root.updateMatrixWorld(true);
-  const bounds = new THREE.Box3();
+  const hub = new THREE.Vector3();
   for (const pair of glb.wheels) {
-    bounds.setFromObject(pair.wheel);
-    const yExtent = bounds.max.y - bounds.min.y;
-    const zExtent = bounds.max.z - bounds.min.z;
-    if (!(yExtent > 1e-4) || !(zExtent > 1e-4)) continue;
-    const factor = yExtent / zExtent;
-    if (Math.abs(factor - 1) <= 0.02) continue;
+    const steer = pair.steer!;
+    const axle = new WheelAxle();
+    axle.name = `Axle_${pair.tag}`;
+    axle.size = (steer.getWorldPosition(hub).y - groundY) / (glb.root.scale.y * pair.radius);
+    axle.position.copy(steer.position);
+    steer.parent!.add(axle);
+    axle.add(steer);
+    steer.position.set(0, 0, 0);
+    // rotate()/translate() reset named nodes to their rest pose.
+    glb.restPositions.set(steer.name, steer.position.clone());
+    const width = glb.root.scale.x / (glb.root.scale.y * axle.size);
     pair.wheel.traverse((node) => {
       const mesh = node as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const attribute = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < attribute.count; i += 1) attribute.setZ(i, attribute.getZ(i) * factor);
-      attribute.needsUpdate = true;
-      mesh.geometry.computeVertexNormals();
-      mesh.geometry.computeBoundingBox();
-      mesh.geometry.computeBoundingSphere();
+      if (mesh.isMesh) mesh.geometry.scale(width, 1, 1);
     });
   }
   glb.root.updateMatrixWorld(true);
@@ -330,7 +367,7 @@ export function fitCareerGlb(glb: FleetGlb, vehicle: VehicleDef): CareerFitPlan 
     if (point.y < deck.y) point.y = deck.y - (deck.y - point.y) * belowDeckK;
   });
   applyFitTransform(glb.root, transform);
-  roundWheelsZ(glb);
+  mountWheels(glb, FLEET_GROUND_Y);
   return {
     code,
     transform,
@@ -406,7 +443,7 @@ export function fitFlatbedGlb(glb: FleetGlb, spec: FlatbedSpec): FlatbedFitPlan 
     });
     applyFitTransform(glb.root, baseTransform);
   }
-  roundWheelsZ(glb);
+  mountWheels(glb, 0);
   let upperDeck: FlatbedFitPlan['upperDeck'] = null;
   if (isStep) {
     upperDeck = {

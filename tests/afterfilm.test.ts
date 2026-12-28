@@ -10,8 +10,8 @@ test('uses browser supported format with native extension and safe filenames',()
 });
 test('duration and text are bounded; title wraps long words safely',()=>{
  expect([undefined,1,30000,NaN].map(afterfilmDuration)).toEqual([10000,8000,12000,10000]);
- const result=wrapFilmTitle('Future Myth Roller Express',13,t=>t.length);
- expect(result).toEqual(['Future Myth','Roller Express'.slice(0,12)+'…']);
+ const result=wrapFilmTitle('Muddy Field Roller Express',13,t=>t.length);
+ expect(result).toEqual(['Muddy Field','Roller Express'.slice(0,12)+'…']);
  const long=wrapFilmTitle('Supercalifragilisticexpialidocious',8,t=>t.length);
  expect(long.length).toBe(2);expect(long.at(-1)).toMatch(/…$/);expect(long.every(s=>s.length<=8)).toBe(true);
 });

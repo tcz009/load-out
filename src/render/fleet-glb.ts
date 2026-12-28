@@ -114,6 +114,8 @@ export interface FleetWheelPair {
   steer: THREE.Object3D | null;
   wheel: THREE.Object3D;
   rear: boolean;
+  /** Tyre radius in the supplied model's own metres. */
+  radius: number;
 }
 
 /**
@@ -163,7 +165,9 @@ export class FleetGlb {
       if (!node.name.startsWith('Steer_')) continue;
       const tag = node.name.slice('Steer_'.length);
       const wheel = node.children.find((child) => child.name.startsWith('Wheel_')) ?? null;
-      if (wheel) this.wheels.push({ tag, steer: node, wheel, rear: /Back|_BL|_BR/.test(tag) });
+      if (!wheel) continue;
+      const tyre = new THREE.Box3().setFromObject(wheel);
+      this.wheels.push({ tag, steer: node, wheel, rear: /Back|_BL|_BR/.test(tag), radius: (tyre.max.y - tyre.min.y) / 2 });
     }
   }
 
@@ -176,6 +180,14 @@ export class FleetGlb {
     const rest = this.restQuaternions.get(name) ?? new THREE.Quaternion();
     const spin = new THREE.Quaternion().setFromAxisAngle(axis === 'x' ? new THREE.Vector3(1, 0, 0) : axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1), angle);
     node.quaternion.copy(rest).multiply(spin);
+  }
+
+  /**
+   * Turn every wheel as far as `metres` of road would, each by its own tyre
+   * size as drawn. Positive is forwards (cab first).
+   */
+  rollWheels(metres: number): void {
+    for (const pair of this.wheels) this.rotate(pair.wheel.name, 'x', metres / drawnTyreRadius(pair));
   }
 
   /** Offset a named node on one local axis relative to its supplied rest pose. */
@@ -246,6 +258,14 @@ export class FleetGlb {
     this.wheels.length = 0;
     this.paintMaterials.length = 0;
   }
+}
+
+/** Tyre radius in world metres, whatever scale the scene has put on the vehicle. */
+export function drawnTyreRadius(pair: FleetWheelPair): number {
+  const hub = pair.wheel.parent!;
+  hub.updateWorldMatrix(true, false);
+  const e = hub.matrixWorld.elements;
+  return pair.radius * Math.hypot(e[4]!, e[5]!, e[6]!);
 }
 
 let loader: GLTFLoader | null = null;

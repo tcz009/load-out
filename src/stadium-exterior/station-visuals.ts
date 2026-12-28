@@ -77,7 +77,7 @@ export class StationVisuals {
   for(const [tag,pad] of this.bayPads)pad.material.color.setHex(v==='arena'&&d.activeTag===tag?0x7ae7c0:0x4c997c);
   if(recovery)for(const [tag,pad] of this.yardPads)pad.material.color.setHex(v==='yard'&&tag===d.activeTag?0xffcb45:0x527e96);
   this.forklift.seat(true);this.forklift.sync(d.forklift.pose,dt,d.forklift.lie,road?d.followInput:input);
-  this.truck.root.position.set(d.truck.x,0,d.truck.z);this.truck.root.rotation.y=d.truck.heading;this.truck.setWheelRoll(d.truck.roll);
+  this.truck.root.position.set(d.truck.x,0,d.truck.z);this.truck.root.rotation.y=d.truck.heading;this.truck.setWheelTravel(d.truck.roll*.38);
   this.tailboard?.quaternion.slerpQuaternions(this.boardRest,this.boardDown,d.board);
   for(const [b,mesh] of this.racks){const p=d.racks[b];mesh.position.set(p.x,p.y,p.z);mesh.rotation.set(p.pitch??0,p.yaw,0,'YXZ');}
   this.syncSound(d,s,input,dt,canDrive);

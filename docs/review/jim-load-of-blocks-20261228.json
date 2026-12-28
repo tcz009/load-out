@@ -1,0 +1,26 @@
+{
+  "voice": "Jim - Cockney London",
+  "voiceId": "sQGQZsvZ9uPuxtTy1uNh",
+  "model": "eleven_v4",
+  "date": "2026-12-28",
+  "creditsUsed": 61,
+  "request": "Owner, 28 Dec 2026: record both Load of Blocks opening lines. One take each, volume raised 3 dB without re-encoding, no pitch or speed change. Not yet heard by the owner.",
+  "takes": [
+    {
+      "event": "gaffer.blocks.start",
+      "file": "gaffer.blocks.start.mp3",
+      "durationSec": 6.609,
+      "gainDb": 3,
+      "activeRmsDbfs": -20.18,
+      "peakDbfs": -3.65
+    },
+    {
+      "event": "gaffer.blocks.cheeky",
+      "file": "gaffer.blocks.cheeky.mp3",
+      "durationSec": 3.971,
+      "gainDb": 3,
+      "activeRmsDbfs": -19.02,
+      "peakDbfs": -3.79
+    }
+  ]
+}

@@ -54,5 +54,33 @@
         "seconds": 2.168
       }
     ]
+  },
+  {
+    "event": "gaffer.blocks.start",
+    "category": "crew",
+    "caption": "Load of Blocks: the kit keeps coming and the queue never stops. How far can you go?",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.blocks.start.mp3",
+        "seconds": 6.609
+      }
+    ]
+  },
+  {
+    "event": "gaffer.blocks.cheeky",
+    "category": "crew",
+    "caption": "Load of Blocks. No manifest, no mercy.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.blocks.cheeky.mp3",
+        "seconds": 3.971
+      }
+    ]
   }
 ]

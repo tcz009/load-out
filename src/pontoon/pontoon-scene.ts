@@ -137,7 +137,7 @@ export class PontoonScene{
  for(const beam of this.live.children.filter(o=>o.name==='pontoon-show-beam'))beam.position.z=(variant==='night-turnaround'?-1.6:1.6)+Number(beam.userData.offset);
  this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
  private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;this.lastFrame=now;this.orbit.update();let moving=false;
- if(this.departingAt){const t=Math.min(1,(performance.now()-this.departingAt)/2100),offset=-16*t*t;this.truck.position.z=-5+offset;this.truckRig?.setWheelRoll(-t*18);for(let i=0;i<N;i++){const g=this.pieces[i];g.position.copy(this.targets[i]);g.position.z+=offset;}if(t===1){this.departingAt=0;this.truck.visible=false;for(const g of this.pieces)g.visible=false;}this.dirty=true;moving=true;}
+ if(this.departingAt){const t=Math.min(1,(performance.now()-this.departingAt)/2100),offset=-16*t*t;this.truck.position.z=-5+offset;this.truckRig?.setWheelTravel(-offset);for(let i=0;i<N;i++){const g=this.pieces[i];g.position.copy(this.targets[i]);g.position.z+=offset;}if(t===1){this.departingAt=0;this.truck.visible=false;for(const g of this.pieces)g.visible=false;}this.dirty=true;moving=true;}
  else for(let i=0;i<N;i++){const g=this.pieces[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.002){g.position.lerp(target,.32);this.dirty=true;moving=true;}}
  if(moving)this.renderer.shadowMap.needsUpdate=true;if(this.state?.phase==='show'&&!this.reduced&&now-this.waterTick>125){this.waterTick=now;this.waterMaterial.uniforms.time.value=this.waterTick/1000;this.dirty=true;}if(this.dirty){
  const first=this.initialRender;if(first)performance.mark('pontoon:first-render:start');

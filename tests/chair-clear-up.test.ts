@@ -89,6 +89,15 @@ describe('chair clear-up',()=>{
   // Rows already going out, which used to come before the bin.
   const j=new ChairJob(newHall(SHIFTS[2]));while(j.h.stage!=='rows')j.wrapUp();const b=old('rows',h=>{Object.assign(h,JSON.parse(JSON.stringify(j.h)),{bin:{...BIN_HOME}});delete h.fallen;});expect(b.phase).toBe('work');expect(b.hall.bin).toEqual(BIN_OUT);const k=new ChairJob(b.hall);k.wrapUp();k.wrapUp();expect(k.done).toBe(true);
  });
+ it('a shift saved when stacks went on a flat trolley opens with every chair still there',()=>{
+  type H=ReturnType<typeof newHall>;const flat=(n:number,stage:string,build:(h:H)=>void)=>{const h=newHall(SHIFTS[n]);h.stage=stage as H['stage'];build(h);const o=JSON.parse(JSON.stringify(h));delete o.trolley.tilt;for(const c of o.crew){delete c.cart;delete c.push;}return readSave(JSON.stringify({...freshSave(SHIFTS[n].id,[3,3,0]),phase:'work',hall:o}));};
+  const stack=(h:H,slot:string,from:number)=>{const l=h.chairs.slice(from,from+8);l.forEach(c=>{c.at='stack';});h.stacks.push({slot,items:l.map(c=>({id:c.id,dx:0,dz:0}))});};
+  // Two stacks on the trolley: both keep their chairs, each on tape of its own.
+  const a=flat(0,'chairs',h=>{stack(h,'trolley-0',0);stack(h,'trolley-1',8);h.push='trolley';});expect(a.phase).toBe('work');expect(a.hall.push).toBe('');expect(a.hall.stacks.map(k=>k.items.length)).toEqual([8,8]);expect(new Set(a.hall.stacks.map(k=>k.slot)).size).toBe(2);
+  // Chairs away and the cleaners in: all of them are still away, ten high now.
+  const b=flat(1,'sweep',h=>{h.litter=[];for(let i=0;i<48;i+=8)stack(h,'bay-'+(i/8+1),i);h.open=true;});expect(b.phase).toBe('work');expect(b.hall.stage).toBe('sweep');expect(b.hall.stacks.reduce((n,k)=>n+k.items.length,0)).toBe(48);
+  for(const save of [a,b]){const j=new ChairJob(save.hall);for(let n=0;!j.done&&n<9;n++)j.wrapUp();expect(j.done).toBe(true);}
+ });
  it('the crew can always finish the step in hand, from anywhere in it',()=>{
   for(const shift of SHIFTS)for(const start of stagesOf(shift)){const h=newHall(shift),j=new ChairJob(h);while(h.stage!==start.id)j.wrapUp();j.wrapUp();const s=hallSolids(h,shift);expect(pedestrianClear(h.me,s)).toBe(true);for(const c of h.crew)expect(pedestrianClear(c,s)).toBe(true);expect(validHall(JSON.parse(JSON.stringify(h)))).toBe(true);if(start.id!=='lights')expect(h.stage).not.toBe(start.id);else expect(j.done).toBe(true);}
   // Half way through, with hands full and the mover loaded.

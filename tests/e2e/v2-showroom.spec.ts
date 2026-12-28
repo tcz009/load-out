@@ -40,7 +40,7 @@ test.describe('v2.1 Fleet Showroom', () => {
       model: 'F25',
       status: 'glb',
       assetId: 'model.forklift.counterbalance',
-      source: 'DeepSeek Fleet v1.1',
+      source: 'Fleet v1.1',
       reason: null,
     });
     expect(state.stats.triangles).toBe(4776); // supplied F25, not the procedural fallback
@@ -60,7 +60,7 @@ test.describe('v2.1 Fleet Showroom', () => {
     }, undefined, { timeout: 30_000 });
     state = await page.evaluate(() => (window as any).__loadout.showroom.getDebugState());
     expect(state.vehicleName).toContain('9');
-    expect(state.fleet).toMatchObject({ model: 'T9', assetId: 'model.forklift.telehandler', source: 'DeepSeek Fleet v1.1' });
+    expect(state.fleet).toMatchObject({ model: 'T9', assetId: 'model.forklift.telehandler', source: 'Fleet v1.1' });
     expect(state.stats.triangles).toBe(5192); // supplied T9
     expect(state.stats.assetKind).toBe('fleet-glb');
 
@@ -93,7 +93,7 @@ test.describe('v2.1 Fleet Showroom', () => {
     }, undefined, { timeout: 30_000 });
     const compared = await page.evaluate(() => (window as any).__loadout.showroom.getDebugState());
     expect(compared.fleet.model).toBe('T9');
-    expect(compared.compareFleet).toMatchObject({ model: 'T14', status: 'glb', assetId: 'model.telehandler.14m', source: 'DeepSeek Fleet v1.1' });
+    expect(compared.compareFleet).toMatchObject({ model: 'T14', status: 'glb', assetId: 'model.telehandler.14m', source: 'Fleet v1.1' });
     expect(compared.compareStats?.triangles).toBe(5444); // supplied T14
     expect(compared.compareSummary?.length ?? 0).toBe(14);
     const activeRow = compared.compareSummary.find((row: { label: string }) => row.label === 'Active model');
@@ -137,7 +137,7 @@ test.describe('v2.1 Fleet Showroom', () => {
       model: 'F25',
       status: 'fallback',
       assetId: 'model.forklift.counterbalance',
-      source: 'DeepSeek Fleet v1.1',
+      source: 'Fleet v1.1',
     });
     expect(state.fleet.reason).toMatch(/GLB unavailable/i);
     expect(state.stats.assetKind).toBe('procedural');

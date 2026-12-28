@@ -3,14 +3,14 @@ import {actorGeometries,type ActorGeometryName} from '../living-festival/actor-g
 import type {F25CabControls,GameLever} from './f25-cab-controls';
 import type {ForkPose} from './forklift-motion';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),UP=V(0,1,0);
-const UPPER=.29,FORE=.27;
+const UPPER=.29,FORE=.27;/** Radians the back goes over to look round a load. */const LEAN_OVER=.4;
 /** Genuine seated game operator using the existing crew geometry style. These
  * are animation joints/grips, not a reconstruction of real operating actions. */
 export class F25SeatedOperator{
  readonly root=new T.Group();private readonly torso=new T.Group();private readonly head=new T.Group();private readonly legs=new T.Group();
  private readonly geo=actorGeometries();private readonly mats=new Map<number,T.MeshStandardMaterial>();
  private readonly arms:{side:-1|1;upper:T.Mesh;fore:T.Mesh;hand:T.Mesh;shoulder:T.Vector3;elbow:T.Vector3}[]=[];
- private reach=0;private selected:GameLever|null=null;private right=V();private leverHand=V();private headYaw=0;private headPitch=0;
+ private reach=0;private selected:GameLever|null=null;private right=V();private leverHand=V();private headYaw=0;private headPitch=0;private aside=0;private asideTo=0;
  private readonly pelvis=V(0,1.15,-.15);
  /** `look` dresses them as another crew, bare headed; without it nothing changes. */
  constructor(private controls:Pick<F25CabControls,'active'|'wheelGrip'|'leverGrip'|'snapshot'>,look?:{shirt:number;sleeve:number}){
@@ -34,12 +34,15 @@ export class F25SeatedOperator{
   const out=V(arm.side*.32,-1,-.16);out.addScaledVector(dir,-out.dot(dir)).normalize();arm.elbow.copy(shoulder).addScaledVector(dir,along).addScaledVector(out,bend);
   this.span(arm.upper,shoulder,arm.elbow);this.span(arm.fore,arm.elbow,hand);arm.hand.position.copy(hand);arm.hand.quaternion.copy(arm.fore.quaternion);
  }
+ /** Over to one side to see past a load: 1 left, -1 right. Both hands stay on the wheel, so it is as far as the arms let them go. */
+ leanTo(to:number){this.asideTo=T.MathUtils.clamp(to,-1,1);}
  sync(p:Pick<ForkPose,'steer'|'speed'>,dt:number){
+  this.aside+=(this.asideTo-this.aside)*(1-Math.exp(-Math.max(0,Math.min(.3,dt))*5));const over=this.aside*(1-this.reach);
   const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*9),asked=this.controls.active;
   if(asked){if(!this.selected)this.leverHand.copy(this.controls.leverGrip(asked));this.selected=asked;}this.reach=T.MathUtils.lerp(this.reach,asked?1:0,a);if(this.reach<.002){this.reach=0;if(!asked)this.selected=null;}if(this.reach>.998)this.reach=1;
   // Natural small forward/right lean while reaching dashboard controls; back
   // and hips stay on the seat. A separate head pivot looks along the route.
-  this.torso.rotation.set(.04+.32*this.reach,0,.055*this.reach);this.headYaw=T.MathUtils.lerp(this.headYaw,(p.speed<-.12?-.66:0)-.32*p.steer-.16*this.reach,a);this.headPitch=T.MathUtils.lerp(this.headPitch,.04+.12*this.reach,a);this.head.rotation.set(this.headPitch,this.headYaw,0,'YXZ');
+  this.torso.rotation.set(.04+.32*this.reach,0,.055*this.reach-LEAN_OVER*over);this.headYaw=T.MathUtils.lerp(this.headYaw,(p.speed<-.12?-.66:0)-.32*p.steer-.16*this.reach,a);this.headPitch=T.MathUtils.lerp(this.headPitch,.04+.12*this.reach,a);this.head.rotation.set(this.headPitch,this.headYaw+.12*over,LEAN_OVER*.55*over,'YXZ');
   const wheelRight=this.controls.wheelGrip(-1);if(this.selected)this.leverHand.lerp(this.controls.leverGrip(this.selected),a);
   const goal=this.selected?wheelRight.clone().lerp(this.leverHand,this.reach):wheelRight;this.right.copy(goal);
   for(const arm of this.arms)this.poseArm(arm,arm.side===1?this.controls.wheelGrip(1):this.right);

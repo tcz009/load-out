@@ -20,6 +20,7 @@ import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../rend
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
 import './telehandler.css';
+import {setHtml,setText} from '../ui/steady-text';
 
 type Options={audio:AudioEngine;onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void; optionalVoice?:(events:readonly string[])=>VoiceDelivery|null};
 const BEDS={yard:'venue.loading_bay',field:'venue.loading_bay',foh:'venue.loading_bay',arena:'venue.arena',night:'venue.night_yard'} as const;
@@ -202,7 +203,7 @@ export class TelehandlerSideJob {
   private hud(){
     const s=this.shift,d=this.root.dataset,c=this.scenario,foh=c.surface==='foh',best=this.progress[c.id]?.best;
     d.phase=s.phase;d.scenario=c.id;d.card=this.card;d.paused=String(this.card==='pause');d.ready=String(Boolean(this.fleet));d.driving=String(this.active);d.camera=this.view;d.precision=String(this.controls.creep);if(foh)d.delivered=String(s.delivered);else delete d.delivered;
-    this.field('.pt-drive').hidden=!this.active;this.field('[data-tel-guide]').hidden=this.card!==''||s.phase==='complete';this.field('[data-pt=view]').hidden=!this.active;this.field('[data-pt=view]').innerHTML='VIEW<span> · '+VIEW_NAMES[this.view]+'</span>';this.field('[data-tel-action=pause]').hidden=!this.active;this.field('[data-tel-handover]').hidden=this.card!==''||s.phase!=='handover';
+    this.field('.pt-drive').hidden=!this.active;this.field('[data-tel-guide]').hidden=this.card!==''||s.phase==='complete';this.field('[data-pt=view]').hidden=!this.active;setHtml(this.field('[data-pt=view]'),'VIEW<span> · '+VIEW_NAMES[this.view]+'</span>');this.field('[data-tel-action=pause]').hidden=!this.active;this.field('[data-tel-handover]').hidden=this.card!==''||s.phase!=='handover';
     this.field('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));
     this.field('[data-tel-title]').textContent=c.title;
     const m=this.field('[data-tel-manifest]');m.hidden=!foh||this.card!=='';if(foh)m.textContent=FOH_LOADS.map((l,i)=>(i<s.delivered?'✓ ':'○ ')+l.label).join('  |  ');
@@ -213,7 +214,7 @@ export class TelehandlerSideJob {
     this.field('[data-tel-chooser]').hidden=this.card==='pause';this.field('[data-tel-progress]').textContent=done+' of '+TELE_CHALLENGES.length+' shifts done · '+record;
     this.field('[data-tel-heading]').textContent=this.failed?'Not available':this.card==='pause'?'Paused':this.card==='result'?'Shift done in '+clock(this.elapsed):c.location;
     this.field('[data-tel-text]').textContent=this.failed?'The telehandler model did not load. Go back and try again.':this.card==='pause'?'The machine is stopped where it stands.':this.card==='result'?(this.elapsed<=c.par?'Inside par. ':'')+(s.rough?'Load landed and boom stowed, with a knock or two on the way.':'Load landed and boom stowed. Not a scratch.'):c.description;
-    const go=this.root.querySelector<HTMLButtonElement>('[data-tel-action=go]')!;go.textContent=this.card==='pause'?'Carry on':this.card==='result'?'Again':this.fleet?'Start':'Loading…';go.disabled=!this.fleet;go.classList.toggle('main',this.card!=='result');
+    const go=this.root.querySelector<HTMLButtonElement>('[data-tel-action=go]')!;setText(go,this.card==='pause'?'Carry on':this.card==='result'?'Again':this.fleet?'Start':'Loading…');go.disabled=!this.fleet;go.classList.toggle('main',this.card!=='result');
     this.field('[data-tel-action=restart]').hidden=this.card!=='pause';const next=this.field('[data-tel-action=next]');next.hidden=this.card!=='result';next.classList.toggle('main',this.card==='result');
   }
   private readout(){

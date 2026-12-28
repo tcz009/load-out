@@ -110,7 +110,7 @@ export class FlooringCrew{
  if(u===1){m.slot.piece.position.copy(m.slot.pos);m.slot.piece.rotation.y=m.slot.angle;if(this.rope)this.rope.visible=false;this.motion=undefined;this.phase='lock';if(this.job==='road')this.sound.land('steeldeck',.9);else this.sound.land('rubber_ramp',.75);pose(this.crew,0);pose(this.mate,0);this.crew.root.position.set(-1.92,0,2.70);this.mate.root.position.set(-4.65,0,2.70);this.refresh();}
  }
  if(this.phase==='reveal'){this.reveal+=dt;
- if(this.truckWrap){const t=Math.max(0,Math.min(1,this.reveal/5.6));this.truckWrap.position.z=7.6-13.25*t;if(t<1)for(const w of this.truck?.wheels??[]){w.wheel.rotation.x-=dt*4.1;}if(this.reveal>5.6)this.truckWrap.position.z=-5.65;}
+ if(this.truckWrap){const t=Math.max(0,Math.min(1,this.reveal/5.6));this.truckWrap.position.z=7.6-13.25*t;this.truck?.rollWheels(13.25*t);if(this.reveal>5.6)this.truckWrap.position.z=-5.65;}
  for(let i=0;i<this.people.length;i++){const p=this.people[i],t=this.reveal-i*.42;p.root.visible=t>0&&t<6.85;const z=4.4-Math.min(Math.max(t,0)*1.36,9.2);p.root.position.set(i%2?1.35:.02,.09,z);p.root.rotation.y=Math.PI;pose(p,t*8);}
  if(this.reveal<3.1)this.resize();
  }

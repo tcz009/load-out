@@ -547,7 +547,7 @@ export const EQUIPMENT: EquipmentDef[] = [
   { ...BASE, id: 'truss_corner', name: 'Truss — 90° Corner', short: '90° Corner',
     blurb: 'An L-shaped corner on a transport tray. The whole tray needs a square of floor.', category: 'rigging', dims: [2, 1, 2], weightKg: 18,
     topLoadKg: 55, fragile: false, rotation: 'yaw', color: '#d8e0eb', accent: '#ff9851', unlockAt: 101 },
-  { ...BASE, id: 'cdj_case', name: 'CDJ Flight Case', short: 'CDJ Case',
+  { ...BASE, id: 'cdj_case', name: 'DJ Player Flight Case', short: 'DJ Player Case',
     blurb: 'Deck-sized flat road case with a carry handle. Tip onto its edge to pack it upright.', category: 'cases', dims: [2, 1, 1], weightKg: 10,
     topLoadKg: 25, fragile: false, rotation: 'tip', color: '#303640', accent: '#45d5ed', unlockAt: 101 },
   { ...BASE, id: 'laptop_case', name: 'Laptop Case', short: 'Laptop Case',

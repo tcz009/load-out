@@ -3,7 +3,7 @@ import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
-import {CrewPose,pickUp,planWalk,putDown,putSeconds,takeSeconds,TAKE,PUT} from '../render/crew-steps';
+import {CARRY,CrewPose,STEPS,carryOf,pickUp,planWalk,putDown,putSeconds,takeSeconds,wristsOn,TAKE,PUT} from '../render/crew-steps';
 import {addBox} from '../forklift/forklift-rigs';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {woodland} from '../render/event-scenery';
@@ -20,6 +20,7 @@ import {begin,finish,cancel,carArrives,moveCar,waitingAt,crewAt,gateLook,cageLoo
 import {CAR_PARK_ASSETS as ART} from './car-park-assets';
 import {initialCarPark,GATE_POSE,CAGE_POSE,ROW,MARKS,LIMITS,CAR_IDS,CAR_GUESTS,DEPARTURE_ORDER,GUEST_HOME,guestDoorPose,IN_CLEAR,sliceWhyOrder,sliceWhyMove,parkApproach,leaveAndReturn,ingress,departure,straight,routeCollision,collisionAt} from './car-park-slice-plan';
 import './car-park-shift.css';
+import {setText} from '../ui/steady-text';
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),lerp=T.MathUtils.lerp,rad=T.MathUtils.degToRad;
 type Actor=ReturnType<typeof makeMojoCrew>['actors'][number];
 type Phase='setup'|'arrival'|'check'|'release-in'|'raise-in'|'enter'|'lower-in'|'latch-in'|'park'|'get-out'|'return-guests'|'leave'|'release-out'|'raise-out'|'exit'|'lower-out'|'latch-out'|'complete';
@@ -27,8 +28,8 @@ type Tween={time:number;duration:number;draw:(u:number)=>void;done:()=>void};
 type Look='yard'|'follow'|'top';
 type Btn={id:string;label:string};
 type Target={x:number;z:number;heading:number;hand:number[];posture:string;seconds:number};
-/** Both hands on what is carried, in front of the chest; how far ahead kit is set down; seconds before a hand is on its work. */
-const CARRY={x:.085,y:1.3,z:.5},AHEAD=.55,BACK=.36,HAND_ON=.45;
+/** How far ahead kit is set down, the step back from it, seconds before a hand is on its work, and how high up each thing both hands hold it. */
+const AHEAD=.55,BACK=.36,HAND_ON=.45,GRIP:Readonly<Record<LooseKind,number>>={cone:.52,bollard:.7,flag:.7};
 type Vehicle={kind:'hatchback'|'estate';root:T.Group;pose:Pose;driven:number;steer:number};
 const CAR_KIND:Record<string,'hatchback'|'estate'>={'blue-hatch':'hatchback','silver-estate':'estate'};
 const CABIN={x:7,z:2,hx:1.5,hz:1.365,y0:0,y1:3.04,id:'security cabin'};
@@ -72,9 +73,9 @@ export class CarParkShift{
  private readonly chat:CrewChat<'car-park'>;
  private sound:ReturnType<AudioEngine['startYardLoop']>|null=null;
  /** Kit on its way down to its mark: once let go it stands there, and the rest of the stack stays in the hands. */
- private placing:{id:string;end:Pose;released:boolean;square:number}|null=null;
+ private placing:{id:string;end:Pose;released:boolean;square:number;tilt:number}|null=null;
  /** Kit coming out of the cage in somebody's hands. */
- private lifting:{ids:string[];crew:string;kind:LooseKind;square:number}|null=null;
+ private lifting:{ids:string[];crew:string;kind:LooseKind;square:number;tilt:number}|null=null;
  private readonly poses=new Map<Actor,CrewPose>();
  private activeMotion:string|null=null;
  private lastCollision='';
@@ -157,18 +158,20 @@ export class CarParkShift{
     // The first to go down is at the bottom, so a stack is lowered to its mark and the rest is lifted off it.
     const placed=this.placing,rest=placed?.released?this.park.hands[owner].filter(o=>o!==placed.id):this.park.hands[owner];
     g.visible=true;if(placed?.released&&id===placed.id){g.position.set(placed.end.x,0,placed.end.z);g.rotation.set(0,placed.end.heading,0);continue;}
-    this.hang(g,owner,k,rest.length,rest.length-1-rest.indexOf(id),placed?.end.heading??0,placed?.square??0);continue;
+    this.hang(g,owner,k,rest.length,rest.length-1-rest.indexOf(id),placed?.end.heading??0,placed?.square??0,placed?.tilt??carryOf(this.below(k,rest.length)).tilt);continue;
    }
    g.visible=false;
   }
-  if(this.lifting){const l=this.lifting;l.ids.forEach((id,n)=>this.hang(this.items.get(id)!,l.crew,l.kind,l.ids.length,n,CAGE_POSE.heading,1-l.square));}
+  if(this.lifting){const l=this.lifting;l.ids.forEach((id,n)=>this.hang(this.items.get(id)!,l.crew,l.kind,l.ids.length,n,CAGE_POSE.heading,1-l.square,l.tilt));}
   const todo=new Set(toDo(this.park).map(m=>m.id));for(const [id,m] of this.markerMeshes){(m.material as T.MeshBasicMaterial).color.set(todo.has(id)?'#ffcf3d':'#76dca0');m.visible=!(!todo.has(id)&&this.phase!=='setup');}
  }
- /** One piece of a stack of `count`, `n` up from the bottom, hanging from both hands. `square` turns it to line up with `heading`; these bases look the same every quarter turn. */
- private hang(g:T.Group,crew:string,k:LooseKind,count:number,n:number,heading:number,square:number){
-  const a=this.actor(crew);a.root.updateWorldMatrix(true,false);const hand=a.root.localToWorld(this.poseOf(a).between(V(0,0,0))),yaw=a.root.rotation.y,quarter=Math.PI/2,off=turn(heading-yaw),near=off-Math.round(off/quarter)*quarter;
-  g.position.set(hand.x,Math.max(0,hand.y-ITEMS[k].hand-stackHeight(k,count-1))+stackHeight(k,n),hand.z);g.rotation.set(0,yaw+near*square,0);
+ /** One piece of a stack of `count`, `n` up from the bottom, in both hands. `square` turns it to line up with `heading`; these bases look the same every quarter turn. `tilt` leans it back towards whoever has it. */
+ private hang(g:T.Group,crew:string,k:LooseKind,count:number,n:number,heading:number,square:number,tilt:number){
+  const a=this.actor(crew);a.root.updateWorldMatrix(true,false);const yaw=a.root.rotation.y,quarter=Math.PI/2,off=turn(heading-yaw),near=off-Math.round(off/quarter)*quarter,up=stackHeight(k,n)-this.below(k,count);
+  g.position.copy(a.root.localToWorld(this.poseOf(a).between(V(0,0,0)).add(V(0,up*Math.cos(tilt),-up*Math.sin(tilt)))));g.position.y=Math.max(stackHeight(k,n),g.position.y);g.quaternion.setFromEuler(new T.Euler(-tilt,yaw,0,'YXZ'));g.rotateY(near*square);
  }
+ /** How much of a stack hangs under the hands. */
+ private below(k:LooseKind,count:number){return GRIP[k]+stackHeight(k,count-1);}
  private syncJoints(){
   const a=cageLook(this.park,this.actionU),b=gateLook(this.park,this.actionU);
   this.cageParts.Gate_Front.rotation.y=rad(a.joints.Gate_Front);this.cageParts.Gate_Latch.rotation.z=rad(a.joints.Gate_Latch);
@@ -176,17 +179,20 @@ export class CarParkShift{
   this.gateParts.Lamp_Red.visible=b.show.includes('Lamp_Red');this.gateParts.Lamp_Green.visible=b.show.includes('Lamp_Green');
  }
  private poseOf(a:Actor){let p=this.poses.get(a);if(!p)this.poses.set(a,p=new CrewPose(a));return p;}
- private heldPose(a:Actor,phase=0,walk=false){this.poseOf(a).ask('carry',.05,[V(-CARRY.x,CARRY.y,CARRY.z),V(CARRY.x,CARRY.y,CARRY.z)],phase,walk);}
+ private heldPose(a:Actor,phase=0,walk=false){
+  const stack=Object.entries(this.park.hands).find(([crew])=>this.actor(crew)===a)?.[1]??[],h=carryOf(stack.length?this.below(this.park.kinds[stack[0]] as LooseKind,stack.length):0);
+  this.poseOf(a).ask('carry',.05,wristsOn(0,h.y,h.z),phase,walk,CARRY.back);
+ }
  private freePose(a:Actor,phase=0,walk=false){this.poseOf(a).ask('free',0,null,phase,walk);}
  private poseHand(a:Actor,hand:T.Vector3,crouch=.4){
   a.root.updateWorldMatrix(true,false);const p=a.root.worldToLocal(hand.clone());this.poseOf(a).ask('work',crouch,[p,p.clone().add(V(.08,0,0))]);
  }
  /** Both hands on one thing `y` up and `z` ahead. */
- private poseGrip(a:Actor,name:string,crouch:number,x:number,y:number,z:number){this.poseOf(a).ask(name,crouch,[V(x-CARRY.x,y,z),V(x+CARRY.x,y,z)]);}
+ private poseGrip(a:Actor,name:string,crouch:number,x:number,y:number,z:number){this.poseOf(a).ask(name,crouch,wristsOn(x,y,z));}
  /** `facing` is the way their work lies: they curve in and stop already turned to it. */
  private walk(a:Actor,target:PedestrianPoint,done:()=>void,allowCarry=false,facing:number|null=null){
   const from={x:a.root.position.x,z:a.root.position.z},route=pedestrianRoute(from,target,this.footSolids(a));if(!route){this.fail('Crew cannot reach that mark without crossing kit.');return;}
-  const plan=planWalk(route,a.root.rotation.y,facing);if(plan.seconds<.02){done();return;}
+  const plan=planWalk(route,a.root.rotation.y,facing,allowCarry?STEPS.laden:STEPS.pace);if(plan.seconds<.02){done();return;}
   this.animate(plan.seconds,u=>{const p=plan.at(u*plan.seconds);a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.yaw;if(allowCarry)this.heldPose(a,p.gone*9,p.moving);else this.freePose(a,p.gone*9,p.moving);this.focus.set(p.x,0,p.z);},()=>{if(allowCarry)this.heldPose(a);else this.freePose(a);done();});
  }
  private animate(seconds:number,draw:Tween['draw'],done:()=>void){this.tween={time:0,duration:Math.max(.08,seconds),draw,done};draw(0);}
@@ -227,22 +233,22 @@ export class CarParkShift{
    if(!this.crewBoard.arrive(operation)){this.fail('The crew assignment has ended.');return;}
    this.focus.set(target.x,0,target.z);this.note=order.do==='place'?'Setting out the kit.':order.do==='gate'?'Attendant working the barrier.':'Crew at the work position.';this.publish();
    const crouch=target.posture==='crouch'?1:target.posture==='stoop'?.6:.12;
-   const h=V(target.hand[0],target.hand[1],target.hand[2]),carry=CARRY,stack=this.park.hands[order.crew]??[];
+   const h=V(target.hand[0],target.hand[1],target.hand[2]),stack=this.park.hands[order.crew]??[];
    let seconds=HAND_ON+target.seconds,step:(t:number)=>void=t=>{
     this.actionU=T.MathUtils.clamp((t-HAND_ON)/target.seconds,0,1);this.syncJoints();
     if(order.do==='gate'&&(order.step==='raise'||order.step==='lower')){this.gate.updateWorldMatrix(true,true);const arm=this.gateParts.Anchor_HandArm.getWorldPosition(V(0,0,0));if(arm.distanceTo(a.root.position.clone().add(V(0,1.1,0)))<.9)this.poseHand(a,arm,Math.max(.4,1-arm.y*.6));else this.freePose(a);}
     else this.poseHand(a,h,crouch);
    };
    if(order.do==='take'){
-    const slot=this.park.cage.slots[order.slot-1],ids=slot.slice(-order.count),kind=this.park.kinds[ids[0]] as LooseKind;h.y=CAGE_SLOTS[order.slot-1][1]+ITEMS[kind].hand+stackHeight(kind,slot.length-1);
+    const slot=this.park.cage.slots[order.slot-1],ids=slot.slice(-order.count),kind=this.park.kinds[ids[0]] as LooseKind;h.y=CAGE_SLOTS[order.slot-1][1]+GRIP[kind]+stackHeight(kind,slot.length-1);const carry=carryOf(this.below(kind,ids.length));
     a.root.updateWorldMatrix(true,false);const from=a.root.worldToLocal(h.clone());seconds=takeSeconds;step=t=>{
      this.actionU=t/seconds;const g=pickUp(t,from,carry);this.poseGrip(a,'take',.12*(1-Math.min(1,Math.max(0,t-TAKE.reach)/TAKE.lift)),g.x,g.y,g.z);
-     if(g.held)this.lifting={ids,crew:order.crew,kind,square:T.MathUtils.smoothstep(t,TAKE.reach+TAKE.hold,TAKE.reach+TAKE.hold+TAKE.lift)};
+     if(g.held)this.lifting={ids,crew:order.crew,kind,tilt:g.tilt,square:T.MathUtils.smoothstep(t,TAKE.reach+TAKE.hold,TAKE.reach+TAKE.hold+TAKE.lift)};
     };
    }else if(order.do==='place'){
-    const item=stack.at(-1)!,k=this.park.kinds[item] as LooseKind,rest=stack.length-1,down=ITEMS[k].hand+stackHeight(k,rest),clear=rest?ITEMS[k].hand+stackHeight(k,rest-1)+ITEMS[k].y1-.03:0,stood=a.root.position.clone(),yaw=target.heading;
-    this.placing={id:item,end:order.at,released:false,square:0};seconds=putSeconds(rest>0);step=t=>{
-     this.actionU=Math.min(1,t/(PUT.lower+PUT.let));const p=putDown(t,carry,AHEAD,down,clear,BACK);this.placing!.released=p.released;this.placing!.square=p.square;
+    const item=stack.at(-1)!,k=this.park.kinds[item] as LooseKind,rest=stack.length-1,carry=carryOf(this.below(k,rest+1)),after=rest?carryOf(this.below(k,rest)):carry,down=this.below(k,rest+1),clear=rest?this.below(k,rest)+ITEMS[k].y1-.03:0,stood=a.root.position.clone(),yaw=target.heading;
+    this.placing={id:item,end:order.at,released:false,square:0,tilt:carry.tilt};seconds=putSeconds(rest>0);step=t=>{
+     this.actionU=Math.min(1,t/(PUT.lower+PUT.let));const p=putDown(t,carry,AHEAD,down,clear,BACK,after);this.placing!.released=p.released;this.placing!.square=p.square;this.placing!.tilt=p.tilt;
      if(!rest&&t>PUT.lower+PUT.let)this.freePose(a);else this.poseGrip(a,'put',p.crouch,0,p.y,p.z);
      a.root.position.set(stood.x-Math.sin(yaw)*p.back,0,stood.z-Math.cos(yaw)*p.back);
     };
@@ -380,7 +386,7 @@ export class CarParkShift{
  private publish(){
   const p=this.park,cars=Object.values(p.cars),placed=MARKS.length-toDo(p).length,parked=cars.filter(c=>c.stage==='parked'||c.stage==='empty').length,gone=cars.filter(c=>c.stage==='gone').length;
   const titles:Record<Phase,string>={setup:'Set the entrance cones and bollard on their marked positions.',arrival:'Vehicles approaching the entrance.',check:'Check the first car and assign its bay.','release-in':'Release the barrier catch.','raise-in':'Raise the barrier only when all kit is ready.',enter:'Wave one checked car through.','lower-in':'Car clear. Lower the barrier.','latch-in':'Secure the entrance barrier.',park:'Guide the car into its assigned bay.','get-out':'Direct the visitor to the pedestrian waiting area.','return-guests':'Recall the correct visitor for the next departing car.',leave:'Guide the vehicle out through the return road.','release-out':'Release the exit barrier catch.','raise-out':'Raise the exit barrier.',exit:'Wave the departing car through.','lower-out':'Vehicle clear. Lower the arm.','latch-out':'Secure the barrier.',complete:'Shift complete. Two cars arrived, parked and left.'};
-  this.q('.cp-step').textContent=titles[this.phase];this.q('.cp-count').textContent=placed+'/5 kit · '+p.queue.length+' waiting · '+parked+'/2 parked · '+gone+'/2 departed';this.q('.cp-note').textContent=this.note;this.q('.cp-note').hidden=!this.note;this.q('[data-cp=view]').textContent=this.view.toUpperCase()+' VIEW';
+  setText(this.q('.cp-step'),titles[this.phase]);setText(this.q('.cp-count'),placed+'/5 kit · '+p.queue.length+' waiting · '+parked+'/2 parked · '+gone+'/2 departed');setText(this.q('.cp-note'),this.note);this.q('.cp-note').hidden=!this.note;setText(this.q('[data-cp=view]'),this.view.toUpperCase()+' VIEW');
   const board=this.crewBoard.snapshot(),labels={open:'Standby',assigned:'En route','on-site':'Working',complete:'Done',scheduled:'Scheduled',missed:'Missed'};
   for(const slot of ['site','gate'] as const){const task=board.tasks.find(t=>t.id===CAR_PARK_TASKS[slot])!,el=this.q<HTMLElement>('[data-cp-crew='+slot+']');const text=task.person+' · '+(slot==='site'?'Site kit':'Security')+' · '+labels[task.status];if(el.textContent!==text)el.textContent=text;el.dataset.status=task.status;}
   Object.assign(this.root.dataset,{boardOwner:board.owner.runId,boardEvent:board.owner.eventId,siteTask:board.tasks[0].status,securityTask:board.tasks[1].status,boardClaims:JSON.stringify(board.claims),boardOperations:String(board.operations),crewBoard:JSON.stringify(board.tasks)});

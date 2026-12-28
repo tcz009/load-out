@@ -811,7 +811,7 @@ export class ForkliftFrenzy {
     const bed = FLATBEDS[level.trucks[0].flatbedId].short;
     return `<button class="ff-level${unlocked ? '' : ' is-locked'}" data-ff="level" data-index="${index}" ${unlocked ? '' : 'disabled'}>
       <span class="ff-level-num">${String(level.number).padStart(2, '0')}</span>
-      <span class="ff-level-copy"><strong>${level.title}</strong><small>${unlocked ? level.newThing : 'LOCKED · finish the previous shift'}</small>
+      <span class="ff-level-copy"><strong>${level.title}</strong><em>For ${level.client}</em><small>${unlocked ? level.newThing : 'LOCKED · finish the previous shift'}</small>
       <em>${unlocked ? `${bed} · ${FORKLIFT_ENVIRONMENT_NAMES[level.environment]}` : '★ '.repeat(0)}</em></span>
       <span class="ff-level-stars" aria-label="${stars} out of 3 stars">${unlocked ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '🔒'}</span>
     </button>`;

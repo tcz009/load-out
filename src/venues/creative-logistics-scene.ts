@@ -132,11 +132,14 @@ export class CreativeLogisticsScene{
  if(truckJob){
  this.ensureLift(draft.family==='park'||draft.family==='field');const visual=this.jobs.get(truckJob.key)!,truck=visual.truck,lift=this.lift!,p=clamp(truckJob.progress),park=berth(visual.slot),entry=park.clone().addScaledVector(dir,-12),stockAt=stockFor(visual.slot);
  truck.root.visible=true;truck.root.rotation.y=Math.atan2(dir.x,dir.z);
- if(expo&&(truckJob.phase==='en-route'||truckJob.phase==='departing')){const route=expoRoute(visual.slot),u=truckJob.phase==='departing'?1-smooth(p):smooth(p),tangent=route.getTangentAt(u);truck.root.position.copy(route.getPointAt(u));truck.root.rotation.y=Math.atan2(tangent.x,tangent.z);}
+ // Metres short of the berth along the road, which is what the wheels turn by.
+ let road=0;
+ if(expo&&(truckJob.phase==='en-route'||truckJob.phase==='departing')){const route=expoRoute(visual.slot),u=truckJob.phase==='departing'?1-smooth(p):smooth(p),tangent=route.getTangentAt(u);road=route.getLength()*(u-1);truck.root.position.copy(route.getPointAt(u));truck.root.rotation.y=Math.atan2(tangent.x,tangent.z);}
  else if(truckJob.phase==='en-route')truck.root.position.copy(entry).lerp(park,smooth(p));
  else if(truckJob.phase==='departing')truck.root.position.copy(park).lerp(entry.clone().addScaledVector(dir,-10),smooth(p));
  else truck.root.position.copy(park);
- truck.setWheelRoll((truckJob.phase==='unloading'?0:truckJob.phase==='departing'?-p:p)*22);
+ if(!expo)road=truck.root.position.clone().sub(park).dot(dir);
+ truck.setWheelTravel(road);
  lift.root.visible=truckJob.phase==='unloading';
  const first=visual.sample;if(first){
  const exact=this.exactBatch(visual);

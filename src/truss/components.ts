@@ -745,8 +745,8 @@ const JUNCTION_SPECS: JunctionSpec[] = [
     ['light-followspot', 'Followspot and stand', 'Followspot', 4.4, 'Long barrel, operator handle and substantial tripod.'],
     ['light-led-strobe', 'LED strobe', 'LED strobe', 2.0, 'Four distinctive LED rows in a wide housing.'],
     ['light-led-uplight-bar', 'LED floor uplight bar', 'Uplight bar', 2.8, 'Low floor bar with eight separate cells.'],
-    ['dj-turntable-1210', '1210-style DJ turntable', '1210 turntable', 1.4, 'Direct-drive deck with record and visible S-shaped tonearm. Unbranded game visual.'],
-    ['dj-cdj-player', 'CDJ-style media player', 'CDJ player', 1.2, 'Digital deck with jog wheel, waveform screen and cue buttons. Pairs with the existing cdj_case.'],
+    ['dj-turntable-1210', 'DJ turntable', 'DJ turntable', 1.4, 'Direct-drive deck with record and visible S-shaped tonearm. Unbranded game visual.'],
+    ['dj-cdj-player', 'Jog-wheel DJ player', 'DJ player', 1.2, 'Digital deck with jog wheel, waveform screen and cue buttons. Travels in the DJ Player Flight Case.'],
     ['dj-mixer', 'DJ mixer', 'DJ mixer', 1.3, 'Four-channel DJ mixer with a crossfader; distinct from the FOH sound desk.'],
   ] as const) {
     COMPONENT_LIST.push({
@@ -764,7 +764,7 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   let order = 620;
   for (const item of FESTIVAL_BLUEPRINTS) {
     COMPONENT_LIST.push({
-      id: item.id, name: item.name, short: item.name.replace('Layher-style ', '').replace('System scaffold ', '').slice(0,24), category: 'dressing', shape: 'handover-display', variant: 'festival-kit',
+      id: item.id, name: item.name, short: item.name.replace('Rosette scaffold ', 'Rosette ').replace('System scaffold ', '').slice(0,24), category: 'dressing', shape: 'handover-display', variant: 'festival-kit',
       description: scaffoldKitItem(item.id)?item.notes+' Original rosette system visual, used in Field to Festival. Available as scenic hire stock, not structurally certified.':item.notes + ' Catalogue-only festival/backline display piece. No structural rule or stock claim is implied.',
       paletteGroup: item.id===SECURITY_CABIN.id?'sitekit':scaffoldKitItem(item.id)?'scaffold':'festival', paletteOrder: order++, weightKg: 1.5,
       orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
@@ -912,7 +912,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'tri', label: 'Tri truss', short: 'Tri' },
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
-  { id: 'scaffold', label: 'System scaffolding — Layher-style game kit', short: 'Scaffold' },
+  { id: 'scaffold', label: 'System scaffolding — rosette game kit', short: 'Scaffold' },
   { id: 'expo', label: 'Exhibition equipment', short: 'Expo' },
   { id: 'sitekit', label: 'Site & access kit', short: 'Site' },
   { id: 'signal', label: 'Signal & fixture leads', short: 'Cables' },
