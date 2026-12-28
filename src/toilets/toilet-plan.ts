@@ -52,7 +52,7 @@ const first=row(['wc','wc','wc','wc','wc','access'],-3.3,0,0),columns=[-6,-3.5,-
 export const SHIFTS:readonly Shift[]=[
  {n:1,title:'First row',brief:'Five toilets and one accessible, in one straight line. Heras round it, one way in.',
   units:first.map(({kind,mark},i)=>({id:'unit-'+(i+1),kind,mark,stock:{x:columns[i],z:STOCK_Z,yaw:0}})),
-  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.2,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:HOME_Z,yaw:0},out:{x:-10,z:-19,yaw:0}},
+  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:HOME_Z,yaw:0},out:{x:-10,z:-19,yaw:0}},
 ];
 export const shiftOf=(n:number)=>SHIFTS.find(s=>s.n===n)??SHIFTS[0];
 

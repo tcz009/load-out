@@ -26,7 +26,7 @@ export function yardSolids(units:readonly Standing[],room=hedges):Solid[]{
 /** Hedges round the ground. */
 export const hedges:readonly Solid[]=[{id:'the hedge',x:-16,z:-8,hx:.3,hz:24},{id:'the hedge',x:20,z:-8,hx:.3,hz:24},{id:'the hedge',x:2,z:-30,hx:19,hz:.3},{id:'the path',x:2,z:9.6,hx:19,hz:.3}];
 /** The one the player is going for: whatever stands nearest in front of the forks. */
-export function pickTarget(m:ForkliftMotion,loose:readonly {unit:Unit;at:Spot}[]):{unit:Unit;at:Spot}|undefined{
+export function pickTarget<L extends {unit:Unit;at:Spot}>(m:ForkliftMotion,loose:readonly L[]):L|undefined{
  const p=m.pose,s=Math.sin(p.heading),c=Math.cos(p.heading);
  return loose.map(o=>{const dx=o.at.x-p.x,dz=o.at.z-p.z,along=dx*s+dz*c,across=Math.abs(dx*c-dz*s);return {o,score:along<.6?99:Math.max(0,along-2)+across*2.2};}).sort((a,b)=>a.score-b.score)[0]?.o;
 }
