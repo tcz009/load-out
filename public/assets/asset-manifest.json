@@ -16962,10 +16962,10 @@
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "22616 triangles, 2 draw calls, 1259316 bytes.",
+        "budget": "22616 triangles, 2 draw calls, 1201516 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/terry-069212aa.glb"
+      "path": "assets/models/crew/terry-e3f14b48.glb"
     }
   ]
 }

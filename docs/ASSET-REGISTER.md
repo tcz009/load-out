@@ -202,7 +202,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 15325 triangles, 6 draw calls, 363892 bytes. |
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 16746 triangles, 6 draw calls, 396076 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
-| `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-069212aa.glb` | GLB | 22616 triangles, 2 draw calls, 1259316 bytes. |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-e3f14b48.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1299,7 +1299,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions.glb` |
 | `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions-stored.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
-| `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-069212aa.glb` |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-e3f14b48.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8191,10 +8191,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.terry` — Terry, site crew
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/terry-069212aa.glb` (registry path `assets/models/crew/terry-069212aa.glb`; served from the public root, 1.20 MB)
+- **Location / filename:** `public/assets/models/crew/terry-e3f14b48.glb` (registry path `assets/models/crew/terry-e3f14b48.glb`; served from the public root, 1.15 MB)
 - **Purpose:** Site crew person with bones and a talking face, worn over the plain working figure.
 - **Screens:** `car-park-shift`
-- **Format / max size:** GLB · max 1.24 MB · shipped 1.20 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.24 MB · shipped 1.15 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Terry's approved pictures turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -8218,7 +8218,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 22616 triangles, 2 draw calls, 1259316 bytes. |
+| Budget | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)

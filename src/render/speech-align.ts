@@ -35,7 +35,7 @@ export function alignSpeech(plan: VisemePlan, samples: Float32Array, rate: numbe
   const sums = parts.map((s) => { const [l, h, sure] = soundOf(s), c = new Float64Array(n + 1); for (let i = 0; i < n; i++) c[i + 1] = c[i] + sure * ((loud[i] - l) ** 2 + 0.6 * loud[i] * (hiss[i] - h) ** 2); return c; });
   let best = new Float64Array(n + 1).fill(Infinity); best[0] = 0; const from: Int32Array[] = [];
   parts.forEach((s, p) => {
-    const next = new Float64Array(n + 1).fill(Infinity), back = new Int32Array(n + 1), pause = s.kind === 'pause', want = Math.max(1.5, (s.duration * pace) / HOP), least = pause || s.kind === 'gap' ? 0 : s.closure ? 4 : 2, most = pause ? n : Math.min(n, Math.ceil(want * 4 + 4));
+    const next = new Float64Array(n + 1).fill(Infinity), back = new Int32Array(n + 1), pause = s.kind === 'pause', want = Math.max(1.5, (s.duration * pace) / HOP), least = pause || s.kind === 'gap' ? 0 : s.closure ? 5 : 2, most = pause ? n : Math.min(n, Math.ceil(want * 4 + 4));
     const length = Array.from({ length: most + 1 }, (_, d) => (pause ? 0 : s.kind === 'gap' ? 0.04 * d : 0.9 * Math.log((d + 0.5) / want) ** 2));
     for (let e = 0; e <= n; e++) for (let d = least; d <= Math.min(most, e); d++) { const cost = best[e - d] + sums[p][e] - sums[p][e - d] + length[d]; if (cost < next[e]) { next[e] = cost; back[e] = d; } }
     best = next; from.push(back);

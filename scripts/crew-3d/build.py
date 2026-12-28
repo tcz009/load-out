@@ -247,6 +247,15 @@ srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) 
 def save(name, a, size, q):
     k = SIZE // size; a = a.reshape(size, k, size, k, 3).mean((1, 3)) if k > 1 else a
     im = bpy.data.images.new(name, size, size); im.pixels.foreach_set(np.dstack([np.clip(a, 0, 1), np.ones(a.shape[:2])]).astype(np.float32).ravel()); im.file_format = 'JPEG'; im.filepath_raw = f'{out}/{name}.jpg'; im.save(quality=q)
+# what is between the patches takes the colour of the nearest patch, or it shows as dark lines where two of them meet
+def fill(a, have):
+    if a.shape[0] == 1 or have.all(): return a
+    h = a.shape[0] // 2; w = have.reshape(h, 2, h, 2).sum((1, 3)); half = (a * have[..., None]).reshape(h, 2, h, 2, -1).sum((1, 3)) / np.maximum(w, 1)[..., None]
+    return np.where(have[..., None], a, fill(half, w > 0).repeat(2, 0).repeat(2, 1))
+for k in mats:
+    have = np.abs(maps[k, 'place']).sum(-1) > 1e-6
+    if k == 'Head': have[:rows] = True
+    for kind in ('colour', 'NORMAL', 'AO', 'rough'): maps[k, kind] = fill(maps[k, kind], have)
 for k in mats:
     save(f'{k}_colour', srgb(maps[k, 'colour']), 1024, 86); nn = maps[k, 'NORMAL']; save(f'{k}_normal', nn, 512, 88)
     save(f'{k}_orm', np.dstack([maps[k, 'AO'][..., 0], np.clip(maps[k, 'rough'][..., 0], .12, 1), np.zeros((SIZE, SIZE))]), 512, 80)
@@ -415,5 +424,9 @@ allP = np.concatenate([P, np.array(add['p'])]); ex = np.array(add['f']); allW = 
 bones = {}
 for b in arm.data.bones:
     M = Z2.to_4x4().inverted() @ b.matrix_local; t = to(np.array(b.head_local) - base); bones[b.name] = dict(parent=b.parent.name if b.parent else None, at=t.tolist(), turn=[*(lambda q: (q.x, q.y, q.z, q.w))(M.to_quaternion())])
+# the body has no face shapes, so where the head joins it nothing may move, or the neck opens up under the jaw
+edge = np.intersect1d(tri[tm == 0], tri[tm == 1]); far = np.min(np.linalg.norm(P[:, None] - P[edge][None], axis=2), axis=1); ease = np.asarray(ss(.0, .014, far)).reshape(-1, 1)
+print('jaw held at the neck join', len(edge), 'points, most it moved', round(float(np.abs(np.stack([D[k][edge] for k in KEYS])).max()) * 1000, 2), 'mm')
+for k in KEYS: D[k] = D[k] * ease
 np.savez(f'{out}/skin.npz', P=to(allP - base), tri=tri, uvl=uv[tl], mat=tm, extra=ex, extrauv=np.array(add['uv']), lipuv=np.array(swatch(3)), W=allW, groups=np.array(G), nv=nv, **{'K_' + k: to(np.concatenate([D[k], np.array(add['k'][k])])) for k in KEYS})
 json.dump(dict(name=NAME, keys=KEYS, bones=bones), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)

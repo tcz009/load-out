@@ -8,8 +8,8 @@ const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp;
 const LEAD = 0.045;
 /** Lips take this long to meet, so they start for an m, b or p this much sooner again. */
 const PRESS = 0.03;
-/** They part only as the sound itself lets go. */
-const PART = 0.008;
+/** They part a moment after the sound itself lets go. The steps between are closer than the shortest sound, so none slips through. */
+const SHUT = [LEAD + PRESS, LEAD, 0.014, -0.018];
 
 /** How a line is meant, by its moment in crew-voices.json: smile, brows and eyes held through it, chin up or down, and how strongly the words land. */
 export const MOODS = {
@@ -36,7 +36,7 @@ export class CrewTalk {
   /** `time` is the place in the recording, `level` its loudness as the audio engine measures it. */
   update(dt: number, time = 0, level = 0): void {
     const plan = this.plan, talking = !!plan && time < plan.duration, said = talking ? sampleSpeech(plan, time + LEAD) : null, seg = said && said.segmentIndex >= 0 ? plan!.segments[said.segmentIndex] : null;
-    const next = talking ? sampleSpeech(plan, Math.min(plan.duration - 0.001, time + LEAD + PRESS)) : null, shape = said?.target ?? REST_MOUTH_TARGET, drive = talking ? clamp((level - 0.012) * 8, 0, 1) : 0, shut = !said || said.closure || said.viseme === 'rest' || said.viseme === 'M' || next!.viseme === 'M' || sampleSpeech(plan!, time + PART).viseme === 'M';
+    const near = (d: number) => sampleSpeech(plan!, clamp(time + d, 0, plan!.duration - 0.001)).viseme === 'M', shape = said?.target ?? REST_MOUTH_TARGET, drive = talking ? clamp((level - 0.012) * 8, 0, 1) : 0, shut = !said || said.closure || said.viseme === 'rest' || SHUT.some(near);
     this.clock += dt;
     const open = shut ? 0 : shape.open * (0.45 + 0.55 * drive) * (0.8 + 0.35 * clamp(level, 0, 1));
     this.jaw = damp(this.jaw, open, dt, shut ? 90 : open > this.jaw ? 38 : 28); this.wide = damp(this.wide, shape.wide, dt, 26); this.round = damp(this.round, shape.round, dt, 26);
