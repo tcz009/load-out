@@ -30,6 +30,9 @@ if 'eyeGrow' in C: # eyes opened up on the raw figure itself, so lids, creases a
             (cx, cz), hx = e.get('was', e['at']), e['half'][0] / gx; hz = e['half'][1] * 2 / (up + down); d = np.hypot((q[:, 0] - cx) / hx, (q[:, 2] - cz) / hz); w = (1 - ss(1.15, 3.2, d)) * (q[:, 1] < -.03); shift[:, 0] += (q[:, 0] - cx) * (gx - 1) * w; shift[:, 2] += (q[:, 2] - cz) * (np.where(q[:, 2] > cz, up, down) - 1) * w
         return q + shift
     reshape(open_eyes)
+if 'headFrom3d' in C: # another one's face, reshaped to this one's drawing and sewn in
+    from head import graft as face_from
+    face_from(hi, C, raw, log)
 if 'hat' in C: # hair goes in under the hat
     from kit import under_hat
     reshape(lambda q: under_hat(q, C['hat']))
@@ -269,6 +272,9 @@ if 'neckEven' in C: # the neck's patches meet badly, in colour and in bumps: its
         for _ in range(3): on = on | (np.roll(on, 1, 0) | np.roll(on, -1, 0) | np.roll(on, 1, 1) | np.roll(on, -1, 1)) & np.all((q > b_[0]) & (q < b_[1]), axis=-1) & (maps[k, 'colour'].max(-1) > .12)
         maps[k, 'colour'][on] = want; maps[k, 'NORMAL'][on] = [.5, .5, 1]; maps[k, 'AO'][on] = .95; maps[k, 'rough'][on] = .55; log('neck evened', k, int(on.sum()))
 # ---- paint, by where each point of the skin is: colours here are linear
+if os.environ.get('GREY'): # shape only: everything one grey, eyes and brows still there to judge a face by
+    for k in mats: maps[k, 'colour'][:] = .3; maps[k, 'NORMAL'][:] = [.5, .5, 1]; maps[k, 'rough'][:] = .6
+    for k in ('heal', 'clean', 'freckles', 'lips'): C.pop(k, None)
 col = maps['Head', 'colour']; at = maps['Head', 'place']; nor = maps['Head', 'NORMAL']; rgh = maps['Head', 'rough']; X, Y, Z = at[..., 0], at[..., 1], at[..., 2]; facing = (Y < -.03) & (np.abs(at).sum(-1) > 1e-6)
 rng = np.random.default_rng(7); skin = lambda x, z, r: np.median(col[facing & (np.hypot(X - x, Z - z) < r)], axis=0)
 for h in [h for h in C.get('heal', []) if h.get('paint', True)]:
