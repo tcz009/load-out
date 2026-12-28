@@ -1,9 +1,9 @@
-import type {CDPSession,Page} from '@playwright/test';
+import {test,type CDPSession,type Page} from '@playwright/test';
 import {LET_GO,type Held} from './forklift-driver';
+import {driveSeat,type Seat,type Seen} from './forklift-leg';
 /** `screen`: only what is drawn on the display, the stick and the LIFT and LOWER
  * buttons. `keys`: only W A S D, R and F. `mixed`: the stick, with R and F. */
 export type HandsOn='mixed'|'screen'|'keys';
-export type Seen={clock:number;data:Record<string,string>;step:string;driving:boolean};
 type Shown=Seen&{at:string;n:number;felt:number};
 type InPage={__watch?:(root:string|null)=>void;__shown:(s:Shown)=>void};
 type Eyes={last:Shown|null;wake:(()=>void)|null};
@@ -71,4 +71,10 @@ export class Hands{
  async letGo(){
   await Promise.all([...this.keys].flatMap(k=>this.key(k,false)));if(this.on!=='keys')await this.point('mouseReleased',this.stick.x,this.stick.y);await Promise.all(this.sent.splice(0));await this.cdp?.detach().catch(()=>{});await this.page.evaluate(()=>(window as unknown as InPage).__watch?.(null)).catch(()=>{});this.held=LET_GO;
  }
+}
+/** Into the test report, or the log when a film is being recorded. */
+const note=(description:string)=>{try{test.info().annotations.push({type:'backed off',description});}catch{console.log('backed off: '+description);}};
+/** Drives the machine the player sits in, in the job at `selector`, until `read` says they are out of the seat. */
+export async function driveForklift(page:Page,selector:string,on:HandsOn,read:(s:Seen)=>Seat|null,say:(s:Seen)=>string):Promise<string[]>{
+ const hands=await Hands.on(page,selector,on);try{return await driveSeat(hands,on==='keys',read,say,note);}finally{await hands.letGo();}
 }

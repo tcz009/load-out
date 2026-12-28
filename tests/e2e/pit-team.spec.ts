@@ -7,7 +7,8 @@ import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 const job=LOGISTICS_JOBS.find(j=>j.id==='pit-stillage')!,all=job.slots.map(s=>s.id),KEY='loadout.barrier-logistics.v1.pit-stillage';
 const crewed={crew:true,mistakes:0,turn:0,kind:null,active:null};
 async function open(page:Page,state?:object,size={width:390,height:844}){
- test.setTimeout(300000);await page.setViewportSize(size);if(state)await page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,s);},[KEY,JSON.stringify(state)]);
+ // Only a backstop: GitHub plays two real seconds to each second of the game, and every drive and wait has its own limit in game seconds.
+ test.setTimeout(600000);await page.setViewportSize(size);if(state)await page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,s);},[KEY,JSON.stringify(state)]);
  await boot(page);await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-logistics-job="pit-stillage"]').click();const shift=page.locator('.pit-team');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:30000});return shift;
 }
 /** Every line the prompt has shown from now on: on a slow computer one can come and go between two looks. */
@@ -19,12 +20,29 @@ test('Pit Team delivery: the player drives the stillage off the real rigid, the 
  expect(await page.locator('.pt-top').evaluate(e=>getComputedStyle(e).pointerEvents)).toBe('none');await expect(page.locator('#gaffer-subtitle')).toBeHidden();
  const steps=await driveLeg(page);expect(steps.join('\n')).toContain('Down and delivered');await expect(shift).toHaveAttribute('data-phase','pair');await expect(shift).toHaveAttribute('data-truck','away');await expect(shift).toHaveAttribute('data-tin','stillage');
 });
-test('Pit Team build: both crew carry and bolt the drawing run',async({page})=>{
- const shift=await open(page,{...crewed,crew:false,phase:'pair',placed:[],installed:[],bolts:4,handover:false});await press(page,'pair');await expect(shift).toHaveAttribute('data-phase','build',{timeout:40000});await expect(shift).toHaveAttribute('data-tin','pit');
- for(const [i,id] of all.entries()){await press(page,'fit',id);
+/** Waits for something the job publishes, at most so many seconds of the game's own
+ * time: the crew walk as fast as ever on a machine where the game runs at half speed. */
+async function shows(shift:Locator,name:string,value:string,seconds:number){
+ const got=await shift.evaluate((e,[name,value,seconds])=>new Promise<string>(done=>{const d=(e as HTMLElement).dataset,from=Number(d.clock);const look=()=>{if(d[name as string]===value||Number(d.clock)-from>(seconds as number)||!e.isConnected)done(d[name as string]??'');else requestAnimationFrame(look);};look();}),[name,value,seconds]);
+ expect(got,'data-'+name+' within '+seconds+' game seconds').toBe(value);
+}
+const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
+// The crew need about 50 game seconds a section, so the run is built and struck in
+// two halves. Each second half starts from the very save the first one must end with.
+const HALF_BUILT={...crewed,phase:'build',placed:['A1','A2'],installed:['A1','A2'],bolts:2,handover:false},HALF_STRUCK={...crewed,phase:'strike',placed:['A1','A2'],installed:['A1','A2'],bolts:2,handover:true};
+const part=(s:typeof HALF_BUILT)=>({phase:s.phase,placed:s.placed,installed:s.installed,bolts:s.bolts,handover:s.handover,crew:s.crew});
+async function buildSections(page:Page,shift:Locator,from:number,to:number){
+ for(let i=from;i<to;i++){await press(page,'fit',all[i]);
   // The count follows the section off the dolly, not the end of the job.
-  await expect(shift.locator('.pt-stock')).toContainText('folded on dolly '+(3-i)+'/4',{timeout:20000});await expect(shift).toHaveAttribute('data-placed',String(i));await expect(shift).toHaveAttribute('data-placed',String(i+1),{timeout:60000});await idle(page);await press(page,'bolt');await expect(shift).toHaveAttribute('data-installed',String(i+1),{timeout:30000});await idle(page);}
- await expect(shift).toHaveAttribute('data-phase','collect');
+  await shift.evaluate((e,want)=>new Promise<void>((done,no)=>{const d=(e as HTMLElement).dataset,at=Number(d.clock);const look=()=>{if(e.querySelector('.pt-stock')!.textContent!.includes(want))done();else if(Number(d.clock)-at>20)no(new Error('Section still on the dolly'));else requestAnimationFrame(look);};look();}),'folded on dolly '+(3-i)+'/4');
+  await expect(shift).toHaveAttribute('data-placed',String(i));await shows(shift,'placed',String(i+1),60);await shows(shift,'busy','false',60);await press(page,'bolt');await shows(shift,'installed',String(i+1),30);await shows(shift,'busy','false',60);}
+}
+test('Pit Team build: both crew carry and bolt the first half of the drawing run',async({page})=>{
+ const shift=await open(page,{...crewed,crew:false,phase:'pair',placed:[],installed:[],bolts:4,handover:false});await press(page,'pair');await shows(shift,'phase','build',40);await expect(shift).toHaveAttribute('data-tin','pit');
+ await buildSections(page,shift,0,2);expect(part(await saved(page))).toEqual(part(HALF_BUILT));
+});
+test('Pit Team build: both crew carry and bolt the second half of the drawing run',async({page})=>{
+ const shift=await open(page,HALF_BUILT);await idle(page);await buildSections(page,shift,2,4);await expect(shift).toHaveAttribute('data-phase','collect');
 });
 test('Pit Team clear: empty stillage goes backstage, plant parks and the gate shuts before the public come in',async({page})=>{
  const shift=await open(page,{...crewed,phase:'collect',placed:all,installed:all,bolts:0,handover:false});await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','inspect');await expect(shift).toHaveAttribute('data-public','false');
@@ -43,9 +61,13 @@ for(const how of ['held Enter','very fast clicks'] as const)test('Pit Team show 
  if(how==='held Enter'){await expect.poll(said).toContain('Audience coming in');await idle(page);await press(page,'close');}
  await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:60000});await expect(shift).toHaveAttribute('data-public','false');
 });
-test('Pit Team strike: every section and the hardware tin go back on the stillage',async({page})=>{
+test('Pit Team strike: the first two sections go back on the dolly',async({page})=>{
  const shift=await open(page,{...crewed,phase:'strike',placed:all,installed:all,bolts:0,handover:true});
- for(let i=3;i>=0;i--){await press(page,'strike');if(i)await expect(shift).toHaveAttribute('data-placed',String(i),{timeout:60000});else await expect(shift).toHaveAttribute('data-phase','dispatch',{timeout:90000});if(i)await idle(page);}
+ for(const i of [3,2]){await press(page,'strike');await shows(shift,'placed',String(i),60);await shows(shift,'busy','false',60);}
+ expect(part(await saved(page))).toEqual(part(HALF_STRUCK));
+});
+test('Pit Team strike: the last two sections and the hardware tin go back on the stillage',async({page})=>{
+ const shift=await open(page,HALF_STRUCK);await idle(page);await press(page,'strike');await shows(shift,'placed','1',60);await shows(shift,'busy','false',60);await press(page,'strike');await shows(shift,'phase','dispatch',90);
  await expect(shift).toHaveAttribute('data-tin','stillage');await expect(shift.locator('.pt-stock')).toHaveText('Barriers fitted 0/4 · folded on dolly 4/4 · bolts in tin 4/4');
 });
 test('Pit Team return: the rigid comes back, takes the load and leaves before the job completes',async({page})=>{
@@ -58,7 +80,7 @@ const LEGS=[
  ['bring',{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},'strike'],['load',{...crewed,phase:'dispatch',placed:[],installed:[],bolts:4,handover:true},'complete'],
 ] as const;
 for(const [hands,size] of [['screen',{width:844,height:390}],['keys',{width:1440,height:900}]] as const)for(const [leg,state,next] of LEGS)test('Pit Team '+leg+' drive with '+(hands==='screen'?'on-screen controls only, on a phone held sideways':'the keyboard only'),async({page})=>{
- const shift=await open(page,state,size);await driveLeg(page,270000,hands);await expect(shift).toHaveAttribute('data-phase',next,{timeout:90000});
+ const shift=await open(page,state,size);await driveLeg(page,hands);await expect(shift).toHaveAttribute('data-phase',next,{timeout:90000});
 });
 // Where an independent run got stuck: 1.5 m short, a third of a metre across.
 // The machine stays put however long W is held; S must free it, and the same
@@ -71,7 +93,7 @@ for(const [name,at,turn] of [['nose to the left',[-8.72,5.069,1.493],'a'],['swun
  await Promise.all([page.keyboard.down('w'),page.keyboard.down(turn)]);await expect(shift.locator('.pt-step')).toContainText('Back off and straighten',{timeout:15000});await page.waitForTimeout(3000);await Promise.all([page.keyboard.up(turn),page.keyboard.up('w')]);
  const jam=await read();expect(Math.hypot(jam.fork[0]-at[0],jam.fork[1]-at[1])).toBeLessThan(.25);expect(jam.stillage).toBe(was.stillage);
  await page.keyboard.down('s');await expect.poll(async()=>{const [x,z]=(await read()).fork;return Math.hypot(x-jam.fork[0],z-jam.fork[1]);},{timeout:15000,intervals:[60]}).toBeGreaterThan(1.3);await page.keyboard.up('s');await page.waitForTimeout(400);
- await driveLeg(page,270000,'keys');await expect(shift).toHaveAttribute('data-phase','inspect',{timeout:90000});
+ await driveLeg(page,'keys');await expect(shift).toHaveAttribute('data-phase','inspect',{timeout:90000});
 });
 test('Pit Team hitting a flight case stops the machine, says so, and lets the player back out',async({page})=>{
  const shift=await open(page,{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},{width:1440,height:900}),fork=()=>shift.evaluate(e=>(e as HTMLElement).dataset.fork!.split(',').map(Number));

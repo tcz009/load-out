@@ -4,6 +4,7 @@ import {LEG_START,PARK,SITE_SOLIDS,TRUCK,assistPlan,delivered,gateSolid,parked,t
 import {PED_CARGO,StationDrive,approachFor,bayFor} from '../src/stadium-exterior/station-drive';
 import {exteriorStep,initialExterior} from '../src/stadium-exterior/exterior-plan';
 import {LET_GO,SteadyDriver,type Held,type Look} from './e2e/forklift-driver';
+import {driveSeat,type Player,type Seen} from './e2e/forklift-leg';
 import * as moves from './e2e/station-moves';
 // The browser tests' driver at the frame rates it meets: the game takes the same
 // small steps however slow the picture is, and the driver only gets a look, and
@@ -13,23 +14,28 @@ type Machine={clock:number;look():Look;frame(h:Held,seconds:number):void};
 function drive(w:Machine,steps:()=>AssistStep[],keys:boolean,frame:number,late:number,done:()=>boolean,limit:number,replan:(d?:SteadyDriver)=>unknown=()=>0,cargo=undefined as typeof PED_CARGO|undefined){
  let d=new SteadyDriver(steps(),keys,cargo),part=replan();const queue:Held[]=Array.from({length:late},()=>LET_GO),end=w.clock+limit;
  while(!done()){
-  if(w.clock>end)return false;if(replan(d)!==part){part=replan();d=new SteadyDriver(steps(),keys,cargo);}
+  if(w.clock>end)return false;if(replan(d)!==part){part=replan();d=new SteadyDriver(steps(),keys,cargo).after(d);}
   d.span=frame;d.delay=late*frame;queue.push(d.decide(w.look()));w.frame(queue.shift()!,frame);
  }
  return true;
 }
 const small=(seconds:number,step:(dt:number)=>void)=>{for(let left=seconds;left>1e-4;){const dt=Math.min(1/40,left);step(dt);left-=dt;}};
 const seen=(m:ForkliftMotion,s:StillagePose,clock:number):Look=>{const p=m.pose,r=(n:number)=>+n.toFixed(3);return {clock,x:r(p.x),z:r(p.z),heading:r(p.heading),fork:r(p.fork),speed:r(p.speed),wheel:p.steer,carrying:m.carrying,stillage:s};};
+/** One Pit Team leg on a model of the yard, with the very loop the browser robot runs. */
+async function leg(name:Leg,keys:boolean,span:number,late:number){
+ const truck=name==='unload'||name==='load',solids=[...SITE_SOLIDS,...gateSolid(true),...truck?truckSolids(TRUCK.z):[]],supports=truck?[truckSupport(TRUCK.z)]:[],m=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw),backed:string[]=[];
+ let s:StillagePose={...LEG_START[name]},clock=0,bump='';const queue:Held[]=Array.from({length:late},()=>LET_GO);let held:Held=LET_GO;
+ const part=()=>m.carrying?'deliver':delivered(name,s,false)?'park':'fetch',out=()=>part()==='park'&&(name==='load'?m.pose.z>3.4:parked(m.pose));
+ const eyes=():Seen=>({clock,step:bump,driving:!out(),data:{fork:[m.pose.x,m.pose.z,m.pose.heading,m.pose.fork,m.pose.speed].map(n=>n.toFixed(3)).join()}});
+ const p:Player={span,delay:span*late,look:async()=>{queue.push(held);const h=queue.shift()!;small(span,dt=>{m.bump=null;s=m.step(h,dt,solids,supports,s).stillage!;bump=m.bump??bump;});clock+=span;return eyes();},hold:async h=>{held=h;}};
+ try{await driveSeat(p,keys,q=>q.driving?{part:name+' '+part(),at:seen(m,s,clock),plan:from=>assistPlan(name,part(),s,from)}:null,()=>'',n=>backed.push(n),400);return {ok:true,clock,backed};}catch(e){return {ok:false,clock,backed,why:String(e)};}
+}
 describe('hand driving on a slow picture',()=>{
- for(const keys of [false,true])for(const [name,frame,late] of SLOW)it('Pit Team legs with the '+(keys?'keys':'stick')+' on '+name,()=>{
-  for(const leg of ['unload','collect','bring','load'] as Leg[]){
-   const truck=leg==='unload'||leg==='load',solids=[...SITE_SOLIDS,...gateSolid(true),...truck?truckSolids(TRUCK.z):[]],supports=truck?[truckSupport(TRUCK.z)]:[],m=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);let s:StillagePose={...LEG_START[leg]};const hits:string[]=[];
-   const w:Machine={clock:0,look:()=>seen(m,s,w.clock),frame:(h,t)=>{small(t,dt=>{m.bump=null;s=m.step(h,dt,solids,supports,s).stillage!;if(m.bump&&Math.abs(m.pose.speed)<.05&&!/stillage|tail-lift/.test(m.bump))hits.push(m.bump);});w.clock+=t;}};
-   const part=()=>m.carrying?'deliver':delivered(leg,s,false)?'park':'fetch';
-   expect(drive(w,()=>assistPlan(leg,part(),s,axle(m.pose)),keys,frame,late,()=>part()==='park'&&(leg==='load'?m.pose.z>3.4:parked(m.pose)),300,part),leg+' '+JSON.stringify([m.pose,s])).toBe(true);
-   expect(hits,leg).toEqual([]);
-  }
- },60000);
+ // Every pace between: a driver that is fine at 60, 10 and 3 pictures a second once
+ // stuck fast on GitHub at seven, with the forks 4 cm short of travel height.
+ for(const keys of [false,true])for(const [name,frames] of [['quick',[1/60,.07]],['middling',[.11,.135,.17]],['slow',[.2,.29]]] as const)it('Pit Team legs with the '+(keys?'keys':'stick')+' at every '+name+' pace, inputs felt at once or a picture late',async()=>{
+  for(const span of frames)for(const late of [0,1])for(const l of ['unload','collect','bring','load'] as Leg[]){const r=await leg(l,keys,span,late);expect(r.ok,[l,span,late,r.why].join(' ')).toBe(true);expect(r.backed.length,[l,span,late,...r.backed].join(' ')).toBeLessThan(keys?2:1);}
+ },120000);
  for(const [name,frame,late] of SLOW)it('stadium station deliveries on '+name,()=>{
   let s=initialExterior(),st=new StationDrive(s);const m=st.forklift,view=()=>({fork:m.pose,cargo:st.cargo,bay:bayFor(st.activeTag),approach:approachFor(st.activeTag)});
   const w:Machine={clock:0,look:()=>seen(m,st.cargo,w.clock),frame:(h,t)=>{small(t,dt=>{const a=st.step(s,true,h,dt);if(a)s=exteriorStep(s,a).state;});w.clock+=t;}};
