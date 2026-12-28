@@ -41,7 +41,7 @@ export class ToiletScene{
  // ---- the machine --------------------------------------------------------
  readonly motion:ForkliftMotion;view:ForkView='chase';look={yaw:0,pitch:0,zoom:1};input:ForkInput=IDLE;sway:Sway=STILL;private carryView=0;private target:Live|null=null;private auto:{assist:ForkliftAssist;live:Live;mark:Unit}|null=null;private was='steady';/** Metres to the mark, and which way. */ readout={text:'',hint:'',ok:false,hot:false};
  /** Looking the way it travels with a tall one on. */readonly back=new ReverseView();
- /** What the banksman shows now, if anything, and what the machine needs. */sign:Sign|null=null;private need:Approach|null=null;private bank:{actor:Actor|null;mark:Unit;/** how long another mark has been nearer */other:number;stand:Stand|null;at:Point|null;there:boolean}|null=null;private framing=1;
+ /** What the banksman shows now, if anything, and what the machine needs. */sign:Sign|null=null;private need:Approach|null=null;private bank:{actor:Actor|null;mark:Unit;/** how long another mark has been nearer */other:number;stand:Stand|null;at:Point|null;there:boolean}|null=null;private framing=1;private pan=0;
  private readonly queue:{task:Task;hands:boolean}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private readonly dipper:HTMLElement;private dipping=false;private knockAt=-9;
  private eyeAt=V(-8,9,-28);private lookAt=V(0,0,-8);private framed=false;private overview=false;private orbitBy=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  /** The stick on foot, as the job reads it, and what it moves. */
@@ -460,11 +460,15 @@ export class ToiletScene{
    if(h.kind==='panel')eye.y+=.9;this.aim(eye,V(b.x+f.x*2.2,h.press!==null?1.15:.85,b.z+f.z*2.2),cut?1:1-Math.exp(-dt*4.8),this.upright?60:52);light(V(b.x,0,b.z));return;}
   const s=this.shot(),dir=s.dir.normalize().applyAxisAngle(V(0,1,0),this.orbitBy),tv=Math.tan(46*PI/360),far=Math.max(s.wide/2/(tv*this.camera.aspect),s.high/2/tv)+2;this.aim(s.at.clone().addScaledVector(dir,far),s.at,cut?1:1-Math.exp(-dt*2.4),46);light(this.lookAt);
  }
- /** From outside, stand back just far enough to keep the banksman in the picture while they signal. */
+ /** From outside: stand back and move over just enough to keep the banksman and the
+  * machine together in the clear part of the screen, between the buttons. */
  private frameMate(c:{eye:T.Vector3;target:T.Vector3;fov:number},dt:number,turn:number){
-  const a=this.bank?.there&&this.need?.near&&this.view==='chase'&&turn<.5?this.bank.actor:null;let want=1;
-  if(a){const f=c.target.clone().sub(c.eye).normalize(),s=V(-f.z,0,f.x).normalize(),q=a.root.position.clone().setY(1).sub(c.eye),off=Math.abs(q.dot(s))+.55,deep=q.dot(f),half=Math.tan(c.fov*PI/360)*this.camera.aspect;want=clamp(this.framing*Math.max(.2,off/Math.max(.5,deep)/half/.94),1,1.6);if(off/deep/half<.94&&want<this.framing)want=Math.max(want,this.framing-.02);}
-  this.framing+=(want-this.framing)*Math.min(1,dt*2.2);
+  const n=this.need,b=this.bank,a=b?.actor&&n&&this.view==='chase'&&!this.auto?.assist.done&&turn<.6&&(n.near||n.left<BANKSMAN.from+1.5&&Math.abs(n.turn)<1.9)?b.actor:null,f=c.target.clone().sub(c.eye).normalize(),side=V(-f.z,0,f.x).normalize();let want=1,over=0;
+  if(a){
+   // A phone on its side has its words and buttons down the left, and levers on the right.
+   const half=Math.tan(c.fov*PI/360)*this.camera.aspect,[l,r]=this.upright?[-.92,.92]:this.host.clientHeight<=460?[-.2,.44]:[-.8,.8],at=(p:T.Vector3,w:number)=>{const q=p.clone().setY(1).sub(c.eye),deep=Math.max(1,q.dot(f));return [(q.dot(side)-w)/deep/half,(q.dot(side)+w)/deep/half,deep];},m=at(this.fork.root.position,.75),q=at(a.root.position,.5),lo=Math.min(m[0],q[0]),hi=Math.max(m[1],q[1]);
+   want=clamp(this.framing*(hi-lo)/(r-l),1,1.7);let d=0;if(lo<l)d=lo-l;if(hi-d>r)d=hi-r;over=clamp(d*half*(m[2]+q[2])/2,-3.2,3.2);}
+  const k=Math.min(1,dt*2.6);this.framing+=(want-this.framing)*k;this.pan+=(over-this.pan)*k;c.eye.addScaledVector(side,this.pan);c.target.addScaledVector(side,this.pan);
  }
  private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){

@@ -1,5 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {ForkliftAssist,axle,type ForkliftMotion} from '../../src/plant/forklift-motion';
+import {reverseRun,reverseSteps} from '../../src/plant/reverse-run';
+import {LOADS} from '../../src/toilets/toilet-load';
+import {SHIFTS} from '../../src/toilets/toilet-plan';
+import {standOff,yardSolids} from '../../src/toilets/toilet-run';
 const KEY='loadout-toilet-compound-v1';
 test('Toilet Compound: pick a shift, drive with the real stick, save and resume, fence by hand, cloth last, every door, hand over',async({page},info)=>{
  test.setTimeout(260000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=page.getByTestId('toilet-compound-job'),button=(name:string)=>root.getByRole('button',{name,exact:true});
@@ -31,4 +36,28 @@ test('Toilet Compound: next move is ready again straight away, whole job runs lo
  await expect(root).toHaveAttribute('data-crew','false',{timeout:90000});await expect(bar('next')).toBeEnabled({timeout:600});await expect(root).toHaveAttribute('data-done','1');
  await bar('whole').click();await expect(bar('whole')).toHaveAttribute('aria-pressed','true');await expect.poll(async()=>Number(await root.getAttribute('data-done')),{timeout:120000}).toBeGreaterThanOrEqual(3);await page.screenshot({path:info.outputPath('toilets-whole-job.png')});
  await bar('whole').click();await expect(root).toHaveAttribute('data-crew','false');await expect(bar('whole')).toHaveAttribute('aria-pressed','false');await page.waitForTimeout(700);expect(await pace(),'back to normal once taken over').toBeLessThan(1.3);
+});
+test('Toilet Compound: a player turns round with a toilet on, reverses across, and the banksman sees them in on the mark',async({page},info)=>{
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=page.getByTestId('toilet-compound-job');
+ await page.evaluate(k=>{localStorage.setItem('loadout.crew-speed.v1','1');localStorage.setItem(k,JSON.stringify({version:1,shift:1,stage:'place',done:[],at:{},finished:[],hands:true,byHand:0,bang:0,knocks:0,over:0,turned:0}));},KEY);
+ await openWorkshopJob(page,'open-toilet-compound');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await expect(root).toHaveAttribute('data-mode','drive');
+ const read=()=>root.evaluate(e=>{const [x,z,heading,speed,steer,fork,carrying,sense]=e.dataset.at!.split(',').map(Number);return {pose:{x,z,heading,speed,steer,fork,tilt:0,roll:0,shift:0},carrying:!!carrying,sense,clock:Number(e.querySelector<HTMLElement>('[data-clock]')!.dataset.clock),sign:e.querySelector<HTMLElement>('.tc-read')!.dataset.sign??'',word:e.querySelector('.tc-sign')!.textContent??'',done:Number(e.dataset.done)};});
+ // The crew pick the first one up; the player takes the wheel as soon as it is off the ground.
+ const p=SHIFTS[0],u=p.units.reduce((a,b)=>a.lot<b.lot?a:b);await root.locator('[data-rv=crew-next]').click();await expect.poll(async()=>{const r=await read();return r.carrying&&r.pose.fork>.2;},{timeout:90000,intervals:[60]}).toBe(true);
+ const pad=(await root.locator('.pt-stick').boundingBox())!,cx=pad.x+pad.width/2,cy=pad.y+pad.height/2;await page.mouse.move(cx,cy);await page.mouse.down();
+ // The other way round from the pad's own sums: where the thumb goes for this much throttle and steer.
+ const stick=async(throttle:number,steer:number)=>{const n=Math.min(1,Math.hypot(throttle,steer)),r=n<.02?0:46*(.085+(1-.085)*n**(1/1.22)),l=Math.hypot(throttle,steer)||1;await page.mouse.move(cx+steer/l*r,cy-throttle/l*r);};
+ await stick(0,0);await expect(root).toHaveAttribute('data-crew','false');await expect.poll(async()=>Math.abs((await read()).pose.speed),{timeout:20000}).toBeLessThan(.05);
+ const back=standOff(u.kind),from=axle((await read()).pose),mark={x:u.mark.x,z:u.mark.z-back+.78},solids=yardSolids(p.units.filter(o=>o!==u).map(o=>({kind:o.kind,at:o.stock,set:false}))),way=reverseRun(from,mark,(await read()).pose.heading,LOADS[u.kind],back-.78,solids)??reverseRun(from,mark,(await read()).pose.heading,LOADS[u.kind],back-.78,solids,.1);expect(way,'room to turn').toBeTruthy();
+ const robot=new ForkliftAssist(reverseSteps(way!)),signs:string[]=[];let looked=false,reversed=0,last=await read(),fault='';const until=Date.now()+200000;
+ while(!robot.done&&Date.now()<until){
+  const r=await read(),dt=Math.max(.001,r.clock-last.clock);if(!r.carrying){fault='lost the load';break;}if(r.pose.speed<0)reversed+=Math.hypot(r.pose.x-last.pose.x,r.pose.z-last.pose.z);last=r;
+  const i=robot.input({pose:r.pose,carrying:true,chassis:{wheelbase:1.56,maxSteer:.62}} as unknown as ForkliftMotion,null,dt);
+  if(r.sense<0&&!looked){looked=true;await page.screenshot({path:info.outputPath('toilets-reversing.png')});}
+  if(r.sign&&signs.at(-1)!==r.sign){signs.push(r.sign);if(r.sign==='slow')await page.screenshot({path:info.outputPath('toilets-banksman.png')});}
+  // Once the view has come round the stick is worked the way the picture shows it.
+  await stick(i.throttle*.85,i.steer*(r.sense<0?-1:1));await page.waitForTimeout(15);
+ }
+ await stick(0,0);await page.mouse.up();expect(fault).toBe('');expect(robot.done,'drove the whole way').toBe(true);expect(looked,'the view came round').toBe(true);expect(reversed).toBeGreaterThan(4);expect(signs).toContain('slow');
+ await expect.poll(async()=>(await read()).sign,{timeout:20000}).toBe('stop');expect((await read()).word).toContain('STOP');await page.keyboard.down('f');await expect(root).toHaveAttribute('data-done','1',{timeout:40000});await page.keyboard.up('f');
 });

@@ -63,6 +63,8 @@ export class ToiletJob{
   // Never faster than life while it is in the player's own hands.
   scene.pace=(scene.driving?scene.crewDriving:!scene.you)?crewSpeed():1;
   if(drive){
+   // Where it is and which way the stick works now, for a test with the real stick.
+   const p=scene.motion.pose,at=[p.x,p.z,p.heading,p.speed,p.steer,p.fork].map(n=>n.toFixed(3)).join()+','+Number(scene.motion.carrying)+','+scene.back.sense;if(this.root.dataset.at!==at)this.root.dataset.at=at;
    scene.look=this.pad.look;scene.input=this.pad.read();const r=scene.readout,box=this.root.querySelector<HTMLElement>('.tc-read')!,word=scene.sign??'',v=r.text+r.hint+r.ok+r.hot;if(box.dataset.sign!==word){box.dataset.sign=word;box.querySelector('.tc-sign')!.innerHTML=signWord(scene.sign);}if(box.dataset.v!==v){box.dataset.v=v;box.querySelector('b')!.textContent=r.text;box.querySelector('small')!.textContent=r.hint;box.classList.toggle('ok',r.ok);box.classList.toggle('hot',r.hot);}
    const gauge=driveGauge(scene.motion.pose,scene.motion.trimmed,scene.crewDriving),g=this.root.querySelector<HTMLElement>('.pt-gauge')!;if(g.dataset.read!==gauge){g.dataset.read=gauge;g.innerHTML=gauge;}
   }else scene.input={throttle:0,steer:0,lift:0} satisfies ForkInput;
