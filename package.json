@@ -22,6 +22,7 @@
     "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels && npm run audio:check && npm run assets:check && npm run media:index:check",
     "version:check": "node scripts/version-check.mjs",
     "audio:generate": "node scripts/check-audio-packs.mjs --write",
+    "crew-voices:import": "tsx scripts/import-crew-voices.ts",
     "audio:check": "node scripts/check-audio-packs.mjs",
     "media:index:generate": "python3 scripts/generate-media-index-facts.py",
     "media:index:check": "python3 scripts/generate-media-index-facts.py --check"

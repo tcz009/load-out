@@ -68,7 +68,7 @@ const GRIPS: Record<Side, Grip[]> = {
     { from: 3.0, to: 3.9, ...rim('L'), held: true },
   ],
   R: [
-    { from: 0.45, to: 1.2, at: v(CAB.post.x, 1.24, CAB.post.rear), turn: handFrame(upright, inward), held: true },
+    { from: 0.45, to: 1.2, at: v(CAB.post.x, 1.31, CAB.post.rear), turn: handFrame(upright, inward), held: true },
     { from: 2.35, to: 3.6, ...rim('R'), held: true },
   ],
 };
@@ -183,7 +183,7 @@ export class JimRide {
     const at = last.at.clone().lerp(here.at, m), turn = last.turn.clone().slerp(here.turn, m);
     // Off one hold, back towards him, and on to the next.
     if (i) at.add(v(0.05, 0.04, 0).multiplyScalar(Math.sin(Math.PI * k)));
-    else at.add(v(0.3, 0.12, s === 'L' ? -0.12 : 0.06).multiplyScalar(1 - smooth(k / 0.95)));
+    else at.add((s === 'L' ? v(0.3, 0.12, -0.12) : v(0.36, 0.32, 0.1)).multiplyScalar(1 - smooth(k / 0.95))); // his right hand comes over the hood, not through its edge
     let weight = i ? 1 : smooth(k / 0.8), curl = i ? Math.max(1 - k * 4, (k - 0.75) * 4, 0.35) : 0.2 + 0.8 * smooth((k - 0.8) / 0.2);
     if (s === 'R') { weight *= 1 - this.free; curl *= 1 - this.free; }
     arm.hold(at, turn, weight);

@@ -38,6 +38,7 @@ const priorityCues = readJson('src/game/audio-data/priority-voice-cues.json');
 const operationsCues = readJson('src/game/audio-data/operations-voice-cues.json');
 const reactionCues = readJson('src/game/audio-data/reaction-voice-cues.json');
 const pyroCues = readJson('src/game/audio-data/pyro-voice-cues.json');
+const crewVoices = readJson('src/game/audio-data/crew-voices.json');
 const sounds = readJson('src/game/audio-data/sounds.json');
 const tracks = readJson('src/game/audio-data/tracks.json');
 const problems = [];
@@ -84,6 +85,17 @@ for (const cue of [...crewCues,...shiftCues,...priorityCues,...operationsCues,..
   }
   check(typeof take?.seconds === 'number' && take.seconds > 0, `${cue.event} invalid duration`);
 }
+// The rest of the crew. A line with no recording yet is caption only, so a
+// missing clip is only a fault when the data file says there is one.
+const CREW_DIR = 'public/audio/packs/crew';
+const crewRecorded = Object.entries(crewVoices).filter(([, line]) => line.file);
+for (const [id, line] of crewRecorded) {
+  const file = path.join(ROOT, CREW_DIR, line.file);
+  check(line.file === `${id}.m4a` && line.seconds > 0, `${id} crew voice file or length`);
+  check(fs.existsSync(file) && sha256(file) === line.sha256, `${id} crew clip is missing or is not the one in crew-voices.json — run npm run crew-voices:import`);
+}
+const crewClips = fs.existsSync(path.join(ROOT, CREW_DIR)) ? listFiles(CREW_DIR) : [];
+for (const file of crewClips) check(crewRecorded.some(([, line]) => line.file === path.basename(file)), `${path.basename(file)} has no line in crew-voices.json`);
 const soundIds = new Set();
 for (const sound of sounds) {
   check(typeof sound.id === 'string' && !soundIds.has(sound.id), `duplicate/invalid sound id ${sound.id}`);
@@ -110,6 +122,7 @@ const packSpecs = [
   { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 67, loops: 25, oneShots: 42, venueBeds: 9, venueSounds: 10, machineSounds: 24, kitSounds: 33, audioFiles: 67 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md.' },
   { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
 ];
+if (crewClips.length) packSpecs.push({ id: 'crew-voices', title: 'LOAD OUT / Crew voices', archive: null, archiveSha256: null, archiveBytes: null, directory: CREW_DIR, manifest: null, counts: { lines: Object.keys(crewVoices).length, audioFiles: crewClips.length }, license: 'Made for LOAD OUT on our own home server with local software and approved by the owner on 28 December 2026. No paid or online voice service. Jim is not in this pack.' });
 const manifest = {
   schemaVersion: 1,
   audioManifestVersion: '1.4.2',
@@ -143,7 +156,7 @@ function renderDocs() {
   lines.push('');
   lines.push('| Pack | Archive SHA-256 | Runtime folder | Files | Counts | Content tree SHA-256 |');
   lines.push('|---|---|---|---|---|---|');
-  for (const pack of manifest.packs) lines.push(`| ${pack.title} | \`${pack.archiveSha256}\` | \`${pack.directory}\` | ${pack.audioCount} | ${Object.entries(pack.counts).filter(([k]) => k !== 'audioFiles').map(([k, v]) => `${v} ${k}`).join(', ')} | \`${pack.treeSha256}\` |`);
+  for (const pack of manifest.packs) lines.push(`| ${pack.title} | ${pack.archiveSha256?`\`${pack.archiveSha256}\``:'made in house'} | \`${pack.directory}\` | ${pack.audioCount} | ${Object.entries(pack.counts).filter(([k]) => k !== 'audioFiles').map(([k, v]) => `${v} ${k}`).join(', ')} | \`${pack.treeSha256}\` |`);
   lines.push('');
   lines.push('## Runtime policy');
   lines.push('');
@@ -172,6 +185,12 @@ function renderDocs() {
   lines.push('');
   lines.push('## Pyro Crew Jim cues (14)');
   for(const cue of pyroCues)lines.push(`- \`${cue.event}\`: ${cue.caption}`);
+  lines.push('');
+  lines.push('## Crew voices');
+  lines.push('');
+  lines.push('Everybody except Jim. Optional chat only. Written by `npm run crew-voices:import`; the words, files and hashes live in `src/game/audio-data/crew-voices.json`. A line without a recording shows its caption and plays nothing.');
+  lines.push('');
+  for(const [id,line] of Object.entries(crewVoices))lines.push(`- \`${id}\`${line.file?'':' (caption only)'}: ${line.words}`);
   lines.push('');
   lines.push('## Yard sounds (67)');
   lines.push('');

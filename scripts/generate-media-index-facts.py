@@ -158,7 +158,7 @@ def media_facts(old: dict, refresh: bool) -> dict:
     def probe(p: Path):
         name = app_path(p)
         row = records[name]
-        if name.startswith(("public/audio/packs/gaffer/", "public/audio/packs/yard/",
+        if name.startswith(("public/audio/packs/gaffer/", "public/audio/packs/crew/", "public/audio/packs/yard/",
                             "public/audio/packs/music/", "public/audio/music/")):
             return
         prior = old.get(name, {})
@@ -230,6 +230,8 @@ def main():
     # by inventory test for legacy voice, additional spots and Help filenames.
     expected = [f"public/audio/packs/gaffer/{take['file']}"
                 for cue in voices for take in cue["takes"]]
+    expected += [f"public/audio/packs/crew/{line['file']}"
+                 for line in read_json("crew-voices.json").values() if line["file"]]
     expected += [f"public/audio/packs/yard/{s['file']}" for s in sounds]
     expected += [f"public/audio/packs/music/{t['file']}" for t in read_json("tracks.json")]
     missing = sorted(set(expected) - records.keys())

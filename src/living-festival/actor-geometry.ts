@@ -74,7 +74,10 @@ export type ActorAppearance={shirt:number;trouser:number;skin:number;hair:number
 const visitorColors=[0x447e95,0x915cb4,0xd09e31,0x29425c,0xacc4b7,0x974e57,0x626f37,0x997347,0x5f4468,0xc15848,0x825835,0x488f9d];
 const skinColors=[0xc68e65,0x915c3e,0xcf9877,0xe1ac85,0x75492e,0xab7958];
 const hairColors=[0x382721,0x1d201c,0x67573c,0x261c19,0x785328,0x221c18];
+const smart=[[0x15171c,0x15171c],[0x7d1f35,0x1b1c21],[0xe9e4d8,0x23262d],[0x1f3b5b,0x14161b],[0xb08a3c,0x18191d],[0x3c2b52,0x1c1b22]];
 export function actorAppearance(p:Person,index:number):ActorAppearance{
+ // Dressed up for the night: dark suits, one good colour, no rucksack.
+ if(p.role==='VIP guest'){const n=Number(p.id.slice(4)),[shirt,trouser]=smart[n%smart.length];return {shirt,trouser,skin:skinColors[(n*5+2)%skinColors.length],hair:hairColors[(n*3+1)%hairColors.length],hat:0xf4f3eb,hiVis:false,helmet:false,radio:false,bag:false};}
  const crew=p.kind==='crew',cleaning=p.role.startsWith('Cleaning '),security=p.role==='Security lead',welfare=p.role==='Welfare lead';
  const hiVis=crew&&!security&&!welfare;
  const shirt=crew?(security?0x202f3d:welfare?0x3d896b:cleaning?0x3daea4:p.role==='Safety officer'?0xe7cf35:p.role==='Stage manager'?0xf1b03c:0xef842b):visitorColors[index%visitorColors.length];

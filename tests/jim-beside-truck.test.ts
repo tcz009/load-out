@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CREW_KITS } from '../src/game/progression';
 import { GafferRig } from '../src/render/gaffer-model';
 import { JIM_V3_CLIPS, JIM_V3_FILENAME, JIM_V3_SCALE, JIM_V3_SHA256, resetJimV3ForTests } from '../src/render/jim-v3';
+import { JIM_SKIN_DIFFUSE } from '../src/render/jim-skin';
 import { speechClockFromVoicePlayback } from '../src/render/gaffer-speech';
 import { jimV3Glb as glb, jimV3WithoutPictures } from './jim-v3-fixture';
 
@@ -133,6 +134,43 @@ describe('one Jim: the approved V3 rig beside the truck', () => {
     expect(morph('mouthNarrow')).toBe(0);
     rig.say(2); // old caption-less talk has no recording behind it
     run(1, () => expect(morph('jawOpen')).toBe(0));
+  });
+
+  it('wears the look off the app icon: open eyes and a closed smile at rest, the wink and full grin with his thumbs up', async () => {
+    const { rig, morph, run } = await jim();
+    run(1);
+    expect(morph('wink')).toBeCloseTo(0.1, 2); // one brow a touch up, both eyes open
+    expect(morph('grin')).toBe(0);
+    expect(morph('smile')).toBeGreaterThan(0.25);
+    rig.react('cheer', 2.6);
+    run(1.2);
+    expect(morph('grin')).toBeGreaterThan(0.9);
+    expect(morph('wink')).toBeGreaterThan(0.9);
+    run(4);
+    expect(morph('grin')).toBe(0);
+    expect(morph('wink')).toBeCloseTo(0.1, 2);
+  });
+
+  it('moves jaw, lips, cheeks and brows while his own voice plays, and shuts his mouth after', async () => {
+    const { rig, morph, run } = await jim();
+    run(1);
+    const quiet = morph('browUp'), high = { jawOpen: 0, grin: 0, browUp: 0 };
+    let clock = 0;
+    rig.startSpeech(CAPTION, 2.93, speechClockFromVoicePlayback(() => ({ ...voice, currentTime: clock, amplitude: 0.02 + 0.25 * Math.max(0, Math.sin(clock * 9)) }), { event: 'truck.dispatch' }));
+    run(2.6, () => { clock += STEP; for (const key of Object.keys(high) as (keyof typeof high)[]) high[key] = Math.max(high[key], morph(key)); });
+    expect(high.jawOpen).toBeGreaterThan(0.35);
+    expect(high.grin).toBeGreaterThan(0.12);
+    expect(high.browUp).toBeGreaterThan(quiet + 0.1); // they follow his words, but never jump about
+    expect(high.browUp).toBeLessThan(quiet + 0.4);
+  });
+
+  it('can still light his skin: the line his shading replaces is in this version of three', () => {
+    expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain(JIM_SKIN_DIFFUSE);
+    // The lines that come with his wink and grin hook in here, before the lamps are added up.
+    const code = THREE.ShaderLib.physical.fragmentShader;
+    expect(code.indexOf('#include <normal_fragment_maps>')).toBeGreaterThan(code.indexOf('#include <map_fragment>'));
+    expect(code.indexOf('#include <normal_fragment_maps>')).toBeLessThan(code.indexOf('#include <lights_physical_fragment>'));
+    for (const chunk of ['lights_fragment_begin', 'metalnessmap_fragment', 'emissivemap_fragment'] as const) expect(THREE.ShaderLib.physical.fragmentShader).toContain(`#include <${chunk}>`);
   });
 
   it('is a standing pose, not a T-pose, when reduced motion freezes updates', async () => {

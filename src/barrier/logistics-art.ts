@@ -125,3 +125,12 @@ export function logisticsArt(id:LogisticsKitId,options:{width?:number;articulate
  for(const [material,parts] of buckets){const geo=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(geo){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;scope.add(m);}}}
  return g;
 }
+/** One clip out of the bag above, at the size that spans two Heras uprights side
+ * by side: pressed jaws front and back, and the bolt that pulls them together.
+ * `bolt` is its own node so a job can wind it in. */
+export function fenceClipArt(span=.165):{root:T.Group;bolt:T.Group}{
+ const root=new T.Group(),bolt=new T.Group(),zinc=new T.MeshStandardMaterial({color:'#aeb8ba',metalness:.72,roughness:.38,side:T.DoubleSide}),steel=new T.MeshStandardMaterial({color:'#8f9b99',metalness:.8,roughness:.38});root.name='heras-clip';root.add(bolt);
+ const put=(g:T.BufferGeometry,m:T.Material,to:T.Object3D,x:number,y:number,z:number,rx=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=o.receiveShadow=true;to.add(o);};
+ for(const s of [-1,1]){put(new T.BoxGeometry(span*.62,.05,.007),zinc,root,0,0,s*.03);for(const e of [-1,1])put(new T.CylinderGeometry(.031,.031,.05,10,1,true,s>0?-Math.PI/2:Math.PI/2,Math.PI),zinc,root,e*span/2,0,0);}
+ put(new T.CylinderGeometry(.0065,.0065,.1,8),steel,bolt,0,0,.012,Math.PI/2);put(new T.CylinderGeometry(.0145,.0145,.013,6),steel,bolt,0,0,.041,Math.PI/2);return {root,bolt};
+}
