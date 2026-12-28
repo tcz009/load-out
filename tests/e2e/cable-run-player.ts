@@ -1,11 +1,11 @@
 import {expect,type Page} from '@playwright/test';
-import {ENDS,TRUNK,slotSpot,wideWay,type EndId} from '../../src/cable/cable-plan';
+import {ENDS,siteSolids,wideWay,type EndId} from '../../src/cable/cable-plan';
 /** Plays Cable Crew with the same stick, keys and button as a person. It only
  * reads what the job says about itself, and it is given no short cuts. */
 export type Hands='touch'|'keys';
-export async function playCable(page:Page,o:{hands:Hands;start:EndId;most:number;/** cable before ramps */cableFirst?:boolean;shot?:(name:string)=>Promise<void>}){
- const way=wideWay(o.start,-4.2),far=ENDS[o.start==='foh'?'stage':'foh'],begin=Date.now();
- await page.evaluate(([hands,way,far,start,cableFirst,trunk])=>{
+export async function playCable(page:Page,o:{hands:Hands;start:EndId;most:number;/** cable before ramps */cableFirst?:boolean;/** another way to walk the cable, such as too tight round a corner */way?:{x:number;z:number}[];shot?:(name:string)=>Promise<void>}){
+ const way=o.way??wideWay(o.start,-4.2),far=ENDS[o.start==='foh'?'stage':'foh'],begin=Date.now();
+ await page.evaluate(([hands,way,far,start,cableFirst,kit])=>{
   const root=document.querySelector<HTMLElement>('.cable-run')!,d=root.dataset,w=window as unknown as {__cable:{stop:boolean;errors:string[]}};w.__cable={stop:false,errors:[]};
   const nums=(s?:string)=>(s??'').split(',').map(Number),wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),keys=new Set<string>();
   const key=(k:string,on:boolean)=>{if(keys.has(k)===on)return;on?keys.add(k):keys.delete(k);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,code:k===' '?'Space':'Key'+k.toUpperCase(),bubbles:true}));};
@@ -17,7 +17,12 @@ export async function playCable(page:Page,o:{hands:Hands;start:EndId;most:number
   let held=false,last=0;const button=(on:boolean)=>{if(on===held)return;held=on;if(hands==='keys'){key(' ',on);return;}const b=root.querySelector<HTMLElement>('.co-act')!,r=b.getBoundingClientRect();pe(b,on?'pointerdown':'pointerup',2,r.left+r.width/2,r.top+r.height/2);};
   /** Walks towards a place in the world, through the camera. */
   const head=(x:number,z:number,slow=1)=>{const [mx,mz]=nums(d.me),y=Number(d.yaw),dx=x-mx,dz=z-mz,n=Math.hypot(dx,dz);if(n<.05){stick(0,0);return n;}const f=(dx*Math.sin(y)+dz*Math.cos(y))/n,r=(-dx*Math.cos(y)+dz*Math.sin(y))/n,k=Math.min(1,n*1.6+.25)*slow;stick(r*k,f*k);return n;};
-  /* To front of house it goes down between the mats and the bins. */const lane=start.z<10?[{x:3.4,z:22},{x:3.2,z:13},{x:1,z:5}]:[];let legs=way.slice(),back=0,route:{x:number;z:number}[]=[],was='';
+  /* To front of house it goes down between the mats and the bins. */const lane=start.z<10?[{x:3.4,z:22},{x:3.2,z:13},{x:1,z:5}]:[];type Box={x:number;z:number;hx:number;hz:number;yaw:number};let planned=0;
+  /** The shortest way over the grass on half metre squares, keeping an arm's length off everything. */
+  const around=(a:{x:number;z:number},b:{x:number;z:number},boxes:Box[])=>{const G=.4,key=(i:number,k:number)=>i+','+k,near=(x:number,z:number,r:number)=>boxes.some(o=>{const c=Math.cos(o.yaw),n=Math.sin(o.yaw),dx=x-o.x,dz=z-o.z;return Math.abs(dx*c-dz*n)<o.hx+r&&Math.abs(dx*n+dz*c)<o.hz+r;}),ok=(x:number,z:number)=>!near(x,z,.42)||Math.hypot(x-b.x,z-b.z)<.8&&!near(x,z,.25)||Math.hypot(x-a.x,z-a.z)<.7;
+   const s0=[Math.round(a.x/G),Math.round(a.z/G)],e=[Math.round(b.x/G),Math.round(b.z/G)],from=new Map<string,string>([[key(s0[0],s0[1]),'']]),q=[s0];for(let h=0;h<q.length&&h<9000;h++){const [i,k]=q[h];if(i===e[0]&&k===e[1])break;for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const m=key(i+u,k+v);if(from.has(m)||!ok((i+u)*G,(k+v)*G))continue;from.set(m,key(i,k));q.push([i+u,k+v]);}}
+   const out=[b];for(let c=from.get(key(e[0],e[1]));c;c=from.get(c)){const [i,k]=c.split(',').map(Number);out.unshift({x:i*G,z:k*G});}return out.length>1?out.slice(1):out;};
+  let legs=way.slice(),back=0,route:{x:number;z:number}[]=[],was='';
   const loop=(now:number)=>{
    if(w.__cable.stop||!root.isConnected||d.phase==='result'){stick(0,0);trim(0);button(false);return;}requestAnimationFrame(loop);const act=root.querySelector<HTMLElement>('.co-act')!,verb=act.hidden?'':act.querySelector('b')!.textContent!,mode=d.mode!,[mx,mz]=nums(d.me);if(mode!==was){was=mode;route=[];}
    // One clean press at a time, let go in between.
@@ -31,11 +36,12 @@ export async function playCable(page:Page,o:{hands:Hands;start:EndId;most:number
    // On foot: go where the marker is, and press when the button says something useful.
    const wanted=cableFirst&&d.cable==='trunk'?['TAKE THE END']:d.pieces!.split(' ').some(p=>!p.startsWith('laid'))?mode==='carry'?['PUT IT DOWN']:['PICK IT UP']:d.cable==='trunk'?['TAKE THE END']:['LIFT IT IN','PRESS'];if(wanted.includes(verb)){press();return;}
    const [gx,gz]=cableFirst&&d.cable==='trunk'?nums(d.ground):nums(d.goal);if(gz===undefined||!Number.isFinite(gz))return stick(0,0);
-   /* Round the ends of the ramp row and the trunk rather than into them. */if(!route.length){const row=nums(d.row);route=[];if((mx-row[0]-.3)*(gx-row[0]-.3)<0&&d.pieces!.includes('laid')&&mz>row[1]-.6&&mz<row[2]+.6){const z=gz>(row[1]+row[2])/2?row[2]+.9:row[1]-.9;route.push({x:mx,z},{x:gx,z});}route.push({x:gx,z:gz});}
-   const end=route[route.length-1];if(Math.hypot(end.x-gx,end.z-gz)>.6)route=[];else{if(route.length>1&&Math.hypot(route[0].x-mx,route[0].z-mz)<.35)route.shift();if(route.length)head(route[0].x,route[0].z);}
-  };requestAnimationFrame(loop);void trunk;
- },[o.hands,way,far,ENDS[o.start],!!o.cableFirst,{x:TRUNK.x,z:TRUNK.z}] as const);
- const s=page.locator('.cable-run'),seen=new Set<string>();void slotSpot;
+   /* Round the kit and the ramps, the way anybody can see to go. */
+   const last0=route[route.length-1];if(!last0||Math.hypot(last0.x-gx,last0.z-gz)>.6||now-planned>4000){planned=now;const row=nums(d.row),t=nums(d.trunk);route=around({x:mx,z:mz},{x:gx,z:gz},[...kit,{x:t[0],z:t[1],hx:.33,hz:.62,yaw:t[2]},...(d.pieces!.includes('laid')?[{x:row[0],z:(row[1]+row[2])/2,hx:.3,hz:2.1,yaw:0}]:[])]);}
+   while(route.length>1&&Math.hypot(route[0].x-mx,route[0].z-mz)<.35)route.shift();head(route[0].x,route[0].z);
+  };requestAnimationFrame(loop);
+ },[o.hands,way,far,ENDS[o.start],!!o.cableFirst,siteSolids().map(({x,z,hx,hz,yaw})=>({x,z,hx,hz,yaw:yaw??0}))] as const);
+ const s=page.locator('.cable-run'),seen=new Set<string>();
  while(Date.now()-begin<o.most){const m=await s.evaluate(e=>({mode:e.dataset.mode!,phase:e.dataset.phase!,pull:Number(e.dataset.pull),left:Number(e.dataset.left)}));const name=m.phase==='result'?'gates':m.mode==='pull'?m.left<14?'pull-far':'pull':m.mode;if(!seen.has(name)&&(name!=='pull'||m.left<30)){seen.add(name);await o.shot?.(name);}if(m.phase==='result')return;await page.waitForTimeout(200);}
  const end=await s.evaluate(e=>JSON.stringify(e.dataset));await page.evaluate(()=>{(window as unknown as {__cable:{stop:boolean}}).__cable.stop=true;});expect(end,'the job was not finished in time').toBe('');
 }

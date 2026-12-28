@@ -102,7 +102,7 @@ export class CableShift{
  private goal():{x:number;z:number;text:string}|null{
   const j=this.job,s=j.s;if(j.mode==='push'){const p=j.pose,e=(['stage','foh'] as const).slice().sort((a,b)=>Math.hypot(ENDS[a].x-p.x,ENDS[a].z-p.z)-Math.hypot(ENDS[b].x-p.x,ENDS[b].z-p.z))[0];return {...ENDS[e],text:ENDS[e].short};}
   if(j.mode==='pull'){const e=ENDS[j.far!];return {x:e.x,z:e.z,text:e.short};}if(j.mode==='carry'){const k=j.nextSlot(j.me.hands(.62));return k<0?null:{...slotSpot(s.cx,k),text:'Ramp line'};}
-  if(j.mode!=='walk')return null;if(j.unlaid&&(s.cable!=='trunk'||s.pieces.some(p=>p.at==='laid')||s.lid<.9||Math.hypot(j.me.x-s.trunk.x,j.me.z-s.trunk.z)>3)){const p=j.source();return p?{x:p.x,z:p.z,text:'Ramps'}:null;}
+  if(j.mode!=='walk')return null;/* Ramps first is the proper way, so that is where it points. The button still offers the cable end. */if(j.unlaid){const p=j.source();return p?{x:p.x,z:p.z,text:'Ramps'}:null;}
   if(s.cable==='trunk')return {...j.feed!.ground,text:'Cable end'};const i=j.nextIn();return i>=0?{...j.kneel(i),text:s.pieces[i].in?'Shut the lid':'Cable in'}:null;
  }
  private guide(){
