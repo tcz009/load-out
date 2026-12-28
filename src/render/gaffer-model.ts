@@ -11,6 +11,7 @@ import {
   normaliseAmplitudeSource,
   planSpeech,
   sampleSpeech,
+  VoiceFollower,
   speechClockFromVoicePlayback,
   type GafferMouthTarget,
   type GafferSpeechClock,
@@ -252,6 +253,8 @@ export class GafferRig {
   private speechSource: 'caption' | 'legacy' | 'none' = 'none';
   private speechDuration = 0;
   private speechElapsed = 0;
+  /** Holds the mouth to the pauses in the recording while its loudness is measured. */
+  private voiceFollower: VoiceFollower | null = null;
   private speechViseme: GafferViseme = 'rest';
   private speechTarget: GafferMouthTarget = { ...REST_MOUTH_TARGET };
   private speechRawTarget: GafferMouthTarget = { ...REST_MOUTH_TARGET };
@@ -488,6 +491,7 @@ export class GafferRig {
     const source: 'caption' | 'legacy' = text.length > 0 ? 'caption' : 'legacy';
     const plan = planSpeech(source === 'caption' ? text : LEGACY_TALK_CAPTION, safeDuration);
     this.plan = plan;
+    this.voiceFollower = null;
     this.speechActive = true;
     this.speechAudible = true;
     this.speechCaption = source === 'caption' ? text : '';
@@ -811,7 +815,12 @@ export class GafferRig {
         this.speechAmplitudeSource = 'none';
       }
       this.speechDrive = this.speechAmplitude === null ? 1 : 0.72 + 0.28 * this.speechAmplitude;
-      this.applySpeechSample(sampleSpeech(plan, this.speechElapsed));
+      let mouthTime = this.speechElapsed;
+      if (this.speechAmplitude !== null && this.speechAmplitudeSource === 'analyser') {
+        this.voiceFollower ??= new VoiceFollower(this.plan ?? plan);
+        mouthTime = this.voiceFollower.follow(this.speechElapsed, this.speechAmplitude);
+      }
+      this.applySpeechSample(sampleSpeech(this.plan ?? plan, mouthTime));
       return;
     }
 
@@ -851,6 +860,7 @@ export class GafferRig {
     const safe = clamp(duration, 0.1, 60);
     const text = this.speechSource === 'caption' ? this.speechCaption : LEGACY_TALK_CAPTION;
     this.plan = planSpeech(text, safe);
+    this.voiceFollower = null;
     this.speechDuration = safe;
     this.speechSegments = this.plan.segments.length;
   }

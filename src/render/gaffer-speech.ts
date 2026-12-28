@@ -741,6 +741,81 @@ export function sampleSpeech(plan: VisemePlan, timeSeconds: number): SpeechSampl
   };
 }
 
+/** Loudness (0..1 envelope) under which the voice counts as quiet, and over which it is speaking again. */
+const QUIET_LEVEL = 0.07;
+const SPEAKING_LEVEL = 0.12;
+/** Quiet for this long is a pause between phrases; shorter dips are just hard consonants. */
+const PAUSE_SECONDS = 0.05;
+/** The mouth may be this far behind the voice when a phrase ends, and wait this long for one to finish. */
+const CATCH_UP_SECONDS = 0.5;
+const LINGER_SECONDS = 0.35;
+/** His pauses are longer than the caption suggests, so the words between them go by this much faster. */
+const PHRASE_PACE = 1.25;
+
+/**
+ * Keeps the caption plan in step with the recording. The plan guesses how long
+ * his pauses last; the measured loudness shows where they really are. Phrases
+ * wait for the voice to start, and end when it stops. Without a measured
+ * voice the caller uses the plan's own time, as before.
+ */
+export class VoiceFollower {
+  private at = 0;
+  private time = 0;
+  private quiet = 0;
+  private lingered = 0;
+  private heard = false;
+
+  constructor(private readonly plan: VisemePlan) {}
+
+  follow(time: number, amplitude: number): number {
+    const { segments, duration } = this.plan;
+    const step = time - this.time;
+    if (step < 0 || step > 0.25 || segments.length === 0) {
+      // A seek or a hidden tab: start again from the plan's own timing.
+      this.time = this.at = time;
+      this.quiet = this.lingered = 0;
+      return time;
+    }
+    this.time = time;
+    this.quiet = amplitude < QUIET_LEVEL ? this.quiet + step : 0;
+    const speaking = amplitude > SPEAKING_LEVEL;
+    if (speaking) this.heard = true;
+    const pausing = this.quiet >= PAUSE_SECONDS;
+    if (!this.heard) return (this.at = 0);
+
+    const index = findSegment(segments, this.at);
+    const last = segments.length - 1;
+    if (segments[index].kind === 'pause') {
+      if (index === last) return (this.at = Math.min(duration, this.at + step));
+      // Between phrases: go on when he speaks, and not before. Wait in the middle, where the lips are shut.
+      if (speaking) this.at = segments[index].end;
+      else this.at = Math.max(this.at, Math.min(segments[index].start + segments[index].duration / 2, this.at + step));
+      this.lingered = 0;
+      return this.at;
+    }
+    let pause = index;
+    while (pause < last && segments[pause].kind !== 'pause') pause += 1;
+    const end = segments[pause].kind === 'pause' ? segments[pause].start : duration;
+    if (pausing && this.at - this.phraseStart(index) > 0.08 && end - this.at < CATCH_UP_SECONDS) {
+      return (this.at = end);
+    }
+    // Spread what is left of the line over what is left of the recording.
+    const rate = clamp((PHRASE_PACE * (duration - this.at)) / Math.max(0.05, duration - time), 1, 1.6);
+    const next = this.at + step * rate;
+    if (next >= end && speaking && this.lingered < LINGER_SECONDS) {
+      this.lingered += step;
+      return (this.at = Math.max(this.at, end - 0.001));
+    }
+    return (this.at = Math.min(duration, next));
+  }
+
+  private phraseStart(index: number): number {
+    let first = index;
+    while (first > 0 && this.plan.segments[first - 1].kind !== 'pause') first -= 1;
+    return this.plan.segments[first].start;
+  }
+}
+
 /**
  * Modulate a target with a 0..1 speech envelope. Measured loudness shapes how
  * far the mouth opens but can never open closed lips (a closure target stays 0).
