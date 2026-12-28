@@ -30,3 +30,11 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Hair in solid clumps, not strands. Hats, helmets, radios and glasses as separate models, or they cannot come off and the hair under them is missing.
 - Nothing hanging loose or touching the arms: straps, long coats and lanyards stick to whatever they touch.
 - No freckles, stubble or spots in the picture: they come back as dents in the skin. They are painted on afterwards (`freckles`, `heal`).
+
+## Faces: shape first, paint last
+
+- `face.py` does the last touches after paint: `faceShape` (rounder, shorter, wider), `browPiece` (brows as solid pieces that move with the skin), `forehead` (creases left out of the light, points untouched).
+- **Check a shape in plain grey before a full build:** `blender -b --factory-startup -P grey.py -- maya.json SKIN.npz OUT.jpg`, where `SKIN.npz` comes from a build without `faceShape`.
+- Never smooth the points of a finished face to lose a crease: it pinches the chin and drags the paint.
+- `restLid` rests the lids part way down, `clean` evens the skin, `neckEven` the neck, `kneesOut` opens the knees in the deepest squat, `handsFrom` borrows another person's hands (`hands.py`), and `hat`, `headset`, `radio`, `curls` come from `kit.py`.
+- Measure the raw skin colour against the drawing as soon as a raw model arrives. `recolour` fixes a wrong one for free.

@@ -19,6 +19,7 @@ let jim: SiteJim | null = null;
 const crew = makeMojoCrew('crew', 1), a = crew.actors[0]; scene.add(a.root); a.pose(0, false, 0, 0);
 const plain = makeMojoCrew('crew', 1).actors[0]; plain.root.visible = false; scene.add(plain.root); plain.pose(0, false, 0, 0);
 const skin = new CrewSkin(a, readCrewTemplate(await new GLTFLoader().loadAsync(query.get('glb')!)));
+if (query.has('knees')) skin.kneesOut = Number(query.get('knees'));
 let time = 0, phase = 0, doing: (dt: number) => void = () => a.pose(0, false, 0, 0);
 const smooth = (t: number) => { const k = T.MathUtils.clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const go = (dt: number, speed: number, dir: T.Vector3, reach = 0, hands?: T.Vector3[]) => { const d = speed * dt; a.root.position.addScaledVector(dir, d); phase += walkPhase(d); const y = a.root.rotation.y, c = Math.cos(y), n = Math.sin(y); a.pose(phase, speed > 0, 0, reach, 1.2, { gait: { x: (dir.x * c - dir.z * n) * STRIDE, z: (dir.x * n + dir.z * c) * STRIDE }, ...(hands ? { hands } : {}) }); };
@@ -43,6 +44,8 @@ const api = {
   day(on: boolean) { sky.intensity = on ? 2 : 0.25; sky.color.set(on ? 0xe1f0ff : 0x34466a); sun.intensity = on ? 2.6 : 0.5; sun.color.set(on ? 0xffeed1 : 0xffc890); scene.background = new T.Color(on ? 0xb3ccdc : 0x0c1422); },
   /** yaw 0 looks at his face; from his left as it grows. */
   look(yaw: number, tall: number, y: number, pitch = 0, follow = true) { const p = follow ? a.root.position : V(0, 0, 0), d = tall / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, 1), r = (yaw * Math.PI) / 180, q = (pitch * Math.PI) / 180; camera.position.set(p.x + Math.sin(r) * Math.cos(q) * d, y + Math.sin(q) * d, p.z + Math.cos(r) * Math.cos(q) * d); camera.lookAt(p.x, y, p.z); },
+  /** Straight on to the face, whichever way the head is glancing. */
+  lookHead(tall: number, y: number) { a.root.updateWorldMatrix(true, true); const h = a.root.getObjectByName('head')!, x = V(1, 0, 0).transformDirection(h.matrixWorld), m = Math.sign(x.x) || 1, p = h.getWorldPosition(V(0, 0, 0)), d = tall / 2 / Math.tan((camera.fov * Math.PI) / 360), fx = -x.z * m * -1, fz = x.x * m, n = Math.hypot(fx, fz); camera.position.set(p.x - (fx / n) * d, y, p.z + (fz / n) * d); camera.lookAt(p.x, y, p.z); },
   face(shapes: Record<string, number>) { for (const [k, v] of Object.entries(shapes)) skin.morph(k, v); },
   draw() { renderer.render(scene, camera); },
   async jim(x: number, scale = 1) { jim = new SiteJim(scene, { kit: { id: 'x', hiVis: '#ef7d1a', hat: '#ffffff' } as never, x, y: 0, z: 0, reducedMotion: false, voice: () => ({ event: null, currentTime: 0, duration: 0, playing: false, amplitude: 0, caption: '' }) }); if (scale !== 1) scene.children.at(-1)!.scale.multiplyScalar(scale); await new Promise((r) => setTimeout(r, 4000)); },

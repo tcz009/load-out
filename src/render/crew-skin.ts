@@ -98,12 +98,15 @@ export class CrewSkin {
   /** Mouth, 0 to 1 each. Whoever plays a voice sets these. */
   readonly mouth = { open: 0, narrow: 0, smile: 0 };
   /** What talking adds to the face and head (crew-talk.ts): brows up, eyes wide, a blink of its own, and the head's nod, turn and tilt. */
+  /** How far the knees open in the deepest squat, for a person whose thighs would come through the clothes (person.json kneesOut, radians). */
+  kneesOut = 0;
   brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
     this.chance = mulberry32(seed * 7919); const dressed = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     model.traverse((o) => {
+      if (typeof o.userData.kneesOut === 'number') this.kneesOut = o.userData.kneesOut;
       if (o instanceof THREE.Bone) { this.bones.push(o); this.clip.push(o.quaternion.clone()); }
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // his bones carry him outside his resting bounds
@@ -182,7 +185,7 @@ export class CrewSkin {
 
     this.root.updateWorldMatrix(true, true);
     for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
-    this.legs.place(this.targets, dt);
+    this.openKnees(); this.legs.place(this.targets, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
     this.face(dt); this.light();
   }
@@ -272,6 +275,15 @@ export class CrewSkin {
     this.root.updateWorldMatrix(true, false); // the bone brings its own chain up to date below
     const across = V1.set(1, 0, 0).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(across, angle).multiply(bone.getWorldQuaternion(Q2));
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+  }
+
+  /** Deep down, the knees go out to the sides and the body comes down between them. The legs' own reach then keeps the boots where they are. */
+  private openKnees(): void {
+    const open = this.kneesOut * THREE.MathUtils.smoothstep(this.sink, 0.16, 0.4); if (open < 1e-3) return;
+    for (const s of SIDES) {
+      const thigh = this.root.getObjectByName(`thigh${s}`)!, line = thigh.getWorldPosition(V1).sub(this.root.getObjectByName(`foot${s}`)!.getWorldPosition(V2)).normalize(), turn = Q.setFromAxisAngle(line, (s === 'L' ? 1 : -1) * open).multiply(thigh.getWorldQuaternion(Q2));
+      thigh.quaternion.copy(thigh.parent!.getWorldQuaternion(Q2).invert().multiply(turn)); thigh.updateMatrixWorld(true);
+    }
   }
 
   private hang(share: number): void {

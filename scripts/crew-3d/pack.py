@@ -37,6 +37,7 @@ for k in range(3): np.add.at(LN, ex[:, k], fs)
 NN[lid] = LN[lid]
 NN[:nv] = rimfix # lips keep their own roundness, whatever is sewn on behind them
 NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12)
+if 'SN' in S: NN[:nv] = NN[:nv] * (1 - S['SM'][:, None]) + S['SN'] * S['SM'][:, None]; NN /= np.maximum(np.linalg.norm(NN, axis=1, keepdims=True), 1e-12) # the face's creases left out of the light only
 gname = list(S['groups']); jointno = np.array([names.index(g) for g in gname]); W = S['W']; order = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, order, 1); j4 = jointno[order]
 wb = np.floor(w4 / w4.sum(1, keepdims=True) * 255); wb[:, 0] += 255 - wb.sum(1); j4 = np.where(wb > 0, j4, 0)
 def image(kind): G['images'].append(dict(name=f'{NAME}_{kind}', mimeType='image/jpeg', bufferView=view(open(f'{src}/{kind}.jpg', 'rb').read()))); G['textures'].append(dict(sampler=0, source=len(G['images']) - 1)); return dict(index=len(G['textures']) - 1)
@@ -68,6 +69,7 @@ for k, b in B.items():
     else: local[k] = rest[k]
 far = os.path.exists(f'{src}/far.npz') # its node goes last, so everything before it stays as it was
 G['nodes'] = [dict(name=NAME, children=[1, 2, 3] + ([3 + len(names)] if far else []) + ([3 + len(names) + int(far)] if kit else []))] + [dict(name=f'{NAME}_{p}', mesh=i, skin=0) for i, p in enumerate(('Body', 'Head'))]; G['scenes'][0]['nodes'] = [0]
+if R.get('kneesOut'): G['nodes'][0]['extras'] = dict(kneesOut=R['kneesOut']) # read by crew-skin.ts
 for k in names:
     q, t = local[k]; q = q / np.linalg.norm(q); d = dict(name=k, translation=t.round(6).tolist(), rotation=q.round(7).tolist()); ch = [3 + names.index(c) for c in names if B[c]['parent'] == k]
     if ch: d['children'] = ch
