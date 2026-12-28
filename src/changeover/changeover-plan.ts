@@ -1,6 +1,5 @@
 import {at,type Solid} from '../plant/forklift-motion';
 import type {Spot} from '../plant/platform-lift';
-import {ACTS} from '../touring/tour-day';
 import {CONTRACTS} from '../crew-contracts/contracts';
 import {riserParts,type RiserBody} from './riser-motion';
 /** Band Changeover: the stage, the marks, the kit and the three shifts. Pure
@@ -77,7 +76,6 @@ export const KIT_CASES:readonly {id:KitCase;name:string;x:number;z:number;hx:num
 export type Block={kind:'case'|'tall'|'low';x:number;z:number;yaw?:number};
 export const BLOCK_SIZE:Record<Block['kind'],{hx:number;hz:number;h:number}>={case:{hx:.765,hz:.47,h:.945},tall:{hx:.415,hz:.277,h:1.02},low:{hx:.765,hz:.47,h:.475}};
 export type ActId='act1'|'act2'|'act3'|'headliner';
-export const actName=(id:ActId)=>ACTS.find(a=>a.id===id)!.name;
 export type ShiftPlan={id:1|2|3;name:string;brief:string;off:ActId;on:ActId;/** as written on the running order */board:{start:string;end:string;minutes:number;riser:string};/** seconds of play those board minutes last */seconds:number;clear:readonly Item[];set:readonly Item[];risersOff:readonly RiserPlan[];risersOn:readonly RiserPlan[];prop:RiserPlan|null;mc:boolean;blocks:readonly Block[]};
 const wait=(i:number):readonly [number,number]=>[i%2?-5.15:-6,1.15+(i>>1)*.85];
 const BAND_OFF=[item('vox','mic','singer mic','M2',-.9,2),item('bv','mic','backing mic','M3',1.5,1.9),item('pedals','pedals','guitar pedals','L1',1.5,2.6),item('wedge','wedge','singer wedge','I1',-.9,2.95)] as const;

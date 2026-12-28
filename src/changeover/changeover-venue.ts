@@ -6,8 +6,9 @@ import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-pl
 import {audienceMesh,type AudiencePosition} from '../render/event-scenery';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,actName,type ShiftPlan,type SocketId} from './changeover-plan';
+import {BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,type ShiftPlan,type SocketId} from './changeover-plan';
 import {at} from '../plant/forklift-motion';
+import {actName} from './changeover-show';
 /** The festival stage from the crew's side: deck, wing, front of house and the
  * crowd. Approved kit art only; every footprint comes from changeover-plan. */
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
