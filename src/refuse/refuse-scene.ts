@@ -7,7 +7,6 @@ import {Copies,Squad} from '../nye/crew-instancing';
 import {disposePlantTree} from '../plant/native-plant';
 import {audienceMesh,woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
-import {pedestrianOutside,pedestrianRoute} from '../render/pedestrian-nav';
 import {V,clamp,lerp,type Actor} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
 import {dress} from '../toilets/toilet-art';
@@ -31,7 +30,7 @@ export class RefuseScene{
  private readonly liners:T.Group[]=[];private readonly rubbish:T.Group[]=[];private readonly spills:T.Group[]=[];private readonly oldBags:T.Group[]=[];private readonly carried:T.Group[]=[];private readonly rolls:T.Group[]=[];private readonly falling:{root:T.Group;t:number;x:number}[]=[];
  private readonly bins:{root:T.Group;lid:T.Group;castors:T.Group[];wheels:T.Group[];fills:T.Group[];x:number;z:number;yaw:number}[]=[];
  private readonly stage=farStage();private readonly crowd:ReturnType<typeof audienceMesh>;private readonly tape=new T.Group();private readonly arrow:T.Mesh;private readonly bay:T.Group;private readonly sun:T.DirectionalLight;
- private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private readonly dipper:HTMLElement;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private route:Point[]=[];private routeAt=-9;private lead:Agent|null=null;private leadAt=0;
+ private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private readonly dipper:HTMLElement;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;view:LorryView='behind';look={yaw:0,pitch:0,zoom:1};/** How fast the crew work while they have it. */pace=1;
  /** For anybody steering by the numbers: which way the arrow points from where they face, and how far is left. */way={turn:0,off:0};
  readout={text:'',hint:'',ok:false,hot:false};onFrame?:()=>void;
@@ -127,8 +126,7 @@ export class RefuseScene{
  private pointTheWay(){
   const sim=this.sim,y=sim.you,paint=(this.tape.children[0] as T.Mesh).material as T.MeshBasicMaterial;this.bay.visible=sim.state.stage==='reverse'&&sim.lorryHere&&!sim.comingIn;this.tape.visible=this.arrow.visible=false;if(!y||!y.goal||y.press!==null)return;
   const bin=y.agent.with,at=bin??y.agent,g=y.goal,near=y.fit.off<1.4;this.way={off:y.fit.off,turn:turned((y.fit.off<.32?g.yaw:Math.atan2(g.x-at.x,g.z-at.z))-at.yaw)};this.tape.visible=true;this.tape.position.set(g.x,0,g.z);this.tape.rotation.y=g.yaw;this.tape.scale.set(bin?BIG.hx*2+.1:.8,1,bin?1.4:.8);paint.color.setHex(y.fit.on?0x5df09a:0xffcf59);paint.opacity=this.reduced?.95:.75+.25*Math.sin(sim.time*5);if(near)return;
-  if(sim.time-this.routeAt>.4||sim.time<this.routeAt){this.routeAt=sim.time;const solids=sim.solids(bin),r=bin?TURNING:BODY,to=bin?local(g,0,-1.8):g,a=pedestrianOutside(at,solids,r),b=pedestrianOutside(to,solids,r);this.route=(a&&b&&pedestrianRoute(a,b,solids,r))||[at,g];}
-  const next=this.route.slice(1).find(q=>Math.hypot(q.x-at.x,q.z-at.z)>.9)??g,dx=next.x-at.x,dz=next.z-at.z,l=Math.hypot(dx,dz)||1,o=Math.min(bin?2.3:1.7,l*.8);this.way.turn=turned(Math.atan2(dx,dz)-at.yaw);this.arrow.visible=true;this.arrow.position.set(at.x+dx/l*o,.05,at.z+dz/l*o);this.arrow.rotation.y=Math.atan2(dx,dz);this.arrow.scale.setScalar(bin?2:1.7);
+  const next=sim.nextStep()??g,dx=next.x-at.x,dz=next.z-at.z,l=Math.hypot(dx,dz)||1,o=Math.min(bin?2.3:1.7,l*.8);this.way.turn=turned(Math.atan2(dx,dz)-at.yaw);this.arrow.visible=true;this.arrow.position.set(at.x+dx/l*o,.05,at.z+dz/l*o);this.arrow.rotation.y=Math.atan2(dx,dz);this.arrow.scale.setScalar(bin?2:1.7);
  }
  private read(){
   const sim=this.sim,y=sim.you,r=this.readout;Object.assign(r,{text:'',hint:'',ok:false,hot:false});if(!y)return;const p=sim.lorry.pose;

@@ -1,6 +1,6 @@
 import {CARRY,drive,fit,guide,type Body,type Fit,type Gait,type HandInput} from '../nye/hand-drive';
 import type {Solid} from '../plant/forklift-motion';
-import {PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
+import {PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRoute,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {LorryMotion,comesFrom,fitOf,follow,gateOf,leverFor,lineOut,newLift,startOf,stepLift,type LiftState} from './lorry-drive';
 import {banksmanSpot,signalFor,type Signal} from './refuse-banksman';
 import {BIG,BODY,CONCOURSE,HOOKS_BINS,LORRY,TURNING,bigFor,isYours,local,standOf,tasksOf,thingSolid,type Point,type Shift,type Spot,type Task} from './refuse-plan';
@@ -64,6 +64,15 @@ export class RefuseSim{
  // ---- what is solid --------------------------------------------------------------
  private lorrySolid(rear:number=LORRY.rear):PedestrianSolid{const p=this.lorry.pose;return {id:'lorry',...local(p,0,(LORRY.front-rear)/2),halfX:LORRY.half,halfZ:(LORRY.front+rear)/2,yaw:p.yaw};}
  /** Everything a person may not be inside of, but for one bin they have hold of. */
+ private trail:readonly Point[]=[];private trailAt=-1;private trailTo:Spot|null=null;
+ /** The next clear spot to head for, round whatever is in the way: what the arrow on the ground points at. Never through anything. */
+ nextStep():Point|null{
+  const y=this.you,g=y?.goal;if(!y||!g||y.press!==null)return null;const bin=y.agent.with,at:Point=bin??y.agent,r=bin?TURNING:BODY,to=bin&&y.fit.off>1.9?local(g,0,-1.8):g;
+  const solids=[...this.solids(bin),...this.others(y.agent).filter(o=>o.speed<.1).map(o=>({id:o.id,x:o.x,z:o.z,halfX:.2,halfZ:.2}))];
+  if(this.time-this.trailAt>.3||this.time<this.trailAt||this.trailTo!==g){this.trailAt=this.time;this.trailTo=g;this.trail=[to];for(const wide of [r+.14,r]){const a=pedestrianOutside(at,solids,wide),b=pedestrianOutside(to,solids,wide),way=a&&b&&pedestrianRoute(a,b,solids,wide);if(way){this.trail=[...way,to];break;}}}
+  for(let i=this.trail.length-1;i>0;i--)if(far(at,this.trail[i])>.12&&pedestrianSegmentClear(at,this.trail[i],solids,r-.03))return this.trail[i];
+  return this.trail.find(p=>far(at,p)>.3)??to;
+ }
  solids(skip:Big|null=null,rear?:number):PedestrianSolid[]{
   const out=[...this.fixed];for(const b of this.big)if(b!==skip&&b.where!=='lift')out.push({id:'big-'+b.i,...local(b,0,-.02),halfX:BIG.hx,halfZ:.645,yaw:b.yaw});
   for(const l of this.litter)if(l.bag)out.push({id:'bag-'+l.i,x:l.bag.x,z:l.bag.z,halfX:.2,halfZ:.2});
@@ -125,7 +134,7 @@ export class RefuseSim{
  private *steer(a:Agent,o:{mode:'walk'|'push';label:string;verb:string;goal:Spot;gait:Gait;each?:()=>void}):Generator<void,boolean,number>{
   if(!this.state.hands)return false;const bin=a.with,read=():Body=>bin?{x:bin.x,z:bin.z,yaw:bin.yaw,speed:a.speed}:{x:a.x,z:a.z,yaw:a.yaw,speed:a.speed};let b=read(),on=0;b.speed=0;const y:You=this.you={mode:o.mode,label:o.label,verb:o.verb,agent:a,goal:o.goal,fit:fit(b,o.goal),press:null};this.easy=false;this.onEvent?.('yours');
   while(!this.easy){
-   const dt=yield,slow=y.fit.off<1?.55:1,moved=this.clear(a,guide(drive(b,this.input,{...o.gait,forward:o.gait.forward*slow},dt),o.goal,dt),bin?4.34:undefined);
+   const dt=yield,slow=y.fit.off<1?.55:1,next=guide(drive(b,this.input,{...o.gait,forward:o.gait.forward*slow},dt),o.goal,dt),far1=Math.hypot(next.x-b.x,next.z-b.z),k=Math.min(1,o.gait.forward*dt/(far1||1)),moved=this.clear(a,{...next,x:b.x+(next.x-b.x)*k,z:b.z+(next.z-b.z)*k},bin?4.34:undefined);
    this.put(a,b,moved);b=moved;a.speed=b.speed;y.fit=fit(b,o.goal);o.each?.();on=y.fit.on&&Math.abs(b.speed)<.9?on+dt:0;if(on>.18)break;
   }
   if(this.easy){this.easy=false;this.you=null;a.speed=0;return false;}

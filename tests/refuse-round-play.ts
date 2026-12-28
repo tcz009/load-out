@@ -17,6 +17,11 @@ export function bot(sim:RefuseSim):Input{
  const d=Math.hypot(aim.x-at.x,aim.z-at.z),left=Math.hypot(goal.x-at.x,goal.z-at.z),want=left<.3?goal.yaw:Math.atan2(aim.x-at.x,aim.z-at.z),turn=turned(want-at.yaw);
  return {...IDLE,steer:clamp(-turn*(bin?2.4:2)),throttle:left<.16||d<.02?0:Math.abs(turn)>(bin?.3:.7)?0:clamp(left/(bin?1.4:.8)+.12)};
 }
+/** Somebody who only ever goes where the arrow on the ground points, as a player does. */
+export function arrowBot(sim:RefuseSim):Input{
+ const y=sim.you;if(!y||y.mode==='lever'||y.mode==='drive'||y.press!==null)return bot(sim);const at=y.agent.with??y.agent,g=y.goal!,off=y.fit.off,next=off<1.4?g:sim.nextStep()??g,turn=turned((off<.32?g.yaw:Math.atan2(next.x-at.x,next.z-at.z))-at.yaw);
+ return {...IDLE,steer:Math.abs(turn)<.06?0:clamp(-turn*.8),throttle:off<.3||Math.abs(turn)>.6?0:Math.min(1,.35+off*.3)};
+}
 export type Report={state:RefuseState;seconds:number;overlaps:string[];closest:number;events:SimEvent[];stages:Record<string,number>;byHand:number;stillest:number;trace:string[]};
 /** Every person against every solid and each other, and the lorry against all of it, at every single step. */
 export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{

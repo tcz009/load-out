@@ -19,7 +19,7 @@ import './refuse.css';
  * in the lorry the driving stick; on the lift only the lever, big, under one thumb. */
 const PAD=DRIVE_PAD.replace(/<div class="pt-mast pt-trim".*?<\/div>/,'').replace(/<button[^>]*data-pt="assist".*?<\/button>/,'').replace('<p class="pt-gauge" aria-live="off"></p>','').replace('Fork lift lever','Bin lift lever').replace('Raise forks','Raise the bin').replace('Lower forks','Bring the bin down').replace('LIFT<kbd>','UP<kbd>').replace('LOWER<kbd>','DOWN<kbd>');
 const VIEWS:readonly LorryView[]=['behind','left','right','top'],VIEW_NAME:Record<LorryView,string>={behind:'View: behind',left:'View: left side',right:'View: right side',top:'View: from above'};
-const HOW:Record<string,string>={bin:'Walk up to the bin and stop on the tape.',big:'Take the bag round to the big bin. Mind the punters.',push:'It’s heavy and it swings. Take it steady and square it up to the hooks.',drive:'Pull past the bins first, then back in.',away:'Out on to the road and away.',lever:'Lever up to raise and tip. Shake it, then bring it down gently.'};
+const HOW:Record<string,string>={bin:'Walk up to the bin and stop on the tape.',big:'Take the bag round to the big bin. Mind the punters.',push:'Heavy, and it swings. Steady up to the hooks.',drive:'Pull past the bins first, then back in.',away:'Out on to the road and away.',lever:'Lever up to raise and tip. Shake it, then bring it down gently.'};
 const HOLD:Record<string,string>={'TIE IT':'Hold the button to pull it up and tie it.','NEW BAG':'Hold the button to fit the new bag.','CLEAR UP':'It spilled. Hold the button to clear up and fit the new bag.','DROP IT IN':'Hold the button: lid up, bag in.'};
 const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'';
 const YARD=['kit.castors_rough','kit.curtain_slide','kit.strap_pull','kit.drape_drop','kit.truss_pin','kit.barrier_2','kit.cable_trunk_2','kit.flight_case_1','machine.air_brake','machine.artic_idle','machine.artic_pull','machine.artic_horn','machine.reverse_beep','machine.tail_lift','machine.lift_stop','machine.hydraulic_release','machine.winch'] as const;
@@ -98,7 +98,7 @@ export class RefuseJob{
   else if(e==='spill'){this.state={...s,spills:s.spills+1};this.tell('One’s spilling over! Get to it.');}
   else if(e==='crowd-gone')this.tell('That’s everybody out. Road’s open.');
   else if(e==='lorry-in')this.sound('machine.artic_horn',.3);
-  else if(e==='back-up'){this.sound('machine.air_brake',.5);this.tell('Now back it in. Watch your banksman and check both sides.');}
+  else if(e==='back-up'){this.sound('machine.air_brake',.5);this.tell('Now back it in. Check both sides.');}
   else if(e==='stopped'||e==='leaving')this.sound('machine.air_brake',.55);
   else if(e==='hooked'){this.sound('kit.truss_pin',.6);this.tell('Hooks are on. Up she goes.');}
   else if(e==='thud')this.sound('machine.lift_stop',.5);

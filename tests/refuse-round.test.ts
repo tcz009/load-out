@@ -5,7 +5,7 @@ import {signalFor,signalHands} from '../src/refuse/refuse-banksman';
 import {HOOKS_BINS,LORRY_COMES,SEQUENCE,SHIFTS,STAGES,local,standOf,tasksOf,thingSolid} from '../src/refuse/refuse-plan';
 import {IDLE,RefuseSim} from '../src/refuse/refuse-sim';
 import {COMPLETE,bagCount,finishTask,initialRefuse,isOpen,levelFor,putLorry,starsFor,startShift,tasksNow,validRefuse,type RefuseState} from '../src/refuse/refuse-state';
-import {bot,overlapsOf,play} from './refuse-round-play';
+import {arrowBot,bot,overlapsOf,play} from './refuse-round-play';
 const kinds=(list:string[])=>[...new Set(list.map(o=>o.replace(/ @.*/,'')))];
 describe('rubbish round plan',()=>{
  it('marks every step as known or a guess, and keeps the two open questions as single settings',()=>{
@@ -25,6 +25,7 @@ describe('rubbish round, played right through',()=>{
   expect(r.stillest).toBeLessThan(2.5);expect(r.seconds).toBeLessThan(SHIFTS[n-1].seconds);expect(r.state.stars[n]).toBe(3);if(hands)expect(r.byHand).toBeGreaterThanOrEqual(4);else expect(r.byHand).toBe(0);
   for(const e of ['tied','bag-in','crowd-gone','lorry-in','back-up','hooked','shook','empty','pack','leaving'] as const)expect(r.events,e).toContain(e);
  },30000);
+ it('anybody who just follows the arrow gets there, on every shift, and is never stuck',()=>{for(const n of [1,2,3])for(const dt of [1/30,1/12]){const r=play(n,true,{input:arrowBot,dt,limit:420});expect(r.trace,'shift '+n+' at '+dt).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);}},60000);
  it('comes out the same on a slow phone and a fast one',()=>{for(const dt of [1/20,1/60]){const r=play(1,true,{dt});expect(r.state.stage).toBe(COMPLETE);expect(kinds(r.overlaps)).toEqual([]);}},30000);
  it('the check itself notices somebody inside a stall, a bin or another person',()=>{
   const sim=new RefuseSim(startShift(initialRefuse(),1));expect(overlapsOf(sim).bad).toEqual([]);const [a,b]=sim.cleaners;Object.assign(a,{x:-9.4,z:-2});expect(overlapsOf(sim).bad.join()).toContain('cleaner-0 in coffee');Object.assign(a,{x:0,z:2.8});expect(overlapsOf(sim).bad.join()).toContain('in big-0');Object.assign(a,{x:b.x+.2,z:b.z});expect(overlapsOf(sim).bad.join()).toContain('cleaner-0 in cleaner-1');

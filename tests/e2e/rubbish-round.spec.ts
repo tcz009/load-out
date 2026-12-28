@@ -6,26 +6,32 @@ const open=async(page:Page,more:object|null)=>{if(more)await page.evaluate(([k,s
 async function controls(page:Page,where:string){
  const bad=await page.evaluate(()=>{const out:string[]=[],root=document.querySelector('[data-testid=rubbish-round-job]')!;for(const el of root.querySelectorAll<HTMLElement>('button:not([disabled]),.pt-stick,.sp-stick')){const r=el.getBoundingClientRect();if(!r.width||getComputedStyle(el).visibility==='hidden')continue;const name=(el.textContent||el.className).trim().slice(0,24);if(r.width<43||r.height<43)out.push(name+' is '+Math.round(r.width)+'x'+Math.round(r.height));if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1){out.push(name+' runs off the screen');continue;}const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!t||!(el===t||el.contains(t)))out.push(name+' is covered by '+(t?.className||t?.tagName));}return out;});expect(bad,where).toEqual([]);
 }
-/** Plays with the real keys, by what the screen shows: the arrow, the tape, the banksman and the lever's words. */
+/** Plays by what the screen shows: the arrow, the tape, the banksman and the lever's words. A thumb on the stick for walking and pushing, real keys for the rest. */
 async function play(page:Page,until:string,limit:number){
- const root=page.getByTestId('rubbish-round-job'),down=new Set<string>(),press=async(want:string[])=>{for(const k of [...down])if(!want.includes(k)){await page.keyboard.up(k);down.delete(k);}for(const k of want)if(!down.has(k)){await page.keyboard.down(k);down.add(k);}},t0=Date.now();let flip=false;
+ const root=page.getByTestId('rubbish-round-job'),down=new Set<string>(),t0=Date.now();let flip=false,thumb:{x:number;y:number}|null=null,was='',log='';
+ // Held keys repeat, as a real keyboard's do: the job lets go of everything between moves.
+ const press=async(want:string[])=>{for(const k of [...down])if(!want.includes(k)){await page.keyboard.up(k);down.delete(k);}for(const k of want){await page.keyboard.down(k);down.add(k);}};
+ const lift=async()=>{if(thumb){await page.mouse.up();thumb=null;}},stick=async(steer:number,go:number,now:string)=>{if(now!==was)await lift();if(!thumb){const b=await root.locator('.sp-stick').boundingBox();if(!b)return;was=now;thumb={x:b.x+b.width/2,y:b.y+b.height/2};await page.mouse.move(thumb.x,thumb.y);await page.mouse.down();}await page.mouse.move(thumb.x+steer*44,thumb.y-go*44);};
  while(Date.now()-t0<limit){
-  const s=await root.evaluate((r:HTMLElement)=>{const v=r.querySelector<HTMLElement>('[data-clock]')!;return {stage:r.dataset.stage!,done:r.dataset.done,hands:r.dataset.hands!,press:!!r.querySelector('.sp-spray'),turn:Number(v.dataset.turn),off:Number(v.dataset.off),read:r.querySelector('.tc-read b')?.textContent??''};});
-  if(s.stage===until)break;
-  if(s.hands==='walk'||s.hands==='push'){if(s.press)await press([' ']);else{const w:string[]=[];if(Math.abs(s.turn)>.16)w.push(s.turn>0?'a':'d');if(Math.abs(s.turn)<.5&&s.off>.2)w.push('w');await press(w);if(s.off<1.6||Math.abs(s.turn)<.45&&Math.abs(s.turn)>.16){await page.waitForTimeout(45);await press([]);}}}
-  else if(s.hands==='drive')await press(s.stage==='away'?['w']:s.read==='DRIVE FORWARD'?['w']:s.read.startsWith('HOLD')?[]:['s']);
-  else if(s.hands==='lever'){flip=!flip;await press(s.read==='SHAKE IT'?[flip?'f':'r']:s.read==='BRING IT DOWN'?['f']:s.read.startsWith('EASY')?(flip?['f']:[]):['r']);if(s.read==='SHAKE IT')await page.waitForTimeout(260);}
-  else await press([]);await page.waitForTimeout(25);
+  const s=await root.evaluate((r:HTMLElement)=>{const v=r.querySelector<HTMLElement>('[data-clock]')!;return {stage:r.dataset.stage!,done:r.dataset.done,hands:r.dataset.hands!,press:!!r.querySelector('.sp-spray'),label:r.querySelector('.sp-what')?.textContent??'',turn:Number(v.dataset.turn),off:Number(v.dataset.off),read:r.querySelector('.tc-read b')?.textContent??''};});
+  log=JSON.stringify(s);if(s.stage===until)break;
+  if((s.hands==='walk'||s.hands==='push')&&!s.press){await press([]);const t=Math.max(-1,Math.min(1,-s.turn*.8));await stick(Math.abs(s.turn)<.06?0:t,s.off<.3?0:Math.abs(s.turn)>.6?0:Math.min(1,.35+s.off*.3),s.hands+s.label);}
+  else{await lift();
+   if(s.hands==='walk'||s.hands==='push')await press([' ']);
+   else if(s.hands==='drive')await press(s.stage==='away'?['w']:s.read==='DRIVE FORWARD'?['w']:s.read.startsWith('HOLD')?[]:['s']);
+   else if(s.hands==='lever'){flip=!flip;await press(s.read==='SHAKE IT'?[flip?'f':'r']:s.read==='BRING IT DOWN'?['f']:s.read.startsWith('EASY')?(flip?['f']:[]):['r']);if(s.read==='SHAKE IT')await page.waitForTimeout(260);}
+   else await press([]);}
+  await page.waitForTimeout(25);
  }
- await press([]);await expect(root).toHaveAttribute('data-stage',until);
+ await lift();await press([]);expect(await root.getAttribute('data-stage'),'ran out of time at '+log).toBe(until);
 }
-test('Rubbish Round: the first shift by hand from the first bag to the gate, with real keys',async({page},info)=>{
- test.setTimeout(420000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=await open(page,null),shot=(n:string)=>page.screenshot({path:info.outputPath('rubbish-'+n+'.png')});
+test('Rubbish Round: the first shift by hand from the first bag to the gate, by thumb and by keys',async({page},info)=>{
+ test.setTimeout(720000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=await open(page,null),shot=(n:string)=>page.screenshot({path:info.outputPath('rubbish-'+n+'.png')});
  await expect(root.locator('.tc-shift')).toHaveCount(3);await expect(root.locator('.tc-shift:not([disabled])')).toHaveCount(1);await controls(page,'shift cards');await shot('cards');await root.locator('.tc-shift').first().click();
- await expect(root).toHaveAttribute('data-hands','walk',{timeout:60000});await controls(page,'on foot');await shot('foot');await play(page,'reverse',150000);
- await expect(root).toHaveAttribute('data-hands','drive',{timeout:60000});await controls(page,'in the lorry');await shot('lorry');await play(page,'bins',90000);
- await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});await controls(page,'pushing');await shot('push');
- await play(page,'away',120000);await play(page,'complete',90000);await expect(root.locator('.rr-stars')).toBeVisible();await controls(page,'result');await shot('result');expect(Number(await root.getAttribute('data-byhand'))).toBeGreaterThanOrEqual(4);
+ await expect(root).toHaveAttribute('data-hands','walk',{timeout:60000});await controls(page,'on foot');await shot('foot');await play(page,'reverse',240000);
+ await expect(root).toHaveAttribute('data-hands','drive',{timeout:60000});await controls(page,'in the lorry');await page.setViewportSize({width:844,height:390});await page.waitForTimeout(400);await controls(page,'in the lorry, phone on its side');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);await shot('lorry');await play(page,'bins',120000);
+ await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});await controls(page,'pushing');await page.setViewportSize({width:844,height:390});await page.waitForTimeout(400);await controls(page,'pushing, phone on its side');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);await shot('push');
+ await play(page,'away',150000);await play(page,'complete',90000);await expect(root.locator('.rr-stars')).toBeVisible();await controls(page,'result');await shot('result');expect(Number(await root.getAttribute('data-byhand'))).toBeGreaterThanOrEqual(4);
  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);expect(saved.finished).toEqual([1]);expect(saved.stars['1']).toBeGreaterThanOrEqual(1);
 });
 test('Rubbish Round: crew buttons, save and carry on, the lift lever, sideways and upright',async({page},info)=>{
