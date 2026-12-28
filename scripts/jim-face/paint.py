@@ -81,6 +81,7 @@ sk=mix(sk,hexl('#120d0c'),s*np.maximum(ss(1.520,1.530,y)*ss(.206,.216,X_),ss(1.4
 RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
+at_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.maximum(ao,.80*((k1=='skin')*ss(100,112,at_)*ss(1.414,1.402,p[:,1]))) # no shadow from the hair that ends inside the neck
 XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.93),np.where(k1=='skin',np.maximum(shade,.80*np.exp(-((np.hypot((np.abs(XQ)-.0580)/.050,(p[:,1]-1.5265)/.044))**6))),shade))[:,None]**1.15)
 jl_=.040*ss(.045,.118,np.abs(p[:,0]));sk=sk*(1-np.array([.60,.70,.72])*((k1=='skin')*ss(1.319,1.297,p[:,1]-jl_)*ss(-.02,.03,p[:,2]))[:,None]);sk=sk*(1+np.array([.07,.06,.05])*((k1=='skin')*np.exp(-((p[:,1]-jl_-1.330)/.009)**2)*ss(.0,.05,p[:,2]))[:,None]);sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold

@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-aa768fa6.glb';
-export const JIM_V3_SHA256 = 'aa768fa6522eb5ebfc210722b58af203039bfc6ea4baf70cf734fe887d3a35dc';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-e111212d.glb';
+export const JIM_V3_SHA256 = 'e111212d6945eb2549689ab14577102d9cc0393d9532d601c96d48ae844703ad';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -86,6 +86,8 @@ export class JimV3 {
   private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = {} as Record<JimClip, THREE.AnimationAction>;
+  /** His thumb leans back when he sticks it up; the clip only straightens it. */
+  private readonly thumb: { bone: THREE.Object3D; clip: THREE.Quaternion; back: THREE.Quaternion }[];
   private readonly weights: Record<JimClip, number> = { idle: 1, talk: 0, wave: 0, cheer: 0, point: 0, walk: 0 };
   private readonly stops = {} as Record<JimMove, THREE.AnimationAction>;
   private readonly faces: THREE.Mesh[] = [];
@@ -125,6 +127,11 @@ export class JimV3 {
     this.head = model.getObjectByName('head') ?? model;
     this.model = model;
     this.legs = new JimLegs(model);
+    const across = new THREE.Vector3(1, 0, 0);
+    this.thumb = ([['thumb2R', 0.28], ['thumb3R', 0.5]] as const).map(([name, angle]) => {
+      const bone = model.getObjectByName(name) ?? new THREE.Object3D();
+      return { bone, clip: bone.quaternion.clone(), back: new THREE.Quaternion().setFromAxisAngle(across, angle) };
+    });
     this.mixer = new THREE.AnimationMixer(model);
     for (const key of Object.keys(JIM_V3_CLIPS) as JimClip[]) {
       const action = this.mixer.clipAction(key === 'walk' ? source.gait.clips.walk : source.clips.get(JIM_V3_CLIPS[key])!);
@@ -175,10 +182,12 @@ export class JimV3 {
 
     // Head beats sit on top of the clip, so take the last one off before the mixer blends the next frame.
     this.head.quaternion.copy(this.headPose);
+    for (const t of this.thumb) t.bone.quaternion.copy(t.clip);
     this.legs.release();
     this.tea?.release();
     this.ride?.release();
     this.mixer.update(step);
+    for (const t of this.thumb) { t.clip.copy(t.bone.quaternion); t.bone.quaternion.multiply(this.beat.identity().slerp(t.back, this.weights.cheer)); }
     this.headPose.copy(this.head.quaternion);
     this.head.quaternion.multiply(this.beat.setFromEuler(this.euler.set(now.headPitch, now.headYaw, now.headRoll)));
     if (now.riding) this.mount().pose(step, this.gesture !== null);
