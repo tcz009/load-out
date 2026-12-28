@@ -542,14 +542,15 @@ export class CarParkShift{
    me:me?JSON.stringify([+me.position.x.toFixed(3),+me.position.z.toFixed(3)]):'',goal:JSON.stringify(all[0]?.at?{id:all[0].id,x:all[0].at.x,z:all[0].at.z}:null),people:JSON.stringify([this.actor('site'),this.actor('gate'),...this.visitors.actors.filter(a=>a.root.visible)].map(spot)),walking:String(this.strolls.size),ran:this.time.toFixed(1)});
  }
  /** The player on foot. Pushing the stick takes them over from wherever they were walking to. */
+ private pace={speed:0,spin:0};
  private onFoot(d:number){
   const me=this.me();if(!me||this.turn.on)return;const i=this.controls.read(),push=Math.hypot(i.throttle,i.steer),{actor:a}=me;
   if(this.arm){if(push>.4){if(this.actionU<.04){this.rollbackCrewOrder();this.busy=false;}else this.note='Finish with the arm first.';}return;}
   if(!this.busy&&Math.abs(i.lift)>.1){const b=this.atHand();if(b&&this.armJobs.includes(b.id)&&(b.id.startsWith('raise')?i.lift>0:i.lift<0)){this.act(b.id);return;}}
-  if(this.busy)return;if(push>.05)this.strolls.delete(a);else if(this.strolls.has(a))return;
+  if(this.busy){this.pace={speed:0,spin:0};return;}if(push>.05)this.strolls.delete(a);else if(this.strolls.has(a))return;
   const f=V(0,0,0);this.camera.getWorldDirection(f);if(this.view==='top')f.set(0,0,-1);f.y=0;f.normalize();
-  const way={x:f.x*i.throttle-f.z*i.steer,z:f.z*i.throttle+f.x*i.steer},solids=this.footSolids(a),p=stepOnFoot(this.actorPose(a),way,Math.min(1,push),this.laden(a)?HANDS.laden:HANDS.walk,d,(q,r)=>pedestrianSegmentClear(q,r,solids)||!pedestrianClear(q,solids)&&pedestrianSegmentClear(q,r,solids,.2));
-  a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.heading;this.strideAt+=p.gone;this.stand(a,this.strideAt*9,p.gone>0);
+  const way={x:f.x*i.throttle-f.z*i.steer,z:f.z*i.throttle+f.x*i.steer},solids=this.footSolids(a),p=stepOnFoot({...this.actorPose(a),...this.pace},way,Math.min(1,push),this.laden(a)?HANDS.laden:HANDS.walk,d,(q,r)=>pedestrianSegmentClear(q,r,solids)||!pedestrianClear(q,solids)&&pedestrianSegmentClear(q,r,solids,.2));
+  a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.heading;this.strideAt+=p.gone;this.pace={speed:p.speed,spin:p.spin};this.stand(a,this.strideAt*9,p.moving);
  }
  /** Terry watches the car and shows the driver what the stick is saying. */
  private signal(d:number){

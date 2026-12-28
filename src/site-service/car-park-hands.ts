@@ -2,6 +2,7 @@
  * stick, working the barrier arm on a lever, and walking the kit about. Pure game
  * maths with no drawing, so tests can play it. Fictional game, not traffic guidance. */
 import {CARS,type CarKind} from './car-park-data';
+import {STEPS} from '../render/crew-steps';
 import {at,turn,type CarStep,type Pose} from './car-paths';
 
 /** Everything here that is ours until the owner says so. */
@@ -10,7 +11,7 @@ export const HANDS={
  /** Pulling away and stopping, metres a second each second. */away:2,stop:4.2,
  /** Wheel turn, degrees a second. */wheel:75,
  /** Seconds of full lever for the arm to go right up, or right down. */arm:1.9,
- /** Player on foot: metres a second with empty hands and with kit, and how fast they turn. */walk:2,laden:1.7,spin:3.4,
+ /** Player on foot: metres a second with empty hands and with kit. */walk:1.8,laden:1.5,
  /** How near a job has to be before it can be done. */reach:1.5,
 } as const;
 // GUESS, the ways of working here that the owner has not confirmed yet:
@@ -85,11 +86,13 @@ export class Tracks{
 }
 /** The arm on its lever: `u` runs from 0 to 1 of the way there. It only goes the way that is wanted, and stays where it is let go. */
 export const pullArm=(u:number,lever:number,up:boolean,dt:number)=>Math.max(0,Math.min(1,u+(up?lever:-lever)*dt/HANDS.arm));
-/** One step on foot: turn towards where the thumb points, walk, and slide along anything solid. */
-export function stepOnFoot(p:Pose,way:{x:number;z:number},push:number,top:number,dt:number,clear:(a:{x:number;z:number},b:{x:number;z:number})=>boolean):Pose&{gone:number}{
- if(push<.05)return {...p,gone:0};
- const off=turn(Math.atan2(way.x,way.z)-p.heading),heading=turn(p.heading+Math.max(-HANDS.spin*dt,Math.min(HANDS.spin*dt,off))),still=Math.abs(off);
- const go=still>1.3?0:top*Math.min(1,push)*(1-still*.5)*dt;if(go<=0)return {x:p.x,z:p.z,heading,gone:0};
- for(const [side,k] of [[0,1],[.5,.85],[-.5,.85],[1,.6],[-1,.6],[1.4,.35],[-1.4,.35]]){const h=heading+side,q={x:p.x+Math.sin(h)*go*k,z:p.z+Math.cos(h)*go*k};if(clear(p,q))return {...q,heading,gone:go*k};}
- return {x:p.x,z:p.z,heading,gone:0};
+export type OnFoot=Pose&{/** metres a second */speed:number;/** radians a second */spin:number};
+/** One step on foot, by the rules of every other walk (`planWalk`): they ease into a turn, turn most of the way before
+ * setting off, stop like a person, and slide along anything solid. `moving` is when the legs should stride. */
+export function stepOnFoot(p:OnFoot,way:{x:number;z:number},push:number,top:number,dt:number,clear:(a:{x:number;z:number},b:{x:number;z:number})=>boolean):OnFoot&{gone:number;moving:boolean}{
+ const on=push>=.05,off=on?turn(Math.atan2(way.x,way.z)-p.heading):0,still=Math.abs(off),most=p.speed>.3?STEPS.turn:STEPS.spin,aim=Math.max(-most,Math.min(most,Math.sign(off)*Math.min(still*7,Math.sqrt(2*STEPS.swing*.55*still))));
+ let spin=near(p.spin,aim,STEPS.swing*dt);const heading=turn(p.heading+spin*dt);if(!on&&Math.abs(spin)<.05)spin=0;
+ const want=!on||still>(p.speed<.05?STEPS.setOff:STEPS.askew)?0:top*Math.min(1,push)*(1-.55*still/STEPS.askew),speed=near(p.speed,want,(want<p.speed?STEPS.stop*2:STEPS.start)*dt),go=speed*dt,stay={x:p.x,z:p.z,heading,spin,speed:0,gone:0,moving:false};if(go<1e-5)return stay;
+ for(const [side,k] of [[0,1],[.5,.85],[-.5,.85],[1,.6],[-1,.6],[1.4,.35],[-1.4,.35]]){const h=heading+side,q={x:p.x+Math.sin(h)*go*k,z:p.z+Math.cos(h)*go*k};if(clear(p,q))return {...q,heading,spin,speed,gone:go*k,moving:speed>.12};}
+ return stay;
 }

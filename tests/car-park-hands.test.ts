@@ -1,8 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {pedestrianClear,pedestrianRoute} from '../src/render/pedestrian-nav';
+import {STEPS} from '../src/render/crew-steps';
 import {CARS,type CarKind} from '../src/site-service/car-park-data';
 import {at,carBoxes,carInBay,overlaps,turn,type CarStep,type Pose} from '../src/site-service/car-paths';
-import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,fit,linedUp,pullArm,rollCar,stepOnFoot,thumb,waveCar,type Rolling,type Wave} from '../src/site-service/car-park-hands';
+import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,fit,linedUp,pullArm,rollCar,stepOnFoot,thumb,waveCar,type OnFoot,type Rolling,type Wave} from '../src/site-service/car-park-hands';
 import {begin,crewAt,finish,solidsOf,whereIs,type Order,type Park} from '../src/site-service/car-park';
 import {CAGE_POSE,DEPARTURE_ORDER,GATE_POSE,GUEST_HOME,IN_CLEAR,LIMITS,MARKS,ROW,departure,exitStop,guestDoorPose,ingress,initialCarPark,leaveAndReturn,parkApproach,routeCollision,sliceWhyOrder} from '../src/site-service/car-park-slice-plan';
 const KINDS:CarKind[]=['hatchback','estate'],did=(s:Park,o:Order)=>{expect(sliceWhyOrder(s,o)).toBeNull();const r=begin(s,o);expect(r.refused).toBeNull();const f=finish(r.park,r.id!);expect(f.refused).toBeNull();return f.park;};
@@ -61,7 +62,7 @@ describe('the barrier and the kit by hand',()=>{
  it('the arm goes only where it is wanted and stays where it is let go',()=>{let u=0;for(let i=0;i<30;i++)u=pullArm(u,1,true,1/60);const half=u;expect(half).toBeGreaterThan(.2);expect(pullArm(u,0,true,1)).toBe(half);expect(pullArm(u,-1,true,1/60)).toBeLessThan(half);expect(pullArm(0,-1,true,1)).toBe(0);expect(pullArm(0,-1,false,HANDS.arm+.1)).toBe(1);});
  it('nobody on foot goes through anything, whichever way they are pushed',()=>{
   const solids=solidsOf(PARK).filter(q=>q.y1>.1).map(b=>({id:b.id,x:b.x,z:b.z,halfX:b.hx,halfZ:b.hz,yaw:(b as {yaw?:number}).yaw})),stand=crewAt('gate','arm',GATE_POSE)!;
-  for(let a=0;a<24;a++){let p:Pose={x:stand.x,z:stand.z,heading:0};for(let i=0;i<400;i++){const k=a*Math.PI/12+(i>200?1.1:0),n=stepOnFoot(p,{x:Math.sin(k),z:Math.cos(k)},1,HANDS.walk,1/60,(f,t)=>pedestrianClear(t,solids)||!pedestrianClear(f,solids));expect(Math.abs(turn(n.heading-p.heading))).toBeLessThanOrEqual(HANDS.spin/60+1e-9);expect(n.gone).toBeLessThanOrEqual(HANDS.walk/60+1e-9);p=n;expect(pedestrianClear(p,solids,.2)).toBe(true);}}
+  for(let a=0;a<24;a++){let p:OnFoot={x:stand.x,z:stand.z,heading:0,speed:0,spin:0};for(let i=0;i<400;i++){const k=a*Math.PI/12+(i>200?1.1:0),n=stepOnFoot(p,{x:Math.sin(k),z:Math.cos(k)},1,HANDS.walk,1/60,(f,t)=>pedestrianClear(t,solids)||!pedestrianClear(f,solids));expect(Math.abs(turn(n.heading-p.heading))).toBeLessThanOrEqual(STEPS.turn/60+1e-9);expect(n.gone).toBeLessThanOrEqual(HANDS.walk/60+1e-9);p=n;expect(pedestrianClear(p,solids,.2)).toBe(true);}}
  });
  it('packs every piece back where it came from',()=>{
   let s=did(PARK,{do:'cage',on:true,crew:'site'});for(const slot of [3,4]){for(const id of Object.keys(s.ground).filter(q=>(s.ground[q].kind==='cone')===(slot===3)))s=did(s,{do:'collect',item:id,crew:'site'});s=did(s,{do:'stow',to:'cage',slot,crew:'site'});}s=did(s,{do:'cage',on:false,crew:'site'});
