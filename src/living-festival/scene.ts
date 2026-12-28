@@ -2,7 +2,16 @@ import * as T from 'three';
 import type {LivingState} from './simulation';
 import {activeJob} from './manager';
 import {isCleaner,cleaningBroomPose,type BroomPoint} from './cleaning-animation';
+import {LITTER_KINDS,LITTER_MAX,SACK_MAX,litterCounts,sackOf} from './litter';
+import {VIP_PEOPLE} from './festival-life';
+import {VipCars} from './vip-cars';
+import {litterShapes} from './life-models';
 import {actorGeometries,actorAppearance,actorLimbPose,type ActorGeometryName} from './actor-geometry';
+const DOUBLE=new Set(['upperArm','forearm','thigh','shin','boot','wrist'].map(p=>'living-actor-'+p));
+const DETAIL=new Set<ActorGeometryName>(['eyeWhites','eyes','brows','mouth','rolePatch','radio','vestDetail','wrist']);
+const FRUSTUM=new T.Frustum(),PROJECTION=new T.Matrix4();
+/** True size, plus a touch so a cup still reads from a phone held upright. */
+export const LITTER_SCALE=1.35;
 /** One instanced mesh per body part, not one draw call per person. */
 export class LivingScene {
  readonly group=new T.Group();
@@ -18,8 +27,15 @@ export class LivingScene {
  private readonly endVector=new T.Vector3();
  private readonly axisVector=new T.Vector3(0,1,0);
  private readonly betweenVector=new T.Vector3();
+ private readonly pieces:T.InstancedMesh[]=[];
+ private pieceArt?:{dispose():void};
+ private pieceMark='';
+ private sacks?:T.InstancedMesh;
+ readonly cars?:VipCars;
+ private disposed=false;
+ private readonly near=new T.Sphere();
  constructor(private state:LivingState){
-  const n=state.people.length;
+  const n=state.people.length+(state.vip?VIP_PEOPLE:0);
   const doubleParts=new Set<ActorGeometryName>(['upperArm','forearm','thigh','shin','boot','wrist']);
   for(const [key,geo] of Object.entries(actorGeometries())){
    const part=key as ActorGeometryName,mesh=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:0xffffff,roughness:.81}),doubleParts.has(part)?n*2:n);
@@ -46,19 +62,57 @@ export class LivingScene {
    ];
    for(const part of parts){const mesh=new T.InstancedMesh(part.geo,new T.MeshStandardMaterial({color:part.color,roughness:.83}),this.broomIndex.size);mesh.name=part.name;mesh.frustumCulled=false;this.group.add(mesh);this.brooms.push(mesh);}
   }
+  if(state.litter){void this.loadPieces();
+   if(this.broomIndex.size){
+    // A tied waste sack on the hip that fills as the cleaner works.
+    const sack=new T.SphereGeometry(.17,9,7),q=sack.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i),k=y>.06?1-(y-.06)*5.2:1+.06*Math.sin(Math.atan2(q.getZ(i),q.getX(i))*4);q.setXYZ(i,q.getX(i)*k,y*1.35-.2,q.getZ(i)*k*.8);}sack.computeVertexNormals();
+    this.sacks=new T.InstancedMesh(sack,new T.MeshStandardMaterial({color:0x2b3a36,roughness:.42}),this.broomIndex.size);this.sacks.name='cleaning-sack';this.sacks.frustumCulled=false;this.group.add(this.sacks);
+   }
+  }
+  if(state.vip){this.cars=new VipCars(state.vip.plans,state.floor);this.group.add(this.cars.group);}
   this.update(0);
+ }
+ private async loadPieces(){
+  try{
+   const art=await litterShapes();if(this.disposed){art.dispose();return;}this.pieceArt=art;
+   for(const kind of LITTER_KINDS){const m=new T.InstancedMesh(art.shapes[kind],art.material,LITTER_MAX);m.name='litter-'+kind;m.count=0;m.frustumCulled=false;m.receiveShadow=true;this.group.add(m);this.pieces.push(m);}
+   this.pieceMark='';this.updatePieces();
+  }catch{/* The counts stay true; only the small art is missing. */}
+ }
+ private updatePieces(){
+  const l=this.state.litter;if(!l||!this.pieces.length)return;const c=litterCounts(l),mark=c.dropped+':'+c.ground;if(mark===this.pieceMark)return;this.pieceMark=mark;
+  for(const [k,kind] of LITTER_KINDS.entries()){const m=this.pieces[k];let n=0;
+   for(const i of l.items)if(i.state==='ground'&&i.kind===kind){this.matrix.position.set(i.x,.004+(this.state.floor?.(i.x,i.z)??0),i.z);this.matrix.rotation.set(0,i.turn,0,'YXZ');this.matrix.scale.setScalar(LITTER_SCALE);this.matrix.updateMatrix();m.setMatrixAt(n++,this.matrix.matrix);}
+   m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
+ }
+ /** Faces, badges and radios are only a few pixels from across the site, and the
+  * whole group is skipped when it is off screen. */
+ view(camera:T.PerspectiveCamera){
+  this.near.makeEmpty();const at=this.startVector;let close=Infinity;
+  for(const p of [...this.state.people,...this.state.vip?.people??[]])if(!p.departed&&!p.withdrawn){at.set(p.x,.9,p.z);this.near.expandByPoint(at);close=Math.min(close,at.distanceTo(camera.position));}
+  this.near.radius+=1.6;FRUSTUM.setFromProjectionMatrix(PROJECTION.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const seen=FRUSTUM.intersectsSphere(this.near),detail=seen&&close<26;
+  for(const [key,m] of Object.entries(this.actorParts))m.visible=DETAIL.has(key as ActorGeometryName)?detail:seen;
+  for(const m of [...this.brooms,this.sacks])if(m)m.visible=seen;
+  this.rings.visible=seen&&!!this.state.manager;
+  for(const m of this.pieces)m.visible=m.count>0&&close<70;
  }
  update(time:number,reduced=false,fraction=0){
   const parts=this.actorParts;
-  for(const [i,p] of this.state.people.entries()){
-   const walking=!!p.gatePass||p.path.length>0&&p.blockedTicks===0,step=p.path[0];
+  const vips=this.state.vip?.people??[],shown=this.state.people.length+vips.length;
+  for(const m of [...this.bodyParts,this.rings])m.count=shown*(DOUBLE.has(m.name)?2:1);
+  this.cars?.update(time);this.updatePieces();
+  for(const [i,p] of (vips.length?[...this.state.people,...vips]:this.state.people).entries()){
+   const walking=!!p.gatePass||!!p.kerb||p.path.length>0&&p.blockedTicks===0,step=p.path[0];
    // Interpolate only a reserved, in-progress cell step. Never predict a
    // movement into another person's cell while waiting for clearance.
    const progress=step&&p.progress>0?Math.min(1,p.progress+fraction*.25):p.progress;
-   const x0=step&&p.progress>0?p.cell.x+(step.x-p.cell.x)*progress:p.x;
-   const z0=step&&p.progress>0?p.cell.z+(step.z-p.cell.z)*progress:p.z;
+   let x0=step&&p.progress>0?p.cell.x+(step.x-p.cell.x)*progress:p.x;
+   let z0=step&&p.progress>0?p.cell.z+(step.z-p.cell.z)*progress:p.z;
+   if(p.kerb){const span=Math.hypot(p.cell.x-p.kerb.x,p.cell.z-p.kerb.z)||.01,t=Math.min(1,(this.state.ticks+fraction-p.kerb.start)*.25/span);x0=p.kerb.x+(p.cell.x-p.kerb.x)*t;z0=p.kerb.z+(p.cell.z-p.kerb.z)*t;}
+   const lift=this.state.floor?.(x0,z0)??0;
    const phase=time*7.1+i*.73,bob=walking&&!reduced?Math.abs(Math.sin(phase))*.013:0,yaw=p.heading,c=Math.cos(yaw),s=Math.sin(yaw),appearance=actorAppearance(p,i),hidden=!!(p.departed||p.withdrawn);
-   const place=(m:T.InstancedMesh,j:number,x:number,y:number,z:number,rx:number,color:number,scale=1,ground=false)=>{this.matrix.position.set(x0+x*c+z*s,y+(ground?0:bob),z0-x*s+z*c);this.matrix.rotation.set(rx,yaw,0,'YXZ');this.matrix.scale.setScalar(hidden?0:scale);this.matrix.updateMatrix();m.setMatrixAt(j,this.matrix.matrix);m.setColorAt(j,this.colour.setHex(color));};
+   const place=(m:T.InstancedMesh,j:number,x:number,y:number,z:number,rx:number,color:number,scale=1,ground=false)=>{this.matrix.position.set(x0+x*c+z*s,lift+y+(ground?0:bob),z0-x*s+z*c);this.matrix.rotation.set(rx,yaw,0,'YXZ');this.matrix.scale.setScalar(hidden?0:scale);this.matrix.updateMatrix();m.setMatrixAt(j,this.matrix.matrix);m.setColorAt(j,this.colour.setHex(color));};
    place(parts.head,i,0,0,0,0,appearance.skin);
    place(parts.eyeWhites,i,0,0,0,0,0xc8c5bc);
    place(parts.eyes,i,0,0,0,0,0x292823);
@@ -76,7 +130,7 @@ export class LivingScene {
    const job=activeJob(this.state.manager,p.id),broomIdx=this.broomIndex.get(p.id),broom=broomIdx===undefined?undefined:cleaningBroomPose(p,job,time,reduced);
    // Transform broom points in the same body-space as hands. Cylinder and
    // capsule axes are aligned between actual points, including lean and yaw.
-   const world=(v:T.Vector3,p:BroomPoint)=>v.set(x0+p[0]*c+p[2]*s,p[1]+bob,z0-p[0]*s+p[2]*c);
+   const world=(v:T.Vector3,p:BroomPoint)=>v.set(x0+p[0]*c+p[2]*s,lift+p[1]+bob,z0-p[0]*s+p[2]*c);
    const span=(mesh:T.InstancedMesh,j:number,from:BroomPoint,to:BroomPoint,basisLength:number,colour?:number)=>{
     const a=world(this.startVector,from),b=world(this.endVector,to),delta=this.betweenVector.subVectors(b,a),length=delta.length();
     this.matrix.position.copy(a).addScaledVector(delta,.5);this.matrix.quaternion.setFromUnitVectors(this.axisVector,delta.normalize());this.matrix.scale.set(hidden?0:1,hidden?0:length/basisLength,hidden?0:1);this.matrix.updateMatrix();
@@ -89,6 +143,9 @@ export class LivingScene {
      world(this.matrix.position,[broom.head[0],broom.head[1]+offset,broom.head[2]]);
      this.matrix.rotation.set(0,yaw+broom.headYaw,0);this.matrix.scale.setScalar(hidden?0:1);this.matrix.updateMatrix();mesh.setMatrixAt(broomIdx,this.matrix.matrix);
     }
+   }
+   if(this.sacks&&broomIdx!==undefined){
+    const load=this.state.litter?sackOf(this.state.litter,p.id).length:0;world(this.matrix.position,[-.30,.80,-.05]);this.matrix.rotation.set(0,yaw,walking&&!reduced?Math.sin(phase)*.07:0,'YXZ');this.matrix.scale.setScalar(hidden||!load?0:.72+.6*load/SACK_MAX);this.matrix.updateMatrix();this.sacks.setMatrixAt(broomIdx,this.matrix.matrix);
    }
    place(this.rings,i,0,.02,0,0,job?.status==='on-site'?0x4fdf96:0xffcb63,job?1:0);
    for(let b=0;b<2;b++){const side=b?1:-1,j=i*2+b,limb=actorLimbPose(side,phase,walking&&!reduced,broom);
@@ -107,7 +164,7 @@ export class LivingScene {
     mesh.setMatrixAt(i,this.matrix.matrix);mesh.setColorAt(i,new T.Color(kind===0?0xf3f4e6:0xf6a52a));
    }
   }
-  for(const m of [...this.bodyParts,this.rings,...this.litter,...this.brooms]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  for(const m of [...this.bodyParts,this.rings,...this.litter,...this.brooms,...(this.sacks?[this.sacks]:[])]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
  }
- dispose(){this.group.removeFromParent();for(const m of [...this.bodyParts,this.rings,...this.litter,...this.brooms]){m.geometry.dispose();(m.material as T.Material).dispose();m.dispose();}this.group.clear();}
+ dispose(){this.disposed=true;this.cars?.dispose();for(const m of this.pieces)m.dispose();this.pieceArt?.dispose();this.group.removeFromParent();for(const m of [...this.bodyParts,this.rings,...this.litter,...this.brooms,...(this.sacks?[this.sacks]:[])]){m.geometry.dispose();(m.material as T.Material).dispose();m.dispose();}this.group.clear();}
 }
