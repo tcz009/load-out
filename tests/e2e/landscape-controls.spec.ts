@@ -25,11 +25,11 @@ test('landscape forklift fills the screen, keeps its controls apart and retains 
  const moved=await sample();expect(Math.hypot(moved.x-before.x,moved.z-before.z)).toBeGreaterThan(0);
  await page.setViewportSize(tall);await page.waitForTimeout(300);const after=await sample();expect(after.level).toBe(before.level);expect(after.x).toBeCloseTo(moved.x,4);expect(after.z).toBeCloseTo(moved.z,4);
 });
-test('landscape telehandler controls and pickup are all reachable, rotation preserves pose',async({page})=>{
+test('landscape telehandler controls are all reachable, rotation preserves pose',async({page})=>{
  await boot(page);await openWorkshopJob(page,'open-telehandler');const root=page.locator('.tele-job');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
- await page.setViewportSize(wide);await page.waitForTimeout(350);
- for(const el of [root.locator('[data-tel-stick]'),root.getByRole('button',{name:'Pick up pallet'}),root.getByRole('button',{name:'Raise'}),root.getByRole('button',{name:'Retract'}),root.getByRole('button',{name:'Pause telehandler'})]) await visibleOnScreen(page,el);
- const before=await root.getAttribute('data-pose');await page.keyboard.press('w');await expect(root).not.toHaveAttribute('data-pose',before!);const moved=await root.getAttribute('data-pose');
+ await root.locator('[data-tel-action=go]').click();await page.setViewportSize(wide);await page.waitForTimeout(350);
+ for(const el of [root.locator('.pt-stick'),root.getByRole('button',{name:'Raise boom'}),root.getByRole('button',{name:'Retract boom'}),root.getByRole('button',{name:'Pause telehandler'})]) await visibleOnScreen(page,el);
+ const before=await root.getAttribute('data-pose');await page.keyboard.down('w');await expect(root).not.toHaveAttribute('data-pose',before!);await page.keyboard.up('w');await expect(root).toHaveAttribute('data-drive',/^-?0\.000,/);const moved=await root.getAttribute('data-pose');
  await page.setViewportSize(tall);await page.waitForTimeout(300);await expect(root).toHaveAttribute('data-pose',moved!);
 });
 test('landscape drawing desk places and measures with no page scrolling; rotation preserves parts',async({page})=>{
