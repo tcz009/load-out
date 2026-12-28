@@ -28,6 +28,8 @@ type Mat={root:T.Object3D;roll:T.Object3D;flat:T.Object3D};
 export type Hands={kind:'push'|'carry'|'spray'|'rounds';label:string;actor:Actor;body:Body;gait:Gait;size:number;route:Point[];goal?:Goal;fit?:Fit;own?:T.Object3D;clock:number;hiss:boolean};
 /** 'help': the clock ran out and the others run on. */
 export type HandsEvent='yours'|'bang'|'down'|'knock'|'grass'|'hiss'|'help';
+/** See a script already under way through to its end. Stepped by hand: `yield*` would hand it an empty first step. */
+function* seeOut(s:Script):Script{let step=s.next(0);while(!step.done)step=s.next(yield);}
 type Shot={pts:T.Vector3[];dir:T.Vector3;fill:number}|{eye:T.Vector3;at:T.Vector3};
 export class StadiumPyroScene{
  readonly world=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(42,1,.2,320);
@@ -314,8 +316,7 @@ export class StadiumPyroScene{
   yield* this.moves.walk(a,[[17.2,-29.9],[home.at[0],-31.8],home.at],home.face,2.6);
  }
  // ---- everybody at once --------------------------------------------------
- private send(n:number,delay:number,path:readonly Point[],face:number|null,speed=2.3,then?:(a:Actor)=>void){const a=this.crew[n-1],moves=this.moves,verbs=this.verbs,before=this.busy.get(a);this.busy.set(a,(function*():Script{// Already under way, so it is stepped by hand: yield* would hand it an empty first step.
-  if(before){let step=before.next(0);while(!step.done)step=before.next(yield);}let t=delay;while(t>0){t-=yield;verbs.step(a);}yield* moves.walk(a,path,face,speed);then?.(a);})());}
+ private send(n:number,delay:number,path:readonly Point[],face:number|null,speed=2.3,then?:(a:Actor)=>void){const a=this.crew[n-1],moves=this.moves,verbs=this.verbs,before=this.busy.get(a);this.busy.set(a,(function*():Script{if(before)yield* seeOut(before);let t=delay;while(t>0){t-=yield;verbs.step(a);}yield* moves.walk(a,path,face,speed);then?.(a);})());}
  /** Out through the back of the bay, front rank first. */
  crewOut(){const line=Array.from({length:FLAMES},(_,i)=>i+1).sort((a,b)=>waitAt(a)[1]-waitAt(b)[1]||waitAt(a)[0]-waitAt(b)[0]);line.forEach((n,i)=>{const [x,z]=waitAt(n);this.send(n,i*.5+(i>7?1.2:0),[...(z<-30.5?[[x,-32.1]]:[[x,-28.9],[17,-28.9]]) as Point[],[AISLE.down,-32.3],[AISLE.down,-42.4],BAY.exit],null,2.4,a=>this.gone(a));});}
  private gone(a:Actor){a.root.visible=false;a.root.position.set(0,0,-90-this.crew.indexOf(a)*2);}
@@ -324,9 +325,9 @@ export class StadiumPyroScene{
   this.ground.crowd.fill();const line=Array.from({length:FLAMES},(_,i)=>i+1).sort((a,b)=>readyAt(b)[1]-readyAt(a)[1]||readyAt(b)[0]-readyAt(a)[0]);
   line.forEach((n,i)=>{const [x,z]=readyAt(n),lane=z-AISLE.behind,a=this.crew[n-1];this.busy.delete(a);this.verbs.place(a,BAY.exit[0],BAY.exit[1]-i*1.15,0);a.root.visible=true;this.send(n,0,[BAY.exit,[AISLE.down,-43.4],...(lane<-41?[[x,lane]]:[[AISLE.down,lane],[x,lane]]) as Point[],[x,z-GRIP]],0,2.8);});
  }
- radioCheck(){for(const a of this.crew){const verbs=this.verbs,ear=():T.Vector3[]=>[V(-.15,1.0,.2),V(.17,1.5,.1)],before=this.busy.get(a);this.busy.set(a,(function*():Script{if(before)yield* before;yield* tween(.3,u=>verbs.step(a,0,u,.9,ear()));yield* wait(1.2);yield* tween(.3,u=>verbs.step(a,0,1-u,.9,ear()));})());}}
+ radioCheck(){for(const a of this.crew){const verbs=this.verbs,ear=():T.Vector3[]=>[V(-.15,1.0,.2),V(.17,1.5,.1)],before=this.busy.get(a);this.busy.set(a,(function*():Script{if(before)yield* seeOut(before);yield* tween(.3,u=>verbs.step(a,0,u,.9,ear()));yield* wait(1.2);yield* tween(.3,u=>verbs.step(a,0,1-u,.9,ear()));})());}}
  standBack(){for(let n=FLAMES;n>=1;n--){const [x,z]=clearAt(n);this.send(n,(FLAMES-n)*.3,[[flameX(n),LANE_Z],[x,LANE_Z],[x,z]],0,2.7);}}
- private toUnits(){for(let n=1;n<=FLAMES;n++){const [x]=clearAt(n);this.send(n,(n-1)*.34,[[x,LANE_Z],[flameX(n),LANE_Z],[flameX(n),LINE_Z-GRIP]],0,2.9);}}
+ private toUnits(){for(let n=1;n<=FLAMES;n++){const [x]=clearAt(n);this.send(n,(n-1)*.34,[[x,WALK_Z],[flameX(n),WALK_Z],[flameX(n),LINE_Z-GRIP]],0,2.9);}}
  fire(cue:number,power=1){this.fired.push({cue,at:this.time,power});this.cheer=this.time;if(cue===0)this.match.walkOut(5);}
  private vanGone(){this.rig.root.visible=this.ramp.visible=false;for(const t of KIT_TASKS)this.kit.get(t.id)!.visible=false;}
  /** Doors shut, van away, and the crew walk out behind it. `sneak` leaves one behind. */
