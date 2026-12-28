@@ -81,4 +81,11 @@ describe('chair clear-up',()=>{
  it('every dock can be stood in without touching a stack',()=>{
   for(const shift of SHIFTS)for(const kind of ['spot','bay','set'] as const)for(const d of docksOf(kind,shift)){const h=newHall(shift),j=new ChairJob(h);for(const c of h.chairs)c.at='you';expect(j.blocks('trolley',d.pose),shift.id+' '+d.id).toBeNull();}
  });
+ it('the crew can take over a mess: they straighten a leaning stack and finish without knocking it down',()=>{
+  const s=SHIFTS[0],h=newHall(s);h.stage='chairs';h.litter=[];h.chairs.slice(0,6).forEach(c=>{c.at='stack';});h.stacks=[{slot:'spot-1',items:h.chairs.slice(0,6).map((c,i)=>({id:c.id,dx:i%2?.09:.1,dz:.02}))}];const j=new ChairJob(h),hand=new ChairHand();let t=0;while(j.h.stage==='chairs'&&t<400){j.step(1/40,hand.next(1/40,j));t+=1/40;}
+  expect(j.h.stage).toBe('count');expect(j.h.tally.spills).toBeLessThanOrEqual(1);
+ });
+ it('a bin against the wall still goes where it is pushed',()=>{
+  const h=newHall(SHIFTS[0]);h.stage='bin';h.litter=[];h.chairs.forEach((c,i)=>{c.at='stack';void i;});h.push='bin';Object.assign(h.bin,{x:-4.06,z:8.4,yaw:1.99});const j=new ChairJob(h);for(let t=0;t<3;t+=1/60)j.step(1/60,{x:.63,z:-.52,act:false});expect(h.bin.x).toBeGreaterThan(-2);
+ });
 });

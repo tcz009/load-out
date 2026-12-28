@@ -252,7 +252,9 @@ export class ChairJob{
   // A light hand on the other side for the last metre.
   const dock=kind==='trolley'?this.dock():null;let drift={x:0,z:0,yaw:0};if(dock&&this.speed>.05){const f=this.fit(dock);if(f.along<1.2&&f.along>-1.3&&Math.abs(f.across)<.45&&f.turn<.6){const k=Math.min(1,dt*1.6);drift={x:-f.across*Math.cos(dock.pose.yaw)*k,z:f.across*Math.sin(dock.pose.yaw)*k,yaw:turned(dock.pose.yaw-b.yaw)*k};}}
   const solids=this.solids(kind),at=(s:number,y:number,g=1):Pose=>{const yaw=turned(b.yaw+y*dt+drift.yaw*g);return {x:b.x+Math.sin(yaw)*s*dt+drift.x*g,z:b.z+Math.cos(yaw)*s*dt+drift.z*g,yaw};};
-  let hit='';for(const p of [at(this.speed,this.swing),at(this.speed,this.swing,0),at(this.speed,0,0),at(0,this.swing,0)]){const x=this.blocks(kind,p,solids);if(!x){Object.assign(b,p);break;}hit||=x;}
+  // No room to turn, but room ahead: it carries straight on along the wall until there is, and that is no knock.
+  let hit='',on=false;[at(this.speed,this.swing),at(this.speed,this.swing,0),at(this.speed,0,0),at(0,this.swing,0)].some((p,i)=>{const x=this.blocks(kind,p,solids);if(!x){Object.assign(b,p);on=i<3;return true;}hit||=x;return false;});
+  if(hit&&on){this.swing=0;this.speed=clamp(this.speed,-.9,.9);hit='';}
   if(hit){const hard=Math.abs(this.speed),dead=dock&&this.fit(dock).on;this.speed*=.2;if(hard>.8&&this.knockWait<=0&&!dead){this.knockWait=1;if(!hit.startsWith('crew'))h.tally.knocks++;this.sway.vz+=Math.min(2.2,hard)*(full?.62:0)*Math.sign(was);this.say({kind:'knock',id:hit,n:hard});}}
   this.follow();this.jolt=(this.speed-was)/dt;
  }

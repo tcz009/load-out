@@ -84,8 +84,11 @@ export class ChairHand{
   const solids=j.solids(kind);if(kind==='trolley'){const nose=ahead(b,0,.95),tight=!pedestrianClear(nose,solids.filter(s=>s.id.startsWith('stack')||s.id==='wall'),.3);if(tight&&!(gap(b,pose)<1.3&&Math.abs(turned(b.yaw-pose.yaw))<.5))this.out=1.4;}
   if(this.out>0){this.out-=dt;return {x:-Math.sin(b.yaw)*.9,z:-Math.cos(b.yaw)*.9,act:false};}
   if(kind==='trolley'&&!dock)return {...STILL,letGo:true};
-  if(dock){const f=j.fit(dock);if(f.along>-.2&&f.along<1.6&&Math.abs(f.across)<.34){const lead=ahead(pose,-0,.4),x=lead.x-b.x,z=lead.z-b.z,l=Math.hypot(x,z)||1,k=f.turn>.35?.35:clamp(Math.abs(f.along)*.5,.28,.55);return {x:x/l*k,z:z/l*k,act:false};}
-   if(f.along<0&&f.along>-1.7&&Math.abs(f.across)<.4){const lead=ahead(pose,0,.5),x=lead.x-b.x,z=lead.z-b.z,l=Math.hypot(x,z)||1,k=f.turn>.35?.3:clamp(-f.along*.55,.28,.6);return {x:x/l*k,z:z/l*k,act:false};}}
+  if(dock){const f=j.fit(dock);
+   // At the place but facing away from it: come about on the spot in front, then go in.
+   if(f.turn>1.2&&gap(b,from)<.9){const w=b.yaw+Math.sign(turned(pose.yaw-b.yaw)||1)*1.05;return {x:Math.sin(w)*.6,z:Math.cos(w)*.6,act:false};}
+   if(f.turn<=1.2&&f.along>-.2&&f.along<1.6&&Math.abs(f.across)<.34){const lead=ahead(pose,-0,.4),x=lead.x-b.x,z=lead.z-b.z,l=Math.hypot(x,z)||1,k=f.turn>.35?.35:clamp(Math.abs(f.along)*.5,.28,.55);return {x:x/l*k,z:z/l*k,act:false};}
+   if(f.turn<=1.2&&f.along<0&&f.along>-1.7&&Math.abs(f.across)<.4){const lead=ahead(pose,0,.5),x=lead.x-b.x,z=lead.z-b.z,l=Math.hypot(x,z)||1,k=f.turn>.35?.3:clamp(-f.along*.55,.28,.6);return {x:x/l*k,z:z/l*k,act:false};}}
   this.age+=dt;const key=kind+from.x.toFixed(1)+from.z.toFixed(1);if(key!==this.key||this.age>.6){this.key=key;this.age=0;const r=kind==='bin'?.72:WIDE,way=wayAcross(b,from,solids,r)??wayAcross(b,from,solids,r-.14);this.path=way??[];if(!way&&this.still>1.5&&kind==='trolley'&&loose(h).length){this.dead.set('trolley',this.clock+9);return {...STILL,letGo:true};}}
   while(this.path.length>1&&gap(b,this.path[0])<.4)this.path.shift();const p=this.path[0];if(!p)return STILL;const x=p.x-b.x,z=p.z-b.z,l=Math.hypot(x,z)||1,d=Math.abs(turned(Math.atan2(x,z)-b.yaw)),k=clamp(1-d*.5,.3,1)*(this.path.length>1?.95:clamp(l*.8,.3,.95));
   return {x:x/l*k,z:z/l*k,act:false};

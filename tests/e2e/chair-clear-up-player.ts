@@ -12,7 +12,7 @@ type InPage={__ccSeen:(s:Seen)=>void};type Root=HTMLElement&{job:()=>Told};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),SEL='.chair-clear-up ';
 export class Player{
  /** Game seconds from one look to the next. */
- span=.05;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;private at={x:0,y:0};on='';private keys=new Set<string>();/** touches sent, for the record */touches=0;
+ span=.05;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;at={x:0,y:0};on='';private keys=new Set<string>();/** touches sent, for the record */touches=0;
  private constructor(readonly page:Page,private cdp:CDPSession|null){}
  static async sit(page:Page){
   const p=new Player(page,page.context().browser()?.browserType().name()==='chromium'?await page.context().newCDPSession(page):null);await page.exposeFunction('__ccSeen',(s:Seen)=>{p.last=s;p.wake?.();});
@@ -35,7 +35,7 @@ export class Player{
 export type Beat=string;
 /** Plays the open shift from wherever it is to its last picture. */
 export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(s:Seen)=>boolean;on?:(beat:Beat,s:Seen)=>Promise<void>}):Promise<Seen>{
- const p=await Player.sit(page),brain=new ChairHand(),end=Date.now()+o.limit,seen=new Set<string>();let s=await p.look(),was=s.hall.tally.time;
+ const p=await Player.sit(page),brain=new ChairHand(),end=Date.now()+o.limit,seen=new Set<string>();let s=await p.look(),was=s.hall.tally.time,rest=0,stick={x:0,y:0};
  const tell=async(b:Beat)=>{if(seen.has(b)||!o.on)return;seen.add(b);await o.on(b,s);};
  try{
   while(s.data.phase==='work'){
@@ -51,8 +51,10 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
    }else if(i.letGo){await p.lift();const b=await p.box('[data-pt=horn]');if(b){await p.down('horn',b.cx,b.cy);await p.lift();}}
    else if(s.aim){
     // The finger goes down anywhere on the picture, draws the chair over, and lets go.
-    const v=page.viewportSize()!;if(s.aim.drop>=0)await p.lift();else if(p.on!=='chair'){await p.lift();await p.down('chair',v.width*.5,v.height*.56);await p.move(v.width*.5+2,v.height*.56);}
-    else{const e=j.off(),d=Math.hypot(e.x,e.z);if(d<.036)await p.lift();else{const c=Math.cos(s.face),n=Math.sin(s.face),x=-(e.x*c-e.z*n)/s.grip,y=(-e.x*n-e.z*c)/s.grip,k=clamp(70/Math.max(1,Math.hypot(x,y)),0,.8);await p.move((p as unknown as {at:{x:number}}).at.x+x*k,(p as unknown as {at:{y:number}}).at.y+y*k);}}
+    const v=page.viewportSize()!;if(s.aim.drop>=0)await p.lift();else if(p.on!=='chair'){await p.lift();await p.down('chair',v.width*.5,v.height*.56);await p.move(v.width*.5+2,v.height*.56);rest=2;}
+    // Look again only once the last move is on the picture: letting go on an old look drops it mid-swing.
+    else if(rest>0)rest--;
+    else{const e=j.off(),d=Math.hypot(e.x,e.z);if(d<.036)await p.lift();else{rest=2;const c=Math.cos(s.face),n=Math.sin(s.face),x=-(e.x*c-e.z*n)/s.grip,y=(-e.x*n-e.z*c)/s.grip,k=clamp(70/Math.max(1,Math.hypot(x,y)),0,.8);await p.move(p.at.x+x*k,p.at.y+y*k);}}
    }else if(i.act){if(p.on!=='button'){await p.lift();const b=await p.box('.sl-clamp:not(.idle)');if(b)await p.down('button',b.cx,b.cy);}}
    else{
     const m=Math.hypot(right,up),most=clamp(.5/Math.max(.05,p.span)/2.8,.3,1),k=Math.min(m,most);
@@ -63,4 +65,3 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
   return s;
  }finally{await p.leave();}
 }
-let stick={x:0,y:0};
