@@ -78,7 +78,7 @@ test.describe('modes and progression through the UI', () => {
     expect(state.play.score).toBeGreaterThan(0);
     await page.locator('#send-btn').click();
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
-    await expect(page.locator('#modal-root')).toContainText('Truck Tetris — shift over!');
+    await expect(page.locator('#modal-root')).toContainText('Load of Blocks — shift over!');
     await expect(page.locator('#modal-root')).toContainText('ITEMS LOADED');
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem('loadout.save.v1') || '{}'));
     expect(save.stats.tetrisBest).toBeGreaterThan(0);

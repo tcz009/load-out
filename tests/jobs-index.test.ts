@@ -48,9 +48,9 @@ describe('Operations Manual canonical job data',()=>{
   expect(JOBS_INDEX.find(r=>r.id==='economy:crew-first-clear')?.credits).toContain(MAX_CAREER_AWARD.toLocaleString('en-GB')+'cr');
  });
  it('finds meaningful source data and separates actual payouts from costs, local stars and preview mode',()=>{
-  expect(searchJobs('Bagley').filter(r=>r.id.startsWith('room:'))).toHaveLength(2);
+  expect(searchJobs('Dusty Biscuit').filter(r=>r.id.startsWith('room:'))).toHaveLength(2);
   expect(searchJobs('Empties').filter(r=>r.id.startsWith('empties:'))).toHaveLength(SHIFTS.length);
-  expect(searchJobs('Truck Tetris').find(r=>r.id==='mode:tetris')?.credits).toContain('20 = 3★');
+  expect(searchJobs('Load of Blocks').find(r=>r.id==='mode:tetris')?.credits).toContain('20 = 3★');
   expect(JOBS_INDEX.find(r=>r.id==='economy:receipt')?.credits).toMatch(/Variable net credits/);
   expect(JOBS_INDEX.find(r=>r.id==='workshop:open-tour-day')?.status).toBe('Preview');
   expect(JOBS_INDEX.find(r=>r.id==='workshop:open-kit-showroom')?.status).toBe('Reference');

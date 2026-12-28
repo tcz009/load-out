@@ -3,11 +3,11 @@ import {ROOM_PRESETS,clubStarterPieces,roomPreset,roomPlacementError,roomPiecePo
 import {createDesign,validateDesign,exportDesignJson,importDesignJson,saveDesigns,loadDesigns} from '../src/truss/studio';
 import {isRocketRoom} from '../src/truss/rocket-art';
 import {requireComponent} from '../src/truss/components';
-test('Rocket hall and second arena are distinct historical inspirations with editable, validated period kit',()=>{
+test('Rocket hall and second arena are distinct made-up rooms with editable, validated period kit',()=>{
  const rooms=ROOM_PRESETS.filter(r=>isRocketRoom(r.id));
  expect(rooms.map(r=>r.id)).toEqual(['rocket-great-hall-inspired','rocket-classics-inspired']);
  const layouts=rooms.map(room=>{
-  expect(clubProfile(room)).toBe('retro');expect(room.description).toMatch(/inspired|imagined/);
+  expect(clubProfile(room)).toBe('retro');expect(room.description).toMatch(/Fictional layout/);
   const pieces=clubStarterPieces(room);
   for(const p of pieces)expect(requireComponent(p.componentId)).toBeTruthy();
   expect(pieces.filter(p=>p.componentId==='dj-turntable-1210')).toHaveLength(2);

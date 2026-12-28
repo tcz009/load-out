@@ -381,7 +381,7 @@ function smallCarryKit(b: ModelBuilder, def: EquipmentDef): void {
   }
   for (const x of [-.125,.125]) b.box([.045,.07,.09], [x,y-.018,front+.025], '#8794a2', .015);
   b.box([.28,.055,.06], [0,y-.018,front+.06], '#141b26', .024);
-  b.badge(cdj ? 'CDJ' : 'LAPTOP', def.accent, '#182638', cdj ? .42 : .37, .16,
+  b.badge(cdj ? 'DJ' : 'LAPTOP', def.accent, '#182638', cdj ? .42 : .37, .16,
     [0, y + thickness / 2 + .006, -.04], [-Math.PI / 2, 0, 0]);
 }
 

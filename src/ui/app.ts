@@ -224,7 +224,7 @@ const MODE_META: Record<GameMode, ModeMeta> = {
     description: 'A countdown shift. Load it, balance it and strap it before the clock runs out.',
   },
   tetris: {
-    label: 'Truck Tetris',
+    label: 'Load of Blocks',
     cardText: 'Endless incoming kit. How far can you go?',
     icon: '▦',
     color: '#30bdf5',
@@ -1645,7 +1645,7 @@ export class LoadOutApp {
       <div class="stats-grid">
         ${this.statCard('Jobs completed', String(this.save.stats.jobsCompleted), '#ffd43b')}
         ${this.statCard('Items loaded', String(this.save.stats.itemsLoaded), '#43cdf5')}
-        ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
+        ${this.statCard('Load of Blocks best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
       <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
@@ -2005,7 +2005,7 @@ export class LoadOutApp {
   private openTetrisBrief(): void {
     this.showModal(`
       ${this.closeButtonHtml()}
-      <p class="modal-kicker">TRUCK TETRIS</p>
+      <p class="modal-kicker">LOAD OF BLOCKS</p>
       <h2 class="modal-title">Endless incoming kit.</h2>
       <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
       <div class="brief-goals">
@@ -2015,7 +2015,7 @@ export class LoadOutApp {
       </div>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal">Back</button>
-        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Truck Tetris <span aria-hidden="true">→</span></button>
+        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Load of Blocks <span aria-hidden="true">→</span></button>
       </div>`, 'tetris-brief', { dismissible: true, dismissBehavior: 'close' });
   }
 
@@ -2883,7 +2883,7 @@ export class LoadOutApp {
     try {
       const Job=shift==='toilets'?(await import('../toilets/toilet-job')).ToiletJob:shift==='stadium'?(await import('../nye/stadium-pyro-job')).StadiumPyroJob:shift==='riverside'?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
       this.nyeJob=new Job(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
-      const [title,action]=({pods:['London Eye NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro'],toilets:['Toilet Compound','open-toilet-compound']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
+      const [title,action]=({pods:['Big Wheelie NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro'],toilets:['Toilet Compound','open-toilet-compound']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
@@ -4440,7 +4440,7 @@ export class LoadOutApp {
     }
     const meta = MODE_META[ctx.mode];
     const title = ctx.mode === 'tetris'
-      ? 'Truck Tetris — shift over!'
+      ? 'Load of Blocks — shift over!'
       : ctx.festivalFinal
         ? 'Festival cleared!'
         : ctx.result.stars === 3

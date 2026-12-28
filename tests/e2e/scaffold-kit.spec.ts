@@ -6,7 +6,7 @@ test('system scaffold inventory and complete scenic platform use the actual nati
  test.setTimeout(200000);await page.emulateMedia({reducedMotion:'reduce'});
  await boot(page);await openWorkshopJob(page,'open-kit-showroom');
  const showroom=page.locator('.ks-root');
- await showroom.locator('[data-kind="blueprint"]').click();await showroom.locator('input').fill('Layher-style rosette standard 2 m');
+ await showroom.locator('[data-kind="blueprint"]').click();await showroom.locator('input').fill('Rosette scaffold standard 2 m');
  await showroom.locator('[data-key="blueprint:festival-standard-2m"]').click();
  await expect(showroom.locator('.ks-stage')).toHaveAttribute('data-kit-state','ready',{timeout:60000});
  await expect(showroom.locator('.ks-detail')).toContainText('Actual registered 3D asset');
