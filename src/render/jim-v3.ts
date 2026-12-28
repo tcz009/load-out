@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-07907dc1.glb';
-export const JIM_V3_SHA256 = '07907dc1b4cddc924a55c02a0171e14c303dd124d7ed4ea372234c12fdea30af';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-796a5c0a.glb';
+export const JIM_V3_SHA256 = '796a5c0a367b446afa102095d6f011411b4bb14c8be6a885b3835e23e3490154';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */

@@ -264,10 +264,21 @@ er=fitted('ear',lambda p:np.c_[np.full(len(p),-.012),np.zeros(len(p)),np.zeros(l
 # ================================================================ put together: hat and scalp stay on the old sheet, all the rest on the new one
 nm=[g.j['nodes'][k]['name'] for k in g.j['skins'][0]['joints']];hj=nm.index('head');names2=[n for n in names]+['wink','grin'];full=1 if W.dtype==np.float32 else np.iinfo(W.dtype).max
 aP,aN,aU,aT,aK,aJ,aW=[],[],[],[],[],[],[];ex={k:[] for k in names2};n=0;of=np.where(lab==FACE)[0]
+full=1 if W.dtype==np.float32 else np.iinfo(W.dtype).max
+def evened(p,t,jj,ww,hj_=None): # the grip of head, neck and chest runs into one another, with no step for the skin to tear at; the whole jaw belongs to the head
+  nb=int(max(jj.max(),J.max()))+1;D_=np.zeros((len(p),nb));tot_=ww.sum(1,keepdims=True).astype(float);np.add.at(D_,(np.arange(len(p))[:,None],jj.astype(int)),ww/tot_);w_=weld(p);n_=w_.max()+1;G=np.zeros((n_,nb));c_=np.zeros(n_);np.add.at(G,w_,D_);np.add.at(c_,w_,1);G/=c_[:,None];X=np.zeros((n_,3));X[w_]=p
+  a_=np.degrees(np.abs(np.arctan2(X[:,0],X[:,2])));hb=int(np.bincount(jj[p[:,1]>1.45].ravel().astype(int),weights=ww[p[:,1]>1.45].ravel()).argmax());jaw_=X[:,1]>np.interp(a_,[0,60,100,140,180],[1.292,1.300,1.345,1.385,1.385]);one=np.zeros(nb);one[hb]=1;G[jaw_]=one
+  E=w_[np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]])];E=np.unique(np.sort(E,1),axis=0);E=E[E[:,0]!=E[:,1]];dg_=np.zeros(n_);np.add.at(dg_,E.ravel(),1)
+  for _ in range(14):
+    S_=np.zeros_like(G);np.add.at(S_,E[:,0],G[E[:,1]]);np.add.at(S_,E[:,1],G[E[:,0]]);S_/=np.maximum(dg_,1)[:,None];G=np.where((jaw_|(dg_==0)|(X[:,1]<1.222))[:,None],G,.4*G+.6*S_)
+  o_=np.argsort(-G,1)[:,:4];v=np.take_along_axis(G,o_,1);v/=v.sum(1,keepdims=True);v*=full
+  if W.dtype!=np.float32:v=np.floor(v);v[:,0]+=full-v.sum(1)
+  return o_[w_].astype(jj.dtype),v[w_].astype(ww.dtype)
 for p,nn,u,t,kd,mo in new:
   jj=np.zeros((len(p),4),J.dtype);ww=np.zeros((len(p),4),W.dtype);jj[:,0]=nm.index('eye.L') if kd=='eyeL' else nm.index('eye.R') if kd=='eyeR' else hj;ww[:,0]=full
   if kd=='skin': # neck follows the old skin's weights
     for i in np.where(p[:,1]<1.36)[0]:s_=of[((P0[of]-p[i])**2).sum(1).argmin()];jj[i]=J[s_];ww[i]=W[s_]
+    jj,ww=evened(p,t,jj,ww)
   aP.append(p);aN.append(nn);aU.append(u);aT.append(t+n);aK.append(np.array([kd]*len(p),dtype=object));aJ.append(jj);aW.append(ww);n+=len(p)
   for k in ex:ex[k].append(mo.get(k,np.zeros_like(p)))
 P1,N1,U1,T1,K1=map(np.concatenate,(aP,aN,aU,aT,aK));J1,W1=np.concatenate(aJ),np.concatenate(aW);X1={k:np.concatenate(v) for k,v in ex.items()}
@@ -295,13 +306,13 @@ def collar():
         if h<gaps[i] and e[k[0]]<.05**2:p[i]+=unit(M[k].mean(0))*(gaps[i]-h)*.8
     return p
   NA=52;u=np.linspace(-1,1,NA+1);u=.5+.5*np.sign(u)*(1-(1-np.abs(u))**1.0);u=u-.055*np.sin(2*np.pi*u);th_=np.radians(1+358*u);fr=np.minimum(th_,2*np.pi-th_);sg=np.where(th_<np.pi,1,-1);dg=np.degrees(fr)
-  fy=1.2140+.118*np.sin(np.minimum(fr,np.pi/2)*.98)**.85+.018*ss(80,170,dg)+.019*np.exp(-((dg-72)/42)**2);LF=.13+.87*ss(17,31,dg);F=np.c_[sg*.1240*np.sin(fr)**.88,fy,np.where(np.cos(fr)>0,.154,.142)*np.cos(fr)]
-  fe=np.radians(np.interp(dg,[4,24,34,60,90,176],[41,41,46,66,92,176]));out=np.c_[sg*np.sin(fe),np.zeros(NA+1),np.cos(fe)]
-  E=np.c_[sg*np.interp(np.degrees(fe),[41,60,92,140,176],[.196,.180,.168,.166,.168])*np.sin(fe),np.interp(np.degrees(fe),[41,50,70,92,176],[1.2200,1.2260,1.2440,1.2720,1.2800]),np.interp(np.degrees(fe),[41,60,92,140,176],[.196,.180,.168,.164,.168])*np.cos(fe)]
+  fy=1.2140+.114*np.sin(np.minimum(fr,np.pi/2)*.98)**.85+.018*ss(80,170,dg)+.019*np.exp(-((dg-72)/42)**2);LF=.13+.87*ss(17,31,dg);F=np.c_[sg*.1205*np.sin(fr)**.88,fy,np.where(np.cos(fr)>0,.151,.140)*np.cos(fr)]
+  fe=np.radians(np.interp(dg,[4,24,34,60,90,176],[35,35,41,64,92,176]));out=np.c_[sg*np.sin(fe),np.zeros(NA+1),np.cos(fe)]
+  E=np.c_[sg*np.interp(np.degrees(fe),[35,60,92,140,176],[.174,.164,.154,.153,.157])*np.sin(fe),np.interp(np.degrees(fe),[35,46,66,92,176],[1.1980,1.2130,1.2400,1.2700,1.2800]),np.interp(np.degrees(fe),[35,60,92,140,176],[.176,.166,.154,.153,.157])*np.cos(fe)]
   C=(F+E)/2+out*.007+[0,.013,0];leaf=lambda s_:(lambda s_:(1-s_)**2*F+2*s_*(1-s_)*C+s_**2*E)((s_*LF)[:,None])+out*(.0045*np.sin(np.pi*min(s_,1))*(1-LF))[:,None]
   inn=np.c_[sg*np.sin(fr),np.zeros(NA+1),np.cos(fr)];rows=[F-inn*.016-[0,.058,0],F-inn*.0095-[0,.024,0],F-inn*.0065-[0,.004,0],F-inn*.0010+[0,.0022,0]]
-  for s_,gp in((.07,.0100),(.20,.0110),(.42,.0110),(.66,.0110),(.86,.0115),(.96,.0105)):rows.append(clear(leaf(s_),gp))
-  rows+=[clear(leaf(1.0),.0070),clear(leaf(.985),.0030),clear(leaf(.90),.0010)] # a rounded edge, as thick as doubled cloth
+  for s_,gp in((.07,.0100),(.20,.0110),(.42,.0110),(.66,.0110),(.86,.0125),(.96,.0125)):rows.append(clear(leaf(s_),gp))
+  rows+=[clear(leaf(1.0),.0095),clear(leaf(.985),.0055),clear(leaf(.90),.0020)] # a rounded edge, as thick as doubled cloth
   R=np.stack(rows);n=len(R) # rows x around
   gx,gy=np.meshgrid(np.linspace(-1,1,17),np.linspace(0,1,8));gx,gy=gx.ravel(),gy.ravel();px_=gx*.098;top=1.2190+np.maximum(0,np.abs(px_)-.010)*.60;yy_=top+(1.150-top)*gy;fr0=np.c_[px_,yy_,.150-3.2*px_**2+.02*gy];ed_=np.minimum(ss(1,.82,np.abs(gx)),ss(1,.45,gy));fr1=clear(fr0,.0035*ed_-.0045*(1-ed_),Q[shirt],M[shirt]);fd=((fr1[:,None]-Q[shirt][None])**2).sum(2).argmin(1);sk_=(1-ed_)>.5;fr1[sk_]-=M[shirt][fd[sk_]]*np.maximum(0,((fr1[sk_]-Q[shirt][fd[sk_]])*M[shirt][fd[sk_]]).sum(1)+.003)[:,None];far=np.array([np.sort(((Q-p_)**2).sum(1))[0]**.5 for p_ in fr1]);print('shirt front gap',far.max().round(4))
   for c_ in(0,NA): # close the two front ends
@@ -309,7 +320,7 @@ def collar():
   for _ in range(4):R[4:,1:-1]=.5*R[4:,1:-1]+.25*(R[4:,2:]+R[4:,:-2])
   p=R.reshape(-1,3);nR=len(p);t_=np.array([x for i in range(n-1) for k in range(NA) for a in[i*(NA+1)+k] for x in([a,a+NA+1,a+1],[a+1,a+NA+1,a+NA+2])]);nn=smooth_normals(p,t_,weld(p));o=np.arange(4,10)[:,None]*(NA+1)+np.arange(NA+1)
   if (nn[o]*(p[o]*[1,0,1])).sum()<0:t_=t_[:,::-1];nn=-nn
-  ga,gb=np.meshgrid(np.linspace(0,1,NA+1),np.linspace(0,1,n));ci,ri=np.meshgrid(np.arange(NA+1),np.arange(n));uv=np.c_[(273+46*(ci.ravel()%2))/1024,(241+46*(ri.ravel()%2))/1024] # woven cloth, folded to and fro over one patch
+  ga,gb=np.meshgrid(np.linspace(0,1,NA+1),np.linspace(0,1,n));ci,ri=np.meshgrid(np.arange(NA+1),np.arange(n));ed2=np.minimum(ci.ravel(),NA-ci.ravel());uu=np.where(ed2<=9,ed2/9.,.30+.70*np.abs(((ed2-9)/6.+1)%2-1));vv=np.interp(np.arange(n),np.arange(13),[0,.10,.20,.26,.32,.40,.54,.70,.83,.90,.935,.97,1.]);uv=np.c_[(752+108*uu)/1024,(660+108*vv[ri.ravel()])/1024] # its own strip of cloth: up the stand, over the roll, down the leaf to a stitched edge
   tf=gridt_(8,17);nf_=smooth_normals(fr1,tf,weld(fr1))
   if nf_[:,2].sum()<0:tf=tf[:,::-1];nf_=-nf_
   p=np.concatenate([p,fr1]);nn=np.concatenate([nn,nf_]);t_=np.concatenate([t_,tf+nR]);uv=np.concatenate([uv,np.c_[(273+46*(np.round((gx+1)*8)%2))/1024,(241+46*(np.round(gy*7)%2))/1024]])
@@ -338,6 +349,44 @@ def collar():
     if a0.get('normalized'):g.j['accessors'][at[k]]['normalized']=True
   Tn=np.concatenate([re[Tb],t_+len(kp)]);bq['indices']=g.add(Tn.ravel(),'SCALAR',5123,34963);print('body tris',len(Tn),'was',len(I_)//3)
 collar()
+def hand(): # smooth fingers, and a proper thumb on the hand he holds up: shorter, rounder, bent back a little
+  bq=g.j['meshes'][0]['primitives'][0];at=bq['attributes'];V={k:g.get(v) for k,v in at.items()};T=g.get(bq['indices']).ravel().reshape(-1,3).astype(int);sk=g.j['skins'][0];nm=[g.j['nodes'][k]['name'] for k in sk['joints']];ib=g.get(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float);bp=np.linalg.inv(ib)[:,:3,3]
+  P=V['POSITION'].astype(float);J_=V['JOINTS_0'].astype(int);wd=V['WEIGHTS_0'].dtype;full_=1. if wd==np.float32 else float(np.iinfo(wd).max);W_=V['WEIGHTS_0'].astype(float)/full_;U=V['TEXCOORD_0'].astype(float);dom=J_[np.arange(len(P)),W_.argmax(1)]
+  isin=lambda *k:np.isin(dom,[nm.index(x) for x in k]);th=isin('thumb2.R','thumb3.R');sel=np.where(th[T].all(1))[0];keep=np.delete(T,sel,0);w0=weld(P)
+  ek=np.sort(np.concatenate([w0[T[:,[0,1]]],w0[T[:,[1,2]]],w0[T[:,[2,0]]]]),1);inn=np.sort(np.concatenate([w0[T[sel][:,[0,1]]],w0[T[sel][:,[1,2]]],w0[T[sel][:,[2,0]]]]),1);tot={};own={}
+  for a,b in ek.tolist():tot[a,b]=tot.get((a,b),0)+1
+  for a,b in inn.tolist():own[a,b]=own.get((a,b),0)+1
+  N0=smooth_normals(P,T,w0);mid={};nP,nU,nJ,nW,fix=[],[],[],[],[]
+  def m_(a,b):
+    k=(min(a,b),max(a,b))
+    if k not in mid:
+      c=(P[a]+P[b])/2;e=(min(w0[a],w0[b]),max(w0[a],w0[b]));edge=own[e]<tot[e]
+      if not edge:qa=c-N0[a]*((c-P[a])@N0[a]);qb=c-N0[b]*((c-P[b])@N0[b]);c=c*.35+.65*(qa+qb)/2
+      acc={}
+      for v in(a,b):
+        for j_,w_ in zip(J_[v],W_[v]):acc[j_]=acc.get(j_,0)+w_/2
+      z=sorted(acc.items(),key=lambda x:-x[1])[:4]+[(0,0.)]*4;z=z[:4];t_=sum(x[1] for x in z);mid[k]=len(P)+len(nP);nP.append(c);nU.append((U[a]+U[b])/2);nJ.append([x[0] for x in z]);nW.append([x[1]/t_ for x in z]);fix.append((a,b) if edge else None)
+    return mid[k]
+  new=[]
+  for a,b,c in T[sel].tolist():d,e,f=m_(a,b),m_(b,c),m_(c,a);new+=[[a,d,f],[d,b,e],[f,e,c],[d,e,f]]
+  n0=len(P);P=np.concatenate([P,nP]);U=np.concatenate([U,nU]);J_=np.concatenate([J_,nJ]);W_=np.concatenate([W_,nW]);T=np.concatenate([keep,new]);dom=J_[np.arange(len(P)),W_.argmax(1)]
+  J2,J3=bp[nm.index('thumb2.R')],bp[nm.index('thumb3.R')];ax=unit(J3-J2);f=bp[nm.index('index2.R')]-J3;f=unit(f-ax*(f@ax));s=np.cross(ax,f);th=np.isin(dom,[nm.index('thumb2.R'),nm.index('thumb3.R')]);t=(P-J2)@ax;on=th&(t>.010)
+  # even the lumps out along the thumb, then shape it
+  w1=weld(P);E=np.concatenate([w1[T[:,[0,1]]],w1[T[:,[1,2]]],w1[T[:,[2,0]]]]);E=np.unique(np.sort(E,1),axis=0);nw=w1.max()+1;first=np.zeros(nw,int);first[w1]=np.arange(len(P));X=P[first].copy();mv=on[first]
+  for k in range(10):
+    s_=np.zeros_like(X);c_=np.zeros(nw);np.add.at(s_,E[:,0],X[E[:,1]]);np.add.at(s_,E[:,1],X[E[:,0]]);np.add.at(c_,E.ravel(),1);d=s_/np.maximum(c_,1)[:,None]-X;X[mv]+=d[mv]*(.55 if k%2==0 else -.57)
+  t=(X-J2)@ax;u=np.clip((t-.010)/.076,0,1.05);xf=(X-J2)@f;xs=(X-J2)@s;L=mv
+  g_=np.interp(u,[0,.25,.42,.68,.86,.95,1.05],[1,1.02,1.0,1.13,1.07,.98,.90]);cf=np.interp(u,[0,.5,1],[.0025,.0025,.0030]);xf2=cf+(xf-cf)*g_-.0105*u**2;xs2=xs*g_;t2=.010+(t-.010)*.80;Y=J2+ax*t2[:,None]+f*xf2[:,None]+s*xs2[:,None];X[L]=Y[L]
+  for i_,e_ in enumerate(fix):
+    if e_:X[w1[n0+i_]]=(X[w1[e_[0]]]+X[w1[e_[1]]])/2
+  P=X[w1]
+  fing=np.isin(dom,[i for i,x in enumerate(nm) if any(k in x for k in('hand','thumb','index','middle','ring','pinky'))]);Ns=smooth_normals(P,T,w1);N=np.concatenate([V['NORMAL'].astype(float)[:,:3],np.zeros((len(P)-n0,3))]);flip=np.sign((Ns[:n0][fing[:n0]]*unit(N[:n0][fing[:n0]])).sum());N[fing]=Ns[fing]*flip
+  if full_!=1.:w_=np.floor(W_*full_);w_[:,0]+=full_-w_.sum(1);W_=w_
+  for k,x in(('POSITION',P),('NORMAL',N),('TEXCOORD_0',U),('JOINTS_0',J_),('WEIGHTS_0',W_)):
+    a0=g.j['accessors'][at[k]];at[k]=g.add(x.astype(V[k].dtype),a0['type'],a0['componentType'],34962,k=='POSITION')
+    if a0.get('normalized'):g.j['accessors'][at[k]]['normalized']=True
+  bq['indices']=g.add(T.ravel(),'SCALAR',5123,34963);print('hand: thumb tris',len(sel),'->',len(new),'verts +',len(P)-n0)
+hand()
 # ================================================================ write
 def pack(q): # slopes, sheet positions, joints and weights in small whole numbers: the same picture for far fewer bytes (KHR_mesh_quantization)
   at=q['attributes']
@@ -368,6 +417,7 @@ def prim(P,N,U,T,J_,W_,X,mat):
   r={'attributes':{'POSITION':g.add(P,'VEC3',5126,34962,True),'NORMAL':g.add(N,'VEC3',5126,34962),'TEXCOORD_0':g.add(U,'VEC2',5126,34962),'JOINTS_0':g.add(J_,'VEC4',jt,34962),'WEIGHTS_0':g.add(W8,'VEC4',5121,34962)},'material':mat,'targets':[{'POSITION':sparse(X[n]),'NORMAL':sparse(dn(X[n]),True)} for n in names2]}
   g.j['accessors'][r['attributes']['WEIGHTS_0']]['normalized']=True
   r['indices']=g.add(T.ravel(),'SCALAR',5123,34963);return r
+hq=np.abs(np.degrees(np.arctan2(HP[:,0],HP[:,2])));hl=(HK!='tash')&(hq>118)&(hq<143)&(HP[:,1]<1.405);HP[hl]*=np.c_[1-.13*ss(1.405,1.392,HP[hl][:,1]),np.ones(hl.sum()),1-.13*ss(1.405,1.392,HP[hl][:,1])] # a lock whose tip came back out through the neck
 zero={k:np.zeros_like(HP) for k in names2}
 tm=HK=='tash';mv_=tashmoves(HP)
 for k in mv_:zero[k][tm]=mv_[k][tm]
