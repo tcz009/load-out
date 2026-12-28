@@ -381,6 +381,9 @@ def hand(): # smooth fingers, and a proper thumb on the hand he holds up: shorte
     if e_:X[w1[n0+i_]]=(X[w1[e_[0]]]+X[w1[e_[1]]])/2
   P=X[w1]
   fing=np.isin(dom,[i for i,x in enumerate(nm) if any(k in x for k in('hand','thumb','index','middle','ring','pinky'))]);Ns=smooth_normals(P,T,w1);N=np.concatenate([V['NORMAL'].astype(float)[:,:3],np.zeros((len(P)-n0,3))]);flip=np.sign((Ns[:n0][fing[:n0]]*unit(N[:n0][fing[:n0]])).sum());N[fing]=Ns[fing]*flip
+  NW=np.zeros((nw,3));np.add.at(NW,w1,unit(N));NW=unit(NW) # one slope per point, and on the seam the slope its neighbour's edge has
+  for i_,e_ in enumerate(fix):
+    if e_:N[n0+i_]=unit(NW[w1[e_[0]]]+NW[w1[e_[1]]])
   if full_!=1.:w_=np.floor(W_*full_);w_[:,0]+=full_-w_.sum(1);W_=w_
   for k,x in(('POSITION',P),('NORMAL',N),('TEXCOORD_0',U),('JOINTS_0',J_),('WEIGHTS_0',W_)):
     a0=g.j['accessors'][at[k]];at[k]=g.add(x.astype(V[k].dtype),a0['type'],a0['componentType'],34962,k=='POSITION')
