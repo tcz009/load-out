@@ -2,7 +2,7 @@ import {telehandlerUnsafeAttempt} from '../game/jim-reactions';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {lineUp} from '../plant/platform-lift';
 import {BARRIER_HALF,FOH_LOADS,FOH_PARK_Z,START_Z,type Phase,type TeleScenario} from './job';
-import {PALLET,T9,TeleMotion,forkHeight,forkPoint,liftFor,type Deck,type Load,type TeleEvent,type TeleInput} from './tele-motion';
+import {PALLET,STOWED,T9,TeleMotion,forkHeight,forkPoint,liftFor,type Deck,type Load,type TeleEvent,type TeleInput} from './tele-motion';
 /** One telehandler shift: what stands in the yard, what order the work goes in,
  * and what the driver is told. No rendering and no storage. */
 /** Everything is laid out on the boom's own line, a little right of the machine's middle. */
@@ -42,6 +42,8 @@ export type ShiftEvent=TeleEvent|{kind:'phase';phase:Phase};
 export class TeleShift{
  readonly motion:TeleMotion;readonly solids:Solid[];readonly decks:Deck[];readonly loads:Load[];
  phase:Phase='collect';delivered=0;events:ShiftEvent[]=[];/** Reached over, hit or pushed something it should not have. */rough=false;
+ /** Where it stood when the boom ran out of reach, until it has come closer. */
+ private short:number|null=null;
  private note='';private noteTime=0;private from=new Map<number,{x:number;z:number;yaw:number}>();
  constructor(readonly c:TeleScenario){
   this.motion=new TeleMotion(c.startX??0,c.startZ??START_Z,c.startHeading??0);const foh=c.surface==='foh';if(foh)this.motion.maxLift=35;
@@ -70,6 +72,7 @@ export class TeleShift{
    else{this.say('It is down on the ground. Raise to take it again.',3);this.to('collect');}
   }
   m.events=[];const p=m.pose;
+  if(this.phase!=='carry'||this.short!==null&&p.z>this.short+.15)this.short=null;else if(p.reach>.985&&this.past()<-.27)this.short=p.z;
   if(this.phase==='retract'&&p.reach<.025&&forkPoint(p,T9.forkY,.85).z+p.z<this.c.barrier-.32){
    const foh=this.c.surface==='foh';this.noteTime=0;this.to(foh?'return':this.c.cargo==='mojo'?'handover':'complete');
   }
@@ -114,6 +117,7 @@ export class TeleShift{
   }
   if(this.phase==='carry'){
    const l=m.load!,nose=l.z+PALLET.hz,off=this.aim();
+   if(this.short!==null)return p.reach>STOWED.reach?'The boom is right out. Bring it in, then drive a bit closer.':p.lift>STOWED.lift?'Lower the boom a little so it can drive.':'Now drive a bit closer.';
    if(m.stowed&&p.reach<.02){
     if(Math.abs(p.heading)>.5||p.z>c.barrier)return 'Bring it round to the yellow lane.';
     if(p.z>c.barrier-T9.long-1.1&&nose>c.barrier-1.2||p.z>=c.stop-.5){
@@ -122,7 +126,6 @@ export class TeleShift{
    }
    const over=nose>c.target-.67&&l.y>c.targetTop-.03,at0=this.past(),slack=l.y<c.targetTop+.35?.27:.17;
    if(!over&&p.lift<this.clearance(true)-.4)return 'Raise the boom, up over the barrier and the platform.';
-   if(at0<-slack&&p.reach>.985)return 'The boom is right out. Bring it in and drive a bit closer.';
    if(at0<-slack)return 'Extend the boom out over the blue bay.';if(at0>slack)return 'A bit too far. Bring the boom back.';
    return c.surface==='foh'?'Over the upper bay. Lower it down gently.':'Over the bay. Lower it down gently.';
   }
