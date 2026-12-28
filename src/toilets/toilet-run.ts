@@ -1,4 +1,5 @@
 import {F25,ForkliftMotion,route,type AssistStep,type ForkPose,type Pt,type Solid} from '../plant/forklift-motion';
+import {reverseRun,reverseSteps} from '../plant/reverse-run';
 import {LOADS} from './toilet-load';
 import {DEEP,HALF,RUN_UP,type Kind,type Point,type Spot,type Unit} from './toilet-plan';
 /** Trips on the forklift for whoever lets the toilet crew drive: only the same
@@ -9,12 +10,18 @@ export const PICK=.106,CARRY=.3;
 export const homeFor=(u:Unit):ForkPose=>({x:u.stock.x,z:u.stock.z-RUN_UP,heading:0,speed:0,steer:0,roll:0,fork:PICK,tilt:0,shift:0});
 /** How far behind a unit's middle the machine stands with the forks home. */
 export const standOff=(kind:Kind)=>LOADS[kind].hz+F25.tip-HOME_IN;
-/** From home behind this unit, on to its mark, and back to home behind the next. */
-export function trip(u:Unit,mark:Spot,next?:Unit):AssistStep[]{
- const back=standOff(u.kind),sx=u.stock.x,pick=u.stock.z-back+AXLE,set=mark.z-back+AXLE,home=u.stock.z-RUN_UP+AXLE,nx=(next??u).stock.x,p=(x:number,z:number):Pt=>({x,z});
- return [{kind:'fork',top:PICK},{kind:'drive',path:route([p(sx,home),p(sx,pick-1.5)])},{kind:'drive',path:route([p(sx,pick-1.5),p(sx,pick)]),speed:.8},{kind:'pick'},{kind:'fork',top:CARRY},
-  {kind:'drive',path:route([p(sx,pick),p(sx,pick+2.4),p(mark.x,set-4.4),p(mark.x,set)]),speed:1.9},{kind:'drop'},{kind:'fork',top:PICK},
-  {kind:'drive',path:route([p(mark.x,set),p(mark.x,set-4.4),p(sx,pick+3),p(sx,pick-2.4),p(nx,home+1.4),p(nx,home)]),reverse:true,speed:1.8}];
+/** How the crew take one across: Tommy, 28 December 2026, is that they turn round
+ * and reverse the whole way, then nose in for the last bit. 'forwards' is the
+ * old way, load first. */
+export const CREW_CARRY:'reverse'|'forwards'='reverse';
+/** From home behind this unit, on to its mark, and back to home behind the next.
+ * With `solids`, everything else on the ground, it goes across in reverse
+ * wherever there is room to turn at both ends; without them, forwards. */
+export function trip(u:Unit,mark:Spot,next?:Unit,solids?:readonly Solid[]):AssistStep[]{
+ const back=standOff(u.kind),sx=u.stock.x,pick=u.stock.z-back+AXLE,set=mark.z-back+AXLE,home=u.stock.z-RUN_UP+AXLE,nx=(next??u).stock.x,p=(x:number,z:number):Pt=>({x,z}),ahead=back-AXLE,ways=solids?[.2,.12]:[],round=ways.reduce<ReturnType<typeof reverseRun>>((r,room)=>r??reverseRun(p(sx,pick),p(mark.x,set),0,LOADS[u.kind],ahead,solids!,room),null);
+ return [{kind:'fork',top:PICK},{kind:'drive',path:route([p(sx,home),p(sx,pick-1.5)]),speed:2.8},{kind:'drive',path:route([p(sx,pick-1.5),p(sx,pick)]),speed:.8},{kind:'pick'},{kind:'fork',top:CARRY},
+  ...round?reverseSteps(round):[{kind:'drive' as const,path:route([p(sx,pick),p(sx,pick+2.4),p(mark.x,set-4.4),p(mark.x,set)]),speed:1.9}],{kind:'drop'},{kind:'fork',top:PICK},
+  {kind:'drive',path:route([p(mark.x,set),p(mark.x,set-4.4),p(sx,pick+3),p(sx,pick-2.4),p(nx,home+1.4),p(nx,home)]),reverse:true,speed:1.9}];
 }
 /** A unit as it stands this minute; `set` once it is on its mark. */
 export type Standing=Readonly<{kind:Kind;at:Spot;set:boolean}>;
