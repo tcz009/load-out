@@ -19,14 +19,14 @@ export function settle(x0:number,x1:number,hoists:readonly {x:number;hook:number
  const c=(x0+x1)/2,half=(x1-x0)/2,k=1/(SAG*Math.max(1,hoists.length)),floor=[-1,-.5,0,.5,1].map(u=>u*half);let {y,slope}=from;
  const energy=(a:number,b:number)=>{let e=a+b*b*half*half*k*2e-4;for(const h of hoists){const g=h.hook-a-b*(h.x-c);if(g>0)e+=.5*k*g*g;}for(const d of floor){const g=rest-a-b*d;if(g>0)e+=.5*k*FLOOR*g*g;}return e;};
  let e=energy(y,slope);
- for(let n=0;n<60;n++){
+ for(let n=0;n<200;n++){
   let gy=1,gs=2*slope*half*half*k*2e-4,yy=1e-9,ys=0,ss=2*half*half*k*2e-4;
   const add=(g:number,d:number,s:number)=>{if(g<=0)return;gy-=s*g;gs-=s*g*d;yy+=s;ys+=s*d;ss+=s*d*d;};
   for(const h of hoists)add(h.hook-y-slope*(h.x-c),h.x-c,k);for(const d of floor)add(rest-y-slope*d,d,k*FLOOR);
   // Nothing holds it yet: let it drop to the first thing that will.
-  if(yy<1e-6){y+=Math.max(...hoists.map(h=>h.hook-y-slope*(h.x-c)),...floor.map(d=>rest-y-slope*d))+1e-4;e=energy(y,slope);continue;}
+  if(yy<1e-6){y+=Math.max(...hoists.map(h=>h.hook-y-slope*(h.x-c)),...floor.map(d=>rest-y-slope*d))-1e-4;e=energy(y,slope);continue;}
   const det=yy*ss-ys*ys,dy=(-gy*ss+gs*ys)/det,ds=(-gs*yy+gy*ys)/det;if(Math.abs(dy)+Math.abs(ds)*half<1e-7)break;
-  let u=1;for(;u>1e-4;u/=2){const q=energy(y+dy*u,slope+ds*u);if(q<=e+1e-12){y+=dy*u;slope+=ds*u;e=q;break;}}if(u<=1e-4)break;
+  let u=1;for(;u>1e-9;u/=2){const q=energy(y+dy*u,slope+ds*u);if(q<=e+1e-12){y+=dy*u;slope+=ds*u;e=q;break;}}if(u<=1e-9)break;
  }
  return {y,slope};
 }
