@@ -489,7 +489,7 @@ export class LoadOutApp {
   private showControlJob: ShowControl | null = null;
   private ledTechnician: LedTechnician | null = null;
   private seatingCrew: SeatingCrew | null = null;
-  private flooringCrew: FlooringCrew | null = null;
+  private flooringCrew: FlooringCrew | import('../flooring/mat-shift').MatShift | null = null;
   private powerCrew: PowerCrew | null = null;
   private venueJob: VenueTakeover | CreativeEvent | null = null;
   private festivalJob: FieldToFestivalJob | null = null;
@@ -2854,6 +2854,18 @@ export class LoadOutApp {
     if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='flooring';this.audio.stopVoice();
     try {
+      const {MatShift}=await import('../flooring/mat-shift');
+      const leave=()=>{this.flooringCrew?.destroy();this.flooringCrew=null;this.deactivateOverlay();};
+      this.flooringCrew=await MatShift.create(this.appEl,this.audio,leave,()=>{leave();void this.openFirstFlooringCrew();});
+      this.activateOverlay(this.flooringCrew.root,'Flooring Crew','open-flooring-crew');
+    }catch(error){console.error('Flooring Crew could not open',error);this.toast('Flooring Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+  /** The first Flooring Crew job. Kept, behind the new one's card, until the new one is accepted. */
+  private async openFirstFlooringCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening='flooring';this.audio.stopVoice();
+    try {
       const {openFlooringCrew}=await import('../flooring/flooring-crew');
       this.flooringCrew=await openFlooringCrew(this.appEl,this.audio,()=>{
         this.flooringCrew?.destroy();this.flooringCrew=null;this.deactivateOverlay();
@@ -5048,7 +5060,7 @@ export class LoadOutApp {
         this.showControlJob?.update(dt);
         this.ledTechnician?.update(dt);
         this.seatingCrew?.update(dt);
-        this.flooringCrew?.update(dt);
+        this.flooringCrew?.update(dt, rawDt);
         this.powerCrew?.update(dt);
         this.forklift?.update(dt);
         this.truss?.update(dt);

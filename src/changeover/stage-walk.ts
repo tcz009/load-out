@@ -36,12 +36,16 @@ export class StageWalk{
   if(this.route){this.vx=this.vz=0;if(this.face)this.heading=ease(this.heading,Math.atan2(this.face.x-this.x,this.face.z-this.z),dt);return;}
   if(n>1){wx/=n;wz/=n;n=1;}if(n>.12){const f=facingPace(this.heading,Math.atan2(wx,wz));wx*=f;wz*=f;}const k=Math.min(1,WALK.accel*dt/Math.max(.3,top)*1.6);this.vx+=(wx*top-this.vx)*k;this.vz+=(wz*top-this.vz)*k;if(n<.02&&this.speed<.05)this.vx=this.vz=0;
   const to={x:this.x+this.vx*dt,z:this.z+this.vz*dt};
-  if(pedestrianSegmentClear(this,to,solids)){this.x=to.x;this.z=to.z;}
+  const past=n>.12&&!pedestrianSegmentClear(this,to,solids)?this.corner(wx,wz,solids):null;
+  if(past){const go=Math.min(top*.6*dt,Math.hypot(past.x,past.z)),d=Math.hypot(past.x,past.z);this.vx=past.x/d*go/dt;this.vz=past.z/d*go/dt;this.x+=this.vx*dt;this.z+=this.vz*dt;}
+  else if(pedestrianSegmentClear(this,to,solids)){this.x=to.x;this.z=to.z;}
   else if(pedestrianSegmentClear(this,{x:to.x,z:this.z},solids)){this.x=to.x;this.vz=0;}
   else if(pedestrianSegmentClear(this,{x:this.x,z:to.z},solids)){this.z=to.z;this.vx=0;}
   else this.vx=this.vz=0;
   if(n>.12)this.heading=ease(this.heading,Math.atan2(wx,wz),dt);
  }
+ /** Caught on a corner with a clear way just beside it: the half step round it anybody would take. Null against anything wider. */
+ private corner(wx:number,wz:number,solids:readonly PedestrianSolid[]){const n=Math.hypot(wx,wz);if(n<1e-6)return null;const x=wx/n,z=wz/n;for(const by of [.08,.16,.24,.32])for(const s of [1,-1]){const p={x:this.x+z*by*s,z:this.z-x*by*s};if(pedestrianSegmentClear(this,p,solids)&&pedestrianSegmentClear(p,{x:p.x+x*.4,z:p.z+z*.4},solids))return {x:p.x-this.x,z:p.z-this.z};}return null;}
  /** Facing what it walked up to. */
  get facing(){return !this.face||Math.abs(wrapAngle(Math.atan2(this.face.x-this.x,this.face.z-this.z)-this.heading))<.12;}
 }

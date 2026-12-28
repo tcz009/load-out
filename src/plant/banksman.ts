@@ -1,5 +1,4 @@
 import {F25,axle,forward,overlaps,wrapAngle,type CargoProfile,type ForkPose,type Pt,type Solid,type StillagePose} from './forklift-motion';
-import './banksman.css';
 /** The banksman, for any job with a machine the driver cannot see past: what the
  * machine needs next, where to stand, and the shape of each signal. Pure game
  * maths; a job walks its own person there. Not real signalling guidance. */

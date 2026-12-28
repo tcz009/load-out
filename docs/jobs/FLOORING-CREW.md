@@ -1,0 +1,32 @@
+# Flooring Crew: job plan
+
+Status: slice 1 of shift 1 built (28 December 2026): a short matting road over grass, driven and laid by hand. The first version of the job stays reachable from the card as "First version" until this one is accepted.
+KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed before it is fixed in the game.
+
+## The real order
+1. The truck stands on hard ground with full pallets. KNOWN.
+2. The forklift brings one to the edge and holds it up. The crew take the first mats straight off the forks and lay them (rule 56). KNOWN.
+3. Once enough is down, the pallet is set on the laid part and the forklift goes for the next (rule 57). KNOWN.
+4. The crew lay outwards from the pallets, on what is already down (rule 35). KNOWN.
+5. A full one goes down near the new edge and the empty is taken away, back on the truck, counted (rules 6 and 57). KNOWN.
+6. The mats are joined. KNOWN for stadium matting: locked with a little key (rule 60). **GUESS** that site matting is the same.
+7. The first vehicle drives over. **GUESS** what it is; a van here.
+
+## What the player does by hand
+- Drives the forklift: forks into the pallet on the truck, out to the edge, holds it steady at the height the crew can reach.
+- Sets the load on the laid part when there is enough of it. Too early and it is soft ground; too late and the crew stand waiting.
+- Gets down, takes a mat, walks it to the green outline, drops it square, kicks it flush if it is out, and turns the key, letting go on the green.
+- Takes the empties home. When the last mat is down the crew get off the road.
+- Late costs the tip, never the job.
+
+## Still a GUESS, nearly all in `src/flooring/mat-plan.ts`
+- 26 mats on a pallet. The real load is far more. A pallet stands in for the stillage: no approved stillage model takes a mat this size.
+- Joined as they go, with two turns of a key on each mat.
+- Two people laying, plus the driver when they get down.
+- Which corner is first: here the near left, working across and then forward.
+- The machine keeps its wheels off the grass.
+- No bands on the stack and no edge ramps are shown.
+- The time before the first vehicle.
+
+## Later slices
+Somebody rolling up at the end (rule 62), bringing it all back up, and more forklifts on a bigger area (rule 58).

@@ -8,6 +8,7 @@ import type {ForkInput} from '../plant/forklift-motion';
 import type {ForkView} from '../plant/manual-forklift';
 import {crewBar,crewSpeed,nextCrewSpeed} from '../ui/crew-bar';
 import {signWord} from '../plant/banksman';
+import '../plant/banksman.css';
 import {drawing} from './toilet-art';
 import {SHIFTS,STAGES,stageAt,type Unit} from './toilet-plan';
 import type {Hands,SceneEvent,ToiletScene} from './toilet-scene';

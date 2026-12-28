@@ -7,7 +7,7 @@ export const DEPARTMENT_ROUTES:Record<Department,Route>={
  'Forklift':{action:'open-forklift-frenzy',label:'Forklift Crew',detail:'Complete a flatbed loading shift.'},
  'Truss construction':{action:'open-truss-master',label:'Truss construction',detail:'Complete a graded truss build.'},
  'Telehandler':{action:'open-telehandler',label:'Telehandler Crew',detail:'Complete a genuine reach and delivery shift.'},
- 'Flooring':{action:'open-flooring-crew',label:'Flooring Crew',detail:'Complete a ground-protection shift.'},
+ 'Flooring':{action:'open-flooring-crew',label:'Flooring Crew',detail:'Lay a matting road over the grass.'},
  'Barriers':{action:'open-barrier-shift',label:'Barrier Crew',detail:'Finish a barrier shift.'},
  'Rigging':{action:'open-rig-prep',label:'Rigging Prep',detail:'Complete a rigging manifest.'},
  'Cable':{action:'open-cable-crew',label:'Cable Crew',detail:'Run the cable and cover the crossing.'},
