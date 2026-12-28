@@ -35,7 +35,7 @@ export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promi
  };
  const rest=async()=>{await push(0,0);await lever(2,'.pt-lift:not(.pt-reach)','r','f',0);await lever(3,'.pt-reach','c','z',0);};
  const said=new Set<string>(),tell=async(b:Beat,n:number)=>{if(said.has(b+n))return;said.add(b+n);await on(b,n);};
- let s=await read();const shadow=new TeleShift(teleScenario(s.scenario)),driver=new TeleDriver();let still='',since=Date.now();
+ let s=await read();const shadow=new TeleShift(teleScenario(s.scenario)),driver=new TeleDriver();let still='',since=Date.now(),crept=0;
  try{while(Date.now()<end){
   s=await read();const n=Number(s.delivered??0);
   if(s.phase==='complete'){await rest();await tell('finish',n);return;}
@@ -44,7 +44,7 @@ export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promi
   s.loads.split(';').forEach((t,i)=>{const [lx,ly,lz,yaw]=t.split(',').map(Number);Object.assign(shadow.loads[i],{x:lx,y:ly,z:lz,yaw});});
   const done=s.scenario==='TH005'?n:s.phase==='retract'?1:0;shadow.delivered=done;shadow.phase=s.phase as TeleShift['phase'];m.load=s.carrying==='true'?shadow.job:null;
   const now=Date.now(),mark=s.pose+s.phase;if(mark!==still){still=mark;since=now;}else if(now-since>30000)throw new Error('Stuck: '+JSON.stringify(s));
-  const out=driver.next(shadow);await push(out.steer,out.throttle);await lever(2,'.pt-lift:not(.pt-reach)','r','f',out.lift);await lever(3,'.pt-reach','c','z',out.reach??0);
+  const out=driver.next(shadow);if(!!out.creep!==(s.precision==='true')&&now-crept>1200){crept=now;await page.keyboard.press('e');}await push(out.steer,out.throttle);await lever(2,'.pt-lift:not(.pt-reach)','r','f',out.lift);await lever(3,'.pt-reach','c','z',out.reach??0);
   if(s.phase==='collect'){if(Math.abs(speed)>.5)await tell('line up',n);if(m.entry(shadow.job).inserted>.15)await tell('forks in',n);}
   if(s.phase==='carry'){await tell('pickup',n);if(speed>.5)await tell('carry',n);if(reach<.02&&lift>19)await tell('raise',n);if(reach>.35)await tell('reach',n);}
   if(s.phase==='retract'){await tell('landed',n);if(reach<.5)await tell('out',n);}

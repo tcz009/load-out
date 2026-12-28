@@ -89,7 +89,7 @@ export class TeleMotion{
  step(dt:number,input:TeleInput,w:TeleWorld){
   if(!(dt>0))return;const p=this.pose,throttle=clamp(input.throttle,-1,1),lever=clamp(input.lift,-1,1),reach=clamp(input.reach??0,-1,1),creep=!!input.creep;this.against=null;this.refused='';
   // The pallet the forks are nearest to. Close to square, its bearers let the tines in and it shuffles into line.
-  let near1:Load|null=null,best=2.2;if(!this.load)for(const l of w.loads){const d=Math.abs(this.entry(l).inserted-.5)+Math.abs(this.entry(l).across);if(d<best&&Math.abs(l.y-forkHeight(p))<2){best=d;near1=l;}}
+  let near1:Load|null=null,best=3.4;if(!this.load)for(const l of w.loads){const d=Math.abs(this.entry(l).inserted-.5)+Math.abs(this.entry(l).across);if(d<best&&Math.abs(l.y-forkHeight(p))<2){best=d;near1=l;}}
   const lead=near1?this.entry(near1):null,easy=!!lead?.square;
   const solids=[...w.solids];for(const l of w.loads)if(l.id!==this.load?.id)solids.push(...loadSolids(l,easy&&l===near1));
   const stops=(next:TelePose)=>this.contacts.stops(this.parts(p),this.parts(next),solids);
@@ -125,7 +125,7 @@ export class TeleMotion{
   // ---- Boom up and down
   let want=lever*T9.lift*(creep?.4:1)*(this.load?.85:1)*clamp((lever>0?this.maxLift-p.lift:p.lift-T9.lowest)/2.5,.2,1)/Math.sqrt(1+1.1*p.reach);
   // Hands off and lined up low in front of a pallet, the forks settle to the height of its slots.
-  if(!lever&&!this.load&&near1&&!near1.kept&&lead&&lead.square&&lead.inserted>-1&&lead.inserted<PALLET.home&&!p.tilt&&Math.abs(lead.level+.008)<.3)want=clamp((liftFor(near1.y+PALLET.boards-.008,p.reach)-p.lift)*6,-3,3);
+  if(!lever&&!this.load&&near1&&!near1.kept&&lead&&Math.abs(lead.across)<.6&&Math.abs(lead.yaw)<.4&&lead.inserted>-2.4&&lead.inserted<PALLET.home&&!p.tilt&&Math.abs(lead.level+.008)<.3)want=clamp((liftFor(near1.y+PALLET.boards-.008,p.reach)-p.lift)*6,-4,4);
   p.liftRate+=clamp(want-p.liftRate,-T9.liftAccel*(want?1:2.4)*dt,T9.liftAccel*(want?1:2.4)*dt);
   if(Math.abs(p.liftRate)>1e-4)this.raise({...p,lift:clamp(p.lift+p.liftRate*dt,T9.lowest,this.maxLift)},near1,lead,stops,w);
   if(this.load)Object.assign(this.load,this.carried());

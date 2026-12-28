@@ -2,7 +2,7 @@ import {telehandlerUnsafeAttempt} from '../game/jim-reactions';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {lineUp} from '../plant/platform-lift';
 import {BARRIER_HALF,FOH_LOADS,FOH_PARK_Z,START_Z,type Phase,type TeleScenario} from './job';
-import {PALLET,T9,TeleMotion,forkHeight,forkPoint,type Deck,type Load,type TeleEvent,type TeleInput} from './tele-motion';
+import {PALLET,T9,TeleMotion,forkHeight,forkPoint,liftFor,type Deck,type Load,type TeleEvent,type TeleInput} from './tele-motion';
 /** One telehandler shift: what stands in the yard, what order the work goes in,
  * and what the driver is told. No rendering and no storage. */
 /** Everything is laid out on the boom's own line, a little right of the machine's middle. */
@@ -80,12 +80,20 @@ export class TeleShift{
  confirm(){if(this.phase==='handover')this.to('complete');}
  /** How far a load carried straight ahead would come down to one side of the bay: + is to its left. */
  aim(){const p=this.motion.pose,l=this.motion.load,x=l?l.x+Math.sin(p.heading)*(this.c.target-l.z):0;return x-LINE;}
- /** Boom angle that takes the forks over the barrier and the platform edge from here, at the reach each one needs. */
+ /** Boom angle that takes the forks over the barrier, and a load over the platform edge as well, without touching either. */
  clearance(loaded:boolean){
-  const p=this.motion.pose,c=this.c,hinge=p.z+T9.pivotZ,under=T9.forkY-(loaded?PALLET.boards:T9.tine),angle=(z:number,front:number,y:number)=>Math.atan2(y-under-T9.pivotY,Math.max(.8,z-hinge-front))*180/Math.PI;
-  const over=angle(c.barrier-BARRIER_HALF,T9.tip,c.barrierTop+.1),deck=loaded?angle(c.target-.69,1.16,c.targetTop+.12):-9;
-  return Math.min(this.motion.maxLift,Math.max(over,deck));
+  const p=this.motion.pose,c=this.c,l=this.motion.load,hinge=p.z+T9.pivotZ,head=forkPoint(p,0,0).z+p.z,under=T9.forkY-(loaded?PALLET.boards:T9.tine),front=l?l.z+PALLET.hz-head:T9.tip;
+  const angle=(z:number,y:number)=>Math.atan2(y-under-T9.pivotY,Math.max(.8,z-hinge-front))*180/Math.PI;
+  return Math.min(this.motion.maxLift,Math.max(angle(c.barrier-BARRIER_HALF,c.barrierTop+.1),loaded||head+T9.tip>c.target-.69?angle(c.target-.69,c.targetTop+.12):-9));
  }
+ /** Where the load would come down on the platform if the boom were lowered from here. The boom swings, so
+  * it comes down further out than it hangs now. */
+ private fall(){
+  const p=this.motion.pose,l=this.motion.load!,arm=T9.arm+T9.slide*p.reach,down=Math.min(p.lift,liftFor(this.c.targetTop+PALLET.boards,p.reach)),d=arm*(Math.cos(down*Math.PI/180)-Math.cos(p.lift*Math.PI/180));
+  return {x:l.x+Math.sin(p.heading)*d,z:l.z+Math.cos(p.heading)*d};
+ }
+ /** How far past the middle of the bay that is; - is short of it. */
+ past(){return this.motion.load?this.fall().z-this.c.target:0;}
  /** Where to send the driver: a mark on the ground, or null when the boom is the work. */
  get mark():{x:number;z:number;text:string}|null{
   const p=this.motion.pose,c=this.c;
@@ -112,14 +120,15 @@ export class TeleShift{
      if(Math.abs(off)>.3||Math.abs(p.heading)>.1)return 'Not lined up with the blue bay. Back off and straighten up.';
     }else{if(nose>c.barrier-.95&&l.y<c.barrierTop+.05)return 'Raise it over the barrier as you come up.';return 'Carry it up to the yellow line.';}
    }
-   const over=nose>c.target-.69,at0=l.z-c.target;
+   const over=nose>c.target-.69,at0=this.past();
    if(!over&&p.lift<this.clearance(true)-.4)return 'Raise the boom, up over the barrier and the platform.';
-   if(at0<-.2)return 'Extend the boom out over the blue bay.';if(at0>.24)return 'A bit too far. Bring the boom back.';
+   if(at0<-.24&&p.reach>.985)return 'The boom is right out. Bring it in and drive a bit closer.';
+   if(at0<-.16)return 'Extend the boom out over the blue bay.';if(at0>.2)return 'A bit too far. Bring the boom back.';
    return c.surface==='foh'?'Over the upper bay. Lower it down gently.':'Over the bay. Lower it down gently.';
   }
   if(this.phase==='retract'){
    const l=this.job,e=m.entry(l);if(e.inserted>.02)return 'It is down. Bring the boom back, straight out.';
-   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&p.lift<this.clearance(false)?'Raise the empty forks over the barrier, then retract.':'Clear. Retract the boom all the way in.';
+   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&p.lift<this.clearance(false)-.4?'Raise the empty forks'+(forkPoint(p,0,T9.tip).z+p.z>c.target-.69?' clear of the platform':' over the barrier')+', then retract.':'Clear. Retract the boom all the way in.';
   }
   if(this.phase==='return'){if(!m.stowed)return 'Lower the boom before you drive.';const e=lineUp(p,{x:0,z:FOH_PARK_Z,heading:0}),last=this.delivered>=FOH_LOADS.length;
    if(Math.abs(e.along)<.35&&Math.abs(e.across)<.4)return p.lift>=4||p.reach>.02?'In the bay. Boom right down.':'Stop there.';
@@ -128,10 +137,10 @@ export class TeleShift{
  }
  /** Where the load would come down now, and whether it may stay there. */
  landing():{x:number;z:number;y:number;yaw:number;ok:boolean}|null{
-  const l=this.motion.load;if(!l)return null;const d=this.decks[0],c=Math.abs(Math.cos(l.yaw)),s=Math.abs(Math.sin(l.yaw)),ex=PALLET.hx*c+PALLET.hz*s,ez=PALLET.hx*s+PALLET.hz*c,dx=Math.abs(l.x-d.x),dz=Math.abs(l.z-d.z);
+  const held=this.motion.load;if(!held)return null;const l=held.y>this.c.targetTop?{...held,...this.fall()}:held,d=this.decks[0],c=Math.abs(Math.cos(l.yaw)),s=Math.abs(Math.sin(l.yaw)),ex=PALLET.hx*c+PALLET.hz*s,ez=PALLET.hx*s+PALLET.hz*c,dx=Math.abs(l.x-d.x),dz=Math.abs(l.z-d.z);
   if(dx<d.hx+ex&&dz<d.hz+ez&&l.y>d.y-.05)return {x:l.x,z:l.z,y:d.y,yaw:l.yaw,ok:dx+ex<=d.hx+.06&&dz+ez<=d.hz+.06&&l.x-PALLET.hx>-.9&&l.x+PALLET.hx<.73};
-  if(Math.abs(l.z-this.c.barrier)<BARRIER_HALF+ez&&dx<1.52+ex)return {x:l.x,z:l.z,y:this.c.barrierTop,yaw:l.yaw,ok:false};
-  return {x:l.x,z:l.z,y:.012,yaw:l.yaw,ok:false};
+  if(Math.abs(held.z-this.c.barrier)<BARRIER_HALF+ez&&Math.abs(held.x)<1.52+ex)return {x:held.x,z:held.z,y:this.c.barrierTop,yaw:l.yaw,ok:false};
+  return {x:held.x,z:held.z,y:.012,yaw:l.yaw,ok:false};
  }
  /** The next waiting pallet is brought to the mark, once the machine is out of its way. `u` runs 0 to 1. */
  bring(u:number){if(this.loads.length<2||this.delivered!==1||this.motion.load)return;const l=this.loads[1];l.x=WAITING.x+(LINE-WAITING.x)*u;l.z=this.c.pickup+WAITING.z*(1-u);}

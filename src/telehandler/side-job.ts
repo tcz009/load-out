@@ -373,7 +373,7 @@ export class TelehandlerSideJob {
       if(placeholder){parent.remove(placeholder);placeholder.geometry.dispose();}
       const root=new T.Group();root.position.set(x,y,z);root.rotation.y=heading;parent.add(root);
       if(fit)this.fitArt(gltf.scene,root,fit);else{gltf.scene.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(gltf.scene);gltf.scene.position.y-=bounds.min.y;root.add(gltf.scene);}
-      root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.drawPending=true;
+      root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
     }).catch(()=>{});
   }
   private resize(){
