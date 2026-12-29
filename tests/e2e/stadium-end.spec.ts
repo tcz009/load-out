@@ -30,7 +30,7 @@ test('The no-crane end: crew finish it from half way, mid drive, after leaving a
  await s.locator('[data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-phase','result',{timeout:SLOW?1400000:420000});expect((await saved(page)).stillages).toHaveLength(STILLAGES.length);
 });
 test('The no-crane end: the last load out clears it off the board, and the rest of the shift is as it was',async({page})=>{
- test.setTimeout(SLOW?900000:240000);const said:string[]=[];page.on('pageerror',e=>said.push(e.message));page.on('console',m=>{if(m.type()==='error')said.push(m.text());});const s=await open(page,after(j=>j.out===STILLAGES.length-1));
+ test.setTimeout(SLOW?900000:240000);const said:string[]=[];page.on('pageerror',e=>said.push(e.message));page.on('console',m=>{if(m.type()==='error')said.push(m.text());});const s=await open(page,after(j=>j.out===STILLAGES.length-2));
  await s.locator('[data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-phase','result',{timeout:SLOW?800000:180000});await onBoard(page,s);expect(said).toEqual([]);
 });
 test('The no-crane end: a broken save starts again, and the quick board still works',async({page})=>{
