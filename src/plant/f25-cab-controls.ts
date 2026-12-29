@@ -8,6 +8,7 @@ const order:readonly GameLever[]=['lift','tilt','shift'];
 const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
 const kinds=['wheel',...order] as const;
 type Part=typeof kinds[number];
+/** Middle of the rim, where the hands close. */const RIM=.1655;
 const wheelCentre=new T.Vector3(0,1.45,.27);
 const pivotFor=(kind:Part)=>kind==='wheel'?wheelCentre.clone():new T.Vector3(-.32,.825,zByLever[kind]);
 function contains(kind:Part,material:string,x:number,y:number,z:number){
@@ -48,10 +49,11 @@ export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
   moved+=part.length/3;const m=new T.Mesh(compact(source,part,pivotFor(k)),p.mesh.material);m.name='F25_native_'+k+'_'+(p.mesh.material as T.Material).name;m.castShadow=p.mesh.castShadow;m.receiveShadow=p.mesh.receiveShadow;groups[k].add(m);
  }p.mesh.geometry=remaining;source.dispose();}
  for(const k of kinds)body.add(groups[k]);
- // The source ring has no spokes. These three small game-visual spokes and
- // centre cap make actual wheel rotation legible without another ring.
- const trim=new T.MeshStandardMaterial({color:0x303438,roughness:.8});
- for(let i=0;i<3;i++){const a=2*Math.PI*i/3,m=new T.Mesh(new T.BoxGeometry(.028,.022,.144),trim);m.position.set(Math.sin(a)*.072,0,Math.cos(a)*.072);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
+ // The source wheel is a solid 20-sided disc. A round rim takes its place, the
+ // same size across, with three spokes and a cap so its turning can be seen.
+ for(const m of [...groups.wheel.children] as T.Mesh[]){groups.wheel.remove(m);m.geometry.dispose();}
+ const trim=new T.MeshStandardMaterial({color:0x3a3f44,roughness:.62}),rim=new T.Mesh(new T.TorusGeometry(RIM,.0145,10,44).rotateX(Math.PI/2),trim);rim.name='F25_wheel_rim';rim.position.y=.022;rim.castShadow=true;groups.wheel.add(rim);
+ for(let i=0;i<3;i++){const a=2*Math.PI*i/3,m=new T.Mesh(new T.BoxGeometry(.026,.012,RIM),trim);m.position.set(Math.sin(a)*RIM/2,.014,Math.cos(a)*RIM/2);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
  const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,10),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
  return new F25CabControls(groups,moved);
 }
