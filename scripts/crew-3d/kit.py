@@ -87,7 +87,7 @@ def curls(c, outside, grow):
             p.tube(path, lambda t: thick * (1 - .82 * t ** 1.5) * min(1, .6 + t * 4), c['colour'], 6 if thick > .004 else 4)
     return p
 
-def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
+def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log, jaw=None):
     """P: the finished skin. Each piece is tied to one joint, or to the cloth it sits in, and keeps its shape."""
     tri = [t.vertices[:] for t in me.loop_triangles] if len(me.loop_triangles) else (me.calc_loop_triangles(), [t.vertices[:] for t in me.loop_triangles])[1]; tree = BVHTree.FromPolygons([Vector(p) for p in P], tri); kd = KDTree(len(P)); [kd.insert(p, i) for i, p in enumerate(P)]; kd.balance()
     def outside(q, gap): # never in the skin or the cloth
@@ -102,14 +102,21 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
     if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
     if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
-    arr = dict(P=[], N=[], C=[], W=[], T=[]); n0 = 0
-    for name, p, w in made:
-        m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); lay = b.faces.layers.int.new('c')
+    if 'helmet' in C or 'harness' in C: # these take a weight for every point, and the chin strap goes down with the chin
+        from rigging import Worn, helmet, harness
+        def share(q, k=16): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()
+        def drop(q, k=10): near = kd.find_n(q, k); return np.mean([jaw[x[1]] for x in near], 0) if jaw is not None else np.zeros(3)
+        if 'helmet' in C: X = Worn(Piece, tree, lambda q: one('head'), drop); p = helmet(C['helmet'], Piece, X); made += [('helmet', p, one('head')), ('strap', X.p, np.array(X.w), np.array(X.j))]
+        if 'harness' in C: X = Worn(Piece, tree, share); harness(C['harness'], X); made.append(('harness', X.p, np.array(X.w))); ring = to(X.clip_on - np.array([0, 0, SOLE])) * SCALE
+    arr = dict(P=[], N=[], C=[], W=[], T=[]); n0 = 0; moves = []
+    for name, p, w, *drops in made:
+        m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); own = b.verts.layers.int.new('v') if w.ndim > 1 else None; own and [v.__setitem__(own, i) for i, v in enumerate(b.verts)]; lay = b.faces.layers.int.new('c')
         for i, f in enumerate(b.faces): f[lay] = i
-        bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(m); which = [f[lay] for f in b.faces]; b.free()
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(m); which = [f[lay] for f in b.faces]; from_ = np.array([v[own] for v in b.verts]) if own else None; b.free()
         m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); name == 'curls' or m.set_sharp_from_angle(angle=math.radians(42)); N = np.array([q.vector[:] for q in m.corner_normals]); L = np.array([l.vertex_index for l in m.loops]); V = np.array([v.co[:] for v in m.vertices]);
         if name == 'curls': soft = C['curls'].get('soft', 0); q = V[L]; away = np.stack([np.sign(q[:, 0]), np.full(len(q), -.55), np.full(len(q), .15)], 1); N = N * (1 - soft) + away / np.linalg.norm(away, axis=1, keepdims=True) * soft; N /= np.linalg.norm(N, axis=1, keepdims=True) # lit as one soft lock of hair, not as separate shiny ropes
         cc = np.repeat(col[which], 3, 0)
         key = np.concatenate([L[:, None], (N * 50).round(), (cc * 999).round()], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
-    np.savez(out, rough=C.get('kitRough', .48), **{k: np.concatenate(v) for k, v in arr.items()})
+        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1)) if from_ is None else w[from_[L[first]]]); moves.append(to(drops[0][from_[L[first]]]) * SCALE if drops else np.zeros((len(first), 3))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
+    if any(np.abs(q).max() > 1e-5 for q in moves): arr['J'] = moves
+    np.savez(out, rough=C.get('kitRough', .48), **({'ring': ring} if 'harness' in C else {}), **{k: np.concatenate(v) for k, v in arr.items()})

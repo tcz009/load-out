@@ -40,6 +40,9 @@ export class JimArm {
   /** Every joint it moves, so that its owner can give the clips their own pose back. */
   get moves(): THREE.Object3D[] { return [...this.bones, ...this.fingers.map((f) => f.bone)]; }
 
+  /** Where the middle of his closed fist really is, in the world. */
+  middle(out: THREE.Vector3): THREE.Vector3 { return this.bones[3].localToWorld(out.copy(this.fist)); }
+
   curl(amount: number): void { for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, amount * f.share); }
   /** The right hand closes with its thumb stuck out, exactly as Jim's does in his ThumbsUp clip. */
   thumbOut(amount: number): void { this.fingers.forEach((f, i) => f.bone.quaternion.slerp(THUMB_OUT[i], amount)); }

@@ -36,6 +36,9 @@ if 'headFrom3d' in C: # another one's face, reshaped to this one's drawing and s
 if 'hat' in C: # hair goes in under the hat
     from kit import under_hat
     reshape(lambda q: under_hat(q, C['hat']))
+if 'helmet' in C:
+    from kit import under_hat
+    reshape(lambda q: under_hat(q, {k: C['helmet'][k] for k in ('at', 'half', 'tall', 'tip') if k in C['helmet']}))
 if 'handsFrom' in C: # a raw figure with a finger short is given another one's hands, resized, sewn on at the wrist
     from hands import graft
     graft(hi, C['handsFrom'], J, JR_, raw, log)
@@ -140,7 +143,7 @@ bun = lambda c: FACE['bun'] is not None and abs(c.x) < .3 and c.y > FACE['bun'][
 def region(c):
     if abs(c.x) > J['hand'].x - .012 and (ARMS_OUT or c.z < J['hand'].z + .03): return 'hands'
     if c.z < C['headFrom'] - .02 and not bun(c): return 'body'
-    if 'capped' in C['triangles'] and c.z > C['hat']['at'][2] + .012: return 'capped' # under the hat nobody sees it
+    if 'capped' in C['triangles'] and c.z > C['hat' if 'hat' in C else 'helmet']['at'][2] + .012: return 'capped' # under the hat nobody sees it
     if 'jaw' in C['triangles'] and c.z < .675 and -.12 < c.y < .05 and abs(c.x) < .135: return 'jaw'
     e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
 bm.to_mesh(low.data); bm.free(); low.data.update()
@@ -263,8 +266,10 @@ for r in C.get('recolour', []):
     for k in mats:
         q = maps[k, 'place']; w = hue_like(as_was[k], r['like'], r['near']) if 'near' in r else (np.abs(q).sum(-1) > 1e-6) * 1. # no "near": everything in the boxes, smoothed over
         if 'near' not in r: b_ = np.array(r['where'][0]); maps[k, 'NORMAL'][np.all((q > b_[0]) & (q < b_[1]), axis=-1)] = [.5, .5, 1]
-        if 'where' in r: w = w * np.any([np.all((q >= np.array(b_[0])) & (q <= np.array(b_[1])), axis=-1) for b_ in r['where']], axis=0)
+        inside_ = np.any([np.all((q >= np.array(b_[0])) & (q <= np.array(b_[1])), axis=-1) for b_ in r['where']], axis=0) if 'where' in r else 1.
+        if 'where' in r: w = w * inside_
         for _ in range(2): w = np.maximum(w, (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1)) / 4)
+        if C.get('recolourTight'): w = w * inside_ # or it runs over onto whatever lies next to it in the picture, which can be the other end of the body: skin-coloured hairlines on dark cloth
         share[k] = w
     all_ = np.concatenate([as_was[k][share[k] > .8] for k in mats])
     if len(all_) < 50: raise SystemExit(f"recolour {r['like']}: nothing on the model looks like that")
@@ -303,8 +308,11 @@ if 'clean' in C: # the face's skin smoothed over: each spot takes the average of
     w = (zone * ~nostril * ~hair * ss(-.03, -.055, Y) * q['by'])[..., None]; col[:] = col * (1 - w) + smooth * w; nor[:] = nor * (1 - w * .9) + np.array([.5, .5, 1]) * w * .9; rgh[:] = rgh * (1 - w) + .55 * w; maps['Head', 'AO'][:] = maps['Head', 'AO'] * (1 - w) + w; log('cleaned', int((w > .5).sum()))
 if 'skin' in C:
     from skin import paint; from head import inside as in_face
-    H_ = C['headFrom3d']; face_ = (in_face(at.reshape(-1, 3), H_['centre'], H_['rim']).reshape(X.shape) < 1.05) & (Y < .02) & (np.abs(at).sum(-1) > 1e-6)
+    H_ = C.get('headFrom3d'); face_ = np.zeros(X.shape, bool) if H_ is None else (in_face(at.reshape(-1, 3), H_['centre'], H_['rim']).reshape(X.shape) < 1.05) & (Y < .02) & (np.abs(at).sum(-1) > 1e-6)
     log('fresh skin on', round(paint(C['skin'], C, lin, line, as_was['Head'], col, at, nor, rgh, maps['Head', 'AO'], face_, front), 2), 'of the head picture')
+for f in C.get('armFreckles', []): # on bare arms: `out` how far from the middle they lie, `n` each side
+    b_col, b_at, b_raw = maps['Body', 'colour'], maps['Body', 'place'], as_was['Body']; bare_ = (np.abs(b_at[..., 0]) > f['out'][0]) & (np.abs(b_at[..., 0]) < f['out'][1]) & (b_raw[..., 0] > b_raw[..., 2] * 1.25) & (b_raw[..., 0] > .3); ids = np.argwhere(bare_)
+    for i in rng.choice(len(ids), f['n'] * 2, False): p = b_at[tuple(ids[i])]; size = rng.uniform(*f['r']); w = (rng.uniform(*f['much']) * (1 - ss(size * .4, size * 1.35, np.linalg.norm(b_at - p, axis=-1))))[..., None]; b_col[:] = b_col * (1 - w) + lin(f['to']) * w
 for f in C.get('freckles', []):
     c = np.array(front(*f['at'])); d = np.linalg.norm(at - c, axis=-1); blush = (.35 * np.exp(-(d / (f['r'] * .8)) ** 2))[..., None]; col[:] = col * (1 - blush + blush * np.array([1.0, .72, .68]))
     for _ in range(f['n']):
@@ -314,11 +322,12 @@ if 'lips' in C: # lips by shape, from the line they meet on, so their edge is cl
     q = C['lips']; hl = (C['mouth']['to'] - C['mouth']['from']) / 2; ml = (C['mouth']['to'] + C['mouth']['from']) / 2; u = np.clip(np.abs(X - ml) / (hl * q.get('wide', .92)), 0, 1); gap = Z - line(X)
     up = q['up'] * (1 - u ** 2.2) ** .8 * (1 - .16 * np.exp(-(u / .16) ** 2)); dn = q['down'] * (1 - u ** 2) ** .75; soft = .0016
     w = ((1 - ss(up - soft, up + soft, gap)) * (1 - ss(dn - soft, dn + soft, -gap)) * (u < 1) * facing)[..., None]; lum = (col @ np.array([.2126, .7152, .0722])); on = w[..., 0] > .8; c = lin(q['to']) * (np.clip(lum / np.median(lum[on]), .5, 1.5) ** .5)[..., None]; col[:] = col * (1 - w * .9) + c * w * .9
+lidskin = (lambda x, z, r: lin(C['lidTone'])) if 'lidTone' in C else skin # a fringe over the eye would lend it its own colour
 I = C['iris']; LID = {'from': .026, 'wide': 1.04, 'lift': .35, **C.get('lid', {})}
 for e in C['eyes']:
-    d = np.hypot((X - e['at'][0]) / (e['half'][0] * .97), (Z - e['at'][1]) / (np.where(Z > e['at'][1], e['half'][1], e.get('under', e['half'][1])) * .95)); rimw = ('socket' in C) * (ss(.96, 1.03, d) * (1 - ss(1.5, 1.8, d)) * facing * ss(.42, .6, col.min(-1) / np.maximum(col.max(-1), 1e-4)) * (col.max(-1) > .12))[..., None]; col[:] = col * (1 - rimw) + skin(e['at'][0], e['at'][1] + .026, .005) * rimw; 
+    d = np.hypot((X - e['at'][0]) / (e['half'][0] * .97), (Z - e['at'][1]) / (np.where(Z > e['at'][1], e['half'][1], e.get('under', e['half'][1])) * .95)); rimw = ('socket' in C) * (ss(.96, 1.03, d) * (1 - ss(1.5, 1.8, d)) * facing * ss(.42, .6, col.min(-1) / np.maximum(col.max(-1), 1e-4)) * (col.max(-1) > .12))[..., None]; col[:] = col * (1 - rimw) + lidskin(e['at'][0], e['at'][1] + .026, .005) * rimw; 
     if 'socket' in C: # clean skin round the eye with a soft shade under the brow, and a dark line of lashes along the top
-        q = C['socket']; near_ = (ss(.97, 1.04, d) * (1 - ss(1.45, 1.85, d)) * facing)[..., None]; high = Z > e['at'][1]; col[:] = col * (1 - near_) + skin(e['at'][0], e['at'][1] + LID['from'], .005) * (1 - np.where(high, q['shade'], q['shade'] * .45) * np.exp(-((d - 1) / .32) ** 2))[..., None] * near_; nor[:] = nor * (1 - near_) + np.array([.5, .5, 1]) * near_
+        q = C['socket']; near_ = (ss(.97, 1.04, d) * (1 - ss(1.45, 1.85, d)) * facing)[..., None]; high = Z > e['at'][1]; col[:] = col * (1 - near_) + lidskin(e['at'][0], e['at'][1] + LID['from'], .005) * (1 - np.where(high, q['shade'], q['shade'] * .45) * np.exp(-((d - 1) / .32) ** 2))[..., None] * near_; nor[:] = nor * (1 - near_) + np.array([.5, .5, 1]) * near_
         lash = (ss(.96, 1.01, d) * (1 - ss(1.13, 1.21, d)) * ss(-.1, .3, (Z - e['at'][1]) / e['half'][1]) * facing * q['lash'])[..., None]; dark_ = lash * np.array([.016, .009, .007])
     ball = ((1 - ss(.78, 1, d)) * facing)[..., None]; top = np.clip((Z - e['at'][1]) / e['half'][1], 0, 1)[..., None]
     white = np.array([.80, .78, .74]) * (1 - .38 * top ** 2) * (1 - .25 * np.clip(d, 0, 1)[..., None] ** 3); col[:] = col * (1 - .85 * ball) + white * .85 * ball
@@ -331,7 +340,7 @@ for e in C['eyes']:
     rgh[:] = rgh * (1 - ball) + .16 * ball; nor[:] = nor * (1 - ball) + np.array([.5, .5, 1]) * ball
 tone = C.get('tone', {}); grey = lambda a: (a @ np.array([.2126, .7152, .0722]))[..., None]
 for k in mats: a = np.clip(maps[k, 'colour'], 0, 1) ** tone.get('gamma', 1); g_ = grey(a); maps[k, 'colour'][:] = np.clip(g_ + (a - g_) * tone.get('colour', 1), 0, 1)
-lid = skin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
+lid = lidskin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
 SW = [lid, lid * .6, np.array([.020, .012, .010]), lip * np.array([.95, .7, .68]), np.array([.16, .035, .032]), np.array([.045, .010, .010]), np.array([.74, .70, .60])] # lid, lid edge, lash; lip, mouth, throat; teeth. A face may only blend two that are side by side
 rows = int(STRIP * SIZE) - 6; step = SIZE // len(SW)
 for i, c in enumerate(SW):
@@ -571,9 +580,9 @@ if 'browPiece' in C:
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])
     for i, q in enumerate(bp): new(q, 2, **{k: bm_[k][i] for k in KEYS})
     add['f'] += [tuple(a + first for a in f) for f in bf]; log('brows', len(bf), 'triangles')
-if any(k in C for k in ('hat', 'headset', 'radio', 'curls')):
+if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness')):
     from kit import make_kit
-    make_kit(C, P, me, W, G, grow, lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1), SCALE, SOLE, f'{out}/kit.npz', log)
+    make_kit(C, P, me, W, G, grow, lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1), SCALE, SOLE, f'{out}/kit.npz', log, D['jawOpen'])
 
 # ---- plain numbers for pack.py, in metres and game axes (Y up, he faces +Z)
 to = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1) * SCALE; base = np.array([0, 0, SOLE])
@@ -587,4 +596,4 @@ edge = np.intersect1d(tri[tm == 0], tri[tm == 1]); far = np.min(np.linalg.norm(P
 print('jaw held at the neck join', len(edge), 'points, most it moved', round(float(np.abs(np.stack([D[k][edge] for k in KEYS])).max()) * 1000, 2), 'mm')
 for k in KEYS: D[k] = D[k] * ease
 np.savez(f'{out}/skin.npz', P=to(allP - base), tri=tri, uvl=uv[tl], mat=tm, extra=ex, extrauv=np.array(add['uv']), lipuv=np.array(swatch(3)), W=allW, groups=np.array(G), nv=nv, **shading, **{'K_' + k: to(np.concatenate([D[k], np.array(add['k'][k])])) for k in KEYS})
-json.dump(dict(name=NAME, keys=KEYS, bones=bones, kneesOut=C.get('kneesOut')), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)
+json.dump(dict(name=NAME, keys=KEYS, bones=bones, kneesOut=C.get('kneesOut'), **({'armsIn': C['armsIn']} if 'armsIn' in C else {})), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)

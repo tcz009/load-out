@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 429 assets (40 planned slots + 389 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 430 assets (40 planned slots + 390 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 429 assets (40 planned slots + 389 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 88 | 11 | 77 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 89 | 11 | 78 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 329 | 0 | 40 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 330 | 0 | 41 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*88 assets · 11 planned slots · 77 optional upgrades of shipped assets.*
+*89 assets · 11 planned slots · 78 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -846,6 +846,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rigger` — The rigger
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-3d21e052.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
+- **Goes to:** replace `public/assets/models/crew/rigger-3d21e052.glb` or add the new file at the path in the register
+- **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Notes:** If it does not load, nobody comes down and the points follow at once.
 
 #### `model.vehicle.dustbin-lorry` — Dustbin lorry
 
