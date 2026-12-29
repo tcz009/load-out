@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {djArmUp} from './working-site-stage-motion';
 import {FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE,FESTIVAL_ENTRY_INNER_X,FESTIVAL_ENTRY_LANES,FESTIVAL_ENTRY_QUEUE_END,festivalEntryLane,entryLeafFraction} from './working-site-access-plan';
 export {FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE} from './working-site-access-plan';
 
@@ -150,6 +151,11 @@ export function makeSweepLine(scene:T.Scene){
  };
 }
 /** A complete animated audience built in six instanced draw calls, not hundreds of separate meshes. */
+/** A guest's answer to the DJ's raised arm: from the front row back, everybody a little late in their own way, and one in seven keeps dancing. */
+export function crowdAnswer(i:number,z:number,djTime:number|undefined,reduced:boolean){
+ if(djTime===undefined||reduced||i%7===3)return 0;
+ return djArmUp(djTime-.35-Math.max(0,z+12)*.045-hash(i+71)*.45);
+}
 export function makeFestivalCrowd(scene:T.Scene) {
  const root=new T.Group();root.name='working-site-animated-audience';scene.add(root);
  const geo=[new T.CapsuleGeometry(.133,.39,3,7),new T.SphereGeometry(.128,10,7),new T.SphereGeometry(.135,9,6),new T.CapsuleGeometry(.061,.38,2,6),new T.CapsuleGeometry(.064,.42,2,6),new T.BoxGeometry(.13,.10,.24)];
@@ -167,11 +173,12 @@ export function makeFestivalCrowd(scene:T.Scene) {
   pit:0,
   general:0,
   furthestX:0,
-  update(open:boolean,time:number,reduced:boolean,egress?:{start:number;elapsed:number}) {
+  update(open:boolean,time:number,reduced:boolean,egress?:{start:number;elapsed:number},djTime?:number) {
    root.visible=open;let n=0;this.outside=0;this.pit=0;this.general=0;this.furthestX=0;if(!open){for(const m of parts)m.count=0;return 0;}
    for(let i=0;i<FESTIVAL_GUESTS;i++){const p=egress?departingGuest(i,egress.start,egress.elapsed,reduced):guestPosition(i,time,reduced);if(!p.visible){if(!egress)break;dummy.position.set(0,-10,0);dummy.scale.setScalar(0);dummy.updateMatrix();for(let j=0;j<parts.length;j++){parts[j].setMatrixAt(j>=3?i*2:i,dummy.matrix);if(j>=3)parts[j].setMatrixAt(i*2+1,dummy.matrix);}continue;}n++;if(!egress&&!p.walking){if(p.zone==='pit')this.pit++;else this.general++;}if(egress){if(p.x>FESTIVAL_OUT.x&&Math.abs(p.z-FESTIVAL_OUT.z)<2.2)this.outside++;this.furthestX=Math.max(this.furthestX,p.x);}const h=.88+hash(i+50)*.19,beat=time*(p.walking?6.5:3.6)+i*.86;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(h,h,h);dummy.updateMatrix();base.copy(dummy.matrix);
     place(0,i,0,1.05,0,0,0,1.12,1,.82);place(1,i,0,1.52,0);place(2,i,0,1.59,-.027,0,0,1,.66,1.02);
-    for(let j=0;j<2;j++){const side=j?1:-1,k=i*2+j,walk=reduced?0:Math.sin(beat+j*Math.PI)*(p.walking?.48:.09),wave=!p.walking&&i%5===0&&!reduced;place(3,k,side*.20,wave?1.48:1.04,wave?.11:.03,-walk,wave?side*2.35:side*.23);place(4,k,side*.075,.40,0,walk);place(5,k,side*.075,.075,Math.sin(walk)*.14+.045);}
+    const answer=p.walking||egress?0:crowdAnswer(i,p.z,djTime,reduced);
+    for(let j=0;j<2;j++){const side=j?1:-1,k=i*2+j,walk=reduced?0:Math.sin(beat+j*Math.PI)*(p.walking?.48:.09),wave=!p.walking&&i%5===0&&!reduced;if(answer>0&&!wave&&(j===1||i%3!==0)){const a=.23+answer*(2.5+.14*Math.sin(time*7.4+i*.3));place(3,k,side*(.15+.245*Math.sin(a)),1.28-.245*Math.cos(a),.03+.08*answer,-walk,side*a);}else place(3,k,side*.20,wave?1.48:1.04,wave?.11:.03,-walk,wave?side*2.35:side*.23);place(4,k,side*.075,.40,0,walk);place(5,k,side*.075,.075,Math.sin(walk)*.14+.045);}
    }
    for(const [j,m] of parts.entries()){m.count=(egress?FESTIVAL_GUESTS:n)*(j>=3?2:1);m.instanceMatrix.needsUpdate=true;}return n;
   },

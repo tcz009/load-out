@@ -233,7 +233,13 @@ export class ForkliftMotion{
 /** Optional assist. It only produces the same throttle / steer / lift input a
  * player gives; it cannot place anything or bypass a solid. */
 export type Pt={x:number;z:number};
-export type AssistStep={kind:'drive';path:readonly Pt[];reverse?:boolean;speed?:number}|{kind:'fork';top:number}|{kind:'pick'}|{kind:'drop'};
+/** Rule 70: forks ride a bit higher when a forklift is on the move. Fork tops with
+ * nothing on them, and how far a load is held up off the ground. */
+export const TRAVEL={empty:.32,load:.26} as const;
+/** The lever while it drives: up to `top` once it is `from` metres along, and back
+ * down to `end` over the last `by` metres. */
+export type OnTheMove=Readonly<{top:number;from?:number;end?:number;by?:number}>;
+export type AssistStep={kind:'drive';path:readonly Pt[];reverse?:boolean;speed?:number;forks?:OnTheMove}|{kind:'fork';top:number}|{kind:'pick'}|{kind:'drop'};
 export function line(a:Pt,b:Pt,gap=.35):Pt[]{const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.round(d/gap));return Array.from({length:n+1},(_,i)=>({x:a.x+(b.x-a.x)*i/n,z:a.z+(b.z-a.z)*i/n}));}
 /** Rounded polyline: straight runs joined by arcs the machine can really turn. */
 export function route(corners:readonly Pt[],radius=3.1):Pt[]{
@@ -282,7 +288,11 @@ export class ForkliftAssist{
   const steer=clamp(-Math.atan(curve*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
   const top=s.speed??(s.reverse?1.25:2.1),limit=dir>0?(m.carrying?2.2:F25.forward):(m.carrying?1.4:F25.reverse),creep=p.fork>.75,cap=creep?(dir>0?F25.creepForward:F25.creepReverse):limit;
   const target=Math.min(top,Math.max(.16,Math.sqrt(2*.9*Math.max(0,-past>0?Math.max(remain,-past):remain))),1.1+1.6*(1-Math.abs(steer)));
-  return {throttle:dir*clamp(target/cap,.1,1),steer:this.hold<.25&&Math.abs(p.speed)<.02?(this.hold+=dt,steer):steer,lift:0};
+  return {throttle:dir*clamp(target/cap,.1,1),steer:this.hold<.25&&Math.abs(p.speed)<.02?(this.hold+=dt,steer):steer,lift:s.forks?this.lever(s.forks,path,p.fork,remain):0};
+ }
+ private lever(f:OnTheMove,path:readonly Pt[],fork:number,remain:number):number{
+  let gone=0;if(f.from)for(let i=0;i<this.cursor;i++)gone+=Math.hypot(path[i+1].x-path[i].x,path[i+1].z-path[i].z);
+  if(gone<(f.from??0))return 0;const d=(f.end!==undefined&&remain<(f.by??1.5)?f.end:f.top)-fork;return Math.abs(d)<.008?0:clamp(d*14,-1,1);
  }
 }
 /** Why the forks stopped at the dolly instead of going in. */

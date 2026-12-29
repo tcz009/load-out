@@ -30,4 +30,11 @@ describe('a crew person talking', () => {
     talk.feel('careful'); hold(); expect(skin.stare).toBeGreaterThan(0.95); expect(skin.brow).toBeGreaterThan(0.85); expect(skin.mouth.smile).toBeLessThan(0.05);
     talk.feel('well-done'); hold(); expect(skin.stare).toBeLessThan(0.05); expect(skin.mouth.smile).toBeGreaterThan(0.35);
   });
+  it('nods twice for yes and shakes the head for no, then leaves it alone', () => {
+    const swing = (kind: 'yes' | 'no') => { const { skin, talk } = talker(), quiet = talker(); let nod = 0, turn = 0, after = 0; talk.gesture(kind);
+      for (let i = 0; i < 180; i++) { talk.update(1 / 60); quiet.talk.update(1 / 60); const x = Math.abs(skin.nod.x - quiet.skin.nod.x), y = Math.abs(skin.nod.y - quiet.skin.nod.y); nod = Math.max(nod, x); turn = Math.max(turn, y); if (i > 100) after = Math.max(after, x, y); }
+      return { nod, turn, after }; };
+    const yes = swing('yes'), no = swing('no');
+    expect(yes.nod).toBeGreaterThan(0.12); expect(yes.turn).toBe(0); expect(no.turn).toBeGreaterThan(0.14); expect(no.nod).toBe(0); expect(yes.after + no.after).toBe(0);
+  });
 });

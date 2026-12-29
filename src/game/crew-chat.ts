@@ -21,8 +21,12 @@ export const CREW_PLACES = {
   riverside: { title: 'Riverside pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
-  'main-stage': { title: 'Main stage and festival site', lines: { show: 'dj-start', egress: 'dj-finish' } },
+  'main-stage': { title: 'Main stage and festival site', lines: { tea: 'rosa-hello', show: 'dj-start', egress: 'dj-finish' } },
   soundcheck: { title: 'Soundcheck & Comms', lines: { first: 'sound-start', ready: 'sound-well-done' } },
+  /** Rule 62: whoever turns up at the end of these jobs, and what they say. */
+  'pit-team': { title: 'Stage Barriers · The Pit Team', lines: { 'show-called': 'maya-start' } },
+  'truss-hoists': { title: 'Truss and Hoists', lines: { 'rigger-down': 'rigger-finish' } },
+  'flooring-crew': { title: 'Flooring Crew', lines: { 'first-vehicle': 'colin-hello', 'safety-nod': 'sam-well-done', 'safety-word': 'sam-careful' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
   festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;

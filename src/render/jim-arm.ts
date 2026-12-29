@@ -4,6 +4,8 @@ import { aimBone, turnBone } from './jim-walk';
 
 const FINGERS = new THREE.Vector3(0, 1, 0);
 const CURL = [1.2, 1.5, 0.85];
+/** Index, middle, ring, little finger, thumb: three joints each, read from the middle of Jim's ThumbsUp clip. */
+const THUMB_OUT = [[-0.455, 0.04, -0.47, 0.755], [-0.469, 0.09, -0.559, 0.678], [-0.34, 0.065, -0.406, 0.846], [-0.439, 0.013, -0.501, 0.745], [-0.48, 0.029, -0.572, 0.664], [-0.35, 0.021, -0.417, 0.839], [-0.423, -0.015, -0.531, 0.734], [-0.488, -0.034, -0.582, 0.649], [-0.357, -0.025, -0.425, 0.831], [-0.407, -0.045, -0.559, 0.721], [-0.492, -0.101, -0.587, 0.635], [-0.361, -0.074, -0.43, 0.824], [-0.579, 0.064, 0.339, 0.738], [0.041, -0.071, 0.019, 0.996], [-0.057, -0.057, 0.069, 0.994]].map(([x, y, z, w]) => new THREE.Quaternion(x, y, z, w).normalize());
 
 /** Hand turned so that its thumb and fingers point these two ways, at right angles to each other. */
 export function handFrame(thumb: THREE.Vector3, fingers: THREE.Vector3): THREE.Quaternion {
@@ -38,7 +40,12 @@ export class JimArm {
   /** Every joint it moves, so that its owner can give the clips their own pose back. */
   get moves(): THREE.Object3D[] { return [...this.bones, ...this.fingers.map((f) => f.bone)]; }
 
+  /** Where the middle of his closed fist really is, in the world. */
+  middle(out: THREE.Vector3): THREE.Vector3 { return this.bones[3].localToWorld(out.copy(this.fist)); }
+
   curl(amount: number): void { for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, amount * f.share); }
+  /** The right hand closes with its thumb stuck out, exactly as Jim's does in his ThumbsUp clip. */
+  thumbOut(amount: number): void { this.fingers.forEach((f, i) => f.bone.quaternion.slerp(THUMB_OUT[i], amount)); }
 
   /** `at` is the middle of what he holds and `turn` a handFrame, both in the space between his boots. */
   hold(at: THREE.Vector3, turn: THREE.Quaternion, weight = 1): void {

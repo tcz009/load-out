@@ -92,6 +92,27 @@ export function stageActorMotion(role: WorkingStageRole, side: -1 | 1, time: num
   };
 }
 
+/** From the middle of the mixer to the middle of each deck: they sit side by side, with a finger's width between. */
+export const DJ_DECK_APART = .355;
+/** Where the DJ stands behind the decks, on their own step, in the stage's frame. */
+export const DJ_SPOT = {x:0, y:1.57, z:.22} as const;
+/** The DJ: boots planted, the beat taken in the knees and hips, hands on the decks. Now and then an arm goes up for the crowd. */
+/** How far the DJ's arm is up, 0 to 1. The crowd follows it a moment later. */
+export function djArmUp(time: number, reduced = false) {
+  if (reduced||!Number.isFinite(time)) return 0;
+  const bar=wrap(time+5,13);
+  return smooth(Math.min(1,Math.max(0,Math.min(bar/.6,(4.6-bar)/.6))));
+}
+
+export function djMotion(time: number, reduced = false) {
+  const t=reduced||!Number.isFinite(time)?0:time, beat=t*3.7;
+  const up=djArmUp(t,reduced);
+  const rest=(side: -1 | 1) => new T.Vector3((side<0?-.10:.36)+(reduced?0:.035*Math.sin(t*1.85+side)),1.01,.49);
+  // Index 0 is the hand at -x, the way every figure takes them.
+  const hands=[rest(-1).lerp(new T.Vector3(-.34,1.56+.07*Math.sin(beat*2),.20),up),rest(1)];
+  return {yaw:reduced?0:-.10*Math.sin(t*1.85),roll:reduced?0:.035*Math.sin(beat*.5),crouch:reduced?.04:.03+.15*Math.sin(beat)**2,hands};
+}
+
 function applyMotion(actor: Actor, m: StageActorMotion) {
   actor.root.position.set(m.x,m.y,m.z);
   actor.root.rotation.set(m.pitch,m.yaw,m.roll);
@@ -101,8 +122,8 @@ function applyMotion(actor: Actor, m: StageActorMotion) {
 /**
  * Owns two native technician actors and two native performer actors.
  * The optional DJ is borrowed from WorkingSiteShift; this object only poses
- * it, never disposes it. Call update AFTER any legacy DJ update if retaining
- * that call, or let this helper replace the old DJ position/pose code.
+ * it, never disposes it. The DJ stands in the scene beside the stage group, not in it: a finished 3D
+ * person plans their own footsteps from where their figure stands in the scene.
  */
 export function createWorkingSiteStageMotion(stage: T.Group, dj?: Actor) {
   const group=new T.Group();
@@ -125,7 +146,7 @@ export function createWorkingSiteStageMotion(stage: T.Group, dj?: Actor) {
   stage.add(group);
   let disposed=false;
   let visibleTechnicians=0, visiblePerformers=0;
-  function update(phase: WorkingStagePhase, time: number, publicOpen: boolean, reduced = false) {
+  function update(phase: WorkingStagePhase, time: number, publicOpen: boolean, reduced = false, djOn = phase==='show' && publicOpen) {
     if(disposed)return;
     const open=phase==='show' && publicOpen;
     const working=phase==='load-in'||phase==='strike';
@@ -140,12 +161,11 @@ export function createWorkingSiteStageMotion(stage: T.Group, dj?: Actor) {
       if(open)applyMotion(actor,stageActorMotion('performer',i===0?-1:1,time,reduced));
     });
     if(dj) {
-      dj.root.visible=open;
-      if(open){
-        const t=reduced?0:time;
-        dj.root.position.set(.24*Math.sin(t*1.85),1.42+Math.max(0,Math.sin(t*3.7))*.035,.20-.045*Math.sin(t*1.85));
-        dj.root.rotation.set(.045*Math.cos(t*1.85),-.13*Math.sin(t*1.85),.06*Math.sin(t*2.2));
-        dj.pose(t*4,false,.12+.08*Math.sin(t*3.7),.62+.32*Math.sin(t*1.85)**2,.84+.035*Math.cos(t*1.85));
+      dj.root.visible=djOn;
+      if(djOn){
+        const m=djMotion(time,reduced);
+        dj.root.position.copy(DJ_SPOT).add(stage.position);dj.root.rotation.set(0,m.yaw,m.roll);
+        dj.pose(0,false,m.crouch,1,1.01,{hands:m.hands});
       }
     }
   }

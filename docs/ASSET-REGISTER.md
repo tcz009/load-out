@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 426 total — 384 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 437 total — 395 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 327 | 327 | 0 | 0 | 0 | P0:0 P1:38 P2:289 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 31 | 29 | 0 | 0 | 2 | P0:0 P1:16 P2:8 P3:7 |
+| Equipment thumbnails (`equipment`) | 337 | 337 | 0 | 0 | 0 | P0:0 P1:48 P2:289 P3:0 |
+| Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **426** | **384** | **1** | **1** | **40** | P0:6 P1:85 P2:323 P3:12 |
+| **Total** | **437** | **395** | **1** | **1** | **40** | P0:6 P1:96 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -206,7 +206,18 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` | GLB | 2420 triangles, 3 draw calls, 111608 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
+| `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-8a54a78e.glb` | GLB | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
+| `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
+| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
+| `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
+| `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1307,7 +1318,17 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
+| `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-8a54a78e.glb` |
+| `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
+| `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
+| `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
+| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
+| `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
+| `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8328,6 +8349,171 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.crew.lee` — Lee, event security
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/lee-8a54a78e.glb` (registry path `assets/models/crew/lee-8a54a78e.glb`; served from the public root, 1.15 MB)
+- **Purpose:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
+- **Screens:** `car-park-shift`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.15 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Lee's picture turned into a raw model with Rodin 2.5, given Terry's hands in his own skin colour, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `lee`, `talking-face`
+
+**3D contract — `model.crew.lee`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.90 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (radio, earpiece). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.dog` — Security dog
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/dog-868cea30.glb` (registry path `assets/models/crew/dog-868cea30.glb`; served from the public root, 1.02 MB)
+- **Purpose:** The guard dog on the car park gate with Lee: walks, sits, watches and wags.
+- **Screens:** `car-park`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.02 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/dog.py. Keep the bone names and the blink shape.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** The approved dog picture turned into a raw model with Rodin 2.5, then lightened, recoloured, boned and given eyelids by scripts/crew-3d/dog.py.
+- **Notes:** If it does not load, the gate has no dog and the job plays on.
+- **Tags:** `crew`, `dog`, `security`
+
+**3D contract — `model.crew.dog`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.92 m to the ear tips, 1.33 m nose to tail. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of the body. |
+| Origin | Ground, under the middle of the body. |
+| Animations | None in the file. Moved by src/render/guard-dog.ts. |
+| Bones | 25, all standing straight up at rest. |
+| Bones / nodes | One skin |
+| Materials | One: colour and bumps. |
+| Collision | A box from src/site-service/gate-dog.ts, tail not counted. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 13128 triangles, 1 draw call, 1064980 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.sam` — Sam, health and safety
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/sam-e1cefd16.glb` (registry path `assets/models/crew/sam-e1cefd16.glb`; served from the public root, 1.23 MB)
+- **Purpose:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Screens:** `living-festival`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.23 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Sam's picture turned into a raw model with Rodin 2.5, given Terry's hands, a stern look, glasses, hat, goggles, lanyard and pens, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `sam`, `talking-face`
+
+**3D contract — `model.crew.sam`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.80 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (hat, goggles, glasses, lanyard, pens). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 24174 triangles, 3 draw calls, 1289504 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.dj` — The DJ
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/dj-cfc373a5.glb` (registry path `assets/models/crew/dj-cfc373a5.glb`; served from the public root, 1.33 MB)
+- **Purpose:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Screens:** `working-site`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.33 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** The DJ's picture turned into a raw model with Rodin 2.5, skin and eyes cleaned, with headphones, wrist bands and hoops added, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `dj`, `talking-face`
+
+**3D contract — `model.crew.dj`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.66 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (headphones, wrist bands, hoops). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 24098 triangles, 3 draw calls, 1393392 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.rosa` — Rosa from the food van
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/rosa-75fc2bb2.glb` (registry path `assets/models/crew/rosa-75fc2bb2.glb`; served from the public root, 1.26 MB)
+- **Purpose:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
+- **Screens:** `working-site`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.26 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Rosa's picture turned into a raw model with Rodin 2.5, skin cleaned, with a plait, a towel and a phone added, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `rosa`, `talking-face`
+
+**3D contract — `model.crew.rosa`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.6 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (plait, towel, phone). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 23620 triangles, 3 draw calls, 1324684 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.crew.maya` — Maya, stage manager
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -8359,6 +8545,171 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.colin` — Colin, truck driver
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/colin-87b1de39.glb` (registry path `assets/models/crew/colin-87b1de39.glb`; served from the public root, 1.24 MB)
+- **Purpose:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Screens:** `flooring-crew`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.24 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Colin's approved picture, smoothed, turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain driver stays and the picture keeps to the truck.
+- **Tags:** `crew`, `colin`, `talking-face`
+
+**3D contract — `model.crew.colin`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.74 m tall in the cap. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body and Head skins, with a lighter far figure |
+| Materials | Two: body and head. |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 22378 triangles, 2 draw calls, 1297320 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.jake` — Jake, the young lad
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/jake-7490aa04.glb` (registry path `assets/models/crew/jake-7490aa04.glb`; served from the public root, 1.23 MB)
+- **Purpose:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Screens:** `site-crew`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.23 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Jake's approved picture turned into a raw model with Rodin 2.5. The head is reshaped to the picture on Terry's raw head, and hat, vest and chain are made, by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `jake`, `talking-face`
+
+**3D contract — `model.crew.jake`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.76 m tall, and the hat adds about 8 cm. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (hat, vest, chain). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 24460 triangles, 3 draw calls, 1286836 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.rigger` — The rigger
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/rigger-78e97522.glb` (registry path `assets/models/crew/rigger-78e97522.glb`; served from the public root, 1.60 MB)
+- **Purpose:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Screens:** `truss-hoists`
+- **Format / max size:** GLB · max 1.72 MB · shipped 1.60 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** The rigger's approved picture turned into a raw model with Rodin 2.5, then rebuilt, boned, given a face and dressed in helmet and harness by scripts/crew-3d.
+- **Notes:** If it does not load, nobody comes down and the points follow at once.
+- **Tags:** `crew`, `rigger`, `talking-face`
+
+**3D contract — `model.crew.rigger`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.70 m tall in the helmet. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (helmet, strap, harness, rope, pouch, spanners). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | Chest ring of the harness, for a rope: extras.ring on the top node. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.big-wheeled-bin` — Big four-wheeled bin
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/big-wheeled-bin.glb` (registry path `assets/cleaning-kit/models/big-wheeled-bin.glb`; served from the public root, 303.6 KB)
+- **Purpose:** The big bin that black bags go into and the dustbin lorry tips.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 384.0 KB · shipped 303.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Hook lip on the front, hinged lid, two braked and two plain swivel wheels, and three heaps of bags to show how full it is.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `bin`
+
+**3D contract — `model.equipment.big-wheeled-bin`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.41 × 1.32 × 1.26 m (width over lifting pins × height × depth over lip and handle). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the bin; the hook lip faces +Z, the lid hinge is at the back. |
+| Origin | Ground, middle of the bin; the hook lip faces +Z, the lid hinge is at the back. |
+| Animations | None baked. The game opens the lid and turns the wheels. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, Lid, Castor_FL/FR/BL/BR > CastorWheel_*, Fill_1, Fill_2, Fill_3 (show one, or none) |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | HookPoint rests on the lorry lift. |
+| Loading points | DropPoint, over the open top. |
+| Connection points | PushPoint, where a crew member pushes from. |
+| Budget | 9172 triangles, 13 draw calls, 310852 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.refuse-bags` — Black refuse bags
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/refuse-bags.glb` (registry path `assets/cleaning-kit/models/refuse-bags.glb`; served from the public root, 173.0 KB)
+- **Purpose:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 192.0 KB · shipped 173.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `bags`
+
+**3D contract — `model.equipment.refuse-bags`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Full bag 0.58 × 0.73 × 0.63 m; flat bag 0.73 × 0.95 m; roll 0.38 m long. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height. |
+| Origin | Ground, under the middle of each piece. bag-liner shares the litter bin origin; bin-rubbish sits at its own rim height. |
+| Animations | None. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | bag-roll, bag-flat, bag-liner, bin-rubbish, bag-open, bag-full, bag-pile |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 5018 triangles, 7 draw calls, 177144 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
@@ -8396,6 +8747,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-saloon.glb` |
 | `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-limo.glb` |
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-minibus.glb` |
+| `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/dustbin-lorry.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
@@ -9453,6 +9805,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | KerbPoint |
 | Budget | 16746 triangles, 6 draw calls, 396076 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.dustbin-lorry` — Dustbin lorry
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/cleaning-kit/models/dustbin-lorry.glb` (registry path `assets/cleaning-kit/models/dustbin-lorry.glb`; served from the public root, 685.1 KB)
+- **Purpose:** Rear-loading lorry that lifts, tips and takes away the site rubbish.
+- **Screens:** `rubbish-round`
+- **Format / max size:** GLB · max 768.0 KB · shipped 685.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-refuse-kit.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-refuse-kit.py. No real make, council, badge or logo.
+- **Notes:** Teal and cream lorry with an open hopper, a bin lift with hooks, a packer blade and a tailgate that swings up. Moved by src/refuse/refuse-rig.ts.
+- **Tags:** `cleaning-kit`, `rubbish-round`, `lorry`
+
+**3D contract — `model.vehicle.dustbin-lorry`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 3.06 × 3.49 × 9.18 m (width over mirrors × height × length); 2.50 m wide body. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the lorry; front points to +Z, kerb side is +X. |
+| Origin | Ground, middle of the lorry; front points to +Z, kerb side is +X. |
+| Animations | None baked. The game turns the wheels, works the lift, packer, lever and tailgate. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, Cab, Steer_FrontL/R > Wheel_FrontL/R, Steer_DriveL/R > Wheel_DriveL/R, Steer_RearL/R > Wheel_RearL/R (right-hand wheels sit in a Face_ node turned half round), Tailgate > LiftArms > LiftComb > BinSocket, Tailgate > PackerCarriage > PackerBlade, LiftLever, HopperLoad, TailgateRam_L/R, TailgateRod_L/R, Beacon_CabL/R, Beacon_RearL/R |
+| Materials | One small colour strip shared by every part; lamps glow. Beacon lenses have a copy of it, so they can flash. |
+| Collision | Not supplied. The gameplay session owns collision. |
+| Attachments | BinSocket carries a hooked big-wheeled-bin. |
+| Loading points | HopperLoad shows bags lying in the hopper. |
+| Connection points | BinStand, LeverPoint, CabPoint |
+| Budget | 23064 triangles, 23 draw calls, 701544 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)

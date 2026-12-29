@@ -1,3 +1,4 @@
+import {spreadMarks} from './mark-spread';
 import {ChapterVoice} from '../game/chapter-voice';
 import {PYRO_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
@@ -53,7 +54,8 @@ export class RiversideJob{
  private sinceGo():number|null{const c=this.call;if(!c)return null;const now=performance.now();if(c.said===null){let live=false;try{live=this.audio.getVoiceState().currentEvent===LINE('cue'+(c.cue+1));}catch{/* sound is off */}if(live||now-c.asked>1500)c.said=now;else return -9;}return (now-c.said)/1000-GO[c.cue];}
  private frame(){
   const go=this.sinceGo(),desk=this.root.querySelector<HTMLElement>('.rv-desk');if(desk){const light=go===null?'wait':go<-.15?'standby':'go';if(desk.dataset.light!==light){desk.dataset.light=light;desk.querySelector('strong')!.textContent=light==='go'?'GO!':light==='standby'?'STAND BY':'LISTEN';}}
-  for(const [id,b] of this.marks){const t=openTasks(this.state,[]).find(x=>x.id===id)??stageTasks(stageOf(this.state)??{} as never).find(x=>x.id===id),at=t&&this.scene!.mark(t);b.hidden=!at;if(at)b.style.transform=`translate(${Math.round(at.x)}px,${Math.round(at.y)}px) translate(-50%,-50%)`;}
+  const shown:{b:HTMLButtonElement;at:{x:number;y:number}}[]=[];for(const [id,b] of this.marks){const t=openTasks(this.state,[]).find(x=>x.id===id)??stageTasks(stageOf(this.state)??{} as never).find(x=>x.id===id),at=t&&this.scene!.mark(t);b.hidden=!at;if(at)shown.push({b,at});}
+  spreadMarks(shown.map(m=>m.at),this.root.querySelector('.rv-marks')!.clientWidth).forEach((p,i)=>{shown[i].b.style.transform=`translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-50%)`;});
  }
  // ---- play ---------------------------------------------------------------
  private claimed(){return this.scene?.claimed??[];}

@@ -45,6 +45,10 @@ export class CrewCast {
     this.people.set(who, { skin, talk: new CrewTalk(skin) });
   }
 
+  /** A face to go with something they do without a word. Their next line takes over. */
+  feel(who: CrewSkinId, mood: Mood | null): void { this.people.get(who)?.talk.feel(mood); }
+  /** A nod or a shake of the head. */
+  gesture(who: CrewSkinId, kind: 'yes' | 'no'): void { this.people.get(who)?.talk.gesture(kind); }
   skin(who: CrewSkinId): CrewSkin | null { return this.people.get(who)?.skin ?? null; }
 
   /** `camera` and the height of the picture in dots choose the lighter figure for anyone who is small on it. */

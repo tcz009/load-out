@@ -17,7 +17,7 @@ describe('picture quality in the crew jobs',()=>{
  });
  it('eases a struggling device step by step and starts the next job eased',()=>{
   const j=start();run(j.q,120,30);
-  expect(j.r.domElement.dataset.quality).toBe('low');expect(j.q.ratio).toBe(1);expect(j.scene.environment).toBeNull();expect(j.fill.intensity).toBeGreaterThan(1.5);expect(j.r.shadowMap.autoUpdate).toBe(false);expect(j.resize).toHaveBeenCalledTimes(2);
+  expect(j.r.domElement.dataset.quality).toBe('low');expect(j.q.ratio).toBe(1);expect(j.scene.environment).toBeNull();expect(j.fill.intensity).toBeGreaterThan(1.5);/* Late shadows make people flicker as they walk. */expect(j.r.shadowMap.autoUpdate).toBe(true);expect(j.resize).toHaveBeenCalledTimes(2);
   expect(start('red-can').r.domElement.dataset.quality).toBe('low');
  });
  it('gives full looks back once the device keeps up, exactly as the job built them',()=>{

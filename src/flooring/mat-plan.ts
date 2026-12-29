@@ -37,5 +37,7 @@ export const SITE:readonly Fixed[]=[
  ...[-7.7,-5.36,5.4,7.74].map(x=>fence('the barrier',x,YARD.z0+.5,'x')),
  {id:'the bin',art:'bin',x:-8,z:-15.2,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-8,z:-14.2,hx:.36,hz:.4,y1:1.1},
 ];
-/** The first vehicle's line: in from the back of the yard, up the new road and away over the field. */
-export const VAN={x:0,from:-27,to:END+16} as const;
+/** The safety man: in through the gap in the fence, and on to the grass beside the road, never on it. `from` and `to`: mats down when they may turn up. `high`: a load above this away from the truck is too high to be moving about with. */
+export const SAFETY={gate:{x:-3.1,z:-22},x:-3.75,ahead:1.6,from:6,to:24,high:HAND_HEIGHT.high+.15,truck:3.4} as const;
+/** The first vehicle: a 7.5 tonne truck, in from the back of the yard and up the new road, stopping with every wheel still on the mats. Its speed is in metres a second. GUESS: what it is. */
+export const FIRST={x:0,from:-27,to:END-3,pace:4.6} as const;

@@ -88,6 +88,13 @@ export function moveStock(s:StadiumState,id:StockId,to:Location,assist=false):St
  if(!availableMoves(s).some(m=>m.id===id&&m.to===to))return {...s,errors:Math.min(999,s.errors+1)};
  return {...s,stock:{...s.stock,[id]:to},moves:[...s.moves,{id,to}],assists:s.assists+(assist?1:0)};
 }
+/** The end with no crane, taken down by hand in shift 1: these three are out whatever else is still on the floor. */
+export const HANDS_ON_STOCK:readonly StockId[]=['S1','S2','R2'];
+const byHand=(s:StadiumState,m:Move)=>s.mode==='build'&&s.stage===0&&HANDS_ON_STOCK.includes(m.id)&&s.stock[m.id]!==m.to&&STADIUM_STAGES[0].target[m.id]===m.to;
+export function clearByHand(s:StadiumState):StadiumState{
+ const moves=HANDS_ON_STOCK.map(id=>({id,to:STADIUM_STAGES[0].target[id]})).filter(m=>byHand(s,m));if(!moves.length||pitchAction(s))return s;
+ return {...s,stock:{...s.stock,...Object.fromEntries(moves.map(m=>[m.id,m.to]))},moves:[...s.moves,...moves]};
+}
 export function confirmStage(s:StadiumState):StadiumState{
  if(!stageReady(s))return s;
  return {...s,mode:'show'};
@@ -108,7 +115,7 @@ export function normalizeStadium(raw:unknown):StadiumState{
  let s=reset;
  const replay=(moves:Move[],errors:number,assists:number)=>{
   if(!Array.isArray(moves)||moves.length>STADIUM_STOCK.length||!validCount(errors)||!validCount(assists)||assists>moves.length)return false;
-  for(const m of moves){if(!m||!stockMoves(s).some(v=>v.id===m.id&&v.to===m.to))return false;s={...s,stock:{...s.stock,[m.id]:m.to},moves:[...s.moves,m]};}
+  for(const m of moves){if(!m||!stockMoves(s).some(v=>v.id===m.id&&v.to===m.to)&&!byHand(s,m))return false;s={...s,stock:{...s.stock,[m.id]:m.to},moves:[...s.moves,m]};}
   s={...s,errors,assists};return true;
  };
  for(const h of r.history){if(!h||!replay(h.moves,h.errors,h.assists)||stockMoves(s).length)return reset;s={...s,pitchCursor:finalPitch[s.stage]};s=nextStage(confirmStage(s));}

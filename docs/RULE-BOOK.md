@@ -28,6 +28,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
 13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
 14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
+70. **Forks up a bit when the forklift is on the move,** then down for picking up, setting down and parking. (29 Dec 2026)
 
 ## Barriers and fencing
 15. **Ped, Met and Heras: one person each. Front of stage: two.**
@@ -38,7 +39,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 20. **Heras comes in two kinds:** see-through mesh and solid face. (27 Dec 2026)
 21. **Steel shield is big, flat green steel, not ribbed.** It has its own crew, and a truck with its own forklift on the back. (27 Dec 2026)
 22. **Chapter 8 is temporary.** It goes round a hazard until something nicer goes in. (27 Dec 2026)
-23. **Front of stage:** two lift one folded section off the dolly, carry, set down, unfold, bolt to the next. Strike is the reverse.
+23. **Front of stage:** two lift one folded section off the dolly, carry it with one person each side, set it down flat, unfold, bolt to the next. The bolts are done from round the back, on the stage side: walk round the open end while there is one, and once the last section shuts the pit, go over the top with both hands on the rail. Nobody turns round and takes it by the end while it is still being carried: you could not hold it like that. Strike is the reverse. (29 Dec 2026)
 
 ## Toilet compound
 24. **The toilet company's crew place the toilets and urinals.** Site crew do the rest, water included. (28 Dec 2026)
@@ -56,10 +57,12 @@ How the work is really done, from the owner, who does it for a living. Every job
 32. **Afterwards:** crew stand down, the main controller takes over, then crew run on with small extinguishers for anything still alight. Wheel it all out, check every one is out, load the van, go home. (27 Dec 2026)
 65. **After stadium flames, half the units go left and half go right.** The left half have the longer walk, round through the tunnel. Everybody meets in the car park. (28 Dec 2026)
 66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
+68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods, one light to each pod. The long truss rig stays on the bank. (29 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
 34. **Rubbish leaves the site:** small bins into big bins, big bins hook on the back of the dustbin lorry, lorry drives off. (28 Dec 2026)
+69. **The dustbin lorry waits.** It comes in once the public have gone and the roads are open, not during the show. (29 Dec 2026)
 
 ## Ground
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
@@ -91,6 +94,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 51. **Ramps go down first, then the cable goes in them.** It depends on the job, and sometimes the cable is already there and the ramps go in after. Either way, every crossing is covered before the public come in. (28 Dec 2026)
 53. **Cable goes back in the trunk in a figure of eight.** It is usually fed in, and laid that way inside the trunk. (28 Dec 2026)
 55. **Longer cable run, more hands.** How many are on the pull depends on how long it is and how many crew are booked. (28 Dec 2026)
+67. **Cable on drums runs two ways.** Walk the drum along on its trolley with the cable coming off behind, or stand the drum up on its stand and pull the end out. Which one depends on the run. (29 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)
@@ -108,14 +112,16 @@ Guesses in the game until answered:
 - Met: turned the right way up beside the stillage, or at the line?
 - How Heras and Chapter 8 arrive, and how Chapter 8 stacks and links.
 - Fork extensions and banding: who does it, and when.
-- Front of stage: is the bolting always done from the stage side with an impact driver, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
+- Front of stage: is it an impact driver or a ratchet, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
 - Chairs: how do the plastic clips come off, and are new rows set out after the floor is cleaned?
 - Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
-- Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
+- Dustbin lorry: whose crew hooks the bins on?
 - Riser: how many push it, who calls it, and how it breaks down.
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?
 - Pontoon: how many people carry a section, what are the clips like, and do the rails go on before the kit?
 - Stadium changeover: on the side without a crane, what comes off first? Where does the crane put its blocks?
 - Site matting, not the stadium kind: when is it locked together, and with what?
+- Cable drums: which runs get the trolley and which get the stand?
+- Big wheel pods: how many people roll one in, and does the wheel stop for each pod or creep round?

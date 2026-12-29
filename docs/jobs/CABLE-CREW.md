@@ -25,5 +25,9 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - Every number in `PULL`: chosen for how the pull feels, not measured.
 - Joining two lengths: a switch only, not built.
 
+## Next: a drum run (rule 67, not built yet)
+KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.
+**GUESS:** long runs get the trolley and short ones the stand; it is wound back in with the cranked handle.
+
 ## Later shifts
 More crew on a longer run, as many as are booked (KNOWN). Night work by head torch and diesel lighting towers (KNOWN).

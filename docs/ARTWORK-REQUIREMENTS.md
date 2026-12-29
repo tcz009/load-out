@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 426 assets (40 planned slots + 386 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 437 assets (40 planned slots + 397 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 426 assets (40 planned slots + 386 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 85 | 11 | 74 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 96 | 11 | 85 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,8 +34,8 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 327 | 0 | 38 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 31 | 0 | 16 | 8 | 7 |
+| Equipment icons / thumbnails | `equipment.*` | 337 | 0 | 48 | 289 | 0 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*85 assets · 11 planned slots · 74 optional upgrades of shipped assets.*
+*96 assets · 11 planned slots · 85 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -838,6 +838,51 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Site crew person with bones and a talking face, worn over the plain working figure.
 - **Notes:** If it does not load, the plain figure stays.
 
+#### `model.crew.lee` — Lee, event security
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/lee-8a54a78e.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/lee-8a54a78e.glb` or add the new file at the path in the register
+- **Why:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
+- **Art brief:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.dog` — Security dog
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dog-868cea30.glb`) · **Version:** 1.0.0 · **Screens:** `car-park`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/dog-868cea30.glb` or add the new file at the path in the register
+- **Why:** The guard dog on the car park gate with Lee: walks, sits, watches and wags.
+- **Art brief:** The guard dog on the car park gate with Lee: walks, sits, watches and wags.
+- **Notes:** If it does not load, the gate has no dog and the job plays on.
+
+#### `model.crew.sam` — Sam, health and safety
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-e1cefd16.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/sam-e1cefd16.glb` or add the new file at the path in the register
+- **Why:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Art brief:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.dj` — The DJ
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-cfc373a5.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
+- **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rosa` — Rosa from the food van
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-75fc2bb2.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/rosa-75fc2bb2.glb` or add the new file at the path in the register
+- **Why:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
+- **Art brief:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
+- **Notes:** If it does not load, the plain figure stays.
+
 #### `model.crew.maya` — Maya, stage manager
 
 - **Today:** production shipped — optional upgrade (`public/assets/models/crew/maya-fee59f4d.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
@@ -846,6 +891,60 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.colin` — Colin, truck driver
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/colin-87b1de39.glb`) · **Version:** 1.0.0 · **Screens:** `flooring-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/colin-87b1de39.glb` or add the new file at the path in the register
+- **Why:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Art brief:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Notes:** If it does not load, the plain driver stays and the picture keeps to the truck.
+
+#### `model.crew.jake` — Jake, the young lad
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-7490aa04.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/jake-7490aa04.glb` or add the new file at the path in the register
+- **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rigger` — The rigger
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-78e97522.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
+- **Goes to:** replace `public/assets/models/crew/rigger-78e97522.glb` or add the new file at the path in the register
+- **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Notes:** If it does not load, nobody comes down and the points follow at once.
+
+#### `model.vehicle.dustbin-lorry` — Dustbin lorry
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/dustbin-lorry.glb`) · **Version:** 1.0.0 · **Screens:** `rubbish-round`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 768.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/dustbin-lorry.glb` or add the new file at the path in the register
+- **Why:** Rear-loading lorry that lifts, tips and takes away the site rubbish.
+- **Art brief:** Rear-loading lorry that lifts, tips and takes away the site rubbish.
+- **Notes:** Teal and cream lorry with an open hopper, a bin lift with hooks, a packer blade and a tailgate that swings up. Moved by src/refuse/refuse-rig.ts.
+
+#### `model.equipment.big-wheeled-bin` — Big four-wheeled bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/big-wheeled-bin.glb`) · **Version:** 1.0.0 · **Screens:** `rubbish-round`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 384.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/big-wheeled-bin.glb` or add the new file at the path in the register
+- **Why:** The big bin that black bags go into and the dustbin lorry tips.
+- **Art brief:** The big bin that black bags go into and the dustbin lorry tips.
+- **Notes:** Hook lip on the front, hinged lid, two braked and two plain swivel wheels, and three heaps of bags to show how full it is.
+
+#### `model.equipment.refuse-bags` — Black refuse bags
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/refuse-bags.glb`) · **Version:** 1.0.0 · **Screens:** `rubbish-round`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/refuse-bags.glb` or add the new file at the path in the register
+- **Why:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
+- **Art brief:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
+- **Notes:** Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

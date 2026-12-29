@@ -38,7 +38,7 @@ const acts: Record<string, (dt: number) => void> = {
   stoop: () => a.pose(0, false, 0.6, 1, 0.75, { hands: [V(0.12, 0.735, 0.55), V(0.2, 0.735, 0.55)] }),
 };
 const api = {
-  scene, camera, renderer, skin, actor: a, plain,
+  scene, camera, renderer, skin, actor: a, plain, T, loader: new GLTFLoader(),
   act(name: string, seconds = 0) { time = 0; phase = 0; cone.visible = crate.visible = false; a.root.position.set(0, 0, 0); a.root.rotation.y = 0; doing = acts[name]; api.run(seconds || 0.01); },
   run(seconds: number) { for (let left = seconds; left > 1e-6; left -= 1 / 30) { const dt = Math.min(left, 1 / 30); time += dt; doing(dt); skin.update(dt); jim?.update(dt, time, camera); } },
   day(on: boolean) { sky.intensity = on ? 2 : 0.25; sky.color.set(on ? 0xe1f0ff : 0x34466a); sun.intensity = on ? 2.6 : 0.5; sun.color.set(on ? 0xffeed1 : 0xffc890); scene.background = new T.Color(on ? 0xb3ccdc : 0x0c1422); },

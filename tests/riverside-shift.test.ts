@@ -2,7 +2,7 @@ import {beforeEach,describe,expect,it} from 'vitest';
 import {existsSync} from 'node:fs';
 import {PYRO_GAFFER_CUES} from '../src/game/audio';
 import {aroundVans,groundAt} from '../src/nye/riverside-moves';
-import {ALL_TASKS,FLAMES,STAGES,TASKS,VANS,stageTasks,vanFor,vanSlot} from '../src/nye/riverside-plan';
+import {ALL_TASKS,FLAMES,STAGES,RIG,TASKS,VANS,LANES,CLEAR,WAIT,CONSOLE,FENCE,cablePath,stageTasks,vanFor,vanSlot} from '../src/nye/riverside-plan';
 import {COMPLETE,RIVERSIDE_KEY,finishTask,initialRiverside,isOut,loadRiverside,nextTask,openTasks,outCount,pickMark,pressCue,saveRiverside,stageOf,validRiverside,type RiversideState} from '../src/nye/riverside-state';
 const kept=new Map<string,string>();
 beforeEach(()=>{kept.clear();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(k:string)=>kept.get(k)??null,setItem:(k:string,v:string)=>void kept.set(k,v),removeItem:(k:string)=>void kept.delete(k)}});});
@@ -38,6 +38,14 @@ describe('Pyro Crew riverside shift',()=>{
  it('walks round a van, never through its side',()=>{
   for(const v of VANS)for(const x of [v.x-v.out*.5,v.x-v.out*2,v.x-v.out*4]){const path=aroundVans([[x,v.z-4],[x+.6,v.z+4]]);expect(path.length).toBeGreaterThan(2);
    for(let i=1;i<path.length;i++)for(let u=0;u<=1;u+=.02)expect(groundAt(path[i-1][0]+(path[i][0]-path[i-1][0])*u,path[i-1][1]+(path[i][1]-path[i-1][1])*u)).toBe(0);}
+ });
+ it('keeps the long light rig and its fence clear of every mark, cable, van and crew',()=>{
+  const w=RIG.fence.panels/2*FENCE.pitch+.35,front=RIG.fence.front+.35,inside=(x:number,z:number,room=0)=>Math.abs(x-RIG.x)<w+room&&z>20.9&&z<front+room;
+  expect(RIG.lights).toBe(5);expect(RIG.length/2).toBeLessThan(w-.35);
+  for(const t of ALL_TASKS)expect(inside(t.x,t.z,.6),t.id).toBe(false);
+  for(const s of [-1,1] as const)for(const [x,z] of cablePath('far',s))expect(inside(x,z,.3)).toBe(false);
+  for(const [x,z] of [...WAIT.far,...CLEAR.far,[CONSOLE.x,CONSOLE.z] as const])expect(inside(x,z,.6)).toBe(false);
+  expect(LANES['far-lights'].out).toBeGreaterThan(front+.6);for(const v of VANS)expect(inside(v.x,v.z,1)).toBe(false);
  });
  it('turns away a broken save',()=>{for(const bad of ['{}','null','[1]','{"version":1,"stage":"flames","done":["nope"],"cue":0,"byHand":0,"mistakes":0}','{"version":1,"stage":"midnight","done":[],"cue":9,"byHand":0,"mistakes":0}']){kept.set(RIVERSIDE_KEY,bad);expect(loadRiverside()).toEqual(initialRiverside());}expect(stageOf(initialRiverside())?.id).toBe('fence');});
 });

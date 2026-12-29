@@ -1,3 +1,4 @@
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -7,22 +8,22 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {COLS,HALF_ROAD,LOADS,PITCH,SITE,TILES,TRUCK,VAN,YARD} from './mat-plan';
+import {COLS,HALF_ROAD,LOADS,PITCH,SITE,TILES,TRUCK,YARD} from './mat-plan';
 /** A yard at the edge of a soft field, and the way out over it. Approved kit
  * art only, and everything solid is drawn from the plan's own list. */
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
-const URLS={mat:fest('event-mat'),pallet:PUBLIC_BASE_URL+'assets/site-service-kit/stock-pallet-pop.glb',ped:kit('review-ped-barrier'),bin:kit('site-wheelie-bin'),van:fest('festival-burger-van'),top:fest('festival-big-top'),bar:fest('festival-bar-marquee'),genset:fest('power-generator-trailer')} as const;
+const URLS={mat:fest('event-mat'),pallet:PUBLIC_BASE_URL+'assets/site-service-kit/stock-pallet-pop.glb',ped:kit('review-ped-barrier'),bin:kit('site-wheelie-bin'),top:fest('festival-big-top'),bar:fest('festival-bar-marquee'),genset:fest('power-generator-trailer')} as const;
 export type MatArtId=keyof typeof URLS;export type MatArt=Record<MatArtId,T.Group>;export type MatStock=Stock<MatArtId>;
-export type Loaded={art:MatArt;truck:FleetGlb};
+export type Loaded={art:MatArt;truck:FleetGlb;/** the first vehicle over the road */first:FleetGlb;/** who drives it; null leaves the plain figure */colin:CrewTemplate|null};
 /** One missing model stops the job, and nothing is faked. */
 export async function loadMatArt():Promise<Loaded>{
- const ids=Object.keys(URLS) as MatArtId[],[truck,...list]=await Promise.all([loadFleetGlb('FB75'),...ids.map(id=>loadPlantArt(URLS[id]))] as const),art=Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as MatArt;
+ const ids=Object.keys(URLS) as MatArtId[],[truck,first,colin,...list]=await Promise.all([loadFleetGlb('FB75'),loadFleetGlb('BX75'),loadCrewSkin('colin'),...ids.map(id=>loadPlantArt(URLS[id]))] as const),art=Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as MatArt;
  // The approved stock pallet, without the stock.
- const only=art.pallet.getObjectByName('Pallet');if(!only)throw Error('The approved pallet model has no Pallet part');const bare=new T.Group();only.updateWorldMatrix(true,true);bare.attach(only);disposePlantTree(art.pallet);art.pallet=bare;return {art,truck};
+ const only=art.pallet.getObjectByName('Pallet');if(!only)throw Error('The approved pallet model has no Pallet part');const bare=new T.Group();only.updateWorldMatrix(true,true);bare.attach(only);disposePlantTree(art.pallet);art.pallet=bare;return {art,truck,first,colin};
 }
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 export class MatVenue{
- readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xfff1d8,2.6);readonly van:T.Group;readonly pallets:T.Group[];private hemi=new T.HemisphereLight(0xe8f1ff,0x6b6258,2.1);private sky:T.Mesh;private line:T.InstancedMesh;
+ readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xfff1d8,2.6);readonly pallets:T.Group[];private hemi=new T.HemisphereLight(0xe8f1ff,0x6b6258,2.1);private sky:T.Mesh;private line:T.InstancedMesh;
  constructor(scene:T.Scene,stock:MatStock,truck:FleetGlb){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.fog=new T.Fog(0xcfe4f2,42,110);scene.background=new T.Color(0xcfe4f2);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:40});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;
@@ -40,7 +41,6 @@ export class MatVenue{
   this.root.add(still);weldStatic([still],this.root);
   truck.setShadows(true,true);truck.root.position.set(TRUCK.x,0,TRUCK.z+2.341);this.root.add(truck.root);
   this.pallets=Array.from({length:LOADS},()=>{const g=stock.take('pallet');this.root.add(g);return g;});
-  this.van=stock.put('van',VAN.x,0,VAN.from);this.van.visible=false;this.root.add(this.van);
   // The line of the road, marked on the grass: a short white dash at every joint down both sides.
   const n=2*(TILES/COLS+1),dash=new T.PlaneGeometry(.07,.42).rotateX(-Math.PI/2);this.line=new T.InstancedMesh(dash,new T.MeshBasicMaterial({color:0xf4f6ee,transparent:true,opacity:.85,depthWrite:false}),n);const m=new T.Matrix4();for(let i=0;i<n;i++)this.line.setMatrixAt(i,m.makeTranslation((i%2?1:-1)*(HALF_ROAD+.16),-.03,(i>>1)*PITCH));this.line.frustumCulled=false;this.line.renderOrder=1;this.root.add(this.line);
  }

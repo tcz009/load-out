@@ -13,8 +13,10 @@ type Data=Record<string,string>;
 export const carParkData=(page:Page)=>page.locator(JOB).evaluate(e=>({...(e as HTMLElement).dataset}) as Data);
 const cars=(d:Data)=>Object.entries(JSON.parse(d.carPositions) as Record<string,Pose>).flatMap(([id,p])=>carBoxes(KIND[id],p).map((b,i)=>({...b,id:id+i})));
 /** Nobody is ever inside a car or somebody else, and no two cars touch. */
+/** The guard dog, without its tail. */
+const dogOf=(d:Data)=>{if(!d.dog)return [];const [x,z,yaw]=d.dog.split(',').map(Number);return [{id:'the guard dog',x,z,hx:.18,hz:.44,yaw}];};
 export function nobodyInside(d:Data){
- const people=(JSON.parse(d.people) as number[][]).map(([x,z],i)=>({id:'person'+i,x,z,hx:.15,hz:.15} as Area&{id:string})),all=cars(d);
+ const people=(JSON.parse(d.people) as number[][]).map(([x,z],i)=>({id:'person'+i,x,z,hx:.15,hz:.15} as Area&{id:string})),all=[...cars(d),...dogOf(d)];
  for(const [i,a] of people.entries()){for(const b of all)if(overlaps(a,b))throw new Error(a.id+' is inside '+b.id+': '+JSON.stringify(d));for(const b of people.slice(i+1))if(overlaps(a,b))throw new Error(a.id+' is inside '+b.id+': '+JSON.stringify(d));}
  for(const a of all)for(const b of all)if(a.id.slice(0,-1)<b.id.slice(0,-1)&&overlaps(a,b))throw new Error(a.id+' is inside '+b.id+': '+JSON.stringify(d));
 }
@@ -23,7 +25,7 @@ function wayTo(d:Data,from:{x:number;z:number},to:{x:number;z:number}){
  const kit=JSON.parse(d.kitLedger) as Record<string,string[]>,cones=Object.entries(kit).filter(([id,w])=>w[0]==='ground'&&id.startsWith('cone')).length;
  const park=initialCarPark();park.cage.open=true;const stood=MARKS.filter(m=>m.kind==='cone'?cones>0:kit.bollard1?.[0]==='ground').map(m=>({id:m.id,x:m.x,z:m.z,halfX:.23,halfZ:.23}));
  const box=(b:Area&{id:string}):PedestrianSolid=>({id:b.id,x:b.x,z:b.z,halfX:b.hx,halfZ:b.hz,yaw:b.yaw}),men=(JSON.parse(d.people) as number[][]).filter(([x,z])=>Math.hypot(x-from.x,z-from.z)>.05).map(([x,z],i)=>({id:'m'+i,x,z,halfX:.24,halfZ:.24}));
- const all=[...solidsOf(park).filter(b=>b.y1>.1).map(box),{id:'cabin',x:7,z:2,halfX:1.5,halfZ:1.365},...cars(d).map(box),...stood,...men].filter(s=>Math.hypot(s.x-to.x,s.z-to.z)>.9||/^gate|^cage/.test(s.id));
+ const all=[...solidsOf(park).filter(b=>b.y1>.1).map(box),{id:'cabin',x:7,z:2,halfX:1.5,halfZ:1.365},...cars(d).map(box),...dogOf(d).map(box),...stood,...men].filter(s=>Math.hypot(s.x-to.x,s.z-to.z)>.9||/^gate|^cage/.test(s.id));
  return pedestrianRoute(from,to,all,.5)??pedestrianRoute(from,to,all,.33)??pedestrianRoute(from,to,all)??pedestrianRoute(from,to,all,.2)??[from,to];
 }
 /** Which way to push so the car follows the arrows: the back axle chases a point a little further along. */

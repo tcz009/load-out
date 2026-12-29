@@ -2,12 +2,10 @@ import type {AudioEngine} from '../game/audio';
 import {JobSound,type KitFamily} from '../game/job-sound';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {StadiumChangeoverScene} from './stadium-changeover-scene';
-import {pitchAction,movePitch,pitchInventory,PITCH_ACTIONS,PITCH_ROUNDS,PITCH_PROTECTION_STOCK,type PitchAction,availableMoves,confirmStage,initialStadium,LOCATIONS,moveStock,nextStage,readStadium,saveStadium,stageReady,stageScore,STADIUM_STAGES,STADIUM_STOCK,summerScore,type Location,type StockId,type StadiumState} from './stadium-changeover-state';
+import {HANDS_ON_STOCK,clearByHand,pitchAction,movePitch,pitchInventory,PITCH_ACTIONS,PITCH_ROUNDS,PITCH_PROTECTION_STOCK,type PitchAction,availableMoves,confirmStage,initialStadium,LOCATIONS,moveStock,nextStage,readStadium,saveStadium,stageReady,stageScore,STADIUM_STAGES,STADIUM_STOCK,summerScore,type Location,type StockId,type StadiumState} from './stadium-changeover-state';
 import type {EndShift} from './end-shift';
 import '../venues/venue-job.css';
 import './stadium-changeover.css';
-/** What the hands-on end of shift 1 clears on the board. */
-const HANDS_ON_STOCK:readonly StockId[]=['S1','S2','R2'];
 export class StadiumChangeoverJob{
  readonly root:HTMLElement;private state=readStadium();private scene?:StadiumChangeoverScene;private ready=false;private selected:StockId|null=null;private message='';private abort=new AbortController();
  private readonly sound:JobSound;private hands:EndShift|null=null;private opening=false;private readonly view:HTMLElement;
@@ -34,7 +32,7 @@ export class StadiumChangeoverJob{
   finally{this.opening=false;if(!this.abort.signal.aborted)this.render();}
  }
  /** That end really is clear, so its three tagged batches are off the floor on the board too. */
- private endClear(){let s=this.state;if(s.stage!==0||s.mode!=='build')return;for(const id of HANDS_ON_STOCK)if(s.stock[id]!==STADIUM_STAGES[0].target[id])s=moveStock(s,id,STADIUM_STAGES[0].target[id]);if(s!==this.state){this.message='No-crane end is clear: '+HANDS_ON_STOCK.join(', ')+' all out.';this.commit(s);}}
+ private endClear(){const s=clearByHand(this.state);if(s!==this.state){this.message='No-crane end is clear: '+HANDS_ON_STOCK.join(', ')+' all out.';this.commit(s);}}
  private backFromHands(){this.hands?.destroy();this.hands=null;this.root.classList.remove('by-hand');this.show();this.render();this.root.querySelector<HTMLElement>('[data-stadium=exit]')?.focus({preventScroll:true});}
  private value(key:string){return this.root.querySelector<HTMLElement>('[data-stadium-value="'+key+'"]')!;}
  private commit(s:StadiumState){this.state=s;this.scene?.sync(s);if(!saveStadium(s))this.message='Could not save on this device.';this.render();}
