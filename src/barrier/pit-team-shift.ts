@@ -447,6 +447,8 @@ export class PitTeamShift{
  private *ratchet(slot:LogisticsSlot,fit:boolean):Script{
   const [a,b]=this.crew.actors,joint=slot.x-.5,pin=V(joint,PIN_Y,slot.z-.05),post=V(joint+.024,1,slot.z);
   yield* this.across(slot,false);
+  // Near enough to see him go round the back.
+  if(!this.shot){this.shot=()=>this.hopView(slot);this.cut=true;}
   yield* this.crewTo([V(joint-BOLT_STAND.x,0,slot.z+BOLT_STAND.clear),V(slot.x+.38,0,slot.z+.44)],[0,Math.PI]);this.shot=()=>this.boltView(slot);this.cut=true;
   // One hand works the ratchet on the bolt, the other steadies the upright; the
   // second person holds the top rail from the crowd side.
