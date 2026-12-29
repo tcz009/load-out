@@ -66,6 +66,8 @@ export function validNye(x:unknown):x is NyeState{
 }
 const keyFor=(variant:NyeVariant)=>variant==='classic'?NYE_KEY:NYE_KEY+'-'+variant;
 export function loadNye(variant?:NyeVariant){try{const active=localStorage.getItem(ACTIVE_KEY);const selected=variant??(isNyeVariant(active)?active:'classic');const s=JSON.parse(localStorage.getItem(keyFor(selected))??'null');return validNye(s)&&variantOf(s)===selected?s:initialNye(selected);}catch{return initialNye(variant);}}
+/** There is a shift of this kind to go back to. */
+export function hasNyeSave(v:NyeVariant):boolean{try{const s=JSON.parse(localStorage.getItem(keyFor(v))??'null');return validNye(s)&&variantOf(s)===v;}catch{return false;}}
 export function saveNye(s:NyeState){try{const variant=variantOf(s);retainPreviewCompletion(localStorage,keyFor(variant),s.phase==='complete',x=>validNye(x)&&variantOf(x)===variant&&x.phase==='complete');localStorage.setItem(keyFor(variant),JSON.stringify(s));localStorage.setItem(ACTIVE_KEY,variant);}catch{/* private browsing */}}
 
 export function isNyeCompleted(v:NyeVariant, storage?:Pick<Storage,'getItem'>):boolean{try{return hasPreviewCompletion(storage??localStorage,keyFor(v),s=>validNye(s)&&variantOf(s)===v&&s.phase==='complete');}catch{return false;}}

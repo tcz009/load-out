@@ -1,0 +1,70 @@
+import {describe,expect,it} from 'vitest';
+import {FAULT_POD,NYE_VARIANTS,POD_COUNT,advanceNye,count,destination,diagnoseNye,faultPod,initialNye,moveNye,repairNye,returnNyeSpare,validNye,type NyePhase,type NyeState,type NyeVariant} from '../src/nye/nye-state';
+import {CHOICES,EARLY,freshStart,edgeZ,restAt,tidy} from '../src/nye/wheelie-plan';
+import {wheelieHand} from '../src/nye/wheelie-hand';
+import {WheelieShift,type ShiftEvent} from '../src/nye/wheelie-shift';
+import {Watch} from './wheelie-watch';
+/** Big Wheelie by hand: the whole shift played with nothing drawn. The player's
+ * part is done through the same stick and button a thumb uses. */
+const DT=1/40,variants=NYE_VARIANTS.map(v=>v.id);
+/** A shift moved on, the plain way, to the start of some part of the night. */
+function upTo(v:NyeVariant,phase:NyePhase,some=0):NyeState{
+ let s=initialNye(v);const one=()=>{for(let id=0;id<POD_COUNT;id++){const n=moveNye(s,id,destination(s,id),true);if(n!==s&&n.mistakes===s.mistakes&&n.stock!==s.stock)return s=n;}return null;};
+ for(let i=0;i<400&&s.phase!==phase;i++)if(!one())s=s.spare==='used'&&s.phase==='pack'?returnNyeSpare(s):faultPod(s)!==null?repairNye(diagnoseNye(s),FAULT_POD):advanceNye(s);
+ for(let i=0;i<some;i++)one();return s;
+}
+function play(s:WheelieShift,o:{until?:()=>boolean;limit?:number;each?:()=>void}={}){
+ let tick=0,phase='',from=s.time;const end=s.time+(o.limit??900);
+ while(s.state.phase!=='complete'&&s.time<end&&!o.until?.()){if(!s.auto)s.hand=wheelieHand(s.you,tick++);s.step(DT);o.each?.();if(s.state.phase!==phase){phase=s.state.phase;from=s.time;}if(phase==='show'&&faultPod(s.state)===null&&s.time-from>8)s.endShow();}
+}
+describe('Big Wheelie by hand',()=>{
+ for(const v of variants)for(const auto of [false,true])it(v+(auto?', the crew do it all':', the player does their share'),()=>{
+  const s=new WheelieShift(freshStart(initialNye(v))),w=new Watch(s),heard=new Map<ShiftEvent,number>(),inPods=new Set<number>();s.auto=auto;s.onEvent=(e,id)=>{heard.set(e,(heard.get(e)??0)+1);if(e==='brake')inPods.add(id!);};
+  // Nothing pops into place: a light moves no faster than somebody can push it.
+  let jump=0;const was=s.kit.map(k=>k.position.clone());
+  play(s,{each:()=>{w.look(DT);s.kit.forEach((k,i)=>{if(k.visible&&s.holder(i))jump=Math.max(jump,Math.hypot(k.position.x-was[i].x,k.position.z-was[i].z)/DT);was[i].copy(k.position);});expect(validNye(s.state)).toBe(true);}});
+  expect(s.state.phase).toBe('complete');expect(count(s.state,'packed')).toBe(POD_COUNT);expect(s.state.sent).toHaveLength(4);expect(inPods.size).toBe(POD_COUNT);
+  expect(s.time).toBeGreaterThan(360);expect(s.time).toBeLessThan(560);expect(s.lost).toBe(0);expect(jump).toBeLessThan(6);
+  if(!auto)expect(s.state.manual).toBeGreaterThanOrEqual(18);else expect(s.state.manual).toBe(0);
+  if(v==='midnight-recovery'){expect(s.state.spare).toBe('returned');expect(heard.get('fixed')).toBe(1);}
+  // Shoulders may brush; nobody goes through anybody or anything.
+  const deep=(what:string)=>w.worst.get(what)?.deep??0,list=[...w.worst.values()].map(c=>JSON.stringify(c)).join('\n');
+  expect(deep('light in light'),list).toBeLessThan(.05);expect(deep('light in solid'),list).toBeLessThan(.06);expect(deep('person in solid'),list).toBeLessThan(.12);expect(deep('person in person'),list).toBeLessThan(.2);expect(deep('person in light'),list).toBeLessThan(.2);
+  expect(w.spin,w.spun).toBeLessThan(26);expect(w.pace,w.paced).toBeLessThan(9.5);s.dispose();
+ },60000);
+ it('hands over and takes back in the middle of every kind of move',()=>{
+  for(const [v,phase] of [['classic','unload'],['classic','pods'],['classic','ready'],['classic','strike'],['classic','pack'],['classic','dispatch'],['midnight-recovery','show'],['midnight-recovery','pack']] as const){
+   const s=new WheelieShift(phase==='unload'?freshStart(initialNye(v)):upTo(v,phase)),w=new Watch(s);let swaps=0,at=s.time+4;
+   // Every few seconds the crew take it, then the player has it back.
+   play(s,{limit:260,until:()=>s.state.phase!==phase,each:()=>{w.look(DT);if(s.time>at){s.auto=!s.auto;swaps++;at=s.time+(s.auto?1.7:3.1);}}});
+   expect(s.state.phase,v+' '+phase).not.toBe(phase);expect(swaps).toBeGreaterThan(0);expect(w.pace,phase+' '+w.paced).toBeLessThan(9.5);s.dispose();
+  }
+ },60000);
+ it('will not take the wrong pod, and will not go over the yellow edge',()=>{
+  const s=new WheelieShift(upTo('classic','pods')),heard=new Set<ShiftEvent>();s.onEvent=e=>heard.add(e);play(s,{limit:60,until:()=>s.you?.kind==='push'});
+  const id=s.kit.findIndex((_,i)=>s.holder(i)===s.me);let far=-99;
+  // Straight ahead, flat out, whatever is there.
+  for(let i=0;i<40*8;i++){s.hand={throttle:1,steer:0,spray:true};s.step(DT);far=Math.max(far,s.kit[id].position.z);}
+  expect(heard.has('yellow')||heard.has('wrong')).toBe(true);expect(s.state.stock[id]).toBe('staged');expect(far).toBeLessThan(edgeZ(s.kit[id].position.x)-.15);
+  play(s,{limit:90,until:()=>s.state.stock[id]==='pod'});expect(s.state.stock[id]).toBe('pod');s.dispose();
+ },30000);
+ it('the wrong spare is refused and stays where it is',()=>{
+  const s=new WheelieShift(diagnoseNye(upTo('midnight-recovery','show')));play(s,{limit:40,until:()=>s.you?.verb==='PICK UP'});const before=s.spares.map(c=>c.position.toArray());
+  // Walk there as if the first case were the one wanted.
+  const z=s.spares[0].position.z;for(let i=0;i<40*30&&!(s.you!.ready&&Math.abs(s.you!.body.z-z)<.2);i++){const h=s.you!,off=Math.hypot(h.goal.x-h.body.x,z-h.body.z),route=h.route.length>1?h.route:[[h.goal.x,z] as [number,number]];s.hand=wheelieHand({...h,goal:{...h.goal,z},route,fit:{...h.fit,off,on:false},ready:false},0);s.step(DT);}
+  s.hand={throttle:0,steer:0,spray:false};for(let i=0;i<40;i++)s.step(DT);s.hand={throttle:0,steer:0,spray:true};s.step(DT);expect(s.state.mistakes).toBe(1);expect(faultPod(s.state)).toBe(FAULT_POD);expect(s.spares.map(c=>c.position.toArray())).toEqual(before);s.dispose();
+ },30000);
+ it('every saved shift opens: any phase, part way through, in any order the old screen allowed',()=>{
+  for(const v of variants)for(const [phase,some] of [['unload',0],['unload',5],['pods',0],['pods',7],['ready',0],['show',0],['strike',0],['strike',9],['pack',0],['pack',11],['dispatch',0],['complete',0]] as const){
+   const old=upTo(v,phase,some),kept=JSON.stringify(old),s=new WheelieShift(old);expect(validNye(s.state),v+phase).toBe(true);expect(JSON.stringify(old)).toBe(kept);
+   for(const p of ['truck','staged','pod','returned','packed'] as const)expect(count(s.state,p),v+phase+p).toBe(count(old,p));
+   s.auto=true;const w=new Watch(s);play(s,{limit:6,each:()=>w.look(DT)});expect(w.worst.get('light in light')?.deep??0,v+phase+some).toBeLessThan(.05);s.dispose();
+  }
+  // The old screen let lights be taken in any order.
+  let odd=upTo('classic','pods');for(const id of [30,3,17,9])odd=moveNye(odd,id,id);const t=tidy(odd);expect(count(t,'pod')).toBe(4);expect(validNye(t)).toBe(true);
+ },60000);
+ it('starts with two trucks already off, and the crowd questions are one setting each',()=>{
+  const s=freshStart(initialNye('classic'));expect(count(s,'staged')).toBe(EARLY*8);expect(validNye(s)).toBe(true);expect(CHOICES).toMatchObject({pushers:1,wheel:'stops'});
+  const spots=s.stock.map((_,i)=>restAt(s,i)).map(p=>p.x.toFixed(1)+','+p.z.toFixed(1)+','+p.y.toFixed(1));expect(new Set(spots).size).toBe(POD_COUNT);
+ });
+});
