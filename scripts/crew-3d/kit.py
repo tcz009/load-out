@@ -226,6 +226,10 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log, jaw=None):
         def cloth(q, k): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()
         if 'vest' in C: p, w = vest(C['vest'], Piece, tree, cloth); made.append(('vest', p, w))
         if 'chain' in C: made.append(('chain', chain(C['chain'], Piece, tree), lambda V: np.array([cloth(v, 12) for v in V])))
+    if 'uniform' in C:
+        from remodel import uniform
+        def cloth_(q, k=14): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()
+        for name, p, on in uniform(C['uniform'], Piece, tree, outside, front, grow): made.append((name, p, one('head') if on == 'head' else (lambda V: np.array([cloth_(v) for v in V])) if on == 'cloth' else cloth_(on[1])))
     if 'helmet' in C or 'harness' in C: # these take a weight for every point, and the chin strap goes down with the chin
         from rigging import Worn, helmet, harness
         def share(q, k=16): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()

@@ -93,3 +93,13 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 
 ## The guard dog
 `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
+
+## One person made over into another (the medic, from a copy of Maya)
+
+- `remodel` in the settings file, `remodel.py`: no new raw model, so it costs nothing. `medic.json` reads Maya's raw file; Maya's own files are not touched. `make.sh medic "…/Crew 3D/maya.glb" WORKDIR`.
+- **Shape first:** the vest is pressed on to one smooth shirt shape (`shirt`: half width, front and back by height), curls are ironed into a cap with a new hairline (`hair.line`, seen from the front, and `sideLine` above the ears), and the bun is drawn out along `tail.path`. Cuffs and hems are cut straight through the mesh, or they fray.
+- **Paint by place, not from the raw picture:** otherwise the first person's clothes show through. The first person's `now` points stay; `want` comes off the new drawing.
+- **`heatOn`:** cloth pressed flat on itself lets no bone heat through. The heat is run on a closed stand-in and read off that.
+- **`uniform`:** collar, T-shirt neck, belt, pouch, gloves, sleeve patches and loose strands as kit.
+- Eyes that move (`live`) now follow `headBigger`. Before, they pointed at the floor.
+- Always put the two side by side at the end: face shape, eyes, brows, nose, hair and colours all have to differ.
