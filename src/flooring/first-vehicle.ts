@@ -14,6 +14,8 @@ type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
 /** Seconds the thumb is up before the points, and seconds before stopping that the picture goes to the window, and how much brighter the driver is. */
 const THUMB_SHOT=1.8,TO_WINDOW=.45,FILL=1.6;
 export class FirstVehicle{
+ /** Colin is still the plain figure. Nobody plain is shown close up, so the picture stays on the truck until the 3D Colin is here. */
+ closeUp=false;
  readonly driver=new Portrait(COLIN);readonly way:AtTheWheel;turn!:CrewTurnsUp;private time=0;
  constructor(private readonly truck:FleetGlb,scene:T.Object3D,private readonly audio:AudioEngine,private readonly voice:ChapterVoice,private readonly reducedMotion:boolean){
   truck.setPaint('#2e7d5b');truck.setShadows(true,true);this.way=new AtTheWheel(this.driver,truck,FIRST);
@@ -30,7 +32,7 @@ export class FirstVehicle{
  update(dt:number){if(this.turn.stage==='coming')this.time+=dt;this.turn.update(dt);}
  /** At the window once the truck has all but stopped. Until then the job watches it come up the road. */
  shot(tall:boolean):Shot|null{
-  if(this.done||!this.turn.here&&this.time<this.way.seconds-TO_WINDOW)return null;const x=FIRST.x+CAB.seat.x,z=FIRST.to+CAB.seat.z;
+  if(!this.closeUp||this.done||!this.turn.here&&this.time<this.way.seconds-TO_WINDOW)return null;const x=FIRST.x+CAB.seat.x,z=FIRST.to+CAB.seat.z;
   return {eye:new T.Vector3(x-(tall?2.7:2.45),2.36,z+.17),target:new T.Vector3(x-.2,tall?2.13:2.2,z+(tall?-.05:.02)),fov:tall?37:38};
  }
  dispose(){this.turn.dispose();this.way.dispose();this.driver.dispose();this.truck.dispose();}
