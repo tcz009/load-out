@@ -391,6 +391,11 @@ if 'lashes' in C: rgh[:rows, 2 * step:3 * step] = .95; rgh[:rows, 4 * step:6 * s
 # the teeth cell gets a fine line between teeth and a shade at the gum
 gx, gz = np.meshgrid((np.arange(step) + .5) / step, (np.arange(rows) + .5) / rows); tooth = np.abs((gx * 9) % 1 - .5) * 2; col[:rows, 6 * step:7 * step] *= ((1 - .22 * ss(.86, 1, tooth)) * (1 - .35 * ss(.55, 1, gz)))[..., None]
 swatch = lambda i: ((i + .5) * step / SIZE, rows * .5 / SIZE)
+if 'hairFill' in C: # scraps of skin and black in the hair just outside the hairline: "edge" is the hairline as [height, x], "behind" the box under the hair where anything deeper than y is hair, "to" the hair colour there (last of all, or the skin is evened over it again)
+    q = C['hairFill']; ez, ex = np.array(q['edge']).T; b_ = q['behind']; under = ss(b_['y'], b_['y'] + .002, Y) * (X > b_['x'][0]) * (X < b_['x'][1]) * (Z > b_['z'][0]) * (Z < b_['z'][1]); w = (np.maximum(under, ss(0, .003, np.interp(Z, ez, ex) - X) * (Z > ez[0]) * (Z < ez[-1])) * (Y < q['front']) * (1 - ss(4, 7, (col[..., 2] + .01) / (col[..., 0] + .01)) * ss(.1, .2, col[..., 2])))
+    off = np.abs(at).sum(-1) < 1e-6 # and the bleed around it, which shows along the seams
+    for _ in range(6): w = np.where(off, np.max([w] + [np.roll(w, r_, a_) for r_ in (1, -1) for a_ in (0, 1)], axis=0), w)
+    w = w[..., None]; col[:] = col * (1 - w) + np.array(q['to']) / 255 * w
 srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055)
 def save(name, a, size, q):
     k = SIZE // size; a = a.reshape(size, k, size, k, 3).mean((1, 3)) if k > 1 else a

@@ -858,9 +858,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.dj` — The DJ
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-e23a0d85.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-cfc373a5.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/dj-e23a0d85.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
 - **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Notes:** If it does not load, the plain figure stays.
