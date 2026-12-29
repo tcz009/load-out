@@ -849,9 +849,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.sam` — Sam, health and safety
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-dd3d5d69.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-e1cefd16.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/sam-dd3d5d69.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/sam-e1cefd16.glb` or add the new file at the path in the register
 - **Why:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.

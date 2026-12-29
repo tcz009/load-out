@@ -17177,10 +17177,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "23118 triangles, 3 draw calls, 1238372 bytes.",
+        "budget": "24174 triangles, 3 draw calls, 1289504 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/sam-dd3d5d69.glb"
+      "path": "assets/models/crew/sam-e1cefd16.glb"
     },
     {
       "id": "model.crew.maya",
