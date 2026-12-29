@@ -2727,7 +2727,7 @@ export class LoadOutApp {
     this.audio.stopVoice();
     try {
       const { openBarrierShift } = await import('../barrier/barrier-shift');
-      this.barrierShift = await openBarrierShift(this.appEl, this.audio, () => {
+      this.barrierShift = openBarrierShift(this.appEl, this.audio, () => {
         this.barrierShift?.destroy();
         this.barrierShift = null;
         this.deactivateOverlay();

@@ -82,6 +82,8 @@ const NUMBER:Record<number,string>={4:'four',5:'five',7:'seven'};
 const KIND:Record<Kind,string>={ped:'barrier',mojo:'Pit barrier',met:'Met',chapter:'Chapter 8',heras:'Heras panel',foot:'Heras foot'};
 const THUMB={ped:'review-ped-barrier',mojo:'pit-straight-1m',chapter:'review-chapter-8',met:'review-met-barrier',heras:'heras_fence'} as const;
 const MODEL={chapter:'review-chapter-8'} as const;
+/** Art the single-crew shifts draw. The list of shifts is only buttons, so it never waits for these. */
+const SHIFT_ART:readonly KitModelId[]=['review-chapter-8','pa-flown-array-box','pa-ground-sub','led-cabinet-500','light-moving-profile','review-ped-barrier'];
 /** Extra models a family needs, loaded when one of its shifts opens. */
 const JOB_KIT:Partial<Record<JobId,readonly KitModelId[]>>={mojo:PIT_CREW_KIT,met:['review-met-barrier','review-met-stillage']};
 const STAGE_LAMPS=[-1.5,-.5,.5,1.5] as const;
@@ -786,18 +788,17 @@ export class BarrierShift {
  private returnTo='';
  private async start(job:Job){if(this.active||this.loadingLogistics)return;this.audio.play('click');this.loadingLogistics=true;
   const button=this.menu.querySelector<HTMLButtonElement>('[data-job="'+barrierKey(job.id,job.level??1)+'"]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+  const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading '+job.title+'…';button?.insertAdjacentElement('beforebegin',status);
   const level=job.level??1,dressing=loadYardDressing(barrierYard(job.id,level,compactBarrierVenue(job.id,level)));let fork:FleetGlb|undefined,cart:T.Group|undefined,started=false;
-  try{[fork,cart]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,briefly(dressing),loadKitModels([...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
+  try{[fork,cart]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,briefly(dressing),loadKitModels([...SHIFT_ART,...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
+   if(!SHIFT_ART.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
    this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork,dressing,cart&&new DeliveryBuggy(cart));started=true;this.menu.hidden=true;}
   catch(err){console.warn('Barrier shift unavailable',err);const p=document.createElement('p');p.textContent=job.id==='ped'?'Could not load the original PED and F25 artwork. Retry the shift.':'Unable to open kit artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
-  finally{this.loadingLogistics=false;if(!started){fork?.dispose();if(cart)disposePlantTree(cart);void dressing.then(disposePlantTree);}if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
+  finally{this.loadingLogistics=false;status.remove();if(!started){fork?.dispose();if(cart)disposePlantTree(cart);void dressing.then(disposePlantTree);}if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
  }
  private menuBack(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();const back=this.returnTo;this.returnTo='';this.menu.querySelector<HTMLButtonElement>(back||'button[data-job]')?.focus();}
  update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift||this.active instanceof PitTeamShift)this.active.update(dt,rawDt);else this.active?.update(dt);}
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
-export async function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<BarrierShift>{
- const ids=[...Object.values(MODEL),...STAGE_MODELS,'review-ped-barrier' as const];await loadKitModels(ids);
- if(!ids.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
- return new BarrierShift(host,audio,onExit);
-}
+/** Opens the list of shifts. Each shift loads its own art when it is picked, and says so. */
+export function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):BarrierShift{return new BarrierShift(host,audio,onExit);}
