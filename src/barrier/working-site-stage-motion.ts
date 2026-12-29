@@ -95,9 +95,16 @@ export function stageActorMotion(role: WorkingStageRole, side: -1 | 1, time: num
 /** Where the DJ stands behind the decks, on their own step, in the stage's frame. */
 export const DJ_SPOT = {x:0, y:1.57, z:.22} as const;
 /** The DJ: boots planted, the beat taken in the knees and hips, hands on the decks. Now and then an arm goes up for the crowd. */
+/** How far the DJ's arm is up, 0 to 1. The crowd follows it a moment later. */
+export function djArmUp(time: number, reduced = false) {
+  if (reduced||!Number.isFinite(time)) return 0;
+  const bar=wrap(time+5,13);
+  return smooth(Math.min(1,Math.max(0,Math.min(bar/.6,(4.6-bar)/.6))));
+}
+
 export function djMotion(time: number, reduced = false) {
-  const t=reduced||!Number.isFinite(time)?0:time, beat=t*3.7, bar=wrap(t+5,13);
-  const up=smooth(Math.min(1,Math.max(0,Math.min(bar/.6,(4.6-bar)/.6))))*(reduced?0:1);
+  const t=reduced||!Number.isFinite(time)?0:time, beat=t*3.7;
+  const up=djArmUp(t,reduced);
   const rest=(side: -1 | 1) => new T.Vector3((side<0?-.10:.36)+(reduced?0:.035*Math.sin(t*1.85+side)),1.01,.49);
   // Index 0 is the hand at -x, the way every figure takes them.
   const hands=[rest(-1).lerp(new T.Vector3(-.34,1.56+.07*Math.sin(beat*2),.20),up),rest(1)];
