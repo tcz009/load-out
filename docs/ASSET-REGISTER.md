@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 430 total — 388 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 431 total — 389 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 330 | 330 | 0 | 0 | 0 | P0:0 P1:41 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 331 | 331 | 0 | 0 | 0 | P0:0 P1:42 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **430** | **388** | **1** | **1** | **40** | P0:6 P1:89 P2:323 P3:12 |
+| **Total** | **431** | **389** | **1** | **1** | **40** | P0:6 P1:90 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -207,6 +207,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-8a54a78e.glb` | GLB | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-776aea67.glb` | GLB | 23118 triangles, 3 draw calls, 1242792 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
@@ -1312,6 +1313,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
 | `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-8a54a78e.glb` |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-776aea67.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
@@ -8366,6 +8368,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.sam` — Sam, health and safety
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/sam-776aea67.glb` (registry path `assets/models/crew/sam-776aea67.glb`; served from the public root, 1.19 MB)
+- **Purpose:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Screens:** `living-festival`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.19 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Sam's picture turned into a raw model with Rodin 2.5, given Terry's hands, a stern look, glasses, hat, goggles, lanyard and pens, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `sam`, `talking-face`
+
+**3D contract — `model.crew.sam`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.80 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (hat, goggles, glasses, lanyard, pens). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 23118 triangles, 3 draw calls, 1242792 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.maya` — Maya, stage manager

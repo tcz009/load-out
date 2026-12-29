@@ -48,11 +48,11 @@ describe('a finished 3D person over a crew figure', () => {
   });
 });
 
-describe('Lee on the gate', () => {
-  const raw = readFileSync(new URL(`../public/${CREW_SKINS.lee}`, import.meta.url)); let lee: CrewTemplate;
-  beforeAll(async () => { lee = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(raw), '')); });
-  const wear = () => { const crew = makeMojoCrew('steward', 1), actor = crew.actors[0], skin = new CrewSkin(actor, lee); return { actor, bone: (n: string) => { actor.root.updateWorldMatrix(true, true); return skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)); }, skin, end: () => { skin.dispose(); crew.dispose(); } }; };
-  it('is light enough, and has a face, five digits a hand, a radio and a lighter figure', () => {
+describe.each([['Lee on the gate', 'lee'], ['Sam in the long coat', 'sam']] as const)('%s', (_, who) => {
+  const raw = readFileSync(new URL(`../public/${CREW_SKINS[who]}`, import.meta.url)); let person: CrewTemplate;
+  beforeAll(async () => { person = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(raw), '')); });
+  const wear = () => { const crew = makeMojoCrew('steward', 1), actor = crew.actors[0], skin = new CrewSkin(actor, person); return { actor, bone: (n: string) => { actor.root.updateWorldMatrix(true, true); return skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)); }, skin, end: () => { skin.dispose(); crew.dispose(); } }; };
+  it('is light enough, and has a face, five digits a hand, kit and a lighter figure', () => {
     const json = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()), meshes = json.meshes as Array<{ name: string; primitives: Array<{ indices: number }>; extras?: { targetNames?: string[] } }>, tris = (l: typeof meshes) => l.reduce((n, m) => n + m.primitives.reduce((k, q) => k + json.accessors[q.indices].count / 3, 0), 0);
     const far = meshes.filter((m) => m.name.endsWith('_Far')), near = meshes.filter((m) => !m.name.endsWith('_Far'));
     expect(raw.length).toBeLessThan(1_400_000); expect(near).toHaveLength(3); expect(tris(near)).toBeLessThan(25_000); expect(tris(far)).toBeLessThan(6_000);

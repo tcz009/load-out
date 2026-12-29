@@ -61,8 +61,8 @@ def hat(h):
     if 'goggles' in h: # pushed up on the front of the hat, strap round the back
         g = {**dict(wide=.95, at=.4, tall=.24, gap=.019, colour=[186, 196, 224]), **h['goggles']}; e = lambda v: math.copysign(abs(v) ** .62, v)
         def rim(t): c, q = math.cos(t), math.sin(t); da = g['wide'] * e(c); return shell(-math.pi / 2 + da, g['at'] + g['tall'] * e(q) + (.13 * math.exp(-(da / .2) ** 2) if q < 0 else 0), g['gap'])
-        T = np.linspace(0, 2 * math.pi, 49); p.tube([rim(t) for t in T], .0068, g['colour'], 8, False); p.grid([[shell(-math.pi / 2 + (q := g['wide'] * e(math.cos(t))) * k, g['at'] + g['tall'] * e(math.sin(t)) * k + (.13 * math.exp(-(q / .2) ** 2) if math.sin(t) < 0 else 0), g['gap'] * j) for t in T] for k, j in ((1.0, .9), (1.07, .3))], g['colour'], False)
-        B = np.linspace(-math.pi / 2 + g['wide'], 1.5 * math.pi - g['wide'], 44); p.grid([[shell(a, g['at'] + d, o) for a in B] for d, o in ((-.1, .002), (-.09, .0075), (.09, .0075), (.1, .002))], [44, 46, 52], False, True)
+        T = np.linspace(0, 2 * math.pi, 41); p.tube([rim(t) for t in T], .0068, g['colour'], 6, False); p.grid([[shell(-math.pi / 2 + (q := g['wide'] * e(math.cos(t))) * k, g['at'] + g['tall'] * e(math.sin(t)) * k + (.13 * math.exp(-(q / .2) ** 2) if math.sin(t) < 0 else 0), g['gap'] * j) for t in T] for k, j in ((1.0, .9), (1.07, .3))], g['colour'], False)
+        B = np.linspace(-math.pi / 2 + g['wide'], 1.5 * math.pi - g['wide'], 30); p.grid([[shell(a, g['at'] + d, o) for a in B] for d, o in ((-.1, .002), (-.09, .0075), (.09, .0075), (.1, .002))], [44, 46, 52], False, True)
     if 'chevrons' in h: # two arrow marks on the front, facing his left
         q = {**dict(at=.42, half=.028, thick=.019, step=.034, colour=[32, 84, 204]), **h['chevrons']}; m = lambda x, v: shell(-math.pi / 2 + x / rx, q['at'] + v / (rz * 1.35), .0115)
         for i in (0, 1):
@@ -72,9 +72,9 @@ def hat(h):
 
 def glasses(c, outside):
     """Round wire frames: a ring round each eye, a bridge over the nose and an arm back to each ear."""
-    p = Piece(); wire = c.get('colour', [74, 70, 68]); y, r, t = c['y'], c['r'], c.get('wire', .0026); T = np.linspace(0, 2 * math.pi, 37); ends = []
+    p = Piece(); wire = c.get('colour', [74, 70, 68]); y, r, t = c['y'], c['r'], c.get('wire', .0026); T = np.linspace(0, 2 * math.pi, 31); ends = []
     for x, z in c['eyes']:
-        s = 1 if x > 0 else -1; turn = c.get('turn', .16) * s; p.tube([np.array([x + r * math.cos(a) * math.cos(turn), y + r * math.cos(a) * math.sin(turn), z + r * math.sin(a)]) for a in T], t, wire, 8, False); ends.append((x, z, s))
+        s = 1 if x > 0 else -1; turn = c.get('turn', .16) * s; p.tube([np.array([x + r * math.cos(a) * math.cos(turn), y + r * math.cos(a) * math.sin(turn), z + r * math.sin(a)]) for a in T], t, wire, 6, False); ends.append((x, z, s))
         side = np.array([x + s * r * math.cos(turn), y + r * abs(math.sin(turn)), z + .006]); ear = np.array([s * c['ear'][0], c['ear'][1], c['ear'][2]])
         p.tube([side] + [outside(side * (1 - k) + ear * k, .004) for k in np.linspace(.12, 1, 9)], t * .95, wire, 6)
     (xa, za, _), (xb, zb, _) = sorted(ends); a, b = np.array([xa + r * .97, y, za + .008]), np.array([xb - r * .97, y, zb + .008]); p.tube([a * (1 - k) + b * k + np.array([0, -.008, .009]) * math.sin(math.pi * k) for k in np.linspace(0, 1, 9)], t * 1.1, wire, 8); return p
