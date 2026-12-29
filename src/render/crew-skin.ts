@@ -118,6 +118,8 @@ export class CrewSkin {
   readonly grips: Record<Side, Grip> = { L: newGrip(), R: newGrip() };
   /** 0 to 1: how far their weight hangs from a harness, so the legs go with the body and no boot looks for the ground. */
   aloft = 0;
+  /** Over a barrier: where each sole is in the world, how far the body rolls on to the arm that holds, and how much of each hand is on the rail. */
+  over: { L: THREE.Vector3; R: THREE.Vector3; roll: number; freeL: number; freeR: number } | null = null;
   /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
   seated = false;
   /** Where the raised thumb goes, in the figure's own space, for a place where the usual one is behind something. */
@@ -176,7 +178,7 @@ export class CrewSkin {
     this.time += dt;
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
-    if (this.aloft > 0 || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (this.aloft > 0 || this.over || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
     this.last.copy(p); this.lastYaw = yaw;
     // Turning, a boot is put down towards where the body will be facing, not where it faces now.
@@ -207,12 +209,13 @@ export class CrewSkin {
     this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
+    if (this.over) this.lean(this.over.roll);
     this.hang(1 - ease(this.grip), pose.one); this.glance(dt, stride);
 
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
     else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
-    if (this.grip > 0.01) SIDES.forEach((s) => { if (pose.rail) this.bar(s, pose.rail, ease(this.grip)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
+    if (this.grip > 0.01) SIDES.forEach((s) => { if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.see(dt); this.face(dt); this.light();
@@ -287,6 +290,7 @@ export class CrewSkin {
     const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
     out.at.set(x + Math.sin(turn) * along * size, ground + low + lift, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
+    if (this.over) { const o = this.over[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; }
     if (this.aloft > 0) {
       const w = ease(this.aloft), h = HUNG[s], root = this.actor.root; root.updateWorldMatrix(true, false);
       out.at.lerp(root.localToWorld(V1.set(this.home[s].x, low + h.up, this.home[s].z + h.ahead)), w); out.planted = false;
@@ -310,6 +314,13 @@ export class CrewSkin {
     this.root.updateWorldMatrix(true, false); // the bone brings its own chain up to date below
     const across = V1.set(1, 0, 0).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(across, angle).multiply(bone.getWorldQuaternion(Q2));
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+  }
+
+  /** The body over to one side from the hips, on to the arm that holds. */
+  private lean(angle: number): void {
+    if (Math.abs(angle) < 1e-4) return;
+    this.root.updateWorldMatrix(true, false); const b = this.hips, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(ahead, angle).multiply(b.getWorldQuaternion(Q2));
+    b.quaternion.copy(b.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
   }
 
   /** Deep down, the knees go out to the sides and the body comes down between them. The legs' own reach then keeps the boots where they are. */

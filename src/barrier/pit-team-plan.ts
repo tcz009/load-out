@@ -12,7 +12,7 @@ export const STORE={x:.5,z:-12.2,yaw:Math.PI/2,reach:.9} as const;
 export const PARK={x:.5,z:-8.6,yaw:Math.PI/2,reach:1.35} as const;
 export const PIT_Z=-1.8;
 export const GATE={x:-1.75,z0:0,z1:3.6} as const;
-export const TIN_SPOT={x:.2,z:-2.8} as const;
+export const TIN_SPOT={x:-1.25,z:-2.9} as const;
 const wall=(id:string,x0:number,z0:number,x1:number,z1:number,t=.09):Solid=>({id,x:(x0+x1)/2,z:(z0+z1)/2,hx:Math.abs(x1-x0)/2+t,hz:Math.abs(z1-z0)/2+t,y0:0,y1:2.2});
 /** Pit run: four approved 1 m sections at their true size, wall to wall. */
 export const BAYS=[-.1,.9,1.9,2.9] as const;

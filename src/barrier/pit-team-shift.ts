@@ -22,10 +22,11 @@ import {wornYard} from './pit-yard-wear';
 import {trainingKitArt} from './training-kit-art';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {dressSurface} from './working-site-visuals';
+import {HOP,hop} from './barrier-hop';
 import {makeMojoCrew,type Rail} from './mojo-crew-actor';
 import {smooth} from './mojo-motion';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
+import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
@@ -148,7 +149,7 @@ export class PitTeamShift{
   for(let i=0;i<job.slots.length;i++){const g=kit('pit-folded');g.position.y=stackY(i);g.rotation.y=Math.PI;this.dolly.add(g);this.stock.push(g);}
   for(const s of job.slots){const g=kit('pit-straight-1m');g.position.set(s.x,0,s.z);this.scene.add(g);this.panels.set(s.id,g);const pin=new T.Group();{const p=kit('truss-spigot-pin');p.scale.setScalar(2);p.position.set(-.5,PIN_Y,.03);p.rotation.y=Math.PI/2;pin.add(p);}pin.position.copy(g.position);this.scene.add(pin);this.pins.set(s.id,pin);}
   // Ratchet: shown only in the hand that is using it.
-  addBox(this.tool,[.024,.024,.24],[0,0,.1],'#c3ccd1',{metal:.7,rough:.3});addBox(this.tool,[.05,.05,.05],[0,0,-.02],'#7c878d',{metal:.7,rough:.35});this.tool.visible=false;this.scene.add(this.tool);
+  addBox(this.tool,[.024,.024,.24],[0,0,.1],'#c3ccd1',{metal:.7,rough:.3});addBox(this.tool,[.05,.05,.05],[0,0,-.02],'#7c878d',{metal:.7,rough:.35});addBox(this.tool,[.036,.036,.15],[0,0,.23],'#c8352b',{rough:.6});this.tool.visible=false;this.scene.add(this.tool);
   for(const a of [...this.crew.actors,...this.driver.actors,...this.band.actors])this.scene.add(a.root);
   // Maya calls the show. Without the model the plain figure does it.
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;this.caller.actors[0].root.visible=false;this.cast=new CrewCast(audio);(['terry','jake'] as const).forEach((who,i)=>this.cast.add(who,this.crew.actors[i],pair[i]));this.skipper=new SkipEnding(this.root,()=>this.call?.skip());
@@ -358,7 +359,7 @@ export class PitTeamShift{
  private rest(i:number){return V(-4.0+i*.95,0,.95);}
  private solids():PedestrianSolid[]{
   const out:PedestrianSolid[]=[...SITE_SOLIDS,...gateSolid(this.gateOpen>.5)].map(s=>({id:s.id,x:s.x,z:s.z,halfX:s.hx,halfZ:s.hz}));
-  for(const s of this.job.slots)if(this.state.placed.includes(s.id))out.push({id:s.id,x:s.x,z:s.z,halfX:.5,halfZ:.08});
+  for(const s of this.job.slots)if(this.state.placed.includes(s.id))out.push({id:s.id,x:s.x,z:s.z-.21,halfX:.5,halfZ:.29});// braces and step stand behind it
   if(this.stillage.y<.5)out.push({id:'stillage',x:this.stillage.x,z:this.stillage.z,halfX:STILLAGE.hx,halfZ:STILLAGE.hz,yaw:this.stillage.yaw});
   const f=this.motion.pose;out.push({id:'forklift',x:f.x+Math.sin(f.heading)*.75,z:f.z+Math.cos(f.heading)*.75,halfX:.72,halfZ:1.92,yaw:f.heading});return out;
  }
@@ -427,18 +428,34 @@ export class PitTeamShift{
   }
   this.shot=null;
  }
- /** From the open end of the section, level with the work: ratchet, hand and bolt
-  * are nearer than the person using them. Stays inside the pit fence. */
- private boltView(slot:LogisticsSlot){const v=this.orbit(V(slot.x-.26,.83,slot.z+.16),2.1,-1,.28);v.eye.x=Math.max(v.eye.x,GATE.x+.3);return v;}
+ /** From further along the pit, over the braces: ratchet, hand and bolt are
+  * nearer than the person using them, and nobody's back is to the camera. */
+ private boltView(slot:LogisticsSlot){const v=this.orbit(V(slot.x-.5,.86,slot.z-.36),2.15,Math.PI/2+.2,.3);v.eye.x=Math.min(v.eye.x,4.6);v.eye.z=Math.max(v.eye.z,-3.15);return v;}
+ /** The hop, from the open yard: both sides of the barrier and all of him. */
+ private hopView(slot:LogisticsSlot){return this.orbit(V(slot.x-.35,.85,slot.z),4.3,-.62,.34);}
+ /** Terry into the pit or out of it. Round the open end while there is one;
+  * the last section shuts the pit wall to wall, so then it is over the top. */
+ private against=false;/** Up against the barrier on purpose: on its base plate, or over the top. */
+ private *across(slot:LogisticsSlot,out:boolean):Script{
+  const a=this.crew.actors[0],x=.1,shut=this.job.slots.every(s=>this.state.placed.includes(s.id)),at=V(slot.x,0,slot.z);if(!shut)return;
+  const from=V(slot.x+x,0,slot.z+(out?HOP.stage:HOP.crowd));this.shot=()=>this.hopView(slot);this.cut=true;
+  // Jake stands back out of the way first.
+  yield* this.crewTo([from,V(slot.x+.55,0,slot.z+1.5)],[out?0:Math.PI,Math.PI+.35]);
+  this.against=true;let grip=false,land=false;yield* this.tween(HOP.time,u=>{hop(a,this.cast?.skin('terry'),at,0,x,out,-1,u);if(!grip&&u>.2){grip=true;void this.audio.playYard('kit.barrier_1',{volume:.35});}if(!land&&u>(out?.86:.64)){land=true;void this.audio.playYard('kit.steeldeck_2',{volume:.5});}},false);this.against=false;
+ }
+ /** The bolt is done from the stage side, where the joint is. */
  private *ratchet(slot:LogisticsSlot,fit:boolean):Script{
-  const [a,b]=this.crew.actors,pin=V(slot.x-.5,PIN_Y,slot.z+.05);
-  // The ratchet hand works out to one side, so the bolt is never hidden.
-  yield* this.crewTo([-.1,.62].map(x=>V(slot.x+x,0,slot.z+.44)),[Math.PI,Math.PI]);this.shot=()=>this.boltView(slot);this.cut=true;
-  // One hand works the ratchet on the bolt, the other steadies the frame; the
-  // second person holds the top rail.
-  const work=(u:number,turn:number)=>{const grip=V(pin.x+.02,pin.y+Math.sin(turn)*.09,pin.z+.17);a.pose(0,false,.3*u,u,.7,{hands:this.wrists(a,[grip,V(slot.x-.12,1.16,slot.z+.03)]),lean:.3*u,rail:boltGrip(a,grip,pin,V(slot.x-.12,TOP_RAIL,slot.z))});b.pose(0,false,0,u,1.08,{hands:this.wrists(b,[V(slot.x+.28,1.16,slot.z+.03),V(slot.x+.48,1.16,slot.z+.03)]),rail:railGrip(b,[V(slot.x+.28,TOP_RAIL,slot.z),V(slot.x+.48,TOP_RAIL,slot.z)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  const [a,b]=this.crew.actors,joint=slot.x-.5,pin=V(joint,PIN_Y,slot.z-.05),post=V(joint+.024,1,slot.z);
+  yield* this.across(slot,false);
+  yield* this.crewTo([V(joint-BOLT_STAND.x,0,slot.z+BOLT_STAND.clear),V(slot.x+.38,0,slot.z+.44)],[0,Math.PI]);this.shot=()=>this.boltView(slot);this.cut=true;
+  // One hand works the ratchet on the bolt, the other steadies the upright; the
+  // second person holds the top rail from the crowd side.
+  const plate=(u:number)=>{a.root.position.z=slot.z+lerp(BOLT_STAND.clear,BOLT_STAND.z,u);a.root.position.y=BOLT_STAND.plate*Math.min(1,u*2);this.walk(a);b.pose(0,false,0,0);};
+  this.against=true;yield* this.tween(.4,plate);
+  const work=(u:number,turn:number)=>{const grip=V(pin.x+.02,pin.y+Math.sin(turn)*.09,pin.z-BOLT_STAND.out);a.pose(0,false,.15*u,u,.7,{hands:this.wrists(a,[grip,post]),lean:.35*u,rail:boltGrip(a,grip,pin,post)});b.pose(0,false,0,u,1.08,{hands:this.wrists(b,[V(slot.x+.24,1.16,slot.z+.03),V(slot.x+.46,1.16,slot.z+.03)]),rail:railGrip(b,[V(slot.x+.24,TOP_RAIL,slot.z),V(slot.x+.46,TOP_RAIL,slot.z)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* this.tween(.5,u=>work(u,0));void this.audio.playYard('kit.ratchet',{volume:.95});yield* this.tween(1.5,u=>work(1,u*25),false);
-  this.pins.get(slot.id)!.visible=fit;void this.audio.playYard('kit.truss_pin',{volume:.8});yield* this.tween(.4,u=>work(1-u,0));this.tool.visible=false;this.shot=null;
+  this.pins.get(slot.id)!.visible=fit;void this.audio.playYard('kit.truss_pin',{volume:.8});yield* this.tween(.4,u=>work(1-u,0));this.tool.visible=false;yield* this.tween(.4,u=>plate(1-u));this.against=false;
+  yield* this.across(slot,true);this.shot=null;
  }
  /** Follow whoever has the hardware tin, from the open yard side: no fence stands
   * between camera and carrier anywhere on the walk. */

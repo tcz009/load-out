@@ -32,7 +32,7 @@ function site(over:Record<string,unknown>={}){
  // Bodies, 40 cm across, against everything that stands: also while a section is
  // in their hands, when nobody is walking on the planner's legal paths. Not
  // while they swing the gate: then the leaf is in their hands.
- const through=new Map<string,string>(),touch=()=>s.crew.actors.forEach((a:any,i:number)=>{const p=a.root.position;for(const b of s.solids())if(!through.has(b.id)&&!pedestrianClear(p,[b],room(b.id)))through.set(b.id,'person '+i+' at '+p.x.toFixed(2)+','+p.z.toFixed(2));});
+ const near=new Set<string>(),through=new Map<string,string>(),touch=()=>s.crew.actors.forEach((a:any,i:number)=>{const p=a.root.position;if(s.against&&!i)near.add(p.x.toFixed(1));for(const b of s.solids())if(!(s.against&&!i&&all.includes(b.id))&&!through.has(b.id)&&!pedestrianClear(p,[b],room(b.id)))through.set(b.id,'person '+i+' at '+p.x.toFixed(2)+','+p.z.toFixed(2));});
   // Nobody can hold a section out by one end: off the floor and clear of the stack, there is one person each side of it.
  const held=()=>{const g=s.carried;if(!g.visible)return;const p=g.position,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),d=s.stillage;
   if(p.y<.02||p.y<=stackY(s.stock.filter((m:any)=>m.visible).length)+.03&&Math.hypot(p.x-d.x,p.z-d.z)<1.1)return; // its far edge, .66 back, still 13 cm onto the stack

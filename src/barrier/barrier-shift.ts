@@ -141,6 +141,8 @@ function panelArt(piece:Slot,canonicalHeras=false):T.Group {
  return wrap;
 }
 /** Who does the work, in the order of the figures: the two who are heard in it. */
+/** How much further back the little stage stands than it was drawn. */
+const PIT_ROOM=.45;
 const PAIR=['terry','jake'] as const;
 class BarrierJob {
  readonly root:HTMLElement;
@@ -267,6 +269,8 @@ class BarrierJob {
    }
    for(let row=0;row<2;row++)for(let col=0;col<7;col++)stageKit('led-cabinet-500',-1.5+col*.5,.65+row*.50,-4.5,.50,.50,.14);
    const scr=new T.Mesh(new T.PlaneGeometry(3.4,.65),new T.MeshBasicMaterial({map:tex}));scr.position.set(0,1.13,-4.30);this.scene.add(scr);
+   // Room in the pit for somebody to do the bolts from the stage side.
+   for(const o of this.scene.children)if(!before.has(o)&&o!==this.delivery?.root)o.position.z-=PIT_ROOM;
   }
   if(job.id==='chapter'){
    for(let x=-1.9;x<1.0;x+=.52)base([.28,.018,3.95],[x,.035,-.2],'#dedad1');
@@ -554,7 +558,7 @@ class BarrierJob {
    }
   }else solids.push({id:'carrier-rack',x:RACK.x,z:RACK.z,halfX:1.29,halfZ:1.25});
   if(this.met&&this.delivery)solids.push(this.delivery.solid());
-  if(this.job.id==='mojo')solids.push({id:'stage-deck',x:0,z:-3.48,halfX:2.6,halfZ:1.275});
+  if(this.job.id==='mojo')solids.push({id:'stage-deck',x:0,z:-3.48-PIT_ROOM,halfX:2.6,halfZ:1.275});
   if(this.job.id==='met'||this.job.id==='heras'){for(const x of kitCaseX(this.job.id,this.job.level??1))for(const z of [-.55,1.15])solids.push({id:'kit-case-'+x+'-'+z,x,z,halfX:.405,halfZ:.405});}
   if(this.job.id!=='mojo'){solids.push({id:'entry-post-l',x:-2.18,z:GATE_Z,halfX:.15,halfZ:.15},{id:'entry-post-r',x:1.18,z:GATE_Z,halfX:.15,halfZ:.15});if(!this.open)solids.push({id:'entry-leaves',x:-.5,z:GATE_Z,halfX:1.58,halfZ:.07});}
   return solids;

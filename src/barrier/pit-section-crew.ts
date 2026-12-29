@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -57,7 +57,7 @@ export class PitSectionCrew{
    const fold=buildMojoFoldMotion(true);this.sections.push(fold.root);this.folds.set(fold.root,fold);d.scene.add(fold.root);
    const end=jointEnd(slots,i),pin=clone('truss-spigot-pin');pin.scale.setScalar(2);const at=around(V(slots[i].x,0,slots[i].z),slots[i].yaw,end*.5,.03,PIN_Y);pin.position.copy(at);pin.rotation.y=slots[i].yaw+Math.PI/2;pin.visible=false;d.scene.add(pin);this.pins.push(pin);
   }
-  this.toolArt.push(addBox(this.tool,[.024,.024,.24],[0,0,.1],'#c3ccd1',{metal:.7,rough:.3}),addBox(this.tool,[.05,.05,.05],[0,0,-.02],'#7c878d',{metal:.7,rough:.35}));
+  this.toolArt.push(addBox(this.tool,[.024,.024,.24],[0,0,.1],'#c3ccd1',{metal:.7,rough:.3}),addBox(this.tool,[.05,.05,.05],[0,0,-.02],'#7c878d',{metal:.7,rough:.35}),addBox(this.tool,[.036,.036,.15],[0,0,.23],'#c8352b',{rough:.6}));
   this.reset();
  }
  /** Slot 0 is the top section, so the stack goes down as the line goes up. */
@@ -71,7 +71,9 @@ export class PitSectionCrew{
  get tinOnDolly(){return !this.tinOut;}
  /** Beside the open end, one each side of the way out. */
  rest(i:number){return V(PIT_DOLLY.x+1.35,0,PIT_DOLLY.z+(i?.85:-.85));}
- solids():PedestrianSolid[]{return [{id:'pit-dolly',x:PIT_DOLLY.x,z:PIT_DOLLY.z,halfX:PIT_DOLLY.halfX,halfZ:PIT_DOLLY.halfZ},...this.tinOut?[{id:'hardware-tin',x:PIT_TIN.x,z:PIT_TIN.z,halfX:.24,halfZ:.17}]:[]];}
+ solids():PedestrianSolid[]{return [{id:'pit-dolly',x:PIT_DOLLY.x,z:PIT_DOLLY.z,halfX:PIT_DOLLY.halfX,halfZ:PIT_DOLLY.halfZ},...this.tinOut?[{id:'hardware-tin',x:PIT_TIN.x,z:PIT_TIN.z,halfX:.24,halfZ:.17}]:[],
+  // Solid from the moment it stands, bolted or not, with its braces and step behind it.
+  ...this.slots.flatMap((q,i)=>{if(!this.up[i])return [];const p=around(V(q.x,0,q.z),q.yaw,0,-.21);return [{id:'standing-'+i,x:p.x,z:p.z,halfX:.5,halfZ:.29,yaw:q.yaw}];})];}
  /** Feet stand on the plate of a section that is up, not through it. */
  private ground(p:T.Vector3){return this.slots.some((s,i)=>{if(!this.up[i])return false;const dx=p.x-s.x,dz=p.z-s.z,x=dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw),z=dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw);return Math.abs(x)<.52&&z>-.57&&z<.66;})?.065:0;}
  /** One step of the job. Everything runs at the pair's working pace. */
@@ -136,13 +138,16 @@ export class PitSectionCrew{
   if(pack&&index===0){this.d.beat('Hardware tin back on the dolly',1);yield* this.moveTin(true);}
  }
  private *ratchet(index:number,fit:boolean):Script{
-  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),pin=at(end*.5,.05,PIN_Y);
+  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),pin=at(end*.5,-.05,PIN_Y),post=at(end*.476,0,1),spot=end*(.5+BOLT_STAND.x);
   this.d.beat(fit?'Bolt to the line':'Unbolt from the line',fit?1:0);
-  yield* this.walkTo([at(end*.1,.44),at(-end*.62,.44)],[slot.yaw+Math.PI,slot.yaw+Math.PI]);
-  // One hand works the ratchet on the bolt, the other steadies the frame; the second person holds the top rail.
-  const work=(u:number,turn:number)=>{const grip=at(end*.48,.22,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.3*u,u,.7,{hands:wrists(a,[grip,at(end*.12,.03,1.16)]),lean:.3*u,rail:boltGrip(a,grip,pin,at(end*.12,0,TOP_RAIL))});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.28,.03,1.16),at(-end*.48,.03,1.16)]),rail:railGrip(b,[at(-end*.28,0,TOP_RAIL),at(-end*.48,0,TOP_RAIL)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  // The bolt is done from the stage side; the second person holds the top rail from the crowd side.
+  yield* this.walkTo([at(spot,BOLT_STAND.clear),at(-end*.38,.44)],[slot.yaw,slot.yaw+Math.PI]);
+  const plate=(u:number)=>{a.root.position.copy(at(spot,BOLT_STAND.clear+(BOLT_STAND.z-BOLT_STAND.clear)*u,BOLT_STAND.plate*Math.min(1,u*2)));this.gait.pose(a);b.pose(0,false,0,0);};
+  yield* tween(.4,plate);
+  // One hand works the ratchet on the bolt, the other steadies the upright.
+  const work=(u:number,turn:number)=>{const grip=at(end*.48,-.05-BOLT_STAND.out,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.15*u,u,.7,{hands:wrists(a,[grip,post]),lean:.35*u,rail:boltGrip(a,grip,pin,post)});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.24,.03,1.16),at(-end*.46,.03,1.16)]),rail:railGrip(b,[at(-end*.24,0,TOP_RAIL),at(-end*.46,0,TOP_RAIL)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* tween(.4,u=>work(u,0));this.play('kit.ratchet',.95);yield* tween(1.5,u=>work(1,u*25),false);
-  this.pins[index].visible=fit;this.bolts+=fit?-1:1;this.play('kit.truss_pin',.8);yield* tween(.35,u=>work(1-u,0));this.tool.visible=false;
+  this.pins[index].visible=fit;this.bolts+=fit?-1:1;this.play('kit.truss_pin',.8);yield* tween(.35,u=>work(1-u,0));this.tool.visible=false;yield* tween(.35,u=>plate(1-u));
  }
  /** In both hands all the way, over the open end of the dolly and never its rails. */
  private *moveTin(home:boolean):Script{

@@ -95,12 +95,13 @@ describe('Bolting camera',()=>{
  const proto=PitTeamShift.prototype as any;
  for(const bay of BAYS)for(const aspect of [1.6,844/390,390/844])it('bay '+bay+' at '+aspect.toFixed(2)+' looks past the crew at the bolt and the hand on the ratchet',()=>{
   const slot={x:bay,z:PIT_Z},me=Object.assign(Object.create(proto),{camera:{aspect},controls:{look:{yaw:0,pitch:0,zoom:1}}}),v=me.boltView(slot),c=new T.PerspectiveCamera(v.fov*wider(aspect),aspect,.05,200);c.position.copy(v.eye);c.lookAt(v.target);c.updateMatrixWorld(true);
-  expect(v.eye.x).toBeGreaterThan(GATE.x+.2);
-  for(const [x,y,z] of [[bay-.5,.62,PIT_Z+.05],[bay-.48,.62,PIT_Z+.22]]){const q=new T.Vector3(x,y,z),p=q.clone().project(c);expect(Math.abs(p.x),'across').toBeLessThan(.6);expect(Math.abs(p.y),'up').toBeLessThan(.45);
+  // Inside the pit: between the stage and the barrier line, and short of the end fence.
+  expect(v.eye.x).toBeLessThan(4.7);expect(v.eye.z).toBeGreaterThan(-3.3);
+  for(const [x,y,z] of [[bay-.5,.62,PIT_Z-.05],[bay-.48,.62,PIT_Z-.26]]){const q=new T.Vector3(x,y,z),p=q.clone().project(c);expect(Math.abs(p.x),'across').toBeLessThan(.6);expect(Math.abs(p.y),'up').toBeLessThan(.45);
    // Neither person's body, half a metre wide, comes between.
-   for(const px of [-.1,.62])expect(new T.Line3(new T.Vector3(v.eye.x,0,v.eye.z),new T.Vector3(x,0,z)).closestPointToPoint(new T.Vector3(bay+px,0,PIT_Z+.44),true,new T.Vector3()).distanceTo(new T.Vector3(bay+px,0,PIT_Z+.44)),'body '+px).toBeGreaterThan(.27);
+   for(const [px,pz] of [[-.7,-.66],[.38,.44]])expect(new T.Line3(new T.Vector3(v.eye.x,0,v.eye.z),new T.Vector3(x,0,z)).closestPointToPoint(new T.Vector3(bay+px,0,PIT_Z+pz),true,new T.Vector3()).distanceTo(new T.Vector3(bay+px,0,PIT_Z+pz)),'body '+px).toBeGreaterThan(.27);
   }
-  const a=new T.Vector3(bay-.5,.62,PIT_Z+.05).project(c),b=new T.Vector3(bay-.48,.62,PIT_Z+.29).project(c);expect(Math.hypot((a.x-b.x)*aspect,a.y-b.y)/2,'ratchet length on screen').toBeGreaterThan(.05);
+  const a=new T.Vector3(bay-.5,.62,PIT_Z-.05).project(c),b=new T.Vector3(bay-.48,.62,PIT_Z-.27).project(c);expect(Math.hypot((a.x-b.x)*aspect,a.y-b.y)/2,'ratchet length on screen').toBeGreaterThan(.05);
  });
 });
 describe('Pit Team carry camera',()=>{
