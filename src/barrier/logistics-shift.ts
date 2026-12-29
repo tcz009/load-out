@@ -1,3 +1,5 @@
+import {photoButton} from '../ui/shift-photo';
+import {shutter} from '../render/shutter';
 import * as T from 'three';
 import {addBox,addCylinder,buildForklift} from '../forklift/forklift-rigs';
 import {FORKLIFTS} from '../forklift/forklift-data';
@@ -407,7 +409,7 @@ export class LogisticsShift {
   }
   if(s.phase==='collect')html=B(this.job.mode==='arena'?'Collect empty dolly':this.job.mode==='queue'?'Collect empty cart':this.steel?'Load empty stillages':'Collect empty stillage','collect');
   if(s.phase==='inspect')html=B('Not checked','inspect','no')+B('Drawing and kit match','inspect','yes');
-  if(s.phase==='show')html=(this.megaRig?B(s.megaOpen?'Close vehicle gate':'Open vehicle gate','vehicle-gate',s.megaOpen?'close':'open'):'')+B('End show · start strike','close','',!!s.megaOpen);
+  if(s.phase==='show')html=(this.megaRig?B(s.megaOpen?'Close vehicle gate':'Open vehicle gate','vehicle-gate',s.megaOpen?'close':'open'):'')+B('End show · start strike','close','',!!s.megaOpen)+photoButton(this.job.title);/* all built: by the finish it has gone home */
   if(s.phase==='strike-delivery')html=B(this.job.mode==='arena'?'Bring empty dolly back':this.job.mode==='queue'?'Bring empty cart back':this.steel?'Unload empty stillages':'Bring empty stillage back','return-rack');
   if(s.phase==='strike'){
    if(s.active)html=B('Pair carry '+s.active+' to '+(this.job.mode==='queue'?'cart':isSeparateGate(this.job,this.job.slots.find(t=>t.id===s.active)!.kind)?'gate carrier':this.job.mode==='arena'?'dolly':'stillage'),'return');
@@ -605,7 +607,7 @@ export class LogisticsShift {
   this.nativeTruck?.update(dt);this.moving||=motionActive||!!this.leaving||gateMoving||publicOpen;
  }
  private paint(){
-  if(this.redraw||(this.moving&&this.renderClock>=1/30)){this.renderClock=0;this.redraw=false;this.renderer.render(this.scene,this.steel?.camera??this.camera);this.root.dataset.rendered='true';if(inventoryAuditEnabled&&this.steel)publishPitAudit(this.root,this.scene,{truck:this.steel.lorry,machine:this.steel.siteRoot,carrier:this.steel.stillages[0],payload:this.job.slots.filter(q=>!this.state.placed.includes(q.id)).map(q=>this.pieces.get(q.id)!),installed:this.state.placed.map(id=>this.pieces.get(id)!)});else if(inventoryAuditEnabled)publishInventoryAudit(this.root,this.scene,{truck:this.truck,machine:this.fork.root,carrier:this.rack,payload:this.payload,gateCarrier:this.gateRack,gatePayload:[...this.gatePayload.values()],installed:[...this.pieces.values()],truckState:this.nativeTruck?.getFleetState()??null,machineState:this.fork.fleet,truckFit:this.nativeTruck?.getFitReport()??null});}
+  if(this.redraw||shutter.wanted||(this.moving&&this.renderClock>=1/30)){this.renderClock=0;this.redraw=false;shutter.ready(this.renderer.domElement);this.renderer.render(this.scene,this.steel?.camera??this.camera);this.root.dataset.rendered='true';if(inventoryAuditEnabled&&this.steel)publishPitAudit(this.root,this.scene,{truck:this.steel.lorry,machine:this.steel.siteRoot,carrier:this.steel.stillages[0],payload:this.job.slots.filter(q=>!this.state.placed.includes(q.id)).map(q=>this.pieces.get(q.id)!),installed:this.state.placed.map(id=>this.pieces.get(id)!)});else if(inventoryAuditEnabled)publishInventoryAudit(this.root,this.scene,{truck:this.truck,machine:this.fork.root,carrier:this.rack,payload:this.payload,gateCarrier:this.gateRack,gatePayload:[...this.gatePayload.values()],installed:[...this.pieces.values()],truckState:this.nativeTruck?.getFleetState()??null,machineState:this.fork.fleet,truckFit:this.nativeTruck?.getFitReport()??null});}
  }
  destroy(){
   this.steel?.dispose();

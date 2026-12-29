@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {photo} from './photo-check';
 import {boot,openWorkshopJob} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {LOGISTICS_JOBS,crewNext,logisticsStep,newLogisticsState,type LogisticsJob,type LogisticsState} from '../../src/barrier/logistics-plan';
@@ -24,6 +25,6 @@ for(const id of ['shield-stillage','surge-stillage','arena-corner','reception-qu
   for(const [w,h] of PHONES){await page.setViewportSize({width:w,height:h});const at=key+' at '+w+'x'+h;
    await expect(async()=>{await page.waitForTimeout(200);const m=await measure(page);expect(m.clashes,at).toEqual([]);expect(m.off,at+', off the screen').toEqual([]);if(w>h){expect(m.height,at+', picture height').toBeGreaterThan(.95);expect(m.open,at+', picture not covered').toBeGreaterThan(h>=390?.7:.55);}}).toPass({timeout:8000});
    if(['delivery','build','build placing','strike'].includes(key))await info.attach(['carrier',id,key.replace(' ','-'),w+'x'+h].join('-')+'.jpg',{body:await page.screenshot({type:'jpeg',quality:70}),contentType:'image/jpeg'});}
-  await page.setViewportSize({width:390,height:844});await s.locator('[data-bl=exit]').first().click();await page.goto('/');await boot(page);
+  await page.setViewportSize({width:390,height:844});if(key==='show')await photo(page,s,info);await s.locator('[data-bl=exit]').first().click();await page.goto('/');await boot(page);
  }
 });
