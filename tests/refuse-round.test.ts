@@ -5,7 +5,7 @@ import {signalFor,signalHands} from '../src/refuse/refuse-banksman';
 import {HOOKS_BINS,LORRY_COMES,SEQUENCE,SHIFTS,STAGES,local,standOf,tasksOf,thingSolid} from '../src/refuse/refuse-plan';
 import {IDLE,RefuseSim} from '../src/refuse/refuse-sim';
 import {COMPLETE,bagCount,finishTask,initialRefuse,isOpen,levelFor,putLorry,starsFor,startShift,tasksNow,validRefuse,type RefuseState} from '../src/refuse/refuse-state';
-import {arrowBot,bankedBot,bot,overlapsOf,play} from './refuse-round-play';
+import {arrowBot,bankedBot,bot,overlapsOf,play,slowly} from './refuse-round-play';
 const kinds=(list:string[])=>[...new Set(list.map(o=>o.replace(/ @.*/,'')))];
 describe('rubbish round plan',()=>{
  it('marks every step as known or a guess, and keeps the two open questions as single settings',()=>{
@@ -25,8 +25,8 @@ describe('rubbish round, played right through',()=>{
   expect(r.stillest).toBeLessThan(2.5);expect(r.seconds).toBeLessThan(SHIFTS[n-1].seconds);expect(r.state.stars[n]).toBe(3);if(hands)expect(r.byHand).toBeGreaterThanOrEqual(4);else expect(r.byHand).toBe(0);
   for(const e of ['tied','bag-in','crowd-gone','lorry-in','back-up','hooked','shook','empty','pack','leaving'] as const)expect(r.events,e).toContain(e);
  },30000);
- it('anybody who just follows the arrow gets there, on every shift, and is never stuck',()=>{for(const n of [1,2,3])for(const dt of [1/30,1/12]){const r=play(n,true,{input:arrowBot,dt,limit:420});expect(r.trace,'shift '+n+' at '+dt).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);}},60000);
- it('anybody who just does what the banksman shows gets the lorry parked, with keys, on every shift',()=>{for(const n of [1,2,3])for(const dt of [1/30,1/8]){const r=play(n,true,{input:bankedBot,dt,limit:420});expect(r.trace,'shift '+n+' at '+dt).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);expect(r.stages.reverse,'shift '+n+' at '+dt).toBeLessThan(110);}},60000);
+ it('anybody who just follows the arrow gets there, on every shift, and is never stuck',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(arrowBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);}},60000);
+ it('anybody who just does what the banksman shows gets the lorry parked, with keys, on every shift',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(bankedBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);expect(r.stages.reverse,'shift '+n+' every '+every).toBeLessThan(110);}},60000);
  it('the banksman never says hold it where the lorry cannot stay, and sends it forward again when it is past',()=>{
   const s=SHIFTS[0],path=lineOut(s,s.run).reverse();for(let along=-3;along<=6;along+=.1)for(let across=-2;across<=2;across+=.1)for(const turn of [-.3,-.1,0,.1,.3]){const p={...local(s.stop,across,along),yaw:s.stop.yaw+turn,speed:0,steer:0,rolled:0},g=signalFor(p,s,path);if(g.signal==='hold')expect(fitOf(p,s.stop).on).toBe(true);if(along<-.6)expect(g.signal).toBe('forward');}
  });

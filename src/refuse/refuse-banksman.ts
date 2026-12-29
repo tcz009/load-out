@@ -3,13 +3,17 @@ import {LORRY,local,type Point,type Shift,type Spot} from './refuse-plan';
 /** The banksman, on their own: what they signal, how that looks, and where they
  * stand. Nothing here draws or moves anybody, so a shared one can take its place. */
 export type Signal='back'|'left'|'right'|'steady'|'hold'|'forward';
-/** Gone past the mark, or alongside it but not square: they need to pull forward and come again. Holds until there is room to straighten up. */
-export function comeAgain(p:Spot,s:Pick<Shift,'stop'>,was:boolean):boolean{const f=fitOf(p,s.stop);return f.on?false:was?f.along<4.2:f.along<.05;}
-/** What the banksman shows now: which way the tail has to go, or how far. They only ever say hold it where the lorry really can stay. */
-export function signalFor(p:LorryPose,s:Shift,path:readonly Point[],again=comeAgain(p,s,false)):{signal:Signal;text:string}{
+/** How far they send it forward before it comes back again, for room to straighten up. */
+const ROOM=4;
+/** Pull forward and come again: it has gone past the mark, or it is up against something. `from` is how far the lorry had rolled when they were told, null when they are not. */
+export function comeAgain(p:LorryPose,s:Pick<Shift,'stop'>,from:number|null,blocked=false):number|null{
+ const f=fitOf(p,s.stop);if(f.on)return null;if(from!==null)return p.rolled-from>ROOM||blocked&&p.rolled-from>.4?null:from;return blocked||f.along<.05?p.rolled:null;
+}
+/** What the banksman shows now: which way the tail has to go, or how far. They only ever say hold it where the lorry really can stay, and keep a wheel signal up until the wheel is there. */
+export function signalFor(p:LorryPose,s:Shift,path:readonly Point[],again=comeAgain(p,s,null)!==null,was:Signal|null=null):{signal:Signal;text:string}{
  const f=fitOf(p,s.stop);if(f.on&&f.along<.2)return {signal:'hold',text:'HOLD IT THERE'};if(again)return {signal:'forward',text:'PULL FORWARD'};
  const w=follow(p,path,true),ask=w.steer-p.steer/LORRY.maxSteer;
- if(Math.abs(ask)>.3)return ask>0?{signal:'right',text:'WHEEL RIGHT'}:{signal:'left',text:'WHEEL LEFT'};
+ if(Math.abs(ask)>(was==='left'||was==='right'?.1:.24))return ask>0?{signal:'right',text:'WHEEL RIGHT'}:{signal:'left',text:'WHEEL LEFT'};
  return w.left<2.2?{signal:'steady',text:'STEADY · '+w.left.toFixed(1)+' m'}:{signal:'back',text:'BACK · '+Math.round(w.left)+' m'};
 }
 /** Beside where the back of the lorry stops, out of its way and in the driver's mirror. `i` 1 is the banksman, 0 their mate. */

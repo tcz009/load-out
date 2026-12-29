@@ -27,6 +27,8 @@ export function bankedBot(sim:RefuseSim):Input{
  const s=sim.signal?.signal;if(sim.you?.mode!=='drive'||sim.comingIn||!s)return arrowBot(sim);
  return {...IDLE,throttle:s==='hold'?0:s==='forward'?1:-1,steer:s==='left'?-1:s==='right'?1:0};
 }
+/** The same player on a slow phone: they only see and answer every so many steps. */
+export function slowly(who:(s:RefuseSim)=>Input,every:number){let n=0,last:Input=IDLE;return (s:RefuseSim)=>n++%every?last:last=who(s);}
 export type Report={state:RefuseState;seconds:number;overlaps:string[];closest:number;events:SimEvent[];stages:Record<string,number>;byHand:number;stillest:number;trace:string[]};
 /** Every person against every solid and each other, and the lorry against all of it, at every single step. */
 export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{
