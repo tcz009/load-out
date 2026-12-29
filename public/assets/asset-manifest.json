@@ -17133,6 +17133,48 @@
       "path": "assets/models/crew/lee-8a54a78e.glb"
     },
     {
+      "id": "model.crew.dog",
+      "displayName": "Security dog",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1500000,
+      "screens": [
+        "car-park"
+      ],
+      "purpose": "The guard dog on the car park gate with Lee: walks, sits, watches and wags.",
+      "replacement": "Rebuild with scripts/crew-3d/dog.py. Keep the bone names and the blink shape.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "The approved dog picture turned into a raw model with Rodin 2.5, then lightened, recoloured, boned and given eyelids by scripts/crew-3d/dog.py.",
+      "tags": [
+        "crew",
+        "dog",
+        "security"
+      ],
+      "notes": "If it does not load, the gate has no dog and the job plays on.",
+      "model": {
+        "physicalDimensions": "0.92 m to the ear tips, 1.33 m nose to tail.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of the body.",
+        "origin": "Ground, under the middle of the body.",
+        "animations": "None in the file. Moved by src/render/guard-dog.ts.",
+        "bones": "25, all standing straight up at rest.",
+        "nodes": "One skin",
+        "materials": "One: colour and bumps.",
+        "collision": "A box from src/site-service/gate-dog.ts, tail not counted.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "13128 triangles, 1 draw call, 1064980 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/dog-868cea30.glb"
+    },
+    {
       "id": "model.crew.sam",
       "displayName": "Sam, health and safety",
       "category": "equipment",

@@ -72,3 +72,6 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - **A stall when somebody turns up:** a model nobody has seen yet goes to the graphics chip on its first picture (950 ms here). Draw it once while the job loads: `RiggerDown.warm`.
 - **Frame rate:** `ending.mjs OUT measure`. Filming and stills slow it down, so their numbers are not fair ones.
 - The front picture: ask for a "high quality 3D rendered character, FRONT VIEW, A-pose, NO outlines" with the drawing beside it. Without those words a drawing comes back as a drawing.
+
+## The guard dog
+`blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
