@@ -285,7 +285,7 @@ export class RiversideScene{
   return v;
  }
  private loop(){
-  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;this.time+=dt;this.advance(dt);this.draw(dt);
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);
  }
  /** Everybody's work, one step on. */
  private advance(dt:number){
@@ -302,7 +302,7 @@ export class RiversideScene{
   let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
   for(const v of this.vans.values())v.rig.update(dt);this.view(dt);this.renderer.render(this.world,this.camera);this.host.dataset.rendered='true';this.host.dataset.calls=String(this.renderer.info.render.calls);this.host.dataset.triangles=String(this.renderer.info.render.triangles);this.onFrame?.();
  }
- onFrame?:()=>void;
+ onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;
  destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();for(const v of this.vans.values())v.rig.dispose();for(const c of this.crews)c.dispose();this.plates.dispose();this.world.environment?.dispose();disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }
 export {groundAt,stageTasks};export type {Kit};

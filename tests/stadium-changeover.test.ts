@@ -26,7 +26,7 @@ test('wrong game moves cost score, assist optional, interrupted cover/build save
  expect(normalizeStadium({...s,stock:{...s.stock,N1:'outer'}})).toEqual(s);
  expect(normalizeStadium({...s,moves:[{id:'N1',to:'outer'}]})).toEqual(initialStadium());
  expect(normalizeStadium({...s,pitchCursor:3})).toEqual(initialStadium());
- while(availableMoves(s).length){const m=availableMoves(s)[0];s=moveStock(s,m.id,m.to);}s=nextStage(confirmStage(s));expect(s.history[0].score).toBe(89);
+ while(availableMoves(s).length){const m=availableMoves(s)[0];s=moveStock(s,m.id,m.to);}s=nextStage(confirmStage(s));/* one wrong move costs eight; letting the crew take one costs nothing */expect(s.history[0].score).toBe(92);
 });
 test('legacy stadium saves migrate at active and completed boundaries without losing completed grades',()=>{
  let s=initialStadium();for(let i=0;i<STADIUM_STAGES.length;i++){while(pitchAction(s)||availableMoves(s).length){const p=pitchAction(s);if(p){s=movePitch(s,p.id);}else{const m=availableMoves(s)[0];s=moveStock(s,m.id,m.to);}}

@@ -17,10 +17,15 @@ export function *all(...gs:Script[]):Script{let list=gs.filter(g=>!g.next().done
 type Walker={x:number;z:number;phase:number;dx:number;dz:number};
 /** How near its mark a walk has to end. */
 const AT_MARK=.3;
+/** Half the room a standing mate takes up. */
+const MATE=.2;
 export class CrewVerbs{
  private people=new PedestrianActors();private walkers=new Map<T.Object3D,Walker>();private dt=0;
  /** Hands full: elbows stay up while walking. */
  readonly carrying=new Set<Actor>();
+ /** Everybody the job wants kept apart: each is as solid as the kit to the others. */
+ readonly mates=new Set<Actor>();
+ private others(a:Actor):PedestrianSolid[]{if(!this.mates.has(a))return [];const p=a.root.position;return [...this.mates].flatMap((o,k)=>o===a||!o.root.visible||Math.abs(o.root.position.y-p.y)>1?[]:[{id:'mate-'+k,x:o.root.position.x,z:o.root.position.z,halfX:MATE,halfZ:MATE}]);}
  constructor(private solids:()=>PedestrianSolid[],private blocked:()=>void){}
  tick(dt:number){this.dt=dt;for(const [a,g] of this.strolls)if(g.next(dt).done)this.strolls.delete(a);}
  private strolls=new Map<Actor,Script>();
@@ -41,7 +46,7 @@ export class CrewVerbs{
  private *go(a:Actor,x:number,z:number,face:number|null,speed:number):Script{
   let stuck=0;const goal=V(x,0,z),r=a.root,full=this.carrying.has(a);
   while(true){const dt=yield,b=r.position.clone();
-   if(this.people.move(r,goal,this.solids(),dt*speed)&&Math.hypot(r.position.x-x,r.position.z-z)<AT_MARK){if(face===null)break;const d=Math.atan2(Math.sin(face-r.rotation.y),Math.cos(face-r.rotation.y));r.rotation.y+=clamp(d,-dt*5,dt*5);this.step(a,0,full?1:0,.9);if(Math.abs(d)<=.06)break;continue;}
+   if(this.people.move(r,goal,[...this.solids(),...this.others(a)],dt*speed)&&Math.hypot(r.position.x-x,r.position.z-z)<AT_MARK){if(face===null)break;const d=Math.atan2(Math.sin(face-r.rotation.y),Math.cos(face-r.rotation.y));r.rotation.y+=clamp(d,-dt*5,dt*5);this.step(a,0,full?1:0,.9);if(Math.abs(d)<=.06)break;continue;}
    const m=r.position.clone().sub(b),moved=m.x*m.x+m.z*m.z>1e-7;if(moved)r.rotation.y=spin(r.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*9));this.step(a,0,full?1:0,.9);
    stuck=moved?0:stuck+dt;if(stuck>4){stuck=-4;this.blocked();}
   }

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {LORRY,TMF} from '../src/barrier/steelshield-moves';
+import {BAYS,GROUND_X,LORRY,SITE,START,STILLAGE,TMF,WORKED,deliveryAt} from '../src/barrier/steelshield-moves';
 import {PARK,SteelDrive,type DriveKind} from '../src/barrier/steelshield-drive';
 const still={throttle:0,steer:0,lift:0},DT=1/40;
 /** Lets the optional assist work the player's own levers until the job is done. */
@@ -52,5 +52,13 @@ describe('SteelShield: the player drives the forklift that came on the lorry',()
   const d=new SteelDrive('unload');for(let i=0;i<200&&d.stage==='hung';i++)d.step({...still,lift:1},DT,[]);
   const p=d.view(),person=[{id:'person',x:p.x,z:p.z+3.2,hx:.24,hz:.24,y1:1.8}];let said='';for(let i=0;i<200;i++)said=d.step({...still,throttle:-1},DT,person).say??said;
   expect(d.view().z).toBeLessThan(p.z+1);expect(said).toContain('Crew in the way');
+ });
+ it('rides with the forks up a bit on every open run, the lorry machine and site machine alike',()=>{
+  // Rule 70. Clear of both stillages and the lorry, and moving at more than a walk.
+  const low:string[]=[],open=(x:number,z:number)=>x>GROUND_X+STILLAGE.hx+TMF.tip+TMF.reach+.6||z>BAYS[0].z+STILLAGE.hz+4;
+  for(const kind of ['unload','load'] as const){const d=new SteelDrive(kind);d.toggleAssist();let t=0,n=0;while(d.stage!=='done'&&t<240){d.step(still,DT,[]);t+=DT;const v=d.view(),p=d.motion.pose;if(Math.abs(p.speed)>.9&&!d.motion.carrying&&open(v.x,v.z)){n++;if(v.fork<.3)low.push(kind+' '+v.x.toFixed(1)+','+v.z.toFixed(1)+' '+v.fork.toFixed(2));}}expect(n).toBeGreaterThan(40);}
+  let last=deliveryAt(START),n=0;for(let t=START+DT;t<WORKED;t+=DT){const p=deliveryAt(t);for(const [m,was,i,tip] of [[p.tmf,last.tmf,0,TMF.tip+p.tmf.reach],[p.site,last.site,1,SITE.forkTip-SITE.axle]] as const)
+   if(!m.y&&p.stillages[i].on!=='forks'&&Math.abs(m.rolled-was.rolled)/DT>.9&&(m.x>GROUND_X+STILLAGE.hx+tip+.25||m.z>9)){n++;if(m.fork<.3)low.push('film '+i+' '+t.toFixed(1)+' '+m.fork.toFixed(2));}last=p;}
+  expect(n).toBeGreaterThan(40);expect([...new Set(low)].slice(0,8)).toEqual([]);
  });
 });

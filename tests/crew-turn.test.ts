@@ -1,5 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {CREW_STEP,CrewTurn,crewPad} from '../src/plant/crew-turn';
+import {LOGISTICS_JOBS,crewMove,crewNext,logisticsStep,newLogisticsState} from '../src/barrier/logistics-plan';
 beforeEach(()=>{const m=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>void m.set(k,v)});});
 const ran=(t:CrewTurn,seconds:number)=>{const steps:number[]=[];t.run(seconds,d=>{steps.push(d);});return {total:steps.reduce((a,b)=>a+b,0),most:Math.max(...steps)};};
 it('counts the speed only while the crew have it, and never in a longer step',()=>{
@@ -17,6 +18,10 @@ it('hands one move back before the next one starts, and carries on for the whole
  expect(t.press('assist')).toBe(true);expect(t.on).toBe(false);expect(t.press('horn')).toBeNull();
 });
 it('takes the old single button off the pad',()=>expect(crewPad()).not.toContain('data-pt="assist"'));
+it('takes every barrier carrier job from first to last with no mistake, one move at a time',()=>{
+ for(const job of LOGISTICS_JOBS){let s=newLogisticsState(job),moves=1,was=crewMove(s);for(let i=0;i<900&&s.phase!=='complete';i++){const a=crewNext(job,s);expect(a,job.id+' in '+s.phase).toBeTruthy();const r=logisticsStep(job,s,a!);expect(r.issue,job.id+' '+a!.type).toBeUndefined();s=r.state;if(crewMove(s)!==was){was=crewMove(s);moves++;}}
+  expect(s.phase,job.id).toBe('complete');expect(s.mistakes).toBe(0);/* carry and fix each piece, and the same coming down */expect(moves).toBeGreaterThanOrEqual(job.slots.length*4);}
+});
 it('goes round 1, 2, 3 and 4 times, and still never takes a longer step',()=>{
  const t=new CrewTurn();for(let i=0;i<3;i++)t.press('crew-speed');t.press('crew-whole');const four=ran(t,.3);expect(four.total).toBeCloseTo(1.2,6);expect(four.most).toBeLessThanOrEqual(CREW_STEP);
  t.press('crew-speed');expect(ran(t,.3).total).toBeCloseTo(.3,6);
