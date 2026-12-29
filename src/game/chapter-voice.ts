@@ -89,11 +89,11 @@ export class ChapterVoice {
 
   /** An incidental reaction uses the same non-intercepting subtitle and speech
    * bus, but never interrupts or queues behind a chapter instruction. */
-  react(events: readonly string[]): ReturnType<AudioEngine['requestVoice']> {
+  react(events: readonly string[], options?: Parameters<AudioEngine['requestVoice']>[1]): ReturnType<AudioEngine['requestVoice']> {
     if (!this.live || this.timer !== null || this.owned) return null;
     try {
       if (this.audio.getVoiceState().busy) return null;
-      const delivery = this.audio.requestVoice(events);
+      const delivery = options ? this.audio.requestVoice(events, options) : this.audio.requestVoice(events);
       if (!delivery) return null;
       this.owned = { event: delivery.event, serial: this.audio.getVoiceState().deliveries };
       this.updateSubtitle();

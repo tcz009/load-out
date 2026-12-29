@@ -16,9 +16,9 @@ export function nextBeat(now: EndBeat, wait: number, talking: boolean): EndBeat 
 }
 
 /** What a crew line needs: somewhere to say it (a job passes its own captions on) and a look at who has the floor. */
-export interface Floor { say(line: string): boolean; state(): ReturnType<AudioEngine['getVoiceState']>; hush(): void }
-export const floorOf = (audio: Pick<AudioEngine, 'getVoiceState' | 'stopVoice'>, voice: { react(events: readonly string[]): unknown }): Floor =>
-  ({ say: (line) => !!voice.react([line]), state: () => audio.getVoiceState(), hush: () => audio.stopVoice() });
+export interface Floor { say(line: string): boolean; state(): ReturnType<AudioEngine['getVoiceState']>; hush(): void; /** How loud the crew voice is just now, 0 to 1, to move a plain figure's mouth by. */ loud?(): number }
+export const floorOf = (audio: Pick<AudioEngine, 'getVoiceState' | 'stopVoice' | 'getCrewPlaybackState'>, voice: { react(events: readonly string[], options: { ending: true }): unknown }): Floor =>
+  ({ say: (line) => !!voice.react([line], { ending: true }), state: () => audio.getVoiceState(), hush: () => audio.stopVoice(), loud: () => audio.getCrewPlaybackState()?.amplitude ?? 0 });
 
 /** One recorded line of the crew's, said in the first gap Jim leaves. If there is no gap it is not said at all. */
 export class EndLine {
@@ -31,7 +31,8 @@ export class EndLine {
     return this.taken;
   }
   /** Somebody else has the floor, so it is worth waiting. */
-  get held(): boolean { return !this.taken && this.floor.state().busy; }
+  get held(): boolean { const v = this.floor.state(); return !this.taken && (v.busy || v.active); }
   get on(): boolean { if (!this.taken) return false; const v = this.floor.state(); return v.active && v.currentEvent === this.id; }
+  get loud(): number { return this.on ? this.floor.loud?.() ?? 0 : 0; }
   stop(): void { if (this.on) this.floor.hush(); }
 }

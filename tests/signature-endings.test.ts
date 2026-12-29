@@ -44,7 +44,7 @@ describe('somebody turning up at the end of a job',()=>{
 describe('Maya calls the show in the pit job',()=>{
  let maya:CrewTemplate;beforeAll(async()=>{maya=readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL('../public/'+CREW_SKINS.maya,import.meta.url))),''));});
  const way=callerWay(),SET_OFF=.6;
- it('has said her line and shown her thumb before the front rows are in, so the show can be ended as soon as before',()=>{
+ it('has said the line and shown the thumb before the front rows are in, so the show can be ended as soon as before',()=>{
   const said=CREW_VOICE_LINES['maya-start'].seconds!,f=floor(3.4,said),p=turnUp(f,{way});p.who.start();p.until('thumbs up');expect(SET_OFF+f.t+1.9).toBeLessThan(CROWD_IN);expect(CALL_FROM).toBeLessThan(SET_OFF+way.seconds);p.crew.dispose();
  });
  it('walks clear of everything that stands there and of everybody coming in or going home',()=>{expect(STAGE_KIT.filter(k=>k[0]==='festival-deck-2x1'&&k[3]>0)).toHaveLength(2);
@@ -52,7 +52,7 @@ describe('Maya calls the show in the pit job',()=>{
   for(const enter of [true,false])for(let t=0;t<(enter?CROWD_IN:CROWD_OUT);t+=.05){const q=enter?way.at(Math.max(0,t-SET_OFF)):end;clear(q,'at '+t.toFixed(2));
    for(let row=0;row<3;row++)for(let k=0;k<7;k++){const {s}=crowdArc(row,k,t,enter);if(s<=0)continue;const g=crowdPath(row,s);expect(Math.hypot(g.x-q.x,g.z-q.z)).toBeGreaterThan(.7);}}
  });
- it('keeps her boots where she plants them, never whips round, and holds a real fist with the thumb up',()=>{
+ it('keeps both boots where they are planted, never whips round, and holds a real fist with the thumb up',()=>{
   const crew=makeMojoCrew('crew',1),a=crew.actors[0],skin=new CrewSkin(a,maya),in_=skin as unknown as {phase:number;feet:Record<string,{down:boolean}>;targets:Record<string,{at:T.Vector3}>},f=floor(0,1),who=new CrewTurnsUp(a,way,{floor:f,line:'maya-start',reducedMotion:false,skin:()=>skin});
   const last:Record<string,T.Vector3|null>={L:null,R:null};let slide=0,planted=0,turn=0,yaw=NaN;who.start();
   for(let i=0;i<60*12&&who.stage!=='thumbs up';i++){f.t+=DT;who.update(DT);skin.update(DT);if(yaw===yaw)turn=Math.max(turn,Math.abs(a.root.rotation.y-yaw)/DT);yaw=a.root.rotation.y;

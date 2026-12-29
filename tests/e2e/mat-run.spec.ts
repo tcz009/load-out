@@ -22,3 +22,9 @@ for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('Flooring Crew:
   const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-head button,.pt-step,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));
   for(const a of boxes){expect(a.x,a.n).toBeGreaterThanOrEqual(-1);expect(a.r,a.n).toBeLessThanOrEqual(w+1);expect(a.b,a.n).toBeLessThanOrEqual(h+1);for(const b of boxes)if(a!==b)expect(a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1,a.n+' over '+b.n).toBe(false);}}
 });
+// The first vehicle and its driver, through the crew button: it comes, and a player who has seen it is not kept waiting.
+test('Flooring Crew: the first vehicle turns up at the end, and Skip goes straight to the points',async({page},info)=>{
+ test.setTimeout(SLOW?1500000:660000);await page.emulateMedia({reducedMotion:'no-preference'});await boot(page);await openWorkshopJob(page,'open-flooring-crew');const s=page.locator('.mat-run'),skip=page.locator('.end-skip');await expect(s).toHaveAttribute('data-rendered','true',READY);
+ await s.locator('[data-sl=start]').click();await s.locator('.pt-crew [data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-ending',/coming|stopped|talking/,{timeout:SLOW?1400000:600000});await expect(skip).toBeVisible();await expect(s.locator('.sl-stars')).toBeHidden();await page.screenshot({path:info.outputPath('mats-first-vehicle.png')});
+ await skip.click();await expect(s.locator('.sl-stars')).toBeVisible();await expect(skip).toBeHidden();await expect(s).toHaveAttribute('data-ending','staying');
+});
