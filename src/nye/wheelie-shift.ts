@@ -222,8 +222,9 @@ export class WheelieShift{
   const byHand=yield* this.push(a,id,[[unitX(k),-13.9],[x,-15.2],[x,foot+.55]],PI,2.8,'TRUCK '+(t+1),up);yield* this.roll(a,id,[[x,z]],2.3);yield* this.swing(a,id,PI);yield* this.drop(a,id);this.put(q,{x,y:TRUCK.deck,z,yaw:PI});this.land(id,byHand);
   yield* this.step1(a,[[x,foot+.2]],null,2.7);if(this.rampOf.get(col)===a)this.rampOf.delete(col);yield* this.step1(a,[[truckX(t)+(p%2?1.6:-1.6),foot+.75]],null,2.7);
  }
- /** Somebody else's light is going by at the bottom of this ramp. */
- private crossing(id:number,x:number){return [...this.held.keys()].some(o=>{const q=this.kit[o].position;return o!==id&&q.y<.03&&q.z>-17&&q.z<-14.8&&Math.abs(q.x-x)<1.6;});}
+ /** Somebody else's light is going by at the bottom of this ramp, or will on its way to its lane.
+  * One already told to come down counts, so the second waits up in its truck. */
+ private crossing(id:number,x:number){return [...this.held].some(([o,h])=>{const q=this.kit[o].position,coming=[...this.rampOf].some(([w,who])=>who===h.actor&&w[0]==='m');if(o===id||q.z>-14||!coming&&(q.y>.03||q.z<-17.2))return false;const to=unitX(laneOf(o));return q.z<-14.8&&Math.abs(q.x-x)<1.6||x>Math.min(q.x,to)-.9&&x<Math.max(q.x,to)+.9;});}
  /** Away out of the lanes, and on past the lane at `x`. */
  private past(id:number,x:number){const v=variantOf(this.state),q=this.kit[id].position,to=truckSpot(truckOf(id,v),bed(id,v))[0];return this.lined(id)||this.held.has(id)&&q.z<-14.1&&(q.x-x)*Math.sign(to-q.x)>1.15;}
  /** Waiting at the bottom of its ramp, in the way of one going from lane `a` to ramp side `b`. */
@@ -246,7 +247,7 @@ export class WheelieShift{
  }
  /** The next one on to a truck, or -1. `early`: while the last ones are still coming out, the crew make a start. */
  private toPack(early:boolean):number{
-  const s=this.state,v=variantOf(s),free=(id:number)=>s.stock[id]==='returned'&&!this.packing.has(id)&&!this.stowed(id),mine=(id:number)=>!early&&truckIds(truckOf(id,v),v).indexOf(id)===3;
+  const s=this.state,v=variantOf(s),free=(id:number)=>s.stock[id]==='returned'&&!this.packing.has(id)&&!this.stowed(id),mine=(id:number)=>!early&&yours(s,id);
   const ready=(id:number)=>this.wagons[truckOf(id,v)].ramp>.98&&(id<LANES||this.left(id-LANES))&&!this.down(id)&&!this.held.has(id);
   // Each truck in one lane: two trucks at a time. Otherwise strictly in turn.
   if(v==='split-loads')return truckOrder(s).filter(t=>truckIds(t,v).some(i=>!this.stowed(i))).slice(0,2).map(t=>truckIds(t,v).find(i=>!this.stowed(i)&&!this.packing.has(i)&&!mine(i))??-1).filter(i=>i>=0&&free(i)&&ready(i)).sort((a,b)=>groupOf(a)-groupOf(b))[0]??-1;

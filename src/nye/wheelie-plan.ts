@@ -54,7 +54,9 @@ export const packOrder=(s:NyeState):number[]=>truckOrder(s).flatMap(t=>truckIds(
 /** The lane, and the bay beyond it, that is the player's. */
 export const yourLane=(s:NyeState)=>variantOf(s)==='split-loads'?0:3;
 /** One off each truck and one back on, and every light in your own lane. */
-export const yours=(s:NyeState,id:number)=>s.phase==='unload'||s.phase==='pack'?truckIds(truckOf(id,variantOf(s)),variantOf(s)).indexOf(id)===3:laneOf(id)===yourLane(s);
+/** One in four off and on the trucks: straight into it at the start, a breather before the packing. */
+const SHARE={unload:1,pack:3} as const;
+export const yours=(s:NyeState,id:number)=>s.phase==='unload'||s.phase==='pack'?truckIds(truckOf(id,variantOf(s)),variantOf(s)).indexOf(id)%4===SHARE[s.phase]:laneOf(id)===yourLane(s);
 export type Spot={x:number;y:number;z:number;yaw:number};
 /** Where a light rests: `place` is what the saved job says about it. */
 export function restAt(s:NyeState,id:number,place:Place=s.stock[id]):Spot{

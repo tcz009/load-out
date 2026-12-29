@@ -99,7 +99,9 @@ export class NyeScene{
   if(h&&h.kind!=='signal'){this.follow(h,k);return;}
   const p=s.me.root.position,phase=s.state.phase;
   if(phase==='show'||phase==='ready'&&!h){const a=this.look;this.aim(V(Math.sin(a)*9+3,3.2,-7.5),V(0,3.2,7.5),k,tall?66:52);return;}
-  if(phase==='dispatch'||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-9.4),V(p.x-1.2,1.1,-19),k,tall?58:46);return;}
+  if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-9.4),V(p.x-1.2,1.1,-19),k,tall?58:46);return;}
+  // Waiting your turn at the trucks: all four, and who is on them.
+  if((phase==='unload'||phase==='pack')&&p.z<-6&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,-7.6+(1-Math.cos(a))*3),V(p.x*.1,.7,-18.6),k*.6,tall?66:52);return;}
   // The crew have it: over your own person's shoulder, a bit higher and further back.
   const yaw=(p.z<-9&&(phase==='unload'||phase==='pack')?PI:0)+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw));this.aim(V(clamp(p.x,-7,7),tall?5.6:4.6,p.z).addScaledVector(f,-7.4),V(clamp(p.x,-7,7),.8,p.z).addScaledVector(f,1.6),k*.6,tall?58:48);
  }
