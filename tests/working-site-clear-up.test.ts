@@ -55,6 +55,17 @@ const speedOf=(s:Inside)=>Math.max(Math.abs(s.speed),s.helperSpeed);
 /** The times of the single-file version this replaced, from this same harness. */
 const BEFORE={clearToStacked:226.7,afterShow:736.9};
 describe('Main Stage clear-up',()=>{
+ it('cuts from the map to the DJ while the DJ is talking, then goes back to the map',async()=>{
+  const s=await open(showRunning());const inner=s as unknown as {overview:boolean;mapCamera:unknown;camera:T.Camera;renderer:{render(scene:unknown,camera:unknown):void}};
+  let shown:unknown;inner.renderer.render=(_,c)=>{shown=c;};inner.overview=true;let talking=false;
+  const was=audio.getCrewPlaybackState;audio.getCrewPlaybackState=()=>(talking?{speaker:'dj'}:null) as null;
+  try{
+   const run=(seconds:number)=>{for(let t=0;t<seconds;t+=STEP)s.update(STEP,STEP);};
+   run(1);expect(shown).toBe(inner.mapCamera);
+   talking=true;run(.2);expect(shown).toBe(inner.camera);expect(inner.camera.position.z).toBeLessThan(-17);
+   talking=false;run(1.2);expect(shown).toBe(inner.mapCamera);
+  }finally{audio.getCrewPlaybackState=was;s.destroy();}
+ });
  it('clears the ped line with five people, early and safely, and sends the forklifts out as the roads open',async()=>{
   const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};
   const s=await open(start);s.auto=true;
