@@ -1,12 +1,11 @@
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {articulateF25Controls,visualLever,type GameLever} from '../src/plant/f25-cab-controls';
 import {F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DriverArm} from '../src/plant/driver-arm';
 import {DRIVER_ARM} from '../src/plant/driver-arm-data';
-import {handFrame} from '../src/render/jim-arm';
 import {ManualForklift} from '../src/plant/manual-forklift';
 import type {ForkInput,ForkPose,Lie} from '../src/plant/forklift-motion';
 const source='public/assets/models/forklifts/counterbalance.glb';
@@ -24,17 +23,29 @@ describe('F25 existing model game-only hand controls',()=>{
   for(const key of ['lift','tilt','shift'] as GameLever[])for(const sign of [-1,1]){const moved=run({steer:.3,speed:.4},{...neutral,[key]:sign});expect(moved.selected).toBe(key);expect(moved.active).toBe(key);expect(moved.levers[key]).toBeCloseTo(sign*.2,2);expect(moved.leftGripError).toBeLessThan(.002);expect(moved.rightGripError).toBeLessThan(.003);expect(moved.armLengths.every(([a,b])=>Math.abs(a-.29)<.008&&Math.abs(b-.215)<.008),JSON.stringify(moved)).toBe(true);}
   const returning=run({steer:0,speed:0},neutral,4);expect(returning.reach).toBeGreaterThan(0);expect(returning.reach).toBeLessThan(1);const rest=run({steer:0,speed:0},neutral);expect(rest.reach).toBe(0);expect(rest.selected).toBeNull();expect(rest.rightGripError).toBeLessThan(.001);expect(rest.levers).toEqual({lift:0,tilt:0,shift:0});operator.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(operator.root);expect(box.min.y).toBeGreaterThanOrEqual(.76);expect(box.max.y).toBeLessThan(2.27);expect(box.min.x).toBeGreaterThan(-.45);expect(box.max.x).toBeLessThan(.45);operator.setFirstPerson(true);expect(operator.snapshot()).toMatchObject({headVisible:false,bodyVisible:false,legsVisible:false});expect(operator.root.visible).toBe(true);operator.setFirstPerson(false);expect(operator.snapshot()).toMatchObject({headVisible:true,bodyVisible:true,legsVisible:true});operator.dispose();
  });
- it('each fist closes on what it holds, the watch is on the left only and neither arm is inside out',()=>{
-  for(const side of [1,-1] as const){const arm=new DriverArm(side,0x34414b),g=arm.mesh.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),index=g.getIndex()!,count=Math.min(index.count,g.drawRange.count),v=(i:number)=>new T.Vector3().fromBufferAttribute(p,i);let same=0;
-   for(let t=0;t<count;t+=3){const [a,b,c]=[0,1,2].map(k=>index.getX(t+k)),face=v(b).sub(v(a)).cross(v(c).sub(v(a)));if(face.dot(new T.Vector3().fromBufferAttribute(n,a))>=0)same++;}expect(same/(count/3)).toBeGreaterThan(.95);expect(count).toBe((side===1?DRIVER_ARM.indices:DRIVER_ARM.sleeve)*4);
-   const grip=new T.Vector3(side*.15,1.47,.2);arm.pose(new T.Vector3(side*.19,1.6,-.15),grip,handFrame(new T.Vector3(0,0,1),new T.Vector3(-.6*side,-.8,0)),new T.Vector3(side*.45,-1,-.16));arm.mesh.updateMatrixWorld(true);let near=9;const q=new T.Vector3();for(let i=0;i<p.count;i++)near=Math.min(near,arm.mesh.applyBoneTransform(i,q.fromBufferAttribute(p,i)).distanceTo(grip));expect(near,'skin round the grip, not through it').toBeLessThan(.03);expect(near).toBeGreaterThan(.002);arm.dispose();}
+ it('the watch is on the left only and neither arm is inside out, on the wheel or on a knob',()=>{
+  for(const side of [1,-1] as const){const arm=new DriverArm(side,0x34414b),g=arm.mesh.geometry,index=g.getIndex()!,count=Math.min(index.count,g.drawRange.count);expect(count).toBe(side===1?DRIVER_ARM.indices:DRIVER_ARM.cloth);expect(count/3).toBeLessThan(6500);
+   for(const knob of [0,1]){const v=(name:'position'|'normal',i:number)=>new T.Vector3().fromBufferAttribute(g.getAttribute(name),i).addScaledVector(new T.Vector3().fromBufferAttribute(g.morphAttributes[name]![0],i),knob);let same=0;
+    for(let t=0;t<count;t+=3){const [a,b,c]=[0,1,2].map(k=>index.getX(t+k)),face=v('position',b).sub(v('position',a)).cross(v('position',c).sub(v('position',a)));if(face.dot(v('normal',a))>=0)same++;}expect(same/(count/3)).toBeGreaterThan(.95);}arm.dispose();}
+ });
+ it('no finger goes into the rim or a knob, every finger rests on what it holds, and the wrists stay nearly straight',async()=>{
+  const {controls}=await rig(),operator=new F25SeatedOperator(controls),p=new T.Vector3(),deg=T.MathUtils.radToDeg,seen:string[]=[];
+  for(const seat of [true,false])for(const [steer,key] of [[0],[-1],[-.5],[.5],[1],[0,'lift'],[0,'tilt'],[0,'shift']] as [number,GameLever?][])for(const sign of key?[-1,1]:[1]){
+   operator.setFirstPerson(seat);for(let i=0;i<200;i++){controls.sync({steer},{...neutral,...(key?{[key]:sign}:{})},1/60);operator.sync({steer,speed:0},1/60);}operator.root.updateMatrixWorld(true);const s=operator.snapshot();
+   for(const side of [1,-1] as const){const mesh=operator.root.getObjectByName('F25_operator_arm_'+(side===1?'left':'right')) as T.SkinnedMesh,onKnob=side===-1&&key,bend=deg(s.wristBends[side===1?1:0]),up=onKnob?controls.leverUp(key):null,mid=onKnob?controls.leverGrip(key):controls.wheel.position;let deep=9,touching=0;
+    for(let i=0;i<DRIVER_ARM.hand;i++){mesh.getVertexPosition(i,p);p.sub(mid);let gap:number;
+     if(up){const h=p.dot(up),out=Math.sqrt(Math.max(0,p.lengthSq()-h*h))-.035;gap=Math.max(out,h-.024,-.044-h);}else gap=Math.hypot(Math.hypot(p.x,p.z)-.1655,p.y-.022)-.0145;
+     deep=Math.min(deep,gap);if(gap<.0025)touching++;}
+    const what=(seat?'seat ':'outside ')+steer+' '+(key??'')+sign+(side===1?' left':' right');seen.push(what+': bend '+bend.toFixed(0)+' deepest '+(deep*1000).toFixed(1)+' mm, touching '+touching);
+    expect(bend,what).toBeLessThan(35);expect(deep,what+' inside what is held').toBeGreaterThan(-.0025);expect(touching,what).toBeGreaterThan(60);}}
+  if(process.env.HANDS)writeFileSync(process.env.HANDS,seen.join('\n'));operator.dispose();
  });
  it('from the seat every lever is within reach and no sleeve comes between the eyes and the hand',async()=>{
   const {controls}=await rig(),operator=new F25SeatedOperator(controls),eye=new T.Vector3(0,1.86,-.24),ray=new T.Raycaster();operator.setFirstPerson(true);
   for(const key of ['lift','tilt','shift'] as GameLever[])for(const sign of [-1,1]){for(let i=0;i<180;i++){controls.sync({steer:0},{...neutral,[key]:sign},1/60);operator.sync({steer:0,speed:0},1/60);}
    const q=operator.snapshot(),hand=new T.Vector3().fromArray(q.rightHand);expect(q.rightGripError).toBeLessThan(.003);expect(q.armLengths.every(([a,b])=>Math.abs(a-.29)<.008&&Math.abs(b-.215)<.008)).toBe(true);
    operator.root.updateMatrixWorld(true);const mesh=operator.root.getObjectByName('F25_operator_arm_right') as T.SkinnedMesh;mesh.computeBoundingSphere();mesh.computeBoundingBox();
-   ray.set(eye,hand.clone().sub(eye).normalize());const seen=ray.intersectObject(mesh,false)[0];expect(seen,key).toBeTruthy();expect(seen.faceIndex!*3,key+': skin is seen there, not cloth').toBeLessThan(DRIVER_ARM.skin*4);expect(seen.point.distanceTo(hand),key+' hand is what is seen').toBeLessThan(.17);}
+   ray.set(eye,hand.clone().sub(eye).normalize());const seen=ray.intersectObject(mesh,false)[0];expect(seen,key).toBeTruthy();expect(seen.faceIndex!*3,key+': skin is seen there, not cloth').toBeLessThan(DRIVER_ARM.skin);expect(seen.point.distanceTo(hand),key+' hand is what is seen').toBeLessThan(.17);}
   operator.dispose();
  });
  it('leans round a tall load with both hands still on the wheel, no arm stretched, and the head clear of the cab posts',async()=>{

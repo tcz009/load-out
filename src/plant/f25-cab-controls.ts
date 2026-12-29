@@ -9,6 +9,9 @@ const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
 const kinds=['wheel',...order] as const;
 type Part=typeof kinds[number];
 /** Middle of the rim, where the hands close. */const RIM=.1655;
+/** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=1,WITH_WHEEL=.5;
+/** Where a hand is on a flat wheel of that size turned by `turn`, from its middle, and which way the rim runs on past the thumb. */
+export function handOnWheel(side:-1|1,turn:number,radius:number){const a=TEN_TO_TWO-side*turn*WITH_WHEEL;return {at:new T.Vector3(side*Math.cos(a)*radius,0,Math.sin(a)*radius),along:new T.Vector3(-side*Math.sin(a),0,Math.cos(a))};}
 const wheelCentre=new T.Vector3(0,1.45,.27);
 const pivotFor=(kind:Part)=>kind==='wheel'?wheelCentre.clone():new T.Vector3(-.32,.825,zByLever[kind]);
 function contains(kind:Part,material:string,x:number,y:number,z:number){
@@ -50,10 +53,11 @@ export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
  }p.mesh.geometry=remaining;source.dispose();}
  for(const k of kinds)body.add(groups[k]);
  // The source wheel is a solid 20-sided disc. A round rim takes its place, the
- // same size across, with three spokes and a cap so its turning can be seen.
+ // same size across, with three spokes and a cap so its turning can be seen. The spokes run
+ // level and to the driver, clear of both hands however far it is turned.
  for(const m of [...groups.wheel.children] as T.Mesh[]){groups.wheel.remove(m);m.geometry.dispose();}
  const trim=new T.MeshStandardMaterial({color:0x3a3f44,roughness:.62}),rim=new T.Mesh(new T.TorusGeometry(RIM,.0145,10,44).rotateX(Math.PI/2),trim);rim.name='F25_wheel_rim';rim.position.y=.022;rim.castShadow=true;groups.wheel.add(rim);
- for(let i=0;i<3;i++){const a=2*Math.PI*i/3,m=new T.Mesh(new T.BoxGeometry(.026,.012,RIM),trim);m.position.set(Math.sin(a)*RIM/2,.014,Math.cos(a)*RIM/2);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
+ for(let i=0;i<3;i++){const a=Math.PI*(i+1)/2,m=new T.Mesh(new T.BoxGeometry(.026,.012,RIM),trim);m.position.set(Math.sin(a)*RIM/2,.014,Math.cos(a)*RIM/2);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
  const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,10),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
  return new F25CabControls(groups,moved);
 }
@@ -71,7 +75,10 @@ export class F25CabControls{
   this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
   for(const k of order){const value=k===this.active?(input[k]??0):0,target=T.MathUtils.clamp(value,-1,1)*.20,j=this.joints[k];j.rotation.x=T.MathUtils.lerp(j.rotation.x,target,a);if(Math.abs(j.rotation.x-target)<.0005)j.rotation.x=target;}
  }
- wheelGrip(side:-1|1){return new T.Vector3(side*.15,.022,-.07).applyQuaternion(this.wheel.quaternion).add(this.wheel.position);}
+ wheelGrip(side:-1|1){const p=handOnWheel(side,this.wheel.rotation.y,RIM).at;p.y=.022;return p.add(this.wheel.position);}
+ rimAlong(side:-1|1){return handOnWheel(side,this.wheel.rotation.y,RIM).along;}
+ wheelUp(){return new T.Vector3(0,1,0);}
+ /** Up out of the top of a lever's knob. */leverUp(k:GameLever){return new T.Vector3(0,1,0).applyQuaternion(this.joints[k].quaternion);}
  leverGrip(k:GameLever){const j=this.joints[k];return new T.Vector3(0,.405,0).applyQuaternion(j.quaternion).add(j.position);}
  snapshot(){return {wheel:this.wheel.rotation.y,levers:{lift:this.joints.lift.rotation.x,tilt:this.joints.tilt.rotation.x,shift:this.joints.shift.rotation.x},active:this.active,movedTriangles:this.movedTriangles};}
 }
