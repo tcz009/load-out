@@ -63,7 +63,7 @@ export function insideYard(eye:T.Vector3,target:T.Vector3,tall:readonly Solid[]=
  // Close in, it looks at the machine rather than the ground ahead of it.
  target.lerp(new T.Vector3(body[0].x,.9,body[0].z),near);
 }
-/** Seconds before she sets off, and how long her thumb is seen before the stage is. */
+/** Seconds before Maya sets off, and how long the thumb is seen before the stage is. */
 const CALL_SET_OFF=.6,THUMB_SHOT=1.9;
 /** The nearest to the gate a section is turned, with a person each side of it. */
 const TURN_X=-5.4;
@@ -116,7 +116,7 @@ export class PitTeamShift{
  private hemi=new T.HemisphereLight(0xdce9f7,0x9a957f,2);private sun=new T.DirectionalLight(0xfff1d9,2.5);private venueSet:T.Group;private trees:ReturnType<typeof woodland>;private extras:T.Group[]=[];private merged:T.BufferGeometry[]=[];private owned:T.Object3D[]=[];
  private motion=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);private stillage:StillagePose={...ON_LIFT};private stillageArt=new T.Group();private dolly=kit('pit-dolly-empty');private stock:T.Group[]=[];
  private panels=new Map<string,T.Group>();private pins=new Map<string,T.Group>();private fold=buildMojoFoldMotion(true);/** The same hinged section, shut: what the pair carry is what they open. */private load=buildMojoFoldMotion(true);private carried=this.load.root;private tin=kit('stage-hardware-tin');private tinOwn=tidyTin(this.tin);
- private crew=makeMojoCrew();private driver=makeMojoCrew('steward',1);private band=makeMojoCrew('performer',2);private people=new PedestrianActors();private audience=new PitAudience();private caller=makeMojoCrew('crew',1);private cast:CrewCast;private call:CrewTurnsUp|null=null;private readonly reduced:boolean;private readonly skipper:SkipEnding;
+ private crew=makeMojoCrew();private driver=makeMojoCrew('steward',1);private band=makeMojoCrew('performer',2);private people=new PedestrianActors();private audience=new PitAudience();private caller=makeMojoCrew('crew',1);private cast:CrewCast;private call:CrewTurnsUp|null=null;private mayaAsked=false;private readonly reduced:boolean;private readonly skipper:SkipEnding;
  private gates:T.Group[]=[];private gateOpen=1;private beams:T.Mesh[]=[];private spots:T.SpotLight[]=[];private marker=new T.Group();private evening=0;private dt=0;private gait=new CrewWalk();private handsFull=false;private tool=new T.Group();private truckMoving=false;private byKey=false;private soundOpen=false;private heardPickup=false;
  private leg:Leg|null=null;private truckHere=false;private truckReady=false;private truckScripted=false;private driving=false;private released=false;
  private scripts:Script[]=[];private busy=false;private assist:ForkliftAssist|null=null;private assistPart='';private assistOn=false;
@@ -152,7 +152,6 @@ export class PitTeamShift{
   for(const a of [...this.crew.actors,...this.driver.actors,...this.band.actors,...this.caller.actors])this.scene.add(a.root);
   // Maya calls the show. Without the model the plain figure does it.
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;this.caller.actors[0].root.visible=false;this.cast=new CrewCast(audio);this.skipper=new SkipEnding(this.root,()=>this.call?.skip());
-  void loadCrewSkin('maya').then(m=>{if(!m||this.dead)return;this.cast.add('maya',this.caller.actors[0],m);void this.renderer.compileAsync(this.scene,this.camera);});
   let meshes=0;this.scene.traverse(o=>{if(o instanceof T.Mesh)meshes++;});this.root.dataset.venueArt=String(meshes);
   // Shown only once it is complete, so a missing model never leaves a blank page.
   host.append(this.root);this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,this.abort.signal,{driving:()=>this.driving,manual:()=>this.manual(),press:(k,v,byKey)=>{this.byKey=byKey;this.press(k,v);},escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>this.keep()});this.controls.resetLook();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
@@ -226,7 +225,13 @@ export class PitTeamShift{
  private say(text:string,seconds=3.2){this.note=text;this.noteTime=seconds;}
  private count(){return this.job.slots.length-this.state.placed.length;}
  /** Places everything exactly where the saved phase says it is. */
+ /** Maya's model, fetched while there is still a show to come and never for the load-out after it. */
+ private sendForMaya(){
+  if(this.mayaAsked||this.state.handover&&this.state.phase!=='show')return;this.mayaAsked=true;
+  void loadCrewSkin('maya').then(m=>{if(!m||this.dead)return;this.cast.add('maya',this.caller.actors[0],m);void this.renderer.compileAsync(this.scene,this.camera);});
+ }
  private enter(){
+  this.sendForMaya();
   const s=this.state,p=s.phase;this.leg=LEG_FOR_PHASE[p]??null;this.closing=false;this.released=false;this.assist=null;this.assistOn=false;this.controls.resetLook();this.shot=null;
   this.voice.enter(p,JIM[p]??null);
   const first=this.time===0;let back=false;if(!first)clearPlace(this.job.id);
@@ -454,10 +459,10 @@ export class PitTeamShift{
   this.shot=()=>this.time-from<CALL_FROM?AUDIENCE_SIDE():this.called?this.orbit(V(1.4,1.35,-2.4),9.2):this.callShot();
   this.audience.enter();yield* this.all(this.wait(CROWD_IN),this.lightsUp(),this.bandWalk(true));void this.audio.playYard('venue.nye_crowd_cheer',{volume:.75});
  }
- /** She has given the word and had her moment, or the player has skipped it. */
+ /** Maya has given the word and had a moment, or the player has skipped it. */
  private get called(){const c=this.call;return !c||c.over||c.stage==='thumbs up'&&c.wait>THUMB_SHOT;}
  private *lightsUp():Script{const call=this.call!;let t=0;while(t<CALL_SET_OFF&&!call.over)t+=yield;call.start();while(call.stage!=='thumbs up'&&!call.over)yield;yield* this.tween(call.over?1:2.4,u=>{this.evening=u;});}
- /** From the desk, waiting for her: she walks up into the picture. */
+ /** From the desk, waiting: Maya walks up into the picture. */
  private callShot(){const m=CALL_WAY.at(-1)!,tall=this.camera.aspect<1;return {eye:V(m.x-.72,1.6,m.z-(tall?2.55:1.95)),target:V(m.x+(tall?.05:.16),tall?1.36:1.44,m.z),fov:tall?37:42};}
  private *endShow():Script{
   this.closing=true;void this.audio.playYard('venue.nye_crowd_cheer',{volume:.7});yield* this.wait(1.6);this.audio.setMusicCue('loading');
@@ -632,7 +637,7 @@ export class PitTeamShift{
   const show=this.publicOpen,e=this.evening;this.sun.intensity=lerp(2.5,.5,e);this.hemi.intensity=lerp(2,.75,e);this.beams.forEach((b,i)=>{b.visible=e>.05;b.rotation.set(.32+.18*Math.sin(this.time*.9+i),0,.3*Math.sin(this.time*.7+i*1.4));(b.material as T.Material).opacity=.5*e;});this.spots.forEach(l=>l.intensity=60*e);
   if(!show){this.audience.clear();if(this.call){this.call.dispose();this.call=null;this.caller.actors[0].root.visible=false;}}else this.audience.update(total,this.time);this.jam=clamp(this.jam+(this.playing?1:-1)*total*1.6,0,1);
   if(!show)for(const a of this.band.actors)a.root.visible=false;else if(this.playing)this.band.actors.forEach((a,i)=>{const n=1-i,j=this.jam;a.root.rotation.y=j*((n?-.2:.2)+.12*Math.sin(this.time*1.3+n));a.pose(this.time*4+n,false,j*(.12+.12*Math.sin(this.time*5+n)),.75*j,1.12+.08*Math.sin(this.time*5));});
-  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');this.cast.update(total,this.camera,this.renderer.domElement.height);this.skipper.shown=!!this.call&&!this.called;this.root.dataset.ending=this.call?.stage??'';
+  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');if(this.call)this.cast.update(total,this.camera,this.renderer.domElement.height);this.skipper.shown=!!this.call&&!this.called;this.root.dataset.ending=this.call?.stage??'';
   const [text,at]=this.guide();this.marker.visible=!!at&&this.viewMode!=='cab';if(at)this.marker.position.copy(at).add(V(0,.45+.09*Math.sin(this.time*3.4),0));
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
