@@ -184,6 +184,11 @@ if 'collar' in C: # bare neck goes on the head's picture right down to the colla
     for f in low.data.polygons:
         if f.material_index == 0 and f.center.z > q['z'] and abs(f.center.x) < q['x'] and f.center.y < (.064 if f.center.z > .485 and abs(f.center.x) < .08 else .045 if abs(f.center.x) < .06 else .01 if abs(f.center.x) < .067 or f.center.z > .485 else -9) and (bare(f.center) or (f.center.z > .475 and abs(f.center.x) < .085 and f.center.y < .05)): f.material_index = 1; moved += 1
     log('neck down to the collar', moved, 'faces')
+    if 'cloth' in q: # and cloth above the line goes on the body's picture: small black patches lying among skin-coloured ones on the head's picture show a skin-coloured line along their edges
+        near = np.nonzero((hp_[:, 2] > C['headFrom'] - .02) & (hp_[:, 2] < q['cloth'] + .02))[0]; kn = KDTree(len(near)); [kn.insert(hp_[i], int(i)) for i in near]; kn.balance(); moved = 0
+        for f in low.data.polygons:
+            if f.material_index == 1 and f.center.z < q['cloth'] and np.mean([vc[k[1]] for k in kn.find_n(f.center, 5)], 0)[0] < .5: f.material_index = 0; moved += 1
+        log('cloth to the body', moved, 'faces')
 
 # ---- lay the skin out flat and bake the full detail onto it
 while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
@@ -323,6 +328,9 @@ if os.environ.get('GREY'): # shape only: everything one grey, eyes and brows sti
     for k in ('heal', 'clean', 'freckles', 'lips', 'skin'): C.pop(k, None)
 col = maps['Head', 'colour']; at = maps['Head', 'place']; nor = maps['Head', 'NORMAL']; rgh = maps['Head', 'rough']; X, Y, Z = at[..., 0], at[..., 1], at[..., 2]; facing = (Y < -.03) & (np.abs(at).sum(-1) > 1e-6)
 if 'fringe' in C: from tidy import fringe; facing = facing & ~(fringe(C, X, Z, 'paint') & (as_was['Head'][..., 0] < as_was['Head'][..., 2] * 1.2)) # no face paint on hair that hangs in front
+if 'hairOver' in C: # a strand hanging down beside their right eye: outside "edge" [height, x], in front of "y" and proud of the other, open side of the face. No face paint on it, and one hair colour ("to")
+    q = C['hairOver']; ez, ex = zip(*q['edge']); near_ = (X < np.interp(Z, ez, ex)) & (X > -.14) & (Z > ez[0]) & (Z < ez[-1]) & (Y < q['y']); gx_, gz_ = np.arange(-.14, 0, .002), np.arange(ez[0], ez[-1] + .002, .002); open_y = np.array([[(front(-a, b) or Vector((0, 9, 0))).y for a in gx_] for b in gz_]); strand = np.zeros(X.shape, bool)
+    strand[near_] = Y[near_] < open_y[np.clip(((Z[near_] - ez[0]) / .002).round().astype(int), 0, len(gz_) - 1), np.clip(((X[near_] + .14) / .002).round().astype(int), 0, len(gx_) - 1)] - .003; facing = facing & ~strand
 rng = np.random.default_rng(7); skin = lambda x, z, r: np.median(col[facing & (np.hypot(X - x, Z - z) < r)], axis=0)
 for h in [h for h in C.get('heal', []) if h.get('paint', True)]:
     c = np.array(front(*h['at'])); d = np.linalg.norm(at - c, axis=-1); ring = col[(d > h['r'] * .95) & (d < h['r'] * 1.35)]; w = (1 - ss(h['r'] * .6, h['r'], d))[..., None]; bright = ring.sum(1); good = np.median(ring[bright > np.median(bright)], axis=0)
@@ -355,7 +363,18 @@ if 'clean' in C: # the face's skin smoothed over: each spot takes the average of
 if 'skin' in C:
     from skin import paint; from head import inside as in_face
     H_ = C.get('headFrom3d'); face_ = np.zeros(X.shape, bool) if H_ is None else (in_face(at.reshape(-1, 3), H_['centre'], H_['rim']).reshape(X.shape) < 1.05) & (Y < .02) & (np.abs(at).sum(-1) > 1e-6)
-    log('fresh skin on', round(paint(C['skin'], C, lin, line, as_was['Head'], col, at, nor, rgh, maps['Head', 'AO'], face_, front), 2), 'of the head picture')
+    log('fresh skin on', round(paint(C['skin'], C, lin, line, as_was['Head'], col, at, nor, rgh, maps['Head', 'AO'], face_, front, plain if 'tidy' in C else None), 2), 'of the head picture')
+if 'hairOver' in C: col[strand] = lin(C['hairOver']['to']); log('hair over the face', int(strand.sum()))
+for lo_, up_ in C.get('hairOver', {}).get('behind', []): # skin just under the strand: the bake reached out to the strand instead, so only the light model's own faces, by their place, say where it is
+    low.data.calc_loop_triangles(); uv_ = low.data.uv_layers[0].data; n_ = 0
+    for t in low.data.loop_triangles:
+        m_ = np.mean([low.data.vertices[i].co for i in t.vertices], 0)
+        if t.material_index != 1 or not (np.all(m_ > lo_) and np.all(m_ < up_)): continue
+        q = np.array([uv_[i].uv[:] for i in t.loops]) * SIZE - .5; c0, r0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0); c1, r1 = np.minimum(np.ceil(q.max(0)).astype(int) + 2, SIZE); gx_, gy_ = np.meshgrid(np.arange(c0, c1), np.arange(r0, r1)); e1, e2 = q[1] - q[0], q[2] - q[0]; dt = e1[0] * e2[1] - e1[1] * e2[0]
+        if abs(dt) < 1e-6: continue
+        dx, dy = gx_ - q[0][0], gy_ - q[0][1]; u = (dx * e2[1] - dy * e2[0]) / dt; v = (dy * e1[0] - dx * e1[1]) / dt; on = (u > -.08) & (v > -.08) & (u + v < 1.08); n_ += int(on.sum())
+        for a_, k_ in ((col, lin(C['skin']['base'])), (nor, [.5, .5, 1]), (rgh, .56), (maps['Head', 'AO'], 1)): a_[r0:r1, c0:c1][on] = k_
+    log('skin under the strand', n_)
 for f in C.get('armFreckles', []): # on bare arms: `out` how far from the middle they lie, `n` each side
     b_col, b_at, b_raw = maps['Body', 'colour'], maps['Body', 'place'], as_was['Body']; bare_ = (np.abs(b_at[..., 0]) > f['out'][0]) & (np.abs(b_at[..., 0]) < f['out'][1]) & (b_raw[..., 0] > b_raw[..., 2] * 1.25) & (b_raw[..., 0] > .3); ids = np.argwhere(bare_)
     for i in rng.choice(len(ids), f['n'] * 2, False): p = b_at[tuple(ids[i])]; size = rng.uniform(*f['r']); w = (rng.uniform(*f['much']) * (1 - ss(size * .4, size * 1.35, np.linalg.norm(b_at - p, axis=-1))))[..., None]; b_col[:] = b_col * (1 - w) + lin(f['to']) * w
@@ -393,6 +412,7 @@ tone = C.get('tone', {}); grey = lambda a: (a @ np.array([.2126, .7152, .0722]))
 for k in mats: a = np.clip(maps[k, 'colour'], 0, 1) ** tone.get('gamma', 1); g_ = grey(a); maps[k, 'colour'][:] = np.clip(g_ + (a - g_) * tone.get('colour', 1), 0, 1)
 lid = lidskin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
 SW = [lid, lid * .6, np.array([.020, .012, .010]), lip * np.array([.95, .7, .68]), np.array([.16, .035, .032]), np.array([.045, .010, .010]), np.array([.74, .70, .60])] # lid, lid edge, lash; lip, mouth, throat; teeth. A face may only blend two that are side by side
+if 'browTone' in C: SW.append(lin(C['browTone'])) # brows as pieces of their own (browPiece) in their own colour, not the lashes'
 rows = int(STRIP * SIZE) - 6; step = SIZE // len(SW)
 for i, c in enumerate(SW):
     col[:rows, i * step:(i + 1) * step] = c; nor[:rows, i * step:(i + 1) * step] = [.5, .5, 1]; rgh[:rows, i * step:(i + 1) * step] = .5; maps['Head', 'AO'][:rows, i * step:(i + 1) * step] = 1
@@ -655,7 +675,7 @@ if 'forehead' in C:
 if 'browPiece' in C:
     import face
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])
-    for i, q in enumerate(bp): new(q, 2, **{k: bm_[k][i] for k in KEYS})
+    for i, q in enumerate(bp): new(q, 7 if 'browTone' in C else 2, **{k: bm_[k][i] for k in KEYS})
     add['f'] += [tuple(a + first for a in f) for f in bf]; log('brows', len(bf), 'triangles')
 if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness', 'headphones')):
     from kit import make_kit

@@ -2,7 +2,7 @@
 iron: lumps and dents smoothed out of the skin; hair, eyes, nostrils and the line of the mouth are left alone.
 eyes: the raw model's stepped, broken eye rims are replaced by one smooth surface with a clean lid edge, drawn from "eyes"."""
 import bmesh, bpy, numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from head import even
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -24,6 +24,10 @@ def fringe(C, x, z, line='left'):
     return np.where(np.asarray(x) > 0, np.asarray(x) > np.interp(z, *zip(*f.get(line, f['left']))), -np.asarray(x) > np.interp(z, *zip(*f['right'])))
 def tidy(hi, C, mz, log):
     T = C['tidy']; me = hi.data
+    if 'fringe' in T: C = {**C, 'fringe': T['fringe']}
+    if T.get('mirror'): # hair hanging over their right eye: the whole job is done on the mirror image, where it is the left ("fringe" is written that way round too)
+        turn = lambda: hi.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); T = {**T, 'mirror': False}; flip = lambda e: {**e, 'at': [-e['at'][0], e['at'][1]]}
+        T['iron'] = [{**g, 'from': [-g['to'][0], *g['from'][1:]], 'to': [-g['from'][0], *g['to'][1:]]} for g in T.get('iron', [])]; turn(); tidy(hi, {**C, 'tidy': T, 'eyes': [flip(e) for e in C['eyes']], 'mouth': {**C['mouth'], 'from': -C['mouth']['to'], 'to': -C['mouth']['from']}}, lambda x: mz(-x), log); turn(); return
     if T.get('eyes', True): # the raw points are too far apart for a crisp lid edge
         near = lambda c: c.y < -.03 and min(((c.x - e['at'][0]) / e['half'][0]) ** 2 + ((c.z - e['at'][1]) / e['half'][1]) ** 2 for e in C['eyes']) < 1.8 ** 2
         bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if near((e.verts[0].co + e.verts[1].co) / 2)], cuts=2, use_grid_fill=True); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3]); bm.to_mesh(me); bm.free(); me.update()
@@ -31,17 +35,17 @@ def tidy(hi, C, mz, log):
     _, first, back = np.unique(np.round(P / 1e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); back = back.ravel(); q = P[first].copy()
     E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', E); E = np.unique(np.sort(back[E.reshape(-1, 2)], axis=1), axis=0); E = E[E[:, 0] != E[:, 1]]
     # which points are hair: by the raw paint
-    li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); uv = np.empty(len(li) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); part = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', part); tot = np.empty(len(part), np.int32); me.polygons.foreach_get('loop_total', tot); part = np.repeat(part, tot); red = np.full(len(P), 9.)
+    li = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', li); uv = np.empty(len(li) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); part = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', part); tot = np.empty(len(part), np.int32); me.polygons.foreach_get('loop_total', tot); part = np.repeat(part, tot); red = np.full(len(P), 9.); light = np.full(len(P), 9.)
     for k, m in enumerate(me.materials):
         n = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node
         while n.type != 'TEX_IMAGE': n = next(l.from_node for s in n.inputs for l in s.links)
-        W, H = n.image.size; px = np.empty(W * H * 4, np.float32); n.image.pixels.foreach_get(px); px = px.reshape(H, W, 4); on = part == k; c = px[np.clip((uv[on, 1] * H).astype(int), 0, H - 1), np.clip((uv[on, 0] * W).astype(int), 0, W - 1)]; red[li[on]] = c[:, 0] / np.maximum(c[:, 2], 1e-3); del px
-    hair = np.zeros(len(q)); np.maximum.at(hair, back, (red < T.get('hair', 1.28)) * 1.)
+        W, H = n.image.size; px = np.empty(W * H * 4, np.float32); n.image.pixels.foreach_get(px); px = px.reshape(H, W, 4); on = part == k; c = px[np.clip((uv[on, 1] * H).astype(int), 0, H - 1), np.clip((uv[on, 0] * W).astype(int), 0, W - 1)]; red[li[on]] = c[:, 0] / np.maximum(c[:, 2], 1e-3); light[li[on]] = c[:, 0]; del px
+    hair = np.zeros(len(q)); np.maximum.at(hair, back, ((red < T.get('hair', 1.28)) if 'hairDark' not in T else light < T['hairDark']) * 1.) # "hairDark": fair hair is as red as skin, only darker
     D = np.min([np.hypot((q[:, 0] - e['at'][0]) / e['half'][0], (q[:, 2] - e['at'][1]) / e['half'][1]) for e in C['eyes']], axis=0)
     hang = fringe(C, q[:, 0], q[:, 2]) & (q[:, 1] < -.03) # its skin-coloured underside too
     if 'liner' in T: hair = np.where((D < T['liner']) & ~hang, 0, hair) # painted lashes are not hair: they are ironed with the skin and drawn new
     for g in T.get('iron', []): # "from", "to": a box; "times": how hard; the brow and moustache keep their edges
-        lo, up = np.array(g['from']), np.array(g['to']); w = np.prod(ss(0, g.get('edge', .012), np.minimum(q - lo, up - q)), axis=1); near = hair.copy()
+        lo, up = np.array(g['from']), np.array(g['to']); w = np.prod(ss(0, g.get('edge', .012), np.minimum(q - lo, up - q)), axis=1); near = hair.copy() * (not g.get('all')) # "all": hair as well, to take the ragged edge off moulded brows
         for _ in range(g.get('off', 5)): b = near.copy(); np.maximum.at(b, E[:, 0], near[E[:, 1]]); np.maximum.at(b, E[:, 1], near[E[:, 0]]); near = b
         keep = 1 - near; keep = even(np.stack([keep] * 3, 1), E, np.ones(len(q)), 6)[:, 0]; line = np.array([mz(x) for x in q[:, 0]]); half = (C['mouth']['to'] - C['mouth']['from']) / 2
         w = w * np.clip(keep, 0, 1) * (1 - (1 - ss(.003, .011, np.abs(q[:, 2] - line))) * (np.abs(q[:, 0]) < half + .012)); nx, nz, nr = T.get('nostril', [0, .665, .03]); w = w * ss(.5, 1.1, np.hypot(q[:, 0] / nr, (q[:, 2] - nz) / (nr * .45)))

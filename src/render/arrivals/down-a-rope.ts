@@ -106,7 +106,7 @@ export class DownARope implements Way {
 
   /** The rope through the descender and both hands, or, `free` seconds after it is let go, straight down and swinging a little. */
   private string(d: THREE.Vector3, free: number, let_go: number): void {
-    const { x, z, beam } = this.spot, swing = free > 0 ? 0.17 * ease(free / 0.4) * Math.exp(-Math.max(0, free - 1.1) * 1.3) * Math.cos(Math.max(0, free - 1.1) * 2.1) : 0, away = V(Math.sign(x - this.spot.to.x), 0, 0); // out of their way
+    const { x, z, beam } = this.spot, swing = free > 0 ? 0.32 * ease(free / 0.4) * Math.exp(-Math.max(0, free - 1.1) * 1.3) * Math.cos(Math.max(0, free - 1.1) * 2.1) : 0, away = V(Math.sign(x - this.spot.to.x), 0, 0); // out of their way
     const brake = this.skin.fist('R', V(0, 0, 0)), above = this.skin.fist('L', V(0, 0, 0)), top = V(x, beam - 0.1, z), low = Math.min(brake.y, d.y - 0.01), high = Math.max(above.y, d.y + 0.01);
     const between = (a: THREE.Vector3, b: THREE.Vector3, h: number) => a.clone().lerp(b, clamp((a.y - h) / Math.max(0.01, a.y - b.y), 0, 1));
     const held = (h: number) => { if (h >= high) return between(top, above, h); if (h >= d.y) return between(above, d, h); if (h >= low) return between(d, brake, h); const k = ease((low - h) / Math.max(0.3, low)) * 0.8; return V(brake.x + (x - brake.x) * k, h, brake.z + (z - brake.z) * k); };
