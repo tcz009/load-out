@@ -94,7 +94,7 @@ export class NyeJob{
   return h?this.far(h):this.turn.on?['CREW','have got it',false]:this.shift.busy?['HANDS ON','just a second',false]:['STAND BY','crew are clearing the way',false];
  }
  private far(h:Hands):[string,string,boolean]{
-  if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.to;
+  if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
   if(h.ready)return [name,h.kind==='push'?'that’s it, brake on':'you’re there',true];if(h.back)return [name,'pull back',false];const f=h.fit;
   return [name,f.off<1.1?f.turn>.6?'square it up':f.on?'hold it there':'nearly there':f.off<9.95?f.off.toFixed(1)+' m':Math.round(f.off)+' m',f.on];
  }

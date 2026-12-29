@@ -60,6 +60,14 @@ describe('Big Wheelie by hand',()=>{
   const z=s.spares[0].position.z;for(let i=0;i<40*30&&!(s.you!.ready&&Math.abs(s.you!.body.z-z)<.2);i++){const h=s.you!,off=Math.hypot(h.goal.x-h.body.x,z-h.body.z),route=h.route.length>1?h.route:[[h.goal.x,z] as [number,number]];s.hand=wheelieHand({...h,goal:{...h.goal,z},route,fit:{...h.fit,off,on:false},ready:false},0);s.step(DT);}
   s.hand={throttle:0,steer:0,spray:false};for(let i=0;i<40;i++)s.step(DT);s.hand={throttle:0,steer:0,spray:true};s.step(DT);expect(s.state.mistakes).toBe(1);expect(faultPod(s.state)).toBe(FAULT_POD);expect(s.spares.map(c=>c.position.toArray())).toEqual(before);s.dispose();
  },30000);
+ it('somebody slow on the stick, who runs past the mark, still comes away with the right spare',()=>{
+  for(const late of [.1,.15,.2,.25,.3]){
+   const s=new WheelieShift(diagnoseNye(upTo('midnight-recovery','show')));let next=0,seen=JSON.stringify(s.you);
+   // Acts on what was on the screen a moment ago, and holds that until the next look.
+   while(faultPod(s.state)!==null&&s.time<120){if(s.time>=next){next=s.time+late;const h=JSON.parse(seen??'null');s.hand=wheelieHand(h,0);seen=JSON.stringify(s.you&&{...s.you,own:undefined});}else if(!s.you?.hold)s.hand={...s.hand,spray:false};s.step(DT);}
+   expect(faultPod(s.state),'late by '+late+' '+JSON.stringify(s.you?.body)).toBeNull();expect(s.state.mistakes,'late by '+late).toBe(0);s.dispose();
+  }
+ },60000);
  it('every saved shift opens: any phase, part way through, in any order the old screen allowed',()=>{
   for(const v of variants)for(const [phase,some] of [['unload',0],['unload',5],['pods',0],['pods',7],['ready',0],['show',0],['strike',0],['strike',9],['pack',0],['pack',11],['dispatch',0],['complete',0]] as const){
    const old=upTo(v,phase,some),kept=JSON.stringify(old),s=new WheelieShift(old);expect(validNye(s.state),v+phase).toBe(true);expect(JSON.stringify(old)).toBe(kept);

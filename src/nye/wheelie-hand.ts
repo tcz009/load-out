@@ -3,10 +3,11 @@ import type {Hands} from './wheelie-shift';
 /** Plays the player's part with the player's own stick and button: follow the
  * arrow, slow down for the mark, press when it lights. For checks, not for show. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
-export function wheelieHand(h:Pick<Hands,'kind'|'body'|'route'|'goal'|'fit'|'back'|'verb'|'ready'|'hold'>|null,tick:number):HandInput{
+export function wheelieHand(h:Pick<Hands,'kind'|'label'|'to'|'body'|'route'|'goal'|'fit'|'back'|'verb'|'ready'|'hold'>|null,tick:number):HandInput{
  const none={throttle:0,steer:0,spray:false};if(!h)return none;
  if(h.kind==='signal')return {...none,spray:h.hold||tick%12<4};
- if(h.ready&&Math.abs(h.body.speed)<.5&&(h.kind==='feet'||h.fit.on))return {...none,spray:tick%12<4};
+ const wrong=h.kind==='feet'&&!!h.label&&!h.to.endsWith(h.label);
+ if(h.ready&&!wrong&&Math.abs(h.body.speed)<.5&&(h.kind==='feet'||h.fit.on))return {...none,spray:tick%12<4};
  const b=h.body,last=h.route.length<2,[x,z]=last?[h.goal.x,h.goal.z]:h.route[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
  if(h.back)return {throttle:-1,steer:0,spray:false};
  if(last&&d<(h.kind==='push'?.3:.16)){const by=turn(h.goal.yaw-b.yaw);return {throttle:0,steer:clamp(-by*2.2,-1,1),spray:false};}

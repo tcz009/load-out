@@ -283,10 +283,11 @@ export class WheelieShift{
  private *recover(a:Actor):Script{
   if(this.time-this.cheerAt<5&&this.state.cue==='pending'){yield;this.verbs.step(a);return;}
   if(this.state.cue==='pending'){this.move='check';yield* this.onFoot(a,()=>[DESK_SPOT.x,DESK_SPOT.z],()=>DESK_SPOT.yaw,'THE DESK','CHECK IT');yield* this.tap(a);this.to(diagnoseNye(this.state));}
+  // The tag you are standing at is on the screen. Run a bit past the right one and it is still the one in reach.
   this.move='spare';let i=-1;
-  while(i<0){const at=(n:number):Point=>{const [x,z]=spareSpot(n);return [x-.62,z];};let pick=1;yield* this.onFoot(a,()=>at(1),()=>PI/2,'SPARE C16','PICK UP',undefined,undefined,()=>{const p=a.root.position,n=[0,1,2].map(n=>({n,d:near([p.x,p.z],at(n))})).sort((q,r)=>q.d-r.d)[0];pick=n.n;return n.d<.55;});
+  while(i<0){const at=(n:number):Point=>{const [x,z]=spareSpot(n);return [x-.62,z];};let pick=1;yield* this.onFoot(a,()=>at(1),()=>PI/2,'SPARE C16','PICK UP',undefined,undefined,()=>{const p=a.root.position,all=[0,1,2].map(n=>({n,d:near([p.x,p.z],at(n))})).sort((q,r)=>q.d-r.d),n=SPARES[all[0].n]!==FAULT_POD&&all.find(q=>SPARES[q.n]===FAULT_POD&&q.d<.75)||all[0];pick=n.n;const h=this.you,tag=n.d<.75?'C'+podLabel(SPARES[pick]):'';if(h&&h.label!==tag)h.label=tag;return n.d<.75;});
    if(SPARES[pick]===FAULT_POD)i=pick;else{this.state={...repairNye(this.state,SPARES[pick])};this.emit('wrong-case',SPARES[pick]);this.onChange?.();yield* wait(.5);}}
-  const c=this.spares[i],k=laneOf(FAULT_POD),x=bayX(k),spot:Goal={x:x-.75,z:edgeZ(x)+.42,yaw:0};yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,.62);this.emit('case');
+  const c=this.spares[i],k=laneOf(FAULT_POD),x=bayX(k),spot:Goal={x:x-.75,z:edgeZ(x)+.42,yaw:0};const own=spareSpot(i);if(near([a.root.position.x,a.root.position.z],[own[0]-.62,own[1]])>.05)yield* this.step1(a,[[own[0]-.62,own[1]]],PI/2,1.7);else yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,.62);this.emit('case');
   const ready=()=>this.still&&groupHere(this.turn)===groupOf(FAULT_POD);
   yield* this.carry(a,c,[[x-.1,edgeZ(x)-1.4],[x-.1,edgeZ(x)+.18]],0,'POD 16',ready);
   yield* this.moves.setDown(a,c,V(spot.x+.55,0,edgeZ(x)+.68),0);yield* this.plug(a,c);const next=repairNye(this.state,FAULT_POD);this.emit('fixed');
