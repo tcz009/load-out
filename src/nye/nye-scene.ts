@@ -51,6 +51,8 @@ export class NyeScene{
   this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.wide.background=new T.Color(0x061324);this.wide.add(this.finale.group,this.eye.group,new T.HemisphereLight(0xe1edff,0x34435a,.85));
   this.quality=new JobQuality('big-wheelie',this.renderer,world,phone?1.5:1.6,()=>this.resize());
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  // Midnight comes without a hitch: its picture is made ready now.
+  void this.renderer.compileAsync(this.wide,this.far).catch(()=>{});
  }
  /** Swing the view round with a finger. */
  orbit(by:number){this.look=clamp(this.look+by,-PI,PI);}
@@ -80,7 +82,7 @@ export class NyeScene{
  /** 1 is down on the ground, 0 is stowed in the back. */
  private setRamp(r:T.Object3D,t:number,down:number,away:number){const u=1-down;r.rotation.set(0,-PI/2,0);r.rotateZ(-Math.atan2(TRUCK.deck,TRUCK.ramp)*(1-u));r.position.set(truckX(t),lerp(TRUCK.deck/2-.022,TRUCK.deck-.03,u),TRUCK.tail+TRUCK.ramp*(.5-u)-away);}
  private drawWide(fault:number|null){
-  const age=this.reduced?5.45:Math.max(0,this.time-this.showAt-WIDE_AFTER),wide=this.far.aspect,col=new T.Color(),u=this.reduced?1:Math.min(1,age/9),e=u*u*(3-2*u),at=V(-6*e,14+2*e,1);
+  const age=this.reduced?5.45:Math.max(0,this.time-this.showAt-WIDE_AFTER),wide=this.far.aspect,col=new T.Color(),u=this.reduced?1:Math.min(1,age/9),e=u*u*(3-2*u),at=V(wide<1.1?0:-6*e,14+2*e,1);
   for(let i=0;i<POD_COUNT;i++){if(i===fault)col.setHex(0x050910);else eyeShowColour(age,i/32,col);this.eye.pods.setColorAt(i,col);}this.eye.pods.instanceColor!.needsUpdate=true;this.finale.update(age,fault);
   this.far.position.copy(at).add(V(7,8,wide<1.1?78:62));this.far.lookAt(at);this.way.hide();this.framed=false;this.renderer.render(this.wide,this.far);this.stamp('wheel');
  }

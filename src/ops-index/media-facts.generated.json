@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on d4b0e09b8ea0a95cd4f4b0ecef7fff5849d4c738",
+  "baseCommit": "working-tree based on ba71d54186adae3a3e35f691deb903d56abbbd7d",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3334,6 +3334,8 @@
       "src/forklift/forklift-frenzy.ts:1862",
       "src/forklift/forklift-frenzy.ts:1869",
       "src/game/job-sound.ts:66",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:78",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/plant-yard.ts:31",
       "src/power/power-crew.ts:83",
@@ -3360,6 +3362,7 @@
       "src/forklift/forklift-frenzy.ts:1862",
       "src/forklift/forklift-frenzy.ts:1870",
       "src/game/job-sound.ts:66",
+      "src/nye/nye-job.ts:32",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/plant-yard.ts:32",
       "src/plant/plant-yard.ts:35",
@@ -3493,6 +3496,8 @@
       "src/barrier/pit-team-shift.ts:147",
       "src/barrier/pit-team-shift.ts:301",
       "src/festival/field-to-festival.ts:203",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:117",
       "src/nye/stadium-pyro-job.ts:27",
       "src/site-service/plant-drop-shift.ts:84",
       "src/site-service/plant-drop-shift.ts:177",
@@ -3527,6 +3532,8 @@
       "src/forklift/forklift-frenzy.ts:1860",
       "src/forklift/forklift-frenzy.ts:1921",
       "src/game/job-sound.ts:91",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:78",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/plant-yard.ts:32",
       "src/plant/platform-sounds.ts:11",
@@ -3661,6 +3668,8 @@
       "src/game/audio.ts:120",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:242",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:76",
       "src/nye/stadium-pyro-job.ts:27",
       "src/ui/app.ts:1119",
       "src/ui/app.ts:1124",
@@ -3675,12 +3684,16 @@
       "src/changeover/changeover-shift.ts:66",
       "src/changeover/changeover-shift.ts:155",
       "src/drone/drone-job.ts:35",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:77",
       "src/power/power-crew.ts:60",
       "src/site-service/sort-cage-round-shift.ts:33",
       "src/site-service/sort-cage-round-shift.ts:52",
       "src/stadium/stadium-changeover-job.ts:25"
     ],
     "kit.roller_shutter": [
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:118",
       "src/ui/app.ts:1160",
       "src/ui/app.ts:1232",
       "src/ui/audio-mapping.ts:434"
@@ -3727,6 +3740,8 @@
       "src/game/audio.ts:114",
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:131",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:108",
       "src/nye/stadium-pyro-job.ts:97",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/forklift-ticket.ts:128",
@@ -3746,6 +3761,8 @@
       "src/chairs/chair-clear-up-shift.ts:129",
       "src/empties/empties-job.ts:29",
       "src/game/audio.ts:114",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:110",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_1": [
@@ -3754,6 +3771,7 @@
       "src/chairs/chair-clear-up-shift.ts:131",
       "src/changeover/changeover-shift.ts:66",
       "src/changeover/changeover-shift.ts:154",
+      "src/nye/nye-job.ts:32",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_2": [
@@ -3764,6 +3782,7 @@
       "src/barrier/steelshield-scene.ts:134",
       "src/chairs/chair-clear-up-shift.ts:65",
       "src/chairs/chair-clear-up-shift.ts:135",
+      "src/nye/nye-job.ts:32",
       "src/site-service/plant-drop-shift.ts:84",
       "src/site-service/plant-drop-shift.ts:198",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
@@ -3849,12 +3868,15 @@
       "src/cable/cable-crew.ts:150",
       "src/chairs/chair-clear-up-shift.ts:65",
       "src/chairs/chair-clear-up-shift.ts:142",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:111",
       "src/site-service/yellow-folding-shift.ts:75",
       "src/site-service/yellow-folding-shift.ts:124",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.rubber_ramp_2": [
       "src/cable/cable-crew.ts:150",
+      "src/nye/nye-job.ts:32",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.speaker_1": [
@@ -3926,6 +3948,8 @@
       "src/hoists/truss-shift.ts:61",
       "src/hoists/truss-shift.ts:130",
       "src/led/led-technician.ts:263",
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:107",
       "src/patch-crew/patch-crew.ts:112",
       "src/plant/scissor-ticket.ts:31",
       "src/plant/scissor-ticket.ts:58",
@@ -4023,6 +4047,8 @@
       "src/ui/audio-mapping.ts:435"
     ],
     "kit.sliding_door": [
+      "src/nye/nye-job.ts:32",
+      "src/nye/nye-job.ts:116",
       "src/toilets/toilet-job.ts:28",
       "src/toilets/toilet-job.ts:98",
       "src/ui/audio-mapping.ts:388",

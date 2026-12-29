@@ -107,7 +107,7 @@ export class NyeJob{
   else if(e==='brake')this.sound.hit('kit.butterfly_latch',near);
   else if(e==='grab'){if(mine)this.sound.hit('kit.flight_case_1',.25,{rate:1.3});}
   else if(e==='landed')this.sound.land('rubber_ramp',.3);
-  else if(e==='knock'){this.sound.hit('kit.flight_case_2',.45,{rate:.9});this.tell('Mind out! Steady with it.');}
+  else if(e==='knock'){this.sound.hit('kit.flight_case_2',.45,{rate:.9});this.tell(h?.kind==='push'?'Mind out! Steady with it.':'Mind your backs!');}
   else if(e==='yellow'){this.sound.hit('kit.rubber_ramp_1',.4);this.tell('Whoa! Keep it behind the yellow line.');}
   else if(e==='wrong'){this.audio.play('invalid');this.tell('Not that one. Number '+(h?.label??'')+' goes in pod '+(h?.label??'')+'.');}
   else if(e==='wrong-case'){this.audio.play('invalid');this.tell('Wrong spare: that’s C'+podLabel(id!)+'. You want C16.');}
