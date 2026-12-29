@@ -68,6 +68,16 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - `tidy.ownBall` keeps the raw eyeball when it is already round. `browTall` is how high a band the brows move in.
 - **At a wheel:** `CrewSkin.seated` folds the legs away below the window, `thumbAt` moves the raised thumb, and `AtTheWheel.wear` puts both fists on the rim. See `src/flooring/first-vehicle.ts`.
 
+## Too real beside the others (Jake)
+
+- When only the face is wrong, keep the body and put an approved person's head on it with `headFrom3d`: that head is clean and already in the house style. Use the donor's `now` points as `from`, and `want` read off this person's own drawing, face shape, ears, nose and mouth included. Then fresh `skin`, own eyes and own brows, so nothing of the donor's look is left. Put them side by side afterwards.
+- **A slit in a brow:** `browPiece.slit` is [side, from slice, to slice]; `taper` is how thin the end goes.
+- **Short back and sides:** `skin.fade` goes from hair to skin by brightness, so there is no line. `skin.under` keeps the shade under an ear from being taken for hair, `skin.earFrom` and `live.fade` stop colour ending in a line down the side of the face.
+- **Stand-up collar:** `beardOver.stiff` ties its whole height to the chest, or the top edge tears. `tee` puts the neck of a white shirt on the head's picture. The third number in `face` keeps the chin from being read as cloth.
+- **Padded jacket:** `armLine` keeps the panel by the armpit still while the arm swings.
+- **Hi-vis hung half on, and a chain:** `vest` and `chain` (`hivis.py`). The vest bridges the seams of the jacket and bends with the cloth under it. `chain.behind` takes the chain round the neck, or its ends stand up beside it.
+- **Walking before they have a job:** `AS=jake node cones.mjs OUT.mp4 terry place:C1` puts the new model on Terry's figure. `heard.mjs` takes `AS` as well.
+
 ## Kit that bends: helmet and harness (`rigging.py`, the rigger)
 
 - `helmet` sits over the hair, which goes in under it by itself; its chin strap goes down with the jaw. `harness` lies on the cloth all the way round: every slice of a strap takes the weights of the cloth under it, so it bends with the body and does not stretch. Points are in the raw model's space, angles in radians round the belt from the front (plus is their left).

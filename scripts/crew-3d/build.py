@@ -77,7 +77,8 @@ wears = lambda c: False
 if 'beardOver' in C: # a big beard over a high collar: between "from" and "to" no level line parts head from clothes, so the raw paint does. Hair is grey and neither black nor bright, skin is skin, the rest is cloth
     from mathutils.kdtree import KDTree
     q_ = C['beardOver']; win = np.nonzero((P[:, 2] > q_['from'] - .03) & (P[:, 2] < q_['to'] + .03) & (np.abs(P[:, 0]) < .4))[0]; c_ = vc[win]; top_, low_c = c_.max(1), c_.min(1); hair_ = (top_ - low_c < q_.get('grey', .13)) & (top_ > .24) & (top_ < .64); flesh_ = (c_[:, 0] > .5) & (c_[:, 0] > c_[:, 2] * 1.15) & (c_[:, 2] > c_[:, 0] * .46) & (c_[:, 2] > .3)
-    hair_ |= (P[win, 2] > q_.get('face', [.5, -.03])[0]) & (P[win, 1] < q_.get('face', [.5, -.03])[1]) # red lips are no shirt
+    hair_ |= (P[win, 2] > q_.get('face', [.5, -.03])[0]) & (P[win, 1] < q_.get('face', [.5, -.03])[1]) & (np.abs(P[win, 0]) < (q_.get('face', [])[2:] or [9])[0]) # red lips are no shirt
+    if 'tee' in q_: hair_ |= (low_c > .55) & (P[win, 2] > q_['tee'][0]) & (np.abs(P[win, 0]) < q_['tee'][1]) & (P[win, 1] < .06) # the neck of a white shirt goes on the head's picture with the skin, so the two pictures meet on plain white
     cl = (~(hair_ | flesh_) | (np.abs(P[win, 0]) > q_.get('wide', .19)) | ((P[win, 1] > .12) & (P[win, 2] < q_.get('nape', .55)))).astype(float); to_ = np.full(n, -1); to_[win] = np.arange(len(win)); e_ = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e_); e_ = to_[e_.reshape(-1, 2)]; e_ = e_[(e_ >= 0).all(1)]; deg_ = np.bincount(e_.ravel(), minlength=len(win)) + 1
     for _ in range(q_.get('even', 24)): cl = (cl + np.bincount(e_[:, 0], cl[e_[:, 1]], len(win)) + np.bincount(e_[:, 1], cl[e_[:, 0]], len(win))) / deg_
     kc = KDTree(len(win)); [kc.insert(P[i], k) for k, i in enumerate(win)]; kc.balance(); wears = lambda c: bool(q_['from'] < c[2] < q_['to'] and cl[kc.find(c)[1]] > .5); log('cloth among', len(win), 'points', int((cl > .5).sum()))
@@ -482,7 +483,7 @@ if C.get('live'): # what "clean" wiped off comes back soft: how closed in each p
     use = facing & ~eyes_; acc = np.zeros((250, 200, 2)); np.add.at(acc, (gz[use], gx[use]), np.stack([open_air[use], np.ones(int(use.sum()))], 1)); n = int(q['soft'] / cell * 3); kern = np.exp(-(np.arange(-n, n + 1) * cell / q['soft']) ** 2 / 2)
     for ax in (0, 1): acc = np.apply_along_axis(lambda v: np.convolve(v, kern, 'same'), ax, acc)
     sm = acc[..., 0] / np.maximum(acc[..., 1], 1e-6); sm = np.where(acc[..., 1] > .05, sm, np.nan); usual_ = np.nanpercentile(sm, 85); fx, fz = np.clip((X + .2) / cell - .5, 0, 198.99), np.clip((Z - .42) / cell - .5, 0, 248.99); a, b_ = fx.astype(int), fz.astype(int); u, v = fx - a, fz - b_; sm = np.nan_to_num(sm, nan=usual_)
-    sm = (sm[b_, a] * (1 - u) + sm[b_, a + 1] * u) * (1 - v) + (sm[b_ + 1, a] * (1 - u) + sm[b_ + 1, a + 1] * u) * v; dim = np.clip(1 - sm / usual_, 0, q['most']) * (facing * ~eyes_); maps['Head', 'AO'][:] = np.where(facing[..., None], (1 - dim * q['air'])[..., None], maps['Head', 'AO']); col[:] = col * (1 - dim[..., None] * q['paint'] * np.array([.55, .85, 1.])); log('soft shade, most', round(float(dim.max()), 3))
+    sm = (sm[b_, a] * (1 - u) + sm[b_, a + 1] * u) * (1 - v) + (sm[b_ + 1, a] * (1 - u) + sm[b_ + 1, a + 1] * u) * v; dim = np.clip(1 - sm / usual_, 0, q['most']) * (facing * ~eyes_) * (ss(*q['fade'], Y) if 'fade' in q else 1); maps['Head', 'AO'][:] = np.where(facing[..., None], (1 - dim * q['air'])[..., None], maps['Head', 'AO']); col[:] = col * (1 - dim[..., None] * q['paint'] * np.array([.55, .85, 1.])); log('soft shade, most', round(float(dim.max()), 3))
 tone = C.get('tone', {}); grey = lambda a: (a @ np.array([.2126, .7152, .0722]))[..., None]
 for k in mats: a = np.clip(maps[k, 'colour'], 0, 1) ** tone.get('gamma', 1); g_ = grey(a); maps[k, 'colour'][:] = np.clip(g_ + (a - g_) * tone.get('colour', 1), 0, 1)
 lid = lidskin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
@@ -610,11 +611,14 @@ if 'hairHangs' in C: give(((b_ > r_ * 1.08) & (z > C['hairHangs']) & (np.abs(x) 
 worn = np.array([wears(p) for p in P]) if 'beardOver' in C else np.zeros(nv, bool)
 if 'beardOver' in C: # the beard goes with the head all the way down, and the collar under it stays with the chest
     q_ = C['beardOver']; give((~worn & (z > q_['beard']) & (np.abs(x) < .24)) * 1., {'head': 1}); up_ = worn & (np.abs(x) < q_.get('wide', .19)); hd_ = [gi['head'], gi['neck']]; W[up_, gi['chest']] += W[np.ix_(up_, hd_)].sum(1); W[np.ix_(up_, hd_)] = 0
+if 'stiff' in C.get('beardOver', {}): q_ = C['beardOver']; give(worn * (np.abs(x) < q_.get('wide', .19)) * ss(*q_['stiff'], z), {'chest': 1}) # a stand-up collar goes with the chest over its whole height, or its top edge tears
 if C.get('hood'): give(((b_ > r_ * 1.08) & (z > .40) & (z < .60) & (np.abs(x) < .13)) * 1., {'chest': 1}) # the hood lies on his back
 # vest and hoodie hem hang from the waist, not from a leg
 body = (z > C['hem']) & (np.abs(x) < C.get('bodyWide', .2)) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
 if 'hemFollow' in C: # a loose hem is pushed up by the thighs when he squats, or they would come through it
     k = C['hemFollow'] * body * (1 - ss(C['hem'], C['hem'] + C.get('hemUp', .17), z)) * ss(.11, .03, y); a = ss(-.05, .05, x); W *= (1 - k)[:, None]; W[:, gi['thigh.L']] += k * a; W[:, gi['thigh.R']] += k * (1 - a)
+if 'armLine' in C: # a padded jacket: inside this line [height, how far out] nothing swings with the arms, or the panel by the armpit is pushed out in front as the arm comes down
+    lz, lx = np.array(C['armLine'], float).T; arm_ = [i for i, k in enumerate(G) if k.startswith(('upper_arm', 'forearm', 'hand'))]; m = (1 - ss(-.018, .006, np.abs(x) - np.interp(z, lz, lx))) * (z > lz[0]) * (1 - ss(lz[-1] - .03, lz[-1], z)); had = W[:, arm_].sum(1) * m; W[:, arm_] *= (1 - m)[:, None]; W[:, gi['chest']] += had; log('held to the body', int((had > .05).sum()), 'points')
 if 'armsFrom' in C: # below "top", clothes that hang beside bare arms never take a share of them, nor the arms of the clothes: skin and cloth are told apart by the raw paint
     li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); uv_ = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv_); uv_ = np.clip((uv_.reshape(-1, 2) * SIZE).astype(int), 0, SIZE - 1); px = as_was['Body'][uv_[:, 1], uv_[:, 0]]
     flesh = (px[:, 0] > .05) & (px[:, 0] > px[:, 1] * 1.35) & (px[:, 0] < px[:, 1] * 4.2) & (px[:, 1] > px[:, 2]); vote = np.bincount(li, flesh, nv) / np.maximum(np.bincount(li, minlength=nv), 1); low_ = (z < C['armsFrom']['top']) & (z > -.5); far_x = np.abs(x) > C['armsFrom']['side']; bare = low_ & far_x & ((vote > .5) | (np.abs(x) > .318))
@@ -777,7 +781,7 @@ if 'browPiece' in C:
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])
     for i, q in enumerate(bp): new(q, 7 if 'browTone' in C else 2, **{k: bm_[k][i] for k in KEYS})
     add['f'] += [tuple(a + first for a in f) for f in bf]; log('brows', len(bf), 'triangles')
-if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness', 'plait', 'towel', 'phone', 'headphones')):
+if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness', 'plait', 'towel', 'phone', 'headphones', 'vest', 'chain')):
     from kit import make_kit
     make_kit(C, P, me, W, G, grow, lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1), SCALE, SOLE, f'{out}/kit.npz', log, D['jawOpen'])
 

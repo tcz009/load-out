@@ -17385,6 +17385,48 @@
       "path": "assets/models/crew/colin-87b1de39.glb"
     },
     {
+      "id": "model.crew.jake",
+      "displayName": "Jake, the young lad",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Jake's approved picture turned into a raw model with Rodin 2.5. The head is reshaped to the picture on Terry's raw head, and hat, vest and chain are made, by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "jake",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.76 m tall, and the hat adds about 8 cm.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (hat, vest, chain).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24460 triangles, 3 draw calls, 1286836 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/jake-7490aa04.glb"
+    },
+    {
       "id": "model.crew.rigger",
       "displayName": "The rigger",
       "category": "equipment",

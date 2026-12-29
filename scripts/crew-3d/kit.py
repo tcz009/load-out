@@ -221,6 +221,11 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log, jaw=None):
     if 'plait' in C: lo, hi = C['plait']['bends']; made.append(('plait', plait(C['plait'], outside), lambda V: (lambda t: one('head') * t + one('chest') * (1 - t))(ss(lo, hi, V[:, 2])[:, None])))
     if 'towel' in C: made.append(('towel', towel(C['towel'], front), lambda V: W[[kd.find(v)[1] for v in V]]))
     if 'phone' in C: x, z = C['phone']['at']; made.append(('phone', phone(C['phone'], front), like((x, front(x, z), z))))
+    if 'vest' in C or 'chain' in C:
+        from hivis import vest, chain
+        def cloth(q, k): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()
+        if 'vest' in C: p, w = vest(C['vest'], Piece, tree, cloth); made.append(('vest', p, w))
+        if 'chain' in C: made.append(('chain', chain(C['chain'], Piece, tree), lambda V: np.array([cloth(v, 12) for v in V])))
     if 'helmet' in C or 'harness' in C: # these take a weight for every point, and the chin strap goes down with the chin
         from rigging import Worn, helmet, harness
         def share(q, k=16): near = kd.find_n(q, k); d = np.array([x[2] for x in near]); f = np.exp(-(d / max(d.mean(), .004)) ** 2); w = (W[[x[1] for x in near]] * f[:, None]).sum(0); return w / w.sum()
