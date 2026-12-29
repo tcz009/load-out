@@ -126,4 +126,4 @@ export const besidePod=(k:number):Point=>[bayX(k)+(k<2?-1.7:1.7),edgeZ(bayX(k))-
 /** Off everybody's way while there is nothing to do: up the sides, in twos. */
 export const post=(n:number,yard=false):Goal=>{if(yard)return {x:-9.4+(n%4)*1.35,z:-15.4-Math.floor(n/4)*1.2,yaw:Math.PI/2};const side=n%2?1:-1,i=Math.floor(n/2);return {x:side*(7.6+(i%2)*.9),z:-7.2-i*1.1,yaw:side>0?-Math.PI/2:Math.PI/2};};
 /** Along the front to see it light up. */
-export const watch=(n:number):Goal=>({x:-7.5+n*2.35,z:.4+(n%2)*.5,yaw:0});
+export const watch=(n:number):Goal=>({x:-7.5+n*2.35,z:n?-.2+(n%2)*.5:2.3,yaw:0});

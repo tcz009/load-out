@@ -24,7 +24,7 @@ describe('Big Wheelie by hand',()=>{
   let jump=0;const was=s.kit.map(k=>k.position.clone());
   play(s,{each:()=>{w.look(DT);s.kit.forEach((k,i)=>{if(k.visible&&s.holder(i))jump=Math.max(jump,Math.hypot(k.position.x-was[i].x,k.position.z-was[i].z)/DT);was[i].copy(k.position);});expect(validNye(s.state)).toBe(true);}});
   expect(s.state.phase).toBe('complete');expect(count(s.state,'packed')).toBe(POD_COUNT);expect(s.state.sent).toHaveLength(4);expect(inPods.size).toBe(POD_COUNT);
-  expect(s.time).toBeGreaterThan(360);expect(s.time).toBeLessThan(560);expect(s.lost).toBe(0);expect(jump).toBeLessThan(6);
+  expect(s.time).toBeGreaterThan(360);/* the first shift is about eight minutes; loads split over all four trucks take longer */expect(s.time).toBeLessThan(v==='classic'?500:v==='split-loads'?590:560);expect(s.lost).toBe(0);expect(jump).toBeLessThan(6);
   if(!auto)expect(s.state.manual).toBeGreaterThanOrEqual(18);else expect(s.state.manual).toBe(0);
   if(v==='midnight-recovery'){expect(s.state.spare).toBe('returned');expect(heard.get('fixed')).toBe(1);}
   // Shoulders may brush; nobody goes through anybody or anything.
@@ -59,6 +59,11 @@ describe('Big Wheelie by hand',()=>{
   // Walk there as if the first case were the one wanted.
   const z=s.spares[0].position.z;for(let i=0;i<40*30&&!(s.you!.ready&&Math.abs(s.you!.body.z-z)<.2);i++){const h=s.you!,off=Math.hypot(h.goal.x-h.body.x,z-h.body.z),route=h.route.length>1?h.route:[[h.goal.x,z] as [number,number]];s.hand=wheelieHand({...h,goal:{...h.goal,z},route,fit:{...h.fit,off,on:false},ready:false},0);s.step(DT);}
   s.hand={throttle:0,steer:0,spray:false};for(let i=0;i<40;i++)s.step(DT);s.hand={throttle:0,steer:0,spray:true};s.step(DT);expect(s.state.mistakes).toBe(1);expect(faultPod(s.state)).toBe(FAULT_POD);expect(s.spares.map(c=>c.position.toArray())).toEqual(before);s.dispose();
+ },30000);
+ it('there is a clear way through the crew to the desk when a pod stays dark',()=>{
+  const s=new WheelieShift(upTo('midnight-recovery','show'));let tick=0,walk=0,slow=0;
+  while(s.state.cue==='pending'&&s.time<40){s.hand=wheelieHand(s.you,tick++);s.step(DT);if(s.you?.to==='THE DESK'){walk+=DT;if(s.you.body.speed<1)slow+=DT;}}
+  expect(s.state.cue).toBe('diagnosed');expect(walk).toBeLessThan(8);expect(slow).toBeLessThan(1.5);s.dispose();
  },30000);
  it('somebody slow on the stick, who runs past the mark, still comes away with the right spare',()=>{
   for(const late of [.1,.15,.2,.25,.3]){
