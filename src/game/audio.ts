@@ -275,6 +275,8 @@ export interface VoiceRequestOptions {
    * rules. Still respects `off` and quiet-excludes-optional.
    */
   force?: boolean;
+  /** A crew line that ends a job, so the spacing of crew chat does not hold it back. */
+  ending?: boolean;
   /**
    * Overrides `settings.familyFriendly` for this call. `false` allows the five
    * `secret.*` cues after the wiring has gated them itself.
@@ -2023,7 +2025,9 @@ export class AudioEngine {
    *
    * Crew cues (line ids such as `terry-start`, see `crew-speakers.ts`) are optional chat
    * under Jim: `force` does nothing for them, they only start in a real gap, and
-   * any Jim cue except a joke takes the floor from them at once.
+   * any Jim cue except a joke takes the floor from them at once. With `ending` the line is
+   * what somebody turns up to say when a job is done: it still waits for Jim and for a gap,
+   * and `quiet` still rejects it, but chat earlier in the job does not use it up.
    */
   requestVoice(eligibleEvents: readonly string[], options: VoiceRequestOptions = {}): VoiceDelivery | null {
     if (this.disposed || this.hiddenForVisibility) return null;
@@ -2034,7 +2038,7 @@ export class AudioEngine {
     if (!audible && !subtitles) return null;
     const force = options.force === true;
     let eligible: readonly string[] = Array.isArray(eligibleEvents) ? eligibleEvents : [];
-    if (eligible.length > 0 && eligible.every((event) => crewCue(event) !== undefined)) return this.requestCrewVoice(eligible, mode);
+    if (eligible.length > 0 && eligible.every((event) => crewCue(event) !== undefined)) return this.requestCrewVoice(eligible, mode, options.ending === true);
     const overCrew = this.crewTalking;
     if (this.voicePlaying && !force && !overCrew) return null;
     if (force && this.voicePlaying) this.stopVoice();
@@ -2083,14 +2087,14 @@ export class AudioEngine {
   }
 
   /** Crew chat: only in a real gap, and spaced from Jim's jokes as well as from each other. */
-  private requestCrewVoice(events: readonly string[], mode: BanterFrequency): VoiceDelivery | null {
+  private requestCrewVoice(events: readonly string[], mode: BanterFrequency, ending = false): VoiceDelivery | null {
     const now = this.clock();
-    if (this.voicePlaying || this.speechHolders.size > 0 || now < this.director.busyUntil || now < this.director.nextJokeAt) return null;
+    if (this.voicePlaying || this.speechHolders.size > 0 || now < this.director.busyUntil || (!ending && now < this.director.nextJokeAt)) return null;
     if (now - this.lastWarningAt < CREW_WARNING_GAP_SEC) return null;
     const { voiceEnabled, subtitles } = this.settings;
     // With captions off, a line nobody has recorded yet would be nothing at all.
     const eligible = events.filter((event) => subtitles || crewCue(event)!.recording !== null);
-    const choice = this.crewDirector.choose(eligible, now, mode);
+    const choice = this.crewDirector.choose(eligible, now, mode, { force: ending });
     if (!choice) return null;
     const cue = crewCue(choice.event)!;
     const { recording } = cue;

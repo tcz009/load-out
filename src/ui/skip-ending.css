@@ -1,0 +1,3 @@
+/* One small button for every job's ending, out of the way of faces and captions. */
+.end-skip{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 16px);min-width:84px;min-height:44px;padding:8px 16px;border:1px solid #7d99c2;border-radius:12px;background:#142541e6;color:#fff;font:700 .9rem/1.2 inherit;font-family:inherit;touch-action:manipulation}
+.end-skip[hidden]{display:none!important}

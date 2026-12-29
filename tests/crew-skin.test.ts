@@ -47,3 +47,29 @@ describe('a finished 3D person over a crew figure', () => {
     expect(planted).toBeGreaterThan(20); expect(slid).toBeLessThan(.006); p.end(); // the body moves .052 in the same time
   });
 });
+
+describe('Lee on the gate', () => {
+  const raw = readFileSync(new URL(`../public/${CREW_SKINS.lee}`, import.meta.url)); let lee: CrewTemplate;
+  beforeAll(async () => { lee = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(raw), '')); });
+  const wear = () => { const crew = makeMojoCrew('steward', 1), actor = crew.actors[0], skin = new CrewSkin(actor, lee); return { actor, bone: (n: string) => { actor.root.updateWorldMatrix(true, true); return skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)); }, skin, end: () => { skin.dispose(); crew.dispose(); } }; };
+  it('is light enough, and has a face, five digits a hand, a radio and a lighter figure', () => {
+    const json = JSON.parse(raw.subarray(20, 20 + raw.readUInt32LE(12)).toString()), meshes = json.meshes as Array<{ name: string; primitives: Array<{ indices: number }>; extras?: { targetNames?: string[] } }>, tris = (l: typeof meshes) => l.reduce((n, m) => n + m.primitives.reduce((k, q) => k + json.accessors[q.indices].count / 3, 0), 0);
+    const far = meshes.filter((m) => m.name.endsWith('_Far')), near = meshes.filter((m) => !m.name.endsWith('_Far'));
+    expect(raw.length).toBeLessThan(1_400_000); expect(near).toHaveLength(3); expect(tris(near)).toBeLessThan(25_000); expect(tris(far)).toBeLessThan(6_000);
+    const names = new Set(meshes.flatMap((m) => m.extras?.targetNames ?? [])); for (const n of ['blink', 'jawOpen', 'smile', 'browUp']) expect(names, n).toContain(n);
+    for (const s of ['L', 'R']) expect(json.nodes.filter((n: { name?: string }) => new RegExp(`^(index|middle|ring|pinky|thumb)1${s}$`).test((n.name ?? '').replace('.', '')))).toHaveLength(5);
+  });
+  it('walks upright in big boots instead of crouching', () => {
+    for (const speed of [1.1, 1.55, 2.2]) { const p = wear(), state = p.skin as unknown as { feet: Record<string, { down: boolean }> }; let planted = 180, swinging = 180;
+      for (let i = 0; i < 240; i++) { p.actor.root.position.z += speed / 60; p.actor.pose(i * .1, true, 0, 0); p.skin.update(1 / 60); if (i < 90) continue;
+        const k = p.bone('shinL'), bend = p.bone('thighL').sub(k).angleTo(p.bone('footL').sub(k)) * T.MathUtils.RAD2DEG; if (state.feet.L.down) planted = Math.min(planted, bend); else swinging = Math.min(swinging, bend); }
+      expect(planted, `standing knee at ${speed}`).toBeGreaterThan(118); expect(swinging, `swinging knee at ${speed}`).toBeGreaterThan(95); p.end(); }
+  });
+  it('reaches the pin and the lever, and does not slide', () => {
+    for (const y of [1.2, .8, .45]) { const p = wear(), low = y < .6 ? 1 : .1; for (let i = 0; i < 60; i++) { p.actor.pose(0, false, low, 1, y, { hands: [V(-.14, y, .5), V(.14, y, .5)] }); p.skin.update(1 / 30); }
+      for (const [s, x] of [['L', .14], ['R', -.14]] as const) expect(p.bone('hand' + s).distanceTo(V(x, y, .5)), `${s} at ${y}`).toBeLessThan(.2); p.end(); }
+    const p = wear(), state = p.skin as unknown as { feet: Record<string, { down: boolean }>; phase: number }; let last: T.Vector3 | null = null, slid = 0, seen = 0;
+    for (let i = 0; i < 120; i++) { p.actor.root.position.z += 1.55 / 30; p.actor.pose(i * .2, true, 0, 0); p.skin.update(1 / 30); const c = ((state.phase % 1) + 1) % 1, toe = p.bone('toeL'), flat = state.feet.L.down && c > .16 && c < .56; if (flat && last && i > 30) { slid = Math.max(slid, Math.hypot(toe.x - last.x, toe.z - last.z)); seen++; } last = flat ? toe : null; }
+    expect(seen).toBeGreaterThan(10); expect(slid).toBeLessThan(.006); p.end();
+  });
+});

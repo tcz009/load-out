@@ -104,7 +104,7 @@ export class CarParkShift{
  private readonly crewBoard:PhysicalManagerBoard;
  private activeCrewOrder:{id:string;work:WorkLease;operation:OperationLease;created:boolean}|null=null;
  private readonly packageLeases:Partial<Record<CarParkCrewSlot,WorkLease>>={};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner,terry:CrewTemplate|null){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner,terry:CrewTemplate|null,lee:CrewTemplate|null){
   this.park=initialCarPark();this.park.blocked.push(CABIN);this.crewBoard=createCarParkCrewBoard(owner,this.park);
   this.root=document.createElement('section');this.root.className='bc-shift car-park-shift';
   this.root.innerHTML='<div class="cp-scene"></div><header class="cp-head"><button type="button" data-cp="exit">‹ Workshop</button><div><small>SITE & SECURITY CREW</small><h2>Car Park Open</h2></div><button type="button" data-cp="view" aria-label="Cycle car park camera">FOLLOW VIEW</button></header><div class="cp-status"><p class="cp-step"></p><p class="cp-count" aria-live="polite"></p><p class="cp-note"></p><p class="cp-crew-board" aria-label="Named crew task board"><span data-cp-crew="site"></span><span data-cp-crew="gate"></span></p>'+CREW_ROW+'</div><div class="cp-actions"></div>'+FOOT_PAD('Barrier arm lever. Slide up to lift, down to lower; further is faster','Lift the barrier arm','Lower the barrier arm')+'<div class="cp-veil" aria-hidden="true"><b>LATER, AFTER THE SHOW</b></div>';
@@ -119,14 +119,14 @@ export class CarParkShift{
   for(const a of [this.site.actors[0],this.security.actors[0],...this.visitors.actors]){this.scene.add(a.root);a.pose(0,false,0,0);}
   this.site.actors[0].root.position.set(-6,0,5.8);this.security.actors[0].root.position.set(-2.8,0,.75);this.security.actors[0].root.rotation.y=Math.PI;
   for(const a of this.visitors.actors)a.root.visible=false;
-  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);
+  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);this.crew.add('lee',this.security.actors[0],lee);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.quality=new JobQuality('car-park',this.renderer,this.scene,1.35,()=>this.resize());this.way=new WayMarker(this.root);this.controls=this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
   this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:car-park',runId:globalThis.crypto?.randomUUID?.()??'car-park-'+Date.now()+'-'+Math.random()}){
-  const [cage,gate,cone,bollard,hatch,estate,cabin,terry]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin']),loadCrewSkin('terry')]);
-  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner,terry);
+  const [cage,gate,cone,bollard,hatch,estate,cabin,terry,lee]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin']),loadCrewSkin('terry'),loadCrewSkin('lee')]);
+  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner,terry,lee);
  }
  private q<E extends HTMLElement=HTMLElement>(s:string){return this.root.querySelector<E>(s)!;}
  private parts(g:T.Group,names:string[]){return Object.fromEntries(names.map(n=>{const o=g.getObjectByName(n);if(!o)throw new Error('Approved kit part missing: '+n);return [n,o];}));}

@@ -20,6 +20,14 @@ test('Home tells a new player Main Stage is locked and leads to a shift they can
  const next=page.locator(':focus');await expect(next).toHaveAttribute('data-job','mojo');await expect(next).toBeEnabled();await expect(next).toBeInViewport();
  await next.click();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4');
 });
+test('Slow connection: the shift list opens without waiting for any 3D model, and a picked shift says it is loading',async({page})=>{
+ let release=()=>{};const held=new Promise<void>(done=>{release=done;});
+ await boot(page);await page.route('**/*.glb*',async route=>{await held;await route.continue().catch(()=>{});});
+ await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const hub=page.locator('.bc-hub');
+ await expect(hub.locator('[data-ws-load-status=locked]')).toBeInViewport();
+ await page.locator(':focus').click();await expect(hub.locator('[role=status]').filter({hasText:'Loading Front of Stage'})).toBeInViewport();
+ release();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4',{timeout:30_000});await expect(hub.locator('[role=status]').filter({hasText:'Loading Front of Stage'})).toHaveCount(0);
+});
 test('Home offers Start once Main Stage has been earned',async({page})=>{
  await seedBarrierPrerequisites(page,'working-site');await boot(page);const card=page.locator('#screen-home [data-action="open-main-stage-build"]');
  await expect(card).toHaveAttribute('data-main-stage','ready');await expect(card).toContainText('Start');

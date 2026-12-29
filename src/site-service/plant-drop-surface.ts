@@ -66,11 +66,13 @@ export function clearance(surfaces:readonly Surface[],r:Rest,underside:readonly 
  for(const p of underside){const w=onMachine(r,p[0],p[1],p[2]),g=w[1]-heightAt(surfaces,w[0],w[2]).y;if(g<gap){gap=g;at=p;}}
  return {gap,at};
 }
-/** Underside points with the forks at a height. Rails travel half as far as the carriage, as on the model. */
+/** Underside points with the forks at a height. Rails travel half as far as the carriage, as on the model.
+ * Forks let right down lie on the ground the wheels stand on. They never reach below it, or flat ground
+ * would count as something struck and the machine could move neither way. */
 export type Underside={readonly body:readonly (readonly [number,number,number])[];readonly rails?:readonly (readonly [number,number,number])[];readonly carriage?:readonly (readonly [number,number,number])[];readonly restTop?:number};
 export function undersideAt(u:Underside,forkTop?:number):(readonly [number,number,number])[]{
  const up=forkTop===undefined||u.restTop===undefined?0:forkTop-u.restTop,lift=(l:readonly (readonly [number,number,number])[]|undefined,d:number)=>(l??[]).map(([x,y,z])=>[x,y+d,z] as const);
- return [...u.body,...lift(u.rails,Math.max(0,up)/2),...lift(u.carriage,up)];
+ return [...u.body,...lift(u.rails,Math.max(0,up)/2),...lift(u.carriage,up).map(([x,y,z])=>[x,Math.max(0,y),z] as const)];
 }
 /** Biggest step a tyre can take between two nearby places: a kerb, not a climb. The toe's own lip is 3 cm. */
 export const MAX_STEP=.06;
@@ -84,7 +86,7 @@ export function blocked(state:TrailerState,m:Machine,underside:readonly (readonl
   if(b.held<.5)return {why:'edge',id:b.surface};
   if(Math.abs(b.y-a.y)>MAX_STEP+travel*.6)return {why:'edge',id:b.surface==='ground'?a.surface:b.surface};
  }
- const under=clearance(surfaces,to,underside);if(under.gap<0)return {why:'strike',id:heightAtMachine(surfaces,to,under.at!)};
+ const under=clearance(surfaces,to,underside);if(under.gap<-1e-6)return {why:'strike',id:heightAtMachine(surfaces,to,under.at!)};
  // Something low on the deck may pass beneath the body, so it meets tyres and underside; anything taller meets the whole machine.
  for(const s of [...SOLIDS[state],...extra])if(!s.carries&&(s.y1-to.y<LOW?runsOver(m,to,s,underside):touches(m,to,s)))return {why:'solid',id:s.id};
  return null;

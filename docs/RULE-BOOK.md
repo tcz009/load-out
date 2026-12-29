@@ -61,6 +61,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
 34. **Rubbish leaves the site:** small bins into big bins, big bins hook on the back of the dustbin lorry, lorry drives off. (28 Dec 2026)
+69. **The dustbin lorry waits.** It comes in once the public have gone and the roads are open, not during the show. (29 Dec 2026)
 
 ## Ground
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
@@ -114,7 +115,7 @@ Guesses in the game until answered:
 - Chairs: how do the plastic clips come off, and are new rows set out after the floor is cleaned?
 - Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
-- Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
+- Dustbin lorry: whose crew hooks the bins on?
 - Riser: how many push it, who calls it, and how it breaks down.
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?

@@ -105,6 +105,8 @@ function readSole(model: THREE.Object3D, side: Side): BootSole {
   return { foot: new Float32Array(f), toe: new Float32Array(t), toeShare: new Float32Array(share), hinge: toe.position.clone() };
 }
 
+/** Ankle to the tip of the sole (metres), up to which a boot rolls just as Jim's does. His own is 0.228. */
+const LONG_BOOT = 0.23;
 /** Roll a boot through one recorded cycle on its real sole: whatever touches the ground stays where it touched. */
 function rollBoot(side: Side, stand: FootSample, toeWorld: THREE.Quaternion, sole: BootSole, x: number, legs: number): Omit<FootGait, 'stand' | 'sole'> {
   const raw = unpack(GAIT.foot, (i) => (i % 6 < 4 ? GAIT.turnScale : GAIT.placeScale / 2)), mirror = side === 'L' ? 1 : -1;
@@ -113,10 +115,12 @@ function rollBoot(side: Side, stand: FootSample, toeWorld: THREE.Quaternion, sol
     return Array.from({ length: 6 }, (_, j) => raw[lo * 6 + j] + (raw[lo * 6 + 6 + j] - raw[lo * 6 + j]) * (k - lo));
   };
   const settle = (v: number) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.04 * (1 - smooth((Math.abs(v) - 0.04) / 0.12))); // a planted boot is flat, not nearly flat
+  // Tipped as steeply as his, a boot much longer than Jim's throws the heel and the knee right up, so it is tipped less.
+  const tilt = Math.min(1, LONG_BOOT / Math.max(...solePoints(sole, stand.turn, toeWorld).map((p) => p.z))) ** 2;
   const euler = new THREE.Euler(), offT = Math.round(SAMPLES * TOE_OFF);
   const poses = Array.from({ length: SAMPLES + 1 }, (_, i) => {
     const r = row(i), c = i / SAMPLES, air = smooth((c - TOE_OFF) / 0.12);
-    const pitch = settle(r[0]), toe = c < 0.3 || c > TOE_OFF ? settle(r[3]) : settle(r[3]) * smooth((c - 0.52) / (TOE_OFF - 0.52));
+    const pitch = settle(r[0]) * tilt, bent = settle(r[3]) * tilt, toe = c < 0.3 || c > TOE_OFF ? bent : bent * smooth((c - 0.52) / (TOE_OFF - 0.52));
     const turn = new THREE.Quaternion().setFromEuler(euler.set(pitch, r[1] * mirror * air * (1 - smooth((c - 0.88) / 0.12)), 0, 'YXZ'));
     const bend = new THREE.Quaternion().setFromEuler(euler.set(c < 0.3 ? pitch : Math.max(toe, pitch - 0.75), 0, 0, 'YXZ'));
     if (c > TOE_OFF) bend.premultiply(new THREE.Quaternion().setFromEuler(euler.set(0, r[1] * mirror * air * (1 - smooth((c - 0.88) / 0.12)), 0)));

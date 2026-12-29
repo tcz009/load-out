@@ -34,9 +34,9 @@ def graft(hi, c, J, JR, raw, log):
     for m, joints in ((1, J), (-1, JR)):
         out = np.array([m, 1, 1]); FM = frame(joints); wM = np.array(joints['hand']); yM = FM[1]; cut = wM + yM * c.get('cutHere', .0)
         # everything past the wrist goes; the plane only meets this arm because nothing else is that far out
-        far_ = [v for v in B.verts if v.co.x * m > joints['hand'].x - .06]; g = set(far_); ed = [e for e in B.edges if e.verts[0] in g and e.verts[1] in g]; fc = [f for f in B.faces if all(v in g for v in f.verts)]
+        far_ = [v for v in B.verts if v.co.x * m > joints['hand'].x - c.get('from', .06)]; g = set(far_); ed = [e for e in B.edges if e.verts[0] in g and e.verts[1] in g]; fc = [f for f in B.faces if all(v in g for v in f.verts)]
         bmesh.ops.bisect_plane(B, geom=far_ + ed + fc, plane_co=cut * out, plane_no=yM * out, clear_outer=True)
-        loopM = rim(B, cut * out, yM, .09); rM = np.array([v.co[:] for v in loopM]) * out; middle = (rM.max(0) + rM.min(0)) / 2; middle += yM * ((cut - middle) @ yM)
+        loopM = rim(B, cut * out, yM, c.get('reach', .09)); rM = np.array([v.co[:] for v in loopM]) * out; middle = (rM.max(0) + rM.min(0)) / 2; middle += yM * ((cut - middle) @ yM)
         ext = lambda r, c_, F: np.array([np.abs((r - c_) @ F[k]).max() for k in (0, 2)]); kw = ext(rM, middle, FM) / ext(rT, middleT, FT)
         palm = lambda j: ((j['middle1'] + j['ring1']) / 2 - j['hand']).length; s = palm(joints) / palm(K) * c.get('long', 1); wide = s * c.get('slim', 1)
         def place(p):
