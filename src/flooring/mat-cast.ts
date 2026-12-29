@@ -48,7 +48,7 @@ export class MatCast{
   if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(h.t*5),w);return;}
   this.hold(dt,a,null,0,0);
  }
- step(dt:number,j:MatJob,vanAt:number|null){
+ step(dt:number,j:MatJob){
   this.gait.dt=dt;this.n=0;const s=j.s;
   s.loads.forEach((l,k)=>{const g=this.venue.pallets[k];g.position.set(l.x,l.y,l.z);g.rotation.y=l.yaw;for(let i=0;i<l.left;i++)this.put({x:l.x,y:l.y+PALLET_TOP+i*THICK,z:l.z,yaw:l.yaw,lean:0});});
   s.tiles.forEach((t,i)=>{if(t)this.put(this.laid(i));});
@@ -67,7 +67,6 @@ export class MatCast{
    }
   }
   for(const i of this.mats){i.count=this.n;i.instanceMatrix.needsUpdate=true;}
-  this.venue.van.visible=vanAt!==null;if(vanAt!==null)this.venue.van.position.z=vanAt;
  }
  dispose(){for(const i of this.mats){i.geometry.dispose();i.dispose();}for(const k of this.keys)k.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});for(const p of this.people)p.dispose();this.root.removeFromParent();}
 }

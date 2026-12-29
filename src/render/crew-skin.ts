@@ -100,6 +100,8 @@ export class CrewSkin {
   /** What talking adds to the face and head (crew-talk.ts): brows up, eyes wide, a blink of its own, and the head's nod, turn and tilt. */
   /** How far the knees open in the deepest squat, for a person whose thighs would come through the clothes (person.json kneesOut, radians). */
   kneesOut = 0;
+  /** 0 to 1: right fist up in front of them with the thumb up. The other arm goes on as it was. */
+  thumbsUp = 0;
   brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
@@ -187,6 +189,7 @@ export class CrewSkin {
     for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
     this.openKnees(); this.legs.place(this.targets, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
+    if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(THUMB_AT), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.face(dt); this.light();
   }
 
@@ -346,4 +349,6 @@ export class CrewSkin {
     for (const m of this.materials) m.dispose();
   }
 }
+/** A thumbs up: where the fist is, which way the thumb goes and which way the knuckles face, all from between their boots. */
+const THUMB_AT = new THREE.Vector3(-0.26, 1.2, 0.35), THUMB_WAY = new THREE.Vector3(0.13, 0.92, -0.36), THUMB_FIST = new THREE.Vector3(-0.04, 0.37, 0.93);
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();

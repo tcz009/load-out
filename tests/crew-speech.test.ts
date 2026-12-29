@@ -135,6 +135,17 @@ describe('Jim and warnings come first', () => {
   });
 });
 
+describe('the line that ends a job', () => {
+  it('is said again on the next play, and after a joke, but never over Jim or when chat is turned down', () => {
+    const { engine, player, wait } = setup(), ending = { ending: true };
+    expect(engine.requestVoice(['terry-start'], ending)).not.toBeNull(); player().fire('ended'); wait(8);
+    expect(engine.requestVoice(['terry-start'])).toBeNull(); expect(engine.requestVoice(['terry-start'], ending)).toMatchObject({ speaker: 'terry' }); player().fire('ended'); wait(8);
+    const joke = engine.requestVoice([JOKE])!; expect(engine.requestVoice(['terry-start'], ending)).toBeNull();
+    player().fire('ended'); wait(joke.seconds + 2); expect(engine.requestVoice(['terry-start'], ending)).toMatchObject({ speaker: 'terry' });
+    for (const banterFrequency of ['off', 'quiet']) expect(setup({ banterFrequency }).engine.requestVoice(['terry-start'], ending)).toBeNull();
+  });
+});
+
 describe('settings', () => {
   it.each(['off', 'quiet'])('says nothing on %s', (banterFrequency) => {
     expect(setup({ banterFrequency }).engine.requestVoice(['terry-start'])).toBeNull();

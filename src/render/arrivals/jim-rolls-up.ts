@@ -5,6 +5,7 @@ import type { Owned } from '../dispose-scene';
 import type { GafferRig } from '../gaffer-model';
 import { CLIMB_SECONDS } from '../jim-ride';
 import { SiteJim, type SiteVoice } from '../site-jim';
+import { nextBeat, type EndBeat } from './beats';
 
 /**
  * The end of a job: Jim rolls up on his forklift with his tea, says his piece, gives a thumbs up and has a sip. Any job
@@ -12,7 +13,7 @@ import { SiteJim, type SiteVoice } from '../site-jim';
  */
 export type Pt = readonly [number, number];
 export interface Route { from: Pt; bend: readonly [Pt, Pt]; to: Pt }
-const TOP = 3.4, PULL = 1.4, BRAKE = 1.5, STEP = 0.05, BEAT = 0.35;
+const TOP = 3.4, PULL = 1.4, BRAKE = 1.5, STEP = 0.05;
 interface Mark { x: number; z: number; yaw: number; bend: number; speed: number }
 
 /** Every few centimetres of the way in: where, which way and how fast. He is already rolling when he comes into view. */
@@ -35,7 +36,7 @@ export function rollIn({ from, bend, to }: Route): Mark[] {
   return out;
 }
 
-export type JimRollStage = 'waiting' | 'driving' | 'stopped' | 'talking' | 'thumbs up' | 'staying';
+export type JimRollStage = 'waiting' | 'driving' | EndBeat;
 export class JimRollsUp {
   stage: JimRollStage = 'waiting';
   readonly root = new THREE.Group();
@@ -105,10 +106,11 @@ export class JimRollsUp {
     // Parked, he sits round to whoever built it: his left side is the open one.
     feel.round += ((this.here ? 0.85 : 0) - feel.round) * (1 - Math.exp(-3.2 * dt));
     feel.look += ((this.here ? 0.45 : THREE.MathUtils.clamp(now.bend * 1.9, -0.6, 0.6)) - feel.look) * ease;
-    if (this.stage === 'stopped' && this.wait > BEAT) { this.stage = 'talking'; this.wait = 0; this.onStopped?.(); }
-    // With the voices off there is nothing to wait for but the words on the screen.
-    else if (this.stage === 'talking' && ((this.wait > 0.8 && !talking) || this.wait > 6)) { this.stage = 'thumbs up'; this.wait = 0; rig.react('cheer', 2.4); }
-    else if (this.stage === 'thumbs up' && this.wait > 2.6) this.stage = 'staying';
+    if (this.stage === 'waiting' || this.stage === 'driving') return;
+    const next = nextBeat(this.stage, this.wait, talking);
+    if (!next) return;
+    this.stage = next; this.wait = 0;
+    if (next === 'talking') this.onStopped?.(); else if (next === 'thumbs up') rig.react('cheer', 2.4);
   }
 
   private point(): Mark {

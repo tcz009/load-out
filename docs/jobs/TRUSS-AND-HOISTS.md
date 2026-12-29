@@ -31,6 +31,9 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 | Long run | Eight 3 m | 4 | Uneven motors, busy floor |
 The run sizes and hoist counts of the last two are the ones on the owner's drawing.
 
+## The ending (rule 62)
+The rigger comes down a rope from a roof beam, undoes it, walks up, says their line and gives a thumbs up. `src/hoists/rigger-down.ts`, on the shared code in `src/render/arrivals`. **GUESS:** which beam, and that the rope stays hanging.
+
 ## Reuse, do not remake
 - Kit: chain motors, motor cases, slings and shackles, `truss-spigot-pin`, `truss-hammer`, `safety-clip`, festival truss.
 - Hanging and aiming lights: `src/plant/lamp-focus.ts`, already used by the scissor lift job.
@@ -43,3 +46,4 @@ The run sizes and hoist counts of the last two are the ones on the owner's drawi
 2. Is the cable run along the truss while it is low too?
 3. Who holds the hoist control, and what do they shout before it moves?
 4. Is anything put on at the end as a back-up, and by whom?
+5. Would a rigger come down on a rope with a descender like this one, and is the rope left up afterwards?

@@ -10,7 +10,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 4. The crew lay outwards from the pallets, on what is already down (rule 35). KNOWN.
 5. A full one goes down near the new edge and the empty is taken away, back on the truck, counted (rules 6 and 57). KNOWN.
 6. The mats are joined. KNOWN for stadium matting: locked with a little key (rule 60). **GUESS** that site matting is the same.
-7. The first vehicle drives over. **GUESS** what it is; a van here.
+7. The first vehicle drives over. **GUESS** what it is; a 7.5 tonne truck here, with Colin the delivery driver at the wheel (rule 62). Colin pulls up on the new mats, speaks from the open window and gives a thumbs up.
 
 ## What the player does by hand
 - Drives the forklift: forks into the pallet on the truck, out to the edge, holds it steady at the height the crew can reach.
@@ -29,4 +29,4 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The time before the first vehicle.
 
 ## Later slices
-Somebody rolling up at the end (rule 62), bringing it all back up, and more forklifts on a bigger area (rule 58).
+Bringing it all back up, and more forklifts on a bigger area (rule 58).
