@@ -16,6 +16,8 @@ export const MOODS = {
   hello: { smile: 0.2, brow: 0.08, wide: 0, chin: 0, punch: 1 }, start: { smile: 0.12, brow: 0.1, wide: 0, chin: 0, punch: 1.1 }, 'well-done': { smile: 0.42, brow: 0.2, wide: 0, chin: -0.03, punch: 0.9 },
   careful: { smile: 0, brow: 0.95, wide: 1, chin: -0.07, punch: 1.6 }, waiting: { smile: 0.05, brow: 0, wide: 0, chin: 0.03, punch: 0.8 }, finish: { smile: 0.4, brow: 0.25, wide: 0, chin: -0.02, punch: 1.1 },
 } as const;
+/** Seconds a nod or a shake of the head takes. */
+const GESTURE = 1.5;
 export type Mood = keyof typeof MOODS;
 const CALM = { smile: 0.16, brow: 0, wide: 0, chin: 0, punch: 1 };
 
@@ -28,6 +30,10 @@ export class CrewTalk {
 
   /** The face changes a moment before the first word does. */
   feel(mood: Mood | null): void { this.mood = mood ? MOODS[mood] : CALM; }
+
+  /** Two easy nods for yes, or a slow shake of the head, over whatever else the head is doing. */
+  gesture(kind: 'yes' | 'no'): void { this.sign = kind; this.signed = 0; }
+  private sign: 'yes' | 'no' | null = null; private signed = 0;
 
   /** A line whose shapes are already in step with its recording (speech-align.ts). */
   say(plan: VisemePlan): void { this.plan = plan; this.wait = 0.25; }
@@ -52,5 +58,6 @@ export class CrewTalk {
     s.mouth.open = this.jaw < 0.004 ? 0 : this.jaw; s.mouth.narrow = this.round; s.mouth.smile = clamp(h.smile + this.wide * 0.28 * (1 - h.wide) - this.round * 0.4, 0, 1);
     s.stare = h.wide; s.brow = clamp(h.brow + this.brow * 0.38 + this.ask * 0.5, 0, 1); s.wink = blinkCurve(1 - this.blink / 0.17); s.talking = talking;
     s.nod.set(h.chin + this.nod * 0.055 * h.punch - this.ask * 0.05 + 0.018 * Math.sin(t * 1.9) * sway, 0.05 * Math.sin(t * 0.83 + 1) * sway, 0.03 * Math.sin(t * 1.27) * sway + this.ask * 0.05);
+    if (this.sign) { this.signed += dt; const u = this.signed / GESTURE; if (u >= 1) this.sign = null; else { const w = Math.sin(u * Math.PI * 4) * Math.sin(u * Math.PI); if (this.sign === 'yes') s.nod.x += 0.2 * w; else s.nod.y += 0.24 * w; } }
   }
 }
