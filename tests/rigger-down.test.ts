@@ -24,6 +24,8 @@ function rope(way:DownARope){const mesh=way.root.children.find((o):o is T.Instan
 const gap=(p:T.Vector3,links:[T.Vector3,T.Vector3][])=>Math.min(...links.map(([a,b])=>new T.Line3(a,b).closestPointToPoint(p,true,V()).distanceTo(p)));
 /** Every point of the kit that goes with the head: the helmet and its strap. */
 function helmet(skin:CrewSkin){let kit:T.SkinnedMesh|null=null;skin.root.traverse(o=>{if(o instanceof T.SkinnedMesh&&/_Kit/.test(o.name))kit=o;});const k=kit as unknown as T.SkinnedMesh,head=k.skeleton.bones.findIndex(b=>b.name==='head'),j=k.geometry.getAttribute('skinIndex'),w=k.geometry.getAttribute('skinWeight'),on:number[]=[];for(let i=0;i<j.count;i+=5)if(j.getX(i)===head&&w.getX(i)>.95)on.push(i);return()=>on.map(i=>k.localToWorld(k.getVertexPosition(i,V())));}
+/** Shortest way between two pieces, a to b and c to d. */
+function between(a:T.Vector3,b:T.Vector3,c:T.Vector3,d:T.Vector3){const u=b.clone().sub(a),v=d.clone().sub(c),w=a.clone().sub(c),uu=u.dot(u)||1e-9,vv=v.dot(v)||1e-9,uv=u.dot(v),uw=u.dot(w),vw=v.dot(w),k=uu*vv-uv*uv,clamp=T.MathUtils.clamp;let i=k>1e-9?clamp((uv*vw-vv*uw)/k,0,1):0;const j=clamp((uv*i+vw)/vv,0,1);i=clamp((uv*j-uw)/uu,0,1);return a.clone().addScaledVector(u,i).distanceTo(c.clone().addScaledVector(v,j));}
 const quiet={say:()=>false,state:()=>({busy:false,active:false,currentEvent:null}) as ReturnType<ReturnType<typeof floorOf>['state']>,hush(){}};
 describe('the rigger comes down a rope at the end of Truss and Hoists',()=>{
  for(const plan of SHIFTS){const spot=spotOf(plan.id);
@@ -62,6 +64,14 @@ describe('the rigger comes down a rope at the end of Truss and Hoists',()=>{
   console.log('rope to helmet',least.toFixed(3));expect(least).toBeGreaterThan(.02);p.end();
  });
  it('walks off without going through the rope that is left hanging',()=>{const p=onRope();let least=9;for(let t=p.way.down+1.75;t<=p.way.seconds;t+=DT){p.at(t);const at=p.a.root.position;for(const [a] of rope(p.way))if(a.y>.75&&a.y<1.75){const off=Math.hypot(a.x-at.x,a.z-at.z);least=Math.min(least,off);expect(off,'at '+t.toFixed(2)).toBeGreaterThan(.2);}}console.log('rope to their middle',least.toFixed(3));p.end();});
+ it('keeps arms, hands and legs clear of the rope on the way past it',()=>{
+  const p=onRope(),limbs:[string,string,number][]=[];for(const s of ['L','R'])limbs.push(['upper_arm'+s,'forearm'+s,.05],['forearm'+s,'hand'+s,.045],['hand'+s,'middle1'+s,.045],['middle1'+s,'middle3'+s,.03],['thigh'+s,'shin'+s,.08],['shin'+s,'foot'+s,.055]);
+  let least=9,which='';
+  // Legs from the landing on, arms from the first step: until then the hands are on the rope.
+  for(let t=p.way.down;t<=p.way.seconds;t+=DT){p.at(t);const cord=rope(p.way);for(const [from,to,round] of limbs){if(t<p.way.down+1.75&&!/thigh|shin/.test(from))continue;const from3=p.bone(from),to3=p.bone(to);for(const [u,v] of cord){if(Math.min(u.y,v.y)>1.8)continue;const off=between(from3,to3,u,v)-round;if(off<least){least=off;which=from+' at '+(t-p.way.down).toFixed(2);}}}}
+  // The coil on the floor is .18 m round its middle: no boot comes down on it.
+  const lying=p.way.root.children.find(o=>o instanceof T.Mesh&&o.geometry instanceof T.TubeGeometry)!.position;let coil=9;for(let t=p.way.down;t<=p.way.seconds;t+=DT){p.at(t);for(const s of SIDES)if(p.inner.feet[s].down)for(const n of ['foot'+s,'toe'+s]){const f=p.bone(n);coil=Math.min(coil,Math.hypot(f.x-lying.x,f.z-lying.z));}}console.log('boot to the middle of the coil',coil.toFixed(3));expect(coil).toBeGreaterThan(.24);
+  console.log('rope to arms and legs',least.toFixed(3),which);expect(least,which).toBeGreaterThan(.02);p.end();});
  it('says only their own line, puts a real thumb up, and stands with empty hands when skipped',()=>{
   let on=false;const said:string[]=[],floor={...quiet,say:(l:string)=>{said.push(l);return on=true;},state:()=>({busy:false,active:on,currentEvent:on?'rigger-finish':null}) as ReturnType<typeof quiet.state>,hush(){on=false;}},p=onRope(),turn=new CrewTurnsUp(p.a,p.way,{floor,line:'rigger-finish',skin:()=>p.skin,reducedMotion:false}),step=()=>{turn.update(DT);p.show(DT);},run=(stage:string)=>{for(let i=0;i<900&&turn.stage!==stage;i++)step();expect(turn.stage).toBe(stage);};
   turn.start();run('stopped');expect(p.skin.grips.L.weight+p.skin.grips.R.weight+p.skin.aloft).toBe(0);run('talking');on=false;run('thumbs up');expect(said).toEqual(['rigger-finish']);for(let i=0;i<50;i++)step();

@@ -876,9 +876,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.rigger` — The rigger
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-3d21e052.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-78e97522.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
-- **Goes to:** replace `public/assets/models/crew/rigger-3d21e052.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rigger-78e97522.glb` or add the new file at the path in the register
 - **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Notes:** If it does not load, nobody comes down and the points follow at once.

@@ -210,7 +210,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
 | `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
-| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-3d21e052.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
@@ -1318,7 +1318,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
 | `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
-| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-3d21e052.glb` |
+| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 
@@ -8476,10 +8476,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.rigger` — The rigger
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rigger-3d21e052.glb` (registry path `assets/models/crew/rigger-3d21e052.glb`; served from the public root, 1.58 MB)
+- **Location / filename:** `public/assets/models/crew/rigger-78e97522.glb` (registry path `assets/models/crew/rigger-78e97522.glb`; served from the public root, 1.60 MB)
 - **Purpose:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Screens:** `truss-hoists`
-- **Format / max size:** GLB · max 1.72 MB · shipped 1.58 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.72 MB · shipped 1.60 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** The rigger's approved picture turned into a raw model with Rodin 2.5, then rebuilt, boned, given a face and dressed in helmet and harness by scripts/crew-3d.

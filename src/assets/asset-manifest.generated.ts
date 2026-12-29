@@ -17306,7 +17306,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rigger-3d21e052.glb"
+      "path": "assets/models/crew/rigger-78e97522.glb"
     },
     {
       "id": "model.vehicle.dustbin-lorry",

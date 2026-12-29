@@ -26,6 +26,7 @@ def paint(S, C, lin, line, raw, col, at, nor, rough, ao, inside, front, plain=No
     up = q['up'] * (1 - u ** 1.9) ** .9 * (1 - .13 * np.exp(-(u / .13) ** 2)); dn = q['down'] * (1 - u ** 2.1) ** .8; on = (u < 1) * facing
     over((1 - ss(up - soft, up + soft, gap)) * (gap >= 0) * on, q['top'], .95); over((1 - ss(dn - soft, dn + soft, -gap)) * (gap < 0) * on, q['low'], .95)
     over(np.exp(-((gap + q['down'] * .45) / .004) ** 2) * (1 - u ** 2) * on, q['shine'], .35)
-    w = w[..., None]; col[:] = col * (1 - w) + c * w; nor[:] = nor * (1 - w) + (np.array([.5, .5, 1]) if plain is None else plain) * w; ao[:] = ao * (1 - w) + np.where((np.abs(X) > .112)[..., None], .5 + .5 * ao, 1.) * w
+    # `plain`: bumps of the ironed shape, faded out beside the ear, where the bake catches the ear.
+    w = w[..., None]; col[:] = col * (1 - w) + c * w; nor[:] = nor * (1 - w) + (np.array([.5, .5, 1]) if plain is None else np.array([.5, .5, 1]) + (plain - np.array([.5, .5, 1])) * ss(-.02, -.045, Y)[..., None]) * w; ao[:] = ao * (1 - w) + np.where((np.abs(X) > .112)[..., None], .5 + .5 * ao, 1.) * w
     lips = ((gap < up) & (-gap < dn) & on)[..., None] * 1.; rough[:] = rough * (1 - w) + (S.get('rough', .56) * (1 - lips) + .4 * lips) * w
     return float(w.mean())

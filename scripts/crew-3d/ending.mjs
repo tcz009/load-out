@@ -1,5 +1,5 @@
 // The rigger's ending in Truss and Hoists, played through the real menus at normal speed.
-//   node ending.mjs OUT_FOLDER [sideways] [shift]
+//   node ending.mjs OUT_FOLDER [sideways] [shots | measure] [muted]
 // Starts at the last lift, lets the crew fly it, and films what a player sees with its sound. Prints frame rate, time to draw, turning, boot slide and whether the mouth moves only with the voice.
 import { execFileSync } from 'node:child_process'; import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
 const out = resolve(process.argv[2]), wide = process.argv.includes('sideways'), tag = wide ? 'sideways' : 'upright', root = fileURLToPath(new URL('../..', import.meta.url)), here = join(root, 'scripts/crew-3d'), need = createRequire(root + 'package.json'), { chromium } = need('@playwright/test'), { createServer } = await import(need.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js'));
@@ -8,6 +8,7 @@ const server = await createServer({ root, cacheDir: join(work, 'vite'), logLevel
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
   const page = await browser.newPage({ viewport: wide ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' }); page.setDefaultTimeout(60000); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+  if (process.argv.includes('muted')) await page.addInitScript(() => localStorage.setItem('loadout.save.v1', JSON.stringify({ version: 1, settings: { muteAll: true } })));
   await page.goto(`http://127.0.0.1:${PORT}/`); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 90000 });
   const lamps = [[-4, -3.6, -1.15], [-1.2, -1, -1.3], [2.3, 1.9, -1.2]].map(([x, mx, mz]) => ({ x, aim: { pan: Math.atan2(mx - x, -mz), tilt: 0.75 }, miss: 0.02 }));
   await page.evaluate((lamps) => localStorage.setItem('loadout.truss-hoists.v1', JSON.stringify({ v: 1, shift: 2, phase: 'work', step: 16, pin: 0, hooks: [2.6, 2.6, 2.6], hookMiss: [0.01, 0.01, 0.01], lamps, final: { height: 0, level: 0 }, tally: { miscount: 0, bumps: 0, cuts: 0, glances: 0, refused: 0, under: 0, touches: 0, tilts: 0, time: 0 }, stars: [3, 0, 0] })), lamps);
@@ -25,13 +26,13 @@ try {
       for (const s of ['L', 'R']) { const c = (((skin.phase + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1, a = skin.targets[s].at, flat = skin.aloft === 0 && skin.feet[s].down && (skin.speed < 0.05 || c > 0.12 && c < 0.38); if (flat && last[s] && dt > 0) row.slide = Math.max(row.slide, Math.hypot(a.x - last[s][0], a.z - last[s][1]) / dt); last[s] = flat ? [a.x, a.z] : null; } log.rows.push(row); };
   });
   await job.locator('.pt-crew [data-pt=crew-whole]').click();
-  await page.waitForFunction(() => window.job?.on, null, { timeout: 240000, polling: 50 }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
+  await page.waitForFunction(() => window.job?.on, null, { timeout: 240000, polling: 50 }); if (!process.argv.includes('measure')) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   const shot = async (name, when) => { await page.waitForFunction(when, null, { timeout: 60000, polling: 16 }); await page.screenshot({ path: join(out, `${tag} ${name}.png`) }); };
   if (process.argv.includes('shots')) { await shot('1 rope', () => window.job.time > 1.2); await shot('2 landed', () => window.job.time > window.job.way.down + 0.3); await shot('3 undoing', () => window.job.time > window.job.way.down + 1); await shot('4 walking', () => window.job.time > window.job.way.down + 2.1); await shot('5 talking', () => window.job.turn.stage === 'talking' && window.job.turn.wait > 0.8); await shot('6 thumb', () => window.job.turn.stage === 'thumbs up' && window.job.turn.wait > 0.8); }
-  await page.waitForFunction(() => window.job.done, null, { timeout: 60000 }); await page.waitForTimeout(1200); await cdp.send('Page.stopScreencast');
+  await page.waitForFunction(() => window.job.done, null, { timeout: 60000 }); await page.waitForTimeout(1200); if (!process.argv.includes('measure')) await cdp.send('Page.stopScreencast');
   const log = await page.evaluate(() => window.log), top = (k, rows = log.rows) => rows.reduce((m, r) => Math.max(m, r[k]), 0), f = log.frames.slice(1).map((x) => x[1]).sort((a, b) => a - b);
   const said = log.rows.filter((r) => r.speaker === 'rigger'), quiet = log.rows.filter((r, i) => r.speaker !== 'rigger' && log.rows[Math.max(0, i - 30)].speaker !== 'rigger');
-  console.log(tag, JSON.stringify({ heard: log.heard.map((h) => h.event), stages: [...new Set(log.rows.map((r) => r.stage))], frames: f.length, perSecond: +(1000 / (f.reduce((a, b) => a + b, 0) / f.length)).toFixed(1), slowest: +f.at(-1).toFixed(1), over20ms: f.filter((x) => x > 20).length, fastestTurn: +top('turn').toFixed(2), bootSlide: +top('slide').toFixed(3), mouthTalking: +top('open', said).toFixed(2), mouthQuiet: +top('open', quiet).toFixed(3) }));
+  console.log(tag, JSON.stringify({ muted: await page.evaluate(() => document.querySelector('.audio-muted') !== null), heard: log.heard.map((h) => h.event), stages: [...new Set(log.rows.map((r) => r.stage))], frames: f.length, perSecond: +(1000 / (f.reduce((a, b) => a + b, 0) / f.length)).toFixed(1), slowest: +f.at(-1).toFixed(1), over20ms: f.filter((x) => x > 20).length, fastestTurn: +top('turn').toFixed(2), bootSlide: +top('slide').toFixed(3), mouthEver: +top('open').toFixed(3), mouthTalking: +top('open', said).toFixed(2), mouthQuiet: +top('open', quiet).toFixed(3) }));
   if (frames.length && !process.argv.includes('shots')) {
     const from = frames[0][0], FPS = 30, count = Math.floor((frames.at(-1)[0] - from) * FPS), RATE = 24000, all = Buffer.alloc(Math.ceil(count / FPS * RATE) * 2); let i = 0;
     for (let n = 0; n < count; n++) { while (i + 1 < frames.length && frames[i + 1][0] <= from + n / FPS) i++; writeFileSync(join(work, 'frames', String(n).padStart(5, '0') + '.jpg'), Buffer.from(frames[i][1], 'base64')); }

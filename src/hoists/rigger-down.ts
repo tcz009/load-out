@@ -25,6 +25,8 @@ export class RiggerDown{
   this.spot=spotOf(shift);this.cast=new CrewCast(audio);this.cast.add('rigger',this.actor,model);this.way=new DownARope(this.cast.skin('rigger')!,this.spot);this.actor.root.visible=false;scene.add(this.actor.root,this.way.root);
   this.turn=new CrewTurnsUp(this.actor,this.way,{floor:floorOf(audio,voice),line:crewLineAt('truss-hoists','rigger-down'),skin:()=>this.cast.skin('rigger'),reducedMotion});
  }
+ /** Draws them once while the job loads, near and far, so the graphics chip has them before they are seen. */
+ warm(draw:()=>void){const was:(()=>void)[]=[];for(const r of [this.actor.root,this.way.root])r.traverse(o=>{const v=o.visible,c=o.frustumCulled;was.push(()=>{o.visible=v;o.frustumCulled=c;});o.visible=true;o.frustumCulled=false;});draw();for(const back of was)back();}
  /** They have had their moment, or the player has skipped it. */
  get done(){const t=this.turn;return t.over||t.stage==='thumbs up'&&t.wait>THUMB_SHOT;}
  get on(){return this.turn.stage!=='waiting'&&!this.done;}
@@ -33,7 +35,9 @@ export class RiggerDown{
  shot(tall:boolean):Shot{
   const {to,facing,x,z}=this.spot,t=this.turn,from=(d:number,a:number,px:number,pz:number,y:number)=>V(px+Math.sin(a)*d,y,pz+Math.cos(a)*d);
   if(t.stage==='coming'&&this.time<this.way.down+1.05)return {eye:from(tall?4.1:4.4,facing*1.25,x,z,1.75),target:V(x,this.way.height(this.time)+(tall?1.05:1.1),z),fov:tall?52:40};
-  return {eye:from(tall?2.6:2,facing,to.x,to.z,1.62),target:V(to.x+(tall?-.02:.1),tall?1.37:1.46,to.z),fov:tall?37:42};
+  // On them while they walk, not on where they will stop: a phone held upright is too narrow for both.
+  const at=t.stage==='coming'?this.actor.root.position:to;
+  return {eye:from(tall?2.6:2,facing,to.x,to.z,1.62),target:V(at.x+(tall?-.02:.1),tall?1.37:1.46,at.z),fov:tall?37:42};
  }
  dispose(){this.turn.dispose();this.way.dispose();this.cast.dispose();this.crew.dispose();}
 }

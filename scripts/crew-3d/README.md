@@ -66,4 +66,9 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Whatever hangs on the belt is held out by the widest part of the hip below it. `armsIn` (.17 if left out) is how far the arms come in from Jim's: give less with things on the hips, or the hands go through them in the walk.
 - The chest ring goes into the model's `extras.ring`; `CrewSkin.chestRing` finds it on the moving body. `CrewSkin.grips` close a whole fist round something that runs a given way, and `aloft` hangs the legs from the harness. `src/render/arrivals/down-a-rope.ts` uses all three.
 - Fair hair on fair skin: `skin.green` tells one from the other by colour, and `lidTone` gives the lids their own colour, or a fringe over the eye tints them.
+- **Hairlines on the shoulders:** cloth above `headFrom` lands in the Head picture and picks up skin at its edges. `collar.cloth` moves it to the Body picture.
+- **Hair over the eye:** `tidy.fringe` is the edge of the strand and `tidy.mirror` does the job on the mirror image when it hangs over their right eye. `hairDark` tells fair hair by its red being darker. An iron box with `all` irons hair and brows too. `hairOver` paints the strand and keeps skin colour off it; its `behind` boxes are the skin just under it, found by the light model's own faces, because the bake there reaches the strand instead.
+- `skin.also` boxes are skin whatever the raw colour says. `browTone` gives brow pieces their own colour.
+- **A stall when somebody turns up:** a model nobody has seen yet goes to the graphics chip on its first picture (950 ms here). Draw it once while the job loads: `RiggerDown.warm`.
+- **Frame rate:** `ending.mjs OUT measure`. Filming and stills slow it down, so their numbers are not fair ones.
 - The front picture: ask for a "high quality 3D rendered character, FRONT VIEW, A-pose, NO outlines" with the drawing beside it. Without those words a drawing comes back as a drawing.

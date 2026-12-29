@@ -15,6 +15,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), clamp
 const DOWN = { pace: 1.9, start: 0.5, stop: 0.9, reach: 2.45 } as const, LAND = 0.55, OFF = 1.15, LINKS = 44, THICK = 0.0085;
 /** How far they sit back in the harness, how low on the way down, and how far the rope is ahead of the chest ring. */
 const BACK = 0.34, LOW = 0.42, AHEAD = 0.11;
+/** Let go, the rope is put aside at this height, this far: straight from the beam to there, slack below, so arms and hips go past it. */
+const ASIDE = 1.2, PUSH = 0.46, COIL = 0.42;
 /** Middle of the descender above the ring. */
 const HANGS = 0.075;
 
@@ -30,16 +32,19 @@ export class DownARope implements Way {
   /** The chest ring in their own space, hung with the back upright. */
   private readonly ring: THREE.Vector3;
   private readonly land: StepPoint;
+  /** Where the coil lies: on the side they do not walk off to, so no boot comes down on it. */
+  private readonly tail: THREE.Vector3;
   private time = 0;
 
   constructor(private readonly skin: CrewSkin, private readonly spot: RopeSpot) {
+    this.tail = V(spot.x + Math.sign(spot.x - spot.to.x) * COIL, 0, spot.z + 0.08);
     this.top = spot.beam - DOWN.reach; this.down = this.top / DOWN.pace + (DOWN.start + DOWN.stop) / 2;
     const cord = new THREE.MeshStandardMaterial({ color: 0xf0a23c, roughness: 0.85 }), black = new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.7 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4cad2, roughness: 0.35, metalness: 0.5 }), red = new THREE.MeshStandardMaterial({ color: 0xc02a2e, roughness: 0.45 });
     this.rope = new THREE.InstancedMesh(new THREE.CylinderGeometry(THICK, THICK, 1, 8), cord, LINKS); this.rope.castShadow = true; this.rope.frustumCulled = false;
     const sling = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 6, 20).scale(1.15, 1, 1), black); sling.position.set(spot.x, spot.beam + 0.02, spot.z);
     // What is left of the rope lies in a coil on the floor.
     const turns: THREE.Vector3[] = []; for (let i = 0; i <= 84; i++) { const a = (i / 84) * Math.PI * 9, r = 0.17 - 0.012 * Math.sin(a * 0.37) - 0.05 * (i / 84); turns.push(V(Math.sin(a) * r + 0.018 * Math.sin(a * 0.21), THICK + (i / 84) * 0.05, Math.cos(a) * r * 0.92)); } turns.push(V(0, 0.07, 0.02));
-    const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 220, THICK, 6), cord); coil.position.set(spot.x, 0, spot.z); coil.receiveShadow = true;
+    const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 220, THICK, 6), cord); coil.position.copy(this.tail); coil.receiveShadow = true;
     this.descender(red, steel, black); this.root.add(this.rope, sling, coil, this.device); this.root.visible = false;
     // They are tried on the rope once, to find where the ring hangs; that settles where they land and how far they walk.
     const { actor } = skin, { root } = actor; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0, 'YXZ'); actor.pose(0, false, LOW, 0, 0, { lean: 0 }); skin.update(0); root.updateMatrixWorld(true);
@@ -106,11 +111,14 @@ export class DownARope implements Way {
 
   /** The rope through the descender and both hands, or, `free` seconds after it is let go, straight down and swinging a little. */
   private string(d: THREE.Vector3, free: number, let_go: number): void {
-    const { x, z, beam } = this.spot, swing = free > 0 ? 0.32 * ease(free / 0.4) * Math.exp(-Math.max(0, free - 1.1) * 1.3) * Math.cos(Math.max(0, free - 1.1) * 2.1) : 0, away = V(Math.sign(x - this.spot.to.x), 0, 0); // out of their way
+    const { x, z, beam } = this.spot, { tail } = this, swing = free > 0 ? PUSH * ease(free / 0.4) * Math.exp(-Math.max(0, free - 1.1) * 1.3) * Math.cos(Math.max(0, free - 1.1) * 2.1) : 0, away = V(Math.sign(x - this.spot.to.x), 0, 0); // out of their way
     const brake = this.skin.fist('R', V(0, 0, 0)), above = this.skin.fist('L', V(0, 0, 0)), top = V(x, beam - 0.1, z), low = Math.min(brake.y, d.y - 0.01), high = Math.max(above.y, d.y + 0.01);
     const between = (a: THREE.Vector3, b: THREE.Vector3, h: number) => a.clone().lerp(b, clamp((a.y - h) / Math.max(0.01, a.y - b.y), 0, 1));
-    const held = (h: number) => { if (h >= high) return between(top, above, h); if (h >= d.y) return between(above, d, h); if (h >= low) return between(d, brake, h); const k = ease((low - h) / Math.max(0.3, low)) * 0.8; return V(brake.x + (x - brake.x) * k, h, brake.z + (z - brake.z) * k); };
-    const loose = (h: number) => V(x, h, z).addScaledVector(away, swing * Math.sin((Math.PI * Math.min(beam, h)) / beam / 1.02) * (h < 2.6 ? 1 : 1 - (h - 2.6) / (beam - 2.6)));
+    const held = (h: number) => { if (h >= high) return between(top, above, h); if (h >= d.y) return between(above, d, h); if (h >= low) return between(d, brake, h); const k = ease((low - h) / Math.max(0.3, low)); return V(brake.x + (tail.x - brake.x) * k, h, brake.z + (tail.z - brake.z) * k); };
+    const loose = (h: number) => {
+      if (h > ASIDE) return V(x, h, z).addScaledVector(away, swing * clamp((beam - h) / (beam - ASIDE), 0, 1));
+      const k = Math.sin((Math.PI / 2) * (h / ASIDE)); return V(tail.x + (x + away.x * swing - tail.x) * k, h, tail.z + (z - tail.z) * k);
+    };
     // A point at every bend, so that it goes through what it goes through.
     const heights = [high, d.y, low].filter((h) => h > 0.05 && h < top.y), points: THREE.Vector3[] = [], rest = LINKS - heights.length, step = (top.y - 0.02) / rest;
     for (let i = 0; i <= rest; i++) heights.push(top.y - i * step);

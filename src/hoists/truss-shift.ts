@@ -62,7 +62,7 @@ export class TrussHoistsShift{
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-sl]');if(b&&!b.disabled)this.choose(b.dataset.sl!,Number(b.dataset.value));},{signal});
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   audio.setMusicCue('loading');audio.setAmbience('venue.warehouse',{fade:.6});void audio.preloadYard(['machine.winch','machine.lift_stop','kit.chain_run','kit.castors_smooth','kit.truss_1','kit.truss_2','kit.truss_pin','kit.spigot','kit.butterfly_latch','kit.ratchet','kit.velcro','kit.flight_case_1','machine.van_horn']);
-  this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
+  this.resize();this.restore();this.renderer.compile(this.scene,this.camera);this.rigger?.warm(()=>{this.renderer.render(this.scene,this.camera);this.renderer.clear();});
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void){
   // Approved models only. A missing model stops the job; nothing is faked.
