@@ -12,7 +12,7 @@ import {bagCount,isDone,isPast,lorryAt,planOf,putLorry,tasksNow,type RefuseState
 export type Script=Generator<void,void,number>;
 /** What their hands are doing, for whoever draws them. `at` is a world point. */
 export type Act={kind:'none'|'roll'|'bag'|'push'|'tie'|'line'|'drop'|'hook'|'lever'|'signal';u:number;at?:{x:number;y:number;z:number};signal?:Signal};
-export type Agent={id:string;role:'cleaner'|'lorry'|'public';x:number;z:number;yaw:number;speed:number;act:Act;gone:boolean;script:Script|null;walker:PedestrianWalker;stuck:number;/** what they are pushing */with:Big|null;seed:number};
+export type Agent={id:string;role:'cleaner'|'lorry'|'public';x:number;z:number;yaw:number;speed:number;act:Act;gone:boolean;script:Script|null;walker:PedestrianWalker;stuck:number;/** giving way to somebody with a bin until then */back:number;/** what they are pushing */with:Big|null;seed:number};
 export type Litter={i:number;at:Spot;full:number;spilled:boolean;/** the old bag coming up out of it */pull:number;/** the new bag going in */line:number;/** old bag stood beside it */bag:Point|null;/** the old bag's neck, while somebody has hold of it */neck:{x:number;y:number;z:number}|null};
 export type Big={i:number;home:Spot;x:number;z:number;yaw:number;lid:number;bags:number;where:'ground'|'moving'|'lift';user:string|null;rolled:number};
 export type You={mode:'walk'|'push'|'drive'|'lever';label:string;verb:string;agent:Agent;goal:Spot|null;fit:Fit;/** 0 to 1 while the button is held, once in place */press:number|null};
@@ -42,7 +42,7 @@ export class RefuseSim{
   this.fixed=[...p.things.map(thingSolid),...p.litter.map((l,i)=>({id:'bin-'+i,x:l.x,z:l.z,halfX:.31,halfZ:.31}))];
   this.litter=p.litter.map((l,i)=>({i,at:l,full:l.full,spilled:false,pull:0,line:1,bag:null,neck:null}));
   this.big=p.big.map((home,i)=>({i,home,x:home.x,z:home.z,yaw:home.yaw,lid:0,bags:0,where:'ground',user:null,rolled:0}));
-  const add=(role:Agent['role'],n:number,at:(i:number)=>Spot)=>Array.from({length:n},(_,i):Agent=>{const s=at(i),a:Agent={id:role+'-'+i,role,...s,speed:0,act:NONE,gone:false,script:null,walker:new PedestrianWalker(),stuck:0,with:null,seed:i*7919+p.n*31+5};this.people.push(a);return a;});
+  const add=(role:Agent['role'],n:number,at:(i:number)=>Spot)=>Array.from({length:n},(_,i):Agent=>{const s=at(i),a:Agent={id:role+'-'+i,role,...s,speed:0,act:NONE,gone:false,script:null,walker:new PedestrianWalker(),stuck:0,back:0,with:null,seed:i*7919+p.n*31+5};this.people.push(a);return a;});
   this.cleaners=add('cleaner',p.cleaners,i=>({x:p.idle.x-i*.95,z:p.idle.z,yaw:PI}));
   this.crew=add('lorry',2,i=>this.waitSpot(i));
   const spots=this.fixed;this.public=add('public',p.public,i=>{let q:Point={x:0,z:0};for(let k=0;k<60;k++){q={x:lerp(-15,15,this.random(i*61+k*7+p.n)),z:lerp(CONCOURSE.z0+.6,CONCOURSE.z1-.6,this.random(i*17+k*13+3))};if(pedestrianClear(q,spots,.45)&&this.people.every(o=>far(o,q)>.9))break;}return {...q,yaw:this.random(i+9)*6};});
@@ -92,6 +92,11 @@ export class RefuseSim{
   const left=far(at,goal);if(left<near){a.speed=0;return true;}
   a.speed=Math.min(speed,a.speed+2.6*dt,Math.sqrt(4*left)+.12);
   const rest=this.others(a),free=(q:Point)=>rest.every(o=>{const d=far(q,o),gap=r+BODY+.02;return d>=gap||d>far(at,o)+1e-9;}),step=a.speed*dt,direct=pedestrianSegmentClear(at,goal,solids,r);
+  if(!bin){
+   // Nose to nose: whoever has a bin goes first, then whoever is first on the list. The other steps right back and lets them by.
+   const near=rest.filter(o=>o.with?far(a,o)<1.35||far(a,o.with)<1.9:o.script&&o.role!=='public'&&a.role!=='public'&&far(a,o)<.95&&o.id<a.id).sort((p,q)=>far(a,p)-far(a,q))[0];if(near&&a.stuck>1){a.back=this.time+1.6;a.stuck=0;}
+   if(near&&this.time<a.back){const b=near.with,m=b?{x:(near.x+b.x)/2,z:(near.z+b.z)/2}:near,w=Math.atan2(a.x-m.x,a.z-m.z),room=TURNING+BODY+.02;for(const off of [0,.6,-.6,1.2,-1.2]){const n={x:a.x+Math.sin(w+off)*1.1*dt,z:a.z+Math.cos(w+off)*1.1*dt};if(rest.every(o=>far(n,o)>=APART||far(n,o)>far(a,o))&&(!b||far(n,b)>=room||far(n,b)>far(a,b))&&pedestrianSegmentClear(at,n,solids,r)){this.shift(a,n.x-a.x,n.z-a.z,dt,true);break;}}return false;}
+  }
   const walker=a.walker,q=walker.step(at,goal,solids,step,{direct});let dx=q.x-at.x,dz=q.z-at.z;const d=Math.hypot(dx,dz);
   if(d<1e-7){if(!pedestrianClear(at,solids,r)){const o=pedestrianOutside(at,solids,r);if(o){const l=far(at,o)||1,k=Math.min(1,step/l);this.shift(a,(o.x-at.x)*k,(o.z-at.z)*k,dt,false);}}a.stuck+=dt;return false;}
   // Look first, then go: nobody slides off sideways.
@@ -127,7 +132,10 @@ export class RefuseSim{
   }
   if(hit>.9&&this.time-this.knockAt>1.2){this.knockAt=this.time;this.onEvent?.('knock');}
   // Wedged between two things: stay put sooner than end up inside one.
-  if(this.touching(a,{x,z,yaw:b.yaw},solids,.012)){const was=bin?{x:bin.x,z:bin.z,yaw:bin.yaw}:{x:a.x,z:a.z,yaw:a.yaw};return {...was,speed:0};}
+  if(this.touching(a,{x,z,yaw:b.yaw},solids,.012)){const was=bin?{x:bin.x,z:bin.z,yaw:bin.yaw}:{x:a.x,z:a.z,yaw:a.yaw};
+   // Turning with something at their heels: a shuffle to whichever side is free, so the turn still comes.
+   if(Math.abs(turned(b.yaw-was.yaw))>1e-4)for(let i=0;i<8;i++){const w=b.yaw+(i%2?-1:1)*Math.ceil(i/2)*PI/4,q={x:was.x+Math.sin(w)*.02,z:was.z+Math.cos(w)*.02,yaw:b.yaw};if(!this.touching(a,q,solids,.012))return {...q,speed:0};}
+   return {...was,speed:0};}
   return {...b,x:clamp(x,-24,24),z:clamp(z,-12,this.plan.road+5.4),speed:hit>.2?b.speed*.35:b.speed};
  }
  /** Theirs until it sits on its mark. False when the crew are told to finish it. */
@@ -215,16 +223,18 @@ export class RefuseSim{
  private release(a:Agent){const b=a.with;if(b)b.where='ground';a.with=null;a.act=NONE;a.speed=0;a.walker=new PedestrianWalker();}
  private *take(a:Agent,b:Big):Script{const p=local(b,0,-BIG.push-.02);yield* this.go(a,p,b.yaw,1.8);this.grab(a,b);}
  /** Straight in or out along the way the bin faces, for the last bit against the lorry. */
- private *slide(a:Agent,to:Point,speed:number):Script{const b=a.with!;while(true){const dt=yield,l=far(b,to);if(l<.01)break;const k=Math.min(1,speed*dt/l),dx=(to.x-b.x)*k,dz=(to.z-b.z)*k,p={x:a.x+dx,z:a.z+dz};if(this.others(a).some(o=>far(p,o)<APART&&far(p,o)<far(a,o)))continue;this.shift(a,dx,dz,dt,true);}}
+ private *slide(a:Agent,to:Point,speed:number):Script{const b=a.with!;while(true){const dt=yield,l=far(b,to);if(l<.01)break;const k=Math.min(1,speed*dt/l),dx=(to.x-b.x)*k,dz=(to.z-b.z)*k,p={x:a.x+dx,z:a.z+dz};const q={x:b.x+dx,z:b.z+dz};if(this.others(a).some(o=>far(p,o)<APART&&far(p,o)<far(a,o)||far(q,o)<1.15&&far(q,o)<far(b,o)))continue;this.shift(a,dx,dz,dt,true);}}
  private *toHooks(a:Agent,b:Big):Script{const s=standOf(this.lorry.pose),lead=local(s,0,-1.75);if(far(b,s)>1.6||Math.abs(turned(b.yaw-s.yaw))>.3){while(this.big.some(o=>o!==b&&o.where!=='lift'&&far(o,lead)<2.7))yield;yield* this.go(a,lead,s.yaw,1.5);}else yield* this.turnTo(a,s.yaw,1.3);yield* this.slide(a,s,.85);}
  private *bringUp(b:Big,a:Agent):Script{yield* this.take(a,b);yield* this.go(a,this.plan.queue,null,1.45,.12);this.release(a);const h=this.idle(a);yield* this.go(a,h,h.yaw,1.6,.25);}
  private *takeBack(b:Big,a:Agent):Script{
   yield* this.take(a,b);yield* this.slide(a,local(b,0,-1.75),.8);while(this.big.some(o=>o!==b&&far(o,b.home)<2.6&&o.where==='moving'))yield;yield* this.go(a,b.home,b.home.yaw,1.45,.05);this.release(a);const h=this.idle(a);yield* this.go(a,h,h.yaw,1.6,.25);
  }
+ private emptied:Big|null=null;
  private *tip(t:Task):Script{
   const b=this.big[t.i],stand=()=>standOf(this.lorry.pose),lever=this.leverSpot,hands=this.state.hands,me=this.me,[op,hook]=HOOKS_BINS==='lorry-crew'?this.crew:[this.crew[0],this.cleaners[this.cleaners.length-1]],next=this.big.find(o=>o.i>b.i&&!isDone(this.state,{id:'big-'+(o.i+1),stage:'bins',i:o.i}));
   if(!op.script&&far(op,lever)>.3)op.script=this.go(op,lever,lever.yaw,1.7);
-  while(b.where==='moving')yield;const a=hands?me:this.freeCleaner()??me;while(a.script)yield;let mine=false;
+  // The last one, empty now, comes away first: two bins never meet nose to nose at the hooks.
+  while(this.emptied&&this.emptied!==b&&far(this.emptied,stand())<2.8)yield;while(b.where==='moving')yield;const a=hands?me:this.freeCleaner()??me;while(a.script)yield;let mine=false;
   if(hands){yield* this.take(a,b);mine=yield* this.steer(a,{mode:'push',label:'BIG BIN '+(t.i+1),verb:'',goal:stand(),gait:WHEEL});}else yield* this.take(a,b);
   yield* this.toHooks(a,b);const s=stand();Object.assign(b,{x:s.x,z:s.z,yaw:s.yaw});this.face(a,s.yaw);this.release(a);
   // Its pusher steps right back; the lorry's own crew hook it on.
@@ -240,10 +250,10 @@ export class RefuseSim{
    op.act={kind:'lever',u:clamp(l.v*4,-1,1)};if(r.hooked&&!hooked){hooked=true;this.onEvent?.('hooked');}if(r.thud)this.onEvent?.(l.slams>slams&&!auto?'down':'thud');slams=l.slams;if(r.shook)this.onEvent?.('shook');if(r.dropped>0&&this.time-lastDrop>.9){lastDrop=this.time;this.onEvent?.('slid');}if(l.left<=0&&b.bags){b.bags=0;this.load+=start;this.onEvent?.('empty');}
   }
   if(!used)l.slams=0;op.act=NONE;this.letGo();this.zone=false;b.where='ground';b.lid=0;this.packing=0;this.onEvent?.('pack');
-  this.away.push(a=>this.takeBack(b,a));this.finish(t,used||mine);
+  this.emptied=b;this.away.push(a=>this.takeBack(b,a));this.finish(t,used||mine);
  }
  private *driveOut():Script{
-  while(this.packing!==null||this.big.some(b=>b.where!=='ground')||this.cleaners.some(a=>a.with)||this.away.length)yield;
+  while(this.packing!==null||this.big.some(b=>b.where!=='ground')||this.cleaners.some(a=>a.with)||this.away.length||this.emptied&&far(this.emptied,standOf(this.lorry.pose))<2.8)yield;
   // The two of them climb up in the cab, door side.
   const door=local(this.lorry.pose,1.72,3.7);yield* this.wait(.1);let k=0;for(const a of this.crew)a.script=function*(this:RefuseSim,i:number):Script{yield* this.wait(i*1.3);yield* this.go(a,i?local(this.lorry.pose,3.1,2.2):door,turned(this.lorry.pose.yaw-PI/2),2,.12);if(i){while(!this.crew[0].gone)yield;yield* this.go(a,door,turned(this.lorry.pose.yaw-PI/2),2,.12);}yield* this.wait(.35);a.gone=true;}.call(this,k++);
   while(this.crew.some(a=>!a.gone))yield;yield* this.atWheel('OUT OF THE GATE');this.onEvent?.('leaving');const g=gateOf(this.plan);
