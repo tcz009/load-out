@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { rigger: 'assets/models/crew/rigger-78e97522.glb', terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
+export const CREW_SKINS = { rigger: 'assets/models/crew/rigger-78e97522.glb', colin: 'assets/models/crew/colin-87b1de39.glb', terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -74,6 +74,9 @@ interface Foot { x: number; z: number; yaw: number; down: boolean; fromX: number
 
 const EULER = new THREE.Euler();
 
+/** A thumbs up: where the fist is, which way the thumb goes and which way the knuckles face, all from between their boots. */
+const THUMB_AT = new THREE.Vector3(-0.26, 1.2, 0.35), THUMB_WAY = new THREE.Vector3(0.13, 0.92, -0.36), THUMB_FIST = new THREE.Vector3(-0.04, 0.37, 0.93);
+
 export class CrewSkin {
   readonly root: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
@@ -115,6 +118,10 @@ export class CrewSkin {
   readonly grips: Record<Side, Grip> = { L: newGrip(), R: newGrip() };
   /** 0 to 1: how far their weight hangs from a harness, so the legs go with the body and no boot looks for the ground. */
   aloft = 0;
+  /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
+  seated = false;
+  /** Where the raised thumb goes, in the figure's own space, for a place where the usual one is behind something. */
+  readonly thumbAt = THUMB_AT.clone();
   /** The harness's own chest ring: a point of the kit, so it goes where the webbing goes. */
   private ring: { mesh: THREE.SkinnedMesh; point: number } | null = null;
   brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
@@ -203,11 +210,11 @@ export class CrewSkin {
     this.hang(1 - ease(this.grip), pose.one); this.glance(dt, stride);
 
     this.root.updateWorldMatrix(true, true);
-    for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
-    this.openKnees(); this.legs.place(this.targets, dt);
+    if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
+    else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
     if (this.grip > 0.01) SIDES.forEach((s) => { if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
-    if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(THUMB_AT), handFrame(THUMB_WAY, THUMB_FIST), w); }
+    if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.see(dt); this.face(dt); this.light();
   }
 
@@ -406,6 +413,4 @@ export class CrewSkin {
     for (const m of this.materials) m.dispose();
   }
 }
-/** A thumbs up: where the fist is, which way the thumb goes and which way the knuckles face, all from between their boots. */
-const THUMB_AT = new THREE.Vector3(-0.26, 1.2, 0.35), THUMB_WAY = new THREE.Vector3(0.13, 0.92, -0.36), THUMB_FIST = new THREE.Vector3(-0.04, 0.37, 0.93);
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();

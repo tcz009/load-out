@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 434 total — 392 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 435 total — 393 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 334 | 334 | 0 | 0 | 0 | P0:0 P1:45 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 335 | 335 | 0 | 0 | 0 | P0:0 P1:46 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **434** | **392** | **1** | **1** | **40** | P0:6 P1:93 P2:323 P3:12 |
+| **Total** | **435** | **393** | **1** | **1** | **40** | P0:6 P1:94 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -211,6 +211,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
 | `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
@@ -1320,6 +1321,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
+| `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
 | `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
@@ -8506,6 +8508,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.colin` — Colin, truck driver
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/colin-87b1de39.glb` (registry path `assets/models/crew/colin-87b1de39.glb`; served from the public root, 1.24 MB)
+- **Purpose:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Screens:** `flooring-crew`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.24 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Colin's approved picture, smoothed, turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain driver stays and the picture keeps to the truck.
+- **Tags:** `crew`, `colin`, `talking-face`
+
+**3D contract — `model.crew.colin`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.74 m tall in the cap. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body and Head skins, with a lighter far figure |
+| Materials | Two: body and head. |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 22378 triangles, 2 draw calls, 1297320 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.rigger` — The rigger

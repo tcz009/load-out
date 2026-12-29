@@ -1,14 +1,17 @@
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import {FirstVehicle} from '../src/flooring/first-vehicle';
 import {END,FIRST,HALF_ROAD,SITE,TRUCK} from '../src/flooring/mat-plan';
 import {AtTheWheel,CAB} from '../src/render/arrivals/at-the-wheel';
 import {COLIN,Portrait} from '../src/render/arrivals/portrait';
+import {CREW_SKINS,readCrewTemplate,type CrewTemplate} from '../src/render/crew-skin';
+import {jimV3WithoutPictures} from './jim-v3-fixture';
 import {drawnTyreRadius,loadFleetGlb,type FleetGlb} from '../src/render/fleet-glb';
 const DT=1/60,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-let truck:FleetGlb;
-beforeAll(()=>{vi.stubGlobal('fetch',vi.fn(async(u:string|URL|Request)=>new Response(readFileSync('public'+(typeof u==='string'?u:u instanceof URL?u.pathname:new URL(u.url).pathname).split('?')[0]!.replace(/^\.?\/?/,'/')))));});
+let truck:FleetGlb,colin:CrewTemplate;
+beforeAll(async()=>{colin=readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL('../public/'+CREW_SKINS.colin,import.meta.url))),''));vi.stubGlobal('fetch',vi.fn(async(u:string|URL|Request)=>new Response(readFileSync('public'+(typeof u==='string'?u:u instanceof URL?u.pathname:new URL(u.url).pathname).split('?')[0]!.replace(/^\.?\/?/,'/')))));});
 const fresh=async()=>(truck=await loadFleetGlb('BX75'));
 /** Everything the truck itself is drawn from, not the driver or what was fitted round them. */
 const hits=(from:T.Vector3,to:T.Vector3)=>{const d=to.clone().sub(from),ray=new T.Raycaster(from,d.clone().normalize(),0,d.length());truck.root.updateMatrixWorld(true);return ray.intersectObject(truck.node('BX75')!,true);};
@@ -40,10 +43,32 @@ describe('the first vehicle over the new road has a driver in it',()=>{
   const out=who.actor.root.localToWorld(way.hands.raised.clone());expect(out.x).toBeLessThan(-1.25);expect(out.y).toBeGreaterThan(CAB.hole.min.y+.05);expect(out.z).toBeGreaterThan(CAB.hole.min.z+.05);way.dispose();who.dispose();truck.dispose();
  });
  it('comes, says the recorded line once, puts a thumb up and is done; or is skipped; and can be had again',async()=>{
-  await fresh();let on='';const audio={getVoiceState:()=>({busy:false,active:!!on,currentEvent:on||null}),stopVoice(){on='';},getCrewPlaybackState:()=>({amplitude:.2})} as never,said:string[]=[],voice={react:(e:readonly string[])=>{on=e[0];said.push(on);return {};}} as never;
-  const first=new FirstVehicle(truck,new T.Scene(),audio,voice,false),run=(stage:string)=>{for(let i=0;i<1500&&first.turn.stage!==stage;i++)first.update(DT);expect(first.turn.stage).toBe(stage);};
-  expect(truck.root.visible).toBe(false);first.turn.start();first.update(DT);expect(truck.root.visible).toBe(true);expect(first.shot(true)).toBeNull();run('talking');expect(first.shot(true)).toBeNull();first.closeUp=true;expect(first.shot(true)).not.toBeNull();expect(said).toEqual(['colin-hello']);for(let i=0;i<20;i++)first.update(DT);expect(first.driver.open).toBeGreaterThan(.5);expect(first.done).toBe(false);
-  on='';run('thumbs up');for(let i=0;i<60;i++)first.update(DT);expect(V(0,0,1).applyQuaternion(first.driver.actor.hands[0].quaternion).y).toBeGreaterThan(.9);for(let i=0;i<60;i++)first.update(DT);expect(first.done).toBe(true);
+  await fresh();let on='';const audio={getVoiceState:()=>({busy:false,active:!!on,currentEvent:on||null}),stopVoice(){on='';},getCrewPlaybackState:()=>on?{speaker:'colin',event:on,token:1,caption:'Rides lovely, that.',duration:2,currentTime:.6,amplitude:.2,url:'x'}:null,readCrewClip:async()=>null} as never,said:string[]=[],voice={react:(e:readonly string[])=>{on=e[0];said.push(on);return {};}} as never;
+  const first=new FirstVehicle(truck,new T.Scene(),audio,voice,false,colin),skin=first.cast.skin('colin')!,run=(stage:string)=>{for(let i=0;i<1500&&first.turn.stage!==stage;i++)first.update(DT);expect(first.turn.stage).toBe(stage);};
+  expect(truck.root.visible).toBe(false);first.turn.start();first.update(DT);expect(truck.root.visible).toBe(true);expect(first.shot(true)).toBeNull();expect(first.closeUp).toBe(true);run('talking');expect(first.shot(true)).not.toBeNull();expect(said).toEqual(['colin-hello']);for(let i=0;i<20;i++)first.update(DT);expect(skin.mouth.open).toBeGreaterThan(.1);expect(first.done).toBe(false);
+  on='';run('thumbs up');for(let i=0;i<60;i++)first.update(DT);expect(skin.thumbsUp).toBe(1);expect(skin.mouth.open).toBeLessThan(.02);for(let i=0;i<60;i++)first.update(DT);expect(first.done).toBe(true);
   first.reset();expect(first.turn.stage).toBe('waiting');expect(first.done).toBe(false);first.turn.start();first.update(DT);first.turn.skip();first.update(DT);expect(first.done).toBe(true);expect(truck.root.position.z).toBeCloseTo(FIRST.to,3);expect(said).toHaveLength(1);first.dispose();
+ });
+ it('without the 3D body the plain driver still comes, and the picture stays on the truck',async()=>{
+  await fresh();let on='';const audio={getVoiceState:()=>({busy:false,active:!!on,currentEvent:on||null}),stopVoice(){},getCrewPlaybackState:()=>null} as never,first=new FirstVehicle(truck,new T.Scene(),audio,{react:(e:readonly string[])=>{on=e[0];return {};}} as never,false,null);
+  first.turn.start();for(let i=0;i<1500&&first.turn.stage!=='talking';i++)first.update(DT);expect(first.turn.stage).toBe('talking');expect(first.closeUp).toBe(false);expect(first.shot(true)).toBeNull();first.dispose();
+ });
+ it('the 3D driver: fists on the rim, nothing through the door, the roof or the glass, and the thumb out of the window',async()=>{
+  await fresh();let on='';const audio={getVoiceState:()=>({busy:false,active:!!on,currentEvent:on||null}),stopVoice(){on='';},getCrewPlaybackState:()=>null} as never,first=new FirstVehicle(truck,new T.Scene(),audio,{react:(e:readonly string[])=>{on=e[0];return {};}} as never,false,colin),skin=first.cast.skin('colin')!;
+  const rim=truck.root.children.find((o):o is T.Mesh=>o instanceof T.Mesh&&o.geometry instanceof T.TorusGeometry)!,{min,max}=CAB.hole,meshes:T.SkinnedMesh[]=[],p=V();skin.root.traverse(o=>{if(o instanceof T.SkinnedMesh&&!/_Far/.test(o.name)&&!/_Far/.test(o.parent?.name??''))meshes.push(o);});expect(meshes.length).toBeGreaterThan(1);
+  // Nothing of the plain driver is drawn with it, face and all.
+  const bare=()=>first.driver.actor.root.children.filter(o=>o!==skin.root&&o.visible).length;expect(bare()).toBe(0);first.warm(()=>{});expect(bare()).toBe(0);
+  // The metal as measured: under the window the door steps in, then comes out again.
+  const METAL=[[1.6,-1.163],[1.7,-1.12],[1.75,-1.071],[1.78,-1.102],[1.8,-1.122]] as const,metal=(y:number)=>{if(y<=1.6)return -1.163;const i=METAL.findIndex(r=>r[0]>=y);if(i<1)return -1.19;const [a,b]=[METAL[i-1],METAL[i]];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]);};
+  for(const [y,x] of METAL){truck.root.position.set(0,0,0);expect(hits(V(-3,y,.7),V(-.5,y,.7))[0].point.x).toBeCloseTo(x,1);}
+  const face=meshes.find(m=>/_Head/.test(m.name)||/_Head/.test(m.parent?.name??''))!,fist=V();let clear=9,near='';
+  const seen={door:0,roof:0,glass:0,out:0,rim:0,jump:0},was={L:V(),R:V()};let n=0,where='';first.turn.start();
+  for(let t=0;t<first.way.seconds+7;t+=DT,n++){
+   first.update(DT);if(first.turn.stage==='talking'&&first.turn.wait>.5)on='';truck.root.updateMatrixWorld(true);
+   for(const s of ['L','R'] as const){skin.fist(s,p);truck.root.worldToLocal(p);if(n>2)seen.jump=Math.max(seen.jump,p.distanceTo(was[s])/DT);was[s].copy(p);if(s==='L'||t<first.way.seconds-.8){truck.root.localToWorld(p);rim.worldToLocal(p);seen.rim=Math.max(seen.rim,Math.hypot(Math.hypot(p.x,p.y)-.2,p.z));}}
+   if(n%12&&!(skin.thumbsUp>0&&skin.thumbsUp<1)&&!(Math.abs(t-first.way.seconds+.35)<.5))continue;skin.fist('R',fist);for(let i=0;i<face.geometry.attributes.position.count;i+=2){face.getVertexPosition(i,p);const d=face.localToWorld(p).distanceTo(fist);if(d<clear){clear=d;near=first.turn.stage+' '+first.turn.wait.toFixed(2);}}
+   for(const m of meshes){const c=m.geometry.attributes.position.count;for(let i=0;i<c;i+=3){m.getVertexPosition(i,p);truck.root.worldToLocal(m.localToWorld(p));if(p.y<1.8&&p.x<metal(p.y)||p.x<-1.19&&(p.y>max.y+.01||p.z<min.z-.01||p.z>max.z+.01)){const by=(p.y<1.8?metal(p.y):-1.19)-p.x;if(by>seen.door){seen.door=by;where=first.turn.stage+' '+first.turn.wait.toFixed(2)+' '+p.toArray().map(v=>v.toFixed(3)).join(' ');}}seen.roof=Math.max(seen.roof,p.y-max.y);seen.glass=Math.max(seen.glass,p.z-CAB.inside.max.z);seen.out=Math.max(seen.out,-p.x);}}
+  }
+  expect(bare()).toBe(0);expect(seen.rim).toBeLessThan(.03);expect(clear,'fist to face, '+near).toBeGreaterThan(.06);expect(seen.door,where).toBeLessThan(.004);expect(seen.roof).toBe(0);expect(seen.glass).toBe(0);expect(seen.out).toBeGreaterThan(1.3);expect(seen.jump).toBeLessThan(4);first.dispose();
  });
 });

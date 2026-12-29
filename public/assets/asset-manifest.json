@@ -17301,6 +17301,48 @@
       "path": "assets/models/crew/maya-fee59f4d.glb"
     },
     {
+      "id": "model.crew.colin",
+      "displayName": "Colin, truck driver",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "flooring-crew"
+      ],
+      "purpose": "Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Colin's approved picture, smoothed, turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "colin",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain driver stays and the picture keeps to the truck.",
+      "model": {
+        "physicalDimensions": "1.74 m tall in the cap.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body and Head skins, with a lighter far figure",
+        "materials": "Two: body and head.",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "22378 triangles, 2 draw calls, 1297320 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/colin-87b1de39.glb"
+    },
+    {
       "id": "model.crew.rigger",
       "displayName": "The rigger",
       "category": "equipment",
