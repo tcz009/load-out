@@ -42,4 +42,7 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - **Check a shape in plain grey before a full build:** `blender -b --factory-startup -P grey.py -- maya.json SKIN.npz OUT.jpg`, where `SKIN.npz` comes from a build without `faceShape`.
 - Never smooth the points of a finished face to lose a crease: it pinches the chin and drags the paint.
 - `restLid` rests the lids part way down, `clean` evens the skin, `neckEven` the neck, `kneesOut` opens the knees in the deepest squat, `handsFrom` borrows another person's hands (`hands.py`), and `hat`, `headset`, `radio`, `curls` come from `kit.py`. `curls.soft` lights the curls as one lock instead of shiny strands, and `kitRough` sets how dull the kit is (.48 if left out).
+- **Count the fingers on the raw model first.** Lee's came with six. `handsFrom.from` and `reach` say where the arm is cut for borrowed hands, and `wrists` draws a thick forearm in to meet them.
+- Big people: `bodyWide` keeps a wide vest off the legs, `darkSkin` evens deep skin without greying it, `drop` deletes loose scraps by box, `lipSides` keeps each lip point with its own lip when the jaw opens, `earpiece` adds a coiled lead from ear to radio.
+- **Big boots:** a sole longer than Jim's is tipped less at every step (`LONG_BOOT` in `jim-gait.ts`), or the knees fold and they walk in a crouch. Always watch the real walk in the job from the side.
 - Measure the raw skin colour against the drawing as soon as a raw model arrives. `recolour` fixes a wrong one for free.
