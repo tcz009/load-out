@@ -3,6 +3,8 @@ import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import {facingTo,turnTowards} from './crew-turn';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import {crewBeat} from './mojo-motion';
 import {attachSoloKit,soloBodyClearance,soloCarryOrientation,soloGripAt,soloKit,soloYaw,SOLOCARRY,type SoloGrip,type SoloGripProfile} from './solo-carry';
 import {PedestrianActors} from '../render/pedestrian-actors';
@@ -138,6 +140,8 @@ function panelArt(piece:Slot,canonicalHeras=false):T.Group {
  const wrap=new T.Group();wrap.add(p);wrap.scale.setScalar(piece.width/Math.max(size.x,size.z,.01));
  return wrap;
 }
+/** Who does the work, in the order of the figures: the two who are heard in it. */
+const PAIR=['terry','jake'] as const;
 class BarrierJob {
  readonly root:HTMLElement;
  private scene=new T.Scene();
@@ -151,7 +155,7 @@ class BarrierJob {
  private restart:HTMLButtonElement;
  private progress:HTMLElement;
  private comms:HTMLElement;
- private crew:ReturnType<typeof makeMojoCrew>;
+ private crew:ReturnType<typeof makeMojoCrew>;private readonly cast:CrewCast;
  private pit?:PitSectionCrew;private met?:MetStillageCrew;private gripWorst=0;private gripSamples=0;private clearLeast=Infinity;
  private stageKit:T.Group[]=[];
  private closeView=false;
@@ -190,10 +194,10 @@ class BarrierJob {
  private observer:ResizeObserver;
  private readonly chat:CrewChat<'barrier'>;
  private readonly sound:JobSound;private buggyAt=DELIVERY_FROM;
- constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job,private directFork?:FleetGlb,dressing?:Promise<T.Group>,private delivery?:DeliveryBuggy){
+ constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job,private directFork?:FleetGlb,dressing?:Promise<T.Group>,private delivery?:DeliveryBuggy,people:readonly (CrewTemplate|null)[]=[]){
   this.sound=new JobSound(audio);this.chat=new CrewChat(audio,'barrier');
   const venue=compactBarrierVenue(job.id,job.level??1);
-  this.crew=makeMojoCrew('crew',job.id==='mojo'?2:1);
+  this.crew=makeMojoCrew('crew',job.id==='mojo'?2:1);this.cast=new CrewCast(audio);this.crew.actors.forEach((a,i)=>this.cast.add(PAIR[i],a,people[i]??null));
   this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;this.root.dataset.stockCount=String(job.slots.length);if(directFork)this.root.dataset.kitArt='canonical-direct-ped';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / '+venue.name+'</small><h2>'+job.title+'</h2></div><button data-bc="exit" aria-label="Back to shifts">Shifts</button></header><div class="bc-view" data-testid="barrier-view"><div class="bc-hud"><span>'+(this.crew.actors.length===1?'1 CREW · SOLO JOB':'2 CREW · WORKING TOGETHER')+'</span><button type="button" data-bc="camera" aria-pressed="false">Crew view</button></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="barrier-count" aria-live="polite"></small><p data-testid="barrier-comms" aria-live="polite"></p></div><div class="bc-action-row"><button class="bc-primary" data-bc="pick">Pick up barrier</button><button class="bc-primary" data-bc="fit" hidden>Hook it on</button><button data-bc="undo" hidden>Undo</button><button data-bc="replay" hidden>Play again</button></div></footer><div class="bc-challenge" hidden><div class="bc-challenge-actions"></div><p class="bc-challenge-message" aria-live="polite"></p></div>';
   this.view=this.root.querySelector('.bc-view')!;
@@ -698,6 +702,7 @@ class BarrierJob {
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
   if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
   if(this.directPed)this.syncDirect();
+  this.cast.update(dt,this.camera,this.renderer.domElement.height);
   this.quality.frame();this.renderer.render(this.scene,this.camera);
  }
  /** Guests walk in from beyond the near edge: through the gate, or up to the
@@ -722,7 +727,7 @@ class BarrierJob {
   this.directPed?.dispose();this.guests.dispose();this.delivery?.dispose();this.show?.dispose();
   this.pit?.dispose();this.met?.dispose();
   for(const m of this.stack)if(!m.userData.ownedTrainingArt)this.scene.remove(m); // Shared model resources belong to the game kit cache.
-  this.crew.dispose();this.stageKit.forEach(g=>this.scene.remove(g));document.documentElement.style.removeProperty('--bc-caption-offset');
+  this.cast.dispose();this.crew.dispose();this.stageKit.forEach(g=>this.scene.remove(g));document.documentElement.style.removeProperty('--bc-caption-offset');
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();
   this.scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});
   for(const g of geos)g.dispose();
@@ -789,10 +794,10 @@ export class BarrierShift {
  private async start(job:Job){if(this.active||this.loadingLogistics)return;this.audio.play('click');this.loadingLogistics=true;
   const button=this.menu.querySelector<HTMLButtonElement>('[data-job="'+barrierKey(job.id,job.level??1)+'"]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading '+job.title+'…';button?.insertAdjacentElement('beforebegin',status);
-  const level=job.level??1,dressing=loadYardDressing(barrierYard(job.id,level,compactBarrierVenue(job.id,level)));let fork:FleetGlb|undefined,cart:T.Group|undefined,started=false;
-  try{[fork,cart]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,briefly(dressing),loadKitModels([...SHIFT_ART,...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
+  const level=job.level??1,dressing=loadYardDressing(barrierYard(job.id,level,compactBarrierVenue(job.id,level)));let fork:FleetGlb|undefined,cart:T.Group|undefined,terry:CrewTemplate|null=null,jake:CrewTemplate|null=null,started=false;
+  try{[fork,cart,terry,jake]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,loadCrewSkin('terry'),job.id==='mojo'?loadCrewSkin('jake'):null,briefly(dressing),loadKitModels([...SHIFT_ART,...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
    if(!SHIFT_ART.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
-   this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork,dressing,cart&&new DeliveryBuggy(cart));started=true;this.menu.hidden=true;}
+   this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork,dressing,cart&&new DeliveryBuggy(cart),[terry,jake]);started=true;this.menu.hidden=true;}
   catch(err){console.warn('Barrier shift unavailable',err);const p=document.createElement('p');p.textContent=job.id==='ped'?'Could not load the original PED and F25 artwork. Retry the shift.':'Unable to open kit artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
   finally{this.loadingLogistics=false;status.remove();if(!started){fork?.dispose();if(cart)disposePlantTree(cart);void dressing.then(disposePlantTree);}if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
  }

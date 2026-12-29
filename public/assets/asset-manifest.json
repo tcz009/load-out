@@ -17396,7 +17396,7 @@
       "screens": [
         "site-crew"
       ],
-      "purpose": "Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "purpose": "Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.",
       "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
       "version": "1.0.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",

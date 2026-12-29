@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
-import type { makeMojoCrew } from '../barrier/mojo-crew-actor';
+import type { makeMojoCrew, Rail } from '../barrier/mojo-crew-actor';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
@@ -199,7 +199,7 @@ export class CrewSkin {
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
 
     // How low and how far over: never less than the job asks, and as much more as real arms need to get there.
-    const both = this.actor.hands.map((h) => h.position), hands = pose.one ? [both[0], both[0]] : both, reach = pose.reach;
+    const both = this.actor.hands.map((h) => h.position), hands = pose.rail?.at ?? (pose.one ? [both[0], both[0]] : both), reach = pose.reach;
     let need = 0;
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
@@ -212,7 +212,7 @@ export class CrewSkin {
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
     else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
-    if (this.grip > 0.01) SIDES.forEach((s) => { if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
+    if (this.grip > 0.01) SIDES.forEach((s) => { if (pose.rail) this.bar(s, pose.rail, ease(this.grip)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.see(dt); this.face(dt); this.light();
@@ -349,6 +349,12 @@ export class CrewSkin {
   private clasp(s: Side, g: Grip, weight: number): void {
     const arm = this.arms[s], way = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)).sub(g.at).negate().normalize();
     arm.curl(weight); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight);
+  }
+  /** Both fists round one bar: fingers under it to carry, or knuckles up. */
+  private bar(s: Side, rail: Rail, weight: number): void {
+    const [r, l] = rail.at, arm = this.arms[s], at = s === 'L' ? l : r, own = rail.thumbs?.[s === 'L' ? 1 : 0], thumb = own ? V3.copy(own) : V3.subVectors(l, r).multiplyScalar((s === 'L' ? 1 : -1) * (rail.over ? -1 : 1));
+    const way = V1.copy(at).sub(this.root.worldToLocal(arm.bones[0].getWorldPosition(V2))).normalize(); way.z += 0.45;
+    arm.curl(weight * 0.8); arm.hold(at, handFrame(thumb, way), weight);
   }
   /** Where a closed fist really is, in the world, after update. */
   fist(s: Side, out: THREE.Vector3): THREE.Vector3 { return this.arms[s].middle(out); }

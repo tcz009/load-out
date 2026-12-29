@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -89,11 +89,11 @@ export class PitSectionCrew{
  /** The section and both people are one carry: hands stay on its edges. */
  private hold(g:T.Group,at:T.Vector3,yaw:number,end:Grip,hands:Grip=1,back=1){
   g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end);
-  this.d.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i]);a.root.rotation.y=f[i];this.gait.pose(a,low,reach,.8,wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]),low*BEND);});
+  this.d.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i]);a.root.rotation.y=f[i];this.gait.pose(a,low,reach,.8,wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]),low*BEND,sectionRail(a,i,end,at,yaw,back));});
  }
  private leaf(g:T.Group,slot:PitSlot,open:number,reach=1){
   const h=leafHold(slot,open);this.folds.get(g)!.setOpen(open);g.position.set(slot.x,0,slot.z);g.rotation.y=slot.yaw;
-  this.d.actors.forEach((a,i)=>{const p=h.people[i];a.root.position.copy(p.at);a.root.rotation.y=p.yaw;this.gait.pose(a,lowCrouch(h.y),reach,.8,wrists(a,p.hands),lowCrouch(h.y)*BEND);});
+  this.d.actors.forEach((a,i)=>{const p=h.people[i];a.root.position.copy(p.at);a.root.rotation.y=p.yaw;this.gait.pose(a,lowCrouch(h.y),reach,.8,wrists(a,p.hands),lowCrouch(h.y)*BEND,h.rail(a,i));});
  }
  private play(id:Parameters<AudioEngine['playYard']>[0],volume:number){void this.d.audio.playYard(id,{volume});}
  /** Stack to mark, as one list of beats, so the strike can run it backwards. */
@@ -140,7 +140,7 @@ export class PitSectionCrew{
   this.d.beat(fit?'Bolt to the line':'Unbolt from the line',fit?1:0);
   yield* this.walkTo([at(end*.1,.44),at(-end*.62,.44)],[slot.yaw+Math.PI,slot.yaw+Math.PI]);
   // One hand works the ratchet on the bolt, the other steadies the frame; the second person holds the top rail.
-  const work=(u:number,turn:number)=>{const grip=at(end*.48,.22,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.55*u,u,.7,{hands:wrists(a,[grip,at(end*.12,.03,1.16)])});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.28,.03,1.16),at(-end*.48,.03,1.16)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  const work=(u:number,turn:number)=>{const grip=at(end*.48,.22,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.3*u,u,.7,{hands:wrists(a,[grip,at(end*.12,.03,1.16)]),lean:.3*u,rail:boltGrip(a,grip,pin,at(end*.12,0,TOP_RAIL))});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.28,.03,1.16),at(-end*.48,.03,1.16)]),rail:railGrip(b,[at(-end*.28,0,TOP_RAIL),at(-end*.48,0,TOP_RAIL)])});this.tool.visible=u>.6;this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* tween(.4,u=>work(u,0));this.play('kit.ratchet',.95);yield* tween(1.5,u=>work(1,u*25),false);
   this.pins[index].visible=fit;this.bolts+=fit?-1:1;this.play('kit.truss_pin',.8);yield* tween(.35,u=>work(1-u,0));this.tool.visible=false;
  }
