@@ -61,6 +61,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
 34. **Rubbish leaves the site:** small bins into big bins, big bins hook on the back of the dustbin lorry, lorry drives off. (28 Dec 2026)
+69. **The dustbin lorry waits.** It comes in once the public have gone and the roads are open, not during the show. (29 Dec 2026)
 
 ## Ground
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
@@ -76,7 +77,6 @@ How the work is really done, from the owner, who does it for a living. Every job
 40. **Or carry the stack on your back.** Back up against it, one hand on the top chair or as high as you can reach, the other on the bottom one. Lean forward so it comes off the floor, then walk forwards. (28 Dec 2026)
 41. **Most chairs just stand side by side.** Some come with plastic clips that join them in a row. (28 Dec 2026)
 42. **Chairs out first, cleaners come last.** Rubbish and sweeping start once the chairs are clear. (28 Dec 2026)
-69. **The dustbin lorry waits.** It comes in once the public have gone and the roads are open, not during the show. (29 Dec 2026)
 
 ## People and sound
 36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
