@@ -17309,6 +17309,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/maya-fee59f4d.glb"
     },
     {
+      "id": "model.crew.rigger",
+      "displayName": "The rigger",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1800000,
+      "screens": [
+        "truss-hoists"
+      ],
+      "purpose": "Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "The rigger's approved picture turned into a raw model with Rodin 2.5, then rebuilt, boned, given a face and dressed in helmet and harness by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "rigger",
+        "talking-face"
+      ],
+      "notes": "If it does not load, nobody comes down and the points follow at once.",
+      "model": {
+        "physicalDimensions": "1.70 m tall in the helmet.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (helmet, strap, harness, rope, pouch, spanners).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "Chest ring of the harness, for a rope: extras.ring on the top node.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/rigger-78e97522.glb"
+    },
+    {
       "id": "model.vehicle.dustbin-lorry",
       "displayName": "Dustbin lorry",
       "category": "vehicle",

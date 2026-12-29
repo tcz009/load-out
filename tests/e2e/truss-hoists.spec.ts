@@ -34,3 +34,9 @@ for(const [id,kit] of [[2,'5 × 3 m · 1 × 1 m · 3 hoists'],[3,'8 × 3 m · 4 
  await playShift(page,async(b,n)=>{await shoot(page,info,b+n);},560000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});await shoot(page,info,'result');
  const o=await saved(page);expect(o.stars[id-1],JSON.stringify(o.tally)).toBeGreaterThanOrEqual(2);expect(o.lamps).toHaveLength(3);
 });
+// The rigger's ending, through the crew button: it comes, it says who it is, and a player who has seen it is not kept waiting.
+test('Truss and Hoists: the rigger comes down at the end, and Skip goes straight to the points',async({page},info)=>{
+ test.setTimeout(420000);await boot(page);const s=await open(page);await start(s,'2 × 3 m · 2 hoists');await s.locator('.pt-crew [data-pt=crew-whole]').click();
+ const skip=page.locator('.end-skip');await expect(s).toHaveAttribute('data-ending',/coming|stopped|talking/,{timeout:360000});await expect(skip).toBeVisible();await expect(s.locator('.sl-stars')).toBeHidden();await shoot(page,info,'rigger');
+ await skip.click();await expect(s.locator('.sl-stars')).toBeVisible();await expect(skip).toBeHidden();await expect(s).toHaveAttribute('data-ending','staying');
+});

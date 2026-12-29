@@ -13,7 +13,7 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
  const geometries=actorGeometries(),materials=new Set<T.Material>();const axes=new T.Vector3(0,1,0);
  const actors=Array.from({length:count},(_,i)=>{
   const root=new T.Group(),torso=new T.Group();root.add(torso);const shield=role==='steelshield',skin=i?0x915c3e:0xc68e65,shirt=role==='performer'?0x473568:role==='steward'?0xe5df38:role==='effects'?0x2d333c:role==='steelshield'?0xdfe33a:i?0xeabf38:0xef842b;
-  function mesh(name:ActorGeometryName,col:number,where:T.Group){const mat=new T.MeshStandardMaterial({color:col,roughness:.77});materials.add(mat);const m=new T.Mesh(geometries[name],mat);m.castShadow=true;where.add(m);return m;}
+  function mesh(name:ActorGeometryName,col:number,where:T.Group){const mat=new T.MeshStandardMaterial({color:col,roughness:.77});materials.add(mat);const m=new T.Mesh(geometries[name],mat);m.name=name;m.castShadow=true;where.add(m);return m;}
   for(const [name,col] of [['head',skin],['eyeWhites',0xd3d3ca],['eyes',0x272724],['brows',0x33241e],['mouth',0x814d42],['hardhat',role==='steward'?0x243349:i?0xe2c13b:0xf4f3eb],['torso',shirt],['hips',0x283949],['bands',0xd1dcd5],['vestDetail',0x394951],['radio',0x232932]] as [ActorGeometryName,number][])if(!(shield&&name==='hardhat')&&(role!=='performer'||!['hardhat','bands','vestDetail','radio'].includes(name)))mesh(name,col,torso);
   if(role==='performer'||shield)mesh('hair',i?0x261c19:0x67573c,torso);
   const limbs=[-1,1].map(side=>({side:side as -1|1,upper:mesh('upperArm',shield?0x1c2747:0x3f4a53,root),fore:mesh('forearm',shield?skin:0x3f4a53,root),thigh:mesh('thigh',0x283949,root),shin:mesh('shin',shield?skin:0x283949,root),boot:mesh('boot',0x222733,root),hand:mesh('wrist',skin,root)}));
