@@ -1,3 +1,4 @@
+import {shutter} from '../render/shutter';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {trainingKitArt} from '../barrier/training-kit-art';
@@ -300,7 +301,7 @@ export class RiversideScene{
   this.sun.intensity=lerp(this.sun.intensity,show?.45:2.5,Math.min(1,dt*2));this.fill.intensity=lerp(this.fill.intensity,show?.7:1.75,Math.min(1,dt*2));
   this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(high)eyeShowColour(this.time,k/32,col);else col.setHex(0x55749a);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
   let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
-  for(const v of this.vans.values())v.rig.update(dt);this.view(dt);this.renderer.render(this.world,this.camera);this.host.dataset.rendered='true';this.host.dataset.calls=String(this.renderer.info.render.calls);this.host.dataset.triangles=String(this.renderer.info.render.triangles);this.onFrame?.();
+  for(const v of this.vans.values())v.rig.update(dt);this.view(dt);shutter.ready(this.renderer.domElement);this.renderer.render(this.world,this.camera);this.host.dataset.rendered='true';this.host.dataset.calls=String(this.renderer.info.render.calls);this.host.dataset.triangles=String(this.renderer.info.render.triangles);this.onFrame?.();
  }
  onFrame?:()=>void;
  destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();for(const v of this.vans.values())v.rig.dispose();for(const c of this.crews)c.dispose();this.plates.dispose();this.world.environment?.dispose();disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}

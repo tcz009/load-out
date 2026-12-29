@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {kitModel,loadKitModels} from '../truss/kit-models';
@@ -639,7 +640,7 @@ export class PitTeamShift{
    if(s.phase==='build')html=s.active?B('bolt','Bolt '+s.active,'',true):this.job.slots.filter(t=>!s.placed.includes(t.id)).slice(0,1).map(t=>B('fit','Carry section to '+t.id,t.id,true)).join('');
    if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true);
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
-   if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
+   if(s.phase==='complete')html=B('reset','Play again')+photoButton('Pit Barriers')+B('exit','Back to shifts','',true);
   }
   const el=q('.pt-actions');if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
  }

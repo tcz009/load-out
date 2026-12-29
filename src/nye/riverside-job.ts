@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import {spreadMarks} from './mark-spread';
 import {ChapterVoice} from '../game/chapter-voice';
 import {PYRO_GAFFER_CUES,type AudioEngine} from '../game/audio';
@@ -97,7 +98,7 @@ export class RiversideJob{
   put('step',s.stage===COMPLETE?'SHIFT COMPLETE':'STEP '+(i+1)+' OF '+STAGES.length);this.text('bar').style.width=done/STAGES.length*100+'%';
   put('title',stage?.title??'All back, all accounted for');put('brief',stage?.brief??'Fifteen flame units, twelve lighting dollies, every cable and panel. Three vans on the road.');put('caption',this.said||stage?.caption||'');put('message',this.message);
   const claimed=this.claimed(),open=stage?.kits?openTasks(s,claimed):[],next=open[0],off=this.scene&&!this.busy?'':' disabled',box=this.text('controls');let html='';
-  if(!stage)html='<div class="rv-score"><span><b>'+s.byHand+'</b>placed by you</span><span><b>'+s.mistakes+'</b>wrong picks</span></div><button class="rv-main" data-rv="exit">Back to the Workshop</button><button data-rv="restart"'+off+'>Work it again</button>';
+  if(!stage)html='<div class="rv-score"><span><b>'+s.byHand+'</b>placed by you</span><span><b>'+s.mistakes+'</b>wrong picks</span></div><button class="rv-main" data-rv="exit">Back to the Workshop</button>'+photoButton('Riverside, New Year’s Eve')+'<button data-rv="restart"'+off+'>Work it again</button>';
   else if(stage.called)html='<div class="rv-desk" data-light="wait"><strong>LISTEN</strong><div>'+stage.cues!.map((c,k)=>'<button data-rv="cue" data-id="'+k+'" class="'+(k<s.cue?'fired':'')+'"'+(k<s.cue?' disabled':off)+' aria-label="Cue '+c+'">'+c+'</button>').join('')+'</div></div>';
   else if(stage.cues)html=(s.cue?'<p class="rv-ticked">'+stage.cues.slice(0,s.cue).map(c=>'✓ '+c.toLowerCase()).join(' &nbsp; ')+'</p>':'')+stage.cues.map((c,k)=>k===s.cue?'<button class="rv-main" data-rv="cue" data-id="'+k+'"'+off+'>'+c+'</button>':'').join('');
   else{const total=stageTasks(stage).length,t=next??stageTasks(stage).find(x=>!s.done.includes(x.id));

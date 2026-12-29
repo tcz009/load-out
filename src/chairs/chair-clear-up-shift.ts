@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import {setHtml,setText} from '../ui/steady-text';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -195,7 +196,7 @@ export class ChairClearUpShift{
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.finale>CARD_AT;card.hidden=!show;q('.pt-step').hidden=this.save.phase!=='work';d.card=show?this.save.phase:'';if(!show)return;
   const s=this.shift;
   let words='';
-  if(result){const r=score(s,j.h.tally),next=this.save.shift<3;words='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points · '+clock(j.h.tally.time)+'</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every chair square, nothing dropped, hall swept clean.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button><button type="button" data-sl="leave">Workshop</button></div>';}
+  if(result){const r=score(s,j.h.tally),next=this.save.shift<3;words='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points · '+clock(j.h.tally.time)+'</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every chair square, nothing dropped, hall swept clean.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Chair Clear-up')+'<button type="button" data-sl="leave">Workshop</button></div>';}
   else words='<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+s.name+'</h3><p>'+s.brief+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
   setHtml(card,words);
  }
