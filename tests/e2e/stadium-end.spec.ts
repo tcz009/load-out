@@ -4,7 +4,7 @@ import {playEnd} from './stadium-end-player';
 import {EndAssist} from '../../src/stadium/end-assist';
 import {EndJob,SAVE_KEY,freshSave,type EndSave} from '../../src/stadium/end-job';
 import {PIECES,STILLAGES} from '../../src/stadium/end-plan';
-import {STADIUM_KEY,initialStadium,pitchAction,movePitch,type StadiumState} from '../../src/stadium/stadium-changeover-state';
+import {STADIUM_KEY,availableMoves,initialStadium,pitchAction,movePitch,type StadiumState} from '../../src/stadium/stadium-changeover-state';
 const SLOW=!!process.env.CI,READY={timeout:90000};
 /** Shift 1 with the matting already down, which is when the stand can come out. */
 const protectedPitch=()=>{let s=initialStadium();for(let i=0;i<20;i++){const p=pitchAction(s);if(!p)break;s=movePitch(s,p.id);}return s;};
@@ -35,7 +35,8 @@ test('The no-crane end: the last load out clears it off the board, and the rest 
 });
 test('The no-crane end: a broken save starts again, and the quick board still works',async({page})=>{
  test.setTimeout(240000);const s=await open(page);await s.locator('.pt-head [data-pt=exit]').click();await page.evaluate(k=>localStorage.setItem(k,'not a save'),SAVE_KEY);await enter(page);await expect(s).toHaveAttribute('data-phase','brief');await page.keyboard.press('Escape');await expect(s).toHaveCount(0);await expect(page.getByTestId('stadium-changeover')).toHaveAttribute('data-ready','true',READY);
- await page.locator('[data-stadium=stock][data-id=S1]').click();await page.locator('[data-stadium=destination][data-id=store]').click();await expect.poll(async()=>(await board(page)).stock.S1).toBe('store');await expect(page.locator('[data-stadium=hands]')).toBeVisible();
+ // Whatever the board lets go first: it has its own order.
+ const {id,to}=availableMoves(protectedPitch())[0];await page.locator('[data-stadium=stock][data-id='+id+']').click();await page.locator('[data-stadium=destination][data-id='+to+']').click();await expect.poll(async()=>(await board(page)).stock[id]).toBe(to);await expect(page.locator('[data-stadium=hands]')).toBeVisible();
 });
 for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('The no-crane end: nothing lies over anything else at '+w+' by '+h,async({page},info)=>{
  test.setTimeout(240000);await page.setViewportSize({width:w,height:h});const cab=after(j=>j.s.time>60&&j.motion.carrying),s=await open(page,cab);
