@@ -207,7 +207,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-8a54a78e.glb` | GLB | 27637 triangles, 3 draw calls, 1206768 bytes. |
-| `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-776aea67.glb` | GLB | 23118 triangles, 3 draw calls, 1242792 bytes. |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-dd3d5d69.glb` | GLB | 23118 triangles, 3 draw calls, 1238372 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
@@ -1313,7 +1313,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
 | `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-8a54a78e.glb` |
-| `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-776aea67.glb` |
+| `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-dd3d5d69.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
@@ -8373,10 +8373,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.sam` — Sam, health and safety
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/sam-776aea67.glb` (registry path `assets/models/crew/sam-776aea67.glb`; served from the public root, 1.19 MB)
+- **Location / filename:** `public/assets/models/crew/sam-dd3d5d69.glb` (registry path `assets/models/crew/sam-dd3d5d69.glb`; served from the public root, 1.18 MB)
 - **Purpose:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Screens:** `living-festival`
-- **Format / max size:** GLB · max 1.43 MB · shipped 1.19 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.18 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Sam's picture turned into a raw model with Rodin 2.5, given Terry's hands, a stern look, glasses, hat, goggles, lanyard and pens, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -8400,7 +8400,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 23118 triangles, 3 draw calls, 1242792 bytes. |
+| Budget | 23118 triangles, 3 draw calls, 1238372 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.maya` — Maya, stage manager

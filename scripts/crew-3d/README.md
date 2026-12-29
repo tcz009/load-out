@@ -49,5 +49,5 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - **Hidden hips:** a long coat hides where the legs start. Put `hips` and `thigh` where Terry's are for the height, or the legs come out short and the person walks with bent knees.
 - **Milder raw face than the drawing:** `nudge` moves places on it a little (brows down in the middle, mouth corners down), `greyHair` brings pale brows and moustache to one grey so `clean` leaves them alone.
 - **Mouth under a moustache:** put the lip line a little below the hair (5 to 10 mm). On its edge the cut comes out ragged.
-- **Boots wider than the hands:** set `handsFrom.floor`, or the cut for new hands also slices the boots. The build log must say `open edges after sewing 0`.
+- **Boots wider than the hands:** set `handsFrom.floor` and `wrists.floor`, or the cut for new hands also slices the boots and the wrist step drags them out of shape. The build log must say `open edges after sewing 0`.
 - More kit in `kit.py`: `glasses`, `lanyard`, `pens`, and `goggles` and `chevrons` inside `hat`.

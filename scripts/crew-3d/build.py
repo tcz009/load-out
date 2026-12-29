@@ -25,10 +25,10 @@ for o in list(bpy.data.objects):
 def reshape(move): q = np.empty(len(hi.data.vertices) * 3); hi.data.vertices.foreach_get('co', q); hi.data.vertices.foreach_set('co', move(q.reshape(-1, 3)).ravel()); hi.data.update()
 if 'drop' in C: # loose scraps of floor the model maker left lying about ("drop": boxes from, to)
     bm = bmesh.new(); bm.from_mesh(hi.data); vs = [v for v in bm.verts if any(all(a <= q <= b for a, q, b in zip(d['from'], v.co, d['to'])) for d in C['drop'])]; bmesh.ops.delete(bm, geom=vs, context='VERTS'); bm.to_mesh(hi.data); bm.free(); hi.data.update(); log('scraps dropped', len(vs))
-if 'wrists' in C: # forearms as thick as the thigh leave no wrist for a hand to join: drawn in towards the wrist ("thin": how much of the width is left there, "from": where along the forearm it starts)
+if 'wrists' in C: # forearms as thick as the thigh leave no wrist for a hand to join: drawn in towards the wrist ("thin": how much of the width is left there, "from": where along the forearm it starts, "floor": nothing below this height, so wide boots stay out of it)
     def draw_in(q):
         a, b = np.array(J['forearm']), np.array(J['hand']); L = np.linalg.norm(b - a); d = (b - a) / L; m = np.where(q[:, :1] < 0, -1., 1.) * np.array([[1, 0, 0]]) + np.array([[0, 1, 1]]); p = q * m; al = (p - a) @ d; axis = a + al[:, None] * d
-        k = 1 - (1 - C['wrists']['thin']) * ss(C['wrists'].get('from', .3), 1, al / L) * (p[:, 0] > C['wrists'].get('x', .38)) * (np.linalg.norm(p - axis, axis=1) < .2); return (axis + (p - axis) * k[:, None]) * m
+        k = 1 - (1 - C['wrists']['thin']) * ss(C['wrists'].get('from', .3), 1, al / L) * (p[:, 0] > C['wrists'].get('x', .38)) * (np.linalg.norm(p - axis, axis=1) < .2) * (p[:, 2] > C['wrists'].get('floor', -9)); return (axis + (p - axis) * k[:, None]) * m
     reshape(draw_in)
 if 'eyeGrow' in C: # eyes opened up on the raw figure itself, so lids, creases and paint all follow: how much wider, and taller above and below. "eyes" in person.json is the size after this, "was" the middle before
     def open_eyes(q):

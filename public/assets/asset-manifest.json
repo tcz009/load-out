@@ -17169,10 +17169,10 @@
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "23118 triangles, 3 draw calls, 1242792 bytes.",
+        "budget": "23118 triangles, 3 draw calls, 1238372 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/sam-776aea67.glb"
+      "path": "assets/models/crew/sam-dd3d5d69.glb"
     },
     {
       "id": "model.crew.maya",
