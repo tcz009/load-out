@@ -21,7 +21,7 @@ export type Wagon={away:number;ramp:number;door:number;here:boolean;busy:boolean
 function* unless(s:Script,stop:()=>boolean):Generator<void,boolean,number>{let r=s.next(0);while(!r.done){const dt=yield;if(stop())return true;r=s.next(dt);}return false;}
 const MATE=7,DESK_HAND=8,END_HAND=9,HEAVY={go:1.5,stop:2.1,swing:3.4};
 export class WheelieShift{
- readonly verbs:CrewVerbs;readonly crew:Actor[];readonly operator:Actor;/** Watches the far end of the platform. */readonly marshal:Actor;readonly all:Actor[];readonly moves:RiversideMoves;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
+ readonly verbs:CrewVerbs;readonly crew:Actor[];readonly operator:Actor;/** Security, on the platform at the player's end all night. */readonly marshal:Actor;readonly all:Actor[];readonly moves:RiversideMoves;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
  readonly kit:T.Object3D[]=[];readonly spares:T.Object3D[]=[];readonly loaded=new Set<Actor>();readonly wagons:Wagon[];
  /** How far the wheel has gone round, in pods, and how far open the doors are. */
  turn=0;doors=1;private going:Script|null=null;time=0;
@@ -57,9 +57,9 @@ export class WheelieShift{
   this.casesBack=s.spare==='returned'?1:0;this.spares.forEach((c,i)=>{const [x,z]=spareSpot(i);c.position.set(x,0,z);c.rotation.set(0,-PI/2,0);c.visible=variantOf(s)==='midnight-recovery';});if(s.spare==='returned')this.spares.forEach((c,i)=>{this.caseOn(c,i);c.visible=c.visible&&this.wagons[truckOf(FAULT_POD,variantOf(s))].here;});
   this.crew.forEach((a,i)=>{const p=this.station(i);a.root.visible=true;this.verbs.place(a,p.x,p.z,p.yaw);this.scripts.set(a,i?this.hand1(a,i):this.mine());});
  }
- /** Where somebody with nothing to do stands: the desk and the far end are always watched, bar when it is all hands to the trucks. */
+ /** Where somebody with nothing to do stands. Both ends of the platform are watched: security at the player's end, the desk hand at the other when not pushing. */
  private station(n:number):Goal{
-  const p=this.state.phase;if(n===DESK_HAND)return {x:DESK_SPOT.x,z:DESK_SPOT.z+1.7,yaw:-PI/2};if(n===END_HAND)return {x:-11.2,z:3.6,yaw:PI/2-.5};
+  const p=this.state.phase;if(n===DESK_HAND||n===END_HAND)return (n===END_HAND)===(yourLane(this.state)>1)?{x:DESK_SPOT.x,z:DESK_SPOT.z+1.7,yaw:-PI/2}:{x:-11.2,z:3.6,yaw:PI/2-.5};
   return p==='ready'||p==='show'?watch(n):post(n,p==='unload'&&this.state.stock.includes('truck'));
  }
  private put(k:T.Object3D,p:{x:number;y:number;z:number;yaw:number}){k.rotation.order='YXZ';k.position.set(p.x,p.y,p.z);k.rotation.set(0,p.yaw,0);}
@@ -137,7 +137,7 @@ export class WheelieShift{
  }
  /** Turn to face the way you are going, then go. */
  private *step1(a:Actor,corners:readonly Point[],face:number|null=null,speed=2.3,each?:()=>void):Script{
-  const p=a.root.position,to=corners.find(c=>near(c,[p.x,p.z])>.12);if(to){const yaw=Math.atan2(to[0]-p.x,to[1]-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-a.root.rotation.y),Math.cos(yaw-a.root.rotation.y)));if(off>.7)yield* this.moves.turn(a,yaw,each??(()=>this.verbs.step(a)));}
+  const p=a.root.position,to=corners.find(c=>near(c,[p.x,p.z])>.3)??corners.find(c=>near(c,[p.x,p.z])>.12);if(to){const yaw=Math.atan2(to[0]-p.x,to[1]-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-a.root.rotation.y),Math.cos(yaw-a.root.rotation.y)));if(off>.7)yield* this.moves.turn(a,yaw,each??(()=>this.verbs.step(a)));}
   yield* this.moves.walk(a,corners,null,speed,each);if(face!==null)yield* this.moves.turn(a,face,each??(()=>this.verbs.step(a)));
  }
  /** A light rolling across just in front of somebody on foot. */
@@ -175,7 +175,9 @@ export class WheelieShift{
   const ahead=truckIds(t,variantOf(s))[j-2],clear=()=>!this.rampOf.has(col)&&(ahead===undefined||this.kit[ahead].position.z>foot)&&(groupOf(id)===0||this.slotFree(id)||this.held.has(id-LANES)&&this.kit[id-LANES].position.z>-14.2);
   if(!clear()){const spot=waitSpots(t).find(p=>![...this.waits].some(([o,q])=>o!==a&&near(p,q)<.5))!;this.waits.set(a,spot);yield* this.nav(a,spot,0);yield* this.until(a,clear);this.waits.delete(a);}
   this.rampOf.set(col,a);yield* this.nav(a,[x,foot+.35],null,2.9);yield* this.step1(a,[[x,z+GRIP]],PI,2.5);yield* this.hold(a,id);const mouth='m'+t;yield* this.until(a,()=>!this.rampOf.has(mouth)&&!this.crossing(id,x),()=>this.moves.still(a,k,BAR));this.rampOf.set(mouth,a);
-  yield* this.roll(a,id,[[x,foot+.95]],2.3,true);const way:Point[]=[[sx,-14.5],[sx,sz]],b=this.kit[id].position;yield* this.swing(a,id,Math.atan2(sx-b.x,-14.5-b.z));
+  yield* this.roll(a,id,[[x,foot+.95]],2.3,true);const way:Point[]=[[sx,-14.5],[sx,sz]],b=this.kit[id].position;
+  // Nobody gets swung into: whoever is squeezing by goes first.
+  let held=0;while(held<3&&(this.all.some(o=>o!==a&&!this.loaded.has(o)&&near([o.root.position.x,o.root.position.z],[b.x,b.z])<1.25)||[...this.held].some(([o,h])=>o!==id&&h.turn<this.held.get(id)!.turn&&near([this.kit[o].position.x,this.kit[o].position.z],[b.x,b.z])<1.45))){held+=yield;this.moves.still(a,k,BAR);}yield* this.swing(a,id,Math.atan2(sx-b.x,-14.5-b.z));
   const go=this.push(a,id,way,0,2.8,'LANE '+(laneOf(id)+1),()=>this.slotFree(id)),free=()=>{if(Math.hypot(k.position.x-x,k.position.z-foot-.95)>1.15)for(const w of [col,mouth])if(this.rampOf.get(w)===a)this.rampOf.delete(w);};
   let r=go.next(0);while(!r.done){const dt=yield;free();r=go.next(dt);}for(const w of [col,mouth])if(this.rampOf.get(w)===a)this.rampOf.delete(w);yield* this.drop(a,id);this.land(id,r.value);
  }
@@ -206,7 +208,7 @@ export class WheelieShift{
  // ---- and back again --------------------------------------------------------------------
  private *strike(a:Actor,id:number):Script{
   const k=laneOf(id),g=groupOf(id),x=bayX(k),sx=unitX(k),sz=rowZ(a===this.me?0:GROUPS-1-g);
-  if(a!==this.me||this.auto){const [bx,bz]=besidePod(k);if(a.root.position.z<-.5)yield* this.nav(a,[bx,-.95]);yield* this.nav(a,[bx,bz],0);yield* this.until(a,()=>g===0||this.state.stock[id-LANES]!=='pod'||this.clearOf(id-LANES)||this.done.has(id-LANES));}
+  if(a!==this.me||this.auto){/* Next to the player's pod only their neighbour waits on the player's side. */const [px,bz]=besidePod(k),bx=Math.abs(k-yourLane(this.state))===1&&a!==this.neighbour?2*x-px:px;if(a.root.position.z<-.5)yield* this.nav(a,[bx,-.95]);yield* this.nav(a,[bx,bz],0);yield* this.until(a,()=>g===0||this.state.stock[id-LANES]!=='pod'||this.clearOf(id-LANES)||this.done.has(id-LANES));}
   if(a===this.me)yield* this.onFoot(a,()=>this.moves.behind(this.kit[id],BAR),()=>0,'POD '+podLabel(id),'TAKE HOLD',()=>this.still&&groupHere(this.turn)===g,[[x,edgeZ(x)-1.3]]);
   else{yield* this.until(a,()=>this.still&&groupHere(this.turn)===g);yield* this.step1(a,[[x,edgeZ(x)-.9],this.moves.behind(this.kit[id],BAR)],0,2.2);}
   yield* this.hold(a,id);const byHand=yield* this.push(a,id,[[x,2.7],[sx,-.5],[sx,sz]],PI,2.4,'BACK IN LINE',()=>a!==this.me||!this.kit.some((q,i)=>i!==id&&laneOf(i)===k&&q.visible&&q.position.z>-3.2&&q.position.z<-.6),true);yield* this.drop(a,id);this.land(id,byHand);
@@ -237,7 +239,7 @@ export class WheelieShift{
  /** The next light for this person, or -1. */
  private next(n:number):number{
   const s=this.state,p=s.phase,from=({unload:'truck',pods:'staged',strike:'pod',pack:'returned'} as Partial<Record<string,string>>)[p];if(!from)return -1;const free=(id:number)=>s.stock[id]===from&&!this.claimed.has(id)&&!this.done.has(id)&&!this.packing.has(id);
-  if(n===0)return order(s).find(id=>free(id)&&yours(s,id))??-1;
+  if(n===END_HAND)return -1;if(n===0)return order(s).find(id=>free(id)&&yours(s,id))??-1;
   if(p==='unload'){const id=order(s).find(id=>free(id)&&!yours(s,id))??-1,t=truckOf(id,variantOf(s));return id>=0&&this.wagons[t].ramp>.98?id:-1;}
   if(p==='pack')return this.toPack(false);
   if(n>=MATE)return p==='strike'&&n>MATE?this.toPack(true):-1;
@@ -253,6 +255,8 @@ export class WheelieShift{
   if(v==='split-loads')return truckOrder(s).filter(t=>truckIds(t,v).some(i=>!this.stowed(i))).slice(0,2).map(t=>truckIds(t,v).find(i=>!this.stowed(i)&&!this.packing.has(i)&&!mine(i))??-1).filter(i=>i>=0&&free(i)&&ready(i)).sort((a,b)=>groupOf(a)-groupOf(b))[0]??-1;
   const id=packOrder(s).find(id=>!this.stowed(id)&&!this.packing.has(id)&&!mine(id))??-1;return id>=0&&free(id)&&ready(id)?id:-1;
  }
+ /** The one who works the lane next to the player's, so the nearest to the camera of all the pushers. */
+ get neighbour():Actor{return this.all[yourLane(this.state)>1?3:4];}
  /** The other one of the pair is free and nearer their turn. */
  private fresh(a:Actor){return !this.loaded.has(a)&&this.resting.has(a);}
  private readonly resting=new Set<Actor>();
