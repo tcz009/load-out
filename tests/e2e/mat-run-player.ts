@@ -22,7 +22,7 @@ export const install=([hands,job]:readonly [Hands,string])=>{
  let lifting=false;const lever=(v:number)=>{if(hands==='keys'){frame=(frame+1)%4;const on=Math.abs(v)>.04&&frame<Math.abs(v)*4.4;key('r',v>0&&on);key('f',v<0&&on);return;}const el=root.querySelector<HTMLElement>('.pt-lift')!,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=(n:number)=>r.top+r.height/2-n*r.height*.25;if(Math.abs(v)<.04){if(lifting){lifting=false;pe(window,'pointerup',5,x,y(0));}return;}if(!lifting){lifting=true;pe(el.children[v>0?0:1],'pointerdown',5,x,y(v));}pe(window,'pointermove',5,x,y(Math.sign(v)*(.12+.88*Math.min(1,Math.abs(v)))));};
  let held=false;const button=(on:boolean)=>{if(on===held)return;held=on;if(hands==='keys'){key(' ',on);return;}const b=root.querySelector<HTMLElement>('.co-act')!,r=b.getBoundingClientRect();pe(b,on?'pointerdown':'pointerup',2,r.left+r.width/2,r.top+r.height/2);};
  w.__mat=(o,ms)=>new Promise(done=>{
-  const t0=performance.now();let i=0,since=0,still=0,hold=-9e9,gave=t0;const seen:number[][]=[];const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
+  const t0=performance.now();let i=0,since=0,still=0,hold=-9e9,gave=t0;const knocks=d.bumps;const seen:number[][]=[];const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
   const loop=(now:number)=>{try{turn(now);}catch(e){end('error '+(e as Error).message);}},turn=(now:number)=>{
    if(!root.isConnected||d.phase!=='work')return end('over');if(now-t0>ms)return end('late');const [x,z,h,fork,v]=nums(d.fork),verb=root.querySelector<HTMLElement>('.co-act')!.hidden?'':root.querySelector('.co-act b')!.textContent!;
    if(o.do==='wait'){if(now-t0>o.ms)return end('ok');}
@@ -36,7 +36,7 @@ export const install=([hands,job]:readonly [Hands,string])=>{
     const want=1.1;let g=p[p.length-1],run=off(i);for(let k=i;k<p.length;k++){if(k>i)run+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z);if(run>=want){g=p[k];break;}}if(off(p.length-1)<want){const more=want-off(p.length-1);g={x:e.x+(e.x-b.x)/l*more,z:e.z+(e.z-b.z)/l*more};}
     const s=Math.sin(h),c=Math.cos(h),dx=g.x-a.x,dz=g.z-a.z,side=dx*c-dz*s,dist=dx*dx+dz*dz,steer=clamp(-Math.atan(2*side/Math.max(.2,dist)*1.56)/.62,-1,1),top=o.reverse?1.5:o.speed,go=clamp(Math.min(top,.35+left*.9)-Math.abs(v),-1,1),throttle=clamp(.35+go,0,1);
     stick(steer*(Number(d.sense)||1),(o.reverse?-1:1)*(left<.03?0:Math.max(.12,throttle)));
-    if(Math.abs(v)<.02){since+=1;if(since>400)return end('stuck');}else since=0;
+    if(d.machines&&d.bumps!==knocks)return end('touched');if(Math.abs(v)<.02){since+=1;if(since>400)return end('stuck');}else since=0;
    }else if(o.do==='fork'){const e=o.top-fork;if(Math.abs(e)<.015){lever(0);return end('ok');}lever(clamp(e*6,-1,1)||0);}
    else if(o.do==='lift'){const on=d.loads!.includes('forks:');if(on===(o.until==='forks'))return end('ok');lever(o.until==='forks'?.6:-.8);}
    else if(o.do==='walk'){if((verb+' '+(root.querySelector('.co-act small')?.textContent??'')).includes(o.until)&&!o.of)return end('ok');const [mx,mz,mh]=nums(o.of?d.load:d.me),y=Number(d.yaw),bold=o.gap&&now-t0>5000&&i===o.path.length-1;if(bold&&verb==='DROP IT')return end('ok');const p=bold?[...o.path.slice(0,-1),o.gap!]:o.path;while(i<p.length-1&&Math.hypot(p[i].x-mx,p[i].z-mz)<.14)i++;let dx=p[i].x-mx,dz=p[i].z-mz,n=Math.hypot(dx,dz),k=clamp(n*1.8+.12,0,1);const last=i===p.length-1;if(last&&n<.09){const t=wrap(o.face-mh);if(o.of||Math.abs(t)<.1){stick(0,0);if(++still>4)return end('ok');requestAnimationFrame(loop);return;}dx=Math.sin(o.face);dz=Math.cos(o.face);n=1;k=.36;}

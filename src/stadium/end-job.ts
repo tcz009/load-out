@@ -1,9 +1,9 @@
 import {cannotSeePast} from '../plant/reverse-view';
-import {F25,ForkliftMotion,at,axle,forward,overlaps,wrapAngle,type ForkInput,type ForkPose,type ForkliftSave,type Pt,type Solid} from '../plant/forklift-motion';
+import {F25,ForkliftMotion,at,axle,forward,overlaps,wrapAngle,type AssistStep,type ForkInput,type ForkPose,type ForkliftSave,type Pt,type Solid} from '../plant/forklift-motion';
 import {Drive,boxes,standing,type Box,type Mark,type Shape} from '../plant/traffic';
 import {StageWalk,walkable} from '../changeover/stage-walk';
 import {pedestrianClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {atLorry,homeAt,lorryEnd,intoBlock,lap,roundOutside,shuttle,shuttleFrom,toLorry,waits,type Place} from './end-routes';
+import {ACROSS,across,fromAcross,atLorry,homeAt,lorryEnd,intoBlock,lap,roundOutside,shuttle,shuttleFrom,toLorry,waits,type Place} from './end-routes';
 import {AHEAD,BAY,BAYS,BED_TOP,BLOCK,BLOCK_LOADS,CARGO,COLS,FLOOR,FRONT,GUESS,KINDS,LANE_A,LANE_B,LANE_W,LAID_OUT,LOADER,LONG,LORRY,LORRIES,LORRY_LOADS,LOW,PARK,PIECES,PITCH,REACH,ROWS,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,STRIP,TALL,TRAVEL,TUNNEL,bedSlot,blockSpot,cellX,frontOf,lorrySolids,slotX,spotX,stackSpot,standSpot,stepOf,topOf,type Kind} from './end-plan';
 /** The whole of the no-crane end with nothing drawn: take the stand down by
  * hand, fill the stillages, run them to the rows and out to the lorry, on a
@@ -51,7 +51,7 @@ export const HELD:Readonly<Record<Kind,number>>={seats:.48,decks:.78,frame:.86};
 const DEEP:Readonly<Record<Kind,number>>={seats:.34,decks:.5,frame:.2};
 /** Two people and what is between them. The first pair is the player and their mate. */
 export type Pair={who:readonly [StageWalk,StageWalk];job:'idle'|'fetch'|'take'|'carry'|'put'|'strap'|'clear';piece:number;to:number;index:number;t:number;rest:number;/** middle of the piece */c:Pt;y:number;/** which way along x the first of them stands */side:1|-1;path:Pt[];/** ground that is theirs for now */area:Box[];/** and the last bit, in to the stillage: they wait beside it for whoever is there */last:Box[];vx:number;vz:number;stuck:number;/** the way they are waiting to have */want:Box[]};
-export type Machine={who:string;firm:'ours'|'theirs';motion:ForkliftMotion;drive:Drive|null;job:'idle'|'empty'|'run'|'out'|'block'|'home'|'away';load:number;target:number;to:number;/** what it has just set down, until the forks are out of it */left:number;lie:number;rest:number;horn:number;stuck:number;/** letting the player out, for how much longer */ease:number};
+export type Machine={who:string;firm:'ours'|'theirs';motion:ForkliftMotion;drive:Drive|null;job:'idle'|'empty'|'run'|'out'|'block'|'home'|'away';load:number;target:number;to:number;/** what it has just set down, until the forks are out of it */left:number;lie:number;rest:number;horn:number;stuck:number;/** the bit of road it is rolling back over to let the player by, and how much longer it will wait there */off:AssistStep|null;stay:number};
 const box=(id:string,p:Pt,h=.17):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:h,halfZ:h}),STILL:ForkInput={throttle:0,steer:0,lift:0};
 const rect=(x:number,z:number,hx:number,hz:number,yaw=0):Box=>({x,z,hx,hz,yaw});
 export class EndJob{
@@ -65,7 +65,7 @@ export class EndJob{
   this.pairs=[pair(this.me,this.mate)];const homes=[{x:-6.4,z:2.4},{x:5.4,z:2.4},{x:9,z:3},{x:-9,z:3}];for(let i=0;i<GUESS.pairs;i++){const h=homes[i];this.pairs.push(pair(new StageWalk(h),new StageWalk({x:h.x+1.1,z:h.z})));}
   // Nobody starts inside anything, wherever a save was made.
   for(const w of this.people()){const p=this.clearSpot(w);w.x=p.x;w.z=p.z;w.heading=0;}this.loader.heading=Math.PI;
-  const own=this.footprint(),free=(p:Pt,h:number)=>!own.some(b=>boxes({x:p.x,z:p.z,h,load:false},SHAPE,.5).some(q=>overlaps(q,b))),add=(who:string,firm:'ours'|'theirs',places:readonly (readonly [number,number,number])[])=>{const q=places.find(([x,z,h])=>free({x,z},h)&&!this.machines.some(m=>gap(axle(m.motion.pose),{x,z})<6))??places[places.length-1],f=forward(q[2]),m=new ForkliftMotion(q[0]-f.x*F25.frontAxle,q[1]-f.z*F25.frontAxle,q[2],{...CARGO});m.pose.fork=LOW;this.machines.push({who,firm,motion:m,drive:null,job:'idle',load:-1,target:-1,to:-1,left:-1,lie:0,rest:.2+this.machines.length*.7,horn:0,stuck:0,ease:0});};
+  const own=this.footprint(),free=(p:Pt,h:number)=>!own.some(b=>boxes({x:p.x,z:p.z,h,load:false},SHAPE,.5).some(q=>overlaps(q,b))),add=(who:string,firm:'ours'|'theirs',places:readonly (readonly [number,number,number])[])=>{const q=places.find(([x,z,h])=>free({x,z},h)&&!this.machines.some(m=>gap(axle(m.motion.pose),{x,z})<6))??places[places.length-1],f=forward(q[2]),m=new ForkliftMotion(q[0]-f.x*F25.frontAxle,q[1]-f.z*F25.frontAxle,q[2],{...CARGO});m.pose.fork=LOW;this.machines.push({who,firm,motion:m,drive:null,job:'idle',load:-1,target:-1,to:-1,left:-1,lie:0,rest:.2+this.machines.length*.7,horn:0,stuck:0,off:null,stay:0});};
   const W=-Math.PI/2,tail=[[33.5,LANE_W,W],[39.5,LANE_W,W],[46,LANE_W,W],[TUNNEL.out,LANE_W,W]] as const;
   add('ours 1','ours',[[BAY.x,ROW_Z+AHEAD,Math.PI],[slotX(-1),ROW_Z+AHEAD,Math.PI]]);add('ours 2','ours',[[13.6,LANE_W,W],...tail]);
   for(let i=0;i<GUESS.others;i++)add('theirs '+(i+1),'theirs',i?tail:[[3,LANE_W,W],...tail]);
@@ -161,10 +161,12 @@ export class EndJob{
   this.still=Math.abs(p.speed)<.05?this.still+dt:0;this.shove=m.bump==='the other forklift'&&Math.abs(input.throttle)>.1&&Math.abs(p.speed)<.05?this.shove+dt:Math.max(0,this.shove-dt*.3);let go=input;if(l)m.cargo=this.cargoOf(l);
   if(m.carrying&&l&&input.lift<0){const c=m.carried(),d=this.drop(l,c),floor=typeof d==='string'?c.x>LORRY.x-LORRY.hx-1.2&&c.z<LORRY.z+LORRY.hz+CARGO.hz?LORRY.y:0:d.on==='lorry'?LORRY.y:0;if(typeof d==='string'&&p.fork-CARGO.slab-floor<.06){go={...go,lift:0};this.deny(d);}}
   if(!m.carrying&&l&&input.lift>0&&m.entry(l).inserted>.4){const why=l.at==='lorry'?'That one’s loaded. Leave it.':this.claimed(i)?'One of ours has that one.':this.atSpot(l)&&!l.strapped?l.pieces.length?'Not strapped yet. Let them finish it.':'They’re about to fill that one.':'';if(why){go={...go,lift:0};this.deny(why);}}
-  const r=m.step(go,dt,solids,this.lorryHere?[BED_TOP]:[],l);this.bumped-=dt;if(l&&r.stillage)Object.assign(l,{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
+  const pace=Math.abs(p.speed),r=m.step(go,dt,solids,this.lorryHere?[BED_TOP]:[],l);this.bumped-=dt;if(l&&r.stillage)Object.assign(l,{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
   if(r.event==='pickup'&&l){l.at='forks';this.say('lift',l.sorted?'Out to the lorry with it.':l.pieces.length?'Got it. '+(l.kind==='seats'?'Can’t see past that. Back it across, then nose in.':'Off to its row.'):'Empty’s up. Take it to the gap by the stand.');}
   if(r.event==='drop'&&l){const d=this.drop(l,l);if(typeof d!=='string'){l.at=d.on==='lorry'?'lorry':'floor';if(d.on==='lorry'){l.lorry=this.s.lorry;this.s.runs++;this.say('lorry',(this.s.stillages.filter(q=>q.at==='lorry').length)+' on the lorry.');}else if(d.on==='row'){if(l.pieces.length&&!l.sorted){l.sorted=true;this.s.runs++;}this.say('row','Lovely. Square in its row.');}else this.say('set','That’ll do them.');}else l.at='floor';}
-  if(r.event==='bump'&&this.bumped<=0){this.bumped=1.4;this.s.bumps++;this.say('bump','Mind '+(m.bump==='stillage'||m.bump==='stillage-channel'?'the stillage':m.bump)+'!');}if(r.issue&&input.lift)this.deny(r.issue);
+  // Forks right home at a steady pace is how it is meant to be done.
+  const home=m.bump==='stillage'&&!m.carrying&&!!l&&m.entry(l).engaged&&pace<1.2;
+  if(r.event==='bump'&&!home&&this.bumped<=0){this.bumped=1.4;this.s.bumps++;this.say('bump','Mind '+(m.bump==='stillage'||m.bump==='stillage-channel'?'the stillage':m.bump)+'!');}if(r.issue&&input.lift)this.deny(r.issue);
   const now=boxes(standing(p,m.carrying),SHAPE,.22),v=p.speed;this.meRect=now;
   // Where a player at the wheel is about to be, so the others can let them through.
   if(!this.plan&&Math.abs(v)>.2){let h=p.heading,a=axle(p);for(let k=0;k<4;k++){const d=v*.3,f=forward(h);a={x:a.x+f.x*d,z:a.z+f.z*d};h-=d/F25.wheelbase*Math.tan(p.steer*F25.maxSteer);if(k%2)this.meRect.push(...boxes({x:a.x,z:a.z,h,load:m.carrying},SHAPE,.12));}}
@@ -190,8 +192,12 @@ export class EndJob{
    if(d){
     // Somebody has had it away already: carry on round without.
     if(d.step?.kind==='pick'&&!aim&&!m.motion.carrying){this.finish(m);continue;}
-    const a=axle(p),off=m.ease>0;go=d.input(dt,m.motion,aim,off?[]:this.claims(m),[...this.room(a),...this.plan||off?[]:this.meRect],off?()=>true:this.openFor(m),off?[]:this.queue(m));
-    this.letOut(m,dt);m.horn-=dt;if(m.ease<=0&&d.by==='person'&&d.held>3&&m.horn<=0){m.horn=9;const me=!this.plan&&this.meRect.some(b=>gap(b,a)<7),foot=!this.s.aboard&&gap(this.me,a)<5;this.say('horn',me?'You’re in the lane. Let them by.':foot?'Forklift coming. Mind out.':'',a);}
+    const a=axle(p),off=!!m.off&&d.step===m.off;if(m.off&&!off){m.off=null;m.stay=4;}go=d.input(dt,m.motion,aim,off?[]:this.claims(m),[...this.room(a),...this.plan||off?[]:this.meRect],off?()=>true:this.openFor(m),off?[]:this.queue(m));
+    // Held up by somebody driving past it: it stays where it is till they are by, and does not creep up behind them.
+    if(!off&&!this.plan&&this.s.aboard){const near=gap(a,axle(this.motion.pose))<7;if(d.by==='person'&&near&&this.still<4)m.stay=1.4;else m.stay=near&&this.still<4?m.stay-dt:0;if(m.stay>0)go=STILL;}
+    // Whatever its line says, from where it really is: the next bit never goes into the player.
+    if(go.throttle&&!this.plan){const f=forward(p.heading),k=Math.sign(go.throttle)*(.15+Math.abs(p.speed)*.2),b=boxes({x:a.x+f.x*k,z:a.z+f.z*k,h:p.heading,load:m.motion.carrying},SHAPE,off?0:.02);if(b.some(q=>this.footprint().some(o=>overlaps(q,o))))go={...go,throttle:0};}
+    this.letOut(m);m.horn-=dt;if(!m.off&&d.by==='person'&&d.held>3&&m.horn<=0){m.horn=9;const me=!this.plan&&this.meRect.some(b=>gap(b,a)<7),foot=!this.s.aboard&&gap(this.me,a)<5;this.say('horn',me?'You’re in the lane. Let them by.':foot?'Forklift coming. Mind out.':'',a);}
    }
    if(l)m.motion.cargo=this.cargoOf(l);else m.motion.cargo.loaded=m.job==='block'?1.3:CARGO.loaded;
    const solids=[...this.loads(aim===l?l:aim as Stillage|null),...this.lorry(),...this.machines.filter(o=>o!==m).flatMap(o=>this.onForks(o).map(b=>({id:o.who,...b}))),...this.footprint().map(b=>({id:'you',...b}))].filter(o=>Math.abs(o.x-p.x)<6+o.hx&&Math.abs(o.z-p.z)<6+o.hz&&!(m.job==='block'&&aim&&!l&&Math.abs(o.x-aim.x)<.1&&Math.abs(o.z-aim.z)<.1));
@@ -206,13 +212,13 @@ export class EndJob{
   }
  }
  /** The player is trying to come out and this one is stood in the way: it rolls straight back where it came from, and carries on once they are by. */
- private letOut(m:Machine,dt:number){
-  if(m.ease>0){m.ease-=dt;return;}const d=m.drive,s=d?.step,p=m.motion.pose,a=axle(p),f=forward(p.heading);if(this.shove<.6||!d||s?.kind!=='drive'||Math.abs(p.speed)>.05||d.held<1||gap(a,axle(this.motion.pose))>7)return;
+ private letOut(m:Machine){
+  if(m.off)return;const d=m.drive,s=d?.step,p=m.motion.pose,a=axle(p),f=forward(p.heading);if(!d||this.shove<.6&&(d.held<6||m.stay<=0)||s?.kind!=='drive'||Math.abs(p.speed)>.05||d.held<1||gap(a,axle(this.motion.pose))>7)return;
   const others=[...SITE,...this.stand(),...this.lorry(),...this.loads(m.load>=0?this.s.stillages[m.load]:null),...this.machines.filter(o=>o!==m).flatMap(o=>[...this.onForks(o),...(o.drive?.owned()??[]).flatMap(k=>boxes(k,SHAPE,.05))]),...this.people().map(w=>rect(w.x,w.z,.35,.35))],way=rollClear(p,m.motion.carrying,this.footprint(),.7,.9,6.5,[0]);if(!way)return;
   // As far that way as there is room for.
   let n=0;for(const q of way.path){const b=boxes({x:q.x,z:q.z,h:p.heading,load:m.motion.carrying},SHAPE,n?.04:0);if(n&&others.some(o=>b.some(k=>overlaps(k,{x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0}))))break;n++;}if(n<9)return;
-  const path=way.path.slice(0,n),end=path[n-1],k=s.path.reduce((b,q,i)=>gap(q,a)<gap(s.path[b],a)?i:b,0),rest=s.path.slice(k).filter(q=>((q.x-a.x)*f.x+(q.z-a.z)*f.z)*(s.reverse?-1:1)>.1);if(!!s.reverse===way.reverse||!rest.length)return;
-  m.ease=n*.1/.7+2.5;this.shove=0;m.stuck=0;m.drive=new Drive(m.who,[{kind:'drive',path,reverse:way.reverse,speed:.9},{...s,path:[end,a,...rest]},...d.steps.slice(d.steps.indexOf(s)+1)],p,m.motion.carrying,SHAPE,waits,m.job);this.say('horn','Go on, out you come.',a);
+  const path=way.path.slice(0,n),end=path[n-1],k=s.path.reduce((b,q,i)=>gap(q,a)<gap(s.path[b],a)?i:b,0),rest=s.path.slice(k).filter(q=>((q.x-a.x)*f.x+(q.z-a.z)*f.z)*(s.reverse?-1:1)>.1);const same=!!s.reverse===way.reverse,past=rest.filter(q=>gap(q,a)>gap(end,a));if(!(same?past:rest).length)return;
+  m.off={kind:'drive',path,reverse:way.reverse,speed:.9};this.shove=0;m.stuck=0;m.drive=new Drive(m.who,[m.off,{...s,path:same?[end,...past]:[end,a,...rest]},...d.steps.slice(d.steps.indexOf(s)+1)],p,m.motion.carrying,SHAPE,waits,m.job);this.say('horn','Go on, after you.',a);
  }
  private finish(m:Machine){
   // Set down outside, where their own lorries are, and back in for the next.
@@ -224,16 +230,20 @@ export class EndJob{
  private give(m:Machine){
   const a=axle(m.motion.pose),s=this.s;
   if(m===this.machines[0]){
+   // Somebody else is at the wheel: with a load on, the lane is theirs; and what is empty waits across from the lorry, not in it.
+   const theirs=s.aboard&&!this.plan,opposite=a.z>ACROSS-1.5&&Math.cos(m.motion.pose.heading)<-.9&&a.x>LORRY.x-6,reach=(p:Pt,q:Pt,first:Place)=>opposite?fromAcross(a,first):shuttle(p,q,first);
+   if(theirs&&!m.motion.carrying&&lorryEnd(a)&&Math.cos(m.motion.pose.heading)<-.9){this.start(m,'home',-1,-1,across(a));return;}
+   if(theirs&&this.motion.carrying&&this.still<6&&(opposite||!lorryEnd(a)))return;
    const from=()=>shuttleFrom({x:a.x-Math.sin(m.motion.pose.heading)*-AHEAD,z:a.z+Math.cos(m.motion.pose.heading)*AHEAD,yaw:Math.cos(m.motion.pose.heading)>0?m.motion.pose.heading:wrapAngle(m.motion.pose.heading-Math.PI),end:Math.cos(m.motion.pose.heading)>0?'stand':'row'}),at=(l:Stillage,end:Place['end']):Place=>({x:l.x,z:l.z,yaw:wrapAngle(2*l.yaw)/2,end}),near=(i:number,k:number)=>Math.abs(s.stillages[i].x-a.x)-Math.abs(s.stillages[k].x-a.x);
-   const go=(i:number,job:'empty'|'run',to:number)=>{const l=s.stillages[i],first=at(l,job==='run'?'stand':'row'),then:Place=job==='run'?{x:slotX(to),z:ROW_Z,end:'row'}:{x:spotX(to),z:SPOT_Z,end:'stand'},[p,q]=from(),[p2,q2]=shuttleFrom(first);this.start(m,job,i,to,[...shuttle(p,q,first),{kind:'pick'},{kind:'fork',top:TRAVEL},...shuttle(p2,q2,then,this.blind(l)),{kind:'drop'},{kind:'fork',top:LOW}]);};
+   const go=(i:number,job:'empty'|'run',to:number)=>{const l=s.stillages[i],first=at(l,job==='run'?'stand':'row'),then:Place=job==='run'?{x:slotX(to),z:ROW_Z,end:'row'}:{x:spotX(to),z:SPOT_Z,end:'stand'},[p,q]=from(),[p2,q2]=shuttleFrom(first);this.start(m,job,i,to,[...reach(p,q,first),{kind:'pick'},{kind:'fork',top:TRAVEL},...shuttle(p2,q2,then,this.blind(l)),{kind:'drop'},{kind:'fork',top:LOW}]);};
    const empty=this.ready4empty().sort(near)[0],full=this.ready4run().filter(i=>i!==this.looking()).sort(near);
    if(empty!==undefined){go(empty,'empty',this.freeSpot(m));return;}
    // A full one is left for the player for a while, if they are driving.
    if(full.length>1||full.length&&((s.aboard?0:s.mine<GUESS.hands?1:.4)+(this.leave+=.4)/GUESS.leave>1)){const i=full[0],to=this.freeSlot(s.stillages[i].kind,s.stillages[i].x,m);if(to>=0){this.leave=0;go(i,'run',to);return;}}else if(!full.length)this.leave=0;
    // Then whatever is sorted, out to the lorry.
-   const all=this.ready4out().filter(i=>i!==this.looking()).sort(near),bed=this.freeBed(true);if(bed>=0&&all.length&&(all.length>1||!s.aboard||this.stood>GUESS.leave)){const i=all[0],[p,q]=from(),[p2,q2]=shuttleFrom(at(s.stillages[i],'row'));this.start(m,'out',i,bed,[...shuttle(p,q,at(s.stillages[i],'row')),{kind:'pick'},{kind:'fork',top:TRAVEL},...toLorry(p2,q2,bedSlot(bed),this.blind(s.stillages[i]))]);return;}
+   const all=this.ready4out().filter(i=>i!==this.looking()).sort(near),bed=this.freeBed(true);if(bed>=0&&all.length&&(all.length>1||!s.aboard||this.stood>GUESS.leave)){const i=all[0],[p,q]=from(),[p2,q2]=shuttleFrom(at(s.stillages[i],'row'));this.start(m,'out',i,bed,[...reach(p,q,at(s.stillages[i],'row')),{kind:'pick'},{kind:'fork',top:TRAVEL},...toLorry(p2,q2,bedSlot(bed),this.blind(s.stillages[i]))]);return;}
    // Or out of the way: at once from the lorry, and from anywhere else when there has been nothing for a while or somebody wants what it stands at.
-   this.spare+=.4;if(!m.motion.carrying&&Math.abs(a.x-BAY.x)>1&&(lorryEnd(a)||this.spare>10||s.stillages.some((l,i)=>i===this.looking()&&gap(l,a)<2.6))){this.spare=0;const [p,q]=from();this.start(m,'home',-1,-1,shuttle(p,q,{x:BAY.x,z:ROW_Z,end:'row'}));}return;
+   this.spare+=.4;if(!m.motion.carrying&&!opposite&&Math.abs(a.x-BAY.x)>1&&(lorryEnd(a)||this.spare>10||s.stillages.some((l,i)=>i===this.looking()&&gap(l,a)<2.6))){this.spare=0;const [p,q]=from();this.start(m,'home',-1,-1,shuttle(p,q,{x:BAY.x,z:ROW_Z,end:'row'}));}return;
   }
   const lane={x:a.x,z:LANE_W};
   const busy=new Set(this.machines.filter(o=>o!==m&&o.job==='block'&&o.target>=0).map(o=>o.target%BLOCK.cols)),next=Array.from({length:BLOCK_LOADS},(_,i)=>i).filter(i=>s.block[i]&&!s.block[i-BLOCK.cols]&&!busy.has(i%BLOCK.cols)&&blockSpot(i).x<a.x-4).sort((p,q)=>Math.floor(p/BLOCK.cols)-Math.floor(q/BLOCK.cols)||blockSpot(q).x-blockSpot(p).x)[0];

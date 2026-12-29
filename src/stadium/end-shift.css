@@ -3,6 +3,8 @@
 .end-run .pt-levers{position:relative;min-width:104px;min-height:104px}
 .end-run .co-act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.end-run .co-act.on{transform:scale(.94);background:#ffe08a!important}
 .end-run .co-act i{display:none}
+/* The banksman's words fit the narrow step box between the two header buttons. */
+@media(max-width:600px){.end-run .bk-word{font-size:15px;padding-left:7px;padding-right:7px;letter-spacing:0;white-space:nowrap}}
 /* At the wheel the levers keep their place, and getting down is a smaller button over them. */
 .end-run[data-mode=drive] .co-act{right:0;bottom:calc(100% + 10px);width:132px;height:52px;border-radius:26px!important}
 .end-run .pt-gauge span{white-space:nowrap}.end-run .pt-gauge em{font-style:normal}.end-run .pt-gauge em[data-ok=true]{color:#6fe08f}.end-run .pt-gauge em[data-ok=false]{color:#ffce49}.end-run[data-late=true] .pt-gauge{color:#ffb39a}

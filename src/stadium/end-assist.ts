@@ -20,9 +20,9 @@ export function nextTask(j:EndJob):Task{
 }
 export const moveOf=(j:EndJob)=>{const t=nextTask(j);return !j.s.aboard&&j.mode!=='walk'?'hand'+j.s.mine:t.do+t.k;};
 /** The shared way-finder on this floor. */
-export function planDrive(j:EndJob,to:Berth,/** and off the ground the others have */off=false,/** take no notice of machines: the giving way sorts it out */alone=false):AssistStep[]|null{
+export function planDrive(j:EndJob,to:Berth,/** and off the ground the others have */off=false,/** take no notice of machines: the giving way sorts it out */alone=false,/** how long to go on looking: short, so a phone never stops to think */tries=off?1500:7000):AssistStep[]|null{
  const p=j.motion.pose,a=axle(p),held=j.held,m=j.motion.carrying,solids:Solid[]=[...SITE,...j.stand(),...j.lorry(),...j.s.stillages.filter(l=>l!==held&&l.at==='floor').map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw})),{id:'the loader',x:j.loader.x,z:j.loader.z,hx:.4,hz:.4},...alone?[]:j.machines.filter(k=>k.job!=='away'&&(!k.drive||k.drive.held>4)).flatMap(k=>boxes(standing(k.motion.pose,k.motion.carrying),SHAPE,.12).map(b=>({id:'parked',...b}))),...off?j.claims(j).flatMap(o=>o.filter((_,i)=>i<2||i%4===0||i===o.length-1).flatMap(q=>boxes(q,SHAPE,.16).map(b=>({id:'their way',...b})))):[]];
- return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries:off?1500:7000});
+ return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries});
 }
 /** Left hard up against another machine: the shortest way to roll clear of it. */
 export function roll(j:EndJob):AssistStep|null{
@@ -43,7 +43,7 @@ export class EndAssist{
   if(m.carrying){const y=p.fork-CARGO.slab;if(y>.6&&m.carried().z<LORRY.z+LORRY.hz+CARGO.hz+.2&&Math.abs(p.x-LORRY.x)<6)out.push({kind:'fork',top:Math.max(p.fork,LORRY.y+CARGO.slab+.1)},this.straight(j,-1.9));out.push({kind:'fork',top:TRAVEL});return out;}
   if(l){const e=m.entry(l);if(e.inserted>-.1&&Math.abs(e.across)<1.5)out.push(this.straight(j,-(Math.max(0,e.inserted)+.3)));}if(Math.abs(p.fork-LOW)>.05)out.push({kind:'fork',top:LOW});return out;
  }
- private to(j:EndJob,p:Berth):AssistStep[]|null{const a=axle(j.motion.pose),h=j.motion.pose.heading;if(gap(a,p)<.3&&Math.abs(wrapAngle(h-p.h))<.06)return [];return planDrive(j,p,false,this.tries%3===2);}
+ private to(j:EndJob,p:Berth):AssistStep[]|null{const a=axle(j.motion.pose),h=j.motion.pose.heading;if(gap(a,p)<.3&&Math.abs(wrapAngle(h-p.h))<.06)return [];return planDrive(j,p,false,this.tries%3===2,this.tries<3?7000:20000);}
  private into(j:EndJob,mark:Pt,h:number,speed:number):AssistStep{const a=axle(j.motion.pose),f=forward(h),d=(mark.x-a.x)*f.x+(mark.z-a.z)*f.z;return {kind:'drive',path:line({x:mark.x-f.x*d,z:mark.z-f.z*d},mark,.2),speed};}
  /** Nose in at one of the places along lane A, so the working lines can be used. */
  private berth(j:EndJob):'stand'|'row'|null{

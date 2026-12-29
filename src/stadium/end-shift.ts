@@ -127,7 +127,7 @@ export class EndShift{
  private next(){const j=this.job,near=j.nearPiece();if(near>=0)return near;return j.choose(j.my,j.me)?.piece??-1;}
  private guide(){
   const j=this.job,s=j.s,t=this.task,m=j.mode;
-  if(m==='lift')return 'You and your mate have it. Draw it straight out.';if(m==='set')return 'Down together.';if(m==='strap')return 'That’s a full one. Strap it.';
+  if(m==='lift')return j.my.job==='fetch'?'Up to it, one each side.':'You and your mate have it. Draw it straight out.';if(m==='set')return 'Down together.';if(m==='strap')return 'That’s a full one. Strap it.';
   if(m==='carry'){const l=s.stillages[j.my.to];return 'Walk it down to the '+STACK[l.kind]+' stillage. Right over the outline, then set it down.';}
   if(m==='walk')return t.do==='hand'?j.nearPiece()>=0?'Your mate has the other end. Lift.':this.next()<0?'Let the others get by with theirs.':'Walk up to the front of the stand.':t.do==='wait'?j.left>0?'Keep it coming down.':'Give the others a minute.':'A full one’s ready to go. Get in the forklift.';
   if(j.issue)return j.issue;if(j.motion.bump&&Math.abs(this.input.throttle)>.1)return 'Too tight. Back off '+j.motion.bump+'.';const back=this.back.on;
