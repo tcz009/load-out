@@ -37,6 +37,13 @@ if 'eyeGrow' in C: # eyes opened up on the raw figure itself, so lids, creases a
             (cx, cz), hx = e.get('was', e['at']), e['half'][0] / gx; hz = e['half'][1] * 2 / (up + down); d = np.hypot((q[:, 0] - cx) / hx, (q[:, 2] - cz) / hz); w = (1 - ss(1.15, 3.2, d)) * (q[:, 1] < -.03); shift[:, 0] += (q[:, 0] - cx) * (gx - 1) * w; shift[:, 2] += (q[:, 2] - cz) * (np.where(q[:, 2] > cz, up, down) - 1) * w
         return q + shift
     reshape(open_eyes)
+if 'nudge' in C: # places on the face moved a little, so a mild raw face takes the drawing's look: each "at" [x, height], "size" how wide and tall, "by" [out, back, up]; both sides alike
+    def nudge(q):
+        shift = np.zeros_like(q)
+        for g in C['nudge']:
+            for m in (1, -1): shift += np.array(g['by']) * [m, 1, 1] * (np.exp(-((q[:, 0] - m * g['at'][0]) / g['size'][0]) ** 2 - ((q[:, 2] - g['at'][1]) / g['size'][1]) ** 2) * (q[:, 1] < -.02))[:, None]
+        return q + shift
+    reshape(nudge)
 if 'headFrom3d' in C: # another one's face, reshaped to this one's drawing and sewn in
     from head import graft as face_from
     face_from(hi, C, raw, log)

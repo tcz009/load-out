@@ -85,6 +85,14 @@ def lanyard(c, front):
     for s in (1, -1): p.tube([lay(s * x * (1 - k) + cx * k, top * (1 - k) + join * k, .0045) for k in np.linspace(0, 1, 11)], .0036, cord, 6)
     y = min(front(cx + a, cz + b) for a in (-hw, 0, hw) for b in (-hh, 0, hh)) - .007; p.box([cx, min(y, front(cx, join) - .005), (join + cz + hh) / 2], [.0055, .004, (join - cz - hh) / 2 + .004], np.eye(3), [150, 152, 158]); p.box([cx, y, cz], [hw, .0035, hh], np.eye(3), [206, 212, 218], .4); p.box([cx, y - .0025, cz - .004], [hw * .88, .0025, hh * .78], np.eye(3), [246, 246, 244], .3); return p
 
+def pens(c, front):
+    """Pens in a chest pocket: barrel, cap button and a clip over the pocket edge."""
+    p = Piece(); r = c.get('r', .0062)
+    for x, low, top, col in c['each']:
+        y = min(front(x + d, z) for d in (-r, 0, r) for z in np.linspace(low, top, 7)) - r * .9; p.tube([(x, y, z) for z in (low, top - .012, top - .008, top)], lambda t: r * (1, 1, .72, .6)[round(t * 3)], col, 10)
+        p.box([x, y - r - .0012, (low + top) / 2 + .006], [.0016, .0012, (top - low) * .36], np.eye(3), [176, 178, 184])
+    return p
+
 def headset(c, outside):
     p = Piece(); black, grey = [38, 38, 41], [92, 94, 100]; X, Y, Zc = c['cup']; r = c.get('size', .033)
     path = []
@@ -135,6 +143,7 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
     if 'hat' in C: p = hat(C['hat']); p.v = [tuple(grow(q)) for q in p.v]; made.append(('hat', p, one('head')))
     if 'glasses' in C: made.append(('glasses', glasses(C['glasses'], outside), one('head')))
     if 'lanyard' in C: x, z = C['lanyard']['card']; made.append(('lanyard', lanyard(C['lanyard'], front), lambda V: W[[kd.find((v[0] * .3, front(v[0] * .3, v[2]), v[2]))[1] for v in V]]))
+    if 'pens' in C: x, low = C['pens']['each'][1][:2]; made.append(('pens', pens(C['pens'], front), like((x, front(x, low), low))))
     if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
     if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
