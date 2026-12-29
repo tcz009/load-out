@@ -1,4 +1,4 @@
-"""Hard hat, headset, radio and loose curls, made here from plain shapes in the raw figure's own space. For build.py; pack.py puts them in the game file as one small mesh."""
+"""Hard hat, goggles, glasses, lanyard, headset, radio and loose curls, made here from plain shapes in the raw figure's own space. For build.py; pack.py puts them in the game file as one small mesh."""
 import bpy, bmesh, math, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -58,7 +58,40 @@ def hat(h):
     p.grid([ring(0, -.006), [shell(a, 0, -.008) for a in A]], dark, True, True); p.grid([[shell(a, u, -.008) for a in A] for u in (0, .4, .8)], dark, True, True) # dark inside
     # the side slots
     for s in (1, -1): p.box([s * (rx + .001), .01, .02], [.007, .022, .012], np.eye(3), white, .35)
+    if 'goggles' in h: # pushed up on the front of the hat, strap round the back
+        g = {**dict(wide=.95, at=.4, tall=.24, gap=.019, colour=[186, 196, 224]), **h['goggles']}; e = lambda v: math.copysign(abs(v) ** .62, v)
+        def rim(t): c, q = math.cos(t), math.sin(t); da = g['wide'] * e(c); return shell(-math.pi / 2 + da, g['at'] + g['tall'] * e(q) + (.13 * math.exp(-(da / .2) ** 2) if q < 0 else 0), g['gap'])
+        T = np.linspace(0, 2 * math.pi, 41); p.tube([rim(t) for t in T], .0068, g['colour'], 6, False); p.grid([[shell(-math.pi / 2 + (q := g['wide'] * e(math.cos(t))) * k, g['at'] + g['tall'] * e(math.sin(t)) * k + (.13 * math.exp(-(q / .2) ** 2) if math.sin(t) < 0 else 0), g['gap'] * j) for t in T] for k, j in ((1.0, .9), (1.07, .3))], g['colour'], False)
+        B = np.linspace(-math.pi / 2 + g['wide'], 1.5 * math.pi - g['wide'], 30); p.grid([[shell(a, g['at'] + d, o) for a in B] for d, o in ((-.1, .002), (-.09, .0075), (.09, .0075), (.1, .002))], [44, 46, 52], False, True)
+    if 'chevrons' in h: # two arrow marks on the front, facing his left
+        q = {**dict(at=.42, half=.028, thick=.019, step=.034, colour=[32, 84, 204]), **h['chevrons']}; m = lambda x, v: shell(-math.pi / 2 + x / rx, q['at'] + v / (rz * 1.35), .0115)
+        for i in (0, 1):
+            x0 = -.0445 + i * q['step']
+            for s in (1, -1): p.grid([[m(x0 + .026 * t + w, s * q['half'] * (1 - t)) for t in np.linspace(0, 1, 5)] for w in (0, q['thick'])], q['colour'], False, s < 0)
     R, at = hat_space(h); p.v = [tuple(R @ np.array(q) + at) for q in p.v]; return p
+
+def glasses(c, outside):
+    """Round wire frames: a ring round each eye, a bridge over the nose and an arm back to each ear."""
+    p = Piece(); wire = c.get('colour', [74, 70, 68]); y, r, t = c['y'], c['r'], c.get('wire', .0026); T = np.linspace(0, 2 * math.pi, 31); ends = []
+    for x, z in c['eyes']:
+        s = 1 if x > 0 else -1; turn = c.get('turn', .16) * s; p.tube([np.array([x + r * math.cos(a) * math.cos(turn), y + r * math.cos(a) * math.sin(turn), z + r * math.sin(a)]) for a in T], t, wire, 6, False); ends.append((x, z, s))
+        side = np.array([x + s * r * math.cos(turn), y + r * abs(math.sin(turn)), z + .006]); ear = np.array([s * c['ear'][0], c['ear'][1], c['ear'][2]])
+        p.tube([side] + [outside(side * (1 - k) + ear * k, .004) for k in np.linspace(.12, 1, 9)], t * .95, wire, 6)
+    (xa, za, _), (xb, zb, _) = sorted(ends); a, b = np.array([xa + r * .97, y, za + .008]), np.array([xb - r * .97, y, zb + .008]); p.tube([a * (1 - k) + b * k + np.array([0, -.008, .009]) * math.sin(math.pi * k) for k in np.linspace(0, 1, 9)], t * 1.1, wire, 8); return p
+
+def lanyard(c, front):
+    """Flat cord from under the lapels to a clip, and a blank card in a clear holder."""
+    p = Piece(); x, top = c['from']; join = c['join']; cx, cz = c['card']; hw, hh = c['half']; cord = c.get('colour', [44, 70, 150]); lay = lambda x, z, g: np.array([x, front(x, z) - g, z])
+    for s in (1, -1): p.tube([lay(s * x * (1 - k) + cx * k, top * (1 - k) + join * k, .0045) for k in np.linspace(0, 1, 11)], .0036, cord, 6)
+    y = min(front(cx + a, cz + b) for a in (-hw, 0, hw) for b in (-hh, 0, hh)) - .007; p.box([cx, min(y, front(cx, join) - .005), (join + cz + hh) / 2], [.0055, .004, (join - cz - hh) / 2 + .004], np.eye(3), [150, 152, 158]); p.box([cx, y, cz], [hw, .0035, hh], np.eye(3), [206, 212, 218], .4); p.box([cx, y - .0025, cz - .004], [hw * .88, .0025, hh * .78], np.eye(3), [246, 246, 244], .3); return p
+
+def pens(c, front):
+    """Pens in a chest pocket: barrel, cap button and a clip over the pocket edge."""
+    p = Piece(); r = c.get('r', .0062)
+    for x, low, top, col in c['each']:
+        y = min(front(x + d, z) for d in (-r, 0, r) for z in np.linspace(low, top, 7)) - r * .9; p.tube([(x, y, z) for z in (low, top - .012, top - .008, top)], lambda t: r * (1, 1, .72, .6)[round(t * 3)], col, 10)
+        p.box([x, y - r - .0012, (low + top) / 2 + .006], [.0016, .0012, (top - low) * .36], np.eye(3), [176, 178, 184])
+    return p
 
 def headset(c, outside):
     p = Piece(); black, grey = [38, 38, 41], [92, 94, 100]; X, Y, Zc = c['cup']; r = c.get('size', .033)
@@ -72,11 +105,47 @@ def headset(c, outside):
         if s == 1: arm = at + ax * .012
     tip = np.array(c['mic']); pts = [arm * (1 - t) + tip * t + np.array([0, -.02, -.012]) * math.sin(math.pi * t) for t in np.linspace(0, 1, 9)]; pts = [outside(q, .011) for q in pts]
     p.tube(pts, .0028, grey, 6); d = Vector(pts[-1] - pts[-2]).normalized(); p.tube([Vector(pts[-1]) + d * k for k in (-.004, .002, .012, .02, .024)], lambda t: (.004, .0085, .0095, .008, .003)[round(t * 4)], black, 8); return p
+def headphones(c, outside):
+    """Big headphones hung round the neck: a padded band behind, a round cup on each side of the collar."""
+    p = Piece(); black, soft, grey = [40, 40, 44], [27, 27, 30], [96, 98, 106]; X, Y, Zc = c['cup']; r = c.get('r', .046); path = []
+    for t in np.linspace(0, 1, 19): a = math.pi * t; path.append(outside(np.array([math.cos(a) * (X + .032), Y + .03 + math.sin(a) ** .8 * (c['back'] - Y - .03), Zc + .03 + .035 * math.sin(a)]), .012))
+    pad = np.pad(np.array(path), ((4, 4), (0, 0)), 'edge'); path = [pad[i:i + 9].mean(0) for i in range(len(path))]; p.tube(path, lambda t: .0065 + .0045 * math.sin(math.pi * t), black, 8)
+    for s in (1, -1):
+        ax = np.array([s * .62, -.76, .12]); ax /= np.linalg.norm(ax); u = np.cross(ax, [0, 0, 1]); u /= np.linalg.norm(u); w = np.cross(u, ax); at = outside(np.array([s * X, Y, Zc]), .026); T = np.linspace(0, 2 * math.pi, 20, False)
+        ring = lambda k, d: [at + ax * d + (u * math.cos(t) * .84 + w * math.sin(t) * 1.06) * r * k for t in T]
+        p.grid([ring(.5, -.022), ring(.84, -.024), ring(.98, -.018), ring(1.0, -.009), ring(.93, -.003)], soft, True); p.grid([ring(.93, -.003), ring(.97, .0), ring(.96, .012), ring(.88, .018)], black, True); p.grid([ring(.88, .018), ring(.84, .0195), ring(.8, .018)], grey, True); p.grid([ring(.8, .018), ring(.74, .0225), ring(.4, .024)], black, True); n = len(p.v); p.f.append(tuple(range(n - 20, n))); p.c.append(lin(black))
+        p.tube([np.array(path[0 if s == 1 else -1]), at + w * r * 1.02 + ax * .006, at + w * r * .6 + ax * .014], .0062, grey, 6)
+    return p
+def bands(c, J, cast):
+    """Cloth festival bands on both wrists, each with a knot and two short tails."""
+    p = Piece(); T = np.linspace(0, 2 * math.pi, 18, False)
+    for s in (1, -1):
+        a, b = (np.array(J[k]) * [s, 1, 1] for k in ('forearm', 'hand')); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 1, 0]); u /= np.linalg.norm(u); w = np.cross(d, u)
+        for i, (t, wide, col) in enumerate(c['each']):
+            col = np.array(col, float); rows = []
+            for h, g in ((-.5, .0008), (-.42, .0048), (.42, .0048), (.5, .0008)): m = a + (b - a) * t + d * wide * h; rows.append([m + (u * math.cos(q) + w * math.sin(q)) * (cast(m, u * math.cos(q) + w * math.sin(q)) + g) for q in T])
+            p.grid(rows[:2], (col * .8).tolist(), True); p.grid(rows[1:3], col.tolist(), True); p.grid(rows[2:], (col * .8).tolist(), True)
+            m = a + (b - a) * t; o = (u * -.2 * s - w * .98) if (np.cross(d, u) @ [0, 1, 0]) > 0 else (u * -.2 * s + w * .98); o /= np.linalg.norm(o); k = m + o * (cast(m, o) + .007); side = np.cross(o, d); p.box(k, [.006, .005, .007], [side, o, d], (col * .9).tolist(), .4)
+            for e in (-1, 1): q = side * e * .45 + d * (.8 + .15 * i) + o * .3; q /= np.linalg.norm(q); p.box(k + q * .017, [.0045, .0012, .015], [np.cross(o, q) / np.linalg.norm(np.cross(o, q)), o, q], (col * (.95 if e > 0 else .75)).tolist(), .2)
+    return p
+def hoops(c):
+    p = Piece(); r = c['r']
+    for x, y, z in c['at']: T = np.linspace(0, 2 * math.pi, 23); p.tube([(x + (.004 if x > 0 else -.004) * (1 - math.cos(t)) / 2, y + r * math.sin(t) * .92, z - r + r * math.cos(t)) for t in T], .0032, [226, 164, 52], 6, False)
+    return p
 def radio(c, front):
     p = Piece(); black, grey = [34, 34, 37], [66, 67, 72]; x, z = c['at']; y = front(x, z + c.get('above', .03)) - c.get('gap', .008); tall = c.get('tall', .055)
     p.box([x, y, z], [.026, .0145, tall], np.eye(3), black, .3)
     for k in range(4): p.box([x, y - .0146, z + tall * (.62 - .16 * k)], [.016, .0012, .0022], np.eye(3), grey, .3)
     p.tube([(x + .012, y, z + tall - .002), (x + .012, y, z + tall + .012)], .006, grey, 8); p.tube([(x - .014, y, z + tall - .004), (x - .014, y, z + tall + .02), (x - .014, y, z + tall + .075)], lambda t: .0062 - .002 * t, black, 8); return p
+def earpiece(c, top, outside):
+    """A clear tube over the ear and a coiled lead down to the radio, as door staff wear."""
+    p = Piece(); black, clear = [34, 34, 37], [176, 178, 184]; a, b = np.array(c['ear']), np.array(top); T = np.linspace(0, 1, 40)
+    line = np.array([outside(a * (1 - t) + b * t + np.array(c.get('bow', [0, 0, 0])) * math.sin(math.pi * t), .0125) for t in T]); pad = np.pad(line, ((4, 4), (0, 0)), 'edge'); line = np.mean([pad[k:k + len(T)] for k in range(9)], axis=0); line[0], line[-1] = a, b
+    p.tube([a + np.array(q) for q in ((-.016, .006, .0), (-.004, .0, .0), (.006, -.002, -.002))], .0085, black, 8)
+    turns = c.get('turns', 13); n = turns * 8; pts = []
+    for i in range(n + 1):
+        t = i / n; k = t * (len(T) - 1); j = min(int(k), len(T) - 2); m = line[j] + (line[j + 1] - line[j]) * (k - j); d = line[min(j + 2, len(T) - 1)] - line[max(j - 1, 0)]; d /= np.linalg.norm(d); u = np.cross(d, [0, 1, 0]); u /= np.linalg.norm(u); w = np.cross(d, u); r = .0068 * min(1, max(0, (t - .2) * 12), max(0, (1 - t) * 14)); g = 2 * math.pi * turns * t; pts.append(m + (u * math.cos(g) + w * math.sin(g)) * r)
+    p.tube(pts, .0021, clear, 4); return p
 def curls(c, outside, grow):
     p = Piece()
     for s in (1, -1):
@@ -99,8 +168,17 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log, jaw=None):
     front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0].y
     one = lambda bone: np.eye(len(G))[G.index(bone)]; like = lambda q: W[kd.find(q)[1]]; made = []
     if 'hat' in C: p = hat(C['hat']); p.v = [tuple(grow(q)) for q in p.v]; made.append(('hat', p, one('head')))
+    if 'glasses' in C: made.append(('glasses', glasses(C['glasses'], outside), one('head')))
+    if 'lanyard' in C: x, z = C['lanyard']['card']; made.append(('lanyard', lanyard(C['lanyard'], front), lambda V: W[[kd.find((v[0] * .3, front(v[0] * .3, v[2]), v[2]))[1] for v in V]]))
+    if 'pens' in C: x, low = C['pens']['each'][1][:2]; made.append(('pens', pens(C['pens'], front), like((x, front(x, low), low))))
     if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
     if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
+    if 'headphones' in C: made.append(('headphones', headphones(C['headphones'], outside), one('chest')))
+    if 'bands' in C:
+        def cast(m, d): h = tree.ray_cast(Vector(m + d * .1), Vector(-d))[0]; return (np.array(h) - m) @ d
+        arm_ = W[:, [i for i, n in enumerate(G) if n.startswith(('forearm', 'hand'))]].sum(1) > .9; ka = KDTree(int(arm_.sum())); [ka.insert(P[i], int(i)) for i in np.nonzero(arm_)[0]]; ka.balance() # only ever the arm's own skin, not the shirt it hangs beside
+        made.append(('bands', bands(C['bands'], C['joints'], cast), lambda V: W[[ka.find(v)[1] for v in V]]))
+    if 'hoops' in C: made.append(('hoops', hoops(C['hoops']), one('head')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
     if 'helmet' in C or 'harness' in C: # these take a weight for every point, and the chin strap goes down with the chin
         from rigging import Worn, helmet, harness
@@ -108,15 +186,18 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log, jaw=None):
         def drop(q, k=10): near = kd.find_n(q, k); return np.mean([jaw[x[1]] for x in near], 0) if jaw is not None else np.zeros(3)
         if 'helmet' in C: X = Worn(Piece, tree, lambda q: one('head'), drop); p = helmet(C['helmet'], Piece, X); made += [('helmet', p, one('head')), ('strap', X.p, np.array(X.w), np.array(X.j))]
         if 'harness' in C: X = Worn(Piece, tree, share); harness(C['harness'], X); made.append(('harness', X.p, np.array(X.w))); ring = to(X.clip_on - np.array([0, 0, SOLE])) * SCALE
+    if 'earpiece' in C: # tied to the head at the ear and to the vest at the radio, and gives in between
+        c, r = C['earpiece'], C['radio']; x, z = r['at']; top = (x - .014, front(x, z + .01 + r.get('above', .03)) - r.get('gap', .008) - .004, z + .01 + r.get('tall', .055) + .004); low_ = like((x, front(x, z), z)); hi_z = c['ear'][2]
+        made.append(('earpiece', earpiece(c, top, outside), lambda V: (lambda t: one('head') * t + low_ * (1 - t))(ss(top[2], hi_z - .02, V[:, 2])[:, None])))
     arr = dict(P=[], N=[], C=[], W=[], T=[]); n0 = 0; moves = []
     for name, p, w, *drops in made:
-        m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); own = b.verts.layers.int.new('v') if w.ndim > 1 else None; own and [v.__setitem__(own, i) for i, v in enumerate(b.verts)]; lay = b.faces.layers.int.new('c')
+        m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); own = b.verts.layers.int.new('v') if not callable(w) and w.ndim > 1 else None; own and [v.__setitem__(own, i) for i, v in enumerate(b.verts)]; lay = b.faces.layers.int.new('c')
         for i, f in enumerate(b.faces): f[lay] = i
         bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(m); which = [f[lay] for f in b.faces]; from_ = np.array([v[own] for v in b.verts]) if own else None; b.free()
         m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); name == 'curls' or m.set_sharp_from_angle(angle=math.radians(42)); N = np.array([q.vector[:] for q in m.corner_normals]); L = np.array([l.vertex_index for l in m.loops]); V = np.array([v.co[:] for v in m.vertices]);
         if name == 'curls': soft = C['curls'].get('soft', 0); q = V[L]; away = np.stack([np.sign(q[:, 0]), np.full(len(q), -.55), np.full(len(q), .15)], 1); N = N * (1 - soft) + away / np.linalg.norm(away, axis=1, keepdims=True) * soft; N /= np.linalg.norm(N, axis=1, keepdims=True) # lit as one soft lock of hair, not as separate shiny ropes
         cc = np.repeat(col[which], 3, 0)
         key = np.concatenate([L[:, None], (N * 50).round(), (cc * 999).round()], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1)) if from_ is None else w[from_[L[first]]]); moves.append(to(drops[0][from_[L[first]]]) * SCALE if drops else np.zeros((len(first), 3))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
+        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(w(V[L[first]]) if callable(w) else np.tile(w, (len(first), 1)) if from_ is None else w[from_[L[first]]]); moves.append(to(drops[0][from_[L[first]]]) * SCALE if drops else np.zeros((len(first), 3))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
     if any(np.abs(q).max() > 1e-5 for q in moves): arr['J'] = moves
     np.savez(out, rough=C.get('kitRough', .48), **({'ring': ring} if 'harness' in C else {}), **{k: np.concatenate(v) for k, v in arr.items()})

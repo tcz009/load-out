@@ -16,7 +16,7 @@ Terry was the first. The person is one skin with bones, laid over the plain work
 
 9. `node heard.mjs OUT NAME` plays the real job with the game's own recordings and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
 10. `node cones.mjs OUT.mp4 NAME STEPS` films them walking up, setting kit down and leaving, from the front and then the side at normal speed, and prints the fastest turn, how far each boot swings and lifts, how far a boot points away from the body, and any slide. A job moves and poses its people only through `planWalk` and `CrewPose` in `src/render/crew-steps.ts`: a facing set in one frame is what makes a leg kick out.
-11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it: pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
+11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it (`WHO=sam` follows Sam): pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
 12. `node ending.mjs OUT_FOLDER [sideways] [shots]` plays the last lift of Truss and Hoists and films the rigger's ending as a player sees it, with its sound, and prints frame rate, turning, boot slide and mouth. `shots` takes pictures of each part instead of a film.
 
 Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound is really heard in the recording (`speech-align.ts`) and played on the crew face (`crew-talk.ts`).
@@ -43,7 +43,22 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - **Check a shape in plain grey before a full build:** `blender -b --factory-startup -P grey.py -- maya.json SKIN.npz OUT.jpg`, where `SKIN.npz` comes from a build without `faceShape`.
 - Never smooth the points of a finished face to lose a crease: it pinches the chin and drags the paint.
 - `restLid` rests the lids part way down, `clean` evens the skin, `neckEven` the neck, `kneesOut` opens the knees in the deepest squat, `handsFrom` borrows another person's hands (`hands.py`), and `hat`, `headset`, `radio`, `curls` come from `kit.py`. `curls.soft` lights the curls as one lock instead of shiny strands, and `kitRough` sets how dull the kit is (.48 if left out).
+- **Count the fingers on the raw model first.** Lee's came with six. `handsFrom.from` and `reach` say where the arm is cut for borrowed hands, and `wrists` draws a thick forearm in to meet them.
+- Big people: `bodyWide` keeps a wide vest off the legs, `darkSkin` evens deep skin without greying it, `drop` deletes loose scraps by box, `lipSides` keeps each lip point with its own lip when the jaw opens, `earpiece` adds a coiled lead from ear to radio.
+- **Big boots:** a sole longer than Jim's is tipped less at every step (`LONG_BOOT` in `jim-gait.ts`), or the knees fold and they walk in a crouch. Always watch the real walk in the job from the side.
 - Measure the raw skin colour against the drawing as soon as a raw model arrives. `recolour` fixes a wrong one for free.
+- **Hidden hips:** a long coat hides where the legs start. Put `hips` and `thigh` where Terry's are for the height, or the legs come out short and the person walks with bent knees.
+- **Milder raw face than the drawing:** `nudge` moves places on it a little (brows down in the middle, mouth corners down), `greyHair` brings pale brows and moustache to one grey so `clean` leaves them alone.
+- **Mouth under a moustache:** put the lip line a little below the hair (5 to 10 mm). On its edge the cut comes out ragged.
+- **Hair across the face:** `fringe` gives the edge of the hair as [height, x] points: `left` for the shape, `paint` for the colour. Skin behind it takes its depth from the open side of the face, so the eye rim, lids and lashes pass behind the hair. An eye can have its own `arc` and `flick`. `hairHangs` lets hair fall past the chin, `deepen` brings back washed-out hair colour.
+- **Scraps of skin in the hairline:** `hairFill` paints them the hair colour. Pick the bad pixels in the viewer first and read their place: some sit behind the edge of the forehead, so only depth (`behind`) tells them from skin.
+- **Bare arms and chest:** list them in `tidy.iron` and `bare`, or baked freckles and folds stay as dents. `handsFloor` keeps the person's own hands. `headphones`, `bands` and `hoops` come from `kit.py`; `trim` removes the lumpy raw ones first.
+- **Short legs in long boots:** put the ankle (`foot`) about .085 above the sole line, even inside a tall boot, and the `toe` joint at the ball of the foot. Too high or too far forward and the knee folds as the heel lifts.
+- **Standing in the scene:** the plain figure must be a child of the scene, not of a moved group. The 3D person plans their footsteps from its position.
+- **Boots wider than the hands:** set `handsFrom.floor` and `wrists.floor`, or the cut for new hands also slices the boots and the wrist step drags them out of shape. The build log must say `open edges after sewing 0`.
+- More kit in `kit.py`: `glasses`, `lanyard`, `pens`, and `goggles` and `chevrons` inside `hat`.
+- **Dirty-looking face:** look at it as bare clay first; it is usually the shape, not the paint. `tidy` (`tidy.py`) irons the raw face and makes its eye rims new on the full detail, and the head then takes its bumps from that shape, not from the raw bump picture. Set `clean.flat` to 0 with it.
+- **Brows and moustache:** `greyHair.shapes` are outlines measured on the shape, so the paint ends where the hair does. **Life in the skin:** `warm` puts soft colour in cheeks, nose and ears.
 
 ## Kit that bends: helmet and harness (`rigging.py`, the rigger)
 

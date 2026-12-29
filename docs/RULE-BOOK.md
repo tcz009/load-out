@@ -38,7 +38,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 20. **Heras comes in two kinds:** see-through mesh and solid face. (27 Dec 2026)
 21. **Steel shield is big, flat green steel, not ribbed.** It has its own crew, and a truck with its own forklift on the back. (27 Dec 2026)
 22. **Chapter 8 is temporary.** It goes round a hazard until something nicer goes in. (27 Dec 2026)
-23. **Front of stage:** two lift one folded section off the dolly, carry, set down, unfold, bolt to the next. Strike is the reverse.
+23. **Front of stage:** two lift one folded section off the dolly, carry it with one person each side, set it down flat, unfold, bolt to the next. Nobody turns round and takes it by the end while it is still being carried: you could not hold it like that. Strike is the reverse. (29 Dec 2026)
 
 ## Toilet compound
 24. **The toilet company's crew place the toilets and urinals.** Site crew do the rest, water included. (28 Dec 2026)

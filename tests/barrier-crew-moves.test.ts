@@ -61,8 +61,12 @@ describe('Front of Stage, off the dolly and bolted up',()=>{
   const crew=makeMojoCrew('crew',2),people=new PedestrianActors(),fitted:number[]=[];let pit:PitSectionCrew,reach=0,stage='',bad='';
   const solids=():PedestrianSolid[]=>[...pit.solids(),{id:'stage',x:0,z:-3.48,halfX:2.6,halfZ:1.275},...fitted.map(i=>({id:'up-'+i,x:slots[i].x,z:slots[i].z,halfX:.5,halfZ:.09,yaw:slots[i].yaw}))];
   pit=new PitSectionCrew({scene:new T.Scene(),audio,actors:crew.actors,move:(a,to,s,b)=>people.move(a.root,to,s,b),solids,beat:s=>{stage=s;},still:()=>false},slots);crew.actors.forEach((a,i)=>people.move(a.root,pit.rest(i),solids(),0,true));
-  const home=pit.sections.map(g=>[...g.position.toArray(),g.rotation.y]),bolts=pit.bolts;
-  const move=(i:number,back:boolean)=>{if(back)fitted.pop();const run=back?pit.strike(i,true):pit.build(i);let t=0;while(!pit.advance(run,DT)){t+=DT;if(t>40)throw new Error('stuck: '+stage+' '+crew.actors.map(a=>a.root.position.toArray().map(n=>n.toFixed(2)).join()).join(' | '));
+  const home=pit.sections.map(g=>[...g.position.toArray(),g.rotation.y] as number[]),bolts=pit.bolts;
+  const move=(i:number,back:boolean)=>{if(back)fitted.pop();const run=back?pit.strike(i,true):pit.build(i);let t=0;while(!pit.advance(run,DT)){t+=DT;
+    // Nobody can hold a section out by one end: off the floor and clear of the stack, there is one person each side of it.
+    {const g=pit.sections[i],y=g.rotation.y,c=Math.cos(y),n=Math.sin(y),rest=g.position.y<.02||g.position.y<=home[i][1]+.03&&Math.hypot(g.position.x-PIT_DOLLY.x,g.position.z-PIT_DOLLY.z)<1.05;
+     if(!rest)crew.actors.forEach((a,k)=>{const dx=a.root.position.x-g.position.x,dz=a.root.position.z-g.position.z,side=dx*c-dz*n;expect(side*(k?1:-1),stage+' '+i+' held by one end, person '+k+' at '+t.toFixed(1)+' s').toBeGreaterThan(.6);});}
+    if(t>40)throw new Error('stuck: '+stage+' '+crew.actors.map(a=>a.root.position.toArray().map(n=>n.toFixed(2)).join()).join(' | '));
     for(const a of crew.actors){a.hands.forEach((h,k)=>{const d=a.shoulders[k].distanceTo(h.position);if(d>reach){reach=d;bad=stage+' '+i+' '+t.toFixed(1);}});for(const s of solids().filter(s=>s.id!=='hardware-tin')){const dx=a.root.position.x-s.x,dz=a.root.position.z-s.z,c=Math.cos(s.yaw??0),n=Math.sin(s.yaw??0);expect(Math.abs(dx*c-dz*n)>s.halfX+.1||Math.abs(dx*n+dz*c)>s.halfZ+.1,stage+' '+i+' through '+s.id).toBe(true);}}}if(!back)fitted.push(i);return t;};
   const out=slots.map((_,i)=>move(i,false));expect(pit.bolts).toBe(0);expect(pit.tinOnDolly).toBe(false);slots.forEach((s,i)=>expect(pit.sections[i].position.toArray()).toEqual([s.x,0,s.z]));
   const back=[...slots.keys()].reverse().map(i=>move(i,true));expect(pit.bolts).toBe(bolts);expect(pit.tinOnDolly).toBe(true);pit.sections.forEach((g,i)=>[...g.position.toArray(),g.rotation.y].forEach((v,k)=>expect(v).toBeCloseTo(home[i][k],5)));

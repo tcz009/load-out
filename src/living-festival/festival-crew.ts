@@ -7,7 +7,7 @@ import {STEPS} from '../render/crew-steps';
 import {SHOW_CONTROL_CORE} from './crew-roster';
 
 /** Who has a finished 3D body, by the person's own id. Everyone else keeps the shared festival figure. */
-export const FESTIVAL_3D:ReadonlyArray<{person:string;who:CrewSkinId}>=[{person:SHOW_CONTROL_CORE[1].id,who:'maya'}];
+export const FESTIVAL_3D:ReadonlyArray<{person:string;who:CrewSkinId}>=[{person:SHOW_CONTROL_CORE[1].id,who:'maya'},{person:SHOW_CONTROL_CORE[2].id,who:'sam'}];
 
 /** People are simulated square to square and turn in an instant. A real body comes along behind that point on a
  * short tow, so it rounds its corners, and it turns no faster than the rest of the crew. */

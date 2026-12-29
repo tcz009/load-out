@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
-import {createWorkingSiteStageMotion,stageActorMotion} from '../src/barrier/working-site-stage-motion';
+import {createWorkingSiteStageMotion,djMotion,DJ_SPOT,stageActorMotion} from '../src/barrier/working-site-stage-motion';
 import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
 
 describe('working site decorative stage movement',()=>{
@@ -36,9 +36,14 @@ describe('working site decorative stage movement',()=>{
     expect(motion.visibleTechnicians).toBe(0);
     expect(motion.visiblePerformers).toBe(2);
     expect(borrowed.actors[0].root.visible).toBe(true);
-    const dj=borrowed.actors[0].root.position.clone();
-    motion.update('show',13,true);
-    expect(borrowed.actors[0].root.position.distanceTo(dj)).toBeGreaterThan(.01);
+    // The DJ keeps both boots on the step and takes the beat in the body and hands.
+    const dj=borrowed.actors[0],at=dj.root.position.clone(),hand=dj.hands[0].position.clone();
+    let moved=0,low=[9,-9];
+    for(let t=12;t<26;t+=.1){motion.update('show',t,true);expect(dj.root.position.distanceTo(at)).toBe(0);moved=Math.max(moved,dj.hands[0].position.distanceTo(hand));low=[Math.min(low[0],dj.posture.low),Math.max(low[1],dj.posture.low)];}
+    expect(moved).toBeGreaterThan(.4);expect(low[1]-low[0]).toBeGreaterThan(.02);
+    // Still there to say goodnight once the gates are open for the way out.
+    motion.update('show',27,false,false,true);expect(dj.root.visible).toBe(true);expect(motion.visiblePerformers).toBe(0);
+    motion.update('show',28,false);expect(dj.root.visible).toBe(false);
     motion.update('strike',16,false);
     expect(motion.visibleTechnicians).toBe(2);
     expect(motion.visiblePerformers).toBe(0);
@@ -49,5 +54,12 @@ describe('working site decorative stage movement',()=>{
     expect(motion.group.parent).toBeNull();
     expect(borrowed.actors[0].root.parent).toBe(stage);
     borrowed.dispose();
+  });
+  it('keeps the DJ on their own step, hands at the decks, and still when motion is reduced',()=>{
+    expect(DJ_SPOT.z).toBeLessThan(.55-.2); // the front of the decks' table is at .55
+    let up=0;
+    for(let t=0;t<60;t+=.05){const m=djMotion(t);expect(Math.abs(m.roll)).toBeLessThan(.05);expect(m.hands[1].y).toBeCloseTo(1.01);if(m.hands[0].y>1.4)up++;const n=djMotion(t+.05);expect(n.hands[0].distanceTo(m.hands[0])).toBeLessThan(.12);}
+    expect(up).toBeGreaterThan(200);expect(up).toBeLessThan(600);
+    expect(djMotion(3,true)).toEqual(djMotion(90,true));
   });
 });
