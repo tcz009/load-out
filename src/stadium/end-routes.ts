@@ -1,5 +1,5 @@
 import {route,type AssistStep,type Pt} from '../plant/forklift-motion';
-import {AHEAD,CARGO,LANE_A,LANE_B,LANE_W,LORRY,LOW,TRAVEL,TUNNEL,WEST} from './end-plan';
+import {AHEAD,CARGO,EMPTY,LANE_A,LANE_B,LANE_W,LORRY,LOW,TRAVEL,TUNNEL,WEST} from './end-plan';
 import type {Mark} from '../plant/traffic';
 /** The lines the working forklifts keep to. With a load they cannot see past they
  * go tail first and nose in for the last bit; otherwise they drive forwards. */
@@ -41,3 +41,10 @@ export const waits=(m:Mark)=>{const east=Math.abs(m.z-LANE_B)<.3&&Math.sin(m.h)>
 export const atLorry=(m:{x:number;z:number})=>m.x>LORRY.x-5&&m.x<LORRY.x+6&&m.z>LANE_B+1.6&&m.z<LORRY_FRONT-.5;
 /** The end of lane A where machines turn in to the lorry. One at a time. */
 export const lorryEnd=(m:{x:number;z:number})=>m.x>15.6&&m.z>LORRY_FRONT-3&&m.z<LANE_A+4;
+
+/** Rule 70: with nothing on, the forks come up a bit once they are out of whatever they were in, and are down again to go in or to park. Off the lorry they stay where they are until it has backed clear. */
+export function forksUp(steps:readonly AssistStep[],load:boolean):AssistStep[]{
+ let high=false;return steps.map((s,i)=>{
+  if(s.kind==='fork')high=s.top>.8;else if(s.kind==='pick')load=true;else if(s.kind==='drop')load=false;if(s.kind!=='drive'||s.forks||load||high)return s;
+  const next=steps[i+1];return {...s,forks:{top:EMPTY,...s.reverse?{from:1.25}:{},...!next?{end:LOW,by:1.6}:next.kind==='pick'?{end:LOW,by:2.8}:{}}};});
+}

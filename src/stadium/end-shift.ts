@@ -13,7 +13,10 @@ import {JobQuality} from '../render/job-quality';
 import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {EndAssist,moveOf,nextTask,type Task} from './end-assist';
-import {EndCast} from './end-cast';
+import {CREW,EndCast,type Crew} from './end-cast';
+import {BinFinish,BIN_AT,BIN_YAW} from './end-finish';
+import {loadCrewSkin} from '../render/crew-skin';
+import {SkipEnding} from '../ui/skip-ending';
 import {EndJob,SAVE_KEY,freshSave,readSave,score,type Cue,type EndSave,type JobInput} from './end-job';
 import {AHEAD,CARGO,FRONT,GUESS,LORRY,PIECES,ROW_Z,SPOT_Z,STILLAGES,bedSlot,slotX,spotX,stackSpot,standSpot} from './end-plan';
 import {EndVenue,loadEndArt,type EndArtId,type Loaded} from './end-venue';
@@ -30,6 +33,8 @@ const VIEWS:ForkView[]=['chase','cab','forks','top'],VIEW_NAME:Record<ForkView,s
 const STACK={seats:'seat',decks:'deck',frame:'frame'} as const;
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n),clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
 const SOUND:Partial<Record<Cue,readonly [string,number,number]>>={lift:['machine.forks_in',.6,1],set:['kit.pallet_1',.8,.9],row:['kit.pallet_2',.8,1],lorry:['kit.pallet_2',.9,.85],take:['kit.steeldeck_1',.45,1.1],put:['kit.steeldeck_2',.7,.95],strap:['kit.strap_pull',.7,1],strapped:['kit.ratchet',.6,1],down:['machine.lift_stop',.35,1.3],up:['machine.lift_stop',.35,1.2],bump:['kit.pallet_2',.9,.8],away:['machine.artic_pull',.6,1.1],in:['machine.air_brake',.6,1],horn:['machine.van_horn',.4,1.15],knock:['kit.pallet_1',.5,.95]};
+/** Seconds of the empty floor first, and the longest anybody waits for the mate to get to the bin. */
+const EMPTY_FLOOR=2.6,WAIT_MATE=14;
 /** Sounds made at a place on the floor get quieter with distance. */
 const heardAt=(d:number)=>clamp(1.15-d/26,.06,1);
 export class EndShift{
@@ -37,19 +42,19 @@ export class EndShift{
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,260);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock<EndArtId>;private venue:EndVenue;private cast:EndCast;private quality:JobQuality;private lorry:FleetGlb;
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:ForkView='chase';private eye=V(4,4,-12);private target=V(0,1,0);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;private carryView=0;
  private back=new ReverseView();private lean=new LeanOut();private lastBit=0;private need:Approach|null=null;private sign:Sign|null=null;
- private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private showing=0;private card=false;private actKey='';private input:ForkInput={throttle:0,steer:0,lift:0};private task:Task={do:'none',k:-1};private taskIn=0;private frameMark:T.Group;private arrow:T.Mesh;private paint:T.MeshBasicMaterial;private raf=0;private last=0;private frames:number[]=[];
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,loaded:Loaded,private fork:ManualForklift,/** that end is clear: told once a run, for the job it belongs to */private cleared:()=>void){
+ private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private showing=0;private card=false;private finish:BinFinish|null=null;private readonly skipper:SkipEnding;private actKey='';private input:ForkInput={throttle:0,steer:0,lift:0};private task:Task={do:'none',k:-1};private taskIn=0;private frameMark:T.Group;private arrow:T.Mesh;private paint:T.MeshBasicMaterial;private raf=0;private last=0;private frames:number[]=[];
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,loaded:Loaded,private fork:ManualForklift,crew:Crew,/** that end is clear: told once a run, for the job it belongs to */private cleared:()=>void){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}const kept=readSave(text);/* Finished last time: ready to go again. */this.job=new EndJob(kept.phase==='result'?freshSave({stars:kept.stars,tip:kept.tip}):kept);
   this.reduced=document.querySelector('.reduce-motion')!==null||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus end-run';this.root.dataset.job='stadium-end';this.root.tabIndex=-1;
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to the stadium">‹ Back</button><div><small>STADIUM CHANGEOVER · SHIFT 1</small><h2>The no-crane end</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Site'],['sfxVolume','Kit'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="sl-card" hidden></div>';
-  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
+  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D stadium floor covered in matting: a temporary stand being taken down, stillages in rows, forklifts at work and a lorry');this.view.append(this.renderer.domElement);
-  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2+1);this.scene.add(fork.root);
+  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2+1,audio,crew);this.scene.add(fork.root);
   // The outline a piece or a stillage goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,depthTest:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.2,.38,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
@@ -63,13 +68,22 @@ export class EndShift{
   audio.setMusicCue('loading');void audio.preloadYard(['kit.steeldeck','kit.pallet','kit.ratchet','kit.strap_pull','machine.forks_in','machine.forks_out','machine.lift_stop','machine.van_horn','machine.artic_pull','machine.air_brake']);
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);this.root.focus({preventScroll:true});const loop=(now:number)=>{if(this.dead)return;this.raf=requestAnimationFrame(loop);const gone=this.last?(now-this.last)/1000:0;this.last=now;this.update(gone);};this.raf=requestAnimationFrame(loop);
  }
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,cleared:()=>void){const [loaded,fork]=await Promise.all([loadEndArt(),ManualForklift.create(audio,CARGO.tineAt)]);return new EndShift(host,audio,exit,loaded,fork,cleared);}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,cleared:()=>void){const [loaded,fork,...crew]=await Promise.all([loadEndArt(),ManualForklift.create(audio,CARGO.tineAt),...CREW.map(id=>loadCrewSkin(id))]);return new EndShift(host,audio,exit,loaded,fork,crew,cleared);}
  private get active(){return this.job.s.phase==='work'&&!this.dead;}
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.save()));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.letGo();this.say('You have it.',1.6);this.hud();}}
  private letGo(){this.assist?.drop(this.job);this.assist=null;this.job.me.stop();}
  private say(t:string,s=3.6){if(!t)return;this.note=t;this.noteTime=s;}
- private restore(){this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ /** The bin back where it stands, and nobody with it. */
+ private noFinish(){this.finish?.dispose();this.finish=null;this.cast.rolling=false;const b=this.venue.bin;b.position.set(BIN_AT.x,0,BIN_AT.z);b.rotation.set(0,BIN_YAW,0,'YXZ');}
+ /** Seen enough: they are simply there, and the points come up. */
+ private enough(){if(this.finish)this.finish.turn.skip();this.card=true;this.hud();}
+ /** Once that end is clear: a look at the empty floor, then the mate rolls up with the bin, and the points after. */
+ private ending(dt:number){
+  this.showing+=dt;const j=this.job,f=this.finish;if(!f){if(this.showing>EMPTY_FLOOR&&(j.atBin||this.showing>WAIT_MATE)){if(j.atBin&&this.cast.skin('jake')){this.finish=new BinFinish(this.cast.mate,this.venue.bin,()=>this.cast.skin('jake'),this.audio,this.voice,this.reduced);this.finish.turn.start();this.cast.rolling=j.rolling=true;this.cut=true;}else if(!this.card){this.card=true;this.hud();}}return;}
+  f.turn.update(dt);if(f.turn.stage==='thumbs up'&&f.turn.wait===0)this.cast.feel('jake','finish');const p=this.cast.mate.root;j.mate.x=p.position.x;j.mate.z=p.position.z;j.mate.heading=p.rotation.y;if(f.done&&!this.card){this.card=true;this.hud();}
+ }
+ private restore(){this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on);if(on)this.fork.start();else this.fork.stop();}
  private begin(s:EndSave){this.job=new EndJob(s);this.keep();this.restore();}
@@ -129,6 +143,7 @@ export class EndShift{
   const j=this.job,s=j.s,t=this.task,m=j.mode;
   if(m==='lift')return j.my.job==='fetch'?'Up to it, one each side.':'You and your mate have it. Draw it straight out.';if(m==='set')return 'Down together.';if(m==='strap')return 'That’s a full one. Strap it.';
   if(m==='carry'){const l=s.stillages[j.my.to];return 'Walk it down to the '+STACK[l.kind]+' stillage. Right over the outline, then set it down.';}
+  const block=t.do==='wait'?j.inTheWay:'';if(m==='walk'&&block)return block==='foot'?'Forklift wants to get by. Step out of its way.':'Your forklift’s in their way. Get in and move it.';if(m==='drive'&&block&&!j.held)return 'You’re in their way. Pull over by the stand.';
   if(m==='walk')return t.do==='hand'?j.nearPiece()>=0?'Your mate has the other end. Lift.':this.next()<0?'Let the others get by with theirs.':'Walk up to the front of the stand.':t.do==='wait'?j.left>0?'Keep it coming down.':'Give the others a minute.':'A full one’s ready to go. Get in the forklift.';
   if(j.issue)return j.issue;if(j.motion.bump&&Math.abs(this.input.throttle)>.1)return 'Too tight. Back off '+j.motion.bump+'.';const back=this.back.on;
   if(t.do==='fetch')return 'Forks low, right home in the full one, and lift.';if(t.do==='out')return j.lorryHere?'Forks low, right home, and lift. That one’s for the lorry.':'Lorry’s changing over. Get the next one ready.';
@@ -155,6 +170,7 @@ export class EndShift{
  private shot(dt:number):Shot{
   const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.1)*1.2;return tall?{eye:V(-9+a,6.4,-12.5),target:V(1.6,-2.2,2),fov:60}:{eye:V(-8.5+a,4.6,-11.5),target:V(-4.6,.1,0),fov:52};}
+  if(s.phase==='result'&&this.finish)return this.finish.shot(tall);
   if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.2)*1.2;return tall?{eye:V(-10+a,5.6,-9),target:V(3,-2.6,2),fov:62}:{eye:V(-12+a,4.2,-9),target:V(5,-.4,0),fov:52};}
   if(s.aboard){
    this.carryView+=((j.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);const p=j.motion.pose,cab=this.viewMode==='cab',turns=cab||this.viewMode==='chase',turn=turns?this.back.turn:0,blind=j.blind(j.held);
@@ -183,8 +199,8 @@ export class EndShift{
  }
  private update(raw:number){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;if(raw>0){this.frames.push(raw);if(this.frames.length>120)this.frames.shift();}const total=clamp(raw,0,.3),j=this.job;this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
-  if(done){this.showing+=total;if(!this.card&&this.showing>5){this.card=true;this.hud();}}
-  const p=j.motion.pose;this.fork.sync(p,total,undefined,this.input);this.cast.step(total,j,this.time,this.sign,this.camera.position);
+  this.skipper.shown=done&&!this.card;
+  const p=j.motion.pose;this.fork.sync(p,total,undefined,this.input);this.cast.step(total,j,this.time,this.sign,this.camera.position);if(done)this.ending(total);this.cast.dress(total,this.camera,this.view.clientHeight);
   const words=(this.active&&s.aboard&&this.sign?signWord(this.sign):'')+(this.noteTime>0?this.note:this.guide());if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.innerHTML=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
@@ -197,13 +213,13 @@ export class EndShift{
  private tell(){
   const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.load=f(j.my.c.x,j.my.c.z,0);d.path=j.mode==='carry'?j.my.path.map(q=>f(q.x,q.z)).join(' '):'';d.next=String(j.mode==='walk'?this.next():-1);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.pairs=j.pairs.map(q=>q.job+':'+q.piece+':'+q.to+':'+q.index+'@'+f(q.c.x,q.c.z,q.y)+'@'+q.who.map(w=>f(w.x,w.z)).join('/')).join(' ');d.machines=j.machines.map(m=>m.job+':'+m.load+':'+m.target+':'+m.to+'@'+f(m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading,m.motion.pose.fork)+'@'+Number(m.motion.carrying)).join(' ');d.loads=s.stillages.map(l=>(l.at==='forks'&&l!==j.held?'theirs':l.at)+':'+l.pieces.length+':'+Number(l.strapped)+Number(l.sorted)+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');
   d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
-  const n=this.frames.length;if(n>30){const o=[...this.frames].sort((a,b)=>a-b);d.fps=(n/this.frames.reduce((a,b)=>a+b,0)).toFixed(1);d.slow=(o[Math.floor(n*.95)]*1000).toFixed(1);}d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
+  const n=this.frames.length;if(n>30){const o=[...this.frames].sort((a,b)=>a-b);d.fps=(n/this.frames.reduce((a,b)=>a+b,0)).toFixed(1);d.slow=(o[Math.floor(n*.95)]*1000).toFixed(1);}d.ending=this.finish?.turn.stage??'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
  }
  /** For measuring people in the real picture. */
  limbs(i:number){return this.cast.limbs(i);}
  destroy(){
-  if(this.dead)return;this.dead=true;cancelAnimationFrame(this.raf);this.voice.destroy();this.abort.abort();this.observer.disconnect();this.cast.dispose();this.fork.dispose();this.audio.stopAllYard({fade:.15});this.audio.setMusicCue('menu');
+  if(this.dead)return;this.dead=true;cancelAnimationFrame(this.raf);this.finish?.dispose();this.voice.destroy();this.abort.abort();this.observer.disconnect();this.cast.dispose();this.fork.dispose();this.audio.stopAllYard({fade:.15});this.audio.setMusicCue('menu');
   this.quality.end();this.lorry.dispose();this.venue.dispose();this.stock.dispose();this.arrow.geometry.dispose();(this.arrow.material as T.Material).dispose();for(const m of this.frameMark.children)(m as T.Mesh).geometry.dispose();this.paint.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

@@ -5,7 +5,7 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {CARGO,LANE_A,LANE_B,LANE_W,LORRY,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,TUNNEL,WEST,slotX,spotX} from './end-plan';
+import {BIN,CARGO,LANE_A,LANE_B,LANE_W,LORRY,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,TUNNEL,WEST,slotX,spotX} from './end-plan';
 import {bowlPoint,buildStadiumBowl} from './stadium-bowl';
 /** The end of a made-up stadium: fixed seats round matting that covers the
  * grass, the way out at one side, and the lorry. Everything solid down on the
@@ -25,7 +25,7 @@ const mats=()=>{
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;
 };
 export class EndVenue{
- readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xfff0d8,2.5);private hemi=new T.HemisphereLight(0xe6f0ff,0x7d7a74,2.1);private sky:T.Mesh;private rolled=0;private readonly still=new T.Group();
+ /** the one that gets wheeled off at the end */bin!:T.Object3D;readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xfff0d8,2.5);private hemi=new T.HemisphereLight(0xe6f0ff,0x7d7a74,2.1);private sky:T.Mesh;private rolled=0;private readonly still=new T.Group();
  constructor(scene:T.Scene,stock:EndStock,readonly lorry:FleetGlb){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.fog=new T.Fog(0xcbdcec,60,190);scene.background=new T.Color(0xcbdcec);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:50});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;
@@ -34,7 +34,7 @@ export class EndVenue{
   // The matting, wall to wall over the grass.
   const map=mats(),floor=new T.Mesh(new T.PlaneGeometry(150,190),new T.MeshStandardMaterial({map,roughness:.92}));map.repeat.set(150/4.88,190/4.88);floor.rotation.x=-Math.PI/2;floor.position.set(BOWL.x,0,BOWL.z);floor.receiveShadow=true;this.root.add(floor);
   this.bowl();this.tape();this.wayOut();
-  for(const s of SITE)if(s.art==='bin'){const g=stock.put('bin',s.x,0,s.z,Math.PI/2);this.still.add(g);}
+  for(const s of SITE)if(s.art==='bin'){const g=stock.put('bin',s.x,0,s.z,Math.PI/2);if(s.x===BIN.x&&s.z===BIN.z){this.bin=g;this.root.add(g);}else this.still.add(g);}
   // Crew barriers between the stand and the people going round it, out of every way.
   for(const b of SITE)if(b.art==='ped')this.still.add(stock.put('ped',b.x,0,b.z,Math.PI/2));
   this.root.add(this.still);weldStatic([this.still],this.root);

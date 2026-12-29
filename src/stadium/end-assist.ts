@@ -1,10 +1,10 @@
 import {driveWay,type Berth} from '../plant/drive-plan';
 import {F25,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
-import {Drive,boxes,standing} from '../plant/traffic';
+import {boxes,standing} from '../plant/traffic';
 import {pedestrianClear} from '../render/pedestrian-nav';
-import {SHAPE,EndJob,rollClear,type JobInput} from './end-job';
-import {AHEAD,CARGO,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,REACH,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
-import {LORRY_FRONT,homeAt,ontoBed,shuttle,shuttleFrom,waits,type Place} from './end-routes';
+import {SHAPE,EndJob,rollClear,setOff,type JobInput} from './end-job';
+import {AHEAD,CARGO,EMPTY,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,REACH,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
+import {LORRY_FRONT,homeAt,ontoBed,shuttle,shuttleFrom,type Place} from './end-routes';
 /** "Crew does it": the same stick, lever and button as the player, the same
  * lines and the same give and take as the other forklifts, and the one place
  * that knows what ought to happen next. */
@@ -41,7 +41,7 @@ export class EndAssist{
  private prelude(j:EndJob):AssistStep[]{
   const m=j.motion,p=m.pose,l=j.target(),out:AssistStep[]=[];
   if(m.carrying){const y=p.fork-CARGO.slab;if(y>.6&&m.carried().z<LORRY.z+LORRY.hz+CARGO.hz+.2&&Math.abs(p.x-LORRY.x)<6)out.push({kind:'fork',top:Math.max(p.fork,LORRY.y+CARGO.slab+.1)},this.straight(j,-1.9));out.push({kind:'fork',top:TRAVEL});return out;}
-  if(l){const e=m.entry(l);if(e.inserted>-.1&&Math.abs(e.across)<1.5)out.push(this.straight(j,-(Math.max(0,e.inserted)+.3)));}if(Math.abs(p.fork-LOW)>.05)out.push({kind:'fork',top:LOW});return out;
+  if(l){const e=m.entry(l);if(e.inserted>-.1&&Math.abs(e.across)<1.5)out.push(this.straight(j,-(Math.max(0,e.inserted)+.3)));}if(p.fork>EMPTY+.1)out.push({kind:'fork',top:EMPTY});return out;
  }
  private to(j:EndJob,p:Berth):AssistStep[]|null{const a=axle(j.motion.pose),h=j.motion.pose.heading;if(gap(a,p)<.3&&Math.abs(wrapAngle(h-p.h))<.06)return [];return planDrive(j,p,false,this.tries%3===2,this.tries<3?7000:20000);}
  private into(j:EndJob,mark:Pt,h:number,speed:number):AssistStep{const a=axle(j.motion.pose),f=forward(h),d=(mark.x-a.x)*f.x+(mark.z-a.z)*f.z;return {kind:'drive',path:line({x:mark.x-f.x*d,z:mark.z-f.z*d},mark,.2),speed};}
@@ -86,7 +86,7 @@ export class EndAssist{
   out.input.drive=this.machine(dt,j,out);return out;
  }
  private machine(dt:number,j:EndJob,out:Out):ForkInput{
-  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=new Drive('you',steps,j.motion.pose,j.motion.carrying,SHAPE,waits);}
+  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=setOff('you',steps,j.motion.pose,j.motion.carrying);}
   const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),this.rolling?[]:j.claims(j),j.room(a),this.rolling?()=>true:j.openFor(null),this.rolling?[]:j.queue(null));
   // Each waiting for the other: this one gets right out of it, and starts again.
   if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){const out=roll(j);if(out){this.gone=this.rolling=true;j.plan=null;this.queue=[()=>[out],()=>{this.rolling=false;this.wait=6;this.gone=false;return [];}];return STILL;}

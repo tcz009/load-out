@@ -5,6 +5,7 @@ import {EndJob,freshSave} from '../src/stadium/end-job';
 import {AHEAD,CARGO,GUESS,PIECES,LANE_A,LORRY,LOW,PARK,TRAVEL,ROW_Z,SPOT_Z,bedSlot,slotX,spotX,stackSpot} from '../src/stadium/end-plan';
 import {F25,axle,forward,wrapAngle,type Pt} from '../src/plant/forklift-motion';
 import {pedestrianClear,pedestrianRoute} from '../src/render/pedestrian-nav';
+import {solid} from './stadium-end-solid';
 import {LORRY_FRONT} from '../src/stadium/end-routes';
 const DT=1/40,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 /** Not the crew's own driving: an ordinary player with a stick, who plans round what they can
@@ -38,7 +39,7 @@ function* player(j:EndJob,rnd:()=>number,log:string[]):G{
    if(j.mode==='carry'){const c=j.my,path=[...c.path];for(let s=0;s<12&&j.mode==='carry'&&j.ready()?.act!=='set';s+=DT){const goal=path[0]&&path.length>1?path[0]:{x:j.s.stillages[c.to].x,z:j.s.stillages[c.to].z+stackSpot(j.s.stillages[c.to].kind,c.index).z},dx=goal.x-c.c.x,dz=goal.z-c.c.z,d=Math.hypot(dx,dz)||1;if(path.length>1&&d<.2){path.shift();continue;}const k=clamp(d*1.8+.12,0,1);yield {want:{x:dx/d*k,z:dz/d*k}};}if(j.ready()?.act==='set')yield {press:true};else yield* wait(.5);continue;}
    if(j.mode!=='walk'){yield* wait(.25);continue;}
    if(t.do==='hand'||t.do==='wait'&&j.left>0){const i=[...Array(48).keys()].filter(i=>j.open(i)&&!j.pairs.some(q=>q!==j.my&&q.piece===i)).sort((a,b)=>Math.min(...j.hold2(a).map(q=>Math.hypot(q.x-j.me.x,q.z-j.me.z)))-Math.min(...j.hold2(b).map(q=>Math.hypot(q.x-j.me.x,q.z-j.me.z))))[0];if(i!==undefined&&(yield* walk(()=>{const c=[...j.hold2(i)].filter(q=>pedestrianClear(q,j.around(j.me))).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return c?{p:c,face:0}:null;},'lift')))yield {press:true};else yield* wait(.4);continue;}
-   if(t.do==='wait'){yield* wait(.5);continue;}
+   if(t.do==='wait'&&j.inTheWay!=='machine'){yield* wait(.5);continue;}
    if(yield* walk(()=>{const q=j.steps().filter(c=>pedestrianClear(c,j.around(j.me,undefined,0))).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return q?{p:q,face:0}:null;},'up'))yield {press:true};continue;}
   if(t.do==='hand'||t.do==='wait'){if(j.ready()?.act==='down'){yield {press:true};continue;}if(p.fork>.4)yield* fork(.2);if(j.target()&&m.entry(j.target()!).inserted>-.2)yield* straight(-2.2);yield* go({x:PARK.x,z:PARK.z,h:0});yield* wait(.5);continue;}
   if(t.do==='fetch'||t.do==='out'){const h=t.do==='fetch'?wrapAngle(l.yaw-Math.round(l.yaw/Math.PI)*Math.PI):wrapAngle(l.yaw-Math.round(l.yaw/Math.PI)*Math.PI+Math.PI),f=forward(h);if(j.target()&&j.target()!==l&&m.entry(j.target()!).inserted>-.1)yield* straight(-1.8);if(p.fork>.35)yield* fork(LOW);if(!(yield* go({x:l.x-f.x*(AHEAD+3.5),z:l.z-f.z*(AHEAD+3.5),h})))continue;yield* fork(LOW);yield* into({x:l.x-f.x*AHEAD,z:l.z-f.z*AHEAD},h);yield* lift(true);if(j.held){note('got '+t.do);yield* fork(TRAVEL);yield* straight(-1.9);}else {note('missed '+t.do);yield* straight(-1.6);}continue;}
@@ -46,10 +47,10 @@ function* player(j:EndJob,rnd:()=>number,log:string[]):G{
   if(!j.lorryHere){yield* wait(.6);continue;}const bed=j.freeBed();if(bed<0){yield* wait(.4);continue;}const b=bedSlot(bed),hold=Math.max(0,m.save().hold.z-AHEAD-.78),front=LORRY_FRONT+hold+.25;if(!(yield* go({x:b.x,z:front,h:Math.PI})))continue;yield* fork(LORRY.y+CARGO.slab+.1);yield* into({x:b.x,z:b.z+AHEAD+hold},Math.PI);yield* lift(false);note('lorry '+!j.held);yield* into({x:b.x,z:front},Math.PI);yield* fork(LOW);
  }
 }
-it('is finished by players of every pace, with nobody driving into them',()=>{
+it('is finished by players of every pace, in about eight minutes, and nothing goes through anything',()=>{
  for(let seed=1;seed<=(process.env.WIDE?20:3);seed++){
-  let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=new EndJob({...freshSave(),phase:'work'}),log:string[]=[],g=player(j,rnd,log);
-  while(j.s.phase==='work'&&j.s.time<800){const o=g.next();if(o.done)break;if(o.value.press)j.press();j.step(DT,{drive:o.value.drive,want:o.value.want});j.events=[];}
-  expect(j.s.phase,'seed '+seed+'\n'+log.slice(-12).join('\n')).toBe('result');expect(j.bumpLog,'seed '+seed).toEqual([]);expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);
+  let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=new EndJob({...freshSave(),phase:'work'}),log:string[]=[],g=player(j,rnd,log),seen={near:9};let n=0;
+  while(j.s.phase==='work'&&j.s.time<800){const o=g.next();if(o.done)break;if(o.value.press)j.press();j.step(DT,{drive:o.value.drive,want:o.value.want});j.events=[];if(++n%4===0)solid(j,seen);}
+  expect(j.s.time,'about eight minutes by hand, seed '+seed).toBeLessThan(500);expect(j.s.bumps,'seed '+seed).toBeLessThan(9);expect(j.s.phase,'seed '+seed+'\n'+log.slice(-12).join('\n')).toBe('result');expect(j.bumpLog,'seed '+seed).toEqual([]);expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);
  }
 },600000);

@@ -1,9 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {EndAssist,moveOf} from '../src/stadium/end-assist';
-import {EndJob,SHAPE,freshSave,readSave,score,type EndSave} from '../src/stadium/end-job';
-import {GUESS,LORRIES,LORRY_LOADS,PIECES,STILLAGES,STRIP,ROW_Z,slotX,stepOf} from '../src/stadium/end-plan';
-import {boxes,standing} from '../src/plant/traffic';
-import {axle,overlaps} from '../src/plant/forklift-motion';
+import {EndJob,freshSave,readSave,score,type EndSave} from '../src/stadium/end-job';
+import {EMPTY,LOW,TRAVEL,GUESS,LORRIES,LORRY_LOADS,PIECES,STILLAGES,STRIP,ROW_Z,slotX,stepOf} from '../src/stadium/end-plan';
+import {solid} from './stadium-end-solid';
+import {axle} from '../src/plant/forklift-motion';
 import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {WALK} from '../src/changeover/stage-walk';
 const DT=1/40,start=()=>new EndJob({...freshSave(),phase:'work'});
@@ -14,16 +14,7 @@ function counted(j:EndJob){
  const n=PIECES.map((_,i)=>j.s.stand[i]?1:0) as number[];for(const l of j.s.stillages)for(const p of l.pieces)n[p]++;for(const p of j.pairs)if(p.piece>=0&&!j.s.stand[p.piece])n[p.piece]++;
  expect(n.every(v=>v===1),'stock '+n.join('')+' t='+j.s.time.toFixed(1)).toBe(true);
 }
-/** Nobody and nothing inside anybody or anything. */
-function proper(j:EndJob,seen:Seen){
- counted(j);const t=' t='+j.s.time.toFixed(1),forks=[...j.machines.filter(m=>m.job!=='away').map(m=>({who:m.who,b:boxes(standing(m.motion.pose,m.motion.carrying),SHAPE,-.01)})),{who:'you',b:boxes(standing(j.motion.pose,j.motion.carrying),SHAPE,-.01)}];
- forks.forEach((a,i)=>{for(const b of forks.slice(i+1))expect(a.b.some(p=>b.b.some(q=>overlaps(p,q))),a.who+' in '+b.who+t).toBe(false);});
- const people=j.people();
- for(const [i,w] of people.entries()){const pair=j.pairs.find(p=>p.who.includes(w)),lifting=!!pair&&['take','carry','put'].includes(pair.job);
-  if(!lifting)expect(pedestrianClear(w,j.around(w,undefined,-.01),.15),'somebody in something at '+w.x.toFixed(2)+','+w.z.toFixed(2)+' '+(pair?.job??'loader')+' '+j.around(w,undefined,-.01).filter(o=>!pedestrianClear(w,[o],.15)).map(o=>o.id+JSON.stringify(o))+t).toBe(true);
-  for(const v of people.slice(i+1)){const d=Math.hypot(w.x-v.x,w.z-v.z);if(d<seen.near){seen.near=d;}}
-  for(const f of forks)expect(f.b.some(b=>overlaps(b,{x:w.x,z:w.z,hx:.12,hz:.12,yaw:0})),f.who+' on somebody'+t).toBe(false);}
-}
+function proper(j:EndJob,seen:Seen){counted(j);solid(j,seen);}
 function whole(j:EndJob,limit=900,check=true){
  const a=new EndAssist(),seen=fresh(),all=()=>j.pairs.flatMap(p=>p.who),was=all().map(w=>w.heading);let move='',n=0;const began=Date.now();
  while(j.s.phase==='work'&&j.s.time<limit){
@@ -40,7 +31,7 @@ describe('Stadium changeover, the end with no crane',()=>{
   const j=start(),seen=whole(j);expect(j.s.phase).toBe('result');expect(j.left).toBe(0);expect(j.s.stillages.every(l=>(l.at==='lorry'||l.at==='gone')&&l.strapped&&l.sorted)).toBe(true);
   expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);for(let k=0;k<LORRIES;k++)expect(j.s.stillages.filter(l=>l.lorry===k)).toHaveLength(LORRY_LOADS);
   expect(j.s.bumps).toBe(0);expect(j.bumpLog).toEqual([]);expect(seen.near).toBeGreaterThan(.42);expect(seen.turn).toBeLessThan(WALK.turn+.1);
-  expect(j.s.time).toBeLessThan(GUESS.due);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);expect(j.s.time).toBeLessThan(500);
+  expect(j.s.time).toBeLessThan(GUESS.due);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);expect(j.s.time).toBeLessThan(540);
   // Six on the floor, and most of them on the move at any moment.
   expect(j.machines.length+1).toBe(6);expect(seen.moving.reduce((a,b)=>a+b,0)/seen.moving.length).toBeGreaterThan(3);
  },120000);
@@ -87,3 +78,9 @@ describe('Stadium changeover, the end with no crane',()=>{
  });
  it('takes stars off for crew left standing, bumps and a late finish',()=>{const s=freshSave();s.time=400;expect(score(s).stars).toBe(3);expect(score({...s,bumps:3}).stars).toBe(2);expect(score({...s,bumps:6,short:90,time:GUESS.due+200}).stars).toBe(1);});
 });
+describe('forks on the move',()=>{it('carries every load, and drives about empty, with the forks up a bit, and has them down to go in and to park',()=>{
+ const j=new EndJob({...freshSave(),phase:'work'}),a=new EndAssist();const far=new Map<object,number>(),low:string[]=[];let up=0;
+ while(j.s.phase==='work'&&j.s.time<900){const o=a.next(1/40,j);if(o.press)j.press();j.step(1/40,o.input);j.events=[];
+  for(const [who,m,job] of [...j.machines.map(m=>[m.who,m.motion,m.job] as const),...j.s.aboard?[['you',j.motion,''] as const]:[]]){if(job==='away')continue;const p=m.pose;if(Math.abs(p.speed)<1.2){far.set(m,0);continue;}const d=far.get(m)!+Math.abs(p.speed)/40;far.set(m,d);if(d<3.2)continue;if(p.fork>EMPTY-.03)up++;else low.push(who+' '+j.s.time.toFixed(1)+' '+p.fork.toFixed(2)+' '+m.carrying);}}
+ expect(j.s.phase).toBe('result');expect(up).toBeGreaterThan(4000);expect(low.length,low.slice(0,6).join('\n')).toBeLessThan(up*.12);expect(TRAVEL-LOW).toBeCloseTo(.26,6);
+},120000);});

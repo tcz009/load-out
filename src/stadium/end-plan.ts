@@ -1,4 +1,4 @@
-import {F25,PIT_CARGO,type CargoProfile,type Pt,type Solid,type Support} from '../plant/forklift-motion';
+import {F25,PIT_CARGO,TRAVEL as ON_THE_MOVE,type CargoProfile,type Pt,type Solid,type Support} from '../plant/forklift-motion';
 /** Stadium changeover, the end with no crane: a scaffold stand taken down by
  * hand and run out on forklifts. All in metres. The stand is at the +z end and
  * looks down the floor; people work on its side of the stillages, machines on
@@ -7,7 +7,8 @@ export type Kind='seats'|'decks'|'frame';
 /** What nobody has confirmed yet, one setting each. The list is in docs/jobs/STADIUM-CHANGEOVER.md. */
 export const GUESS={
  /** what goes on one stillage before it is strapped */cap:{seats:6,decks:9,frame:12} as Readonly<Record<Kind,number>>,
- /** pairs working beside the player and their mate */pairs:4,
+ /** metres further they will walk for each piece already on it: one gets full before the next is begun, so there is something to drive sooner */fill:2,
+ /** pairs working beside the player and their mate */pairs:3,
  /** the front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage */begun:true,
  /** pieces the player is asked to carry before the cab */hands:3,
  /** forklifts of the other firm on the same floor, besides the player's and two of ours */others:3,
@@ -44,7 +45,8 @@ export const BASE=.158;
 export const CARGO:CargoProfile={...PIT_CARGO,hx:1.1,hz:.86,slab:.123,height:2.13,loaded:.36,foot:.05,footX:1.05,footZ:.8,channelBottom:.028,channelWalls:[[0,.143],[-.83,.143],[.83,.143]]};
 /** Machine origin, then front axle, to the middle of a load that is home on the forks. */
 export const REACH=F25.face+CARGO.hz,AHEAD=REACH-F25.frontAxle;
-export const TRAVEL=.3,LOW=.111;
+/** Fork tops: in the channels, with a load on the move, and with nothing on (rule 70). */
+export const LOW=.111,TRAVEL=LOW+ON_THE_MOVE.load,EMPTY=ON_THE_MOVE.empty;
 /** Where the i-th piece lies on its stillage, from the stillage's own middle. */
 export const stackSpot=(kind:Kind,i:number)=>kind==='seats'?{z:(1-i%3)*-.56,y:BASE+Math.floor(i/3)*.985}:kind==='decks'?{z:0,y:BASE+i*DECK}:{z:(1.5-i%4)*-.36,y:BASE+Math.floor(i/4)*.2};
 export const TALL:Readonly<Record<Kind,(n:number)=>number>>={seats:n=>n?BASE+Math.ceil(n/3)*.985:.36,decks:n=>Math.max(.36,BASE+n*DECK),frame:n=>Math.max(.36,BASE+Math.ceil(n/4)*.2)};
@@ -75,11 +77,13 @@ export const FLOOR={x0:-24,x1:60,z0:-40,z1:9.2} as const;
 export const BAY={x:slotX(STILLAGES.length)} as const,PARK={x:12.6,z:-2.8} as const;
 /** Whoever straps and signals at the lorry stands here, out of every machine's way. */
 export const LOADER:Pt={x:14.9,z:-13.6};
+/** The bin one of the crew wheels off at the end, and where they stand to take hold of it. */
+export const BIN:Pt={x:-9.6,z:6.6},BIN_STAND:Pt={x:BIN.x-.8,z:BIN.z};
 /** Solid and never moves. The only list the scene draws it from. */
 export type Fixed=Solid&{art:'wall'|'bin'|'ped'|'none'};
 export const SITE:readonly Fixed[]=[
  {id:'the wall',art:'wall',x:0,z:9.5,hx:20,hz:.3,y1:1.2},
  {id:'the tunnel wall',art:'none',x:50,z:-17.2,hx:7,hz:.3,y1:5},{id:'the tunnel wall',art:'none',x:50,z:-30.8,hx:7,hz:.4,y1:5},
  ...[-13.4,13.6].flatMap(x=>[6.4,4].map(z=>({id:'the barrier',art:'ped' as const,x,z,hx:.3,hz:1.16,y1:1.1}))),
- {id:'the bin',art:'bin',x:-9.6,z:6.6,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-9.6,z:5.6,hx:.36,hz:.4,y1:1.1},
+ {id:'the bin',art:'bin',x:BIN.x,z:BIN.z,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-9.6,z:5.6,hx:.36,hz:.4,y1:1.1},
 ];
