@@ -6,6 +6,8 @@ export const shutter={
   if(live?.deref()!==canvas)live=new WeakRef(canvas);if(!waiting.length)return;const asked=waiting;waiting=[];
   queueMicrotask(()=>{const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d')!.drawImage(canvas,0,0);for(const done of asked)done(c);});
  },
+ /** A photo has been asked for, and the picture about to be drawn is the one. */
+ get asked():boolean{return waiting.length>0;},
  /** A copy of the next picture drawn, or null when no job is on screen. */
  photo():Promise<HTMLCanvasElement>|null{return live?.deref()?.isConnected?new Promise(done=>{waiting.push(done);}):null;},
 };
