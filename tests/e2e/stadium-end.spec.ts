@@ -18,6 +18,8 @@ const enter=async(page:Page)=>{await expect(page.getByTestId('stadium-changeover
 for(const [hands,w,h] of [['touch',390,844],['keys',844,390]] as const)test('The no-crane end by '+hands+', '+w+' by '+h,async({page},info)=>{
  test.setTimeout(SLOW?3000000:1200000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('end-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','walk');
  await playEnd(page,{hands,most:SLOW?2900000:1100000,shot:async n=>{await page.screenshot({path:info.outputPath('end-'+n+'.png')});}});
+ // One of the crew rolls up with the bin before the points.
+ await expect(s).toHaveAttribute('data-ending',/stopped|talking|thumbs up/,{timeout:SLOW?240000:60000});await page.screenshot({path:info.outputPath('end-rolls-up.png')});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:120000});await page.screenshot({path:info.outputPath('end-card.png')});const o=await saved(page);console.log('no-crane end '+hands+' '+w+': '+o.stars+' stars, '+Math.round(o.time)+' s, by hand '+o.mine+', clean '+o.clean+', runs '+o.runs+', crew waited '+Math.round(o.short)+' s, bumps '+o.bumps);
  expect(o.stand.some(Boolean)).toBe(false);expect(o.stillages.every(l=>l.at==='gone'||l.at==='lorry')).toBe(true);expect(o.stillages.flatMap(l=>l.pieces).sort((a,b)=>a-b)).toEqual(PIECES.map((_,i)=>i));expect(o.mine).toBeGreaterThan(0);expect(o.runs).toBeGreaterThan(0);
  await onBoard(page,s);expect(errors).toEqual([]);
@@ -40,6 +42,8 @@ for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('The no-crane e
  for(const foot of [false,true]){
   if(foot){await s.locator('.pt-head [data-pt=exit]').click();const save=after(j=>!j.s.aboard&&j.ready()?.act==='lift');await page.evaluate(([k,v])=>localStorage.setItem(k,v),[SAVE_KEY,JSON.stringify(save)] as const);await enter(page);await expect(s).toHaveAttribute('data-mode','walk');await expect(s.locator('.co-act')).toBeVisible();}
   await page.screenshot({path:info.outputPath('end-layout-'+(foot?'foot':'cab')+'.png')});
-  const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-head button,.pt-step,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act,.pt-crew button')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));
-  for(const a of boxes){expect(a.x,a.n).toBeGreaterThanOrEqual(-1);expect(a.r,a.n).toBeLessThanOrEqual(w+1);expect(a.b,a.n).toBeLessThanOrEqual(h+1);for(const b of boxes)if(a!==b)expect(a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1,a.n+' over '+b.n).toBe(false);}}
+  for(const sound of [false,true]){if(sound){await s.locator('.pt-head [data-pt=sound]').click();await expect(s.locator('.pt-sound')).toBeVisible();await page.waitForTimeout(400);await page.screenshot({path:info.outputPath('end-layout-'+(foot?'foot':'cab')+'-sound.png')});}
+  const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-sound,.pt-head button,.pt-step,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act,.pt-crew button')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));
+  for(const a of boxes){expect(a.x,a.n).toBeGreaterThanOrEqual(-1);expect(a.r,a.n).toBeLessThanOrEqual(w+1);expect(a.b,a.n).toBeLessThanOrEqual(h+1);for(const b of boxes)if(a!==b)expect(a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1,a.n+' over '+b.n+(sound?' with the sound panel open':'')).toBe(false);}}
+  await s.locator('.pt-head [data-pt=sound]').click();}
 });

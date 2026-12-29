@@ -81,7 +81,7 @@ export class EndShift{
  /** Once that end is clear: a look at the empty floor, then the mate rolls up with the bin, and the points after. */
  private ending(dt:number){
   this.showing+=dt;const j=this.job,f=this.finish;if(!f){if(this.showing>EMPTY_FLOOR&&(j.atBin||this.showing>WAIT_MATE)){if(j.atBin&&this.cast.skin('jake')){this.finish=new BinFinish(this.cast.mate,this.venue.bin,()=>this.cast.skin('jake'),this.audio,this.voice,this.reduced);this.finish.turn.start();this.cast.rolling=j.rolling=true;this.cut=true;}else if(!this.card){this.card=true;this.hud();}}return;}
-  f.turn.update(dt);if(f.turn.stage==='thumbs up'&&f.turn.wait===0)this.cast.feel('jake','finish');const p=this.cast.mate.root;j.mate.x=p.position.x;j.mate.z=p.position.z;j.mate.heading=p.rotation.y;if(f.done&&!this.card){this.card=true;this.hud();}
+  f.turn.update(dt);if(f.turn.stage!=='talking')this.cast.feel('jake','finish');const p=this.cast.mate.root;j.mate.x=p.position.x;j.mate.z=p.position.z;j.mate.heading=p.rotation.y;if(f.done&&!this.card){this.card=true;this.hud();}
  }
  private restore(){this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
@@ -179,7 +179,7 @@ export class EndShift{
    if(this.viewMode==='chase'){c.eye.y+=this.carryView*(tall?1.4:1.1)*(1-turn);if(tall)c.fov+=8;
     // On the way to the lorry bed it stands a little higher, to see over the load.
     if(p.fork>.8)c.eye.y+=Math.min(1,(p.fork-.8)*1.6);}return c;}
-  const to=this.aim(),turn=wrapAngle(to-this.yaw);this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*1.8,dt*1.8)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,g=j.mode==='carry'?this.goal():null,p=j.my.job==='idle'||j.my.job==='fetch'?me:j.my.c,f=g?V(lerp(p.x,g.x,.42),1,lerp(p.z,g.z,.42)):V(p.x,1.05,p.z);
+  const to=this.aim(),turn=wrapAngle(to-this.yaw);this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*1.8,dt*1.8)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,g=j.mode==='carry'?this.goal():null,p=j.my.job==='idle'||j.my.job==='fetch'?me:j.my.c,/* never so far towards the stillage that one of the two carrying goes out of a narrow picture */side=tall?.6:2.4,f=g?V(p.x+clamp((g.x-p.x)*.42,-side,side),1,lerp(p.z,g.z,.42)):V(p.x,1.05,p.z);
   if(this.viewMode==='top')return {eye:V(f.x-Math.sin(yaw)*1.6,(tall?13:9.5)*look.zoom,f.z-Math.cos(yaw)*1.6),target:V(f.x+Math.sin(yaw)*.8,0,f.z+Math.cos(yaw)*.8),fov:50};
   const apart=g?Math.hypot(p.x-g.x,p.z-g.z):0,d=((tall?6.4:5.4)+apart*.45)*look.zoom,h=yaw+Math.PI+look.yaw+.12,e=clamp((tall?.62:.5)+look.pitch,.08,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*.6,tall?.35:.75,f.z+Math.cos(yaw)*.6),fov:tall?60:52};
  }
