@@ -2,7 +2,7 @@ import {driveWay,type Berth} from '../plant/drive-plan';
 import {F25,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
 import {Drive,boxes,standing} from '../plant/traffic';
 import {pedestrianClear} from '../render/pedestrian-nav';
-import {SHAPE,EndJob,type JobInput} from './end-job';
+import {SHAPE,EndJob,rollClear,type JobInput} from './end-job';
 import {AHEAD,CARGO,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,REACH,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
 import {LORRY_FRONT,homeAt,ontoBed,shuttle,shuttleFrom,waits,type Place} from './end-routes';
 /** "Crew does it": the same stick, lever and button as the player, the same
@@ -24,13 +24,10 @@ export function planDrive(j:EndJob,to:Berth,/** and off the ground the others ha
  const p=j.motion.pose,a=axle(p),held=j.held,m=j.motion.carrying,solids:Solid[]=[...SITE,...j.stand(),...j.lorry(),...j.s.stillages.filter(l=>l!==held&&l.at==='floor').map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw})),{id:'the loader',x:j.loader.x,z:j.loader.z,hx:.4,hz:.4},...alone?[]:j.machines.filter(k=>k.job!=='away'&&(!k.drive||k.drive.held>4)).flatMap(k=>boxes(standing(k.motion.pose,k.motion.carrying),SHAPE,.12).map(b=>({id:'parked',...b}))),...off?j.claims(j).flatMap(o=>o.filter((_,i)=>i<2||i%4===0||i===o.length-1).flatMap(q=>boxes(q,SHAPE,.16).map(b=>({id:'their way',...b})))):[]];
  return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries:off?1500:7000});
 }
-/** The shortest way to roll clear, straight or on a lock, without touching anything on the way: for when it has been left hard up against another machine. */
+/** Left hard up against another machine: the shortest way to roll clear of it. */
 export function roll(j:EndJob):AssistStep|null{
- const p=j.motion.pose,from=axle(p),load=j.motion.carrying,solids=[...j.nearby(),...j.people().map(w=>({x:w.x,z:w.z,hx:.35,hz:.35,yaw:0}))].filter(o=>((o as Solid).y0??0)<2.2).map(o=>({x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0})),touches=(q:Pt,h:number,room:number)=>{const b=boxes({x:q.x,z:q.z,h,load},SHAPE,room);return solids.some(o=>b.some(k=>overlaps(k,o)));};
- if(!touches(from,p.heading,.3))return null;let best:AssistStep|null=null,least=9;
- for(const dir of [1,-1])for(const turn of [0,.3,-.3,.6,-.6,.9,-.9]){
-  let q:Pt={...from},h=p.heading;const path:Pt[]=[{...q}];for(let d=.1;d<4&&d<least;d+=.1){const f=forward(h);q={x:q.x+f.x*dir*.1,z:q.z+f.z*dir*.1};h-=dir*.1/F25.wheelbase*Math.tan(turn*F25.maxSteer);path.push(q);if(touches(q,h,0))break;if(d>.6&&!touches(q,h,.24)){least=d;best={kind:'drive',path,reverse:dir<0,speed:.7};break;}}
- }return best;
+ const p=j.motion.pose,load=j.motion.carrying,solids=[...j.nearby(),...j.people().map(w=>({x:w.x,z:w.z,hx:.35,hz:.35,yaw:0}))].filter(o=>((o as Solid).y0??0)<2.2),way=rollClear(p,load,solids,.3,.24);
+ return way&&{kind:'drive',path:way.path,reverse:way.reverse,speed:.7};
 }
 /** Out of everybody's way: beside the stand, past the lorry, and the far end of the rows. */
 const ASIDE:readonly (readonly [number,number,number])[]=[[PARK.x,PARK.z,0],[6,-17.2,Math.PI/2],[30,-7,-Math.PI/2],[30,-12,0],[-14,-4,0],[-18,-10,0]];

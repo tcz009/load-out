@@ -68,6 +68,18 @@ describe('Stadium changeover, the end with no crane',()=>{
   const j=start();j.s.aboard=true;Object.assign(j.motion.pose,{x:0,z:-19.7,heading:Math.PI/2});const at={...j.motion.pose};for(let i=0;i<60/DT;i++){j.step(DT,{});if(i%4===0)proper(j,fresh());}
   expect(j.motion.pose.x).toBe(at.x);expect(j.events.some(e=>e.cue==='horn'&&/lane/.test(e.say))).toBe(true);expect(j.bumpLog).toEqual([]);expect(whole(j,1000,false)&&j.s.phase).toBe('result');
  },120000);
+ it('rolls back out of the way when it has stopped right behind a player who is trying to come out',()=>{
+  // Nosed in at the stand, and only coming out once somebody is stood across the way.
+  let met=0;for(const x of [-4.77,-1.6,1.6]){
+   const j=start();j.s.aboard=true;Object.assign(j.motion.pose,{x,z:-4.36,heading:0});let shoved=0,out=false,hard=0;
+   for(let i=0;i<240/DT&&!out;i++){const p=j.motion.pose,behind=j.machines.some(m=>Math.abs(m.motion.pose.x-p.x)<2.6&&p.z-m.motion.pose.z<4.2&&p.z>m.motion.pose.z&&Math.abs(m.motion.pose.speed)<.05);
+    if(behind||shoved){shoved+=DT;j.step(DT,{drive:{throttle:-1,steer:0,lift:0}});if(j.motion.bump==='the other forklift')hard+=DT;}else j.step(DT,{});
+    if(i%4===0)proper(j,fresh());out=p.z<-6.4;if(shoved>45)break;}
+   if(process.env.SHOW)console.log('SHOVE',x,shoved.toFixed(1),hard.toFixed(1),out,j.bumpLog);
+   if(hard>.5){met++;expect(out,'still shut in at '+x+' after '+shoved.toFixed(0)+' s').toBe(true);}expect(j.bumpLog).toEqual([]);
+  }
+  expect(met).toBeGreaterThan(0);
+ },120000);
  it('will not take one that is not strapped, or put it in the wrong row',()=>{
   const j=start(),l=j.s.stillages[0];for(const p of j.pairs)p.rest=1e9;j.s.aboard=true;l.at='forks';l.strapped=true;l.pieces=PIECES.flatMap((p,i)=>p.kind==='seats'&&i<6?[i]:[]);for(const i of l.pieces)j.s.stand[i]=false;
   const wrong=STILLAGES.findIndex(k=>k!=='seats');expect(j.drop(l,{x:slotX(wrong),z:ROW_Z,yaw:0})).toMatch(/row/);expect(j.drop(l,{x:slotX(0),z:ROW_Z,yaw:.3})).toMatch(/Straighten/);expect(j.drop(l,{x:0,z:-7.3,yaw:0})).toMatch(/lanes/);

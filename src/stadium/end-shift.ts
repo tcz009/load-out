@@ -90,7 +90,7 @@ export class EndShift{
  private hear(){
   const j=this.job,at=j.s.aboard?j.motion.pose:j.me;for(const e of j.events){const n=SOUND[e.cue];if(n)void this.audio.playYard(n[0],{volume:n[1]*(e.x===undefined||e.z===undefined?1:heardAt(Math.hypot(e.x-at.x,e.z-at.z))),rate:n[2]});if(e.cue==='no')this.audio.play('invalid');if(e.say)this.say(e.say,3.4);
    if(e.cue==='down'||e.cue==='up'){this.cut=true;this.yaw=this.aim();this.controls.clear();if(this.viewMode!=='top')this.viewMode='chase';this.back.reset();this.sit();}
-   if(e.cue==='bump')this.voice.react(['mistake.bump']);if(e.cue==='late')this.voice.react(['gaffer.v3.shift.overtime']);
+   if(e.cue!=='horn'&&e.cue!=='bump')this.taskIn=0;if(e.cue==='bump')this.voice.react(['mistake.bump']);if(e.cue==='late')this.voice.react(['gaffer.v3.shift.overtime']);
    if(e.cue==='done'){this.turn.off();this.letGo();this.controls.clear();this.cut=true;this.showing=0;this.card=false;this.fork.stop();this.audio.setMusicCue('menu');this.audio.play('complete');this.keep();this.cleared();}
    if(['set','row','lorry','lift','put'].includes(e.cue))this.keep();if(e.cue!=='bump'&&e.cue!=='knock')this.hud();}
   j.events=[];
@@ -176,8 +176,8 @@ export class EndShift{
   const j=this.job,s=j.s,on=this.active,g=on?this.goal():null,t=this.task,m=this.frameMark,carry=on&&j.mode==='carry';this.arrow.visible=!!g&&!carry;if(g&&this.arrow.visible){this.arrow.position.set(g.x,g.y+(this.reduced?0:.08*Math.sin(this.time*4)),g.z);this.arrow.rotation.y=this.time;}
   let ok=true,at:[number,number,number,number,number]|null=null;
   if(carry){const l=s.stillages[j.my.to],o=stackSpot(l.kind,j.my.index),e=j.miss!,deep={seats:.6,decks:1.04,frame:.34}[l.kind];ok=Math.hypot(e.x,e.z)<.17;at=[l.x,l.y+o.y+.02,l.z+o.z,2.1,deep];}
-  else if(on&&s.aboard&&t.do==='row'&&j.dock>=0){at=[slotX(j.dock),.014,ROW_Z,CARGO.hx*2+.12,CARGO.hz*2+.12];ok=!!this.need?.on;}
-  else if(on&&s.aboard&&t.do==='load'&&j.lorryHere){const n=j.freeBed();if(n>=0){const b=bedSlot(n),l=j.held!;ok=Math.hypot(l.x-b.x,l.z-b.z)<.35;at=[b.x,b.y+.015,b.z,CARGO.hx*2+.1,CARGO.hz*2+.1];}}
+  else if(on&&s.aboard&&t.do==='row'&&j.dock>=0&&j.held){at=[slotX(j.dock),.014,ROW_Z,CARGO.hx*2+.12,CARGO.hz*2+.12];ok=!!this.need?.on;}
+  else if(on&&s.aboard&&t.do==='load'&&j.lorryHere&&j.held){const n=j.freeBed();if(n>=0){const b=bedSlot(n),l=j.held;ok=Math.hypot(l.x-b.x,l.z-b.z)<.35;at=[b.x,b.y+.015,b.z,CARGO.hx*2+.1,CARGO.hz*2+.1];}}
   else if(on&&s.aboard&&t.do==='spot'){const n=j.freeSpot();if(n>=0)at=[spotX(n),.014,SPOT_Z,CARGO.hx*2+.12,CARGO.hz*2+.12];}
   m.visible=!!at;if(at){m.position.set(at[0],at[1],at[2]);m.scale.set(at[3],1,at[4]);this.paint.color.setHex(ok?0x5df08a:0xffce49);}
  }
@@ -195,7 +195,7 @@ export class EndShift{
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.load=f(j.my.c.x,j.my.c.z,0);d.path=j.mode==='carry'?j.my.path.map(q=>f(q.x,q.z)).join(' '):'';d.next=String(j.mode==='walk'?this.next():-1);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.pairs=j.pairs.map(q=>q.job+':'+q.piece+':'+q.to+':'+q.index+'@'+f(q.c.x,q.c.z,q.y)+'@'+q.who.map(w=>f(w.x,w.z)).join('/')).join(' ');d.machines=j.machines.map(m=>m.job+':'+m.load+':'+m.target+':'+m.to+'@'+f(m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading,m.motion.pose.fork)+'@'+Number(m.motion.carrying)).join(' ');d.loads=s.stillages.map(l=>l.at+':'+l.pieces.length+':'+Number(l.strapped)+Number(l.sorted)+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');
+  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.load=f(j.my.c.x,j.my.c.z,0);d.path=j.mode==='carry'?j.my.path.map(q=>f(q.x,q.z)).join(' '):'';d.next=String(j.mode==='walk'?this.next():-1);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.pairs=j.pairs.map(q=>q.job+':'+q.piece+':'+q.to+':'+q.index+'@'+f(q.c.x,q.c.z,q.y)+'@'+q.who.map(w=>f(w.x,w.z)).join('/')).join(' ');d.machines=j.machines.map(m=>m.job+':'+m.load+':'+m.target+':'+m.to+'@'+f(m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading,m.motion.pose.fork)+'@'+Number(m.motion.carrying)).join(' ');d.loads=s.stillages.map(l=>(l.at==='forks'&&l!==j.held?'theirs':l.at)+':'+l.pieces.length+':'+Number(l.strapped)+Number(l.sorted)+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');
   d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
   const n=this.frames.length;if(n>30){const o=[...this.frames].sort((a,b)=>a-b);d.fps=(n/this.frames.reduce((a,b)=>a+b,0)).toFixed(1);d.slow=(o[Math.floor(n*.95)]*1000).toFixed(1);}d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
