@@ -21,7 +21,7 @@ function proper(j:EndJob,seen:Seen){
  const people=j.people();
  for(const [i,w] of people.entries()){const pair=j.pairs.find(p=>p.who.includes(w)),lifting=!!pair&&['take','carry','put'].includes(pair.job);
   if(!lifting)expect(pedestrianClear(w,j.around(w,undefined,-.01),.15),'somebody in something at '+w.x.toFixed(2)+','+w.z.toFixed(2)+' '+(pair?.job??'loader')+' '+j.around(w,undefined,-.01).filter(o=>!pedestrianClear(w,[o],.15)).map(o=>o.id+JSON.stringify(o))+t).toBe(true);
-  for(const v of people.slice(i+1)){const d=Math.hypot(w.x-v.x,w.z-v.z);if(d<seen.near){seen.near=d;if(d<.45&&process.env.SHOW)console.log('NEAR',d.toFixed(2),t,[w,v].map(k=>{const n=j.pairs.findIndex(p=>p.who.includes(k));return n+(n<0?'loader':j.pairs[n].job+j.pairs[n].t.toFixed(2)+'/'+j.pairs[n].who.indexOf(k))+' '+k.x.toFixed(2)+','+k.z.toFixed(2);}).join(' | '));}}
+  for(const v of people.slice(i+1)){const d=Math.hypot(w.x-v.x,w.z-v.z);if(d<seen.near){seen.near=d;}}
   for(const f of forks)expect(f.b.some(b=>overlaps(b,{x:w.x,z:w.z,hx:.12,hz:.12,yaw:0})),f.who+' on somebody'+t).toBe(false);}
 }
 function whole(j:EndJob,limit=900,check=true){
@@ -30,12 +30,9 @@ function whole(j:EndJob,limit=900,check=true){
   if(Date.now()-began>45000)throw Error('SLOW at '+j.s.time.toFixed(1)+' '+moveOf(j)+' '+JSON.stringify(axle(j.motion.pose))+' '+j.motion.pose.heading.toFixed(2)+' '+seen.log.slice(-6).join('/'));
   const o=a.next(DT,j);if(o.lost)throw Error('lost at '+JSON.stringify({me:[j.me.x,j.me.z],aboard:j.s.aboard,mode:j.mode,clear:j.around(j.me).filter(b=>!pedestrianClear(j.me,[b])),steps:j.steps().map(q=>j.avoid(j.me).filter(b=>!pedestrianClear(q,[b])).map(b=>b.id+b.x.toFixed(1)+','+b.z.toFixed(1)))})+j.s.time.toFixed(1)+' '+moveOf(j)+JSON.stringify(j.motion.pose));if(o.press)j.press();j.step(DT,o.input);
   const m=moveOf(j);if(m!==move){move=m;seen.log.push(j.s.time.toFixed(0)+' '+m+' left '+j.left+' out '+j.out);}for(const e of j.events)if(['bump','short'].includes(e.cue))seen.log.push('  '+j.s.time.toFixed(0)+' '+e.cue+' '+e.say);j.events=[];
-  all().forEach((w,i)=>{seen.turn=Math.max(seen.turn,Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT);const d=Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT;if(d>WALK.turn+.1&&process.env.SHOW)console.log('TURN',j.s.time.toFixed(2),i,d.toFixed(1),j.pairs[i>>1].job,j.pairs[i>>1].t.toFixed(2),was[i].toFixed(2),w.heading.toFixed(2));was[i]=w.heading;});
+  all().forEach((w,i)=>{seen.turn=Math.max(seen.turn,Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT);was[i]=w.heading;});
   if(check&&++n%4===0){proper(j,seen);if(n%40===0)seen.moving.push(j.machines.filter(k=>Math.abs(k.motion.pose.speed)>.05).length+(Math.abs(j.motion.pose.speed)>.05?1:0));}
  }
- if(process.env.SHOW&&j.s.phase!=='result')console.log('STUCK you',j.motion.pose.x.toFixed(1),j.motion.pose.z.toFixed(1),j.motion.pose.heading.toFixed(1),moveOf(j),j.plan?.by,j.plan?.held.toFixed(0),'|',j.machines.map(m=>[m.who,m.job,m.motion.pose.x.toFixed(1),m.motion.pose.z.toFixed(1),m.drive?.by,m.drive?.held.toFixed(0),m.target,m.to].join(' ')).join(' | '),'|',j.pairs.map(p=>p.job+p.piece+'@'+p.who.map(w=>w.x.toFixed(1)+','+w.z.toFixed(1)).join('/')).join(' '),'|',j.s.stillages.map(l=>l.kind+l.at+l.pieces.length+(l.strapped?'t':'')+(l.sorted?'s':'')+'@'+l.x.toFixed(1)+','+l.z.toFixed(1)).join(' '),'lorry',j.s.lorry,j.away);
- if(process.env.SHOW&&j.s.phase!=='result'&&j.plan){const d=j.plan,hit=(q:any,l:readonly (readonly any[])[])=>l.flatMap((o,i)=>o.some(v=>boxes(v,SHAPE,.14).some(b=>boxes(q,SHAPE,.14).some(c=>overlaps(b,c))))?[i+':'+o.length]:[]).join();let n=0;for(let i=d.own+1;i<d.marks.length&&n<3;i++){const q=d.marks[i],c=hit(q,j.claims(j)),w=hit(q,j.queue(null)),f=j.openFor(null)(q);if(c||!f){n++;console.log('STUCK next',d.at,d.own,i,d.marks.length,JSON.stringify(q),'claims',c,'wants',w,'free',f,d.steps.map(s=>s.kind+(s.kind==='drive'?(s.reverse?'R':'F')+s.path.length:'')).join(),j.motion.pose.x.toFixed(2),j.motion.pose.z.toFixed(2));}}}
- if(process.env.SHOW)console.log(seen.log.join('\n'),j.s.time.toFixed(0),'nearest',seen.near.toFixed(2),'turn',seen.turn.toFixed(2),'moving',(seen.moving.reduce((p,q)=>p+q,0)/Math.max(1,seen.moving.length)).toFixed(1),JSON.stringify(score(j.s)));
  return seen;
 }
 describe('Stadium changeover, the end with no crane',()=>{
@@ -55,13 +52,13 @@ describe('Stadium changeover, the end with no crane',()=>{
  it('is saved at any moment and finished from there',()=>{
   const every=process.env.WIDE?13:70,texts:string[]=[],j=start(),a=new EndAssist();while(j.s.phase==='work'&&j.s.time<900){const o=a.next(DT,j);if(o.press)j.press();const w=Math.floor(j.s.time/every);j.step(DT,o.input);if(Math.floor(j.s.time/every)!==w)texts.push(JSON.stringify(j.save()));}
   expect(texts.length).toBeGreaterThan(5);
-  for(const t of texts){const s=readSave(t),at=s.time;expect(s.phase,'reads at '+at).toBe('work');const k=new EndJob(s);counted(k);const seen=whole(k,at+900,false);if(process.env.SHOW&&k.s.phase!=='result')console.log(at,seen.log.join('\n'));expect(k.s.phase,'from '+at.toFixed(0)).toBe('result');expect(k.bumpLog).toEqual([]);}
+  for(const t of texts){const s=readSave(t),at=s.time;expect(s.phase,'reads at '+at).toBe('work');const k=new EndJob(s);counted(k);whole(k,at+900,false);expect(k.s.phase,'from '+at.toFixed(0)).toBe('result');expect(k.bumpLog).toEqual([]);}
  },400000);
  it('can be taken over from a player who has left things anywhere',()=>{
   for(let seed=1;seed<=(process.env.WIDE?12:4);seed++){
    let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=start(),a=new EndAssist(),until=20+seed*(process.env.WIDE?37:95);while(j.s.time<until&&j.s.phase==='work'){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
    a.drop(j);let d={throttle:0,steer:0,lift:0},w={x:0,z:0};const seen=fresh();for(let i=0;i<20/DT;i++){if(i%30===0){d={throttle:rnd()*2-1,steer:rnd()*2-1,lift:rnd()>.7?rnd()*2-1:0};w={x:rnd()*2-1,z:rnd()*2-1};if(rnd()>.8)j.press();}j.step(DT,{drive:d,want:w});if(i%4===0)proper(j,seen);}
-   const at=j.s.time,s=whole(j,at+900,false);if(process.env.SHOW&&j.s.phase!=='result')console.log(seed,at,s.log.join('\n'));expect(j.s.phase,'seed '+seed).toBe('result');
+   whole(j,j.s.time+900,false);expect(j.s.phase,'seed '+seed).toBe('result');
   }
  },400000);
  it('never gets going on a player parked across a lane, and carries on when they move',()=>{
@@ -75,7 +72,6 @@ describe('Stadium changeover, the end with no crane',()=>{
    for(let i=0;i<240/DT&&!out;i++){const p=j.motion.pose,behind=j.machines.some(m=>Math.abs(m.motion.pose.x-p.x)<2.6&&p.z-m.motion.pose.z<4.2&&p.z>m.motion.pose.z&&Math.abs(m.motion.pose.speed)<.05);
     if(behind||shoved){shoved+=DT;j.step(DT,{drive:{throttle:-1,steer:0,lift:0}});if(j.motion.bump==='the other forklift')hard+=DT;}else j.step(DT,{});
     if(i%4===0)proper(j,fresh());out=p.z<-6.4;if(shoved>45)break;}
-   if(process.env.SHOW)console.log('SHOVE',x,shoved.toFixed(1),hard.toFixed(1),out,j.bumpLog);
    if(hard>.5){met++;expect(out,'still shut in at '+x+' after '+shoved.toFixed(0)+' s').toBe(true);}expect(j.bumpLog).toEqual([]);
   }
   expect(met).toBeGreaterThan(0);

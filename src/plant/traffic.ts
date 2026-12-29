@@ -61,5 +61,3 @@ export class Drive{
   const waiting=Math.abs(p.speed)<.05&&stop<.12;this.held=waiting?this.held+dt:0;this.by=waiting?by:null;if(waiting&&by==='person'&&this.held>.8)this.yield();return go;
  }
 }
-/** Straight on at the end of a line, from in front of it. */
-export const short=(from:Pt,to:Pt,by:number):Pt=>{const d=Math.hypot(to.x-from.x,to.z-from.z)||1;return {x:to.x-(to.x-from.x)/d*by,z:to.z-(to.z-from.z)/d*by};};
