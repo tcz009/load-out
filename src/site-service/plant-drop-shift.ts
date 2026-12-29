@@ -77,6 +77,7 @@ export class PlantDropShift{
   this.templates=[art.strap,art.bottle];
   // ---- people
   this.verbs=new CrewVerbs(()=>this.walls(),()=>this.say('The crew cannot get through, so they are waiting for a clear way.',5));
+  for(const a of [...this.crew.actors,this.me])this.verbs.mates.add(a);
   this.crew.actors.forEach((a,i)=>{this.scene.add(a.root);this.verbs.place(a,REST[i][0],REST[i][1],Math.PI/2);});this.scene.add(this.me.root);this.verbs.place(this.me,OWN[0],OWN[1],Math.PI/2);
   const cone=new T.Mesh(new T.ConeGeometry(.24,.5,4),new T.MeshBasicMaterial({color:'#ffcf49'}));cone.rotation.x=Math.PI;this.marker.add(cone);this.scene.add(this.marker);this.owned.push(cone);
   host.append(this.root);

@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 70d0965f75152e52523cadf6a8f211a168506f63",
+  "baseCommit": "working-tree based on 08b646ba08e58dd5fe1c2983baf8bfa2b0651632",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2316,7 +2316,7 @@
     "forklift.pickup": [
       "src/barrier/pit-team-shift.ts:582",
       "src/forklift/forklift-frenzy.ts:1476",
-      "src/site-service/plant-drop-shift.ts:351",
+      "src/site-service/plant-drop-shift.ts:352",
       "src/ui/audio-mapping.ts:829"
     ],
     "forklift.drop": [
@@ -2419,7 +2419,7 @@
     ],
     "forklift.start": [
       "src/forklift/forklift-frenzy.ts:868",
-      "src/site-service/plant-drop-shift.ts:253",
+      "src/site-service/plant-drop-shift.ts:254",
       "src/toilets/toilet-plan.ts:84",
       "src/ui/audio-mapping.ts:580",
       "src/ui/audio-mapping.ts:802"
@@ -2450,7 +2450,7 @@
     ],
     "forklift.delivery": [
       "src/forklift/forklift-frenzy.ts:1526",
-      "src/site-service/plant-drop-shift.ts:253",
+      "src/site-service/plant-drop-shift.ts:254",
       "src/ui/audio-mapping.ts:799"
     ],
     "telehandler.start": [
@@ -3003,7 +3003,7 @@
     ],
     "gaffer.v3.blueprint.delivery": [
       "src/barrier/pit-team-shift.ts:113",
-      "src/site-service/plant-drop-shift.ts:155",
+      "src/site-service/plant-drop-shift.ts:156",
       "src/venues/creative-event.ts:487"
     ],
     "gaffer.v3.blueprint.go": [
@@ -3193,7 +3193,7 @@
     ],
     "gaffer.v3.ops.festival.dispatch": [
       "src/barrier/pit-team-shift.ts:113",
-      "src/site-service/plant-drop-shift.ts:184",
+      "src/site-service/plant-drop-shift.ts:185",
       "src/game/operations-voice.ts · tourOperationsCue",
       "src/touring/tour-day-job.ts · phase/fault transitions"
     ],
@@ -3345,7 +3345,7 @@
       "src/site-access/site-access.ts:85",
       "src/site-service/car-park-shift.ts:129",
       "src/site-service/car-park-shift.ts:587",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/restock-shift.ts:114",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/stadium-exterior/station-visuals.ts:63",
@@ -3368,7 +3368,7 @@
       "src/pontoon/pontoon-job.ts:40",
       "src/site-service/car-park-shift.ts:129",
       "src/site-service/car-park-shift.ts:587",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/restock-shift.ts:114",
       "src/stadium/stadium-changeover-job.ts:44",
       "src/stadium-exterior/station-visuals.ts:48",
@@ -3382,8 +3382,8 @@
       "src/game/job-sound.ts:68",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:60",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:175",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:176",
       "src/site-service/restock-shift.ts:114",
       "src/ui/audio-mapping.ts:341"
     ],
@@ -3394,8 +3394,8 @@
       "src/game/job-sound.ts:68",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:60",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:175",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:176",
       "src/site-service/restock-shift.ts:114",
       "src/site-service/restock-shift.ts:211",
       "src/ui/audio-mapping.ts:346"
@@ -3407,7 +3407,7 @@
       "src/game/job-sound.ts:83",
       "src/power/power-crew.ts:65",
       "src/site-service/car-park-shift.ts:129",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/restock-shift.ts:114",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/stadium-exterior/station-visuals.ts:63",
@@ -3434,8 +3434,8 @@
       "src/plant/platform-sounds.ts:9",
       "src/plant/scissor-ticket.ts:31",
       "src/scissor/lamp-focus-shift.ts:58",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:258"
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:259"
     ],
     "machine.mast_up": [
       "src/barrier/ped-direct-stock-scene.ts:106",
@@ -3449,7 +3449,7 @@
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:31",
       "src/scissor/lamp-focus-shift.ts:58",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/restock-shift.ts:114",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/telehandler/side-job.ts:115",
@@ -3478,8 +3478,8 @@
       "src/game/job-sound.ts:68",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:61",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:196",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:197",
       "src/site-service/restock-shift.ts:114",
       "src/site-service/restock-shift.ts:216",
       "src/ui/app.ts:1169",
@@ -3506,8 +3506,8 @@
       "src/nye/stadium-pyro-job.ts:28",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:97",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:178",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:179",
       "src/site-service/restock-shift.ts:214",
       "src/touring/tour-day-job.ts:283",
       "src/ui/app.ts:1182",
@@ -3526,7 +3526,7 @@
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:109",
       "src/scissor/lamp-focus-shift.ts:58",
-      "src/site-service/plant-drop-shift.ts:285",
+      "src/site-service/plant-drop-shift.ts:286",
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:200",
       "src/ui/audio-mapping.ts:422",
@@ -3548,7 +3548,7 @@
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:60",
       "src/scissor/lamp-focus-shift.ts:58",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/restock-shift.ts:114",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/telehandler/side-job.ts:115",
@@ -3588,7 +3588,7 @@
       "src/forklift/forklift-frenzy.ts:1295",
       "src/site-service/car-park-shift.ts:129",
       "src/site-service/car-park-shift.ts:440",
-      "src/site-service/plant-drop-shift.ts:354",
+      "src/site-service/plant-drop-shift.ts:355",
       "src/ui/audio-mapping.ts:424"
     ],
     "machine.forks_in": [
@@ -3601,8 +3601,8 @@
       "src/forklift/forklift-frenzy.ts:1473",
       "src/forklift/forklift-frenzy.ts:1860",
       "src/plant/plant-yard.ts:36",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:351",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:352",
       "src/site-service/restock-shift.ts:114",
       "src/site-service/restock-shift.ts:331",
       "src/stadium/stadium-changeover-job.ts:44",
@@ -3621,8 +3621,8 @@
       "src/flooring/mat-shift.ts:61",
       "src/forklift/forklift-frenzy.ts:1517",
       "src/forklift/forklift-frenzy.ts:1860",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:352",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:353",
       "src/site-service/restock-shift.ts:114",
       "src/site-service/restock-shift.ts:334",
       "src/stadium/stadium-changeover-job.ts:44",
@@ -3664,8 +3664,8 @@
       "src/refuse/refuse-job.ts:104",
       "src/scissor/lamp-focus-shift.ts:58",
       "src/scissor/lamp-focus-shift.ts:104",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:199",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:200",
       "src/site-service/restock-shift.ts:114",
       "src/site-service/restock-shift.ts:243",
       "src/telehandler/side-job.ts:115",
@@ -3733,8 +3733,8 @@
       "src/led/led-technician.ts:237",
       "src/site-service/car-park-shift.ts:129",
       "src/site-service/car-park-shift.ts:292",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:197"
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:198"
     ],
     "kit.flight_case_1": [
       "src/barrier/pit-section-crew.ts:162",
@@ -3788,8 +3788,8 @@
       "src/barrier/steelshield-scene.ts:141",
       "src/chairs/chair-clear-up-shift.ts:65",
       "src/chairs/chair-clear-up-shift.ts:135",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:199",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:200",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.truss_1": [
@@ -3861,8 +3861,8 @@
       "src/plant/forklift-ticket.ts:107",
       "src/site-access/physical-access-round.ts:83",
       "src/site-access/physical-access-round.ts:107",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:304",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:305",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_2": [
@@ -3921,8 +3921,8 @@
       "src/plant/scissor-ticket.ts:68",
       "src/scissor/lamp-focus-shift.ts:58",
       "src/scissor/lamp-focus-shift.ts:124",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:230",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:231",
       "src/site-service/water-round-shift.ts:41",
       "src/toilets/toilet-job.ts:28",
       "src/toilets/toilet-job.ts:82",
@@ -3935,8 +3935,8 @@
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:62",
       "src/rig-prep/rig-prep.ts:64",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:221",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:222",
       "src/toilets/toilet-job.ts:28",
       "src/toilets/toilet-job.ts:82"
     ],
@@ -3967,8 +3967,8 @@
       "src/show-control/show-control.ts:88",
       "src/site-service/car-park-shift.ts:129",
       "src/site-service/car-park-shift.ts:295",
-      "src/site-service/plant-drop-shift.ts:85",
-      "src/site-service/plant-drop-shift.ts:197",
+      "src/site-service/plant-drop-shift.ts:86",
+      "src/site-service/plant-drop-shift.ts:198",
       "src/site-service/signal-round-shift.ts:27",
       "src/site-service/signal-round-shift.ts:56",
       "src/site-service/sort-cage-round-shift.ts:33",
@@ -4005,7 +4005,7 @@
       "src/chairs/chair-clear-up-shift.ts:130",
       "src/hoists/truss-shift.ts:64",
       "src/hoists/truss-shift.ts:131",
-      "src/site-service/plant-drop-shift.ts:300",
+      "src/site-service/plant-drop-shift.ts:301",
       "src/site-service/signal-round-shift.ts:27",
       "src/site-service/signal-round-shift.ts:59",
       "src/site-service/water-round-shift.ts:41",
@@ -4093,7 +4093,7 @@
       "src/power/power-crew.ts:33",
       "src/power/power-crew.ts:68",
       "src/site-service/car-park-shift.ts:129",
-      "src/site-service/plant-drop-shift.ts:85",
+      "src/site-service/plant-drop-shift.ts:86",
       "src/site-service/red-can-shift.ts:29",
       "src/site-service/restock-shift.ts:113",
       "src/site-service/signal-round-shift.ts:27",
