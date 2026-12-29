@@ -7,6 +7,7 @@ import { CREW_SKINS, CrewSkin, readCrewTemplate, type CrewTemplate } from '../sr
 import { CARRY as HOW, CrewPose, PUT, STEPS, carryOf, pickUp, planWalk, putDown, putSeconds, takeSeconds, wristsOn, type StepPoint } from '../src/render/crew-steps';
 import { pedestrianClear } from '../src/render/pedestrian-nav';
 import { ITEMS } from '../src/site-service/car-park-data';
+import { HANDS, stepOnFoot, type OnFoot } from '../src/site-service/car-park-hands';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
 const DT = 1 / 60, CARRY = carryOf(.73), AHEAD = .55, V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), near = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -57,6 +58,26 @@ describe('putting kit down like a person', () => {
   });
   it('never leaves a boot behind as they turn away from what they put down', () => { for (const yaw of [-2.8, -1.8, -1, 1, 1.8, 2.8]) expect(putOut('now', { x: 0, z: -4 }, yaw, 0).twist, String(yaw)).toBeLessThan(LIMITS.twist); });
   it('would have caught the old way: the whole turn in one frame', () => { const w = putOut('old', { x: 0, z: 3.5 }, Math.PI, 0); expect(w.turn).toBeGreaterThan(100); expect(w.workTurn).toBeGreaterThan(LIMITS.workTurn); expect(w.hand).toBeGreaterThan(LIMITS.hand); });
+});
+
+/** The same person walked about by a thumb that changes its mind every second and a bit, empty-handed or with kit; or picking kit up again. */
+function underThumb(laden: boolean, spin = 1) {
+  const crew = makeMojoCrew('crew', 1), a = crew.actors[0], skin = new CrewSkin(a, model), hands = new CrewPose(a), bone = (n: string) => skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)), worst = { turn: 0, side: 0, twist: 0, slide: 0, start: 0 };
+  let speed = 0, turning = 0, stride = 0, way = 0, push = 0, last: { yaw: number; speed: number; feet: T.Vector3[]; down: boolean[] } | null = null;
+  for (let i = 0; i < 1500; i++) {
+    if (i % 75 === 0) { way += [2.6, -1.2, .5, 3.1, -2.2][(i / 75) % 5]; push = [1, .6, 1, 0, .8, 1][(i / 75) % 6]; }
+    const p: OnFoot & { gone: number; moving: boolean } = stepOnFoot({ x: a.root.position.x, z: a.root.position.z, heading: a.root.rotation.y, speed, spin: turning }, { x: Math.sin(way), z: Math.cos(way) }, push, laden ? HANDS.laden : HANDS.walk, DT, () => true); a.root.position.set(p.x, 0, p.z); a.root.rotation.y += near(a.root.rotation.y, p.heading) * spin; speed = p.speed; turning = p.spin; stride += p.gone;
+    if (laden) hands.ask('carry', .05, wristsOn(0, CARRY.y, CARRY.z), stride * 9, p.moving, HOW.back); else hands.ask('free', 0, null, stride * 9, p.moving);
+    hands.update(DT); skin.update(DT); a.root.updateWorldMatrix(true, true); const yaw = a.root.rotation.y, feet = ['toeL', 'toeR'].map(bone), legs = (skin as unknown as { feet: Record<string, { down: boolean; yaw: number }> }).feet, down = [legs.L.down, legs.R.down];
+    if (last && i > 30) { worst.turn = Math.max(worst.turn, Math.abs(near(last.yaw, yaw)) / DT); worst.start = Math.max(worst.start, (speed - last.speed) / DT); feet.forEach((f, n) => { worst.side = Math.max(worst.side, Math.abs(a.root.worldToLocal(f.clone()).x)); if (down[n] && last!.down[n]) worst.slide = Math.max(worst.slide, Math.hypot(f.x - last!.feet[n].x, f.z - last!.feet[n].z) / DT); }); for (const s of ['L', 'R']) worst.twist = Math.max(worst.twist, Math.abs(near(legs[s].yaw, yaw))); }
+    last = { yaw, speed, feet, down };
+  }
+  skin.dispose(); crew.dispose(); if (process.env.SHOW) console.log(laden, spin, JSON.stringify(worst)); return worst;
+}
+// About-turns in full stride: the planned walk made to do the same ones leaves a boot up to 1.6 rad behind for a moment.
+describe('walked about by hand', () => {
+  for (const laden of [false, true]) it(`${laden ? 'with cones' : 'empty-handed'}: turns and sets off like a person, feet under them`, () => { const w = underThumb(laden); expect(w.turn).toBeLessThan(LIMITS.turn); expect(w.start).toBeLessThan(STEPS.start + .1); expect(w.side).toBeLessThan(LIMITS.side); expect(w.twist).toBeLessThan(1.4); expect(w.slide).toBeLessThan(.8); });
+  it('would catch somebody spinning on the spot', () => { const w = underThumb(false, 2); expect(w.turn).toBeGreaterThan(LIMITS.turn); expect(w.twist).toBeGreaterThan(1.4); });
 });
 
 describe('a planned walk', () => {
