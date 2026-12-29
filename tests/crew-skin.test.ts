@@ -59,6 +59,12 @@ describe('Lee on the gate', () => {
     const names = new Set(meshes.flatMap((m) => m.extras?.targetNames ?? [])); for (const n of ['blink', 'jawOpen', 'smile', 'browUp']) expect(names, n).toContain(n);
     for (const s of ['L', 'R']) expect(json.nodes.filter((n: { name?: string }) => new RegExp(`^(index|middle|ring|pinky|thumb)1${s}$`).test((n.name ?? '').replace('.', '')))).toHaveLength(5);
   });
+  it('walks upright in big boots instead of crouching', () => {
+    for (const speed of [1.1, 1.55, 2.2]) { const p = wear(), state = p.skin as unknown as { feet: Record<string, { down: boolean }> }; let planted = 180, swinging = 180;
+      for (let i = 0; i < 240; i++) { p.actor.root.position.z += speed / 60; p.actor.pose(i * .1, true, 0, 0); p.skin.update(1 / 60); if (i < 90) continue;
+        const k = p.bone('shinL'), bend = p.bone('thighL').sub(k).angleTo(p.bone('footL').sub(k)) * T.MathUtils.RAD2DEG; if (state.feet.L.down) planted = Math.min(planted, bend); else swinging = Math.min(swinging, bend); }
+      expect(planted, `standing knee at ${speed}`).toBeGreaterThan(118); expect(swinging, `swinging knee at ${speed}`).toBeGreaterThan(95); p.end(); }
+  });
   it('reaches the pin and the lever, and does not slide', () => {
     for (const y of [1.2, .8, .45]) { const p = wear(), low = y < .6 ? 1 : .1; for (let i = 0; i < 60; i++) { p.actor.pose(0, false, low, 1, y, { hands: [V(-.14, y, .5), V(.14, y, .5)] }); p.skin.update(1 / 30); }
       for (const [s, x] of [['L', .14], ['R', -.14]] as const) expect(p.bone('hand' + s).distanceTo(V(x, y, .5)), `${s} at ${y}`).toBeLessThan(.2); p.end(); }
