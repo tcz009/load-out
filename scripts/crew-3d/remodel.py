@@ -178,12 +178,12 @@ def comb_light(bm, H, log):
         bm.normal_update(); bad = [f for f in bm.faces if top(f.calc_center_median()) and f.normal.dot((f.calc_center_median() - mid).normalized()) < .3]; counts.append(len(bad))
         if not bad: break
         gone = {min(f.verts, key=lambda v: sum(e.calc_length() for e in v.link_edges) / max(1, len(v.link_edges))) for f in bad}; bmesh.ops.dissolve_verts(bm, verts=list(gone)); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-    log('folded triangles in the light hair', counts); vs = [v for v in bm.verts if v.co.z > .745 and v.co.z > hairline(H, v.co.x) + (.022 if v.co.y < 0 else -1) and v.co.y < H['tail']['from'] and abs(v.co.x - np.interp(v.co.y, *np.array(H['partLine']).T)) > .012]
+    log('folded triangles in the light hair', counts); vs = [v for v in bm.verts if v.co.z > .745 and v.co.z > hairline(H, v.co.x) + (.022 if v.co.y < 0 else -1) and v.co.y < H['tail']['from'] and (H.get('partSoft') or abs(v.co.x - np.interp(v.co.y, *np.array(H['partLine']).T)) > .012)]
     for _ in range(3): bmesh.ops.smooth_vert(bm, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bmesh.ops.beautify_fill(bm, faces=list({f for v in vs for f in v.link_faces if all(w in set_ for w in f.verts)} if (set_ := set(vs)) else []), edges=list({e for v in vs for e in v.link_edges if e.verts[0] in set_ and e.verts[1] in set_}))
-jaw_ = lambda x, y, z: (1 - ss(.63, .68, z)) * (1 - ss(.015, .05, y)) * ss(.49, .515, z) * ss(1., 1.45, np.hypot(x / .062, (z - .627) / .034)) # the jaw and lower cheeks, without the lips
+jaw_ = lambda x, y, z: (1 - ss(.63, .68, z)) * (1 - ss(.015, .05, y)) * ss(.49, .515, z) * ss(1., 1.45, np.hypot(x / .046, (z - .627) / np.where(z < .627, .017, .021))) # the jaw and lower cheeks, without the lips
 
-def hair_light(P, tri, E, hi, near, times, jaw=0):
+def hair_light(P, tri, E, hi, near, times, jaw=0, dim=0):
     """Normals of the combed hair evened out among themselves, and how much of each to use: none at the hair's edge. "softJaw": the jaw and cheeks the same way, fading out at the lips, eyes and ears."""
     a = np.empty(len(hi.data.vertices) * 4, np.float32); hi.data.attributes['remodel'].data.foreach_get('color', a); m = a.reshape(-1, 4)[near, 0].astype(float); fn = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]]); N = np.zeros_like(P); unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
     for k in range(3): np.add.at(N, tri[:, k], fn)
@@ -193,6 +193,7 @@ def hair_light(P, tri, E, hi, near, times, jaw=0):
         x, y, z = P.T; j = jaw_(x, y, z) * (1 - low); M = N.copy()
         for _ in range(jaw):
             s = M.copy(); np.add.at(s, E[:, 0], M[E[:, 1]]); np.add.at(s, E[:, 1], M[E[:, 0]]); M = unit(M * (1 - j[:, None]) + unit(s) * j[:, None])
+        M[:, 2] = np.where(M[:, 2] < 0, M[:, 2] * (1 - dim * j * (y < -.03)), M[:, 2]); M = unit(M) # "chinLight": the chin tips less to the ground, whose light looks like dirt on it
         N = np.where(j[:, None] > 0, M, N); low = np.maximum(low, np.minimum(1, j * 2))
     return N, low
 def read_heat(stand, low, log):
@@ -285,6 +286,10 @@ def uniform(c, Piece, tree, outside, front, grow):
     if 'locks' in c: # loose strands: [[x, height, how far off the skin], ...] seen from the front, or [x, depth, height] with "free"
         p = Piece()
         for U in c['locks']:
+            if U.get('lock'): # a flat tapered lock: wide where it leaves the hair, lying on what is under it
+                n = 12; K = soft(path(U['path'], n), 2); T = np.linspace(0, 1, n); Q = np.array([grow([a, front(*[float(v) for v in grow([a, 0, d])[[0, 2]]]) if U.get('front') else b, d]) for a, b, d in K]); Q[:, 1] = [front(q[0], q[2]) for q in Q] if U.get('front') else Q[:, 1]
+                hit = [tree.find_nearest(Vector(q)) for q in Q]; Q = soft(np.array([h[0][:] for h in hit]), 4); O = soft(np.array([h[1][:] for h in hit]), 6); O /= np.linalg.norm(O, axis=1, keepdims=True); D = np.gradient(Q, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True); S_ = np.cross(O, D); S_ /= np.linalg.norm(S_, axis=1, keepdims=True); w = U['wide'] * (1 - T ** U['taper']) ** .85 + .0005; h_ = np.minimum(U['thick'], w * .55) * np.minimum(1, .15 + T * 3); Q = Q + O * (U.get('off', 0) + U.get('free', 0) * T ** 2.5 - U.get('root', 0) * np.maximum(0, 1 - T * 3.5))[:, None]; tone = np.array(col['hair'], float)
+                ring_ = np.linspace(0, 2 * math.pi, 8, False); p.grid([[Q[i] + S_[i] * w[i] * math.cos(a) + O[i] * h_[i] * (math.sin(a) + .25) for a in ring_] for i in range(n)], tone.tolist(), True, U.get('flip', False)); continue
             K = soft(path(U['path'], 13), 2); w = U['wide']; T = np.linspace(0, 1, 13); Q = np.array([grow([a, 0, b]) if False else grow([a, b, d]) for a, b, d in K]); on = lambda Q: np.array([[q[0], front(q[0], q[2]) - U.get('off', .003), q[2]] for q in Q]) if U.get('front') else np.array([np.array(h[0]) + np.array(h[1]) * U.get('off', .003) for h in (tree.find_nearest(Vector(q)) for q in Q)]); Q = on(Q); low_ = Q; Q = soft(Q, 8) if U.get('front') else Q; Q[:, 1] = np.minimum(Q[:, 1], low_[:, 1]) if U.get('front') else Q[:, 1]; Q = soft(Q, 3) + np.array([[math.copysign(U.get('free', 0) * (i / 12) ** 2.5 - U.get('root', 0) * max(0, 1 - i / 3), q[0]), 0, 0] for i, q in enumerate(Q)]); p.tube(Q, lambda t: w * (min(1, .15 + t * 3) * (1 - .9 * t ** U.get('taper', 1.6))), col['hair'], 6)
         made.append(('locks', p, 'head'))
     return made

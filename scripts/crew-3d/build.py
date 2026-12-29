@@ -176,10 +176,10 @@ def region(c):
     if 'capped' in C['triangles'] and c.z > C['hat' if 'hat' in C else 'helmet']['at'][2] + .012: return 'capped' # under the hat nobody sees it
     if 'mouth' in C['triangles'] and abs(c.x) < C['mouth']['to'] + .02 and abs(c.z - mz(c.x)) < .022 and c.y < -.06: return 'mouth' # lips that lie flat would lose the detail they open with
     if 'jaw' in C['triangles'] and c.z < .675 and -.12 < c.y < .05 and abs(c.x) < .135: return 'jaw'
-    e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
+    e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'back' if 'back' in C['triangles'] and c.y > C['remodel']['hair']['backFrom'] else 'hair'
 bm.to_mesh(low.data); bm.free(); low.data.update()
 scene.view_layers[0].objects.active = low; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True)
-for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth') if k in C['triangles']):
+for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth', 'back') if k in C['triangles']):
     bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(low.data); have = 0
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)
     for f in bm.faces: f.select = region(f.calc_center_median()) == part; have += f.select
@@ -742,7 +742,7 @@ if 'lashes' in C: # a dark solid line along each top lid, thicker outwards, endi
         for a, th in enumerate(ths): t = a / (A - 1); cols.append((np.array([cx + s * math.cos(th) * hx, cz + math.sin(th) * hz_]), np.array([s * math.cos(th) / hx, math.sin(th) / hz_]), q['thick'][0] + (q['thick'][1] - q['thick'][0]) * float(ss(0, .5, t)) + (q['thick'][2] - q['thick'][1]) * float(ss(.45, 1, t)), th))
         c_, d_, w_, th_ = cols[-1]; d_ = d_ / np.linalg.norm(d_); fl = e.get('flick', q['flick']); tip_ = np.array([cx + s * (hx + fl[0]), cz + fl[1]])
         for a in range(A + F):
-            if a < A: c, d, w, th = cols[a]; d = d / np.linalg.norm(d); lo, hi_ = c - d * .0012, c + d * w; full = min(1, .3 + a / 3)
+            if a < A: c, d, w, th = cols[a]; d = d / np.linalg.norm(d); t0_ = a / (A - 1); lo, hi_ = c - d * (q['inward'] * min(1, .25 + 4 * t0_ * (1 - t0_)) if 'inward' in q else .0012), c + d * w; full = min(1, .3 + a / 3)
             else: t = (a - A + 1) / F; lo = (c_ - d_ * .0012) * (1 - t) + tip_ * t; hi_ = (c_ + d_ * w_) * (1 - t) + tip_ * t; full = 1 - .6 * t
             ux = min(1, abs((c if a < A else c_)[0] - cx) / hx); dome = math.sqrt(max(0, 1 - ux * ux)); X_ = (c if a < A else c_)[0]; top = cz + hz_ * dome; bot = cz - e.get('under', hz_) * dome; y0 = front(X_, top).y
             at_z = lambda f: np.array([0, front(X_, top + (bot - top) * f).y - y0, (bot - top) * f]); down, half_ = at_z(.97) - [0, .0026, 0], at_z(.5) - [0, .0024, 0]
@@ -794,7 +794,7 @@ if 'forehead' in C:
     import face
     k = 1 + HB['by']; hi_z = lambda v: v + (v - HB['from']) * HB['by']; SN, sm = face.light(P, tri, E_, [(e['at'][0] * k, hi_z(e['at'][1]), e['half'][0] * k, e['half'][1] * k) for e in C['eyes']], hi_z(C['forehead'])); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
 if 'remodel' in C and 'softLight' in C['remodel']['hair']: # combed hair is lit as one smooth cap, whatever the small triangles under it do
-    SN, sm = remodel.hair_light(P, tri, E_, hi, near_, C['remodel']['hair']['softLight'], C['remodel']['hair'].get('softJaw', 0)); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
+    SN, sm = remodel.hair_light(P, tri, E_, hi, near_, C['remodel']['hair']['softLight'], C['remodel']['hair'].get('softJaw', 0), C['remodel']['hair'].get('chinLight', 0)); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
 if 'browPiece' in C:
     import face
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])

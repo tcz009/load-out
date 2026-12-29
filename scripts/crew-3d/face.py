@@ -36,7 +36,7 @@ def brows(spec, P, tri, D, keys):
         x, z = np.array(along, float).T; t0 = (x - x[0]) / (x[-1] - x[0]); fz = np.polyfit(t0, z, 3); n = len(pts); s = 1 if x[-1] > x[0] else -1
         for a in range(A):
             t = a / (A - 1); cx, cz = x[0] + (x[-1] - x[0]) * t, np.polyval(fz, t); d = np.array([x[-1] - x[0], np.polyval(np.polyder(fz), t)]); d /= np.linalg.norm(d); up = np.array([-d[1], d[0]]) * s
-            h = spec['half'] * (1 - spec.get('taper', .86) * float(ss(.42, 1, t))) * (.8 + .2 * math.sqrt(min(1, a / 1.5)))
+            h = spec['half'] * (1 - spec.get('taper', .86) * float(ss(.42, 1, t))) * ((.8 + .2 * math.sqrt(min(1, a / 1.5))) if 'inner' not in spec else math.sqrt(max(.02, 1 - (1 - min(1, t / spec['inner'])) ** 2)))
             for b in range(B):
                 u = b / (B - 1) * 2 - 1; q = np.array([cx, cz]) + up * u * h; hit, _, f, _ = tree.ray_cast(Vector((q[0], -1, q[1])), Vector((0, 1, 0))); p = np.array(hit); end = min(1, a / 1.5, (A - 1 - a) / 1.5)
                 pts.append(p + np.array([0, -.0012 - spec.get('thick', .003) * math.sqrt(max(0, 1 - u * u)) * (.35 + .65 * end), 0])); i = tri[f]; e1, e2, v = P[i[1]] - P[i[0]], P[i[2]] - P[i[0]], p - P[i[0]]; m = np.array([[e1 @ e1, e1 @ e2], [e1 @ e2, e2 @ e2]]); w1, w2 = np.linalg.solve(m, [v @ e1, v @ e2]); w = np.array([1 - w1 - w2, w1, w2])
