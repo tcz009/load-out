@@ -16,7 +16,7 @@ Terry was the first. The person is one skin with bones, laid over the plain work
 
 9. `node heard.mjs OUT NAME` plays the real job with the game's own recordings and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
 10. `node cones.mjs OUT.mp4 NAME STEPS` films them walking up, setting kit down and leaving, from the front and then the side at normal speed, and prints the fastest turn, how far each boot swings and lifts, how far a boot points away from the body, and any slide. A job moves and poses its people only through `planWalk` and `CrewPose` in `src/render/crew-steps.ts`: a facing set in one frame is what makes a leg kick out.
-11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it: pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
+11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it (`WHO=sam` follows Sam): pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
 
 Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound is really heard in the recording (`speech-align.ts`) and played on the crew face (`crew-talk.ts`).
 
@@ -46,3 +46,8 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Big people: `bodyWide` keeps a wide vest off the legs, `darkSkin` evens deep skin without greying it, `drop` deletes loose scraps by box, `lipSides` keeps each lip point with its own lip when the jaw opens, `earpiece` adds a coiled lead from ear to radio.
 - **Big boots:** a sole longer than Jim's is tipped less at every step (`LONG_BOOT` in `jim-gait.ts`), or the knees fold and they walk in a crouch. Always watch the real walk in the job from the side.
 - Measure the raw skin colour against the drawing as soon as a raw model arrives. `recolour` fixes a wrong one for free.
+- **Hidden hips:** a long coat hides where the legs start. Put `hips` and `thigh` where Terry's are for the height, or the legs come out short and the person walks with bent knees.
+- **Milder raw face than the drawing:** `nudge` moves places on it a little (brows down in the middle, mouth corners down), `greyHair` brings pale brows and moustache to one grey so `clean` leaves them alone.
+- **Mouth under a moustache:** put the lip line a little below the hair (5 to 10 mm). On its edge the cut comes out ragged.
+- **Boots wider than the hands:** set `handsFrom.floor`, or the cut for new hands also slices the boots. The build log must say `open edges after sewing 0`.
+- More kit in `kit.py`: `glasses`, `lanyard`, `pens`, and `goggles` and `chevrons` inside `hat`.
