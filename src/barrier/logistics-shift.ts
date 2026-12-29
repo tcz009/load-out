@@ -359,12 +359,17 @@ export class LogisticsShift {
   if(this.dead)return;
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
   const a=w/h,phase=this.state.phase,transport=['delivery','gate-delivery','pair','collect','gate-collect','strike-delivery','gate-return','dispatch','gate-dispatch'].includes(phase)&&!(this.steel&&phase==='pair')||!!this.steel?.machinesOn||this.motion?.kind==='forklift'||!!this.motion?.next||!!this.leaving;
-  const show=phase==='show'&&!this.steel?.machinesOn,centerX=this.steel&&!show?(transport?-6:-1.2):transport?(this.job.survey?-5.5:!compactFleetJob(this.job)?-6.4:compactFleetJob(this.job)&&a<.9?-5.6:-4.9):show?1.85:.4,centerZ=this.steel&&transport?2:transport?(this.job.survey?-.3:this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
-  const hw=Math.max(this.steel&&!show?(transport?7.9:7.6):transport?(this.job.survey?5.95:!compactFleetJob(this.job)?7:compactFleetJob(this.job)&&a<.9?5.4:4.7):show?5.0:7.0,4.4*a),hh=hw/a;
+  const show=phase==='show'&&!this.steel?.machinesOn,{shift,clear}=this.clearPart(h),centerX=this.steel&&!show?(transport?-6:-1.2):transport?(this.job.survey?-5.5:!compactFleetJob(this.job)?-6.4:compactFleetJob(this.job)&&a<.9?-5.6:-4.9):show?1.85:.4,centerZ=this.steel&&transport?2:transport?(this.job.survey?-.3:this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
+  const hw=Math.max(this.steel&&!show?(transport?7.9:7.6):transport?(this.job.survey?5.95:!compactFleetJob(this.job)?7:compactFleetJob(this.job)&&a<.9?5.4:4.7):show?5.0:7.0,4.4*w/clear),hh=hw/a;
   this.baseCameraTarget.set(centerX,.55,centerZ);this.baseHalfWidth=hw;
-  Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
+  Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});if(shift)this.camera.setViewOffset(w,h,0,shift,w,h);else this.camera.clearViewOffset();
   this.camera.position.set(centerX+(a<.9?2.8:7.0),13.5,centerZ+16);this.camera.lookAt(centerX,.55,centerZ);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);this.steel?.resize();this.align();this.redraw=true;
+ }
+ /** Sideways the header and the buttons lie over the picture: the work is framed in the part between them. */
+ private clearPart(h:number){
+  const v=this.view.getBoundingClientRect(),top=Math.max(0,this.root.querySelector('.bc-head')!.getBoundingClientRect().bottom-v.top),bottom=Math.max(0,v.bottom-this.controls.getBoundingClientRect().top);
+  return top<1||h-top-bottom<80?{shift:0,clear:h}:{shift:(bottom-top)/2,clear:h-top-bottom};
  }
  private align(){
   for(const b of this.plan.querySelectorAll<HTMLElement>('[data-slot]')){
