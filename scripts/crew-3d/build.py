@@ -191,7 +191,7 @@ bm.to_mesh(low.data); bm.free()
 low.data.materials.clear(); mats = {}
 for k in ('Body', 'Head'):
     m = bpy.data.materials.new(f'{NAME}_{k}'); m.use_nodes = True; low.data.materials.append(m); mats[k] = m
-for f in low.data.polygons: f.material_index = int((f.center.z > C['headFrom'] and not wears(f.center)) or bun(f.center)); f.use_smooth = True
+for f in low.data.polygons: f.material_index = int((f.center.z > C['headFrom'] and not wears(f.center) and ('remodel' not in C or abs(f.center.x) < .3)) or bun(f.center)); f.use_smooth = True # fingertips held up can be higher than the neck: a remodel's stay off the head's picture, where the hair is painted
 if 'collar' in C: # bare neck goes on the head's picture right down to the collar, so the two pictures meet at the edge of the cloth and never across skin
     from mathutils.kdtree import KDTree
     q = C['collar']; hp_ = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get('co', hp_); hp_ = hp_.reshape(-1, 3); near = np.nonzero((np.abs(hp_[:, 0]) < q['x'] + .02) & (hp_[:, 2] > q['z'] - .02) & (hp_[:, 2] < C['headFrom'] + .02))[0]; kn = KDTree(len(near)); [kn.insert(hp_[i], int(i)) for i in near]; kn.balance()
@@ -442,6 +442,8 @@ if 'skin' in C:
     H_ = C.get('headFrom3d'); face_ = np.zeros(X.shape, bool) if H_ is None else (in_face(at.reshape(-1, 3), H_['centre'], H_['rim']).reshape(X.shape) < 1.05) & (Y < .02) & (np.abs(at).sum(-1) > 1e-6)
     log('fresh skin on', round(paint(C['skin'], C, lin, line, as_was['Head'], col, at, nor, rgh, maps['Head', 'AO'], face_, front, plain if 'tidy' in C else None), 2), 'of the head picture')
 if 'remodel' in C: hair_ = remodel.comb(C['remodel']['hair'], C['remodel']['paint'], col, at, nor, rgh, maps['Head', 'AO'], plain, maps['Head', 'told']); facing = facing & (hair_ < .5)
+if 'remodel' in C and C['remodel']['hair'].get('softJaw'): # the jaw's light is evened out below, so the picture must not still make up for the old unevenness
+    j = remodel.jaw_(X, Y, (Z * (1 + C['headBigger']['by']) - C['headBigger']['from'] * C['headBigger']['by']))[..., None] * (1 - hair_[..., None]); nor[:] = nor * (1 - j) + np.array([.5, .5, 1]) * j
 if 'hairOver' in C: col[strand] = lin(C['hairOver']['to']); log('hair over the face', int(strand.sum()))
 for lo_, up_ in C.get('hairOver', {}).get('behind', []): # skin just under the strand: the bake reached out to the strand instead, so only the light model's own faces, by their place, say where it is
     low.data.calc_loop_triangles(); uv_ = low.data.uv_layers[0].data; n_ = 0
@@ -791,6 +793,8 @@ me.calc_loop_triangles(); tri = np.array([t.vertices[:] for t in me.loop_triangl
 if 'forehead' in C:
     import face
     k = 1 + HB['by']; hi_z = lambda v: v + (v - HB['from']) * HB['by']; SN, sm = face.light(P, tri, E_, [(e['at'][0] * k, hi_z(e['at'][1]), e['half'][0] * k, e['half'][1] * k) for e in C['eyes']], hi_z(C['forehead'])); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
+if 'remodel' in C and 'softLight' in C['remodel']['hair']: # combed hair is lit as one smooth cap, whatever the small triangles under it do
+    SN, sm = remodel.hair_light(P, tri, E_, hi, near_, C['remodel']['hair']['softLight'], C['remodel']['hair'].get('softJaw', 0)); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
 if 'browPiece' in C:
     import face
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])

@@ -101,5 +101,8 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - **Paint by place, not from the raw picture:** otherwise the first person's clothes show through. The first person's `now` points stay; `want` comes off the new drawing.
 - **`heatOn`:** cloth pressed flat on itself lets no bone heat through. The heat is run on a closed stand-in and read off that.
 - **`uniform`:** collar, T-shirt neck, belt, pouch, gloves, sleeve patches and loose strands as kit.
+- **Clean light:** `hair.softLight` evens out the light on the combed hair and `hair.softJaw` on the jaw and lower cheeks, and the baked bumps are flattened over the same jaw. Smooth only one of the two and the chin goes blotchy orange. `paint.calm` does the same for the picture inside the hair.
+- `faceShape.cant` tips the eyes up at their outer ends: `[[eye x, height], reach, angle]`.
+- The head's picture is only for points near the middle (`|x| < .3`). Raised fingertips are as high as the chin and came out black, like the hair.
 - Eyes that move (`live`) now follow `headBigger`. Before, they pointed at the floor.
 - Always put the two side by side at the end: face shape, eyes, brows, nose, hair and colours all have to differ.

@@ -90,7 +90,7 @@ def hair(q, E, F, H, c, own, lum, grown, blur, log):
         k = np.exp(-(((q - np.array(g['at'])) / np.array(g['r'])) ** 2).sum(1)) * np.maximum(inner, 0) * g['by']; q = q + out * k[:, None]
     # the parting, and the locks
     x, y, z = q.T; px = table(H['partLine'], y, .01); g = np.exp(-((x - px) / H.get('partWide', .006)) ** 2) * (y < H['partLine'][-1][0]) * (z > .8) * ss(H['partLine'][-1][0], H['partLine'][-1][0] - .05, y) * mask; body = np.maximum(inner, bun * ss(.1, .25, t)); q = q + out * (-H.get('partDeep', .006) * g + H['groove'] * strands(H, q) * body)[:, None] * ~bun[:, None]
-    C = tail_line(H, t); o = q - C; o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9); q = q + o * (H['groove'] * 1.5 * strands(H, q) * bun * ss(.1, .25, t) * ss(1, .85, t))[:, None]; mask = np.maximum(mask, (y > H.get('behind', .032)) * (z > .635) * ((np.abs(x) < .146) | (y > .038) & (np.abs(x) < .2))); H['mask'] = blur(mask, 5) * (1 - ss(.146, .152, np.abs(x)) * (z < .734) * (z > .6) * (y < .037)); return q
+    C = tail_line(H, t); o = q - C; o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9); q = q + o * (H['groove'] * 1.5 * strands(H, q) * bun * ss(.1, .25, t) * ss(1, .85, t))[:, None]; mask = np.maximum(mask, (y > H.get('behind', .032)) * (z > .635) * ((np.abs(x) < .146) | (y > .038) & (np.abs(x) < .2))); even_ = ss(.655, .635, z) * (y > .0); H['mask'] = (blur(mask, 5) * (1 - even_) + ss(.3, .7, blur(mask, 40)) * even_) * (1 - ss(.146, .152, np.abs(x)) * (z < .734) * (z > .6) * (y < .037)); return q
 
 # ---- clothes
 def ring(S, z):
@@ -168,7 +168,7 @@ def comb(H, P, col, at, nor, rgh, ao, plain, share):
     def even_px(v, n): # the picture smoothed over the hair alone, n points each way
         roll = lambda a: sum(np.roll(a, k, 0) for k in range(-n, n + 1)); both = lambda a: roll(roll(a).swapaxes(0, 1)).swapaxes(0, 1); return both(v * hair_[..., None]) / np.maximum(both(hair_), 1e-6)[..., None]
     calm, still = even_px(plain, 5), even_px(ao, 5); nick = (np.abs(plain - calm).max(-1) > P.get('nick', .09)) | (ao[..., 0] < still[..., 0] - .06); nick = sum(np.roll(np.roll(nick * 1., a, 0), b, 1) for a in (-2, 0, 2) for b in (-2, 0, 2))[..., None] > 0
-    smooth = np.where(nick, calm, plain); shade = np.where(nick, still, ao); nor[:] = nor * (1 - m) + smooth * m; ao[:] = ao * (1 - m) + (.35 + .65 * shade) * m
+    inside = np.min([np.roll(np.roll(hair_, a, 0), b, 1) for a in (-6, 0, 6) for b in (-6, 0, 6)], 0)[..., None] * P.get('calm', 0); smooth = np.where(nick, calm, plain) * (1 - inside) + np.array([.5, .5, 1]) * inside; shade = np.where(nick, still, ao) * (1 - inside) + still * inside; nor[:] = nor * (1 - m) + smooth * m; ao[:] = ao * (1 - m) + (.35 + .65 * shade) * m
     shirt = (real & (at[..., 2] < neckline(P, at[..., 1])) & (at[..., 2] < .53) & (at[..., 1] < .1) & (m[..., 0] < .5))[..., None]; col[:] = col * (1 - shirt) + lin(P['tee']) * shirt; rgh[:] = rgh * (1 - shirt) + .85 * shirt; ao[:] = ao * (1 - shirt) + shirt; return m[..., 0]
 
 def comb_light(bm, H, log):
@@ -181,6 +181,20 @@ def comb_light(bm, H, log):
     log('folded triangles in the light hair', counts); vs = [v for v in bm.verts if v.co.z > .745 and v.co.z > hairline(H, v.co.x) + (.022 if v.co.y < 0 else -1) and v.co.y < H['tail']['from'] and abs(v.co.x - np.interp(v.co.y, *np.array(H['partLine']).T)) > .012]
     for _ in range(3): bmesh.ops.smooth_vert(bm, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bmesh.ops.beautify_fill(bm, faces=list({f for v in vs for f in v.link_faces if all(w in set_ for w in f.verts)} if (set_ := set(vs)) else []), edges=list({e for v in vs for e in v.link_edges if e.verts[0] in set_ and e.verts[1] in set_}))
+jaw_ = lambda x, y, z: (1 - ss(.63, .68, z)) * (1 - ss(.015, .05, y)) * ss(.49, .515, z) * ss(1., 1.45, np.hypot(x / .062, (z - .627) / .034)) # the jaw and lower cheeks, without the lips
+
+def hair_light(P, tri, E, hi, near, times, jaw=0):
+    """Normals of the combed hair evened out among themselves, and how much of each to use: none at the hair's edge. "softJaw": the jaw and cheeks the same way, fading out at the lips, eyes and ears."""
+    a = np.empty(len(hi.data.vertices) * 4, np.float32); hi.data.attributes['remodel'].data.foreach_get('color', a); m = a.reshape(-1, 4)[near, 0].astype(float); fn = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]]); N = np.zeros_like(P); unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
+    for k in range(3): np.add.at(N, tri[:, k], fn)
+    N = unit(N); m = (m > .9) * 1.; low = m.copy(); np.minimum.at(low, E[:, 0], m[E[:, 1]]); np.minimum.at(low, E[:, 1], m[E[:, 0]])
+    for _ in range(times): s = N * m[:, None]; np.add.at(s, E[:, 0], N[E[:, 1]] * m[E[:, 1], None]); np.add.at(s, E[:, 1], N[E[:, 0]] * m[E[:, 0], None]); N = np.where(m[:, None] > 0, unit(s), N)
+    if jaw: # an uneven jaw shows as orange blotches where the light turns away
+        x, y, z = P.T; j = jaw_(x, y, z) * (1 - low); M = N.copy()
+        for _ in range(jaw):
+            s = M.copy(); np.add.at(s, E[:, 0], M[E[:, 1]]); np.add.at(s, E[:, 1], M[E[:, 0]]); M = unit(M * (1 - j[:, None]) + unit(s) * j[:, None])
+        N = np.where(j[:, None] > 0, M, N); low = np.maximum(low, np.minimum(1, j * 2))
+    return N, low
 def read_heat(stand, low, log):
     """Bone weights for low, read off the closed stand-in the heat was run on."""
     from mathutils.kdtree import KDTree
@@ -256,10 +270,10 @@ def uniform(c, Piece, tree, outside, front, grow):
             for i, (u, z, g) in enumerate(pts): k = wide[i]; rows.append([np.array([0, -.02, 0]) + side * (u + math.cos(a) * k) + np.array([0, 0, z]) + o * (dep(z) + g + thick * min(1, k / .008) * (1 + math.sin(a))) for a in np.linspace(0, 2 * math.pi, 10, False)])
             p.grid(rows, colour, True, True); m = len(p.v); p.f += [tuple(range(m - 10, m)), tuple(range(m - 10 * len(rows), m - 10 * (len(rows) - 1)))[::-1]]; p.c += [tuple(lin(colour))] * 2
         for back, shade, du in ((0, .8, .012), (1, 1., -.004)): # one glove behind the other
-            g0 = .004 + .008 * back; T_ = (tone * shade).tolist(); lobe([(du, z1 + .012, g0 + .006), (du, z1 + .004, g0 + .009), (du, z1 - .03, g0 + .006), (du, z1 - .055, g0 + .003), (du, z1 - .085, g0 + .002), (du, z1 - .098, g0 + .003)], [.024, .027, .025, .028, .031, .028], .006, T_)
-            for u, lean, long, w in ((-.0235, -.10, .056, .0075), (-.008, -.03, .066, .0078), (.0078, .03, .063, .0076), (.0225, .10, .05, .0068)): lobe([(du + u + lean * d, z1 - .088 - d, g0 + .003 + .003 * math.sin(d * 40)) for d in np.linspace(0, long, 5)], [w, w, w * .97, w * .88, w * .45], .0052, T_)
+            g0 = .004 + .008 * back + U.get('out', 0); T_ = (tone * shade).tolist(); lobe([(du, z1 + .012, g0 + .006), (du, z1 + .004, g0 + .009), (du, z1 - .03, g0 + .006), (du, z1 - .055, g0 + .003), (du, z1 - .085, g0 + .002), (du, z1 - .098, g0 + .003)], [.024, .027, .025, .028, .031, .028], .006, T_)
+            for u, lean, long, w in (*[(a, b, l * U.get('long', 1), w) for a, b, l, w in ((-.0235, -.10, .056, .0075), (-.008, -.03, .066, .0078), (.0078, .03, .063, .0076), (.0225, .10, .05, .0068))],): lobe([(du + u + lean * d, z1 - .088 - d, g0 + .003 + .003 * math.sin(d * 40)) for d in np.linspace(0, long, 5)], [w, w, w * .97, w * .88, w * .45], .0052, T_)
             lobe([(du - .024, z1 - .045, g0 + .006), (du - .036, z1 - .064, g0 + .008), (du - .043, z1 - .085, g0 + .009), (du - .045, z1 - .1, g0 + .009)], [.009, .0092, .008, .004], .0052, T_)
-        made.append(('gloves', p, ('one', np.array([0, -.02, z1]) + side * 0 + o * dep(z1)))) if c['gloves'].get('stiff') else made.append(('gloves', p, 'cloth'))
+        made.append(('gloves', p, ('one', np.array([0, -.02, z1]) + o * dep(z1)))) if c['gloves'].get('stiff') else made.append(('gloves', p, 'cloth'))
     if 'patch' in c: # a green square with a white cross on the outside of each sleeve: on top of it while the arms are straight out
         U = c['patch']; p = Piece(); h = U['half']
         for s in (1, -1):

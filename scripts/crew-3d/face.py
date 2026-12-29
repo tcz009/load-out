@@ -6,14 +6,16 @@ from mathutils.bvhtree import BVHTree
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 
 def outline(F):
-    """faceShape: lift [[height, how far up]], wide [[height, how much wider]], nose {at, by, r, up}."""
+    """faceShape: lift [[height, how far up]], wide [[height, how much wider]], nose {at, by, r, up}, cant [[eye x, height], reach, angle]."""
     hs = np.linspace(.4, 1, 601); k = np.exp(-(np.arange(-40, 41) / 9) ** 2 / 2); k /= k.sum(); table = lambda t: np.convolve(np.pad(np.interp(hs, *zip(*t)), 40, 'edge'), k, 'valid'); up, wide = table(F['lift']), table(F['wide']); n = F['nose']; c = n['at']
     def warp(q):
         q = np.array(q, float); one = q.ndim == 1; q = q[None] if one else q; x, y, z = q.T.copy()
         near = np.exp(-((x - c[0]) / n['r'][0]) ** 2 - ((z - c[2]) / n['r'][1]) ** 2) * ss(-.1, -.14, y); k = n['by'] * near; g = ss(.05, -.03, y) * (np.abs(x) < .2)
         q[:, 0] += (c[0] - x) * k; q[:, 1] += np.maximum(0, c[1] - y) * k * .6; q[:, 2] += (c[2] - z) * k
         q[:, 0] *= 1 + np.interp(z, hs, wide) * g; q[:, 2] += (np.interp(z, hs, up) * (1 - near) + n['up'] * near) * g; return q[0] if one else q
-    return warp
+    def canted(q): # cant [[eye x, height], how far round it, angle]: each eye turned a little about its own middle, outer corner up
+        q = warp(q); one = q.ndim == 1; q = q[None] if one else q; (ex, ez), r, a = F['cant']; dx, dz = np.abs(q[:, 0]) - ex, q[:, 2] - ez; w = a * np.exp(-((dx ** 2 + (dz * 1.3) ** 2) / r ** 2) ** 2) * ss(.0, -.04, q[:, 1]); q[:, 2] += dx * w; return q[0] if one else q
+    return canted if 'cant' in F else warp
 
 def light(P, tri, E, eyes, fore):
     """Normals for the face that leave out its creases: the points stay where they are. Gives the normals and how much of each to use."""

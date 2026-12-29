@@ -17393,6 +17393,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/colin-87b1de39.glb"
     },
     {
+      "id": "model.crew.medic",
+      "displayName": "The medic",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "A remodel of a copy of Maya's raw model, with no new outside work: clothes, hair and face reshaped after the medic's drawing, and collar, belt, pouch and gloves made, by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "medic",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.64 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (collar, belt, pouch, gloves, patches, loose hair).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24719 triangles, 3 draw calls, 1213080 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/medic-be8d93c9.glb"
+    },
+    {
       "id": "model.crew.jake",
       "displayName": "Jake, the young lad",
       "category": "equipment",
