@@ -56,5 +56,8 @@ test('the player drives it down off the lorry, and the assist can finish both st
  for(const view of ['CAB','FORKS','TOP','CHASE']){await pad.locator('[data-pt=view]').click();await expect(pad.locator('[data-pt=view]')).toContainText(view);}
  await pad.locator('[data-pt=crew-whole]').click();await expect(shift).toHaveAttribute('data-assist','true');
  await expect(shift).toHaveAttribute('data-carrying','true',{timeout:90000});await page.screenshot({path:info.outputPath('stillage-on-players-forks.png')});
- await expect(shift).toHaveAttribute('data-busy','false',{timeout:200000});await expect(shift).not.toHaveAttribute('data-driving','true');await expect(shift).toHaveAttribute('data-stillages','ground ground');await expect(shift).toHaveAttribute('data-phase','pair');expect(errors).toEqual([]);
+ await expect(shift).toHaveAttribute('data-stillages','ground ground',{timeout:200000});await expect(shift).not.toHaveAttribute('data-driving','true',{timeout:60000});
+ // Whole job is the whole job: the crew go straight on to walking the panels in, until the player takes it back.
+ await expect(shift).toHaveAttribute('data-turn','whole');await expect(shift).toHaveAttribute('data-phase',/^(pair|build)$/);
+ await shift.locator('.bl-console [data-pt=crew-whole]').click();await expect(shift).toHaveAttribute('data-turn','you');await expect(shift).toHaveAttribute('data-busy','false',{timeout:60000});expect(errors).toEqual([]);
 });
