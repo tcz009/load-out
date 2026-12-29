@@ -79,6 +79,8 @@ export class MatJob{
   const out:Solid[]=[...SITE,...this.body()];for(const l of this.s.loads)if(l.at!=='truck')out.push({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw});
   const list=walkable(out);if(people){if(who!=='me'&&!this.s.aboard)list.push(box('you',this.me));if(this.guest&&who!=='guest')list.push(this.guest);for(const h of this.crew)if(h!==who)list.push(box('the crew',h.walk));}return list;
  }
+ /** Where a guest steps to when the machine is being driven at them. */
+ dodge(q:Pt):Pt|null{const p=this.motion.pose,c=this.held?MAT_CARGO:null,out=REACH-F25.frontAxle;return Math.abs(p.speed)>.12&&comingAt(p,c,out,q,1.3,.5)?stepClear(q,p,c,out,[...SITE,...this.s.loads.filter(l=>l.at==='down').map(l=>({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw}))]):null;}
  private clearSpot(p:Pt):Pt{const solids=this.crew?this.around('me'):walkable([...SITE,...this.body()]);for(let r=0;r<6;r+=.3)for(let a=0;a<16;a++){const q={x:p.x+Math.sin(a*.3927)*r,z:p.z+Math.cos(a*.3927)*r};if(q.x>YARD.x0+.4&&pedestrianClear(q,solids))return q;}return p;}
  /** Mats can be taken from it now. */
  usable(l:Load){return l.left>0&&(l.at==='down'||l.at==='forks'&&this.steady>.5);}

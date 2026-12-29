@@ -181,7 +181,7 @@ export class MatShift{
  private visitor(dt:number){
   const j=this.job,v=this.safety.visit,p=j.motion.pose;
   if(v.stage==='waiting'&&this.active&&this.safety.ready&&j.laid>=SAFETY.from&&j.laid<=SAFETY.to){this.bumps=j.s.bumps;this.safety.start(clearSpot({x:SAFETY.x,z:(rowOf(j.laid)+SAFETY.ahead)*PITCH},j.around('guest')));}
-  this.safety.update(dt,()=>{const high=j.motion.carrying&&p.fork>SAFETY.high&&Math.hypot(p.x-TRUCK.x,p.z-TRUCK.z)>SAFETY.truck+1.6,knock=j.s.bumps>this.bumps;this.bumps=j.s.bumps;if(high||knock)this.fault=high?'Keep that load low.':'Mind what’s round you.';return {solids:j.around('guest'),watch:j.s.aboard?p:j.me,tidy:!high&&!knock};},this.camera,this.renderer.domElement.height);
+  this.safety.update(dt,()=>{const high=j.motion.carrying&&p.fork>SAFETY.high&&Math.hypot(p.x-TRUCK.x,p.z-TRUCK.z)>SAFETY.truck+1.6,knock=j.s.bumps>this.bumps;this.bumps=j.s.bumps;if(high||knock)this.fault=high?'Keep that load low.':'Mind what’s round you.';return {solids:j.around('guest'),watch:j.s.aboard?p:j.me,tidy:!high&&!knock,dodge:j.dodge(v.walk)};},this.camera,this.renderer.domElement.height);
   j.guest=v.solid;const raw=this.controls.read();this.still=this.active&&!this.holding&&!raw.throttle&&!raw.steer&&!raw.lift?this.still+dt:0;
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */

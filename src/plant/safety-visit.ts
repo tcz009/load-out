@@ -13,7 +13,7 @@ import {wrapAngle,type Pt} from './forklift-motion';
 export type VisitStage='waiting'|'coming'|'looking'|'telling'|'leaving'|'gone';
 /** Seconds of looking before a word; the longest anybody waits for the words; the longest Sam looks for a way through. */
 export const VISIT={look:2.4,most:7,lost:12,pace:.62,half:.24} as const;
-export type VisitWorld={/** what Sam walks round, this moment */solids:readonly PedestrianSolid[];/** who or what Sam is looking at */watch:Pt;/** nothing wrong this moment */tidy:boolean};
+export type VisitWorld={/** what Sam walks round, this moment */solids:readonly PedestrianSolid[];/** who or what Sam is looking at */watch:Pt;/** nothing wrong this moment */tidy:boolean;/** somewhere clear to step to, while something is being driven at Sam */dodge?:Pt|null};
 /** The visit with nothing drawn, so the tests play the same one. */
 export class SafetyVisit{
  stage:VisitStage='waiting';wait=0;/** Nothing was wrong the whole time Sam was about. */tidy=true;readonly walk:StageWalk;private tries=0;private blocked=0;
@@ -24,11 +24,13 @@ export class SafetyVisit{
  get solid():PedestrianSolid|null{return this.about?{id:'the safety man',x:this.walk.x,z:this.walk.z,halfX:VISIT.half,halfZ:VISIT.half}:null;}
  start(spot:Pt){if(this.stage!=='waiting')return;this.spot=spot;this.walk.x=this.gate.x;this.walk.z=this.gate.z;this.walk.stop();this.tidy=true;this.go('coming');}
  reset(){this.walk.stop();this.tidy=true;this.go('waiting');}
- private go(stage:VisitStage){this.stage=stage;this.wait=0;this.tries=0;this.blocked=0;}
+ private go(stage:VisitStage){this.stage=stage;this.wait=0;this.tries=0;this.blocked=0;this.aside=false;}
  /** `talking`: Sam can be heard. */
  update(dt:number,w:VisitWorld,talking:boolean){
   if(!this.about||!(dt>0))return;this.wait+=dt;const s=this.walk,to=this.stage==='leaving'?this.gate:this.spot;
   if(!w.tidy&&(this.stage==='coming'||this.stage==='looking'))this.tidy=false;
+  if(w.dodge&&!this.aside&&s.goTo(w.dodge,null,w.solids))this.aside=true;
+  if(this.aside){if(s.busy){s.step(dt,{x:0,z:0},w.solids,.9);return;}this.aside=false;s.stop();}
   if(this.stage==='coming'||this.stage==='leaving'){
    if(s.arrived)this.go(this.stage==='coming'?'looking':'gone');
    else if(!s.busy){this.blocked+=dt;if((this.tries-=dt)<=0){this.tries=.4;s.goTo(to,null,w.solids);}
@@ -42,7 +44,7 @@ export class SafetyVisit{
   }
   s.step(dt,{x:0,z:0},w.solids,VISIT.pace);
  }
- private heard=false;
+ private heard=false;private aside=false;
 }
 /** Sam, drawn. Only ever the finished 3D one: without the model nobody comes. */
 export class SafetyMan{

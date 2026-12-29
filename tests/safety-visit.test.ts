@@ -30,6 +30,11 @@ describe('the health and safety man pops in (rule 63)',()=>{
   for(let i=0;i<300;i++)j.step(DT,{drive:{throttle:1,steer:0,lift:0}});expect(p.z).toBeLessThan(-7);expect(j.s.bumps).toBeGreaterThan(0);
   j.guest=null;for(let i=0;i<300;i++)j.step(DT,{drive:{throttle:1,steer:0,lift:0}});expect(p.z).toBeGreaterThan(-6);
  });
+ it('steps out of the way of a forklift driven straight at Sam, then finishes the visit',()=>{
+  const j=new MatJob({...freshSave(),phase:'work'}),p=j.motion.pose,v=new SafetyVisit({x:-3,z:-4});p.x=-3;p.z=-13;p.heading=0;v.start({x:-3,z:-3.4});
+  for(let i=0;i<30*25;i++){j.step(DT,{drive:{throttle:v.stage!=='waiting'&&p.z<-3?.8:0,steer:0,lift:0}});v.update(DT,{solids:j.around('guest'),watch:p,tidy:true,dodge:j.dodge(v.walk)},false);j.guest=v.solid;}
+  expect(p.z).toBeGreaterThan(-3.5);expect(j.s.bumps).toBe(0);expect(['leaving','gone']).toContain(v.stage);
+ });
  const visit=(tidy:(v:SafetyVisit)=>boolean,solids:VisitWorld['solids']=[],heard=false)=>{const v=new SafetyVisit({x:0,z:-10});v.start({x:0,z:0});let t=0;for(;t<90&&v.stage!=='gone';t+=DT)v.update(DT,{solids,watch:{x:3,z:3},tidy:tidy(v)},heard&&v.stage==='telling'&&v.wait<3);return {v,t};};
  it('one fault while Sam is about is enough for a word, and one afterwards is not',()=>{expect(visit(()=>true).v.tidy).toBe(true);expect(visit(v=>!(v.stage==='coming'&&v.wait>2&&v.wait<2.2)).v.tidy).toBe(false);expect(visit(v=>v.stage!=='leaving').v.tidy).toBe(true);});
  it('never waits for ever: no voice, or no way through',()=>{expect(visit(()=>true).t).toBeLessThan(40);const wall=[[0,-8,2,.2],[0,-12,2,.2],[-2,-10,.2,2],[2,-10,.2,2]].map(([x,z,halfX,halfZ])=>({id:'wall',x,z,halfX,halfZ})),b=visit(()=>true,wall);expect(b.v.walk.z).toBeLessThan(-8);expect(b.t).toBeLessThan(60);});
