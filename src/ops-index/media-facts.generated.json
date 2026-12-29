@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on bd21d43f575010f671a5b276600aed620819dd5a",
+  "baseCommit": "working-tree based on 4f61fab905076750c05b826219e1838673658e58",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2314,7 +2314,7 @@
       "src/ui/audio-mapping.ts:817"
     ],
     "forklift.pickup": [
-      "src/barrier/pit-team-shift.ts:583",
+      "src/barrier/pit-team-shift.ts:584",
       "src/forklift/forklift-frenzy.ts:1476",
       "src/site-service/plant-drop-shift.ts:344",
       "src/ui/audio-mapping.ts:829"
@@ -3583,7 +3583,7 @@
       "src/ui/audio-mapping.ts:398"
     ],
     "machine.tyre_squeak": [
-      "src/barrier/pit-team-shift.ts:587",
+      "src/barrier/pit-team-shift.ts:588",
       "src/chairs/chair-clear-up-shift.ts:66",
       "src/forklift/forklift-frenzy.ts:1295",
       "src/site-service/car-park-shift.ts:130",
@@ -3594,7 +3594,7 @@
     "machine.forks_in": [
       "src/barrier/ped-direct-stock-scene.ts:111",
       "src/barrier/pit-team-shift.ts:163",
-      "src/barrier/pit-team-shift.ts:583",
+      "src/barrier/pit-team-shift.ts:584",
       "src/festival/field-to-festival.ts:233",
       "src/flooring/mat-shift.ts:33",
       "src/flooring/mat-shift.ts:62",
@@ -3616,7 +3616,7 @@
     "machine.forks_out": [
       "src/barrier/ped-direct-stock-scene.ts:107",
       "src/barrier/pit-team-shift.ts:163",
-      "src/barrier/pit-team-shift.ts:584",
+      "src/barrier/pit-team-shift.ts:585",
       "src/festival/field-to-festival.ts:268",
       "src/flooring/mat-shift.ts:62",
       "src/forklift/forklift-frenzy.ts:1517",
@@ -3854,7 +3854,7 @@
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_1": [
-      "src/barrier/pit-team-shift.ts:584",
+      "src/barrier/pit-team-shift.ts:585",
       "src/flooring/mat-shift.ts:33",
       "src/game/audio.ts:115",
       "src/plant/forklift-ticket.ts:68",
