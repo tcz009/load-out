@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 6972f17dda3060887a6e8b8a5174aef4aeedc62f",
+  "baseCommit": "working-tree based on 70d0965f75152e52523cadf6a8f211a168506f63",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3331,7 +3331,7 @@
     "machine.diesel_idle": [
       "src/barrier/barrier-shift.ts:703",
       "src/barrier/pit-team-shift.ts:162",
-      "src/barrier/steelshield-scene.ts:246",
+      "src/barrier/steelshield-scene.ts:253",
       "src/barrier/working-site-shift.ts:211",
       "src/forklift/forklift-frenzy.ts:1862",
       "src/forklift/forklift-frenzy.ts:1869",
@@ -3355,7 +3355,7 @@
     "machine.diesel_pull": [
       "src/barrier/ped-direct-stock-scene.ts:80",
       "src/barrier/pit-team-shift.ts:162",
-      "src/barrier/steelshield-scene.ts:246",
+      "src/barrier/steelshield-scene.ts:253",
       "src/barrier/working-site-shift.ts:211",
       "src/drone/drone-job.ts:38",
       "src/flooring/flooring-crew.ts:107",
@@ -3535,7 +3535,7 @@
     "machine.reverse_beep": [
       "src/barrier/ped-direct-stock-scene.ts:80",
       "src/barrier/pit-team-shift.ts:162",
-      "src/barrier/steelshield-scene.ts:248",
+      "src/barrier/steelshield-scene.ts:255",
       "src/barrier/working-site-shift.ts:217",
       "src/boom/roof-lamps-shift.ts:69",
       "src/forklift/forklift-frenzy.ts:1860",
@@ -3639,7 +3639,7 @@
     "machine.lift_stop": [
       "src/barrier/pit-team-shift.ts:162",
       "src/barrier/pit-team-shift.ts:314",
-      "src/barrier/steelshield-scene.ts:118",
+      "src/barrier/steelshield-scene.ts:120",
       "src/boom/roof-lamps-shift.ts:69",
       "src/boom/roof-lamps-shift.ts:122",
       "src/cable/cable-shift.ts:29",
@@ -3784,8 +3784,8 @@
       "src/barrier/pit-section-crew.ts:125",
       "src/barrier/pit-team-shift.ts:162",
       "src/barrier/pit-team-shift.ts:422",
-      "src/barrier/steelshield-scene.ts:118",
-      "src/barrier/steelshield-scene.ts:139",
+      "src/barrier/steelshield-scene.ts:120",
+      "src/barrier/steelshield-scene.ts:141",
       "src/chairs/chair-clear-up-shift.ts:65",
       "src/chairs/chair-clear-up-shift.ts:135",
       "src/site-service/plant-drop-shift.ts:85",
@@ -3819,8 +3819,8 @@
       "src/barrier/pit-section-crew.ts:135",
       "src/barrier/pit-team-shift.ts:162",
       "src/barrier/pit-team-shift.ts:419",
-      "src/barrier/steelshield-scene.ts:118",
-      "src/barrier/steelshield-scene.ts:138",
+      "src/barrier/steelshield-scene.ts:120",
+      "src/barrier/steelshield-scene.ts:140",
       "src/barrier/working-site-shift.ts:508",
       "src/barrier/working-site-shift.ts:525",
       "src/chairs/chair-clear-up-shift.ts:65",
@@ -3841,8 +3841,8 @@
       "src/barrier/pit-section-crew.ts:136",
       "src/barrier/pit-team-shift.ts:162",
       "src/barrier/pit-team-shift.ts:424",
-      "src/barrier/steelshield-scene.ts:118",
-      "src/barrier/steelshield-scene.ts:139",
+      "src/barrier/steelshield-scene.ts:120",
+      "src/barrier/steelshield-scene.ts:141",
       "src/chairs/chair-clear-up-shift.ts:65",
       "src/chairs/chair-clear-up-shift.ts:132",
       "src/refuse/refuse-job.ts:25",

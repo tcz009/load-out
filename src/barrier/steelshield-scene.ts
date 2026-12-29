@@ -24,6 +24,8 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),Q=Math.PI/2;
 const RATE=1.4,ON_FOOT=1.25,CREW_PACE=1.75;
 /** Clear of both machines while they work, by the front of the lorry. */
 const WAIT=[V(-5.1,0,-5.5),V(-4.1,0,-5.3)],REST=[V(-4.35,0,-.2),V(-4.35,0,1.35)],DOOR=V(-9.35,0,LORRY.z-1.15);
+/** Half the room a standing mate takes up. */
+const MATE=.2;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Clock={kind:'unload'|'load';t:number;full:boolean;/** the player has given the word */go:boolean;/** the site forklift is already back in its place */parked?:boolean};
 /** The SteelShield job as it really turns up: a lorry with its own crew, its own
@@ -142,8 +144,13 @@ export class SteelshieldScene{
  }
  private *walkTo(goals:readonly PersonPose[],skip?:string):Script{
   let waited=0;while(true){const dt=yield;waited+=dt;let done=true;const solids=this.solids(undefined,skip);
-   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.d.people.move(a.root,V(g.x,0,g.z),solids,dt*1.7);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
+   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.go(a,V(g.x,0,g.z),solids,dt*1.7);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
    if(done)return;if(waited>14){goals.forEach((g,i)=>this.crew.actors[i].root.position.set(g.x,0,g.z));return;}}
+ }
+ /** Everybody else on foot is as solid as the kit: nobody walks through a mate. */
+ private go(a:CrewActor,goal:T.Vector3,solids:readonly PedestrianSolid[],budget:number){
+  const mates=[...this.crew.actors,...this.driver.actors].flatMap((o,k)=>o===a||!o.root.visible?[]:[{id:'mate-'+k,x:o.root.position.x,z:o.root.position.z,halfX:MATE,halfZ:MATE}]);
+  return this.d.people.move(a.root,goal,[...solids,...mates],budget);
  }
  private before=new WeakMap<T.Object3D,T.Vector3>();
  /** Look where you are going, or, once there, at the work. */
@@ -187,16 +194,16 @@ export class SteelshieldScene{
   if(c?.kind==='unload'&&this.aboard&&c.t>ARRIVE+.6){this.aboard=false;this.crew.actors.forEach((a,i)=>{a.root.visible=true;a.root.position.set(DOOR.x,0,DOOR.z);this.d.people.move(a.root,DOOR.clone().add(V(0,0,i*.6)),[],0,true);a.root.rotation.y=Q;});}
   const solids=this.solids(),machines=!!c&&(c.kind==='load'||c.t<WORKED-.1);
   this.crew.actors.forEach((a,i)=>{
-   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.d.people.move(a.root,goal,solids,dt*(boarding||machines?2:1.6));this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
+   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.go(a,goal,solids,dt*(boarding||machines?2:1.6));this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
    if(boarding&&Math.hypot(a.root.position.x-DOOR.x,a.root.position.z-DOOR.z)<.35){a.root.visible=false;this.aboard=this.crew.actors.every(b=>!b.root.visible);}
   });
  }
  /** While the player drives: one sees them in, the other walks the line and looks over every bay. */
  private alongside(dt:number){
   const [a,b]=this.crew.actors,p=this.pose.tmf,solids=this.solids();this.gait.dt=dt;
-  if(a.root.visible){const there=this.d.people.move(a.root,SIGNAL,solids,dt*1.7),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
+  if(a.root.visible){const there=this.go(a,SIGNAL,solids,dt*1.7),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
    if(there&&far<11&&this.drive!.stage==='work'&&Math.abs(this.drive!.motion.pose.speed)>.08)a.pose(0,false,0,.85,1.3+.22*Math.sin(this.roll*4.2));else this.gait.pose(a);}
-  if(b.root.visible){const slot=this.d.job.slots[this.round%this.d.job.slots.length],n=slotYaw(slot),goal=V(slot.x+Math.sin(n)*1.05,0,slot.z+Math.cos(n)*1.05),there=this.d.people.move(b.root,goal,solids,dt*1.5);this.face(b,there?n+Math.PI:null,dt);
+  if(b.root.visible){const slot=this.d.job.slots[this.round%this.d.job.slots.length],n=slotYaw(slot),goal=V(slot.x+Math.sin(n)*1.05,0,slot.z+Math.cos(n)*1.05),there=this.go(b,goal,solids,dt*1.5);this.face(b,there?n+Math.PI:null,dt);
    if(!there){this.look=0;this.gait.pose(b);}else{this.look+=dt;const u=Math.sin(Math.PI*Math.min(1,this.look/2.2));this.gait.pose(b,u*.8,u*.5);if(this.look>2.4){this.look=0;this.round++;}}}
  }
  solids(s?:LogisticsState,skip?:string):PedestrianSolid[]{

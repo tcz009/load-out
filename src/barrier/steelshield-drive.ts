@@ -190,6 +190,8 @@ function steelPlan(kind:DriveKind,stage:DriveStage,s:StillagePose|null,m:Forklif
   if(west){
    // Tines out level first, then down to travel; the forks may still be in a stillage.
    if(p.fork>.75){steps.push(fork(p.fork-.05),drive([from,P(Math.max(-6.2,a.x),a.z)],true),fork(carry),drive([P(Math.max(-6.2,a.x),a.z),P(out,a.z)],true));}
+   // Tips already out of it: straight up to travel.
+   else if(a.x>-3.15)steps.push(fork(carry),drive([from,P(out,a.z)],true));
    else steps.push(fork(Math.max(.1,p.fork-.05)),drive([from,P(Math.max(-2.9,a.x),a.z)],true),fork(carry),drive([P(Math.max(-2.9,a.x),a.z),P(out,a.z)],true));return [P(out,a.z)];
   }
   // Never a spot in front of it: reversing towards one, it would back away for ever.
@@ -208,7 +210,7 @@ function steelPlan(kind:DriveKind,stage:DriveStage,s:StillagePose|null,m:Forklif
   const back=Math.max(-3.2,a.x);if(p.fork>.75)steps.push(fork(p.fork-.05),drive([from,P(-6.2,a.z)],true));steps.push(fork(carry));
   if(a.x<back-.1)steps.push(drive([P(Math.max(-6.2,a.x),a.z),P(back,a.z)],true));steps.push(drive([P(back,a.z),P(-7.2,a.z),P(-7.2,z),P(LORRY.x,z),P(LORRY.x,TAIL+3.6)]),fork(up),...down);return steps;
  }
- if(!s||t===null)return [fork(Math.max(.1,p.fork-.05)),drive([from,P(a.x+3.6,a.z)],true)];
+ if(!s||t===null){const back=drive([from,P(a.x+3.6,a.z)],true);/* up to travel the moment the tips are out of it */if(back.kind==='drive'&&p.fork<.75)back.forks={top:carry,from:Math.max(0,-3.15-a.x)};return [fork(Math.max(.1,p.fork-.05)),back];}
  if(m.carrying){
   if(kind==='unload'){const mid=Math.max(-6.4,a.x),end=GROUND_X+TMF_LOAD,on:AssistStep[]=Math.abs(mid-end)<.12?[]:[drive([P(mid,BAYS[t].z),P(end,BAYS[t].z)],mid<end,.8)];return [fork(over),...a.x<mid-.1?[drive([from,P(mid,BAYS[t].z)],true)]:[],fork(carry),...on,{kind:'drop'}];}
   return [fork(over),drive([from,P(-7.6,BAYS[t].z),P(LORRY.x+TMF_LOAD,BAYS[t].z)],false,.8),{kind:'drop'}];
