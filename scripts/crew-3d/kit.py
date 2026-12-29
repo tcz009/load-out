@@ -1,4 +1,4 @@
-"""Hard hat, headset, radio and loose curls, made here from plain shapes in the raw figure's own space. For build.py; pack.py puts them in the game file as one small mesh."""
+"""Hard hat, goggles, glasses, lanyard, headset, radio and loose curls, made here from plain shapes in the raw figure's own space. For build.py; pack.py puts them in the game file as one small mesh."""
 import bpy, bmesh, math, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -58,7 +58,32 @@ def hat(h):
     p.grid([ring(0, -.006), [shell(a, 0, -.008) for a in A]], dark, True, True); p.grid([[shell(a, u, -.008) for a in A] for u in (0, .4, .8)], dark, True, True) # dark inside
     # the side slots
     for s in (1, -1): p.box([s * (rx + .001), .01, .02], [.007, .022, .012], np.eye(3), white, .35)
+    if 'goggles' in h: # pushed up on the front of the hat, strap round the back
+        g = {**dict(wide=.95, at=.4, tall=.24, gap=.019, colour=[186, 196, 224]), **h['goggles']}; e = lambda v: math.copysign(abs(v) ** .62, v)
+        def rim(t): c, q = math.cos(t), math.sin(t); da = g['wide'] * e(c); return shell(-math.pi / 2 + da, g['at'] + g['tall'] * e(q) + (.13 * math.exp(-(da / .2) ** 2) if q < 0 else 0), g['gap'])
+        T = np.linspace(0, 2 * math.pi, 49); p.tube([rim(t) for t in T], .0068, g['colour'], 8, False); p.grid([[shell(-math.pi / 2 + (q := g['wide'] * e(math.cos(t))) * k, g['at'] + g['tall'] * e(math.sin(t)) * k + (.13 * math.exp(-(q / .2) ** 2) if math.sin(t) < 0 else 0), g['gap'] * j) for t in T] for k, j in ((1.0, .9), (1.07, .3))], g['colour'], False)
+        B = np.linspace(-math.pi / 2 + g['wide'], 1.5 * math.pi - g['wide'], 44); p.grid([[shell(a, g['at'] + d, o) for a in B] for d, o in ((-.1, .002), (-.09, .0075), (.09, .0075), (.1, .002))], [44, 46, 52], False, True)
+    if 'chevrons' in h: # two arrow marks on the front, facing his left
+        q = {**dict(at=.42, half=.028, thick=.019, step=.034, colour=[32, 84, 204]), **h['chevrons']}; m = lambda x, v: shell(-math.pi / 2 + x / rx, q['at'] + v / (rz * 1.35), .0115)
+        for i in (0, 1):
+            x0 = -.0445 + i * q['step']
+            for s in (1, -1): p.grid([[m(x0 + .026 * t + w, s * q['half'] * (1 - t)) for t in np.linspace(0, 1, 5)] for w in (0, q['thick'])], q['colour'], False, s < 0)
     R, at = hat_space(h); p.v = [tuple(R @ np.array(q) + at) for q in p.v]; return p
+
+def glasses(c, outside):
+    """Round wire frames: a ring round each eye, a bridge over the nose and an arm back to each ear."""
+    p = Piece(); wire = c.get('colour', [74, 70, 68]); y, r, t = c['y'], c['r'], c.get('wire', .0026); T = np.linspace(0, 2 * math.pi, 37); ends = []
+    for x, z in c['eyes']:
+        s = 1 if x > 0 else -1; turn = c.get('turn', .16) * s; p.tube([np.array([x + r * math.cos(a) * math.cos(turn), y + r * math.cos(a) * math.sin(turn), z + r * math.sin(a)]) for a in T], t, wire, 8, False); ends.append((x, z, s))
+        side = np.array([x + s * r * math.cos(turn), y + r * abs(math.sin(turn)), z + .006]); ear = np.array([s * c['ear'][0], c['ear'][1], c['ear'][2]])
+        p.tube([side] + [outside(side * (1 - k) + ear * k, .004) for k in np.linspace(.12, 1, 9)], t * .95, wire, 6)
+    (xa, za, _), (xb, zb, _) = sorted(ends); a, b = np.array([xa + r * .97, y, za + .008]), np.array([xb - r * .97, y, zb + .008]); p.tube([a * (1 - k) + b * k + np.array([0, -.008, .009]) * math.sin(math.pi * k) for k in np.linspace(0, 1, 9)], t * 1.1, wire, 8); return p
+
+def lanyard(c, front):
+    """Flat cord from under the lapels to a clip, and a blank card in a clear holder."""
+    p = Piece(); x, top = c['from']; join = c['join']; cx, cz = c['card']; hw, hh = c['half']; cord = c.get('colour', [44, 70, 150]); lay = lambda x, z, g: np.array([x, front(x, z) - g, z])
+    for s in (1, -1): p.tube([lay(s * x * (1 - k) + cx * k, top * (1 - k) + join * k, .0045) for k in np.linspace(0, 1, 11)], .0036, cord, 6)
+    y = min(front(cx + a, cz + b) for a in (-hw, 0, hw) for b in (-hh, 0, hh)) - .007; p.box([cx, min(y, front(cx, join) - .005), (join + cz + hh) / 2], [.0055, .004, (join - cz - hh) / 2 + .004], np.eye(3), [150, 152, 158]); p.box([cx, y, cz], [hw, .0035, hh], np.eye(3), [206, 212, 218], .4); p.box([cx, y - .0025, cz - .004], [hw * .88, .0025, hh * .78], np.eye(3), [246, 246, 244], .3); return p
 
 def headset(c, outside):
     p = Piece(); black, grey = [38, 38, 41], [92, 94, 100]; X, Y, Zc = c['cup']; r = c.get('size', .033)
@@ -108,6 +133,8 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
     front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0].y
     one = lambda bone: np.eye(len(G))[G.index(bone)]; like = lambda q: W[kd.find(q)[1]]; made = []
     if 'hat' in C: p = hat(C['hat']); p.v = [tuple(grow(q)) for q in p.v]; made.append(('hat', p, one('head')))
+    if 'glasses' in C: made.append(('glasses', glasses(C['glasses'], outside), one('head')))
+    if 'lanyard' in C: x, z = C['lanyard']['card']; made.append(('lanyard', lanyard(C['lanyard'], front), lambda V: W[[kd.find((v[0] * .3, front(v[0] * .3, v[2]), v[2]))[1] for v in V]]))
     if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
     if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
