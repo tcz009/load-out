@@ -51,6 +51,11 @@ export const CONSOLE={x:-6.2,z:30.6} as const;
 export const FEED_X=8.1,FEED_Z={eye:-3.3,far:28.9} as const;
 /** Premade lighting dollies, either side of the Eye on both banks. GUESS: three a side, even spacing. */
 const DOLLY_X=[8.7,12,15.3];
+/** The long light rig from Tommy's site photo: one truss on a wheeled frame, five
+ * big moving lights in a row, the river railing behind and fence round the front.
+ * It is already up when the shift starts, so nobody has to move it. GUESS: which
+ * stretch of the bank. It stands clear of every crew lane, run and van. */
+export const RIG={x:-3.6,z:22.35,length:4.5,lights:5,fence:{front:24.35,panels:2}} as const;
 /** The order numbers come off each van, mixed so the number on the kit has to be read. */
 const MIX3=[2,0,1],MIX5=[2,0,4,1,3];
 const two=(n:number)=>String(n).padStart(2,'0');

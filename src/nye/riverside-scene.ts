@@ -12,9 +12,9 @@ import {CrewVerbs,V,all,lerp,spin,tween,wait,type Actor,type Script} from '../si
 import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {NyeFinale,eyeShowColour} from './nye-finale';
-import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,headset,kitArt,lightBeams,matArt,vanRamp} from './riverside-art';
+import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,headset,kitArt,lightBeams,lightRig,matArt,vanRamp} from './riverside-art';
 import {RiversideMoves,Track,Turnstile,deckOf,groundAt} from './riverside-moves';
-import {ALL_TASKS,CLEAR,CONSOLE,FEED_X,FEED_Z,FENCE,GROUND,LANES,RAMP,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,inward,riverYaw,stageTasks,vanFor,vanSlot,type Bank,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
+import {ALL_TASKS,CLEAR,CONSOLE,FEED_X,FEED_Z,FENCE,GROUND,LANES,RAMP,RIG,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,inward,riverYaw,stageTasks,vanFor,vanSlot,type Bank,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
 import {isOut,openTasks,stageOf,type RiversideState} from './riverside-state';
 /** The riverside in 3D. The saved job decides where kit belongs; this moves it
  * there in somebody's hands, and frames whatever the player is working on. */
@@ -39,7 +39,7 @@ export class RiversideScene{
  private readonly queue:{task:Task;out:boolean}[]=[];private readonly working=new Map<string,T.Object3D>();private readonly gates=new Map<string,Turnstile>();
  private readonly loose=new Map<string,Loose>();private readonly cables=new Map<string,Cable>();private readonly fences=new Map<string,FenceRun>();
  private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
- private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
+ private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
  private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
  private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
@@ -55,7 +55,7 @@ export class RiversideScene{
   this.world.background=new T.Color(0x060a16);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
   this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
-  this.buildGround();
+  this.buildGround();this.rig.root.position.set(RIG.x,0,RIG.z);this.world.add(this.rig.root);
   this.plates=new NumberPlates([...TASKS.flame.map(t=>t.label),...TASKS.dolly.map(t=>t.label)].filter((x,i,a)=>a.indexOf(x)===i));
   for(const t of [...TASKS.dolly,...TASKS.flame]){const root=art[t.kit as 'dolly'|'flame'].clone(true),h=HANDLES[t.kit as 'dolly'|'flame'],size=t.kit==='dolly'?.3:.2;
    const back=this.plates.plate(t.label,size);back.rotation.y=PI;back.position.set(0,t.kit==='dolly'?.72:.74,-h.back-.03);const nose=this.plates.plate(t.label,size);nose.position.set(0,t.kit==='dolly'?.33:.34,t.kit==='dolly'?.47:.205);root.add(back,nose);this.loose.set(t.id,{root});this.world.add(root);}
@@ -94,6 +94,9 @@ export class RiversideScene{
    }
    TASKS.fence.filter(t=>t.bank===bank).forEach(t=>{const side=Math.sign(t.x),panels=Array.from({length:FENCE.mine},()=>{const p=panel.clone(true);shade(p);this.world.add(p);return p;}),clips=Array.from({length:FENCE.mine},(_,i)=>{const c=box(this.world,clip,.17,.07,.09,side*(FENCE.gate/2+FENCE.pitch*(i+1)),1.42,z+n*.03,.012);return c;});this.fences.set(t.id,{panels,clips,side,n,z});});
   }
+  // Public side of the light rig: panels along the front, one down each end to the railing.
+  const {front,panels}=RIG.fence,side=GROUND.far.edge+.35,deep=front-side;for(let i=0;i<panels;i++)put(fixed,RIG.x+(i-(panels-1)/2)*FENCE.pitch,front,0,1,.075);
+  for(let i=0;i<=panels;i++)put(feet,RIG.x+(i-panels/2)*FENCE.pitch,front,PI/2);for(const s of [-1,1]){const x=RIG.x+s*panels/2*FENCE.pitch;put(fixed,x,side+deep/2,PI/2,deep/FENCE.pitch,.075);put(feet,x,side+.12,0);}
   for(const [art,list] of [[panel,fixed],[foot,feet]] as const)for(const m of art.children as T.Mesh[]){const i=new T.InstancedMesh(m.geometry,m.material as T.Material,list.length);list.forEach((x,k)=>i.setMatrixAt(k,x));i.castShadow=art===panel;i.receiveShadow=true;i.computeBoundingSphere();this.world.add(i);}
  }
  private buildCables(){
@@ -293,7 +296,7 @@ export class RiversideScene{
  }
  private draw(dt:number){
   const s=this.state,i=STAGES.findIndex(x=>x.id===s.stage),powered=i>STAGES.findIndex(x=>x.id==='power')&&i<STAGES.findIndex(x=>x.id==='cable-in'),show=s.stage==='midnight'||s.stage==='show',high=s.stage==='show'||s.stage==='midnight'&&s.cue>0;
-  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));this.beams.set(this.bright,this.reduced?1.2:this.time,(p,c)=>{if(show)eyeShowColour(this.time,p,c);else c.setHex(0xcfe0ff);},()=>true);
+  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));const tint=(p:number,c:T.Color)=>{if(show)eyeShowColour(this.time,p,c);else c.setHex(0xcfe0ff);},beat=this.reduced?1.2:this.time;this.beams.set(this.bright,beat,tint,()=>true);this.rig.set(this.bright,beat,tint);
   this.sun.intensity=lerp(this.sun.intensity,show?.45:2.5,Math.min(1,dt*2));this.fill.intensity=lerp(this.fill.intensity,show?.7:1.75,Math.min(1,dt*2));
   this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(high)eyeShowColour(this.time,k/32,col);else col.setHex(0x55749a);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
   let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
