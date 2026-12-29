@@ -18,7 +18,7 @@ const BAR=['next','whole','speed'].map(k=>'.crew-bar [data-pt=crew-'+k+']:visibl
 /** In the page: how long the button stayed dead after the crew let go. */
 const watch=(s:Locator)=>s.evaluate(root=>{const w=window as unknown as {__lag:number|null},r=root as HTMLElement;w.__lag=null;let seen=false,at=0;const look=()=>{if(r.dataset.turn!=='you')seen=true;else if(seen){at||=performance.now();const b=r.querySelector<HTMLButtonElement>('[data-pt=crew-next]');if(b&&!b.disabled){w.__lag=performance.now()-at;return;}}requestAnimationFrame(look);};look();});
 /** Every phone the row has to fit, biggest and smallest, both ways up. */
-const PHONES=[[390,844],[844,390],[320,568],[568,320]] as const;
+const PHONES=[[390,844],[844,390],[320,568],[667,375],[568,320]] as const;
 /** At every size, with the sound panel shut and then open. Open, the row may step out, but nothing may lie on the levers. */
 const phones=async(page:Page,s:Locator,shot:(name:string)=>Promise<unknown>)=>{
  for(const [w,h] of PHONES){await clear(page,s,w,h);await shot(w+'x'+h);
