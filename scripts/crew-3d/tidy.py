@@ -28,6 +28,13 @@ def tidy(hi, C, mz, log):
     if T.get('mirror'): # hair hanging over their right eye: the whole job is done on the mirror image, where it is the left ("fringe" is written that way round too)
         turn = lambda: hi.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); T = {**T, 'mirror': False}; flip = lambda e: {**e, 'at': [-e['at'][0], e['at'][1]]}
         T['iron'] = [{**g, 'from': [-g['to'][0], *g['from'][1:]], 'to': [-g['from'][0], *g['to'][1:]]} for g in T.get('iron', [])]; turn(); tidy(hi, {**C, 'tidy': T, 'eyes': [flip(e) for e in C['eyes']], 'mouth': {**C['mouth'], 'from': -C['mouth']['to'], 'to': -C['mouth']['from']}}, lambda x: mz(-x), log); turn(); return
+    for g in T.get('fine', []): # "from", "to", "edge": a raw model keeps few points where it is flat, and lips cannot open or a lid lie clean with so few: split until no edge is longer
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free(); me.update() # joined up first, or the two sides of a seam split apart
+        for _ in range(8):
+            bm = bmesh.new(); bm.from_mesh(me); long_ = [e for e in bm.edges if e.calc_length() > g['edge'] and all(a <= c <= b for a, c, b in zip(g['from'], (e.verts[0].co + e.verts[1].co) / 2, g['to']))]
+            if not long_: bm.free(); break
+            bmesh.ops.subdivide_edges(bm, edges=long_, cuts=1); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='SHORT_EDGE', ngon_method='BEAUTY'); bm.to_mesh(me); bm.free(); me.update()
+        log('fine', len(me.vertices), 'points')
     if T.get('eyes', True): # the raw points are too far apart for a crisp lid edge
         near = lambda c: c.y < -.03 and min(((c.x - e['at'][0]) / e['half'][0]) ** 2 + ((c.z - e['at'][1]) / e['half'][1]) ** 2 for e in C['eyes']) < 1.8 ** 2
         bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if near((e.verts[0].co + e.verts[1].co) / 2)], cuts=2, use_grid_fill=True); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3]); bm.to_mesh(me); bm.free(); me.update()
@@ -48,13 +55,15 @@ def tidy(hi, C, mz, log):
         lo, up = np.array(g['from']), np.array(g['to']); w = np.prod(ss(0, g.get('edge', .012), np.minimum(q - lo, up - q)), axis=1); near = hair.copy() * (not g.get('all')) # "all": hair as well, to take the ragged edge off moulded brows
         for _ in range(g.get('off', 5)): b = near.copy(); np.maximum.at(b, E[:, 0], near[E[:, 1]]); np.maximum.at(b, E[:, 1], near[E[:, 0]]); near = b
         keep = 1 - near; keep = even(np.stack([keep] * 3, 1), E, np.ones(len(q)), 6)[:, 0]; line = np.array([mz(x) for x in q[:, 0]]); half = (C['mouth']['to'] - C['mouth']['from']) / 2
-        w = w * np.clip(keep, 0, 1) * (1 - (1 - ss(.003, .011, np.abs(q[:, 2] - line))) * (np.abs(q[:, 0]) < half + .012)); nx, nz, nr = T.get('nostril', [0, .665, .03]); w = w * ss(.5, 1.1, np.hypot(q[:, 0] / nr, (q[:, 2] - nz) / (nr * .45)))
+        w = w * np.clip(keep, 0, 1) * (1 - (1 - ss(.003, .011, np.abs(q[:, 2] - line))) * (np.abs(q[:, 0]) < half + .012) * (not g.get('lips'))); nx, nz, nr = T.get('nostril', [0, .665, .03]); w = w * ss(.5, 1.1, np.hypot(q[:, 0] / nr, (q[:, 2] - nz) / (nr * .45)))
         q0 = q; q = even(q, E, w, g['times'], .6); log('ironed', int((w > .3).sum()), 'points, most it moved', round(float(np.linalg.norm(q - q0, axis=1).max() * 1000), 1), 'mm')
+    if 'groove' in T: # a lip line that came back as a torn ledge is ironed flat ("lips" in its iron box) and pressed in again: how deep, how wide
+        line = np.array([mz(x) for x in q[:, 0]]); half = (C['mouth']['to'] - C['mouth']['from']) / 2; q[:, 1] += T['groove'][0] * np.exp(-((q[:, 2] - line) / T['groove'][1]) ** 2) * (1 - ss(half * .8, half * 1.08, np.abs(q[:, 0] - (C['mouth']['to'] + C['mouth']['from']) / 2))) * (q[:, 1] < -.05)
     f = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', f); st = np.concatenate([[0], np.cumsum(tot)]); F = [back[f[a:b]].tolist() for a, b in zip(st[:-1], st[1:])]
     tree = BVHTree.FromPolygons(q.tolist(), F); R = T.get('rim', 1.5)
     for e in C['eyes'] if T.get('eyes', True) else []:
         (cx, cz), (hx, hz) = e['at'], e['half']; s = .002; n = int(max(hx, hz) * 1.9 / s); gx, gz = np.meshgrid(cx + np.arange(-n, n + 1) * s, cz + np.arange(-n, n + 1) * s); d = np.hypot((gx - cx) / hx, (gz - cz) / hz)
-        hit = [tree.ray_cast(Vector((a, -1, b)), Vector((0, 1, 0)))[0] for a, b in zip(gx.ravel(), gz.ravel())]; y = np.array([h.y if h else 0 for h in hit]).reshape(gx.shape); hole = d < R
+        hit = [tree.ray_cast(Vector((a, -1, b)), Vector((0, 1, 0)))[0] for a, b in zip(gx.ravel(), gz.ravel())]; y = np.array([h.y if h else 0 for h in hit]).reshape(gx.shape); hole = (d < R) & (d > T.get('ownBall', -1)) # "ownBall": a raw eyeball that is already round is kept; only the ring round it is made new
         if 'fringe' in C: # hair hanging in front is what stands proud of the skin on the other, open side of the face; there the skin's depth is taken from that side
             off = sum(e_['at'][0] for e_ in C['eyes']); side = -C['fringe']['right'][0][1] + .004; other = np.array([(tree.ray_cast(Vector((np.clip(off - a, side, -side), -1, b)), Vector((0, 1, 0)))[0] or Vector((0, 0, 0))).y for a, b in zip(gx.ravel(), gz.ravel())]).reshape(gx.shape)
             if cx > 0: y = np.where(fringe(C, gx + .003, gz) & (y < other - .004), other, y)

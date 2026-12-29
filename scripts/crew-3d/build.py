@@ -73,6 +73,14 @@ for k, b in enumerate(shaders):
     im = picture('Base Color', b); W_, H_ = im.size; px = np.empty(W_ * H_ * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(H_, W_, 4)[..., :3]; on = lm_ == k; q = uv[on]
     vc[li[on]] = px[np.clip((q[:, 1] * H_).astype(int), 0, H_ - 1), np.clip((q[:, 0] * W_).astype(int), 0, W_ - 1)]; del px
 SOLE = P[:, 2].min(); SCALE = C['height'] / (P[:, 2].max() - SOLE)
+wears = lambda c: False
+if 'beardOver' in C: # a big beard over a high collar: between "from" and "to" no level line parts head from clothes, so the raw paint does. Hair is grey and neither black nor bright, skin is skin, the rest is cloth
+    from mathutils.kdtree import KDTree
+    q_ = C['beardOver']; win = np.nonzero((P[:, 2] > q_['from'] - .03) & (P[:, 2] < q_['to'] + .03) & (np.abs(P[:, 0]) < .4))[0]; c_ = vc[win]; top_, low_c = c_.max(1), c_.min(1); hair_ = (top_ - low_c < q_.get('grey', .13)) & (top_ > .24) & (top_ < .64); flesh_ = (c_[:, 0] > .5) & (c_[:, 0] > c_[:, 2] * 1.15) & (c_[:, 2] > c_[:, 0] * .46) & (c_[:, 2] > .3)
+    hair_ |= (P[win, 2] > q_.get('face', [.5, -.03])[0]) & (P[win, 1] < q_.get('face', [.5, -.03])[1]) # red lips are no shirt
+    cl = (~(hair_ | flesh_) | (np.abs(P[win, 0]) > q_.get('wide', .19)) | ((P[win, 1] > .12) & (P[win, 2] < q_.get('nape', .55)))).astype(float); to_ = np.full(n, -1); to_[win] = np.arange(len(win)); e_ = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e_); e_ = to_[e_.reshape(-1, 2)]; e_ = e_[(e_ >= 0).all(1)]; deg_ = np.bincount(e_.ravel(), minlength=len(win)) + 1
+    for _ in range(q_.get('even', 24)): cl = (cl + np.bincount(e_[:, 0], cl[e_[:, 1]], len(win)) + np.bincount(e_[:, 1], cl[e_[:, 0]], len(win))) / deg_
+    kc = KDTree(len(win)); [kc.insert(P[i], k) for k, i in enumerate(win)]; kc.balance(); wears = lambda c: bool(q_['from'] < c[2] < q_['to'] and cl[kc.find(c)[1]] > .5); log('cloth among', len(win), 'points', int((cl > .5).sum()))
 
 low = hi.copy(); low.data = hi.data.copy(); scene.collection.objects.link(low); low.name = NAME
 bm = bmesh.new(); bm.from_mesh(low.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
@@ -160,23 +168,25 @@ bun = lambda c: FACE['bun'] is not None and abs(c.x) < .3 and c.y > FACE['bun'][
 def region(c):
     if abs(c.x) > J['hand'].x - .012 and c.z > C.get('handsFloor', -9) and (ARMS_OUT or c.z < J['hand'].z + .03): return 'hands'
     if c.z < C['headFrom'] - .02 and not bun(c): return 'body'
+    if wears(c): return 'body'
     if 'capped' in C['triangles'] and c.z > C['hat' if 'hat' in C else 'helmet']['at'][2] + .012: return 'capped' # under the hat nobody sees it
+    if 'mouth' in C['triangles'] and abs(c.x) < C['mouth']['to'] + .02 and abs(c.z - mz(c.x)) < .022 and c.y < -.06: return 'mouth' # lips that lie flat would lose the detail they open with
     if 'jaw' in C['triangles'] and c.z < .675 and -.12 < c.y < .05 and abs(c.x) < .135: return 'jaw'
     e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
 bm.to_mesh(low.data); bm.free(); low.data.update()
 scene.view_layers[0].objects.active = low; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True)
-for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw') if k in C['triangles']):
+for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth') if k in C['triangles']):
     bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(low.data); have = 0
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)
     for f in bm.faces: f.select = region(f.calc_center_median()) == part; have += f.select
     bm.select_flush_mode(); bmesh.update_edit_mesh(low.data)
     bpy.ops.mesh.decimate(ratio=min(1, C['triangles'][part] / have)); bpy.ops.object.mode_set(mode='OBJECT'); log(part, have, '->', len(low.data.polygons))
-bm = bmesh.new(); bm.from_mesh(low.data); bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges); bmesh.ops.triangulate(bm, faces=bm.faces)
+bm = bmesh.new(); bm.from_mesh(low.data); log('shortest edge', min(e.calc_length() for e in bm.edges), 'thin faces', sum(f.calc_area() < 1e-8 for f in bm.faces)); bmesh.ops.dissolve_degenerate(bm, dist=C.get('sliver', 1e-5), edges=bm.edges); bmesh.ops.triangulate(bm, faces=bm.faces)
 bm.to_mesh(low.data); bm.free()
 low.data.materials.clear(); mats = {}
 for k in ('Body', 'Head'):
     m = bpy.data.materials.new(f'{NAME}_{k}'); m.use_nodes = True; low.data.materials.append(m); mats[k] = m
-for f in low.data.polygons: f.material_index = int(f.center.z > C['headFrom'] or bun(f.center)); f.use_smooth = True
+for f in low.data.polygons: f.material_index = int((f.center.z > C['headFrom'] and not wears(f.center)) or bun(f.center)); f.use_smooth = True
 if 'collar' in C: # bare neck goes on the head's picture right down to the collar, so the two pictures meet at the edge of the cloth and never across skin
     from mathutils.kdtree import KDTree
     q = C['collar']; hp_ = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get('co', hp_); hp_ = hp_.reshape(-1, 3); near = np.nonzero((np.abs(hp_[:, 0]) < q['x'] + .02) & (hp_[:, 2] > q['z'] - .02) & (hp_[:, 2] < C['headFrom'] + .02))[0]; kn = KDTree(len(near)); [kn.insert(hp_[i], int(i)) for i in near]; kn.balance()
@@ -237,6 +247,26 @@ for k in (0, 1):
     for f in bm.faces: f.select_set(f.material_index == k)
     bmesh.update_edit_mesh(low.data); bpy.ops.mesh.hide(unselected=True)
     bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.002); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
+    if 'sliver' in C: # a patch of next to no size on the body is blown up to fill the picture by that: brought back to what its size asks for
+        bm = bmesh.from_edit_mesh(low.data); ul = bm.loops.layers.uv.active; sets = {}
+        seen = set(); at_uv = lambda f: {tuple(round(c, 6) for c in l[ul].uv) for l in f.loops}
+        for f in bm.faces: # pieces as they really lie on the picture, not as they were asked for
+            if f.material_index != k or f in seen: continue
+            seen.add(f); st, pile = [f], [f]
+            while st:
+                h = st.pop(); mine = at_uv(h)
+                for e in h.edges:
+                    for g in e.link_faces:
+                        if g not in seen and g.material_index == k and len(mine & at_uv(g)) > 1: seen.add(g); st.append(g); pile.append(g)
+            sets[f.index] = pile
+        big = {o: (sum(f.calc_area() for f in fs), sum(abs((f.loops[1][ul].uv - f.loops[0][ul].uv).cross(f.loops[2][ul].uv - f.loops[0][ul].uv)) / 2 for f in fs)) for o, fs in sets.items()}; usual = float(np.median([b / max(a, 1e-12) for a, b in big.values()]))
+        for o, fs in sets.items():
+            a, b = big[o]
+            if b > usual * a * 3:
+                mid_uv = sum((l[ul].uv for f in fs for l in f.loops), fs[0].loops[0][ul].uv * 0) / (3 * len(fs)); q = math.sqrt(max(usual * a, 1e-12) / b); log('patch', o, 'of', len(fs), 'faces brought down to', round(q, 5))
+                for f in fs:
+                    for l in f.loops: l[ul].uv = mid_uv + (l[ul].uv - mid_uv) * q
+        bmesh.update_edit_mesh(low.data)
     if k: # the face gets more of the picture than its size asks for
         bm = bmesh.from_edit_mesh(low.data); ul = bm.loops.layers.uv.active
         for f in bm.faces:
@@ -368,6 +398,17 @@ if 'greyHair' in C: # grey brows and moustache are told from skin by how little 
             t_ = np.clip(((x_ - ax) * (bx - ax) + (z_ - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); far_ = np.minimum(far_, np.hypot(x_ - ax - t_ * (bx - ax), z_ - az - t_ * (bz - az))); in_ ^= ((az > z_) != (bz > z_)) & (x_ < (bx - ax) * (z_ - az) / (bz - az + 1e-12) + ax)
         g_[near_] = ss(-.0005, .0005, np.where(in_, far_, -far_))
     lm = raw_ @ np.array([.2126, .7152, .0722]); k_ = np.clip(lm / np.median(lm[g_ > .8]), *q.get('range', (.35, 1.7)))[..., None] ** q.get('keep', .9); col[:] = col * (1 - g_[..., None]) + lin(q['to']) * k_ * g_[..., None]; log('grey hair', int((g_ > .5).sum()))
+if 'beard' in C: # one head of grey-brown hair in the drawing's colours: "cap" [y, height] is the edge of the hat, above it nothing is hair; "brow" boxes get "brow" colour; "streak" is the grey that runs through the beard, most in the middle of the chin; brushed strands run down and out
+    q = C['beard']; raw_ = as_was['Head']; luma = np.array([.2126, .7152, .0722]); real = np.abs(at).sum(-1) > 1e-6; ratio = raw_[..., 0] / np.maximum(raw_[..., 2], 1e-4); g_ = (1 - ss(q['red'][0], q['red'][1], ratio)) * real
+    for e in C['eyes']: g_ = g_ * ((np.hypot((X - e['at'][0]) / (e['half'][0] * 1.3), (Z - e['at'][1]) / (e['half'][1] * 1.4)) > 1) | (Y > -.03))
+    for f_ in (np.maximum, np.maximum, np.minimum, np.minimum): g_ = f_(f_(g_, f_(np.roll(g_, 2, 0), np.roll(g_, -2, 0))), f_(np.roll(g_, 2, 1), np.roll(g_, -2, 1)))
+    for _ in range(3): # ragged edges run smooth
+        for _ in range(4): g_ = (g_ * 2 + np.roll(g_, 1, 0) + np.roll(g_, -1, 0) + np.roll(g_, 1, 1) + np.roll(g_, -1, 1)) / 6
+        g_ = ss(.25, .75, g_)
+    g_ = g_ * real; brow_ = np.any([(np.abs(X) > b_[0][0]) & (np.abs(X) < b_[1][0]) & (Z > b_[0][1]) & (Z < b_[1][1]) & (Y < q['browFront']) for b_ in q['brow']], axis=0); under = (Z < np.interp(Y, *zip(*q['cap']))) | brow_; hat_ = g_ * ~under; g_ = g_ * under; dark_l = (raw_ @ luma)[..., None]; mid_l = np.median(dark_l[(g_ > .8) & ~brow_]); light_ = np.clip(dark_l / mid_l, .5, 1.5) ** q.get('keep', .7)
+    turn = np.arctan2(X, -(Y - .06)) * 60 + (Z - .6) * np.sign(X) * 14; fold = lambda f, w, k: np.sin(turn * f + 2.6 * np.sin(Z * w + turn * .37) + k); strand_ = .34 * fold(1.3, 29, 0) + .3 * fold(2.9, 47, 2) + .2 * fold(6.1, 71, 4) + .16 * fold(11.3, 53, 1); grey_ = np.exp(-(X / q['wide']) ** 2) * ss(q['from'], q['from'] - q.get('fade', .09), Z) * (Y < 0); grey_ = np.clip(q['much'] * grey_ * (.6 + .55 * strand_), 0, 1)[..., None]
+    paint_ = (lin(q['to']) * (1 - grey_) + lin(q['streak']) * grey_) * (1 + q['strands'] * strand_[..., None]) * light_; bl = np.clip(dark_l / np.median(dark_l[(g_ > .8) & brow_]), .7, 1.3) ** .5; paint_ = np.where(brow_[..., None], lin(q['browTo']) * bl * (1 + .06 * strand_[..., None]), paint_)
+    col[:] = col * (1 - g_[..., None]) + np.clip(paint_, 0, 1) * g_[..., None]; rgh[:] = rgh * (1 - g_[..., None]) + .62 * g_[..., None]; nor[:] = nor * (1 - g_[..., None]) + plain * g_[..., None]; hl_ = np.clip(dark_l / np.median(dark_l[hat_ > .8]), .5, 1.6); w = (hat_ * (Z > q['hatFrom']))[..., None]; col[:] = col * (1 - w) + lin(q['hat']) * hl_ * w; rgh[:] = rgh * (1 - w) + .9 * w; C['greyHair'] = {}; g_ = np.maximum(g_, hat_); log('beard, brows and hair', int((g_ > .5).sum()), 'hat', int((hat_ > .5).sum()))
 was_AO = maps['Head', 'AO'][..., 0].copy()
 if 'clean' in C: # the face's skin smoothed over: each spot takes the average of clean skin round it, seen from the front, and the bumps that read as dirt go flat. Eyes and lips are painted on afterwards, brows are pieces of their own (browPiece)
     q = C['clean']; cell = .002; gw, gh = 180, 200; ix = np.clip(((X + .18) / cell).astype(int), 0, gw - 1); iz = np.clip(((Z - .5) / cell).astype(int), 0, gh - 1); lum = col @ np.array([.2126, .7152, .0722]); zone = facing & (Z > q.get('from', .5)) & (Z < .9) & (np.abs(X) < .18); usual = np.median(lum[zone & (Z < .75) & (np.abs(X) < .09)])
@@ -566,6 +607,9 @@ central = np.abs(x) < .14
 n0 = C.get('neckFrom', .45); nk = (z > n0 - .01) & central & neckish; t = ss(.545 + dz, .62 + dz, z + (.035 * ss(0, -.07, y) if 'headFrom3d' in C else np.where(y < -.03, .035, 0))); give(nk * 1., {'chest': (1 - ss(n0, n0 + .05, z)), 'neck': ss(n0, n0 + .05, z) * (1 - t), 'head': t}); give(((z > .60 + dz) & (np.abs(x) < .3)) * 1., {'head': 1})
 if FACE['bun']: give(((np.abs(x) < .3) & (y > FACE['bun'][0]) & (z > FACE['bun'][1])) * 1., {'head': 1})
 if 'hairHangs' in C: give(((b_ > r_ * 1.08) & (z > C['hairHangs']) & (np.abs(x) < .3)) * 1., {'head': 1}) # hair below the chin still goes with the head
+worn = np.array([wears(p) for p in P]) if 'beardOver' in C else np.zeros(nv, bool)
+if 'beardOver' in C: # the beard goes with the head all the way down, and the collar under it stays with the chest
+    q_ = C['beardOver']; give((~worn & (z > q_['beard']) & (np.abs(x) < .24)) * 1., {'head': 1}); up_ = worn & (np.abs(x) < q_.get('wide', .19)); hd_ = [gi['head'], gi['neck']]; W[up_, gi['chest']] += W[np.ix_(up_, hd_)].sum(1); W[np.ix_(up_, hd_)] = 0
 if C.get('hood'): give(((b_ > r_ * 1.08) & (z > .40) & (z < .60) & (np.abs(x) < .13)) * 1., {'chest': 1}) # the hood lies on his back
 # vest and hoodie hem hang from the waist, not from a leg
 body = (z > C['hem']) & (np.abs(x) < C.get('bodyWide', .2)) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
@@ -634,7 +678,7 @@ lo_ = [gi.get('head')]
 KEYS = ('blink', 'blinkArc', 'smile', 'jawOpen', 'mouthNarrow', 'browUp', 'browDown', 'eyeWide'); D = {k: np.zeros((nv, 3)) for k in KEYS}; rimset = set(loop); ends = [np.array(front(C['mouth']['from'], mz(C['mouth']['from']))), np.array(front(C['mouth']['to'], mz(C['mouth']['to'])))]
 grin = lambda p: sum(np.array([s * .009, .004, .010]) * gau(p, c, (.028, .05, .02)) + np.array([s * .001, -.0035, .0055]) * gau(p, (CHEEK[2] + s * CHEEK[0], c[1] + .005, CHEEK[1]), (.024, .05, .02)) for c, s in zip(ends, (-1, 1)))
 purse = lambda p: sum(np.array([-s * .018, -.007, 0]) * gau(p, c, (.028, .05, .02)) for c, s in zip(ends, (-1, 1))) + np.array([0, -.009, 0]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .016))
-for i in np.nonzero((z > CHIN - .035) & (y < .02) & (W[:, gi['head']] > .02))[0]:
+for i in np.nonzero((z > CHIN - .035) & (y < .02) & (W[:, gi['head']] > .02) & ~worn)[0]:
     p = P[i]; low_ = lower[i] if i in lower else p[2] < line(p[0]); h = 1.
     D['jawOpen'][i] = jaw(p, jawshare(p, low_)) * h
     if not low_: D['jawOpen'][i] += np.array([0, 0, .002]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .01))
@@ -643,7 +687,7 @@ for i in np.nonzero((z > CHIN - .035) & (y < .02) & (W[:, gi['head']] > .02))[0]
     for e in C['eyes']: # startled: the top lid jumps, the lower one gives a little
         (ex_, ez_), (hx_, hh_) = e['at'], e['half']; D['eyeWide'][i] += np.array([0, 0, .0042]) * gau(p, (ex_, p[1], ez_ + hh_ * 1.15), (hx_ * .95, 1, .0085)) - np.array([0, 0, .0016]) * gau(p, (ex_, p[1], ez_ - hh_ * 1.1), (hx_ * .9, 1, .007))
     for c in C['brows']:
-        k = gau(p, (c[0], p[1], c[1]), (.036, 1, .011)); D['browUp'][i] += np.array([0, 0, .015]) * gau(p, (c[0], p[1], c[1] + .002), (.036, 1, .013)); D['browDown'][i] += np.array([-math.copysign(.002, c[0]), 0, -.006]) * k
+        k = gau(p, (c[0], p[1], c[1]), (.036, 1, C.get('browTall', .011))); D['browUp'][i] += np.array([0, 0, .015]) * gau(p, (c[0], p[1], c[1] + .002), (.036, 1, C.get('browTall', .011) + .002)); D['browDown'][i] += np.array([-math.copysign(.002, c[0]), 0, -.006]) * k
 add = dict(p=[], uv=[], k={k: [] for k in KEYS}, f=[])
 def new(p, sw, **k):
     add['p'].append(np.array(p, float)); add['uv'].append(sw if isinstance(sw, tuple) else swatch(sw))

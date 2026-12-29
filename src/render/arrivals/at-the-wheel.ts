@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CrewActor } from '../crew-skin';
+import type { CrewActor, CrewSkin } from '../crew-skin';
 import type { FleetGlb } from '../fleet-glb';
 import type { Way } from './crew-turns-up';
 import { PALM, type Portrait } from './portrait';
@@ -19,6 +19,8 @@ export const CAB = {
 const BRAKE = 1.7;
 /** Which way a hand points when it is round the rim. */
 const ALONG = V(0, 1, 0.3);
+/** Top of the door, where a 3D driver's right hand takes hold of it, and where their fist goes out with the thumb up. */
+const LEDGE = V(-1.12, 1.88, 0.72), OUT = V(-1.38, 2.04, 0.72);
 
 type Corner = number[];
 /** What is left of a triangle outside the box: each side of the box in turn keeps what is beyond it and passes on the rest. */
@@ -48,6 +50,9 @@ export function cutOut(shape: THREE.BufferGeometry, box: THREE.Box3): THREE.Buff
   const g = new THREE.BufferGeometry(); names.forEach((n, i) => g.setAttribute(n, new THREE.Float32BufferAttribute(flat[i], sizes[i]))); g.computeBoundingSphere(); return g;
 }
 
+/** How high their lap is in the cab, just under the hem of the vest. */
+const LAP = 1.777;
+
 export class AtTheWheel implements Way {
   readonly seconds: number;
   /** In the driver's own space, once turned to the window: right hand on the sill or put out with the thumb up, left still on the wheel. */
@@ -57,6 +62,7 @@ export class AtTheWheel implements Way {
   private readonly rim: THREE.Mesh;
   /** Their wrists with both hands on the wheel, facing the road, in the driver's own space. */
   private readonly wrists: THREE.Vector3[];
+  private skin: CrewSkin | null = null;
 
   constructor(private readonly who: Portrait, private readonly truck: FleetGlb, private readonly drive: { x: number; from: number; to: number; pace: number }) {
     const { hole, inside, seat, wheel } = CAB, body = truck.node(truck.code); if (!body) throw Error('This truck has no cab to open: ' + truck.code);
@@ -72,8 +78,7 @@ export class AtTheWheel implements Way {
     // The rubber round the opening, as drawn on a real door.
     const { min, max } = hole, x = -1.172; for (const [y0, y1, z0, z1] of [[min.y - 0.025, min.y + 0.012, min.z - 0.02, max.z + 0.02], [max.y - 0.012, max.y + 0.025, min.z - 0.02, max.z + 0.02], [min.y, max.y, min.z - 0.025, min.z + 0.012], [min.y, max.y, max.z - 0.012, max.z + 0.025]]) add(box(0.05, y1 - y0, z1 - z0), 0x15171a, V(x, (y0 + y1) / 2, (z0 + z1) / 2));
     truck.root.add(who.actor.root); for (const o of who.actor.root.children) if (['thigh', 'shin', 'boot'].includes(o.name)) o.visible = false;
-    const own = (p: THREE.Vector3) => p.clone().sub(seat).applyAxisAngle(V(0, 1, 0), -CAB.turn);
-    const rim = (a: number) => V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0).applyEuler(this.rim.rotation).add(wheel), hold = ALONG.clone().applyAxisAngle(V(0, 1, 0), -CAB.turn), sill = own(V(-1.13, 1.885, 0.66));
+    const own = (p: THREE.Vector3) => this.own(p), rim = (a: number) => this.round(a), hold = ALONG.clone().applyAxisAngle(V(0, 1, 0), -CAB.turn), sill = own(V(-1.13, 1.885, 0.66));
     who.hold(0, 'grip'); who.hold(1, 'grip');
     // The palm goes where the hand points, so it takes a few goes to put it on the rim.
     const wrists = (want: readonly [THREE.Vector3, THREE.Vector3], along: readonly [THREE.Vector3 | null, THREE.Vector3]) => {
@@ -85,6 +90,19 @@ export class AtTheWheel implements Way {
     this.hands = { rest: wrists([sill, own(rim(0.25))], [null, hold]), raised: own(V(-1.36, 2.02, 0.68)), hold };
     const way = drive.to - drive.from; this.seconds = way / drive.pace + drive.pace / (2 * BRAKE); this.place(who.actor, 0); truck.root.visible = false;
   }
+
+  /** Their finished 3D body, worn by the same figure: it holds the wheel with real fists. */
+  wear(skin: CrewSkin): void { this.skin = skin; for (const o of this.who.actor.root.children) if (o !== skin.root) o.visible = false; skin.seated = true; skin.thumbAt.copy(this.own(OUT)); this.lap(); }
+  /** Their own legs are folded away in the cab, so jeans go on the seat under the vest, knees to the road. Without them the body stops in mid air above the sill. */
+  private lap(): void {
+    const { seat } = CAB, cloth = new THREE.MeshStandardMaterial({ color: 0x35475c, roughness: 0.95 }), hips = new THREE.SphereGeometry(1, 20, 12), leg = new THREE.CapsuleGeometry(0.075, 0.36, 6, 14); this.made.push(cloth, hips, leg);
+    const put = (g: THREE.BufferGeometry, x: number, y: number, z: number) => { const m = new THREE.Mesh(g, cloth); m.name = 'lap'; m.position.set(x, y, z); m.receiveShadow = true; this.fitted.push(m); this.truck.root.add(m); return m; };
+    put(hips, seat.x, LAP, seat.z).scale.set(0.255, 0.085, 0.28); for (const side of [-0.12, 0.12]) put(leg, seat.x + side, LAP, seat.z + 0.24).rotation.x = Math.PI / 2;
+  }
+  /** A point of the truck in the driver's own space, turned to the window. */
+  private own(p: THREE.Vector3): THREE.Vector3 { return p.clone().sub(CAB.seat).applyAxisAngle(V(0, 1, 0), -CAB.turn); }
+  /** A point on the rim, by the angle round it. */
+  private round(a: number): THREE.Vector3 { return V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0).applyEuler(this.rim.rotation).add(CAB.wheel); }
 
   /** Where the truck is, `time` seconds in. */
   at(time: number): number {
@@ -98,8 +116,20 @@ export class AtTheWheel implements Way {
     // Eyes on the road until they have all but stopped, then round to the window.
     const round = ease((time - this.seconds + 0.75) / 0.75), yaw = CAB.turn * round; actor.root.position.copy(seat); actor.root.rotation.set(0, yaw, 0);
     const turned = (p: THREE.Vector3) => p.clone().applyAxisAngle(V(0, 1, 0), -yaw), over = 0.07 * Math.sin(Math.PI * round), on = round < 0.3;
+    if (this.skin) { this.grasp(actor, this.skin, round, turned); return; }
     who.hold(0, on ? 'grip' : 'rest'); who.hold(1, 'grip');
     actor.pose(0, false, 0, 1, 0, { hands: this.wrists.map((p, i) => turned(p).lerp(this.hands.rest[i], round).add(V(0, over, 0))) }); who.settle([on ? ALONG : null, turned(ALONG)]);
+  }
+
+  /** Left fist on the rim throughout. The right one leaves it for the top of the door, with a little lift on the way over. */
+  private grasp(actor: CrewActor, skin: CrewSkin, round: number, turned: (p: THREE.Vector3) => THREE.Vector3): void {
+    const { L, R } = skin.grips, seat = actor.root.position, put = (p: THREE.Vector3) => turned(p.sub(seat));
+    // They shift in off the door as they come round, or a stout elbow would go through it.
+    seat.x += 0.14 * Math.sin(Math.PI * round);
+    actor.pose(0, false, 0, 0); L.at.copy(put(this.round(0.25))); L.along.copy(turned(ALONG)).normalize(); L.weight = R.weight = 1;
+    R.at.copy(put(this.round(Math.PI - 0.25).lerp(LEDGE, round).add(V(0.08, 0.1, 0).multiplyScalar(Math.sin(Math.PI * round))))); R.along.copy(turned(ALONG.clone().normalize().lerp(V(0, 0, 1), round))).normalize();
+    // On its way to the thumb, or back, the hand comes in and up first: straight out, the elbow would go through the door.
+    const way = Math.sin(Math.PI * skin.thumbsUp); if (way > 0) R.at.add(turned(V(0.14, 0.15, 0)).multiplyScalar(way));
   }
 
   /** The truck itself belongs to whoever loaded it. */

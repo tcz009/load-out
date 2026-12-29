@@ -17,7 +17,7 @@ Terry was the first. The person is one skin with bones, laid over the plain work
 9. `node heard.mjs OUT NAME` plays the real job with the game's own recordings and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
 10. `node cones.mjs OUT.mp4 NAME STEPS` films them walking up, setting kit down and leaving, from the front and then the side at normal speed, and prints the fastest turn, how far each boot swings and lifts, how far a boot points away from the body, and any slide. A job moves and poses its people only through `planWalk` and `CrewPose` in `src/render/crew-steps.ts`: a facing set in one frame is what makes a leg kick out.
 11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it (`WHO=sam` follows Sam): pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
-12. `node ending.mjs OUT_FOLDER [sideways] [shots]` plays the last lift of Truss and Hoists and films the rigger's ending as a player sees it, with its sound, and prints frame rate, turning, boot slide and mouth. `shots` takes pictures of each part instead of a film.
+12. `node ending.mjs OUT_FOLDER [colin] [sideways] [shots]` plays the last lift of Truss and Hoists (with `colin`, the last mats of Flooring Crew) and films the rigger's or Colin's ending as a player sees it, with its sound, and prints frame rate, turning, boot slide and mouth. `shots` takes pictures of each part instead of a film.
 
 Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound is really heard in the recording (`speech-align.ts`) and played on the crew face (`crew-talk.ts`).
 
@@ -59,6 +59,14 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - More kit in `kit.py`: `glasses`, `lanyard`, `pens`, and `goggles` and `chevrons` inside `hat`.
 - **Dirty-looking face:** look at it as bare clay first; it is usually the shape, not the paint. `tidy` (`tidy.py`) irons the raw face and makes its eye rims new on the full detail, and the head then takes its bumps from that shape, not from the raw bump picture. Set `clean.flat` to 0 with it.
 - **Brows and moustache:** `greyHair.shapes` are outlines measured on the shape, so the paint ends where the hair does. **Life in the skin:** `warm` puts soft colour in cheeks, nose and ears.
+
+## Big beard over a high collar (Colin)
+
+- `beardOver` parts head from clothes by the raw paint between two heights, because no level line can: grey is hair, skin is skin, the rest is cloth. The beard goes with the head and the collar with the chest. `face` is where red means lips, not shirt; `nape` is where the back of the collar ends.
+- `beard` paints beard, moustache, brows and cap from outlines in one go: `streak` is the grey low in the beard, `cap` the edge of the cap.
+- **Lips that tear or stick when the jaw opens:** the raw model has too few points there. `tidy.fine` splits it finely in a box before anything is ironed (do the eyes the same way), an iron box with `lips` goes across the lip line, `groove` presses the line back in, and `triangles.mouth` keeps the detail in the light model. `sliver` then clears the thinnest triangles; without it the build stops at "bone heat found no way", or one stray triangle fills the whole picture and the head goes blurred.
+- `tidy.ownBall` keeps the raw eyeball when it is already round. `browTall` is how high a band the brows move in.
+- **At a wheel:** `CrewSkin.seated` folds the legs away below the window, `thumbAt` moves the raised thumb, and `AtTheWheel.wear` puts both fists on the rim. See `src/flooring/first-vehicle.ts`.
 
 ## Kit that bends: helmet and harness (`rigging.py`, the rigger)
 

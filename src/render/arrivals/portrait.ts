@@ -3,7 +3,7 @@ import { makeMojoCrew } from '../../barrier/mojo-crew-actor';
 import { paintedGeometry, paintedMaterial } from '../../plant/fuse';
 
 /**
- * Crew who have no finished 3D body yet, drawn close enough to talk to: only Colin now. Each is the shared figure (so every job's poses
+ * The plain Colin, for when their 3D body cannot be loaded. Each is the shared figure (so every job's poses
  * work on it) with a face, hands and clothes made to match their approved picture. When somebody's real 3D body is
  * ready it takes over through crew-cast.ts, and their entry here can go.
  */
