@@ -94,3 +94,11 @@
 @media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:130px;right:130px}}
 /* The shortest phones, sideways: Creep and Horn stand as high as the crew row, so the row moves left, over the stick. */
 @media(max-height:374px){.pit-team.bl-wheel[data-driving=true] .pt-top{left:10px}.pit-team.bl-wheel[data-driving=true] .pt-step{margin-left:120px}.pit-team.bl-wheel[data-driving=true] .pt-crew{justify-self:start;width:calc(100vw - 253px)}}
+/* Sideways there is little height to spare: the crew row goes up into the header, so the picture keeps its room. */
+@media(max-height:480px) and (orientation:landscape){
+ .bl-shift{--crew-row:min(340px,calc(100vw - 366px))}
+ .bl-shift .bl-console .pt-crew{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 104px);width:var(--crew-row);z-index:3}
+ .bl-shift:not([data-driving=true],[data-phase=complete]) .bc-head>div{max-width:calc(100% - var(--crew-row) - 96px)}
+ .bl-shift:not([data-driving=true],[data-phase=complete]) .bc-head :is(h2,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:480px) and (max-width:640px){.bl-shift .bc-head h2{font-size:1rem}}
