@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Tunde",
+ "face": "Gus",
+ "build": "broad",
+ "height": "very-tall",
+ "skin": "s7",
+ "hair": "crop",
+ "hairColour": "black",
+ "beard": "none",
+ "eyes": "brown",
+ "hat": "hardhat",
+ "hatColour": "yellow",
+ "top": "tee",
+ "topColour": "black",
+ "vest": "yellow",
+ "trousers": "cargo",
+ "trousersColour": "sand",
+ "boots": "workboots",
+ "bootsColour": "black",
+ "headset": "yes",
+ "radio": "no"
+}

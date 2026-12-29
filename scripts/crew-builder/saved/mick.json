@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Mick",
+ "face": "Ed",
+ "build": "stout",
+ "height": "short",
+ "skin": "s3",
+ "hair": "bald",
+ "hairColour": "grey",
+ "beard": "short",
+ "eyes": "blue",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "jumper",
+ "topColour": "green",
+ "vest": "none",
+ "trousers": "work",
+ "trousersColour": "grey",
+ "boots": "workboots",
+ "bootsColour": "brown",
+ "headset": "no",
+ "radio": "no"
+}

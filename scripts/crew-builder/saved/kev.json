@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Kev",
+ "face": "Ed",
+ "build": "slim",
+ "height": "very-tall",
+ "skin": "s1",
+ "hair": "messy",
+ "hairColour": "fair",
+ "beard": "none",
+ "eyes": "blue",
+ "hat": "beanie",
+ "hatColour": "green",
+ "top": "tee",
+ "topColour": "white",
+ "vest": "none",
+ "trousers": "joggers",
+ "trousersColour": "grey",
+ "boots": "trainers",
+ "bootsColour": "black",
+ "headset": "no",
+ "radio": "no"
+}

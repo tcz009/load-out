@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Dave",
+ "face": "Gus",
+ "build": "stout",
+ "height": "medium",
+ "skin": "s2",
+ "hair": "crop",
+ "hairColour": "grey",
+ "beard": "stubble",
+ "eyes": "blue",
+ "hat": "hardhat",
+ "hatColour": "white",
+ "top": "shirt",
+ "topColour": "red",
+ "vest": "orange",
+ "trousers": "jeans",
+ "trousersColour": "denim",
+ "boots": "workboots",
+ "bootsColour": "tan",
+ "headset": "no",
+ "radio": "yes"
+}

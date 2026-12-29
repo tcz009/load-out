@@ -1,0 +1,8 @@
+// Opens a developer page in Chrome and runs a script against it: node run.mjs PAGE READY script.mjs [args]
+import { createRequire } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { writeFileSync } from 'node:fs';
+const root = fileURLToPath(new URL('../..', import.meta.url)), need = createRequire(root + 'package.json'), { chromium } = need('@playwright/test'), { createServer } = await import(need.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js'));
+const [at, ready, script, ...args] = process.argv.slice(2), port = 4231, cacheDir = process.env.CACHE ?? '/private/tmp/claude-501/s/183224416223/scratchpad/builder/.vite';
+const server = await createServer({ root, configFile: false, cacheDir, logLevel: 'error', server: { port, host: '127.0.0.1', hmr: false, watch: null }, define: { __APP_VERSION__: '"x"', __APP_BUILD_ID__: '"x"' }, plugins: (await import('./saver.mjs').then((m) => [m.saver()], () => [])) }); await server.listen();
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: 400, height: 400 } });
+page.on('pageerror', (e) => console.log('ERR', String(e.stack ?? e).slice(0, 600))); page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log(m.text().slice(0, 1200)); });
+try { await page.goto(`http://127.0.0.1:${port}/${at}`); await page.waitForFunction(ready, null, { timeout: 60000 }); await (await import(pathToFileURL(script).href)).default(page, (name, url) => writeFileSync(name, Buffer.from(url.split(',')[1], 'base64')), ...args); } finally { await browser.close(); await server.close(); }

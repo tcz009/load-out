@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Mei",
+ "face": "Dee",
+ "build": "narrow",
+ "height": "short",
+ "skin": "s3",
+ "hair": "bob",
+ "hairColour": "black",
+ "beard": "none",
+ "eyes": "brown",
+ "hat": "hardhat",
+ "hatColour": "blue",
+ "top": "coat",
+ "topColour": "green",
+ "vest": "yellow",
+ "trousers": "cargo",
+ "trousersColour": "navy",
+ "boots": "workboots",
+ "bootsColour": "brown",
+ "headset": "no",
+ "radio": "no"
+}

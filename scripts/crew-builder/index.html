@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>LOAD OUT crew builder</title>
+<style>
+:root { --ink: #14181d; --panel: #1d232a; --raised: #2b333c; --line: #46515d; --text: #f3f1ea; --soft: #b9c1c9; --hi: #ffb52e; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); font: 500 17px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; } body { overflow: hidden; }
+button, input { font: inherit; color: inherit; } button { min-height: 48px; min-width: 48px; padding: 0 16px; border: 2px solid var(--line); border-radius: 10px; background: var(--raised); cursor: pointer; touch-action: manipulation; }
+button[aria-pressed="true"], button[aria-selected="true"] { border-color: var(--hi); background: #4a3a15; } button:disabled { opacity: .45; cursor: default; } button:focus-visible, input:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+#app { display: grid; height: 100dvh; grid-template: minmax(0, 46fr) auto minmax(0, 54fr) / minmax(0, 1fr); } #stage { position: relative; min-height: 0; touch-action: none; } canvas { display: block; width: 100%; height: 100%; }
+#moves { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } #moves button { background: #1d232ae6; padding: 0 12px; } #views { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px; } #views button { background: #1d232ae6; padding: 0 10px; font-size: 15px; }
+#bar { display: flex; gap: 6px; padding: 8px; background: var(--panel); border-bottom: 1px solid var(--line); } #bar button { padding: 0 12px; } #name { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--ink); } #surprise { background: var(--hi); border-color: var(--hi); color: #1c1503; font-weight: 700; }
+#controls { min-height: 0; display: flex; flex-direction: column; background: var(--panel); } #tabs { display: flex; gap: 6px; padding: 8px; overflow-x: auto; flex: none; } #tabs button { white-space: nowrap; flex: none; }
+#choices { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px max(16px, env(safe-area-inset-bottom)); } fieldset { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; } legend { padding: 0 0 6px; color: var(--soft); font-size: 15px; } .set { display: flex; flex-wrap: wrap; gap: 8px; } .dot { display: inline-block; width: 24px; height: 24px; margin: 0 9px 0 -5px; border-radius: 50%; border: 2px solid #ffffff55; vertical-align: -6px; }
+#said { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 110px); padding: 8px 12px; border-radius: 8px; background: #1d232ae6; } #said:empty { display: none; }
+dialog { width: min(520px, calc(100vw - 24px)); max-height: 80dvh; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); } dialog h2 { margin: 0 0 12px; font-size: 21px; } #saved { display: grid; gap: 8px; margin-bottom: 14px; } #saved button { text-align: left; }
+@media (min-width: 900px) { #app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 460px; } #stage { grid-row: 1 / 3; } #tabs { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="stage" aria-label="Your person. Drag to turn them round."><p id="said" role="status" style="margin:0"></p>
+    <div id="views"><button data-view="whole" aria-pressed="true">Whole</button><button data-view="face" aria-pressed="false">Face</button><button data-view="crowd" aria-pressed="false">Far off</button><button id="night" aria-pressed="false">Night</button></div>
+    <div id="moves"><button data-move="stand" aria-pressed="true">Stand</button><button data-move="walk" aria-pressed="false">Walk</button><button data-move="clap" aria-pressed="false">Clap</button><button data-move="up" aria-pressed="false">Hands up</button></div></section>
+  <div id="bar"><input id="name" aria-label="Name" maxlength="40" autocomplete="off"><button id="save">Save</button><button id="load">Load</button><button id="copy">Copy</button></div>
+  <section id="controls"><div id="tabs" role="tablist" aria-label="What to change"><button id="surprise">Surprise me</button></div><div id="choices"></div></section>
+</main>
+<dialog id="shelf" aria-labelledby="shelfTitle"><h2 id="shelfTitle">Saved people</h2><div id="saved"></div><button id="shut">Close</button></dialog>
+<script type="module" src="./builder.ts"></script>
+</body>
+</html>

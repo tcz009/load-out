@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Shaz",
+ "face": "Fay",
+ "build": "slim",
+ "height": "medium",
+ "skin": "s2",
+ "hair": "sweep",
+ "hairColour": "white",
+ "beard": "none",
+ "eyes": "grey",
+ "hat": "cap",
+ "hatColour": "black",
+ "top": "hoodie",
+ "topColour": "red",
+ "vest": "none",
+ "trousers": "plain",
+ "trousersColour": "black",
+ "boots": "wellies",
+ "bootsColour": "black",
+ "headset": "no",
+ "radio": "no"
+}

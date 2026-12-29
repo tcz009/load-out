@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Donna",
+ "face": "Joy",
+ "build": "average",
+ "height": "medium",
+ "skin": "s1",
+ "hair": "bob",
+ "hairColour": "ginger",
+ "beard": "none",
+ "eyes": "green",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "puffer",
+ "topColour": "plum",
+ "vest": "none",
+ "trousers": "jeans",
+ "trousersColour": "black",
+ "boots": "trainers",
+ "bootsColour": "white",
+ "headset": "no",
+ "radio": "no"
+}

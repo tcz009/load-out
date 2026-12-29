@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Priya",
+ "face": "Hana",
+ "build": "narrow",
+ "height": "short",
+ "skin": "s4",
+ "hair": "tied",
+ "hairColour": "black",
+ "beard": "none",
+ "eyes": "brown",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "polo",
+ "topColour": "navy",
+ "vest": "yellow",
+ "trousers": "cargo",
+ "trousersColour": "black",
+ "boots": "blackboots",
+ "bootsColour": "black",
+ "headset": "yes",
+ "radio": "yes"
+}

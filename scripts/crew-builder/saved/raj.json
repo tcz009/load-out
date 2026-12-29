@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Raj",
+ "face": "Cal",
+ "build": "average",
+ "height": "medium",
+ "skin": "s4",
+ "hair": "side",
+ "hairColour": "black",
+ "beard": "stubble",
+ "eyes": "brown",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "shirt",
+ "topColour": "blue",
+ "vest": "none",
+ "trousers": "plain",
+ "trousersColour": "sand",
+ "boots": "blackboots",
+ "bootsColour": "brown",
+ "headset": "no",
+ "radio": "no"
+}

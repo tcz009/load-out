@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Winston",
+ "face": "Al",
+ "build": "broad",
+ "height": "tall",
+ "skin": "s6",
+ "hair": "shaved",
+ "hairColour": "black",
+ "beard": "short",
+ "eyes": "brown",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "hoodie",
+ "topColour": "grey",
+ "vest": "orange",
+ "trousers": "work",
+ "trousersColour": "sand",
+ "boots": "workboots",
+ "bootsColour": "tan",
+ "headset": "no",
+ "radio": "yes"
+}

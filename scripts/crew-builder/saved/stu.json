@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Stu",
+ "face": "Ike",
+ "build": "average",
+ "height": "tall",
+ "skin": "s2",
+ "hair": "sweep",
+ "hairColour": "brown",
+ "beard": "none",
+ "eyes": "hazel",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "party",
+ "topColour": "green",
+ "vest": "none",
+ "trousers": "joggers",
+ "trousersColour": "olive",
+ "boots": "wellies",
+ "bootsColour": "green",
+ "headset": "no",
+ "radio": "no"
+}

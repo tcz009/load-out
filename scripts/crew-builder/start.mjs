@@ -1,0 +1,5 @@
+// The crew builder: node scripts/crew-builder/start.mjs, then open the address it prints. Only this computer can reach it unless you add --share.
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { saver } from './saver.mjs';
+const root = fileURLToPath(new URL('../..', import.meta.url)), need = createRequire(join(root, 'package.json')), { createServer } = await import(need.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js')), share = process.argv.includes('--share');
+const server = await createServer({ root, configFile: false, cacheDir: join(tmpdir(), 'loadout-crew-builder'), logLevel: 'warn', server: { port: 4230, host: share ? '0.0.0.0' : '127.0.0.1' }, define: { __APP_VERSION__: '"builder"', __APP_BUILD_ID__: '"builder"' }, plugins: [saver()] }); await server.listen();
+for (const at of [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? [])]) console.log(`Crew builder: ${at}scripts/crew-builder/`);

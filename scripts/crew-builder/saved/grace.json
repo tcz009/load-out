@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "name": "Grace",
+ "face": "Bev",
+ "build": "stout",
+ "height": "short",
+ "skin": "s7",
+ "hair": "braids",
+ "hairColour": "black",
+ "beard": "none",
+ "eyes": "brown",
+ "hat": "none",
+ "hatColour": "white",
+ "top": "jumper",
+ "topColour": "mustard",
+ "vest": "none",
+ "trousers": "jeans",
+ "trousersColour": "navy",
+ "boots": "trainers",
+ "bootsColour": "white",
+ "headset": "no",
+ "radio": "no"
+}
