@@ -2,7 +2,7 @@ import './crew-bar.css';
 /** The same three buttons in every job: the crew do the next move, the crew do
  * the whole job, and how fast they go. The speed only ever counts while the crew
  * have it: with the player's hands on something the job runs at normal speed. */
-export const CREW_SPEEDS=[1,2,3] as const;
+export const CREW_SPEEDS=[1,2,3,4] as const;
 export type CrewSpeed=typeof CREW_SPEEDS[number];
 const KEY='loadout.crew-speed.v1';
 export function crewSpeed():CrewSpeed{try{const n=Number(localStorage.getItem(KEY));return CREW_SPEEDS.find(s=>s===n)??1;}catch{return 1;}}

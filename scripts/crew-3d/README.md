@@ -16,6 +16,8 @@ Terry was the first. The person is one skin with bones, laid over the plain work
 
 9. `node heard.mjs OUT NAME` plays the real job with the game's own recordings and prints whether the mouth moved, when, and that it stayed shut with the sound off. It also pictures the words on a phone held sideways, both figures at the same size, and the cost of eight people.
 10. `node cones.mjs OUT.mp4 NAME STEPS` films them walking up, setting kit down and leaving, from the front and then the side at normal speed, and prints the fastest turn, how far each boot swings and lifts, how far a boot points away from the body, and any slide. A job moves and poses its people only through `planWalk` and `CrewPose` in `src/render/crew-steps.ts`: a facing set in one frame is what makes a leg kick out.
+11. `node festival.mjs OUT_FOLDER [plain]` plays the Living festival through its own menus with Maya in it (`WHO=sam` follows Sam): pictures both ways up, a clip with sound, frame rate, time to draw, turning, boot slide and the closest pass to anybody. `plain` keeps the old figure for the numbers before. A boot slide is only read while the boot is flat (`c` .12 to .4): after that the heel lifts and the toe joint rolls forward over a sole that has not moved.
+12. `node ending.mjs OUT_FOLDER [colin] [sideways] [shots]` plays the last lift of Truss and Hoists (with `colin`, the last mats of Flooring Crew) and films the rigger's or Colin's ending as a player sees it, with its sound, and prints frame rate, turning, boot slide and mouth. `shots` takes pictures of each part instead of a film.
 
 Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound is really heard in the recording (`speech-align.ts`) and played on the crew face (`crew-talk.ts`).
 
@@ -30,3 +32,64 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Hair in solid clumps, not strands. Hats, helmets, radios and glasses as separate models, or they cannot come off and the hair under them is missing.
 - Nothing hanging loose or touching the arms: straps, long coats and lanyards stick to whatever they touch.
 - No freckles, stubble or spots in the picture: they come back as dents in the skin. They are painted on afterwards (`freckles`, `heal`).
+
+## Faces: shape first, paint last
+
+- `face.py` does the last touches after paint: `faceShape` (rounder, shorter, wider), `browPiece` (brows as solid pieces that move with the skin), `forehead` (creases left out of the light, points untouched).
+- **Another person's face (`headFrom3d`, `head.py`):** `now` and `want` are this one's own landmarks before and after, `from` the same points on the other face, `iron` flattens moulded brows, `wide` is face width by height, `puff` pushes one place out, `rim` is the line it is sewn along (under the brow, before the ear, under the jaw). The build log must say `open edges 0`.
+- **Fresh skin (`skin`, `skin.py`):** paints face, ears and neck by place, so nothing of either raw picture is left. `collar` puts bare neck on the head's picture down to the cloth, so no picture edge crosses skin. `lashes` are solid and follow the blink. `ball` and `last` in `headFrom3d` round the nose end and clear the mouth corners.
+- **After any change to these scripts** build Terry into a scratch folder and `cmp` it with the approved file: it must stay byte for byte the same.
+- **The whole build in grey:** run `build.py`, `far.py` and `pack.py` with `GREY=1` into a folder of its own, then `shoot.mjs GLB OUT head`. Never put a grey model in `public/`.
+- **Check a shape in plain grey before a full build:** `blender -b --factory-startup -P grey.py -- maya.json SKIN.npz OUT.jpg`, where `SKIN.npz` comes from a build without `faceShape`.
+- Never smooth the points of a finished face to lose a crease: it pinches the chin and drags the paint.
+- `restLid` rests the lids part way down, `clean` evens the skin, `neckEven` the neck, `kneesOut` opens the knees in the deepest squat, `handsFrom` borrows another person's hands (`hands.py`), and `hat`, `headset`, `radio`, `curls` come from `kit.py`. `curls.soft` lights the curls as one lock instead of shiny strands, and `kitRough` sets how dull the kit is (.48 if left out).
+- **Count the fingers on the raw model first.** Lee's came with six. `handsFrom.from` and `reach` say where the arm is cut for borrowed hands, and `wrists` draws a thick forearm in to meet them.
+- Big people: `bodyWide` keeps a wide vest off the legs, `darkSkin` evens deep skin without greying it, `drop` deletes loose scraps by box, `lipSides` keeps each lip point with its own lip when the jaw opens, `earpiece` adds a coiled lead from ear to radio.
+- **Big boots:** a sole longer than Jim's is tipped less at every step (`LONG_BOOT` in `jim-gait.ts`), or the knees fold and they walk in a crouch. Always watch the real walk in the job from the side.
+- Measure the raw skin colour against the drawing as soon as a raw model arrives. `recolour` fixes a wrong one for free.
+- **Hidden hips:** a long coat hides where the legs start. Put `hips` and `thigh` where Terry's are for the height, or the legs come out short and the person walks with bent knees.
+- **Milder raw face than the drawing:** `nudge` moves places on it a little (brows down in the middle, mouth corners down), `greyHair` brings pale brows and moustache to one grey so `clean` leaves them alone.
+- **Mouth under a moustache:** put the lip line a little below the hair (5 to 10 mm). On its edge the cut comes out ragged.
+- **Hair across the face:** `fringe` gives the edge of the hair as [height, x] points: `left` for the shape, `paint` for the colour. Skin behind it takes its depth from the open side of the face, so the eye rim, lids and lashes pass behind the hair. An eye can have its own `arc` and `flick`. `hairHangs` lets hair fall past the chin, `deepen` brings back washed-out hair colour.
+- **Scraps of skin in the hairline:** `hairFill` paints them the hair colour. Pick the bad pixels in the viewer first and read their place: some sit behind the edge of the forehead, so only depth (`behind`) tells them from skin.
+- **Bare arms and chest:** list them in `tidy.iron` and `bare`, or baked freckles and folds stay as dents. `handsFloor` keeps the person's own hands. `headphones`, `bands` and `hoops` come from `kit.py`; `trim` removes the lumpy raw ones first.
+- **Short legs in long boots:** put the ankle (`foot`) about .085 above the sole line, even inside a tall boot, and the `toe` joint at the ball of the foot. Too high or too far forward and the knee folds as the heel lifts.
+- **Standing in the scene:** the plain figure must be a child of the scene, not of a moved group. The 3D person plans their footsteps from its position.
+- **Boots wider than the hands:** set `handsFrom.floor` and `wrists.floor`, or the cut for new hands also slices the boots and the wrist step drags them out of shape. The build log must say `open edges after sewing 0`.
+- More kit in `kit.py`: `glasses`, `lanyard`, `pens`, and `goggles` and `chevrons` inside `hat`.
+- **Dirty-looking face:** look at it as bare clay first; it is usually the shape, not the paint. `tidy` (`tidy.py`) irons the raw face and makes its eye rims new on the full detail, and the head then takes its bumps from that shape, not from the raw bump picture. Set `clean.flat` to 0 with it.
+- **Brows and moustache:** `greyHair.shapes` are outlines measured on the shape, so the paint ends where the hair does. **Life in the skin:** `warm` puts soft colour in cheeks, nose and ears.
+
+## Big beard over a high collar (Colin)
+
+- `beardOver` parts head from clothes by the raw paint between two heights, because no level line can: grey is hair, skin is skin, the rest is cloth. The beard goes with the head and the collar with the chest. `face` is where red means lips, not shirt; `nape` is where the back of the collar ends.
+- `beard` paints beard, moustache, brows and cap from outlines in one go: `streak` is the grey low in the beard, `cap` the edge of the cap.
+- **Lips that tear or stick when the jaw opens:** the raw model has too few points there. `tidy.fine` splits it finely in a box before anything is ironed (do the eyes the same way), an iron box with `lips` goes across the lip line, `groove` presses the line back in, and `triangles.mouth` keeps the detail in the light model. `sliver` then clears the thinnest triangles; without it the build stops at "bone heat found no way", or one stray triangle fills the whole picture and the head goes blurred.
+- `tidy.ownBall` keeps the raw eyeball when it is already round. `browTall` is how high a band the brows move in.
+- **At a wheel:** `CrewSkin.seated` folds the legs away below the window, `thumbAt` moves the raised thumb, and `AtTheWheel.wear` puts both fists on the rim. See `src/flooring/first-vehicle.ts`.
+
+## Too real beside the others (Jake)
+
+- When only the face is wrong, keep the body and put an approved person's head on it with `headFrom3d`: that head is clean and already in the house style. Use the donor's `now` points as `from`, and `want` read off this person's own drawing, face shape, ears, nose and mouth included. Then fresh `skin`, own eyes and own brows, so nothing of the donor's look is left. Put them side by side afterwards.
+- **A slit in a brow:** `browPiece.slit` is [side, from slice, to slice]; `taper` is how thin the end goes.
+- **Short back and sides:** `skin.fade` goes from hair to skin by brightness, so there is no line. `skin.under` keeps the shade under an ear from being taken for hair, `skin.earFrom` and `live.fade` stop colour ending in a line down the side of the face.
+- **Stand-up collar:** `beardOver.stiff` ties its whole height to the chest, or the top edge tears. `tee` puts the neck of a white shirt on the head's picture. The third number in `face` keeps the chin from being read as cloth.
+- **Padded jacket:** `armLine` keeps the panel by the armpit still while the arm swings.
+- **Hi-vis hung half on, and a chain:** `vest` and `chain` (`hivis.py`). The vest bridges the seams of the jacket and bends with the cloth under it. `chain.behind` takes the chain round the neck, or its ends stand up beside it.
+- **Walking before they have a job:** `AS=jake node cones.mjs OUT.mp4 terry place:C1` puts the new model on Terry's figure. `heard.mjs` takes `AS` as well.
+
+## Kit that bends: helmet and harness (`rigging.py`, the rigger)
+
+- `helmet` sits over the hair, which goes in under it by itself; its chin strap goes down with the jaw. `harness` lies on the cloth all the way round: every slice of a strap takes the weights of the cloth under it, so it bends with the body and does not stretch. Points are in the raw model's space, angles in radians round the belt from the front (plus is their left).
+- Whatever hangs on the belt is held out by the widest part of the hip below it. `armsIn` (.17 if left out) is how far the arms come in from Jim's: give less with things on the hips, or the hands go through them in the walk.
+- The chest ring goes into the model's `extras.ring`; `CrewSkin.chestRing` finds it on the moving body. `CrewSkin.grips` close a whole fist round something that runs a given way, and `aloft` hangs the legs from the harness. `src/render/arrivals/down-a-rope.ts` uses all three.
+- Fair hair on fair skin: `skin.green` tells one from the other by colour, and `lidTone` gives the lids their own colour, or a fringe over the eye tints them.
+- **Hairlines on the shoulders:** cloth above `headFrom` lands in the Head picture and picks up skin at its edges. `collar.cloth` moves it to the Body picture.
+- **Hair over the eye:** `tidy.fringe` is the edge of the strand and `tidy.mirror` does the job on the mirror image when it hangs over their right eye. `hairDark` tells fair hair by its red being darker. An iron box with `all` irons hair and brows too. `hairOver` paints the strand and keeps skin colour off it; its `behind` boxes are the skin just under it, found by the light model's own faces, because the bake there reaches the strand instead.
+- `skin.also` boxes are skin whatever the raw colour says. `browTone` gives brow pieces their own colour.
+- **A stall when somebody turns up:** a model nobody has seen yet goes to the graphics chip on its first picture (950 ms here). Draw it once while the job loads: `RiggerDown.warm`.
+- **Frame rate:** `ending.mjs OUT measure`. Filming and stills slow it down, so their numbers are not fair ones.
+- The front picture: ask for a "high quality 3D rendered character, FRONT VIEW, A-pose, NO outlines" with the drawing beside it. Without those words a drawing comes back as a drawing.
+
+## The guard dog
+`blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.

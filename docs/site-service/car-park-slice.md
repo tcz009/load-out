@@ -1,7 +1,22 @@
 # Car Park Open — isolated playable vertical slice
 Baseline is exact Claude Pit ce92f54 tree 00694af8d1ecac67cf289267128aa80df9631a31. Restock is excluded from this source tree. No active Claude, Mac, NAS or live changes.
 
-Workshop → Site & venue crew → Car Park Open. Player opens the traffic cage, carries four cones and one bollard to five real marked locations, shuts the cage, calls two cars, checks each driver, releases and raises the barrier, guides each car into its assigned native bay, closes and secures the arm, directs visitors away and returns each same visitor to their car (outer bay A2 first, since A1 door access can be obstructed by A2), follows the continuous return road and releases cars on departure. The exact stock ledger and car/visitor IDs are retained. This is a fictional game exercise, not real-world traffic guidance.
+## How it plays (28 December 2026: every step by hand)
+Workshop → Site & venue crew → Car Park Open. One stick, one round button for whatever is within reach, and a lever for the barrier.
+1. Terry: walk to the cage, open it, carry four cones and a bollard to their rings, shut the cage. The cars turn up.
+2. Lee: walk to the driver's window and check them, cross over and pull the barrier pin, walk back and lift the arm with the lever. The car drives in and the arm is brought down behind it.
+3. Terry stands to the side of the bay and waves the car in. The stick is the wave: come on, stop, back, left, right. The driver stops for anything in the way. Close and straight enough, they finish it themselves. The second car goes the same way.
+4. A short cut to after the show. Each visitor walks back to their own car, A2 first (A1's door is shut in by A2). Terry waves it back out and round the return road, Lee lifts the arm and brings it down.
+5. Lee pins the barrier shut. Terry picks up every cone and the bollard and packs the cage. Lee walks over for a look.
+
+"Next move", "Whole job" and the crew speed work at every step, half way through a drive too. Keys: W A S D, R and F for the lever, Space or E for the button, V for the view, B for the whole job. The rules are in `car-park.ts` and `car-park-slice-plan.ts`; the hand controls and their numbers are in `car-park-hands.ts`.
+
+GUESSES for the owner to settle (set in `car-park-hands.ts`):
+- the barrier is pinned once at the start and once at the end, not between cars;
+- whoever put the cones out also waves the cars in and out;
+- the cones, bollard and cage are packed away as soon as the last car has gone.
+
+This is a fictional game exercise, not real-world traffic guidance.
 
 Uses approved asset-team rule pack and six unchanged full GLBs (all owner accepted 26 Dec 2026, visual review only):
 - traffic-cone-750: 39c82dead41e4646487ba53a01602ec2b60bddcfd9d36d0ef7455f18585aeb95
@@ -13,4 +28,4 @@ Uses approved asset-team rule pack and six unchanged full GLBs (all owner accept
 
 Native cabin, shared actor rig and pedestrian navigation, existing yard audio (generic existing machinery movement bed, no newly generated dialogue). Vehicle paths use asset team's real geometry, measured turning radius, wheel travel and SAT collision, with continuous sampled egress loop. This job wraps the generic rule pack with a marked-kit readiness guard, preserving original tests.
 
-Not a finished AAA game: no physical car-door animation (asset limitation), authored crew/visitor animation rather than autonomous simulation, no new trays/racks, no parking fees, no larger event crowd or advanced security, no persistent progress, no physical phone or full CI proof. Actual normal-menu player gameplay and visual acceptance required before integration.
+Not a finished AAA game: no physical car-door animation (asset limitation), authored crew/visitor animation rather than autonomous simulation, no new trays/racks, no parking fees, no larger event crowd or advanced security, no physical phone proof.

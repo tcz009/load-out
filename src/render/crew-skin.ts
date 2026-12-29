@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
-import type { makeMojoCrew } from '../barrier/mojo-crew-actor';
+import type { makeMojoCrew, Rail } from '../barrier/mojo-crew-actor';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
-import { dressJim, jimStudio } from './jim-skin';
+import { dressJim, jimStudio, liveEyes } from './jim-skin';
 import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type FootTarget } from './jim-walk';
 
@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { terry: 'assets/models/crew/terry-3a644291.glb' } as const;
+export const CREW_SKINS = { jake: 'assets/models/crew/jake-7490aa04.glb', rigger: 'assets/models/crew/rigger-78e97522.glb', colin: 'assets/models/crew/colin-87b1de39.glb', terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -49,9 +49,12 @@ const OFF = 0.07, TWISTED = 0.5;
 /** How far he can sink and fold to reach the floor. */
 const SINK = 0.46, FOLD = 1.4;
 /** Share of a bow taken by the hips, the small of the back and the chest. */
+const ALONG = new THREE.Vector3();
+/** How far over: at least what the job asks. Leaning back against a load holds until the hands need more. */
+const bow = (need: number, bend: number): number => (need > 0 ? Math.max(bend, need * FOLD) : bend);
 const BOW = [0.42, 0.26, 0.32] as const;
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
-const HANG = 0.17, TURN_IN = 0.8;
+const HANG = 0.17 /* or person.json armsIn */, TURN_IN = 0.8;
 const LOST = 0.4, SNAP = 0.6;
 /** Seconds of turning a boot is put down ahead of the body, and the most of it in radians. */
 const LEAD = 0.28, MOST_LEAD = 0.6;
@@ -61,9 +64,18 @@ export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+/** Something round, like a rope, closed in a fist: where the middle of it is and which way it runs, towards the thumb. Both in the figure's own space. */
+export interface Grip { readonly at: THREE.Vector3; readonly along: THREE.Vector3; weight: number }
+export const newGrip = (): Grip => ({ at: new THREE.Vector3(), along: new THREE.Vector3(0, 1, 0), weight: 0 });
+/** Legs hung in a harness: one knee a little higher, boots ahead of them, toes dropped. Metres above and ahead of standing, and radians. */
+const HUNG: Record<Side, { up: number; ahead: number; toes: number }> = { L: { up: 0.19, ahead: 0.27, toes: 0.3 }, R: { up: 0.09, ahead: 0.17, toes: 0.45 } };
+
 interface Foot { x: number; z: number; yaw: number; down: boolean; fromX: number; fromZ: number; fromYaw: number; t: number }
 
 const EULER = new THREE.Euler();
+
+/** A thumbs up: where the fist is, which way the thumb goes and which way the knuckles face, all from between their boots. */
+const THUMB_AT = new THREE.Vector3(-0.26, 1.2, 0.35), THUMB_WAY = new THREE.Vector3(0.13, 0.92, -0.36), THUMB_FIST = new THREE.Vector3(-0.04, 0.37, 0.93);
 
 export class CrewSkin {
   readonly root: THREE.Object3D;
@@ -80,6 +92,8 @@ export class CrewSkin {
   private readonly near: THREE.Mesh[] = []; private readonly far: THREE.Mesh[] = []; private shows = 0; private height = 1.8;
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly studio = jimStudio();
+  /** Eyes that move, for a model made with them (person.json live). */
+  private readonly eyes = liveEyes(); private seeing: THREE.Skeleton | null = null; private dart = 0; private readonly aim = new THREE.Vector2();
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
   private readonly targets: Record<Side, FootTarget>;
@@ -95,19 +109,38 @@ export class CrewSkin {
   /** Mouth, 0 to 1 each. Whoever plays a voice sets these. */
   readonly mouth = { open: 0, narrow: 0, smile: 0 };
   /** What talking adds to the face and head (crew-talk.ts): brows up, eyes wide, a blink of its own, and the head's nod, turn and tilt. */
+  /** How far the knees open in the deepest squat, for a person whose thighs would come through the clothes (person.json kneesOut, radians). */
+  kneesOut = 0;
+  private armsIn = HANG;
+  /** 0 to 1: right fist up in front of them with the thumb up. The other arm goes on as it was. */
+  thumbsUp = 0;
+  /** A fist closed round something. Nothing here moves until a job gives it a weight, 0 to 1. */
+  readonly grips: Record<Side, Grip> = { L: newGrip(), R: newGrip() };
+  /** 0 to 1: how far their weight hangs from a harness, so the legs go with the body and no boot looks for the ground. */
+  aloft = 0;
+  /** Over a barrier: where each sole is in the world, how far the body rolls on to the arm that holds, and how much of each hand is on the rail. */
+  over: { L: THREE.Vector3; R: THREE.Vector3; roll: number; freeL: number; freeR: number } | null = null;
+  /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
+  seated = false;
+  /** Where the raised thumb goes, in the figure's own space, for a place where the usual one is behind something. */
+  readonly thumbAt = THUMB_AT.clone();
+  /** The harness's own chest ring: a point of the kit, so it goes where the webbing goes. */
+  private ring: { mesh: THREE.SkinnedMesh; point: number } | null = null;
   brow = 0; stare = 0; wink = 0; talking = false; readonly nod = new THREE.Vector3();
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
     this.chance = mulberry32(seed * 7919); const dressed = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     model.traverse((o) => {
+      if (typeof o.userData.kneesOut === 'number') this.kneesOut = o.userData.kneesOut;
+      if (typeof o.userData.armsIn === 'number') this.armsIn = o.userData.armsIn;
       if (o instanceof THREE.Bone) { this.bones.push(o); this.clip.push(o.quaternion.clone()); }
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // his bones carry him outside his resting bounds
       if (o.morphTargetInfluences) this.faces.push(o);
-      const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); (light ? this.far : this.near).push(o); o.visible = !light;
+      const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); if (!/_Kit/.test(o.name)) (light ? this.far : this.near).push(o); o.visible = !light; // hat and headset are worn at any distance
       let m = dressed.get(o.material as THREE.Material);
-      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio)); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
+      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes)); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
     });
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
@@ -123,6 +156,7 @@ export class CrewSkin {
     const foot = (): Foot => ({ x: 0, z: 0, yaw: 0, down: true, fromX: 0, fromZ: 0, fromYaw: 0, t: 0 }), target = (): FootTarget => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), toe: new THREE.Quaternion(), planted: true });
     this.feet = { L: foot(), R: foot() }; this.targets = { L: target(), R: target() };
     actor.wear(model);
+    const made = this.findRing(model); if (made) this.ring = made;
     this.update(0);
   }
 
@@ -144,7 +178,7 @@ export class CrewSkin {
     this.time += dt;
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
-    if (!(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (this.aloft > 0 || this.over || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
     this.last.copy(p); this.lastYaw = yaw;
     // Turning, a boot is put down towards where the body will be facing, not where it faces now.
@@ -167,21 +201,24 @@ export class CrewSkin {
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
 
     // How low and how far over: never less than the job asks, and as much more as real arms need to get there.
-    const hands = this.actor.hands.map((h) => h.position), reach = pose.reach;
+    const both = this.actor.hands.map((h) => h.position), hands = pose.rail?.at ?? (pose.one ? [both[0], both[0]] : both), reach = pose.reach;
     let need = 0;
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * SINK) - this.sink) * k; this.fold += (Math.max(pose.bend, need * FOLD) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
-    this.hang(1 - ease(this.grip)); this.glance(dt, stride);
+    if (this.over) this.lean(this.over.roll);
+    this.hang(1 - ease(this.grip), pose.one); this.glance(dt, stride);
 
     this.root.updateWorldMatrix(true, true);
-    for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
-    this.legs.place(this.targets, dt);
-    if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
-    this.face(dt); this.light();
+    if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
+    else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
+    if (this.grip > 0.01) SIDES.forEach((s) => { if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
+    for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
+    if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
+    this.see(dt); this.face(dt); this.light();
   }
 
   /** Boots back under him, for a job that puts him somewhere new. */
@@ -253,12 +290,20 @@ export class CrewSkin {
     const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
     out.at.set(x + Math.sin(turn) * along * size, ground + low + lift, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
+    if (this.over) { const o = this.over[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; }
+    if (this.aloft > 0) {
+      const w = ease(this.aloft), h = HUNG[s], root = this.actor.root; root.updateWorldMatrix(true, false);
+      out.at.lerp(root.localToWorld(V1.set(this.home[s].x, low + h.up, this.home[s].z + h.ahead)), w); out.planted = false;
+      out.turn.slerp(root.getWorldQuaternion(Q2).multiply(Q.setFromAxisAngle(V2.set(1, 0, 0), h.toes)).multiply(g.stand.turn), w);
+    }
   }
 
   private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
+  /** Reaching across a counter with one hand is a lean, not a squat. */
+  private get dip(): number { return this.actor.posture.one ? SINK * 0.15 : SINK; }
   /** How far short his hands would be if he went this low. */
   private short(hands: readonly THREE.Vector3[], need: number, low: number, bend: number): number {
-    const sink = Math.max(low, need * SINK), fold = Math.max(bend, need * FOLD); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
+    const sink = Math.max(low, need * this.dip), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
     this.trunk.forEach((part, i) => { turn += fold * BOW[i]; y += Math.cos(turn) * part; z += Math.sin(turn) * part; });
     let far = 0; for (const h of hands) far = Math.max(far, Math.hypot(Math.max(0, Math.abs(h.x) - this.wide), h.y - y, h.z - z) - this.armLength - 0.04);
     return far;
@@ -271,12 +316,29 @@ export class CrewSkin {
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
   }
 
-  private hang(share: number): void {
-    if (share < 0.01) return;
+  /** The body over to one side from the hips, on to the arm that holds. */
+  private lean(angle: number): void {
+    if (Math.abs(angle) < 1e-4) return;
+    this.root.updateWorldMatrix(true, false); const b = this.hips, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld), turn = Q.setFromAxisAngle(ahead, angle).multiply(b.getWorldQuaternion(Q2));
+    b.quaternion.copy(b.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+  }
+
+  /** Deep down, the knees go out to the sides and the body comes down between them. The legs' own reach then keeps the boots where they are. */
+  private openKnees(): void {
+    const open = this.kneesOut * THREE.MathUtils.smoothstep(this.sink, 0.16, 0.4); if (open < 1e-3) return;
+    for (const s of SIDES) {
+      const thigh = this.root.getObjectByName(`thigh${s}`)!, line = thigh.getWorldPosition(V1).sub(this.root.getObjectByName(`foot${s}`)!.getWorldPosition(V2)).normalize(), turn = Q.setFromAxisAngle(line, (s === 'L' ? 1 : -1) * open).multiply(thigh.getWorldQuaternion(Q2));
+      thigh.quaternion.copy(thigh.parent!.getWorldQuaternion(Q2).invert().multiply(turn)); thigh.updateMatrixWorld(true);
+    }
+  }
+
+  /** `one`: the left arm is not in use, so it hangs whatever the right is doing. */
+  private hang(rest: number, one = false): void {
+    if (rest < 0.01 && !one) return;
     this.root.updateWorldMatrix(true, false);
     for (const s of SIDES) {
-      const m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
-      const turn = Q.setFromAxisAngle(ahead, -m * HANG * share).multiply(upper.getWorldQuaternion(Q2)); upper.quaternion.copy(upper.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
+      const share = one && s === 'L' ? 1 : rest, m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
+      const turn = Q.setFromAxisAngle(ahead, -m * this.armsIn * share).multiply(upper.getWorldQuaternion(Q2)); upper.quaternion.copy(upper.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
       twist.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.6 * share)); hand.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.4 * share));
     }
   }
@@ -285,9 +347,39 @@ export class CrewSkin {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
-    arm.curl(weight * (Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x) > 0.3 ? 0.35 : 0.75)); // round something narrow, flat against something wide
+    // Both hands round the sides of one load, or one round a cup: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
+    const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = this.actor.posture.one ? 1 : THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
+    fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
+    // Clapping: flat palms to each other, fingers forward and up.
+    const clap = this.actor.posture.clap; if (clap > 0) { fingers.lerp(ALONG.set(-m * 0.1, 0.6, 0.8), clap); thumb.lerp(ALONG.set(-m * 0.05, 0.8, -0.6), clap); }
+    arm.curl(weight * (this.actor.posture.one ? 0.62 : lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap))); // round something narrow, flat against something wide
     arm.hold(hand, handFrame(thumb, fingers), weight);
   }
+
+  /** A whole fist round something, with the wrist in line with the arm. */
+  private clasp(s: Side, g: Grip, weight: number): void {
+    const arm = this.arms[s], way = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)).sub(g.at).negate().normalize();
+    arm.curl(weight); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight);
+  }
+  /** Both fists round one bar: fingers under it to carry, or knuckles up. */
+  private bar(s: Side, rail: Rail, weight: number): void {
+    const [r, l] = rail.at, arm = this.arms[s], at = s === 'L' ? l : r, own = rail.thumbs?.[s === 'L' ? 1 : 0], thumb = own ? V3.copy(own) : V3.subVectors(l, r).multiplyScalar((s === 'L' ? 1 : -1) * (rail.over ? -1 : 1));
+    const way = V1.copy(at).sub(this.root.worldToLocal(arm.bones[0].getWorldPosition(V2))).normalize(); way.z += 0.45;
+    arm.curl(weight * 0.8); arm.hold(at, handFrame(thumb, way), weight);
+  }
+  /** Where a closed fist really is, in the world, after update. */
+  fist(s: Side, out: THREE.Vector3): THREE.Vector3 { return this.arms[s].middle(out); }
+
+  private findRing(model: THREE.Object3D): { mesh: THREE.SkinnedMesh; point: number } | null {
+    let at: number[] | null = null, mesh: THREE.SkinnedMesh | null = null, point = 0, best = Infinity;
+    model.traverse((o) => { if (Array.isArray(o.userData.ring)) at = o.userData.ring; if (o instanceof THREE.SkinnedMesh && /_Kit/.test(o.name)) mesh = o; });
+    if (!at || !mesh) return null;
+    const want = V1.fromArray(at), p = (mesh as THREE.SkinnedMesh).geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { const far = V2.fromBufferAttribute(p, i).distanceTo(want); if (far < best) { best = far; point = i; } }
+    return { mesh, point };
+  }
+  /** Where a rope is made fast to their harness, in the world, after update. Null for anybody without one. */
+  chestRing(out: THREE.Vector3): THREE.Vector3 | null { return this.ring && this.ring.mesh.localToWorld(this.ring.mesh.getVertexPosition(this.ring.point, out)); }
 
   private glance(dt: number, stride: number): void {
     this.lookWait -= dt;
@@ -296,12 +388,22 @@ export class CrewSkin {
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
   }
 
+  /** Eyes go first and the head follows. Between looks they make the small jumps real eyes make, and come back to you when talking. */
+  private see(dt: number): void {
+    if (!this.seeing) return;
+    this.dart -= dt;
+    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
+    const goal = this.talking ? 0 : this.lookGoal, gaze = this.eyes.gaze.value, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1;
+    gaze.x += (clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) - gaze.x) * k; gaze.y += (clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) - gaze.y) * k;
+    const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]);
+  }
+
   private face(dt: number): void {
     if (this.blinkAt < 0 && this.time > this.nextBlink && this.stare < 0.05) this.blinkAt = this.time;
     const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
     if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
     const shut = Math.max(blink, this.wink); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', this.stare * (1 - shut));
-    this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', this.mouth.smile);
+    this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', Math.max(this.mouth.smile, 0.6 * this.actor.posture.clap));
   }
   morph(name: string, value: number): void {
     for (const f of this.faces) { const i = f.morphTargetDictionary![name]; if (i !== undefined) f.morphTargetInfluences![i] = clamp(value, 0, 1); }

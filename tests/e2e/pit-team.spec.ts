@@ -14,6 +14,8 @@ async function open(page:Page,state?:object,size={width:390,height:844}){
 /** Every line the prompt has shown from now on: on a slow computer one can come and go between two looks. */
 async function prompts(shift:Locator){await shift.evaluate(e=>{const q=e.querySelector('.pt-step')!,w=window as unknown as {__said:string[]};w.__said=[q.textContent??''];new MutationObserver(()=>w.__said.push(q.textContent??'')).observe(q,{childList:true,characterData:true,subtree:true});});return ()=>shift.evaluate(()=>(window as unknown as {__said:string[]}).__said.join('\n'));}
 const press=(page:Page,k:string,v?:string)=>page.locator('.pt-actions [data-pt='+k+']'+(v?'[data-value="'+v+'"]':'')).click();
+/** Waits for the game's own clock, so a lever is held just as long however slowly the pictures come. */
+const gameTime=(page:Page,seconds:number)=>page.locator('.pit-team').evaluate((e,wait)=>new Promise<void>(done=>{const now=()=>Number((e as HTMLElement).dataset.clock),from=now(),look=()=>now()-from>=wait?done():requestAnimationFrame(look);look();}),seconds);
 test('Pit Team delivery: the player drives the stillage off the real rigid, the rigid leaves and the plant parks',async({page})=>{
  const shift=await open(page);await expect(shift).toHaveAttribute('data-truck-art','glb');await expect(shift).toHaveAttribute('data-phase','delivery');
  // Captions and prompts can never take a touch from the controls.
@@ -51,6 +53,10 @@ test('Pit Team clear: empty stillage goes backstage, plant parks and the gate sh
 test('Pit Team show: audience is gone and the gate open before plant brings the stillage back',async({page})=>{
  const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true});await expect(shift).toHaveAttribute('data-public','true');await idle(page);await expect(page.locator('.pt-drive')).toBeHidden();
  await press(page,'close');await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:40000});await expect(shift).toHaveAttribute('data-public','false');await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','strike');
+});
+test('Pit Team show: Maya turns up to call it, and Skip goes straight to the stage',async({page})=>{
+ const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true}),skip=page.locator('.end-skip');await expect(shift).toHaveAttribute('data-ending',/coming|stopped|talking/,{timeout:20000});await expect(skip).toBeVisible();await skip.click();
+ await expect(shift).toHaveAttribute('data-ending','staying');await expect(skip).toBeHidden();await idle(page);await press(page,'close');await expect(shift).toHaveAttribute('data-ending','',{timeout:60000});
 });
 for(const how of ['held Enter','very fast clicks'] as const)test('Pit Team show cannot be ended before it starts, or lock up, with '+how,async({page})=>{
  const shift=await open(page,{...crewed,phase:'inspect',placed:all,installed:all,bolts:0,handover:false});await idle(page);const said=await prompts(shift);
@@ -136,13 +142,13 @@ for(const [name,size] of [['a phone held sideways',{width:844,height:390}],['an 
  for(const b of boxes){expect(b.l,b.n).toBeGreaterThanOrEqual(0);expect(b.r,b.n).toBeLessThanOrEqual(size.width);expect(b.b,b.n).toBeLessThanOrEqual(size.height);if(b.lever)expect(Math.min(b.r-b.l,b.b-b.t),b.n).toBeGreaterThanOrEqual(44);}
  for(const [i,a] of boxes.entries())for(const b of boxes.slice(i+1))if(a.lever||b.lever)expect(a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b,a.n+' over '+b.n).toBe(false);
  for(let v=0;v<4;v++){await page.locator('[data-pt=view]').click();const clash=await shift.evaluate(e=>{const p=e.querySelector('.pt-step')!.getBoundingClientRect();return [...e.querySelectorAll('.pt-head button')].filter(b=>{const r=b.getBoundingClientRect();return p.left<r.right&&r.left<p.right&&p.top<r.bottom&&r.top<p.bottom;}).map(b=>b.textContent);});expect(clash,'prompt under a header button, view '+v).toEqual([]);}
- const press=async(act:string)=>{const b=(await page.locator('[data-pt-hold='+act+']').boundingBox())!;await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();await page.waitForTimeout(120);return mast();};
+ const press=async(act:string)=>{const b=(await page.locator('[data-pt-hold='+act+']').boundingBox())!;await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await gameTime(page,.7);await page.mouse.up();await gameTime(page,.12);return mast();};
  await press('up');let m=await press('tilt-back');expect(m[0]).toBeGreaterThan(.03);await expect(shift.locator('.pt-gauge')).toContainText('TILT BACK');const held=await mast();await page.waitForTimeout(500);expect(await mast()).toEqual(held);
  m=await press('tilt-forward');expect(m[0]).toBeLessThan(held[0]-.03);m=await press('shift-left');expect(m[1]).toBeGreaterThan(.05);await expect(shift.locator('.pt-gauge')).toContainText('SHIFT L');m=await press('shift-right');m=await press('shift-right');expect(m[1]).toBeLessThan(-.03);
 });
 test('Pit Team keys T, G, Z and C tilt and side-shift the same way as the buttons',async({page})=>{
- const shift=await open(page,{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},{width:1440,height:900}),mast=()=>shift.evaluate(e=>(e as HTMLElement).dataset.mast!.split(',').map(Number)),press=async(k:string,ms=700)=>{await page.keyboard.down(k);await page.waitForTimeout(ms);await page.keyboard.up(k);await page.waitForTimeout(120);return mast();};
- await press('r');const back=await press('t');expect(back[0]).toBeGreaterThan(.03);expect((await press('g',1400))[0]).toBeLessThan(0);expect((await press('z'))[1]).toBeGreaterThan(.05);expect((await press('c',1400))[1]).toBeLessThan(0);
+ const shift=await open(page,{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},{width:1440,height:900}),mast=()=>shift.evaluate(e=>(e as HTMLElement).dataset.mast!.split(',').map(Number)),press=async(k:string,seconds=.7)=>{await page.keyboard.down(k);await gameTime(page,seconds);await page.keyboard.up(k);await gameTime(page,.12);return mast();};
+ await press('r');const back=await press('t');expect(back[0]).toBeGreaterThan(.03);expect((await press('g',1.4))[0]).toBeLessThan(0);expect((await press('z'))[1]).toBeGreaterThan(.05);expect((await press('c',1.4))[1]).toBeLessThan(0);
 });
 type Cab={carrying:boolean;part?:string;fork?:string;stillage?:string;seen:string[];hits:string[]};
 /** Every point of the job the cab can see, against every button and caption,

@@ -31,16 +31,16 @@ export async function loadChangeArt():Promise<ChangeArt>{
 /** All a model's plain paints in one piece, so a mic is one thing to draw and not six. */
 export function oneCoat(o:T.Object3D){for(const m of weldStatic([o],o))m.name='One coat';const bare:T.Object3D[]=[];o.traverse(m=>{if(m instanceof T.Mesh&&m.layers.mask===0)bare.push(m);});for(const m of bare){(m as T.Mesh).geometry.dispose();m.removeFromParent();}}
 /** One copy of a model, base centred on the floor, drawn in as few pieces as its paints allow. */
-export class Stock{
- private made=new Map<ArtId,T.Group>();constructor(readonly art:ChangeArt){}
- take(id:ArtId):T.Group{
+export class Stock<K extends string=ArtId>{
+ private made=new Map<K,T.Group>();constructor(readonly art:Record<K,T.Group>){}
+ take(id:K):T.Group{
   let g=this.made.get(id);if(!g){const a=this.art[id],b=new T.Box3().setFromObject(a),c=b.getCenter(V()),o=new T.Group();a.position.sub(V(c.x,b.min.y,c.z));o.add(a);compactPlantProp(o,true);o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});oneCoat(o);g=o;this.made.set(id,g);}
   return g.clone(true);
  }
  /** One named part of a model, on its own origin. */
- part(id:ArtId,name:string){const o=this.art[id].getObjectByName(name);if(!(o instanceof T.Mesh))throw Error(name+' not found in the approved '+id+' model');return o;}
- put(id:ArtId,x:number,y:number,z:number,yaw=0,sx=1,sy=1,sz=1){const g=this.take(id);g.position.set(x,y,z);g.rotation.y=yaw;g.scale.set(sx,sy,sz);return g;}
- dispose(){for(const g of this.made.values())disposePlantTree(g);for(const g of Object.values(this.art))disposePlantTree(g);}
+ part(id:K,name:string){const o=this.art[id].getObjectByName(name);if(!(o instanceof T.Mesh))throw Error(name+' not found in the approved '+id+' model');return o;}
+ put(id:K,x:number,y:number,z:number,yaw=0,sx=1,sy=1,sz=1){const g=this.take(id);g.position.set(x,y,z);g.rotation.y=yaw;g.scale.set(sx,sy,sz);return g;}
+ dispose(){for(const g of this.made.values())disposePlantTree(g);for(const g of Object.values<T.Group>(this.art))disposePlantTree(g);}
 }
 export function canvasTexture(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d')!);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 /** Where each socket is on the tilted plate of the stage box. */

@@ -5,12 +5,13 @@
  * to try, in what order, and how to trim the AAC loop points.
  */
 
-export type MusicCueName = 'menu' | 'loading' | 'timed';
+/** `doors`: the gates are open and the show is on. It has no tune of its own in the pack: Doors, Horn, Lovely comes on. */
+export type MusicCueName = 'menu' | 'loading' | 'timed' | 'doors';
 export type LegacyMusicCueName = 'bay' | 'forklift';
 export type MusicCueInput = MusicCueName | LegacyMusicCueName;
 export type MusicSourceKind = 'pack' | 'legacy' | 'synth';
 
-export const MUSIC_CUE_NAMES: readonly MusicCueName[] = ['menu', 'loading', 'timed'];
+export const MUSIC_CUE_NAMES: readonly MusicCueName[] = ['menu', 'loading', 'timed', 'doors'];
 
 /**
  * Legacy callers: `bay` (career load screen) maps to the `loading` cue (funk
@@ -29,7 +30,7 @@ export function resolveMusicCue(cue: MusicCueInput): MusicCueName {
 }
 
 export function isMusicCueName(value: unknown): value is MusicCueName {
-  return value === 'menu' || value === 'loading' || value === 'timed';
+  return value === 'menu' || value === 'loading' || value === 'timed' || value === 'doors';
 }
 
 export interface MusicTrackRow {
@@ -119,6 +120,8 @@ export interface MusicAttempt {
   loopStart: number;
   /** Desired loop end (seconds) from the manifest, or null to loop the whole buffer. */
   loopEnd: number | null;
+  /** Lift for a track mastered quieter than the pack (1 when absent). */
+  level?: number;
 }
 
 /**
@@ -167,6 +170,52 @@ export function planMusicAttempts(
     });
   }
   return attempts;
+}
+
+/**
+ * What comes on after a cue's own track, so nobody sits through one tune for a
+ * whole job. Two of these are the earlier soundtrack, brought back into use.
+ */
+const SPARE = {
+  // Levels bring them to the pack's -12 dB; the ends leave off the silence after each one's last note.
+  horn: { file: 'doors-horn-lovely.mp3', title: 'Doors, Horn, Lovely', loopEnd: 42.8, level: 2.1 },
+  swagger: { file: 'saturday-morning-swagger.m4a', title: 'Saturday Morning Swagger', loopEnd: 34.2, level: 1.5 },
+} as const;
+export const MUSIC_RUNNING_ORDER: Record<MusicCueName, readonly (MusicCueName | keyof typeof SPARE)[]> = {
+  menu: ['menu', 'horn', 'loading', 'swagger'],
+  // One feel for the whole job: these three run at 112 to 116 beats a minute. The 134 garage tune stays on the front page.
+  loading: ['loading', 'swagger', 'horn'],
+  timed: ['timed', 'horn', 'swagger'],
+  doors: ['horn', 'swagger'],
+};
+/** A track plays right through until it has had at least this long, then the next comes on. */
+export const MUSIC_TURN_SECONDS = 100;
+
+export function musicTurnPasses(loopSeconds: number): number {
+  return loopSeconds > 0 ? Math.max(1, Math.ceil(MUSIC_TURN_SECONDS / loopSeconds)) : 1;
+}
+
+/** The track for a later turn of a cue, or null when it is the cue's own track's go. */
+export function planMusicTurn(
+  cue: MusicCueInput,
+  turn: number,
+  tracks: readonly MusicTrackRow[],
+  baseUrl: string,
+): MusicAttempt | null {
+  const logicalCue = resolveMusicCue(cue);
+  const order = MUSIC_RUNNING_ORDER[logicalCue];
+  const pick = order[turn % order.length];
+  if (pick === logicalCue) return null;
+  if (pick === 'horn' || pick === 'swagger') {
+    const { file, title, loopEnd, level } = SPARE[pick];
+    return {
+      kind: 'legacy', logicalCue, trackCue: 'menu', title,
+      file: `${LEGACY_MUSIC_DIR}${file}`, url: joinPackUrl(packBase(baseUrl, 'legacy-music'), file),
+      loopStart: 0, loopEnd, level,
+    };
+  }
+  const own = planMusicAttempts(pick, tracks, baseUrl)[0];
+  return own?.kind === 'pack' ? { ...own, logicalCue } : null;
 }
 
 export interface ResolvedMusicLoop {

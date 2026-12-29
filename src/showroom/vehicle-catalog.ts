@@ -311,11 +311,11 @@ const TELEHANDLER_FEATURES: VehicleFeatures = {
 const COMMERCIAL_FEATURES: VehicleFeatures = { ...ALL_FEATURES };
 
 const STATUS_SOURCE_NOTE =
-  'Procedural Three.js geometry generated in-engine; no supplied DeepSeek Fleet v1.1 GLB is mapped to this slot (no GLB or Blender source exists).';
+  'Procedural Three.js geometry generated in-engine; no supplied Fleet v1.1 GLB is mapped to this slot (no GLB or Blender source exists).';
 
 /** Shared honest note for every slot that maps to a supplied DeepSeek Fleet v1.1 GLB. */
 export function fleetNote(code: FleetCode): string {
-  return `Supplied model: DeepSeek Fleet v1.1 GLB ${code} via src/render/fleet-glb.ts, loaded lazily; the original procedural rig stays as the fallback for missing or corrupt files. Paint colour tints only the supplied paint material; vertex colours are preserved.`;
+  return `Supplied model: Fleet v1.1 GLB ${code} via src/render/fleet-glb.ts, loaded lazily; the original procedural rig stays as the fallback for missing or corrupt files. Paint colour tints only the supplied paint material; vertex colours are preserved.`;
 }
 
 const CLASS_ENVELOPE_NOTE =
@@ -349,7 +349,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (E18) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["compact-electric"]) · src/forklift/forklift-rigs.ts',
+    source: 'Fleet v1.1 GLB (E18) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["compact-electric"]) · src/forklift/forklift-rigs.ts',
     caveats: [fleetNote('E18'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -378,7 +378,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (F25) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["counterbalance"]) · src/forklift/forklift-rigs.ts',
+    source: 'Fleet v1.1 GLB (F25) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["counterbalance"]) · src/forklift/forklift-rigs.ts',
     caveats: [fleetNote('F25'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -407,7 +407,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (D35) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + diesel trim · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (D35) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + diesel trim · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('D35'),
       CLASS_ENVELOPE_NOTE,
@@ -440,7 +440,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (H30) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["heavy-duty"]) · src/forklift/forklift-rigs.ts',
+    source: 'Fleet v1.1 GLB (H30) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["heavy-duty"]) · src/forklift/forklift-rigs.ts',
     caveats: [fleetNote('H30'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -469,7 +469,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (H50) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + five-tonne trim · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (H50) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + five-tonne trim · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('H50'),
       CLASS_ENVELOPE_NOTE,
@@ -502,7 +502,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (RT) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["rough-terrain"]) · src/forklift/forklift-rigs.ts',
+    source: 'Fleet v1.1 GLB (RT) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["rough-terrain"]) · src/forklift/forklift-rigs.ts',
     caveats: [fleetNote('RT'), CLASS_ENVELOPE_NOTE],
   },
 
@@ -533,7 +533,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (TC) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-compact") · src/showroom/telehandler-rig.ts',
+    source: 'Fleet v1.1 GLB (TC) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-compact") · src/showroom/telehandler-rig.ts',
     caveats: [
       fleetNote('TC'),
       CLASS_ENVELOPE_NOTE,
@@ -568,7 +568,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (T9) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-9m") · src/showroom/telehandler-rig.ts',
+    source: 'Fleet v1.1 GLB (T9) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-9m") · src/showroom/telehandler-rig.ts',
     caveats: [
       fleetNote('T9'),
       CLASS_ENVELOPE_NOTE,
@@ -603,7 +603,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (T14) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-14m") · src/showroom/telehandler-rig.ts',
+    source: 'Fleet v1.1 GLB (T14) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-14m") · src/showroom/telehandler-rig.ts',
     caveats: [
       fleetNote('T14'),
       CLASS_ENVELOPE_NOTE,
@@ -639,7 +639,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (DS35) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.dropside35) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (DS35) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.dropside35) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('DS35'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -668,7 +668,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (FB75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (FB75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('FB75'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -697,7 +697,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (FB18) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid18) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (FB18) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid18) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('FB18'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -726,7 +726,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (FB26) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid26) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (FB26) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid26) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('FB26'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -755,7 +755,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (AF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.artic44) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (AF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.artic44) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('AF44'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -784,7 +784,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'gameplay',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (SF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.stepframe) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    source: 'Fleet v1.1 GLB (SF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.stepframe) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
     caveats: [fleetNote('SF44'), CLASS_ENVELOPE_NOTE],
   },
   {
@@ -813,7 +813,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (BX75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) + showroom box body · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (BX75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) + showroom box body · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('BX75'),
       CLASS_ENVELOPE_NOTE,
@@ -916,7 +916,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (CS44) via src/render/fleet-glb.ts; procedural fallback: showroom curtainsider body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (CS44) via src/render/fleet-glb.ts; procedural fallback: showroom curtainsider body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('CS44'),
       CLASS_ENVELOPE_NOTE,
@@ -955,7 +955,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (LC26) via src/render/fleet-glb.ts; procedural fallback: showroom loader crane on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (LC26) via src/render/fleet-glb.ts; procedural fallback: showroom loader crane on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('LC26'),
       CLASS_ENVELOPE_NOTE,
@@ -992,7 +992,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (BX26) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (BX26) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('BX26'),
       CLASS_ENVELOPE_NOTE,
@@ -1029,7 +1029,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (BX18) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid18) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (BX18) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid18) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('BX18'),
       CLASS_ENVELOPE_NOTE,
@@ -1066,7 +1066,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (AB44) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (AB44) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('AB44'),
       CLASS_ENVELOPE_NOTE,
@@ -1103,7 +1103,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (LU35) via src/render/fleet-glb.ts; procedural fallback: showroom Luton stand-in (box body + over-cab pod + tail-lift platform) on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (LU35) via src/render/fleet-glb.ts; procedural fallback: showroom Luton stand-in (box body + over-cab pod + tail-lift platform) on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('LU35'),
       CLASS_ENVELOPE_NOTE,
@@ -1140,7 +1140,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     status: 'showroom-variant',
     assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'DeepSeek Fleet v1.1 GLB (PV35) via src/render/fleet-glb.ts; procedural fallback: showroom box-body stand-in on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
+    source: 'Fleet v1.1 GLB (PV35) via src/render/fleet-glb.ts; procedural fallback: showroom box-body stand-in on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
     caveats: [
       fleetNote('PV35'),
       CLASS_ENVELOPE_NOTE,
@@ -1215,7 +1215,7 @@ export function isGameplayRig(vehicle: ShowroomVehicle): boolean {
 /** A truthful one-line provenance statement for the catalog entry (steady state). */
 export function provenanceLine(vehicle: ShowroomVehicle): string {
   if (vehicle.fleet) {
-    return `DeepSeek Fleet v1.1 GLB ${vehicle.fleet} + procedural fallback · showroom v${vehicle.version} · no texture atlases`;
+    return `Fleet v1.1 GLB ${vehicle.fleet} + procedural fallback · showroom v${vehicle.version} · no texture atlases`;
   }
   return `Procedural · v${vehicle.version} · ${statusLabel(vehicle.status)} · no supplied GLB`;
 }

@@ -12,7 +12,7 @@ import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view
 import {FocusVenue,loadFocusArt,type FocusArt} from './focus-venue';
 import {ScissorAssist} from './scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from './scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,unlocked,type FocusSave,type Phase} from './scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,tooClose,underLamp,unlocked,type FocusSave,type Phase} from './scissor-plan';
 import {ScissorRig} from './scissor-rig';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -105,7 +105,7 @@ export class LampFocusShift{
   if(!this.active){this.motion.step(dt,{throttle:0,steer:0,lift:0},this.solids);return;}
   const lamp=this.lamp,p=this.motion.pose,all=this.crosser?[...this.solids,this.crosser.solid()]:this.solids;
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp);if(!lamp)this.hand=null;
-  const near=!!lamp&&!this.motion.lowered&&onSpot(p,this.spot)&&reachSide(p.floor,lamp)===0;
+  const near=!!lamp&&!this.motion.lowered&&underLamp(p,this.spot)&&reachSide(p.floor,lamp)===0;
   if(near!==this.focusing){this.focusing=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(!near)this.letGo();this.hud();}
   const raw=this.controls.read();let input:LiftInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep},hold=this.holding||this.pointers.size>0;
   if(this.assistOn){this.assist??=new ScissorAssist();const a=this.assist.next(dt,this.motion,{spot:this.spot,hand:this.hand,shift:this.shift,solids:this.solids,crosser:this.crosser});if(this.turn.over(a.doing+this.save.done)){this.assist=null;input={throttle:0,steer:0,lift:0};hold=false;this.hud();}else{input=a.input;hold=a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
@@ -146,7 +146,8 @@ export class LampFocusShift{
  private guide(){
   const l=this.lamp,p=this.motion.pose,first=this.save.shift===1&&!this.save.done;if(this.save.phase==='return')return !this.motion.lowered?'All set. Lower right down.':inBay(p)?'Stop there.':'Last job: take the lift home to the green bay.';if(!l)return '';
   const e=lineUp(p,this.spot),side=reachSide(p.floor,l);
-  if(onSpot(p,this.spot)){
+  if(tooClose(p,this.spot)&&this.motion.lowered)return 'A touch too close. Back it up a bit.';
+  if(underLamp(p,this.spot)){
    if(this.focusing&&this.hand){const m=this.hand.miss;return m>this.shift.ring?'Drag to swing lamp '+l.id+' on to mark '+l.id+'.':m>this.shift.spot&&this.hand.clamp===0?'Nearly there. A touch more, then hold CLAMP.':this.hand.clamp>0&&this.shift.creep?'It creeps as it bites. Nudge it back.':'On the mark. Hold CLAMP.';}
    return this.motion.lowered?'Lined up. Raise the platform to lamp '+l.id+'.':side<0?'Up a bit more, until the lamp is in reach.':side>0?'Too high. Come down to the lamp.':'Drag to swing lamp '+l.id+' on to mark '+l.id+'.';
   }

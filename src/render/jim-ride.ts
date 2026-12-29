@@ -78,12 +78,14 @@ const smooth = (n: number) => { const t = clamp01(n); return t * t * (3 - 2 * t)
 const X = v(1, 0, 0), Y = v(0, 1, 0);
 
 /** How the truck is moving, so that he moves with it. */
-export interface RideFeel { turn: number; push: number; bump: number; look: number }
+export interface RideFeel { turn: number; push: number; bump: number; look: number; /** Sat round in the seat to talk to somebody beside him, towards his left. */ round: number }
 
 export class JimRide {
   /** Seconds into the climb: 0 with both boots on the ground, CLIMB_SECONDS in the seat. */
   time = 0;
-  readonly feel: RideFeel = { turn: 0, push: 0, bump: 0, look: 0 };
+  readonly feel: RideFeel = { turn: 0, push: 0, bump: 0, look: 0, round: 0 };
+  /** Under way: his tea stays where it is until he has stopped. */
+  moving = false;
   /** He may take his right hand off the wheel to wave or point. */
   private free = 0;
   private lean = 0;
@@ -130,8 +132,8 @@ export class JimRide {
       hips.quaternion.premultiply(turn);
       hips.position.copy(new THREE.Vector3(0, this.rest, 0).applyQuaternion(turn)).add(sway.applyQuaternion(turn)).add(v(b.x + this.offset.x * (1 - sat), b.y + this.feel.bump * 0.4 * sat, b.z));
       const roll = this.lean * 0.09 * sat, brace = this.feel.push * 0.05 * sat;
-      spine.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(b.bow * 0.3 + brace, 0, roll)));
-      chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(b.bow * 0.25 + brace, 0, roll * 0.6)));
+      spine.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(b.bow * 0.3 + brace, this.feel.round * 0.5 * sat, roll)));
+      chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(b.bow * 0.25 + brace, this.feel.round * 0.5 * sat, roll * 0.6)));
     }, () => this.boots(t));
     for (const s of SIDES) this.hand(s, t);
   }

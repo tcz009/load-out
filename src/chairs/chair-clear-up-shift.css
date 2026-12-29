@@ -1,0 +1,20 @@
+/* Chair Clear-up: only what this job adds to the shared driving layout. There are
+ * no levers here, so the one big button takes their corner. */
+.chair-clear-up :is(.pt-levers,.pt-stock,.pt-mid [data-pt=creep]){display:none}
+.chair-clear-up .sl-clamp{width:104px;height:104px;bottom:calc(env(safe-area-inset-bottom) + 22px)}
+.chair-clear-up .sl-clamp b{max-width:84px;font-size:.9rem;line-height:1.05;text-align:center}
+.chair-clear-up .sl-clamp.idle{opacity:0;pointer-events:none}
+.chair-clear-up .pt-mid{margin-right:118px;justify-items:start}
+.chair-clear-up .pt-gauge{white-space:nowrap}
+.chair-clear-up .pt-mid [data-pt=horn]{background:#1f3a66e6}
+/* With a chair over the stack the whole screen is the chair: nothing under the thumb but that. */
+.chair-clear-up[data-aim=true] .pt-zone{display:none}
+.chair-clear-up[data-aim=true] .pt-stick{visibility:hidden}
+.chair-clear-up .cc-off{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:62%;margin:0;padding:5px 14px;border-radius:20px;background:#0f1d36d9;font-weight:800;font-size:.95rem;font-variant-numeric:tabular-nums;pointer-events:none;color:#ff9a78}
+.chair-clear-up .cc-off[data-fit=near]{color:#ffce49}.chair-clear-up .cc-off[data-fit=square]{color:#5df08a}
+.chair-clear-up .cc-cut{position:absolute;inset:0;z-index:1;background:#0b1424;opacity:0;pointer-events:none;transition:opacity .25s}
+.chair-clear-up .cc-cut.on{opacity:1}
+@media(max-width:600px) and (min-height:461px){.chair-clear-up[data-driving=true] .pt-voice{margin-left:86px;max-width:calc(100% - 96px)}.chair-clear-up .pt-mid div{flex-direction:column;align-items:flex-start}}
+@media(max-height:460px){.chair-clear-up .sl-clamp{right:max(14px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 14px)}.chair-clear-up .pt-mid{right:max(14px,env(safe-area-inset-right));margin:0;bottom:calc(100% - 14px);justify-items:end}.chair-clear-up .cc-off{top:70%}}
+/* With a keyboard, the key sits under the word so both stay inside the round button. */
+@media(hover:hover) and (pointer:fine){.chair-clear-up .sl-clamp small kbd{display:block;margin:0;text-align:center}}

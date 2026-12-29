@@ -1060,6 +1060,62 @@ describe('AudioEngine music playback', () => {
     expect(ctx.gains[2].gain.value).toBeCloseTo(0.75, 6);
   });
 
+  it('brings on a different tune after about two minutes, and goes round them all', async () => {
+    vi.useFakeTimers();
+    try {
+      const h = createHarness();
+      await h.start();
+      const heard = [h.engine.getAudioDebugState().music.actualTrack];
+      const changed: number[] = [];
+      for (let t = 1; t <= 520; t += 1) {
+        h.ctx.currentTime += 1;
+        await vi.advanceTimersByTimeAsync(1000);
+        await flush();
+        const now = h.engine.getAudioDebugState().music;
+        expect(now.playingCue).toBe('menu');
+        if (now.actualTrack !== heard.at(-1)) { heard.push(now.actualTrack); changed.push(t); }
+      }
+      expect(heard.slice(0, 5)).toEqual([
+        'audio/packs/music/menu.m4a',
+        'audio/music/doors-horn-lovely.mp3',
+        'audio/packs/music/loading.m4a',
+        'audio/music/saturday-morning-swagger.m4a',
+        'audio/packs/music/menu.m4a',
+      ]);
+      expect(changed[0]).toBeGreaterThan(100);
+      expect(changed[0]).toBeLessThan(120);
+      expect(h.engine.getAudioDebugState().music.cachedTracks).toBe(1);
+      expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the tune it has when the next one will not load, and never changes while hushed', async () => {
+    vi.useFakeTimers();
+    try {
+      const h = createHarness({ 'doors-horn-lovely.mp3': { failFetch: true } });
+      await h.start();
+      const wait = async (seconds: number) => {
+        for (let t = 0; t < seconds; t += 1) { h.ctx.currentTime += 1; await vi.advanceTimersByTimeAsync(1000); await flush(); }
+      };
+      h.engine.setSettings({ ...h.engine.getSettings(), musicVolume: 0 });
+      await wait(200);
+      expect(h.requests).toHaveLength(1);
+      h.engine.setSettings({ ...h.engine.getSettings(), musicVolume: 0.3 });
+      await wait(3);
+      expect(h.requests).toHaveLength(2);
+      expect(h.requests[1]).toContain('doors-horn-lovely.mp3');
+      const music = h.engine.getAudioDebugState().music;
+      expect(music.actualTrack).toBe('audio/packs/music/menu.m4a');
+      expect(music.active).toBe(true);
+      await wait(33);
+      expect(h.engine.getAudioDebugState().music.actualTrack).toBe('audio/packs/music/loading.m4a');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('crossfades old to new and never runs two music tracks at once', async () => {
     const h = createHarness();
     await h.start();

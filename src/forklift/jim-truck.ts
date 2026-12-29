@@ -57,6 +57,28 @@ function fitCab(body: THREE.Object3D): void {
   });
 }
 
+/** The forklift Jim fits in, with a step each side to climb up by. `ready` once its real model is in. */
+export function buildJimTruck(size = SIZE, onReady?: () => void): { root: THREE.Group; truck: ForkliftRig; dispose: () => void } {
+  const truck = buildForklift(forkliftSpec('counterbalance')), root = new THREE.Group();
+  let gone = false;
+  root.name = 'jim-truck';
+  root.add(truck.root);
+  for (const side of [-1, 1]) {
+    const { x: sx, y, z: sz, width, length } = CAB.step;
+    addBox(truck.root, [width, 0.035, length], [side * sx, y - 0.018, sz], '#2b3038', { metal: 0.3 });
+    addBox(truck.root, [0.03, 0.2, 0.05], [side * 0.6, y + 0.08, sz], '#2b3038', { metal: 0.3 });
+  }
+  root.scale.setScalar(size);
+  root.visible = false;
+  void truck.loadFleetModel().then(() => {
+    if (gone || !truck.fleetModel) return;
+    fitCab(truck.fleetModel.root);
+    root.visible = true;
+    onReady?.();
+  });
+  return { root, truck, dispose: () => { gone = true; truck.dispose(); } };
+}
+
 interface Point { x: number; z: number; yaw: number; bend: number; speed: number }
 const GAP = 0.05;
 
@@ -84,13 +106,13 @@ type Stage = 'waiting' | 'turning out' | 'walking out' | 'climbing up' | 'drivin
 /** One job of Jim's own: he walks to his forklift, climbs in, takes it round the back road, parks and comes back. */
 export class JimDrive {
   stage: Stage = 'waiting';
-  readonly root = new THREE.Group();
+  readonly root: THREE.Group;
   readonly gate: number;
   private readonly truck: ForkliftRig;
+  private readonly built: ReturnType<typeof buildJimTruck>;
   private readonly route: Point[];
   private readonly mark: { x: number; z: number; yaw: number };
   private ready = false;
-  private gone = false;
   private wait = 2.5;
   private along = 0;
   private roll = 0;
@@ -101,27 +123,15 @@ export class JimDrive {
   private ride: JimRide | null = null;
 
   constructor(parent: THREE.Object3D, private readonly spot: Spot) {
-    const spec = forkliftSpec('counterbalance'), z = YARD_KERB - BAY_OUT;
+    const z = YARD_KERB - BAY_OUT;
     this.gate = spot.x;
     const x = spot.x + CAB.mark.z * SIZE;
     this.route = lap(x, z);
     this.mark = { x: spot.x, z: z + CAB.mark.x * SIZE, yaw: HEADING + CAB.mark.yaw };
-    this.truck = buildForklift(spec);
-    this.root.name = 'jim-truck';
-    this.root.add(this.truck.root);
-    for (const side of [-1, 1]) {
-      const { x: sx, y, z: sz, width, length } = CAB.step;
-      addBox(this.truck.root, [width, 0.035, length], [side * sx, y - 0.018, sz], '#2b3038', { metal: 0.3 });
-      addBox(this.truck.root, [0.03, 0.2, 0.05], [side * 0.6, y + 0.08, sz], '#2b3038', { metal: 0.3 });
-    }
-    this.root.scale.setScalar(SIZE);
-    this.root.visible = false;
+    this.built = buildJimTruck(SIZE, () => { this.ready = true; });
+    this.root = this.built.root;
+    this.truck = this.built.truck;
     parent.add(this.root);
-    void this.truck.loadFleetModel().then(() => {
-      if (this.gone || !this.truck.fleetModel) return;
-      fitCab(this.truck.fleetModel.root);
-      this.ready = this.root.visible = true;
-    });
     this.place();
   }
 
@@ -190,8 +200,7 @@ export class JimDrive {
 
   /** The rest of it is freed with the scene it stands in. */
   dispose(): void {
-    this.gone = true;
-    this.truck.dispose();
+    this.built.dispose();
   }
 
   private point(): Point {

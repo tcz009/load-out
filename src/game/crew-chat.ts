@@ -12,7 +12,7 @@ export const CREW_PLACES = {
   /** Colin drives the delivery, Mick has the forklift, Rosa the bar. */
   restock: { title: 'Fizzy Pop Run', lines: { parked: 'colin-start', carrying: 'mick-start', waiting: 'rosa-waiting', stocked: 'rosa-well-done', leaving: 'colin-finish' } },
   /** Terry sets out the kit, Lee works the barrier. */
-  'car-park': { title: 'Car Park', lines: { setup: 'terry-start', cars: 'lee-hello', gate: 'lee-start', empty: 'lee-finish' } },
+  'car-park': { title: 'Car Park', lines: { setup: 'terry-start', cars: 'lee-hello', gate: 'lee-start', empty: 'lee-finish', tidy: 'lee-well-done' } },
   barrier: { title: 'Barrier Crew shifts', lines: { begin: 'terry-start', 'half-pair': 'jake-well-done', 'half-solo': 'terry-well-done', returned: 'terry-finish' } },
   'artic-unload': { title: 'Artic dolly unload', lines: { paired: 'jake-start', loaded: 'terry-finish' } },
   /** Sam is the safety officer, so speaks once the build is signed off. */
@@ -21,8 +21,12 @@ export const CREW_PLACES = {
   riverside: { title: 'Riverside pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
-  'main-stage': { title: 'Main stage and festival site', lines: { show: 'dj-start', egress: 'dj-finish' } },
+  'main-stage': { title: 'Main stage and festival site', lines: { tea: 'rosa-hello', show: 'dj-start', egress: 'dj-finish' } },
   soundcheck: { title: 'Soundcheck & Comms', lines: { first: 'sound-start', ready: 'sound-well-done' } },
+  /** Rule 62: whoever turns up at the end of these jobs, and what they say. */
+  'pit-team': { title: 'Stage Barriers · The Pit Team', lines: { 'show-called': 'maya-start' } },
+  'truss-hoists': { title: 'Truss and Hoists', lines: { 'rigger-down': 'rigger-finish' } },
+  'flooring-crew': { title: 'Flooring Crew', lines: { 'first-vehicle': 'colin-hello', 'safety-nod': 'sam-well-done', 'safety-word': 'sam-careful' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
   festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;

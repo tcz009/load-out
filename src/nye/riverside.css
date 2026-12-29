@@ -9,4 +9,6 @@
 .rv-score{display:grid;grid-template-columns:1fr 1fr;gap:7px}.rv-score span{display:grid;justify-items:center;padding:8px;border-radius:9px;background:#102337;font-size:12px}.rv-score b{font-size:26px;color:#ffe093}
 .rv-panel .rv-message{min-height:17px;color:#ffbd8a;font-weight:700}.rv-panel footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}.rv-panel footer small{color:#9fb4ca;font-size:11px}
 @media(max-width:760px){.rv-job{overflow:hidden}.rv-job .rv-view{flex:1 1 auto;min-height:200px;max-height:none}.rv-panel{flex:0 0 auto;min-height:296px;box-sizing:border-box}.vt-job .rv-panel h3{font-size:18px}.vt-job .rv-panel p{font-size:13px}.rv-job .vt-head h2{font-size:18px}.rv-panel footer button{min-height:44px}}
+/* A phone on its side: Jim's words are never squashed, and Restart stays inside the panel. */
+@media(orientation:landscape) and (max-height:480px){.vt-job .rv-panel{gap:6px;padding-top:8px;padding-bottom:8px}.rv-panel>*{flex-shrink:0}.vt-job .rv-panel p{margin:0;line-height:1.25}.rv-panel .rv-jim{padding:6px 10px}.rv-panel .rv-message:empty{display:none}.rv-desk{gap:5px;padding:7px}.rv-desk strong{font-size:18px;line-height:1.1}.rv-desk button{min-height:50px}}
 @media(prefers-reduced-motion:reduce){.rv-steps b{transition:none}}

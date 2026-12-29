@@ -13,6 +13,8 @@ export const DRIVE_PAD='<div class="pt-drive" hidden><div class="pt-zone" aria-h
  * the first, in the place side-shift has on a mast. Z brings it in, C sends it out. */
 export const BOOM_PAD=DRIVE_PAD.replace(/<button[^>]*data-pt-hold="shift-(?:left|right)".*?<\/button>/g,'').replace('pt-trim"','pt-trim pt-tips"').replace(/Mast tilt and side shift/,'Fork tilt').replace(/Tilt mast/g,'Tilt forks')
  .replace('<div class="pt-mast pt-lift"','<div class="pt-mast pt-lift pt-reach" role="group" aria-label="Boom reach lever. Slide up to extend, down to retract; further is faster">'+hold('out','Extend boom','▲<small>EXTEND<kbd>C</kbd></small>')+hold('in','Retract boom','▼<small>RETRACT<kbd>Z</kbd></small>')+'<b class="pt-lever-knob" aria-hidden="true"></b></div><div class="pt-mast pt-lift"').replace('Fork lift lever','Boom lever').replace('Raise forks','Raise boom').replace('Lower forks','Lower boom');
+/** For somebody on foot, or anything with only one lever: the stick, and the lever on its own. */
+export const FOOT_PAD=(lever:string,up:string,down:string)=>DRIVE_PAD.replace(/<div class="pt-mid">.*?<\/div><\/div>/,'').replace(/<div class="pt-mast pt-trim".*?<\/div>/,'').replace(/aria-label="Fork lift lever[^"]*"/,'aria-label="'+lever+'"').replace('Raise forks',up).replace('Lower forks',down).replace('>LIFT<','>UP<').replace('>LOWER<','>DOWN<');
 /** Where the thumb is on a spring-back lever, as -1 (down) to 1 (up). The
  * middle of either button already gives full speed; nearer the centre is finer. */
 export function leverValue(y:number,top:number,height:number){
@@ -56,7 +58,7 @@ export class DriveControls{
    if(h?.closest('.pt-lift')){e.preventDefault();const l=h.closest('.pt-reach')?this.reach:this.lever;if(l.id>=0)return;l.id=e.pointerId;l.el=h.closest<HTMLElement>('.pt-lift');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}this.pull(e.clientY,l);host.manual();}
    else if(h){e.preventDefault();this.held.set(e.pointerId,{act:h.dataset.ptHold!,el:h});h.classList.add('on');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}host.manual();}
    else if((s||zone&&e.pointerType!=='mouse')&&this.stick.id<0){e.preventDefault();Object.assign(this.stick,{id:e.pointerId,ox:e.clientX,oz:e.clientY});const pad=s??root.querySelector<HTMLElement>('.pt-stick');if(pad&&e.pointerType!=='mouse')this.bring(pad,e.clientX,e.clientY);try{pad?.setPointerCapture(e.pointerId);}catch{/* optional */}pad?.classList.add('on');host.manual();}
-   else if(t===canvas||zone){
+   else if(t===canvas||zone||t.tagName==='CANVAS'&&t.parentElement===canvas){
     if(e.pointerType==='touch'){this.pinch.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pinch.size===2)this.lookPointer=null;}
     if(!this.lookPointer&&this.pinch.size<2)this.lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};try{t.setPointerCapture(e.pointerId);}catch{/* optional */}
    }

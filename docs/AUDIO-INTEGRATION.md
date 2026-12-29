@@ -47,8 +47,12 @@ Every manifest event is accounted for in [`src/ui/cue-audit.ts`](../src/ui/cue-a
 | Home, menus, showroom, Truss hub/studio, Forklift garage/hub | `menu` | Tea Break Shuffle | 134 UK garage |
 | Standard loading challenges | `loading` | Castor Groove | 112 funky breaks |
 | Timed challenges | `timed` | Last Wagon Out | 174 drum & bass |
+| Gates open and the show on (Pit Barriers) | `doors` | Doors, Horn, Lovely | 116 funk |
 
-- Primary = supplied AAC, manifest `loopEnd` trim (57.313 / 68.571 / 44.138 s), one logical player with ~0.48 s source crossfade; fallback pack → old Suno (loading mix/theme) → procedural synth. Decode is lazy and token-guarded; old `saturday-morning-swagger` stays on disk but is not primary.
+A build stays in one feel: `loading` runs only the three tunes at 112 to 116 beats a minute, and `doors` blends in over 2.5 s.
+
+- **Running order:** each cue opens on its own track. Once a tune has had about 100 s (always whole passes) the next one fades in over 2.5 s: `MUSIC_RUNNING_ORDER` in `src/game/audio-music.ts`. It brings back `Doors, Horn, Lovely` and `Saturday Morning Swagger`, lifted to the pack's level. A tune that will not load leaves the current one playing and is tried again no sooner than 30 s later. Listening check with the owner still to do.
+- Primary = supplied AAC, manifest `loopEnd` trim (57.313 / 68.571 / 44.138 s), one logical player with ~0.48 s source crossfade; fallback pack → old Suno (loading mix/theme) → procedural synth. Decode is lazy and token-guarded; `saturday-morning-swagger` plays only as a later tune, never first.
 - **Loop-seam measurement (v2.3):** decoded with macOS CoreAudio at 44.1 kHz stereo. Raw wrap jump `|x[0] − x[loopEnd−1]|`: menu **0.0374 (−28.5 dBFS)**, loading **0.0074 (−42.7 dBFS)**, timed **0.0223 (−33.0 dBFS)** — below each track's p99.9 adjacent-sample difference (0.29–0.33), so not a hard digital click, but menu/timed have a slope break and the last 10 ms are ~9–15 dB quieter than the downbeat.
 - **Mitigation:** an **8 ms seam bridge** (cosine-weighted tail morph ending on the head's first sample) is baked into decoded buffers with a manifest loopEnd. Boundary jump becomes **0**. Head, body, loop period and manifest `loopEnd` are unchanged; tail RMS is largely retained; max adjacent step inside bridge = 0.0196 / 0.0234 / 0.0427 (6.7% / 7.1% / 13.6% of p99.9). `seamMode:'bridge'`, `seamCrossfadeMs:8` in debug. **Real listening remains unverified.** Old mp3 fallback has no manifest end and loops whole buffer.
 - Diagnostics can `seekMusic(loopEnd−0.35)` and read `positionSec`/`loopCount` to verify a wrap without refetching; `stopMusic()` + same-cue `setMusicCue()` restarts from cache.

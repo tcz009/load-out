@@ -89,7 +89,9 @@ export class StadiumPyroJob{
   const fast=h&&(h.kind==='push')?Math.abs(h.body.speed):0;if(fast>.15&&!this.rolling)this.rolling=this.audio.startYardLoop(LOOP.rolling,{volume:.0001,fadeIn:.1});if(this.rolling){if(!h||h.kind!=='push'){this.rolling.stop(.15);this.rolling=undefined;}else{this.rolling.setVolume(Math.min(.5,fast*.2));this.rolling.setRate(.8+fast*.12);}}
   if(!h)return;if(h.hiss&&performance.now()-this.hissAt>650){this.hissAt=performance.now();void this.audio.playYard(LOOP.hiss,{volume:.4,rate:.75,fallback:null}).catch(()=>{});}
   const info=this.root.querySelector<HTMLElement>('.sp-info');if(!info)return;
-  const left=tasksNow(this.state).length-this.state.done.length,[big,small]=h.kind==='spray'?[Math.max(0,Math.ceil(RUN_ON-h.clock))+'s',left+' still alight']:h.kind==='rounds'?[this.state.done.length+' / 15','ticked off']:[h.fit!.on?'STOP THERE':h.fit!.off<9.95?h.fit!.off.toFixed(1)+' m':Math.round(h.fit!.off)+' m',h.fit!.on?'you’re on it':h.fit!.off<1.3?h.fit!.turn>.6?'square it up':'nearly there':'to the tape'];
+  // Along the way still to go, not as the crow flies: it matters going round the tunnel.
+  let away=h.fit?.off??0;if(h.route.length>1)away=h.route.reduce(([d,x,z],[a,b])=>[d+Math.hypot(a-x,b-z),a,b],[0,h.body.x,h.body.z])[0];
+  const left=tasksNow(this.state).length-this.state.done.length,[big,small]=h.kind==='spray'?[Math.max(0,Math.ceil(RUN_ON-h.clock))+'s',left+' still alight']:h.kind==='rounds'?[this.state.done.length+' / 15','ticked off']:[h.fit!.on?'STOP THERE':away<9.95?away.toFixed(1)+' m':Math.round(away)+' m',h.fit!.on?'you’re on it':h.fit!.off<1.3?h.fit!.turn>.6?'square it up':'nearly there':'to the tape'];
   if(info.dataset.v!==big+small){info.dataset.v=big+small;info.querySelector('b')!.textContent=big;info.querySelector('small')!.textContent=small;info.classList.toggle('ok',!!h.fit?.on);info.classList.toggle('hot',h.kind==='spray'&&h.clock>RUN_ON-10);}
  }
  private hands(e:HandsEvent){

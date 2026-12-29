@@ -5,7 +5,9 @@ import {compactPlantProp} from '../plant/native-plant';
 import {nightSky} from '../render/event-scenery';
 import {BOWL_SEGMENTS,bowlPoint,buildStadiumBowl} from '../stadium/stadium-bowl';
 import {bar,box} from './riverside-art';
-import {BAY,BOARDS,BOWL,PITCH,SEAT} from './stadium-pyro-plan';
+import {MatchNight} from './stadium-match-night';
+import {BAY,BOARDS,BOWL,PITCH,SEAT,TUNNEL} from './stadium-pyro-plan';
+import {buildTunnel} from './stadium-tunnel';
 /** The ground itself: the changeover job's own bowl, closed all the way round,
  * with a football pitch in it, a vehicle bay under one corner and a full house.
  * No real club, badge or ground: made-up colours and house adverts only. */
@@ -61,31 +63,35 @@ export class Crowd{
 }
 
 /** The shared bowl, its seat boxes swapped for a lighter chair and a person in each. */
-function bowl(world:T.Object3D):Fan[]{
- const g=new T.Group(),bay:readonly number[]=BAY.segments,open=(i:number)=>bay.includes(i);buildStadiumBowl(g,{grounds:false,open,far:()=>true,high:()=>true,wall:i=>!open(i)});
+function bowl(world:T.Object3D):{fans:Fan[];lamps:T.Vector3[]}{
+ const g=new T.Group(),bay:readonly number[]=BAY.segments,gap:readonly number[]=TUNNEL.segments,open=(i:number)=>bay.includes(i)||gap.includes(i);buildStadiumBowl(g,{grounds:false,open,far:()=>true,high:()=>true,wall:i=>!bay.includes(i)});
  const base=g.getObjectByName('individual-seat-bases') as T.InstancedMesh,back=g.getObjectByName('individual-seat-backs') as T.InstancedMesh,fans:Fan[]=[],a=new T.Matrix4(),b=new T.Matrix4(),p=V(),q=V();
  const r=rng(77);for(let k=0;k<base.count;k++){
   base.getMatrixAt(k,a);back.getMatrixAt(k,b);p.setFromMatrixPosition(a);q.setFromMatrixPosition(b);const x=p.x*BOWL,z=p.z*BOWL,y=(p.y-.095)*BOWL,row=y<7.4?Math.round(((p.y-.095)-.32)/.34):15+Math.round(((p.y-.095)-5.8)/.43);
   // One seat is kept free beside the bay, and a few round it have gone for a pie.
   if(Math.abs(x-SEAT.x)<(row===0?.62:row<6?1.5-row*.05:0)+(row&&row<6&&x<SEAT.x?1.1:0)&&z<-32&&row<6||r()<.025)continue;
+  // Nor any so close to the tunnel wall that their arms come through it.
+  if(z<-32&&row<15&&x>TUNNEL.left-1.3&&x<TUNNEL.right+.6)continue;
   fans.push({x,y,z,yaw:Math.atan2(p.x-q.x,p.z-q.z),row});
  }
  for(const m of [base,back]){m.removeFromParent();m.geometry.dispose();(m.material as T.Material).dispose();m.dispose();}
  const lamp=g.getObjectByName('roof-floodlights') as T.InstancedMesh,halo:number[]=[];(lamp.material as T.MeshStandardMaterial).emissiveIntensity=2.4;for(let k=0;k<lamp.count;k++){lamp.getMatrixAt(k,a);p.setFromMatrixPosition(a);halo.push(p.x,p.y-.1,p.z);}
  // Side walls where the seats stop at the bay, and a ceiling under the upper tier.
  const wall:number[]=[],quad=(...v:T.Vector3[])=>{for(const k of [0,1,2,0,2,3])wall.push(...v[k].toArray());},tri=(...v:T.Vector3[])=>v.forEach(x=>wall.push(...x.toArray()));
- for(const i of [2,139]){const at=(r:number,y:number)=>bowlPoint(i/BOWL_SEGMENTS,r,y);quad(at(25.1,0),at(41.2,0),at(41.2,.5),at(25.1,.5));quad(at(33.95,.5),at(41.2,.5),at(41.2,5.35),at(33.95,5.35));tri(at(25.1,.5),at(33.95,.5),at(33.95,5.35));}
- for(const i of [139,140,141,142,143,144,145]){const at=(k:number,r:number)=>bowlPoint(k/BOWL_SEGMENTS,r,5.3);quad(at(i,33.95),at(i+1,33.95),at(i+1,41.4),at(i,41.4));}
+ for(const i of [139,25]){const at=(r:number,y:number)=>bowlPoint(i/BOWL_SEGMENTS,r,y);quad(at(25.1,0),at(41.2,0),at(41.2,.5),at(25.1,.5));quad(at(33.95,.5),at(41.2,.5),at(41.2,5.35),at(33.95,5.35));tri(at(25.1,.5),at(33.95,.5),at(33.95,5.35));}
+ // The same with a way through it, where the tunnel comes in and goes out.
+ const from=-TUNNEL.near/BOWL,to=-TUNNEL.far/BOWL,top=TUNNEL.high/BOWL;for(const i of [2,22]){const at=(r:number,y:number)=>bowlPoint(i/BOWL_SEGMENTS,r,y);quad(at(25.1,0),at(from,0),at(from,.5),at(25.1,.5));quad(at(from,top),at(to,top),at(to,5.35),at(from,5.35));quad(at(to,0),at(41.2,0),at(41.2,5.35),at(to,5.35));tri(at(25.1,.5),at(from,.5),at(from,5.35));}
+ for(const i of [139,140,141,142,143,144,145,22,23,24]){const at=(k:number,r:number)=>bowlPoint(k/BOWL_SEGMENTS,r,5.3);quad(at(i,33.95),at(i+1,33.95),at(i+1,41.4),at(i,41.4));}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(wall,3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x59646e,roughness:.9,side:T.DoubleSide}));m.receiveShadow=true;g.add(m);
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d')!,glow=x.createRadialGradient(32,32,0,32,32,32);glow.addColorStop(0,'rgba(255,255,255,1)');glow.addColorStop(.18,'rgba(235,242,255,.55)');glow.addColorStop(1,'rgba(200,220,255,0)');x.fillStyle=glow;x.fillRect(0,0,64,64);
  const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(halo,3));const halos=new T.Points(hg,new T.PointsMaterial({map:new T.CanvasTexture(c),size:4.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.75,color:0xe6efff}));halos.name='floodlight-halos';g.add(halos);
- g.scale.setScalar(BOWL);world.add(g);return fans;
+ g.scale.setScalar(BOWL);world.add(g);return {fans,lamps:Array.from({length:halo.length/3},(_,k)=>V(halo[k*3],halo[k*3+1],halo[k*3+2]).multiplyScalar(BOWL))};
 }
 function pitch(world:T.Object3D){
  const flat=(list:readonly (readonly [number,number,number,number,number])[],y:number)=>{const p:number[]=[],c:number[]=[],uv:number[]=[],k=new T.Color();for(const [x0,z0,x1,z1,hex] of list){k.setHex(hex);for(const [x,z] of [[x0,z0],[x0,z1],[x1,z1],[x0,z0],[x1,z1],[x1,z0]]){p.push(x,y,z);c.push(k.r,k.g,k.b);uv.push(x/5,z/5);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;};
  const {halfX:X,halfZ:Z}=PITCH,turf=siteSurface('grass'),stone=siteSurface('track'),lay=(g:T.BufferGeometry,map:T.Texture|null,name:string)=>{const m=new T.Mesh(g,new T.MeshStandardMaterial({map,vertexColors:true,roughness:.95}));m.name=name;m.receiveShadow=true;world.add(m);};
  // Dark surround right round, concrete in the bay and out of the back of it.
- lay(flat([[-70,-46,70,46,0x5f8a5c]],-.012),turf,'surround');lay(flat([[BAY.left,-54.5,37.5,-31.6,0xb4b8b8]],.004),stone,'bay-floor');lay(flat([[-60,-130,110,-54.4,0x4b5158]],-.012),stone,'outside');
+ lay(flat([[-70,-46,70,46,0x5f8a5c]],-.012),turf,'surround');lay(flat([[BAY.left,-54.5,37.5,-31.6,0xb4b8b8]],.004),stone,'bay-floor');lay(flat([[TUNNEL.left-.4,TUNNEL.far,TUNNEL.right,-31.6,0xa4a9aa],[TUNNEL.right,TUNNEL.far,BAY.left,TUNNEL.near,0xa4a9aa]],.004),stone,'tunnel-floor');lay(flat([[-60,-130,110,-54.4,0x4b5158]],-.012),stone,'outside');
  const stripes:[number,number,number,number,number][]=[];const n=18,w=(X+2)*2/n;for(let i=0;i<n;i++)stripes.push([-X-2+i*w,-Z-2,-X-2+(i+1)*w,Z+2,i%2?0x6fae52:0x5c9a45]);lay(flat(stripes,.006),turf,'pitch');
  const W=.06,L:[number,number,number,number,number][]=[],white=0xffffff,line=(x0:number,z0:number,x1:number,z1:number)=>L.push([Math.min(x0,x1)-W,Math.min(z0,z1)-W,Math.max(x0,x1)+W,Math.max(z0,z1)+W,white]);
  line(-X,-Z,X,-Z);line(-X,Z,X,Z);line(-X,-Z,-X,Z);line(X,-Z,X,Z);line(0,-Z,0,Z);L.push([-.16,-.16,.16,.16,white]);
@@ -113,10 +119,10 @@ class Screens{
  show(a:string,b:string){if(this.shown===a+b)return;this.shown=a+b;const x=this.c.getContext('2d')!;x.fillStyle='#120a2c';x.fillRect(0,0,512,144);x.fillStyle='#6b3fd1';x.fillRect(0,0,512,10);x.fillRect(0,134,512,10);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='900 58px system-ui';x.fillText(a,256,58,490);x.fillStyle='#5fe0c0';x.font='800 30px system-ui';x.fillText(b,256,110,490);this.map.needsUpdate=true;}
 }
 export function buildGround(world:T.Scene,still:boolean){
- pitch(world);const crowd=new Crowd(bowl(world),still);world.add(crowd.group);boards(world);const screens=new Screens(world),sky=nightSky(9,170);sky.points.visible=true;world.add(sky.points);
+ pitch(world);const {fans,lamps}=bowl(world),crowd=new Crowd(fans,still),night=new MatchNight(lamps);world.add(night.group);world.add(crowd.group);boards(world);const screens=new Screens(world),sky=nightSky(9,170);sky.points.visible=true;world.add(sky.points);
  // Bay fittings: lamps on the ceiling and hazard edges on the walls.
- const g=new T.Group(),lamp=new T.MeshBasicMaterial({color:0xfff0d0}),kerb=new T.MeshStandardMaterial({color:0xe6b93a,roughness:.7});for(const x of [20,25,30])box(g,lamp,2.6,.07,.22,x,6.78,-47).castShadow=false;box(g,kerb,.14,.16,11.4,BAY.left+.1,.08,-38.4);compactPlantProp(g,true);world.add(g);
- return {crowd,screens,sky};
+ const g=new T.Group(),lamp=new T.MeshBasicMaterial({color:0xfff0d0}),kerb=new T.MeshStandardMaterial({color:0xe6b93a,roughness:.7});for(const x of [20,25,30])box(g,lamp,2.6,.07,.22,x,6.78,-47).castShadow=false;box(g,kerb,.14,.16,11.4,BAY.left+.1,.08,-38.4);compactPlantProp(g,true);world.add(g);buildTunnel(world);
+ return {crowd,screens,sky,night};
 }
 
 /** Soft white puffs: an extinguisher's cloud, and the haze the flames leave. */

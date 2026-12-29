@@ -28,6 +28,12 @@ describe('Real forklift controller on the measured low-loader',()=>{
  it('once the lorry has gone the ground is flat again',()=>{let here:{lorry:Pose;state:TrailerState}|null={lorry:{x:0,z:0,heading:0},state:'rampsDeployed'};const m=new ForkliftMotion(0,-10,0);m.terrain=lorryTerrain(()=>here);m.settle();expect(m.lie.y).toBeGreaterThan(.9);here=null;m.settle();expect(m.lie.y).toBe(0);});
 });
 describe('flat ground near the lorry',()=>{
+ it('drives both ways with the forks right down on the ground, and still cannot push them into a ramp',()=>{
+  const low=(x:number,z:number,heading:number)=>{const r=machine({x:0,z:0,heading:0},z,heading,'rampsDeployed',x);r.m.pose.fork=.06;return r;};
+  // The first two are spots where the keyboard test was held fast.
+  for(const [x,z,heading] of [[-3.707,-20.226,1.56],[-3.717,-23.314,1.592],[4,-20,1.57],[0,-22,Math.PI]] as const)for(const throttle of [1,-1]){const {m,at}=low(x,z,heading),from=at();expect(drive(m,{throttle},1),[x,z,throttle].join()).toBe('');const to=at();expect(Math.hypot(to.x-from.x,to.z-from.z)).toBeGreaterThan(.3);}
+  const {m}=low(0,-21,0);expect(drive(m,{throttle:1},9)).toContain('strike:');expect(drive(m,{throttle:-1},1.5)).toBe('');
+ });
  it('gives exactly the measured answer wherever the quick check is used',()=>{
   const surfaces=surfacesFor('neckOpen');
   for(let x=-6;x<=6;x+=.75)for(let z=-24;z<2;z+=1.3)for(const heading of [0,.8,1.571,2.9,4.4]){const t=lorryTerrain(()=>({lorry:{x:0,z:0,heading:0},state:'neckOpen'})).rest({x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0}),r=restMachine(surfaces,MACHINES.F25,{x,z,heading});expect(Math.abs(t.y-r.y)+Math.abs(t.pitch-r.pitch)+Math.abs(t.roll-r.roll),[x,z,heading].join()).toBeLessThan(1e-9);}

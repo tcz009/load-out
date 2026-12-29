@@ -129,3 +129,5 @@ Found by Codex on `0d848b4`, confirmed here. `crewTo` switched collision off aft
 - `tests/pit-team-crew.test.ts` runs the shift's own crew scripts and checks every step against what is standing there. On the old code the three blocked cases fail at 30 to 31 s; the full build and strike pass on both, with the same walk times. Longest normal walk 11.4 s.
 - The full browser results above are for the code before this fix.
 
+## 28 December 2026: the show is called (rule 62)
+Maya walks up behind the desks, calls the show and gives a thumbs up, then the lights and crowd shots follow as before. `src/barrier/pit-show-call.ts`; Skip goes straight to the stage. **GUESS:** that the show is called from behind the sound and lighting desks.

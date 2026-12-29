@@ -8,6 +8,8 @@ const JOBS:Job[]=[
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('.th-kit button',{hasText:'2 × 3 m · 2 hoists'}).click(),key:'s',move:120},
  {name:'Band Changeover',open:'open-changeover',root:'.changeover',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
+ {name:'Cable Crew',open:'open-cable-crew',root:'.cable-run',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
+ {name:'Chair Clear-up',open:'open-chair-clear-up',root:'.chair-clear-up',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Pit Team',open:'open-barrier-shift',root:'.pit-team',into:p=>p.locator('[data-logistics-job="pit-stillage"]').click(),start:async()=>{},key:'s',move:120},
  {name:'Steelshield',open:'open-barrier-shift',root:'.bl-shift',before:p=>seedBarrierPrerequisites(p,'shield-stillage'),into:p=>p.locator('.bc-hub [data-logistics-job="shield-stillage"]').click(),start:s=>expect(s).toHaveAttribute('data-fleet-ready','true',{timeout:60000}),key:'s',move:120},
  {name:'Plant Drop',open:'open-plant-drop',root:'.plant-drop',start:s=>expect(s).toHaveAttribute('data-busy','false',{timeout:60000}),key:'s',move:120},

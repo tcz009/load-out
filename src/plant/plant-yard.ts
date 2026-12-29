@@ -3,6 +3,8 @@ import {TICKETS,STAGES,ticketDef,courseFor,stageAllowed,readPlantProgress,savePl
 import {PlantYardScene} from './yard-scene';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {TOURING_THUMBNAILS} from '../touring/touring-kit';
+import {isDriven} from './ticket-plan';
+import type {TicketRun} from './ticket-run';
 import {JobSound} from '../game/job-sound';
 import type {AudioEngine} from '../game/audio';
 import './plant-yard.css';
@@ -13,6 +15,8 @@ const button=(act:Action,label:string,cls='')=>'<button type="button" data-plant
 export class PlantYard{
  readonly root:HTMLElement;
  private progress=readPlantProgress();private course?:Course;private run?:Run;private scene?:PlantYardScene;private lifetime=new AbortController();private saved=true;private reward=0;
+ /** Forklift and scissor lift are driven: the run has the whole screen while it is on. */
+ private driven?:TicketRun;private turn=0;
  private readonly sound:JobSound;
  constructor(container:HTMLElement,private opts:{audio:AudioEngine;onExit:()=>void;reducedMotion:boolean;onPractice?:(id:'forklift'|'telehandler')=>void;initialCourse?:{id:TicketId;stage:Stage}}){
   this.sound=new JobSound(opts.audio);this.root=document.createElement('section');this.root.className='plant-yard';this.root.tabIndex=-1;
@@ -31,8 +35,9 @@ export class PlantYard{
   if(a.heading!==b.heading&&id!=='height')run(id==='crane'?'machine.crane_slew':'machine.diesel_pull',.85);
   if(to.index>from.index){const kind=this.course!.goals[from.index]?.kind;if(kind==='pickup')this.sound.hit('machine.forks_in',.7);else if(kind==='drop')this.sound.land('pallet',.7);}
  }
+ private stopDriving(){this.turn++;this.driven?.destroy();this.driven=undefined;}
  private hub(){
-  this.sound.hush();
+  this.sound.hush();this.stopDriving();
   this.scene?.destroy();this.scene=undefined;this.course=undefined;this.run=undefined;this.root.dataset.mode='hub';
   const count=TICKETS.filter(t=>this.progress[t.id]?.assessment).length;
   this.root.innerHTML='<header class="plant-header"><div><span>LOAD OUT / CREW CAREER</span><h2>Plant training yard</h2></div><button data-plant-ui="exit" type="button">Back to Home</button></header><div class="plant-hub"><div class="plant-intro"><p><strong>'+count+' / 6 game tickets earned</strong><br>Learn the game controls, pass an assessment, then unlock the advanced job. Practice is always replayable.</p><p class="plant-warning">Fictional game qualifications only. These do not certify or teach real machinery operation or working at height.</p></div><div class="plant-ticket-grid">'+TICKETS.map(t=>{
@@ -45,12 +50,31 @@ export class PlantYard{
  private launch(id:TicketId,stage:Stage){
   if(!TICKETS.some(t=>t.id===id)||!STAGES.includes(stage)||!stageAllowed(this.progress,id,stage))return;
   this.reward=0;this.saved=true;
-  this.sound.hush();this.scene?.destroy();this.course=courseFor(id,stage);this.run=begin(this.course);this.root.dataset.mode='course';
+  this.sound.hush();this.stopDriving();this.scene?.destroy();this.scene=undefined;this.course=courseFor(id,stage);this.run=begin(this.course);this.root.dataset.mode='course';
+  if(isDriven(id)){void this.drive(id,this.course);return;}
   const t=ticketDef(id);
   this.root.innerHTML='<header class="plant-header"><div><span>TRAINING YARD / '+names[stage].toUpperCase()+'</span><h2>'+this.course.title+'</h2></div><button data-plant-ui="hub" type="button">Courses</button></header><div class="plant-course"><div class="plant-field"><span class="plant-field-label">NATIVE 3D YARD · <b data-plant-view>Isometric</b></span><span class="plant-target-badge" data-plant-target-badge data-status="target">TARGET</span><button type="button" data-plant-ui="camera">Change view</button><p class="plant-loading" data-plant-loading role="status">Loading native site and machine…</p></div><aside class="plant-desk"><div class="plant-objective"><span data-plant-phase></span><strong data-plant-goal></strong><p data-plant-message role="status" aria-live="polite"></p><p data-plant-reward class="plant-reward" hidden></p><button type="button" data-plant-ui="next" hidden>Next course →</button></div><div class="plant-readouts" aria-label="Current and target positions"><div>BASE <b data-plant-pos></b><b data-plant-target></b></div><div>'+(id==='height'?'GAME LEVEL':'TOOL LEVEL')+' <b data-plant-height></b><b data-plant-th></b></div><div>REACH / TURN <b data-plant-reach></b><b data-plant-tr></b></div></div><div class="plant-controls" aria-label="Game controls">'+(t.drive?'<section class="plant-drive-pad" aria-label="Move game base one step"><small>MOVE BASE · ONE STEP</small>'+button('forward','▲')+button('left','◀')+'<span class="plant-drive-center">BASE</span>'+button('right','▶')+button('back','▼')+'</section>':'')+'<section class="plant-tool-pad" aria-label="Separate game tool control"><small>'+(id==='height'?'LEVEL':'TOOL / PLATFORM')+'</small>'+(t.lift?button('raise',id==='height'?'▲ Level up':'▲ Raise')+button('lower',id==='height'?'▼ Level down':'▼ Lower'):'')+(t.reach?button('retract','− Reach')+button('extend','+ Reach')+button('turn-left','↶ Turn')+button('turn-right','Turn ↷'):'')+'</section>'+'</div><div class="plant-actions">'+button('check','Inspect station')+button('clear','Request green signal')+button('confirm','Confirm target','plant-confirm')+'</div><div class="plant-footer"><span data-plant-mistakes></span><button type="button" data-plant-ui="restart">Restart</button></div><details><summary>Game briefing</summary><p>'+this.course.brief+'</p><small>Arrow keys move; R/F change height; E/Q reach; Z/X turn. Game units, not real measurements.</small></details><p class="plant-warning">Game-only assessment. No real operator qualification.</p></aside></div>';
   try{this.scene=new PlantYardScene(this.root.querySelector<HTMLElement>('.plant-field')!,this.opts.reducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches,(ok)=>{if(!ok)this.root.dataset.mode='error';this.update();});this.scene.setCourse(this.course);}catch(err){this.root.querySelector<HTMLElement>('.plant-field')!.innerHTML='<p class="plant-render-error">The 3D training yard could not start. Return to courses and try again.</p>';this.root.dataset.mode='error';console.warn('Plant yard render unavailable',err);}
   this.update();
   this.root.focus({preventScroll:true});
+ }
+ /** The same course, limit and save as ever, passed by driving it. */
+ private async drive(id:TicketId,course:Course){
+  const turn=this.turn;Object.assign(this.root.dataset,{index:'0',mistakes:'0',reward:'0'});delete this.root.dataset.result;delete this.root.dataset.pose;delete this.root.dataset.checked;
+  this.root.innerHTML='<div class="tr-loading"><p role="status">Getting the '+ticketDef(id).name.toLowerCase()+' ready…</p><button data-plant-ui="hub" type="button">Courses</button></div>';this.root.focus({preventScroll:true});
+  const host={audio:this.opts.audio,course,reduced:this.opts.reducedMotion,record:(mistakes:number)=>this.record(mistakes),next:(s:Stage)=>this.launch(id,s),leave:()=>this.hub()};
+  try{
+   const run=id==='forklift'?await (await import('./forklift-ticket')).ForkliftTicket.create(this.root,host):await (await import('./scissor-ticket')).ScissorTicket.create(this.root,host);
+   if(turn!==this.turn||this.lifetime.signal.aborted){run.destroy();return;}this.driven=run;this.root.querySelector('.tr-loading')?.remove();
+  }catch(err){if(turn!==this.turn)return;console.error('Driven ticket could not open',err);this.root.dataset.mode='error';this.root.querySelectorAll('.ticket-run').forEach(e=>e.remove());this.root.querySelector('[role=status]')!.textContent='The training yard could not load. Go back to courses and try again.';}
+ }
+ private record(mistakes:number){
+  const c=this.course!;this.run={...this.run!,index:c.goals.length,mistakes};this.keep();Object.assign(this.root.dataset,{index:String(this.run.index),mistakes:String(mistakes),result:mistakes<=c.limit?'pass':'retry',reward:String(this.reward)});
+  const next=STAGES[STAGES.indexOf(c.stage)+1];return {saved:this.saved,reward:this.reward,next:next&&this.saved&&stageAllowed(this.progress,c.id,next)?next:null};
+ }
+ private keep(){
+  this.reward=0;this.saved=true;const next=recordPlantProgress(this.progress,this.course!,this.run!);
+  if(next!==this.progress){const already=earnedTicket(readCareerAwards(),this.course!.id,this.course!.stage);this.progress=next;this.saved=savePlantProgress(next);this.reward=this.saved&&!already&&earnedTicket(readCareerAwards(),this.course!.id,this.course!.stage)?ticketAward(this.course!.stage):0;}
  }
  private field(sel:string){return this.root.querySelector<HTMLElement>(sel)!;}
  private update(){
@@ -77,8 +101,7 @@ export class PlantYard{
   if(!this.course||!this.run||this.root.dataset.mode!=='course'||!this.scene?.artReady)return;
   const previous=this.run;this.run=step(this.course,previous,action);this.hear(previous,this.run);
   if(previous.index<this.course.goals.length&&this.run.index===this.course.goals.length){
-   const next=recordPlantProgress(this.progress,this.course,this.run);
-   if(next!==this.progress){const already=earnedTicket(readCareerAwards(),this.course.id,this.course.stage);this.progress=next;this.saved=savePlantProgress(next);this.reward=this.saved&&!already&&earnedTicket(readCareerAwards(),this.course.id,this.course.stage)?ticketAward(this.course.stage):0;}
+   this.keep();
   }
   this.update();
  }
@@ -96,7 +119,7 @@ export class PlantYard{
  private key=(e:KeyboardEvent)=>{
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(this.course)this.hub();else this.opts.onExit();return;}
   const map:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'forward',ArrowDown:'back',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract',KeyZ:'turn-left',KeyX:'turn-right'};
-  if(this.course&&map[e.code]){e.preventDefault();e.stopImmediatePropagation();const action=map[e.code];const b=this.root.querySelector<HTMLButtonElement>('[data-plant-action="'+action+'"]');if(b&&!b.disabled)this.doAction(action);}
+  if(this.course&&!this.driven&&!isDriven(this.course.id)&&map[e.code]){e.preventDefault();e.stopImmediatePropagation();const action=map[e.code];const b=this.root.querySelector<HTMLButtonElement>('[data-plant-action="'+action+'"]');if(b&&!b.disabled)this.doAction(action);}
  };
- destroy(){this.sound.dispose();this.lifetime.abort();this.scene?.destroy();this.root.remove();}
+ destroy(){this.stopDriving();this.sound.dispose();this.lifetime.abort();this.scene?.destroy();this.root.remove();}
 }

@@ -10,18 +10,20 @@ import {AdaptiveQualityMonitor,type AdaptiveQualityLevel,type AdaptiveQualitySet
 const monitor=new AdaptiveQualityMonitor();
 export const setJobQuality=(setting:AdaptiveQualitySetting):void=>monitor.setSetting(setting,performance.now());
 
-/** Sharpness, how often shadows are redrawn, and the sky's reflection in metal.
- * Reflection costs every pixel on screen, so it is the last thing to go. */
-export const JOB_LOOKS:Readonly<Record<AdaptiveQualityLevel,Readonly<{ratio:number;shadowEvery:number;sky:boolean}>>>={
- high:{ratio:Infinity,shadowEvery:1,sky:true},
- medium:{ratio:1.2,shadowEvery:2,sky:true},
- low:{ratio:1,shadowEvery:4,sky:false},
+/** Sharpness, and the sky's reflection in metal. Reflection costs every pixel on
+ * screen, so it is the last thing to go. Shadows are never redrawn late to save
+ * work: whoever is walking is then shaded by where they were a moment ago, and
+ * flickers, while everything standing still looks perfect. */
+export const JOB_LOOKS:Readonly<Record<AdaptiveQualityLevel,Readonly<{ratio:number;sky:boolean}>>>={
+ high:{ratio:Infinity,sky:true},
+ medium:{ratio:1.2,sky:true},
+ low:{ratio:1,sky:false},
 };
 /** Soft fill that stands in for the sky's light once its reflection is off. */
 const FILL=1.3;
 
 export class JobQuality{
- private level:AdaptiveQualityLevel='high';private last=0;private count=0;
+ private level:AdaptiveQualityLevel='high';private last=0;
  private sky:T.Texture|null=null;private fills:{light:T.HemisphereLight;was:number}[]=[];
  /** `cap` is the job's own sharpest pixel ratio. `resize` redraws at the new size. */
  constructor(private name:string,private renderer:T.WebGLRenderer,private scene:T.Scene,private cap:number,private resize:()=>void){this.wear(monitor.active);}
@@ -31,11 +33,9 @@ export class JobQuality{
   const dt=now-this.last,first=!this.last;this.last=now;
   if(!first)monitor.sample({nowMs:now,dtMs:dt,hidden:document.hidden,sceneKey:this.name});
   if(monitor.active!==this.level){this.wear(monitor.active);this.resize();}
-  const every=JOB_LOOKS[this.level].shadowEvery;this.renderer.shadowMap.autoUpdate=every===1;
-  if(every>1&&this.count++%every===0)this.renderer.shadowMap.needsUpdate=true;
  }
  private wear(level:AdaptiveQualityLevel):void{
-  this.level=level;this.count=0;this.renderer.domElement.dataset.quality=level;this.renderer.setPixelRatio(this.ratio);
+  this.level=level;this.renderer.domElement.dataset.quality=level;this.renderer.setPixelRatio(this.ratio);
   if(JOB_LOOKS[level].sky)this.end();
   else if(this.scene.environment){
    this.sky=this.scene.environment;this.scene.environment=null;

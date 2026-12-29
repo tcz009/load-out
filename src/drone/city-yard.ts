@@ -30,7 +30,7 @@ export const driven=(t:number)=>{const k=T.MathUtils.clamp(t/DRIVE.time,0,1);ret
 
 export class CityYard{
  private at:Spot[]=[];private goal:Spot[]=[];private queue:number[]=[];private job:{i:number;to:Spot;legs:Leg[]}|null=null;
- private stage:'idle'|'loading'|'lift'|'doors'|'drive'='idle';private road=0;private wheel=0;private fold=-1;
+ private stage:'idle'|'loading'|'lift'|'doors'|'drive'='idle';private road=0;private fold=-1;
  private readonly v=new T.Vector3();private readonly box=new T.Box3();
  constructor(private van:VehicleRig,private cases:readonly T.Object3D[],private homeZ:number){}
  get leaving(){return this.stage!=='idle';}
@@ -49,7 +49,7 @@ export class CityYard{
   this.box.setFromObject(door).getSize(this.v);return folded&&door.visible&&this.v.z<this.v.x*.2;
  }
  /** Everything on its mark at once: opening, restart, show switch, reduced motion. */
- snap(goals:readonly Spot[]){this.queue=[];this.job=null;this.stage='idle';this.road=0;this.goal=goals.map(g=>({...g}));this.at=goals.map(g=>({...g}));this.cases.forEach((c,i)=>this.rest(c,this.at[i]!));this.van.setWheelSpin(0);this.van.root.position.z=this.homeZ;this.van.setTailLiftTarget(YARD.low,true);}
+ snap(goals:readonly Spot[]){this.queue=[];this.job=null;this.stage='idle';this.road=0;this.goal=goals.map(g=>({...g}));this.at=goals.map(g=>({...g}));this.cases.forEach((c,i)=>this.rest(c,this.at[i]!));this.van.setDriving(false);this.van.root.position.z=this.homeZ;this.van.setTailLiftTarget(YARD.low,true);}
  /** One shift step. A case still waiting its turn simply gets the newer mark. */
  send(i:number,to:Spot){this.goal[i]={...to};if(!this.queue.includes(i))this.queue.push(i);}
  leave(){if(this.stage==='idle')this.stage='loading';}
@@ -88,8 +88,8 @@ export class CityYard{
  private depart(dt:number){
   if(this.stage==='loading'){if(this.at.some(s=>s.kind!=='deck'))return;this.van.setTailLiftTarget(0);this.stage='lift';}
   else if(this.stage==='lift'){const top=this.liftTop();if(!this.van.fleetModel||Math.abs(top-YARD.deck)<.004){this.van.setDoorOpenness(0);this.stage='doors';}}
-  else if(this.stage==='doors'){if(!this.stowed())return;for(const c of this.cases)c.visible=false;const w=this.van.fleetModel?.wheels[0]?.wheel;this.wheel=w?this.box.setFromObject(w).getSize(this.v).y/2:.5;this.van.setWheelSpin(.01);this.stage='drive';}
-  else{const was=driven(this.road);this.road+=dt;const now=driven(this.road);this.van.root.position.z=this.homeZ-now;this.van.setWheelSpin(Math.max(.01,(now-was)/dt/this.wheel));
-   if(this.road>=DRIVE.time){this.van.root.visible=false;this.van.setWheelSpin(0);this.van.root.position.z=this.homeZ;this.stage='idle';}}
+  else if(this.stage==='doors'){if(!this.stowed())return;for(const c of this.cases)c.visible=false;this.van.setDriving(true);this.stage='drive';}
+  else{this.road+=dt;this.van.root.position.z=this.homeZ-driven(this.road);
+   if(this.road>=DRIVE.time){this.van.root.visible=false;this.van.setDriving(false);this.van.root.position.z=this.homeZ;this.stage='idle';}}
  }
 }

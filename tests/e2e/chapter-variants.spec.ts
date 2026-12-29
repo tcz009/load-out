@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
 test('London Eye new shifts split manifests, recover actual pod cue, return spare and retain saves',async({page},info)=>{
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-nye-crew');
- const root=page.getByTestId('nye-job'),view=root.locator('.nye-view'),selector=root.getByLabel('London Eye shift'),a=(name:string,id?:number)=>root.locator('[data-nye-action="'+name+'"]'+(id===undefined?'':'[data-id="'+id+'"]'));
+ const root=page.getByTestId('nye-job'),view=root.locator('.nye-view'),selector=root.getByLabel('Big Wheelie shift'),a=(name:string,id?:number)=>root.locator('[data-nye-action="'+name+'"]'+(id===undefined?'':'[data-id="'+id+'"]'));
  await expect(selector).toBeEnabled({timeout:60000});await selector.selectOption('split-loads');
  const finish=async(phase:string)=>{for(let i=0;i<12&&(await root.getAttribute('data-phase'))===phase&&await a('crew').isVisible();i++)await a('crew').click();};
  const dispatch=async()=>{for(let i=0;i<4;i++)await a('advance').click();await expect(root).toHaveAttribute('data-phase','complete');};

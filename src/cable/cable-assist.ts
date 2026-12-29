@@ -1,0 +1,40 @@
+import {RiserPilot} from '../changeover/changeover-assist';
+import {RISER,type RiserInput} from '../changeover/riser-motion';
+import {standFor} from '../changeover/stage-walk';
+import {wrapAngle} from '../plant/forklift-motion';
+import {CableJob,SLOT_YAW,type JobInput} from './cable-job';
+import {ENDS,PIECES,RING,TRUNK_BODY,slotSpot,wideWay} from './cable-plan';
+import type {Pt} from './cable-line';
+/** "Crew does it": the same stick and the same button as the player. */
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
+export type AssistOut={input:JobInput;press:boolean;lost:boolean};
+/** What the crew are on, so that one "next move" is one of these. */
+export const moveOf=(j:CableJob)=>{const s=j.s;if(s.phase==='push')return 'push';if(s.cable==='pull'||s.cable==='tidy'||j.mode==='pull')return 'pull';const laid=s.pieces.filter(p=>p.at==='laid').length;if(laid<PIECES)return 'piece'+laid;if(s.cable==='trunk')return 'pull';return 'in'+s.pieces.filter(p=>p.shut).length;};
+export class CableAssist{
+ private pilot:RiserPilot|null=null;private way:Pt[]|null=null;private wait=0;private tries=0;private back=0;private going='';
+ next(dt:number,j:CableJob):AssistOut{
+  const out:AssistOut={input:{want:{x:0,z:0}},press:false,lost:false},s=j.s,me=j.me,press=(rest=.35)=>{if(this.wait<=0){out.press=true;this.wait=rest;this.going='';}};this.wait-=dt;
+  if(j.mode==='push'){
+   if(!j.grip)return out;if(!this.pilot){const e=ENDS.stage,p=j.pose,h=Math.atan2(e.x-p.x,e.z-p.z);this.pilot=new RiserPilot({route:[{x:p.x,z:p.z,heading:h},{x:e.x+.35,z:e.z-.3,heading:h}],body:TRUNK_BODY} as never);}
+   const i=this.pilot.next(dt,j.trunk!,j.site);out.input.push=i as RiserInput;if(j.atEnd()&&gap(j.pose,ENDS.stage)<RING*.55||this.pilot.done){out.input.push={throttle:0,steer:0,side:0};if(j.trunk!.speed<RISER.still*2)press();}out.lost=this.pilot.lost;return out;}
+  this.pilot=null;const to=(p:Pt)=>{const d=gap(p,me)||1;return {x:(p.x-me.x)/d,z:(p.z-me.z)/d};};
+  if(j.mode==='pull'){
+   const l=j.line!,end=ENDS[j.far!];if(this.back>0){this.back-=dt;const b=l.pts[Math.max(0,l.pts.length-6)];out.input.want=to(b);if(this.back<=0||l.slack&&this.back<.5){this.back=0;press(.8);}return out;}
+   if(l.caught&&me.speed<.25&&this.wait<=0){this.back=1.2;return out;}
+   if(!this.way){this.way=[...wideWay(s.start!,s.cx),end];/* Taken over part way: join it where it is nearest, going on. */let k=0;this.way.forEach((p,i)=>{if(gap(p,me)<gap(this.way![k],me))k=i;});const n=this.way[k+1];if(n&&gap(me,n)<gap(this.way[k],n))k++;this.way=this.way.slice(k);}
+   while(this.way.length>1&&gap(this.way[0],me)<.9)this.way.shift();if(gap(me,end)<RING*.6){press();return out;}out.input.want=to(this.way[0]);if(this.way.length===1&&gap(me,end)<RING*.55)out.input.want={x:0,z:0};return out;}
+  this.way=null;
+  if(j.mode==='slide'){const p=s.pieces[j.at],q=slotSpot(s.cx,p.slot),d=gap(p,q),yaw=wrapAngle(SLOT_YAW-p.yaw),k=d>1e-3?Math.min(1,d*4+.25)/d:0;out.input={want:{x:(q.x-p.x)*k,z:(q.z-p.z)*k},turn:clamp(yaw*4,-1,1)};return out;}
+  if(j.mode==='guide'){out.input.want={x:clamp(-j.aside*4,-1,1),z:0};if(Math.abs(j.aside)<.03)press(.2);return out;}
+  if(j.mode==='lid'){out.input.hold=true;return out;}
+  if(j.mode==='tidy'||j.mode==='none'||this.wait>0)return out;
+  // On foot: what is next, and somewhere to stand for it.
+  const solids=j.around('me'),r=j.ready(),walk=(key:string,p:Pt|null,face:Pt)=>{if(me.route&&this.going===key)return;this.going=key;if(!p||!me.goTo(p,face,solids)){this.wait=.5;if(++this.tries>14)out.lost=true;}else this.tries=0;};
+  if(j.mode==='carry'){const h=me.hands(.62),k=j.nextSlot(h),q=slotSpot(s.cx,k),edge=s.pieces.some(p=>p.at==='laid'&&p.slot<k)?.2:-.2,east={x:q.x+.8,z:q.z+edge};if(me.arrived&&me.facing&&r?.act==='put'){me.stop();press();return out;}walk('put'+k,east,{x:q.x-2,z:q.z});return out;}
+  const laid=s.pieces.filter(p=>p.at==='laid').length;
+  if(laid<PIECES){const p=j.source();if(!p||j.working)return out;if(r?.act==='ramp'){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:p.at==='staged'?1:1.2},solids),p);return out;}
+  if(s.cable==='trunk'){const f=j.feed!;if(s.lid<1&&r?.act!=='lid')  {walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}if(r?.act==='end'&&(!me.busy||gap(me,f.ground)<.6)||r?.act==='lid'){me.stop();press();return out;}walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}
+  if(r?.act==='lift'||r?.act==='shut'){if(!me.busy){press(.3);if(r.hold)out.input.hold=true;}return out;}
+  const i=j.nextIn();if(i>=0)walk('in'+i,j.kneel(i),{x:s.cx+2,z:s.pieces[i].z});return out;
+ }
+}

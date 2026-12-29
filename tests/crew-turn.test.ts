@@ -22,3 +22,7 @@ it('takes every barrier carrier job from first to last with no mistake, one move
  for(const job of LOGISTICS_JOBS){let s=newLogisticsState(job),moves=1,was=crewMove(s);for(let i=0;i<900&&s.phase!=='complete';i++){const a=crewNext(job,s);expect(a,job.id+' in '+s.phase).toBeTruthy();const r=logisticsStep(job,s,a!);expect(r.issue,job.id+' '+a!.type).toBeUndefined();s=r.state;if(crewMove(s)!==was){was=crewMove(s);moves++;}}
   expect(s.phase,job.id).toBe('complete');expect(s.mistakes).toBe(0);/* carry and fix each piece, and the same coming down */expect(moves).toBeGreaterThanOrEqual(job.slots.length*4);}
 });
+it('goes round 1, 2, 3 and 4 times, and still never takes a longer step',()=>{
+ const t=new CrewTurn();for(let i=0;i<3;i++)t.press('crew-speed');t.press('crew-whole');const four=ran(t,.3);expect(four.total).toBeCloseTo(1.2,6);expect(four.most).toBeLessThanOrEqual(CREW_STEP);
+ t.press('crew-speed');expect(ran(t,.3).total).toBeCloseTo(.3,6);
+});

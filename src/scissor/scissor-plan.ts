@@ -29,6 +29,10 @@ export const lampSpot=(l:Lamp):Spot=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI})
 export const BAY:Spot={x:9.35,z:6,heading:-Math.PI/2};
 export const BAY_ROOM={across:.45,along:.55,yaw:.4} as const;
 export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:number;along:number;yaw:number}=REACH)=>{const e=lineUp(p,m);return Math.abs(e.across)<=r.across&&Math.abs(e.along)<=r.along&&Math.abs(e.yaw)<=r.yaw;};
+/** On the spot, and with a clear way up: any closer and the guard rail comes up under the lamp. */
+export const LAMP_ROOM=.185;
+export const tooClose=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&s.z-p.z>LAMP_ROOM;
+export const underLamp=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&!tooClose(p,s);
 /** Home on charge, either way round. */
 export const inBay=(p:{x:number;z:number;heading:number})=>onSpot(p,BAY,BAY_ROOM)||onSpot(p,{...BAY,heading:BAY.heading+Math.PI},BAY_ROOM);
 /** -1 too low, 0 in reach, 1 too high. */

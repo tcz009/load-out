@@ -201,7 +201,8 @@ export class JimV3 {
     this.head.quaternion.multiply(this.beat.setFromEuler(this.euler.set(now.headPitch, now.headYaw, now.headRoll)));
     if (now.riding) this.mount().pose(step, this.gesture !== null);
     else if (now.walk) this.legs.place(now.walk.feet, step);
-    this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
+    if (this.tea) this.tea.seated = !!now.riding;
+    this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null || (!!now.riding && !!this.ride?.moving) });
     const sip = this.tea?.drinking ?? 0;
 
     // The look off the front of the app. At rest both eyes are bright, with one brow a touch up and a warm closed smile;

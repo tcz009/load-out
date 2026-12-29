@@ -6,7 +6,7 @@ const OLD=/<button[^>]*data-pt="assist".*?<\/button>/;
 export const crewPad=(pad=DRIVE_PAD)=>pad.replace(OLD,'');
 export const CREW_ROW='<div class="pt-crew"></div>';
 /** The longest step the crew are ever moved in one go, however fast they work, so
- * nobody and nothing is carried through something solid at 2x or 3x. */
+ * nobody and nothing is carried through something solid at 2x, 3x or 4x. */
 export const CREW_STEP=1/40;
 /** Who has the job: the player, the crew for one move, or the crew for all of it. */
 export class CrewTurn{

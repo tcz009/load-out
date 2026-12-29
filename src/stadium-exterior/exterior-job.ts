@@ -10,6 +10,7 @@ import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
 import type {ForkInput} from '../plant/forklift-motion';
 import {StationDrive,bayFor,approachFor,type StationSave} from './station-drive';
 import {RecoveryDrive,parkStation,readStation,saveStation,type RecoverySave} from './station-recovery';
+import {setHtml,setText} from '../ui/steady-text';
 const DRIVE_KEY='loadout.stadium-first-delivery.v1';
 function readDrive():StationSave|null{try{return JSON.parse(localStorage.getItem(DRIVE_KEY)??'null');}catch{return null;}}
 const PAD=DRIVE_PAD.replace(' hidden','').replace('<button type="button" data-pt="assist" aria-pressed="false">Assist<kbd>B</kbd></button>','');
@@ -120,9 +121,9 @@ export class ExteriorJob{
   this.root.dataset.manualPose=JSON.stringify({fork:d.forklift.pose,truck:d.truck,cargo:d.cargo,event:d.event,motion:d.motion,loaded:d.loaded,done:d.done,board:d.board,closing:d.closing,arrived:d.arrived,followGap:d.localGap,tip:d.forklift.tip,geometry:scene.manualGeometry,tag:d.activeTag,bay:bayFor(d.activeTag),approach:approachFor(d.activeTag),issue:d.issue,pocket:d.pocket(this.s),returning:d.returning,returnStage:d.returnStage,racks:d.racks});
   const status=this.root.querySelector<HTMLElement>('.sx-manual-status');if(status){const message=d.issue||(this.buttons.on?'The crew have it. ':'')+d.prompt(this.s,this.selectedTag());status.classList.toggle('sx-blocked',!!d.issue);if(status.textContent!==message)status.textContent=message;}
   const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!d.canDrive(this.s,this.selectedTag());
-  const view=this.root.querySelector<HTMLElement>('[data-pt=view]');if(view)view.textContent='View: '+scene.manualView;
+  const view=this.root.querySelector<HTMLElement>('[data-pt=view]');if(view)setText(view,'View: '+scene.manualView);
   const creep=this.root.querySelector('[data-pt=creep]');if(creep)creep.setAttribute('aria-pressed',String(c.creep));
-  const gauge=this.root.querySelector<HTMLElement>('.pt-gauge');if(gauge){const p=d.forklift.pose;gauge.innerHTML=after==='truck'?'<span>FLATBED '+Math.abs(d.truck.speed).toFixed(1)+' m/s</span>':driveGauge(p,false,false);}
+  const gauge=this.root.querySelector<HTMLElement>('.pt-gauge');if(gauge){const p=d.forklift.pose;setHtml(gauge,after==='truck'?'<span>FLATBED '+Math.abs(d.truck.speed).toFixed(1)+' m/s</span>':driveGauge(p,false,false));}
   this.root.classList.toggle('sx-truck-drive',after==='truck');
   // Arrival after a real crossing hold changes the active input machine
   // without changing the underlying ten-run game ledger.

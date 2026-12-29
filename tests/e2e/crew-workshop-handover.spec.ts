@@ -42,7 +42,8 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
   await expect(hub).toHaveCount(0);
 });
 test('Cable Crew: reject shortcut and premature test, finish cable and both ramps', async ({page}) => {
-  const job=await open(page,'open-cable-crew','.cc-shift');
+  // The first version, kept behind the new job's card until the new one is accepted.
+  const fresh=await open(page,'open-cable-crew','.cable-run');await expect(fresh).toHaveAttribute('data-rendered','true',{timeout:60000});await fresh.locator('[data-sl=old]').click();const job=page.locator('.cc-shift');await expect(job).toBeVisible();
   const click=(name:string)=>job.getByRole('button',{name,exact:true}).click();
   await click('Test show');await expect(job.getByTestId('cable-comms')).toContainText('Not yet');
   await click('Start cable run');await click('Shortcut?');await expect(job).toHaveAttribute('data-routed','0');

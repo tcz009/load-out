@@ -20,6 +20,14 @@ test('Home tells a new player Main Stage is locked and leads to a shift they can
  const next=page.locator(':focus');await expect(next).toHaveAttribute('data-job','mojo');await expect(next).toBeEnabled();await expect(next).toBeInViewport();
  await next.click();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4');
 });
+test('Slow connection: the shift list opens without waiting for any 3D model, and a picked shift says it is loading',async({page})=>{
+ let release=()=>{};const held=new Promise<void>(done=>{release=done;});
+ await boot(page);await page.route('**/*.glb*',async route=>{await held;await route.continue().catch(()=>{});});
+ await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const hub=page.locator('.bc-hub');
+ await expect(hub.locator('[data-ws-load-status=locked]')).toBeInViewport();
+ await page.locator(':focus').click();await expect(hub.locator('[role=status]').filter({hasText:'Loading Front of Stage'})).toBeInViewport();
+ release();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4',{timeout:30_000});await expect(hub.locator('[role=status]').filter({hasText:'Loading Front of Stage'})).toHaveCount(0);
+});
 test('Home offers Start once Main Stage has been earned',async({page})=>{
  await seedBarrierPrerequisites(page,'working-site');await boot(page);const card=page.locator('#screen-home [data-action="open-main-stage-build"]');
  await expect(card).toHaveAttribute('data-main-stage','ready');await expect(card).toContainText('Start');
@@ -35,6 +43,9 @@ async function captionCover(page:Page,ms:number){
 }
 for(const action of ['open-power-crew','open-cable-crew','open-flooring-crew','open-seating-crew'])test(action+': Jim\'s opening caption leaves every button in view',async({page})=>{
  await boot(page);await openWorkshopJob(page,action);
+ // Cable Crew's first version is behind the new job's card.
+ if(action==='open-cable-crew')await page.locator('.cable-run [data-sl=old]').click({timeout:60000});
+ if(action==='open-flooring-crew')await page.locator('.mat-run [data-sl=old]').click({timeout:60000});
  // Flooring and Seating open on a shift menu; Jim briefs once one is picked.
  if(/flooring|seating/.test(action))await page.locator('button[data-job]:enabled').first().click();
  await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('data-visible','true',{timeout:20000});await page.waitForTimeout(60);const result=await captionCover(page,3000);

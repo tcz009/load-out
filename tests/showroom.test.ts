@@ -248,7 +248,7 @@ describe('showroom catalog', () => {
       expect(vehicle.features.attachments).toBe(false);
       expect(vehicle.features.steerModes).toEqual([]);
       const notes = vehicle.caveats.join(' ');
-      expect(notes).toContain(`DeepSeek Fleet v1.1 GLB ${spec.fleet}`);
+      expect(notes).toContain(`Fleet v1.1 GLB ${spec.fleet}`);
       expect(notes).toMatch(/procedural fallback/i);
       expect(vehicle.source).toContain(`Fleet v1.1 GLB (${spec.fleet})`);
     }
@@ -273,14 +273,14 @@ describe('showroom catalog', () => {
       }
       if (vehicle.fleet) {
         expect(vehicle.assetKind).toBe('fleet-glb');
-        expect(notes).toContain(`DeepSeek Fleet v1.1 GLB ${vehicle.fleet}`);
+        expect(notes).toContain(`Fleet v1.1 GLB ${vehicle.fleet}`);
         expect(notes).toMatch(/vertex colours are preserved/i);
-        expect(vehicle.source).toContain(`DeepSeek Fleet v1.1 GLB (${vehicle.fleet})`);
+        expect(vehicle.source).toContain(`Fleet v1.1 GLB (${vehicle.fleet})`);
         expect(vehicle.source).toMatch(/procedural fallback/i);
       } else {
         expect(vehicle.assetKind).toBe('procedural');
-        expect(notes).toMatch(/no supplied DeepSeek Fleet v1.1 GLB is mapped to this slot/i);
-        expect(vehicle.source).not.toContain('DeepSeek Fleet v1.1 GLB (');
+        expect(notes).toMatch(/no supplied Fleet v1.1 GLB is mapped to this slot/i);
+        expect(vehicle.source).not.toContain('Fleet v1.1 GLB (');
       }
     }
     // Only the shared gameplay rigs may claim gameplay status; new classes stay showroom-only.
@@ -1076,7 +1076,7 @@ describe('showroom rigs (procedural geometry, no WebGL)', () => {
 
 
 /* -------------------------------------------------------------------------- */
-/* Supplied DeepSeek Fleet v1.1 GLB layer (live GLB parse, no WebGL)           */
+/* Supplied Fleet v1.1 GLB layer (live GLB parse, no WebGL)           */
 /* -------------------------------------------------------------------------- */
 
 describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
@@ -1170,7 +1170,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
     await Promise.resolve();
     expect(loader).not.toHaveBeenCalled();
     expect(rig.fleetState.status).toBe('procedural');
-    expect(rig.fleetState.reason).toMatch(/No supplied DeepSeek Fleet v1.1 GLB is mapped/);
+    expect(rig.fleetState.reason).toMatch(/No supplied Fleet v1.1 GLB is mapped/);
     expect(rig.activeSource).toBe('procedural');
     expect(rig.base.root.visible).toBe(true);
     expect(rig.stats).toBe(base.stats);
@@ -1201,7 +1201,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
         model: 'F25',
         status: 'glb',
         assetId: 'model.forklift.counterbalance',
-        source: 'DeepSeek Fleet v1.1',
+        source: 'Fleet v1.1',
         reason: null,
       });
       expect(rig.activeSource).toBe('glb');
@@ -1646,7 +1646,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
       rig.requestFleet();
       await vi.waitFor(() => expect(rig.fleetState.status).toBe('fallback'), { timeout: 10000 });
       expect(states.map((state) => state.status)).toEqual(['loading', 'fallback']);
-      expect(rig.fleetState).toMatchObject({ model: 'F25', status: 'fallback', assetId: 'model.forklift.counterbalance', source: 'DeepSeek Fleet v1.1' });
+      expect(rig.fleetState).toMatchObject({ model: 'F25', status: 'fallback', assetId: 'model.forklift.counterbalance', source: 'Fleet v1.1' });
       expect(rig.fleetState.reason).toMatch(/GLB unavailable/i);
       expect(rig.fleet).toBeNull();
       expect(rig.activeSource).toBe('procedural');
@@ -1685,7 +1685,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
       const rig = new FleetVehicleRig(vehicle, base);
       rig.requestFleet();
       await vi.waitFor(() => expect(rig.fleetState.status).toBe('fallback'), { timeout: 10000 });
-      expect(rig.fleetState).toMatchObject({ model: 'E18', status: 'fallback', assetId: 'model.forklift.compact-electric', source: 'DeepSeek Fleet v1.1' });
+      expect(rig.fleetState).toMatchObject({ model: 'E18', status: 'fallback', assetId: 'model.forklift.compact-electric', source: 'Fleet v1.1' });
       expect(rig.fleetState.reason).toMatch(/GLB unavailable/i);
       expect(rig.fleet).toBeNull();
       expect(rig.base.root.visible).toBe(true);

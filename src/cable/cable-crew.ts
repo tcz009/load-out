@@ -174,7 +174,7 @@ export class CableCrew {
   for(const beam of this.beams)beam.visible=this.phase==='ready';
   (this.lamp.material as T.MeshStandardMaterial).color.set(this.phase==='ready'?'#55f38c':'#f1bf43');this.align();
  }
- update(dt:number){
+ update(dt:number,_raw=dt){
   if(this.motion){const m=this.motion;const u=Math.min(1,(m.t+=dt)/m.length);m.frame(u);if(u===1){this.motion=undefined;m.done();this.refresh();}}
   if(this.phase==='ready'){this.t+=dt;
    this.lights.forEach((l,i)=>{const m=l.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#fa67c6':'#6be8ff');m.emissiveIntensity=1.6+Math.sin(this.t*3+i)*.45;});
