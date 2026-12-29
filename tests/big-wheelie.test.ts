@@ -32,6 +32,12 @@ describe('Big Wheelie by hand',()=>{
   expect(deep('light in light'),list).toBeLessThan(.05);expect(deep('light in solid'),list).toBeLessThan(.06);expect(deep('person in solid'),list).toBeLessThan(.12);expect(deep('person in person'),list).toBeLessThan(.2);expect(deep('person in light'),list).toBeLessThan(.2);
   expect(w.spin,w.spun).toBeLessThan(26);expect(w.pace,w.paced).toBeLessThan(9.5);s.dispose();
  },60000);
+ it('an old save with every truck still full plays through to the end',()=>{
+  const s=new WheelieShift(initialNye('classic')),w=new Watch(s);play(s,{each:()=>w.look(DT)});
+  expect(s.state.phase).toBe('complete');expect(count(s.state,'packed')).toBe(POD_COUNT);expect(s.time).toBeLessThan(600);
+  const list=[...w.worst.values()].map(c=>JSON.stringify(c)).join('\n'),deep=(what:string)=>w.worst.get(what)?.deep??0;
+  expect(deep('light in light'),list).toBeLessThan(.05);for(const what of ['person in person','person in light'])expect(deep(what),list).toBeLessThan(.2);expect(deep('light in solid'),list).toBeLessThan(.06);expect(deep('person in solid'),list).toBeLessThan(.12);s.dispose();
+ },60000);
  it('hands over and takes back in the middle of every kind of move',()=>{
   for(const [v,phase] of [['classic','unload'],['classic','pods'],['classic','ready'],['classic','strike'],['classic','pack'],['classic','dispatch'],['midnight-recovery','show'],['midnight-recovery','pack']] as const){
    const s=new WheelieShift(phase==='unload'?freshStart(initialNye(v)):upTo(v,phase)),w=new Watch(s);let swaps=0,at=s.time+4;
