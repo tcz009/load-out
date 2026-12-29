@@ -1,5 +1,5 @@
 import type {Course,Stage,TicketId} from './training';
-import {POP_CARGO,axle,overlaps,route,line,wrapAngle,F25,type AssistStep,type CargoProfile,type ForkPose,type Pt,type Solid,type StillagePose} from './forklift-motion';
+import {POP_CARGO,axle,overlaps,route,line,wrapAngle,F25,TRAVEL,type AssistStep,type CargoProfile,type ForkPose,type Pt,type Solid,type StillagePose} from './forklift-motion';
 import type {Walkway,ShiftPlan,Block} from '../scissor/scissor-plan';
 import {BAY,BAY_ROOM,SHIFTS,onSpot,solidsOf} from '../scissor/scissor-plan';
 import type {Spot} from '../scissor/scissor-motion';
@@ -44,7 +44,7 @@ export const SUBS={hx:.615,hz:.485,h:1.62} as const;
 export type YardBlock={kind:'cases'|'subs';x:number;z:number};
 export type ForkCourse={start:{x:number;z:number;heading:number};load:Pt;mark:Pt;/** middle of the machine's own box */park:Pt;/** corner where it swings, and the end of the lane */turn:Pt;end:Pt;cones:readonly Pt[];blocks:readonly YardBlock[];walk:Walkway|null};
 export const YARD={x0:-11.5,x1:11.5,z0:-5.6,z1:7.8} as const;
-export const PICK=.096,CARRY=.3;
+export const PICK=.096,CARRY=PICK+TRAVEL.load;
 /** Machine origin behind the middle of a load it has right on, and its axle likewise. */
 export const HOME=CASES.hz+F25.tip-1.1,REACH=HOME-F25.frontAxle;
 const axleAt=(load:Pt):Pt=>({x:load.x,z:load.z-REACH});
@@ -70,7 +70,7 @@ export type ForkPart='fetch'|'out'|'in'|'set'|'park';
 /** The line the crew drive for each part of the job. */
 export function forkSteps(c:ForkCourse,part:ForkPart):AssistStep[]{
  const pick=axleAt(c.load),set=axleAt(c.mark),from=axle({...c.start,speed:0,steer:0,roll:0,fork:PICK,tilt:0,shift:0});
- if(part==='fetch')return [{kind:'fork',top:PICK},{kind:'drive',path:route([from,{x:from.x+Math.sin(c.start.heading)*1.2,z:from.z+Math.cos(c.start.heading)*1.2},{x:pick.x,z:pick.z-2.6},{x:pick.x,z:pick.z-1.5}],2.6),speed:1.9},{kind:'drive',path:line({x:pick.x,z:pick.z-1.5},pick),speed:.8},{kind:'pick'},{kind:'fork',top:CARRY}];
+ if(part==='fetch')return [{kind:'fork',top:PICK},{kind:'drive',path:route([from,{x:from.x+Math.sin(c.start.heading)*1.2,z:from.z+Math.cos(c.start.heading)*1.2},{x:pick.x,z:pick.z-2.6},{x:pick.x,z:pick.z-1.5}],2.6),speed:1.9,forks:{top:TRAVEL.empty,end:PICK,by:1.6}},{kind:'fork',top:PICK},{kind:'drive',path:line({x:pick.x,z:pick.z-1.5},pick),speed:.8},{kind:'pick'},{kind:'fork',top:CARRY}];
  if(part==='out')return [{kind:'fork',top:CARRY},{kind:'drive',path:route([pick,c.turn,c.end],3.1),reverse:true,speed:1.4}];
  if(part==='in')return [{kind:'drive',path:route([c.end,{x:c.mark.x,z:LANE},set],3.1),speed:1.5}];
  if(part==='set')return [{kind:'drop'},{kind:'fork',top:PICK}];

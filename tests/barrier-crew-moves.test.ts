@@ -59,7 +59,7 @@ describe('Front of Stage, off the dolly and bolted up',()=>{
  it('bolts only where two sections meet',()=>{expect(FRONT.map((_,i)=>jointEnd(FRONT,i))).toEqual([0,-1,-1,-1]);const all=[...FRONT,...SIDES,...LEFT];expect(boltCount([...FRONT,...SIDES.slice(0,2)])).toBe(4);expect(boltCount(all)).toBe(6);expect(jointEnd(all,8)).toBe(1);});
  for(const slots of [FRONT,[...FRONT,...SIDES.slice(0,2)],[...FRONT,...SIDES,...LEFT]])it(slots.length+' sections, tin and bolts all go out and all come home',()=>{
   const crew=makeMojoCrew('crew',2),people=new PedestrianActors(),fitted:number[]=[];let pit:PitSectionCrew,reach=0,stage='',bad='';
-  const solids=():PedestrianSolid[]=>[...pit.solids(),{id:'stage',x:0,z:-3.48,halfX:2.6,halfZ:1.275},...fitted.map(i=>({id:'up-'+i,x:slots[i].x,z:slots[i].z,halfX:.5,halfZ:.09,yaw:slots[i].yaw}))];
+  const solids=():PedestrianSolid[]=>[...pit.solids(),{id:'stage',x:0,z:-3.93,halfX:2.6,halfZ:1.275},...fitted.map(i=>({id:'up-'+i,x:slots[i].x,z:slots[i].z,halfX:.5,halfZ:.09,yaw:slots[i].yaw}))];
   pit=new PitSectionCrew({scene:new T.Scene(),audio,actors:crew.actors,move:(a,to,s,b)=>people.move(a.root,to,s,b),solids,beat:s=>{stage=s;},still:()=>false},slots);crew.actors.forEach((a,i)=>people.move(a.root,pit.rest(i),solids(),0,true));
   const home=pit.sections.map(g=>[...g.position.toArray(),g.rotation.y] as number[]),bolts=pit.bolts;
   const move=(i:number,back:boolean)=>{if(back)fitted.pop();const run=back?pit.strike(i,true):pit.build(i);let t=0;while(!pit.advance(run,DT)){t+=DT;

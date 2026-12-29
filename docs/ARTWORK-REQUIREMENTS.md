@@ -906,8 +906,8 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-7490aa04.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
 - **Goes to:** replace `public/assets/models/crew/jake-7490aa04.glb` or add the new file at the path in the register
-- **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
-- **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.rigger` — The rigger

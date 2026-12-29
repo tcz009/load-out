@@ -17,3 +17,7 @@ it('hands one move back before the next one starts, and carries on for the whole
  expect(t.press('assist')).toBe(true);expect(t.on).toBe(false);expect(t.press('horn')).toBeNull();
 });
 it('takes the old single button off the pad',()=>expect(crewPad()).not.toContain('data-pt="assist"'));
+it('goes round 1, 2, 3 and 4 times, and still never takes a longer step',()=>{
+ const t=new CrewTurn();for(let i=0;i<3;i++)t.press('crew-speed');t.press('crew-whole');const four=ran(t,.3);expect(four.total).toBeCloseTo(1.2,6);expect(four.most).toBeLessThanOrEqual(CREW_STEP);
+ t.press('crew-speed');expect(ran(t,.3).total).toBeCloseTo(.3,6);
+});

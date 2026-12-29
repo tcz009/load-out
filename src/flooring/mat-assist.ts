@@ -1,5 +1,5 @@
 import {comingAt} from '../plant/banksman';
-import {F25,ForkliftAssist,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
+import {F25,TRAVEL,ForkliftAssist,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
 import {pedestrianClear} from '../render/pedestrian-nav';
 import {MatJob,type JobInput,type Load} from './mat-job';
 import {COLS,GUESS,LANES,MAT_CARGO,PITCH,REACH,ROWS,SITE,TILES,TRUCK,YARD,slotOf,tileSpot} from './mat-plan';
@@ -8,7 +8,7 @@ import {COLS,GUESS,LANES,MAT_CARGO,PITCH,REACH,ROWS,SITE,TILES,TRUCK,YARD,slotOf
 const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** Front axle to the middle of a load that is home on the forks. */
 export const AHEAD=REACH-F25.frontAxle;
-export const CARRY=.3;
+export const CARRY=.36;
 export type Task={do:'fetch'|'bring'|'empty'|'home'|'hand'|'none';k:number;/** where to set it down, once there is laid ground for it */spot?:Pt|null};
 /** The lane the next full pallet goes down in: left, right, left. */
 const laneFor=(j:MatJob)=>LANES[Math.max(0,j.s.loads.filter(l=>l.at!=='truck'||l.left<GUESS.perLoad).length-1)%2];
@@ -66,7 +66,7 @@ export class MatAssist{
  /** Out from wherever the forks are, and down to travelling height. */
  private prelude(j:MatJob):AssistStep[]{
   const m=j.motion,p=m.pose,l=j.target(),out:AssistStep[]=[];if(m.carrying){if(l!.y>.6&&l!.x>TRUCK.x-TRUCK.hx-MAT_CARGO.hz-.2)out.push({kind:'fork',top:TRUCK.y+.1+.12},this.straight(j,-1.5));out.push({kind:'fork',top:CARRY});return out;}
-  if(l){const e=m.entry(l);if(e.inserted>-.1&&Math.abs(e.across)<.6)out.push(this.straight(j,-(Math.max(0,e.inserted)+.3)));}if(p.fork>.35||p.fork<.1)out.push({kind:'fork',top:.16});return out;
+  if(l){const e=m.entry(l);if(e.inserted>-.1&&Math.abs(e.across)<.6)out.push(this.straight(j,-(Math.max(0,e.inserted)+.3)));}if(Math.abs(p.fork-TRAVEL.empty)>.06)out.push({kind:'fork',top:TRAVEL.empty});return out;
  }
  private to(j:MatJob,p:P):AssistStep[]|null{const a=axle(j.motion.pose),h=j.motion.pose.heading;if(gap(a,p)<.35&&Math.abs(wrapAngle(h-p.h))<.09)return [];return planDrive(j,{x:a.x,z:a.z,h},p,j.motion.carrying);}
  /** Straight on to a mark, from in front of it. */

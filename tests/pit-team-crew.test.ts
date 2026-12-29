@@ -32,20 +32,20 @@ function site(over:Record<string,unknown>={}){
  // Bodies, 40 cm across, against everything that stands: also while a section is
  // in their hands, when nobody is walking on the planner's legal paths. Not
  // while they swing the gate: then the leaf is in their hands.
- const through=new Map<string,string>(),touch=()=>s.crew.actors.forEach((a:any,i:number)=>{const p=a.root.position;for(const b of s.solids())if(!through.has(b.id)&&!pedestrianClear(p,[b],room(b.id)))through.set(b.id,'person '+i+' at '+p.x.toFixed(2)+','+p.z.toFixed(2));});
+ const near=new Set<string>(),apart={least:9},through=new Map<string,string>(),touch=()=>{const [m,n]=s.crew.actors.map((a:any)=>a.root.position);apart.least=Math.min(apart.least,Math.hypot(m.x-n.x,m.z-n.z));s.crew.actors.forEach((a:any,i:number)=>{const p=a.root.position;if(s.against&&!i)near.add(p.x.toFixed(1));for(const b of s.solids())if(!(s.against&&!i&&all.includes(b.id))&&!through.has(b.id)&&!pedestrianClear(p,[b],room(b.id)))through.set(b.id,'person '+i+' at '+p.x.toFixed(2)+','+p.z.toFixed(2));});};
   // Nobody can hold a section out by one end: off the floor and clear of the stack, there is one person each side of it.
  const held=()=>{const g=s.carried;if(!g.visible)return;const p=g.position,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),d=s.stillage;
   if(p.y<.02||p.y<=stackY(s.stock.filter((m:any)=>m.visible).length)+.03&&Math.hypot(p.x-d.x,p.z-d.z)<1.1)return; // its far edge, .66 back, still 13 cm onto the stack
   s.crew.actors.forEach((a:any,i:number)=>{const dx=a.root.position.x-p.x,dz=a.root.position.z-p.z;if((dx*c-dz*n)*(i?1:-1)<.6)through.set('held by one end','person '+i+' with the section at '+p.x.toFixed(2)+','+p.y.toFixed(2)+','+p.z.toFixed(2));});};
 const play=(g:any,limit=400,gate=false)=>{g.next();let t=0;while(t<limit){t+=dt;const done=g.next(dt).done;if(!gate){touch();held();}if(done)return t;}throw new Error('Not finished after '+limit+' s: '+said.at(-1));};
- return {s,legs,issues,said,play,through};
+ return {s,legs,issues,said,play,through,apart};
 }
 const box=(x:number,z:number,r=1):PedestrianSolid[]=>[[x-r,z-r,x+r,z-r],[x+r,z-r,x+r,z+r],[x+r,z+r,x-r,z+r],[x-r,z+r,x-r,z-r]].map(([a,b,c,d],i)=>pedestrianWall('box-'+i,{x:a,z:b},{x:c,z:d}));
 describe('Pit Team crew walks',()=>{
  // Everywhere the game accepts the dolly and the parked forklift, not only dead centre.
  const spots:[string,number,number,number,number,number][]=[['centred',0,0,0,0,0],['short',-.7,0,.2,1.2,.5],['long',.7,0,-.2,-1.2,-.5],['left',0,.7,.25,0,1.3],['right',0,-.7,-.25,0,-1.3],['corner',.5,.5,.29,.9,.9],['at the gate',.7,-.2,.28,0,0],['at the gate, other way',.7,.2,-.28,0,0]];
  for(const [name,dx,dz,yaw,fx,fz] of spots)it('build and strike all four sections on legal paths, dolly '+name,()=>{
-  const {s,legs,issues,said,play,through}=site(),down={x:LAYDOWN.x+dx,z:LAYDOWN.z+dz,y:0,yaw:LAYDOWN.yaw+yaw};expect(delivered('unload',down,false)).toBe(true);
+  const {s,legs,issues,said,play,through,apart}=site(),down={x:LAYDOWN.x+dx,z:LAYDOWN.z+dz,y:0,yaw:LAYDOWN.yaw+yaw};expect(delivered('unload',down,false)).toBe(true);
   s.stillage=down;Object.assign(s.motion.pose,{x:PARK.x+fx,z:PARK.z+fz});
   play(s.pairUp());for(const slot of job.slots){play(s.fit(slot));play(s.bolt(slot));}
   expect(s.state.installed).toEqual(all);
@@ -55,6 +55,8 @@ describe('Pit Team crew walks',()=>{
   expect(s.state).toMatchObject({phase:'dispatch',placed:[],installed:[],mistakes:0});expect(s.root.dataset.tin).toBe('stillage');expect(issues).toEqual([]);expect(said).toEqual([]);
   expect(Math.max(...legs.map(l=>l.off))).toBeLessThan(.3);
   expect([...through]).toEqual([]);
+  // Nor through each other: going round the back, Terry once passed straight through Jake.
+  expect(apart.least).toBeGreaterThan(.45);
  });
  it('someone boxed in stays inside, however long it takes, and says so',()=>{
   let walls=box(0,0);const {s,said}=site({solids:()=>walls}),p=s.crew.actors[0].root.position.set(0,0,0),g=s.crewTo([new T.Vector3(3,0,0),null],[0,0]),before=JSON.stringify(s.state);g.next();

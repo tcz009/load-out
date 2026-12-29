@@ -28,6 +28,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
 13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
 14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
+70. **Forks up a bit when the forklift is on the move,** then down for picking up, setting down and parking. (29 Dec 2026)
 
 ## Barriers and fencing
 15. **Ped, Met and Heras: one person each. Front of stage: two.**
@@ -38,7 +39,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 20. **Heras comes in two kinds:** see-through mesh and solid face. (27 Dec 2026)
 21. **Steel shield is big, flat green steel, not ribbed.** It has its own crew, and a truck with its own forklift on the back. (27 Dec 2026)
 22. **Chapter 8 is temporary.** It goes round a hazard until something nicer goes in. (27 Dec 2026)
-23. **Front of stage:** two lift one folded section off the dolly, carry it with one person each side, set it down flat, unfold, bolt to the next. Nobody turns round and takes it by the end while it is still being carried: you could not hold it like that. Strike is the reverse. (29 Dec 2026)
+23. **Front of stage:** two lift one folded section off the dolly, carry it with one person each side, set it down flat, unfold, bolt to the next. The bolts are done from round the back, on the stage side: walk round the open end while there is one, and once the last section shuts the pit, go over the top with both hands on the rail. Nobody turns round and takes it by the end while it is still being carried: you could not hold it like that. Strike is the reverse. (29 Dec 2026)
 
 ## Toilet compound
 24. **The toilet company's crew place the toilets and urinals.** Site crew do the rest, water included. (28 Dec 2026)
@@ -111,7 +112,7 @@ Guesses in the game until answered:
 - Met: turned the right way up beside the stillage, or at the line?
 - How Heras and Chapter 8 arrive, and how Chapter 8 stacks and links.
 - Fork extensions and banding: who does it, and when.
-- Front of stage: is the bolting always done from the stage side with an impact driver, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
+- Front of stage: is it an impact driver or a ratchet, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
 - Chairs: how do the plastic clips come off, and are new rows set out after the floor is cleaned?
 - Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
