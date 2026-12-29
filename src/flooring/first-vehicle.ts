@@ -11,14 +11,14 @@ import {FIRST} from './mat-plan';
 /** The first vehicle over the new road: Colin, with a full truck, who pulls up at the far end of the mats, turns to
  * the open window and has a word. */
 type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
-/** Seconds the thumb is up before the points, and seconds before stopping that the picture goes to the window. */
-const THUMB_SHOT=1.8,TO_WINDOW=.45,FILL=.2;
+/** Seconds the thumb is up before the points, and seconds before stopping that the picture goes to the window, and how much brighter the driver is. */
+const THUMB_SHOT=1.8,TO_WINDOW=.45,FILL=1.6;
 export class FirstVehicle{
  readonly driver=new Portrait(COLIN);readonly way:AtTheWheel;turn!:CrewTurnsUp;private time=0;
  constructor(private readonly truck:FleetGlb,scene:T.Object3D,private readonly audio:AudioEngine,private readonly voice:ChapterVoice,private readonly reducedMotion:boolean){
   truck.setPaint('#2e7d5b');truck.setShadows(true,true);this.way=new AtTheWheel(this.driver,truck,FIRST);
-  // The window side is in the shade, so the driver gets a little light of their own to be seen by.
-  this.driver.actor.root.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshStandardMaterial)o.material.emissive.copy(o.material.color).multiplyScalar(FILL);});
+  // The window side is in the shade, so the driver's own colours are lifted to be seen in it.
+  const lit=new Set<T.MeshStandardMaterial>();this.driver.actor.root.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshStandardMaterial)lit.add(o.material);});for(const m of lit)m.color.multiplyScalar(FILL);
  scene.add(truck.root);this.reset();
  }
  /** Not here yet, for another go. */
