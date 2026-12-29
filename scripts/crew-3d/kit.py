@@ -1,0 +1,115 @@
+"""Hard hat, headset, radio and loose curls, made here from plain shapes in the raw figure's own space. For build.py; pack.py puts them in the game file as one small mesh."""
+import bpy, bmesh, math, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+lin = lambda c: tuple(np.where((a := np.asarray(c, float) / 255) <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4))
+HAT = dict(at=[0, .02, .8], half=[.17, .19], tall=.2, brim=.02, peak=.05, tip=0, tilt=0, colour=[236, 236, 232])
+
+def hat_space(h):
+    """From the hat's own space (origin in the middle of the rim) to the figure's; tip nods it forward, tilt drops it to his left."""
+    a, b = math.radians(h['tip']), math.radians(h['tilt']); X = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); Y = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]]); return Y @ X, np.array(h['at'], float)
+def under_hat(p, h):
+    h = {**HAT, **h}; R, at = hat_space(h); rx, ry = h['half']; rz = h['tall']; q = (p - at) @ R; top = np.maximum(q[:, 2], 0)
+    d = np.sqrt((q[:, 0] / rx) ** 2 + (q[:, 1] / ry) ** 2 + (top / rz) ** 2.4); room = 1 - .022 / min(rx, ry); k = ss(-.05, .004, q[:, 2]) * (d > room) * (np.abs(p[:, 0]) < .4) * (q[:, 2] > -.05); f = 1 + (room / np.maximum(d, 1e-6) - 1) * k
+    q[:, :2] *= f[:, None]; q[:, 2] = np.where(q[:, 2] > 0, q[:, 2] * f, q[:, 2]); return q @ R.T + at
+
+class Piece:
+    def __init__(self): self.v, self.f, self.c = [], [], []
+    def add(self, pts, faces, colour):
+        n = len(self.v); self.v += [tuple(p) for p in pts]; self.f += [tuple(i + n for i in f) for f in faces]; self.c += [lin(colour)] * len(faces)
+    def grid(self, rows, colour, loop=False, flip=False):
+        """Rows of points of equal length, joined up."""
+        n = len(rows[0]); F = []
+        for a in range(len(rows) - 1):
+            for b in range(n if loop else n - 1): q = (a * n + b, a * n + (b + 1) % n, (a + 1) * n + (b + 1) % n, (a + 1) * n + b); F.append(q[::-1] if flip else q)
+        self.add([p for r in rows for p in r], F, colour)
+    def tube(self, path, r, colour, sides=6, ends=True):
+        path = [Vector(p) for p in path]; rows = []; up = Vector((.31, .2, .93))
+        for i, p in enumerate(path):
+            d = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized(); a = d.cross(up).normalized(); up = a.cross(d); q = r(i / (len(path) - 1)) if callable(r) else r
+            rows.append([p + (a * math.cos(t) + up * math.sin(t)) * q for t in np.linspace(0, 2 * math.pi, sides, False)])
+        self.grid(rows, colour, True)
+        if ends: n = len(self.v); self.f += [tuple(range(n - sides, n)), tuple(range(n - sides * len(path), n - sides * len(path) + sides))[::-1]]; self.c += [lin(colour)] * 2
+    def box(self, at, half, axes, colour, bevel=.2):
+        """A block with its corners taken off."""
+        h = np.array(half); b = min(h) * bevel; rows = []
+        ring = lambda e, z: [np.array([sx * (h[0] - e - (b if k else 0)), sy * (h[1] - e - (0 if k else b)), z]) for sx, sy, k in ((1, 1, 0), (1, 1, 1), (-1, 1, 1), (-1, 1, 0), (-1, -1, 0), (-1, -1, 1), (1, -1, 1), (1, -1, 0))]
+        rows = [ring(b, -h[2]), ring(0, -h[2] + b), ring(0, h[2] - b), ring(b, h[2])]; to = lambda p: np.array(at) + p @ np.array(axes)
+        self.grid([[to(p) for p in r] for r in rows], colour, True); n = len(self.v); self.f += [tuple(range(n - 8, n)), tuple(range(n - 32, n - 24))[::-1]]; self.c += [lin(colour)] * 2
+
+def hat(h):
+    h = {**HAT, **h}; rx, ry = h['half']; rz = h['tall']; N = 64; A = np.linspace(0, 2 * math.pi, N, False); p = Piece(); white = h['colour']; dark = [70, 70, 72]
+    def shell(a, u, out=0): # u 0 at the rim, 1 at the crown
+        c = math.cos(u * math.pi / 2) ** .84; z = rz * math.sin(u * math.pi / 2) ** .92; return np.array([(rx + out) * math.cos(a) * c, (ry + out) * math.sin(a) * c, z + out * math.sin(u * math.pi / 2)])
+    us = np.linspace(0, .97, 14); p.grid([[shell(a, u) for a in A] for u in us], white, True); top = len(p.v); p.add([shell(a, .97) for a in A] + [np.array([0, 0, rz])], [(i, (i + 1) % N, N) for i in range(N)], white)
+    # a broad ridge from front to back and a thin one either side
+    for off, half, lift in ((0, .021, .0085), (.062, .0075, .005), (-.062, .0075, .005)):
+        rows = []
+        for t in np.linspace(.06, .94, 19): # over the crown, front to back
+            ang = math.pi * t; y, z = -math.cos(ang) * ry, math.sin(ang) ** .92 * rz; k = math.sqrt(max(0, 1 - (off / rx) ** 2)); fade = min(1, (1 - abs(2 * t - 1)) * 6); row = []
+            for x, l in ((off - half * 1.5, -.004), (off - half, lift * fade), (off + half, lift * fade), (off + half * 1.5, -.004)): kk = max(.05, 1 - (abs(x) / rx) ** 2.38) ** .42; n = np.array([0, y / ry, z / rz]); n = n / np.linalg.norm(n); row.append(np.array([x, y * kk, z * kk]) + n * l)
+            rows.append(row)
+        p.grid(rows, white)
+    # rim all round, drawn out into a peak over the eyes, with a rolled edge
+    reach = lambda a: h['brim'] + h['peak'] * max(0, -math.sin(a)) ** 3; ring = lambda f, z: [np.array([(rx + reach(a) * f) * math.cos(a), (ry + reach(a) * f) * math.sin(a), z - .012 * f * max(0, -math.sin(a)) ** 2]) for a in A]
+    p.grid([ring(0, .006), ring(.5, .003), ring(.94, -.001), ring(1, -.005), ring(.94, -.009), ring(0, -.006)], white, True, True)
+    p.grid([ring(0, -.006), [shell(a, 0, -.008) for a in A]], dark, True, True); p.grid([[shell(a, u, -.008) for a in A] for u in (0, .4, .8)], dark, True, True) # dark inside
+    # the side slots
+    for s in (1, -1): p.box([s * (rx + .001), .01, .02], [.007, .022, .012], np.eye(3), white, .35)
+    R, at = hat_space(h); p.v = [tuple(R @ np.array(q) + at) for q in p.v]; return p
+
+def headset(c, outside):
+    p = Piece(); black, grey = [38, 38, 41], [92, 94, 100]; X, Y, Zc = c['cup']; r = c.get('size', .033)
+    path = []
+    for t in np.linspace(0, 1, 17): a = math.pi * t; path.append(outside(np.array([math.cos(a) * (X + .006), Y + math.sin(a) * c['back'], Zc + .018 + .02 * math.sin(a)]), .009))
+    p.tube(path, .0065, black, 8)
+    for s in (1, -1):
+        ax = np.array([s * .55, -.80, .22]); ax = ax / np.linalg.norm(ax); u = np.cross(ax, [0, 0, 1]); u /= np.linalg.norm(u); w = np.cross(u, ax); at = outside(np.array([s * X, Y, Zc]), .016); T = np.linspace(0, 2 * math.pi, 18, False)
+        ring = lambda k, d: [at + ax * d + (u * math.cos(t) * .82 + w * math.sin(t) * 1.12) * r * k for t in T]
+        p.grid([ring(.86, -.014), ring(1.02, -.009), ring(1.02, -.001), ring(.9, .003)], black, True); p.grid([ring(.9, .003), ring(.94, .006), ring(.88, .015), ring(.62, .018)], grey, True); n = len(p.v); p.f.append(tuple(range(n - 18, n))); p.c.append(lin(black))
+        if s == 1: arm = at + ax * .012
+    tip = np.array(c['mic']); pts = [arm * (1 - t) + tip * t + np.array([0, -.02, -.012]) * math.sin(math.pi * t) for t in np.linspace(0, 1, 9)]; pts = [outside(q, .011) for q in pts]
+    p.tube(pts, .0028, grey, 6); d = Vector(pts[-1] - pts[-2]).normalized(); p.tube([Vector(pts[-1]) + d * k for k in (-.004, .002, .012, .02, .024)], lambda t: (.004, .0085, .0095, .008, .003)[round(t * 4)], black, 8); return p
+def radio(c, front):
+    p = Piece(); black, grey = [34, 34, 37], [66, 67, 72]; x, z = c['at']; y = front(x, z + c.get('above', .03)) - c.get('gap', .008); tall = c.get('tall', .055)
+    p.box([x, y, z], [.026, .0145, tall], np.eye(3), black, .3)
+    for k in range(4): p.box([x, y - .0146, z + tall * (.62 - .16 * k)], [.016, .0012, .0022], np.eye(3), grey, .3)
+    p.tube([(x + .012, y, z + tall - .002), (x + .012, y, z + tall + .012)], .006, grey, 8); p.tube([(x - .014, y, z + tall - .004), (x - .014, y, z + tall + .02), (x - .014, y, z + tall + .075)], lambda t: .0062 - .002 * t, black, 8); return p
+def curls(c, outside, grow):
+    p = Piece()
+    for s in (1, -1):
+        for x, y, top, end, r, turns, ph, thick, *only in c['each']: # how thick at the root; a last number of 1 or -1 is one side only
+            if only and only[0] != s: continue
+            T = np.linspace(0, 1, 14 + round((6 if thick > .003 else 11) * turns)); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
+            path = [m + np.array([s * math.cos(a), math.sin(a) * .7, 0]) * r * min(1, .35 + t * 1.6) * (1 - .35 * t ** 3) for t, m in zip(T, mid) for a in [ph + (t + .035 * math.sin(t * 9 + ph)) * turns * 2 * math.pi]]
+            p.tube(path, lambda t: thick * (1 - .82 * t ** 1.5) * min(1, .6 + t * 4), c['colour'], 6 if thick > .004 else 4)
+    return p
+
+def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
+    """P: the finished skin. Each piece is tied to one joint, or to the cloth it sits in, and keeps its shape."""
+    tri = [t.vertices[:] for t in me.loop_triangles] if len(me.loop_triangles) else (me.calc_loop_triangles(), [t.vertices[:] for t in me.loop_triangles])[1]; tree = BVHTree.FromPolygons([Vector(p) for p in P], tri); kd = KDTree(len(P)); [kd.insert(p, i) for i, p in enumerate(P)]; kd.balance()
+    def outside(q, gap): # never in the skin or the cloth
+        for _ in range(3):
+            at, n, _, d = tree.find_nearest(Vector(q)); side = (Vector(q) - at).dot(n)
+            if side >= gap: break
+            q = np.array(at + n * gap)
+        return np.array(q)
+    front = lambda x, z: tree.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0].y
+    one = lambda bone: np.eye(len(G))[G.index(bone)]; like = lambda q: W[kd.find(q)[1]]; made = []
+    if 'hat' in C: p = hat(C['hat']); p.v = [tuple(grow(q)) for q in p.v]; made.append(('hat', p, one('head')))
+    if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
+    if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
+    if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
+    arr = dict(P=[], N=[], C=[], W=[], T=[]); n0 = 0
+    for name, p, w in made:
+        m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); lay = b.faces.layers.int.new('c')
+        for i, f in enumerate(b.faces): f[lay] = i
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(m); which = [f[lay] for f in b.faces]; b.free()
+        m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); name == 'curls' or m.set_sharp_from_angle(angle=math.radians(42)); N = np.array([q.vector[:] for q in m.corner_normals]); L = np.array([l.vertex_index for l in m.loops]); V = np.array([v.co[:] for v in m.vertices]);
+        if name == 'curls': soft = C['curls'].get('soft', 0); q = V[L]; away = np.stack([np.sign(q[:, 0]), np.full(len(q), -.55), np.full(len(q), .15)], 1); N = N * (1 - soft) + away / np.linalg.norm(away, axis=1, keepdims=True) * soft; N /= np.linalg.norm(N, axis=1, keepdims=True) # lit as one soft lock of hair, not as separate shiny ropes
+        cc = np.repeat(col[which], 3, 0)
+        key = np.concatenate([L[:, None], (N * 50).round(), (cc * 999).round()], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
+    np.savez(out, rough=C.get('kitRough', .48), **{k: np.concatenate(v) for k, v in arr.items()})

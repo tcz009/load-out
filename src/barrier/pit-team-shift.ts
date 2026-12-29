@@ -33,6 +33,7 @@ import {logisticsStep,newLogisticsState,readLogistics,writeLogistics,type Logist
 import {BAYS,carryView,FENCE_FEET,FENCE_PANELS,GATE,IN_BODY,LAYDOWN,LEG_DROP,LEAF,LEG_FOR_PHASE,LEG_START,ON_LIFT,PARK,PIT_Z,SITE_SOLIDS,STORE,TAIL_EDGE,TIN_ON_STACK,TIN_SPOT,TRUCK,assistPlan,assistReaches,clearOfTail,delivered,gateSolid,parked,stackY,tailZone,truckSolids,truckSupport,type Leg} from './pit-team-plan';
 import {LORRY,clearPlace,lorryStep,readPlace,roadGap,writePlace} from './pit-team-place';
 import './pit-team-shift.css';
+import {setHtml} from '../ui/steady-text';
 
 /** Same approved pit system as the main Mojo job: folded sections on the castor
  * dolly, opened by two people into the installed 1 m barrier. */
@@ -562,7 +563,7 @@ export class PitTeamShift{
  private hud(){
   const s=this.state,q=(k:string)=>this.root.querySelector<HTMLElement>(k)!,B=(k:string,t:string,v='',main=false)=>'<button type="button" data-pt="'+k+'" data-value="'+v+'"'+(main?' class="main"':'')+(this.busy?' disabled':'')+'>'+t+'</button>';
   this.root.dataset.phase=s.phase;this.root.dataset.busy=String(this.busy);this.root.dataset.driving=String(this.driving);this.root.dataset.installed=String(s.installed.length);this.root.dataset.placed=String(s.placed.length);
-  q('.pt-sound').hidden=!this.soundOpen;this.root.dataset.sound=this.soundOpen?'open':'';placeSoundPanel(this.root);q('[data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));q('.pt-drive').hidden=!this.driving;q('[data-pt=view]').innerHTML=this.driving?'<span>VIEW · </span>'+{chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'}[this.viewMode]:'<span>RESET </span>VIEW';
+  q('.pt-sound').hidden=!this.soundOpen;this.root.dataset.sound=this.soundOpen?'open':'';placeSoundPanel(this.root);q('[data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));q('.pt-drive').hidden=!this.driving;setHtml(q('[data-pt=view]'),this.driving?'<span>VIEW · </span>'+{chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'}[this.viewMode]:'<span>RESET </span>VIEW');
   q('[data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));q('[data-pt=assist]').setAttribute('aria-pressed',String(this.assistOn));
   this.stockLine();
   let html='';if(!this.driving){

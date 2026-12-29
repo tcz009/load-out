@@ -1,7 +1,9 @@
-import { expect,test } from '@playwright/test';
+import { expect,test,type Page } from '@playwright/test';
 import { openWorkshopJob } from './helpers';
+/** The first version of the job is kept behind the new one's card. */
+const openFirst=async(page:Page)=>{await openWorkshopJob(page,'open-flooring-crew');await page.locator('.mat-run [data-sl=old]').click({timeout:60000});await expect(page.locator('.floor-shift')).toBeVisible({timeout:60000});};
 test('Flooring: plan a constrained route, build, open and unlock the next contract',async({page},info)=>{
- test.setTimeout(120000); await page.emulateMedia({reducedMotion:'reduce'}); await page.goto('/'); await openWorkshopJob(page,'open-flooring-crew');
+ test.setTimeout(120000); await page.emulateMedia({reducedMotion:'reduce'}); await page.goto('/'); await openFirst(page);
  const job=page.locator('.floor-shift'); await expect(job.locator('[data-floor-route=night-diversion]')).toBeDisabled();
  await job.locator('[data-floor-route=wet-field]').click(); const route=job.locator('.floor-route'); await expect(route).toBeVisible();
  await route.locator('[data-cell="19"]').click();await expect(route.locator('[data-route-message]')).toContainText('fenced off');
@@ -17,10 +19,10 @@ test('Flooring: plan a constrained route, build, open and unlock the next contra
  for(const id of [25,26,27,28,22,16,15,14,13,7,1,2,3,4,5])await route.locator('[data-cell="'+id+'"]').click();
  await route.locator('[data-route-action=submit]').click();await expect(route).toHaveAttribute('data-phase','ready');await route.locator('[data-route-action=open]').click();
  await expect(route.locator('[data-route-message]')).toContainText('Gold plan');
- await page.reload();await openWorkshopJob(page,'open-flooring-crew');await expect(job.locator('[data-floor-route=night-diversion]')).toContainText('BEST: 16 PANELS');
+ await page.reload();await openFirst(page);await expect(job.locator('[data-floor-route=night-diversion]')).toContainText('BEST: 16 PANELS');
 });
 test('the original two flooring shifts still collect, rotate, connect and complete',async({page})=>{
- test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await openWorkshopJob(page,'open-flooring-crew');
+ test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await openFirst(page);
  const job=page.locator('.floor-shift');const action=(name:string)=>job.locator('[data-floor="'+name+'"]');
  for(const [id,count] of [['walkway',10],['road',7]] as const){
   await job.locator('[data-job='+id+']').click();

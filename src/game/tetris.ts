@@ -106,7 +106,7 @@ function makeTetrisLevel(vehicle: VehicleDef, locationId: LocationId): LevelDef 
   return {
     id: 'TETRIS',
     number: 0,
-    title: 'Truck Tetris',
+    title: 'Load of Blocks',
     client: 'Cockney Events Co.',
     brief: 'Endless incoming equipment. Keep loading until the queue no longer fits.',
     vehicleId: vehicle.id,
@@ -566,7 +566,7 @@ export class TetrisSession {
       elapsedSec: this.getElapsedSec(),
       timeLeftSec: null,
       metrics: this.metrics(),
-      send: { ok: false, reason: 'Truck Tetris ends when no incoming item fits.' },
+      send: { ok: false, reason: 'Load of Blocks ends when no incoming item fits.' },
       result: this.result,
       queue: [...this.queue],
       itemsPlaced: this.itemsPlaced,

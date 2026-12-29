@@ -5,6 +5,7 @@ import {
   CAREER_FLEET_MODEL,
   FLEET_MODELS,
   FleetGlb,
+  drawnTyreRadius,
   loadFleetGlb,
   type FleetCode,
 } from './fleet-glb';
@@ -240,7 +241,12 @@ export class VehicleRig {
   private fleetScaleY = 1;
   private fleetFitPlan: CareerFitPlan | null = null;
   private fleetFitReport: FleetFitReport | null = null;
+  /** Turn asked for by setWheelSpin, in radians. */
   private fleetWheelRoll = 0;
+  /** Being driven by its scene: the wheels follow the distance it moves. */
+  private driving = false;
+  private readonly lastPlace = new THREE.Vector3();
+  private readonly fleetWheelTurn: number[] = [];
   private fleetWallsLeft: string[] = [];
   private fleetWallsRight: string[] = [];
   private fleetSlats: string[] = [];
@@ -627,7 +633,7 @@ export class VehicleRig {
     }
     // The roof is decoration for the animated departure, not the home/loading view.
     // Wait for closed rear doors so strapping and the cutaway remain readable.
-    const enclosed = this.wheelSpin !== 0 && this.doorTarget === 0 && this.doorOpen <= 0.015;
+    const enclosed = this.underWay && this.doorTarget === 0 && this.doorOpen <= 0.015;
     this.departureRoof.visible = enclosed;
     this.wallRight.visible = enclosed || this.cameraSide < 0;
     this.wallLeft.visible = enclosed || this.cameraSide >= 0;
@@ -649,7 +655,7 @@ export class VehicleRig {
   private applyFleetPose(): void {
     const glb = this.fleetGlb;
     if (!glb) return;
-    const enclosed = this.wheelSpin !== 0 && this.doorTarget === 0 && this.doorOpen <= 0.015;
+    const enclosed = this.underWay && this.doorTarget === 0 && this.doorOpen <= 0.015;
     glb.setVisible('Roof', enclosed);
     // The root is rotated 180° about Y, so source Wall-1_* (x<0) is the game's
     // +X wall and source Wall1_*/Slider1_* is the game's -X wall. Hide the near
@@ -691,7 +697,7 @@ export class VehicleRig {
   private applyFleetWheels(): void {
     const glb = this.fleetGlb;
     if (!glb) return;
-    for (const pair of glb.wheels) glb.rotate(pair.wheel.name, 'x', this.fleetWheelRoll);
+    glb.wheels.forEach((pair, i) => glb.rotate(pair.wheel.name, 'x', this.fleetWheelRoll + (this.fleetWheelTurn[i] ?? 0)));
   }
 
   setTailLiftTarget(y: number, immediate = false): void {
@@ -704,6 +710,38 @@ export class VehicleRig {
 
   startWheelSpin(speed: number): void {
     this.setWheelSpin(speed);
+  }
+
+  private get underWay(): boolean { return this.driving || this.wheelSpin !== 0; }
+
+  /**
+   * Say when the lorry is on the move. The scene only has to move it: each wheel
+   * then turns by the road it covers over its own radius, so it cannot skid.
+   * Call with false before putting the lorry back on its mark.
+   */
+  setDriving(on: boolean): void {
+    if (this.driving === on) return;
+    if (on) this.root.getWorldPosition(this.lastPlace);
+    else this.followRoad();
+    this.driving = on;
+    this.applyExteriorPose();
+  }
+
+  private followRoad(): void {
+    const place = this.root.getWorldPosition(new THREE.Vector3());
+    const moved = place.clone().sub(this.lastPlace);
+    this.lastPlace.copy(place);
+    // The cab faces local -Z.
+    const metres = moved.dot(new THREE.Vector3(0, 0, -1).transformDirection(this.root.matrixWorld));
+    if (metres === 0) return;
+    if (this.fleetGlb) {
+      this.fleetGlb.wheels.forEach((pair, i) => { this.fleetWheelTurn[i] = (this.fleetWheelTurn[i] ?? 0) + metres / drawnTyreRadius(pair); });
+      this.applyFleetWheels();
+      return;
+    }
+    // Built wheels stand on the road, so the hub height is the radius.
+    const scale = this.root.getWorldScale(new THREE.Vector3()).y;
+    for (const wheel of this.wheels) wheel.rotation.x -= metres / ((wheel.position.y - GROUND_Y) * scale);
   }
 
   setWheelSpin(speed: number): void {
@@ -725,12 +763,13 @@ export class VehicleRig {
         this.applyExteriorPose();
       }
     }
+    if (this.driving) this.followRoad();
     if (this.wheelSpin !== 0) {
       if (this.fleetGlb) {
         this.fleetWheelRoll += this.wheelSpin * clampedDt;
         this.applyFleetWheels();
       } else {
-        for (const wheel of this.wheels) wheel.rotation.x += this.wheelSpin * clampedDt;
+        for (const wheel of this.wheels) wheel.rotation.x -= this.wheelSpin * clampedDt;
       }
     }
   }

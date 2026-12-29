@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'; import { openCarPark } from 
 const out = process.argv[2]; mkdirSync(out, { recursive: true }); const { page, close } = await openCarPark(out + '/.vite-game');
 const shot = async (name) => { await page.screenshot({ path: `${out}/game-${name}.jpg`, type: 'jpeg', quality: 88 }); };
 const shift = page.locator('.car-park-shift'), idle = () => page.waitForFunction(() => { const d = document.querySelector('.car-park-shift')?.dataset; return d && (d.lastCollision || d.busy === 'false'); }, null, { timeout: 90000 });
-const click = (id) => shift.locator(`[data-cp-action="${id}"]`).click(), step = async (id) => { await click(id); await page.waitForTimeout(300); await idle(); };
+const click = (id) => page.evaluate((id) => window.S.act(id), id), step = async (id) => { await click(id); await page.waitForTimeout(300); await idle(); };
 try {
   await page.waitForTimeout(1500);
   console.log('worn', await page.evaluate(() => { return !!window.S.crew.skin("terry"); })); await shot('start');

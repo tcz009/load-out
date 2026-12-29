@@ -6,6 +6,7 @@ import {LITTER_KINDS,LITTER_MAX,SACK_MAX,litterCounts,sackOf} from './litter';
 import {VIP_PEOPLE} from './festival-life';
 import {VipCars} from './vip-cars';
 import {litterShapes} from './life-models';
+import type {FestivalCrew} from './festival-crew';
 import {actorGeometries,actorAppearance,actorLimbPose,type ActorGeometryName} from './actor-geometry';
 const DOUBLE=new Set(['upperArm','forearm','thigh','shin','boot','wrist'].map(p=>'living-actor-'+p));
 const DETAIL=new Set<ActorGeometryName>(['eyeWhites','eyes','brows','mouth','rolePatch','radio','vestDetail','wrist']);
@@ -38,7 +39,9 @@ export class LivingScene {
  private readonly near=new T.Sphere();
  private readonly person=new T.Sphere(new T.Vector3(),1.3);
  private eye?:T.Vector3;
- constructor(private state:LivingState){
+ /** `finished` are the crew with a 3D body of their own; without it everyone is a shared figure. */
+ constructor(private state:LivingState,private readonly finished?:FestivalCrew){
+  if(finished)this.group.add(finished.group);
   const n=state.people.length+(state.vip?VIP_PEOPLE:0);
   const doubleParts=new Set<ActorGeometryName>(['upperArm','forearm','thigh','shin','boot','wrist']);
   for(const [key,geo] of Object.entries(actorGeometries())){
@@ -104,7 +107,8 @@ export class LivingScene {
   this.rings.visible=!!this.state.manager;
   for(const m of this.pieces)m.visible=m.count>0&&close<70;
  }
- update(time:number,reduced=false,fraction=0){
+ /** `dt` and `rate` are real seconds and the preview speed, for the 3D crew. */
+ update(time:number,reduced=false,fraction=0,dt=0,rate=1){
   const parts=this.actorParts;
   const vips=this.state.vip?.people??[];let slot=0,close=0;
   this.cars?.update(time);this.updatePieces();
@@ -121,8 +125,9 @@ export class LivingScene {
    const eye=this.eye,near=!eye||Math.hypot(x0-eye.x,1-eye.y,z0-eye.z)<DETAIL_RANGE;
    if(eye){this.person.center.set(x0,.9+lift,z0);if(!FRUSTUM.intersectsSphere(this.person)){const b=this.broomIndex.get(p.id);if(b!==undefined){this.matrix.scale.setScalar(0);this.matrix.updateMatrix();for(const m of [...this.brooms,this.sacks])m?.setMatrixAt(b,this.matrix.matrix);}continue;}}
    const n=slot++,f=near?close++:-1;
-   const phase=time*7.1+i*.73,bob=walking&&!reduced?Math.abs(Math.sin(phase))*.013:0,yaw=p.heading,c=Math.cos(yaw),s=Math.sin(yaw),appearance=actorAppearance(p,i),hidden=!!(p.departed||p.withdrawn);
-   const place=(m:T.InstancedMesh,j:number,x:number,y:number,z:number,rx:number,color:number,scale=1,ground=false)=>{this.matrix.position.set(x0+x*c+z*s,lift+y+(ground?0:bob),z0-x*s+z*c);this.matrix.rotation.set(rx,yaw,0,'YXZ');this.matrix.scale.setScalar(hidden?0:scale);this.matrix.updateMatrix();m.setMatrixAt(j,this.matrix.matrix);m.setColorAt(j,this.colour.setHex(color));};
+   const phase=time*7.1+i*.73,bob=walking&&!reduced?Math.abs(Math.sin(phase))*.013:0,yaw=p.heading,c=Math.cos(yaw),s=Math.sin(yaw),appearance=actorAppearance(p,i),gone=!!(p.departed||p.withdrawn),solid=!!this.finished?.has(p.id),hidden=gone||solid;
+   if(solid)this.finished!.place(p.id,{x:x0,y:lift,z:z0,heading:p.heading,walking,gone},dt,rate);
+   const place=(m:T.InstancedMesh,j:number,x:number,y:number,z:number,rx:number,color:number,scale=1,ground=false,always=false)=>{this.matrix.position.set(x0+x*c+z*s,lift+y+(ground?0:bob),z0-x*s+z*c);this.matrix.rotation.set(rx,yaw,0,'YXZ');this.matrix.scale.setScalar(hidden&&!always?0:scale);this.matrix.updateMatrix();m.setMatrixAt(j,this.matrix.matrix);m.setColorAt(j,this.colour.setHex(color));};
    place(parts.head,n,0,0,0,0,appearance.skin);
    if(near)place(parts.eyeWhites,f,0,0,0,0,0xc8c5bc);
    if(near)place(parts.eyes,f,0,0,0,0,0x292823);
@@ -157,7 +162,7 @@ export class LivingScene {
    if(this.sacks&&broomIdx!==undefined){
     const load=this.state.litter?sackOf(this.state.litter,p.id).length:0;world(this.matrix.position,[-.30,.80,-.05]);this.matrix.rotation.set(0,yaw,walking&&!reduced?Math.sin(phase)*.07:0,'YXZ');this.matrix.scale.setScalar(hidden||!load?0:.72+.6*load/SACK_MAX);this.matrix.updateMatrix();this.sacks.setMatrixAt(broomIdx,this.matrix.matrix);
    }
-   place(this.rings,n,0,.02,0,0,job?.status==='on-site'?0x4fdf96:0xffcb63,job?1:0);
+   place(this.rings,n,0,.02,0,0,job?.status==='on-site'?0x4fdf96:0xffcb63,job&&!gone?1:0,false,true);
    for(let b=0;b<2;b++){const side=b?1:-1,j=n*2+b,limb=actorLimbPose(side,phase,walking&&!reduced,broom);
     span(parts.upperArm,j,limb.shoulder,limb.elbow,1,appearance.hiVis?0x3f4a53:appearance.shirt);
     span(parts.forearm,j,limb.elbow,limb.hand,1,appearance.hiVis?0x3f4a53:appearance.shirt);

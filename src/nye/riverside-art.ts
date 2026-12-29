@@ -92,12 +92,54 @@ export function flameJets(places:readonly T.Vector3[],size=1){
  const o=new T.Object3D();places.forEach((p,i)=>{o.position.copy(p);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.frustumCulled=false;mesh.renderOrder=5;mesh.visible=false;
  return {mesh,set(t:number,level:(i:number)=>number){(mesh.material as T.ShaderMaterial).uniforms.time.value=t;let on=false;for(let i=0;i<strength.length;i++){strength[i]=level(i);on||=strength[i]>.01;}geo.getAttribute('strength').needsUpdate=true;mesh.visible=on;}};
 }
-/** Two soft beams from every dolly. */
-export function lightBeams(places:readonly T.Vector3[]){
+/** One soft beam per light, all in one draw. */
+function beamMesh(count:number){
  const geo=new T.CylinderGeometry(1,.05,1,14,1,true).translate(0,.5,0),mesh=new T.InstancedMesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false,uniforms:{level:{value:0}},
   vertexShader:'varying float y;varying vec3 c;void main(){y=uv.y;c=instanceColor;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float level;varying float y;varying vec3 c;void main(){gl_FragColor=vec4(c,level*.34*pow(1.-y,1.7));\n#include <colorspace_fragment>\n}'}),places.length*2);
- mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;const o=new T.Object3D(),col=new T.Color();for(let i=0;i<places.length*2;i++)mesh.setColorAt(i,col);
+  fragmentShader:'uniform float level;varying float y;varying vec3 c;void main(){gl_FragColor=vec4(c,level*.34*pow(1.-y,1.7));\n#include <colorspace_fragment>\n}'}),count);
+ mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;const col=new T.Color();for(let i=0;i<count;i++)mesh.setColorAt(i,col);return mesh;
+}
+/** Two soft beams from every dolly. */
+export function lightBeams(places:readonly T.Vector3[]){
+ const mesh=beamMesh(places.length*2),o=new T.Object3D(),col=new T.Color();
  return {mesh,set(level:number,t:number,colour:(phase:number,target:T.Color)=>void,on:(i:number)=>boolean){mesh.visible=level>.01;if(!mesh.visible)return;(mesh.material as T.ShaderMaterial).uniforms.level.value=level;
   places.forEach((p,i)=>{for(const k of [0,1]){const n=i*2+k;o.position.set(p.x+(k?.19:-.19),p.y,p.z);o.rotation.set(.16*Math.sin(t*.9+i*.7+k),0,(k?-1:1)*.2+.34*Math.sin(t*.7+i*.55));const len=on(i)?17:.001;o.scale.set(on(i)?1.15:.001,len,on(i)?1.15:.001);o.updateMatrix();mesh.setMatrixAt(n,o.matrix);colour((i/places.length+k*.3)%1,col);mesh.setColorAt(n,col);}});mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}};
+}
+
+/** The long light rig, facing +z with the river behind it. The lights hang their
+ * heads while the power is off, and lift and swing once it is on. */
+export function lightRig(length:number,count:number){
+ const root=new T.Group(),body=new T.Group(),black=paint(0x171a1f,.5,.45),frame=paint(0x9aa5ad,.42,.6),shell=paint(0x1c2026,.4,.3),screen=new T.MeshBasicMaterial({color:0x9fd2ff}),y0=.7,y1=1.02,half=length/2,gap=length/count,at=(i:number)=>(i-(count-1)/2)*gap,D=.16;
+ // Box truss: four long tubes with a cross in every bay, front, back, top and bottom.
+ for(const y of [y0,y1])for(const z of [-D,D])bar(body,black,V(-half,y,z),V(half,y,z),.026);
+ const bays=Math.round(length/.32),bay=length/bays;
+ for(let i=0;i<=bays;i++){const x=-half+i*bay;for(const z of [-D,D])bar(body,black,V(x,y0,z),V(x,y1,z),.011);for(const y of [y0,y1])bar(body,black,V(x,y,-D),V(x,y,D),.011);
+  if(i<bays)for(const z of [-D,D]){bar(body,black,V(x,y0,z),V(x+bay,y1,z),.011);bar(body,black,V(x,y1,z),V(x+bay,y0,z),.011);}}
+ // The wheeled frame it stands on.
+ for(const z of [-.4,.4])box(body,frame,length*.94,.06,.06,0,.17,z);
+ for(const x of [-half*.9,-half*.3,half*.3,half*.9]){box(body,frame,.06,.05,.8,x,.17,0);for(const z of [-D,D])bar(body,frame,V(x,.17,z),V(x,y0,z),.024);}
+ for(const x of [-half*.86,0,half*.86])for(const z of [-.4,.4])castor(body,x,z);
+ // Foot and turntable of each light, with a small square unit between.
+ const top=y1+.026;
+ for(let i=0;i<count;i++){const x=at(i);box(body,shell,.38,.13,.32,x,top+.065,0,.025);box(body,screen,.1,.035,.006,x,top+.07,.163);
+  if(i<count-1){box(body,shell,gap*.42,.2,.24,x+gap/2,top+.13,0,.02);box(body,black,gap*.36,.13,.01,x+gap/2,top+.135,.122);}}
+ // Cable off one end into the rig's own covered power case.
+ box(body,black,.62,.46,.5,-half+.3,.26,.72,.05);bar(body,RUBBER,V(-half+.02,y0,.1),V(-half+.05,.44,.6),.03);bar(body,RUBBER,V(-half+.06,y1,.05),V(-half+.12,.46,.62),.022);
+ settle(body);root.add(body);
+ // The heads and yokes tilt together, one draw for each material.
+ const head=new T.Group(),lens=new T.MeshBasicMaterial({color:0xffffff}),pivot=top+.13+.24;
+ const barrel=new T.Mesh(new T.LatheGeometry([[0,-.2],[.1,-.2],[.145,-.13],[.16,0],[.15,.17],[.165,.2],[.165,.27],[.14,.27]].map(([r,y])=>new T.Vector2(r,y)),22),shell);head.add(barrel);
+ for(const y of [-.08,-.03,.02])box(head,black,.336,.018,.2,0,y,0);const glass=new T.Mesh(new T.CircleGeometry(.14,24),lens);glass.rotation.x=-Math.PI/2;glass.position.y=.262;head.add(glass);compactPlantProp(head,true);
+ const yoke=new T.Group();for(const x of [-.205,.205])box(yoke,shell,.05,.33,.13,x,-.09,0,.015);box(yoke,shell,.46,.05,.16,0,-.235,0,.015);compactPlantProp(yoke,true);
+ const many=(g:T.Object3D)=>(g.children as T.Mesh[]).map(m=>{const n=new T.InstancedMesh(m.geometry,m.material as T.Material,count);n.castShadow=m.material!==lens;n.receiveShadow=true;n.frustumCulled=false;root.add(n);return n;});
+ const heads=many(head),yokes=many(yoke),beams=beamMesh(count),o=new T.Object3D(),col=new T.Color(),dim=new T.Color(0x3a4658);root.add(beams);
+ for(let i=0;i<count;i++){o.position.set(at(i),pivot,0);o.updateMatrix();for(const m of yokes)m.setMatrixAt(i,o.matrix);}
+ const glassMesh=heads.find(m=>m.material===lens)!;let was=NaN;
+ return {root,/** `level` 0 is off. Leaves the drawing alone while nothing has changed. */
+  set(level:number,t:number,colour:(phase:number,target:T.Color)=>void){
+   if(level<.004){if(was===0)return;level=0;}was=level;const up=Math.min(1,level/.3),lift=up*up*(3-2*up);beams.visible=level>.01;(beams.material as T.ShaderMaterial).uniforms.level.value=level;
+   for(let i=0;i<count;i++){const tilt=2.25*(1-lift)+lift*.2*Math.sin(t*.8+i*.6),sway=lift*(.3*Math.sin(t*.6+i*.5)+(i-(count-1)/2)*.09);
+    o.position.set(at(i),pivot,0);o.rotation.set(tilt,0,-sway);o.scale.set(1,1,1);o.updateMatrix();for(const m of heads)m.setMatrixAt(i,o.matrix);
+    colour(i/count,col);beams.setColorAt(i,col);glassMesh.setColorAt(i,col.lerp(dim,1-lift));o.translateY(.27);o.scale.set(1.35,19,1.35);o.updateMatrix();beams.setMatrixAt(i,o.matrix);}
+   for(const m of [...heads,beams])m.instanceMatrix.needsUpdate=true;beams.instanceColor!.needsUpdate=true;glassMesh.instanceColor!.needsUpdate=true;}};
 }

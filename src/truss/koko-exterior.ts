@@ -2,6 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {assetUrl} from '../assets/registry';
+import {THEATRE_NAME,THEATRE_TALE} from './theatre-name';
 import './koko-exterior.css';
 
 export const KOKO_EXTERIOR_URL=assetUrl('model.venue.koko-exterior');
@@ -30,10 +31,10 @@ export class KokoExteriorView{
  private readonly originalLabel:string|null;
  constructor(private root:HTMLElement,private renderer:T.WebGLRenderer,private close:()=>void){
   this.el.className='tm-koko-exterior';this.el.dataset.testid='koko-exterior';
-  this.el.setAttribute('role','dialog');this.el.setAttribute('aria-modal','true');this.el.setAttribute('aria-label','KOKO exterior scenic view');
-  this.el.innerHTML='<header><div><small>CAMDEN HIGH STREET · VENUE HERITAGE</small><h2>KOKO / Camden Palace</h2></div><button type="button" data-koko="close" data-testid="koko-return">Back inside →</button></header><div class="koko-exterior-status" role="status" data-testid="koko-exterior-status">Loading original 3D building…</div><footer><span>Reference-led game recreation · dimensions approximate</span><div><button type="button" data-koko="day" data-testid="koko-day" aria-pressed="true">Day</button><button type="button" data-koko="night" data-testid="koko-night" aria-pressed="false">Dusk</button><button type="button" data-koko="reset" data-testid="koko-reset">Front view</button></div><small>Drag to orbit · pinch or scroll to zoom</small></footer>';
+  this.el.setAttribute('role','dialog');this.el.setAttribute('aria-modal','true');this.el.setAttribute('aria-label',THEATRE_NAME+' from the street');
+  this.el.innerHTML='<header><div><small>OLD LONDON THEATRE · A TALL STORY</small><h2>'+THEATRE_NAME+'</h2></div><button type="button" data-koko="close" data-testid="koko-return">Back inside →</button></header><div class="koko-exterior-status" role="status" data-testid="koko-exterior-status">Loading the building…</div><footer><span>'+THEATRE_TALE+'</span><div><button type="button" data-koko="day" data-testid="koko-day" aria-pressed="true">Day</button><button type="button" data-koko="night" data-testid="koko-night" aria-pressed="false">Dusk</button><button type="button" data-koko="reset" data-testid="koko-reset">Front view</button></div><small>Drag to orbit · pinch or scroll to zoom</small></footer>';
   root.classList.add('tm-koko-outside');root.append(this.el);
-  this.originalLabel=renderer.domElement.getAttribute('aria-label');renderer.domElement.setAttribute('aria-label','KOKO 3D exterior. Drag or pinch to explore.');
+  this.originalLabel=renderer.domElement.getAttribute('aria-label');renderer.domElement.setAttribute('aria-label',THEATRE_NAME+' in 3D. Drag or pinch to explore.');
   this.controls=new OrbitControls(this.cam,renderer.domElement);
   this.controls.enablePan=false;this.controls.enableDamping=true;this.controls.minDistance=12;this.controls.maxDistance=125;
   this.controls.minPolarAngle=.45;this.controls.maxPolarAngle=Math.PI*.49;this.controls.minAzimuthAngle=-1.3;this.controls.maxAzimuthAngle=1.3;

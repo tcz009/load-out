@@ -23,10 +23,16 @@ export type Task=Readonly<{id:string;kit:Job;/** Number 1 to 15, or which mat or
 export const BOWL=1.3;
 /** Pitch, the line beside it and the lane the crew push along behind that line. GUESS: far touchline. */
 export const PITCH={halfX:36,halfZ:22} as const;
-export const LINE_Z=-26,LANE_Z=-28.4,WALK_Z=-29.7,BOARDS={from:-26,to:13.6,z:-31.4} as const;
+export const LINE_Z=-26,LANE_Z=-28.4,WALK_Z=-29.7,BOARDS={from:-15.9,to:13.6,z:-31.4} as const;
 /** The vehicle bay under the corner of the far stand. */
 export const BAY={left:16.9,front:-32.6,back:-44.2,exit:[21,-54] as Point,segments:[0,1,139,140,141,142,143]} as const;
+/** The other way out: a gap at the left of the far stand, then along under the
+ * seats and into the back of the bay. Tommy: "Half pushed left and the rest right,
+ * we met in the car park. I went left and had a longer walk round the tunnel." */
+export const TUNNEL={left:-21.1,right:-16,near:-44.3,far:-48.9,high:4.4,segments:[22,23,24]} as const;
 export const FLAMES=15,FLAME_PITCH=1.5,YOU=8;
+/** Units 1 to 8 go left, the rest go right. GUESS: that 8, the middle one, is the last of the left half. */
+export const goesLeft=(n:number)=>n<=YOU;
 export const flameX=(n:number)=>(n-8)*FLAME_PITCH;
 /** What the player does with their own two hands at each stage, by task id. The
  * crew get on with the rest round them; anything not yet started can be taken too. */
@@ -41,6 +47,9 @@ const COLUMN=1.3,ROWS=[-34.5,-37.3,-40.1];
 export const readyAt=(n:number):Point=>[18.6+(n-1)%5*COLUMN,ROWS[row(n)]];
 /** Up between the rows and the van with kit, down beside the wall without it. */
 export const AISLE={up:24.8,down:17.65,behind:1.65} as const;
+
+/** Pushed left off the touchline, down the tunnel and up behind the rows by the van. */
+export const leftWay=(n:number):Point[]=>{const [x,z]=readyAt(n),mid=(TUNNEL.left+TUNNEL.right)/2,along=(TUNNEL.near+TUNNEL.far)/2,lane=z+1.55;return [[mid,LANE_Z],[mid,along],[AISLE.up,along],[AISLE.up,lane],[x,lane],[x,z]];};
 
 /** One van, backed up to the pitch. GUESS: Tommy's crew came in a minivan. */
 export const VAN={model:'transit',x:27,tail:-38.3,scale:.55,half:1.5,body:6.7,ramp:2.35} as const;
@@ -90,7 +99,7 @@ export const STAGES:readonly Stage[]=[
  {id:'walk-out',title:'Here come the players',brief:'You’re in the controller’s seat. Jim calls it, you press it.',caption:'Stand by, cue one... and go!',cues:['1','2','3','4','5'],called:true,look:'show'},
  {id:'hold',title:'Hold it there',brief:'Nobody goes near the line until the controller has finished.',caption:'Hold it there. Nobody moves till we get the all clear.',voice:'gaffer.pyro.hold',cues:['CONTROLLER HAS FINISHED'],look:'desk'},
  {id:'still-alight',title:'Any still alight?',brief:'Three still have a flame on. Grab an extinguisher, run on and find them.',tap:'Look along the line. Tap each unit that still has a flame on it.',caption:'Run on, lads. Any still going, put it out.',jobs:['spot'],look:'desk'},
- {id:'wheel-out',title:'Wheel the units out',brief:'Nearest the bay goes first. Fall in with yours when number 9 is clear.',tap:'Nearest the bay goes first. Tap the number that goes next.',caption:'Same fifteen, back in the bay. Nice and steady.',jobs:['flame'],to:'ready',look:'line'},
+ {id:'wheel-out',title:'Wheel the units out',brief:'Half go left, half go right. You’re on number 8: left, the long way round through the tunnel.',tap:'Half go left, half go right, and they all meet by the van. Tap the number that goes next.',caption:'Half left, half right. See you all in the car park.',jobs:['flame'],to:'ready',look:'line'},
  {id:'mats-out',title:'Mats and extinguishers out',brief:'Roll the mats up and leave that touchline clean.',caption:'Mats up. Leave it how we found it.',jobs:['mat','extinguisher'],to:'yard',look:'line'},
  {id:'check',title:'Check every one is out',brief:'Walk the rows and look at every one. Nothing goes on the van until all fifteen are done.',tap:'All fifteen, one at a time. Nothing goes on the van until they are done.',caption:'Every single one, mate. I want fifteen ticks.',jobs:['tick'],look:'bay'},
  {id:'load',title:'Load the van',brief:'Mats at the front, then units. Bring a mat over, then your own units.',caption:'Load her up. Count them in.',jobs:['mat','extinguisher','flame'],to:'van',look:'bay'},
@@ -101,7 +110,7 @@ export const stageAt=(id:string)=>STAGES.findIndex(s=>s.id===id);
 export function stageTasks(s:Stage,lit=0):readonly Task[]{
  const of=(k:Job):readonly Task[]=>k==='spot'?TASKS.spot.filter(t=>litUnits(lit).includes(t.n)):TASKS[k];
  const list=(s.jobs??[]).flatMap(k=>of(k)),by=(f:(n:number)=>number)=>[...list].sort((a,b)=>f(a.n)-f(b.n));
- if(s.id==='push-on')return by(n=>n);if(s.id==='wheel-out')return by(n=>-n);
+ if(s.id==='push-on')return by(n=>n);if(s.id==='wheel-out')return by(n=>goesLeft(n)?n:-n-99);
  if(s.to==='van')return (s.jobs??[]).flatMap(k=>[...TASKS[k]].reverse());
  return list;
 }
@@ -129,6 +138,6 @@ export function clearAt(n:number):Point{const i=FLAMES-n;return [24-(i%5)*1.25,-
 export const SEAT={x:15.55,z:-33.05} as const;
 export const CONSOLE={x:30.8,z:-29.1} as const;
 /** What a pushed unit or a person on foot cannot go through: boards, stands, van, desk and the pitch itself. */
-export const SOLID:readonly Block[]=[{x0:-60,x1:BOARDS.to,z0:-60,z1:BOARDS.z+.08},{x0:-60,x1:BAY.left+.12,z0:-60,z1:BAY.front},{x0:VAN.x-VAN.half,x1:VAN.x+VAN.half,z0:VAN.tail-VAN.body,z1:VAN.tail+VAN.ramp},{x0:CONSOLE.x-.8,x1:CONSOLE.x+.8,z0:CONSOLE.z-1.1,z1:CONSOLE.z+.45},{x0:-60,x1:-15.5,z0:-60,z1:20},{x0:36.6,x1:60,z0:-60,z1:20},{x0:-60,x1:60,z0:-60,z1:-46}];
+export const SOLID:readonly Block[]=[{x0:TUNNEL.right,x1:BOARDS.to,z0:TUNNEL.near,z1:BOARDS.z+.08},{x0:TUNNEL.right,x1:BAY.left+.12,z0:TUNNEL.near,z1:BAY.front},{x0:VAN.x-VAN.half,x1:VAN.x+VAN.half,z0:VAN.tail-VAN.body,z1:VAN.tail+VAN.ramp},{x0:CONSOLE.x-.8,x1:CONSOLE.x+.8,z0:CONSOLE.z-1.1,z1:CONSOLE.z+.45},{x0:-60,x1:TUNNEL.left,z0:-60,z1:20},{x0:36.6,x1:60,z0:-60,z1:20},{x0:-60,x1:60,z0:-60,z1:TUNNEL.far}];
 /** Kit and boots stay off the grass. */
 export const GRASS_Z=-23.7;

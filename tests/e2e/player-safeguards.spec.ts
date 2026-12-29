@@ -35,6 +35,9 @@ async function captionCover(page:Page,ms:number){
 }
 for(const action of ['open-power-crew','open-cable-crew','open-flooring-crew','open-seating-crew'])test(action+': Jim\'s opening caption leaves every button in view',async({page})=>{
  await boot(page);await openWorkshopJob(page,action);
+ // Cable Crew's first version is behind the new job's card.
+ if(action==='open-cable-crew')await page.locator('.cable-run [data-sl=old]').click({timeout:60000});
+ if(action==='open-flooring-crew')await page.locator('.mat-run [data-sl=old]').click({timeout:60000});
  // Flooring and Seating open on a shift menu; Jim briefs once one is picked.
  if(/flooring|seating/.test(action))await page.locator('button[data-job]:enabled').first().click();
  await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('data-visible','true',{timeout:20000});await page.waitForTimeout(60);const result=await captionCover(page,3000);

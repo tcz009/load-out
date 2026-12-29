@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 426 total — 384 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 429 total — 387 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 326 | 326 | 0 | 0 | 0 | P0:0 P1:37 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 329 | 329 | 0 | 0 | 0 | P0:0 P1:40 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **426** | **384** | **1** | **1** | **40** | P0:6 P1:85 P2:323 P3:12 |
+| **Total** | **429** | **387** | **1** | **1** | **40** | P0:6 P1:88 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -202,8 +202,11 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 15325 triangles, 6 draw calls, 363892 bytes. |
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 16746 triangles, 6 draw calls, 396076 bytes. |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | `public/assets/festival-kit/models/work-gloves.glb` | GLB | 2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file. |
+| `model.equipment.seating-stacking-chair` | Padded stacking chair | `production` | P1 | `public/assets/festival-kit/models/seating-stacking-chair.glb` | GLB | 1416 triangles, 1 draw call, 58388 bytes. |
+| `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` | GLB | 2420 triangles, 3 draw calls, 111608 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
@@ -1303,8 +1306,11 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions.glb` |
 | `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions-stored.glb` |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/work-gloves.glb` |
+| `model.equipment.seating-stacking-chair` | Padded stacking chair | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/seating-stacking-chair.glb` |
+| `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 
@@ -8195,6 +8201,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.seating-stacking-chair` — Padded stacking chair
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/seating-stacking-chair.glb` (registry path `assets/festival-kit/models/seating-stacking-chair.glb`; served from the public root, 57.0 KB)
+- **Purpose:** The chair lifted, stacked and wheeled away in Chair Clear-up, drawn as instances.
+- **Screens:** `chair-clear-up`
+- **Format / max size:** GLB · max 72.0 KB · shipped 57.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real size, the ground pivot and how one sits on the next. Rebuild with scripts/bake-stacking-chair.py, which stops if a stacked pair would cut into each other.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-stacking-chair.py. Own plain design; no maker is copied.
+- **Notes:** Each chair in a stack sits 0.12 m above and 0.012 m in front of the one below. Game art only.
+- **Tags:** `festival-kit`, `seating`
+
+**3D contract — `model.equipment.seating-stacking-chair`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.575 × 0.832 × 0.579 m; seat top at 0.455 m. |
+| Coordinate system | glTF 2.0 right-handed, +Y up. Whoever sits in it faces +Z. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of the seat. |
+| Origin | Ground, under the middle of the seat. |
+| Animations | None. |
+| Bones | None — one rigid mesh. |
+| Bones / nodes | stacking-chair |
+| Materials | One small colour strip shared by every part. |
+| Collision | Not supplied. The job's plan owns the footprint, 0.6 × 0.6 m. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | The next chair in a stack goes at (0, 0.12, 0.012). |
+| Budget | 1416 triangles, 1 draw call, 58388 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.seating-chair-stack-mover` — Chair stack mover
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/seating-chair-stack-mover.glb` (registry path `assets/festival-kit/models/seating-chair-stack-mover.glb`; served from the public root, 109.0 KB)
+- **Purpose:** The two-wheel frame that carries one stack of chairs to the bay in Chair Clear-up.
+- **Screens:** `chair-clear-up`
+- **Format / max size:** GLB · max 128.0 KB · shipped 109.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real size, the pivot, the axle, the two wheel parts and how a stack sits on it. Rebuild with scripts/bake-chair-stack-mover.py, which stops if it would cut into a stack of ten.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-chair-stack-mover.py. Own plain design; no maker is copied.
+- **Notes:** The middle of the stack stands 0.43 m in front of the frame. It tips about the axle, 0.11 m up and 0.10 m behind the frame. Game art only.
+- **Tags:** `festival-kit`, `seating`
+
+**3D contract — `model.equipment.seating-chair-stack-mover`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.49 × 1.291 × 0.82 m; arms at 0.372 m. |
+| Coordinate system | glTF 2.0 right-handed, +Y up. It is pushed towards +Z. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of the frame. |
+| Origin | Ground, under the middle of the frame. |
+| Animations | None. |
+| Bones | None — a rigid frame and two wheels that turn about X. |
+| Bones / nodes | chair-stack-mover, wheel-left, wheel-right |
+| Materials | One small colour strip shared by every part. |
+| Collision | Not supplied. MOVER in src/chairs/chair-job.ts owns the footprint, which grows as a stack leans back. |
+| Attachments | Grips at (±0.09, 1.27, -0.055). |
+| Loading points | A stack stands at (0, 0, 0.43), facing +Z. |
+| Connection points | None. |
+| Budget | 2420 triangles, 3 draw calls, 111608 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.equipment.festival-litter` — Festival litter set
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -8259,6 +8331,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 22616 triangles, 2 draw calls, 1201516 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.maya` — Maya, stage manager
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/maya-fee59f4d.glb` (registry path `assets/models/crew/maya-fee59f4d.glb`; served from the public root, 1.42 MB)
+- **Purpose:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Screens:** `living-festival`
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.42 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Maya's approved pictures turned into a raw model with Rodin 2.5, given a new head from Terry's, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `maya`, `talking-face`
+
+**3D contract — `model.crew.maya`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.78 m tall in the hard hat. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (hat, curls, headset, radio). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.big-wheeled-bin` — Big four-wheeled bin

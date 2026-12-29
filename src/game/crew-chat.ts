@@ -12,7 +12,7 @@ export const CREW_PLACES = {
   /** Colin drives the delivery, Mick has the forklift, Rosa the bar. */
   restock: { title: 'Fizzy Pop Run', lines: { parked: 'colin-start', carrying: 'mick-start', waiting: 'rosa-waiting', stocked: 'rosa-well-done', leaving: 'colin-finish' } },
   /** Terry sets out the kit, Lee works the barrier. */
-  'car-park': { title: 'Car Park', lines: { setup: 'terry-start', cars: 'lee-hello', gate: 'lee-start', empty: 'lee-finish' } },
+  'car-park': { title: 'Car Park', lines: { setup: 'terry-start', cars: 'lee-hello', gate: 'lee-start', empty: 'lee-finish', tidy: 'lee-well-done' } },
   barrier: { title: 'Barrier Crew shifts', lines: { begin: 'terry-start', 'half-pair': 'jake-well-done', 'half-solo': 'terry-well-done', returned: 'terry-finish' } },
   'artic-unload': { title: 'Artic dolly unload', lines: { paired: 'jake-start', loaded: 'terry-finish' } },
   /** Sam is the safety officer, so speaks once the build is signed off. */

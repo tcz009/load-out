@@ -4,14 +4,15 @@ import {JobQuality} from '../render/job-quality';
 import {ChapterVoice} from '../game/chapter-voice';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
-import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,type Aim} from '../plant/lamp-focus';
 import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
 import {FocusVenue,loadFocusArt,type FocusArt} from './focus-venue';
 import {ScissorAssist} from './scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from './scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,unlocked,type FocusSave,type Phase} from './scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,tooClose,underLamp,unlocked,type FocusSave,type Phase} from './scissor-plan';
 import {ScissorRig} from './scissor-rig';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -25,7 +26,7 @@ const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n);
 const clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
 export class LampFocusShift{
  readonly root:HTMLElement;
- private save:FocusSave;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:ScissorAssist|null=null;private assistOn=false;
+ private save:FocusSave;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:ScissorAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();
  private input:LiftInput={throttle:0,steer:0,lift:0};private holding=false;private pointers=new Set<number>();private focusing=false;private clampSound=0;private lastClamp=0;
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private high=0;
@@ -38,10 +39,10 @@ export class LampFocusShift{
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus';this.root.dataset.job='lamp-focus';
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>LIGHTS-UP DAY · SCISSOR LIFT</small><h2>Lamp Focus</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
-   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+DRIVE_PAD
+   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
    +'<button type="button" class="sl-clamp" data-sl="clamp" aria-label="Hold to tighten the clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>CLAMP</b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-mast:not(.pt-trim)')?.setAttribute('aria-label','Platform lever');q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');q('[data-pt=assist]').firstChild!.textContent='Crew does it';
+  q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-mast:not(.pt-trim)')?.setAttribute('aria-label','Platform lever');q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.4;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D venue with a scissor lift, lighting trusses and a stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('lamp-focus',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new FocusVenue(this.scene,art);this.scene.add(rig.root);
   const other=crew.actors[1];this.scene.add(other.root);const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.scene.add(this.carried);
@@ -68,7 +69,7 @@ export class LampFocusShift{
  private get spot(){const l=this.lamp;return l?lampSpot(l):BAY;}
  private keep(){try{this.save.pose={...this.motion.save().pose};localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch{/* storage full or private: play on */}}
  private letGo(){this.holding=false;this.pointers.clear();}
- private manual(){if(this.assistOn){this.assistOn=false;this.assist=null;this.say('You have the lift.');this.hud();}}
+ private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the lift.');this.hud();}}
  private say(t:string,s=3.2){this.note=t;this.noteTime=s;}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
@@ -93,7 +94,7 @@ export class LampFocusShift{
   if(k==='view'){this.viewMode=VIEWS[(VIEWS.indexOf(this.viewMode)+1)%3];this.cut=true;this.controls.resetLook();this.say(this.viewMode==='chase'?'Behind the lift':this.viewMode==='platform'?'From the platform':'From above',1.4);}
   if(k==='creep')this.controls.creep=!this.controls.creep;
   if(k==='horn')void this.audio.playYard('machine.van_horn',{volume:.6,rate:1.35});
-  if(k==='assist'){this.assistOn=!this.assistOn;this.assist=null;this.controls.clear();}
+  if(this.turn.press(k)){this.assist=null;this.controls.clear();}
   this.hud();
  }
  // ---- Play -----------------------------------------------------------------
@@ -104,10 +105,10 @@ export class LampFocusShift{
   if(!this.active){this.motion.step(dt,{throttle:0,steer:0,lift:0},this.solids);return;}
   const lamp=this.lamp,p=this.motion.pose,all=this.crosser?[...this.solids,this.crosser.solid()]:this.solids;
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp);if(!lamp)this.hand=null;
-  const near=!!lamp&&!this.motion.lowered&&onSpot(p,this.spot)&&reachSide(p.floor,lamp)===0;
+  const near=!!lamp&&!this.motion.lowered&&underLamp(p,this.spot)&&reachSide(p.floor,lamp)===0;
   if(near!==this.focusing){this.focusing=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(!near)this.letGo();this.hud();}
   const raw=this.controls.read();let input:LiftInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep},hold=this.holding||this.pointers.size>0;
-  if(this.assistOn){this.assist??=new ScissorAssist();const a=this.assist.next(dt,this.motion,{spot:this.spot,hand:this.hand,shift:this.shift,solids:this.solids,crosser:this.crosser});input=a.input;hold=a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);if(a.lost){this.assistOn=false;this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
+  if(this.assistOn){this.assist??=new ScissorAssist();const a=this.assist.next(dt,this.motion,{spot:this.spot,hand:this.hand,shift:this.shift,solids:this.solids,crosser:this.crosser});if(this.turn.over(a.doing+this.save.done)){this.assist=null;input={throttle:0,steer:0,lift:0};hold=false;this.hud();}else{input=a.input;hold=a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
   else if(this.focusing&&this.hand){
    // Up at the lamp the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
    const look=this.controls.look,fov=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
@@ -138,14 +139,15 @@ export class LampFocusShift{
   this.say((good?'Spot on. ':Math.round(m*100)+' cm off, but it will do. ')+'Lamp '+l.id+' is tight. Lower right down.',4.5);if(good)this.voice.react(['placement.perfect']);this.hand=null;this.focusing=false;this.keep();this.hud();
  }
  private finish(){
-  const r=score(this.shift,this.save.misses,this.save.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.assistOn=false;this.assist=null;this.finale=0;this.controls.clear();this.rig.quiet();this.setPhase('result');this.cut=true;
+  const r=score(this.shift,this.save.misses,this.save.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.turn.off();this.assist=null;this.finale=0;this.controls.clear();this.rig.quiet();this.setPhase('result');this.cut=true;
   this.audio.setMusicCue('menu');void this.audio.playYard('kit.butterfly_latch',{volume:.6});this.voice.enter('finale','gaffer.v3.room.preview');
  }
  // ---- What the player is told ----------------------------------------------
  private guide(){
   const l=this.lamp,p=this.motion.pose,first=this.save.shift===1&&!this.save.done;if(this.save.phase==='return')return !this.motion.lowered?'All set. Lower right down.':inBay(p)?'Stop there.':'Last job: take the lift home to the green bay.';if(!l)return '';
   const e=lineUp(p,this.spot),side=reachSide(p.floor,l);
-  if(onSpot(p,this.spot)){
+  if(tooClose(p,this.spot)&&this.motion.lowered)return 'A touch too close. Back it up a bit.';
+  if(underLamp(p,this.spot)){
    if(this.focusing&&this.hand){const m=this.hand.miss;return m>this.shift.ring?'Drag to swing lamp '+l.id+' on to mark '+l.id+'.':m>this.shift.spot&&this.hand.clamp===0?'Nearly there. A touch more, then hold CLAMP.':this.hand.clamp>0&&this.shift.creep?'It creeps as it bites. Nudge it back.':'On the mark. Hold CLAMP.';}
    return this.motion.lowered?'Lined up. Raise the platform to lamp '+l.id+'.':side<0?'Up a bit more, until the lamp is in reach.':side>0?'Too high. Come down to the lamp.':'Drag to swing lamp '+l.id+' on to mark '+l.id+'.';
   }
@@ -159,7 +161,7 @@ export class LampFocusShift{
  }
  private hud(){
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;d.phase=this.save.phase;d.shift=String(this.save.shift);d.driving=String(this.active);d.assist=String(this.assistOn);d.focus=String(this.focusing);d.sound=this.soundOpen?'open':'';d.view=this.viewMode;d.done=String(this.save.done);
-  q('.pt-drive').hidden=!this.active;q('.sl-clamp').hidden=!this.focusing;q('[data-pt=view]').hidden=!this.active;for(const [k,on] of [['creep',this.controls.creep],['assist',this.assistOn]] as const)q('.pt-mid [data-pt='+k+']').setAttribute('aria-pressed',String(on));
+  q('.pt-drive').hidden=!this.active;q('.sl-clamp').hidden=!this.focusing;q('[data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);
   q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.finale>CLOSE_UP;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?this.save.phase:'';if(!show)return;
   const s=this.shift;
@@ -202,7 +204,7 @@ export class LampFocusShift{
  }
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
   this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);

@@ -31,7 +31,7 @@ describe('touring kit and shift voice additions',()=>{
   }
  });
  it('four exact current Jim takes and forecast states; no repeat within same venue',()=>{
-  expect(SHIFT_GAFFER_CUES).toHaveLength(4);for(const cue of SHIFT_GAFFER_CUES){expect(cue.takes).toHaveLength(1);expect(existsSync('public/audio/packs/gaffer/'+cue.takes[0].file)).toBe(true);}
+  expect(SHIFT_GAFFER_CUES.filter(cue=>cue.event.startsWith('gaffer.v3.shift.'))).toHaveLength(4);for(const cue of SHIFT_GAFFER_CUES){expect(cue.takes).toHaveLength(1);expect(existsSync('public/audio/packs/gaffer/'+cue.takes[0].file)).toBe(true);}
   const early={...createTour(),phase:'headliner-ready' as const,rig:[1,1,1,1],cases:createTour().cases.map(c=>({...c,place:'protected' as const}))};
   expect(shiftForecast(early)).toBeLessThan(-15);expect(shiftCue(early)).toBe('early');expect(shiftCue({...early,scheduleCues:['early']})).toBeNull();
   const late={...createTour(),phase:'headliner-pack' as const,wrong:2};expect(shiftCue(late)).toBe('staying_back');expect(shiftCue({...late,wrong:4})).toBe('overtime');expect(shiftCue({...late,wrong:7})).toBe('extra_hour');expect(shiftCue({...late,phase:'minor-live',wrong:10})).toBeNull();

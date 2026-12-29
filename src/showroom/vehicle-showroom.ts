@@ -327,7 +327,7 @@ function fleetBadgeClass(state: FleetDebugState): string {
 function activeModelText(state: FleetDebugState): string {
   switch (state.status) {
     case 'glb':
-      return `DeepSeek Fleet v1.1 GLB · ${state.model}`;
+      return `Fleet v1.1 GLB · ${state.model}`;
     case 'loading':
       return `Procedural fallback shown while ${state.model} GLB loads`;
     case 'fallback':
@@ -355,7 +355,7 @@ function activeSourceText(vehicle: ShowroomVehicle, state: FleetDebugState): str
 function activeProvenanceText(vehicle: ShowroomVehicle, state: FleetDebugState): string {
   switch (state.status) {
     case 'glb':
-      return `DeepSeek Fleet v1.1 GLB ${state.model} · paint + vertex colours · procedural rig hidden (0 draw calls)`;
+      return `Fleet v1.1 GLB ${state.model} · paint + vertex colours · procedural rig hidden (0 draw calls)`;
     case 'loading':
       return `Procedural fallback shown while Fleet v1.1 ${state.model} GLB loads`;
     case 'fallback':
@@ -1049,7 +1049,7 @@ export class VehicleShowroom {
           <span class="vs-count">${SHOWROOM_VEHICLES.length} vehicles</span>
         </div>
         <div class="vs-library-scroll" data-vs="library-list" role="group" aria-label="Vehicle list"></div>
-        <p class="vs-library-note"><span class="vs-note-dot" aria-hidden="true"></span>Supplied DeepSeek Fleet v1.1 GLBs load lazily; the original procedural rigs remain the fallback. No texture atlases.</p>
+        <p class="vs-library-note"><span class="vs-note-dot" aria-hidden="true"></span>Supplied Fleet v1.1 GLBs load lazily; the original procedural rigs remain the fallback. No texture atlases.</p>
       </aside>
 
       <aside class="vs-inspector" aria-label="Vehicle inspector and animation lab">
@@ -1935,7 +1935,7 @@ export class VehicleShowroom {
           const isNew = vehicle.status !== 'gameplay';
           return `
             <button type="button" class="vs-vehicle" data-vs-vehicle="${vehicle.id}" aria-pressed="false"
-              aria-description="${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.${isFleetMapped(vehicle) ? ' Supplied DeepSeek Fleet v1.1 GLB with procedural fallback.' : ' Procedural only.'}">
+              aria-description="${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.${isFleetMapped(vehicle) ? ' Supplied Fleet v1.1 GLB with procedural fallback.' : ' Procedural only.'}">
               <span class="vs-vehicle-badge" style="--badge:${vehicle.factoryColour};--badge-ink:${isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff'}">${vehicle.badge}</span>
               <span class="vs-vehicle-copy">
                 <span class="vs-vehicle-name">${escapeHtml(vehicle.short)}</span>
@@ -2038,17 +2038,17 @@ export class VehicleShowroom {
     const fleetLines: string[] = [];
     if (fleet.status === 'glb') {
       fleetLines.push(
-        `Active model: supplied DeepSeek Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}). Body colour swatches recolour the paint material only; supplied vertex colours (trim, rubber, glass, lights) are preserved. Livery colour roles apply to the procedural fallback only.`,
+        `Active model: supplied Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}). Body colour swatches recolour the paint material only; supplied vertex colours (trim, rubber, glass, lights) are preserved. Livery colour roles apply to the procedural fallback only.`,
       );
       if (vehicle.features.attachments) {
         fleetLines.push('Pallet forks are the supplied GLB forks. The other four attachments are the studio’s original procedural carriage attachments mounted on the supplied fork heel.');
       }
     } else if (fleet.status === 'loading') {
-      fleetLines.push(`Loading supplied DeepSeek Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}); the procedural fallback is shown meanwhile.`);
+      fleetLines.push(`Loading supplied Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}); the procedural fallback is shown meanwhile.`);
     } else if (fleet.status === 'fallback') {
-      fleetLines.push(`Supplied DeepSeek Fleet v1.1 GLB ${fleet.model} could not be loaded — ${fleet.reason ?? 'unavailable'}. Showing the procedural fallback; the studio stays fully usable.`);
+      fleetLines.push(`Supplied Fleet v1.1 GLB ${fleet.model} could not be loaded — ${fleet.reason ?? 'unavailable'}. Showing the procedural fallback; the studio stays fully usable.`);
     } else {
-      fleetLines.push('No supplied DeepSeek Fleet v1.1 GLB is mapped to this slot; original procedural geometry only.');
+      fleetLines.push('No supplied Fleet v1.1 GLB is mapped to this slot; original procedural geometry only.');
     }
     const caveats = [...fleetLines, ...vehicle.caveats.filter((line) => !line.startsWith('Supplied model:'))]
       .map((line) => `<li>${escapeHtml(line)}</li>`)
@@ -3075,7 +3075,7 @@ export class VehicleShowroom {
         ? `Fleet v1.1 · asset v${FLEET_ASSET_VERSION} · ${fleet.model}`
         : `Showroom v${vehicle.version} · procedural${fleet.status === 'fallback' ? ' fallback' : ''}`,
       source: isGlb
-        ? `DeepSeek Fleet v1.1 GLB (${fleet.assetId}) via src/render/fleet-glb.ts`
+        ? `Fleet v1.1 GLB (${fleet.assetId}) via src/render/fleet-glb.ts`
         : vehicle.source,
       status: isGlb
         ? `glb (${fleet.model})`

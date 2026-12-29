@@ -1,0 +1,18 @@
+{
+  "voice": "Jim - Cockney London",
+  "voiceId": "sQGQZsvZ9uPuxtTy1uNh",
+  "model": "eleven_v4",
+  "date": "2026-12-28",
+  "creditsUsed": 26.5,
+  "request": "Owner, 28 Dec 2026: Jim pulls up at the end of the toilets, says \"Build it and they will come\", and the public come in. One take, volume raised 3 dB without re-encoding, no pitch or speed change. Not yet heard by the owner.",
+  "takes": [
+    {
+      "event": "gaffer.toilets.done",
+      "file": "gaffer.toilets.done.mp3",
+      "durationSec": 2.691,
+      "gainDb": 3,
+      "activeRmsDbfs": -18.92,
+      "peakDbfs": -2.61
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+/* What the banksman is showing, in plain words, for a small screen. */
+.bk-word{display:flex;align-items:center;gap:7px;margin:1px 0 3px;padding:3px 13px;border-radius:9px;background:#1c7a49;color:#fff;font:900 20px/1.2 system-ui;font-style:normal;letter-spacing:.03em;white-space:nowrap}
+.bk-word i{font-style:normal;font-size:.8em}
+.bk-word[data-sign=left],.bk-word[data-sign=right]{background:#1b62b8}
+.bk-word[data-sign=slow]{background:#f0b429;color:#201600}
+.bk-word[data-sign=stop]{background:#c62a1c}

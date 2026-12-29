@@ -34,7 +34,9 @@ import {
   bridgeDecodedMusic,
   joinPackUrl,
   packBase,
+  musicTurnPasses,
   planMusicAttempts,
+  planMusicTurn,
   resolveMusicCue,
   resolveMusicLoop,
   type MusicAttempt,
@@ -147,6 +149,7 @@ const WARNING_SFX: ReadonlySet<SfxName> = new Set<SfxName>(['invalid', 'horn', '
 export const CREW_WARNING_GAP_SEC = 3;
 
 const MUSIC_FADE_SEC = 0.48;
+const MUSIC_TURN_FADE_SEC = 2.5;
 const SYNTH_TRIM = 0.6;
 const DEFAULT_VOICE_WATCHDOG_MS = 4000;
 
@@ -628,6 +631,9 @@ export class AudioEngine {
   private musicSourceGain: GainNode | null = null;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private musicLoadStarted = false;
+  /** How far each cue has got through its running order. */
+  private musicTurn: Record<MusicCueName, number> = { menu: 0, loading: 0, timed: 0 };
+  private musicTurnTimer: ReturnType<typeof setTimeout> | null = null;
   private musicLoading = false;
   private musicSerial = 0;
   private musicSwitchCount = 0;
@@ -1433,6 +1439,62 @@ export class AudioEngine {
     return { positionSec: loopStart + (after % length), loopCount: 1 + Math.floor(after / length) };
   }
 
+  /** Wait for the current track to finish its turn, then bring on the next one. */
+  private armMusicTurn(atLeastSec = 1): void {
+    this.clearMusicTurn();
+    const ctx = this.ctx;
+    const start = this.musicLoopStart ?? 0;
+    const end = this.musicLoopEnd ?? 0;
+    if (!ctx || this.disposed || !this.musicSource || !(end > start)) return;
+    // The audio clock stands still while the game is paused or hidden, so it is read again on waking.
+    const length = end - start;
+    const due = this.musicStartedAt + end - this.musicStartOffset + (musicTurnPasses(length) - 1) * length;
+    const left = due - MUSIC_TURN_FADE_SEC - ctx.currentTime;
+    const timer = setTimeout(() => {
+      this.musicTurnTimer = null;
+      if (left > 0.1 || this.hiddenForVisibility || this.musicLoading || this.settings.musicVolume <= 0.0001) this.armMusicTurn();
+      else void this.nextMusic();
+    }, Math.max(atLeastSec, left) * 1000);
+    (timer as unknown as { unref?: () => void }).unref?.();
+    this.musicTurnTimer = timer;
+  }
+
+  private clearMusicTurn(): void {
+    if (this.musicTurnTimer !== null) clearTimeout(this.musicTurnTimer);
+    this.musicTurnTimer = null;
+  }
+
+  private async nextMusic(): Promise<void> {
+    const ctx = this.ctx;
+    const cue = this.musicPlayingCue;
+    if (!ctx || !cue || cue !== this.musicRequestedCue) return;
+    const serial = ++this.musicSerial;
+    this.musicLoading = true;
+    this.musicTurn[cue] += 1;
+    const attempt = planMusicTurn(cue, this.musicTurn[cue], MUSIC_TRACKS_PACK_DATA, this.baseUrl)
+      ?? planMusicAttempts(cue, MUSIC_TRACKS_PACK_DATA, this.baseUrl)[0];
+    const buffer = attempt ? await this.loadMusicBuffer(attempt, ctx) : null;
+    if (serial !== this.musicSerial || this.disposed || this.ctx !== ctx) return;
+    this.musicLoading = false;
+    // Nothing came down, or the page went away: the tune already playing carries on, and no signal is not hammered.
+    if (!attempt || !buffer || this.hiddenForVisibility) {
+      this.armMusicTurn(30);
+      return;
+    }
+    this.keepMusicBuffer(attempt.url, buffer);
+    this.playMusicAttempt(attempt, buffer, { fade: MUSIC_TURN_FADE_SEC });
+  }
+
+  private keepMusicBuffer(url: string, buffer: AudioBuffer): void {
+    this.musicBufferCache.delete(url);
+    this.musicBufferCache.set(url, buffer);
+    while (this.musicBufferCache.size > this.maxMusicBuffers) {
+      const oldest = this.musicBufferCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.musicBufferCache.delete(oldest);
+    }
+  }
+
   private async selectMusic(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx || this.disposed || !this.musicLoadStarted) return;
@@ -1446,6 +1508,8 @@ export class AudioEngine {
     }
     this.musicLoading = true;
     const attempts = planMusicAttempts(cue, MUSIC_TRACKS_PACK_DATA, this.baseUrl);
+    const turn = planMusicTurn(cue, this.musicTurn[cue], MUSIC_TRACKS_PACK_DATA, this.baseUrl);
+    if (turn) attempts.unshift(turn);
     let chosen: { attempt: MusicAttempt; buffer: AudioBuffer } | null = null;
     for (const attempt of attempts) {
       if (serial !== this.musicSerial || this.disposed || this.ctx !== ctx) return;
@@ -1468,13 +1532,7 @@ export class AudioEngine {
       return;
     }
     // Only the winning selection may evict a cached track.
-    this.musicBufferCache.delete(chosen.attempt.url);
-    this.musicBufferCache.set(chosen.attempt.url, chosen.buffer);
-    while (this.musicBufferCache.size > this.maxMusicBuffers) {
-      const oldest = this.musicBufferCache.keys().next().value;
-      if (oldest === undefined) break;
-      this.musicBufferCache.delete(oldest);
-    }
+    this.keepMusicBuffer(chosen.attempt.url, chosen.buffer);
     this.playMusicAttempt(chosen.attempt, chosen.buffer);
   }
 
@@ -1558,7 +1616,7 @@ export class AudioEngine {
       source.connect(fader);
       fader.connect(bus);
       fader.gain.setValueAtTime(0, now);
-      fader.gain.linearRampToValueAtTime(1, now + fade);
+      fader.gain.linearRampToValueAtTime(attempt.level ?? 1, now + fade);
     } catch {
       this.startSynthForCue(attempt.logicalCue);
       return;
@@ -1601,10 +1659,12 @@ export class AudioEngine {
     this.musicStartedAt = now;
     this.musicStartOffset = startOffset;
     if (countAsSwitch) this.musicSwitchCount += 1;
+    this.armMusicTurn();
   }
 
   /** Fade out and stop the current buffer source (never the synth). */
   private fadeOutCurrentMusic(now: number, fade: number): void {
+    this.clearMusicTurn();
     const src = this.musicSource;
     const g = this.musicSourceGain;
     this.musicSource = null;

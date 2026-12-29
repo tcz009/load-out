@@ -38,8 +38,9 @@ re-maps **only the below-deck band**:
 - Node origins in the below-deck band are re-seated through the same map, so
   wheel hubs, steering pivots and the tail-lift hinge stay on the warped
   surface (`Steer_*`, `LiftHinge`, `Kingpin`, trailer `Bogie*`).
-- Tyres are re-rounded in Z after the anisotropic X squeeze: the local-Z radius
-  is scaled so the parked wheel is circular in Y/Z, radius `r × 1.1/deckY`.
+- Wheels are never warped. Each hangs on an `Axle_*` node above its `Steer_*`
+  node that cancels the uneven scale (`mountWheels`), so it is round at every
+  angle, radius `r × 1.1/deckY` (updated 28 Dec 2026).
 
 Exact recorded transform per truck (`rotationY = π`; `position` is `glb.root`):
 
@@ -94,9 +95,10 @@ Unchanged and re-measured after the fit:
   and the taller rigid/artic body by ~1.2–2.4 in Y; that is what filling the
   fixed bay requires. The new part is that the below-deck band is compressed
   instead of hanging below the road.
-- Tyres are circular for the parked view (`roundWheelsZ`). Because the root
-  still has anisotropic scale, a spinning wheel can read slightly elliptical at
-  speed; it is only visible during the departure spin.
+- Tyres are circular through a whole turn, steered or not, also when a job
+  scales the whole lorry unevenly. A moving lorry uses `setDriving(true)` (or
+  `setWheelTravel(metres)` on a flatbed): its wheels turn by the road covered.
+  `tests/fleet-wheels.test.ts` measures every wheel every 15 degrees.
 - The cab still extends in front of the bay (`front` 3.53–5.16 m) — unchanged
   from v1.1, framed out by the hero view and expected by the full view.
   Tail lifts still extend behind the doors (rear overhang 0.33–3.26 m).
@@ -127,8 +129,8 @@ Unchanged and re-measured after the fit:
   - FB75: ×0.914 (front tip 6.697 → 6.400)
   - SF44: ×0.930 (front tip 8.360 → 8.150)
   - FB18 / FB26 / AF44: already inside the envelope, no cab compression.
-- **Tyres:** `roundWheelsZ` makes the parked tyres circular again in Y/Z after
-  the X/Z scale.
+- **Tyres:** hang on the same `Axle_*` nodes as the career lorries, so they are
+  circular at every angle.
 - **SF44 two-level deck:** the low `Deck1` is scaled to cover the rear 80% of
   the cargo grid (`z ∈ [−5, +3]`) and the raised `Deck0` the front 20%
   (`z ∈ [+3, +5.383]`, deck run-out slightly past the grid front). The step
@@ -214,8 +216,6 @@ the existing blocking envelope with ≤0.02 m tolerance, and `bounds.min.y = 0`
   changing collision.
 - The SF44 raised deck runs 0.383 m past the cargo grid front (under the cab
   gap); the step riser is 1.3 cm above the raised deck.
-- Wheel spin with anisotropic root scale is slightly elliptical (as in v1.1);
-  parked tyres are re-rounded.
 - Flatbed procedural fallback is unchanged; `getFitReport()` returns null
   until a GLB has activated.
 
