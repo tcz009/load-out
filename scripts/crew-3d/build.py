@@ -319,6 +319,29 @@ if os.environ.get('GREY'): # shape only: everything one grey, eyes and brows sti
 col = maps['Head', 'colour']; at = maps['Head', 'place']; nor = maps['Head', 'NORMAL']; rgh = maps['Head', 'rough']; X, Y, Z = at[..., 0], at[..., 1], at[..., 2]; facing = (Y < -.03) & (np.abs(at).sum(-1) > 1e-6)
 if 'fringe' in C: from tidy import fringe; facing = facing & ~(fringe(C, X, Z, 'paint') & (as_was['Head'][..., 0] < as_was['Head'][..., 2] * 1.2)) # no face paint on hair that hangs in front
 rng = np.random.default_rng(7); skin = lambda x, z, r: np.median(col[facing & (np.hypot(X - x, Z - z) < r)], axis=0)
+if 'faceEdge' in C: # her open face as one outline [x, height] seen from the front: inside it is skin whatever the raw paint says, outside it no face paint lands. Hair keeps its raw light and dark in one colour; a headband is repainted clean with round spots
+    q = C['faceEdge']; p_ = np.array(q['line']); in_ = np.zeros(X.shape, bool); far_ = np.full(X.shape, 9.); raw_ = as_was['Head']; tall = raw_.max(-1); real = np.abs(at).sum(-1) > 1e-6; luma = np.array([.2126, .7152, .0722])
+    for (ax, az), (bx, bz) in zip(p_, np.roll(p_, -1, 0)):
+        t_ = np.clip(((X - ax) * (bx - ax) + (Z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); far_ = np.minimum(far_, np.hypot(X - ax - t_ * (bx - ax), Z - az - t_ * (bz - az))); in_ ^= ((az > Z) != (bz > Z)) & (X < (bx - ax) * (Z - az) / (bz - az + 1e-12) + ax)
+    open_ = ss(-.0006, .0006, np.where(in_, far_, -far_)) * facing; ear = np.any([np.all((np.stack([np.abs(X), Y, Z], -1) >= np.array(b_[0])) & (np.stack([np.abs(X), Y, Z], -1) <= np.array(b_[1])), axis=-1) for b_ in q['skin']], axis=0)
+    out_ = ((1 - open_) * real * (Z > q['above']) * ~ear * np.where(Z < q['brow'], ((tall < lin(q['dark'])) & ~((Y < q['burn']) & (Z < .65))) | (raw_[..., 0] > raw_[..., 1] * 3) & (Z > .65) | (Y > q['behind']) | (Y > .037) & (np.abs(X) > .13) & (Z < .6), 1))[..., None]; stray = real & (np.abs(X) > .1) & (Y < q['burn']) & (Z < .65) & (Z > q['above']) & (tall < lin(q['dark'])); col[stray] = lin(q['flesh']); hairs = (raw_ @ luma)[..., None]; col[:] = col * (1 - out_) + np.clip(lin(q['hair']) * np.clip(hairs / np.median(hairs[(tall < .06) & (out_[..., 0] > .5)]), *q.get('range', (.45, 3))) ** q.get('keep', .8), 0, 1) * out_; rgh[:] = rgh * (1 - out_) + q.get('gloss', .42) * out_
+    if 'band' in q:
+        b = q['band']; red = (tall > lin(b['bright'])) & (Z > b['above']) & (out_[..., 0] > .02) & ((far_ > .014) | (Y > -.03)) & ((raw_[..., 0] > raw_[..., 1] * 3) | (raw_.min(-1) > tall * .55)) # red or white, never skin
+        for f_ in (np.logical_or, np.logical_and):
+            for _ in range(b.get('close', 5)): red = f_(f_(f_(red, np.roll(red, 1, 0)), np.roll(red, -1, 0)), f_(np.roll(red, 1, 1), np.roll(red, -1, 1)))
+        for f_ in (np.logical_and, np.logical_or): # no lone specks
+            for _ in range(3): red = f_(f_(f_(red, np.roll(red, 1, 0)), np.roll(red, -1, 0)), f_(np.roll(red, 1, 1), np.roll(red, -1, 1)))
+        red &= (Z > b['above']) & real; soft = red * 1.
+        for _ in range(2): soft = (soft * 2 + np.roll(soft, 1, 0) + np.roll(soft, -1, 0) + np.roll(soft, 1, 1) + np.roll(soft, -1, 1)) / 6
+        pts = at[red]; pts = pts[(pts[:, 2] < b['bow'][1]) | (np.abs(pts[:, 0]) < b['bow'][0])]; deep = lambda p: p * np.where(p[..., 2:3] > b['bow'][1], [1, 2.2, 1], 1) # the bow is thin: front and back each get their own; none on its tips
+        pts = pts[np.random.default_rng(b.get('seed', 3)).permutation(len(pts))[:20000]]; spots = []
+        for p in pts: # spots spread evenly over the cloth, never nearer than "apart"
+            if not spots or np.min(np.linalg.norm(deep(np.array(spots)) - deep(p), axis=1)) > b['apart']: spots.append(p)
+        near_ = np.full(X.shape, 9.)
+        for p in spots: near_ = np.minimum(near_, np.linalg.norm(at - p, axis=-1))
+        dot = (1 - ss(b['r'] - .0008, b['r'] + .0008, near_))[..., None]; cloth = lin(b['to']) * (1 - dot) + lin(b['spot']) * dot; soft = (soft * (1 - open_) * real)[..., None]
+        col[:] = col * (1 - soft) + cloth * soft; nor[:] = nor * (1 - soft) + plain * soft; rgh[:] = rgh * (1 - soft) + .75 * soft; log('headband', int(red.sum()), 'spots', len(spots))
+    facing = facing & (open_ > .5)
 for h in [h for h in C.get('heal', []) if h.get('paint', True)]:
     c = np.array(front(*h['at'])); d = np.linalg.norm(at - c, axis=-1); ring = col[(d > h['r'] * .95) & (d < h['r'] * 1.35)]; w = (1 - ss(h['r'] * .6, h['r'], d))[..., None]; bright = ring.sum(1); good = np.median(ring[bright > np.median(bright)], axis=0)
     col[:] = col * (1 - w) + good * w; nor[:] = nor * (1 - w) + np.array([.5, .5, 1]) * w; rgh[:] = rgh * (1 - w) + .55 * w
@@ -332,6 +355,7 @@ if 'greyHair' in C: # grey brows and moustache are told from skin by how little 
             t_ = np.clip(((x_ - ax) * (bx - ax) + (z_ - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); far_ = np.minimum(far_, np.hypot(x_ - ax - t_ * (bx - ax), z_ - az - t_ * (bz - az))); in_ ^= ((az > z_) != (bz > z_)) & (x_ < (bx - ax) * (z_ - az) / (bz - az + 1e-12) + ax)
         g_[near_] = ss(-.0005, .0005, np.where(in_, far_, -far_))
     lm = raw_ @ np.array([.2126, .7152, .0722]); k_ = np.clip(lm / np.median(lm[g_ > .8]), *q.get('range', (.35, 1.7)))[..., None] ** q.get('keep', .9); col[:] = col * (1 - g_[..., None]) + lin(q['to']) * k_ * g_[..., None]; log('grey hair', int((g_ > .5).sum()))
+was_AO = maps['Head', 'AO'][..., 0].copy()
 if 'clean' in C: # the face's skin smoothed over: each spot takes the average of clean skin round it, seen from the front, and the bumps that read as dirt go flat. Eyes and lips are painted on afterwards, brows are pieces of their own (browPiece)
     q = C['clean']; cell = .002; gw, gh = 180, 200; ix = np.clip(((X + .18) / cell).astype(int), 0, gw - 1); iz = np.clip(((Z - .5) / cell).astype(int), 0, gh - 1); lum = col @ np.array([.2126, .7152, .0722]); zone = facing & (Z > q.get('from', .5)) & (Z < .9) & (np.abs(X) < .18); usual = np.median(lum[zone & (Z < .75) & (np.abs(X) < .09)])
     notskin = np.zeros(X.shape, bool)
@@ -345,7 +369,8 @@ if 'clean' in C: # the face's skin smoothed over: each spot takes the average of
     smooth = (smooth[b_, a] * (1 - u) + smooth[b_, a + 1] * u) * (1 - v) + (smooth[b_ + 1, a] * (1 - u) + smooth[b_ + 1, a + 1] * u) * v
     nostril = (np.hypot(X / .034, (Z - q['nose']) / .013) < 1) & (lum < usual * .6); hair = (lum < usual * .4) & ~notskin; hair |= (Z > .8) & (lum < usual * .6) & ~notskin
     if 'greyHair' in C: hair |= g_ > .25
-    if 'hairRed' in q: hair |= as_was['Head'][..., 0] < as_was['Head'][..., 2] * q['hairRed'] # coloured hair is as bright as skin: told by how little red it has
+    if 'faceEdge' in C: hair = g_ > .25 # everything else inside the outline is skin
+    elif 'hairRed' in q: hair |= as_was['Head'][..., 0] < as_was['Head'][..., 2] * q['hairRed'] # coloured hair is as bright as skin: told by how little red it has
     w = (zone * ~nostril * ~hair * ss(-.03, -.055, Y) * q['by'])[..., None]; col[:] = col * (1 - w) + smooth * w; fl_ = w * q.get('flat', .9); nor[:] = nor * (1 - fl_) + np.array([.5, .5, 1]) * fl_; nor[:] = nor * (1 - w) + plain * w if 'tidy' in C else nor; rgh[:] = rgh * (1 - w) + .55 * w; maps['Head', 'AO'][:] = maps['Head', 'AO'] * (1 - w) + w; log('cleaned', int((w > .5).sum()))
 if 'skin' in C:
     from skin import paint; from head import inside as in_face
@@ -355,6 +380,7 @@ for q in C.get('warm', []): # soft colour where blood shows: cheeks, nose, ears.
     for m in (1, -1) if q['at'][0] else (1,):
         w = np.exp(-(((X - m * q['at'][0]) / q['r'][0]) ** 2 + ((Z - q['at'][1]) / q['r'][1]) ** 2)) * q['much'] * (np.abs(at).sum(-1) > 1e-6) * (1 if q.get('side') else facing) * ss(1.15, 1.45, as_was['Head'][..., 0] / np.maximum(as_was['Head'][..., 2], 1e-4))
         if 'greyHair' in C: w = w * (1 - g_)
+        if 'faceEdge' in C: w = w * (1 - out_[..., 0]) # no blush on hair or cloth
         col[:] = col * (1 - w[..., None]) + lin(q['to']) * w[..., None]
 for f in C.get('freckles', []):
     c = np.array(front(*f['at'])); d = np.linalg.norm(at - c, axis=-1); blush = (.35 * np.exp(-(d / (f['r'] * .8)) ** 2))[..., None]; col[:] = col * (1 - blush + blush * np.array([1.0, .72, .68]))
@@ -374,12 +400,20 @@ for e in C['eyes']:
     ball = ((1 - ss(.78, 1, d)) * facing)[..., None]; top = np.clip((Z - e['at'][1]) / e['half'][1], 0, 1)[..., None]
     white = np.array([.80, .78, .74]) * (1 - .38 * top ** 2) * (1 - .25 * np.clip(d, 0, 1)[..., None] ** 3); col[:] = col * (1 - .85 * ball) + white * .85 * ball
     r = np.hypot(X - e['iris'][0], Z - e['iris'][1]); a = np.arctan2(Z - e['iris'][1], X - e['iris'][0]); u = r / I['radius']
+    if C.get('live'): rgh[:] = rgh * (1 - ball) + .03 * ball; nor[:] = nor * (1 - ball) + plain * ball; col[:] = col * (1 - .6 * ball) + np.array([.82, .80, .77]) * .6 * ball; col[:] = col * (1 - ('socket' in C) * lash) + ('socket' in C) * dark_; continue # only the white is paint: iris, pupil, sparkle and the lid's shade are drawn live by jim-skin.ts
     c = np.array(I['colour'])[None, None] * (.7 + .5 * ss(.45, .8, u) + .12 * np.sin(a * 23) + .08 * np.sin(a * 41))[..., None] * (1.15 - .5 * top); c = c * (1 - .85 * ss(.78, .98, u))[..., None]
     k = ss(I['pupil'] - .0006, I['pupil'] + .0008, r)[..., None]; c = c * k + .004 * (1 - k); w = ((1 - ss(.94, 1.06, u)) * facing)[..., None]; col[:] = col * (1 - w) + c * w
     gl = I.get('glint', 1); g = ((1 - ss(.0016 * gl, .0027 * gl, np.hypot(X - e['iris'][0] + .0042 * gl, Z - e['iris'][1] - .0046 * gl))) * facing)[..., None]; col[:] = col * (1 - g) + .95 * g
     if 'socket' in C: col[:] = col * (1 - lash) + dark_
     if 'socket' in C and q.get('line'): low_ = (ss(.94, 1.0, d) * (1 - ss(1.05, 1.12, d)) * facing * q['line'])[..., None]; col[:] = col * (1 - low_ * (1 - lash)) + np.array([.05, .022, .014]) * low_ * (1 - lash)
     rgh[:] = rgh * (1 - ball) + .16 * ball; nor[:] = nor * (1 - ball) + (plain if 'tidy' in C else np.array([.5, .5, 1])) * ball
+if C.get('live'): # what "clean" wiped off comes back soft: how closed in each part of the face is, smoothed so no speck or line of it can show, a little in the light and a little, warm, in the paint
+    q = C['live']; open_air = maps['Head', 'AO'][..., 0] if 'was_AO' not in globals() else was_AO; cell = .002; gx, gz = np.clip(((X + .2) / cell).astype(int), 0, 199), np.clip(((Z - .42) / cell).astype(int), 0, 249); eyes_ = np.zeros(X.shape, bool)
+    for e in C['eyes']: eyes_ |= np.hypot((X - e['at'][0]) / (e['half'][0] * 1.15), (Z - e['at'][1]) / (e['half'][1] * 1.2)) < 1
+    use = facing & ~eyes_; acc = np.zeros((250, 200, 2)); np.add.at(acc, (gz[use], gx[use]), np.stack([open_air[use], np.ones(int(use.sum()))], 1)); n = int(q['soft'] / cell * 3); kern = np.exp(-(np.arange(-n, n + 1) * cell / q['soft']) ** 2 / 2)
+    for ax in (0, 1): acc = np.apply_along_axis(lambda v: np.convolve(v, kern, 'same'), ax, acc)
+    sm = acc[..., 0] / np.maximum(acc[..., 1], 1e-6); sm = np.where(acc[..., 1] > .05, sm, np.nan); usual_ = np.nanpercentile(sm, 85); fx, fz = np.clip((X + .2) / cell - .5, 0, 198.99), np.clip((Z - .42) / cell - .5, 0, 248.99); a, b_ = fx.astype(int), fz.astype(int); u, v = fx - a, fz - b_; sm = np.nan_to_num(sm, nan=usual_)
+    sm = (sm[b_, a] * (1 - u) + sm[b_, a + 1] * u) * (1 - v) + (sm[b_ + 1, a] * (1 - u) + sm[b_ + 1, a + 1] * u) * v; dim = np.clip(1 - sm / usual_, 0, q['most']) * (facing * ~eyes_); maps['Head', 'AO'][:] = np.where(facing[..., None], (1 - dim * q['air'])[..., None], maps['Head', 'AO']); col[:] = col * (1 - dim[..., None] * q['paint'] * np.array([.55, .85, 1.])); log('soft shade, most', round(float(dim.max()), 3))
 tone = C.get('tone', {}); grey = lambda a: (a @ np.array([.2126, .7152, .0722]))[..., None]
 for k in mats: a = np.clip(maps[k, 'colour'], 0, 1) ** tone.get('gamma', 1); g_ = grey(a); maps[k, 'colour'][:] = np.clip(g_ + (a - g_) * tone.get('colour', 1), 0, 1)
 lid = skin(C['eyes'][0]['at'][0], C['eyes'][0]['at'][1] + LID['from'], .004) * np.array([.94, .86, .84]); lip = skin(0, float(line(0)) - .007, .003)
@@ -409,9 +443,14 @@ for k in mats:
     have = np.abs(maps[k, 'place']).sum(-1) > 1e-6
     if k == 'Head': have[:rows] = True
     for kind in ('colour', 'NORMAL', 'AO', 'rough'): maps[k, kind] = fill(maps[k, kind], have)
+def skin_mark(k): # for the live skin light: half where there is skin, most where it is thin (ears), nothing on hair, cloth and eyes. Told by hue
+    if not C.get('live'): return np.zeros((SIZE, SIZE))
+    c = maps[k, 'colour']; q = maps[k, 'place']; w = ss(1.25, 1.45, c[..., 0] / np.maximum(c[..., 1], 1e-4)) * (1 - ss(3.4, 4.2, c[..., 0] / np.maximum(c[..., 1], 1e-4))) * ss(1.0, 1.15, c[..., 1] / np.maximum(c[..., 2], 1e-4)) * ss(.06, .12, c[..., 0]); thin = np.zeros(w.shape)
+    if k == 'Head' and 'faceEdge' in C: thin = np.any([np.all((np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1) >= np.array(b_[0])) & (np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1) <= np.array(b_[1])), axis=-1) for b_ in C['faceEdge']['skin']], axis=0) * 1.
+    return w * (.5 + .4 * thin) * (maps[k, 'rough'][..., 0] > .1)
 for k in mats:
     save(f'{k}_colour', srgb(maps[k, 'colour']), 1024, 86); nn = maps[k, 'NORMAL']; save(f'{k}_normal', nn, 512, 88)
-    save(f'{k}_orm', np.dstack([maps[k, 'AO'][..., 0], np.clip(maps[k, 'rough'][..., 0], .12, 1), np.zeros((SIZE, SIZE))]), 512, 80)
+    save(f'{k}_orm', np.dstack([maps[k, 'AO'][..., 0], np.clip(maps[k, 'rough'][..., 0], .02 if C.get('live') else .12, 1), skin_mark(k)]), 512, 80)
 log('painted')
 
 # ---- a skeleton with Jim's joints, names and joint axes, so his movement fits
@@ -503,6 +542,23 @@ if C.get('hood'): give(((b_ > r_ * 1.08) & (z > .40) & (z < .60) & (np.abs(x) < 
 body = (z > C['hem']) & (np.abs(x) < C.get('bodyWide', .2)) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
 if 'hemFollow' in C: # a loose hem is pushed up by the thighs when he squats, or they would come through it
     k = C['hemFollow'] * body * (1 - ss(C['hem'], C['hem'] + C.get('hemUp', .17), z)) * ss(.11, .03, y); a = ss(-.05, .05, x); W *= (1 - k)[:, None]; W[:, gi['thigh.L']] += k * a; W[:, gi['thigh.R']] += k * (1 - a)
+if 'armsFrom' in C: # below "top", clothes that hang beside bare arms never take a share of them, nor the arms of the clothes: skin and cloth are told apart by the raw paint
+    li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li); uv_ = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv_); uv_ = np.clip((uv_.reshape(-1, 2) * SIZE).astype(int), 0, SIZE - 1); px = as_was['Body'][uv_[:, 1], uv_[:, 0]]
+    flesh = (px[:, 0] > .05) & (px[:, 0] > px[:, 1] * 1.35) & (px[:, 0] < px[:, 1] * 4.2) & (px[:, 1] > px[:, 2]); vote = np.bincount(li, flesh, nv) / np.maximum(np.bincount(li, minlength=nv), 1); low_ = (z < C['armsFrom']['top']) & (z > -.5); far_x = np.abs(x) > C['armsFrom']['side']; bare = low_ & far_x & ((vote > .5) | (np.abs(x) > .318))
+    ed = np.empty(len(me.edges) * 2, int); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2); deg = np.maximum(np.bincount(ed.ravel(), minlength=nv), 1)
+    for _ in range(3): m_ = (np.bincount(ed[:, 0], bare[ed[:, 1]], nv) + np.bincount(ed[:, 1], bare[ed[:, 0]], nv)) / deg; bare = low_ & far_x & (((m_ > .35) & bare) | (m_ > .65) | (np.abs(x) > .318)) # a lone point goes with the points round it
+    arm_ = bare & (np.abs(x) > .318) # and only skin joined to the arm is arm
+    while True:
+        more = arm_.copy(); more[ed[arm_[ed[:, 1]], 0]] = True; more[ed[arm_[ed[:, 0]], 1]] = True; more &= bare
+        if (more == arm_).all(): break
+        arm_ = more
+    bare = arm_; cloth_ = low_ & ~bare
+    arms_ = [i for i, n in enumerate(G) if n.startswith(('upper_arm', 'forearm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'clavicle'))]; rest_ = [i for i in range(len(G)) if i not in arms_]
+    W[np.ix_(cloth_, [gi['hips']])] += W[np.ix_(cloth_, arms_)].sum(1, keepdims=True); W[np.ix_(cloth_, arms_)] = 0; W[np.ix_(bare, rest_)] = 0
+    for m, s_ in ((1, 'L'), (-1, 'R')): lost = bare & (W.sum(1) < .05) & (x * m > 0); W[lost, gi[f'forearm.{s_}']] = 1
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9); log('arms', int(bare.sum()), 'cloth', int(cloth_.sum()))
+if 'apron' in C: # a waist apron hangs in front of both legs: each half goes with its own thigh, blended over the whole width, more so towards the bottom
+    q = C['apron']; k = .92 * ((z > q['z'][0]) & (z < q['z'][1]) & (np.abs(x) < .3)) * ss(q['z'][1], q['z'][1] - .2, z) * ss(q['y'][0], q['y'][1], y); a = ss(-q['half'], q['half'], x); W *= (1 - k)[:, None]; W[:, gi['thigh.L']] += k * a; W[:, gi['thigh.R']] += k * (1 - a)
 for s, m in (('L', 1), ('R', -1)):
     side = x * m > 0
     if 'kneePads' in C: kp = C['kneePads']; pad = side & (z > kp['z'][0]) & (z < kp['z'][1]) & (y < kp['front']) ; give(pad * ss(kp['front'], kp['front'] - .025, y), {f'shin.{s}': .7, f'thigh.{s}': .3})
@@ -648,7 +704,7 @@ if 'browPiece' in C:
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])
     for i, q in enumerate(bp): new(q, 2, **{k: bm_[k][i] for k in KEYS})
     add['f'] += [tuple(a + first for a in f) for f in bf]; log('brows', len(bf), 'triangles')
-if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'headphones')):
+if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'plait', 'towel', 'phone', 'headphones')):
     from kit import make_kit
     make_kit(C, P, me, W, G, grow, lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1), SCALE, SOLE, f'{out}/kit.npz', log)
 
@@ -664,4 +720,5 @@ edge = np.intersect1d(tri[tm == 0], tri[tm == 1]); far = np.min(np.linalg.norm(P
 print('jaw held at the neck join', len(edge), 'points, most it moved', round(float(np.abs(np.stack([D[k][edge] for k in KEYS])).max()) * 1000, 2), 'mm')
 for k in KEYS: D[k] = D[k] * ease
 np.savez(f'{out}/skin.npz', P=to(allP - base), tri=tri, uvl=uv[tl], mat=tm, extra=ex, extrauv=np.array(add['uv']), lipuv=np.array(swatch(3)), W=allW, groups=np.array(G), nv=nv, **shading, **{'K_' + k: to(np.concatenate([D[k], np.array(add['k'][k])])) for k in KEYS})
-json.dump(dict(name=NAME, keys=KEYS, bones=bones, kneesOut=C.get('kneesOut')), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)
+LIVE = None if not C.get('live') else dict(eyes=[[round(float(v), 5) for v in (e['iris'][0] * SCALE, (e['iris'][1] - SOLE) * SCALE, e['at'][0] * SCALE, (e['at'][1] - SOLE) * SCALE, e['half'][0] * SCALE, e['half'][1] * SCALE)] for e in C['eyes']], iris=[round(float(C['iris']['radius'] * SCALE), 5), round(float(C['iris']['pupil'] / C['iris']['radius']), 3)], colour=C['iris']['colour'])
+json.dump(dict(name=NAME, keys=KEYS, bones=bones, kneesOut=C.get('kneesOut'), live=LIVE), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)

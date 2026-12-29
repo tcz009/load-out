@@ -6,7 +6,7 @@ import type { makeMojoCrew } from '../barrier/mojo-crew-actor';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
-import { dressJim, jimStudio } from './jim-skin';
+import { dressJim, jimStudio, liveEyes } from './jim-skin';
 import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type FootTarget } from './jim-walk';
 
@@ -83,6 +83,8 @@ export class CrewSkin {
   private readonly near: THREE.Mesh[] = []; private readonly far: THREE.Mesh[] = []; private shows = 0; private height = 1.8;
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly studio = jimStudio();
+  /** Eyes that move, for a model made with them (person.json live). */
+  private readonly eyes = liveEyes(); private seeing: THREE.Skeleton | null = null; private dart = 0; private readonly aim = new THREE.Vector2();
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
   private readonly targets: Record<Side, FootTarget>;
@@ -113,7 +115,7 @@ export class CrewSkin {
       if (o.morphTargetInfluences) this.faces.push(o);
       const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); if (!/_Kit/.test(o.name)) (light ? this.far : this.near).push(o); o.visible = !light; // hat and headset are worn at any distance
       let m = dressed.get(o.material as THREE.Material);
-      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio)); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
+      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes)); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
     });
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
@@ -187,7 +189,7 @@ export class CrewSkin {
     for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
     this.openKnees(); this.legs.place(this.targets, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
-    this.face(dt); this.light();
+    this.see(dt); this.face(dt); this.light();
   }
 
   /** Boots back under him, for a job that puts him somewhere new. */
@@ -314,6 +316,16 @@ export class CrewSkin {
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
     this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
+  }
+
+  /** Eyes go first and the head follows. Between looks they make the small jumps real eyes make, and come back to you when talking. */
+  private see(dt: number): void {
+    if (!this.seeing) return;
+    this.dart -= dt;
+    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
+    const goal = this.talking ? 0 : this.lookGoal, gaze = this.eyes.gaze.value, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1;
+    gaze.x += (clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) - gaze.x) * k; gaze.y += (clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) - gaze.y) * k;
+    const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]);
   }
 
   private face(dt: number): void {

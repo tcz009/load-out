@@ -53,6 +53,7 @@ for m, part in enumerate(('Body', 'Head')):
     if m: pr['targets'] = [dict(POSITION=shape(S['K_' + k][vi])) for k in KEYS]; mesh['extras'] = dict(targetNames=KEYS); mesh['weights'] = [0] * len(KEYS)
     c, no, orm = image(f'{part}_colour'), image(f'{part}_normal'), image(f'{part}_orm')
     G['materials'].append(dict(name=f'{NAME}_{part}', doubleSided=bool(m), pbrMetallicRoughness=dict(baseColorTexture=c, metallicRoughnessTexture=orm, metallicFactor=0), normalTexture=no, occlusionTexture=dict(**orm, strength=.8)))
+    if R.get('live'): G['materials'][-1]['pbrMetallicRoughness']['metallicFactor'] = 1; G['materials'][-1]['extras'] = dict(live=R['live'] if m else {}) # read by jim-skin.ts: the sheet's metal channel marks skin, and the eyes are drawn live
     G['meshes'].append(mesh); print(part, 'triangles', len(t), 'verts', len(vi))
 
 # ---- hat, headset and so on from kit.py: one small mesh of plain colours, so one draw however many pieces

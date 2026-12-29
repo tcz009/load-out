@@ -156,6 +156,44 @@ def curls(c, outside, grow):
             p.tube(path, lambda t: thick * (1 - .82 * t ** 1.5) * min(1, .6 + t * 4), c['colour'], 6 if thick > .004 else 4)
     return p
 
+def plait(c, outside):
+    """A thick three-strand plait from behind the ear, over the shoulder and down the chest, a cloth tie near the end and a loose tail. Strands swap sides and depth as real ones do."""
+    p = Piece(); K = np.array(c['path'], float); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]; far /= far[-1]
+    n = c.get('rows', 34); T = np.linspace(0, 1, n); mid = np.stack([np.interp(T, far, K[:, i]) for i in range(3)], 1); pad = np.pad(mid, ((3, 3), (0, 0)), 'edge'); mid = np.mean([pad[i:i + n] for i in range(7)], axis=0); mid[0], mid[-1] = K[0], K[-1]
+    wide = np.interp(T, *np.array(c['wide']).T); tie = c['tie']; mid = np.array([outside(q, w * .52) if q[2] < c['rests'] else q for q, w in zip(mid, wide)]); D = np.gradient(mid, axis=0); D /= np.linalg.norm(D, axis=1, keepdims=True)
+    N = np.array(c['faces'], float) - (D @ np.array(c['faces'], float))[:, None] * D; N /= np.linalg.norm(N, axis=1, keepdims=True); U = np.cross(D, N); base = np.array(c['colour'], float); sides = 10; ang = np.linspace(0, 2 * math.pi, sides, False); on = T <= tie
+    def rope(path, r, flat, shade): # one lock: ridged, and streaked lighter and darker so it reads as combed hair
+        d = np.gradient(path, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); rows = []
+        for q, e, rr, nn in zip(path, d, r, N[:len(path)] if len(path) == on.sum() else N[-len(path):]):
+            m = nn - (nn @ e) * e; m /= np.linalg.norm(m); u = np.cross(e, m); rows.append([q + (u * math.cos(t) + m * math.sin(t) * flat) * rr * (1 + (.045 if j % 2 else -.045)) for j, t in enumerate(ang)])
+        for j in range(sides): k = (j + 1) % sides; p.grid([[row[j], row[k]] for row in rows], (base * shade * (1.35, .8, 1.1, .7, 1.25)[j % 5]).clip(0, 255).tolist())
+    for s in range(3):
+        ph = 2 * math.pi * (s / 3 + c['turns'] * T[on] / tie); w = wide[on][:, None]; rope(mid[on] + U[on] * w * .27 * np.sin(ph)[:, None] + N[on] * w * .13 * np.sin(2 * ph)[:, None], wide[on] * .27, .82, (1, .92, 1.08)[s])
+    off = T >= T[on][-1] - 1e-6; t = (T[off] - T[off][0]) / (1 - T[off][0]); W_ = c['tail']
+    for s, x in enumerate((-.34, 0, .34)): rope(mid[off] + U[off] * (W_ * x * np.sin(math.pi * np.clip(t * .8 + .18, 0, 1)))[:, None] + N[off] * (.004 * (s == 1)), W_ * .3 * np.interp(t, [0, .25, .6, 1], [.8, 1, .75, .06]), .8, (1, 1.1, .92)[s])
+    i = int(on.sum()) - 1; R = wide[i] * .36
+    for z in (-.006, .006): ring = [mid[i] + D[i] * z + (U[i] * math.cos(t) * 1.15 + N[i] * math.sin(t) * .95) * R for t in np.linspace(0, 2 * math.pi, 15)]; p.tube(ring, .0085, c['tieColour'], 6, False)
+    return p
+def towel(c, front):
+    """A white tea towel folded over the apron band: two layers, the front one longer, with soft folds."""
+    p = Piece(); x0, x1 = c['x']; hit = front
+    def front(x, z): # past the edge of the waist the cloth hangs from the last point it can lie on
+        for step in range(12):
+            try: return hit(x - .006 * step, z) + .012 * step
+            except AttributeError: pass
+        return 0.
+    for top, low, gap, col, dx in ((c['z'][0], c['z'][1] + .06, .006, [214, 212, 206], -.012), (c['z'][0] + .004, c['z'][1], .017, [240, 239, 234], .008)):
+        rows = []
+        for t in np.linspace(0, 1, 9):
+            z = top + (low - top) * t; X = np.linspace(x0 + dx * t * 2, x1 + dx * t * 2, 9); y = np.array([min(front(x, z + d) for d in (-.02, 0, .02)) for x in X]); y = np.minimum(y, np.convolve(np.pad(y, 1, 'edge'), [1 / 3] * 3, 'valid')) - gap - .0045 * t ** .5 * np.sin(np.linspace(0, 1, 9) * 11 + (gap > .01) * 1.4)
+            rows.append([np.array([a, b, z]) for a, b in zip(X, y)] + [np.array([a, b + .008, z]) for a, b in zip(X[::-1], y[::-1])])
+        rows[0] = [q + np.array([0, .006, 0]) for q in rows[0]]; p.grid(rows, col, True, True); n = len(p.v); m = len(rows[0]); p.f += [tuple(range(n - m, n)), tuple(range(n - m * len(rows), n - m * (len(rows) - 1)))[::-1]]; p.c += [lin(col)] * 2
+        if gap > .01: # the woven stripes by the hem
+            for z in c.get('stripes', []): X = np.linspace(x0 + dx * 2 + .003, x1 + dx * 2 - .003, 13); p.grid([[np.array([x, min(front(x, z + e + d) for d in (-.02, 0, .02)) - gap - .0072, z + e]) for x in X] for e in (.003, -.003)], c.get('stripe', [170, 40, 52]), False)
+    return p
+def phone(c, front):
+    p = Piece(); x, z = c['at']; y = min(front(x + a, z + b) for a in (-.03, 0, .03) for b in (0, c['tall'] * .5, c['tall'] * .95)) - .004; p.box([x, y, z], [.031, .0058, c['tall']], np.eye(3), [52, 54, 60], .3); p.box([x, y - .0052, z], [.0275, .0012, c['tall'] - .005], np.eye(3), [22, 24, 30], .2); return p
+
 def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
     """P: the finished skin. Each piece is tied to one joint, or to the cloth it sits in, and keeps its shape."""
     tri = [t.vertices[:] for t in me.loop_triangles] if len(me.loop_triangles) else (me.calc_loop_triangles(), [t.vertices[:] for t in me.loop_triangles])[1]; tree = BVHTree.FromPolygons([Vector(p) for p in P], tri); kd = KDTree(len(P)); [kd.insert(p, i) for i, p in enumerate(P)]; kd.balance()
@@ -180,6 +218,9 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
         made.append(('bands', bands(C['bands'], C['joints'], cast), lambda V: W[[ka.find(v)[1] for v in V]]))
     if 'hoops' in C: made.append(('hoops', hoops(C['hoops']), one('head')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
+    if 'plait' in C: lo, hi = C['plait']['bends']; made.append(('plait', plait(C['plait'], outside), lambda V: (lambda t: one('head') * t + one('chest') * (1 - t))(ss(lo, hi, V[:, 2])[:, None])))
+    if 'towel' in C: made.append(('towel', towel(C['towel'], front), lambda V: W[[kd.find(v)[1] for v in V]]))
+    if 'phone' in C: x, z = C['phone']['at']; made.append(('phone', phone(C['phone'], front), like((x, front(x, z), z))))
     if 'earpiece' in C: # tied to the head at the ear and to the vest at the radio, and gives in between
         c, r = C['earpiece'], C['radio']; x, z = r['at']; top = (x - .014, front(x, z + .01 + r.get('above', .03)) - r.get('gap', .008) - .004, z + .01 + r.get('tall', .055) + .004); low_ = like((x, front(x, z), z)); hi_z = c['ear'][2]
         made.append(('earpiece', earpiece(c, top, outside), lambda V: (lambda t: one('head') * t + low_ * (1 - t))(ss(top[2], hi_z - .02, V[:, 2])[:, None])))
