@@ -5,8 +5,12 @@ import {F25,forward,overlaps,wrapAngle,type AssistStep,type ForkPose,type Pt,typ
 export type Berth={x:number;z:number;/** the way it faces */h:number};
 export type DriveAsk={solids:readonly Solid[];/** half the width of what is on the forks, and how far its front is from the machine's own origin */hx:number;front:number;/** Is this a place the job lets a machine be? */ok:(pose:ForkPose,body:Pt)=>boolean;/** what a metre forwards costs, when going backwards is the better way */ahead?:number;/** above 1 it looks less far afield: quicker to answer, and the way it finds may be a little longer */haste?:number;tries?:number};
 const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function driveWay(from:Berth,to:Berth,ask:DriveAsk):AssistStep[]|null{for(const step of [.45,.37,.52]){const way=search(from,to,ask,step);if(way)return way;}return null;}
+export function driveWay(from:Berth,to:Berth,ask:DriveAsk):AssistStep[]|null{if(!opening(to,ask))return null;for(const step of [.45,.37,.52]){const way=search(from,to,ask,step);if(way)return way;}return null;}
 type P=Berth;
+/** The machine and its load standing at a place, as two boxes. */
+const boxesAt=(p:P,{hx,front}:DriveAsk,room:number)=>{const f=forward(p.h),o={x:p.x-f.x*F25.frontAxle,z:p.z-f.z*F25.frontAxle},mid=(F25.rear+F25.face)/2,nose=(F25.face+front)/2;return [{x:o.x+f.x*mid,z:o.z+f.z*mid,hx:F25.half+room,hz:(F25.face-F25.rear)/2+room,yaw:p.h},{x:o.x+f.x*nose,z:o.z+f.z*nose,hx:hx+room,hz:(front-F25.face)/2+room,yaw:p.h}];};
+/** Can it stand there at all? If something is in the place there is no way to it, and looking for one takes seconds. */
+function opening(to:P,ask:DriveAsk){const f=forward(to.h);return [0,-.35,.35].some(d=>[0,-.14,.14].some(e=>{const b=boxesAt({x:to.x+f.x*d+f.z*e,z:to.z+f.z*d-f.x*e,h:to.h},ask,.01);return !ask.solids.some(s=>b.some(q=>overlaps(q,{x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0})));}));}
 function search(from:P,to:P,{solids,hx,front,ok,ahead=1,haste=1,tries:most=60000}:DriveAsk,L:number):AssistStep[]|null{
  const R=2.9,D=L/R,pose=(p:P):ForkPose=>{const f=forward(p.h);return {x:p.x-f.x*F25.frontAxle,z:p.z-f.z*F25.frontAxle,heading:p.h,speed:0,steer:0,roll:0,fork:.3,tilt:0,shift:0};};
  const free=(p:P,room:number)=>{const o=pose(p),f=forward(p.h),mid=(F25.rear+F25.face)/2,nose=(F25.face+front)/2,a={x:o.x+f.x*mid,z:o.z+f.z*mid,hx:F25.half+room,hz:(F25.face-F25.rear)/2+room,yaw:p.h},b={x:o.x+f.x*nose,z:o.z+f.z*nose,hx:hx+room,hz:(front-F25.face)/2+room,yaw:p.h};

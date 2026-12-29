@@ -21,7 +21,7 @@ export const shuttleFrom=(from:Place)=>[homeAt(from),meet(from,LANE_A)] as const
 /** Square in front of the lorry, before the forks go up. */
 export const LORRY_FRONT=LORRY.z+LORRY.hz+AHEAD+CARGO.hz+.12;
 /** Up, on to the bed, down, and straight back out again. */
-export const ontoBed=(bed:{x:number;z:number}):AssistStep[]=>[fork(LORRY.y+CARGO.slab+.11),on([{x:bed.x,z:LORRY_FRONT},{x:bed.x,z:LORRY_FRONT-.6},{x:bed.x,z:bed.z+AHEAD}],.8),{kind:'drop'},back([{x:bed.x,z:bed.z+AHEAD},{x:bed.x,z:LORRY_FRONT-.4},{x:bed.x,z:LORRY_FRONT}],1),fork(LOW)];
+export const ontoBed=(bed:{x:number;z:number},/** a load not right home on the forks hangs out this much further */out=0):AssistStep[]=>{const front=LORRY_FRONT+out,home=bed.z+AHEAD+out;return [fork(LORRY.y+CARGO.slab+.11),on([{x:bed.x,z:front},{x:bed.x,z:front-.6},{x:bed.x,z:home}],.8),{kind:'drop'},back([{x:bed.x,z:home},{x:bed.x,z:front-.4},{x:bed.x,z:front}],1),fork(LOW)];};
 export const toLorry=(from:Pt,fromLane:Pt,bed:{x:number;z:number},blind:boolean):AssistStep[]=>[...shuttle(from,fromLane,{x:bed.x,z:bed.z,end:'row'},blind,{x:bed.x,z:LORRY_FRONT}),...ontoBed(bed)];
 /** The other firm's round: a column of their block, up the west end, out by the way out. */
 export const intoBlock=(start:Pt,x:number,z:number):AssistStep[]=>[on(route([start,{x,z:LANE_W},{x,z:z+AHEAD}])),{kind:'pick'},fork(TRAVEL),back(route([{x,z:z+AHEAD},{x,z:LANE_W},{x:x+RUN,z:LANE_W}])),

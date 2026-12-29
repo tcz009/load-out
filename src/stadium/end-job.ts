@@ -90,6 +90,8 @@ export class EndJob{
  }
  lorry():Solid[]{return this.s.lorry>=LORRIES&&this.away>=1?[]:lorrySolids(this.away*46);}
  private loads(skip?:Stillage|null):Solid[]{return [...this.s.stillages.filter(l=>l!==skip&&(l.at==='floor'||l.at==='lorry'&&!this.away)).map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw,y0:l.y,y1:l.y+TALL[l.kind](l.pieces.length)})),...this.s.block.flatMap((b,i)=>b?[{id:'a stillage',...blockSpot(i),hx:CARGO.hx,hz:CARGO.hz,yaw:0,y0:0,y1:1.3}]:[])];}
+ /** Everything solid round the player's machine, for looking down its sides. */
+ nearby():Solid[]{return [...SITE,...this.stand(),...this.lorry(),...this.loads(this.held),...this.machines.flatMap(m=>this.onForks(m).map(b=>({id:m.who,...b})))];}
  /** What somebody on foot has to walk round. */
  around(who:StageWalk|null,mine?:Pair,grow=.12):PedestrianSolid[]{
   const m=(b:Box,id:string):Solid=>({id,...b,hx:b.hx+grow,hz:b.hz+grow}),out:Solid[]=[...SITE,...this.stand(),...this.lorry(),...this.loads().filter(l=>(l.y0??0)<1),...this.footprint().map(b=>m(b,'your forklift')),...this.machines.flatMap(k=>this.onForks(k).map(b=>m(b,'a forklift')))];
@@ -245,6 +247,8 @@ export class EndJob{
  }
  /** Nobody else standing on it. */
  private empty(me:Pair,area:readonly Box[]){return !this.people().some(w=>!me.who.includes(w)&&!this.pairs.some(q=>q.who.includes(w)&&['take','carry','put'].includes(q.job))&&area.some(a=>overlaps(a,rect(w.x,w.z,.28,.28))));}
+ /** Only the player's own lift has a claim on it, and that is further off: first there goes in first. */
+ private before(p:Pair,goal:Pt){const m=this.my;return p!==m&&!this.pairs.some(q=>q!==p&&q!==m&&q.area.some(b=>p.last.some(a=>overlaps(a,b))))&&m.piece>=0&&gap(m.c,goal)>gap(p.c,goal)+.25&&!p.last.some(a=>overlaps(a,rect(m.c.x,m.c.z,END+.3,.6)));}
  private clearOf(me:Pair,area:readonly Box[]){return !this.pairs.some(q=>q!==me&&q.area.some(b=>area.some(a=>overlaps(a,b))));}
  /** Something to lift that nobody else is working right beside, nearest first. */
  choose(me:Pair,near:Pt,only?:(i:number)=>boolean):{piece:number;to:number;index:number;path:Pt[];area:Box[]}|null{
@@ -270,13 +274,13 @@ export class EndJob{
   const K:Kind=piece?.kind??'seats';
   if(p.job==='take'&&from){
    // Drawn straight out towards them, then one steps round to each end.
-   const u=p.t/TIME.take,pull=ease(u/.5),round=ease((u-.46)/.54),z1=frontOf(piece.row)-.78,off=piece.kind==='frame'?.42:.92,off0=from.z-(frontOf(piece.row)-.42);p.c={x:from.x,z:from.z+(z1-from.z)*pull};p.y=from.y+.05*Math.min(1,u*6)+(HELD[K]-from.y)*ease((u-.2)/.7);
+   const u=p.t/TIME.take,pull=ease(u/.5),round=ease((u-.46)/.54),z1=frontOf(piece.row)-.78,off=({seats:.7,decks:.92,frame:.5} as const)[piece.kind],off0=from.z-(frontOf(piece.row)-.42);p.c={x:from.x,z:from.z+(z1-from.z)*pull};p.y=from.y+.05*Math.min(1,u*6)+(HELD[K]-from.y)*ease((u-.2)/.7);
    p.who.forEach((w,i)=>{const e=i?-p.side:p.side,r=Math.max(0,round),back=off0+(off-off0)*Math.min(1,pull*1.3);w.x=p.c.x+e*(.62+(END-.62)*ease(Math.min(1,r*1.5)));w.z=p.c.z-back*(1-ease(Math.max(0,r*1.6-.6)));w.heading=wrapAngle(r>0?-e*Math.PI/2*r:0);});
    if(p.t>=TIME.take){p.job='carry';p.t=0;p.vx=p.vz=0;p.path=p.path.slice(1);}return;
   }
   if(p.job==='carry'&&l){
    const goal={x:l.x,z:l.z+stackSpot(l.kind,p.index).z};
-   if(auto){const q=p.path[0]??goal,d=gap(p.c,q);if(d<.05){p.path.shift();if(!p.path.length){p.job='put';p.t=0;p.area=p.area.slice(-3);}}else{const v=Math.min(CARRY_PACE,Math.sqrt(2*1.6*d)+.08),to={x:p.c.x+(q.x-p.c.x)/d*Math.min(d,v*dt),z:p.c.z+(q.z-p.c.z)/d*Math.min(d,v*dt)};if(p.path.length<2&&p.last.length){if(this.clearOf(p,p.last)&&this.empty(p,p.last)){p.area=[...p.area,...p.last];p.last=[];}else{this.formUp(dt,p,goal);return;}}
+   if(auto){const q=p.path[0]??goal,d=gap(p.c,q);if(d<.05){p.path.shift();if(!p.path.length){p.job='put';p.t=0;p.area=p.area.slice(-3);}}else{const v=Math.min(CARRY_PACE,Math.sqrt(2*1.6*d)+.08),to={x:p.c.x+(q.x-p.c.x)/d*Math.min(d,v*dt),z:p.c.z+(q.z-p.c.z)/d*Math.min(d,v*dt)};if(p.path.length<2&&p.last.length){if((this.clearOf(p,p.last)||p.stuck>2.5&&this.before(p,goal))&&this.empty(p,p.last)){p.area=[...p.area,...p.last];p.last=[];p.stuck=0;}else{p.stuck+=dt;if(p.stuck>3&&this.clearOf(p,p.last))this.makeWay(p);this.formUp(dt,p,goal);return;}}
    if(this.fits(p,to)){p.c=to;p.stuck=0;p.area=p.area.filter(a=>a.z<p.c.z+.75||Math.abs(a.x-p.c.x)<.3&&a.z<p.c.z+1);}else{p.stuck+=dt;if(p.stuck>3)this.makeWay(p);if(p.stuck>1.4&&!s.aboard&&gap(this.me,p.c)<2.4){p.stuck=-3;this.say('no','Mind out, let them by with that.');}}}}
    this.formUp(dt,p,goal);return;
   }

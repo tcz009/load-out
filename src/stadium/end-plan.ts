@@ -37,7 +37,7 @@ export const stepOf=(p:Piece)=>STRIP.findIndex(s=>s.kind===p.kind&&s.row===p.row
 export const cellX=(bay:number,col:number)=>(bay?1:-1)*3.8+(col-1)*LONG;
 export const frontOf=(row:number)=>FRONT+row;
 /** Where the bottom middle of a piece is while it is still on the stand. */
-export const standSpot=(p:Piece)=>({x:cellX(p.bay,p.col),z:frontOf(p.row)+(p.kind==='frame'?0:.5),y:topOf(p.row)-(p.kind==='seats'?0:p.kind==='decks'?DECK:DECK+.147)});
+export const standSpot=(p:Piece)=>({x:cellX(p.bay,p.col),z:frontOf(p.row)+.5,y:topOf(p.row)-(p.kind==='seats'?0:p.kind==='decks'?DECK:DECK+.147)});
 /** The stillage: the approved seat stillage's own base and fork channels, cut to
  * two metres. Channels as measured on that model, 28 to 123 mm off the floor. */
 export const BASE=.158;
@@ -76,9 +76,10 @@ export const BAY={x:slotX(STILLAGES.length)} as const,PARK={x:12.6,z:-2.8} as co
 /** Whoever straps and signals at the lorry stands here, out of every machine's way. */
 export const LOADER:Pt={x:14.9,z:-13.6};
 /** Solid and never moves. The only list the scene draws it from. */
-export type Fixed=Solid&{art:'wall'|'bin'|'none'};
+export type Fixed=Solid&{art:'wall'|'bin'|'ped'|'none'};
 export const SITE:readonly Fixed[]=[
  {id:'the wall',art:'wall',x:0,z:9.5,hx:20,hz:.3,y1:1.2},
  {id:'the tunnel wall',art:'none',x:50,z:-17.2,hx:7,hz:.3,y1:5},{id:'the tunnel wall',art:'none',x:50,z:-30.8,hx:7,hz:.4,y1:5},
+ ...[-13.4,13.6].flatMap(x=>[6.4,4].map(z=>({id:'the barrier',art:'ped' as const,x,z,hx:.3,hz:1.16,y1:1.1}))),
  {id:'the bin',art:'bin',x:-9.6,z:6.6,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-9.6,z:5.6,hx:.36,hz:.4,y1:1.1},
 ];

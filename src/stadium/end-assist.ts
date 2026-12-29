@@ -1,9 +1,9 @@
 import {driveWay,type Berth} from '../plant/drive-plan';
-import {F25,axle,forward,line,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
+import {F25,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
 import {Drive,boxes,standing} from '../plant/traffic';
 import {pedestrianClear} from '../render/pedestrian-nav';
 import {SHAPE,EndJob,type JobInput} from './end-job';
-import {AHEAD,CARGO,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
+import {AHEAD,CARGO,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,REACH,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
 import {LORRY_FRONT,homeAt,ontoBed,shuttle,shuttleFrom,waits,type Place} from './end-routes';
 /** "Crew does it": the same stick, lever and button as the player, the same
  * lines and the same give and take as the other forklifts, and the one place
@@ -24,13 +24,21 @@ export function planDrive(j:EndJob,to:Berth,/** and off the ground the others ha
  const p=j.motion.pose,a=axle(p),held=j.held,m=j.motion.carrying,solids:Solid[]=[...SITE,...j.stand(),...j.lorry(),...j.s.stillages.filter(l=>l!==held&&l.at==='floor').map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw})),{id:'the loader',x:j.loader.x,z:j.loader.z,hx:.4,hz:.4},...alone?[]:j.machines.filter(k=>k.job!=='away'&&(!k.drive||k.drive.held>4)).flatMap(k=>boxes(standing(k.motion.pose,k.motion.carrying),SHAPE,.12).map(b=>({id:'parked',...b}))),...off?j.claims(j).flatMap(o=>o.filter((_,i)=>i<2||i%4===0||i===o.length-1).flatMap(q=>boxes(q,SHAPE,.16).map(b=>({id:'their way',...b})))):[]];
  return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries:off?3000:40000});
 }
+/** The shortest way to roll clear, straight or on a lock, without touching anything on the way: for when it has been left hard up against another machine. */
+export function roll(j:EndJob):AssistStep|null{
+ const p=j.motion.pose,from=axle(p),load=j.motion.carrying,solids=[...j.nearby(),...j.people().map(w=>({x:w.x,z:w.z,hx:.35,hz:.35,yaw:0}))].filter(o=>((o as Solid).y0??0)<2.2).map(o=>({x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0})),touches=(q:Pt,h:number,room:number)=>{const b=boxes({x:q.x,z:q.z,h,load},SHAPE,room);return solids.some(o=>b.some(k=>overlaps(k,o)));};
+ if(!touches(from,p.heading,.3))return null;let best:AssistStep|null=null,least=9;
+ for(const dir of [1,-1])for(const turn of [0,.3,-.3,.6,-.6,.9,-.9]){
+  let q:Pt={...from},h=p.heading;const path:Pt[]=[{...q}];for(let d=.1;d<4&&d<least;d+=.1){const f=forward(h);q={x:q.x+f.x*dir*.1,z:q.z+f.z*dir*.1};h-=dir*.1/F25.wheelbase*Math.tan(turn*F25.maxSteer);path.push(q);if(touches(q,h,0))break;if(d>.6&&!touches(q,h,.24)){least=d;best={kind:'drive',path,reverse:dir<0,speed:.7};break;}}
+ }return best;
+}
 /** Out of everybody's way: beside the stand, past the lorry, and the far end of the rows. */
 const ASIDE:readonly (readonly [number,number,number])[]=[[PARK.x,PARK.z,0],[6,-17.2,Math.PI/2],[30,-7,-Math.PI/2],[30,-12,0],[-14,-4,0],[-18,-10,0]];
 export type Out={input:JobInput;press:boolean;lost:boolean};
 export class EndAssist{
- private key='';private queue:(()=>AssistStep[]|null)[]=[];private wait=0;private tries=0;private jam=0;private last='';private going='';private bay=false;private gone=false;
+ private key='';private queue:(()=>AssistStep[]|null)[]=[];private wait=0;private tries=0;private jam=0;private last='';private going='';private bay=false;private gone=false;/** getting clear of a machine it touches, over ground already seen to be free */private rolling=false;
  /** Let go of the machine: the player has it. */
- drop(j:EndJob){j.plan=null;this.key='';this.queue=[];this.going='';this.gone=false;}
+ drop(j:EndJob){j.plan=null;this.key='';this.queue=[];this.going='';this.gone=this.rolling=false;}
  private straight(j:EndJob,d:number,speed=1):AssistStep{const a=axle(j.motion.pose),f=forward(j.motion.pose.heading);return {kind:'drive',path:line(a,{x:a.x+f.x*d,z:a.z+f.z*d},.2),reverse:d<0,speed};}
  /** Out from wherever the forks are, and down to travelling height. */
  private prelude(j:EndJob):AssistStep[]{
@@ -57,11 +65,11 @@ export class EndAssist{
   });
  }
  private build(j:EndJob,t:Task){
-  this.gone=false;j.plan=null;j.eyed=t.do==='fetch'||t.do==='out'?t.k:-1;const l=j.s.stillages[t.k],yaw=l?wrapAngle(2*l.yaw)/2:0,pick:AssistStep[]=[{kind:'pick'},{kind:'fork',top:TRAVEL}],put:AssistStep[]=[{kind:'drop'},{kind:'fork',top:LOW}];this.queue=[()=>this.prelude(j)];this.bay=false;
+  const out=j.motion.carrying?Math.max(0,j.motion.save().hold.z-REACH):0;this.gone=this.rolling=false;j.plan=null;j.eyed=t.do==='fetch'||t.do==='out'?t.k:-1;const l=j.s.stillages[t.k],yaw=l?wrapAngle(2*l.yaw)/2:0,pick:AssistStep[]=[{kind:'pick'},{kind:'fork',top:TRAVEL}],put:AssistStep[]=[{kind:'drop'},{kind:'fork',top:LOW}];this.queue=[()=>this.prelude(j)];this.bay=false;
   if(t.do==='fetch')this.reach(j,{x:l.x,z:l.z,yaw,end:'stand'},pick);
   if(t.do==='out')this.reach(j,{x:l.x,z:l.z,yaw,end:'row'},pick);
-  if(t.do==='row'||t.do==='spot'){const n=t.do==='row'?j.dock:j.freeSpot();if(n<0){this.queue=[];return;}this.reach(j,t.do==='row'?{x:slotX(n),z:ROW_Z,end:'row'}:{x:spotX(n),z:SPOT_Z,end:'stand'},put);}
-  if(t.do==='load'){const n=j.freeBed();if(n<0||!j.lorryHere){this.queue=[];return;}const b=bedSlot(n);this.reach(j,{x:b.x,z:b.z,end:'row'},ontoBed(b),{x:b.x,z:LORRY_FRONT});}
+  if(t.do==='row'||t.do==='spot'){const n=t.do==='row'?j.dock:j.freeSpot();if(n<0){this.queue=[];return;}const to:Place=t.do==='row'?{x:slotX(n),z:ROW_Z,end:'row'}:{x:spotX(n),z:SPOT_Z,end:'stand'};this.reach(j,to,put,homeAt(to,AHEAD+out));}
+  if(t.do==='load'){const n=j.freeBed();if(n<0||!j.lorryHere){this.queue=[];return;}const b=bedSlot(n);this.reach(j,{x:b.x,z:b.z,end:'row'},ontoBed(b,out),{x:b.x,z:LORRY_FRONT+out});}
  }
  private park(j:EndJob){this.bay=true;this.key='park';j.plan=null;this.queue=[()=>this.prelude(j)];this.reach(j,{x:PARK.x,z:PARK.z+AHEAD,end:'stand'},[]);}
  next(dt:number,j:EndJob):Out{
@@ -82,9 +90,10 @@ export class EndAssist{
  }
  private machine(dt:number,j:EndJob,out:Out):ForkInput{
   while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=new Drive('you',steps,j.motion.pose,j.motion.carrying,SHAPE,waits);}
-  const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),j.claims(j),j.room(a),j.openFor(null),j.queue(null));
+  const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),this.rolling?[]:j.claims(j),j.room(a),this.rolling?()=>true:j.openFor(null),this.rolling?[]:j.queue(null));
   // Each waiting for the other: this one gets right out of it, and starts again.
-  if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){for(const [x,z,h] of ASIDE){const way=planDrive(j,{x,z,h},true);if(way?.length){this.gone=true;j.plan=null;this.queue=[()=>way,()=>{this.wait=5;this.gone=false;return [];}];return STILL;}}this.gone=true;}
+  if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){const out=roll(j);if(out){this.gone=this.rolling=true;j.plan=null;this.queue=[()=>[out],()=>{this.rolling=false;this.wait=6;this.gone=false;return [];}];return STILL;}
+   for(const [x,z,h] of ASIDE){const way=planDrive(j,{x,z,h},true);if(way?.length){this.gone=true;j.plan=null;this.queue=[()=>way,()=>{this.wait=5;this.gone=false;return [];}];return STILL;}}this.gone=true;}
   // Held up a long time, or hard against something: look for another way, like anybody would.
   const now=[p.x,p.z,p.heading,p.fork].map(v=>v.toFixed(3)).join(),pushing=!d.held&&(Math.abs(i.throttle)>.08||!!i.lift);this.jam=now===this.last&&pushing?this.jam+dt:0;this.last=now;
   if(this.jam>1.5||d.held>(d.by==='person'?14:25)){this.jam=0;j.plan=null;const t=nextTask(j);if(this.key==='park')this.bay=false;else this.build(j,t);if(pushing)this.queue.unshift(()=>[this.straight(j,-1)]);return STILL;}
