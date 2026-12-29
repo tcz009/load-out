@@ -86,6 +86,9 @@ How the work is really done, from the owner, who does it for a living. Every job
 63. **The health and safety man pops in now and then.** (28 Dec 2026)
 64. **Not the same song all the time.** The music changes during a job. (28 Dec 2026)
 
+## Rubbish
+69. **The dustbin lorry waits.** It comes in once the public have gone and the roads are open, not during the show. (29 Dec 2026)
+
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
 48. **Cable can be pulled from either end.** Neither end is the wrong one, so the player picks. Power from a generator is different: that usually starts at the generator. (28 Dec 2026)
@@ -114,7 +117,7 @@ Guesses in the game until answered:
 - Chairs: how do the plastic clips come off, and are new rows set out after the floor is cleaned?
 - Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
-- Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
+- Dustbin lorry: whose crew hooks the bins on?
 - Riser: how many push it, who calls it, and how it breaks down.
 - Truss: is the chain already up when the crew start, and who holds the control?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?
