@@ -50,6 +50,11 @@ test('Pit Team clear: empty stillage goes backstage, plant parks and the gate sh
  const shift=await open(page,{...crewed,phase:'collect',placed:all,installed:all,bolts:0,handover:false});await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','inspect');await expect(shift).toHaveAttribute('data-public','false');
  await press(page,'inspect');await expect(shift).toHaveAttribute('data-phase','show',{timeout:30000});await expect(shift).toHaveAttribute('data-public','true');
 });
+test('Pit Team show: the crew let the show be called, then end it and start the strike themselves',async({page})=>{
+ const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true});await page.locator('[data-pt=crew-whole]:visible').click();await expect(shift).toHaveAttribute('data-turn','whole');
+ /* Maya gets to finish: the show is not ended before the thumbs up */await expect(shift).toHaveAttribute('data-ending','thumbs up',{timeout:60000});await expect(shift).toHaveAttribute('data-phase','show');
+ await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:60000});await expect(shift).toHaveAttribute('data-public','false');await expect(shift).toHaveAttribute('data-turn','whole');
+});
 test('Pit Team show: audience is gone and the gate open before plant brings the stillage back',async({page})=>{
  const shift=await open(page,{...crewed,phase:'show',placed:all,installed:all,bolts:0,handover:true});await expect(shift).toHaveAttribute('data-public','true');await idle(page);await expect(page.locator('.pt-drive')).toBeHidden();
  await press(page,'close');await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:40000});await expect(shift).toHaveAttribute('data-public','false');await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','strike');
