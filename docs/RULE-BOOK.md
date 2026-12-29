@@ -56,7 +56,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 32. **Afterwards:** crew stand down, the main controller takes over, then crew run on with small extinguishers for anything still alight. Wheel it all out, check every one is out, load the van, go home. (27 Dec 2026)
 65. **After stadium flames, half the units go left and half go right.** The left half have the longer walk, round through the tunnel. Everybody meets in the car park. (28 Dec 2026)
 66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
-68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods. The long truss rig stays on the bank. (29 Dec 2026)
+68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods, one light to each pod. The long truss rig stays on the bank. (29 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
@@ -122,4 +122,4 @@ Guesses in the game until answered:
 - Stadium changeover: on the side without a crane, what comes off first? Where does the crane put its blocks?
 - Site matting, not the stadium kind: when is it locked together, and with what?
 - Cable drums: which runs get the trolley and which get the stand?
-- Big wheel pods: how many light units in each pod, how many people roll one in, and does the wheel stop for each pod or creep round?
+- Big wheel pods: how many people roll one in, and does the wheel stop for each pod or creep round?
