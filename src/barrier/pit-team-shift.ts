@@ -149,7 +149,7 @@ export class PitTeamShift{
   for(const s of job.slots){const g=kit('pit-straight-1m');g.position.set(s.x,0,s.z);this.scene.add(g);this.panels.set(s.id,g);const pin=new T.Group();{const p=kit('truss-spigot-pin');p.scale.setScalar(2);p.position.set(-.5,PIN_Y,.03);p.rotation.y=Math.PI/2;pin.add(p);}pin.position.copy(g.position);this.scene.add(pin);this.pins.set(s.id,pin);}
   // Ratchet: shown only in the hand that is using it.
   addBox(this.tool,[.024,.024,.24],[0,0,.1],'#c3ccd1',{metal:.7,rough:.3});addBox(this.tool,[.05,.05,.05],[0,0,-.02],'#7c878d',{metal:.7,rough:.35});this.tool.visible=false;this.scene.add(this.tool);
-  for(const a of [...this.crew.actors,...this.driver.actors,...this.band.actors,...this.caller.actors])this.scene.add(a.root);
+  for(const a of [...this.crew.actors,...this.driver.actors,...this.band.actors])this.scene.add(a.root);
   // Maya calls the show. Without the model the plain figure does it.
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;this.caller.actors[0].root.visible=false;this.cast=new CrewCast(audio);this.skipper=new SkipEnding(this.root,()=>this.call?.skip());
   let meshes=0;this.scene.traverse(o=>{if(o instanceof T.Mesh)meshes++;});this.root.dataset.venueArt=String(meshes);
@@ -225,9 +225,9 @@ export class PitTeamShift{
  private say(text:string,seconds=3.2){this.note=text;this.noteTime=seconds;}
  private count(){return this.job.slots.length-this.state.placed.length;}
  /** Places everything exactly where the saved phase says it is. */
- /** Maya's model, fetched while there is still a show to come and never for the load-out after it. */
+ /** Maya's model, fetched while there is still a show to come. The load-out after it has neither the model nor the figure. */
  private sendForMaya(){
-  if(this.mayaAsked||this.state.handover&&this.state.phase!=='show')return;this.mayaAsked=true;
+  if(this.mayaAsked||this.state.handover&&this.state.phase!=='show')return;this.mayaAsked=true;this.scene.add(this.caller.actors[0].root);
   void loadCrewSkin('maya').then(m=>{if(!m||this.dead)return;this.cast.add('maya',this.caller.actors[0],m);void this.renderer.compileAsync(this.scene,this.camera);});
  }
  private enter(){
@@ -455,7 +455,7 @@ export class PitTeamShift{
  private *showtime():Script{
   this.publicOpen=true;this.audio.setMusicCue('timed');this.audio.setAmbience('venue.festival',{fade:1.2});const from=this.time;
   // The front rows come in, Maya walks up to the desk and gives the word, and the lights come up on it.
-  const call=this.call=new CrewTurnsUp(this.caller.actors[0],callerWay(),{floor:floorOf(this.audio,this.voice),line:crewLineAt('pit-team','show-called'),reducedMotion:this.reduced,skin:()=>this.cast.skin('maya')});
+  this.scene.add(this.caller.actors[0].root);const call=this.call=new CrewTurnsUp(this.caller.actors[0],callerWay(),{floor:floorOf(this.audio,this.voice),line:crewLineAt('pit-team','show-called'),reducedMotion:this.reduced,skin:()=>this.cast.skin('maya')});
   this.shot=()=>this.time-from<CALL_FROM?AUDIENCE_SIDE():this.called?this.orbit(V(1.4,1.35,-2.4),9.2):this.callShot();
   this.audience.enter();yield* this.all(this.wait(CROWD_IN),this.lightsUp(),this.bandWalk(true));void this.audio.playYard('venue.nye_crowd_cheer',{volume:.75});
  }
@@ -635,9 +635,9 @@ export class PitTeamShift{
   this.stillageArt.position.set(s.x,s.y,s.z);this.stillageArt.rotation.set(-(s.pitch??0),s.yaw,0,'YXZ');this.stillageArt.visible=this.state.phase!=='complete';this.rigid.root.visible=this.truckHere;if(!this.truckHere)this.driver.actors[0].root.visible=false;
   this.gates.forEach((g,i)=>{g.rotation.y=(i?1:-1)*this.gateOpen*Math.PI/2;});
   const show=this.publicOpen,e=this.evening;this.sun.intensity=lerp(2.5,.5,e);this.hemi.intensity=lerp(2,.75,e);this.beams.forEach((b,i)=>{b.visible=e>.05;b.rotation.set(.32+.18*Math.sin(this.time*.9+i),0,.3*Math.sin(this.time*.7+i*1.4));(b.material as T.Material).opacity=.5*e;});this.spots.forEach(l=>l.intensity=60*e);
-  if(!show){this.audience.clear();if(this.call){this.call.dispose();this.call=null;this.caller.actors[0].root.visible=false;}}else this.audience.update(total,this.time);this.jam=clamp(this.jam+(this.playing?1:-1)*total*1.6,0,1);
+  if(!show){this.audience.clear();if(this.call){this.call.dispose();this.call=null;this.caller.actors[0].root.removeFromParent();this.root.dataset.ending='';}}else this.audience.update(total,this.time);this.jam=clamp(this.jam+(this.playing?1:-1)*total*1.6,0,1);
   if(!show)for(const a of this.band.actors)a.root.visible=false;else if(this.playing)this.band.actors.forEach((a,i)=>{const n=1-i,j=this.jam;a.root.rotation.y=j*((n?-.2:.2)+.12*Math.sin(this.time*1.3+n));a.pose(this.time*4+n,false,j*(.12+.12*Math.sin(this.time*5+n)),.75*j,1.12+.08*Math.sin(this.time*5));});
-  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');if(this.call)this.cast.update(total,this.camera,this.renderer.domElement.height);this.skipper.shown=!!this.call&&!this.called;this.root.dataset.ending=this.call?.stage??'';
+  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');if(this.call)this.cast.update(total,this.camera,this.renderer.domElement.height);this.skipper.shown=!!this.call&&!this.called;if(this.call)this.root.dataset.ending=this.call.stage;
   const [text,at]=this.guide();this.marker.visible=!!at&&this.viewMode!=='cab';if(at)this.marker.position.copy(at).add(V(0,.45+.09*Math.sin(this.time*3.4),0));
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
