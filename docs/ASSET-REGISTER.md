@@ -8409,8 +8409,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
 - **Location / filename:** `public/assets/models/crew/dj-e23a0d85.glb` (registry path `assets/models/crew/dj-e23a0d85.glb`; served from the public root, 1.33 MB)
-- **Purpose:** The DJ with bones and a talking face.
-- **Screens:** `living-festival`
+- **Purpose:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Screens:** `working-site`
 - **Format / max size:** GLB · max 1.43 MB · shipped 1.33 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.

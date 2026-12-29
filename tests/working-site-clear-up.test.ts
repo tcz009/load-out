@@ -17,6 +17,7 @@ vi.mock('../src/render/fleet-glb',async load=>{const real=await load<typeof impo
 vi.mock('../src/truss/kit-models',async load=>{const urls={...(await import('../src/truss/kit-bench')).KIT_MODEL_URLS,...(await import('../src/festival/festival-kit')).FESTIVAL_MODEL_URLS} as Record<string,string>;const made=new Map<string,T.Group>();return {...await load<object>(),loadKitModels:async()=>{},kitModel:(id:string)=>{let g=made.get(id);if(!g)made.set(id,g=footed(tree('public/'+urls[id].replace(/^.*?(assets\/)/,'$1').replace(/\?.*/,''))));return g;}};});
 vi.mock('../src/fx/show-fx',()=>({ShowFx:class{group=new T.Group();lightPeople(){}setQuality(){}update(){}dispose(){}}}));
 vi.mock('../src/venues/creative-career',async load=>({...await load<object>(),markCrew(){}}));
+vi.mock('../src/render/crew-skin',async load=>({...await load<object>(),loadCrewSkin:async()=>null}));
 vi.mock('../src/game/crew-chat',()=>({CrewChat:class{at(){}destroy(){}}}));
 /** Names, places and floor boxes of every part in a shipped model. */
 function tree(file:string){
@@ -36,7 +37,7 @@ class FakeEl{
 }
 const saved=new Map<string,string>();
 beforeAll(()=>{Object.assign(globalThis,{matchMedia:()=>({matches:false}),document:{createElement:(t:string)=>new FakeEl(t),addEventListener(){},hidden:false,body:new FakeEl('body'),activeElement:null},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},devicePixelRatio:1,localStorage:{getItem:(k:string)=>saved.get(k)??null,setItem:(k:string,v:string)=>{saved.set(k,v);},removeItem:(k:string)=>{saved.delete(k);}}});});
-const audio={isUnlocked:false,getMusicCue:()=>'',setMusicCue(){},stopMusic(){},stopVoice(){},getVoiceState:()=>({busy:false}),requestVoice:()=>null,preloadYard:async()=>{},playYard:async()=>true,play(){}};
+const audio={isUnlocked:false,getMusicCue:()=>'',setMusicCue(){},stopMusic(){},stopVoice(){},getVoiceState:()=>({busy:false}),requestVoice:()=>null,getCrewPlaybackState:()=>null,preloadYard:async()=>{},playYard:async()=>true,play(){}};
 type Inside={root:FakeEl;state:WorkingState;update(a:number,b?:number):void;destroy():void;requestEgress():void;startDrive():void;target():unknown;auto:boolean;pace:number;drive:unknown;speed:number;helperSpeed:number;egress:{elapsed:number;clearAt?:number}|null;pedestrianSolids():PedestrianSolid[];stagePeds:{crew:{root:T.Group}[];standing(s:WorkingState):number[]}};
 /** A site with the show running, every guest in and both machines parked. */
 function showRunning(){const s=initialSite();s.phase='show';s.handover=true;s.cableProgress=1;s.fitted=SITE_SLOTS.map(p=>p.id);s.loads=SITE_LOADS.map(()=>'yard');s.yardOrder=SITE_LOADS.map((_,i)=>i);s.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);s.position={...SHOW_PRIMARY_PARK.center};s.heading=SHOW_PRIMARY_PARK.heading;s.helper.position={...SHOW_HELPER_PARK.center};s.helper.heading=SHOW_HELPER_PARK.heading;s.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);s.stagePedStack='site';return s;}

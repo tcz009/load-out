@@ -17192,9 +17192,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       "priority": "P1",
       "maxBytes": 1500000,
       "screens": [
-        "living-festival"
+        "working-site"
       ],
-      "purpose": "The DJ with bones and a talking face.",
+      "purpose": "The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.",
       "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
       "version": "1.0.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
