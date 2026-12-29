@@ -87,7 +87,7 @@ export class WheelieShift{
  /** Out of its pod and well back, on its way home. */
  private clearOf(id:number){return this.held.has(id)&&this.kit[id].position.z<edgeZ(this.kit[id].position.x)-1.4;}
  private *goRound(to:number):Script{const from=this.turn,far=to-from;yield* tween(.55,u=>{this.doors=1-u;});this.emit('wheel');yield* tween(CHOICES.stop*Math.sqrt(far/LANES)-1.1,u=>{this.turn=lerp(from,to,u);});this.turn=to;this.emit('stopped');yield* tween(.55,u=>{this.doors=u;});}
- /** Bring the wheel round for the last four after midnight, then start the strike. */
+ /** Trucks leave when they are empty and come back when there is something to put on them. */
  private wagonsMove(){
   const s=this.state,v=variantOf(s);
   TRUCKS.forEach(t=>{const w=this.wagons[t];if(this.wagonJobs.has(t))return;const ids=truckIds(t,v);

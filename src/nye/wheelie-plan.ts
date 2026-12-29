@@ -9,7 +9,9 @@ import {POD_COUNT,TRUCK_COUNT,count,truckIds,truckOf,truckOrder,variantOf,type N
 
 /** GUESSES, waiting for an answer. Kept here so each is one change.
  * `wheel`: it stops with four pods at the platform, and goes on when all four are
- * done and everybody is out. `stop` is how long it takes to bring the next four round. */
+ * done and everybody is out. `stop` is how long it takes to bring the next four round,
+ * and can be changed here. `pushers` and `wheel` write down which answer is built: two
+ * to a light, or a wheel that creeps round, would still have to be made. */
 export const CHOICES={pushers:1,wheel:'stops',stop:4.4} as const;
 
 /** The early crew have this many trucks off before you start, so the first shift is
