@@ -12,7 +12,8 @@ import {PedestrianActors} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {compactPlantProp,loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {NativeRigid} from '../plant/native-rigid';
-import {DRIVE_PAD,DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
+import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {F25,ForkliftAssist,ForkliftMotion,CHANNEL,STILLAGE,at,axle,missedChannels,type ForkInput,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {CROWD_IN,CROWD_OUT,PitAudience} from './pit-audience';
@@ -95,6 +96,8 @@ export const tailWords=(leg:Leg,part:string,m:ForkliftMotion,s:StillagePose)=>{
  return 'That is the tail lift. Reverse clear of it.';
 };
 const LEVEL=.72,PIN_Y=.62;
+/** Half as wide as somebody stands, on top of half of whoever is passing. */
+const MATE=.2;
 /** How near its mark a walk has to end: the route finder may stand someone just
  * outside a solid, never on the far side of it. */
 const AT_MARK=.3;
@@ -120,7 +123,7 @@ export class PitTeamShift{
  private crew=makeMojoCrew();private driver=makeMojoCrew('steward',1);private band=makeMojoCrew('performer',2);private people=new PedestrianActors();private audience=new PitAudience();private caller=makeMojoCrew('crew',1);private cast:CrewCast;private call:CrewTurnsUp|null=null;private mayaAsked=false;private readonly reduced:boolean;private readonly skipper:SkipEnding;
  private gates:T.Group[]=[];private gateOpen=1;private beams:T.Mesh[]=[];private spots:T.SpotLight[]=[];private marker=new T.Group();private evening=0;private dt=0;private gait=new CrewWalk();private handsFull=false;private tool=new T.Group();private truckMoving=false;private byKey=false;private soundOpen=false;private heardPickup=false;
  private leg:Leg|null=null;private truckHere=false;private truckReady=false;private truckScripted=false;private driving=false;private released=false;
- private scripts:Script[]=[];private busy=false;private assist:ForkliftAssist|null=null;private assistPart='';private assistOn=false;
+ private scripts:Script[]=[];private busy=false;private assist:ForkliftAssist|null=null;private assistPart='';private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
  private viewMode:ForkView='chase';private carryView=0;private get look(){return this.controls.look;}private eye=V(-3,5,12);private target=V(-9,1,-3);private cut=true;private shot:(()=>{eye:T.Vector3;target:T.Vector3;fov:number})|null=null;
  private controls!:DriveControls;private input:ForkInput={throttle:0,steer:0,lift:0};
  private note='';private noteTime=0;private time=0;private publish=0;private prompt='';private truckIdle:ReturnType<AudioEngine['startYardLoop']>|null=null;private truckPull:ReturnType<AudioEngine['startYardLoop']>|null=null;
@@ -129,8 +132,8 @@ export class PitTeamShift{
   this.root=document.createElement('section');this.root.className='bc-shift pit-team';Object.assign(this.root.dataset,{logistics:job.id,venue:venue.id,venueScale:String(venue.scale),venueProfile:venue.profile,venueArt:'0',truckArt:'glb',machineArt:'glb'});
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to shifts">‹ Shifts</button><div><small>'+venue.name+'</small><h2>'+job.title.replace(/^(.*· )/,'<span>$1</span>')+'</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
-   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'
-   +DRIVE_PAD
+   +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'
+   +crewPad()
    +'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D loading yard and pit');this.view.append(this.renderer.domElement);this.quality=new JobQuality('pit-team',this.renderer,this.scene,1.5,()=>this.resize());
@@ -233,7 +236,7 @@ export class PitTeamShift{
  }
  private enter(){
   this.sendForMaya();
-  const s=this.state,p=s.phase;this.leg=LEG_FOR_PHASE[p]??null;this.closing=false;this.released=false;this.assist=null;this.assistOn=false;this.controls.resetLook();this.shot=null;
+  const s=this.state,p=s.phase;this.leg=LEG_FOR_PHASE[p]??null;this.closing=false;this.released=false;this.assist=null;this.controls.resetLook();this.shot=null;
   this.voice.enter(p,JIM[p]??null);
   const first=this.time===0;let back=false;if(!first)clearPlace(this.job.id);
   if(first){
@@ -363,12 +366,14 @@ export class PitTeamShift{
   if(this.stillage.y<.5)out.push({id:'stillage',x:this.stillage.x,z:this.stillage.z,halfX:STILLAGE.hx,halfZ:STILLAGE.hz,yaw:this.stillage.yaw});
   const f=this.motion.pose;out.push({id:'forklift',x:f.x+Math.sin(f.heading)*.75,z:f.z+Math.cos(f.heading)*.75,halfX:.72,halfZ:1.92,yaw:f.heading});return out;
  }
+ /** Whoever else is working here is as solid as a fence: the way goes round them. */
+ private others(i:number):PedestrianSolid[]{return this.crew.actors.flatMap((o,k)=>k===i?[]:[{id:'mate-'+k,x:o.root.position.x,z:o.root.position.z,halfX:MATE,halfZ:MATE}]);}
  private *crewTo(goals:(T.Vector3|null)[],face:number[]):Script{
   // Nobody ever walks through anything. With no way through they stand, keep
   // looking for one and say so; a walk only ends where it was meant to.
   let stuck=0;
   while(true){const dt=yield;let done=true,moved=false;const solids=this.solids();
-   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,solids,dt*1.55)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
+   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,[...solids,...this.others(i)],dt*1.55)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
     else{done=false;const m=a.root.position.clone().sub(b);if(m.x*m.x+m.z*m.z>1e-7){moved=true;a.root.rotation.y=spin(a.root.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*9));}const full=this.handsFull&&i===1;this.walk(a,0,full?1:0,.9);}
     a.root.position.y=this.ground(a.root.position.x,a.root.position.z);if(done&&this.handsFull&&i===1)a.pose(0,false,0,1,.9);
    });if(done)return;
@@ -477,7 +482,7 @@ export class PitTeamShift{
  // ---- Show -----------------------------------------------------------------
  private publicOpen=false;private playing=false;private jam=0;private tinMoving=false;private closing=false;
  private *showtime():Script{
-  this.publicOpen=true;this.audio.setMusicCue('timed');this.audio.setAmbience('venue.festival',{fade:1.2});const from=this.time;
+  this.publicOpen=true;this.audio.setMusicCue('doors');this.audio.setAmbience('venue.festival',{fade:1.2});const from=this.time;
   // The front rows come in, Maya walks up to the desk and gives the word, and the lights come up on it.
   this.scene.add(this.caller.actors[0].root);const call=this.call=new CrewTurnsUp(this.caller.actors[0],callerWay(),{floor:floorOf(this.audio,this.voice),line:crewLineAt('pit-team','show-called'),reducedMotion:this.reduced,skin:()=>this.cast.skin('maya')});
   this.shot=()=>this.time-from<CALL_FROM?AUDIENCE_SIDE():this.called?this.orbit(V(1.4,1.35,-2.4),9.2):this.callShot();
@@ -501,7 +506,8 @@ export class PitTeamShift{
  }
  private *bandOne(a:Actor,i:number,on:boolean,deck:(x:number)=>number):Script{
   const spot=BAND_SPOTS[1-i],way=[...WINGS,[-1.2,-5.2],[spot[0]-.3,-5.0],spot] as readonly (readonly [number,number])[],path=on?way:[...way].reverse(),r=a.root;this.playing=false;
-  r.visible=!on;yield* this.wait(i*1.3);r.position.set(path[0][0],deck(path[0][0]),path[0][1]);r.visible=true;
+  // Whoever stands nearer the wing goes off first, so nobody passes on the steps.
+  r.visible=!on;yield* this.wait((on?i:1-i)*1.3);r.position.set(path[0][0],deck(path[0][0]),path[0][1]);r.visible=true;
   for(const [x,z] of path.slice(1))while(true){const dt=yield,dx=x-r.position.x,dz=z-r.position.z,l=Math.hypot(dx,dz),d=dt*1.45;if(l<=d){r.position.set(x,deck(x),z);break;}
    r.position.x+=dx/l*d;r.position.z+=dz/l*d;r.position.y+=clamp(deck(r.position.x)-r.position.y,-dt*1.5,dt*1.5);r.rotation.y=spin(r.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*8));this.walk(a);}
   if(!on){r.visible=false;return;}yield* this.tween(.5,u=>{r.rotation.y=spin(r.rotation.y,0,u);a.pose(0,false,0,0);});
@@ -513,8 +519,12 @@ export class PitTeamShift{
   if(k==='sound'){this.soundOpen=!this.soundOpen;this.hud();return;}
   if(k==='creep'){this.controls.creep=!this.controls.creep;this.hud();return;}
   if(k==='horn'){this.fork.horn();return;}
-  if(k==='assist'){if(!this.assistOn&&this.part()==='fetch'&&!assistReaches(this.leg!,this.stillage)){this.say('Assist cannot reach the dolly where it stands. Pick it up by hand.',5);return;}this.assistOn=!this.assistOn;this.assist=null;if(this.assistOn)this.motion.release();this.hud();return;}
-  if(k==='reset'){clearPlace(this.job.id);this.scripts=[];this.busy=false;this.state=newLogisticsState(this.job);writeLogistics(this.job,this.state);this.motion=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);this.time=0;this.reactions.reset();this.voice.reset();this.enter();return;}
+  const was=this.assistOn,asked=this.turn.press(k);
+  if(asked!==null){
+   if(!was&&this.assistOn&&this.driving&&this.part()==='fetch'&&!assistReaches(this.leg!,this.stillage)){this.turn.off();this.say('The crew cannot reach the dolly where it stands. Pick it up by hand.',5);}
+   else if(asked){this.assist=null;this.controls.clear();if(this.assistOn&&this.driving)this.motion.release();}this.hud();return;
+  }
+  if(k==='reset'){this.turn.off();clearPlace(this.job.id);this.scripts=[];this.busy=false;this.state=newLogisticsState(this.job);writeLogistics(this.job,this.state);this.motion=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);this.time=0;this.reactions.reset();this.voice.reset();this.enter();return;}
   if(this.busy)return;this.busy=true;this.audio.play('click');const slot=this.job.slots.find(s=>s.id===v);
   if(k==='pair')this.run(this.busyRun(this.pairUp()));
   if(k==='fit'&&slot)this.run(this.busyRun(this.fit(slot)));
@@ -538,7 +548,16 @@ export class PitTeamShift{
  }
  // ---- Input ----------------------------------------------------------------
  /** Touching any control hands the machine straight back to the player. */
- private manual(){if(this.assistOn){this.assistOn=false;this.assist=null;this.say('You have the forklift.');this.hud();}}
+ private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.say('You have the forklift.');this.hud();}}
+ /** What the crew are on: part of a drive, a section carried, a section bolted. One of them is one "next move". */
+ private get move(){const s=this.state;return [s.phase,this.driving?this.part():'',s.active,s.placed.length,s.installed.length].join();}
+ /** While the crew have the job they start the next piece of it themselves. */
+ private crewWork(){
+  if(!this.turn.on||this.busy||this.shot)return;if(this.turn.over(this.move)){this.assist=null;this.hud();return;}if(this.driving)return;
+  const s=this.state;if(s.phase==='complete'){this.turn.off();this.hud();return;}
+  if(s.phase==='build')s.active?this.press('bolt',''):this.press('fit',this.job.slots.find(t=>!s.placed.includes(t.id))?.id??'');
+  else if(s.phase==='pair'||s.phase==='inspect'||s.phase==='strike')this.press(s.phase,'');else if(s.phase==='show')this.press('close','');
+ }
  // ---- Driving --------------------------------------------------------------
  private obstacles():Solid[]{
   const out:Solid[]=[...SITE_SOLIDS,...gateSolid(this.gateOpen>.5)];if(this.truckHere){out.push(...truckSolids(this.rigid.z));if(!this.truckReady&&(this.leg==='unload'||this.leg==='load'))out.push(tailZone(this.rigid.z));}
@@ -559,7 +578,7 @@ export class PitTeamShift{
   const wasSpeed=Math.abs(this.motion.pose.speed),wasAssisted=this.assistOn;this.motion.bump=null;
   const r=this.motion.step(this.input,dt,this.obstacles(),needsTruck&&this.truckHere&&this.truckReady?[truckSupport(this.rigid.z)]:[],box);if(r.stillage)this.stillage=r.stillage;
   if(r.issue)this.say(setDownWords(r.issue,this.stillage));
-  if(r.event==='bump'&&this.assistOn){this.assistOn=false;this.assist=null;this.hud();}
+  /* Somebody walked into the way: stop, and carry on when they are clear. Anything else is for the player to sort out. */if(r.event==='bump'&&this.assistOn){this.assist=null;if(this.motion.bump!=='person'){this.turn.off();this.hud();}}
   if(r.event==='pickup'){this.noteTime=0;void this.audio.playYard('machine.forks_in',{volume:.95});if(!this.heardPickup){this.heardPickup=true;this.voice.enter('pickup-'+leg,'forklift.pickup');}this.hud();}
   if(r.event==='drop'){void this.audio.playYard('machine.forks_out',{volume:.8});void this.audio.playYard(this.stillage.y>1?'kit.steeldeck_2':'kit.pallet_1',{volume:.9});if(!delivered(leg,this.stillage,false))this.say(LEG_DROP[leg]==='truck'?'Set it down on the tail lift, in line with the deck.':Math.hypot(this.stillage.x-(leg==='collect'?STORE:LAYDOWN).x,this.stillage.z-(leg==='collect'?STORE:LAYDOWN).z)<.75?'Right bay, wrong way round. Pick it up and drive in from the service road side.':'Bring it fully into the marked bay.',6);else {this.say('Down and delivered. Back the forks out.',4);this.reactions.recovered(this.time,events=>this.voice.react(events));}this.hud();}
   // Said on contact, and again for as long as the player keeps pushing.
@@ -613,7 +632,7 @@ export class PitTeamShift{
   const s=this.state,q=(k:string)=>this.root.querySelector<HTMLElement>(k)!,B=(k:string,t:string,v='',main=false)=>'<button type="button" data-pt="'+k+'" data-value="'+v+'"'+(main?' class="main"':'')+(this.busy?' disabled':'')+'>'+t+'</button>';
   this.root.dataset.phase=s.phase;this.root.dataset.busy=String(this.busy);this.root.dataset.driving=String(this.driving);this.root.dataset.installed=String(s.installed.length);this.root.dataset.placed=String(s.placed.length);
   q('.pt-sound').hidden=!this.soundOpen;this.root.dataset.sound=this.soundOpen?'open':'';placeSoundPanel(this.root);q('[data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));q('.pt-drive').hidden=!this.driving;setHtml(q('[data-pt=view]'),this.driving?'<span>VIEW · </span>'+{chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'}[this.viewMode]:'<span>RESET </span>VIEW');
-  q('[data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));q('[data-pt=assist]').setAttribute('aria-pressed',String(this.assistOn));
+  q('[data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.root.dataset.assist=String(this.assistOn);this.root.dataset.crew=String(s.phase!=='complete');this.turn.draw(this.root,this.busy);
   this.stockLine();
   let html='';if(!this.driving){
    if(s.phase==='pair')html=B('pair','Call both crew','',true);
@@ -648,13 +667,13 @@ export class PitTeamShift{
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;if(this.raise){this.raise=0;this.camera.clearViewOffset();}this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private step(dt:number){
   this.dt=dt;this.time+=dt;const live=this.scripts;this.scripts=[];const keep=live.filter(g=>!g.next(dt).done);this.scripts=[...keep,...this.scripts];
-  if(this.driving){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}else this.input={throttle:0,steer:0,lift:0};
+  this.crewWork();if(this.driving){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}else this.input={throttle:0,steer:0,lift:0};
   this.noteTime=Math.max(0,this.noteTime-dt);
  }
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;
   // Real time on slow frames too: physics takes several small steps, never slow motion.
-  let left=clamp(raw,0,.3);const total=left;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
+  const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
   const p=this.motion.pose,s=this.stillage;this.fork.sync(p,total,undefined,this.driving&&!this.shot?this.input:{throttle:0,steer:0,lift:0});this.fork.sound(total,p,this.input);
   this.stillageArt.position.set(s.x,s.y,s.z);this.stillageArt.rotation.set(-(s.pitch??0),s.yaw,0,'YXZ');this.stillageArt.visible=this.state.phase!=='complete';this.rigid.root.visible=this.truckHere;if(!this.truckHere)this.driver.actors[0].root.visible=false;
   this.gates.forEach((g,i)=>{g.rotation.y=(i?1:-1)*this.gateOpen*Math.PI/2;});

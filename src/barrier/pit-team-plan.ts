@@ -1,6 +1,6 @@
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
 import {DRESSING_SOLIDS} from './pit-dressing-solids';
-import {F25,STILLAGE,route,type AssistStep,type Pt,type Solid,type StillagePose,type Support} from '../plant/forklift-motion';
+import {F25,TRAVEL,STILLAGE,route,type AssistStep,type OnTheMove,type Pt,type Solid,type StillagePose,type Support} from '../plant/forklift-motion';
 /** Site layout for Stage Barriers · The Pit Team. Metres, fictional game site. */
 export const TRUCK={x:-11,z:-9,/** native BX18, tail towards +Z */deck:1.18,half:1.24,tail:8.07,sill:6.72,nose:2.32} as const;
 export const TAIL_EDGE=TRUCK.z+TRUCK.tail;
@@ -79,18 +79,18 @@ export function assistPlan(leg:Leg,part:'fetch'|'deliver'|'park',s:StillagePose,
  // The driver always presents the load on the lift, so aim there, not at
  // wherever it still is inside the body when the machine sets off.
  if(leg==='unload'&&part==='fetch'&&s.y>1&&Math.abs(s.z-ON_LIFT.z)>.6)s=ON_LIFT;
- const drive=(pts:Pt[],reverse=false,speed?:number):AssistStep=>({kind:'drive',path:route(pts),reverse,...speed?{speed}:{}});
+ const drive=(pts:Pt[],reverse=false,speed?:number,forks?:OnTheMove):AssistStep=>({kind:'drive',path:route(pts),reverse,...speed?{speed}:{},...forks?{forks}:{}}),up:OnTheMove={top:TRAVEL.empty},off:OnTheMove={...up,from:1.6},home0:OnTheMove={...up,end:F25.restTop,by:2.2};
  const F=(x:number,z:number):Pt=>({x,z}),fork=(top:number):AssistStep=>({kind:'fork',top});
- const pick=STILLAGE.hz+F25.face+.012-F25.frontAxle,low=STILLAGE.slab-.02,high=TRUCK.deck+STILLAGE.slab-.012,over=TRUCK.deck+STILLAGE.slab+.1,carry=STILLAGE.slab+.16; // axle to stillage centre with forks home
+ const pick=STILLAGE.hz+F25.face+.012-F25.frontAxle,low=STILLAGE.slab-.02,high=TRUCK.deck+STILLAGE.slab-.012,over=TRUCK.deck+STILLAGE.slab+.1,carry=STILLAGE.slab+TRAVEL.load; // axle to stillage centre with forks home
  // Backstage bay to heading south along the service road.
- const south=(end:number)=>[drive([from,F(-6.4,PARK.z),F(-6.4,-11.9)],true),drive([F(-6.4,-11.9),F(-6.6,-6),F(-7.6,1),F(-8.3,4),F(-8.3,end)])];
+ const south=(end:number)=>[drive([from,F(-6.4,PARK.z),F(-6.4,-11.9)],true,undefined,up),drive([F(-6.4,-11.9),F(-6.6,-6),F(-7.6,1),F(-8.3,4),F(-8.3,end)],false,undefined,up)];
  // A dolly stands however it was set down, so come in along its own channels:
  // `line` is that line at a given x, `home` the axle with the forks right in.
  const ux=Math.sin(s.yaw),uz=Math.cos(s.yaw),line=(x:number):Pt=>F(x,s.z+(x-s.x)*uz/ux),home=F(s.x-ux*pick,s.z-uz*pick),runIn=F(s.x-ux*(pick+3.4),s.z-uz*(pick+3.4));
- const east=():AssistStep[]=>[drive([F(-8.3,8.3),line(-8.3),line(-11.8)],true),fork(low),drive([line(-11.8),home],false,.8)];
+ const east=():AssistStep[]=>[drive([F(-8.3,8.3),line(-8.3),line(-11.8)],true,undefined,up),fork(low),drive([line(-11.8),home],false,.8)];
  if(part==='fetch'){
-  if(leg==='unload')return [drive([from,F(-6.4,PARK.z),F(-6.4,-11.9)],true),drive([F(-6.4,-11.9),F(-6.6,-6),F(-6.6,2),F(-4.8,7.2),F(-4.8,11.4),F(-11,11.4),F(-11,5.8)]),fork(high),drive([F(-11,5.8),F(s.x,s.z+pick)],false,.8),{kind:'pick'},fork(over)];
-  if(leg==='bring')return [drive([from,F(-3,PARK.z),F(-9,STORE.z),F(-11,STORE.z)],true),fork(low),drive([F(-11,STORE.z),runIn,home],false,.9),{kind:'pick'},fork(carry)];
+  if(leg==='unload')return [drive([from,F(-6.4,PARK.z),F(-6.4,-11.9)],true,undefined,up),drive([F(-6.4,-11.9),F(-6.6,-6),F(-6.6,2),F(-4.8,7.2),F(-4.8,11.4),F(-11,11.4),F(-11,5.8)],false,undefined,up),fork(high),drive([F(-11,5.8),F(s.x,s.z+pick)],false,.8),{kind:'pick'},fork(over)];
+  if(leg==='bring')return [drive([from,F(-3,PARK.z),F(-9,STORE.z),F(-11,STORE.z)],true,undefined,up),fork(low),drive([F(-11,STORE.z),runIn,home],false,.9),{kind:'pick'},fork(carry)];
   return [...south(8.3),...east(),{kind:'pick'},fork(carry)];
  }
  // Raise it clear before moving off: a load never travels skimming the floor.
@@ -100,9 +100,9 @@ export function assistPlan(leg:Leg,part:'fetch'|'deliver'|'park',s:StillagePose,
   if(leg==='bring')return [fork(carry),drive([from,F(-10.8,STORE.z)],true),drive([F(-10.8,STORE.z),F(-6.8,STORE.z),F(-6.9,-6),F(-7.6,1),F(-8.3,4),F(-8.3,8.3)]),drive([F(-8.3,8.3),F(-8.3,LAYDOWN.z),F(-12.4,LAYDOWN.z)],true),drive([F(-12.4,LAYDOWN.z),F(LAYDOWN.x-pick,LAYDOWN.z)]),{kind:'drop'}];
   return [fork(carry),drive([from,F(-11,from.z),F(-11,10)],true),fork(over),drive([F(-11,10),F(TRUCK.x,ON_LIFT.z+pick)],false,.8),{kind:'drop'}];
  }
- if(leg==='collect')return [drive([from,F(-10.8,STORE.z)],true),fork(.18),drive([F(-10.8,STORE.z),F(-9,STORE.z),F(-3.2,PARK.z),F(PARK.x+.78,PARK.z)])];
+ if(leg==='collect')return [drive([from,F(-10.8,STORE.z)],true,undefined,off),drive([F(-10.8,STORE.z),F(-9,STORE.z),F(-3.2,PARK.z),F(PARK.x+.78,PARK.z)],false,undefined,home0),fork(F25.restTop)];
  if(leg==='load')return [drive([from,F(-11,7)],true),fork(.18)];
- return [drive([from,F(-12.2,from.z)],true),fork(.18),drive([F(-12.2,from.z),F(-7.6,from.z),F(-7.6,PARK.z),F(PARK.x+.78,PARK.z)])];
+ return [drive([from,F(-12.2,from.z)],true,undefined,off),drive([F(-12.2,from.z),F(-7.6,from.z),F(-7.6,PARK.z),F(PARK.x+.78,PARK.z)],false,undefined,home0),fork(F25.restTop)];
 }
 /** Folded sections lie flat, one on another, exactly as in the main Mojo job. */
 export const stackY=(i:number)=>PIT_DOLLY_VISUAL.deckY+i*PIT_DOLLY_VISUAL.stackStep;

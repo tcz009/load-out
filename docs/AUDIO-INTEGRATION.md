@@ -47,6 +47,9 @@ Every manifest event is accounted for in [`src/ui/cue-audit.ts`](../src/ui/cue-a
 | Home, menus, showroom, Truss hub/studio, Forklift garage/hub | `menu` | Tea Break Shuffle | 134 UK garage |
 | Standard loading challenges | `loading` | Castor Groove | 112 funky breaks |
 | Timed challenges | `timed` | Last Wagon Out | 174 drum & bass |
+| Gates open and the show on (Pit Barriers) | `doors` | Doors, Horn, Lovely | 116 funk |
+
+A build stays in one feel: `loading` runs only the three tunes at 112 to 116 beats a minute, and `doors` blends in over 2.5 s.
 
 - **Running order:** each cue opens on its own track. Once a tune has had about 100 s (always whole passes) the next one fades in over 2.5 s: `MUSIC_RUNNING_ORDER` in `src/game/audio-music.ts`. It brings back `Doors, Horn, Lovely` and `Saturday Morning Swagger`, lifted to the pack's level. A tune that will not load leaves the current one playing and is tried again no sooner than 30 s later. Listening check with the owner still to do.
 - Primary = supplied AAC, manifest `loopEnd` trim (57.313 / 68.571 / 44.138 s), one logical player with ~0.48 s source crossfade; fallback pack → old Suno (loading mix/theme) → procedural synth. Decode is lazy and token-guarded; `saturday-morning-swagger` plays only as a later tune, never first.
