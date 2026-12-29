@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 432 assets (40 planned slots + 392 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 433 assets (40 planned slots + 393 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 432 assets (40 planned slots + 392 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 91 | 11 | 80 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 92 | 11 | 81 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 332 | 0 | 43 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 333 | 0 | 44 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*91 assets · 11 planned slots · 80 optional upgrades of shipped assets.*
+*92 assets · 11 planned slots · 81 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -863,6 +863,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
 - **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rosa` — Rosa from the food van
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-75fc2bb2.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/rosa-75fc2bb2.glb` or add the new file at the path in the register
+- **Why:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
+- **Art brief:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.maya` — Maya, stage manager

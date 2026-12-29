@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb' } as const;
+export const CREW_SKINS = { terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -175,20 +175,20 @@ export class CrewSkin {
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
 
     // How low and how far over: never less than the job asks, and as much more as real arms need to get there.
-    const hands = this.actor.hands.map((h) => h.position), reach = pose.reach;
+    const both = this.actor.hands.map((h) => h.position), hands = pose.one ? [both[0], both[0]] : both, reach = pose.reach;
     let need = 0;
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * SINK) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
-    this.hang(1 - ease(this.grip)); this.glance(dt, stride);
+    this.hang(1 - ease(this.grip), pose.one); this.glance(dt, stride);
 
     this.root.updateWorldMatrix(true, true);
     for (const s of SIDES) this.step(s, p.y, yaw, own, forward);
     this.openKnees(); this.legs.place(this.targets, dt);
-    if (this.grip > 0.01) SIDES.forEach((s) => this.hold(s, hands[s === 'L' ? 1 : 0], ease(this.grip)));
+    if (this.grip > 0.01) SIDES.forEach((s) => { if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     this.see(dt); this.face(dt); this.light();
   }
 
@@ -264,9 +264,11 @@ export class CrewSkin {
   }
 
   private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
+  /** Reaching across a counter with one hand is a lean, not a squat. */
+  private get dip(): number { return this.actor.posture.one ? SINK * 0.15 : SINK; }
   /** How far short his hands would be if he went this low. */
   private short(hands: readonly THREE.Vector3[], need: number, low: number, bend: number): number {
-    const sink = Math.max(low, need * SINK), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
+    const sink = Math.max(low, need * this.dip), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
     this.trunk.forEach((part, i) => { turn += fold * BOW[i]; y += Math.cos(turn) * part; z += Math.sin(turn) * part; });
     let far = 0; for (const h of hands) far = Math.max(far, Math.hypot(Math.max(0, Math.abs(h.x) - this.wide), h.y - y, h.z - z) - this.armLength - 0.04);
     return far;
@@ -288,11 +290,12 @@ export class CrewSkin {
     }
   }
 
-  private hang(share: number): void {
-    if (share < 0.01) return;
+  /** `one`: the left arm is not in use, so it hangs whatever the right is doing. */
+  private hang(rest: number, one = false): void {
+    if (rest < 0.01 && !one) return;
     this.root.updateWorldMatrix(true, false);
     for (const s of SIDES) {
-      const m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
+      const share = one && s === 'L' ? 1 : rest, m = s === 'L' ? 1 : -1, [upper, , twist, hand] = this.arms[s].bones, ahead = V1.set(0, 0, 1).transformDirection(this.root.matrixWorld);
       const turn = Q.setFromAxisAngle(ahead, -m * HANG * share).multiply(upper.getWorldQuaternion(Q2)); upper.quaternion.copy(upper.parent!.getWorldQuaternion(Q2).invert().multiply(turn));
       twist.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.6 * share)); hand.quaternion.multiply(Q.setFromAxisAngle(UP, -m * TURN_IN * 0.4 * share));
     }
@@ -302,12 +305,12 @@ export class CrewSkin {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
-    // Both hands round the sides of one load: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
-    const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
+    // Both hands round the sides of one load, or one round a cup: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
+    const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = this.actor.posture.one ? 1 : THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
     fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
     // Clapping: flat palms to each other, fingers forward and up.
     const clap = this.actor.posture.clap; if (clap > 0) { fingers.lerp(ALONG.set(-m * 0.1, 0.6, 0.8), clap); thumb.lerp(ALONG.set(-m * 0.05, 0.8, -0.6), clap); }
-    arm.curl(weight * lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap)); // round something narrow, flat against something wide
+    arm.curl(weight * (this.actor.posture.one ? 0.62 : lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap))); // round something narrow, flat against something wide
     arm.hold(hand, handFrame(thumb, fingers), weight);
   }
 

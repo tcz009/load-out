@@ -17217,6 +17217,48 @@
       "path": "assets/models/crew/dj-cfc373a5.glb"
     },
     {
+      "id": "model.crew.rosa",
+      "displayName": "Rosa from the food van",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1500000,
+      "screens": [
+        "working-site"
+      ],
+      "purpose": "Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Rosa's picture turned into a raw model with Rodin 2.5, skin cleaned, with a plait, a towel and a phone added, then rebuilt, boned and given a face by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "rosa",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.6 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (plait, towel, phone).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "23620 triangles, 3 draw calls, 1324684 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/rosa-75fc2bb2.glb"
+    },
+    {
       "id": "model.crew.maya",
       "displayName": "Maya, stage manager",
       "category": "equipment",

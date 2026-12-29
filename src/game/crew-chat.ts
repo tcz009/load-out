@@ -21,7 +21,7 @@ export const CREW_PLACES = {
   riverside: { title: 'Riverside pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
-  'main-stage': { title: 'Main stage and festival site', lines: { show: 'dj-start', egress: 'dj-finish' } },
+  'main-stage': { title: 'Main stage and festival site', lines: { tea: 'rosa-hello', show: 'dj-start', egress: 'dj-finish' } },
   soundcheck: { title: 'Soundcheck & Comms', lines: { first: 'sound-start', ready: 'sound-well-done' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
   festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },

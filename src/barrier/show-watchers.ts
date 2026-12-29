@@ -34,6 +34,8 @@ export function makeShowWatchers(scene:T.Object3D,stage:T.Vector3,cast:CrewCast,
   void loadCrewSkin(WATCHERS[i].who).then(model=>{if(dead||!model)return;cast.add(WATCHERS[i].who,a,model);here[i]=true;ready();});});
  return {
   get people(){return here.filter(Boolean).length;},
+  /** The same person for anything else on this job, while there is no show to watch. */
+  person:(who:string)=>{const i=WATCHERS.findIndex(w=>w.who===who);return {actor:crews[i].actors[0],here:()=>here[i]};},
   shown:(who:string)=>crews.some((c,i)=>WATCHERS[i].who===who&&c.actors[0].root.visible),
   update(on:boolean,time:number,clapping:number,reduced=false){crews.forEach((crew,i)=>{const a=crew.actors[0];a.root.visible=on&&here[i];if(!a.root.visible)return;const m=watcherMotion(i,time,clapping,reduced);a.root.position.set(stage.x+m.x,stage.y+DECK,stage.z+m.z);a.root.rotation.set(0,m.yaw,m.roll);a.pose(0,false,m.crouch,m.clap,m.hands[0].y,{hands:m.hands,clap:m.clap});});},
   dispose(){dead=true;for(const c of crews){for(const a of c.actors)a.root.removeFromParent();c.dispose();}}
