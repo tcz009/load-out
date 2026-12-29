@@ -17183,6 +17183,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/sam-e1cefd16.glb"
     },
     {
+      "id": "model.crew.dj",
+      "displayName": "The DJ",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1500000,
+      "screens": [
+        "living-festival"
+      ],
+      "purpose": "The DJ with bones and a talking face.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "The DJ's picture turned into a raw model with Rodin 2.5, skin and eyes cleaned, with headphones, wrist bands and hoops added, then rebuilt, boned and given a face by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "dj",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.66 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (headphones, wrist bands, hoops).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24098 triangles, 3 draw calls, 1393236 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/dj-e23a0d85.glb"
+    },
+    {
       "id": "model.crew.maya",
       "displayName": "Maya, stage manager",
       "category": "equipment",

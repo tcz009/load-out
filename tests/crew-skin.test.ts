@@ -48,7 +48,7 @@ describe('a finished 3D person over a crew figure', () => {
   });
 });
 
-describe.each([['Lee on the gate', 'lee'], ['Sam in the long coat', 'sam']] as const)('%s', (_, who) => {
+describe.each([['Lee on the gate', 'lee'], ['Sam in the long coat', 'sam'], ['the DJ in big boots', 'dj']] as const)('%s', (_, who) => {
   const raw = readFileSync(new URL(`../public/${CREW_SKINS[who]}`, import.meta.url)); let person: CrewTemplate;
   beforeAll(async () => { person = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(raw), '')); });
   const wear = () => { const crew = makeMojoCrew('steward', 1), actor = crew.actors[0], skin = new CrewSkin(actor, person); return { actor, bone: (n: string) => { actor.root.updateWorldMatrix(true, true); return skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)); }, skin, end: () => { skin.dispose(); crew.dispose(); } }; };

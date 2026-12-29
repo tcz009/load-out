@@ -17,6 +17,11 @@ def solve(E, q, fixed):
             Ap = lap(p); a = rr / (p @ Ap); x += a * p; r -= a * Ap; new = r @ r; p = r + new / rr * p; rr = new
         out[:, k] = x
     return out
+def fringe(C, x, z, line='left'):
+    """Hair hanging in front of the face: beyond these lines ([height, x] going up, each side) anything hair-coloured is hair, not eye liner."""
+    f = C.get('fringe')
+    if not f: return np.zeros(np.shape(x), bool)
+    return np.where(np.asarray(x) > 0, np.asarray(x) > np.interp(z, *zip(*f.get(line, f['left']))), -np.asarray(x) > np.interp(z, *zip(*f['right'])))
 def tidy(hi, C, mz, log):
     T = C['tidy']; me = hi.data
     if T.get('eyes', True): # the raw points are too far apart for a crisp lid edge
@@ -33,6 +38,8 @@ def tidy(hi, C, mz, log):
         W, H = n.image.size; px = np.empty(W * H * 4, np.float32); n.image.pixels.foreach_get(px); px = px.reshape(H, W, 4); on = part == k; c = px[np.clip((uv[on, 1] * H).astype(int), 0, H - 1), np.clip((uv[on, 0] * W).astype(int), 0, W - 1)]; red[li[on]] = c[:, 0] / np.maximum(c[:, 2], 1e-3); del px
     hair = np.zeros(len(q)); np.maximum.at(hair, back, (red < T.get('hair', 1.28)) * 1.)
     D = np.min([np.hypot((q[:, 0] - e['at'][0]) / e['half'][0], (q[:, 2] - e['at'][1]) / e['half'][1]) for e in C['eyes']], axis=0)
+    hang = fringe(C, q[:, 0], q[:, 2]) & (q[:, 1] < -.03) # its skin-coloured underside too
+    if 'liner' in T: hair = np.where((D < T['liner']) & ~hang, 0, hair) # painted lashes are not hair: they are ironed with the skin and drawn new
     for g in T.get('iron', []): # "from", "to": a box; "times": how hard; the brow and moustache keep their edges
         lo, up = np.array(g['from']), np.array(g['to']); w = np.prod(ss(0, g.get('edge', .012), np.minimum(q - lo, up - q)), axis=1); near = hair.copy()
         for _ in range(g.get('off', 5)): b = near.copy(); np.maximum.at(b, E[:, 0], near[E[:, 1]]); np.maximum.at(b, E[:, 1], near[E[:, 0]]); near = b
@@ -44,13 +51,17 @@ def tidy(hi, C, mz, log):
     for e in C['eyes'] if T.get('eyes', True) else []:
         (cx, cz), (hx, hz) = e['at'], e['half']; s = .002; n = int(max(hx, hz) * 1.9 / s); gx, gz = np.meshgrid(cx + np.arange(-n, n + 1) * s, cz + np.arange(-n, n + 1) * s); d = np.hypot((gx - cx) / hx, (gz - cz) / hz)
         hit = [tree.ray_cast(Vector((a, -1, b)), Vector((0, 1, 0)))[0] for a, b in zip(gx.ravel(), gz.ravel())]; y = np.array([h.y if h else 0 for h in hit]).reshape(gx.shape); hole = d < R
+        if 'fringe' in C: # hair hanging in front is what stands proud of the skin on the other, open side of the face; there the skin's depth is taken from that side
+            off = sum(e_['at'][0] for e_ in C['eyes']); side = -C['fringe']['right'][0][1] + .004; other = np.array([(tree.ray_cast(Vector((np.clip(off - a, side, -side), -1, b)), Vector((0, 1, 0)))[0] or Vector((0, 0, 0))).y for a, b in zip(gx.ravel(), gz.ravel())]).reshape(gx.shape)
+            if cx > 0: y = np.where(fringe(C, gx + .003, gz) & (y < other - .004), other, y)
         m = y.size; ii = np.arange(m).reshape(y.shape); A = np.eye(m) # the skin's depth and slope carried on across the hole from all round, so no edge shows
         for ax, by in ((0, 1), (0, -1), (1, 1), (1, -1)): A[ii.ravel(), np.roll(ii, by, ax).ravel()] -= .25
         h_ = hole.ravel(); A = A[h_] @ A; y.reshape(-1)[h_] = np.linalg.solve(A[:, h_], -A[:, ~h_] @ y.ravel()[~h_]); del A
         q_ = T.get('lid', {})
         def shape(d, y): face = y - q_.get('proud', .0018) * ss(1.0, 1.07, d) * (1 - ss(1.07, R, d)); ball = y + q_.get('deep', .0026) - q_.get('dome', .006) * np.clip(1 - d ** 2, 0, 1); return np.where(d < 1.0, ball + (face - ball) * ss(.955, 1.0, d), face)
         dq = np.hypot((q[:, 0] - cx) / hx, (q[:, 2] - cz) / hz); u, v = (q[:, 0] - gx[0, 0]) / s, (q[:, 2] - gz[0, 0]) / s; inb = dq < R; pick = lambda A, x, z: (lambda u, v: (lambda a, b, r, t: (A[b, a] * (1 - r) + A[b, a + 1] * r) * (1 - t) + (A[b + 1, a] * (1 - r) + A[b + 1, a + 1] * r) * t)(u.astype(int), v.astype(int), u - u.astype(int), v - v.astype(int)))(np.clip((x - gx[0, 0]) / s, 0, 2 * n - .01), np.clip((z - gz[0, 0]) / s, 0, 2 * n - .01))
-        inb &= q[:, 1] < pick(y, q[:, 0], q[:, 2]) + .03; Ei = E[inb[E].all(1)]; mark = np.zeros(len(q), bool); mark[np.argmin(np.where(inb, q[:, 1] + dq, 9))] = True # only the skin that is joined up; loose bits behind stay
+        if 'fringe' in C and cx > 0: box_ = (np.abs(q[:, 0] - cx) < n * s) & (np.abs(q[:, 2] - cz) < n * s) & (q[:, 1] < -.03); hang = np.where(box_, fringe(C, q[:, 0], q[:, 2]) & (q[:, 1] < pick(other, q[:, 0], q[:, 2]) - .002), hang)
+        inb &= ~hang; inb &= q[:, 1] < pick(y, q[:, 0], q[:, 2]) + .03; Ei = E[inb[E].all(1)]; mark = np.zeros(len(q), bool); mark[np.argmin(np.where(inb, q[:, 1] + dq, 9))] = True # only the skin that is joined up; loose bits behind stay
         while True:
             b = mark.copy(); b[Ei[mark[Ei[:, 1]], 0]] = True; b[Ei[mark[Ei[:, 0]], 1]] = True
             if b.sum() == mark.sum(): break
@@ -58,7 +69,7 @@ def tidy(hi, C, mz, log):
         edge = np.zeros(len(q), bool); out = E[mark[E].sum(1) == 1]; edge[out.ravel()] = True; ids = np.nonzero(mark)[0]; to = np.full(len(q), -1); to[ids] = np.arange(len(ids)); xz = solve(to[E[mark[E].all(1)]], q[ids][:, [0, 2]], edge[ids])
         gone = q[ids].copy(); q[ids, 0], q[ids, 2] = xz[:, 0], xz[:, 1]; free = ~edge[ids]; q[ids[free], 1] = shape(np.hypot((xz[free, 0] - cx) / hx, (xz[free, 1] - cz) / hz), pick(y, xz[free, 0], xz[free, 1])); log('eye', round(cx, 3), 'smoothed', len(ids), 'points, rim', int(edge[ids].sum()), 'most it moved', round(float(np.linalg.norm(q[ids] - gone, axis=1).max() * 1000), 1), 'mm')
     if T.get('eyes', True): # where the new surface meets the old skin, once more over the join
-        d = np.min([np.hypot((q[:, 0] - e['at'][0]) / e['half'][0], (q[:, 2] - e['at'][1]) / e['half'][1]) for e in C['eyes']], axis=0); q = even(q, E, ss(1.12, 1.3, d) * (1 - ss(1.7, 2.3, d)) * (q[:, 1] < -.03) * (1 - hair), T.get('join', 60), .6)
+        d = np.min([np.hypot((q[:, 0] - e['at'][0]) / e['half'][0], (q[:, 2] - e['at'][1]) / e['half'][1]) for e in C['eyes']], axis=0); q = even(q, E, ss(1.12, 1.3, d) * (1 - ss(1.7, 2.3, d)) * (q[:, 1] < -.03) * (1 - hair) * ~hang, T.get('join', 60), .6)
     me.vertices.foreach_set('co', q[back].ravel()); me.update()
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.to_mesh(me); bm.free(); hi.data.update() # the maker's stored shading belongs to the old shape: joined up and shaded afresh
     for f_ in me.polygons: f_.use_smooth = True
