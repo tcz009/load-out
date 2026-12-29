@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {describe,expect,it} from 'vitest';
 import {LOGISTICS_JOBS,logisticsStep,newLogisticsState} from '../src/barrier/logistics-plan';
-import {BAYS,LAYDOWN,PARK,STORE,delivered} from '../src/barrier/pit-team-plan';
+import {BAYS,LAYDOWN,PARK,STORE,delivered,stackY} from '../src/barrier/pit-team-plan';
 import {PitTeamShift} from '../src/barrier/pit-team-shift';
 import {CrewWalk} from '../src/barrier/section-carry';
 import {PedestrianActors} from '../src/render/pedestrian-actors';
@@ -17,7 +17,7 @@ type Leg={from:string;time:number;recoveries:number;off:number};
 function site(over:Record<string,unknown>={}){
  const actor=()=>({root:new T.Group(),pose(){}}),parts=()=>new Map(all.map(id=>[id,new T.Group()] as const)),legs:Leg[]=[],issues:string[]=[],said:string[]=[];
  const s:any=Object.create(proto);
- Object.assign(s,{job,state:logisticsStep(job,newLogisticsState(job),{type:'delivery',truck:job.truck}).state,scene:new T.Scene(),dolly:new T.Group(),tin:new T.Group(),carried:new T.Group(),tool:new T.Group(),stock:all.map(()=>new T.Group()),panels:parts(),pins:parts(),
+ Object.assign(s,{job,state:logisticsStep(job,newLogisticsState(job),{type:'delivery',truck:job.truck}).state,scene:new T.Scene(),dolly:new T.Group(),tin:new T.Group(),carried:Object.assign(new T.Group(),{visible:false}),tool:new T.Group(),stock:all.map(()=>new T.Group()),panels:parts(),pins:parts(),
   fold:{root:new T.Group(),setOpen(){}},crew:{actors:[actor(),actor()]},people:new PedestrianActors(),gait:new CrewWalk(),motion:{pose:{x:PARK.x,z:PARK.z,heading:PARK.yaw}},stillage:{x:LAYDOWN.x,z:LAYDOWN.z,y:0,yaw:LAYDOWN.yaw},
   gateOpen:1,handsFull:false,dt,note:'',noteTime:0,shot:null,cut:false,busy:true,root:{dataset:{}},audio:{playYard(){}},hud(){},stockLine(){},
   act(a:any){const r=logisticsStep(job,s.state,a);if(r.issue)issues.push(r.issue);s.state=r.state;},say(t:string){said.push(t);proto.say.call(s,t);},
@@ -33,7 +33,11 @@ function site(over:Record<string,unknown>={}){
  // in their hands, when nobody is walking on the planner's legal paths. Not
  // while they swing the gate: then the leaf is in their hands.
  const through=new Map<string,string>(),touch=()=>s.crew.actors.forEach((a:any,i:number)=>{const p=a.root.position;for(const b of s.solids())if(!through.has(b.id)&&!pedestrianClear(p,[b],room(b.id)))through.set(b.id,'person '+i+' at '+p.x.toFixed(2)+','+p.z.toFixed(2));});
- const play=(g:any,limit=400,gate=false)=>{g.next();let t=0;while(t<limit){t+=dt;const done=g.next(dt).done;if(!gate)touch();if(done)return t;}throw new Error('Not finished after '+limit+' s: '+said.at(-1));};
+  // Nobody can hold a section out by one end: off the floor and clear of the stack, there is one person each side of it.
+ const held=()=>{const g=s.carried;if(!g.visible)return;const p=g.position,c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),d=s.stillage;
+  if(p.y<.02||p.y<=stackY(s.stock.filter((m:any)=>m.visible).length)+.03&&Math.hypot(p.x-d.x,p.z-d.z)<1.1)return; // its far edge, .66 back, still 13 cm onto the stack
+  s.crew.actors.forEach((a:any,i:number)=>{const dx=a.root.position.x-p.x,dz=a.root.position.z-p.z;if((dx*c-dz*n)*(i?1:-1)<.6)through.set('held by one end','person '+i+' with the section at '+p.x.toFixed(2)+','+p.y.toFixed(2)+','+p.z.toFixed(2));});};
+const play=(g:any,limit=400,gate=false)=>{g.next();let t=0;while(t<limit){t+=dt;const done=g.next(dt).done;if(!gate){touch();held();}if(done)return t;}throw new Error('Not finished after '+limit+' s: '+said.at(-1));};
  return {s,legs,issues,said,play,through};
 }
 const box=(x:number,z:number,r=1):PedestrianSolid[]=>[[x-r,z-r,x+r,z-r],[x+r,z-r,x+r,z+r],[x+r,z+r,x-r,z+r],[x-r,z+r,x-r,z-r]].map(([a,b,c,d],i)=>pedestrianWall('box-'+i,{x:a,z:b},{x:c,z:d}));

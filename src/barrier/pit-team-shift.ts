@@ -25,7 +25,7 @@ import {dressSurface} from './working-site-visuals';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {smooth} from './mojo-motion';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,leafHold,lowCrouch,sectionEdge,sectionFaces,sectionPlaces,wrists} from './section-carry';
+import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
@@ -360,16 +360,19 @@ export class PitTeamShift{
  private ground(x:number,z:number){return this.job.slots.some(s=>this.panels.get(s.id)!.visible&&Math.abs(x-s.x)<.52&&z>s.z-.57&&z<s.z+.66)?.065:0;}
  private walk(a:Actor,crouch=0,reach=0,grip=.76,hands?:T.Vector3[]){this.gait.dt=this.dt;this.gait.pose(a,crouch,reach,grip,hands);}
  private wrists(a:Actor,points:[T.Vector3,T.Vector3]):T.Vector3[]{return wrists(a,points);}
- private places(at:T.Vector3,yaw:number,end:number){return sectionPlaces(at,yaw,end);}
- private faces(yaw:number,end:number){return sectionFaces(yaw,end);}
+ private places(at:T.Vector3,yaw:number,end:Grip,back=1){return sectionPlaces(at,yaw,end,back);}
+ private faces(yaw:number,end:Grip){return sectionFaces(yaw,end);}
  /** The section and both people are one carry: hands stay on its edges. */
- private hold(at:T.Vector3,yaw:number,end:number,reach=1,show=true){
-  this.carried.visible=show;this.carried.position.copy(at);this.carried.rotation.y=yaw;const p=this.places(at,yaw,end),f=this.faces(yaw,end),low=lowCrouch(at.y);
-  this.crew.actors.forEach((a,i)=>{a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i].x,p[i].z);a.root.rotation.y=f[i];this.walk(a,low,reach,.8,this.wrists(a,[sectionEdge(i,end,-1,at,yaw),sectionEdge(i,end,1,at,yaw)]));});
+ private hold(at:T.Vector3,yaw:number,end:Grip,hands:Grip=1,show=true,back=1){
+  this.carried.visible=show;this.carried.position.copy(at);this.carried.rotation.y=yaw;const p=this.places(at,yaw,end,back),f=this.faces(yaw,end);
+  this.crew.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i].x,p[i].z);a.root.rotation.y=f[i];this.walk(a,low,reach,.8,this.wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]));});
  }
- private *travel(from:T.Vector3,to:T.Vector3,yaw:number,end=0,speed=1.3):Script{const d=from.distanceTo(to);yield* this.tween(d/speed+.25,u=>this.hold(from.clone().lerp(to,u),yaw,end));}
- private *pivot(at:T.Vector3,a:number,b:number):Script{const turn=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));yield* this.tween(turn/1.35,u=>this.hold(at,spin(a,b,u),0));}
- private *regrip(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(1.35,u=>this.hold(at,yaw,lerp(from,to,u)));}
+ private *travel(from:T.Vector3,to:T.Vector3,yaw:number,speed=1.3,back=1,then=back):Script{const d=from.distanceTo(to);yield* this.tween(d/speed+.25,u=>this.hold(from.clone().lerp(to,u),yaw,0,1,true,lerp(back,then,u)));}
+ private *pivot(at:T.Vector3,a:number,b:number,back=1):Script{const turn=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));yield* this.tween(turn/1.35,u=>this.hold(at,spin(a,b,u),0,1,true,back));}
+ /** From the end to the sides, or back, one after the other, while the far edge lies on the stack. */
+ private *sides(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(2.6,u=>this.hold(at,yaw,inTurn(from,to,u),handsRound(u),true,0),false);}
+ /** Round a section that lies on the floor, between its sides and its crowd edge. */
+ private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(1.5,u=>this.hold(at,0,lerp(from,to,u),upAndRound(u)));}
  /** Two people at the crowd edge raise or lower the hinged leaf together. */
  private leaf(slot:LogisticsSlot,open:number,reach=1){
   const hold=leafHold({...slot,yaw:0},open);
@@ -382,25 +385,27 @@ export class PitTeamShift{
   * side does not turn into the open leaf. */
  private *carry(slot:LogisticsSlot,home:boolean):Script{
   const index=home?this.count():this.count()-1,yaw=this.stillage.yaw-Math.PI/2,north=V(-Math.sin(yaw),0,-Math.cos(yaw)),base=V(this.stillage.x,0,this.stillage.z);
-  const seat=base.clone().setY(stackY(index)),up=base.clone().setY(LEVEL),past=base.clone().addScaledVector(north,1.25).setY(LEVEL),end=base.clone().addScaledVector(north,2.05).setY(LEVEL),out=V(Math.min(end.x,TURN_X),LEVEL,end.z),way=out.x<end.x?[up,past,out]:[up,out],lane=1.8,a=V(out.x,LEVEL,lane),b=V(slot.x,LEVEL,lane+.1),above=V(slot.x,LEVEL,PIT_Z),down=V(slot.x,0,PIT_Z),panel=this.panels.get(slot.id)!;
+  // Off a dolly left at an angle towards the gate it is squared up a little as it
+  // slides out, as far as the cage lets it turn, so there is room to go round it.
+  const seat=base.clone().setY(stackY(index)),skew=clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-.18,0),square=yaw-skew,drawn=base.clone().addScaledVector(north,DRAWN-.66-.72*skew).add(V(-Math.sin(square),0,-Math.cos(square)).multiplyScalar(.66)).setY(seat.y+.01),up=drawn.clone().setY(LEVEL),end=base.clone().addScaledVector(north,2.05).setY(LEVEL),out=V(Math.min(end.x,TURN_X),LEVEL,end.z),way=[up,out],lane=1.8,a=V(out.x,LEVEL,lane),b=V(slot.x,LEVEL,lane+.1),above=V(slot.x,LEVEL,PIT_Z),down=V(slot.x,0,PIT_Z),panel=this.panels.get(slot.id)!;
   // From the open yard side, above fence height: no panel ever stands in the way.
   this.shot=()=>{const p=this.carried.visible?this.carried.position:this.fold.root.visible?this.fold.root.position:this.crew.actors[0].root.position;return this.orbit(V(p.x,.85,p.z),5.6,...carryView(p));};
   if(!home){
    yield* this.crewTo(this.places(seat,yaw,-1),this.faces(yaw,-1));
    yield* this.tween(.45,u=>this.hold(seat,yaw,-1,u,false));
    this.stock[index].visible=false;this.stockLine();this.hold(seat,yaw,-1);void this.audio.playYard('kit.barrier_1',{volume:.6});
-   yield* this.tween(1.1,u=>this.hold(seat.clone().lerp(up,u),yaw,-1));for(let i=1;i<way.length;i++)yield* this.travel(way[i-1],way[i],yaw,-1,.95);yield* this.regrip(out,yaw,-1,0);
-   yield* this.pivot(out,yaw,0);yield* this.travel(out,a,0);yield* this.pivot(a,0,-Math.PI/2);yield* this.travel(a,b,-Math.PI/2);yield* this.pivot(b,-Math.PI/2,0);yield* this.regrip(b,0,0,1);yield* this.travel(b,above,0,1,1.05);
-   yield* this.tween(1,u=>this.hold(above.clone().lerp(down,u),0,1));void this.audio.playYard('kit.steeldeck_2',{volume:.5});
+   yield* this.tween(1.2,u=>this.hold(seat.clone().lerp(drawn,u),lerp(yaw,square,u),-1));yield* this.sides(drawn,square,-1,0);yield* this.tween(.9,u=>this.hold(drawn.clone().lerp(up,u),square,0,1,true,0));for(let i=1;i<way.length;i++)yield* this.travel(way[i-1],way[i],square,.95,0);
+   yield* this.pivot(out,square,0,0);yield* this.travel(out,a,0,1.3,0,1);yield* this.pivot(a,0,-Math.PI/2);yield* this.travel(a,b,-Math.PI/2);yield* this.pivot(b,-Math.PI/2,0);yield* this.travel(b,above,0,1.05);
+   yield* this.tween(1.1,u=>this.hold(above.clone().lerp(down,u),0,0));void this.audio.playYard('kit.steeldeck_2',{volume:.5});yield* this.round(down,0,1);
    this.shot=()=>this.orbit(V(slot.x,.6,slot.z+.2),4.2,1.02);this.cut=true;this.carried.visible=false;this.fold.root.visible=true;this.leaf(slot,0);void this.audio.playYard('kit.barrier_1',{volume:.6});yield* this.tween(2.6,u=>this.leaf(slot,u));
    this.fold.root.visible=false;panel.visible=true;void this.audio.playYard('kit.barrier_2',{volume:.9});yield* this.tween(.35,u=>this.leaf(slot,1,1-u));
   }else{
    yield* this.crewTo([-.3,.3].map(x=>V(slot.x+x,0,slot.z+.44)),[Math.PI,Math.PI]);yield* this.tween(.35,u=>this.leaf(slot,1,u));
    this.shot=()=>this.orbit(V(slot.x,.6,slot.z+.2),4.2,1.02);panel.visible=false;this.fold.root.visible=true;void this.audio.playYard('kit.barrier_1',{volume:.7});yield* this.tween(2.6,u=>this.leaf(slot,1-u));
    this.fold.root.visible=false;this.shot=()=>{const p=this.carried.position;return this.orbit(V(p.x,.85,p.z),5.6,...carryView(p));};this.cut=true;this.hold(down,0,1);void this.audio.playYard('kit.barrier_2',{volume:.6});
-   yield* this.tween(1,u=>this.hold(down.clone().lerp(above,u),0,1));yield* this.travel(above,b,0,1,1.05);yield* this.regrip(b,0,1,0);
-   yield* this.pivot(b,0,Math.PI/2);yield* this.travel(b,a,Math.PI/2);yield* this.pivot(a,Math.PI/2,0);yield* this.travel(a,out,0,0,1.1);yield* this.pivot(out,0,yaw);yield* this.regrip(out,yaw,0,-1);
-   for(let i=way.length-1;i;i--)yield* this.travel(way[i],way[i-1],yaw,-1,.95);yield* this.tween(1.1,u=>this.hold(up.clone().lerp(seat,u),yaw,-1));
+   yield* this.round(down,1,0);yield* this.tween(1.1,u=>this.hold(down.clone().lerp(above,u),0,0));yield* this.travel(above,b,0,1.05);
+   yield* this.pivot(b,0,Math.PI/2);yield* this.travel(b,a,Math.PI/2);yield* this.pivot(a,Math.PI/2,0);yield* this.travel(a,out,0,1.1,1,0);yield* this.pivot(out,0,square,0);
+   for(let i=way.length-1;i;i--)yield* this.travel(way[i],way[i-1],square,.95,0);yield* this.tween(.9,u=>this.hold(up.clone().lerp(drawn,u),square,0,1,true,0));yield* this.sides(drawn,square,0,-1);yield* this.tween(1.2,u=>this.hold(drawn.clone().lerp(seat,u),lerp(square,yaw,u),-1));
    this.carried.visible=false;this.stock[index].visible=true;this.stockLine();void this.audio.playYard('kit.barrier_2',{volume:.8});yield* this.tween(.35,u=>this.hold(seat,yaw,-1,1-u,false));
   }
   this.shot=null;

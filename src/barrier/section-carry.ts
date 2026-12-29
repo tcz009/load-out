@@ -24,19 +24,38 @@ export class CrewWalk{
 }
 /** Two world points as this person's left and right wrist targets. */
 export function wrists(a:CrewActor,points:readonly T.Vector3[]):T.Vector3[]{const y=a.root.rotation.y,c=Math.cos(y),n=Math.sin(y),l=points.map(p=>{const q=p.clone().sub(a.root.position);return V(q.x*c-q.z*n,q.y,q.x*n+q.z*c);});return l[0].x<l[1].x?l:[l[1],l[0]];}
-/** Where person i stands round a flat section, in its own frame. End -1 is
- * the leading edge, 0 is one person each side, +1 is the crowd-side edge. */
-function stand(i:number,end:number){
+/** Which edge each person has: -1 the leading edge, 0 their own side, 1 the
+ * crowd-side edge. One number when both have the same. Nobody can hold a section
+ * out by one end: both may only be there while the rest of it lies on the stack
+ * or the floor, and it is only ever carried with one person each side. */
+export type Grip=number|readonly [number,number];
+const own=(end:Grip,i:number)=>typeof end==='number'?end:end[i];
+/** How far off the stack a section is drawn before anyone goes round to a side:
+ * the person there is clear of the dolly and the far edge still lies on it. */
+export const DRAWN=.96;
+/** `back` moves a person from beside the middle, clear of the dolly, to the crowd
+ * side of it, clear of the barrier already standing next door. */
+function stand(i:number,end:number,back:number){
  const s=i?1:-1,k=Math.abs(end),m=end<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k;
  const facing=(from:number,to:number)=>s*lerp(from,to,k);
- return {x:s*q(.83,1.18,.3),z:q(m<0?.23:.23,m*.95,m*1.0),yaw:m<0?facing(-2.52,0):facing(-2.52,-Math.PI)};
+ return {x:s*q(.7,.7,.3),z:q(.45*back,m*.95,m<0?-1:1.137),yaw:m<0?facing(-2.52,0):facing(-2.52,-Math.PI)};
 }
-export const sectionPlaces=(at:T.Vector3,yaw:number,end:number)=>[0,1].map(i=>{const p=stand(i,end);return around(at,yaw,p.x,p.z);});
-export const sectionFaces=(yaw:number,end:number)=>[0,1].map(i=>yaw+stand(i,end).yaw);
-/** Both wrists on the edge of the section, walking round its corner on a regrip. */
-export function sectionEdge(i:number,end:number,h:number,at:T.Vector3,yaw:number){const s=i?1:-1,k=Math.abs(end),m=end<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k,x=s*q(.48,.48,.29+h*.13),z=q(.23-h*.17*m,m*.57,m*.58);return around(at,yaw,x,z,at.y+.06);}
+export const sectionPlaces=(at:T.Vector3,yaw:number,end:Grip,back=1)=>[0,1].map(i=>{const p=stand(i,own(end,i),back);return around(at,yaw,p.x,p.z);});
+export const sectionFaces=(yaw:number,end:Grip)=>[0,1].map(i=>yaw+stand(i,own(end,i),1).yaw);
+/** Both wrists on the edge of the section, either side of its middle when it is
+ * carried, walking round its corner on a regrip. */
+export function sectionEdge(i:number,end:Grip,h:number,at:T.Vector3,yaw:number,back=1){const e=own(end,i),s=i?1:-1,k=Math.abs(e),m=e<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k,x=s*q(.48,.48,.29+h*.13),z=q(.17*back-h*.15*m,m*.57,m<0?-.58:.69);return around(at,yaw,x,z,at.y+lerp(.14,.06,k));}
+/** One goes round, then the other, so somebody always has the free end. */
+export const inTurn=(from:number,to:number,u:number):[number,number]=>[lerp(from,to,smooth(Math.min(1,u*2))),lerp(from,to,smooth(Math.max(0,u*2-1)))];
+/** Hands on the section, 1, or off it, 0, for each of them on the way round:
+ * let go, step round the corner, take hold again. */
+export const handsRound=(u:number):[number,number]=>[upAndRound(Math.min(1,u*2)),upAndRound(Math.max(0,u*2-1))];
+/** Out of the crouch and down again while walking round a section on the floor. */
+export const upAndRound=(u:number)=>1-Math.min(1,Math.sin(Math.PI*u)*1.6);
 /** Crouch while a flat section is low, straighten as it comes up. */
 export const lowCrouch=(y:number)=>1-smooth((y-.12)/.5);
+/** Lower still from beside it, where the arms go straight down to the edge. */
+export const holdCrouch=(y:number,end:Grip,i:number)=>lerp(1-smooth((y-.25)/.47),lowCrouch(y),Math.abs(own(end,i)));
 /** Two people at the crowd edge raise or lower the hinged leaf together:
  * where they stand and where their hands are on the leaf's top rail. */
 export function leafHold(slot:{x:number;z:number;yaw:number},open:number){
