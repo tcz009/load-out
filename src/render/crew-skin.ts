@@ -303,7 +303,9 @@ export class CrewSkin {
     // Both hands round the sides of one load: palms in, fingers forward along it, thumbs up. Otherwise the hand follows the arm.
     const apart = Math.abs(this.actor.hands[0].position.x - this.actor.hands[1].position.x), round = THREE.MathUtils.smoothstep(apart, 0.13, 0.19) * (1 - THREE.MathUtils.smoothstep(apart, 0.26, 0.3));
     fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
-    arm.curl(weight * lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round)); // round something narrow, flat against something wide
+    // Clapping: flat palms to each other, fingers forward and up.
+    const clap = this.actor.posture.clap; if (clap > 0) { fingers.lerp(ALONG.set(-m * 0.1, 0.6, 0.8), clap); thumb.lerp(ALONG.set(-m * 0.05, 0.8, -0.6), clap); }
+    arm.curl(weight * lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap)); // round something narrow, flat against something wide
     arm.hold(hand, handFrame(thumb, fingers), weight);
   }
 
@@ -319,7 +321,7 @@ export class CrewSkin {
     const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
     if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
     const shut = Math.max(blink, this.wink); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', this.stare * (1 - shut));
-    this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', this.mouth.smile);
+    this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', Math.max(this.mouth.smile, 0.6 * this.actor.posture.clap));
   }
   morph(name: string, value: number): void {
     for (const f of this.faces) { const i = f.morphTargetDictionary![name]; if (i !== undefined) f.morphTargetInfluences![i] = clamp(value, 0, 1); }

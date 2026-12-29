@@ -92,6 +92,8 @@ export function stageActorMotion(role: WorkingStageRole, side: -1 | 1, time: num
   };
 }
 
+/** From the middle of the mixer to the middle of each deck: they sit side by side, with a finger's width between. */
+export const DJ_DECK_APART = .355;
 /** Where the DJ stands behind the decks, on their own step, in the stage's frame. */
 export const DJ_SPOT = {x:0, y:1.57, z:.22} as const;
 /** The DJ: boots planted, the beat taken in the knees and hips, hands on the decks. Now and then an arm goes up for the crowd. */

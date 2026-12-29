@@ -66,6 +66,20 @@ describe('Main Stage clear-up',()=>{
    talking=false;run(1.2);expect(shown).toBe(inner.mapCamera);
   }finally{audio.getCrewPlaybackState=was;s.destroy();}
  });
+ it('cuts to the crew in the wing once the DJ has finished, for four seconds, and never to an empty wing',async()=>{
+  for(const there of [true,false]){
+   const s=await open(showRunning());const inner=s as unknown as {overview:boolean;mapCamera:unknown;camera:T.Camera;watchers:{dispose():void};renderer:{render(scene:unknown,camera:unknown):void}};
+   let shown:unknown;inner.renderer.render=(_,c)=>{shown=c;};inner.overview=true;
+   inner.watchers.dispose();inner.watchers={people:2,shown:()=>there,update(){},dispose(){}} as never;
+   const was=audio.getCrewPlaybackState;let talking=true;audio.getCrewPlaybackState=()=>(talking?{speaker:'dj'}:null) as null;
+   try{
+    const run=(seconds:number)=>{for(let t=0;t<seconds;t+=STEP)s.update(STEP,STEP);};
+    run(3);expect(inner.camera.position.x).toBeGreaterThan(0);
+    talking=false;run(1.6);expect(shown).toBe(there?inner.camera:inner.mapCamera);if(there)expect(inner.camera.position.x).toBeLessThan(-5);
+    run(4.2);expect(shown).toBe(inner.mapCamera);run(30);expect(shown).toBe(inner.mapCamera);
+   }finally{audio.getCrewPlaybackState=was;s.destroy();}
+  }
+ });
  it('clears the ped line with five people, early and safely, and sends the forklifts out as the roads open',async()=>{
   const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};
   const s=await open(start);s.auto=true;

@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
-import {createWorkingSiteStageMotion,djMotion,DJ_SPOT,stageActorMotion} from '../src/barrier/working-site-stage-motion';
+import {readFileSync} from 'node:fs';
+import {createWorkingSiteStageMotion,djMotion,DJ_DECK_APART,DJ_SPOT,stageActorMotion} from '../src/barrier/working-site-stage-motion';
 import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
 
 describe('working site decorative stage movement',()=>{
@@ -61,5 +62,15 @@ describe('working site decorative stage movement',()=>{
     for(let t=0;t<60;t+=.05){const m=djMotion(t);expect(Math.abs(m.roll)).toBeLessThan(.05);expect(m.hands[1].y).toBeCloseTo(1.01);if(m.hands[0].y>1.4)up++;const n=djMotion(t+.05);expect(n.hands[0].distanceTo(m.hands[0])).toBeLessThan(.12);}
     expect(up).toBeGreaterThan(200);expect(up).toBeLessThan(600);
     expect(djMotion(3,true)).toEqual(djMotion(90,true));
+  });
+  it('sets the decks side by side with the mixer, not touching, with a hand on each',()=>{
+    // Half the width of the real models, from the corners of their own meshes.
+    const half=(id:string)=>{const b=readFileSync(`public/assets/blueprint-kit/models/${id}.glb`),g=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());let most=0;
+      const box=(n:number,m:T.Matrix4)=>{const o=g.nodes[n],own=o.matrix?new T.Matrix4().fromArray(o.matrix):new T.Matrix4().compose(new T.Vector3(...(o.translation??[0,0,0])),new T.Quaternion(...(o.rotation??[0,0,0,1])),new T.Vector3(...(o.scale??[1,1,1]))),at=m.clone().multiply(own);
+        for(const p of o.mesh===undefined?[]:g.meshes[o.mesh].primitives){const a=g.accessors[p.attributes.POSITION],b3=new T.Box3(new T.Vector3(...a.min),new T.Vector3(...a.max)).applyMatrix4(at);most=Math.max(most,b3.max.x,-b3.min.x);}for(const c of o.children??[])box(c,at);};
+      for(const n of g.scenes[g.scene??0].nodes)box(n,new T.Matrix4());return most;};
+    const deck=half('dj-cdj-player'),mixer=half('dj-mixer'),gap=DJ_DECK_APART-deck-mixer;
+    expect(deck).toBeGreaterThan(.1);expect(gap).toBeGreaterThan(.005);expect(gap).toBeLessThan(.03);
+    for(let t=0;t<30;t+=.1){const m=djMotion(t);expect(Math.abs(m.hands[1].x-DJ_DECK_APART)).toBeLessThan(deck);if(m.hands[0].y<1.02)expect(Math.abs(m.hands[0].x)).toBeLessThan(mixer);}
   });
 });
