@@ -61,6 +61,8 @@ describe('the first vehicle over the new road has a driver in it',()=>{
   // The metal as measured: under the window the door steps in, then comes out again.
   const METAL=[[1.6,-1.163],[1.7,-1.12],[1.75,-1.071],[1.78,-1.102],[1.8,-1.122]] as const,metal=(y:number)=>{if(y<=1.6)return -1.163;const i=METAL.findIndex(r=>r[0]>=y);if(i<1)return -1.19;const [a,b]=[METAL[i-1],METAL[i]];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]);};
   for(const [y,x] of METAL){truck.root.position.set(0,0,0);expect(hits(V(-3,y,.7),V(-.5,y,.7))[0].point.x).toBeCloseTo(x,1);}
+  // Jeans under the vest: on the seat, and inside the door.
+  {truck.root.position.set(0,0,0);truck.root.updateMatrixWorld(true);const laps=truck.root.children.filter(o=>o.name==='lap');expect(laps).toHaveLength(3);const b=new T.Box3();for(const l of laps)b.expandByObject(l,true);expect(b.min.x).toBeGreaterThan(-1.07);expect(b.max.y,'no higher than the hem').toBeLessThan(1.9);expect(b.max.y,'seen over the floor').toBeGreaterThan(CAB.inside.min.y+.04);expect(b.max.z).toBeLessThan(CAB.inside.max.z);}
   const face=meshes.find(m=>/_Head/.test(m.name)||/_Head/.test(m.parent?.name??''))!,fist=V();let clear=9,near='';
   const seen={door:0,roof:0,glass:0,out:0,rim:0,jump:0},was={L:V(),R:V()};let n=0,where='';first.turn.start();
   for(let t=0;t<first.way.seconds+7;t+=DT,n++){

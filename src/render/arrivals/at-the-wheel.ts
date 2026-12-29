@@ -50,6 +50,9 @@ export function cutOut(shape: THREE.BufferGeometry, box: THREE.Box3): THREE.Buff
   const g = new THREE.BufferGeometry(); names.forEach((n, i) => g.setAttribute(n, new THREE.Float32BufferAttribute(flat[i], sizes[i]))); g.computeBoundingSphere(); return g;
 }
 
+/** How high their lap is in the cab, just under the hem of the vest. */
+const LAP = 1.777;
+
 export class AtTheWheel implements Way {
   readonly seconds: number;
   /** In the driver's own space, once turned to the window: right hand on the sill or put out with the thumb up, left still on the wheel. */
@@ -89,7 +92,13 @@ export class AtTheWheel implements Way {
   }
 
   /** Their finished 3D body, worn by the same figure: it holds the wheel with real fists. */
-  wear(skin: CrewSkin): void { this.skin = skin; for (const o of this.who.actor.root.children) if (o !== skin.root) o.visible = false; skin.seated = true; skin.thumbAt.copy(this.own(OUT)); }
+  wear(skin: CrewSkin): void { this.skin = skin; for (const o of this.who.actor.root.children) if (o !== skin.root) o.visible = false; skin.seated = true; skin.thumbAt.copy(this.own(OUT)); this.lap(); }
+  /** Their own legs are folded away in the cab, so jeans go on the seat under the vest, knees to the road. Without them the body stops in mid air above the sill. */
+  private lap(): void {
+    const { seat } = CAB, cloth = new THREE.MeshStandardMaterial({ color: 0x35475c, roughness: 0.95 }), hips = new THREE.SphereGeometry(1, 20, 12), leg = new THREE.CapsuleGeometry(0.075, 0.36, 6, 14); this.made.push(cloth, hips, leg);
+    const put = (g: THREE.BufferGeometry, x: number, y: number, z: number) => { const m = new THREE.Mesh(g, cloth); m.name = 'lap'; m.position.set(x, y, z); m.receiveShadow = true; this.fitted.push(m); this.truck.root.add(m); return m; };
+    put(hips, seat.x, LAP, seat.z).scale.set(0.255, 0.085, 0.28); for (const side of [-0.12, 0.12]) put(leg, seat.x + side, LAP, seat.z + 0.24).rotation.x = Math.PI / 2;
+  }
   /** A point of the truck in the driver's own space, turned to the window. */
   private own(p: THREE.Vector3): THREE.Vector3 { return p.clone().sub(CAB.seat).applyAxisAngle(V(0, 1, 0), -CAB.turn); }
   /** A point on the rim, by the angle round it. */
