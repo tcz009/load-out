@@ -136,7 +136,10 @@ export class EndJob{
  /** Full, strapped and waiting in front of the stand. */
  ready4run(){return this.s.stillages.flatMap((l,i)=>this.atSpot(l)&&this.full(l)&&!this.claimed(i)?[i]:[]);}
  /** The one the player is going for: the others leave it. */
- eyed=-1;private looking(){if(!this.s.aboard)return -1;if(this.plan)return this.eyed;const l=this.motion.carrying?null:this.target(),p=this.motion.pose;return l&&gap(l,p)<5.5?this.s.stillages.indexOf(l):-1;}
+ eyed=-1;private looking(){if(!this.s.aboard)return -1;if(this.plan)return this.eyed;const l=this.motion.carrying?null:this.target(),p=this.motion.pose;if(l&&gap(l,p)<5.5&&(l.at==='floor'))return this.fancy=this.s.stillages.indexOf(l);
+  // On the way to one, it is theirs. Sat still for a while, and the crew take it.
+  if(this.motion.carrying||this.still>14)return this.fancy=-1;const run=this.ready4run(),all=run.length?run:this.ready4out();if(!all.includes(this.fancy))this.fancy=all.sort((a,b)=>gap(this.s.stillages[a],p)-gap(this.s.stillages[b],p))[0]??-1;return this.fancy;}
+ /** the one the player is on the way to, and how long they have sat still */fancy=-1;private still=0;
  /** How long something sorted has been waiting for a lorry that is in. */
  private stood=0;
  /** Sorted, and there is a lorry for it. */
@@ -155,7 +158,7 @@ export class EndJob{
  }
  private drive(dt:number,input:ForkInput){
   const m=this.motion,p=m.pose,l=this.target(),i=l?this.s.stillages.indexOf(l):-1,solids:Solid[]=[...SITE,...this.stand(),...this.lorry(),...this.loads(l),...this.machines.flatMap(k=>this.onForks(k).map(b=>({id:'the other forklift',...b,y1:k.motion.carrying?2.2:2.1}))),...this.people().map(w=>({id:'somebody',x:w.x,z:w.z,hx:.24,hz:.24,y1:1.85})),...this.pairs.filter(q=>q.job==='carry'||q.job==='take'||q.job==='put').map(q=>({id:'the crew',x:q.c.x,z:q.c.z,hx:LONG/2,hz:.4,y1:1.9}))].filter(o=>Math.abs(o.x-p.x)<8+o.hx&&Math.abs(o.z-p.z)<8+o.hz);
-  let go=input;if(l)m.cargo=this.cargoOf(l);
+  this.still=Math.abs(p.speed)<.05?this.still+dt:0;let go=input;if(l)m.cargo=this.cargoOf(l);
   if(m.carrying&&l&&input.lift<0){const c=m.carried(),d=this.drop(l,c),floor=typeof d==='string'?c.x>LORRY.x-LORRY.hx-1.2&&c.z<LORRY.z+LORRY.hz+CARGO.hz?LORRY.y:0:d.on==='lorry'?LORRY.y:0;if(typeof d==='string'&&p.fork-CARGO.slab-floor<.06){go={...go,lift:0};this.deny(d);}}
   if(!m.carrying&&l&&input.lift>0&&m.entry(l).inserted>.4){const why=l.at==='lorry'?'That one’s loaded. Leave it.':this.claimed(i)?'One of ours has that one.':this.atSpot(l)&&!l.strapped?l.pieces.length?'Not strapped yet. Let them finish it.':'They’re about to fill that one.':'';if(why){go={...go,lift:0};this.deny(why);}}
   const r=m.step(go,dt,solids,this.lorryHere?[BED_TOP]:[],l);this.bumped-=dt;if(l&&r.stillage)Object.assign(l,{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});

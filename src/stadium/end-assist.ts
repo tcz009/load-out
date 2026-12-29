@@ -13,7 +13,7 @@ export type Task={do:'hand'|'fetch'|'row'|'out'|'load'|'spot'|'wait'|'none';/** 
 export function nextTask(j:EndJob):Task{
  const s=j.s,h=j.held;if(s.phase!=='work')return {do:'none',k:-1};
  if(h){const k=s.stillages.indexOf(h);return {do:!h.pieces.length?'spot':h.sorted?'load':'row',k};}
- const p=axle(j.motion.pose),near=(a:number,b:number)=>gap(s.stillages[a],p)-gap(s.stillages[b],p),pick=(l:number[])=>l.includes(j.eyed)?j.eyed:l.sort(near)[0],full=pick(j.ready4run()),out=pick(j.ready4out()),hands=j.left>0&&(s.mine<GUESS.hands||!s.aboard&&full===undefined&&out===undefined);
+ const p=axle(j.motion.pose),near=(a:number,b:number)=>gap(s.stillages[a],p)-gap(s.stillages[b],p),pick=(l:number[])=>l.includes(j.eyed)?j.eyed:!j.plan&&s.aboard&&l.includes(j.fancy)?j.fancy:l.sort(near)[0],full=pick(j.ready4run()),out=pick(j.ready4out()),hands=j.left>0&&(s.mine<GUESS.hands||!s.aboard&&full===undefined&&out===undefined);
  if(!s.aboard&&(hands||j.my.job!=='idle'))return {do:'hand',k:s.mine};
  if(j.plan&&out!==undefined&&out===j.eyed)return {do:'out',k:out};if(full!==undefined)return {do:'fetch',k:full};if(out!==undefined)return {do:'out',k:out};
  return s.mine<GUESS.hands&&j.left>0?{do:'hand',k:s.mine}:{do:'wait',k:-1};
@@ -22,7 +22,7 @@ export const moveOf=(j:EndJob)=>{const t=nextTask(j);return !j.s.aboard&&j.mode!
 /** The shared way-finder on this floor. */
 export function planDrive(j:EndJob,to:Berth,/** and off the ground the others have */off=false,/** take no notice of machines: the giving way sorts it out */alone=false):AssistStep[]|null{
  const p=j.motion.pose,a=axle(p),held=j.held,m=j.motion.carrying,solids:Solid[]=[...SITE,...j.stand(),...j.lorry(),...j.s.stillages.filter(l=>l!==held&&l.at==='floor').map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw})),{id:'the loader',x:j.loader.x,z:j.loader.z,hx:.4,hz:.4},...alone?[]:j.machines.filter(k=>k.job!=='away'&&(!k.drive||k.drive.held>4)).flatMap(k=>boxes(standing(k.motion.pose,k.motion.carrying),SHAPE,.12).map(b=>({id:'parked',...b}))),...off?j.claims(j).flatMap(o=>o.filter((_,i)=>i<2||i%4===0||i===o.length-1).flatMap(q=>boxes(q,SHAPE,.16).map(b=>({id:'their way',...b})))):[]];
- return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries:off?3000:40000});
+ return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_o,b)=>b.x>FLOOR.x0+2&&b.x<36&&b.z>-29.4&&b.z<4,haste:off?2.4:1.6,tries:off?1500:7000});
 }
 /** The shortest way to roll clear, straight or on a lock, without touching anything on the way: for when it has been left hard up against another machine. */
 export function roll(j:EndJob):AssistStep|null{

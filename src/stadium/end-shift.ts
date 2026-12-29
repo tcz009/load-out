@@ -139,7 +139,7 @@ export class EndShift{
  }
  private readout(){
   const j=this.job,s=j.s,out:string[]=[],left=GUESS.due-s.time;if(s.aboard)out.push(...driveGauge(j.motion.pose,j.motion.trimmed,false).match(/<span>.*?<\/span>/g)!.map(t=>t.replace(/<\/?span>/g,'')));
-  out.push('STAND '+j.left+' LEFT','OUT '+j.out+'/'+STILLAGES.length,left>0?'DUE '+clock(left):'LATE '+clock(-left));return out.map(t=>'<span>'+t+'</span>').join(' ');
+  out.push('STAND '+j.left+(s.aboard?'':' LEFT'),'OUT '+j.out+'/'+STILLAGES.length,(left>0?s.aboard?'':'DUE ':'LATE ')+clock(Math.abs(left)));return out.map(t=>'<span>'+t+'</span>').join(' ');
  }
  private hud(){
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
