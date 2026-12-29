@@ -26,8 +26,7 @@ const phones=async(page:Page,s:Locator,shot:(name:string)=>Promise<unknown>)=>{
   const sound=s.locator('.pt-head [data-pt=sound]:visible');if(!await sound.count())continue;await sound.click();await expect(s.locator('.pt-sound')).toBeVisible();await clear(page,s,w,h,true);await shot(w+'x'+h+'-sound');await sound.click();await expect(s.locator('.pt-sound')).toBeHidden();}
 };
 const clear=async(page:Page,s:Locator,w:number,h:number,open=false)=>{
- await page.setViewportSize({width:w,height:h});/* it settles over the next few pictures */await expect(async()=>{await page.waitForTimeout(300);const at:{q:string;x:number;y:number;width:number;height:number}[]=[];
- for(const q of [...BAR,...NEAR,...open?['.pt-sound']:[]]){const e=s.locator(q).first();if(await e.isVisible())at.push({q,...(await e.boundingBox())!});}
+ await page.setViewportSize({width:w,height:h});/* it settles over the next few pictures */await expect(async()=>{await page.waitForTimeout(300);/* all in one go: a slow machine takes seconds over twenty separate questions */const at=await s.evaluate((root,qs)=>qs.flatMap(q=>{const e=[...root.querySelectorAll(q.replace(':visible',''))].find(e=>e.getClientRects().length&&e.checkVisibility({checkVisibilityCSS:true}));if(!e)return [];const r=e.getBoundingClientRect();return [{q,x:r.x,y:r.y,width:r.width,height:r.height}];}),[...BAR,...NEAR,...open?['.pt-sound']:[]]);
  for(const q of open?['.pt-sound',...BAR]:BAR){const a=at.find(b=>b.q===q)!;if(open&&!a&&q!=='.pt-sound')continue;expect(a,q+' shows at '+w+'x'+h).toBeTruthy();expect(Math.min(a.width,a.height),q+' size').toBeGreaterThanOrEqual(43.5);expect(a.x>=0&&a.y>=0&&a.x+a.width<=w&&a.y+a.height<=h,q+' on screen').toBe(true);
   for(const c of at)if(c!==a)expect(a.x+a.width<=c.x+.5||c.x+c.width<=a.x+.5||a.y+a.height<=c.y+.5||c.y+c.height<=a.y+.5,q+' lies on '+c.q+' at '+w+'x'+h).toBe(true);}
  }).toPass({timeout:8000});
