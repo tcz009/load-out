@@ -23,6 +23,13 @@ if C.get('middle'): hi.data.transform(Matrix.Translation((-C['middle'], 0, 0))) 
 for o in list(bpy.data.objects):
     if o is not hi: bpy.data.objects.remove(o)
 def reshape(move): q = np.empty(len(hi.data.vertices) * 3); hi.data.vertices.foreach_get('co', q); hi.data.vertices.foreach_set('co', move(q.reshape(-1, 3)).ravel()); hi.data.update()
+if 'drop' in C: # loose scraps of floor the model maker left lying about ("drop": boxes from, to)
+    bm = bmesh.new(); bm.from_mesh(hi.data); vs = [v for v in bm.verts if any(all(a <= q <= b for a, q, b in zip(d['from'], v.co, d['to'])) for d in C['drop'])]; bmesh.ops.delete(bm, geom=vs, context='VERTS'); bm.to_mesh(hi.data); bm.free(); hi.data.update(); log('scraps dropped', len(vs))
+if 'wrists' in C: # forearms as thick as the thigh leave no wrist for a hand to join: drawn in towards the wrist ("thin": how much of the width is left there, "from": where along the forearm it starts)
+    def draw_in(q):
+        a, b = np.array(J['forearm']), np.array(J['hand']); L = np.linalg.norm(b - a); d = (b - a) / L; m = np.where(q[:, :1] < 0, -1., 1.) * np.array([[1, 0, 0]]) + np.array([[0, 1, 1]]); p = q * m; al = (p - a) @ d; axis = a + al[:, None] * d
+        k = 1 - (1 - C['wrists']['thin']) * ss(C['wrists'].get('from', .3), 1, al / L) * (p[:, 0] > C['wrists'].get('x', .38)) * (np.linalg.norm(p - axis, axis=1) < .2); return (axis + (p - axis) * k[:, None]) * m
+    reshape(draw_in)
 if 'eyeGrow' in C: # eyes opened up on the raw figure itself, so lids, creases and paint all follow: how much wider, and taller above and below. "eyes" in person.json is the size after this, "was" the middle before
     def open_eyes(q):
         gx, up, down = C['eyeGrow']; shift = np.zeros_like(q)
@@ -423,6 +430,7 @@ kr = KDTree(len(hi.data.vertices)); hp = np.empty(len(hi.data.vertices) * 3, np.
 for i in range(0, len(hp), 3): kr.insert(hp[i], i)
 kr.balance(); near_ = np.array([kr.find(p)[1] for p in P]); vcol = vc[near_] # sRGB
 r_, g_, b_ = vcol.T; skin_ = (r_ > .5) & (r_ > b_ * 1.15) & (b_ > r_ * .5) & (b_ > .3); dz = CHIN - .585 # Terry's chin: neck rules are measured from the chin
+if C.get('darkSkin'): skin_ = ((r_ > .28) & (r_ > b_ * 1.2)) | ((z > CHIN - .02) & (y < .03)) # dark skin is still skin, and so is what a beard covers
 neckish = skin_ if C.get('bareNeck') else ~(b_ > r_ * 1.08)
 if 'headFrom3d' in C: # the sewn-in face brings its owner's stubble, which is skin whatever its colour
     from head import inside as in_face
@@ -442,7 +450,7 @@ n0 = C.get('neckFrom', .45); nk = (z > n0 - .01) & central & neckish; t = ss(.54
 if FACE['bun']: give(((np.abs(x) < .3) & (y > FACE['bun'][0]) & (z > FACE['bun'][1])) * 1., {'head': 1})
 if C.get('hood'): give(((b_ > r_ * 1.08) & (z > .40) & (z < .60) & (np.abs(x) < .13)) * 1., {'chest': 1}) # the hood lies on his back
 # vest and hoodie hem hang from the waist, not from a leg
-body = (z > C['hem']) & (np.abs(x) < .2) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
+body = (z > C['hem']) & (np.abs(x) < C.get('bodyWide', .2)) & (z < .45); legs = [gi[f'{a}.{s}'] for a in ('thigh', 'shin') for s in 'LR']; W[np.ix_(body, [gi['hips']])] += W[np.ix_(body, legs)].sum(1, keepdims=True); W[np.ix_(body, legs)] = 0
 if 'hemFollow' in C: # a loose hem is pushed up by the thighs when he squats, or they would come through it
     k = C['hemFollow'] * body * (1 - ss(C['hem'], C['hem'] + C.get('hemUp', .17), z)) * ss(.11, .03, y); a = ss(-.05, .05, x); W *= (1 - k)[:, None]; W[:, gi['thigh.L']] += k * a; W[:, gi['thigh.R']] += k * (1 - a)
 for s, m in (('L', 1), ('R', -1)):
@@ -469,6 +477,16 @@ lower = {i: np.mean([f.calc_center_median().z for f in bm.verts[i].link_faces]) 
 # one stray point must not hang from the wrong lip like a tooth: from corner to corner a lip is all upper or all lower
 at_ = [P[i][0] for i in loop]; a_, b_ = sorted((int(np.argmin(at_)), int(np.argmax(at_)))); arcs = [list(range(a_ + 1, b_)), [k % len(loop) for k in range(b_ + 1, len(loop) + a_)]]
 for arc in arcs: side = np.mean([lower[loop[k]] for k in arc]) > .5; lower.update({loop[k]: side for k in arc})
+if C.get('lipSides'): # skin close to the cut belongs to the lip it is joined to, not to the one its height suggests
+    link = {}
+    for a, b in E_: link.setdefault(int(a), []).append(int(b)); link.setdefault(int(b), []).append(int(a))
+    heap = [(0., i, bool(lower[i])) for i in loop]; heapq.heapify(heap); done_ = {}
+    while heap:
+        d, i, s = heapq.heappop(heap)
+        if i in done_ or d > .012: continue
+        done_[i] = s
+        for j in link[i]: j in done_ or heapq.heappush(heap, (d + float(np.linalg.norm(P[i] - P[j])), j, s))
+    lower.update({i: s for i, s in done_.items() if i not in lower and C['mouth']['from'] + .008 < P[i][0] < C['mouth']['to'] - .008})
 half = (C['mouth']['to'] - C['mouth']['from']) / 2; mid = (C['mouth']['to'] + C['mouth']['from']) / 2; hy, hz = C['jawHinge']
 def jawshare(p, lowside):
     gap = line(p[0]) - p[2]; lipw = max(0, 1 - ((p[0] - mid) / half) ** 2) ** .75
@@ -482,7 +500,7 @@ KEYS = ('blink', 'blinkArc', 'smile', 'jawOpen', 'mouthNarrow', 'browUp', 'browD
 grin = lambda p: sum(np.array([s * .009, .004, .010]) * gau(p, c, (.028, .05, .02)) + np.array([s * .001, -.0035, .0055]) * gau(p, (CHEEK[2] + s * CHEEK[0], c[1] + .005, CHEEK[1]), (.024, .05, .02)) for c, s in zip(ends, (-1, 1)))
 purse = lambda p: sum(np.array([-s * .018, -.007, 0]) * gau(p, c, (.028, .05, .02)) for c, s in zip(ends, (-1, 1))) + np.array([0, -.009, 0]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .016))
 for i in np.nonzero((z > CHIN - .035) & (y < .02) & (W[:, gi['head']] > .02))[0]:
-    p = P[i]; low_ = lower[i] if i in rimset else p[2] < line(p[0]); h = 1.
+    p = P[i]; low_ = lower[i] if i in lower else p[2] < line(p[0]); h = 1.
     D['jawOpen'][i] = jaw(p, jawshare(p, low_)) * h
     if not low_: D['jawOpen'][i] += np.array([0, 0, .002]) * gau(p, (mid, ends[0][1] - .02, line(mid)), (.03, .05, .01))
     if p[2] > FACE['top'] and (vcol[i][0] > vcol[i][2] * 2.2 or C.get('darkHair')): continue

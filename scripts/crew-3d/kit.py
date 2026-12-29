@@ -77,6 +77,15 @@ def radio(c, front):
     p.box([x, y, z], [.026, .0145, tall], np.eye(3), black, .3)
     for k in range(4): p.box([x, y - .0146, z + tall * (.62 - .16 * k)], [.016, .0012, .0022], np.eye(3), grey, .3)
     p.tube([(x + .012, y, z + tall - .002), (x + .012, y, z + tall + .012)], .006, grey, 8); p.tube([(x - .014, y, z + tall - .004), (x - .014, y, z + tall + .02), (x - .014, y, z + tall + .075)], lambda t: .0062 - .002 * t, black, 8); return p
+def earpiece(c, top, outside):
+    """A clear tube over the ear and a coiled lead down to the radio, as door staff wear."""
+    p = Piece(); black, clear = [34, 34, 37], [176, 178, 184]; a, b = np.array(c['ear']), np.array(top); T = np.linspace(0, 1, 40)
+    line = np.array([outside(a * (1 - t) + b * t + np.array(c.get('bow', [0, 0, 0])) * math.sin(math.pi * t), .0125) for t in T]); pad = np.pad(line, ((4, 4), (0, 0)), 'edge'); line = np.mean([pad[k:k + len(T)] for k in range(9)], axis=0); line[0], line[-1] = a, b
+    p.tube([a + np.array(q) for q in ((-.016, .006, .0), (-.004, .0, .0), (.006, -.002, -.002))], .0085, black, 8)
+    turns = c.get('turns', 13); n = turns * 8; pts = []
+    for i in range(n + 1):
+        t = i / n; k = t * (len(T) - 1); j = min(int(k), len(T) - 2); m = line[j] + (line[j + 1] - line[j]) * (k - j); d = line[min(j + 2, len(T) - 1)] - line[max(j - 1, 0)]; d /= np.linalg.norm(d); u = np.cross(d, [0, 1, 0]); u /= np.linalg.norm(u); w = np.cross(d, u); r = .0068 * min(1, max(0, (t - .2) * 12), max(0, (1 - t) * 14)); g = 2 * math.pi * turns * t; pts.append(m + (u * math.cos(g) + w * math.sin(g)) * r)
+    p.tube(pts, .0021, clear, 4); return p
 def curls(c, outside, grow):
     p = Piece()
     for s in (1, -1):
@@ -102,6 +111,9 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
     if 'curls' in C: made.append(('curls', curls(C['curls'], outside, grow), one('head')))
     if 'headset' in C: made.append(('headset', headset(C['headset'], outside), one('chest')))
     if 'radio' in C: x, z = C['radio']['at']; z += .01; made.append(('radio', radio(C['radio'], front), like((x, front(x, z), z))))
+    if 'earpiece' in C: # tied to the head at the ear and to the vest at the radio, and gives in between
+        c, r = C['earpiece'], C['radio']; x, z = r['at']; top = (x - .014, front(x, z + .01 + r.get('above', .03)) - r.get('gap', .008) - .004, z + .01 + r.get('tall', .055) + .004); low_ = like((x, front(x, z), z)); hi_z = c['ear'][2]
+        made.append(('earpiece', earpiece(c, top, outside), lambda V: (lambda t: one('head') * t + low_ * (1 - t))(ss(top[2], hi_z - .02, V[:, 2])[:, None])))
     arr = dict(P=[], N=[], C=[], W=[], T=[]); n0 = 0
     for name, p, w in made:
         m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); lay = b.faces.layers.int.new('c')
@@ -111,5 +123,5 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
         if name == 'curls': soft = C['curls'].get('soft', 0); q = V[L]; away = np.stack([np.sign(q[:, 0]), np.full(len(q), -.55), np.full(len(q), .15)], 1); N = N * (1 - soft) + away / np.linalg.norm(away, axis=1, keepdims=True) * soft; N /= np.linalg.norm(N, axis=1, keepdims=True) # lit as one soft lock of hair, not as separate shiny ropes
         cc = np.repeat(col[which], 3, 0)
         key = np.concatenate([L[:, None], (N * 50).round(), (cc * 999).round()], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
+        arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(w(V[L[first]]) if callable(w) else np.tile(w, (len(first), 1))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
     np.savez(out, rough=C.get('kitRough', .48), **{k: np.concatenate(v) for k, v in arr.items()})
