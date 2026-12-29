@@ -22,7 +22,7 @@ export const install=([hands,job]:readonly [Hands,string])=>{
  let lifting=false;const lever=(v:number)=>{if(hands==='keys'){frame=(frame+1)%4;const on=Math.abs(v)>.04&&frame<Math.abs(v)*4.4;key('r',v>0&&on);key('f',v<0&&on);return;}const el=root.querySelector<HTMLElement>('.pt-lift')!,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=(n:number)=>r.top+r.height/2-n*r.height*.25;if(Math.abs(v)<.04){if(lifting){lifting=false;pe(window,'pointerup',5,x,y(0));}return;}if(!lifting){lifting=true;pe(el.children[v>0?0:1],'pointerdown',5,x,y(v));}pe(window,'pointermove',5,x,y(Math.sign(v)*(.12+.88*Math.min(1,Math.abs(v)))));};
  let held=false;const button=(on:boolean)=>{if(on===held)return;held=on;if(hands==='keys'){key(' ',on);return;}const b=root.querySelector<HTMLElement>('.co-act')!,r=b.getBoundingClientRect();pe(b,on?'pointerdown':'pointerup',2,r.left+r.width/2,r.top+r.height/2);};
  w.__mat=(o,ms)=>new Promise(done=>{
-  const t0=performance.now();let i=0,since=0,still=0;const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
+  const t0=performance.now();let i=0,since=0,still=0,hold=-9e9,gave=t0;const seen:number[][]=[];const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
   const loop=(now:number)=>{try{turn(now);}catch(e){end('error '+(e as Error).message);}},turn=(now:number)=>{
    if(!root.isConnected||d.phase!=='work')return end('over');if(now-t0>ms)return end('late');const [x,z,h,fork,v]=nums(d.fork),verb=root.querySelector<HTMLElement>('.co-act')!.hidden?'':root.querySelector('.co-act b')!.textContent!;
    if(o.do==='wait'){if(now-t0>o.ms)return end('ok');}
@@ -30,6 +30,9 @@ export const install=([hands,job]:readonly [Hands,string])=>{
     // Look a little way down the line and steer for it, forwards or back.
     const p=o.path,a={x:x+Math.sin(h)*.78,z:z+Math.cos(h)*.78},off=(k:number)=>Math.hypot(p[k].x-a.x,p[k].z-a.z);while(i<p.length-1&&off(i+1)<=off(i))i++;let left=off(i);for(let k=i;k<p.length-1;k++)left+=Math.hypot(p[k+1].x-p[k].x,p[k+1].z-p[k].z);
     const e=p[p.length-1],b=p[p.length-2]??a,l=Math.hypot(e.x-b.x,e.z-b.z)||1,past=((a.x-e.x)*(e.x-b.x)+(a.z-e.z)*(e.z-b.z))/l;if(i>=p.length-2&&past>-.04){stick(0,0);if(Math.abs(v)<.05)return end('ok');requestAnimationFrame(loop);return;}
+    // Somebody crossing the way they are going: stop, and let them by.
+    if(d.machines&&now-gave<9000){const s=Math.sin(h),c=Math.cos(h),dir=o.reverse?-1:1,near=d.machines.split(' ').some((t,k)=>{const [mx,mz,mh]=nums(t.split('@')[1]),was=seen[k],fast=was?Math.hypot(mx-was[0],mz-was[1])/Math.max(.001,(now-was[2])/1000):0;seen[k]=[mx,mz,now];if(fast<.25)return false;const go=Math.sign((mx-(was?.[0]??mx))*Math.sin(mh)+(mz-(was?.[1]??mz))*Math.cos(mh))||1;return [0,.7,1.4].some(t=>{const px=mx+Math.sin(mh)*go*fast*t-a.x,pz=mz+Math.cos(mh)*go*fast*t-a.z,on=(px*s+pz*c)*dir,off=Math.abs(px*c-pz*s);return on>0&&on<4.6&&off<2.3;});});if(near){hold=now;}
+     if(now-hold<450){stick(0,0);since=0;requestAnimationFrame(loop);return;}gave=now;}else if(d.machines&&now-gave>12000)gave=now;
     const want=1.1;let g=p[p.length-1],run=off(i);for(let k=i;k<p.length;k++){if(k>i)run+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z);if(run>=want){g=p[k];break;}}if(off(p.length-1)<want){const more=want-off(p.length-1);g={x:e.x+(e.x-b.x)/l*more,z:e.z+(e.z-b.z)/l*more};}
     const s=Math.sin(h),c=Math.cos(h),dx=g.x-a.x,dz=g.z-a.z,side=dx*c-dz*s,dist=dx*dx+dz*dz,steer=clamp(-Math.atan(2*side/Math.max(.2,dist)*1.56)/.62,-1,1),top=o.reverse?1.5:o.speed,go=clamp(Math.min(top,.35+left*.9)-Math.abs(v),-1,1),throttle=clamp(.35+go,0,1);
     stick(steer*(Number(d.sense)||1),(o.reverse?-1:1)*(left<.03?0:Math.max(.12,throttle)));
