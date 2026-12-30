@@ -17,7 +17,7 @@ export class ScissorRig{
  readonly root=new T.Group();/** everything that goes up */readonly platform=new T.Group();
  private wheels:T.Group[]=[];private arms:T.InstancedMesh;private pins:T.InstancedMesh;private shadow:T.Mesh;private feet=V(DRIVER.x,0,DRIVER.z);private step=0;private work=0;private grip=0;
  private noise=new PlatformSounds(LIFT);private sway=0;
- private constructor(private model:T.Group,readonly person:CrewActor){
+ private constructor(private model:T.Group,/** null when the job puts its own person on the platform */readonly person:CrewActor|null){
   this.root.add(model,this.platform);const up:T.Mesh[]=[];const bars:{dark?:T.Material;metal?:T.Material}={};model.updateMatrixWorld(true);
   model.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;o.castShadow=o.receiveShadow=true;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox!;if(b.min.y>1.14){up.push(o);return;}
    if(b.max.y>.6&&b.min.y<.6){const p=o.geometry.getAttribute('position'),n=o.geometry.index,keep:number[]=[];for(let i=0;i<(n?.count??p.count);i+=3){const t=[0,1,2].map(k=>n?n.getX(i+k):i+k);if(t.reduce((s,k)=>s+p.getY(k),0)/3<.55)keep.push(...t);}if(b.max.y>1.15)bars.dark=o.material;else bars.metal=o.material;o.geometry.setIndex(keep);o.geometry.computeBoundingSphere();}});
@@ -27,9 +27,9 @@ export class ScissorRig{
   this.arms=new T.InstancedMesh(new T.BoxGeometry(.05,.1,1),dark,STAGES*4);this.pins=new T.InstancedMesh(new T.CylinderGeometry(.032,.032,.8,10).rotateZ(Math.PI/2),metal,STAGES*3+2);
   for(const m of [this.arms,this.pins]){m.castShadow=true;m.frustumCulled=false;this.root.add(m);}
   this.shadow=new T.Mesh(new T.PlaneGeometry(1.5,2.5),new T.MeshBasicMaterial({color:0x0b0f14,transparent:true,opacity:.34,depthWrite:false}));this.shadow.rotation.x=-Math.PI/2;this.shadow.position.y=.012;this.root.add(this.shadow);
-  this.platform.add(person.root);
+  if(person)this.platform.add(person.root);
  }
- static async create(person:CrewActor){return new ScissorRig(await loadPlantArt(PLANT_NATIVE_ASSETS.scissor),person);}
+ static async create(person:CrewActor|null){return new ScissorRig(await loadPlantArt(PLANT_NATIVE_ASSETS.scissor),person);}
  private fold(floor:number){
   const h=(floor-.05-BASE)/STAGES,run=Math.sqrt(ARM*ARM-h*h),tip=BACK+run,a=Math.atan2(h,run),m=new T.Matrix4(),q=new T.Quaternion(),s=V(1,1,ARM),x=V(1,0,0);let i=0,k=0;
   for(let n=0;n<STAGES;n++){const y=BASE+h*(n+.5),z=(BACK+tip)/2;for(const side of [-1,1])for(const lean of [-1,1]){q.setFromAxisAngle(x,lean*a);m.compose(V(side*(lean>0?.36:.3),y,z),q,s);this.arms.setMatrixAt(i++,m);}q.identity();m.compose(V(0,y,z),q,V(1,1,1));this.pins.setMatrixAt(k++,m);}
@@ -44,7 +44,7 @@ export class ScissorRig{
   this.platform.position.set(Math.sin(time*1.3)*.008*this.sway,p.floor,Math.sin(time*.9+1)*.01*this.sway);
   // Feet move across the platform in small steps; hands go to the levers or to the lamp.
   const up=p.floor>LIFT.down+.12;this.work+=((up?1:0)-this.work)*Math.min(1,dt*3.2);const w=smooth(this.work),x=DRIVER.x+(WORKER.x-DRIVER.x)*w,z=DRIVER.z+(WORKER.z-DRIVER.z)*w,go=Math.hypot(x-this.feet.x,z-this.feet.z);this.step+=walkPhase(go);this.feet.set(x,0,z);
-  const a=this.person;a.root.position.copy(this.feet);this.grip+=((lamp?1:0)-this.grip)*Math.min(1,dt*5);const moving=go>dt*.08;
+  const a=this.person;if(!a)return;a.root.position.copy(this.feet);this.grip+=((lamp?1:0)-this.grip)*Math.min(1,dt*5);const moving=go>dt*.08;
   const levers=[V(BOX.x+.09,BOX.y+.02,BOX.z+input.throttle*.02),V(BOX.x-.09+input.steer*-.02,BOX.y+.02,BOX.z)];
   let hands=levers,yaw=0,reach=1-w;
   if(this.grip>.02&&lamp){r.updateMatrixWorld(true);const c=this.platform.worldToLocal(lamp.at.clone()),turn=lamp.yaw-p.heading,side=V(Math.cos(turn),0,-Math.sin(turn)).multiplyScalar(.15);hands=[c.clone().add(side),c.clone().sub(side)];yaw=turn*.55;reach=Math.max(reach,this.grip);}
@@ -54,5 +54,5 @@ export class ScissorRig{
  }
  sound(audio:AudioEngine,dt:number,p:LiftPose){this.noise.sync(audio,dt,p);}
  quiet(){this.noise.quiet();}
- dispose(){this.quiet();this.person.root.removeFromParent();this.arms.dispose();this.pins.dispose();disposePlantTree(this.root);disposePlantTree(this.model);}
+ dispose(){this.quiet();this.person?.root.removeFromParent();this.arms.dispose();this.pins.dispose();disposePlantTree(this.root);disposePlantTree(this.model);}
 }

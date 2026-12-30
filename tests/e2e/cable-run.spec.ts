@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {photo} from './photo-check';
 import {playCable} from './cable-run-player';
 import {SAVE_KEY,freshSave,type CableSave} from '../../src/cable/cable-job';
 import {ENDS} from '../../src/cable/cable-plan';
@@ -8,7 +9,7 @@ const open=async(page:Page,save?:CableSave)=>{await page.emulateMedia({reducedMo
 for(const [hands,start,w,h,cableFirst] of [['touch','stage',390,844,false],['touch','foh',844,390,true],['keys','foh',844,390,false]] as const)test('Cable Crew by '+hands+', from '+start+', '+w+' by '+h+(cableFirst?', cable first':', ramps first'),async({page},info)=>{
  test.setTimeout(SLOW?900000:300000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('cable-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','push');
  await playCable(page,{hands,start,cableFirst,most:SLOW?800000:240000,shot:async n=>{await page.screenshot({path:info.outputPath('cable-'+n+'.png')});}});
- await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('cable-card.png')});const o=await saved(page);console.log('cable '+hands+' '+start+': '+o.stars+' stars, '+Math.round(o.time)+' s, snags '+o.snags+', '+o.order+' first');expect(o.start).toBe(start);expect(o.order).toBe(cableFirst?'cable':'ramps');expect(o.pieces.every(p=>p.shut&&p.in)).toBe(true);expect(errors).toEqual([]);
+ await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('cable-card.png')});await photo(page,s,info);const o=await saved(page);console.log('cable '+hands+' '+start+': '+o.stars+' stars, '+Math.round(o.time)+' s, snags '+o.snags+', '+o.order+' first');expect(o.start).toBe(start);expect(o.order).toBe(cableFirst?'cable':'ramps');expect(o.pieces.every(p=>p.shut&&p.in)).toBe(true);expect(errors).toEqual([]);
 });
 test('Cable Crew keeps its place, and the first version is still there',async({page})=>{
  test.setTimeout(240000);const c=freshSave();c.phase='work';c.start='stage';c.lid=1;c.trunk={x:ENDS.stage.x+.3,z:ENDS.stage.z,heading:-.6};c.me={x:-5,z:29};const s=await open(page,c);await expect(s).toHaveAttribute('data-phase','work');await expect(s).toHaveAttribute('data-start','stage');await expect(s.locator('.sl-card')).toBeHidden();

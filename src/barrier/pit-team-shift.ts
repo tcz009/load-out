@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {kitModel,loadKitModels} from '../truss/kit-models';
@@ -8,7 +9,7 @@ import {JimReactions,pitImpactKind} from '../game/jim-reactions';
 import {markCrew} from '../venues/creative-career';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {makeBeamTexture,showBeamMaterial} from '../render/show-presentation';
-import {PedestrianActors} from '../render/pedestrian-actors';
+import {SITE_WALK,PedestrianActors} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {compactPlantProp,loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {NativeRigid} from '../plant/native-rigid';
@@ -373,7 +374,7 @@ export class PitTeamShift{
   // looking for one and say so; a walk only ends where it was meant to.
   let stuck=0;
   while(true){const dt=yield;let done=true,moved=false;const solids=this.solids();
-   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,[...solids,...this.others(i)],dt*1.55)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
+   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,[...solids,...this.others(i)],dt*SITE_WALK)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
     else{done=false;const m=a.root.position.clone().sub(b);if(m.x*m.x+m.z*m.z>1e-7){moved=true;a.root.rotation.y=spin(a.root.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*9));}const full=this.handsFull&&i===1;this.walk(a,0,full?1:0,.9);}
     a.root.position.y=this.ground(a.root.position.x,a.root.position.z);if(done&&this.handsFull&&i===1)a.pose(0,false,0,1,.9);
    });if(done)return;
@@ -553,10 +554,11 @@ export class PitTeamShift{
  private get move(){const s=this.state;return [s.phase,this.driving?this.part():'',s.active,s.placed.length,s.installed.length].join();}
  /** While the crew have the job they start the next piece of it themselves. */
  private crewWork(){
-  if(!this.turn.on||this.busy||this.shot)return;if(this.turn.over(this.move)){this.assist=null;this.hud();return;}if(this.driving)return;
-  const s=this.state;if(s.phase==='complete'){this.turn.off();this.hud();return;}
+  // A picture being shown holds them, but the show's own picture stays up until somebody ends it.
+  const s=this.state,show=s.phase==='show';if(!this.turn.on||this.busy||this.shot&&!show)return;if(this.turn.over(this.move)){this.assist=null;this.hud();return;}if(this.driving||show&&!this.called)return;
+  if(s.phase==='complete'){this.turn.off();this.hud();return;}
   if(s.phase==='build')s.active?this.press('bolt',''):this.press('fit',this.job.slots.find(t=>!s.placed.includes(t.id))?.id??'');
-  else if(s.phase==='pair'||s.phase==='inspect'||s.phase==='strike')this.press(s.phase,'');else if(s.phase==='show')this.press('close','');
+  else if(s.phase==='pair'||s.phase==='inspect'||s.phase==='strike')this.press(s.phase,'');else if(show)this.press('close','');
  }
  // ---- Driving --------------------------------------------------------------
  private obstacles():Solid[]{
@@ -637,7 +639,7 @@ export class PitTeamShift{
   let html='';if(!this.driving){
    if(s.phase==='pair')html=B('pair','Call both crew','',true);
    if(s.phase==='build')html=s.active?B('bolt','Bolt '+s.active,'',true):this.job.slots.filter(t=>!s.placed.includes(t.id)).slice(0,1).map(t=>B('fit','Carry section to '+t.id,t.id,true)).join('');
-   if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true);
+   if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true)+photoButton('Pit Barriers');/* all built, crowd in: by the finish it has gone home */
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
    if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
   }
@@ -685,7 +687,7 @@ export class PitTeamShift{
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
    if(this.driving){
-    const html=driveGauge(p,this.motion.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}
+    const html=driveGauge(p,this.motion.trimmed,this.assistOn,this.controls.creep);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}
    }}
   this.hearTruck();this.frame(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }

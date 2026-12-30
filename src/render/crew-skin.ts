@@ -15,7 +15,7 @@ import { JimLegs, type FootTarget } from './jim-walk';
  * its hands, back and boots are meant to be and puts a real body there, with Jim's walk, arms and legs. Nothing in a job
  * changes, and if the model cannot be loaded the plain figure simply stays. How the models are made: scripts/crew-3d.
  */
-export const CREW_SKINS = { jake: 'assets/models/crew/jake-7490aa04.glb', rigger: 'assets/models/crew/rigger-78e97522.glb', colin: 'assets/models/crew/colin-87b1de39.glb', terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-8a54a78e.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
+export const CREW_SKINS = { jake: 'assets/models/crew/jake-7490aa04.glb', rigger: 'assets/models/crew/rigger-78e97522.glb', colin: 'assets/models/crew/colin-87b1de39.glb', terry: 'assets/models/crew/terry-3a644291.glb', lee: 'assets/models/crew/lee-42a4fe49.glb', sam: 'assets/models/crew/sam-e1cefd16.glb', dj: 'assets/models/crew/dj-cfc373a5.glb', maya: 'assets/models/crew/maya-fee59f4d.glb', rosa: 'assets/models/crew/rosa-75fc2bb2.glb' } as const;
 export type CrewSkinId = keyof typeof CREW_SKINS;
 export type CrewActor = ReturnType<typeof makeMojoCrew>['actors'][number];
 
@@ -65,8 +65,15 @@ const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: num
 const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** Something round, like a rope, closed in a fist: where the middle of it is and which way it runs, towards the thumb. Both in the figure's own space. */
-export interface Grip { readonly at: THREE.Vector3; readonly along: THREE.Vector3; weight: number }
-export const newGrip = (): Grip => ({ at: new THREE.Vector3(), along: new THREE.Vector3(0, 1, 0), weight: 0 });
+export interface Grip {
+  readonly at: THREE.Vector3; readonly along: THREE.Vector3; weight: number;
+  /** Which way the knuckles lie from the wrist, when a job knows better than the arm's own line. No wrist is ever bent past WRIST for it. */ fingers: THREE.Vector3 | null;
+  /** 0 a flat hand, 1 a closed fist. */ curl: number;
+  /** Which way the elbow goes, when straight down would put it through something. */ elbow: THREE.Vector3 | null;
+}
+export const newGrip = (): Grip => ({ at: new THREE.Vector3(), along: new THREE.Vector3(0, 1, 0), weight: 0, fingers: null, curl: 1, elbow: null });
+/** The most a wrist bends to hold something, in radians. */
+export const WRIST = 0.7;
 /** Legs hung in a harness: one knee a little higher, boots ahead of them, toes dropped. Metres above and ahead of standing, and radians. */
 const HUNG: Record<Side, { up: number; ahead: number; toes: number }> = { L: { up: 0.19, ahead: 0.27, toes: 0.3 }, R: { up: 0.09, ahead: 0.17, toes: 0.45 } };
 
@@ -120,6 +127,8 @@ export class CrewSkin {
   aloft = 0;
   /** Over a barrier: where each sole is in the world, how far the body rolls on to the arm that holds, and how much of each hand is on the rail. */
   over: { L: THREE.Vector3; R: THREE.Vector3; roll: number; freeL: number; freeR: number } | null = null;
+  /** Carried along by a machine they stand on: their boots go with it instead of walking. */
+  riding = false;
   /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
   seated = false;
   /** Where the raised thumb goes, in the figure's own space, for a place where the usual one is behind something. */
@@ -178,7 +187,7 @@ export class CrewSkin {
     this.time += dt;
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
-    if (this.aloft > 0 || this.over || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (this.aloft > 0 || this.over || this.riding || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
     this.last.copy(p); this.lastYaw = yaw;
     // Turning, a boot is put down towards where the body will be facing, not where it faces now.
@@ -215,7 +224,7 @@ export class CrewSkin {
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
     else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
-    if (this.grip > 0.01) SIDES.forEach((s) => { if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
+    if (this.grip > 0.01) SIDES.forEach((s) => { if (this.grips[s].fingers && this.grips[s].weight >= 1) return; if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.see(dt); this.face(dt); this.light();
@@ -359,7 +368,21 @@ export class CrewSkin {
   /** A whole fist round something, with the wrist in line with the arm. */
   private clasp(s: Side, g: Grip, weight: number): void {
     const arm = this.arms[s], way = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)).sub(g.at).negate().normalize();
-    arm.curl(weight); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight);
+    if (!g.fingers) { arm.curl(weight); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight); return; }
+    // The hand as the job wants it; then, for as long as that breaks the wrist, turned some way back towards the forearm.
+    arm.curl(weight * g.curl); const was = arm.bones.map((b) => b.quaternion.clone()), want = g.fingers.clone().normalize();
+    for (let n = 0; ; n++) {
+      arm.hold(g.at, handFrame(g.along, want), 1, g.elbow ?? undefined);
+      const over = this.wrist(s) - WRIST; if (over < 0.02 || n > 4) break;
+      const fore = this.root.worldToLocal(arm.bones[3].getWorldPosition(V2)).sub(this.root.worldToLocal(arm.bones[1].getWorldPosition(V3))).normalize();
+      want.lerp(fore, Math.min(1, 0.25 + over)).normalize(); arm.bones.forEach((b, i) => b.quaternion.copy(was[i])); arm.bones[0].updateMatrixWorld(true);
+    }
+    if (weight < 1) { arm.bones.forEach((b, i) => b.quaternion.slerpQuaternions(was[i], b.quaternion.clone(), weight)); arm.bones[0].updateMatrixWorld(true); }
+  }
+  /** How far a wrist is bent, in radians, after update. */
+  wrist(s: Side): number {
+    const [, fore, , hand] = this.arms[s].bones, at = hand.getWorldPosition(new THREE.Vector3());
+    return at.clone().sub(fore.getWorldPosition(new THREE.Vector3())).angleTo(UP.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())));
   }
   /** Both fists round one bar: fingers under it to carry, or knuckles up. */
   private bar(s: Side, rail: Rail, weight: number): void {

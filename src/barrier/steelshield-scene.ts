@@ -4,7 +4,7 @@ import {addBox} from '../forklift/forklift-rigs';
 import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {ManualForklift} from '../plant/manual-forklift';
 import {F25,type Solid} from '../plant/forklift-motion';
-import {PedestrianActors} from '../render/pedestrian-actors';
+import {PedestrianActors,SITE_WALK} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {CrewWalk,tween,wrists,type CrewActor,type Script} from './section-carry';
@@ -130,22 +130,22 @@ export class SteelshieldScene{
  strike(id:string){this.take(id,true);}
  /** From here the panel belongs to the pair, even before they reach it. */
  private take(id:string,back:boolean){
-  const slot=this.d.job.slots.find(q=>q.id===id)!,bay=slot.id.startsWith('A')?0:1,layer=back?this.stacks[bay].length:Math.max(0,this.stacks[bay].indexOf(id)),beats=crewBeats(slot,layer),list=back?[...beats].reverse():beats;
+  const slot=this.d.job.slots.find(q=>q.id===id)!,bay=slot.id.startsWith('A')?0:1,layer=back?this.stacks[bay].length:Math.max(0,this.stacks[bay].indexOf(id)),beats=crewBeats(slot,layer,CREW_PACE),list=back?[...beats].reverse():beats;
   if(!back)this.stacks[bay]=this.stacks[bay].filter(x=>x!==id);this.carried=id;this.panel(id,list[0].at(back?1:0).panel);this.script=this.carry(id,back,bay,layer,list);
  }
  private *carry(id:string,back:boolean,bay:0|1,layer:number,list:CrewBeat[]):Script{
   // Nobody walks in among the machines: wait until both have parked.
   while(this.clock||this.drive)yield;
   const first=list[0].at(back?1:0);this.say(back?'Back to the panel':'Over to the stillage');yield* this.walkTo(first.people,back?id:undefined);
-  this.sound('kit.barrier_1',.6);yield* tween(.35,u=>this.place(first.people.map(p=>({...p,reach:p.reach*u,crouch:p.crouch*u}))));
-  for(const b of list){this.say(b.name);yield* tween(b.t,u=>{const f=b.at(back?1-u:u);this.panel(id,f.panel);this.place(f.people);});if(b.name==='Walk it up'||b.name==='Down on the line')this.sound(back?'kit.barrier_2':'kit.steeldeck_2',.55);}
+  this.sound('kit.barrier_1',.6);const from=this.crew.actors.map(q=>q.root.position.clone());yield* tween(.35,u=>this.place(first.people.map((p,i)=>({...p,x:T.MathUtils.lerp(from[i].x,p.x,u),z:T.MathUtils.lerp(from[i].z,p.z,u),reach:p.reach*u,crouch:p.crouch*u}))));
+  for(const b of list){this.say(b.name);yield* tween(b.t,u=>{const f=b.at(back?1-u:u);this.panel(id,f.panel);this.place(f.people);},false);if(b.name==='Walk it up'||b.name==='Down on the line')this.sound(back?'kit.barrier_2':'kit.steeldeck_2',.55);}
   const end=list[list.length-1].at(back?0:1);this.sound('kit.barrier_2',.8);yield* tween(.3,u=>this.place(end.people.map(p=>({...p,reach:p.reach*(1-u),crouch:p.crouch*(1-u)}))));
   if(back){this.stacks[bay].push(id);this.shownY.set(id,stowY(layer));}this.carried=null;
  }
  private *walkTo(goals:readonly PersonPose[],skip?:string):Script{
-  let waited=0;while(true){const dt=yield;waited+=dt;let done=true;const solids=this.solids(undefined,skip);
-   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.go(a,V(g.x,0,g.z),solids,dt*1.7);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
-   if(done)return;if(waited>14){goals.forEach((g,i)=>this.crew.actors[i].root.position.set(g.x,0,g.z));return;}}
+  let stuck=0;while(true){const dt=yield,from=this.crew.actors.map(a=>a.root.position.clone());let done=true;const solids=this.solids(undefined,skip);
+   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.go(a,V(g.x,0,g.z),solids,dt/CREW_PACE*SITE_WALK);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
+   if(done)return;stuck=this.crew.actors.some((a,i)=>a.root.position.distanceTo(from[i])>.004)?0:stuck+dt;if(stuck>6){goals.forEach((g,i)=>this.crew.actors[i].root.position.set(g.x,0,g.z));return;}}
  }
  /** Everybody else on foot is as solid as the kit: nobody walks through a mate. */
  private go(a:CrewActor,goal:T.Vector3,solids:readonly PedestrianSolid[],budget:number){
@@ -194,14 +194,14 @@ export class SteelshieldScene{
   if(c?.kind==='unload'&&this.aboard&&c.t>ARRIVE+.6){this.aboard=false;this.crew.actors.forEach((a,i)=>{a.root.visible=true;a.root.position.set(DOOR.x,0,DOOR.z);this.d.people.move(a.root,DOOR.clone().add(V(0,0,i*.6)),[],0,true);a.root.rotation.y=Q;});}
   const solids=this.solids(),machines=!!c&&(c.kind==='load'||c.t<WORKED-.1);
   this.crew.actors.forEach((a,i)=>{
-   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.go(a,goal,solids,dt*(boarding||machines?2:1.6));this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
+   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.go(a,goal,solids,dt*SITE_WALK);this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
    if(boarding&&Math.hypot(a.root.position.x-DOOR.x,a.root.position.z-DOOR.z)<.35){a.root.visible=false;this.aboard=this.crew.actors.every(b=>!b.root.visible);}
   });
  }
  /** While the player drives: one sees them in, the other walks the line and looks over every bay. */
  private alongside(dt:number){
   const [a,b]=this.crew.actors,p=this.pose.tmf,solids=this.solids();this.gait.dt=dt;
-  if(a.root.visible){const there=this.go(a,SIGNAL,solids,dt*1.7),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
+  if(a.root.visible){const there=this.go(a,SIGNAL,solids,dt*SITE_WALK),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
    if(there&&far<11&&this.drive!.stage==='work'&&Math.abs(this.drive!.motion.pose.speed)>.08)a.pose(0,false,0,.85,1.3+.22*Math.sin(this.roll*4.2));else this.gait.pose(a);}
   if(b.root.visible){const slot=this.d.job.slots[this.round%this.d.job.slots.length],n=slotYaw(slot),goal=V(slot.x+Math.sin(n)*1.05,0,slot.z+Math.cos(n)*1.05),there=this.go(b,goal,solids,dt*1.5);this.face(b,there?n+Math.PI:null,dt);
    if(!there){this.look=0;this.gait.pose(b);}else{this.look+=dt;const u=Math.sin(Math.PI*Math.min(1,this.look/2.2));this.gait.pose(b,u*.8,u*.5);if(this.look>2.4){this.look=0;this.round++;}}}

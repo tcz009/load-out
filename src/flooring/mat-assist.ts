@@ -29,7 +29,7 @@ export function setSpot(j:MatJob):Pt|null{
 export function nextTask(j:MatJob):Task{
  const s=j.s,h=j.held;if(s.phase!=='work')return {do:'none',k:-1};
  if(h){const k=s.loads.indexOf(h);return h.left?{do:'bring',k,spot:setSpot(j)}:{do:'home',k};}
- const down=s.loads.filter(l=>l.at==='down'),empty=down.find(l=>!l.left),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
+ const down=s.loads.filter(l=>l.at==='down'),empty=down.find(l=>!l.left&&!l.on),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
  // Down with a mat in reach, you stay and lay. The empties are fetched for the last few, so the crew and the machine finish together.
  if(empty&&!s.aboard&&left>8&&down.some(l=>l.left>1))return {do:'hand',k:s.mine};
  if(empty)return {do:'empty',k:s.loads.indexOf(empty)};if(full>=0&&down.length<2)return {do:'fetch',k:full};

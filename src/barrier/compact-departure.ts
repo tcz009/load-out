@@ -9,7 +9,8 @@ const part=(u:number,from:number,to:number)=>clamp((u-from)/(to-from));
 /** Parked beside the lane, forks pointing along it and clear of the carrier. */
 export const COMPACT_PARK={x:-4.5,z:6.1,yaw:Math.PI/2} as const;
 export const TIN_SITE={x:-2.75,z:2.55} as const;
-export const LOAD_SECONDS=4.2,TIN_SECONDS=3.4,LEAVE_SECONDS=6,LEAVE_DISTANCE=18,BACK_OFF=1.7;
+/** Long enough for the toolbox to be carried at a walk. */
+export const LOAD_SECONDS=10,TIN_SECONDS=7.5,LEAVE_SECONDS=6,LEAVE_DISTANCE=18,BACK_OFF=1.7;
 /** Where the two crew wait while the forklift works: clear of its path. */
 export const COMPACT_CLEAR=[{x:-5.4,z:4.2},{x:-2.5,z:3.9}] as const;
 

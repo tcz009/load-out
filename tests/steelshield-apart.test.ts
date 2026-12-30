@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import {LOGISTICS_JOBS,crewNext,logisticsStep,newLogisticsState} from '../src/barrier/logistics-plan';
-import {PedestrianActors} from '../src/render/pedestrian-actors';
+import {PedestrianActors,SITE_WALK} from '../src/render/pedestrian-actors';
 import type {CrewActor} from '../src/barrier/section-carry';
 /** The whole job by the crew, without a screen: the real lorry, forklifts, walks
  * and carries. Only drawing, loading and sound are left out. */
@@ -34,8 +34,8 @@ async function shift(hands:'drive'|'watch'):Promise<Near>{
  expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);scene.dispose();return near;
 }
 describe('Steelshield crew over the whole job',()=>{
- for(const hands of ['drive','watch'] as const)it('nobody walks through anybody, or jumps, with the forklift on '+hands,async()=>{
+ for(const hands of ['drive','watch'] as const)it('nobody walks through anybody, jumps, or goes faster than a walk, with the forklift on '+hands,async()=>{
   const near=await shift(hands);
-  expect(near.least,near.where).toBeGreaterThan(.45);expect(near.jump,near.jumped).toBeLessThan(.3);
+  expect(near.least,near.where).toBeGreaterThan(.45);/* metres a second at 1x; the bit over a walk is one step on a corner */expect(near.jump/dt,near.jumped).toBeLessThan(SITE_WALK+.25);
  },60000);
 });

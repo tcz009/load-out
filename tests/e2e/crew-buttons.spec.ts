@@ -1,12 +1,13 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
+import {photo} from './photo-check';
 /** Every job with the three crew buttons goes in this list, and gets the same check. */
 type Job={name:string;open:string;root:string;/** from the Workshop button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 4x, in seconds */move:number;/** the forklift comes later in the job: look at its screen as well */wheel?:boolean;/** with less motion asked for, its lorry is simply there: play it in full */full?:boolean};
 const JOBS:Job[]=[
  {name:'Roof Lamps',open:'open-roof-lamps',root:'.roof-lamps',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
- {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('.th-kit button',{hasText:'2 × 3 m · 2 hoists'}).click(),key:'s',move:120},
+ {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Band Changeover',open:'open-changeover',root:'.changeover',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
  {name:'Cable Crew',open:'open-cable-crew',root:'.cable-run',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
  {name:'Chair Clear-up',open:'open-chair-clear-up',root:'.chair-clear-up',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
@@ -25,8 +26,7 @@ const phones=async(page:Page,s:Locator,shot:(name:string)=>Promise<unknown>)=>{
   const sound=s.locator('.pt-head [data-pt=sound]:visible');if(!await sound.count())continue;await sound.click();await expect(s.locator('.pt-sound')).toBeVisible();await clear(page,s,w,h,true);await shot(w+'x'+h+'-sound');await sound.click();await expect(s.locator('.pt-sound')).toBeHidden();}
 };
 const clear=async(page:Page,s:Locator,w:number,h:number,open=false)=>{
- await page.setViewportSize({width:w,height:h});/* it settles over the next few pictures */await expect(async()=>{await page.waitForTimeout(300);const at:{q:string;x:number;y:number;width:number;height:number}[]=[];
- for(const q of [...BAR,...NEAR,...open?['.pt-sound']:[]]){const e=s.locator(q).first();if(await e.isVisible())at.push({q,...(await e.boundingBox())!});}
+ await page.setViewportSize({width:w,height:h});/* it settles over the next few pictures */await expect(async()=>{await page.waitForTimeout(300);/* all in one go: a slow machine takes seconds over twenty separate questions */const at=await s.evaluate((root,qs)=>qs.flatMap(q=>{const e=[...root.querySelectorAll(q.replace(':visible',''))].find(e=>e.getClientRects().length&&e.checkVisibility({checkVisibilityCSS:true}));if(!e)return [];const r=e.getBoundingClientRect();return [{q,x:r.x,y:r.y,width:r.width,height:r.height}];}),[...BAR,...NEAR,...open?['.pt-sound']:[]]);
  for(const q of open?['.pt-sound',...BAR]:BAR){const a=at.find(b=>b.q===q)!;if(open&&!a&&q!=='.pt-sound')continue;expect(a,q+' shows at '+w+'x'+h).toBeTruthy();expect(Math.min(a.width,a.height),q+' size').toBeGreaterThanOrEqual(43.5);expect(a.x>=0&&a.y>=0&&a.x+a.width<=w&&a.y+a.height<=h,q+' on screen').toBe(true);
   for(const c of at)if(c!==a)expect(a.x+a.width<=c.x+.5||c.x+c.width<=a.x+.5||a.y+a.height<=c.y+.5||c.y+c.height<=a.y+.5,q+' lies on '+c.q+' at '+w+'x'+h).toBe(true);}
  }).toPass({timeout:8000});
@@ -53,10 +53,10 @@ const PT={speed:'[data-pt=crew-speed]:visible',whole:'[data-pt=crew-whole]:visib
 const SHIFTS:Shift[]=[
  {...byName('Roof Lamps'),...PT,key:'loadout.cherry-picker.roof-lamps.v1',knocks:tally('bumps','touches','cuts'),minutes:8},
  {...byName('Lamp Focus'),...PT,key:'loadout.scissor-lift.lamp-focus.v1',knocks:tally('bumps','cuts','raised'),minutes:8},
- {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','touches','cuts','under'),minutes:8},
+ {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','raised','touches','cuts','under'),minutes:10},
  {...byName('Band Changeover'),...PT,key:'loadout.band-changeover.v1',knocks:tally('bumps'),minutes:8},
- {name:'Stadium Pyro',open:'open-stadium-pyro',root:'.sp-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,stage:'data-stage',end:'complete',key:'loadout-stadium-pyro-v1',knocks:text=>JSON.parse(text).bumps+JSON.parse(text).mistakes,minutes:14},
- {name:'NYE Riverside',open:'open-nye-riverside',root:'.rv-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,stage:'data-stage',end:'complete',key:'loadout-nye-riverside-v1',knocks:mistakes,minutes:14},
+ {name:'Stadium Pyro',open:'open-stadium-pyro',root:'.sp-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,ready:'data-ready',stage:'data-stage',end:'complete',key:'loadout-stadium-pyro-v1',knocks:text=>JSON.parse(text).bumps+JSON.parse(text).mistakes,minutes:14},
+ {name:'NYE Riverside',open:'open-nye-riverside',root:'.rv-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,ready:'data-ready',stage:'data-stage',end:'complete',key:'loadout-nye-riverside-v1',knocks:mistakes,minutes:14},
  {name:'Stadium Changeover',open:'open-stadium-changeover',root:'.stadium-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,ready:'data-ready',stage:'data-mode',end:'complete',key:'loadout.stadium-summer.v1',knocks:text=>{const s=JSON.parse(text);expect(s.history.map((h:{score:number})=>h.score)).toEqual([100,100,100,100,100]);return 0;},minutes:14},
  {name:'Station to Stadium',open:'open-stadium-exterior',root:'.stadium-exterior',start:async()=>{},...PT,ready:'data-crew',end:'complete',key:'loadout.stadium-exterior.v1',knocks:mistakes,minutes:22},
  {...byName('Pit Team'),...PT,end:'complete',key:'loadout.barrier-logistics.v1.pit-stillage',knocks:mistakes,minutes:14},
@@ -66,7 +66,8 @@ const SHIFTS:Shift[]=[
 ];
 for(const job of SHIFTS)test('A whole shift by the crew at 4x: '+job.name,async({page},info)=>{
  test.setTimeout((job.minutes+2)*60000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:job.full?'no-preference':'reduce'});await job.before?.(page);await boot(page);await openWorkshopJob(page,job.open);await job.into?.(page);
- const s=page.locator(job.root);await expect(s).toHaveAttribute(job.ready,'true',{timeout:60000});await job.start(s);for(let i=0;i<3;i++)await s.locator(job.speed).click();await expect(s.locator(job.speed)).toContainText('4×');await s.locator(job.whole).click();await expect(s).toHaveAttribute('data-turn','whole');
- const from=Date.now();/* it ends when the shift does, or at once if the crew ever give the job back */await page.waitForFunction(([r,a,e])=>{const s=document.querySelector(r);return !!s&&(s.getAttribute(a)===e||s.getAttribute('data-turn')==='you');},[job.root,job.stage,job.end] as const,{timeout:job.minutes*60000,polling:500});const told=await s.locator('.pt-step:visible,.bl-brief:visible').first().textContent({timeout:2000}).catch(()=>'');await expect(s,'the crew gave up at: '+told+' '+await s.evaluate(e=>JSON.stringify({...(e as HTMLElement).dataset}).slice(0,600))).toHaveAttribute(job.stage,job.end,{timeout:3000});await page.screenshot({path:info.outputPath('shift-end.png')});
+ const s=page.locator(job.root);await expect(s).toHaveAttribute(job.ready,'true',{timeout:60000});await job.start(s);for(let i=0;i<3;i++)await s.locator(job.speed).click();await expect(s.locator(job.speed)).toContainText('4×');await s.locator(job.whole).click();/* the toilets keep their crew by their own mark */if(job.name!=='Toilet Compound')await expect(s).toHaveAttribute('data-turn','whole');
+ const from=Date.now(),where=()=>s.evaluate(e=>JSON.stringify({...(e as HTMLElement).dataset}).slice(0,600)).catch(()=>'gone'),log=setInterval(()=>{void where().then(t=>console.log(job.name+' '+Math.round((Date.now()-from)/1000)+' s: '+t));},45000);/* it ends when the shift does, or at once if the crew ever give the job back */await page.waitForFunction(([r,a,e])=>{const s=document.querySelector(r);return !!s&&(s.getAttribute(a)===e||s.getAttribute('data-turn')==='you');},[job.root,job.stage,job.end] as const,{timeout:job.minutes*60000,polling:500}).catch(async e=>{throw Error(job.name+' never finished: '+await where()+' '+e);}).finally(()=>clearInterval(log));const told=await s.locator('.pt-step:visible,.bl-brief:visible').first().textContent({timeout:1000}).catch(()=>'');await expect(s,'the crew gave up at: '+told+' '+await s.evaluate(e=>JSON.stringify({...(e as HTMLElement).dataset}).slice(0,600))).toHaveAttribute(job.stage,job.end,{timeout:3000});await page.screenshot({path:info.outputPath('shift-end.png')});
+ /* those photographed at the show, in tests of their own, or with no photo yet */if(!['Pit Team','Steelshield','Stadium Pyro','NYE Riverside','Stadium Changeover','Station to Stadium'].includes(job.name))await photo(page,s,info);
  const saved=await page.evaluate(k=>localStorage.getItem(k),job.key);expect(saved,'the shift is saved').toBeTruthy();const knocks=job.knocks(saved!);console.log(job.name+' at 4x: '+Math.round((Date.now()-from)/1000)+' s, '+knocks+' knocks');expect(knocks).toBe(0);expect(errors).toEqual([]);
 });

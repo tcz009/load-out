@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRecovery,pedestrianSegmentClear,type PedestrianSolid,type PedestrianStepGuard } from './pedestrian-nav';
+/** Metres a second: as quick as anyone walks on site while they work, at normal speed. */
+export const SITE_WALK=1.55;
 /** Three.js adapter for scripted characters. Scene modules must register
  * actual solid footprints and explicit door gaps; it never grants a
  * blanket permission to cross a building, installed panel or vehicle. */

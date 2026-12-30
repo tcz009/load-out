@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {photo} from './photo-check';
 import {playShift} from './chair-clear-up-player';
 const KEY='loadout.chair-clear-up.v1',READY={timeout:60000};
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
@@ -20,7 +21,7 @@ const way={shift1:'Tidy rows',shift2:'What a mess',shift3:'Next event in an hour
 for(const id of [1,2,3] as const)test('Chair Clear-up, shift '+id+' by hand, '+way['shift'+id as keyof typeof way],async({page},info)=>{
  test.setTimeout(1500000);const {s,errors}=await open(page,[3,3,0],id);
  const end=await playShift(page,{limit:1380000,on:async b=>{await clear(page);if(b==='aim'||b==='loaded'||b==='rows')await page.screenshot({path:info.outputPath('chairs-'+id+'-'+b+'.png')});}});
- expect(end.hall.tally.helped).toBe(0);await expect(s).toHaveAttribute('data-phase','result',{timeout:60000});await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});
+ expect(end.hall.tally.helped).toBe(0);await expect(s).toHaveAttribute('data-phase','result',{timeout:60000});await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});await photo(page,s,info);
  const o=await saved(page);expect(o.stars[id-1]).toBeGreaterThanOrEqual(2);expect(errors).toEqual([]);
  console.log('CHAIRS',info.project.name,id,JSON.stringify({time:Math.round(end.hall.tally.time),stars:o.stars[id-1],tally:end.hall.tally}));
 });

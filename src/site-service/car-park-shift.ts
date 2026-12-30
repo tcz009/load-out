@@ -1,9 +1,11 @@
+import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadGuardDog} from '../render/guard-dog';
 import {GateDog} from './gate-dog';
+import {Pigeons,loadPigeon} from '../render/pigeons';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import {CARRY,CrewPose,STEPS,carryOf,pickUp,planWalk,putDown,putSeconds,takeSeconds,wristsOn,TAKE,PUT} from '../render/crew-steps';
 import {addBox} from '../forklift/forklift-rigs';
@@ -45,6 +47,8 @@ type Vehicle={kind:'hatchback'|'estate';root:T.Group;pose:Pose;driven:number;ste
 const CAR_KIND:Record<string,'hatchback'|'estate'>={'blue-hatch':'hatchback','silver-estate':'estate'};
 /** Beside Lee at the end. */
 const DOG_HOME={x:-4.9,z:7.4};
+/** Where the pigeons feed: on the lane inside the gate, so that the first car in puts them up. */
+const PIGEON_PATCH={x:.1,z:-4.9,hx:3.1,hz:2.3};
 const CABIN={x:7,z:2,hx:1.5,hz:1.365,y0:0,y1:3.04,id:'security cabin'};
 /** A discrete playable site crew job. Player chooses every task, actual marks
  * hold the exact kit IDs, cars follow the shared collision-checked path pack.
@@ -60,7 +64,7 @@ export class CarParkShift{
  private readonly security=makeMojoCrew('steward',1);
  private readonly visitors=makeMojoCrew('performer',2);
  /** Terry in full 3D over the site figure; without the model the plain figure stays. */
- private readonly crew:CrewCast;private readonly dog:GateDog|null;
+ private readonly crew:CrewCast;private readonly dog:GateDog|null;private readonly pigeons:Pigeons|null;private pigeonSolids:PedestrianSolid[]=[];private pigeonLook=0;
  private readonly items=new Map<string,T.Group>();
  private readonly cars=new Map<string,Vehicle>();
  private readonly markerMeshes=new Map<string,T.Mesh>();
@@ -108,7 +112,7 @@ export class CarParkShift{
  private readonly crewBoard:PhysicalManagerBoard;
  private activeCrewOrder:{id:string;work:WorkLease;operation:OperationLease;created:boolean}|null=null;
  private readonly packageLeases:Partial<Record<CarParkCrewSlot,WorkLease>>={};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner,terry:CrewTemplate|null,lee:CrewTemplate|null,dog:T.Object3D|null){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private cage:T.Group,private gate:T.Group,cone:T.Group,bollard:T.Group,hatch:T.Group,estate:T.Group,private cabin:T.Group,private onComplete:()=>void,owner:PhysicalOwner,terry:CrewTemplate|null,lee:CrewTemplate|null,dog:T.Object3D|null,pigeon:T.Object3D|null){
   this.park=initialCarPark();this.park.blocked.push(CABIN);this.crewBoard=createCarParkCrewBoard(owner,this.park);
   this.root=document.createElement('section');this.root.className='bc-shift car-park-shift';
   this.root.innerHTML='<div class="cp-scene"></div><header class="cp-head"><button type="button" data-cp="exit">‹ Workshop</button><div><small>SITE & SECURITY CREW</small><h2>Car Park Open</h2></div><button type="button" data-cp="view" aria-label="Cycle car park camera">FOLLOW VIEW</button></header><div class="cp-status"><p class="cp-step"></p><p class="cp-count" aria-live="polite"></p><p class="cp-note"></p><p class="cp-crew-board" aria-label="Named crew task board"><span data-cp-crew="site"></span><span data-cp-crew="gate"></span></p>'+CREW_ROW+'</div><div class="cp-actions"></div>'+FOOT_PAD('Barrier arm lever. Slide up to lift, down to lower; further is faster','Lift the barrier arm','Lower the barrier arm')+'<div class="cp-veil" aria-hidden="true"><b>LATER, AFTER THE SHOW</b></div>';
@@ -123,14 +127,14 @@ export class CarParkShift{
   for(const a of [this.site.actors[0],this.security.actors[0],...this.visitors.actors]){this.scene.add(a.root);a.pose(0,false,0,0);}
   this.site.actors[0].root.position.set(-6,0,5.8);this.security.actors[0].root.position.set(-2.8,0,.75);this.security.actors[0].root.rotation.y=Math.PI;
   for(const a of this.visitors.actors)a.root.visible=false;
-  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);this.crew.add('lee',this.security.actors[0],lee);this.dog=dog&&new GateDog(this.scene,dog);
+  this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);this.crew.add('lee',this.security.actors[0],lee);this.dog=dog&&new GateDog(this.scene,dog);this.pigeons=pigeon&&new Pigeons(pigeon,PIGEON_PATCH,6,this.footSolids(null));if(this.pigeons)this.scene.add(this.pigeons.root);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.quality=new JobQuality('car-park',this.renderer,this.scene,1.35,()=>this.resize());this.way=new WayMarker(this.root);this.controls=this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
   this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:car-park',runId:globalThis.crypto?.randomUUID?.()??'car-park-'+Date.now()+'-'+Math.random()}){
-  const [cage,gate,cone,bollard,hatch,estate,cabin,terry,lee,dog]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin']),loadCrewSkin('terry'),loadCrewSkin('lee'),loadGuardDog()]);
-  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner,terry,lee,dog);
+  const [cage,gate,cone,bollard,hatch,estate,cabin,terry,lee,dog,pigeon]=await Promise.all([loadPlantArt(ART.cage),loadPlantArt(ART.gate),loadPlantArt(ART.cone),loadPlantArt(ART.bollard),loadPlantArt(ART.hatchback),loadPlantArt(ART.estate),loadPlantArt(FESTIVAL_MODEL_URLS['crew-security-cabin']),loadCrewSkin('terry'),loadCrewSkin('lee'),loadGuardDog(),loadPigeon()]);
+  return new CarParkShift(host,audio,exit,cage,gate,cone,bollard,hatch,estate,cabin,onComplete,owner,terry,lee,dog,pigeon);
  }
  private q<E extends HTMLElement=HTMLElement>(s:string){return this.root.querySelector<E>(s)!;}
  private parts(g:T.Group,names:string[]){return Object.fromEntries(names.map(n=>{const o=g.getObjectByName(n);if(!o)throw new Error('Approved kit part missing: '+n);return [n,o];}));}
@@ -540,12 +544,12 @@ export class CarParkShift{
   for(const slot of ['site','gate'] as const){const task=board.tasks.find(t=>t.id===CAR_PARK_TASKS[slot])!,el=this.q<HTMLElement>('[data-cp-crew='+slot+']');const text=task.person+' · '+(slot==='site'?'Site kit':'Security')+' · '+labels[task.status];if(el.textContent!==text)el.textContent=text;el.dataset.status=task.status;}
   Object.assign(this.root.dataset,{boardOwner:board.owner.runId,boardEvent:board.owner.eventId,siteTask:board.tasks[0].status,securityTask:board.tasks[1].status,boardClaims:JSON.stringify(board.claims),boardOperations:String(board.operations),crewBoard:JSON.stringify(board.tasks)});
   // The button for whatever is within reach. The arm has a lever instead.
-  const all=this.actions(),on=this.turn.on,b=on?null:this.atHand(),lever=!on&&(!!this.arm||!!b&&this.armJobs.includes(b.id)),list=b&&!this.armJobs.includes(b.id)?[b]:[],sig=JSON.stringify(list.map(o=>[o.id,o.label]));
-  if(sig!==this.actionSignature){this.actionSignature=sig;this.q('.cp-actions').replaceChildren(...list.map(o=>{const el=document.createElement('button');el.type='button';el.dataset.cpAction=o.id;el.textContent=o.label;return el;}));}
+  const all=this.actions(),on=this.turn.on,b=on?null:this.atHand(),lever=!on&&(!!this.arm||!!b&&this.armJobs.includes(b.id)),list=b&&!this.armJobs.includes(b.id)?[b]:[],done=this.phase==='complete',sig=JSON.stringify([done,...list.map(o=>[o.id,o.label])]);
+  if(sig!==this.actionSignature){this.actionSignature=sig;this.q('.cp-actions').replaceChildren(...list.map(o=>{const el=document.createElement('button');el.type='button';el.dataset.cpAction=o.id;el.textContent=o.label;return el;}));if(done)this.q('.cp-actions').insertAdjacentHTML('beforeend',photoButton('Car Park Open'));}
   const playing=this.phase!=='complete';this.q('.pt-drive').hidden=!playing;this.q('.pt-stick').hidden=on;this.q('.pt-levers').hidden=!lever;this.q('.pt-crew').hidden=!playing;this.turn.draw(this.root);
   const positions=Object.fromEntries([...this.cars.entries()].filter(([,v])=>v.root.visible).map(([id,v])=>[id,{...v.pose,driven:v.driven,speed:v.speed}])),me=this.me()?.actor.root,spot=(a:Actor)=>[+a.root.position.x.toFixed(3),+a.root.position.z.toFixed(3)];
   Object.assign(this.root.dataset,{driving:String(playing),phase:this.phase,busy:String(this.busy),placed:String(MARKS.length-toDo(p).length),home:String(home),stock:String(Object.keys(p.kinds).length),gateState:p.gate.state,gateAngle:String(gateLook(p,this.actionU).joints.Arm),gateZone:p.gate.zone??'',queue:String(p.queue.length),parked:String(parked),gone:String(gone),activeCar:this.current,activeMotion:[...this.drives.keys()][0]??'',ledger:JSON.stringify(cars.map(c=>({id:c.id,stage:c.stage,bay:c.bay,guests:c.guests}))),kitLedger:JSON.stringify(whereIs(p)),carPositions:JSON.stringify(positions),guests:JSON.stringify([...this.guestHere]),view:this.view,lastCollision:this.lastCollision,crewOn:String(on),arm:this.arm?this.arm.up?'up':'down':'',
-   me:me?JSON.stringify([+me.position.x.toFixed(3),+me.position.z.toFixed(3)]):'',goal:JSON.stringify(all[0]?.at?{id:all[0].id,x:all[0].at.x,z:all[0].at.z}:null),people:JSON.stringify([this.actor('site'),this.actor('gate'),...this.visitors.actors.filter(a=>a.root.visible)].map(spot)),walking:String(this.strolls.size),dog:this.dog?[this.dog.walk.x,this.dog.walk.z,this.dog.walk.heading,this.dog.dog.sitting].map(n=>n.toFixed(2)).join(','):'',ran:this.time.toFixed(1)});
+   me:me?JSON.stringify([+me.position.x.toFixed(3),+me.position.z.toFixed(3)]):'',goal:JSON.stringify(all[0]?.at?{id:all[0].id,x:all[0].at.x,z:all[0].at.z}:null),people:JSON.stringify([this.actor('site'),this.actor('gate'),...this.visitors.actors.filter(a=>a.root.visible)].map(spot)),walking:String(this.strolls.size),pigeons:this.pigeons?this.pigeons.birds.filter(b=>b.state==='ground').length+'/'+this.pigeons.birds.length:'',dog:this.dog?[this.dog.walk.x,this.dog.walk.z,this.dog.walk.heading,this.dog.dog.sitting].map(n=>n.toFixed(2)).join(','):'',ran:this.time.toFixed(1)});
  }
  /** The player on foot. Pushing the stick takes them over from wherever they were walking to. */
  private pace={speed:0,spin:0};
@@ -577,6 +581,11 @@ export class CarParkShift{
   for(const [a,s] of [...this.strolls])if(this.strolls.get(a)===s)this.stroll(a,s,d);
   this.signal(d);for(const p of this.poses.values())p.update(d);
   this.dog?.update(d,this.dogWorld());
+  if(this.pigeons){if((this.pigeonLook-=d)<=0){this.pigeonLook=.4;this.pigeonSolids=this.footSolids(null);}this.pigeons.update(d,this.pigeonScares(),this.pigeonSolids);}
+ }
+ private pigeonScares(){
+  const on=(o:T.Object3D,r:number)=>({x:o.position.x,z:o.position.z,r}),dog=this.dog?.walk;
+  return [...[...this.cars.values()].filter(v=>v.root.visible).map(v=>({x:v.pose.x,z:v.pose.z,r:4})),...[this.site.actors[0],this.security.actors[0],...this.visitors.actors].filter(a=>a.root.visible).map(a=>on(a.root,1.5)),...dog?[{x:dog.x,z:dog.z,r:2.2}]:[]];
  }
  private dogWorld(){
   const at=(a:Actor)=>a.root.position,done=this.phase==='complete';
@@ -610,5 +619,5 @@ export class CarParkShift{
   Object.assign(this.root.dataset,{clock:this.time.toFixed(3),foot:on?[on.position.x,on.position.z,on.rotation.y].map(n=>n.toFixed(3)).join(','):'',sight:(this.view==='top'?Math.PI:Math.atan2(f.x,f.z)).toFixed(3),wave:car?[car.pose.x,car.pose.z,car.pose.heading,car.speed,car.steer].map(n=>n.toFixed(3)).join(','):''});
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.drives.clear();this.strolls.clear();this.abort.abort();this.observer.disconnect();this.sound?.stop(.18);this.sound=null;this.crew.dispose();this.dog?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});this.audio.setMusicCue('menu');this.quality.end();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.drives.clear();this.strolls.clear();this.abort.abort();this.observer.disconnect();this.sound?.stop(.18);this.sound=null;this.crew.dispose();this.dog?.dispose();this.pigeons?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});this.audio.setMusicCue('menu');this.quality.end();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
