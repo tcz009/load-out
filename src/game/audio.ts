@@ -2168,6 +2168,32 @@ export class AudioEngine {
     return delivery;
   }
 
+  /** One of the crew says their line because the player asked for it, so none of the spacing rules for chat apply. */
+  playCrewLine(event: string): VoiceDelivery | null {
+    const cue = crewCue(event);
+    if (this.disposed || this.hiddenForVisibility || !cue?.recording) return null;
+    if (this.voicePlaying) this.stopVoice();
+    const delivery: VoiceDelivery = {
+      event: cue.event,
+      caption: cue.caption,
+      seconds: cue.takes[0].seconds,
+      take: 0,
+      file: cue.takes[0].file,
+      url: joinPackUrl(this.crewBase, cue.recording),
+      category: cue.category,
+      optional: true,
+      speaker: cue.speaker,
+      audible: true,
+      audition: true,
+      fallback: 'none',
+      fallbackClip: null,
+    };
+    this.lastVoiceEvent = cue.event;
+    this.voiceCounters.auditions += 1;
+    this.beginVoiceAudio(delivery);
+    return delivery;
+  }
+
   /** Interrupt the current cue (normal or audition); listener receives null and the lock is released. */
   stopVoice(): void {
     if (!this.voicePlaying) return;

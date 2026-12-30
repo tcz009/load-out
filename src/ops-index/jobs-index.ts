@@ -72,7 +72,7 @@ const CREW_HIRE='First valid completion adds a career hire-budget bonus, never r
 const GRADED_HIRE=CONTRACT_REWARDS.join('/')+'cr first-clear career hire bonus (intermediate/advanced/expert). Replay earns 0 extra.';
 const parent=(action:string)=>'workshop:'+action;
 const job=(id:string,title:string,category:string,description:string,source:string,status='Playable',credits=NO,action?:string,related?:readonly string[]):JobIndexRecord=>({id,title,category,description,source,status,credits,...(action?{action}:{}),...(related?.length?{related}:{})});
-const categoryFor=(action:string)=>WORKSHOP_GROUPS.find(g=>g.jobs.some(j=>j.action===action))?.title??'Show production';
+const categoryFor=(action:string)=>WORKSHOP_GROUPS.find(g=>g.jobs.some(j=>j.action===action))?.title??'Show crew';
 const via=(action:string,id:string,title:string,description:string,source:string,credits=NO,status='Playable',related:readonly string[]=[])=>job(id,title,categoryFor(action),description,source,status,credits,action,[parent(action),...related]);
 
 /** Additional facts not represented in the menu: explicitly source-located. */
@@ -131,27 +131,27 @@ const hub:Record<string,readonly [string,string,string,string?]> = {
  'open-led-ground-stack':['src/led/led-technician.ts','Build ground-supported wall, match signal and reveal. Marks LED qualified.',TRAIN],
  'open-led-flown':['src/led/led-technician.ts','Build simulated flown wall and power-up. Marks LED qualified; game only.',TRAIN],
 };
-const workshop=[...WORKSHOP_GROUPS.flatMap(g=>g.jobs.map(j=>({g:g.title,j}))),...LED_JOBS.map(j=>({g:'Show production',j}))].map(({g,j})=>{
+const workshop=[...WORKSHOP_GROUPS.flatMap(g=>g.jobs.map(j=>({g:g.title,j}))),...LED_JOBS.map(j=>({g:'Show crew',j}))].map(({g,j})=>{
  const [source,detail,reward,status]=hub[j.action]??['src/ui/workshop-menu.ts','Open the listed Workshop destination.',NO];
  return job(parent(j.action),j.title,g,j.description+'. '+detail,source,status??'Playable',reward,j.action);
 });
 const tetrisMilestones=Array.from({length:101},(_,n)=>n).filter(n=>n>0&&tetrisMilestoneStars(n)>tetrisMilestoneStars(n-1)).map(n=>n+' = '+tetrisMilestoneStars(n)+'★').join(', ');
 const modeRows=[
  job('mode:career','Career',LOAD,CAREER_LEVELS.length+' sequential loading jobs. Clear each with at least one star to unlock the next. Best score, time, stars and plays saved.','src/game/levels/career.ts; src/game/progression.ts','Playable',STARS,'nav-career'),
- job('mode:tea','Tea Break',LOAD,'Home → Tea Break → unlocked career load. No countdown; par still matters for the third star.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-home',['mode:career']),
- job('mode:getout','Get Out',LOAD,'Home → Get Out → unlocked career job. Finish before its countdown expires.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-home',['mode:career']),
- job('mode:perfect','Perfect Load',LOAD,'Home → Perfect Load. Only unlocked jobs with optional bonus manifests appear. Required stock, then bonus stock to reach utilisation target.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-home',['mode:career']),
- job('mode:tetris','Load of Blocks',LOAD,'Home → Load of Blocks. Endless three-slot queue; ends when no incoming piece fits. Best score and item count saved.','src/game/tetris.ts; src/game/tetris-milestones.ts; src/game/progression.ts','Playable','Shared best-run milestones: '+tetrisMilestones+'. No game credits.','nav-home'),
- job('mode:festival','Festival Chaos',LOAD,'Home → Festival Chaos. Clear job 059 to unlock. Run linked career trucks; each result saved, scenario clear achievement.','src/game/levels/festival.ts; src/ui/app.ts','Playable',STARS,'nav-home',['career:L059']),
- job('mode:daily','Daily Shift',LOAD,'Home → Daily Shift. UTC-seeded puzzle, unlimited replay; best daily stars/score and streak recorded.','src/game/levels/daily.ts; src/game/progression.ts','Playable',STARS,'nav-home'),
- job('mode:nightmare','Nightmare Shift',LOAD,'Home → Nightmare Shift → choose harder authored load. Separate manifests with surprise cargo, wrong-truck and other twists.','src/game/levels/nightmare.ts; src/ui/app.ts','Playable',STARS,'nav-home'),
+ job('mode:tea','Tea Break',LOAD,'Jobs → Tea Break → unlocked career load. No countdown; par still matters for the third star.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-workshop',['mode:career']),
+ job('mode:getout','Get Out',LOAD,'Jobs → Get Out → unlocked career job. Finish before its countdown expires.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-workshop',['mode:career']),
+ job('mode:perfect','Perfect Load',LOAD,'Jobs → Perfect Load. Only unlocked jobs with optional bonus manifests appear. Required stock, then bonus stock to reach utilisation target.','src/ui/app.ts; src/game/session.ts','Playable',STARS,'nav-workshop',['mode:career']),
+ job('mode:tetris','Load of Blocks',LOAD,'Jobs → Load of Blocks. Endless three-slot queue; ends when no incoming piece fits. Best score and item count saved.','src/game/tetris.ts; src/game/tetris-milestones.ts; src/game/progression.ts','Playable','Shared best-run milestones: '+tetrisMilestones+'. No game credits.','nav-workshop'),
+ job('mode:festival','Festival Chaos',LOAD,'Jobs → Festival Chaos. Clear job 059 to unlock. Run linked career trucks; each result saved, scenario clear achievement.','src/game/levels/festival.ts; src/ui/app.ts','Playable',STARS,'nav-workshop',['career:L059']),
+ job('mode:daily','Daily Shift',LOAD,'Jobs → Daily Shift. UTC-seeded puzzle, unlimited replay; best daily stars/score and streak recorded.','src/game/levels/daily.ts; src/game/progression.ts','Playable',STARS,'nav-workshop'),
+ job('mode:nightmare','Nightmare Shift',LOAD,'Jobs → Nightmare Shift → choose harder authored load. Separate manifests with surprise cargo, wrong-truck and other twists.','src/game/levels/nightmare.ts; src/ui/app.ts','Playable',STARS,'nav-workshop'),
  job('mode:split','Split Load',LOAD,'Career → Split Load. Clear career job 060, then the preceding split job for each subsequent unlock. Two vehicles, one manifest.','src/game/levels/split-load.ts; src/ui/app.ts','Playable',STARS,'nav-career',['career:L060']),
 ];
 const loadingDetail=(l:LevelDef)=>l.client+' · '+l.brief+' '+l.manifest.reduce((n,m)=>n+m.count,0)+' required pieces · '+(l.vehicleIds??[l.vehicleId]).map(id=>vehicleDef(id).short).join(' + ')+' · '+locationDef(l.location).name+' · par '+l.parTime+'s'+(l.optionalManifest?.length?' · Perfect Load target '+l.perfectTarget+'%.':'.');
 const loads=[
  ...CAREER_LEVELS.map((l,i)=>job('career:'+l.id,l.id+' · '+l.title,LOAD,loadingDetail(l)+(chapterBossSpec(l)?' Chapter boss: '+chapterBossSpec(l)!.twist.replaceAll('_',' ')+'.':'')+' Career '+(i?'unlock: finish '+CAREER_LEVELS[i-1].id+'.':'starts unlocked.'),'src/game/levels/career.ts','Playable',STARS,'nav-career',['mode:career',...(i?['career:'+CAREER_LEVELS[i-1].id]:[]),...(l.optionalManifest?.length?['mode:perfect']:[])])),
  ...SPLIT_LOAD_LEVELS.map((l,i)=>job('split:'+l.id,l.id+' · '+l.title,LOAD,loadingDetail(l)+' Unlock: '+(i?'finish '+SPLIT_LOAD_LEVELS[i-1].id:'clear L060')+'.','src/game/levels/split-load.ts','Playable',STARS,'nav-career',['mode:split',i?'split:'+SPLIT_LOAD_LEVELS[i-1].id:'career:L060'])),
- ...NIGHTMARE_LEVELS.map(l=>job('nightmare:'+l.id,l.title,LOAD,loadingDetail(l)+' Home → Nightmare Shift.','src/game/levels/nightmare.ts','Playable',STARS,'nav-home',['mode:nightmare'])),
+ ...NIGHTMARE_LEVELS.map(l=>job('nightmare:'+l.id,l.title,LOAD,loadingDetail(l)+' Jobs → Nightmare Shift.','src/game/levels/nightmare.ts','Playable',STARS,'nav-workshop',['mode:nightmare'])),
  ...DISPATCH_JOBS.map(l=>via('open-dispatch-picker','dispatch:'+l.id,l.title,loadingDetail(l)+' After loading, receive checked stock into the same delivery receipt.','src/game/levels/dispatch-jobs.ts; src/game/dispatch-receiving.ts',STARS,'Playable',['blueprint:studio'])),
  ...FESTIVAL_SCENARIOS.map(s=>job('festival:'+s.id,s.name,LOAD,s.tagline+' Trucks: '+s.levelIds.join(' → ')+'. Unlock after L059.','src/game/levels/festival.ts','Playable',STARS,'nav-home',['mode:festival',...s.levelIds.map(id=>'career:'+id)])),
 ];

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 452 assets (40 planned slots + 412 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 467 assets (40 planned slots + 427 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 452 assets (40 planned slots + 412 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 102 | 11 | 91 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 117 | 11 | 106 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,7 +30,7 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 19 | 1 | 16 | 2 | 0 |
+| Backgrounds | `background.*` | 34 | 1 | 31 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*102 assets · 11 planned slots · 91 optional upgrades of shipped assets.*
+*117 assets · 11 planned slots · 106 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -999,6 +999,126 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
 - **Art brief:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
 - **Notes:** Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.
+
+#### `ui.crew.jim` — Jim on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/jim.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/jim.webp` or add the new file at the path in the register
+- **Why:** Jim, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Jim, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.terry` — Terry on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/terry.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/terry.webp` or add the new file at the path in the register
+- **Why:** Terry, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Terry, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.jake` — Jake on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/jake.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/jake.webp` or add the new file at the path in the register
+- **Why:** Jake, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Jake, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.rigger` — Rigger on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/rigger.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/rigger.webp` or add the new file at the path in the register
+- **Why:** Rigger, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Rigger, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.maya` — Maya on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/maya.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/maya.webp` or add the new file at the path in the register
+- **Why:** Maya, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Maya, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.dj` — DJ on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/dj.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/dj.webp` or add the new file at the path in the register
+- **Why:** DJ, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** DJ, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.colin` — Colin on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/colin.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/colin.webp` or add the new file at the path in the register
+- **Why:** Colin, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Colin, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.rosa` — Rosa on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/rosa.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/rosa.webp` or add the new file at the path in the register
+- **Why:** Rosa, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Rosa, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.lee` — Lee on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/lee.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/lee.webp` or add the new file at the path in the register
+- **Why:** Lee, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Lee, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.sam` — Sam on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/sam.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/sam.webp` or add the new file at the path in the register
+- **Why:** Sam, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Sam, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.medic` — Medic on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/medic.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/medic.webp` or add the new file at the path in the register
+- **Why:** Medic, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Medic, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.crew.sound` — Sound engineer on the crew wall
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/crew/sound.webp`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** 480 × 560 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** replace `public/assets/ui/crew/sound.webp` or add the new file at the path in the register
+- **Why:** Sound engineer, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Art brief:** Sound engineer, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+
+#### `ui.home.lorry` — Lorry game picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/home/lorry.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `brief`
+- **Supply:** 1200 × 750 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 160.0 KB
+- **Goes to:** replace `public/assets/ui/home/lorry.webp` or add the new file at the path in the register
+- **Why:** The lorry game part loaded, on the big Home card and the job brief.
+- **Art brief:** The lorry game part loaded, on the big Home card and the job brief.
+
+#### `ui.home.jim` — Jim on the big Home card
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/home/jim.webp`) · **Version:** 1.0.0 · **Screens:** `home`
+- **Supply:** 600 × 780 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
+- **Goes to:** replace `public/assets/ui/home/jim.webp` or add the new file at the path in the register
+- **Why:** Jim cut out, standing out of the top of the big yellow card on Home.
+- **Art brief:** Jim cut out, standing out of the top of the big yellow card on Home.
+
+#### `ui.job.main-stage-build` — Main Stage Full Barrier Build job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/main-stage-build.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/main-stage-build.webp` or add the new file at the path in the register
+- **Why:** The main stage barrier job on its card.
+- **Art brief:** The main stage barrier job on its card.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

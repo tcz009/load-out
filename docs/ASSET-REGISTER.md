@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 452 total — 410 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 467 total — 425 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 19 | 16 | 0 | 0 | 3 | P0:1 P1:16 P2:2 P3:0 |
+| Backgrounds (`background`) | 34 | 31 | 0 | 0 | 3 | P0:1 P1:31 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **452** | **410** | **1** | **1** | **40** | P0:6 P1:102 P2:332 P3:12 |
+| **Total** | **467** | **425** | **1** | **1** | **40** | P0:6 P1:117 P2:332 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -575,6 +575,21 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `ui.job.plant-drop` | Plant Drop job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/plant-drop.webp` |
 | `ui.job.fizzy-pop-run` | Fizzy Pop Run job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/fizzy-pop-run.webp` |
 | `ui.job.field-to-festival` | Field to Festival job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/field-to-festival.webp` |
+| `ui.crew.jim` | Jim on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/jim.webp` |
+| `ui.crew.terry` | Terry on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/terry.webp` |
+| `ui.crew.jake` | Jake on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/jake.webp` |
+| `ui.crew.rigger` | Rigger on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/rigger.webp` |
+| `ui.crew.maya` | Maya on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/maya.webp` |
+| `ui.crew.dj` | DJ on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/dj.webp` |
+| `ui.crew.colin` | Colin on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/colin.webp` |
+| `ui.crew.rosa` | Rosa on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/rosa.webp` |
+| `ui.crew.lee` | Lee on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/lee.webp` |
+| `ui.crew.sam` | Sam on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/sam.webp` |
+| `ui.crew.medic` | Medic on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/medic.webp` |
+| `ui.crew.sound` | Sound engineer on the crew wall | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/crew/sound.webp` |
+| `ui.home.lorry` | Lorry game picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/home/lorry.webp` |
+| `ui.home.jim` | Jim on the big Home card | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/home/jim.webp` |
+| `ui.job.main-stage-build` | Main Stage Full Barrier Build job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/main-stage-build.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -845,6 +860,216 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** Actual Chromium game view of Field to Festival, December 2026; cropped and reduced for UI.
 - **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.crew.jim` — Jim on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/jim.webp` (registry path `assets/ui/crew/jim.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Jim, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.terry` — Terry on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/terry.webp` (registry path `assets/ui/crew/terry.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Terry, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.jake` — Jake on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/jake.webp` (registry path `assets/ui/crew/jake.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Jake, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.rigger` — Rigger on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/rigger.webp` (registry path `assets/ui/crew/rigger.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Rigger, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.maya` — Maya on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/maya.webp` (registry path `assets/ui/crew/maya.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Maya, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.dj` — DJ on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/dj.webp` (registry path `assets/ui/crew/dj.webp`; served from the public root, 4.0 KB)
+- **Purpose:** DJ, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.colin` — Colin on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/colin.webp` (registry path `assets/ui/crew/colin.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Colin, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.rosa` — Rosa on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/rosa.webp` (registry path `assets/ui/crew/rosa.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Rosa, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.lee` — Lee on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/lee.webp` (registry path `assets/ui/crew/lee.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Lee, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.sam` — Sam on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/sam.webp` (registry path `assets/ui/crew/sam.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Sam, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.medic` — Medic on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/medic.webp` (registry path `assets/ui/crew/medic.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Medic, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.crew.sound` — Sound engineer on the crew wall
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/crew/sound.webp` (registry path `assets/ui/crew/sound.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Sound engineer, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
+- **Screens:** `crew`
+- **Dimensions / aspect:** 480 × 560 px · 6:7
+- **Recommended resolution:** 480 × 560 px
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `crew`, `portrait`
+
+### `ui.home.lorry` — Lorry game picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/home/lorry.webp` (registry path `assets/ui/home/lorry.webp`; served from the public root, 4.0 KB)
+- **Purpose:** The lorry game part loaded, on the big Home card and the job brief.
+- **Screens:** `home`, `brief`
+- **Dimensions / aspect:** 1200 × 750 px · 8:5
+- **Recommended resolution:** 1200 × 750 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 160.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `home`, `lorry`
+
+### `ui.home.jim` — Jim on the big Home card
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/home/jim.webp` (registry path `assets/ui/home/jim.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Jim cut out, standing out of the top of the big yellow card on Home.
+- **Screens:** `home`
+- **Dimensions / aspect:** 600 × 780 px · 10:13
+- **Recommended resolution:** 600 × 780 px
+- **Format / transparency / max size:** WEBP · transparency required · 120.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `home`, `jim`
+
+### `ui.job.main-stage-build` — Main Stage Full Barrier Build job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/main-stage-build.webp` (registry path `assets/ui/jobs/main-stage-build.webp`; served from the public root, 4.0 KB)
+- **Purpose:** The main stage barrier job on its card.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
 
 ## 5. Controls & buttons (`control`)
 

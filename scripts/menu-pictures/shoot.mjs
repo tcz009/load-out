@@ -1,0 +1,143 @@
+/*
+ * Every picture on the menus, taken from the running game. Run it again whenever the game's look changes:
+ *
+ *   node scripts/menu-pictures/shoot.mjs                  everything
+ *   node scripts/menu-pictures/shoot.mjs jobs             the job cards only (or: crew, home)
+ *   node scripts/menu-pictures/shoot.mjs cable-crew jim   just these
+ *   node scripts/menu-pictures/shoot.mjs --look DIR ...   whole uncropped views into DIR, to choose a crop from
+ *
+ * It needs Google Chrome and nothing else: it starts the game itself, writes the .webp files and leaves the rest alone.
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url)), { chromium } = createRequire(import.meta.url)('playwright-core');
+const PORT = 4391, GAME = `http://127.0.0.1:${PORT}/`;
+
+/** A person: how far round the camera stands, how much of them it shows and at what height. */
+const CREW = { jim: { yaw: 0, tall: 0.86, y: 1.6 }, terry: {}, jake: {}, rigger: {}, maya: {}, dj: {}, colin: {}, rosa: {}, lee: {}, sam: {}, medic: {}, sound: {} };
+const HOME = {
+  lorry: ['lorry', { level: 9, pieces: 8, width: 1200, height: 750 }],
+  jim: ['jim', { width: 600, height: 780, tea: true, at: 2, tall: 1.3, y: 1.4 }],
+};
+/**
+ * The part of the job's own opening view that goes on its card: left, top and width, as parts of the whole view (the
+ * card is 8 by 5). `press` gets through a menu to the job itself, `save` starts it part way, `wait` is how many seconds
+ * to let it settle. `lorry` is for the loading jobs, which are drawn part loaded like the big picture on Home.
+ */
+const FIELD_DONE = { 'loadout.field-to-festival.v1': { step: 45, hardwareChecked: true } };
+const JOBS = {
+  'dispatch-picker': { lorry: { job: 'touring', pieces: 7 } },
+  'lighting-rig': { lorry: { job: 'lighting', pieces: 7 } },
+  'scenic-shift': { lorry: { job: 'scenic', pieces: 6 } },
+  'lamp-focus': { box: [0.15, 0.25, 0.6] },
+  'roof-lamps': { box: [0.3, 0.25, 0.7] },
+  telehandler: { box: [0.1, 0.15, 0.75] },
+  'plant-drop': { box: [0, 0.2, 0.95] },
+  'forklift-frenzy': { press: ['[data-ff="primary"]'] },
+  'plant-yard': { press: ['text="Training" >> nth=1'] },
+  'barrier-shift': { press: ['[data-job="mojo-1"]'] },
+  'toilet-compound': { box: [0, 0.2, 1] },
+  'flooring-crew': { box: [0.15, 0.12, 0.65] },
+  'chair-clear-up': { box: [0, 0.2, 0.72] },
+  'rubbish-round': { box: [0, 0.12, 1] },
+  'stadium-exterior': {},
+  'fizzy-pop-run': { box: [0, 0, 1] },
+  'seating-crew': { press: ['text="Conference Call"'] },
+  'car-park': { box: [0.42, 0.2, 0.56] },
+  'site-access': { box: [0.2, 0, 0.6] },
+  'power-crew': { box: [0.25, 0, 0.6] },
+  'chippy-crew': { press: ['text="Pop-up Get-In"'] },
+  'water-round': { box: [0.3, 0, 0.5] },
+  'red-can-round': { box: [0.2, 0, 0.53] },
+  'sort-cage-round': { box: [0.25, 0, 0.53] },
+  'yellow-folding': { box: [0.05, 0, 0.53] },
+  'signal-round': { box: [0.2, 0, 0.53] },
+  'truss-hoists': { box: [0.15, 0.2, 0.65] },
+  'truss-master': { box: [0.3, 0.25, 0.45] },
+  'rig-prep': { box: [0.2, 0, 0.6] },
+  'cable-crew': { box: [0.3, 0.28, 0.65] },
+  changeover: { box: [0.12, 0.25, 0.75] },
+  followspot: { box: [0, 0.1, 1] },
+  'patch-crew': { box: [0.15, 0, 0.65] },
+  'show-control': { box: [0.2, 0, 0.6] },
+  'led-technician': { box: [0.15, 0, 0.7] },
+  'led-ground-stack': { box: [0.15, 0, 0.7] },
+  'led-flown': { box: [0.15, 0, 0.7] },
+  'stadium-pyro': { box: [0.25, 0.2, 0.75] },
+  'nye-riverside': { save: { 'loadout-nye-riverside-v1': { version: 1, stage: 'midnight', done: [], cue: 1, byHand: 0, mistakes: 0 } }, wait: 10 },
+  'field-to-festival': { save: FIELD_DONE, wait: 20 },
+  'stadium-changeover': { box: [0, 0.2, 1] },
+  'venue-takeover': { box: [0, 0.1, 1] },
+  'nye-crew': { box: [0, 0, 1] },
+  'drone-crew': { box: [0.1, 0.2, 0.9] },
+  'pontoon-crew': { box: [0.1, 0.05, 0.9] },
+  'vehicle-showroom': { box: [0.24, 0.25, 0.5] },
+  'kit-showroom': { box: [0.1, 0.1, 0.8] },
+  'main-stage-build': { all: true },
+};
+
+const args = process.argv.slice(2), look = args[0] === '--look' ? args.splice(0, 2)[1] : null;
+const wanted = (name, kind) => !args.length || args.includes(kind) || args.includes(name);
+const crew = Object.keys(CREW).filter((n) => wanted(n, 'crew')), home = Object.keys(HOME).filter((n) => wanted(n, 'home'));
+const jobs = look ? args.filter((n) => !(n in CREW) && !(n in HOME)) : Object.keys(JOBS).filter((n) => wanted(n, 'jobs'));
+
+const server = spawn(`${root}node_modules/.bin/vite`, ['--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
+process.on('exit', () => server.kill('SIGTERM'));
+process.on('SIGTERM', () => process.exit(143));
+for (let i = 0; i < 120; i++) { try { if ((await fetch(GAME)).ok) break; } catch { /* Not up yet. */ } await new Promise((r) => setTimeout(r, 250)); }
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });
+let failed = 0;
+const save = (dir, name, url) => {
+  const to = look ?? `${root}public/assets/ui/${dir}`, bytes = Buffer.from(url.split(',')[1], 'base64'); mkdirSync(to, { recursive: true });
+  writeFileSync(`${to}/${dir === 'home' && look ? 'home-' : ''}${name}.webp`, bytes); console.log(`${dir}/${name}`, `${Math.round(bytes.length / 1024)} KB`);
+};
+
+const lorries = jobs.filter((n) => JOBS[n]?.lorry);
+if (crew.length || home.length || lorries.length) {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  page.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 200)));
+  await page.goto(`${GAME}scripts/menu-pictures/page.html`); await page.waitForFunction(() => window.P, null, { timeout: 60000 });
+  const take = async (dir, name, fn, a) => { try { save(dir, name, await page.evaluate(([f, x]) => window.P[f](...x), [fn, a])); } catch (e) { failed++; console.log(dir, name, 'FAILED', String(e).slice(0, 200)); } };
+  for (const n of crew) await take('crew', n, n === 'jim' ? 'jim' : 'person', n === 'jim' ? [CREW.jim] : [n, CREW[n]]);
+  for (const n of home) await take('home', n, HOME[n][0], [HOME[n][1]]);
+  for (const n of lorries) await take('jobs', n, 'lorry', [{ ...HOME.lorry[1], ...JOBS[n].lorry, width: 480, height: 300 }]);
+  await page.close();
+}
+for (const name of jobs) {
+  const { press = [], wait = 7, box = [0, 0, 1], all = false, save: saved = {}, lorry } = JOBS[name] ?? {};
+  if (lorry) continue;
+  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), page = await context.newPage();
+  try {
+    await page.goto(GAME); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 60000 });
+    await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, saved);
+    // The last barrier job opens once the others are done, so this browser says they are.
+    if (all) await page.evaluate(async () => {
+      const m = await import('/src/barrier/barrier-progression.ts');
+      localStorage.setItem(m.BARRIER_PROGRESS_KEY, JSON.stringify(m.BARRIER_MISSIONS.filter((x) => x.kind === 'compact').map((x) => x.id)));
+      for (const x of m.BARRIER_MISSIONS) if (x.kind === 'logistics' || x.kind === 'artic') localStorage.setItem(`loadout.${x.kind === 'artic' ? 'artic-unload' : 'barrier-logistics'}.v1.${x.id}.complete`, 'true');
+    });
+    await page.evaluate((a) => { const b = document.createElement('button'); b.dataset.action = a; document.getElementById('screen-home').append(b); b.click(); b.remove(); }, `open-${name}`);
+    await page.waitForTimeout(3000);
+    for (const p of press) { await page.locator(p).first().click({ timeout: 15000 }); await page.waitForTimeout(1500); }
+    await page.waitForTimeout(wait * 1000);
+    if (look) await page.screenshot({ path: `${look}/${name}-ui.jpg`, type: 'jpeg', quality: 60 });
+    // Only the job's own 3D view is left on the page for the photograph.
+    const found = await page.evaluate(() => {
+      const c = [...document.querySelectorAll('canvas')].filter((x) => x.id !== 'game-canvas' && x.getBoundingClientRect().width > 200).at(-1); if (!c) return false;
+      const s = document.createElement('style'); s.textContent = 'body *{visibility:hidden!important}#shoot{visibility:visible!important;border-radius:0!important}'; document.head.append(s); c.id = 'shoot'; return true;
+    });
+    if (!found) throw Error('no 3D view on the page');
+    const shot = `data:image/png;base64,${(await page.locator('#shoot').screenshot({ timeout: 20000 })).toString('base64')}`;
+    save('jobs', name, await page.evaluate(async ([src, b, whole]) => {
+      const i = new Image(); i.src = src; await i.decode(); const w = i.width * b[2], h = whole ? i.height : Math.min(i.height, w * 5 / 8), c = document.createElement('canvas');
+      c.width = whole ? 960 : 480; c.height = whole ? Math.round(960 * i.height / i.width) : 300; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(i, i.width * b[0], whole ? 0 : Math.min(i.height * b[1], i.height - h), whole ? i.width : w, h, 0, 0, c.width, c.height); return c.toDataURL('image/webp', whole ? 0.8 : 0.84);
+    }, [shot, look ? [0, 0, 1] : box, Boolean(look)]));
+  } catch (e) { failed++; console.log(name, 'FAILED', String(e).split('\n')[0].slice(0, 160)); }
+  await context.close();
+}
+await browser.close();
+process.exit(failed ? 1 : 0);

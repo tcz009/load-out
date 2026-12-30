@@ -6,7 +6,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.waitForFunction(() => (window as any).__loadoutReady === true);
-    const logo = page.locator('.hero-logo-art img');
+    const logo = page.locator('.menu-wordmark');
     await expect(logo).toHaveAttribute('src', /load-out-wordmark\.webp/);
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(960);
     const touchIcon = await page.locator('link[rel=apple-touch-icon]').getAttribute('href');

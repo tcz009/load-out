@@ -18189,6 +18189,502 @@
         "cable-flight-case"
       ],
       "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "ui.crew.jim",
+      "displayName": "Jim on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/jim.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Jim, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.terry",
+      "displayName": "Terry on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/terry.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Terry, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.jake",
+      "displayName": "Jake on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/jake.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Jake, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.rigger",
+      "displayName": "Rigger on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/rigger.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Rigger, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.maya",
+      "displayName": "Maya on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/maya.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Maya, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.dj",
+      "displayName": "DJ on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/dj.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "DJ, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.colin",
+      "displayName": "Colin on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/colin.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Colin, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.rosa",
+      "displayName": "Rosa on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/rosa.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Rosa, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.lee",
+      "displayName": "Lee on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/lee.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Lee, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.sam",
+      "displayName": "Sam on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/sam.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Sam, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.medic",
+      "displayName": "Medic on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/medic.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Medic, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.crew.sound",
+      "displayName": "Sound engineer on the crew wall",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/crew/sound.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 560
+      },
+      "aspect": "6:7",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 560
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "crew"
+      ],
+      "purpose": "Sound engineer, chest up, for the crew wall. The same picture blacked out is their outline until they are met.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "crew",
+        "portrait"
+      ]
+    },
+    {
+      "id": "ui.home.lorry",
+      "displayName": "Lorry game picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/home/lorry.webp",
+      "dimensions": {
+        "width": 1200,
+        "height": 750
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 1200,
+        "height": 750
+      },
+      "transparency": "opaque",
+      "maxBytes": 163840,
+      "screens": [
+        "home",
+        "brief"
+      ],
+      "purpose": "The lorry game part loaded, on the big Home card and the job brief.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "home",
+        "lorry"
+      ]
+    },
+    {
+      "id": "ui.home.jim",
+      "displayName": "Jim on the big Home card",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/home/jim.webp",
+      "dimensions": {
+        "width": 600,
+        "height": 780
+      },
+      "aspect": "10:13",
+      "recommendedResolution": {
+        "width": 600,
+        "height": 780
+      },
+      "transparency": "required",
+      "maxBytes": 122880,
+      "screens": [
+        "home"
+      ],
+      "purpose": "Jim cut out, standing out of the top of the big yellow card on Home.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "home",
+        "jim"
+      ]
+    },
+    {
+      "id": "ui.job.main-stage-build",
+      "displayName": "Main Stage Full Barrier Build job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/main-stage-build.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "The main stage barrier job on its card.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
     }
   ]
 }

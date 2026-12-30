@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openLocker} from './helpers';
 import {finishStrike,ledgerState,operation,operateAndStrike} from './creative-show-helpers';
 import {CORE_DEPARTMENTS} from '../../src/venues/creative-career';
 test.use({serviceWorkers:'block'});
@@ -47,5 +47,5 @@ test('starter park career earns one settlement after strike, ledger persists and
  await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(root).toHaveAttribute('data-show-phase','complete');expect(await ledgerState(page)).toEqual(paid);
  await action('stop').click();await action('go').click();await expect(root).toHaveAttribute('data-running','true');expect(await ledgerState(page)).toEqual(paid);
  await operateAndStrike(root);await expect(root).toHaveAttribute('data-installed','0');expect(await ledgerState(page)).toEqual(paid);
- await action('exit').click();await page.locator('[data-action="nav-crew"]').click();await expect(page.locator('.event-ledger')).toContainText(receipt.net.toLocaleString('en-GB')+' bonus cr');await expect(page.locator('.event-ledger')).toContainText('1 show(s)');
+ await action('exit').click();await openLocker(page);await expect(page.locator('.event-ledger')).toContainText(receipt.net.toLocaleString('en-GB')+' bonus cr');await expect(page.locator('.event-ledger')).toContainText('1 show(s)');
 });

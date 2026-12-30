@@ -1,4 +1,4 @@
-import {groupForAction,LED_JOBS} from '../../src/ui/workshop-menu';
+import {groupForAction} from '../../src/ui/workshop-menu';
 import { expect, type Page } from '@playwright/test';
 
 export async function boot(page: Page): Promise<void> {
@@ -74,9 +74,10 @@ export async function workshopJob(page: Page, action:string) {
   const group=groupForAction(action);if(!group)throw new Error('Unknown Workshop action '+action);
   await page.locator('[data-action="nav-workshop"]').first().click();
   await page.locator('#screen-workshop [data-action="workshop-group"][data-group="'+group+'"]').click();
-  if(LED_JOBS.some(j=>j.action===action))await page.locator('#screen-workshop [data-action="open-led-menu"]').click();
   await expect(target).toBeVisible();return target;
 }
+/** The locker is the Crew tab's second page; the wall of faces is the first. */
+export async function openLocker(page: Page){await page.locator('[data-action="nav-crew"]').click();await page.locator('[data-action="crew-locker"]').click();}
 export async function openWorkshopJob(page: Page,action:string){await (await workshopJob(page,action)).click();}
 
 /** Standard PED direct-stock candidate: follow the player's explicit assisted
