@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 449 assets (40 planned slots + 409 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 451 assets (40 planned slots + 411 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,8 +17,8 @@ Manifest version `3.4.42` · 449 assets (40 planned slots + 409 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 100 | 11 | 89 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 331 | 22 | 309 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 101 | 11 | 90 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 349 | 0 | 52 | 297 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 351 | 0 | 53 | 298 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*100 assets · 11 planned slots · 89 optional upgrades of shipped assets.*
+*101 assets · 11 planned slots · 90 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -982,9 +982,18 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.
 - **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
 
+#### `model.equipment.cable-flight-case` — Cable flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/cable-flight-case.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `cable-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/cable-flight-case.glb` or add the new file at the path in the register
+- **Why:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
+- **Art brief:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
+- **Notes:** Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.
+
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*331 assets · 22 planned slots · 309 optional upgrades of shipped assets.*
+*332 assets · 22 planned slots · 310 optional upgrades of shipped assets.*
 
 #### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -3939,6 +3948,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-beam-padding.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
 - **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/images/rig-beam-padding.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.cable-flight-case` — Cable flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/cable-flight-case.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/cable-flight-case.png` or add the new file at the path in the register
 - **Why:** Stock picture on the kit shelf.
 - **Art brief:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** Rendered from matching game model.

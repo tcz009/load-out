@@ -35,7 +35,7 @@ export class CableCast{
   this.gait.dt=dt;const s=j.s,me=this.player,mate=this.mate,m=j.mate,w=m.walk,near=(p:T.Vector3,o:{x:number;z:number},r:number)=>Math.hypot(p.x-o.x,p.z-o.z)<r;this.stand(me,j.me,s.pieces);this.stand(mate,w,s.pieces);mate.root.visible=j.booked>1;
   const carry=(a:CrewActor,i:number)=>{const y=props.pieceY(i),low=.95*(1-smooth(.12,.8,y));this.hold(dt,a,this.under(a,i,props),low,.05+.17*(1-smooth(.1,.7,y)));};
   // ---- the player
-  if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-(TRUNK.hz+.035));return V(q.x,TRUNK.top-.12,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
+  if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-TRUNK.hz);/* Heels of the hands on the end of the lid, where a flight case is pushed from: its handles are for lifting. */return V(q.x,TRUNK.top+.04,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
   else if((j.mode==='carry'||j.mode==='slide')&&j.at>=0)carry(me,j.at);
   else if(j.mode==='pull'){const k=j.line!.strain;this.hold(dt,me,props.grip,.1+.3*k,.05+.2*k);}
   else if(j.mode==='guide'){const c=s.pieces[j.at],x=c.x+j.aside;this.hold(dt,me,[V(x,.3,c.z-.2),V(x,.3,c.z+.2)],.95,.2);}

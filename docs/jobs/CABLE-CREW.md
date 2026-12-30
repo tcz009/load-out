@@ -7,6 +7,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 1. The truck comes in. Not built yet.
 2. The kit comes off. Not built yet.
 3. The pull. KNOWN: long cable mostly travels in wheeled trunks, some of the shorter ones on reels. It is pulled from either end; power from a generator probably starts at the generator. Shift 1 is a signal cable, so both ends are open.
+   KNOWN, 30 December 2026: the trunk is a black wheeled flight case, and the cable comes out of the TOP with the lid open. Each end also has a tall slot under the lid. The cable does not go through it.
 4. The crossing. KNOWN: really the ramps go down first, but often the cable is there and the ramps go in after. Either way it is covered before the public come in.
 5. Tidy. 6. Plug and test. 7. The show. Not built yet.
 8. Cable back in the trunk in a figure of eight. KNOWN, not built yet. The pile in the open trunk is already drawn that way.
@@ -25,12 +26,21 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - Every number in `PULL`: chosen for how the pull feels, not measured.
 - Joining two lengths: a switch only, not built.
 
+## The case
+`cable-flight-case`, baked by `scripts/bake-cable-case.py` to the sizes of `TRUNK`. Box, lid, castors and wheels are separate parts. The word CABLE is the game's own stencil.
+- The slot in each end is drawn and never used: nobody has said what it is for.
+- **GUESS:** it is pushed with the heels of the hands on the end of the lid, and the folding handles are for lifting.
+- **GUESS:** the lid is hinged on a long side, away from the side the cable comes over.
+- **GUESS:** the inside is plain dark lining, with no dividers.
+
 ## Questions for Tommy
 Not answered yet; the game's guess is in brackets.
 1. Who really opens the gates, and on whose word? (Lee from security opens them, once the crew are off the path.)
 2. Is one gate leaf opened first, or both together? (One, pushed inwards.)
 3. Who plugs in and tests the cable run, and when? (Not in the game yet.)
 4. Do the cable crew stay and watch, or leave before the gates open? (They step off the path and watch.)
+5. What is the slot in each end of the cable case for? (Drawn, not used.)
+6. Where do you put your hands to push one: the end of the lid, or the handles? (The end of the lid.)
 
 ## Next: a drum run (rule 67, not built yet)
 KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.

@@ -13,7 +13,7 @@ import {ENDS,LEAF,PATH,RING,SITE,type Art,type EndId} from './cable-plan';
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
 const URLS={
  foh:fest('festival-foh-tower'),delay:fest('festival-delay-tower'),mats:fest('event-mat-pallet'),genset:fest('power-generator-trailer'),bin:kit('site-wheelie-bin'),ped:kit('review-ped-barrier'),gate:kit('site-mesh-gate'),stack:fest('pallet-euro'),front:kit('mojo-front-barrier'),
- cover:fest('power-cable-cover-closed'),truss:fest('festival-truss-4m'),line:fest('festival-line-array'),sub:fest('festival-subwoofer'),screen:fest('festival-led-outdoor'),top:fest('festival-big-top'),van:fest('festival-burger-van'),bar:fest('festival-bar-marquee'),
+ case:kit('cable-flight-case'),cover:fest('power-cable-cover-closed'),truss:fest('festival-truss-4m'),line:fest('festival-line-array'),sub:fest('festival-subwoofer'),screen:fest('festival-led-outdoor'),top:fest('festival-big-top'),van:fest('festival-burger-van'),bar:fest('festival-bar-marquee'),
 } as const;
 export type CableArtId=keyof typeof URLS;export type CableArt=Record<CableArtId,T.Group>;export type CableStock=Stock<CableArtId>;
 /** One missing model stops the job, and nothing is faked. */
