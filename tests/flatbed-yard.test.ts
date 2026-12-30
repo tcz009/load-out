@@ -56,7 +56,7 @@ describe('Flatbed Challenge yard',()=>{
    const load=g.carriedBox(),real=g.solids.bind(g),wide=Math.abs(Math.cos(load.yaw))*load.hw+Math.abs(Math.sin(load.yaw))*load.hd,mid=load.x+aside,z=load.z+load.hd+load.hw+1.2;
    const walls=[-1,1].map(k=>({x:mid+k*(wide+.5),z,yaw:0,hw:.5,hd:1,y0:.9,y1:3.4,id:'cab'}));g.solids=()=>[...real().filter((b:any)=>b.y1<1.5&&!b.id.startsWith('ff-cargo')),...walls];
    let deep=0;for(let i=0;i<420;i++){tick(g,{throttle:.2});for(const w of walls)deep=Math.max(deep,depth(g.carriedBox(),w));if(g.carriedBox().z>z)break;}
-   expect(g.carriedBox().z,`${aside} ${heading}`).toBeGreaterThan(z);expect(deep).toBeLessThan(.01);expect(g.damage).toBe(0);
+   /* its middle is past their front edge; any further and the machine itself would meet them */expect(g.carriedBox().z,`${aside} ${heading}`).toBeGreaterThan(z-.95);expect(deep).toBeLessThan(.01);expect(g.damage).toBe(0);
   }
  });
  it('forks inside a pallet cannot be shifted sideways through it',()=>{

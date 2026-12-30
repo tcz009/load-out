@@ -634,11 +634,13 @@ describe('flatbed fleet GLB', () => {
     const glb = rig.fleetModel!;
     const level = FORKLIFT_LEVELS[9]!;
     const truck = level.trucks[0]!;
+    // Two of each: more than the shift asks for, so that the load reaches the raised deck.
+    const full = truck.cargo.map((entry) => ({ ...entry, count: 2 }));
     const state = new CargoState(FLATBEDS[truck.flatbedId]);
     let count = 0;
     let lowCount = 0;
     let upperCount = 0;
-    for (const entry of truck.cargo) {
+    for (const entry of full) {
       const load = FORKLIFT_LOADS[entry.loadId]!;
       for (let i = 0; i < entry.count; i += 1) {
         const place = state.findBestPlacement(load.equipmentType);
@@ -669,8 +671,8 @@ describe('flatbed fleet GLB', () => {
     expect(count).toBe(10);
     expect(lowCount).toBe(9);
     expect(upperCount).toBe(1);
-    expect(fit.cargoPlacement!.pieces).toBe(10);
-    expect(fit.cargoPlacement!.supportedPieces).toBe(10);
+    expect(fit.cargoPlacement!.pieces).toBe(6);
+    expect(fit.cargoPlacement!.supportedPieces).toBe(6);
     rig.dispose();
   }, 30000);
 

@@ -116,7 +116,7 @@ export function yardRow(level:Pick<ForkliftLevel,'trucks'|'terrain'>,lorryX:read
   const spare=(l?:{wide:number})=>l?Math.max(0,.95-l.wide/2):0;
   // A machine needs more than its own width by the kerb, or nobody can straighten up there.
   const all=list.reduce((a,l)=>a+l.wide,0)+.6*(list.length-1),by=Math.max(0,Math.min(.75,x1-all-(KERB.x0+.05+spare(list[0]))));x0=Math.max(x0,KERB.x0+.05+spare(list[0])+by);x1-=Math.max(0,spare(list.at(-1))-.4);
-  const sum=list.reduce((a,l)=>a+l.wide,0),gap=list.length>1?Math.min(.9,(x1-x0-sum)/(list.length-1)):0;
+  const sum=list.reduce((a,l)=>a+l.wide,0),gap=list.length>1?Math.min(1.15,(x1-x0-sum)/(list.length-1)):0;
   // Near the lorry when there is room to choose, but never past the far side of soft ground.
   let x=Math.max(x0,Math.min(right,x1)-sum-gap*(list.length-1));
   for(const l of list){out[loads.indexOf(l)]={x:x+l.wide/2,z:ROW_Z+l.deep/2,yaw:l.yaw};x+=l.wide+gap;}

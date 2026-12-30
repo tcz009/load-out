@@ -499,10 +499,10 @@ describe('flatbed cargo-grid fit', () => {
     expect(deck0.z).toBeGreaterThan(upper.startZ);
     expect(deck0.z).toBeLessThan(upper.endZ);
     expect(deck1.z).toBeCloseTo(-1.0, 3);
-    // FF010's real auto-placement: 9 pieces on the low deck, the front-row deck legs on the raised deck.
+    // FF010's own six loads.
     expect(fit.cargoPlacement!.levels).toBe(1);
-    expect(fit.cargoPlacement!.pieces).toBe(10);
-    expect(fit.cargoPlacement!.supportedPieces).toBe(10);
+    expect(fit.cargoPlacement!.pieces).toBe(6);
+    expect(fit.cargoPlacement!.supportedPieces).toBe(6);
   });
 
   it('keeps AF44 (and every other flatbed) rear overhang inside the rear blocking allowance', () => {

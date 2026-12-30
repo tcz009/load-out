@@ -10,7 +10,7 @@ export interface Yard{pose:Pose;speed:number;forks:number;machine:Machine;seat:S
 export interface Hands{throttle:number;steer:number;lift:number;press:boolean}
 /** Straight run up to a load or a bed, to come in square. */
 const RUNS=[1.35,.85,.45],/** and after a miss */LONGER=[2.6,1.9,1.35,.85,.45];
-type Part='think'|'way'|'in'|'out'|'raise'|'on'|'down'|'off'|'drop';
+type Part='think'|'way'|'in'|'out'|'raise'|'on'|'down'|'off'|'drop'|'line';
 const quarter=(yaw:number)=>((Math.round(yaw/(Math.PI/2))%4)+4)%4 as Yaw;
 /** Loads the lorries with nothing but the stick, the lift lever and the big button. */
 export class Loader{
@@ -20,15 +20,15 @@ export class Loader{
  spare=Infinity;
  constructor(seed=1,private readonly patience=9){this.seed=seed*7919;}
  private roll=()=>{this.seed=(this.seed*1103515245+12345)&0x7fffffff;return this.seed/0x7fffffff;};
- private away:Place|null=null;private way:1|-1=-1;/** loads put back on the ground to start again */private drops=0;
+ private away:Place|null=null;private way:1|-1=-1;/** loads put back on the ground to start again */private drops=0;/** has backed up to line up again on this try */private lined=false;private from=0;
  /** Takes over from wherever the machine was left. */
  begin(y:Yard){this.fails=0;this.drops=0;this.again=0;this.lost=this.done=false;this.go(this.free(y)?'think':'off');return this;}
  /** All loaded: over to `to`, out of the lorry's way. */
  leave(to:Place){this.away=to;}
- private go(part:Part){this.plan=null;this.part=part;this.at=0;this.still=0;this.idle=0;}
+ private go(part:Part){this.plan=null;if(part==='think')this.lined=false;this.part=part;this.at=0;this.still=0;this.idle=0;}
  /** why the last try was given up, for the tests */why='';private failed(note=''){this.why=note+this.part+(this.next?'>'+this.next:'')+(this.follow?' off '+this.follow.off.toFixed(1):'')+' still '+this.still.toFixed(1)+' at '+this.at.toFixed(1);this.fails++;this.follow=null;this.go('off');}
  step(y:Yard,dt:number):Hands{
-  this.at+=dt;const h:Hands={throttle:0,steer:0,lift:0,press:false},p=y.pose,moving=Math.abs(y.speed)>.05;
+  if(this.part==='raise')this.from=y.pose.x;this.at+=dt;const h:Hands={throttle:0,steer:0,lift:0,press:false},p=y.pose,moving=Math.abs(y.speed)>.05;
   switch(this.part){
    case 'think':{
     // Stand still first: the way is worked out from where the machine stands.
@@ -48,7 +48,13 @@ export class Loader{
     h.throttle=.32;h.steer=steerFor(p,this.line);if(this.at>18||this.stuck(h,moving,dt))this.failed();
     break;}
    case 'out':h.throttle=-.7;h.lift=this.to(y.forks,y.carry&&this.at>.3?Math.max(y.forks,FORKS_DOWN+.12):y.forks);if(this.at>1.3&&this.free(y)||this.at>3)this.go('think');break;
-   case 'raise':h.lift=this.to(y.forks,this.high(y));if(!h.lift||this.at>4)this.go('on');break;
+   case 'raise':h.lift=this.to(y.forks,this.high(y));if(!h.lift||this.at>4){const l=y.seat&&machineBoxes(y.machine,p,y.forks,y.seat)[2]!;
+    // Going in crooked or off to one side never fits: back up straight and line up again first.
+    this.go(l&&this.line&&!this.lined&&(Math.abs(p.z-this.line.z)>.09||Math.abs(p.heading-Math.PI/2)>.05)?'line':'on');}break;
+   case 'line':{
+    this.lined=true;h.lift=this.to(y.forks,this.high(y));if(!this.line||this.at>7||this.at>.5&&(!moving&&(this.still+=dt)>.4)||this.close(y,-1)||p.x<this.from-1.9||Math.abs(p.z-this.line.z)<.03&&Math.abs(p.heading-Math.PI/2)<.02){this.go('on');break;}
+    const across=p.z-this.line.z;
+    h.throttle=-.3;h.steer=Math.max(-1,Math.min(1,-(Math.PI/2-Math.atan(across*1.1)-p.heading)*2.4));break;}
    case 'on':{
     const lorry=y.carry&&y.lorries[y.carry.truck],load=y.seat&&machineBoxes(y.machine,p,y.forks,y.seat)[2]!;if(!lorry||!load||!this.put||!this.line){this.go('think');break;}
     h.lift=this.to(y.forks,this.high(y));const want=bedPlace(lorry,this.put,lorry.state.dimsOf(y.carry!.typeId,1,quarter(load.yaw))),togo=want.x-load.x;

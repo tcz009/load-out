@@ -399,7 +399,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     brief: '18 tonnes of rigid flatbed, a clash of cases, legs and truss. Mind the paintwork.',
     environment: 'exhibition', forkliftId: 'heavy-duty', unlockStars: 15,
     parTime: 290, balanceMin: 25,
-    trucks: [{ flatbedId: 'rigid18', cargo: [{ loadId: 'steeldeck_8x2', count: 2 }, { loadId: 'deck_legs', count: 2 }, { loadId: 'aluminium_truss', count: 2 }, { loadId: 'flight_case', count: 2 }] }],
+    trucks: [{ flatbedId: 'rigid18', cargo: [{ loadId: 'steeldeck_8x2', count: 2 }, { loadId: 'deck_legs', count: 1 }, { loadId: 'aluminium_truss', count: 1 }, { loadId: 'flight_case', count: 2 }] }],
     newThing: 'Mixed load, five kinds of kit',
   },
   {
@@ -409,7 +409,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     parTime: 320, balanceMin: 15, timeLimit: 900,
     trucks: [
       { flatbedId: 'rigid18', cargo: [{ loadId: 'mojo_barrier', count: 2 }, { loadId: 'steeldeck_4x4', count: 1 }] },
-      { flatbedId: 'rigid26', cargo: [{ loadId: 'steeldeck_8x2', count: 2 }, { loadId: 'equipment_stillage', count: 2 }] },
+      { flatbedId: 'rigid26', cargo: [{ loadId: 'steeldeck_8x2', count: 1 }, { loadId: 'equipment_stillage', count: 1 }] },
     ],
     newThing: 'Two trucks in one shift',
   },
@@ -418,7 +418,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     brief: 'Floodlights, an articulated 44-tonner and a proper mixed load. The clock is on you.',
     environment: 'night_floodlights', forkliftId: 'heavy-duty', unlockStars: 21,
     parTime: 340, balanceMin: 20, timeLimit: 960,
-    trucks: [{ flatbedId: 'artic44', cargo: [{ loadId: 'steeldeck_8x4', count: 2 }, { loadId: 'heras_stillage', count: 2 }, { loadId: 'cable_ramp', count: 2 }, { loadId: 'generator', count: 1 }, { loadId: 'equipment_stillage', count: 1 }] }],
+    trucks: [{ flatbedId: 'artic44', cargo: [{ loadId: 'steeldeck_8x4', count: 1 }, { loadId: 'heras_stillage', count: 2 }, { loadId: 'cable_ramp', count: 1 }, { loadId: 'generator', count: 1 }, { loadId: 'equipment_stillage', count: 1 }] }],
     newThing: 'Articulated 44T flatbed',
   },
   {
@@ -426,13 +426,13 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     brief: 'The grand finale: long truss, heavy decks, cases and a step-frame trailer fit for the West End.',
     environment: 'festival_field', forkliftId: 'rough-terrain', terrain:'field', unlockStars: 25,
     parTime: 480, balanceMin: 20, timeLimit: 1140,
-    trucks: [{ flatbedId: 'stepframe', cargo: [{ loadId: 'steeldeck_8x4', count: 2 }, { loadId: 'steeldeck_4x4', count: 2 }, { loadId: 'long_truss', count: 2 }, { loadId: 'flight_case', count: 2 }, { loadId: 'deck_legs', count: 2 }] }],
+    trucks: [{ flatbedId: 'stepframe', cargo: [{ loadId: 'steeldeck_8x4', count: 1 }, { loadId: 'steeldeck_4x4', count: 2 }, { loadId: 'long_truss', count: 1 }, { loadId: 'flight_case', count: 1 }, { loadId: 'deck_legs', count: 1 }] }],
     newThing: 'Step-frame trailer finale',
   },
-  {id:'FF011',number:11,title:'Mud, Mats and a Mission',client:'Meadow Festival',brief:'The field is soft. Use the silver trackway across the muddy band and load the actual mat stillage.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:28,parTime:300,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'pedestrian_sheets',count:1},{loadId:'base_plate_trolley',count:1}]}],newThing:'Mud and a firm trackway crossing'},
+  {id:'FF011',number:11,title:'Mud, Mats and a Mission',client:'Meadow Festival',brief:'The field is soft. Use the silver trackway across the muddy band and load the actual mat stillage.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:28,parTime:300,balanceMin:15,trucks:[{flatbedId:'rigid26',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'pedestrian_sheets',count:1},{loadId:'base_plate_trolley',count:1}]}],newThing:'Mud and a firm trackway crossing'},
   {id:'FF012',number:12,title:'The Trackway Detour',client:'Riverside Weekender',brief:'The crossing has moved north. Drive around the wet strip with the LED dolly and control stock.',environment:'festival_field',terrain:'trackway',forkliftId:'rough-terrain',unlockStars:31,parTime:300,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'led_dolly',count:1},{loadId:'touring_rack',count:1},{loadId:'flight_case',count:2}]}],newThing:'Protected route with AV stock'},
-  {id:'FF013',number:13,title:'Gravel, Gates and Gear',client:'County Show Crew',brief:'Mixed footing, a muddy pocket and a gravel route. Bring fence feet, deck stacks and a generator back to the bed.',environment:'festival_field',terrain:'gravel',forkliftId:'rough-terrain',unlockStars:34,parTime:420,balanceMin:15,trucks:[{flatbedId:'rigid26',cargo:[{loadId:'fence_feet',count:2},{loadId:'steeldeck_8x4',count:2},{loadId:'generator',count:1},{loadId:'heras_stillage',count:1}]}],newThing:'Mixed surfaces and heavier loads'},
-  {id:'FF014',number:14,title:'Last Truck off the Field',client:'Festival Strike',brief:'Two trucks, two manifests, a wet crossing and touring kit to send home. Keep the route clear and finish both loads.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:37,parTime:600,timeLimit:1320,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'base_plate_trolley',count:1},{loadId:'steeldeck_4x4',count:2}]},{flatbedId:'rigid26',cargo:[{loadId:'led_dolly',count:1},{loadId:'touring_rack',count:1},{loadId:'flight_case',count:2},{loadId:'pedestrian_sheets',count:1}]}],newThing:'Rough-ground two-truck finale'},
+  {id:'FF013',number:13,title:'Gravel, Gates and Gear',client:'County Show Crew',brief:'Mixed footing, a muddy pocket and a gravel route. Bring fence feet, deck stacks and a generator back to the bed.',environment:'festival_field',terrain:'gravel',forkliftId:'rough-terrain',unlockStars:34,parTime:420,balanceMin:15,trucks:[{flatbedId:'rigid26',cargo:[{loadId:'fence_feet',count:1},{loadId:'steeldeck_8x4',count:2},{loadId:'generator',count:1},{loadId:'heras_stillage',count:1}]}],newThing:'Mixed surfaces and heavier loads'},
+  {id:'FF014',number:14,title:'Last Truck off the Field',client:'Festival Strike',brief:'Two trucks, two manifests, a wet crossing and touring kit to send home. Keep the route clear and finish both loads.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:37,parTime:600,timeLimit:1320,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'base_plate_trolley',count:1}]},{flatbedId:'rigid26',cargo:[{loadId:'led_dolly',count:1},{loadId:'touring_rack',count:1},{loadId:'flight_case',count:1}]}],newThing:'Rough-ground two-truck finale'},
 
   {id:'FF015',number:15,title:'Ramp Round-Up',client:'Festival Cable Crew',brief:'Recover two pallets of cable ramps and a generator crate from the field. Follow the marked game route, load the assigned manifest and strap and send.',environment:'festival_field',terrain:'trackway',forkliftId:'rough-terrain',unlockStars:40,parTime:280,timeLimit:900,balanceMin:20,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'cable_ramp_pallet',count:2},{loadId:'generator',count:1}]}],newThing:'Two actual loaded cable-ramp pallets'},
 
