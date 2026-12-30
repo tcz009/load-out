@@ -69,9 +69,9 @@ export class WheelieShift{
   this.casesBack=s.spare==='returned'?1:0;this.spares.forEach((c,i)=>{const [x,z]=spareSpot(i);c.position.set(x,0,z);c.rotation.set(0,-PI/2,0);c.visible=variantOf(s)==='midnight-recovery';});if(s.spare==='returned')this.spares.forEach((c,i)=>{this.caseOn(c,i);c.visible=c.visible&&this.wagons[truckOf(FAULT_POD,variantOf(s))].here;});
   this.crew.forEach((a,i)=>{const p=this.station(i);a.root.visible=true;this.verbs.place(a,p.x,p.z,p.yaw);this.scripts.set(a,i?this.hand1(a,i):this.mine());});this.halfUp();
  }
- /** With one of the first lights off the truck yours, you start on your way up for it. */
+ /** Only the last two still on a truck, and one is yours: you start on your way up for it. */
  private halfUp(){
-  const s=this.state,v=variantOf(s),id=s.phase==='unload'?order(s).filter(i=>s.stock[i]==='truck').slice(0,2).find(i=>yours(s,i)):undefined;if(id===undefined||this.auto)return;
+  const s=this.state,v=variantOf(s),last=order(s).filter(i=>s.stock[i]==='truck'),id=s.phase==='unload'&&last.length<3?last.find(i=>yours(s,i)):undefined;if(id===undefined||this.auto)return;
   const x=truckSpot(truckOf(id,v),bed(id,v))[0];this.verbs.place(this.me,x,-13,PI);this.me.root.position.y=groundAt(x,-13);
  }
  /** The first trucks home were loaded while the sky was still going. The saved job counts those lights as out of their pods; they are counted home with the rest. */

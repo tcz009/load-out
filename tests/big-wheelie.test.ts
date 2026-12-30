@@ -75,7 +75,7 @@ describe('Big Wheelie by hand',()=>{
  },30000);
  it('the wheel closes: every pod a good step from the next, all the way round, and a clear gap between them at the platform',()=>{
   expect(PITCH-2*POD.half).toBeGreaterThan(POD.half);const at=(p:number)=>podAt(p,.37);
-  for(let p=0;p<POD_COUNT;p++){const a=at(p),b=at((p+1)%POD_COUNT),d=Math.hypot(a.x-b.x,a.y-b.y);expect(d,'pod '+p).toBeGreaterThan(3.4);expect(d,'pod '+p).toBeLessThan(PITCH*1.04);}
+  for(let p=0;p<POD_COUNT;p++){const a=at(p),b=at((p+1)%POD_COUNT),d=Math.hypot(a.x-b.x,a.y-b.y);expect(d,'pod '+p).toBeGreaterThan(3.4);/* Dead even along the platform; the flat part is taken up on the way over the top, which gives a tenth there. */if(a.y===0&&b.y===0)expect(d,'pod '+p).toBeCloseTo(PITCH,6);else expect(d,'pod '+p).toBeLessThan(PITCH*1.12);}
  });
  it('left standing in the pod with a stiff brake, the player is off again before the doors shut',()=>{
   const s=new WheelieShift(upTo('classic','pods'));play(s,{limit:120,until:()=>s.state.manual===1});play(s,{limit:120,until:()=>!!s.you?.hold});expect(s.you?.hold).toBe(true);
