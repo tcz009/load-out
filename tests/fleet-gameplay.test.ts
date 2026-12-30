@@ -671,8 +671,8 @@ describe('flatbed fleet GLB', () => {
     expect(count).toBe(10);
     expect(lowCount).toBe(9);
     expect(upperCount).toBe(1);
-    expect(fit.cargoPlacement!.pieces).toBe(6);
-    expect(fit.cargoPlacement!.supportedPieces).toBe(6);
+    expect(fit.cargoPlacement!.pieces).toBe(5);
+    expect(fit.cargoPlacement!.supportedPieces).toBe(5);
     rig.dispose();
   }, 30000);
 

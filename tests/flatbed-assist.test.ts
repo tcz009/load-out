@@ -36,7 +36,9 @@ describe('Flatbed Challenge assist',()=>{
  FORKLIFT_LEVELS.forEach((level,n)=>it(`shift ${n+1} can be finished with the assist on`,()=>{
   const said:string[]=[];for(const [name,skill] of Object.entries(PLAYERS)){const runs=seeds.map(k=>playShift(n,skill,k,true)),ok=runs.filter(r=>r.done),mean=(f:(r:any)=>number,of:any[]=runs)=>of.length?of.reduce((a,r)=>a+f(r),0)/of.length:0;
    said.push(`TABLE shift ${n+1} ${name}: ${ok.length}/${runs.length} in ${mean(r=>r.t,ok).toFixed(0)} s, par ${level.parTime}, damage ${mean(r=>r.damage).toFixed(0)}, load moved at pickup ${(mean(r=>r.moved)/Math.max(1,mean(r=>r.picks))).toFixed(2)} m ${runs.filter(r=>!r.done).map(r=>r.why).join(' | ')}`);
-   if(name==='steady')expect(ok.length,said.at(-1)).toBe(runs.length);else expect(ok.length,said.at(-1)).toBeGreaterThanOrEqual(Math.floor(runs.length/2));}
+   expect(ok.length,said.at(-1)).toBe(runs.length);const took=mean(r=>r.t);
+   // Short enough for a phone, and three stars are there for somebody steady.
+   expect(took,said.at(-1)).toBeLessThan(name==='steady'?360:600);if(name==='steady')expect(took,said.at(-1)).toBeLessThan(level.parTime);}
   console.log(said.join('\n'));
  },60000));
 });

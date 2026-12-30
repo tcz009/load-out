@@ -1,6 +1,6 @@
 # Flatbed Challenge: job plan
 
-Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shifts, their loads, lorries, unlocks, stars and the save (`loadout.forklift.v1`) are as they were. Anything marked **GUESS** is not from the owner and must be confirmed. This is not the original lorry packing game, which is untouched.
+Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shifts, their lorries, unlocks, stars and the save (`loadout.forklift.v1`) are as they were. Shifts 7 to 11, 13 and 14 have fewer loads, and shift 11 a longer lorry, because loads no longer jump into place and the long shifts took 10 to 17 minutes. Anything marked **GUESS** is not from the owner and must be confirmed. This is not the original lorry packing game, which is untouched.
 
 ## The shift, in player terms
 1. Drive the forklift up to a load, square onto its long side, forks down and right in. PICK UP, or just raise the forks.
@@ -11,6 +11,8 @@ Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shif
 Tall loads hide the bed, so Terry comes along the side of the lorry and sees the driver in (rule 9).
 
 **Assist** only helps while the player is driving: it eases the steering towards the pockets or square onto the bed, and the side shift over the last metre and a half. Steering clearly the other way always wins. It never moves the machine or a load by itself.
+
+**Length:** somebody steady needs 6 minutes at most and somebody clumsy 10. Par is the steady time and about 15 percent (shifts 1 to 3 keep theirs). `flatbed-assist.test.ts` plays every shift both ways, with a pause to look before each move, and holds these limits. Stars already earned are never lost.
 
 Next move, Whole job (or B) and Crew speed work from start to finish; touching a control takes the forklift back. N switches the assist. The clock of a timed shift only runs while the player has the forklift.
 

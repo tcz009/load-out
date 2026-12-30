@@ -293,7 +293,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     }, undefined, { timeout: 30_000 });
     expect(stepframeRequests).toBeGreaterThanOrEqual(1);
 
-    // Place all 6 FF010 pieces with the same CargoState + surface maths tryRelease
+    // Place all 5 FF010 pieces with the same CargoState + surface maths tryRelease
     // uses, while the GLB is still in flight: the front-row deck legs are seated
     // flat at BED_TOP because deckSurfaceY() only knows the raised deck after fit.
     const before = await page.evaluate(() => {
@@ -324,7 +324,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
       return { status: truck.rig.fleet.status, placed, deckAtFront: truck.rig.deckSurfaceY(4.25, 0.5) };
     });
     expect(before.status).not.toBe('glb');
-    expect(before.placed).toHaveLength(6);
+    expect(before.placed).toHaveLength(5);
     expect(before.deckAtFront).toBe(1.07);
     const frontRow = before.placed.filter((piece) => piece.cellsZ[0] >= 16);
     expect(frontRow).toHaveLength(1);
@@ -352,7 +352,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     expect(after.upper.startZ).toBeCloseTo(3.0, 3);
     expect(after.upper.y).toBeCloseTo(1.476, 2);
     expect(after.deckAtFront).toBeCloseTo(after.upper.y, 3);
-    expect(after.cargos).toHaveLength(6);
+    expect(after.cargos).toHaveLength(5);
     for (const cargo of after.cargos) {
       const original = before.placed.find((piece) => piece.uid === cargo.uid)!;
       const expectedDeck = cargo.z > after.upper.startZ ? after.upper.y : 1.07;
