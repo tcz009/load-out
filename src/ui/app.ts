@@ -2816,7 +2816,7 @@ export class LoadOutApp {
     this.closeModalInternal();this.overlayOpening='soundcheck';this.audio.stopVoice();
     try{const {openSoundcheck}=await import('../soundcheck/soundcheck');
       this.soundcheckJob=await openSoundcheck(this.appEl,this.audio,()=>{this.soundcheckJob?.destroy();this.soundcheckJob=null;this.deactivateOverlay();});
-      this.activateOverlay(this.soundcheckJob.root,'Soundcheck and Comms side job','open-soundcheck');
+      this.activateOverlay(this.soundcheckJob.root,'Soundcheck side job','open-soundcheck');
     }catch(error){console.error('Soundcheck could not open',error);this.toast('Soundcheck could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openShowControl():Promise<void>{

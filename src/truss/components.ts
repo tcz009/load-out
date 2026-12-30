@@ -838,7 +838,7 @@ for(const [i,p] of CONTROL_UNITS.entries()) COMPONENT_LIST.push({
  paletteOrder:950+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['show-control',p.family,'catalogue-only']
 });
 for(const [i,p] of WIRELESS_PARTS.entries()) COMPONENT_LIST.push({
- id:p.id,name:p.name,short:p.short,description:p.description+' Separate show equipment used in the Soundcheck & Comms shift.',
+ id:p.id,name:p.name,short:p.short,description:p.description+' Separate show equipment for the sound crew.',
  category:'dressing',shape:'handover-display',variant:'wireless-comms',paletteGroup:'wireless',
  paletteOrder:980+i,weightKg:.5,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['wireless-comms',p.family,'catalogue-only']
 });

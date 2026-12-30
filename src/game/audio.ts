@@ -763,6 +763,11 @@ export class AudioEngine {
     return this.ctx;
   }
 
+  /** For a job that makes its own sounds: the context and the Kit volume, or null while there is no sound to be had. */
+  get jobDesk(): { context: AudioContext; out: AudioNode } | null {
+    return this.ctx && this.sfxGain && !this.disposed ? { context: this.ctx, out: this.sfxGain } : null;
+  }
+
   /** Engine-owned visibility/pagehide/pageshow listeners (idempotent with app handlers). */
   private bindLifecycle(): void {
     if (!this.autoLifecycle || this.lifecycleBound) return;

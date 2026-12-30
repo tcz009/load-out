@@ -1,132 +1,176 @@
-import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WIRELESS_PARTS,SOUNDCHECK_STEPS,wirelessPart } from '../truss/wireless-comms-kit';
-import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
-import type { AudioEngine } from '../game/audio';
+import type {AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
 import {JobSound} from '../game/job-sound';
+import {crewLabel} from '../game/crew-speakers';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {DriveControls} from '../plant/drive-controls';
+import {WayMarker} from '../plant/platform-view';
+import {JobQuality} from '../render/job-quality';
+import {photoButton} from '../ui/shift-photo';
+import {markCrew} from '../venues/creative-career';
+import {BOX} from '../changeover/changeover-plan';
+import {CHANNELS,HOLES,LISTEN,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Place} from './soundcheck-plan';
+import {SoundJob,type Cue} from './soundcheck-job';
+import {StageSound} from './soundcheck-sound';
+import {DESK,DESK_SPOT,DRUMS,JACKS,MICS,PLAYERS,SoundStage,V,knobAt,loadSoundcheck,spotFor,type SoundArt,type SoundModels} from './soundcheck-stage';
 import '../barrier/barrier-shift.css';
+import '../barrier/pit-team-shift.css';
+import '../scissor/lamp-focus-shift.css';
+import '../changeover/changeover-shift.css';
 import './soundcheck.css';
-type Family='rf'|'monitor'|'comms';
-type Phase='issue'|'check'|'ready';
-const families=['rf','monitor','comms'] as const;
-const names:Record<Family,string>={rf:'MIC & RF',monitor:'IN-EARS',comms:'CREW COMMS'};
-const targets:Record<Family,string>={rf:'Mic signal',monitor:'Monitor mix',comms:'Crew channel'};
-const colours:Record<Family,string>={rf:'#65baff',monitor:'#e9bf5f',comms:'#75e7a8'};
-const slots=[[-.53,.21],[0,.21],[.53,.21],[-.38,-.35],[.38,-.35]] as const;
-type Move={model:T.Group;from:T.Vector3;to:T.Vector3;t:number;done:()=>void;length:number};
-function makeBox(scene:T.Object3D,d:[number,number,number],p:[number,number,number],color:string){
- const model=new T.Mesh(new T.BoxGeometry(...d),new T.MeshStandardMaterial({color,metalness:.25,roughness:.65}));model.position.set(...p);scene.add(model);return model;
-}
+/** Soundcheck, by ear and by hand: listen at the desk, find what is wrong, walk out and put it right, set the level. */
+const clamp=T.MathUtils.clamp,STEP_KEYS=.55;
+const SFX:Partial<Record<Cue,readonly [string,number,number]>>={look:['kit.butterfly_latch',.4,.9],take:['kit.cable_reel',.4,1.2],plug:['kit.butterfly_latch',.8,1.25],mend:['kit.butterfly_latch',.95,1.1]};
+const PLACE_NAME=(p:Place,ch:Channel)=>p==='source'?NAMES[ch]:p==='box'?'Stage box':p==='trunk'?'Good leads':'The desk';
 export class Soundcheck{
  readonly root:HTMLElement;
- private renderer:T.WebGLRenderer;
- private scene=new T.Scene();
- private camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
- private view:HTMLElement;private actions:HTMLElement;private plan:HTMLElement;
- private observer:ResizeObserver;private abort=new AbortController();
- private family=0;private checked=0;private index=0;private phase:Phase='issue';private warning='';
- private modelGroups:T.Group[]=[new T.Group(),new T.Group(),new T.Group()];private stock:T.Group[]=[];
- private ghost?:T.LineSegments;private move?:Move;private bars:T.Mesh[]=[];private elapsed=0;
- private readonly sound:JobSound;
- private readonly chat:CrewChat<'soundcheck'>;
- constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
-  this.sound=new JobSound(audio);this.chat=new CrewChat(audio,'soundcheck');
-  this.root=document.createElement('section');this.root.className='bc-shift wc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Soundcheck &amp; Comms</h2></div><button data-wc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view wc-view"><div class="wc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="wc-count"></small><p data-testid="wc-message" aria-live="polite"></p></div><div class="wc-actions"></div></footer>';
-  host.append(this.root);this.view=this.root.querySelector('.wc-view')!;this.actions=this.root.querySelector('.wc-actions')!;this.plan=this.root.querySelector('.wc-plan')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
-  this.scene.background=new T.Color('#26394d');this.scene.add(new T.HemisphereLight(0xe6f6ff,0x748298,2.3));
-  const key=new T.DirectionalLight(0xffead4,2.5);key.position.set(-2,3,4);this.scene.add(key);const fill=new T.DirectionalLight(0xd2f2ff,1.6);fill.position.set(3,2,-3);this.scene.add(fill);
-  makeBox(this.scene,[8,.05,7],[0,-.03,0],'#334653');
-  // Touring workbench with visible table feet; a real test rack is reused from the preceding pack.
-  makeBox(this.scene,[1.82,.08,1.12],[0,.43,0],'#273541');
-  for(const x of [-.78,.78])for(const z of [-.45,.45])makeBox(this.scene,[.06,.42,.06],[x,.21,z],'#587084');
-  makeBox(this.scene,[1.84,.025,.05],[0,.475,.55],'#879baa');
-  makeBox(this.scene,[1.76,.37,.065],[0,.96,-.51],'#1b2834');
-  for(const x of [-.82,.82]){makeBox(this.scene,[.055,.33,.055],[x,.62,-.51],'#586c7d');makeBox(this.scene,[.13,.024,.14],[x,.484,-.48],'#718596');}
-  const labelCanvas=document.createElement('canvas');labelCanvas.width=768;labelCanvas.height=128;const ctx=labelCanvas.getContext('2d')!;
-  ctx.fillStyle='#1b2834';ctx.fillRect(0,0,768,128);ctx.fillStyle='#d7e4ee';ctx.font='bold 38px sans-serif';ctx.textAlign='center';ctx.fillText('MIC / RF       IN-EARS       CREW COMMS',384,46);ctx.font='23px sans-serif';ctx.fillStyle='#91adca';ctx.fillText('SIMULATED SOUND CHECK',384,101);
-  const tex=new T.CanvasTexture(labelCanvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.65,.24),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,.99,-.474);this.scene.add(sign);
-  for(let f=0;f<3;f++)for(let j=0;j<5;j++){const b=makeBox(this.scene,[.052,.015,.012],[-.71+f*.60+j*.076,.795,-.468],'#324759');this.bars.push(b);}
-  this.scene.add(...this.modelGroups);
-  this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-wc]');if(!b||b.disabled)return;if(b.dataset.wc==='exit'){this.exit();return;}if(this.move)return;
-   if(b.dataset.wc==='issue'&&this.phase==='issue')this.issue(b.dataset.id!);
-   if(b.dataset.wc==='check'&&this.phase==='check')this.check(b.dataset.family as Family);
-   if(b.dataset.wc==='replay')this.reset();
-  },{signal:this.abort.signal});
-  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.prepare();this.refresh();this.resize();
+ private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(50,1,.08,140);private readonly stage:SoundStage;private readonly sound:StageSound;private readonly kit:JobSound;private readonly quality:JobQuality;private readonly chat:CrewChat<'soundcheck'>;private readonly turn=new CrewTurn();
+ private readonly view:HTMLElement;private readonly pad:HTMLCanvasElement;private readonly controls:DriveControls;private readonly way:WayMarker;private readonly observer:ResizeObserver;private readonly abort=new AbortController();private readonly reduced:boolean;
+ private job:SoundJob;private knob:number|null=null;private held=-1;private readonly keys=new Set<string>();private level=0;private dead=false;private ended=false;private drawn='';private words='';private lamps='';private actKey='';
+ private eye=V();private target=V();private cut=true;private yaw=-Math.PI/2;private time=0;private seen='';
+ constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly exit:()=>void,art:SoundArt,people:SoundModels){
+  this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;this.kit=new JobSound(audio);this.chat=new CrewChat(audio,'soundcheck');
+  this.root=document.createElement('section');this.root.className='bc-shift pit-team wc-shift';
+  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Home">‹ Back</button><div><small>SHOW DAY · SOUND CREW</small><h2>Soundcheck</h2></div></header>'
+   +'<div class="pt-top"><p class="pt-step" data-testid="wc-message" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
+   +'<div class="wc-desk"><div class="wc-strips" role="group" aria-label="The lines on the desk">'+CHANNELS.map(c=>'<button type="button" data-wc="listen" data-ch="'+c+'"><i></i><b>'+NAMES[c]+'</b><small></small></button>').join('')+'</div><div class="wc-say"><button type="button" data-wc="fine">Sounds right</button><button type="button" data-wc="fix">Go and fix it</button></div><canvas class="wc-pad" role="img"></canvas></div><div class="sl-card" hidden></div>';
+  host.append(this.root);const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.pad=q<HTMLCanvasElement>('.wc-pad');this.way=new WayMarker(this.root);q('.pt-stick').setAttribute('aria-label','Walk. Drag from where you touch. Keyboard W A S D');
+  const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<b></b><small></small>';q('.pt-levers').append(act);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival stage with the crew trying the instruments');this.view.append(this.renderer.domElement);
+  this.stage=new SoundStage(art,people,audio,this.reduced);this.sound=new StageSound(()=>audio.jobDesk);this.job=new SoundJob(loadProgress(),this.stage,c=>this.heard(c));this.quality=new JobQuality('soundcheck',this.renderer,this.stage.scene,1.5,()=>this.resize());
+  const signal=this.abort.signal;
+  this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.job.walking&&!this.job.p.done,manual:()=>this.mine(),press:k=>this.press(k),escape:()=>this.exit(),leaving:()=>this.keep()});
+  this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-wc]');if(b&&!b.disabled)this.choose(b.dataset.wc!,b.dataset.ch as Channel|undefined);},{signal});
+  this.pad.addEventListener('pointerdown',e=>{if(this.held>=0)return;e.preventDefault();this.mine();this.held=e.pointerId;try{this.pad.setPointerCapture(e.pointerId);}catch{/* a made-up touch */}this.slide(e);},{signal});this.pad.addEventListener('pointermove',e=>{if(e.pointerId===this.held)this.slide(e);},{signal});
+  for(const up of ['pointerup','pointercancel','lostpointercapture'] as const)this.pad.addEventListener(up,e=>{if(this.held===e.pointerId)this.held=-1;},{signal});
+  window.addEventListener('keydown',e=>{
+   if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||(e.target as HTMLElement).tagName==='INPUT')return;const k=e.key.toLowerCase(),way=['a','arrowleft'].includes(k)?'-':['d','arrowright'].includes(k)?'+':'';
+   if(way&&this.onPad){e.preventDefault();this.mine();this.keys.add(way);return;}if(e.repeat)return;
+   const n=Number(k);if(n>=1&&n<=5&&(this.job.stage==='ask'||this.job.stage==='hunt')){this.choose('listen',CHANNELS[n-1]);return;}if(k==='y')this.choose('fine');else if(k==='n')this.choose('fix');
+   else if(k===' '&&this.job.walking&&!(e.target as HTMLElement).closest?.('button:not(.co-act)')){e.preventDefault();this.press('act');}
+  },{signal});
+  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(['a','arrowleft'].includes(k))this.keys.delete('-');if(['d','arrowright'].includes(k))this.keys.delete('+');},{signal});window.addEventListener('blur',()=>this.keys.clear(),{signal});
+  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
+  // The stage is what there is to hear: no music and no crowd over it.
+  audio.stopMusic(.6);audio.setAmbience(null,{fade:.6});void audio.preloadYard(['kit.butterfly_latch','kit.cable_reel','venue.nye_crowd_cheer']);
+  if(this.job.p.done)this.job.p.done=false;this.resize();this.draw();this.renderer.compile(this.stage.scene,this.camera);
  }
- private step(){return SOUNDCHECK_STEPS[this.index];}
- private clearGhost(){if(!this.ghost)return;this.ghost.removeFromParent();this.ghost.geometry.dispose();(this.ghost.material as T.Material).dispose();this.ghost=undefined;}
- private slotIndex(){return SOUNDCHECK_STEPS.slice(0,this.index).filter(s=>s.family===families[this.family]).length;}
- private target(){const [x,z]=slots[this.slotIndex()]??slots[0];return new T.Vector3(x,.474,z);}
- private prepare(){
-  this.clearGhost();if(this.phase!=='issue')return;const geo=new T.BoxGeometry(.39,.025,.31);this.ghost=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:'#fbd057'}));geo.dispose();this.ghost.position.copy(this.target());this.scene.add(this.ghost);
+ private get onPad(){return (this.job.stage==='set'||this.job.stage==='fix')&&!this.job.p.done;}
+ private keep(){saveProgress(this.job.p);}
+ // ---- whose hands ----------------------------------------------------------------------------------------------------
+ /** Touch a control and the job is yours again, at once. */
+ private mine(){if(!this.turn.on)return;this.turn.off();this.stage.me.stop();this.knob=this.onPad?this.job.value:null;this.draw();}
+ private slide(e:PointerEvent){const r=this.pad.getBoundingClientRect();this.knob=clamp((e.clientX-r.left-20)/(r.width-40),0,1);}
+ private press(k:string){
+  if(k==='exit'){this.keep();this.exit();return;}if(this.job.p.done)return;if(k==='act'){this.mine();this.job.touch();this.knob=null;this.keep();this.draw();return;}
+  if(this.turn.press(k)){this.stage.me.stop();this.controls.clear();this.knob=null;}this.draw();
  }
- private issue(id:string){
-  const step=this.step();if(id!==step.id){this.warning='That is the wrong piece of kit for this role. Check the brief.';this.audio.play('invalid');this.refresh();return;}
-  const original=this.templates.get(id)!.clone(true);
-  if(['wireless-handheld-mic','wireless-bodypack-tx','wireless-headset-mic','wireless-rf-paddle','wireless-iem-pack','comms-handheld-radio','comms-overear-headset','comms-beltpack'].includes(id))original.rotation.x=-Math.PI/2;
-  const bounds=new T.Box3().setFromObject(original),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());
-  original.position.sub(new T.Vector3(centre.x,bounds.min.y,centre.z));const model=new T.Group();model.add(original);const factor=Math.min(1.55,.37/Math.max(size.x,size.y,size.z));model.scale.setScalar(factor);
-  const to=this.target(),from=to.clone().add(new T.Vector3(0,.32,.39));model.position.copy(from);this.modelGroups[this.family].add(model);this.stock.push(model);this.warning='';this.audio.play('pickup');
-  this.move={model,from,to,t:0,length:matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.75,done:()=>{
-   this.sound.land('flight_case',.4);this.index++;
-   if(this.index===SOUNDCHECK_STEPS.length||this.step().family!==step.family){this.phase='check';this.clearGhost();if(this.family===0)this.audio.requestVoice(['gaffer.power.check'],{force:true});}else this.prepare();
-   this.refresh();
-  }};this.refresh();
+ private choose(k:string,ch?:Channel){
+  if(k==='again'){this.again();return;}if(k==='leave'){this.exit();return;}if(k==='skip'){this.stage.skip();return;}
+  this.mine();if(k==='listen'&&ch)this.job.choose({act:'listen',ch});else if(k==='fine'||k==='fix')this.job.choose({act:k});this.knob=null;this.keep();this.draw();
  }
- private check(f:Family){
-  if(f!==families[this.family]){this.audio.play('invalid');this.warning='That is the wrong virtual test route. Match it to the station.';this.refresh();return;}
-  this.warning='';this.checked++;this.audio.stopVoice();this.audio.play('complete');
-  if(this.checked===1)this.chat.at('first');else if(this.checked===families.length)this.chat.at('ready');
-  if(this.checked===families.length){markCrew('Soundcheck');this.phase='ready';}
-  else{this.family++;this.phase='issue';this.prepare();}
-  this.refresh();this.resize();
+ private again(){this.chat.reset();this.sound.hush();this.stage.reset();this.job=new SoundJob(SoundJob.next(this.job.p),this.stage,c=>this.heard(c));this.audio.setAmbience(null,{fade:.6});this.ended=false;this.cut=true;this.keep();this.draw();}
+ /** What just happened, as something to hear, and somebody to say something about it. */
+ private heard(c:Cue){
+  const j=this.job,s=SFX[c];if(s)void this.audio.playYard(s[0],{volume:s[1],rate:s[2]});if(c==='wrong')this.audio.play('invalid');if(c==='set')this.audio.play('complete');if(!j)return;
+  const still=()=>!this.dead&&this.job===j;
+  if(c==='play'&&j.solo==='voice')this.chat.at('voice',still);if(c==='look'&&j.fault==='buzz')this.chat.at('buzz',still);if(c==='look'&&j.step.ch==='drums')this.chat.at('drums',still);if(c==='look'&&j.step.ch==='keys')this.chat.at('gone',still);
+  if(c==='set'&&j.p.step===0)this.chat.at('first',still);if(c==='set'&&j.step.do==='level'&&j.step.ch==='voice')this.chat.at('monitor',still);
+  if(c==='done'){markCrew('Soundcheck');this.turn.off();this.chat.at('ready',still);this.stage.finish();this.cut=true;}this.keep();
  }
- private refresh(){
-  const f=families[this.family],step=this.step();
-  this.root.dataset.phase=this.phase;this.root.dataset.issued=String(this.index);this.root.dataset.checked=String(this.checked);this.root.dataset.family=f;
-  this.root.querySelector('[data-testid="wc-count"]')!.textContent=this.index+'/12 DEVICES · '+this.checked+'/3 TESTS'+(this.phase==='ready'?' · SHOW READY':'');
-  this.root.querySelector('[data-testid="wc-message"]')!.textContent=this.warning||(this.phase==='issue'?(this.move?'Unpacking the equipment…':step.task+'.'):this.phase==='check'?'Choose the matching simulated signal test.':'All three crew routes tested. Mic, monitors and comms ready!');
-  this.plan.innerHTML='<small>SOUNDCHECK / '+(this.family+1)+' OF 3</small><div class="wc-progress">'+families.map((id,i)=>'<span class="'+(i<this.checked?'done':i===this.family?'active':'')+'">'+names[id]+'</span>').join('')+'</div><strong>'+(this.phase==='issue'?'ISSUE THE RIGHT KIT':this.phase==='check'?'CHECK THE SIGNAL':'ALL CHECKS PASSED')+'</strong>';
-  // Only the current bench is on display so the old gear cannot overlap the new kit.
-  this.modelGroups.forEach((g,i)=>{g.visible=i===this.family;});
-  this.actions.innerHTML='';if(this.move)return;
-  const button=(a:string,text:string,id?:string,thumb?:string)=>{const b=document.createElement('button');b.type='button';b.dataset.wc=a;if(id)b.dataset.id=id;if(thumb){const img=document.createElement('img');img.src=thumb;img.alt='';b.append(img);}const span=document.createElement('span');span.textContent=text;b.append(span);this.actions.append(b);return b;};
-  if(this.phase==='issue'){
-   const part=wirelessPart(step.id)!;const choices=[part,...WIRELESS_PARTS.filter(p=>p.id!==part.id).slice(this.index%9,this.index%9+2)].sort((a,b)=>a.short.localeCompare(b.short));
-   for(const p of choices)button('issue',p.short,p.id,KIT_COMPONENT_THUMBNAILS[p.id]);
-  }else if(this.phase==='check'){for(const family of families){const b=button('check',targets[family]);b.dataset.family=family;b.style.setProperty('--route-color',colours[family]);}}
-  else button('replay','Play again');
-  this.resize();
+ // ---- every frame ----------------------------------------------------------------------------------------------------
+ private step(dt:number){
+  const j=this.job;this.time+=dt;let want={x:0,z:0},knob=this.knob;
+  if(!j.p.done){
+   if(this.turn.on){if(this.turn.over(j.move)){this.stage.me.stop();this.knob=null;}else knob=j.crew(dt);}
+   if(!this.turn.on){
+    const way=+this.keys.has('+')-+this.keys.has('-');if(way&&this.onPad)knob=this.knob=clamp((this.knob??j.target)+way*STEP_KEYS*dt,0,1);
+    if(j.walking){const r=this.controls.read(),y=this.yaw+this.controls.look.yaw,c=Math.cos(y),n=Math.sin(y);want={x:r.throttle*n-r.steer*c,z:r.throttle*c+r.steer*n};}
+   }
+  }
+  const was=j.stage,step=j.p.step;j.advance(dt,this.onPad?knob:null);if(j.stage!==was||j.p.step!==step){this.knob=null;this.held=-1;this.keys.clear();if(!j.walking)this.controls.clear();this.controls.resetLook();}
+  this.stage.playing=j.players;this.stage.at=this.sound.at;this.stage.step(dt,want);
  }
- private resize(){
-  const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
-  document.body.style.setProperty('--wc-footer-h',this.root.querySelector('footer')!.getBoundingClientRect().height+'px');
-  const aspect=w/h,hw=Math.max(1.04,Math.min(1.5,aspect*1.16)),hh=Math.max(.67,hw/aspect);
-  this.camera.position.set(.47,2.0,2.55);this.camera.lookAt(0,.57,-.03);Object.assign(this.camera,{left:-hh*aspect,right:hh*aspect,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);
+ update(raw:number){
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const real=clamp(raw,0,.3),j=this.job;this.turn.run(real,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  // The tune keeps its own time however fast the crew work.
+  const open=j.p.done&&(this.ended||this.stage.over);this.sound.step(real,j.p.done&&!open?{}:j.plays(),j.howl);
+  if(j.p.done&&!this.ended&&this.stage.over){this.ended=true;this.kit.cheer(.1);this.audio.setAmbience('venue.festival',{fade:1.2});this.chat.at('gates',()=>!this.dead&&this.ended);this.cut=true;}
+  this.stage.draw(real,this.camera,this.renderer.domElement.height,this.ended);this.meter();this.draw();this.frame(real);this.pointer();this.quality.frame();this.renderer.render(this.stage.scene,this.camera);
+  if(!this.root.dataset.rendered)this.root.dataset.rendered='true';
  }
- private reset(){this.chat.reset();for(const g of this.stock)g.removeFromParent();this.stock=[];this.index=0;this.family=0;this.checked=0;this.phase='issue';this.warning='';this.prepare();this.refresh();}
- update(dt:number){
-  if(this.move){const m=this.move;m.t+=dt;const t=Math.min(1,m.t/m.length);m.model.position.lerpVectors(m.from,m.to,t*t*(3-2*t));if(t===1){this.move=undefined;m.done();}}
-  this.elapsed+=dt;for(const [i,light] of this.bars.entries()){const family=Math.floor(i/5),on=family<this.checked;const mat=light.material as T.MeshStandardMaterial;mat.emissive.set(on?colours[families[family]]:'#000000');mat.emissiveIntensity=on?(this.phase==='ready'?.7+.5*Math.sin(this.elapsed*4+i):.65):0;light.scale.y=on?1.0+.25*Math.sin(this.elapsed*5+i):1;}
-  this.renderer.render(this.scene,this.camera);
+ // ---- picture --------------------------------------------------------------------------------------------------------
+ private shot():{eye:T.Vector3;target:T.Vector3;fov:number}{
+  const j=this.job,m=this.stage.me,tall=this.camera.aspect<.8;
+  if(j.p.done){
+   if(!this.ended)return tall?{eye:V(3.2,1.75,.9),target:V(5.35,.95,-2),fov:58}:{eye:V(3,1.7,.75),target:V(5.6,1.05,-2),fov:46};
+   const a=this.reduced?0:Math.sin(this.time*.13)*.5;return tall?{eye:V(3.4+a,3,-5),target:V(-.6,.1,4),fov:66}:{eye:V(3.8+a,2.7,-5),target:V(-.6,.6,4),fov:54};
+  }
+  if(j.stage==='fix'&&j.fix){
+   const ch=j.step.ch,f=j.fix.fault,s=f==='dead'?spotFor('box',ch):spotFor('source',ch),at=f==='dead'?V(BOX.x,.62,BOX.z):f==='thin'?V(MICS.drums.x-.25,1.25,MICS.drums.z-.1):ch==='drums'?V(MICS.drums.x,1.12,MICS.drums.z):JACKS[ch as keyof typeof JACKS].at.clone(),c=Math.cos(s.yaw),n=Math.sin(s.yaw),side=f==='dead'?.42:.85,back=f==='thin'?1.55:f==='dead'?.62:.72,up=f==='dead'?.95:f==='thin'?.75:.5,k=tall?1.25:1;
+   // Over whichever shoulder has the clearer view of the hands.
+   const w=ch==='guitar'&&f!=='dead'?1:-1;return {eye:V(at.x+w*c*side*k-n*back*k,at.y+up*k,at.z-w*n*side*k-c*back*k),target:at.clone().add(V(0,tall?-.12:0,0)),fov:tall?60:48};
+  }
+  if(j.walking){
+   const to=j.places[0]?spotFor(j.places[0],j.step.ch):null,far=to?Math.hypot(to.x-m.x,to.z-m.z):0;if(to&&far>1.1){const face=Math.atan2(to.x-m.x,to.z-m.z),d=Math.atan2(Math.sin(face-this.yaw),Math.cos(face-this.yaw));this.sight=d;}else this.sight=0;
+   const y=this.yaw+this.controls.look.yaw,d=(tall?4.1:3.5)*this.controls.look.zoom,e=clamp(.4+this.controls.look.pitch,.05,1.3);return {eye:V(m.x-Math.sin(y)*d*Math.cos(e),1.35+Math.sin(e)*d,m.z-Math.cos(y)*d*Math.cos(e)),target:V(m.x+Math.sin(y)*1.2,.85,m.z+Math.cos(y)*1.2),fov:tall?62:52};
+  }
+  // At the desk: past the sound man's shoulder to the hand on the knob, and to whoever is playing beyond it.
+  const solo=j.solo?PLAYERS.find(p=>p.plays.includes(j.solo!))!:null,to=solo?V(solo.x,.95,solo.z):V(DRUMS.x,.95,DRUMS.z+1);
+  if(j.stage==='set'){const k=knobAt(j.step.ch);return tall?{eye:V(DESK_SPOT.x+.72,2.02,DESK_SPOT.z-.92),target:k.clone().lerp(to,.3).setY(.74),fov:62}:{eye:V(DESK_SPOT.x+.62,1.86,DESK_SPOT.z-.98),target:k.clone().lerp(to,.33).setY(.92),fov:50};}
+  return tall?{eye:V(DESK.x+2.25,2.35,DESK.z-.75),target:V(DESK.x-2.2,.55,DESK.z).lerp(to,.4),fov:62}:{eye:V(DESK.x+1.9,2.1,DESK.z-.85),target:V(DESK.x-2.2,.75,DESK.z).lerp(to,.4),fov:50};
+ }
+ private sight=0;
+ private frame(dt:number){
+  const j=this.job,key=j.p.done?this.ended?'open':'end':j.walking?'walk':j.stage==='fix'?'fix':'desk';if(key!==this.seen){if(key==='walk')this.yaw=this.stage.me.heading;if(key==='open'||key==='end'||this.seen==='open')this.cut=true;this.seen=key;}
+  if(key==='walk')this.yaw+=clamp(this.sight,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(this.sight)*2+.05);
+  const v=this.shot(),k=this.cut||this.reduced?1:1-Math.exp(-dt*5);if(key==='walk'){v.eye.x=clamp(v.eye.x,-6.6,9);v.eye.z=Math.max(v.eye.z,-5.2);}
+  this.cut=false;this.eye.lerp(v.eye,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov+=(v.fov-this.camera.fov)*k;this.camera.updateProjectionMatrix();}
+ }
+ private pointer(){
+  const j=this.job,m=this.stage.me,near=j.near;if(!j.walking||j.p.done||near){this.way.hide();return;}let best:Place|null=null,d=1e9;for(const p of j.places){const s=spotFor(p,j.step.ch),n=Math.hypot(s.x-m.x,s.z-m.z);if(n<d){d=n;best=p;}}if(!best){this.way.hide();return;}
+  const s=spotFor(best,j.step.ch);this.way.show({x:s.x,z:s.z,y:.9},PLACE_NAME(best,j.step.ch)+' · '+Math.max(1,Math.round(d))+' m',this.camera,this.view.clientWidth,this.view.clientHeight);
+ }
+ private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
+ // ---- on the screen --------------------------------------------------------------------------------------------------
+ /** Buttons and words. Only touched when something has changed. */
+ private draw(){
+  const j=this.job,r=this.root,d=r.dataset,q=<E extends HTMLElement>(s:string)=>r.querySelector<E>(s)!,ask=j.stage==='ask'||j.stage==='hunt',judged=ask&&!!j.solo&&j.heard>=LISTEN;
+  const words=j.guide();if(words!==this.words){this.words=words;q('.pt-step').textContent=words;}
+  const v=this.audio.getVoiceState(),said=v.active&&v.subtitles&&v.currentCaption?(v.speaker?crewLabel(v.speaker as Parameters<typeof crewLabel>[0])+' · ':'')+v.currentCaption:'',cap=q('.pt-voice');if(cap.textContent!==said){cap.textContent=said;cap.hidden=!said;}
+  d.step=String(j.p.step);d.solo=j.solo??'';d.day=String(j.p.day);d.me=this.stage.me.x.toFixed(2)+','+this.stage.me.z.toFixed(2);d.calls=String(this.renderer.info.render.calls);d.triangles=String(this.renderer.info.render.triangles);d.near=j.near??'';
+  const t=j.near,act=t?t==='desk'?'desk':t==='trunk'?'trunk':j.stage==='carry'?'swap':t:'';if(act!==this.actKey){this.actKey=act;const b=q('.co-act');b.hidden=!act;if(act){b.children[0].textContent={desk:'LISTEN',trunk:'TAKE',swap:'SWAP',source:'CHECK',box:'CHECK'}[act]!;b.children[1].textContent={desk:'at the desk',trunk:'a good lead',swap:'the lead',source:'this end',box:'the stage box'}[act]!;}}
+  const key=[j.stage,j.p.step,j.solo,judged,j.p.done,this.ended,this.turn.on,j.p.day].join();if(key!==this.drawn){
+   this.drawn=key;d.phase=j.p.done?this.ended?'complete':'ending':j.stage;d.driving=String(j.walking&&!j.p.done);q('.pt-drive').hidden=!j.walking||j.p.done;q('.wc-desk').hidden=j.walking||j.p.done;q('.wc-strips').hidden=!ask;q('.wc-say').hidden=!ask;this.pad.hidden=!this.onPad;
+   for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-strips button')){const ch=b.dataset.ch as Channel,at=j.steps.findIndex(s=>s.do==='level'&&s.ch===ch),set=j.p.step>at,now=j.stage==='ask'&&j.step.ch===ch;b.dataset.state=j.solo===ch?'on':now?'next':set?'set':'';b.setAttribute('aria-pressed',String(j.solo===ch));b.querySelector('small')!.textContent=j.solo===ch?'playing':now?'tap':set?'set':'';}
+   const fine=q<HTMLButtonElement>('[data-wc=fine]'),fix=q<HTMLButtonElement>('[data-wc=fix]');fine.hidden=j.stage==='hunt';fine.disabled=fix.disabled=!judged;fix.textContent=j.stage==='hunt'&&j.solo?'Fix the '+NAMES[j.solo].toLowerCase():'Go and fix it';
+   if(this.onPad)this.pad.setAttribute('aria-label',j.stage==='fix'?j.fix!.move.say:NAMES[j.step.ch]+' level. A and D, or drag');
+   const card=q('.sl-card');card.hidden=!j.p.done;if(j.p.done)card.innerHTML=this.ended?'<h3>Soundcheck done</h3><p>'+(j.p.mistakes?'Every line is good. '+j.p.mistakes+(j.p.mistakes===1?' slip':' slips')+' on the way.':'Every line is good, and not one slip.')+'</p><div><button type="button" class="main" data-wc="again">Next day</button>'+photoButton('Soundcheck')+'<button type="button" data-wc="leave">Workshop</button></div>':'<div><button type="button" data-wc="skip">Skip</button></div>';card.classList.toggle('wc-skip',j.p.done&&!this.ended);
+  }
+  this.turn.draw(r);
+  const lamps=CHANNELS.map(c=>j.players.has(c)?j.p.done?'g':j.fault&&j.step.ch===c&&!j.p.mended&&j.solo===c&&j.heard>=LISTEN?'r':'g':j.p.step>CHANNELS.indexOf(c)?'d':'-').join('');if(lamps!==this.lamps){this.lamps=lamps;CHANNELS.forEach((c,i)=>this.stage.lamp(c,({g:0x6dff9a,r:0xff6a4d,d:0x1f7a45} as Record<string,number>)[lamps[i]]??0x2a3038));}
+ }
+ /** The pad under the thumb. Colours always go with a word and a place. */
+ private meter(){
+  if(!this.onPad){delete this.root.dataset.good;return;}const j=this.job,c=this.pad,w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k);}
+  const g=c.getContext('2d')!,X=(v:number)=>20+v*(w-40),top=24,foot=h-18,tall=foot-top;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.textBaseline='middle';g.textAlign='left';let word='',good=false,hot=false,done=0,right=0,value=0;
+  if(j.stage==='set'&&j.task){
+   const t=j.task,n=t.rule.near;good=t.good;hot=t.hot;done=t.done;right=t.centre;value=t.value;const o=t.off/n,want=clamp(.62+o*.105,0,1);this.level+=(clamp(want+.02*Math.sin(this.time*17)+.015*Math.sin(this.time*29),0,1)-this.level)*.35;
+   const lo=.62-.105,hi=.62+.105;g.fillStyle='#203a57';g.fillRect(X(0),top,w-40,tall);g.fillStyle='#6e2f2b';g.fillRect(X(hi+.105),top,X(1)-X(hi+.105),tall);g.fillStyle='#2b6a4c';g.fillRect(X(lo),top,X(hi)-X(lo),tall);
+   for(let i=0;i<32;i++){const v=(i+.5)/32;if(v>this.level)break;g.fillStyle=v>.83?'#ff7a63':v>=lo&&v<=hi?'#75e7a8':'#ffd25d';g.fillRect(X(i/32)+1,top+4,(w-40)/32-2,tall-8);}
+   word=!this.stage.ready?'Hand on the knob':good?'IN THE GREEN: hold it there':o<0?'TOO QUIET: turn it up':hot?t.kind==='ring'?'HOWLING: turn it down!':'TOO LOUD: turn it down!':'A TOUCH LOUD: ease it down';
+  }else if(j.fix){
+   const f=j.fix,m=f.move;good=f.good;done=Math.min(1,f.held/m.hold);right=m.to;value=f.value;const y=top+tall/2;g.strokeStyle='#55718e';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(X(0),y);g.lineTo(X(1),y);g.stroke();
+   if(f.fault==='dead'){g.textAlign='center';HOLES.forEach((o,i)=>{const x=X(holeAt(i)),mine=o===j.step.ch;g.fillStyle='#0c1420';g.strokeStyle=mine?'#91f2a6':'#7f94ac';g.lineWidth=mine?4:2;g.beginPath();g.arc(x,y-5,11,0,7);g.fill();g.stroke();g.fillStyle=mine?'#91f2a6':'#c8d6ea';g.font=(mine?'800 ':'600 ')+'10px system-ui';g.fillText(o?NAMES[o]:'spare',x,y+15);});g.textAlign='left';}
+   else{g.fillStyle='#2b6a4c';const a=X(Math.max(0,m.to-m.near)),b=X(Math.min(1,m.to+m.near));g.fillRect(a-8,top,b-a+16,tall);}
+   word=!this.stage.ready?'Getting hold of it':good?'THAT IS IT: hold it there':f.fault==='thin'?'Turn the mic':f.fault==='dead'?'Lift it across':m.to<.5?'Pull it out':'Push it home';
+  }
+  const x=X(value),y=j.fix?top+tall/2-(j.fix.fault==='dead'?5:0):foot+3;if(!j.fix){g.fillStyle='#f4f7ff';g.fillRect(x-2,top-3,4,tall+6);}g.fillStyle=j.fix?'#ffce49':'#f4f7ff';g.beginPath();g.arc(x,y,j.fix?9:8,0,7);g.fill();
+  g.font='800 13px system-ui';g.fillStyle=good?'#91f2a6':hot?'#ffa08e':'#ffe08a';g.fillText(word,20,11);g.fillStyle='#31475f';g.fillRect(20,h-5,w-40,4);g.fillStyle='#ffd43b';g.fillRect(20,h-5,(w-40)*done,4);this.root.dataset.good=String(good);c.dataset.right=right.toFixed(3);
  }
  destroy(){
-  this.sound.dispose();this.chat.destroy();
-  document.body.style.removeProperty('--wc-footer-h');this.abort.abort();this.observer.disconnect();this.clearGhost();
-  const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();
-  const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);}}});
-  collect(this.scene);for(const model of this.templates.values())collect(model);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of textures)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  if(this.dead)return;this.dead=true;this.keep();this.sound.dispose();this.kit.dispose();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.quality.end();this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');this.stage.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
-export async function openSoundcheck(host:HTMLElement,audio:AudioEngine,exit:()=>void){
- const templates=new Map<string,T.Group>(),loader=new GLTFLoader();
- await Promise.all(WIRELESS_PARTS.map(async p=>{const gltf=await loader.loadAsync(KIT_MODEL_URLS[p.id]);templates.set(p.id,gltf.scene);}));
- return new Soundcheck(host,audio,exit,templates);
-}
+export async function openSoundcheck(host:HTMLElement,audio:AudioEngine,exit:()=>void){const {art,people}=await loadSoundcheck();return new Soundcheck(host,audio,exit,art as SoundArt,people);}

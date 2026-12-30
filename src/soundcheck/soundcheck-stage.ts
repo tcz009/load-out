@@ -1,0 +1,203 @@
+import * as T from 'three';
+import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {CrewWalk,type CrewActor} from '../barrier/section-carry';
+import {BOX,SHIFTS,fixedSolids,type ShiftPlan} from '../changeover/changeover-plan';
+import {StageWalk,ease,walkable} from '../changeover/stage-walk';
+import {ChangeVenue,Stock,canvasTexture,loadChangeArt,type ChangeArt} from '../changeover/changeover-venue';
+import {addBox} from '../forklift/forklift-rigs';
+import type {AudioEngine} from '../game/audio';
+import {crewLineAt} from '../game/crew-chat';
+import {place,type Hold} from '../hoists/truss-cast';
+import {PUBLIC_BASE_URL} from '../assets/public-base';
+import {loadPlantArt} from '../plant/native-plant';
+import type {Solid} from '../plant/forklift-motion';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
+import {floorOf} from '../render/arrivals/beats';
+import {CrewTurnsUp,onFoot} from '../render/arrivals/crew-turns-up';
+import type {PedestrianSolid} from '../render/pedestrian-nav';
+import {blueprintKitAsset} from '../truss/kit-bench';
+import {CHANNELS,HOLES,NAMES,WRONG_HOLE,type Channel,type Fault,type FixTask,type Place} from './soundcheck-plan';
+import {HITS,LOOP,SNARE} from './soundcheck-sound';
+/** The festival stage in the afternoon, set for the band and with nobody in the field yet. The desk is at the side of it.
+ * Four of the crew try the instruments, the sound man goes between the desk and whatever is wrong. Metres; the crowd is +z. */
+export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const UP=V(0,1,0),clamp=T.MathUtils.clamp,smooth=(n:number)=>{const u=clamp(n,0,1);return u*u*(3-2*u);};
+/** Where everything stands. Each one is drawn and solid from here. */
+export const DRUMS={x:-.3,z:-3.2},BASS={x:-2.75,z:-3.1},GUITAR={x:2.35,z:-3.1},KEYS={x:-.3,z:1.35},DESK={x:4.95,z:-1.2,top:.6},TRUNK={x:-5.55,z:-1.3};
+/** The post of each mic, and which way its arm points when it is right. */
+export const MICS={drums:{x:1.02,z:-2.35,yaw:-2.15,off:2.05},voice:{x:.56,z:1.02,yaw:-Math.PI/2-.06,off:0}} as const;
+/** Where the plug goes in, on the thing itself: the hole, and which way out of it. */
+export const JACKS:Record<'bass'|'guitar'|'keys',{at:T.Vector3;out:T.Vector3}>={bass:{at:V(BASS.x+.2,.86,BASS.z+.17),out:V(0,0,1)},guitar:{at:V(GUITAR.x-.12,.51,GUITAR.z+.02),out:V(0,1,0)},keys:{at:V(KEYS.x-.42,.93,KEYS.z+.19),out:V(0,0,1)}};
+type Spot={x:number;z:number;yaw:number};
+const facing=(x:number,z:number,tx:number,tz:number):Spot=>({x,z,yaw:Math.atan2(tx-x,tz-z)});
+export const DESK_SPOT:Spot={x:DESK.x+.735,z:DESK.z,yaw:-Math.PI/2};
+const AT_KNOBS:Spot={...DESK_SPOT,x:DESK.x+.68};
+/** Where to stand for each job of work. */
+export const SPOTS:{source:Record<Channel,Spot>;box:Spot;trunk:Spot;desk:Spot}={
+ source:{drums:facing(1.42,-1.95,MICS.drums.x,MICS.drums.z),bass:facing(JACKS.bass.at.x+.08,BASS.z+.72,JACKS.bass.at.x+.08,BASS.z),guitar:facing(GUITAR.x+.02,GUITAR.z+.66,GUITAR.x+.02,GUITAR.z),keys:facing(JACKS.keys.at.x+.05,KEYS.z+.76,JACKS.keys.at.x+.05,KEYS.z),voice:facing(1.16,1.1,MICS.voice.x,MICS.voice.z)},
+ box:facing(BOX.x-.04,BOX.z+.66,BOX.x-.04,BOX.z),trunk:facing(TRUNK.x+.74,TRUNK.z,TRUNK.x,TRUNK.z),desk:DESK_SPOT};
+export const spotFor=(p:Place,ch:Channel):Spot=>p==='source'?SPOTS.source[ch]:SPOTS[p];
+/** Who tries what. They stand to it, the way crew do: the band comes later. */
+export const PLAYERS:readonly {who:'jake'|'terry'|'rigger'|'dj';plays:readonly Channel[];x:number;z:number;yaw:number}[]=[
+ {who:'jake',plays:['drums'],x:DRUMS.x,z:DRUMS.z-.56,yaw:0},{who:'terry',plays:['bass'],x:BASS.x-.75,z:BASS.z+1.05,yaw:.35},{who:'rigger',plays:['guitar'],x:GUITAR.x+.8,z:GUITAR.z+.95,yaw:-.2},{who:'dj',plays:['keys','voice'],x:KEYS.x,z:KEYS.z-.52,yaw:0}];
+const WHO=['sound','jake','terry','rigger','dj','maya'] as const satisfies readonly CrewSkinId[];
+type Who=(typeof WHO)[number];
+const box=(id:string,x:number,z:number,hx:number,hz:number,y1=1,yaw=0):Solid=>({id,x,z,hx,hz,yaw,y1});
+/** The stage with nothing of a changeover on it. */
+const DAY:ShiftPlan={...SHIFTS[0],clear:[],set:[],risersOff:[],risersOn:[],prop:null,mc:false,blocks:[{kind:'case',x:20.4,z:2.6}]};
+export const SOLIDS:readonly Solid[]=[...fixedSolids(DAY),box('drums',DRUMS.x,DRUMS.z+.14,.97,.52),box('bass',BASS.x,BASS.z,.32,.18),box('guitar',GUITAR.x,GUITAR.z,.29,.18),box('keys',KEYS.x,KEYS.z,.67,.25),box('desk',DESK.x,DESK.z,.44,.8),box('trunk',TRUNK.x,TRUNK.z,.29,.43,.7),
+ box('wedge-voice',.5,2.95,.29,.24,.33),box('wedge-guitar',2.6,-.75,.29,.24,.33),...(['drums','voice'] as const).map(m=>box('mic-'+m,MICS[m].x,MICS[m].z,.13,.13,1.6))];
+const people=(list:readonly {id:string;x:number;z:number}[]):PedestrianSolid[]=>list.map(p=>({id:p.id,x:p.x,z:p.z,halfX:.17,halfZ:.17}));
+export const GROUND:readonly PedestrianSolid[]=[...walkable(SOLIDS),...people(PLAYERS.map(p=>({id:p.who,x:p.x,z:p.z})))];
+/** The holes on the front of the stage box, in the two rows the plan names. */
+const PLATE={w:.72,h:.4,y:.64,tilt:.95} as const;
+export function hole(i:number){const u=(i%4-1.5)*.17,v=(.5-(i>>2))*.17+.014,c=Math.cos(PLATE.tilt),n=Math.sin(PLATE.tilt);return V(BOX.x+u,PLATE.y+v*c,BOX.z-v*n+.05);}
+const BOX_OUT=V(0,Math.sin(PLATE.tilt),Math.cos(PLATE.tilt));
+/** Part way from hole to hole: lifted out, along, and down into the next. */
+function between(v:number){const n=clamp((v-.06)/.88*7,0,7),i=Math.min(6,Math.floor(n)),u=smooth(n-i),p=hole(i).lerp(hole(i+1),u),near=Math.abs(n-Math.round(n));return p.addScaledVector(BOX_OUT,.012+.075*smooth(near*3));}
+const PLUG_OUT=.085;
+/** On the desk: a knob for each line, in a row under the right hand, and where the other hand rests. Out from its middle. */
+const KNOB_Y=DESK.top+.335;
+export const knobAt=(ch:Channel)=>V(DESK.x+.27,KNOB_Y,DESK.z-.33+CHANNELS.indexOf(ch)*.115);
+const SWING=.5,REST=.5;
+class Lead{
+ readonly mesh:T.Mesh;private key='';constructor(parent:T.Object3D,color:number,private readonly bow:number){this.mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color,roughness:.65}));this.mesh.castShadow=true;this.mesh.frustumCulled=false;parent.add(this.mesh);}
+ /** From one plug to the other: out of the hole, down to the boards, and along them with some slack. */
+ set(a:T.Vector3,ao:T.Vector3,b:T.Vector3,bo:T.Vector3){
+  const key=[...a.toArray(),...b.toArray()].map(n=>n.toFixed(3)).join();if(key===this.key)return;this.key=key;const y=.016,p=a.clone().addScaledVector(ao,.1),q=b.clone().addScaledVector(bo,.1),d=q.clone().sub(p).setY(0),l=d.length()||1,n=V(-d.z/l,0,d.x/l).multiplyScalar(this.bow),on=(u:number,w:number)=>V(p.x+d.x*u,y,p.z+d.z*u).addScaledVector(n,w);
+  const down=(e:T.Vector3,o:T.Vector3)=>V(e.x+o.x*.09,Math.max(y,e.y*.42),e.z+o.z*.09+.05);
+  const run=[a.clone(),p,down(p,ao),on(.06,.2),on(.3,1),on(.65,-.55),on(.94,0),down(q,bo),q,b.clone()];this.mesh.geometry.dispose();this.mesh.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(run,false,'centripetal'),56,.009,6);
+ }
+ dispose(){this.mesh.geometry.dispose();(this.mesh.material as T.Material).dispose();}
+}
+export type SoundModels=Record<Who,CrewTemplate>;
+export async function loadSoundcheck(){
+ const extra={desk:blueprintKitAsset('models/foh-sound-desk.glb'),bassgtr:PUBLIC_BASE_URL+'assets/festival-kit/models/band-bass.glb'};
+ const [art,desk,bassgtr,...skins]=await Promise.all([loadChangeArt(),loadPlantArt(extra.desk),loadPlantArt(extra.bassgtr),...WHO.map(w=>loadCrewSkin(w))]);
+ if(skins.some(s=>!s))throw Error('One of the crew could not be loaded');return {art:{...art,desk,bassgtr},people:Object.fromEntries(WHO.map((w,i)=>[w,skins[i]!])) as SoundModels};
+}
+export type SoundArt=ChangeArt&{desk:T.Group;bassgtr:T.Group};
+type Body={actor:CrewActor;skin:CrewSkin};
+export type Work={kind:'knob';ch:Channel;turn:number}|{kind:'fix';task:FixTask;/** a broken lead is still in, or the good one is going in */}|null;
+export class SoundStage{
+ readonly scene=new T.Scene();readonly me=new StageWalk({x:DESK_SPOT.x,z:DESK_SPOT.z},2.1);readonly cast:CrewCast;readonly bodies:Record<Who,Body>;
+ /** what the hands of the sound man are on */work:Work=null;/** a good lead over the shoulder... in the hand */carrying=false;
+ /** who is being heard just now, and how far round the tune is */playing=new Set<Channel>();at=0;
+ private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
+ private readonly booms:Record<'drums'|'voice',T.Group>;private readonly knobs=new Map<Channel,T.Group>();private readonly lamps=new Map<Channel,T.MeshBasicMaterial>();private readonly plugs=new Map<string,T.Group>();private readonly leads=new Map<Channel,Lead>();private readonly sticks:T.Mesh[]=[];private readonly guitars=new Map<string,T.Group>();private readonly coils:T.Object3D[]=[];private readonly inHand:T.Object3D;
+ private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
+ constructor(art:SoundArt,models:SoundModels,audio:AudioEngine,readonly reduced:boolean){
+  const s=this.scene;this.stock=new Stock(art as unknown as Record<string,T.Group>);
+  // They stand to the drums, so the seat is not there. GUESS: moved out of the way until the drummer comes.
+  const seat:T.Mesh[]=[];art.kit.updateMatrixWorld(true);art.kit.traverse(o=>{if(o instanceof T.Mesh){const b=new T.Box3().setFromObject(o),c=b.getCenter(V());if(c.z<-.34&&b.max.y<.62)seat.push(o);}});for(const m of seat){m.geometry.dispose();m.removeFromParent();}
+  this.venue=new ChangeVenue(s,this.stock as unknown as Stock);this.venue.layout(DAY);this.venue.crowd.reveal(0);s.add(this.props);
+  const put=(id:string,x:number,y:number,z:number,yaw=0)=>{const g=this.stock.put(id,x,y,z,yaw);this.props.add(g);return g;};
+  put('kit',DRUMS.x,0,DRUMS.z);put('bass',BASS.x,0,BASS.z);put('combo',GUITAR.x,0,GUITAR.z);put('keystand',KEYS.x,0,KEYS.z);put('keys',KEYS.x,.86,KEYS.z,Math.PI);put('wedge',.5,0,2.95,Math.PI);put('wedge',2.6,0,-.75,Math.PI);
+  const boom=(m:{x:number;z:number})=>{const g=new T.Group(),mic=this.stock.put('mic',.065,0,.21);g.add(mic);g.position.set(m.x,0,m.z);this.props.add(g);return g;};this.booms={drums:boom(MICS.drums),voice:boom(MICS.voice)};
+  this.desk(put);this.boxFront();this.trunk();
+  for(const ch of CHANNELS)this.leads.set(ch,new Lead(this.props,{drums:0x2f6fb5,bass:0xb5402f,guitar:0x2f8f56,keys:0xc99a2b,voice:0x7a52a8}[ch],.2+CHANNELS.indexOf(ch)*.09));
+  for(const id of [...CHANNELS.map(c=>'box:'+c),'src:bass','src:guitar','src:keys'])this.plugs.set(id,this.plug());
+  this.inHand=this.coil(0x24282e);this.inHand.visible=false;this.props.add(this.inHand);
+  this.cast=new CrewCast(audio);this.bodies=Object.fromEntries(WHO.map(w=>{const t=makeMojoCrew('crew',1),actor=t.actors[0];this.crews.push(t);s.add(actor.root);this.cast.add(w,actor,models[w]);return [w,{actor,skin:this.cast.skin(w)!}];})) as Record<Who,Body>;
+  for(let i=0;i<2;i++){const m=new T.Mesh(new T.CylinderGeometry(.0065,.009,.4,8).translate(0,.13,0),new T.MeshStandardMaterial({color:0xd9b27a,roughness:.7}));m.castShadow=true;this.sticks.push(m);s.add(m);}
+  for(const [who,id] of [['terry','bassgtr'],['rigger','guitar']] as const){const g=this.stock.put(id,-.33,.8,.22);g.rotation.z=-1.08;this.bodies[who].actor.root.add(g);this.guitars.set(who,g);}
+  this.arrive=()=>new CrewTurnsUp(this.bodies.maya.actor,onFoot([{x:9.6,z:-3},{x:7.2,z:-2.9},{x:5.5,z:-2.75}],-.75),{floor:floorOf(audio,{react:events=>audio.requestVoice(events)}),line:crewLineAt('soundcheck','signed'),skin:()=>this.bodies.maya.skin,reducedMotion:reduced});this.ending=this.arrive();this.toDesk();
+ }
+ private desk(put:(id:string,x:number,y:number,z:number,yaw?:number)=>T.Group){
+  // On its own case, its working side towards whoever stands at it.
+  const under=put('flight',DESK.x,0,DESK.z,Math.PI/2);under.scale.set(.96,DESK.top/.472,.92);put('desk',DESK.x,DESK.top,DESK.z,Math.PI/2);
+  const strip=addBox(this.props,[.15,.03,.78],[DESK.x+.27,KNOB_Y-.045,DESK.z],'#20262c',{rough:.6});strip.castShadow=true;
+  for(const ch of CHANNELS){const g=new T.Group(),m=(c:number)=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:.2}),base=new T.Mesh(new T.CylinderGeometry(.026,.031,.03,20),m(0x353d45)),bar=new T.Mesh(new T.CapsuleGeometry(.008,.05,4,8),m(0xe7b73c));base.position.y=-.016;bar.rotation.z=Math.PI/2;bar.position.y=.004;g.add(base,bar);g.position.copy(knobAt(ch));this.props.add(g);this.knobs.set(ch,g);
+   const lamp=new T.MeshBasicMaterial({color:0x2a3038}),dot=new T.Mesh(new T.CylinderGeometry(.01,.01,.01,12),lamp);dot.position.set(DESK.x+.215,KNOB_Y-.026,knobAt(ch).z);this.props.add(dot);this.lamps.set(ch,lamp);}
+ }
+ private boxFront(){
+  const map=canvasTexture(1024,569,c=>{c.fillStyle='#12161b';c.fillRect(0,0,1024,569);c.strokeStyle='#59626c';c.lineWidth=10;c.strokeRect(8,8,1008,553);c.textAlign='center';HOLES.forEach((h,i)=>{const k=1024/PLATE.w,x=512+(i%4-1.5)*.17*k,y=284-((.5-(i>>2))*.17+.014)*k;c.fillStyle='#3a424b';c.beginPath();c.arc(x,y,66,0,7);c.fill();c.fillStyle='#050608';c.beginPath();c.arc(x,y,46,0,7);c.fill();c.fillStyle=h?'#f3f6fa':'#7f8a95';c.font='800 50px system-ui';c.fillText(h?NAMES[h].toUpperCase():'SPARE',x,y+118);});});this.textures.push(map);
+  const plate=new T.Mesh(new T.PlaneGeometry(PLATE.w,PLATE.h),new T.MeshStandardMaterial({map,roughness:.6}));plate.position.set(BOX.x,PLATE.y,BOX.z+.045);plate.rotation.x=-PLATE.tilt;plate.receiveShadow=true;this.props.add(plate);addBox(this.props,[.72,.52,.4],[BOX.x,.26,BOX.z-.02],'#1b1f24',{rough:.7});
+ }
+ private coil(color:number){const g=new T.Group(),m=new T.MeshStandardMaterial({color,roughness:.65});for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.115+(i%2)*.012,.0095,6,30),m);r.rotation.x=Math.PI/2+(i%3-1)*.05;r.position.y=.012+i*.014;r.castShadow=true;g.add(r);}const p=this.plugShape();p.position.set(.12,.05,.02);p.rotation.z=1.3;g.add(p);return g;}
+ private trunk(){addBox(this.props,[.56,.62,.84],[TRUNK.x,.31,TRUNK.z],'#191d22',{rough:.6});for(const y of [.02,.6])for(const e of [-1,1]){addBox(this.props,[.58,.03,.03],[TRUNK.x,y,TRUNK.z+e*.41],'#c3ccd2',{metal:.8,rough:.3});addBox(this.props,[.03,.03,.86],[TRUNK.x+e*.275,y,TRUNK.z],'#c3ccd2',{metal:.8,rough:.3});}
+  for(let i=0;i<4;i++){const c=this.coil([0x24282e,0x2c3138,0x24282e,0x1e2227][i]);c.position.set(TRUNK.x+(i%2?-.12:.12),.62,TRUNK.z+(i<2?-.2:.18));this.props.add(c);this.coils.push(c);}}
+ private plugShape(){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0xb9c2ca,metalness:.8,roughness:.3}),a=new T.Mesh(new T.CylinderGeometry(.013,.015,.062,14).translate(0,.031,0),m),b=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.04,8).translate(0,-.018,0),m);a.castShadow=true;g.add(a,b);return g;}
+ private plug(){const g=this.plugShape();this.props.add(g);return g;}
+ // ---- the day so far ---------------------------------------------------------------------------------------------------
+ /** What is wrong on the stage, as it is found. */
+ set(faults:ReadonlyMap<Channel,Fault>){this.faults=new Map(faults);}
+ mend(ch:Channel){this.faults.delete(ch);}
+ toDesk(){Object.assign(this.me,{x:DESK_SPOT.x,z:DESK_SPOT.z,heading:DESK_SPOT.yaw});this.me.stop();}
+ reset(){this.ending.dispose();this.bodies.maya.skin.thumbsUp=0;this.ending=this.arrive();this.work=this.was=this.away=null;this.carrying=false;this.field=0;this.venue.crowd.reveal(0);for(const c of this.coils)c.visible=true;this.toDesk();}
+ /** The good lead comes off the trunk, or goes on the instrument. */
+ take(on:boolean){this.carrying=on;const c=this.coils.find(o=>o.visible);if(on&&c)c.visible=false;}
+ lamp(ch:Channel,color:number){this.lamps.get(ch)!.color.setHex(color);}
+ finish(){this.ending.start();}
+ skip(){if(this.ending.stage!=='waiting')this.ending.skip();}
+ get over(){return this.ending.over;}
+ get signing(){return this.ending.stage!=='waiting';}
+ // ---- hands ------------------------------------------------------------------------------------------------------------
+ private hand(at:T.Vector3,palm:T.Vector3,from:T.Vector3,out:number,yaw:number):Hold{const w=(v:T.Vector3)=>v.applyAxisAngle(UP,yaw);return {pose:'Flat',at,palm:w(palm),from:w(from),elbow:w(V(out*.8,-.7,-.25))};}
+ private grip(at:T.Vector3,thumb:T.Vector3,from:T.Vector3,out:number,yaw:number,pose:'Grip_Pin'|'Grip_Handle'='Grip_Handle'):Hold{return {pose,at,thumb,from:from.applyAxisAngle(UP,yaw),elbow:V(out*.8,-.6,-.15).applyAxisAngle(UP,yaw)};}
+ /** The sound man's two hands for whatever is being done, right one first, and how far over they bend. */
+ myHands():{holds:readonly [Hold,Hold]|null;lean:number;low:number}{
+  const w=this.work,y=this.me.heading;
+  if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
+  if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
+  const t=w.task,v=t.value,p=this.plugs;
+  if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
+  if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,.035);return {holds:[this.grip(at,BOX_OUT.clone().negate(),V(-.85,.45,-.3),-1,y,'Grip_Pin'),this.hand(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),V(0,-1,0),V(.2,.5,-.8),1,y)],lean:.26,low:.8};}
+  const j=JACKS[t.ch as keyof typeof JACKS]??JACKS.bass,src=t.ch==='drums'?this.drumPlug():j,plug=p.get(t.ch==='drums'?'box:drums':'src:'+t.ch)!;void plug;const at=src.at.clone().addScaledVector(src.out,(1-v)*PLUG_OUT+.035),level=Math.abs(src.out.y)<.5;
+  const rest=t.ch==='bass'?V(BASS.x-.1,.985,BASS.z+.14):t.ch==='guitar'?V(GUITAR.x+.2,.525,GUITAR.z+.08):t.ch==='keys'?V(KEYS.x-.66,1.0,KEYS.z+.17):V(MICS.drums.x,1,MICS.drums.z);
+  return {holds:[this.grip(at,level?src.out.clone().negate():V(0,-1,0),level?V(-.95,.1,-.3):V(-.4,.8,-.45),-1,y,'Grip_Pin'),t.ch==='drums'?this.grip(rest,V(0,1,0),V(.4,-.1,-.9),1,y):this.hand(rest,V(0,-1,0),V(.2,.45,-.9),1,y)],lean:t.ch==='guitar'?.28:.08,low:t.ch==='guitar'?.9:0};
+ }
+ /** A mic's own plug, at the foot of the thing it hangs from. */
+ private drumPlug(){const g=this.booms.drums;g.updateMatrixWorld(true);return {at:g.localToWorld(V(0,1.12,0)).add(V(0,0,.035).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)),out:V(0,0,1).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)};}
+ private palm(side:number){const y=this.me.heading,p=V(this.me.x,1.0,this.me.z);return p.add(V(-side,0,.31).applyAxisAngle(UP,y));}
+ private stick(i:number,hand:T.Vector3,tip:T.Vector3){const m=this.sticks[i];m.position.copy(hand);m.quaternion.setFromUnitVectors(UP,tip.clone().sub(hand).normalize());}
+ /** Seconds since this one was last struck, and until it is next. */
+ private beat(hits:readonly number[]){const per=LOOP/8;let ago=LOOP,to=LOOP;for(const h of hits){const d=this.at-h*per,a=((d%LOOP)+LOOP)%LOOP;ago=Math.min(ago,a);to=Math.min(to,LOOP-a);}return {ago,to};}
+ private players(dt:number){
+  for(const p of PLAYERS){
+   const b=this.bodies[p.who],on=p.plays.some(c=>this.playing.has(c)),k=this.up.get(p.who)??0,u=clamp(k+(on?dt:-dt)/.45,0,1);this.up.set(p.who,u);const face={x:p.x,z:p.z,yaw:p.yaw},w=(v:T.Vector3)=>v.applyAxisAngle(UP,p.yaw).add(V(p.x,0,p.z));let holds:[Hold,Hold],lean=.02;
+   if(p.who==='jake'){const at=(side:number,tip:T.Vector3,hits:readonly number[])=>{const h=this.beat(hits),live=u>.6&&!this.reduced?1:0,lift=live*(h.to<.17?Math.cos(h.to/.17*Math.PI/2)*.13+.02*(1-h.to/.17):Math.min(1,h.ago/.2)*.15),hand=tip.clone().add(V(side*.21,.1+lift*.55+(1-u)*.05,-.21));this.stick(side<0?0:1,hand,tip.clone().add(V(0,.012+lift+(1-u)*.07,0)));return hand;};
+    const snare=V(DRUMS.x-.44,.83,DRUMS.z-.2),low=V(DRUMS.x+.34,.645,DRUMS.z-.1),r=at(-1,snare,SNARE),l=at(1,low,HITS.drums.filter(h=>!SNARE.includes(h)));lean=.1;
+    holds=[this.grip(r,V(.7,-.3,.7),V(.6,.3,-.7),-1,0),this.grip(l,V(-.7,-.3,.7),V(-.6,.3,-.7),1,0)];}
+   else if(p.who==='dj'){const both=this.playing.has('keys')?1:0,h=this.beat(HITS.keys),dip=both&&!this.reduced?(h.ago<.22?-.012:h.to<.12?.018:0):.01,side=this.at>LOOP/2?-.06:.04;holds=[this.hand(w(V(-.2+side,1.012+dip,.42)),V(0,-1,0),V(-.12,.32,-.94),-1,p.yaw),this.hand(w(V(.17+side,1.012+dip*.8,.42)),V(0,-1,0),V(.12,.32,-.94),1,p.yaw)];}
+   else{const g=this.guitars.get(p.who)!;b.actor.root.position.set(p.x,0,p.z);b.actor.root.rotation.y=p.yaw;g.updateWorldMatrix(true,false);const on=(x:number,y:number,z:number)=>g.localToWorld(V(x,y,z)),hits=p.who==='terry'?HITS.bass:HITS.guitar,h=this.beat(hits),reach=p.who==='terry'?.022:.032,live=u>.6&&!this.reduced?1:0,stroke=live*(h.to<.1?1-h.to/.05:h.ago<.12?-1+h.ago/.06:1)*reach,neck=p.who==='terry'?.72:.62,shift=(this.at>LOOP/2?.045:0)*u;
+    const along=on(0,1,0).sub(on(0,0,0)).normalize();holds=[this.hand(on(.03+stroke,.24,.075),V(.25,.1,-.95),V(-.6,.65,-.45),-1,p.yaw),this.grip(on(.015,neck-shift,-.005),along.clone(),V(.35,-.75,-.25),1,p.yaw)];}
+   place(this.gait,b.skin,face,p.who==='jake'?.12:0,holds,lean,dt,true);
+  }
+ }
+ private kit(){
+  const f=this.faults,t=this.work?.kind==='fix'?this.work.task:null;
+  this.booms.drums.rotation.y=MICS.drums.yaw+MICS.drums.off*(1-(t?.fault==='thin'?clamp((t.value-.1)/.7,0,1.3):f.get('drums')==='thin'?0:1));this.booms.voice.rotation.y=MICS.voice.yaw;
+  const seat=(id:string,at:T.Vector3,out:T.Vector3,off:number)=>{const g=this.plugs.get(id)!;g.position.copy(at).addScaledVector(out,off);g.quaternion.setFromUnitVectors(UP,out);return g.position.clone();};
+  for(const ch of CHANNELS){
+   const wrong=f.get(ch)==='dead',mine=t?.ch===ch?t:null,at=mine?.fault==='dead'?between(mine.value):hole(wrong?WRONG_HOLE:HOLES.indexOf(ch)),far=seat('box:'+ch,at,BOX_OUT,0);let near:T.Vector3,out:T.Vector3;
+   if(ch==='drums'||ch==='voice'){const g=this.booms[ch];g.updateMatrixWorld(true);if(ch==='drums'){const d=this.drumPlug();out=d.out;near=d.at.clone().addScaledVector(out,mine?.fault==='crackle'?(1-mine.value)*PLUG_OUT:0);}else{near=g.localToWorld(V(0,1.1,-.02));out=V(0,-.4,1).normalize();}}
+   else{const j=JACKS[ch],loose=mine?.fault==='buzz'||mine?.fault==='crackle'?1-mine.value:f.get(ch)==='buzz'?.75:0;out=j.out;near=seat('src:'+ch,j.at,j.out,loose*PLUG_OUT);}
+   this.leads.get(ch)!.set(near.clone().addScaledVector(out,.06),out,far.clone().addScaledVector(BOX_OUT,.06),BOX_OUT);
+  }
+  if(this.carrying){const y=this.me.heading,s=this.bodies.sound.skin,m=s.fist('R',V()).add(s.fist('L',V())).multiplyScalar(.5);this.inHand.position.copy(m).add(V(0,-.03,0));this.inHand.rotation.y=y;}this.inHand.visible=this.carrying&&!(t?.fault==='crackle'&&t.at===0&&false);
+ }
+ // ---- every frame ------------------------------------------------------------------------------------------------------
+ /** `want` is which way the stick pushes, in the world. */
+ step(dt:number,want:{x:number;z:number},ground:readonly PedestrianSolid[]=GROUND){
+  this.time+=dt;this.gait.dt=dt;if(this.work!==this.was){if(!this.work&&this.was)this.away=this.was.kind==='knob'?DESK_SPOT:this.was.task.fault==='dead'?SPOTS.box:SPOTS.source[this.was.task.ch];this.was=this.work;this.settle=Math.min(this.settle,.01);}
+  if(!this.work&&this.away){const a=this.away,dx=a.x-this.me.x,dz=a.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.7*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}if(l-go<.004)this.away=null;this.settle=0;}
+  else if(!this.work){this.me.step(dt,want,ground);this.settle=0;}
+  else{const s=this.work.kind==='knob'?AT_KNOBS:this.workSpot(this.work.task);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);this.settle=l<.03&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<.05?this.settle+dt:0;}
+  const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=REST+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
+  place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();this.ending.update(dt);
+ }
+ /** True once the hands are on it. */
+ get ready(){return this.settle>.7;}
+ /** Half a step in from where they walked up to. */
+ private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
+ /** People and light, once a picture, and the field filling at the end. */
+ draw(dt:number,camera:T.PerspectiveCamera,dots:number,open:boolean){
+  this.cast.update(dt,camera,dots);this.field+=((open?1:0)-this.field)*Math.min(1,dt*.7);if(open)this.venue.crowd.reveal(1);this.venue.light(this.field*.7);this.venue.step(dt,camera.position,{x:clamp(this.me.x*.5,-3,3),z:-.6});
+ }
+ dispose(){
+  this.ending.dispose();this.cast.dispose();for(const c of this.crews)c.dispose();for(const l of this.leads.values())l.dispose();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();for(const root of [this.props,...this.sticks])root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m as T.Material);}});
+  this.venue.dispose();this.stock.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of this.textures)t.dispose();
+ }
+}

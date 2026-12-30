@@ -14,7 +14,7 @@ export const DEPARTMENT_ROUTES:Record<Department,Route>={
  'LED':{action:'open-led-technician',label:'LED Technician',detail:'Build and test the LED wall.'},
  'Power':{action:'open-power-crew',label:'Power Crew',detail:'Complete a virtual distribution shift.'},
  'Seating':{action:'open-seating-crew',label:'Seating Crew',detail:'Complete a seating layout.'},
- 'Soundcheck':{action:'open-soundcheck',label:'Soundcheck & Comms',detail:'Finish the game comms check.'},
+ 'Soundcheck':{action:'open-soundcheck',label:'Soundcheck',detail:'Get every line on the stage sounding right.'},
  'Patch':{action:'open-patch-crew',label:'Patch Crew',detail:'Finish the game patch plan.'},
  'Show control':{action:'open-show-control',label:'Show Control',detail:'Complete a live game cue list.'},
  'Followspot':{action:'open-followspot',label:'Followspot Operator',detail:'Complete a stage performance.'},
