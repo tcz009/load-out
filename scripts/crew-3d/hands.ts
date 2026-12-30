@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mendHands } from '../../src/render/crew-hands';
-import { handAxes, handBones, handOf, handPose, type HoldName } from '../../src/render/hand-holds';
+import { handAxes, handBones, handOf, keepsOld, handPose, type HoldName } from '../../src/render/hand-holds';
 import { JimArm, handFrame } from '../../src/render/jim-arm';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), HOLDS = 'relaxed thumb fist wave point flat bar tool lever knob radio mug edge panel'.split(' ') as HoldName[];
@@ -26,6 +26,7 @@ const SEEN: Partial<Record<HoldName, () => T.Object3D>> = {
 const own = (p: T.Vector3) => V(p.dot(axes.side), p.y, p.dot(axes.out)), FINGERS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 let held: T.Object3D | null = null;
 function pose(name: HoldName, now: boolean): Record<string, number[]> {
+  if (keepsOld(size, name)) now = false;
   every.forEach((b, i) => b.quaternion.copy(still[i])); held?.removeFromParent(); held = null; mixer.update(0);
   arm.hold(V(-0.24, 1.25, 0.44), name === 'relaxed' ? handFrame(V(0, 0.2, 1), V(0, -1, 0.2)) : handFrame(V(0, 1, 0.1), V(0.25, 0.1, 1)));
   const got = handPose(size, name); if (now) bones.forEach((b, i) => b.quaternion.copy(got.turns[i])); else if (name === 'thumb') arm.thumbOut(1); else arm.curl(OLD[name]);

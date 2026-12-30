@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Side } from './jim-gait';
-import { NOT_YET, handOf, handPose, type HoldName } from './hand-holds';
+import { NOT_YET, handOf, handPose, keepsOld, type HoldName } from './hand-holds';
 import { aimBone, turnBone } from './jim-walk';
 
 const FINGERS = new THREE.Vector3(0, 1, 0);
@@ -25,6 +25,8 @@ export class JimArm {
   private readonly fist: THREE.Vector3;
   /** One of the shared holds, on its way from the last one. Null while the older fist is in use. */
   private held: { turns: THREE.Quaternion[]; middle: THREE.Vector3; at: number } | null = null;
+  /** The middle of the hand as it is shut now, from the wrist joint. */
+  private readonly mid = new THREE.Vector3();
   private readonly elbow: THREE.Vector3;
   /** Each finger shut on this person's own palm, then the thumb up. */
   private readonly shut: THREE.Quaternion[] = [];
@@ -34,7 +36,7 @@ export class JimArm {
     // Which way his hand faces, in its own joint: along the fingers, up to the thumb, and out of the palm.
     const thumb = new THREE.Vector3(0.648 * m, 0, -0.762), palm = new THREE.Vector3(-0.762 * m, 0, -0.648);
     this.back = handFrame(thumb, FINGERS).invert();
-    this.fist = FINGERS.clone().multiplyScalar(0.088).addScaledVector(palm, 0.034);
+    this.fist = FINGERS.clone().multiplyScalar(0.088).addScaledVector(palm, 0.034); this.mid.copy(this.fist);
     this.elbow = new THREE.Vector3(0.55 * m, -1, -0.35);
     this.bones = ['upper_arm', 'forearm', 'forearm_twist', 'hand'].map(bone);
     for (const [n, name] of ['index', 'middle', 'ring', 'pinky'].entries()) for (const joint of [1, 2, 3]) {
@@ -56,21 +58,23 @@ export class JimArm {
   get moves(): THREE.Object3D[] { return [...this.bones, ...this.fingers.map((f) => f.bone)]; }
 
   /** Where the middle of his closed fist really is, in the world. */
-  middle(out: THREE.Vector3): THREE.Vector3 { return this.bones[3].localToWorld(out.copy(this.held?.middle ?? this.fist)); }
+  middle(out: THREE.Vector3): THREE.Vector3 { return this.bones[3].localToWorld(out.copy(this.mid)); }
 
   /** One of the shared holds (hand-holds.ts), shut to fit this person's own hand. From one hold to the next the fingers move, they do not jump. `now` is in seconds. */
   grip(name: HoldName, amount: number, now: number): void {
     if (NOT_YET.includes(name)) return;
-    const to = handPose(handOf(this.model, this.side), name), was = this.held;
+    const size = handOf(this.model, this.side); if (keepsOld(size, name)) { this.curl(amount); return; }
+    const to = handPose(size, name), was = this.held;
     if (!was || now - was.at > 0.25 || now < was.at) this.held = { turns: to.turns.map((q) => q.clone()), middle: to.middle.clone(), at: now };
     else { const k = 1 - Math.exp(-(now - was.at) * 12); was.turns.forEach((q, i) => q.slerp(to.turns[i], k)); was.middle.lerp(to.middle, k); was.at = now; }
+    this.mid.copy(this.held!.middle);
     this.fingers.forEach((f, i) => f.bone.quaternion.slerp(this.held!.turns[i], amount));
   }
   /** Nothing in it: the fingers half shut, as they hang. */
   relax(amount: number): void { const { turns } = handPose(handOf(this.model, this.side), 'relaxed'); this.fingers.forEach((f, i) => f.bone.quaternion.slerp(turns[i], amount)); }
-  curl(amount: number): void { this.held = null; for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, amount * f.share); }
-  /** The right hand shuts with its thumb stuck out, the thumb exactly as Jim's is in his ThumbsUp clip. */
-  thumbOut(amount: number): void { this.held = null; this.fingers.forEach((f, i) => f.bone.quaternion.slerp(this.shut[i], amount)); }
+  curl(amount: number): void { this.held = null; this.mid.copy(this.fist); for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, amount * f.share); }
+  /** The right hand shuts with its thumb stuck out, and lets go of what it had by the same share, the thumb exactly as Jim's is in his ThumbsUp clip. */
+  thumbOut(amount: number): void { this.mid.lerp(this.fist, amount); this.fingers.forEach((f, i) => f.bone.quaternion.slerp(this.shut[i], amount)); }
 
   /** Where the wrist has to be, in the space between his boots, for a hold to have its middle at `at`. */
   wristAt(name: HoldName, at: THREE.Vector3, turn: THREE.Quaternion, out: THREE.Vector3): THREE.Vector3 {
@@ -90,7 +94,7 @@ export class JimArm {
     const clip = this.bones.map((b) => b.quaternion.clone());
     const handTurn = whole.clone().multiply(turn).multiply(this.back);
     const size = this.model.getWorldScale(new THREE.Vector3()).x;
-    const wrist = this.model.localToWorld(at.clone()).sub((this.held?.middle ?? this.fist).clone().applyQuaternion(handTurn).multiplyScalar(size));
+    const wrist = this.model.localToWorld(at.clone()).sub(this.mid.clone().applyQuaternion(handTurn).multiplyScalar(size));
     const place = (b: THREE.Object3D) => b.getWorldPosition(new THREE.Vector3()), facing = (b: THREE.Object3D) => b.getWorldQuaternion(new THREE.Quaternion());
     const shoulder = place(upper), elbow = place(fore), end = place(hand), foreBefore = facing(fore);
     const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(end), line = wrist.sub(shoulder), d = Math.min(line.length(), (a + b) * 0.998);

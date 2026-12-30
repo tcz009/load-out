@@ -22,7 +22,7 @@ interface Skin { readonly p: V; readonly w: readonly [number, number, number] }
 /** Joints and tip at rest, in the hand, half the finger's thickness at each bone, and its skin. */
 interface Digit { readonly at: readonly V[]; readonly thick: readonly number[]; readonly rest: readonly THREE.Quaternion[]; readonly skin: readonly Skin[] }
 /** `knuckle` is from the wrist to the knuckles, `palm` from the wrist bone out to the skin of the palm. */
-export interface HandSize { readonly side: Side; readonly fingers: readonly Digit[]; readonly thumb: Digit; readonly knuckle: number; readonly palm: number; /** Skin of the palm itself, as (side, along, out). */ readonly pad: readonly V[]; /** Skin between the thumb and the fingers, which goes with both: how much with each of the fifteen bones. */ readonly web: readonly { p: V; w: readonly number[] }[] }
+export interface HandSize { /** Whose hand, as the model's own parts are named. */ readonly who: string; readonly side: Side; readonly fingers: readonly Digit[]; readonly thumb: Digit; readonly knuckle: number; readonly palm: number; /** Skin of the palm itself, as (side, along, out). */ readonly pad: readonly V[]; /** Skin between the thumb and the fingers, which goes with both: how much with each of the fifteen bones. */ readonly web: readonly { p: V; w: readonly number[] }[] }
 
 /** Measured on the skin, not the bones: how long, how thick and how deep this hand is. */
 export function measureHand(model: THREE.Object3D, side: Side): HandSize {
@@ -55,7 +55,7 @@ export function measureHand(model: THREE.Object3D, side: Side): HandSize {
   const fingers = FINGERS.map(digit), thumb = digit('thumb', 4), knuckle = fingers.reduce((t, f) => t + f.at[0].y, 0) / 4, near = fingers[3].at[0].dot(axes.side), far = fingers[0].at[0].dot(axes.side);
   const depth = palm.filter((q) => { const s = q.dot(axes.side); return s > near && s < far && q.y > knuckle * 0.55 && q.y < knuckle * 0.95; }).map((q) => q.dot(axes.out)).sort((a, b) => a - b);
   const pad = flesh.filter((q) => q.x > near - 0.005 && q.x < far && q.y > knuckle * 0.35 && q.z > 0);
-  return { side, fingers, thumb, knuckle, web, pad, palm: depth.length ? depth[Math.floor(depth.length * 0.9)] : 0.016 };
+  return { who: skins[0].name.split('_')[0], side, fingers, thumb, knuckle, web, pad, palm: depth.length ? depth[Math.floor(depth.length * 0.9)] : 0.016 };
 }
 
 /** The thing in the hand: how far a point is outside it, and where its middle is. Points are (side, along, out). */
@@ -96,6 +96,17 @@ const THUMB: Record<HoldName, { way: readonly [number, number, number]; touch: b
   bar: { way: [0.25, 0.4, 0.88], touch: true, over: ROUND }, tool: { way: [0.25, 0.45, 0.85], touch: true, over: ROUND }, mug: { way: [0.4, 0.2, 0.9], touch: true, over: ROUND }, knob: { way: [0.2, 0.55, 0.8], touch: true, over: ROUND }, lever: { way: [0.3, 0.5, 0.8], touch: true, over: ROUND }, radio: { way: [0.45, 0.3, 0.85], touch: true, over: ROUND },
   edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
 };
+
+/** Straight across the thing instead of up beside it. */
+const ACROSS: (typeof THUMB)[HoldName] = { way: [0.5, 0, 0.9], touch: true, over: ROUND };
+/**
+ * People whose own hand does not suit a hold as everybody else has it, by name. `old`: they keep the fist they had before, because
+ * the new one opens a tear at the medic's knuckles. The rigger's thumb, and a little of Rosa's, stood up beside a mug.
+ */
+export const OWN_WAY: Readonly<Record<string, Partial<Record<HoldName, 'old' | typeof ACROSS>>>> = {
+  Medic: { tool: 'old', lever: 'old' }, Rigger: { mug: ACROSS }, Rosa: { mug: ACROSS },
+};
+export const keepsOld = (h: HandSize, name: HoldName) => OWN_WAY[h.who]?.[name] === 'old';
 
 /** A shut hand, ready to use: a turn for each of its fifteen finger bones, and where the middle of the thing is from the wrist. */
 export interface HandPose { readonly turns: readonly THREE.Quaternion[]; readonly middle: V; /** The thing as it sits in this hand, if there is one. */ readonly thing: Thing | null }
@@ -158,7 +169,7 @@ export function shapeHand(h: HandSize, name: HoldName): HandPose {
   };
   settle();
   // The thumb: tried every way it can go, for the one that lies on the thing, clear of the fingers, nearest to where a thumb likes to be.
-  const t = h.thumb, style = THUMB[name], like = real(...style.way).normalize(), long = [0, 1, 2].map((n) => t.at[n + 1].distanceTo(t.at[n])), was = [0, 1, 2].map((n) => t.at[n + 1].clone().sub(t.at[n]).normalize()), works = style.touch || name === 'point' || name === 'fist', few = Math.max(1, Math.floor(t.skin.length / 130)), root = style.touch ? 1 : 0;
+  const t = h.thumb, own1 = OWN_WAY[h.who]?.[name], style = own1 && own1 !== 'old' ? own1 : THUMB[name], like = real(...style.way).normalize(), long = [0, 1, 2].map((n) => t.at[n + 1].distanceTo(t.at[n])), was = [0, 1, 2].map((n) => t.at[n + 1].clone().sub(t.at[n]).normalize()), works = style.touch || name === 'point' || name === 'fist', few = Math.max(1, Math.floor(t.skin.length / 130)), root = style.touch ? 1 : 0;
   const slim = ['bar', 'tool', 'lever'].includes(name), tip = vec();
   let chain: THREE.Quaternion[] = was.map(() => new THREE.Quaternion());
   const way = (at: readonly number[], every: number, least: number): { cost: number; turned: THREE.Quaternion[] } | null => {

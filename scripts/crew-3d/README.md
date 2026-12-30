@@ -110,7 +110,9 @@ In both forklifts the hands use the knob grip: the left on the steering knob, th
 
 Do this before anybody is shown, stage crew, band and background people alike.
 
-The holds live in one place, `src/render/hand-holds.ts`: relaxed, flat, bar, edge, panel, tool, lever, knob, radio, mug, point, thumb, fist, wave. Nothing in there is set per person. It reads palm length, finger thickness and joints off the model and shuts each finger until its skin is on the thing. A job asks for a hold by name (`JimArm.grip`); do not add finger angles to a job.
+The holds live in one place, `src/render/hand-holds.ts`: relaxed, flat, bar, edge, panel, tool, lever, knob, radio, mug, point, thumb, fist, wave. It reads palm length, finger thickness and joints off the model and shuts each finger until its skin is on the thing. A job asks for a hold by name (`JimArm.grip`); do not add finger angles to a job.
+
+Only `OWN_WAY` in that file goes by name, for a hand that does not suit a hold: the medic keeps the old fist on a tool and a lever (the new one opens a tear at the knuckles), and the thumbs of the rigger and Rosa go straight across a mug. Pointing and the wheel knob are off for everybody (`NOT_YET`): the skin beside the first finger tears. Take a name out when that hand is mended, not before. A test holds each one.
 
 1. **Count the fingers.** Four and a thumb on each hand. Generated models sometimes come with five (the DJ did).
 2. **Joints inside the fingers.** `npx vitest run tests/crew-thumbs-up.test.ts` allows 9 mm off the middle of the finger. `mendHands` in `crew-hands.ts` puts joints right at load. The model file stays as it is.

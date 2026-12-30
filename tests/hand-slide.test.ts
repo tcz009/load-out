@@ -22,7 +22,7 @@ const JOB: [string, number, (u: number) => Step][] = [
   ['pick up', 0.9, (u) => ({ at: V(0, lerp(0.61, UP, smooth(u)), -0.96), end: 0, hands: 1 })],
   ['carry', 2.2, (u) => ({ at: V(0, UP, -0.96 - 2.4 * smooth(u)), end: 0, hands: 1 })],
   ['put down', 1.1, (u) => ({ at: V(0, UP * (1 - smooth(u)), -3.36), end: 0, hands: 1 })],
-  ['round it on the floor', 1.5, (u) => ({ at: V(0, 0, -3.36), end: smooth(u), hands: upAndRound(smooth(u)) })],
+  ['round it on the floor', 1.9, (u) => ({ at: V(0, 0, -3.36), end: smooth(u), hands: upAndRound(smooth(u)) })],
   ['raise the leaf', 2.6, (u) => ({ at: V(0, 0, -3.36), end: 1, hands: 1, leaf: smooth(u) })],
   ['let go', 0.35, (u) => ({ at: V(0, 0, -3.36), end: 1, hands: 1 - smooth(u), leaf: 1 })],
 ];

@@ -109,7 +109,7 @@ export class PitSectionCrew{
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
   // Still one each side to the mark and down to the floor; then round to the crowd edge to open it.
-  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{t:1.3,at:(u:number)=>this.hold(g,down,yaw,u,upAndRound(u))});
+  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{t:1.9,at:(u:number)=>this.hold(g,down,yaw,u,upAndRound(u))});
   return list;
  }
  private *run(list:{t:number;at:(u:number)=>void}[],back:boolean):Script{

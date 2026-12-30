@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { mendHands } from '../src/render/crew-hands';
 import { CREW_SKINS, type CrewSkinId } from '../src/render/crew-skin';
-import { handAxes, handBones, handOf, handPose, MOST, NOT_YET, type HandPose, type HoldName, type Side } from '../src/render/hand-holds';
+import { handAxes, handBones, handOf, handPose, keepsOld, MOST, NOT_YET, type HandPose, type HoldName, type Side } from '../src/render/hand-holds';
 import { JimArm, handFrame } from '../src/render/jim-arm';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
@@ -117,3 +117,20 @@ it('pointing and the wheel knob stay out of the game until the skin beside the f
   for (const name of NOT_YET) { arm.grip(name, 1, 1); bones.forEach((b, i) => expect(b.quaternion.equals(open[i]), name + ' ' + b.name).toBe(true)); }
   arm.grip('bar', 1, 2); expect(moved()).toBeGreaterThan(0.3);
 }, 60000);
+
+describe('people whose own hand does not suit a hold, by name', () => {
+  it('the medic keeps the old fist on a tool and a lever, exactly, and nobody else does', async () => {
+    for (const id of PEOPLE) { const model = await person(id); for (const name of [...HELD, ...EMPTY]) expect(keepsOld(handOf(model, 'R'), name), `${id} ${name}`).toBe(id === 'medic' && (name === 'tool' || name === 'lever')); }
+    for (const side of ['L', 'R'] as const) for (const name of ['tool', 'lever'] as const) {
+      const [now, before] = [await person('medic'), await person('medic')], arm = new JimArm(now, side), old = new JimArm(before, side); arm.grip('bar', 1, 0.9); wear(now, side, { ...handPose(handOf(now, side), 'bar'), turns: handBones(side).map((n) => before.getObjectByName(n)!.quaternion.clone()) });
+      arm.grip(name, 0.7, 1); old.curl(0.7); for (const n of handBones(side)) expect(now.getObjectByName(n)!.quaternion.equals(before.getObjectByName(n)!.quaternion), `${name} ${n}`).toBe(true);
+      expect(arm.middle(V()).distanceTo(old.middle(V())), 'middle of the fist').toBeLessThan(1e-9);
+    }
+  }, 120000);
+  it('a thumb lies round a mug, it does not stand up beside it', async () => {
+    const up = (model: T.Object3D, side: Side) => { model.updateMatrixWorld(true); const hand = model.getObjectByName(`hand${side}`)!, at = [1, 2, 3].map((n) => hand.worldToLocal(model.getObjectByName(`thumb${n}${side}`)!.getWorldPosition(V()))); return Math.min(...[1, 2].map((n) => at[n].clone().sub(at[n - 1]).angleTo(handAxes(side).side) * (180 / Math.PI))); };
+    for (const id of PEOPLE) for (const side of ['L', 'R'] as const) { const model = await person(id); wear(model, side, handPose(handOf(model, side), 'mug')); expect(up(model, side), `${id} ${side}`).toBeGreaterThan(50); }
+    // The rigger's as it was refused on 30 December, shaped like everybody else's.
+    const model = await person('rigger'), size = { ...handOf(model, 'R'), who: 'Anybody' }; wear(model, 'R', handPose(size, 'mug')); expect(up(model, 'R')).toBeLessThan(25);
+  }, 120000);
+});

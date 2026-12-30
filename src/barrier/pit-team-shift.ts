@@ -396,7 +396,7 @@ export class PitTeamShift{
  /** From the end to the sides, or back, one after the other, while the far edge lies on the stack. */
  private *sides(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(2.6,u=>this.hold(at,yaw,inTurn(from,to,u),handsRound(u),true,0),false);}
  /** Round a section that lies on the floor, between its sides and its crowd edge. */
- private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(1.5,u=>this.hold(at,0,lerp(from,to,u),upAndRound(u)));}
+ private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(1.9,u=>this.hold(at,0,lerp(from,to,u),upAndRound(u)));}
  /** Two people at the crowd edge raise or lower the hinged leaf together. */
  private leaf(slot:LogisticsSlot,open:number,reach=1){
   const hold=leafHold({...slot,yaw:0},open);
