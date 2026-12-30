@@ -21,9 +21,9 @@ export const WRONG_HOLE=6;
 export type Step={do:'level';ch:Channel;fault:Fault|null}|{do:'ring';ch:'voice'|'guitar'}|{do:'band';ch:Channel;fault:Fault};
 /** Three days: the same faults, never on the same instruments. */
 const DAYS:readonly {line:Partial<Record<Channel,Fault>>;band:readonly (readonly [Channel,Fault])[]}[]=[
- {line:{drums:'thin',bass:'buzz',keys:'dead'},band:[['guitar','crackle'],['drums','dead'],['keys','buzz']]},
- {line:{bass:'dead',guitar:'buzz',drums:'crackle'},band:[['drums','thin'],['keys','buzz'],['guitar','crackle']]},
- {line:{drums:'dead',guitar:'crackle',keys:'buzz'},band:[['drums','thin'],['bass','buzz'],['guitar','dead']]},
+ {line:{drums:'thin',bass:'buzz',keys:'dead'},band:[['guitar','crackle'],['drums','dead'],['keys','buzz'],['bass','crackle']]},
+ {line:{bass:'dead',guitar:'buzz',drums:'crackle'},band:[['drums','thin'],['keys','buzz'],['guitar','crackle'],['bass','buzz']]},
+ {line:{drums:'dead',guitar:'crackle',keys:'buzz'},band:[['drums','thin'],['bass','buzz'],['guitar','dead'],['keys','buzz']]},
 ];
 export const DAY_COUNT=DAYS.length;
 export function stepsOf(day:number):Step[]{
@@ -52,7 +52,7 @@ export function saveProgress(p:Progress){try{localStorage.setItem(SAVE_KEY,JSON.
 /** How fast a hand really moves, whole range a second. */
 const TURN=1.5,LOSS=.3;
 /** The knob at the desk: the voice of it in the green, or as loud on stage as they want without it howling. */
-export const HANDS={level:{seconds:10,near:.075,wander:.13,pace:.6},ring:{seconds:13,near:.065,wander:.12,pace:.68}} as const;
+export const HANDS={level:{seconds:8,near:.075,wander:.13,pace:.6},ring:{seconds:13,near:.065,wander:.12,pace:.68}} as const;
 export class KnobTask{
  readonly rule;value=.06;time=0;done=0;/** times it went into the red, or howled */hots=0;private wasHot=false;
  constructor(readonly kind:'level'|'ring',readonly seed=1){this.rule=HANDS[kind];}

@@ -46,6 +46,14 @@ export function spoilt(ch:Player,fault:Fault):Float32Array{
  const noise=random(77);let open=1,want=1,left=0;for(let i=0;i<N;i++){if(left--<=0){want=want?0:1;left=Math.floor(RATE*(want?.1+.2*Math.abs(noise()):.03+.17*Math.abs(noise())));if(i)out[i]+=.0;}open+=(want-open)*.02;const spit=Math.abs(open-want)>.02?noise()*.42*Math.abs(noise()):0;out[i]=dry[i]*open*.8+spit;}
  const fade=Math.floor(RATE*.004);for(let i=0;i<fade;i++){out[i]*=i/fade;out[N-1-i]*=i/fade;}return out;
 }
+const known=new Map<string,Float32Array>();
+/** Worked out once: a line as it is, good or bad. */
+export function line(ch:Player,fault:Fault|null):Float32Array{const k=ch+(fault??'');let a=known.get(k);if(!a)known.set(k,a=fault?spoilt(ch,fault):clean(ch));return a;}
+/** How much there is of it, forty times a second: what a meter on the desk shows, from the sound itself. */
+export const LOOKS=Math.round(LOOP*40);const looks=new Map<string,Float32Array>();
+export function look(ch:Player,fault:Fault|null):Float32Array{
+ const k=ch+(fault??'');let out=looks.get(k);if(out)return out;const a=line(ch,fault);out=new Float32Array(LOOKS);for(let i=0;i<LOOKS;i++){let sum=0;const from=Math.floor(i*N/LOOKS),to=Math.floor((i+1)*N/LOOKS);for(let q=from;q<to;q++)sum+=a[q]*a[q];out[i]=Math.min(1,Math.sqrt(sum/(to-from))/.3);}looks.set(k,out);return out;
+}
 /** What the sounds are played through: the game's own effects volume, from the engine. */
 export interface Desk{context:AudioContext;out:AudioNode}
 type Line={good:GainNode;bad:GainNode;push:WaveShaperNode;level:GainNode;sources:AudioBufferSourceNode[];fault:Fault|null};
@@ -53,7 +61,7 @@ type Line={good:GainNode;bad:GainNode;push:WaveShaperNode;level:GainNode;sources
 export class StageSound{
  private lines=new Map<Player,Line>();private made=new Map<string,AudioBuffer>();private howl:{gain:GainNode;parts:OscillatorNode[]}|null=null;private born=0;private desk:Desk|null=null;private room:GainNode|null=null;private own=0;
  constructor(private readonly open:()=>Desk|null){}
- private buffer(ch:Player,fault:Fault|null){const key=ch+(fault??''),c=this.desk!.context;let b=this.made.get(key);if(!b){const data=fault?spoilt(ch,fault):clean(ch);b=c.createBuffer(1,data.length,RATE);b.copyToChannel(data as Float32Array<ArrayBuffer>,0);this.made.set(key,b);}return b;}
+ private buffer(ch:Player,fault:Fault|null){const key=ch+(fault??''),c=this.desk!.context;let b=this.made.get(key);if(!b){const data=line(ch,fault);b=c.createBuffer(1,data.length,RATE);b.copyToChannel(data as Float32Array<ArrayBuffer>,0);this.made.set(key,b);}return b;}
  private ready(){
   if(this.desk)return true;const d=this.open();if(!d||d.context.state!=='running')return false;this.desk=d;const c=d.context;this.room=c.createGain();this.room.gain.value=1;this.room.connect(d.out);this.born=c.currentTime+.05-this.own%LOOP;return true;
  }

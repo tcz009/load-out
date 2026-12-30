@@ -10,9 +10,9 @@ import {JobQuality} from '../render/job-quality';
 import {photoButton} from '../ui/shift-photo';
 import {markCrew} from '../venues/creative-career';
 import {BOX} from '../changeover/changeover-plan';
-import {CHANNELS,HOLES,LISTEN,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Place} from './soundcheck-plan';
+import {CHANNELS,HOLES,LISTEN,stepsOf,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Place} from './soundcheck-plan';
 import {SoundJob,type Cue} from './soundcheck-job';
-import {StageSound} from './soundcheck-sound';
+import {LOOKS,LOOP,StageSound,look} from './soundcheck-sound';
 import {DESK,DESK_SPOT,DRUMS,JACKS,MICS,PLAYERS,SoundStage,V,knobAt,loadSoundcheck,spotFor,type SoundArt,type SoundModels} from './soundcheck-stage';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -22,6 +22,7 @@ import './soundcheck.css';
 /** Soundcheck, by ear and by hand: listen at the desk, find what is wrong, walk out and put it right, set the level. */
 const clamp=T.MathUtils.clamp,STEP_KEYS=.55;
 const SFX:Partial<Record<Cue,readonly [string,number,number]>>={look:['kit.butterfly_latch',.4,.9],take:['kit.cable_reel',.4,1.2],plug:['kit.butterfly_latch',.8,1.25],mend:['kit.butterfly_latch',.95,1.1]};
+const SHORT={thin:'thin',buzz:'buzzing',crackle:'crackling',dead:'nothing'} as const;
 const PLACE_NAME=(p:Place,ch:Channel)=>p==='source'?NAMES[ch]:p==='box'?'Stage box':p==='trunk'?'Good leads':'The desk';
 export class Soundcheck{
  readonly root:HTMLElement;
@@ -34,7 +35,7 @@ export class Soundcheck{
   this.root=document.createElement('section');this.root.className='bc-shift pit-team wc-shift';
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Home">‹ Back</button><div><small>SHOW DAY · SOUND CREW</small><h2>Soundcheck</h2></div></header>'
    +'<div class="pt-top"><p class="pt-step" data-testid="wc-message" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
-   +'<div class="wc-desk"><div class="wc-strips" role="group" aria-label="The lines on the desk">'+CHANNELS.map(c=>'<button type="button" data-wc="listen" data-ch="'+c+'"><i></i><b>'+NAMES[c]+'</b><small></small></button>').join('')+'</div><div class="wc-say"><button type="button" data-wc="fine">Sounds right</button><button type="button" data-wc="fix">Go and fix it</button></div><canvas class="wc-pad" role="img"></canvas></div><div class="sl-card" hidden></div>';
+   +'<div class="wc-desk"><div class="wc-strips" role="group" aria-label="The lines on the desk">'+CHANNELS.map(c=>'<button type="button" data-wc="listen" data-ch="'+c+'"><canvas aria-hidden="true"></canvas><b>'+NAMES[c]+'</b><small></small></button>').join('')+'</div><div class="wc-say"><button type="button" data-wc="fine">Sounds right</button><button type="button" data-wc="fix">Go and fix it</button></div><canvas class="wc-pad" role="img"></canvas></div><div class="sl-card" hidden></div>';
   host.append(this.root);const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.pad=q<HTMLCanvasElement>('.wc-pad');this.way=new WayMarker(this.root);q('.pt-stick').setAttribute('aria-label','Walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival stage with the crew trying the instruments');this.view.append(this.renderer.domElement);
@@ -97,7 +98,7 @@ export class Soundcheck{
   // The tune keeps its own time however fast the crew work.
   const open=j.p.done&&(this.ended||this.stage.over);this.sound.step(real,j.p.done&&!open?{}:j.plays(),j.howl);
   if(j.p.done&&!this.ended&&this.stage.over){this.ended=true;this.kit.cheer(.1);this.audio.setAmbience('venue.festival',{fade:1.2});this.chat.at('gates',()=>!this.dead&&this.ended);this.cut=true;}
-  this.stage.draw(real,this.camera,this.renderer.domElement.height,this.ended);this.meter();this.draw();this.frame(real);this.pointer();this.quality.frame();this.renderer.render(this.stage.scene,this.camera);
+  this.stage.draw(real,this.camera,this.renderer.domElement.height,this.ended);this.meter();this.scopes();this.draw();this.frame(real);this.pointer();this.quality.frame();this.renderer.render(this.stage.scene,this.camera);
   if(!this.root.dataset.rendered)this.root.dataset.rendered='true';
  }
  // ---- picture --------------------------------------------------------------------------------------------------------
@@ -143,13 +144,23 @@ export class Soundcheck{
   const t=j.near,act=t?t==='desk'?'desk':t==='trunk'?'trunk':j.stage==='carry'?'swap':t:'';if(act!==this.actKey){this.actKey=act;const b=q('.co-act');b.hidden=!act;if(act){b.children[0].textContent={desk:'LISTEN',trunk:'TAKE',swap:'SWAP',source:'CHECK',box:'CHECK'}[act]!;b.children[1].textContent={desk:'at the desk',trunk:'a good lead',swap:'the lead',source:'this end',box:'the stage box'}[act]!;}}
   const key=[j.stage,j.p.step,j.solo,judged,j.p.done,this.ended,this.turn.on,j.p.day].join();if(key!==this.drawn){
    this.drawn=key;d.phase=j.p.done?this.ended?'complete':'ending':j.stage;d.driving=String(j.walking&&!j.p.done);q('.pt-drive').hidden=!j.walking||j.p.done;q('.wc-desk').hidden=j.walking||j.p.done;q('.wc-strips').hidden=!ask;q('.wc-say').hidden=!ask;this.pad.hidden=!this.onPad;
-   for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-strips button')){const ch=b.dataset.ch as Channel,at=j.steps.findIndex(s=>s.do==='level'&&s.ch===ch),set=j.p.step>at,now=j.stage==='ask'&&j.step.ch===ch;b.dataset.state=j.solo===ch?'on':now?'next':set?'set':'';b.setAttribute('aria-pressed',String(j.solo===ch));b.querySelector('small')!.textContent=j.solo===ch?'playing':now?'tap':set?'set':'';}
+   for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-strips button')){const ch=b.dataset.ch as Channel,at=j.steps.findIndex(s=>s.do==='level'&&s.ch===ch),set=j.p.step>at,now=j.stage==='ask'&&j.step.ch===ch;b.dataset.state=j.solo===ch?'on':now?'next':set?'set':'';b.setAttribute('aria-pressed',String(j.solo===ch));b.querySelector('small')!.textContent=j.solo===ch?judged?j.fault&&j.step.ch===ch?SHORT[j.fault]:'clear':'playing':now?'tap':set?'set':'';}
    const fine=q<HTMLButtonElement>('[data-wc=fine]'),fix=q<HTMLButtonElement>('[data-wc=fix]');fine.hidden=j.stage==='hunt';fine.disabled=fix.disabled=!judged;fix.textContent=j.stage==='hunt'&&j.solo?'Fix the '+NAMES[j.solo].toLowerCase():'Go and fix it';
    if(this.onPad)this.pad.setAttribute('aria-label',j.stage==='fix'?j.fix!.move.say:NAMES[j.step.ch]+' level. A and D, or drag');
    const card=q('.sl-card');card.hidden=!j.p.done;if(j.p.done)card.innerHTML=this.ended?'<h3>Soundcheck done</h3><p>'+(j.p.mistakes?'Every line is good. '+j.p.mistakes+(j.p.mistakes===1?' slip':' slips')+' on the way.':'Every line is good, and not one slip.')+'</p><div><button type="button" class="main" data-wc="again">Next day</button>'+photoButton('Soundcheck')+'<button type="button" data-wc="leave">Workshop</button></div>':'<div><button type="button" data-wc="skip">Skip</button></div>';card.classList.toggle('wc-skip',j.p.done&&!this.ended);
   }
   this.turn.draw(r);
   const lamps=CHANNELS.map(c=>j.players.has(c)?j.p.done?'g':j.fault&&j.step.ch===c&&!j.p.mended&&j.solo===c&&j.heard>=LISTEN?'r':'g':j.p.step>CHANNELS.indexOf(c)?'d':'-').join('');if(lamps!==this.lamps){this.lamps=lamps;CHANNELS.forEach((c,i)=>this.stage.lamp(c,({g:0x6dff9a,r:0xff6a4d,d:0x1f7a45} as Record<string,number>)[lamps[i]]??0x2a3038));}
+ }
+ /** The little screen on each line: the last second of what is really coming down it. A good line jumps and falls, a thin
+  * one hardly shows, a buzz never drops, a bad lead is full of holes, and a dead one is flat. */
+ private scopes(){
+  const j=this.job;if(j.p.done||j.stage!=='ask'&&j.stage!=='hunt')return;const play=j.plays();
+  this.root.querySelectorAll<HTMLButtonElement>('.wc-strips button').forEach(b=>{
+   const ch=b.dataset.ch as Channel,c=b.querySelector('canvas')!,w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio||1,2);if(!w||!h)return;if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k);}
+   const g=c.getContext('2d')!;g.setTransform(k,0,0,k,0,0);g.fillStyle='#0a1322';g.fillRect(0,0,w,h);const p=ch==='voice'?null:play[ch]??null,talk=ch==='voice'&&j.solo==='voice',shape=p&&ch!=='voice'?look(ch,p.fault??null):null,n=Math.floor(w/3),now=Math.floor(this.sound.at/LOOP*LOOKS);g.fillStyle='#75e7a8';
+   for(let i=0;i<n;i++){const at=now-(n-1-i),v=shape?shape[((at%LOOKS)+LOOKS)%LOOKS]:talk?.25+.6*Math.abs(Math.sin(at*.9)*Math.sin(at*.23)):0,tall=Math.max(1,Math.min(1,v)*(h-4));g.fillRect(i*3,(h-tall)/2,2,tall);}
+  });
  }
  /** The pad under the thumb. Colours always go with a word and a place. */
  private meter(){
@@ -173,4 +184,4 @@ export class Soundcheck{
   if(this.dead)return;this.dead=true;this.keep();this.sound.dispose();this.kit.dispose();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.quality.end();this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');this.stage.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
-export async function openSoundcheck(host:HTMLElement,audio:AudioEngine,exit:()=>void){const {art,people}=await loadSoundcheck();return new Soundcheck(host,audio,exit,art as SoundArt,people);}
+export async function openSoundcheck(host:HTMLElement,audio:AudioEngine,exit:()=>void){const {art,people}=await loadSoundcheck();/* so nothing has to be worked out in the middle of the job */const day=loadProgress().day;for(const c of CHANNELS)if(c!=='voice')look(c,null);for(const s of stepsOf(day))if(s.do!=='ring'&&s.fault&&s.ch!=='voice')look(s.ch,s.fault);return new Soundcheck(host,audio,exit,art as SoundArt,people);}
