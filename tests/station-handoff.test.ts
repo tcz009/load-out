@@ -14,9 +14,9 @@ it('keeps the actual tag 10 handoff on Continue, drawing edits, collection and r
  vi.stubGlobal('cancelAnimationFrame',()=>{});
  let press:(sx:string,id?:string)=>void=()=>{throw Error('Missing controller');};
  const root={
-  dataset:{},innerHTML:'',classList:{toggle(){}},querySelector:()=>({scrollTop:0}),remove(){},
+  dataset:{},innerHTML:'',classList:{toggle(){}},querySelector:()=>({scrollTop:0}),querySelectorAll:()=>[],remove(){},
   addEventListener:(kind:string,fn:(e:unknown)=>void)=>{
-   if(kind==='click')press=(sx,id)=>fn({target:{closest:()=>({dataset:{sx,id}})}});
+   if(kind==='click')press=(sx,id)=>fn({target:{closest:(q:string)=>q.includes('data-sx')?{dataset:{sx,id}}:null}});
   }
  };
  vi.stubGlobal('document',{createElement:()=>root});

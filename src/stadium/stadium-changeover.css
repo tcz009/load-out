@@ -12,7 +12,6 @@
 .stadium-stock button[aria-pressed=true]{border:2px solid #ffd36c;color:#ffe39f}
 .stadium-destinations{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));margin:5px 0}
 .stadium-job [data-stadium=confirm],.stadium-job [data-stadium=next]{width:100%;background:#ffcf59;color:#14253a;font-weight:900;margin-top:6px}
-.stadium-job [data-stadium=assist]{width:100%;margin-top:8px}
 .stadium-subhead{font-size:10px!important;color:#8fc8e8!important;font-weight:850;letter-spacing:.04em}
 .stadium-feedback{color:#ffe2a0!important;min-height:2em}.stadium-disclaimer{font-size:10px!important;opacity:.88}
 .stadium-result{border:1px solid #7eb99b;background:#163c3c;border-radius:8px;padding:12px}

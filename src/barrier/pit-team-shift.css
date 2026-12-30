@@ -15,7 +15,7 @@
 .pt-actions{position:absolute;z-index:2;inset:auto 0 calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;pointer-events:none}
 .pt-actions button{pointer-events:auto;background:#1e3457f2;min-height:50px;padding:8px 18px}
 /* Levels write to the game's own saved sound settings. */
-.pt-sound{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 58px);right:max(10px,env(safe-area-inset-right));width:min(300px,calc(100% - 20px));background:#142541f5;border:1px solid #7d99c2;border-radius:12px;padding:8px 12px}
+.pt-sound{position:absolute;z-index:4;top:max(env(safe-area-inset-top) + 58px,var(--under,0px));right:max(10px,env(safe-area-inset-right));width:min(300px,calc(100% - 20px));background:#142541f5;border:1px solid #7d99c2;border-radius:12px;padding:8px 12px}
 .pt-sound label{display:grid;grid-template-columns:72px 1fr 42px;gap:8px;align-items:center;min-height:44px;font-size:.82rem;font-weight:700}
 .pt-sound input{width:100%;height:44px;margin:0;accent-color:#ffce49;touch-action:pan-x}
 .pt-sound output{text-align:right;font-variant-numeric:tabular-nums}
@@ -25,7 +25,7 @@
 /* The app's floating caption card would sit over the controls; this shift shows the same words above. */
 body:has(.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:none!important}
 @media(max-width:480px){.pt-head h2 span,.pt-head button span{display:none}.pt-head small{display:none}.pt-head h2{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pt-top p{font-size:.8rem;padding:5px 9px}.pt-head button{font-size:.76rem;padding:6px 9px}.pt-head{gap:6px}.pt-head div{padding:4px 7px}}
-@media(max-height:460px){.pt-top{top:calc(env(safe-area-inset-top) + 8px);width:min(440px,46%)}.pt-head div{display:none}.pt-head [data-pt=sound]{margin-left:auto}.pt-sound{top:calc(env(safe-area-inset-top) + 54px);padding:2px 12px}}
+@media(max-height:460px){.pt-top{top:calc(env(safe-area-inset-top) + 8px);width:min(440px,46%)}.pt-head div{display:none}.pt-head [data-pt=sound]{margin-left:auto}.pt-sound{top:max(env(safe-area-inset-top) + 54px,var(--under,0px));padding:2px 12px}}
 /* At the wheel the load and the way ahead need the middle of the screen. The
  * prompt moves into the top corner beside the back button; the job title and
  * the stock count come back when the machine is parked. */
