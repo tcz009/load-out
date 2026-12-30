@@ -16,10 +16,24 @@ def box(u, v, b, e=.003):
 
 # ---- hair
 def pole(H):
-    """Combed hair runs from the front of the parting round to the tie, like lines on a globe with those two as its poles: which line a point is on, and how far it is from the poles."""
-    a, b = np.array(H['part'], float), np.array(H['tie'], float); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [1, 0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u)
-    def at(q): w = q - a; along = w @ d; x, y = w @ u, w @ v; return np.arctan2(y, x), np.hypot(x, y), along / np.linalg.norm(b - a)
-    return at
+    """Combed hair runs from the front of the parting round to the tie, like lines on a globe with those two as its poles: which line a point is on, and how far it is from the poles.
+    "fan" [across, back, up]: each side of the parting gets a pole of its own that far past it, so the lines leave the whole length of the parting side by side instead of all from one point."""
+    def one(a, b):
+        d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [1, 0, 0]); u /= np.linalg.norm(u); v = np.cross(d, u)
+        def at(q): w = q - a; along = w @ d; x, y = w @ u, w @ v; return np.arctan2(y, x), np.hypot(x, y), along / np.linalg.norm(b - a)
+        return at
+    a, b = np.array(H['part'], float), np.array(H['tie'], float)
+    if 'fan' not in H: return one(a, b)
+    f = np.array(H['fan'], float); right, left = one(a + f, b), one(a + f * [-1, 1, 1], b)
+    def both(q):
+        on = q[..., 0] < table(H['partLine'], q[..., 1], .01); (p, r, l), (p2, r2, l2) = right(q), left(q); return np.where(on, p, p2 + 20), np.where(on, r, r2), np.where(on, l, l2)
+    return both
+def groups(H, q):
+    """"groups" (how many to a radian): the hair in separate combed strands. How far each point is from the gaps between them (0 in a gap, 1 mid strand), two steady odd numbers for each strand, and how far along it."""
+    p, r, l = pole(H)(q); w = p + .04 * np.sin(l * 5 + p * 3)
+    if 'tail' in H: t, th = tail_at(H, q); tail = (q[..., 1] > H['tail']['from']) & (q[..., 2] < H['tie'][2] + .02); w = np.where(tail, (th + .3 * t) * .45 + 50, w); l = np.where(tail, t * .8, l)
+    k = w * H['groups'] + .3 * np.sin(w * 7 + 1) + .17 * np.sin(w * 15 + 2 + l * 2); i = np.floor(k); f = k - i; odd = lambda n: np.abs(np.sin(i * n) * 4375.85) % 1
+    return np.sqrt(np.clip(4 * f * (1 - f), 0, 1)), odd(12.99), odd(78.23), l
 def strands(H, q, fine=False):
     """-1 to 1: grooves between locks, deeper and shallower. fine: with single hairs, for paint only."""
     if 'tail' in H: t, th = tail_at(H, q); tail = (q[..., 1] > H['tail']['from']) & (q[..., 2] < H['tie'][2] + .02)
@@ -89,7 +103,7 @@ def hair(q, E, F, H, c, own, lum, grown, blur, log):
     for g in H.get('full', []): # more hair here and there: a place, how big, how far out
         k = np.exp(-(((q - np.array(g['at'])) / np.array(g['r'])) ** 2).sum(1)) * np.maximum(inner, 0) * g['by']; q = q + out * k[:, None]
     # the parting, and the locks
-    x, y, z = q.T; px = table(H['partLine'], y, .01); g = np.exp(-((x - px) / H.get('partWide', .006)) ** 2) * (y < H['partLine'][-1][0]) * (z > .8) * ss(H['partLine'][-1][0], H['partLine'][-1][0] - .05, y) * mask; body = np.maximum(inner, bun * ss(.1, .25, t)); q = q + out * (-H.get('partDeep', .006) * g + H['groove'] * strands(H, q) * body)[:, None] * ~bun[:, None]
+    x, y, z = q.T; px = table(H['partLine'], y, .01); g = np.exp(-((x - px) / H.get('partWide', .006)) ** 2) * (y < H['partLine'][-1][0]) * (ss(*H['partFrom'], z) if 'partFrom' in H else z > .8) * ss(H['partLine'][-1][0], H['partLine'][-1][0] - .05, y) * mask; body = np.maximum(inner, bun * ss(.1, .25, t)); q = q + out * (-H.get('partDeep', .006) * g + H['groove'] * strands(H, q) * body - (H['clump'] * (1 - groups(H, q)[0]) * body * (1 - g) if 'clump' in H else 0))[:, None] * ~bun[:, None]
     C = tail_line(H, t); o = q - C; o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9); q = q + o * (H['groove'] * 1.5 * strands(H, q) * bun * ss(.1, .25, t) * ss(1, .85, t))[:, None]; mask = np.maximum(mask, (y > H.get('behind', .032)) * (z > .635) * ((np.abs(x) < .146) | (y > .038) & (np.abs(x) < .2))); even_ = ss(.655, .635, z) * (y > .0); H['mask'] = (blur(mask, 5) * (1 - even_) + ss(.3, .7, blur(mask, 40)) * even_) * (1 - ss(.146, .152, np.abs(x)) * (z < .734) * (z > .6) * (y < .037)); return q
 
 # ---- clothes
@@ -164,6 +178,10 @@ def comb(H, P, col, at, nor, rgh, ao, plain, share):
     for _ in range(3): h, t = [sum(np.roll(v, k, a) for k in (-2, -1, 0, 1, 2)) / 5 for v in (h, t) for a in (0,)]; h, t = [sum(np.roll(v, k, 1) for k in (-2, -1, 0, 1, 2)) / 5 for v in (h, t)] # the edge drawn smooth, not from point to point
     m = (ss(.38, .62, h / np.maximum(t, 1e-6)) * real)[..., None]; s = np.zeros(at.shape[:2]); on = m[..., 0] > .01; s[on] = strands(H, at[on], True); up = at - np.array(H['middle']); up /= np.maximum(np.linalg.norm(up, axis=-1, keepdims=True), 1e-9)
     c = lin(P['hair']) * (1 + .75 * np.clip(s, -1, 1))[..., None]; shine = np.exp(-((up[..., 2] - .62) / .16) ** 2) * (.35 + .65 * np.clip(s + .4, 0, 1)); c = c + lin(P['shine']) * (shine * P.get('sheen', .5))[..., None]
+    if 'groups' in H: # light and dark by the strand: near black in the gaps, each strand with its own stretch of shine
+        g, o1, o2, l = (np.zeros(at.shape[:2]) for _ in range(4)); g[on], o1[on], o2[on], l[on] = groups(H, at[on]); band = lambda c_, w_: np.exp(-((l - c_ - .09 * (o1 - .5)) / w_) ** 2)
+        c = lin(P['hair']) * ((.4 + .6 * g ** .8) * (1 + .6 * np.clip(s, -1, 1)))[..., None]; lit = (band(P.get('band', .27), .11) + .45 * band(.62, .13)) * g ** 1.4 * (.3 + .7 * o2) * (.35 + .65 * np.clip(s + .55, 0, 1)); c = c + lin(P['shine']) * (lit * P.get('sheen', .5))[..., None]
+        px = table(H['partLine'], at[..., 1], .01); gap = np.exp(-((at[..., 0] - px) / .0024) ** 2) * (at[..., 2] > .8) * ss(H['partLine'][-1][0], H['partLine'][-1][0] - .04, at[..., 1]); c = c * (1 - .8 * gap)[..., None]
     col[:] = col * (1 - m) + c * m; rgh[:] = rgh * (1 - m) + (P.get('hairRough', .42) + .08 * (s < -.3))[..., None] * m; hair_ = (m[..., 0] > .5) * 1.
     def even_px(v, n): # the picture smoothed over the hair alone, n points each way
         roll = lambda a: sum(np.roll(a, k, 0) for k in range(-n, n + 1)); both = lambda a: roll(roll(a).swapaxes(0, 1)).swapaxes(0, 1); return both(v * hair_[..., None]) / np.maximum(both(hair_), 1e-6)[..., None]
@@ -199,7 +217,7 @@ def comb_light(bm, H, log):
     log('folded triangles in the light hair', counts); vs = [v for v in bm.verts if v.co.z > .745 and v.co.z > hairline(H, v.co.x) + (.022 if v.co.y < 0 else -1) and v.co.y < H['tail']['from'] and (H.get('partSoft') or abs(v.co.x - np.interp(v.co.y, *np.array(H['partLine']).T)) > .012)]
     for _ in range(3): bmesh.ops.smooth_vert(bm, verts=vs, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bmesh.ops.beautify_fill(bm, faces=list({f for v in vs for f in v.link_faces if all(w in set_ for w in f.verts)} if (set_ := set(vs)) else []), edges=list({e for v in vs for e in v.link_edges if e.verts[0] in set_ and e.verts[1] in set_}))
-jaw_ = lambda x, y, z: (1 - ss(.63, .68, z)) * (1 - ss(.015, .05, y)) * ss(.49, .515, z) * ss(1., 1.45, np.hypot(x / .046, (z - .627) / np.where(z < .627, .017, .021))) # the jaw and lower cheeks, without the lips
+jaw_ = lambda x, y, z: (1 - ss(.63, .68, z)) * (1 - ss(.015, .05, y)) * ss(.49, .515, z) * ss(1., 1.4, np.hypot(x / .052, (z - .631) / np.where(z < .631, .019, .024))) # the jaw and lower cheeks, without the lips
 
 def hair_light(P, tri, E, hi, near, times, jaw=0, dim=0):
     """Normals of the combed hair evened out among themselves, and how much of each to use: none at the hair's edge. "softJaw": the jaw and cheeks the same way, fading out at the lips, eyes and ears."""

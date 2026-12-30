@@ -17429,10 +17429,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24635 triangles, 3 draw calls, 1205904 bytes.",
+        "budget": "24805 triangles, 3 draw calls, 1216012 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/medic-561761d2.glb"
+      "path": "assets/models/crew/medic-29b4eb9f.glb"
     },
     {
       "id": "model.crew.jake",
