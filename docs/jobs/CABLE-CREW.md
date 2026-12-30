@@ -24,7 +24,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The ramps have lids that are pressed shut.
 - A caught cable is freed by stepping back and flicking it.
 - The time before the gates open.
-- Which way the forklift comes and goes, and who drives it (`src/cable/pallet-drop.ts`, `FORK_DRIVER`): it sets the pallet down as the job starts and leaves along the path by the way out. It waits for anybody in its way, and no ramp or cable goes down in front of it.
+- Which way the forklift comes and goes, and who drives it (`src/cable/pallet-drop.ts`, `FORK_DRIVER`): it sets the pallet down as the job starts and leaves along the path by the way out. It waits for anybody in its way, and no ramp or cable goes down in front of it. GUESS, `LANE`: the driver waits for people on foot. It stays by its pallet, beacon going, until the trunk is through to front of house or has gone up to the stage end; once it has set off backwards, a trunk stops short of the lane until it is out.
 - Where the pallet stands (`STACK`), and that the second person takes two of the four (`MATE_LAYS`).
 - Every number in `PULL`: chosen for how the pull feels, not measured.
 - Joining two lengths: a switch only, not built.

@@ -223,7 +223,7 @@ export class CableJob{
   if(this.drop)this.deliver(dt);
   const push=Math.hypot(input.want.x,input.want.z)>.12;this.byHand=push?.6:Math.max(0,this.byHand-dt);if(push)this.after='';this.asked.me-=dt;this.asked.mate-=dt;this.turns();
   if(this.mode==='push'){
-   const t=this.trunk!,w=this.drop?[...this.site,...this.drop.solids()]:this.site;t.step(dt,this.grip?input.push??{throttle:0,steer:0,side:0}:{throttle:0,steer:0,side:0},w);for(const e of t.events)if(e.kind==='bump'&&e.hit>.15)this.tell('bump','Mind the trunk.');t.events=[];s.trunk={x:t.pose.x,z:t.pose.z,heading:t.pose.heading};
+   const t=this.trunk!,w=this.drop?[...this.site,...this.drop.closed()]:this.site;t.step(dt,this.grip?input.push??{throttle:0,steer:0,side:0}:{throttle:0,steer:0,side:0},w);for(const e of t.events)if(e.kind==='bump'&&e.hit>.15)this.tell('bump','Mind the trunk.');t.events=[];s.trunk={x:t.pose.x,z:t.pose.z,heading:t.pose.heading};
    this.walkUp.step(dt,me,pusherSpot(t.pose,TRUNK_BODY),t.pose.heading,this.around('me'),PACE.walk);if(this.walkUp.there)this.grip=true;
   }else if(this.mode==='walk'||this.mode==='carry'){
    if(push&&this.pending)this.pending=null;{const w=this.around('me'),up=this.lift>0;this.lift=Math.max(0,this.lift-dt);/* Up with it first, then walk. */if(!up)this.tread('me',dt,()=>me.step(dt,this.pending?{x:0,z:0}:slip(me,input.want,w),w,this.mode==='carry'?PACE.carry:1));else me.halt();}
@@ -238,7 +238,7 @@ export class CableJob{
   if(this.booked>1&&(s.phase as string)!=='result')this.help(dt);
   s.me={x:me.x,z:me.z};if(this.line)s.pts=this.line.pts;
  }
- private deliver(dt:number){const d=this.drop!,was=d.down,p=this.pose,on=(q:Pt)=>({x:q.x,z:q.z,hx:.25,hz:.25});d.step(dt,[on(this.me),...this.booked>1?[on(this.mate.walk)]:[],{x:p.x,z:p.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:p.heading}]);if(d.down&&!was)this.tell('down','Ramps are down, by the generator.');if(d.gone)this.drop=null;}
+ private deliver(dt:number){const d=this.drop!,was=d.down,p=this.pose,on=(q:Pt)=>({x:q.x,z:q.z,hx:.25,hz:.25});d.step(dt,[on(this.me),...this.booked>1?[on(this.mate.walk)]:[]],{x:p.x,z:p.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:p.heading});if(d.down&&!was)this.tell('down','Ramps are down, by the generator.');if(d.gone)this.drop=null;}
  /** It is covered: up off their knees and out of the public's way, before anybody opens a gate. */
  private standClear(dt:number){
   this.mate.job='rest';this.mate.feeding=false;/* Whatever they were walking to, they stop. Anybody already past the far edge stays on that side, and does not cross now. */if(!this.stay){this.me.stop();this.mate.walk.stop();this.stay=[this.me,this.mate.walk].filter(p=>p.z>PATH.z1+OFF).map(p=>({p,at:{x:p.x,z:p.z}}));}if((this.rise=Math.max(0,this.rise-dt))>0)return;this.look-=dt;const to=clearSpots(this.s.cx),again=this.look<=0;if(again)this.look=.3;
