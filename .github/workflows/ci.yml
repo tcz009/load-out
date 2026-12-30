@@ -195,6 +195,11 @@ jobs:
         run: |
           read -ra files <<< "$SPECS"
           test "${#files[@]}" -gt 0
+          # One browser may have nothing to run, but a green run that tested nothing proves nothing.
+          for file in "${files[@]}"; do
+            npm run -s test:e2e -- --list "$file" > /dev/null || { echo "::error::$file holds no browser tests"; exit 1; }
+          done
+          npm run -s test:e2e -- --list -g "$MATCH" "${files[@]}" > /dev/null || { echo "::error::No browser test matches: $MATCH"; exit 1; }
           npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
       - name: Upload Playwright report
         if: always()

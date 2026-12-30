@@ -2732,6 +2732,22 @@ describe('AudioEngine v2.3 music diagnostics and loop seam', () => {
     expect(h.engine.seekMusic(5)).toBe(true);
   });
 
+  it('music stopped on purpose stays off when the player taps, until a job asks for music again', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.stopMusic(0.2);
+    // Every tap wakes the sound for Safari. It must not bring the menu song back.
+    await h.engine.unlock();
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBeNull();
+    await h.engine.unlock();
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBeNull();
+    h.engine.setMusicCue('menu');
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBe('menu');
+  });
+
   it('bakes an 8 ms seam bridge into consistent decoded loops without changing the loop period or head', async () => {
     const sr = 1000;
     const duration = 60;
