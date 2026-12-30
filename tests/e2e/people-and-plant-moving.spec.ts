@@ -25,3 +25,13 @@ test('Station to Stadium: the banksman walks to the mark, on a phone either way 
  }
  expect(errors).toEqual([]);
 });
+test('Stadium Pyro: the crew walk the units out, on a phone either way up',async({page},info)=>{
+ test.setTimeout(420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const [name,width,height] of SIZES){
+  await page.setViewportSize({width,height});await boot(page);await page.evaluate(()=>localStorage.removeItem('loadout-stadium-pyro-v1'));await openWorkshopJob(page,'open-stadium-pyro');const s=page.locator('.sp-job');await expect(s).toHaveAttribute('data-ready','true',{timeout:60000});
+  await s.locator('[data-pt=crew-whole]:visible').click();await expect(s).toHaveAttribute('data-turn','whole');
+  for(const [k,wait] of [12000,20000,20000].entries()){await page.waitForTimeout(wait);await info.attach(['pyro',name,String(k+1)].join('-')+'.jpg',{body:await page.screenshot({type:'jpeg',quality:70}),contentType:'image/jpeg'});}
+  await page.goto('/');
+ }
+ expect(errors).toEqual([]);
+});
