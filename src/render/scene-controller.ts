@@ -249,6 +249,7 @@ export class SceneController {
   private confetti: THREE.InstancedMesh | null = null;
   private confettiParticles: ConfettiParticle[] = [];
   private worldTime = 0;
+  private drawn = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -299,7 +300,6 @@ export class SceneController {
     this.quality = level;
     const profile = QUALITY_PROFILES[level];
     this.dpr = dpr;
-    this.renderer.setPixelRatio(Math.min(dpr, profile.pixelRatioCap));
     this.renderer.shadowMap.enabled = profile.shadows;
     this.sunLight.castShadow = profile.shadows;
     if (this.sunLight.shadow.mapSize.x !== profile.shadowMapSize) {
@@ -310,7 +310,21 @@ export class SceneController {
       }
       this.sunLight.shadow.needsUpdate = true;
     }
-    this.renderer.setSize(this.width, this.height, false);
+    if (this.fitCanvas()) this.redraw();
+  }
+
+  /** Give the canvas its size, only if that changed: setting it wipes the picture, even to the same size. True if it was wiped. */
+  private fitCanvas(): boolean {
+    const ratio = Math.min(this.dpr, QUALITY_PROFILES[this.quality].pixelRatioCap);
+    const size = this.renderer.getSize(new THREE.Vector2());
+    if (size.x === this.width && size.y === this.height && this.renderer.getPixelRatio() === ratio) return false;
+    this.renderer.setDrawingBufferSize(this.width, this.height, ratio);
+    return true;
+  }
+
+  /** Layout and Auto quality change the size after the frame is drawn. Draw again at once, or the player sees a frame of empty sky. */
+  private redraw(): void {
+    if (this.drawn) this.render();
   }
 
   resize(width: number, height: number, dpr = window.devicePixelRatio || 1): void {
@@ -319,10 +333,10 @@ export class SceneController {
     this.dpr = dpr;
     this.camera.aspect = this.width / this.height;
     this.applyViewFraming();
-    this.renderer.setPixelRatio(Math.min(dpr, QUALITY_PROFILES[this.quality].pixelRatioCap));
-    this.renderer.setSize(this.width, this.height, false);
+    const wiped = this.fitCanvas();
     this.recomputeFitDistance();
     this.updateCamera();
+    if (wiped) this.redraw();
   }
 
   private configureForLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
@@ -1162,6 +1176,7 @@ export class SceneController {
   }
 
   render(): void {
+    this.drawn = true;
     this.renderer.render(this.scene, this.camera);
   }
 
