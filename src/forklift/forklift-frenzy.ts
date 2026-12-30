@@ -8,6 +8,9 @@ import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import {CONES,EDGES,FORKS_DOWN,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
 import type {Yard} from './flatbed-loader';
+import {sizeOf} from './flatbed-away';
+import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
+import {SkipEnding} from '../ui/skip-ending';
 import {FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,leaning,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -196,7 +199,15 @@ export class ForkliftFrenzy {
   private envAnimated: { obj: THREE.Object3D; axis: 'y' | 'z'; phase: number; amp: number; base: number }[] = [];
   private mode: 'hub' | 'play' | 'result' = 'hub';
   /** True after a valid Strap & Send while the loading board closes. */
+  /** The load is safe and strapping up: the clock has stopped and the result is saved. */
   private finishing = false;
+  private sendOff: SendOff | null = null;
+  private gate: GateDrawn | null = null;
+  private straps: StrapsDrawn[] = [];
+  private skipper: SkipEnding | null = null;
+  private result: { stars: number; score: number; cues: () => void } | null = null;
+  /** The player only has the machine back during the finish to drive it out of the lorry's way. */
+  private get handsOffNow(): boolean { return this.finishing && this.sendOff?.stage !== 'clear'; }
   private level: ForkliftLevel = FORKLIFT_LEVELS[0];
   private levelIndex = 0;
   private spec: ForkliftSpec = FORKLIFTS[0];
@@ -444,12 +455,8 @@ export class ForkliftFrenzy {
     if (this.finishing) {
       this.celebrationTime += step;
       this.beaconClock += step;
-      this.updateCamera(step);
+      this.stepSendOff(step);
       this.renderer.render(this.scene, this.camera);
-      if (this.dropsidesClosed()) {
-        this.finishing = false;
-        this.completeLevel();
-      }
       return;
     }
     if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
@@ -545,7 +552,7 @@ export class ForkliftFrenzy {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (this.mode !== 'play' || this.destroyed || this.finishing) return;
+    if (this.mode !== 'play' || this.destroyed || this.handsOffNow) return;
     const target = event.target as HTMLElement | null;
     if (target?.matches('input, textarea, select')) return;
     const key = event.key.toLowerCase();
@@ -611,7 +618,7 @@ export class ForkliftFrenzy {
   };
 
   private onUiPointerDown = (event: PointerEvent): void => {
-    if (this.mode !== 'play'||this.manualPause||this.paused||this.finishing||(event.pointerType==='mouse'&&event.button!==0)) return;
+    if (this.mode !== 'play'||this.manualPause||this.paused||this.handsOffNow||(event.pointerType==='mouse'&&event.button!==0)) return;
     const target = (event.target as Element | null)?.closest<HTMLElement>('[data-ff-hold]');
     if (target) {
       event.preventDefault();
@@ -674,7 +681,7 @@ export class ForkliftFrenzy {
   };
 
   private onCanvasPointerDown = (event: PointerEvent): void => {
-    if (this.mode !== 'play' || this.finishing || this.manualPause || this.paused) return;
+    if (this.mode !== 'play' || this.handsOffNow || this.manualPause || this.paused) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const stick=this.nearStick(event);if(stick){this.takeStick(stick,event);return;}
     if (this.cameraMode === 'cab' || this.cameraMode === 'forks') return;
@@ -713,10 +720,10 @@ export class ForkliftFrenzy {
   }
 
   private onCameraWheel=(event:WheelEvent):void=>{
-    if(this.mode!=='play'||this.finishing)return;event.preventDefault();this.zoomOrbit(Math.exp(THREE.MathUtils.clamp(event.deltaY,-180,180)*.0022));
+    if(this.mode!=='play'||this.handsOffNow)return;event.preventDefault();this.zoomOrbit(Math.exp(THREE.MathUtils.clamp(event.deltaY,-180,180)*.0022));
   };
   private zoomOrbit(factor:number):void{
-    if(this.mode!=='play'||this.finishing)return;
+    if(this.mode!=='play'||this.handsOffNow)return;
     if(this.cameraMode!=='orbit')this.captureOrbitFromCamera();
     this.orbitDistance=THREE.MathUtils.clamp(this.orbitDistance*factor,3.5,16);this.updateHud();
   }
@@ -778,7 +785,7 @@ export class ForkliftFrenzy {
   // ----- Hub and game UI --------------------------------------------------------
 
   private togglePause():void{
-    if(this.mode!=='play'||this.finishing||this.destroyed)return;
+    if(this.mode!=='play'||this.handsOffNow||this.destroyed)return;
     this.manualPause=!this.manualPause;this.clearInputs();this.root.dataset.paused=String(this.manualPause);
     if(this.manualPause){this.reactionIdle=0;this.stopForkliftAudio({withStopSound:false});this.audio.stopVoice();this.ui.insertAdjacentHTML('beforeend',`<div class="ff-modal-backdrop ff-pause"><section class="ff-modal" role="dialog" aria-modal="true" aria-label="Shift paused"><p class="ff-kicker">SHIFT PAUSED</p><h2>Tea break?</h2><p>The clock and forklift are stopped. Your current load stays in place.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Restart</button><button class="ff-primary" data-ff="resume">Resume shift</button></div></section></div>`);this.ui.querySelector<HTMLElement>('[data-ff=resume]')?.focus();}
     else{this.ui.querySelector('.ff-pause')?.remove();this.lastTime=performance.now();this.startForkliftAudio();this.ui.querySelector<HTMLElement>('[data-ff=pause]')?.focus();}
@@ -854,6 +861,7 @@ export class ForkliftFrenzy {
     this.mode = 'play';
     this.manualPause=false;this.root.dataset.paused='false';
     this.finishing = false;
+    this.result = null;
     this.elapsed = 0;
     this.introDriving=false;
     this.damage = 0;
@@ -904,6 +912,8 @@ export class ForkliftFrenzy {
   }
 
   private clearLevel(): void {
+    for (const straps of this.straps) straps.dispose();
+    this.straps = [];this.gate?.dispose();this.gate = null;this.sendOff = null;this.skipper = null;
     this.jim?.dispose(this.borrowed);this.jim=null;
     this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
     this.stopForkliftAudio({ withStopSound: false });
@@ -965,6 +975,9 @@ export class ForkliftFrenzy {
       // procedural flat deck (BED_TOP); re-seat it when the fitted model lands.
       void rig.loadFleetModel().then(() => this.reseatTruckCargo(rig));
     });
+    this.sendOff = new SendOff(this.trucks.map((truck) => ({ x: truck.x, size: sizeOf(truck.spec.grid) })));
+    this.gate = new GateDrawn(this.world, this.sendOff.gate, env.secondary);
+    this.changed();
     this.spawnCargo();
     this.rig = buildForklift(this.spec);
     this.scene.add(this.rig.root);
@@ -1007,15 +1020,15 @@ export class ForkliftFrenzy {
     for (let x = -12.8; x <= 13; x += 1.5) addBox(this.world, [0.08, 0.02, 0.08], [x, 0.06, 8.9], '#ffdc5d', { shadow: false });
 
     const border = '#ffd94e';
-    for (const x of [-13.8, 14.1]) addBox(this.world, [0.16, 0.42, 19.8], [x, 0.21, 0.4], env.secondary);
+    addBox(this.world, [0.16, 0.42, 19.8], [-13.8, 0.21, 0.4], env.secondary);
     for (const z of [-9.3, 10.1]) addBox(this.world, [28.1, 0.42, 0.16], [0.15, 0.21, z], border);
 
     // Common animated bunting. Tiny planes keep the draw count modest.
     for (let i = 0; i < 18; i += 1) {
-      const f = addBox(this.world, [0.23, 0.29, 0.025], [-12 + i * 1.35, 2.65 + Math.sin(i) * 0.16, 9.6], i % 2 ? env.accent : env.secondary, { shadow: false });
+      const f = addBox(this.world, [0.23, 0.29, 0.025], [-12 + i * 1.35, 2.65 + Math.sin(i) * 0.16, 10.45], i % 2 ? env.accent : env.secondary, { shadow: false });
       this.envAnimated.push({ obj: f, axis: 'z', phase: i * 0.6, amp: 0.28, base: 0 });
     }
-    for (const x of [-12.8, -3.5, 14]) for (const z of [9.3, 10.3]) {
+    for (const x of [-12.8, -3.5, 11.4]) for (const z of [10.45, 11.1]) {
       addCylinder(this.world, 0.035, 3.4, [x, 1.7, z], '#8e9cae', { metal: 0.2, seg: 6 });
     }
 
@@ -1033,7 +1046,7 @@ export class ForkliftFrenzy {
       addBox(this.world, [30, 0.6, 0.12], [0, 0.8, 11.9], '#3777af');
       for (let i = 0; i < 5; i += 1) addBox(this.world, [2.8, 1.55, 0.1], [-10 + i * 5, 3.15, 11.85], '#a8dff2', { rough: 0.2 });
       addBox(this.world, [7, 2.1, 0.22], [-8, 2.0, 11.6], '#8c99a7', { metal: 0.15 });
-      for (let i = 0; i < 4; i += 1) addBox(this.world, [0.55, 5, 0.55], [10.6, 2.5, 7 + i * 0.8], '#e95b3c', { metal: 0.1 });
+      for (let i = 0; i < 4; i += 1) addBox(this.world, [0.55, 5, 0.55], [10.6 + i * 0.8, 2.5, 11.3], '#e95b3c', { metal: 0.1 });
     } else if (this.level.environment === 'equipment_yard') {
       for (let i = 0; i < 4; i += 1) {
         addBox(this.world, [2.4, 1.2 + i * 0.2, 1.1], [-11.5 + i * 2.6, 0.6, 12], ['#367dce', '#f2b83e', '#3a9e76', '#e6654e'][i]);
@@ -1241,11 +1254,13 @@ export class ForkliftFrenzy {
     // caption slot only while it actually holds static guidance (no empty bar).
     const captionBar = document.getElementById('ff-caption');
     if (captionBar) captionBar.style.display = this.gafferTimer > 0 && this.gafferText ? '' : 'none';
+    // Nothing to press while the straps go on and the lorry leaves.
+    this.ui.toggleAttribute('data-watch', this.handsOffNow);
     text('ff-prompt', this.promptText());
     text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'SET DOWN' : 'PUT DOWN HERE') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
     if (send) {
-      const ready = this.isReadyToSend();
+      const ready = !this.finishing && this.isReadyToSend();
       if (send.disabled === ready) send.disabled = !ready;
       send.classList.toggle('is-ready', ready);
     }
@@ -1253,10 +1268,11 @@ export class ForkliftFrenzy {
 
   private promptText(): string {
     if (this.mode !== 'play') return '';
+    if (this.finishing) return this.sendOff?.stage === 'clear' ? this.sendOff.blockedBy(this.machineShapes()) ? 'Strapped down. Drive the forklift out of the lorry’s way' : 'Hold on, the gate is opening' : '';
     if (this.carry) {
       const spot = this.spot(), name = this.trucks.length > 1 ? `lorry ${String.fromCharCode(65 + this.carry.truck)}` : 'the lorry';
       if (this.lowering) return 'Going down';
-      if (spot && 'place' in spot.put) return 'It will stand on the green mark. Tap SET DOWN, or drive on to choose another place';
+      if (spot && 'place' in spot.put) return 'Tap SET DOWN for the green mark, or drive on';
       if (spot && 'why' in spot.put) return spot.put.why;
       const lorry = this.lorries()[this.carry.truck]!;
       if (this.forkHeight() < FLEET_BED_TOP && Math.abs(lorry.x - this.fork.x) < 6.5) return 'Hold LIFT until the load is above the bed';
@@ -1296,7 +1312,7 @@ export class ForkliftFrenzy {
 
   /** Everything a machine and its load have to keep out of: the stock, the lorries and what is on them, the kerbs and the cones. */
   private solids(): Box[] {
-    return this.shapes ??= [...EDGES, ...this.lorries().flatMap(lorryBoxes), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
+    return this.shapes ??= [...EDGES, ...(this.gate ? [this.gate.solid] : []), ...this.lorries().flatMap(lorryBoxes), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
   }
 
   /** Worked out once a step, and again when a load changes hands. */
@@ -1644,6 +1660,7 @@ export class ForkliftFrenzy {
       this.sayCues(['forklift.gap']);
       return;
     }
+    if (!spot) this.sayCues(['forklift.flatbed']);
     // The forks go down with it, and let go once it stands.
     this.lowering = true;
   }
@@ -1871,10 +1888,83 @@ export class ForkliftFrenzy {
   /** Strap & Send is accepted: hinge the loading board up before the result sheet. */
   private beginFinishClosing(): void {
     this.finishing = true;
+    this.toastTimer = 0;
     this.clearInputs();
     this.fork.speed = 0;
     this.fork.steer = 0;
     for (const truck of this.trucks) truck.rig.setDropsideOpen(false);
+    this.result = this.award();
+    for (const truck of this.trucks) this.strapDown(truck);
+    void this.audio.playYard('kit.ratchet', { volume: 0.85 });
+    this.skipper = new SkipEnding(this.ui, () => { this.sendOff?.skip(); this.moveLorries(); });
+    this.skipper.shown = true;
+  }
+
+  /** From here the loads are part of the lorry. */
+  private strapDown(truck: RuntimeTruck): void {
+    const lorry = this.lorries()[this.trucks.indexOf(truck)]!, on = this.cargos.filter((cargo) => cargo.state === 'loaded' && this.trucks[cargo.truck] === truck);
+    const boxes = this.solids().filter((box) => on.some((cargo) => cargo.uid === box.id)).map((box) => ({ ...box, x: box.x - truck.x, z: box.z - truck.z, ...(Math.abs(Math.sin(box.yaw)) > 0.5 ? { yaw: 0, hw: box.hd, hd: box.hw } : {}) }));
+    this.straps.push(new StrapsDrawn(truck.rig.root, strapsFor(boxes, sizeOf(truck.spec.grid).w, (z) => lorry.deck(z, 0.1))));
+    truck.rig.root.updateWorldMatrix(true, true);
+    for (const cargo of on) truck.rig.root.attach(cargo.group);
+  }
+
+  private machineShapes(): Box[] {
+    return machineBoxes(machineOf(this.spec.id), this.pose(), this.forkHeight(), this.seat);
+  }
+
+  /** The boards are up, the straps go on, the gate opens, and the lorry leaves once the forklift is out of its way. */
+  private stepSendOff(dt: number): void {
+    const off = this.sendOff!, was = off.stage, lorry = off.next;
+    if (off.stage !== 'straps' || this.dropsidesClosed()) off.step(dt, this.machineShapes());
+    for (const straps of this.straps) straps.pull(off.tight);
+    this.gate?.set(off.open);
+    this.moveLorries();
+    this.readInputs();
+    if (this.handsOffNow) Object.assign(this.input, { throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+    this.stepForklift(dt);
+    this.updateForkRig(dt);
+    this.updateSettling(dt);
+    this.updatePickupGuide();
+    this.updateGhost();
+    this.updateYardAudio(dt);
+    if (was !== off.stage || lorry !== off.next) {
+      this.changed();
+      if (this.handsOffNow) this.clearInputs();
+      if (off.stage === 'leaving') {
+        void this.audio.playYard('machine.air_brake', { volume: 0.7 });
+        void this.audio.playYard('machine.diesel_pull', { volume: 0.8 });
+      }
+    }
+    this.updateCamera(dt);
+    this.updateHud();
+    if (off.stage !== 'done') return;
+    this.finishing = false;
+    if (this.skipper) this.skipper.shown = false;
+    this.showResult();
+  }
+
+  private moveLorries(): void {
+    this.sendOff?.away.forEach((away, index) => {
+      const truck = this.trucks[index];
+      if (!truck || !away.along) return;
+      const at = away.at;
+      truck.rig.root.position.set(at.x, 0, at.z);
+      truck.rig.root.rotation.y = at.yaw;
+      truck.rig.setWheelTravel(at.gone);
+      truck.rig.root.visible = !away.gone;
+    });
+  }
+
+  /** Where the finish is watched from, or null while the player has the machine. */
+  private sendOffShot(): { eye: THREE.Vector3; look: THREE.Vector3; fov: number } | null {
+    const off = this.sendOff;
+    if (!this.finishing || !off || off.stage === 'clear') return null;
+    const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
+    if (off.stage === 'straps') return { eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7), tall ? 6.2 : 4.4, -6.5), look: new THREE.Vector3(truck.x, 1.5, 0.2), fov: tall ? 52 : 44 };
+    if (off.stage === 'leaving') return { eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -4, 16), 1.4, at.z), fov: tall ? 60 : 48 };
+    const mid = (off.gate[0] + off.gate[1]) / 2;
+    return { eye: new THREE.Vector3(6.5, tall ? 4.4 : 3.2, off.gate[0] - 5), look: new THREE.Vector3(15, 1.2, mid), fov: tall ? 56 : 44 };
   }
 
   private failRun(): void {
@@ -1886,11 +1976,9 @@ export class ForkliftFrenzy {
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal" role="dialog" aria-modal="true"><p class="ff-kicker">TIME’S UP</p><h2>The clock got you.</h2><p>The truck’s still waiting. Have another crack.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Back to garage</button><button class="ff-primary" data-ff="retry">Try again</button></div></section></div>`);
   }
 
-  private completeLevel(): void {
+  /** Saved the moment the load is strapped, so nobody loses a shift by leaving during the finish. */
+  private award(): NonNullable<ForkliftFrenzy['result']> {
     markCrew('Forklift');
-    this.mode = 'result';
-    this.clearInputs();
-    this.stopForkliftAudio({ withStopSound: true });
     const prev = this.progress.stars[this.level.id] ?? 0;
     const previousBest = this.progress.bestScore[this.level.id] ?? 0;
     const previousPlays = Object.values(this.progress.plays).reduce((sum, count) => sum + count, 0);
@@ -1900,16 +1988,25 @@ export class ForkliftFrenzy {
     this.progress.bestScore[this.level.id] = Math.max(this.progress.bestScore[this.level.id] ?? 0, score);
     this.progress.plays[this.level.id] = (this.progress.plays[this.level.id] ?? 0) + 1;
     writeForkliftProgress(this.progress);
-    this.audio.play('complete');
-    this.audio.play('star');
-    this.launchConfetti();
-    if(!this.reactions.plantPraise(this.damage===0&&!this.easterUnsafeContact,this.elapsed,events=>this.sayCues([...events]))&&!this.reactions.completed(this.damage===0,this.elapsed,events=>this.sayCues([...events]))) this.sayCues(forkliftCompletionCues({
+    const cues = () => { if(!this.reactions.plantPraise(this.damage===0&&!this.easterUnsafeContact,this.elapsed,events=>this.sayCues([...events]))&&!this.reactions.completed(this.damage===0,this.elapsed,events=>this.sayCues([...events]))) this.sayCues(forkliftCompletionCues({
       clean: this.damage === 0,
       stars,
       first: previousPlays === 0,
       newBest: previousBest > 0 && score > previousBest,
       fast: this.elapsed <= this.level.parTime * 0.6,
-    }), { force: true });
+    }), { force: true }); };
+    return { stars, score, cues };
+  }
+
+  private showResult(): void {
+    const { stars, score, cues } = this.result!;
+    this.mode = 'result';
+    this.clearInputs();
+    this.stopForkliftAudio({ withStopSound: true });
+    this.audio.play('complete');
+    this.audio.play('star');
+    this.launchConfetti();
+    cues();
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
 
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
@@ -1922,7 +2019,7 @@ export class ForkliftFrenzy {
 
   private launchConfetti(): void {
     for (let i = 0; i < 46; i += 1) {
-      const mesh = addBox(this.scene, [0.13, 0.2, 0.025], [this.fork.x + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 3, this.fork.z + (Math.random() - 0.5) * 4], ['#ffd83d', '#ff5e9f', '#3bdcff', '#58e07f', '#ff9142'][i % 5], { shadow: false });
+      const mesh = addBox(this.scene, [0.13, 0.2, 0.025], [(this.camPos.x + this.camLook.x) / 2 + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 3, (this.camPos.z + this.camLook.z) / 2 + (Math.random() - 0.5) * 4], ['#ffd83d', '#ff5e9f', '#3bdcff', '#58e07f', '#ff9142'][i % 5], { shadow: false });
       this.confetti.push({ mesh, vx: (Math.random() - 0.5) * 2.8, vy: 1 + Math.random() * 2.4, vz: (Math.random() - 0.5) * 2.8, spin: Math.random() * 4 });
     }
   }
@@ -1991,6 +2088,12 @@ export class ForkliftFrenzy {
       goalPos.y = closeUp ? 4.2 : 5.2;
       goalLook = pos.clone().addScaledVector(forward, closeUp ? 1.7 : 2.3).setY(1.2);
       goalFov = closeUp ? 42 : 49;
+      // The cab hides what is right in front of it, so lining up is seen from a little to the left and higher.
+      const aiming = this.carry ? this.carriedTargetTruck >= 0 : this.aimed() !== null;
+      if (aiming && !this.watching) {
+        goalPos.addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), 2.6).y += 0.9;
+        goalLook.addScaledVector(forward, 0.8);
+      }
       if (this.watching > 0 && this.jim) {
         const { x, z } = this.jim.at, w = THREE.MathUtils.smootherstep(this.watching, 0, 1);
         goalLook.lerp(new THREE.Vector3(x, 0.5, z), w);
@@ -2025,12 +2128,14 @@ export class ForkliftFrenzy {
       goalLook = pos.clone().setY(0.3);
       goalFov = closeUp ? 34 : 43;
     }
-    const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * 6.5);
+    const shot = this.sendOffShot();
+    if (shot) { goalPos = shot.eye; goalLook = shot.look; goalFov = shot.fov; }
+    const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * (shot ? 2.6 : 6.5));
     this.camPos.lerp(goalPos, easing);
     this.camLook.lerp(goalLook, easing);
     // Follow cameras must stay on the yard side of the scenery even while
     // damping a turn. Obey the same perimeter used by the driving collision.
-    if (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit') {
+    if (!shot && (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit')) {
       this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, BAY.minX + 0.23, BAY.maxX - 0.23);
       this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, BAY.minZ + 0.23, BAY.maxZ - 0.23);
       if(this.cameraMode==='follow'||this.cameraMode==='orbit'){const horizontal=Math.hypot(this.camPos.x-pos.x,this.camPos.z-pos.z);if(horizontal<2.65)this.camPos.y=Math.max(this.camPos.y,1.2+Math.sqrt(Math.max(0,3.5*3.5-horizontal*horizontal)));}

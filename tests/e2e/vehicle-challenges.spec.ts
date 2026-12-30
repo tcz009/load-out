@@ -16,10 +16,10 @@ test('rough terrain shift: real RT, mud grip, camera, hydraulic controls, pause 
  await page.setViewportSize({width:390,height:844});await page.locator('[data-ff=camera]').click(); // return follow
  await page.evaluate(()=>{const f=(window as any).__loadout.forklift;Object.assign(f.fork,{x:-4.2,z:-3,heading:Math.PI/2,speed:0});});await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('rough-terrain-actual.png')});
  for(let round=0;round<3;round++){
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift;const cargo=f.cargos.find((c:any)=>c.state==='yard');Object.assign(f.fork,{x:cargo.origin[0]-1.45,z:cargo.origin[1],heading:Math.PI/2,speed:0,steer:0,lift:0});});
+  await page.evaluate(()=>{const f=(window as any).__loadout.forklift;const cargo=f.cargos.find((c:any)=>c.state==='yard');/* square onto its long side, the forks right in */Object.assign(f.fork,{x:cargo.origin[0],z:cargo.origin[1]-f.getDebugState().machine.face-.3,heading:0,speed:0,steer:0,lift:0,tilt:0,shift:0});});
   await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>Boolean((window as any).__loadout.forklift.carry))).toBe(true);
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.carry,t=f.trucks[c.truck];Object.assign(f.fork,{x:t.x-t.state.W*.25-1.1,z:0,heading:Math.PI/2,speed:0,lift:0});});
-  await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.loadedCount())).toBe(round+1);
+  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.carry,t=f.trucks[c.truck];/* over the bed at the first place with room, from the middle out */for(const z of [0,1.4,-1.4,2,-2,2.6,-2.6,3.2,-3.2]){Object.assign(f.fork,{x:t.x-t.state.W*.25-.2-f.getDebugState().machine.face,z,heading:Math.PI/2,speed:0,steer:0,lift:.7,tilt:0,shift:0});const s=f.spot();if(s&&'place' in s.put&&s.put.place.pos[1]===0)break;}});
+  await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.loadedCount()),{timeout:15000}).toBe(round+1);
  }
- await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await expect(page.locator('.ff-win')).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('rough-terrain-result.png')});
+ await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await page.locator('.end-skip').click();await expect(page.locator('.ff-win')).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('rough-terrain-result.png')});
 });

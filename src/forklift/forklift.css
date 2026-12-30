@@ -234,3 +234,5 @@
 @media(max-height:680px){.ff-hydraulics{padding:0;gap:6px}.ff-hold-row button{width:44px;height:44px;min-height:44px;min-width:44px}.ff-controls .pt-lift button{width:62px;height:58px}}
 @media(max-width:340px){.ff-hydraulics{padding:0;gap:4px}.ff-controls .pt-lift button{width:56px}}
 @media(prefers-reduced-motion:reduce){.ff-drive-zone .ff-stick{transition:none}}
+/* The end is for watching: nothing to press but Skip. */
+[data-watch] :is(.ff-controls,.ff-secondary,.ff-action-dock,.ff-prompt){visibility:hidden}
