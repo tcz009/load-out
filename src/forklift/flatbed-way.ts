@@ -3,12 +3,12 @@ import {depth,machineBoxes,wrap,type Box,type Machine,type Pose,type Seat} from 
 /** A stretch of driving in one direction. */
 export interface Leg{back:boolean;path:(Place&{/** steering that belongs to the bend up to here */turn:number})[]}
 export interface Place{x:number;z:number;heading:number}
-export interface WayAsk{machine:Machine;seat:Seat|null;/** height of the forks on the way */forks:number;solids:readonly Box[];/** tightest circle it can turn in, metres */turn:number}
+export interface WayAsk{machine:Machine;seat:Seat|null;/** height of the forks on the way */forks:number;solids:readonly Box[];/** tightest circle it can turn in, metres */turn:number;/** it went wrong before: a wider berth, if there is one */care?:boolean}
 const STEP=.5,CELL=.4;
 /** The shortest way there these machines can steer, forwards and in reverse, clear of everything solid. Null when there is none. */
 export const wayTo=(from:Place,to:Place,ask:WayAsk):Leg[]|null=>atOnce(findWay(from,to,ask));
 /** The same, a little at a time: it stops for breath so that a phone can draw a picture in between. */
-export function* findWay(from:Place,to:Place,ask:WayAsk):Slow<Leg[]|null>{return (yield* search(from,to,ask,.3,.2))??(yield* search(from,to,ask,.8,.13))??(yield* search(from,to,ask,1.2,.06));}
+export function* findWay(from:Place,to:Place,ask:WayAsk):Slow<Leg[]|null>{return (ask.care?yield* search(from,to,ask,.8,.38):null)??(yield* search(from,to,ask,.3,.2))??(yield* search(from,to,ask,.8,.13))??(yield* search(from,to,ask,1.2,.06));}
 export type Slow<R>=Generator<void,R,void>;
 export function atOnce<R>(work:Slow<R>):R{for(;;){const n=work.next();if(n.done)return n.value;}}
 /** How far it is to `to` from anywhere, going round things instead of through them. */

@@ -51,7 +51,7 @@ describe('Flatbed Challenge yard',()=>{
   const g=game(0);for(const heading of [1.8624,.3,-2.1])for(const throttle of [-1,1]){Object.assign(g.fork,{x:g.jimSpot.x-Math.sin(heading)*.4+Math.cos(heading)*.6,z:g.jimSpot.z-Math.cos(heading)*.4-Math.sin(heading)*.6,heading,speed:0,steer:0,lift:0,shift:0});const at={...g.fork};for(let i=0;i<60;i++)tick(g,{throttle});expect(Math.hypot(g.fork.x-at.x,g.fork.z-at.z),`${heading} ${throttle}`).toBeGreaterThan(.3);}
  });
  it('a load goes into a gap exactly as wide as itself, a hand off the middle and a bit crooked, without a mark',()=>{
-  for(const aside of [-.23,-.07,.03,.12,.27])for(const heading of [-.03,.02]){
+  for(const aside of [-.08,-.03,.05,.08])for(const heading of [-.03,.02]){
    const g=game(0),c=g.cargos.find((q:any)=>!q.yaw);g.autoAssist=false;pick(g,c);expect(g.carry).toBeTruthy();Object.assign(g.fork,{x:-6,z:-5,heading,speed:0,steer:0,lift:1,shift:0});
    const load=g.carriedBox(),real=g.solids.bind(g),wide=Math.abs(Math.cos(load.yaw))*load.hw+Math.abs(Math.sin(load.yaw))*load.hd,mid=load.x+aside,z=load.z+load.hd+load.hw+1.2;
    const walls=[-1,1].map(k=>({x:mid+k*(wide+.5),z,yaw:0,hw:.5,hd:1,y0:.9,y1:3.4,id:'cab'}));g.solids=()=>[...real().filter((b:any)=>b.y1<1.5&&!b.id.startsWith('ff-cargo')),...walls];

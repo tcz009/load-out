@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {DT,game} from './flatbed-play';
+import {DT,game,stops} from './flatbed-play';
 import {FORKLIFT_LEVELS} from '../src/forklift/forklift-data';
 import {Banksman} from '../src/forklift/flatbed-banksman';
 import {CrewTurn} from '../src/plant/crew-turn';
@@ -17,7 +17,7 @@ describe('the crew of the Flatbed Challenge',()=>{
   const g=yard(n);g.crewPress('crew-whole');expect(g.turn.whole).toBe(true);
   let into=0,walked=0,last={...g.banksman.at},signs=new Set<string>(),fast=0,hurt=0,harm=0;const knocks:string[]=[],misses:Record<string,number>={};
   for(let i=0;i<900/DT&&!g.finishing&&g.turn.on;i++){
-   g.work(DT);if(g.hands?.why){const w=(g.carry?.typeId??'')+' '+g.hands.why.replace(/ (off|still|at) .*/,'');misses[w]=(misses[w]??0)+1;g.hands.why='';}if(g.damage>harm){harm=g.damage;knocks.push(`${g.elapsed.toFixed(0)} s ${g.hands?.part} ${g.hands?.next} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.carry?.typeId??'empty'}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}: ${g.said}`);}const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
+   g.work(DT);if(g.hands?.why){const w=(g.carry?.typeId??'')+' '+g.hands.why.replace(/ (off|still|at) .*/,'')+(g.hands.why.includes('not over')?stops(g):'');misses[w]=(misses[w]??0)+1;g.hands.why='';}if(g.damage>harm){harm=g.damage;knocks.push(`${g.elapsed.toFixed(0)} s ${g.hands?.part} ${g.hands?.next} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.carry?.typeId??'empty'}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}: ${g.said}`);}const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
    if(d>0||!i)for(const b of standing(g))if(depth({...g.banksman.box,hw:.2,hd:.2},b)>.02){into++;hurt=hurt||i;}
   }
   const tall=g.trucks.some((t:any)=>t.state.pieces.length)&&signs.size;
