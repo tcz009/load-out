@@ -185,7 +185,7 @@ export class EndJob{
  /** Ground everybody but this one has: under their own rules, or just standing there. */
  claims(but:unknown):readonly Mark[][]{const out:Mark[][]=[];for(const m of this.machines)if(m!==but&&m.job!=='away')out.push([standing(m.motion.pose,m.motion.carrying),/* making room, it has only the ground it is rolling over */...(m.drive?.owned()??[]).filter(k=>!m.off||k.step===0)]);if(but!==this&&this.plan)out.push([standing(this.motion.pose,this.motion.carrying),...this.plan.owned()]);return out;}
  /** Ground the others have been waiting for longer than this one has. */
- queue(but:Machine|null):readonly Mark[][]{const d=but?but.drive:this.plan,mine=d?.held??0,all=[...this.machines.filter(m=>m!==but).map(m=>m.drive),but?this.plan:null];return all.flatMap(o=>o&&o.held>mine?[[...o.wants()]]:[]).filter(w=>w.length);}
+ queue(but:Machine|null):readonly Mark[][]{const d=but?but.drive:this.plan,mine=d?.held??0,all=[...this.machines.filter(m=>m!==but&&/* one that has backed off to let the player go first is not ahead of them */(but||!m.kept)).map(m=>m.drive),but?this.plan:null];return all.flatMap(o=>o&&o.held>mine?[[...o.wants()]]:[]).filter(w=>w.length);}
  /** People, for a machine to stop short of. */
  room(near:Pt):Box[]{const out:Box[]=[];for(const w of this.people())if(gap(w,near)<9)out.push(rect(w.x,w.z,.27,.27));for(const p of this.pairs)if((p.job==='carry'||p.job==='take'||p.job==='put')&&gap(p.c,near)<9)out.push(rect(p.c.x,p.c.z,LONG/2,.4));return out;}
  /** Ground that is shut for now: the lorry's, while there is none. */
