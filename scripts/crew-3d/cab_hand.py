@@ -93,9 +93,9 @@ def colour(p):
     c=c*(1-.05*step(p[:,2],-.01,.03)*step(-p[:,1],.01,.07))[:,None];return c
 def shade(p,n,B,own):
     fn=lambda x:H.fields(x,B).min(1);o=np.ones(len(p))
-    for s,w in ((.0025,.30),(.006,.34),(.012,.30)):o-=np.clip(s-fn(p+n*s),0,s)/s*w
+    for s,w in ((.0025,.34),(.006,.42),(.012,.40),(.022,.26)):o-=np.clip(s-fn(p+n*s),0,s)/s*w
     return np.clip(o,.25,1)
-col=colour(P);sh=.5*shade(*out['wheel'],wheel,own)+.5*shade(*out['lever'],lever,own);col=255*(col/255)**(1+(1-sh)[:,None]*V(.55,1.25,1.6))*(1-.22*(1-sh))[:,None]
+col=colour(P);sh=.5*shade(*out['wheel'],wheel,own)+.5*shade(*out['lever'],lever,own);col=255*(col/255)**(1+(1-sh)[:,None]*V(.75,1.55,1.95))*(1-.30*(1-sh))[:,None]
 hem=(P-H.ELBOW)@H.UP/H.UPPER;col*=(1-.45*step(hem,HEM-.05,HEM+.03)*(P[:,1]<-.2))[:,None]
 # ---- how each point follows the arm: upper arm, forearm, its turning half, hand
 def follow(p):
@@ -139,7 +139,7 @@ def sleeve(a,th):
     s,inset=a;h=np.clip((1-s)/(1-HEM),0,1);cap=np.sqrt(max(0,1-max(0,(s-1.0)/.17)**2));rx=(.0585+.0055*h**2)*cap;rz=(.0600+.0050*h**2)*cap
     fold=.0030*h**1.4*np.sin(3*th+1.1+3.5*s)+.0021*h*np.sin(5*th-.7-9*s)+.0024*np.exp(-((s-.66)/.10)**2)*np.sin(2*th+16*s)+.0012*np.sin(7*th+22*s)*h
     k=fold*cap-inset;c,z=np.cos(th),np.sin(th);return H.ELBOW+UPf@V((rx+k)*c-.001,s*H.UPPER+.006*h*np.sin(th+.4)+.004*h*np.sin(3*th),(rz+k)*z)
-rows=[(HEM+.13,.0062),(HEM+.05,.0036),(HEM+.004,.0030),(HEM-.004,.0017),(HEM-.004,.0004),(HEM+.004,-.0004),(HEM+.040,-.0003),(HEM+.049,.0009),(HEM+.060,.0001)]+[(s,0) for s in (.56,.61,.66,.71,.77,.83,.89,.95,1.0,1.05,1.10,1.14,1.165)]
+rows=[(HEM+.13,.0062),(HEM+.05,.0036),(HEM+.004,.0030),(HEM-.004,.0017),(HEM-.004,.0004),(HEM+.004,-.0004),(HEM+.040,-.0003),(HEM+.049,.0009),(HEM+.060,.0001)]+[(s,0) for s in (.56,.61,.66,.71,.77,.83,.89,.95,1.0,1.05,1.10,1.14,1.1699)]
 v,f=ringed(rows,NU,sleeve);n=soft(v,f);mid=v.reshape(len(rows),NU,3).mean(1).repeat(NU,0)
 if np.einsum('ij,ij->i',n[-300:],v[-300:]-mid[-300:]).mean()<0:f=f[:,::-1];n=-n
 # only how bright: the cloth takes the driver's own colour; folds and the stitch line a little darker

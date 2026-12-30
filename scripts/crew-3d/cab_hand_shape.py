@@ -143,7 +143,7 @@ def reach_thumb(tip,ip,mcp):
         for k in range(3):J[k+1]=J[k]+unit(J[k+1]-J[k])*THUMB_LONG[k]
     return J
 PHI=R(57);RIM=.0145;WHEEL=.1655;ROLL=R(14)
-BAR=V(np.sin(PHI),np.cos(PHI),0);BAR_AT=V(0,.0920,-.0290)
+BAR=V(np.sin(PHI),np.cos(PHI),0);BAR_AT=V(0,.0960,-.0285)
 KNOB=.0245;KNOB_AT=V(-.002,.0600,-.0470);TIP=R(18);KNOB_UP=V(0,-np.sin(TIP),np.cos(TIP))
 def poses():
     easy=[THUMB_ROOT,THUMB_ROOT+V(.030,.030,-.010),THUMB_ROOT+V(.045,.060,-.016),THUMB_ROOT+V(.052,.085,-.022)];easy=reach_thumb(easy[3],easy[2],easy[1])
@@ -152,7 +152,7 @@ def poses():
     def out(s,a,r):
         o=turn(up,-s/WHEEL)@(BAR_AT-mid);return mid+o+unit(-unit(o)*np.cos(a)+up*np.sin(a))*(RIM+r-.0010)
     T=reach_thumb(out(.076,R(26),.0108),out(.052,R(16),.0128),V(.048,.056,-.020))
-    sp=[R(-1),R(0),R(1),R(3)];tw=[R(-8),R(-3),R(3),R(8)];w=close(T,rim,sp,[R(88),R(104),R(62)],.0012,tw)
+    sp=[R(-6),R(-2),R(3),R(9)];tw=[R(-8),R(-3),R(3),R(8)];w=close(T,rim,sp,[R(88),R(104),R(62)],.0012,tw)
     wheel=Pose(w,sp,T,V(.35,-.75,.62),rim,tw)
     k=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.0440);k2=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.2)
     T=reach_thumb(V(.030,.088,-.057),V(.042,.066,-.044),V(.046,.040,-.028));sp=[R(-6),R(-1),R(4),R(10)];w=close(T,k2,sp,[R(66),R(70),R(40)],.0010,(0,0,0,0),(R(8),R(6),R(4)),True)
