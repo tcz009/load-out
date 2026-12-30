@@ -70,7 +70,7 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
   // Nobody plays on through slow waits: a shift has a length, at normal speed with no speed button.
   expect(r.t/60,'minutes').toBeLessThan((hands?[8,10,12]:[9,11,12.5])[n-1]);
   // Every load: the banksman is there for the last bit, in sight, and it ends on "stop".
-  expect(r.seen.loads.map(l=>l.id)).toEqual(SHIFTS[n-1].units.filter(u=>!u.set).map(u=>u.id));for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['stop']:['come','slow','stop']));expect(l.signs.length,l.id+' told more than stop').toBeGreaterThan(1);// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
+  /* the crew choose their own order */expect(r.seen.loads.map(l=>l.id).sort()).toEqual(SHIFTS[n-1].units.filter(u=>!u.set).map(u=>u.id).sort());for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['stop']:['come','slow','stop']));expect(l.signs.length,l.id+' told more than stop').toBeGreaterThan(1);// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
    expect(l.late,l.id+' waited for').toBeLessThan(hands?3:.7);expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
    // Tommy: turn round, reverse the whole way, nose in for the last bit.
    if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);

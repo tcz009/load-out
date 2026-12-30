@@ -51,7 +51,7 @@ describe('Toilet Compound rules',()=>{
  });
  it.each(SHIFTS)('shift $n: a fair few of each for the player, all on one stretch, and every piece lies near where it goes',p=>{
   for(const stage of ['blocks','panels','clips','cloth','doors']){const n=tasksOf(p,stage).filter(isYours).length;expect(n,stage).toBeGreaterThanOrEqual(3);expect(n,stage).toBeLessThanOrEqual(4);}
-  const {carry}=storeOf(p);for(const [kit,l] of Object.entries(carry)){expect(l.reduce((a,b)=>a+b)/l.length,kit).toBeLessThan(6);expect(Math.max(...l),kit).toBeLessThan(11);}
+  const {carry}=storeOf(p);for(const [kit,l] of Object.entries(carry)){expect(l.reduce((a,b)=>a+b)/l.length,kit).toBeLessThan(6);expect(Math.max(...l),kit).toBeLessThan(10);}
  });
  it('keeps the shifts handed over when a half-done one was saved with an older layout',()=>{
   const old={...begin(2),finished:[1],done:['unit-1'],at:{'unit-1':'unit-1'}},was=globalThis.localStorage;expect(validToilets(old)).toBe(false);Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(old),setItem(){}}});try{const s=loadToilets();expect(s.finished).toEqual([1]);expect(s.stage).toBe('choose');expect(isOpen(s,2)).toBe(true);}finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,value:was});}

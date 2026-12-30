@@ -174,7 +174,7 @@ export class ToiletScene{
  }
  /** Beside the row being filled, so whoever is needed next is never far off. */
  private mateSpot(i:number):Point{const taken=Object.values(this.state.at),left=isPast(this.state,'place')?[]:this.plan.units.filter(u=>!u.set&&!taken.includes(u.id)),z=left.length?Math.max(...left.map(u=>u.mark.z)):0;return [this.plan.fence.x0+.5+i*.9,Math.min(0,z)+2.5+i*.55];}
- private crewSpot(i:number):Point{return [this.plan.fence.x1+3.7+(i%2)*.95,this.plan.fence.z1+2.5+(i>>1)*.95];}
+ private crewSpot(i:number):Point{return [this.plan.fence.x1+3.7+(i%2)*.95,this.plan.fence.z1+4.9+(i>>1)*.95];}
  private get attendantSpot():Point{const w=this.plan.wayIn;return [w.x-.95,w.z+.9];}
  // ---- the forklift ----------------------------------------------------------
  get driving(){return !this.going&&(this.state.stage==='place'||this.state.stage==='pull-out');}

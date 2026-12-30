@@ -11,7 +11,7 @@ export type Rest=Readonly<{lot:number;/** How many of its kind lie under it. */k
 export type Store=Readonly<{lots:readonly Lot[];rest:Record<Kit,readonly Rest[]>;/** The walk with each, in metres. */carry:Record<Kit,readonly number[]>}>;
 const long=(l:readonly Point[])=>l.slice(1).reduce((d,p,i)=>d+Math.hypot(p[0]-l[i][0],p[1]-l[i][1]),0);
 export function storeOf(p:Shift):Store{
- const f=p.fence,deep=f.z1-f.z0,n=Math.max(2,Math.round(deep/7)),a=f.z1-1.5,b=f.z0-1,lots=Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)).flatMap(z=>([1,-1] as const).map((side):Lot=>({side,z,x:(side>0?f.x1:f.x0)+side*LOT.out})));
+ const f=p.fence,deep=f.z1-f.z0,n=Math.max(2,Math.round(deep/7)),a=f.z1+1.6,b=f.z0-1,lots=Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)).flatMap(z=>([1,-1] as const).map((side):Lot=>({side,z,x:(side>0?f.x1:f.x0)+side*LOT.out})));
  const wall={x0:f.x0-LANE+.02,x1:f.x1+LANE-.02,z0:f.z0-LANE+.02,z1:f.z1+LANE-.02},local={panels:.95,blocks:-1.35,cloth:-2.3} as const;
  const near=(kit:Kit,x:number,z:number)=>{const goal:Point=[x<=f.x0+.1?f.x0-LANE:x>=f.x1-.1?f.x1+LANE:x,z>=f.z1-.1?f.z1+LANE:z<=f.z0+.1?f.z0-LANE:z];return lots.map((l,lot)=>({lot,d:long(wayRound([[(l.side>0?f.x1:f.x0)+l.side*LANE,l.z+local[kit]],goal],[wall]))})).sort((q,r)=>q.d-r.d)[0];};
  const lay=(kit:Kit,at:readonly {x:number;z:number}[])=>{const best=at.map(q=>near(kit,q.x,q.z));/* the first to go lies on top */return {rest:best.map((q,i):Rest=>({lot:q.lot,k:best.slice(i+1).filter(o=>o.lot===q.lot).length})),carry:best.map(q=>q.d)};};
