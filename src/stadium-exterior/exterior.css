@@ -28,3 +28,6 @@
 .sx-manual .pt-drive .pt-trim{position:static;left:auto;bottom:auto;transform:none;grid-template-columns:repeat(2,auto);gap:4px 0}.sx-manual .pt-drive .pt-trim button:nth-child(2){margin-right:0}
 
 .sx-manual .sx-manual-status.sx-blocked{color:#fff2dd;background:#6a352f;border-radius:5px;box-shadow:inset 3px 0 #ffd07c;padding:4px 6px}
+
+/* The crew buttons keep a row of their own above everything that scrolls. */
+.stadium-exterior>.pt-crew{flex:none;max-width:850px;margin:0 auto;padding:6px 10px 0}

@@ -9,7 +9,7 @@ import {JimReactions,pitImpactKind} from '../game/jim-reactions';
 import {markCrew} from '../venues/creative-career';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {makeBeamTexture,showBeamMaterial} from '../render/show-presentation';
-import {PedestrianActors} from '../render/pedestrian-actors';
+import {SITE_WALK,PedestrianActors} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {compactPlantProp,loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {NativeRigid} from '../plant/native-rigid';
@@ -374,7 +374,7 @@ export class PitTeamShift{
   // looking for one and say so; a walk only ends where it was meant to.
   let stuck=0;
   while(true){const dt=yield;let done=true,moved=false;const solids=this.solids();
-   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,[...solids,...this.others(i)],dt*1.55)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
+   this.crew.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();if(this.people.move(a.root,g,[...solids,...this.others(i)],dt*SITE_WALK)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<AT_MARK){const d=Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y));a.root.rotation.y+=clamp(d,-dt*5,dt*5);a.pose(0,false,0,0);if(Math.abs(d)>.06)done=false;}
     else{done=false;const m=a.root.position.clone().sub(b);if(m.x*m.x+m.z*m.z>1e-7){moved=true;a.root.rotation.y=spin(a.root.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*9));}const full=this.handsFull&&i===1;this.walk(a,0,full?1:0,.9);}
     a.root.position.y=this.ground(a.root.position.x,a.root.position.z);if(done&&this.handsFull&&i===1)a.pose(0,false,0,1,.9);
    });if(done)return;
@@ -687,7 +687,7 @@ export class PitTeamShift{
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';
    if(this.driving){
-    const html=driveGauge(p,this.motion.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}
+    const html=driveGauge(p,this.motion.trimmed,this.assistOn,this.controls.creep);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}
    }}
   this.hearTruck();this.frame(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }

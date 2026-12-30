@@ -19,6 +19,9 @@ const LEVEL:Lie={y:0,pitch:0,roll:0};
 /** Measured from the supplied F25 and pit-dolly-empty GLBs. Forks enter along
  * carrier-local Z, through the dolly's two open fork channels at +/-.38. */
 export const F25={frontAxle:.78,wheelbase:1.56,half:.70,rear:-1.15,face:1.525,tip:2.66,tineAt:.38,tineHalf:.042,sideShift:.1,tine:.065,restTop:.175,minTop:.06,maxTop:2.05,liftSpeed:.34,maxSteer:.62,forward:3,reverse:1.9,creepForward:.85,creepReverse:.7,accel:1.7,brake:3.6} as const;
+/** How much a raised mast holds the machine back: 0 with the forks low, 1 up at a truck bed. It comes on bit by bit, so
+ * the speed never jumps as the forks go past one height. */
+export const raised=(fork:number)=>Math.max(0,Math.min(1,(fork-.75)/.55));
 /** Where another machine on the same controls differs from the F25. Metres in
  * the same frame, with the front axle in the same place. `carriage` is for one
  * whose mast stands ahead of its body: half the width behind the fork heels. */
@@ -63,6 +66,8 @@ export function stillageSolids(s:StillagePose,cargo:CargoProfile=PIT_CARGO):Soli
  for(const [lx,hx] of cargo.channelWalls)out.push({id:'stillage-channel',x:s.x+lx*c,z:s.z-lx*n,hx,hz:cargo.hz,yaw:s.yaw,y0:s.y+cargo.channelBottom,y1:s.y+cargo.slab});
  return out;
 }
+/** Fastest forwards and in reverse, metres a second. `slow` runs from 0 to a full creep at 1. */
+const topSpeed=(loaded:boolean,slow:number):[number,number]=>{const f=loaded?2.2:F25.forward,r=loaded?1.4:F25.reverse;return [f+(F25.creepForward-f)*slow,r+(F25.creepReverse-r)*slow];};
 /** Everything needed to put a machine back exactly as it stood. */
 export type ForkliftSave={pose:ForkPose;hold:{x:number;z:number;yaw:number};carrying:boolean;trimmed:boolean};
 export class ForkliftMotion{
@@ -167,10 +172,10 @@ export class ForkliftMotion{
   // Let go with the forks about central, it is back to centred: a brush of the
   // lever does not cost the player the guidance for the rest of the drive.
   if(this.trimmed&&!input.shift&&Math.abs(p.shift)<.015)this.trimmed=false;
-  const lean=this.terrain?this.lie.pitch:0,high=p.fork>.75,creep=!!input.creep||high||Math.abs(lean)>.03;
+  const lean=this.terrain?this.lie.pitch:0,mast=raised(p.fork),slow=!!input.creep||Math.abs(lean)>.03,creep=slow||mast>0;
   // On a ramp it crawls: slower still going up, a little quicker coming down.
   const up=1-.6*Math.sin(lean),down=1+.6*Math.sin(lean);
-  const fwd=creep?F25.creepForward:this.carrying?2.2:F25.forward,rev=creep?F25.creepReverse:this.carrying?1.4:F25.reverse;
+  const [fwd,rev]=topSpeed(this.carrying,slow?1:mast);
   p.steer+=(clamp(input.steer,-1,1)-p.steer)*Math.min(1,dt*5);
   p.speed=proportionalDriveSpeed(p.speed,clamp(input.throttle,-1,1),dt,F25.accel*(this.carrying?.75:1),F25.brake,Math.max(fwd*up,Math.abs(p.speed)-F25.brake*dt),Math.max(rev*down,Math.abs(p.speed)-F25.brake*dt),creep);
   // Once the tips are square at the channels, the channel walls guide the forks:
@@ -286,7 +291,7 @@ export class ForkliftAssist{
   let gx=path[j].x,gz=path[j].z;if(d<look){gx+=tx/tl*(look-d);gz+=tz/tl*(look-d);}
   const f=forward(p.heading),ex=gx-a.x,ez=gz-a.z,along=(ex*f.x+ez*f.z)*dir,left=ex*f.z-ez*f.x,dist2=Math.max(.05,along*along+left*left),curve=2*left/dist2;
   const steer=clamp(-Math.atan(curve*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
-  const top=s.speed??(s.reverse?1.25:2.1),limit=dir>0?(m.carrying?2.2:F25.forward):(m.carrying?1.4:F25.reverse),creep=p.fork>.75,cap=creep?(dir>0?F25.creepForward:F25.creepReverse):limit;
+  const top=s.speed??(s.reverse?1.25:2.1),cap=topSpeed(m.carrying,raised(p.fork))[dir>0?0:1];
   const target=Math.min(top,Math.max(.16,Math.sqrt(2*.9*Math.max(0,-past>0?Math.max(remain,-past):remain))),1.1+1.6*(1-Math.abs(steer)));
   return {throttle:dir*clamp(target/cap,.1,1),steer:this.hold<.25&&Math.abs(p.speed)<.02?(this.hold+=dt,steer):steer,lift:s.forks?this.lever(s.forks,path,p.fork,remain):0};
  }

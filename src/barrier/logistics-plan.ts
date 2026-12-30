@@ -108,6 +108,29 @@ export function logisticsStep(job:LogisticsJob,s:LogisticsState,a:LogisticsActio
  if(s.phase==='dispatch'&&a.type==='dispatch'&&s.placed.length===0&&s.bolts===totalHardware(job)&&s.handover)return accept({phase:gateCargo(job).length?'gate-dispatch':'complete'});
  return fail('Finish the current game task first.');
 }
+/** What the crew do next when they have the job: always the right thing, in the order of the drawing. */
+export function crewNext(job:LogisticsJob,s:LogisticsState):LogisticsAction|null{
+ switch(s.phase){
+  case 'survey':for(const kind of surveyKinds(job)){const want=job.slots.filter(t=>t.kind===kind).length,n=s.surveyCounts?.[kind]??0;if(n!==want)return {type:'count',kind,delta:n<want?1:-1};}return {type:'survey-confirm'};
+  case 'delivery':return {type:'delivery',truck:job.truck};
+  case 'gate-delivery':case 'gate-collect':case 'gate-return':case 'gate-dispatch':return {type:'gate-transport'};
+  case 'pair':return {type:'pair',members:2};
+  case 'build':{
+   if(s.active)return {type:'bolt',count:logisticsHardware(job,job.slots.find(t=>t.id===s.active)!.kind)};
+   const slot=job.slots.find(t=>!s.placed.includes(t.id)&&!t.requires?.some(id=>!s.installed.includes(id)));if(!slot)return null;
+   if(s.kind!==slot.kind)return {type:'select',kind:slot.kind};return s.turn!==slot.turn?{type:'rotate'}:{type:'fit',slot:slot.id};
+  }
+  case 'collect':return {type:'collect'};
+  case 'inspect':return {type:'inspect',matches:true};
+  case 'show':return s.megaOpen?{type:'vehicle-gate',open:false}:{type:'close'};
+  case 'strike-delivery':return {type:'return-rack'};
+  case 'strike':return s.active?{type:'return'}:{type:'unbolt',slot:s.installed.at(-1)!};
+  case 'dispatch':return {type:'dispatch'};
+  default:return null;
+ }
+}
+/** One of these is one "next move": choosing and turning a part belongs to carrying it. */
+export const crewMove=(s:LogisticsState)=>[s.phase,s.active,s.placed.length,s.installed.length].join();
 export const LOGISTICS_SAVE='loadout.barrier-logistics.v1';
 const validPhase=(v:unknown):v is LogisticsPhase=>typeof v==='string'&&['survey','delivery','gate-delivery','pair','build','collect','gate-collect','inspect','show','strike-delivery','gate-return','strike','dispatch','gate-dispatch','complete'].includes(v);
 function normaliseState(job:LogisticsJob,raw:unknown):LogisticsState|null{

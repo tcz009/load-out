@@ -10,5 +10,3 @@ export function drawingOf(s:ShiftPlan):string{
  s.lamps.forEach(l=>{const x=X(l.x);o+='<path class="lamp" d="M'+n(x)+' '+n(y+h/2+3)+'l5 9h-10z"/>';});
  return '<svg class="th-drawing" viewBox="0 0 360 96" role="img" aria-label="Drawing of the truss: count the lengths and the hoists"><rect class="sheet" x="1" y="1" width="358" height="94" rx="3"/>'+o+'<text x="'+n(mid)+'" y="90">UNDERSIDE AT '+s.trim.toFixed(1)+' m'+(s.lamps.length?' · △ LIGHT':'')+' · ○ HOIST</text></svg>';
 }
-const count=(k:number,one:string)=>k+' × '+one;
-export const kitWords=(k:KitList)=>[count(k.long,'3 m'),...(k.short?[count(k.short,'1 m')]:[]),k.hoists+' hoists'].join(' · ');
