@@ -98,7 +98,7 @@ def arm(p):
     for x in (.0035,-.0045):d=join(d,cone(p,V(x,.004,-.0162),V(x*1.2,-.055,-.0215),.0024,.0022),.0055)
     U=np.stack([V(1,0,0),UP,np.cross(V(1,0,0),UP)],1)
     d2=tube(p,ELBOW,SHOULDER,[(0,.0350,.0350,0,0),(.15,.0375,.0390,0,0),(.4,.0430,.0465,0,0),(.7,.0480,.0510,0,0),(1,.0470,.0480,0,0)],U)
-    d=join(d,d2,.030);back=unit(V(0,-1,0)+unit(np.cross(V(1,0,0),UP))*.2);return join(d,egg(p,ELBOW+V(0,-.028,.018),(.0190,.0170,.0170)),.018)
+    d=join(d,d2,.030);back=-unit(V(0,1,0)+UP);return join(d,egg(p,ELBOW+back*.022,(.0190,.0180,.0180)),.022)
 def held(d,p,P,gap=.0003):
     # only the hand: the far side of the wheel runs back under the forearm, which stays whole
     return d if P.held is None else np.where(p[:,1]>-.004,cut(d,gap-P.held(p),.0012),d)
@@ -142,8 +142,8 @@ def reach_thumb(tip,ip,mcp):
         J[0]=THUMB_ROOT.copy()
         for k in range(3):J[k+1]=J[k]+unit(J[k+1]-J[k])*THUMB_LONG[k]
     return J
-PHI=R(54);RIM=.0145;WHEEL=.1655;ROLL=R(14)
-BAR=V(np.sin(PHI),np.cos(PHI),0);BAR_AT=V(0,.0640,-.0325)
+PHI=R(57);RIM=.0145;WHEEL=.1655;ROLL=R(14)
+BAR=V(np.sin(PHI),np.cos(PHI),0);BAR_AT=V(0,.0920,-.0290)
 KNOB=.0245;KNOB_AT=V(-.002,.0600,-.0470);TIP=R(18);KNOB_UP=V(0,-np.sin(TIP),np.cos(TIP))
 def poses():
     easy=[THUMB_ROOT,THUMB_ROOT+V(.030,.030,-.010),THUMB_ROOT+V(.045,.060,-.016),THUMB_ROOT+V(.052,.085,-.022)];easy=reach_thumb(easy[3],easy[2],easy[1])
@@ -151,7 +151,7 @@ def poses():
     side=unit(V(np.cos(PHI),-np.sin(PHI),0));tip=turn(BAR,-ROLL);mid=BAR_AT+tip@side*WHEEL;up=tip@V(0,0,1);rim=ring(BAR_AT,mid,up,RIM)
     def out(s,a,r):
         o=turn(up,-s/WHEEL)@(BAR_AT-mid);return mid+o+unit(-unit(o)*np.cos(a)+up*np.sin(a))*(RIM+r-.0010)
-    T=reach_thumb(out(.091,R(26),.0108),out(.067,R(16),.0128),V(.046,.047,-.020))
+    T=reach_thumb(out(.076,R(26),.0108),out(.052,R(16),.0128),V(.048,.056,-.020))
     sp=[R(-1),R(0),R(1),R(3)];tw=[R(-8),R(-3),R(3),R(8)];w=close(T,rim,sp,[R(88),R(104),R(62)],.0012,tw)
     wheel=Pose(w,sp,T,V(.35,-.75,.62),rim,tw)
     k=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.0440);k2=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.2)

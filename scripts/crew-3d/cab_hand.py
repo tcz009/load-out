@@ -100,7 +100,7 @@ hem=(P-H.ELBOW)@H.UP/H.UPPER;col*=(1-.45*step(hem,HEM-.05,HEM+.03)*(P[:,1]<-.2))
 # ---- how each point follows the arm: upper arm, forearm, its turning half, hand
 def follow(p):
     w=np.zeros((len(p),4));half=unit(unit(V(0,1,0))-H.UP);u=1-step((p-H.ELBOW)@half,-.034,.034);h=step(p[:,1],-.024,.006);t=step(p[:,1],-.175,-.055);w[:,0]=u;w[:,3]=(1-u)*h;w[:,2]=(1-u)*(1-h)*t;w[:,1]=(1-u)*(1-h)*(1-t);return w
-parts=[];ROUGH=dict(skin=.60,nail=.34,cloth=.94,strap=.70,steel=.26,dial=.30)
+parts=[];ROUGH=dict(skin=.60,nail=.46,cloth=.94,strap=.70,steel=.26,dial=.30)
 def part(kind,A,NA,C,W,F,B=None,NB=None):parts.append(dict(kind=kind,A=A,NA=NA,B=A if B is None else B,NB=NA if NB is None else NB,C=C,W=W,F=F))
 part('skin',*out['wheel'],col,follow(P),F,*out['lever'])
 # ---- nails: a thin curved plate let into the skin, free at the end
@@ -122,7 +122,7 @@ for i in range(5):
         narrow=1-.30*(1-min(v/.28,1))**2-.16*max(0,(v-.8)/.23)**2
         for u in U:
             z=rise[a]+.0005-(w*u*narrow)**2/(r*1.75)-(.0011 if a==0 else 0)-(.0009 if a==nv-1 else 0);end=(1-u*u)*.0016*(v>.8)-(u*u)*.0008*(v<.3)*-1;pts.append(J[3]+M@V(w*u*narrow,y0+long*min(v,1)+end,z))
-            base=V(240,178,150);moon=V(248,206,184);tip=V(250,226,204);q=base+(moon-base)*(.8*np.exp(-((v-.10)/.14)**2-(u/.6)**2));q=q+(tip-q)*(.75*step(v,.80,.9));edge=max(abs(u)**6,(1-v)**10);cols.append(q*(1-.30*edge*V(.6,1,1.1)))
+            base=V(230,160,124);moon=V(238,184,154);tip=V(242,206,176);q=base+(moon-base)*(.8*np.exp(-((v-.10)/.14)**2-(u/.6)**2));q=q+(tip-q)*(.75*step(v,.80,.9));edge=max(abs(u)**6,(1-v)**10);cols.append(q*(1-.30*edge*V(.6,1,1.1)))
     pts=np.array(pts);f=grid(nu,nv);g=[]
     for B in (wheel,lever):BM=B.f[i][2];g.append((pts-J[3])@M@BM.T+B.j[i][3])
     nn=[soft(x,f) for x in g]

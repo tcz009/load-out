@@ -9,6 +9,7 @@ import {DRIVER_ARM} from '../src/plant/driver-arm-data';
 import {ManualForklift} from '../src/plant/manual-forklift';
 import type {ForkInput,ForkPose,Lie} from '../src/plant/forklift-motion';
 const source='public/assets/models/forklifts/counterbalance.glb';
+import {TruckForklift} from '../src/barrier/truck-forklift';
 const neutral:ForkInput={throttle:0,steer:0,lift:0};
 const flat:Lie={y:0,pitch:0,roll:0};
 // Exercise real prototype methods with only the rendering dependencies stubbed.
@@ -74,5 +75,11 @@ describe('F25 existing model game-only hand controls',()=>{
   level.seat(true);level.view('cab',p,look);expect(actor.root.visible).toBe(true);expect(level.operatorVisible).toBe(false);expect(actor.snapshot().bodyVisible).toBe(false);level.setOperatorVisible(true);expect(actor.root.visible).toBe(true);expect(level.operatorVisible).toBe(true);
   const a=level.view('chase',p,look),b=ramp.view('chase',p,look);expect(b.eye.y-a.eye.y).toBeCloseTo(.7,6);expect(b.target.y-a.target.y).toBeCloseTo(.7,6);
   const c=level.view('cab',p,look),d=ramp.view('cab',p,look);expect(d.eye.distanceTo(c.eye)).toBeGreaterThan(.4);expect(d.target.distanceTo(c.target)).toBeGreaterThan(.4);actor.dispose();
+ });
+ it('keeps the wrists nearly straight on the tipped wheel of the lorry\'s own forklift too',async()=>{
+  const b=readFileSync('public/assets/site-service-kit/models/truck-forklift.glb'),gltf=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  const truck=new (TruckForklift as unknown as {new(art:T.Object3D):TruckForklift})(gltf.scene);
+  for(const seated of [true,false])for(const steer of [0,-.9,.9]){truck.driver.setFirstPerson(seated);for(let i=0;i<60;i++)truck.pose({x:0,y:0,z:0,heading:0,fork:.2,reach:0,steer,rolled:0},1/60,0);
+   const s=truck.driver.snapshot();if(process.env.HANDS)console.log('truck',steer,s.wristBends.map(b=>Math.round(T.MathUtils.radToDeg(b))));for(const bend of s.wristBends)expect(T.MathUtils.radToDeg(bend),'truck '+steer).toBeLessThan(35);}
  });
 });

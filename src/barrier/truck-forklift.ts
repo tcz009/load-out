@@ -24,7 +24,7 @@ export class TruckForklift{
   this.mount=mount;this.chains=chains;art.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});this.root.name='truck-forklift';this.root.add(machine);
   const wheel=this.parts.get('SteeringWheel')!,seat=new T.Vector3(.40,-.09,-1.53);
   const grip=(side:-1|1)=>handOnWheel(side,this.steer*.6,COLUMN.rim).at.setY(.005).applyQuaternion(COLUMN.tip).add(wheel.position).sub(seat);
-  this.driver=new F25SeatedOperator({active:null,wheelGrip:grip,rimAlong:side=>handOnWheel(side,this.steer*.6,COLUMN.rim).along.applyQuaternion(COLUMN.tip),wheelUp:()=>COLUMN.up.clone(),leverGrip:()=>grip(-1),leverUp:()=>new T.Vector3(0,1,0),snapshot:()=>({wheel:this.steer,levers:{lift:0,tilt:0,shift:0},active:null,movedTriangles:0})},{shirt:0xdfe33a,sleeve:0x1c2747});
+  this.driver=new F25SeatedOperator({active:null,wheelGrip:grip,rimAlong:side=>handOnWheel(side,this.steer*.6,COLUMN.rim).along.applyQuaternion(COLUMN.tip),wheelUp:()=>COLUMN.up.clone(),rimRoll:.85,leverGrip:()=>grip(-1),leverUp:()=>new T.Vector3(0,1,0),snapshot:()=>({wheel:this.steer,levers:{lift:0,tilt:0,shift:0},active:null,movedTriangles:0})},{shirt:0xdfe33a,sleeve:0x1c2747});
   this.driver.root.position.copy(seat);this.driver.root.visible=false;this.root.add(this.driver.root);
  }
  static async create(){return new TruckForklift(await loadPlantArt(assetUrl('model.vehicle.truck-forklift' as never)));}

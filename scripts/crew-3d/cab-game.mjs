@@ -12,9 +12,8 @@ const tag = [before ? 'before' : 'after', way, night ? 'night' : 'day'].join('-'
 const op = (f, arg) => page.waitForFunction(`(${f})(JSON.parse(document.querySelector('.pit-team').dataset.operator),${JSON.stringify(arg ?? null)})`, null, { timeout: 20000 });
 try {
   await page.goto('http://127.0.0.1:4196/'); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 60000 });
-  await page.locator('[data-action="nav-workshop"]').first().click(); const job = page.locator('#screen-workshop [data-action="open-barrier-shift"]');
-  for (const g of await page.locator('#screen-workshop [data-action="workshop-group"]').all()) { if (await job.isVisible()) break; await g.click(); await page.waitForTimeout(250); }
-  await job.click(); await page.locator('[data-logistics-job="pit-stillage"]').click(); await page.waitForSelector('.pit-team[data-driving="true"][data-rendered="true"]', { timeout: 60000 });
+  await page.locator('[data-action="nav-workshop"]').first().click(); await page.locator('#screen-workshop [data-action="workshop-group"][data-group="site"]').click(); await page.locator('#screen-workshop [data-action="open-barrier-shift"]').click();
+  await page.locator('[data-logistics-job="pit-stillage"]').click(); await page.waitForSelector('.pit-team[data-driving="true"][data-rendered="true"]', { timeout: 60000 });
   await page.locator('.pit-team [data-pt=view]').click(); await op('(o)=>!o.headVisible&&Math.abs(o.wheel)<.05'); await page.waitForTimeout(1200);
   const snap = (n) => page.screenshot({ path: `${out}/${tag}-${n}.jpg`, type: 'jpeg', quality: 90 }); await snap('1-straight');
   await page.keyboard.down('a'); await op('(o)=>Math.abs(o.wheel)>.68'); await page.waitForTimeout(400); await snap('2-left'); await page.keyboard.up('a');
@@ -22,4 +21,4 @@ try {
   for (const [key, n] of [['r', '4-lift'], ['t', '5-tilt'], ['z', '6-shift']]) { await page.keyboard.down(key); await op('(o)=>o.reach>.99'); await page.waitForTimeout(150); await snap(n); await page.keyboard.up(key); await op('(o)=>o.reach<.003'); }
   const pace = await page.evaluate(() => new Promise((ok) => { const t = []; let was = performance.now(); const go = (now) => { t.push(now - was); was = now; t.length < 240 ? requestAnimationFrame(go) : ok(t.slice(5).sort((a, b) => a - b)); }; requestAnimationFrame(go); }));
   console.log(tag, 'frames a second', (1000 / (pace.reduce((a, b) => a + b, 0) / pace.length)).toFixed(1), 'slow one in a hundred', pace[Math.floor(pace.length * 0.99)].toFixed(1), 'ms');
-} finally { await browser.close(); await server.close(); }
+} catch (e) { await page.screenshot({ path: `${out}/${tag}-stuck.jpg`, type: 'jpeg' }); throw e; } finally { await browser.close(); await server.close(); }

@@ -37,7 +37,7 @@ function finish(){
  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*vColor.a;');};m.customProgramCacheKey=()=>'driver-arm';return m;
 }
 /** Something to hold: where, which way the rim runs on past the thumb, and which way is up out of the wheel or knob. */
-export type Rim={at:T.Vector3;along:T.Vector3;up:T.Vector3};export type Knob={at:T.Vector3;up:T.Vector3};
+export type Rim={at:T.Vector3;along:T.Vector3;up:T.Vector3;/** For a wheel that stands tipped: how far the hand may roll round its rim. */roll?:number};export type Knob={at:T.Vector3;up:T.Vector3};
 export class DriverArm{
  readonly mesh:T.SkinnedMesh;readonly shoulder=V();readonly elbow=V();readonly wrist=V();readonly grip=V();
  /** Radians between the forearm and the back of the hand. */bend=0;
@@ -53,10 +53,10 @@ export class DriverArm{
  }
  /** The hand on the rim, rolled round it as far as it may to stay in line with the forearm. */
  private onRim(shoulder:T.Vector3,rim:Rim,out:T.Vector3){
-  const t=rim.along.clone().normalize(),turn=new T.Quaternion(),up=V(),flat=(v:T.Vector3)=>v.addScaledVector(t,-v.dot(t));let roll:number=ROLL.at;
+  const most=rim.roll??ROLL.most,t=rim.along.clone().normalize(),turn=new T.Quaternion(),up=V(),flat=(v:T.Vector3)=>v.addScaledVector(t,-v.dot(t));let roll:number=ROLL.at;
   const set=()=>{up.copy(Z).applyAxisAngle(ALONG,-roll);turn.copy(turnOf(t,rim.up)).multiply(turnOf(ALONG,up).invert());};
   for(let i=0;i<4;i++){set();const wrist=RIM_AT.clone().negate().applyQuaternion(turn).add(rim.at),arm=this.bent(shoulder,wrist,out),fore=flat(wrist.sub(arm.elbow)),hand=flat(Y.clone().applyQuaternion(turn));
-   roll=T.MathUtils.clamp(roll+Math.atan2(V().crossVectors(hand,fore).dot(t),hand.dot(fore)),ROLL.at-ROLL.most,ROLL.at+ROLL.most);}
+   roll=T.MathUtils.clamp(roll+Math.atan2(V().crossVectors(hand,fore).dot(t),hand.dot(fore)),ROLL.at-most,ROLL.at+most);}
   set();return turn;
  }
  /** The palm on top of the knob, pointing the way the forearm comes. */
@@ -67,7 +67,7 @@ export class DriverArm{
  }
  /** `reach` runs from the rim, 0, to the knob, 1. The elbow hangs towards `out`. */
  pose(shoulder:T.Vector3,rim:Rim,out:T.Vector3,knob:Knob|null=null,reach=0){
-  const m=this.side,s=flip(shoulder,m),o=flip(out,m),turn=this.onRim(s,{at:flip(rim.at,m),along:flip(rim.along,m),up:flip(rim.up,m)},o),at=flip(rim.at,m),hold=RIM_AT.clone();
+  const m=this.side,s=flip(shoulder,m),o=flip(out,m),turn=this.onRim(s,{at:flip(rim.at,m),along:flip(rim.along,m),up:flip(rim.up,m),roll:rim.roll},o),at=flip(rim.at,m),hold=RIM_AT.clone();
   if(knob&&reach>0){const k={at:flip(knob.at,m),up:flip(knob.up,m)};turn.slerp(this.onKnob(s,k,o),reach);at.lerp(k.at,reach);hold.lerp(KNOB_AT,reach);at.y+=Math.sin(Math.PI*reach)*LIFT;}
   this.mesh.morphTargetInfluences![0]=knob?reach:0;
   const wrist=hold.negate().applyQuaternion(turn).add(at),arm=this.bent(s,wrist,o),up=arm.elbow.clone().sub(arm.shoulder),on=wrist.clone().sub(arm.elbow),across=V().crossVectors(up,on);

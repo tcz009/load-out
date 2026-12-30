@@ -15,7 +15,7 @@ export class F25SeatedOperator{
  private reach=0;private selected:GameLever|null=null;private leverHand=V();private leverUp=V(0,1,0);private headYaw=0;private headPitch=0;private aside=0;private asideTo=0;
  private readonly pelvis=V(0,1.15,-.15);
  /** `look` dresses them as another crew, bare headed; without it nothing changes. */
- constructor(private controls:Pick<F25CabControls,'active'|'wheelGrip'|'rimAlong'|'wheelUp'|'leverGrip'|'leverUp'|'snapshot'>,look?:{shirt:number;sleeve:number}){
+ constructor(private controls:Pick<F25CabControls,'active'|'wheelGrip'|'rimAlong'|'wheelUp'|'leverGrip'|'leverUp'|'snapshot'>&{rimRoll?:number},look?:{shirt:number;sleeve:number}){
   this.root.name='F25_seated_game_operator';this.torso.name='F25_operator_torso';this.torso.position.copy(this.pelvis);this.root.add(this.torso,this.legs);this.legs.name='F25_operator_legs';
   const skin=0xc68e65,shirt=look?.shirt??0xe4d03b,sleeve=look?.sleeve??0x34414b,pants=0x283949;
   for(const [name,col] of [['torso',shirt],['hips',pants],['bands',0xd5d8d0],['vestDetail',0x394951],['radio',0x232932]] as [ActorGeometryName,number][]){const m=this.mesh(name,col,this.torso);m.position.y=-.845;}
@@ -32,7 +32,7 @@ export class F25SeatedOperator{
   * knob, fingers over the front of it. `reach` runs from one to the other. */
  private poseArm(arm:DriverArm,reach:number){
   const m=arm.side,shoulder=V(m*.191,1.30-.845,0).applyQuaternion(this.torso.quaternion).add(this.torso.position);
-  arm.pose(shoulder,{at:this.controls.wheelGrip(m),along:this.controls.rimAlong(m),up:this.controls.wheelUp()},V(m,-.25-.1*reach,-.05*(1-reach)),{at:this.leverHand,up:this.leverUp},reach);
+  arm.pose(shoulder,{at:this.controls.wheelGrip(m),along:this.controls.rimAlong(m),up:this.controls.wheelUp(),roll:this.controls.rimRoll},V(m,-.25-.1*reach+(m>0?.12*this.reach:0),-.05*(1-reach)),{at:this.leverHand,up:this.leverUp},reach);
  }
  /** Over to one side to see past a load: 1 left, -1 right. Both hands stay on the wheel, so it is as far as the arms let them go. */
  leanTo(to:number){this.asideTo=T.MathUtils.clamp(to,-1,1);}
@@ -45,7 +45,7 @@ export class F25SeatedOperator{
   // A separate head pivot looks along the route.
   // From the seat the eyes stay where they are, so only the arm goes out: leaning
   // the body as well would push the sleeve up in front of the hand.
-  const out=this.reach;this.torso.rotation.set(SAT_BACK+.18*out,.25*out,.055*this.reach+.05*out-LEAN_OVER*over);this.headYaw=T.MathUtils.lerp(this.headYaw,(p.speed<-.12?-.66:0)-.32*p.steer-.16*this.reach,a);this.headPitch=T.MathUtils.lerp(this.headPitch,.16+.06*this.reach,a);this.head.rotation.set(this.headPitch,this.headYaw+.12*over,LEAN_OVER*.55*over,'YXZ');
+  const out=this.reach;this.torso.rotation.set(SAT_BACK+.18*out,.28*out,.055*this.reach+.05*out-LEAN_OVER*over);this.headYaw=T.MathUtils.lerp(this.headYaw,(p.speed<-.12?-.66:0)-.32*p.steer-.16*this.reach,a);this.headPitch=T.MathUtils.lerp(this.headPitch,.16+.06*this.reach,a);this.head.rotation.set(this.headPitch,this.headYaw+.12*over,LEAN_OVER*.55*over,'YXZ');
   if(this.selected){this.leverHand.lerp(this.controls.leverGrip(this.selected),a);this.leverUp.lerp(this.controls.leverUp(this.selected),a).normalize();}
   for(const arm of this.arms)this.poseArm(arm,arm.side===1||!this.selected?0:this.reach);
  }

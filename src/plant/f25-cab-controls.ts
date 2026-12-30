@@ -9,7 +9,7 @@ const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
 const kinds=['wheel',...order] as const;
 type Part=typeof kinds[number];
 /** Middle of the rim, where the hands close. */const RIM=.1655;
-/** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=.88,WITH_WHEEL=.38;
+/** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=.88,WITH_WHEEL=.25;
 /** Where a hand is on a flat wheel of that size turned by `turn`, from its middle, and which way the rim runs on past the thumb. */
 export function handOnWheel(side:-1|1,turn:number,radius:number){const a=TEN_TO_TWO-side*turn*WITH_WHEEL;return {at:new T.Vector3(side*Math.cos(a)*radius,0,Math.sin(a)*radius),along:new T.Vector3(-side*Math.sin(a),0,Math.cos(a))};}
 const wheelCentre=new T.Vector3(0,1.45,.27);

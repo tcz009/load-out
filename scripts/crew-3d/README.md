@@ -93,3 +93,12 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 
 ## The guard dog
 `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
+
+## The driver's hands in a forklift cab
+
+The driver has a model of their own, made from sums and not from a crew model: `cab_hand_shape.py` holds the bones, the shape and the two grips (rim and knob), `cab_hand.py` turns it into `src/plant/driver-arm-data.ts`.
+
+1. `blender -b --factory-startup -P cab_hand.py -- OUT.ts OUT.npz` writes the arm to OUT.ts; copy it over `driver-arm-data.ts` in `src/plant`.
+2. `npx vitest run tests/f25-operator-controls.test.ts` checks that no finger is in the rim or a knob, the wrists, the reach and the size. `HANDS=FILE` in front writes every number down.
+3. `node cab-view.mjs OUTDIR [night] [noshadow] [seat close front right left truck move]` draws straight, both locks and each lever.
+4. `node cab-game.mjs OUTDIR upright|sideways [night] [before=COMMIT]` does the same in the real Pit Team job on a phone, and prints the frame rate.
