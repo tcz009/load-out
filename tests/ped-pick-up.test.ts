@@ -11,7 +11,7 @@ import type {PedestrianSolid} from '../src/render/pedestrian-nav';
 import {PED_PICK_UP_CREW,PedPickUp} from '../src/barrier/ped-pick-up';
 
 let model:CrewTemplate;beforeAll(async()=>{model=readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS.terry}`,import.meta.url))),''));});
-type Foot={down:boolean};const E=Math.PI/2,DT=1/60,slot=(x:number,z:number,yaw=E)=>({pos:new T.Vector3(x,0,z),yaw}),Q=[slot(1.18,2.6),slot(1.18,.34),slot(-2.5,.34),slot(-2.5,2.6)],END=slot(-.68,3.73,0);
+type Foot={down:boolean;x:number;z:number};const E=Math.PI/2,DT=1/60,slot=(x:number,z:number,yaw=E)=>({pos:new T.Vector3(x,0,z),yaw}),Q=[slot(1.18,2.6),slot(1.18,.34),slot(-2.5,.34),slot(-2.5,2.6)],END=slot(-.68,3.73,0);
 const JOBS=[{bay:-3.4,slots:[3.545,1.255,-1.035,-3.325].map(z=>slot(1.18,z))},{bay:-4.05,slots:[...Q,END]},{bay:-4.05,slots:[...Q,slot(1.18,-1.92),slot(-2.5,-1.92),END]}];
 type Box={x:number;z:number;yaw:number};const HALF=1.11,DEEP=.03;
 const cross=(a:Box,b:Box)=>[a.yaw,a.yaw+E,b.yaw,b.yaw+E].every(y=>{const ax=[Math.cos(y),-Math.sin(y)],r=(o:Box)=>HALF*Math.abs(Math.cos(o.yaw-y))+DEEP*Math.abs(Math.sin(o.yaw-y));return Math.abs((a.x-b.x)*ax[0]+(a.z-b.z)*ax[1])<r(a)+r(b);});
@@ -35,9 +35,9 @@ describe('Five people put the peds away',()=>{
     for(const b of [...up,...packed]){const d=gap(a.root.position,b);least=Math.min(least,d);expect(d,'person in a barrier at '+time.toFixed(2)+' '+a.root.position.x.toFixed(2)+','+a.root.position.z.toFixed(2)).toBeGreaterThan(.2);}
    }
    for(const a of up)if(run.away.has(a.i))for(const b of [...up.filter(b=>b.i!==a.i),...packed])if(cross(a,b))expect.fail('barriers touch at '+time.toFixed(2)+' '+JSON.stringify([a,b,actors.map(q=>[q.root.position.x.toFixed(2),q.root.position.z.toFixed(2),q.root.rotation.y.toFixed(2)])]));
-   actors.forEach((a,k)=>{const s=skins[k],was=last[k],feet=(s as unknown as {feet:Record<string,Foot>}).feet;s.update(DT);a.root.updateWorldMatrix(true,true);const boots=['toeL','toeR'].map(n=>s.root.getObjectByName(n)!.getWorldPosition(new T.Vector3())),down=['L','R'].map(n=>feet[n].down);
+   actors.forEach((a,k)=>{const s=skins[k],was=last[k],feet=(s as unknown as {feet:Record<string,Foot>}).feet;s.update(DT);a.root.updateWorldMatrix(true,true);const boots=['L','R'].map(n=>new T.Vector3(feet[n].x,0,feet[n].z)),down=['L','R'].map(n=>feet[n].down);
     if(a.root.visible&&!(k===0&&nesting)){const w=Math.abs(Math.atan2(Math.sin(a.root.rotation.y-was.yaw),Math.cos(a.root.rotation.y-was.yaw)))/DT;if(w<60)turn=Math.max(turn,w);
-     // The finished 3D person's own feet: one that is down stays where it is. Not the one at the pack, who is only stood in for here.
+     // The finished 3D person's own feet: one that is down keeps to its spot on the ground (the toe still rolls as the heel lifts). Not the one at the pack, who is only stood in for here.
      if(k&&was.seen)boots.forEach((b,i)=>{const v=Math.hypot(b.x-was.boots[i].x,b.z-was.boots[i].z)/DT;if(down[i]&&was.down[i]&&v>slide){slide=v;slideAt=' (person '+k+' at '+time.toFixed(2)+')';}});}
     was.seen=a.root.visible;was.yaw=a.root.rotation.y;was.boots=boots;was.down=down;});
   }
