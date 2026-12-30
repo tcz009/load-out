@@ -17,7 +17,7 @@ for(const [part,jobs] of JOBS.entries())test('every old way into a job still ope
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  for(const job of jobs)await test.step(job,async()=>{
   await boot(page);await openWorkshopJob(page,job);
-  await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||(document.querySelector<HTMLElement>('#screen-game')?.offsetParent))),{message:job+' opens',timeout:50000}).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||!document.querySelector('#menu-layer')?.getClientRects().length)),{message:job+' opens',timeout:50000}).toBe(true);
   expect(errors,job).toEqual([]);
  });
 });
