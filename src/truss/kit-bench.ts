@@ -170,6 +170,11 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
 
   'truss-spigot-pin': blueprintKitAsset('images/truss-spigot-pin.png'),
   'truss-hammer': blueprintKitAsset('images/truss-hammer.png'),
+  'rig-pickle-control': blueprintKitAsset('images/rig-pickle-control.png'),
+  'rig-rope-pulley': blueprintKitAsset('images/rig-rope-pulley.png'),
+  'rig-kit-bag': blueprintKitAsset('images/rig-kit-bag.png'),
+  'rig-tag-line': blueprintKitAsset('images/rig-tag-line.png'),
+  'rig-beam-padding': blueprintKitAsset('images/rig-beam-padding.png'),
   'rig-truss-hardware-case': blueprintKitAsset('images/rig-truss-hardware-case.png'),
   'rig-truss-hardware-case-open': blueprintKitAsset('images/rig-truss-hardware-case-open.png'),
 
@@ -350,6 +355,11 @@ export const KIT_MODEL_URLS = {
   'truss-spigot-pin': blueprintKitAsset('models/truss-spigot-pin.glb'),
   'safety-clip': blueprintKitAsset('models/safety-clip.glb'),
   'truss-hammer': blueprintKitAsset('models/truss-hammer.glb'),
+  'rig-pickle-control': blueprintKitAsset('models/rig-pickle-control.glb'),
+  'rig-rope-pulley': blueprintKitAsset('models/rig-rope-pulley.glb'),
+  'rig-kit-bag': blueprintKitAsset('models/rig-kit-bag.glb'),
+  'rig-tag-line': blueprintKitAsset('models/rig-tag-line.glb'),
+  'rig-beam-padding': blueprintKitAsset('models/rig-beam-padding.glb'),
   'rig-truss-hardware-case': blueprintKitAsset('models/rig-truss-hardware-case.glb'),
   'rig-truss-hardware-case-open': blueprintKitAsset('models/rig-truss-hardware-case-open.glb'),
 
@@ -505,6 +515,11 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'truss-spigot-pin': 'truss-spigot-pin',
   'safety-clip': 'safety-clip',
   'truss-hammer': 'truss-hammer',
+  'rig-pickle-control': 'rig-pickle-control',
+  'rig-rope-pulley': 'rig-rope-pulley',
+  'rig-kit-bag': 'rig-kit-bag',
+  'rig-tag-line': 'rig-tag-line',
+  'rig-beam-padding': 'rig-beam-padding',
 
   'led-stack-base-bar': 'led-stack-base-bar',
   'led-stack-foot': 'led-stack-foot',

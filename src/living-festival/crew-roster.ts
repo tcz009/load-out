@@ -8,6 +8,8 @@ export const SHOW_CONTROL_CORE:readonly NamedCrew[]=[
  {id:'person-2',name:'Sam',role:'Safety officer'},
  {id:'person-3',name:'Lee',role:'Security lead'}
 ];
+/** The medic: runs the welfare desk whenever the festival is managed. The same slot belongs to a cleaner when it is not, so match the role too. */
+export const WELFARE_NIA:NamedCrew={id:'person-5',name:'Nia',role:'Welfare lead'};
 export const SECURITY_LEE=SHOW_CONTROL_CORE[3];
 // Sam is already the named safety officer. Use a distinct site worker instead
 // of changing that established role, or making two people look like Sam.

@@ -18,7 +18,7 @@ def paint(S, C, lin, line, raw, col, at, nor, rough, ao, inside, front, plain=No
     for q in S['warm']:
         for s in ((1, -1) if q['at'][0] else (1,)): over(blob(q['at'][0] * s, q['at'][1], q['r'], q.get('flat', 1)), q['to'], q['much'])
     over(have * ss(*S.get('earFrom', (.108, .125)), np.abs(X)) * ss(-.075, -.03, Y) * (Z > .6), S['ear'][0], S['ear'][1])
-    for s in (1, -1): x, z, r = S['nostril']; over(blob(x * s, z, r, 1.5), [52, 22, 16], .75)
+    for s in (1, -1): x, z, r = S['nostril']; over(blob(x * s, z, r, S.get('nostrilFlat', 1.5)), S.get('nostrilTo', [52, 22, 16]), S.get('nostrilMuch', .75))
     rng = np.random.default_rng(S.get('seed', 5))
     for f in S['freckles']:
         for _ in range(f['n']):

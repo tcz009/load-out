@@ -8,9 +8,10 @@ import {pedestrianClear,pedestrianRoute} from '../../src/render/pedestrian-nav';
  * It looks at what the job has saved and what the screen says, decides what to
  * do next, and then its thumbs do it. It is given no short cuts. */
 export type Hands='touch'|'keys';
-type Order={do:'drive';path:Pt[];reverse:boolean;speed:number;brake?:boolean}|{do:'fork';top:number}|{do:'lift';until:'forks'|'down'}|{do:'walk';path:Pt[];face:number;/** what the button says once it is near enough */until:string;/** the gap itself: not lined up in a few seconds, just walk at it and drop the mat, as anybody would */gap?:Pt}|{do:'press';verb:string}|{do:'join'}|{do:'wait';ms:number};
-const install=(hands:Hands)=>{
- const root=document.querySelector<HTMLElement>('.mat-run')!,d=root.dataset,w=window as unknown as {__mat:(o:Order,ms:number)=>Promise<string>};
+export type Order={do:'drive';path:Pt[];reverse:boolean;speed:number;brake?:boolean}|{do:'fork';top:number}|{do:'lift';until:'forks'|'down'}|{do:'walk';/** the thing in hand is what has to get there, not the walker */of?:'load';path:Pt[];face:number;/** what the button says once it is near enough */until:string;/** the gap itself: not lined up in a few seconds, just walk at it and drop the mat, as anybody would */gap?:Pt}|{do:'press';verb:string}|{do:'join'}|{do:'wait';ms:number};
+/** Thumbs and fingers for any job on the shared driving layout. */
+export const install=([hands,job]:readonly [Hands,string])=>{
+ const root=document.querySelector<HTMLElement>(job)!,d=root.dataset,w=window as unknown as {__mat:(o:Order,ms:number)=>Promise<string>};
  const nums=(s?:string)=>(s??'').split(',').map(Number),wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),keys=new Set<string>();
  const key=(k:string,on:boolean)=>{if(keys.has(k)===on)return;if(on)keys.add(k);else keys.delete(k);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,code:k===' '?'Space':'Key'+k.toUpperCase(),bubbles:true}));};
  const pe=(t:EventTarget,type:string,id:number,x:number,y:number)=>t.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===1,button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));
@@ -21,21 +22,24 @@ const install=(hands:Hands)=>{
  let lifting=false;const lever=(v:number)=>{if(hands==='keys'){frame=(frame+1)%4;const on=Math.abs(v)>.04&&frame<Math.abs(v)*4.4;key('r',v>0&&on);key('f',v<0&&on);return;}const el=root.querySelector<HTMLElement>('.pt-lift')!,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=(n:number)=>r.top+r.height/2-n*r.height*.25;if(Math.abs(v)<.04){if(lifting){lifting=false;pe(window,'pointerup',5,x,y(0));}return;}if(!lifting){lifting=true;pe(el.children[v>0?0:1],'pointerdown',5,x,y(v));}pe(window,'pointermove',5,x,y(Math.sign(v)*(.12+.88*Math.min(1,Math.abs(v)))));};
  let held=false;const button=(on:boolean)=>{if(on===held)return;held=on;if(hands==='keys'){key(' ',on);return;}const b=root.querySelector<HTMLElement>('.co-act')!,r=b.getBoundingClientRect();pe(b,on?'pointerdown':'pointerup',2,r.left+r.width/2,r.top+r.height/2);};
  w.__mat=(o,ms)=>new Promise(done=>{
-  const t0=performance.now();let i=0,since=0,still=0;const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
-  const loop=(now:number)=>{
+  const t0=performance.now();let i=0,since=0,still=0,hold=-9e9,gave=t0;const knocks=d.bumps;const seen:number[][]=[];const end=(s:string)=>{stick(0,0);lever(0);button(false);done(s);};
+  const loop=(now:number)=>{try{turn(now);}catch(e){end('error '+(e as Error).message);}},turn=(now:number)=>{
    if(!root.isConnected||d.phase!=='work')return end('over');if(now-t0>ms)return end('late');const [x,z,h,fork,v]=nums(d.fork),verb=root.querySelector<HTMLElement>('.co-act')!.hidden?'':root.querySelector('.co-act b')!.textContent!;
    if(o.do==='wait'){if(now-t0>o.ms)return end('ok');}
    else if(o.do==='drive'){
     // Look a little way down the line and steer for it, forwards or back.
     const p=o.path,a={x:x+Math.sin(h)*.78,z:z+Math.cos(h)*.78},off=(k:number)=>Math.hypot(p[k].x-a.x,p[k].z-a.z);while(i<p.length-1&&off(i+1)<=off(i))i++;let left=off(i);for(let k=i;k<p.length-1;k++)left+=Math.hypot(p[k+1].x-p[k].x,p[k+1].z-p[k].z);
     const e=p[p.length-1],b=p[p.length-2]??a,l=Math.hypot(e.x-b.x,e.z-b.z)||1,past=((a.x-e.x)*(e.x-b.x)+(a.z-e.z)*(e.z-b.z))/l;if(i>=p.length-2&&past>-.04){stick(0,0);if(Math.abs(v)<.05)return end('ok');requestAnimationFrame(loop);return;}
+    // Somebody crossing the way they are going: stop, and let them by.
+    if(d.machines&&now-gave<9000){const s=Math.sin(h),c=Math.cos(h),dir=o.reverse?-1:1,near=d.machines.split(' ').some((t,k)=>{const [mx,mz,mh]=nums(t.split('@')[1]),was=seen[k],fast=was?Math.hypot(mx-was[0],mz-was[1])/Math.max(.001,(now-was[2])/1000):0;seen[k]=[mx,mz,now];if(fast<.25)return false;const go=Math.sign((mx-(was?.[0]??mx))*Math.sin(mh)+(mz-(was?.[1]??mz))*Math.cos(mh))||1;return [0,.7,1.4].some(t=>{const px=mx+Math.sin(mh)*go*fast*t-a.x,pz=mz+Math.cos(mh)*go*fast*t-a.z,on=(px*s+pz*c)*dir,off=Math.abs(px*c-pz*s);return on>0&&on<4.6&&off<2.3;});});if(near){hold=now;}
+     if(now-hold<450){stick(0,0);since=0;requestAnimationFrame(loop);return;}gave=now;}else if(d.machines&&now-gave>12000)gave=now;
     const want=1.1;let g=p[p.length-1],run=off(i);for(let k=i;k<p.length;k++){if(k>i)run+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z);if(run>=want){g=p[k];break;}}if(off(p.length-1)<want){const more=want-off(p.length-1);g={x:e.x+(e.x-b.x)/l*more,z:e.z+(e.z-b.z)/l*more};}
     const s=Math.sin(h),c=Math.cos(h),dx=g.x-a.x,dz=g.z-a.z,side=dx*c-dz*s,dist=dx*dx+dz*dz,steer=clamp(-Math.atan(2*side/Math.max(.2,dist)*1.56)/.62,-1,1),top=o.reverse?1.5:o.speed,go=clamp(Math.min(top,.35+left*.9)-Math.abs(v),-1,1),throttle=clamp(.35+go,0,1);
-    stick(steer,(o.reverse?-1:1)*(left<.03?0:Math.max(.12,throttle)));
-    if(Math.abs(v)<.02){since+=1;if(since>400)return end('stuck');}else since=0;
+    stick(steer*(Number(d.sense)||1),(o.reverse?-1:1)*(left<.03?0:Math.max(.12,throttle)));
+    if(d.machines&&d.bumps!==knocks)return end('touched');if(Math.abs(v)<.02){since+=1;if(since>400)return end('stuck');}else since=0;
    }else if(o.do==='fork'){const e=o.top-fork;if(Math.abs(e)<.015){lever(0);return end('ok');}lever(clamp(e*6,-1,1)||0);}
    else if(o.do==='lift'){const on=d.loads!.includes('forks:');if(on===(o.until==='forks'))return end('ok');lever(o.until==='forks'?.6:-.8);}
-   else if(o.do==='walk'){if((verb+' '+(root.querySelector('.co-act small')?.textContent??'')).includes(o.until))return end('ok');const [mx,mz,mh]=nums(d.me),y=Number(d.yaw),bold=o.gap&&now-t0>5000&&i===o.path.length-1;if(bold&&verb==='DROP IT')return end('ok');const p=bold?[...o.path.slice(0,-1),o.gap!]:o.path;while(i<p.length-1&&Math.hypot(p[i].x-mx,p[i].z-mz)<.14)i++;let dx=p[i].x-mx,dz=p[i].z-mz,n=Math.hypot(dx,dz),k=clamp(n*1.8+.12,0,1);const last=i===p.length-1;if(last&&n<.09){const t=wrap(o.face-mh);if(Math.abs(t)<.1){stick(0,0);if(++still>4)return end('ok');requestAnimationFrame(loop);return;}dx=Math.sin(o.face);dz=Math.cos(o.face);n=1;k=.36;}
+   else if(o.do==='walk'){if((verb+' '+(root.querySelector('.co-act small')?.textContent??'')).includes(o.until)&&!o.of)return end('ok');const [mx,mz,mh]=nums(o.of?d.load:d.me),y=Number(d.yaw),bold=o.gap&&now-t0>5000&&i===o.path.length-1;if(bold&&verb==='DROP IT')return end('ok');const p=bold?[...o.path.slice(0,-1),o.gap!]:o.path;while(i<p.length-1&&Math.hypot(p[i].x-mx,p[i].z-mz)<.14)i++;let dx=p[i].x-mx,dz=p[i].z-mz,n=Math.hypot(dx,dz),k=clamp(n*1.8+.12,0,1);const last=i===p.length-1;if(last&&n<.09){const t=wrap(o.face-mh);if(o.of||Math.abs(t)<.1){stick(0,0);if(++still>4)return end('ok');requestAnimationFrame(loop);return;}dx=Math.sin(o.face);dz=Math.cos(o.face);n=1;k=.36;}
     if(o.face!==99&&i===p.length-1&&n<.3&&k>.3)k=.3;const f=(dx*Math.sin(y)+dz*Math.cos(y))/n,r=(-dx*Math.cos(y)+dz*Math.sin(y))/n;stick(r*k,f*k);}
    else if(o.do==='press'){if(verb===o.verb&&!since){button(true);since=now;}else if(since&&now-since>90)return end('ok');}
    else if(o.do==='join'){if(d.mode==='kick'){if(verb==='KICK'&&now-since>420){button(!held);since=held?now-340:now;}}else if(d.mode==='join'){if(verb==='HOLD'){if(!held&&now-since>260){button(true);since=now;}else if(held&&Number(d.turn)>.88){button(false);since=now;}}}else return end('ok');}
@@ -43,7 +47,7 @@ const install=(hands:Hands)=>{
   requestAnimationFrame(loop);});
 };
 export async function playMats(page:Page,o:{hands:Hands;most:number;shot?:(name:string)=>Promise<void>}){
- const s=page.locator('.mat-run'),begin=Date.now(),said=new Set<string>(),shot=async(n:string)=>{if(!said.has(n)){said.add(n);await o.shot?.(n);}};await page.evaluate(install,o.hands);
+ const s=page.locator('.mat-run'),begin=Date.now(),said=new Set<string>(),shot=async(n:string)=>{if(!said.has(n)){said.add(n);await o.shot?.(n);}};await page.evaluate(install,[o.hands,'.mat-run'] as const);
  const tell=!!process.env.MATS_LOG;
  const run=async(order:Order,ms=120000)=>{const t=Date.now(),r=await page.evaluate(([a,b])=>(window as unknown as {__mat:(o:Order,ms:number)=>Promise<string>}).__mat(a,b),[order,ms] as const);if(tell){const d=await s.evaluate(e=>({...(e as HTMLElement).dataset}));console.log(d.time,order.do+('verb' in order?' '+order.verb:'top' in order?' '+order.top.toFixed(2):'path' in order?' '+order.path.length+('reverse' in order&&order.reverse?' back':'')+' to '+order.path[order.path.length-1].x.toFixed(2)+','+order.path[order.path.length-1].z.toFixed(2):''),r,((Date.now()-t)/1000).toFixed(1)+'s','fork '+d.fork,'me '+d.me,'laid '+d.laid,'bumps '+d.bumps,d.task,d.ready);}return r;};
  /** The job as it stands, from its own save and what it says on screen. */

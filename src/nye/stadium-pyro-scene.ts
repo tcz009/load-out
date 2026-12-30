@@ -8,7 +8,8 @@ import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {Copies,Squad} from './crew-instancing';
 import {HANDLES,MAT_SIZE,NumberPlates,box,flameJets,flamePattern,headset,kitArt,matArt,vanRamp} from './riverside-art';
-import {RiversideMoves,Turnstile,aroundBlocks} from './riverside-moves';
+import {MatchMoves} from './match-moves';
+import {Turnstile,aroundBlocks} from './riverside-moves';
 import {CARRY,PUSH,RUN,clear,drive,fit,guide,inSpray,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from './hand-drive';
 import {Match} from './stadium-match';
 import {NOZZLE,fiveMats,flameCase,unrolled} from './stadium-match-night';
@@ -26,6 +27,8 @@ const OFF_X=28.9;
 const OUT_Z=-27.3;
 /** Past the front rank: over to the van nearer them, back from the bay further off, so nobody meets head-on. */
 const OVER_Z=-31.75,BACK_Z=-32.65;
+/** Out of the back of the bay side by side, not all through one spot. */
+const outBy=(n:number):Point=>[BAY.exit[0]-1.8+n*2%5*.9,BAY.exit[1]-1.5];
 type Mat={root:T.Object3D;roll:T.Object3D;flat:T.Object3D};
 /** What is in the player's hands right now. */
 export type Hands={kind:'push'|'carry'|'spray'|'rounds';label:string;actor:Actor;body:Body;gait:Gait;size:number;route:Point[];goal?:Goal;fit?:Fit;own?:T.Object3D;clock:number;hiss:boolean};
@@ -37,10 +40,9 @@ type Shot={pts:T.Vector3[];dir:T.Vector3;fill:number}|{eye:T.Vector3;at:T.Vector
 export class StadiumPyroScene{
  readonly world=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(42,1,.2,320);
  private readonly verbs=new CrewVerbs(()=>[],()=>{});private readonly crew:Actor[];private readonly operator:Actor;private readonly squad:Squad;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
- private readonly loaded=new Set<Actor>();private readonly busy=new Map<Actor,Script>();private readonly moves:RiversideMoves;private readonly gate=new Turnstile();private readonly crossing=new Turnstile();private readonly round=new Turnstile();
+ private readonly loaded=new Set<Actor>();private readonly busy=new Map<Actor,Script>();private readonly moves:MatchMoves;private readonly gate=new Turnstile();private readonly crossing=new Turnstile();private readonly round=new Turnstile();
  private readonly queue:{task:Task;turn:number;hands:boolean}[]=[];private readonly working=new Set<string>();
- /** How far each of the crew is leaning off their line to let somebody past, and where they were. */
- private readonly aside:{x:number;z:number;px:number;pz:number;room:number}[]=[];
+ private readonly flames:T.Object3D[]=[];/** A rolled mat across the arms. */private readonly matHands=new Set<Actor>();
  private readonly kit=new Map<string,T.Object3D>();private readonly mats=new Map<string,Mat>();private readonly units:Copies;private readonly plates:NumberPlates;
  private readonly ground:ReturnType<typeof buildGround>;private readonly match=new Match();private readonly puffs=new Puffs();private readonly jets;private readonly embers;private readonly burning=new Float32Array(FLAMES);
  private readonly rig:VehicleRig;private readonly ramp:T.Object3D;private readonly home:T.Vector3;
@@ -66,8 +68,8 @@ export class StadiumPyroScene{
   for(let i=0;i<8;i++){const c=makeMojoCrew('effects',2);this.people.push(c);for(const a of c.actors)a.root.children[0].add(headset());}
   const all=this.people.flatMap(c=>c.actors);((all[YOU-1].root.children[0].children[5] as T.Mesh).material as T.MeshStandardMaterial).color.setHex(0xe2452f);
   this.crew=all.slice(0,FLAMES);this.operator=all[FLAMES];this.squad=new Squad(all);this.world.add(this.squad.group);
-  this.moves=new RiversideMoves(this.verbs,this.crew,this.loaded,{ground:groundAt,around:c=>aroundBlocks(c,BLOCKS)});
-  this.plates=new NumberPlates(TASKS.flame.map(t=>t.label));const units:T.Object3D[]=[];
+  this.moves=new MatchMoves(this.verbs,this.crew,this.loaded,{ground:groundAt,around:c=>aroundBlocks(c,BLOCKS)},{units:()=>this.flames,wide:a=>this.matHands.has(a),walls:SOLID.slice(0,6)});
+  this.plates=new NumberPlates(TASKS.flame.map(t=>t.label));const units=this.flames;
   for(const t of TASKS.flame){const root=new T.Group(),back=this.plates.plate(t.label,.17),nose=this.plates.plate(t.label,.2);back.rotation.y=PI;back.position.set(-.02,.71,-.2);nose.position.set(0,.36,.195);root.add(back,nose);this.world.add(root);this.kit.set(t.id,root);units.push(root);}
   this.units=new Copies(flame,units);this.world.add(this.units.group);
   for(const t of TASKS.mat){const m=matArt();fiveMats(m.flat,MAT_LONG);this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
@@ -148,8 +150,8 @@ export class StadiumPyroScene{
   const {x,z}=a.root.position;const front=z<-30.5;
   // Straight in when the ramp is free, on the near side of anyone still queueing.
   if(x<26&&this.gate.open(turn)){yield* this.moves.walk(a,[...(front?[[x,OVER_Z]]:[[x,-28.9],[26.3,-28.9]]) as Point[],[front?25.9:26.3,OVER_Z],[25.9,-33.8]],null,2.9);return;}
-  if(x<26){yield* wait(this.gate.ahead(turn)*.8);yield* this.moves.walk(a,[...(front?[[x,OVER_Z],[26.8,OVER_Z]]:[[x,-28.9],[27.4,-28.9]]) as Point[],[28.5,-31.4]],null,2.8);}
-  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.moves.walk(a,[[VAN.x+1.5,-35.35+n*.95]],PI);while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
+  if(x<26){yield* wait(this.gate.ahead(turn)*.8);yield* this.moves.walk(a,[...(front?[[x,OVER_Z],[26.8,OVER_Z]]:[[x,-28.9],[27.4,-28.9]]) as Point[],[29.2,-31.4]],null,2.8);}
+  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.moves.walk(a,[[VAN.x+2.2,-35.35+n*.95]],PI);while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
  }
  private *toWait(a:Actor,n:number,from:'bay'|'pitch'):Script{const [x,z]=waitAt(n),wall:Point=[AISLE.down,BACK_Z];yield* this.moves.walk(a,z<-30.5?[wall,[x,BACK_Z],[x,z]]:[...(from==='bay'?[wall]:[]),[17,-28.9],[x,-28.9],[x,z]],PI,2.5);}
  private *hold(a:Actor,kit:T.Object3D):Script{this.loaded.add(a);yield* this.moves.takeHold(a,kit,HOLD);}
@@ -173,7 +175,7 @@ export class StadiumPyroScene{
  private *ontoVan(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const g=this.gate,kit=this.kit.get(t.id)!,at=restAt(t,'van'),near=()=>g.crowded(turn,kit.position);
   if(hands){const [hx,hz]=this.moves.behind(kit,HOLD);if(Math.hypot(a.root.position.x-hx,a.root.position.z-hz)>.2)yield* this.moves.walk(a,[...this.outOfBay(a),[hx,-31.9],[hx,hz]],PI,2.9);}
-  yield* this.hold(a,kit);while(near()){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LOAD_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
+  yield* this.hold(a,kit);/* nobody backs out across one still on its way past */while(near()||!hands&&!g.mayJoin(turn,kit.position.x,VAN.x)){yield;this.moves.still(a,kit,HOLD);}g.set(turn,kit);yield* this.moves.roll(a,kit,HOLD,[[kit.position.x,LOAD_Z]],1.7,true,false,near);yield* this.moves.swing(a,kit,HOLD,PI/2);
   if(!hands&&kit.position.x<25.4)yield* this.moves.roll(a,kit,HOLD,[[25.5,LOAD_Z]],2.6,false,true,near);// Next up stands square to the ramp, just off the foot of it, while the one in front walks out past.
   if(!hands){while(g.ahead(turn)>1){yield;this.moves.still(a,kit,HOLD);}if(!g.open(turn)){while(near()){yield;this.moves.still(a,kit,HOLD);}yield* this.moves.roll(a,kit,HOLD,[[at.x-.1,LOAD_Z],[at.x,LOAD_Z-1]],2.6,false,true,near);yield* this.moves.swing(a,kit,HOLD,PI);}}
   yield* g.wait(turn,()=>this.moves.still(a,kit,HOLD));if(!hands&&at.x>VAN.x+.3)yield* wait(.25);
@@ -283,13 +285,13 @@ export class StadiumPyroScene{
  /** Rolled mats go across the arms, an extinguisher by its handle in front. */
  private lift=(t:Task)=>t.kit==='mat'?.98:.62;
  private *carryTo(t:Task,a:Actor,corners:readonly Point[],face:number,to:T.Vector3,yaw:number,speed=2.1):Script{
-  const kit=this.kit.get(t.id)!,h=this.lift(t);yield* this.moves.walk(a,corners,face,speed,()=>this.moves.carryStep(a,kit,h));yield* this.moves.turn(a,face,()=>this.moves.carryStep(a,kit,h));yield* this.moves.setDown(a,kit,to,yaw);this.loaded.delete(a);
+  const kit=this.kit.get(t.id)!,h=this.lift(t);yield* this.moves.walk(a,corners,face,speed,()=>this.moves.carryStep(a,kit,h));yield* this.moves.turn(a,face,()=>this.moves.carryStep(a,kit,h));yield* this.moves.setDown(a,kit,to,yaw);this.loaded.delete(a);this.matHands.delete(a);
  }
  private *bringOut(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const kit=this.kit.get(t.id)!,p=kit.position,g=this.gate,at=restAt(t,'mark'),mat=t.kit==='mat';yield* this.lineUp(a,turn);yield* this.moves.walk(a,[[VAN.x,FOOT[1]],[VAN.x,VAN.tail],[p.x*.75+VAN.x*.25,p.z+.5]],PI);
-  this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));
+  this.loaded.add(a);if(t.kit==='mat')this.matHands.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));
   const h=this.lift(t),carry=()=>this.moves.carryStep(a,kit,h);yield* this.moves.walk(a,[[VAN.x,VAN.tail],[VAN.x,-34.6]],null,2.2,carry);g.set(turn,null);g.done();
-  if(mat){const x=at.x-MAT_LONG/2;yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[[27,-33],[27,LANE_Z],[x-.42,LANE_Z],[x-.42,LINE_Z]],PI/2),PI/2,V(x,MAT_SIZE.roll,LINE_Z),PI/2);yield* this.unroll(a,t,0,1);}
+  if(mat){const x=at.x-MAT_LONG/2;yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[[27,-33],[27,LANE_Z],[x-.55,LANE_Z],[x-.55,LINE_Z]],PI/2),PI/2,V(x,MAT_SIZE.roll,LINE_Z),PI/2);yield* this.unroll(a,t,0,1);}
   else yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[[27,-33],[27,LANE_Z],[at.x,LANE_Z],[at.x,at.z+.42]],PI),PI,V(at.x,0,at.z),0);
   this.finish(t);yield* this.moves.walk(a,[[a.root.position.x,mat?WALK_Z:LANE_Z],[13.8,mat?WALK_Z:LANE_Z],[17,-28.4]],null,2.5);yield* this.toWait(a,this.crew.indexOf(a)+1,'pitch');
  }
@@ -297,12 +299,15 @@ export class StadiumPyroScene{
  private stacking:Actor|null=null;
  /** Somebody else is still standing there. */
  private taken(a:Actor,x:number,z:number){return this.crew.some(o=>o!==a&&o.root.visible&&Math.hypot(o.root.position.x-x,o.root.position.z-z)<1.7);}
- private *unroll(a:Actor,t:Task,from:number,to:number):Script{const m=this.mats.get(t.id)!,l=MAT_LONG,x0=flameX((t.n-1)*5+3)-l/2,dir=to>from?1:-1;this.loaded.add(a);a.root.rotation.y=dir*PI/2;
-  yield* tween(2.4,u=>{const k=Math.max(.002,lerp(from,to,u));this.layMat(m,t,k);const x=x0+k*l;a.root.position.set(x-dir*.55,0,LINE_Z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,LINE_Z-.2),V(x-dir*.1,y,LINE_Z+.2)]));},false);yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));this.loaded.delete(a);}
+ private *unroll(a:Actor,t:Task,from:number,to:number):Script{const m=this.mats.get(t.id)!,l=MAT_LONG,x0=flameX((t.n-1)*5+3)-l/2,dir=to>from?1:-1;this.loaded.add(a);a.root.rotation.y=dir*PI/2;let far=0;
+  // On their knees at a walk, waiting for anybody still at the end of it.
+  while(far<l){const dt=yield,on=Math.min(l,far+1.5*dt*Math.min(1,.3+far*1.5,.3+(l-far)*1.5)),k0=lerp(from,to,on/l);if(this.moves.free(a,x0+k0*l-dir*.55,LINE_Z))far=on;const u=far/l,k=Math.max(.002,lerp(from,to,u));this.layMat(m,t,k);const x=x0+k*l;a.root.position.set(x-dir*.55,0,LINE_Z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,LINE_Z-.2),V(x-dir*.1,y,LINE_Z+.2)]));}yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));this.loaded.delete(a);}
+ /** The next mat along is nearly rolled up, or lies there in a roll, right where this end is. */
+ private rolledUpBy(n:number){const t=TASKS.mat.find(m=>m.n===n),m=t&&this.mats.get(t.id);return !!m&&this.working.has(t.id)&&m.root.position.z>LINE_Z-1&&m.roll.position.x<MAT_LONG*.6;}
  private *bringBack(t:Task,a:Actor,hands:boolean):Script{
   const kit=this.kit.get(t.id)!,at=restAt(t,'yard'),home=this.post(this.crew.indexOf(a)+1),out=this.outOfBay(a);if(a===this.me)yield* this.moves.walk(a,out,null,2.8);const x=a.root.position.x;
-  if(t.kit==='mat'){const x0=flameX((t.n-1)*5+3)-MAT_LONG/2;if(t.n===2)yield* wait(3.2);yield* this.moves.walk(a,[[x,OUT_Z],[x0+MAT_LONG+.5,OUT_Z],[x0+MAT_LONG+.5,LINE_Z]],-PI/2,2.8);yield* this.unroll(a,t,1,0);const m=this.mats.get(t.id)!;this.layMat(m,t,0,{x:x0,y:0,z:LINE_Z,yaw:0});kit.rotation.y=PI/2;yield* this.moves.walk(a,[[x0+.42,LINE_Z]],-PI/2,1.2);
-   this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));if(!hands){yield* this.moves.walk(a,[[x0,LANE_Z],[28.9,LANE_Z],[29.1,-29.9]],null,2.4,carry);while(this.stacking||this.taken(a,at.x,at.z+.4)){yield;carry();}this.stacking=a;}
+  if(t.kit==='mat'){const x0=flameX((t.n-1)*5+3)-MAT_LONG/2;yield* this.moves.walk(a,[[x,OUT_Z],[x0+MAT_LONG+.55,OUT_Z]],null,2.8);while(this.rolledUpBy(t.n+1)){yield;this.verbs.step(a);}yield* this.moves.walk(a,[[x0+MAT_LONG+.55,LINE_Z]],-PI/2,2.8);yield* this.unroll(a,t,1,0);const m=this.mats.get(t.id)!;this.layMat(m,t,0,{x:x0,y:0,z:LINE_Z,yaw:0});kit.rotation.y=PI/2;yield* this.moves.walk(a,[[x0+.42,LINE_Z]],-PI/2,1.2);
+   this.loaded.add(a);if(t.kit==='mat')this.matHands.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));const carry=()=>this.moves.carryStep(a,kit,this.lift(t));if(!hands){yield* this.moves.walk(a,[[x0,LANE_Z],[28.9,LANE_Z],[29.1,-29.9]],null,2.4,carry);while(this.stacking||this.taken(a,at.x,at.z+.4)){yield;carry();}this.stacking=a;}
    yield* this.carryTo(t,a,yield* this.haul(hands,t,a,[...(hands?[[x0,LANE_Z],[28.9,LANE_Z]]:[]) as Point[],[29.3,-30.7],[at.x,-31.6],[at.x,at.z+.42]],PI),PI,V(at.x,MAT_SIZE.roll,at.z),0,2.4);}
   else{yield* this.moves.walk(a,[[x,-31.9],[kit.position.x,WALK_Z],[kit.position.x,kit.position.z+.42]],PI,2.6);this.loaded.add(a);yield* this.moves.pickUp(a,kit,this.lift(t));yield* this.carryTo(t,a,[[kit.position.x,LANE_Z],[28.8,LANE_Z],[29.4,-32],[at.x+.42,at.z]],-PI/2,V(at.x,0,at.z),at.yaw,2.4);}
   this.finish(t);if(this.stacking===a){yield* this.moves.walk(a,[[29.2,-32.8]],null,2.4);this.stacking=null;}yield* this.moves.walk(a,[...(t.kit==='mat'?[[28.6,-32.8],[28,-32.7]]:[[29.5,-32.6],[28,-32.4]]) as Point[],[26.6,-31.7],...(a===this.me?[[AISLE.down,-31.8],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85]]:[[home.at[0],-31.8]]) as Point[],home.at],home.face,2.4);
@@ -312,11 +317,11 @@ export class StadiumPyroScene{
  private *stow(t:Task,a:Actor,turn:number,hands:boolean):Script{
   const kit=this.kit.get(t.id)!,p=kit.position,at=restAt(t,'van'),mat=t.kit==='mat',g=this.gate,h=this.lift(t),me=a===this.me,home=this.post(this.crew.indexOf(a)+1),last=t.kit==='extinguisher'&&t.n===1,IN=VAN.x+.45,OUT=VAN.x-.5;
   if(me)yield* this.moves.walk(a,this.outOfBay(a),null,2.9);while(g.ahead(turn)>2){yield;this.verbs.step(a);}
-  yield* this.moves.walk(a,[[a.root.position.x,-31],[29.5,-31]],null,3);while(g.ahead(turn)>1){yield;this.verbs.step(a);}
-  yield* this.moves.walk(a,mat?[[p.x,p.z+.42]]:[[29.5,p.z],[p.x+.42,p.z]],mat?PI:-PI/2,3);this.loaded.add(a);yield* this.moves.pickUp(a,kit,h);const carry=()=>this.moves.carryStep(a,kit,h);
+  /* the one after next hangs back, so nobody is overtaken at the pile */yield* this.moves.walk(a,g.ahead(turn)>1?[[a.root.position.x,-31],[25.4,-31],[26.3,-30]]:[[a.root.position.x,-31],[29.5,-31]],null,3);while(g.ahead(turn)>1){yield;this.verbs.step(a);}
+  yield* this.moves.walk(a,mat?[[p.x,p.z+.42]]:[[29.5,p.z],[p.x+.42,p.z]],mat?PI:-PI/2,3);this.loaded.add(a);if(mat)this.matHands.add(a);yield* this.moves.pickUp(a,kit,h);const carry=()=>this.moves.carryStep(a,kit,h);
   // Yours starts a few steps clear of the stand, square to the ramp, so the view behind you is open.
   if(hands){yield* this.moves.walk(a,[[29.3,-32],[28.2,-30.6]],null,2.6,carry);yield* this.moves.turn(a,PI,carry);}
-  if(!g.open(turn)){if(!hands)yield* this.moves.walk(a,t.id==='mat-1'&&this.state.hands?[[30.7,-31.9]]:[[29.4,-32.4],[28.7,-32.9]],null,2.6,carry);while(!g.open(turn)){yield;carry();}}
+  /* up to the ramp only once the one in front has left it */if(!hands)while(!g.open(turn)&&this.crew.some(o=>o!==a&&this.loaded.has(o)&&o.root.position.x>27.7)){yield;carry();}if(!g.open(turn)){if(!hands)yield* this.moves.walk(a,t.id==='mat-1'&&this.state.hands?[[30.7,-31.9]]:[[29.4,-32.4],[28.7,-32.9]],null,2.6,carry);while(!g.open(turn)){yield;carry();}}
   const way=yield* this.haul(hands,t,a,hands?[[27.8,-33],[IN,FOOT[1]]]:[...(a.root.position.x>29?[[29.4,-32.4]]:[]) as Point[],[28.4,-32.9],[IN+.1,-33.9],[IN,FOOT[1]]],PI);
   if(last&&way.length)yield* this.moves.walk(a,way,PI,2.6,carry);
   // From here the units may line up behind: everybody is out of their lane.
@@ -343,7 +348,7 @@ export class StadiumPyroScene{
  // ---- everybody at once --------------------------------------------------
  private send(n:number,delay:number,path:readonly Point[],face:number|null,speed=2.3,then?:(a:Actor)=>void){const a=this.crew[n-1],moves=this.moves,verbs=this.verbs,before=this.busy.get(a);this.busy.set(a,(function*():Script{if(before)yield* seeOut(before);let t=delay;while(t>0){t-=yield;verbs.step(a);}yield* moves.walk(a,path,face,speed);then?.(a);})());}
  /** Out through the back of the bay, front rank first. */
- crewOut(){const line=Array.from({length:FLAMES},(_,i)=>i+1).sort((a,b)=>waitAt(a)[1]-waitAt(b)[1]||waitAt(a)[0]-waitAt(b)[0]);line.forEach((n,i)=>{const [x,z]=waitAt(n);this.send(n,i*.5+(i>7?1.2:0),[...(z<-30.5?[[x,-32.1]]:[[x,-28.9],[17,-28.9]]) as Point[],[AISLE.down,-32.3],[AISLE.down,-42.4],BAY.exit],null,2.4,a=>this.gone(a));});}
+ crewOut(){const line=Array.from({length:FLAMES},(_,i)=>i+1).sort((a,b)=>waitAt(a)[1]-waitAt(b)[1]||waitAt(a)[0]-waitAt(b)[0]);line.forEach((n,i)=>{const [x,z]=waitAt(n);this.send(n,i*.5+(i>7?1.2:0),[...(z<-30.5?[[x,-32.1]]:[[x,-28.9],[17,-28.9]]) as Point[],[AISLE.down,-32.3],[AISLE.down,-42.4],outBy(n)],null,2.4,a=>this.gone(a));});}
  private gone(a:Actor){a.root.visible=false;a.root.position.set(0,0,-90-this.crew.indexOf(a)*2);}
  /** Back in, front row first, each to their own unit. */
  crewIn(){
@@ -358,7 +363,7 @@ export class StadiumPyroScene{
  /** Doors shut, van away, and the crew walk out behind it. `sneak` leaves one behind. */
  async sendVan(sneak:boolean){
   const kit=KIT_TASKS.map(t=>this.kit.get(t.id)!),z=kit.map(k=>k.position.z);
-  [...TASKS.flame].reverse().forEach((t,i)=>{const x=gatherAt(i)[0];if(sneak&&t.n===YOU)return;this.send(t.n,1.4+(i<8?i*.42:3.6+(i-8)*.42),[[x-(i<8?0:.5),-31.5],[AISLE.down+.6,-34],[AISLE.down+.6,-42.4],BAY.exit],null,2.4,a=>this.gone(a));});
+  [...TASKS.flame].reverse().forEach((t,i)=>{const x=gatherAt(i)[0];if(sneak&&t.n===YOU)return;this.send(t.n,1.4+(i<8?i*.42:3.6+(i-8)*.42),[[x-(i<8?0:.5),-31.5],[AISLE.down+.6,-34],[AISLE.down+.6,-42.4],outBy(t.n)],null,2.4,a=>this.gone(a));});
   if(sneak)this.takeSeat(false);
   const run=function*(this:StadiumPyroScene):Script{
    yield* tween(.9,u=>{this.setRamp(u);this.rig.setDoorOpenness(1-u);});this.ramp.visible=false;this.rig.setDoorOpenness(0,true);yield* wait(.5);for(const k of kit)k.visible=false;this.rig.setDriving(true);
@@ -372,7 +377,7 @@ export class StadiumPyroScene{
  takeSeat(now:boolean){
   const a=this.crew[YOU-1],y=.416;this.seated=now;a.root.visible=true;this.busy.delete(a);if(now){a.root.position.set(SEAT.x,y,SEAT.z);a.root.rotation.y=.35;return;}
   const from=a.root.visible&&a.root.position.z>-50?null:[AISLE.down+.6,-41] as Point,verbs=this.verbs,moves=this.moves,here=()=>{this.seated=true;};if(from)verbs.place(a,from[0],from[1],0);
-  this.busy.set(a,(function*():Script{yield* wait(1.2);yield* moves.walk(a,[[AISLE.down+.6,-31.4],[SEAT.x,-31.6]],PI,1.5);const p=a.root.position,z=p.z;yield* tween(.8,u=>{p.set(SEAT.x,y*clamp(u*1.6,0,1),lerp(z,SEAT.z,u));verbs.step(a);});yield* tween(.6,u=>{a.root.rotation.y=spin(PI,.35,u);verbs.step(a);});here();})());
+  this.busy.set(a,(function*():Script{yield* wait(1.2);yield* moves.walk(a,[[AISLE.down+.6,-31.4],[SEAT.x,-31.6]],PI,1.5);const p=a.root.position,z=p.z;yield* tween(1.6,u=>{p.set(SEAT.x,y*clamp(u*1.6,0,1),lerp(z,SEAT.z,u));verbs.step(a);});yield* tween(.6,u=>{a.root.rotation.y=spin(PI,.35,u);verbs.step(a);});here();})());
  }
  // ---- picture ------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.look=0;}
@@ -439,26 +444,9 @@ export class StadiumPyroScene{
  private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
  /** Everybody's work, one step on. */
  private advance(dt:number){
-  this.verbs.tick(dt);this.dispatch();for(const [a,g] of [...this.busy])if(g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);
+  this.verbs.tick(dt);this.moves.watch(dt);this.dispatch();for(const [a,g] of [...this.busy])if(g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);
   for(const a of this.crew)if(a.root.visible&&!this.busy.has(a)){if(this.seated&&a===this.crew[YOU-1]){const p=Math.max(0,1-this.match.since/6),y=1.75+.07*Math.sin(this.time*9);this.verbs.step(a,0,Math.min(1,p*3),1.4,[V(-.32,y,.06),V(.32,y,.06)]);}else this.verbs.step(a);}
   this.match.update(dt);if(this.leaving&&this.leaving.script.next(dt).done){const d=this.leaving.done;this.leaving=undefined;d();}
- }
- /** Nobody walks through anybody: empty hands step to their left round whoever
-  * is in the way, and back on to their line. Laden hands keep straight on. */
- private passing(dt:number){
-  const crew=this.crew,far=.66,stood=(p:T.Vector3)=>p.y>.02||p.z<-33.3&&p.x<25.4;
-  const going=crew.map((a,i)=>{const p=a.root.position,o=this.aside[i]??={x:0,z:0,px:p.x,pz:p.z,room:0},pace=Math.hypot(p.x-o.px,p.z-o.pz)/Math.max(dt,.001);o.px=p.x;o.pz=p.z;return pace>.4&&pace<9&&this.busy.has(a)&&!this.loaded.has(a)&&a!==this.you?.actor&&!stood(p);});
-  crew.forEach((a,i)=>{
-   const o=this.aside[i],p=a.root.position,yaw=a.root.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw);let want=0;
-   if(going[i])crew.forEach((b,j)=>{if(i===j||!b.root.visible)return;const x=b.root.position.x-p.x,z=b.root.position.z-p.z,along=x*fx+z*fz,left=x*fz-z*fx,same=Math.cos(b.root.rotation.y-yaw)>.5&&going[j];
-    if(Math.abs(left)>far||along>(same?.5:1.7)||along<-.7)return;const near=1-T.MathUtils.smoothstep(Math.abs(along),same?.3:.75,same?.5:1.7),off=(Math.abs(left)<.12&&same?i<j?far:-far:left>.12?left-far:left+far)*(going[j]?.62:1)*near;if(Math.abs(off)>Math.abs(want))want=off;});
-   o.room=lerp(o.room,want,Math.min(1,dt*9));if(Math.abs(o.room)<.002)o.room=0;const k=Math.min(1,dt*12);o.x=lerp(o.x,fz*o.room,k);o.z=lerp(o.z,-fx*o.room,k);
-  });
-  // However they came to it, shoulders never touch.
-  const free=crew.map(a=>a.root.visible&&!this.loaded.has(a)&&a!==this.you?.actor&&!stood(a.root.position)),gap=.5;
-  for(let pass=0;pass<2;pass++)crew.forEach((a,i)=>{if(!a.root.visible)return;for(let j=i+1;j<crew.length;j++){const b=crew[j];if(!b.root.visible||!free[i]&&!free[j])continue;
-   const p=this.aside[i],q=this.aside[j];let x=b.root.position.x+q.x-a.root.position.x-p.x,z=b.root.position.z+q.z-a.root.position.z-p.z;const d=Math.hypot(x,z);if(d>=gap)continue;if(d<.01){x=1;z=0;}else{x/=d;z/=d;}
-   const push=gap-d,mine=free[i]?free[j]?.5:1:0;p.x-=x*push*mine;p.z-=z*push*mine;q.x+=x*push*(1-mine);q.z+=z*push*(1-mine);}});
  }
  private draw(dt:number){
   const s=this.state,i=stageAt(s.stage),after=(id:string)=>i<0||i>=stageAt(id),show=s.stage==='walk-out',ease=(k:number)=>Math.min(1,dt*k),party=Math.max(0,1-(this.time-this.cheer)/5),out=after('stand-by');
@@ -471,7 +459,7 @@ export class StadiumPyroScene{
   let heat=0;this.jets.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.embers.set(this.time*.8,k=>this.burning[k]*(.75+.25*Math.sin(this.time*7+k)));
   this.glow.position.set(0,5,LINE_Z+2);this.glow.intensity=heat/15*620*(this.reduced?1:.85+.15*Math.sin(this.time*31));if(heat>4&&Math.floor(this.time*7)!==Math.floor((this.time-dt)*7)){const n=1+Math.floor(this.time*37)%FLAMES;this.puffs.puff(V(flameX(n),8.4,LINE_Z-.3),V(.5,1.2,-.3),4.2,3.4);}
   while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
-  this.puffs.update(dt);this.passing(dt);for(const [i,o] of this.aside.entries()){const p=this.crew[i].root.position;p.x+=o.x;p.z+=o.z;}this.squad.update();for(const [i,o] of this.aside.entries()){const p=this.crew[i].root.position;p.x-=o.x;p.z-=o.z;}this.units.update();this.rig.update(dt);this.pointTheWay();this.view(dt);this.renderer.render(this.world,this.camera);
+  this.puffs.update(dt);this.squad.update();this.units.update();this.rig.update(dt);this.pointTheWay();this.view(dt);this.renderer.render(this.world,this.camera);
   Object.assign(this.host.dataset,{rendered:'true',calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles),seated:String(this.seated)});this.onFrame?.();
  }
  destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.rig.dispose();this.match.destroy();for(const c of this.people)c.dispose();this.plates.dispose();this.world.environment?.dispose();

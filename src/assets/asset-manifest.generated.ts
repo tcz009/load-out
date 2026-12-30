@@ -17434,6 +17434,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/colin-87b1de39.glb"
     },
     {
+      "id": "model.crew.medic",
+      "displayName": "The medic",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "A remodel of a copy of Maya's raw model, with no new outside work: clothes, hair and face reshaped after the medic's drawing, and collar, belt, pouch and gloves made, by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "medic",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.64 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (collar, belt, pouch, gloves, patches, loose hair).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24766 triangles, 3 draw calls, 1162464 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/medic-a4786704.glb"
+    },
+    {
       "id": "model.crew.jake",
       "displayName": "Jake, the young lad",
       "category": "equipment",
@@ -17642,6 +17684,398 @@ export const ASSET_MANIFEST: AssetManifest = {
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/cleaning-kit/models/refuse-bags.glb"
+    },
+    {
+      "id": "model.equipment.rig-pickle-control",
+      "displayName": "Pickle motor control",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 196608,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "truss-hoists"
+      ],
+      "purpose": "A small hand control on its own lead: green for up, red for down. The rigger runs a chain motor from where they stand. In the rigger’s right hand at the hoist control in Truss and Hoists, and on the kit shelf.",
+      "replacement": "Preserve real size, the pivot and the part names. Rebuild with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-pickle-control"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.",
+      "model": {
+        "physicalDimensions": "0.359 × 0.047 × 0.254 m with its lead coiled; the control itself is about 0.17 m long.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. The two buttons slide in and out along the local Z of pickle.",
+        "bones": "None.",
+        "nodes": "pickle, button-up, button-down, lead",
+        "materials": "Plain colours, no textures.",
+        "collision": "Not supplied.",
+        "attachments": "Plugged into the hoist control: src/hoists/pickle.ts.",
+        "loadingPoints": "None.",
+        "connectionPoints": "Plugged into the hoist control: src/hoists/pickle.ts.",
+        "budget": "6200 triangles, 4 parts, 142764 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/rig-pickle-control.glb"
+    },
+    {
+      "id": "equipment.thumb.rig-pickle-control",
+      "displayName": "Pickle motor control",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-pickle-control.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-pickle-control"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.rig-rope-pulley",
+      "displayName": "Rope and pulley",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P2",
+      "maxBytes": 196608,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "A coil of rope and a single pulley with a hook, for hauling a strap or a light up to whoever is working above. Kit shelf. No job uses it yet.",
+      "replacement": "Preserve real size, the pivot and the part names. Rebuild with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-rope-pulley"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.",
+      "model": {
+        "physicalDimensions": "0.372 × 0.052 × 0.651 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. The wheel turns about its own axle.",
+        "bones": "None.",
+        "nodes": "pulley, wheel, rope",
+        "materials": "Plain colours, no textures.",
+        "collision": "Not supplied.",
+        "attachments": "None yet.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None yet.",
+        "budget": "5152 triangles, 3 parts, 119956 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/rig-rope-pulley.glb"
+    },
+    {
+      "id": "equipment.thumb.rig-rope-pulley",
+      "displayName": "Rope and pulley",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-rope-pulley.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-rope-pulley"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.rig-kit-bag",
+      "displayName": "Rope and kit bag",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P2",
+      "maxBytes": 196608,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "An open canvas bag with a stiff base and carry straps. Rope, straps and shackles go up in the basket in it. Kit shelf. No job uses it yet.",
+      "replacement": "Preserve real size, the pivot and the part names. Rebuild with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-kit-bag"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.",
+      "model": {
+        "physicalDimensions": "0.374 × 0.503 × 0.426 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. None: the rope can be hidden for an empty bag.",
+        "bones": "None.",
+        "nodes": "bag, rope",
+        "materials": "Plain colours, no textures.",
+        "collision": "Not supplied.",
+        "attachments": "None yet.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None yet.",
+        "budget": "6944 triangles, 2 parts, 178072 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/rig-kit-bag.glb"
+    },
+    {
+      "id": "equipment.thumb.rig-kit-bag",
+      "displayName": "Rope and kit bag",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-kit-bag.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-kit-bag"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.rig-tag-line",
+      "displayName": "Tag line",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P2",
+      "maxBytes": 196608,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "A light rope with a snap hook. Clipped to a load, it lets somebody on the floor keep it from swinging. Kit shelf. No job uses it yet.",
+      "replacement": "Preserve real size, the pivot and the part names. Rebuild with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-tag-line"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.",
+      "model": {
+        "physicalDimensions": "0.451 × 0.073 × 0.217 m coiled.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. The gate of the hook swings about its pin.",
+        "bones": "None.",
+        "nodes": "line, hook, gate",
+        "materials": "Plain colours, no textures.",
+        "collision": "Not supplied.",
+        "attachments": "None yet.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None yet.",
+        "budget": "5436 triangles, 3 parts, 123284 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/rig-tag-line.glb"
+    },
+    {
+      "id": "equipment.thumb.rig-tag-line",
+      "displayName": "Tag line",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-tag-line.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-tag-line"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.rig-beam-padding",
+      "displayName": "Beam-edge padding",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 196608,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "truss-hoists"
+      ],
+      "purpose": "A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.",
+      "replacement": "Preserve real size, the pivot and the part names. Rebuild with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-beam-padding"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.",
+      "model": {
+        "physicalDimensions": "0.217 × 0.219 × 0.220 m, round a beam 0.2 m deep.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Middle of the beam.",
+        "origin": "Middle of the beam.",
+        "animations": "No clips. None.",
+        "bones": "None.",
+        "nodes": "pad, ties",
+        "materials": "Plain colours, no textures.",
+        "collision": "Not supplied.",
+        "attachments": "padGeometry in src/hoists/truss-rig-art.ts puts it round the beam.",
+        "loadingPoints": "None.",
+        "connectionPoints": "padGeometry in src/hoists/truss-rig-art.ts puts it round the beam.",
+        "budget": "4588 triangles, 2 parts, 109760 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/rig-beam-padding.glb"
+    },
+    {
+      "id": "equipment.thumb.rig-beam-padding",
+      "displayName": "Beam-edge padding",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-beam-padding.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-rigging-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.",
+      "tags": [
+        "rigging-kit",
+        "rig-beam-padding"
+      ],
+      "notes": "Rendered from matching game model."
     }
   ]
 };

@@ -41,17 +41,22 @@ class Player{
 /** Pushes the trolley by the same rules as "Crew does it", but thinks ahead: it
  * works out where the trolley will be when the stick is felt, and holds what
  * suits the whole stretch until the next look. */
-class Pusher{
- private job:TrussJob;private brain=new TrussAssist();private held={...STILL};private was:{clock:number;heading:number}|null=null;
+export class Pusher{
+ private job:TrussJob;private brain=new TrussAssist();private held={...STILL};/** seconds it has been pushing without letting go */private pushed=0;private was:{clock:number;heading:number}|null=null;
  constructor(id:1|2|3,step:number){this.job=new TrussJob({...beginShift({...freshSave(),stars:[3,3,3]},id),phase:'work',step});}
  next(s:Seen,span:number,delay:number){
   const [x,z,heading,speed]=nums(s.data.push),push=this.job.push!,past=this.was?clamp(s.clock-this.was.clock,.001,1):.02,turned=this.was?Math.atan2(Math.sin(heading-this.was.heading),Math.cos(heading-this.was.heading)):0;this.was={clock:s.clock,heading};
   push.pose={...push.pose,x,z,heading,speed,turn:clamp(turned/past,-1,1)};
   const crew=s.data.crew?s.data.crew.split('|').map(nums):[];this.job.walkers.filter(w=>w.during==='lay').forEach((w,i)=>{const c=crew[i],was=(w.who as {z:number}).z;if(c){const v=Math.sign(c[1]-was);(w as {who:unknown}).who={x:c[0],z:c[1],walking:!!c[2],wait:c[2]?0:1,ahead:(d:number)=>({x:c[0],z:c[1]+(c[2]?(v||1)*d:0)}),solid:()=>({id:'person',x:c[0],z:c[1],hx:.28,hz:.28})};}});
-  this.brain.next(past,this.job);const ghost=Object.assign(Object.create(TrussAssist.prototype) as TrussAssist,this.brain),g=ghost as unknown as {moves:object[]};g.moves=g.moves.map(m=>({...m}));
+  // A push takes a moment to be felt, longest of all when the finger has only just gone down. Not moving yet is not being stuck.
+  this.pushed=this.held.throttle?this.pushed+past:0;const mind=this.brain as unknown as {way:object|null;stuck:number};if(this.pushed<1.5+span+delay)mind.stuck=0;
+  // The crew stop dead to work out another way in. So does this: it lets go, and thinks it through in one look once the
+  // trolley is still. The look ahead below shares that plan, and must never push on a plan that has not been taken up yet.
+  this.brain.next(past,this.job);for(let n=0;n<700&&mind.way&&Math.abs(speed)<=.01;n++)this.brain.next(0,this.job);if(mind.way)return this.held={...STILL};
+  const ghost=Object.assign(Object.create(TrussAssist.prototype) as TrussAssist,this.brain),g=ghost as unknown as {moves:object[]};g.moves=g.moves.map(m=>({...m}));
   const real=push.pose,tick=1/40;push.pose={...real};for(let t=0;t<delay;t+=tick)push.step(tick,this.held,[]);let n=0,steer=0,throttle=0;for(let t=0;t<Math.max(span,tick);t+=tick){const i=ghost.next(tick,this.job);push.step(tick,i,[]);n++;steer+=i.steer;throttle+=i.throttle;}push.pose=real;
   // Seldom looking up, nobody runs with it: so many metres a look at most.
-  const most=Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
+  const most=g.moves.length?1:Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
  }
 }
 /** Drives the lift by the same rules as "Crew does it", a little ahead of the

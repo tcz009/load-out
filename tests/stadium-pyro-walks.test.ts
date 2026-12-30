@@ -1,0 +1,57 @@
+import * as T from 'three';
+import {beforeAll,expect,it,vi} from 'vitest';
+import {COMPLETE,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
+import {SOLID,VAN} from '../src/nye/stadium-pyro-plan';
+/** The whole of Stadium Pyro by the crew through the real scene: who comes how
+ * near to whom, how fast anybody goes and what they go through, measured where
+ * people are drawn. Only drawing, models and the page are stand-ins. */
+vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};capabilities={getMaxAnisotropy:()=>1};domElement=new FakeEl();setPixelRatio(){}setSize(){}render(){}compile(){}dispose(){}forceContextLoss(){}}};});
+vi.mock('../src/plant/native-plant',async load=>({...await load<object>(),loadPlantArt:async()=>new T.Group()}));
+vi.mock('../src/site-service/event-yard-wear',async load=>({...await load<object>(),yardSky:()=>null}));
+vi.mock('../src/nye/riverside-art',async load=>({...await load<object>(),kitArt:async()=>new T.Group()}));
+vi.mock('../src/nye/stadium-pyro-set',async load=>{const deep=():unknown=>new Proxy(()=>{},{get:(_,k)=>k==='then'?undefined:deep(),apply:()=>undefined});return {...await load<object>(),buildGround:()=>deep()};});
+class FakeEl{dataset:Record<string,string>={};style={};width=0;height=0;clientWidth=844;clientHeight=390;setAttribute(){}prepend(){}append(){}remove(){}addEventListener(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){},width:1}),set:()=>true});}}
+beforeAll(()=>{Object.assign(globalThis,{window:{addEventListener(){}},document:{createElement:()=>new FakeEl(),hidden:false},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
+type Person={root:T.Object3D};
+type Inside={crew:Person[];aside?:{x:number;z:number}[];kit:Map<string,T.Object3D>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,hands?:boolean):void;sync(s:StadiumPyroState):void;advance(dt:number):void;passing?(dt:number):void;claimed:string[];idle:boolean;lineClear:boolean;time:number;leaving?:unknown;fire(c:number):void;letCrew():void;you:unknown;sendVan(s:boolean):Promise<void>;crewOut():void;crewIn():void;standBack():void;radioCheck():void};
+/** One small step, and the longest any stage may take before it counts as jammed. */
+const DT=.025,LONGEST=400;
+type Stage={seconds:number;near:number;nearAt:string;fast:number;fastAt:string;kit:number;kitAt:string;solid:number;solidAt:string;units:number;unitsAt:string;mat:number;matAt:string;up:number;upAt:string};
+/** Whole job; one move at a time; or hands on, each of the player's own pieces given back to the crew at once. */
+type How='whole'|'next'|'hands';
+async function shift(how:How,only?:string){
+ const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene');let s:StadiumPyroState={...initialStadiumPyro(how==='whole'?0:57),hands:how==='hands'};
+ const scene=await StadiumPyroScene.create(new FakeEl() as never,s,id=>{s=finishTask(s,id,false);scene.sync(s);}) as unknown as Inside;
+ const seen:Record<string,Stage>={},was=new Map<number,T.Vector3>();let rest=0,watch=0;const tall:number[]=[];
+ const step=()=>{
+  const name=s.stage;scene.time+=DT;scene.advance(DT);scene.passing?.(DT);const o=seen[name]??={seconds:0,near:9,nearAt:'',fast:0,fastAt:'',kit:9,kitAt:'',solid:0,solidAt:'',units:9,unitsAt:'',mat:9,matAt:'',up:0,upAt:''};o.seconds+=DT;if(o.seconds>LONGEST*(how==='next'?3:1))throw Error('Jammed in '+s.stage+' with '+s.done.length+' done: '+scene.crew.map((a,i)=>(i+1)+(scene.busy.has(a)?'*':'')+(scene.loaded.has(a)?'!':'')+a.root.position.x.toFixed(1)+','+a.root.position.z.toFixed(1)).join(' '));
+  const high=scene.crew.map(a=>a.root.position.y),at=scene.crew.map((a,i)=>a.root.visible?new T.Vector3(a.root.position.x+(scene.aside?.[i]?.x??0),0,a.root.position.z+(scene.aside?.[i]?.z??0)):null),say=(p:T.Vector3)=>p.x.toFixed(1)+','+p.z.toFixed(1)+' t'+o.seconds.toFixed(1);
+  at.forEach((p,i)=>{const w=was.get(i);if(!p){was.delete(i);return;}if(w){const v=Math.hypot(p.x-w.x,p.z-w.z)/DT;if(v>o.fast){o.fast=v;o.fastAt=(i+1)+' at '+say(p);}}if(w){const up=Math.abs(high[i]-tall[i]);if(up>o.up){o.up=up;o.upAt=(i+1)+' at '+say(p);}}was.set(i,p);tall[i]=high[i];
+   at.slice(i+1).forEach((q,j)=>{if(!q)return;const d=p.distanceTo(q);if(d<o.near){o.near=d;o.nearAt=(i+1)+'+'+(i+j+2)+' at '+say(p);}});
+   // The van's own ramp and deck are walked on; everything else is solid.
+   if(SOLID.slice(0,6).some((b,k)=>k!==2&&p.x>b.x0-.1&&p.x<b.x1+.1&&p.z>b.z0-.1&&p.z<b.z1+.1)&&!o.solid++)o.solidAt=(i+1)+' at '+say(p);
+   if(p.z<VAN.tail&&p.z>VAN.tail-VAN.body&&Math.abs(p.x-VAN.x)>1.05&&Math.abs(p.x-VAN.x)<VAN.half&&!o.solid++)o.solidAt='van side '+(i+1)+' at '+say(p);
+   // A rolled mat across somebody's arms, against everybody else on the ground.
+   for(const [id,k] of scene.kit)if(id.startsWith('mat')&&k.position.y>.5&&high[i]<.05&&k.position.z>-35.9){const own=Math.min(...at.map(q=>q?q.distanceTo(new T.Vector3(k.position.x,0,k.position.z)):9)),dx=p.x-k.position.x,dz=p.z-k.position.z,c=Math.cos(k.rotation.y),n=Math.sin(k.rotation.y);if(Math.hypot(dx,dz)<=own+1e-6)continue;const along=Math.max(-.62,Math.min(.62,dx*c-dz*n)),d=Math.hypot(dx-along*c,dz+along*n);if(d<o.mat){o.mat=d;o.matAt=(i+1)+' and '+id+' at '+say(p);}}
+   for(const [id,k] of scene.kit){if(!id.startsWith('flame'))continue;if(Math.abs(k.position.y-scene.crew[i].root.position.y)>.6||p.z<-38)continue;const d=Math.hypot(k.position.x-p.x,k.position.z-p.z);if(d<o.kit){o.kit=d;o.kitAt=(i+1)+' and '+id+' at '+say(p);}}});
+  const u=[...scene.kit].filter(([id,k])=>id.startsWith('flame')&&k.position.z>-37.3&&k.visible);u.forEach(([a,k],i)=>u.slice(i+1).forEach(([b,l])=>{const d=Math.hypot(k.position.x-l.position.x,k.position.z-l.position.z);if(d<o.units){o.units=d;o.unitsAt=a+' '+b+' at '+say(k.position);}}));
+ };
+ while(s.stage!==COMPLETE){
+  const stage=stageOf(s)!;
+  if(scene.you)scene.letCrew();
+  if(stage.jobs&&how==='hands'&&!/check|still/.test(stage.id)){const n=nextOff(s,scene.claimed);if(n)scene.begin(n.task,n.yours);}
+  else if(stage.jobs){const open=openTasks(s,scene.claimed);for(const t of how==='next'?scene.claimed.length?[]:open.slice(0,1):open)scene.begin(t);}
+  else if(stage.called){if(scene.lineClear&&(watch+=DT)>6){watch=0;scene.fire(s.cue);s=pressCue(s);scene.sync(s);}}
+  else if(scene.idle&&(rest+=DT)>1.2){rest=0;const id=stage.id,c=s.cue;
+   if(id==='home'){void scene.sendVan(false);while(scene.leaving||!scene.idle)step();s=pressCue(s);scene.sync(s);continue;}
+   if(id==='crew-out')c?scene.crewOut():scene.radioCheck();if(id==='stand-by')c?scene.radioCheck():scene.crewIn();if(id==='stand-back'&&!c)scene.standBack();s=pressCue(s);scene.sync(s);}
+  step();if(only&&seen[only]&&s.stage!==only)break;
+ }
+ return seen;
+}
+for(const how of ['whole','next','hands'] as const)it(how+': nobody through anybody or anything, nobody faster than a walk',async()=>{
+ const seen=await shift(how,process.env.PYRO_TO);let total=0;
+ for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.PYRO)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s near '+o.near.toFixed(2)+' ('+o.nearAt+') fast '+o.fast.toFixed(2)+' ('+o.fastAt+') kit '+o.kit.toFixed(2)+' ('+o.kitAt+') units '+o.units.toFixed(2)+' ('+o.unitsAt+') mat '+o.mat.toFixed(2)+' ('+o.matAt+') up '+o.up.toFixed(2)+' ('+o.upAt+') solid '+o.solid+' '+o.solidAt+'\n');}
+ if(process.env.PYRO)process.stderr.write('> '+how+' total '+total.toFixed(0)+'\n');
+ for(const [k,o] of Object.entries(seen)){expect.soft(o.fast,k+' speed '+o.fastAt).toBeLessThan(1.67);expect.soft(o.near,k+' people '+o.nearAt).toBeGreaterThan(.5);expect.soft(o.kit,k+' person in unit '+o.kitAt).toBeGreaterThan(.45);expect.soft(o.units,k+' units '+o.unitsAt).toBeGreaterThan(.55);expect.soft(o.mat,k+' mat '+o.matAt).toBeGreaterThan(.3);expect.soft(o.up,k+' step '+o.upAt).toBeLessThan(.05);expect.soft(o.solid,k+' '+o.solidAt).toBe(0);}
+},120000);
