@@ -324,7 +324,7 @@ export class WheelieShift{
   if(near([a.root.position.x,a.root.position.z],[home.x,home.z])>.15&&(yield* unless(this.nav(a,[home.x,home.z],0),()=>!here())))return;
   // She goes in as soon as the player has a light in hand, or is on the way for one: the pod has to be caught where it first opens.
   let p=-1;const wanted=()=>full?!this.loaded.has(this.me)&&this.aboardOf<0:[...this.held.values()].some(h=>h.actor===this.me)&&this.aboardOf<0&&this.podWith(this.me)<0;
-  const good=()=>{p=wanted()?this.seat.findIndex((id,q)=>(id!==null)===full&&!this.taken.has(q)&&this.door(q)<OPEN.from-.35&&this.door(q)>5.9):-1;return p>=0;};
+  const good=()=>{p=wanted()?this.seat.findIndex((id,q)=>(id!==null)===full&&!this.taken.has(q)&&this.door(q)<OPEN.from-.35&&this.door(q)>5.3):-1;return p>=0;};
   yield* this.until(a,()=>!here()||good());if(!here())return;this.host=p;const k=()=>{const id=[...this.held].find(([,h])=>h.actor===this.taken.get(p))?.[0]??this.seat[p];return id===null?null:this.kit[id];};
   const side=.67,past:Point[]=full?[[0,EDGE-.6],[0,SILL+.2],[side,SILL+1.05],[side,SILL+2.55],[0,far]]:[[0,EDGE-.6],[0,far]];yield* this.through(p,a,past,PI);
   // Hands on the front of the light: taking it as it comes in, or pushing it out.
