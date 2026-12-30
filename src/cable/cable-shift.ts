@@ -173,7 +173,7 @@ export class CableShift{
  private ending(dt:number){
   const j=this.job,t=this.end;this.showing+=dt;
   if(t.stage==='waiting'){if(this.showing>(this.reduced?0:WATCH-.6)&&j.toClear<this.way2.moves-.3&&(!this.reduced||!j.toClear))t.start();else if(this.showing>PATIENCE)this.enough();}
-  t.update(dt);const was=this.venue.opened,open=t.stage==='waiting'?0:t.stage==='coming'?this.way2.leaf(t.elapsed):1;this.venue.leaf(open);this.venue.gate(dt,true);
+  /* The gate waits for them, however long they take. */t.update(j.toClear&&t.stage==='coming'&&t.elapsed+dt>=this.way2.moves?0:dt);const was=this.venue.opened,open=t.stage==='waiting'?0:t.stage==='coming'?this.way2.leaf(t.elapsed):1;this.venue.leaf(open);this.venue.gate(dt,true);
   if(!was&&open)void this.audio.playYard('venue.nye_crowd_cheer',{volume:.5,rate:1});/* They are asked to walk, and they do: nobody comes through until Lee has said so. */if((this.entering>=0||t.stage==='thumbs up')&&!j.toClear)this.cast.welcome(dt,j,Math.min(j.s.cx-7,-11.5));
   if(this.entering>=0)this.entering+=dt;else if(t.over||t.stage==='thumbs up'&&t.wait>THUMB_SHOT){this.entering=0;this.cut=true;}if(this.entering>COMING_IN)this.enough();
  }

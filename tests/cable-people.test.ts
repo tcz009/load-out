@@ -2,7 +2,7 @@ import * as T from 'three';
 import {describe,expect,it} from 'vitest';
 import {CableAssist} from '../src/cable/cable-assist';
 import {CableCast,WHO} from '../src/cable/cable-cast';
-import {CableJob,freshSave,type CableSave} from '../src/cable/cable-job';
+import {CableJob,freshSave,readSave,type CableSave} from '../src/cable/cable-job';
 import {LANES,LEAF,PATH,clearSpots} from '../src/cable/cable-plan';
 import {OpensTheGate,STAND,onLeaf} from '../src/cable/opens-the-gate';
 import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
@@ -17,6 +17,8 @@ const last=(slot:number,cx:number)=>{const j=covered();j.s.cx=cx;const p=j.s.pie
 describe('Cable Crew: the people on it',()=>{
  it('nobody on the job goes faster than a person walks, the player either',()=>{const was=[{x:NaN,z:0},{x:NaN,z:0}],most=[0,0];const j=covered(freshSave(),j=>[j.me,j.mate.walk].forEach((p,i)=>{if(!Number.isNaN(was[i].x))most[i]=Math.max(most[i],gap(p,was[i])/DT);was[i]={x:p.x,z:p.z};}));console.log('fastest, m/s: player '+most[0].toFixed(2)+', mate '+most[1].toFixed(2)+'; whole job '+j.s.time.toFixed(0)+' s');expect(Math.max(...most)).toBeLessThan(SITE_WALK+.02);expect(j.s.time).toBeLessThan(110);});
  it('are up and out of the way in a few seconds, whichever lid is last, and not through each other',()=>{let slow=0;for(const cx of [-8.5,-4.2,1,6.5])for(let k=0;k<4;k++){const j=last(k,cx);let t=0;for(;t<9&&j.toClear;t+=DT){j.step(DT);expect(gap(j.me,j.mate.walk),'cx '+cx+', lid '+k).toBeGreaterThan(.42);}slow=Math.max(slow,t);expect(j.toClear,'cx '+cx+', lid '+k).toBe(0);for(let i=0;i<200;i++)j.step(DT);const to=clearSpots(cx);expect(gap(j.me,to.me)).toBeLessThan(.3);expect(gap(j.mate.walk,to.mate)).toBeLessThan(.3);}console.log('longest to get clear '+slow.toFixed(1)+' s');});
+ it('once they are out of the way they stay out of it, wherever the mate had got to when the last lid went down',()=>{const j0=covered(),text=JSON.stringify({...j0.s,phase:'work',pieces:j0.s.pieces.map((p,i)=>i?p:{...p,shut:false,open:1})});
+  for(let w=0;w<8;w+=.5){const j=new CableJob(readSave(text)),a=new CableAssist();for(let t=0;t<w;t+=DT)j.step(DT);while(j.s.phase!=='result'){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}let clear=false;for(let t=0;t<12;t+=DT){j.step(DT);if(clear)expect(j.toClear,'back in the way, '+w).toBe(0);clear||=!j.toClear;}expect(clear).toBe(true);}});
  it('has three different people on it',()=>expect(new Set(Object.values(WHO)).size).toBe(3));
 });
 describe('Cable Crew: the gate and the public',()=>{
