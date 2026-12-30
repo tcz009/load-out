@@ -158,8 +158,8 @@ export const beginShift=(s:TrussSave,id:1|2|3):TrussSave=>({...freshSave(),rig:p
 export const unlocked=(s:{stars:readonly number[]},id:number)=>id===1||s.stars[id-2]>0;
 const num=(n:unknown,a:number,b:number):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
 function readRig(r:RigSave|undefined):RigSave|null{
- const p=r?.pose;if(!r||!p||!num(p.x,HALL.x0,HALL.x1)||!num(p.z,HALL.z0,HALL.z1)||!num(p.heading,-7,7)||!num(p.steer,-LIFT.maxSteer,LIFT.maxSteer)||!num(p.roll,-1e6,1e6)||!num(p.floor,LIFT.down,LIFT_TOP)||!Number.isInteger(r.did)||!num(r.did,0,RIG_PARTS)||!num(r.part,0,1))return null;
- return {pose:{x:p.x,z:p.z,heading:p.heading,speed:0,steer:p.steer,roll:p.roll,floor:p.floor,rise:0},did:r.did,part:r.part};
+ const p=r?.pose;if(!r||!p||!num(p.x,HALL.x0,HALL.x1)||!num(p.z,HALL.z0,HALL.z1)||!num(p.heading,-7,7)||!num(p.steer,-LIFT.maxSteer,LIFT.maxSteer)||!num(p.roll,-1e6,1e6)||!num(p.floor,LIFT.down,/* the first version went 10 cm higher: its saves still count */LIFT_TOP+.11)||!Number.isInteger(r.did)||!num(r.did,0,RIG_PARTS)||!num(r.part,0,1))return null;
+ return {pose:{x:p.x,z:p.z,heading:p.heading,speed:0,steer:p.steer,roll:p.roll,floor:Math.min(p.floor,LIFT_TOP),rise:0},did:r.did,part:r.part};
 }
 /** Anything that is not a whole, believable save starts afresh; stars are kept when they can be read. */
 export function readSave(text:string|null):TrussSave{
