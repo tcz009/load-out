@@ -11,7 +11,7 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),nums=(t:stri
  * computer that draws three pictures a second is only slower to watch. */
 class Player{
  /** Game seconds between two looks, and from giving an input to it being felt. */
- span=.03;delay=.02;raw=0;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;private heard=0;private asked=-1;private at={x:0,y:0};/** what the finger is on */on:string|null=null;
+ span=.03;delay=.02;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;private heard=0;private asked=-1;private at={x:0,y:0};/** what the finger is on */on:string|null=null;
  private constructor(readonly page:Page,private cdp:CDPSession|null){}
  static async sit(page:Page){
   const p=new Player(page,page.context().browser()?.browserType().name()==='chromium'?await page.context().newCDPSession(page):null);await page.exposeFunction('__thSeen',(s:Seen)=>{p.last=s;p.wake?.();});
@@ -21,7 +21,7 @@ class Player{
  }
  async look():Promise<Seen>{
   if(!this.last)await new Promise<void>((ok,no)=>{const t=setTimeout(()=>no(new Error('No new picture for 40 seconds')),40000);this.wake=()=>{clearTimeout(t);ok();};});const s=this.last!;this.last=null;this.wake=null;
-  if(this.clock>=0){const gap=clamp(s.clock-this.clock,0,1);this.span+=(gap-this.span)*.3;if(this.asked>=0&&s.n>this.heard){this.raw=s.felt-this.asked;this.delay+=(clamp(s.felt-this.asked,0,1)-this.delay)*.3;this.asked=-1;}}this.clock=s.clock;this.heard=s.n;return s;
+  if(this.clock>=0){const gap=clamp(s.clock-this.clock,0,1);this.span+=(gap-this.span)*.3;if(this.asked>=0&&s.n>this.heard){this.delay+=(clamp(s.felt-this.asked,0,1)-this.delay)*.3;this.asked=-1;}}this.clock=s.clock;this.heard=s.n;return s;
  }
  /** Watch the game go on for so many of its own seconds. */
  async wait(seconds:number){const until=this.clock+seconds;while((await this.look()).clock<until);}
@@ -42,16 +42,21 @@ class Player{
  * works out where the trolley will be when the stick is felt, and holds what
  * suits the whole stretch until the next look. */
 export class Pusher{
- private job:TrussJob;private brain=new TrussAssist();private held={...STILL};private was:{clock:number;heading:number}|null=null;
+ private job:TrussJob;private brain=new TrussAssist();private held={...STILL};/** seconds it has been pushing without letting go */private pushed=0;private was:{clock:number;heading:number}|null=null;
  constructor(id:1|2|3,step:number){this.job=new TrussJob({...beginShift({...freshSave(),stars:[3,3,3]},id),phase:'work',step});}
  next(s:Seen,span:number,delay:number){
   const [x,z,heading,speed]=nums(s.data.push),push=this.job.push!,past=this.was?clamp(s.clock-this.was.clock,.001,1):.02,turned=this.was?Math.atan2(Math.sin(heading-this.was.heading),Math.cos(heading-this.was.heading)):0;this.was={clock:s.clock,heading};
   push.pose={...push.pose,x,z,heading,speed,turn:clamp(turned/past,-1,1)};
   const crew=s.data.crew?s.data.crew.split('|').map(nums):[];this.job.walkers.filter(w=>w.during==='lay').forEach((w,i)=>{const c=crew[i],was=(w.who as {z:number}).z;if(c){const v=Math.sign(c[1]-was);(w as {who:unknown}).who={x:c[0],z:c[1],walking:!!c[2],wait:c[2]?0:1,ahead:(d:number)=>({x:c[0],z:c[1]+(c[2]?(v||1)*d:0)}),solid:()=>({id:'person',x:c[0],z:c[1],hx:.28,hz:.28})};}});
-  this.brain.next(past,this.job);const ghost=Object.assign(Object.create(TrussAssist.prototype) as TrussAssist,this.brain),g=ghost as unknown as {moves:object[]};g.moves=g.moves.map(m=>({...m}));
+  // A push takes a moment to be felt, longest of all when the finger has only just gone down. Not moving yet is not being stuck.
+  this.pushed=this.held.throttle?this.pushed+past:0;const mind=this.brain as unknown as {way:object|null;stuck:number};if(this.pushed<1.5+span+delay)mind.stuck=0;
+  // The crew stop dead to work out another way in. So does this: it lets go, and thinks it through in one look once the
+  // trolley is still. The look ahead below shares that plan, and must never push on a plan that has not been taken up yet.
+  this.brain.next(past,this.job);for(let n=0;n<700&&mind.way&&Math.abs(speed)<=.01;n++)this.brain.next(0,this.job);if(mind.way)return this.held={...STILL};
+  const ghost=Object.assign(Object.create(TrussAssist.prototype) as TrussAssist,this.brain),g=ghost as unknown as {moves:object[]};g.moves=g.moves.map(m=>({...m}));
   const real=push.pose,tick=1/40;push.pose={...real};for(let t=0;t<delay;t+=tick)push.step(tick,this.held,[]);let n=0,steer=0,throttle=0;for(let t=0;t<Math.max(span,tick);t+=tick){const i=ghost.next(tick,this.job);push.step(tick,i,[]);n++;steer+=i.steer;throttle+=i.throttle;}push.pose=real;
   // Seldom looking up, nobody runs with it: so many metres a look at most.
-  const most=Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
+  const most=g.moves.length?1:Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
  }
 }
 /** Drives the lift by the same rules as "Crew does it", a little ahead of the
@@ -98,7 +103,6 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
  * cable, the round buttons for hammer, clip and hold, and one finger on one hoist
  * lever at a time. It reads only what the scene publishes about itself and never
  * presses "Crew does it". */
-let diag=0;
 export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>=async()=>{},limit=420000){
  const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,driver:Driver|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
  const tell=async(b:Beat,n:number)=>{const k=b+n;if(!seen.has(k)){seen.add(k);await p.lift();await on(b,n);s=await p.look();}};
@@ -122,7 +126,7 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
    const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
   }else if(step.do==='lay'){
    if(d.setting==='true'||!d.push){await p.lift();continue;}if(Math.abs(nums(d.push)[3])>.5)await tell('lay',n);
-   pusher??=new Pusher(id,done);const o=pusher.next(s,p.span,p.delay);if((diag=(diag+1)%12)===0){const b=(pusher as unknown as {brain:Record<string,unknown>}).brain;console.log('LAY',done,'clock',s.clock.toFixed(1),'span',p.span.toFixed(2),'delay',p.delay.toFixed(2),'raw',p.raw.toFixed(2),'push',d.push,'to',o.throttle.toFixed(2),o.steer.toFixed(2),'jams',b.jams,'stuck',Number(b.stuck).toFixed(1),'way',!!b.way,'moves',(b.moves as unknown[]).length);}const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}
+   pusher??=new Pusher(id,done);const o=pusher.next(s,p.span,p.delay),k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}
    if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
   }else if(step.do==='pin'){
    if(!d.pin)continue;const [stage,px,py,,,blow]=d.pin.split(',').map((v,i)=>i?Number(v):v) as [string,number,number,number,number,number];await tell('pin',n);
