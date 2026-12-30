@@ -85,18 +85,21 @@ export const MOTOR_WAIT={z:-1.15} as const;
 export function trolleyStart(s:ShiftPlan,length:number){return {x:Math.min(HALL.x1-3.4,lengthAt(s,length)+9.2),z:4.3,heading:-Math.PI/2};}
 export const CONTROL={z:4.1} as const;
 /** The timber each length is set down on: half its long side, and half its thickness. */
-export const TIMBER={long:.26,thick:.05,wait:-.72} as const;
+export const TIMBER={long:.26,thick:.05} as const;
 export type Timber={length:number;x:number;y:number;z:number;yaw:number};
 /** How far apart the two timbers of a length lie, and the trolley's two halves, which stand between them. */
 export const timberAt=(len:number)=>len===3?1.15:.42;
+export const DOLLY={hx:.25,hz:.31} as const;
 export const dollyAt=(len:number)=>len===3?[.6,-.6]:[0];
-/** Where every timber is. The ones for a length still to come wait behind the run, out of the trolley's way, and go
- * under as it is set down: across the first part of `setting`, before the length comes down on them. What is drawn and
- * what the trolley can hit both come from here. */
+/** GUESS: the timbers for a length still to come wait back in the line of the hoists, beside them and never in a slot
+ * a trolley could wedge in. They go under as the length is set down, across the first half of `setting`, before it
+ * comes down on them. What is drawn and what the trolley can hit both come from here. */
 export function timbers(s:ShiftPlan,laid:readonly number[],now=-1,setting=0):Timber[]{
- const ease=(a:number,b:number)=>{const t=Math.max(0,Math.min(1,(setting-a)/(b-a)));return t*t*(3-2*t);},out:Timber[]=[];
- s.lengths.forEach((l,i)=>{const mid=lengthAt(s,i),k=laid.includes(i)?1:i===now?ease(.02,.2):0,u=laid.includes(i)?1:i===now?ease(.2,.5):0;
-  for(const o of [-1,1]){const from=mid+(l===3?o*.75:.2),to=mid+o*timberAt(l),lift=l===3||o<0||k>=1&&u>=1?0:REST*(1-k);out.push({length:i,x:from+(to-from)*k,y:REST/2+lift+(u<1&&k>0?.02*Math.sin(Math.PI*u):0),z:TIMBER.wait*(1-u),yaw:Math.PI/2*k});}});
+ const t=Math.max(0,Math.min(1,(setting-.02)/.46)),ease=(n:number)=>{const k=Math.max(0,Math.min(1,n));return k*k*(3-2*k);},out:Timber[]=[],room=BLOCK_SIZE.motor.hx+TIMBER.long+.06;
+ s.lengths.forEach((l,i)=>{const mid=lengthAt(s,i),done=laid.includes(i),far=done?1:i===now?ease(t):0,turn=done?1:i===now?ease((far-.5)/.5):0;
+  // Always outside the wheels, so that neither crosses the other's way. A short length's two lie a little further back.
+  for(const o of [-1,1]){let from=mid+o*(l===3?1.2:.6);const by=s.hoists.find(h=>Math.abs(from-h)<room);if(by!==undefined)from=by+(from-by||o)/Math.abs(from-by||o)*room;
+   const to=mid+o*timberAt(l);out.push({length:i,x:from+(to-from)*turn,y:REST/2+.03*Math.sin(Math.PI*far),z:(MOTOR_WAIT.z-(l===3?0:.2))*(1-far),yaw:Math.PI/2*turn});}});
  return out;
 }
 /** The hoist control stands on a case in front of the run, near its middle but never on a walkway. */
