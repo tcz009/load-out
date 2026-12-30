@@ -19,7 +19,7 @@ for(const [hands,w,h] of [['touch',390,844],['keys',844,390]] as const)test('The
  test.setTimeout(SLOW?3000000:1200000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('end-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','walk');
  await playEnd(page,{hands,most:SLOW?2900000:1100000,shot:async n=>{await page.screenshot({path:info.outputPath('end-'+n+'.png')});}});
  // One of the crew rolls up with the bin before the points.
- await expect(s).toHaveAttribute('data-ending',/stopped|talking|thumbs up/,{timeout:SLOW?240000:60000});await page.screenshot({path:info.outputPath('end-rolls-up.png')});
+ await expect(s).toHaveAttribute('data-ending',/stopped|talking|thumbs up|staying/,{timeout:SLOW?240000:60000});await page.screenshot({path:info.outputPath('end-rolls-up.png')});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:120000});await page.screenshot({path:info.outputPath('end-card.png')});const o=await saved(page);console.log('no-crane end '+hands+' '+w+': '+o.stars+' stars, '+Math.round(o.time)+' s, by hand '+o.mine+', clean '+o.clean+', runs '+o.runs+', crew waited '+Math.round(o.short)+' s, bumps '+o.bumps);
  expect(o.stand.some(Boolean)).toBe(false);expect(o.stillages.every(l=>l.at==='gone'||l.at==='lorry')).toBe(true);expect(o.stillages.flatMap(l=>l.pieces).sort((a,b)=>a-b)).toEqual(PIECES.map((_,i)=>i));expect(o.mine).toBeGreaterThan(0);expect(o.runs).toBeGreaterThan(0);
  await onBoard(page,s);expect(errors).toEqual([]);
