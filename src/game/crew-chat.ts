@@ -4,7 +4,6 @@ import type { CrewLineId } from './crew-speakers';
 /**
  * Who speaks where, by line id. Only people who already belong to that job, and
  * only lines that are true at that moment: this is chat, never an instruction.
- * The medic has no fitting place yet, so stays registered but silent.
  */
 export const CREW_PLACES = {
   /** The crew on the bay, half way through an untimed load. */
@@ -29,7 +28,7 @@ export const CREW_PLACES = {
   'flooring-crew': { title: 'Flooring Crew', lines: { 'first-vehicle': 'colin-hello', 'safety-nod': 'sam-well-done', 'safety-word': 'sam-careful' } },
   'stadium-end': { title: 'Stadium changeover, the no-crane end', lines: { 'end-clear': 'jake-finish' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
-  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },
+  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', 'first-aid': 'medic-start', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;
 
 export type CrewPlace = keyof typeof CREW_PLACES;

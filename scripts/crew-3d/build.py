@@ -50,6 +50,9 @@ if 'headFrom3d' in C: # another one's face, reshaped to this one's drawing and s
 if 'tidy' in C: # lumps ironed out of the raw face and its broken eye rims made new
     from tidy import tidy
     tidy(hi, C, mz, log)
+if 'remodel' in C: # a copy of one person made over into somebody else: other clothes, other hair
+    import remodel
+    remodel.shape(hi, C, log)
 if 'hat' in C: # hair goes in under the hat
     from kit import under_hat
     reshape(lambda q: under_hat(q, C['hat']))
@@ -174,6 +177,7 @@ def region(c):
     if 'mouth' in C['triangles'] and abs(c.x) < C['mouth']['to'] + .02 and abs(c.z - mz(c.x)) < .022 and c.y < -.06: return 'mouth' # lips that lie flat would lose the detail they open with
     if 'jaw' in C['triangles'] and c.z < .675 and -.12 < c.y < .05 and abs(c.x) < .135: return 'jaw'
     e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
+if C.get('remodel', {}).get('hair', {}).get('seam'): remodel.clean_seam(bm, C['remodel']['hair']['middle'], C['remodel']['hair']['seam'], log)
 bm.to_mesh(low.data); bm.free(); low.data.update()
 scene.view_layers[0].objects.active = low; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True)
 for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth') if k in C['triangles']):
@@ -181,13 +185,15 @@ for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)
     for f in bm.faces: f.select = region(f.calc_center_median()) == part; have += f.select
     bm.select_flush_mode(); bmesh.update_edit_mesh(low.data)
-    bpy.ops.mesh.decimate(ratio=min(1, C['triangles'][part] / have)); bpy.ops.object.mode_set(mode='OBJECT'); log(part, have, '->', len(low.data.polygons))
+    bpy.ops.mesh.decimate(ratio=min(1, C['triangles'][part] / have))
+    bpy.ops.object.mode_set(mode='OBJECT'); log(part, have, '->', len(low.data.polygons))
 bm = bmesh.new(); bm.from_mesh(low.data); log('shortest edge', min(e.calc_length() for e in bm.edges), 'thin faces', sum(f.calc_area() < 1e-8 for f in bm.faces)); bmesh.ops.dissolve_degenerate(bm, dist=C.get('sliver', 1e-5), edges=bm.edges); bmesh.ops.triangulate(bm, faces=bm.faces)
+if 'remodel' in C: remodel.comb_light(bm, C['remodel']['hair'], log)
 bm.to_mesh(low.data); bm.free()
 low.data.materials.clear(); mats = {}
 for k in ('Body', 'Head'):
     m = bpy.data.materials.new(f'{NAME}_{k}'); m.use_nodes = True; low.data.materials.append(m); mats[k] = m
-for f in low.data.polygons: f.material_index = int((f.center.z > C['headFrom'] and not wears(f.center)) or bun(f.center)); f.use_smooth = True
+for f in low.data.polygons: f.material_index = int((f.center.z > C['headFrom'] and not wears(f.center) and ('remodel' not in C or abs(f.center.x) < .3)) or bun(f.center)); f.use_smooth = True # fingertips held up can be higher than the neck: a remodel's stay off the head's picture, where the hair is painted
 if 'collar' in C: # bare neck goes on the head's picture right down to the collar, so the two pictures meet at the edge of the cloth and never across skin
     from mathutils.kdtree import KDTree
     q = C['collar']; hp_ = np.empty(len(hi.data.vertices) * 3, np.float32); hi.data.vertices.foreach_get('co', hp_); hp_ = hp_.reshape(-1, 3); near = np.nonzero((np.abs(hp_[:, 0]) < q['x'] + .02) & (hp_[:, 2] > q['z'] - .02) & (hp_[:, 2] < C['headFrom'] + .02))[0]; kn = KDTree(len(near)); [kn.insert(hp_[i], int(i)) for i in near]; kn.balance()
@@ -310,6 +316,9 @@ if 'tidy' in C: # the raw model's own bump picture still shows its old eyes and 
         for l in list(b.inputs['Normal'].links): l.id_data.links.remove(l)
     keep_ = {k: maps[k, 'NORMAL'] for k in mats}; bake('NORMAL'); plain = maps['Head', 'NORMAL']; plain_ = {k: maps[k, 'NORMAL'] for k in mats}; maps.update({(k, 'NORMAL'): v for k, v in keep_.items()})
 bake('AO', samples=24)
+if 'remodel' in C:
+    def told(nt): t = nt.nodes.new('ShaderNodeAttribute'); t.attribute_name = 'remodel'; return t.outputs['Color']
+    bake('told', [told(nt) for nt in trees])
 
 # ---- whole areas brought to the approved picture's colour, keeping their own light and dark: skin, hair and so on (person.json "recolour")
 # each: `like` a colour of the raw model, `to` the wanted one (both as seen in a picture, 0 to 255), `near` how far around `like` still counts: colour, how much darker, how much brighter, `keep` how much of the light and dark stays,
@@ -341,6 +350,9 @@ if 'noShine' in C: # shine the raw picture has painted on the skin (a pale templ
     q = C['noShine']; a = maps['Head', 'colour']; luma = np.array([.2126, .7152, .0722]); skin = lin(q['skin']); hue = skin / (skin @ luma); top = q['above'] * (skin @ luma); l = np.maximum(a @ luma, 1e-6); m = hue_like(as_was['Head'], q['like'], q['near']) * ss(*q['from'], maps['Head', 'place'][..., 2])
     if 'wisps' in q: x_, y_, z_ = np.moveaxis(maps['Head', 'place'], -1, 0); loose = (x_ > q['wisps'][0]) * (y_ < .02) * ss(*q['wisps'][1:], z_); m = np.maximum(m, loose); top = top * (1 - .3 * loose) # loose pale hairs over the top of the sideburn go too, whatever their colour
     over_ = np.maximum(l / top, 1); calm = l / over_ ** (1 - q.get('keep', .12)); t = ss(1, 1.6, over_)[..., None]; m = m[..., None]; a[:] = a * (1 - m) + m * (a * (calm / l)[..., None] * (1 - t) + hue * calm[..., None] * t); log('painted shine taken off the skin,', int(((over_ > 1.1) & (m[..., 0] > .5)).sum()), 'dots') # never darker further in than at the edge, or a pale rim shows
+if 'remodel' in C: # cloth painted by place, and the raw picture of the head told plainly what is hair and what is skin
+    for k in mats: maps[k, 'raw'] = as_was[k]
+    remodel.dress(C['remodel'], maps, plain_['Body'], maps['Body', 'told'], 'Body'); as_was['Head'] = np.where(maps['Head', 'told'][..., :1] > .5, .004, np.array([.5, .28, .17]))
 if 'deepen' in C: # bright dyed hair comes back washed out: told from skin by how little red it has, then made deeper and richer
     q = C['deepen']; a = as_was['Head']; w = ((1 - ss(q['red'] * .9, q['red'], a[..., 0] / a[..., 2])) * (maps['Head', 'place'][..., 2] > q['above']))[..., None]; c = maps['Head', 'colour'] ** q['gamma']; l_ = (c @ np.array([.2126, .7152, .0722]))[..., None]; maps['Head', 'colour'][:] = maps['Head', 'colour'] * (1 - w) + np.clip(l_ + (c - l_) * q['colour'], 0, 1) * w
 if 'fringe' in C: # along the thin edge of a fringe the bake sometimes catches the skin behind it: that edge takes the colour of the hair just beside it, height by height
@@ -435,6 +447,9 @@ if 'skin' in C:
     from skin import paint; from head import inside as in_face
     H_ = C.get('headFrom3d'); face_ = np.zeros(X.shape, bool) if H_ is None else (in_face(at.reshape(-1, 3), H_['centre'], H_['rim']).reshape(X.shape) < 1.05) & (Y < .02) & (np.abs(at).sum(-1) > 1e-6)
     log('fresh skin on', round(paint(C['skin'], C, lin, line, as_was['Head'], col, at, nor, rgh, maps['Head', 'AO'], face_, front, plain if 'tidy' in C else None), 2), 'of the head picture')
+if 'remodel' in C: hair_ = remodel.comb(C['remodel']['hair'], C['remodel']['paint'], col, at, nor, rgh, maps['Head', 'AO'], plain, maps['Head', 'told']); facing = facing & (hair_ < .5)
+if 'remodel' in C and C['remodel']['hair'].get('softJaw'): # the jaw's light is evened out below, so the picture must not still make up for the old unevenness
+    j = remodel.jaw_(X, Y, (Z * (1 + C['headBigger']['by']) - C['headBigger']['from'] * C['headBigger']['by']))[..., None] * (1 - hair_[..., None]); nor[:] = nor * (1 - j) + np.array([.5, .5, 1]) * j
 if 'hairOver' in C: col[strand] = lin(C['hairOver']['to']); log('hair over the face', int(strand.sum()))
 for lo_, up_ in C.get('hairOver', {}).get('behind', []): # skin just under the strand: the bake reached out to the strand instead, so only the light model's own faces, by their place, say where it is
     low.data.calc_loop_triangles(); uv_ = low.data.uv_layers[0].data; n_ = 0
@@ -497,6 +512,7 @@ rows = int(STRIP * SIZE) - 6; step = SIZE // len(SW)
 for i, c in enumerate(SW):
     col[:rows, i * step:(i + 1) * step] = c; nor[:rows, i * step:(i + 1) * step] = [.5, .5, 1]; rgh[:rows, i * step:(i + 1) * step] = .5; maps['Head', 'AO'][:rows, i * step:(i + 1) * step] = 1
 if 'lashes' in C: rgh[:rows, 2 * step:3 * step] = .95; rgh[:rows, 4 * step:6 * step] = .95 # or the sky shows in the lashes and the open mouth
+if 'browRough' in C: rgh[:rows, 7 * step:8 * step] = C['browRough'] # matt brows, only for those who ask
 # the teeth cell gets a fine line between teeth and a shade at the gum
 gx, gz = np.meshgrid((np.arange(step) + .5) / step, (np.arange(rows) + .5) / rows); tooth = np.abs((gx * 9) % 1 - .5) * 2; col[:rows, 6 * step:7 * step] *= ((1 - .22 * ss(.86, 1, tooth)) * (1 - .35 * ss(.55, 1, gz)))[..., None]
 swatch = lambda i: ((i + .5) * step / SIZE, rows * .5 / SIZE)
@@ -576,12 +592,16 @@ for s, m in (('L', 1), ('R', -1)):
     yaw = lambda v: math.atan2(v.x, -v.y); jt = JR[n_('foot')].col[1]; want = yaw(j['toe_end'] - j['foot']); Rz = Matrix.Rotation(want - yaw(jt), 3, 'Z')
     bone(n_('foot'), j['foot'], Rz @ JR[n_('foot')], .1, n_('shin')); bone(n_('toe'), j['toe'], Rz @ JR[n_('toe')], .07, n_('foot'))
 bpy.ops.object.mode_set(mode='OBJECT'); log('rig', len(arm.data.bones))
-bpy.ops.object.select_all(action='DESELECT'); low.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = arm; bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+skin_ = low
+if 'heatOn' in C: # cloth that lies on itself lets no heat through: heat a closed stand-in of blocks this size, and read the weights off that
+    skin_ = low.copy(); skin_.data = low.data.copy(); scene.collection.objects.link(skin_); skin_.data.shape_keys and skin_.shape_key_clear(); block = skin_.modifiers.new('r', 'REMESH'); block.mode = 'VOXEL'; block.voxel_size = C['heatOn']; bpy.context.view_layer.objects.active = skin_; bpy.ops.object.modifier_apply(modifier='r'); log('stand-in', len(skin_.data.vertices))
+bpy.ops.object.select_all(action='DESELECT'); skin_.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = arm; bpy.ops.object.parent_set(type='ARMATURE_AUTO')
 
 # ---- weights: heat first, then what cloth, pads and boots do
 me = low.data; nv = len(me.vertices); G = [v.name for v in low.vertex_groups]; gi = {k: i for i, k in enumerate(G)}; W = np.zeros((nv, len(G)))
 for v in me.vertices:
     for q in v.groups: W[v.index, q.group] = q.weight
+if skin_ is not low: import remodel; W, G = remodel.read_heat(skin_, low, log); gi = {k: i for i, k in enumerate(G)}; bpy.data.objects.remove(skin_)
 P = np.empty(nv * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3); x, y, z = P.T; empty = W.sum(1) < 1e-6; log('no heat on', int(empty.sum()))
 from mathutils.kdtree import KDTree
 kd = KDTree(nv)
@@ -729,7 +749,7 @@ if 'lashes' in C: # a dark solid line along each top lid, thicker outwards, endi
         for a, th in enumerate(ths): t = a / (A - 1); cols.append((np.array([cx + s * math.cos(th) * hx, cz + math.sin(th) * hz_]), np.array([s * math.cos(th) / hx, math.sin(th) / hz_]), q['thick'][0] + (q['thick'][1] - q['thick'][0]) * float(ss(0, .5, t)) + (q['thick'][2] - q['thick'][1]) * float(ss(.45, 1, t)), th))
         c_, d_, w_, th_ = cols[-1]; d_ = d_ / np.linalg.norm(d_); fl = e.get('flick', q['flick']); tip_ = np.array([cx + s * (hx + fl[0]), cz + fl[1]])
         for a in range(A + F):
-            if a < A: c, d, w, th = cols[a]; d = d / np.linalg.norm(d); lo, hi_ = c - d * .0012, c + d * w; full = min(1, .3 + a / 3)
+            if a < A: c, d, w, th = cols[a]; d = d / np.linalg.norm(d); t0_ = a / (A - 1); lo, hi_ = c - d * (q['inward'] * min(1, .25 + 4 * t0_ * (1 - t0_)) if 'inward' in q else .0012), c + d * w; full = min(1, .3 + a / 3)
             else: t = (a - A + 1) / F; lo = (c_ - d_ * .0012) * (1 - t) + tip_ * t; hi_ = (c_ + d_ * w_) * (1 - t) + tip_ * t; full = 1 - .6 * t
             ux = min(1, abs((c if a < A else c_)[0] - cx) / hx); dome = math.sqrt(max(0, 1 - ux * ux)); X_ = (c if a < A else c_)[0]; top = cz + hz_ * dome; bot = cz - e.get('under', hz_) * dome; y0 = front(X_, top).y
             at_z = lambda f: np.array([0, front(X_, top + (bot - top) * f).y - y0, (bot - top) * f]); down, half_ = at_z(.97) - [0, .0026, 0], at_z(.5) - [0, .0024, 0]
@@ -780,12 +800,14 @@ me.calc_loop_triangles(); tri = np.array([t.vertices[:] for t in me.loop_triangl
 if 'forehead' in C:
     import face
     k = 1 + HB['by']; hi_z = lambda v: v + (v - HB['from']) * HB['by']; SN, sm = face.light(P, tri, E_, [(e['at'][0] * k, hi_z(e['at'][1]), e['half'][0] * k, e['half'][1] * k) for e in C['eyes']], hi_z(C['forehead'])); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
+if 'remodel' in C and 'softLight' in C['remodel']['hair']: # combed hair is lit as one smooth cap, whatever the small triangles under it do
+    SN, sm = remodel.hair_light(P, tri, E_, hi, near_, C['remodel']['hair']['softLight'], C['remodel']['hair'].get('softJaw', 0), C['remodel']['hair'].get('chinLight', 0)); shading = dict(SN=np.stack([SN[:, 0], SN[:, 2], -SN[:, 1]], -1), SM=sm)
 if 'browPiece' in C:
     import face
     bp, bf, bm_ = face.brows(C['browPiece'], P, tri, D, KEYS); first = nv + len(add['p'])
     for i, q in enumerate(bp): new(q, 7 if 'browTone' in C else 2, **{k: bm_[k][i] for k in KEYS})
     add['f'] += [tuple(a + first for a in f) for f in bf]; log('brows', len(bf), 'triangles')
-if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness', 'plait', 'towel', 'phone', 'headphones', 'vest', 'chain')):
+if any(k in C for k in ('hat', 'headset', 'radio', 'curls', 'helmet', 'harness', 'plait', 'towel', 'phone', 'headphones', 'vest', 'chain', 'uniform')):
     from kit import make_kit
     make_kit(C, P, me, W, G, grow, lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1), SCALE, SOLE, f'{out}/kit.npz', log, D['jawOpen'])
 
@@ -801,5 +823,7 @@ edge = np.intersect1d(tri[tm == 0], tri[tm == 1]); far = np.min(np.linalg.norm(P
 print('jaw held at the neck join', len(edge), 'points, most it moved', round(float(np.abs(np.stack([D[k][edge] for k in KEYS])).max()) * 1000, 2), 'mm')
 for k in KEYS: D[k] = D[k] * ease
 np.savez(f'{out}/skin.npz', P=to(allP - base), tri=tri, uvl=uv[tl], mat=tm, extra=ex, extrauv=np.array(add['uv']), lipuv=np.array(swatch(3)), W=allW, groups=np.array(G), nv=nv, **shading, **{'K_' + k: to(np.concatenate([D[k], np.array(add['k'][k])])) for k in KEYS})
-LIVE = None if not C.get('live') else dict(eyes=[[round(float(v), 5) for v in (e['iris'][0] * SCALE, (e['iris'][1] - SOLE) * SCALE, e['at'][0] * SCALE, (e['at'][1] - SOLE) * SCALE, e['half'][0] * SCALE, e['half'][1] * SCALE)] for e in C['eyes']], iris=[round(float(C['iris']['radius'] * SCALE), 5), round(float(C['iris']['pupil'] / C['iris']['radius']), 3)], colour=C['iris']['colour'])
+up_ = lambda p: grow([p[0], 0, p[1]])[[0, 2]] if 'headBigger' in C else p # a head made bigger takes its eyes with it
+BIG = SCALE * (1 + C['headBigger']['by']) if 'headBigger' in C else SCALE
+LIVE = None if not C.get('live') else dict(eyes=[[round(float(v), 5) for v in (up_(e['iris'])[0] * SCALE, (up_(e['iris'])[1] - SOLE) * SCALE, up_(e['at'])[0] * SCALE, (up_(e['at'])[1] - SOLE) * SCALE, e['half'][0] * BIG, e['half'][1] * BIG)] for e in C['eyes']], iris=[round(float(C['iris']['radius'] * BIG), 5), round(float(C['iris']['pupil'] / C['iris']['radius']), 3)], colour=C['iris']['colour'])
 json.dump(dict(name=NAME, keys=KEYS, bones=bones, kneesOut=C.get('kneesOut'), live=LIVE, **({'armsIn': C['armsIn']} if 'armsIn' in C else {})), open(f'{out}/rig.json', 'w')); log('done', 'tris', len(tri) + len(ex), 'scale', SCALE)
