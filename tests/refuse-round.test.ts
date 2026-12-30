@@ -1,11 +1,15 @@
+import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {penetration} from '../src/plant/forklift-motion';
 import {LorryMotion,fitOf,newLift,startOf,lineOut,stepLift} from '../src/refuse/lorry-drive';
 import {signalFor,signalHands} from '../src/refuse/refuse-banksman';
 import {HOOKS_BINS,LORRY_COMES,SEQUENCE,SHIFTS,STAGES,local,standOf,tasksOf,thingSolid} from '../src/refuse/refuse-plan';
-import {IDLE,RefuseSim} from '../src/refuse/refuse-sim';
+import {AT_DOOR,DOOR} from '../src/refuse/cab-door';
+import {BAGGED,FEET,IDLE,PACE,RefuseSim,WHEEL} from '../src/refuse/refuse-sim';
 import {COMPLETE,bagCount,finishTask,initialRefuse,isOpen,levelFor,putLorry,starsFor,startShift,tasksNow,validRefuse,type RefuseState} from '../src/refuse/refuse-state';
-import {arrowBot,bankedBot,bot,overlapsOf,play,slowly} from './refuse-round-play';
+import {arrowBot,bankedBot,bot,lateHand,overlapsOf,play,slowly} from './refuse-round-play';
+/** Names and sizes of the parts of a model, straight from the file. */
+function glbNodes(file:string){const b=readFileSync(file),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());return (j.nodes as {name:string;mesh?:number;translation?:number[]}[]).filter(n=>n.mesh!==undefined).map(n=>{const at=n.translation??[0,0,0],a=j.meshes[n.mesh!].primitives.map((p:{attributes:{POSITION:number}})=>j.accessors[p.attributes.POSITION]),pick=(k:'min'|'max')=>[0,1,2].map(i=>Math[k](...a.map((q:Record<string,number[]>)=>q[k][i]))+at[i]);return {name:n.name,min:pick('min'),max:pick('max')};});}
 const kinds=(list:string[])=>[...new Set(list.map(o=>o.replace(/ @.*/,'')))];
 describe('rubbish round plan',()=>{
  it('marks every step as known or a guess, and keeps the two open questions as single settings',()=>{
@@ -26,6 +30,7 @@ describe('rubbish round, played right through',()=>{
   for(const e of ['tied','bag-in','crowd-gone','lorry-in','back-up','hooked','shook','empty','pack','leaving'] as const)expect(r.events,e).toContain(e);
  },30000);
  it('anybody who just follows the arrow gets there, on every shift, and is never stuck',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(arrowBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);}},60000);
+ it('a player whose hand is half a second behind the banksman still gets it parked, and never goes to and fro for ever',()=>{for(const n of [1,2,3]){const r=play(n,true,{input:lateHand(bankedBot,18,9),limit:420});expect(r.trace,'shift '+n).toEqual([]);expect(r.stages.reverse,'shift '+n).toBeLessThan(60);}},60000);
  it('anybody who just does what the banksman shows gets the lorry parked, with keys, on every shift',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(bankedBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);expect(r.stages.reverse,'shift '+n+' every '+every).toBeLessThan(110);}},60000);
  it('the banksman never says hold it where the lorry cannot stay, and sends it forward again when it is past',()=>{
   const s=SHIFTS[0],path=lineOut(s,s.run).reverse();for(let along=-3;along<=6;along+=.1)for(let across=-2;across<=2;across+=.1)for(const turn of [-.3,-.1,0,.1,.3]){const p={...local(s.stop,across,along),yaw:s.stop.yaw+turn,speed:0,steer:0,rolled:0},g=signalFor(p,s,path);if(g.signal==='hold')expect(fitOf(p,s.stop).on).toBe(true);if(along<-.6)expect(g.signal).toBe('forward');}
@@ -41,8 +46,21 @@ describe('rubbish round, played right through',()=>{
  it('people turn and walk like people: no spinning, no sliding, no jumping',()=>{
   const s=startShift({...initialRefuse(),hands:false},3),sim=new RefuseSim(s);let st:RefuseState=s;sim.onDone=id=>{st=finishTask(st,id,false);sim.sync(st);};sim.onLorry=p=>{st=putLorry(st,p);};const dt=1/60;let spin=0,fast=0;
   for(let i=0;i<60*150;i++){const was=sim.people.map(a=>({x:a.x,z:a.z,yaw:a.yaw,with:a.with}));sim.step(dt);sim.people.forEach((a,k)=>{const w=was[k];if(a.with||w.with)return;spin=Math.max(spin,Math.abs(Math.atan2(Math.sin(a.yaw-w.yaw),Math.cos(a.yaw-w.yaw)))/dt);fast=Math.max(fast,Math.hypot(a.x-w.x,a.z-w.z)/dt);});}
-  expect(spin).toBeLessThan(5.3);expect(fast).toBeLessThan(2.1);
+  expect(spin).toBeLessThan(PACE.turn+.1);expect(fast).toBeLessThan(PACE.walk+.01);
  },20000);
+ it('a site walk for everybody, the player too, and slower with a load',()=>{expect(PACE.walk).toBe(1.55);expect(FEET.forward).toBe(PACE.walk);expect(BAGGED.forward).toBeLessThan(PACE.walk);expect(WHEEL.forward).toBeLessThan(PACE.walk);});
+ it('the lorry crew open the door, climb up and pull it to: nobody just vanishes',()=>{
+  let s=startShift({...initialRefuse(),hands:false},1),last=0,wide=0;const sim=new RefuseSim(s);sim.onLorry=p=>{s=putLorry(s,p);};sim.onDone=id=>{s=finishTask(s,id,false);sim.sync(s);};
+  for(let i=0;i<30*200&&s.stage!==COMPLETE;i++){const was=sim.crew.map(a=>({x:a.x,z:a.z,gone:a.gone,up:a.aboard}));sim.step(1/30);if(!sim.lorryHere||s.stage!=='away')continue;wide=Math.max(wide,sim.door);sim.crew.forEach((a,k)=>{const w=was[k];if(a.gone&&!w.gone){last++;expect(w.up).toBe(AT_DOOR.floor);expect(sim.door).toBeLessThan(.05);}else if(!a.gone&&!w.gone){expect(Math.hypot(a.x-w.x,a.z-w.z)).toBeLessThan(.09);expect(Math.abs((a.aboard??0)-(w.up??0))).toBeLessThan(.08);}});}
+  expect(last).toBe(2);expect(wide).toBeGreaterThan(.99);
+ });
+ it('the door on the model is where the crew open it',()=>{const cab=glbNodes('public/assets/cleaning-kit/models/dustbin-lorry.glb').find(n=>n.name==='Cab')!;expect(cab).toBeTruthy();expect(cab.min[2]).toBeLessThan(DOOR.z0);expect(cab.max[2]).toBeGreaterThan(DOOR.z1);expect(cab.min[1]).toBeLessThan(DOOR.y0);expect(cab.max[1]).toBeGreaterThan(DOOR.y1);});
+ it('the crew take the lorry over from wherever it has been left, and drive it back on to the line',()=>{
+  for(const n of [1,2,3])for(const [throttle,steer,secs] of [[-1,.8,3],[-1,-.8,3],[-1,1,5],[-1,-1,5],[1,.7,4]] as const){
+   let s=startShift(initialRefuse(),n),from=-1,far=0,t=0;const sim=new RefuseSim(s);sim.onEvent=()=>{};sim.onLorry=p=>{s=putLorry(s,p);};sim.onDone=id=>{s=finishTask(s,id,false);sim.sync(s);};
+   while(t<400&&(s.stage==='bags'||s.stage==='reverse')){const drive=sim.you?.mode==='drive';if(drive&&from<0)from=t;sim.input=!drive?bot(sim):t-from<secs?{...IDLE,throttle,steer}:IDLE;if(drive&&t-from>=secs&&!sim.crewDriving)sim.crewDrive();const p={...sim.lorry.pose},here=sim.lorryHere;sim.step(1/30);t+=1/30;if(here&&from>=0)far=Math.max(far,Math.hypot(sim.lorry.pose.x-p.x,sim.lorry.pose.z-p.z));}
+   const which='shift '+n+' '+[throttle,steer,secs];expect(from,which).toBeGreaterThan(0);expect(s.stage,which).toBe('bins');expect(far,which).toBeLessThan(.2);expect(t-from,which).toBeLessThan(110);}
+ },60000);
  it('the player can let go half way through anything and the crew finish it',()=>{
   for(const at of [2,6,9,14,20,34,40,47,60,70,80,92]){const r=play(1,true,{input:s=>{if(Math.abs(s.time-at)<.02)s.letCrew();return bot(s);}});expect(r.state.stage,'let go at '+at).toBe(COMPLETE);expect(kinds(r.overlaps),'let go at '+at).toEqual([]);}
  },60000);

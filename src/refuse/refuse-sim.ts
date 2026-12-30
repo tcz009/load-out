@@ -1,9 +1,11 @@
-import {CARRY,drive,fit,guide,type Body,type Fit,type Gait,type HandInput} from '../nye/hand-drive';
+import {drive,fit,guide,type Body,type Fit,type Gait,type HandInput} from '../nye/hand-drive';
 import type {Solid} from '../plant/forklift-motion';
+import {SITE_WALK} from '../render/pedestrian-actors';
 import {PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRoute,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {LorryMotion,comesFrom,fitOf,follow,gateOf,leverFor,lineOut,newLift,startOf,stepLift,type LiftState} from './lorry-drive';
 import {banksmanSpot,comeAgain,signalFor,type Signal} from './refuse-banksman';
 import {BIG,BODY,CONCOURSE,HOOKS_BINS,LORRY,TURNING,bigFor,isYours,local,standOf,tasksOf,thingSolid,type Point,type Shift,type Spot,type Task} from './refuse-plan';
+import {AT_DOOR} from './cab-door';
 import {liftAt} from './refuse-rig';
 import {bagCount,isDone,isPast,lorryAt,planOf,putLorry,tasksNow,type RefuseState} from './refuse-state';
 /** The whole round, with no drawing in it: who is where, what they have hold of,
@@ -11,15 +13,18 @@ import {bagCount,isDone,isPast,lorryAt,planOf,putLorry,tasksNow,type RefuseState
  * can play it from the first bag to the gate. */
 export type Script=Generator<void,void,number>;
 /** What their hands are doing, for whoever draws them. `at` is a world point. */
-export type Act={kind:'none'|'roll'|'bag'|'push'|'tie'|'line'|'drop'|'hook'|'lever'|'signal';u:number;at?:{x:number;y:number;z:number};signal?:Signal};
-export type Agent={id:string;role:'cleaner'|'lorry'|'public';x:number;z:number;yaw:number;speed:number;act:Act;gone:boolean;script:Script|null;walker:PedestrianWalker;stuck:number;/** giving way to somebody with a bin until then */back:number;/** what they are pushing */with:Big|null;seed:number};
+export type Act={kind:'none'|'roll'|'bag'|'push'|'tie'|'line'|'drop'|'hook'|'lever'|'signal'|'door'|'climb';u:number;at?:{x:number;y:number;z:number};signal?:Signal};
+export type Agent={id:string;role:'cleaner'|'lorry'|'public';x:number;z:number;yaw:number;speed:number;act:Act;gone:boolean;/** up in the cab, or on the way: how high their feet are */aboard:number|null;script:Script|null;walker:PedestrianWalker;stuck:number;/** giving way to somebody with a bin until then */back:number;/** what they are pushing */with:Big|null;seed:number};
 export type Litter={i:number;at:Spot;full:number;spilled:boolean;/** the old bag coming up out of it */pull:number;/** the new bag going in */line:number;/** old bag stood beside it */bag:Point|null;/** the old bag's neck, while somebody has hold of it */neck:{x:number;y:number;z:number}|null};
 export type Big={i:number;home:Spot;x:number;z:number;yaw:number;lid:number;bags:number;where:'ground'|'moving'|'lift';user:string|null;rolled:number};
 export type You={mode:'walk'|'push'|'drive'|'lever';label:string;verb:string;agent:Agent;goal:Spot|null;fit:Fit;/** 0 to 1 while the button is held, once in place */press:number|null};
-export type SimEvent='yours'|'hold'|'there'|'tied'|'bag-in'|'knock'|'spill'|'crowd-gone'|'lorry-in'|'back-up'|'stopped'|'bang'|'hooked'|'thud'|'shook'|'slid'|'empty'|'down'|'pack'|'leaving'|'dip'|'mind-crew';
+export type SimEvent='yours'|'hold'|'there'|'tied'|'bag-in'|'knock'|'spill'|'crowd-gone'|'lorry-in'|'back-up'|'stopped'|'bang'|'hooked'|'thud'|'shook'|'slid'|'empty'|'down'|'pack'|'leaving'|'mind-crew';
 export type Input=HandInput&{lift:number;creep?:boolean};
 export const IDLE:Input={throttle:0,steer:0,spray:false,lift:0};
-export const WHEEL:Gait={forward:1.75,back:.95,turn:1.15};
+export const WHEEL:Gait={forward:1.35,back:.8,turn:1.15};
+/** A site walk, slower with a full bag over the shoulder and slower again behind a loaded bin. The player goes no faster than anybody else. */
+export const PACE={walk:SITE_WALK,bag:1.35,bin:1.3,turn:3.2} as const;
+export const FEET:Gait={forward:PACE.walk,back:.9,turn:2.3},BAGGED:Gait={forward:PACE.bag,back:.8,turn:2};
 const PI=Math.PI,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u,far=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const ease=(u:number)=>{const k=clamp(u,0,1);return k*k*(3-2*k);};
 /** Where a bag's neck is held when it is slung over somebody's right shoulder. */
@@ -36,13 +41,13 @@ export class RefuseSim{
  readonly lorry:LorryMotion;lorryHere=false;lift:LiftState=newLift();/** 0 to 1 through one stroke of the packer, null at rest */packing:number|null=null;/** bags in the lorry */load=0;
  time=0;input:Input=IDLE;you:You|null=null;state:RefuseState;signal:{signal:Signal;text:string}|null=null;crewDriving=false;
  onEvent?:(e:SimEvent)=>void;/** a piece of work is finished; the job answers through `sync` */onDone?:(id:string,byHand:boolean)=>void;onLorry?:(p:Spot,bang:boolean)=>void;
- private readonly fixed:PedestrianSolid[];private readonly working=new Set<string>();private readonly mine=new Set<string>();private runner:Script|null=null;private over=false;private easy=false;private zone=false;private knockAt=-9;private told=false;private readonly path:Point[];private readonly out:Point[];private away:((a:Agent)=>Script)[]=[];
+ private readonly fixed:PedestrianSolid[];private readonly working=new Set<string>();private readonly mine=new Set<string>();private runner:Script|null=null;private over=false;private easy=false;private zone=false;private knockAt=-9;private told=false;private readonly path:Point[];private readonly out:Point[];/** 0 shut to 1 wide open */door=0;private regain=0;private stuckFor=0;private other=0;private away:((a:Agent)=>Script)[]=[];
  constructor(state:RefuseState){
   this.state=state;const p=this.plan=planOf(state);
   this.fixed=[...p.things.map(thingSolid),...p.litter.map((l,i)=>({id:'bin-'+i,x:l.x,z:l.z,halfX:.31,halfZ:.31}))];
   this.litter=p.litter.map((l,i)=>({i,at:l,full:l.full,spilled:false,pull:0,line:1,bag:null,neck:null}));
   this.big=p.big.map((home,i)=>({i,home,x:home.x,z:home.z,yaw:home.yaw,lid:0,bags:0,where:'ground',user:null,rolled:0}));
-  const add=(role:Agent['role'],n:number,at:(i:number)=>Spot)=>Array.from({length:n},(_,i):Agent=>{const s=at(i),a:Agent={id:role+'-'+i,role,...s,speed:0,act:NONE,gone:false,script:null,walker:new PedestrianWalker(),stuck:0,back:0,with:null,seed:i*7919+p.n*31+5};this.people.push(a);return a;});
+  const add=(role:Agent['role'],n:number,at:(i:number)=>Spot)=>Array.from({length:n},(_,i):Agent=>{const s=at(i),a:Agent={id:role+'-'+i,role,...s,speed:0,act:NONE,gone:false,aboard:null,script:null,walker:new PedestrianWalker(),stuck:0,back:0,with:null,seed:i*7919+p.n*31+5};this.people.push(a);return a;});
   this.cleaners=add('cleaner',p.cleaners,i=>({x:p.idle.x-i*.95,z:p.idle.z,yaw:PI}));
   this.crew=add('lorry',2,i=>this.waitSpot(i));
   const spots=this.fixed;this.public=add('public',p.public,i=>{let q:Point={x:0,z:0};for(let k=0;k<60;k++){q={x:lerp(-15,15,this.random(i*61+k*7+p.n)),z:lerp(CONCOURSE.z0+.6,CONCOURSE.z1-.6,this.random(i*17+k*13+3))};if(pedestrianClear(q,spots,.45)&&this.people.every(o=>far(o,q)>.9))break;}return {...q,yaw:this.random(i+9)*6};});
@@ -88,7 +93,7 @@ export class RefuseSim{
  // ---- walking ----------------------------------------------------------------------
  /** One step towards a point, round what is solid and round each other. True once there. */
  private advance(a:Agent,to:Point,speed:number,dt:number,near=.07):boolean{
-  const bin=a.with,r=bin?TURNING:BODY,at:Point=bin?{x:bin.x,z:bin.z}:{x:a.x,z:a.z},solids=this.solids(bin),goal=pedestrianOutside(to,solids,r);if(!goal){a.speed=0;return false;}
+  const bin=a.with,r=bin?TURNING:BODY,at:Point=bin?{x:bin.x,z:bin.z}:{x:a.x,z:a.z},solids=this.solids(bin),goal=pedestrianOutside(to,solids,r);speed=Math.min(speed,bin?PACE.bin:a.act.kind==='bag'?PACE.bag:PACE.walk);if(!goal){a.speed=0;return false;}
   const left=far(at,goal);if(left<near){a.speed=0;return true;}
   a.speed=Math.min(speed,a.speed+2.6*dt,Math.sqrt(4*left)+.12);
   const rest=this.others(a),free=(q:Point)=>rest.every(o=>{const d=far(q,o),gap=r+BODY+.02;return d>=gap||d>far(at,o)+1e-9;}),step=a.speed*dt,direct=pedestrianSegmentClear(at,goal,solids,r);
@@ -97,10 +102,11 @@ export class RefuseSim{
    const near=rest.filter(o=>o.with?far(a,o)<1.35||far(a,o.with)<1.9:o.script&&o.role!=='public'&&a.role!=='public'&&far(a,o)<.95&&o.id<a.id).sort((p,q)=>far(a,p)-far(a,q))[0];if(near&&a.stuck>1){a.back=this.time+1.6;a.stuck=0;}
    if(near&&this.time<a.back){const b=near.with,m=b?{x:(near.x+b.x)/2,z:(near.z+b.z)/2}:near,w=Math.atan2(a.x-m.x,a.z-m.z),room=TURNING+BODY+.02;for(const off of [0,.6,-.6,1.2,-1.2]){const n={x:a.x+Math.sin(w+off)*1.1*dt,z:a.z+Math.cos(w+off)*1.1*dt};if(rest.every(o=>far(n,o)>=APART||far(n,o)>far(a,o))&&(!b||far(n,b)>=room||far(n,b)>far(a,b))&&pedestrianSegmentClear(at,n,solids,r)){this.shift(a,n.x-a.x,n.z-a.z,dt,true);break;}}return false;}
   }
-  const walker=a.walker,q=walker.step(at,goal,solids,step,{direct});let dx=q.x-at.x,dz=q.z-at.z;const d=Math.hypot(dx,dz);
+  // A corner of the way round is not ticked off until they face it and really go: or two ways round take turns and nobody moves.
+  const facing=bin?bin.yaw:a.yaw;let seen:Point|null=null,held=false;const q=a.walker.step(at,goal,solids,step,{direct,allowStep:(_,c)=>{seen=c;const w=Math.abs(turned(Math.atan2(c.x-at.x,c.z-at.z)-facing));held=w>(bin?.35:1.45);return !held;}}),aim:Point=seen??q;let dx=aim.x-at.x,dz=aim.z-at.z;const d=Math.hypot(dx,dz);
   if(d<1e-7){if(!pedestrianClear(at,solids,r)){const o=pedestrianOutside(at,solids,r);if(o){const l=far(at,o)||1,k=Math.min(1,step/l);this.shift(a,(o.x-at.x)*k,(o.z-at.z)*k,dt,false);}}a.stuck+=dt;return false;}
   // Look first, then go: nobody slides off sideways.
-  const want=Math.atan2(dx,dz),yaw=bin?bin.yaw:a.yaw,rate=bin?1.35:5.2,turn=turned(want-yaw),now=turned(yaw+clamp(turn,-rate*dt,rate*dt)),pace=bin?(Math.abs(turn)<.35?1:0):Math.max(0,Math.cos(turn));if(!this.face(a,now))a.stuck+=dt;if(pace<=0)return false;dx*=pace;dz*=pace;
+  const want=Math.atan2(dx,dz),yaw=facing,rate=bin?1.35:PACE.turn,turn=turned(want-yaw),now=turned(yaw+clamp(turn,-rate*dt,rate*dt)),pace=held?0:bin?1:Math.max(0,Math.cos(turn));if(!this.face(a,now))a.stuck+=dt;if(pace<=0)return false;dx*=pace;dz*=pace;
   if(free({x:at.x+dx,z:at.z+dz})){this.shift(a,dx,dz,dt,true);a.stuck=Math.max(0,a.stuck-dt*2);return false;}
   // Somebody there: step round them, to the right first, so two people meeting both give way the same side.
   a.stuck+=dt;const len=Math.min(step,1.1*dt)*pace;
@@ -112,7 +118,7 @@ export class RefuseSim{
   // Turning a bin swings whoever is pushing it: not into somebody else.
   if(this.others(a).some(o=>far(p,o)<APART&&far(p,o)<far(a,o)-1e-9))return false;b.yaw=yaw;a.yaw=yaw;a.x=p.x;a.z=p.z;return true;}
  private shift(a:Agent,dx:number,dz:number,_dt:number,_walk:boolean){const b=a.with;if(b){b.x+=dx;b.z+=dz;b.rolled+=dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw);}a.x+=dx;a.z+=dz;}
- private *go(a:Agent,to:Point,yaw:number|null,speed=1.6,near=.07):Script{while(!this.advance(a,to,speed,yield,near));if(yaw!==null)yield* this.turnTo(a,yaw,a.with?1.3:4.6);a.speed=0;}
+ private *go(a:Agent,to:Point,yaw:number|null,speed=1.6,near=.07):Script{while(!this.advance(a,to,speed,yield,near));if(yaw!==null)yield* this.turnTo(a,yaw,a.with?1.3:PACE.turn);a.speed=0;}
  private *turnTo(a:Agent,yaw:number,rate:number):Script{let left=turned(yaw-(a.with?.yaw??a.yaw));while(Math.abs(left)>.01){const dt=yield,k=clamp(left,-rate*dt,rate*dt);this.face(a,turned((a.with?.yaw??a.yaw)+k));left=turned(yaw-(a.with?.yaw??a.yaw));}}
  private *wait(s:number):Script{while(s>0)s-=yield;}
  private *tween(s:number,f:(u:number)=>void):Script{let t=0;while(t<s){t+=yield;f(Math.min(1,t/s));}}
@@ -159,7 +165,7 @@ export class RefuseSim{
  // ---- bags ------------------------------------------------------------------------------
  private *bag(t:Task,a:Agent,hands:boolean):Script{
   const l=this.litter[t.i],b=this.big[bigFor(this.plan,t.i)],stand:Spot={...local(l.at,0,.72),yaw:turned(l.at.yaw+PI)},name='BIN '+(t.i+1),sides=[local(l.at,.62,.5),local(l.at,-.62,.5)],top={x:l.at.x,y:1,z:l.at.z};a.act={kind:'roll',u:1};
-  let mine=hands&&(yield* this.steer(a,{mode:'walk',label:name,verb:'TIE IT',goal:stand,gait:CARRY}));if(!mine)yield* this.go(a,stand,stand.yaw,1.75);
+  let mine=hands&&(yield* this.steer(a,{mode:'walk',label:name,verb:'TIE IT',goal:stand,gait:FEET}));if(!mine)yield* this.go(a,stand,stand.yaw,1.75);
   const spilled=l.spilled;yield* this.hold(mine,'TIE IT',1.35,u=>{l.pull=u;l.neck={...top,y:.95+.35*Math.min(1,u*1.6)};a.act={kind:'tie',u,at:l.neck};});
   // It goes down beside the bin, whichever side nobody is standing on.
   const room=(q:Point)=>this.others(a).every(o=>far(o,q)>.58);let side=sides.find(room);while(!side){yield;side=sides.find(room);}l.bag=side;const put=side;
@@ -168,11 +174,11 @@ export class RefuseSim{
   yield* this.hold(mine,spilled?'CLEAR UP':'NEW BAG',spilled?1.7:.95,u=>{l.line=u;if(u>.5)l.spilled=false;a.act={kind:'line',u,at:{...top,y:1.06}};});l.line=1;if(mine)this.letGo();
   {const at=shoulder(a);yield* this.tween(.6,u=>{const k=ease(u);l.neck={x:lerp(put.x,at.x,k),y:lerp(.73,at.y,k)+.22*Math.sin(PI*k),z:lerp(put.z,at.z,k)};a.act={kind:'tie',u:1,at:l.neck};});}l.bag=null;l.neck=null;a.act={kind:'bag',u:1};
   const drop:Spot={...local(b,0,BIG.drop),yaw:turned(b.yaw+PI)},claim=()=>{if(!b.user&&far(a,drop)<4)b.user=a.id;};
-  mine=hands&&(yield* this.steer(a,{mode:'walk',label:'TO THE BIG BIN',verb:'DROP IT IN',goal:drop,gait:CARRY,each:claim}));
+  mine=hands&&(yield* this.steer(a,{mode:'walk',label:'TO THE BIG BIN',verb:'DROP IT IN',goal:drop,gait:BAGGED,each:claim}));
   if(!mine){const back=local(b,(a.seed%2?1:-1)*1.3,2.5);
    // One at a time at a bin. Whoever is standing at it has it; the next one waits back out of the way.
    while(true){while(b.user&&b.user!==a.id)this.advance(a,back,1.75,yield,.3);b.user=a.id;let there=false;while(b.user===a.id&&!there)there=this.advance(a,drop,1.7,yield);if(there&&b.user===a.id)break;}
-   yield* this.turnTo(a,drop.yaw,4.6);a.speed=0;}
+   yield* this.turnTo(a,drop.yaw,PACE.turn);a.speed=0;}
   while(b.user!==a.id){const o=this.people.find(p=>p.id===b.user);if(!o||far(o,drop)>.5)b.user=a.id;else yield;}
   const from=shoulder(a);let toss=from;yield* this.hold(mine,'DROP IT IN',1.25,u=>{b.lid=clamp(u/.3,0,1)*clamp((1-u)/.18,0,1);const k=clamp((u-.3)/.42,0,1);toss={x:lerp(from.x,b.x,k),y:lerp(from.y,1,k)+Math.sin(k*PI)*.9,z:lerp(from.z,b.z,k)};a.act=u<.72?{kind:'drop',u:k,at:toss}:NONE;});
   b.lid=0;a.act=NONE;if(mine)this.letGo();this.onEvent?.('bag-in');b.user=null;this.finish(t,mine);
@@ -188,7 +194,7 @@ export class RefuseSim{
  private *stroll(a:Agent):Script{
   let k=0;while(true){k++;const n=a.seed+k*97,to={x:lerp(-15.5,15.5,this.random(n)),z:lerp(CONCOURSE.z0+.5,CONCOURSE.z1-.4,this.random(n+7))};let t=0;while(t<16){const dt=yield;t+=dt;if(this.advance(a,to,1+this.random(a.seed)*.35,dt,.35)||a.stuck>1.8)break;}a.speed=0;a.stuck=0;yield* this.wait(1+this.random(n+3)*4);}
  }
- private *leave(a:Agent,i:number):Script{yield* this.wait(this.random(i+3)*1.2);const x=(a.x<0?-1:1)*(CONCOURSE.x+2.5);let t=0;while(Math.abs(a.x)<CONCOURSE.x+1&&t<40){const dt=yield;t+=dt;this.advance(a,{x,z:clamp(a.z,CONCOURSE.z0+.7,CONCOURSE.z1-.7)},1.95,dt,.3);}a.gone=true;a.script=null;}
+ private *leave(a:Agent,i:number):Script{yield* this.wait(this.random(i+3)*1.2);const x=(a.x<0?-1:1)*(CONCOURSE.x+2.5);let t=0;while(Math.abs(a.x)<CONCOURSE.x+1&&t<40){const dt=yield;t+=dt;this.advance(a,{x,z:clamp(a.z,CONCOURSE.z0+.7,CONCOURSE.z1-.7)},1.45,dt,.3);}a.gone=true;a.script=null;}
  // ---- the lorry ----------------------------------------------------------------------------
  private *comeIn():Script{
   while(this.public.some(a=>!a.gone))yield;if(!this.told){this.told=true;this.onEvent?.('crowd-gone');}
@@ -206,19 +212,29 @@ export class RefuseSim{
  get comingIn(){return this.you?.label==='DRIVE PAST THE BINS';}
  private *atWheel(label:string):Script{this.crewDriving=!this.state.hands;this.you={mode:'drive',label,verb:'',agent:this.crew[0],goal:null,fit:NOFIT,press:null};this.onEvent?.('yours');}
  private wheel(dt:number,path:readonly Point[],back:boolean){
-  const p=this.lorry.pose,auto=this.crewDriving||!this.state.hands?follow(p,path,back,back):null,near=back?fitOf(p,this.plan.stop):null,i=auto??this.input;let steer=i.steer;
+  const p=this.lorry.pose,auto=this.crewDriving||!this.state.hands?this.driver(p,path,back,dt):null,near=back?fitOf(p,this.plan.stop):null,i=auto??this.input;let steer=i.steer;
   // The last few metres: a light hand on the wheel, only while they are nearly there themselves.
   if(near&&!auto&&p.speed<-.1&&near.along<3.4&&Math.abs(near.across)<.9&&Math.abs(near.turn)<.3)steer=lerp(steer,follow(p,path,true).steer,.55);
-  this.lorry.step(dt,{throttle:i.throttle,steer,creep:!auto&&this.input.creep},this.drivable());for(const b of this.lorry.bumps.splice(0))if(b.hit>.15&&!auto)this.onEvent?.(b.id.startsWith('crew')?'mind-crew':'knock');
+  // And the last two metres go at a crawl however hard they push, as any driver would on "steady": time to see "hold it" and stop.
+  const throttle=near&&!auto&&i.throttle<0&&near.along<2.4?Math.max(i.throttle,-clamp(near.along/2.4,.16,1)):i.throttle;
+  this.lorry.step(dt,{throttle,steer,creep:!auto&&this.input.creep},this.drivable());for(const b of this.lorry.bumps.splice(0))if(b.hit>.15&&!auto)this.onEvent?.(b.id.startsWith('crew')?'mind-crew':'knock');
  }
- /** The driver takes it: from where they started if the player has got in a tangle. */
- crewDrive(){
-  if(this.you?.mode!=='drive'||this.crewDriving)return;const back=this.state.stage==='reverse';if(this.comingIn){this.crewDriving=true;return;}const w=follow(this.lorry.pose,back?this.path:this.out,back);if(w.off>.7||back&&Math.abs(turned(this.lorry.pose.yaw-this.headingAt(this.path)))>.5){this.onEvent?.('dip');Object.assign(this.lorry.pose,back?startOf(this.plan):lorryAt(this.state)??this.plan.stop,{speed:0,steer:0});}this.crewDriving=true;
+ /** The crew's driver. Off line, or up against something, they do what a driver does: pull forward on to the line and come back again. Nothing is ever put back by hand. */
+ private driver(p:LorryMotion['pose'],path:readonly Point[],back:boolean,dt:number){
+  const w=follow(p,path,back,back),l=this.lineBy(path,back),wrong=Math.abs(turned(p.yaw-l.yaw));
+  if(this.other>0){this.other-=dt;return {...follow(p,back?this.out:path,!back,false),throttle:back?.6:-.6,steer:0};}
+  if(back&&!this.regain&&(l.aside>.7||wrong>.5))this.regain=1;
+  const ask=this.regain?follow(p,this.out,false,false):w;if(this.regain&&l.aside<.12&&wrong<.07)this.regain=0;
+  this.stuckFor=Math.abs(ask.throttle)>.25&&Math.abs(p.speed)<.03?this.stuckFor+dt:0;if(this.stuckFor>.7){this.stuckFor=0;this.other=1.6;this.regain=0;if(!back)return {...ask,throttle:-.6,steer:0};}
+  return ask;
  }
- private headingAt(path:readonly Point[]){const a=local(this.lorry.pose,0,LORRY.axle);let k=0,best=9e9;path.forEach((q,i)=>{const d=far(q,a);if(d<best){best=d;k=i;}});const p=path[Math.max(0,k-1)],q=path[Math.min(path.length-1,k+1)];return Math.atan2(p.x-q.x,p.z-q.z);}
+ /** They take it from wherever it is. */
+ crewDrive(){if(this.you?.mode!=='drive'||this.crewDriving)return;this.regain=this.stuckFor=this.other=0;this.crewDriving=true;}
+ /** The line beside the back wheels: which way a lorry on it faces, and how far to one side of it this one is. */
+ private lineBy(path:readonly Point[],back:boolean){const a=local(this.lorry.pose,0,LORRY.axle);let k=0,best=9e9;path.forEach((q,i)=>{const d=far(q,a);if(d<best){best=d;k=i;}});const p=path[Math.max(0,k-1)],q=path[Math.min(path.length-1,k+1)],yaw=back?Math.atan2(p.x-q.x,p.z-q.z):Math.atan2(q.x-p.x,q.z-p.z);return {yaw,aside:Math.abs((a.x-path[k].x)*Math.cos(yaw)-(a.z-path[k].z)*Math.sin(yaw))};}
  takeOver(){if(this.you?.mode==='drive'&&this.crewDriving&&this.state.hands)this.crewDriving=false;}
  // ---- big bins --------------------------------------------------------------------------------
- private freeCleaner(){return this.cleaners.slice(this.state.hands?1:0).find(a=>!a.script)??this.cleaners.find(a=>!a.script);}
+ private freeCleaner(){return this.cleaners.slice(this.state.hands?1:0).find(a=>!a.script&&a!==this.busy)??this.cleaners.find(a=>!a.script&&a!==this.busy);}
  private grab(a:Agent,b:Big){a.with=b;b.where='moving';a.act={kind:'push',u:1};a.walker=new PedestrianWalker(TURNING);this.face(a,b.yaw);}
  private release(a:Agent){const b=a.with;if(b)b.where='ground';a.with=null;a.act=NONE;a.speed=0;a.walker=new PedestrianWalker();}
  private *take(a:Agent,b:Big):Script{const p=local(b,0,-BIG.push-.02);yield* this.go(a,p,b.yaw,1.8);this.grab(a,b);}
@@ -229,14 +245,14 @@ export class RefuseSim{
  private *takeBack(b:Big,a:Agent):Script{
   yield* this.take(a,b);yield* this.slide(a,local(b,0,-1.75),.8);while(this.big.some(o=>o!==b&&far(o,b.home)<2.6&&o.where==='moving'))yield;yield* this.go(a,b.home,b.home.yaw,1.45,.05);this.release(a);const h=this.idle(a);yield* this.go(a,h,h.yaw,1.6,.25);
  }
- private emptied:Big|null=null;
+ private emptied:Big|null=null;/** whoever is wheeling the bin to the hooks: nobody else may send them anywhere */private busy:Agent|null=null;
  private *tip(t:Task):Script{
   const b=this.big[t.i],stand=()=>standOf(this.lorry.pose),lever=this.leverSpot,hands=this.state.hands,me=this.me,[op,hook]=HOOKS_BINS==='lorry-crew'?this.crew:[this.crew[0],this.cleaners[this.cleaners.length-1]],next=this.big.find(o=>o.i>b.i&&!isDone(this.state,{id:'big-'+(o.i+1),stage:'bins',i:o.i}));
   if(!op.script&&far(op,lever)>.3)op.script=this.go(op,lever,lever.yaw,1.7);
   // The last one, empty now, comes away first: two bins never meet nose to nose at the hooks.
-  while(this.emptied&&this.emptied!==b&&far(this.emptied,stand())<2.8)yield;while(b.where==='moving')yield;const a=hands?me:this.freeCleaner()??me;while(a.script)yield;let mine=false;
+  while(this.emptied&&this.emptied!==b&&far(this.emptied,stand())<2.8)yield;while(b.where==='moving')yield;const a=hands?me:this.freeCleaner()??me;while(a.script)yield;this.busy=a;let mine=false;
   if(hands){yield* this.take(a,b);mine=yield* this.steer(a,{mode:'push',label:'BIG BIN '+(t.i+1),verb:'',goal:stand(),gait:WHEEL});}else yield* this.take(a,b);
-  yield* this.toHooks(a,b);const s=stand();Object.assign(b,{x:s.x,z:s.z,yaw:s.yaw});this.face(a,s.yaw);this.release(a);
+  yield* this.toHooks(a,b);const s=stand();Object.assign(b,{x:s.x,z:s.z,yaw:s.yaw});this.face(a,s.yaw);this.release(a);this.busy=null;
   // Its pusher steps right back; the lorry's own crew hook it on.
   a.script=function*(this:RefuseSim):Script{const h=this.idle(a);yield* this.go(a,local(s,-this.plan.side*1.1,-2.6),null,1.7,.3);yield* this.go(a,h,h.yaw,1.7,.25);}.call(this);
   while(hook.script)yield;const at=local(s,this.plan.side*1.04,.12),face=turned(s.yaw-this.plan.side*PI/2);yield* this.go(hook,at,face,1.7);const lip=local(s,this.plan.side*.6,.5);yield* this.tween(.85,u=>{hook.act={kind:'hook',u,at:{x:lip.x,y:1.12+.05*Math.sin(u*9),z:lip.z}};});hook.act=NONE;
@@ -254,8 +270,15 @@ export class RefuseSim{
  }
  private *driveOut():Script{
   while(this.packing!==null||this.big.some(b=>b.where!=='ground')||this.cleaners.some(a=>a.with)||this.away.length||this.emptied&&far(this.emptied,standOf(this.lorry.pose))<2.8)yield;
-  // The two of them climb up in the cab, door side.
-  const door=local(this.lorry.pose,1.72,3.7);yield* this.wait(.1);let k=0;for(const a of this.crew)a.script=function*(this:RefuseSim,i:number):Script{yield* this.wait(i*1.3);yield* this.go(a,i?local(this.lorry.pose,3.1,2.2):door,turned(this.lorry.pose.yaw-PI/2),2,.12);if(i){while(!this.crew[0].gone)yield;yield* this.go(a,door,turned(this.lorry.pose.yaw-PI/2),2,.12);}yield* this.wait(.35);a.gone=true;}.call(this,k++);
+  // The two of them climb up in the cab, door side. The last one in pulls it to.
+  const at=(q:Point)=>local(this.lorry.pose,q.x,q.z),face=turned(this.lorry.pose.yaw-PI/2);yield* this.wait(.1);
+  this.crew.forEach((a,i)=>{a.script=function*(this:RefuseSim):Script{
+   if(i){yield* this.go(a,at({x:3.2,z:2.3}),face,PACE.walk,.12);while(this.crew[0].aboard!==AT_DOOR.floor)yield;}
+   yield* this.go(a,at(AT_DOOR.open),face,PACE.walk,.05);if(!i)yield* this.tween(1.1,u=>{this.door=ease((u-.2)/.8);a.act={kind:'door',u};});a.act=NONE;
+   const q=()=>({x:a.x,z:a.z}),slide=function*(this:RefuseSim,to:Point,s:number,up:(u:number)=>void):Script{const b=q();yield* this.tween(s,u=>{const k=ease(u);a.x=lerp(b.x,to.x,k);a.z=lerp(b.z,to.z,k);up(k);});}.bind(this);
+   a.aboard=0;yield* slide(at(AT_DOOR.step),.7,()=>{});yield* slide(at(AT_DOOR.in[i]),1.9,u=>{a.aboard=.34*ease(u/.35)+(AT_DOOR.floor-.34)*ease((u-.45)/.4);a.act={kind:'climb',u};});a.aboard=AT_DOOR.floor;a.act=NONE;
+   if(i){yield* this.tween(.8,u=>{this.door=1-ease(u);});for(const o of this.crew)o.gone=true;}else yield* this.turnTo(a,this.lorry.pose.yaw,PACE.turn);
+  }.call(this);});
   while(this.crew.some(a=>!a.gone))yield;yield* this.atWheel('OUT OF THE GATE');this.onEvent?.('leaving');const g=gateOf(this.plan);
   while(true){const dt=yield;this.wheel(dt,this.out,false);if((this.lorry.pose.x-g.x)*this.plan.out>0){const byHand=!this.crewDriving;this.letGo();this.finish({id:'away-1',stage:'away',i:0},byHand);return;}}
  }
@@ -270,7 +293,7 @@ export class RefuseSim{
   else if(s.stage==='away')this.runner=this.driveOut();
  }
  /** Nobody stands about in the way of a bin on the move. */
- private makeWay(){for(const p of this.people){const b=p.with;if(!b)continue;for(const a of this.cleaners){if(a.script||a===p||far(a,b)>2.3)continue;const w=Math.atan2(a.x-b.x,a.z-b.z);let best:Point|null=null,score=-9;for(let k=0;k<8;k++){const q={x:a.x+Math.sin(w+k*PI/4)*1.6,z:a.z+Math.cos(w+k*PI/4)*1.6};if(!pedestrianClear(q,this.solids(),BODY+.1)||this.others(a).some(o=>far(o,q)<.8))continue;const v=far(q,b)+Math.abs(Math.sin(turned(Math.atan2(q.x-b.x,q.z-b.z)-b.yaw)));if(v>score){score=v;best=q;}}if(best&&score>far(a,b))a.script=this.go(a,best,null,1.8,.15);}}}
+ private makeWay(){for(const p of this.people){const b=p.with;if(!b)continue;for(const a of this.cleaners){if(a.script||a===p||a===this.busy||far(a,b)>2.3)continue;const w=Math.atan2(a.x-b.x,a.z-b.z);let best:Point|null=null,score=-9;for(let k=0;k<8;k++){const q={x:a.x+Math.sin(w+k*PI/4)*1.6,z:a.z+Math.cos(w+k*PI/4)*1.6};if(!pedestrianClear(q,this.solids(),BODY+.1)||this.others(a).some(o=>far(o,q)<.8))continue;const v=far(q,b)+Math.abs(Math.sin(turned(Math.atan2(q.x-b.x,q.z-b.z)-b.yaw)));if(v>score){score=v;best=q;}}if(best&&score>far(a,b))a.script=this.go(a,best,null,1.8,.15);}}}
  /** Last song's finished: the public make their way out at both ends. */
  private home(){if(this.over)return;this.over=true;this.public.forEach((a,i)=>{if(!a.gone)a.script=this.leave(a,i);});}
  /** The show is on, and the public are still in. */

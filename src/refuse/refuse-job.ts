@@ -3,6 +3,8 @@ import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {HAND_PAD,HandStick} from '../nye/hand-drive';
 import {DRIVE_PAD,DriveControls} from '../plant/drive-controls';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
+import {crewCue} from '../game/crew-speakers';
+import {SkipEnding} from '../ui/skip-ending';
 import {crewBar,crewSpeed,nextCrewSpeed} from '../ui/crew-bar';
 import {drawing} from './refuse-drawing';
 import {SHIFTS,STAGES,stageAt} from './refuse-plan';
@@ -25,30 +27,30 @@ const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'
 const YARD=['kit.castors_rough','kit.curtain_slide','kit.strap_pull','kit.drape_drop','kit.truss_pin','kit.barrier_2','kit.cable_trunk_2','kit.flight_case_1','machine.air_brake','machine.artic_idle','machine.artic_pull','machine.artic_horn','machine.reverse_beep','machine.tail_lift','machine.lift_stop','machine.hydraulic_release','machine.winch'] as const;
 type Loop=ReturnType<AudioEngine['startYardLoop']>;
 export class RefuseJob{
- readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:RefuseScene;private state=loadRefuse();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
+ readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:RefuseScene;private state=loadRefuse();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;private readonly skipper:SkipEnding;private speaker='JIM';
  private dead=false;private said='';private message='';private messageAt=0;private last=0;private key='';private toldFor='';private savedAt=0;private readonly loops=new Map<string,Loop>();private ambience='';
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job tc-job rr-job';this.root.dataset.testid='rubbish-round-job';
-  this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · CLEANERS</small><h2>Rubbish Round</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><b></b><small></small></div>'+PAD;
+  this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · CLEANERS</small><h2>Rubbish Round</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b data-rv-text="speaker">JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><b></b><small></small></div>'+PAD;
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
   const on={signal:this.ac.signal},view=this.view(),full=()=>!!this.scene&&!this.scene.isOverview&&(this.you?.mode==='drive'||this.you?.mode==='lever');this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.you&&!full());
   this.pad=new DriveControls(this.root,view,view,this.ac.signal,{driving:full,manual:()=>this.takeOver(),press:act=>this.press(act),escape:()=>this.act('exit',''),leaving:()=>saveRefuse(this.state)});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)this.act(b.dataset.rv!,b.dataset.id??'');},on);
   let from=0,drag=-1;view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button')||this.you?.mode==='drive'&&!this.scene?.isOverview)return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);
-  this.render();void afterSceneShell().then(()=>this.open());
+  this.skipper=new SkipEnding(view,()=>{this.scene?.skip();this.render();});this.render();void afterSceneShell().then(()=>this.open());
  }
  private get you(){return this.scene?.sim.you??null;}
  private view(){return this.root.querySelector<HTMLElement>('.rv-view')!;}
  private text(name:string){return this.root.querySelector<HTMLElement>('[data-rv-text="'+name+'"]')!;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
-  try{const {RefuseScene}=await import('./refuse-scene'),scene=await RefuseScene.create(view,this.state);if(this.dead){scene.destroy();return;}this.scene=scene;const sim=scene.sim;scene.onFrame=()=>this.frame();sim.onEvent=e=>this.event(e);sim.onDone=(id,byHand)=>this.landed(id,byHand);sim.onLorry=(p,bang)=>{this.state=putLorry({...this.state,bang:this.state.bang+Number(bang)},p);};loading.remove();this.arrive();this.render();}
+  try{const {RefuseScene}=await import('./refuse-scene'),scene=await RefuseScene.create(view,this.state,this.audio);if(this.dead){scene.destroy();return;}this.scene=scene;const sim=scene.sim;scene.onFrame=()=>this.frame();sim.onEvent=e=>this.event(e);sim.onDone=(id,byHand)=>this.landed(id,byHand);sim.onLorry=(p,bang)=>{this.state=putLorry({...this.state,bang:this.state.bang+Number(bang)},p);};loading.remove();this.arrive();this.render();}
   catch(error){console.error('Rubbish round could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
  private close(){this.quiet();this.scene?.destroy();this.scene=undefined;this.message='';this.key='';this.toldFor='';this.voice.reset();}
  private get live(){return !!stageOf(this.state);}
  // ---- sound ----------------------------------------------------------------
- private say(event:string){this.said=words(event);this.voice.enter(event+':'+(++this.last),event);}
+ private say(event:string){this.speaker='JIM';this.said=words(event);this.voice.enter(event+':'+(++this.last),event);}
  private sound(id:typeof YARD[number],volume=.6,rate=1){void this.audio.playYard(id,{volume,rate,fallback:null}).catch(()=>{});}
  /** A running sound, on for as long as it is asked for each frame. */
  private loop(id:typeof YARD[number],on:boolean,volume=.4,rate=1){const l=this.loops.get(id);if(on&&!l)this.loops.set(id,this.audio.startYardLoop(id,{volume,rate,fadeIn:.12}));else if(on&&l){l.setVolume(volume);l.setRate(rate);}else if(!on&&l){l.stop(.18);this.loops.delete(id);}}
@@ -69,7 +71,7 @@ export class RefuseJob{
  // ---- every frame ------------------------------------------------------------
  private frame(){
   const scene=this.scene;if(!scene)return;const sim=scene.sim,y=sim.you;if(this.message&&performance.now()-this.messageAt>6500){this.message='';this.render();}
-  if(!this.live){this.quiet();return;}
+  if(!this.live){this.quiet();this.skipper.shown=this.state.stage===COMPLETE&&!scene.over;if(this.key!=='end'+scene.over){this.key='end'+scene.over;this.render();}return;}this.skipper.shown=false;
   const full=!!y&&!scene.isOverview&&(y.mode==='drive'||y.mode==='lever'),key=(y?y.mode+y.label+y.verb+(y.press===null?'':'!'):'')+full+sim.crewDriving;if(key!==this.key){this.key=key;this.stick.clear();this.pad.clear();this.render();}
   // Never faster than life while it is in the player's own hands.
   const mine=!!y&&this.state.hands&&!(y.mode==='drive'&&sim.crewDriving);scene.pace=mine?1:crewSpeed();
@@ -107,12 +109,11 @@ export class RefuseJob{
   else if(e==='empty'){this.sound('kit.cable_trunk_2',.35,.8);this.tell('That’s the lot out. Bring it down gently.');}
   else if(e==='down'){this.state={...s,slams:s.slams+1};this.sound('kit.flight_case_1',.7,.7);this.tell('Oi, that’s heavy! Ease off at the bottom.');}
   else if(e==='pack')this.sound('machine.hydraulic_release',.4);
-  else if(e==='dip')this.scene!.dip('The driver’s lining it up again');
   if(this.state!==s){sim.sync(this.state);saveRefuse(this.state);}this.render();
  }
  private landed(id:string,byHand:boolean){
   const was=this.state.stage;this.audio.play('place');this.state=finishTask(this.state,id,byHand);saveRefuse(this.state);this.scene!.sim.sync(this.state);
-  if(this.state.stage!==was){this.message='';this.arrive();if(this.state.stage===COMPLETE){this.quiet();this.audio.play('complete');}}this.render();
+  if(this.state.stage!==was){this.message='';this.arrive();if(this.state.stage===COMPLETE){this.quiet();this.audio.play('complete');this.scene!.finish({say:line=>{if(!this.voice.react([line],{ending:true}))return false;this.speaker='ROSA';this.said=crewCue(line)?.caption??'';this.render();return true;},state:()=>this.audio.getVoiceState(),hush:()=>this.audio.stopVoice(),loud:()=>this.audio.getCrewPlaybackState()?.amplitude??0});}}this.render();
  }
  // ---- buttons ----------------------------------------------------------------
  private takeOver(){const sim=this.scene?.sim;if(!sim)return;if(this.you?.mode==='drive'&&sim.crewDriving&&!this.state.hands)this.swap(true);sim.takeOver();}
@@ -139,9 +140,10 @@ export class RefuseJob{
   Object.assign(this.root.dataset,{mode:full?'drive':'foot',lever:String(full&&you!.mode==='lever'),stage:s.stage,shift:String(s.shift),done:String(s.done.length),byhand:String(s.byHand),bang:String(s.bang),knocks:String(s.knocks),spills:String(s.spills),slams:String(s.slams),hands:s.hands?you?.mode??'wait':'watch',crew:String(!!sim?.crewDriving),speed:String(crewSpeed()),ready:String(!!scene)});
   this.root.querySelector<HTMLElement>('.pt-drive')!.hidden=!full;this.root.querySelector<HTMLElement>('.tc-read')!.hidden=!full;const look=this.root.querySelector<HTMLElement>('.rv-look')!;look.setAttribute('aria-pressed',String(!!scene?.isOverview));look.hidden=!stage;
   const over=s.stage===COMPLETE,at=over?STAGES.length:Math.max(0,i);put('step',stage?'SHIFT '+s.shift+' · STEP '+(i+1)+' OF '+STAGES.length:over?'SHIFT '+s.shift+' DONE':'PICK A SHIFT');this.text('bar').style.width=(at+(stage?s.done.length/Math.max(1,list.length):0))/STAGES.length*100+'%';
-  const n=bagCount(s).total;put('title',stage?.title??(over?'Spotless':'Three rounds to do'));put('brief',stage?!s.hands&&stage.tap||stage.brief:over?n+' bags out of the site bins, '+n+' bags gone on the lorry. Not one left behind.':'Swap the bags while the show’s on, then empty the lot into the dustbin lorry.');put('caption',this.said||stage?.caption||'');put('message',this.message);
+  const n=bagCount(s).total;put('title',stage?.title??(over?'Spotless':'Three rounds to do'));put('brief',stage?!s.hands&&stage.tap||stage.brief:over?n+' bags out of the site bins, '+n+' bags gone on the lorry. Not one left behind.':'Swap the bags while the show’s on, then empty the lot into the dustbin lorry.');put('caption',this.said||stage?.caption||'');put('message',this.message);put('speaker',this.speaker);
   const off=scene?'':' disabled',box=this.text('controls'),count='<div class="rv-count"><b>'+s.done.length+'</b> / '+list.length+'</div>';let html='',kind='wait';
   if(s.stage===CHOOSE){kind='choose';html=SHIFTS.map(p=>{const open=isOpen(s,p.n),got=s.stars[String(p.n)]??0;return '<button class="tc-shift'+(open?'':' shut')+'" data-rv="start" data-id="'+p.n+'"'+(open?off:' disabled')+'>'+drawing(p)+'<span><b>'+p.n+'. '+p.title+(got?' <i class="rr-got" aria-label="'+got+' of 3 stars">'+'★'.repeat(got)+'</i>':'')+'</b><small>'+(open?p.brief:'Finish shift '+(p.n-1)+' first.')+'</small></span></button>';}).join('');}
+  else if(!stage&&scene&&!scene.over)html='<div class="rv-next"><b class="small">LAST ORDERS</b><small>Rosa’s shutting the bar</small></div>';
   else if(!stage){kind='end';const next=SHIFTS.find(p=>p.n===s.shift+1),got=s.stars[String(s.shift)]??1;html='<div class="rr-stars" role="img" aria-label="'+got+' out of 3 stars">'+[1,2,3].map(k=>'<b class="'+(k<=got?'on':'')+'">★</b>').join('')+'</div><div class="rv-score"><span><b>'+s.byHand+'</b>done by you</span><span><b>'+s.knocks+'</b>knocks</span><span><b>'+s.spills+'</b>spills</span><span><b>'+s.slams+'</b>dropped hard</span></div>'+(next?'<button class="rv-main" data-rv="start" data-id="'+next.n+'"'+off+'>Shift '+next.n+': '+next.title+'</button>':'<button class="rv-main" data-rv="exit">Back to the Workshop</button>')+'<button data-rv="menu"'+off+'>Pick a shift</button>';}
   else if(full){kind='drive';html=count+(you!.mode==='drive'?'<button data-rv="view">'+VIEW_NAME[scene!.view]+'</button>':'')+crewBar({moving:you!.mode==='drive'&&sim!.crewDriving,whole:!s.hands,ready:true});}
   else if(s.hands&&you&&you.mode!=='drive'&&you.mode!=='lever'){kind='hands';html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(you.verb&&you.press!==null?'<button class="sp-spray" type="button" aria-label="Hold: '+you.verb.toLowerCase()+'">'+you.verb+'</button>':'<span class="sp-what">'+you.label+'</span>')+'</div></div>'+crewBar({moving:false,whole:false,ready:true});}
