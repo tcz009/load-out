@@ -30,7 +30,7 @@ const titleOf = (action: string): string | undefined => [...WORKSHOP_GROUPS.flat
 /** A job's words and its film together. The big Field to Festival card on Home has its own action name. */
 function guideFor(name: string | null | undefined): JobGuide | undefined {
   const action = name === 'open-flagship' ? 'open-field-to-festival' : name ?? '', film = JOB_GUIDES[action], text = JOB_TEXTS[action];
-  return film || text ? { title: titleOf(action) ?? 'How to', ...film, ...text } : undefined;
+  return film || text ? { ...film, ...text, title: text?.title ?? film?.title ?? titleOf(action) ?? 'How to' } : undefined;
 }
 export const hasGuide = (action: string | null | undefined): boolean => Boolean(guideFor(action));
 

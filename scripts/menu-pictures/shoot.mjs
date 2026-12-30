@@ -81,7 +81,7 @@ const JOBS = {
   'main-stage-build': { all: true },
 };
 
-const TURN = 50_000, JOB_LIMIT = 25_000, began = Date.now();
+const TURN = 30_000, JOB_LIMIT = 25_000, began = Date.now();
 const args = process.argv.slice(2), mark = args[0] === '--turn' ? args.splice(0, 2)[1] : null, look = args[0] === '--look' ? args.splice(0, 2)[1] : null;
 if (mark && !existsSync(mark)) writeFileSync(mark, '');
 const taken = (name, kind) => { const f = `${root}public/assets/ui/${kind}/${name}.webp`; return Boolean(mark) && existsSync(f) && statSync(f).mtimeMs > statSync(mark).mtimeMs; };
