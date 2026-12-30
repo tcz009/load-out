@@ -15,6 +15,7 @@ import {signWord} from '../plant/banksman';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin} from '../render/crew-skin';
+import {FLATBED_DRIVER,FlatbedDriver} from './flatbed-driver';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
 import {SkipEnding} from '../ui/skip-ending';
@@ -224,6 +225,9 @@ export class ForkliftFrenzy {
   /** Seconds the player has had it, for a shift against the clock. */
   private own = 0;
   /** Terry, who sees the driver in when a tall load hides the bed, and Lee on the gate. */
+  /** Who is at the wheel, and where the machine was when the picture was last taken from the seat. */
+  private driver: FlatbedDriver | null = null;
+  private cabAt: { x: number; z: number; heading: number } | null = null;
   private banksman: Banksman | null = null;
   private terry: { crew: ReturnType<typeof makeMojoCrew>; cast: CrewCast } | null = null;
   private lee: GateMan | null = null;
@@ -409,6 +413,7 @@ export class ForkliftFrenzy {
       controls:{mode:this.driveButtons?'buttons':'stick',throttle:this.input.throttle,steer:this.input.steer,lift:this.input.lift,tilt:this.input.tilt,shift:this.input.shift,activePointer:this.joystick.pointer!==null,held:[...this.held]},
       pickupReady: this.pickupAlignment() === 'ready',
       fork: { ...this.fork },
+      driver: this.driver?.snapshot() ?? null,
       machine: { ...machineOf(this.spec.id) },
       cargoArt:this.cargos.map(c=>({id:c.loadId,art:c.visual.artState})),
       dropsides: this.trucks.map((truck) => ({ truckId: truck.spec.id, ...truck.rig.getDropsideState() })),
@@ -602,6 +607,14 @@ export class ForkliftFrenzy {
     if (!this.terry || !this.banksman) return;
     this.banksman.pose(this.terry.crew.actors[0]!, this.beaconClock, THREE.Vector3, this.gafferReducedMotion);
     this.terry.cast.update(dt, this.camera, this.renderer.domElement.height);
+  }
+
+  /** Somebody at the wheel, once the machine and the person are both here. */
+  private seatDriver(rig: ForkliftRig): void {
+    void Promise.all([loadCrewSkin(FLATBED_DRIVER), rig.loadFleetModel()]).then(([model]) => {
+      const body = rig.fleet.code ? rig.fleetModel?.node(rig.fleet.code) : null;
+      if (!this.destroyed && this.rig === rig && model && body) this.driver = FlatbedDriver.seat(body, model);
+    });
   }
 
   /** Terry and Lee, once their models are here. Without them the job runs just the same. */
@@ -961,7 +974,7 @@ export class ForkliftFrenzy {
           <summary>HOW TO DRIVE LIKE A PRO</summary>
           <p><b>Drive:</b> left thumb joystick: touch anywhere and drag up/down to drive, left/right to steer together. Small movement means slow travel. Alternatively tap BUTTONS for hold-to-drive arrows, or use WASD / arrows. The rear wheels steer — swing wide and take it easy.</p>
           <p><b>Forks:</b> push the LIFT lever up or down with your right thumb: a little for slow, all the way for full speed, let go to stop. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
-          <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
+          <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, raise the load over the bed, pick your spot and tap <b>PUT DOWN HERE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
           <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer. Tap FREE CAM, drag to look, pinch or use + / − to zoom; tap VIEW to return to FOLLOW. FORK VIEW gives a close-up of your forks. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · M free camera · P pause · B assist.</p>
         </details>
@@ -1065,6 +1078,9 @@ export class ForkliftFrenzy {
     this.cargos = [];this.carry=null;this.seat=null;this.socketMark=null;this.lowering=false;this.resting=0;this.slack=0;this.settling=[];this.changed();
     // Dispose the fleet GLBs (and invalidate any in-flight loads) on level
     // switch, return to the garage and overlay teardown.
+    this.driver?.dispose();
+    this.driver = null;
+    this.cabAt = null;
     this.rig?.dispose();
     this.rig = null;
     this.guide = null;
@@ -1131,7 +1147,7 @@ export class ForkliftFrenzy {
       }
     }
     this.rig.root.add(this.guide);
-    void this.rig.loadFleetModel();
+    this.seatDriver(this.rig);
     this.buildGaffer();
     this.bringCrew();
   }
@@ -1443,7 +1459,8 @@ export class ForkliftFrenzy {
     this.input.throttle=THREE.MathUtils.clamp(forward+this.joystick.throttle,-1,1);
     this.input.steer=THREE.MathUtils.clamp(steer+this.joystick.steer,-1,1);
     this.input.lift = THREE.MathUtils.clamp((hold('lift-up') || keys.has('r') ? 1 : 0) - (hold('lift-down') || keys.has('f') ? 1 : 0) + this.lever.value, -1, 1);
-    this.input.tilt = (hold('tilt-forward') || keys.has('g') ? 1 : 0) - (hold('tilt-back') || keys.has('t') ? 1 : 0);
+    // The mast counts leaning back as more.
+    this.input.tilt = (hold('tilt-back') || keys.has('t') ? 1 : 0) - (hold('tilt-forward') || keys.has('g') ? 1 : 0);
     this.input.shift = (hold('shift-right') || keys.has('c') ? 1 : 0) - (hold('shift-left') || keys.has('z') ? 1 : 0);
   }
 
@@ -1583,7 +1600,8 @@ export class ForkliftFrenzy {
     rig.root.position.set(fk.x, 0, fk.z);
     rig.root.rotation.y = fk.heading;
     for (const wheel of rig.wheels) {
-      wheel.pivot.rotation.y = wheel.rear ? fk.steer * 0.52 : 0;
+      // It steers at the back: the tail goes out, so the back wheels turn away from the bend.
+      wheel.pivot.rotation.y = wheel.rear ? -fk.steer * 0.52 : 0;
       wheel.spin.rotation.x = fk.roll * (wheel.rear ? 1 : 1.05);
     }
     rig.mastPivot.rotation.x = -fk.tilt * 0.24;
@@ -1596,7 +1614,9 @@ export class ForkliftFrenzy {
       chain.scale.y = length;
       chain.position.y = rig.carriage.position.y + length / 2;
     }
-    rig.syncFleet({ steer: fk.steer, roll: fk.roll, lift: fk.lift, tilt: fk.tilt, shift: fk.shift });
+    rig.syncFleet({ steer: -fk.steer, roll: fk.roll, lift: fk.lift, tilt: fk.tilt, shift: fk.shift });
+    const { throttle, lift, tilt, shift } = this.input;
+    this.driver?.sync({ steer: -fk.steer, speed: fk.speed, throttle, lift: this.lowering ? -1 : lift, tilt, shift }, dt);
     this.beaconClock += dt;
     const glow = this.paused ? 0.15 : 0.5 + Math.max(0, Math.sin(this.beaconClock * 9)) * 1.2;
     rig.setBeaconGlow(glow);
@@ -1755,7 +1775,7 @@ export class ForkliftFrenzy {
 
   private updatePickupGuide(): void {
     if (!this.guide || !this.rig) return;
-    this.guide.visible = !this.carry && (this.cameraMode === 'forks' || (this.autoAssist && this.aimed() !== null));
+    this.guide.visible = !this.carry && !this.finishing && (this.cameraMode === 'forks' || (this.autoAssist && this.aimed() !== null));
     if (!this.guide.visible) return;
     const fk = this.fork;
     this.guide.position.set(fk.shift * 0.3, 0.10, this.rig.mastPivot.position.z + 0.2 + this.spec.forkLength);
@@ -2125,7 +2145,7 @@ export class ForkliftFrenzy {
     const off = this.sendOff;
     if (!this.finishing || !off || off.stage === 'clear') return null;
     const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
-    if (off.stage === 'straps') return { eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7), tall ? 6.2 : 4.4, tall ? -6.5 : -3.8), look: new THREE.Vector3(truck.x, 1.5, tall ? 0.2 : 0.9), fov: tall ? 52 : 44 };
+    if (off.stage === 'straps') return { eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7.5), tall ? 6.2 : 5, tall ? -6.5 : Math.min(-3.8, this.fork.z - 4.6)), look: new THREE.Vector3(truck.x, 1.5, tall ? 0.2 : 0.9), fov: tall ? 52 : 44 };
     if (off.stage === 'leaving') return { eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -4, 16), 1.4, at.z), fov: tall ? 60 : 48 };
     // The gate is shut: close up on Lee, over the top rail, for the goodbye.
     if (this.lee && this.lee.turn.here) {
@@ -2280,9 +2300,11 @@ export class ForkliftFrenzy {
       goalLook.y = 0.30 + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.5;
       goalFov = 66;
     } else if (this.cameraMode === 'cab') {
-      goalPos = pos.clone().addScaledVector(forward, 0.14).setY(1.72);
-      goalLook = pos.clone().addScaledVector(forward, 8).setY(0.85);
-      goalFov = 55;
+      // From the driver's own eyes: the hands on the knob and the lever below, the forks and the way ahead in front. It looks up with the load.
+      const tall = this.camera.aspect < 1, eye = this.driver?.eye(tall) ?? { ahead: 0.14, left: 0, up: 1.72, fov: 62 };
+      goalPos = pos.clone().addScaledVector(forward, eye.ahead).addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), eye.left).setY(eye.up);
+      goalLook = pos.clone().addScaledVector(forward, 3).setY(eye.up - 1.16 + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.45);
+      goalFov = eye.fov;
     } else if (this.cameraMode === 'orbit') {
       const target = this.orbitTarget();
       const horizontal = Math.cos(this.orbitPitch) * this.orbitDistance;
@@ -2301,6 +2323,14 @@ export class ForkliftFrenzy {
     }
     const shot = this.sendOffShot();
     if (shot) { goalPos = shot.eye; goalLook = shot.look; goalFov = shot.fov; }
+    // The driver's eyes ride with the machine: it never drives out from under them.
+    const seated = this.cameraMode === 'cab' && !shot, was = this.cabAt;
+    this.cabAt = seated ? { x: fk.x, z: fk.z, heading: fk.heading } : null;
+    if (seated && was) for (const at of [this.camPos, this.camLook]) {
+      const turn = fk.heading - was.heading, c = Math.cos(turn), s = Math.sin(turn), x = at.x - was.x, z = at.z - was.z;
+      at.x = fk.x + x * c + z * s;
+      at.z = fk.z + z * c - x * s;
+    }
     const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * (shot ? 2.6 : 6.5));
     this.camPos.lerp(goalPos, easing);
     this.camLook.lerp(goalLook, easing);
@@ -2311,6 +2341,7 @@ export class ForkliftFrenzy {
       this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, BAY.minZ + 0.23, BAY.maxZ - 0.23);
       if(this.cameraMode==='follow'||this.cameraMode==='orbit'){const horizontal=Math.hypot(this.camPos.x-pos.x,this.camPos.z-pos.z);if(horizontal<2.65)this.camPos.y=Math.max(this.camPos.y,1.2+Math.sqrt(Math.max(0,3.5*3.5-horizontal*horizontal)));}
     }
+    this.driver?.inside(seated && this.camPos.distanceTo(goalPos) < 0.8);
     this.cameraFov += (goalFov - this.cameraFov) * easing;
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
