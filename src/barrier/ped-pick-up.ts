@@ -43,7 +43,7 @@ export class PedPickUp{
  private *walk(a:CrewActor,to:T.Vector3,facing:number|null,skip:number|null=null):Script{
   let waited=0;while(true){const dt=yield;waited+=dt;const was=a.root.position.clone(),there=this.d.move(a,to,[...this.d.solids(skip),...this.others(a)],dt*EMPTY_WALK,facing!==null)&&Math.hypot(a.root.position.x-to.x,a.root.position.z-to.z)<(facing===null?.3:.05),m=a.root.position.clone().sub(was);
    if(there&&facing!==null)a.root.rotation.y=turnTowards(a.root.rotation.y,facing,dt,TURN);else if(m.lengthSq()>1e-8)a.root.rotation.y=turnTowards(a.root.rotation.y,Math.atan2(m.x,m.z),dt,TURN,Math.min(1,dt*9));
-   this.gait.pose(a);if(there&&(facing===null||Math.abs(Math.sin((facing-a.root.rotation.y)/2))<.02)||waited>40)return;}
+   this.gait.pose(a);if(there&&(facing===null||Math.abs(Math.sin((facing-a.root.rotation.y)/2))<.001)||waited>40)return;}
  }
  /** The fifth: out of the way beside the pack, and on to each barrier as soon as its carrier has stepped clear. */
  private *pack():Script{
@@ -65,13 +65,13 @@ export class PedPickUp{
    const hold=(up:number,crouch:number,yaw:number)=>{this.gait.pose(a,crouch,1,GRIP+up);a.root.updateMatrixWorld(true);attachSoloKit(g,a.hands,yaw,GRIP);};
    yield* tween(.35,u=>this.gait.pose(a,.08*u,u,GRIP));this.away.add(i);this.who[i]=a;this.at[k]=At.Lane;yield* tween(.45,u=>hold(LIFT*u,.08*(1-u),fromYaw));
    const ahead=()=>k?this.who[this.slotOf(k-1)]:null,clear=()=>k===0||this.at[k-1]===At.Clear;let yaw=fromYaw;
-   // The one before is still on its way into the pack: stay well to the side of it.
-   const short=k?this.d.ready(this.slotOf(k-1)).x+1.75:-Infinity,packed=()=>clear()&&this.d.idle();
+   // The one before has to be right in the pack, not just put down, before the next comes round.
+   const packed=()=>clear()&&this.packReady&&(k===0||!this.away.has(this.slotOf(k-1)))&&this.d.idle();
    for(const s of stages){
-    if(s.label==='round-the-pack'){yield* this.until(a,()=>clear()&&this.packReady&&this.d.idle(),()=>hold(LIFT,.05,yaw));this.at[k]=At.Corner;}
+    if(s.label==='round-the-pack'){yield* this.until(a,packed,()=>hold(LIFT,.05,yaw));this.at[k]=At.Corner;}
     else if(s.kind==='turn'&&Math.abs(s.facing+Math.PI/2)<.1&&a.root.position.z>PED_CLEAR_Z-.1)yield* this.until(a,()=>clear()||this.at[k-1]===At.Corner&&ahead()!.root.position.distanceTo(a.root.position)>2.4,()=>hold(LIFT,.05,yaw));
     if(s.kind==='turn'){const from=a.root.rotation.y;yield* tween(Math.max(.3,Math.abs(s.facing-s.fromFacing!)/2.6),u=>{a.root.rotation.y=herasTurnYaw(from,s.facing,u);hold(LIFT,.05,herasTurnYaw(s.fromYaw!,s.yaw,u));});yaw=s.yaw;continue;}
-    yaw=s.yaw;while(true){const dt=yield,front=ahead(),at=this.at[k-1],near=front&&(at===At.Lane&&front.root.position.distanceTo(a.root.position)<GAP||at===At.Corner&&front.root.position.x>PED_LANE_X-1&&a.root.position.z>PED_CLEAR_Z-GAP-.4)||yaw!==fromYaw&&a.root.position.z>PED_CLEAR_Z-.1&&a.root.position.x<short&&!packed();
+    yaw=s.yaw;while(true){const dt=yield,front=ahead(),at=this.at[k-1],near=front&&(at===At.Lane&&front.root.position.distanceTo(a.root.position)<GAP||at===At.Corner&&front.root.position.x>PED_LANE_X-1.3&&a.root.position.z>PED_CLEAR_Z-GAP-.4);
      const there=!near&&this.d.move(a,s.target,solids,dt*SITE_WALK,true)&&a.root.position.distanceTo(s.target)<.05;if(there)a.root.position.copy(s.target);hold(LIFT,.05,yaw);if(there)break;}
    }
    yield* tween(.45,u=>hold(LIFT*(1-u),.08*u,yaw));g.position.copy(to);g.rotation.y=yaw;this.d.landed(i);yield* tween(.3,u=>this.gait.pose(a,.08*(1-u),1-u,GRIP));
