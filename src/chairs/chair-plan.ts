@@ -95,8 +95,8 @@ function shifts():Shift[]{
  const c=dice(51),last=strewn([...neat([-4.2,-2.75],[-.2,.48,1.16,1.84,2.52],c,1.6)],59,{x0:-5.7,x1:4.7,z0:-4.9,z1:5},[...KEEP,{x:0,z:4.6,r:1.95}],c,.03);
  const rows=[-3.7,-2.3].flatMap(z=>[-1.7,-1.02,-.34,.34,1.02,1.7].map(x=>({x,z,yaw:PI})));
  return [
-  {id:1,name:'Tidy rows',brief:'The hall has emptied. Stack the chairs square and wheel them round to the store bay, then swap to the cleaners and leave a clean floor.',total:24,chairs:number(tidy),...dressed(tidy,8,11,3),crew:0,rows:[],doors:null},
-  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the stack mover. Clear yourself a path first. You have one of the crew with you, and the cleaners come in after.',total:48,chairs:number(mess),...dressed(mess,10,18,5),crew:1,rows:[],doors:null},
+  {id:1,name:'Tidy rows',brief:'The hall has emptied. Stack the chairs square and wheel them round to the store bay with one of the crew, then swap to the cleaners and leave a clean floor.',total:24,chairs:number(tidy),...dressed(tidy,8,11,3),crew:1,rows:[],doors:null},
+  {id:2,name:'What a mess',brief:'Chairs all over the place, and some of them are in the way of the stack mover. Clear yourself a path first. Two of the crew are with you, and the cleaners come in after.',total:48,chairs:number(mess),...dressed(mess,10,18,5),crew:2,rows:[],doors:null},
   {id:3,name:'Next event in an hour',brief:'Sixty chairs away, then the cleaners, then two neat rows out on the tape before the doors open. Two of the crew are with you.',total:60,chairs:number(last),...dressed(last,12,20,9),crew:2,rows,doors:780},
  ];
 }

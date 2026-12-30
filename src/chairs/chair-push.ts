@@ -1,5 +1,5 @@
 import {pedestrianClear,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {BIN_OUT,CARTS,HALL,type Point} from './chair-plan';
+import {BIN_OUT,CARTS,HALL,TROLLEY_HOME,type Point} from './chair-plan';
 import {MOVER,ahead,loose,turned,type ChairJob,type Input,type Rig} from './chair-job';
 /** Somebody who knows how to push: the wheelie bin, or the chair stack mover.
  * "Crew does it" and the rest of the crew both steer with this, using the same
@@ -33,25 +33,26 @@ export class Pusher{
   if(rig&&rig!==j.ride&&this.still>3.2&&this.side<=0){this.side=.8;this.still=0;this.key='';}if(this.side>0){this.side-=dt;const a=this.clock*4;return {x:Math.sin(a)*.7,z:Math.cos(a)*.7,act:false};}
   if(rig){
    // Hold it until the stack balances on the wheels, then ease off.
-   if(rig.tipping){this.out=1.05;return rig.cart.tilt<MOVER.balance-.03?{...STILL,act:true}:STILL;}
-   if(j.grip(rig)){this.out=1.05;return {...STILL,act:true};}
+   if(rig.tipping){this.out=1.4;return rig.cart.tilt<MOVER.balance-.03?{...STILL,act:true}:STILL;}
+   if(j.grip(rig)){this.out=1.4;return {...STILL,act:true};}
   }else if(j.offer())return {...STILL,act:true};
   const dock=rig?j.dock(rig):null,load=!!rig&&!!j.load(rig);
   // Out of the place it is in first, straight back.
   if(this.out>0){this.out-=dt;return {x:-Math.sin(b.yaw)*.9,z:-Math.cos(b.yaw)*.9,act:false};}
   // The crew take theirs back out of everybody's way when there is nothing more to move.
-  if(rig&&rig===j.ride&&!dock&&!load&&j.tucked())return {x:-Math.sin(b.yaw)*.9,z:-Math.cos(b.yaw)*.9,act:false};
-  const home=rig&&rig!==j.ride&&!load?CARTS[j.rigs.indexOf(rig)-1]:null;if(rig&&!dock&&(!home||gap(b,home)<.45))return load?STILL:{...STILL,letGo:true};
+  const off=rig&&rig===j.ride&&!dock&&!load?j.wayOut():null;if(off!==null)return {x:Math.sin(off)*.9,z:Math.cos(off)*.9,act:false};
+  // So does the player's, if it would be left standing in front of the bay with somebody else still to come.
+  const home=!rig||load?null:rig!==j.ride?CARTS[j.rigs.indexOf(rig)-1]:h.stage==='chairs'&&h.crew.length&&b.x>3.8?TROLLEY_HOME:null;if(rig&&!dock&&(!home||gap(b,home)<.45))return load?STILL:{...STILL,letGo:true};
   const pose=dock?dock.pose:{...BIN_OUT},from=dock?dock.from:home??BIN_OUT,solids=j.solidsFor(rig);
   // No nearer for a good while: something is in the way. A chair gets moved; anything else, back off and come again.
   const far=gap(b,from),goal=(dock?.id??'home')+load;if(goal!==this.goal||far<this.best-.15){this.goal=goal;this.best=far;this.grind=0;}else this.grind+=dt;
-  if(this.grind>8){this.grind=0;this.best=1e9;if(rig&&loose(h).some(c=>gap(c,b)<2.2)){this.shut=true;return {...STILL,letGo:true};}this.out=.9;return STILL;}
+  if(this.grind>8){this.grind=0;this.best=1e9;if(rig&&loose(h).some(c=>gap(c,b)<2.2)){this.shut=true;return {...STILL,letGo:true};}this.out=1.15;return STILL;}
   if(dock){const f=j.fit(dock,rig!);
    // At the place but facing away from it: come about on the spot in front, then go in.
    if(f.turn>1.2&&gap(b,from)<.9){const w=b.yaw+Math.sign(turned(pose.yaw-b.yaw)||1)*1.05;return {x:Math.sin(w)*.6,z:Math.cos(w)*.6,act:false};}
    if(f.turn<=1.2&&f.along<.3&&f.along>-1.7&&Math.abs(f.across)<.4){
     // Not lined up by the time the arms reach the chairs: back off and have another go.
-    if(f.along>-.72&&(Math.abs(f.across)>.12||f.turn>.2)){this.out=.7;return STILL;}
+    if(f.along>-.72&&(Math.abs(f.across)>.12||f.turn>.2)){this.out=.9;return STILL;}
     const lead=ahead(pose,0,.5),x=lead.x-b.x,z=lead.z-b.z,l=Math.hypot(x,z)||1,k=f.turn>.35?.3:clamp(-f.along*.6,.3,.65);return {x:x/l*k,z:z/l*k,act:false};}}
   this.age+=dt;const key=(rig?'t':'b')+from.x.toFixed(1)+from.z.toFixed(1);if(key!==this.key||this.age>.6){this.key=key;this.age=0;const way=(rig?[WIDE,.86,.6]:[.72,.58]).reduce<Point[]|null>((w,r)=>w??wayAcross(b,from,solids,r),null);this.path=way??[];if(!way&&still>1.5&&rig&&loose(h).length){this.shut=true;if(!load)return {...STILL,letGo:true};}}
   while(this.path.length>1&&gap(b,this.path[0])<.4)this.path.shift();const p=this.path[0];if(!p)return STILL;const x=p.x-b.x,z=p.z-b.z,l=Math.hypot(x,z)||1,d=Math.abs(turned(Math.atan2(x,z)-b.yaw)),k=clamp(1-d*.5,.3,1)*(this.path.length>1?.95:clamp(l*.8,.3,.95));
