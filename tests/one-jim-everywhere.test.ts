@@ -93,8 +93,8 @@ describe('one Jim in Forklift Frenzy and Full Shift', () => {
       const beds = level.trucks.map((truck) => FLATBEDS[truck.flatbedId].grid);
       const spot = frenzyJimSpot(beds);
       expect(spot.z, level.id).toBeGreaterThan(-8.7);
-      // Cargo waits at x -3.6 and further out; the opening drive runs straight along z -6.4.
-      expect(spot.x, level.id).toBeGreaterThan(-2);
+      // The cargo stands right across the yard from him; the opening drive runs straight along z -6.4.
+      expect(spot.x, level.id).toBeGreaterThan(-3);
       // A long lorry leaves no room beside that lane, so there he is behind the tailboard, where the drive ends anyway.
       const lorry = FRENZY_TRUCK_X[beds.length === 1 ? 1 : 2][0], side = (beds[0][0] * FLEET_CELL) / 2;
       if (Math.abs(spot.x - lorry) > side) expect(Math.abs(spot.z + 6.4), level.id).toBeGreaterThanOrEqual(1.3);

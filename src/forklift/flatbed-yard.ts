@@ -94,7 +94,7 @@ export const touching=(m:Machine,p:Pose,forks:number,carried:Seat|null,solids:re
 
 /** Inside faces of the kerbs round the yard, and the cones by them. */
 export const KERB={x0:-13.72,x1:14.02,z0:-9.22,z1:10.02} as const;
-export const CONES:readonly (readonly [number,number])[]=[[-3.1,-8.95],[-3.1,9.75],[-12.9,-8.2],[13.1,8.8],[13.1,-8.2]];
+export const CONES:readonly (readonly [number,number])[]=[[-3.1,-8.95],[-3.1,9.75],[-12.9,-8.2],[-13.2,9.6],[13.1,-8.2]];
 const kerbs=():Box[]=>{const h=.42,mx=(KERB.x0+KERB.x1)/2,mz=(KERB.z0+KERB.z1)/2,w=(KERB.x1-KERB.x0)/2+1,d=(KERB.z1-KERB.z0)/2+1;
  return [{x:KERB.x0-1,z:mz,yaw:0,hw:1,hd:d,y0:0,y1:h,id:'kerb'},{x:KERB.x1+1,z:mz,yaw:0,hw:1,hd:d,y0:0,y1:h,id:'kerb'},{x:mx,z:KERB.z0-1,yaw:0,hw:w,hd:1,y0:0,y1:h,id:'kerb'},{x:mx,z:KERB.z1+1,yaw:0,hw:w,hd:1,y0:0,y1:h,id:'kerb'}];};
 const cones=():Box[]=>CONES.map(([x,z])=>({x,z,yaw:0,hw:.2,hd:.2,y0:0,y1:.6,id:'cone'}));
@@ -120,8 +120,8 @@ export function yardRow(level:Pick<ForkliftLevel,'trucks'|'terrain'>,lorryX:read
  const soft=level.terrain?Math.min(...TERRAIN_BANDS[level.terrain].map(b=>b.x0))-.2:-1.4,left=-13.2;
  if(level.trucks.length===1){put(loads,left,lorryX[0]!-side(0)-.5,soft);return out;}
  // Two lorries: what fits for the second one stands in the lane between them, the rest with the first one's.
- const lane:[number,number]=[lorryX[0]!+side(0)+.35,lorryX[1]!-side(1)-.35],second=loads.filter(l=>l.truck===1),between:typeof loads=[];
- for(const l of [...second].sort((a,b)=>b.wide-a.wide))if([...between,l].reduce((a,q)=>a+q.wide+.45,-.45)<=lane[1]-lane[0])between.push(l);
- put(loads.filter(l=>!between.includes(l)),left,lorryX[0]!-side(0)-.5,soft);put(second.filter(l=>between.includes(l)),lane[0],lane[1],99);return out;
+ const lane:[number,number]=[lorryX[0]!+side(0)+.05,lorryX[1]!-side(1)-.05],/** the widest machine fits in front of the end ones */end=(l?:{wide:number})=>l?Math.max(.3,1-l.wide/2):0,second=loads.filter(l=>l.truck===1),between:typeof loads=[];
+ for(const l of [...second].sort((a,b)=>b.wide-a.wide)){const row=second.filter(q=>q===l||between.includes(q));if(row.reduce((a,q)=>a+q.wide+.45,-.45)+end(row[0])+end(row.at(-1))<=lane[1]-lane[0])between.push(l);}
+ put(loads.filter(l=>!between.includes(l)),left,lorryX[0]!-side(0)-.5,soft);const row=second.filter(l=>between.includes(l));put(row,lane[0]+end(row[0]),lane[1]-end(row.at(-1)),99);return out;
 }
 export const loadBox=(id:string,typeId:string,at:Lying,y=0):Box=>{const [w,h,d]=equipmentDef(typeId).dims;return {x:at.x,z:at.z,yaw:at.yaw,hw:w*CELL_M/2,hd:d*CELL_M/2,y0:y,y1:y+h*CELL_M,id};};

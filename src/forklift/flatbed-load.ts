@@ -86,9 +86,9 @@ export function steerFor(p:Pose,line:Line):number{
  const across=(line.x-p.x)*Math.cos(line.heading)-(line.z-p.z)*Math.sin(line.heading);
  return clamp(wrap(line.heading+clamp(Math.atan(across/1.5),-.85,.85)-p.heading)*2.2,-1,1);
 }
-/** The player's own steering with a hand on it. Steering away from the line is always obeyed. */
+/** The player's own steering with a hand on it. A thumb that is only a bit off is put right; a clear steer away from the line is always obeyed. */
 export function helped(player:number,line:number):number{
- const away=Math.abs(player)>.3&&player*line<=0?1:0;return away?player:player*.25+line*.75;
+ const away=player*line<=0?clamp((Math.abs(player)-.45)/.25,0,1):0,mine=.25+.75*away;return player*mine+line*(1-mine);
 }
 /** How far to one side `to` is of `from`, in metres, as the driver sees it. */
 export const besides=(p:Pose,from:{x:number;z:number},to:{x:number;z:number})=>(to.x-from.x)*Math.cos(p.heading)-(to.z-from.z)*Math.sin(p.heading);

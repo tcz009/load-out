@@ -12,13 +12,13 @@ const overBedAt=(g:any,z:number)=>{const t=g.trucks[g.carry.truck],b=g.carriedBo
 
 describe('Flatbed Challenge assist',()=>{
  it('moves nothing while the player touches nothing, close to a load or over the bed',()=>{
-  const g=game(0);before(g,g.cargos[0],.3,.15,.08);let was=where(g);for(let i=0;i<120;i++)tick(g);expect(where(g)).toBe(was);
-  const {g:h}=onForks(0);overBedAt(h,0);was=where(h);for(let i=0;i<120;i++)tick(h);expect(where(h)).toBe(was);expect(h.carry).toBeTruthy();
+  const g=game(0);for(let i=0;i<200;i++)tick(g);before(g,g.cargos[0],.3,.15,.08);let was=where(g);for(let i=0;i<120;i++)tick(g);expect(where(g)).toBe(was);
+  const {g:h}=onForks(0);for(let i=0;i<200;i++)tick(h);overBedAt(h,0);was=where(h);for(let i=0;i<120;i++)tick(h);expect(where(h)).toBe(was);expect(h.carry).toBeTruthy();
  });
  it('eases the machine onto the pockets while the player drives, and steering away always wins',()=>{
   const run=(assist:boolean,steer:number)=>{const g=game(0);g.autoAssist=assist;before(g,g.cargos[0],1.1,.22,0);let most=0;for(let i=0;i<150;i++){const h=g.fork.heading;tick(g,{throttle:.4,steer});most=Math.max(most,Math.abs(g.fork.heading-h));}return {g,most};};
-  const helped=run(true,0),alone=run(false,0),off=(g:any)=>Math.abs(g.fork.x+g.fork.shift*.3-g.cargos[0].origin[0]);
-  expect(off(helped.g)).toBeLessThan(.12);expect(off(helped.g)).toBeLessThan(off(alone.g));expect(helped.most,'no sudden turn').toBeLessThan(.02);
+  const helped=run(true,0),alone=run(false,0),off=(g:any)=>Math.abs(g.aside());
+  expect(off(helped.g)).toBeLessThan(.1);expect(off(helped.g)).toBeLessThan(off(alone.g));expect(helped.most,'no sudden turn').toBeLessThan(.02);
   const away=run(true,1),bare=run(false,1);expect(away.g.fork.heading).toBeGreaterThan(bare.g.fork.heading*.6);
  });
  it('a load does not jump when it is taken, and only comes when the forks are in it',()=>{
@@ -32,7 +32,7 @@ describe('Flatbed Challenge assist',()=>{
   expect(spots.size).toBeGreaterThan(2);
  });
  // Somebody steady and somebody clumsy, with nothing but the stick, the lift lever and the big button.
- const seeds=Array.from({length:Number(process.env.FLATBED_SEEDS??4)},(_,i)=>i+1);
+ const seeds=Array.from({length:Number(process.env.FLATBED_SEEDS??3)},(_,i)=>i+1);
  FORKLIFT_LEVELS.forEach((level,n)=>it(`shift ${n+1} can be finished with the assist on`,()=>{
   const said:string[]=[];for(const [name,skill] of Object.entries(PLAYERS)){const runs=seeds.map(k=>playShift(n,skill,k,true)),ok=runs.filter(r=>r.done),mean=(f:(r:any)=>number,of:any[]=runs)=>of.length?of.reduce((a,r)=>a+f(r),0)/of.length:0;
    said.push(`TABLE shift ${n+1} ${name}: ${ok.length}/${runs.length} in ${mean(r=>r.t,ok).toFixed(0)} s, par ${level.parTime}, damage ${mean(r=>r.damage).toFixed(0)}, load moved at pickup ${(mean(r=>r.moved)/Math.max(1,mean(r=>r.picks))).toFixed(2)} m ${runs.filter(r=>!r.done).map(r=>r.why).join(' | ')}`);

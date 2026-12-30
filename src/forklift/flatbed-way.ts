@@ -6,7 +6,11 @@ export interface Place{x:number;z:number;heading:number}
 export interface WayAsk{machine:Machine;seat:Seat|null;/** height of the forks on the way */forks:number;solids:readonly Box[];/** tightest circle it can turn in, metres */turn:number}
 const STEP=.5,CELL=.4;
 /** The shortest way there these machines can steer, forwards and in reverse, clear of everything solid. Null when there is none. */
-export const wayTo=(from:Place,to:Place,ask:WayAsk):Leg[]|null=>search(from,to,ask,.3,.2)??search(from,to,ask,.8,.13)??search(from,to,ask,1.2,.06);
+export const wayTo=(from:Place,to:Place,ask:WayAsk):Leg[]|null=>atOnce(findWay(from,to,ask));
+/** The same, a little at a time: it stops for breath so that a phone can draw a picture in between. */
+export function* findWay(from:Place,to:Place,ask:WayAsk):Slow<Leg[]|null>{return (yield* search(from,to,ask,.3,.2))??(yield* search(from,to,ask,.8,.13))??(yield* search(from,to,ask,1.2,.06));}
+export type Slow<R>=Generator<void,R,void>;
+export function atOnce<R>(work:Slow<R>):R{for(;;){const n=work.next();if(n.done)return n.value;}}
 /** How far it is to `to` from anywhere, going round things instead of through them. */
 function distances(to:Place,{solids,machine,forks}:WayAsk):(p:{x:number;z:number})=>number{
  const G=.5,X0=-14,Z0=-9.5,W=57,H=40,far=new Float32Array(W*H).fill(1e6),shut=new Uint8Array(W*H),r=machine.hw*.9;
@@ -18,7 +22,7 @@ function distances(to:Place,{solids,machine,forks}:WayAsk):(p:{x:number;z:number
  return p=>{const d=far[at(p)]!;return d<1e5?Math.max(0,d-.5):0;};
 }
 /** `tight` is how far it may squeeze past things before it has to keep its distance. */
-function search(from:Place,to:Place,ask:WayAsk,tight:number,room:number):Leg[]|null{
+function* search(from:Place,to:Place,ask:WayAsk,tight:number,room:number):Slow<Leg[]|null>{
  const D=STEP/ask.turn,TURNS=Math.round(2*Math.PI/D),wide=(room:number):Machine=>({hw:ask.machine.hw+room,rear:ask.machine.rear+room,face:ask.machine.face,tip:ask.machine.tip+(ask.seat?0:room)}),snug=wide(.02),easy=wide(room);
  const seat=(room:number)=>ask.seat&&{...ask.seat,hw:ask.seat.hw+room,hd:ask.seat.hd+room},snugSeat=seat(.02),easySeat=seat(room);
  const long=Math.max(ask.machine.tip,ask.seat?ask.seat.ahead+Math.hypot(ask.seat.hw,ask.seat.hd):0)+room,near=ask.solids.filter(s=>s.y0<ask.forks+(ask.seat?.height??0)||s.y0<2.6).map(s=>({s}));
@@ -33,7 +37,7 @@ function search(from:Place,to:Place,ask:WayAsk,tight:number,room:number):Leg[]|n
  const heap:N[]=[],push=(n:N)=>{let i=heap.push(n)-1;while(i){const u=(i-1)>>1;if(heap[u]!.f<=n.f)break;heap[i]=heap[u]!;i=u;}heap[i]=n;},pop=()=>{const top=heap[0]!,n=heap.pop()!;if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1]!.f<heap[c]!.f)c++;if(heap[c]!.f>=n.f)break;heap[i]=heap[c]!;i=c;}heap[i]=n;}return top;};
  const best=new Map<number,number>(),closed=new Set<number>();push({x:from.x,z:from.z,heading:from.heading,g:0,f:guess(from),up:null,dir:1,turn:0});let end:N|null=null;
  for(let tries=0;heap.length&&tries<9000;tries++){
-  const n=pop();if(there(n)){end=n;break;}const id=key(n);if(closed.has(id))continue;closed.add(id);
+  if(tries%24===23)yield;const n=pop();if(there(n)){end=n;break;}const id=key(n);if(closed.has(id))continue;closed.add(id);
   for(const dir of [1,-1] as const)for(const turn of [0,1,-1]){
    const mid=n.heading+dir*turn*D/2,p={x:n.x+Math.sin(mid)*STEP*dir,z:n.z+Math.cos(mid)*STEP*dir,heading:n.heading+dir*turn*D},q=key(p);if(closed.has(q))continue;
    const g=n.g+STEP*(dir<0?1.1:1)+(n.up&&dir!==n.dir?1.5:0)+(turn!==n.turn?.12:0)+(turn?.05:0);if(g>=(best.get(q)??Infinity)-1e-6||!clear(p,n.g>=tight))continue;
