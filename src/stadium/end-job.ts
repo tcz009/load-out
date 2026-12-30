@@ -50,7 +50,7 @@ export const HELD:Readonly<Record<Kind,number>>={seats:.48,decks:.78,frame:.86};
 /** Half as deep as each of them is, front to back. */
 const DEEP:Readonly<Record<Kind,number>>={seats:.34,decks:.5,frame:.2};
 /** Two people and what is between them. The first pair is the player and their mate. */
-export type Pair={who:readonly [StageWalk,StageWalk];job:'idle'|'fetch'|'take'|'carry'|'put'|'strap'|'clear';piece:number;to:number;index:number;t:number;rest:number;/** middle of the piece */c:Pt;y:number;/** which way along x the first of them stands */side:1|-1;path:Pt[];/** ground that is theirs for now */area:Box[];/** and the last bit, in to the stillage: they wait beside it for whoever is there */last:Box[];vx:number;vz:number;stuck:number;/** the way they are waiting to have */want:Box[];/** where they are stepping back to with it, to let the player's lift by, and for how much longer */give:{at:Pt;t:number}|null};
+export type Pair={who:readonly [StageWalk,StageWalk];job:'idle'|'fetch'|'take'|'carry'|'put'|'strap'|'clear';piece:number;to:number;index:number;t:number;rest:number;/** middle of the piece */c:Pt;y:number;/** which way along x the first of them stands */side:1|-1;path:Pt[];/** ground that is theirs for now */area:Box[];/** and the last bit, in to the stillage: they wait beside it for whoever is there */last:Box[];vx:number;vz:number;stuck:number;/** the way they are waiting to have */want:Box[];/** where they are stepping back to with it, to let the player's lift by, and for how much longer */give:{at:Pt;t:number}|null;/** the ground they stepped back over the last time */gave?:Box};
 export type Machine={who:string;firm:'ours'|'theirs';motion:ForkliftMotion;drive:Drive|null;job:'idle'|'empty'|'run'|'out'|'block'|'home'|'away';load:number;target:number;to:number;/** what it has just set down, until the forks are out of it */left:number;lie:number;rest:number;horn:number;stuck:number;/** the bit of road it is rolling back over to let the player by, and how much longer it will wait there */off:AssistStep|null;stay:number;/** where the player sat when it made room without being asked, and how long it leaves them to use it */kept:{at:Pt;t:number;/** how far they have to get before it carries on */far:number}|null};
 const box=(id:string,p:Pt,h=.17):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:h,halfZ:h}),STILL:ForkInput={throttle:0,steer:0,lift:0};
 const rect=(x:number,z:number,hx:number,hz:number,yaw=0):Box=>({x,z,hx,hz,yaw});
@@ -362,7 +362,7 @@ export class EndJob{
   for(const d of [.8,1.3,1.9,2.6,3.4])for(let k=0;k<12;k++){
    const at={x:p.c.x+Math.sin(k*.5236)*d,z:p.c.z+Math.cos(k*.5236)*d},room=rect(at.x,at.z,END+.28,.46);if(!this.inside(at)||[...way,...others].some(b=>overlaps(b,room)))continue;
    let ok=true;for(let u=.15;ok&&u<=d;u+=.15)ok=this.fits(p,{x:p.c.x+(at.x-p.c.x)*u/d,z:p.c.z+(at.z-p.c.z)*u/d});if(!ok)continue;
-   p.give={at,t:12};/* and back the way they came, not over the corner of anything */p.path=[{...p.c},...p.path.length?p.path:[goal]];p.area=[...p.area,rect((p.c.x+at.x)/2,(p.c.z+at.z)/2,END+.28+Math.abs(at.x-p.c.x)/2,.46+Math.abs(at.z-p.c.z)/2)];p.stuck=0;return true;}
+   p.give={at,t:12};/* and back the way they came, not over the corner of anything */p.path=[{...p.c},...p.path.length?p.path:[goal]];const ground=rect((p.c.x+at.x)/2,(p.c.z+at.z)/2,END+.28+Math.abs(at.x-p.c.x)/2,.46+Math.abs(at.z-p.c.z)/2);p.area=[...p.area.filter(a=>a!==p.gave),ground];p.gave=ground;p.stuck=0;return true;}
   return false;
  }
  private giving(p:Pair,dt:number):boolean{
@@ -409,13 +409,16 @@ export class EndJob{
  nearPiece():number{let best=-1,least=1.5;PIECES.forEach((_,i)=>{if(!this.open(i)||this.pairs.some(q=>q!==this.my&&q.piece===i))return;const d=Math.min(...this.hold2(i).map(q=>gap(q,this.me)));if(d<least){least=d;best=i;}});return best;}
  /** How far the piece in the player's hands is from its place. */
  get miss():Pt|null{const p=this.my;if(p.job!=='carry')return null;const l=this.s.stillages[p.to],q=stackSpot(l.kind,p.index);return {x:p.c.x-l.x,z:p.c.z-l.z-q.z};}
+ /** the ground the player's own lift is on */private here:Box|null=null;
  private mine(dt:number,input:JobInput){
   const p=this.my;p.rest-=dt;if(this.s.aboard){this.mateAlone(dt);return;}
   if(p.job==='carry'){
    let {x,z}=input.want??{x:0,z:0};const n=Math.hypot(x,z);if(n>1){x/=n;z/=n;}const k=Math.min(1,dt*6);p.vx+=(x*CARRY_PACE*1.12-p.vx)*k;p.vz+=(z*CARRY_PACE*1.12-p.vz)*k;if(n<.05&&Math.hypot(p.vx,p.vz)<.04)p.vx=p.vz=0;
-   const to={x:p.c.x+p.vx*dt,z:p.c.z+p.vz*dt};if(this.fits(p,to)&&this.inside(to))p.c=to;else if(this.fits(p,{x:to.x,z:p.c.z})&&this.inside({x:to.x,z:p.c.z})){p.c={x:to.x,z:p.c.z};p.vz=0;}else if(this.fits(p,{x:p.c.x,z:to.z})&&this.inside({x:p.c.x,z:to.z})){p.c={x:p.c.x,z:to.z};p.vx=0;}else p.vx=p.vz=0;
+   const from=p.c.z,to={x:p.c.x+p.vx*dt,z:p.c.z+p.vz*dt};if(this.fits(p,to)&&this.inside(to))p.c=to;else if(this.fits(p,{x:to.x,z:p.c.z})&&this.inside({x:to.x,z:p.c.z})){p.c={x:to.x,z:p.c.z};p.vz=0;}else if(this.fits(p,{x:p.c.x,z:to.z})&&this.inside({x:p.c.x,z:to.z})){p.c={x:p.c.x,z:to.z};p.vx=0;}else p.vx=p.vz=0;
+   if(z<-.5&&p.c.z>from-1e-6){// Caught on the corner of the stillage they are bringing it to, a hand's width out of line: across a bit, and on.
+    const l=this.s.stillages[p.to],off=l?l.x-p.c.x:0,by={x:p.c.x+clamp(off,-.4*dt,.4*dt),z:p.c.z};if(Math.abs(off)>.002&&Math.abs(off)<.3&&p.c.z-l.z<2.2&&this.fits(p,by)&&this.inside(by))p.c=by;}
    // Once the start is behind them it is only the ground they are on, and the way on, that others keep off.
-   p.area=[rect(p.c.x,p.c.z,END+.32,.7),...p.area.filter(a=>a.z<p.c.z+.3)];this.lift(dt,p,false);return;
+   const was=this.here;this.here=rect(p.c.x,p.c.z,END+.32,.7);p.area=[this.here,...p.area.filter(a=>a!==was&&a.z<p.c.z+.3)];this.lift(dt,p,false);return;
   }
   if(p.job!=='idle'){this.lift(dt,p,false);return;}
   const w=input.want??{x:0,z:0},push=Math.hypot(w.x,w.z)>.12;this.idleFoot=push||this.me.busy?0:this.idleFoot+dt;if(push)this.dodge.delete(this.me);if(!this.onTheirWay)this.asked=null;

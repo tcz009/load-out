@@ -3,7 +3,7 @@ import {EndAssist} from '../src/stadium/end-assist';
 import {EndJob,SHAPE,freshSave} from '../src/stadium/end-job';
 import {axle,overlaps} from '../src/plant/forklift-motion';
 import {boxes,standing} from '../src/plant/traffic';
-import {LOADER} from '../src/stadium/end-plan';
+import {LOADER,stackSpot} from '../src/stadium/end-plan';
 import {solid} from './stadium-end-solid';
 /** Two ways a full play once stood still for good. */
 const DT=1/40,start=()=>new EndJob({...freshSave(),phase:'work'}),seen=()=>({near:9,turn:0,moving:[],log:[],order:0});
@@ -49,3 +49,12 @@ it('a load left at an angle against the end of the lorry, with somebody stood ri
  const b=new EndAssist(),from=j.s.time,s=seen();while(j.s.phase==='work'&&j.s.time<from+90){const o=b.next(DT,j);if(o.press)j.press();j.step(DT,o.input);solid(j,s);}
  expect(j.s.phase).toBe('result');expect(Math.hypot(j.loader.x-LOADER.x,j.loader.z-LOADER.z),'back in their place').toBeLessThan(.4);
 },60000);
+it('stood holding a piece for minutes costs nothing, and nobody keeps more ground than they are using',()=>{
+ const j=start(),a=new EndAssist();while(j.s.time<200&&!(j.my.job==='carry'&&j.my.c.z<.3)){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
+ expect(j.my.job).toBe('carry');let most=0;for(let i=0;i<150/DT;i++){j.step(DT,{});for(const p of j.pairs)most=Math.max(most,p.area.length,p.path.length);}
+ expect(most).toBeLessThan(60);
+});
+it('a piece brought in a hand out of line catches the corner of the stillage, and pushing on eases it in',()=>{
+ const j=start(),a=new EndAssist();while(j.s.time<200&&!(j.my.job==='carry'&&j.my.c.z<1)){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
+ for(const off of [.14,-.14]){const l=j.s.stillages[j.my.to];j.my.c={x:l.x+off,z:l.z+1.2};const goal=l.z+stackSpot(l.kind,j.my.index).z;let set=false;for(let i=0;i<12/DT&&!set;i++){j.step(DT,{want:{x:0,z:j.my.c.z>goal+.04?-1:0}});set=j.ready()?.act==='set';}expect(set,'out by '+off+' '+JSON.stringify([j.my.c,l.x,goal,j.ready()])).toBe(true);}
+});
