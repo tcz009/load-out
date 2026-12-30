@@ -451,16 +451,16 @@ export class PitTeamShift{
  }
  /** The bolt is done from the stage side, where the joint is. */
  private *ratchet(slot:LogisticsSlot,fit:boolean):Script{
-  const [a,b]=this.crew.actors,joint=slot.x-.5,pin=V(joint,PIN_Y,slot.z-.05),post=V(joint+.024,1,slot.z);
+  const [a,b]=this.crew.actors,joint=slot.x-.5,pin=V(joint,PIN_Y,slot.z-.05),rail=V(joint-BOLT_STAND.x,TOP_RAIL,slot.z);
   yield* this.across(slot,false);
   // Near enough to see him go round the back.
   if(!this.shot){this.shot=()=>this.hopView(slot);this.cut=true;}
   yield* this.crewTo([V(joint-BOLT_STAND.x,0,slot.z+BOLT_STAND.clear),V(slot.x+.38,0,slot.z+.44)],[0,Math.PI]);this.shot=()=>this.boltView(slot);this.cut=true;
-  // One hand works the ratchet on the bolt, the other steadies the upright; the
+  // One hand works the ratchet on the bolt, the other steadies the top rail; the
   // second person holds the top rail from the crowd side.
   const plate=(u:number)=>{a.root.position.z=slot.z+lerp(BOLT_STAND.clear,BOLT_STAND.z,u);a.root.position.y=BOLT_STAND.plate*Math.min(1,u*2);this.walk(a);b.pose(0,false,0,0);};
   this.against=true;yield* this.tween(.4,plate);
-  const work=(u:number,turn:number)=>{const grip=V(pin.x+.02,pin.y+Math.sin(turn)*.09,pin.z-BOLT_STAND.out);a.pose(0,false,.15*u,u,.7,{hands:this.wrists(a,[grip,post]),lean:.35*u,rail:boltGrip(a,grip,pin,post)});b.pose(0,false,0,u,1.08,{hands:this.wrists(b,[V(slot.x+.24,1.16,slot.z+.03),V(slot.x+.46,1.16,slot.z+.03)]),rail:railGrip(b,[V(slot.x+.24,TOP_RAIL,slot.z),V(slot.x+.46,TOP_RAIL,slot.z)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  const work=(u:number,turn:number)=>{const grip=V(pin.x+.02,pin.y+Math.sin(turn)*.09,pin.z-BOLT_STAND.out);a.pose(0,false,.15*u,u,.7,{hands:this.wrists(a,[grip,rail]),lean:.35*u,rail:boltGrip(a,grip,pin,rail)});b.pose(0,false,0,u,1.08,{hands:this.wrists(b,[V(slot.x+.24,1.16,slot.z+.03),V(slot.x+.46,1.16,slot.z+.03)]),rail:railGrip(b,[V(slot.x+.24,TOP_RAIL,slot.z),V(slot.x+.46,TOP_RAIL,slot.z)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* this.tween(.5,u=>work(u,0));void this.audio.playYard('kit.ratchet',{volume:.95});yield* this.tween(1.5,u=>work(1,u*25),false);
   this.pins.get(slot.id)!.visible=fit;void this.audio.playYard('kit.truss_pin',{volume:.8});yield* this.tween(.4,u=>work(1-u,0));this.tool.visible=false;yield* this.tween(.4,u=>plate(1-u));this.against=false;
   yield* this.across(slot,true);this.shot=null;
