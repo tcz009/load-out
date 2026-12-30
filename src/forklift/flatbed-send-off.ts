@@ -26,7 +26,7 @@ const STRAP_SECONDS=1.9;
 /** Somebody walks the gate open and shut. */
 export const GATE_PACE=1.45;
 export class SendOff{
- stage:SendStage='straps';/** how tight the straps are */tight=0;/** how far the gate is open, 0 to 1 */open=0;waited=0;
+ stage:SendStage='straps';/** how tight the straps are */tight=0;/** seconds whoever has the gate needs before it moves */hold={open:0,shut:0};/** how far the gate is open, 0 to 1 */open=0;waited=0;
  readonly away:Away[];readonly gate:readonly [number,number];private last:number;private readonly wide:number;
  constructor(lorries:readonly {x:number;size:Size}[]){
   this.away=lorries.map(l=>new Away(l.x,l.size));this.gate=gateFor(this.away.map(a=>({line:a.line,size:a.size})));this.wide=this.gate[1]-this.gate[0];this.last=lorries.length-1;
@@ -37,14 +37,14 @@ export class SendOff{
  blockedBy(things:readonly Box[]):boolean{return this.away.some((a,i)=>i<=this.last&&!a.along&&inTheWay(a.line,a.size,things));}
  /** `things` is the machine and what it carries. */
  step(dt:number,things:readonly Box[]):void{
-  this.waited+=dt;if(this.stage!=='shut'&&this.stage!=='done')this.open=Math.min(1,this.open+dt*GATE_PACE/this.wide);
+  this.waited+=dt;if(this.stage!=='shut'&&this.stage!=='done'&&this.waited>=this.hold.open)this.open=Math.min(1,this.open+dt*GATE_PACE/this.wide);
   if(this.stage==='straps'){this.tight=Math.min(1,this.tight+dt/STRAP_SECONDS);if(this.tight>=1)this.stage='clear';}
   else if(this.stage==='clear'){if(this.open>=1&&!this.blockedBy(things))this.stage='leaving';}
   else if(this.stage==='leaving'){const a=this.away[this.last]!;
    // Nobody drives off while the machine has come back into the way.
    if(!a.along&&this.blockedBy(things)){this.stage='clear';return;}
    a.step(dt);if(a.out){if(this.last>0)this.last--;else{this.stage='shut';this.waited=0;}}for(const b of this.away)if(b!==a&&b.along)b.step(dt);}
-  else if(this.stage==='shut'){for(const a of this.away)a.step(dt);this.open=Math.max(0,this.open-dt*GATE_PACE/this.wide);if(!this.open&&this.away.every(a=>a.gone))this.stage='done';}
+  else if(this.stage==='shut'){for(const a of this.away)a.step(dt);if(this.waited<this.hold.shut)return;this.open=Math.max(0,this.open-dt*GATE_PACE/this.wide);if(!this.open&&this.away.every(a=>a.gone))this.stage='done';}
  }
  /** The player has seen enough. */
  skip():void{this.tight=1;this.open=0;for(const a of this.away)a.along=1e4;this.last=0;for(const a of this.away)a.step(0);this.stage='done';}

@@ -7,7 +7,14 @@ import { SiteJim } from '../render/site-jim';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import {CONES,EDGES,FORKS_DOWN,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
-import type {Yard} from './flatbed-loader';
+import {Loader,type Yard} from './flatbed-loader';
+import {Banksman,TALL,type Work} from './flatbed-banksman';
+import {GATE_TURN,GateMan} from './gate-man';
+import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
+import {signWord} from '../plant/banksman';
+import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin} from '../render/crew-skin';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
 import {SkipEnding} from '../ui/skip-ending';
@@ -79,6 +86,10 @@ const PICK_WORDS: Record<PickState, string> = {
   off: 'Drive up to the long side of a load',
 };
 const JIM_ROOM = 0.55;
+/** Keys that take the machine back from the crew. */
+const DRIVING = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'r', 'f', 't', 'g', 'z', 'c']);
+/** Where every shift starts, clear of the stock and of the lorry's way out. */
+const START = { x: -8.6, z: -6.4, heading: Math.PI / 2 };
 const SAVE_KEY = 'loadout.forklift.v1';
 const UP = 1 as const;
 const ZERO = 0 as const;
@@ -205,6 +216,16 @@ export class ForkliftFrenzy {
   private gate: GateDrawn | null = null;
   private straps: StrapsDrawn[] = [];
   private skipper: SkipEnding | null = null;
+  /** Who has the forklift: the player, or the crew for one move or all of it. */
+  private readonly turn = new CrewTurn();
+  private hands: Loader | null = null;
+  private tries = 0;
+  /** Seconds the player has had it, for a shift against the clock. */
+  private own = 0;
+  /** Terry, who sees the driver in when a tall load hides the bed, and Lee on the gate. */
+  private banksman: Banksman | null = null;
+  private terry: { crew: ReturnType<typeof makeMojoCrew>; cast: CrewCast } | null = null;
+  private lee: GateMan | null = null;
   private result: { stars: number; score: number; cues: () => void } | null = null;
   /** The player only has the machine back during the finish to drive it out of the lorry's way. */
   private get handsOffNow(): boolean { return this.finishing && this.sendOff?.stage !== 'clear'; }
@@ -460,12 +481,10 @@ export class ForkliftFrenzy {
       return;
     }
     if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
-    // Briefing is free while stationary, but real driving always advances time.
-    if (this.briefing <= 0 || this.introDriving) this.elapsed += step;
+    if (this.turn.on) this.introDriving = true;
     this.briefing = Math.max(0, this.briefing - step);
     this.celebrationTime += step;
     this.beaconClock += step;
-    this.hitCooldown = Math.max(0, this.hitCooldown - step);
     this.toastTimer = Math.max(0, this.toastTimer - step);
     this.gafferTimer = Math.max(0, this.gafferTimer - step);
     for (const item of this.envAnimated) {
@@ -473,21 +492,131 @@ export class ForkliftFrenzy {
       if (item.axis === 'y') item.obj.rotation.y = item.base + v;
       else item.obj.rotation.z = item.base + v;
     }
-    this.readInputs();
-    this.stepForklift(step);
-    this.updateForkRig(step);
-    this.slack = Math.max(0, this.slack - step * 1.1);
-    this.updateCarried();
-    this.updateSettling(step);
+    if (this.hands) this.hands.spare = 6;
+    this.turn.run(step, (dt) => this.work(dt));
+    this.drawTerry(step);
     this.updatePickupGuide();
     this.updateGhost();
     this.updateCamera(step);
     this.updateYardAudio(step);
     this.updateHud();
     this.tickConfetti(step);
-    if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
+    if (this.level.timeLimit && this.own >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** One small step of the yard: whoever has the machine drives it. False once the lorry is being sent. */
+  private work(dt: number): boolean {
+    // Briefing is free while stationary, but real driving always advances time.
+    if (this.briefing <= 0 || this.introDriving) { this.elapsed += dt; if (!this.turn.on) this.own += dt; }
+    this.hitCooldown = Math.max(0, this.hitCooldown - dt);
+    this.takeHands(dt);
+    if (this.finishing) return false;
+    this.stepForklift(dt);
+    this.updateForkRig(dt);
+    this.slack = Math.max(0, this.slack - dt * 1.1);
+    this.updateCarried();
+    this.updateSettling(dt);
+    this.banksman?.step(dt, this.approaching());
+    return true;
+  }
+
+  // ----- The crew, and the three buttons that ask them -------------------------
+
+  private crewPress(k: string): void {
+    if (this.mode !== 'play' || this.destroyed || this.manualPause || this.paused || this.handsOffNow) return;
+    const changed = this.turn.press(k);
+    if (changed === null) return;
+    if (changed) {
+      this.clearInputs();
+      this.tries = 0;
+      this.hands = this.turn.on ? this.newHands() : null;
+    }
+    this.updateHud();
+  }
+
+  private newHands(): Loader {
+    const hands = new Loader(Math.floor(this.elapsed * 60) + this.tries * 101 + 1, 7).begin(this.yard());
+    if (this.finishing) hands.leave({ x: START.x, z: START.z, heading: START.heading });
+    return hands;
+  }
+
+  /** The player has touched something: it is theirs at once. */
+  private yours(): void {
+    if (!this.turn.on) return;
+    this.turn.off();
+    this.hands = null;
+    this.updateHud();
+  }
+
+  private crewsPress = false;
+  private takeHands(dt: number): void {
+    this.readInputs();
+    if (this.turn.on && Object.values(this.input).some((v) => typeof v === 'number' && Math.abs(v) > 0.02)) this.yours();
+    const hands = this.hands;
+    if (!this.turn.on || !hands) return;
+    const ready = !this.finishing && !this.carry && this.isReadyToSend();
+    if (this.turn.over(this.finishing ? 'clear' : ready ? 'send' : this.carry ? `on ${this.carry.uid}` : `fetch ${this.loadedCount()}`)) {
+      this.hands = null;
+      return;
+    }
+    if (ready) { this.tryFinish(); this.hands = this.turn.on ? this.newHands() : null; return; }
+    const fk = this.fork, want = hands.step(this.yard(), dt);
+    // A load on its way down is left alone; crooked forks are put straight before they are used.
+    if (this.lowering) Object.assign(want, { throttle: 0, lift: 0 });
+    const straight = (v: number): number => (Math.abs(v) > 0.03 ? -Math.sign(v) : 0);
+    Object.assign(this.input, { throttle: want.throttle, steer: -want.steer, lift: want.lift, tilt: straight(fk.tilt), shift: this.carry ? 0 : -straight(fk.shift) });
+    if (want.press) {
+      const had = this.carry;
+      this.crewsPress = true;
+      this.primaryAction();
+      this.crewsPress = false;
+      if (!had && this.carry) hands.taken();
+    }
+    if (!hands.lost) return;
+    // Another go with fresh eyes, and if that is no good the player is told what will help.
+    if (++this.tries < 4) { this.hands = this.newHands(); return; }
+    this.yours();
+    this.toast('No way round from here. Drive into the open, then press the crew button again.');
+  }
+
+  /** What the banksman can see of the machine and its load. */
+  private approaching(): Work {
+    const pose = this.pose(), base = { machine: machineOf(this.spec.id), pose, speed: this.fork.speed, steer: this.fork.steer, forks: this.forkHeight(), seat: this.seat };
+    const none: Work = { ...base, lorry: null, index: 0, z: 0, half: 0, need: null };
+    if (!this.carry || !this.seat || this.seat.height < TALL || this.finishing) return none;
+    const index = this.carry.truck, line = this.assistLine(), load = this.carriedBox()!;
+    if (!line || Math.abs(wrap(line.heading - pose.heading)) > 1.1) return none;
+    const spot = this.spot(), left = this.assistGap(line), place = spot && 'place' in spot.put ? spot.put.place : null;
+    if (left > 8 || left < -1.5) return none;
+    const half = Math.abs(Math.sin(load.yaw)) * load.hw + Math.abs(Math.cos(load.yaw)) * load.hd;
+    return { ...base, lorry: this.lorries()[index]!, index, z: place ? place.z : line.z, half, need: { left, ask: place ? 0 : this.fork.steer - steerFor(pose, line), speed: this.fork.speed, on: !!place } };
+  }
+
+  private drawTerry(dt: number): void {
+    if (!this.terry || !this.banksman) return;
+    this.banksman.pose(this.terry.crew.actors[0]!, this.beaconClock, THREE.Vector3, this.gafferReducedMotion);
+    this.terry.cast.update(dt, this.camera, this.renderer.domElement.height);
+  }
+
+  /** Terry and Lee, once their models are here. Without them the job runs just the same. */
+  private bringCrew(): void {
+    const level = this.trucks;
+    void Promise.all([loadCrewSkin('terry'), loadCrewSkin('lee')]).then(([terry, lee]) => {
+      if (this.destroyed || this.trucks !== level) return;
+      if (terry) {
+        const crew = makeMojoCrew('crew', 1), cast = new CrewCast(this.audio);
+        cast.add('terry', crew.actors[0]!, terry);
+        this.scene.add(crew.actors[0]!.root);
+        this.terry = { crew, cast };
+        this.banksman = new Banksman(this.lorries());
+      }
+      if (lee && this.gate && this.sendOff?.stage === 'straps' && !this.finishing) {
+        this.lee = new GateMan(lee, this.scene, this.gate, this.audio, (events) => this.audio.requestVoice(events), this.gafferReducedMotion);
+        this.sendOff.hold = { ...GATE_TURN };
+      }
+    });
   }
 
   private bindEvents(): void {
@@ -563,6 +692,7 @@ export class ForkliftFrenzy {
     const heldControl=target?.closest<HTMLElement>('[data-ff-hold]');
     if(heldControl&&(key===' '||key==='enter')){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat){const action=heldControl.dataset.ffHold!;this.heldKeyboard.set(key,action);this.held.add(action);heldControl.classList.add('is-held');}return;}
     this.keys.add(key);
+    if (DRIVING.has(key)) this.yours();
     if (event.repeat) return;
     if (key === 'v') this.cycleCamera();
     if (key === 'x') this.toggleForkView();
@@ -572,7 +702,8 @@ export class ForkliftFrenzy {
     if (key === 'e') this.toggleCreep();
     if (key === 'h') this.horn();
     if (key === ' ' || key === 'enter') this.primaryAction();
-    if (key === 'b') this.toggleAssist();
+    if (key === 'n') this.toggleAssist();
+    if (key === 'b') this.crewPress('crew-whole');
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
@@ -580,6 +711,8 @@ export class ForkliftFrenzy {
   };
 
   private onUiClick = (event: MouseEvent): void => {
+    const crew = (event.target as Element | null)?.closest<HTMLElement>('[data-pt^=crew-]');
+    if (crew) { this.crewPress(crew.dataset.pt!); return; }
     const el = (event.target as Element | null)?.closest<HTMLElement>('[data-ff]');
     if (!el) return;
     const action = el.dataset.ff;
@@ -609,6 +742,7 @@ export class ForkliftFrenzy {
     } else if (action === 'primary') {
       this.primaryAction();
     } else if (action === 'send') {
+      this.yours();
       this.tryFinish();
     } else if (action === 'retry') {
       this.startLevel(this.levelIndex);
@@ -881,7 +1015,7 @@ export class ForkliftFrenzy {
     this.gafferTimer = 0;
     this.toastText = '';
     this.toastTimer = 0;
-    this.fork = { x: -8.6, z: -6.4, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
+    this.fork = { ...START, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
     this.clearInputs();
     this.lastTime = performance.now();
     this.buildLevelWorld();
@@ -913,6 +1047,7 @@ export class ForkliftFrenzy {
 
   private clearLevel(): void {
     for (const straps of this.straps) straps.dispose();
+    this.turn.off();this.hands=null;this.own=0;this.banksman=null;this.terry?.cast.dispose();this.terry?.crew.dispose();this.terry=null;this.lee?.dispose();this.lee=null;
     this.straps = [];this.gate?.dispose();this.gate = null;this.sendOff = null;this.skipper = null;
     this.jim?.dispose(this.borrowed);this.jim=null;
     this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
@@ -994,6 +1129,7 @@ export class ForkliftFrenzy {
     this.rig.root.add(this.guide);
     void this.rig.loadFleetModel();
     this.buildGaffer();
+    this.bringCrew();
   }
 
   private buildEnvironment(env: { sky: string; ground: string; pad: string; accent: string; secondary: string }): void {
@@ -1155,6 +1291,7 @@ export class ForkliftFrenzy {
         <button class="ff-icon-btn" data-ff="camera" id="ff-camera" aria-label="Switch camera">VIEW <small>ISO</small></button>
       </header>
       <button type="button" class="ff-timer ff-pause-btn" data-ff="pause" aria-label="Pause shift"><span aria-hidden="true">Ⅱ</span> <span id="ff-time">0:00</span><small id="ff-par">par ${Math.floor(this.level.parTime / 60)}:${String(this.level.parTime % 60).padStart(2, '0')}</small></button>
+      <div class="ff-crew">${CREW_ROW}</div><div class="ff-sign" id="ff-sign" aria-live="polite"></div>
       <aside class="ff-objective" id="ff-objective">
         <div class="ff-objective-head"><strong>LOAD THE FLATBED</strong><span id="ff-count">0 / ${this.requiredCount()}</span></div>
         ${objective}
@@ -1257,6 +1394,9 @@ export class ForkliftFrenzy {
     // Nothing to press while the straps go on and the lorry leaves.
     this.ui.toggleAttribute('data-watch', this.handsOffNow);
     text('ff-prompt', this.promptText());
+    this.turn.draw(this.ui);
+    const word = signWord(this.banksman?.sign ?? null), sign = document.getElementById('ff-sign');
+    if (sign && sign.dataset.said !== word) { sign.dataset.said = word; sign.innerHTML = word; }
     text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'SET DOWN' : 'PUT DOWN HERE') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
     if (send) {
@@ -1268,6 +1408,7 @@ export class ForkliftFrenzy {
 
   private promptText(): string {
     if (this.mode !== 'play') return '';
+    if (this.turn.on && !this.handsOffNow) return this.finishing ? 'Crew: driving clear of the lorry' : this.hands?.part === 'think' ? 'Crew: working out the way round' : this.carry ? `Crew: loading ${this.carry.label}` : 'Crew: going for the next load';
     if (this.finishing) return this.sendOff?.stage === 'clear' ? this.sendOff.blockedBy(this.machineShapes()) ? 'Strapped down. Drive the forklift out of the lorry’s way' : 'Hold on, the gate is opening' : '';
     if (this.carry) {
       const spot = this.spot(), name = this.trucks.length > 1 ? `lorry ${String.fromCharCode(65 + this.carry.truck)}` : 'the lorry';
@@ -1312,7 +1453,7 @@ export class ForkliftFrenzy {
 
   /** Everything a machine and its load have to keep out of: the stock, the lorries and what is on them, the kerbs and the cones. */
   private solids(): Box[] {
-    return this.shapes ??= [...EDGES, ...(this.gate ? [this.gate.solid] : []), ...this.lorries().flatMap(lorryBoxes), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
+    return this.shapes ??= [...EDGES, ...(this.gate ? [this.gate.solid] : []), ...this.lorries().flatMap(lorryBoxes), ...(this.banksman ? [this.banksman.box] : []), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
   }
 
   /** Worked out once a step, and again when a load changes hands. */
@@ -1332,7 +1473,8 @@ export class ForkliftFrenzy {
     const creep = this.isCreeping();
     const line = this.autoAssist && this.input.throttle > 0.05 && fk.speed > 0.05 ? this.assistLine() : null;
     const grip=surfaceGrip(surfaceAt(this.level.terrain,fk.x,fk.z),!!this.carry);
-    const steer = line ? helped(this.input.steer, steerFor(this.pose(), line)) : this.input.steer;
+    // The stick counts to the right, as on the screen; the machine counts its turn to the left.
+    const asked = -this.input.steer, steer = line ? helped(asked, steerFor(this.pose(), line)) : asked;
     fk.steer += (steer * (creep ? 0.65 : 1) - fk.steer) * Math.min(1, dt * 7.5);
     // With the help on, the last metre is taken steadily.
     const forwardLimit=Math.min(line&&this.assistGap(line)<1.3?1.5:Infinity,(creep?Math.min(1.25,this.spec.maxSpeed):this.spec.maxSpeed)*grip.speed);
@@ -1377,7 +1519,8 @@ export class ForkliftFrenzy {
       // Stopped dead: it does not turn on the spot either.
       if (struck) fk.heading = before.heading;
       if (Math.abs(fk.speed)>.05&&Math.abs(this.input.throttle)>.05)this.easterUnsafeContact=true;
-      if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
+      if (struck?.id === 'banksman') this.toast('Whoa! Mind Terry.');
+      else if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
         void this.audio.playYard('machine.tyre_squeak', { volume: 0.85, fallback: yardFallback('machine.tyre_squeak') });
@@ -1415,8 +1558,9 @@ export class ForkliftFrenzy {
     else this.resting = 0;
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
     // The side shift only helps while the machine is rolling up to its place.
-    const nudge = line && !this.input.shift && this.assistGap(line) < 1.6 ? THREE.MathUtils.clamp(this.aside() * 8, -1, 1) : 0;
-    const shift = Math.max(-1, Math.min(1, fk.shift + (this.input.shift || nudge) * dt * 1.2)), up = this.forkHeight();
+    // The same on the way down, once the player has asked for it.
+    const nudge = !this.input.shift && (line ? this.assistGap(line) < 1.6 : this.autoAssist && this.lowering && this.carriedTargetTruck >= 0) ? THREE.MathUtils.clamp(this.aside() * 8, -1, 1) : 0;
+    const shift = Math.max(-1, Math.min(1, fk.shift + (-this.input.shift || nudge) * dt * 1.2)), up = this.forkHeight();
     if (!hits(machine, { pose: { ...here, shift: fk.shift }, forks: up }, { pose: { ...here, shift }, forks: up }, this.seat, this.solids())) fk.shift = shift;
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
     this.reactionIdle = Math.abs(fk.speed)<.05 && Math.abs(this.input.throttle)<.05 && Math.abs(this.input.steer)<.05 && !this.input.lift && !this.input.tilt && !this.input.shift ? this.reactionIdle+dt : 0;
@@ -1760,6 +1904,7 @@ export class ForkliftFrenzy {
 
   private primaryAction(): void {
     if (this.mode !== 'play' || this.finishing) return;
+    if (this.turn.on && !this.crewsPress) this.yours();
     if (this.carry) this.tryRelease();
     else this.pickupCargo();
   }
@@ -1896,7 +2041,7 @@ export class ForkliftFrenzy {
     this.result = this.award();
     for (const truck of this.trucks) this.strapDown(truck);
     void this.audio.playYard('kit.ratchet', { volume: 0.85 });
-    this.skipper = new SkipEnding(this.ui, () => { this.sendOff?.skip(); this.moveLorries(); });
+    this.skipper = new SkipEnding(this.ui, () => { this.sendOff?.skip(); this.lee?.skip(); this.moveLorries(); });
     this.skipper.shown = true;
   }
 
@@ -1920,17 +2065,24 @@ export class ForkliftFrenzy {
     for (const straps of this.straps) straps.pull(off.tight);
     this.gate?.set(off.open);
     this.moveLorries();
-    this.readInputs();
-    if (this.handsOffNow) Object.assign(this.input, { throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
-    this.stepForklift(dt);
-    this.updateForkRig(dt);
-    this.updateSettling(dt);
+    if (this.hands) this.hands.spare = 6;
+    this.turn.run(dt, (part) => {
+      if (this.handsOffNow) Object.assign(this.input, { throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+      else this.takeHands(part);
+      this.stepForklift(part);
+      this.updateForkRig(part);
+      this.updateSettling(part);
+      this.banksman?.step(part, this.approaching());
+    });
+    this.drawTerry(dt);
+    if (off.stage === 'shut') this.lee?.shut();
+    this.lee?.update(dt, this.camera, this.renderer.domElement.height, off.open, true);
     this.updatePickupGuide();
     this.updateGhost();
     this.updateYardAudio(dt);
     if (was !== off.stage || lorry !== off.next) {
       this.changed();
-      if (this.handsOffNow) this.clearInputs();
+      if (this.handsOffNow) { this.clearInputs(); this.turn.off(); this.hands = null; }
       if (off.stage === 'leaving') {
         void this.audio.playYard('machine.air_brake', { volume: 0.7 });
         void this.audio.playYard('machine.diesel_pull', { volume: 0.8 });
@@ -1938,7 +2090,7 @@ export class ForkliftFrenzy {
     }
     this.updateCamera(dt);
     this.updateHud();
-    if (off.stage !== 'done') return;
+    if (off.stage !== 'done' || (this.lee && !this.lee.done)) return;
     this.finishing = false;
     if (this.skipper) this.skipper.shown = false;
     this.showResult();

@@ -235,4 +235,10 @@
 @media(max-width:340px){.ff-hydraulics{padding:0;gap:4px}.ff-controls .pt-lift button{width:56px}}
 @media(prefers-reduced-motion:reduce){.ff-drive-zone .ff-stick{transition:none}}
 /* The end is for watching: nothing to press but Skip. */
-[data-watch] :is(.ff-controls,.ff-secondary,.ff-action-dock,.ff-prompt){visibility:hidden}
+[data-watch] :is(.ff-controls,.ff-secondary,.ff-action-dock,.ff-prompt,.ff-crew,.ff-sign){visibility:hidden}
+/* The three crew buttons: one row over the load list, always in the same place. */
+.ff-crew{position:absolute;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 82px);left:9px;width:min(290px,calc(100vw - 92px));pointer-events:none}
+.ff-crew .pt-crew{display:block;max-width:none}
+.ff-crew~.ff-objective{top:calc(max(8px,env(safe-area-inset-top)) + 136px);max-height:32vh}
+.ff-sign{position:absolute;z-index:3;top:42%;left:50%;transform:translateX(-50%);pointer-events:none}
+@media(orientation:landscape) and (max-height:500px){.ff-crew{left:186px;width:min(290px,calc(100vw - 450px));top:calc(max(8px,env(safe-area-inset-top)) + 82px)}.ff-crew~.ff-objective{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}.ff-sign{top:38%}}

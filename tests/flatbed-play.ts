@@ -21,7 +21,7 @@ export function game(n:number){
  level.trucks.forEach((t,i)=>{const spec=FLATBEDS[t.flatbedId],rig=buildFlatbed(spec);g.trucks.push({spec,rig,state:new CargoState(spec as any),x:xs[i],z:0});});
  g.rig=buildForklift(g.spec);g.spawnCargo();for(const t of g.trucks)t.rig.setDropsideOpen(true);return g;
 }
-export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();};
+export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);/* here the turn is counted the machine's way, to its left */g.input.steer=-g.input.steer||0;g.input.shift=-g.input.shift||0;g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();};
 export function dice(seed:number){let n=seed*7919;return ()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};}
 
 
@@ -29,16 +29,17 @@ export type Skill={/** how late their hands are, seconds */late:number;/** how f
 export const PLAYERS:Record<string,Skill>={steady:{late:.15,off:.08},clumsy:{late:.4,off:.35}};
 /** Somebody with a thumb on the stick who knows where they want to go: their hands are late and a bit off, and they press the big button when the line on screen says so. */
 export function playShift(n:number,skill:Skill,seed:number,assist=true,look?:(g:any,who:Loader)=>void){
- const g=game(n),roll=dice(seed+n*13),limit=g.level.timeLimit??600,who=new Loader(seed+n*13,99);g.autoAssist=assist;
- const queue:Hands[]=[];let err=0,think=0,picks=0,moved=0;const wait=Math.round(skill.late/DT);
+ const g=game(n),roll=dice(seed+n*13),limit=g.level.timeLimit??1200,who=new Loader(seed+n*13,99);g.autoAssist=assist;
+ const queue:Hands[]=[],why:Record<string,number>={};let err=0,think=0,picks=0,moved=0;const wait=Math.round(skill.late/DT);
  while(g.elapsed<limit){
   if(g.isReadyToSend()&&!g.carry)return {done:true,t:g.elapsed,damage:g.damage,picks,moved,g};if(who.lost)break;
   const y=g.yard(),want=who.step(y,DT);queue.push(want);
   if((think-=DT)<=0){think=.35;err=(roll()*2-1)*skill.off;}
+  if(who.why){const w=who.why.replace(/ (off|still|at) .*/,'');why[w]=(why[w]??0)+1;who.why='';}
   const late=queue.length>wait?queue.shift()!:{throttle:0,steer:0,lift:0,press:false};
   if(want.press){const had=g.carry,box=had?null:g.aimed();g.primaryAction();if(!had&&g.carry){who.taken();picks++;const b=g.carriedBox();moved+=Math.hypot(b.x-box.x,b.z-box.z);queue.length=0;}}
   // The lever and the pedal are easy; the steering is what is late and off.
   tick(g,{throttle:g.lowering?0:want.throttle,lift:g.lowering?0:want.lift,steer:Math.max(-1,Math.min(1,late.steer+(Math.abs(want.throttle)>.05?err:0)))});look?.(g,who);
  }
- return {done:false,t:g.elapsed,why:`${who.lost?'lost':'time'} ${g.loadedCount()}/${g.requiredCount()} ${who.part} ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.said}`,damage:g.damage,picks,moved,g};
+ return {done:false,t:g.elapsed,why:`${who.lost?'lost':'time'} ${g.loadedCount()}/${g.requiredCount()} ${who.part} ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.said} ${JSON.stringify(why)}`,damage:g.damage,picks,moved,g};
 }

@@ -52,8 +52,8 @@ export class Loader{
    case 'on':{
     const lorry=y.carry&&y.lorries[y.carry.truck],load=y.seat&&machineBoxes(y.machine,p,y.forks,y.seat)[2]!;if(!lorry||!load||!this.put||!this.line){this.go('think');break;}
     h.lift=this.to(y.forks,this.high(y));const want=bedPlace(lorry,this.put,lorry.state.dimsOf(y.carry!.typeId,1,quarter(load.yaw))),togo=want.x-load.x;
-    h.throttle=togo>.04?Math.min(.5,.14+togo*.35):0;h.steer=steerFor(p,this.line);
-    if(togo<=.04||h.throttle&&this.at>.6&&!moving&&(this.still+=dt)>.35){h.throttle=0;if(moving)break;
+    h.throttle=togo>.04?Math.min(.5,.14+togo*.35):togo<-.07&&this.at<10?-.2:0;h.steer=steerFor(p,this.line);
+    if(togo<=.04&&!h.throttle||h.throttle>0&&this.at>.6&&!moving&&(this.still+=dt)>.35){h.throttle=0;if(moving)break;
      const at=overBed(lorry,load)?setDownAt(lorry,y.carry!.typeId,load,y.forks):null;if(at&&'place' in at){h.press=true;this.go('down');}else this.failed();}
     else if(this.at>16)this.failed();
     break;}
