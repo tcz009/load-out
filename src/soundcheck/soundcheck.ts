@@ -86,7 +86,7 @@ export class Soundcheck{
   const j=this.job,s=SFX[c];if(s)void this.audio.playYard(s[0],{volume:s[1],rate:s[2]});if(c==='wrong')this.audio.play('invalid');if(c==='set')this.audio.play('complete');if(!j)return;
   const still=()=>!this.dead&&this.job===j;
   if(c==='look'&&j.fault==='buzz')this.chat.at('buzz',still);if(c==='lit')this.chat.at('first',still);
-  if(c==='done'){markCrew('Soundcheck');this.turn.off();this.chat.at('ready',still);this.stage.finish();this.cut=true;}this.keep();
+  if(c==='done'){markCrew('Soundcheck');this.chat.at('ready',still);this.stage.finish();this.cut=true;}this.keep();
  }
  // ---- every frame ----------------------------------------------------------------------------------------------------
  private step(dt:number){
@@ -106,7 +106,7 @@ export class Soundcheck{
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const real=clamp(raw,0,.3),j=this.job;this.turn.run(real,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   // The tune keeps its own time however fast the crew work.
   const open=j.p.done&&(this.ended||this.stage.over);this.sound.step(real,j.p.done&&!open?{}:j.plays(),j.howl);
-  if(j.p.done&&!this.ended&&this.stage.over){this.ended=true;this.kit.cheer(.1);this.audio.setAmbience('venue.festival',{fade:1.2});this.chat.at('gates',()=>!this.dead&&this.ended);this.cut=true;}
+  if(j.p.done&&!this.ended&&this.stage.over){this.ended=true;this.turn.off();this.kit.cheer(.1);this.audio.setAmbience('venue.festival',{fade:1.2});this.chat.at('gates',()=>!this.dead&&this.ended);this.cut=true;}
   this.stage.draw(real,this.camera,this.renderer.domElement.height,this.ended);this.meter();this.scopes();this.draw();this.frame(real);this.pointer();this.quality.frame();this.renderer.render(this.stage.scene,this.camera);
   if(!this.root.dataset.rendered)this.root.dataset.rendered='true';
  }
@@ -120,14 +120,15 @@ export class Soundcheck{
   if(j.lamp!==null&&!j.walking){
    const l=LIGHTS[j.lamp];
    if(j.aim){/* over the shoulder, down the beam */const d=Math.hypot(l.mark.x-l.x,l.mark.z-l.z),ux=(l.mark.x-l.x)/d,uz=(l.mark.z-l.z)/d,b=tall?2.3:1.9;return {eye:V(l.x-ux*b-uz*.7,2.5,l.z-uz*b+ux*.7),target:V(l.x+ux*d*.62,.35,l.z+uz*d*.62),fov:tall?62:50};}
-   if(j.fix){const f=j.fix.fault==='colour',k=tall?1.2:1;return f?{eye:V(l.x+.75*k,1.95,l.z-1.45*k),target:V(l.x,1.42,l.z),fov:tall?56:46}:{eye:V(l.x-.8*k,2,l.z+1.35*k),target:V(l.x,1.42,l.z+.1),fov:tall?56:46};}
+   if(j.fix){const f=j.fix.fault==='colour',k=tall?1.2:1;return f?{eye:V(l.x+.75*k,1.95,l.z-1.45*k),target:V(l.x,1.42,l.z),fov:tall?56:46}:{eye:V(l.x+1.15*k,1.95,l.z+.25),target:V(l.x+.05,1.42,l.z+.32),fov:tall?56:46};}
    // From out in front, where the light can be judged: the lamp, its beam, and whoever it is for.
    const mx=(l.x+l.mark.x)/2;return tall?{eye:V(mx*.8+.4,3.3,8.6),target:V(mx,.75,.2),fov:58}:{eye:V(mx*.7+.3,2.9,7.6),target:V(mx,.9,-.4),fov:48};
   }
   if(j.stage==='fix'&&j.fix){
    const ch=j.ch,f=j.fix.fault,s=f==='dead'?spotFor('box',ch):spotFor('source',ch),at=f==='dead'?V(BOX.x,.62,BOX.z):f==='thin'?V(MICS.drums.x-.25,1.25,MICS.drums.z-.1):ch==='drums'?V(MICS.drums.x,1.12,MICS.drums.z):JACKS[ch as keyof typeof JACKS].at.clone(),c=Math.cos(s.yaw),n=Math.sin(s.yaw),side=f==='dead'?.42:.85,back=f==='thin'?1.55:f==='dead'?.62:.72,up=f==='dead'?.95:f==='thin'?.75:.5,k=tall?1.25:1;
+   /* the drum mic stands where that shoulder would be: from beside the amp instead */if(ch==='guitar'&&f!=='dead')return {eye:V(at.x-(tall?1.15:.95),1.45,at.z+.18),target:at.clone().add(V(.12,tall?.02:.08,.16)),fov:tall?60:48};
    // Over whichever shoulder has the clearer view of the hands.
-   const w=ch==='guitar'&&f!=='dead'?1:-1;return {eye:V(at.x+w*c*side*k-n*back*k,at.y+up*k,at.z-w*n*side*k-c*back*k),target:at.clone().add(V(0,tall?-.12:0,0)),fov:tall?60:48};
+   const w=-1;return {eye:V(at.x+w*c*side*k-n*back*k,at.y+up*k,at.z-w*n*side*k-c*back*k),target:at.clone().add(V(0,tall?-.12:0,0)),fov:tall?60:48};
   }
   if(j.walking){
    const to=j.places[0]?placeFor(j.places[0],j.step):null,far=to?Math.hypot(to.x-m.x,to.z-m.z):0;if(to&&far>1.1){const face=Math.atan2(to.x-m.x,to.z-m.z),d=Math.atan2(Math.sin(face-this.yaw),Math.cos(face-this.yaw));this.sight=d;}else this.sight=0;
@@ -135,7 +136,7 @@ export class Soundcheck{
   }
   // At the desk: past the sound man's shoulder to the hand on the knob, and to whoever is playing beyond it.
   const solo=j.solo?PLAYERS.find(p=>p.plays.includes(j.solo!))!:null,to=solo?V(solo.x,.95,solo.z):V(DRUMS.x,.95,DRUMS.z+1);
-  if(j.stage==='set'){const k=knobAt(j.ch);return tall?{eye:V(DESK_SPOT.x+.72,2.02,DESK_SPOT.z-.92),target:k.clone().lerp(to,.3).setY(.74),fov:62}:{eye:V(DESK_SPOT.x+.62,1.86,DESK_SPOT.z-.98),target:k.clone().lerp(to,.33).setY(.92),fov:50};}
+  if(j.stage==='set'){const k=knobAt(j.ch);return tall?{eye:V(DESK_SPOT.x+1.05,2.2,DESK_SPOT.z-1.3),target:k.clone().lerp(to,.1).setY(.78),fov:62}:{eye:V(DESK_SPOT.x+.62,1.86,DESK_SPOT.z-.98),target:k.clone().lerp(to,.33).setY(.92),fov:50};}
   return tall?{eye:V(DESK.x+2.25,2.35,DESK.z-.75),target:V(DESK.x-2.2,.55,DESK.z).lerp(to,.4),fov:62}:{eye:V(DESK.x+1.9,2.1,DESK.z-.85),target:V(DESK.x-2.2,.75,DESK.z).lerp(to,.4),fov:50};
  }
  private sight=0;
@@ -160,7 +161,7 @@ export class Soundcheck{
   const t=j.near,act=t?t==='desk'?'desk':t==='trunk'?'trunk':j.stage==='carry'?'swap':t:'';if(act!==this.actKey){this.actKey=act;const b=q('.co-act');b.hidden=!act;if(act){b.children[0].textContent={desk:'LISTEN',trunk:'TAKE',swap:'SWAP',source:'CHECK',box:'CHECK',lamp:'HANDS ON'}[act]!;b.children[1].textContent={desk:'at the desk',trunk:'a good lead',swap:'the lead',source:'this end',box:'the stage box',lamp:'the light'}[act]!;}}
   q('.wc-hint').hidden=!j.canHint||this.turn.on;const key=[j.stage,j.p.step,j.solo,judged,j.told,j.p.done,this.ended,this.turn.on,j.p.day,!!j.aim].join();if(key!==this.drawn){
    this.drawn=key;d.phase=j.p.done?this.ended?'complete':'ending':j.stage;d.driving=String(j.walking&&!j.p.done);d.crew=String(!j.p.done);q('.pt-drive').hidden=!j.walking||j.p.done;q('.wc-desk').hidden=j.walking||j.p.done;q('.wc-strips').hidden=!ask;q('.wc-say').hidden=!ask;this.pad.hidden=!this.onPad;this.clamp.hidden=!j.aim;
-   for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-light')){const i=Number(b.dataset.lamp);b.hidden=lamp===null;b.disabled=true;b.dataset.state=i===lamp?'on':i<(lamp??0)?'set':'';b.querySelector('small')!.textContent=i===lamp?'this one':i<(lamp??0)?'right':'';}
+   for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-light')){const i=Number(b.dataset.lamp);b.hidden=lamp===null;b.disabled=true;b.setAttribute('aria-pressed',String(i===lamp));b.dataset.state=i===lamp?'on':i<(lamp??0)?'set':'';b.querySelector('small')!.textContent=i===lamp?'this one':i<(lamp??0)?'right':'';}
    for(const b of r.querySelectorAll<HTMLButtonElement>('.wc-strips [data-ch]')){b.hidden=lamp!==null;const ch=b.dataset.ch as Channel,at=j.steps.findIndex(s=>s.do==='level'&&s.ch===ch),set=j.p.step>at,now=j.stage==='ask'&&named===ch;b.dataset.state=j.solo===ch?'on':now?'next':set?'set':'';b.setAttribute('aria-pressed',String(j.solo===ch));b.querySelector('small')!.textContent=j.solo===ch?judged&&j.told?j.fault&&named===ch?SHORT[j.fault]:'clear':'playing':now?'tap':set?'set':'';}
    const fine=q<HTMLButtonElement>('[data-wc=fine]'),fix=q<HTMLButtonElement>('[data-wc=fix]');fine.hidden=j.stage==='hunt';fine.disabled=fix.disabled=!judged;fine.textContent=lamp!==null?'Looks right':'Sounds right';fix.textContent=j.stage==='hunt'&&j.solo?'Fix the '+NAMES[j.solo].toLowerCase():'Go and fix it';
    if(this.onPad)this.pad.setAttribute('aria-label',j.stage==='fix'?j.fix!.move.say:lamp!==null?LIGHT_NAMES[lamp]+' light, up and down. A and D, or drag':NAMES[j.ch]+' level. A and D, or drag');

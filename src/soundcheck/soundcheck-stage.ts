@@ -97,7 +97,7 @@ export class SoundStage{
  /** who is being heard just now, and how far round the tune is */playing=new Set<Channel>();at=0;
  private readonly lights:StageLights;private readonly faders:T.Object3D[]=[];private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
  private readonly booms:Record<'drums'|'voice',T.Group>;private readonly knobs=new Map<Channel,T.Group>();private readonly leds=new Map<Channel,T.MeshBasicMaterial>();private readonly plugs=new Map<string,T.Group>();private readonly leads=new Map<Channel,Lead>();private readonly sticks:T.Mesh[]=[];private readonly guitars=new Map<string,T.Group>();private readonly coils:T.Object3D[]=[];private readonly inHand:T.Object3D;
- private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
+ private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;/** the daylight taken down a little while the lights are looked at */private dusk=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
  constructor(art:SoundArt,models:SoundModels,audio:AudioEngine,readonly reduced:boolean){
   const s=this.scene;this.stock=new Stock(art as unknown as Record<string,T.Group>);
   // They stand to the drums, so the seat is not there. GUESS: moved out of the way until the drummer comes.
@@ -216,7 +216,7 @@ export class SoundStage{
  private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch!],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
  /** People and light, once a picture, and the field filling at the end. */
  draw(dt:number,camera:T.PerspectiveCamera,dots:number,open:boolean){
-  this.cast.update(dt,camera,dots);this.field+=((open?1:0)-this.field)*Math.min(1,dt*.7);if(open)this.venue.crowd.reveal(1);this.venue.light(this.field*.7);this.venue.step(dt,camera.position,{x:clamp(this.me.x*.5,-3,3),z:-.6});
+  this.cast.update(dt,camera,dots);this.field+=((open?1:0)-this.field)*Math.min(1,dt*.7);if(open)this.venue.crowd.reveal(1);const lit=this.lamps.some(l=>l.level>.23)&&!this.lamps.every(l=>l.level>.23)||this.work?.kind==='fader'||this.work?.kind==='aim';this.dusk+=((lit&&!open?1:0)-this.dusk)*Math.min(1,dt*1.5);this.venue.light(Math.max(this.field*.7,this.dusk*.9));this.venue.step(dt,camera.position,{x:clamp(this.me.x*.5,-3,3),z:-.6});
  }
  dispose(){
   this.ending.dispose();this.cast.dispose();for(const c of this.crews)c.dispose();for(const l of this.leads.values())l.dispose();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();for(const root of [this.props,...this.sticks])root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m as T.Material);}});

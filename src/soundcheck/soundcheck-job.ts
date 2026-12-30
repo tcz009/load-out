@@ -78,7 +78,7 @@ export class SoundJob{
  }
  private hands(){
   const l=this.wrongLight;if(this.lamp!==null){if(l==='aim'){this.aim=new LampHand(LIGHTS[this.lamp]);this.hold=false;this.on.work={kind:'aim',lamp:this.lamp};}else{this.fix=new FixTask(l!,null);this.on.work={kind:'light',lamp:this.lamp,task:this.fix};this.want=this.fix.value;}this.stage='fix';this.think=0;this.cue('look',this);return;}
-  this.fix=new FixTask(this.fault!,this.step.ch);this.on.work={kind:'fix',task:this.fix};this.on.take(false);this.stage='fix';this.want=this.fix.value;this.think=0;this.cue('look',this);}
+  this.fix=new FixTask(this.fault!,this.ch);this.on.work={kind:'fix',task:this.fix};this.on.take(false);this.stage='fix';this.want=this.fix.value;this.think=0;this.cue('look',this);}
  /** This step is right: the next, or the end of the day. */
  private onward(){const was=this.lamp;this.p.step++;this.p.mended=false;if(this.p.step>=this.steps.length){this.p.step=this.steps.length-1;this.p.done=true;this.on.work=null;this.solo=null;this.lights();this.cue('done',this);return;}this.enter();if(was!==null&&this.lamp===null)this.cue('lit',this);}
  /** The light in the hands, swung by an angle: + to the right and + further down. */

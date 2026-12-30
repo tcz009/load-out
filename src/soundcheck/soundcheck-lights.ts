@@ -19,11 +19,11 @@ export const LIGHTS:readonly FocusLamp[]=[
 export const NEAR_ENOUGH:FocusRule={ring:.55,spot:.3,creep:0};
 export const STANDS=[{x:-4.9,z:Z},{x:2.5,z:Z}] as const;
 export const STAND={hx:.8,hz:.17} as const;
-const DECK={x:6.9,z0:-5.6,z1:3.75,y:0},WRONG=[0x35d06a,0xff3b30,0x4a6cff,0x35d06a],WHITE=0xffe3b8,OUT=.2,PLUG=.085,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const DECK={x:6.9,z0:-5.6,z1:3.75,y:0},WRONG=[0x35d06a,0xff3b30,0x4a6cff,0x35d06a],WHITE=0xffe3b8,OUT=.2,PLUG=.085,WIDE=2.3,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 /** What the job says about each one: how far up, what is wrong with it, the hands on it, and where it points. */
 export type LampState={level:number;fault:LightFault|null;fix:FixTask|null;aim:Aim|null};
 export class StageLights{
- readonly state:LampState[]=LIGHTS.map(()=>({level:0,fault:null,fix:null,aim:null}));private readonly rigs:LampRig[];private readonly frames:T.Mesh[]=[];private readonly plugs:T.Group[]=[];private readonly good:T.Mesh[]=[];private readonly cross=new T.Group();private readonly lens:T.MeshStandardMaterial[][]=[];private readonly key=new T.SpotLight(WHITE,0,0,.12,.5,0);readonly textures:T.Texture[]=[];private readonly shown=LIGHTS.map(()=>0);private readonly colours=LIGHTS.map(()=>-1);
+ readonly state:LampState[]=LIGHTS.map(()=>({level:0,fault:null,fix:null,aim:null}));private readonly rigs:LampRig[];private readonly frames:T.Mesh[]=[];private readonly plugs:T.Group[]=[];private readonly good:T.Mesh[]=[];private readonly cross=new T.Group();private readonly lens:T.MeshStandardMaterial[][]=[];private readonly key=new T.SpotLight(WHITE,0,0,.17,.6,0);readonly textures:T.Texture[]=[];private readonly shown=LIGHTS.map(()=>0);private readonly colours=LIGHTS.map(()=>-1);
  constructor(parent:T.Object3D,lamp:T.Group,plug:()=>T.Group){
   const disc=discTexture();this.textures.push(disc);const steel={metal:.6,rough:.4};
   for(const s of STANDS){for(const e of [-1,1]){addBox(parent,[.05,Y+.33,.05],[s.x+e*(STAND.hx-.05),(Y+.33)/2,s.z],'#2a3036',steel);addBox(parent,[.07,.05,STAND.hz*2],[s.x+e*(STAND.hx-.05),.025,s.z],'#2a3036',steel);}addBox(parent,[STAND.hx*2,.05,.05],[s.x,Y+.335,s.z],'#c9ced4',{metal:.7,rough:.35});}
@@ -50,10 +50,10 @@ export class StageLights{
   let best=-1,most=.02;const held=this.state.findIndex(s=>!!s.aim&&s.fault==='aim');this.cross.visible=held>=0;if(held>=0)this.cross.position.set(LIGHTS[held].mark.x,0,LIGHTS[held].mark.z);
   this.state.forEach((s,i)=>{
    const l=LIGHTS[i],r=this.rigs[i],t=s.fix,wrong=s.fault==='colour'&&!(t&&t.at>0),out=t&&s.fault==='colour'?1-t.value:0,live=s.fault==='dead'?t&&t.value>.9?1:0:1,want=s.level*live;
-   const v=this.shown[i]=still?want:this.shown[i]+(want-this.shown[i])*Math.min(1,dt*(s.fault==='dead'?30:9));r.level=v<.004?0:v;this.tint(i,wrong&&out<=.6?WRONG[i]:WHITE);r.aim(s.aim??(s.fault==='aim'?found(l):aimAt(l)));
+   const v=this.shown[i]=still?want:this.shown[i]+(want-this.shown[i])*Math.min(1,dt*(s.fault==='dead'?30:9));r.level=v<.004?0:v;this.tint(i,wrong&&out<=.6?WRONG[i]:WHITE);r.aim(s.aim??(s.fault==='aim'?found(l):aimAt(l)));/* opened out: a pool somebody can stand in, not a pin spot */for(const m of [r.cone,r.pool]){m.scale.x*=WIDE;if(m===r.cone)m.scale.z*=WIDE;else m.scale.y*=WIDE;}
    const f=this.frames[i];f.position.set(out*OUT,-.02,.235);(f.material as T.MeshStandardMaterial).color.setHex(wrong?WRONG[i]:WHITE);this.good[i].visible=wrong;
    this.plugs[i].position.set(-.045,-.075,-.215-(s.fault==='dead'?1-(t?t.value:.2):0)*PLUG);this.plugs[i].rotation.set(-Math.PI/2,0,0);if(v>most){most=v;best=i;}
   });
-  if(best>=0){const r=this.rigs[best];this.key.position.copy(r.spot.position);this.key.target.position.copy(r.spot.target.position);this.key.color.setHex(this.colours[best]);}this.key.intensity=best>=0?most*5:0;
+  if(best>=0){const r=this.rigs[best];this.key.position.copy(r.spot.position);this.key.target.position.copy(r.spot.target.position);this.key.color.setHex(this.colours[best]);}this.key.intensity=best>=0?most*9:0;
  }
 }
