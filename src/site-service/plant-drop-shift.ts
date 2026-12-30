@@ -15,6 +15,8 @@ import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {ForkliftAssist,ForkliftMotion,STILLAGE,at,axle,line,missedChannels,route,stillageSolids,type ForkInput,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {CrewSkin,loadCrewSkin} from '../render/crew-skin';
+/** Who the player is in this job: on foot, on the lift and in both forklifts. */const MY_DRIVER='terry';
 import {smooth} from '../barrier/mojo-motion';
 import {stackY} from '../barrier/pit-team-plan';
 import {trainingKitArt} from '../barrier/training-kit-art';
@@ -47,7 +49,7 @@ export class PlantDropShift{
  private state:PairState;private scene=new T.Scene();private camera=new T.PerspectiveCamera(48,1,.08,150);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private dead=false;
  private hemi=new T.HemisphereLight(0xdce9f7,0x9a957f,2);private sun=new T.DirectionalLight(0xfff1d9,2.5);private trees:ReturnType<typeof woodland>;private venues:T.Group[]=[];private owned:T.Object3D[]=[];
  private trucks:Record<ForkKey,Truck>;private lift={x:0,z:deckPlace(SCISSOR).z,heading:0};private lorryZ:number=FAR;private straps=new Map<string,TieStrap>();private bottles=new Map<string,T.Group>();private loads=new Map<string,T.Group>();private cradle:T.Object3D;private hose:T.Object3D;private door:T.Object3D;private latch:T.Object3D;private cageOpen=0;private swing=0;
- private crew=makeMojoCrew('steward',2);private own=makeMojoCrew('crew',1);private verbs:CrewVerbs;private held=new Map<T.Object3D,{a:Actor;ahead:number;y:number;turn:number;side:number}>();private marker=new T.Group();
+ private crew=makeMojoCrew('steward',2);/** The same person on foot as in the seat. */private onFoot:CrewSkin|null=null;private own=makeMojoCrew('crew',1);private verbs:CrewVerbs;private held=new Map<T.Object3D,{a:Actor;ahead:number;y:number;turn:number;side:number}>();private marker=new T.Group();
  private scripts:Script[]=[];private busy=false;private doing='';private at:ForkKey|null=null;private assist:ForkliftAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}/** a plan that ran out short of the mark is made again after this long */private short=0;private assistKey='';private input:ForkInput={throttle:0,steer:0,lift:0};
  private viewMode:ForkView='chase';private carryView=0;private eye=V(-8,6,-26);private target=V(0,1,-10);private cut=true;private raise=0;private shot:(()=>{eye:T.Vector3;target:T.Vector3;fov:number})|null=null;
  private note='';private noteTime=0;private time=0;private dt=0;private publish=0;private prompt='';private gauge='';private kept=0;private soundOpen=false;private byKey=false;private engine:ReturnType<AudioEngine['startYardLoop']>|null=null;private pull:ReturnType<AudioEngine['startYardLoop']>|null=null;private rolling=false;
@@ -93,9 +95,9 @@ export class PlantDropShift{
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,signal?:AbortSignal){
   await preloadPlantDrop();
   // Approved models only. A missing model stops the job; nothing is faked.
-  const [lorry,a,b,scissor,gas,cage,bottle,strap]=await Promise.all([LowLoader.create('#8d2f2a'),ManualForklift.create(audio),ManualForklift.create(audio),loadPlantArt(PLANT_NATIVE_ASSETS.scissor),siteArt('model.vehicle.f25-gas-kit'),siteArt('model.equipment.gas-cylinder-cage'),siteArt('model.equipment.forklift-gas-cylinder'),siteArt('model.equipment.plant-tie-strap')]);
+  const [lorry,a,b,scissor,gas,cage,bottle,strap,mine]=await Promise.all([LowLoader.create('#8d2f2a'),ManualForklift.create(audio,undefined,undefined,MY_DRIVER),ManualForklift.create(audio,undefined,undefined,MY_DRIVER),loadPlantArt(PLANT_NATIVE_ASSETS.scissor),siteArt('model.vehicle.f25-gas-kit'),siteArt('model.equipment.gas-cylinder-cage'),siteArt('model.equipment.forklift-gas-cylinder'),siteArt('model.equipment.plant-tie-strap'),loadCrewSkin(MY_DRIVER)]);
   if(signal?.aborted){lorry.dispose();a.dispose();b.dispose();return null;}
-  return new PlantDropShift(host,audio,exit,lorry,[a,b],scissor,{gas,cage,bottle,strap});
+  const shift=new PlantDropShift(host,audio,exit,lorry,[a,b],scissor,{gas,cage,bottle,strap});if(mine)shift.onFoot=new CrewSkin(shift.me,mine,7);return shift;
  }
  // ---- Site -----------------------------------------------------------------
  private label(text:string,x:number,z:number,w:number,yaw=0,color='#ffe28a'){
@@ -417,12 +419,12 @@ export class PlantDropShift{
   if(this.engine){const near=clamp(1-(Math.hypot(this.eye.x,this.eye.z-this.lorryZ)-8)/62,0,1)**1.6;this.engine.setVolume(.03+.52*near);this.pull?.setVolume(this.rolling?.02+.83*near:0);}
   const [text,mark]=this.guide();this.marker.visible=!!mark&&this.viewMode!=='cab';if(mark)this.marker.position.copy(mark).add(V(0,.45+.09*Math.sin(this.time*3.4),0));const words=this.noteTime>0?this.note:text;if(words!==this.prompt){this.prompt=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.05;const d=this.root.dataset;d.clock=this.time.toFixed(3);if(this.at){const m=this.trucks[this.at].motion,p=m.pose;d.wheel=p.steer.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed,m.lie.y].map(n=>n.toFixed(3)).join(',');d.carrying=String(m.carrying);d.leg=this.leg();const l=this.state.loads.find(q=>q.id===LOAD_FOR[this.at!])!.pose;d.load=[l.x,l.z,l.y,l.yaw].map(n=>n.toFixed(3)).join(',');const html=driveGauge(p,m.trimmed,this.assistOn);if(html!==this.gauge){this.gauge=html;this.root.querySelector('.pt-gauge')!.innerHTML=html;}}d.lorry=this.here?'parked':this.state.yard.lorry==='gone'?'gone':'moving';}
-  this.frame(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.frame(total);if(this.onFoot&&this.me.root.visible){this.onFoot.show(this.camera,this.renderer.domElement.height);this.onFoot.update(total);}this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  destroy(){
   this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.engineOn(false);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
   for(const s of this.straps.values())s.root.removeFromParent();for(const b of this.bottles.values())b.removeFromParent();for(const g of this.templates)disposePlantTree(g);disposePlantTree(this.cage);disposePlantTree(this.scissor);
-  for(const k of FORKS)this.trucks[k].art.dispose();this.lorry.dispose();this.crew.dispose();this.own.dispose();for(const o of this.trees.owned)o.dispose();for(const g of this.venues)disposePlantTree(g);for(const o of this.owned)disposePlantTree(o);
+  for(const k of FORKS)this.trucks[k].art.dispose();this.lorry.dispose();this.onFoot?.dispose();this.crew.dispose();this.own.dispose();for(const o of this.trees.owned)o.dispose();for(const g of this.venues)disposePlantTree(g);for(const o of this.owned)disposePlantTree(o);
   this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

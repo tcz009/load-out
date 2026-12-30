@@ -14,6 +14,8 @@ import {FOLDED,STACKS,TIN,crewBeats,stowY,stowYaw,stowZ,type CrewBeat,type Panel
 import {SteelDrive} from './steelshield-drive';
 import {SteelshieldWheel} from './steelshield-wheel';
 import {TruckForklift} from './truck-forklift';
+import {CrewSkin,loadCrewSkin} from '../render/crew-skin';
+/** Drives the lorry and its forklift: the same person at the levers and on foot. */const LORRY_DRIVER='colin';
 type Deps={scene:T.Scene;root:HTMLElement;audio:AudioEngine;job:LogisticsJob;pieces:ReadonlyMap<string,T.Group>;kit:(id:string)=>T.Group;people:PedestrianActors;view:HTMLElement;canvas:HTMLElement;exit:()=>void;stage:(text:string)=>void;crew:(k:string)=>void};
 /** Who works the truck forklift. Only a preference: it is not part of the saved job. */
 export type Hands='drive'|'watch';const HANDS_KEY='loadout.steelshield.hands.v1';
@@ -33,7 +35,7 @@ type Clock={kind:'unload'|'load';t:number;full:boolean;/** the player has given 
 export class SteelshieldScene{
  readonly lorry=new T.Group();readonly stillages:T.Group[];readonly siteRoot=new T.Group();
  private glb:FleetGlb|null=null;private tmf:TruckForklift|null=null;private site:ManualForklift|null=null;private wheels:{node:T.Object3D;rest:T.Quaternion}[]=[];
- private tin:T.Group;private crew=makeMojoCrew('steelshield',2);private driver=makeMojoCrew('steelshield',1);private gait=new CrewWalk();
+ private tin:T.Group;private crew=makeMojoCrew('steelshield',2);private driver=makeMojoCrew('steelshield',1);private onFoot:CrewSkin|null=null;private gait=new CrewWalk();
  private clock:Clock|null=null;private script:Script|null=null;private carried:string|null=null;private aboard=true;private atWork=false;
  private stacks:string[][]=[[],[]];private shownY=new Map<string,number>();private pose:DeliveryPose=deliveryAt(WORKED);private away=true;private roll=0;private dead=false;private stage='';private last:LogisticsState|null=null;
  /** The player's own turn at the wheel, and where they left the machine afterwards. */
@@ -49,12 +51,13 @@ export class SteelshieldScene{
   this.wheel=new SteelshieldWheel(d.root,d.view,d.canvas,d.scene,{horn:()=>this.site?.horn(),site:()=>{if(this.drive?.callSite())this.wheel.say('Site forks are coming for the front one. Give them room.');},assist:()=>d.crew('assist'),manual:()=>{this.crewDrive(false);d.crew('manual');},exit:d.exit,leaving:()=>{}});
  }
  async load(){
-  const [glb,tmf,site]=await Promise.all([loadFleetGlb('FB26'),TruckForklift.create(),ManualForklift.create(this.d.audio,STILLAGE.pocket,SITE.forkTip)]);
+  const [glb,tmf,site,colin]=await Promise.all([loadFleetGlb('FB26'),TruckForklift.create(LORRY_DRIVER),ManualForklift.create(this.d.audio,STILLAGE.pocket,SITE.forkTip,'terry'),loadCrewSkin(LORRY_DRIVER)]);
   if(this.dead){glb.dispose();tmf.dispose();site.dispose();return;}
   // GUESS: plain dark green lorry, nobody's livery.
   glb.setPaint('#2f4a3a');glb.setShadows(true,true);glb.root.rotation.y=Math.PI;this.glb=glb;this.lorry.add(glb.root);
   glb.root.traverse(o=>{if(o.name.startsWith('Wheel_'))this.wheels.push({node:o,rest:o.quaternion.clone()});});
   this.tmf=tmf;tmf.mount.position.set(0,0,-LORRY.tail+TMF.tailGap);tmf.mount.rotation.y=Math.PI;this.lorry.add(tmf.mount);this.d.scene.add(tmf.root);
+  if(colin)this.onFoot=new CrewSkin(this.driver.actors[0],colin,3);
   this.site=site;this.siteRoot.add(site.root);this.apply(0);
  }
  /** True while the player has to wait for the kit. */
@@ -177,7 +180,7 @@ export class SteelshieldScene{
  private apply(dt:number){
   const p=this.pose;this.lorry.visible=!this.away;this.lorry.position.set(LORRY.x,0,p.lorryZ);
   for(const w of this.wheels)w.node.quaternion.copy(w.rest).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-p.lorryZ/.49));
-  if(this.tmf){this.tmf.root.visible=!this.away;this.tmf.pose(p.tmf,dt,p.chains,this.drive?.motion.pose);this.tmf.driver.root.visible=p.driver.seat;}
+  if(this.tmf){this.tmf.root.visible=!this.away;this.tmf.pose(p.tmf,dt,p.chains,this.drive?.motion.pose,this.drive?.input);this.tmf.driver.root.visible=p.driver.seat;}
   if(this.site){const f=p.site,root={x:f.x-Math.sin(f.heading)*SITE.axle,z:f.z-Math.cos(f.heading)*SITE.axle};this.site.sync({x:root.x,z:root.z,heading:f.heading,speed:this.speed(f,this.lastSite,dt),steer:-f.steer/F25.maxSteer,roll:f.rolled/.35,fork:f.fork,tilt:0,shift:0} as never,dt);}
   this.stock(dt);this.walkDriver(dt);
  }
@@ -185,7 +188,7 @@ export class SteelshieldScene{
  private walkDriver(dt:number){
   const a=this.driver.actors[0],q=this.pose.driver,r=a.root;r.visible=!this.away&&q.out&&!q.seat;if(!r.visible)return;
   this.gait.dt=dt;const y=q.climb*.55;r.position.set(q.x+q.climb*.72,y,q.z);this.face(a,q.busy||q.climb>0?Q:null,dt);
-  if(q.busy){const w=.25*Math.sin(this.roll*7);a.pose(0,false,.35,1,.95+w*.3);}else if(q.climb>0)a.pose(0,false,.3,.8,1.2);else this.gait.pose(a);
+  if(q.busy){const w=.25*Math.sin(this.roll*7);a.pose(0,false,.35,1,.95+w*.3);}else if(q.climb>0)a.pose(0,false,.3,.8,1.2);else this.gait.pose(a);this.onFoot?.update(dt);
  }
  /** Where each of the crew wants to be when nobody has asked them for anything. */
  private idle(dt:number){
@@ -255,5 +258,5 @@ export class SteelshieldScene{
   if(on&&(s<-.002||m<-.002)){this.beep+=dt;if(this.beep>.85){this.beep=0;this.sound('machine.reverse_beep',.6);}}else this.beep=.6;
  }
  private quiet(){for(const l of this.loops)l.stop(.2);this.loops=[];}
- dispose(){this.dead=true;this.drive=null;this.wheel.dispose();this.quiet();this.crew.dispose();this.driver.dispose();this.tmf?.dispose();this.site?.dispose();this.glb?.dispose();for(const m of this.road){m.geometry.dispose();m.removeFromParent();}for(const s of [...this.stillages,this.tin,this.lorry,this.siteRoot])s.removeFromParent();}
+ dispose(){this.dead=true;this.drive=null;this.wheel.dispose();this.quiet();this.crew.dispose();this.onFoot?.dispose();this.driver.dispose();this.tmf?.dispose();this.site?.dispose();this.glb?.dispose();for(const m of this.road){m.geometry.dispose();m.removeFromParent();}for(const s of [...this.stillages,this.tin,this.lorry,this.siteRoot])s.removeFromParent();}
 }
