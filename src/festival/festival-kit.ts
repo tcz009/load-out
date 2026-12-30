@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {MOJO_SPECIAL_MODEL_URLS,MOJO_SPECIAL_THUMBNAILS} from './mojo-special-kit';
 import {TOURING_TRANSPORT_MODELS,TOURING_TRANSPORT_THUMBNAILS} from '../touring/touring-transport-kit';
 import {ENTRANCE_MODEL_URLS,ENTRANCE_THUMBNAILS} from './entrance-kit';
@@ -150,7 +151,7 @@ export const FESTIVAL_TRANSPORT = [
 
 const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`;
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
-export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
+export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, smallPicture(base(`images/${a.id}.png`))]));
 
 Object.assign(FESTIVAL_MODEL_URLS,CLEANING_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS,TOURING_TRANSPORT_MODELS);
 Object.assign(FESTIVAL_THUMBNAILS,CLEANING_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS,TOURING_TRANSPORT_THUMBNAILS);

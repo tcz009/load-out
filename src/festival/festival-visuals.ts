@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -103,7 +104,7 @@ export class FestivalVisuals{
   await this.ensureThrough(through,active);if(this.disposed||!active())return;
   this.hardwarePreview=this.makeCarry('stage-hardware-tin');if(this.hardwarePreview){this.hardwarePreview.position.set(...STAGE_HARDWARE_TIN);this.hardwarePreview.visible=false;this.group.add(this.hardwarePreview);}
   this.createSigns();this.createPowerRoutes();
-  const logo=await new T.TextureLoader().loadAsync(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');if(this.disposed||!active()){logo.dispose();return;}logo.colorSpace=T.SRGBColorSpace;this.disposables.push(logo);
+  const logo=await new T.TextureLoader().loadAsync(smallPicture(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png'));if(this.disposed||!active()){logo.dispose();return;}logo.colorSpace=T.SRGBColorSpace;this.disposables.push(logo);
   this.createScreens(logo);
   this.createLights();
   this.createCrowds();

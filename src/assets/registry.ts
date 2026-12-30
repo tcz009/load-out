@@ -15,6 +15,7 @@
  * saves and cached game state are untouched.
  */
 import { BUNDLED_ASSET_URLS } from './bundled';
+import { smallPicture } from './small-picture';
 import { ASSET_MANIFEST as GENERATED_MANIFEST } from './asset-manifest.generated';
 import { DEFAULT_ASSET_LOADERS } from './loaders';
 import { createPlaceholderDataUri } from './placeholder';
@@ -306,7 +307,8 @@ export class AssetRegistry {
   private rawUrlFor(entry: AssetEntry): string | undefined {
     if (!entry.path) return undefined;
     if (entry.bundled) return this.bundledUrls[entry.path];
-    return this.joinBase(entry.path);
+    // Shipped PNGs have a small copy beside them; a picture added at run time does not.
+    return this.joinBase(this.baseline.get(entry.id) === entry ? smallPicture(entry.path) : entry.path);
   }
 
   private joinBase(path: string): string {

@@ -8,6 +8,6 @@ test('eleven cable types, three linked trunks and the simulated patch plan use c
  expect(new Set(PATCH_PLAN.map(p=>p.id))).toEqual(new Set(SIGNAL_LEADS.map(p=>p.id)));
  for(const p of SIGNAL_LEADS){expect(getComponent(p.id)?.paletteGroup).toBe('signal');expect(KIT_COMPONENT_MODELS[p.id]).toBe(p.id);}
  for(const c of SIGNAL_CASES){expect(equipmentDef(c.id).blueprintContents).toEqual(c.contents);expect(KIT_CARGO_MODEL_IDS).toContain(c.id);expect(KIT_CARGO_MODEL_IDS).not.toContain(c.id+'-open');}
- for(const id of SIGNAL_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.png');}
+ for(const id of SIGNAL_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.webp');}
  expect(equipmentDef('cable_trunk').blueprintContents).toBeUndefined();
 });

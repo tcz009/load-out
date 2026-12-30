@@ -95,7 +95,7 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
   it('ships all seven exact model + thumbnail pairs and keeps drape models on their supplied pivots', () => {
     for (const id of ['pipe-drape-base', 'pipe-drape-upright', 'pipe-drape-crossbar', 'pipe-drape-black']) {
       expect(KIT_COMPONENT_MODELS[id], id).toBe(id);
-      expect(KIT_COMPONENT_THUMBNAILS[id], id).toContain(`${id}.png`);
+      expect(KIT_COMPONENT_THUMBNAILS[id], id).toContain(`${id}.webp`);
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength).toBeGreaterThan(20000);
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/images/${id}.png`, import.meta.url)).byteLength).toBeGreaterThan(8000);
     }

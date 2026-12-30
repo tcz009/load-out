@@ -8,6 +8,6 @@ test('wireless and comms cases link individual stock and the soundcheck plan use
  expect(new Set(SOUNDCHECK_STEPS.map(s=>s.id))).toEqual(new Set(WIRELESS_PARTS.map(p=>p.id)));
  for(const p of WIRELESS_PARTS){expect(getComponent(p.id)?.paletteGroup).toBe('wireless');expect(KIT_COMPONENT_MODELS[p.id]).toBe(p.id);}
  for(const c of WIRELESS_CASES){expect(equipmentDef(c.id).blueprintContents).toEqual(c.contents);expect(KIT_CARGO_MODEL_IDS).toContain(c.id);expect(KIT_CARGO_MODEL_IDS).not.toContain(c.id+'-open');}
- for(const id of WIRELESS_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.png');}
+ for(const id of WIRELESS_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.webp');}
  expect(equipmentDef('audio-microphone-case').blueprintContents).toEqual([{componentId:'audio-handheld-mic',count:6}]);
 });

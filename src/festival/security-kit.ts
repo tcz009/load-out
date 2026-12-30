@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {touringTransportItem} from '../touring/touring-transport-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {entranceKitItem,SITE_TRESTLE} from './entrance-kit';
@@ -17,4 +18,4 @@ export const SECURITY_CABIN={id:'crew-security-cabin',name:'Security gatehouse',
 export const securityKitItem=(id:string)=>id===SECURITY_CABIN.id?SECURITY_CABIN:SECURITY_KIT.find(p=>p.id===id)??blmsKitItem(id);
 export const siteSceneryKitItem=(id:string)=>mojoSpecialKitItem(id)??touringTransportItem(id)??cleaningKitItem(id)??medicalKitItem(id)??securityKitItem(id)??entranceKitItem(id)??(id===SITE_TRESTLE.id?SITE_TRESTLE:undefined);
 export const SECURITY_MODEL_URLS:Record<string,string>={...Object.fromEntries(SECURITY_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/security-kit/models/${p.id}.glb`])),...BLMS_MODEL_URLS};
-export const SECURITY_THUMBNAILS:Record<string,string>={...Object.fromEntries(SECURITY_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/security-kit/images/${p.id}.png`])),...BLMS_THUMBNAILS};
+export const SECURITY_THUMBNAILS:Record<string,string>={...Object.fromEntries(SECURITY_KIT.map(p=>[p.id,smallPicture(`${PUBLIC_BASE_URL}assets/security-kit/images/${p.id}.png`)])),...BLMS_THUMBNAILS};

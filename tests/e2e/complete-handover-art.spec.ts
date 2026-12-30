@@ -46,6 +46,6 @@ test('Complete handover art: 20 show-kit thumbnails load and a placed followspot
   expect(modelName).toBe('kit:light-followspot');
 
   await page.locator('[data-testid="truss-tab-box"]').click();
-  await expect.poll(async () => page.locator('[data-testid="truss-part-box-2"] .tm-part-glyph.has-thumbnail img').getAttribute('src')).toContain('/assets/blueprint-kit/images/box-2.png');
+  await expect.poll(async () => page.locator('[data-testid="truss-part-box-2"] .tm-part-glyph.has-thumbnail img').getAttribute('src')).toContain('/assets/blueprint-kit/images/box-2.webp');
   expect(errors).toEqual([]);
 });

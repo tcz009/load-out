@@ -27,7 +27,7 @@ describe('touring kit and shift voice additions',()=>{
   for(const row of [...TOURING_LIGHTS,...TOURING_CARRIERS,...TOURING_REFERENCES,...ACCESS_COMPONENTS,...ACCESS_CARRIERS,...ACCESS_REFERENCES]){
    const file='public/assets/festival-kit/models/'+row.id+'.glb';const b=readFileSync(file);expect(b.readUInt32LE(0)).toBe(0x46546c67);expect(b.readUInt32LE(8)).toBe(b.length);
    const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());expect(j.meshes.length).toBeGreaterThan(0);expect((j.buffers??[]).every((x:any)=>!x.uri||x.uri.startsWith('data:'))).toBe(true);
-   const png=readFileSync('public/assets/festival-kit/images/'+row.id+'.png');expect(png.readUInt32BE(16)).toBe(160);expect(png.readUInt32BE(20)).toBe(160);expect(TOURING_THUMBNAILS[row.id]).toContain(row.id+'.png');
+   const png=readFileSync('public/assets/festival-kit/images/'+row.id+'.png');expect(png.readUInt32BE(16)).toBe(160);expect(png.readUInt32BE(20)).toBe(160);expect(TOURING_THUMBNAILS[row.id]).toContain(row.id+'.webp');
   }
  });
  it('four exact current Jim takes and forecast states; no repeat within same venue',()=>{

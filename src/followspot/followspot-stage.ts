@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {spotPath,secondaryTarget,type SpotRoutine} from './followspot-routines';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
@@ -109,7 +110,7 @@ export class FollowspotStage{
  }
  private placeExtra(id:string,p:P,size:number,yaw:number){const t=this.templates.get(id)!;const g=t.root.clone(true);g.scale.setScalar(size/Math.max(t.size.x,t.size.y,t.size.z));g.position.set(...p);g.rotation.y=yaw;this.scene.add(g);}
  private installScreens(){
-  const img=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');img.colorSpace=T.SRGBColorSpace;
+  const img=new T.TextureLoader().load(smallPicture(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png'));img.colorSpace=T.SRGBColorSpace;
   for(const [x,y,z,w,h] of [[0,4.65,-5.08,7.86,4.86],[-14,5.1,2.37,3.9,3.9],[14,5.1,2.37,3.9,3.9]]){
    const screen=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:img,color:0xc4d8ff}));screen.position.set(x,y,z);this.scene.add(screen);
    for(let n=1;n<Math.round(w);n++)box(this.scene,[.012,h,.008],[x-w/2+n,y,z+.01],black);for(let n=1;n<Math.round(h);n++)box(this.scene,[w,.012,.008],[x,y-h/2+n,z+.01],black);

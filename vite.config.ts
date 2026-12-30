@@ -63,18 +63,20 @@ export default defineConfig({
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
         // The 11 tiny Help posters are app art, while full films stream only on selection.
-        globIgnores: ['pwa-build-identity.js','pwa-update-guard.js','help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/gaffer-cinematics.glb', 'assets/gaffer-rig-*.glb', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/blueprint-kit/images/pit-*.png','assets/blueprint-kit/images/queue-belt-*.png','assets/prolight-kit/**', 'assets/models/venues/**','assets/venue-previews/**','assets/medical-kit/**','assets/site-service-kit/**','assets/security-kit/**','assets/festival-entrance-kit/**','assets/touring-transport/**', '**/diagnostics-*'],
+        // The PNG originals stay on the server for older pages; the game asks for the
+        // small WebP beside each one (src/assets/small-picture.ts), so only that is kept.
+        globIgnores: ['pwa-build-identity.js','pwa-update-guard.js','help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/gaffer-cinematics.glb', 'assets/gaffer-rig-*.glb', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/**/*.png','assets/blueprint-kit/images/pit-*.webp','assets/blueprint-kit/images/queue-belt-*.webp','assets/prolight-kit/**', 'assets/models/venues/**','assets/venue-previews/**','assets/medical-kit/**','assets/site-service-kit/**','assets/security-kit/**','assets/festival-entrance-kit/**','assets/touring-transport/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             // Venue exteriors, festival welfare/entrance art and thumbnails are on-demand.
-            urlPattern: ({url}) => /\/assets\/(?:models\/venues|venue-previews|(?:medical-kit|security-kit|festival-entrance-kit|touring-transport|site-service-kit)\/(?:models|images))\/[^/]+\.(?:glb|png)$/.test(url.pathname),
+            urlPattern: ({url}) => /\/assets\/(?:models\/venues|venue-previews|(?:medical-kit|security-kit|festival-entrance-kit|touring-transport|site-service-kit)\/(?:models|images))\/[^/]+\.(?:glb|png|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {cacheName:'loadout-venue-exteriors-v1', cacheableResponse:{statuses:[200]},expiration:{maxEntries:32,maxAgeSeconds:30*24*60*60}},
           },
           {
             // New barrier and effects packs are optional visual stock: fetch only
             // assets players inspect/place, then retain for offline reopen.
-            urlPattern: ({ url }) => /\/assets\/(?:prolight-kit\/(?:models|images)\/[^/]+|blueprint-kit\/(?:models|images)\/(?:pit-|queue-belt-)[^/]+)\.(?:glb|png)$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/assets\/(?:prolight-kit\/(?:models|images)\/[^/]+|blueprint-kit\/(?:models|images)\/(?:pit-|queue-belt-)[^/]+)\.(?:glb|png|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'loadout-barrier-effects-kit-v1',
@@ -135,7 +137,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => /\/assets\/festival-kit\/(models|images)\/[^/]+\.(glb|png)$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/assets\/festival-kit\/(models|images)\/[^/]+\.(glb|png|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'loadout-festival-kit-v1',

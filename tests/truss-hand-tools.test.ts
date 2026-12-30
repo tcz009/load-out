@@ -9,6 +9,6 @@ test('truss flightcase has separate pins, existing R clips and hammer, without d
   expect(COMPONENTS.filter(c=>c.id==='safety-clip')).toHaveLength(1);
   expect(getComponent('safety-clip')?.occupancy.kind).toBe('nodeAux');
   for(const tool of TRUSS_HAND_TOOLS){expect(getComponent(tool.id)?.paletteGroup).toBe('rigging');expect(KIT_COMPONENT_MODELS[tool.id]).toBe(tool.id);}
-  for(const id of TRUSS_TOOL_ART_IDS){expect(KIT_MODEL_URLS[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.png');}
+  for(const id of TRUSS_TOOL_ART_IDS){expect(KIT_MODEL_URLS[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.webp');}
   expect(KIT_CARGO_MODEL_IDS).toContain(TRUSS_TOOL_CASE.id);expect(KIT_CARGO_MODEL_IDS).not.toContain('rig-truss-hardware-case-open');
 });

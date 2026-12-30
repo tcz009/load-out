@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Original event-cleaning props. Dimensions/credits are fictional game
  * stock, not specifications, waste capacity or real event advice. */
@@ -9,4 +10,4 @@ export const CLEANING_KIT=[
 ] as const;
 export const cleaningKitItem=(id:string)=>CLEANING_KIT.find(p=>p.id===id);
 export const CLEANING_MODEL_URLS:Record<string,string>=Object.fromEntries(CLEANING_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/cleaning-kit/models/${p.id}.glb`]));
-export const CLEANING_THUMBNAILS:Record<string,string>=Object.fromEntries(CLEANING_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/cleaning-kit/images/${p.id}.png`]));
+export const CLEANING_THUMBNAILS:Record<string,string>=Object.fromEntries(CLEANING_KIT.map(p=>[p.id,smallPicture(`${PUBLIC_BASE_URL}assets/cleaning-kit/images/${p.id}.png`)]));

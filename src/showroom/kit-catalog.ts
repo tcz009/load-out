@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {TOURING_REFERENCES,TOURING_THUMBNAILS,TOURING_MODEL_URLS,ACCESS_REFERENCES} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import { COMPONENTS, PALETTE_GROUPS } from '../truss/components';
@@ -38,8 +39,8 @@ export function createKitCatalog():KitRecord[]{
    return {key:'blueprint:'+c.id,id:c.id,name:c.name,kind:'blueprint',family:groups.get(c.paletteGroup)??c.category,description:c.description,
       thumbnail:KIT_COMPONENT_THUMBNAILS[c.id],modelUrl,approvedUrl:modelUrl?undefined:approved(c.id),source:modelUrl?'glb':'procedural',component:c,catalogOnly:!!c.cosmetic};
  });
- const refs:KitRecord[]=FESTIVAL_REFERENCES.map(id=>({key:'reference:'+id,id,name:label(id),kind:'reference',family:'Festival reference',description:'Approved scene or fit reference. Not an extra stock item; use the individual registered kit when building.',thumbnail:root+'assets/festival-kit/images/'+id+'.png',modelUrl:root+'assets/festival-kit/models/'+id+'.glb',source:'reference',catalogOnly:true}));
- refs.push({key:'reference:low-mic-deck-reference',id:'low-mic-deck-reference',name:'Low mic deck — assembled fit reference',kind:'reference',family:'Stage reference',description:'Fit reference only. Four legs and one top remain individual pieces.',thumbnail:root+'assets/blueprint-kit/images/low-mic-deck-reference.png',modelUrl:kitModels['low-mic-deck-reference'],source:'reference',catalogOnly:true});
+ const refs:KitRecord[]=FESTIVAL_REFERENCES.map(id=>({key:'reference:'+id,id,name:label(id),kind:'reference',family:'Festival reference',description:'Approved scene or fit reference. Not an extra stock item; use the individual registered kit when building.',thumbnail:smallPicture(root+'assets/festival-kit/images/'+id+'.png'),modelUrl:root+'assets/festival-kit/models/'+id+'.glb',source:'reference',catalogOnly:true}));
+ refs.push({key:'reference:low-mic-deck-reference',id:'low-mic-deck-reference',name:'Low mic deck — assembled fit reference',kind:'reference',family:'Stage reference',description:'Fit reference only. Four legs and one top remain individual pieces.',thumbnail:smallPicture(root+'assets/blueprint-kit/images/low-mic-deck-reference.png'),modelUrl:kitModels['low-mic-deck-reference'],source:'reference',catalogOnly:true});
  for(const a of [...TOURING_REFERENCES,...ACCESS_REFERENCES])refs.push({key:'reference:'+a.id,id:a.id,name:a.name,kind:'reference',family:a.id.includes('ladder')?'Access equipment state':a.id.includes('crane')?'Plant transport state':'Touring case state',description:'Alternate visual state of '+a.stockParent+'; not additional stock.',thumbnail:TOURING_THUMBNAILS[a.id],modelUrl:TOURING_MODEL_URLS[a.id],source:'reference',catalogOnly:true});
  return [...cargo,...blueprint,...refs];
 }

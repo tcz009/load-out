@@ -13,7 +13,7 @@ describe('Festival & Band Complete Handover — catalogue and stock', () => {
     expect(Object.keys(FESTIVAL_MODEL_URLS)).toHaveLength(160);
     for (const p of FESTIVAL_BLUEPRINTS) {
       expect(requireComponent(p.id).cosmetic, p.id).toBe(true);
-      expect(KIT_COMPONENT_THUMBNAILS[p.id], p.id).toContain(`festival-kit/images/${p.id}.png`);
+      expect(KIT_COMPONENT_THUMBNAILS[p.id], p.id).toContain(`festival-kit/images/${p.id}.webp`);
       expect(KIT_COMPONENT_MODELS[p.id], p.id).toBe(p.id);
       expect(existsSync(new URL(`../public/assets/festival-kit/images/${p.id}.png`, import.meta.url)), p.id).toBe(true);
       expect(readFileSync(new URL(`../public/assets/festival-kit/models/${p.id}.glb`, import.meta.url)).byteLength, p.id).toBeGreaterThan(1000);

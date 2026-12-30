@@ -8,7 +8,7 @@ test('each LED hardware model and carrier has a distinct art/stock registration'
  expect(new Set(ids).size).toBe(16);
  for(const p of LED_RIG_PARTS){
   expect(getComponent(p.id)?.paletteGroup).toBe('ledrig');expect(KIT_COMPONENT_MODELS[p.id]).toBe(p.id);
-  expect(KIT_MODEL_URLS[p.id]).toContain(p.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[p.id]).toContain(p.id+'.png');
+  expect(KIT_MODEL_URLS[p.id]).toContain(p.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[p.id]).toContain(p.id+'.webp');
  }
  for(const p of LED_RIG_CARGO){expect(KIT_CARGO_MODEL_IDS).toContain(p.id);expect(equipmentDef(p.id).blueprintContents).toEqual(p.contents);expect(equipmentDef(p.id).catalogOnly).toBe(true);}
  expect(getComponent('rig-chain-motor')).toBeDefined();

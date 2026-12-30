@@ -7,15 +7,16 @@
  * looks the path up here to get the correct dev/prod URL.
  */
 
-const thumbModules = import.meta.glob<string>('../render/equipment-thumbs/*.png', {
+const thumbModules = import.meta.glob<string>('../render/equipment-thumbs/*.webp', {
   eager: true,
   import: 'default',
   query: '?url',
 });
 
 function toRepoPath(globKey: string): string {
-  // globKey looks like '../render/equipment-thumbs/steeldeck_4x2.png'
-  return `src/${globKey.replace(/^\.\.\//, '')}`;
+  // globKey looks like '../render/equipment-thumbs/steeldeck_4x2.webp'. The registry names
+  // the full-quality PNG beside it, which is not sent to players.
+  return `src/${globKey.replace(/^\.\.\//, '').replace(/\.webp$/, '.png')}`;
 }
 
 export const BUNDLED_ASSET_URLS: Readonly<Record<string, string>> = (() => {

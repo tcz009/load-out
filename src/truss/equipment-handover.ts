@@ -1,10 +1,11 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
  * Equipment & Truss Handover (21 Dec 2026) — exact PNG names from
  * Asset Register.json. Blueprint components use the palette map; equipment
  * uses the registered equipment.thumb.<id> entries.
  */
-const handoverAsset = (relativePath: string): string => `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}`;
+const handoverAsset = (relativePath: string): string => smallPicture(`${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}`);
 
 export const HANDOVER_EQUIPMENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'pedestrian-barrier-stillage': handoverAsset('images/pedestrian-barrier-stillage.png'),

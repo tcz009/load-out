@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {disposeSceneResources} from '../render/dispose-scene';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
@@ -198,7 +199,7 @@ export class VenueScene{
  private createCrowd(){this.audience=audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed);this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
  private createNightShow(){
   if(this.spec.family==='expo'){
-   const logo=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');logo.colorSpace=T.SRGBColorSpace;this.owned.add(logo);
+   const logo=new T.TextureLoader().load(smallPicture(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png'));logo.colorSpace=T.SRGBColorSpace;this.owned.add(logo);
    const washMap=boothWashTexture();this.owned.add(washMap);
    for(const [i,t]of this.spec.tasks.filter(t=>t.phase==='Exhibitor AV').entries()){
     for(const part of t.parts){const tv=exhibitionTV(part,logo);if(tv){tv.visible=false;this.group.add(tv);this.screens.push(tv);this.owned.add(tv.geometry);this.owned.add(tv.material);}}
@@ -207,7 +208,7 @@ export class VenueScene{
     if(i<5){const l=new T.PointLight(0xffefd6,0,9,1.45);l.position.set(bay.x,3,bay.z);this.staticLights.push(l);this.group.add(l);}
    }return;
   }
-  const tx=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');tx.colorSpace=T.SRGBColorSpace;this.owned.add(tx);
+  const tx=new T.TextureLoader().load(smallPicture(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png'));tx.colorSpace=T.SRGBColorSpace;this.owned.add(tx);
   const screen=(localX:number,y:number,localZ:number,w:number,h:number)=>{const geo=new T.PlaneGeometry(w,h),mat=new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0,toneMapped:false});this.owned.add(geo);this.owned.add(mat);const m=new T.Mesh(geo,mat);m.position.set(...this.local(localX,y,localZ));m.rotation.y=this.spec.stageYaw;m.visible=false;this.group.add(m);this.screens.push(m);};
   screen(0,4.65,-5.08,7.86,4.86);if(this.spec.sideScreens){screen(-14,5.1,2.37,3.9,3.9);screen(14,5.1,2.37,3.9,3.9);}
   const colors=SHOW_COLORS,beamMap=makeBeamTexture(),glowMap=makeGlowTexture();this.owned.add(beamMap);this.owned.add(glowMap);

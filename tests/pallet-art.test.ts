@@ -22,7 +22,7 @@ test.each(PALLET_IDS)('%s has a separate real compact matching asset and open fo
   expect(ray.intersectObject(g,true)).toHaveLength(0);
  }
  const record=createKitCatalog().find(r=>r.key==='cargo:'+id)!;
- expect(record.source).toBe('glb');expect(record.thumbnail).toContain('festival-kit/images/'+id+'.png');
+ expect(record.source).toBe('glb');expect(record.thumbnail).toContain('festival-kit/images/'+id+'.webp');
  const glb=readFileSync('public/assets/festival-kit/models/'+id+'.glb');
  expect(glb.toString('ascii',0,4)).toBe('glTF');expect(glb.length).toBeLessThan(100_000);
  expect(readFileSync('public/assets/festival-kit/images/'+id+'.png').toString('ascii',1,4)).toBe('PNG');

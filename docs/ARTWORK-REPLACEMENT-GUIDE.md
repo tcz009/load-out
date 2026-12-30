@@ -71,6 +71,21 @@ Use SVG for vector brand/icons/9-slice strips (no embedded rasters, no external 
 
 ---
 
+### Small copies (automatic, and checked)
+
+Players never download the PNG originals. After adding or redrawing any PNG or GLB, run:
+
+```bash
+npm run pictures:shrink   # needs Google Chrome; downloads nothing, uploads nothing
+```
+
+- Each PNG under `public/assets/` and `src/render/equipment-thumbs/` keeps its name and gets a small WebP beside it. The game asks for that one through `smallPicture()` in `src/assets/small-picture.ts`. Keep naming the **PNG** in the manifest and in code, and wrap any new hand-written address in `smallPicture()`.
+- PNG textures inside a GLB become lossless WebP, only where every pixel comes back the same.
+- Never touched: app icons and share pictures in `public/icons/`, Jim, the approved crew, and the kit the riverside job shows.
+- `npm run pictures:check` is part of `check:fast` and `check`. It fails if a small copy is missing or old, if a picture is over 1280 px or 200 KB, or if a model holds an unpacked PNG or a texture over 1024 px.
+
+---
+
 ## 4. Supplying artwork with external ChatGPT
 
 This is the workflow for art that is generated outside the repo (ChatGPT image generation, or another agreed tool) and then supplied as a file. You do not need ChatGPT for a hand-drawn, Blender or licensed-art delivery — skip to §5–§8.

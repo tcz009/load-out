@@ -1372,10 +1372,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blms-kit/models/blms-sensor-barrier.glb` (registry path `assets/blms-kit/models/blms-sensor-barrier.glb`; served from the public root, 262.7 KB)
+- **Location / filename:** `public/assets/blms-kit/models/blms-sensor-barrier.glb` (registry path `assets/blms-kit/models/blms-sensor-barrier.glb`; served from the public root, 127.6 KB)
 - **Purpose:** Fictional original barrier monitoring inventory and scenery.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 262.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 127.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, original asset identity and matching model thumbnail.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.
@@ -1468,10 +1468,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.blms-controller` — BLMS monitoring controller
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blms-kit/models/blms-controller.glb` (registry path `assets/blms-kit/models/blms-controller.glb`; served from the public root, 246.8 KB)
+- **Location / filename:** `public/assets/blms-kit/models/blms-controller.glb` (registry path `assets/blms-kit/models/blms-controller.glb`; served from the public root, 246.4 KB)
 - **Purpose:** Fictional original barrier monitoring inventory and scenery.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 246.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 246.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, original asset identity and matching model thumbnail.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.
@@ -3052,10 +3052,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-straight-1m` — 1m aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-straight-1m.glb` (registry path `assets/blueprint-kit/models/pit-straight-1m.glb`; served from the public root, 232.4 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-straight-1m.glb` (registry path `assets/blueprint-kit/models/pit-straight-1m.glb`; served from the public root, 137.9 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 232.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 137.9 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3100,10 +3100,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-angle-45` — 45° aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-45.glb` (registry path `assets/blueprint-kit/models/pit-angle-45.glb`; served from the public root, 264.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-45.glb` (registry path `assets/blueprint-kit/models/pit-angle-45.glb`; served from the public root, 170.3 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 264.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3148,10 +3148,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-angle-22p5` — 22.5° aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-22p5.glb` (registry path `assets/blueprint-kit/models/pit-angle-22p5.glb`; served from the public root, 264.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-22p5.glb` (registry path `assets/blueprint-kit/models/pit-angle-22p5.glb`; served from the public root, 170.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 264.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3196,10 +3196,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-angle-11p25` — 11.25° aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-11p25.glb` (registry path `assets/blueprint-kit/models/pit-angle-11p25.glb`; served from the public root, 264.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-11p25.glb` (registry path `assets/blueprint-kit/models/pit-angle-11p25.glb`; served from the public root, 170.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 264.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3244,10 +3244,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-angle-5p63` — 5.63° aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-5p63.glb` (registry path `assets/blueprint-kit/models/pit-angle-5p63.glb`; served from the public root, 264.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-angle-5p63.glb` (registry path `assets/blueprint-kit/models/pit-angle-5p63.glb`; served from the public root, 170.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 264.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3292,10 +3292,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-reverse-angle` — Reverse angle aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-reverse-angle.glb` (registry path `assets/blueprint-kit/models/pit-reverse-angle.glb`; served from the public root, 264.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-reverse-angle.glb` (registry path `assets/blueprint-kit/models/pit-reverse-angle.glb`; served from the public root, 170.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 264.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3340,10 +3340,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-flexible` — Flexi aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-flexible.glb` (registry path `assets/blueprint-kit/models/pit-flexible.glb`; served from the public root, 272.4 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-flexible.glb` (registry path `assets/blueprint-kit/models/pit-flexible.glb`; served from the public root, 177.9 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 272.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 177.9 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3403,10 +3403,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-gate-1m` — Single front-of-stage gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-gate-1m.glb` (registry path `assets/blueprint-kit/models/pit-gate-1m.glb`; served from the public root, 232.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-gate-1m.glb` (registry path `assets/blueprint-kit/models/pit-gate-1m.glb`; served from the public root, 138.3 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 232.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 138.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3436,10 +3436,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-cable-gate` — Cable-entry pit gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-cable-gate.glb` (registry path `assets/blueprint-kit/models/pit-cable-gate.glb`; served from the public root, 239.3 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-cable-gate.glb` (registry path `assets/blueprint-kit/models/pit-cable-gate.glb`; served from the public root, 139.5 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 239.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 139.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art inspired by public Mojo cable-entry gate reference; no manufacturer artwork reused.
@@ -3484,10 +3484,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-snake-gate` — Snake gate pit section
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-snake-gate.glb` (registry path `assets/blueprint-kit/models/pit-snake-gate.glb`; served from the public root, 271.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-snake-gate.glb` (registry path `assets/blueprint-kit/models/pit-snake-gate.glb`; served from the public root, 176.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 271.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 176.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3532,10 +3532,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-gate-2m` — 2m front-of-stage gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-gate-2m.glb` (registry path `assets/blueprint-kit/models/pit-gate-2m.glb`; served from the public root, 265.0 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-gate-2m.glb` (registry path `assets/blueprint-kit/models/pit-gate-2m.glb`; served from the public root, 170.5 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 265.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 170.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3580,10 +3580,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-end-left` — Stage-left pit end piece
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-end-left.glb` (registry path `assets/blueprint-kit/models/pit-end-left.glb`; served from the public root, 211.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-end-left.glb` (registry path `assets/blueprint-kit/models/pit-end-left.glb`; served from the public root, 116.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 211.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 116.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3628,10 +3628,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-end-right` — Stage-right pit end piece
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-end-right.glb` (registry path `assets/blueprint-kit/models/pit-end-right.glb`; served from the public root, 211.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-end-right.glb` (registry path `assets/blueprint-kit/models/pit-end-right.glb`; served from the public root, 116.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 211.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 116.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art based on Arena public description and user visual references
@@ -3676,10 +3676,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-folded` — Folded aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-folded.glb` (registry path `assets/blueprint-kit/models/pit-folded.glb`; served from the public root, 228.1 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-folded.glb` (registry path `assets/blueprint-kit/models/pit-folded.glb`; served from the public root, 128.3 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 228.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 128.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.
@@ -3772,10 +3772,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-dolly-loaded` — Loaded dolly · nine folded pit barriers
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-dolly-loaded.glb` (registry path `assets/blueprint-kit/models/pit-dolly-loaded.glb`; served from the public root, 463.0 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-dolly-loaded.glb` (registry path `assets/blueprint-kit/models/pit-dolly-loaded.glb`; served from the public root, 363.2 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 463.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 363.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.
@@ -6642,10 +6642,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-mega-exit` — Mega Exit emergency vehicle double gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-mega-exit.glb` (registry path `assets/blueprint-kit/models/pit-mega-exit.glb`; served from the public root, 314.6 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-mega-exit.glb` (registry path `assets/blueprint-kit/models/pit-mega-exit.glb`; served from the public root, 214.8 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 314.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 214.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game art inspired by public Mojo Mega Exit 3D product views; no manufacturer artwork reused.
@@ -6690,10 +6690,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-g3-black-1m` — G3-style black 1m pit section
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-g3-black-1m.glb` (registry path `assets/blueprint-kit/models/pit-g3-black-1m.glb`; served from the public root, 244.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-g3-black-1m.glb` (registry path `assets/blueprint-kit/models/pit-g3-black-1m.glb`; served from the public root, 145.1 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 244.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 145.1 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6738,10 +6738,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-straight-half-silver` — Silver half-metre pit section
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-straight-half-silver.glb` (registry path `assets/blueprint-kit/models/pit-straight-half-silver.glb`; served from the public root, 244.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-straight-half-silver.glb` (registry path `assets/blueprint-kit/models/pit-straight-half-silver.glb`; served from the public root, 145.0 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 244.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 145.0 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6786,10 +6786,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-g3-black-half` — G3-style black half-metre pit section
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-g3-black-half.glb` (registry path `assets/blueprint-kit/models/pit-g3-black-half.glb`; served from the public root, 244.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-g3-black-half.glb` (registry path `assets/blueprint-kit/models/pit-g3-black-half.glb`; served from the public root, 145.1 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 244.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 145.1 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6834,10 +6834,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-reverse-22p5` — Reverse 22.5° aluminium pit barrier
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-reverse-22p5.glb` (registry path `assets/blueprint-kit/models/pit-reverse-22p5.glb`; served from the public root, 277.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-reverse-22p5.glb` (registry path `assets/blueprint-kit/models/pit-reverse-22p5.glb`; served from the public root, 177.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 277.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 177.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6882,10 +6882,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-snake-runner` — Narrow Snake Runner
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-snake-runner.glb` (registry path `assets/blueprint-kit/models/pit-snake-runner.glb`; served from the public root, 275.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-snake-runner.glb` (registry path `assets/blueprint-kit/models/pit-snake-runner.glb`; served from the public root, 176.1 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 275.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 176.1 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6930,10 +6930,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-wedge-5p5` — Narrow 5.5° wedge
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-wedge-5p5.glb` (registry path `assets/blueprint-kit/models/pit-wedge-5p5.glb`; served from the public root, 277.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-wedge-5p5.glb` (registry path `assets/blueprint-kit/models/pit-wedge-5p5.glb`; served from the public root, 177.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 277.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 177.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -6978,10 +6978,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-vario-30` — Vario corner · +30° game preset
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-vario-30.glb` (registry path `assets/blueprint-kit/models/pit-vario-30.glb`; served from the public root, 262.4 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-vario-30.glb` (registry path `assets/blueprint-kit/models/pit-vario-30.glb`; served from the public root, 162.6 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 262.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 162.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -7026,10 +7026,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-vario-reverse-30` — Vario corner · −30° game preset
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-vario-reverse-30.glb` (registry path `assets/blueprint-kit/models/pit-vario-reverse-30.glb`; served from the public root, 262.4 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-vario-reverse-30.glb` (registry path `assets/blueprint-kit/models/pit-vario-reverse-30.glb`; served from the public root, 162.6 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 262.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 162.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -7074,10 +7074,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-flex-60` — Flex corner · +60° game preset
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-flex-60.glb` (registry path `assets/blueprint-kit/models/pit-flex-60.glb`; served from the public root, 206.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-flex-60.glb` (registry path `assets/blueprint-kit/models/pit-flex-60.glb`; served from the public root, 137.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 206.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 137.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -7122,10 +7122,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.pit-flex-reverse-60` — Flex corner · −60° game preset
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/pit-flex-reverse-60.glb` (registry path `assets/blueprint-kit/models/pit-flex-reverse-60.glb`; served from the public root, 206.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/pit-flex-reverse-60.glb` (registry path `assets/blueprint-kit/models/pit-flex-reverse-60.glb`; served from the public root, 137.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 206.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 137.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.
@@ -7221,10 +7221,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.gas-cylinder-cage` — Gas cylinder cage
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/site-service-kit/models/gas-cylinder-cage.glb` (registry path `assets/site-service-kit/models/gas-cylinder-cage.glb`; served from the public root, 179.8 KB)
+- **Location / filename:** `public/assets/site-service-kit/models/gas-cylinder-cage.glb` (registry path `assets/site-service-kit/models/gas-cylinder-cage.glb`; served from the public root, 170.7 KB)
 - **Purpose:** Where forklift cylinders are kept and counted.
 - **Screens:** `plant-drop`
-- **Format / max size:** GLB · max 256.0 KB · shipped 179.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 170.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 795606794f8107833b991a656db25edd501f5d54aedfd5bc5214edc1035e3f44.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT asset set 2, approval number 5. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
@@ -8145,10 +8145,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.fork-extensions` — Fork extensions, pair
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/fork-extensions.glb` (registry path `assets/festival-kit/models/fork-extensions.glb`; served from the public root, 71.6 KB)
+- **Location / filename:** `public/assets/festival-kit/models/fork-extensions.glb` (registry path `assets/festival-kit/models/fork-extensions.glb`; served from the public root, 70.0 KB)
 - **Purpose:** Slip over the forks of the F25 to reach a deeper load.
 - **Screens:** `yard`, `barrier-crew`
-- **Format / max size:** GLB · max 256.0 KB · shipped 71.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 70.0 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
@@ -8178,10 +8178,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.fork-extensions-stored` — Fork extensions, stored
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/fork-extensions-stored.glb` (registry path `assets/festival-kit/models/fork-extensions-stored.glb`; served from the public root, 75.3 KB)
+- **Location / filename:** `public/assets/festival-kit/models/fork-extensions-stored.glb` (registry path `assets/festival-kit/models/fork-extensions-stored.glb`; served from the public root, 73.7 KB)
 - **Purpose:** The pair put away in the yard.
 - **Screens:** `yard`
-- **Format / max size:** GLB · max 256.0 KB · shipped 75.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 73.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
@@ -10029,10 +10029,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/site-service-kit/models/plant-lowloader-kit.glb` (registry path `assets/site-service-kit/models/plant-lowloader-kit.glb`; served from the public root, 729.5 KB)
+- **Location / filename:** `public/assets/site-service-kit/models/plant-lowloader-kit.glb` (registry path `assets/site-service-kit/models/plant-lowloader-kit.glb`; served from the public root, 720.4 KB)
 - **Purpose:** Plant delivery and collection trailer.
 - **Screens:** `plant-drop`
-- **Format / max size:** GLB · max 960.0 KB · shipped 729.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 960.0 KB · shipped 720.4 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 88b19ef34a8181d62ce10267f4ef9e47e95e698a3799eed7501fa7e21bb04dd8.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT asset set 2, approval number 1. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.

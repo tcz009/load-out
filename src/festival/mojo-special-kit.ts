@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Separate event scenery, not registered as load-bearing pit barrier stock.
  * Referenced dimensions are approximate game footprints; no certification. */
@@ -10,4 +11,4 @@ export const MOJO_SPECIAL_KIT=[
 ] as const;
 export const mojoSpecialKitItem=(id:string)=>MOJO_SPECIAL_KIT.find(p=>p.id===id);
 export const MOJO_SPECIAL_MODEL_URLS:Record<string,string>=Object.fromEntries(MOJO_SPECIAL_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/mojo-special/models/${p.id}.glb`]));
-export const MOJO_SPECIAL_THUMBNAILS:Record<string,string>=Object.fromEntries(MOJO_SPECIAL_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/mojo-special/images/${p.id}.png`]));
+export const MOJO_SPECIAL_THUMBNAILS:Record<string,string>=Object.fromEntries(MOJO_SPECIAL_KIT.map(p=>[p.id,smallPicture(`${PUBLIC_BASE_URL}assets/mojo-special/images/${p.id}.png`)]));

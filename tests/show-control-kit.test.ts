@@ -14,5 +14,5 @@ test('show control racks fit exact virtual slots and consume thirteen distinct i
   expect(KIT_CARGO_MODEL_IDS).toContain(rack.id);expect(KIT_CARGO_MODEL_IDS).not.toContain(rack.id+'-open');
  }
  for(const u of CONTROL_UNITS){expect(getComponent(u.id)?.paletteGroup).toBe('control');expect(KIT_COMPONENT_MODELS[u.id]).toBe(u.id);}
- for(const id of CONTROL_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.png');}
+ for(const id of CONTROL_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.webp');}
 });

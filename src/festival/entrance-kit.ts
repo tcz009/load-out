@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Decorative fictional entrance lanes and amusement scenery, not real crowd
  * operation or amusement ride instructions. Model dimensions are game art. */
@@ -11,7 +12,7 @@ export const SITE_TRESTLE={id:'room-trestle-table',name:'Folding trestle table Â
 export const entranceKitItem=(id:string)=>ENTRANCE_KIT.find(p=>p.id===id);
 export const fairgroundItem=(id:string)=>id.startsWith('fair-')&&Boolean(entranceKitItem(id));
 export const ENTRANCE_MODEL_URLS:Record<string,string>=Object.fromEntries(ENTRANCE_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/festival-entrance-kit/models/${p.id}.glb`]));
-export const ENTRANCE_THUMBNAILS:Record<string,string>=Object.fromEntries(ENTRANCE_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/festival-entrance-kit/images/${p.id}.png`]));
+export const ENTRANCE_THUMBNAILS:Record<string,string>=Object.fromEntries(ENTRANCE_KIT.map(p=>[p.id,smallPicture(`${PUBLIC_BASE_URL}assets/festival-entrance-kit/images/${p.id}.png`)]));
 
 /** Exact preset size only; does not relax arbitrary imported drawing limits. */
 export const FESTIVAL_SITE_GRID={width:64,depth:56,height:40} as const;

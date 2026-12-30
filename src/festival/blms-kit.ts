@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Original fictional monitoring inventory. Appearance only, not rated equipment, installation guidance or a real readout. */
 export const BLMS_KIT=[
@@ -9,4 +10,4 @@ export const BLMS_KIT=[
 export type BlmsId=typeof BLMS_KIT[number]['id'];
 export const blmsKitItem=(id:string)=>BLMS_KIT.find(p=>p.id===id);
 export const BLMS_MODEL_URLS=Object.fromEntries(BLMS_KIT.map(p=>[p.id,PUBLIC_BASE_URL+'assets/blms-kit/models/'+p.id+'.glb'])) as Record<BlmsId,string>;
-export const BLMS_THUMBNAILS=Object.fromEntries(BLMS_KIT.map(p=>[p.id,PUBLIC_BASE_URL+'assets/blms-kit/images/'+p.id+'.png'])) as Record<BlmsId,string>;
+export const BLMS_THUMBNAILS=Object.fromEntries(BLMS_KIT.map(p=>[p.id,smallPicture(PUBLIC_BASE_URL+'assets/blms-kit/images/'+p.id+'.png')])) as Record<BlmsId,string>;

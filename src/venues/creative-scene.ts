@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {entranceArticulates,entrancePivot,CLOSED_ENTRANCE,type EntrancePivot,type EntrancePoseEntry} from '../festival/entrance-motion';
 import {pitInstalled,pitVariant} from '../barrier/pit-placement';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -94,7 +95,7 @@ export class CreativeScene{
  operationLook(mode:"normal"|"fault"|"changeover"){this.operationDirty=this.operationMode!==mode;this.operationMode=mode;}
  setScenicAudienceVisible(visible:boolean){if(this.audience)this.audience.group.visible=visible;}
  stopShow(){this.venueFx.stop();this.operationMode="normal";this.operationDirty=false;if(this.audience){this.audience.group.removeFromParent();this.audience.owned.forEach(o=>o.dispose());this.audience=undefined;}for(const m of this.effects.children){m.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.userData.logoTexture instanceof T.Texture)o.userData.logoTexture.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material])mat.dispose();}else if(o instanceof T.Sprite)o.material.dispose();});}this.effects.clear();this.beams=[];this.revealPanels=[];this.showLights=[];this.expoWashes=[];this.expoWashMap?.dispose();this.expoWashMap=undefined;this.expoShow=false;this.haze=[];this.pools=[];this.glows=[];for(const t of this.showTextures)t.dispose();this.showTextures=[];this.showStart=null;this.logo?.dispose();this.logo=undefined;}
- show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(PUBLIC_BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
+ show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(smallPicture(PUBLIC_BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png'));this.logo.colorSpace=T.SRGBColorSpace;
  const parts=d.items.flatMap(partsFor),stages=d.items.filter(i=>CREATIVE_BY_ID[i.assetId].tags.includes('stage')),colors=SHOW_COLORS;
  const fixtureVenue=seedVenue(d.seed,d.family);
  const installed=d.items.flatMap(item=>partsFor(item).slice(0,Math.max(0,this.items.get(item.key)?.visible??0)));

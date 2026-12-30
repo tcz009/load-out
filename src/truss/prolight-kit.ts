@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 /** Original game props inspired by generic event-equipment catalogue categories.
  * All dimensions are conservative measured floor-centred model envelopes in metres, [width,height,depth].
  * GLTF Y-up, floor-centred pivot; front-facing emitters point along local +Z.
@@ -18,4 +19,4 @@ export const PROLIGHT_KIT = [
 ] as const;
 export type ProlightKitId=typeof PROLIGHT_KIT[number]['id'];
 export const PROLIGHT_MODELS=Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,'assets/prolight-kit/models/'+p.id+'.glb'])) as Readonly<Record<ProlightKitId,string>>;
-export const PROLIGHT_THUMBNAILS=Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,'assets/prolight-kit/images/'+p.id+'.png'])) as Readonly<Record<ProlightKitId,string>>;
+export const PROLIGHT_THUMBNAILS=Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,smallPicture('assets/prolight-kit/images/'+p.id+'.png')])) as Readonly<Record<ProlightKitId,string>>;

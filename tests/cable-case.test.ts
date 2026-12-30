@@ -12,7 +12,7 @@ function triangles(name:string){const out:number[][][]=[];for(const p of parts(n
 const along=(name:string,x:number,y:number)=>triangles(name).flatMap(([p,q,r])=>{const d=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);if(Math.abs(d)<1e-12)return [];const u=((x-p[0])*(r[1]-p[1])-(y-p[1])*(r[0]-p[0]))/d,v=((q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]))/d;return u<0||v<0||u+v>1?[]:[{z:p[2]+u*(q[2]-p[2])+v*(r[2]-p[2]),out:Math.sign(d)}];}).sort((m,n)=>m.z-n.z);
 const box=(name:string)=>{const v=triangles(name).flat();return [0,1,2].map(i=>[Math.min(...v.map(p=>p[i])),Math.max(...v.map(p=>p[i]))]);};
 describe('the cable flight case',()=>{
- it('is on the cable shelf with its model and picture',()=>{expect(getComponent(ID)?.paletteGroup).toBe('signal');expect(KIT_COMPONENT_MODELS[ID]).toBe(ID);expect(KIT_MODEL_URLS[ID]).toContain(ID+'.glb');expect(KIT_COMPONENT_THUMBNAILS[ID]).toContain(ID+'.png');});
+ it('is on the cable shelf with its model and picture',()=>{expect(getComponent(ID)?.paletteGroup).toBe('signal');expect(KIT_COMPONENT_MODELS[ID]).toBe(ID);expect(KIT_MODEL_URLS[ID]).toContain(ID+'.glb');expect(KIT_COMPONENT_THUMBNAILS[ID]).toContain(ID+'.webp');});
  it('has every part the job turns, no pictures, and stays light',()=>{
   for(const n of ['box','lid','cable',...[1,2,3,4].flatMap(i=>['castor-'+i,'wheel-'+i])])expect(node(n),n).toBeTruthy();expect(g.images??[]).toHaveLength(0);
   const tris=(list:string[])=>list.reduce((n,p)=>n+triangles(p).length,0);expect(tris(['box','lid','castor-1','castor-2','castor-3','castor-4','wheel-1','wheel-2','wheel-3','wheel-4'])).toBeLessThan(13500);expect(b.length).toBeLessThan(524288);

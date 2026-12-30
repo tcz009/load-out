@@ -12,7 +12,7 @@ const PARTS:Record<string,string[]>={'rig-pickle-control':['pickle','button-up',
 describe('the rigger’s own kit',()=>{
  it('is on the rigging shelf, each with its model and picture',()=>{
   expect(RIGGING_KIT.map(k=>k.id).sort()).toEqual(Object.keys(PARTS).sort());
-  for(const k of RIGGING_KIT){expect(getComponent(k.id)?.paletteGroup).toBe('rigging');expect(KIT_COMPONENT_MODELS[k.id]).toBe(k.id);expect(KIT_MODEL_URLS[k.id]).toContain(k.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[k.id]).toContain(k.id+'.png');}
+  for(const k of RIGGING_KIT){expect(getComponent(k.id)?.paletteGroup).toBe('rigging');expect(KIT_COMPONENT_MODELS[k.id]).toBe(k.id);expect(KIT_MODEL_URLS[k.id]).toContain(k.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[k.id]).toContain(k.id+'.webp');}
  });
  it('has every named part, no pictures and no more triangles than other hand kit',()=>{
   for(const [id,parts] of Object.entries(PARTS)){const g=read(id),names=g.nodes.map(n=>n.name);for(const p of parts)expect(names,id).toContain(p);expect(g.images??[],id).toHaveLength(0);const tris=g.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.accessors[p.indices].count/3,0);expect(tris,id).toBeLessThan(7000);expect(file(id).length,id).toBeLessThan(196608);}

@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 // Original art: four touring lights, eight cargo carriers and two inspect-only states.
 export const TOURING_LIGHTS = [
@@ -384,4 +385,4 @@ export const TOURING_MODEL_URLS = {
  'v3-light-batten-triple-case':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-light-batten-triple-case.glb',
  'v3-light-hybrid-twin-case-open':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-light-hybrid-twin-case-open.glb',
 } as const;
-export const TOURING_THUMBNAILS:Record<string,string>=Object.fromEntries([...TOURING_LIGHTS,...TOURING_CARRIERS,...TOURING_REFERENCES,...ACCESS_COMPONENTS,...ACCESS_CARRIERS,...ACCESS_REFERENCES].map(a=>[a.id,PUBLIC_BASE_URL+"assets/festival-kit/images/"+a.id+".png"]));
+export const TOURING_THUMBNAILS:Record<string,string>=Object.fromEntries([...TOURING_LIGHTS,...TOURING_CARRIERS,...TOURING_REFERENCES,...ACCESS_COMPONENTS,...ACCESS_CARRIERS,...ACCESS_REFERENCES].map(a=>[a.id,smallPicture(PUBLIC_BASE_URL+"assets/festival-kit/images/"+a.id+".png")]));

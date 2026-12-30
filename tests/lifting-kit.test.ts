@@ -12,5 +12,5 @@ test('rigging prep packs every canonical item in all three cases exactly once pe
   const slots=liftingCaseSlots(c.id);expect(slots.map(s=>s.key)).toEqual(RIG_PREP_PLAN.filter(p=>p.caseId===c.id).map(p=>p.id));
   for(const s of slots){expect(s.height).toBeGreaterThan(0);expect(s.cw).toBeGreaterThan(0);expect(s.cd).toBeGreaterThan(0);}
  }
- for(const id of LIFTING_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.png');}
+ for(const id of LIFTING_ART_IDS){expect((KIT_MODEL_URLS as Record<string,string>)[id]).toContain(id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[id]).toContain(id+'.webp');}
 });

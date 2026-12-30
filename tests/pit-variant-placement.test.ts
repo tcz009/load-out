@@ -15,7 +15,7 @@ describe('Arena-inspired fictional barrier family',()=>{
    expect(requireComponent(v.id).name).toBe(v.name);
    expect(KIT_COMPONENT_MODELS[v.id]).toBe(v.id);
    expect(KIT_MODEL_URLS[v.id]).toContain(v.id+'.glb');
-   expect(KIT_COMPONENT_THUMBNAILS[v.id]).toContain(v.id+'.png');
+   expect(KIT_COMPONENT_THUMBNAILS[v.id]).toContain(v.id+'.webp');
    expect(CREATIVE_BY_ID[v.id].footprint).toEqual([v.dims[0],v.dims[2]]);
   }
  });

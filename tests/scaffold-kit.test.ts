@@ -10,7 +10,7 @@ describe('system scaffold scenic inventory',()=>{
    expect(FESTIVAL_BLUEPRINTS.filter(p=>p.id===id)).toHaveLength(1);
    expect(requireComponent(id).cosmetic).toBe(true);
    expect(FESTIVAL_MODEL_URLS[id]).toContain(id+'.glb');
-   expect(FESTIVAL_THUMBNAILS[id]).toContain(id+'.png');
+   expect(FESTIVAL_THUMBNAILS[id]).toContain(id+'.webp');
    expect(CREATIVE_BY_ID[id].group).toBe('scaffold');
   }
  });

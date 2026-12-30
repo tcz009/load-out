@@ -9,8 +9,8 @@ describe('Equipment & Truss Handover — art, catalogue-only show pieces and app
   it('links every one of the 81 supplied thumbnail IDs and all 15 new show-kit parts to exact art files', () => {
     expect(Object.keys(HANDOVER_EQUIPMENT_THUMBNAILS)).toHaveLength(81);
     for (const [id, url] of Object.entries(HANDOVER_EQUIPMENT_THUMBNAILS)) {
-      expect(url, id).toContain(`images/${id}.png`);
-      expect(existsSync(new URL(`../public/assets/blueprint-kit/images/${id}.png`, import.meta.url)), id).toBe(true);
+      expect(url, id).toContain(`images/${id}.webp`);
+      expect(existsSync(new URL(`../public/assets/blueprint-kit/images/${id}.webp`, import.meta.url)), id).toBe(true);
       expect(KIT_COMPONENT_THUMBNAILS[id], id).toBe(url);
       if (getComponent(id)) expect(KIT_COMPONENT_MODELS[id] ?? 'expected component model', id).toBeTruthy();
     }
@@ -26,7 +26,7 @@ describe('Equipment & Truss Handover — art, catalogue-only show pieces and app
     }
     for (const id of ['box-0.5','box-1','box-1.5','box-2','box-2.5','box-3','box-4','tri-0.5','tri-1','tri-1.5','tri-2','tri-2.5','tri-3','tri-4','ladder-0.5','ladder-1','ladder-1.5','ladder-2','ladder-2.5','ladder-3','ladder-4','box-tee','box-cross','box-curve-90','tri-corner-2way','tri-corner-3way','tri-tee','tri-cross','tri-curve-90','ladder-corner-2way','ladder-corner-3way','ladder-tee','ladder-cross','ladder-curve-90']) {
       expect(requireComponent(id).ports.length).toBeGreaterThan(0);
-      expect(KIT_COMPONENT_THUMBNAILS[id], id).toContain(`images/${id}.png`);
+      expect(KIT_COMPONENT_THUMBNAILS[id], id).toContain(`images/${id}.webp`);
     }
     expect(requireComponent('light-par').cosmetic).toBeUndefined();
     expect(requireComponent('light-par').ports.length).toBeGreaterThan(0);

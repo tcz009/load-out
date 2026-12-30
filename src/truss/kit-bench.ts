@@ -1,3 +1,4 @@
+import {smallPicture} from '../assets/small-picture';
 import {MOJO_SPECIAL_KIT} from '../festival/mojo-special-kit';
 import {TOURING_TRANSPORT_KIT} from '../touring/touring-transport-kit';
 import {PROLIGHT_KIT,type ProlightKitId} from './prolight-kit';
@@ -23,7 +24,7 @@ import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL
 
 export function blueprintKitAsset(relativePath: string): string {
   const revision = REVISED_KIT_MODELS[relativePath];
-  return `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}${revision ? `?v=${revision}` : ''}`;
+  return smallPicture(`${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}${revision ? `?v=${revision}` : ''}`);
 }
 
 /** Models and pictures redrawn since a public release, keyed to the start of their SHA-256.
@@ -53,7 +54,7 @@ export const REVISED_KIT_MODELS: Readonly<Record<string, string>> = {
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(LOGISTICS_KIT.map(p=>[p.id,blueprintKitAsset('images/'+p.id+'.png')])),
   ...Object.fromEntries(PIT_VARIANT_KIT.map(p=>[p.id,blueprintKitAsset('images/'+p.id+'.png')])),
-  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,PUBLIC_BASE_URL+'assets/prolight-kit/images/'+p.id+'.png'])),
+  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,smallPicture(PUBLIC_BASE_URL+'assets/prolight-kit/images/'+p.id+'.png')])),
   'room-banquet-table':blueprintKitAsset('images/room-banquet-table.svg'),
   'room-trestle-table':blueprintKitAsset('images/room-trestle-table.svg'),
   'room-poseur-table':blueprintKitAsset('images/room-poseur-table.svg'),
