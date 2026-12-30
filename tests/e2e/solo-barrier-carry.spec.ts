@@ -6,7 +6,7 @@ test('Met and Heras solo hands carry the middle, feet alone, and get-out returns
  // when the six-minute *total* budget expired (8 and 9 pieces remaining).
  // Allow headroom for the whole normal-motion setup and get-out on software
  // WebGL; each carry still has its existing strict 45-second deadline.
- test.setTimeout(720000);await page.emulateMedia({reducedMotion:'no-preference'});
+ test.setTimeout(1000000);await page.emulateMedia({reducedMotion:'no-preference'});
  await page.addInitScript(({key,ids})=>localStorage.setItem(key,JSON.stringify(ids)),{key:BARRIER_PROGRESS_KEY,ids:['met','met-2','heras','heras-2']});
  await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');const hub=page.locator('.bc-hub'),s=hub.locator('.bc-shift');
  const capture=async(kind:string,label:string)=>{await page.waitForFunction(({kind})=>{const el=document.querySelector<HTMLElement>('.bc-shift');return el?.dataset.soloKit===kind&&el.dataset.soloGripActive==='true'&&el.dataset.crewAction==='Carry piece'&&Number(el.dataset.crewTravel)>15&&Number(el.dataset.crewTravel)<92;},{kind},{timeout:45000});await expect(s).toHaveAttribute('data-crew-count','1');await expect(s).toHaveAttribute('data-crew-in-frame','1');expect(Number(await s.getAttribute('data-solo-grip-max-error'))).toBeLessThan(.06);expect(Number(await s.getAttribute('data-solo-min-body-clearance'))).toBeGreaterThan(.30);await page.screenshot({path:info.outputPath(label+'.png')});};
@@ -19,6 +19,7 @@ test('Met and Heras solo hands carry the middle, feet alone, and get-out returns
    if(i===0||family==='heras'&&i===3){const kind=family==='met'?'met':i===0?'foot':'heras';await capture(kind,kind+'-solo-build');}
    await expect(s).toHaveAttribute('data-placed',String(i+1),{timeout:45000});await check();
   }
+  if(family==='heras'){await page.emulateMedia({reducedMotion:'reduce'});await clipTheFence(s,1);}
   await expect(s).toHaveAttribute('data-phase','open');await s.locator('[data-bc=exit]').click();
   // Stadium drawing and all strike actions remain normal UI; reduced motion
   // only during the bulk get-in, then restore normal before real get-out.

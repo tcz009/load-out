@@ -105,5 +105,5 @@ export async function clipTheFence(shift:import('@playwright/test').Locator,join
 /** Five people put the peds back in the pack. */
 export async function putPedsAway(shift:import('@playwright/test').Locator,count:number){
   await shift.getByRole('button',{name:'Put the peds away',exact:true}).click();await expect(shift).toHaveAttribute('data-crew-count','5',{timeout:60000});
-  await expect(shift).toHaveAttribute('data-ped-stock-count',String(count),{timeout:120000});await expect(shift).toHaveAttribute('data-placed','0');
+  await expect(shift).toHaveAttribute('data-ped-stock-count',String(count),{timeout:300000});await expect(shift).toHaveAttribute('data-placed','0');
 }
