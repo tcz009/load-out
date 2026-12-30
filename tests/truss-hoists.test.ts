@@ -3,7 +3,7 @@ import {HOIST,HoistRig,settle} from '../src/hoists/hoist-motion';
 import {TrussAssist} from '../src/hoists/truss-assist';
 import {BLOW,PinHand,STARTED,SlideHand} from '../src/hoists/truss-hands';
 import {FLOAT,HEAD,STILL,TrussJob,type JobEvent,type JobInput} from '../src/hoists/truss-job';
-import {BEAMS,BLOCK_SIZE,HALL,HOOK,REST,SHIFTS,WORK,beginShift,emptyTally,freshSave,jointAt,kitList,lampAt,overhead,readSave,runEnd,runLength,score,solidsOf,stepsOf,toDo,trolleyStart,underRun,unlocked,type TrussSave} from '../src/hoists/truss-plan';
+import {BEAMS,BLOCK_SIZE,HALL,HOOK,REST,SHIFTS,WORK,beginShift,emptyTally,freshSave,jointAt,kitList,lampAt,overhead,readSave,runEnd,runLength,TIMBER,dollyAt,score,solidsOf,stepsOf,timbers,toDo,trolleyStart,underRun,unlocked,type TrussSave} from '../src/hoists/truss-plan';
 import {PUSH,PushMotion,docked,setDown} from '../src/hoists/truss-push';
 import {aimAt,landing} from '../src/plant/lamp-focus';
 import {overlaps} from '../src/plant/forklift-motion';
@@ -15,8 +15,8 @@ describe('the three drawings',()=>{
  it('hangs every hoist under a beam, clear of the joints and the lights',()=>{for(const s of SHIFTS)for(const x of s.hoists){expect(BEAMS.xs).toContain(x);for(let j=0;j<s.lengths.length-1;j++)expect(Math.abs(x-jointAt(s,j)),s.id+' '+x).toBeGreaterThan(.3);for(const l of s.lamps)expect(Math.abs(x-l.x)).toBeGreaterThan(.4);expect(x-s.x0).toBeGreaterThan(.4);expect(runEnd(s)-x).toBeGreaterThan(.4);}});
  it('keeps the order: laid, pinned, hoists on, floated, lights on while it is low, then flown',()=>{expect(stepsOf(SHIFTS[0]).map(s=>s.do)).toEqual(['lay','lay','pin','pin','pin','pin','hook','hook','float','fly']);for(const s of SHIFTS){const k=stepsOf(s).map(q=>q.do),n=(a:string)=>k.indexOf(a as never);expect(n('float')).toBeGreaterThan(k.lastIndexOf('hook'));expect(k.lastIndexOf('fly')).toBe(k.length-1);if(s.lamps.length){expect(n('lamp')).toBeGreaterThan(n('float'));expect(k.lastIndexOf('lamp')).toBeLessThan(n('fly'));}}});
  it('says what is to be done in plain words, in the order it is done',()=>{expect(toDo(SHIFTS[0])).toHaveLength(4);for(const s of SHIFTS){const t=toDo(s);expect(t[0]).toContain(String(s.lay.length));expect(t.some(q=>q.includes('lights'))).toBe(s.lamps.length>0);expect(t.at(-1)).toContain('roof');expect(s.brief+t.join(' ')).not.toMatch(/float|\bfly\b/i);}});
- it('stands nothing on the floor inside anything else, or in a walkway',()=>{for(const s of SHIFTS){const f=solidsOf(s,s.lengths.map((_,i)=>i)).filter(q=>!q.id.startsWith('wall'));for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(!(f[i].id.startsWith('length')&&f[j].id.startsWith('length')))expect(overlaps({...f[i],yaw:0},{...f[j],yaw:0}),s.id+' '+f[i].id+' '+f[j].id).toBe(false);
-  for(const w of s.walks)for(const q of f)if(!q.id.startsWith('length'))for(let u=0;u<=1;u+=.02)expect(Math.abs(w.path.from.x-q.x)<q.hx+.28&&Math.abs(w.path.from.z+(w.path.to.z-w.path.from.z)*u-q.z)<q.hz+.28,s.id+' '+q.id).toBe(false);
+ it('stands nothing on the floor inside anything else, or in a walkway',()=>{/* the run, on its own timbers */const low=(id:string)=>id.startsWith('length')||id.startsWith('timber');for(const s of SHIFTS){const f=solidsOf(s,s.lengths.map((_,i)=>i)).filter(q=>!q.id.startsWith('wall'));for(let i=0;i<f.length;i++)for(let j=i+1;j<f.length;j++)if(!(low(f[i].id)&&low(f[j].id)))expect(overlaps({...f[i],yaw:f[i].yaw??0},{...f[j],yaw:f[j].yaw??0}),s.id+' '+f[i].id+' '+f[j].id).toBe(false);
+  for(const w of s.walks)for(const q of f)if(!low(q.id))for(let u=0;u<=1;u+=.02)expect(Math.abs(w.path.from.x-q.x)<q.hx+.28&&Math.abs(w.path.from.z+(w.path.to.z-w.path.from.z)*u-q.z)<q.hz+.28,s.id+' '+q.id).toBe(false);
   for(const b of s.blocks){const z=BLOCK_SIZE[b.kind];expect(b.x-z.hx>HALL.x0&&b.x+z.hx<HALL.x1&&b.z-z.hz>HALL.z0&&b.z+z.hz<HALL.z1,s.id+' '+b.kind+' '+b.x).toBe(true);}for(const i of s.lay)expect(new PushMotion(s.lengths[i],trolleyStart(s,i)).clear(solidsOf(s,[]),.05),s.id+' trolley '+i).toBe(true);}});
  it('points every light at its cross while low, and further out once it is up',()=>{for(const s of SHIFTS)s.lamps.forEach((l,i)=>{const a=aimAt(lampAt(s,i));expect(a.tilt).toBeGreaterThan(.45);const high=landing(lampAt(s,i,l.x,s.trim),a);expect(high.z).toBeLessThan(-4);expect(high.z).toBeGreaterThan(HALL.z0+.6);});});
 });
@@ -70,12 +70,37 @@ describe('crew does it',()=>{
  },60000);
  // Places the browser player really got stuck in on a slow machine: nose against the hoists or the run. The trolley has to come back out.
  for(const [id,x,z,heading] of [[1,1.355,.336,-2.454],[1,1.461,-.025,-2.564],[2,1.993,-.405,-1.545],[2,5.152,-1.511,-2.123],[3,6.903,1.206,-2.154],[3,12.209,-.294,-2.307]] as const)it('gets the trolley out again when it is taken over jammed, shift '+id+' at '+x,()=>{
-  const j=new TrussJob(at(id)),a=new TrussAssist();Object.assign(j.push!.pose,{x,z,heading});let t=0;for(;t<90&&!j.save.step;t+=1/40)j.update(1/40,a.next(1/40,j));expect(j.save.step,JSON.stringify(j.push?.pose)).toBe(1);expect(j.save.tally.bumps).toBeLessThan(4);
+  const j=new TrussJob(at(id)),a=new TrussAssist();Object.assign(j.push!.pose,{x,z,heading});
+  // Found before the timbers were solid: the nearest place to it that is not inside something.
+  /* somewhere it could have been pushed to: a hand's width round it, not dropped in between two timbers */const free=()=>j.push!.clear(j.solids.map(o=>({...o,hx:o.hx+.1,hz:o.hz+.1})));for(let d=0;d<1.2&&!free();d+=.04)for(let a=0;a<16&&!free();a++)Object.assign(j.push!.pose,{x:x+d*Math.cos(a*Math.PI/8),z:z+d*Math.sin(a*Math.PI/8)});expect(j.push!.clear(j.solids)).toBe(true);let t=0;for(;t<90&&!j.save.step;t+=1/40)j.update(1/40,a.next(1/40,j));expect(j.save.step,JSON.stringify(j.push?.pose)).toBe(1);expect(j.save.tally.bumps).toBeLessThan(4);
  });
+ // Barged about at random for half a minute, then handed over wherever that ends. Same numbers every time.
+ for(const s of SHIFTS)it('takes over from careless pushing, shift '+s.id,()=>{
+  const lost:string[]=[];for(let seed=1;seed<=8;seed++){
+   let n=seed*7919;const rnd=()=>(n=(n*16807)%2147483647)/2147483647,j=new TrussJob(at(s.id)),a=new TrussAssist();
+   for(let k=0;k<30&&!j.save.step;k++){const throttle=rnd()<.65?.4+.6*rnd():-.4-.6*rnd(),steer=rnd()*2-1;for(let i=0;i<40&&!j.save.step;i++)j.update(1/40,input({throttle,steer}));}
+   const from=JSON.stringify(j.push?.pose);let t=0;for(;t<120&&!j.save.step;t+=1/40)j.update(1/40,a.next(1/40,j));if(!j.save.step)lost.push(seed+' from '+from+' to '+JSON.stringify(j.push?.pose));}
+  expect(lost).toEqual([]);},60000);
  // The hand gives its whole stroke to the first small step of each picture; a slow phone draws few of them.
  for(const fps of [60,30,12,3.5])it('runs out as much cable as the stroke is long, never faster than it can go, at '+fps+' pictures a second',()=>{
   const j=new TrussJob(at(3,stepOf(3,'cable'))),from=j.cable!.at,stroke=5,frames=Math.max(1,Math.round(.4*fps));let quickest=0;
   for(let f=0;f<Math.ceil(2.4*fps);f++){let left=1/fps,first=true;while(left>1e-6){const dt=Math.min(1/40,left),was=j.cable!.at;j.update(dt,input({drag:{x:first&&f<frames?stroke/frames:0,y:0}}));quickest=Math.max(quickest,(j.cable!.at-was)/dt);left-=dt;first=false;}}
   expect(j.cable!.at-from).toBeCloseTo(stroke,1);/* the hand is a soft spring: a hair over while it catches up */expect(quickest).toBeLessThan(4.1);
  });
+});
+
+describe('nothing rolls through the timbers',()=>{
+ // The trolley's own frame, and the length on it only while it is lower than a timber is high.
+ const wheels=(j:TrussJob,length:number)=>{const len=j.plan.lengths[length],a=j.push!.pose,out=Math.max(0,Math.min(1,(j.setting-.3)/.45));return dollyAt(len).map(o=>({x:a.x+Math.sin(a.heading)*o,z:a.z+Math.cos(a.heading)*o+out*out*2.4,hx:.25,hz:.31,yaw:a.heading}));};
+ for(const s of SHIFTS)it('wheeled in, set down and pulled clear, shift '+s.id,()=>{
+  const j=new TrussJob(at(s.id)),a=new TrussAssist(),bad:string[]=[];let laid=0;
+  for(let i=0;i<40*200&&j.step?.do==='lay';i++){j.update(1/40,a.next(1/40,j));const now=j.step;if(now?.do!=='lay')break;laid=now.length;
+   for(const t of timbers(s,j.laid,now.length,j.setting))for(const w of wheels(j,now.length))if(overlaps(w,{x:t.x,z:t.z,hx:TIMBER.long,hz:TIMBER.thick,yaw:t.yaw}))bad.push([now.length,t.length,j.setting.toFixed(2),t.x.toFixed(2),t.z.toFixed(2)].join(' '));}
+  expect(laid).toBeGreaterThan(0);expect([...new Set(bad)]).toEqual([]);});
+ for(const s of SHIFTS)it('the waiting ones and the laid ones stop it, and stand clear of the hoists and the walkways, shift '+s.id,()=>{
+  const laid=new TrussJob(at(s.id)).laid,solid=solidsOf(s,laid),wood=solid.filter(o=>o.id.startsWith('timber'));expect(wood).toHaveLength(s.lengths.length*2);
+  for(const t of wood){for(const o of solid)if(o.id.startsWith('motor')||o.id==='control'||o.id.startsWith('case'))expect(overlaps({...t,yaw:t.yaw??0},{...o,yaw:o.yaw??0}),t.id+' '+o.id).toBe(false);for(const w of s.walks)expect(Math.abs(w.path.from.x-t.x)>.45||w.during==='fly',t.id+' on a walkway at '+w.path.from.x).toBe(true);}
+  for(let i=0;i<wood.length;i++)for(let k=i+1;k<wood.length;k++)expect(overlaps({...wood[i],yaw:wood[i].yaw??0},{...wood[k],yaw:wood[k].yaw??0}),wood[i].id+' on '+wood[k].id+' '+wood[k].x).toBe(false);
+  const w=wood.find(o=>!laid.includes(Number(o.id.slice(7))))!,m=new PushMotion(1,{x:w.x,z:w.z+1.6,heading:Math.PI});for(let i=0;i<120;i++)m.step(1/40,{throttle:.6,steer:0},[w]);expect(m.events.map(e=>e.id)).toContain(w.id);expect(m.clear([w])).toBe(true);});
+ it('a length comes down on its timbers, not before they are there',()=>{for(let u=0;u<=1;u+=.01)for(const s of SHIFTS){const i=s.lay[0],there=timbers(s,[],i,u).filter(t=>t.length===i).every(t=>t.z>-.01);if(setDown(u)<REST+.12)expect(there,'at '+u).toBe(true);}});
 });

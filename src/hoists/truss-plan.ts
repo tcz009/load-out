@@ -84,12 +84,31 @@ export const MOTOR_WAIT={z:-1.15} as const;
 /** Where a length starts, on its trolley, nose towards the run. */
 export function trolleyStart(s:ShiftPlan,length:number){return {x:Math.min(HALL.x1-3.4,lengthAt(s,length)+9.2),z:4.3,heading:-Math.PI/2};}
 export const CONTROL={z:4.1} as const;
+/** The timber each length is set down on: half its long side, and half its thickness. */
+export const TIMBER={long:.26,thick:.05} as const;
+export type Timber={length:number;x:number;y:number;z:number;yaw:number};
+/** How far apart the two timbers of a length lie, and the trolley's two halves, which stand between them. */
+export const timberAt=(len:number)=>len===3?1.15:.42;
+export const DOLLY={hx:.25,hz:.31} as const;
+export const dollyAt=(len:number)=>len===3?[.6,-.6]:[0];
+/** GUESS: the timbers for a length still to come wait back in the line of the hoists, beside them and never in a slot
+ * a trolley could wedge in. They go under as the length is set down, across the first half of `setting`, before it
+ * comes down on them. What is drawn and what the trolley can hit both come from here. */
+export function timbers(s:ShiftPlan,laid:readonly number[],now=-1,setting=0):Timber[]{
+ const t=Math.max(0,Math.min(1,(setting-.02)/.46)),ease=(n:number)=>{const k=Math.max(0,Math.min(1,n));return k*k*(3-2*k);},out:Timber[]=[],room=BLOCK_SIZE.motor.hx+TIMBER.long+.06;
+ s.lengths.forEach((l,i)=>{const mid=lengthAt(s,i),done=laid.includes(i),far=done?1:i===now?ease(t):0,turn=done?1:i===now?ease((far-.5)/.5):0;
+  // Always outside the wheels, so that neither crosses the other's way. A short length's two lie a little further back.
+  for(const o of [-1,1]){let from=mid+o*(l===3?1.2:.6);const by=s.hoists.find(h=>Math.abs(from-h)<room);if(by!==undefined)from=by+(from-by||o)/Math.abs(from-by||o)*room;
+   const to=mid+o*timberAt(l);out.push({length:i,x:from+(to-from)*turn,y:REST/2+.03*Math.sin(Math.PI*far),z:(MOTOR_WAIT.z-(l===3?0:.2))*(1-far),yaw:Math.PI/2*turn});}});
+ return out;
+}
 /** The hoist control stands on a case in front of the run, near its middle but never on a walkway. */
 export function controlAt(s:ShiftPlan){let x=runMiddle(s);for(const w of s.walks)if(w.during==='fly'&&Math.abs(w.path.from.x-x)<1.8)x=w.path.from.x-2.2;return {x,z:CONTROL.z};}
 export function solidsOf(s:ShiftPlan,laid:readonly number[]):Solid[]{
  const {x0,x1,z0,z1}=HALL,cx=(x0+x1)/2,cz=(z0+z1)/2,wall=(id:string,x:number,z:number,hx:number,hz:number):Solid=>({id,x,z,hx,hz});
  const out:Solid[]=[wall('wall-w',x0-.4,cz,.5,24),wall('wall-e',x1+.4,cz,.5,24),wall('wall-n',cx,z0-.4,24,.5),wall('wall-s',cx,z1+.4,24,.5)];
  for(const i of laid)out.push({id:'length-'+i,x:lengthAt(s,i),z:0,hx:s.lengths[i]/2,hz:TRUSS.half,y1:REST+TRUSS.size});
+ for(const t of timbers(s,laid))out.push({id:'timber-'+t.length,x:t.x,z:t.z,hx:TIMBER.long,hz:TIMBER.thick,yaw:t.yaw,y1:REST});
  s.hoists.forEach((x,i)=>out.push({id:'motor-'+i,x,z:MOTOR_WAIT.z,hx:BLOCK_SIZE.motor.hx,hz:BLOCK_SIZE.motor.hz,y1:1.1}));
  out.push({id:'control',...controlAt(s),hx:.5,hz:.36,y1:1.1});
  s.blocks.forEach((b,i)=>{const q=BLOCK_SIZE[b.kind];out.push({id:'case-'+i,x:b.x,z:b.z,hx:q.hx,hz:q.hz,yaw:b.yaw??0,y1:q.h});});return out;
