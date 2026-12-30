@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 496 total — 454 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 498 total — 456 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 63 | 60 | 0 | 0 | 3 | P0:1 P1:60 P2:2 P3:0 |
+| Backgrounds (`background`) | 65 | 62 | 0 | 0 | 3 | P0:1 P1:62 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **496** | **454** | **1** | **1** | **40** | P0:6 P1:146 P2:332 P3:12 |
+| **Total** | **498** | **456** | **1** | **1** | **40** | P0:6 P1:148 P2:332 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -619,6 +619,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `ui.job.lighting-rig` | After Hours: Lighting Rig job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/lighting-rig.webp` |
 | `ui.job.roof-lamps` | Roof Lamps: Cherry Picker job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/roof-lamps.webp` |
 | `ui.job.scenic-shift` | Scenic Shift: The Get-In job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/scenic-shift.webp` |
+| `ui.job.followspot` | Followspot Operator job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/followspot.webp` |
+| `ui.job.show-control` | Show Control job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/show-control.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -767,12 +769,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.cable-crew` — Cable Crew job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/cable-crew.webp` (registry path `assets/ui/jobs/cable-crew.webp`; served from the public root, 19.0 KB)
+- **Location / filename:** `public/assets/ui/jobs/cable-crew.webp` (registry path `assets/ui/jobs/cable-crew.webp`; served from the public root, 22.2 KB)
 - **Purpose:** Cable Crew on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 19.0 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 22.2 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1089,12 +1091,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.main-stage-build` — Main Stage Full Barrier Build job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/main-stage-build.webp` (registry path `assets/ui/jobs/main-stage-build.webp`; served from the public root, 4.0 KB)
-- **Purpose:** The main stage barrier job on its card.
+- **Location / filename:** `public/assets/ui/jobs/main-stage-build.webp` (registry path `assets/ui/jobs/main-stage-build.webp`; served from the public root, 16.3 KB)
+- **Purpose:** Main Stage Full Barrier Build on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 4.0 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 16.3 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1327,12 +1329,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.stadium-exterior` — Station to Stadium job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/stadium-exterior.webp` (registry path `assets/ui/jobs/stadium-exterior.webp`; served from the public root, 7.9 KB)
+- **Location / filename:** `public/assets/ui/jobs/stadium-exterior.webp` (registry path `assets/ui/jobs/stadium-exterior.webp`; served from the public root, 7.4 KB)
 - **Purpose:** Station to Stadium on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 7.9 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 7.4 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1425,12 +1427,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.barrier-shift` — Barrier Crew job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/barrier-shift.webp` (registry path `assets/ui/jobs/barrier-shift.webp`; served from the public root, 15.5 KB)
+- **Location / filename:** `public/assets/ui/jobs/barrier-shift.webp` (registry path `assets/ui/jobs/barrier-shift.webp`; served from the public root, 16.3 KB)
 - **Purpose:** Barrier Crew on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 15.5 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 16.3 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1501,6 +1503,34 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
 - **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 19.4 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
+
+### `ui.job.followspot` — Followspot Operator job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/followspot.webp` (registry path `assets/ui/jobs/followspot.webp`; served from the public root, 7.4 KB)
+- **Purpose:** Followspot Operator on its card, as the job looks when it opens.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 7.4 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
+
+### `ui.job.show-control` — Show Control job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/show-control.webp` (registry path `assets/ui/jobs/show-control.webp`; served from the public root, 5.8 KB)
+- **Purpose:** Show Control on its card, as the job looks when it opens.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 5.8 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.

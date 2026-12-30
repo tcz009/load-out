@@ -45,7 +45,7 @@ const JOBS = {
   'flooring-crew': { box: [0.15, 0.12, 0.65] },
   'chair-clear-up': { box: [0, 0.2, 0.72] },
   'rubbish-round': { box: [0, 0.12, 1] },
-  'stadium-exterior': { box: [0.15, 0, 0.8] },
+  'stadium-exterior': { box: [0.2, 0.02, 0.62] },
   'fizzy-pop-run': { box: [0, 0, 1] },
   'seating-crew': { press: ['text="Conference Call"'] },
   'car-park': { box: [0.42, 0.2, 0.56] },
