@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 99b2ecf92472a21c1c1ffa022234cd7207eed4ee",
+  "baseCommit": "working-tree based on 59db29d5e4dc2eb17d235f2190aea99eb2babb2e",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3513,7 +3513,7 @@
       "src/barrier/pit-team-shift.ts:323",
       "src/festival/field-to-festival.ts:203",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:120",
+      "src/nye/nye-job.ts:124",
       "src/nye/stadium-pyro-job.ts:28",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:97",
@@ -3732,7 +3732,7 @@
     ],
     "kit.roller_shutter": [
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:121",
+      "src/nye/nye-job.ts:125",
       "src/ui/app.ts:1161",
       "src/ui/app.ts:1233",
       "src/ui/audio-mapping.ts:434"
@@ -3780,7 +3780,7 @@
       "src/hoists/truss-shift.ts:69",
       "src/hoists/truss-shift.ts:157",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:110",
+      "src/nye/nye-job.ts:111",
       "src/nye/stadium-pyro-job.ts:101",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/forklift-ticket.ts:128",
@@ -3803,7 +3803,7 @@
       "src/empties/empties-job.ts:29",
       "src/game/audio.ts:114",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:112",
+      "src/nye/nye-job.ts:116",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_1": [
@@ -3916,7 +3916,7 @@
       "src/chairs/chair-clear-up-shift.ts:67",
       "src/chairs/chair-clear-up-shift.ts:144",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:113",
+      "src/nye/nye-job.ts:117",
       "src/site-service/yellow-folding-shift.ts:75",
       "src/site-service/yellow-folding-shift.ts:124",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
@@ -4004,7 +4004,7 @@
       "src/hoists/truss-shift.ts:90",
       "src/led/led-technician.ts:263",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:109",
+      "src/nye/nye-job.ts:110",
       "src/patch-crew/patch-crew.ts:112",
       "src/plant/scissor-ticket.ts:31",
       "src/plant/scissor-ticket.ts:58",

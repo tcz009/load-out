@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar,box,castor,lightHead,settle} from './riverside-art';
-import {BAR,DESK,DOOR,EDGE,FURNITURE,GAP,LEVEL,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt} from './wheelie-plan';
+import {BAR,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt,ringAt} from './wheelie-plan';
 import {POD_COUNT} from './nye-state';
 /** Original artwork for the Big Wheelie platform: the light units, the pods, the
  * rails and everything round them. No brands, no real place. */
@@ -71,11 +71,13 @@ export class Pods{
   for(let i=0;i<POD_COUNT;i++){const p=podAt(i,turn),u=doorX(i,turn),open=isOpen(u)?Math.min(1,Math.min(Math.abs(u-OPEN.from),Math.abs(u-OPEN.to))/.5):0;o.rotation.set(0,0,0);o.scale.setScalar(1);o.position.set(p.x,p.y,p.z);o.updateMatrix();for(const m of this.parts)m.setMatrixAt(i,o.matrix);this.glow.setMatrixAt(i,o.matrix);
    for(const s of [-1,1]){/* The doors fold back flat against the hoop. */o.position.set(p.x+s*(DOOR/4+open*(DOOR/4+.14)),p.y+TALL/2+.03,p.z-.075);o.scale.set(1-.72*open,1,1+4*open);o.updateMatrix();this.doors.setMatrixAt(i*2+(s+1)/2,o.matrix);}
    o.position.set(p.x,p.y,p.z);o.scale.set(1,1,Math.max(.001,open));o.updateMatrix();this.steps.setMatrixAt(i,o.matrix);
-   const n=this.numbers[label(i)-1];n.position.set(p.x,p.y+TALL+.36,p.z-.1);n.visible=Math.abs(p.x)<24;
+   const n=this.numbers[label(i)-1];n.position.set(p.x,p.y+TALL+.36,p.z-.1);n.visible=Math.abs(p.x)<24&&p.y<9;
    const v=lit(i);any=Math.max(any,v);colour(i,this.c);this.glow.setColorAt(i,this.c.multiplyScalar(v));}
   for(const m of [...this.parts,this.doors,this.steps,this.glow])m.instanceMatrix.needsUpdate=true;this.glow.instanceColor!.needsUpdate=true;this.glow.visible=any>.01;(this.glow.material as T.MeshBasicMaterial).opacity=.5;
  }
 }
+/** How far above a pod's floor the rim is that it hangs from. */
+const HANG=3.1;
 /** The rim behind the pods, one length of it to a pod, so it creeps along with them; and the spokes up to the hub. */
 export function bigRim():{group:T.Group;spin(turn:number):void}{
  const group=new T.Group(),z=POD.long+.6,steel=new T.MeshStandardMaterial({color:0xcfd4ea,metalness:.3,roughness:.5,emissive:0x5a2fd0,emissiveIntensity:.55}),part=new T.Group(),half=PITCH/2+.02,o=new T.Object3D();
@@ -84,9 +86,9 @@ export function bigRim():{group:T.Group;spin(turn:number):void}{
  settle(part);const rims=(part.children as T.Mesh[]).map(m=>new T.InstancedMesh(m.geometry,m.material as T.Material,POD_COUNT)),bulbs=new T.InstancedMesh(new T.SphereGeometry(.11,8,6),new T.MeshBasicMaterial({color:0xc9a2ff,toneMapped:false}),POD_COUNT*3);
  const at=new Float32Array(POD_COUNT*12),lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(at,3)),new T.LineBasicMaterial({color:0x9f8fe0,transparent:true,opacity:.45}));for(const m of [...rims,bulbs,lines]){m.frustumCulled=false;group.add(m);}
  return {group,spin(turn){
-  for(let i=0;i<POD_COUNT;i++){const u=doorX(i,turn),p=podAt(i,turn),tilt=Math.sign(u)*Math.max(0,Math.abs(u)-LEVEL)/RIM;o.position.set(p.x,p.y,p.z);o.rotation.set(0,0,tilt);o.updateMatrix();for(const m of rims)m.setMatrixAt(i,o.matrix);const base=o.matrix.clone();
-   for(let k=0;k<3;k++){const q=V((k-1)*PITCH/3,3.1,z-.15).applyMatrix4(base);o.position.copy(q);o.rotation.set(0,0,0);o.updateMatrix();bulbs.setMatrixAt(i*3+k,o.matrix);}
-   for(let k=0;k<2;k++){const q=V((k-.5)*PITCH/2,4.5,z+.55).applyMatrix4(base),n=i*12+k*6;at.set([q.x,q.y,q.z,0,RIM+3,p.z+z+(k?1.5:-.6)],n);}}
+  for(let i=0;i<POD_COUNT;i++){/* From half way to the pod before to half way to the pod after, so each length meets the next all the way round. */const u=doorX(i,turn),a=ringAt(u-PITCH/2),b=ringAt(u+PITCH/2),dx=b.x-a.x,dy=b.y-a.y,tilt=Math.atan2(dy,dx);o.position.set((a.x+b.x)/2+Math.sin(tilt)*HANG,(a.y+b.y)/2+HANG-Math.cos(tilt)*HANG,SILL);o.rotation.set(0,0,tilt);o.scale.set(Math.hypot(dx,dy)/PITCH,1,1);o.updateMatrix();for(const m of rims)m.setMatrixAt(i,o.matrix);const base=o.matrix.clone();
+   for(let k=0;k<3;k++){const q=V((k-1)*PITCH/3,3.1,z-.15).applyMatrix4(base);o.position.copy(q);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();bulbs.setMatrixAt(i*3+k,o.matrix);}
+   for(let k=0;k<2;k++){const q=V((k-.5)*PITCH/2,4.5,z+.55).applyMatrix4(base),n=i*12+k*6;at.set([q.x,q.y,q.z,0,RIM+HANG,SILL+z+(k?1.5:-.6)],n);}}
   for(const m of [...rims,bulbs])m.instanceMatrix.needsUpdate=true;lines.geometry.getAttribute('position').needsUpdate=true;}};
 }
 // ---- the platform --------------------------------------------------------------------
@@ -122,7 +124,7 @@ export function surroundings():T.Group{
  const wall=(seed:number,w:number,h:number,x:number,z:number,ry:number,y=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:city(seed),transparent:true,fog:false}));m.position.set(x,h/2+y,z);m.rotation.y=ry;g.add(m);};
  wall(17,130,30,0,-93,0);wall(41,124,20,-43,-36,PI/2);wall(59,124,20,43,-36,-PI/2);wall(83,190,20,0,88,PI,-2.2);
  const water=new T.Mesh(new T.PlaneGeometry(220,90).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x0c1a33,roughness:.28,metalness:.55}));water.position.set(0,-2.3,50);g.add(water);
- const streak=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}),70),o=new T.Object3D(),c=new T.Color();for(let i=0;i<70;i++){o.position.set(Math.sin(i*12.9)*46,-2.28,16+((i*37)%70));o.scale.set(.3+(i%5)*.25,1,2+(i%4)*1.6);o.updateMatrix();streak.setMatrixAt(i,o.matrix);streak.setColorAt(i,c.setHex([0x7a48ff,0xb06bff,0xffc777,0x4b7cff][i%4]));}g.add(streak);return g;
+ const streak=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}),70),o=new T.Object3D(),c=new T.Color();for(let i=0;i<70;i++){o.position.set(Math.sin(i*12.9)*46,-2.28,40+((i*37)%46));o.scale.set(.2+(i%5)*.14,1,3+(i%4)*2);o.updateMatrix();streak.setMatrixAt(i,o.matrix);streak.setColorAt(i,c.setHex([0x7a48ff,0xb06bff,0xffc777,0x4b7cff][i%4]));}g.add(streak);return g;
 }
 /** Tape on the ground where it goes, and an arrow the way there. */
 export function guides(){

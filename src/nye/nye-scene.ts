@@ -74,13 +74,15 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   if(live&&this.showAt<0)this.showAt=this.time-(state.cue==='restored'?1:0);if(!live)this.showAt=-1;if(live&&fault!==null)this.showAt=Math.max(this.showAt,this.time-2);
   this.level+=((live?1:0)-this.level)*Math.min(1,dt*1.6);this.quality.frame();
   if(this.isWide){this.drawWide(fault);return;}
+  // A light in its pod is on: before midnight that is how you see which ones are done.
+  s.seat.forEach((id,i)=>{const on=id!==null&&!s.holder(id)&&!live;this.lamps[i]=clamp(this.lamps[i]+(on?dt:-dt)*1.5,0,1);});
   const t=this.time;for(const m of this.lens)m.color.setHex(0x8fa2b8).lerp(this.white,this.level);
-  this.pods.set(s.turn,i=>s.number(i),i=>this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4)),(i,c)=>eyeShowColour(t,i/POD_COUNT,c));this.rim.spin(s.turn);this.lightBeams(t,fault);
+  this.pods.set(s.turn,i=>s.number(i),i=>Math.max(this.lamps[i]*.34,this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4))),(i,c)=>{eyeShowColour(t,i/POD_COUNT,c);c.lerp(this.steady,1-this.level);});this.rim.spin(s.turn);this.lightBeams(t,fault);
   s.wagons.forEach((w,i)=>{const {rig,home,ramp}=this.trucks[i],seen=w.here,rolling=w.away>.05&&w.away<45.5;rig.root.visible=ramp.visible=seen;if(!seen)return;rig.root.position.z=home.z-w.away;rig.setDoorOpenness(w.door,true);if(rolling!==this.trucks[i].rolling){this.trucks[i].rolling=rolling;rig.setDriving(rolling);}rig.update(dt);this.setRamp(ramp,i,w.ramp,w.away);});
   this.units.update();const c=this.camera.position;this.tips.forEach((p,i)=>{const k=s.kit[i].position;p.visible=Math.hypot(k.x-c.x,k.z-c.z)<13;});
   this.jim?.update(dt,this.camera);this.view(dt);this.guides();s.passing.shown(()=>{this.cast.update(dt,this.camera,this.renderer.domElement.height);this.renderer.render(this.world,this.camera);});this.stamp('platform');
  }
- private readonly white=new T.Color(0xffffff);
+ private readonly white=new T.Color(0xffffff);/** What a pod looks like with its light on and no show running, and how far up each one is. */private readonly steady=new T.Color(0xffd9a0);private readonly lamps:number[]=Array(POD_COUNT).fill(0);
  /** Any of this pod is in the picture. */
  private inShot(p:number){if(this.isWide)return false;const q=podAt(p,this.shift.turn),b=this.ball;b.center.set(q.x,q.y+1,q.z+POD.long/2);return this.frustum.setFromProjectionMatrix(this.sight.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse)).intersectsSphere(b);}
  private readonly ball=new T.Sphere(new T.Vector3(),3);private readonly sight=new T.Matrix4();private readonly frustum=new T.Frustum();
@@ -133,14 +135,14 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
  }
  /** Close behind the player's shoulders, never inside a truck. */
  private follow(h:Hands,k:number){
-  const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),back=h.kind==='push'?4.3:3.9,eye=V(b.x-f.x*back,tall?2.75:2.45,b.z-f.z*back);
+  const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,eye=V(b.x-f.x*back,tall?2.75:2.45,b.z-f.z*back);
   // Up on a truck or its ramp: between the open doors, not out behind one of them.
   if(b.z<TRUCK.foot+1.2&&eye.z<TRUCK.foot)for(const t of TRUCKS)if(this.shift.wagons[t].here&&Math.abs(b.x-truckX(t))<1.35)eye.x=clamp(eye.x,truckX(t)-.75,truckX(t)+.75);
   if(eye.z<IN&&TRUCKS.some(t=>this.shift.wagons[t].here&&Math.abs(eye.x-truckX(t))<1.5)){eye.y+=(IN-eye.z)*.55;eye.z=IN;}
   // Turned round at the edge: the camera stays on the platform, and looks down over them.
   if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
   // The higher it has to look from, the nearer to the player it looks.
-  const on=Math.max(.3,2.5-Math.max(0,eye.y-(tall?2.75:2.45))*1.6);this.aim(eye,V(b.x+f.x*on,.72,b.z+f.z*on),k,tall?62:52);
+  const on=Math.max(.3,2.5-Math.max(0,eye.y-(tall?2.75:2.45))*1.6);this.aim(eye,V(b.x+f.x*on,pod?1.02:.72,b.z+f.z*on),k,tall?pod?68:62:52);
  }
  /** Tape where it goes, an arrow the way there, and a pointer when it is out of shot. */
  private guides(){

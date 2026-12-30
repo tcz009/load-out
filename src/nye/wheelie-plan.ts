@@ -10,13 +10,17 @@ import {POD_COUNT,TRUCK_COUNT,count,truckIds,truckOf,truckOrder,variantOf,type N
 
 /** GUESS: how fast the wheel creeps, in metres a second along the platform. It never stops
  * (rule 76). One number: everything that moves with a pod reads it from here. */
-export const CREEP=.32;
+export const CREEP=.4;
 /** GUESS, waiting for an answer: one person to a light. Two would still have to be made. */
 export const PUSHERS=1;
 /** How everybody gets about, in metres a second: on foot, and with a light. The second is a GUESS. */
 export const PACE={walk:1.55,push:1.1} as const;
-/** The early crew have this many trucks off before you start: their lights stand in line. 0 starts with all four full. */
-export const EARLY=3,/** Pods filled before the player comes on, and emptied before the strike is theirs. */EARLY_IN=16,EARLY_OUT=16;
+/** Twelve pods are left for this shift, both ways. The early crew have had this many lights off the trucks and this many of
+ * those into pods before you start; and by the strike this many are out, with the first trucks already loaded. */
+export const EARLY_OFF=30,EARLY_IN=20,EARLY_OUT=20,EARLY_HOME=16;
+/** What makes one push different from the next: which of the player's lights has the stiff brake, and with how many
+ * empty pods still to come one hangs back behind a full one. */
+export const STIFF=2,BEHIND=7;
 /** Eight lines of four, close behind the edge. */
 export const LANES=8,GROUPS=POD_COUNT/LANES,ROW=1.4;
 /** The push bar on the back of every light, and how much room one takes up. */
@@ -36,8 +40,9 @@ export const POD={half:1.18,inside:.98,long:4.2,stand:1.95,back:3.75} as const;
 export const STAND_Z=SILL+POD.stand;
 /** Where a light waits for a pod to come along. */
 export const WAIT_Z=EDGE-1.5;
-/** Pod to pod, and how far to each side of the middle they run level. */
-export const PITCH=2.6,LEVEL=9;
+/** Pod to pod, and how far to each side of the middle they run level. GUESS: the owner wants them spaced out a bit; this leaves
+ * a bit more than a pod's width between them. The real thing is further apart still. The size of the wheel follows from it. */
+export const PITCH=5.0,LEVEL=9;
 /** A doorway is open from the first of these to the second, as it creeps from the player's right to their left. */
 export const OPEN={from:7.2,to:-8.2} as const;
 /** The player has the pods first, down to `x`. After that they belong to the crew further along. */
@@ -63,13 +68,13 @@ export const waitSpots=(t:number):Point[]=>[0,1,2].flatMap(n=>[0,1,2,3,4].map(g=
 const far=(t:number,p:Point)=>Math.abs(p[0]-truckX(t))*1.5-p[1];
 // ---- the order of work --------------------------------------------------------
 /** Off the trucks front rows first, on to them back rows first: ids climb both ways. */
-export function order(s:NyeState):number[]{const v=variantOf(s);return s.phase==='unload'||s.phase==='pack'?truckOrder(s).flatMap(t=>truckIds(t,v)):Array.from({length:POD_COUNT},(_,i)=>i);}
+export function order(s:NyeState):number[]{const v=variantOf(s);return s.phase==='unload'||s.phase==='strike'||s.phase==='pack'?truckOrder(s).flatMap(t=>truckIds(t,v)):Array.from({length:POD_COUNT},(_,i)=>i);}
 /** The order they go back on the trucks. */
 export const packOrder=(s:NyeState):number[]=>truckOrder(s).flatMap(t=>truckIds(t,variantOf(s)));
-/** One in four off and on the trucks: straight into it at the start, a breather before the packing. */
-const SHARE={unload:1,pack:3} as const;
+/** A light or two of each truck: straight into it at the start, a breather before the packing. */
+const SHARE={unload:[1,6],pack:[5,7]} as const;
 /** Off and on the trucks. At the wheel nothing is shared out: whoever is at a doorway has it. */
-export const yours=(s:NyeState,id:number)=>s.phase==='unload'||s.phase==='pack'?truckIds(truckOf(id,variantOf(s)),variantOf(s)).indexOf(id)%4===SHARE[s.phase]:false;
+export const yours=(s:NyeState,id:number)=>s.phase==='unload'||s.phase==='pack'?(SHARE[s.phase] as readonly number[]).includes(nth(id,variantOf(s))):false;
 export type Spot={x:number;y:number;z:number;yaw:number};
 /** Where a light rests: `place` is what the saved job says about it. */
 export function restAt(s:NyeState,id:number,place:Place=s.stock[id]):Spot{
@@ -86,18 +91,19 @@ export function tidy(s:NyeState):NyeState{
  const early=(p:Place)=>s.phase==='unload'&&p==='pod',n=count(s,to),stock=[...s.stock],from=stock.find(p=>p!==to&&!early(p))??to;order(s).filter(id=>!early(s.stock[id])).forEach((id,i)=>{stock[id]=i<n?to:from;});return {...s,stock};
 }
 /** A new shift as the player finds it. */
-export function freshStart(s:NyeState):NyeState{const stock=[...s.stock],early=truckOrder(s).slice(0,EARLY).flatMap(t=>truckIds(t,variantOf(s)));for(const id of early)stock[id]='staged';for(const id of [...early].sort((a,b)=>a-b).slice(0,EARLY_IN))stock[id]='pod';return {...s,stock,assisted:s.assisted+early.length+EARLY_IN};}
+export function freshStart(s:NyeState):NyeState{const stock=[...s.stock],early=packOrder(s).slice(0,EARLY_OFF);for(const id of early)stock[id]='staged';for(const id of [...early].sort((a,b)=>a-b).slice(0,EARLY_IN))stock[id]='pod';return {...s,stock,assisted:s.assisted+early.length+EARLY_IN};}
 /** The strike as the player finds it: the crew made a start while the sky was still going. */
-export function lateStart(s:NyeState):NyeState{if(s.phase!=='strike'||s.stock.some(p=>p!=='pod'))return s;return {...s,stock:s.stock.map((p,id)=>id<EARLY_OUT?'returned':p),assisted:s.assisted+EARLY_OUT};}
+export function lateStart(s:NyeState):NyeState{if(s.phase!=='strike'||s.stock.some(p=>p!=='pod'))return s;const out=new Set(packOrder(s).slice(0,EARLY_OUT));return {...s,stock:s.stock.map((p,id)=>out.has(id)?'returned':p),assisted:s.assisted+EARLY_OUT};}
 // ---- the wheel ----------------------------------------------------------------
-export const RIM=60;
+/** Half the wheel's height: 32 pods, this far apart, go once round it and meet at the top. */
+export const RIM=(POD_COUNT*PITCH-2*LEVEL)/(2*Math.PI);
 const around=(s:number)=>((s%POD_COUNT)+POD_COUNT)%POD_COUNT;
 /** Where the doorway of pod `p` is along the platform once the wheel has crept `turn` pods. 0 is the middle. */
 export const doorX=(p:number,turn:number)=>(around(p-turn+POD_COUNT/2)-POD_COUNT/2)*PITCH;
-/** Where pod `p` hangs. Level along the platform, and climbing away with the wheel on either side. */
-export function podAt(p:number,turn:number):{x:number;y:number;z:number}{
- const u=doorX(p,turn),over=Math.max(0,Math.abs(u)-LEVEL),a=over/RIM;return {x:Math.sign(u)*(Math.min(Math.abs(u),LEVEL)+RIM*Math.sin(a)),y:RIM*(1-Math.cos(a)),z:SILL};
-}
+/** The way round: level along the platform, then up either side, and closed at the top. */
+export function ringAt(u:number):{x:number;y:number}{const a=Math.max(0,Math.abs(u)-LEVEL)/RIM;return {x:Math.sign(u)*(Math.min(Math.abs(u),LEVEL)*(1+Math.cos(a))/2+RIM*Math.sin(a)),y:RIM*(1-Math.cos(a))};}
+/** Where pod `p` hangs. */
+export function podAt(p:number,turn:number):{x:number;y:number;z:number}{return {...ringAt(doorX(p,turn)),z:SILL};}
 /** Somebody can get through this doorway now. */
 export const isOpen=(x:number)=>x<OPEN.from&&x>OPEN.to;
 /** The number on a pod. The first to come along is not number one: a wheel has no first pod. */

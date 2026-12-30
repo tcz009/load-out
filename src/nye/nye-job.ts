@@ -18,11 +18,11 @@ import './nye.css';
 /** Big Wheelie's screen. The picture fills it; the words sit on top and the
  * controls underneath: the stick, one round button, and the three crew buttons. */
 const STEPS:Record<NyePhase,[string,string]>={
- unload:['Off the trucks','The early crew filled 16 pods. Bring your light down the ramp.'],
+ unload:['Off the trucks','The early crew did 20 pods. Twelve to go: bring yours down the ramp.'],
  pods:['One light to each pod','The wheel never stops. Meet a pod, roll in, brake on.'],
  ready:['32 pods checked','Walk to the desk and light it up.'],
  show:['Happy New Year!','Look at that.'],
- strike:['Back out of the pods','The crew made a start. Draw yours out while the pod creeps.'],
+ strike:['Back out of the pods','Twelve still up there. Draw yours out while the pod creeps.'],
  pack:['Back on the trucks','Every light goes home on the truck it came on.'],
  dispatch:['Send the trucks','Doors shut. Wave each one off.'],
  complete:['Lovely jubbly!','Every light home. Nothing left behind.'],
@@ -97,6 +97,7 @@ export class NyeJob{
  }
  private far(h:Hands):[string,string,boolean]{
   if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
+  if(h.ready&&h.kind==='push'&&h.hold)return [name,'stiff one: hold it down',true];
   if(h.ready)return [name,h.kind==='push'?'that’s it, brake on':'you’re there',true];if(h.back)return [name,'pull back',false];const f=h.fit;
   return [name,f.off<1.1?f.turn>.6?'square it up':f.on?'hold it there':'nearly there':f.off<9.95?f.off.toFixed(1)+' m':Math.round(f.off)+' m',f.on];
  }
@@ -108,7 +109,10 @@ export class NyeJob{
   else if(e==='down')this.tell('That’ll do.');
   else if(e==='brake')this.sound.hit('kit.butterfly_latch',near);
   else if(e==='grab'){if(mine)this.sound.hit('kit.flight_case_1',.25,{rate:1.3});}
-  else if(e==='landed')this.sound.land('rubber_ramp',.3);
+  else if(e==='landed'){this.sound.land('rubber_ramp',.3);this.render();}
+  else if(e==='stiff')this.tell('Stiff brake, this one. Hold it down.');
+  else if(e==='behind')this.tell('Your pod’s a bit behind. Hold it there.');
+  else if(e==='last')this.tell('Last one! Maya’s calling it in.');
   else if(e==='knock'){this.sound.hit('kit.flight_case_2',.45,{rate:.9});this.tell(h?.kind==='push'?'Mind out! Steady with it.':'Mind your backs!');}
   else if(e==='yellow'){this.sound.hit('kit.rubber_ramp_1',.4);this.tell('Whoa! Keep it behind the yellow line.');}
   else if(e==='wrong'){this.audio.play('invalid');this.tell('Not that one.');}
@@ -145,9 +149,9 @@ export class NyeJob{
   const s=this.state,p=s.phase,v=variantOf(s),fault=faultPod(s),d=this.root.dataset;Object.assign(d,{variant:v,fault:fault===null?'':String(fault+1),spare:s.spare??'',phase:p,manual:String(s.manual),assisted:String(s.assisted),mistakes:String(s.mistakes),sent:String(s.sent.length),packed:String(count(s,'packed')),pods:String(count(s,'pod'))});
   const sel=this.get('variant') as HTMLSelectElement;if(sel.value!==v)sel.value=v;
   setText(this.get('phase'),'BIG WHEELIE · '+(PHASES.indexOf(p)+1)+' OF '+PHASES.length);setText(this.get('title'),fault!==null?'Pod '+podLabel(FAULT_POD)+' is dark':STEPS[p][0]);setText(this.get('brief'),fault!==null?s.cue==='pending'?'See what the desk says.':'Fetch spare C16 and plug it in.':p==='complete'?s.manual+' by you, '+s.assisted+' by the crew.':STEPS[p][1]);
-  const stat=(label:string,n:number)=>'<span><b>'+n+'</b><small>'+label+'</small></span>';setHtml(this.get('counts'),p==='unload'||p==='pods'?stat('in line',count(s,'staged'))+stat('in pods',count(s,'pod')):p==='ready'||p==='show'?stat('in pods',count(s,'pod')):stat('in line',count(s,'returned'))+stat('on trucks',count(s,'packed')));
+  const home=s.stock.filter((q,i)=>q==='returned'&&this.shift.aboardTruck(i)).length,stat=(label:string,n:number)=>'<span><b>'+n+'</b><small>'+label+'</small></span>';setHtml(this.get('counts'),p==='unload'||p==='pods'?stat('in line',count(s,'staged'))+stat('in pods',count(s,'pod')):p==='ready'||p==='show'?stat('in pods',count(s,'pod')):stat('in line',count(s,'returned')-home)+stat('on trucks',count(s,'packed')+home));
   setHtml(this.get('pods'),s.stock.map((q,i)=>'<span title="Light '+podLabel(i)+' · '+q+'" class="nye-cell '+q+(fault===i?' cue-fault':'')+'">'+podLabel(i)+'</span>').join(''));
-  setHtml(this.get('manifest'),Array.from({length:TRUCK_COUNT},(_,i)=>{const ids=truckIds(i,v),on=ids.filter(q=>['truck','packed'].includes(s.stock[q])).length;return '<p><b>Truck '+(i+1)+'</b> · '+(s.sent.includes(i)?'sent':on+' of '+PER_TRUCK+' on board')+' · '+ids.map(podLabel).join(' ')+'</p>';}).join('')+(s.spare?'<p><b>Spare C16</b> · '+s.spare+'</p>':'')+'<p>'+count(s,'packed')+' of '+POD_COUNT+' home</p>');
+  setHtml(this.get('manifest'),Array.from({length:TRUCK_COUNT},(_,i)=>{const ids=truckIds(i,v),on=ids.filter(q=>['truck','packed'].includes(s.stock[q])||s.stock[q]==='returned'&&this.shift.aboardTruck(q)).length;return '<p><b>Truck '+(i+1)+'</b> · '+(s.sent.includes(i)?'sent':on+' of '+PER_TRUCK+' on board')+' · '+ids.map(podLabel).join(' ')+'</p>';}).join('')+(s.spare?'<p><b>Spare C16</b> · '+s.spare+'</p>':'')+'<p>'+count(s,'packed')+' of '+POD_COUNT+' home</p>');
  }
  destroy(){this.keep();this.dead=true;this.ac.abort();this.finaleAudio.destroy();this.sound.dispose();this.scene?.destroy();this.shift.dispose();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

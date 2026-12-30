@@ -16,12 +16,14 @@ KNOWN means the owner said so. SEEN means it is in a private site photo. **GUESS
 
 | | Setting | |
 |---|---|---|
-| Creep | 0.32 m a second (`CREEP`) | **GUESS**. Tried at 0.3, 0.32, 0.35 and 0.4: at this one hardly a pod goes by empty. One number |
-| Pod to pod | 2.6 m, one every 8 seconds | our own narrow pods, end on to the platform |
-| Along the platform | about 15 m with the way in open, about 48 seconds a pod | |
-| Player's part of it | the first 6 m, about 18 seconds | the rest is the crew's catch |
+| Creep | 0.4 m a second (`CREEP`) | **GUESS**. Was 0.32 with the pods close together; a little quicker now they are apart, so nobody stands about. One number |
+| Pod to pod | 5 m (`PITCH`), one every 12 to 13 seconds | KNOWN: the owner wants them spaced out a bit. How far is a **GUESS**: a bit more than a pod's width between them, as far as still keeps two in view upright. A real big wheel has them much further apart. The size of the wheel follows from it |
+| Along the platform | about 15 m with the way in open, about 38 seconds a pod | |
+| Player's part of it | the first 6 m, about 15 seconds | the rest is the crew's catch |
 | Doorway | 1.5 m wide, light 0.92 m wide | about 0.3 m to spare each side |
 | Walking | 1.55 m a second, 1.1 with a light | 1.1 is a **GUESS** |
+
+**No two quite the same.** The player's second light has a stiff brake: hold it down. Once a night a full pod comes in between and the player's is a bit behind. Maya calls the last one in.
 
 **Missing it.** The light stops at the yellow edge. It cannot go into the gap, and a doorway that is moving off closes to it gently. The guide holds a hand up, the crew further along put theirs in that pod, and the player has the next one. No crash, no lost points, no telling off. Any light goes in any pod, so a miss never leaves a hole.
 
@@ -41,11 +43,14 @@ All finished 3D people, one of each, nobody made in code:
 The same in reverse. The pod comes along with its light in it, the player walks in, takes the bar and draws it out backwards, back to the queue and on to the trucks. Two people start loading the trucks while the last pods are still coming round, two trucks at a time. A pod missed by the player is emptied by the crew further along.
 
 ## The rest of the shift
-Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The early crew have been at it before the player starts: three trucks are off, 16 pods are filled and 8 lights stand in line, and the opening picture shows all of that. They also empty the first 16 pods before the strike is the player's. By hand it takes about 10 to 11 minutes at normal speed, the third shift about 12. The wheel is never sped up; the two numbers are `EARLY_IN` and `EARLY_OUT`. **GUESS:** all 32 pods are done in one turn of the wheel.
+Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The early crew have been at it before the player starts: 20 pods are filled and lit, 10 lights stand in line and two are still on the last truck. Twelve pods are left, and the player has about six of them. For the strike the same twelve are still up, and the first two trucks are already loaded. A simulated player with a steady hand takes about 8.5 minutes, 10 on the third shift; a first go will be longer. The numbers are `EARLY_OFF`, `EARLY_IN`, `EARLY_OUT` and `EARLY_HOME`. **GUESS:** all 32 pods are done in one turn of the wheel.
 The road out is open: no truck goes through a wall. Old saves still open.
 
 ## The ending
 **Idea, not the owner's, built:** the last pod comes round and Jim is in it with a tea, having ridden the whole way round. He steps off through the open end, over the doorstep, while the pod moves, with a line he has already recorded. It can be skipped. Jim is nowhere on the platform before that.
+
+## Checked against public accounts, 30 December
+One light on its wheeled base to a pod, all of them, wheeled in and out again the same way while the wheel turns, after the public has gone. No data cable. Not said anywhere: people to a light, what holds it still, trucks. **GUESS:** the lights come straight on to the platform on the level; a real one is likely to be raised, and how they get up to it is not known.
 
 ## Questions for the owner
 1. How many people roll one in?
