@@ -21,7 +21,7 @@ export type Wagon={away:number;ramp:number;door:number;here:boolean;busy:boolean
 /** Watches a script, and drops it the moment something changes. True if it was dropped. */
 function* unless(s:Script,stop:()=>boolean):Generator<void,boolean,number>{let r=s.next(0);while(!r.done){const dt=yield;if(stop())return true;r=s.next(dt);}return false;}
 /** Who is who, all night: the player, three on the lights, one inside the pods, one at the doorway, one watching the edge, security. */
-/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,TURN=5.5,/** How high the bottom of a spare case is carried. */HELD=.82,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
+/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,TURN=5.5,/** How high the bottom of a spare case is carried. */HELD=.82,SHOVE=3,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
 export class WheelieShift{
  readonly verbs:CrewVerbs;readonly crew:Actor[];readonly all:Actor[];readonly moves:RiversideMoves;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
  readonly kit:T.Object3D[]=[];readonly spares:T.Object3D[]=[];readonly loaded=new Set<Actor>();readonly wagons:Wagon[];
@@ -67,7 +67,12 @@ export class WheelieShift{
   this.kit.forEach((k,id)=>{k.visible=this.wagons[truckOf(id,variantOf(s))].here||!['truck','packed'].includes(s.stock[id]);});
   this.headStart();
   this.casesBack=s.spare==='returned'?1:0;this.spares.forEach((c,i)=>{const [x,z]=spareSpot(i);c.position.set(x,0,z);c.rotation.set(0,-PI/2,0);c.visible=variantOf(s)==='midnight-recovery';});if(s.spare==='returned')this.spares.forEach((c,i)=>{this.caseOn(c,i);c.visible=c.visible&&this.wagons[truckOf(FAULT_POD,variantOf(s))].here;});
-  this.crew.forEach((a,i)=>{const p=this.station(i);a.root.visible=true;this.verbs.place(a,p.x,p.z,p.yaw);this.scripts.set(a,i?this.hand1(a,i):this.mine());});
+  this.crew.forEach((a,i)=>{const p=this.station(i);a.root.visible=true;this.verbs.place(a,p.x,p.z,p.yaw);this.scripts.set(a,i?this.hand1(a,i):this.mine());});this.halfUp();
+ }
+ /** With one of the first lights off the truck yours, you start on your way up for it. */
+ private halfUp(){
+  const s=this.state,v=variantOf(s),id=s.phase==='unload'?order(s).filter(i=>s.stock[i]==='truck').slice(0,2).find(i=>yours(s,i)):undefined;if(id===undefined||this.auto)return;
+  const x=truckSpot(truckOf(id,v),bed(id,v))[0];this.verbs.place(this.me,x,-13,PI);this.me.root.position.y=groundAt(x,-13);
  }
  /** The first trucks home were loaded while the sky was still going. The saved job counts those lights as out of their pods; they are counted home with the rest. */
  private headStart(){
@@ -240,7 +245,7 @@ export class WheelieShift{
   // Not before the one that goes in front of it is on its way: nobody can pull round it.
   const ahead=truckIds(t,variantOf(s))[j-2],clear=()=>!this.rampOf.has(col)&&(ahead===undefined||this.kit[ahead].position.z>foot)&&(this.row(id)===0||this.slotFree(id)||this.held.has(this.ahead(id))&&this.kit[this.ahead(id)].position.z>AISLE+.3);
   if(!clear()){const spot=waitSpots(t).find(p=>![...this.waits].some(([o,q])=>o!==a&&near(p,q)<.5))!;this.waits.set(a,spot);yield* this.nav(a,spot,0);yield* this.until(a,clear);this.waits.delete(a);}
-  this.rampOf.set(col,a);yield* this.nav(a,[x,foot+.35]);yield* this.step1(a,[[x,z+GRIP]],PI);yield* this.hold(a,id);const mouth='m'+t;yield* this.until(a,()=>!this.rampOf.has(mouth)&&!this.crossing(id,x),()=>this.moves.still(a,k,BAR));this.rampOf.set(mouth,a);
+  this.rampOf.set(col,a);const on=a.root.position;if(on.z>foot||Math.abs(on.x-x)>.2)yield* this.nav(a,[x,foot+.35]);yield* this.step1(a,[[x,z+GRIP]],PI);yield* this.hold(a,id);const mouth='m'+t;yield* this.until(a,()=>!this.rampOf.has(mouth)&&!this.crossing(id,x),()=>this.moves.still(a,k,BAR));this.rampOf.set(mouth,a);
   yield* this.roll(a,id,[[x,foot+.95]],PACE.push,true);const way:Point[]=[[sx,AISLE],[sx,sz]],b=this.kit[id].position;
   // Nobody gets swung into: whoever is squeezing by goes first.
   let held=0;while(held<3&&(this.all.some(o=>o!==a&&!this.loaded.has(o)&&near([o.root.position.x,o.root.position.z],[b.x,b.z])<1.25)||[...this.held].some(([o,h])=>o!==id&&h.turn<this.held.get(id)!.turn&&near([this.kit[o].position.x,this.kit[o].position.z],[b.x,b.z])<1.45))){held+=yield;this.moves.still(a,k,BAR);}yield* this.swing(a,id,Math.atan2(sx-b.x,AISLE-b.z));
@@ -482,7 +487,7 @@ export class WheelieShift{
   if(h.kind==='push'){const s=this.soft,to=(a:number,b:number,r:number)=>a+clamp(b-a,-r*dt,r*dt),more=Math.abs(input.throttle)>Math.abs(s.throttle);s.throttle=to(s.throttle,input.throttle,more?HEAVY.go:HEAVY.stop);s.steer=to(s.steer,input.steer,HEAVY.swing);input={...input,throttle:s.throttle,steer:s.steer};}
   const slow=h.kind==='push'&&h.fit.off<1?.55:1,moved=drive(h.body,input,{...h.gait,forward:h.gait.forward*slow},dt),eased=h.kind==='feet'||h.route.length>1||this.target>=0?moved:guide(moved,h.goal,dt);
   const {body,hit}=clear(this.lineUp(h,eased,dt),this.aboardOf>=0?[]:this.rounds(h),h.kind==='push'?this.blocks().filter(b=>!FRONT.includes(b)):this.blocks(),h.size,h.kind==='push'?GRIP:0);let out=body;
-  if(h.kind==='push')out=this.atEdge(h,body);
+  if(h.kind==='push'){/* Eased out of somebody's way, never in one jump. */const mx=body.x-h.body.x,mz=body.z-h.body.z,far=Math.hypot(mx,mz),most=SHOVE*dt;if(far>most)out={...body,x:h.body.x+mx*most/far,z:h.body.z+mz*most/far};out=this.atEdge(h,out);}
   if(hit>.7&&this.time-this.knockAt>1.2){this.knockAt=this.time;this.emit('knock');}
   h.body=out;
   while(h.route.length>1){const [p,q]=h.route,d=(r:Point)=>Math.hypot(r[0]-out.x,r[1]-out.z);if((h.back?out.z<p[1]+.3:d(p)<(h.kind==='push'?.85:.3))||!h.back&&d(q)<near(p,q)*.9&&Math.abs(q[0]-p[0])<.3){h.route.shift();h.back=false;}else break;}
