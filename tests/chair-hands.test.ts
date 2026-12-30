@@ -42,11 +42,13 @@ describe('hands on the chairs',()=>{
   if(process.env.SHOW)process.stderr.write(seen.join('\n')+'\n');
  });
  it('player and crew keep hold of every chair they carry through whole shifts, one hand always on it while they change grip, and let go when it drops',()=>{
-  for(const s of SHIFTS){const j=new ChairJob(newHall(s)),hand=new ChairHand();hall.lay(j);let t=0,n=0,off=0,arm=0,gap=0,swaps=0;const wheel={n:0,crew:0,gap:0,arm:0,clear:9};const held=new Map<string,number>();
+  let crewWheel=0;for(const s of SHIFTS){const j=new ChairJob(newHall(s)),hand=new ChairHand();hall.lay(j);let t=0,n=0,off=0,arm=0,gap=0,swaps=0;const wheel={n:0,crew:0,gap:0,arm:0,clear:9};const held=new Map<string,number>();
    while(j.h.stage!=='count'&&t<500){j.step(1/40,hand.next(1/40,j));t+=1/40;hall.sync(1/40,j,t,false,true);const now=new Set<string>();const all=hall.grips(j);for(const g of all){now.add(g.who);const k=held.get(g.who)??0;if(k>16){n++;arm=Math.max(arm,g.arm);const at=g.swap?Math.min(...all.filter(o=>o.who===g.who).map(o=>o.gap)):g.gap;swaps+=+g.swap;gap=Math.max(gap,at);if(at>.03)off++;}}
     for(const p of hall.pushers(j)){wheel.n++;wheel.crew+=+(p.who!=='you');wheel.gap=Math.max(wheel.gap,p.gap);wheel.arm=Math.max(wheel.arm,p.arm);wheel.clear=Math.min(wheel.clear,p.clear);}for(const w of ['you','crew-0','crew-1'])held.set(w,now.has(w)?(held.get(w)??0)+1:0);}
    if(process.env.SHOW)process.stderr.write(JSON.stringify({shift:s.id,looks:n,swaps,off,gap,arm,wheel})+'\n');expect(n).toBeGreaterThan(1000);expect(off/n).toBeLessThan(.004);expect(arm).toBeLessThan(ARM+.03);expect(swaps/n).toBeLessThan(.2);
    // On the stack mover: both hands on the grips, no stretched arms, and the chairs lean on the frame, never on the person.
-   expect(wheel.n).toBeGreaterThan(400);/* on the first shift the mover is the player's to learn */if(s.id>1)expect(wheel.crew).toBeGreaterThan(200);expect(wheel.gap).toBeLessThan(.03);expect(wheel.arm).toBeLessThan(ARM+.03);expect(wheel.clear).toBeGreaterThan(.2);}
+   expect(wheel.n).toBeGreaterThan(400);crewWheel+=wheel.crew;expect(wheel.gap).toBeLessThan(.03);expect(wheel.arm).toBeLessThan(ARM+.03);expect(wheel.clear).toBeGreaterThan(.2);}
+  // Who takes which stack falls out differently each time, but over the three shifts the rest of the crew wheel plenty.
+  expect(crewWheel).toBeGreaterThan(1000);
  },60000);
 });

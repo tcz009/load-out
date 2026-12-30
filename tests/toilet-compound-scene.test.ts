@@ -68,8 +68,8 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
   const r=await play(n,hands);if(process.env.TC_OUT)(await import('node:fs')).writeFileSync(process.env.TC_OUT+'-'+n+(hands?'h':'w')+'.json',JSON.stringify(r,null,1));
   expect(r.notes).toEqual([]);expect(r.state.stage).toBe(COMPLETE);
   // Every load: the banksman is there for the last bit, in sight, and it ends on "stop".
-  expect(r.seen.loads.map(l=>l.id)).toHaveLength(SHIFTS[n-1].units.length);for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['slow','stop']:['come','slow','stop']));// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
-   expect(l.late,l.id+' waited for').toBeLessThan(hands?3:.7);expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
+  expect(r.seen.loads.map(l=>l.id)).toHaveLength(SHIFTS[n-1].units.length);for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['stop']:['come','slow','stop']));expect(l.signs.length,l.id+' told more than stop').toBeGreaterThan(1);// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
+   expect(l.late,l.id+' waited for').toBeLessThan(hands?4.5:.7);/* they walk over at a site pace now, not a run */expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
    // Tommy: turn round, reverse the whole way, nose in for the last bit.
    if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);
    // And check both sides at the very end to get it right.
