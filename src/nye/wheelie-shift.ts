@@ -21,13 +21,13 @@ export type Wagon={away:number;ramp:number;door:number;here:boolean;busy:boolean
 /** Watches a script, and drops it the moment something changes. True if it was dropped. */
 function* unless(s:Script,stop:()=>boolean):Generator<void,boolean,number>{let r=s.next(0);while(!r.done){const dt=yield;if(stop())return true;r=s.next(dt);}return false;}
 /** Who is who, all night: the player, three on the lights, one inside the pods, one at the doorway, one watching the edge, security. */
-/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,TURN=5.5,LAST=2,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
+/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,TURN=5.5,/** How high the bottom of a spare case is carried. */HELD=.82,LAST=2,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
 export class WheelieShift{
  readonly verbs:CrewVerbs;readonly crew:Actor[];readonly all:Actor[];readonly moves:RiversideMoves;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
  readonly kit:T.Object3D[]=[];readonly spares:T.Object3D[]=[];readonly loaded=new Set<Actor>();readonly wagons:Wagon[];
  /** How far the wheel has crept, in pods. It never stops. */
  turn=0;time=0;/** Which light is in which pod. */readonly seat:(number|null)[]=Array(POD_COUNT).fill(null);/** Somebody is on their way in or out with a light. */private readonly taken=new Map<number,Actor>();
- /** The pod the player is heading for, and the one their light is in the doorway of. */target=-1;aboardOf=-1;/** The guide last held a hand up. */heldUpAt=-99;private first=11;
+ /** The pod the player is heading for, and the one their light is in the doorway of. */target=-1;aboardOf=-1;/** The pod with somebody inside, ready for the player's light. */private host=-1;/** The guide last held a hand up. */heldUpAt=-99;private first=11;
  state:NyeState;you:Hands|null=null;hand:HandInput={throttle:0,steer:0,spray:false};/** The crew have the player's job as well. */auto=false;/** What the player's own person is on now. */move='';
  /** The picture says which pods can be seen just now. */seen?:(p:number)=>boolean;
  onEvent?:(e:ShiftEvent,id?:number)=>void;onChange?:()=>void;/** Times somebody had to go straight because no way round was found. */lost=0;
@@ -61,7 +61,7 @@ export class WheelieShift{
  // ---- where everything is for a saved job ------------------------------------
  /** Everything and everybody put where the saved job says. */
  reset(){
-  const s=this.state;this.scripts.clear();this.claimed.clear();this.held.clear();this.done.clear();this.early.clear();this.packing.clear();this.loaded.clear();this.rampOf.clear();this.waits.clear();this.wagonJobs.clear();this.taken.clear();this.fronts.clear();this.hails.clear();this.going.clear();this.atDesk=this.plugging=null;this.target=this.aboardOf=-1;this.you=null;this.move='';this.sitDown();this.soft={throttle:0,steer:0};
+  const s=this.state;this.scripts.clear();this.claimed.clear();this.held.clear();this.done.clear();this.early.clear();this.packing.clear();this.loaded.clear();this.rampOf.clear();this.waits.clear();this.wagonJobs.clear();this.taken.clear();this.fronts.clear();this.hails.clear();this.going.clear();this.atDesk=this.plugging=null;this.target=this.aboardOf=this.host=-1;this.you=null;this.move='';this.sitDown();this.soft={throttle:0,steer:0};
   this.kit.forEach((k,id)=>this.put(k,restAt(s,id)));
   this.wagons.forEach((w,t)=>{const left=truckIds(t,variantOf(s)).some(i=>s.stock[i]==='truck'),here=s.phase==='unload'?left:s.phase==='pack'?true:s.phase==='dispatch'?!s.sent.includes(t):false;Object.assign(w,{here,away:0,ramp:here?1:0,door:here?1:0,busy:false});});
   this.kit.forEach((k,id)=>{k.visible=this.wagons[truckOf(id,variantOf(s))].here||!['truck','packed'].includes(s.stock[id]);});
@@ -124,7 +124,8 @@ export class WheelieShift{
  /** The one the player can still get to in good time. */
  private nextFor(b:{x:number;z:number},full:boolean,was:number):number{
   const ok=(p:number,slack:number)=>{const x=this.door(p);return (this.seat[p]!==null)===full&&(!this.taken.has(p)||this.taken.get(p)===this.me)&&x>YOURS.to-slack&&x<30&&x-CREEP*(Math.hypot(x-b.x,WAIT_Z-b.z)-1)/(full?PACE.walk:PACE.push)>YOURS.to+.4-slack;};
-  if(was>=0&&ok(was,.8))return was;return this.seat.map((_,p)=>p).filter(p=>ok(p,0)).sort((a,c)=>this.door(a)-this.door(c))[0]??-1;
+  // The one with somebody waiting inside to take the front, unless you are already lining up for another.
+  if(this.host>=0&&ok(this.host,.8)&&(was<0||Math.abs(b.z-(full?EDGE-1:WAIT_Z))>1.6))return this.host;if(was>=0&&ok(was,.8))return was;return this.seat.map((_,p)=>p).filter(p=>ok(p,0)).sort((a,c)=>this.door(a)-this.door(c))[0]??-1;
  }
  /** Run something while standing in a pod: the pod carries them all along. */
  private *aboard(p:number,s:Script,...riders:{position:T.Vector3}[]):Script{let was=this.door(p),r=s.next(0);while(!r.done){const dt=yield,x=this.door(p);for(const o of riders)o.position.x+=x-was;was=x;r=s.next(dt);}}
@@ -270,7 +271,7 @@ export class WheelieShift{
    }
    const lane=unitX(this.lane(id)),way:Point[]=k.position.z<0?[[lane,.3],[w,WAIT_Z]]:[[w,WAIT_Z]];
    if(yield* unless(this.seq(this.face(a,id,way[0]),this.roll(a,id,way,PACE.push),this.swing(a,id,0)),mineBack))continue;
-   let p=-1;if(yield* unless(this.until(a,()=>{if(a===this.me)this.target=this.nextFor({x:w,z:WAIT_Z},false,this.target);return (p=this.along(w,false))>=0;},()=>this.moves.still(a,k,BAR)),mineBack))continue;
+   let p=-1;if(yield* unless(this.until(a,()=>{if(a===this.me)this.target=this.nextFor({x:w,z:WAIT_Z},false,this.target);p=this.along(w,false);if(a===this.me&&p!==this.host&&this.host>=0&&this.door(this.host)>w)p=-1;return p>=0;},()=>this.moves.still(a,k,BAR)),mineBack))continue;
    this.taken.set(p,a);yield* this.rideIn(a,id,p);if(a===this.me)this.target=-1;return false;
   }
  }
@@ -321,16 +322,18 @@ export class WheelieShift{
  private *inside(a:Actor):Script{
   const home=this.station(INSIDE),far=SILL+3.12,was=this.state.phase,full=was==='strike',here=()=>this.state.phase===was;
   if(near([a.root.position.x,a.root.position.z],[home.x,home.z])>.15&&(yield* unless(this.nav(a,[home.x,home.z],0),()=>!here())))return;
-  const good=()=>{const p=this.target;return p>=0&&this.aboardOf<0&&this.taken.get(p)!==this.me&&this.door(p)<OPEN.from-.35&&this.door(p)>5.9;};
-  yield* this.until(a,()=>!here()||good());if(!here())return;const p=this.target,k=()=>{const id=[...this.held].find(([,h])=>h.actor===this.taken.get(p))?.[0]??this.seat[p];return id===null?null:this.kit[id];};
+  // She goes in as soon as the player has a light in hand, or is on the way for one: the pod has to be caught where it first opens.
+  let p=-1;const wanted=()=>full?!this.loaded.has(this.me)&&this.aboardOf<0:[...this.held.values()].some(h=>h.actor===this.me)&&this.aboardOf<0&&this.podWith(this.me)<0;
+  const good=()=>{p=wanted()?this.seat.findIndex((id,q)=>(id!==null)===full&&!this.taken.has(q)&&this.door(q)<OPEN.from-.35&&this.door(q)>5.9):-1;return p>=0;};
+  yield* this.until(a,()=>!here()||good());if(!here())return;this.host=p;const k=()=>{const id=[...this.held].find(([,h])=>h.actor===this.taken.get(p))?.[0]??this.seat[p];return id===null?null:this.kit[id];};
   const side=.67,past:Point[]=full?[[0,EDGE-.6],[0,SILL+.2],[side,SILL+1.05],[side,SILL+2.55],[0,far]]:[[0,EDGE-.6],[0,far]];yield* this.through(p,a,past,PI);
   // Hands on the front of the light: taking it as it comes in, or pushing it out.
   let grip=0,met=full;const reachFor=(dt:number)=>{const l=k(),z=l?l.position.z+NOSE:99,x=this.door(p),close=!!l&&z>SILL-.2&&z<SILL+3&&a.root.position.z-z<.95;met=met||close;grip+=clamp((close?1:0)-grip,-dt*4,dt*4);const id=l?this.kit.indexOf(l):-1;if(grip>.4&&close)this.fronts.set(a,id);else this.fronts.delete(a);if(l&&grip>0)this.verbs.step(a,.45*grip,grip,.55,this.verbs.wrists(a,[V(x-.2,.5,Math.max(z,a.root.position.z-.62)),V(x+.2,.5,Math.max(z,a.root.position.z-.62))]));else this.verbs.step(a);};
   let x=this.door(p),settled=0;
   while(true){const dt=yield,n=this.door(p);a.root.position.x+=n-x;x=n;
    if(full){const l=k(),out=this.seat[p]===null;if(out&&l&&l.position.z<STAND_Z-.03&&this.taken.has(p))a.root.position.z=Math.max(SILL+.75,a.root.position.z-Math.min(dt*1.3,Math.max(0,a.root.position.z-l.position.z-NOSE-.62)));reachFor(dt);if(out&&!this.taken.has(p)||n<OPEN.to+1.6||!out&&!this.taken.has(p)&&n<YOURS.to-1)break;}
-   else{reachFor(dt);if(this.seat[p]!==null)settled+=dt;if(settled>1.5&&!this.taken.has(p)||n<OPEN.to+1.6||!met&&this.target!==p&&!this.taken.has(p))break;}}
-  this.fronts.delete(a);yield* this.stepOut(p,a);const light=this.seat[p]!==null;yield* this.through(p,a,light?[[side,SILL+2.55],[side,SILL+1.05],[0,SILL+.15],[0,EDGE-.75]]:[[0,EDGE-.75]]);
+   else{reachFor(dt);if(this.seat[p]!==null)settled+=dt;if(settled>1.5&&!this.taken.has(p)||n<OPEN.to+1.6||!met&&n<YOURS.to-2.2&&!this.taken.has(p))break;}}
+  this.fronts.delete(a);this.host=-1;yield* this.stepOut(p,a);const light=this.seat[p]!==null;yield* this.through(p,a,light?[[side,SILL+2.55],[side,SILL+1.05],[0,SILL+.15],[0,EDGE-.75]]:[[0,EDGE-.75]]);
  }
  /** Waves the player on when a pod is coming, and puts a hand up when it is not to be. */
  private *beckon(a:Actor):Script{
@@ -413,12 +416,12 @@ export class WheelieShift{
   this.move='spare';let i=-1;
   while(i<0){const at=(n:number):Point=>{const [x,z]=spareSpot(n);return [x-.62,z];};let pick=1;yield* this.onFoot(a,()=>at(1),()=>PI/2,'SPARE C16','PICK UP',undefined,undefined,()=>{const p=a.root.position,all=[0,1,2].map(n=>({n,d:near([p.x,p.z],at(n))})).sort((q,r)=>q.d-r.d),n=SPARES[all[0].n]!==FAULT_POD&&all.find(q=>SPARES[q.n]===FAULT_POD&&q.d<.75)||all[0];pick=n.n;const h=this.you,tag=n.d<.75?'C'+podLabel(SPARES[pick]):'';if(h&&h.label!==tag)h.label=tag;return n.d<.75;});
    if(SPARES[pick]===FAULT_POD)i=pick;else{this.state={...repairNye(this.state,SPARES[pick])};this.emit('wrong-case',SPARES[pick]);this.onChange?.();yield* wait(.5);}}
-  const c=this.spares[i],own=spareSpot(i),hold=()=>this.moves.carryStep(a,c,.62);if(near([a.root.position.x,a.root.position.z],[own[0]-.62,own[1]])>.05)yield* this.step1(a,[[own[0]-.62,own[1]]],PI/2);else yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,.62);this.emit('case');
+  const c=this.spares[i],own=spareSpot(i),hold=()=>this.moves.carryStep(a,c,HELD);if(near([a.root.position.x,a.root.position.z],[own[0]-.62,own[1]])>.05)yield* this.step1(a,[[own[0]-.62,own[1]]],PI/2);else yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,HELD);this.emit('case');
   const door=()=>this.door(this.dark),at=():Point=>[clamp(door(),-4,6.4),EDGE-1];
   yield* this.carry(a,c,[at()],0,'POD 16',()=>isOpen(door()+.6)&&door()>OPEN.to+3&&Math.abs(door()-a.root.position.x)<.6,at);
   const p=this.dark;this.taken.set(p,a);yield* this.through(p,a,[[.3,SILL+.1],[.3,SILL+.45]],0,1.3,hold);const down=V(this.door(p)+.3,0,SILL+.95);yield* this.aboard(p,this.moves.setDown(a,c,down,0),a.root,c,{position:down});
   yield* this.aboard(p,this.plug(a,c,()=>this.door(p)<OPEN.to+2.2),a.root,c);const next=repairNye(this.state,FAULT_POD);this.emit('fixed');
-  yield* this.aboard(p,this.moves.pickUp(a,c,.62),a.root,c);this.cheerAt=this.time-1.5;yield* this.through(p,a,[[.3,SILL],[0,EDGE-.8]],null,1.3,hold);this.taken.delete(p);this.to(next);
+  yield* this.aboard(p,this.moves.pickUp(a,c,HELD),a.root,c);this.cheerAt=this.time-1.5;yield* this.through(p,a,[[.3,SILL],[0,EDGE-.8]],null,1.3,hold);this.taken.delete(p);this.to(next);
   const [sx,sz]=own;yield* this.step1(a,this.way(a,[sx-.62,sz]),PI/2,PACE.walk,hold);yield* this.moves.setDown(a,c,V(sx,0,sz),-PI/2);this.loaded.delete(a);
  }
  private *plug(a:Actor,c:T.Object3D,late:()=>boolean):Script{
@@ -430,15 +433,15 @@ export class WheelieShift{
  private *casesHome(a:Actor):Script{
   const t=this.spareTruck,foot:Point=[truckX(t),TRUCK.foot+.75],mates=[1,2].map(n=>this.crew[n]);let home=0;
   [0,2].forEach((i,n)=>{const m=mates[n],self=this;this.scripts.set(m,(function*():Script{yield* self.caseHome(m,i,t,n+1);home++;yield* self.hand1(m,n+1);})());});
-  yield* this.onFoot(a,()=>{const [x,z]=spareSpot(1);return [x-.62,z];},()=>PI/2,'SPARE C16','PICK UP');const c=this.spares[1];yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,.62);this.emit('case');
-  yield* this.carry(a,c,[[8.4,-2.4],[8.4,AISLE+.3],foot],PI,'TRUCK '+(t+1));yield* this.until(a,()=>!this.rampOf.has('case'),()=>this.moves.carryStep(a,c,.62));this.rampOf.set('case',a);yield* this.stow(a,1,t);this.rampOf.delete('case');yield* this.until(a,()=>home===2);this.to(returnNyeSpare(this.state));
+  yield* this.onFoot(a,()=>{const [x,z]=spareSpot(1);return [x-.62,z];},()=>PI/2,'SPARE C16','PICK UP');const c=this.spares[1];yield* this.moves.turn(a,PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,HELD);this.emit('case');
+  yield* this.carry(a,c,[[8.4,-2.4],[8.4,AISLE+.3],foot],PI,'TRUCK '+(t+1));yield* this.until(a,()=>!this.rampOf.has('case'),()=>this.moves.carryStep(a,c,HELD));this.rampOf.set('case',a);yield* this.stow(a,1,t);this.rampOf.delete('case');yield* this.until(a,()=>home===2);this.to(returnNyeSpare(this.state));
  }
  private *caseHome(a:Actor,i:number,t:number,delay:number):Script{
-  const [x,z]=spareSpot(i),c=this.spares[i],hold=()=>this.moves.carryStep(a,c,.62);yield* wait(delay*1.1);yield* this.nav(a,[x-.62,z],PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,.62);
+  const [x,z]=spareSpot(i),c=this.spares[i],hold=()=>this.moves.carryStep(a,c,HELD);yield* wait(delay*1.1);yield* this.nav(a,[x-.62,z],PI/2);this.loaded.add(a);yield* this.moves.pickUp(a,c,HELD);
   yield* this.step1(a,this.way(a,[truckX(t)+1.7,TRUCK.foot+1+delay*.8]),PI,PACE.walk,hold);yield* this.until(a,()=>!this.rampOf.has('case'),hold);this.rampOf.set('case',a);yield* this.stow(a,i,t);this.rampOf.delete('case');
  }
  private *stow(a:Actor,i:number,t:number):Script{
-  const c=this.spares[i],hold=()=>this.moves.carryStep(a,c,.62),x=truckX(t)+(i-1)*.72,z=TRUCK.tail-.15;yield* this.step1(a,[[truckX(t),TRUCK.foot+.3],[truckX(t)+(i-1)*.6,TRUCK.tail+.7]],PI,PACE.walk,hold);yield* this.moves.turn(a,PI,hold);yield* this.step1(a,[[x,z+.42]],PI,1.4,hold);
+  const c=this.spares[i],hold=()=>this.moves.carryStep(a,c,HELD),x=truckX(t)+(i-1)*.72,z=TRUCK.tail-.15;yield* this.step1(a,[[truckX(t),TRUCK.foot+.3],[truckX(t)+(i-1)*.6,TRUCK.tail+.7]],PI,PACE.walk,hold);yield* this.moves.turn(a,PI,hold);yield* this.step1(a,[[x,z+.42]],PI,1.4,hold);
   yield* this.moves.setDown(a,c,V(x,TRUCK.deck,z),0);this.loaded.delete(a);yield* this.step1(a,[[truckX(t),TRUCK.foot+.4],[truckX(t)-1.7,TRUCK.foot+1.1]]);
  }
  /** Stand where the driver can see you, and send them off. */
@@ -520,7 +523,7 @@ export class WheelieShift{
  }
  /** The same with something in your arms. */
  private *carry(a:Actor,c:T.Object3D,route:readonly Point[],yaw:number,to:string,ready:()=>boolean=()=>true,at?:()=>Point):Script{
-  let goal:Goal={x:route.at(-1)![0],z:route.at(-1)![1],yaw},hold=()=>this.moves.carryStep(a,c,.62);let left=[...route];
+  let goal:Goal={x:route.at(-1)![0],z:route.at(-1)![1],yaw},hold=()=>this.moves.carryStep(a,c,HELD);let left=[...route];
   while(true){
    if(!this.auto){const h=this.hands1('carry','C16',to,goal,left,c);this.you=h;this.emit('yours');let on=0;
     while(!this.auto){const dt=yield;if(at){const [x,z]=at();h.goal=goal={x,z,yaw};h.route=[[x,z]];}this.handle(h,dt);a.root.position.set(h.body.x,groundAt(h.body.x,h.body.z),h.body.z);a.root.rotation.y=h.body.yaw;hold();on=h.fit.off<(at?.8:.5)&&ready()?on+dt:0;if(on>.15)break;}

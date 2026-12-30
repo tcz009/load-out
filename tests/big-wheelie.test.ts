@@ -67,6 +67,12 @@ describe('Big Wheelie by hand',()=>{
   play(s,{limit:200,each:()=>{s.seat.forEach((id,p)=>{if(id!==null&&!s.holder(id)&&Math.abs(s.door(p))<8){rode++;worst=Math.max(worst,Math.abs(s.kit[id].position.x-s.door(p)));}});const on=s.seat.filter(i=>i!==null);expect(new Set(on).size).toBe(on.length);}});
   expect(rode).toBeGreaterThan(100);expect(worst).toBeLessThan(.02);s.dispose();
  },30000);
+ it('somebody is inside to take the front of the player’s light, and the first light is in hand soon after the start',()=>{
+  const s=new WheelieShift(upTo('classic','pods')),took=new Set<number>(),mine=new Set<number>();
+  play(s,{limit:110,each:()=>{const t=s.touching(s.all[4]);if(t?.on==='front')took.add(t.id!);s.kit.forEach((_,i)=>{if(s.holder(i)===s.me&&s.state.stock[i]==='pod')mine.add(i);});}});
+  expect(mine.size).toBeGreaterThan(2);expect([...mine].filter(i=>took.has(i)).length).toBeGreaterThanOrEqual(mine.size-1);s.dispose();
+  for(const v of variants){const n=new WheelieShift(freshStart(initialNye(v)));play(n,{limit:14,until:()=>n.you?.kind==='push'});expect(n.time,v).toBeLessThan(12);n.dispose();}
+ },30000);
  it('the wrong spare is refused and stays where it is',()=>{
   const s=new WheelieShift(diagnoseNye(upTo('midnight-recovery','show')));play(s,{limit:40,until:()=>s.you?.verb==='PICK UP'});const before=s.spares.map(c=>c.position.toArray());
   // Walk there as if the first case were the one wanted.
