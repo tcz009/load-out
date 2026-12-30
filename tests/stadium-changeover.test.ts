@@ -1,5 +1,5 @@
 import {test,expect} from 'vitest';
-import {availableMoves,BASE_STOCK,confirmStage,initialStadium,moveStock,nextStage,normalizeStadium,readStadium,saveStadium,stageReady,STADIUM_STAGES,STADIUM_STOCK,summerScore,pitchAction,movePitch,pitchInventory,PITCH_ACTIONS} from '../src/stadium/stadium-changeover-state';
+import {HANDS_ON_STOCK,clearByHand,availableMoves,BASE_STOCK,confirmStage,initialStadium,moveStock,nextStage,normalizeStadium,readStadium,saveStadium,stageReady,STADIUM_STAGES,STADIUM_STOCK,summerScore,pitchAction,movePitch,pitchInventory,PITCH_ACTIONS} from '../src/stadium/stadium-changeover-state';
 test('all five linked events move exact stock and protect the pitch throughout summer then restore football',()=>{
  let s=initialStadium();expect(availableMoves(s)).toEqual([]);expect(pitchAction(s)?.id).toBe('deliver-underlay');expect(moveStock(s,'N1','store').errors).toBe(1);expect(movePitch(s,'lay-floor').errors).toBe(1);
  const cursors=[6,6,6,10,20];
@@ -34,4 +34,10 @@ test('legacy stadium saves migrate at active and completed boundaries without lo
   s=confirmStage(s);const {pitchCursor:cp,...show}=s;expect(normalizeStadium(show)).toEqual(s);s=nextStage(s);
  }
  const {pitchCursor,...saved}=s;expect(normalizeStadium(saved)).toEqual(s);expect(PITCH_ACTIONS).toHaveLength(20);
+});
+test('the end taken down by hand comes off the board with other kit still on the floor, once the matting is down, and the save keeps it',()=>{
+ let s=initialStadium();expect(clearByHand(s)).toBe(s);for(let i=0;i<6;i++)s=movePitch(s,pitchAction(s)!.id);expect(s.stock.F1).toBe('field');
+ const done=clearByHand(s);expect(HANDS_ON_STOCK.map(id=>done.stock[id])).toEqual(['store','store','store']);expect(done.errors).toBe(0);expect(done.stock.N1).toBe('inner');expect(clearByHand(done)).toBe(done);
+ expect(normalizeStadium(JSON.parse(JSON.stringify(done)))).toEqual(done);
+ let rest=done;for(let i=0;i<30&&availableMoves(rest).length;i++){const m=availableMoves(rest)[0];rest=moveStock(rest,m.id,m.to);}expect(stageReady(rest)).toBe(true);expect(rest.errors).toBe(0);
 });

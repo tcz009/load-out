@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 448 assets (40 planned slots + 408 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 449 assets (40 planned slots + 409 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 448 assets (40 planned slots + 408 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 99 | 11 | 88 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 100 | 11 | 89 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 331 | 22 | 309 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 348 | 0 | 51 | 297 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 349 | 0 | 52 | 297 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*99 assets · 11 planned slots · 88 optional upgrades of shipped assets.*
+*100 assets · 11 planned slots · 89 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -909,6 +909,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
 - **Art brief:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
 - **Notes:** If it does not load, the plain driver stays and the picture keeps to the truck.
+
+#### `model.crew.medic` — The medic
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/medic-a4786704.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/medic-a4786704.glb` or add the new file at the path in the register
+- **Why:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Art brief:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.jake` — Jake, the young lad
 
