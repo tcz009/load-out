@@ -74,14 +74,14 @@ export class TruckForklift{
   this.driver.setFirstPerson(view==='cab');
   if(view==='cab'){
    // A load this wide fills the windscreen, so the driver leans right out to the left to see past it.
-   // Upright, the pads cover the bottom of the screen: from further back and looking lower, both hands stay above them.
-   const tall=far>1,eye=at(tall?-1.0:-.80,tall?.36:.42,tall?1.93:1.86).lerp(at(-.35,1.75,2.05+Math.max(0,p.fork-.4)*.9),carry),target=at(3,.30,(tall?.05:.75)-look.pitch*2+Math.max(0,p.fork-.4)*.55).lerp(at(4.2,1.35,.55-look.pitch*2+Math.max(0,p.fork-.4)*.9),carry);
-   return {eye,target:target.sub(eye).applyAxisAngle(up,look.yaw).add(eye),fov:70+(tall?10*(1-carry):0)};
+   // From this far back and looking this low, both hands on the knob and the levers are in the picture, above the pads upright and between them on its side.
+   const tall=far>1,eye=at(-1.0,.36,1.93).lerp(at(-.35,1.75,2.05+Math.max(0,p.fork-.4)*.9),carry),target=at(3,.30,(tall?.05:.10)-look.pitch*2+Math.max(0,p.fork-.4)*.55).lerp(at(4.2,1.35,.55-look.pitch*2+Math.max(0,p.fork-.4)*.9),carry);
+   return {eye,target:target.sub(eye).applyAxisAngle(up,look.yaw).add(eye),fov:70+(tall?10:6)*(1-carry)};
   }
   if(view==='forks'){const a=mastPoint(p.tilt,p.fork+1.35,.5),b=mastPoint(p.tilt,p.fork+.04,2.6),rise=p.fork-.31;return {eye:at(a.z,-1.95+p.shift,a.y).lerp(at(-.9,-3.6+p.shift,2.0+rise),carry),target:at(b.z,(far>1?.15:-.05)+p.shift,b.y).lerp(at(3.2,-.7+p.shift,.5+rise),carry),fov:62};}
   if(view==='top')return {eye:base.clone().addScaledVector(f,-1.2).setY(15*look.zoom),target:base.clone().addScaledVector(f,1.8),fov:46};
   const back=f.clone().multiplyScalar((-6.6-1.1*carry)*look.zoom*far).applyAxisAngle(up,look.yaw-.44);
-  return {eye:base.clone().add(back).setY((4.3+.5*carry+look.pitch*4)*look.zoom*far),target:base.clone().addScaledVector(f,1.9*Math.cos(look.yaw)).setY(.7+p.fork*.45),fov:50};
+  return {eye:base.clone().add(back).setY((4.3+.5*carry+look.pitch*4)*look.zoom*far),target:base.clone().addScaledVector(f,1.9*Math.cos(look.yaw)).addScaledVector(side,far>1?0:.35).setY((far>1?.7:1.15)+p.fork*.45),fov:50};
  }
  dispose(){this.driver.dispose();disposePlantTree(this.root);disposePlantTree(this.mount);disposePlantTree(this.art);this.root.removeFromParent();this.mount.removeFromParent();}
 }
