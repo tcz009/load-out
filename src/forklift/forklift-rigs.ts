@@ -31,13 +31,13 @@ export const BED_TOP = FLEET_BED_TOP;
 
 /**
  * Measured outer X of the fitted DS35 `Sideboard-1` loading board in
- * truck-local metres: upright and at the Operate clip's full-down keyframe.
+ * truck-local metres: upright, and hanging straight down so a truck can drive up to the bed.
  * The existing 0.58 m forklift-side clearance is added when blocking.
  */
-export const DROPSIDE_BOARD_OUTER = { up: 1.34, down: 1.78 } as const;
+export const DROPSIDE_BOARD_OUTER = { up: 1.34, down: 1.42 } as const;
 export { DROPSIDE_TRAVEL_SEC };
-/** The supplied Operate clip's full-down keyframe for Sideboard-1. */
-export const DROPSIDE_DOWN_QUATERNION = [0, 0, 0.8747889399528503, 0.48450422286987305] as const;
+/** Hanging down beside the bed. The supplied clip stops half way, which would keep every truck off the bed. */
+export const DROPSIDE_DOWN_QUATERNION = [0, 0, Math.sin(1.5), Math.cos(1.5)] as const;
 
 export type DropsidePhase = 'up' | 'opening' | 'down' | 'closing';
 
@@ -661,13 +661,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     const operate = glb.animations.find((clip) => clip.name === 'Operate');
     const track = operate?.tracks.find((candidate) => candidate.name === 'Sideboard-1.quaternion');
     if (track && track.times.length >= 2 && track.values.length >= 8) {
-      const mid = track.times[Math.floor((track.times.length - 1) / 2)] ?? 0;
-      let downIndex = 1;
-      for (let i = 1; i < track.times.length; i += 1) {
-        if (Math.abs(track.times[i]! - mid) < Math.abs(track.times[downIndex]! - mid)) downIndex = i;
-      }
       dropsideRestQuat.fromArray(track.values as unknown as number[], 0);
-      dropsideDownQuat.fromArray(track.values as unknown as number[], downIndex * 4);
     }
     applyDropsidePose();
   }

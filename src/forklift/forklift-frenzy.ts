@@ -6,6 +6,8 @@ import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
+import {CONES,EDGES,touching,FORKS_DOWN,hits,loadBox,machineOf,pocket,seatAt,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
+import {FLEET_BED_TOP,lorryBoxes,type Lorry} from './flatbed-load';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
@@ -136,6 +138,8 @@ interface CargoEntity {
   group: THREE.Group;
   state: 'yard' | 'carried' | 'loaded';
   origin: [number, number];
+  /** how it stands in the yard */
+  yaw: number;
 }
 
 interface RuntimeTruck {
@@ -188,6 +192,8 @@ export class ForkliftFrenzy {
   private trucks: RuntimeTruck[] = [];
   private cargos: CargoEntity[] = [];
   private carry: CargoEntity | null = null;
+  /** How the load on the forks lies on them. */
+  private seat: Seat | null = null;
   private carriedTargetTruck = -1;
   private ghost: THREE.Group | null = null;
   private jim: SiteJim | null = null;
@@ -350,6 +356,7 @@ export class ForkliftFrenzy {
       controls:{mode:this.driveButtons?'buttons':'stick',throttle:this.input.throttle,steer:this.input.steer,lift:this.input.lift,tilt:this.input.tilt,shift:this.input.shift,activePointer:this.joystick.pointer!==null,held:[...this.held]},
       pickupReady: this.pickupAlignment() === 'ready',
       fork: { ...this.fork },
+      machine: { ...machineOf(this.spec.id) },
       cargoArt:this.cargos.map(c=>({id:c.loadId,art:c.visual.artState})),
       dropsides: this.trucks.map((truck) => ({ truckId: truck.spec.id, ...truck.rig.getDropsideState() })),
       fleet: {
@@ -884,7 +891,7 @@ export class ForkliftFrenzy {
     }
     this.hydraulicsHeld = false;
     for (const cargo of this.cargos){for(const r of cargo.visual.borrowed)this.borrowed.add(r);cargo.visual.disposeArt();cargo.group.removeFromParent();}
-    this.cargos = [];this.carry=null;
+    this.cargos = [];this.carry=null;this.seat=null;this.socketMark=null;
     // Dispose the fleet GLBs (and invalidate any in-flight loads) on level
     // switch, return to the garage and overlay teardown.
     this.rig?.dispose();
@@ -990,9 +997,8 @@ export class ForkliftFrenzy {
       addCylinder(this.world, 0.035, 3.4, [x, 1.7, z], '#8e9cae', { metal: 0.2, seg: 6 });
     }
 
-    // Traffic cones at the edge of the operating zone. These are visual only; the operating lane stays clear.
-    const cones: [number, number][] = [[-3.1, -7.5], [-3.1, 7.5], [-12.9, -8.2], [13.1, 8.8], [13.1, -8.2]];
-    for (const [x, z] of cones) {
+    // Traffic cones by the kerb, out of the driving lane.
+    for (const [x, z] of CONES) {
       addBox(this.world, [0.4, 0.05, 0.4], [x, 0.08, z], '#ed6a2a', { rough: 0.7 });
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.52, 8), mat('#ff7a23', 0.6));
       cone.position.set(x, 0.34, z);
@@ -1050,20 +1056,16 @@ export class ForkliftFrenzy {
 
   private spawnCargo(): void {
     let index = 0;
+    const row = yardRow(this.level, this.trucks.map((truck) => truck.x));
     this.level.trucks.forEach((truck, truckIndex) => {
       for (const entry of truck.cargo) {
         const load = FORKLIFT_LOADS[entry.loadId];
         if (!load) continue;
         for (let k = 0; k < entry.count; k += 1) {
-          // Oversize outdoor carriers need wider, separated pickup bays.
-          const outdoor = this.level.id >= 'FF011';
-          const columns = outdoor ? 3 : 4;
-          const col = index % columns;
-          const row = Math.floor(index / columns);
-          const x = outdoor ? -11.2 + col * 3.8 : -10.5 + col * 2.1;
-          const z = outdoor ? -6.2 + row * 3.25 : -5.5 + row * 2.2;
+          const { x, z, yaw } = row[index]!;
           const visual = buildCargoVisual(load);
           visual.group.position.set(x, (visual.dims[1] * CELL) / 2, z);
+          visual.group.rotation.y = yaw;
           visual.group.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.castShadow = true;
@@ -1071,7 +1073,7 @@ export class ForkliftFrenzy {
             }
           });
           this.scene.add(visual.group);void visual.loadArt();
-          this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z] });
+          this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z], yaw });
           index += 1;
         }
       }
@@ -1231,6 +1233,7 @@ export class ForkliftFrenzy {
     if (this.mode !== 'play') return '';
     if (this.carry) {
       if (this.carriedTargetTruck >= 0) return `Release ${this.carry.label} onto ${FLATBEDS[this.level.trucks[this.carriedTargetTruck].flatbedId].short} — heavy low, stackers high`;
+        if (this.lorries().some((l) => this.forkHeight() < FLEET_BED_TOP && Math.abs(l.x - this.fork.x) < 6.5)) return 'Hold LIFT until the load is above the bed';
       return 'Drive to the flatbed and watch for the green placement preview';
     }
     if (this.cameraMode === 'forks') {
@@ -1258,6 +1261,24 @@ export class ForkliftFrenzy {
     this.input.shift = (hold('shift-right') || keys.has('c') ? 1 : 0) - (hold('shift-left') || keys.has('z') ? 1 : 0);
   }
 
+  /** Height of the top of the forks. */
+  private forkHeight(lift = this.fork.lift): number {
+    return FORKS_DOWN + lift * (this.rig?.liftTravel ?? 2.25);
+  }
+
+  private lorries(): Lorry[] {
+    return this.trucks.map((truck) => ({ x: truck.x, state: truck.state, deck: (z, depth) => truck.rig.deckSurfaceY(z, depth), ...(truck.rig.getDropsideState().supported ? { board: truck.rig.getDropsideState().outerM } : {}) }));
+  }
+
+  /** Everything a machine and its load have to keep out of: the stock, the lorries and what is on them, the kerbs and the cones. */
+  private solids(): Box[] {
+    return [...EDGES, ...this.lorries().flatMap(lorryBoxes), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
+  }
+
+  private lying(cargo: CargoEntity): Lying {
+    return { x: cargo.origin[0], z: cargo.origin[1], yaw: cargo.yaw };
+  }
+
   private stepForklift(dt: number): void {
     const fk = this.fork;
     const creep = this.isCreeping();
@@ -1266,35 +1287,32 @@ export class ForkliftFrenzy {
     const forwardLimit=(creep?Math.min(1.25,this.spec.maxSpeed):this.spec.maxSpeed)*grip.speed;
     const reverseLimit=(creep?Math.min(.95,this.spec.reverseSpeed):this.spec.reverseSpeed)*grip.speed;
     fk.speed=proportionalDriveSpeed(fk.speed,this.input.throttle,dt,this.spec.acceleration*grip.accel*(creep?.6:1),this.spec.brake,forwardLimit,reverseLimit,creep);
+    const before: Pose = { x: fk.x, z: fk.z, heading: fk.heading, shift: fk.shift };
     if (Math.abs(fk.speed) > 0.02) {
       fk.heading += (fk.speed / this.spec.wheelbase) * Math.tan(fk.steer * 0.58) * grip.steer * dt;
     }
-    const nx = fk.x + Math.sin(fk.heading) * fk.speed * dt;
-    const nz = fk.z + Math.cos(fk.heading) * fk.speed * dt;
-    let lorryContact = false;
-    let blocked = nx < BAY.minX || nx > BAY.maxX || nz < BAY.minZ || nz > BAY.maxZ;
-    if (!blocked) {
-      for (const truck of this.trucks) {
-        const hw = (truck.spec.grid[0] * CELL) / 2 + 0.58;
-        const halfLen = (truck.spec.grid[2] * CELL) / 2;
-        const dropside = truck.rig.getDropsideState();
-        const leftHw = dropside.supported && dropside.side === 'left' ? dropside.blockHalfWidthM : hw;
-        const rightHw = hw;
-        if (nx > truck.x - leftHw && nx < truck.x + rightHw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
-          blocked = true;
-          lorryContact = true;
-          break;
-        }
-      }
+    const machine = machineOf(this.spec.id), forks = this.forkHeight(), solids = this.solids();
+    const along = (heading: number): Pose => ({ x: fk.x + Math.sin(heading) * fk.speed * dt, z: fk.z + Math.cos(heading) * fk.speed * dt, heading, shift: fk.shift });
+    const strikes = (next: Pose) => hits(machine, { pose: before, forks }, { pose: next, forks }, this.seat, solids);
+    let struck = strikes(along(fk.heading));
+    // No room to turn there, but there may be to go straight.
+    if (struck && fk.heading !== before.heading && !strikes(along(before.heading))) {
+      struck = null;
+      fk.heading = before.heading;
     }
+    const { x: nx, z: nz } = along(fk.heading);
+    const blocked = !!struck, lorryContact = !!struck && ['bed', 'cab', ...this.cargos.filter((cargo) => cargo.state === 'loaded').map((cargo) => cargo.uid)].includes(struck.id);
+    if (lorryContact && struck!.id === 'bed' && struck!.part !== 'body') this.toast(this.carry ? 'Raise the load above the bed first.' : 'Raise the forks above the bed first.');
     if (blocked) {
+      // Stopped dead: it does not turn on the spot either.
+      if (struck) fk.heading = before.heading;
       if (Math.abs(fk.speed)>.05&&Math.abs(this.input.throttle)>.05)this.easterUnsafeContact=true;
       if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
         void this.audio.playYard('machine.tyre_squeak', { volume: 0.85, fallback: yardFallback('machine.tyre_squeak') });
         if (this.carry) this.playCargoImpact(this.carry.typeId, 0.9);
-        this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
+        this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : lorryContact ? 'Easy, sunshine! Watch the truck.' : struck?.id.startsWith('ff-cargo') ? 'Easy, sunshine! Mind the stock.' : 'Easy, sunshine! Mind the edge.');
         if (!this.reactions.impact(frenzyImpactKind(lorryContact,this.carry),this.elapsed,events=>this.sayCues([...events]))) this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
@@ -1309,9 +1327,11 @@ export class ForkliftFrenzy {
       fk.roll += (fk.speed / this.rig!.wheelRadius) * dt;
     }
     const liftInput = this.input.lift > 0 && this.dropsideLocksLift() ? 0 : this.input.lift;
-    fk.lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt));
+    const lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt)), here: Pose = { x: fk.x, z: fk.z, heading: fk.heading, shift: fk.shift };
+    if (!hits(machine, { pose: here, forks: this.forkHeight() }, { pose: here, forks: this.forkHeight(lift) }, this.seat, this.solids())) fk.lift = lift;
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
-    fk.shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2));
+    const shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2)), up = this.forkHeight();
+    if (!hits(machine, { pose: { ...here, shift: fk.shift }, forks: up }, { pose: { ...here, shift }, forks: up }, this.seat, this.solids())) fk.shift = shift;
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
     this.reactionIdle = Math.abs(fk.speed)<.05 && Math.abs(this.input.throttle)<.05 && Math.abs(this.input.steer)<.05 && !this.input.lift && !this.input.tilt && !this.input.shift ? this.reactionIdle+dt : 0;
   }
@@ -1354,16 +1374,27 @@ export class ForkliftFrenzy {
       if (cargo.group.parent !== socket) {
         cargo.group.removeFromParent();
         socket.add(cargo.group);
-        cargo.group.position.set(0, (cargo.visual.dims[1] * CELL) / 2, 0);
-        cargo.group.rotation.set(0, 0, 0);
       }
+      cargo.group.position.set(this.seat!.across, (cargo.visual.dims[1] * CELL) / 2, this.seat!.ahead - this.socketAhead(socket));
+      cargo.group.rotation.set(0, this.seat!.yaw, 0);
       return;
     }
-    // The pallet sits on the fork tips; keeping it a child of the root makes it follow the steer and tilt.
-    const fk = this.fork;
-    cargo.group.position.set(fk.shift * 0.3, 0.35 + fk.lift * this.rig.liftTravel + 0.18, this.spec.wheelbase / 2 + 0.63 + this.spec.forkLength * 0.45);
-    cargo.group.rotation.set(-fk.tilt * 0.24, 0, 0);
+    // Until the drawn machine is in, a child of the root follows the steer and tilt just as well.
+    const fk = this.fork, seat = this.seat!;
+    cargo.group.position.set(seat.across + fk.shift * 0.3, this.forkHeight() + (cargo.visual.dims[1] * CELL) / 2, seat.ahead);
+    cargo.group.rotation.set(-fk.tilt * 0.24, seat.yaw, 0);
   }
+
+  /** How far the drawn forks' own mark is ahead of the middle of the machine. */
+  private socketAhead(socket: THREE.Object3D): number {
+    if (this.socketMark?.socket !== socket) {
+      const v = new THREE.Vector3();
+      this.rig!.root.updateWorldMatrix(true, true);
+      this.socketMark = { socket, ahead: this.rig!.root.worldToLocal(socket.getWorldPosition(v)).z };
+    }
+    return this.socketMark.ahead;
+  }
+  private socketMark: { socket: THREE.Object3D; ahead: number } | null = null;
 
   /**
    * Re-seat cargo already placed on a flatbed after its asynchronous GLB fit
@@ -1415,13 +1446,9 @@ export class ForkliftFrenzy {
 
   private pickupAlignment(cargo = this.nearestYardCargo()): 'ready' | 'high' | 'off' {
     if (!cargo || this.carry) return 'off';
-    const fk = this.fork;
-    const dx = cargo.origin[0] - fk.x;
-    const dz = cargo.origin[1] - fk.z;
-    const forward = dx * Math.sin(fk.heading) + dz * Math.cos(fk.heading);
-    const lateral = dx * Math.cos(fk.heading) - dz * Math.sin(fk.heading) - fk.shift * 0.3;
-    const forkBase = this.rig?.mastPivot.position.z ?? this.spec.wheelbase / 2 + 0.47;
-    if (forward < forkBase - 0.1 || forward > forkBase + this.spec.forkLength + 0.25 || Math.abs(lateral) > 0.24 || Math.abs(fk.tilt) > 0.35) return 'off';
+    const fk = this.fork, machine = machineOf(this.spec.id), box = loadBox(cargo.uid, cargo.typeId, this.lying(cargo)), way = pocket(this.pose(), this.forkHeight(), box);
+    // Far enough in that the middle of the load is over the forks.
+    if (!way || Math.abs(wrap(fk.heading - way.heading)) > 0.2 || Math.abs(way.across) > 0.24 || Math.abs(fk.tilt) > 0.35 || way.near + way.half > machine.tip - 0.05) return 'off';
     return fk.lift <= 0.13 ? 'ready' : 'high';
   }
 
@@ -1432,6 +1459,10 @@ export class ForkliftFrenzy {
     const fk = this.fork;
     this.guide.position.set(fk.shift * 0.3, 0.10, this.rig.mastPivot.position.z + 0.2 + this.spec.forkLength);
     this.guideMaterial.color.set(this.pickupAlignment() === 'ready' ? '#54f5a2' : '#ffd84e');
+  }
+
+  private pose(): Pose {
+    return { x: this.fork.x, z: this.fork.z, heading: this.fork.heading, shift: this.fork.shift };
   }
 
   private pickupCargo(): void {
@@ -1447,27 +1478,41 @@ export class ForkliftFrenzy {
       this.toast('Lower the forks before picking up.');
       return;
     }
-    if (this.cameraMode !== 'forks' && dist > (this.autoAssist ? 3.4 : 1.35)) {
+    const helped = this.autoAssist && this.cameraMode !== 'forks';
+    if (helped && dist > 3.4) {
       this.toast('Too far away. Line up with the pallet.');
       this.sayCues(['forklift.align']);
       return;
     }
-    if (this.cameraMode === 'forks' && this.pickupAlignment(cargo) !== 'ready') {
-      this.toast(this.pickupAlignment(cargo) === 'high' ? 'Lower the forks before picking up.' : 'Line up until the guides turn green.');
+    if (!helped && this.pickupAlignment(cargo) !== 'ready') {
+      this.toast(this.pickupAlignment(cargo) === 'high' ? 'Lower the forks before picking up.' : this.cameraMode === 'forks' ? 'Line up until the guides turn green.' : 'Line up and drive the forks right in.');
       return;
     }
-    if (this.autoAssist && this.cameraMode !== 'forks') {
-      const heading = Math.atan2(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
-      this.fork.heading = heading;
-      this.fork.x = cargo.origin[0] - Math.sin(heading) * 1.45;
-      this.fork.z = cargo.origin[1] - Math.cos(heading) * 1.45;
-      this.fork.steer = 0;
-      this.fork.speed = 0;
+    const machine = machineOf(this.spec.id), box = loadBox(cargo.uid, cargo.typeId, this.lying(cargo)), others = this.solids().filter((solid) => solid.id !== cargo.uid);
+    let way = pocket(this.pose(), this.forkHeight(), box);
+    if (helped) {
+      // The nearest side of the load a machine can stand at.
+      const sides = [0, 1, 2, 3].map((k) => {
+        const heading = box.yaw + (k * Math.PI) / 2, half = k % 2 ? box.hw : box.hd, back = machine.face + half + 0.01;
+        const pose: Pose = { x: box.x - Math.sin(heading) * back, z: box.z - Math.cos(heading) * back, heading: wrap(heading), shift: 0 };
+        return { pose, way: pocket(pose, this.forkHeight(), box), far: Math.hypot(pose.x - this.fork.x, pose.z - this.fork.z) };
+      }).filter((side) => side.way && !touching(machine, side.pose, this.forkHeight(), null, others)).sort((a, b) => a.far - b.far)[0];
+      if (!sides) {
+        this.toast('No room to get the forks in there. Try another one.');
+        return;
+      }
+      Object.assign(this.fork, sides.pose, { steer: 0, speed: 0 });
+      way = sides.way;
     }
+    if (!way) {
+      this.toast('Line up with the long side of the load.');
+      return;
+    }
+    this.seat = { ahead: Math.max(way.near, machine.face) + way.half, across: way.across, yaw: wrap(box.yaw - this.fork.heading), hw: box.hw, hd: box.hd, height: box.y1 - box.y0 };
     cargo.state = 'carried';
     cargo.group.removeFromParent();
     this.rig!.root.add(cargo.group);
-    cargo.group.rotation.set(0, 0, 0);
+    cargo.group.rotation.set(0, this.seat.yaw, 0);
     this.carry = cargo;
     this.carriedTargetTruck = -1;
     void this.audio.playYard('machine.forks_in', { volume: 0.95, fallback: 'pickup' });
@@ -1513,6 +1558,7 @@ export class ForkliftFrenzy {
     this.scene.add(cargo.group);
     cargo.state = 'loaded';
     this.carry = null;
+    this.seat = null;
     this.carriedTargetTruck = -1;
     void this.audio.playYard('machine.forks_out', { volume: 0.9, fallback: 'place' });
     this.playCargoImpact(cargo.typeId, 0.55);

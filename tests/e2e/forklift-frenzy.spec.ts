@@ -106,11 +106,11 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
         const ff = (window as any).__loadout.forklift;
         const cargo = ff.carry;
         const truck = ff.trucks[cargo.truck];
-        ff.fork.x = truck.x - truck.state.W * 0.25 - 1.1;
+        ff.fork.x = truck.x - truck.state.W * 0.25 - 0.2 - ff.getDebugState().machine.face;
         ff.fork.z = 0;
         ff.fork.heading = Math.PI / 2;
         ff.fork.speed = 0;
-        ff.fork.lift = 0;
+        ff.fork.lift = 0.5;
       });
       await page.waitForTimeout(150);
       await page.locator('[data-ff="primary"]').click();

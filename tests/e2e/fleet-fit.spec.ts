@@ -218,9 +218,8 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
         }
       }
 
-      // Collision behaviour is unchanged: the forklift is still blocked exactly at
-      // x = truck.x ± (gridW/2 + 0.58), z ∈ [-gridL/2 - 0.55, gridL/2 + 3.15].
-      // Drive stepForklift with deterministic positions and check both sides of the boundary.
+      // The lorry is solid where it is drawn: with the forks up, the face of the machine stops at the
+      // edge of the bed and the fork tips stop at the front of the cab.
       const probe = await page.evaluate(() => {
         const ff = (window as any).__loadout.forklift;
         const truck = ff.trucks[0];
@@ -228,25 +227,27 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
         const L = truck.spec.grid[2] * 0.5;
         const tx = truck.x;
         const tz = truck.z;
+        const { face, tip } = ff.getDebugState().machine;
         const run = (x: number, z: number, heading: number) => {
           ff.fork.x = x;
           ff.fork.z = z;
           ff.fork.heading = heading;
           ff.fork.speed = 1.2;
           ff.fork.steer = 0;
+          ff.fork.lift = 0.7;
+          ff.fork.shift = 0;
           ff.input.throttle = 1;
           ff.input.steer = 0;
           ff.stepForklift(0.05);
           return { startX: x, startZ: z, x: ff.fork.x, z: ff.fork.z, speed: ff.fork.speed };
         };
         return {
-          // approaching from outside the old rectangle: one step still moves
-          rearOutside: run(tx, tz - L / 2 - 0.7, 0),
-          sideOutside: run(tx + W / 2 + 0.58 + 0.2, tz, -Math.PI / 2),
-          // one step would cross into the old rectangle: blocked, position frozen, speed zeroed
-          rearBlocked: run(tx, tz - L / 2 - 0.6, 0),
-          sideBlocked: run(tx + W / 2 + 0.58 + 0.03, tz, -Math.PI / 2),
-          frontBlocked: run(tx, tz + L / 2 + 3.15 + 0.03, Math.PI),
+          rearOutside: run(tx, tz - L / 2 - 0.15 - face - 0.2, 0),
+          sideOutside: run(tx + W / 2 + face + 0.2, tz, -Math.PI / 2),
+          // one step more would be inside: blocked, position frozen, speed zeroed
+          rearBlocked: run(tx, tz - L / 2 - 0.15 - face - 0.03, 0),
+          sideBlocked: run(tx + W / 2 + face + 0.03, tz, -Math.PI / 2),
+          frontBlocked: run(tx, tz + L / 2 + 3.15 + tip + 0.03, Math.PI),
         };
       });
       expect(probe.rearOutside.speed).toBeGreaterThan(0);

@@ -2,8 +2,9 @@ import { FLEET_CELL } from '../render/fleet-fit';
 
 export interface Spot { x: number; z: number }
 
-/** Where the one or two lorries park, by how many a shift has. */
-export const FRENZY_TRUCK_X: Record<1 | 2, readonly number[]> = { 1: [6.4], 2: [2.35, 8.3] };
+/** Where the one or two lorries park, by how many a shift has. Two leave a lane between them that a truck can turn in. */
+export const FRENZY_TRUCK_X: Record<1 | 2, readonly number[]> = { 1: [6.4], 2: [2.35, 12.1] };
+export const CELL_M = FLEET_CELL;
 
 /** Jim guides from the first lorry's tail corner, clear of the loading side, the loads and the opening drive. */
 export function frenzyJimSpot(beds: readonly (readonly [number, number, number])[]): Spot {

@@ -1,0 +1,24 @@
+import * as T from 'three';
+import {ForkliftFrenzy} from '../src/forklift/forklift-frenzy';
+import {FORKLIFT_LEVELS,FLATBEDS,forkliftSpec} from '../src/forklift/forklift-data';
+import {buildFlatbed,buildForklift} from '../src/forklift/forklift-rigs';
+import {CargoState} from '../src/game/board';
+import {FRENZY_TRUCK_X,frenzyJimSpot} from '../src/forklift/jim-spot';
+
+// Labels are painted on canvases; nobody looks at them here.
+const ctx:any=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:1}):String(k).endsWith('Gradient')?()=>({addColorStop(){}}):()=>{},set:()=>true});
+(globalThis as any).document??={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx}),createElementNS:()=>({style:{},addEventListener(){},removeEventListener(){}}),getElementById:()=>null};
+export const DT=1/60;
+/** The real driving, picking up and setting down of the job, without a screen or sound. */
+export function game(n:number){
+ const level=FORKLIFT_LEVELS[n]!,g=Object.create(ForkliftFrenzy.prototype) as any;
+ Object.assign(g,{level,levelIndex:n,spec:forkliftSpec(level.forkliftId),scene:new T.Scene(),cargos:[],trucks:[],carry:null,seat:null,socketMark:null,carriedTargetTruck:-1,ghost:null,autoAssist:true,cameraMode:'follow',creepEnabled:false,mode:'play',finishing:false,damage:0,elapsed:0,hitCooldown:0,reactionIdle:0,said:'',
+  input:{throttle:0,steer:0,lift:0,tilt:0,shift:0},jimDrive:null,jim:null,jimSpot:frenzyJimSpot(level.trucks.map(t=>FLATBEDS[t.flatbedId].grid)),
+  fork:{x:-8.6,z:-6.4,heading:Math.PI/2,speed:0,steer:0,lift:0,tilt:0,shift:0,roll:0},
+  audio:{playYard(){},play(){}},reactions:{impact:()=>true,recovered:()=>true},toast(t:string){g.said=t;},sayCues(){},haptic(){},updateHud(){},playCargoImpact(){}});
+ const xs=FRENZY_TRUCK_X[level.trucks.length===1?1:2];
+ level.trucks.forEach((t,i)=>{const spec=FLATBEDS[t.flatbedId],rig=buildFlatbed(spec);g.trucks.push({spec,rig,state:new CargoState(spec as any),x:xs[i],z:0});});
+ g.rig=buildForklift(g.spec);g.spawnCargo();for(const t of g.trucks)t.rig.setDropsideOpen(true);return g;
+}
+export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();};
+export function dice(seed:number){let n=seed*7919;return ()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};}

@@ -45,10 +45,10 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
   await expect.poll(async () => (await state()).dropsides[0].phase, { timeout: 30_000, intervals: [100, 200, 300] }).toBe('down');
   s = await state();
   expect(s.dropsides[0].progress).toBe(1);
-  expect(s.dropsides[0].outerM).toBeCloseTo(1.78, 5);
-  expect(s.dropsides[0].blockHalfWidthM).toBeCloseTo(2.36, 5);
+  expect(s.dropsides[0].outerM).toBeCloseTo(1.42, 5);
+  expect(s.dropsides[0].blockHalfWidthM).toBeCloseTo(2, 5);
 
-  // The Operate clip's Sideboard-1 track is the only board pose that moves.
+  // The loading side's board is the only one that moves, and it hangs right down.
   const board = await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
     const glb = ff.trucks[0].rig.fleetModel;
@@ -65,21 +65,21 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
   });
   expect(board.hasOperate).toBe(true);
   expect(board.left).toBeGreaterThan(0.5);
-  expect(board.leftQuat[2]).toBeCloseTo(0.8747889399528503, 4);
-  expect(board.leftQuat[3]).toBeCloseTo(0.48450422286987305, 4);
+  expect(board.leftQuat[2]).toBeCloseTo(Math.sin(1.5), 4);
+  expect(board.leftQuat[3]).toBeCloseTo(Math.cos(1.5), 4);
   expect(board.right).toBeLessThan(1e-5);
   expect(board.tail).toBeLessThan(1e-5);
 
-  // The collision box follows the lowered board: drive up from the yard side
-  // with W and stop at its outer edge, not inside the board.
+  // Drive up from the yard side with W and the forks above the bed: the face of
+  // the machine stops at the outside of the lowered board, not inside it.
   const collision = await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
     const truck = ff.trucks[0];
-    return { truckX: truck.x, boundary: truck.x - truck.rig.getDropsideState().blockHalfWidthM };
+    return { truckX: truck.x, boundary: truck.x - truck.rig.getDropsideState().outerM - ff.getDebugState().machine.face };
   });
   await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
-    Object.assign(ff.fork, { x: 3.2, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+    Object.assign(ff.fork, { x: 2.4, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0.5, tilt: 0, shift: 0 });
   });
   await page.keyboard.down('w');
   await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 30_000, intervals: [100, 200, 300] }).toBeGreaterThan(collision.boundary - 0.04);
@@ -100,7 +100,7 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
 
     await page.evaluate(({ boundary }) => {
       const ff = (window as any).__loadout.forklift;
-      Object.assign(ff.fork, { x: boundary - 0.8, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+      Object.assign(ff.fork, { x: boundary - 0.8, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0.5, tilt: 0, shift: 0 });
     }, collision);
     await page.keyboard.down('w');
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 30_000, intervals: [100, 200, 300] }).toBeGreaterThan(collision.boundary - 0.04);
