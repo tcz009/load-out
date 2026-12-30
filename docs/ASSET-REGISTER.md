@@ -214,7 +214,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
-| `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-b8e381ec.glb` | GLB | 24662 triangles, 3 draw calls, 1167504 bytes. |
+| `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-dcce0fc2.glb` | GLB | 24742 triangles, 3 draw calls, 1192712 bytes. |
 | `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-a4786704.glb` | GLB | 24766 triangles, 3 draw calls, 1162464 bytes. |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
 | `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
@@ -1329,7 +1329,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
-| `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-b8e381ec.glb` |
+| `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-dcce0fc2.glb` |
 | `model.crew.medic` | The medic | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/medic-a4786704.glb` |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
 | `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
@@ -8622,10 +8622,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.sound` — The sound man
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/sound-b8e381ec.glb` (registry path `assets/models/crew/sound-b8e381ec.glb`; served from the public root, 1.11 MB)
+- **Location / filename:** `public/assets/models/crew/sound-dcce0fc2.glb` (registry path `assets/models/crew/sound-dcce0fc2.glb`; served from the public root, 1.14 MB)
 - **Purpose:** Festival sound engineer with a black beard, moustache and top bun, headphones with one cup off the ear, faded black T-shirt, dark shorts, and a torch and two rolls of tape on the belt, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
 - **Screens:** `site-crew`
-- **Format / max size:** GLB · max 1.34 MB · shipped 1.11 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.14 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Sculpted by scripts/crew-3d after the sound man's approved drawing, with no new outside work. Only the skeleton, forearms and hands come from a copy of Colin's raw model.
@@ -8649,7 +8649,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 24662 triangles, 3 draw calls, 1167504 bytes. |
+| Budget | 24742 triangles, 3 draw calls, 1192712 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.medic` — The medic
