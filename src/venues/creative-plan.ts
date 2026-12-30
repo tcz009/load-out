@@ -14,12 +14,13 @@ import {FESTIVAL_BLUEPRINTS,scaffoldKitItem} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
 import {FIELD_LAYOUT,MAIN,LOUNGE,type Placement,type Vec} from '../festival/festival-layout';
 import {blueprintSet,restoreDesign,turnAbout,type RigPart} from './blueprint-rigs';
+import {FRONT,onSite} from './rig-slots';
 import {loadDesigns,type DesignDef} from '../truss/studio';
 import {normalizeLogistics,newLogistics,type LogisticsState} from './creative-logistics';
 import {seedVenue,expoBays,expoPowerPoints,expoStandPhases,type ExpoBay,type VenueFamily} from './venue-plan';
 export const FAMILIES:VenueFamily[]=['park','field','stadium','arena','expo'];
-export type CreativeAsset={id:string;name:string;group:string;/** Kept for an event that uses it, no longer in the kit list. */retired?:boolean;design?:DesignDef;parts:RigPart[];price:number;footprint?:readonly[number,number];overlay?:boolean;tags:string[]};
-export type CreativeItem={key:number;assetId:string;x:number;z:number;angle:number;height:number;quantity?:number};
+export type CreativeAsset={id:string;name:string;group:string;/** Kept for an event that uses it, no longer in the kit list. */retired?:boolean;design?:DesignDef;parts:RigPart[];price:number;footprint?:readonly[number,number];overlay?:boolean;/** a bar that goes in a roof slot */hang?:boolean;tags:string[]};
+export type CreativeItem={key:number;assetId:string;x:number;z:number;angle:number;height:number;quantity?:number;/** the roof slot of the stage it hangs in */slot?:'front'};
 export type CreativeContractId='community'|'band-rush'|'weekender'|ExhibitionContractId;
 export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean;show?:ShowState;/** The Blueprint designs this event was built with. */blueprints?:DesignDef[]};
 const cost=(id:string)=>siteSceneryKitItem(id)?.hireCredits??(id.includes('generator')?420:id.includes('led-outdoor')?35:id.includes('truss')?40:id.includes('deck')?30:id.includes('chair')?8:id.includes('light')?55:id.includes('line-array')?80:(pitInstalled(id)||id.includes('barrier'))?18:queueBarrier(id)?10:pitVariant(id)?8:id.includes('flooring')?9:id.includes('cabin')||id.includes('van')?260:25);
@@ -30,6 +31,7 @@ const stage=centre(FIELD_LAYOUT.stage.flatMap(t=>t.parts).filter(p=>!['festival-
 const scaffoldPlatform=centre(FIELD_LAYOUT.stage.slice(0,3).flatMap(t=>t.parts).filter(p=>scaffoldKitItem(p.id)),MAIN.x,MAIN.z);
 const lounge=centre(FIELD_LAYOUT.lounge.slice(0,3).flatMap(t=>t.parts),LOUNGE.x,LOUNGE.z);
 const prod=centre(FIELD_LAYOUT.production.flatMap(t=>t.parts).filter(p=>!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8),MAIN.x,MAIN.z);
+const paScreens=prod.filter(p=>p.id!=='festival-light-profile');
 const chairs=Array.from({length:24},(_,i):Placement=>({id:'seating-folding-chair',p:[(i%6-2.5)*.8,0,(Math.floor(i/6)-1.5)*.95],rotation:[0,Math.PI,0]}));
 const expoShellPhases=expoStandPhases('shell',{preserveLegacyShell:true});
 const expoDrapePhases=expoStandPhases('drape');
@@ -50,6 +52,7 @@ const packs=[
  pack('set-arena','Headline stage · indoor','Build sets',stage.filter(p=>!['festival-roof-panel','festival-roof-rafter'].includes(p.id)),['stage'],[23,14]),
  pack('set-lounge','Live lounge · stage + AV','Build sets',lounge,['stage','audio','lighting','screen'],[12,10]),
  pack('set-production','Headline production · LED, PA and lights','Build sets',prod,['audio','lighting','screen'],[24,14],true),
+ pack('set-pa-screens','Headline PA and screens · no lights','Build sets',paScreens,['audio','screen'],[24,14],true),
  pack('set-backline','Full band backline','Build sets',centre(FIELD_LAYOUT.backline.flatMap(t=>t.parts),MAIN.x,MAIN.z),['backline'],[15,10],true),
  pack('set-seats','Seating bank','Build sets',chairs,['seating'],[5,4]),
  pack('set-expo','Shell scheme exhibition stand','Build sets',expo,['expo','lighting','screen'],[4.4,4.4]),
@@ -67,7 +70,7 @@ function addBlueprint(design:DesignDef,retired:boolean):string|null{
  const set=blueprintSet(design);if(!set)return null;
  const known=CREATIVE_BY_ID[set.id];if(known){if(!retired)known.retired=false;return set.id;}
  const tags=new Set(set.parts.flatMap(p=>CREATIVE_BY_ID[p.id]?.tags??[]));if(set.stage)tags.add('stage');
- const asset:CreativeAsset={...pack(set.id,set.name,BLUEPRINT_GROUP,set.parts,[...tags],set.footprint,set.overlay),design:set.design,retired};
+ const asset:CreativeAsset={...pack(set.id,set.name,BLUEPRINT_GROUP,set.parts,[...tags],set.footprint,set.overlay),design:set.design,retired,...(set.hang?{hang:true}:{})};
  CREATIVE_ASSETS.push(asset);CREATIVE_BY_ID[set.id]=asset;return set.id;
 }
 /** Put the saved Blueprint designs that stand up into the kit list. */
@@ -135,15 +138,16 @@ export function itemFootprint(item:CreativeItem):readonly[number,number]{
 /** Existing asset transforms are preserved; labels follow the original build checkpoints. */
 export function installPhase(item:CreativeItem,index:number):string{
  const id=item.assetId;
+ if(CREATIVE_BY_ID[id]?.hang)return 'Hang your bar in the roof';
  if(CREATIVE_BY_ID[id]?.design)return 'Build your Blueprint design';
  if(id==='set-expo'||id==='set-expo-drape'){
   let i=Math.max(0,index);for(const p of id==='set-expo'?expoShellPhases:expoDrapePhases){if(i<p.parts.length)return p.label;i-=p.parts.length;}
  }
  if(id==='set-expo-island')return index<16?'Lay carpet tiles':'Install central AV and island furniture';
  if(id==='set-indoor-power')return 'Fit indoor house distribution';
- const groups=id==='set-headline'||id==='set-arena'?FIELD_LAYOUT.stage:id==='set-lounge'?FIELD_LAYOUT.lounge.slice(0,3):id==='set-production'?FIELD_LAYOUT.production:id==='set-backline'?FIELD_LAYOUT.backline:undefined;
+ const groups=id==='set-headline'||id==='set-arena'?FIELD_LAYOUT.stage:id==='set-lounge'?FIELD_LAYOUT.lounge.slice(0,3):id==='set-production'||id==='set-pa-screens'?FIELD_LAYOUT.production:id==='set-backline'?FIELD_LAYOUT.backline:undefined;
  if(groups){let i=Math.max(0,index);for(const g of groups){
-  const n=g.parts.filter(p=>id==='set-headline'||id==='set-arena'?!['festival-cowshed','festival-loading-dock',...(id==='set-arena'?['festival-roof-panel','festival-roof-rafter']:[])].includes(p.id):id==='set-production'?!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8:true).length;
+  const n=g.parts.filter(p=>id==='set-headline'||id==='set-arena'?!['festival-cowshed','festival-loading-dock',...(id==='set-arena'?['festival-roof-panel','festival-roof-rafter']:[])].includes(p.id):id==='set-production'||id==='set-pa-screens'?!['festival-delay-tower','festival-foh-tower',...(id==='set-pa-screens'?['festival-light-profile']:[])].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8:true).length;
   if(i<n)return g.label;i-=n;
  }}
  return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold game kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':cleaningKitItem(id)?'Position cleaning kit':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
@@ -211,7 +215,23 @@ function expoPlacementIssue(d:CreativeDraft,item:CreativeItem,others:CreativeIte
  }
  return expoBayForItem(d,item)?'':'Keep the exhibition aisle and load-in route clear; place individual kit inside a numbered bay.';
 }
+const near=(a:number,b:number)=>Math.abs(a-b)<.01,ROOFED=['set-headline','set-arena'];
+/** Every roof slot of the stages in this list, out on the site. */
+export function roofSlots(items:readonly CreativeItem[]){return items.filter(i=>ROOFED.includes(i.assetId)&&i.height+FRONT.under<=12).map(stage=>({stage,slot:FRONT.id,...onSite(FRONT,stage),angle:stage.angle,height:stage.height+FRONT.under}));}
+/** The stage a bar hangs in. */
+export const slotOf=(items:readonly CreativeItem[],bar:CreativeItem)=>bar.slot&&CREATIVE_BY_ID[bar.assetId]?.hang?roofSlots(items).find(s=>s.slot===bar.slot&&near(s.x,bar.x)&&near(s.z,bar.z)&&near(s.height,bar.height)&&near((s.angle-bar.angle)%360,0)):undefined;
+/** Put a bar in the nearest roof slot. It stays where it is when no stage has one. */
+export function snapToSlot(items:readonly CreativeItem[],bar:CreativeItem):CreativeItem{
+ const all=roofSlots(items);if(!CREATIVE_BY_ID[bar.assetId]?.hang||!all.length)return bar;const free=all.filter(s=>!items.some(i=>i.key!==bar.key&&slotOf(items,i)?.stage===s.stage)),s=(free.length?free:all).reduce((a,b)=>Math.hypot(b.x-bar.x,b.z-bar.z)<Math.hypot(a.x-bar.x,a.z-bar.z)?b:a);
+ return {...bar,slot:s.slot,x:s.x,z:s.z,angle:s.angle,height:s.height};
+}
+/** A bar goes wherever its stage goes: moved with it, and back to the store with it. */
+export function followStage(items:readonly CreativeItem[],was:CreativeItem,now:CreativeItem|null):{items:CreativeItem[];bars:CreativeItem[]}{
+ const bars=items.filter(i=>slotOf([was],i)),to=now&&roofSlots([now])[0],rest=items.filter(i=>i.key!==was.key&&!bars.includes(i));if(now)rest.push(now);
+ const moved=to?bars.map(b=>({...b,x:to.x,z:to.z,angle:to.angle,height:to.height})):[];return {items:[...rest,...moved],bars:to?moved:bars};
+}
 export function placementIssue(d:CreativeDraft,item:CreativeItem,budget:number){const a=CREATIVE_BY_ID[item.assetId];if(!a)return 'Choose a registered kit item.';const v=seedVenue(d.seed,d.family),box=layoutBounds(item);if((siteSceneryKitItem(item.assetId)||pitVariant(item.assetId)||item.assetId.startsWith('prolight-'))&&item.height!==0)return 'Place this freestanding kit on the floor.';if(!validKitAngle(item.assetId,item.angle))return 'Choose a valid kit angle.';if(box.left<-v.width/2+1||box.right>v.width/2-1||box.near<-v.length/2+1||box.far>v.length/2-1)return 'Keep the kit within the marked venue.';const others=d.items.filter(i=>i.key!==item.key);if(others.length>=140)return 'Venue has reached its 140 placement limit.';if(bill([...others,item]).total>budget)return 'Not enough event hire credits.';
+ if(a.hang){const at=slotOf(others,item);return !at?'Hang this bar in the roof of a headline stage. Put the stage up first.':others.some(o=>slotOf(others,o)?.stage===at.stage)?'There is a bar in that roof already.':'';}
  if(touringTransportItem(item.assetId)&&['expo','arena'].includes(d.family))return 'Choose an outdoor venue for this touring vehicle or loading bay.';
  const expoIssue=expoPlacementIssue(d,item,others);if(expoIssue)return expoIssue;
  // In a numbered hall a booth package and its own added kit deliberately coexist
@@ -238,7 +258,7 @@ export function showIssues(d:CreativeDraft){return checkShowIssues(d);}
 function powerLayoutSignature(d:CreativeDraft){return JSON.stringify([d.family,d.seed,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,itemQuantity(i)])]);}
 export function newDraft(family:VenueFamily,seed:number,practice=true):CreativeDraft{return {powerRules:2,projectId:'event-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),family,seed:seed>>>0,name:'My '+(family==='expo'?'exhibition':'event'),practice,items:[],running:false,instantMode:family==='park'&&practice,expoPlan:family==='expo',logistics:newLogistics()};}
 const KEY='loadout.own-event.v1',PROJECTS_KEY='loadout.own-event.projects.v1';
-export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(Array.isArray(d.blueprints))for(const b of d.blueprints.slice(0,40)){const design=restoreDesign(b);if(design)addBlueprint(design,true);}if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
+export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(Array.isArray(d.blueprints))for(const b of d.blueprints.slice(0,40)){const design=restoreDesign(b);if(design)addBlueprint(design,true);}if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();/* a stage before the bar that hangs in it, whatever order they were saved in */const listed=Array.isArray(d.items)?d.items:[],hangs=(i:CreativeItem)=>!!CREATIVE_BY_ID[i?.assetId]?.hang;for(const i of listed.some(hangs)?[...listed.filter(i=>!hangs(i)),...listed.filter(hangs)]:listed){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
  out.logistics=normalizeLogistics(d.logistics);
  const accepted=out.items.slice();
  out.logistics.jobs=out.logistics.jobs.filter(j=>{

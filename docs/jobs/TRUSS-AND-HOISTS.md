@@ -59,6 +59,19 @@ At the end the player's rigger leaves the hoist control and walks out of the pic
 | Long run | Eight 3 m | 4 | Uneven motors, busy floor |
 The run sizes and hoist counts of the last two are the ones on the owner's drawing.
 
+## Your own bar
+The same hall and the same steps, with a bar the player drew: 16 m, three motors, three lights. There is no drawing screen yet, so for now it is one fixed bar, opened with `#my-first-rig`. It has its own save and no place among the three shifts, so their stars and saves are not touched.
+1. Read the drawing, put the motors up, join the bar and float it, as in the three shifts.
+2. Hang each light on its tape and aim it at the cross in its own colour on the floor. The hall floor stands in for the stage floor, made small, so the same angle lands in the same place on both. **GUESS**, for play.
+3. Fly it. The card says "Hung by you", or "Hung with the crew" if the crew flew it or aimed a light.
+4. `#my-first-stage` opens the practice stage with that bar in the roof. A light that was a little out in the hall is out by about six times as much up there.
+
+- **GUESS:** lights keep about a metre from a motor, which leaves seven places for them.
+- **GUESS:** the bar hangs straight below the front truss of the stage roof, on its own motors, with straps round the two bottom tubes.
+- **GUESS:** no drums or amplifiers on the practice stage yet, as a pool of light may be drawn where they would stand.
+- The performers stand in the pools that were drawn, at least 90 cm apart.
+Files: `src/truss/flown-bar.ts`, `src/hoists/own-bar.ts`, `src/venues/rig-slots.ts`, `src/venues/hung-bar.ts`, `src/venues/first-stage.ts`.
+
 ## The ending (rule 62)
 The rigger comes down a rope from a roof beam, undoes it, walks up, says their line and gives a thumbs up. `src/hoists/rigger-down.ts`, on the shared code in `src/render/arrivals`. **GUESS:** which beam, and that the rope stays hanging.
 

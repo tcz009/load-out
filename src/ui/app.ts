@@ -2563,6 +2563,11 @@ export class LoadOutApp {
     const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
     let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep});
   }
+  /** That same bar, over the practice stage. */
+  async openFirstStage():Promise<void>{
+    const [{loadDesigns},{TRY_ID}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown?.built);if(!design){this.toast('Hang your bar in the hall first.');return;}
+    await this.openVenueTakeover(undefined,undefined,true,undefined,undefined,design);
+  }
   private async openTrussHoists(mine:OwnBarJob|null=null): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='truss-hoists';this.audio.stopVoice();
@@ -2892,11 +2897,11 @@ export class LoadOutApp {
     }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
-  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef):Promise<void>{
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef,firstStage?:DesignDef):Promise<void>{
     if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();};
-      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint,firstStage});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
       this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }

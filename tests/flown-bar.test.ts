@@ -30,7 +30,7 @@ describe('drawing it again',()=>{
  it('clears one light and the stamp when its pool moves, and every light when one is moved along',()=>{const d=hung(),r=redraw(d,d.flown!.lamps.map((l,i)=>i?l:{...l,target:{x:-3,z:.8}}));expect(r.flown!.built).toBeUndefined();expect(r.flown!.lamps.map(l=>!!l.hung)).toEqual([false,true,true]);const m=redraw(d,d.flown!.lamps.map((l,i)=>i?l:{...l,at:5}));expect(m.flown!.lamps.some(l=>l.hung)).toBe(false);expect(m.flown!.built).toBeUndefined();expect(validateDesign(m).ok).toBe(true);});
 });
 describe('beside every other design',()=>{
- it('is its own kind, which is hung and not built, and never powers on the old way',()=>{const d=drawn();expect(designKind(d)).toBe('hang');expect(tryDesign(d)).toMatchObject({ok:true,show:false});expect(whyNotBuild(d)).toContain('Truss and Hoists');expect(blueprintSet(d)).toBeNull();});
+ it('is its own kind, which is hung and not built, and never powers on the old way',()=>{const d=drawn();expect(designKind(d)).toBe('hang');expect(tryDesign(d)).toMatchObject({ok:true,show:false});expect(whyNotBuild(d)).toContain('Truss and Hoists');expect(blueprintSet(d)).toMatchObject({hang:true,stage:false});});
  it('leaves a design without motors exactly as it was: same fields, same check, same name in an event',()=>{
   // Worked out here the way it was before there were any hanging bars.
   const old=(d:DesignDef)=>{const text=JSON.stringify([d.name,d.tags,normalizedPieces(d.pieces)]);let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x85ebca6b);}return 'set-blueprint-'+(a>>>0).toString(36)+(b>>>0).toString(36);};

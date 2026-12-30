@@ -12,7 +12,10 @@ import type {RigPart} from './blueprint-rigs';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {buildBlueprintInspectionModel} from '../truss/scene';
 import {equipmentSnapshotGroup} from '../render/equipment-models';
-import {partsFor,CREATIVE_BY_ID,isExpoStand,itemFootprint,type CreativeDraft,type CreativeItem} from './creative-plan';
+import {BarArt,HungBar} from './hung-bar';
+import {FRONT,onSite,stageLamp,standing as inPools} from './rig-slots';
+import {slotOf,partsFor,CREATIVE_BY_ID,isExpoStand,itemFootprint,type CreativeDraft,type CreativeItem} from './creative-plan';
+import {COLOURS} from '../truss/flown-bar';
 import {seedVenue,expoBays} from './venue-plan';
 import {exhibitionTV,boothWash,boothWashTexture} from './exhibition-visuals';
 import {CreativeLogisticsScene} from './creative-logistics-scene';
@@ -24,7 +27,7 @@ type GateBatch={ids:string[];transforms:T.Matrix4[];moving:{mesh:T.InstancedMesh
 type CreativeBatch={indices:number[];meshes:T.InstancedMesh[];gates?:GateBatch};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export class CreativeScene{
- readonly group=new T.Group();private items=new Map<number,{group:T.Group; batches:CreativeBatch[];partCount:number;visible:number}>();private desired=new Map<number,number>();private revisions=new Map<number,number>();private revisionSerial=0;private logistics=new CreativeLogisticsScene(id=>this.model(id));private models=new Map<string,Promise<Model>>();private dead=false;private readonly loader=new GLTFLoader();private effects=new T.Group();private venueFx=new VenueEffectKit();private beams:{mesh:T.Mesh;source:T.Vector3;target:T.Vector3;phase:number}[]=[];private logo?:T.Texture;private showStart:number|null=null;private revealPanels:T.Mesh[]=[];private audience?:ReturnType<typeof audienceMesh>;private showLights:T.PointLight[]=[];private expoWashes:T.Mesh[]=[];private expoWashMap?:T.Texture;private expoShow=false;private operationMode:"normal"|"fault"|"changeover"="normal";private operationDirty=false;private haze:T.Mesh[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private showTextures:T.Texture[]=[];private reduced=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ readonly group=new T.Group();private items=new Map<number,{group:T.Group; batches:CreativeBatch[];partCount:number;visible:number;/** a bar in a roof slot: its lights, motors and chains */hung?:HungBar}>();private barArt?:Promise<BarArt>;private desired=new Map<number,number>();private revisions=new Map<number,number>();private revisionSerial=0;private logistics=new CreativeLogisticsScene(id=>this.model(id));private models=new Map<string,Promise<Model>>();private dead=false;private readonly loader=new GLTFLoader();private effects=new T.Group();private venueFx=new VenueEffectKit();private beams:{mesh:T.Mesh;source:T.Vector3;target:T.Vector3;phase:number}[]=[];private logo?:T.Texture;private showStart:number|null=null;private revealPanels:T.Mesh[]=[];private audience?:ReturnType<typeof audienceMesh>;private showLights:T.PointLight[]=[];private expoWashes:T.Mesh[]=[];private expoWashMap?:T.Texture;private expoShow=false;private operationMode:"normal"|"fault"|"changeover"="normal";private operationDirty=false;private haze:T.Mesh[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private showTextures:T.Texture[]=[];private reduced=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  constructor(){this.group.add(this.effects,this.logistics.group,this.venueFx.group);}
  async model(id:string){let pending=this.models.get(id);if(pending)return pending;pending=(async()=>{const modelId=KIT_COMPONENT_MODELS[id]??id,url=FESTIVAL_MODEL_URLS[id]??(KIT_MODEL_URLS as Record<string,string>)[modelId];let root:T.Group;
  if(['heras_fence','fence_foot','cable_ramp'].includes(id))root=equipmentSnapshotGroup(id);else if(url){try{root=(await this.loader.loadAsync(url)).scene;}catch{root=buildBlueprintInspectionModel(id);}}else root=buildBlueprintInspectionModel(id);
@@ -40,6 +43,7 @@ export class CreativeScene{
  const revision=++this.revisionSerial;this.revisions.set(item.key,revision);this.desired.set(item.key,visibleCount);
  const parts=partsFor(item),by=new Map<string,{part:RigPart;ordinal:number}[]>();
  parts.forEach((part,ordinal)=>{
+  if(part.lamp)return;/* drawn with its own colour and aim, below */
   // Legacy 4.9m virtual hire banks retain original billing/stock and save IDs;
   // render five individual near-1m units instead of one stretched barrier.
   if(part.id==='mojo-front-barrier'&&part.size&&part.size[0]>4){
@@ -64,12 +68,14 @@ export class CreativeScene{
  if(!current())break;
  }
  if(!current()){this.disposeInstances(g);return;}
- const old=this.items.get(item.key);if(old)this.disposeInstances(old.group);
- this.items.set(item.key,{group:g,batches,partCount:parts.length,visible:-1});this.group.add(g);this.setInstalled(item.key,this.desired.get(item.key)??visibleCount);
+ const lamps=parts.flatMap(p=>p.lamp?[p.lamp]:[]);let hung:HungBar|undefined;
+ if(lamps.length){const art=await(this.barArt??=BarArt.load().catch(e=>{this.barArt=undefined;throw e;}));if(!current()){this.disposeInstances(g);return;}hung=new HungBar(art,lamps);hung.root.position.set(item.x,item.height,item.z);hung.root.rotation.y=item.angle*Math.PI/180;hung.root.visible=false;g.add(hung.root);}
+ this.drop(item.key);
+ this.items.set(item.key,{group:g,batches,partCount:parts.length,visible:-1,hung});this.group.add(g);this.setInstalled(item.key,this.desired.get(item.key)??visibleCount);
  }
  setInstalled(key:number,count:number){
  this.desired.set(key,count);const entry=this.items.get(key);if(!entry)return;
- const next=Math.max(0,Math.min(entry.partCount,Math.floor(count)));if(entry.visible===next)return;entry.visible=next;
+ const next=Math.max(0,Math.min(entry.partCount,Math.floor(count)));if(entry.visible===next)return;entry.visible=next;if(entry.hung)entry.hung.root.visible=next>=entry.partCount;
  for(const batch of entry.batches){let lo=0,hi=batch.indices.length;while(lo<hi){const mid=(lo+hi)>>>1;if(batch.indices[mid]<next)lo=mid+1;else hi=mid;}for(const mesh of batch.meshes)mesh.count=lo;}
  }
  bounds(key:number){const entry=this.items.get(key);if(!entry||entry.visible===0)return undefined;const box=new T.Box3();const matrix=new T.Matrix4();for(const b of entry.batches)for(const m of b.meshes){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(!m.geometry.boundingBox)continue;for(let i=0;i<m.count;i++){m.getMatrixAt(i,matrix);box.union(m.geometry.boundingBox.clone().applyMatrix4(matrix));}}return box.isEmpty()?undefined:box;}
@@ -88,13 +94,15 @@ export class CreativeScene{
  logisticsMoving(){return this.logistics.moving;}
  updateLogistics(state:LogisticsState,draft:CreativeDraft){for(const j of state.jobs)this.setInstalled(j.key,j.installed);this.logistics.update(state,draft);}
  private disposeInstances(g:T.Group){g.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();});g.removeFromParent();g.clear();}
- remove(key:number){this.revisions.delete(key);this.desired.delete(key);const o=this.items.get(key);if(o){this.disposeInstances(o.group);this.items.delete(key);}}
+ private drop(key:number){const o=this.items.get(key);if(o){o.hung?.dispose();this.disposeInstances(o.group);this.items.delete(key);}}
+ remove(key:number){this.revisions.delete(key);this.desired.delete(key);this.drop(key);}
  clear(){for(const k of [...this.revisions.keys()])this.remove(k);this.logistics.clear();}
  private disposeModel(m:Model){if(m.shared)return;const mats=new Set<T.Material>(),geo=new Set<T.BufferGeometry>(),tex=new Set<T.Texture>();for(const o of m.meshes){geo.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);for(const t of Object.values(mat))if(t instanceof T.Texture)tex.add(t);}}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());}
  operationLook(mode:"normal"|"fault"|"changeover"){this.operationDirty=this.operationMode!==mode;this.operationMode=mode;}
  setScenicAudienceVisible(visible:boolean){if(this.audience)this.audience.group.visible=visible;}
- stopShow(){this.venueFx.stop();this.operationMode="normal";this.operationDirty=false;if(this.audience){this.audience.group.removeFromParent();this.audience.owned.forEach(o=>o.dispose());this.audience=undefined;}for(const m of this.effects.children){m.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.userData.logoTexture instanceof T.Texture)o.userData.logoTexture.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material])mat.dispose();}else if(o instanceof T.Sprite)o.material.dispose();});}this.effects.clear();this.beams=[];this.revealPanels=[];this.showLights=[];this.expoWashes=[];this.expoWashMap?.dispose();this.expoWashMap=undefined;this.expoShow=false;this.haze=[];this.pools=[];this.glows=[];for(const t of this.showTextures)t.dispose();this.showTextures=[];this.showStart=null;this.logo?.dispose();this.logo=undefined;}
- show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(PUBLIC_BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
+ stopShow(){this.barsLit=false;for(const o of this.items.values())o.hung?.light(0);this.venueFx.stop();this.operationMode="normal";this.operationDirty=false;if(this.audience){this.audience.group.removeFromParent();this.audience.owned.forEach(o=>o.dispose());this.audience=undefined;}for(const m of this.effects.children){m.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.userData.logoTexture instanceof T.Texture)o.userData.logoTexture.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material])mat.dispose();}else if(o instanceof T.Sprite)o.material.dispose();});}this.effects.clear();this.beams=[];this.revealPanels=[];this.showLights=[];this.expoWashes=[];this.expoWashMap?.dispose();this.expoWashMap=undefined;this.expoShow=false;this.haze=[];this.pools=[];this.glows=[];for(const t of this.showTextures)t.dispose();this.showTextures=[];this.showStart=null;this.logo?.dispose();this.logo=undefined;}
+ private barsLit=false;
+ show(d:CreativeDraft){this.stopShow();this.barsLit=true;/* a player's own bar: which stage it is over, and where its beams come down */const bars=d.items.flatMap(bar=>{const at=slotOf(d.items,bar);return at?[{stage:at.stage,lamps:partsFor(bar).flatMap(p=>p.lamp?[p.lamp]:[])}]:[];}),barOver=(s:CreativeItem)=>bars.find(b=>b.stage===s);this.logo=new T.TextureLoader().load(PUBLIC_BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
  const parts=d.items.flatMap(partsFor),stages=d.items.filter(i=>CREATIVE_BY_ID[i.assetId].tags.includes('stage')),colors=SHOW_COLORS;
  const fixtureVenue=seedVenue(d.seed,d.family);
  const installed=d.items.flatMap(item=>partsFor(item).slice(0,Math.max(0,this.items.get(item.key)?.visible??0)));
@@ -103,10 +111,10 @@ export class CreativeScene{
    {mobile:typeof matchMedia!=='undefined'&&matchMedia('(max-width:760px)').matches,reducedMotion:this.reduced,openAir:d.family!=='arena'&&d.family!=='expo'});
  if(d.family==='expo'){this.showExhibition(d,parts);return;}
  const beamMap=makeBeamTexture(),glowMap=makeGlowTexture();this.showTextures.push(beamMap,glowMap);
- const candidates=parts.filter(p=>!p.id.startsWith('prolight-')&&p.id.includes('light')&&!/desk|case|cable|stillage|stand/.test(p.id)),buckets=stages.map(()=>[] as Placement[]);
+ const most=Math.max(0,18-bars.reduce((n,b)=>n+b.lamps.length,0)),candidates=parts.filter(p=>!p.lamp&&!p.id.startsWith('prolight-')&&p.id.includes('light')&&!/desk|case|cable|stillage|stand/.test(p.id)),buckets=stages.map(()=>[] as Placement[]);
  for(const p of candidates){if(!stages.length)break;let nearest=0,dist=Infinity;stages.forEach((s,i)=>{const d=Math.hypot(s.x-p.p[0],s.z-p.p[2]);if(d<dist){dist=d;nearest=i;}});buckets[nearest].push(p);}
  // Interleave fixtures by stage so the secondary stage is not left dark.
- const lights:Placement[]=[];if(stages.length){for(let r=0;lights.length<18&&buckets.some(b=>b.length>r);r++){for(const b of buckets)if(b[r]&&lights.length<18)lights.push(b[r]);}}else lights.push(...candidates.slice(0,18));
+ const lights:Placement[]=[];if(stages.length){for(let r=0;lights.length<most&&buckets.some(b=>b.length>r);r++){for(const b of buckets)if(b[r]&&lights.length<most)lights.push(b[r]);}}else lights.push(...candidates.slice(0,most));
  for(const [i,p] of lights.entries()){
  const source=vec(...p.p).add(vec(0,.25,0)),stage=[...stages].sort((a,b)=>Math.hypot(a.x-p.p[0],a.z-p.p[2])-Math.hypot(b.x-p.p[0],b.z-p.p[2]))[0],yaw=(stage?.angle??0)*Math.PI/180,target=source.clone().add(vec(Math.sin(yaw)*5,-Math.max(.4,p.p[1]),Math.cos(yaw)*5));
  const mesh=new T.Mesh(new T.ConeGeometry(1,1,12,1,true),showBeamMaterial(beamMap,colors[i%4]));this.effects.add(mesh);this.beams.push({mesh,source,target,phase:i*.9});
@@ -115,6 +123,12 @@ export class CreativeScene{
  // Bounded local fills per stage. These are scenic illumination only and are
  // never added to the kit manifest, wages or construction checks.
  for(const [i,stage] of stages.slice(0,4).entries()){
+  const own=barOver(stage);
+  if(own){
+   // The same two real lights as any stage, brought down to the player's own beams and colours, and small enough not to wash over the others.
+   for(const l of own.lamps.length>2?[own.lamps[0],own.lamps[own.lamps.length-1]]:own.lamps){const s=stageLamp(l),p=onSite(s.pool,stage),k=new T.PointLight(COLOURS[l.colour].hex,0,5.5,1.5);k.position.set(p.x,stage.height+FRONT.deck+2.7,p.z);this.effects.add(k);this.showLights.push(k);}
+   continue;
+  }
   if(!buckets[stages.indexOf(stage)]?.length)continue;
   const yaw=stage.angle*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw),small=stage.assetId==='set-lounge',deck=small?1.05:1.95;
   for(const side of [-1,1]){const x=side*(small?2.2:5),z=small?2.5:4.5,color=side===-1?colors[i%4]:0xffc477;
@@ -152,8 +166,8 @@ export class CreativeScene{
  }
  // A soft, low fog texture at each powered stage helps the light shafts
  // read in the night reveal; no solid fog volumes or hard-edged puffs.
- if(stages.length&&typeof document!=='undefined'){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(185,205,255,.7)');grad.addColorStop(.5,'rgba(185,205,255,.25)');grad.addColorStop(1,'rgba(185,205,255,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);for(const stage of stages.filter((_,i)=>buckets[i]?.length).slice(0,4)){const t=new T.CanvasTexture(canvas),m=new T.Mesh(new T.PlaneGeometry(stage.assetId==='set-lounge'?11:22,7),new T.MeshBasicMaterial({map:t,color:0x8dbffc,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.userData.logoTexture=t;m.rotation.x=-Math.PI/2;m.rotation.z=stage.angle*Math.PI/180;m.position.set(stage.x,stage.height+(stage.assetId==='set-lounge'?1.1:2.16),stage.z);m.userData.baseY=m.position.y;this.effects.add(m);this.haze.push(m);}}}
- for(const stage of stages.slice(0,4)){const a=stage.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),deck=stage.assetId==='set-lounge'?1.05:1.95,z=stage.assetId==='set-lounge'?1.85:3.4;
+ if(stages.length&&typeof document!=='undefined'){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(185,205,255,.7)');grad.addColorStop(.5,'rgba(185,205,255,.25)');grad.addColorStop(1,'rgba(185,205,255,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);for(const stage of stages.filter((q,i)=>buckets[i]?.length||barOver(q)).slice(0,4)){const t=new T.CanvasTexture(canvas),m=new T.Mesh(new T.PlaneGeometry(stage.assetId==='set-lounge'?11:22,7),new T.MeshBasicMaterial({map:t,color:0x8dbffc,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.userData.logoTexture=t;m.rotation.x=-Math.PI/2;m.rotation.z=stage.angle*Math.PI/180;m.position.set(stage.x,stage.height+(stage.assetId==='set-lounge'?1.1:2.16),stage.z);m.userData.baseY=m.position.y;this.effects.add(m);this.haze.push(m);}}}
+ for(const stage of stages.slice(0,4)){const own=barOver(stage);if(own){for(const t of inPools(own.lamps.map(l=>l.target))){const p=onSite(t,stage);people.push({position:vec(p.x,stage.height+FRONT.deck,p.z),seated:false,yaw:stage.angle*Math.PI/180});}continue;}const a=stage.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),deck=stage.assetId==='set-lounge'?1.05:1.95,z=stage.assetId==='set-lounge'?1.85:3.4;
  for(const x of stage.assetId==='set-lounge'?[0]:[-3.1,0,3.1])people.push({position:vec(stage.x+x*c+z*s,stage.height+deck+.16,stage.z-x*s+z*c),seated:false,yaw:a});}
  this.audience=audienceMesh(people,d.seed);this.effects.add(this.audience.group);
 
@@ -186,11 +200,12 @@ export class CreativeScene{
  this.audience?.reveal(cue.audience);
  this.showLights.forEach(l=>l.intensity=power*(this.expoShow?15:l.distance<=13?54:84));this.expoWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);
  this.pools.forEach(m=>{m.visible=power>0;(m.material as T.MeshBasicMaterial).opacity=power*.56;});
+ if(this.barsLit)for(const o of this.items.values())o.hung?.light(sweep);
  this.glows.forEach((m,i)=>m.material.opacity=power*(.73+.10*Math.cos(motion*1.2+i)));
  for(const m of this.haze){(m.material as T.MeshBasicMaterial).opacity=sweep*.33;m.position.y=(Number(m.userData.baseY)||.4)+Math.sin(motion*.8)*.08;}
  for(const b of this.beams){const end=b.target.clone().add(vec(Math.sin(motion*.68+b.phase)*2.0,0,Math.cos(motion*.51+b.phase)*.85)),v=b.source.clone().sub(end);b.mesh.position.copy(b.source).lerp(end,.5);b.mesh.quaternion.setFromUnitVectors(vec(0,1,0),v.clone().normalize());b.mesh.scale.set(1.08,v.length(),1.08);(b.mesh.material as T.MeshBasicMaterial).opacity=sweep*(.16+.026*Math.sin(motion*.8+b.phase));}
  return venueFxChanged||this.effects.children.length>0||this.logistics.active;
  }
 
- dispose(){if(this.dead)return;this.dead=true;this.clear();this.logistics.dispose();this.stopShow();this.venueFx.dispose();for(const pending of this.models.values())void pending.then(m=>this.disposeModel(m)).catch(()=>{});this.models.clear();this.group.removeFromParent();}
+ dispose(){if(this.dead)return;this.dead=true;this.clear();this.logistics.dispose();this.stopShow();void this.barArt?.then(a=>a.dispose()).catch(()=>{});this.venueFx.dispose();for(const pending of this.models.values())void pending.then(m=>this.disposeModel(m)).catch(()=>{});this.models.clear();this.group.removeFromParent();}
 }

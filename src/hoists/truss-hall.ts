@@ -15,7 +15,8 @@ import type {TrussJob} from './truss-job';
 import {Pickle} from './pickle';
 import {TrussCast,place,WALKERS,type Hold,type TrussModels,onItsWay} from './truss-cast';
 import {LIFT} from '../scissor/scissor-motion';
-import {HAMMER,MOTOR_UP,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
+import {MOTOR,bagGeometry,linkGeometry,motorParts,slingGeometry} from './motor-art';
+import {HAMMER,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
 import {handUp,holdsAt,leversAt,standAt} from './truss-holds';
 import type {AudioEngine} from '../game/audio';
 import type {CrewTemplate} from '../render/crew-skin';
@@ -33,8 +34,6 @@ const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb');
 const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),shackle:kit('rig-bow-shackle'),sling:kit('rig-round-sling'),control:kit('control-motor-controller'),pickle:kit('rig-pickle-control'),pad:kit('rig-beam-padding'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
 type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
-/** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
-export const MOTOR={up:MOTOR_UP,link:.052,links:150,scale:1.12,bagZ:.3} as const;
 /** The tape line stands this far either side of the run. */
 const FENCE=2.35;
 const PIN_SCALE=1.55;
@@ -235,21 +234,6 @@ function bandGeometry(art:T.Group){
  const o=art.getObjectByName('Tape') as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: Tape');const g=o.geometry.clone(),p=g.getAttribute('position'),sag=g.morphAttributes.position?.[0];if(sag)for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+sag.getX(i)*.14,p.getY(i)+sag.getY(i)*.14,p.getZ(i)+sag.getZ(i)*.14);
  g.morphAttributes={};o.updateMatrix();return g.applyMatrix4(o.matrix);
 }
-/** The motor with its chain coming out of the top and its own hook holding the truss below. */
-function motorParts(art:T.Group){
- const g=art.clone(true),keep=new T.Group();g.updateMatrixWorld(true);let badge:T.Mesh|null=null;const middle=.32;
- g.traverse(o=>{if(!(o instanceof T.Mesh))return;const m=o.material as T.MeshStandardMaterial,src=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()) as T.BufferGeometry;src.applyMatrix4(o.matrixWorld);src.computeBoundingBox();const b=src.boundingBox!,p=src.getAttribute('position');
-  if(m.map&&b.max.z-b.min.z<.01){src.translate(.077,middle,0);badge=new T.Mesh(src,m);return;}if(b.max.y<-.42)return;// the model's own bag and loose chain
-  const red=m.color.r>.2&&m.color.g<.1&&m.color.b<.1,list:number[]=[];for(let i=0;i<p.count;i+=3){const y=[0,1,2].map(k=>p.getY(i+k));if(red?Math.max(...y)<-.6:Math.min(...y)>-.5&&Math.max(...y)<-.13)list.push(i,i+1,i+2);}
-  if(!list.length)return;src.setIndex(list);const part=src.toNonIndexed();src.dispose();const q=new T.MeshStandardMaterial({color:m.color.clone()});if(q.color.r+q.color.g+q.color.b<.4&&!red)q.color.multiplyScalar(1.7);part.translate(.077,red?middle+.265:middle,0);keep.add(new T.Mesh(part,q));});
- if(!badge)throw Error('Chain motor art has changed');const plate=badge as T.Mesh;return {body:paintedGeometry(keep),badge:plate.geometry,badgeMat:plate.material as T.Material};
-}
-/** The tall black bag at the motor's side, its mouth at the origin. */
-function bagGeometry(art:T.Group){const g=art.clone(true),out=new T.Group();g.children.slice();g.traverse(o=>{if(o instanceof T.Mesh&&o.geometry.getAttribute('position').count<5000){const m=o.clone();o.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);out.add(m);}});out.updateMatrixWorld(true);const b=new T.Box3().setFromObject(out),s=b.getSize(V(0,0,0)),wrap=new T.Group();out.position.set(-(b.min.x+b.max.x)/2,-b.max.y,-(b.min.z+b.max.z)/2);const fit=new T.Group();fit.add(out);fit.scale.set(.25/s.x,.74/s.y,.25/s.z);wrap.add(fit);return paintedGeometry(wrap);}
-/** Two slings from the motor's hook round the top of the truss. GUESS: how it is fixed on. */
-function slingGeometry(){const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0x16191d});for(const z of [-1,1])for(const x of [-.05,.05]){const a=V(0,-.21,0),b=V(x*2.2,-MOTOR.up-.02,z*TRUSS.chord),d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(.013,.013,d.length(),6),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);}for(const z of [-1,1]){const r=new T.Mesh(new T.TorusGeometry(.036,.012,6,14),mat);r.rotation.y=Math.PI/2;r.position.set(0,-MOTOR.up-.034,z*TRUSS.chord);r.scale.z=9;g.add(r);}return paintedGeometry(g);}
-/** One chain link, a little larger than life so it reads on a phone. */
-function linkGeometry(){const g=new T.TorusGeometry(.017,.0058,5,10);g.scale(1,2.05,1);return g;}
 /** Joint sleeve with a dark hole through it from front to back. */
 function sleeveGeometry(){const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xb9c1c9}),dark=new T.MeshStandardMaterial({color:0x07090b}),s=new T.Mesh(new T.CylinderGeometry(SLEEVE,SLEEVE,.13,18),steel);s.rotation.z=Math.PI/2;g.add(s);for(const x of [-.066,.066]){const c=new T.Mesh(new T.CylinderGeometry(SLEEVE+.004,SLEEVE+.004,.012,18),steel);c.rotation.z=Math.PI/2;c.position.x=x;g.add(c);}const h=new T.Mesh(new T.CylinderGeometry(.0155,.0155,SLEEVE*2+.004,14),dark);h.rotation.x=Math.PI/2;g.add(h);return paintedGeometry(g);}
 void lerp;

@@ -27,7 +27,7 @@ export const glow=(m:T.Mesh,o:number)=>{(m.material as T.ShaderMaterial).uniform
 const LAMP_WHITE=0xffe3b8;
 export class LampRig{
  readonly pan=new T.Group();readonly tilt=new T.Group();readonly cone:T.Mesh;readonly pool:T.Mesh;readonly spot:T.SpotLight;/** 0 off to 1 full */level=0;private lens:T.MeshStandardMaterial;
- constructor(readonly lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,private stage:{x:number;z0:number;z1:number;y:number}=STAGE,/** white unless the drawing says otherwise */colour=LAMP_WHITE){
+ constructor(readonly lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,private stage:{x:number;z0:number;z1:number;y:number}=STAGE,/** white unless the drawing says otherwise */colour=LAMP_WHITE,/** false: beam and pool only, for a stage with more lamps than a phone can really light */real=true){
   const g=art.clone(true);g.updateMatrixWorld(true);const fixed=new T.Group(),head=new T.Group();this.lens=new T.MeshStandardMaterial({color:0x9ab6c8,emissive:colour,emissiveIntensity:0,roughness:.3});
   // The supplied lamp stands on its base. Hung from a truss it is the other way
   // up, so base and yoke stay put while the body tilts between the arms.
@@ -37,7 +37,7 @@ export class LampRig{
   this.tilt.add(head);this.pan.add(fixed,this.tilt);this.pan.scale.setScalar(1.15);this.pan.position.set(lamp.x,lamp.y,lamp.z);parent.add(this.pan);addBox(parent,[.05,.12,.05],[lamp.x,lamp.y+.24,lamp.z],'#c9ced4',{metal:.7,rough:.35});
   this.cone=new T.Mesh(new T.CylinderGeometry(.09,1,1,32,1,true),beamMaterial(colour));this.cone.renderOrder=5;this.cone.visible=false;
   this.pool=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:disc,color:colour,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));this.pool.rotation.order='YXZ';this.pool.rotation.x=-Math.PI/2;this.pool.renderOrder=4;this.pool.visible=false;
-  this.spot=new T.SpotLight(colour,0,0,.07,.45,0);parent.add(this.cone,this.pool,this.spot,this.spot.target);
+  this.spot=new T.SpotLight(colour,0,0,.07,.45,0);parent.add(this.cone,this.pool);if(real)parent.add(this.spot,this.spot.target);
  }
  /** The middle of the back of the lamp, where hands go. */
  grip(out:T.Vector3){return this.tilt.localToWorld(out.set(0,-.02,-.24));}
@@ -46,10 +46,17 @@ export class LampRig{
   const l=this.lamp,S=this.stage;if(open){const q=landing(l,a);a={pan:a.pan,tilt:Math.atan2(l.y-l.deck-1.05*open,Math.hypot(q.x-l.x,q.z-l.z))};}this.pan.rotation.y=Math.PI-a.pan;this.tilt.rotation.x=a.tilt;this.pan.updateMatrixWorld(true);
   const from=this.tilt.localToWorld(V(0,0,.21)),hit=landing(l,a),dir=V(Math.sin(a.pan)*Math.cos(a.tilt),-Math.sin(a.tilt),-Math.cos(a.pan)*Math.cos(a.tilt)),deck=Math.abs(hit.x)<S.x&&hit.z>S.z0+.05&&hit.z<S.z1;
   // Off the stage the light goes on to the backcloth or the floor, as it would.
-  const back=(S.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(S.y+.03-from.y)/dir.y:hit.z<S.z1&&back>0&&Math.abs(from.x+dir.x*back)<S.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=.055*far*(1-open)+1.15*open,on=this.level;
-  this.cone.visible=this.pool.visible=on>.01;this.cone.position.copy(from).lerp(to,.5);this.cone.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().negate());this.cone.scale.set(r,far,r);glow(this.cone,(.5-.12*open)*on);
-  const wall=!deck&&far===back;this.pool.rotation.set(wall?0:-Math.PI/2,wall?0:-a.pan,0);this.pool.position.copy(to).addScaledVector(wall?V(0,0,1):V(0,1,0),.012);this.pool.scale.set(r*1.25,r*1.25/(wall?Math.max(.4,Math.cos(a.tilt)):Math.max(.3,Math.sin(a.tilt))),1);(this.pool.material as T.MeshBasicMaterial).opacity=(.85-.45*open)*on;
-  this.spot.position.copy(from);this.spot.target.position.copy(to);this.spot.angle=.07*(1-open)+Math.atan(1.3/far)*open;this.spot.intensity=on*(3.6+1.6*open);this.lens.emissiveIntensity=on*3.2;
+  const back=(S.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(S.y+.03-from.y)/dir.y:hit.z<S.z1&&back>0&&Math.abs(from.x+dir.x*back)<S.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=.055*far*(1-open)+1.15*open;
+  this.cone.position.copy(from).lerp(to,.5);this.cone.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().negate());this.cone.scale.set(r,far,r);
+  const wall=!deck&&far===back;this.pool.rotation.set(wall?0:-Math.PI/2,wall?0:-a.pan,0);this.pool.position.copy(to).addScaledVector(wall?V(0,0,1):V(0,1,0),.012);this.pool.scale.set(r*1.25,r*1.25/(wall?Math.max(.4,Math.cos(a.tilt)):Math.max(.3,Math.sin(a.tilt))),1);
+  this.spot.position.copy(from);this.spot.target.position.copy(to);this.spot.angle=.07*(1-open)+Math.atan(1.3/far)*open;this.open=open;this.light(this.level);
+ }
+ private open=0;
+ /** The parts this lamp made for itself; the supplied model belongs to whoever loaded it. */
+ dispose(){this.lens.dispose();this.spot.dispose();}
+ /** Brightness alone: where it points stays as it is. */
+ light(on:number){
+  this.level=on;const o=this.open;this.cone.visible=this.pool.visible=on>.01;glow(this.cone,(.5-.12*o)*on);(this.pool.material as T.MeshBasicMaterial).opacity=(.85-.45*o)*on;this.spot.intensity=on*(3.6+1.6*o);this.lens.emissiveIntensity=on*3.2;
  }
 }
 /** A round beam with a clean edge: a focused lamp, not a glow. */
