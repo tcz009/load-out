@@ -137,7 +137,7 @@ export class WheelieShift{
  }
  /** Turn to face the way you are going, then go. */
  private *step1(a:Actor,corners:readonly Point[],face:number|null=null,speed=2.3,each?:()=>void):Script{
-  const p=a.root.position,to=corners.find(c=>near(c,[p.x,p.z])>.3)??corners.find(c=>near(c,[p.x,p.z])>.12);if(to){const yaw=Math.atan2(to[0]-p.x,to[1]-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-a.root.rotation.y),Math.cos(yaw-a.root.rotation.y)));if(off>.7)yield* this.moves.turn(a,yaw,each??(()=>this.verbs.step(a)));}
+  const p=a.root.position,to=corners.find(c=>near(c,[p.x,p.z])>.12);if(to){const yaw=Math.atan2(to[0]-p.x,to[1]-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-a.root.rotation.y),Math.cos(yaw-a.root.rotation.y)));if(off>.7)yield* this.moves.turn(a,yaw,each??(()=>this.verbs.step(a)));}
   yield* this.moves.walk(a,corners,null,speed,each);if(face!==null)yield* this.moves.turn(a,face,each??(()=>this.verbs.step(a)));
  }
  /** A light rolling across just in front of somebody on foot. */
