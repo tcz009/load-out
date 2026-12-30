@@ -840,9 +840,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.lee` — Lee, event security
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/lee-8a54a78e.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/lee-42a4fe49.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/lee-8a54a78e.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/lee-42a4fe49.glb` or add the new file at the path in the register
 - **Why:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
 - **Art brief:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
 - **Notes:** If it does not load, the plain figure stays.
