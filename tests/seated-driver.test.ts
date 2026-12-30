@@ -5,6 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {articulateF25Controls,PEDAL_PLATE,type GameLever} from '../src/plant/f25-cab-controls';
 import {CrewForkDriver,F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DRIVERS} from '../src/plant/seated-driver';
+import {RESTOCK_PEOPLE} from '../src/site-service/restock-cast';
 import {CREW_SKINS,readCrewTemplate,WRIST,type CrewSkinId} from '../src/render/crew-skin';
 import {TruckForklift,LORRY_CAB} from '../src/barrier/truck-forklift';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
@@ -71,7 +72,16 @@ describe('the driver on the move',()=>{
   expect(seen(4,1)).toBe(false);expect(seen(40,2)).toBe(true);expect(seen(4,3)).toBe(false);d.dispose();
  },30000);
  it('nobody who drives is also on foot in the same job',()=>{
-  const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':['colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};
+  const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':['colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[...RESTOCK_PEOPLE],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};
   for(const [file,on] of Object.entries(jobs)){const who=/ManualForklift\.create\([^)]*'(\w+)'\)/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBeTruthy();expect(DRIVERS[who as CrewSkinId],file).toBeTruthy();expect(on,file).not.toContain(who);}
+  // Trucks the crew drive: who sits in them, and which of the approved people that job has on foot.
+  const crewed:Record<string,string[]>={'barrier/ped-direct-stock-scene':['terry'],'barrier/working-site-shift':['terry','maya','rosa','dj'],'barrier/logistics-shift':[]};
+  for(const [file,on] of Object.entries(crewed)){const who=/new CrewForkDriver\('(\w+)'/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBe('rigger');expect(on,file).not.toContain(who);}
  });
+ it('reads how a truck is driven off where it has got to, and does not spin the wheel when it is put somewhere else',async()=>{
+  const d=new CrewForkDriver('rigger',await model('rigger')),wheel=()=>d.joints.wheel.rotation.y,at={x:0,z:0,heading:0,fork:.2};
+  for(let i=0;i<120;i++){at.heading-=.3/60;at.x+=Math.sin(at.heading)/60;at.z+=Math.cos(at.heading)/60;d.follow(at,1/60);}expect(wheel(),'steering').toBeGreaterThan(.2);
+  for(let i=0;i<120;i++){at.fork+=.3/60;d.follow(at,1/60);}expect(Math.abs(wheel())).toBeLessThan(.02);expect(d.joints.lift.rotation.x,'on the lift lever').toBeGreaterThan(.15);
+  const was=wheel();at.x+=30;d.follow(at,1/60);expect(Math.abs(wheel()-was)).toBeLessThan(.02);d.dispose();
+ },30000);
 });

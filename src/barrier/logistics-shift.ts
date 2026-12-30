@@ -21,6 +21,8 @@ import {FORK_PARK,forkSeconds,forkWay,type ForkWay} from './carrier-drive';
 import {BACK_OFF,COMPACT_CLEAR,LOAD_SECONDS,TIN_SECONDS,TIN_SITE,tinCarry,truckLeaving,LEAVE_SECONDS} from './compact-departure';
 import {buildMegaGateMotion,buildMojoFoldMotion} from './pit-variant-art';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {CrewForkDriver} from '../plant/f25-seated-operator';
+import {loadCrewSkin} from '../render/crew-skin';
 import {PedestrianActors,SITE_WALK} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {crowdReleased,smooth,walkPhase,STRIDE} from './mojo-motion';
@@ -140,6 +142,7 @@ export class LogisticsShift {
  private crew:ReturnType<typeof human>[]=[];
  private fork:ReturnType<typeof buildForklift>;
  private truck:T.Group;
+ /** The rigger is at the wheel in every run: the pair on foot are never the rigger. */private driver:CrewForkDriver|null=null;
  private nativeTruck:VehicleRig|null=null;private fleetReady=false;private fleetFailed=false;
  private bulbs:T.Mesh[]=[];
  private spectators:ReturnType<typeof human>[]=[];
@@ -229,8 +232,8 @@ export class LogisticsShift {
    this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
    this.truck.visible=false;this.fork.root.visible=false;
    // Never offer a procedural substitute if either approved asset fails.
-   void Promise.all([rig.loadFleetModel(),this.fork.loadFleetModel()]).then(()=>{
-    if(this.dead)return;
+   void Promise.all([rig.loadFleetModel(),this.fork.loadFleetModel(),loadCrewSkin('rigger')]).then(([,,rigger])=>{
+    if(this.dead)return;const seat=this.fork.fleetModel?.node('F25');if(rigger&&seat)this.driver=new CrewForkDriver('rigger',rigger,seat);this.root.dataset.driver=this.driver?.who??'none';
     this.root.dataset.truckArt=rig.getFleetState().status;this.root.dataset.machineArt=this.fork.fleet.status;
     this.fleetReady=rig.getFleetState().status==='glb'&&this.fork.fleet.status==='glb';
     this.fleetFailed=!this.fleetReady;this.root.dataset.fleetReady=String(this.fleetReady);
@@ -629,6 +632,7 @@ export class LogisticsShift {
    this.root.dataset.publicCount=String(audience);
    this.bulbs.forEach((b,i)=>{const m=b.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#bd478a':'#28a6ff');m.emissiveIntensity=1.6+.6*Math.sin(this.time*3+i);});
   }else{this.showElapsed=0;this.root.dataset.publicCount='0';this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
+  if(this.driver&&this.fork.root.visible){const p=this.fork.root;this.driver.follow({x:p.position.x,z:p.position.z,heading:p.rotation.y,fork:this.fork.carriage.position.y},dt);}
   this.nativeTruck?.update(dt);this.moving||=motionActive||!!this.leaving||gateMoving||publicOpen;
  }
  private paint(){
@@ -636,7 +640,7 @@ export class LogisticsShift {
  }
  destroy(){
   this.steel?.dispose();
-  this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();
+  this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.driver?.dispose();this.fork.dispose();
   // Kit and shared forklift materials belong to their caches; only dispose locally
   // authored geometry that was not cloned from one of those templates.
   this.scene.remove(this.rack);if(this.gateRack)this.scene.remove(this.gateRack);if(this.carryFolded)this.scene.remove(this.carryFolded);if(this.tin)this.scene.remove(this.tin);this.scene.remove(this.fork.root);for(const p of this.pieces.values())this.scene.remove(p);
