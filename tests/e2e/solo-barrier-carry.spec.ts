@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {clipTheFence,walkTheLine,openWorkshopJob} from './helpers';
 import {BARRIER_PROGRESS_KEY} from '../../src/barrier/barrier-progression';
 test('Met and Heras solo hands carry the middle, feet alone, and get-out returns in the same way',async({page},info)=>{
  // Both CI attempts were still completing different Heras reverse pieces
@@ -25,8 +25,8 @@ test('Met and Heras solo hands carry the middle, feet alone, and get-out returns
   await page.emulateMedia({reducedMotion:'reduce'});await hub.locator('[data-job="'+family+'-3"]').click();const total=family==='met'?7:11;
   await expect(s).toHaveAttribute('data-crew-count','1');
   for(let i=0;i<total;i++){await s.locator('[data-bc=pick]').click();await s.locator('[data-bay=build]').click();if(await s.getAttribute('data-plan-orientation')==='cross'&&await s.locator('[data-challenge=turn]').count())await s.locator('[data-challenge=turn]').click();await s.locator('[data-bc=fit]').click();await expect(s).toHaveAttribute('data-placed',String(i+1),{timeout:45000});await check();}
-  await s.locator('[data-challenge=inspect][data-correct=yes]').click();await s.locator('[data-challenge=strike]').click();await page.emulateMedia({reducedMotion:'no-preference'});await s.locator('[data-bc=camera]').click();
-  for(let i=total-1;i>=0;i--){const kind=family==='met'?'met':i>=6?'heras':'foot';await s.locator('[data-challenge=return][data-correct=yes]').click();if(i===total-1||family==='heras'&&i===5)await capture(kind,kind+'-solo-return');await expect(s).toHaveAttribute('data-placed',String(i),{timeout:45000});await check();}
+  if(family==='heras')await clipTheFence(s,4);await walkTheLine(s);await s.locator('[data-bc=pick]').click();if(family==='heras'){await s.locator('[data-bc=pick]').click();await expect(s).toHaveAttribute('data-clips','0',{timeout:60000});}await page.emulateMedia({reducedMotion:'no-preference'});await s.locator('[data-bc=camera]').click();
+  for(let i=total-1;i>=0;i--){const kind=family==='met'?'met':i>=6?'heras':'foot';await s.locator('[data-bc=pick]').click();if(i===total-1||family==='heras'&&i===5)await capture(kind,kind+'-solo-return');await expect(s).toHaveAttribute('data-placed',String(i),{timeout:45000});await check();}
   await expect(s).toHaveAttribute('data-phase','complete');await s.locator('[data-bc=exit]').click();
  }
 });
