@@ -52,7 +52,7 @@ export function pedEntryStep(s:PedEntryState,a:PedEntryAction):{state:PedEntrySt
  if(s.phase==='demo'&&(a.type==='open'||a.type==='close'||a.type==='admit')){
   const lane=a.lane,open=[...s.open] as [boolean,boolean],demonstrated=[...s.demonstrated] as [boolean,boolean],admitted=[...s.admitted] as [number,number];
   if(a.type==='open'){if(open[lane]||demonstrated[lane])return fail('This lane is already open or demonstrated.');open[lane]=true;}
-  if(a.type==='admit'){if(!open[lane]||admitted[lane]>=ENTRY_DEMO_GUESTS)return fail('Only an open virtual gate can admit its guest.');admitted[lane]++;}
+  if(a.type==='admit'){if(!open[lane]||admitted[lane]>=ENTRY_DEMO_GUESTS)return fail('Only an open gate can admit its guest.');admitted[lane]++;}
   if(a.type==='close'){if(!open[lane]||admitted[lane]!==ENTRY_DEMO_GUESTS)return fail('Wait until the three guests have passed.');open[lane]=false;demonstrated[lane]=true;}
   return ok({open,admitted,demonstrated,phase:demonstrated.every(Boolean)?'ready-strike':'demo'});
  }
@@ -61,7 +61,7 @@ export function pedEntryStep(s:PedEntryState,a:PedEntryAction):{state:PedEntrySt
   if(pedEntryReturn(s)?.id!==a.id)return fail('Return the marked piece to its counted supply bay.');
   const installed=s.installed.slice(0,-1);return ok({installed,phase:installed.length?'strike':'complete'});
  }
- return fail('Finish the current game step first.');
+ return fail('Finish what you are doing first.');
 }
 export const pedEntryUnlocked=(progress:readonly string[])=>progress.includes('ped-3');
 export function pedEntryDone(storage:Pick<Storage,'getItem'>=localStorage){try{return storage.getItem(PED_ENTRY_KEY)==='complete';}catch{return false;}}

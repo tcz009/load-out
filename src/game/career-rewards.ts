@@ -19,7 +19,7 @@ export function careerAwards(crew: CrewProgress,plant: PlantProgress):CareerAwar
  const normalized=normaliseProgress(plant);
  for(const t of TICKETS)for(const stage of ['assessment','contract'] as const){
   if(!normalized[t.id]?.[stage])continue;
-  awards.push({id:'plant:'+t.id+':'+stage,category:'plant',label:t.name+' · '+(stage==='assessment'?'Game ticket':'Advanced shift'),credits:ticketAward(stage)});
+  awards.push({id:'plant:'+t.id+':'+stage,category:'plant',label:t.name+' · '+(stage==='assessment'?'Ticket':'Advanced shift'),credits:ticketAward(stage)});
  }
  return awards;
 }

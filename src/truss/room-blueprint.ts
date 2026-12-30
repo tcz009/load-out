@@ -9,23 +9,23 @@ export const ROOM_PRESETS = [
   { id:'conference', label:'Hotel conference', description:'Theatre seating with a central arrival aisle and presentation end.', grid:{width:32,depth:24,height:10}, aisle:true },
   { id:'gala', label:'Gala ballroom', description:'Round banquet tables, a modular dancefloor and entertainment.', grid:{width:40,depth:32,height:12}, aisle:false },
   { id:'empty', label:'Empty function room', description:'A flexible blank room for your own corporate or hotel event.', grid:{width:28,depth:24,height:10}, aisle:false },
-  { id:'warehouse-rave', label:'Old School Warehouse Rave', description:'Fictional 1990s warehouse venue. Build a period-inspired wall of sound and DJ booth.', grid:{width:40,depth:36,height:14}, aisle:false },
+  { id:'warehouse-rave', label:'Old School Warehouse Rave', description:'1990s warehouse venue. Build a period-inspired wall of sound and DJ booth.', grid:{width:40,depth:36,height:14}, aisle:false },
   { id:'modern-club', label:'Modern Industrial Club', description:'Original industrial dance venue with contemporary AV, touring PA and show effects.', grid:{width:48,depth:36,height:16}, aisle:false },
-  { id:'printworks-inspired', label:'The Draughty Corridor · practice hall', description:'Compact practice room to learn in before the long halls. Fictional layout.', grid:{width:28,depth:48,height:20}, aisle:false },
-  { id:'drumsheds-inspired', label:'The Echo Barn · practice hall', description:'Wide industrial hall with a large contemporary stage and LED banks. Fictional layout.', grid:{width:48,depth:48,height:20}, aisle:false },
-  { id:'ministry-inspired', label:'The Say That Again · sound room', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Very loud. Fictional layout.', grid:{width:28,depth:28,height:14}, aisle:false },
-  { id:'koko-inspired', label:THEATRE_NAME+' · practice stage', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Fictional layout.', grid:{width:32,depth:40,height:20}, aisle:false },
-  { id:'roller-express-inspired', label:"Glowstick Gary's · Roller Express 1993/94", description:'Old-school rave: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Fictional layout.', grid:{width:48,depth:40,height:14}, aisle:false },
-  { id:'roller-express-arena2-inspired', label:"Glowstick Gary's · back room", description:'A smaller second room with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Fictional layout.', grid:{width:32,depth:30,height:14}, aisle:false },
-  { id:'printworks-press-2022', label:'The Draughty Corridor · big hall', description:'Very long, very tall hall. Long dancefloor, side mezzanines and overhead steel. Bring a coat. Fictional layout.', grid:{width:26,depth:160,height:34}, aisle:false },
-  { id:'printworks-live-2022', label:'The Draughty Corridor · side hall', description:'The big hall’s shorter neighbour, with its own show to build. Fictional layout.', grid:{width:26,depth:130,height:34}, aisle:false },
-  { id:'printworks-inkwells-2022', label:'The Draughty Corridor · basement', description:'Long, low basement with a 2.7 m ceiling, concrete columns and pipework. Mind your head. Fictional layout.', grid:{width:17,depth:236,height:6}, aisle:false },
-  { id:'koko-theatre-2025', label:THEATRE_NAME+' · auditorium', description:'Old London theatre. Curved two-tier balconies, ornate stage arch, raised house stage, editable LED/PA and show kit. Fictional layout.', grid:{width:26,depth:48,height:24}, aisle:false },
-  { id:'bagleys-main-inspired', label:'The Dusty Biscuit · upstairs', description:'Old-school club room: purple-painted brick, timber roof and a wall of sound. Fictional layout.', grid:{width:48,depth:40,height:14}, aisle:false },
-  { id:'bagleys-gold-bar-inspired', label:'The Dusty Biscuit · snug bar', description:'Small DJ room off the foyer, with amber-lit brick arches. Fictional layout.', grid:{width:28,depth:24,height:9}, aisle:false },
+  { id:'printworks-inspired', label:'The Draughty Corridor · practice hall', description:'Compact practice room to learn in before the long halls. Made-up layout.', grid:{width:28,depth:48,height:20}, aisle:false },
+  { id:'drumsheds-inspired', label:'The Echo Barn · practice hall', description:'Wide industrial hall with a large contemporary stage and LED banks. Made-up layout.', grid:{width:48,depth:48,height:20}, aisle:false },
+  { id:'ministry-inspired', label:'The Say That Again · sound room', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Very loud. Made-up layout.', grid:{width:28,depth:28,height:14}, aisle:false },
+  { id:'koko-inspired', label:THEATRE_NAME+' · practice stage', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Made-up layout.', grid:{width:32,depth:40,height:20}, aisle:false },
+  { id:'roller-express-inspired', label:"Glowstick Gary's · Roller Express 1993/94", description:'Old-school rave: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Made-up layout.', grid:{width:48,depth:40,height:14}, aisle:false },
+  { id:'roller-express-arena2-inspired', label:"Glowstick Gary's · back room", description:'A smaller second room with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Made-up layout.', grid:{width:32,depth:30,height:14}, aisle:false },
+  { id:'printworks-press-2022', label:'The Draughty Corridor · big hall', description:'Very long, very tall hall. Long dancefloor, side mezzanines and overhead steel. Bring a coat. Made-up layout.', grid:{width:26,depth:160,height:34}, aisle:false },
+  { id:'printworks-live-2022', label:'The Draughty Corridor · side hall', description:'The big hall’s shorter neighbour, with its own show to build. Made-up layout.', grid:{width:26,depth:130,height:34}, aisle:false },
+  { id:'printworks-inkwells-2022', label:'The Draughty Corridor · basement', description:'Long, low basement with a 2.7 m ceiling, concrete columns and pipework. Mind your head. Made-up layout.', grid:{width:17,depth:236,height:6}, aisle:false },
+  { id:'koko-theatre-2025', label:THEATRE_NAME+' · auditorium', description:'Old London theatre. Curved two-tier balconies, ornate stage arch, raised house stage, editable LED/PA and show kit. Made-up layout.', grid:{width:26,depth:48,height:24}, aisle:false },
+  { id:'bagleys-main-inspired', label:'The Dusty Biscuit · upstairs', description:'Old-school club room: purple-painted brick, timber roof and a wall of sound. Made-up layout.', grid:{width:48,depth:40,height:14}, aisle:false },
+  { id:'bagleys-gold-bar-inspired', label:'The Dusty Biscuit · snug bar', description:'Small DJ room off the foyer, with amber-lit brick arches. Made-up layout.', grid:{width:28,depth:24,height:9}, aisle:false },
   ...DRUMSHEDS_ROOMS,
-  { id:'rocket-great-hall-inspired', label:'The Wonky Floorboard · great hall', description:'Old-school rave in a tall vaulted hall with a proper stage arch. Fictional layout.', grid:{width:36,depth:44,height:16}, aisle:false },
-  { id:'rocket-classics-inspired', label:'The Wonky Floorboard · back room', description:'Small, low room playing the classics. Fictional layout.', grid:{width:28,depth:30,height:8}, aisle:false },
+  { id:'rocket-great-hall-inspired', label:'The Wonky Floorboard · great hall', description:'Old-school rave in a tall vaulted hall with a proper stage arch. Made-up layout.', grid:{width:36,depth:44,height:16}, aisle:false },
+  { id:'rocket-classics-inspired', label:'The Wonky Floorboard · back room', description:'Small, low room playing the classics. Made-up layout.', grid:{width:28,depth:30,height:8}, aisle:false },
 ] as const;
 export type RoomPreset = typeof ROOM_PRESETS[number];
 const EFFECT_ROOM_KIT=PROLIGHT_KIT.map(p=>p.id);
@@ -133,7 +133,7 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
  if(isKokoTheatre(preset)){
   if(overlaps(KOKO_STAGE,r)&&!contains(KOKO_STAGE,r))return 'Keep the whole item on the stage or on the auditorium floor.';
   if(r.left<.75||r.right>w-.75)return 'Keep the theatrical wall and columns clear.';
-  if(p.componentId==='festival-led-outdoor'&&p.anchor[1]>floor+6)return 'Keep the game LED wall within four cabinets high.';
+  if(p.componentId==='festival-led-outdoor'&&p.anchor[1]>floor+6)return 'Keep the LED wall within four cabinets high.';
  }
  if(support&&(!support.optional||p.anchor[1]!==floor)){
   if(p.anchor[1]===floor)return 'Place this piece on its matching room base first.';

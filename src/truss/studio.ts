@@ -201,7 +201,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
     }
     if (structure&&!structure.report.ok) warnings.push('Stability warning.');
   } else if (pieces.length === 0) {
-    errors.push(site?'Add festival kit to the game drawing.':roomPreset(design.tags)?'Add room kit to the plan.':'Add at least a base plate and a truss before playing.');
+    errors.push(site?'Add festival kit to the drawing.':roomPreset(design.tags)?'Add room kit to the plan.':'Add at least a base plate and a truss before playing.');
   }
   if (!site&&!roomPreset(design.tags)&&pieces.length > 0 && pieces.length < 2) errors.push('A playable rig needs at least two pieces.');
   const summary = equipmentSummary(pieces);

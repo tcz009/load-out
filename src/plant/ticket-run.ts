@@ -23,8 +23,8 @@ export type TicketHost={
  /** Passed: put it in the saved tickets. */record(mistakes:number):{saved:boolean;reward:number;next:Stage|null};
  next(stage:Stage):void;leave():void;
 };
-const STAGE_NAME:Record<Stage,string>={practice:'PRACTICE',assessment:'ASSESSMENT',contract:'ADVANCED SHIFT'},WON:Record<Stage,string>={practice:'Assessment unlocked',assessment:'Game ticket earned',contract:'Advanced shift done'};
-const NOT_REAL='<p class="tr-warning">Game-only assessment. No real operator qualification.</p>';
+const STAGE_NAME:Record<Stage,string>={practice:'PRACTICE',assessment:'ASSESSMENT',contract:'ADVANCED SHIFT'},WON:Record<Stage,string>={practice:'Assessment unlocked',assessment:'Ticket earned',contract:'Advanced shift done'};
+const NOT_REAL='<p class="tr-warning">Not a real operator qualification.</p>';
 const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 /** Cones that go over when they are hit, and stay over. */
 export class Cones{

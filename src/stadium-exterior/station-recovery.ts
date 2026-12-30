@@ -110,7 +110,7 @@ export class RecoveryDrive extends StationDrive{
   const tag=this.activeTag;
   if(this.stage==='empty')return 'Drive the empty van back to the arena for tag '+tag+'.';
   if(!selected)return 'Select arena tag '+tag+'.';
-  if(!s.banksmanReady)return 'Confirm the game ready marker for tag '+tag+'.';
+  if(!s.banksmanReady)return 'Confirm the ready marker for tag '+tag+'.';
   if(this.stage==='seal'||this.stage==='finish')return 'Closing the van board…';
   if(this.stage==='haul')return this.truck.z<=yardZ+.001?'Waiting for the F25 to stop.':'Reverse the loaded van to the yard. The F25 moves with you.';
   if(this.board<1)return 'Opening the van board…';
