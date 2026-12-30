@@ -21,7 +21,7 @@ export type Wagon={away:number;ramp:number;door:number;here:boolean;busy:boolean
 /** Watches a script, and drops it the moment something changes. True if it was dropped. */
 function* unless(s:Script,stop:()=>boolean):Generator<void,boolean,number>{let r=s.next(0);while(!r.done){const dt=yield;if(stop())return true;r=s.next(dt);}return false;}
 /** Who is who, all night: the player, three on the lights, one inside the pods, one at the doorway, one watching the edge, security. */
-/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,LAST=2,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
+/** No pod changes nearer than this, and none that is in the picture. */const SIGHT=14,TURN=5.5,LAST=2,PUSHERS=3,INSIDE=4,GUIDE=5,LOOKOUT=6,SECURITY=7,NOSE=UNIT.l/2,HEAVY={go:1.5,stop:2.1,swing:3.4};
 export class WheelieShift{
  readonly verbs:CrewVerbs;readonly crew:Actor[];readonly all:Actor[];readonly moves:RiversideMoves;private readonly people:ReturnType<typeof makeMojoCrew>[]=[];
  readonly kit:T.Object3D[]=[];readonly spares:T.Object3D[]=[];readonly loaded=new Set<Actor>();readonly wagons:Wagon[];
@@ -83,7 +83,12 @@ export class WheelieShift{
   this.time+=dt;this.verbs.tick(dt);this.solid=this.blocks();const down=this.hand.spray;this.pressed=down&&!this.wasDown;this.wasDown=down;
   for(const [t,s] of [...this.wagonJobs])if(s.next(dt).done)this.wagonJobs.delete(t);
   this.turn+=CREEP/PITCH*dt;this.wheel();this.wagonsMove();
-  for(const a of this.crew)this.scripts.get(a)!.next(dt);this.passing.update(dt);
+  for(const a of this.crew){
+   const yaw=a.root.rotation.y;this.scripts.get(a)!.next(dt);if(this.loaded.has(a)||a===this.me&&this.you)continue;
+   // Nobody spins round a corner: a quick step round is as fast as it goes.
+   const by=Math.atan2(Math.sin(a.root.rotation.y-yaw),Math.cos(a.root.rotation.y-yaw));if(Math.abs(by)>TURN*dt)a.root.rotation.y=yaw+Math.sign(by)*TURN*dt;
+  }
+  this.passing.update(dt);
   this.seated();
  }
  private emit(e:ShiftEvent,id?:number){this.onEvent?.(e,id);}

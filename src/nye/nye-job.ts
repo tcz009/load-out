@@ -8,6 +8,8 @@ import {HAND_PAD,HandStick} from './hand-drive';
 import {NyeFinaleAudio} from './nye-finale-audio';
 import type {NyeScene} from './nye-scene';
 import {FAULT_POD,NYE_VARIANTS,PER_TRUCK,POD_COUNT,TRUCK_COUNT,count,faultPod,initialNye,hasNyeSave,isNyeVariant,loadNye,podLabel,saveNye,truckIds,variantOf,type NyePhase,type NyeState,type NyeVariant} from './nye-state';
+import type {CrewKitDef} from '../game/progression';
+import {SkipEnding} from '../ui/skip-ending';
 import {freshStart} from './wheelie-plan';
 import {WheelieShift,type Hands,type ShiftEvent} from './wheelie-shift';
 import '../venues/venue-job.css';
@@ -31,16 +33,16 @@ const HOW:Partial<Record<string,string>>={
  'feetPICK UP':'Three spares by the desk. Read the tags: you want C16.','carry':'Take it to pod 16.','feetCHECK IT':'Pod 16 has stayed dark. See what the desk says.','feetLIGHT IT UP':'Over to the desk.','signalPLUG IN':'Hold the button to plug it in.','signalSEND IT':'Give the driver the nod.'};
 const YARD=['kit.castors_rough','kit.castors_smooth','kit.flight_case_1','kit.flight_case_2','kit.butterfly_latch','kit.rubber_ramp_1','kit.rubber_ramp_2','kit.steeldeck_1','kit.steeldeck_2','kit.sliding_door','kit.roller_shutter','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.air_brake'] as const;
 export class NyeJob{
- readonly root=document.createElement('section');private state:NyeState;private shift!:WheelieShift;private scene?:NyeScene;private readonly voice:ChapterVoice;private readonly finaleAudio:NyeFinaleAudio;private readonly sound:JobSound;private readonly turn=new CrewTurn();private readonly stick:HandStick;private readonly ac=new AbortController();
+ readonly root=document.createElement('section');private state:NyeState;private shift!:WheelieShift;private scene?:NyeScene;private readonly voice:ChapterVoice;private readonly finaleAudio:NyeFinaleAudio;private readonly sound:JobSound;private readonly turn=new CrewTurn();private readonly stick:HandStick;private readonly skipper:SkipEnding;private readonly ac=new AbortController();
  private dead=false;private message='';private messageAt=0;private told='';private holding='';private drawn='';private liveFor=0;private rolled=0;private last={x:0,z:0};private saveAt=0;
- constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
+ constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{crewKit:CrewKitDef;onExit:()=>void;onShow:(live:boolean)=>void}){
   this.finaleAudio=new NyeFinaleAudio(audio);this.sound=new JobSound(audio);this.state=this.opened('classic');
   this.root.className='vt-job sp-job nye-job';this.root.dataset.testid='nye-job';
   this.root.innerHTML='<div class="vt-view nye-view"></div><header class="bw-head"><div class="bw-title"><small data-nye="phase"></small><b data-nye="title"></b><span data-nye="brief"></span></div><button data-nye-action="exit">Save &amp; exit</button></header>'
    +'<p class="bw-say" data-nye="message" role="status"></p><div class="bw-side"><div class="nye-status" data-nye="counts"></div><details class="vt-manifest"><summary>Shift and trucks</summary><div class="bw-sheet"><label class="nye-shift-select">Big Wheelie shift<select data-nye="variant" aria-label="Big Wheelie shift" disabled>'+NYE_VARIANTS.map(v=>'<option value="'+v.id+'">'+v.name+'</option>').join('')+'</select></label><div class="nye-pods" data-nye="pods" aria-label="Where every light is"></div><div data-nye="manifest"></div><p class="nye-notice">Made-up game job. Not a real procedure.</p><div class="bw-row"><button data-nye-action="look" aria-pressed="false">See it all</button><button data-nye-action="restart">Start again</button></div></div></details></div>'
    +'<div class="bw-foot"><div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div><div class="bw-act"></div></div></div>'+CREW_ROW+'</div>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
-  this.setUp();const on={signal:this.ac.signal},view=this.view();this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.shift.you);
+  this.setUp();const on={signal:this.ac.signal},view=this.view();this.skipper=new SkipEnding(this.root,()=>{this.scene?.skipEnding();this.audio.stopVoice();});this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.shift.you);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-nye-action],button[data-pt]');if(b&&!b.disabled)this.act(b.dataset.nyeAction??b.dataset.pt!);},on);
   this.root.addEventListener('change',e=>{const s=e.target as HTMLSelectElement;if(s.dataset.nye==='variant'&&isNyeVariant(s.value)&&s.value!==variantOf(this.state)){this.keep();this.start(this.opened(s.value));this.tell('Shift loaded.');}},on);
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const d=this.root.querySelector('details')!;if(d.open)d.open=false;else this.options.onExit();}else if(e.key.toLowerCase()==='b'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)this.act('assist');},on);
@@ -55,7 +57,7 @@ export class NyeJob{
  private setUp(){this.shift=new WheelieShift(this.state);this.state=this.shift.state;this.shift.onEvent=(e,id)=>this.event(e,id);this.shift.onChange=()=>this.changed();this.shift.auto=this.turn.on;this.liveFor=0;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view),shift=this.shift;
-  try{const [{NyeScene},{loadWheelieCrew}]=await Promise.all([import('./nye-scene'),import('./wheelie-cast')]),models=await loadWheelieCrew();if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift,models,this.audio);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
+  try{const [{NyeScene},{loadWheelieCrew}]=await Promise.all([import('./nye-scene'),import('./wheelie-cast')]),models=await loadWheelieCrew();if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift,models,this.audio,this.options.crewKit);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
   catch(error){console.error('Big Wheelie could not load',error);this.tell('The job could not load. Save & exit, then open it again.');}
   finally{loading.remove();}
  }
@@ -69,7 +71,7 @@ export class NyeJob{
    if(this.state.phase==='show'&&faultPod(this.state)===null){this.liveFor+=d;if(this.turn.on&&this.liveFor>15)this.endShow();}else this.liveFor=0;
    if(this.state.phase==='complete'&&this.turn.on)this.turn.off();});
   if(this.dead)return;if(this.message&&performance.now()-this.messageAt>5200)this.tell('');
-  this.rolling(dt);this.controls();
+  this.rolling(dt);this.controls();this.skipper.shown=!!this.scene?.ending;
  }
  private rolling(dt:number){
   const s=this.shift,own=s.kit.find((_,i)=>s.holder(i)===s.me),p=own?.position,v=p?Math.hypot(p.x-this.last.x,p.z-this.last.z)/Math.max(dt,.001):0;if(p)this.last={x:p.x,z:p.z};this.rolled+=((p&&v<9?v:0)-this.rolled)*Math.min(1,dt*8);
@@ -125,6 +127,9 @@ export class NyeJob{
  /** A new part of the night. */
  private enter(p:NyePhase,first=false){
   const fault=faultPod(this.state),live=p==='show';if(p==='pods'||p==='ready')this.finaleAudio.warm();this.finaleAudio.setLive(live,!first&&fault===null);this.options.onShow(live);if(!first&&(p==='show'||p==='strike'))this.scene?.cut();
+  if(p==='pack'||p==='dispatch')this.scene?.readyJim();
+  // Jim comes round in the last pod, and the last word is his.
+  if(p==='complete'&&!first&&this.scene){this.voice.enter('jim',null);this.scene.theEnd(()=>{this.voice.enter(p,CHAPTER_CUES.nye.complete);this.audio.play('complete');});return;}
   const cues=CHAPTER_CUES.nye as Record<NyePhase,string|null>;this.voice.enter(live&&this.state.cue?p+':'+(fault!==null?'fault':'restored'):p,fault!==null?null:cues[p] as never);if(p==='complete')this.audio.play('complete');
  }
  // ---- buttons -----------------------------------------------------------------------------

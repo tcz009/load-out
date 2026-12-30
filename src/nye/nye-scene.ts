@@ -15,6 +15,9 @@ import {BAR,EDGE,POD,SPARES,TRUCK,TRUCKS,podAt,truckX} from './wheelie-plan';
 import {WheelieCast,type WheelieModels} from './wheelie-cast';
 import type {Hands,WheelieShift} from './wheelie-shift';
 import type {AudioEngine} from '../game/audio';
+import type {CrewKitDef} from '../game/progression';
+import {releaseBorrowedResources,type Owned} from '../render/dispose-scene';
+import {JimComesRound} from './jim-comes-round';
 /** Big Wheelie in 3D. The shift itself moves everybody and everything; this only
  * draws where they are, and keeps the camera behind whatever the player is doing. */
 const PI=Math.PI;
@@ -30,7 +33,7 @@ export class NyeScene{
  private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  private eyeAt=V(0,6,-20);private lookAt=V(0,1,0);private framed=false;private look=0;private raf=0;private dead=false;private last=performance.now();private time=0;private level=0;private showAt=-1;private observer:ResizeObserver;
  /** See the lot from up high. */ overview=false;/** Real seconds since the last frame, before anything is drawn. */ onFrame?:(dt:number)=>void;
- constructor(private readonly host:HTMLElement,private readonly shift:WheelieShift,models:WheelieModels,audio:AudioEngine){
+ constructor(private readonly host:HTMLElement,private readonly shift:WheelieShift,models:WheelieModels,private readonly audio:AudioEngine,private readonly kit:CrewKitDef){
   const phone=matchMedia('(max-width:760px)').matches||matchMedia('(max-height:460px)').matches;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.14});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D boarding platform under a big wheel, New Year’s Eve');host.prepend(this.renderer.domElement);
@@ -73,7 +76,7 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   this.pods.set(s.turn,i=>s.number(i),i=>this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4)),(i,c)=>eyeShowColour(t,i/POD_COUNT,c));this.rim.spin(s.turn);this.lightBeams(t,fault);
   s.wagons.forEach((w,i)=>{const {rig,home,ramp}=this.trucks[i],seen=w.here,rolling=w.away>.05&&w.away<45.5;rig.root.visible=ramp.visible=seen;if(!seen)return;rig.root.position.z=home.z-w.away;rig.setDoorOpenness(w.door,true);if(rolling!==this.trucks[i].rolling){this.trucks[i].rolling=rolling;rig.setDriving(rolling);}rig.update(dt);this.setRamp(ramp,i,w.ramp,w.away);});
   this.units.update();const c=this.camera.position;this.tips.forEach((p,i)=>{const k=s.kit[i].position;p.visible=Math.hypot(k.x-c.x,k.z-c.z)<13;});
-  this.view(dt);this.guides();s.passing.shown(()=>{this.cast.update(dt,this.camera,this.renderer.domElement.height);this.renderer.render(this.world,this.camera);});this.stamp('platform');
+  this.jim?.update(dt,this.camera);this.view(dt);this.guides();s.passing.shown(()=>{this.cast.update(dt,this.camera,this.renderer.domElement.height);this.renderer.render(this.world,this.camera);});this.stamp('platform');
  }
  private readonly white=new T.Color(0xffffff);
  /** Any of this pod is in the picture. */
@@ -98,7 +101,21 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   const f=lerp(this.camera.fov,lens,k===1?1:Math.min(1,k*1.4));if(Math.abs(f-this.camera.fov)>.02){this.camera.fov=f;this.camera.updateProjectionMatrix();}
   const t=this.lookAt;this.moon.target.position.set(t.x,0,t.z);this.moon.position.set(t.x-7,20,t.z-11);
  }
+ /** Jim comes round in the last pod. Got ready while the trucks are still being loaded, so he is never late. */
+ private jim:JimComesRound|null=null;private readonly borrowed=new Set<Owned>();
+ readyJim(){this.jim??=new JimComesRound(this.world,this.shift,{kit:this.kit,reducedMotion:this.reduced,voice:()=>this.audio.getVoicePlaybackState()});}
+ theEnd(said:()=>void){this.readyJim();this.jim!.onStopped=said;this.jim!.start();}
+ get ending(){return !!this.jim?.on;}
+ skipEnding(){this.jim?.skip();}
+ private jimShot(k:number):boolean{
+  const j=this.jim;if(!j?.shown)return false;const tall=this.upright,{x,z}=j.at,t=V(x,1.3,z);
+  if(j.stage==='riding')this.aim(V(x-1.5,1.75,EDGE-(tall?3.6:2.9)),t,k*.5,tall?50:44);
+  else if(j.stage==='stepping off')this.aim(V(x-.9,1.65,z-(tall?3.3:2.7)),t,k*.6,tall?50:44);
+  else this.aim(V(x-.35,1.6,z-(tall?2.7:2.15)),V(x,tall?1.32:1.42,z),k*.7,tall?42:40);
+  return true;
+ }
  private view(dt:number){
+  if(this.jimShot(this.reduced?1:1-Math.exp(-dt*4.2)))return;
   const s=this.shift,h=s.you,k=this.reduced?1:1-Math.exp(-dt*4.2),tall=this.upright;
   if(this.overview){const d=V(Math.sin(this.look),0,-Math.cos(this.look));this.aim(V(0,tall?27:17,-4).addScaledVector(d,tall?25:21),V(0,0,-4),k,tall?58:46);return;}
   if(h&&h.kind!=='signal'){this.follow(h,k);return;}
@@ -127,7 +144,7 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   if(h.fit.off>3.4)this.way.show({x:h.goal.x,z:h.goal.z,y:h.goal.z>EDGE?1.5:1},h.to,this.camera,this.host.clientWidth,this.host.clientHeight,this.upright?0:150);else this.way.hide();
  }
  destroy(){
-  this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const t of this.trucks)t.rig.dispose();this.plates.dispose();this.cast.dispose();this.world.environment?.dispose();disposePlantTree(this.world);disposePlantTree(this.wide);
+  this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const t of this.trucks)t.rig.dispose();this.plates.dispose();this.cast.dispose();this.jim?.dispose(this.borrowed);this.world.environment?.dispose();disposePlantTree(this.world);disposePlantTree(this.wide);releaseBorrowedResources(this.borrowed);
   this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.way.root.remove();
  }
 }
