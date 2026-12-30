@@ -15,6 +15,8 @@ import {signWord} from '../plant/banksman';
 import '../plant/banksman.css';
 import {SkipEnding} from '../ui/skip-ending';
 import {JobQuality} from '../render/job-quality';
+import {MACHINES} from './plant-drop-data';
+import {JobLook,lookReady,shadeOf} from '../render/day-look/job-look';
 import {floorOf} from '../render/arrivals/beats';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
@@ -71,7 +73,7 @@ export class RestockShift{
  private readonly wheels:T.Object3D[]=[];
  private readonly cast:RestockCast;
  private readonly bottle:T.Group;
- private readonly quality:JobQuality;
+ private readonly quality:JobQuality;private readonly site3d:JobLook;
  private readonly skipper:SkipEnding;
  private readonly reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
  private finale:BarOpens|null=null;private seen=false;
@@ -106,10 +108,9 @@ export class RestockShift{
   this.root.innerHTML='<div class="rs-scene"></div><header class="rs-head"><button type="button" data-rs="exit">‹ Workshop</button><div><small>SITE CREW · RESTOCK</small><h2>Fizzy Pop Run</h2></div><button type="button" data-rs="view" aria-label="Cycle camera">VIEW</button></header><div class="rs-status">'+CREW_ROW+'<p class="rs-step"></p><p class="rs-stock" aria-live="polite"></p><p class="rs-note"></p><div class="rs-sign"></div><p class="rs-crew-board" aria-label="Named crew task board"><span data-rs-crew="cold"></span><span data-rs-crew="fork"></span><span data-rs-crew="bar"></span></p></div><div class="rs-panel"><button type="button" data-rs="action"></button></div>'+PAD;
   this.truckDoors=['Door-1','Door1'].map(n=>this.require(truck,n));this.lift=this.require(truck,'TailLift');this.hinge=this.require(truck,'LiftHinge');this.curtain=this.require(truck,'Strip_Curtain');truck.traverse(o=>{if(o.name.startsWith('Wheel_'))this.wheels.push(o);});
   this.room=newRoom({stores:{truck:{kind:'truck',doors:'driving',away:true}},bays:RESTOCK_STORAGE.map((_,i)=>'bar-'+(i+1)),bars:{bar:{room:{pop:RESTOCK_GOAL*GOODS.pop.max}}}});
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
   this.renderer.domElement.setAttribute('aria-label','3D backstage delivery road and bar restock');
-  this.q('.rs-scene').append(this.renderer.domElement);this.scene.background=new T.Color(0xacc5da);this.scene.fog=new T.Fog(0xacc5da,55,110);
-  const hemi=new T.HemisphereLight(0xe7f0ff,0x85826c,2.3),sun=new T.DirectionalLight(0xffebc3,2.7);sun.position.set(-20,28,16);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:65});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;this.scene.add(hemi,sun,sun.target);
+  this.q('.rs-scene').append(this.renderer.domElement);
   this.scene.add(this.truck,this.fork.root,this.bar,this.container);
   this.truck.rotation.y=Math.PI;
   // Half as deep again from its hinge out, and a flap that comes down to the ground at the end of it.
@@ -126,6 +127,7 @@ export class RestockShift{
   this.crewBoard=createRestockCrewBoard(owner,this.room,RESTOCK_GOAL);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
   this.makeYard();this.cast=new RestockCast(this.scene,jack,this.yard.crew,audio,people);this.fork.sync(this.motion.pose);this.draw(0);
+  this.site3d=new JobLook(this.scene,this.renderer,'outdoors','day',{from:[-20,28,16],reach:18});/* After the job has told everything to throw a shadow: the sky should not. */this.site3d.dress({still:[],moving:30});
   this.skipper=new SkipEnding(this.root,()=>{this.finale?.turn.skip();this.seen=true;this.publish();});this.quality=new JobQuality('fizzy-pop-run',this.renderer,this.scene,1.5,()=>this.resize());
   host.append(this.root);this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.rs-scene'));this.resize();
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.4});
@@ -133,6 +135,7 @@ export class RestockShift{
   this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:fizzy-pop-run',runId:globalThis.crypto?.randomUUID?.()??'restock-'+Date.now()+'-'+Math.random()}){
+  await lookReady();
   const [people,drinks,fork,truck,pop,jack,bar,container]=await Promise.all([loadRestockPeople(),loadPlantArt(ART.case),ManualForklift.create(audio,END_ON.tineAt,undefined,'rigger'),loadPlantArt(ART.truck),loadPlantArt(ART.pop),loadPlantArt(KIT_MODEL_URLS['site-pallet-truck']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-bar-trailer']),loadPlantArt(ART.container)]);
   return new RestockShift(host,audio,exit,fork,truck,pop,jack,bar,container,drinks,people,onComplete,owner);
  }
@@ -396,6 +399,7 @@ export class RestockShift{
   if(storing)return {eye:tall?V(4.4,7.6,17):V(3.2,5,15.2),target:V(-1.9,.6,8.2),fov:tall?56:49};
   return {eye:tall?V(7.6,5.6,8.4):V(7,4.6,6.4),target:V(tall?.2:.3,tall?.9:1.1,tall?-.5:-1.4),fov:tall?52:46};
  }
+ private middle=V(0,0,0);private forkBox(){const p=this.motion.pose,b=MACHINES.F25.box,z=(b.z0+b.z1)/2;return {x:p.x+Math.sin(p.heading)*z,z:p.z+Math.cos(p.heading)*z,hx:b.x*.8,hz:(b.z1-b.z0)*.4,yaw:p.heading};}
  private look(total:number){
   let s:Shot;
   if(this.finale)s=this.finale.shot(this.camera.aspect<.85);
@@ -404,7 +408,7 @@ export class RestockShift{
    if(u===0)s=this.machineShot();else{s=this.crewShot();if(u<1){const m=this.machineShot();s={eye:m.eye.lerp(s.eye,u),target:m.target.lerp(s.target,u),fov:lerp(m.fov,s.fov,u)};}}
    this.fork.setOperatorVisible(this.view!=='cab'||u>.5);
   }
-  this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
+  this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.middle=s.target;this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }
  update(dt:number,_rawDt=dt){
   if(this.dead)return;const total=Math.max(0,Math.min(.1,dt));let gone=0;
@@ -414,8 +418,8 @@ export class RestockShift{
   this.hum('machine.artic_pull',this.phase==='depart'&&!this.away||this.phase==='opening'&&!crew.lorry.here,.65);this.hum('machine.tail_lift',crew.lifting,.6);this.hum('kit.pallet_jack',crew.rolling.some(Boolean),.45);
   this.finale?.turn.update(total);this.draw(total);this.skipper.shown=!!this.finale&&!this.over;
   this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,gone*3);
-  this.look(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.look(total);this.quality.frame();this.site3d.frame(this.camera,this.middle,shadeOf([...this.yard.solids(),this.forkBox()]));this.root.dataset.rendered='true';
   if(this.time-this.lastPublish>.1){this.lastPublish=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.dead=true;this.chat.destroy();this.finale?.dispose();this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.abort.abort();this.observer.disconnect();this.stopLoops();this.fork.dispose();this.cast.dispose();this.quality.end();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.dead=true;this.chat.destroy();this.finale?.dispose();this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.abort.abort();this.observer.disconnect();this.stopLoops();this.fork.dispose();this.cast.dispose();this.quality.end();this.site3d.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
