@@ -7,7 +7,7 @@ test('Rocket hall and second arena are distinct made-up rooms with editable, val
  const rooms=ROOM_PRESETS.filter(r=>isRocketRoom(r.id));
  expect(rooms.map(r=>r.id)).toEqual(['rocket-great-hall-inspired','rocket-classics-inspired']);
  const layouts=rooms.map(room=>{
-  expect(clubProfile(room)).toBe('retro');expect(room.description).toMatch(/Fictional layout/);
+  expect(clubProfile(room)).toBe('retro');expect(room.description).toMatch(/Made-up layout/);
   const pieces=clubStarterPieces(room);
   for(const p of pieces)expect(requireComponent(p.componentId)).toBeTruthy();
   expect(pieces.filter(p=>p.componentId==='dj-turntable-1210')).toHaveLength(2);

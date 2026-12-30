@@ -7,7 +7,9 @@ import { mendHands } from './crew-hands';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
-import { dressJim, jimStudio, liveEyes } from './jim-skin';
+import { EASED, NEW_EYES, aimEyes, lookAt, type EyeBuild } from './eye-aim';
+import { dressJim, jimStudio, liveEyes, type LiveFace } from './jim-skin';
+import { paintedEyes, type PaintedFace } from './painted-eyes';
 import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type FootTarget } from './jim-walk';
 
@@ -119,6 +121,11 @@ export class CrewSkin {
   private readonly studio = jimStudio();
   /** Eyes that move, for a model made with them (person.json live). */
   private readonly eyes = liveEyes(); private seeing: THREE.Skeleton | null = null; private dart = 0; private readonly aim = new THREE.Vector2();
+  private made: (EyeBuild & { tall: number; skeleton: THREE.Skeleton; middle: THREE.Vector3; ahead: THREE.Quaternion }) | null = null; private readonly sight = new THREE.Vector2(); private keen = 0; private droop = 0;
+  /** This person has the new eyes (eye-aim.ts), settled when they are made. */
+  private fresh = false;
+  /** Somebody or something in the world to look at: the eyes go to it and the head follows. Needs NEW_EYES (eye-aim.ts). */
+  watch: THREE.Vector3 | null = null;
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
   private readonly targets: Record<Side, FootTarget>;
@@ -169,7 +176,7 @@ export class CrewSkin {
       if (o.morphTargetInfluences) this.faces.push(o);
       const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); if (!/_Kit/.test(o.name)) (light ? this.far : this.near).push(o); o.visible = !light; // hat and headset are worn at any distance
       let m = dressed.get(o.material as THREE.Material);
-      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes)); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
+      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes, this.lookOver(o))); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
     });
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
@@ -253,6 +260,7 @@ export class CrewSkin {
 
   /** The seated body: legs bent to the boots, back and face as asked, a fist on each thing it holds, and only the breath of standing left. */
   private sit(dt: number, s: Sat): void {
+    this.lookYaw = 0; this.lookGoal = this.fresh ? clamp(s.neck, -1, 1) * 0.3 : 0; // no old glance left over from walking; looking back, the eyes lead the head
     this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i])); if (this.time > dt) this.hips.position.copy(this.hipClip);
     this.idle.setEffectiveWeight(1); this.stride.setEffectiveWeight(0); this.mixer.update(dt);
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
@@ -480,25 +488,37 @@ export class CrewSkin {
   private glance(dt: number, stride: number): void {
     this.lookWait -= dt;
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
-    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    if (this.watch && this.fresh) { const to = this.root.worldToLocal(V1.copy(this.watch)); this.lookGoal = clamp(Math.atan2(to.x, to.z), -1, 1); }
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !(this.watch && this.fresh) ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
+  }
+
+  /** What this person's eyes are like, read once from their own model. Painted eyes come back as a copy that can move, if the new eyes are switched on. */
+  private lookOver(mesh: THREE.Mesh): PaintedFace | null {
+    if (!(mesh instanceof THREE.SkinnedMesh)) return null; const source = mesh.material as THREE.MeshStandardMaterial, painted = (this.fresh ||= NEW_EYES.on && EASED.includes(source.name)) ? paintedEyes(mesh, source) : null, eyes = painted?.eyes ?? (source.userData.live as LiveFace | undefined)?.eyes; if (!eyes) return null;
+    const i = mesh.skeleton.bones.findIndex((b) => b.name === 'head'), middle = new THREE.Vector3((eyes[0][2] + eyes[1][2]) / 2, (eyes[0][3] + eyes[1][3]) / 2, 0.11), inward = eyes.map((e) => (Math.abs(e[2]) - Math.abs(e[0])) / e[4]) as [number, number];
+    this.made = { inward, half: (eyes[0][4] + eyes[1][4]) / 2, tall: (eyes[0][5] + eyes[1][5]) / 2, skeleton: mesh.skeleton, middle: middle.applyMatrix4(mesh.skeleton.boneInverses[i]), ahead: new THREE.Quaternion().setFromRotationMatrix(mesh.skeleton.boneInverses[i]).invert() };
+    return painted;
   }
 
   /** Eyes go first and the head follows. Between looks they make the small jumps real eyes make, and come back to you when talking. */
   private see(dt: number): void {
-    if (!this.seeing) return;
+    const made = this.made; if (!made) return;
     this.dart -= dt;
-    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
-    const goal = this.talking ? 0 : this.lookGoal, gaze = this.eyes.gaze.value, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1;
-    gaze.x += (clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) - gaze.x) * k; gaze.y += (clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) - gaze.y) * k;
-    const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]);
+    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking || this.watch ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
+    const goal = this.talking ? 0 : this.lookGoal, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1, at = this.watch && this.fresh ? lookAt(this.watch, this.head.matrixWorld, made.ahead, made.middle) : null;
+    const side = at ? at.side + this.aim.x / made.half : clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) / made.half, up = at ? at.up + this.aim.y / made.half : clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) / made.half;
+    this.sight.x += (side - this.sight.x) * k; this.sight.y += (up - this.sight.y) * k; this.keen += ((this.talking || at ? 1 : 0) - this.keen) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
+    const [left, right] = this.eyes.slide.value; aimEyes(made, { side: this.sight.x, up: this.sight.y, keen: this.keen, away: at?.away }, left, right, this.fresh);
+    this.droop = this.fresh ? (-left.y / made.tall) * 0.3 : 0; // lids go a little of the way with the eyes
+    if (this.seeing) { const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]); }
   }
 
   private face(dt: number): void {
     if (this.blinkAt < 0 && this.time > this.nextBlink && this.stare < 0.05) this.blinkAt = this.time;
     const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
     if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
-    const shut = Math.max(blink, this.wink); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', this.stare * (1 - shut));
+    const shut = Math.max(blink, this.wink, this.droop); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', Math.max(this.stare, -this.droop) * (1 - shut));
     this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', Math.max(this.mouth.smile, 0.6 * this.actor.posture.clap));
   }
   morph(name: string, value: number): void {
