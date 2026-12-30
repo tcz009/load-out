@@ -10,15 +10,20 @@ const IDS = Object.keys(CREW_SKINS) as CrewSkinId[], FINGERS = ['index', 'middle
 const raw = (id: CrewSkinId) => new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS[id]}`, import.meta.url))), '');
 const skins = (o: T.Object3D) => { const out: T.SkinnedMesh[] = []; o.traverse((m) => { if (m instanceof T.SkinnedMesh) out.push(m); }); return out; };
 const at = (o: T.Object3D) => o.getWorldPosition(new T.Vector3());
-/** How far each finger's skin changes bone from the joint it should change at, at rest. The worst of them, in metres. */
+/** How far the last two joints of each finger are from the middle of it, measured across the finger's whole width at the joint. The worst of them, in metres. */
 function offJoint(scene: T.Object3D): number {
-  let worst = 0; const p = new T.Vector3();
-  for (const skin of skins(scene).filter((s) => s.name.includes('_Body'))) for (const side of ['L', 'R']) for (const f of FINGERS) for (const n of [1, 2]) {
-    const { position, skinIndex, skinWeight } = skin.geometry.attributes, k = (i: number) => skin.skeleton.bones.findIndex((b) => b.name === `${f}${i}${side}`), a = k(n), b = k(n + 1), sum = new T.Vector3(); let all = 0;
-    for (let i = 0; i < position.count; i++) { let wa = 0, wb = 0; for (let c = 0; c < 4; c++) { const j = skinIndex.getComponent(i, c), w = skinWeight.getComponent(i, c); if (j === a) wa += w; if (j === b) wb += w; } const w = Math.min(wa, wb); if (w > 0.2) { sum.addScaledVector(p.fromBufferAttribute(position, i), w); all += w; } }
-    if (all) worst = Math.max(worst, sum.divideScalar(all).applyMatrix4(skin.skeleton.boneInverses[k(n + 1)]).length());
+  let worst = 0, seen = 0; const near = skins(scene).filter((s) => !/_Far|_Kit/.test(s.name)), p = new T.Vector3();
+  for (const side of ['L', 'R']) for (const f of FINGERS) for (const n of [2, 3]) {
+    const s0 = near[0].skeleton, joint = (k: number) => new T.Vector3().setFromMatrixPosition(s0.boneInverses[s0.bones.findIndex((b) => b.name === `${f}${k}${side}`)].clone().invert());
+    const here = joint(n), way = here.clone().sub(joint(n - 1)).normalize(); if (n === 2) way.add(joint(3).sub(here).normalize()).normalize();
+    const one = new T.Vector3(1, 0, 0).addScaledVector(way, -way.x).normalize(), two = new T.Vector3().crossVectors(way, one), box = new T.Box2(); let points = 0;
+    for (const skin of near) {
+      const { position, skinIndex, skinWeight } = skin.geometry.attributes, mine = skin.skeleton.bones.map((b) => [1, 2, 3].some((k) => b.name === `${f}${k}${side}`));
+      for (let i = 0; i < position.count; i++) { let w = 0; for (let c = 0; c < 4; c++) if (mine[skinIndex.getComponent(i, c)]) w += skinWeight.getComponent(i, c); if (w < 0.6) continue; p.fromBufferAttribute(position, i).sub(here); if (Math.abs(p.dot(way)) > 0.01) continue; points++; box.expandByPoint(new T.Vector2(p.dot(one), p.dot(two))); }
+    }
+    if (points >= 6) { seen++; worst = Math.max(worst, box.getCenter(new T.Vector2()).length()); }
   }
-  return worst;
+  expect(seen, 'joints measured').toBeGreaterThanOrEqual(14); return worst;
 }
 
 describe('a thumbs up', () => {
@@ -42,6 +47,9 @@ describe('a thumbs up', () => {
   it.each(['maya', 'medic'] as const)('%s: every finger bends at its joints', async (id) => {
     const was = await raw(id); expect(offJoint(was.scene), 'as the file is').toBeGreaterThan(0.03);
     expect(offJoint(readCrewTemplate(was).scene), 'as it is worn').toBeLessThan(0.009);
+  }, 60000);
+  it('measures Jim, whose fingers bend as they should, as right', async () => {
+    expect(offJoint((await new GLTFLoader().parseAsync(jimV3WithoutPictures(), '')).scene)).toBeLessThan(0.009);
   }, 60000);
   // Maya's file keeps 121 points of finger skin along with the head. Those go with the hand; every other point stays exactly as it was.
   it.each(IDS)('%s: nothing on the head changes', async (id) => {
