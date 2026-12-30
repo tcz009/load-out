@@ -234,7 +234,7 @@ export class ChairClearUpShift{
  private shot():Shot{
   const j=this.job,h=j.h,tall=this.camera.aspect<.8,look=this.controls.look;
   if(this.save.phase==='brief'){const a=this.reduced?.4:Math.sin(this.time*.16);return tall?{eye:V(a*1.6-.6,4.4,8.4),target:V(a*.7-.6,-1.5,.4),fov:62}:{eye:V(a*2.4+.6,4.3,9.4),target:V(a+1.6,.2,0),fov:48};}
-  if(this.save.phase==='result'&&this.looking){const to=this.stand,p=this.hall.safety.actors[0].root.position,far=clamp(gap(p,to)/3,0,1),e=this.lookEye(to);return {eye:V(e.x-far*.5,e.y+far*.25,e.z-far*.3),target:V(lerp(to.x,p.x,tall?Math.min(1,far*1.4):far*.6),tall?1.02:1.12,lerp(to.z,p.z,tall?Math.min(1,far*1.4):far*.6))/* a tall screen is narrow: it goes along with them, or the hall stands empty */,fov:tall?48:38};}
+  if(this.save.phase==='result'&&this.looking){const to=this.stand,p=this.hall.safety.actors[0].root.position,far=clamp(gap(p,to)/3,0,1),e=this.lookEye(to);return {eye:V(e.x-far*.5,e.y+far*.25,e.z-far*.3),target:V(lerp(to.x,p.x,tall?Math.min(1,far*1.4):far*.6),tall?1.02:1.28/* room over the hard hat for their words */,lerp(to.z,p.z,tall?Math.min(1,far*1.4):far*.6))/* a tall screen is narrow: it goes along with them, or the hall stands empty */,fov:tall?48:40};}
   if(this.save.phase==='result'){const u=this.reduced?1:ease(this.finale/4);return {eye:V(lerp(1.5,0,u),lerp(3.4,5,u),lerp(9.5,tall?12.5:11,u)),target:V(0,tall?-.6:.3,-1.5),fov:tall?62:50};}
   const push=h.push==='trolley'?1:0,a=this.facing,f=ahead({x:h.me.x,z:h.me.z,yaw:0},-Math.sin(a)*(1.1+push*.3),-Math.cos(a)*(1.1+push*.3));let low:Shot;
   if(this.above){const d=(tall?10.5:8)*look.zoom;low={eye:V(f.x+Math.sin(a)*.6,d,f.z+Math.cos(a)*.6),target:V(f.x,0,f.z),fov:50};}

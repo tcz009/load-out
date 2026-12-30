@@ -46,7 +46,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 2. Are the new rows put out after the cleaners have finished?
 
 ## People, pace and the ending (30 December 2026)
-- Finished 3D people, nobody twice: Colin (the player), Jake and Maya on the chairs, Rosa (the player as a cleaner) and Terry on the cleaning, Sam for the last look. The third cleaner on the busiest shift stays plain.
+- Finished 3D people, nobody twice: Colin (the player), Jake and Maya on the chairs, Rosa (the player as a cleaner), Terry and Lee on the cleaning, Sam for the last look.
 - Everybody walks at 1.55 m/s, the player too. With one chair 1.45, two 1.25, an empty mover 1.5, a full one 1.35, the bin 1.3. All in `PACE` in `chair-job.ts`. Sway is scaled so a corner is as hard as it was.
 - To keep the job from dragging, one of the crew now helps on the first shift and two on the second, on the chairs and the count.
 - An empty mover left in front of the bay is asked to be moved, because nobody else can put a stack down there.
