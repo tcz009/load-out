@@ -7,7 +7,7 @@ import {HOOKS_BINS,LORRY_COMES,SEQUENCE,SHIFTS,STAGES,local,standOf,tasksOf,thin
 import {AT_DOOR,DOOR} from '../src/refuse/cab-door';
 import {BAGGED,FEET,IDLE,PACE,RefuseSim,WHEEL} from '../src/refuse/refuse-sim';
 import {COMPLETE,bagCount,finishTask,initialRefuse,isOpen,levelFor,putLorry,starsFor,startShift,tasksNow,validRefuse,type RefuseState} from '../src/refuse/refuse-state';
-import {arrowBot,bankedBot,bot,overlapsOf,play,slowly} from './refuse-round-play';
+import {arrowBot,bankedBot,bot,lateHand,overlapsOf,play,slowly} from './refuse-round-play';
 /** Names and sizes of the parts of a model, straight from the file. */
 function glbNodes(file:string){const b=readFileSync(file),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());return (j.nodes as {name:string;mesh?:number;translation?:number[]}[]).filter(n=>n.mesh!==undefined).map(n=>{const at=n.translation??[0,0,0],a=j.meshes[n.mesh!].primitives.map((p:{attributes:{POSITION:number}})=>j.accessors[p.attributes.POSITION]),pick=(k:'min'|'max')=>[0,1,2].map(i=>Math[k](...a.map((q:Record<string,number[]>)=>q[k][i]))+at[i]);return {name:n.name,min:pick('min'),max:pick('max')};});}
 const kinds=(list:string[])=>[...new Set(list.map(o=>o.replace(/ @.*/,'')))];
@@ -30,6 +30,7 @@ describe('rubbish round, played right through',()=>{
   for(const e of ['tied','bag-in','crowd-gone','lorry-in','back-up','hooked','shook','empty','pack','leaving'] as const)expect(r.events,e).toContain(e);
  },30000);
  it('anybody who just follows the arrow gets there, on every shift, and is never stuck',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(arrowBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);}},60000);
+ it('a player whose hand is half a second behind the banksman still gets it parked, and never goes to and fro for ever',()=>{for(const n of [1,2,3]){const r=play(n,true,{input:lateHand(bankedBot,18,9),limit:420});expect(r.trace,'shift '+n).toEqual([]);expect(r.stages.reverse,'shift '+n).toBeLessThan(60);}},60000);
  it('anybody who just does what the banksman shows gets the lorry parked, with keys, on every shift',()=>{for(const n of [1,2,3])for(const every of [1,4]){const r=play(n,true,{input:slowly(bankedBot,every),limit:420});expect(r.trace,'shift '+n+' every '+every).toEqual([]);expect(kinds(r.overlaps)).toEqual([]);expect(r.stages.reverse,'shift '+n+' every '+every).toBeLessThan(110);}},60000);
  it('the banksman never says hold it where the lorry cannot stay, and sends it forward again when it is past',()=>{
   const s=SHIFTS[0],path=lineOut(s,s.run).reverse();for(let along=-3;along<=6;along+=.1)for(let across=-2;across<=2;across+=.1)for(const turn of [-.3,-.1,0,.1,.3]){const p={...local(s.stop,across,along),yaw:s.stop.yaw+turn,speed:0,steer:0,rolled:0},g=signalFor(p,s,path);if(g.signal==='hold')expect(fitOf(p,s.stop).on).toBe(true);if(along<-.6)expect(g.signal).toBe('forward');}

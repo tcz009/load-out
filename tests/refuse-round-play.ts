@@ -29,6 +29,8 @@ export function bankedBot(sim:RefuseSim):Input{
 }
 /** The same player on a slow phone: they only see and answer every so many steps. */
 export function slowly(who:(s:RefuseSim)=>Input,every:number){let n=0,last:Input=IDLE;return (s:RefuseSim)=>n++%every?last:last=who(s);}
+/** And one whose answer comes late as well: they see it, and their hand follows `wait` steps after. */
+export function lateHand(who:(s:RefuseSim)=>Input,every:number,wait:number){let n=0,now:Input=IDLE,next:Input=IDLE;return (s:RefuseSim)=>{if(s.you?.mode!=='drive'||s.state.stage!=='reverse')return who(s);if(n%every===0)next=who(s);if(n%every===wait)now=next;n++;return now;};}
 export type Report={state:RefuseState;seconds:number;overlaps:string[];closest:number;events:SimEvent[];stages:Record<string,number>;byHand:number;stillest:number;trace:string[]};
 /** Every person against every solid and each other, and the lorry against all of it, at every single step. */
 export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{

@@ -215,7 +215,9 @@ export class RefuseSim{
   const p=this.lorry.pose,auto=this.crewDriving||!this.state.hands?this.driver(p,path,back,dt):null,near=back?fitOf(p,this.plan.stop):null,i=auto??this.input;let steer=i.steer;
   // The last few metres: a light hand on the wheel, only while they are nearly there themselves.
   if(near&&!auto&&p.speed<-.1&&near.along<3.4&&Math.abs(near.across)<.9&&Math.abs(near.turn)<.3)steer=lerp(steer,follow(p,path,true).steer,.55);
-  this.lorry.step(dt,{throttle:i.throttle,steer,creep:!auto&&this.input.creep},this.drivable());for(const b of this.lorry.bumps.splice(0))if(b.hit>.15&&!auto)this.onEvent?.(b.id.startsWith('crew')?'mind-crew':'knock');
+  // And the last two metres go at a crawl however hard they push, as any driver would on "steady": time to see "hold it" and stop.
+  const throttle=near&&!auto&&i.throttle<0&&near.along<2.4?Math.max(i.throttle,-clamp(near.along/2.4,.16,1)):i.throttle;
+  this.lorry.step(dt,{throttle,steer,creep:!auto&&this.input.creep},this.drivable());for(const b of this.lorry.bumps.splice(0))if(b.hit>.15&&!auto)this.onEvent?.(b.id.startsWith('crew')?'mind-crew':'knock');
  }
  /** The crew's driver. Off line, or up against something, they do what a driver does: pull forward on to the line and come back again. Nothing is ever put back by hand. */
  private driver(p:LorryMotion['pose'],path:readonly Point[],back:boolean,dt:number){
