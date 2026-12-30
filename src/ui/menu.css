@@ -97,6 +97,10 @@
 
 /* ----- Job cards ----- */
 .job-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.job-tile { position: relative; display: grid; min-width: 0; }
+.how-to { position: absolute; top: 6px; right: 6px; min-height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: var(--button); background: rgba(13, 26, 57, .94); color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
+.big-card + .how-to { right: auto; left: 6px; }
+.is-today .job-tile:first-child .how-to { right: calc(50% + 6px); }
 .workshop-job-card { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
 .workshop-job-art { display: grid; place-items: center; width: 100%; aspect-ratio: 8 / 5; overflow: hidden; background: var(--panel-up); color: var(--soft); }
 .workshop-job-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
@@ -106,7 +110,8 @@
 .workshop-job-copy strong { font-size: 16px; line-height: 19px; font-weight: 900; }
 .workshop-job-copy small { color: var(--soft); font-size: 14px; line-height: 18px; }
 .workshop-job-copy .workshop-completion { color: var(--go); font-weight: 900; }
-.is-today .workshop-job-card:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.is-today .job-tile:first-child { grid-column: 1 / -1; }
+.is-today .job-tile:first-child .workshop-job-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
 .job-section .menu-lead { margin-bottom: 10px; }
 .job-section .menu-head { margin-top: 12px; }
 .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -275,6 +280,14 @@
 .brief-main { margin-bottom: 14px; }
 .brief-main .modal-actions .primary-button { flex: 2; }
 
+/* ----- How to: the same guide from a card and from inside the job ----- */
+dialog.job-guide { position: fixed; inset: auto 0 0; width: min(650px, 100%); max-width: none; max-height: 90dvh; margin: 0 auto; border: 0; }
+dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
+.job-guide-film { margin: 0 0 16px; color: var(--soft); }
+.job-guide-film video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--button); background: var(--edge); }
+.job-guide-film strong { display: block; color: #fff; }
+.job-guide-button { flex: none !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px; margin: 0 !important; padding: 0 !important; border: 2px solid var(--line) !important; border-radius: var(--button) !important; background: var(--navy) !important; color: #fff !important; font-size: 20px !important; font-weight: 900 !important; line-height: 1 !important; pointer-events: auto; cursor: pointer; }
+
 /* ----- The front page of the free demo, which keeps the live lorry ----- */
 .home-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 12px; margin: 0 -4px; }
 .hero-logo-art { margin: 0; }
@@ -320,7 +333,9 @@
   .lorry-card-copy strong { font-size: 28px; line-height: 30px; }
   .lorry-card-go { align-self: start; justify-self: start; min-width: 160px; margin: 14px; }
   .job-grid.is-today { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .is-today .workshop-job-card:first-child { grid-column: auto; display: flex; align-items: stretch; }
+  .is-today .job-tile:first-child { grid-column: auto; }
+  .is-today .job-tile:first-child .how-to { right: 6px; }
+  .is-today .job-tile:first-child .workshop-job-card { display: flex; align-items: stretch; }
   .job-grid, .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .chips { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .chips.is-two { width: 360px; }
@@ -336,6 +351,7 @@
   .modal-card { width: min(820px, 100%); padding: 18px 20px; border-radius: 20px; }
   .brief-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; }
   .brief-pic { height: auto; min-height: 240px; margin: -18px 0 0 -20px; border-radius: 20px 0 0; }
+  dialog.job-guide { inset: 0; margin: auto; }
   .crew-big { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .crew-big .crew-face img { width: auto; height: min(300px, 74svh); }
   .modal-card.crew-modal { padding: 0; }

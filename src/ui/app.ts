@@ -21,6 +21,8 @@ import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,groupForAction,groupJobs,jobNote,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {addGuideButton,howToHtml,LORRY_GUIDE,openJobGuide} from './job-guide';
+import {loadingGuideHtml} from './loading-guide';
 import {onSiteToday} from './on-site-today';
 import {crewPersonHtml,crewWallHtml,wallPerson} from './crew-wall';
 import {crewMet} from '../game/crew-met';
@@ -522,6 +524,7 @@ export class LoadOutApp {
   private workshopGroup: WorkshopGroupId | null = null;
   private crewLocker = false;
   private warmFrames = 30;
+  private removeGuideButton = (): void => {};
 
   private screen: Screen = 'home';
   private parked: ParkedShift | null = null;
@@ -1489,7 +1492,7 @@ export class LoadOutApp {
     // A photograph of the job itself first, then its kit, then the plain icon.
     const scene = `ui.job.${j.action.replace('open-', '')}`, photo = hasAsset(scene);
     const picture = photo ? assetUrl(scene) : j.image ? (KIT_COMPONENT_THUMBNAILS[j.image] ?? FESTIVAL_THUMBNAILS[j.image]) : undefined;
-    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}"><span class="workshop-job-art${photo ? ' is-scene' : ''}">${picture ? `<img src="${esc(picture)}" width="480" height="300" alt="" loading="lazy" decoding="async">` : menuIcon(j.icon)}</span><span class="workshop-job-copy"><strong>${esc(j.title)}</strong><small>${esc(note)}</small>${completed ? `<small class="workshop-completion" data-support-completed="${completed}">✓ Done${completed > 1 ? ` ${completed} times` : ''}</small>` : ''}</span></button>`;
+    return `<div class="job-tile"><button type="button" class="workshop-job-card" data-action="${esc(j.action)}"><span class="workshop-job-art${photo ? ' is-scene' : ''}">${picture ? `<img src="${esc(picture)}" width="480" height="300" alt="" loading="lazy" decoding="async">` : menuIcon(j.icon)}</span><span class="workshop-job-copy"><strong>${esc(j.title)}</strong><small>${esc(note)}</small>${completed ? `<small class="workshop-completion" data-support-completed="${completed}">✓ Done${completed > 1 ? ` ${completed} times` : ''}</small>` : ''}</span></button>${howToHtml(j.action, esc(j.title))}</div>`;
   }
 
   private renderWorkshopScreen(): void {
@@ -1891,6 +1894,7 @@ export class LoadOutApp {
       <div class="modal-actions">
         <button type="button" class="primary-button" data-action="${primaryAction}" data-autofocus>${footerButtons}</button>
         <button type="button" class="secondary-button" data-action="close-modal">Not yet</button>
+        ${howToHtml(LORRY_GUIDE, 'load a lorry', 'secondary-button')}
       </div>
       </div>
       </div>
@@ -2015,26 +2019,7 @@ export class LoadOutApp {
       </div>
       ${this.screen!=='game'?'<button type="button" class="secondary-button" data-action="open-operations-index">Open Operations Manual · complete game index →</button>':''}
       <div data-help-written>
-      <ol class="help-steps">
-        <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
-        <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes. Wheeled cases and decks get Flip: cases cycle side, wheels-down locked and wheels-up; decks cycle flat, upside down and on edge. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
-        <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
-      </ol>
-      <p class="help-hint-rule"><b>Hints:</b> your first press gives a free nudge about which kit is next. Press again to show a placement — that marks the run <b>Assisted</b> and caps it at two stars. Three stars needs no placement hints.</p>
-      <section class="crew-notes" aria-label="Crew know-how">
-        <h3>Crew know-how</h3>
-        <ul>
-          <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
-          <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing the rear doors. Use Flip (T).</li>
-          <li><b>Crew tags.</b> Handbags are the small cases, stackers are lighter top cases, flippers are heavy wheeled bases, and padded speakers travel in their bags.</li>
-          <li><b>Decks travel bare.</b> Steeldeck and Alideck have no legs attached — the legs are packed separately. Flip decks flat, upside down or on edge. Steel is a lot heavier than aluminium: use steel low, Ali high.</li>
-          <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
-          <li><b>Tidy stack.</b> Heavy low, stackers high. The TIDY % above the manifest counts how often the kit on top is no heavier than what is below — and it adds to your score.</li>
-          <li><b>Chapter bosses.</b> Every tenth job has a twist. Tight-balance bosses ask for a 90+ balance for their top rating; surprise bosses hold one item back until halfway through the load.</li>
-        </ul>
-      </section>
-      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      ${loadingGuideHtml()}
       </div>
       ${helpVideoLibraryHtml()}
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
@@ -2458,10 +2443,12 @@ export class LoadOutApp {
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', label);
     if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
+    this.removeGuideButton = addGuideButton(root, returnAction);
     root.focus({ preventScroll: true });
   }
 
   private deactivateOverlay(): void {
+    this.removeGuideButton();
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
     this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler', 'overlay-followspot');
@@ -3485,6 +3472,9 @@ export class LoadOutApp {
         return;
       case 'nav-career':
         this.showScreen('career');
+        return;
+      case 'job-guide':
+        openJobGuide(dataset.guide);
         return;
       case 'my-career':
         this.showScreen('career');

@@ -35,7 +35,7 @@ export class PatchCrew {
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private logo:T.Texture){
   this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift pc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Patch Crew</h2></div><button data-pc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view pc-view"><div class="pc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="pc-count"></small><p data-testid="pc-message" aria-live="polite"></p></div><div class="pc-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Patch Crew</h2></div><button data-pc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view pc-view"><div class="pc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="pc-count"></small><p data-testid="pc-message" aria-live="polite"></p></div><div class="pc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.pc-view')!;this.plan=this.root.querySelector('.pc-plan')!;this.actions=this.root.querySelector('.pc-actions')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#25384c');this.scene.add(new T.HemisphereLight(0xe1f5ff,0x71839b,2.3));

@@ -48,3 +48,13 @@ test('real LED and showroom routes return to the correct department',async({page
 test('Exhibition Crew opens its existing indoor build and returns to site department',async({page})=>{
  test.setTimeout(120000);await boot(page);await (await workshopJob(page,'open-exhibition-crew')).click();const job=page.locator('[data-testid=venue-takeover]');await expect(job).toHaveAttribute('data-family','expo',{timeout:60000});await expect(job).toHaveAttribute('data-ready','true',{timeout:60000});await job.getByRole('button',{name:'Back to Home'}).click();await expect(page.locator('#screen-workshop [data-action=open-exhibition-crew]')).toBeVisible();
 });
+
+test('How to opens from the load, a job card and the ? inside the job, and closes back to where it was',async({page})=>{
+ test.setTimeout(120000);await boot(page);const guide=page.locator('.job-guide');
+ await page.locator('[data-action=open-next]').click();await page.locator('#modal-root [data-action=job-guide]').click();await expect(guide).toContainText('Pick a kit box');
+ await page.keyboard.press('Escape');await expect(guide).toHaveCount(0);await expect(page.locator('#modal-root [data-action=job-guide]')).toBeFocused();await page.locator('#modal-root .modal-x').click();
+ await page.locator('[data-action=nav-workshop]').click();await page.locator('#screen-workshop [data-group=production]').click();await page.locator('[data-guide=open-led-technician]').click();
+ await expect(guide.locator('video')).toHaveAttribute('src',/led-technician\.mp4/);await guide.getByRole('button',{name:'Got it'}).click();await expect(guide).toHaveCount(0);await expect(page.locator('#screen-workshop')).toBeVisible();
+ await page.locator('#screen-workshop [data-action=open-led-technician]').click();const job=page.locator('.lt-shift');await expect(job).toBeVisible({timeout:60000});
+ await job.getByRole('button',{name:'How to do this job'}).click();await expect(guide).toBeVisible();await page.keyboard.press('Escape');await expect(guide).toHaveCount(0);await expect(job).toBeVisible();
+});

@@ -39,7 +39,7 @@ export class ShowControl{
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private logo:T.Texture){
   this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift sc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Show Control</h2></div><button data-sc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view sc-view"><div class="sc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sc-count"></small><p data-testid="sc-message" aria-live="polite"></p></div><div class="sc-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Show Control</h2></div><button data-sc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view sc-view"><div class="sc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sc-count"></small><p data-testid="sc-message" aria-live="polite"></p></div><div class="sc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.sc-view')!;this.actions=this.root.querySelector('.sc-actions')!;this.plan=this.root.querySelector('.sc-plan')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.setClearColor('#14273a');this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#26384b');this.scene.add(new T.HemisphereLight(0xe1f4ff,0x71839b,2.2));

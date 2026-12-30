@@ -51,7 +51,7 @@ const api = {
     const url = s.take(); s.done(); return url;
   },
   /** The lorry game itself, part loaded: a real job's own answer, stopped after `pieces`. `place` borrows another load's yard. */
-  async lorry({ job = '', level = 9, pieces = 8, width = 1200, height = 750, azimuth = NaN, elevation = NaN, zoom = 0.8, livery = 0, place = 0, left = 0 } = {}) {
+  async lorry({ job = '', level = 9, pieces = 8, width = 1200, height = 750, azimuth = NaN, elevation = NaN, zoom = 0.8, livery = 0, place = 0, left = 0, half = false } = {}) {
     const canvas = document.createElement('canvas'); canvas.style.cssText = `width:${width}px;height:${height}px`; document.getElementById('app')!.replaceChildren(canvas);
     const scene = new SceneController(canvas), l = { lighting: LIGHTING_RIG, scenic: SCENIC_SHIFT, touring: DISPATCH_JOBS[0] }[job] ?? CAREER_LEVELS[level - 1]; scene.setQuality('high', 1); scene.resize(width, height, 1);
     scene.showHome({ ...l, ...(place ? { location: CAREER_LEVELS[place - 1].location } : {}), solution: l.solution.slice(0, pieces) }, LIVERIES[livery], kit);
@@ -62,7 +62,8 @@ const api = {
     for (let i = 0; i < 20; i++) scene.update(1 / 30, i / 30, 1 / 30);
     // `left` slides the lorry over to leave room for Jim.
     if (left) view.camera.setViewOffset(width, height, width * left, 0, width, height);
-    scene.render(); console.log('lorry', l.title, l.vehicleId, l.solution.length, was.join(' ')); return webp(canvas, 0.86);
+    scene.render(); console.log('lorry', l.title, l.vehicleId, l.solution.length, was.join(' ')); if (!half) return webp(canvas, 0.86);
+    const small = document.createElement('canvas'); small.width = width / 2; small.height = height / 2; const g = small.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, small.width, small.height); return webp(small, 0.86);
   },
 };
 (window as unknown as { P: typeof api }).P = api;

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 467 assets (40 planned slots + 427 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 490 assets (40 planned slots + 450 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 467 assets (40 planned slots + 427 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 117 | 11 | 106 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 140 | 11 | 129 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,7 +30,7 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 34 | 1 | 31 | 2 | 0 |
+| Backgrounds | `background.*` | 57 | 1 | 54 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*117 assets · 11 planned slots · 106 optional upgrades of shipped assets.*
+*140 assets · 11 planned slots · 129 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -331,125 +331,125 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Compact actual game scene preview for the direct guided Field to Festival launch card.
 - **Art brief:** Compact actual game scene preview for the direct guided Field to Festival launch card.
 
-#### `ui.job.nye-riverside` — New Year's Eve Pyro Crew job picture
+#### `ui.job.nye-riverside` — NYE Pyro Crew job picture
 
 - **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/nye-riverside.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/nye-riverside.webp` or add the new file at the path in the register
-- **Why:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
-- **Art brief:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
+- **Why:** NYE Pyro Crew on its card, as the job looks when it opens.
+- **Art brief:** NYE Pyro Crew on its card, as the job looks when it opens.
 
 #### `ui.job.signal-round` — Signal Check job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/signal-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/signal-round.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/signal-round.webp` or add the new file at the path in the register
-- **Why:** Real view of Signal Check from the game, used on its job card.
-- **Art brief:** Real view of Signal Check from the game, used on its job card.
+- **Why:** Signal Check on its card, as the job looks when it opens.
+- **Art brief:** Signal Check on its card, as the job looks when it opens.
 
 #### `ui.job.sort-cage-round` — Sort It Out job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/sort-cage-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/sort-cage-round.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/sort-cage-round.webp` or add the new file at the path in the register
-- **Why:** Real view of Sort It Out from the game, used on its job card.
-- **Art brief:** Real view of Sort It Out from the game, used on its job card.
+- **Why:** Sort It Out on its card, as the job looks when it opens.
+- **Art brief:** Sort It Out on its card, as the job looks when it opens.
 
 #### `ui.job.yellow-folding` — Folding Kit job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/yellow-folding.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/yellow-folding.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/yellow-folding.webp` or add the new file at the path in the register
-- **Why:** Real view of Folding Kit from the game, used on its job card.
-- **Art brief:** Real view of Folding Kit from the game, used on its job card.
+- **Why:** Folding Kit on its card, as the job looks when it opens.
+- **Art brief:** Folding Kit on its card, as the job looks when it opens.
 
 #### `ui.job.red-can-round` — Red Can Round job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/red-can-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/red-can-round.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/red-can-round.webp` or add the new file at the path in the register
-- **Why:** Real view of Red Can Round from the game, used on its job card.
-- **Art brief:** Real view of Red Can Round from the game, used on its job card.
+- **Why:** Red Can Round on its card, as the job looks when it opens.
+- **Art brief:** Red Can Round on its card, as the job looks when it opens.
 
 #### `ui.job.water-round` — Water Round job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/water-round.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/water-round.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/water-round.webp` or add the new file at the path in the register
-- **Why:** Real view of Water Round from the game, used on its job card.
-- **Art brief:** Real view of Water Round from the game, used on its job card.
+- **Why:** Water Round on its card, as the job looks when it opens.
+- **Art brief:** Water Round on its card, as the job looks when it opens.
 
 #### `ui.job.cable-crew` — Cable Crew job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/cable-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/cable-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/cable-crew.webp` or add the new file at the path in the register
-- **Why:** Real view of Cable Crew from the game, used on its job card.
-- **Art brief:** Real view of Cable Crew from the game, used on its job card.
+- **Why:** Cable Crew on its card, as the job looks when it opens.
+- **Art brief:** Cable Crew on its card, as the job looks when it opens.
 
-#### `ui.job.nye-crew` — London Eye NYE job picture
+#### `ui.job.nye-crew` — Big Wheelie NYE job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/nye-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/nye-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/nye-crew.webp` or add the new file at the path in the register
-- **Why:** Real view of London Eye NYE from the game, used on its job card.
-- **Art brief:** Real view of London Eye NYE from the game, used on its job card.
+- **Why:** Big Wheelie NYE on its card, as the job looks when it opens.
+- **Art brief:** Big Wheelie NYE on its card, as the job looks when it opens.
 
 #### `ui.job.drone-crew` — Drone Show Crew job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/drone-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/drone-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/drone-crew.webp` or add the new file at the path in the register
-- **Why:** Real view of Drone Show Crew from the game, used on its job card.
-- **Art brief:** Real view of Drone Show Crew from the game, used on its job card.
+- **Why:** Drone Show Crew on its card, as the job looks when it opens.
+- **Art brief:** Drone Show Crew on its card, as the job looks when it opens.
 
 #### `ui.job.pontoon-crew` — Pontoon Crew job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/pontoon-crew.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/pontoon-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/pontoon-crew.webp` or add the new file at the path in the register
-- **Why:** Real view of Pontoon Crew from the game, used on its job card.
-- **Art brief:** Real view of Pontoon Crew from the game, used on its job card.
+- **Why:** Pontoon Crew on its card, as the job looks when it opens.
+- **Art brief:** Pontoon Crew on its card, as the job looks when it opens.
 
 #### `ui.job.stadium-changeover` — Stadium Summer Changeover job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/stadium-changeover.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/stadium-changeover.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/stadium-changeover.webp` or add the new file at the path in the register
-- **Why:** Real view of Stadium Summer Changeover from the game, used on its job card.
-- **Art brief:** Real view of Stadium Summer Changeover from the game, used on its job card.
+- **Why:** Stadium Summer Changeover on its card, as the job looks when it opens.
+- **Art brief:** Stadium Summer Changeover on its card, as the job looks when it opens.
 
 #### `ui.job.telehandler` — Telehandler Crew job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/telehandler.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/telehandler.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/telehandler.webp` or add the new file at the path in the register
-- **Why:** Real view of Telehandler Crew from the game, used on its job card.
-- **Art brief:** Real view of Telehandler Crew from the game, used on its job card.
+- **Why:** Telehandler Crew on its card, as the job looks when it opens.
+- **Art brief:** Telehandler Crew on its card, as the job looks when it opens.
 
-#### `ui.job.plant-drop` — Plant Drop job picture
+#### `ui.job.plant-drop` — Plant Drop: Forklift Pair job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/plant-drop.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/plant-drop.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/plant-drop.webp` or add the new file at the path in the register
-- **Why:** Real view of Plant Drop from the game, used on its job card.
-- **Art brief:** Real view of Plant Drop from the game, used on its job card.
+- **Why:** Plant Drop: Forklift Pair on its card, as the job looks when it opens.
+- **Art brief:** Plant Drop: Forklift Pair on its card, as the job looks when it opens.
 
 #### `ui.job.fizzy-pop-run` — Fizzy Pop Run job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/fizzy-pop-run.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/fizzy-pop-run.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/fizzy-pop-run.webp` or add the new file at the path in the register
-- **Why:** Real view of Fizzy Pop Run from the game, used on its job card.
-- **Art brief:** Real view of Fizzy Pop Run from the game, used on its job card.
+- **Why:** Fizzy Pop Run on its card, as the job looks when it opens.
+- **Art brief:** Fizzy Pop Run on its card, as the job looks when it opens.
 
 #### `ui.job.field-to-festival` — Field to Festival job picture
 
-- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/field-to-festival.webp`) · **Version:** 1.0.0 · **Screens:** `workshop`
-- **Supply:** 240 × 224 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 40.0 KB
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/field-to-festival.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/field-to-festival.webp` or add the new file at the path in the register
-- **Why:** Real view of Field to Festival from the game, used on its job card.
-- **Art brief:** Real view of Field to Festival from the game, used on its job card.
+- **Why:** Field to Festival on its card, as the job looks when it opens.
+- **Art brief:** Field to Festival on its card, as the job looks when it opens.
 
 #### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
 
@@ -1107,7 +1107,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 #### `ui.home.jim` — Jim on the big Home card
 
 - **Today:** production shipped — optional upgrade (`public/assets/ui/home/jim.webp`) · **Version:** 1.0.0 · **Screens:** `home`
-- **Supply:** 600 × 780 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
+- **Supply:** 700 × 780 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
 - **Goes to:** replace `public/assets/ui/home/jim.webp` or add the new file at the path in the register
 - **Why:** Jim cut out, standing out of the top of the big yellow card on Home.
 - **Art brief:** Jim cut out, standing out of the top of the big yellow card on Home.
@@ -1119,6 +1119,190 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/jobs/main-stage-build.webp` or add the new file at the path in the register
 - **Why:** The main stage barrier job on its card.
 - **Art brief:** The main stage barrier job on its card.
+
+#### `ui.job.car-park` — Car Park Open job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/car-park.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/car-park.webp` or add the new file at the path in the register
+- **Why:** Car Park Open on its card, as the job looks when it opens.
+- **Art brief:** Car Park Open on its card, as the job looks when it opens.
+
+#### `ui.job.chair-clear-up` — Chair Clear-up job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/chair-clear-up.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/chair-clear-up.webp` or add the new file at the path in the register
+- **Why:** Chair Clear-up on its card, as the job looks when it opens.
+- **Art brief:** Chair Clear-up on its card, as the job looks when it opens.
+
+#### `ui.job.changeover` — Band Changeover: Stage Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/changeover.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/changeover.webp` or add the new file at the path in the register
+- **Why:** Band Changeover: Stage Crew on its card, as the job looks when it opens.
+- **Art brief:** Band Changeover: Stage Crew on its card, as the job looks when it opens.
+
+#### `ui.job.chippy-crew` — Chippy Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/chippy-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/chippy-crew.webp` or add the new file at the path in the register
+- **Why:** Chippy Crew on its card, as the job looks when it opens.
+- **Art brief:** Chippy Crew on its card, as the job looks when it opens.
+
+#### `ui.job.flooring-crew` — Flooring Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/flooring-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/flooring-crew.webp` or add the new file at the path in the register
+- **Why:** Flooring Crew on its card, as the job looks when it opens.
+- **Art brief:** Flooring Crew on its card, as the job looks when it opens.
+
+#### `ui.job.lamp-focus` — Lamp Focus: Scissor Lift job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/lamp-focus.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/lamp-focus.webp` or add the new file at the path in the register
+- **Why:** Lamp Focus: Scissor Lift on its card, as the job looks when it opens.
+- **Art brief:** Lamp Focus: Scissor Lift on its card, as the job looks when it opens.
+
+#### `ui.job.led-flown` — Flown Wall job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/led-flown.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/led-flown.webp` or add the new file at the path in the register
+- **Why:** Flown Wall on its card, as the job looks when it opens.
+- **Art brief:** Flown Wall on its card, as the job looks when it opens.
+
+#### `ui.job.led-ground-stack` — Ground Stack job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/led-ground-stack.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/led-ground-stack.webp` or add the new file at the path in the register
+- **Why:** Ground Stack on its card, as the job looks when it opens.
+- **Art brief:** Ground Stack on its card, as the job looks when it opens.
+
+#### `ui.job.led-technician` — LED Technician job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/led-technician.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/led-technician.webp` or add the new file at the path in the register
+- **Why:** LED Technician on its card, as the job looks when it opens.
+- **Art brief:** LED Technician on its card, as the job looks when it opens.
+
+#### `ui.job.patch-crew` — Patch Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/patch-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/patch-crew.webp` or add the new file at the path in the register
+- **Why:** Patch Crew on its card, as the job looks when it opens.
+- **Art brief:** Patch Crew on its card, as the job looks when it opens.
+
+#### `ui.job.plant-yard` — Plant Training Yard job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/plant-yard.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/plant-yard.webp` or add the new file at the path in the register
+- **Why:** Plant Training Yard on its card, as the job looks when it opens.
+- **Art brief:** Plant Training Yard on its card, as the job looks when it opens.
+
+#### `ui.job.power-crew` — Power Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/power-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/power-crew.webp` or add the new file at the path in the register
+- **Why:** Power Crew on its card, as the job looks when it opens.
+- **Art brief:** Power Crew on its card, as the job looks when it opens.
+
+#### `ui.job.rig-prep` — Rigging Prep job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/rig-prep.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/rig-prep.webp` or add the new file at the path in the register
+- **Why:** Rigging Prep on its card, as the job looks when it opens.
+- **Art brief:** Rigging Prep on its card, as the job looks when it opens.
+
+#### `ui.job.rubbish-round` — Rubbish Round job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/rubbish-round.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/rubbish-round.webp` or add the new file at the path in the register
+- **Why:** Rubbish Round on its card, as the job looks when it opens.
+- **Art brief:** Rubbish Round on its card, as the job looks when it opens.
+
+#### `ui.job.seating-crew` — Seating Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/seating-crew.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/seating-crew.webp` or add the new file at the path in the register
+- **Why:** Seating Crew on its card, as the job looks when it opens.
+- **Art brief:** Seating Crew on its card, as the job looks when it opens.
+
+#### `ui.job.site-access` — Site Access Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/site-access.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/site-access.webp` or add the new file at the path in the register
+- **Why:** Site Access Crew on its card, as the job looks when it opens.
+- **Art brief:** Site Access Crew on its card, as the job looks when it opens.
+
+#### `ui.job.stadium-exterior` — Station to Stadium job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/stadium-exterior.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/stadium-exterior.webp` or add the new file at the path in the register
+- **Why:** Station to Stadium on its card, as the job looks when it opens.
+- **Art brief:** Station to Stadium on its card, as the job looks when it opens.
+
+#### `ui.job.stadium-pyro` — Stadium Pyro Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/stadium-pyro.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/stadium-pyro.webp` or add the new file at the path in the register
+- **Why:** Stadium Pyro Crew on its card, as the job looks when it opens.
+- **Art brief:** Stadium Pyro Crew on its card, as the job looks when it opens.
+
+#### `ui.job.toilet-compound` — Toilet Compound job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/toilet-compound.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/toilet-compound.webp` or add the new file at the path in the register
+- **Why:** Toilet Compound on its card, as the job looks when it opens.
+- **Art brief:** Toilet Compound on its card, as the job looks when it opens.
+
+#### `ui.job.truss-hoists` — Truss and Hoists job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/truss-hoists.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/truss-hoists.webp` or add the new file at the path in the register
+- **Why:** Truss and Hoists on its card, as the job looks when it opens.
+- **Art brief:** Truss and Hoists on its card, as the job looks when it opens.
+
+#### `ui.job.truss-master` — Truss Master job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/truss-master.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/truss-master.webp` or add the new file at the path in the register
+- **Why:** Truss Master on its card, as the job looks when it opens.
+- **Art brief:** Truss Master on its card, as the job looks when it opens.
+
+#### `ui.job.vehicle-showroom` — Fleet Showroom job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/vehicle-showroom.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/vehicle-showroom.webp` or add the new file at the path in the register
+- **Why:** Fleet Showroom on its card, as the job looks when it opens.
+- **Art brief:** Fleet Showroom on its card, as the job looks when it opens.
+
+#### `ui.job.venue-takeover` — Venue Generator job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/venue-takeover.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/venue-takeover.webp` or add the new file at the path in the register
+- **Why:** Venue Generator on its card, as the job looks when it opens.
+- **Art brief:** Venue Generator on its card, as the job looks when it opens.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

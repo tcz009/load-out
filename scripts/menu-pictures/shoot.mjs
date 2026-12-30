@@ -4,12 +4,14 @@
  *   node scripts/menu-pictures/shoot.mjs                  everything
  *   node scripts/menu-pictures/shoot.mjs jobs             the job cards only (or: crew, home)
  *   node scripts/menu-pictures/shoot.mjs cable-crew jim   just these
+ *   node scripts/menu-pictures/shoot.mjs --turn MARK ...  a turn of about a minute: skips what was taken since the file
+ *                                                         MARK was last touched, then stops; run it until it says done
  *   node scripts/menu-pictures/shoot.mjs --look DIR ...   whole uncropped views into DIR, to choose a crop from
  *
  * It needs Google Chrome and nothing else: it starts the game itself, writes the .webp files and leaves the rest alone.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -36,14 +38,14 @@ const JOBS = {
   'roof-lamps': { box: [0.3, 0.25, 0.7] },
   telehandler: { box: [0.1, 0.15, 0.75] },
   'plant-drop': { box: [0, 0.2, 0.95] },
-  'forklift-frenzy': { press: ['[data-ff="primary"]'] },
+  'forklift-frenzy': { press: ['[data-ff="level"]'] },
   'plant-yard': { press: ['text="Training" >> nth=1'] },
-  'barrier-shift': { press: ['[data-job="mojo-1"]'] },
+  'barrier-shift': { press: ['[data-job="mojo"]'] },
   'toilet-compound': { box: [0, 0.2, 1] },
   'flooring-crew': { box: [0.15, 0.12, 0.65] },
   'chair-clear-up': { box: [0, 0.2, 0.72] },
   'rubbish-round': { box: [0, 0.12, 1] },
-  'stadium-exterior': {},
+  'stadium-exterior': { box: [0.15, 0, 0.8] },
   'fizzy-pop-run': { box: [0, 0, 1] },
   'seating-crew': { press: ['text="Conference Call"'] },
   'car-park': { box: [0.42, 0.2, 0.56] },
@@ -58,7 +60,7 @@ const JOBS = {
   'truss-hoists': { box: [0.15, 0.2, 0.65] },
   'truss-master': { box: [0.3, 0.25, 0.45] },
   'rig-prep': { box: [0.2, 0, 0.6] },
-  'cable-crew': { box: [0.3, 0.28, 0.65] },
+  'cable-crew': { box: [0.14, 0.26, 0.6] },
   changeover: { box: [0.12, 0.25, 0.75] },
   followspot: { box: [0, 0.1, 1] },
   'patch-crew': { box: [0.15, 0, 0.65] },
@@ -68,7 +70,7 @@ const JOBS = {
   'led-flown': { box: [0.15, 0, 0.7] },
   'stadium-pyro': { box: [0.25, 0.2, 0.75] },
   'nye-riverside': { save: { 'loadout-nye-riverside-v1': { version: 1, stage: 'midnight', done: [], cue: 1, byHand: 0, mistakes: 0 } }, wait: 10 },
-  'field-to-festival': { save: FIELD_DONE, wait: 20 },
+  'field-to-festival': { save: FIELD_DONE, wait: 12 },
   'stadium-changeover': { box: [0, 0.2, 1] },
   'venue-takeover': { box: [0, 0.1, 1] },
   'nye-crew': { box: [0, 0, 1] },
@@ -79,8 +81,11 @@ const JOBS = {
   'main-stage-build': { all: true },
 };
 
-const args = process.argv.slice(2), look = args[0] === '--look' ? args.splice(0, 2)[1] : null;
-const wanted = (name, kind) => !args.length || args.includes(kind) || args.includes(name);
+const TURN = 50_000, JOB_LIMIT = 25_000, began = Date.now();
+const args = process.argv.slice(2), mark = args[0] === '--turn' ? args.splice(0, 2)[1] : null, look = args[0] === '--look' ? args.splice(0, 2)[1] : null;
+if (mark && !existsSync(mark)) writeFileSync(mark, '');
+const taken = (name, kind) => { const f = `${root}public/assets/ui/${kind}/${name}.webp`; return Boolean(mark) && existsSync(f) && statSync(f).mtimeMs > statSync(mark).mtimeMs; };
+const wanted = (name, kind) => (!args.length || args.includes(kind) || args.includes(name)) && !taken(name, kind);
 const crew = Object.keys(CREW).filter((n) => wanted(n, 'crew')), home = Object.keys(HOME).filter((n) => wanted(n, 'home'));
 const jobs = look ? args.filter((n) => !(n in CREW) && !(n in HOME)) : Object.keys(JOBS).filter((n) => wanted(n, 'jobs'));
 
@@ -89,7 +94,10 @@ process.on('exit', () => server.kill('SIGTERM'));
 process.on('SIGTERM', () => process.exit(143));
 for (let i = 0; i < 120; i++) { try { if ((await fetch(GAME)).ok) break; } catch { /* Not up yet. */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });
-let failed = 0;
+let failed = 0, left = 0;
+const missed = [], late = () => Boolean(mark) && Date.now() - began > TURN;
+/** A job that has not been photographed in time is closed and named at the end; the rest carry on. */
+const inTime = (context) => setTimeout(() => context.close().catch(() => {}), JOB_LIMIT);
 const save = (dir, name, url) => {
   const to = look ?? `${root}public/assets/ui/${dir}`, bytes = Buffer.from(url.split(',')[1], 'base64'); mkdirSync(to, { recursive: true });
   writeFileSync(`${to}/${dir === 'home' && look ? 'home-' : ''}${name}.webp`, bytes); console.log(`${dir}/${name}`, `${Math.round(bytes.length / 1024)} KB`);
@@ -100,16 +108,17 @@ if (crew.length || home.length || lorries.length) {
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
   page.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 200)));
   await page.goto(`${GAME}scripts/menu-pictures/page.html`); await page.waitForFunction(() => window.P, null, { timeout: 60000 });
-  const take = async (dir, name, fn, a) => { try { save(dir, name, await page.evaluate(([f, x]) => window.P[f](...x), [fn, a])); } catch (e) { failed++; console.log(dir, name, 'FAILED', String(e).slice(0, 200)); } };
+  const take = async (dir, name, fn, a) => { if (late()) { left++; return; } try { save(dir, name, await page.evaluate(([f, x]) => window.P[f](...x), [fn, a])); } catch (e) { failed++; console.log(dir, name, 'FAILED', String(e).slice(0, 200)); } };
   for (const n of crew) await take('crew', n, n === 'jim' ? 'jim' : 'person', n === 'jim' ? [CREW.jim] : [n, CREW[n]]);
   for (const n of home) await take('home', n, HOME[n][0], [HOME[n][1]]);
-  for (const n of lorries) await take('jobs', n, 'lorry', [{ ...JOBS[n].lorry, azimuth: 1, elevation: 0.4, zoom: 0.62, width: 960, height: 600 }]);
+  for (const n of lorries) await take('jobs', n, 'lorry', [{ ...JOBS[n].lorry, azimuth: 1, elevation: 0.4, zoom: 0.62, half: true, width: 960, height: 600 }]);
   await page.close();
 }
 for (const name of jobs) {
-  const { press = [], wait = 7, box = [0, 0, 1], all = false, save: saved = {}, lorry } = JOBS[name] ?? {};
+  const { press = [], wait = 5, box = [0, 0, 1], all = false, save: saved = {}, lorry } = JOBS[name] ?? {};
   if (lorry) continue;
-  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), page = await context.newPage();
+  if (late()) { left++; continue; }
+  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), limit = inTime(context), page = await context.newPage();
   try {
     await page.goto(GAME); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 60000 });
     await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, saved);
@@ -122,6 +131,7 @@ for (const name of jobs) {
     await page.evaluate((a) => { const b = document.createElement('button'); b.dataset.action = a; document.getElementById('screen-home').append(b); b.click(); b.remove(); }, `open-${name}`);
     await page.waitForTimeout(3000);
     for (const p of press) { await page.locator(p).first().click({ timeout: 15000 }); await page.waitForTimeout(1500); }
+    await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((x) => x.id !== 'game-canvas' && x.getBoundingClientRect().width > 200), null, { timeout: 14000 }).catch(() => {});
     await page.waitForTimeout(wait * 1000);
     if (look) await page.screenshot({ path: `${look}/${name}-ui.jpg`, type: 'jpeg', quality: 60 });
     // Only the job's own 3D view is left on the page for the photograph.
@@ -136,8 +146,9 @@ for (const name of jobs) {
       c.width = whole ? 960 : 480; c.height = whole ? Math.round(960 * i.height / i.width) : 300; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
       g.drawImage(i, i.width * b[0], whole ? 0 : Math.min(i.height * b[1], i.height - h), whole ? i.width : w, h, 0, 0, c.width, c.height); return c.toDataURL('image/webp', whole ? 0.8 : 0.84);
     }, [shot, look ? [0, 0, 1] : box, Boolean(look)]));
-  } catch (e) { failed++; console.log(name, 'FAILED', String(e).split('\n')[0].slice(0, 160)); }
-  await context.close();
+  } catch (e) { failed++; missed.push(name); console.log(name, 'FAILED', String(e).split('\n')[0].slice(0, 160)); }
+  clearTimeout(limit); await context.close().catch(() => {});
 }
 await browser.close();
+console.log(left ? `${left} left for the next turn` : 'done', missed.length ? `- no picture: ${missed.join(' ')}` : '');
 process.exit(failed ? 1 : 0);
