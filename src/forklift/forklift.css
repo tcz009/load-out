@@ -257,4 +257,7 @@
 @media(orientation:landscape) and (max-height:500px) and (max-width:700px){.ff-crew .crew-bar{gap:4px}.ff-crew .crew-bar b{font-size:11.5px}.ff-crew .crew-bar small{display:none}.ff-crew .crew-bar button{padding:3px 1px}}
 
 /* The finish is watched: the list has nothing left to say. */
-.ff-ui[data-phase="straps"] .ff-objective,.ff-ui[data-phase="leaving"] .ff-objective,.ff-ui[data-phase="shut"] .ff-objective{display:none}
+.ff-ui:is([data-phase="straps"],[data-phase="leaving"],[data-phase="done"],[data-phase="shut"]) .ff-objective{display:none}
+/* Strapped down: only driving clear is left. Skip takes the place of the two big buttons, never on top of a lever. */
+.ff-ui[data-phase="clear"] .ff-action-dock button{visibility:hidden}
+.ff-ui[data-phase="clear"] .end-skip{right:auto;left:50%;transform:translateX(-50%)}
