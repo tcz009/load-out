@@ -31,7 +31,7 @@ export class Follower{
    const q=this.route[0],dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz),go=Math.min(d,left),next=d>1e-6?{x:me.x+dx/d*go,z:me.z+dz/d*go}:q;
    if(!pedestrianSegmentClear(me,next,solids,ELBOW)){this.route=[];break;}me.x=next.x;me.z=next.z;left-=go;if(go>=d-1e-6)this.route=this.route.slice(1);else break;}
   const d=Math.hypot(to.x-me.x,to.z-me.z),gone=Math.hypot(me.x-was.x,me.z-was.z);this.there=d<.3;
-  const face=!this.there&&gone>pace*dt*.2?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=ease(me.heading,face,dt);
+  const face=!this.there&&gone>pace*dt*.2?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=ease(me.heading,face,dt,me.turn);
  }
 }
 /** The second stagehand: walks beside a rolling riser, then sees to the far two brakes. */
