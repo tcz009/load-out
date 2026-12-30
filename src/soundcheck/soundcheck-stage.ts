@@ -17,14 +17,15 @@ import {floorOf} from '../render/arrivals/beats';
 import {CrewTurnsUp,onFoot} from '../render/arrivals/crew-turns-up';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {CHANNELS,HOLES,NAMES,WRONG_HOLE,type Channel,type Fault,type FixTask,type Place} from './soundcheck-plan';
+import {LIGHTS,STAND,STANDS,StageLights,type LampState} from './soundcheck-lights';
+import {CHANNELS,HOLES,NAMES,WRONG_HOLE,type Channel,type Fault,type FixTask,type Place,type Step} from './soundcheck-plan';
 import {HITS,LOOP,SNARE} from './soundcheck-sound';
 /** The festival stage in the afternoon, set for the band and with nobody in the field yet. The desk is at the side of it.
- * Four of the crew try the instruments, the sound man goes between the desk and whatever is wrong. Metres; the crowd is +z. */
+ * The band play, the sound man goes between the desk and whatever is wrong. Metres; the crowd is +z. */
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const UP=V(0,1,0),clamp=T.MathUtils.clamp,smooth=(n:number)=>{const u=clamp(n,0,1);return u*u*(3-2*u);};
 /** Where everything stands. Each one is drawn and solid from here. */
-export const DRUMS={x:-.3,z:-3.2},BASS={x:-2.75,z:-3.1},GUITAR={x:2.35,z:-3.1},KEYS={x:-.3,z:1.35},DESK={x:4.95,z:-1.2,top:.6},TRUNK={x:-5.55,z:-1.3};
+export const DRUMS={x:-.3,z:-3.2},BASS={x:-2.75,z:-3.1},GUITAR={x:2.35,z:-3.1},KEYS={x:-.3,z:1.35},DESK={x:4.95,z:-1.2,top:.6},LIGHT_DESK={x:4.95,z:.25},TRUNK={x:-5.55,z:-1.3};
 /** The post of each mic, and which way its arm points when it is right. */
 export const MICS={drums:{x:1.02,z:-2.35,yaw:-2.15,off:2.05},voice:{x:.56,z:1.02,yaw:-Math.PI/2-.06,off:0}} as const;
 /** Where the plug goes in, on the thing itself: the hole, and which way out of it. */
@@ -33,20 +34,28 @@ type Spot={x:number;z:number;yaw:number};
 const facing=(x:number,z:number,tx:number,tz:number):Spot=>({x,z,yaw:Math.atan2(tx-x,tz-z)});
 export const DESK_SPOT:Spot={x:DESK.x+.735,z:DESK.z,yaw:-Math.PI/2};
 const AT_KNOBS:Spot={...DESK_SPOT,x:DESK.x+.68};
+/** At the faders of the lights, on the same side as the sound. */
+export const LIGHT_SPOT:Spot={...DESK_SPOT,z:LIGHT_DESK.z};
+/** At a light: behind it, or in front of it for its colour. */
+export const lampSpot=(i:number,front=false):Spot=>({x:LIGHTS[i].x,z:LIGHTS[i].z+(front?-.7:.62),yaw:front?0:Math.PI});
 /** Where to stand for each job of work. */
 export const SPOTS:{source:Record<Channel,Spot>;box:Spot;trunk:Spot;desk:Spot}={
  source:{drums:facing(1.42,-1.95,MICS.drums.x,MICS.drums.z),bass:facing(JACKS.bass.at.x+.08,BASS.z+.72,JACKS.bass.at.x+.08,BASS.z),guitar:facing(GUITAR.x+.02,GUITAR.z+.66,GUITAR.x+.02,GUITAR.z),keys:facing(JACKS.keys.at.x+.05,KEYS.z+.76,JACKS.keys.at.x+.05,KEYS.z),voice:facing(1.16,1.1,MICS.voice.x,MICS.voice.z)},
  box:facing(BOX.x-.04,BOX.z+.66,BOX.x-.04,BOX.z),trunk:facing(TRUNK.x+.74,TRUNK.z,TRUNK.x,TRUNK.z),desk:DESK_SPOT};
-export const spotFor=(p:Place,ch:Channel):Spot=>p==='source'?SPOTS.source[ch]:SPOTS[p];
-/** Who tries what. They stand to it, the way crew do: the band comes later. */
-export const PLAYERS:readonly {who:'jake'|'terry'|'rigger'|'dj';plays:readonly Channel[];x:number;z:number;yaw:number}[]=[
- {who:'jake',plays:['drums'],x:DRUMS.x,z:DRUMS.z-.56,yaw:0},{who:'terry',plays:['bass'],x:BASS.x-.75,z:BASS.z+1.05,yaw:.35},{who:'rigger',plays:['guitar'],x:GUITAR.x+.8,z:GUITAR.z+.95,yaw:-.2},{who:'dj',plays:['keys','voice'],x:KEYS.x,z:KEYS.z-.52,yaw:0}];
+export const spotFor=(p:'source'|'box'|'trunk'|'desk',ch:Channel):Spot=>p==='source'?SPOTS.source[ch]:SPOTS[p];
+/** The place for this step. */
+export const placeFor=(p:Place,s:Step):Spot=>s.do==='light'?p==='lamp'?lampSpot(s.lamp,s.fault==='colour'):LIGHT_SPOT:spotFor(p==='lamp'?'desk':p,s.ch);
+/** Who plays what. THE ONE PLACE to put the band in: change `who`, and take `standIn` off. Rule 79: the band play their own
+ * instruments, never the site crew. Everybody here with `standIn` is only holding the place until the band are finished,
+ * and tests/soundcheck-band.test.ts fails while one is left. */
+export const PLAYERS:readonly {who:'jake'|'terry'|'rigger'|'dj';plays:readonly Channel[];x:number;z:number;yaw:number;standIn?:true}[]=[
+ {who:'jake',plays:['drums'],x:DRUMS.x,z:DRUMS.z-.56,yaw:0,standIn:true},{who:'terry',plays:['bass'],x:BASS.x-.75,z:BASS.z+1.05,yaw:.35,standIn:true},{who:'rigger',plays:['guitar'],x:GUITAR.x+.8,z:GUITAR.z+.95,yaw:-.2,standIn:true},{who:'dj',plays:['keys','voice'],x:KEYS.x,z:KEYS.z-.52,yaw:0,standIn:true}];
 const WHO=['sound','jake','terry','rigger','dj','maya'] as const satisfies readonly CrewSkinId[];
 type Who=(typeof WHO)[number];
 const box=(id:string,x:number,z:number,hx:number,hz:number,y1=1,yaw=0):Solid=>({id,x,z,hx,hz,yaw,y1});
 /** The stage with nothing of a changeover on it. */
 const DAY:ShiftPlan={...SHIFTS[0],clear:[],set:[],risersOff:[],risersOn:[],prop:null,mc:false,blocks:[{kind:'case',x:20.4,z:2.6}]};
-export const SOLIDS:readonly Solid[]=[...fixedSolids(DAY),box('drums',DRUMS.x,DRUMS.z+.14,.97,.52),box('bass',BASS.x,BASS.z,.32,.18),box('guitar',GUITAR.x,GUITAR.z,.29,.18),box('keys',KEYS.x,KEYS.z,.67,.25),box('desk',DESK.x,DESK.z,.44,.8),box('trunk',TRUNK.x,TRUNK.z,.29,.43,.7),
+export const SOLIDS:readonly Solid[]=[...fixedSolids(DAY),box('drums',DRUMS.x,DRUMS.z+.14,.97,.52),box('bass',BASS.x,BASS.z,.32,.18),box('guitar',GUITAR.x,GUITAR.z,.29,.18),box('keys',KEYS.x,KEYS.z,.67,.25),box('desk',DESK.x,DESK.z,.44,.8),box('light-desk',LIGHT_DESK.x,LIGHT_DESK.z,.44,.58),...STANDS.map((q,i)=>box('lights-'+i,q.x,q.z,STAND.hx,STAND.hz,2.2)),box('trunk',TRUNK.x,TRUNK.z,.29,.43,.7),
  box('wedge-voice',.5,2.95,.29,.24,.33),box('wedge-guitar',2.6,-.75,.29,.24,.33),...(['drums','voice'] as const).map(m=>box('mic-'+m,MICS[m].x,MICS[m].z,.13,.13,1.6))];
 const people=(list:readonly {id:string;x:number;z:number}[]):PedestrianSolid[]=>list.map(p=>({id:p.id,x:p.x,z:p.z,halfX:.17,halfZ:.17}));
 export const GROUND:readonly PedestrianSolid[]=[...walkable(SOLIDS),...people(PLAYERS.map(p=>({id:p.who,x:p.x,z:p.z})))];
@@ -60,6 +69,8 @@ const PLUG_OUT=.085;
 /** On the desk: a knob for each line, in a row under the right hand, and where the other hand rests. Out from its middle. */
 const KNOB_Y=DESK.top+.335;
 export const knobAt=(ch:Channel)=>V(DESK.x+.27,KNOB_Y,DESK.z-.33+CHANNELS.indexOf(ch)*.115);
+/** The four faders of the lights: 0 is towards whoever stands there. */
+export const faderAt=(i:number,v:number)=>V(DESK.x+.31-.09*v,KNOB_Y+.012,LIGHT_DESK.z-.2+i*.115);
 const SWING=.5,REST=.5;
 class Lead{
  readonly mesh:T.Mesh;private key='';constructor(parent:T.Object3D,color:number,private readonly bow:number){this.mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color,roughness:.65}));this.mesh.castShadow=true;this.mesh.frustumCulled=false;parent.add(this.mesh);}
@@ -73,19 +84,19 @@ class Lead{
 }
 export type SoundModels=Record<Who,CrewTemplate>;
 export async function loadSoundcheck(){
- const extra={desk:blueprintKitAsset('models/foh-sound-desk.glb'),bassgtr:PUBLIC_BASE_URL+'assets/festival-kit/models/band-bass.glb'};
- const [art,desk,bassgtr,...skins]=await Promise.all([loadChangeArt(),loadPlantArt(extra.desk),loadPlantArt(extra.bassgtr),...WHO.map(w=>loadCrewSkin(w))]);
- if(skins.some(s=>!s))throw Error('One of the crew could not be loaded');return {art:{...art,desk,bassgtr},people:Object.fromEntries(WHO.map((w,i)=>[w,skins[i]!])) as SoundModels};
+ const extra={desk:blueprintKitAsset('models/foh-sound-desk.glb'),bassgtr:PUBLIC_BASE_URL+'assets/festival-kit/models/band-bass.glb',lightdesk:blueprintKitAsset('models/foh-lighting-desk.glb'),lamp:blueprintKitAsset('models/light-profile-static.glb')};
+ const [art,desk,bassgtr,lightdesk,lamp,...skins]=await Promise.all([loadChangeArt(),loadPlantArt(extra.desk),loadPlantArt(extra.bassgtr),loadPlantArt(extra.lightdesk),loadPlantArt(extra.lamp),...WHO.map(w=>loadCrewSkin(w))]);
+ if(skins.some(s=>!s))throw Error('One of the crew could not be loaded');return {art:{...art,desk,bassgtr,lightdesk,lamp},people:Object.fromEntries(WHO.map((w,i)=>[w,skins[i]!])) as SoundModels};
 }
-export type SoundArt=ChangeArt&{desk:T.Group;bassgtr:T.Group};
+export type SoundArt=ChangeArt&{desk:T.Group;bassgtr:T.Group;lightdesk:T.Group;lamp:T.Group};
 type Body={actor:CrewActor;skin:CrewSkin};
-export type Work={kind:'knob';ch:Channel;turn:number}|{kind:'fix';task:FixTask;/** a broken lead is still in, or the good one is going in */}|null;
+export type Work={kind:'knob';ch:Channel;turn:number}|{kind:'fix';task:FixTask;/** a broken lead is still in, or the good one is going in */}|{kind:'fader';lamp:number;turn:number}|{kind:'light';lamp:number;task:FixTask}|{kind:'aim';lamp:number}|null;
 export class SoundStage{
  readonly scene=new T.Scene();readonly me=new StageWalk({x:DESK_SPOT.x,z:DESK_SPOT.z},2.1);readonly cast:CrewCast;readonly bodies:Record<Who,Body>;
  /** what the hands of the sound man are on */work:Work=null;/** a good lead over the shoulder... in the hand */carrying=false;
  /** who is being heard just now, and how far round the tune is */playing=new Set<Channel>();at=0;
- private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
- private readonly booms:Record<'drums'|'voice',T.Group>;private readonly knobs=new Map<Channel,T.Group>();private readonly lamps=new Map<Channel,T.MeshBasicMaterial>();private readonly plugs=new Map<string,T.Group>();private readonly leads=new Map<Channel,Lead>();private readonly sticks:T.Mesh[]=[];private readonly guitars=new Map<string,T.Group>();private readonly coils:T.Object3D[]=[];private readonly inHand:T.Object3D;
+ private readonly lights:StageLights;private readonly faders:T.Object3D[]=[];private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
+ private readonly booms:Record<'drums'|'voice',T.Group>;private readonly knobs=new Map<Channel,T.Group>();private readonly leds=new Map<Channel,T.MeshBasicMaterial>();private readonly plugs=new Map<string,T.Group>();private readonly leads=new Map<Channel,Lead>();private readonly sticks:T.Mesh[]=[];private readonly guitars=new Map<string,T.Group>();private readonly coils:T.Object3D[]=[];private readonly inHand:T.Object3D;
  private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
  constructor(art:SoundArt,models:SoundModels,audio:AudioEngine,readonly reduced:boolean){
   const s=this.scene;this.stock=new Stock(art as unknown as Record<string,T.Group>);
@@ -95,21 +106,25 @@ export class SoundStage{
   const put=(id:string,x:number,y:number,z:number,yaw=0)=>{const g=this.stock.put(id,x,y,z,yaw);this.props.add(g);return g;};
   put('kit',DRUMS.x,0,DRUMS.z);put('bass',BASS.x,0,BASS.z);put('combo',GUITAR.x,0,GUITAR.z);put('keystand',KEYS.x,0,KEYS.z);put('keys',KEYS.x,.86,KEYS.z,Math.PI);put('wedge',.5,0,2.95,Math.PI);put('wedge',2.6,0,-.75,Math.PI);
   const boom=(m:{x:number;z:number})=>{const g=new T.Group(),mic=this.stock.put('mic',.065,0,.21);g.add(mic);g.position.set(m.x,0,m.z);this.props.add(g);return g;};this.booms={drums:boom(MICS.drums),voice:boom(MICS.voice)};
-  this.desk(put);this.boxFront();this.trunk();
+  this.desk(put);this.lightDesk(put);this.lights=new StageLights(this.props,art.lamp,()=>this.plugShape());this.boxFront();this.trunk();
   for(const ch of CHANNELS)this.leads.set(ch,new Lead(this.props,{drums:0x2f6fb5,bass:0xb5402f,guitar:0x2f8f56,keys:0xc99a2b,voice:0x7a52a8}[ch],.2+CHANNELS.indexOf(ch)*.09));
   for(const id of [...CHANNELS.map(c=>'box:'+c),'src:bass','src:guitar','src:keys'])this.plugs.set(id,this.plug());
   this.inHand=this.coil(0x24282e);this.inHand.visible=false;this.props.add(this.inHand);
   this.cast=new CrewCast(audio);this.bodies=Object.fromEntries(WHO.map(w=>{const t=makeMojoCrew('crew',1),actor=t.actors[0];this.crews.push(t);s.add(actor.root);this.cast.add(w,actor,models[w]);return [w,{actor,skin:this.cast.skin(w)!}];})) as Record<Who,Body>;
   for(let i=0;i<2;i++){const m=new T.Mesh(new T.CylinderGeometry(.0065,.009,.4,8).translate(0,.13,0),new T.MeshStandardMaterial({color:0xd9b27a,roughness:.7}));m.castShadow=true;this.sticks.push(m);s.add(m);}
   for(const [who,id] of [['terry','bassgtr'],['rigger','guitar']] as const){const g=this.stock.put(id,-.33,.8,.22);g.rotation.z=-1.08;this.bodies[who].actor.root.add(g);this.guitars.set(who,g);}
-  this.arrive=()=>new CrewTurnsUp(this.bodies.maya.actor,onFoot([{x:9.6,z:-3},{x:7.2,z:-2.9},{x:5.5,z:-2.75}],-.75),{floor:floorOf(audio,{react:events=>audio.requestVoice(events)}),line:crewLineAt('soundcheck','signed'),skin:()=>this.bodies.maya.skin,reducedMotion:reduced});this.ending=this.arrive();this.toDesk();
+  this.arrive=()=>new CrewTurnsUp(this.bodies.maya.actor,onFoot([{x:9.6,z:-3},{x:7.2,z:-2.9},{x:5.5,z:-2.75}],-.75),{floor:floorOf(audio,{react:events=>audio.requestVoice(events)}),line:crewLineAt('soundcheck','signed'),skin:()=>this.bodies.maya.skin,reducedMotion:reduced});this.ending=this.arrive();this.toDesk(true);
  }
  private desk(put:(id:string,x:number,y:number,z:number,yaw?:number)=>T.Group){
   // On its own case, its working side towards whoever stands at it.
   const under=put('flight',DESK.x,0,DESK.z,Math.PI/2);under.scale.set(.96,DESK.top/.472,.92);put('desk',DESK.x,DESK.top,DESK.z,Math.PI/2);
   const strip=addBox(this.props,[.15,.03,.78],[DESK.x+.27,KNOB_Y-.045,DESK.z],'#20262c',{rough:.6});strip.castShadow=true;
   for(const ch of CHANNELS){const g=new T.Group(),m=(c:number)=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:.2}),base=new T.Mesh(new T.CylinderGeometry(.026,.031,.03,20),m(0x353d45)),bar=new T.Mesh(new T.CapsuleGeometry(.008,.05,4,8),m(0xe7b73c));base.position.y=-.016;bar.rotation.z=Math.PI/2;bar.position.y=.004;g.add(base,bar);g.position.copy(knobAt(ch));this.props.add(g);this.knobs.set(ch,g);
-   const lamp=new T.MeshBasicMaterial({color:0x2a3038}),dot=new T.Mesh(new T.CylinderGeometry(.01,.01,.01,12),lamp);dot.position.set(DESK.x+.215,KNOB_Y-.026,knobAt(ch).z);this.props.add(dot);this.lamps.set(ch,lamp);}
+   const lamp=new T.MeshBasicMaterial({color:0x2a3038}),dot=new T.Mesh(new T.CylinderGeometry(.01,.01,.01,12),lamp);dot.position.set(DESK.x+.215,KNOB_Y-.026,knobAt(ch).z);this.props.add(dot);this.leds.set(ch,lamp);}
+ }
+ private lightDesk(put:(id:string,x:number,y:number,z:number,yaw?:number)=>T.Group){
+  put('flight',DESK.x,0,LIGHT_DESK.z,Math.PI/2).scale.set(.86,DESK.top/.472,.92);put('lightdesk',DESK.x,DESK.top,LIGHT_DESK.z,Math.PI/2);addBox(this.props,[.19,.03,.5],[DESK.x+.265,KNOB_Y-.02,LIGHT_DESK.z-.03],'#20262c',{rough:.6});
+  LIGHTS.forEach((_,i)=>{const a=faderAt(i,.5);addBox(this.props,[.13,.004,.01],[a.x,KNOB_Y-.003,a.z],'#0a0c0f');const c=addBox(this.props,[.026,.03,.034],[a.x,a.y,a.z],'#e7b73c');this.faders.push(c);});
  }
  private boxFront(){
   const map=canvasTexture(1024,569,c=>{c.fillStyle='#12161b';c.fillRect(0,0,1024,569);c.strokeStyle='#59626c';c.lineWidth=10;c.strokeRect(8,8,1008,553);c.textAlign='center';HOLES.forEach((h,i)=>{const k=1024/PLATE.w,x=512+(i%4-1.5)*.17*k,y=284-((.5-(i>>2))*.17+.014)*k;c.fillStyle='#3a424b';c.beginPath();c.arc(x,y,66,0,7);c.fill();c.fillStyle='#050608';c.beginPath();c.arc(x,y,46,0,7);c.fill();c.fillStyle=h?'#f3f6fa':'#7f8a95';c.font='800 50px system-ui';c.fillText(h?NAMES[h].toUpperCase():'SPARE',x,y+118);});});this.textures.push(map);
@@ -124,11 +139,12 @@ export class SoundStage{
  /** What is wrong on the stage, as it is found. */
  set(faults:ReadonlyMap<Channel,Fault>){this.faults=new Map(faults);}
  mend(ch:Channel){this.faults.delete(ch);}
- toDesk(){Object.assign(this.me,{x:DESK_SPOT.x,z:DESK_SPOT.z,heading:DESK_SPOT.yaw});this.me.stop();}
- reset(){this.ending.dispose();this.bodies.maya.skin.thumbsUp=0;this.ending=this.arrive();this.work=this.was=this.away=null;this.carrying=false;this.field=0;this.venue.crowd.reveal(0);for(const c of this.coils)c.visible=true;this.toDesk();}
+ get lamps():LampState[]{return this.lights.state;}
+ toDesk(lights:boolean){const s=lights?LIGHT_SPOT:DESK_SPOT;Object.assign(this.me,{x:s.x,z:s.z,heading:s.yaw});this.me.stop();this.away=null;}
+ reset(){this.ending.dispose();this.bodies.maya.skin.thumbsUp=0;this.ending=this.arrive();this.work=this.was=this.away=null;this.carrying=false;this.field=0;this.venue.crowd.reveal(0);for(const c of this.coils)c.visible=true;this.toDesk(true);}
  /** The good lead comes off the trunk, or goes on the instrument. */
  take(on:boolean){this.carrying=on;const c=this.coils.find(o=>o.visible);if(on&&c)c.visible=false;}
- lamp(ch:Channel,color:number){this.lamps.get(ch)!.color.setHex(color);}
+ lamp(ch:Channel,color:number){this.leds.get(ch)!.color.setHex(color);}
  finish(){this.ending.start();}
  skip(){if(this.ending.stage!=='waiting')this.ending.skip();}
  get over(){return this.ending.over;}
@@ -141,6 +157,11 @@ export class SoundStage{
   const w=this.work,y=this.me.heading;
   if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
   if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
+  if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
+  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:'left'|'right'|'plug'|'frame'|'side')=>l.hold(i,what),up=(n:number)=>l.along(i,V(n*.68,.73,0));
+   if(w.kind==='aim')return {holds:[this.grip(on('right'),up(-1),V(-.35,-.2,-.9),-1,y),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
+   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y,'Grip_Pin'),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
+   return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),this.hand(on('side'),V(-1,0,0),V(.4,-.4,-.8),1,y)],lean:0,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
   if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,.035);return {holds:[this.grip(at,BOX_OUT.clone().negate(),V(-.85,.45,-.3),-1,y,'Grip_Pin'),this.hand(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),V(0,-1,0),V(.2,.5,-.8),1,y)],lean:.26,low:.8};}
@@ -181,23 +202,24 @@ export class SoundStage{
  // ---- every frame ------------------------------------------------------------------------------------------------------
  /** `want` is which way the stick pushes, in the world. */
  step(dt:number,want:{x:number;z:number},ground:readonly PedestrianSolid[]=GROUND){
-  this.time+=dt;this.gait.dt=dt;if(this.work!==this.was){if(!this.work&&this.was)this.away=this.was.kind==='knob'?DESK_SPOT:this.was.task.fault==='dead'?SPOTS.box:SPOTS.source[this.was.task.ch];this.was=this.work;this.settle=Math.min(this.settle,.01);}
+  this.time+=dt;this.gait.dt=dt;if(this.work!==this.was){if(!this.work&&this.was)this.away=this.was.kind==='knob'?DESK_SPOT:this.was.kind==='fader'?LIGHT_SPOT:this.was.kind==='aim'?lampSpot(this.was.lamp):this.was.kind==='light'?lampSpot(this.was.lamp,this.was.task.fault==='colour'):this.was.task.fault==='dead'?SPOTS.box:SPOTS.source[this.was.task.ch!];this.was=this.work;this.settle=Math.min(this.settle,.01);}
   if(!this.work&&this.away){const a=this.away,dx=a.x-this.me.x,dz=a.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.7*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}if(l-go<.004)this.away=null;this.settle=0;}
   else if(!this.work){this.me.step(dt,want,ground);this.settle=0;}
-  else{const s=this.work.kind==='knob'?AT_KNOBS:this.workSpot(this.work.task);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);this.settle=l<.03&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<.05?this.settle+dt:0;}
+  else{const s=this.stand(this.work);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);const hold=this.work.kind==='aim'&&this.settle>.7;this.settle=(hold?l<.3:l<.03)&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<(hold?.5:.05)?this.settle+dt:0;}
   const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=REST+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
-  place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();this.ending.update(dt);
+  place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();LIGHTS.forEach((_,i)=>this.faders[i].position.copy(faderAt(i,this.lamps[i].level)));this.lights.step(dt,this.reduced);this.ending.update(dt);
  }
  /** True once the hands are on it. */
  get ready(){return this.settle>.7;}
+ private stand(w:NonNullable<Work>):Spot{if(w.kind==='knob')return AT_KNOBS;if(w.kind==='fader')return {...LIGHT_SPOT,x:AT_KNOBS.x};if(w.kind==='fix')return this.workSpot(w.task);const front=w.kind==='light'&&w.task.fault==='colour',s=lampSpot(w.lamp,front);return front?{...s,z:s.z+.1}:this.lights.behind(w.lamp,.6);}
  /** Half a step in from where they walked up to. */
- private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
+ private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch!],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
  /** People and light, once a picture, and the field filling at the end. */
  draw(dt:number,camera:T.PerspectiveCamera,dots:number,open:boolean){
   this.cast.update(dt,camera,dots);this.field+=((open?1:0)-this.field)*Math.min(1,dt*.7);if(open)this.venue.crowd.reveal(1);this.venue.light(this.field*.7);this.venue.step(dt,camera.position,{x:clamp(this.me.x*.5,-3,3),z:-.6});
  }
  dispose(){
   this.ending.dispose();this.cast.dispose();for(const c of this.crews)c.dispose();for(const l of this.leads.values())l.dispose();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();for(const root of [this.props,...this.sticks])root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m as T.Material);}});
-  this.venue.dispose();this.stock.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of this.textures)t.dispose();
+  this.venue.dispose();this.stock.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of [...this.textures,...this.lights.textures])t.dispose();
  }
 }

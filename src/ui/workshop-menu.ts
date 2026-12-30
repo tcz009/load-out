@@ -49,7 +49,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  {id:'production',title:'Show production',caption:'LED, sound, cable, lighting and control',icon:'production',accent:'#7dcaff',jobs:[
   job('open-cable-crew','Cable Crew','CABLE RUN','Push the trunk, pull the cable by hand and ramp the crossing before the gates','cable'),
   job('open-patch-crew','Patch Crew','TECHNICAL CREW','Route audio, lighting and video leads','cable','signal-xlr-lead'),
-  job('open-soundcheck','Soundcheck','AUDIO & COMMS','Listen to every line, walk out and fix the bad ones','sound','comms-overear-headset'),
+  job('open-soundcheck','Soundcheck','AUDIO & COMMS','Check the lights, then the sound, and fix what is wrong','sound','comms-overear-headset'),
   job('open-show-control','Show Control','CONTROL & RACKS','Fit and link audio, lighting and video racks','production','foh-lighting-desk'),
   job('open-advanced-production','Advanced Production Contracts','TWELVE GRADED JOBS','Cable routes, signal mapping, comms and cue calling','production'),
   job('open-followspot','Followspot Operator','LIGHTING','Four performances · tracking, duet handoff and blackout','production','light-followspot'),

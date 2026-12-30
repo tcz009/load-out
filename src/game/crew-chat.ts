@@ -21,7 +21,7 @@ export const CREW_PLACES = {
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
   'main-stage': { title: 'Main stage and festival site', lines: { tea: 'rosa-hello', show: 'dj-start', egress: 'dj-finish' } },
-  soundcheck: { title: 'Soundcheck', lines: { first: 'sound-start', voice: 'dj-hello', monitor: 'dj-waiting', buzz: 'sound-careful', drums: 'jake-careful', gone: 'dj-careful', ready: 'sound-well-done', signed: 'maya-well-done', gates: 'dj-start' } },
+  soundcheck: { title: 'Soundcheck', lines: { first: 'sound-start', buzz: 'sound-careful', ready: 'sound-well-done', signed: 'maya-well-done', gates: 'maya-start' } },
   /** Rule 62: whoever turns up at the end of these jobs, and what they say. */
   'pit-team': { title: 'Stage Barriers · The Pit Team', lines: { 'show-called': 'maya-start' } },
   'truss-hoists': { title: 'Truss and Hoists', lines: { 'rigger-down': 'rigger-finish' } },

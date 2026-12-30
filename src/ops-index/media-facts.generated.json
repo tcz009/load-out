@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 03537a46f3a02631546cf8450715ab6aa6c64f30",
+  "baseCommit": "working-tree based on 46bd55a9c0ad1f40d381b545365104f349b5bd59",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3732,8 +3732,8 @@
       "src/power/power-crew.ts:61",
       "src/site-service/water-round-shift.ts:41",
       "src/site-service/water-round-shift.ts:122",
-      "src/soundcheck/soundcheck.ts:24",
-      "src/soundcheck/soundcheck.ts:57",
+      "src/soundcheck/soundcheck.ts:26",
+      "src/soundcheck/soundcheck.ts:66",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:83"
     ],
@@ -4001,8 +4001,8 @@
       "src/site-service/sort-cage-round-shift.ts:56",
       "src/site-service/water-round-shift.ts:41",
       "src/site-service/water-round-shift.ts:87",
-      "src/soundcheck/soundcheck.ts:24",
-      "src/soundcheck/soundcheck.ts:57",
+      "src/soundcheck/soundcheck.ts:26",
+      "src/soundcheck/soundcheck.ts:66",
       "src/ui/app.ts:1162",
       "src/ui/app.ts:1239",
       "src/ui/audio-mapping.ts:430"
@@ -4153,7 +4153,7 @@
       "src/pontoon/pontoon-job.ts:35",
       "src/power/power-crew.ts:67",
       "src/refuse/refuse-job.ts:58",
-      "src/soundcheck/soundcheck.ts:100",
+      "src/soundcheck/soundcheck.ts:109",
       "src/toilets/toilet-job.ts:36",
       "src/touring/tour-day-job.ts:170",
       "src/ui/audio-mapping.ts:66",
@@ -4198,7 +4198,7 @@
       "src/nye/nye-finale-audio.ts:2",
       "src/scissor/lamp-focus-shift.ts:59",
       "src/scissor/lamp-focus-shift.ts:203",
-      "src/soundcheck/soundcheck.ts:57",
+      "src/soundcheck/soundcheck.ts:66",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:98"
     ]

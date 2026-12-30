@@ -11,13 +11,20 @@ import {SoundJob} from '../src/soundcheck/soundcheck-job';
 import {GROUND,PLAYERS,SOLIDS,SoundStage,V,type SoundArt,type SoundModels} from '../src/soundcheck/soundcheck-stage';
 import {CREW_PLACES} from '../src/game/crew-chat';
 import {CREW_VOICE_LINES} from '../src/game/crew-speakers';
-import {CHANNELS,DAY_COUNT,FixTask,HANDS,HOLES,KnobTask,LISTEN,PLACE_OF,SAVE_KEY,WRONG_HOLE,firstStage,fresh,holeAt,loadProgress,saveProgress,stepsOf,type Fault} from '../src/soundcheck/soundcheck-plan';
+import {LIGHTS,NEAR_ENOUGH} from '../src/soundcheck/soundcheck-lights';
+import {found,miss,aimAt,AIM_LIMIT} from '../src/plant/lamp-focus';
+import {CHANNELS,DAY_COUNT,LOOK,FixTask,HANDS,HOLES,KnobTask,LISTEN,PLACE_OF,SAVE_KEY,WRONG_HOLE,firstStage,fresh,holeAt,loadProgress,saveProgress,stepsOf,type Fault} from '../src/soundcheck/soundcheck-plan';
 import {BPM,HITS,LOOP,LOOKS,RATE,clean,look,spoilt} from '../src/soundcheck/soundcheck-sound';
 const DT=1/60;
 describe('the job',()=>{
+ it('has every light within reach of its mark, and the ones that point wrong a long way off it',()=>{
+  for(const l of LIGHTS){const a=aimAt(l);expect(Math.abs(a.pan)).toBeLessThan(AIM_LIMIT.pan);expect(a.tilt).toBeGreaterThan(AIM_LIMIT.low);expect(a.tilt).toBeLessThan(AIM_LIMIT.high);}
+  for(let day=0;day<DAY_COUNT;day++)for(const s of stepsOf(day))if(s.do==='light'&&s.fault==='aim')expect(miss(LIGHTS[s.lamp],found(LIGHTS[s.lamp])),'light '+s.lamp).toBeGreaterThan(NEAR_ENOUGH.ring*2.5);
+ });
  it('has every kind of fault every day, never the same one twice running, and something to hear in all of them',()=>{
-  for(let day=0;day<DAY_COUNT;day++){const steps=stepsOf(day),faults=steps.flatMap(s=>s.do==='ring'||!s.fault?[]:[s.fault]);expect(steps.filter(s=>s.do==='level').map(s=>s.ch)).toEqual(CHANNELS);expect(new Set(faults).size,'day '+day).toBe(4);expect(faults).toHaveLength(7);
-   for(const s of steps)if(s.do!=='ring'&&s.fault==='thin')expect(s.ch,'only the drums have a mic out there to turn').toBe('drums');for(const s of steps)if(s.do==='band')expect(s.ch).not.toBe('voice');}
+  for(let day=0;day<DAY_COUNT;day++){const steps=stepsOf(day),faults=steps.flatMap(s=>s.do==='ring'||s.do==='light'||!s.fault?[]:[s.fault]);expect(steps.filter(s=>s.do==='level').map(s=>s.ch)).toEqual(CHANNELS);expect(new Set(faults).size,'day '+day).toBe(4);expect(faults).toHaveLength(7);
+   expect(steps.findIndex(s=>s.do!=='light'),'lights first').toBe(4);expect(steps.slice(4).every(s=>s.do!=='light')).toBe(true);expect(steps.filter(s=>s.do==='light'&&s.fault)).toHaveLength(2);expect(steps.some(s=>s.do==='light'&&s.fault==='aim')).toBe(true);
+   for(const s of steps)if(s.do!=='ring'&&s.do!=='light'&&s.fault==='thin')expect(s.ch,'only the drums have a mic out there to turn').toBe('drums');for(const s of steps)if(s.do==='band')expect(s.ch).not.toBe('voice');}
   expect(HOLES[WRONG_HOLE]).toBeNull();expect(PLACE_OF.dead).toBe('box');
  });
  it('is won by good hands, by a slow thumb too, and never by leaving it alone',()=>{
@@ -35,7 +42,7 @@ describe('the job',()=>{
   afterEach(()=>vi.unstubAllGlobals());
   it('carries on from the same step, and a finished day starts the next',()=>{
    const kept=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>kept.get(k)??null,setItem:(k:string,v:string)=>void kept.set(k,v)});expect(loadProgress()).toEqual(fresh());
-   const p={...fresh(1),step:3,mended:true,mistakes:2};saveProgress(p);expect(loadProgress()).toEqual(p);expect(firstStage(stepsOf(1)[2],true)).toBe('set');saveProgress({...p,done:true});expect(loadProgress()).toEqual(fresh(2));
+   const p={...fresh(1),step:3,mended:true,mistakes:2};saveProgress(p);expect(loadProgress()).toEqual(p);expect(firstStage(stepsOf(1)[6],true)).toBe('set');saveProgress({...p,done:true});expect(loadProgress()).toEqual(fresh(2));
    for(const bad of ['nonsense','{"day":0,"step":99,"mistakes":0}','{"day":-1}'])kept.set(SAVE_KEY,bad),expect(loadProgress().step).toBe(0);
   });
  });
@@ -80,32 +87,34 @@ describe('the stage and everybody on it',()=>{
   const stage=new SoundStage(art,people,quiet,false),job=new SoundJob(fresh(n),stage,c=>{if(c==='done')stage.finish();}),most:Record<string,number>={},where:Record<string,string>={},see=(k:string,v:number,w:string)=>{if(v>(most[k]??0)){most[k]=v;where[k]=w;}},stages:Record<string,number>={};
   const cam=new T.PerspectiveCamera(50,.5,.1,100);let t=0,yaw=stage.me.heading,x=stage.me.x,z=stage.me.z;const foot:Record<'L'|'R',T.Vector3|null>={L:null,R:null};
   while(t<480&&!(job.p.done&&stage.over)){
-   t+=DT;stages[job.stage]=(stages[job.stage]??0)+DT;const knob=job.crew(DT);stage.playing=job.players;stage.at+=DT;job.advance(DT,knob);if(bad&&job.stage==='set')stage.me.heading+=.5;stage.step(DT,{x:0,z:0});stage.draw(DT,cam,800,job.p.done);
-   const tag=job.stage+' '+(job.p.step)+(job.fix?' '+job.fix.fault+' '+job.fix.ch+' '+job.fix.value.toFixed(2):'')+' '+t.toFixed(1);
+   t+=DT;stages[job.stage]=(stages[job.stage]??0)+DT;const knob=job.crew(DT);stage.playing=job.players;stage.at+=DT;if(knob===null&&!job.aim)job.hold=false;job.advance(DT,knob);if(bad&&job.stage==='set')stage.me.heading+=.5;stage.step(DT,{x:0,z:0});stage.draw(DT,cam,800,job.p.done);
+   const tag=job.stage+' '+(job.p.step)+(job.fix?' '+job.fix.fault+' '+job.fix.ch+' '+job.fix.value.toFixed(2):job.aim?' aim':'')+' '+t.toFixed(1);
    see('turn',Math.abs(deg(Math.atan2(Math.sin(stage.me.heading-yaw),Math.cos(stage.me.heading-yaw))))/DT,tag);yaw=stage.me.heading;see('pace',Math.hypot(stage.me.x-x,stage.me.z-z)/DT,tag);x=stage.me.x;z=stage.me.z;
    if(!pedestrianClear({x,z},GROUND,stage.work||stage.me.speed<.05?.14:.2))see('inside',1,tag);
-   for(const p of [{who:'sound' as const},...PLAYERS]){const sk=stage.bodies[p.who].skin,h=handsOf(sk);if(p.who==='sound'&&!stage.ready)continue;if(t<2)continue;const k=p.who==='sound'?'sound '+(job.fix?job.fix.fault+' '+job.fix.ch:stage.carrying?'carry':'knob'):p.who;for(const i of [0,1]){see(k+' gap '+'RL'[i],h.gap[i],tag);see(k+' bend '+'RL'[i],deg(h.bend[i]),tag);}}
+   for(const p of [{who:'sound' as const},...PLAYERS]){const sk=stage.bodies[p.who].skin,h=handsOf(sk);if(p.who==='sound'&&!stage.ready)continue;if(t<2)continue;const k=p.who==='sound'?'sound '+(job.fix?job.fix.fault+' '+(job.fix.ch??'light'):job.aim?'aim':job.lamp!==null?'fader':stage.carrying?'carry':'knob'):p.who;for(const i of [0,1]){see(k+' gap '+'RL'[i],h.gap[i],tag);see(k+' bend '+'RL'[i],deg(h.bend[i]),tag);}}
    const g=stage.bodies.sound.skin as unknown as {feet:Record<'L'|'R',{down:boolean}>;targets:Record<'L'|'R',{at:T.Vector3}>;phase:number};for(const [i,c] of (['L','R'] as const).entries()){const u=(((g.phase+i*.5)%1)+1)%1,p=g.targets[c].at;if(g.feet[c].down&&u>.12&&u<.38){if(foot[c])see('slide',Math.hypot(p.x-foot[c]!.x,p.z-foot[c]!.z)/DT,tag);foot[c]=p.clone();}else foot[c]=null;}
   }
   stage.dispose();return {t,most,where,stages,job};
  }
  it('gives the answer in words for the lesson, when asked, after a wrong try or with the sound off, and never before',()=>{
-  const at=(day:number,step:number)=>{const stage=new SoundStage(art,people,quiet,true),job=new SoundJob({...fresh(day),step},stage);const hear=(ch:'drums'|'bass'|'guitar'|'keys')=>{job.choose({act:'listen',ch});for(let i=0;i<200;i++)job.advance(DT,null);return job.guide();};return {job,hear,end:()=>stage.dispose()};};
+  const at=(day:number,line:number)=>{const step=line+4;const stage=new SoundStage(art,people,quiet,true),job=new SoundJob({...fresh(day),step},stage);const hear=(ch:'drums'|'bass'|'guitar'|'keys')=>{job.choose({act:'listen',ch});for(let i=0;i<200;i++)job.advance(DT,null);return job.guide();};return {job,hear,end:()=>stage.dispose()};};
   let o=at(0,0);expect(o.hear('drums')).toContain('thin');expect(o.job.canHint).toBe(false);o.end();o=at(0,1);expect(o.hear('bass')).not.toMatch(/buzz|clear/);expect(o.job.canHint).toBe(true);o.job.hint();expect(o.job.guide()).toContain('buzz');o.end();
   /* a good line keeps quiet the same way, or the button itself would tell */o=at(0,2);expect(o.hear('guitar')).not.toMatch(/clear/);expect(o.job.canHint).toBe(true);o.end();o=at(1,0);expect(o.hear('drums')).not.toMatch(/crackl/);o.job.choose({act:'fine'});expect(o.job.p.mistakes).toBe(1);o.job.noteTime=0;expect(o.hear('drums')).toContain('crackling');o.end();o=at(1,0);o.job.silent=true;expect(o.hear('drums')).toContain('crackling');o.end();
  });
  /** Somebody new to it, with a thumb a third of a second behind, two seconds to read and press, and two wrong tries in the band. */
  function person(n:number){
-  const DT=1/40,stage=new SoundStage(art,people,quiet,false),p=fresh(n);let ended=false;const job=new SoundJob(p,stage,c=>{if(c==='done'){ended=true;stage.finish();}}),lag:number[]=[];let t=0,idle=0,was='';
+  let lit=0;const DT=1/40,stage=new SoundStage(art,people,quiet,false),p=fresh(n);let ended=false,t=0;const job=new SoundJob(p,stage,c=>{if(c==='lit')lit=t;if(c==='done'){ended=true;stage.finish();}}),lag:number[]=[];let idle=0,was='';
   while(t<1500&&!(ended&&stage.over)){t+=DT;const s=job.step,key=job.stage+p.step+job.solo;if(key!==was){was=key;idle=0;}idle+=DT;let knob:number|null=null;
-   if(job.stage==='set'||job.stage==='fix'){lag.push(job.stage==='set'?job.task!.best:job.fix!.best);if(idle>1.5)knob=lag[Math.max(0,lag.length-14)];else lag.length=0;}
-   else if(job.stage==='ask'){if(!job.solo){if(idle>2)job.choose({act:'listen',ch:s.ch});}else if(job.heard>LISTEN+2)job.choose({act:job.fault?'fix':'fine'});}
-   else if(job.stage==='hunt'){const order=[...CHANNELS.filter(c=>c!=='voice'&&c!==s.ch).slice(0,2),s.ch],i=job.solo?order.indexOf(job.solo):-1;if(!job.solo&&idle>4||i>=0&&i<2&&job.heard>LISTEN+1)job.choose({act:'listen',ch:order[i+1]});else if(i===2&&job.heard>LISTEN+2)job.choose({act:'fix'});}
+   if(job.aim){/* a thumb that swings it over in four seconds or so, then holds */if(idle>1.5){const h=job.aim,b=aimAt(h.lamp),k=(n:number)=>Math.max(-.16*DT,Math.min(.16*DT,n));if(!h.clamp)job.swing(k(b.pan-h.want.pan),k(b.tilt-h.want.tilt));job.hold=h.clamp>0||h.miss<NEAR_ENOUGH.spot;}}
+   else if(s.do==='light'&&job.stage==='ask'){if(job.heard>LOOK+1.5)job.choose({act:s.fault&&!p.mended?'fix':'fine'});else if(idle>1.5)knob=1;}
+   else if(job.stage==='set'||job.stage==='fix'){lag.push(job.stage==='set'?job.task!.best:job.fix!.best);if(idle>1.5)knob=lag[Math.max(0,lag.length-14)];else lag.length=0;}
+   else if(job.stage==='ask'){if(!job.solo){if(idle>2)job.choose({act:'listen',ch:job.ch});}else if(job.heard>LISTEN+2)job.choose({act:job.fault?'fix':'fine'});}
+   else if(job.stage==='hunt'){const order=[...CHANNELS.filter(c=>c!=='voice'&&c!==job.ch).slice(0,2),job.ch],i=job.solo?order.indexOf(job.solo):-1;if(!job.solo&&idle>4||i>=0&&i<2&&job.heard>LISTEN+1)job.choose({act:'listen',ch:order[i+1]});else if(i===2&&job.heard>LISTEN+2)job.choose({act:'fix'});}
    else if(!ended){if(idle>1.8||stage.me.route){/* a stick is not as straight as the crew: they stand still one step in five */if(Math.floor(t*2)%5||!stage.me.route)job.crew(DT);else{t+=0;}}}
    stage.playing=job.players;stage.at+=DT;job.advance(DT,knob);if(job.walking&&stage.me.route&&Math.floor(t*2)%5===0){stage.bodies;continue;}stage.step(DT,{x:0,z:0});}
-  stage.dispose();return {t,done:p.done,slips:p.mistakes};
+  stage.dispose();return {t,lit,done:p.done,slips:p.mistakes};
  }
- it('takes somebody new six to ten minutes a day',()=>{for(const n of [0]){const r=person(n);process.stderr.write('by hand, day '+(n+1)+': '+(r.t/60).toFixed(1)+' min, slips '+r.slips+'\n');expect(r.done).toBe(true);expect(r.t/60).toBeGreaterThan(5);expect(r.t/60).toBeLessThan(10);}},300000);
+ it('takes somebody new under eight minutes a day, about a minute and a half of it on the lights',()=>{for(const n of [0]){const r=person(n);process.stderr.write('by hand, day '+(n+1)+': '+(r.t/60).toFixed(1)+' min, lights '+r.lit.toFixed(0)+' s, slips '+r.slips+'\n');expect(r.done).toBe(true);expect(r.t/60).toBeGreaterThan(5);expect(r.t/60).toBeLessThan(8);expect(r.lit).toBeGreaterThan(40);expect(r.lit).toBeLessThan(110);}},300000);
  it('plays right through every day, hands on what they hold, feet still, and nobody through anything',()=>{
   for(const p of PLAYERS)expect(pedestrianClear(p,GROUND.filter(g=>g.id!==p.who),.12),p.who+' stands clear').toBe(true);
   for(let n=0;n<DAY_COUNT;n++){const r=day(n);process.stderr.write('\nday '+n+' '+r.t.toFixed(0)+' s '+Object.entries(r.stages).map(([k,v])=>k+' '+v.toFixed(0)).join(', ')+'\n'+Object.entries(r.most).map(([k,v])=>'  '+k+' '+v.toFixed(3)+' @'+r.where[k]).join('\n')+'\n');

@@ -15,3 +15,8 @@
 @media(max-height:480px) and (orientation:landscape){.wc-desk{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(360px,46%);padding:8px}.wc-strips button{min-height:78px}.wc-strips canvas{height:24px}.wc-strips b{font-size:.74rem}.wc-say button{min-height:46px;font-size:.86rem;padding:4px 6px}.wc-pad{height:96px}}
 /* What is wrong, in words, for whoever asks. */
 .pit-team .wc-hint{pointer-events:auto;min-height:44px;min-width:96px;padding:4px 16px;border-radius:22px;background:#1e3457f2;border:1px solid #ffce49;color:#ffe0a2;font-weight:800}
+/* The lights, before the sound: the same strips, one fewer, and a button to hold while the clamp bites. */
+.wc-shift[data-light] .wc-strips{grid-template-columns:repeat(4,1fr)}.wc-shift[data-light] .wc-strips button{min-height:52px;cursor:default}
+.wc-lamp{display:block;width:16px;height:16px;border-radius:50%;background:#2a3038;border:1px solid #7f94ac}.wc-strips [data-state=on] .wc-lamp{background:#fff3cf}.wc-strips [data-state=set] .wc-lamp{background:#91f2a6}
+.pit-team .wc-clamp{min-height:64px;font-size:1.05rem;font-weight:800;background:#1e3457;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;overflow:hidden}.pit-team .wc-clamp[data-ready=true]{border-color:#91f2a6;background:#23543d}
+.wc-clamp i{position:absolute;left:0;bottom:0;height:6px;width:0;background:#ffd43b}
