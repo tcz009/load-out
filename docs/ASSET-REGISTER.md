@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 439 total — 397 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 440 total — 398 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 339 | 339 | 0 | 0 | 0 | P0:0 P1:50 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 340 | 340 | 0 | 0 | 0 | P0:0 P1:51 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **439** | **397** | **1** | **1** | **40** | P0:6 P1:98 P2:323 P3:12 |
+| **Total** | **440** | **398** | **1** | **1** | **40** | P0:6 P1:99 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -214,6 +214,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
+| `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-b8e381ec.glb` | GLB | 24662 triangles, 3 draw calls, 1167504 bytes. |
 | `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-a4786704.glb` | GLB | 24766 triangles, 3 draw calls, 1162464 bytes. |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
 | `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
@@ -1328,6 +1329,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
+| `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-b8e381ec.glb` |
 | `model.crew.medic` | The medic | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/medic-a4786704.glb` |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
 | `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
@@ -8615,6 +8617,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 22378 triangles, 2 draw calls, 1297320 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.sound` — The sound man
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/sound-b8e381ec.glb` (registry path `assets/models/crew/sound-b8e381ec.glb`; served from the public root, 1.11 MB)
+- **Purpose:** Festival sound engineer with a black beard, moustache and top bun, headphones with one cup off the ear, faded black T-shirt, dark shorts, and a torch and two rolls of tape on the belt, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Screens:** `site-crew`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.11 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Sculpted by scripts/crew-3d after the sound man's approved drawing, with no new outside work. Only the skeleton, forearms and hands come from a copy of Colin's raw model.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `sound`, `talking-face`
+
+**3D contract — `model.crew.sound`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.81 m tall with the bun, 1.72 m without. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the shoes. |
+| Origin | Ground, between the shoes. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (belt, buckle, torch, tape, laces). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 24662 triangles, 3 draw calls, 1167504 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.medic` — The medic
