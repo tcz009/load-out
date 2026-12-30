@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 450 total — 408 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 452 total — 410 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 350 | 350 | 0 | 0 | 0 | P0:0 P1:53 P2:297 P3:0 |
+| Equipment thumbnails (`equipment`) | 352 | 352 | 0 | 0 | 0 | P0:0 P1:54 P2:298 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **450** | **408** | **1** | **1** | **40** | P0:6 P1:101 P2:331 P3:12 |
+| **Total** | **452** | **410** | **1** | **1** | **40** | P0:6 P1:102 P2:332 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -226,6 +226,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.rig-kit-bag` | Rope and kit bag | `production` | P2 | `public/assets/blueprint-kit/models/rig-kit-bag.glb` | GLB | 6944 triangles, 2 parts, 178072 bytes. |
 | `model.equipment.rig-tag-line` | Tag line | `production` | P2 | `public/assets/blueprint-kit/models/rig-tag-line.glb` | GLB | 5436 triangles, 3 parts, 123284 bytes. |
 | `model.equipment.rig-beam-padding` | Beam-edge padding | `production` | P1 | `public/assets/blueprint-kit/models/rig-beam-padding.glb` | GLB | 4588 triangles, 2 parts, 109760 bytes. |
+| `model.equipment.cable-flight-case` | Cable flight case | `production` | P1 | `public/assets/blueprint-kit/models/cable-flight-case.glb` | GLB | 17544 triangles, 11 parts, 426516 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1350,6 +1351,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.rig-tag-line` | Tag line | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-tag-line.png` |
 | `model.equipment.rig-beam-padding` | Beam-edge padding | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/rig-beam-padding.glb` |
 | `equipment.thumb.rig-beam-padding` | Beam-edge padding | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-beam-padding.png` |
+| `model.equipment.cable-flight-case` | Cable flight case | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/cable-flight-case.glb` |
+| `equipment.thumb.cable-flight-case` | Cable flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/cable-flight-case.png` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -9076,6 +9079,55 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** Rendered from matching game model.
 - **Tags:** `rigging-kit`, `rig-beam-padding`
+
+### `model.equipment.cable-flight-case` — Cable flight case
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/cable-flight-case.glb` (registry path `assets/blueprint-kit/models/cable-flight-case.glb`; served from the public root, 416.5 KB)
+- **Purpose:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `cable-crew`
+- **Format / max size:** GLB · max 512.0 KB · shipped 416.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real size, the hinge and the part names. Rebuild with scripts/bake-cable-case.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.
+- **Notes:** Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.
+- **Tags:** `cable-case`, `cable-flight-case`
+
+**3D contract — `model.equipment.cable-flight-case`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.669 × 0.794 × 1.249 m with the lid shut; the sizes are TRUNK in src/cable/cable-plan.ts. |
+| Coordinate system | glTF 2.0 right-handed, +Y up. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle. |
+| Origin | Ground, under the middle. |
+| Animations | No clips. lid turns about Z at its hinge, 0 shut to 1.68 open; castor-1..4 swivel about Y; wheel-1..4 roll about X. |
+| Bones | None. |
+| Bones / nodes | box, lid, castor-1..4, wheel-1..4, cable |
+| Materials | Plain colours, no textures. |
+| Collision | TRUNK_BODY in src/cable/cable-plan.ts. |
+| Attachments | None. |
+| Loading points | Two sprung handles on each side and each end. |
+| Connection points | None. A job that lays its own cable leaves out the cable part. |
+| Budget | 17544 triangles, 11 parts, 426516 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `equipment.thumb.cable-flight-case` — Cable flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/cable-flight-case.png` (registry path `assets/blueprint-kit/images/cable-flight-case.png`; served from the public root, 80.8 KB)
+- **Purpose:** Stock picture on the kit shelf.
+- **Screens:** `blueprint-studio`, `kit-showroom`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 80.8 KB)
+- **Replacement instructions:** Render again from the model with scripts/bake-cable-case.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `cable-case`, `cable-flight-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

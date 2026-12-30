@@ -18110,6 +18110,85 @@
         "rig-beam-padding"
       ],
       "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.cable-flight-case",
+      "displayName": "Cable flight case",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "cable-crew"
+      ],
+      "purpose": "A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.",
+      "replacement": "Preserve real size, the hinge and the part names. Rebuild with scripts/bake-cable-case.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.",
+      "tags": [
+        "cable-case",
+        "cable-flight-case"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.",
+      "model": {
+        "physicalDimensions": "0.669 × 0.794 × 1.249 m with the lid shut; the sizes are TRUNK in src/cable/cable-plan.ts.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. lid turns about Z at its hinge, 0 shut to 1.68 open; castor-1..4 swivel about Y; wheel-1..4 roll about X.",
+        "bones": "None.",
+        "nodes": "box, lid, castor-1..4, wheel-1..4, cable",
+        "materials": "Plain colours, no textures.",
+        "collision": "TRUNK_BODY in src/cable/cable-plan.ts.",
+        "attachments": "None.",
+        "loadingPoints": "Two sprung handles on each side and each end.",
+        "connectionPoints": "None. A job that lays its own cable leaves out the cable part.",
+        "budget": "17544 triangles, 11 parts, 426516 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/cable-flight-case.glb"
+    },
+    {
+      "id": "equipment.thumb.cable-flight-case",
+      "displayName": "Cable flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/cable-flight-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-cable-case.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.",
+      "tags": [
+        "cable-case",
+        "cable-flight-case"
+      ],
+      "notes": "Rendered from matching game model."
     }
   ]
 }

@@ -7,7 +7,7 @@ import { LOGISTICS_KIT } from '../barrier/logistics-kit';
 import { EXPO_PARTS } from './exhibition-kit';
 import { SITE_PARTS } from './site-access-kit';
 import { LIFTING_PARTS } from './lifting-kit';
-import { SIGNAL_LEADS } from './signal-cable-kit';
+import { CABLE_CASE, SIGNAL_LEADS } from './signal-cable-kit';
 import { WIRELESS_PARTS } from './wireless-comms-kit';
 import { CONTROL_UNITS } from './show-control-kit';
 import { VOCAL_MIC } from './microphone-kit';
@@ -846,6 +846,11 @@ for(const [i,p] of SIGNAL_LEADS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Simplified gameplay patch route.',
  category:'dressing',shape:'handover-display',variant:'signal-cable',paletteGroup:'signal',
  paletteOrder:1000+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['signal',p.family,'catalogue-only']
+});
+COMPONENT_LIST.push({
+ id:CABLE_CASE.id,name:CABLE_CASE.name,short:CABLE_CASE.short,description:CABLE_CASE.description+' Game catalogue art.',
+ category:'dressing',shape:'handover-display',variant:'signal-cable',paletteGroup:'signal',
+ paletteOrder:1040,weightKg:CABLE_CASE.weightKg,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['signal','flight-case','catalogue-only']
 });
 for(const [i,p] of LIFTING_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.detail+' Game art and packing only; no lifting rating.',
