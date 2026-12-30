@@ -15,6 +15,7 @@ const PI=Math.PI,near=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export type Verb=''|'TAKE HOLD'|'BRAKE ON'|'PICK UP'|'PLUG IN'|'LIGHT IT UP'|'CHECK IT'|'SEND IT';
 /** What is in the player's hands, or under their feet. */
 export type Hands={kind:'push'|'feet'|'carry'|'signal';label:string;to:string;body:Body;gait:Gait;size:number;route:Point[];goal:Goal;fit:Fit;/** The first corner is behind you: draw it back out by the bar. */back:boolean;verb:Verb;/** The button would do something now. */ready:boolean;own?:T.Object3D;clock:number;press:number;hold:boolean};
+export type Touch={on:'bar'|'front'|'case'|'plug';id:number}|{on:'desk'|'stop'|'come'}|null;
 export type ShiftEvent='yours'|'bang'|'down'|'brake'|'knock'|'yellow'|'wrong'|'grab'|'missed'|'round'|'landed'|'phase'|'case'|'wrong-case'|'fixed'|'truck-in'|'truck-out'|'ramp';
 export type Wagon={away:number;ramp:number;door:number;here:boolean;busy:boolean};
 /** Watches a script, and drops it the moment something changes. True if it was dropped. */
@@ -47,13 +48,20 @@ export class WheelieShift{
  /** Whoever has hold of this light. */
  holder(id:number):Actor|undefined{return this.held.get(id)?.actor;}
  get me(){return this.crew[0];}
+ /** What somebody's hands are on, for the picture to put real hands there. Nothing: they hang, or go where the pose has them. */
+ touching(a:Actor):Touch{
+  const front=this.fronts.get(a);if(front!==undefined)return {on:'front',id:front};if(a===this.atDesk)return {on:'desk'};const hail=this.hails.get(a);if(hail)return {on:hail};if(!this.loaded.has(a))return null;
+  for(const [id,h] of this.held)if(h.actor===a)return {on:'bar',id};
+  const p=a.root.position,i=this.spares.map((c,i)=>({i,d:Math.hypot(c.position.x-p.x,c.position.z-p.z)})).sort((q,r)=>q.d-r.d)[0];return i&&i.d<1.1?{on:a===this.plugging?'plug':'case',id:i.i}:null;
+ }
+ private readonly fronts=new Map<Actor,number>();private readonly hails=new Map<Actor,'stop'|'come'>();private atDesk:Actor|null=null;private plugging:Actor|null=null;
  /** The player's own hands are full: taking hold, letting go, brake on. */
  get busy(){return this.loaded.has(this.me);}
  dispose(){for(const p of this.people)p.dispose();}
  // ---- where everything is for a saved job ------------------------------------
  /** Everything and everybody put where the saved job says. */
  reset(){
-  const s=this.state;this.scripts.clear();this.claimed.clear();this.held.clear();this.done.clear();this.early.clear();this.packing.clear();this.loaded.clear();this.rampOf.clear();this.waits.clear();this.wagonJobs.clear();this.taken.clear();this.target=this.aboardOf=-1;this.you=null;this.move='';this.sitDown();this.soft={throttle:0,steer:0};
+  const s=this.state;this.scripts.clear();this.claimed.clear();this.held.clear();this.done.clear();this.early.clear();this.packing.clear();this.loaded.clear();this.rampOf.clear();this.waits.clear();this.wagonJobs.clear();this.taken.clear();this.fronts.clear();this.hails.clear();this.going.clear();this.atDesk=this.plugging=null;this.target=this.aboardOf=-1;this.you=null;this.move='';this.sitDown();this.soft={throttle:0,steer:0};
   this.kit.forEach((k,id)=>this.put(k,restAt(s,id)));
   this.wagons.forEach((w,t)=>{const left=truckIds(t,variantOf(s)).some(i=>s.stock[i]==='truck'),here=s.phase==='unload'?left:s.phase==='pack'?true:s.phase==='dispatch'?!s.sent.includes(t):false;Object.assign(w,{here,away:0,ramp:here?1:0,door:here?1:0,busy:false});});
   this.kit.forEach((k,id)=>{k.visible=this.wagons[truckOf(id,variantOf(s))].here||!['truck','packed'].includes(s.stock[id]);});
@@ -191,15 +199,15 @@ export class WheelieShift{
  private *until(a:Actor,ok:()=>boolean,pose=()=>this.verbs.step(a)):Script{while(!ok()){yield;pose();}}
  /** Something with wheels in front that set off earlier, or somebody on foot just ahead of the nose. */
  private blocked(id:number,a:Actor,backwards=false):boolean{
-  const k=this.kit[id].position,mine=this.held.get(id)!.turn,p=a.root.position,way=backwards?-1:1,l=Math.hypot(k.x-p.x,k.z-p.z)||1,dx=(k.x-p.x)/l*way,dz=(k.z-p.z)/l*way,wait=this.paused.get(a)??0;
-  for(const [o,h] of this.held){if(o===id||h.turn>mine&&(h.actor!==this.me||this.auto))continue;const q=this.kit[o].position,x=q.x-k.x,z=q.z-k.z,d=Math.hypot(x,z);if(d<1.75&&!(q.y>.05&&k.y<.02)&&x*dx+z*dz>-.35*d)return true;}
+  const k=this.kit[id].position,mine=this.held.get(id)!.turn,p=a.root.position,way=backwards?-1:1,l=Math.hypot(k.x-p.x,k.z-p.z)||1,dx=(k.x-p.x)/l*way,dz=(k.z-p.z)/l*way,wait=this.paused.get(a)??0,turn=this.state.phase==='unload'&&this.rampOf.get('m'+truckOf(id,variantOf(this.state)))===a;
+  for(const [o,h] of this.held){if(o===id||h.turn>mine&&(h.actor!==this.me||this.auto))continue;/* It is your turn down this ramp: the one still up there is waiting for you. */if(turn&&this.kit[o].position.y>.3)continue;/* Still waiting at the edge for this one to go. */if(this.going.has(id)&&!this.going.has(o)&&this.kit[o].position.z>3.5)continue;const q=this.kit[o].position,x=q.x-k.x,z=q.z-k.z,d=Math.hypot(x,z);if(d<1.75&&!(q.y>.05&&k.y<.02)&&x*dx+z*dz>-.35*d)return true;}
   // Going backwards it is your own back that gets there first.
   const n=backwards?p:k;
   if(wait<5)for(const o of this.all){if(o===a||!o.root.visible)continue;const q=o.root.position,x=q.x-n.x,z=q.z-n.z,f=x*dx+z*dz,side=Math.abs(x*dz-z*dx);if(Math.abs(q.y-p.y)<.3&&f>-.1&&f<(backwards?.85:1.05)&&side<.62){this.paused.set(a,wait+1/40);return true;}}
   this.paused.set(a,Math.max(0,wait-1/80));return false;
  }
  private *hold(a:Actor,id:number):Script{const [x,z]=this.moves.behind(this.kit[id],BAR),p=a.root.position,to=this.kit[id].rotation.y;if(Math.abs(Math.atan2(Math.sin(to-a.root.rotation.y),Math.cos(to-a.root.rotation.y)))>.4)yield* this.moves.turn(a,to);const from=p.clone(),yaw=a.root.rotation.y,y=groundAt(x,z);if(Math.hypot(p.x-x,p.z-z)>.02)yield* tween(.2,u=>{p.set(lerp(from.x,x,u),lerp(from.y,y,u),lerp(from.z,z,u));a.root.rotation.y=spin(yaw,to,u);this.verbs.step(a);});this.loaded.add(a);this.held.set(id,{actor:a,turn:this.tickets++});this.emit('grab',id);yield* this.moves.takeHold(a,this.kit[id],BAR);}
- private *drop(a:Actor,id:number):Script{yield* this.moves.letGo(a,this.kit[id],BAR);this.loaded.delete(a);this.held.delete(id);}
+ private *drop(a:Actor,id:number):Script{yield* this.moves.letGo(a,this.kit[id],BAR);this.loaded.delete(a);this.held.delete(id);this.going.delete(id);}
  /** Foot on the brake: hands stay on the bar while one foot goes down on it. */
  private *brake(a:Actor,id:number):Script{const k=this.kit[id];this.emit('brake',id);yield* tween(.4,()=>this.moves.still(a,k,BAR));}
  private roll(a:Actor,id:number,route:readonly Point[],speed:number,backwards=false,stop=true){return this.moves.roll(a,this.kit[id],BAR,route,speed,backwards,stop,()=>this.blocked(id,a,backwards));}
@@ -289,9 +297,10 @@ export class WheelieShift{
   const byHand=yield* this.push(a,id,[[0,WAIT_Z-.45],/* Straight back out of the way of the others at the edge, then across. */[clamp(this.door(p)-1.5,-7.5,7.5),1.7],[unitX(this.lane(id)),.3],[unitX(this.lane(id)),rowZ(GROUPS-1-this.row(id))]],PI,PACE.push,'BACK IN LINE',()=>this.laneOpen(id),true,p);if(a===this.me)this.target=-1;yield* this.drop(a,id);this.land(id,byHand);
  }
  /** Another light is on its way over the ground between here and this one's place in line. One at a time there. */
+ private readonly going=new Set<number>();
  private across(id:number){
   const k=this.kit[id].position,to=unitX(this.lane(id)),a=Math.min(k.x-.5,to)-1.15,b=Math.max(k.x+.1,to)+1.15;
-  return [...this.held].some(([o])=>{if(o===id||this.packing.has(o))return false;const q=this.kit[o].position,at=unitX(this.lane(o));return q.z<3.5&&q.z>-2.6&&Math.max(q.x,at)>a&&Math.min(q.x,at)<b;});
+  return [...this.held].some(([o])=>{if(o===id||this.packing.has(o))return false;const q=this.kit[o].position,at=unitX(this.lane(o));return (q.z<3.5||this.going.has(o))&&q.z>-2.6&&Math.max(q.x,at)>a&&Math.min(q.x,at)<b;});
  }
  /** Lights still up on the wheel that nobody has gone to yet. */
  private more(){return this.seat.some((id,p)=>id!==null&&!this.taken.has(p));}
@@ -309,17 +318,18 @@ export class WheelieShift{
   yield* this.until(a,()=>!here()||good());if(!here())return;const p=this.target,k=()=>{const id=[...this.held].find(([,h])=>h.actor===this.taken.get(p))?.[0]??this.seat[p];return id===null?null:this.kit[id];};
   const side=.67,past:Point[]=full?[[0,EDGE-.6],[0,SILL+.2],[side,SILL+1.05],[side,SILL+2.55],[0,far]]:[[0,EDGE-.6],[0,far]];yield* this.through(p,a,past,PI);
   // Hands on the front of the light: taking it as it comes in, or pushing it out.
-  let grip=0,met=full;const reachFor=(dt:number)=>{const l=k(),z=l?l.position.z+NOSE:99,x=this.door(p),close=!!l&&z>SILL-.2&&z<SILL+3&&a.root.position.z-z<.95;met=met||close;grip+=clamp((close?1:0)-grip,-dt*4,dt*4);if(l&&grip>0)this.verbs.step(a,.45*grip,grip,.55,this.verbs.wrists(a,[V(x-.2,.5,Math.max(z,a.root.position.z-.62)),V(x+.2,.5,Math.max(z,a.root.position.z-.62))]));else this.verbs.step(a);};
+  let grip=0,met=full;const reachFor=(dt:number)=>{const l=k(),z=l?l.position.z+NOSE:99,x=this.door(p),close=!!l&&z>SILL-.2&&z<SILL+3&&a.root.position.z-z<.95;met=met||close;grip+=clamp((close?1:0)-grip,-dt*4,dt*4);const id=l?this.kit.indexOf(l):-1;if(grip>.4&&close)this.fronts.set(a,id);else this.fronts.delete(a);if(l&&grip>0)this.verbs.step(a,.45*grip,grip,.55,this.verbs.wrists(a,[V(x-.2,.5,Math.max(z,a.root.position.z-.62)),V(x+.2,.5,Math.max(z,a.root.position.z-.62))]));else this.verbs.step(a);};
   let x=this.door(p),settled=0;
   while(true){const dt=yield,n=this.door(p);a.root.position.x+=n-x;x=n;
    if(full){const l=k(),out=this.seat[p]===null;if(out&&l&&l.position.z<STAND_Z-.03&&this.taken.has(p))a.root.position.z=Math.max(SILL+.75,a.root.position.z-Math.min(dt*1.3,Math.max(0,a.root.position.z-l.position.z-NOSE-.62)));reachFor(dt);if(out&&!this.taken.has(p)||n<OPEN.to+1.6||!out&&!this.taken.has(p)&&n<YOURS.to-1)break;}
    else{reachFor(dt);if(this.seat[p]!==null)settled+=dt;if(settled>1.5&&!this.taken.has(p)||n<OPEN.to+1.6||!met&&this.target!==p&&!this.taken.has(p))break;}}
-  yield* this.stepOut(p,a);const light=this.seat[p]!==null;yield* this.through(p,a,light?[[side,SILL+2.55],[side,SILL+1.05],[0,SILL+.15],[0,EDGE-.75]]:[[0,EDGE-.75]]);
+  this.fronts.delete(a);yield* this.stepOut(p,a);const light=this.seat[p]!==null;yield* this.through(p,a,light?[[side,SILL+2.55],[side,SILL+1.05],[0,SILL+.15],[0,EDGE-.75]]:[[0,EDGE-.75]]);
  }
  /** Waves the player on when a pod is coming, and puts a hand up when it is not to be. */
  private *beckon(a:Actor):Script{
   const at=this.station(GUIDE),was=this.state.phase;let up=0;if(near([a.root.position.x,a.root.position.z],[at.x,at.z])>.1)yield* this.nav(a,[at.x,at.z],at.yaw);
-  while(this.state.phase===was){const dt=yield,stop=this.time-this.heldUpAt<2.2,come=!stop&&this.target>=0&&this.aboardOf<0&&this.door(this.target)<6.4&&this.busy;up+=clamp((stop||come?1:0)-up,-dt*3,dt*3);const sway=Math.sin(this.time*5);this.verbs.step(a,0,up,1.3,[V(-.17,.85,.08),stop?V(.2,1.42,.44):V(.3,1.25+.12*sway,.34-.12*sway)]);}
+  while(this.state.phase===was){const dt=yield,stop=this.time-this.heldUpAt<2.2,come=!stop&&this.target>=0&&this.aboardOf<0&&this.door(this.target)<6.4&&this.busy;up+=clamp((stop||come?1:0)-up,-dt*3,dt*3);if(stop||come)this.hails.set(a,stop?'stop':'come');else this.hails.delete(a);const sway=Math.sin(this.time*5);this.verbs.step(a,0,up,1.3,[V(-.17,.85,.08),stop?V(.2,1.42,.44):V(.3,1.25+.12*sway,.34-.12*sway)]);}
+  this.hails.delete(a);
  }
  // ---- on to the trucks --------------------------------------------------------------------
  private *pack(a:Actor,id:number):Script{
@@ -405,9 +415,9 @@ export class WheelieShift{
   const [sx,sz]=own;yield* this.step1(a,this.way(a,[sx-.62,sz]),PI/2,PACE.walk,hold);yield* this.moves.setDown(a,c,V(sx,0,sz),-PI/2);this.loaded.delete(a);
  }
  private *plug(a:Actor,c:T.Object3D,late:()=>boolean):Script{
-  const p=a.root.position,pose=()=>this.verbs.step(a,.75,1,.5,this.verbs.wrists(a,[c.position.clone().add(V(-.12,.42,-.05)),c.position.clone().add(V(.12,.42,-.05))]));let done=0;yield* tween(.3,()=>pose());
+  const p=a.root.position,pose=()=>this.verbs.step(a,.75,1,.5,this.verbs.wrists(a,[c.position.clone().add(V(-.12,.42,-.05)),c.position.clone().add(V(.12,.42,-.05))]));let done=0;this.plugging=a;yield* tween(.3,()=>pose());
   if(!this.auto){const h=this.hands1('signal','C16','',{x:p.x,z:p.z,yaw:a.root.rotation.y},[]);h.verb='PLUG IN';h.ready=true;h.hold=true;this.you=h;this.emit('yours');while(done<1&&!this.auto&&!late()){const dt=yield;done=clamp(done+(this.hand.spray?dt/1.1:-dt*.4),0,1);h.press=done;pose();}this.you=null;}
-  yield* tween((1-done)*.9+.01,()=>pose());
+  yield* tween((1-done)*.9+.01,()=>pose());this.plugging=null;
  }
  /** The three spares go back to the truck they belong to: yours by hand, two mates with the rest. */
  private *casesHome(a:Actor):Script{
@@ -429,7 +439,7 @@ export class WheelieShift{
   yield* this.nav(a,[truckX(t)+1.62,TRUCK.foot+.9],PI);if(!this.auto){const h=this.hands1('signal','TRUCK '+(t+1),'',{x:a.root.position.x,z:a.root.position.z,yaw:PI},[]);h.verb='SEND IT';h.ready=true;this.you=h;this.emit('yours');while(!this.auto&&!this.pressed){yield;this.verbs.step(a);}this.you=null;}
   yield* tween(.25,u=>this.verbs.step(a,0,u,1.3,[V(-.17,.8,.08),V(.42,1.6,.2)]));yield* wait(.35);yield* tween(.25,u=>this.verbs.step(a,0,1-u,1.3,[V(-.17,.8,.08),V(.42,1.6,.2)]));
  }
- private *tap(a:Actor):Script{const at=()=>this.verbs.wrists(a,[V(DESK_SPOT.x+.42,.95,DESK_SPOT.z-.12),V(DESK_SPOT.x+.42,.95,DESK_SPOT.z+.14)]);yield* tween(.28,u=>this.verbs.step(a,0,u,.9,at()));yield* tween(.25,u=>this.verbs.step(a,0,1-u,.9,at()));}
+ private *tap(a:Actor):Script{this.atDesk=a;const at=()=>this.verbs.wrists(a,[V(DESK_SPOT.x+.42,.95,DESK_SPOT.z-.12),V(DESK_SPOT.x+.42,.95,DESK_SPOT.z+.14)]);yield* tween(.28,u=>this.verbs.step(a,0,u,.9,at()));yield* wait(.3);this.atDesk=null;yield* tween(.25,u=>this.verbs.step(a,0,1-u,.9,at()));}
  // ---- in the player's hands ---------------------------------------------------------------------------
  private hands1(kind:Hands['kind'],label:string,to:string,g:Goal,route:Point[],own?:T.Object3D):Hands{const a=this.me,b:Body=kind==='push'?{x:own!.position.x,z:own!.position.z,yaw:own!.rotation.y,speed:0}:{x:a.root.position.x,z:a.root.position.z,yaw:a.root.rotation.y,speed:0};this.soft={throttle:0,steer:0};return {kind,label,to,body:b,gait:kind==='push'?{...PUSH,forward:1.35,back:1}:kind==='carry'?{...CARRY,forward:1.55,back:.9}:{...RUN,forward:1.9,back:1.1},size:kind==='push'?UNIT.r:.27,route,goal:g,fit:fit(b,g),back:false,verb:'',ready:false,own,clock:0,press:0,hold:false};}
  /** What the player can walk or roll into. */
@@ -475,7 +485,7 @@ export class WheelieShift{
     const from=h.body;this.emit(h.fit.bang?'bang':'down');yield* tween(.3,u=>{k.position.set(lerp(from.x,goal.x,u),0,lerp(from.z,goal.z,u));k.rotation.set(0,spin(from.yaw,yaw,u),0);this.moves.still(a,k,BAR);});return true;
    }
    const mineBack=()=>a===this.me&&!this.auto,last=left.at(-1)!;
-   if(back){yield* this.drawOut(a,id,pod);back=false;left=left.slice(1);/* Not across the front until its place in line is ready. */yield* unless(this.until(a,()=>ready()&&!this.across(id),()=>this.moves.still(a,k,BAR)),mineBack);continue;}
+   if(back){yield* this.drawOut(a,id,pod);back=false;left=left.slice(1);/* Not across the front until its place in line is ready. */yield* unless(this.until(a,()=>ready()&&!this.across(id),()=>this.moves.still(a,k,BAR)),mineBack);this.going.add(id);continue;}
    // Up to the last corner, wait there for the way to be clear, then in.
    if(left.length>1){const lead=left.slice(0,-1),cut=yield* unless(this.seq(this.face(a,id,lead[0]),this.roll(a,id,lead,speed,false,!ready())),mineBack);if(cut){left=this.rest1(k,left);continue;}left=[last];}
    if(yield* unless(this.until(a,ready,()=>this.moves.still(a,k,BAR)),mineBack))continue;

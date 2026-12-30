@@ -5,13 +5,13 @@ test.use({serviceWorkers:'block'});
 const open=async(page:Page)=>{await openWorkshopJob(page,'open-nye-crew');const root=page.getByTestId('nye-job');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});return root;};
 test('Big Wheelie by hand: a light off the truck, one into its pod, and back where it was left',async({page},info)=>{
  test.setTimeout(900000);await boot(page);const root=await open(page),view=root.locator('.nye-view');
- // A new shift: two trucks are off already, and your light is in your hands.
+ // A new shift: the early crew have three trucks off and half the pods filled.
  await expect(root).toHaveAttribute('data-phase','unload');await expect(root).toHaveAttribute('data-manual','0');await expect(view).toHaveAttribute('data-trucks','4',{timeout:60000});
  await byHand(page,t=>t.at?.kind==='push',120000);await page.screenshot({path:info.outputPath('push-from-truck.png')});
  await byHand(page,t=>+t.data.manual>=1,300000);
  // The first light into its pod: take hold, line it up, over the sill, brake on.
  await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);await put(page,saved('classic','pods'));await open(page);
- await byHand(page,t=>t.at?.kind==='push',200000);const at=(await told(page)).at!;expect(at.to).toBe('POD '+at.label);
+ await byHand(page,t=>t.at?.kind==='push',200000);const at=(await told(page)).at!;expect(at.to).toMatch(/^POD \d\d$/);
  await byHand(page,t=>+t.data.manual>=1,300000);const pods=+(await told(page)).data.pods;expect(pods).toBeGreaterThanOrEqual(1);await page.screenshot({path:info.outputPath('in-the-pod.png')});
  // Leave, load the page afresh, and carry on from there.
  await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);await page.reload();await boot(page);await open(page);

@@ -295,6 +295,12 @@ export class CrewSkin {
     bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn)); bone.updateMatrixWorld(true);
   }
 
+  /** The floor under them moved this far since the last frame, and took them with it: their boots go too, bar one that is still `off` it, and only what is left is their own walking. */
+  carried(x: number, z: number, off?: (x: number, z: number) => boolean): void {
+    this.last.x += x; this.last.z += z;
+    for (const s of SIDES) { const f = this.feet[s]; if (f.down && off?.(f.x, f.z)) continue; f.x += x; f.fromX += x; f.z += z; f.fromZ += z; }
+  }
+
   /** Boots back under him, for a job that puts him somewhere new. */
   private stand(s: Side, p: THREE.Vector3, yaw: number): void {
     const h = this.spot(s, p, yaw), f = this.feet[s]; f.x = f.fromX = h.x; f.z = f.fromZ = h.z; f.yaw = f.fromYaw = yaw; f.down = true; f.t = 0;

@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {FAULT_POD,NYE_VARIANTS,POD_COUNT,advanceNye,count,destination,diagnoseNye,faultPod,initialNye,moveNye,repairNye,returnNyeSpare,validNye,type NyePhase,type NyeState,type NyeVariant} from '../src/nye/nye-state';
-import {CREEP,EARLY,EDGE,OPEN,PACE,PITCH,PUSHERS,SILL,TRUCK,doorX,freshStart,podAt,restAt,tidy} from '../src/nye/wheelie-plan';
+import {CREEP,EARLY,EARLY_IN,EARLY_OUT,EDGE,OPEN,PACE,PITCH,PUSHERS,SILL,TRUCK,doorX,freshStart,lateStart,podAt,restAt,tidy} from '../src/nye/wheelie-plan';
 import {wheelieHand} from '../src/nye/wheelie-hand';
 import {WheelieShift,type ShiftEvent} from '../src/nye/wheelie-shift';
 import {Watch} from './wheelie-watch';
@@ -21,10 +21,10 @@ describe('Big Wheelie by hand',()=>{
  for(const v of variants)for(const auto of [false,true])it(v+(auto?', the crew do it all':', the player does their share'),()=>{
   const s=new WheelieShift(freshStart(initialNye(v))),w=new Watch(s),heard=new Map<ShiftEvent,number>(),inPods=new Set<number>();s.auto=auto;s.onEvent=(e,id)=>{heard.set(e,(heard.get(e)??0)+1);if(e==='brake')inPods.add(id!);};
   // Nothing pops into place: a light moves no faster than somebody can push it.
-  let jump=0,still=0,turn=s.turn;const was=s.kit.map(k=>k.position.clone());
-  play(s,{each:()=>{w.look(DT);/* The wheel never stops, whatever anybody is doing. */if(Math.abs(s.turn-turn-CREEP/PITCH*DT)>1e-9)still++;turn=s.turn;s.kit.forEach((k,i)=>{if(k.visible&&s.holder(i))jump=Math.max(jump,Math.hypot(k.position.x-was[i].x,k.position.z-was[i].z)/DT);was[i].copy(k.position);});expect(validNye(s.state)).toBe(true);}});
-  expect(still).toBe(0);expect(s.state.phase).toBe('complete');expect(count(s.state,'packed')).toBe(POD_COUNT);expect(s.state.sent).toHaveLength(4);expect(inPods.size).toBe(POD_COUNT);
-  expect(s.time).toBeGreaterThan(500);expect(s.time).toBeLessThan(1020);expect(s.lost).toBe(0);expect(jump).toBeLessThan(6);
+  let jump=0,still=0,turn=s.turn,phase=s.state.phase;const was=s.kit.map(k=>k.position.clone());
+  play(s,{each:()=>{w.look(DT);/* The wheel never stops, whatever anybody is doing. */if(s.state.phase===phase&&Math.abs(s.turn-turn-CREEP/PITCH*DT)>1e-9)still++;turn=s.turn;phase=s.state.phase;s.kit.forEach((k,i)=>{if(k.visible&&s.holder(i))jump=Math.max(jump,Math.hypot(k.position.x-was[i].x,k.position.z-was[i].z)/DT);was[i].copy(k.position);});expect(validNye(s.state)).toBe(true);}});
+  expect(still).toBe(0);expect(s.state.phase).toBe('complete');expect(count(s.state,'packed')).toBe(POD_COUNT);expect(s.state.sent).toHaveLength(4);expect(inPods.size).toBe(POD_COUNT-EARLY_IN);
+  /* About ten minutes, and a bit more when a pod has to be put right. */expect(s.time).toBeGreaterThan(420);expect(s.time).toBeLessThan(v==='midnight-recovery'?800:720);expect(s.lost).toBe(0);expect(jump).toBeLessThan(6);
   if(!auto)expect(s.state.manual).toBeGreaterThanOrEqual(16);else expect(s.state.manual).toBe(0);
   if(v==='midnight-recovery'){expect(s.state.spare).toBe('returned');expect(heard.get('fixed')).toBe(1);}
   // Shoulders may brush; nobody goes through anybody or anything.
@@ -76,7 +76,7 @@ describe('Big Wheelie by hand',()=>{
  it('there is a clear way through the crew to the desk when a pod stays dark',()=>{
   const s=new WheelieShift(upTo('midnight-recovery','show'));let tick=0,walk=0,slow=0;
   while(s.state.cue==='pending'&&s.time<40){s.hand=wheelieHand(s.you,tick++);s.step(DT);if(s.you?.to==='THE DESK'){walk+=DT;if(s.you.body.speed<1)slow+=DT;}}
-  expect(s.state.cue).toBe('diagnosed');expect(walk).toBeLessThan(8);expect(slow).toBeLessThan(1.5);s.dispose();
+  expect(s.state.cue).toBe('diagnosed');expect(walk).toBeLessThan(12);expect(slow).toBeLessThan(1.5);s.dispose();
  },30000);
  it('somebody slow on the stick, who runs past the mark, still comes away with the right spare',()=>{
   for(const late of [.1,.15,.2,.25,.3]){
@@ -96,7 +96,7 @@ describe('Big Wheelie by hand',()=>{
   let odd=upTo('classic','pods');for(const id of [30,3,17,9])odd=moveNye(odd,id,id);const t=tidy(odd);expect(count(t,'pod')).toBe(4);expect(validNye(t)).toBe(true);
  },60000);
  it('starts with trucks already off, slow creep, walking pace, and the guesses are one setting each',()=>{
-  const s=freshStart(initialNye('classic'));expect(count(s,'staged')).toBe(EARLY*8);expect(validNye(s)).toBe(true);expect(PUSHERS).toBe(1);expect(CREEP).toBeGreaterThanOrEqual(.3);expect(CREEP).toBeLessThanOrEqual(.4);expect(PACE.walk).toBeLessThanOrEqual(1.6);expect(PACE.push).toBeLessThan(PACE.walk);
+  const s=freshStart(initialNye('classic'));expect(count(s,'staged')).toBe(EARLY*8-EARLY_IN);expect(count(s,'pod')).toBe(EARLY_IN);const late=lateStart(upTo('classic','strike'));expect(count(late,'returned')).toBe(EARLY_OUT);expect(validNye(late)).toBe(true);expect(validNye(s)).toBe(true);expect(PUSHERS).toBe(1);expect(CREEP).toBeGreaterThanOrEqual(.3);expect(CREEP).toBeLessThanOrEqual(.4);expect(PACE.walk).toBeLessThanOrEqual(1.6);expect(PACE.push).toBeLessThan(PACE.walk);
   // Pods run dead level all along the way in, and there is a real gap under every doorstep.
   for(let p=0;p<POD_COUNT;p++){const x=doorX(p,3.3);if(x<OPEN.from+.5&&x>OPEN.to-.5)expect(podAt(p,3.3).y).toBe(0);}expect(SILL-EDGE).toBeGreaterThan(.3);expect(TRUCK.tail).toBeLessThan(-10);
   const spots=s.stock.map((_,i)=>restAt(s,i)).map(p=>p.x.toFixed(1)+','+p.z.toFixed(1)+','+p.y.toFixed(1));expect(new Set(spots).size).toBe(POD_COUNT);

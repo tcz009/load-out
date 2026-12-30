@@ -55,7 +55,7 @@ export class NyeJob{
  private setUp(){this.shift=new WheelieShift(this.state);this.state=this.shift.state;this.shift.onEvent=(e,id)=>this.event(e,id);this.shift.onChange=()=>this.changed();this.shift.auto=this.turn.on;this.liveFor=0;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view),shift=this.shift;
-  try{const {NyeScene}=await import('./nye-scene');if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
+  try{const [{NyeScene},{loadWheelieCrew}]=await Promise.all([import('./nye-scene'),import('./wheelie-cast')]),models=await loadWheelieCrew();if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift,models,this.audio);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
   catch(error){console.error('Big Wheelie could not load',error);this.tell('The job could not load. Save & exit, then open it again.');}
   finally{loading.remove();}
  }

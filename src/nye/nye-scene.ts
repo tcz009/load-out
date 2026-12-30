@@ -6,13 +6,15 @@ import {JobQuality} from '../render/job-quality';
 import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {V,clamp,lerp} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
-import {Copies,Squad} from './crew-instancing';
+import {Copies} from './crew-instancing';
 import {NyeFinale,eyeShowColour} from './nye-finale';
 import {POD_COUNT,faultPod,podLabel} from './nye-state';
 import {NumberPlates,beamMesh,eyeArt,vanRamp} from './riverside-art';
-import {LAMP,Pods,bigRim,guides,headTorch,lightUnit,platform,spareCase,surroundings} from './wheelie-art';
+import {LAMP,Pods,bigRim,guides,lightUnit,platform,spareCase,surroundings} from './wheelie-art';
 import {BAR,EDGE,POD,SPARES,TRUCK,TRUCKS,podAt,truckX} from './wheelie-plan';
+import {WheelieCast,type WheelieModels} from './wheelie-cast';
 import type {Hands,WheelieShift} from './wheelie-shift';
+import type {AudioEngine} from '../game/audio';
 /** Big Wheelie in 3D. The shift itself moves everybody and everything; this only
  * draws where they are, and keeps the camera behind whatever the player is doing. */
 const PI=Math.PI;
@@ -22,13 +24,13 @@ const WIDE_AFTER=5;
 const IN=TRUCK.tail+1.2;
 export class NyeScene{
  readonly world=new T.Scene();private readonly wide=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(55,1,.1,170);private readonly far=new T.PerspectiveCamera(43,1,.1,180);
- private readonly squad:Squad;private readonly units:Copies;private readonly pods:Pods;private readonly rim=bigRim();private readonly plates=new NumberPlates(Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));private readonly beams=beamMesh(POD_COUNT);
+ readonly cast:WheelieCast;private readonly units:Copies;private readonly pods:Pods;private readonly rim=bigRim();private readonly plates=new NumberPlates(Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));private readonly beams=beamMesh(POD_COUNT);
  private readonly trucks:{rig:VehicleRig;home:T.Vector3;ramp:T.Object3D;rolling:boolean}[]=[];private readonly lens:T.MeshBasicMaterial[]=[];private readonly tips:T.Mesh[]=[];
  private readonly moon=new T.DirectionalLight(0xfff0d8,2.5);private readonly guide=guides();private readonly way:WayMarker;private readonly quality:JobQuality;
  private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  private eyeAt=V(0,6,-20);private lookAt=V(0,1,0);private framed=false;private look=0;private raf=0;private dead=false;private last=performance.now();private time=0;private level=0;private showAt=-1;private observer:ResizeObserver;
  /** See the lot from up high. */ overview=false;/** Real seconds since the last frame, before anything is drawn. */ onFrame?:(dt:number)=>void;
- constructor(private readonly host:HTMLElement,private readonly shift:WheelieShift){
+ constructor(private readonly host:HTMLElement,private readonly shift:WheelieShift,models:WheelieModels,audio:AudioEngine){
   const phone=matchMedia('(max-width:760px)').matches||matchMedia('(max-height:460px)').matches;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.14});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D boarding platform under a big wheel, New Year’s Eve');host.prepend(this.renderer.domElement);
@@ -37,10 +39,8 @@ export class NyeScene{
   const purple=new T.PointLight(0x9a5cff,70,34,1.6);purple.position.set(0,7,12);const warm=new T.PointLight(0xffc98a,26,20,1.7);warm.position.set(9,4,-3);
   world.add(this.moon,this.moon.target,new T.HemisphereLight(0x9fb4e6,0x4a3d5c,1.25),purple,warm);
   world.add(platform(),surroundings(),this.rim.group);this.pods=new Pods(this.plates,Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));world.add(this.pods.group,this.beams);
-  // The crew: head torches on, and the player in a red hat.
-  for(const a of shift.all)a.root.children[0].add(headTorch());((shift.me.root.children[0].children[5] as T.Mesh).material as T.MeshStandardMaterial).color.setHex(0xe2452f);
-  this.squad=new Squad(shift.all);world.add(this.squad.group);
-  const unit=lightUnit();unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMaterial)this.lens.push(o.material);});
+  const unit=lightUnit();this.cast=new WheelieCast(shift,models,audio,unit,world);shift.seen=p=>this.inShot(p);
+unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMaterial)this.lens.push(o.material);});
   shift.kit.forEach((root,i)=>{const back=this.plates.plate(podLabel(i),.24);back.rotation.y=PI;back.position.set(-.02,.72,-BAR.back+.05);const nose=this.plates.plate(podLabel(i),.2);nose.position.set(.3,.38,.225);root.add(back,nose);this.tips.push(nose);world.add(root);});
   this.units=new Copies(unit,shift.kit);world.add(this.units.group);
   shift.spares.forEach((c,i)=>{c.add(spareCase('C'+podLabel(SPARES[i])));world.add(c);});
@@ -73,9 +73,12 @@ export class NyeScene{
   this.pods.set(s.turn,i=>s.number(i),i=>this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4)),(i,c)=>eyeShowColour(t,i/POD_COUNT,c));this.rim.spin(s.turn);this.lightBeams(t,fault);
   s.wagons.forEach((w,i)=>{const {rig,home,ramp}=this.trucks[i],seen=w.here,rolling=w.away>.05&&w.away<45.5;rig.root.visible=ramp.visible=seen;if(!seen)return;rig.root.position.z=home.z-w.away;rig.setDoorOpenness(w.door,true);if(rolling!==this.trucks[i].rolling){this.trucks[i].rolling=rolling;rig.setDriving(rolling);}rig.update(dt);this.setRamp(ramp,i,w.ramp,w.away);});
   this.units.update();const c=this.camera.position;this.tips.forEach((p,i)=>{const k=s.kit[i].position;p.visible=Math.hypot(k.x-c.x,k.z-c.z)<13;});
-  s.passing.shown(()=>this.squad.update());this.view(dt);this.guides();this.renderer.render(this.world,this.camera);this.stamp('platform');
+  this.view(dt);this.guides();s.passing.shown(()=>{this.cast.update(dt,this.camera,this.renderer.domElement.height);this.renderer.render(this.world,this.camera);});this.stamp('platform');
  }
  private readonly white=new T.Color(0xffffff);
+ /** Any of this pod is in the picture. */
+ private inShot(p:number){if(this.isWide)return false;const q=podAt(p,this.shift.turn),b=this.ball;b.center.set(q.x,q.y+1,q.z+POD.long/2);return this.frustum.setFromProjectionMatrix(this.sight.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse)).intersectsSphere(b);}
+ private readonly ball=new T.Sphere(new T.Vector3(),3);private readonly sight=new T.Matrix4();private readonly frustum=new T.Frustum();
  private lightBeams(t:number,fault:number|null){
   const on=this.level>.02;this.beams.visible=on;if(!on)return;const o=new T.Object3D(),c=new T.Color();(this.beams.material as T.ShaderMaterial).uniforms.level.value=this.level*1.5;
   for(let i=0;i<POD_COUNT;i++){const p=podAt(i,this.shift.turn),lit=(fault===null||i!==this.shift.dark)&&this.shift.seat[i]!==null;o.position.set(p.x+LAMP.x,p.y+LAMP.y+.2,p.z+POD.stand+.04);o.rotation.set(.3+.12*Math.sin(t*.9+i),0,.14*Math.sin(t*.7+i*.6));o.scale.set(lit?1.1:.001,lit?7:.001,lit?1.1:.001);o.updateMatrix();this.beams.setMatrixAt(i,o.matrix);eyeShowColour(t,i/POD_COUNT,c);this.beams.setColorAt(i,c.lerp(this.white,.35));}
@@ -124,7 +127,7 @@ export class NyeScene{
   if(h.fit.off>3.4)this.way.show({x:h.goal.x,z:h.goal.z,y:h.goal.z>EDGE?1.5:1},h.to,this.camera,this.host.clientWidth,this.host.clientHeight,this.upright?0:150);else this.way.hide();
  }
  destroy(){
-  this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const t of this.trucks)t.rig.dispose();this.plates.dispose();this.world.environment?.dispose();disposePlantTree(this.world);disposePlantTree(this.wide);
+  this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const t of this.trucks)t.rig.dispose();this.plates.dispose();this.cast.dispose();this.world.environment?.dispose();disposePlantTree(this.world);disposePlantTree(this.wide);
   this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.way.root.remove();
  }
 }
