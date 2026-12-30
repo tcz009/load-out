@@ -6,8 +6,14 @@ const order:readonly GameLever[]=['lift','tilt','shift'];
 /** Measured baked knob centres in the supplied F25 GLB. This is a visual
  * mapping for the game's existing controls, NOT a real Samuk lever diagram. */
 const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
+/** The baked levers stand one behind the other, so a lever pushed forward went through the next one and so did the fingers on it.
+ * They stand side by side here as on a real truck, lift nearest the wheel, each with room for a hand. */
+const SIDE_BY_SIDE:Record<GameLever,{x:number;z:number}>={lift:{x:-.238,z:.265},tilt:{x:-.311,z:.268},shift:{x:-.384,z:.275}};
 const kinds=['wheel',...order] as const;
 type Part=typeof kinds[number];
+/** The steering knob: Tommy drives with one hand on it and the other on the levers. Where it stands on the rim with the wheel
+ * straight, in radians from the driver's left towards the front, how far out, and how high the middle of the ball is over the rim. */
+export const STEER_KNOB={at:.45,out:.150,high:.066,ball:.0245} as const;
 /** Middle of the rim, where the hands close. */const RIM=.1655;
 /** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=.88,WITH_WHEEL=.25;
 /** Where a hand is on a flat wheel of that size turned by `turn`, from its middle, and which way the rim runs on past the thumb. */
@@ -55,13 +61,21 @@ export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
   moved+=part.length/3;const shape=compact(source,part,pivotFor(k));if(k!=='wheel'&&p===rubber)slimKnobs(shape,pivotFor(k));const m=new T.Mesh(shape,p.mesh.material);m.name='F25_native_'+k+'_'+(p.mesh.material as T.Material).name;m.castShadow=p.mesh.castShadow;m.receiveShadow=p.mesh.receiveShadow;groups[k].add(m);
  }if(p===rubber)slimKnobs(remaining);p.mesh.geometry=remaining;source.dispose();}
  for(const k of kinds)body.add(groups[k]);
+ for(const k of order){groups[k].position.x=SIDE_BY_SIDE[k].x;groups[k].position.z=SIDE_BY_SIDE[k].z;}
  // The source wheel is a solid 20-sided disc. A round rim takes its place, the
  // same size across, with three spokes and a cap so its turning can be seen. The spokes run
  // level and to the driver, clear of both hands however far it is turned.
  for(const m of [...groups.wheel.children] as T.Mesh[]){groups.wheel.remove(m);m.geometry.dispose();}
  const trim=new T.MeshStandardMaterial({color:0x3a3f44,roughness:.62}),rim=new T.Mesh(new T.TorusGeometry(RIM,.0145,10,44).rotateX(Math.PI/2),trim);rim.name='F25_wheel_rim';rim.position.y=.022;rim.castShadow=true;groups.wheel.add(rim);
  for(let i=0;i<3;i++){const a=Math.PI*(i+1)/2,m=new T.Mesh(new T.BoxGeometry(.026,.012,RIM),trim);m.position.set(Math.sin(a)*RIM/2,.014,Math.cos(a)*RIM/2);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
- const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,10),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
+ const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,28),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
+ // The ball turns freely on its stem, so it stays still in the palm while the wheel goes round.
+ const ball=new T.Group();ball.name='F25_steering_knob';ball.position.set(Math.cos(STEER_KNOB.at)*STEER_KNOB.out,.022,Math.sin(STEER_KNOB.at)*STEER_KNOB.out);ball.rotation.y=-STEER_KNOB.at;groups.wheel.add(ball);
+ const black=new T.MeshStandardMaterial({color:0x17191c,roughness:.36}),steel=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.34,metalness:.75});
+ const piece=(g:T.BufferGeometry,m:T.Material,x:number,y:number)=>{const o=new T.Mesh(g,m);o.position.set(x,y,0);o.castShadow=true;ball.add(o);};
+ const b=STEER_KNOB.ball,side=[[.007,-.026],[.0175,-.025],[.0225,-.0215],[b,-.015],[b,.008],[.0232,.0145],[.0195,.0195],[.0125,.0228],[0,.024]].map(([x,y])=>new T.Vector2(x,y));
+ piece(new T.LatheGeometry(side,22),black,0,STEER_KNOB.high);piece(new T.CylinderGeometry(.0065,.0075,STEER_KNOB.high,10),steel,0,STEER_KNOB.high/2);
+ piece(new T.CylinderGeometry(.0125,.014,.006,14),steel,0,.0175);piece(new T.BoxGeometry(.040,.034,.030),black,.0085,0);
  return new F25CabControls(groups,moved);
 }
 
@@ -72,12 +86,15 @@ export function visualLever(input:ForkInput):GameLever|null{
 }
 export class F25CabControls{
  active:GameLever|null=null;
+ /** The player, or the crew driving for them, is asking for reverse. */back=false;
  readonly wheel:T.Group;
  constructor(readonly joints:Record<Part,T.Group>,readonly movedTriangles:number){this.wheel=joints.wheel;}
  sync(p:Pick<ForkPose,'steer'>,input:ForkInput,dt:number){
-  this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
+  this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);this.back=input.throttle<-.05;const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
   for(const k of order){const value=k===this.active?(input[k]??0):0,target=T.MathUtils.clamp(value,-1,1)*.20,j=this.joints[k];j.rotation.x=T.MathUtils.lerp(j.rotation.x,target,a);if(Math.abs(j.rotation.x-target)<.0005)j.rotation.x=target;}
  }
+ /** The middle of the steering knob and up out of the top of it. */
+ wheelKnob(){return {at:new T.Vector3(0,STEER_KNOB.high,0).add(this.wheel.getObjectByName('F25_steering_knob')!.position).applyQuaternion(this.wheel.quaternion).add(this.wheel.position),up:new T.Vector3(0,1,0)};}
  wheelGrip(side:-1|1){const p=handOnWheel(side,this.wheel.rotation.y,RIM).at;p.y=.022;return p.add(this.wheel.position);}
  rimAlong(side:-1|1){return handOnWheel(side,this.wheel.rotation.y,RIM).along;}
  wheelUp(){return new T.Vector3(0,1,0);}

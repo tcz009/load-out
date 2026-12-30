@@ -1,5 +1,5 @@
 /** Developer page, never shipped: the driver's hands on the wheel and every lever. cab-view.mjs works it.
- * `show` is what is seen: seat (the player's own view on a phone), close (the hands from above), front, right or left (from outside), truck (the lorry's own forklift: cab on top, outside below; straight and both locks), move (the right hand leaving the wheel for the lift lever). `night` puts the sun out, `noshadow` tells a shadow on the skin from a fault in it. */
+ * `show` is what is seen: seat (the player's own view on a phone), close (the hands from above), front, right or left (from outside), truck (the lorry's own forklift: cab on top, outside below; straight and both locks), move (the right hand going from one lever to another), back (looking over the shoulder to reverse, from outside). `night` puts the sun out, `noshadow` tells a shadow on the skin from a fault in it. */
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -26,11 +26,17 @@ async function truck() {
   t.dispose(); body.visible = true;
 }
 function move() {
-  driver.setFirstPerson(true); const run = (n: number, lift: number) => { for (let k = 0; k < n; k++) { controls.sync({ steer: 0 }, { ...none, lift }, 1 / 60); driver.sync({ steer: 0, speed: 0 }, 1 / 60); } }; run(200, 0);
-  for (let i = 0; i < 6; i++) { info.push(`move ${i}: reach ${driver.snapshot().reach.toFixed(2)}`); cell(i, eye([-0.18, 1.95, -0.1], [-0.2, 1.3, 0.3], 60)); run(5, 1); }
+  driver.setFirstPerson(true); const run = (n: number, lift: number) => { for (let k = 0; k < n; k++) { controls.sync({ steer: 0 }, { ...none, shift: lift }, 1 / 60); driver.sync({ steer: 0, speed: 0 }, 1 / 60); } }; run(200, 0);
+  for (let i = 0; i < 6; i++) { info.push(`move ${i}: right hand off its lever by ${(driver.snapshot().rightGripError * 1000).toFixed(0)} mm`); cell(i, eye([-0.18, 1.95, -0.1], [-0.2, 1.3, 0.3], 60)); run(5, 1); }
+}
+/** Reversing seen from outside: facing front, turning, looking back (both sides, behind) and coming round again. */
+function back() {
+  driver.setFirstPerson(false); const run = (n: number, throttle: number, speed: number, steer = 0) => { for (let k = 0; k < n; k++) { controls.sync({ steer }, { ...none, throttle }, 1 / 60); driver.sync({ steer, speed }, 1 / 60); } };
+  const left = eye([2.1, 2.1, 1.5], [0, 1.45, 0], 34), right = eye([-2.1, 2.1, 1.5], [0, 1.45, 0], 34), rear = eye([-1.2, 2.2, -2.3], [0, 1.5, 0], 34), side = eye([-2.6, 1.8, 0.1], [0, 1.45, 0], 34);
+  run(200, 0, 0); cell(0, right); run(18, -1, 0); cell(1, right); run(120, -1, -1); cell(2, right); cell(3, left); cell(4, rear); cell(5, side); info.push(JSON.stringify(driver.snapshot()));
 }
 async function draw(show: string) {
-  info.length = 0; if (show === 'truck' || show === 'move') { await (show === 'truck' ? truck() : move()); return info.join('\n'); }
+  info.length = 0; if (show === 'truck' || show === 'move' || show === 'back') { await (show === 'truck' ? truck() : show === 'back' ? back() : move()); return info.join('\n'); }
   const [eye, at, fov] = views[show], seat = show === 'seat' || show === 'close';
   sets.forEach(([name, steer, input], i) => {
     driver.setFirstPerson(seat); for (let k = 0; k < 200; k++) { controls.sync({ steer }, { ...none, ...input }, 1 / 60); driver.sync({ steer, speed: 0 }, 1 / 60); }

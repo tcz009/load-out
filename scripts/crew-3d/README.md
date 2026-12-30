@@ -102,3 +102,5 @@ The driver has a model of their own, made from sums and not from a crew model: `
 2. `npx vitest run tests/f25-operator-controls.test.ts` checks that no finger is in the rim or a knob, the wrists, the reach and the size. `HANDS=FILE` in front writes every number down.
 3. `node cab-view.mjs OUTDIR [night] [noshadow] [seat close front right left truck move]` draws straight, both locks and each lever.
 4. `node cab-game.mjs OUTDIR upright|sideways [night] [before=COMMIT]` does the same in the real Pit Team job on a phone, and prints the frame rate.
+
+In the F25 both hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is for the forklift on the back of the lorry. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.

@@ -95,7 +95,7 @@ def shade(p,n,B,own):
     fn=lambda x:H.fields(x,B).min(1);o=np.ones(len(p))
     for s,w in ((.0025,.34),(.006,.42),(.012,.40),(.022,.26)):o-=np.clip(s-fn(p+n*s),0,s)/s*w
     return np.clip(o,.25,1)
-col=colour(P);sh=.5*shade(*out['wheel'],wheel,own)+.5*shade(*out['lever'],lever,own);col=255*(col/255)**(1+(1-sh)[:,None]*V(.75,1.55,1.95))*(1-.30*(1-sh))[:,None]
+col=colour(P);sh=.5*shade(*out['wheel'],wheel,own)+.5*shade(*out['lever'],lever,own);sh=1-(1-sh)*(.5+.5*step(P[:,1],-.12,-.03));col=255*(col/255)**(1+(1-sh)[:,None]*V(.75,1.55,1.95))*(1-.30*(1-sh))[:,None]
 hem=(P-H.ELBOW)@H.UP/H.UPPER;col*=(1-.45*step(hem,HEM-.05,HEM+.03)*(P[:,1]<-.2))[:,None]
 # ---- how each point follows the arm: upper arm, forearm, its turning half, hand
 def follow(p):
