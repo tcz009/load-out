@@ -17434,6 +17434,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/colin-87b1de39.glb"
     },
     {
+      "id": "model.crew.sound",
+      "displayName": "The sound man",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "Festival sound engineer with a black beard, moustache and top bun, headphones with one cup off the ear, faded black T-shirt, dark shorts, and a torch and two rolls of tape on the belt, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Sculpted by scripts/crew-3d after the sound man's approved drawing, with no new outside work. Only the skeleton, forearms and hands come from a copy of Colin's raw model.",
+      "tags": [
+        "crew",
+        "sound",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.81 m tall with the bun, 1.72 m without.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the shoes.",
+        "origin": "Ground, between the shoes.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (belt, buckle, torch, tape, laces).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24742 triangles, 3 draw calls, 1185796 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/sound-adae4c92.glb"
+    },
+    {
       "id": "model.crew.medic",
       "displayName": "The medic",
       "category": "equipment",
