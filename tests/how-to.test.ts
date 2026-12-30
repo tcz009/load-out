@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {BARRIER_MISSIONS} from '../src/barrier/barrier-career';
 import {PED_ENTRY_ID} from '../src/barrier/ped-entry-plan';
 import {JOBS_INDEX} from '../src/ops-index/jobs-index';
-import {EVERY_HOW_TO,HOW_TOS,HOW_TO_BANNED,HOW_TO_MAX_WORDS,HOW_TO_TEXTS,barrierHowTo,howToCardHtml,howToWords} from '../src/ui/how-to';
+import {EVERY_HOW_TO,HOW_TOS,HOW_TO_BANNED,HOW_TO_MAX_WORDS,HOW_TO_TEXTS,barrierHowTo,howToText,howToWords} from '../src/ui/how-to';
 import {HELP_VIDEOS} from '../src/ui/help-videos';
 import {LED_JOBS,WORKSHOP_GROUPS} from '../src/ui/workshop-menu';
 
@@ -28,7 +28,7 @@ describe('a How to card for every job',()=>{
   expect(words).not.toMatch(HOW_TO_BANNED);
   for(const line of [h.why,h.from,...h.steps,h.controls,h.good]){expect(line.trim(),line).toMatch(/[.!?]$/);expect(line).not.toMatch(/guess/i);}
   // What the owner has not confirmed stays out of sight.
-  const card=howToCardHtml(h);for(const g of h.guesses??[])expect(card).not.toContain(g);
+  const card=JSON.stringify(howToText(h));for(const g of h.guesses??[])expect(card).not.toContain(g);
  });
  it('names only buttons and signs the job really has',()=>{
   // A label is checked against the source of the folder that owns the words.

@@ -37,7 +37,7 @@ import {HOW_TO_STATION} from '../stadium-exterior/how-to';
 import {HOW_TO_VENUE,HOW_TO_EXPO,HOW_TO_OWN} from '../venues/how-to';
 import {HOW_TO_LIVING} from '../living-festival/how-to';
 
-/** One job on one small card. The words live in `how-to.ts` beside each job and nowhere else.
+/** The words for one job, shown by the How to button (src/ui/job-guide.ts). The words live in `how-to.ts` beside each job and nowhere else.
  * Plain short words, as the job plays today. A label in [square brackets] is a real button or sign. */
 export type HowTo={/** What it is and why it matters. */why:string;/** Where the kit comes from. */from:string;/** Four or five, in the order you do them. */steps:readonly string[];
  /** One line. */controls:string;/** What a good job looks like. One line. */good:string;/** Not confirmed by the owner. Never shown to a player: questions to ask. */guesses?:readonly string[]};
@@ -128,12 +128,10 @@ export const howToLine=(s:string):string=>esc(s).replace(/\[([^\]]+)\]/g,'<b cla
 export const howToWords=(h:HowTo):string=>[h.why,h.from,...h.steps,h.controls,h.good].join(' ');
 /** The steps on their own, for a job's own start card, so it never tells a different story from the How to. */
 export const howToStepsHtml=(h:HowTo):string=>'<ol class="ht-steps">'+h.steps.map(s=>'<li>'+howToLine(s)+'</li>').join('')+'</ol>';
-export const howToCardHtml=(h:HowTo):string=>'<div class="ht-card"><p class="ht-why">'+howToLine(h.why)+'</p><p>'+howToLine(h.from)+'</p>'+howToStepsHtml(h)
- +'<p><b>Controls</b> '+howToLine(h.controls)+'</p><p class="ht-good"><b>Good job</b> '+howToLine(h.good)+'</p></div>';
 
 /** The same words in the shape the How to button reads (src/ui/job-guide.ts, JOB_TEXTS). */
 export type HowToText={title?:string;why:string;from:string;steps:readonly string[];controls:readonly string[];good:string};
-const text=(h:HowTo):HowToText=>({why:howToLine(h.why),from:howToLine(h.from),steps:h.steps.map(howToLine),controls:[howToLine(h.controls)],good:howToLine(h.good)});
-export const HOW_TO_TEXTS:Readonly<Record<string,HowToText>>={...Object.fromEntries(Object.entries(HOW_TOS).map(([id,h])=>[id,text(h)])),
+export const howToText=(h:HowTo):HowToText=>({why:howToLine(h.why),from:howToLine(h.from),steps:h.steps.map(howToLine),controls:[howToLine(h.controls)],good:howToLine(h.good)});
+export const HOW_TO_TEXTS:Readonly<Record<string,HowToText>>={...Object.fromEntries(Object.entries(HOW_TOS).filter(([id])=>id.startsWith('open-')/* a play mode has no card of its own on the menus */).map(([id,h])=>[id,howToText(h)])),
  /** Barrier Crew is many jobs behind one button: show the card of the shift that is open. */
- get 'open-barrier-shift'(){const open=typeof document==='undefined'?undefined:document.querySelector<HTMLElement>('.bc-hub[data-how-to]')?.dataset.howTo;return text(open?barrierHowTo(open):HOW_TO_BARRIERS);}};
+ get 'open-barrier-shift'(){const open=typeof document==='undefined'?undefined:document.querySelector<HTMLElement>('.bc-hub[data-how-to]')?.dataset.howTo;return howToText(open?barrierHowTo(open):HOW_TO_BARRIERS);}};

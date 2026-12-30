@@ -5,8 +5,8 @@ export const HOW_TO_LIVING:HowTo={
  why:'Look after a festival while it is running.',
  from:'It is your own site. Add food, seats, toilets and bins before the show.',
  steps:[
-  'Build a stage in the park and start the show.',
-  'Press [Start manager shift].',
+  'First build an event in Own Your Event, then open the gates with GO · SHOWTIME.',
+  'Now press [Start manager shift].',
   'Watch for a radio call.',
   'Choose the right person and press [Dispatch crew].',
   'Keep it going for five minutes.',
