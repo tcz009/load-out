@@ -4,7 +4,7 @@ import {addBox} from '../forklift/forklift-rigs';
 import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {ManualForklift} from '../plant/manual-forklift';
 import {F25,type Solid} from '../plant/forklift-motion';
-import {PedestrianActors} from '../render/pedestrian-actors';
+import {PedestrianActors,SITE_WALK} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {CrewWalk,tween,wrists,type CrewActor,type Script} from './section-carry';
@@ -14,7 +14,7 @@ import {FOLDED,STACKS,TIN,crewBeats,stowY,stowYaw,stowZ,type CrewBeat,type Panel
 import {SteelDrive} from './steelshield-drive';
 import {SteelshieldWheel} from './steelshield-wheel';
 import {TruckForklift} from './truck-forklift';
-type Deps={scene:T.Scene;root:HTMLElement;audio:AudioEngine;job:LogisticsJob;pieces:ReadonlyMap<string,T.Group>;kit:(id:string)=>T.Group;people:PedestrianActors;view:HTMLElement;canvas:HTMLElement;exit:()=>void;stage:(text:string)=>void};
+type Deps={scene:T.Scene;root:HTMLElement;audio:AudioEngine;job:LogisticsJob;pieces:ReadonlyMap<string,T.Group>;kit:(id:string)=>T.Group;people:PedestrianActors;view:HTMLElement;canvas:HTMLElement;exit:()=>void;stage:(text:string)=>void;crew:(k:string)=>void};
 /** Who works the truck forklift. Only a preference: it is not part of the saved job. */
 export type Hands='drive'|'watch';const HANDS_KEY='loadout.steelshield.hands.v1';
 /** Where one of the pair stands to see the driver in, clear of both rows. */
@@ -24,6 +24,8 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),Q=Math.PI/2;
 const RATE=1.4,ON_FOOT=1.25,CREW_PACE=1.75;
 /** Clear of both machines while they work, by the front of the lorry. */
 const WAIT=[V(-5.1,0,-5.5),V(-4.1,0,-5.3)],REST=[V(-4.35,0,-.2),V(-4.35,0,1.35)],DOOR=V(-9.35,0,LORRY.z-1.15);
+/** Half the room a standing mate takes up. */
+const MATE=.2;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Clock={kind:'unload'|'load';t:number;full:boolean;/** the player has given the word */go:boolean;/** the site forklift is already back in its place */parked?:boolean};
 /** The SteelShield job as it really turns up: a lorry with its own crew, its own
@@ -44,7 +46,7 @@ export class SteelshieldScene{
   this.road.push(addBox(d.scene,[4.4,.02,60],[LORRY.x,-.012,0],'#8d918c'));for(const x of [-2.12,2.12])this.road.push(addBox(d.scene,[.08,.012,60],[LORRY.x+x,.004,0],'#e9e4ce'));
   for(const a of [...this.crew.actors,...this.driver.actors]){a.root.visible=false;d.scene.add(a.root);}
   try{if(localStorage.getItem(HANDS_KEY)==='watch')this.hands='watch';}catch{/* private mode */}
-  this.wheel=new SteelshieldWheel(d.root,d.view,d.canvas,d.scene,{horn:()=>this.site?.horn(),site:()=>{if(this.drive?.callSite())this.wheel.say('Site forks are coming for the front one. Give them room.');},assist:()=>this.drive?.toggleAssist(),exit:d.exit,leaving:()=>{}});
+  this.wheel=new SteelshieldWheel(d.root,d.view,d.canvas,d.scene,{horn:()=>this.site?.horn(),site:()=>{if(this.drive?.callSite())this.wheel.say('Site forks are coming for the front one. Give them room.');},assist:()=>d.crew('assist'),manual:()=>{this.crewDrive(false);d.crew('manual');},exit:d.exit,leaving:()=>{}});
  }
  async load(){
   const [glb,tmf,site]=await Promise.all([loadFleetGlb('FB26'),TruckForklift.create(),ManualForklift.create(this.d.audio,STILLAGE.pocket,SITE.forkTip)]);
@@ -64,6 +66,11 @@ export class SteelshieldScene{
  /** The driving camera, while somebody is driving. */
  get camera():T.PerspectiveCamera|null{return this.drive&&this.wheel.active?this.wheel.camera:null;}
  get driving(){return !!this.drive;}
+ /** The crew have the wheel. */
+ get crewDriving(){return !!this.drive?.assistOn;}
+ crewDrive(on:boolean){if(this.drive&&this.drive.assistOn!==on)this.drive.toggleAssist();}
+ /** What the forklift is on, for counting one move at a time. */
+ get driveMove(){const d=this.drive;return d?[d.stage,d.target,d.carrying].join():'';}
  choose(h:Hands){this.hands=h;try{localStorage.setItem(HANDS_KEY,h);}catch{/* private mode */}}
  resize(){this.wheel.resize();}
  private get freed(){const c=this.clock;if(!c)return true;return c.kind==='unload'?c.t>=LANDED:!c.full&&c.t>=WORKED-CHAINED;}
@@ -123,22 +130,27 @@ export class SteelshieldScene{
  strike(id:string){this.take(id,true);}
  /** From here the panel belongs to the pair, even before they reach it. */
  private take(id:string,back:boolean){
-  const slot=this.d.job.slots.find(q=>q.id===id)!,bay=slot.id.startsWith('A')?0:1,layer=back?this.stacks[bay].length:Math.max(0,this.stacks[bay].indexOf(id)),beats=crewBeats(slot,layer),list=back?[...beats].reverse():beats;
+  const slot=this.d.job.slots.find(q=>q.id===id)!,bay=slot.id.startsWith('A')?0:1,layer=back?this.stacks[bay].length:Math.max(0,this.stacks[bay].indexOf(id)),beats=crewBeats(slot,layer,CREW_PACE),list=back?[...beats].reverse():beats;
   if(!back)this.stacks[bay]=this.stacks[bay].filter(x=>x!==id);this.carried=id;this.panel(id,list[0].at(back?1:0).panel);this.script=this.carry(id,back,bay,layer,list);
  }
  private *carry(id:string,back:boolean,bay:0|1,layer:number,list:CrewBeat[]):Script{
   // Nobody walks in among the machines: wait until both have parked.
   while(this.clock||this.drive)yield;
   const first=list[0].at(back?1:0);this.say(back?'Back to the panel':'Over to the stillage');yield* this.walkTo(first.people,back?id:undefined);
-  this.sound('kit.barrier_1',.6);yield* tween(.35,u=>this.place(first.people.map(p=>({...p,reach:p.reach*u,crouch:p.crouch*u}))));
-  for(const b of list){this.say(b.name);yield* tween(b.t,u=>{const f=b.at(back?1-u:u);this.panel(id,f.panel);this.place(f.people);});if(b.name==='Walk it up'||b.name==='Down on the line')this.sound(back?'kit.barrier_2':'kit.steeldeck_2',.55);}
+  this.sound('kit.barrier_1',.6);const from=this.crew.actors.map(q=>q.root.position.clone());yield* tween(.35,u=>this.place(first.people.map((p,i)=>({...p,x:T.MathUtils.lerp(from[i].x,p.x,u),z:T.MathUtils.lerp(from[i].z,p.z,u),reach:p.reach*u,crouch:p.crouch*u}))));
+  for(const b of list){this.say(b.name);yield* tween(b.t,u=>{const f=b.at(back?1-u:u);this.panel(id,f.panel);this.place(f.people);},false);if(b.name==='Walk it up'||b.name==='Down on the line')this.sound(back?'kit.barrier_2':'kit.steeldeck_2',.55);}
   const end=list[list.length-1].at(back?0:1);this.sound('kit.barrier_2',.8);yield* tween(.3,u=>this.place(end.people.map(p=>({...p,reach:p.reach*(1-u),crouch:p.crouch*(1-u)}))));
   if(back){this.stacks[bay].push(id);this.shownY.set(id,stowY(layer));}this.carried=null;
  }
  private *walkTo(goals:readonly PersonPose[],skip?:string):Script{
-  let waited=0;while(true){const dt=yield;waited+=dt;let done=true;const solids=this.solids(undefined,skip);
-   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.d.people.move(a.root,V(g.x,0,g.z),solids,dt*1.7);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
-   if(done)return;if(waited>14){goals.forEach((g,i)=>this.crew.actors[i].root.position.set(g.x,0,g.z));return;}}
+  let stuck=0;while(true){const dt=yield,from=this.crew.actors.map(a=>a.root.position.clone());let done=true;const solids=this.solids(undefined,skip);
+   this.crew.actors.forEach((a,i)=>{const g=goals[i],there=this.go(a,V(g.x,0,g.z),solids,dt/CREW_PACE*SITE_WALK);this.face(a,there?g.yaw:null,dt);if(!there||Math.abs(Math.sin((g.yaw-a.root.rotation.y)/2))>.04)done=false;this.gait.pose(a);});
+   if(done)return;stuck=this.crew.actors.some((a,i)=>a.root.position.distanceTo(from[i])>.004)?0:stuck+dt;if(stuck>6){goals.forEach((g,i)=>this.crew.actors[i].root.position.set(g.x,0,g.z));return;}}
+ }
+ /** Everybody else on foot is as solid as the kit: nobody walks through a mate. */
+ private go(a:CrewActor,goal:T.Vector3,solids:readonly PedestrianSolid[],budget:number){
+  const mates=[...this.crew.actors,...this.driver.actors].flatMap((o,k)=>o===a||!o.root.visible?[]:[{id:'mate-'+k,x:o.root.position.x,z:o.root.position.z,halfX:MATE,halfZ:MATE}]);
+  return this.d.people.move(a.root,goal,[...solids,...mates],budget);
  }
  private before=new WeakMap<T.Object3D,T.Vector3>();
  /** Look where you are going, or, once there, at the work. */
@@ -182,16 +194,16 @@ export class SteelshieldScene{
   if(c?.kind==='unload'&&this.aboard&&c.t>ARRIVE+.6){this.aboard=false;this.crew.actors.forEach((a,i)=>{a.root.visible=true;a.root.position.set(DOOR.x,0,DOOR.z);this.d.people.move(a.root,DOOR.clone().add(V(0,0,i*.6)),[],0,true);a.root.rotation.y=Q;});}
   const solids=this.solids(),machines=!!c&&(c.kind==='load'||c.t<WORKED-.1);
   this.crew.actors.forEach((a,i)=>{
-   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.d.people.move(a.root,goal,solids,dt*(boarding||machines?2:1.6));this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
+   if(!a.root.visible)return;const goal=boarding?DOOR:machines?WAIT[i]:REST[i],there=this.go(a,goal,solids,dt*SITE_WALK);this.face(a,there?Q*.6:null,dt);this.gait.pose(a);
    if(boarding&&Math.hypot(a.root.position.x-DOOR.x,a.root.position.z-DOOR.z)<.35){a.root.visible=false;this.aboard=this.crew.actors.every(b=>!b.root.visible);}
   });
  }
  /** While the player drives: one sees them in, the other walks the line and looks over every bay. */
  private alongside(dt:number){
   const [a,b]=this.crew.actors,p=this.pose.tmf,solids=this.solids();this.gait.dt=dt;
-  if(a.root.visible){const there=this.d.people.move(a.root,SIGNAL,solids,dt*1.7),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
+  if(a.root.visible){const there=this.go(a,SIGNAL,solids,dt*SITE_WALK),far=Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z);this.face(a,there?Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z):null,dt);
    if(there&&far<11&&this.drive!.stage==='work'&&Math.abs(this.drive!.motion.pose.speed)>.08)a.pose(0,false,0,.85,1.3+.22*Math.sin(this.roll*4.2));else this.gait.pose(a);}
-  if(b.root.visible){const slot=this.d.job.slots[this.round%this.d.job.slots.length],n=slotYaw(slot),goal=V(slot.x+Math.sin(n)*1.05,0,slot.z+Math.cos(n)*1.05),there=this.d.people.move(b.root,goal,solids,dt*1.5);this.face(b,there?n+Math.PI:null,dt);
+  if(b.root.visible){const slot=this.d.job.slots[this.round%this.d.job.slots.length],n=slotYaw(slot),goal=V(slot.x+Math.sin(n)*1.05,0,slot.z+Math.cos(n)*1.05),there=this.go(b,goal,solids,dt*1.5);this.face(b,there?n+Math.PI:null,dt);
    if(!there){this.look=0;this.gait.pose(b);}else{this.look+=dt;const u=Math.sin(Math.PI*Math.min(1,this.look/2.2));this.gait.pose(b,u*.8,u*.5);if(this.look>2.4){this.look=0;this.round++;}}}
  }
  solids(s?:LogisticsState,skip?:string):PedestrianSolid[]{

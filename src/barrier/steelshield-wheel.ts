@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {DRIVE_PAD,DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
+import {DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
+import {CREW_ROW,crewPad} from '../plant/crew-turn';
 import type {ForkInput} from '../plant/forklift-motion';
 import type {ForkView} from '../plant/manual-forklift';
 import {addBox} from '../forklift/forklift-rigs';
@@ -9,7 +10,7 @@ import type {TruckForklift} from './truck-forklift';
 import './pit-team-shift.css';
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const VIEWS:ForkView[]=['chase','cab','forks','top'],NAMES={chase:'CHASE',cab:'CAB',forks:'FORKS',top:'TOP'} as const;
-type Host={horn():void;site():void;assist():void;exit():void;leaving():void};
+type Host={horn():void;site():void;assist():void;/** the player has touched a control while the crew had it */manual():void;exit():void;leaving():void};
 /** What the player sees and holds while driving: the shared pad, the four shared
  * views, one line of guidance and the painted marks. Knows nothing of the rules. */
 export class SteelshieldWheel{
@@ -20,9 +21,9 @@ export class SteelshieldWheel{
  private marks=new Map<string,T.Group>();private marker:T.Mesh;private floor:T.Mesh;private fog:T.Fog;
  constructor(private root:HTMLElement,private view:HTMLElement,canvas:HTMLElement,private scene:T.Scene,host:Host){
   this.pad.className='pit-team bl-wheel';this.pad.dataset.driving='true';this.pad.hidden=true;
-  this.pad.innerHTML='<header class="pt-head"><button type="button" data-pt="site">Site forks</button><button type="button" data-pt="view" aria-label="Change view">VIEW</button></header><div class="pt-top"><p class="pt-step" aria-live="polite"></p></div>'+DRIVE_PAD;
+  this.pad.innerHTML='<header class="pt-head"><button type="button" data-pt="site">Site forks</button><button type="button" data-pt="view" aria-label="Change view">VIEW</button></header><div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'</div>'+crewPad();
   view.append(this.pad);
-  this.controls=new DriveControls(view,view,canvas,this.abort.signal,{driving:()=>this.on,manual:()=>{if(this.on&&this.driving?.assistOn){host.assist();this.say('You have the forklift.');}},
+  this.controls=new DriveControls(view,view,canvas,this.abort.signal,{driving:()=>this.on,manual:()=>{if(this.on&&this.driving?.assistOn){host.manual();this.say('You have the forklift.');}},
    press:act=>{if(!this.on)return;
     if(act==='view'){this.mode=VIEWS[(VIEWS.indexOf(this.mode)+1)%4];this.cut=true;this.controls.resetLook();}
     else if(act==='creep')this.controls.creep=!this.controls.creep;else if(act==='horn')host.horn();else if(act==='assist')host.assist();else if(act==='site')host.site();},
@@ -58,7 +59,7 @@ export class SteelshieldWheel{
   this.marker.visible=!!f&&this.mode!=='cab'&&f.kind!=='drop'&&!(f.kind==='pick'&&this.near(d));if(f)this.marker.position.set(f.x,f.y+.55+.09*Math.sin(this.time*3.4),f.z+(f.kind==='mount'?.35:0));this.marker.rotation.y=this.time*1.4;
   this.noteTime-=dt;const words=this.noteTime>0&&this.note?this.note:d.guide();if(words!==this.words){this.words=words;this.pad.querySelector('.pt-step')!.textContent=words;}
   const html=driveGauge({...d.motion.pose,fork:p.fork},d.motion.trimmed,d.assistOn,this.controls.creep);if(html!==this.gauge){this.gauge=html;this.pad.querySelector('.pt-gauge')!.innerHTML=html;}
-  const q=(s:string)=>this.pad.querySelector<HTMLButtonElement>('[data-pt='+s+']')!;q('creep').setAttribute('aria-pressed',String(this.controls.creep));q('assist').setAttribute('aria-pressed',String(d.assistOn));
+  const q=(s:string)=>this.pad.querySelector<HTMLButtonElement>('[data-pt='+s+']')!;q('creep').setAttribute('aria-pressed',String(this.controls.creep));
   const label='VIEW · '+NAMES[this.mode];if(q('view').textContent!==label)q('view').textContent=label;q('site').hidden=!d.canCallSite;
  }
  private near(d:SteelDrive){const t=d.target;if(t===null)return true;const e=d.motion.entry(d.boxes[t].at);return e.inserted>-.8&&Math.abs(e.across)<1;}

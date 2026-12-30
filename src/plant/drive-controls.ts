@@ -108,7 +108,9 @@ export class DriveControls{
 /** The open sound panel sits under the prompt and captions, however tall they are. */
 export function placeSoundPanel(root:HTMLElement){
  const el=root.querySelector<HTMLElement>('.pt-sound');if(!el||el.hidden)return;const top=root.querySelector('.pt-top')!.getBoundingClientRect();
- el.style.top='';const b=el.getBoundingClientRect();if(b.left<top.right&&b.right>top.left&&b.top<top.bottom+6)el.style.top=top.bottom+6-root.getBoundingClientRect().top+'px';
+ // The stylesheet keeps it below this line. Written only when it moves: clearing and
+ // resetting it every picture left the panel on top of the strip in WebKit.
+ const b=el.getBoundingClientRect(),under=b.left<top.right&&b.right>top.left?Math.ceil(top.bottom+6-root.getBoundingClientRect().top)+'px':'0px';if(el.style.getPropertyValue('--under')!==under)el.style.setProperty('--under',under);
 }
 /** Metres the wanted view may move in one frame and still be the same shot. */
 export const NEW_SHOT=2.5;
