@@ -26,12 +26,12 @@ export const WAVE_GLSL=`uniform vec3 waveTurn[${TURN.length}];uniform float wave
 export type WaveSpan={foot:number;top:number;left:number;right:number;gain?:number};
 export class ColourWave{
  readonly uniforms={waveTurn:{value:TURN.map(c=>new T.Vector3(...c))},waveAt:{value:0},waveK:{value:0}};
- private turns=0;private k=0;private readonly rate:number;private readonly tmp=new T.Color();
- constructor({speed=1,calm=wantsCalm()}:{speed?:number;calm?:boolean}={}){this.rate=Math.max(0,Math.min(WAVE.speed,speed))/WAVE.turn/(calm?WAVE.calm:1);}
+ private turns=0;private k=0;private readonly rate:number;private readonly tmp=new T.Color();/** Off, it never takes hold of anything, for laying a picture beside one from before. */readonly on:boolean;
+ constructor({speed=1,calm=wantsCalm(),on=true}:{speed?:number;calm?:boolean;on?:boolean}={}){this.on=on;this.rate=Math.max(0,Math.min(WAVE.speed,speed))/WAVE.turn/(calm?WAVE.calm:1);}
  /** How strong it is now, 0 to 1. */
  get strength(){return this.k;}
  /** `strength` is where it should get to. It goes there steadily, however suddenly it is asked. */
- step(dt:number,strength:number){this.turns=(this.turns+dt*this.rate)%1;const by=clamp(strength)-this.k;this.k+=Math.max(-WAVE.down*dt,Math.min(WAVE.up*dt,by));this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
+ step(dt:number,strength:number){this.turns=(this.turns+dt*this.rate)%1;const by=(this.on?clamp(strength):0)-this.k;this.k+=Math.max(-WAVE.down*dt,Math.min(WAVE.up*dt,by));this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
  colour(height:number,side:number,out:T.Color){return waveColour(this.turns,height,side,out);}
  /** Its own colour, taken over by the wave as far as the wave is strong. */
  mix(own:T.Color,height:number,side:number,out:T.Color){this.colour(height,side,this.tmp);return out.copy(own).lerp(this.tmp,this.k);}
