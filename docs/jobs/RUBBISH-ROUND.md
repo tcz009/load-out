@@ -25,6 +25,24 @@ Nothing in the game tells the player that a guess is how it is really done.
 
 Walks and carries bags through the crowd, holds the button to tie, line and drop, backs the lorry in with the banksman, steers a loaded big bin on its swivel wheels up to the hooks, works the lift lever (raise, tip, shake, lower) and drives the lorry out. The crew can take the next move or the whole job at any time.
 
+## People, pace and the ending
+
+- Everybody walks at 1.55 m/s, the player included; 1.35 with a full bag, 1.3 behind a big bin (`PACE` in `refuse-sim.ts`).
+- Finished people: Jake is the player, Terry the cleaner beside them, Colin and the rigger come with the lorry, Rosa has the bar. The other cleaners and the public stay plain and are never the close shot.
+- The lorry crew open the near side door, climb up and pull it to (`cab-door.ts` cuts the door out of the model's cab).
+- When the crew are given a lorry that is off its line they pull forward on to it and come back again. Nothing is put back by hand.
+- At the end Rosa walks over from the bar with the last cup, drops it in the clean bin and calls last orders.
+
+## Questions for Tommy
+
+Not answered yet; the game's guess is in brackets.
+
+1. Do the big bins stand behind the stalls during the show? (Yes.)
+2. Does the lorry wait until the public have gone and the roads are open? (Yes.)
+3. Who hooks the bins on and works the lever, the lorry's own crew or the cleaners? (The lorry's crew.)
+4. Does a banksman see the lorry back, and are they off the lorry? (Yes, the second of its two crew.)
+5. Do the empty big bins go back where they stood, or leave with the lorry? (Back where they stood.)
+
 ## How it is put together
 
 - `refuse-plan.ts`: every place, count, setting and step.

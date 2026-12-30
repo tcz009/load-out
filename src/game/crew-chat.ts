@@ -29,6 +29,7 @@ export const CREW_PLACES = {
   'stadium-end': { title: 'Stadium changeover, the no-crane end', lines: { 'end-clear': 'jake-finish' } },
   'cable-crew': { title: 'Cable Crew', lines: { 'gate-open': 'lee-start' } },
   'band-changeover': { title: 'Band Changeover', lines: { 'the-go': 'maya-start', 'act-on': 'dj-start' } },
+  'rubbish-round': { title: 'Rubbish Round', lines: { 'last-orders': 'rosa-finish' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
   festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', 'first-aid': 'medic-start', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;

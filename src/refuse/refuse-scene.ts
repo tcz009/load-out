@@ -10,6 +10,15 @@ import {JobQuality} from '../render/job-quality';
 import {V,clamp,lerp,type Actor} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
 import {dress} from '../toilets/toilet-art';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
+import {CrewTurnsUp} from '../render/arrivals/crew-turns-up';
+import type {Floor} from '../render/arrivals/beats';
+import {pedestrianRoute} from '../render/pedestrian-nav';
+import {crewLineAt} from '../game/crew-chat';
+import type {AudioEngine} from '../game/audio';
+import {CabDoor,DOOR} from './cab-door';
+import {CupInTheBin} from './cup-in-the-bin';
 import {CASTORS,CLEANERS,LID_AT,LORRY_CREW,dressPublic,farStage,hedge,loadRefuseArt,type RefuseArt} from './refuse-art';
 import {signalHands} from './refuse-banksman';
 import {STUCK,fitOf} from './lorry-drive';
@@ -19,6 +28,12 @@ import {RefuseSim,SLUNG,shoulder,type Agent} from './refuse-sim';
 import {CHOOSE,COMPLETE,levelFor,type RefuseState} from './refuse-state';
 /** Draws the round exactly as the simulation has it, and films whatever the player is doing. */
 const PI=Math.PI,turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+/** Who is on it. Nobody twice: the player and the cleaner beside them, the two off the lorry, and Rosa from the bar at the end. The other cleaners stay plain, and the picture never goes in close on them. */
+export const WHO={me:'jake',mate:'terry',lever:'colin',banksman:'rigger',bar:'rosa'} as const satisfies Record<string,CrewSkinId>;
+/** Rosa comes round the end of the bar and over to this bin: by it, and which way they then look. */
+const BAR={x:13.1,z:-1.1},LAST_BIN={x:6.2,z:-4.1},BY_BIN={x:6.72,z:-4.78},TO_US=-2.75;
+/** Seconds the empty field is looked at before Rosa sets off, and how long the thumb is up before the score. */
+const LOOK=1.2,THUMB=1.9;
 export type LorryView='behind'|'left'|'right'|'top';
 /** Longest an arm will stretch, shoulder to wrist. */
 const ARM=.6;
@@ -30,15 +45,16 @@ export class RefuseScene{
  private readonly liners:T.Group[]=[];private readonly rubbish:T.Group[]=[];private readonly spills:T.Group[]=[];private readonly oldBags:T.Group[]=[];private readonly carried:T.Group[]=[];private readonly rolls:T.Group[]=[];private readonly falling:{root:T.Group;t:number;x:number}[]=[];
  private readonly bins:{root:T.Group;lid:T.Group;castors:T.Group[];wheels:T.Group[];fills:T.Group[];x:number;z:number;yaw:number}[]=[];
  private readonly stage=farStage();private readonly crowd:ReturnType<typeof audienceMesh>;private readonly tape=new T.Group();private readonly arrow:T.Mesh;private readonly bay:T.Group;private readonly sun:T.DirectionalLight;
- private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private readonly dipper:HTMLElement;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
+ private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;view:LorryView='behind';look={yaw:0,pitch:0,zoom:1};/** How fast the crew work while they have it. */pace=1;
  /** For anybody steering by the numbers: which way the arrow points from where they face, and how far is left. */way={turn:0,off:0};
  readout={text:'',hint:'',ok:false,hot:false};onFrame?:()=>void;
- static async create(host:HTMLElement,state:RefuseState):Promise<RefuseScene>{const sim=new RefuseSim(state);return new RefuseScene(host,sim,await loadRefuseArt(sim.plan.things));}
- private constructor(private readonly host:HTMLElement,sim:RefuseSim,private readonly art:RefuseArt){if(import.meta.env.DEV)(window as any).__rr=this;
+ private readonly people:CrewCast;private readonly finished=new Map<Agent,CrewSkinId>();private readonly door:CabDoor;private readonly rosa=makeMojoCrew('performer',1);private cup:CupInTheBin|null=null;private end:CrewTurnsUp|null=null;private waited=0;/** the ending has been seen, or there is none to see */over=true;
+ static async create(host:HTMLElement,state:RefuseState,audio:AudioEngine):Promise<RefuseScene>{const sim=new RefuseSim(state),[art,me,mate]=await Promise.all([loadRefuseArt(sim.plan.things),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]);return new RefuseScene(host,sim,art,audio,me,mate);}
+ private constructor(private readonly host:HTMLElement,sim:RefuseSim,private readonly art:RefuseArt,audio:AudioEngine,me:CrewTemplate|null,mate:CrewTemplate|null){if(import.meta.env.DEV)(window as any).__rr=this;
   this.sim=sim;const p=sim.plan,light=SKY[p.n-1];
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
-  this.renderer.domElement.setAttribute('aria-label','3D festival site with bins, cleaners and a dustbin lorry');host.prepend(this.renderer.domElement);this.dipper=document.createElement('div');this.dipper.className='tc-dip';host.append(this.dipper);
+  this.renderer.domElement.setAttribute('aria-label','3D festival site with bins, cleaners and a dustbin lorry');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(light.sky);this.world.fog=new T.Fog(light.sky,50,125);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=light.env;
   this.sun=new T.DirectionalLight(light.sun,light.power);this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,new T.HemisphereLight(0xe3efff,0x7c8460,light.fill));
   this.quality=new JobQuality('rubbish-round',this.renderer,this.world,1.5,()=>this.resize());
@@ -53,10 +69,14 @@ export class RefuseScene{
   for(const b of sim.big){const root=new T.Group(),part=(x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);root.add(g);return g;},castors=CASTORS.map(([x,z])=>part(x,0,z));this.world.add(root);
    this.bins.push({root,lid:part(0,LID_AT.y,LID_AT.z),castors,wheels:castors.map(c=>{const w=new T.Group();w.position.set(0,.1,-.04);c.add(w);return w;}),fills:[0,1,2].map(()=>part()),x:b.x,z:b.z,yaw:b.yaw});}
   this.copy(art.bin.body,this.bins.map(b=>b.root));this.copy(art.bin.lid,this.bins.map(b=>b.lid));this.copy(art.bin.castor,this.bins.flatMap(b=>b.castors));this.copy(art.bin.wheel,this.bins.flatMap(b=>b.wheels));art.bin.fills.forEach((f,i)=>this.copy(f,this.bins.map(b=>b.fills[i])));
-  this.world.add(art.lorry.root);
+  this.world.add(art.lorry.root);this.door=new CabDoor(art.lorry.root);this.people=new CrewCast(audio);
   // People.
-  const team=(list:Agent[],role:'crew'|'performer',wear:(a:Actor,i:number)=>void)=>{const made:Actor[]=[];while(made.length<list.length){const c=makeMojoCrew(role,2);this.crews.push(c);made.push(...c.actors);}list.forEach((a,i)=>{wear(made[i],i);this.actors.set(a,made[i]);this.walks.set(a,{x:a.x,z:a.z,phase:0,dx:0,dz:0,reach:0,lean:0,hands:[V(-.2,.9,.3),V(.2,.9,.3)]});});const s=new Squad(made.slice(0,list.length));this.squads.push(s);this.world.add(s.group);};
+  const team=(list:Agent[],role:'crew'|'performer',wear:(a:Actor,i:number)=>void)=>{const made:Actor[]=[];while(made.length<list.length){const c=makeMojoCrew(role,2);this.crews.push(c);made.push(...c.actors);}list.forEach((a,i)=>{if(!this.finished.has(a))wear(made[i],i);this.actors.set(a,made[i]);this.walks.set(a,{x:a.x,z:a.z,phase:0,dx:0,dz:0,reach:0,lean:0,hands:[V(-.2,.9,.3),V(.2,.9,.3)]});});const plain=list.filter(a=>!this.finished.has(a));for(const a of list)if(this.finished.has(a))this.world.add(this.actors.get(a)!.root);if(plain.length){const s=new Squad(plain.map(a=>this.actors.get(a)!));this.squads.push(s);this.world.add(s.group);}};
+  const cast:[Agent,CrewSkinId,CrewTemplate|null|undefined][]=[[sim.cleaners[0],WHO.me,me],[sim.cleaners[1],WHO.mate,mate],[sim.crew[0],WHO.lever,undefined],[sim.crew[1],WHO.banksman,undefined]];for(const [a,who,model] of cast)if(model!==null)this.finished.set(a,who);
   team([...sim.cleaners,...sim.crew],'crew',(a,i)=>dress(a,i<sim.cleaners.length?CLEANERS:LORRY_CREW));team(sim.public,'performer',(a,i)=>dressPublic(a.root,i));
+  // Without a model they are dressed like the rest of the crew.
+  cast.forEach(([a,who,model],i)=>{const put=(m:CrewTemplate|null)=>{if(this.dead)return;if(m){this.people.add(who,this.actors.get(a)!,m,13+i*16);if(i>1)void this.renderer.compileAsync(this.world,this.camera);}else{this.finished.delete(a);dress(this.actors.get(a)!,i<2?CLEANERS:LORRY_CREW);}};if(model)put(model);else if(model===undefined)void loadCrewSkin(who).then(put);});
+  const bar=this.rosa.actors[0];bar.root.visible=false;this.world.add(bar.root);void loadCrewSkin(WHO.bar).then(m=>{if(this.dead||!m)return;this.people.add(WHO.bar,bar,m,71);void this.renderer.compileAsync(this.world,this.camera);});
   this.crowd=audienceMesh(Array.from({length:90},(_,i)=>({position:V(-14+(i*7.3)%28,0,-27-(i*3.7)%7),seated:false,yaw:PI})),p.n*7);this.crowd.reveal(1);this.crowd.group.traverse(o=>{o.frustumCulled=false;});this.world.add(this.crowd.group);
   this.arrow=this.buildTape();this.bay=this.buildBay();
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
@@ -77,7 +97,7 @@ export class RefuseScene{
  // ---- people --------------------------------------------------------------------
  /** Poses somebody from how far they really moved, so the standing foot stays put. */
  private person(a:Agent,dt:number){
-  const actor=this.actors.get(a)!,w=this.walks.get(a)!,r=actor.root;r.visible=!a.gone;r.position.set(a.x,0,a.z);r.rotation.y=a.yaw;
+  const actor=this.actors.get(a)!,w=this.walks.get(a)!,r=actor.root;r.visible=!a.gone;r.position.set(a.x,a.aboard??0,a.z);r.rotation.y=a.yaw;
   let mx=a.x-w.x,mz=a.z-w.z,d=Math.hypot(mx,mz);w.x=a.x;w.z=a.z;if(d>.5)d=0;const on=d>1e-5&&dt>0;if(!on)mx=mz=0;w.phase+=walkPhase(d);if(a.gone)return;
   const c=Math.cos(a.yaw),n=Math.sin(a.yaw),k=Math.min(1,dt*9),gx=on?(mx*c-mz*n)/d*STRIDE:0,gz=on?(mx*n+mz*c)/d*STRIDE:0;w.dx+=(gx-w.dx)*k;w.dz+=(gz-w.dz)*k;
   const walking=on||Math.hypot(w.dx,w.dz)>.02,natural=[-1,1].map(s=>{const h=actorLimbPose(s as -1|1,w.phase,walking).hand;return V(h[0],h[1],h[2]);}),want=this.hands(a),ease=Math.min(1,dt*10);
@@ -89,6 +109,7 @@ export class RefuseScene{
  /** Where each wrist wants to be, in their own frame; undefined leaves that arm to swing. */
  private hands(a:Agent):{at:[T.Vector3|undefined,T.Vector3|undefined];lean?:number;crouch?:number}|null{
   const {kind,u,at,signal}=a.act,own=(x:number,y:number,z:number)=>{const dx=x-a.x,dz=z-a.z,c=Math.cos(a.yaw),s=Math.sin(a.yaw);return V(dx*c-dz*s,y,dx*s+dz*c);},pair=(p:T.Vector3,gap:number,y=0):[T.Vector3,T.Vector3]=>[p.clone().add(V(-gap,y,0)),p.clone().add(V(gap,-y,0))];
+  if(kind==='door'||kind==='climb'){const o=DOOR.wide*this.sim.door,r=kind==='door'?.47:.5,q=local(this.sim.lorry.pose,DOOR.x+r*Math.sin(o)+.03,DOOR.z1-r*Math.cos(o)),h=own(q.x,kind==='door'?1.32:1.45-(a.aboard??0),q.z);if(kind==='climb'&&u>.55)return null;return {at:h.x<0?[h,undefined]:[undefined,h],lean:.04};}
   if(kind==='bag'&&!at)return {at:[V(SLUNG.x,SLUNG.y-.02,SLUNG.z+.13),undefined]};
   if(kind==='push'&&a.with){const g=a.with,l=local(g,.3,-.66),r=local(g,-.3,-.66);return {at:[own(r.x,1.13,r.z),own(l.x,1.13,l.z)],lean:.05};}
   if(!at){if(kind==='signal'&&signal){const [r,l]=signalHands(signal,this.sim.time);return {at:[V(r[0],r[1],r[2]),V(l[0],l[1],l[2])]};}
@@ -109,7 +130,7 @@ export class RefuseScene{
    const g=this.carried[i],roll=this.rolls[i];g.visible=roll.visible=false;if(a.act.kind==='roll'){const h=this.actors.get(a)!.hands[1].getWorldPosition(V(0,0,0));roll.visible=true;roll.position.set(h.x,h.y-.07,h.z);roll.rotation.set(0,a.yaw+PI/2,-.95);}
    if(a.act.kind==='bag')this.bagAt(g,shoulder(a),a.yaw,.34,.74);else if(a.act.kind==='drop'&&a.act.at)this.bagAt(g,a.act.at,a.yaw,.34*(1-a.act.u),lerp(.74,1,a.act.u));
   });
-  rig.root.visible=sim.lorryHere;const p=sim.lorry.pose;rig.root.position.set(p.x,0,p.z);rig.root.rotation.y=p.yaw;poseWheels(rig,p.rolled,-p.steer);const lifting=sim.big.find(b=>b.where==='lift');poseLift(rig,lifting?sim.lift.u:0);rig.lever.rotation.x=lifting?-.42*clamp(sim.lift.v*4,-1,1):0;posePacker(rig,sim.packing??0);rig.load.visible=sim.load>0&&!(sim.packing!==null&&sim.packing>.6);
+  rig.root.visible=sim.lorryHere;const p=sim.lorry.pose;rig.root.position.set(p.x,0,p.z);rig.root.rotation.y=p.yaw;poseWheels(rig,p.rolled,-p.steer);this.door.open=sim.door;const lifting=sim.big.find(b=>b.where==='lift');poseLift(rig,lifting?sim.lift.u:0);rig.lever.rotation.x=lifting?-.42*clamp(sim.lift.v*4,-1,1):0;posePacker(rig,sim.packing??0);rig.load.visible=sim.load>0&&!(sim.packing!==null&&sim.packing>.6);
   const flash=sim.lorryHere&&sim.time*1.7%1<.5;for(const b of this.art.beacons){const m=b.material as T.MeshStandardMaterial;m.emissive.setHex(0xff9a1f);m.emissiveIntensity=flash?2.6:.15;}rig.root.updateMatrixWorld(true);
   sim.big.forEach((b,i)=>{
    const v=this.bins[i],q=v.root,up=b.where==='lift'&&liftAt(sim.lift.u).hooked;if(up){rig.socket.updateWorldMatrix(true,false);q.position.copy(rig.socket.localToWorld(V(0,HOOKED_Y,0)));rig.socket.getWorldQuaternion(q.quaternion);}else{q.position.set(b.x,0,b.z);q.quaternion.setFromAxisAngle(V(0,1,0),b.yaw);}
@@ -137,7 +158,6 @@ export class RefuseScene{
  // ---- filming --------------------------------------------------------------------
  setOverview(on:boolean){this.overview=on;this.orbitBy=0;}get isOverview(){return this.overview;}
  orbit(by:number){this.orbitBy=clamp(this.orbitBy+by,-1.3,1.3);}
- dip(text:string){this.dipper.textContent=text;this.dipper.classList.add('on');setTimeout(()=>this.dipper.classList.remove('on'),650);}
  private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.framed=false;}
  private get upright(){return this.camera.aspect<1;}
  private aim(eye:T.Vector3,at:T.Vector3,k:number,fov:number){this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(at,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);const f=lerp(this.camera.fov,fov,Math.max(k,.12));if(Math.abs(f-this.camera.fov)>.01){this.camera.fov=f;this.camera.updateProjectionMatrix();}}
@@ -146,6 +166,7 @@ export class RefuseScene{
  private film(dt:number){
   const sim=this.sim,y=sim.you,p=sim.lorry.pose,light=(x:number,z:number)=>{this.sun.target.position.set(x,0,z);this.sun.position.set(x-11,sim.plan.n===3?13:20,z+13);},on=(x:number,yy:number,z:number)=>{const q=local(p,x,z);return V(q.x,yy,q.z);};
   const shot=this.overview?'all':y?y.mode==='drive'?'drive-'+this.view+(sim.state.stage==='reverse'&&!sim.comingIn):y.mode==='lever'?'lever':'foot':sim.state.stage;const cut=!this.framed||this.reduced||shot!==this.wasShot&&(shot.startsWith('drive')||this.wasShot.startsWith('drive')||shot==='lever'||this.wasShot==='lever'||this.wasShot==='all'||shot==='all');if(shot!==this.wasShot)this.orbitBy=0;this.wasShot=shot;const k=(rate:number)=>cut?1:1-Math.exp(-dt*rate);
+  if(!this.over&&!this.overview&&this.end&&this.end.stage!=='waiting'){const r=this.rosa.actors[0].root.position,far=clamp(Math.hypot(r.x-BY_BIN.x,r.z-BY_BIN.z)/4,0,1),t=this.upright;this.aim(V(5.45-far*.5,1.5+far*.35,-7.75-far*1.6),V(lerp(6.6,r.x-.6,far),t?1.06:1.14,lerp(-4.6,r.z,far)),this.wasShot==='rosa'&&!this.reduced?1-Math.exp(-dt*5):1,t?46:38);this.wasShot='rosa';light(r.x,r.z);return;}
   if(this.overview||sim.state.stage===CHOOSE||sim.state.stage===COMPLETE){const at=V(0,.5,sim.plan.corner?3:0),wide=this.overview?32:20;this.aim(this.fitting(at,V(.12,this.overview?1.1:.55,1),wide,this.overview?24:12),at,k(2.4),46);light(0,2);return;}
   if(y?.mode==='drive'){
    const back=sim.state.stage==='reverse'&&!sim.comingIn,left=back?clamp(fitOf(p,sim.plan.stop).along,0,9):0,z=this.look.zoom,yaw=this.look.yaw;
@@ -159,16 +180,24 @@ export class RefuseScene{
    for(;d>1.7;d-=.2){eye=V(b.x-f.x*d-f.z*side,2.3+d*.26,b.z-f.z*d+f.x*side);if(!solids.some(s=>{const c=Math.cos(s.yaw??0),n=Math.sin(s.yaw??0),x=eye.x-s.x,z=eye.z-s.z;return Math.abs(x*c-z*n)<s.halfX+.3&&Math.abs(x*n+z*c)<s.halfZ+.3&&(s.id.startsWith('barrier')?eye.y<1.3:true);}))break;}
    this.aim(eye,V(b.x+f.x*(still?1.2:3.4),still?1:.8,b.z+f.z*(still?1.2:3.4)),k(4.8),this.upright?60:52);light(b.x,b.z);return;}
   // Just watching: stay with one person for a while, then go to whoever is busiest.
-  const busy=(a:Agent)=>a.gone?-9:(a.with?5:0)+(({tie:4,line:4,drop:4,hook:5,bag:3} as Record<string,number>)[a.act.kind]??(a.script?1:0));const best=[...sim.cleaners,...sim.crew].sort((a,b)=>busy(b)-busy(a))[0],since=sim.time-this.leadAt;if(!this.lead||this.lead.gone||since>7||busy(this.lead)<1||since>1.2&&busy(best)>busy(this.lead)+1){this.lead=best;this.leadAt=sim.time;}
+  const busy=(a:Agent)=>a.gone?-9:(a.with?5:0)+(({tie:4,line:4,drop:4,hook:5,bag:3} as Record<string,number>)[a.act.kind]??(a.script?1:0));const known=[...this.finished.keys()],best=(known.length?known:[...sim.cleaners,...sim.crew]).sort((a,b)=>busy(b)-busy(a))[0],since=sim.time-this.leadAt;if(!this.lead||this.lead.gone||since>7||busy(this.lead)<1||since>1.2&&busy(best)>busy(this.lead)+1){this.lead=best;this.leadAt=sim.time;}
   const a=this.lead,at=V(a.x,1,a.z);this.aim(this.fitting(at,V(.35,.6,1),5.4,3.6),at,k(2.2),46);light(a.x,a.z);
  }
+ // ---- the ending ------------------------------------------------------------------
+ /** The last of it has gone out of the gate: Rosa shuts the bar. */
+ finish(floor:Floor){
+  const actor=this.rosa.actors[0],solids=[...this.sim.solids(),...this.sim.people.filter(a=>!a.gone).map(a=>({id:a.id,x:a.x,z:a.z,halfX:.24,halfZ:.24}))],way=pedestrianRoute(BAR,BY_BIN,solids);if(!way||way.length<2||!this.people.skin(WHO.bar)){this.over=true;return;}
+  this.cup=new CupInTheBin(way,LAST_BIN,TO_US);this.world.add(this.cup.cup);/* There already while nobody is looking: a finished figure's feet stay where they stood last. */this.cup.place(actor,this.reduced?this.cup.seconds:0);this.end=new CrewTurnsUp(actor,this.cup,{floor,line:crewLineAt('rubbish-round','last-orders'),skin:()=>this.people.skin(WHO.bar),reducedMotion:this.reduced});this.waited=0;this.over=false;
+ }
+ skip(){if(!this.over){this.end?.skip();this.over=true;}}
+ private ending(dt:number){const e=this.end;if(!e)return;if(e.stage==='waiting'&&(this.waited+=dt)>LOOK)e.start();e.update(dt);if(e.over||e.stage==='thumbs up'&&e.wait>THUMB)this.over=true;}
  // ---- running ----------------------------------------------------------------------
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
   // Real time on slow pictures too: several small steps, never slow motion.
   const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05)),live=this.sim.state.stage!==CHOOSE&&this.sim.state.stage!==COMPLETE;for(let i=0;i<n;i++){if(live)this.sim.step(run/n);else this.sim.time+=run/n;this.place(run/n);}
-  this.read();this.pointTheWay();this.squads.forEach(s=>s.update());for(const c of this.copies)c.update();this.film(gone);this.quality.frame(now);this.renderer.render(this.world,this.camera);
-  Object.assign(this.host.dataset,{rendered:'true',turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
+  this.ending(gone);this.people.update(gone*(live?this.pace:1),this.camera,this.host.clientHeight);this.read();this.pointTheWay();this.squads.forEach(s=>s.update());for(const c of this.copies)c.update();this.film(gone);this.quality.frame(now);this.renderer.render(this.world,this.camera);
+  Object.assign(this.host.dataset,{rendered:'true',people:String([...this.finished.values(),WHO.bar].filter(w=>this.people.skin(w)).length),ending:this.end?.stage??'',door:this.sim.door.toFixed(2),turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
  }
- destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const c of this.crews)c.dispose();for(const o of this.crowd.owned)o.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.dipper.remove();}
+ destroy(){this.dead=true;this.end?.dispose();this.cup?.dispose();this.people.dispose();this.rosa.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const c of this.crews)c.dispose();for(const o of this.crowd.owned)o.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 52a578b689da60f7b38f35930f965b6d762ae843",
+  "baseCommit": "working-tree based on 65f37318dea622ab7a87f880419a44364cb4ec27",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3261,11 +3261,11 @@
     ],
     "gaffer.reaction.clean": [
       "src/game/jim-reactions.ts:66",
-      "src/refuse/refuse-job.ts:67"
+      "src/refuse/refuse-job.ts:69"
     ],
     "gaffer.reaction.teabreak": [
       "src/game/jim-reactions.ts:66",
-      "src/refuse/refuse-job.ts:67"
+      "src/refuse/refuse-job.ts:69"
     ],
     "gaffer.easter.tommy_faster": [
       "src/game/jim-reactions.ts:11",
@@ -3382,8 +3382,8 @@
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:298",
       "src/game/job-sound.ts:68",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:60",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:62",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:177",
       "src/site-service/restock-shift.ts:114",
@@ -3394,8 +3394,8 @@
       "src/barrier/pit-team-shift.ts:298",
       "src/barrier/working-site-shift.ts:215",
       "src/game/job-sound.ts:68",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:60",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:62",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:177",
       "src/site-service/restock-shift.ts:114",
@@ -3482,8 +3482,8 @@
       "src/game/audio.ts:119",
       "src/game/job-sound.ts:67",
       "src/game/job-sound.ts:68",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:61",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:63",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:198",
       "src/site-service/restock-shift.ts:114",
@@ -3495,8 +3495,8 @@
       "src/hoists/truss-shift.ts:69",
       "src/hoists/truss-shift.ts:296",
       "src/plant/plant-yard.ts:33",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:61"
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:63"
     ],
     "machine.mast_down": [
       "src/forklift/forklift-frenzy.ts:1951",
@@ -3510,8 +3510,8 @@
       "src/barrier/pit-team-shift.ts:323",
       "src/festival/field-to-festival.ts:203",
       "src/nye/stadium-pyro-job.ts:28",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:97",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:99",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:180",
       "src/site-service/restock-shift.ts:214",
@@ -3532,8 +3532,8 @@
       "src/plant/manual-forklift.ts:114",
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:31",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:109",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:111",
       "src/scissor/lamp-focus-shift.ts:59",
       "src/site-service/plant-drop-shift.ts:287",
       "src/telehandler/side-job.ts:115",
@@ -3555,8 +3555,8 @@
       "src/plant/plant-yard.ts:32",
       "src/plant/platform-sounds.ts:11",
       "src/plant/scissor-ticket.ts:31",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:60",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:62",
       "src/scissor/lamp-focus-shift.ts:59",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/restock-shift.ts:114",
@@ -3589,8 +3589,8 @@
       "src/ui/audio-mapping.ts:398"
     ],
     "machine.artic_horn": [
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:100",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:102",
       "src/ui/audio-mapping.ts:351",
       "src/ui/audio-mapping.ts:398"
     ],
@@ -3675,8 +3675,8 @@
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:31",
       "src/plant/scissor-ticket.ts:63",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:104",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:106",
       "src/scissor/lamp-focus-shift.ts:59",
       "src/scissor/lamp-focus-shift.ts:105",
       "src/site-service/plant-drop-shift.ts:87",
@@ -3713,8 +3713,8 @@
       "src/changeover/changeover-shift.ts:171",
       "src/drone/drone-job.ts:35",
       "src/power/power-crew.ts:60",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:59",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:61",
       "src/site-service/sort-cage-round-shift.ts:33",
       "src/site-service/sort-cage-round-shift.ts:52",
       "src/stadium/stadium-changeover-job.ts:59"
@@ -3771,8 +3771,8 @@
       "src/plant/forklift-ticket.ts:128",
       "src/plant/scissor-ticket.ts:31",
       "src/plant/scissor-ticket.ts:64",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:108",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:110",
       "src/scissor/lamp-focus-shift.ts:59",
       "src/scissor/lamp-focus-shift.ts:133",
       "src/site-service/signal-round-shift.ts:27",
@@ -3864,8 +3864,8 @@
       "src/barrier/steelshield-scene.ts:141",
       "src/chairs/chair-clear-up-shift.ts:67",
       "src/chairs/chair-clear-up-shift.ts:134",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:96",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:98",
       "src/site-service/yellow-folding-shift.ts:75",
       "src/site-service/yellow-folding-shift.ts:134",
       "src/toilets/toilet-job.ts:29",
@@ -3920,8 +3920,8 @@
     ],
     "kit.cable_trunk_2": [
       "src/cable/cable-crew.ts:146",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:107",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:109",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.ratchet": [
@@ -3955,8 +3955,8 @@
     "kit.strap_pull": [
       "src/cable/cable-shift.ts:38",
       "src/cable/cable-shift.ts:67",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:62",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:64",
       "src/rig-prep/rig-prep.ts:64",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:223",
@@ -4014,8 +4014,8 @@
       "src/hoists/truss-shift.ts:69",
       "src/hoists/truss-shift.ts:153",
       "src/led/led-technician.ts:238",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:103",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:105",
       "src/rig-prep/rig-prep.ts:64",
       "src/show-control/show-control.ts:79",
       "src/site-access/site-access.ts:64",
@@ -4045,8 +4045,8 @@
     ],
     "kit.drape_drop": [
       "src/game/job-sound.ts:32",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:95",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:97",
       "src/stadium/stadium-changeover-job.ts:64",
       "src/truss/truss-master.ts:759",
       "src/truss/truss-master.ts:789",
@@ -4057,8 +4057,8 @@
     "kit.curtain_slide": [
       "src/chairs/chair-clear-up-shift.ts:67",
       "src/chairs/chair-clear-up-shift.ts:151",
-      "src/refuse/refuse-job.ts:25",
-      "src/refuse/refuse-job.ts:94",
+      "src/refuse/refuse-job.ts:27",
+      "src/refuse/refuse-job.ts:96",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:115",
       "src/ui/audio-mapping.ts:390",
@@ -4149,7 +4149,7 @@
       "src/flooring/mat-shift.ts:62",
       "src/pontoon/pontoon-job.ts:35",
       "src/power/power-crew.ts:67",
-      "src/refuse/refuse-job.ts:58",
+      "src/refuse/refuse-job.ts:60",
       "src/toilets/toilet-job.ts:36",
       "src/touring/tour-day-job.ts:170",
       "src/ui/audio-mapping.ts:66",
@@ -4172,7 +4172,7 @@
     ],
     "venue.night_yard": [
       "src/drone/drone-job.ts:32",
-      "src/refuse/refuse-job.ts:58",
+      "src/refuse/refuse-job.ts:60",
       "src/telehandler/side-job.ts:26",
       "src/ui/audio-mapping.ts:68",
       "src/ui/audio-mapping.ts:84"
