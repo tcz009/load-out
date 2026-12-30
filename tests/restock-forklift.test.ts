@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
-import {insideGoodsIn,RESTOCK_STORAGE,RESTOCK_BAR,barStoragePose} from '../src/site-service/restock-plan';
-import {ForkliftMotion,POP_CARGO,stillageSolids,stillageRect,overlaps,F25,type StillagePose,type Support} from '../src/plant/forklift-motion';
+import {END_ON,PICK_Z,PLATE,insideGoodsIn,palletYaw} from '../src/site-service/restock-plan';
+import {ForkliftMotion,POP_CARGO,stillageSolids,F25,type StillagePose,type Support} from '../src/plant/forklift-motion';
 const idle={throttle:0,steer:0,lift:0};
 describe('native F25 wrapped pop pallet',()=>{
  it('measures a real open channel and raises only after full insertion',()=>{
@@ -26,15 +26,12 @@ describe('native F25 wrapped pop pallet',()=>{
   expect(insideGoodsIn({x:0,z:8.7,y:0,yaw:Math.PI})).toBe(false);
   expect(insideGoodsIn({x:0,z:8,y:.1,yaw:Math.PI})).toBe(false);
  });
- it('routes every stored pallet clear of the bar trailer and previously placed stock',()=>{
-  const centre={x:0,z:8,y:0,yaw:Math.PI};
-  const starts=[...[-.45,0,.45].flatMap(x=>[7.5,8,8.5].flatMap(z=>[0,Math.PI/4,Math.PI/2,Math.PI,-Math.PI+.2].map(yaw=>({x,z,y:0,yaw}))))].filter(insideGoodsIn);
-  expect(starts.length).toBeGreaterThan(12);
-  for(const from of starts)for(let i=0;i<RESTOCK_STORAGE.length;i++)for(let k=0;k<=100;k++){
-   const pose=barStoragePose(i,from,k/100),r=stillageRect(pose,POP_CARGO);
-   expect(overlaps(r,RESTOCK_BAR),'bar contact pallet '+i+' fraction '+k).toBe(false);
-   for(let j=0;j<i;j++)expect(overlaps(r,stillageRect(barStoragePose(j,centre,1),POP_CARGO)),'stored contact '+i+' '+j+' fraction '+k).toBe(false);
-  }
+ // The rest of its way, from the bay to the row, is walked: restock-crew.test.ts follows every step of it.
+ it('takes the pallet by its end off the edge of the lowered lift, and it fits the bay that way round',()=>{
+  const deck:Support={id:'tail lift',x:0,z:(PLATE.inner+PLATE.edge)/2,hx:PLATE.hx,hz:(PLATE.edge-PLATE.inner)/2,y:.139,label:'tail lift'},f=new ForkliftMotion(0,5.8,Math.PI,END_ON);let cargo:StillagePose|null={x:0,z:PICK_Z,y:.139,yaw:Math.PI};
+  const step=(input:Partial<typeof idle>,n=1)=>{for(let i=0;i<n;i++)cargo=f.step({...idle,...input},1/60,[{...deck,y0:.001,y1:.139}],[deck],cargo).stillage;};
+  step({lift:1},10);while(!f.entry(cargo!).engaged&&f.pose.z>1.5)step({throttle:.5});step({},40);expect(f.entry(cargo!).engaged).toBe(true);for(let i=0;i<80&&!f.carrying;i++)step({lift:1});expect(f.carrying).toBe(true);
+  step({lift:1},25);while(cargo!.z<7.9)step({throttle:-1});step({},60);step({lift:-1},140);expect(f.carrying).toBe(false);expect(cargo!.y).toBe(0);expect(insideGoodsIn({...cargo!,yaw:palletYaw(cargo!)})).toBe(true);
  });
  it('does not take weight with the mast high or off-axis',()=>{
   const p={x:0,z:2,y:0,yaw:0},f=new ForkliftMotion(.3,0,0,POP_CARGO);
