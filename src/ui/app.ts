@@ -2864,7 +2864,7 @@ export class LoadOutApp {
     if (!job || this.venueJob !== job) return;
     const panel = job.root.querySelector<HTMLElement>('.ce-living');
     if (panel && !panel.hidden) panel.scrollIntoView({ block: 'start' });
-    else this.toast('Build your event and open the gates. Your festival comes to life from there.');
+    else this.toast('Build your event and open the gates. Your festival comes to life from there.', 9000);
   }
 
   private async openPontoonCrew(): Promise<void> {
