@@ -143,7 +143,8 @@ export class EndShift{
   const j=this.job,s=j.s,t=this.task,m=j.mode;
   if(m==='lift')return j.my.job==='fetch'?'Up to it, one each side.':'You and your mate have it. Draw it straight out.';if(m==='set')return 'Down together.';if(m==='strap')return 'That’s a full one. Strap it.';
   if(m==='carry'){const l=s.stillages[j.my.to];return 'Walk it down to the '+STACK[l.kind]+' stillage. Right over the outline, then set it down.';}
-  const block=t.do==='wait'?j.inTheWay:'';if(m==='walk'&&block)return block==='foot'?'Forklift wants to get by. Step out of its way.':'Your forklift’s in their way. Get in and move it.';if(m==='drive'&&block&&!j.held)return 'You’re in their way. Pull over by the stand.';
+  if(m==='walk'&&j.onTheirWay)return 'You’re stood where that’s got to go. Step aside.';
+  const block=t.do==='wait'?j.inTheWay:'';if(m==='drive'&&block&&j.nosedIn)return 'One of ours is after that one. Straight back out, they’ll let you by.';if(m==='walk'&&block)return block==='foot'?'Forklift wants to get by. Step out of its way.':'Your forklift’s in their way. Get in and move it.';if(m==='drive'&&block&&!j.held)return 'You’re in their way. Pull over by the stand.';
   if(m==='walk')return t.do==='hand'?j.nearPiece()>=0?'Your mate has the other end. Lift.':this.next()<0?'Let the others get by with theirs.':'Walk up to the front of the stand.':t.do==='wait'?j.left>0?'Keep it coming down.':'Give the others a minute.':'A full one’s ready to go. Get in the forklift.';
   if(j.issue)return j.issue;if(j.motion.bump&&Math.abs(this.input.throttle)>.1)return 'Too tight. Back off '+j.motion.bump+'.';const back=this.back.on;
   if(t.do==='fetch')return 'Forks low, right home in the full one, and lift.';if(t.do==='out')return j.lorryHere?'Forks low, right home, and lift. That one’s for the lorry.':'Lorry’s changing over. Get the next one ready.';

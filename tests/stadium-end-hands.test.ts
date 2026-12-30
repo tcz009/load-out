@@ -12,7 +12,7 @@ const DT=1/40,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
  * see, waits for traffic, touches things now and then, backs off and tries again. No traffic
  * plan of theirs is known to the others, who have to cope. Each seed has its own pace. */
 type G=Generator<{drive?:any;want?:Pt;press?:boolean},any,void>;
-function* player(j:EndJob,rnd:()=>number,log:string[]):G{
+function* player(j:EndJob,rnd:()=>number,log:string[],/** stops to look at their phone, and goes for things the crew already have */careless=false):G{
  const m=j.motion,note=(s:string)=>log.push(j.s.time.toFixed(0)+' '+s+' me '+[m.pose.x,m.pose.z,m.pose.heading].map(v=>v.toFixed(2)).join(',')+' b'+j.s.bumps+' left '+j.left+' out '+j.out);
  function* wait(s:number):G{for(let t=0;t<s;t+=DT)yield {};}
  function* drive(path:Pt[],reverse:boolean,speed:number,most:number):G{speed*=.75+rnd()*.5;
@@ -34,7 +34,8 @@ function* player(j:EndJob,rnd:()=>number,log:string[]):G{
   for(const w of way)if(w.kind==='drive'){const r=yield* drive([...w.path],!!w.reverse,2.2,40);if(r!=='ok'){note(r+' '+m.bump);if(r==='touched')yield* straight(w.reverse?2.6:-2.6);else{const out=roll(j);if(out?.kind==='drive')yield* drive([...out.path],!!out.reverse,.8,9);}yield* wait(.6);break;}}}return false;}
  function* walk(find:()=>{p:Pt;face:number}|null,act:string):G{for(let n=0;n<5;n++){const q=find();if(!q)return false;const way=pedestrianRoute(j.me,q.p,j.around(j.me));if(!way){yield* wait(.5);continue;}let i=1;for(let t=0;t<6;t+=DT){if(j.ready()?.act===act)return true;while(i<way.length-1&&Math.hypot(way[i].x-j.me.x,way[i].z-j.me.z)<.14)i++;const w=way[Math.min(i,way.length-1)],dx=w.x-j.me.x,dz=w.z-j.me.z,d=Math.hypot(dx,dz)||1,k=clamp(d*1.8+.12,0,1);yield {want:{x:dx/d*k,z:dz/d*k}};}}return false;}
  while(j.s.phase==='work'){
-  const t=nextTask(j),l=j.s.stillages[t.k],p=m.pose;
+  if(careless&&rnd()<.12){note('stands about');yield* wait(8+rnd()*32);}
+  const t=nextTask(careless&&rnd()<.3?Object.create(j,{machines:{value:j.machines.map(k=>({...k,target:-1}))}}) as EndJob:j),l=j.s.stillages[t.k],p=m.pose;
   if(!j.s.aboard){
    if(j.mode==='carry'){const c=j.my,path=[...c.path];for(let s=0;s<12&&j.mode==='carry'&&j.ready()?.act!=='set';s+=DT){const goal=path[0]&&path.length>1?path[0]:{x:j.s.stillages[c.to].x,z:j.s.stillages[c.to].z+stackSpot(j.s.stillages[c.to].kind,c.index).z},dx=goal.x-c.c.x,dz=goal.z-c.c.z,d=Math.hypot(dx,dz)||1;if(path.length>1&&d<.2){path.shift();continue;}const k=clamp(d*1.8+.12,0,1);yield {want:{x:dx/d*k,z:dz/d*k}};}if(j.ready()?.act==='set')yield {press:true};else yield* wait(.5);continue;}
    if(j.mode!=='walk'){yield* wait(.25);continue;}
@@ -54,3 +55,14 @@ it('is finished by players of every pace, in about eight minutes, and nothing go
   expect(j.s.time,'about eight minutes by hand, seed '+seed).toBeLessThan(500);expect(j.s.bumps,'seed '+seed).toBeLessThan(9);expect(j.s.phase,'seed '+seed+'\n'+log.slice(-12).join('\n')).toBe('result');expect(j.bumpLog,'seed '+seed).toEqual([]);expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);
  }
 },600000);
+
+it('never stands still for good, however careless the player is',()=>{
+ const first=Number(process.env.SEED??1),stuck:string[]=[];let slowest=0;
+ for(let seed=first;seed<first+(process.env.WIDE?Number(process.env.MANY??30):3);seed++){
+  let r=seed*15485;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=new EndJob({...freshSave(),phase:'work'}),log:string[]=[],g=player(j,rnd,log,true),seen={near:9};let n=0,last='',since=0,worst=0;
+  while(j.s.phase==='work'&&j.s.time<2400){const o=g.next();if(o.done)break;if(o.value.press)j.press();j.step(DT,{drive:o.value.drive,want:o.value.want});j.events=[];if(++n%4===0)solid(j,seen);
+   const now=[j.left,j.out,j.s.mine,j.s.runs,j.s.stillages.map(l=>l.at+l.pieces.length+l.sorted)].join();if(now!==last){last=now;since=j.s.time;}worst=Math.max(worst,j.s.time-since);if(worst>240)break;}
+  slowest=Math.max(slowest,j.s.time);if(j.s.phase!=='result')stuck.push('seed '+seed+' at '+j.s.time.toFixed(0)+'\n'+log.slice(-8).join('\n')+'\n'+JSON.stringify({aboard:j.s.aboard,me:[j.me.x,j.me.z],pairs:j.pairs.map(p=>[p.job,p.piece,p.to,p.c,p.stuck]),machines:j.machines.map(k=>[k.job,k.target,k.load,axle(k.motion.pose),k.motion.pose.heading,k.drive?.by,k.drive?.held])}));expect(j.bumpLog,'seed '+seed).toEqual([]);
+ }
+ if(process.env.WIDE)console.log('slowest '+slowest.toFixed(0)+' s');expect(stuck.join('\n\n')).toBe('');
+},3000000);
