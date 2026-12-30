@@ -23,8 +23,8 @@ function distances(to:Place,{solids,machine,forks}:WayAsk):(p:{x:number;z:number
 }
 /** `tight` is how far it may squeeze past things before it has to keep its distance. */
 function* search(from:Place,to:Place,ask:WayAsk,tight:number,room:number):Slow<Leg[]|null>{
- const D=STEP/ask.turn,TURNS=Math.round(2*Math.PI/D),wide=(room:number):Machine=>({hw:ask.machine.hw+room,rear:ask.machine.rear+room,face:ask.machine.face,tip:ask.machine.tip+(ask.seat?0:room)}),snug=wide(.02),easy=wide(room);
- const seat=(room:number)=>ask.seat&&{...ask.seat,hw:ask.seat.hw+room,hd:ask.seat.hd+room},snugSeat=seat(.02),easySeat=seat(room);
+ const D=STEP/ask.turn,TURNS=Math.round(2*Math.PI/D),wide=(room:number):Machine=>({hw:ask.machine.hw+room,rear:ask.machine.rear+room,face:ask.machine.face,tip:ask.machine.tip+(ask.seat?0:room)}),snug=wide(0),easy=wide(room);
+ const seat=(room:number)=>ask.seat&&{...ask.seat,hw:ask.seat.hw+room,hd:ask.seat.hd+room},snugSeat=seat(0),easySeat=seat(room);
  const long=Math.max(ask.machine.tip,ask.seat?ask.seat.ahead+Math.hypot(ask.seat.hw,ask.seat.hd):0)+room,near=ask.solids.filter(s=>s.y0<ask.forks+(ask.seat?.height??0)||s.y0<2.6).map(s=>({s}));
  // A long wall is far away long before its middle is, so it is measured to its edge.
  const reach=(q:{s:Box},p:Place)=>{const c=Math.cos(q.s.yaw),n=Math.sin(q.s.yaw),dx=p.x-q.s.x,dz=p.z-q.s.z,x=Math.max(0,Math.abs(dx*c-dz*n)-q.s.hw),z=Math.max(0,Math.abs(dx*n+dz*c)-q.s.hd);return x*x+z*z<long*long;};

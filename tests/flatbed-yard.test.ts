@@ -50,6 +50,15 @@ describe('Flatbed Challenge yard',()=>{
  it('the machine is never held fast by Jim standing right beside it',()=>{
   const g=game(0);for(const heading of [1.8624,.3,-2.1])for(const throttle of [-1,1]){Object.assign(g.fork,{x:g.jimSpot.x-Math.sin(heading)*.4+Math.cos(heading)*.6,z:g.jimSpot.z-Math.cos(heading)*.4-Math.sin(heading)*.6,heading,speed:0,steer:0,lift:0,shift:0});const at={...g.fork};for(let i=0;i<60;i++)tick(g,{throttle});expect(Math.hypot(g.fork.x-at.x,g.fork.z-at.z),`${heading} ${throttle}`).toBeGreaterThan(.3);}
  });
+ it('a load goes into a gap exactly as wide as itself, a hand off the middle and a bit crooked, without a mark',()=>{
+  for(const aside of [-.23,-.07,.03,.12,.27])for(const heading of [-.03,.02]){
+   const g=game(0),c=g.cargos.find((q:any)=>!q.yaw);g.autoAssist=false;pick(g,c);expect(g.carry).toBeTruthy();Object.assign(g.fork,{x:-6,z:-5,heading,speed:0,steer:0,lift:1,shift:0});
+   const load=g.carriedBox(),real=g.solids.bind(g),wide=Math.abs(Math.cos(load.yaw))*load.hw+Math.abs(Math.sin(load.yaw))*load.hd,mid=load.x+aside,z=load.z+load.hd+load.hw+1.2;
+   const walls=[-1,1].map(k=>({x:mid+k*(wide+.5),z,yaw:0,hw:.5,hd:1,y0:.9,y1:3.4,id:'cab'}));g.solids=()=>[...real().filter((b:any)=>b.y1<1.5&&!b.id.startsWith('ff-cargo')),...walls];
+   let deep=0;for(let i=0;i<420;i++){tick(g,{throttle:.2});for(const w of walls)deep=Math.max(deep,depth(g.carriedBox(),w));if(g.carriedBox().z>z)break;}
+   expect(g.carriedBox().z,`${aside} ${heading}`).toBeGreaterThan(z);expect(deep).toBeLessThan(.01);expect(g.damage).toBe(0);
+  }
+ });
  it('forks inside a pallet cannot be shifted sideways through it',()=>{
   const g=game(0),c=g.cargos[0],m=machineOf(g.spec.id);for(const way of [-1,1]){Object.assign(g.fork,{x:c.origin[0],z:c.origin[1]-m.tip+.3,heading:0,speed:0,steer:0,lift:0,shift:0});for(let i=0;i<120;i++)tick(g,{shift:way});expect(Math.abs(g.fork.shift)*.3).toBeLessThan(.13);}
   Object.assign(g.fork,{x:-6,z:-4});for(let i=0;i<120;i++)tick(g,{shift:1});expect(g.fork.shift).toBe(1);

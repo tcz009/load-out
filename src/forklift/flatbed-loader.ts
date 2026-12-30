@@ -112,7 +112,7 @@ export class Loader{
  }
  private *drive(y:Yard,to:(run:number)=>Place,next:Part):Slow<void>{
   let legs:Leg[]|null=null;for(const run of this.fails?LONGER:RUNS)if(legs=yield* findWay({x:y.pose.x,z:y.pose.z,heading:y.pose.heading},to(run),{machine:y.machine,seat:y.seat,forks:Math.min(y.forks,FORKS_DOWN+.14),solids:y.solids,turn:y.turn}))break;
-  if(!legs){this.fails++;this.go('off');return;}
+  if(!legs){this.why=`no way to ${next} from ${y.pose.x.toFixed(1)},${y.pose.z.toFixed(1)},${y.pose.heading.toFixed(1)} `;this.fails++;this.go('off');return;}
   this.follow=new Follow(legs);this.next=next;this.go('way');
  }
  /** Called when a load has just been taken. */

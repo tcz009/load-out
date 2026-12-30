@@ -1502,7 +1502,9 @@ export class ForkliftFrenzy {
     if (struck?.part === 'load' && Math.abs(fk.speed) < 2.4 && (struck.id === 'cab' || this.cargos.some((cargo) => cargo.uid === struck!.id && cargo.state === 'loaded'))) {
       const seat = this.seat!, to = along(fk.heading), square = wrap(Math.round((fk.heading + seat.yaw) / (Math.PI / 2)) * (Math.PI / 2) - fk.heading - seat.yaw);
       const clear = (across: number, yaw: number) => ({ ...seat, across: seat.across + across, yaw: seat.yaw + yaw });
-      for (const across of [0, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
+      // A gap can be exactly as wide as the load, so it goes over by just what it takes to pass, not by a round number.
+      const held = loadCaught(machine, before, to, forks, seat, clear(0, square), solids), past = held ? pastIt(machineBoxes(machine, to, forks, clear(0, square))[2]!, held, to.heading).filter((m) => Math.abs(m) < 0.35).sort((a, b) => Math.abs(a) - Math.abs(b)) : [];
+      for (const across of [0, ...past, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
         if (Math.abs(seat.across + across) > 0.5 || loadCaught(machine, before, to, forks, seat, clear(across, square), solids)) continue;
         const part = Math.min(1, dt / Math.max(dt, Math.abs(across) / 0.6, Math.abs(square) / 0.9)), next = clear(across * part, square * part);
         if (loadCaught(machine, before, before, forks, seat, next, solids)) continue;
