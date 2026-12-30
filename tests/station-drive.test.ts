@@ -136,7 +136,7 @@ describe('native DS35 single-F25 physical delivery',()=>{
   expect(r.pocket(s)?.inserted).toBeGreaterThan(PED_CARGO.engageMax);
   r.step(s,true,{throttle:0,steer:0,lift:1},dt);expect(r.issue).toMatch(/Too far in/);expect(r.forklift.carrying).toBe(false);
   for(let i=0;i<120&&!r.pocket(s)?.engaged;i++)r.step(s,true,{throttle:-.38,steer:0,lift:0,creep:true},dt);
-  expect(r.pocket(s)?.engaged).toBe(true);expect(r.prompt(s,true)).toMatch(/pocket READY/);
+  expect(r.pocket(s)?.engaged).toBe(true);expect(r.prompt(s,true)).toMatch(/Forks are in/);
  });
  it('defaults to original tines in other jobs; uses real authored board envelope',()=>{expect(new ForkliftMotion(0,0,0).tip).toBe(F25.tip);expect(PED_CARGO.forkTip).toBeGreaterThan(F25.tip);const up=rearBoardEnvelope(0),down=rearBoardEnvelope(1);expect(up.z0).toBeGreaterThan(-2.57);expect(down.z0).toBeLessThan(-3.0);expect(down.y0).toBeGreaterThan(.66);expect(down.y1).toBeLessThan(1.13);});
  it('no ready/selection never moves a plant or tailboard',()=>{const s=initialExterior(),r=new StationDrive(s);for(let i=0;i<90;i++)expect(r.step(s,false,{throttle:1,steer:0,lift:1},dt)).toBeNull();expect(r.forklift.pose.z).toBe(STATION.forkZ);expect(r.board).toBe(0);});
