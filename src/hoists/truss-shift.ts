@@ -3,7 +3,8 @@ import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
 import {SkipEnding} from '../ui/skip-ending';
-import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
+import {loadCrewSkin} from '../render/crew-skin';
+import {WALKERS,handsOf,loadTrussCrew,type TrussModels} from './truss-cast';
 import {RiggerDown,SET_OFF} from './rigger-down';
 import {DriveControls,NEW_SHOT,placeSoundPanel,showLever} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
@@ -34,7 +35,7 @@ export class TrussHoistsShift{
  private save:TrussSave;private job!:TrussJob;private assist:TrussAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}private renderer:T.WebGLRenderer;private quality:JobQuality;private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.05,90);private endCam=new T.PerspectiveCamera(10,1,1,90);private hall:TrussHall;private view:HTMLElement;private observer:ResizeObserver;private abort=new AbortController();private controls:DriveControls;private levers:HoistLevers;private voice:ChapterVoice;private way:WayMarker;
  private holding=false;private pointers=new Set<number>();private tap=false;private clip=false;private call=false;private second=false;/** drive, up, hands or down, and which thing the hands are on */private part='';private eye=V(0,3,9);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;
  private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private finale=-1;private house=1;private lit:number[]=[];private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private rigger:RiggerDown|null=null;private readonly skipper:SkipEnding;private calls=0;private loops:{roll:Loop|null;motor:Loop|null;chain:Loop|null}={roll:null,motor:null,chain:null};private grab=0;private lookWas={yaw:0,pitch:0};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:TrussArt,lift:ScissorRig,private readonly rigged:CrewTemplate|null){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:TrussArt,lift:ScissorRig,private readonly models:TrussModels){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.save=readSave(text);this.pick=this.save.shift;
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team truss-hoists';this.root.dataset.job='truss-hoists';this.root.tabIndex=-1;
@@ -48,7 +49,7 @@ export class TrussHoistsShift{
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>{this.rigger?.turn.skip();this.cut=true;});
   const all=q('.pt-lift');q('[data-pt=horn]').firstChild!.textContent='Stand clear!';q('[data-pt=creep]').firstChild!.textContent='Slow';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.info.autoReset=false;this.renderer.domElement.setAttribute('aria-label','3D hall with a lighting truss on chain hoists');this.view.append(this.renderer.domElement);
-  this.hall=new TrussHall(this.scene,art,lift);this.quality=new JobQuality('truss-hoists',this.renderer,this.scene,1.5,()=>this.resize());host.append(this.root);const signal=this.abort.signal;
+  this.hall=new TrussHall(this.scene,art,lift,models,audio);this.quality=new JobQuality('truss-hoists',this.renderer,this.scene,1.5,()=>this.resize());host.append(this.root);const signal=this.abort.signal;
   this.levers=new HoistLevers(()=>this.manual(),signal);q('.pt-drive').append(this.levers.root);all.addEventListener('pointerdown',()=>this.levers.pick(0),{signal});
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});
   // Hands: held to tighten, tapped to hammer or clip. Finger, mouse or key.
@@ -70,7 +71,7 @@ export class TrussHoistsShift{
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void){
   // Approved models only. A missing model stops the job; nothing is faked.
-  const [art,lift,rigger]=await Promise.all([loadTrussArt(),ScissorRig.create(null),loadCrewSkin('rigger')]);return new TrussHoistsShift(host,audio,exit,art,lift,rigger);
+  const [art,lift,models]=await Promise.all([loadTrussArt(),ScissorRig.create(null),loadTrussCrew()]);return new TrussHoistsShift(host,audio,exit,art,lift,models);
  }
  private get plan(){return SHIFTS[this.save.shift-1];}
  private get active(){return this.save.phase==='work'&&!this.dead;}
@@ -86,8 +87,11 @@ export class TrussHoistsShift{
  private play(id:string,volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  this.job=new TrussJob(this.save);this.rigger?.dispose();this.rigger=this.save.phase==='result'||!this.rigged?null:new RiggerDown(this.rigged,this.save.shift,this.scene,this.audio,this.voice,this.reduced,()=>this.play('kit.butterfly_latch',.6));this.hall.layout(this.plan);this.levers.build(this.plan.hoists.length);this.assist=null;this.turn.off();this.finale=this.save.phase==='result'?99:-1;this.house=this.save.phase==='result'&&this.plan.lamps.length?0:1;this.lit=this.plan.lamps.map(()=>0);this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.second=false;this.cut=true;this.noteTime=0;this.pick=this.save.shift;this.hud();
+  this.job=new TrussJob(this.save);this.rigger?.dispose();this.rigger=this.save.phase==='result'?null:new RiggerDown(this.models.rigger,this.save.shift,this.scene,this.audio,this.voice,this.reduced,()=>this.play('kit.butterfly_latch',.6));this.hall.layout(this.plan);if(this.plan.walks.length)void this.passers();this.levers.build(this.plan.hoists.length);this.assist=null;this.turn.off();this.finale=this.save.phase==='result'?99:-1;this.house=this.save.phase==='result'&&this.plan.lamps.length?0:1;this.lit=this.plan.lamps.map(()=>0);this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.second=false;this.cut=true;this.noteTime=0;this.pick=this.save.shift;this.hud();
  }
+ /** Terry and Colin walk through on the later shifts, so their models are only fetched for those. */
+ private walkers:Promise<void>|null=null;
+ private passers(){return this.walkers??=Promise.all(WALKERS.map(id=>loadCrewSkin(id).catch(()=>null))).then(m=>{if(!this.dead)this.hall.dressWalkers(m);});}
  /** The job is finished and whoever turns up at the end has had their moment. */
  private get ended(){return this.save.phase==='result'&&(!this.rigger||this.rigger.done);}
  private setPhase(p:Phase){this.save.phase=p;this.keep();this.hud();}
@@ -235,7 +239,7 @@ export class TrussHoistsShift{
    if(j.rigPart==='hands'){
     const over=j.hands!.doing==='over',y=BEAMS.y;if(this.second)return {eye:V(mark+2.7,y+.35,3.3),target:V(mark+.45,y-.35,0),fov:tall?52:40};
     // Looking along the top of the steel while the strap goes over. Then from its open side, so that no rail, arm or head is in front of the hands.
-    return over?{eye:V(mark+.34,y+.86,1.6),target:V(mark+.13,y+.08,0),fov:(tall?54:44)*look.zoom}:{eye:V(mark-.66,y-.24,1.2),target:V(mark+.05,y-.36-(tall?.03:0),0),fov:(tall?50:40)*look.zoom};
+    return over?{eye:V(mark+.19,y+.8,1.5),target:V(mark+.15,y+.06,0),fov:(tall?54:44)*look.zoom}:{eye:V(mark-.66,y-.48,1.2),target:V(mark+.07,y-(tall?.2:.24),0),fov:(tall?50:40)*look.zoom};
    }
    if(this.second){const f=o(0,0,1.2);return {eye:V(f.x,(tall?14:11)*look.zoom,f.z+.02),target:f,fov:46};}
    const d=(tall?6.3:5.2)*look.zoom,h=q.heading+Math.PI+look.yaw+.3,e=clamp(.4+look.pitch,.08,1.35),f=o(0,1.25,.5),low:Shot={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.55,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,tall?1:1.15,tall?1.5:1.8),fov:tall?60:50},up=clamp((q.floor-LIFT.down-.2)/1.5,0,1);if(!up)return low;
@@ -248,14 +252,14 @@ export class TrussHoistsShift{
   }
   if(s.do==='pin'){
    const k=CORNERS[s.corner],x=jointAt(p,s.joint),y=j.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,o=k.side,z=o*TRUSS.chord;if(this.second)return {eye:V(x-1.5,1.9,o*2.7),target:V(x,.35,0),fov:tall?60:46};
-   return {eye:V(x-.3*o,y+.66,z+o*.62),target:V(x+(tall?0:.05*o),y+(tall?-.055:-.015),z),fov:(tall?58:42)*clamp(look.zoom,.8,1.3)};
+   return {eye:V(x-.55*o,y+.62,z+o*.56),target:V(x+(tall?.02:.1)*o,y+(tall?-.055:-.015),z),fov:(tall?58:42)*clamp(look.zoom,.8,1.3)};
   }
   if(s.do==='hook'){const x=j.hook!.mark,y=j.bottom(x)+.55;return this.second?{eye:V(x-3.4,2.6,5.4),target:V(x,.8,0),fov:tall?60:46}:{eye:V(x+.5,y+1.35,3.3),target:V(lerp(x,j.hook!.at,.35),y-(tall?.22:.02),0),fov:(tall?56:42)*look.zoom};}
   if(s.do==='lamp'){
-   const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark,/* beside the shoulder that leaves its cross in view, looking under the truss */side=Math.sign(m.x-x)||1;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(lerp(p.lamps[s.lamp].x,x,.5)+.3,1.75,3.1),target:V(lerp(p.lamps[s.lamp].x,x,.5),1.12-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
+   const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark,/* beside the shoulder that leaves its cross in view, looking under the truss */side=Math.sign(m.x-x)||1;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?1.35:1.5),1.85,2.1),target:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?.05:-.1),1.18-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
    return this.second?{eye:V(x-2.8,2,1.6),target:V(x+.4,.7,-.6),fov:tall?62:50}:{eye:V(x+side*(tall?.98:1.15),1.22,1.45),target:V(lerp(x,m.x,.55)+side*.05,.52,-.45),fov:(tall?64:52)*look.zoom};
   }
-  if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+(tall?.6:.9),2.15,2.9),target:V(x+(tall?.42:.75),1.42-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
+  if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+(tall?1.45:1.7),2.2,2.1),target:V(x+(tall?.25:.4),1.5-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
   // At the hoist control. Upright, look along the run from its near end so that every hoist is in the picture.
   const y=j.rig.height(mid),yaw=look.yaw,far=look.zoom;
   if(tall){
@@ -293,19 +297,19 @@ export class TrussHoistsShift{
  }
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  const j=this.job,s=j.step,result=this.save.phase==='result';this.heard=total;this.hall.levers={throttle:this.input.throttle,steer:this.input.steer,lift:this.input.all};this.hall.sync(total,j,this.time,this.reduced);this.rigger?.update(total,this.camera,this.view.clientHeight);this.skipper.shown=result&&!this.ended;this.root.dataset.ending=this.rigger?.turn.stage??'';this.lights(total);this.sound();
+  const j=this.job,s=j.step,result=this.save.phase==='result';this.heard=total;this.hall.levers={throttle:this.input.throttle,steer:this.input.steer,lift:this.input.all};const down=this.rigger?.turn.stage??'staying';this.hall.leave=result?this.finale:-1;this.hall.gone=result&&down!=='waiting';this.hall.sync(total,j,this.time,this.reduced);this.hall.cast.update(total,this.camera,this.view.clientHeight);this.rigger?.update(total,this.camera,this.view.clientHeight);this.skipper.shown=result&&!this.ended;this.root.dataset.ending=this.rigger?.turn.stage??'';this.lights(total);this.sound();
   const p=j.push?.pose,f=j.rigging&&this.save.phase!=='brief'?j.lift.pose:s?.do==='lay'&&p?p:s?.do==='pin'?{x:jointAt(this.plan,s.joint),z:0}:s?.do==='hook'?{x:j.hook!.at,z:0}:s?.do==='lamp'?{x:j.light!.slide.at,z:0}:s?.do==='cable'?{x:j.cable!.at,z:0}:{x:runMiddle(this.plan),z:0};this.hall.follow(f.x,f.z);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const hold=j.hook?.grip??j.light?.hand?.clamp??j.light?.slide.grip??0;this.root.querySelector<SVGElement>('.sl-turn')!.style.strokeDashoffset=String(100-hold*100);this.root.querySelector('.th-hold')!.classList.toggle('on',this.holding||this.pointers.size>0);
   if(j.pin&&j.pin.stage!=='aim'){const a=j.pin.swing*Math.PI*2,m=this.root.querySelector<SVGElement>('.th-hand')!;m.setAttribute('cx',(50+45*Math.cos(a)).toFixed(1));m.setAttribute('cy',(50+45*Math.sin(a)).toFixed(1));}
   if(this.active&&j.hoisting)this.hoistsOut();
   if((this.publish-=total)<=0){this.publish=.05;this.report();}
-  this.frame(total);if(this.active&&j.rigging&&(j.rigPart==='drive'||s?.do==='park')){const to=j.mark,a=j.lift.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(j.lift.lowered&&(s?.do==='rig'?!onMark(a,to):!inParking(a,to)))this.way.show(to,(s?.do==='rig'?'Hoist '+(s.hoist+1)+' · ':'Park here · ')+Math.max(1,Math.round(far))+' m',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else if(this.active&&s?.do==='lay'&&!j.setting){const to={x:lengthAt(this.plan,s.length),z:0},a=j.push!.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(far>.8)this.way.show(to,Math.max(1,Math.round(far))+' m to go',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else if(this.active&&s?.do==='pin'&&j.pin!.stage==='aim'){const k=CORNERS[s.corner];this.way.show({x:jointAt(this.plan,s.joint),y:REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.09,z:k.side*TRUSS.chord},'Pin goes in here',this.camera,this.view.clientWidth,this.view.clientHeight);}else this.way.hide();
+  this.frame(total);if(this.active&&j.rigging&&(j.rigPart==='drive'||s?.do==='park')){const to=j.mark,a=j.lift.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(j.lift.lowered&&(s?.do==='rig'?!onMark(a,to):!inParking(a,to)))this.way.show(to,(s?.do==='rig'?'Hoist '+(s.hoist+1)+' · ':'Park here · ')+Math.max(1,Math.round(far))+' m',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else if(this.active&&s?.do==='lay'&&!j.setting){const to={x:lengthAt(this.plan,s.length),z:0},a=j.push!.pose,far=Math.hypot(to.x-a.x,to.z-a.z);if(far>.8)this.way.show(to,Math.max(1,Math.round(far))+' m to go',this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();}else if(this.active&&s?.do==='pin'&&j.pin!.stage==='aim'){const k=CORNERS[s.corner];this.way.show({x:jointAt(this.plan,s.joint)-.07*k.side,y:REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.09,z:k.side*TRUSS.chord},'Pin goes in here',this.camera,this.view.clientWidth,this.view.clientHeight);}else this.way.hide();
   this.draw();this.root.dataset.rendered='true';void result;void HANG;
  }
  /** What the tests, and the browser player, read. */
  private report(){
-  const d=this.root.dataset,j=this.job,r=j.rig,p=j.push?.pose,n=(...v:number[])=>v.map(q=>q.toFixed(3)).join(',');d.clock=this.time.toFixed(3);d.push=p?n(p.x,p.z,p.heading,p.speed):'';d.setting=String(j.setting>0);if(j.rigging){const l=j.lift.pose,h=j.hands,w=h?.way();d.pose=n(l.x,l.z,l.heading,l.floor,l.speed,l.steer);d.mate=n(j.mate.x,j.mate.z,j.mate.pass);d.work=h&&j.rigPart==='hands'?(PARTS[h.did]??'done')+','+n(h.part,h.at.x,h.at.y,w!.x,w!.y,h.miss):'';}else d.pose=d.mate=d.work='';d.pin=j.pin?[j.pin.stage,n(j.pin.at.x,j.pin.at.y,j.pin.depth,j.pin.swing,j.pin.blow)].join(','):'';d.hand=j.hook?n(j.hook.at-j.hook.mark,j.hook.grip):j.light?j.light.hand?n(j.light.hand.miss,j.light.hand.clamp):n(j.light.slide.at-j.light.slide.mark,j.light.slide.grip):j.cable?n(j.cable.at-j.cableEnds.to,0):'';
+  const d=this.root.dataset,j=this.job,r=j.rig,p=j.push?.pose,n=(...v:number[])=>v.map(q=>q.toFixed(3)).join(',');d.clock=this.time.toFixed(3);d.push=p?n(p.x,p.z,p.heading,p.speed):'';d.setting=String(j.setting>0);if(j.rigging){const l=j.lift.pose,h=j.hands,w=h?.way();d.pose=n(l.x,l.z,l.heading,l.floor,l.speed,l.steer);d.mate=n(j.mate.x,j.mate.z,j.mate.pass);d.work=h&&j.rigPart==='hands'?(PARTS[h.did]??'done')+','+n(h.part,h.at.x,h.at.y,w!.x,w!.y,h.miss):'';}else d.pose=d.mate=d.work='';d.player=this.hall.gone?'gone':'here';{const q=handsOf(this.hall.cast.skin(this.hall.player)!),k=this.hall.cast.skin(this.hall.mate)!,o=handsOf(k);d.grip=n(...q.gap,...q.bend);d.mateGrip=n(...o.gap,...o.bend);}d.pin=j.pin?[j.pin.stage,n(j.pin.at.x,j.pin.at.y,j.pin.depth,j.pin.swing,j.pin.blow)].join(','):'';d.hand=j.hook?n(j.hook.at-j.hook.mark,j.hook.grip):j.light?j.light.hand?n(j.light.hand.miss,j.light.hand.clamp):n(j.light.slide.at-j.light.slide.mark,j.light.slide.grip):j.cable?n(j.cable.at-j.cableEnds.to,0):'';
   d.aim=j.light?.hand?n(j.light.hand.want.pan,j.light.hand.want.tilt,j.wanted!.pan,j.wanted!.tilt):'';d.hoists=j.hoisting?r.hoists.map(h=>h.hook.toFixed(3)).join(','):'';d.rig=n(r.height(r.x0),r.height(r.x1),j.off,j.look);d.under=String(j.stopped);d.coming=String(j.coming);d.look=String(j.look>0);const t=this.save.tally;d.tally=[t.raised,t.bumps,t.cuts,t.glances,t.refused,t.under,t.touches,t.tilts,Math.round(t.time)].join(',');d.crew=j.walkers.filter(w=>j.active(w)).map(w=>n(w.who.x,w.who.z,w.who.walking?1:0)).join('|');d.calls=String(this.calls);d.fov=String(this.camera.fov);d.reach=String(2*this.eye.distanceTo(this.target)*Math.tan(this.camera.fov*Math.PI/360)/Math.max(200,this.view.clientHeight));
   if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}
   const done=STAGES.filter(k=>j.count(k)),now=j.step?.do,line=this.active?done.map(k=>{const a=j.done(k),c=j.count(k);return (k===now?'▸ ':'')+STAGE_NAME[k]+(a>=c?' ✓':c>1?' '+a+'/'+c:'');}).join(' · '):'';if(line!==this.stock){this.stock=line;this.root.querySelector('.pt-stock')!.textContent=line;}

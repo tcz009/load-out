@@ -5,7 +5,7 @@ import {LIFT,ScissorMotion,liftRect} from '../scissor/scissor-motion';
 import {HoistRig} from './hoist-motion';
 import {BEAMS,HALL,LIFT_TOP,REST,RIGGED,RIG_PARTS,SHIFTS,WORK,controlAt,lampAt,overhead,runEnd,score,solidsOf,stepsOf,trolleyStart,lengthAt,underRun,type ShiftPlan,type Step,type TrussSave} from './truss-plan';
 import {PinHand,SlideHand,type PinEvent} from './truss-hands';
-import {ABOARD,RigHands,RigMate,atBeam,inParking,markOf,onMark,type RigEvent} from './truss-rigging';
+import {ABOARD,MATE,RigHands,RigMate,atBeam,inParking,markOf,onMark,type RigEvent} from './truss-rigging';
 import {PushMotion,docked} from './truss-push';
 /** One shift of Truss and Hoists, played by its controls and nothing else. The
  * screen, "Crew does it" and the tests all drive this same thing. */
@@ -101,9 +101,11 @@ export class TrussJob{
  private stepLift(dt:number,i:JobInput){
   const l=this.lift,t=this.save,at=this.rigPart,had=this.mate.pass;
   // Both hands are busy at the beam, and the platform waits on the floor until the chain has been handed up.
-  const wait=at==='up'&&l.lowered&&this.mate.pass<1,still=at==='hands'||wait;this.mate.step(dt,l.pose,at==='up'&&l.lowered&&l.stopped);if(had<.66&&this.mate.pass>=.66)this.events.push({kind:'handed'});
-  l.step(dt,still?{throttle:0,steer:0,lift:0}:{throttle:i.throttle,steer:i.steer,lift:i.all,creep:i.creep},this.liftSolids);
+  const wait=at==='up'&&l.lowered&&this.mate.pass<1,still=at==='hands'||wait;this.mate.step(dt,l.pose,at==='up'&&l.lowered&&l.stopped);if(had<MATE.hung&&this.mate.pass>=MATE.hung)this.events.push({kind:'handed'});
+  l.step(dt,still?{throttle:0,steer:0,/* the last hand's width to the top, once they are near enough to start */lift:at==='hands'&&l.pose.floor<LIFT_TOP-.004?1:0}:{throttle:i.throttle,steer:i.steer,lift:i.all,creep:i.creep},this.liftSolids);
   for(const e of l.events){if(e.kind==='raised'){t.tally.raised++;this.events.push({kind:'raised'});}else if(e.kind==='top')this.events.push({kind:'top'});else if(e.kind==='overhead'){t.tally.bumps++;this.events.push({kind:'over',id:e.id});}else if(e.kind==='bump'&&e.hit>.16){t.tally.bumps++;this.events.push({kind:'bump',id:e.id,hit:e.hit});}}l.events=[];
+  // Up there everything is within a short arm's reach or it is not: the platform comes in true to its mark on the way up.
+  if(at==='hands'||at==='up'&&!l.lowered){const q=l.pose,m=this.mark,k=dt*(at==='hands'?.15:.045),near=(d:number)=>Math.max(-k,Math.min(k,d)),turn=m.heading-q.heading;q.x+=near(m.x-q.x);q.heading+=near(Math.atan2(Math.sin(turn),Math.cos(turn)));}
   if(l.lowered&&at==='drive')this.mate.back();
   if(at==='hands')for(const what of this.hands!.step(dt,i.drag))this.events.push({kind:'rig',what});
   t.rig={pose:l.save().pose,did:this.hands?.did??0,part:this.hands?.part??0};

@@ -29,13 +29,18 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 Each is one setting, so it is quick to change. `src/hoists/truss-plan.ts` and `src/hoists/truss-rigging.ts`.
 - **GUESS:** only the strap, the shackle and the chain hook go up in the lift. The motor stays on its case and later climbs its own chain (rule 29). Asked; not answered yet.
 - **GUESS:** the strap goes over the beam once and both ends hang down together, the shackle's pin goes through the two ends, and the chain hook sits in the bow underneath.
-- **GUESS:** the crew member on the floor lifts the chain end from its motor on to the front rail of the lift, then stands back beside the motor.
+- **GUESS:** the crew member on the floor lifts the chain end from its motor and hands it up; the rigger leans over, takes it and hangs it on the front top rail of the lift. The other one then stands back beside the motor.
 - **GUESS:** the lift stops just short of the beam, so the chain hangs in front of its rail and never through it.
-- **GUESS:** how high this lift goes (platform floor at 6.6 m), and how deep the roof beams are (36 cm).
+- **GUESS:** how high this lift goes (platform floor at 6.5 m), and how deep the roof beams are (20 cm, so that a pair of real arms goes round one).
 - **GUESS:** where the lift is parked, behind the run.
 - **GUESS:** the crew lay their own lengths and the timber blocks once the lift is away.
 - **GUESS:** the player does the first two hoists when there are more.
 - The red pipe in the first shift moved 70 cm to the left: it used to hang through the second chain.
+
+## Who is in it
+`src/hoists/truss-cast.ts`: approved 3D crew only, nobody made in code. The player is the rigger from the first drive to the last lever. Jake is the other pair of hands. Terry and Colin are the two who walk under the load in the longer shifts. Nobody is ever there twice.
+Where they stand and what each hand holds is worked out from the job alone: `truss-holds.ts` for the lift and the beam, `truss-ground.ts` for the floor. `tests/truss-holds.test.ts` puts the real bodies in every step and measures the gap from hand to item, the bend of the wrist, and the room to the rail, the beam, the hat, the face and the hammer.
+At the end the player's rigger leaves the hoist control and walks out of the picture. Only then does the rigger on the rope appear, so there are never two.
 
 ## What the player does by hand
 - Works at the roof beam with both hands: strap, shackle, pin and chain hook follow the finger. Nothing plays by itself.

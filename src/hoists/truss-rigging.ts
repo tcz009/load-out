@@ -14,7 +14,7 @@ export type P={x:number;y:number};
 // ---- Where the lift stands ----------------------------------------------------
 /** GUESS: it comes in from the right and stops with its front rail just short of the beam, so the chain hangs clear of it.
  * A little to the player's side of the chain, which leaves room past the motors on their cases. */
-export const NOSE=.21,ASIDE=.2;
+export const NOSE=.12,ASIDE=.2;
 export const markOf=(x:number):Spot=>({x:x+LIFT.long+NOSE,z:ASIDE,heading:-Math.PI/2});
 /** How near counts: to either side, short of the mark, past it, and square. */
 export const ROOM={across:.3,short:.16,past:.12,yaw:.2} as const;
@@ -30,14 +30,20 @@ export function inParking(p:{x:number;z:number;heading:number},bay:Spot){const e
 export const ABOARD={x:0,z:.6,half:.4} as const;
 // ---- At the beam. x is out from its middle towards the player, y up from BEAMS.y ----
 /** Middle of the shackle pin, the bar at the bottom of its bow, the top of the chain hook when it hangs in the bow, and where the chain starts under the hook. */
-export const PIN_Y=-.34,BOW_Y=PIN_Y-.159,HOOK_Y=BOW_Y+.05,CHAIN_TOP=-HOOK_Y+.19;
+export const PIN_Y=-.22,BOW_Y=PIN_Y-.126,HOOK_Y=BOW_Y+.05,CHAIN_TOP=-HOOK_Y+.19;
+/** The top bar of the lift's front rail while it is on its mark: its middle, how thick it is, and its top. What is carried goes over it, not through it. */
+export const RAIL={x:NOSE+.045,r:.03,y:LIFT_TOP+LIFT.rail-BEAMS.y} as const;
+/** What is taken up from beside them comes in from their right to the middle. */
+export const sideOf=(x:number)=>{const u=clamp((x-.04)/.2,0,1);return -.3*u*u*(3-2*u);};
+/** How low the shackle or the hook may be, so that it and the hand under it clear the rail. */
+const lowest=(d:'shackle'|'hook',x:number)=>x>.07?RAIL.y+(d==='shackle'?.2:.19):-9;
 /** The strap lies this far off the steel. */
 export const LAY={x:BEAMS.half+.012,lo:BEAMS.under-.01,hi:BEAMS.top+.01} as const;
 /** The way each hand goes: up and over with one end, then back underneath with it. */
-export const OVER:readonly P[]=[{x:.29,y:-.2},{x:.285,y:.18},{x:.23,y:.42},{x:.07,y:.49},{x:-.02,y:.48}];
-export const UNDER:readonly P[]=[{x:-.165,y:-.36},{x:-.13,y:-.43},{x:-.05,y:-.42},{x:0,y:PIN_Y}];
+export const OVER:readonly P[]=[{x:.155,y:-.1},{x:.155,y:.1},{x:.15,y:.24},{x:.105,y:.3},{x:.075,y:.305}];
+export const UNDER:readonly P[]=[{x:-.128,y:-.27},{x:-.1,y:-.31},{x:-.04,y:-.29},{x:0,y:PIN_Y}];
 /** Where the other end of the strap is held meanwhile. */
-export const NEAR_END:P={x:.2,y:-.3};
+export const NEAR_END:P={x:.1,y:-.2};
 const lengths=(w:readonly P[])=>w.slice(1).map((p,i)=>Math.hypot(p.x-w[i].x,p.y-w[i].y));
 export const wayLength=(w:readonly P[])=>lengths(w).reduce((a,b)=>a+b,0);
 export function along(w:readonly P[],u:number):P{let d=clamp(u,0,1)*wayLength(w);const l=lengths(w);for(let i=0;i<l.length;i++){if(d<=l[i]||i===l.length-1){const k=clamp(d/l[i],0,1);return {x:w[i].x+(w[i+1].x-w[i].x)*k,y:w[i].y+(w[i+1].y-w[i].y)*k};}d-=l[i];}return {...w[0]};}
@@ -46,7 +52,7 @@ export type RigPart=typeof PARTS[number];
 export type RigEvent='over'|'met'|'shackled'|'screwed'|'hooked';
 const TOLD:Record<RigPart,RigEvent>={over:'over',under:'met',shackle:'shackled',pin:'screwed',hook:'hooked'};
 /** Where the shackle and the chain hook are picked up, where they go, and how near is near enough. */
-export const CARRY={shackle:{from:{x:.25,y:-.62},to:{x:0,y:PIN_Y}},hook:{from:{x:NOSE+.02,y:LIFT_TOP+.58-BEAMS.y},to:{x:0,y:HOOK_Y}},near:.035} as const;
+export const CARRY={shackle:{from:{x:.27,y:-.08},to:{x:0,y:PIN_Y}},hook:{from:{x:.27,y:-.08},to:{x:0,y:HOOK_Y}},near:.035} as const;
 /** Finger travel at the pin that screws it home, in metres, and how many times it goes round. */
 export const SCREW={travel:.42,turns:4} as const;
 /** Quickest a hand moves along its way. */
@@ -75,13 +81,14 @@ export class RigHands{
   }
   if(d==='pin'){/* fingers turn it and go back for another turn: only the way in counts */this.want=clamp(this.want+Math.max(0,drag.x)/SCREW.travel,0,this.part+.6);this.part=Math.min(1,this.part+Math.min(dt/.7,Math.max(0,this.want-this.part)));return this.part>=.995?this.next():[];}
   const {from,to}=CARRY[d];for(const k of ['x','y'] as const){this.aim[k]=clamp(this.aim[k]+drag[k],Math.min(from[k],to[k])-.12,Math.max(from[k],to[k])+.06);const shake=(k==='x'?Math.sin(this.clock*2.1):Math.cos(this.clock*1.7))*.002;this.v[k]+=((this.aim[k]+shake-this.at[k])*90-this.v[k]*15)*dt;this.at[k]+=this.v[k]*dt;}
+  this.aim.y=Math.max(this.aim.y,lowest(d,this.aim.x));const floor=lowest(d,this.at.x);if(this.at.y<floor){this.at.y=floor;this.v.y=Math.max(0,this.v.y);}
   this.rest=this.miss<=CARRY.near?this.rest+dt:0;return this.rest>.16?this.next():[];
  }
 }
 // ---- The crew member on the floor ---------------------------------------------
-/** GUESS: they lift the end of the chain off the motor and hang it on the lift's front rail, then stand back.
+/** GUESS: they lift the end of the chain off the motor and hold it up to the one on the lift, who hangs it on the front rail; then stand back.
  * Beside the motor to wait, and in front of the lift to hand it up; never under the platform. */
-export const MATE={wait:{x:-.95,z:-1.2},give:{x:-.42,z:-.46},behind:-2.1,speed:1.35,/** seconds from setting off with it to being back */pass:2.6,half:.24} as const;
+export const MATE={wait:{x:-.95,z:-1.2},/** in front of the lift's front rail, and to its right of the middle, where the chain is handed up */give:.3,hold:-.4,behind:-2.1,speed:1.35,/** seconds from setting off with it to being back */pass:3.6,/** of that: the hook is up at arm's length, the one above has it, it hangs on the rail */up:.42,taken:.52,hung:.64,half:.24} as const;
 export class RigMate{
  x:number;z:number;yaw=Math.PI/2;/** 0 to 1: handing the chain up. 1 is done and back */pass=0;private way:{x:number;z:number}[]=[];private hoist:number;
  constructor(x:number){this.hoist=x;this.x=x+MATE.wait.x;this.z=MATE.wait.z;}
@@ -91,14 +98,12 @@ export class RigMate{
  /** The lift has gone off its mark again without going up: the chain end goes back on its motor. */
  back(){if(this.pass>=1)this.pass=0;}
  get there(){return !this.way.length;}
- /** How far through with the chain end in hand: 0 at the motor, 1 on the rail. Null when it is not being carried. */
- get carry(){return this.pass>0&&this.pass<.66?this.pass/.66:null;}
  step(dt:number,lift:LiftPose,/** the lift is on its mark, down and stopped */ready:boolean){
   if(this.way.length){const t=this.way[0],dx=t.x-this.x,dz=t.z-this.z,l=Math.hypot(dx,dz),go=Math.min(l,MATE.speed*dt),x=this.x+(l?dx/l*go:0),z=this.z+(l?dz/l*go:0);
    if(overlaps(liftRect(lift,.12),{x,z,hx:MATE.half,hz:MATE.half,yaw:0})&&!overlaps(liftRect(lift,.12),{x:this.x,z:this.z,hx:MATE.half,hz:MATE.half,yaw:0}))return;this.x=x;this.z=z;if(l>.01)this.turn(Math.atan2(dx,dz),dt);if(l<=go+1e-6)this.way.shift();return;}
   if(this.pass>0&&this.pass<1){this.pass=Math.min(1,this.pass+dt/MATE.pass);}else if(!this.pass&&ready)this.pass=1e-4;
-  const p=this.pass,u=p<.4?p/.4:p<.66?1:(1-p)/.34,k=u*u*(3-2*u);this.x=this.hoist+MATE.wait.x+(MATE.give.x-MATE.wait.x)*k;this.z=MATE.wait.z+(MATE.give.z-MATE.wait.z)*k;
-  this.turn(p>0&&p<.66?Math.atan2(lift.x-LIFT.long-this.x,lift.z-.2-this.z):Math.atan2(lift.x-this.x,lift.z-this.z),dt);
+  const p=this.pass,u=p<.32?p/.32:p<MATE.taken+.03?1:(1-p)/(.97-MATE.taken),k=u*u*(3-2*u);this.x=this.hoist+MATE.wait.x+(lift.x-LIFT.long-MATE.give-this.hoist-MATE.wait.x)*k;this.z=MATE.wait.z+(lift.z+MATE.hold-MATE.wait.z)*k;
+  this.turn(p>0&&p<MATE.hung?Math.atan2(lift.x-LIFT.long-this.x,lift.z+MATE.hold-this.z):Math.atan2(lift.x-this.x,lift.z-this.z),dt);
  }
  private turn(to:number,dt:number){const d=Math.atan2(Math.sin(to-this.yaw),Math.cos(to-this.yaw));this.yaw+=d*Math.min(1,dt*6);}
 }

@@ -13,7 +13,7 @@ import type {Walkway} from '../scissor/scissor-plan';
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 // GUESS: hall size, beam height and beam spacing. The hall is made up.
 export const HALL={x0:-16,x1:20.5,z0:-9.5,z1:11,h:9.4} as const;
-export const BEAMS={y:7.9,/** GUESS: half its width, and its underside and top above `y` */half:.13,under:.005,top:.365,xs:[-14,-10.5,-7,-3.5,0,3.5,7,10.5,14,17.5]} as const;
+export const BEAMS={y:7.9,/** GUESS: half its width, and its underside and top above `y` */half:.1,under:.005,top:.205,xs:[-14,-10.5,-7,-3.5,0,3.5,7,10.5,14,17.5]} as const;
 /** The run lies along z = 0. Sizes of the supplied box truss. */
 export const TRUSS={size:.338,chord:.135,half:.169} as const;
 /** GUESS: underside of the truss on its blocks and on the trolley. */
@@ -145,7 +145,7 @@ export type Phase='brief'|'work'|'result';
 /** Where the lift stands, and how far the hands have got at the beam: whole parts done, and how far on the next one is. */
 export type RigSave={pose:LiftPose;did:number;part:number};
 /** GUESS: how high this lift goes. High enough to work at the beam; the machine and its controls are the Lamp Focus ones. */
-export const LIFT_TOP=6.6;
+export const LIFT_TOP=6.5;
 /** Things done by hand at the beam, in order: see truss-rigging. */
 export const RIG_PARTS=5;
 export const parkedLift=(s:ShiftPlan):RigSave=>({pose:{...s.bay,speed:0,steer:0,roll:0,floor:LIFT.down,rise:0},did:0,part:0});
