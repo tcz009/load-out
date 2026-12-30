@@ -11,17 +11,23 @@ export type Choice={act:'listen';ch:Channel}|{act:'fine'}|{act:'fix'};
 /** How near is there. */
 const THERE=.42;
 export class SoundJob{
- readonly steps:Step[];stage:Stage='ask';/** the line being listened to on its own */solo:Channel|null=null;heard=0;task:KnobTask|null=null;fix:FixTask|null=null;note='';noteTime=0;/** already looked at, and found to be all right */readonly looked=new Set<Place>();time=0;private think=0;private want=0;
+ readonly steps:Step[];stage:Stage='ask';/** the line being listened to on its own */solo:Channel|null=null;heard=0;task:KnobTask|null=null;fix:FixTask|null=null;note='';noteTime=0;/** already looked at, and found to be all right */readonly looked=new Set<Place>();time=0;/** the game's own sound is off */silent=false;private asked=false;private slipped=false;private think=0;private want=0;
  constructor(readonly p:Progress,private readonly on:Stagehand,private readonly cue:(c:Cue,job:SoundJob)=>void=()=>{}){this.steps=stepsOf(p.day);this.enter();}
  get step():Step{return this.steps[Math.min(this.p.step,this.steps.length-1)];}
  get fault():Fault|null{return this.step.do==='ring'?null:this.step.fault;}
+ /** The very first fault there is: the lesson. */
+ private get lesson(){return this.p.day===0&&this.p.step===this.steps.findIndex(s=>s.do!=='ring'&&!!s.fault);}
+ /** Whether what is wrong is written down as well: for the lesson, when they ask, after a wrong try, or with the sound off. */
+ get told(){return this.lesson||this.asked||this.slipped||this.silent;}
+ get canHint(){return !this.told&&!this.p.done&&((this.stage==='ask'||this.stage==='hunt')&&!!this.solo&&this.heard>=LISTEN||this.stage==='out');}
+ hint(){if(this.canHint){this.asked=true;this.noteTime=0;}}
  get atDesk(){return this.stage==='ask'||this.stage==='hunt'||this.stage==='set';}
  get walking(){return this.stage==='out'||this.stage==='fetch'||this.stage==='carry'||this.stage==='back';}
  /** One move for the crew: up to the next time somebody has to think. */
  get move(){return this.p.step+(this.stage==='ask'||this.stage==='hunt'?'a':this.stage==='set'?'c':this.p.done?'d':'b');}
  private say(t:string,s=4.5){this.note=t;this.noteTime=s;}
  private enter(){
-  const s=this.step;this.looked.clear();this.solo=null;this.heard=0;this.fix=null;this.task=null;this.think=0;const f=new Map<Channel,Fault>();
+  const s=this.step;this.looked.clear();this.asked=this.slipped=false;this.solo=null;this.heard=0;this.fix=null;this.task=null;this.think=0;const f=new Map<Channel,Fault>();
   // Everything that has not been got to yet is as it was found.
   for(const [i,q] of this.steps.entries())if(q.do!=='ring'&&q.fault&&(i>this.p.step||i===this.p.step&&!this.p.mended)&&(q.do==='level'||i===this.p.step))f.set(q.ch,q.fault);
   this.on.set(f);this.on.take(false);this.go(this.p.done?'set':firstStage(s,this.p.mended));if(this.p.done)this.on.work=null;
@@ -30,7 +36,7 @@ export class SoundJob{
   this.stage=to;this.think=0;this.want=.06;
   if(to==='set'){const s=this.step;this.task=new KnobTask(s.do==='ring'?'ring':'level',this.p.step*1.7+this.p.day+1);this.solo=s.ch;this.on.work={kind:'knob',ch:s.ch,turn:this.task.value};}else this.on.work=null;
  }
- private wrong(t:string){this.p.mistakes++;this.say(t,5.5);this.cue('wrong',this);}
+ private wrong(t:string){this.p.mistakes++;this.slipped=true;this.say(t,5.5);this.cue('wrong',this);}
  choose(c:Choice){
   if(this.stage!=='ask'&&this.stage!=='hunt'||this.p.done)return;const s=this.step;if(s.do==='ring')return;
   if(c.act==='listen'){if(this.stage==='ask'&&c.ch!==s.ch){this.say('One at a time. '+NAMES[s.ch]+' next.');return;}if(this.solo!==c.ch){this.solo=c.ch;this.heard=0;this.cue('play',this);}return;}
@@ -96,14 +102,14 @@ export class SoundJob{
  /** In words, what can be heard. */
  get sounds():string{
   if(this.stage==='hunt'&&!this.solo)return 'Everybody is playing. Something is not right.';if(!this.solo)return '';if(this.heard<LISTEN&&(this.stage==='ask'||this.stage==='hunt'))return 'Listening to the '+NAMES[this.solo].toLowerCase()+'…';
-  const s=this.step,bad=s.do!=='ring'&&s.ch===this.solo&&!this.p.mended?s.fault:null;return NAMES[this.solo]+': '+(bad?HEARD[bad].toLowerCase():'clear')+'.';
+  const s=this.step,bad=s.do!=='ring'&&s.ch===this.solo&&!this.p.mended?s.fault:null;if(!this.told)return NAMES[this.solo]+': listen, and watch the little screen.';return NAMES[this.solo]+': '+(bad?HEARD[bad].toLowerCase():'clear')+'.';
  }
  guide():string{
   if(this.noteTime>0&&this.note)return this.note;const s=this.step,n=NAMES[s.ch].toLowerCase();if(this.p.done)return 'Every line is good. The gates can open.';
   switch(this.stage){
    case 'ask':return this.solo?this.sounds+(this.heard<LISTEN?'':' Right or wrong?'):'Tap '+NAMES[s.ch].toUpperCase()+' and listen.';
    case 'hunt':return this.solo?this.sounds:this.sounds+' Tap one to hear it alone.';
-   case 'out':return NAMES[s.ch]+': '+HEARD[this.fault!].toLowerCase()+'. Go and look at '+(this.looked.size?this.looked.has('box')?'the '+n:'the stage box':'the '+n+', or the stage box')+'.';
+   case 'out':return NAMES[s.ch]+(this.told?': '+HEARD[this.fault!].toLowerCase():' not right')+'. Go and look at '+(this.looked.size?this.looked.has('box')?'the '+n:'the stage box':'the '+n+', or the stage box')+'.';
    case 'fetch':return 'Get a good lead from the trunk.';case 'carry':return 'Take the good lead to the '+n+'.';
    case 'fix':return this.fix!.move.say;case 'back':return 'That is better. Back to the desk.';
    default:return s.do==='ring'?'Bring '+n+' up on stage as loud as you can. Back off if it howls.':'Set the '+n+' level. Keep it in the green.';}

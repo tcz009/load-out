@@ -21,6 +21,7 @@ test('Soundcheck: hear it, find it, fix it by hand, and carry on where you left 
  await root.locator('[data-wc=fine]').click();await expect(say).toContainText('Listen again');await expect(root.locator('[data-wc=fix]')).toBeEnabled({timeout:20000});await root.locator('[data-wc=fix]').click();await expect(root).toHaveAttribute('data-phase','out');
  /* on foot: the stick moves them, and the button comes up only when they are there */const was=await root.getAttribute('data-me');await page.keyboard.down('w');await expect.poll(()=>root.getAttribute('data-me')).not.toBe(was);await page.keyboard.up('w');
  await next(page);await expect(root).toHaveAttribute('data-phase','set',{timeout:30000});await page.reload();root=await open(page);await expect(root).toHaveAttribute('data-phase','set');await byHand(page,'set');await expect(root).toHaveAttribute('data-step','1');await expect(root).toHaveAttribute('data-phase','ask');
+ await root.locator('[data-ch=bass]').click();await expect(root.locator('.wc-hint')).toBeVisible({timeout:20000});await expect(say).not.toContainText('buzz');await shot(page,info,'hint');await root.locator('.wc-hint').click();await expect(say).toContainText('buzzing');
  await root.getByRole('button',{name:'Back to Home'}).click();await expect(root).toHaveCount(0);expect(errors).toEqual([]);
 });
 test('Soundcheck: the last one in the band, the plug by hand, and somebody comes to say so',async({page},info)=>{

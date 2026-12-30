@@ -13,3 +13,5 @@
 .sl-card.wc-skip{background:none;border:0;padding:0}
 /* Sideways: the picture keeps the middle, the desk goes to the right. */
 @media(max-height:480px) and (orientation:landscape){.wc-desk{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:min(360px,46%);padding:8px}.wc-strips button{min-height:78px}.wc-strips canvas{height:24px}.wc-strips b{font-size:.74rem}.wc-say button{min-height:46px;font-size:.86rem;padding:4px 6px}.wc-pad{height:96px}}
+/* What is wrong, in words, for whoever asks. */
+.pit-team .wc-hint{pointer-events:auto;min-height:44px;min-width:96px;padding:4px 16px;border-radius:22px;background:#1e3457f2;border:1px solid #ffce49;color:#ffe0a2;font-weight:800}

@@ -89,6 +89,11 @@ describe('the stage and everybody on it',()=>{
   }
   stage.dispose();return {t,most,where,stages,job};
  }
+ it('gives the answer in words for the lesson, when asked, after a wrong try or with the sound off, and never before',()=>{
+  const at=(day:number,step:number)=>{const stage=new SoundStage(art,people,quiet,true),job=new SoundJob({...fresh(day),step},stage);const hear=(ch:'drums'|'bass'|'guitar'|'keys')=>{job.choose({act:'listen',ch});for(let i=0;i<200;i++)job.advance(DT,null);return job.guide();};return {job,hear,end:()=>stage.dispose()};};
+  let o=at(0,0);expect(o.hear('drums')).toContain('thin');expect(o.job.canHint).toBe(false);o.end();o=at(0,1);expect(o.hear('bass')).not.toMatch(/buzz|clear/);expect(o.job.canHint).toBe(true);o.job.hint();expect(o.job.guide()).toContain('buzz');o.end();
+  /* a good line keeps quiet the same way, or the button itself would tell */o=at(0,2);expect(o.hear('guitar')).not.toMatch(/clear/);expect(o.job.canHint).toBe(true);o.end();o=at(1,0);expect(o.hear('drums')).not.toMatch(/crackl/);o.job.choose({act:'fine'});expect(o.job.p.mistakes).toBe(1);o.job.noteTime=0;expect(o.hear('drums')).toContain('crackling');o.end();o=at(1,0);o.job.silent=true;expect(o.hear('drums')).toContain('crackling');o.end();
+ });
  /** Somebody new to it, with a thumb a third of a second behind, two seconds to read and press, and two wrong tries in the band. */
  function person(n:number){
   const DT=1/40,stage=new SoundStage(art,people,quiet,false),p=fresh(n);let ended=false;const job=new SoundJob(p,stage,c=>{if(c==='done'){ended=true;stage.finish();}}),lag:number[]=[];let t=0,idle=0,was='';

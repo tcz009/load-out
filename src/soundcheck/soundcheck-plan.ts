@@ -1,8 +1,8 @@
-/** Soundcheck: the crew try each thing on the stage, one at a time, and you listen from the desk. When something is thin,
+/** The desk is at the side of the stage: rule 78.
+ * Soundcheck: the crew try each thing on the stage, one at a time, and you listen from the desk. When something is thin,
  * buzzing, crackling or missing you walk out, find out why, and put it right by hand. No drawing and no sound in here.
  *
  * GUESS, every line of this block, until the owner says otherwise:
- * - the desk stands at the side of the stage, on the same level, and not out in front;
  * - the order is drums, bass, guitar, keys, voice, then what they hear on stage, then everybody together;
  * - the crew try the instruments before the band is there;
  * - one overhead mic for the drums; bass, guitar and keys each on one lead;

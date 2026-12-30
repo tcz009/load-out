@@ -92,6 +92,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 62. **Somebody rolls up at the end.** Most jobs finish with one of the crew turning up in their own way with their own line and a thumbs up, and then the job gets used: the public come in. Jim on the forklift with a tea for the toilets, the rigger down a rope for rigging. Not the same one every time. (28 Dec 2026)
 63. **The health and safety man pops in now and then.** (28 Dec 2026)
 64. **Not the same song all the time.** The music changes during a job. (28 Dec 2026)
+78. **Soundcheck: the sound desk is at the side of the stage.** (30 Dec 2026)
 
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
