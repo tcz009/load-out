@@ -90,7 +90,7 @@ describe('nothing rolls through the timbers',()=>{
   expect(laid).toBeGreaterThan(0);expect([...new Set(bad)]).toEqual([]);});
  for(const s of SHIFTS)it('the waiting ones and the laid ones stop it, and stand clear of the hoists and the walkways, shift '+s.id,()=>{
   const laid=new TrussJob(at(s.id)).laid,solid=solidsOf(s,laid),wood=solid.filter(o=>o.id.startsWith('timber'));expect(wood).toHaveLength(s.lengths.length*2);
-  for(const t of wood){for(const o of solid)if(o.id.startsWith('motor')||o.id==='control'||o.id.startsWith('case'))expect(overlaps(t,o),t.id+' '+o.id).toBe(false);for(const w of s.walks)expect(Math.abs(w.path.from.x-t.x)>.45||w.during==='fly',t.id+' on a walkway at '+w.path.from.x).toBe(true);}
+  for(const t of wood){for(const o of solid)if(o.id.startsWith('motor')||o.id==='control'||o.id.startsWith('case'))expect(overlaps({...t,yaw:t.yaw??0},{...o,yaw:o.yaw??0}),t.id+' '+o.id).toBe(false);for(const w of s.walks)expect(Math.abs(w.path.from.x-t.x)>.45||w.during==='fly',t.id+' on a walkway at '+w.path.from.x).toBe(true);}
   const w=wood.find(o=>!laid.includes(Number(o.id.slice(7))))!,m=new PushMotion(1,{x:w.x,z:w.z+1.6,heading:Math.PI});for(let i=0;i<120;i++)m.step(1/40,{throttle:.6,steer:0},[w]);expect(m.events.map(e=>e.id)).toContain(w.id);expect(m.clear([w])).toBe(true);});
  it('a length comes down on its timbers, not before they are there',()=>{for(let u=0;u<=1;u+=.01)for(const s of SHIFTS){const i=s.lay[0],there=timbers(s,[],i,u).filter(t=>t.length===i).every(t=>t.z>-.01);if(setDown(u)<REST+.12)expect(there,'at '+u).toBe(true);}});
 });
