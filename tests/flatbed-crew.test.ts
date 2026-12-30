@@ -9,20 +9,20 @@ import {depth,type Box} from '../src/forklift/flatbed-yard';
 /** The job with the crew buttons, the banksman and the send-off, without a screen. */
 const yard=(n:number,banksman=true)=>{
  const g=game(n);Object.assign(g,{turn:new CrewTurn(),hands:null,tries:0,own:0,briefing:0,introDriving:true,keys:new Set(),held:new Set(),joystick:{throttle:0,steer:0,pointer:null},lever:{value:0,id:null},crewsPress:false,trying:0,straps:[],lee:null,sendOff:null,banksman:banksman?new Banksman(g.lorries()):null,clearInputs(){},paused:false,manualPause:false,destroyed:false,toastTimer:0});
- g.beginFinishClosing=()=>{g.finishing=true;};return g;
+ g.beginFinishClosing=()=>{g.finishing=true;};const work=g.work.bind(g);g.work=(dt:number)=>{g.updateDropsides(dt);return work(dt);};return g;
 };
 const standing=(g:any):Box[]=>g.solids().filter((b:Box)=>b.id!=='banksman'&&b.y0<1.5&&b.id!=='bed'&&b.id!=='board');
 describe('the crew of the Flatbed Challenge',()=>{
  for(const [n,level] of FORKLIFT_LEVELS.entries())it('shift '+(n+1)+': whole job, with Terry seeing the tall loads in',()=>{
   const g=yard(n);g.crewPress('crew-whole');expect(g.turn.whole).toBe(true);
-  let into=0,walked=0,last={...g.banksman.at},signs=new Set<string>(),fast=0,hurt=0;
+  let into=0,walked=0,last={...g.banksman.at},signs=new Set<string>(),fast=0,hurt=0,harm=0;const knocks:string[]=[];
   for(let i=0;i<900/DT&&!g.finishing&&g.turn.on;i++){
-   g.work(DT);const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
+   g.work(DT);if(g.damage>harm){harm=g.damage;knocks.push(`${g.elapsed.toFixed(0)} s ${g.hands?.part} ${g.hands?.next} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.carry?.typeId??'empty'}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}: ${g.said}`);}const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
    if(d>0||!i)for(const b of standing(g))if(depth({...g.banksman.box,hw:.2,hd:.2},b)>.02){into++;hurt=hurt||i;}
   }
   const tall=g.trucks.some((t:any)=>t.state.pieces.length)&&signs.size;
-  console.log(`CREW shift ${n+1}: ${g.elapsed.toFixed(0)} s, damage ${g.damage}, Terry walked ${walked.toFixed(0)} m, signs ${[...signs].join(' ')||'none needed'}, tries ${g.tries}`);
-  expect(g.finishing,`${level.id} ${g.loadedCount()}/${g.requiredCount()} said ${g.said}`).toBe(true);expect(g.damage).toBe(0);expect(into,'Terry in something solid from step '+hurt).toBe(0);expect(fast).toBeLessThan(2);void tall;
+  console.log(`CREW shift ${n+1}: ${g.elapsed.toFixed(0)} s, damage ${g.damage}, Terry walked ${walked.toFixed(0)} m, signs ${[...signs].join(' ')||'none needed'}, tries ${g.tries} ${knocks.join(' | ')}`);
+  expect(g.finishing,`${level.id} ${g.loadedCount()}/${g.requiredCount()} said ${g.said}`).toBe(true);expect(g.damage,knocks.join(' | ')).toBe(0);expect(into,'Terry in something solid from step '+hurt).toBe(0);expect(fast).toBeLessThan(2);void tall;
  },58000);
 
  it('does one move and hands it straight back, live every time',()=>{

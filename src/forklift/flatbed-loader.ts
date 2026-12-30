@@ -38,7 +38,7 @@ export class Loader{
    case 'way':{
     const f=this.follow!,d=f.step(p,y.speed);h.throttle=d.throttle;h.steer=d.steer;
     // The load rides low until it is nearly there.
-    const high=y.carry&&f.left<1.6?this.high(y):y.carry?FORKS_DOWN+.12:FORKS_DOWN;h.lift=this.to(y.forks,high);
+    const high=y.carry&&f.left<1.6?this.high(y):/* rule 70: a bit off the ground on the move */y.carry||f.left>1.6?FORKS_DOWN+.12:FORKS_DOWN;h.lift=this.to(y.forks,high);
     if(f.over)this.go(f.off>.3&&this.again++<2?'think':this.next);else if(this.stuck(h,moving,dt)||f.off>1.1||(this.idle=moving?0:this.idle+dt)>2.5)this.failed();
     break;}
    case 'in':{

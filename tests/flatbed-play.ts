@@ -3,6 +3,7 @@ import {ForkliftFrenzy} from '../src/forklift/forklift-frenzy';
 import {FORKLIFT_LEVELS,FLATBEDS,forkliftSpec} from '../src/forklift/forklift-data';
 import {buildFlatbed,buildForklift} from '../src/forklift/forklift-rigs';
 import {CargoState} from '../src/game/board';
+import {CrewTurn} from '../src/plant/crew-turn';
 import {Loader,type Hands} from '../src/forklift/flatbed-loader';
 import {FRENZY_TRUCK_X,frenzyJimSpot} from '../src/forklift/jim-spot';
 
@@ -13,7 +14,7 @@ export const DT=1/60;
 /** The real driving, picking up and setting down of the job, without a screen or sound. */
 export function game(n:number){
  const level=FORKLIFT_LEVELS[n]!,g=Object.create(ForkliftFrenzy.prototype) as any;
- Object.assign(g,{level,levelIndex:n,spec:forkliftSpec(level.forkliftId),scene:new T.Scene(),cargos:[],trucks:[],carry:null,seat:null,socketMark:null,lowering:false,resting:0,slack:0,settling:[],carriedTargetTruck:-1,ghost:null,autoAssist:true,cameraMode:'follow',creepEnabled:false,mode:'play',finishing:false,damage:0,elapsed:0,hitCooldown:0,reactionIdle:0,said:'',
+ Object.assign(g,{level,levelIndex:n,spec:forkliftSpec(level.forkliftId),scene:new T.Scene(),cargos:[],trucks:[],carry:null,seat:null,socketMark:null,lowering:false,resting:0,slack:0,settling:[],turn:new CrewTurn(),hands:null,banksman:null,carriedTargetTruck:-1,ghost:null,autoAssist:true,cameraMode:'follow',creepEnabled:false,mode:'play',finishing:false,damage:0,elapsed:0,hitCooldown:0,reactionIdle:0,said:'',
   input:{throttle:0,steer:0,lift:0,tilt:0,shift:0},jimDrive:null,jim:null,jimSpot:frenzyJimSpot(level.trucks.map(t=>FLATBEDS[t.flatbedId].grid)),
   fork:{x:-8.6,z:-6.4,heading:Math.PI/2,speed:0,steer:0,lift:0,tilt:0,shift:0,roll:0},
   audio:{playYard(){},play(){}},reactions:{impact:()=>true,recovered:()=>true},toast(t:string){g.said=t;},sayCues(){},haptic(){},updateHud(){},playCargoImpact(){}});

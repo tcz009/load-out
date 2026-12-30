@@ -500,6 +500,7 @@ export class ForkliftFrenzy {
     this.updateCamera(step);
     this.updateYardAudio(step);
     this.updateHud();
+    this.ui.dataset.rendered = 'true';
     this.tickConfetti(step);
     if (this.level.timeLimit && this.own >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
@@ -554,14 +555,14 @@ export class ForkliftFrenzy {
   private takeHands(dt: number): void {
     this.readInputs();
     if (this.turn.on && Object.values(this.input).some((v) => typeof v === 'number' && Math.abs(v) > 0.02)) this.yours();
-    const hands = this.hands;
-    if (!this.turn.on || !hands) return;
+    if (!this.turn.on) return;
+    const hands = this.hands ??= this.newHands();
     const ready = !this.finishing && !this.carry && this.isReadyToSend();
     if (this.turn.over(this.finishing ? 'clear' : ready ? 'send' : this.carry ? `on ${this.carry.uid}` : `fetch ${this.loadedCount()}`)) {
       this.hands = null;
       return;
     }
-    if (ready) { this.tryFinish(); this.hands = this.turn.on ? this.newHands() : null; return; }
+    if (ready) { this.tryFinish(); this.hands = null; return; }
     const fk = this.fork, want = hands.step(this.yard(), dt);
     // A load on its way down is left alone; crooked forks are put straight before they are used.
     if (this.lowering) Object.assign(want, { throttle: 0, lift: 0 });
@@ -1393,6 +1394,7 @@ export class ForkliftFrenzy {
     if (captionBar) captionBar.style.display = this.gafferTimer > 0 && this.gafferText ? '' : 'none';
     // Nothing to press while the straps go on and the lorry leaves.
     this.ui.toggleAttribute('data-watch', this.handsOffNow);
+    this.ui.dataset.phase = this.finishing ? this.sendOff?.stage ?? '' : this.mode;
     text('ff-prompt', this.promptText());
     this.turn.draw(this.ui);
     const word = signWord(this.banksman?.sign ?? null), sign = document.getElementById('ff-sign');
@@ -2082,7 +2084,7 @@ export class ForkliftFrenzy {
     this.updateYardAudio(dt);
     if (was !== off.stage || lorry !== off.next) {
       this.changed();
-      if (this.handsOffNow) { this.clearInputs(); this.turn.off(); this.hands = null; }
+      if (this.handsOffNow) { this.clearInputs(); this.hands = null; if (!this.turn.whole) this.turn.off(); }
       if (off.stage === 'leaving') {
         void this.audio.playYard('machine.air_brake', { volume: 0.7 });
         void this.audio.playYard('machine.diesel_pull', { volume: 0.8 });
@@ -2153,6 +2155,7 @@ export class ForkliftFrenzy {
   private showResult(): void {
     const { stars, score, cues } = this.result!;
     this.mode = 'result';
+    this.ui.dataset.phase = 'result';
     this.clearInputs();
     this.stopForkliftAudio({ withStopSound: true });
     this.audio.play('complete');
