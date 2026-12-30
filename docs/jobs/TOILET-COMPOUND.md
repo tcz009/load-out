@@ -54,3 +54,18 @@ Where it lives, shared by any job on this forklift: `src/plant/reverse-view.ts` 
 - Being made: green cloth for a Heras panel (photo kit).
 - Driving: the existing forklift controls and motion. Fence: the existing Heras job, not a second fence system.
 - Later link: the festival cleaners and visitors can use the finished compound.
+
+## People, pace and the way they leave (30 December 2026)
+- Finished 3D people, nobody twice: Maya (the player on site crew), Jake (their mate), Colin (the banksman), the rigger (the toilet company's second hand) and Sam (the attendant it is handed to). The other two of site crew are plain and stay further off. Terry drives the forklift. Jim's ending is untouched.
+- Everybody walks at 1.55 m/s with empty hands, the player too. With a block 1.25, a Heras panel 1.2, a roll of cloth 1.35, two of them on the hand cleaning stand 1.05. All in `PACE` and `GAIT` in `toilet-run.ts`.
+- The hand cleaning stands wait near the way in, so the two-person carry is short.
+- Clips and driver come out of a clip bag on the hip.
+- When the units are down the forklift drives off the site and its crew walk after it; then site crew walk on. Nothing fades out and nobody disappears. If the crew take the forklift over they start from where it stands.
+
+## Questions for Tommy
+
+Not answered yet; the game's guess is in brackets.
+
+1. How do the toilets get to site, and what lorry are they on? (The game starts with them already stood on the grass.)
+2. Who takes them off that lorry, and with what? (Not shown.)
+3. Should the job show them being collected again after the show? (Not shown.)

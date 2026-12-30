@@ -74,7 +74,7 @@ export const SHIFTS:readonly Shift[]=[
 export const shiftOf=(n:number)=>SHIFTS.find(s=>s.n===n)??SHIFTS[0];
 
 /** Where the site crew's kit lies: panels flat, blocks, clips and cloth. GUESS: on the grass beside the delivery. */
-export const STORE={x:12.2,panels:2.6,blocks:6,clips:.1,cloth:-1.2} as const;
+export const STORE={x:12.2,panels:2.6,blocks:6,clips:.1,cloth:-1.2,/** nearest the way in: two people carry these */basins:9.2} as const;
 /** People go round the fence this far out with a panel, and further out coming back empty. */
 export const LANE=2,LANE_BACK=3.9;
 
