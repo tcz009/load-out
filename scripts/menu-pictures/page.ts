@@ -50,16 +50,18 @@ const api = {
     for (let t = 0; t < at; t += 1 / 30) jim.update(1 / 30, t, eye);
     const url = s.take(); s.done(); return url;
   },
-  /** The lorry game itself, part loaded: a real job's own answer, stopped after `pieces`. */
-  async lorry({ job = '', level = 9, pieces = 8, width = 1200, height = 750, azimuth = NaN, elevation = NaN, zoom = 0.8, livery = 0 } = {}) {
+  /** The lorry game itself, part loaded: a real job's own answer, stopped after `pieces`. `place` borrows another load's yard. */
+  async lorry({ job = '', level = 9, pieces = 8, width = 1200, height = 750, azimuth = NaN, elevation = NaN, zoom = 0.8, livery = 0, place = 0, left = 0 } = {}) {
     const canvas = document.createElement('canvas'); canvas.style.cssText = `width:${width}px;height:${height}px`; document.getElementById('app')!.replaceChildren(canvas);
     const scene = new SceneController(canvas), l = { lighting: LIGHTING_RIG, scenic: SCENIC_SHIFT, touring: DISPATCH_JOBS[0] }[job] ?? CAREER_LEVELS[level - 1]; scene.setQuality('high', 1); scene.resize(width, height, 1);
-    scene.showHome({ ...l, solution: l.solution.slice(0, pieces) }, LIVERIES[livery], kit);
-    const view = scene as unknown as { autoOrbit: boolean; azimuth: number; elevation: number; distanceScale: number; updateCamera(): void };
+    scene.showHome({ ...l, ...(place ? { location: CAREER_LEVELS[place - 1].location } : {}), solution: l.solution.slice(0, pieces) }, LIVERIES[livery], kit);
+    const view = scene as unknown as { autoOrbit: boolean; azimuth: number; elevation: number; distanceScale: number; updateCamera(): void; camera: T.PerspectiveCamera };
     view.autoOrbit = false; const was = [view.azimuth, view.elevation];
     await new Promise((r) => setTimeout(r, 4000));
     if (!Number.isNaN(azimuth)) view.azimuth = azimuth; if (!Number.isNaN(elevation)) view.elevation = elevation; view.distanceScale = zoom; view.updateCamera();
     for (let i = 0; i < 20; i++) scene.update(1 / 30, i / 30, 1 / 30);
+    // `left` slides the lorry over to leave room for Jim.
+    if (left) view.camera.setViewOffset(width, height, width * left, 0, width, height);
     scene.render(); console.log('lorry', l.title, l.vehicleId, l.solution.length, was.join(' ')); return webp(canvas, 0.86);
   },
 };

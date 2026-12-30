@@ -19,7 +19,7 @@ test('Home shows the lorry game with Jim, keeps the live truck ready and preserv
   // The front page shows a still of the lorry game with Jim stood in front. The live truck is out of sight behind it.
   const hero = page.locator('[data-action="open-next"]');
   await expect(hero).toHaveAccessibleName(/Start here.*Load 1 of 100.*Play/);
-  for (const [picture, width] of [['.lorry-card-pic img', 1200], ['.lorry-card-jim', 600]] as const) {
+  for (const [picture, width] of [['.lorry-card-pic img', 1200], ['.lorry-card-jim', 700]] as const) {
     await expect.poll(() => hero.locator(picture).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(width);
   }
   const frame = await page.evaluate(() => {

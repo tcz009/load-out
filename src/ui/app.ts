@@ -1450,7 +1450,7 @@ export class LoadOutApp {
       ${this.parked ? `<button type="button" class="resume-card home-resume" data-action="resume-shift"><span><strong>Resume shift</strong><small>${esc(this.parked.session.level.title)}, ${esc(MODE_META[this.parked.session.mode].label)}</small></span><b>Carry on</b></button>` : ''}
       <button type="button" class="lorry-card${this.parked ? ' is-second' : ''}" data-action="open-next">
         <span class="lorry-card-pic" aria-hidden="true"><img src="${assetUrl('ui.home.lorry')}" width="1200" height="750" alt="" decoding="async" fetchpriority="high"></span>
-        <img class="lorry-card-jim" src="${assetUrl('ui.home.jim')}" width="600" height="780" alt="" aria-hidden="true" decoding="async">
+        <img class="lorry-card-jim" src="${assetUrl('ui.home.jim')}" width="700" height="780" alt="" aria-hidden="true" decoding="async">
         <span class="lorry-card-copy"><strong>${esc(nextLevel.title)}</strong><small>${allDone ? 'All 100 loads done. Go again for more stars' : `${newcomer ? 'Start here. ' : ''}Load ${nextNumber} of 100. ${manifestText(nextLevel)}, one ${esc(vehicle.short)}`}</small></span>
         <span class="lorry-card-go">Play</span>
       </button>

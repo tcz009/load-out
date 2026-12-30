@@ -17,10 +17,10 @@ const root = fileURLToPath(new URL('../../', import.meta.url)), { chromium } = c
 const PORT = 4391, GAME = `http://127.0.0.1:${PORT}/`;
 
 /** A person: how far round the camera stands, how much of them it shows and at what height. */
-const CREW = { jim: { yaw: 0, tall: 0.86, y: 1.6 }, terry: {}, jake: {}, rigger: {}, maya: {}, dj: {}, colin: {}, rosa: {}, lee: {}, sam: {}, medic: {}, sound: {} };
+const CREW = { jim: { tall: 0.8, y: 1.55, yaw: 10 }, terry: {}, jake: {}, rigger: {}, maya: {}, dj: {}, colin: {}, rosa: {}, lee: {}, sam: {}, medic: { y: 1.44 }, sound: {} };
 const HOME = {
-  lorry: ['lorry', { level: 9, pieces: 8, width: 1200, height: 750 }],
-  jim: ['jim', { width: 600, height: 780, tea: true, at: 2, tall: 1.3, y: 1.4 }],
+  lorry: ['lorry', { job: 'touring', place: 9, pieces: 9, azimuth: 1, elevation: 0.42, zoom: 0.74, left: 0.17, width: 1200, height: 750 }],
+  jim: ['jim', { width: 700, height: 780, tea: true, at: 9, tall: 0.95, y: 1.35, yaw: 18, x: -0.03 }],
 };
 /**
  * The part of the job's own opening view that goes on its card: left, top and width, as parts of the whole view (the
@@ -103,7 +103,7 @@ if (crew.length || home.length || lorries.length) {
   const take = async (dir, name, fn, a) => { try { save(dir, name, await page.evaluate(([f, x]) => window.P[f](...x), [fn, a])); } catch (e) { failed++; console.log(dir, name, 'FAILED', String(e).slice(0, 200)); } };
   for (const n of crew) await take('crew', n, n === 'jim' ? 'jim' : 'person', n === 'jim' ? [CREW.jim] : [n, CREW[n]]);
   for (const n of home) await take('home', n, HOME[n][0], [HOME[n][1]]);
-  for (const n of lorries) await take('jobs', n, 'lorry', [{ ...HOME.lorry[1], ...JOBS[n].lorry, width: 480, height: 300 }]);
+  for (const n of lorries) await take('jobs', n, 'lorry', [{ ...JOBS[n].lorry, azimuth: 1, elevation: 0.4, zoom: 0.62, width: 960, height: 600 }]);
   await page.close();
 }
 for (const name of jobs) {

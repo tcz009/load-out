@@ -18630,12 +18630,12 @@
       "priority": "P1",
       "path": "assets/ui/home/jim.webp",
       "dimensions": {
-        "width": 600,
+        "width": 700,
         "height": 780
       },
-      "aspect": "10:13",
+      "aspect": "35:39",
       "recommendedResolution": {
-        "width": 600,
+        "width": 700,
         "height": 780
       },
       "transparency": "required",
