@@ -16295,6 +16295,88 @@
       "path": "assets/festival-kit/models/stage-lighting-cart.glb"
     },
     {
+      "id": "model.equipment.wheel-pod-light",
+      "displayName": "Pod light",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "nye-crew"
+      ],
+      "purpose": "The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "big-wheel-kit"
+      ],
+      "notes": "The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.",
+      "model": {
+        "physicalDimensions": "0.75 × 1.27 × 1.21 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; the strobe end is +Z, whoever pushes stands at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up.",
+        "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "11556 triangles, 18 draw calls, 405748 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/wheel-pod-light.glb"
+    },
+    {
+      "id": "model.equipment.wheel-pod-light-far",
+      "displayName": "Pod light (plainer, for far off)",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "nye-crew"
+      ],
+      "purpose": "The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "big-wheel-kit"
+      ],
+      "notes": "The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.",
+      "model": {
+        "physicalDimensions": "0.75 × 1.27 × 1.20 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; the strobe end is +Z, whoever pushes stands at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "WheelPodLight with Body and Lit.",
+        "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "4656 triangles, 4 draw calls, 244864 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/wheel-pod-light-far.glb"
+    },
+    {
       "id": "model.equipment.heras-green-cloth",
       "displayName": "Green cloth for a Heras panel",
       "category": "equipment",

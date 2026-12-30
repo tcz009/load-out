@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 449 total — 407 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 451 total — 409 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 349 | 349 | 0 | 0 | 0 | P0:0 P1:52 P2:297 P3:0 |
+| Equipment thumbnails (`equipment`) | 351 | 351 | 0 | 0 | 0 | P0:0 P1:54 P2:297 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **449** | **407** | **1** | **1** | **40** | P0:6 P1:100 P2:331 P3:12 |
+| **Total** | **451** | **409** | **1** | **1** | **40** | P0:6 P1:102 P2:331 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -187,6 +187,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` | GLB | 2200 triangles, 1 draw calls, 57724 bytes. |
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` | GLB | 2036 triangles, 1 draw calls, 71936 bytes. |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | `public/assets/festival-kit/models/stage-lighting-cart.glb` | GLB | 14500 triangles, 27 draw calls, 254832 bytes. |
+| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light.glb` | GLB | 11556 triangles, 18 draw calls, 405748 bytes. |
+| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light-far.glb` | GLB | 4656 triangles, 4 draw calls, 244864 bytes. |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | `public/assets/festival-kit/models/heras-green-cloth.glb` | GLB | 2948 triangles, 2 draw calls, 117220 bytes. |
 | `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33240 bytes. |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | `public/assets/festival-kit/models/event-mat.glb` | GLB | 596 triangles, 6 draw calls, 38636 bytes. |
@@ -1309,6 +1311,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` |
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-lighting-cart.glb` |
+| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/wheel-pod-light.glb` |
+| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/wheel-pod-light-far.glb` |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/heras-green-cloth.glb` |
 | `model.equipment.crew-phone` | Crew phone | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/crew-phone.glb` |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat.glb` |
@@ -7838,6 +7842,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | Socket_Top_1 to 4 for light-moving-profile, Socket_Base_1 to 4 for light-moving-wash. Add the light as a child with scale 1.7 and position y -0.303; the socket already turns it upright. |
 | Connection points | None. |
 | Budget | 14500 triangles, 27 draw calls, 254832 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.wheel-pod-light` — Pod light
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light.glb` (registry path `assets/festival-kit/models/wheel-pod-light.glb`; served from the public root, 396.2 KB)
+- **Purpose:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Screens:** `nye-crew`
+- **Format / max size:** GLB · max 512.0 KB · shipped 396.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+- **Tags:** `festival-kit`, `big-wheel-kit`
+
+**3D contract — `model.equipment.wheel-pod-light`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.75 × 1.27 × 1.21 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; the strobe end is +Z, whoever pushes stands at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. |
+| Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 11556 triangles, 18 draw calls, 405748 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light-far.glb` (registry path `assets/festival-kit/models/wheel-pod-light-far.glb`; served from the public root, 239.1 KB)
+- **Purpose:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Screens:** `nye-crew`
+- **Format / max size:** GLB · max 256.0 KB · shipped 239.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+- **Tags:** `festival-kit`, `big-wheel-kit`
+
+**3D contract — `model.equipment.wheel-pod-light-far`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.75 × 1.27 × 1.20 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; the strobe end is +Z, whoever pushes stands at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | WheelPodLight with Body and Lit. |
+| Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 4656 triangles, 4 draw calls, 244864 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
