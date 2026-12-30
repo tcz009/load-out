@@ -10,7 +10,7 @@ import {CELL_M} from './jim-spot';
 /** A load this tall hides the way ahead once it is up (rules 9 and 63 of the rule book: a banksman, to the side, where the driver can see them). GUESS: the height. */
 export const TALL=.75;
 /** Room a person takes, and the room the machine has to leave before they set off. */
-const BODY=.3,ROOM=.55,/** along from the edge of the load */OFF=1.15,/** out from the bed */OUT=.62;
+const BODY=.3,ROOM=.55,/** along from the edge of the load */OFF=1.45,/** out from the bed */OUT=.62;
 export interface Work{machine:Machine;pose:Pose;speed:number;steer:number;forks:number;seat:Seat|null;lorry:Lorry|null;/** which one */index:number;/** where along the bed the load is heading */z:number;/** half the load along the bed */half:number;need:Need|null}
 const person=(p:StepPoint,room:number):Box=>({x:p.x,z:p.z,yaw:0,hw:room,hd:room,y0:0,y1:1.8,id:'banksman'});
 

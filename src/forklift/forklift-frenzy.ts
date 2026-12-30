@@ -2125,6 +2125,11 @@ export class ForkliftFrenzy {
     const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
     if (off.stage === 'straps') return { eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7), tall ? 6.2 : 4.4, -6.5), look: new THREE.Vector3(truck.x, 1.5, 0.2), fov: tall ? 52 : 44 };
     if (off.stage === 'leaving') return { eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -4, 16), 1.4, at.z), fov: tall ? 60 : 48 };
+    // The gate is shut: close up on Lee, over the top rail, for the goodbye.
+    if (this.lee && this.lee.turn.here) {
+      const { x, z } = this.lee.at;
+      return { eye: new THREE.Vector3(x - (tall ? 3.4 : 3), 1.75, z - 0.9), look: new THREE.Vector3(x, tall ? 1.15 : 1.3, z), fov: tall ? 50 : 40 };
+    }
     const mid = (off.gate[0] + off.gate[1]) / 2;
     return { eye: new THREE.Vector3(6.5, tall ? 4.4 : 3.2, off.gate[0] - 5), look: new THREE.Vector3(15, 1.2, mid), fov: tall ? 56 : 44 };
   }

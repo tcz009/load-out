@@ -400,7 +400,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
     environment: 'exhibition', forkliftId: 'heavy-duty', unlockStars: 15,
     parTime: 290, balanceMin: 25,
     trucks: [{ flatbedId: 'rigid18', cargo: [{ loadId: 'steeldeck_8x2', count: 2 }, { loadId: 'deck_legs', count: 1 }, { loadId: 'aluminium_truss', count: 1 }, { loadId: 'flight_case', count: 2 }] }],
-    newThing: 'Mixed load, five kinds of kit',
+    newThing: 'Mixed load, four kinds of kit',
   },
   {
     id: 'FF008', number: 8, title: 'Two Horses, One Matinee', client: 'The Long Face Horse Show',

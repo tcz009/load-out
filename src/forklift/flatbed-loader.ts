@@ -26,7 +26,7 @@ export class Loader{
  /** All loaded: over to `to`, out of the lorry's way. */
  leave(to:Place){this.away=to;}
  private go(part:Part){this.plan=null;if(part==='think')this.lined=false;this.part=part;this.at=0;this.still=0;this.idle=0;}
- /** why the last try was given up, for the tests */why='';private failed(note=''){this.why=note+this.part+(this.next?'>'+this.next:'')+(this.follow?' off '+this.follow.off.toFixed(1):'')+' still '+this.still.toFixed(1)+' at '+this.at.toFixed(1);this.fails++;this.follow=null;this.go('off');}
+ /** why the last try was given up, for the tests */why='';private failed(note=''){this.why=note+this.part+(this.next?'>'+this.next:'')+(this.follow?' off '+this.follow.off.toFixed(1):'')+' still '+this.still.toFixed(1)+' at '+this.at.toFixed(1);this.fails++;this.again=0;this.follow=null;this.go('off');}
  step(y:Yard,dt:number):Hands{
   if(this.part==='raise')this.from=y.pose.x;this.at+=dt;const h:Hands={throttle:0,steer:0,lift:0,press:false},p=y.pose,moving=Math.abs(y.speed)>.05;
   switch(this.part){
@@ -39,7 +39,8 @@ export class Loader{
     const f=this.follow!,d=f.step(p,y.speed);h.throttle=d.throttle;h.steer=d.steer;
     // The load rides low until it is nearly there.
     const high=y.carry&&f.left<1.6?this.high(y):/* rule 70: a bit off the ground on the move */y.carry||f.left>1.6?FORKS_DOWN+.12:FORKS_DOWN;h.lift=this.to(y.forks,high);
-    if(f.over)this.go(f.off>.3&&this.again++<2?'think':this.next);else if(this.stuck(h,moving,dt)||f.off>1.1||(this.idle=moving?0:this.idle+dt)>2.5)this.failed();
+    // Not where they meant to be: round again, sooner than going in crooked.
+    if(f.over)this.go(f.off>.3&&this.again++<4?'think':this.next);else if(this.stuck(h,moving,dt)||f.off>1.1||(this.idle=moving?0:this.idle+dt)>2.5)this.failed();
     break;}
    case 'in':{
     const load=y.stock.find(s=>s.uid===this.load);if(!load||!this.line){this.go('think');break;}
