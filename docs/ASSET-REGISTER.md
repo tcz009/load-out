@@ -1092,12 +1092,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.main-stage-build` — Main Stage Full Barrier Build job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/main-stage-build.webp` (registry path `assets/ui/jobs/main-stage-build.webp`; served from the public root, 16.3 KB)
+- **Location / filename:** `public/assets/ui/jobs/main-stage-build.webp` (registry path `assets/ui/jobs/main-stage-build.webp`; served from the public root, 17.3 KB)
 - **Purpose:** Main Stage Full Barrier Build on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 16.3 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 17.3 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
