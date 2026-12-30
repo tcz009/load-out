@@ -169,7 +169,7 @@ export class CableShift{
   const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12);return tall?{eye:V(6.6+a,3.6,30.6),target:V(1.2,-.6,23.6),fov:62}:{eye:V(8.4+a,3.1,29.4),target:V(3.4,.7,23.4),fov:46};}
   if(s.phase==='result'){const gate=this.gateShot(tall);if(gate)return gate;/* Then along the path, with the ramps in front and the public coming up to them. */if(this.entering>=0){const a=this.reduced?0:Math.sin(this.showing*.14)*.5;return {eye:V(s.cx-(tall?4.2:5.2),2.8+a*.4,PATH.z1+.8+a),target:V(6,tall?.3:-1.1,20.7),fov:tall?56:44};}const a=this.reduced?0:Math.sin(this.showing*.14);return tall?{eye:V(s.cx-4.6,3.3,PATH.z1+3.4+a),target:V(s.cx+2.6,-.9,PATH.z0+1.7),fov:60}:{eye:V(s.cx-4,2.5,PATH.z1+3+a),target:V(s.cx+2.6,.6,PATH.z0+1.6),fov:50};}
-  if(this.watch)return tall?{eye:V(5.6,3,28.6),target:V(.6,.7,23),fov:56}:{eye:V(6.6,2.7,28),target:V(1,1,23),fov:42};
+  if(this.watch)return tall?{eye:V(6,3.1,29.6),target:V(.7,.5,23.1),fov:60}:{eye:V(6.6,2.7,28),target:V(1,1,23),fov:42};
   if(this.peek){const h=Math.atan2(me.x-STACK.x,me.z-STACK.z),d=tall?4.2:3.6;this.yaw=wrapAngle(h+Math.PI);return {eye:V(STACK.x+Math.sin(h+.3)*d,2.3,STACK.z+Math.cos(h+.3)*d),target:V(STACK.x,.45,STACK.z),fov:tall?52:44};}
   const to=this.aim(),turn=wrapAngle(to-this.yaw),quick=j.mode==='pull'?j.line!.caught?1.8:.9:2.2;this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*quick,dt*quick)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,push=j.mode==='push',f=push?V(j.pose.x,.8,j.pose.z):V(me.x,1.05,me.z),close=j.mode==='guide'||j.mode==='lid'||j.mode==='slide';
   if(this.viewMode==='high'){const k=close?0:2.2;return {eye:V(f.x+Math.sin(yaw)*(k-1.6),(close?5.4:tall?13:10.4)*look.zoom,f.z+Math.cos(yaw)*(k-1.6)),target:V(f.x+Math.sin(yaw)*k,0,f.z+Math.cos(yaw)*k),fov:50};}
@@ -209,7 +209,7 @@ export class CableShift{
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!r;if(r){b.children[0].textContent=r.verb;b.children[1].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.end.stage;this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:s.cx,z:(PATH.z0+PATH.z1)/2}:s.phase==='brief'?s.trunk:j.me);
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||!g||r||Math.hypot(g.x-j.me.x,g.z-j.me.z)<1.5)this.way.hide();else this.way.show(g,g.text+' · '+Math.round(Math.hypot(g.x-j.me.x,g.z-j.me.z))+' m',this.camera,w,h);
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||!g||r||this.watch||Math.hypot(g.x-j.me.x,g.z-j.me.z)<1.5)this.way.hide();else this.way.show(g,g.text+' · '+Math.round(Math.hypot(g.x-j.me.x,g.z-j.me.z))+' m',this.camera,w,h);
   // The crew buttons and Jim's words are in the top corner: the marker drops below them.
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;/* Sideways the gates clock is on the right, just under the middle. */const up=w>h&&x>w-330&&y>h*.44?h*.44-y:0;this.way.root.style.marginTop=(up||Math.max(0,low-y)).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
