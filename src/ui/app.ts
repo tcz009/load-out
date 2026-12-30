@@ -105,6 +105,7 @@ import {
   type OptionalHistoryEntry,
 } from './audio-mapping';
 import { SubtitleLayer } from './subtitles';
+import { PUBLIC_DEMO,DEMO_LEVELS,demoAllows,demoHasLevel,demoJobsHtml,demoNextLevel,demoStorage } from './public-demo';
 import { PHONE_BANTER, PHONE_BANTER_EVENT, PHONE_BANTER_DURATION_MS, shouldShowPhoneBanter } from '../game/written-banter';
 import { pieceAtCursor } from '../game/board';
 import { pieceDims } from '../game/orientation';
@@ -473,7 +474,7 @@ export class LoadOutApp {
   private showroom: VehicleShowroomInstance | null = null;
   private kitShowroom: KitShowroomInstance | null = null;
   private telehandler: TelehandlerSideJob | null = null;
-  private barrierShift: BarrierShift | null = null;
+  private barrierShift: Pick<BarrierShift, 'root' | 'update' | 'destroy'> | null = null;
   private restockShift:RestockShift|null=null;
   private carParkShift:CarParkShift|null=null;
   private waterRoundShift:WaterRoundShift|null=null;
@@ -578,7 +579,7 @@ export class LoadOutApp {
   constructor(appEl: HTMLElement) {
     this.appEl = appEl;
     this.appEl.classList.add('app');
-    this.storage = browserStorage();
+    this.storage = PUBLIC_DEMO ? demoStorage(browserStorage()) : browserStorage();
     this.save = readSave(this.storage);
     try {
       this.parked = this.restoreParkedShift();
@@ -643,11 +644,11 @@ export class LoadOutApp {
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
             <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
           </header>
-          <nav class="menu-nav" aria-label="Main navigation">
+          <nav class="menu-nav" aria-label="Main navigation"${PUBLIC_DEMO ? ' style="grid-template-columns:repeat(2,minmax(0,1fr))"' : ''}>
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
-            <button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>
-            <button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Workshop</span></button>
-            <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>
+            ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>`}
+            ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Workshop</span></button>`}
+            ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>`}
             <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">${menuIcon('settings')}<span>Settings</span></button>
           </nav>
         </div>
@@ -745,6 +746,7 @@ export class LoadOutApp {
     const entry = value as { mode?: GameMode; levelId?: string; dateKey?: string; festival?: { scenarioId?: string; index?: number; results?: FestivalState['results'] }; payload?: unknown };
     const mode = entry.mode;
     if (!mode || !MODE_ORDER.includes(mode)) return null;
+    if (PUBLIC_DEMO && !demoHasLevel(entry.levelId, mode)) return null;
     if (mode === 'tetris') {
       const session = TetrisSession.fromCheckpoint(entry.payload);
       return session ? { session, festival: null } : null;
@@ -1375,6 +1377,7 @@ export class LoadOutApp {
   }
 
   private previewLevel(): LevelDef {
+    if (PUBLIC_DEMO) return DEMO_LEVELS[this.save.stars[DEMO_LEVELS[0].id] ? 1 : 0];
     const number = unlockedLevelNumber(this.save);
     return CAREER_LEVELS[clamp(number, 1, 100) - 1];
   }
@@ -1434,6 +1437,20 @@ export class LoadOutApp {
 
   private renderHomeScreen(): void {
     const screen = this.byId('screen-home');
+    if (PUBLIC_DEMO) {
+      screen.innerHTML = `
+      <div class="home-hero">
+        <div class="home-hero-copy">
+          <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
+          <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+        </div>
+        <div class="home-scene-gap" aria-hidden="true"></div>
+      </div>
+      <div class="home-sheet"><div class="sheet-grip" aria-hidden="true"></div>
+        ${demoJobsHtml(this.save.stars, this.parked ? esc(this.parked.session.level.title) : null, (level) => ({ title: esc(level.title), note: `${esc(vehicleDef(level.vehicleId).short)} · ${manifestText(level)}` }))}
+      </div>`;
+      return;
+    }
     const nextNumber = unlockedLevelNumber(this.save);
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
@@ -1754,11 +1771,11 @@ export class LoadOutApp {
         <p class="card-note">Auto keeps the frame rate smooth by stepping resolution and shadows down when needed.</p>
         <div class="quality-group">${qualityButtons}</div>
       </section>
-      <section class="settings-card">
+      ${PUBLIC_DEMO ? '' : `<section class="settings-card">
         <h2>Add to home screen</h2>
         <div class="install-copy">${installCard}</div>
         <p class="tiny-note">LOAD OUT works offline after the first successful load. Your progress stays on this device.</p>
-      </section>
+      </section>`}
       <section class="settings-card">
         <h2>About</h2>
         <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span> <span class="beta-tag">BETA</span></p>
@@ -2036,11 +2053,11 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">HOW TO LOAD</p>
       <h2 class="modal-title">Four moves. One lovely load.</h2>
-      <div class="help-view-switch" aria-label="Help format">
+      ${PUBLIC_DEMO ? '' : `<div class="help-view-switch" aria-label="Help format">
         <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="written" aria-pressed="true">Written guide</button>
         <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="videos" aria-pressed="false">▶ Video guides</button>
-      </div>
-      ${this.screen!=='game'?'<button type="button" class="secondary-button" data-action="open-operations-index">Open Operations Manual · complete game index →</button>':''}
+      </div>`}
+      ${!PUBLIC_DEMO&&this.screen!=='game'?'<button type="button" class="secondary-button" data-action="open-operations-index">Open Operations Manual · complete game index →</button>':''}
       <div data-help-written>
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
@@ -2063,7 +2080,7 @@ export class LoadOutApp {
       </section>
       <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
       </div>
-      ${helpVideoLibraryHtml()}
+      ${PUBLIC_DEMO ? '' : helpVideoLibraryHtml()}
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
     this.showModal(html, 'help', { dismissible: true, dismissBehavior: returnToPause ? 'pause' : this.screen === 'game' ? 'resume' : 'close' });
   }
@@ -2298,6 +2315,7 @@ export class LoadOutApp {
   }
 
   private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string; restored?: LevelSession } = {}): void {
+    if (PUBLIC_DEMO && !demoHasLevel(level.id, mode)) return;
     if (this.overlayOwnsShell()) return;
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
@@ -2726,14 +2744,21 @@ export class LoadOutApp {
     this.overlayOpening = 'barrier';
     this.audio.stopVoice();
     try {
-      const { openBarrierShift } = await import('../barrier/barrier-shift');
-      this.barrierShift = openBarrierShift(this.appEl, this.audio, () => {
+      const close = () => {
         this.barrierShift?.destroy();
         this.barrierShift = null;
         this.deactivateOverlay();
-      });
-      this.activateOverlay(this.barrierShift.root, 'Barrier Crew side job', direct?'open-main-stage-build':'open-barrier-shift');
-      if(direct)void this.barrierShift.startWorkingSite();
+      };
+      if (PUBLIC_DEMO) {
+        const { openPitTeamOnly } = await import('../barrier/pit-team-only');
+        this.barrierShift = await openPitTeamOnly(this.appEl, this.audio, close);
+        this.activateOverlay(this.barrierShift.root, 'Pit Barriers', 'open-barrier-shift');
+        return;
+      }
+      const { openBarrierShift } = await import('../barrier/barrier-shift');
+      const hub = this.barrierShift = openBarrierShift(this.appEl, this.audio, close);
+      this.activateOverlay(hub.root, 'Barrier Crew side job', direct?'open-main-stage-build':'open-barrier-shift');
+      if(direct)void hub.startWorkingSite();
     } catch (error) {
       console.error('Barrier Crew could not open', error);
       this.toast('Barrier Crew could not open. Try again.');
@@ -3505,6 +3530,7 @@ export class LoadOutApp {
 
   private handleAction(action: string, el: HTMLElement, event: MouseEvent): void {
     if (this.overlayOwnsShell()) return;
+    if (PUBLIC_DEMO && !demoAllows(action)) return;
     const dataset = el.dataset;
     switch (action) {
       case 'nav-home':
@@ -3526,6 +3552,11 @@ export class LoadOutApp {
       case 'nav-settings':
         this.showScreen('settings');
         return;
+      case 'open-demo-load': {
+        const level = DEMO_LEVELS.find((load) => load.id === dataset.level);
+        if (PUBLIC_DEMO && level) this.openLevelBrief(level, 'career');
+        return;
+      }
       case 'open-next':
         this.openLevelBrief(this.previewLevel(), 'career');
         return;
@@ -4515,7 +4546,9 @@ export class LoadOutApp {
           <div><strong>${ctx.result.volumePct ?? 0}%</strong><small>space used</small></div>
           <div><strong>${ctx.result.score.toLocaleString('en-GB')}</strong><small>score</small></div>
         </div>`;
-    const actions = ctx.mode === 'tetris'
+    const actions = PUBLIC_DEMO
+      ? `<button type="button" class="secondary-button" data-action="result-replay">Replay</button><button type="button" class="primary-button" data-action="${demoNextLevel(ctx.level.id) ? 'result-next' : 'result-home'}" data-autofocus>${demoNextLevel(ctx.level.id) ? 'Next load' : 'Back to the demo'} <span aria-hidden="true">→</span></button>`
+      : ctx.mode === 'tetris'
       ? `<button type="button" class="secondary-button" data-action="result-home">Back to home</button><button type="button" class="primary-button" data-action="tetris-again" data-autofocus>Play again <span aria-hidden="true">→</span></button>`
       : ctx.festivalFinal
         ? `<button type="button" class="primary-button" data-action="result-home" data-autofocus>Back to home</button>`
@@ -4612,7 +4645,7 @@ export class LoadOutApp {
         else this.goHome();
         return;
       }
-      const next = CAREER_LEVELS[ctx.level.number];
+      const next = PUBLIC_DEMO ? demoNextLevel(ctx.level.id) : CAREER_LEVELS[ctx.level.number];
       if (next) {
         this.startLevel(next, 'career');
         return;

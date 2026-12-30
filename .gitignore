@@ -13,3 +13,4 @@ test-results/
 .DS_Store
 .deploy/
 dev-dist/
+demo-dist/

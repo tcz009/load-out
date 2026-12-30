@@ -1,3 +1,4 @@
+import {BACK_TO_SHIFTS,SHIFTS_LABEL} from '../ui/public-demo';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
@@ -131,7 +132,7 @@ export class PitTeamShift{
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private job:LogisticsJob,private rigid:NativeRigid,private fork:ManualForklift,stageArt:{pa:T.Group;truss:T.Group;yard:T.Object3D},pair:readonly (CrewTemplate|null)[]){
   const venue=logisticsBarrierVenue(job.id);this.state=readLogistics(job);
   this.root=document.createElement('section');this.root.className='bc-shift pit-team';Object.assign(this.root.dataset,{logistics:job.id,venue:venue.id,venueScale:String(venue.scale),venueProfile:venue.profile,venueArt:'0',truckArt:'glb',machineArt:'glb'});
-  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to shifts">‹ Shifts</button><div><small>'+venue.name+'</small><h2>'+job.title.replace(/^(.*· )/,'<span>$1</span>')+'</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
+  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="'+BACK_TO_SHIFTS+'">‹ '+SHIFTS_LABEL+'</button><div><small>'+venue.name+'</small><h2>'+job.title.replace(/^(.*· )/,'<span>$1</span>')+'</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'
    +crewPad()
@@ -641,7 +642,7 @@ export class PitTeamShift{
    if(s.phase==='build')html=s.active?B('bolt','Bolt '+s.active,'',true):this.job.slots.filter(t=>!s.placed.includes(t.id)).slice(0,1).map(t=>B('fit','Carry section to '+t.id,t.id,true)).join('');
    if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true)+photoButton('Pit Barriers');/* all built, crowd in: by the finish it has gone home */
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
-   if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
+   if(s.phase==='complete')html=B('reset','Play again')+B('exit',BACK_TO_SHIFTS,'',true);
   }
   const el=q('.pt-actions');if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
  }

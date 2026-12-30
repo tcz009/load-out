@@ -1,6 +1,7 @@
 import './style.css';
 import { LoadOutApp } from './ui/app';
 import { installBuildUpdate } from './ui/build-update';
+import { PUBLIC_DEMO } from './ui/public-demo';
 
 declare global {
   interface Window {
@@ -109,7 +110,9 @@ try {
   window.__loadoutReady = true;
   window.__loadoutBuild = Object.freeze({version:__APP_VERSION__,buildId:__APP_BUILD_ID__});
   // A registration failure must never affect the game or its saved shift.
-  installBuildUpdate(appRoot, () => app.isSafeForBuildUpdate(), window.__loadoutBuild);
+  // The demo is browser-only: nothing to install, nothing to update.
+  if (PUBLIC_DEMO) document.title = 'LOAD OUT – Play the free demo';
+  else installBuildUpdate(appRoot, () => app.isSafeForBuildUpdate(), window.__loadoutBuild);
 
   try { sessionStorage.removeItem(GL_START_RETRY); } catch { /* storage unavailable */ }
   document.documentElement.classList.add('loadout-ready');
