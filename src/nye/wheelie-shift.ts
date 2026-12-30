@@ -68,11 +68,13 @@ export class WheelieShift{
   this.casesBack=s.spare==='returned'?1:0;this.spares.forEach((c,i)=>{const [x,z]=spareSpot(i);c.position.set(x,0,z);c.rotation.set(0,-PI/2,0);c.visible=variantOf(s)==='midnight-recovery';});if(s.spare==='returned')this.spares.forEach((c,i)=>{this.caseOn(c,i);c.visible=c.visible&&this.wagons[truckOf(FAULT_POD,variantOf(s))].here;});
   this.crew.forEach((a,i)=>{const p=this.station(i);a.root.visible=true;this.verbs.place(a,p.x,p.z,p.yaw);this.scripts.set(a,i?this.hand1(a,i):this.mine());});
  }
+ /** The truck still being unloaded, or -1. */
+ private unloading(){const id=order(this.state).find(i=>this.state.stock[i]==='truck');return id===undefined?-1:truckOf(id,variantOf(this.state));}
  /** Where somebody with nothing to do stands. Both ends of the platform are watched: security at the player's end, the desk hand at the other when not pushing. */
  private station(n:number):Goal{
   const p=this.state.phase;if(n===SECURITY)return {x:DESK_SPOT.x,z:DESK_SPOT.z+1.7,yaw:-PI/2};if(n===LOOKOUT)return {x:-10,z:EDGE-1.2,yaw:PI/2+.5};
   if(p==='pods'){if(n===INSIDE)return {x:6.9,z:EDGE-.95,yaw:0};if(n===GUIDE)return {x:.05,z:EDGE-.66,yaw:PI/2-.35};}
-  return p==='ready'||p==='show'?watch(n):post(n,p==='unload'&&this.state.stock.includes('truck'));
+  return p==='ready'||p==='show'?watch(n):post(n,p==='unload'?this.unloading():-1);
  }
  private put(k:T.Object3D,p:{x:number;y:number;z:number;yaw:number}){k.rotation.order='YXZ';k.position.set(p.x,p.y,p.z);k.rotation.set(0,p.yaw,0);}
  /** On the bed beside the cab, behind the last lights. */

@@ -29,7 +29,8 @@ test('Big Wheelie, the end of the night: midnight, the last lights home and all 
   for(let i=0;i<3&&await root.locator('[data-pt=crew-speed]').getAttribute('aria-label')!=='Crew speed 3 times';i++)await root.locator('[data-pt=crew-speed]').click();
   await whole.click();await expect(root).not.toHaveAttribute('data-phase',phase,{timeout:200000});
  }
- await expect(root).toHaveAttribute('data-packed','32');await expect(root).toHaveAttribute('data-phase','complete',{timeout:200000});await expect(root).toHaveAttribute('data-sent','4');await expect(root).toHaveAttribute('data-crew','false');await page.screenshot({path:info.outputPath('all-away.png')});
+ await expect(root).toHaveAttribute('data-packed','32');await expect(root).toHaveAttribute('data-phase','complete',{timeout:200000});await expect(root).toHaveAttribute('data-sent','4');await expect(root).toHaveAttribute('data-crew','false');// Jim comes round in the last pod, steps off, and anybody in a hurry can skip him.
+ const skip=root.locator('.end-skip');await expect(skip).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('all-away.png')});await skip.click();await expect(skip).toBeHidden();await expect(root).toHaveAttribute('data-phase','complete');
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);
 });
 test('Big Wheelie controls: nothing covers anything, upright and sideways',async({page},info)=>{

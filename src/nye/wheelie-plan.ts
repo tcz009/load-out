@@ -121,7 +121,7 @@ export function groundAt(x:number,z:number):number{
  if(z<TRUCK.foot)for(const t of TRUCKS)if(Math.abs(x-truckX(t))<1.3)return z<=TRUCK.tail?TRUCK.deck:TRUCK.deck*(TRUCK.foot-z)/TRUCK.ramp;
  return 0;
 }
-/** Off everybody's way while there is nothing to do: up the sides, in twos. */
-export const post=(n:number,yard=false):Goal=>{if(yard)return {x:-8.6+n*1.2,z:AISLE-.9,yaw:Math.PI/2};const side=n%2?1:-1,i=Math.floor(n/2);return {x:side*9.4,z:2.6-i*1.5,yaw:side>0?-Math.PI/2:Math.PI/2};};
+/** Off everybody's way while there is nothing to do: up the sides, in twos, or in a row beside the truck being unloaded, the player nearest. */
+export const post=(n:number,yard=-1):Goal=>{if(yard>=0){const x=truckX(yard),side=x>0?1:-1;return {x:x+side*(1.9+n*1.2),z:AISLE-.9,yaw:-side*Math.PI/2};}const side=n%2?1:-1,i=Math.floor(n/2);return {x:side*9.4,z:2.6-i*1.5,yaw:side>0?-Math.PI/2:Math.PI/2};};
 /** Along the front to see it light up. */
 export const watch=(n:number):Goal=>({x:-6.6+n*2.2,z:n?1.6+(n%2)*.5:3.2,yaw:0});

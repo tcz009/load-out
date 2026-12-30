@@ -1,6 +1,6 @@
 # Big Wheelie: job plan
 
-Status: plan of 30 December 2026 for the creeping wheel, being built. The version before it (a wheel that stops with four pods at the platform) is on this branch and works by hand.
+Status: plan of 30 December 2026 for the creeping wheel, built on `feature/big-wheelie-hands-on`.
 KNOWN means the owner said so. SEEN means it is in a private site photo. **GUESS** must be confirmed; each guess is one setting in `src/nye/wheelie-plan.ts`.
 
 ## What is known
@@ -30,23 +30,22 @@ All finished 3D people, one of each, nobody made in code:
 | Who | Where |
 |---|---|
 | Terry | the player |
-| Maya | inside: steps in ahead of the light, bends to take it, steps out before the end |
-| Jake | the second one inside, turn about with Maya |
-| Rosa | the guide at the doorway: waves the player in, or holds a hand up |
-| Colin, the rigger | push the other lights |
+| Maya | inside: steps in ahead of the light, takes the front of it, steps out before the end; helps load trucks in the strike |
+| Rosa | the guide at the doorway: waves the player in, or holds a hand up; helps load trucks in the strike |
+| Colin, the rigger, Jake | push the other lights |
 | Lee | security, at the player's end of the platform |
 | Sam | watches the yellow edge at the far end |
-**GUESS:** one person to a light; what the one inside does (takes the front, then the brake); how many take turns inside.
+**GUESS:** one person to a light; what the one inside does (takes the front, then the brake). Built with Maya alone inside: one person can keep up, so nobody has to take turns.
 
 ## The strike
 The same in reverse. The pod comes along with its light in it, the player walks in, takes the bar and draws it out backwards, back to the queue and on to the trucks. Two people start loading the trucks while the last pods are still coming round, two trucks at a time. A pod missed by the player is emptied by the crew further along.
 
 ## The rest of the shift
-Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The first three trucks are already off when the player starts, their lights standing in line on the platform in the opening picture, which takes about 14 minutes by hand at normal speed (the estimate before it was built was 10). The wheel sets the pace: 32 pods at 8 seconds each, once in and once out. If it drags, the crew further along fill more pods; the wheel is not sped up. **GUESS:** all 32 pods are done in one turn of the wheel.
+Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The early crew have been at it before the player starts: three trucks are off, 16 pods are filled and 8 lights stand in line, and the opening picture shows all of that. They also empty the first 16 pods before the strike is the player's. By hand it takes about 10 to 11 minutes at normal speed, the third shift about 12. The wheel is never sped up; the two numbers are `EARLY_IN` and `EARLY_OUT`. **GUESS:** all 32 pods are done in one turn of the wheel.
 The road out is open: no truck goes through a wall. Old saves still open.
 
 ## The ending
-**Idea, not the owner's:** the last pod comes round and Jim is in it with a tea, having ridden the whole way round. He steps off through the open end, over the doorstep, while the pod moves, with a line he has already recorded. It can be skipped. Jim is nowhere on the platform before that.
+**Idea, not the owner's, built:** the last pod comes round and Jim is in it with a tea, having ridden the whole way round. He steps off through the open end, over the doorstep, while the pod moves, with a line he has already recorded. It can be skipped. Jim is nowhere on the platform before that.
 
 ## Questions for the owner
 1. How many people roll one in?

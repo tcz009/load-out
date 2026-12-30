@@ -25,6 +25,8 @@ const PI=Math.PI;
 const WIDE_AFTER=5;
 /** The camera never goes further into a truck than this. */
 const IN=TRUCK.tail+1.2;
+/** How long the job shows itself before the camera goes to your shoulder. */
+const OPENING=4.6;
 export class NyeScene{
  readonly world=new T.Scene();private readonly wide=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(55,1,.1,170);private readonly far=new T.PerspectiveCamera(43,1,.1,180);
  readonly cast:WheelieCast;private readonly units:Copies;private readonly pods:Pods;private readonly rim=bigRim();private readonly plates=new NumberPlates(Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));private readonly beams=beamMesh(POD_COUNT);
@@ -108,9 +110,9 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
  get ending(){return !!this.jim?.on;}
  skipEnding(){this.jim?.skip();}
  private jimShot(k:number):boolean{
-  const j=this.jim;if(!j?.shown)return false;const tall=this.upright,{x,z}=j.at,t=V(x,1.3,z);
-  if(j.stage==='riding')this.aim(V(x-1.5,1.75,EDGE-(tall?3.6:2.9)),t,k*.5,tall?50:44);
-  else if(j.stage==='stepping off')this.aim(V(x-.9,1.65,z-(tall?3.3:2.7)),t,k*.6,tall?50:44);
+  const j=this.jim;if(!j?.shown)return false;const tall=this.upright,{x,z}=j.at,t=V(x,tall?1.3:1.02,z);
+  if(j.stage==='riding')this.aim(V(x-1.5,1.75,EDGE-(tall?3.6:3.5)),t,k*.5,tall?50:44);
+  else if(j.stage==='stepping off')this.aim(V(x-.9,1.65,z-(tall?3.3:3.4)),t,k*.6,tall?50:44);
   else this.aim(V(x-.35,1.6,z-(tall?2.7:2.15)),V(x,tall?1.32:1.42,z),k*.7,tall?42:40);
   return true;
  }
@@ -122,6 +124,8 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   const p=s.me.root.position,phase=s.state.phase;
   if(phase==='show'||phase==='ready'&&!h){const a=this.look;this.aim(V(Math.sin(a)*9+3,3.2,-7.5),V(0,3.2,7.5),k,tall?66:52);return;}
   if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-4.4),V(p.x-1.2,1.1,-14),k,tall?58:46);return;}
+  // Coming on: past the last truck, over the lights already in line, to the pods the early crew have filled.
+  if(phase==='unload'&&!s.auto&&s.time<OPENING){const t=TRUCKS.find(t=>s.wagons[t].here)??0,x=truckX(t),side=x>0?1:-1;this.aim(V(x+side*(tall?3.4:5),tall?4.6:3.9,tall?-16.2:-15.4),V(x-side*(tall?1.9:3.4),tall?1.1:.9,0),1,tall?60:48);return;}
   // Waiting your turn at the trucks: all four, and who is on them.
   if((phase==='unload'||phase==='pack')&&p.z<-5&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,-2.6+(1-Math.cos(a))*3),V(p.x*.1,.7,-13.6),k*.6,tall?66:52);return;}
   // The crew have it: over your own person's shoulder, a bit higher and further back.
@@ -130,10 +134,13 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
  /** Close behind the player's shoulders, never inside a truck. */
  private follow(h:Hands,k:number){
   const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),back=h.kind==='push'?4.3:3.9,eye=V(b.x-f.x*back,tall?2.75:2.45,b.z-f.z*back);
+  // Up on a truck or its ramp: between the open doors, not out behind one of them.
+  if(b.z<TRUCK.foot+1.2&&eye.z<TRUCK.foot)for(const t of TRUCKS)if(this.shift.wagons[t].here&&Math.abs(b.x-truckX(t))<1.35)eye.x=clamp(eye.x,truckX(t)-.75,truckX(t)+.75);
   if(eye.z<IN&&TRUCKS.some(t=>this.shift.wagons[t].here&&Math.abs(eye.x-truckX(t))<1.5)){eye.y+=(IN-eye.z)*.55;eye.z=IN;}
   // Turned round at the edge: the camera stays on the platform, and looks down over them.
   if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
-  this.aim(eye,V(b.x+f.x*2.5,.72,b.z+f.z*2.5),k,tall?62:52);
+  // The higher it has to look from, the nearer to the player it looks.
+  const on=Math.max(.3,2.5-Math.max(0,eye.y-(tall?2.75:2.45))*1.6);this.aim(eye,V(b.x+f.x*on,.72,b.z+f.z*on),k,tall?62:52);
  }
  /** Tape where it goes, an arrow the way there, and a pointer when it is out of shot. */
  private guides(){

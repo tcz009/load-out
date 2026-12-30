@@ -23,15 +23,20 @@ export class JimComesRound{
  private readonly still:boolean;
  /** The empty pod that is nearly at the player's end. Nobody is looking that way yet. */
  start(){
-  if(this.wanted)return;this.wanted=true;this.wait=0;let best=-1;this.wheel.seat.forEach((id,p)=>{const d=this.wheel.door(p);if(id===null&&d>=4.9&&(best<0||d<this.wheel.door(best)))best=p;});this.pod=best;this.was=this.wheel.door(best);this.floor.position.x=this.was;
+  if(this.wanted)return;this.wanted=true;this.wait=0;let best=-1;this.wheel.seat.forEach((id,p)=>{const d=this.wheel.door(p);if(id===null&&d>=4.9&&(best<0||d<this.wheel.door(best)))best=p;});this.pod=best;this.was=this.wheel.door(best);this.x=this.was;
  }
  get on(){return this.stage!=='waiting'&&this.stage!=='staying';}
  get shown(){return this.stage!=='waiting';}
  /** Where he is now. */
- get at(){const {x,z}=this.jim.at;return {x:x+this.floor.position.x,z};}
+ get at(){const {x,z}=this.jim.at;return {x:x+this.x,z};}
  /** Seen enough: there he is, on the platform, and quiet. */
  skip(){if(!this.on)return;this.rig?.standAt(0,0,OUT);this.rig?.setFacing(FACING);this.stage='staying';}
- update(dt:number,camera:T.Camera){this.clock+=dt;this.jim.update(dt,this.clock,camera);}
+ /** His legs are worked out where he stands, so he is posed on a still floor and the floor is put where the pod has got to after. */
+ update(dt:number,camera:T.PerspectiveCamera){
+  this.clock+=dt;const eye=this.eye.copy(camera,false);eye.position.x-=this.x;eye.updateMatrixWorld(true);this.floor.position.x=0;this.floor.updateMatrixWorld(true);
+  this.jim.update(dt,this.clock,eye);this.floor.position.x=this.x;this.floor.updateMatrixWorld(true);
+ }
+ private readonly eye=new T.PerspectiveCamera();private x=0;
  dispose(borrowed:Set<Owned>){this.jim.dispose(borrowed);this.floor.removeFromParent();}
  private act(rig:GafferRig,dt:number,talking:boolean){
   this.rig=rig;if(!this.mug){this.mug=true;rig.setTea('in hand');rig.setFacing(Math.PI);}if(!this.wanted||this.missing)return;this.wait+=dt;
@@ -40,7 +45,7 @@ export class JimComesRound{
    this.stage='riding';this.wait=0;this.floor.visible=true;this.start1();if(this.still){rig.standAt(0,0,OUT);rig.setFacing(FACING);this.go('stopped');}else{rig.standAt(0,0,IN);rig.setFacing(Math.PI);}return;
   }
   // The pod takes him along until he is over the doorstep; from there the ground stands still.
-  const door=this.wheel.door(this.pod),z=this.jim.at.z,with1=this.stage==='riding'?1:this.stage==='stepping off'?clamp((z-EDGE+.02)/.3,0,1):0;this.floor.position.x+=(door-this.was)*with1;this.was=door;
+  const door=this.wheel.door(this.pod),z=this.jim.at.z,with1=this.stage==='riding'?1:this.stage==='stepping off'?clamp((z-EDGE+.02)/.3,0,1):0;this.x+=(door-this.was)*with1;this.was=door;
   if(this.stage==='riding'){if(this.wait>RIDE&&isOpen(door+.3)&&rig.walkTo({x:0,z:OUT,yaw:FACING}))this.go('stepping off');return;}
   if(this.stage==='stepping off'){if(!rig.walking)this.go('stopped');return;}
   const next=nextBeat(this.stage,this.wait,talking);if(!next)return;this.go(next);if(next==='talking')this.onStopped?.();else if(next==='thumbs up')rig.react('cheer',2.4);
