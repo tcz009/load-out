@@ -284,7 +284,7 @@ class BarrierJob {
   weldStatic(this.scene.children.filter(o=>!before.has(o)&&o!==this.delivery?.root),this.scene,new Set(this.stageLights));
   // Only the job's counted stock is on the carrier. Modern pit sections
   // fold and unfold independently, using the same artwork as the flagship.
-  if(this.directFork){const canonical=kitModel('review-ped-barrier');if(!canonical)throw new Error('Approved individual PED art unavailable');this.directPed=new PedDirectStockScene(this.scene,canonical,this.directFork,this.audio,job.slots.length,pedBay(job.level??1));this.stack=[...this.directPed.panels];}
+  if(this.directFork){const canonical=kitModel('review-ped-barrier');if(!canonical)throw new Error('Approved individual PED art unavailable');this.directPed=new PedDirectStockScene(this.scene,canonical,this.directFork,this.audio,job.slots.length,pedBay(job.level??1),people[2]??null);this.root.dataset.driver=this.directPed.driverName;this.stack=[...this.directPed.panels];}
   else if(job.id==='mojo'){this.pit=new PitSectionCrew({...this.crewDeps(),actors:this.crew.actors},job.slots.map(q=>({x:q.pos.x,z:q.pos.z,yaw:q.yaw})));this.stack=[...this.pit.sections].reverse();}
   else if(job.id==='met'){this.met=new MetStillageCrew({...this.crewDeps(),actor:this.crew.actors[0]},job.slots.map(q=>({x:q.pos.x,z:q.pos.z,yaw:q.yaw})));this.stack=[...this.met.barriers].reverse();}
   else for(const piece of [...job.slots].reverse()){
@@ -706,7 +706,7 @@ class BarrierJob {
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
   if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
   if(this.directPed)this.syncDirect();
-  this.cast.update(dt,this.camera,this.renderer.domElement.height);
+  this.directPed?.drives(dt);this.cast.update(dt,this.camera,this.renderer.domElement.height);
   this.quality.frame();this.renderer.render(this.scene,this.camera);
  }
  /** Guests walk in from beyond the near edge: through the gate, or up to the
@@ -798,10 +798,10 @@ export class BarrierShift {
  private async start(job:Job){if(this.active||this.loadingLogistics)return;this.audio.play('click');this.loadingLogistics=true;
   const button=this.menu.querySelector<HTMLButtonElement>('[data-job="'+barrierKey(job.id,job.level??1)+'"]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading '+job.title+'…';button?.insertAdjacentElement('beforebegin',status);
-  const level=job.level??1,dressing=loadYardDressing(barrierYard(job.id,level,compactBarrierVenue(job.id,level)));let fork:FleetGlb|undefined,cart:T.Group|undefined,terry:CrewTemplate|null=null,jake:CrewTemplate|null=null,started=false;
-  try{[fork,cart,terry,jake]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,loadCrewSkin('terry'),job.id==='mojo'?loadCrewSkin('jake'):null,briefly(dressing),loadKitModels([...SHIFT_ART,...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
+  const level=job.level??1,dressing=loadYardDressing(barrierYard(job.id,level,compactBarrierVenue(job.id,level)));let fork:FleetGlb|undefined,cart:T.Group|undefined,terry:CrewTemplate|null=null,jake:CrewTemplate|null=null,rigger:CrewTemplate|null=null,started=false;
+  try{[fork,cart,terry,jake,rigger]=await Promise.all([job.id==='ped'?loadFleetGlb('F25'):undefined,job.id==='met'?loadPlantArt(KIT_MODEL_URLS['site-utility-cart']).catch(err=>{console.warn('Delivery buggy left out',err);return undefined;}):undefined,loadCrewSkin('terry'),job.id==='mojo'?loadCrewSkin('jake'):null,job.id==='ped'?loadCrewSkin('rigger'):null,briefly(dressing),loadKitModels([...SHIFT_ART,...JOB_KIT[job.id]??[]])]);if(this.abort.signal.aborted)return;
    if(!SHIFT_ART.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
-   this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork,dressing,cart&&new DeliveryBuggy(cart),[terry,jake]);started=true;this.menu.hidden=true;}
+   this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork,dressing,cart&&new DeliveryBuggy(cart),[terry,jake,rigger]);started=true;this.menu.hidden=true;}
   catch(err){console.warn('Barrier shift unavailable',err);const p=document.createElement('p');p.textContent=job.id==='ped'?'Could not load the original PED and F25 artwork. Retry the shift.':'Unable to open kit artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
   finally{this.loadingLogistics=false;status.remove();if(!started){fork?.dispose();if(cart)disposePlantTree(cart);void dressing.then(disposePlantTree);}if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
  }

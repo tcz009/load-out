@@ -63,7 +63,7 @@ export class MatShift{
   this.resize();this.restore();this.first.warm(()=>{this.renderer.compile(this.scene,this.camera);this.renderer.render(this.scene,this.camera);});
  }
  /** `old` opens the first Flooring Crew job, kept until this one is accepted. */
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [loaded,fork]=await Promise.all([loadMatArt(),ManualForklift.create(audio,MAT_CARGO.tineAt)]);return new MatShift(host,audio,exit,loaded,fork,old);}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [loaded,fork]=await Promise.all([loadMatArt(),ManualForklift.create(audio,MAT_CARGO.tineAt,undefined,'terry')]);return new MatShift(host,audio,exit,loaded,fork,old);}
  private get active(){return this.job.s.phase==='work'&&!this.dead;}
  /** On to the points, whoever has or has not turned up. */
  private enough(){if(this.card)return;const t=this.first.turn;if(t.stage!=='waiting'&&!this.first.done)t.skip();this.card=true;this.cut=true;this.hud();}

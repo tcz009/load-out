@@ -52,7 +52,7 @@ export class ForkliftTicket extends TicketRun{
  private need:Approach|null=null;private sign:Sign|null=null;private signWas='';private readonly spot:Pt;private there=false;private arms=0;private shown:Sign|null=null;private pointing=1;private readonly hands=[V(0,0,0),V(0,0,0)];private readonly veil=document.createElement('div');
  static async create(container:HTMLElement,host:TicketHost){
   // Approved models only. If one is missing the ticket does not open; nothing is faked.
-  const [fork,art,dressing]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt),loadArt(),briefly(loadYardDressing(TICKET_YARD))]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null);
+  const [fork,art,dressing]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt,undefined,'terry'),loadArt(),briefly(loadYardDressing(TICKET_YARD))]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null);
  }
  private constructor(container:HTMLElement,host:TicketHost,private readonly fork:ManualForklift,art:Art,dressing:T.Object3D|null){
   super(container,host,'forklift',1.2);const c=this.c=FORK_COURSES[host.course.stage];this.motion=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,CASES);this.fixed=yardSolids(c);this.spot=banksmanSpot(c)??{x:c.mark.x+2.6,z:c.mark.z-1.5};
@@ -189,6 +189,8 @@ export class ForkliftTicket extends TicketRun{
   if(this.phase==='done'){this.fork.setOperatorVisible(true);const b=this.crew.actors[0].root.position,x=p.x-b.x,z=p.z-b.z,d=Math.hypot(x,z)||1,s=Math.sign(c.mark.x-b.x);if(this.passed)return {eye:V(b.x+x/d*3.1,1.75,b.z+z/d*3.1),target:V(b.x+s*(tall?.45:.9),tall?.75:1.15,b.z),fov:tall?58:46};}
   const cab=this.kind==='cab',look=this.controls.look,wide=tall?1.35:1;if(cab&&this.motion.carrying&&!this.back.on&&!this.turn.on)look.yaw=this.out.drag(look.yaw)?0:this.out.hold(look.yaw);
   const v=this.fork.view(this.kind,p,look,this.carryView,wide,cab||this.kind==='chase'?this.back.turn:0,{lean:this.out.lean,half:CASES.hx,glance:0});
+  // Upright, the pads cover the bottom of the screen: a wider, lower look keeps both hands above them.
+  if(cab&&tall){const k=(1-this.carryView)*(1-this.back.turn);v.target.y-=.45*k;v.fov+=20*k;}
   if(this.kind==='chase'){v.eye.y+=this.carryView*(tall?1.1:.7);v.fov+=tall?6:0;}
   if(this.kind==='forks'&&tall&&this.carryView<1){const s=Math.sin(p.heading),q=Math.cos(p.heading),at=(a:number,l:number,y:number)=>V(p.x+s*a+q*l,y,p.z+q*a-s*l),k=1-this.carryView;v.eye.lerp(at(-.42,-2.32,p.fork+1.13),k);v.target.lerp(at(2.1,-.22,p.fork+.12),k);v.fov=lerp(v.fov,76,k);}
   return v;

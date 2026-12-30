@@ -50,6 +50,8 @@ const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
 const VERGE=3.3;
 /** How far in front of the feet the middle of a mat is as it goes down. */
 export const OUT=.96;
+/** The most a wheel is off anything firm while it is eased out of a corner. */
+const CORNER=.6;
 const box=(id:string,p:Pt,h=.16):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:h,halfZ:h});
 const STILL:ForkInput={throttle:0,steer:0,lift:0};
 /** Which way round somebody faces a mat: from behind it first, then its left, then the far sides. */
@@ -61,9 +63,10 @@ export class MatJob{
  /** why the machine will not do what was asked */issue='';/** seconds the held load has been still at a height the crew can reach */steady=0;/** the crew have nothing to lay */waiting=false;
  /** Somebody passing through who is not on the crew: solid to everybody. */
  guest:PedestrianSolid|null=null;
+ /** Refused by the grass both ways from one place, a wheel stood on the very edge: it may ease over the corner, or it would be there for good. */private easing=false;private refused:{x:number;z:number;ways:number}|null=null;
  private issueT=0;private bumped=0;private told=false;private lateTold=false;private streak=0;
  constructor(readonly s:MatSave){
-  this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>this.soft(b)>this.soft(a)+1e-6?'the grass':null};this.motion.restore(s.fork);
+  this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>{const off=this.soft(b);return off>this.soft(a)+1e-6&&!(off<CORNER&&(this.easing||this.squared))?'the grass':null;}};this.motion.restore(s.fork);
   this.me=new StageWalk(s.me);this.crew=[{x:-2.6,z:-2.2},{x:-3.6,z:-2.9}].slice(0,GUESS.crew).map(p=>({walk:new StageWalk(this.clearSpot(p)),job:'idle' as const,tile:-1,src:-1,t:0,rest:0,tries:0,then:'idle' as const}));for(const h of this.crew)h.walk.heading=Math.PI/2;
   if(!s.aboard){const p=this.clearSpot(s.me);this.me.x=p.x;this.me.z=p.z;}
  }
@@ -119,7 +122,8 @@ export class MatJob{
   const m=this.motion,p=m.pose,l=this.target(),bases=this.bases,others=this.s.loads.filter(o=>o!==l&&!(o.on&&o.at==='forks')),solids:Solid[]=[...SITE,...others.flatMap(o=>stillageSolids(o,this.cargo(o))),...this.crew.map(h=>({id:'the crew',x:h.walk.x,z:h.walk.z,hx:.24,hz:.24,y1:1.85})),...this.guest?[{id:this.guest.id,x:this.guest.x,z:this.guest.z,hx:this.guest.halfX,hz:this.guest.halfZ,y1:1.85}]:[],...this.s.aboard?[]:[{id:'you',x:this.me.x,z:this.me.z,hx:.24,hz:.24,y1:1.85}]];
   let go=input;const deny=(t:string)=>{if(this.issue!==t){this.issue=t;this.say('no',t);}this.issueT=1.6;};
   if(m.carrying&&input.lift<0&&p.fork-MAT_CARGO.slab<.03&&!this.stands(m.carried())){go={...input,lift:0};deny(this.laid?'No mats there yet. Set it down on the part that’s laid.':'Not on the grass. The crew take the first ones off the forks.');}
-  if(l)m.cargo=this.cargo(l);const was=l?{...l}:null,r=m.step(go,dt,solids,[BED_TOP,...bases.map(b=>{const off=wrapAngle((b.yaw-m.carried().yaw)*4)/4,h=Math.abs(off)<.15?MAT_CARGO.hx+OVERHANG:0;return {id:'pallet'+this.s.loads.indexOf(b),x:b.x,z:b.z,hx:h,hz:h,yaw:b.yaw,y:b.y+PALLET_TOP,label:'other empty'};})],l as StillagePose|null);this.bumped-=dt;
+  if(l)m.cargo=this.cargo(l);const was0={x:p.x,z:p.z},was=l?{...l}:null,r=m.step(go,dt,solids,[BED_TOP,...bases.map(b=>{const off=wrapAngle((b.yaw-m.carried().yaw)*4)/4,h=Math.abs(off)<.15?MAT_CARGO.hx+OVERHANG:0;return {id:'pallet'+this.s.loads.indexOf(b),x:b.x,z:b.z,hx:h,hz:h,yaw:b.yaw,y:b.y+PALLET_TOP,label:'other empty'};})],l as StillagePose|null);this.bumped-=dt;
+  this.ease(was0,input.throttle);
   if(l&&r.stillage)Object.assign(l,{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
   if(r.event==='pickup'&&l){l.at='forks';this.say('lift',l.left?was!.at==='truck'?'Got it. Back out and bring it to the edge.':'':this.above(l)?'Both up. Back on the truck with them.':this.bases.some(b=>b.at==='down')?'Empty’s up. Stack it on the other one, or run it back.':'Empty’s up. Back on the truck with it.');}
   if(r.event==='drop'&&l){const b=bases.find(b=>Math.abs(l.y-b.y-PALLET_TOP)<.004&&Math.hypot(b.x-l.x,b.z-l.z)<.5);l.at=l.y>.5?'truck':'down';if(b){const q=at({x:0,z:0,heading:-b.yaw},l.x-b.x,l.z-b.z);l.on={k:this.s.loads.indexOf(b),x:q.x,z:q.z,yaw:wrapAngle(l.yaw-b.yaw)};}
@@ -128,6 +132,12 @@ export class MatJob{
   if(r.event==='bump'&&this.bumped<=0){this.bumped=1.4;if(m.bump==='the grass')this.say('soft','Soft ground. Keep the wheels on the mats.');else{this.s.bumps++;this.say('bump','Mind '+(m.bump==='stillage'||m.bump==='stillage-channel'?'the pallet':m.bump)+'!');}}
   if(r.issue&&input.lift)deny(r.issue);
   this.steady=m.carrying&&!!this.held?.left&&Math.abs(p.speed)<.05&&!input.lift&&this.reachable&&p.z>-7&&Math.cos(p.heading)>.7?this.steady+dt:0;
+ }
+ /** Straight in front of an empty that is lying at a slant by the edge: it can be fetched, whatever corner a wheel cuts on the way. */
+ private get squared(){const l=this.target();if(!l||l.left||l.at!=='down'||this.held)return false;const e=this.motion.entry(l);return Math.abs(e.yaw)<.1&&Math.abs(e.across)<.15&&e.inserted>-2.8;}
+ private ease(was:Pt,throttle:number){
+  const m=this.motion,p=m.pose,q=this.refused;if(q&&gap(q,p)>(this.easing?2.5:.6)||this.easing&&q&&gap(q,p)>.6&&this.soft(p)<1e-6){this.refused=null;this.easing=false;}
+  if(Math.abs(throttle)<.05||m.bump!=='the grass'||gap(was,p)>1e-6)return;const o=this.refused??={x:p.x,z:p.z,ways:0};o.ways|=throttle>0?1:2;if(o.ways===3&&!this.easing){this.easing=true;o.x=p.x;o.z=p.z;}
  }
  // ---- the crew -----------------------------------------------------------------
  /** Beside a pallet, clear of everybody, on the way to where the mat is going. */
