@@ -25,12 +25,12 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),FAR=20;
 const SHADOW={type:T.PCFShadowMap,half:13,size:2048,soft:1.8,ahead:6,bias:.022} as const;
 /** The same clouds every time, so a picture taken twice is the same picture. */
 const chance=(seed:number)=>()=>{seed=(seed*16807)%2147483647;return seed/2147483647;},hex=(n:number)=>'#'+n.toString(16).padStart(6,'0');
-function paintSky(low:string,w=1024,h=512){
+function paintSky(low:string,w=2048,h=1024){
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d')!,r=chance(20261230),half=h/2,sky=g.createLinearGradient(0,0,0,half);
- for(const [at,col] of [[0,'#2f78c0'],[.45,'#5b9fd8'],[.8,'#a5cdeb'],[1,low]] as const)sky.addColorStop(at,col);g.fillStyle=sky;g.fillRect(0,0,w,half);g.fillStyle=low;g.fillRect(0,half,w,half);
- const puff=(x:number,y:number,s:number,col:string,a:string)=>{const f=g.createRadialGradient(x,y,s*.15,x,y,s);f.addColorStop(0,col+a);f.addColorStop(1,col+'00');g.fillStyle=f;g.fillRect(x-s,y-s,s*2,s*2);};
+ for(const [at,col] of [[0,'#2468b4'],[.45,'#4a93d6'],[.8,'#9cc9ec'],[1,low]] as const)sky.addColorStop(at,col);g.fillStyle=sky;g.fillRect(0,0,w,half);g.fillStyle=low;g.fillRect(0,half,w,half);
+ const puff=(x:number,y:number,s:number,col:string,a:string)=>{const f=g.createRadialGradient(x,y,s*.1,x,y,s);f.addColorStop(0,col+a);f.addColorStop(.42,col+a);f.addColorStop(1,col+'00');g.fillStyle=f;g.fillRect(x-s,y-s,s*2,s*2);};
  // Low, flat underneath and piled on top. Each is drawn three times so that none is cut at the join.
- for(let i=0;i<13;i++){const x=(i+.2+r()*.6)/13*w,y=half*(.72+r()*.17),long=w*(.022+r()*.03),n=16+Math.floor(r()*10),bits=Array.from({length:n},()=>{const t=r()*2-1,up=(1-t*t)*long*.42*r();return {x:t*long,y:-up,s:long*(.2+.2*(1-Math.abs(t)))};});for(const o of [-w,0,w]){for(const b of bits)puff(x+b.x+o,y+b.y+b.s*.3,b.s,'#a9bfd4','5a');for(const b of bits)puff(x+b.x+o,y+b.y,b.s*.94,'#ffffff','96');}}
+ for(let i=0;i<12;i++){const x=(i+.2+r()*.6)/12*w,y=half*(.74+r()*.15),long=w*(.02+r()*.032),n=34+Math.floor(r()*16),bits=Array.from({length:n},()=>{const t=r()*2-1,k=1-t*t;return {x:t*long,y:-k*long*(.06+.4*r()*r()),s:long*(.05+.13*k*(.5+.5*r()))};}).sort((a,b)=>a.y-b.y);for(const o of [-w,0,w]){for(const b of bits)puff(x+b.x+o,y+b.y+b.s*.35,b.s*1.15,'#b4c9dd','80');for(const b of bits)puff(x+b.x+o,y+b.y,b.s,'#fdfeff','e6');}}
  return c;
 }
 /** The hours without painted clouds. */
