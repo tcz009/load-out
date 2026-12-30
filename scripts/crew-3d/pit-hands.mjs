@@ -1,5 +1,5 @@
 // Terry and Jake with one pit barrier in the real job, front and side, at normal speed. node pit-hands.mjs OUTDIR
-// BARE=1 leaves out the back's reach, to see what it changes; CARRY=1 films the walk between, every 0.2 s. The clock is ours, so no frame is missed however slow the Mac is: sheets show every 0.1 s of the pick up, the put down, the walk round and the leaf.
+// BARE=1 leaves out the back's reach, to see what it changes; CARRY=1 films the walk between, every 0.2 s; SPEED=4 sets the crew speed. The clock is ours, so no frame is missed however slow the Mac is: sheets show every 0.1 s of the pick up, the put down, the walk round and the leaf.
 import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../..', import.meta.url)), need = createRequire(root + 'package.json'), { chromium } = need('@playwright/test'), { createServer } = await import(need.resolve('vite').replace(/index\.cjs$/, 'dist/node/index.js'));
 const [out] = process.argv.slice(2), bare = !!process.env.BARE, carry = !!process.env.CARRY; mkdirSync(out, { recursive: true });
@@ -7,11 +7,12 @@ const server = await createServer({ root, cacheDir: out + '/.vite', logLevel: 'e
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' }); page.setDefaultTimeout(90000); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-  await page.addInitScript(() => {
+  await page.addInitScript((speed) => {
+    localStorage.setItem('loadout.crew-speed.v1', speed);
     localStorage.setItem('loadout.barrier-logistics.v1.pit-stillage', JSON.stringify({ crew: true, mistakes: 0, turn: 0, kind: null, active: null, phase: 'build', placed: [], installed: [], bolts: 4, handover: false }));
     const raf = requestAnimationFrame.bind(window), now = performance.now.bind(performance); let t = null, queue = [];
     window.requestAnimationFrame = (f) => (t === null ? raf(f) : queue.push(f)); performance.now = () => t ?? now(); window.__hold = () => { t = now(); }; window.__step = (ms) => { t += ms; const q = queue; queue = []; for (const f of q) f(t); };
-  });
+  }, process.env.SPEED ?? '1');
   await page.goto('http://127.0.0.1:4193/'); await page.waitForFunction(() => window.__loadoutReady === true);
   if (bare) await page.evaluate(async () => { const { CrewSkin } = await import('/src/render/crew-skin.ts'); CrewSkin.prototype.follow = () => {}; });
   await page.evaluate(async () => { const { PitTeamShift } = await import('/src/barrier/pit-team-shift.ts'), was = PitTeamShift.prototype.frame; PitTeamShift.prototype.frame = function (dt) { window.S = this; return was.call(this, dt); }; });

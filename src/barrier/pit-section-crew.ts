@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -42,6 +42,8 @@ export function pitRoute(slot:PitSlot){
 }
 const clone=(id:KitModelId)=>{const m=kitModel(id);if(!m)throw new Error('Approved kit art unavailable: '+id);const root=new T.Group();root.add(m.clone(true));root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});return root;};
 export type PitCrewDeps={scene:T.Scene;audio:AudioEngine;actors:readonly CrewActor[];move:(a:CrewActor,to:T.Vector3,solids:readonly PedestrianSolid[],budget:number)=>boolean;solids:(skip?:T.Group)=>PedestrianSolid[];beat:(stage:string,travel:number)=>void;still:()=>boolean};
+/** One part of the way from the stack to the mark: `even` ones time their own start and stop, going back as well as out. */
+interface Beat{t:number;at:(u:number,back?:boolean)=>void;even?:boolean}
 export class PitSectionCrew{
  readonly sections:T.Group[]=[];private folds=new Map<T.Group,ReturnType<typeof buildMojoFoldMotion>>();
  private dolly=clone('pit-dolly-empty');private tin=clone('stage-hardware-tin');private tinArt=tidyTin(this.tin);private tool=new T.Group();private pins:T.Group[]=[];
@@ -104,17 +106,17 @@ export class PitSectionCrew{
   const go=(from:T.Vector3,to:T.Vector3,yaw:number,speed=1.35,back=1,then=1)=>({t:from.distanceTo(to)/speed+.2,at:(u:number)=>this.hold(g,from.clone().lerp(to,u),yaw,0,1,lerp(back,then,u))});
   const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))/1.45,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
   // Drawn half off the stack by its end, taken by its sides while the far edge still lies there, and only then lifted.
-  const list=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
+  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
   let yaw:number=y0;
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
   // Still one each side to the mark and down to the floor; then round to the crowd edge to open it.
-  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{t:1.9,at:(u:number)=>this.hold(g,down,yaw,u,upAndRound(u))});
+  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
   return list;
  }
- private *run(list:{t:number;at:(u:number)=>void}[],back:boolean):Script{
+ private *run(list:Beat[],back:boolean):Script{
   const total=list.reduce((n,b)=>n+b.t,0);let gone=0;
-  for(const b of back?[...list].reverse():list){yield* tween(b.t,u=>{this.d.beat('Carry together',(gone+b.t*u)/total);b.at(back?1-u:u);});gone+=b.t;}
+  for(const b of back?[...list].reverse():list){yield* tween(b.t,u=>{this.d.beat('Carry together',(gone+b.t*u)/total);b.at(back?1-u:u,back);},!b.even);gone+=b.t;}
  }
  /** Off the dolly, open, and bolted to the section beside it. */
  *build(index:number):Script{

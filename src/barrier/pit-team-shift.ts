@@ -28,7 +28,7 @@ import {HOP,hop} from './barrier-hop';
 import {makeMojoCrew,type Rail} from './mojo-crew-actor';
 import {smooth} from './mojo-motion';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
+import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND,floorRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
@@ -396,7 +396,7 @@ export class PitTeamShift{
  /** From the end to the sides, or back, one after the other, while the far edge lies on the stack. */
  private *sides(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(2.6,u=>this.hold(at,yaw,inTurn(from,to,u),handsRound(u),true,0),false);}
  /** Round a section that lies on the floor, between its sides and its crowd edge. */
- private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(1.9,u=>this.hold(at,0,lerp(from,to,u),upAndRound(u)));}
+ private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(FLOOR_ROUND,u=>{const {way,hands}=floorRound(u*FLOOR_ROUND,FLOOR_ROUND);this.hold(at,0,lerp(from,to,way),hands);},false);}
  /** Two people at the crowd edge raise or lower the hinged leaf together. */
  private leaf(slot:LogisticsSlot,open:number,reach=1){
   const hold=leafHold({...slot,yaw:0},open);
