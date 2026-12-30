@@ -3,7 +3,7 @@ import { FLEET_CELL } from '../render/fleet-fit';
 export interface Spot { x: number; z: number }
 
 /** Where the one or two lorries park, by how many a shift has. Two leave a lane between them that a truck can turn in. */
-export const FRENZY_TRUCK_X: Record<1 | 2, readonly number[]> = { 1: [6.4], 2: [2.35, 12.1] };
+export const FRENZY_TRUCK_X: Record<1 | 2, readonly number[]> = { 1: [6.4], 2: [0.9, 12.1] };
 export const CELL_M = FLEET_CELL;
 
 /** Jim guides from the first lorry's tail corner, clear of the loading side, the loads and the opening drive. */
@@ -27,5 +27,6 @@ export function drivesIntoJim(jim: Spot, from: Spot, to: Spot, heading: number, 
     return Math.hypot(dx - along * sin, dz - along * cos);
   };
   const next = gap(to);
-  return next < CLEARANCE && next < gap(from);
+  // Going straight past him keeps the same distance; that is not driving into him.
+  return next < CLEARANCE && next < gap(from) - 1e-6;
 }

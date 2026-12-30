@@ -28,7 +28,7 @@ export function lorryBoxes(l:Lorry):Box[]{
 export interface SetDown{pos:Vec3;yaw:Yaw;x:number;y:number;z:number;/** the top of whatever it will stand on */base:number}
 export type SetDownTry={place:SetDown}|{why:string};
 /** Which quarter turn a load lies at, or null when it is too far off square. */
-const quarterOf=(yaw:number)=>{const k=Math.round(yaw/(Math.PI/2));return Math.abs(wrap(yaw-k*Math.PI/2))>.3?null:((k%4)+4)%4 as Yaw;};
+const quarterOf=(yaw:number)=>{const k=Math.round(yaw/(Math.PI/2));return Math.abs(wrap(yaw-k*Math.PI/2))>.42?null:((k%4)+4)%4 as Yaw;};
 export const overBed=(l:Lorry,load:Box)=>Math.abs(load.x-l.x)<halfWide(l)+.1&&Math.abs(load.z)<halfLong(l)+.1;
 /** The free place right under the load, as the player holds it. `reach` is how far off it may be, in cells. */
 export function setDownAt(l:Lorry,typeId:string,load:Box,forks:number,reach=1):SetDownTry{
@@ -71,13 +71,14 @@ export interface Line{x:number;z:number;heading:number}
 export const loadLine=(p:Pose,load:Box):Line|null=>{const q=pocket(p,0,load);return q&&{x:load.x,z:load.z,heading:q.heading};};
 /** Square onto the bed at the point the player is heading for. The point is theirs; only the angle and the last few inches are helped. */
 export function bedLine(l:Lorry,p:Pose,load:Box,spot:SetDown|null):Line|null{
- const w=halfWide(l),d=halfLong(l),s=Math.sin(p.heading),c=Math.cos(p.heading),side=p.x<l.x?1:-1;
+ // The load may sit off the middle of the forks: it is the load that has to line up.
+ const off=(load.x-p.x)*Math.cos(p.heading)-(load.z-p.z)*Math.sin(p.heading),w=halfWide(l),d=halfLong(l),s=Math.sin(p.heading),c=Math.cos(p.heading),side=p.x<l.x?1:-1;
  if(Math.abs(p.x-l.x)>w&&s*side>.55){
   const run=(l.x-side*w-p.x)/s;if(run<0||run>8)return null;
-  const half=Math.abs(Math.cos(load.yaw))*load.hd+Math.abs(Math.sin(load.yaw))*load.hw,z=clamp(p.z+c*run,half-d,d-half);if(Math.abs(p.z+c*run)>d+.8)return null;
-  return {x:l.x,z:spot&&Math.abs(spot.z-load.z)<.3?spot.z:z,heading:side*Math.PI/2};
+  const half=Math.abs(Math.cos(load.yaw))*load.hd+Math.abs(Math.sin(load.yaw))*load.hw,z=clamp(p.z+c*run-side*off,half-d,d-half);if(Math.abs(p.z+c*run)>d+.8)return null;
+  return {x:l.x,z:(spot&&Math.abs(spot.z-load.z)<.3?spot.z:z)+side*off,heading:side*Math.PI/2};
  }
- if(p.z<-d&&c>.55){const run=(-d-p.z)/c;if(run>8||Math.abs(p.x+s*run-l.x)>w+.5)return null;return {x:spot&&Math.abs(spot.x-load.x)<.3?spot.x:clamp(p.x+s*run,l.x-w+.5,l.x+w-.5),z:0,heading:0};}
+ if(p.z<-d&&c>.55){const run=(-d-p.z)/c;if(run>8||Math.abs(p.x+s*run-l.x)>w+.5)return null;return {x:(spot&&Math.abs(spot.x-load.x)<.3?spot.x:clamp(p.x+s*run+off,l.x-w+.5,l.x+w-.5))-off,z:0,heading:0};}
  return null;
 }
 /** Steering that arrives on the line. + turns the way heading grows. */
@@ -89,14 +90,15 @@ export function steerFor(p:Pose,line:Line):number{
 export function helped(player:number,line:number):number{
  const away=Math.abs(player)>.3&&player*line<=0?1:0;return away?player:player*.25+line*.75;
 }
-/** Side shift still needed to have the forks in the middle, from -1 to 1. */
-export const shiftFor=(p:Pose,line:Line)=>clamp(((line.x-p.x)*Math.cos(p.heading)-(line.z-p.z)*Math.sin(p.heading))/SHIFT_M,-1,1);
+/** How far to one side `to` is of `from`, in metres, as the driver sees it. */
+export const besides=(p:Pose,from:{x:number;z:number},to:{x:number;z:number})=>(to.x-from.x)*Math.cos(p.heading)-(to.z-from.z)*Math.sin(p.heading);
 
-/** Where the weight sits when it is too far off the middle, in words the player can act on. */
+const lean=(l:Lorry)=>{const m=l.state.metrics(),W=l.state.W/2,D=l.state.D/2;return {x:(m.centre.x-W)/W,z:(m.centre.z-D)/D};};
+/** 100 with the weight in the middle. A truck loads from one side, so a lean across the bed counts half as much as one towards an end. */
+export const balanceOf=(l:Lorry)=>{if(!l.state.pieces.length)return 100;const q=lean(l);return Math.round(Math.max(0,1-Math.hypot(q.x*.5,q.z))*100);};
+/** Which way to go with a load when the weight is too far off the middle, or null when it is fine. */
 export function leaning(l:Lorry,floor:number):string|null{
- const m=l.state.metrics();if(!l.state.pieces.length||m.balance>=floor)return null;
- const dx=(m.centre.x-l.state.W/2)/(l.state.W/2),dz=(m.centre.z-l.state.D/2)/(l.state.D/2);
- return Math.abs(dz)>=Math.abs(dx)?dz>0?'towards the tail':'towards the cab':'further across the bed';
+ if(balanceOf(l)>=floor)return null;const q=lean(l);return Math.abs(q.z)>=Math.abs(q.x*.5)?q.z>0?'towards the tail':'towards the cab':'further across the bed';
 }
 export {FLEET_BED_TOP};
 export const canTurn=(typeId:string)=>equipmentDef(typeId).rotation!=='none';

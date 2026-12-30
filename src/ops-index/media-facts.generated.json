@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on c25692c9fc3f44c7917b9fe0016f4f585099049c",
+  "baseCommit": "working-tree based on 9a647f4a2817f71213990210c87dd2bda7afbf69",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2315,12 +2315,12 @@
     ],
     "forklift.pickup": [
       "src/barrier/pit-team-shift.ts:584",
-      "src/forklift/forklift-frenzy.ts:1521",
+      "src/forklift/forklift-frenzy.ts:1635",
       "src/site-service/plant-drop-shift.ts:353",
       "src/ui/audio-mapping.ts:829"
     ],
     "forklift.drop": [
-      "src/forklift/forklift-frenzy.ts:1316",
+      "src/forklift/forklift-frenzy.ts:1370",
       "src/ui/audio-mapping.ts:820"
     ],
     "truss.hint": [
@@ -2333,12 +2333,12 @@
       "src/ui/audio-mapping.ts:793"
     ],
     "shift.lastCase": [
-      "src/forklift/forklift-frenzy.ts:1573",
+      "src/forklift/forklift-frenzy.ts:1722",
       "src/ui/app.ts:4218",
       "src/ui/audio-mapping.ts:558"
     ],
     "shift.straps": [
-      "src/forklift/forklift-frenzy.ts:1574",
+      "src/forklift/forklift-frenzy.ts:1723",
       "src/ui/app.ts:3467",
       "src/ui/audio-mapping.ts:559"
     ],
@@ -2418,38 +2418,36 @@
       "src/ui/audio-mapping.ts:556"
     ],
     "forklift.start": [
-      "src/forklift/forklift-frenzy.ts:875",
+      "src/forklift/forklift-frenzy.ts:897",
       "src/site-service/plant-drop-shift.ts:255",
       "src/toilets/toilet-plan.ts:84",
       "src/ui/audio-mapping.ts:580",
       "src/ui/audio-mapping.ts:802"
     ],
     "forklift.align": [
-      "src/forklift/forklift-frenzy.ts:1484"
+      "src/forklift/forklift-frenzy.ts:1609"
     ],
     "forklift.centre": [
-      "src/forklift/forklift-frenzy.ts:1571"
+      "src/forklift/forklift-frenzy.ts:1720"
     ],
     "forklift.clean": [
       "src/ui/audio-mapping.ts:798",
       "src/ui/audio-mapping.ts:935"
     ],
     "forklift.miss": [
-      "src/forklift/forklift-frenzy.ts:1473",
+      "src/forklift/forklift-frenzy.ts:1600",
       "src/ui/audio-mapping.ts:819"
     ],
     "forklift.straight": [
-      "src/forklift/forklift-frenzy.ts:1977",
+      "src/forklift/forklift-frenzy.ts:2136",
       "src/ui/audio-mapping.ts:828"
     ],
-    "forklift.flatbed": [
-      "src/forklift/forklift-frenzy.ts:1531"
-    ],
+    "forklift.flatbed": [],
     "forklift.gap": [
-      "src/forklift/forklift-frenzy.ts:1542"
+      "src/forklift/forklift-frenzy.ts:1644"
     ],
     "forklift.delivery": [
-      "src/forklift/forklift-frenzy.ts:1572",
+      "src/forklift/forklift-frenzy.ts:1721",
       "src/site-service/plant-drop-shift.ts:255",
       "src/ui/audio-mapping.ts:799"
     ],
@@ -2589,7 +2587,7 @@
       "src/cable/cable-shift.ts:87",
       "src/changeover/changeover-shift.ts:155",
       "src/flooring/mat-shift.ts:95",
-      "src/forklift/forklift-frenzy.ts:1316",
+      "src/forklift/forklift-frenzy.ts:1370",
       "src/stadium/end-shift.ts:107",
       "src/ui/audio-mapping.ts:807"
     ],
@@ -2614,7 +2612,7 @@
       "src/ui/audio-mapping.ts:811"
     ],
     "mistake.timeout": [
-      "src/forklift/forklift-frenzy.ts:1718",
+      "src/forklift/forklift-frenzy.ts:1885",
       "src/truss/truss-master.ts:2040",
       "src/ui/app.ts:5304",
       "src/ui/audio-mapping.ts:570",
@@ -3335,8 +3333,8 @@
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/steelshield-scene.ts:253",
       "src/barrier/working-site-shift.ts:211",
-      "src/forklift/forklift-frenzy.ts:1908",
-      "src/forklift/forklift-frenzy.ts:1915",
+      "src/forklift/forklift-frenzy.ts:2067",
+      "src/forklift/forklift-frenzy.ts:2074",
       "src/game/job-sound.ts:66",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/plant-yard.ts:31",
@@ -3361,8 +3359,8 @@
       "src/barrier/working-site-shift.ts:211",
       "src/drone/drone-job.ts:38",
       "src/flooring/flooring-crew.ts:107",
-      "src/forklift/forklift-frenzy.ts:1908",
-      "src/forklift/forklift-frenzy.ts:1916",
+      "src/forklift/forklift-frenzy.ts:2067",
+      "src/forklift/forklift-frenzy.ts:2075",
       "src/game/job-sound.ts:66",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/plant-yard.ts:32",
@@ -3406,8 +3404,8 @@
     ],
     "machine.ignition": [
       "src/festival/field-to-festival.ts:292",
-      "src/forklift/forklift-frenzy.ts:1906",
-      "src/forklift/forklift-frenzy.ts:1910",
+      "src/forklift/forklift-frenzy.ts:2065",
+      "src/forklift/forklift-frenzy.ts:2069",
       "src/game/job-sound.ts:83",
       "src/power/power-crew.ts:65",
       "src/site-service/car-park-shift.ts:133",
@@ -3419,7 +3417,7 @@
       "src/ui/audio-mapping.ts:429"
     ],
     "machine.engine_stop": [
-      "src/forklift/forklift-frenzy.ts:1930",
+      "src/forklift/forklift-frenzy.ts:2089",
       "src/game/job-sound.ts:102",
       "src/plant/plant-yard.ts:30",
       "src/site-service/car-park-shift.ts:133",
@@ -3430,8 +3428,8 @@
     ],
     "machine.electric_drive": [
       "src/boom/roof-lamps-shift.ts:70",
-      "src/forklift/forklift-frenzy.ts:1907",
-      "src/forklift/forklift-frenzy.ts:1912",
+      "src/forklift/forklift-frenzy.ts:2066",
+      "src/forklift/forklift-frenzy.ts:2071",
       "src/game/job-sound.ts:70",
       "src/hoists/truss-shift.ts:69",
       "src/plant/plant-yard.ts:31",
@@ -3446,7 +3444,7 @@
       "src/barrier/ped-direct-stock-scene.ts:106",
       "src/barrier/pit-team-shift.ts:163",
       "src/boom/roof-lamps-shift.ts:70",
-      "src/forklift/forklift-frenzy.ts:1989",
+      "src/forklift/forklift-frenzy.ts:2148",
       "src/game/job-sound.ts:66",
       "src/game/job-sound.ts:70",
       "src/hoists/truss-shift.ts:69",
@@ -3499,7 +3497,7 @@
       "src/refuse/refuse-job.ts:61"
     ],
     "machine.mast_down": [
-      "src/forklift/forklift-frenzy.ts:1997",
+      "src/forklift/forklift-frenzy.ts:2156",
       "src/ui/audio-mapping.ts:420"
     ],
     "machine.boom_retract": [
@@ -3525,8 +3523,8 @@
     "machine.hydraulic_release": [
       "src/barrier/working-site-shift.ts:213",
       "src/boom/roof-lamps-shift.ts:70",
-      "src/forklift/forklift-frenzy.ts:2000",
-      "src/forklift/forklift-frenzy.ts:2002",
+      "src/forklift/forklift-frenzy.ts:2159",
+      "src/forklift/forklift-frenzy.ts:2161",
       "src/hoists/truss-shift.ts:69",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/manual-forklift.ts:114",
@@ -3547,8 +3545,8 @@
       "src/barrier/steelshield-scene.ts:255",
       "src/barrier/working-site-shift.ts:217",
       "src/boom/roof-lamps-shift.ts:70",
-      "src/forklift/forklift-frenzy.ts:1906",
-      "src/forklift/forklift-frenzy.ts:1967",
+      "src/forklift/forklift-frenzy.ts:2065",
+      "src/forklift/forklift-frenzy.ts:2126",
       "src/game/job-sound.ts:91",
       "src/hoists/truss-shift.ts:69",
       "src/plant/forklift-ticket.ts:68",
@@ -3597,7 +3595,7 @@
     "machine.tyre_squeak": [
       "src/barrier/pit-team-shift.ts:588",
       "src/chairs/chair-clear-up-shift.ts:67",
-      "src/forklift/forklift-frenzy.ts:1313",
+      "src/forklift/forklift-frenzy.ts:1367",
       "src/site-service/car-park-shift.ts:133",
       "src/site-service/car-park-shift.ts:444",
       "src/site-service/plant-drop-shift.ts:356",
@@ -3610,8 +3608,8 @@
       "src/festival/field-to-festival.ts:233",
       "src/flooring/mat-shift.ts:33",
       "src/flooring/mat-shift.ts:62",
-      "src/forklift/forklift-frenzy.ts:1518",
-      "src/forklift/forklift-frenzy.ts:1906",
+      "src/forklift/forklift-frenzy.ts:1632",
+      "src/forklift/forklift-frenzy.ts:2065",
       "src/plant/plant-yard.ts:36",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:353",
@@ -3633,8 +3631,8 @@
       "src/barrier/pit-team-shift.ts:585",
       "src/festival/field-to-festival.ts:268",
       "src/flooring/mat-shift.ts:62",
-      "src/forklift/forklift-frenzy.ts:1563",
-      "src/forklift/forklift-frenzy.ts:1906",
+      "src/forklift/forklift-frenzy.ts:1706",
+      "src/forklift/forklift-frenzy.ts:2065",
       "src/site-service/plant-drop-shift.ts:87",
       "src/site-service/plant-drop-shift.ts:354",
       "src/site-service/restock-shift.ts:132",
@@ -3665,7 +3663,7 @@
       "src/changeover/changeover-shift.ts:67",
       "src/flooring/mat-shift.ts:33",
       "src/flooring/mat-shift.ts:62",
-      "src/forklift/forklift-frenzy.ts:1998",
+      "src/forklift/forklift-frenzy.ts:2157",
       "src/hoists/truss-shift.ts:69",
       "src/hoists/truss-shift.ts:157",
       "src/plant/forklift-ticket.ts:68",

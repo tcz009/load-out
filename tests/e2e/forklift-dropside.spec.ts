@@ -92,7 +92,7 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
     await page.evaluate(() => {
       const ff = (window as any).__loadout.forklift;
       const cargo = ff.cargos.find((c: any) => c.state === 'yard');
-      Object.assign(ff.fork, { x: cargo.origin[0] - 1.45, z: cargo.origin[1], heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+      Object.assign(ff.fork, { x: cargo.origin[0], z: cargo.origin[1] - ff.getDebugState().machine.face - 0.3, heading: 0, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
     });
     await page.waitForTimeout(200);
     await page.locator('[data-ff="primary"]').click();
@@ -100,7 +100,7 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
 
     await page.evaluate(({ boundary }) => {
       const ff = (window as any).__loadout.forklift;
-      Object.assign(ff.fork, { x: boundary - 0.8, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0.5, tilt: 0, shift: 0 });
+      Object.assign(ff.fork, { x: boundary - 0.8, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0.7, tilt: 0, shift: 0 });
     }, collision);
     await page.keyboard.down('w');
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 30_000, intervals: [100, 200, 300] }).toBeGreaterThan(collision.boundary - 0.04);

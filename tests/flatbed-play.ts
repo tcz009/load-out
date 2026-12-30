@@ -3,6 +3,7 @@ import {ForkliftFrenzy} from '../src/forklift/forklift-frenzy';
 import {FORKLIFT_LEVELS,FLATBEDS,forkliftSpec} from '../src/forklift/forklift-data';
 import {buildFlatbed,buildForklift} from '../src/forklift/forklift-rigs';
 import {CargoState} from '../src/game/board';
+import {Loader,type Hands} from '../src/forklift/flatbed-loader';
 import {FRENZY_TRUCK_X,frenzyJimSpot} from '../src/forklift/jim-spot';
 
 // Labels are painted on canvases; nobody looks at them here.
@@ -12,7 +13,7 @@ export const DT=1/60;
 /** The real driving, picking up and setting down of the job, without a screen or sound. */
 export function game(n:number){
  const level=FORKLIFT_LEVELS[n]!,g=Object.create(ForkliftFrenzy.prototype) as any;
- Object.assign(g,{level,levelIndex:n,spec:forkliftSpec(level.forkliftId),scene:new T.Scene(),cargos:[],trucks:[],carry:null,seat:null,socketMark:null,carriedTargetTruck:-1,ghost:null,autoAssist:true,cameraMode:'follow',creepEnabled:false,mode:'play',finishing:false,damage:0,elapsed:0,hitCooldown:0,reactionIdle:0,said:'',
+ Object.assign(g,{level,levelIndex:n,spec:forkliftSpec(level.forkliftId),scene:new T.Scene(),cargos:[],trucks:[],carry:null,seat:null,socketMark:null,lowering:false,resting:0,slack:0,settling:[],carriedTargetTruck:-1,ghost:null,autoAssist:true,cameraMode:'follow',creepEnabled:false,mode:'play',finishing:false,damage:0,elapsed:0,hitCooldown:0,reactionIdle:0,said:'',
   input:{throttle:0,steer:0,lift:0,tilt:0,shift:0},jimDrive:null,jim:null,jimSpot:frenzyJimSpot(level.trucks.map(t=>FLATBEDS[t.flatbedId].grid)),
   fork:{x:-8.6,z:-6.4,heading:Math.PI/2,speed:0,steer:0,lift:0,tilt:0,shift:0,roll:0},
   audio:{playYard(){},play(){}},reactions:{impact:()=>true,recovered:()=>true},toast(t:string){g.said=t;},sayCues(){},haptic(){},updateHud(){},playCargoImpact(){}});
@@ -22,3 +23,22 @@ export function game(n:number){
 }
 export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();};
 export function dice(seed:number){let n=seed*7919;return ()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};}
+
+
+export type Skill={/** how late their hands are, seconds */late:number;/** how far off, as a part of the whole stick */off:number};
+export const PLAYERS:Record<string,Skill>={steady:{late:.15,off:.08},clumsy:{late:.4,off:.35}};
+/** Somebody with a thumb on the stick who knows where they want to go: their hands are late and a bit off, and they press the big button when the line on screen says so. */
+export function playShift(n:number,skill:Skill,seed:number,assist=true,look?:(g:any,who:Loader)=>void){
+ const g=game(n),roll=dice(seed+n*13),limit=g.level.timeLimit??600,who=new Loader(seed+n*13,99);g.autoAssist=assist;
+ const queue:Hands[]=[];let err=0,think=0,picks=0,moved=0;const wait=Math.round(skill.late/DT);
+ while(g.elapsed<limit){
+  if(g.isReadyToSend()&&!g.carry)return {done:true,t:g.elapsed,damage:g.damage,picks,moved,g};if(who.lost)break;
+  const y=g.yard(),want=who.step(y,DT);queue.push(want);
+  if((think-=DT)<=0){think=.35;err=(roll()*2-1)*skill.off;}
+  const late=queue.length>wait?queue.shift()!:{throttle:0,steer:0,lift:0,press:false};
+  if(want.press){const had=g.carry,box=had?null:g.aimed();g.primaryAction();if(!had&&g.carry){who.taken();picks++;const b=g.carriedBox();moved+=Math.hypot(b.x-box.x,b.z-box.z);queue.length=0;}}
+  // The lever and the pedal are easy; the steering is what is late and off.
+  tick(g,{throttle:g.lowering?0:want.throttle,lift:g.lowering?0:want.lift,steer:Math.max(-1,Math.min(1,late.steer+(Math.abs(want.throttle)>.05?err:0)))});look?.(g,who);
+ }
+ return {done:false,t:g.elapsed,why:`${who.lost?'lost':'time'} ${g.loadedCount()}/${g.requiredCount()} ${who.part} ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.said}`,damage:g.damage,picks,moved,g};
+}

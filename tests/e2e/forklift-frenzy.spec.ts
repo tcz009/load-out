@@ -91,9 +91,9 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
       await page.evaluate(() => {
         const ff = (window as any).__loadout.forklift;
         const cargo = ff.cargos.find((c: any) => c.state === 'yard');
-        ff.fork.x = cargo.origin[0] - 1.45;
-        ff.fork.z = cargo.origin[1];
-        ff.fork.heading = Math.PI / 2;
+        ff.fork.x = cargo.origin[0];
+        ff.fork.z = cargo.origin[1] - ff.getDebugState().machine.face - 0.3;
+        ff.fork.heading = 0;
         ff.fork.speed = 0;
         ff.fork.steer = 0;
         ff.fork.lift = 0;
@@ -110,11 +110,11 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
         ff.fork.z = 0;
         ff.fork.heading = Math.PI / 2;
         ff.fork.speed = 0;
-        ff.fork.lift = 0.5;
+        ff.fork.lift = 0.7;
       });
       await page.waitForTimeout(150);
       await page.locator('[data-ff="primary"]').click();
-      await page.waitForTimeout(180);
+      await expect.poll(async () => page.evaluate(() => Boolean((window as any).__loadout.forklift.carry)), { timeout: 15_000 }).toBe(false);
     }
     expect(await page.evaluate(() => (window as any).__loadout.forklift.loadedCount())).toBe(2);
     await expect(page.locator('[data-ff="send"]')).toBeEnabled();

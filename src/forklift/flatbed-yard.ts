@@ -60,14 +60,33 @@ export function goesIn(p:Pose,forks:number,load:Box):boolean{
  const q=pocket(p,forks,load),up=forks-FORKS_DOWN-load.y0;return !!q&&Math.abs(wrap(p.heading-q.heading))<.3&&Math.abs(q.across)<.42&&up>-FORKS_DOWN&&up<LOW;
 }
 
+/** How far forks can move sideways in a pallet before they touch wood. */
+const PLAY=.1;
+const skew=(p:Pose,load:Box)=>{const h=p.heading-load.yaw;return Math.abs(wrap(h-Math.round(h/(Math.PI/2))*Math.PI/2));};
+/** Straight back out of a pallet is always possible. */
+const comesOut=(a:Pose,b:Pose,load:Box)=>skew(b,load)<=skew(a,load)+1e-6&&(b.x-a.x)*Math.sin(b.heading)+(b.z-a.z)*Math.cos(b.heading)<-1e-6;
 /** The first thing this move would push further into, or null. Moving out of something is always free. */
 export function hits(m:Machine,from:{pose:Pose;forks:number},to:{pose:Pose;forks:number},carried:Seat|null,solids:readonly Box[]):{part:string;id:string}|null{
  const was=machineBoxes(m,from.pose,from.forks,carried),now=machineBoxes(m,to.pose,to.forks,carried);
  for(let i=0;i<now.length;i++)for(const s of solids){
-  const d=depth(now[i]!,s);if(d<=.004||d<=depth(was[i]!,s)+1e-5)continue;
-  if(now[i]!.id==='forks'&&s.id.startsWith('ff-cargo')&&goesIn(to.pose,to.forks,s))continue;
+  const d=depth(now[i]!,s);if(d<=.004)continue;
+  if(now[i]!.id==='forks'&&s.id.startsWith('ff-cargo')){
+   // Nor can they be shifted sideways through its blocks.
+   if(to.pose.shift!==from.pose.shift&&goesIn(from.pose,from.forks,s)){const a=Math.abs(pocket(from.pose,from.forks,s)!.across),b=pocket(to.pose,to.forks,s);if(!b||Math.abs(b.across)>Math.max(PLAY,a)+1e-6)return {part:'forks',id:s.id};}
+   if(goesIn(to.pose,to.forks,s)||comesOut(from.pose,to.pose,s))continue;
+   // Forks that are in a pallet cannot be swung round in it.
+   if(goesIn(from.pose,from.forks,s)&&skew(to.pose,s)>skew(from.pose,s))return {part:'forks',id:s.id};
+  }
+  if(d<=depth(was[i]!,s)+1e-5)continue;
   return {part:now[i]!.id,id:s.id};
  }
+ return null;
+}
+
+/** Would the load go deeper into anything with the machine at `to` and the load held as `next`? */
+export function loadCaught(m:Machine,from:Pose,to:Pose,forks:number,seat:Seat,next:Seat,solids:readonly Box[]):Box|null{
+ const was=machineBoxes(m,from,forks,seat)[2]!,now=machineBoxes(m,to,forks,next)[2]!;
+ for(const s of solids){const d=depth(now,s);if(d>.004&&d>depth(was,s)+1e-5)return s;}
  return null;
 }
 
@@ -89,7 +108,9 @@ export function yardRow(level:Pick<ForkliftLevel,'trucks'|'terrain'>,lorryX:read
  const loads=level.trucks.flatMap((t,truck)=>t.cargo.flatMap(e=>Array.from({length:e.count},()=>{const [w,,d]=equipmentDef(FORKLIFT_LOADS[e.loadId]!.equipmentType).dims,turn=d>w;return {truck,yaw:turn?Math.PI/2:0,wide:Math.max(w,d)*CELL_M,deep:Math.min(w,d)*CELL_M};})));
  const out:Lying[]=[],put=(list:typeof loads,x0:number,x1:number,right:number)=>{
   // The widest machine has to fit in front of the end ones too.
-  const spare=(l?:{wide:number})=>l?Math.max(0,.95-l.wide/2):0;x0=Math.max(x0,KERB.x0+.05+spare(list[0]));x1-=Math.max(0,spare(list.at(-1))-.4);
+  const spare=(l?:{wide:number})=>l?Math.max(0,.95-l.wide/2):0;
+  // A machine needs more than its own width by the kerb, or nobody can straighten up there.
+  const all=list.reduce((a,l)=>a+l.wide,0)+.6*(list.length-1),by=Math.max(0,Math.min(.75,x1-all-(KERB.x0+.05+spare(list[0]))));x0=Math.max(x0,KERB.x0+.05+spare(list[0])+by);x1-=Math.max(0,spare(list.at(-1))-.4);
   const sum=list.reduce((a,l)=>a+l.wide,0),gap=list.length>1?Math.min(.9,(x1-x0-sum)/(list.length-1)):0;
   // Near the lorry when there is room to choose, but never past the far side of soft ground.
   let x=Math.max(x0,Math.min(right,x1)-sum-gap*(list.length-1));

@@ -32,11 +32,26 @@ describe('Flatbed Challenge yard',()=>{
      tick(g,u);if(Math.abs(g.fork.speed)<.05&&Math.abs(u.throttle)>.5)hits++;const d=inside(g);if(d.worst>worst.worst)worst=d;
      if(Math.hypot(g.fork.x-moved.x,g.fork.z-moved.z)>.4){moved={x:g.fork.x,z:g.fork.z};still=0;}else if((still+=1/60)>6){still=0;
       // Not moving for a while: there has to be a way out by hand.
-      const at={...g.fork},damage=g.damage;let out=false;for(const throttle of [-1,1])for(const steer of [0,-1,1])for(const lift of [0,-1])if(!out){Object.assign(g.fork,at,{speed:0});for(let k=0;k<200&&!out;k++){tick(g,{throttle,steer,lift});out=Math.hypot(g.fork.x-at.x,g.fork.z-at.z)>.5;}}
-      expect(out,`stuck at ${JSON.stringify(at)}`).toBe(true);g.damage=damage;moved={x:g.fork.x,z:g.fork.z};}
+      const at={...g.fork},damage=g.damage,elapsed=g.elapsed;let out=false;const moves=[-1,1].flatMap(throttle=>[0,-1,1].map(steer=>({throttle,steer})));
+      // One move, or a bit back and forth the way anybody shuffles out of a corner.
+      for(const first of moves)for(const second of [first,...moves])if(!out){Object.assign(g.fork,at,{speed:0});g.elapsed=elapsed;for(let k=0;k<400&&!out;k++){tick(g,k%120<60?first:second);out=Math.hypot(g.fork.x-at.x,g.fork.z-at.z)>.5;}}
+      // Or the forks up first, over something low.
+      if(!out)for(const first of moves)if(!out){Object.assign(g.fork,at,{speed:0});for(let k=0;k<120;k++)tick(g,{lift:1});for(let k=0;k<200&&!out;k++){tick(g,first);out=Math.hypot(g.fork.x-at.x,g.fork.z-at.z)>.5;}}
+      expect(out,`stuck at ${JSON.stringify(at)}`).toBe(true);g.damage=damage;g.elapsed=elapsed;moved={x:g.fork.x,z:g.fork.z};}
     }
     expect(hits,'it did run into things').toBeGreaterThan(20);expect(worst.worst,worst.what).toBeLessThan(.03);
    }
   });
+ });
+ it('straight back out of a pallet always works, however crooked the forks went in',()=>{
+  for(const n of [0,2,12])for(const heading of [-.33,-.305,-.2,.1,.301,.34]){const g=game(n),c=g.cargos.find((q:any)=>!q.yaw),m=machineOf(g.spec.id);
+   Object.assign(g.fork,{x:c.origin[0]-Math.sin(heading)*3,z:c.origin[1]-Math.cos(heading)*(m.tip-.1),heading,speed:0,steer:0,lift:0});if(machineBoxes(m,g.pose(),g.forkHeight(),null).some(b=>EDGES.some(e=>depth(b,e)>0)))continue;const z=g.fork.z;for(let i=0;i<90;i++)tick(g,{throttle:-.7});expect(z-g.fork.z,`shift ${n+1} at ${heading}`).toBeGreaterThan(.8);}
+ });
+ it('the machine is never held fast by Jim standing right beside it',()=>{
+  const g=game(0);for(const heading of [1.8624,.3,-2.1])for(const throttle of [-1,1]){Object.assign(g.fork,{x:g.jimSpot.x-Math.sin(heading)*.4+Math.cos(heading)*.6,z:g.jimSpot.z-Math.cos(heading)*.4-Math.sin(heading)*.6,heading,speed:0,steer:0,lift:0,shift:0});const at={...g.fork};for(let i=0;i<60;i++)tick(g,{throttle});expect(Math.hypot(g.fork.x-at.x,g.fork.z-at.z),`${heading} ${throttle}`).toBeGreaterThan(.3);}
+ });
+ it('forks inside a pallet cannot be shifted sideways through it',()=>{
+  const g=game(0),c=g.cargos[0],m=machineOf(g.spec.id);for(const way of [-1,1]){Object.assign(g.fork,{x:c.origin[0],z:c.origin[1]-m.tip+.3,heading:0,speed:0,steer:0,lift:0,shift:0});for(let i=0;i<120;i++)tick(g,{shift:way});expect(Math.abs(g.fork.shift)*.3).toBeLessThan(.13);}
+  Object.assign(g.fork,{x:-6,z:-4});for(let i=0;i<120;i++)tick(g,{shift:1});expect(g.fork.shift).toBe(1);
  });
 });
