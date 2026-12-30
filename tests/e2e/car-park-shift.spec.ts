@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {photo} from './photo-check';
 import {carParkData,nobodyInside,playCarPark} from './car-park-player';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
 /** Real menu, normal simulation clock, every step done with the on-screen stick, lever and button. No seeded stock,
@@ -30,7 +31,7 @@ test('Car Park Open: set real kit, admit/park two cars, return both visitors, cl
  const d=await data();expect(d.gone).toBe('2');expect(d.home).toBe('5');expect(d.stock).toBe('5');expect(d.gateState).toBe('closed');expect(d.gateZone).toBe('');expect(JSON.parse(d.guests!)).toEqual([]);expect(JSON.parse(d.ledger!).map((c:any)=>[c.id,c.stage,c.bay,c.guests])).toEqual([['blue-hatch','gone',null,['guest-a']],['silver-estate','gone',null,['guest-b']]]);for(const where of Object.values(JSON.parse(d.kitLedger!)) as string[][]){expect(where).toHaveLength(1);expect(where[0]).toMatch(/^cage:/);}expect(errors).toEqual([]);
  await expect(root).toHaveAttribute('data-site-task','complete');await expect(root).toHaveAttribute('data-security-task','complete');await expect(root).toHaveAttribute('data-board-operations','0');await expect(root).toHaveAttribute('data-board-claims','[]');await expect(root.locator('[data-cp-crew=gate]')).toHaveText('Lee · Security · Done');expect(JSON.parse((await data()).crewBoard!).map((j:any)=>[j.person,j.status])).toEqual([['Terry','complete'],['Lee','complete']]);await expectSupportClear(page,'open-car-park',1);await snap('13-shift-complete');
  const audio=await page.evaluate(()=>{const a=(window as any).__loadout.audio.getAudioDebugState();return {contextState:a.contextState,audible:a.audible,yard:a.yard};});console.log('audio',JSON.stringify(audio));
- await root.locator('[data-cp-action=complete]').click();await expect(root).toHaveCount(0);await expect(page.locator('#screen-workshop [data-action="open-car-park"]')).toBeVisible();
+ await photo(page,root,info);await root.locator('[data-cp-action=complete]').click();await expect(root).toHaveCount(0);await expect(page.locator('#screen-workshop [data-action="open-car-park"]')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>{const a=(window as any).__loadout.audio.getAudioDebugState();return {loops:a.yard.activeLoops,ambience:a.yard.ambienceRequested,failures:a.yard.failures};}),{timeout:20000}).toEqual({loops:0,ambience:null,failures:0});
  const sw=await page.evaluate(async()=>{const r=await fetch('/sw.js');return {status:r.status,type:r.headers.get('content-type'),registered:!!(await navigator.serviceWorker.getRegistration())};});console.log('post-exit SW/audio',JSON.stringify({sw,clean:true}));expect(sw.status).toBe(200);expect(sw.type).toContain('javascript');expect(sw.registered).toBe(true);expect(errors).toEqual([]);
  await expectSupportBadge(page,'open-car-park',1);await page.screenshot({path:info.outputPath('14-workshop-completion-badge.png')});

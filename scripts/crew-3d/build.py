@@ -346,6 +346,10 @@ for r in C.get('recolour', []):
         maps[k, 'colour'][:] = maps[k, 'colour'] * (1 - w) + np.clip(want * (dim * .75 + tint * .25), 0, 1) * w
     log('recoloured', len(all_), 'from', (255 * np.where(mid_c <= .0031308, mid_c * 12.92, 1.055 * mid_c ** (1 / 2.4) - .055)).round().tolist(), 'to', r['to'])
 
+if 'noShine' in C: # shine the raw picture has painted on the skin (a pale temple, pale streaks by the beard), some of it too bright for "recolour" to know as skin: only what is brighter than `above` times the skin's own colour comes down to it, the rest is untouched
+    q = C['noShine']; a = maps['Head', 'colour']; luma = np.array([.2126, .7152, .0722]); skin = lin(q['skin']); hue = skin / (skin @ luma); top = q['above'] * (skin @ luma); l = np.maximum(a @ luma, 1e-6); m = hue_like(as_was['Head'], q['like'], q['near']) * ss(*q['from'], maps['Head', 'place'][..., 2])
+    if 'wisps' in q: x_, y_, z_ = np.moveaxis(maps['Head', 'place'], -1, 0); loose = (x_ > q['wisps'][0]) * (y_ < .02) * ss(*q['wisps'][1:], z_); m = np.maximum(m, loose); top = top * (1 - .3 * loose) # loose pale hairs over the top of the sideburn go too, whatever their colour
+    over_ = np.maximum(l / top, 1); calm = l / over_ ** (1 - q.get('keep', .12)); t = ss(1, 1.6, over_)[..., None]; m = m[..., None]; a[:] = a * (1 - m) + m * (a * (calm / l)[..., None] * (1 - t) + hue * calm[..., None] * t); log('painted shine taken off the skin,', int(((over_ > 1.1) & (m[..., 0] > .5)).sum()), 'dots') # never darker further in than at the edge, or a pale rim shows
 if 'remodel' in C: # cloth painted by place, and the raw picture of the head told plainly what is hair and what is skin
     for k in mats: maps[k, 'raw'] = as_was[k]
     remodel.dress(C['remodel'], maps, plain_['Body'], maps['Body', 'told'], 'Body'); as_was['Head'] = np.where(maps['Head', 'told'][..., :1] > .5, .004, np.array([.5, .28, .17]))

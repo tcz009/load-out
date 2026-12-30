@@ -1,0 +1,12 @@
+.shift-photo{box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:12px;border:2px solid #2d5fae;border-radius:18px;background:#0b1a33;color:#fff;font:600 1rem system-ui,-apple-system,sans-serif;overflow:hidden}
+.shift-photo[open]{display:flex;flex-direction:column;gap:10px}
+.shift-photo::backdrop{background:rgb(3 8 18/.72)}
+.shift-photo img{display:block;min-height:0;max-width:100%;margin:0 auto;border-radius:10px;object-fit:contain;flex:0 1 auto}
+.shift-photo p{margin:0;text-align:center;font-size:.92rem}.shift-photo p:empty{display:none}
+.shift-photo div{display:flex;gap:8px;flex:none}
+.shift-photo button{flex:1;min-height:48px;padding:0 10px;border:2px solid #4c7fd0;border-radius:12px;background:#17325f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.shift-photo button:disabled{opacity:.5}
+.shift-photo button:not([hidden]):first-of-type,.shift-photo button[hidden]+button{background:#ffce49;border-color:#ffce49;color:#10203d}
+.shift-photo button[hidden]{display:none}
+.shift-photo button:focus-visible{outline:3px solid #8fe3ff;outline-offset:2px}
+@media(max-height:460px){.shift-photo{max-width:calc(100vw - 24px)}.shift-photo[open]{flex-direction:row;align-items:center}.shift-photo img{max-height:calc(100dvh - 52px);max-width:62vw}.shift-photo div{flex-direction:column;flex:1;min-width:120px}}

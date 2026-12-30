@@ -17127,10 +17127,10 @@
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "27637 triangles, 3 draw calls, 1206768 bytes.",
+        "budget": "27637 triangles, 3 draw calls, 1203464 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/lee-8a54a78e.glb"
+      "path": "assets/models/crew/lee-42a4fe49.glb"
     },
     {
       "id": "model.crew.dog",

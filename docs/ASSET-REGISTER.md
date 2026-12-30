@@ -206,7 +206,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` | GLB | 2420 triangles, 3 draw calls, 111608 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
-| `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-8a54a78e.glb` | GLB | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-42a4fe49.glb` | GLB | 27637 triangles, 3 draw calls, 1203464 bytes. |
 | `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
 | `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
@@ -1319,7 +1319,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.seating-chair-stack-mover` | Chair stack mover | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/seating-chair-stack-mover.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 | `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
-| `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-8a54a78e.glb` |
+| `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-42a4fe49.glb` |
 | `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
 | `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
@@ -8354,7 +8354,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.lee` — Lee, event security
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/lee-8a54a78e.glb` (registry path `assets/models/crew/lee-8a54a78e.glb`; served from the public root, 1.15 MB)
+- **Location / filename:** `public/assets/models/crew/lee-42a4fe49.glb` (registry path `assets/models/crew/lee-42a4fe49.glb`; served from the public root, 1.15 MB)
 - **Purpose:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
 - **Screens:** `car-park-shift`
 - **Format / max size:** GLB · max 1.43 MB · shipped 1.15 MB · aspect/resolution: n/a (3D model — see contract)
@@ -8381,7 +8381,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 27637 triangles, 3 draw calls, 1206768 bytes. |
+| Budget | 27637 triangles, 3 draw calls, 1203464 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.dog` — Security dog

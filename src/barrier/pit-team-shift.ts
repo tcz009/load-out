@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {kitModel,loadKitModels} from '../truss/kit-models';
@@ -553,10 +554,11 @@ export class PitTeamShift{
  private get move(){const s=this.state;return [s.phase,this.driving?this.part():'',s.active,s.placed.length,s.installed.length].join();}
  /** While the crew have the job they start the next piece of it themselves. */
  private crewWork(){
-  if(!this.turn.on||this.busy||this.shot)return;if(this.turn.over(this.move)){this.assist=null;this.hud();return;}if(this.driving)return;
-  const s=this.state;if(s.phase==='complete'){this.turn.off();this.hud();return;}
+  // A picture being shown holds them, but the show's own picture stays up until somebody ends it.
+  const s=this.state,show=s.phase==='show';if(!this.turn.on||this.busy||this.shot&&!show)return;if(this.turn.over(this.move)){this.assist=null;this.hud();return;}if(this.driving||show&&!this.called)return;
+  if(s.phase==='complete'){this.turn.off();this.hud();return;}
   if(s.phase==='build')s.active?this.press('bolt',''):this.press('fit',this.job.slots.find(t=>!s.placed.includes(t.id))?.id??'');
-  else if(s.phase==='pair'||s.phase==='inspect'||s.phase==='strike')this.press(s.phase,'');else if(s.phase==='show')this.press('close','');
+  else if(s.phase==='pair'||s.phase==='inspect'||s.phase==='strike')this.press(s.phase,'');else if(show)this.press('close','');
  }
  // ---- Driving --------------------------------------------------------------
  private obstacles():Solid[]{
@@ -637,7 +639,7 @@ export class PitTeamShift{
   let html='';if(!this.driving){
    if(s.phase==='pair')html=B('pair','Call both crew','',true);
    if(s.phase==='build')html=s.active?B('bolt','Bolt '+s.active,'',true):this.job.slots.filter(t=>!s.placed.includes(t.id)).slice(0,1).map(t=>B('fit','Carry section to '+t.id,t.id,true)).join('');
-   if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true);
+   if(s.phase==='inspect')html=B('inspect','Drawing matches · close gate','',true);if(s.phase==='show')html=B('close','End the show','',true)+photoButton('Pit Barriers');/* all built, crowd in: by the finish it has gone home */
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
    if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
   }

@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import {spreadMarks} from './mark-spread';
 import {ChapterVoice} from '../game/chapter-voice';
 import {PYRO_GAFFER_CUES,type AudioEngine} from '../game/audio';
@@ -99,7 +100,7 @@ export class RiversideJob{
   const claimed=this.claimed(),open=stage?.kits?openTasks(s,claimed):[],next=open[0],off=this.scene&&!this.busy?'':' disabled',box=this.text('controls');let html='';
   if(!stage)html='<div class="rv-score"><span><b>'+s.byHand+'</b>placed by you</span><span><b>'+s.mistakes+'</b>wrong picks</span></div><button class="rv-main" data-rv="exit">Back to the Workshop</button><button data-rv="restart"'+off+'>Work it again</button>';
   else if(stage.called)html='<div class="rv-desk" data-light="wait"><strong>LISTEN</strong><div>'+stage.cues!.map((c,k)=>'<button data-rv="cue" data-id="'+k+'" class="'+(k<s.cue?'fired':'')+'"'+(k<s.cue?' disabled':off)+' aria-label="Cue '+c+'">'+c+'</button>').join('')+'</div></div>';
-  else if(stage.cues)html=(s.cue?'<p class="rv-ticked">'+stage.cues.slice(0,s.cue).map(c=>'✓ '+c.toLowerCase()).join(' &nbsp; ')+'</p>':'')+stage.cues.map((c,k)=>k===s.cue?'<button class="rv-main" data-rv="cue" data-id="'+k+'"'+off+'>'+c+'</button>':'').join('');
+  else if(stage.cues)html=(s.cue?'<p class="rv-ticked">'+stage.cues.slice(0,s.cue).map(c=>'✓ '+c.toLowerCase()).join(' &nbsp; ')+'</p>':'')+stage.cues.map((c,k)=>k===s.cue?'<button class="rv-main" data-rv="cue" data-id="'+k+'"'+off+'>'+c+'</button>':'').join('')+(stage.id==='show'?photoButton('Riverside, New Year’s Eve'):''); /* the picture is taken while it is all lit: by the finish it is back on the vans */
   else{const total=stageTasks(stage).length,t=next??stageTasks(stage).find(x=>!s.done.includes(x.id));
    html='<div class="rv-next">'+(next?'<span>'+(next.pick==='match'?(stage.way==='out'?'NEXT OFF THE VAN':'VAN NEEDS NEXT'):'TAP A MARK')+'</span><b'+(next.pick==='match'?'':' class="small"')+'>'+(next.pick==='match'?next.label:NAMES[next.kit])+'</b><small>'+(next.pick==='match'?NAMES[next.kit]:open.length+' to go here')+'</small>':'<span>'+(t?NAMES[t.kit]:'')+'</span><b class="small">Crew on it…</b><small>'+(total-s.done.length)+' still to go</small>')+'</div><div class="rv-count"><b>'+s.done.length+'</b> / '+total+'</div><button data-rv="assist"'+(next?off:' disabled')+'>Crew assist</button>';}
   if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=!stage?'end':stage.called?'desk':stage.cues?'cues':'kit';
