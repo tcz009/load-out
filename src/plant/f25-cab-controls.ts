@@ -70,15 +70,27 @@ export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
  for(let i=0;i<3;i++){const a=Math.PI*(i+1)/2,m=new T.Mesh(new T.BoxGeometry(.026,.012,RIM),trim);m.position.set(Math.sin(a)*RIM/2,.014,Math.cos(a)*RIM/2);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
  const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,28),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
  // The ball turns freely on its stem, so it stays still in the palm while the wheel goes round.
- const ball=new T.Group();ball.name='F25_steering_knob';ball.position.set(Math.cos(STEER_KNOB.at)*STEER_KNOB.out,.022,Math.sin(STEER_KNOB.at)*STEER_KNOB.out);ball.rotation.y=-STEER_KNOB.at;groups.wheel.add(ball);
- const black=new T.MeshStandardMaterial({color:0x17191c,roughness:.36}),steel=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.34,metalness:.75});
+ const black=new T.MeshStandardMaterial({color:0x17191c,roughness:.36}),ball=steeringKnob(black);ball.position.set(Math.cos(STEER_KNOB.at)*STEER_KNOB.out,.022,Math.sin(STEER_KNOB.at)*STEER_KNOB.out);ball.rotation.y=-STEER_KNOB.at;groups.wheel.add(ball);
+ body.add(pedalPlate(trim,black),backPad(black));return new F25CabControls(groups,moved);
+}
+
+/** The knob that clamps on a steering wheel: a ball on a stem, up from the rim, with its clamp round the rim under it. */
+export function steeringKnob(black:T.Material){
+ const ball=new T.Group();ball.name='F25_steering_knob';const steel=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.34,metalness:.75});
  const piece=(g:T.BufferGeometry,m:T.Material,x:number,y:number)=>{const o=new T.Mesh(g,m);o.position.set(x,y,0);o.castShadow=true;ball.add(o);};
  const b=STEER_KNOB.ball,side=[[.007,-.026],[.0175,-.025],[.0225,-.0215],[b,-.015],[b,.008],[.0232,.0145],[.0195,.0195],[.0125,.0228],[0,.024]].map(([x,y])=>new T.Vector2(x,y));
  piece(new T.LatheGeometry(side,22),black,0,STEER_KNOB.high);piece(new T.CylinderGeometry(.0065,.0075,STEER_KNOB.high,10),steel,0,STEER_KNOB.high/2);
- piece(new T.CylinderGeometry(.0125,.014,.006,14),steel,0,.0175);piece(new T.BoxGeometry(.040,.034,.030),black,.0085,0);
- return new F25CabControls(groups,moved);
+ piece(new T.CylinderGeometry(.0125,.014,.006,14),steel,0,.0175);piece(new T.BoxGeometry(.040,.034,.030),black,.0085,0);return ball;
 }
-
+/** The sloping floor plate at the driver's feet: where its top is at `z`, and how steep. The baked cab floor is flat and too far down for anybody's boots. */
+export const PEDAL_PLATE={y:.60,z:.17,slope:.42} as const;
+function pedalPlate(plate:T.Material,pad:T.Material){
+ const g=new T.Group(),long=.42,up=Math.atan(PEDAL_PLATE.slope);g.name='F25_pedal_plate';g.position.set(0,PEDAL_PLATE.y,PEDAL_PLATE.z);g.rotation.x=-up;
+ const box=(m:T.Material,w:number,h:number,d:number,x:number,y:number,z:number)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);};
+ box(plate,.66,.016,long,0,-.008,long/2-.02);box(pad,.075,.02,.15,-.215,.012,long-.13);box(pad,.10,.02,.07,-.02,.012,long-.09);return g;
+}
+/** The baked engine cover comes as far forward as the seat back, so nobody could sit back against it. A pad on the seat back meets them. */
+function backPad(m:T.Material){const g=new T.Group(),pad=new T.Mesh(new T.BoxGeometry(.38,.40,.075,1,1,1),m);pad.castShadow=pad.receiveShadow=true;g.name='F25_back_pad';g.position.set(0,1.45,-.243);g.rotation.x=-.12;g.add(pad);return g;}
 export function visualLever(input:ForkInput):GameLever|null{
  // Single visible right hand: lift takes precedence if several game keys
  // are held; this NEVER changes the physical input passed to ForkliftMotion.

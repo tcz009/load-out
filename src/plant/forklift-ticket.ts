@@ -52,7 +52,7 @@ export class ForkliftTicket extends TicketRun{
  private need:Approach|null=null;private sign:Sign|null=null;private signWas='';private readonly spot:Pt;private there=false;private arms=0;private shown:Sign|null=null;private pointing=1;private readonly hands=[V(0,0,0),V(0,0,0)];private readonly veil=document.createElement('div');
  static async create(container:HTMLElement,host:TicketHost){
   // Approved models only. If one is missing the ticket does not open; nothing is faked.
-  const [fork,art,dressing]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt),loadArt(),briefly(loadYardDressing(TICKET_YARD))]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null);
+  const [fork,art,dressing]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt,undefined,'terry'),loadArt(),briefly(loadYardDressing(TICKET_YARD))]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null);
  }
  private constructor(container:HTMLElement,host:TicketHost,private readonly fork:ManualForklift,art:Art,dressing:T.Object3D|null){
   super(container,host,'forklift',1.2);const c=this.c=FORK_COURSES[host.course.stage];this.motion=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,CASES);this.fixed=yardSolids(c);this.spot=banksmanSpot(c)??{x:c.mark.x+2.6,z:c.mark.z-1.5};

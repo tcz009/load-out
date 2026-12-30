@@ -15,22 +15,23 @@ const flip=(v:T.Vector3,side:Side)=>v.clone().setX(v.x*side),flipTurn=(q:T.Quate
 /** Both arms of every machine share these; they are made once and kept. */
 const made=new Map<string,T.BufferGeometry>();
 /** Sleeves take the driver's own colour; skin, nails and watch stay as they are. */
-function shape(side:Side,sleeve:number){
- const key=side+'_'+sleeve,had=made.get(key);if(had)return had;
+function shape(side:Side,sleeve:number,skin:number|undefined,watch:boolean){
+ const key=[side,sleeve,skin,watch].join('_'),had=made.get(key);if(had)return had;
  const raw=atob(D.bytes),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);const n=D.vertices,h=D.hand,view=new DataView(b.buffer);let o=0;
  const places=(count:number)=>{const a=new Float32Array(n*3);for(let i=0;i<count*3;i++,o+=2)a[i]=view.getInt16(o,true)/D.step*(i%3?1:side);return a;},ways=(count:number)=>{const a=new Float32Array(n*3);for(let i=0;i<count*3;i++,o++)a[i]=view.getInt8(o)/127*(i%3?1:side);return a;};
  const pos=places(n),knob=places(h),index=new Uint16Array(D.indices);
  // A mirrored arm has its triangles turned round again, or it would be inside out.
  for(let i=0;i<D.indices;i++,o+=2)index[side===1?i:i-i%3+2-i%3]=view.getUint16(o,true);
  const nor=ways(n),knobNor=ways(h);for(let i=0;i<h*3;i++){knob[i]-=pos[i];knobNor[i]-=nor[i];}
- const col=new Float32Array(n*4),cloth=new T.Color(sleeve),c=new T.Color(),isCloth=new Uint8Array(n),bones=new Uint8Array(n*4);for(let i=D.skin;i<D.cloth;i++)isCloth[index[i]]=1;
+ const tint=new T.Color(1,1,1),own=new T.Color().setRGB(221/255,150/255,103/255,T.SRGBColorSpace);if(skin!==undefined){tint.set(skin);tint.setRGB(tint.r/own.r,tint.g/own.g,tint.b/own.b);}
+ const col=new Float32Array(n*4),cloth=new T.Color(sleeve),c=new T.Color(),isCloth=new Uint8Array(n),isWatch=new Uint8Array(n),bones=new Uint8Array(n*4);for(let i=D.skin;i<D.cloth;i++)isCloth[index[i]]=1;for(let i=D.cloth;i<D.indices;i++)isWatch[index[i]]=1;
  // The fourth number is how rough the surface is: nails and watch shine a little, cloth does not.
- for(let i=0;i<n;i++,o+=4){if(isCloth[i])c.copy(cloth).multiplyScalar(b[o]/225);else c.setRGB(b[o]/255,b[o+1]/255,b[o+2]/255,T.SRGBColorSpace);c.toArray(col,i*4);col[i*4+3]=b[o+3]/255;bones.set([0,1,2,3],i*4);}
+ for(let i=0;i<n;i++,o+=4){if(isCloth[i])c.copy(cloth).multiplyScalar(b[o]/225);else c.setRGB(b[o]/255,b[o+1]/255,b[o+2]/255,T.SRGBColorSpace);if(!isCloth[i]&&!isWatch[i])c.multiply(tint);c.toArray(col,i*4);col[i*4+3]=b[o+3]/255;bones.set([0,1,2,3],i*4);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,4));
  g.setAttribute('skinIndex',new T.BufferAttribute(bones,4));g.setAttribute('skinWeight',new T.BufferAttribute(b.slice(o,o+n*4),4,true));g.setIndex(new T.BufferAttribute(index,1));
  g.morphTargetsRelative=true;g.morphAttributes.position=[new T.BufferAttribute(knob,3)];g.morphAttributes.normal=[new T.BufferAttribute(knobNor,3)];
  // One watch is enough: it stays on the left.
- if(side===-1)g.setDrawRange(0,D.cloth);made.set(key,g);return g;
+ if(side===-1||!watch)g.setDrawRange(0,D.cloth);made.set(key,g);return g;
 }
 function finish(){
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
@@ -42,8 +43,8 @@ export class DriverArm{
  readonly mesh:T.SkinnedMesh;readonly shoulder=V();readonly elbow=V();readonly wrist=V();readonly grip=V();
  /** Radians between the forearm and the back of the hand. */bend=0;
  private readonly bones=[0,1,2,3].map(()=>new T.Bone());
- constructor(readonly side:Side,sleeve:number){
-  this.mesh=new T.SkinnedMesh(shape(side,sleeve),finish());this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;this.mesh.add(...this.bones);
+ constructor(readonly side:Side,sleeve:number,/** The driver's own colour, and whether they wear a watch. */skin?:number,watch=true){
+  this.mesh=new T.SkinnedMesh(shape(side,sleeve,skin,watch),finish());this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;this.mesh.add(...this.bones);
   this.mesh.bind(new T.Skeleton(this.bones,JOINTS.map(p=>new T.Matrix4().makeTranslation(-p.x*side,-p.y,-p.z))),new T.Matrix4());
  }
  /** Shoulder, elbow and wrist for a hand at `wrist`. Too far to reach: the shoulder comes forward, the arm never stretches. */

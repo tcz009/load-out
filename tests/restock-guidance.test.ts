@@ -26,7 +26,7 @@ function player(){
 function delivery(z=1.24,height=.236){
  const motion=new ForkliftMotion(0,z,Math.PI,POP_CARGO);motion.pose.fork=height;
  const camera=new T.PerspectiveCamera(48,390/844,.08,120);
- const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},setFirstPerson(){}}});
+ const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},reachingOut:0,setFirstPerson(){}}});
  const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
   controls:hands.controls,creep:false,

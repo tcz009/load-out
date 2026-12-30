@@ -12,6 +12,7 @@ vi.mock('../src/render/fleet-glb',()=>({loadFleetGlb:async()=>({root:new T.Group
 const machine=()=>({root:new T.Group(),mount:new T.Group(),driver:{root:new T.Group(),setFirstPerson(){}},pose(){},sync(){},sound(){},start(){},stop(){},horn(){},dispose(){}});
 vi.mock('../src/barrier/truck-forklift',()=>({TruckForklift:{create:async()=>machine()}}));
 vi.mock('../src/plant/manual-forklift',()=>({ManualForklift:{create:async()=>machine()}}));
+vi.mock('../src/render/crew-skin',()=>({loadCrewSkin:async()=>null}));
 beforeAll(()=>{vi.stubGlobal('matchMedia',()=>({matches:false}));const kept=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>kept.get(k)??null,setItem:(k:string,v:string)=>kept.set(k,v)});});
 const job=LOGISTICS_JOBS.find(j=>j.id==='shield-stillage')!,dt=1/40;
 type Near={least:number;where:string;jump:number;jumped:string};

@@ -3,6 +3,8 @@ import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {articulateF25Controls,type F25CabControls} from './f25-cab-controls';
 import {F25SeatedOperator} from './f25-seated-operator';
+import type {DriverId} from './seated-driver';
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import type {AudioEngine} from '../game/audio';
 import {MachineSound} from '../game/job-sound';
 import {F25,mastPoint,type ForkInput,type ForkPose,type Lie} from './forklift-motion';
@@ -25,7 +27,12 @@ export class ManualForklift{
   if(this.controls){this.seatedActor=new F25SeatedOperator(this.controls);this.root.add(this.seatedActor.root);}
   else {this.operator=makeMojoCrew('crew',1);const a=this.operator.actors[0];a.root.position.set(0,.18,-.2);a.pose(0,false,1,.9,1.02);this.root.add(a.root);}
  }
- static async create(audio:AudioEngine,tineAt=F25.tineAt as number,forkTip=F25.tip as number){return new ManualForklift(await loadFleetGlb('F25'),audio,tineAt,forkTip);}
+ /** `driver` seats that approved person. Without one, or if they cannot be fetched, the plain figure drives. */
+ static async create(audio:AudioEngine,tineAt=F25.tineAt as number,forkTip=F25.tip as number,driver?:DriverId){const [glb,model]=await Promise.all([loadFleetGlb('F25'),driver?loadCrewSkin(driver):null]),fork=new ManualForklift(glb,audio,tineAt,forkTip);if(driver&&model)fork.wear(driver,model);return fork;}
+ /** Puts an approved person in the seat, at any time. */
+ wear(who:DriverId,model:CrewTemplate){this.seatedActor?.wear(who,model);}
+ /** Who is in the seat, once they are there. */
+ get driver(){return this.seatedActor?.driver?.who??null;}
  /** Nobody sits in a machine that is being carried or left parked. */
  seated=true;
  seat(on:boolean){this.seated=on;this.setOperatorVisible(on);}
@@ -77,7 +84,7 @@ export class ManualForklift{
    // the picture: the whole load on one side, the way ahead on the other. An
    // upright screen is narrow, so there it sits further back.
    const k=Math.min(1,Math.max(0,(p.fork-.4)/.45)),turn=(v:T.Vector3,more=0)=>v.sub(base).applyAxisAngle(up,look.yaw+more).add(base);
-   const oldEye=at(1.05+.4*k,0,2+.12*k),eye=this.seated&&this.seatedActor?at(-.24,far>1?-.045:0,1.86).lerp(oldEye,k):oldEye,target=at(3+.4*k,0,.7+(far>1?.62:.2)*k-look.pitch*2),lift=Math.max(0,p.fork-.25)*.8;
+   const oldEye=at(1.05+.4*k,0,2+.12*k),eye=this.seated&&this.seatedActor?at(-.24,far>1?-.045-.11*this.seatedActor.reachingOut:0,1.86).lerp(oldEye,k):oldEye,target=at(3+.4*k,0,.7+(far>1?.62:.2)*k-look.pitch*2),lift=Math.max(0,p.fork-.25)*.8;
    const [ea,el,ey,ta,tl,ty,fov]=far>1?[.35,-1.6,1.85,3.2,-.86,.62,76]:[1,-1.8,1.8,3.2,-.9,.6,65];
    const baseFov=this.seated&&this.seatedActor?74-6*k:68;
    const seen={eye:eye.lerp(at(ea,(el-wider)*across,ey+lift),carry),target:turn(target.lerp(at(ta,(tl-wider)*across,ty+lift-look.pitch*2),carry),out.glance),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;

@@ -115,7 +115,7 @@ export class RestockShift{
   this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:fizzy-pop-run',runId:globalThis.crypto?.randomUUID?.()??'restock-'+Date.now()+'-'+Math.random()}){
-  const [fork,truck,pop,jack,bar,container]=await Promise.all([ManualForklift.create(audio,POP_CARGO.tineAt),loadPlantArt(ART.truck),loadPlantArt(ART.pop),loadPlantArt(KIT_MODEL_URLS['site-pallet-truck']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-bar-trailer']),loadPlantArt(ART.container)]);
+  const [fork,truck,pop,jack,bar,container]=await Promise.all([ManualForklift.create(audio,POP_CARGO.tineAt,undefined,'terry'),loadPlantArt(ART.truck),loadPlantArt(ART.pop),loadPlantArt(KIT_MODEL_URLS['site-pallet-truck']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-bar-trailer']),loadPlantArt(ART.container)]);
   return new RestockShift(host,audio,exit,fork,truck,pop,jack,bar,container,onComplete,owner);
  }
  private require(root:T.Object3D,n:string){const o=root.getObjectByName(n);if(!o)throw new Error('Approved restock part missing: '+n);return o;}
