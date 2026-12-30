@@ -338,14 +338,16 @@ def piece(rings, uv, s, key=True):
     for i in range(n - 1):
         for j in range(m - 1): a = i * m + j; quad(ids[a], ids[a + m], ids[a + m + 1], ids[a + 1], s > 0)
 base_ = lambda p: solid(p, False) # the face without its nose: the moustache goes in under it
-def strip(line, half_w, thick, s, box, sink=2.2, M=7, flat0=0, tuft=0.):
+def strip(line, half_w, thick, s, box, sink=2.2, M=7, flat0=0, tuft=0., along=None):
     """Along `line` (x outwards, h) on the face."""
     d = unit(np.gradient(line, axis=0)); d = unit(d * (1 - flat0) + np.array([1., 0]) * flat0) if np.ndim(flat0) else d; nn = np.stack([-d[:, 1], d[:, 0]], 1); n = len(line); rings, uv = [], []; v = np.linspace(-1, 1, M)
     for i in range(n):
-        q = line[i] + nn[i] * (v * half_w[i])[:, None]; p = face(q[:, 0] * s, q[:, 1], base_); g = grad(base_, p); up = thick[i] * np.clip(1 - np.abs(v) ** 2.2, 0, 1) ** .75 * (1 + tuft * np.sin(v * 8.5 + 1.1 * math.sin(i * .9) + s)) - sink * np.abs(v) ** 6; rings.append(p + g * up[:, None]); uv += [hairuv((v_ + 1) / 2, i / (n - 1), box) for v_ in v]
+        q = line[i] + nn[i] * (v * half_w[i])[:, None]; p = face(q[:, 0] * s, q[:, 1], base_); g = grad(base_, p); up = thick[i] * np.clip(1 - np.abs(v) ** 2.2, 0, 1) ** .75 * (1 + tuft * np.sin(v * 8.5 + 1.1 * math.sin(i * .9) + s)) - sink * np.abs(v) ** 6; rings.append(p + g * up[:, None]); uv += [hairuv((v_ + 1) / 2, i / (n - 1) if along is None else along[i], box) for v_ in v]
     piece(rings, uv, s)
-nb_ = 16; t = np.linspace(0, 1, nb_) # both ends of a brow thin out into painted hairs
-for s in (1, -1): strip(curve(BROW, nb_), np.interp(t, [0, .05, .14, .28, .5, .75, .9, 1], [6.6, 9.0, 11.2, 12.2, 11.6, 9.2, 5.6, .8]), np.interp(t, [0, .08, .22, .6, .9, 1], [-1.2, 2.4, 4.4, 4.4, 2.4, -.4]), s, (FURUV[0], FURUV[1], 74, FURUV[3]), tuft=.10)
+BT = np.array([0, .018, .05, .10, .165, .24, .32, .40, .48, .56, .64, .72, .80, .87, .94, 1]); BL = curve(BROW, 1001)[np.round(BT * 1000).astype(int)] # close together at the inner end, so it is round
+BW = np.interp(BT, [0, .018, .05, .10, .165, .28, .5, .75, .9, 1], [3.0, 6.2, 8.8, 10.5, 11.4, 12.2, 11.6, 9.2, 5.6, .8]); BH = np.interp(BT, [0, .018, .05, .10, .165, .24, .6, .9, 1], [-1., 1.0, 2.5, 3.6, 4.2, 4.4, 4.4, 2.4, -.4])
+for s in (1, -1): strip(BL, BW, BH, s, (FURUV[0], FURUV[1], 74, FURUV[3]), tuft=.10, along=BT)
+_g = unit(np.gradient(BL, axis=0)); _g = np.stack([-_g[:, 1], _g[:, 0]], 1); BROWRIM = np.vstack([BL + _g * BW[:, None], (BL - _g * BW[:, None])[::-1]]) # its outline on the face
 MOUL = curve(both(*MOU), 18); MOUL[0, 0] = 0; t = np.linspace(0, 1, 18); MW, MT = np.interp(t, [0, .06, .2, .42, .58, .75, .9, 1], [13.5, 14.5, 16.0, 16.0, 14.5, 11.5, 7.0, 2.0]), np.interp(t, [0, .08, .28, .46, .62, .76, .88, 1], [7.6, 8.6, 9.8, 7.0, 3.3, .8, -1.4, -4.0]) # the two halves meet flat in the middle; the ends sink into the beard
 for s in (1, -1): strip(MOUL, MW, MT, s, (FURUV[0] + 80, FURUV[1], 78, FURUV[3]), 3.0, 8, ss(.16, .02, t)[:, None], .08)
 for th0, off_ in ((1.1, 3), (2.6, 4), (4.2, 3)): # loose hairs round the bun
@@ -618,14 +620,13 @@ beard = sheet * np.maximum(solid_b, edge_h * ss(-22, -6, db)) * ss(-4, 4, neck(x
 over(fr_ * ss(4, 9, nosed(x, h, z)) * ss(-15, 1, db) * ss(-20, -50, h) * (1 - beard) * 1., (84, 50, 38), .46) # the skin darkens a little into the beard
 grey = noise(lean / 2.6 + 500); hairc = hairc + lin([190, 188, 190])[None, None] * (.035 * ss(.90, .99, grey) * ss(-150, -190, h) * ss(20, 60, z))[..., None]
 lip_keep = (1 - np.clip(lip_m, 0, 1)) * np.where(z > 60, ss(3, 7., nosed(x, h, z)), 1); beard = beard * lip_keep; col = col * (1 - beard[..., None]) + np.clip(hairc, 0, 1) * beard[..., None]; rgh = rgh * (1 - beard) + .84 * beard; hg = np.gradient(st_b, axis=1) * 1.1 * beard; nx = np.clip(-hg, -.5, .5); nor = np.where(sheet[..., None], unit(np.stack([nx, nx * 0, np.ones_like(nx)], -1)) * .5 + .5, nor)
-_o = np.argsort(BROW[:, 0]); bw = np.interp(ax, BROW[_o, 0], np.linspace(8.6, 1., len(BROW))[_o] if BROW[0, 0] < BROW[-1, 0] else np.linspace(8.6, 1., len(BROW))); under_ = fr_ * ss(1, -1, far(BROW[4:-3], ax, h) - bw) # under brows and moustache the skin is dark as well: far off they are only this
+under_ = fr_ * ss(1.1, -.9, rimmed(ax, h, BROWRIM) - .2) # under brows and moustache the skin is dark as well: far off they are only this
 under_ = np.maximum(under_, fr_ * ss(1, -1, far(MOUL[1:-7], ax, h) - 9) * (1 - np.clip(lip_m, 0, 1)) * ss(.5, 3., nosed(x, h, z))); 
 def fringe(line, half, a, b, n, lean_, L0, seed):
     r_ = np.random.default_rng(seed); t = np.r_[r_.uniform(a, b, n - 130), r_.uniform(0, .07, 130)] if a == 0 else r_.uniform(a, b, n); k = np.linspace(0, 1, len(line)); c = np.stack([np.interp(t, k, line[:, m]) for m in (0, 1)], 1); g_ = unit(np.gradient(line, axis=0)); g_ = unit(np.stack([np.interp(t, k, g_[:, m]) for m in (0, 1)], 1)); nn = np.stack([-g_[:, 1], g_[:, 0]], 1); sd = r_.choice([-1, 1], n); hw_ = np.interp(t, k, half); st = ss(.09, 0, t)[:, None]; p = c + nn * (sd * hw_ * np.where(t < .07, r_.uniform(0, .98, n), r_.uniform(.55, .98, n)))[:, None]; e = p + (nn * sd[:, None] * (1 - .6 * st) + g_ * (lean_ * (1 - st) - 1.5 * st) + r_.normal(0, .2, p.shape)) * (L0 * r_.uniform(.5, 1.3, n))[:, None]; o = np.zeros((SIZE, SIZE))
     for s in (1, -1): P_, E_ = [flat(face(q_[:, 0] * s, q_[:, 1], lambda *v: solid(*v))) for q_ in (p, e)]; d_ = E_ - P_; l_ = np.linalg.norm(d_, axis=1); o = np.maximum(o, hairs(P_, unit(d_), l_, .66, r_.uniform(.85, 1., n), r_.normal(0, .12, n), 18))
     return o
-fr_h = fringe(BROW, np.interp(np.linspace(0, 1, 40), [0, .05, .14, .28, .5, .75, .9, 1], [5.0, 8.2, 11.2, 12.2, 11.6, 9.2, 5.6, .8]), 0., .97, 380, 2.8, 3.8, 5)
-fr_h = np.maximum(fr_h, fringe(MOUL, MW, .03, .8, 520, .9, 4.5, 8) * (1 - .9 * np.clip(lip_m, 0, 1)) * ss(3., 6., nosed(x, h, z)))
+fr_h = fringe(MOUL, MW, .03, .8, 520, .9, 4.5, 8) * (1 - .9 * np.clip(lip_m, 0, 1)) * ss(3., 6., nosed(x, h, z))
 under_ = np.maximum(under_, fr_h * fr_ * .9); over(under_, (25, 23, 27)); mark = np.where(under_ > .5, 0, mark); beard = np.maximum(beard, under_)
 back_ = sheet * ss(BACKX - 26, BACKX - 12, np.abs(X)) * ss(-116, -108, h); over(back_, (26, 24, 28)); topc = sheet * (h > 150); over(topc, (24, 23, 28)); beard = np.maximum(beard, np.maximum(back_, topc)); rgh = np.where(beard > .5, .84, rgh)
 mult(sheet * ss(-140, -175, h) * ss(6, -4, neck(x, h, z) - egg(x, h, z)) * ss(-20, 60, z) * .14, (.80, .66, .58)) # the neck in the beard's shade

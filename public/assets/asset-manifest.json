@@ -17462,10 +17462,10 @@
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24742 triangles, 3 draw calls, 1192712 bytes.",
+        "budget": "24742 triangles, 3 draw calls, 1185796 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/sound-dcce0fc2.glb"
+      "path": "assets/models/crew/sound-adae4c92.glb"
     },
     {
       "id": "model.crew.medic",
