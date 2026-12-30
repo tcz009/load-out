@@ -5,7 +5,7 @@ import {at,wrapAngle} from '../plant/forklift-motion';
 import {disposePlantTree} from '../plant/native-plant';
 import {fuse,paintedMaterial} from '../plant/fuse';
 import {welded} from '../render/scene-performance';
-import {CABLE,PICK,PIECE,PULL,TRUNK} from './cable-plan';
+import {CABLE,PICK,PIECE,PULL,STACK,TRUNK} from './cable-plan';
 import type {CableJob,Piece} from './cable-job';
 import type {CableStock} from './cable-venue';
 /** The kit in people's hands: the trunk with the cable in it, the cable itself, and the ramps. */
@@ -53,10 +53,10 @@ class Trunk{
 type Ramp={root:T.Group;lid:T.Object3D;y:number;/** being picked up: from here to the hands */from:T.Vector3;yaw:number;u:number;held:boolean};
 const SHUT=0,OPEN=-2.03;
 export class CableProps{
- readonly root=new T.Group();private rubber=new T.MeshStandardMaterial({color:0x22262e,roughness:.62});private rope:Rope;private trunk:Trunk;private ramps:Ramp[]=[];private path:T.Vector3[]=[];private tape:T.InstancedMesh;private plug:T.Group;private lift=V();private last={x:0,z:0};
+ readonly root=new T.Group();private rubber=new T.MeshStandardMaterial({color:0x22262e,roughness:.62});private rope:Rope;private trunk:Trunk;private ramps:Ramp[]=[];private path:T.Vector3[]=[];private tape:T.InstancedMesh;private plug:T.Group;/** under the ramps: it comes on the forks */private pallet:T.Group;private lift=V();private last={x:0,z:0};
  /** where the player's two hands are on the cable, and the feeder's */readonly grip=[V(),V()];readonly fed=[V(),V()];
  constructor(scene:T.Object3D,stock:CableStock){
-  scene.add(this.root);this.trunk=new Trunk(this.rubber,stock.art.case);this.root.add(this.trunk.root);this.rope=new Rope(520,CABLE.r,this.rubber);this.root.add(this.rope.mesh);
+  scene.add(this.root);this.pallet=stock.put('stack',STACK.x,0,STACK.z,STACK.yaw);this.root.add(this.pallet);this.trunk=new Trunk(this.rubber,stock.art.case);this.root.add(this.trunk.root);this.rope=new Rope(520,CABLE.r,this.rubber);this.root.add(this.rope.mesh);
   // Coloured tape round it every couple of metres: it shows how fast the cable is coming.
   this.tape=new T.InstancedMesh(new T.CylinderGeometry(CABLE.r*1.12,CABLE.r*1.12,.09,8).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0xffb733,roughness:.6}),24);this.tape.frustumCulled=false;this.root.add(this.tape);
   this.plug=new T.Group();const p=new T.Group();addCylinder(p,.034,.16,[0,0,.05],'#b9c2ca',{metal:.8,rough:.3} as never).rotation.x=Math.PI/2;addCylinder(p,.04,.05,[0,0,-.02],'#3a424b').rotation.x=Math.PI/2;this.plug.add(welded(p));this.root.add(this.plug);
@@ -75,9 +75,10 @@ export class CableProps{
   const s=j.s,pose=j.pose,m=j.trunk,f=j.feed,moved=Math.hypot(pose.x-this.last.x,pose.z-this.last.z);this.trunk.set(pose.x,pose.z,pose.heading,s.lid,f?.side??1,moved<1?moved*(m&&m.speed>=0?1:-1):0,m?m.pose.castor:0);this.last={x:pose.x,z:pose.z};
   const from=this.trunk.fill(j.line?j.line.left/PULL.length:1,this.lift);
   // ---- the ramps
+  const load=j.drop&&!j.drop.down?j.drop.pallet:null;this.pallet.position.set(load?.x??STACK.x,load?.y??0,load?.z??STACK.z);
   s.pieces.forEach((p,i)=>{const r=this.ramps[i],held=p.at==='hand'||p.at==='mate',want=p.at==='stack'?.14+i*.165:held?.86:0;if(held&&!r.held){r.from.copy(r.root.position);r.yaw=r.root.rotation.y;r.u=0;}r.held=held;
    if(held){r.u=Math.min(1,r.u+dt/PICK);const u=smooth(0,1,r.u);r.y=r.from.y+(want-r.from.y)*u;r.root.position.set(r.from.x+(p.x-r.from.x)*u,r.y,r.from.z+(p.z-r.from.z)*u);r.root.rotation.y=r.yaw+wrapAngle(p.yaw-r.yaw)*u;}
-   else{r.y=p.at==='stack'?want:Math.max(want,r.y-dt*2.2);r.root.position.set(p.x,r.y,p.z);r.root.rotation.y=p.yaw;}r.lid.rotation.x=SHUT+(OPEN-SHUT)*p.open*p.open*(3-2*p.open);});
+   else{const on=p.at==='stack'?load:null;r.y=p.at==='stack'?want+(on?.y??0):Math.max(want,r.y-dt*2.2);r.root.position.set(on?.x??p.x,r.y,on?.z??p.z);r.root.rotation.y=p.yaw;}r.lid.rotation.x=SHUT+(OPEN-SHUT)*p.open*p.open*(3-2*p.open);});
   // ---- the cable: up off the pile, over the side, along the ground, and up to the shoulder
   const line=j.line,q=this.path;q.length=0;this.plug.visible=true;
   if(!line||!f){// The end hangs over the edge, ready to be taken.

@@ -3,7 +3,7 @@ import {RISER,type RiserInput} from '../changeover/riser-motion';
 import {standFor} from '../changeover/stage-walk';
 import {wrapAngle} from '../plant/forklift-motion';
 import {CableJob,SLOT_YAW,type JobInput} from './cable-job';
-import {ENDS,PIECES,RING,TRUNK_BODY,slotSpot,wideWay} from './cable-plan';
+import {ENDS,PIECES,RING,STACK,TRUNK_BODY,slotSpot,wideWay} from './cable-plan';
 import type {Pt} from './cable-line';
 /** "Crew does it": the same stick and the same button as the player. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -30,6 +30,7 @@ export class CableAssist{
   if(j.mode==='tidy'||j.mode==='none'||this.wait>0)return out;
   // On foot: what is next, and somewhere to stand for it.
   const solids=j.around('me'),r=j.ready(),walk=(key:string,p:Pt|null,face:Pt)=>{if(me.route&&this.going===key)return;this.going=key;if(!p||!me.goTo(p,face,solids)){this.wait=.5;if(++this.tries>14)out.lost=true;}else this.tries=0;};
+  /* The forklift is still to go past: out of its way, by the pallet. */if(j.leaving&&(j.mode==='carry'||s.cable==='trunk'&&!(j.drop!.away&&j.source()))){walk('clear',{x:STACK.x+1.4,z:STACK.z+.5},STACK);return out;}
   if(j.mode==='carry'){const h=me.hands(.62),k=j.nextSlot(h),q=slotSpot(s.cx,k),edge=s.pieces.some(p=>p.at==='laid'&&p.slot<k)?.2:-.2,east={x:q.x+.8,z:q.z+edge};if(me.arrived&&me.facing&&r?.act==='put'){me.stop();press();return out;}walk('put'+k,east,{x:q.x-2,z:q.z});return out;}
   const laid=s.pieces.filter(p=>p.at==='laid').length;
   if(laid<PIECES&&(j.source()||s.cable!=='trunk')){const p=j.source();if(!p||j.working)return out;if(r?.act==='ramp'){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:1.2},solids),p);return out;}

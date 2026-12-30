@@ -4,6 +4,7 @@ import {StageWalk,standFor,walkable} from '../changeover/stage-walk';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {pedestrianClear,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {CableLine,type Pt} from './cable-line';
+import {PalletDrop} from './pallet-drop';
 import {ENDS,GUESS,MATE_LAYS,PACE,PATH,PICK,PIECE,PIECES,PULL,RING,SHIFT,STACK,TRUNK,TRUNK_BODY,clearSpots,feedPlaces,other,siteSolids,slotSpot,type EndId} from './cable-plan';
 /** The whole job with nothing drawn: push the trunk, pull the cable, ramps over
  * the crossing. The screen and the tests both play this one copy. */
@@ -34,8 +35,10 @@ export function readSave(text:string|null):CableSave{
 export type Mode='push'|'walk'|'pull'|'carry'|'slide'|'guide'|'lid'|'tidy'|'none';
 export type JobInput={/** which way to walk or slide, in the world, 0 to 1 long */want:Pt;/** pushing the trunk */push?:RiserInput;/** + turns a ramp piece to the left */turn?:number;/** the button is held down */hold?:boolean};
 export type Ready={act:'park'|'lid'|'end'|'ramp'|'put'|'lay'|'flick'|'lift'|'drop'|'shut';verb:string;label:string;hold?:boolean};
-export type Cue='park'|'lid'|'end'|'ramp'|'put'|'clunk'|'lay'|'flick'|'free'|'snag'|'out'|'lift'|'drop'|'miss'|'shut'|'bump'|'late'|'gates'|'no';
+export type Cue='down'|'park'|'lid'|'end'|'ramp'|'put'|'clunk'|'lay'|'flick'|'free'|'snag'|'out'|'lift'|'drop'|'miss'|'shut'|'bump'|'late'|'gates'|'no';
 export type JobEvent={cue:Cue;say:string};
+/** Seconds to bend down and get both hands under a piece. */
+const STOOP=.4;
 /** Seconds to get up, and where they look once they are clear. */
 const RISE=.55,GATE={x:9.4,z:21.4},/** clear of the edge of the path */OFF=.45,offPath=(p:Pt)=>p.z<PATH.z0-OFF||p.z>PATH.z1+OFF;
 const IDLE:JobInput={want:{x:0,z:0}};
@@ -43,8 +46,10 @@ const IDLE:JobInput={want:{x:0,z:0}};
 export type Mate={walk:StageWalk;job:'push'|'feed'|'fetch'|'carry'|'hold'|'wait'|'rest';/** hands on the cable at the trunk */feeding:boolean;/** down on one knee */low:number;piece:number;/** the place they are taking it to: nobody else is sent there */slot:number};
 export class CableJob{
  readonly site=siteSolids();me:StageWalk;mate:Mate;trunk:RiserMotion|null=null;line:CableLine|null=null;mode:Mode='none';events:JobEvent[]=[];/** the piece being carried, slid or worked at */at=-1;
- /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private snagged='';private counted:{id:string;at:number}|null=null;private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private mateDone=0;private mateAim=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;/** getting up off their knees, once it is all covered */private rise=RISE;private stay:{p:StageWalk;at:Pt}[]|null=null;private look=0;
- constructor(public s:CableSave){
+ /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private snagged='';private counted:{id:string;at:number}|null=null;private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private stoop=0;private mateDone=0;private mateAim=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;/** getting up off their knees, once it is all covered */private rise=RISE;private stay:{p:StageWalk;at:Pt}[]|null=null;private look=0;
+ /** The forklift with the ramps, while it is on site. A save has the pallet down already. */drop:PalletDrop|null=null;
+ constructor(public s:CableSave,/** a forklift is still setting the ramps down */delivery=false){
+  if(delivery&&(s.phase==='push'||s.phase==='brief'))this.drop=new PalletDrop();
   this.me=new StageWalk(s.me,PACE.walk,PACE.turn);this.mate={walk:new StageWalk({x:s.trunk.x+.9,z:s.trunk.z+.6},PACE.walk,PACE.turn),job:'rest',feeding:false,low:0,piece:-1,slot:-1};this.lateTold=s.time>GUESS.gates;
   if(s.phase==='push'||s.phase==='brief'){this.trunk=new RiserMotion(still(s.trunk.x,s.trunk.z,s.trunk.heading),TRUNK_BODY);const b=pusherSpot(s.trunk,TRUNK_BODY);this.me.x=b.x;this.me.z=b.z;this.me.heading=s.trunk.heading;this.mode='push';this.grip=true;const m=at(s.trunk,-1.05,.1);this.mate.walk.x=m.x;this.mate.walk.z=m.z;this.mate.walk.heading=s.trunk.heading;}
   else if(s.phase==='work'){const f=this.feed!;this.mate.walk.x=f.stand.x;this.mate.walk.z=f.stand.z;this.mate.walk.heading=Math.atan2(s.trunk.x-f.stand.x,s.trunk.z-f.stand.z);this.mode='walk';if(s.pts.length>2){this.line=new CableLine(f.ground,f.ground,PULL.length,s.pts);if(s.cable==='pull'){const h=this.line.hand;this.me.x=h.x;this.me.z=h.z;const b=this.line.pts[this.line.pts.length-4]??h;this.me.heading=Math.atan2(h.x-b.x,h.z-b.z);this.mode='pull';}}}
@@ -56,6 +61,10 @@ export class CableJob{
  get far():EndId|null{return this.s.start?other(this.s.start):null;}
  /** Walking up to something the button was pressed for. */
  get working(){return !!this.pending;}
+ /** The piece the player is bending to, with their feet still. */
+ get reaching(){return this.pending?.act==='ramp'&&this.me.arrived&&this.stoop>0?this.s.pieces.indexOf(this.source()!):-1;}
+ /** The forklift still has to go past the row: nothing is put down in front of it. */
+ get leaving(){return !!this.drop&&!this.drop.past;}
  get late(){return this.s.time>GUESS.gates;}
  private tell(cue:Cue,say=''){this.events.push({cue,say});}
  // ---- What is solid ----------------------------------------------------------
@@ -70,7 +79,7 @@ export class CableJob{
  /** Solid for people: the same things, without the cable's own feeder. */
  walls():PedestrianSolid[]{return walkable(this.cableSolids().filter(o=>o.id!=='feeder'));}
  /** What the player walks round, and what the mate walks round. */
- around(who:'me'|'mate'):PedestrianSolid[]{const w=this.walls();if(this.s.phase!=='work')w.push(...walkable([{id:'trunk',x:this.pose.x,z:this.pose.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:this.pose.heading}]));if(who==='mate')w.push(person('me',this.me));else if(this.booked>1){w.push(person('mate',this.mate.walk));/* The feeder's own place at the trunk, while the cable is going out: nobody pulls from there. */if(this.mode==='pull')w.push(person('place',this.feed!.stand));}return w;}
+ around(who:'me'|'mate'):PedestrianSolid[]{const w=this.walls();if(this.s.phase!=='work')w.push(...walkable([{id:'trunk',x:this.pose.x,z:this.pose.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:this.pose.heading}]));if(this.drop)w.push(...walkable(this.drop.solids()));if(who==='mate')w.push(person('me',this.me));else if(this.booked>1){w.push(person('mate',this.mate.walk));/* The feeder's own place at the trunk, while the cable is going out: nobody pulls from there. */if(this.mode==='pull')w.push(person('place',this.feed!.stand));}return w;}
  get pose(){return this.trunk?.pose??this.s.trunk;}
  // ---- What the button does -----------------------------------------------------
  /** Which end the trunk is close enough to, to be parked. */
@@ -99,10 +108,11 @@ export class CableJob{
   near.sort((a,b)=>a.d-b.d);return near[0]??null;
  }
  /** The next ramp piece to pick up: the top one on the pallet. */
- source():Piece|null{return this.s.pieces.filter(p=>p.at==='stack').at(-1)??null;}
+ source():Piece|null{return this.drop&&!this.drop.down?null:this.s.pieces.filter(p=>p.at==='stack').at(-1)??null;}
  /** Presses the button. */
  press(){
   const r=this.ready();if(!r)return;const s=this.s,me=this.me;
+  if((r.act==='put'||r.act==='end')&&this.leaving){this.tell('no','Let the forklift out first.');return;}
   if(r.act==='park'){const e=this.atEnd()!,p=this.trunk!.pose;s.trunk={x:p.x,z:p.z,heading:p.heading};s.start=e;s.phase='work';this.trunk=null;this.mode='walk';this.grip=false;me.stop();this.solidsKey='';this.tell('park','Parked. Ramps go down first, really. Or take the end and pull.');return;}
   if(r.act==='lid'){s.lid=1;this.tell('lid');return;}
   if(r.act==='end'){const f=this.feed!;this.line=new CableLine(f.ground,this.handAt());s.cable='pull';if(!s.order)s.order=s.pieces.some(p=>p.at==='laid')?'ramps':'cable';this.mode='pull';me.stop();this.tell('end','Walk it out. Go wide round the corners.');return;}
@@ -114,7 +124,7 @@ export class CableJob{
   if(r.act==='drop'){const p=s.pieces[this.at];if(Math.abs(this.aside)<.08){this.settle(this.at);p.in=true;this.mode=GUESS.lids?'lid':'walk';if(!GUESS.lids){p.open=0;p.shut=true;this.solidsKey='';this.done();}this.tell('drop','In. Now hold the lid down.');}else this.tell('miss','Not over the channel. Bring it across.');}
  }
  private begin(act:Ready['act'],i:number){
-  const p=this.s.pieces[i],w=this.around('me'),try_=(to:Pt,face:Pt)=>this.me.goTo(to,face,w);this.pending={act,piece:i};if(act==='ramp'){for(const to of this.lifts(p,this.me))if(pedestrianClear(to,w)&&try_(to,p))return;this.pending=null;this.tell('no','No way in to that from here.');return;}
+  const p=this.s.pieces[i],w=this.around('me'),try_=(to:Pt,face:Pt)=>this.me.goTo(to,face,w);this.pending={act,piece:i};this.stoop=0;if(act==='ramp'){for(const to of this.lifts(p,this.me))if(pedestrianClear(to,w)&&try_(to,p))return;this.pending=null;this.tell('no','No way in to that from here.');return;}
   this.at=i;const to=this.kneel(i);if(!try_(to,{x:p.x+2,z:p.z})){const alt=standFor(this.me,{x:to.x,z:to.z,reach:.5},w);if(!alt||!try_(alt,{x:p.x,z:p.z})){this.pending=null;this.tell('no','No way in to that from here.');}}
  }
  /** Either long side of the pallet, close enough to get both hands under a piece. */
@@ -147,13 +157,14 @@ export class CableJob{
  step(dt:number,input:JobInput=IDLE){
   const s=this.s,me=this.me;if(!(dt>0)||s.phase==='brief'||s.phase==='result'){if(dt>0)this.mate.low*=Math.max(0,1-dt*5);this.line?.rest(dt,this.cableSolids());if(dt>0&&s.phase==='result')this.standClear(dt);return;}
   s.time+=dt;if(this.late){s.held+=dt;if(!this.lateTold){this.lateTold=true;this.tell('late','Gates are being held for us. Get it covered.');}}
+  if(this.drop)this.deliver(dt);
   const push=Math.hypot(input.want.x,input.want.z)>.12;
   if(this.mode==='push'){
-   const t=this.trunk!,w=this.site;t.step(dt,this.grip?input.push??{throttle:0,steer:0,side:0}:{throttle:0,steer:0,side:0},w);for(const e of t.events)if(e.kind==='bump'&&e.hit>.15)this.tell('bump','Mind the trunk.');t.events=[];s.trunk={x:t.pose.x,z:t.pose.z,heading:t.pose.heading};
+   const t=this.trunk!,w=this.drop?[...this.site,...this.drop.solids()]:this.site;t.step(dt,this.grip?input.push??{throttle:0,steer:0,side:0}:{throttle:0,steer:0,side:0},w);for(const e of t.events)if(e.kind==='bump'&&e.hit>.15)this.tell('bump','Mind the trunk.');t.events=[];s.trunk={x:t.pose.x,z:t.pose.z,heading:t.pose.heading};
    this.walkUp.step(dt,me,pusherSpot(t.pose,TRUNK_BODY),t.pose.heading,this.around('me'),PACE.walk);if(this.walkUp.there)this.grip=true;
   }else if(this.mode==='walk'||this.mode==='carry'){
-   if(push&&this.pending)this.pending=null;{const w=this.around('me');this.lift=Math.max(0,this.lift-dt);me.step(dt,this.pending||this.lift>0?{x:0,z:0}:slip(me,input.want,w),w,this.mode==='carry'?PACE.carry:1);}
-   if(this.pending){const p=this.pending,k=s.pieces[p.piece];if(!me.route)this.pending=null;else if(me.arrived&&me.facing){this.pending=null;me.stop();if(p.act==='ramp'){/* The mate may have had that one while the player walked up: take the next. */const i=s.pieces.indexOf(this.source()!);if(i>=0)this.raise(i);}else if(p.act==='lift'){this.mode='guide';this.mean=this.asideOf(k)+k.x;this.aside=this.asideOf(k);this.lifted=this.line!.pts.map(q=>({...q}));this.tell('lift','Bring it over the channel, then let go.');}else this.mode='lid';}}
+   if(push&&this.pending)this.pending=null;{const w=this.around('me'),up=this.lift>0;this.lift=Math.max(0,this.lift-dt);/* Up with it first, then walk. */if(!up)me.step(dt,this.pending?{x:0,z:0}:slip(me,input.want,w),w,this.mode==='carry'?PACE.carry:1);}
+   if(this.pending){const p=this.pending,k=s.pieces[p.piece];if(!me.route)this.pending=null;else if(me.arrived&&me.facing&&(p.act!=='ramp'||(this.stoop+=dt)>=STOOP)){this.pending=null;me.stop();if(p.act==='ramp'){/* The mate may have had that one while the player walked up: take the next. */const i=s.pieces.indexOf(this.source()!);if(i>=0)this.raise(i);}else if(p.act==='lift'){this.mode='guide';this.mean=this.asideOf(k)+k.x;this.aside=this.asideOf(k);this.lifted=this.line!.pts.map(q=>({...q}));this.tell('lift','Bring it over the channel, then let go.');}else this.mode='lid';}}
    if((this.mode as Mode)==='carry'){const p=s.pieces[this.at],h=me.hands(.62);p.x=h.x;p.z=h.z;const flip=Math.abs(wrapAngle(me.heading-SLOT_YAW))>Math.PI/2?Math.PI:0;p.yaw+=wrapAngle(me.heading+flip-p.yaw)*Math.min(1,dt*9);}
   }else if(this.mode==='pull')this.haul(dt,input);
   else if(this.mode==='slide')this.slide(dt,input);
@@ -165,6 +176,7 @@ export class CableJob{
   if(this.booked>1&&(s.phase as string)!=='result')this.help(dt);
   s.me={x:me.x,z:me.z};if(this.line)s.pts=this.line.pts;
  }
+ private deliver(dt:number){const d=this.drop!,was=d.down,p=this.pose,on=(q:Pt)=>({x:q.x,z:q.z,hx:.25,hz:.25});d.step(dt,[on(this.me),...this.booked>1?[on(this.mate.walk)]:[],{x:p.x,z:p.z,hx:TRUNK.hx,hz:TRUNK.hz,yaw:p.heading}]);if(d.down&&!was)this.tell('down','Ramps are down, by the generator.');if(d.gone)this.drop=null;}
  /** It is covered: up off their knees and out of the public's way, before anybody opens a gate. */
  private standClear(dt:number){
   this.mate.job='rest';this.mate.feeding=false;/* Whatever they were walking to, they stop. Anybody already past the far edge stays on that side, and does not cross now. */if(!this.stay){this.me.stop();this.mate.walk.stop();this.stay=[this.me,this.mate.walk].filter(p=>p.z>PATH.z1+OFF).map(p=>({p,at:{x:p.x,z:p.z}}));}if((this.rise=Math.max(0,this.rise-dt))>0)return;this.look-=dt;const to=clearSpots(this.s.cx),again=this.look<=0;if(again)this.look=.3;
@@ -205,7 +217,7 @@ export class CableJob{
   const s=this.s,m=this.mate,w=m.walk,f=this.feed,low=(v:number)=>{this.mateAim=v;};m.low+=(this.mateAim-m.low)*Math.min(1,dt*6);m.feeding=false;
   if(this.mode==='push'){// A hand on the side of the trunk, whichever side there is room.
    m.job='push';low(0);const p=this.trunk!.pose,all=this.around('mate'),to=[at(p,-.78,.15),at(p,.78,.15),at(p,-.3,1.25)].find(q=>pedestrianClear(q,all,.2))??w;this.mateUp.step(dt,w,to,p.heading,all,PACE.walk);return;}
-  if(!f)return;const mine=s.pieces.filter(p=>p.mate).length<MATE_LAYS&&s.pieces.some(p=>p.at==='stack'),pulling=s.cable==='trunk'?!mine||s.lid<1:s.cable==='pull',all=this.around('mate'),go=(to:Pt,face:Pt,pace=.95)=>{if(!w.route&&gap(w,to)>.12||w.arrived&&gap(w,to)>.3||this.wait<=0&&w.arrived&&gap(w,to)>.12){this.wait=.5;w.goTo(to,face,all);}w.step(dt,{x:0,z:0},all,pace);return gap(w,to)<=.12&&w.facing;};this.wait-=dt;
+  if(!f)return;const mine=s.pieces.filter(p=>p.mate).length<MATE_LAYS&&!!this.source()&&/* Nobody carries across in front of the forklift. */(!this.drop||this.drop.away),pulling=s.cable==='trunk'?!mine||s.lid<1:s.cable==='pull',all=this.around('mate'),go=(to:Pt,face:Pt,pace=.95)=>{if(!w.route&&gap(w,to)>.12||w.arrived&&gap(w,to)>.3||this.wait<=0&&w.arrived&&gap(w,to)>.12){this.wait=.5;w.goTo(to,face,all);}w.step(dt,{x:0,z:0},all,pace);return gap(w,to)<=.12&&w.facing;};this.wait-=dt;
   if(m.piece>=0){// Straight from the pallet to its place, and slid in by hand. It is never put down on the way.
    const p=s.pieces[m.piece],q=slotSpot(s.cx,m.slot),stand={x:q.x+.82,z:q.z},h=w.hands(.62);m.job='carry';this.mateDone-=dt;
    if(p.at==='mate'){low(0);p.x=h.x;p.z=h.z;if(this.mateDone>0)return;const flip=Math.abs(wrapAngle(w.heading-SLOT_YAW))>Math.PI/2?Math.PI:0;p.yaw+=wrapAngle(w.heading+flip-p.yaw)*Math.min(1,dt*8);/* Never down on anybody's feet: hold it until they have moved. */if(go(stand,q,PACE.carry)&&pedestrianClear(this.me,walkable([{id:'down',x:q.x+.1,z:q.z,hx:PIECE.wide/2+.1,hz:PIECE.len/2}]))){p.at='slide';p.slot=m.slot;w.stop();this.tell('put');}return;}
@@ -229,5 +241,5 @@ export function slip(me:Pt,want:Pt,solids:readonly PedestrianSolid[]):Pt{
  for(let a=.15;a<2;a+=.15)for(const k of [a,-a]){const w=go(k);if(past(w))return {x:w.x*.75,z:w.z*.75};}
  for(let a=.15;a<1.5;a+=.15)for(const k of [a,-a]){const w=go(k);if(free(w)){const c=Math.max(.3,Math.cos(a));return {x:w.x*c,z:w.z*c};}}return want;
 }
-export const thing=(id:string)=>id==='delay'?'the delay tower':id==='genset'?'the generator':id==='mats'?'the mat pallet':id==='trunk'?'the trunk':id==='feeder'?'your mate':id.startsWith('bin')?'the bins':id.startsWith('lid')?'a ramp':id==='stack'?'the ramp pallet':'the barrier';
+export const thing=(id:string)=>id==='delay'?'the delay tower':id==='genset'?'the generator':id==='mats'?'the mat pallet':id==='trunk'?'the trunk':id==='feeder'?'your mate':id.startsWith('bin')?'the bins':id.startsWith('forklift')?'the forklift':id.startsWith('lid')?'a ramp':id==='stack'?'the ramp pallet':'the barrier';
 export function score(s:CableSave){const lines:{text:string;points:number}[]=[],snags=Math.min(30,s.snags*8),late=Math.round(s.held);if(snags)lines.push({text:s.snags+(s.snags>1?' snags':' snag'),points:-snags});if(late)lines.push({text:'Gates held '+late+' s',points:-Math.min(40,10+Math.floor(late/4))});const total=100+lines.reduce((a,l)=>a+l.points,0);return {total,lines,late,stars:total>=88?3:total>=65?2:1,tip:late?Math.max(0,GUESS.tip-5-Math.floor(late/6)):GUESS.tip};}

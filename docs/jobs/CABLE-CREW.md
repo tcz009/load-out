@@ -9,7 +9,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 3. The pull. KNOWN: long cable mostly travels in wheeled trunks, some of the shorter ones on reels. It is pulled from either end; power from a generator probably starts at the generator. Shift 1 is a signal cable, so both ends are open.
    KNOWN, 30 December 2026: the trunk is a black wheeled flight case, and the cable comes out of the TOP with the lid open. Each end also has a tall slot under the lid. The cable does not go through it.
 4. The crossing. KNOWN: really the ramps go down first, but often the cable is there and the ramps go in after. Either way it is covered before the public come in.
-   KNOWN, 30 December 2026: the ramps come on a pallet. A forklift drops a stack of them, and the crew carry from there (rule 77). Each piece is carried once, from the pallet straight to its place.
+   KNOWN, 30 December 2026: the ramps come on a pallet. A forklift drops a stack of them, and the crew carry from there (rule 77). Each piece is carried once, from the pallet straight to its place. The forklift is seen doing it as the trunk is pushed; a job opened again has the pallet down already.
 5. Tidy. 6. Plug and test. 7. The show. Not built yet.
 8. Cable back in the trunk in a figure of eight. KNOWN, not built yet. The pile in the open trunk is already drawn that way.
 
@@ -24,6 +24,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The ramps have lids that are pressed shut.
 - A caught cable is freed by stepping back and flicking it.
 - The time before the gates open.
+- Which way the forklift comes and goes, and who drives it (`src/cable/pallet-drop.ts`, `FORK_DRIVER`): it sets the pallet down as the job starts and leaves along the path by the way out. It waits for anybody in its way, and no ramp or cable goes down in front of it.
 - Where the pallet stands (`STACK`), and that the second person takes two of the four (`MATE_LAYS`).
 - Every number in `PULL`: chosen for how the pull feels, not measured.
 - Joining two lengths: a switch only, not built.
