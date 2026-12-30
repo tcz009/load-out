@@ -26,7 +26,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       const target = window as any;
       target.__gafferArtProof = null;
       // What the page itself saw, so a miss says why: each change of the caption, and the longest the page stood still.
-      const seen = (target.__captionSeen = { changes: [] as string[], longestStall: 0 }), start = performance.now();
+      const seen = (target.__captionSeen = { changes: [] as string[], longestStall: 0, skipped: [] as string[] }), start = performance.now();
       let last = start, was = '';
       (function beat() { const now = performance.now(); seen.longestStall = Math.max(seen.longestStall, Math.round(now - last)); last = now; window.setTimeout(beat, 20); })();
       const rect = (el: Element | null) => {
@@ -47,9 +47,11 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
         // The caption strip slides in from the side for about 200 ms. Sample the
         // first stable real frame, not its intermediate slide-in geometry.
         // A slow machine can take longer than the 200 ms, so ask the animation.
-        window.setTimeout(() => void Promise.allSettled(speech.getAnimations().map((a) => a.finished)).then(() => {
+        window.setTimeout(() => void Promise.race([Promise.allSettled(speech.getAnimations().map((a) => a.finished)), new Promise((done) => window.setTimeout(done, 400))]).then(() => {
         pending = false;
-        if (!speech.isConnected || !visible(speech)) return;
+        // One look is not enough: nothing else may change on the page while the caption is up, so look again until it can be measured.
+        const moving = speech.getAnimations().filter((a) => a.playState === 'running').length;
+        if (!speech.isConnected || !visible(speech) || moving) { seen.skipped.push(`${Math.round(performance.now() - start)} ms ${moving ? 'still sliding' : 'not visible'} ${getComputedStyle(speech).visibility}`); window.setTimeout(read, 60); return; }
         const subtitle = find('.audio-subtitle-layer');
         const image = subtitle?.querySelector('img') ?? null;
         // Measure the real elements, never replace the line or pause its timer.

@@ -354,6 +354,7 @@ dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
   .brief-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; }
   .brief-pic { height: auto; min-height: 240px; margin: -18px 0 0 -20px; border-radius: 20px 0 0; }
   dialog.job-guide { inset: 0; margin: auto; }
+  .job-guide-film video { width: auto; height: 44svh; max-width: 100%; }
   .crew-big { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .crew-big .crew-face img { width: auto; height: min(300px, 74svh); }
   .modal-card.crew-modal { padding: 0; }
