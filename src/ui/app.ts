@@ -46,7 +46,7 @@ import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { ChangeoverShift } from '../changeover/changeover-shift';
-import type { TrussHoistsShift } from '../hoists/truss-shift';
+import type { OwnBarJob, TrussHoistsShift } from '../hoists/truss-shift';
 import type { ChairClearUpShift } from '../chairs/chair-clear-up-shift';
 import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
@@ -2558,12 +2558,17 @@ export class LoadOutApp {
       this.activateOverlay(this.chairClearUp.root,'Chair Clear-up','open-chair-clear-up');
     }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
   }
-  private async openTrussHoists(): Promise<void> {
+  /** The player's own bar in the hall. A plain way in, with a fixed bar, until there is a screen to draw one on. */
+  async openFirstRig():Promise<void>{
+    const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
+    let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep});
+  }
+  private async openTrussHoists(mine:OwnBarJob|null=null): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='truss-hoists';this.audio.stopVoice();
     try{
       const {TrussHoistsShift}=await import('../hoists/truss-shift');
-      this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();});
+      this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();},mine);
       this.activateOverlay(this.trussHoists.root,'Truss and Hoists','open-truss-hoists');
     }catch(error){console.error('Truss and Hoists could not open',error);this.toast('Truss and Hoists could not open. Try again.');}finally{this.overlayOpening=null;}
   }

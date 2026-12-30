@@ -27,17 +27,17 @@ export const glow=(m:T.Mesh,o:number)=>{(m.material as T.ShaderMaterial).uniform
 const LAMP_WHITE=0xffe3b8;
 export class LampRig{
  readonly pan=new T.Group();readonly tilt=new T.Group();readonly cone:T.Mesh;readonly pool:T.Mesh;readonly spot:T.SpotLight;/** 0 off to 1 full */level=0;private lens:T.MeshStandardMaterial;
- constructor(readonly lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,private stage:{x:number;z0:number;z1:number;y:number}=STAGE){
-  const g=art.clone(true);g.updateMatrixWorld(true);const fixed=new T.Group(),head=new T.Group();this.lens=new T.MeshStandardMaterial({color:0x9ab6c8,emissive:LAMP_WHITE,emissiveIntensity:0,roughness:.3});
+ constructor(readonly lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,private stage:{x:number;z0:number;z1:number;y:number}=STAGE,/** white unless the drawing says otherwise */colour=LAMP_WHITE){
+  const g=art.clone(true);g.updateMatrixWorld(true);const fixed=new T.Group(),head=new T.Group();this.lens=new T.MeshStandardMaterial({color:0x9ab6c8,emissive:colour,emissiveIntensity:0,roughness:.3});
   // The supplied lamp stands on its base. Hung from a truss it is the other way
   // up, so base and yoke stay put while the body tilts between the arms.
   g.traverse(o=>{if(!(o instanceof T.Mesh))return;const src=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()) as T.BufferGeometry;src.applyMatrix4(o.matrixWorld);src.translate(0,-.177,0);src.rotateZ(Math.PI);const p=src.getAttribute('position'),still:number[]=[],moves:number[]=[],glass=((o.material as T.MeshStandardMaterial).emissive?.b??0)>.05;
    for(let i=0;i<p.count;i+=3){const base=[0,1,2].every(k=>p.getY(i+k)>.11),arm=[0,1,2].every(k=>Math.abs(p.getX(i+k))>.086&&Math.abs(p.getZ(i+k))<.05);(base||arm&&!glass?still:moves).push(i,i+1,i+2);}
    for(const [list,to] of [[still,fixed],[moves,head]] as const)if(list.length){const q=src.clone();q.setIndex(list);const part=q.toNonIndexed();q.dispose();const m=new T.Mesh(part,glass?this.lens:o.material);m.castShadow=true;to.add(m);}src.dispose();});
   this.tilt.add(head);this.pan.add(fixed,this.tilt);this.pan.scale.setScalar(1.15);this.pan.position.set(lamp.x,lamp.y,lamp.z);parent.add(this.pan);addBox(parent,[.05,.12,.05],[lamp.x,lamp.y+.24,lamp.z],'#c9ced4',{metal:.7,rough:.35});
-  this.cone=new T.Mesh(new T.CylinderGeometry(.09,1,1,32,1,true),beamMaterial(LAMP_WHITE));this.cone.renderOrder=5;this.cone.visible=false;
-  this.pool=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:disc,color:LAMP_WHITE,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));this.pool.rotation.order='YXZ';this.pool.rotation.x=-Math.PI/2;this.pool.renderOrder=4;this.pool.visible=false;
-  this.spot=new T.SpotLight(LAMP_WHITE,0,0,.07,.45,0);parent.add(this.cone,this.pool,this.spot,this.spot.target);
+  this.cone=new T.Mesh(new T.CylinderGeometry(.09,1,1,32,1,true),beamMaterial(colour));this.cone.renderOrder=5;this.cone.visible=false;
+  this.pool=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:disc,color:colour,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));this.pool.rotation.order='YXZ';this.pool.rotation.x=-Math.PI/2;this.pool.renderOrder=4;this.pool.visible=false;
+  this.spot=new T.SpotLight(colour,0,0,.07,.45,0);parent.add(this.cone,this.pool,this.spot,this.spot.target);
  }
  /** The middle of the back of the lamp, where hands go. */
  grip(out:T.Vector3){return this.tilt.localToWorld(out.set(0,-.02,-.24));}

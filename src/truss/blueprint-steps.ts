@@ -13,8 +13,8 @@ export interface BlueprintTry {
   headline: string;
   lines: readonly string[];
 }
-export type DesignKind = 'rig' | 'room' | 'site';
-export const designKind = (d: DesignDef): DesignKind => roomPreset(d.tags) ? 'room' : d.tags.includes(FESTIVAL_SITE_TAG) ? 'site' : 'rig';
+export type DesignKind = 'rig' | 'room' | 'site' | 'hang';
+export const designKind = (d: DesignDef): DesignKind => d.flown ? 'hang' : roomPreset(d.tags) ? 'room' : d.tags.includes(FESTIVAL_SITE_TAG) ? 'site' : 'rig';
 
 /** What a player learns from trying the design, in the words they would use. */
 export function tryDesign(d: DesignDef): BlueprintTry {
@@ -23,6 +23,7 @@ export function tryDesign(d: DesignDef): BlueprintTry {
     const more = checked.errors.length - 3;
     return { ok: false, show: false, headline: 'Not ready yet', lines: [...checked.errors.slice(0, 3), ...(more > 0 ? [`And ${more} more to sort out.`] : [])] };
   }
+  if (kind === 'hang') return { ok: true, show: false, headline: 'It works', lines: ['Everything is on the bar and every pool is on the stage.', 'Now hang it by hand in the Truss and Hoists hall.'] };
   const show = kind === 'room' ? roomHasLighting(d.pieces) : kind === 'rig' && canPowerOn(d.pieces);
   const works = kind === 'rig' ? 'It stands up and every part connects.' : kind === 'room' ? 'Everything fits and the walkways are clear.' : 'Everything fits on the site.';
   const next = kind === 'rig'
@@ -35,6 +36,7 @@ export function tryDesign(d: DesignDef): BlueprintTry {
 export function whyNotBuild(d: DesignDef): string | null {
   const kind = designKind(d);
   if (kind === 'rig') return validateDesign(d).canPlay ? null : tryDesign(d).lines[0] ?? 'Try it first.';
+  if (kind === 'hang') return tryDesign(d).ok ? 'This bar hangs from motors. Hang it in the Truss and Hoists hall.' : tryDesign(d).lines[0];
   return `This is a ${kind === 'room' ? 'room' : 'site'} plan. Try it, then take it to your event.`;
 }
 

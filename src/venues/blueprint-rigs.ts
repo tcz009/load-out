@@ -4,6 +4,7 @@ import {normalizedPieces,placementExtent} from '../truss/placement';
 import {isRoomKit,roomFootprint} from '../truss/room-blueprint';
 import {importDesignJson,validateDesign,type DesignDef} from '../truss/studio';
 import {designKind} from '../truss/blueprint-steps';
+import {fingerprint} from '../truss/flown-bar';
 import type {Placement} from '../festival/festival-layout';
 
 /** A Blueprint design as one set of real kit for Own Your Event. `turn` is the
@@ -15,12 +16,12 @@ const M=.5;
 /** Named by content, so an event keeps the rig it was built with whatever
  * happens to the drawing afterwards. */
 export function blueprintSetId(design:DesignDef):string{
- const text=JSON.stringify([design.name,design.tags,normalizedPieces(design.pieces)]);let a=0x811c9dc5,b=0x9e3779b9;
- for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x85ebca6b);}
- return 'set-blueprint-'+(a>>>0).toString(36)+(b>>>0).toString(36);
+ // Who hung it, and how well, is not part of what it is. A design that stands on the floor is named exactly as it always was.
+ const {built:_,...flown}=design.flown??{};return 'set-blueprint-'+fingerprint(JSON.stringify([design.name,design.tags,normalizedPieces(design.pieces),...(design.flown?[flown]:[])]));
 }
 export function blueprintSet(design:DesignDef):BlueprintSet|null{
- if(!validateDesign(design).ok)return null;
+ // A hanging bar has no place on the ground, and until a stage has a slot for it there is nowhere else.
+ if(design.flown||!validateDesign(design).ok)return null;
  const pieces=normalizedPieces(design.pieces).sort((a,b)=>a.anchor[1]-b.anchor[1]);
  let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity;
  for(const piece of pieces){

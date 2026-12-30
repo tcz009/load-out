@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {TrussAssist} from '../src/hoists/truss-assist';
 import {STILL,TrussJob,type JobInput} from '../src/hoists/truss-job';
-import {beginShift,freshSave,type TrussSave} from '../src/hoists/truss-plan';
+import {SHIFTS,beginShift,freshSave,type TrussSave} from '../src/hoists/truss-plan';
 import {Pusher} from './e2e/truss-hoists-player';
 type Pose={x:number;z:number;heading:number};
 const job=(step:number,pose?:Pose)=>{const j=new TrussJob({...beginShift({...freshSave(),stars:[3,3,3]},2),phase:'work',step} as TrussSave);if(pose)Object.assign(j.push!.pose,pose);return j;};
@@ -11,7 +11,7 @@ const STUCK:[string,number,Pose][]=[['by the wall, second length',4,{x:19.114,z:
 const at=(j:TrussJob)=>{const p=j.push?.pose;return p?[p.x,p.z,p.heading].map(n=>n.toFixed(2)).join():'';};
 /** The browser player's trolley driver against the real job: a look every `span` seconds, felt `delay` later. */
 function driven(step:number,pose:Pose|undefined,span:number,delay:number,uneven:number,/** the page is this slow, in seconds, to feel the finger at all when it is first put down */late=0){
- const j=job(step,pose),p=new Pusher(2,step),due:{t:number;i:JobInput}[]=[];
+ const j=job(step,pose),p=new Pusher(SHIFTS[1],step),due:{t:number;i:JobInput}[]=[];
  let clock=0,r=7,now:JobInput={...STILL};const chance=()=>(r=r*16807%2147483647)/2147483647;
  while(clock<240&&j.save.step===step){
   const look=span*(1+uneven*(chance()-.5)),q=j.push?.pose;if(j.setting>0||!q){j.update(.05,{...STILL});clock+=.05;continue;}

@@ -14,6 +14,7 @@ import { studioChallengeLevel, countStock, type MissingPlan } from './modes';
 import { normalizedPieces, validateStructure } from './placement';
 import { orderTargetPieces } from './engine';
 import { TRUSS_STUDIO_KEY, defaultStorage, type StorageLike } from './progress';
+import { checkHanging, copyFlown, parseFlown, type Flown } from './flown-bar';
 import type { GridSize, LevelDef, PlacedPiece, StageTheme, Vec3 } from './types';
 import { LEVEL_VERSION, SCHEMA_LEVEL } from './types';
 
@@ -38,6 +39,8 @@ export interface DesignDef {
   drawingNotes?: string;
   /** Optional total stock for a received delivery; parts used are deducted on load. */
   deliveryStock?: Record<string,number>;
+  /** A bar that hangs from motors instead of standing on a base. */
+  flown?: Flown;
 }
 
 export const DEFAULT_STUDIO_GRID: GridSize = { width: 30, depth: 24, height: 16 };
@@ -79,6 +82,7 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
     tags: init.tags ?? [],
     ...(typeof init.drawingNotes==='string'&&init.drawingNotes?{drawingNotes:init.drawingNotes.slice(0,1200)}:{}),
     ...(init.deliveryStock?{deliveryStock:{...init.deliveryStock}}:{}),
+    ...(init.flown?{flown:copyFlown(init.flown)}:{}),
   };
 }
 
@@ -183,7 +187,9 @@ export function validateDesign(design: DesignDef): DesignValidation {
   errors.push(...pieceErrors);
   if(design.deliveryStock&&parseDeliveryStock(design.deliveryStock,pieces)===null)errors.push('This design exceeds its delivered stock.');
   const grid = validGrid(design.grid,design.tags) ? design.grid : DEFAULT_STUDIO_GRID;
-  if (pieces.length > 0 && pieceErrors.length === 0) {
+  if (design.flown && pieces.length > 0 && pieceErrors.length === 0) {
+    errors.push(...(site||roomPreset(design.tags)?['A hanging bar is a drawing of its own, not part of a room or site plan.']:checkHanging({pieces,grid,flown:design.flown})));
+  } else if (pieces.length > 0 && pieceErrors.length === 0) {
     const room=roomPreset(design.tags);
     const structural=room||site?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
     if(room)for(let i=0;i<pieces.length;i++){
@@ -212,7 +218,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
     errors,
     warnings,
     pieceCount: pieces.length,
-    canPlay: ok && !site && !roomPreset(design.tags) && pieces.length >= 2,
+    canPlay: ok && !site && !design.flown && !roomPreset(design.tags) && pieces.length >= 2,
     summary: {
       widthM: dims.widthM,
       depthM: dims.depthM,
@@ -362,6 +368,8 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
   if (errors.length > 0) return null;
   const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
   if(stock===null)return null;
+  const flown=r.flown===undefined?undefined:parseFlown(r.flown,pieces);
+  if(flown===null)return null;
   const now = Date.now();
   return {
     schema: DESIGN_SCHEMA,
@@ -377,6 +385,7 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
     ...(typeof r.drawingNotes==='string'&&r.drawingNotes?{drawingNotes:r.drawingNotes.slice(0,1200)}:{}),
     ...(stock?{deliveryStock:stock}:{}),
+    ...(flown?{flown}:{}),
   };
 }
 
@@ -400,6 +409,8 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
   if (errors.length > 0) return { ok: false, errors };
   const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
   if(stock===null)return {ok:false,errors:['Invalid delivered stock or more pieces than delivered.']};
+  const flown=r.flown===undefined?undefined:parseFlown(r.flown,pieces,false);
+  if(flown===null)return {ok:false,errors:['The hanging bar in this file is damaged.']};
   const now = Date.now();
   const design: DesignDef = {
     schema: DESIGN_SCHEMA,
@@ -415,6 +426,7 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
     ...(typeof r.drawingNotes==='string'&&r.drawingNotes?{drawingNotes:r.drawingNotes.slice(0,1200)}:{}),
     ...(stock?{deliveryStock:stock}:{}),
+    ...(flown?{flown}:{}),
   };
   return { ok: true, value: design };
 }
@@ -503,6 +515,7 @@ export function duplicateDesign(designs: DesignDef[], id: string, now = Date.now
     tags: src.tags,
     drawingNotes:src.drawingNotes,
     deliveryStock:src.deliveryStock,
+    ...(src.flown?{flown:copyFlown(src.flown,false)}:{}),
   });
   return upsertDesign(designs, copy);
 }

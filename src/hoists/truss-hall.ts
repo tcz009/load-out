@@ -41,7 +41,7 @@ const PIN_SCALE=1.55;
 /** A lamp that rides on the truss. */
 class FlownLamp extends LampRig{
  readonly group:T.Group;private hook:T.Object3D;
- constructor(lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D){const g=new T.Group();parent.add(g);super(lamp,art,disc,g,{x:60,z0:HALL.z0,z1:60,y:0});this.group=g;this.hook=g.children[1];}
+ constructor(lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,colour?:number){const g=new T.Group();parent.add(g);super(lamp,art,disc,g,{x:60,z0:HALL.z0,z1:60,y:0},colour);this.group=g;this.hook=g.children[1];}
  place(x:number,floor:number){this.lamp.x=x;this.lamp.y=floor-HANG;this.pan.position.set(x,this.lamp.y,0);this.hook.position.set(x,this.lamp.y+.24,0);}
 }
 type Crew=ReturnType<typeof makeMojoCrew>;
@@ -131,7 +131,7 @@ export class TrussHall{
   const tape=(xs:readonly number[],color:number)=>{const i=this.inst(this.run,new T.CylinderGeometry(.0275,.0275,.09,12).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color,roughness:.6}),xs.length*2);i.castShadow=false;this.tapes.push(i);xs.forEach((x,n)=>{for(const k of [0,1]){m.makeTranslation(x-mid,TRUSS.half+(k?1:-1)*TRUSS.chord,TRUSS.chord);i.setMatrixAt(n*2+k,m);}});};
   tape(plan.hoists,0xff5a3c);if(plan.lamps.length)tape(plan.lamps.map(l=>l.x),0xffe14d);
   // Lights, their tape crosses, and the cable that feeds them.
-  plan.lamps.forEach((l,i)=>{const r=new FlownLamp(lampAt(plan,i),this.art.lamp,this.disc,s);this.lamps.push(r);const g=new T.Group();for(const a of [Math.PI/4,-Math.PI/4])addBox(g,[.44,.008,.06],[l.mark.x,.014,l.mark.z],'#ffffff').rotation.y=a;const t=words(String(i+1),'#ffffff'),k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));this.textures.push(t);k.rotation.x=-Math.PI/2;k.position.set(l.mark.x+.38,.016,l.mark.z);g.add(k);s.add(g);this.marks.push(g);});
+  plan.lamps.forEach((l,i)=>{const r=new FlownLamp(lampAt(plan,i),this.art.lamp,this.disc,s,l.colour),paint='#'+(l.colour??0xffffff).toString(16).padStart(6,'0');this.lamps.push(r);const g=new T.Group();for(const a of [Math.PI/4,-Math.PI/4])addBox(g,[.44,.008,.06],[l.mark.x,.014,l.mark.z],paint).rotation.y=a;const t=words(String(i+1),paint),k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));this.textures.push(t);k.rotation.x=-Math.PI/2;k.position.set(l.mark.x+.38,.016,l.mark.z);g.add(k);s.add(g);this.marks.push(g);});
   this.cable=this.ties=this.tail=null;if(plan.cable){
    const to=Math.max(...plan.lamps.map(l=>l.x))+.35,from=plan.x0+.3,pts:T.Vector3[]=[],n=Math.round((to-from)/.12);for(let i=0;i<=n;i++){const x=from+(to-from)*i/n,u=((x-from)%.96)/.96;pts.push(V(x-mid,TRUSS.half+TRUSS.chord+.012-.05*Math.sin(u*Math.PI),TRUSS.chord+.034));}
    const black=new T.MeshStandardMaterial({color:0x15181c,roughness:.8});this.cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),n*2,.014,6),black);this.cable.castShadow=true;this.run.add(this.cable);
@@ -168,7 +168,7 @@ export class TrussHall{
   for(const [i,n] of [[this.pins,np],[this.clips,nc],[this.sleeves,nsl]] as const){i.count=n;i.instanceMatrix.needsUpdate=true;}
   this.swing(job);
   // ---- lights, cable, marks
-  const hung=job.save.lamps.length,ready=onMotors&&job.done('float')>0;this.lamps.forEach((l,i)=>{const now=step?.do==='lamp'&&step.lamp===i,x=i<hung?job.save.lamps[i].x:now?job.light!.slide.at:p.lamps[i].x+p.lamps[i].off;l.group.visible=ready;l.place(x,job.rig.height(x));l.aim(i<hung?job.save.lamps[i].aim:now&&job.light!.hand?job.light!.hand.aim:{pan:0,tilt:.9});this.marks[i].visible=ready&&job.working;});
+  const hung=job.save.lamps.length,ready=onMotors&&job.done('float')>0;this.lamps.forEach((l,i)=>{const now=step?.do==='lamp'&&step.lamp===i,x=i<hung?job.save.lamps[i].x:now?job.light!.slide.at:p.lamps[i].x+p.lamps[i].off;l.group.visible=ready;l.place(x,job.rig.height(x));l.aim(i<hung?job.save.lamps[i].aim:now&&job.light!.hand?job.light!.hand.aim:{pan:0,tilt:.9});this.marks[i].visible=ready&&job.working&&(now||step?.do!=='lamp'||/* two crosses nearly on top of each other cannot be told apart: only the one in hand is shown */Math.hypot(p.lamps[i].mark.x-p.lamps[step.lamp].mark.x,p.lamps[i].mark.z-p.lamps[step.lamp].mark.z)>.7);});
   if(this.cable){const run=step?.do==='cable'?(job.cable!.at-job.cableEnds.from)/(job.cableEnds.to-job.cableEnds.from):job.done('cable')?1:0,g=this.cable.geometry,total=g.index!.count;this.cable.visible=this.tail!.visible=run>.005;g.setDrawRange(0,Math.floor(total*clamp(run,0,1)/36)*36);this.ties!.count=Math.floor(run*(job.cableEnds.to-job.cableEnds.from)/.96+.001)+(run>.005?1:0);const x=job.cableEnds.from,top=job.rig.height(x)+TRUSS.half+TRUSS.chord;this.tail!.position.set(x,top/2,TRUSS.chord+.05);this.tail!.scale.y=top;}
   // ---- where to stop: a line in the air at the height on the drawing
   this.line.visible=job.hoisting&&job.working;if(this.line.visible){const t=job.target,ok=Math.abs(job.off)<=t.near&&Math.abs(job.rig.tilt)<=t.level;this.lineMat.color.setHex(job.stopped?0xff6a4d:ok?0x5df08a:0xffce49);const from=p.x0-.8,n=Math.min(72,Math.ceil((runEnd(p)-p.x0+1.6)/.5));for(let i=0;i<n;i++){m.makeTranslation(from+.25+i*.5,t.at,.24);this.line.setMatrixAt(i,m);}this.line.count=n;this.line.instanceMatrix.needsUpdate=true;
