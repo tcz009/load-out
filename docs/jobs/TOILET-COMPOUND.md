@@ -59,8 +59,17 @@ Where it lives, shared by any job on this forklift: `src/plant/reverse-view.ts` 
 - Finished 3D people, nobody twice: Maya (the player on site crew), Jake (their mate), Colin (the banksman), the rigger (the toilet company's second hand) and Sam (the attendant it is handed to). The other two of site crew are plain and stay further off. Terry drives the forklift. Jim's ending is untouched.
 - Everybody walks at 1.55 m/s with empty hands, the player too. With a block 1.25, a Heras panel 1.2, a roll of cloth 1.35, two of them on the hand cleaning stand 1.05. All in `PACE` and `GAIT` in `toilet-run.ts`.
 - The hand cleaning stands wait near the way in, so the two-person carry is short.
-- Clips and driver come out of a clip bag on the hip.
+- Clips and driver come out of a clip bag on the hip. Each of the site crew walks on wearing one and keeps it on.
 - When the units are down the forklift drives off the site and its crew walk after it; then site crew walk on. Nothing fades out and nobody disappears. If the crew take the forklift over they start from where it stands.
+
+## How long a shift takes, and why (30 December 2026)
+Played by hand at normal speed with no speed button, by the test's robot: shift 1 under 8 minutes, shift 2 under 10, shift 3 under 12. `tests/toilet-compound-scene.test.ts` fails if a shift goes over.
+
+- **Kit along the line** (`toilet-store.ts`): blocks, panels and cloth lie in small lots down both sides of the compound, a few steps from where they go up. GUESS: how many lots, and that they are down before the toilets go in. The back is kept clear for the forklift.
+- **Everybody at once**: a stretch of fence each. A panel goes up as soon as both its blocks are down, its clip as soon as both panels are up. The stands and the water go in once the panels by the way in are up. Cloth starts on the finished side, and only after the water and the clips on that panel. The order at each place is still blocks, panels, clips, water, cloth.
+- **A few of each by hand**: 3 blocks, 3 panels, 3 clips, the stand, the water, 3 cloths and 3 doors are the player's, on one stretch by the way in. The rest of the crew do the others round them.
+- **Fewer to carry in**: on shift 2 the front row is in already, on shift 3 the first two rows bar the accessible one. GUESS: the toilet crew had them in first.
+- The banksman waits beside the row being filled, not at the front.
 
 ## Questions for Tommy
 

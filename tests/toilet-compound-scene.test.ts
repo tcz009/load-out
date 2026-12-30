@@ -13,7 +13,7 @@ import {CREW_KITS} from '../src/game/progression';
 import {ForkliftAssist,axle,overlaps} from '../src/plant/forklift-motion';
 import {comingAt,footprint} from '../src/plant/banksman';
 import {DEEP,HALF,SHIFTS} from '../src/toilets/toilet-plan';
-import {COMPLETE,finishTask,initialToilets,nextOff,setDown,startShift,tasksNow,type ToiletState} from '../src/toilets/toilet-state';
+import {COMPLETE,finishTask,initialToilets,setDown,startShift,type ToiletState} from '../src/toilets/toilet-state';
 import {homeFor,trip} from '../src/toilets/toilet-run';
 import {ToiletScene} from '../src/toilets/toilet-scene';
 beforeAll(()=>{const el=()=>({className:'',textContent:'',style:{},dataset:{},clientWidth:390,clientHeight:500,classList:{add(){},remove(){}},setAttribute(){},prepend(){},append(){},remove(){}});Object.assign(globalThis,{document:{hidden:false,createElement:el},window:globalThis,devicePixelRatio:1,ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
@@ -50,10 +50,10 @@ async function play(n:number,hands:boolean){
    if(!hands){if(!s.crewDriving)void s.crewDrive();}
    else{const lots=[...s.waiting].sort((a:any,b:any)=>a.unit.lot-b.unit.lot),live=s.onForks??lots[0];if(!robot||robot.done){if(live&&live.place==='stock'){const next=s.units.filter((u:any)=>u!==live&&u.place==='stock').sort((a:any,b:any)=>a.unit.lot-b.unit.lot)[0],h=homeFor(live.unit),p=s.motion.pose;if(Math.hypot(p.x-h.x,p.z-h.z)>1.2)Object.assign(p,h);robot=new ForkliftAssist(trip(live.unit,live.unit.mark,next?.unit));(robot as any).live=live;}else robot=null;}s.input=robot?robot.input(s.motion,(robot as any).live.at,dt):{throttle:0,steer:0,lift:0};}
   }else if(s.driving&&stage==='pull-out'&&!s.claimed.length){if(hands)Object.assign(s.motion.pose,{x:s.plan.out.x,z:s.plan.out.z});else void s.crewDrive();}
-  else if(!s.driving&&stage!=='pull-out'&&stage!=='place'){for(let next=nextOff(state,s.claimed.filter((id:string)=>tasksNow(state).some(q=>q.id===id)));next;next=nextOff(state,s.claimed.filter((id:string)=>tasksNow(state).some(q=>q.id===id)))){if(next.yours)mine.add(next.task.id);s.begin(next.task,next.yours);}
+  else if(!s.driving&&stage!=='pull-out'&&stage!=='place'){for(const next of s.crank())if(next.yours)mine.add(next.task.id);
    const h=s.you;s.hand={throttle:0,steer:0,spray:false};if(h){if(h.press!==null)s.hand={throttle:0,steer:0,spray:true};else{const to=h.route.length>1?h.route[0]:[h.goal.x,h.goal.z],d=Math.hypot(to[0]-h.body.x,to[1]-h.body.z),want=h.route.length<2&&d<.5?h.goal.yaw:Math.atan2(to[0]-h.body.x,to[1]-h.body.z),off=turn(want-h.body.yaw);/* the last half metre: on to it, or back to it if they have gone past */const ahead=(to[0]-h.body.x)*Math.sin(h.body.yaw)+(to[1]-h.body.z)*Math.cos(h.body.yaw);s.hand={throttle:Math.abs(off)>.7?0:h.route.length<2&&d<.5?(d<.3?0:Math.sign(ahead)*.5):Math.max(.25,1-Math.abs(off)),steer:Math.max(-1,Math.min(1,-off*2.5)),spray:false};}}}
   s.time+=dt;s.advance(dt);s.pointTheWay();s.passing.update(dt);s.film(dt);vi.advanceTimersByTime(dt*1000);await Promise.resolve();await Promise.resolve();
-  const key=state.stage+state.done.length;idle=key===last?idle+dt:0;last=key;if(idle>100){const h=s.you;note('STUCK '+key+' '+JSON.stringify({busy:s.busy.size,crew:s.crew.map((a:any)=>[a.root.position.x.toFixed(1),a.root.position.z.toFixed(1),s.loaded.has(a),s.busy.has(a)].join()),claimed:s.claimed,you:h&&{l:h.label,b:h.body,g:h.goal,r:h.route,p:h.press},pose:s.motion.pose}));break;}
+  const key=state.stage+state.done.length;idle=key===last?idle+dt:0;last=key;if(idle>75){const h=s.you;note('STUCK '+key+' '+JSON.stringify({busy:s.busy.size,crew:s.crew.map((a:any)=>[a.root.position.x.toFixed(1),a.root.position.z.toFixed(1),s.loaded.has(a),s.busy.has(a)].join()),claimed:s.claimed,you:h&&{l:h.label,b:h.body,g:h.goal,r:h.route,p:h.press},pose:s.motion.pose}));break;}
   watchBanksman(s,t,seen,note);
   const people=[...s.crew.map((a:any,i:number)=>['crew'+i,a]),...s.mates.map((a:any,i:number)=>['mate'+i,a])].filter(([,a])=>a.root.visible) as [string,any][];
   for(const [i,[name,a]] of people.entries()){const p=s.passing.seen(a);if(!Number.isFinite(p.x+p.z))note('NaN '+name);const q=was.get(a);if(q&&Math.hypot(q[0]-p.x,q[1]-p.z)>.45)note('hop '+name+' '+stage+' '+q.map((v:number)=>v.toFixed(1))+' > '+p.x.toFixed(1)+','+p.z.toFixed(1));was.set(a,[p.x,p.z]);
@@ -67,13 +67,15 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
  it.each([['by hand',true],['watching the crew',false]] as const)('%s: finishes with nobody walking through anything',async(_,hands)=>{
   const r=await play(n,hands);if(process.env.TC_OUT)(await import('node:fs')).writeFileSync(process.env.TC_OUT+'-'+n+(hands?'h':'w')+'.json',JSON.stringify(r,null,1));
   expect(r.notes).toEqual([]);expect(r.state.stage).toBe(COMPLETE);
+  // Nobody plays on through slow waits: a shift has a length, at normal speed with no speed button.
+  expect(r.t/60,'minutes').toBeLessThan((hands?[8,10,12]:[9,11,12.5])[n-1]);
   // Every load: the banksman is there for the last bit, in sight, and it ends on "stop".
-  expect(r.seen.loads.map(l=>l.id)).toHaveLength(SHIFTS[n-1].units.length);for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['stop']:['come','slow','stop']));expect(l.signs.length,l.id+' told more than stop').toBeGreaterThan(1);// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
-   expect(l.late,l.id+' waited for').toBeLessThan(hands?4.5:.7);/* they walk over at a site pace now, not a run */expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
+  expect(r.seen.loads.map(l=>l.id)).toEqual(SHIFTS[n-1].units.filter(u=>!u.set).map(u=>u.id));for(const l of r.seen.loads){expect(l.halt,l.id+' ends on stop').toBe('stop');expect(l.signs,l.id).toEqual(expect.arrayContaining(hands?['stop']:['come','slow','stop']));expect(l.signs.length,l.id+' told more than stop').toBeGreaterThan(1);// By hand the robot sometimes crosses in front of a nearer mark first, and the banksman has to move over.
+   expect(l.late,l.id+' waited for').toBeLessThan(hands?3:.7);expect(l.close,l.id+' out of sight on the last bit').toBeLessThan(.1);expect(l.hidden,l.id+' out of sight coming across').toBeLessThan(1.5);
    // Tommy: turn round, reverse the whole way, nose in for the last bit.
    if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);
    // And check both sides at the very end to get it right.
-   if(!hands)expect(l.sides,l.id+' looked down').toHaveLength(2);}if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.length+10);else expect(r.state.byHand).toBe(0);
+   if(!hands)expect(l.sides,l.id+' looked down').toHaveLength(2);}if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.filter(u=>!u.set).length+16);else expect(r.state.byHand).toBe(0);
  },60000);
 });
 describe('Toilet Compound from where the machine is parked',()=>{
