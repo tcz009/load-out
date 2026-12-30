@@ -3,7 +3,11 @@ import * as T from 'three';
 import {RestockHints} from '../src/site-service/restock-advice';
 import {RestockShift} from '../src/site-service/restock-shift';
 import {ManualForklift} from '../src/plant/manual-forklift';
-import {ForkliftMotion,F25,POP_CARGO} from '../src/plant/forklift-motion';
+import {F25} from '../src/plant/forklift-motion';
+import {CrewTurn} from '../src/plant/crew-turn';
+import {RestockYard} from '../src/site-service/restock-yard';
+import {HOME} from '../src/site-service/restock-crew';
+import {END_ON,LOW_LIFT,PICK_Z} from '../src/site-service/restock-plan';
 import {DriveControls} from '../src/plant/drive-controls';
 
 beforeEach(()=>{vi.stubGlobal('window',new EventTarget());vi.stubGlobal('document',new EventTarget());});
@@ -22,16 +26,18 @@ function player(){
   lift:()=>send(window,'pointerup',{pointerId:7})};
 }
 
+const HOME_AT=PICK_Z+HOME;
 // Use the real update, input, camera and collision code without mounting WebGL or playing audio.
-function delivery(z=1.24,height=.236){
- const motion=new ForkliftMotion(0,z,Math.PI,POP_CARGO);motion.pose.fork=height;
+function delivery(z=HOME_AT,height=.236){
+ // The lorry in and the first pallet at the edge of its lowered lift. The forks are right home at HOME_AT.
+ const yard=new RestockYard(),{motion,crew}=yard;motion.pose.z=z;motion.pose.fork=height;Object.assign(crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});yard.offer(0);
  const camera=new T.PerspectiveCamera(48,390/844,.08,120);
  const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},setFirstPerson(){}}});
  const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
-  controls:hands.controls,creep:false,
-  motion,camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',liftY:.139,solids:[],pallets:[],stageIndex:0,
-  cargo:{x:0,z:-.905,y:.139,yaw:Math.PI},room:{stores:{truck:{}},pallets:{},jobs:{one:{picked:true}}},job:'one',
+  controls:hands.controls,creep:false,yard,turn:new CrewTurn(),loops:new Map(),finale:null,still:0,watch:0,phaseAge:0,crewRest:0,asked:0,staged:0,skipper:{},quality:{frame(){}},root:{dataset:{}},draw(){},hum(){},
+  camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',stageIndex:0,
+  room:{stores:{truck:{}},pallets:{'pop-1':{at:{in:'slot'}}},jobs:{one:{picked:true}}},job:'one',
   renderer:{render(){}},audio:{playYard(){}},chat:{at(){}},publish(){}
  });
  shift.phaseTo('pickup','Line up');
@@ -39,7 +45,7 @@ function delivery(z=1.24,height=.236){
  return {shift,motion,tick,camera,hands};
 }
 it('clears a real obstruction when reversing away',()=>{
- const {shift,tick,hands}=delivery(4);shift.solids.push({id:'wall',x:0,z:1,hx:2,hz:.2,y1:3});
+ const {shift,tick,hands}=delivery(4);Object.assign(shift.yard.crew.pallets[1],{x:0,y:0,z:.6,where:'bay'});
  const hint=()=>shift.hints.text(shift.time,shift.note,shift.waitingEntry,false);
  hands.down('w');tick(60);expect(hint()).toContain('in the way');
  hands.up('w');hands.down('s');tick(12);expect(hint()).not.toContain('in the way');
@@ -56,7 +62,7 @@ for(const loaded of [false,true])it.each([
  {key:'c',button:'shift-right',sign:-1},
 ])((loaded?'loaded':'empty')+' F25 moves $button relative to the driver',({key,button,sign})=>{
  for(const touch of [false,true]){
-  const {shift,motion,tick,hands}=delivery(loaded?1.24:4);
+  const {shift,motion,tick,hands}=delivery(loaded?HOME_AT:4.6);
   if(loaded){hands.down('r');tick(45);hands.up('r');}
   expect(motion.carrying).toBe(loaded);
   const startX=shift.cargo.x;
@@ -71,18 +77,18 @@ for(const loaded of [false,true])it.each([
  }
 });
 for(const view of ['cab','forks'])it('frames '+view+' working points between portrait overlays',()=>{
- for(const z of [3,1.75,1.24]){
+ for(const z of [3.7,2.5,HOME_AT]){
   const {shift,camera,tick}=delivery(z);shift.view=view;tick();camera.updateMatrixWorld();
   const inside=(side:number,ahead:number,y:number)=>{
    const q=new T.Vector3(-side,y,z-ahead).project(camera);
    expect(Math.abs(q.x),JSON.stringify({view,z,side,ahead,q})).toBeLessThan(.97);
    expect(q.y).toBeGreaterThan(-.61);expect(q.y).toBeLessThan(.53);expect(Math.abs(q.z)).toBeLessThan(1);
   };
-  for(const side of [-POP_CARGO.tineAt,POP_CARGO.tineAt])for(const ahead of [F25.face,F25.tip])inside(side,ahead,.236);
+  for(const side of [-END_ON.tineAt,END_ON.tineAt])for(const ahead of [F25.face,F25.tip])inside(side,ahead,.236);
   if(view==='cab'){
    // F25 wheel centre and rubber envelope from f25-cab-controls.
    const wheel=new T.Box3(new T.Vector3(-.19,1.425,z-.46),new T.Vector3(.19,1.475,z-.08));
-   for(const side of [-POP_CARGO.tineAt,POP_CARGO.tineAt]){
+   for(const side of [-END_ON.tineAt,END_ON.tineAt]){
     const direction=new T.Vector3(-side,.236,z-F25.face).sub(camera.position).normalize();
     expect(new T.Ray(camera.position,direction).intersectsBox(wheel)).toBe(false);
    }

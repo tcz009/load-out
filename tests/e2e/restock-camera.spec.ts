@@ -33,7 +33,7 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);await until('s','palletZ','>',7.5);await stop();await snap('06-phone-recovered-to-bar');
  await view();await expect(root).toHaveAttribute('data-view','top');await snap('07-phone-top-drop');
  await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-ledger-at','bay');await until('s','forkZ','>',11.9);await stop();
- await phase('store');await page.waitForFunction(()=>{const d=(document.querySelector('.restock-shift') as HTMLElement)?.dataset;return d?.phase==='store'&&Number(d.tweenProgress)>.8;},undefined,{timeout:60_000});await snap('08-phone-real-bar-stock-route');
- await phase('ready');await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-active-id','pop-2');await expect(root).toHaveAttribute('data-operator-visible','true');await snap('09-phone-one-delivered');
+ await phase('store');await page.waitForFunction(()=>{const d=(document.querySelector('.restock-shift') as HTMLElement)?.dataset;return d?.phase==='store'&&Number(d.palletX)<-4;},undefined,{timeout:60_000});await snap('08-phone-real-bar-stock-route');
+ await expect(root).toHaveAttribute('data-stage-index','1',{timeout:120_000});await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-active-id','pop-2');await expect(root).toHaveAttribute('data-operator-visible','true');await snap('09-phone-one-delivered');
  expect(failures).toEqual([]);
 });

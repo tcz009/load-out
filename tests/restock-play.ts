@@ -35,7 +35,7 @@ export function shapes(y:RestockYard):Shape[]{
  const c=y.crew,out:Shape[]=[...FIXED,...people(y).map(bodyShape),...c.carts.flatMap(cartShapes),...c.pallets.map(palletShape)];if(c.lorry.here)out.push(...LORRY_WALLS);return out;
 }
 const fits=(a:Shape,b:Shape)=>a.id.startsWith('pallet truck')&&b.id.startsWith('pallet truck')||a.id.startsWith('lorry')&&b.id.startsWith('lorry')||a.id.startsWith('pallet truck forks')&&/^pallet \d/.test(b.id);
-const deep=(a:Shape,b:Shape)=>Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.03&&overlaps(a,b)?penetration(a,b):0;
+export const deep=(a:Shape,b:Shape)=>Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.03&&overlaps(a,b)?penetration(a,b):0;
 
 
 type Body={id:string;x:number;y:number;z:number;yaw:number;cab:boolean};

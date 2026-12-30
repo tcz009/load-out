@@ -14,8 +14,8 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=T.MathUtils.cla
 /** Off the bar's model: its counter, seen from the front. */
 export const COUNTER={x:RESTOCK_BAR.x+1.6,y:1.262,near:RESTOCK_BAR.z-1.34} as const;
 /** Where the case and the bottle stand on it, and where she stands to it. */
-export const CASE_AT=V(COUNTER.x-.18,COUNTER.y,COUNTER.near+.3),BOTTLE={r:.034,h:.235} as const,BOTTLE_AT=V(COUNTER.x+.2,COUNTER.y,COUNTER.near+.11);
-const STAND:StepPoint={x:COUNTER.x+.04,z:COUNTER.near-.38},FACING=2.62,/** where she holds it, in her own space */HOLD=V(.17,1.13,.33);
+export const CASE_AT=V(COUNTER.x-.18,COUNTER.y,COUNTER.near+.3),BOTTLE={r:.034,h:.235} as const,BOTTLE_AT=V(COUNTER.x+.2,COUNTER.y,COUNTER.near+.06);
+const STAND:StepPoint={x:COUNTER.x+.06,z:COUNTER.near-.34},FACING=2.62,/** where she holds it, in her own space */HOLD=V(.17,1.13,.33);
 const REACH=.55,LIFT=.6,THUMB_SHOT=1.8;
 export class TakesABottle implements Way{
  readonly seconds:number;private walk;private turn;private at=V(0,0,0);

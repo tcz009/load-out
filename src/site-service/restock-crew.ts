@@ -17,7 +17,7 @@ export const GUESS={
 /** Off the pallet truck's model. Forks point its own +z; it turns about its load wheels. */
 export const CART={wheel:.8,steer:-.42,tip:.96,front:-.05,back:-.44,half:.306,handle:{x:.13,y:1,z:-.57},raise:.045,/** how far apart its own forks are drawn, to go in the end of a pallet */narrow:.9} as const;
 /** Where somebody stands to it: behind the handle, or beside it where the plate is too short. */
-const BEHIND=.47,BESIDE={x:.57,z:-.53,face:1.15} as const;
+const BEHIND=.47,BESIDE={x:.54,z:-.55,face:1.15} as const;
 export const PERSON=.27;
 type P=StepPoint;
 export type Cart={x:number;y:number;z:number;yaw:number;pitch:number;/** forks: 0 down, 1 up */up:number;load:number;ahead:number;turn:number;half:number};
@@ -124,7 +124,7 @@ export class RestockCrew{
  /** Wheels it along a way. Backwards, it is pulled. */
  private *roll(i:number,m:Mate,way:Way,back=false,wait?:(next:Spot)=>boolean):Run{
   let s=back?way.long:0,v=0;const end=back?0:way.long,c=this.carts[i];
-  while(Math.abs(end-s)>1e-4){const dt=yield,left=Math.abs(end-s),next=Math.min(v+PUSH.accel*dt,c.load<0?PUSH.top:PUSH.laden,Math.max(.12,Math.sqrt(2*PUSH.accel*.8*left))),to=s+Math.sign(end-s)*Math.min(left,next*dt),p=way.spot(to);
+  while(Math.abs(end-s)>1e-4){const dt=yield,left=Math.abs(end-s),next=Math.min(v+PUSH.accel*dt,c.load<0?PUSH.top:PUSH.laden,Math.max(.12,Math.sqrt(2*PUSH.accel*.8*left))),go=Math.min(left,next*dt),h=way.spot(s).h,round=Math.abs(wrapAngle(way.spot(s+Math.sign(end-s)*go).h-h))*1.9,/* on the outside of a bend they have further to walk than the wheels */to=s+Math.sign(end-s)*go*Math.min(1,STEPS.pace*1.08*dt/(go+round)),p=way.spot(to);
    if(!wait?.(p)&&this.careful(m,i,()=>{this.point(c,p);this.stand(i,m);})){s=to;v=next;m.held=0;this.rolling[i]=true;}else{v=0;m.held+=dt;this.rolling[i]=false;}}
   this.rolling[i]=false;
  }
