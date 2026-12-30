@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
-  "baseCommit": "working-tree based on 3f989f9a6988d6c38d985a7330831e7c9b05e84c",
-=======
-  "baseCommit": "working-tree based on 47bc72d315578f6f36d787d7bba554696e44916a",
->>>>>>> origin/feature/barrier-shift-look
+  "baseCommit": "working-tree based on f946b3ee586921e1aa3b7ecca27f8f0d6bc4d142",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
