@@ -13,7 +13,7 @@ for(const [w,h] of [[390,844],[844,390]] as const)test('Chair Clear-up ends with
  await s.locator('[data-pt=crew-whole]').click();await expect(s).toHaveAttribute('data-phase','result',late);await expect(skip).toBeVisible();const box=(await skip.boundingBox())!;expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);expect(box.x+box.width).toBeLessThanOrEqual(w);expect(box.y+box.height).toBeLessThanOrEqual(h);
  await expect(s).toHaveAttribute('data-ending','coming',late);await expect(s.locator('.sl-stars')).toBeHidden();await shot('chairs-coming');await page.waitForTimeout(SLOW?2500:3500);await shot('chairs-looking');
  await expect(s).toHaveAttribute('data-ending','talking',late);await shot('chairs-talking');await expect(s).toHaveAttribute('data-ending','thumbs up',late);await shot('chairs-thumb');
- await expect(s.locator('.sl-stars')).toBeVisible(late);await expect(skip).toBeHidden();await shot('chairs-end-card');expect(errors).toEqual([]);
+ await expect(s.locator('.sl-stars')).toBeVisible(late);await expect(skip).toBeHidden();await expect(s).not.toContainText('The crew did a job');await shot('chairs-end-card');expect(errors).toEqual([]);
 });
 test('Chair Clear-up: finished people on the chairs, and the ending can be skipped straight to the card',async({page},info)=>{
  test.setTimeout(SLOW?480000:150000);let s=await open(page,newHall(SHIFTS[0]));await expect(s).toHaveAttribute('data-people','5',{timeout:90000});await s.locator('[data-pt=crew-whole]').click();await expect.poll(async()=>Number(await s.getAttribute('data-stored')),{timeout:SLOW?150000:60000}).toBeGreaterThanOrEqual(0);await page.waitForTimeout(6000);await info.attach('chairs-people-390.jpg',{body:await page.screenshot({type:'jpeg',quality:80}),contentType:'image/jpeg'});

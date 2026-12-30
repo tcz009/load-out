@@ -164,7 +164,7 @@ export function score(s:Shift,t:Tally):{total:number;stars:1|2|3;lines:Line[]}{
  const lines:Line[]=[],off=(n:number,each:number,most:number,one:string,many:string)=>{if(n>0)lines.push({text:n===1?one:n+' '+many,points:-Math.min(most,n*each)});};
  off(t.crooked,15,240,'One chair on crooked','chairs on crooked');off(t.drops,40,200,'Dropped a chair','chairs dropped');off(t.spills,60,240,'One stack shed its top','times a stack shed its top');off(t.knocks,20,200,'Knocked into something','knocks');
  const late=s.doors===null?0:Math.max(0,t.time-s.doors);if(late>0)lines.push({text:'Doors held for '+Math.ceil(late)+' seconds',points:-Math.min(300,Math.ceil(late/10)*15)});
- off(t.helped,120,360,'The crew did a job for you','jobs done by the crew');
+ /* The crew doing some of it costs nothing: every job is the same there. */
  const total=Math.max(100,1000+lines.reduce((n,l)=>n+l.points,0));return {total,stars:total>=850?3:total>=600?2:1,lines};
 }
 // ---- the save ---------------------------------------------------------------------

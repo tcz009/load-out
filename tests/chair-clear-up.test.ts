@@ -116,7 +116,7 @@ describe('chair clear-up',()=>{
   expect(readSave('not json')).toEqual(freshSave());expect(readSave(JSON.stringify({...freshSave(3),phase:'work'})).shift).toBe(1);expect(unlocked({stars:[1,0,0]},2)).toBe(true);expect(unlocked({stars:[1,0,0]},3)).toBe(false);
  });
  it('stars fall for crooked chairs, spills and the crew doing it, never below one',()=>{
-  const s=SHIFTS[0],t=noTally();expect(score(s,t)).toMatchObject({total:1000,stars:3,lines:[]});expect(score(s,{...t,crooked:3}).stars).toBe(3);expect(score(s,{...t,crooked:6,spills:2}).stars).toBe(2);expect(score(s,{...t,crooked:40,spills:9,drops:9,knocks:20,helped:6})).toMatchObject({stars:1});expect(score(SHIFTS[2],{...t,time:840}).lines).toHaveLength(1);
+  const s=SHIFTS[0],t=noTally();expect(score(s,t)).toMatchObject({total:1000,stars:3,lines:[]});expect(score(s,{...t,helped:6})).toMatchObject({total:1000,stars:3,lines:[]});expect(score(s,{...t,crooked:3}).stars).toBe(3);expect(score(s,{...t,crooked:6,spills:2}).stars).toBe(2);expect(score(s,{...t,crooked:40,spills:9,drops:9,knocks:20,helped:6})).toMatchObject({stars:1});expect(score(SHIFTS[2],{...t,time:840}).lines).toHaveLength(1);
  });
  it('every dock can be stood in without touching a stack',()=>{
   for(const shift of SHIFTS)for(const kind of ['spot','bay','set'] as const)for(const d of docksOf(kind,shift)){const h=newHall(shift),j=new ChairJob(h);for(const c of h.chairs)c.at='you';expect(j.blocks(j.ride,d.pose,0),shift.id+' '+d.id).toBeNull();}
