@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {AdaptiveQualityMonitor,type AdaptiveQualityLevel,type AdaptiveQualitySetting} from '../game/adaptive-quality';
+import {shutter} from './shutter';
 
 /** Crew jobs draw their own scenes, so the main game's quality setting never
  * reached them. This gives them the same setting and the same Auto policy: full
@@ -30,6 +31,7 @@ export class JobQuality{
  get ratio():number{return Math.min(devicePixelRatio||1,this.cap,JOB_LOOKS[this.level].ratio);}
  /** Once a frame, just before the job draws. */
  frame(now=performance.now()):void{
+  shutter.ready(this.renderer.domElement);
   const dt=now-this.last,first=!this.last;this.last=now;
   if(!first)monitor.sample({nowMs:now,dtMs:dt,hidden:document.hidden,sceneKey:this.name});
   if(monitor.active!==this.level){this.wear(monitor.active);this.resize();}

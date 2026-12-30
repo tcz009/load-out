@@ -1,5 +1,6 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {photo} from './photo-check';
 /** Every job with the three crew buttons goes in this list, and gets the same check. */
 type Job={name:string;open:string;root:string;/** from the Workshop button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 3x, in seconds */move:number};
 const JOBS:Job[]=[
@@ -51,5 +52,6 @@ for(const job of SHIFTS)test('A whole shift by the crew at 3x: '+job.name,async(
  test.setTimeout((job.minutes+2)*60000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await job.before?.(page);await boot(page);await openWorkshopJob(page,job.open);await job.into?.(page);
  const s=page.locator(job.root);await expect(s).toHaveAttribute(job.ready,'true',{timeout:60000});await job.start(s);await s.locator(job.speed).click();await s.locator(job.speed).click();await expect(s.locator(job.speed)).toContainText('3×');await s.locator(job.whole).click();
  const from=Date.now(),where=()=>s.evaluate(e=>JSON.stringify({...(e as HTMLElement).dataset}).slice(0,600)).catch(()=>'gone'),log=setInterval(()=>{void where().then(t=>console.log(job.name+' '+Math.round((Date.now()-from)/1000)+' s: '+t));},45000);/* it ends when the shift does, or at once if the crew ever give the job back */await page.waitForFunction(([r,a,e])=>{const s=document.querySelector(r);return !!s&&(s.getAttribute(a)===e||s.getAttribute('data-turn')==='you');},[job.root,job.stage,job.end] as const,{timeout:job.minutes*60000,polling:500}).catch(async e=>{throw Error(job.name+' never finished: '+await where()+' '+e);}).finally(()=>clearInterval(log));const told=await s.locator('.pt-step:visible,.bl-brief:visible').first().textContent({timeout:1000}).catch(()=>'');await expect(s,'the crew gave up at: '+told+' '+await s.evaluate(e=>JSON.stringify({...(e as HTMLElement).dataset}).slice(0,600))).toHaveAttribute(job.stage,job.end,{timeout:3000});await page.screenshot({path:info.outputPath('shift-end.png')});
+ /* Pit Team is photographed at the show, in its own test */if(job.root!=='.pit-team')await photo(page,s,info);
  const saved=await page.evaluate(k=>localStorage.getItem(k),job.key);expect(saved,'the shift is saved').toBeTruthy();const knocks=job.knocks(saved!);console.log(job.name+' at 3x: '+Math.round((Date.now()-from)/1000)+' s, '+knocks+' knocks');expect(knocks).toBe(0);expect(errors).toEqual([]);
 });
