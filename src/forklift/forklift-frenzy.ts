@@ -870,7 +870,7 @@ export class ForkliftFrenzy {
     // Moving to a new shift cuts off the previous shift’s result call.
     this.briefing = this.gafferReducedMotion ? 0 : 3.4;
     this.chat.reset();
-    // Jim waits for the first picture: opening a level can hold a slow phone still for seconds.
+    // Jim waits for a picture that moves: opening a level can hold a slow phone still for seconds.
     this.opening.arm(); delete this.root.dataset.drawn;
     this.updateHud();
   }

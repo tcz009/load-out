@@ -34,7 +34,10 @@ const JOBS = {
   'dispatch-picker': { lorry: { job: 'touring', pieces: 7 } },
   'lighting-rig': { lorry: { job: 'lighting', pieces: 7 } },
   'scenic-shift': { lorry: { job: 'scenic', pieces: 6 } },
-  empties: { press: ['[data-em-action="start"]'], box: [0, 0, 1] },
+  empties: { press: ['[data-em-action="start"]'], play: 'empties', box: [0.28, 0, 0.44] },
+  soundcheck: { play: 'soundcheck', box: [0.15, 0, 0.7] },
+  // This one is a stock board, not a 3D place: the picture is the board itself.
+  'advanced-rigging': { press: ['[data-contract-action="start"]'], play: 'board', board: '.cc-alloc-grid', wait: 1 },
   'lamp-focus': { box: [0.15, 0.25, 0.6] },
   'roof-lamps': { box: [0.3, 0.25, 0.7] },
   telehandler: { box: [0.1, 0.15, 0.75] },
@@ -60,11 +63,11 @@ const JOBS = {
   'signal-round': { box: [0.2, 0, 0.53] },
   'truss-hoists': { box: [0.15, 0.2, 0.65] },
   'truss-master': { box: [0.3, 0.25, 0.45] },
-  'rig-prep': { box: [0.2, 0, 0.6] },
+  'rig-prep': { play: 'rigPrep', box: [0.24, 0.35, 0.52] },
   'cable-crew': { box: [0.14, 0.26, 0.6] },
   changeover: { box: [0.12, 0.25, 0.75] },
   followspot: { box: [0, 0.1, 1] },
-  'patch-crew': { box: [0.15, 0, 0.65] },
+  'patch-crew': { box: [0.12, 0.12, 0.3] },
   'show-control': { box: [0.2, 0, 0.6] },
   'led-technician': { box: [0.15, 0, 0.7] },
   'led-ground-stack': { box: [0.15, 0, 0.7] },
@@ -81,6 +84,26 @@ const JOBS = {
   'kit-showroom': { box: [0.1, 0.1, 0.8] },
   'main-stage-build': { all: true },
 };
+
+/** The first few moves of a job, played on its own buttons, so that the picture shows work and not an empty box. */
+const PLAY = {
+  async empties(page) {
+    const moves = await page.evaluate(async () => (await import('/tests/fixtures/empties-solutions.ts')).EMPTIES_SOLUTIONS.backroom.slice(0, 8)), act = (a, id) => page.locator(`button[data-em-action="${a}"]${id ? `[data-id="${id}"]` : ''}`).click();
+    await act('view'); for (const [kind, x, z, rot] of moves) { await act('select', kind); if (rot) await act('rotate'); await page.getByTestId(`empties-cell-${x}-${z}`).click(); await act('place'); } await act('view');
+  },
+  async rigPrep(page) { await untilDone(page, '[data-rp=pack]', 'data-packed', 6); },
+  async soundcheck(page) { await untilDone(page, '[data-wc=issue]', 'data-issued', 1); },
+  async board() {},
+};
+/** Tries each button until the job's own count goes up, as many times as asked. */
+async function untilDone(page, buttons, count, times) {
+  const read = () => page.locator(`[${count}]`).first().getAttribute(count).then(Number);
+  for (let n = await read(); n < times; n = await read()) {
+    let moved = false;
+    for (let i = 0, all = await page.locator(buttons).count(); i < all && !moved; i++) { await page.locator(buttons).nth(i).click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120); moved = await read() > n; }
+    if (!moved) return;
+  }
+}
 
 const TURN = 30_000, JOB_LIMIT = 25_000, began = Date.now();
 const args = process.argv.slice(2), mark = args[0] === '--turn' ? args.splice(0, 2)[1] : null, look = args[0] === '--look' ? args.splice(0, 2)[1] : null;
@@ -117,10 +140,10 @@ if (crew.length || home.length || lorries.length) {
   await page.close();
 }
 for (const name of jobs) {
-  const { press = [], wait = 5, box = [0, 0, 1], all = false, save: saved = {}, lorry } = JOBS[name] ?? {};
+  const { press = [], wait = 5, box = [0, 0, 1], all = false, save: saved = {}, lorry, play, board } = JOBS[name] ?? {};
   if (lorry) continue;
   if (late()) { left++; continue; }
-  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), limit = inTime(context), page = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block', reducedMotion: play ? 'reduce' : 'no-preference' }), limit = inTime(context), page = await context.newPage();
   try {
     await page.goto(GAME); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 60000 });
     await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, saved);
@@ -133,11 +156,13 @@ for (const name of jobs) {
     await page.evaluate((a) => { const b = document.createElement('button'); b.dataset.action = a; document.getElementById('screen-home').append(b); b.click(); b.remove(); }, `open-${name}`);
     await page.waitForTimeout(3000);
     for (const p of press) { await page.locator(p).first().click({ timeout: 15000 }); await page.waitForTimeout(1500); }
-    await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((x) => x.id !== 'game-canvas' && x.getBoundingClientRect().width > 200), null, { timeout: 14000 }).catch(() => {});
+    if (play) await PLAY[play](page);
+    if (!board) await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((x) => x.id !== 'game-canvas' && x.getBoundingClientRect().width > 200), null, { timeout: 14000 }).catch(() => {});
     await page.waitForTimeout(wait * 1000);
     if (look) await page.screenshot({ path: `${look}/${name}-ui.jpg`, type: 'jpeg', quality: 60 });
+    if (board) { await page.locator(board).evaluate((e) => { e.id = 'shoot'; }); }
     // Only the job's own 3D view is left on the page for the photograph.
-    const found = await page.evaluate(() => {
+    const found = board || await page.evaluate(() => {
       const c = [...document.querySelectorAll('canvas')].filter((x) => x.id !== 'game-canvas' && x.getBoundingClientRect().width > 200).at(-1); if (!c) return false;
       const s = document.createElement('style'); s.textContent = 'body *{visibility:hidden!important}#shoot{visibility:visible!important;border-radius:0!important}'; document.head.append(s); c.id = 'shoot'; return true;
     });

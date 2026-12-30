@@ -23,4 +23,6 @@ test('Jim starts after the first forklift level is on screen, and the opening ti
  for(const c of Object.values(seen.calls) as {ms:number}[])c.ms=Math.round(c.ms);
  console.log('OPENING '+info.project.name+' '+JSON.stringify(seen));
  expect(seen.lines).toHaveLength(1);expect(seen.lines[0].drawn).toBe(true);
+ const over=(seen.stalls as number[][]).filter(([at,ms])=>at+ms>seen.lines[0].at+100&&at<seen.lines[0].at+3000&&ms>700);
+ expect(over,'the picture stops while Jim is talking').toEqual([]);
 });
