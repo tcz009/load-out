@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import type {AudioEngine} from '../game/audio';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewSkinId} from '../render/crew-skin';
 import {CrewWalk,wrists,type CrewActor} from '../barrier/section-carry';
 import {dressSurface} from '../barrier/working-site-visuals';
 import {addBox} from '../forklift/forklift-rigs';
@@ -27,6 +30,8 @@ export async function loadChairArt():Promise<ChairArt>{const ids=Object.keys(URL
 export const CARRY={y:.5,z:.52} as const;
 /** Three banks of lights, front to back, that go off one after another. */
 const TUBES=12;
+/** Who is on it, nobody twice: the player and two mates on the chairs, two of the cleaners, and whoever comes in for the last look. The third cleaner stays plain. */
+export const WHO={chairs:['colin','jake','maya'],cleaners:['rosa','terry'],last:'sam'} as const satisfies {chairs:readonly CrewSkinId[];cleaners:readonly CrewSkinId[];last:CrewSkinId};
 type Look={key:string;from:T.Vector3;turn:T.Quaternion;at:T.Vector3;q:T.Quaternion;u:number;time:number;arc:number};
 type Fly={kind:LitterKind;from:T.Vector3;t:number;/** on its way to the floor, not the sack */id?:number;to?:T.Vector3};
 export class ChairHall{
@@ -37,8 +42,10 @@ export class ChairHall{
  private movers=[0,1,2].map(()=>({at:new T.Group(),tip:new T.Group(),wheels:[] as T.Object3D[],/** ground each wheel has covered */run:[0,0],was:{x:0,z:0,yaw:0}}));private bin=new T.Group();private binTilt=new T.Group();private broom=new T.Group();private broomHead=new T.Group();private broomPole:T.Mesh;private sack:T.Mesh;private slide=new T.Group();private pulled=0;
  private spots=new T.Group();private sets=new T.Group();private rows=new T.Group();private heap=new T.Group();private out=new T.Group();private bay=new T.Group();private dock:T.Group;private dockMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.9});
  private ring:T.Mesh;private frame=new T.Group();private frameMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.95,depthTest:false});private pips:T.InstancedMesh;private pipMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false});private lamp:T.Mesh;
+ readonly faces:CrewCast;/** in for the last look */readonly safety=makeMojoCrew('performer',1);private gone=false;
  private crews=[makeMojoCrew('crew',2),makeMojoCrew('steward',1),makeMojoCrew('effects',2),makeMojoCrew('effects',1)];private gait=new CrewWalk();private work=0;private bank=[1,1,1];private made:{dispose():void}[]=[];
- constructor(private scene:T.Scene,private art:ChairArt){
+ constructor(private scene:T.Scene,private art:ChairArt,audio:AudioEngine,/** somebody has just come through */private arrived:()=>void){
+  this.faces=new CrewCast(audio);
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-7,right:7,top:8,bottom:-8,near:1,far:24});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.025;
   // ---- the room. Walls are one-sided, so the camera may stand back through one.
@@ -85,16 +92,22 @@ export class ChairHall{
   const all=(...n:number[])=>n.flatMap(i=>this.crews[i].actors);this.teams={chairs:all(0,1),cleaners:all(2,3)};
   // The cleaners wear green over the same dark trousers, with no hard hat colour of their own.
   for(const a of this.teams.cleaners)a.root.traverse(o=>{if(!(o instanceof T.Mesh))return;const c=(o.material as T.MeshStandardMaterial).color;if(c.getHex()===0x2d333c)c.set(0x2c8a5b);else if(c.getHex()===0xf4f3eb||c.getHex()===0xe2c13b)c.set(0x1f5f41);});
-  for(const a of [...this.teams.chairs,...this.teams.cleaners]){fuse(a.root.children[0],this.skin);this.root.add(a.root);}this.house(1);
+  for(const a of [...this.teams.chairs,...this.teams.cleaners]){fuse(a.root.children[0],this.skin);this.root.add(a.root);}this.root.add(this.safety.actors[0].root);this.safety.actors[0].root.visible=false;this.house(1);
  }
  private wear(g:T.Object3D){g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});}
  private tape(g:T.Group,x:number,z:number,w:number,d:number,yaw:number,color:string){const o=new T.Group();o.position.set(x,0,z);o.rotation.y=yaw;for(const [bx,bz,bw,bd] of [[0,-d/2,w,.05],[0,d/2,w,.05],[-w/2,0,.05,d],[w/2,0,.05,d]] as const)addBox(o,[bw,.008,bd],[bx,.008,bz],color).castShadow=false;g.add(o);}
+ private asked=new Map<CrewSkinId,Promise<void>>();
+ /** The finished people, one after another: the player first, then whoever is with them, then the ones who come after. Until theirs is here they are the plain figure. */
+ private async cast(mates:number){
+  const all:(readonly [CrewActor,CrewSkinId])[]=[...WHO.chairs.slice(0,1+mates).map((w,i)=>[this.teams.chairs[i],w] as const),...WHO.cleaners.map((w,i)=>[this.teams.cleaners[i],w] as const),[this.safety.actors[0],WHO.last]];
+  for(const [a,w] of all){if(this.gone)return;if(!this.asked.has(w))this.asked.set(w,loadCrewSkin(w).then(m=>{if(this.gone||!m)return;this.faces.add(w,a,m,7+w.length*13);/* the plain one is a single piece here, so it goes as one */if(w!==WHO.last)a.root.children[0].visible=false;this.arrived();}));await this.asked.get(w);}
+ }
  /** Paint this shift's floor and stand everybody and everything where the job has it. */
  lay(j:ChairJob){
   for(const g of [this.spots,this.sets,this.rows,this.bay])for(const c of [...g.children]){c.removeFromParent();disposePlantTree(c);}
   const s=j.shift;for(const [g,list,color] of [[this.spots,spotsOf(s,j.o),'#ffce49'],[this.sets,setSpotsOf(s,j.o),'#ffce49'],[this.bay,bayOf(s,j.o),'#5fd08a']] as const){const inner=new T.Group();for(const p of list)this.tape(inner,p.x,p.z,.72,.86,p.yaw,color);if(list.length){compactPlantProp(inner,true);for(const m of inner.children)m.receiveShadow=true;g.add(inner);}}
   if(s.rows.length){const inner=new T.Group();for(const p of s.rows)for(const sx of [-1,1]){addBox(inner,[.12,.008,.03],[p.x+sx*.24,.008,p.z+.3],'#ffffff');addBox(inner,[.03,.008,.12],[p.x+sx*.3,.008,p.z+.24],'#ffffff');}compactPlantProp(inner,true);this.rows.add(inner);}
-  this.looks=[];this.flies=[];this.pulled=j.h.open?1:0;this.bank=[1,1,1];this.chairs.count=s.total;
+  this.looks=[];this.flies=[];this.pulled=j.h.open?1:0;this.bank=[1,1,1];this.chairs.count=s.total;void this.cast(s.crew);
  }
  // ---- chairs
  private carry(p:Pose,n:number,out:{at:T.Vector3;q:T.Quaternion},lift=0,round=0){const o=ahead(p,Math.sin(round)*n*CHAIR.on,CARRY.z+Math.cos(round)*n*CHAIR.on);out.at.set(o.x,CARRY.y+n*CHAIR.up+lift,o.z);out.q.setFromAxisAngle(UP,p.yaw+round);}
@@ -218,5 +231,5 @@ export class ChairHall{
  /** Call before each picture: the door wall's kit is left out when the camera is outside it. */
  seenFrom(z:number){this.near.visible=z<HALL.z1-.3;}
  follow(x:number,z:number){this.sun.target.position.set(x,0,z);this.sun.position.set(x+4.2,13,z+4.6);}
- dispose(){for(const c of this.crews)c.dispose();for(const m of [this.chairs,this.tubes,this.pips,...this.bits.values()])m.dispose();for(const m of this.bits.values())m.removeFromParent();this.sun.shadow.dispose();disposePlantTree(this.root);this.art.litter.dispose();for(const [k,g] of Object.entries(this.art))if(k!=='litter')disposePlantTree(g as T.Group);for(const g of this.made)g.dispose();this.skin.dispose();}
+ dispose(){this.gone=true;this.faces.dispose();this.safety.dispose();for(const c of this.crews)c.dispose();for(const m of [this.chairs,this.tubes,this.pips,...this.bits.values()])m.dispose();for(const m of this.bits.values())m.removeFromParent();this.sun.shadow.dispose();disposePlantTree(this.root);this.art.litter.dispose();for(const [k,g] of Object.entries(this.art))if(k!=='litter')disposePlantTree(g as T.Group);for(const g of this.made)g.dispose();this.skin.dispose();}
 }
