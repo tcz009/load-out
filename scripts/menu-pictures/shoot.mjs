@@ -124,7 +124,7 @@ for (const name of jobs) {
     await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, saved);
     // The last barrier job opens once the others are done, so this browser says they are.
     if (all) await page.evaluate(async () => {
-      const m = await import('/src/barrier/barrier-progression.ts');
+      const m = { ...await import('/src/barrier/barrier-progression.ts'), ...await import('/src/barrier/barrier-career.ts') };
       localStorage.setItem(m.BARRIER_PROGRESS_KEY, JSON.stringify(m.BARRIER_MISSIONS.filter((x) => x.kind === 'compact').map((x) => x.id)));
       for (const x of m.BARRIER_MISSIONS) if (x.kind === 'logistics' || x.kind === 'artic') localStorage.setItem(`loadout.${x.kind === 'artic' ? 'artic-unload' : 'barrier-logistics'}.v1.${x.id}.complete`, 'true');
     });

@@ -16,7 +16,8 @@ for(const [part,jobs] of JOBS.entries())test('every old way into a job still ope
  test.setTimeout(jobs.length*60000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  for(const job of jobs)await test.step(job,async()=>{
-  await boot(page);await openWorkshopJob(page,job);
+  await boot(page);errors.length=0; // Safari reports files the last job was still fetching when this page was left.
+  await openWorkshopJob(page,job);
   await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||!document.querySelector('#menu-layer')?.getClientRects().length)),{message:job+' opens',timeout:50000}).toBe(true);
   expect(errors,job).toEqual([]);
  });
