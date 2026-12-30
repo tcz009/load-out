@@ -11,7 +11,7 @@ import { SIGNAL_LEADS } from './signal-cable-kit';
 import { WIRELESS_PARTS } from './wireless-comms-kit';
 import { CONTROL_UNITS } from './show-control-kit';
 import { VOCAL_MIC } from './microphone-kit';
-import { TRUSS_HAND_TOOLS } from './rigging-hand-tools';
+import { RIGGING_KIT, TRUSS_HAND_TOOLS } from './rigging-hand-tools';
 /**
  * Truss Master — data-driven component library.
  *
@@ -817,6 +817,11 @@ for(const [i,p] of LED_RIG_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Game art only; simplified game rules.',
  category:'dressing',shape:'handover-display',variant:'led-rigging',paletteGroup:'ledrig',
  paletteOrder:900+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['led-rigging','catalogue-only']
+});
+for(const [i,p] of RIGGING_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Game catalogue art.',
+ category:'dressing',shape:'handover-display',variant:'rigging-hand-tool',paletteGroup:'rigging',
+ paletteOrder:860+i,weightKg:p.weightKg,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['rigging','hand-tool','catalogue-only']
 });
 for(const [i,p] of TRUSS_HAND_TOOLS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Game catalogue art.',

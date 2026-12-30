@@ -54,15 +54,19 @@ function shackleGeometry(art:T.Group){
  // Its pin through the origin and along z, ring towards the player; the bow hangs down.
  const turn=new T.Matrix4().makeBasis(V(0,0,1),V(-1,0,0),V(0,-1,0)).scale(V(SHACKLE,SHACKLE,SHACKLE)).multiply(new T.Matrix4().makeTranslation(0,-.014,.038));return parts.map(p=>paintedGeometry(p).applyMatrix4(turn)) as [T.BufferGeometry,T.BufferGeometry];
 }
+/** The padding, with the underside of the steel it goes round at y = BEAMS.under. */
+export const PAD=.0066;
+export function padGeometry(art:T.Group){const o=art.getObjectByName('pad');if(!o)throw Error('Beam padding art has changed');art.updateMatrixWorld(true);return paintedGeometry(art).translate(0,BEAMS.under+PAD-new T.Box3().setFromObject(o).min.y,0);}
 /** Where a chain's hook is, for the scene to hang the chain from. */
 export type ChainEnd={at:T.Vector3;/** under its hook, hanging from the steel */up:boolean;/** loose chain between here and the motor */sag:number};
 const HOOK={shank:.19} as const;
 export class RigArt{
- readonly root=new T.Group();private straps:T.InstancedMesh;private bows:T.InstancedMesh;private pins:T.InstancedMesh;private hooks:T.InstancedMesh;private strap:T.Mesh;private coils:T.Group[]=[];private stop=new T.Group();private bay=new T.Group();private key='';/** the hook on its way from the rail into the hand */private grab=0;
- constructor(readonly lift:ScissorRig,art:{shackle:T.Group;sling:T.Group;motor:T.Group},paint:T.Material){
+ readonly root=new T.Group();private straps:T.InstancedMesh;private bows:T.InstancedMesh;private pins:T.InstancedMesh;private hooks:T.InstancedMesh;private strap:T.Mesh;private pads:T.InstancedMesh;private coils:T.Group[]=[];private stop=new T.Group();private bay=new T.Group();private key='';/** the hook on its way from the rail into the hand */private grab=0;
+ constructor(readonly lift:ScissorRig,art:{shackle:T.Group;sling:T.Group;motor:T.Group;pad:T.Group},paint:T.Material){
   const purple=new T.MeshStandardMaterial({roughness:.82,side:T.DoubleSide});purple.color.setRGB(.17,.075,.36);
   const inst=(g:T.BufferGeometry,m:T.Material)=>{const i=new T.InstancedMesh(g,m,4);i.count=0;i.castShadow=i.receiveShadow=true;i.frustumCulled=false;this.root.add(i);return i;},[bow,pin]=shackleGeometry(art.shackle);
   const done={doing:null,part:0,fall:0,at:{x:0,y:0}} as unknown as RigHands;this.straps=inst(ribbon(strapWay(done,1)),purple);this.bows=inst(bow,paint);this.pins=inst(pin,paint);this.hooks=inst(hookGeometry(art.motor),paint);
+  this.pads=inst(padGeometry(art.pad),new T.MeshStandardMaterial({vertexColors:true,roughness:.95}));
   this.strap=new T.Mesh(new T.BufferGeometry(),purple);this.strap.castShadow=true;this.strap.frustumCulled=false;this.root.add(this.strap,lift.root);
   // The straps still to go up lie on the platform, out of the way of the feet.
   for(let i=0;i<RIGGED;i++){const g=art.sling.clone(true),b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0)),flat=b.getSize(V(0,0,0)),o=new T.Group(),turn=new T.Group();g.position.set(-c.x,-c.y,-c.z);turn.add(g);if(flat.z<flat.y)turn.rotation.x=-Math.PI/2;o.add(turn);o.position.set(-.27,.03+Math.min(flat.y,flat.z)/2+i*Math.min(flat.y,flat.z),-.62+i*.03);o.rotation.y=.5+i*.5;lift.platform.add(o);this.coils.push(o);}
@@ -75,6 +79,8 @@ export class RigArt{
   this.lift.sync(dt,pose,{...input},null,time,calm||working);this.lift.root.updateMatrixWorld(true);
   this.stop.visible=job.working&&stage==='drive';this.bay.visible=job.working&&s?.do==='park';if(now>=0){const k=markOf(p.hoists[now]);this.stop.position.set(k.x,0,k.z);this.stop.rotation.y=k.heading;}this.bay.position.set(p.bay.x,0,p.bay.z);this.bay.rotation.y=p.bay.heading;
   this.coils.forEach((c,i)=>{c.visible=job.rigging&&i<(now<0?0:RIGGED-now-(working||stage==='down'?1:0));});
+  // GUESS: the padding is round the steel at every point before the job starts, so that no strap ever bears on a bare edge.
+  p.hoists.forEach((x,i)=>this.pads.setMatrixAt(i,m.makeTranslation(x,BEAMS.y,0)));this.pads.count=p.hoists.length;this.pads.instanceMatrix.needsUpdate=true;
   if(h?.doing!=='hook'||!working)this.grab=0;let ns=0,nb=0,np=0,nh=0;const ends=p.hoists.map((x,i):ChainEnd=>{
    const o=V(x,BEAMS.y,0),up=job.chainUp(i),mine=i===now&&!up;m.makeTranslation(o.x,o.y,o.z);if(up)this.straps.setMatrixAt(ns++,m);
    if(up||mine&&h!.did>=2&&working){const a=h&&mine&&h.doing==='shackle'?h.at:{x:0,y:PIN_Y};m.makeTranslation(x+a.x,BEAMS.y+a.y,sideOf(a.x));this.bows.setMatrixAt(nb++,m);if(up||h!.did>=3){const k=up||h!.did>3?1:h!.part;m.compose(V(x,BEAMS.y+PIN_Y,(1-k)*OUT),q.setFromAxisAngle(V(0,0,1),-k*SCREW.turns*Math.PI*2),one);this.pins.setMatrixAt(np++,m);}}

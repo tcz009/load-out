@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 440 assets (40 planned slots + 400 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 450 assets (40 planned slots + 410 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,8 +17,8 @@ Manifest version `3.4.42` · 440 assets (40 planned slots + 400 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 99 | 11 | 88 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 101 | 11 | 90 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 331 | 22 | 309 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 340 | 0 | 51 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 350 | 0 | 53 | 297 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*99 assets · 11 planned slots · 88 optional upgrades of shipped assets.*
+*101 assets · 11 planned slots · 90 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -973,9 +973,27 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
 - **Notes:** Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.
 
+#### `model.equipment.rig-pickle-control` — Pickle motor control
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-pickle-control.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-pickle-control.glb` or add the new file at the path in the register
+- **Why:** A small hand control on its own lead: green for up, red for down. The rigger runs a chain motor from where they stand. In the rigger’s right hand at the hoist control in Truss and Hoists, and on the kit shelf.
+- **Art brief:** A small hand control on its own lead: green for up, red for down. The rigger runs a chain motor from where they stand. In the rigger’s right hand at the hoist control in Truss and Hoists, and on the kit shelf.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `model.equipment.rig-beam-padding` — Beam-edge padding
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-beam-padding.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-beam-padding.glb` or add the new file at the path in the register
+- **Why:** A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.
+- **Art brief:** A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*323 assets · 22 planned slots · 301 optional upgrades of shipped assets.*
+*331 assets · 22 planned slots · 309 optional upgrades of shipped assets.*
 
 #### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -3861,6 +3879,78 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `equipment.thumb.rig-pickle-control` — Pickle motor control
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-pickle-control.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-pickle-control.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-rope-pulley` — Rope and pulley
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-rope-pulley.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-rope-pulley.glb` or add the new file at the path in the register
+- **Why:** A coil of rope and a single pulley with a hook, for hauling a strap or a light up to whoever is working above. Kit shelf. No job uses it yet.
+- **Art brief:** A coil of rope and a single pulley with a hook, for hauling a strap or a light up to whoever is working above. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-rope-pulley` — Rope and pulley
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-rope-pulley.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-rope-pulley.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-kit-bag` — Rope and kit bag
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-kit-bag.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-kit-bag.glb` or add the new file at the path in the register
+- **Why:** An open canvas bag with a stiff base and carry straps. Rope, straps and shackles go up in the basket in it. Kit shelf. No job uses it yet.
+- **Art brief:** An open canvas bag with a stiff base and carry straps. Rope, straps and shackles go up in the basket in it. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-kit-bag` — Rope and kit bag
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-kit-bag.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-kit-bag.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-tag-line` — Tag line
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-tag-line.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-tag-line.glb` or add the new file at the path in the register
+- **Why:** A light rope with a snap hook. Clipped to a load, it lets somebody on the floor keep it from swinging. Kit shelf. No job uses it yet.
+- **Art brief:** A light rope with a snap hook. Clipped to a load, it lets somebody on the floor keep it from swinging. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-tag-line` — Tag line
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-tag-line.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-tag-line.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.rig-beam-padding` — Beam-edge padding
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-beam-padding.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-beam-padding.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

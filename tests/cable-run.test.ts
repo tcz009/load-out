@@ -1,16 +1,15 @@
 import {describe,expect,it} from 'vitest';
-import {WALK} from '../src/changeover/stage-walk';
 import {CableAssist,moveOf} from '../src/cable/cable-assist';
 import {CableJob,SLOT_YAW,freshSave,readSave,score,slip,type CableSave,type JobInput} from '../src/cable/cable-job';
 import {CableLine} from '../src/cable/cable-line';
-import {ENDS,GUESS,PATH,PIECES,PULL,SHIFT,TRUNK,TRUNK_BODY,other,siteSolids,slotSpot,wideWay,type EndId} from '../src/cable/cable-plan';
+import {ENDS,GUESS,PACE,PATH,PIECES,PULL,SHIFT,TRUNK,TRUNK_BODY,other,siteSolids,slotSpot,wideWay,type EndId} from '../src/cable/cable-plan';
 import {pusherSpot} from '../src/changeover/riser-motion';
 import {wrapAngle} from '../src/plant/forklift-motion';
 import {PEDESTRIAN_RADIUS,pedestrianClear,pedestrianRoute} from '../src/render/pedestrian-nav';
 const DT=1/40,gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z),rng=(n:number)=>()=>((n=Math.imul(n^n>>>15,n|1),n^=n+Math.imul(n^n>>>7,n|61))^n>>>14)>>>0;
 const rand=(seed:number)=>{const r=rng(seed);return ()=>r()/4294967296;};
 /** The job with the trunk parked at one end and its lid up. */
-function parked(start:EndId,ramps=false){const s=freshSave();s.phase='work';s.start=start;s.lid=1;s.trunk={x:ENDS[start].x+.3,z:ENDS[start].z,heading:start==='foh'?2.4:-.6};if(ramps)s.pieces=s.pieces.map((p,i)=>({...p,at:'laid' as const,...slotSpot(s.cx,i),yaw:SLOT_YAW,slot:i,open:1}));const j=new CableJob(s),g=j.feed!.ground;j.me.x=g.x+(g.x-s.trunk.x)*.6;j.me.z=g.z+(g.z-s.trunk.z)*.6;for(let i=0;i<40;i++)j.step(DT);return j;}
+function parked(start:EndId,ramps=false){const s=freshSave();s.phase='work';s.start=start;s.lid=1;s.trunk={x:ENDS[start].x+.3,z:ENDS[start].z,heading:start==='foh'?2.4:-.6};if(ramps)s.pieces=s.pieces.map((p,i)=>({...p,at:'laid' as const,...slotSpot(s.cx,i),yaw:SLOT_YAW,slot:i,open:1}));const j=new CableJob(s),g=j.feed!.ground;j.me.x=g.x+(g.x-s.trunk.x)*.6;j.me.z=g.z+(g.z-s.trunk.z)*.6;for(let i=0;i<60;i++)j.step(DT);return j;}
 /** Everything that must be true of every moment, whoever is playing. */
 function proper(j:CableJob){
  const me=j.me,m=j.mate.walk;expect(pedestrianClear(me,j.around('me'),PEDESTRIAN_RADIUS-.04),'player in '+j.mode+' at '+me.x.toFixed(2)+','+me.z.toFixed(2)).toBe(true);
@@ -55,5 +54,5 @@ describe('Cable Crew: saves',()=>{
  it('slides round a corner instead of sticking on it',()=>{const w=[{id:'a',x:0,z:1,halfX:.5,halfZ:.5,yaw:0}],q=slip({x:.45,z:.15},{x:0,z:1},w);expect(Math.abs(q.x)).toBeGreaterThan(.2);});
 });
 describe('Cable Crew: how the two of them move',()=>{
- it('turn like people, never on the spot like a top, all through the job',()=>{const j=new CableJob({...freshSave(),phase:'push'}),a=new CableAssist(),was=[j.me.heading,j.mate.walk.heading],most=[0,0];for(let i=0;i<420/DT&&j.s.phase!=='result';i++){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];[j.me.heading,j.mate.walk.heading].forEach((h,k)=>{const d=Math.abs(Math.atan2(Math.sin(h-was[k]),Math.cos(h-was[k])))/DT;most[k]=Math.max(most[k],d);was[k]=h;});}console.log('fastest turn, rad/s: player '+most[0].toFixed(2)+', mate '+most[1].toFixed(2));expect(Math.max(...most)).toBeLessThan(WALK.turn+.1);},60000);
+ it('turn like people, never on the spot like a top, all through the job',()=>{const j=new CableJob({...freshSave(),phase:'push'}),a=new CableAssist(),was=[j.me.heading,j.mate.walk.heading],most=[0,0];for(let i=0;i<420/DT&&j.s.phase!=='result';i++){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];[j.me.heading,j.mate.walk.heading].forEach((h,k)=>{const d=Math.abs(Math.atan2(Math.sin(h-was[k]),Math.cos(h-was[k])))/DT;most[k]=Math.max(most[k],d);was[k]=h;});}console.log('fastest turn, rad/s: player '+most[0].toFixed(2)+', mate '+most[1].toFixed(2));expect(Math.max(...most)).toBeLessThan(PACE.turn+.1);},60000);
 });
