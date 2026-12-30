@@ -85,8 +85,8 @@ describe('v2.3 fallback maps', () => {
     expect(resolveGafferFallbackClip({ event: 'custom', category: 'banter', caption: 'not a legacy line' })?.kind).toBe('category');
   });
 
-  it('covers every one of the 57 non-venue Yard sounds with valid fallback plans and none for ambience', () => {
-    const nonVenue = YARD_SOUNDS.filter((row) => !row.id.startsWith('venue.'))
+  it('covers every machine and kit sound with valid fallback plans and none for ambience or animals', () => {
+    const nonVenue = YARD_SOUNDS.filter((row) => !/^(venue|animal)\./.test(row.id))
       .map((row) => row.id)
       .sort();
     expect(nonVenue).toHaveLength(57);
@@ -94,7 +94,8 @@ describe('v2.3 fallback maps', () => {
     expect(Object.keys(DEFAULT_YARD_FALLBACKS).some((id) => id.startsWith('venue.'))).toBe(false);
     for (const row of YARD_SOUNDS) {
       const plan = defaultYardFallback(row.id);
-      if (row.id.startsWith('venue.')) {
+      // No made-up noise can stand in for a bark: a missing one stays quiet.
+      if (/^(venue|animal)\./.test(row.id)) {
         expect(plan, row.id).toBeUndefined();
         continue;
       }

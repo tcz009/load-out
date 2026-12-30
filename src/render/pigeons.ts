@@ -112,6 +112,8 @@ export class Pigeon {
 /** A flock, drawn in one go however many there are. They feed, walk about, look round, go up when something comes at them and come back when it has gone. */
 export class Pigeons {
   readonly root = new T.Group(); readonly birds: Pigeon[] = [];
+  /** Where birds have gone up from since this was last emptied, for whoever makes the sound. */
+  readonly flown: T.Vector3[] = [];
   private readonly pivot = new Map<Part, T.Vector3>(); private readonly drawn: { part: Part; mesh: T.InstancedMesh }[] = [];
   private seed: number; private readonly source: T.Object3D; private solids: readonly PedestrianSolid[] = [];
   constructor(model: T.Object3D, readonly patch: Patch, count: number, solids: readonly PedestrianSolid[] = [], seed = 5) {
@@ -133,7 +135,7 @@ export class Pigeons {
   }
   readonly random = (): number => { this.seed = (this.seed * 16807 + 11) % 2147483647; return this.seed / 2147483647; };
   update(dt: number, scares: readonly Scare[], solids: readonly PedestrianSolid[] = this.solids): void {
-    const step = Math.min(dt, 0.1); for (const b of this.birds) b.step(step, this.random, this.patch, scares, solids, this.birds); this.pose();
+    const step = Math.min(dt, 0.1); for (const b of this.birds) { const was = b.state; b.step(step, this.random, this.patch, scares, solids, this.birds); if (was === 'ground' && b.state === 'up') this.flown.push(b.at.clone()); } this.pose();
   }
   private pose(): void {
     const root = new T.Matrix4(), body = new T.Matrix4(), m = new T.Matrix4(), arm = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), one = new T.Vector3(1, 1, 1), none = new T.Matrix4().makeScale(0, 0, 0), t = new T.Vector3();
