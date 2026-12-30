@@ -23,7 +23,7 @@ test('Demo menu: three jobs on the page and no way into any other',async({watche
   await page.evaluate(a=>{const b=document.createElement('button');b.dataset.action=a;b.dataset.level='L050';b.dataset.mode='tetris';b.id='probe';document.getElementById('screen-home')!.append(b);b.click();b.remove();},action);}
  await page.waitForTimeout(1500);await expect(page.locator('#app')).toHaveAttribute('data-screen','home');await expect(page.locator('#app')).not.toHaveClass(/has-overlay/);await expect(page.locator('#modal-root .modal-title')).toHaveCount(0);
  await page.screenshot({path:info.outputPath('demo-home.png')});
- await page.locator('[data-action="menu-help"]').click();await expect(page.locator('[data-help-mode]')).toHaveCount(0);await page.locator('[data-action="close-modal"]').first().click();
+ await page.locator('[data-action="menu-help"]').click();await expect(page.locator('[data-help-mode]')).toHaveCount(0);await page.locator('#modal-root button[data-action="close-modal"]').first().click();await expect(page.locator('#modal-root .modal-title')).toHaveCount(0);
  await page.locator('[data-action="nav-settings"]').click();await expect(page.locator('#screen-settings')).toBeVisible();await expect(page.getByText('Add to home screen')).toHaveCount(0);await page.locator('[data-action="nav-home"]').click();
  expect(await page.evaluate(async()=>'serviceWorker' in navigator?(await navigator.serviceWorker.getRegistrations()).length:0)).toBe(0);
  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(400);await page.screenshot({path:info.outputPath('demo-home-sideways.png')});
@@ -41,8 +41,8 @@ test('Demo Pit Barriers: opens straight from the page and the crew finish the wh
  await s.getByRole('button',{name:'Back to the demo'}).last().click();await expect(s).toHaveCount(0);await expect(job(page,'open-barrier-shift')).toBeVisible();
 });
 for(const shift of [1,2,3])test('Demo Toilets: shift '+shift+' by the crew, then back to the demo',async({watched:page},info)=>{
- test.setTimeout(16*60000);if(shift>1){await page.evaluate(n=>localStorage.setItem('loadout-toilet-compound-v1',JSON.stringify({version:1,shift:n-1,stage:'choose',done:[],at:{},finished:[1,2].slice(0,n-1),hands:false,byHand:0,bang:0,knocks:0,over:0,turned:0})),shift);}
+ test.setTimeout(16*60000);if(shift>1){await page.evaluate(n=>localStorage.setItem('loadout-toilet-compound-v1',JSON.stringify({version:1,shift:n-1,stage:'choose',done:[],at:{},finished:[1,2].slice(0,n-1),hands:true,byHand:0,bang:0,knocks:0,over:0,turned:0})),shift);}
  await job(page,'open-toilet-compound').click();const s=page.locator('.tc-job');await expect(s).toHaveAttribute('data-ready','true',{timeout:90000});await s.locator('.tc-shift').nth(shift-1).click();
- for(let i=0;i<3;i++)await s.locator('[data-rv=crew-speed]').click();await s.locator('[data-rv=crew-whole]').click();await expect(s).toHaveAttribute('data-stage','complete',{timeout:14*60000});await page.waitForTimeout(8000);await page.screenshot({path:info.outputPath('demo-toilets-'+shift+'.png')});
+ for(let i=0;i<3;i++)await s.locator('[data-rv=crew-speed]').click();await s.locator('[data-rv=crew-whole]').click();await expect(s.locator('[data-rv=crew-whole]')).toHaveAttribute('aria-pressed','true');await expect(s).toHaveAttribute('data-stage','complete',{timeout:14*60000});await page.waitForTimeout(8000);await page.screenshot({path:info.outputPath('demo-toilets-'+shift+'.png')});
  await s.locator('[data-rv=exit]').first().click();await expect(s).toHaveCount(0);await expect(job(page,'open-toilet-compound')).toBeVisible();
 });
