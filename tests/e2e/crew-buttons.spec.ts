@@ -7,7 +7,7 @@ type Job={name:string;open:string;root:string;/** from the Workshop button to th
 const JOBS:Job[]=[
  {name:'Roof Lamps',open:'open-roof-lamps',root:'.roof-lamps',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
- {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('.th-kit button',{hasText:'2 × 3 m · 2 hoists'}).click(),key:'s',move:120},
+ {name:'Truss and Hoists',open:'open-truss-hoists',root:'.truss-hoists',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Band Changeover',open:'open-changeover',root:'.changeover',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
  {name:'Cable Crew',open:'open-cable-crew',root:'.cable-run',start:s=>s.locator('.sl-card [data-sl=start]').click(),key:'s',move:120},
  {name:'Chair Clear-up',open:'open-chair-clear-up',root:'.chair-clear-up',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},

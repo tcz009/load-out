@@ -38,24 +38,24 @@ export type ShiftPlan={
  /** lengths the player wheels in; the crew have laid the rest */lay:readonly number[];/** pins the player drives */pins:readonly {joint:number;corner:Corner}[];
  lamps:readonly LampPlan[];cable:boolean;pin:PinRule;focus:FocusRule;
  /** the line on the drawing: underside of the truss */trim:number;/** how near it must stop */near:number;/** most one end may be above the other */level:number;
- /** the levers show centimetres */numbers:boolean;walks:readonly Walk[];blocks:readonly Block[];/** the two wrong kit lists on the brief */wrong:readonly [KitList,KitList];
+ /** the levers show centimetres */numbers:boolean;walks:readonly Walk[];blocks:readonly Block[];
 };
 const lamp=(x:number,off:number,mx:number,mz:number,pan:number,tilt:number,slip:-1|0|1=0):LampPlan=>({x,off,mark:{x:mx,z:mz},found:{pan,tilt},slip});
 const row=(kind:Block['kind'],x:number,z:number,n:number,gap:number):Block[]=>Array.from({length:n},(_,i)=>({kind,x:x+i*gap,z}));
 export const SHIFTS:readonly ShiftPlan[]=[
- {id:1,name:'First lift',brief:'Two lengths and two hoists. Join them, float them and fly them level.',x0:-4.75,lengths:[3,3],hoists:[-3.5,0],rates:[1,.93],slack:[.1,.2],lay:[0,1],
+ {id:1,name:'First lift',brief:'A truss is the metal beam the show lights hang from. Build this one on the floor, then lift it up to the roof.',x0:-4.75,lengths:[3,3],hoists:[-3.5,0],rates:[1,.93],slack:[.1,.2],lay:[0,1],
   pins:[{joint:0,corner:0},{joint:0,corner:1},{joint:0,corner:2},{joint:0,corner:3}],lamps:[],cable:false,pin:{hole:.012,beat:.62,sweet:.1},focus:{ring:.3,spot:.12,creep:0},
-  trim:4.2,near:.14,level:.14,numbers:true,walks:[],wrong:[{long:2,short:1,hoists:2},{long:3,short:0,hoists:2}],
+  trim:4.2,near:.14,level:.14,numbers:true,walks:[],
   blocks:[...row('case',-9.6,-5.6,3,1.62),{kind:'tall',x:-4.2,z:-5.9},{kind:'truss',x:12.6,z:-5.2},{kind:'low',x:-10.8,z:6.6},{kind:'case',x:-9.1,z:6.6}]},
- {id:2,name:'Front truss',brief:'The crew have laid the first four lengths. Finish the run, then hang and point the lights while it is low.',x0:-8.5,lengths:[3,3,3,3,3,1],hoists:[-7,0,7],rates:[1,.9,1.06],slack:[.08,.2,.14],lay:[4,5],
+ {id:2,name:'Front truss',brief:'This is the beam over the front of the stage. The crew have started it. Finish it, hang the lights, then lift it.',x0:-8.5,lengths:[3,3,3,3,3,1],hoists:[-7,0,7],rates:[1,.9,1.06],slack:[.08,.2,.14],lay:[4,5],
   pins:[{joint:2,corner:0},{joint:2,corner:1},{joint:3,corner:0},{joint:3,corner:1},{joint:4,corner:0},{joint:4,corner:1}],
   lamps:[lamp(-4,.8,-3.6,-1.15,-.34,.12),lamp(-1.2,-.7,-1,-1.3,.4,-.08),lamp(2.3,.75,1.9,-1.2,.36,.1)],cable:true,pin:{hole:.01,beat:.74,sweet:.085},focus:{ring:.26,spot:.1,creep:0},
-  trim:5,near:.12,level:.12,numbers:true,walks:[{during:'fly',path:{from:{x:3.1,z:5.2},to:{x:3.1,z:-4.6},wait:4.6,start:0}}],wrong:[{long:6,short:0,hoists:3},{long:5,short:1,hoists:4}],
+  trim:5,near:.12,level:.12,numbers:true,walks:[{during:'fly',path:{from:{x:3.1,z:5.2},to:{x:3.1,z:-4.6},wait:4.6,start:0}}],
   blocks:[...row('case',-12.6,-5.8,4,1.62),{kind:'tall',x:-5.4,z:-6},{kind:'tall',x:-4.4,z:-6},{kind:'truss',x:13.4,z:-4.4},{kind:'case',x:-13.4,z:5.6},{kind:'low',x:-13.4,z:7.2},{kind:'case',x:17.8,z:-3.2}]},
- {id:3,name:'Long run',brief:'Eight lengths, four hoists that all pull differently, and people everywhere. Watch the floor.',x0:-12,lengths:[3,3,3,3,3,3,3,3],hoists:[-10.5,-3.5,3.5,10.5],rates:[1,.86,1.1,.93],slack:[.06,.2,.12,.24],lay:[6,7],
+ {id:3,name:'Long run',brief:'A longer beam on four hoists, and no two pull at the same speed. Watch for people walking underneath.',x0:-12,lengths:[3,3,3,3,3,3,3,3],hoists:[-10.5,-3.5,3.5,10.5],rates:[1,.86,1.1,.93],slack:[.06,.2,.12,.24],lay:[6,7],
   pins:[{joint:4,corner:0},{joint:4,corner:1},{joint:5,corner:0},{joint:5,corner:1},{joint:6,corner:0},{joint:6,corner:1}],
   lamps:[lamp(-7.4,-.75,-7,-1.2,.38,.1,1),lamp(1.3,.8,.9,-1.3,-.36,-.06,-1),lamp(7.6,-.7,7.2,-1.15,.3,.13,1)],cable:true,pin:{hole:.009,beat:.86,sweet:.07},focus:{ring:.22,spot:.09,creep:.02},
-  trim:5.4,near:.1,level:.12,numbers:false,wrong:[{long:8,short:1,hoists:4},{long:7,short:0,hoists:4}],
+  trim:5.4,near:.1,level:.12,numbers:false,
   walks:[{during:'lay',path:{from:{x:13.8,z:6.4},to:{x:13.8,z:-5},wait:3.4,start:.2}},{during:'fly',path:{from:{x:-5.6,z:5},to:{x:-5.6,z:-4.6},wait:4,start:0}},{during:'fly',path:{from:{x:6.2,z:-4.6},to:{x:6.2,z:5},wait:5.4,start:.05}}],
   blocks:[...row('case',-13.8,-6.4,5,1.62),{kind:'tall',x:-4.6,z:-6.4},{kind:'truss',x:9.4,z:-6},{kind:'case',x:17.6,z:-4.2},{kind:'case',x:17.6,z:-5.3},{kind:'low',x:-14.4,z:5.8},{kind:'case',x:-14.4,z:7.4}]},
 ];
@@ -63,8 +63,8 @@ export const runLength=(s:ShiftPlan)=>s.lengths.reduce<number>((n,l)=>n+l,0);
 export const runEnd=(s:ShiftPlan)=>s.x0+runLength(s);
 export const runMiddle=(s:ShiftPlan)=>s.x0+runLength(s)/2;
 export const kitList=(s:ShiftPlan):KitList=>({long:s.lengths.filter(l=>l===3).length,short:s.lengths.filter(l=>l===1).length,hoists:s.hoists.length});
-/** The kit lists on the brief, the right one in a different place each shift. */
-export function kitChoices(s:ShiftPlan){const list:{kit:KitList;right:boolean}[]=s.wrong.map(kit=>({kit,right:false}));list.splice(s.id%3,0,{kit:kitList(s),right:true});return list;}
+/** What the player is about to do, in plain words, for the card at the start. */
+export const toDo=(s:ShiftPlan)=>[s.lay.length===s.lengths.length?'Wheel the '+s.lengths.length+' pieces into line.':'Wheel in the last '+s.lay.length+' pieces.','Pin them together: push each pin in, hammer it home, clip it.','Hook on the '+s.hoists.length+' hoists. They are the motors that pull it up.',...s.lamps.length?['Lift it to shoulder height, then hang and aim the '+s.lamps.length+' lights.']:[],'Lift it to the roof. Keep both ends level.'];
 /** Middle of length i, and the joint after it. */
 export const lengthAt=(s:ShiftPlan,i:number)=>s.x0+s.lengths.slice(0,i).reduce<number>((n,l)=>n+l,0)+s.lengths[i]/2;
 export const jointAt=(s:ShiftPlan,j:number)=>s.x0+s.lengths.slice(0,j+1).reduce<number>((n,l)=>n+l,0);
@@ -99,14 +99,13 @@ export function overhead(s:ShiftPlan):Solid[]{return [{id:'pipes',x:runEnd(s)-1.
 /** Under the truss, and near enough to be about to be. */
 export const underRun=(s:ShiftPlan,p:{x:number;z:number},gap=0)=>p.x>s.x0-.3-gap&&p.x<runEnd(s)+.3+gap&&Math.abs(p.z)<.55+gap;
 // ---- Score --------------------------------------------------------------------
-export type Tally={/** wrong kit list called */miscount:number;bumps:number;cuts:number;/** hammer blows that glanced off */glances:number;/** clips tried on a pin that was not home */refused:number;/** moved with somebody underneath */under:number;/** touched something overhead */touches:number;/** let it run badly out of level */tilts:number;time:number};
-export const emptyTally=():Tally=>({miscount:0,bumps:0,cuts:0,glances:0,refused:0,under:0,touches:0,tilts:0,time:0});
+export type Tally={bumps:number;cuts:number;/** hammer blows that glanced off */glances:number;/** clips tried on a pin that was not home */refused:number;/** moved with somebody underneath */under:number;/** touched something overhead */touches:number;/** let it run badly out of level */tilts:number;time:number};
+export const emptyTally=():Tally=>({bumps:0,cuts:0,glances:0,refused:0,under:0,touches:0,tilts:0,time:0});
 export type Line={text:string;points:number};
 export type Marks={/** how far each hoist was hooked from its mark */hooks:readonly number[];/** where each beam lands from its cross, with the truss low */lamps:readonly number[];/** distance from the line, and between the ends, at the finish */height:number;level:number};
 const times=(n:number)=>n===1?'once':n+' times';
 export function score(s:ShiftPlan,m:Marks,t:Tally){
  const lines:Line[]=[],lose=(text:string,points:number)=>{if(points>0)lines.push({text,points:-Math.round(points)});};
- lose('Read the drawing wrong '+times(t.miscount),Math.min(8,t.miscount*4));
  lose(t.bumps+(t.bumps===1?' bump':' bumps')+' with the trolley',Math.min(24,t.bumps*6));lose('Cut up the crew '+times(t.cuts),Math.min(20,t.cuts*10));
  lose('Hammer glanced off '+times(t.glances),Math.min(14,Math.max(0,t.glances-1)*2));lose('Tried to clip a pin that was not home '+times(t.refused),Math.min(9,t.refused*3));
  const off=m.hooks.filter(n=>n>HOOK.spot).length;lose(off+(off===1?' hoist':' hoists')+' off the mark',off*3);

@@ -28,6 +28,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
 13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
 14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
+74. **One hand steers, the other works the levers.** The forklift driver holds the little knob on the steering wheel and drives with that hand, so the other one is free for the levers. (30 Dec 2026)
+75. **The driver looks back when reversing.** (30 Dec 2026)
 70. **Forks up a bit when the forklift is on the move,** then down for picking up, setting down and parking. (29 Dec 2026)
 
 ## Barriers and fencing
@@ -50,6 +52,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Stage, truss and lights
 28. **Band changeover:** clear the front line first, then roll the riser off into the wing. Park it side of stage and strip it once the next act is playing. (28 Dec 2026)
 29. **Hoists:** the motor sits down at the truss with its chain up to the beam, and climbs with the truss. (28 Dec 2026)
+71. **The motors go up first.** Before any truss is lifted, somebody goes up to put the motors up: in a cherry picker if there is a stage in the way, in a scissor lift on hard ground. A strap goes round the rigging, a shackle joins the strap, and the motor goes on the shackle. (30 Dec 2026)
+72. **The rigger works the motors** from a pickle (the small hand control on a cable) or from the main controller. (30 Dec 2026)
 30. **Hang the lights while the truss is low,** then fly it. (28 Dec 2026)
 
 ## Flames and effects
@@ -68,6 +72,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
 56. **The first mats come straight off the forks.** The forklift holds the pallet up, the crew take one mat off and lay it, then the next, until there is enough down to stand the pallet on. (28 Dec 2026)
 57. **The forklift keeps the matting crew fed.** It drops the pallet on the laid part and goes for another while the crew lay. It comes back, puts the full pallet down and takes the empty stillage away. (28 Dec 2026)
+73. **Empty pallets go back stacked.** Put one empty on top of the other and take the pair in one run. (30 Dec 2026)
 58. **Big jobs get more forklifts.** Up to four on a big pitch of matting, and the same on seating. A big stadium changeover has five or six going all the time to take the seating down. (28 Dec 2026)
 59. **Cranes lift the big seating on a stadium changeover,** a whole block at a time with the seats still on it, while the forklifts work on the rest. The crew take out the smaller ones at the bottom themselves. (28 Dec 2026)
 60. **Stadium matting is locked with a little key.** Somebody goes round locking the pieces together. (28 Dec 2026)
@@ -118,7 +123,7 @@ Guesses in the game until answered:
 - Matting: how many people lay it, and which edge goes first.
 - Dustbin lorry: whose crew hooks the bins on?
 - Riser: how many push it, who calls it, and how it breaks down.
-- Truss: is the chain already up when the crew start, and who holds the control?
+- Truss: with the strap and shackle up at the roof, does the motor body hang up there, or only its hook, with the body down at the truss as in rule 29?
 - Drone shows: how far apart are the markers, and after landing are the drones picked up in stacks of eight again?
 - Pontoon: how many people carry a section, what are the clips like, and do the rails go on before the kit?
 - Stadium changeover: on the side without a crane, what comes off first? Where does the crane put its blocks?

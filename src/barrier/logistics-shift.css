@@ -130,4 +130,4 @@
 /* Upright, a bay button is never narrower than its longest word. */
 @media(orientation:portrait){.bl-shift .bl-bays button{min-width:min-content;padding-inline:4px;font-size:.76rem}}
 /* The shortest phones sideways: the speed and fork readout goes down between the stick and the levers. */
-@media(max-height:340px) and (orientation:landscape){.bl-shift .pt-mid .pt-gauge{position:absolute;top:172px;right:226px;white-space:nowrap;font-size:.6rem}}
+@media(max-height:340px) and (orientation:landscape){.bl-shift .pt-mid .pt-gauge{position:absolute;top:158px;right:226px;width:max-content;max-width:166px;font-size:.6rem}.bl-shift .pt-gauge span{display:inline-block;white-space:nowrap}}

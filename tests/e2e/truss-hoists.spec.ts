@@ -4,16 +4,16 @@ import {playShift} from './truss-hoists-player';
 const KEY='loadout.truss-hoists.v1',READY={timeout:60000};
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
 const put=(page:Page,o:object)=>page.evaluate(([k,v])=>localStorage.setItem(k,v),[KEY,JSON.stringify(o)] as const);
-const tally={miscount:0,bumps:0,cuts:0,glances:0,refused:0,under:0,touches:0,tilts:0,time:0};
+const tally={bumps:0,cuts:0,glances:0,refused:0,under:0,touches:0,tilts:0,time:0};
 const open=async(page:Page)=>{await openWorkshopJob(page,'open-truss-hoists');const s=page.locator('.truss-hoists');await expect(s).toHaveAttribute('data-rendered','true',READY);return s;};
 const shoot=async(page:Page,info:TestInfo,name:string)=>{const path=info.outputPath(name+'.png');await page.screenshot({path});await info.attach(name,{path,contentType:'image/png'});};
-const start=async(s:ReturnType<Page['locator']>,text:string)=>s.locator('.th-kit button',{hasText:text}).click();
+const start=async(s:ReturnType<Page['locator']>)=>s.locator('[data-sl=start]').click();
 test('Truss and Hoists, shift one by hand: read, wheel, pin, clip, hoist and fly',async({page},info)=>{
  test.setTimeout(480000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const s=await open(page);await expect(s.locator('[data-sl=shift][data-value="2"]')).toBeDisabled();
- // The wrong kit list is refused and counted; the right one starts the work.
- await start(s,'2 × 3 m · 1 × 1 m');await expect(s).toHaveAttribute('data-phase','brief');await expect(s.locator('.th-kit button.wrong')).toBeDisabled();await start(s,'2 × 3 m · 2 hoists');await expect(s).toHaveAttribute('data-do','lay');
+ // One plain card, one button, straight to work.
+ await expect(s.locator('.th-todo li')).toHaveCount(4);await start(s);await expect(s).toHaveAttribute('data-do','lay');
  await playShift(page,async(b,n)=>{await shoot(page,info,b+n);/* once the pin is home nothing may still say to hit it */if(b==='home')await expect(s.locator('.pt-step')).toHaveText('It is home. Put the clip on.');if(b==='fly')for(const q of await s.locator('.th-lever .pt-lift, .pt-levers .pt-lift').all()){const r=(await q.boundingBox())!;expect(r.width).toBeGreaterThanOrEqual(43.5);}});
- await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(o.tally.miscount).toBe(1);expect(o.tally.under).toBe(0);expect(o.hookMiss).toHaveLength(2);
+ await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);expect(o.stars[0]).toBeGreaterThanOrEqual(2);expect(o.tally.under).toBe(0);expect(o.hookMiss).toHaveLength(2);
  await s.locator('[data-sl=next]').click();await expect(s).toHaveAttribute('data-shift','2');await expect(s).toHaveAttribute('data-phase','brief');expect(errors).toEqual([]);
 });
 test('Truss and Hoists: a half-driven pin refuses its clip and is still half driven after a break',async({page})=>{
@@ -29,14 +29,14 @@ test('Truss and Hoists: nothing moves with somebody underneath while it is flown
  await expect(s).toHaveAttribute('data-under','true',{timeout:60000});await page.keyboard.down('r');await page.waitForTimeout(500);const y=(await s.getAttribute('data-rig'))!;if(await s.getAttribute('data-under')==='true')expect(Math.abs(Number(y.split(',')[0])-2.6)).toBeLessThan(.15);await expect(s).toHaveAttribute('data-under','false',{timeout:30000});
  await expect.poll(async()=>Number((await s.getAttribute('data-rig'))!.split(',')[0]),{timeout:30000}).toBeGreaterThan(Number(y.split(',')[0])+.1);await page.keyboard.up('r');
 });
-for(const [id,kit] of [[2,'5 × 3 m · 1 × 1 m · 3 hoists'],[3,'8 × 3 m · 4 hoists']] as const)test('Truss and Hoists, shift '+id+' by hand, lights on while it is low',async({page},info)=>{
- test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await put(page,{v:1,shift:id,phase:'brief',step:0,pin:0,hooks:[],hookMiss:[],lamps:[],final:{height:0,level:0},tally,stars:[3,id>2?3:0,0]});const s=await open(page);await start(s,kit);
+for(const id of [2,3] as const)test('Truss and Hoists, shift '+id+' by hand, lights on while it is low',async({page},info)=>{
+ test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await put(page,{v:1,shift:id,phase:'brief',step:0,pin:0,hooks:[],hookMiss:[],lamps:[],final:{height:0,level:0},tally,stars:[3,id>2?3:0,0]});const s=await open(page);await start(s);
  await playShift(page,async(b,n)=>{await shoot(page,info,b+n);},560000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});await shoot(page,info,'result');
  const o=await saved(page);expect(o.stars[id-1],JSON.stringify(o.tally)).toBeGreaterThanOrEqual(2);expect(o.lamps).toHaveLength(3);
 });
 // The rigger's ending, through the crew button: it comes, it says who it is, and a player who has seen it is not kept waiting.
 test('Truss and Hoists: the rigger comes down at the end, and Skip goes straight to the points',async({page},info)=>{
- test.setTimeout(420000);await boot(page);const s=await open(page);await start(s,'2 × 3 m · 2 hoists');await s.locator('.pt-crew [data-pt=crew-whole]').click();
+ test.setTimeout(420000);await boot(page);const s=await open(page);await start(s);await s.locator('.pt-crew [data-pt=crew-whole]').click();
  const skip=page.locator('.end-skip');await expect(s).toHaveAttribute('data-ending',/coming|stopped|talking/,{timeout:360000});await expect(skip).toBeVisible();await expect(s.locator('.sl-stars')).toBeHidden();await shoot(page,info,'rigger');
  await skip.click();await expect(s.locator('.sl-stars')).toBeVisible();await expect(skip).toBeHidden();await expect(s).toHaveAttribute('data-ending','staying');
 });
