@@ -3,8 +3,9 @@ import {pedestrianClear,pedestrianRoute,type PedestrianSolid} from '../render/pe
  * and back the same way in reverse. Game movement only. */
 export type ForkPose={x:number;z:number;yaw:number;roll:number};
 export type ForkWay={/** metres, and more for the turns */length:number;at(along:number):ForkPose};
-/** Beside the site, clear of the pit, both carriers and the crew. */
-export const FORK_PARK={x:4.7,z:6.6,yaw:Math.PI} as const;
+/** Beside the stage, clear of the pit, both carriers and the crew, and never
+ * behind the buttons on a phone held sideways. */
+export const FORK_PARK={x:6.9,z:-3.3,yaw:0} as const;
 /** What it covers in its own frame: the body, then the forks ahead of it. */
 export const FORK_FOOT=[{hx:.62,z0:-1.45,z1:1.45},{hx:.38,z0:1.45,z1:2.67}] as const;
 const STEP=.05,/** a radian of turning takes as long as this many metres */BEND=1.1;
@@ -20,14 +21,14 @@ function room(p:Spot&{yaw:number},b:PedestrianSolid){
 /** Ends at (x,z) facing the lorry (-x), lined up before the forks reach the
  * carrier. Of a few ways round it takes a short one with room all the way. */
 export function forkWay(x:number,z:number,solids:readonly PedestrianSolid[]):ForkWay{
- const from={x:FORK_PARK.x,z:FORK_PARK.z},north={x:from.x,z:from.z-.8};let best:ForkWay|null=null,gap=-1,cost=0;
+ const from={x:FORK_PARK.x,z:FORK_PARK.z},out={x:from.x,z:from.z+.8};let best:ForkWay|null=null,gap=-1,cost=0;
  for(const straight of [3.4,2.4,1.6,1.1])for(const wide of [1.2,.9,.72])for(const turn of [3.2,1.8,1.3])for(const slant of [0,1,1.5]){
   // Slanting in from the open side keeps the forks from swinging over a run beside the line.
-  const lined={x:x+straight,z},entry=slant?{x:lined.x+2.4,z:z+slant}:lined;if(!pedestrianClear(lined,solids,wide)||!pedestrianClear(entry,solids,wide))continue;const mid=pedestrianRoute(north,entry,solids,wide);if(!mid)continue;
+  const lined={x:x+straight,z},entry=slant?{x:lined.x+2.4,z:z+slant}:lined;if(!pedestrianClear(lined,solids,wide)||!pedestrianClear(entry,solids,wide))continue;const mid=pedestrianRoute(out,entry,solids,wide);if(!mid)continue;
   const way=curve([from,...mid,...slant?[lined]:[],{x,z}],turn);let least=.15;for(let m=0;m<=way.length&&least>=gap;m+=.1){const p=way.at(m);for(const b of solids)least=Math.min(least,room(p,b));}
   const price=way.length+(straight<2?2:0);if(least>gap||least===gap&&price<cost){best=way;gap=least;cost=price;}
  }
- return best??curve([from,north,{x:x+1.6,z},{x,z}],1.5);
+ return best??curve([from,out,{x:x+1.6,z},{x,z}],1.5);
 }
 function curve(line:Spot[],turn:number):ForkWay{
  const raw:Spot[]=[];

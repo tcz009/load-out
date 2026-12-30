@@ -35,3 +35,24 @@ test('Stadium Pyro: the crew walk the units out, on a phone either way up',async
  }
  expect(errors).toEqual([]);
 });
+test('Festival drawing: both carriers in and the first sections up, on a phone either way up',async({page},info)=>{
+ test.setTimeout(420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const [name,width,height] of SIZES){
+  await page.setViewportSize({width,height});await seedBarrierPrerequisites(page,'festival-drawing-pit');await boot(page);await page.evaluate(()=>localStorage.removeItem('loadout.barrier-logistics.v1.festival-drawing-pit'));
+  await openWorkshopJob(page,'open-barrier-shift');await page.locator('.bc-hub [data-logistics-job="festival-drawing-pit"]').click();const s=page.locator('.bl-shift');await expect(s).toHaveAttribute('data-fleet-ready','true',{timeout:60000});const snap=async(shot:string)=>info.attach(['festival',name,shot].join('-')+'.jpg',{body:await page.screenshot({type:'jpeg',quality:70}),contentType:'image/jpeg'});
+  await snap('1-drawing');await s.locator('[data-pt=crew-whole]:visible').click();await expect(s).toHaveAttribute('data-turn','whole');
+  for(const [k,phase,wait] of [['2-main','gate-delivery',4000],['3-pair','pair|build',500],['4-build','build',1000],['5-carry','build',12000]] as const){await expect(s).toHaveAttribute('data-phase',new RegExp('^('+phase+')$'),{timeout:120000});await page.waitForTimeout(wait);await snap(k);}
+  await page.goto('/');
+ }
+ expect(errors).toEqual([]);
+});
+test('NYE Riverside: the crew walk the kit out, on a phone either way up',async({page},info)=>{
+ test.setTimeout(300000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const [name,width,height] of SIZES){
+  await page.setViewportSize({width,height});await boot(page);await page.evaluate(()=>localStorage.removeItem('loadout-nye-riverside-v1'));await openWorkshopJob(page,'open-nye-riverside');const s=page.locator('.rv-job');await expect(s).toHaveAttribute('data-ready','true',{timeout:60000});
+  await s.locator('[data-pt=crew-whole]:visible').click();await expect(s).toHaveAttribute('data-turn','whole');
+  for(const [k,wait] of [10000,25000,30000].entries()){await page.waitForTimeout(wait);await info.attach(['riverside',name,String(k+1)].join('-')+'.jpg',{body:await page.screenshot({type:'jpeg',quality:70}),contentType:'image/jpeg'});}
+  await page.goto('/');
+ }
+ expect(errors).toEqual([]);
+});

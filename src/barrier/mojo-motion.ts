@@ -11,7 +11,6 @@ export function crewBeat(u:number,reverse:boolean,folded:boolean):CrewBeat{
  const stage=u<.16?'Approach':u<.30?(reverse&&folded?'Fold down':'Take hold'):u<.36?'Lift together':u<.67?'Carry together':u<.73?'Set down':u<.88?(reverse?'Return to carrier':folded?'Unfold section':'Align gate'):'Step clear';
  return {stage,approach:part(u,0,.16),travel,lift,open,walk:u<.16||(u>=.36&&u<.67)||u>=.88,grip:u>=.16&&u<.88,retreat:part(u,.88,1)};
 }
-export function forkliftBeat(u:number){u=clamp(u);return {stage:u<.16?'Approach carrier':u<.30?'Lift carrier':u<.68?'Travel':u<.82?'Lower carrier':'Withdraw',approach:part(u,0,.16),lift:part(u,.16,.30),travel:part(u,.30,.68),lower:part(u,.68,.82),withdraw:part(u,.82,1)}}
 /** Audience can only appear after the complete fictional build and handover. */
 export function crowdReleased(job:LogisticsJob,state:LogisticsState,busy:boolean){return !busy&&state.phase==='show'&&state.handover&&state.placed.length===job.slots.length&&state.installed.length===job.slots.length&&state.bolts===0&&state.active===null;}
 

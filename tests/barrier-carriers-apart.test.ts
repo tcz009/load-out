@@ -55,7 +55,6 @@ async function shift(job:LogisticsJob):Promise<Seen>{
 describe('The barrier carriers, whole job by the crew',()=>{
  for(const job of LOGISTICS_JOBS.filter(j=>j.id!=='shield-stillage'&&j.id!=='pit-stillage'))it(job.id+': nobody through anybody, nobody faster than a walk',async()=>{
   const s=await shift(job);if(process.env.CARRIERS)process.stderr.write('> '+job.id+' '+JSON.stringify(s)+'\n');expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);expect(s.stalls,s.stuck).toBe(0);expect(s.inside,s.through).toBe(0);expect(s.apart).toBeLessThan(2);expect(s.least,s.where).toBeGreaterThan(.45);expect(s.fast,s.fastest).toBeLessThan(SITE_WALK+.25);
-  // The drawing job keeps the staging it was approved with.
-  if(!job.survey){expect(s.hits).toEqual([]);expect(s.fork,s.forkAt).toBeLessThan(3.6);expect(s.turn).toBeLessThan(2.2);}
+  expect(s.hits).toEqual([]);expect(s.fork,s.forkAt).toBeLessThan(3.6);expect(s.turn).toBeLessThan(2.2);
  },60000);
 });
