@@ -8,7 +8,7 @@ import {CREW_SKINS} from '../src/render/crew-skin';
 import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {handsOf} from '../src/hoists/truss-cast';
 import {SoundJob} from '../src/soundcheck/soundcheck-job';
-import {GROUND,PLAYERS,SOLIDS,SoundStage,V,type SoundArt,type SoundModels} from '../src/soundcheck/soundcheck-stage';
+import {GROUND,PLAYERS,SOLIDS,STOOL,SoundStage,V,type SoundArt,type SoundModels} from '../src/soundcheck/soundcheck-stage';
 import {CREW_PLACES} from '../src/game/crew-chat';
 import {CREW_VOICE_LINES} from '../src/game/crew-speakers';
 import {LIGHTS,NEAR_ENOUGH} from '../src/soundcheck/soundcheck-lights';
@@ -92,6 +92,8 @@ describe('the stage and everybody on it',()=>{
    see('turn',Math.abs(deg(Math.atan2(Math.sin(stage.me.heading-yaw),Math.cos(stage.me.heading-yaw))))/DT,tag);yaw=stage.me.heading;see('pace',Math.hypot(stage.me.x-x,stage.me.z-z)/DT,tag);x=stage.me.x;z=stage.me.z;
    if(!pedestrianClear({x,z},GROUND,stage.work||stage.me.speed<.05?.14:.2))see('inside',1,tag);
    for(const p of [{who:'sound' as const},...PLAYERS]){const sk=stage.bodies[p.who].skin,h=handsOf(sk);if(p.who==='sound'&&!stage.ready)continue;if(t<2)continue;const k=p.who==='sound'?'sound '+(job.fix?job.fix.fault+' '+(job.fix.ch??'light'):job.aim?'aim':job.lamp!==null?'fader':stage.carrying?'carry':'knob'):p.who;for(const i of [0,1]){see(k+' gap '+'RL'[i],h.gap[i],tag);see(k+' bend '+'RL'[i],deg(h.bend[i]),tag);}}
+   if(t>2){const d=PLAYERS.find(p=>p.plays.includes('drums'))!,sk=stage.bodies[d.who].skin,on=(n:string)=>sk.root.getObjectByName(n)!.getWorldPosition(V()),want=(sk as unknown as {targets:Record<'L'|'R',{at:T.Vector3}>}).targets;for(const k of ['L','R'] as const)see('drummer boot off '+k,on('foot'+k).distanceTo(want[k].at),tag);
+    const hips=on('thighL').add(on('thighR')).multiplyScalar(.5);see('drummer off the stool',Math.abs(hips.y-STOOL.top-.1)+Math.max(0,Math.hypot(hips.x-STOOL.x,hips.z-STOOL.z)-.1),tag);}
    const g=stage.bodies.sound.skin as unknown as {feet:Record<'L'|'R',{down:boolean}>;targets:Record<'L'|'R',{at:T.Vector3}>;phase:number};for(const [i,c] of (['L','R'] as const).entries()){const u=(((g.phase+i*.5)%1)+1)%1,p=g.targets[c].at;if(g.feet[c].down&&u>.12&&u<.38){if(foot[c])see('slide',Math.hypot(p.x-foot[c]!.x,p.z-foot[c]!.z)/DT,tag);foot[c]=p.clone();}else foot[c]=null;}
   }
   stage.dispose();return {t,most,where,stages,job};
@@ -118,7 +120,7 @@ describe('the stage and everybody on it',()=>{
  it('plays right through every day, hands on what they hold, feet still, and nobody through anything',()=>{
   for(const p of PLAYERS)expect(pedestrianClear(p,GROUND.filter(g=>g.id!==p.who),.12),p.who+' stands clear').toBe(true);
   for(let n=0;n<DAY_COUNT;n++){const r=day(n);process.stderr.write('\nday '+n+' '+r.t.toFixed(0)+' s '+Object.entries(r.stages).map(([k,v])=>k+' '+v.toFixed(0)).join(', ')+'\n'+Object.entries(r.most).map(([k,v])=>'  '+k+' '+v.toFixed(3)+' @'+r.where[k]).join('\n')+'\n');
-   expect(r.job.p.done).toBe(true);expect(r.job.p.mistakes).toBe(0);const top=(k:string)=>Math.max(...Object.entries(r.most).filter(([q])=>q.includes(k)).map(q=>q[1]));expect(top(' gap ')).toBeLessThan(.05);expect(top(' bend ')).toBeLessThan(56);expect(r.most.turn).toBeLessThan(300);expect(r.most.pace).toBeLessThan(2.2);expect(r.most.slide).toBeLessThan(.12);expect(r.most.inside??0).toBe(0);}
+   expect(r.job.p.done).toBe(true);expect(r.job.p.mistakes).toBe(0);const top=(k:string)=>Math.max(...Object.entries(r.most).filter(([q])=>q.includes(k)).map(q=>q[1]));expect(top(' gap ')).toBeLessThan(.05);expect(top(' bend ')).toBeLessThan(56);expect(top('drummer boot')).toBeLessThan(.03);expect(r.most['drummer off the stool']??0).toBeLessThan(.03);expect(r.most.turn).toBeLessThan(300);expect(r.most.pace).toBeLessThan(2.2);expect(r.most.slide).toBeLessThan(.12);expect(r.most.inside??0).toBe(0);}
  },300000);
 });
  void SOLIDS;void V;

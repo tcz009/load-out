@@ -83,7 +83,7 @@ export function movesFor(f:Fault,ch:Channel):readonly Move[]{
  if(f==='thin')return [{from:.1,to:.8,hold:1.6,near:.05,pace:.42,say:'Bring the mic round until it points at the '+NAMES[ch].toLowerCase()+'.'}];
  if(f==='buzz')return [{from:.25,to:1,hold:.9,near:.04,pace:.5,say:'The plug is half out. Push it right home.'}];
  if(f==='crackle')return [{from:1,to:0,hold:.3,near:.05,pace:.6,say:'Pull the broken lead out.'},{from:0,to:1,hold:.9,near:.04,pace:.5,say:'Push the good one right home.'}];
- return [{from:holeAt(WRONG_HOLE),to:holeAt(HOLES.indexOf(ch)),hold:1.2,near:.045,pace:.4,say:'It is in the wrong hole. Move it to '+NAMES[ch].toUpperCase()+'.'}];
+ return [{from:holeAt(WRONG_HOLE),to:holeAt(HOLES.indexOf(ch)),hold:1.2,near:.045,pace:.4,say:'It is in the wrong socket. Move it to '+NAMES[ch].toUpperCase()+'.'}];
 }
 /** The plug of a light pushed home, or its colour changed for the right one. */
 export const lightMoves=(f:'dead'|'colour'):readonly Move[]=>f==='dead'?[{from:.2,to:1,hold:.8,near:.04,pace:.5,say:'The plug has come loose. Push it right home.'}]

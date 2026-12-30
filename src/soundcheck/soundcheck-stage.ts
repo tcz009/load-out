@@ -45,11 +45,15 @@ export const SPOTS:{source:Record<Channel,Spot>;box:Spot;trunk:Spot;desk:Spot}={
 export const spotFor=(p:'source'|'box'|'trunk'|'desk',ch:Channel):Spot=>p==='source'?SPOTS.source[ch]:SPOTS[p];
 /** The place for this step. */
 export const placeFor=(p:Place,s:Step):Spot=>s.do==='light'?p==='lamp'?lampSpot(s.lamp,s.fault==='colour'):LIGHT_SPOT:spotFor(p==='lamp'?'desk':p,s.ch);
+/** The drummer sits: the stool, how high it is wound, and the two pedals, each where the heel goes and how steep its plate is.
+ * The kit is laid out with the hi-hat to the drummer's right, so the left foot has the kick. Whoever has the drums in PLAYERS sits here. */
+export const STOOL={x:DRUMS.x-.26,z:DRUMS.z-.6,top:.5};
+const PEDALS={L:{x:DRUMS.x-.08,z:DRUMS.z-.24,y:.045},R:{x:DRUMS.x-.66,z:DRUMS.z-.2,y:.045}} as const;
 /** Who plays what. THE ONE PLACE to put the band in: change `who`, and take `standIn` off. Rule 79: the band play their own
  * instruments, never the site crew. Everybody here with `standIn` is only holding the place until the band are finished,
  * and tests/soundcheck-band.test.ts fails while one is left. */
 export const PLAYERS:readonly {who:'jake'|'terry'|'rigger'|'dj';plays:readonly Channel[];x:number;z:number;yaw:number;standIn?:true}[]=[
- {who:'jake',plays:['drums'],x:DRUMS.x,z:DRUMS.z-.56,yaw:0,standIn:true},{who:'terry',plays:['bass'],x:BASS.x-.75,z:BASS.z+1.05,yaw:.35,standIn:true},{who:'rigger',plays:['guitar'],x:GUITAR.x+.8,z:GUITAR.z+.95,yaw:-.2,standIn:true},{who:'dj',plays:['keys','voice'],x:KEYS.x,z:KEYS.z-.52,yaw:0,standIn:true}];
+ {who:'jake',plays:['drums'],x:STOOL.x,z:STOOL.z,yaw:0,standIn:true},{who:'terry',plays:['bass'],x:BASS.x-.75,z:BASS.z+1.05,yaw:.35,standIn:true},{who:'rigger',plays:['guitar'],x:GUITAR.x+.8,z:GUITAR.z+.95,yaw:-.2,standIn:true},{who:'dj',plays:['keys','voice'],x:KEYS.x,z:KEYS.z-.52,yaw:0,standIn:true}];
 const WHO=['sound','jake','terry','rigger','dj','maya'] as const satisfies readonly CrewSkinId[];
 type Who=(typeof WHO)[number];
 const box=(id:string,x:number,z:number,hx:number,hz:number,y1=1,yaw=0):Solid=>({id,x,z,hx,hz,yaw,y1});
@@ -100,11 +104,11 @@ export class SoundStage{
  private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;/** the daylight taken down a little while the lights are looked at */private dusk=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
  constructor(art:SoundArt,models:SoundModels,audio:AudioEngine,readonly reduced:boolean){
   const s=this.scene;this.stock=new Stock(art as unknown as Record<string,T.Group>);
-  // They stand to the drums, so the seat is not there. GUESS: moved out of the way until the drummer comes.
+  // The kit comes with its own seat, dead centre. It goes, and one stands where both pedals can be reached.
   const seat:T.Mesh[]=[];art.kit.updateMatrixWorld(true);art.kit.traverse(o=>{if(o instanceof T.Mesh){const b=new T.Box3().setFromObject(o),c=b.getCenter(V());if(c.z<-.34&&b.max.y<.62)seat.push(o);}});for(const m of seat){m.geometry.dispose();m.removeFromParent();}
   this.venue=new ChangeVenue(s,this.stock as unknown as Stock);this.venue.layout(DAY);this.venue.crowd.reveal(0);s.add(this.props);
   const put=(id:string,x:number,y:number,z:number,yaw=0)=>{const g=this.stock.put(id,x,y,z,yaw);this.props.add(g);return g;};
-  put('kit',DRUMS.x,0,DRUMS.z);put('bass',BASS.x,0,BASS.z);put('combo',GUITAR.x,0,GUITAR.z);put('keystand',KEYS.x,0,KEYS.z);put('keys',KEYS.x,.86,KEYS.z,Math.PI);put('wedge',.5,0,2.95,Math.PI);put('wedge',2.6,0,-.75,Math.PI);
+  put('kit',DRUMS.x,0,DRUMS.z);put('throne',STOOL.x+.02,0,STOOL.z).scale.y=STOOL.top/.59;put('bass',BASS.x,0,BASS.z);put('combo',GUITAR.x,0,GUITAR.z);put('keystand',KEYS.x,0,KEYS.z);put('keys',KEYS.x,.86,KEYS.z,Math.PI);put('wedge',.5,0,2.95,Math.PI);put('wedge',2.6,0,-.75,Math.PI);
   const boom=(m:{x:number;z:number})=>{const g=new T.Group(),mic=this.stock.put('mic',.065,0,.21);g.add(mic);g.position.set(m.x,0,m.z);this.props.add(g);return g;};this.booms={drums:boom(MICS.drums),voice:boom(MICS.voice)};
   this.desk(put);this.lightDesk(put);this.lights=new StageLights(this.props,art.lamp,()=>this.plugShape());this.boxFront();this.trunk();
   for(const ch of CHANNELS)this.leads.set(ch,new Lead(this.props,{drums:0x2f6fb5,bass:0xb5402f,guitar:0x2f8f56,keys:0xc99a2b,voice:0x7a52a8}[ch],.2+CHANNELS.indexOf(ch)*.09));
@@ -112,7 +116,7 @@ export class SoundStage{
   this.inHand=this.coil(0x24282e);this.inHand.visible=false;this.props.add(this.inHand);
   this.cast=new CrewCast(audio);this.bodies=Object.fromEntries(WHO.map(w=>{const t=makeMojoCrew('crew',1),actor=t.actors[0];this.crews.push(t);s.add(actor.root);this.cast.add(w,actor,models[w]);return [w,{actor,skin:this.cast.skin(w)!}];})) as Record<Who,Body>;
   for(let i=0;i<2;i++){const m=new T.Mesh(new T.CylinderGeometry(.0065,.009,.4,8).translate(0,.13,0),new T.MeshStandardMaterial({color:0xd9b27a,roughness:.7}));m.castShadow=true;this.sticks.push(m);s.add(m);}
-  for(const [who,id] of [['terry','bassgtr'],['rigger','guitar']] as const){const g=this.stock.put(id,-.33,.8,.22);g.rotation.z=-1.08;this.bodies[who].actor.root.add(g);this.guitars.set(who,g);}
+  for(const {who,plays} of PLAYERS){const id=plays.includes('bass')?'bassgtr':plays.includes('guitar')?'guitar':null;if(!id)continue;const g=this.stock.put(id,-.33,.8,.22);g.rotation.z=-1.08;this.bodies[who].actor.root.add(g);this.guitars.set(who,g);}
   this.arrive=()=>new CrewTurnsUp(this.bodies.maya.actor,onFoot([{x:9.6,z:-3},{x:7.2,z:-2.9},{x:5.5,z:-2.75}],-.75),{floor:floorOf(audio,{react:events=>audio.requestVoice(events)}),line:crewLineAt('soundcheck','signed'),skin:()=>this.bodies.maya.skin,reducedMotion:reduced});this.ending=this.arrive();this.toDesk(true);
  }
  private desk(put:(id:string,x:number,y:number,z:number,yaw?:number)=>T.Group){
@@ -175,16 +179,22 @@ export class SoundStage{
  private stick(i:number,hand:T.Vector3,tip:T.Vector3){const m=this.sticks[i];m.position.copy(hand);m.quaternion.setFromUnitVectors(UP,tip.clone().sub(hand).normalize());}
  /** Seconds since this one was last struck, and until it is next. */
  private beat(hits:readonly number[]){const per=LOOP/8;let ago=LOOP,to=LOOP;for(const h of hits){const d=this.at-h*per,a=((d%LOOP)+LOOP)%LOOP;ago=Math.min(ago,a);to=Math.min(to,LOOP-a);}return {ago,to};}
+ /** Sat on the stool with a foot on each pedal: the kick goes down on its beats, the hi-hat keeps time under the other. */
+ private seat(skin:CrewSkin,u:number){
+  const foot=(p:{x:number;z:number;y:number},hits:readonly number[],out:number)=>{const h=this.beat(hits),live=u>.6&&!this.reduced?1:0,off=live*(h.to<.14?Math.sin((1-h.to/.14)*Math.PI/2):Math.max(0,1-h.ago/.05));return {at:V(p.x-STOOL.x,p.y+off*.012,p.z-STOOL.z),up:.1+off*.2,out};};
+  const feet={L:foot(PEDALS.L,HITS.drums.filter(h=>!SNARE.includes(h)),.08),R:foot(PEDALS.R,[0,1,2,3,4,5,6,7],.45)};
+  if(skin.sat)skin.sat.feet=feet;else skin.sat={hips:V(0,STOOL.top+.1,.07),on:.16,round:0,over:0,neck:0,nod:.12,tilt:0,slouch:.08,feet};
+ }
  private players(dt:number){
   for(const p of PLAYERS){
    const b=this.bodies[p.who],on=p.plays.some(c=>this.playing.has(c)),k=this.up.get(p.who)??0,u=clamp(k+(on?dt:-dt)/.45,0,1);this.up.set(p.who,u);const face={x:p.x,z:p.z,yaw:p.yaw},w=(v:T.Vector3)=>v.applyAxisAngle(UP,p.yaw).add(V(p.x,0,p.z));let holds:[Hold,Hold],lean=.02;
-   if(p.who==='jake'){const at=(side:number,tip:T.Vector3,hits:readonly number[])=>{const h=this.beat(hits),live=u>.6&&!this.reduced?1:0,lift=live*(h.to<.17?Math.cos(h.to/.17*Math.PI/2)*.13+.02*(1-h.to/.17):Math.min(1,h.ago/.2)*.15),hand=tip.clone().add(V(side*.21,.1+lift*.55+(1-u)*.05,-.21));this.stick(side<0?0:1,hand,tip.clone().add(V(0,.012+lift+(1-u)*.07,0)));return hand;};
+   if(p.plays.includes('drums')){this.seat(b.skin,u);const at=(side:number,tip:T.Vector3,hits:readonly number[])=>{const h=this.beat(hits),live=u>.6&&!this.reduced?1:0,lift=live*(h.to<.17?Math.cos(h.to/.17*Math.PI/2)*.13+.02*(1-h.to/.17):Math.min(1,h.ago/.2)*.15),hand=tip.clone().add(V(side*.21,.1+lift*.55+(1-u)*.05,-.21));this.stick(side<0?0:1,hand,tip.clone().add(V(0,.012+lift+(1-u)*.07,0)));return hand;};
     const snare=V(DRUMS.x-.44,.83,DRUMS.z-.2),low=V(DRUMS.x+.34,.645,DRUMS.z-.1),r=at(-1,snare,SNARE),l=at(1,low,HITS.drums.filter(h=>!SNARE.includes(h)));lean=.1;
     holds=[this.grip(r,V(.7,-.3,.7),V(.6,.3,-.7),-1,0),this.grip(l,V(-.7,-.3,.7),V(-.6,.3,-.7),1,0)];}
-   else if(p.who==='dj'){const both=this.playing.has('keys')?1:0,h=this.beat(HITS.keys),dip=both&&!this.reduced?(h.ago<.22?-.012:h.to<.12?.018:0):.01,side=this.at>LOOP/2?-.06:.04;holds=[this.hand(w(V(-.2+side,1.012+dip,.42)),V(0,-1,0),V(-.12,.32,-.94),-1,p.yaw),this.hand(w(V(.17+side,1.012+dip*.8,.42)),V(0,-1,0),V(.12,.32,-.94),1,p.yaw)];}
-   else{const g=this.guitars.get(p.who)!;b.actor.root.position.set(p.x,0,p.z);b.actor.root.rotation.y=p.yaw;g.updateWorldMatrix(true,false);const on=(x:number,y:number,z:number)=>g.localToWorld(V(x,y,z)),hits=p.who==='terry'?HITS.bass:HITS.guitar,h=this.beat(hits),reach=p.who==='terry'?.022:.032,live=u>.6&&!this.reduced?1:0,stroke=live*(h.to<.1?1-h.to/.05:h.ago<.12?-1+h.ago/.06:1)*reach,neck=p.who==='terry'?.72:.62,shift=(this.at>LOOP/2?.045:0)*u;
+   else if(p.plays.includes('keys')){const both=this.playing.has('keys')?1:0,h=this.beat(HITS.keys),dip=both&&!this.reduced?(h.ago<.22?-.012:h.to<.12?.018:0):.01,side=this.at>LOOP/2?-.06:.04;holds=[this.hand(w(V(-.2+side,1.012+dip,.42)),V(0,-1,0),V(-.12,.32,-.94),-1,p.yaw),this.hand(w(V(.17+side,1.012+dip*.8,.42)),V(0,-1,0),V(.12,.32,-.94),1,p.yaw)];}
+   else{const g=this.guitars.get(p.who)!;b.actor.root.position.set(p.x,0,p.z);b.actor.root.rotation.y=p.yaw;g.updateWorldMatrix(true,false);const on=(x:number,y:number,z:number)=>g.localToWorld(V(x,y,z)),hits=p.plays.includes('bass')?HITS.bass:HITS.guitar,h=this.beat(hits),reach=p.plays.includes('bass')?.022:.032,live=u>.6&&!this.reduced?1:0,stroke=live*(h.to<.1?1-h.to/.05:h.ago<.12?-1+h.ago/.06:1)*reach,neck=p.plays.includes('bass')?.72:.62,shift=(this.at>LOOP/2?.045:0)*u;
     const along=on(0,1,0).sub(on(0,0,0)).normalize();holds=[this.hand(on(.03+stroke,.24,.075),V(.25,.1,-.95),V(-.6,.65,-.45),-1,p.yaw),this.grip(on(.015,neck-shift,-.005),along.clone(),V(.35,-.75,-.25),1,p.yaw)];}
-   place(this.gait,b.skin,face,p.who==='jake'?.12:0,holds,lean,dt,true);
+   place(this.gait,b.skin,face,0,holds,lean,dt,true);
   }
  }
  private kit(){

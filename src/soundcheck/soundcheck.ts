@@ -12,8 +12,9 @@ import {photoButton} from '../ui/shift-photo';
 import {markCrew} from '../venues/creative-career';
 import {BOX} from '../changeover/changeover-plan';
 import {LIGHTS,NEAR_ENOUGH} from './soundcheck-lights';
-import {CHANNELS,HOLES,LIGHT_NAMES,UP,stepsOf,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Place} from './soundcheck-plan';
+import {CHANNELS,HOLES,LIGHT_NAMES,UP,stepsOf,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Fault,type Place} from './soundcheck-plan';
 import {SoundJob,type Cue} from './soundcheck-job';
+import {clearOver,handsShot,knobShot} from './soundcheck-camera';
 import {LOOKS,LOOP,StageSound,look} from './soundcheck-sound';
 import {DESK,DESK_SPOT,DRUMS,JACKS,LIGHT_SPOT,MICS,PLAYERS,SoundStage,V,faderAt,knobAt,loadSoundcheck,placeFor,spotFor,type SoundArt,type SoundModels} from './soundcheck-stage';
 import '../barrier/barrier-shift.css';
@@ -120,23 +121,18 @@ export class Soundcheck{
   if(j.lamp!==null&&!j.walking){
    const l=LIGHTS[j.lamp];
    if(j.aim){/* over the shoulder, down the beam */const d=Math.hypot(l.mark.x-l.x,l.mark.z-l.z),ux=(l.mark.x-l.x)/d,uz=(l.mark.z-l.z)/d,b=tall?2.3:1.9;return {eye:V(l.x-ux*b-uz*.7,2.5,l.z-uz*b+ux*.7),target:V(l.x+ux*d*.62,.35,l.z+uz*d*.62),fov:tall?62:50};}
-   if(j.fix){const f=j.fix.fault==='colour',k=tall?1.2:1;return f?{eye:V(l.x+.75*k,1.95,l.z-1.45*k),target:V(l.x,1.42,l.z),fov:tall?56:46}:{eye:V(l.x+1.15*k,1.95,l.z+.25),target:V(l.x+.05,1.42,l.z+.32),fov:tall?56:46};}
+   if(j.fix)return handsShot(j.fix.fault as 'dead'|'colour',null,j.lamp,this.camera.aspect);
    // From out in front, where the light can be judged: the lamp, its beam, and whoever it is for.
    const mx=(l.x+l.mark.x)/2;return tall?{eye:V(mx*.8+.4,3.3,8.6),target:V(mx,.75,.2),fov:58}:{eye:V(mx*.7+.3,2.9,7.6),target:V(mx,.9,-.4),fov:48};
   }
-  if(j.stage==='fix'&&j.fix){
-   const ch=j.ch,f=j.fix.fault,s=f==='dead'?spotFor('box',ch):spotFor('source',ch),at=f==='dead'?V(BOX.x,.62,BOX.z):f==='thin'?V(MICS.drums.x-.25,1.25,MICS.drums.z-.1):ch==='drums'?V(MICS.drums.x,1.12,MICS.drums.z):JACKS[ch as keyof typeof JACKS].at.clone(),c=Math.cos(s.yaw),n=Math.sin(s.yaw),side=f==='dead'?.42:.85,back=f==='thin'?1.55:f==='dead'?.62:.72,up=f==='dead'?.95:f==='thin'?.75:.5,k=tall?1.25:1;
-   /* the drum mic stands where that shoulder would be: from beside the amp instead */if(ch==='guitar'&&f!=='dead')return {eye:V(at.x-(tall?1.15:.95),1.45,at.z+.18),target:at.clone().add(V(.12,tall?.02:.08,.16)),fov:tall?60:48};
-   // Over whichever shoulder has the clearer view of the hands.
-   const w=-1;return {eye:V(at.x+w*c*side*k-n*back*k,at.y+up*k,at.z-w*n*side*k-c*back*k),target:at.clone().add(V(0,tall?-.12:0,0)),fov:tall?60:48};
-  }
+  if(j.stage==='fix'&&j.fix)return handsShot(j.fix.fault as Fault,j.ch,null,this.camera.aspect);
   if(j.walking){
    const to=j.places[0]?placeFor(j.places[0],j.step):null,far=to?Math.hypot(to.x-m.x,to.z-m.z):0;if(to&&far>1.1){const face=Math.atan2(to.x-m.x,to.z-m.z),d=Math.atan2(Math.sin(face-this.yaw),Math.cos(face-this.yaw));this.sight=d;}else this.sight=0;
-   const y=this.yaw+this.controls.look.yaw,d=(tall?4.1:3.5)*this.controls.look.zoom,e=clamp(.4+this.controls.look.pitch,.05,1.3);return {eye:V(m.x-Math.sin(y)*d*Math.cos(e),1.35+Math.sin(e)*d,m.z-Math.cos(y)*d*Math.cos(e)),target:V(m.x+Math.sin(y)*1.2,.85,m.z+Math.cos(y)*1.2),fov:tall?62:52};
+   const y=this.yaw+this.controls.look.yaw,d=(tall?4.1:3.5)*this.controls.look.zoom,low=clamp(.4+this.controls.look.pitch,.05,1.3),e=clearOver(m,y,d*Math.cos(low),low);return {eye:V(m.x-Math.sin(y)*d*Math.cos(e),1.35+Math.sin(e)*d,m.z-Math.cos(y)*d*Math.cos(e)),target:V(m.x+Math.sin(y)*1.2,.85,m.z+Math.cos(y)*1.2),fov:tall?62:52};
   }
   // At the desk: past the sound man's shoulder to the hand on the knob, and to whoever is playing beyond it.
   const solo=j.solo?PLAYERS.find(p=>p.plays.includes(j.solo!))!:null,to=solo?V(solo.x,.95,solo.z):V(DRUMS.x,.95,DRUMS.z+1);
-  if(j.stage==='set'){const k=knobAt(j.ch);return tall?{eye:V(DESK_SPOT.x+1.05,2.2,DESK_SPOT.z-1.3),target:k.clone().lerp(to,.1).setY(.78),fov:62}:{eye:V(DESK_SPOT.x+.62,1.86,DESK_SPOT.z-.98),target:k.clone().lerp(to,.33).setY(.92),fov:50};}
+  if(j.stage==='set')return knobShot(j.ch,this.camera.aspect);
   return tall?{eye:V(DESK.x+2.25,2.35,DESK.z-.75),target:V(DESK.x-2.2,.55,DESK.z).lerp(to,.4),fov:62}:{eye:V(DESK.x+1.9,2.1,DESK.z-.85),target:V(DESK.x-2.2,.75,DESK.z).lerp(to,.4),fov:50};
  }
  private sight=0;

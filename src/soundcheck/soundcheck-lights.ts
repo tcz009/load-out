@@ -7,7 +7,8 @@ import type {FixTask,LightFault} from './soundcheck-plan';
  * Swinging and clamping one is the same as up on the scissor lift; only the lamps and how close is close enough are ours.
  *
  * GUESS, all of it: that they stand where a hand can reach them, that a plug has worked loose or the wrong colour is in the
- * front, that the good colour hangs on the stand, and that one person does the lights and then the sound. */
+ * front, that the good colour hangs on the stand, and that the sound man does the lights and then the sound.
+ * On a real show the lights are usually somebody else's job, the lighting tech's. */
 const Z=2.6,Y=1.5;
 export const LIGHTS:readonly FocusLamp[]=[
  {id:0,x:-5.3,y:Y,z:Z,deck:0,mark:{x:-3.5,z:-2.05},off:{pan:-.3,tilt:.2},slip:0},
