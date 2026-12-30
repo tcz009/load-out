@@ -18,7 +18,7 @@ test('faces measure the same under the look',async({page})=>{
    for(const where of ['outdoors','hall','stadium']){
     const look=new L.SiteLook(scene,renderer,{where,when:'day'});look.step(camera,{x:0,z:0});look.render(camera);got[where]=measure();const {dir}=look,mid=look.sun.target.position.clone(),far=look.sun.position.distanceTo(mid);look.dispose();
     // The same place without the look: the light everybody was approved in, from the same side.
-    const sun=new T.DirectionalLight(0xfff1d8,2.5),fill=new T.HemisphereLight(0xe8f1ff,0x6b6258,2.1);sun.castShadow=true;sun.target.position.copy(mid);sun.position.copy(mid).addScaledVector(dir,far);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:far+30});sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=1.8;sun.shadow.normalBias=.022;scene.add(sun,sun.target,fill);
+    const sun=new T.DirectionalLight(0xfff1d8,2.5),fill=new T.HemisphereLight(0xe8f1ff,0x6b6258,2.1);sun.castShadow=true;sun.target.position.copy(mid);sun.position.copy(mid).addScaledVector(dir,far);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:far*2+6});sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=1.8;sun.shadow.normalBias=.022;scene.add(sun,sun.target,fill);
     scene.environment=scene.background=null;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.render(scene,camera);got[where+' as approved']=measure();scene.remove(sun,sun.target,fill);sun.shadow.dispose();
    }
    out[who]=got;

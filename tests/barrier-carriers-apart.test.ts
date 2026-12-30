@@ -13,6 +13,7 @@ vi.mock('../src/render/vehicle-model',async load=>{const real=await load<typeof 
 vi.mock('../src/forklift/forklift-rigs',async load=>{const real=await load<typeof import('../src/forklift/forklift-rigs')>();return {...real,buildForklift:(...a:Parameters<typeof real.buildForklift>)=>{const f=real.buildForklift(...a);Object.assign(f,{fleet:{status:'glb'},loadFleetModel:async()=>true,syncFleet(){}});return f;}};});
 vi.mock('../src/truss/kit-models',async load=>({...await load<object>(),loadKitModels:async()=>{},kitModel:()=>{const g=new T.Group();g.add(new T.Mesh(new T.BoxGeometry(1.2,1,1.4),new T.MeshStandardMaterial()));return g;}}));
 vi.mock('../src/venues/creative-career',async load=>({...await load<object>(),markCrew(){}}));
+vi.mock('../src/render/day-look/job-look',()=>({lookReady:async()=>{},shadeOf:()=>[],JobLook:class{dress(){}frame(){}dispose(){}}}));
 vi.mock('../src/game/chapter-voice',()=>({ChapterVoice:class{enter(){}reset(){}destroy(){}}}));
 class FakeEl{
  dataset:Record<string,string>={};style={setProperty(){},left:'',top:''};hidden=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=1280;clientHeight=720;isConnected=true;

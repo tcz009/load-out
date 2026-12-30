@@ -40,7 +40,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const NOISE='float lookHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat lookNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lookHash(i),lookHash(i+vec2(1.,0.)),f.x),mix(lookHash(i+vec2(0.,1.)),lookHash(i+vec2(1.,1.)),f.x),f.y);}';
 /** Ground seen from above: two copies of the picture at different sizes and turns, mixed by noise so that no repeat shows. */
 function groundMaterial(map:T.Texture,bumps:T.Texture,size:number,field:boolean,edge:number,was:T.Color|null){
- /* A darker lane stays darker than the yard it runs through. */const k=was&&!field?Math.min(1,(was.r+was.g+was.b)/.84):1;
+ /* A darker lane stays darker than the yard it runs through. */const k=(was&&!field?Math.min(1,(was.r+was.g+was.b)/.84):1)*(edge>0?1:/* a whole yard of it, in full sun, wants to be a shade darker than a path */.8);
  const m=new T.MeshStandardMaterial({/* grass a little greener than its picture, to stand up to the warm sun */color:field?0xecfff4:new T.Color(k,k,k),roughness:.95,metalness:0,transparent:edge>0});m.customProgramCacheKey=()=>'look-ground-'+field+(edge>0);
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{lookMap:{value:map},lookBumps:{value:bumps},lookSize:{value:1/size},lookEdge:{value:edge}});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vLook;varying vec2 vLookUv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=(modelMatrix*vec4(position,1.)).xz;vLookUv=uv;');
