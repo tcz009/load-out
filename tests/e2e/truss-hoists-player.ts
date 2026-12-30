@@ -32,6 +32,9 @@ class Player{
  async move(x:number,y:number){if(Math.abs(x-this.at.x)+Math.abs(y-this.at.y)>.4)await this.point('mouseMoved',x,y,true);}
  async lift(){if(!this.on)return;this.on=null;await this.point('mouseReleased',this.at.x,this.at.y,false);}
  async box(sel:string){const b=(await this.page.locator('.truss-hoists '+sel).first().boundingBox())!;return {...b,cx:b.x+b.width/2,cy:b.y+b.height/2};}
+ /** Holds the lift lever up or down. False if it has gone since the last look: the lift got there first. */
+ private lever:{cx:number;cy:number;height:number}|null=null;
+ async pull(way:number){if(this.on!=='.pt-lift'){const b=await this.page.locator('.truss-hoists .pt-levers .pt-lift').first().boundingBox({timeout:5000}).catch(()=>null);if(!b)return false;this.lever={cx:b.x+b.width/2,cy:b.y+b.height/2,height:b.height};await this.down('.pt-lift',this.lever.cx,this.lever.cy);}const l=this.lever!;await this.move(l.cx,l.cy-way*l.height*.27);return true;}
  async tap(sel:string){const b=await this.box(sel);await this.down(sel,b.cx,b.cy);await this.lift();}
  async leave(){await this.lift().catch(()=>{});await this.cdp?.detach().catch(()=>{});}
 }
@@ -111,10 +114,10 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
     const free=what==='shackle'||what==='hook',l=free?1:clamp(miss,.05,.24);await drag(wx*l/reach,-wy*l/reach);continue;
    }
    if(d.part==='up'||d.part==='down'){
-    if(floor>4)await tell(d.part,n);const b=await p.box('.pt-levers .pt-lift');if(p.on!=='.pt-lift')await p.down('.pt-lift',b.cx,b.cy);await p.move(b.cx,b.cy-(d.part==='up'?1:-1)*b.height*.27);continue;
+    if(floor>4)await tell(d.part,n);await p.pull(d.part==='up'?1:-1);continue;
    }
    if(Math.abs(speed)>.4)await tell(step.do,n);driver??=new Driver(id,done);const o=driver.next(s,p.span,p.delay);
-   if(o.all){const b=await p.box('.pt-levers .pt-lift');if(p.on!=='.pt-lift')await p.down('.pt-lift',b.cx,b.cy);await p.move(b.cx,b.cy-Math.sign(o.all)*b.height*.27);continue;}
+   if(o.all){await p.pull(Math.sign(o.all));continue;}
    const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
   }else if(step.do==='lay'){
    if(d.setting==='true'||!d.push){await p.lift();continue;}if(Math.abs(nums(d.push)[3])>.5)await tell('lay',n);
