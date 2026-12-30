@@ -12,17 +12,16 @@ test('Jim looks straight at you while he talks beside the loading bay', async ({
   await boot(page); await openWorkshopJob(page, 'open-tour-day');
   await expect(page.getByTestId('tour-day')).toHaveAttribute('data-ready', 'true', { timeout: 90000 });
   await page.waitForFunction(() => !!(window as any).__loadout.tourDayJob.jim?.rig?.v3, undefined, { timeout: 40000 });
-  // Every picture he is drawn in is written down. A slow browser draws only a few while the line lasts, so the first loud word is held until his eyes have settled on you.
+  // Every picture he is drawn in is written down. A slow browser draws only a few while his line lasts, so here he is told he is talking for as long as it takes; that he really speaks is for jim-fullframe-tour.spec.ts.
   // For the photographs he keeps still, the camera comes to him, and the lids are asked to shut the way the game asks them.
   await page.evaluate(() => {
-    const j = (window as any).__loadout.tourDayJob, v = j.jim.rig.v3, seen: any = ((window as any).__jimEyes = { v, all: [], word: null, want: 'talking', held: null, near: 0 }), step = v.update.bind(v), face = v.faces.find((f: any) => f.morphTargetDictionary.blink !== undefined), shape = (k: string) => face.morphTargetInfluences[face.morphTargetDictionary[k]];
+    const j = (window as any).__loadout.tourDayJob, v = j.jim.rig.v3, seen: any = ((window as any).__jimEyes = { v, all: [], want: 'talking', held: null, near: 0 }), step = v.update.bind(v), face = v.faces.find((f: any) => f.morphTargetDictionary.blink !== undefined), shape = (k: string) => face.morphTargetInfluences[face.morphTargetDictionary[k]];
     const settled = () => seen.all.filter((p: any) => p.talking && p.keen > 0.97).length > 6;
     v.update = (dt: number, now: any) => {
-      if (now.talking && now.jaw > 0.2 && now.blink < 0.05) seen.word ??= { ...now };
       if (!seen.held) {
-        const it = !seen.word || !seen.want ? now : { ...seen.word, blink: seen.want === 'blinking' ? 1 : 0 }; step(dt, it);
+        const it = !seen.want ? now : { ...now, talking: true, jaw: 0.35, wide: 0.2, blink: seen.want === 'blinking' ? 1 : 0 }; step(dt, it);
         const [l, r] = v.turned, o = { talking: it.talking, keen: v.gaze.keen, jaw: shape('jawOpen'), blink: shape('blink'), left: 0.28 - l.x * 1.05, right: 0.28 + r.x * 1.05, level: Math.abs(l.y - r.y) }; seen.all.push(o);
-        if (seen.word && settled() && (seen.want === 'talking' ? o.jaw > 0.05 && o.blink < 0.05 : seen.want === 'blinking' && o.blink > 0.99)) seen.held = o;
+        if (settled() && (seen.want === 'talking' ? o.jaw > 0.05 && o.blink < 0.05 : seen.want === 'blinking' && o.blink > 0.99)) seen.held = o;
       }
       if (seen.near) { const p = v.head.getWorldPosition(j.camera.position.clone()); p.y += 0.12; const from = j.jim.rig.v3.head.getWorldDirection(p.clone()); from.y = 0.05; from.setLength(seen.near); j.control.target.copy(p); j.camera.position.copy(p).add(from); j.camera.lookAt(p); j.camera.updateMatrixWorld(); j.dirty = true; }
     };
