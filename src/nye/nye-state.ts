@@ -28,7 +28,7 @@ export const destination=(s:NyeState,id:number)=>s.phase==='unload'||s.phase==='
 export function moveNye(s:NyeState,id:number,target:number,assist=false):NyeState{
  const rule=phases[s.phase];if(!rule.to||!eligible(s).includes(id)||target!==destination(s,id))return {...s,mistakes:s.mistakes+1};
  const stock=[...s.stock];stock[id]=rule.to;
- const done=stock.every(p=>p===rule.to),awaitSpare=s.phase==='pack'&&needsSpare(s);
+ const done=stock.every(p=>p===rule.to||s.phase==='unload'&&p==='pod'),awaitSpare=s.phase==='pack'&&needsSpare(s);
  return {...s,stock,phase:done&&!awaitSpare?rule.next!:s.phase,manual:s.manual+Number(!assist),assisted:s.assisted+Number(assist)};
 }
 export function crewNye(s:NyeState):NyeState{for(const id of eligible(s).slice(0,4))s=moveNye(s,id,destination(s,id),true);return s;}
@@ -57,7 +57,7 @@ export function validNye(x:unknown):x is NyeState{
   if(['strike','pack'].includes(s.phase)&&(s.cue!=='restored'||!['used','returned'].includes(s.spare??'')))return false;
   if(['dispatch','complete'].includes(s.phase)&&(s.cue!=='restored'||s.spare!=='returned'))return false;
  }else if(s.cue!==undefined||s.spare!==undefined)return false;
- const rule=phases[s.phase];if(rule.from&&rule.to){if(s.stock.some(p=>p!==rule.from&&p!==rule.to)||!s.stock.includes(rule.from)&&!(s.phase==='pack'&&needsSpare(s)))return false;
+ const rule=phases[s.phase];if(rule.from&&rule.to){if(s.stock.some(p=>p!==rule.from&&p!==rule.to&&!(s.phase==='unload'&&p==='pod'))||!s.stock.includes(rule.from)&&!(s.phase==='pack'&&needsSpare(s)))return false;
   if(s.variant==='split-loads'&&(s.phase==='unload'||s.phase==='pack')){
    let awaiting=false;for(const truck of truckOrder(s)){const members=truckIds(truck,s.variant),waiting=members.some(i=>s.stock[i]===rule.from);if(awaiting&&members.some(i=>s.stock[i]===rule.to))return false;if(waiting)awaiting=true;}
   }

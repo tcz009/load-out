@@ -16,7 +16,7 @@ export const PUSHERS=1;
 /** How everybody gets about, in metres a second: on foot, and with a light. The second is a GUESS. */
 export const PACE={walk:1.55,push:1.1} as const;
 /** The early crew have this many trucks off before you start: their lights stand in line. 0 starts with all four full. */
-export const EARLY=3;
+export const EARLY=3,/** Pods filled before the player comes on, and emptied before the strike is theirs. */EARLY_IN=16,EARLY_OUT=16;
 /** Eight lines of four, close behind the edge. */
 export const LANES=8,GROUPS=POD_COUNT/LANES,ROW=1.4;
 /** The push bar on the back of every light, and how much room one takes up. */
@@ -83,10 +83,12 @@ export function restAt(s:NyeState,id:number,place:Place=s.stock[id]):Spot{
  * gaps in the line that nobody could push past. */
 export function tidy(s:NyeState):NyeState{
  const to=({unload:'staged',pods:'pod',strike:'returned',pack:'packed'} as Partial<Record<string,Place>>)[s.phase];if(!to)return s;
- const n=count(s,to),stock=[...s.stock],from=stock.find(p=>p!==to)??to;order(s).forEach((id,i)=>{stock[id]=i<n?to:from;});return {...s,stock};
+ const early=(p:Place)=>s.phase==='unload'&&p==='pod',n=count(s,to),stock=[...s.stock],from=stock.find(p=>p!==to&&!early(p))??to;order(s).filter(id=>!early(s.stock[id])).forEach((id,i)=>{stock[id]=i<n?to:from;});return {...s,stock};
 }
 /** A new shift as the player finds it. */
-export function freshStart(s:NyeState):NyeState{const stock=[...s.stock],early=truckOrder(s).slice(0,EARLY).flatMap(t=>truckIds(t,variantOf(s)));for(const id of early)stock[id]='staged';return {...s,stock,assisted:s.assisted+early.length};}
+export function freshStart(s:NyeState):NyeState{const stock=[...s.stock],early=truckOrder(s).slice(0,EARLY).flatMap(t=>truckIds(t,variantOf(s)));for(const id of early)stock[id]='staged';for(const id of [...early].sort((a,b)=>a-b).slice(0,EARLY_IN))stock[id]='pod';return {...s,stock,assisted:s.assisted+early.length+EARLY_IN};}
+/** The strike as the player finds it: the crew made a start while the sky was still going. */
+export function lateStart(s:NyeState):NyeState{if(s.phase!=='strike'||s.stock.some(p=>p!=='pod'))return s;return {...s,stock:s.stock.map((p,id)=>id<EARLY_OUT?'returned':p),assisted:s.assisted+EARLY_OUT};}
 // ---- the wheel ----------------------------------------------------------------
 export const RIM=60;
 const around=(s:number)=>((s%POD_COUNT)+POD_COUNT)%POD_COUNT;

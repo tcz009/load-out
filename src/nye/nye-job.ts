@@ -16,11 +16,11 @@ import './nye.css';
 /** Big Wheelie's screen. The picture fills it; the words sit on top and the
  * controls underneath: the stick, one round button, and the three crew buttons. */
 const STEPS:Record<NyePhase,[string,string]>={
- unload:['Off the trucks','Bring your light down the ramp and into the line.'],
+ unload:['Off the trucks','The early crew filled 16 pods. Bring your light down the ramp.'],
  pods:['One light to each pod','The wheel never stops. Meet a pod, roll in, brake on.'],
  ready:['32 pods checked','Walk to the desk and light it up.'],
  show:['Happy New Year!','Look at that.'],
- strike:['Back out of the pods','Step in, draw it out while the pod creeps along.'],
+ strike:['Back out of the pods','The crew made a start. Draw yours out while the pod creeps.'],
  pack:['Back on the trucks','Every light goes home on the truck it came on.'],
  dispatch:['Send the trucks','Doors shut. Wave each one off.'],
  complete:['Lovely jubbly!','Every light home. Nothing left behind.'],
