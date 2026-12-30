@@ -43,7 +43,7 @@ const PT={speed:'[data-pt=crew-speed]:visible',whole:'[data-pt=crew-whole]:visib
 const SHIFTS:Shift[]=[
  {...byName('Roof Lamps'),...PT,key:'loadout.cherry-picker.roof-lamps.v1',knocks:tally('bumps','touches','cuts'),minutes:8},
  {...byName('Lamp Focus'),...PT,key:'loadout.scissor-lift.lamp-focus.v1',knocks:tally('bumps','cuts','raised'),minutes:8},
- {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','touches','cuts','under'),minutes:8},
+ {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','raised','touches','cuts','under'),minutes:10},
  {...byName('Band Changeover'),...PT,key:'loadout.band-changeover.v1',knocks:tally('bumps'),minutes:8},
  {...byName('Pit Team'),...PT,end:'complete',key:'loadout.barrier-logistics.v1.pit-stillage',knocks:mistakes,minutes:14},
  {name:'Toilet Compound',open:'open-toilet-compound',root:'.tc-job',start:s=>s.locator('.tc-shift').first().click(),speed:'[data-rv=crew-speed]',whole:'[data-rv=crew-whole]',stage:'data-stage',end:'complete',ready:'data-ready',key:'loadout-toilet-compound-v1',knocks:t=>{const o=JSON.parse(t);return o.bang+o.knocks+o.over;},minutes:14},

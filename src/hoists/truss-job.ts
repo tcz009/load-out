@@ -1,15 +1,17 @@
 import {overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,aimAt} from '../plant/lamp-focus';
 import {Crosser,PERSON} from '../scissor/scissor-plan';
+import {LIFT,ScissorMotion,liftRect} from '../scissor/scissor-motion';
 import {HoistRig} from './hoist-motion';
-import {BEAMS,REST,SHIFTS,WORK,controlAt,lampAt,overhead,runEnd,score,solidsOf,stepsOf,trolleyStart,lengthAt,underRun,type ShiftPlan,type Step,type TrussSave} from './truss-plan';
+import {BEAMS,HALL,LIFT_TOP,REST,RIGGED,RIG_PARTS,SHIFTS,WORK,controlAt,lampAt,overhead,runEnd,score,solidsOf,stepsOf,trolleyStart,lengthAt,underRun,type ShiftPlan,type Step,type TrussSave} from './truss-plan';
 import {PinHand,SlideHand,type PinEvent} from './truss-hands';
+import {ABOARD,RigHands,RigMate,atBeam,inParking,markOf,onMark,type RigEvent} from './truss-rigging';
 import {PushMotion,docked} from './truss-push';
 /** One shift of Truss and Hoists, played by its controls and nothing else. The
  * screen, "Crew does it" and the tests all drive this same thing. */
 export type JobInput={throttle:number;steer:number;/** every motor */all:number;/** one for each motor */levers:readonly number[];creep:boolean;/** hand movement in metres at the work: x to the right, y up */drag:{x:number;y:number};/** lamp in hand, radians */swing:{pan:number;tilt:number};hold:boolean;tap:boolean;clip:boolean;call:boolean};
 export const STILL:JobInput={throttle:0,steer:0,all:0,levers:[],creep:false,drag:{x:0,y:0},swing:{pan:0,tilt:0},hold:false,tap:false,clip:false,call:false};
-export type JobEvent={kind:'step';done:Step}|{kind:'pin';what:PinEvent}|{kind:'bump';id:string;hit:number}|{kind:'cut'}|{kind:'under'}|{kind:'touch';id:string}|{kind:'taut';hoist:number}|{kind:'landed'}|{kind:'tilt'}|{kind:'hung'}|{kind:'called'}|{kind:'finished'};
+export type JobEvent={kind:'step';done:Step}|{kind:'pin';what:PinEvent}|{kind:'rig';what:RigEvent}|{kind:'over';id:string}|{kind:'raised'}|{kind:'top'}|{kind:'handed'}|{kind:'bump';id:string;hit:number}|{kind:'cut'}|{kind:'under'}|{kind:'touch';id:string}|{kind:'taut';hoist:number}|{kind:'landed'}|{kind:'tilt'}|{kind:'hung'}|{kind:'called'}|{kind:'finished'};
 /** Seconds: a length lifted off its trolley, a rest at the right height before it counts, a call that keeps people back. */
 export const TIMES={setDown:1.5,look:1.1,call:6.5,callAgain:10} as const;
 /** GUESS: how level and how near the crew want it to work on. */
@@ -19,22 +21,37 @@ export const FRIGHT=.42;
 /** Nobody walks through the run while it is low; above this they can pass under it. */
 export const HEAD=1.95;
 /** Lamp hung first, then pointed. */
+/** What there is to do in a rig step: drive to the mark, go up, work at the beam, come down. */
+export type RigStage='drive'|'up'|'hands'|'down';
 export type LampWork={slide:SlideHand;hand:LampHand|null};
 const round=(n:number)=>Math.round(n*1e4)/1e4;
 export class TrussJob{
  readonly plan:ShiftPlan;readonly steps:Step[];events:JobEvent[]=[];time=0;
  push:PushMotion|null=null;/** 0 to 1 while a length is being set down */setting=0;pin:PinHand|null=null;hook:SlideHand|null=null;light:LampWork|null=null;cable:SlideHand|null=null;/** metres of cable the hand has pulled that have still to run out */private owed=0;rig:HoistRig;
  /** 0 to 1 while it hangs still at the right height */look=0;/** somebody is under it and nothing will move */stopped=false;held=0;private again=0;private fright=false;
+ readonly lift:ScissorMotion;hands:RigHands|null=null;readonly mate:RigMate;private lifted:Solid[]=[];
  readonly walkers:{who:Crosser;during:'lay'|'fly'}[];private fixed:Solid[]=[];private above:Solid[];
  constructor(readonly save:TrussSave){
   this.plan=SHIFTS[save.shift-1];this.steps=stepsOf(this.plan);const p=this.plan;this.above=overhead(p);
+  this.lift=new ScissorMotion(p.bay.x,p.bay.z,p.bay.heading,LIFT_TOP,ABOARD);this.lift.restore(save.rig);this.mate=new RigMate(p.hoists[Math.min(RIGGED-1,save.step)]);if(this.lift.pose.floor>LIFT.down+LIFT.travel)this.mate.pass=1;
   this.rig=new HoistRig(p.x0,runEnd(p),p.hoists,p.rates,p.slack,BEAMS.y-1.15,save.hooks.length?save.hooks:undefined);
   this.walkers=p.walks.map(w=>({who:new Crosser(w.path),during:w.during}));this.begin();
  }
  get step():Step|null{return this.steps[this.save.step]??null;}
  get working(){return this.save.phase==='work';}
+ /** The lift is still about: nothing is laid out until it is away. GUESS: the crew lay theirs then. */
+ get rigging(){const d=this.step?.do;return d==='rig'||d==='park';}
  /** Lengths lying in the run. */
- get laid(){return this.plan.lengths.map((_,i)=>i).filter(i=>{const k=this.plan.lay.indexOf(i);return k<0||k<this.save.step;});}
+ get laid(){if(this.rigging)return [];const n=this.done('lay');return this.plan.lengths.map((_,i)=>i).filter(i=>{const k=this.plan.lay.indexOf(i);return k<0||k<n;});}
+ get mark(){const s=this.step;return s?.do==='rig'?markOf(this.plan.hoists[s.hoist]):this.plan.bay;}
+ get rigPart():RigStage|null{
+  if(this.step?.do!=='rig')return null;const p=this.lift.pose;if(this.hands?.done)return 'down';if(!onMark(p,this.mark))return 'drive';if(atBeam(p.floor))return 'hands';
+  return !this.lift.lowered||Math.abs(p.speed)<.03?'up':'drive';
+ }
+ /** This hoist's chain hangs from the beam. The crew's are up before the shift. */
+ chainUp(i:number){const s=this.step;return i>=RIGGED||!this.rigging||s?.do==='park'||s?.do==='rig'&&(i<s.hoist||i===s.hoist&&!!this.hands?.done);}
+ /** What the lift can meet: everything on the floor but the truss, the roof steel, the red pipe and the crew member. */
+ get liftSolids():Solid[]{return [...this.lifted,this.mate.solid];}
  done(k:Step['do']){return this.steps.slice(0,this.save.step).filter(s=>s.do===k).length;}
  count(k:Step['do']){return this.steps.filter(s=>s.do===k).length;}
  /** How far each of the player's pins is in. The crew's are already home. */
@@ -51,7 +68,9 @@ export class TrussJob{
  active(w:{during:'lay'|'fly'}){const d=this.step?.do;return w.during==='lay'?d==='lay':d==='fly'&&this.rig.height(this.rig.middle)>HEAD;}
  private begin(){
   const s=this.step,p=this.plan,t=this.save;this.push=null;this.pin=null;this.hook=null;this.light=null;this.cable=null;this.owed=0;this.setting=0;this.look=0;this.stopped=false;this.fright=false;
-  this.fixed=solidsOf(p,this.laid);if(!s)return;
+  this.fixed=[...solidsOf(p,this.laid),{id:'lift',...liftRect(this.lift.pose),y1:LIFT.down+LIFT.rail}];this.hands=null;
+  if(this.rigging){const mid=(HALL.z0+HALL.z1)/2;this.lifted=[...solidsOf(p,[]),...BEAMS.xs.map((x,i):Solid=>({id:'steel-'+i,x,z:mid,hx:BEAMS.half,hz:(HALL.z1-HALL.z0)/2,y0:BEAMS.y+BEAMS.under})),...this.above.filter(o=>o.id==='pipes')];}
+  if(!s)return;if(s.do==='rig'){this.hands=new RigHands(t.rig.did,t.rig.part);this.mate.go(p.hoists[s.hoist]);}
   if(s.do==='lay')this.push=new PushMotion(p.lengths[s.length],trolleyStart(p,s.length));
   if(s.do==='pin')this.pin=new PinHand(p.pin,s.corner,t.pin);
   if(s.do==='hook'){const x=p.hoists[s.hoist];this.hook=new SlideHand(x+(s.hoist%2?.62:-.55),x,Math.max(p.x0+.2,x-1),Math.min(runEnd(p)-.2,x+1));}
@@ -70,6 +89,7 @@ export class TrussJob{
  get solids(){return [...this.fixed,...this.walkers.filter(w=>this.active(w)).map(w=>w.who.solid())];}
  update(dt:number,i:JobInput){
   this.time+=dt;const s=this.step,t=this.save.tally;this.walk(dt,i.call);if(!this.working||!s)return;t.time+=dt;
+  if(s.do==='rig'||s.do==='park'){this.stepLift(dt,i);return;}
   if(s.do==='lay')this.stepLay(dt,i,s.length);
   else if(s.do==='pin'){
    for(const what of this.pin!.step(dt,i)){this.events.push({kind:'pin',what});if(what==='glance')t.glances++;if(what==='refused')t.refused++;if(what==='clipped'){this.finish();return;}}this.save.pin=this.pin!.depth;
@@ -77,6 +97,17 @@ export class TrussJob{
   else if(s.do==='lamp')this.stepLamp(dt,i,s.lamp);
   else if(s.do==='cable'){/* It runs at its own speed after the hand, so a quick stroke is worth as much as a slow one on any phone. */const run=this.cableEnds.to-this.cable!.at;this.owed=Math.max(-1,Math.min(run+.1,this.owed+i.drag.x));const go=Math.max(-4*dt,Math.min(4*dt,this.owed));this.owed-=go;this.cable!.step(dt,go,false);if(this.cable!.at>=this.cableEnds.to-.12)this.finish();}
   else this.stepHoists(dt,i);
+ }
+ private stepLift(dt:number,i:JobInput){
+  const l=this.lift,t=this.save,at=this.rigPart,had=this.mate.pass;
+  // Both hands are busy at the beam, and the platform waits on the floor until the chain has been handed up.
+  const wait=at==='up'&&l.lowered&&this.mate.pass<1,still=at==='hands'||wait;this.mate.step(dt,l.pose,at==='up'&&l.lowered&&l.stopped);if(had<.66&&this.mate.pass>=.66)this.events.push({kind:'handed'});
+  l.step(dt,still?{throttle:0,steer:0,lift:0}:{throttle:i.throttle,steer:i.steer,lift:i.all,creep:i.creep},this.liftSolids);
+  for(const e of l.events){if(e.kind==='raised'){t.tally.raised++;this.events.push({kind:'raised'});}else if(e.kind==='top')this.events.push({kind:'top'});else if(e.kind==='overhead'){t.tally.bumps++;this.events.push({kind:'over',id:e.id});}else if(e.kind==='bump'&&e.hit>.16){t.tally.bumps++;this.events.push({kind:'bump',id:e.id,hit:e.hit});}}l.events=[];
+  if(l.lowered&&at==='drive')this.mate.back();
+  if(at==='hands')for(const what of this.hands!.step(dt,i.drag))this.events.push({kind:'rig',what});
+  t.rig={pose:l.save().pose,did:this.hands?.did??0,part:this.hands?.part??0};
+  if(!l.lowered||!l.stopped)return;if(this.step!.do==='park'?inParking(l.pose,this.plan.bay)&&!i.throttle:this.hands!.done){t.rig={...t.rig,did:0,part:0};this.finish();}
  }
  private stepLay(dt:number,i:JobInput,length:number){
   const p=this.push!,x=lengthAt(this.plan,length);

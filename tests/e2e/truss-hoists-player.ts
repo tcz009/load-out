@@ -2,7 +2,7 @@ import type {CDPSession,Page} from '@playwright/test';
 import {TrussAssist} from '../../src/hoists/truss-assist';
 import {STILL,TrussJob} from '../../src/hoists/truss-job';
 import {HOOK,SHIFTS,WORK,beginShift,freshSave,stepsOf,type Step} from '../../src/hoists/truss-plan';
-export type Beat=Step['do']|'home'|'aim'|'finale';
+export type Beat=Step['do']|'up'|'over'|'under'|'shackle'|'screw'|'hang'|'down'|'home'|'aim'|'finale';
 type Seen={at:string;clock:number;n:number;felt:number;data:Record<string,string>};
 type InPage={__thSeen:(s:Seen)=>void;__thWatch?:boolean};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),nums=(t:string)=>t?t.split(',').map(Number):[];
@@ -51,6 +51,19 @@ class Pusher{
   const most=Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
  }
 }
+/** Drives the lift by the same rules as "Crew does it", a little ahead of the
+ * picture like the trolley's driver. */
+class Driver{
+ private job:TrussJob;private brain=new TrussAssist();private was=-1;held={...STILL};
+ constructor(id:1|2|3,step:number){this.job=new TrussJob({...beginShift({...freshSave(),stars:[3,3,3]},id),phase:'work',step});}
+ next(s:Seen,span:number,delay:number){
+  const [x,z,heading,floor,speed,steer]=nums(s.data.pose),[mx,mz]=nums(s.data.mate),past=this.was<0?.02:clamp(s.clock-this.was,.001,2),l=this.job.lift;this.was=s.clock;Object.assign(this.job.mate,{x:mx,z:mz});Object.assign(l.pose,{x,z,heading,floor,speed,steer,rise:0});
+  // Where it will be when the stick is felt.
+  const tick=1/40;for(let t=0;t<delay;t+=tick)l.step(tick,{throttle:this.held.throttle,steer:this.held.steer,lift:0},[]);
+  let i=this.brain.next(past,this.job);for(let n=0;n<400&&!i.throttle&&!i.steer&&!i.all&&this.job.rigPart!=='up'&&!this.brain.lost;n++)i=this.brain.next(0,this.job);if(this.brain.lost){this.brain=new TrussAssist();}
+  const most=clamp(.4/(span+delay),.3,1);return this.held={...i,throttle:clamp(i.throttle,-most,most)};
+ }
+}
 /** One finger on the hoist levers, in the page itself. Over a slow line each look
  * and each move is a second old, and the truss is past the line before the finger
  * lets go; a person sees it and lets go in the same moment. It works from what
@@ -83,15 +96,27 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
  * lever at a time. It reads only what the scene publishes about itself and never
  * presses "Crew does it". */
 export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>=async()=>{},limit=420000){
- const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
+ const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,driver:Driver|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
  const tell=async(b:Beat,n:number)=>{const k=b+n;if(!seen.has(k)){seen.add(k);await p.lift();await on(b,n);s=await p.look();}};
  const drag=async(dx:number,dy:number)=>{dx=clamp(dx,-canvas.width*.4,canvas.width*.4);dy=clamp(dy,-canvas.height*.16,canvas.height*.16);const x=canvas.cx-dx/2,y=canvas.y+canvas.height*.42-dy/2;await p.down('canvas',x,y);for(let i=1;i<=4;i++){await p.move(x+dx*i/4,y+dy*i/4);await p.look();}await p.lift();await p.wait(.5);};
  try{for(;Date.now()<end;s=await p.look()){
   const d=s.data;if(d.phase==='result'){await p.lift();await tell('finale',0);return;}
-  const id=Number(d.shift) as 1|2|3,plan=SHIFTS[id-1],done=Number(d.done),step=stepsOf(plan)[done];if(key!==id+'.'+done){key=id+'.'+done;await p.lift();pusher=null;}
-  const mark=[done,d.push,d.pin,d.hand,d.hoists,d.crew,d.aim].join();if(still!==mark){still=mark;since=s.clock;}else if(s.clock-since>25)throw new Error('Jammed: '+JSON.stringify(d));
+  const id=Number(d.shift) as 1|2|3,plan=SHIFTS[id-1],done=Number(d.done),step=stepsOf(plan)[done];if(key!==id+'.'+done){key=id+'.'+done;await p.lift();pusher=null;driver=null;}
+  const mark=[done,d.pose,d.work,d.mate,d.push,d.pin,d.hand,d.hoists,d.crew,d.aim].join();if(still!==mark){still=mark;since=s.clock;}else if(s.clock-since>25)throw new Error('Jammed: '+JSON.stringify(d));
   if(!step||d.do!==step.do)continue;const n=stepsOf(plan).slice(0,done).filter(q=>q.do===step.do).length+1,reach=Number(d.reach);
-  if(step.do==='lay'){
+  if(step.do==='rig'||step.do==='park'){
+   if(!d.pose)continue;const [,,,floor,speed]=nums(d.pose);
+   if(d.part==='hands'){
+    if(!d.work||d.work.startsWith('done'))continue;const [what,...w]=d.work.split(',').map((v,i)=>i?Number(v):v) as [string,number,number,number,number,number,number],[,,,wx,wy,miss]=w,b=({over:'over',under:'under',shackle:'shackle',pin:'screw',hook:'hang'} as Record<string,Beat>)[what];await tell(b,n);
+    const free=what==='shackle'||what==='hook',l=free?1:clamp(miss,.05,.24);await drag(wx*l/reach,-wy*l/reach);continue;
+   }
+   if(d.part==='up'||d.part==='down'){
+    if(floor>4)await tell(d.part,n);const b=await p.box('.pt-levers .pt-lift');if(p.on!=='.pt-lift')await p.down('.pt-lift',b.cx,b.cy);await p.move(b.cx,b.cy-(d.part==='up'?1:-1)*b.height*.27);continue;
+   }
+   if(Math.abs(speed)>.4)await tell(step.do,n);driver??=new Driver(id,done);const o=driver.next(s,p.span,p.delay);
+   if(o.all){const b=await p.box('.pt-levers .pt-lift');if(p.on!=='.pt-lift')await p.down('.pt-lift',b.cx,b.cy);await p.move(b.cx,b.cy-Math.sign(o.all)*b.height*.27);continue;}
+   const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
+  }else if(step.do==='lay'){
    if(d.setting==='true'||!d.push){await p.lift();continue;}if(Math.abs(nums(d.push)[3])>.5)await tell('lay',n);
    pusher??=new Pusher(id,done);const o=pusher.next(s,p.span,p.delay),k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}
    if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
