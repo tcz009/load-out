@@ -53,7 +53,7 @@ const PT={speed:'[data-pt=crew-speed]:visible',whole:'[data-pt=crew-whole]:visib
 const SHIFTS:Shift[]=[
  {...byName('Roof Lamps'),...PT,key:'loadout.cherry-picker.roof-lamps.v1',knocks:tally('bumps','touches','cuts'),minutes:8},
  {...byName('Lamp Focus'),...PT,key:'loadout.scissor-lift.lamp-focus.v1',knocks:tally('bumps','cuts','raised'),minutes:8},
- {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','touches','cuts','under'),minutes:8},
+ {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','raised','touches','cuts','under'),minutes:10},
  {...byName('Band Changeover'),...PT,key:'loadout.band-changeover.v1',knocks:tally('bumps'),minutes:8},
  {name:'Stadium Pyro',open:'open-stadium-pyro',root:'.sp-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,ready:'data-ready',stage:'data-stage',end:'complete',key:'loadout-stadium-pyro-v1',knocks:text=>JSON.parse(text).bumps+JSON.parse(text).mistakes,minutes:14},
  {name:'NYE Riverside',open:'open-nye-riverside',root:'.rv-job',start:s=>expect(s).toHaveAttribute('data-ready','true',{timeout:60000}),...PT,ready:'data-ready',stage:'data-stage',end:'complete',key:'loadout-nye-riverside-v1',knocks:mistakes,minutes:14},

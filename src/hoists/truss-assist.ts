@@ -1,6 +1,8 @@
 import {overlaps,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {PushMotion,type PushPose} from './truss-push';
 import {HALL,HOOK,lengthAt,underRun} from './truss-plan';
+import {ScissorAssist} from '../scissor/scissor-assist';
+import {STOP} from './truss-rigging';
 import {STILL,type JobInput,type TrussJob} from './truss-job';
 /** "Crew does it": works the same controls the player has, no faster. The tests
  * and the browser player use it too, so what it can finish, a person can. */
@@ -40,9 +42,18 @@ class WayOut{
  }
 }
 export class TrussAssist{
+ private driver=new ScissorAssist();private drove='';/** no clear way for the lift from here */lost=false;private pause=0;private did=-1;
  private wait=0;private calm=0;/** seconds pushing without moving */private stuck=0;private pushing:PushMotion|null=null;private moves:Move[]=[];private jams=0;private way:WayOut|null=null;private mine:PushMotion|null=null;/** a longer run-up each time the last one missed */private run=0;
  next(dt:number,job:TrussJob):JobInput{
   const s=job.step,out:JobInput={...STILL,drag:{x:0,y:0},swing:{pan:0,tilt:0}};this.wait=Math.max(0,this.wait-dt);if(!s||job.setting>0)return out;
+  if(s.do==='rig'||s.do==='park'){
+   const at=job.rigPart,go=at==='drive'||!at,key=job.save.step+(go?'drive':'');if(key!==this.drove){this.drove=key;this.driver=new ScissorAssist();}
+   if(go){const o=this.driver.next(dt,job.lift,{spot:job.mark,hand:null,shift:null,solids:job.liftSolids,crosser:null,...s.do==='rig'?{stop:STOP}:{}});this.lost=o.lost;out.throttle=o.input.throttle;out.steer=o.input.steer;out.all=o.input.lift;return out;}
+   if(at!=='hands'){out.all=at==='up'?1:-1;return out;}
+   const h=job.hands!;if(h.did!==this.did){this.did=h.did;this.pause=.35;}if((this.pause-=dt)>0)return out;const w=h.way(),free=h.doing==='shackle'||h.doing==='hook',v=h.doing==='pin'?.3:h.doing==='over'?.42:.24;
+   // Free in the hand: straight for its place, slower as it gets there.
+   out.drag=free?{x:clamp(w.x*2.6,-.34,.34)*dt,y:clamp(w.y*2.6,-.34,.34)*dt}:{x:w.x*v*dt,y:w.y*v*dt};return out;
+  }
   if(s.do==='lay'){
    const p=job.push!.pose,x=lengthAt(job.plan,s.length),half=job.plan.lengths[s.length]/2;
    // Aim at a point on the line ahead of the nose, then ease up to the run.

@@ -1,6 +1,6 @@
 # Truss and Hoists: job plan
 
-Status: PLAN, not built. Sources: the owner's site photos of 28 December 2026 and four earlier truss drawings (kept privately outside this repository).
+Status: built and playable. The motors-up part at the start was added on 30 December 2026 (rules 71 and 72). Sources: the owner's site photos of 28 December 2026 and four earlier truss drawings (kept privately outside this repository).
 This is a fictional game job. It gives no loads, ratings or real lifting instructions.
 Anything marked **GUESS** is not from the owner and must be confirmed.
 
@@ -10,15 +10,40 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## The shift, in player terms
 1. A plain card says what a truss is and what is to be done, with the drawing (the kit quiz was taken out on 30 December 2026: the owner found the start unclear).
-2. Wheel the truss lengths in and lay out the run under its marks.
-3. Join the lengths: pins in by hand, tapped home with the hammer, clips on.
-4. Bring each hoist to its mark and attach it to the truss. The motor sits down at the truss, its chain runs up to the beam, and the motor climbs with the truss (confirmed by the owner on 28 December 2026). **The owner said on 30 December 2026 that somebody goes up first to put the motors up (cherry picker where there is a stage, scissor lift on hard ground like this hall): strap round the rigging, shackle, then motor. The game does not have this step yet: the chains are already up when the shift starts.**
-5. Float the truss to working height, then stop and look: level, clear, nothing caught.
-6. Hang the lights while it is low (confirmed by the owner on 28 December 2026). **GUESS: the cable is run at the same time.**
-7. Everyone clear, then fly it to the line on the drawing, keeping it level.
-8. Tape line and hard hats stay until the area is handed over.
+2. **Motors up.** Somebody goes up first to put the motors up: a cherry picker where there is a stage, a scissor lift on hard ground like this hall. Strap round the rigging, shackle, then motor (owner, 30 December 2026). The player:
+   - drives the scissor lift from its bay to the yellow box under the first hoist's beam, and stops;
+   - waits a moment while the crew member on the floor hands up the end of the chain, then takes the platform up;
+   - by hand at the beam: passes the strap up and over, brings the end back underneath, brings the shackle up to both ends, screws its pin in, hangs the chain hook on it;
+   - comes right down, moves to the second hoist and does the same;
+   - parks the lift in the green box.
+   The first shift has two hoists and the player does both. In the longer shifts the player does two and the card says the crew have put up the others.
+3. Wheel the truss lengths in and lay out the run under its marks.
+4. Join the lengths: pins in by hand, tapped home with the hammer, clips on.
+5. Bring each hoist to its mark and attach it to the truss. The motor sits down at the truss, its chain runs up to the beam, and the motor climbs with the truss (confirmed by the owner on 28 December 2026).
+6. Float the truss to working height, then stop and look: level, clear, nothing caught.
+7. Hang the lights while it is low (confirmed by the owner on 28 December 2026). **GUESS: the cable is run at the same time.**
+8. Everyone clear, then fly it to the line on the drawing, keeping it level.
+9. Tape line and hard hats stay until the area is handed over.
+
+## Guesses in the motors-up part
+Each is one setting, so it is quick to change. `src/hoists/truss-plan.ts` and `src/hoists/truss-rigging.ts`.
+- **GUESS:** only the strap, the shackle and the chain hook go up in the lift. The motor stays on its case and later climbs its own chain (rule 29). Asked; not answered yet.
+- **GUESS:** the strap goes over the beam once and both ends hang down together, the shackle's pin goes through the two ends, and the chain hook sits in the bow underneath.
+- **GUESS:** the crew member on the floor lifts the chain end from its motor and hands it up; the rigger leans over, takes it and hangs it on the front top rail of the lift. The other one then stands back beside the motor.
+- **GUESS:** the lift stops just short of the beam, so the chain hangs in front of its rail and never through it.
+- **GUESS:** how high this lift goes (platform floor at 6.5 m), and how deep the roof beams are (20 cm, so that a pair of real arms goes round one).
+- **GUESS:** where the lift is parked, behind the run.
+- **GUESS:** the crew lay their own lengths and the timber blocks once the lift is away.
+- **GUESS:** the player does the first two hoists when there are more.
+- The red pipe in the first shift moved 70 cm to the left: it used to hang through the second chain.
+
+## Who is in it
+`src/hoists/truss-cast.ts`: approved 3D crew only, nobody made in code. The player is the rigger from the first drive to the last lever. Jake is the other pair of hands. Terry and Colin are the two who walk under the load in the longer shifts. Nobody is ever there twice.
+Where they stand and what each hand holds is worked out from the job alone: `truss-holds.ts` for the lift and the beam, `truss-ground.ts` for the floor. `tests/truss-holds.test.ts` puts the real bodies in every step and measures the gap from hand to item, the bend of the wrist, and the room to the rail, the beam, the hat, the face and the hammer.
+At the end the player's rigger leaves the hoist control and walks out of the picture. Only then does the rigger on the rope appear, so there are never two.
 
 ## What the player does by hand
+- Works at the roof beam with both hands: strap, shackle, pin and chain hook follow the finger. Nothing plays by itself.
 - Finds each pin hole and drives the pin; a half-driven pin is visible and the clip will not go on.
 - Works a hoist control with one lever for each motor and one for all. Motors differ slightly, so the truss drifts out of level and the player trims it.
 - Watches the floor: if a crew member walks under, everything stops until they are clear.
