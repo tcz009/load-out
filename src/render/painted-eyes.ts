@@ -6,13 +6,13 @@ import type { LiveFace } from './jim-skin';
  * copy of each painted eye once, from the person's own picture, and the skin then slides that copy. No model or picture changes.
  */
 /** For each eye, their left first: iris, middle and half size in metres; then the size of the iris. tests/crew-eyes.test.ts measures these off the models.
- *  `shine`: how dull a place may be and still count as eye. Terry's irises run into the dull corner, so Terry's goes further. */
+ *  `shine`: how dull a place may be and still count as eye. Terry's irises run into the dull corner, so Terry's goes furthest. */
 export const PAINTED: Record<string, { eyes: NonNullable<LiveFace['eyes']>; radius: number; shine?: readonly [number, number] }> = {
   Terry_Head: { eyes: [[0.03988, 1.64336, 0.04948, 1.64288, 0.02335, 0.01778], [-0.04036, 1.64336, -0.04468, 1.64288, 0.02517, 0.01778]], radius: 0.01134, shine: [0.6, 0.88] },
   Maya_Head: { eyes: [[0.05627, 1.48758, 0.06301, 1.48662, 0.03223, 0.01982], [-0.05627, 1.48758, -0.06301, 1.48662, 0.03223, 0.01982]], radius: 0.01655 },
   Lee_Head: { eyes: [[0.05934, 1.7228, 0.06705, 1.7218, 0.03342, 0.02071], [-0.05404, 1.7223, -0.05994, 1.7236, 0.03302, 0.02152]], radius: 0.01631 },
   Sam_Head: { eyes: [[0.04783, 1.59556, 0.05162, 1.59367, 0.02889, 0.02226], [-0.04783, 1.59556, -0.05162, 1.59367, 0.02889, 0.02226]], radius: 0.01373 },
-  DJ_Head: { eyes: [[0.06076, 1.41802, 0.0682, 1.41802, 0.03148, 0.02361], [-0.0577, 1.41802, -0.06776, 1.41889, 0.03366, 0.02404]], radius: 0.01705 },
+  DJ_Head: { eyes: [[0.06076, 1.41802, 0.0682, 1.41802, 0.03148, 0.02361], [-0.0577, 1.41802, -0.06776, 1.41889, 0.03366, 0.02404]], radius: 0.01705, shine: [0.34, 0.48] },
   Rigger_Head: { eyes: [[0.05151, 1.48767, 0.05868, 1.48677, 0.03001, 0.02016], [-0.05017, 1.48812, -0.05465, 1.48633, 0.02822, 0.02016]], radius: 0.01631 },
 };
 /** The copy reaches this far past the opening, so an iris can slide without running off it. */
@@ -77,7 +77,7 @@ export const PAINTED_EYES = `
     vec2 from = at.xy + come * liveIris.x; vec4 iris = texture2D(liveCopy, paintedAt(from, at, size, left)), twin = texture2D(liveCopy, paintedAt(vec2(2.0 * at.x - from.x, from.y), at, size, left));
     iris = mix(twin, iris, smoothstep(0.6, 0.95, iris.a)); // where hair or lid lay over it, its other half
     float known = smoothstep(0.3, 0.8, iris.a); // under a lid nothing is known of the iris: leave what is there, or a white sliver shows
-    vec3 seen = mix(diffuseColor.rgb, white.rgb, was * smoothstep(0.6, 0.95, white.a) * (1.0 - now * (1.0 - known))); seen = mix(seen, iris.rgb, now * known);
+    vec3 seen = mix(diffuseColor.rgb, white.rgb, was * smoothstep(0.6, 0.95, white.a) * (1.0 - now * (1.0 - smoothstep(0.85, 1.0, known)))); seen = mix(seen, iris.rgb, now * known);
     diffuseColor.rgb = mix(diffuseColor.rgb, seen, ball); } }`;
 export const PAINTED_PARTS = `
 varying vec3 vRest; uniform vec4 liveAt[2]; uniform vec2 liveSize[2]; uniform vec2 liveIris; uniform vec2 liveShine; uniform vec2 liveSlide[2]; uniform sampler2D liveCopy;

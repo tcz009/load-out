@@ -39,7 +39,7 @@ export interface Look { side: number; up: number; keen: number; away?: number }
 export function aimEyes(build: EyeBuild, look: Look, left: THREE.Vector2, right: THREE.Vector2, eased = NEW_EYES.on): void {
   const side = softLimit(look.side, FURTHEST.side), up = softLimit(look.up, look.up > 0 ? FURTHEST.up : FURTHEST.down);
   // Eyes made turned in come out to where they look straight. Something right under their nose is the one time turned in is right.
-  const ease = eased ? Math.max(smooth(look.keen), smooth(Math.abs(side) / 0.3)) * smooth(((look.away ?? 9) - 0.4) / 0.8) : 0;
+  const ease = eased ? smooth(look.keen) * smooth(((look.away ?? 9) - 0.4) / 0.8) : 0;
   const out = (i: 0 | 1) => Math.max(0, build.inward[i] - STRAIGHT) * ease;
   left.set((side + out(0)) * build.half, up * build.half); right.set((side - out(1)) * build.half, up * build.half);
 }
