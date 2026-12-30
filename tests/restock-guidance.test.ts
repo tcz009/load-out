@@ -4,6 +4,7 @@ import {RestockHints} from '../src/site-service/restock-advice';
 import {RestockShift} from '../src/site-service/restock-shift';
 import {ManualForklift} from '../src/plant/manual-forklift';
 import {F25} from '../src/plant/forklift-motion';
+import {SEAT_EYE} from '../src/plant/seat-eye';
 import {CrewTurn} from '../src/plant/crew-turn';
 import {RestockYard} from '../src/site-service/restock-yard';
 import {HOME} from '../src/site-service/restock-crew';
@@ -84,14 +85,14 @@ for(const view of ['cab','forks'])it('frames '+view+' working points between por
    expect(Math.abs(q.x),JSON.stringify({view,z,side,ahead,q})).toBeLessThan(.97);
    expect(q.y).toBeGreaterThan(-.61);expect(q.y).toBeLessThan(.53);expect(Math.abs(q.z)).toBeLessThan(1);
   };
-  for(const side of [-END_ON.tineAt,END_ON.tineAt])for(const ahead of [F25.face,F25.tip])inside(side,ahead,.236);
-  if(view==='cab'){
-   // F25 wheel centre and rubber envelope from f25-cab-controls.
-   const wheel=new T.Box3(new T.Vector3(-.19,1.425,z-.46),new T.Vector3(.19,1.475,z-.08));
-   for(const side of [-END_ON.tineAt,END_ON.tineAt]){
-    const direction=new T.Vector3(-side,.236,z-F25.face).sub(camera.position).normalize();
-    expect(new T.Ray(camera.position,direction).intersectsBox(wheel)).toBe(false);
-   }
-  }
+  // From the seat the wheel and the dash are in front of the pocket mouths, so the cab view has the tips; the forks view has both.
+  for(const side of [-END_ON.tineAt,END_ON.tineAt])for(const ahead of view==='cab'?[F25.tip]:[F25.face,F25.tip])inside(side,ahead,.236);
+  // This machine faces -Z: its eye is in the seat, not out beside the wheel.
+  if(view==='cab')expect(camera.position.distanceTo(new T.Vector3(0,SEAT_EYE.y,z-SEAT_EYE.ahead)),'eye in the seat at '+z).toBeLessThan(.2);
  }
+});
+
+it('keeps the eye in the seat and the hands in the picture at every fork height',()=>{
+ for(const aspect of [390/844,844/390])for(let f=.1;f<=2;f+=.1){const {shift,camera,motion}=delivery(4.6,f);let hidden=false;Object.assign(shift.fork,{setOperatorVisible(on:boolean){if(!on)hidden=true;}});camera.aspect=aspect;shift.view='cab';shift.look(0);
+  expect(motion.pose.fork).toBeCloseTo(f);expect(camera.position.distanceTo(new T.Vector3(0,SEAT_EYE.y,4.6-SEAT_EYE.ahead)),aspect.toFixed(2)+' at '+f.toFixed(1)).toBeLessThan(.2);expect(hidden,'hands put away').toBe(false);}
 });
