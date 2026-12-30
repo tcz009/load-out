@@ -1,0 +1,38 @@
+[
+  {
+    "id": "menu",
+    "title": "Tea Break Shuffle",
+    "bpm": 134,
+    "genre": "UK garage",
+    "bars": 32,
+    "loopStart": 0,
+    "loopEnd": 57.31342403628118,
+    "sampleRate": 44100,
+    "frames": 2527522,
+    "file": "menu.m4a"
+  },
+  {
+    "id": "loading",
+    "title": "Castor Groove",
+    "bpm": 112,
+    "genre": "Funk breaks",
+    "bars": 32,
+    "loopStart": 0,
+    "loopEnd": 68.57142857142857,
+    "sampleRate": 44100,
+    "frames": 3024000,
+    "file": "loading.m4a"
+  },
+  {
+    "id": "timed",
+    "title": "Last Wagon Out",
+    "bpm": 174,
+    "genre": "Drum and bass",
+    "bars": 32,
+    "loopStart": 0,
+    "loopEnd": 44.13793650793651,
+    "sampleRate": 44100,
+    "frames": 1946483,
+    "file": "timed.m4a"
+  }
+]

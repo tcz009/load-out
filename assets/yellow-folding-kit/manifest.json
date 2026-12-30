@@ -1,0 +1,73 @@
+{
+  "baseSource": "299c4196e24f6aa97c96a7c821dc8e0df0e66869",
+  "reviewStatus": "isolated gameplay candidate; final approval and live deployment not requested",
+  "sourceAssetReviewZip": "libfile_fde3_f-d69d45449fa081919c18ec44f51d2dc5_de6f2b3ce2a081918e8c63f35f0c3d77",
+  "assets": [
+    {
+      "id": "bay",
+      "file": "yellow-folding-bay-animated.glb",
+      "sha256": "350dc1fa93c7fde0c38467170a8bbe756a3b113b91264e15221061104269084f",
+      "bytes": 534528,
+      "sourceReview": {
+        "file": "yellow-folding-bay-animated.glb",
+        "sha256": "350dc1fa93c7fde0c38467170a8bbe756a3b113b91264e15221061104269084f",
+        "clip": "FOLD_OPEN_FOLD_ART",
+        "duration": 4.8,
+        "tracks": 95,
+        "keyframes": 81,
+        "notes": "Native GLTF object animation prototype. Upper X members rigid; stylized visual lower rail scales between authored states (not a real verified mechanism). No feet included; separate stock."
+      }
+    },
+    {
+      "id": "foot",
+      "file": "yellow-folding-weighted-foot.glb",
+      "sha256": "401e19b7fb8b397592d4b0366342e68ec870ba50c66d2554135ac8fe879255f7",
+      "bytes": 90712,
+      "sourceReview": {
+        "sha256": "401e19b7fb8b397592d4b0366342e68ec870ba50c66d2554135ac8fe879255f7",
+        "bounds": {
+          "min": [
+            -0.08500000089406967,
+            -7.450580430390374e-11,
+            -0.2800000011920929
+          ],
+          "max": [
+            0.08500000089406967,
+            0.14649999983236195,
+            0.2800000011920929
+          ]
+        },
+        "stockId": null
+      }
+    },
+    {
+      "id": "trolley",
+      "file": "yellow-folding-stock-trolley.glb",
+      "sha256": "6985c7454b26bb66e960a42ca0c06757e0519e1b1e0d87e65c72a0774920c8af",
+      "bytes": 1502216,
+      "sourceReview": {
+        "sha256": "6985c7454b26bb66e960a42ca0c06757e0519e1b1e0d87e65c72a0774920c8af",
+        "bounds": {
+          "min": [
+            -0.701499998420477,
+            2.503395074571202e-09,
+            -0.3614999984204769
+          ],
+          "max": [
+            0.701499998420477,
+            1.263000000268221,
+            0.3614999984204769
+          ]
+        },
+        "stockId": null
+      }
+    }
+  ],
+  "gameStockIdentities": {
+    "yellow-folding-bay-01": "bay",
+    "yellow-folding-foot-01": "foot",
+    "yellow-folding-foot-02": "foot",
+    "yellow-folding-trolley-01": "trolley"
+  },
+  "limits": "Fictional display-yard art only; not a roadway layout, vehicle restraint, engineering load rating or real handling procedure. One bay and two distinct pads; source photo count not inferred. No canonical PED/MET/Chapter8 or accepted 92 replaced."
+}

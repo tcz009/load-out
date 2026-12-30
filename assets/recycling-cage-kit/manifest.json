@@ -1,0 +1,8 @@
+{
+ "schema":"loadout-sort-cage-round-candidate/1",
+ "scope":"Isolated candidate only; accepted art unchanged. One abstract card packet, no real waste handling advice.",
+ "source":{"library":"libfile_fde3_f-4cafd64d4eb0819186b405ee2cc7a5a5_de6f2b3ce2a081918e8c63f35f0c3d77","sha256":"273105a9aaa119bc847d2d91e764d6d81bd8942a37ed8aa2d68d3c616af3de1a"},
+ "models":[{"approval":81,"assetId":"recycling-cage","file":"recycling-cage.glb","bytes":303008,"sha256":"6d1a62b110914a51581354a130807534f8c2f70cb719d1b7bc7ebb021906e9d7"},{"approval":87,"assetId":"recycling-bay-divider","file":"recycling-bay-divider.glb","bytes":37480,"sha256":"9f96603c045c48a4d55c127862a82d155735b20972f996c23c27f0d7034e7983"},{"approval":84,"assetId":"recycling-compound-sign","file":"recycling-compound-sign.glb","bytes":167768,"sha256":"fbe06399d55b37e9820ff5317e444ee8d41b09e1dddb50e4bdd272937cc9fa82"}],
+ "nativeStock":{"cage":"recycling-card-cage-01","packet":"recycling-card-load-01","nativeNode":"Fill_1","logicalLoads":1,"unusedNativeNodesHidden":["Fill_2","Fill_3"],"bay":"recycling-card-bay-01"},
+ "proof":{"openGateDegrees":170,"openLidDegrees":-110,"nativeBodyLift":0.08,"nativeExitDistance":1.1,"nativePacketContactRay":[[-0.34,0.5,0.33202],[0.34,0.5,0.30447]],"nativePacketFloorY":0.202}
+}
