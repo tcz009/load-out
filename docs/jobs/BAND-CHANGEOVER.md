@@ -35,6 +35,11 @@ Anything marked **GUESS** is not from the owner and must be confirmed before it 
 | Headliner | 30 minutes | Two risers, a crowded wing, a prop to bring on last |
 Board minutes are shortened for play.
 
+## People, pace and ending (30 December 2026)
+- Terry is the player, the rigger is the second stagehand, Maya is the stage manager and gives the go. The act are still plain people: no finished band exists yet.
+- Everybody walks at 1.55 m/s, slower with something in their hands, and turns at 3 radians a second. The clocks are 195, 375 and 585 seconds, longer by the extra walking, so being on time is as hard as it was.
+- When the job is done the DJ claps their way out of the wing to the front of the stage, says their line and gives a thumbs up, then the act have the stage and the card comes up. **GUESS: that a DJ or host brings the act on.**
+
 ## Reuse, do not remake
 - Kit: `band-*` models, festival decks, deck trolley and rolling riser from the photo kit.
 - Driving: `src/plant/drive-controls.ts` and the collision maths in `src/plant/forklift-motion.ts`.
@@ -45,3 +50,5 @@ Board minutes are shortened for play.
 1. On the sheet, what is the riser time: the riser being built, or going on stage?
 2. Who pushes a riser, how many people, and who calls it?
 3. Green tape: one colour for each act?
+4. Does a host or DJ come out to bring the next act on, and from which side? (Now: the DJ, from the wing the kit goes off into.)
+5. What do stagehands wear on a changeover at a festival: blacks, hi-vis, a helmet? (Now: Terry in a hi-vis, the rigger in blacks, harness and white helmet.)

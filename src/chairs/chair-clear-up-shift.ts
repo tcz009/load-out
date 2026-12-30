@@ -7,12 +7,18 @@ import {JobQuality} from '../render/job-quality';
 import {ChapterVoice} from '../game/chapter-voice';
 import {DriveControls,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {crewLineAt} from '../game/crew-chat';
+import {CrewTurnsUp} from '../render/arrivals/crew-turns-up';
+import {floorOf} from '../render/arrivals/beats';
+import {pedestrianRoute} from '../render/pedestrian-nav';
+import {SkipEnding} from '../ui/skip-ending';
+import {LastLook} from './last-look';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {yardSky} from '../site-service/event-yard-wear';
-import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,HEAP,SAVE_KEY,SHIFTS,SWITCH,score,type Point} from './chair-plan';
+import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,HEAP,SAVE_KEY,SHIFTS,SWITCH,bayOf,score,type Point} from './chair-plan';
 import {CATCH,ChairJob,MOVER,SACK,SQUARE,ahead,handleOf,inHeap,loose,type Event,type Input,type OfferId} from './chair-job';
 import {ChairHand} from './chair-assist';
-import {ChairHall,loadChairArt,type ChairArt} from './chair-hall';
+import {ChairHall,WHO,loadChairArt,type ChairArt} from './chair-hall';
 import {freshSave,readSave,unlocked,type ChairSave,type Phase} from './chair-save';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -24,6 +30,8 @@ import './chair-clear-up-shift.css';
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u,ease=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);},gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),PI=Math.PI;
 /** What finishes one move, for "Next move". */
 const MOVES=new Set<Event['kind']>(['litter','tip','clean','crooked','square','let-go','short','curtain','heap','shovel','stand','stage','done']);
+/** Where Sam comes in from, out of the picture; how long after the first lights go; and how long the thumb is up before the last ones do. */
+const IN:Point={x:3.6,z:6.2},SAM_AT=1.5,THUMB=2.2;
 const CARD_AT=3.4,/** metres the wanted picture may jump before it cuts */JUMP=7;
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n),clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
 /** What the crew say as they take a step on, and what they say when it is done. */
@@ -37,7 +45,7 @@ export class ChairClearUpShift{
  private above=false;private eye=V(0,5,10);private target=V(0,0,0);private up=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;/** which way the picture faces: 0 towards the stage, half a turn towards the doors */private face=0;private grip=.004;
  private note='';private noteTime=0;private words='';private gauge='';private label='';private lastTurn=-1;private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private pick:1|2|3;private reduced:boolean;private calls=0;private tris=0;
  /** Seconds into the lights going off; below zero when it is not running. */
- private finale=-1;private told=new Set<string>();private banks=[1,1,1];private roll:Loop|null=null;private shortFor=0;private sky:T.Texture;private quick=-1;
+ private finale=-1;private end:CrewTurnsUp|null=null;private look:LastLook|null=null;/** when on that clock the last look was over */private closing=-1;private readonly skipper:SkipEnding;private told=new Set<string>();private banks=[1,1,1];private roll:Loop|null=null;private shortFor=0;private sky:T.Texture;private quick=-1;
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:ChairArt){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.save=readSave(text);this.pick=this.save.shift;this.job=new ChairJob(this.save.hall);
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +59,7 @@ export class ChairClearUpShift{
   (q('[data-pt=horn]').firstChild as Text).data='Let go';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.16;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D hall after an event, full of chairs');this.view.append(this.renderer.domElement);
   this.sky=yardSky(this.renderer);this.scene.environment=this.sky;this.scene.environmentIntensity=.42;this.quality=new JobQuality('chair-clear-up',this.renderer,this.scene,1.5,()=>this.resize());
-  this.hall=new ChairHall(this.scene,art);host.append(this.root);const signal=this.abort.signal;
+  this.hall=new ChairHall(this.scene,art,audio,()=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera);});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // The one button is held, not pressed: finger, mouse, or the space bar.
   const b=q<HTMLButtonElement>('.sl-clamp');b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);this.tapped=true;try{b.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
@@ -84,7 +92,7 @@ export class ChairClearUpShift{
  private say(t:string,s=3){this.note=t;this.noteTime=s;}
  private yard(id:Parameters<AudioEngine['playYard']>[0],volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
- private restore(){this.job=new ChairJob(this.save.hall);this.hall.lay(this.job);this.crewOff();this.finale=-1;this.quick=-1;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.cut=true;this.close=0;this.banks=[1,1,1];this.face=this.wantFace();this.shortFor=0;if(this.save.phase==='result'){this.finale=99;this.job.done=true;this.banks=[0,0,0];}this.hall.lights(this.banks);this.pick=this.save.shift;this.hud();}
+ private restore(){this.job=new ChairJob(this.save.hall);this.hall.lay(this.job);this.crewOff();this.finale=-1;this.noLook();this.quick=-1;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.cut=true;this.close=0;this.banks=[1,1,1];this.face=this.wantFace();this.shortFor=0;if(this.save.phase==='result'){this.finale=99;this.job.done=true;this.banks=[0,0,0];}this.hall.lights(this.banks);this.pick=this.save.shift;this.hud();}
  private setPhase(p:Phase){this.save.phase=p;this.keep();this.hud();}
  private choose(k:string,n:number){
   this.audio.play('click');
@@ -165,19 +173,33 @@ export class ChairClearUpShift{
  }
  private stored(){return this.job.h.stacks.filter(s=>s.slot.startsWith('bay')).reduce((n,s)=>n+s.items.length,0);}
  private finish(){
-  const r=score(this.shift,this.job.h.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.crewOff();this.finale=0;this.controls.clear();this.setPhase('result');this.audio.setMusicCue('menu');this.voice.enter('finale','banter.curry');
+  const r=score(this.shift,this.job.h.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.crewOff();this.finale=0;this.lastLook();this.controls.clear();this.setPhase('result');this.audio.setMusicCue('menu');this.voice.enter('finale','banter.curry');
  }
+ // ---- The last look --------------------------------------------------------
+ private noLook(){this.end?.dispose();this.look?.dispose();this.end=this.look=null;this.closing=-1;this.hall.safety.actors[0].root.visible=false;}
+ /** Sam comes in along the bay for a last look before the rest of the lights go. Without their finished figure the shift ends as it always did. */
+ private lastLook(){
+  this.noLook();if(!this.hall.faces.skin(WHO.last))return;const j=this.job,h=j.h,bay=bayOf(this.shift,j.o).filter(s=>j.stackAt(s.id)?.items.length),mid=bay[Math.floor(bay.length/2)]??bayOf(this.shift,j.o)[0],to={x:mid.x-1.35,z:mid.z},solids=[...j.solids(),{id:'you',x:h.me.x,z:h.me.z,halfX:.22,halfZ:.22}],way=pedestrianRoute(IN,to,solids);if(!way||way.length<2)return;
+  const eye=this.lookEye(to),actor=this.hall.safety.actors[0];this.look=new LastLook(way,mid,Math.atan2(eye.x-to.x,eye.z-to.z));this.scene.add(this.look.board);this.look.place(actor,this.reduced?this.look.seconds:0);
+  this.end=new CrewTurnsUp(actor,this.look,{floor:floorOf(this.audio,this.voice),line:crewLineAt('chair-clear-up','last-look'),skin:()=>this.hall.faces.skin(WHO.last),reducedMotion:this.reduced});this.stand=to;
+ }
+ private stand:Point={x:0,z:0};
+ private lookEye(to:Point){return this.camera.aspect<.8?V(to.x-3.1,1.55,to.z+.9):V(to.x-2.5,1.5,to.z+.7);}
+ private over(){if(this.closing<0&&this.finale>=0)this.closing=this.finale;}
+ private get looking(){return !!this.end&&this.end.stage!=='waiting'&&(this.closing<0||this.finale-this.closing<.9);}
+ private get cardDue(){return this.end?this.closing>=0&&this.finale-this.closing>1.1:this.finale>CARD_AT;}
+ private ending(dt:number){const e=this.end;if(!e)return;if(e.stage==='waiting'&&this.finale>SAM_AT){this.cut=true;e.start();}e.update(dt);if(e.over||e.stage==='thumbs up'&&e.wait>THUMB)this.over();}
  // ---- What the player is told ----------------------------------------------
  private guide():string{
   const j=this.job,h=j.h,o=j.offer(),n=j.hands.length,stick=o?.id as OfferId|undefined;
   if(j.aim){const e=j.off(),d=Math.hypot(e.x,e.z);if(j.aim.drop>=0)return 'Down it goes.';return d<SQUARE?'Square. Let go now.':d<CATCH?'Close. A touch more, then let go.':'Drag the chair until it sits in the frame.';}
-  if(h.push==='trolley'){const d=j.dock();if(!d)return j.tucked()?'Draw it straight back, clear of the stack.':'Nothing to move just now. Let go of the mover.';if(j.ride.tipping)return j.ride.cart.tilt<MOVER.balance-.06?'Ease it back until it balances.':j.ride.cart.tilt<MOVER.far?'That is the balance. Let go of the button.':'Too far. Let go of the button.';const f=j.fit(d);if(f.on)return j.loaded.length?'Over the mark. Hold STAND IT.':'Arms are under. Hold TIP BACK.';if(f.along<.4&&f.along>-1.4&&Math.abs(f.across)<.6)return f.turn>.35?'Straighten up, then ease it in.':j.loaded.length?'Ease it on to the mark.':'Push the arms in under the bottom chair.';return j.loaded.length?h.stage==='rows'?'Bring it out to the yellow mark.':'Round to the bay. Slow on the corners, it sways.':'Line the mover up behind the stack.';}
+  if(h.push==='trolley'){const d=j.dock();if(!d)return j.tucked()?'Draw it straight back, clear of the stack.':j.h.trolley.x>3.8&&j.h.crew.length?'Back it away from the bay, so the others can get in.':'Nothing to move just now. Let go of the mover.';if(j.ride.tipping)return j.ride.cart.tilt<MOVER.balance-.06?'Ease it back until it balances.':j.ride.cart.tilt<MOVER.far?'That is the balance. Let go of the button.':'Too far. Let go of the button.';const f=j.fit(d);if(f.on)return j.loaded.length?'Over the mark. Hold STAND IT.':'Arms are under. Hold TIP BACK.';if(f.along<.4&&f.along>-1.4&&Math.abs(f.across)<.6)return f.turn>.35?'Straighten up, then ease it in.':j.loaded.length?'Ease it on to the mark.':'Push the arms in under the bottom chair.';return j.loaded.length?h.stage==='rows'?'Bring it out to the yellow mark.':'Round to the bay. Slow on the corners, it sways.':'Line the mover up behind the stack.';}
   if(h.push==='bin')return stick==='stand'?'On the mark. Stand it up.':'Steer the bin over to the big doors.';
   switch(h.stage){
    case 'litter':if(h.sack>=SACK||!h.litter.length)return stick==='tip'?'Hold TIP IT IN.':'Take the sack to the green bin.';return stick==='litter'?'Hold PICK UP.':'Walk to the next bit of rubbish.';
    case 'chairs':
     if(n)return n<2&&stick==='two'?'Take another one, or carry on to the yellow tape.':j.places().length?'Walk up to the yellow tape and the chair comes up over it.':'No stack free just now. Put it down a second.';
-    if(stick==='lift')return this.job.o.chairsLink?'Hold to unclip it, then lift.':'Hold LIFT.';if(stick==='square')return 'That stack is leaning. Hold SQUARE UP.';if(stick==='curtain')return 'Something behind this curtain? Give it a pull.';if(stick==='trolley')return 'Hold PUSH to take the stack mover.';
+    if(stick==='lift')return this.job.o.chairsLink?'Hold to unclip it, then lift.':'Hold LIFT.';if(stick==='square')return 'That stack is leaning. Hold SQUARE UP.';if(stick==='curtain')return 'Something behind this curtain? Give it a pull.';if(stick==='trolley')return 'Hold PUSH to take the stack mover.';if(j.inWay())return 'Your stack mover is in the way of the bay. Go and shift it.';
     if(j.dock()&&!j.places().length)return 'That stack is ready to go. Fetch the stack mover.';if(j.dock())return 'A stack is ready. Fetch the stack mover, or keep stacking.';return loose(h).length?'Fetch the next chair.':'The crew have the last few in hand.';
    case 'count':if(n)return 'Set it on the last stack in the bay.';if(h.short)return stick==='curtain'?'Hold PULL.':stick==='lift'?'Hold LIFT.':h.open?'Fetch it from behind the curtain.':this.shortFor>9?'Have you looked behind the black curtain?':'One short. Have a look round the hall.';return 'Walk along the bay. Each stack counts as you pass it.';
    case 'sweep':if(!h.broom)return stick==='broom'?'Hold BROOM.':'The broom is by the bin.';if(j.swept===h.bits.length)return stick==='shovel'?'Hold SHOVEL.':'Back to the white square to pick it up.';return h.bits.some(b=>b.on===undefined&&!inHeap(b))?'Push the broom through the bits on the floor.':'Now push the lot into the white square.';
@@ -194,7 +216,7 @@ export class ChairClearUpShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job;d.phase=this.save.phase;d.shift=String(this.save.shift);d.driving=String(this.active);d.assist=String(this.assistOn);d.sound=this.soundOpen?'open':'';d.stage=j.h.stage;d.view=this.above?'above':'behind';
   q('.pt-drive').hidden=this.save.phase!=='work';q('.sl-clamp').hidden=this.save.phase!=='work';q('[data-pt=view]').hidden=this.save.phase!=='work';this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const horn=q('.pt-mid [data-pt=horn]');horn.hidden=!(j.h.push||j.hands.length&&PUT_DOWN.has(j.h.stage)&&!j.aim);{const t=horn.firstChild as Text,w=j.h.push?'Let go':'Put down';if(t.data!==w)t.data=w;}
-  const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.finale>CARD_AT;card.hidden=!show;q('.pt-step').hidden=this.save.phase!=='work';d.card=show?this.save.phase:'';if(!show)return;
+  const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.cardDue;card.hidden=!show;q('.pt-step').hidden=this.save.phase!=='work';d.card=show?this.save.phase:'';if(!show)return;
   const s=this.shift;
   let words='';
   if(result){const r=score(s,j.h.tally),next=this.save.shift<3;words='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points · '+clock(j.h.tally.time)+'</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every chair square, nothing dropped, hall swept clean.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Chair Clear-up')+'<button type="button" data-sl="leave">Workshop</button></div>';}
@@ -208,6 +230,7 @@ export class ChairClearUpShift{
  private shot():Shot{
   const j=this.job,h=j.h,tall=this.camera.aspect<.8,look=this.controls.look;
   if(this.save.phase==='brief'){const a=this.reduced?.4:Math.sin(this.time*.16);return tall?{eye:V(a*1.6-.6,4.4,8.4),target:V(a*.7-.6,-1.5,.4),fov:62}:{eye:V(a*2.4+.6,4.3,9.4),target:V(a+1.6,.2,0),fov:48};}
+  if(this.save.phase==='result'&&this.looking){const to=this.stand,p=this.hall.safety.actors[0].root.position,far=clamp(gap(p,to)/3,0,1),e=this.lookEye(to);return {eye:V(e.x-far*.5,e.y+far*.25,e.z-far*.3),target:V(lerp(to.x,p.x,tall?Math.min(1,far*1.4):far*.6),tall?1.02:1.12,lerp(to.z,p.z,tall?Math.min(1,far*1.4):far*.6))/* a tall screen is narrow: it goes along with them, or the hall stands empty */,fov:tall?48:38};}
   if(this.save.phase==='result'){const u=this.reduced?1:ease(this.finale/4);return {eye:V(lerp(1.5,0,u),lerp(3.4,5,u),lerp(9.5,tall?12.5:11,u)),target:V(0,tall?-.6:.3,-1.5),fov:tall?62:50};}
   const push=h.push==='trolley'?1:0,a=this.facing,f=ahead({x:h.me.x,z:h.me.z,yaw:0},-Math.sin(a)*(1.1+push*.3),-Math.cos(a)*(1.1+push*.3));let low:Shot;
   if(this.above){const d=(tall?10.5:8)*look.zoom;low={eye:V(f.x+Math.sin(a)*.6,d,f.z+Math.cos(a)*.6),target:V(f.x,0,f.z),fov:50};}
@@ -229,7 +252,7 @@ export class ChairClearUpShift{
   if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on&&gap(d.pose,h.trolley)>1.6?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
   switch(h.stage){
    case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.litterAt(i)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
-   case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(d&&!j.places().length||d&&!loose(h).length)return m(handleOf(h.trolley),'Stack mover');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
+   case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(j.inWay())return m(handleOf(h.trolley),'Stack mover');if(d&&!j.places().length||d&&!loose(h).length)return m(handleOf(h.trolley),'Stack mover');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
    case 'count':{const s=near(h.stacks.filter(s=>!h.counted.includes(s.slot)).map(s=>j.poseOf(s.slot)));if(s&&!h.short)return m(s,'Count');if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Last stack'):null;}if(h.open){const c=near(loose(h));return c?m(c,'Chair'):null;}return this.shortFor>14?m(CURTAIN.handle,'Curtain',1.4):null;}
    case 'sweep':{if(!h.broom)return m(BROOM_HOME,'Broom');const b=near(h.bits.filter(b=>b.on===undefined&&!inHeap(b)));return b?gap(b,me)>2.4?m(b,'Bits',.4):null:m(HEAP,'White square',.2);}
    case 'rows':{if(j.hands.length){const p=near(j.marks().map(i=>j.shift.rows[i]));return p?m(p,'Mark',.3):null;}const s=near(h.stacks.filter(s=>s.slot.startsWith('set')).map(s=>j.poseOf(s.slot)));return s?m(s,'Chairs'):m(handleOf(h.trolley),'Stack mover');}
@@ -240,19 +263,19 @@ export class ChairClearUpShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let gone=0;this.turn.run(total,d=>{gone+=d;this.step(d);return !this.dead;});if(this.dead)return;
   const j=this.job,h=j.h,aim=!!j.aim,q=<E extends Element>(s:string)=>this.root.querySelector<E>(s)!;this.close=clamp(this.close+(aim?1:-1)*total*(this.reduced?20:3.6),0,1);const want=this.wantFace();this.face+=clamp(want-this.face,-total*2.6,total*2.6);if(this.reduced)this.face=want;
-  if(this.finale>=0){const b=[0,1,2].map(i=>this.reduced||this.finale>.5+i*.55?0:1);if(b.some((n,i)=>n!==this.banks[i])){this.banks=b;this.hall.lights(b);if(this.finale<4)this.yard('machine.lift_stop',.3,1.5);}if(this.finale>CARD_AT&&!this.told.has('card')){this.told.add('card');this.hud();}}
-  this.hall.sync(gone,j,this.time,this.reduced,this.active);this.sound();
+  if(this.finale>=0){const b=[0,1,2].map(i=>(i===2&&this.end?this.closing>=0&&this.finale-this.closing>.4:this.reduced||this.finale>.5+i*.55)?0:1);if(b.some((n,i)=>n!==this.banks[i])){this.banks=b;this.hall.lights(b);if(this.finale<4||this.end)this.yard('machine.lift_stop',.3,1.5);}if(this.cardDue&&!this.told.has('card')){this.told.add('card');this.hud();}}
+  this.hall.sync(gone,j,this.time,this.reduced,this.active);this.ending(total);this.hall.faces.update(this.active?gone:total,this.camera,this.view.clientHeight);this.skipper.shown=this.save.phase==='result'&&!!this.end&&this.closing<0;this.sound();
   if(this.root.dataset.aim!==String(aim)){this.root.dataset.aim=String(aim);this.hud();}
   const o=this.active?j.offer():null,label=aim?'DROP IT':o?.label??'',b=q<HTMLButtonElement>('.sl-clamp');if(label!==this.label){this.label=label;b.classList.toggle('idle',!label);if(label){setText(b.querySelector('b')!,label);(b.querySelector('small')!.firstChild as Text).data=aim?'TAP':label==='LET GO'?'NOW':'HOLD';b.setAttribute('aria-label',aim?'Drop the chair':label==='LET GO'?'Let go now':'Hold to '+label.toLowerCase());}}
   const off=q<HTMLElement>('.cc-off');off.hidden=!aim||!this.active;if(aim){const e=j.off(),d=Math.hypot(e.x,e.z),fit=d<SQUARE?'square':d<CATCH?'near':'far';off.dataset.fit=fit;const t=fit==='square'?'SQUARE':Math.round(d*100)+' cm off';setText(off,t);}
   const words=this.save.phase!=='work'?'':this.noteTime>0&&!aim?this.note:this.guide();if(words!==this.words){this.words=words;setText(q('.pt-step'),words);}if(this.soundOpen)placeSoundPanel(this.root);
   if(j.held!==this.lastTurn){this.lastTurn=j.held;q<SVGElement>('.sl-turn').style.strokeDashoffset=String(100-j.held*100);}
-  if((this.publish-=total)<=0){this.publish=.1;const d=this.root.dataset;d.me=[h.me.x,h.me.z,h.me.yaw].map(n=>n.toFixed(2)).join(',');d.offer=o?.id??'';d.held=j.held.toFixed(2);d.hands=String(j.hands.length);d.push=h.push;d.stored=String(this.stored());d.left=String(h.litter.length);d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;setHtml(q('.pt-gauge'),g);}}}
+  if((this.publish-=total)<=0){this.publish=.1;const d=this.root.dataset;d.me=[h.me.x,h.me.z,h.me.yaw].map(n=>n.toFixed(2)).join(',');d.offer=o?.id??'';d.held=j.held.toFixed(2);d.hands=String(j.hands.length);d.push=h.push;d.ending=this.end?.stage??'';d.people=String([...WHO.chairs,...WHO.cleaners,WHO.last].filter(w=>this.hall.faces.skin(w)).length);d.stored=String(this.stored());d.left=String(h.litter.length);d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;setHtml(q('.pt-gauge'),g);}}}
   this.frame(total);const to=this.active&&this.close<.05?this.next():null;if(to)this.way.show({...to.at,y:to.y},to.text,this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();
-  const f=this.active?h.me:{x:0,z:0};this.hall.follow(f.x*.75,f.z*.75);this.hall.seenFrom(this.eye.z);/* the lights are off by the end: up again for the photo, like a flash */const flash=shutter.asked&&this.banks.some(b=>!b);if(flash)this.hall.lights([1,1,1]);this.quality.frame();this.renderer.render(this.scene,this.camera);if(flash)this.hall.lights(this.banks);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
+  const f=this.active?h.me:this.looking?this.stand:{x:0,z:0};this.hall.follow(f.x*.75,f.z*.75);this.hall.seenFrom(this.eye.z);/* the lights are off by the end: up again for the photo, like a flash */const flash=shutter.asked&&this.banks.some(b=>!b);if(flash)this.hall.lights([1,1,1]);this.quality.frame();this.renderer.render(this.scene,this.camera);if(flash)this.hall.lights(this.banks);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
  }
  destroy(){
-  if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.roll?.stop(.1);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
+  if(this.dead)return;this.dead=true;this.noLook();this.voice.destroy();this.abort.abort();this.observer.disconnect();this.roll?.stop(.1);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
   this.hall.dispose();this.quality.end();this.scene.environment=null;this.sky.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

@@ -32,7 +32,7 @@ function delivery(z=HOME_AT,height=.236){
  // The lorry in and the first pallet at the edge of its lowered lift. The forks are right home at HOME_AT.
  const yard=new RestockYard(),{motion,crew}=yard;motion.pose.z=z;motion.pose.fork=height;Object.assign(crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});yard.offer(0);
  const camera=new T.PerspectiveCamera(48,390/844,.08,120);
- const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},setFirstPerson(){}}});
+ const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},reachingOut:0,setFirstPerson(){}}});
  const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
   controls:hands.controls,creep:false,yard,turn:new CrewTurn(),loops:new Map(),finale:null,still:0,watch:0,phaseAge:0,crewRest:0,asked:0,staged:0,skipper:{},quality:{frame(){}},root:{dataset:{}},draw(){},hum(){},

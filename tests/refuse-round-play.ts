@@ -1,5 +1,5 @@
 import {WHEEL,PUSHED,RefuseSim,IDLE,APART,type Input,type SimEvent} from '../src/refuse/refuse-sim';
-import {CARRY} from '../src/nye/hand-drive';
+
 import {penetration} from '../src/plant/forklift-motion';
 import {pedestrianSegmentClear,pedestrianClear,pedestrianOutside,pedestrianRoute} from '../src/render/pedestrian-nav';
 import {BODY,LORRY,TURNING,local} from '../src/refuse/refuse-plan';
@@ -29,10 +29,12 @@ export function bankedBot(sim:RefuseSim):Input{
 }
 /** The same player on a slow phone: they only see and answer every so many steps. */
 export function slowly(who:(s:RefuseSim)=>Input,every:number){let n=0,last:Input=IDLE;return (s:RefuseSim)=>n++%every?last:last=who(s);}
+/** And one whose answer comes late as well: they see it, and their hand follows `wait` steps after. */
+export function lateHand(who:(s:RefuseSim)=>Input,every:number,wait:number){let n=0,now:Input=IDLE,next:Input=IDLE;return (s:RefuseSim)=>{if(s.you?.mode!=='drive'||s.state.stage!=='reverse')return who(s);if(n%every===0)next=who(s);if(n%every===wait)now=next;n++;return now;};}
 export type Report={state:RefuseState;seconds:number;overlaps:string[];closest:number;events:SimEvent[];stages:Record<string,number>;byHand:number;stillest:number;trace:string[]};
 /** Every person against every solid and each other, and the lorry against all of it, at every single step. */
 export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{
- const bad:string[]=[];let closest=9;const on=sim.people.filter(a=>!a.gone),solids=sim.solids();
+ const bad:string[]=[];let closest=9;const on=sim.people.filter(a=>!a.gone&&a.aboard===null),solids=sim.solids();
  for(const a of on){for(const s of solids){if(a.with&&s.id==='big-'+a.with.i)continue;if(!pedestrianClear(a,[s],BODY-.03))bad.push(a.id+' in '+s.id);}for(const o of on)if(o!==a){const d=Math.hypot(a.x-o.x,a.z-o.z);closest=Math.min(closest,d);if(d<APART-.04)bad.push(a.id+' in '+o.id);}}
  for(const b of sim.big){if(b.where==='lift')continue;const rect={x:b.x,z:b.z,hx:.63,hz:.55,yaw:b.yaw};for(const s of solids){if(s.id==='big-'+b.i||s.id==='lorry')continue;if(penetration(rect,{x:s.x,z:s.z,hx:s.halfX,hz:s.halfZ,yaw:s.yaw??0})>.03)bad.push('big bin '+b.i+' in '+s.id);}
   if(sim.lorryHere){const p=partsOf(sim.lorry.pose)[0].rect;if(penetration(rect,{...p,...local(sim.lorry.pose,0,(LORRY.front-4.3)/2),hz:(LORRY.front+4.3)/2})>.03)bad.push('big bin '+b.i+' in lorry');}

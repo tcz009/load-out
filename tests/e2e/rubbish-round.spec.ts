@@ -31,7 +31,7 @@ for(const [how,width,height] of [['upright',390,844],['sideways',844,390]] as co
  await expect(root).toHaveAttribute('data-hands','walk',{timeout:60000});await controls(page,'on foot');await shot('foot');await play(page,'reverse',240000);
  await expect(root).toHaveAttribute('data-hands','drive',{timeout:60000});await controls(page,'in the lorry');await flip('in the lorry');await shot('lorry');await play(page,'bins',120000);
  await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});await controls(page,'pushing');await flip('pushing');await shot('push');
- await play(page,'away',150000);await play(page,'complete',90000);await expect(root.locator('.rr-stars')).toBeVisible();await controls(page,'result');await shot('result');expect(Number(await root.getAttribute('data-byhand'))).toBeGreaterThanOrEqual(4);
+ await play(page,'away',150000);await play(page,'complete',90000);/* Rosa's last orders come first. */await expect(root.locator('.rr-stars')).toBeVisible({timeout:120000});await controls(page,'result');await shot('result');expect(Number(await root.getAttribute('data-byhand'))).toBeGreaterThanOrEqual(4);
  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);expect(saved.finished).toEqual([1]);expect(saved.stars['1']).toBeGreaterThanOrEqual(1);
 });
 test('Rubbish Round: crew buttons, save and carry on, the lift lever, sideways and upright',async({page},info)=>{

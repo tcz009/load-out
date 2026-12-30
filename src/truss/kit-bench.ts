@@ -170,6 +170,7 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
 
   'truss-spigot-pin': blueprintKitAsset('images/truss-spigot-pin.png'),
   'truss-hammer': blueprintKitAsset('images/truss-hammer.png'),
+  'cable-flight-case': blueprintKitAsset('images/cable-flight-case.png'),
   'rig-pickle-control': blueprintKitAsset('images/rig-pickle-control.png'),
   'rig-rope-pulley': blueprintKitAsset('images/rig-rope-pulley.png'),
   'rig-kit-bag': blueprintKitAsset('images/rig-kit-bag.png'),
@@ -355,6 +356,7 @@ export const KIT_MODEL_URLS = {
   'truss-spigot-pin': blueprintKitAsset('models/truss-spigot-pin.glb'),
   'safety-clip': blueprintKitAsset('models/safety-clip.glb'),
   'truss-hammer': blueprintKitAsset('models/truss-hammer.glb'),
+  'cable-flight-case': blueprintKitAsset('models/cable-flight-case.glb'),
   'rig-pickle-control': blueprintKitAsset('models/rig-pickle-control.glb'),
   'rig-rope-pulley': blueprintKitAsset('models/rig-rope-pulley.glb'),
   'rig-kit-bag': blueprintKitAsset('models/rig-kit-bag.glb'),
@@ -515,6 +517,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'truss-spigot-pin': 'truss-spigot-pin',
   'safety-clip': 'safety-clip',
   'truss-hammer': 'truss-hammer',
+  'cable-flight-case': 'cable-flight-case',
   'rig-pickle-control': 'rig-pickle-control',
   'rig-rope-pulley': 'rig-rope-pulley',
   'rig-kit-bag': 'rig-kit-bag',

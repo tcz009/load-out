@@ -4,6 +4,10 @@ import {DECK,STEPS,riserSolids,stepsSpot,type RiserPlan,type ShiftPlan} from './
 import {activeRiser,castorSpot,stepsRiser,type ChangeSave} from './changeover-state';
 import {PUSHER} from './riser-motion';
 import {ELBOW,StageWalk,ease,facingPace,standFor,walkable} from './stage-walk';
+import {SITE_WALK} from '../render/pedestrian-actors';
+/** Everybody on this job walks at a site walking pace and comes round like a person. What is in the hands slows them: a share of that
+ * pace for each thing. `keep` is only the few centimetres it takes to stay with a riser as it swings. */
+export const PACE={walk:SITE_WALK,turn:3,keep:2,load:{item:.9,lead:1,steps:.75,piece:.85,skirt:.7}} as const;
 /** Where everybody but the player goes, and how. Nobody on this job walks
  * through anything solid: not the kit, not a riser on the move, not each other
  * while they stand. No rendering here, so the tests walk the real routes. */
@@ -21,7 +25,7 @@ export const rollingRiser=(s:ChangeSave,r:RiserPlan,p:{x:number;z:number;heading
 export class Follower{
  private goal:PedestrianPoint|null=null;private again=0;private route:PedestrianPoint[]=[];there=false;
  reset(){this.goal=null;this.again=0;this.route=[];this.there=false;}
- step(dt:number,me:StageWalk,to:PedestrianPoint,heading:number,solids:readonly PedestrianSolid[],pace=2.6){
+ step(dt:number,me:StageWalk,to:PedestrianPoint,heading:number,solids:readonly PedestrianSolid[],pace:number=this.there?PACE.keep:me.full){
   if(!(dt>0))return;me.stop();this.again-=dt;const go=this.route[0]??to;let left=pace*dt*(this.there?1:Math.max(.35,facingPace(me.heading,Math.atan2(go.x-me.x,go.z-me.z))));const was={x:me.x,z:me.z};
   // Something has rolled up against them: they give way first.
   if(!pedestrianClear(me,solids,ELBOW)){const out=pedestrianRecovery(me,solids,pace*dt,ELBOW);if(out){me.x=out.x;me.z=out.z;}}
@@ -31,12 +35,12 @@ export class Follower{
    const q=this.route[0],dx=q.x-me.x,dz=q.z-me.z,d=Math.hypot(dx,dz),go=Math.min(d,left),next=d>1e-6?{x:me.x+dx/d*go,z:me.z+dz/d*go}:q;
    if(!pedestrianSegmentClear(me,next,solids,ELBOW)){this.route=[];break;}me.x=next.x;me.z=next.z;left-=go;if(go>=d-1e-6)this.route=this.route.slice(1);else break;}
   const d=Math.hypot(to.x-me.x,to.z-me.z),gone=Math.hypot(me.x-was.x,me.z-was.z);this.there=d<.3;
-  const face=!this.there&&gone>pace*dt*.2?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=ease(me.heading,face,dt);
+  const face=!this.there&&gone>pace*dt*.2?Math.atan2(me.x-was.x,me.z-was.z):heading;me.heading=ease(me.heading,face,dt,me.turn);
  }
 }
 /** The second stagehand: walks beside a rolling riser, then sees to the far two brakes. */
 export class SecondHand{
- readonly walk=new StageWalk({x:8.4,z:.3});private follow=new Follower();private wait=0;private job='';
+ readonly walk=new StageWalk({x:8.4,z:.3},PACE.walk,PACE.turn);private follow=new Follower();private wait=0;private job='';
  /** Down at a brake. */
  get kneeling(){return !this.walk.busy&&this.job.startsWith('b');}
  /** `pose` is the riser on the move, if there is one. Gives back a brake to touch now. */
@@ -48,7 +52,7 @@ export class SecondHand{
   this.follow.reset();
   const started=!!r&&(n!.step==='braking'||n!.step==='locked'&&(!n!.brakes[0]||!n!.brakes[1])),i=started?[2,3].find(k=>n!.brakes[k]===(n!.step==='locked')):undefined,spot=r&&i!==undefined?castorSpot(r,n!,i):null,rest=r?at(n!,-(r.body.hx+.6),r.body.hz-.2):{x:8.4,z:.3},key=spot?'b'+r!.id+i+n!.step:'w'+(r?.id??'');
   if(this.job!==key){this.job=key;this.wait=.45;const stand=spot?standFor(me,{...spot,reach:1},ground):rest;if(stand)me.goTo(stand,spot??{x:0,z:0},ground);}
-  me.step(dt,{x:0,z:0},ground,.85);
+  me.step(dt,{x:0,z:0},ground);
   if(spot&&!me.busy&&Math.hypot(spot.x-me.x,spot.z-me.z)<1.3&&(this.wait-=dt)<=0){this.job='';return 'brake:'+r!.id+':'+i;}
   if(spot&&!me.route)this.job='';return null;
  }

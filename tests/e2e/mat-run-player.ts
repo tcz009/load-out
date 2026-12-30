@@ -3,7 +3,7 @@ import {AHEAD,CARRY,nextTask,planDrive} from '../../src/flooring/mat-assist';
 import {MatJob,SAVE_KEY,readSave} from '../../src/flooring/mat-job';
 import {F25,axle,forward,wrapAngle,type Pt} from '../../src/plant/forklift-motion';
 import {MAT_CARGO,TRUCK,slotOf,tileSpot} from '../../src/flooring/mat-plan';
-import {pedestrianClear,pedestrianRoute} from '../../src/render/pedestrian-nav';
+import {pedestrianClear,pedestrianOutside,pedestrianRoute} from '../../src/render/pedestrian-nav';
 /** Plays Flooring Crew with the same stick, lever, keys and button as a person.
  * It looks at what the job has saved and what the screen says, decides what to
  * do next, and then its thumbs do it. It is given no short cuts. */
@@ -46,6 +46,9 @@ export const install=([hands,job]:readonly [Hands,string])=>{
    requestAnimationFrame(loop);};
   requestAnimationFrame(loop);});
 };
+/** Where a route on foot sets out from. The screen gives places to the millimetre, so somebody stood hard up against a pallet
+ * can read as a hair inside it, and from in there no way is ever found: they stood there until the time ran out. */
+export const setOut=(j:MatJob):Pt=>{const solids=j.around('me');return pedestrianClear(j.me,solids)?j.me:pedestrianOutside(j.me,solids)??j.me;};
 export async function playMats(page:Page,o:{hands:Hands;most:number;shot?:(name:string)=>Promise<void>}){
  const s=page.locator('.mat-run'),begin=Date.now(),said=new Set<string>(),shot=async(n:string)=>{if(!said.has(n)){said.add(n);await o.shot?.(n);}};await page.evaluate(install,[o.hands,'.mat-run'] as const);
  const tell=!!process.env.MATS_LOG;
@@ -53,9 +56,9 @@ export async function playMats(page:Page,o:{hands:Hands;most:number;shot?:(name:
  /** The job as it stands, from its own save and what it says on screen. */
  const look=async()=>{const [text,d]=await s.evaluate((e,k)=>[localStorage.getItem(k)!,{...(e as HTMLElement).dataset}] as const,SAVE_KEY),j=new MatJob(readSave(text)),n=(t?:string)=>(t??'').split(',').map(Number);const [x,z,h,f]=n(d.fork);Object.assign(j.motion.pose,{x,z,heading:h,fork:f});const [mx,mz,mh]=n(d.me);j.me.x=mx;j.me.z=mz;j.me.heading=mh;d.crew!.split(' ').forEach((t,i)=>{const [cx,cz]=n(t.split('@')[1]);Object.assign(j.crew[i].walk,{x:cx,z:cz});});d.loads!.split(' ').forEach((t,i)=>{const [a,b]=t.split('@'),[lx,ly,lz,yaw]=n(b),[at,left]=a.split(':');Object.assign(j.s.loads[i],{at,left:Number(left),x:lx,y:ly,z:lz,yaw});});return {j,d};};
  const straight=async(by:number)=>{const {j}=await look(),a=axle(j.motion.pose),f=forward(j.motion.pose.heading);await run({do:'drive',path:Array.from({length:9},(_,i)=>({x:a.x+f.x*by*i/8,z:a.z+f.z*by*i/8})),reverse:by<0,speed:1},20000);};
- const go=async(to:{x:number;z:number;h:number})=>{for(let t=0;t<4;t++){const {j}=await look(),p=j.motion.pose,a=axle(p);if(Math.hypot(a.x-to.x,a.z-to.z)<.3&&Math.abs(wrapAngle(p.heading-to.h))<.07)return;const way=planDrive(j,{x:a.x,z:a.z,h:p.heading},to,j.motion.carrying||!!j.held);if(!way){await run({do:'wait',ms:700});continue;}for(const w of way)if(w.kind==='drive'&&(await run({do:'drive',path:[...w.path],reverse:!!w.reverse,speed:2.2}))!=='ok')break;}};
+ const go=async(to:{x:number;z:number;h:number})=>{for(let t=0;t<4;t++){const {j}=await look(),p=j.motion.pose,a=axle(p);if(Math.hypot(a.x-to.x,a.z-to.z)<.3&&Math.abs(wrapAngle(p.heading-to.h))<.07)return;const way=planDrive(j,{x:a.x,z:a.z,h:p.heading},to,j.motion.carrying||!!j.held);if(!way){/* no way from right here: rock it, a touch forward and then back, as anybody would */await run({do:'wait',ms:300});if(t)await straight(t%2?.45:-1.4);continue;}for(const w of way)if(w.kind==='drive'&&(await run({do:'drive',path:[...w.path],reverse:!!w.reverse,speed:2.2}))!=='ok')break;}};
  const into=async(mark:Pt,h:number,speed=.8)=>{const {j}=await look(),a=axle(j.motion.pose),f=forward(h),d=(mark.x-a.x)*f.x+(mark.z-a.z)*f.z;await run({do:'drive',path:Array.from({length:13},(_,i)=>({x:mark.x-f.x*d*(1-i/12),z:mark.z-f.z*d*(1-i/12)})),reverse:false,speed});};
- const walk=async(until:string,find:(j:MatJob)=>{p:Pt;face:Pt}|null,gap?:Pt)=>{for(let t=0;t<6;t++){const {j}=await look(),q=find(j);if(!q)return false;const way=pedestrianRoute(j.me,q.p,j.around('me'));if(!way){await run({do:'wait',ms:400});continue;}if(await run({do:'walk',path:way.slice(1),face:Math.atan2(q.face.x-q.p.x,q.face.z-q.p.z),until,gap},16000)==='ok')return true;}return false;};
+ const walk=async(until:string,find:(j:MatJob)=>{p:Pt;face:Pt}|null,gap?:Pt)=>{for(let t=0;t<6;t++){const {j}=await look(),q=find(j);if(!q)return false;const way=pedestrianRoute(setOut(j),q.p,j.around('me'));if(!way){await run({do:'wait',ms:400});continue;}if(await run({do:'walk',path:way.slice(1),face:Math.atan2(q.face.x-q.p.x,q.face.z-q.p.z),until,gap},16000)==='ok')return true;}return false;};
  while(Date.now()-begin<o.most){
   const {j,d}=await look();if(d.phase!=='work')break;const p=j.motion.pose,t=nextTask(j),l=j.s.loads[t.k],cab=d.aboard==='true';
   if(!cab&&d.mode!=='walk'){if(d.mode==='carry'){const [x,z]=(d.slot||'').split(',').map(Number);if(!d.slot){await run({do:'wait',ms:300});continue;}await shot('carry');const slot={x,z};if(await walk('bang on',k=>{const i=k.s.tiles.findIndex((_,n)=>Math.hypot(tileSpot(n).x-x,tileSpot(n).z-z)<.05),b=k.before(i,k.me,k.around('me'));return b?{p:b,face:slot}:null;},slot))await run({do:'press',verb:'DROP IT'},2500);continue;}await run({do:'join'},20000);await shot('joined');continue;}

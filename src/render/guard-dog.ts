@@ -43,6 +43,8 @@ export class GuardDog {
   watch: T.Vector3 | null = null;
   /** 0 to 1: how pleased it is, in the tail. */
   glad = 0;
+  /** 0 to 1: out of breath. */
+  pant = 0;
   private readonly bone = new Map<string, T.Bone>();
   private readonly rest = new Map<string, T.Vector3>();
   private readonly turn = new Map<string, T.Quaternion>();
@@ -50,7 +52,7 @@ export class GuardDog {
   private readonly mesh: T.SkinnedMesh;
   private readonly last = new T.Vector3(); private lastYaw = 0;
   private seat = 0; private phase = 0; private speed = 0; private spin = 0; private time: number;
-  private yaw = 0; private nod = 0; private tilt = 0; private wag = 0; private wagAt = 0; private blinkIn: number; private flickIn = 2.4; private flick = 0; private flickSide = 1; private cock = 0;
+  private yaw = 0; private nod = 0; private tilt = 0; private wag = 0; private wagAt = 0; private blinkIn: number; private flickIn = 2.4; private flick = 0; private flickSide = 1; private cock = 0; private woof = 0; private puff = 0; private breath = 0;
 
   constructor(model: T.Object3D, seed = 1) {
     this.time = seed * 7.3; this.blinkIn = 1 + seed % 3; this.root.add(model); this.root.name = 'guard-dog';
@@ -72,6 +74,9 @@ export class GuardDog {
   }
   /** Straight to sitting or standing, for a scene that opens that way. */
   settle(sit = this.sit): void { this.sit = sit; this.seat = sit ? 1 : 0; for (const leg of this.legs) { this.home(leg, leg.at); leg.u = 1; leg.lift = 0; leg.yaw = this.root.rotation.y; } this.pose(); }
+  /** One bark. There is no mouth to open in the model, so the head goes up and forward with it and the chest gives a heave. */
+  bark(): void { this.woof = 1; }
+  get barking(): number { return this.woof; }
   get sitting(): number { return this.seat; }
   get paws(): ReadonlyArray<{ at: T.Vector3; lift: number }> { return this.legs; }
 
@@ -120,6 +125,7 @@ export class GuardDog {
     const k = 1 - Math.exp(-dt * 5); this.yaw += (yaw - this.yaw) * k; this.nod += (nod - this.nod) * k;
     this.cock -= dt; if (this.cock < -9 - 4 * Math.sin(this.time)) this.cock = 1.6; this.tilt += ((this.watch && this.cock > 0 ? 0.26 : 0) - this.tilt) * k;
     this.wag += (this.glad - this.wag) * (1 - Math.exp(-dt * 3)); this.wagAt += dt * (5 + this.wag * 11);
+    this.woof = Math.max(0, this.woof - dt / 0.36); this.puff += (this.pant - this.puff) * (1 - Math.exp(-dt * 3)); this.breath += dt * (2.1 + this.puff * 24);
     this.flickIn -= dt; if (this.flickIn < 0) { this.flickIn = 2 + 3.5 * Math.abs(Math.sin(this.time * 3.7)); this.flick = 0.3; this.flickSide = Math.sin(this.time * 9) > 0 ? 1 : -1; } this.flick = Math.max(0, this.flick - dt);
     this.blinkIn -= dt; if (this.blinkIn < -0.17) this.blinkIn = 2.2 + 2.4 * Math.abs(Math.sin(this.time * 2.1));
     const shape = this.mesh.morphTargetDictionary?.blink; if (shape !== undefined && this.mesh.morphTargetInfluences) this.mesh.morphTargetInfluences[shape] = this.blinkIn < 0 ? Math.sin(Math.PI * clamp(-this.blinkIn / 0.17, 0, 1)) ** 0.6 : 0;
@@ -133,15 +139,15 @@ export class GuardDog {
   private pitch(a: number): T.Quaternion { return new T.Quaternion().setFromAxisAngle(X, a); }
 
   private pose(): void {
-    const s = ease(this.seat), going = Math.min(1, Math.abs(this.speed) / 1.2), bob = Math.sin(this.phase * TWO * 2) * 0.008 * going, breath = Math.sin(this.time * 2.1), tip = -SIT.tip * s;
+    const s = ease(this.seat), going = Math.min(1, Math.abs(this.speed) / 1.2), bob = Math.sin(this.phase * TWO * 2) * 0.008 * going, breath = Math.sin(this.breath) * (1 + this.puff * 0.8), woof = Math.sin(Math.PI * Math.sqrt(this.woof)), tip = -SIT.tip * s;
     // The shoulders stay over the front paws and the back end goes down behind them.
     const hips = this.bone.get('hips')!, rest = this.rest.get('hips')!, foreRest = this.legs[0].rest[0], rel = new T.Vector3(0, foreRest.y - rest.y, foreRest.z - rest.z), bent = rel.clone().applyAxisAngle(X, tip);
     hips.position.set(Math.sin(this.phase * TWO) * 0.008 * going, foreRest.y - bent.y + bob - 0.026 * going - 0.01 * s, foreRest.z - bent.z - 0.02 * s);
     this.give('hips', new T.Quaternion().setFromAxisAngle(Y, Math.sin(this.phase * TWO) * 0.05 * going - clamp(this.spin, -1.5, 1.5) * 0.09).multiply(this.pitch(tip * 1.08))); this.give('belly', this.pitch(tip)); this.give('chest', this.pitch(tip * 0.96));
-    this.bone.get('chest')!.scale.set(1 + breath * 0.006, 1 + breath * 0.004, 1);
+    this.bone.get('chest')!.scale.set(1 + breath * 0.006 + woof * 0.02, 1 + breath * 0.004 + woof * 0.015, 1);
     const y = (a: number) => new T.Quaternion().setFromAxisAngle(Y, a), sway = -Math.sin(this.phase * TWO * 2) * 0.03 * going;
-    this.give('neck', y(this.yaw * 0.42).multiply(this.pitch(-0.1 * s + this.nod * 0.35 + 0.16 * going)));
-    this.give('head', y(this.yaw).multiply(this.pitch(this.nod + sway + 0.04 * s)).multiply(new T.Quaternion().setFromAxisAngle(Z, this.tilt)));
+    this.give('neck', y(this.yaw * 0.42).multiply(this.pitch(-0.1 * s + this.nod * 0.35 + 0.16 * going + woof * 0.12)));
+    this.give('head', y(this.yaw).multiply(this.pitch(this.nod + sway + 0.04 * s - woof * 0.24 + breath * this.puff * 0.012)).multiply(new T.Quaternion().setFromAxisAngle(Z, this.tilt)));
     const head = this.turn.get('head')!, fl = this.flick > 0 ? Math.sin(this.flick / 0.3 * TWO * 1.5) * 0.28 : 0;
     for (const [n, sd] of [['earL', 1], ['earR', -1]] as const) this.give(n, head.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.1 * this.wag * (1 - s * 0.5) + (this.flickSide === sd ? fl : 0), 0, -sd * 0.06 * this.wag))));
     // Sitting, the tail lies out along the ground. Pleased and on its feet, it comes up.
