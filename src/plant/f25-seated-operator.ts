@@ -107,7 +107,8 @@ export class F25SeatedOperator{
 export class CrewForkDriver{
  private readonly controls:F25CabControls;private readonly operator:F25SeatedOperator;readonly root:T.Group;
  /** `body`: the F25's own node when it is a real model and not one of many copies. They sit in it, and its own wheel and levers move. */
- constructor(readonly who:CrewSkinId,model:CrewTemplate,body?:T.Object3D|null){this.controls=(body&&articulateF25Controls(body))??unseenControls();this.operator=new F25SeatedOperator(this.controls);this.root=this.operator.root;this.operator.wear(who,model);body?.add(this.root);}
+ /* No `model`: their 3D body could not be had, and the plain driver of the same size sits there instead. */
+ constructor(readonly who:CrewSkinId,model:CrewTemplate|null,body?:T.Object3D|null){this.controls=(body&&articulateF25Controls(body))??unseenControls();this.operator=new F25SeatedOperator(this.controls);this.root=this.operator.root;if(model)this.operator.wear(who,model);body?.add(this.root);}
  /** Where the wheel and the lift lever are, for whoever draws them. */get joints(){return this.controls.joints;}
  update(p:{steer:number;speed:number;/** 1 going up, -1 coming down */lift?:number},dt:number){this.controls.sync(p,{throttle:p.speed<-.05?-1:0,steer:p.steer,lift:p.lift??0},dt);this.operator.sync(p,dt);}
  private was:{x:number;z:number;heading:number;fork:number;speed:number;steer:number}|null=null;
@@ -117,6 +118,6 @@ export class CrewForkDriver{
   const speed=put?0:on/dt,steer=put||Math.abs(on)<1e-4?0:Math.max(-1,Math.min(1,-Math.atan(turn*F25.wheelbase/on)/F25.maxSteer));w.speed+=(speed-w.speed)*k;w.steer+=(steer-w.steer)*k;Object.assign(w,at);
   this.update({steer:w.steer,speed:Math.abs(w.speed)<.02?0:w.speed,lift:put||Math.abs(up)<dt*.02?0:Math.sign(up)},dt);
  }
- /** True while the light figure is the one drawn. */get distant(){return this.operator.driver!.distant;}
+ /** True while the light figure is the one drawn. */get distant(){return this.operator.driver?.distant??false;}
  dispose(){this.operator.dispose();}
 }
