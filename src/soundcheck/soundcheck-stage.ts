@@ -110,7 +110,7 @@ export class SoundStage{
   const put=(id:string,x:number,y:number,z:number,yaw=0)=>{const g=this.stock.put(id,x,y,z,yaw);this.props.add(g);return g;};
   put('kit',DRUMS.x,0,DRUMS.z);put('throne',STOOL.x+.02,0,STOOL.z).scale.y=STOOL.top/.59;put('bass',BASS.x,0,BASS.z);put('combo',GUITAR.x,0,GUITAR.z);put('keystand',KEYS.x,0,KEYS.z);put('keys',KEYS.x,.86,KEYS.z,Math.PI);put('wedge',.5,0,2.95,Math.PI);put('wedge',2.6,0,-.75,Math.PI);
   const boom=(m:{x:number;z:number})=>{const g=new T.Group(),mic=this.stock.put('mic',.065,0,.21);g.add(mic);g.position.set(m.x,0,m.z);this.props.add(g);return g;};this.booms={drums:boom(MICS.drums),voice:boom(MICS.voice)};
-  this.desk(put);this.lightDesk(put);this.lights=new StageLights(this.props,art.lamp,()=>this.plugShape());this.boxFront();this.trunk();
+  this.desk(put);this.lightDesk(put);this.lights=new StageLights(this.props,art.lamp);this.boxFront();this.trunk();
   for(const ch of CHANNELS)this.leads.set(ch,new Lead(this.props,{drums:0x2f6fb5,bass:0xb5402f,guitar:0x2f8f56,keys:0xc99a2b,voice:0x7a52a8}[ch],.2+CHANNELS.indexOf(ch)*.09));
   for(const id of [...CHANNELS.map(c=>'box:'+c),'src:bass','src:guitar','src:keys'])this.plugs.set(id,this.plug());
   this.inHand=this.coil(0x24282e);this.inHand.visible=false;this.props.add(this.inHand);
@@ -164,7 +164,7 @@ export class SoundStage{
   if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
   if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:'left'|'right'|'plug'|'frame'|'side')=>l.hold(i,what),up=(n:number)=>l.along(i,V(n*.68,.73,0));
    if(w.kind==='aim')return {holds:[this.grip(on('right'),up(-1),V(-.35,-.2,-.9),-1,y),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
-   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y,'Grip_Pin'),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
+   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
    return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),this.hand(on('side'),V(-1,0,0),V(.4,-.4,-.8),1,y)],lean:0,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
@@ -221,7 +221,7 @@ export class SoundStage{
  }
  /** True once the hands are on it. */
  get ready(){return this.settle>.7;}
- private stand(w:NonNullable<Work>):Spot{if(w.kind==='knob')return AT_KNOBS;if(w.kind==='fader')return {...LIGHT_SPOT,x:AT_KNOBS.x};if(w.kind==='fix')return this.workSpot(w.task);const front=w.kind==='light'&&w.task.fault==='colour',s=lampSpot(w.lamp,front);return front?{...s,z:s.z+.1}:this.lights.behind(w.lamp,.6);}
+ private stand(w:NonNullable<Work>):Spot{if(w.kind==='knob')return AT_KNOBS;if(w.kind==='fader')return {...LIGHT_SPOT,x:AT_KNOBS.x};if(w.kind==='fix')return this.workSpot(w.task);const front=w.kind==='light'&&w.task.fault==='colour',s=lampSpot(w.lamp,front);return front?{...s,z:s.z+.1}:this.lights.behind(w.lamp,w.kind==='light'?.7:.6);}
  /** Half a step in from where they walked up to. */
  private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch!],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
  /** People and light, once a picture, and the field filling at the end. */

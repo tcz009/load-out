@@ -14,7 +14,7 @@ import {BOX} from '../changeover/changeover-plan';
 import {LIGHTS,NEAR_ENOUGH} from './soundcheck-lights';
 import {CHANNELS,HOLES,LIGHT_NAMES,UP,stepsOf,NAMES,holeAt,loadProgress,saveProgress,type Channel,type Fault,type Place} from './soundcheck-plan';
 import {SoundJob,type Cue} from './soundcheck-job';
-import {clearOver,handsShot,knobShot} from './soundcheck-camera';
+import {aimShot,clearOver,handsShot,knobShot,lookShot} from './soundcheck-camera';
 import {LOOKS,LOOP,StageSound,look} from './soundcheck-sound';
 import {DESK,DESK_SPOT,DRUMS,JACKS,LIGHT_SPOT,MICS,PLAYERS,SoundStage,V,faderAt,knobAt,loadSoundcheck,placeFor,spotFor,type SoundArt,type SoundModels} from './soundcheck-stage';
 import '../barrier/barrier-shift.css';
@@ -57,6 +57,7 @@ export class Soundcheck{
    if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||(e.target as HTMLElement).tagName==='INPUT')return;const k=e.key.toLowerCase(),way=['a','arrowleft'].includes(k)?'-':['d','arrowright'].includes(k)?'+':'';
    const tip=['w','arrowup'].includes(k)?'^':['s','arrowdown'].includes(k)?'v':'';
    if(this.job.aim&&(way||tip)){e.preventDefault();this.mine();this.keys.add(way||tip);return;}if(this.job.aim&&(k===' '||k==='c')&&!(e.target as HTMLElement).closest?.('button:not(.wc-clamp)')){e.preventDefault();this.mine();this.clamping=true;return;}
+   /* the crew may only be looking or listening just then: a way to go still takes the job back */if((way||tip)&&this.turn.on&&!this.job.walking&&!this.onPad){e.preventDefault();this.mine();return;}
    if(way&&this.onPad){e.preventDefault();this.mine();this.keys.add(way);return;}if(e.repeat)return;
    const n=Number(k);if(n>=1&&n<=5&&(this.job.stage==='ask'||this.job.stage==='hunt')){this.choose('listen',CHANNELS[n-1]);return;}if(k==='y')this.choose('fine');else if(k==='n')this.choose('fix');
    else if(k===' '&&this.job.walking&&!(e.target as HTMLElement).closest?.('button:not(.co-act)')){e.preventDefault();this.press('act');}
@@ -120,10 +121,10 @@ export class Soundcheck{
   }
   if(j.lamp!==null&&!j.walking){
    const l=LIGHTS[j.lamp];
-   if(j.aim){/* over the shoulder, down the beam */const d=Math.hypot(l.mark.x-l.x,l.mark.z-l.z),ux=(l.mark.x-l.x)/d,uz=(l.mark.z-l.z)/d,b=tall?2.3:1.9;return {eye:V(l.x-ux*b-uz*.7,2.5,l.z-uz*b+ux*.7),target:V(l.x+ux*d*.62,.35,l.z+uz*d*.62),fov:tall?62:50};}
+   if(j.aim)return aimShot(j.lamp,j.aim.aim,this.camera.aspect);
    if(j.fix)return handsShot(j.fix.fault as 'dead'|'colour',null,j.lamp,this.camera.aspect);
    // From out in front, where the light can be judged: the lamp, its beam, and whoever it is for.
-   const mx=(l.x+l.mark.x)/2;return tall?{eye:V(mx*.8+.4,3.3,8.6),target:V(mx,.75,.2),fov:58}:{eye:V(mx*.7+.3,2.9,7.6),target:V(mx,.9,-.4),fov:48};
+   return lookShot(j.lamp,this.camera.aspect);
   }
   if(j.stage==='fix'&&j.fix)return handsShot(j.fix.fault as Fault,j.ch,null,this.camera.aspect);
   if(j.walking){

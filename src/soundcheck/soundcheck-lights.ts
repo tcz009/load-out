@@ -23,18 +23,24 @@ export const STAND={hx:.8,hz:.17} as const;
 const DECK={x:6.9,z0:-5.6,z1:3.75,y:0},WRONG=[0x35d06a,0xff3b30,0x4a6cff,0x35d06a],WHITE=0xffe3b8,OUT=.2,PLUG=.085,WIDE=2.3,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 /** What the job says about each one: how far up, what is wrong with it, the hands on it, and where it points. */
 export type LampState={level:number;fault:LightFault|null;fix:FixTask|null;aim:Aim|null};
+/** The light's own plug: blue, thick enough to see out of both sides of a fist, with its lead looped under the lamp and up to the bar. */
+function mains(){
+ const g=new T.Group(),blue=new T.MeshStandardMaterial({color:0x2f86dc,roughness:.45}),black=new T.MeshStandardMaterial({color:0x202428,roughness:.7}),add=(geo:T.BufferGeometry,m:T.Material)=>{const o=new T.Mesh(geo,m);o.castShadow=true;g.add(o);};
+ add(new T.CylinderGeometry(.021,.021,.04,18).translate(0,-.012,0),blue);add(new T.CylinderGeometry(.03,.03,.016,18).translate(0,.014,0),blue);add(new T.CylinderGeometry(.016,.02,.12,16).translate(0,.08,0),blue);add(new T.CylinderGeometry(.01,.014,.03,12).translate(0,.153,0),black);
+ add(new T.TubeGeometry(new T.CatmullRomCurve3([V(0,.16,0),V(0,.195,-.03),V(-.01,.17,-.12),V(-.05,.02,-.2),V(-.11,-.16,-.17),V(-.14,-.21,.05),V(-.12,-.21,.38)]),36,.0065,7),black);return g;
+}
 export class StageLights{
  readonly state:LampState[]=LIGHTS.map(()=>({level:0,fault:null,fix:null,aim:null}));private readonly rigs:LampRig[];private readonly frames:T.Mesh[]=[];private readonly plugs:T.Group[]=[];private readonly good:T.Mesh[]=[];private readonly cross=new T.Group();private readonly lens:T.MeshStandardMaterial[][]=[];private readonly key=new T.SpotLight(WHITE,0,0,.17,.6,0);readonly textures:T.Texture[]=[];private readonly shown=LIGHTS.map(()=>0);private readonly colours=LIGHTS.map(()=>-1);
- constructor(parent:T.Object3D,lamp:T.Group,plug:()=>T.Group){
+ constructor(parent:T.Object3D,lamp:T.Group){
   const disc=discTexture();this.textures.push(disc);const steel={metal:.6,rough:.4};
   for(const s of STANDS){for(const e of [-1,1]){addBox(parent,[.05,Y+.33,.05],[s.x+e*(STAND.hx-.05),(Y+.33)/2,s.z],'#2a3036',steel);addBox(parent,[.07,.05,STAND.hz*2],[s.x+e*(STAND.hx-.05),.025,s.z],'#2a3036',steel);}addBox(parent,[STAND.hx*2,.05,.05],[s.x,Y+.335,s.z],'#c9ced4',{metal:.7,rough:.35});}
   this.rigs=LIGHTS.map(l=>{
    const r=new LampRig(l,lamp,disc,parent,DECK);/* one real light for all four: the pools and beams are drawn anyway */r.spot.removeFromParent();r.spot.target.removeFromParent();
    const lens:T.MeshStandardMaterial[]=[];r.tilt.traverse(o=>{if(o instanceof T.Mesh){const m=o.material as T.MeshStandardMaterial;if(m.emissive?.getHex()===new T.Color(WHITE).getHex())lens.push(m);}});this.lens.push(lens);
    // Two slanted handles at the back, a holder in front for the colour, and the plug between them.
-   const dark=new T.MeshStandardMaterial({color:0x15181c,roughness:.6}),grip=new T.CylinderGeometry(.012,.012,.13,10),arm=new T.BoxGeometry(.014,.014,.09);for(const e of [-1,1]){const h=new T.Mesh(grip,dark);h.position.set(e*.125,-.02,-.235);h.rotation.z=-e*.75;r.tilt.add(h);for(const y of [-.06,.06]){const a=new T.Mesh(arm,dark);a.position.set(e*(.105+y*.65),y*.75-.02,-.195);a.rotation.y=-e*.45;r.tilt.add(a);}}
+   const dark=new T.MeshStandardMaterial({color:0x7d868f,metalness:.5,roughness:.45}),grip=new T.CylinderGeometry(.012,.012,.13,10),arm=new T.BoxGeometry(.014,.014,.09);for(const e of [-1,1]){const h=new T.Mesh(grip,dark);h.position.set(e*.125,-.02,-.235);h.rotation.z=-e*.75;r.tilt.add(h);for(const y of [-.06,.06]){const a=new T.Mesh(arm,dark);a.position.set(e*(.105+y*.65),y*.75-.02,-.195);a.rotation.y=-e*.45;r.tilt.add(a);}}
    const film=()=>{const m=new T.Mesh(new T.BoxGeometry(.17,.19,.006),new T.MeshStandardMaterial({color:WHITE,roughness:.35,transparent:true,opacity:.82,side:T.DoubleSide})),tab=new T.Mesh(new T.BoxGeometry(.05,.05,.007),new T.MeshStandardMaterial({color:0x20252b,roughness:.6}));tab.position.x=.1;m.add(tab);return m;};
-   const f=film();r.tilt.add(f);this.frames.push(f);const g=film();g.position.set(l.x+(l.id%2?.28:-.28),1,l.z-.05);parent.add(g);this.good.push(g);const p=plug();r.tilt.add(p);this.plugs.push(p);return r;});
+   const f=film();r.tilt.add(f);this.frames.push(f);const g=film();g.position.set(l.x+(l.id%2?.28:-.28),1,l.z-.05);parent.add(g);this.good.push(g);const p=mains();p.name='mains-'+l.id;const socket=new T.Mesh(new T.CylinderGeometry(.034,.034,.05,18).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0x2f86dc,roughness:.45}));socket.position.set(-.045,-.075,-.185);r.tilt.add(p,socket);this.plugs.push(p);return r;});
   for(const a of [.785,-.785]){const m=addBox(this.cross,[.5,.008,.07],[0,.012,0],'#ffffff');m.rotation.y=a;m.castShadow=false;}parent.add(this.cross,this.key,this.key.target);
  }
  /** Right behind it, wherever it points: people go round with a lamp as they swing it. */
@@ -42,7 +48,7 @@ export class StageLights{
  /** Where hands go on a lamp, in the world: the two handles, the plug, the top of the colour, or its side. */
  hold(i:number,what:'left'|'right'|'plug'|'frame'|'side',out=V()){
   const t=this.rigs[i].tilt;t.updateWorldMatrix(true,true);
-  if(what==='plug')return this.plugs[i].localToWorld(out.set(0,.045,0));if(what==='frame')return t.localToWorld(out.copy(this.frames[i].position).add(V(.115,0,0)));
+  if(what==='plug')return this.plugs[i].localToWorld(out.set(0,.08,0));if(what==='frame')return t.localToWorld(out.copy(this.frames[i].position).add(V(.115,0,0)));
   return t.localToWorld(what==='side'?out.set(-.12,-.02,.12):out.set(what==='left'?.125:-.125,-.02,-.235));
  }
  along(i:number,v:T.Vector3){return v.applyQuaternion(this.rigs[i].tilt.getWorldQuaternion(new T.Quaternion()));}
