@@ -3,7 +3,7 @@ import {PhysicalManagerBoard,type PhysicalOwner,type PhysicalTaskSpec} from '../
 import {holds,tally,type Stockroom,type Order} from './restock';
 import {GOODS} from './restock-data';
 import {RESTOCK_STORAGE} from './restock-plan';
-import {wrapAngle,type StillagePose} from '../plant/forklift-motion';
+import type {StillagePose} from '../plant/forklift-motion';
 
 export const RESTOCK_CREW={cold:DELIVERY_COLIN,fork:FORKLIFT_MICK,bar:BAR_ROSA} as const;
 export type RestockCrewSlot=keyof typeof RESTOCK_CREW;
@@ -36,7 +36,8 @@ export function restockOperationKeys(room:Stockroom,order:Order){
  if(order.do==='move'&&order.to.in==='bay')keys.push(restockAsset('bay:'+order.to.bay),restockAsset('goods-in'));
  return keys;
 }
-export function restockStageKeys(index:number){return [palletKey(restockPalletId(index)),restockAsset('pallet-jack'),restockAsset('tail-lift')];}
+/** The lorry has a pallet truck of its own, so the next pallet can come out while the bar's is in use. */
+export function restockStageKeys(index:number){return [palletKey(restockPalletId(index)),restockAsset('lorry-jack'),restockAsset('tail-lift')];}
 export function restockBarKeys(index:number){return [palletKey(restockPalletId(index)),bayKey(index),restockAsset('goods-in'),restockAsset('pallet-jack')];}
 export function restockPalletChecked(room:Stockroom,index:number){
  const p=room.pallets[restockPalletId(index)];return !!p&&p.goods==='pop'&&p.wrapped&&p.count===GOODS.pop.max&&p.at.in==='bay'&&p.at.bay==='bar-'+(index+1)&&!Object.values(room.jobs).some(j=>'pallet' in j.order&&j.order.pallet===p.id);
@@ -46,8 +47,9 @@ export function restockPalletChecked(room:Stockroom,index:number){
 export function restockForkClear(room:Stockroom,index:number,inserted:number,distance:number,speed:number,carrying:boolean){
  return !carrying&&inserted<-.2&&distance>3.45&&Math.abs(speed)<.0001&&restockPalletChecked(room,index);
 }
+/** On its spot and square to the row, whichever end was taken hold of. */
 export function restockStoredPose(index:number,pose:Pick<StillagePose,'x'|'y'|'z'|'yaw'>){
- const target=RESTOCK_STORAGE[index];return !!target&&Math.hypot(pose.x-target[0],pose.z-target[1])<.025&&Math.abs(pose.y)<.025&&Math.abs(wrapAngle(pose.yaw+Math.PI/2))<.02;
+ const target=RESTOCK_STORAGE[index];return !!target&&Math.hypot(pose.x-target[0],pose.z-target[1])<.025&&Math.abs(pose.y)<.025&&Math.abs(Math.sin(2*pose.yaw))<.04;
 }
 export function restockHandoverReady(room:Stockroom,stageIndex:number,goal:number,carrying:boolean){
  return room.stores.truck.away&&room.stores.truck.doors==='driving'&&stageIndex===goal&&!carrying&&!Object.keys(room.jobs).length&&tally(room).pop===goal*GOODS.pop.max&&Array.from({length:goal},(_,i)=>restockPalletChecked(room,i)).every(Boolean);

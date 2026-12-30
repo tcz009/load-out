@@ -39,7 +39,7 @@ export class StationVisuals {
  static async create(audio:AudioEngine){
   let f:ManualForklift|null=null,r:StationVisuals|null=null;
   try{
-   f=await ManualForklift.create(audio,PED_CARGO.tineAt,PED_CARGO.forkTip);
+   f=await ManualForklift.create(audio,PED_CARGO.tineAt,PED_CARGO.forkTip,'terry');
    r=new StationVisuals(audio,f);await r.truck.loadFleetModel();
    if(r.truck.fleet.status!=='glb'||r.truck.fleet.code!=='DS35'||!r.truck.fleetModel)throw new Error('Native DS35 unavailable');
    const glb=r.truck.fleetModel,tail=glb.node('Tailboard'),track=glb.animations.find(c=>c.name==='Operate')?.tracks.find(t=>t.name==='Tailboard.quaternion');

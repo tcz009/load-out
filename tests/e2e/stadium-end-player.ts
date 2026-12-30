@@ -5,7 +5,7 @@ import {EndJob,SAVE_KEY,readSave} from '../../src/stadium/end-job';
 import {AHEAD,CARGO,LANE_A,LORRY,LOW,PARK,ROW_Z,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from '../../src/stadium/end-plan';
 import {LORRY_FRONT} from '../../src/stadium/end-routes';
 import {axle,forward,wrapAngle,type Pt} from '../../src/plant/forklift-motion';
-import {pedestrianClear,pedestrianRoute} from '../../src/render/pedestrian-nav';
+import {pedestrianClear,pedestrianOutside,pedestrianRoute} from '../../src/render/pedestrian-nav';
 /** Plays the end with no crane with the same stick, lever, keys and button as a
  * person: looks at what the screen says, decides, and its thumbs do it. */
 export async function playEnd(page:Page,o:{hands:Hands;most:number;shot?:(name:string)=>Promise<void>}){
@@ -21,7 +21,7 @@ export async function playEnd(page:Page,o:{hands:Hands;most:number;shot?:(name:s
    // Touched somebody: back off the way they came, then look again. Hemmed in: whatever way is clear.
    if(r==='touched')await straight(w.reverse?2.6:-2.6);else{const out=roll((await look()).j);if(out?.kind==='drive')await run({do:'drive',path:[...out.path],reverse:!!out.reverse,speed:.8},9000);}await run({do:'wait',ms:600});break;}}return false;};
  const into=async(mark:Pt,h:number,speed=.8)=>{const {j}=await look(),a=axle(j.motion.pose),f=forward(h),d=(mark.x-a.x)*f.x+(mark.z-a.z)*f.z;return run({do:'drive',path:Array.from({length:13},(_,i)=>({x:mark.x-f.x*d*(1-i/12),z:mark.z-f.z*d*(1-i/12)})),reverse:d<0,speed},20000);};
- const walk=async(until:string,find:(j:EndJob)=>{p:Pt;face:number}|null)=>{for(let t=0;t<5;t++){const {j}=await look(),q=find(j);if(!q)return false;const way=pedestrianRoute(j.me,q.p,j.around(j.me));if(!way){await run({do:'wait',ms:500});continue;}if(await run({do:'walk',path:way.slice(1),face:q.face,until},6000)==='ok'&&(await s.locator('.co-act b').textContent())===until)return true;}return false;};
+ const walk=async(until:string,find:(j:EndJob)=>{p:Pt;face:number}|null)=>{for(let t=0;t<5;t++){const {j}=await look(),q=find(j);if(!q)return false;const near=j.around(j.me),/* read to the millimetre, hard up against something can look a hair inside it */from=pedestrianClear(j.me,near)?j.me:pedestrianOutside(j.me,near)??j.me,way=pedestrianRoute(from,q.p,near);if(!way){await run({do:'wait',ms:500});continue;}if(await run({do:'walk',path:way.slice(1),face:q.face,until},6000)==='ok'&&(await s.locator('.co-act b').textContent())===until)return true;}return false;};
  let same='',since=0,seen=Date.now();
  while(Date.now()-begin<o.most){
   const {j,d}=await look();if(d.phase!=='work')break;
