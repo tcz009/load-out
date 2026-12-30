@@ -94,7 +94,7 @@ export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, 
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { jimKey: studio.key, jimRim: studio.rim }, face && { jimGlint: studio.glint, jimAhead: studio.ahead, jimCrease: studio.crease }, cloth && { jimKit: { value: cloth } }, live && { jimGlint: studio.glint },
       seeing && { ...places(seeing), liveIris: { value: new THREE.Vector2(...live!.iris!) }, liveColour: { value: new THREE.Vector3(...live!.colour!) }, liveSlide: eyes!.slide, liveHead: eyes!.head },
-      painted && eyes && { ...places(painted.eyes), liveIris: { value: new THREE.Vector2(painted.radius, 0) }, liveSlide: eyes.slide, liveCopy: { value: painted.copy } });
+      painted && eyes && { ...places(painted.eyes), liveIris: { value: new THREE.Vector2(painted.radius, 0) }, liveShine: { value: new THREE.Vector2(...painted.shine) }, liveSlide: eyes.slide, liveCopy: { value: painted.copy } });
     let code = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform vec3 jimKey;\nuniform vec3 jimRim;${kit ? '\nuniform vec3 jimKit;' : ''}${face ? '\nuniform float jimGlint;\nuniform vec3 jimAhead;\nfloat jimEye = 0.0;\nuniform vec3 jimCrease;\nvec3 jimWrap = vec3(0.0);' : ''}`)
       .replace('#include <lights_fragment_begin>', STUDIO);
