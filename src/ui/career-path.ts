@@ -31,7 +31,7 @@ export function careerRoutes(c:ReturnType<typeof creativeCareer>,crew:CrewProgre
  const advancedTicket=TICKETS.find(t=>!plant[t.id]?.contract&&stageAllowed(plant,t.id,'contract'));
  const t=firstTicket??advancedTicket;
  const stage:Stage=t===firstTicket?ticketStage:'contract';
- const ticketRoute:Route=t?{action:'open-plant-yard',label:t.name+' · '+(stage==='practice'?'Training':stage==='assessment'?'Assessment':'Advanced shift'),detail:courseFor(t.id,stage).title,ticket:t.id,stage,hint:ticketAward(stage)?ticketAward(stage)+' cr first clear':'Unlock the assessment · no practice payout'}:{action:'open-plant-yard',label:'All plant shifts completed',detail:'Replay any game-only training or assessment.'};
+ const ticketRoute:Route=t?{action:'open-plant-yard',label:t.name+' · '+(stage==='practice'?'Training':stage==='assessment'?'Assessment':'Advanced shift'),detail:courseFor(t.id,stage).title,ticket:t.id,stage,hint:ticketAward(stage)?ticketAward(stage)+' cr first clear':'Unlock the assessment · no practice payout'}:{action:'open-plant-yard',label:'All plant shifts completed',detail:'Play any training or test again.'};
  const validCrew:CrewProgress=Object.fromEntries(CONTRACTS.filter(x=>awards.some(a=>a.id==='crew:'+x.id)).map(x=>[x.id,crew[x.id]]));
  const contracts=CONTRACTS.filter(x=>!validCrew[x.id]&&unlocked(x,validCrew));
  const contract=contracts.find(x=>c.trained.includes(x.track))??contracts[0];
