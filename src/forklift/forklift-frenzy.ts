@@ -6,7 +6,7 @@ import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
-import {CONES,EDGES,FORKS_DOWN,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
+import {CONES,EDGES,FORKS_DOWN,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
 import {Loader,type Yard} from './flatbed-loader';
 import {Banksman,TALL,type Work} from './flatbed-banksman';
 import {GATE_TURN,GateMan} from './gate-man';
