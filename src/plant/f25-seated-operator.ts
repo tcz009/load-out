@@ -32,7 +32,7 @@ export class F25SeatedOperator{
   * knob, fingers over the front of it. `reach` runs from one to the other. */
  private poseArm(arm:DriverArm,reach:number){
   const m=arm.side,shoulder=V(m*.191,1.30-.845,0).applyQuaternion(this.torso.quaternion).add(this.torso.position);
-  arm.pose(shoulder,{at:this.controls.wheelGrip(m),along:this.controls.rimAlong(m),up:this.controls.wheelUp()},V(m*(1+.2*reach),-.25+.05*reach,-.05*(1-reach)),{at:this.leverHand,up:this.leverUp},reach);
+  arm.pose(shoulder,{at:this.controls.wheelGrip(m),along:this.controls.rimAlong(m),up:this.controls.wheelUp()},V(m,-.25-.1*reach,-.05*(1-reach)),{at:this.leverHand,up:this.leverUp},reach);
  }
  /** Over to one side to see past a load: 1 left, -1 right. Both hands stay on the wheel, so it is as far as the arms let them go. */
  leanTo(to:number){this.asideTo=T.MathUtils.clamp(to,-1,1);}

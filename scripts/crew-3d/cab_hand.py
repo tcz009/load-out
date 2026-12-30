@@ -37,14 +37,20 @@ import bpy
 def light(P,Q,want):
     """Fewer triangles, kept where the hand is and where it curves."""
     along=(P-H.ELBOW)@H.UP/H.UPPER;keep=(along<HEM+.12)|(P[:,1]>H.ELBOW[1]+.03);live=keep[Q].all(1);Q=Q[live];used=np.unique(Q);num=-np.ones(len(P),int);num[used]=np.arange(len(used));P=P[used];Q=num[Q]
-    me=bpy.data.meshes.new('skin');me.from_pydata(P.tolist(),[],Q.tolist());ob=bpy.data.objects.new('skin',me);bpy.context.collection.objects.link(ob);bpy.context.view_layer.objects.active=ob
-    g=ob.vertex_groups.new(name='keep');need=.10+.42*step(P[:,1],-.05,.0)+.48*step(P[:,1],.050,.085);need=np.maximum(need,(.10+.9*step(P[:,0],.034,.046))*step(P[:,1],.0,.03));q=np.round(need*20).astype(int)
-    for k in range(21):
-        i=np.where(q==k)[0]
-        if len(i):g.add(i.tolist(),k/20,'REPLACE')
-    m=ob.modifiers.new('t','TRIANGULATE');m=ob.modifiers.new('d','DECIMATE');m.ratio=want/(len(Q)*2);m.vertex_group='keep';m.invert_vertex_group=False;m.vertex_group_factor=1.4;m.use_collapse_triangulate=True
-    ev=ob.evaluated_get(bpy.context.evaluated_depsgraph_get());me=ev.to_mesh();me.calc_loop_triangles();return np.array([v.co[:] for v in me.vertices]),np.array([t.vertices[:] for t in me.loop_triangles])
-P,F=light(P,Q,int(os.environ.get('SKIN',4300)));log('light',len(P),len(F),'tris; in the hand',int((P[F].mean(1)[:,1]>-.01).sum()))
+    F=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]])
+    def thin(P,F,give,left):
+        """Down to `left` triangles, taken where `give` is high and none where it is nought."""
+        me=bpy.data.meshes.new('skin');me.from_pydata(P.tolist(),[],F.tolist());ob=bpy.data.objects.new('skin',me);bpy.context.collection.objects.link(ob);g=ob.vertex_groups.new(name='give');q=np.round(give(P)*20).astype(int)
+        for k in range(1,21):
+            i=np.where(q==k)[0]
+            if len(i):g.add(i.tolist(),k/20,'REPLACE')
+        m=ob.modifiers.new('d','DECIMATE');m.ratio=left/len(F);m.vertex_group='give';m.vertex_group_factor=1;m.use_collapse_triangulate=True
+        ev=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();ev.calc_loop_triangles();return np.array([v.co[:] for v in ev.vertices]),np.array([t.vertices[:] for t in ev.loop_triangles])
+    inhand=lambda F,P:int((P[F].mean(1)[:,1]>-.012).sum())
+    P,F=thin(P,F,lambda p:1-step(p[:,1],-.020,-.004),inhand(F,P)+ARM);log('arm thinned',len(F))
+    return thin(P,F,lambda p:step(p[:,1],-.012,.0)*(1-.55*np.maximum(step(p[:,1],.070,.090),step(p[:,0],.040,.055))),want)
+ARM=700
+P,F=light(P,Q,int(os.environ.get('SKIN',4050)));log('light',len(P),len(F),'tris; in the hand',int((P[F].mean(1)[:,1]>-.01).sum()))
 # ---- carried from the half open hand to the two grips
 def owner(p):return H.fields(p,flat).argmin(1)
 def carry(p,own,A,B):
@@ -72,7 +78,7 @@ own=owner(P);out={}
 for name,B in (('wheel',wheel),('lever',lever)):
     q,n,miss=lay(carry(P,own,flat,B),own,B,F,P);fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]);good=np.einsum('ij,ij->i',fn,n[F].mean(1))>0;out[name]=(q,n);i=miss.argmax();j=B.held(q).argmin();log('  at',P[i].round(3),own[i],q[i].round(3),'| deepest',P[j].round(3),own[j],q[j].round(3));log(name,'off the surface, worst mm',round(miss.max()*1e3,2),'turned triangles',int((~good).sum()),'of',len(F),'nearest to what is held, mm',round(B.held(q).min()*1e3,2))
 # ---- colour, in the colours a screen shows
-SKIN_C=V(232,168,120);WARM=V(222,122,88);PALE=V(244,192,152)
+SKIN_C=V(221,150,103);WARM=V(206,100,68);PALE=V(236,176,134)
 def colour(p):
     """Warm skin: redder at knuckles, tips and folds, paler over the bones, darker where light cannot reach."""
     c=np.tile(SKIN_C,(len(p),1));mix=lambda c,to,w:c+(to-c)*np.clip(w,0,1)[:,None];near=lambda at,r:np.exp(-((p-at)**2).sum(1)/(r*r))
@@ -128,16 +134,16 @@ def ringed(rows,nu,point,close=True):
     for a in range(n-1):
         for k in range(nu):b=(k+1)%nu;f+=[[a*nu+k,a*nu+b,(a+1)*nu+b],[a*nu+k,(a+1)*nu+b,(a+1)*nu+k]]
     return v,np.array(f)
-UPf=np.stack([V(1,0,0),H.UP,np.cross(V(1,0,0),H.UP)],1)
+NU=26;UPf=np.stack([V(1,0,0),H.UP,np.cross(V(1,0,0),H.UP)],1)
 def sleeve(a,th):
     s,inset=a;h=np.clip((1-s)/(1-HEM),0,1);cap=np.sqrt(max(0,1-max(0,(s-1.0)/.17)**2));rx=(.0585+.0055*h**2)*cap;rz=(.0600+.0050*h**2)*cap
     fold=.0030*h**1.4*np.sin(3*th+1.1+3.5*s)+.0021*h*np.sin(5*th-.7-9*s)+.0024*np.exp(-((s-.66)/.10)**2)*np.sin(2*th+16*s)+.0012*np.sin(7*th+22*s)*h
     k=fold*cap-inset;c,z=np.cos(th),np.sin(th);return H.ELBOW+UPf@V((rx+k)*c-.001,s*H.UPPER+.006*h*np.sin(th+.4)+.004*h*np.sin(3*th),(rz+k)*z)
 rows=[(HEM+.13,.0062),(HEM+.05,.0036),(HEM+.004,.0030),(HEM-.004,.0017),(HEM-.004,.0004),(HEM+.004,-.0004),(HEM+.040,-.0003),(HEM+.049,.0009),(HEM+.060,.0001)]+[(s,0) for s in (.56,.61,.66,.71,.77,.83,.89,.95,1.0,1.05,1.10,1.14,1.165)]
-v,f=ringed(rows,30,sleeve);n=soft(v,f);mid=v.reshape(len(rows),30,3).mean(1).repeat(30,0)
+v,f=ringed(rows,NU,sleeve);n=soft(v,f);mid=v.reshape(len(rows),NU,3).mean(1).repeat(NU,0)
 if np.einsum('ij,ij->i',n[-300:],v[-300:]-mid[-300:]).mean()<0:f=f[:,::-1];n=-n
 # only how bright: the cloth takes the driver's own colour; folds and the stitch line a little darker
-bright=np.ones(len(v));bright[:60]=.45;bright[60:90]=.7;bright[7*30:8*30]=.70;th=np.tile(np.arange(30)*2*np.pi/30,len(rows));lap=np.array([np.linalg.norm(x-m) for x,m in zip(v,mid)]);loc=(lap.reshape(len(rows),30)-(np.roll(lap.reshape(len(rows),30),2,1)+np.roll(lap.reshape(len(rows),30),-2,1))/2).ravel();bright*=np.clip(1+loc*55,.72,1.12)
+bright=np.ones(len(v));bright[:2*NU]=.45;bright[2*NU:3*NU]=.7;bright[7*NU:8*NU]=.70;th=np.tile(np.arange(NU)*2*np.pi/NU,len(rows));lap=np.array([np.linalg.norm(x-m) for x,m in zip(v,mid)]);loc=(lap.reshape(len(rows),NU)-(np.roll(lap.reshape(len(rows),NU),2,1)+np.roll(lap.reshape(len(rows),NU),-2,1))/2).ravel();bright*=np.clip(1+loc*55,.72,1.12)
 part('cloth',v,n,np.clip(np.stack([bright*225]*3,1),1,255),np.tile([1.,0,0,0],(len(v),1)),f)
 # ---- watch: strap, case, bezel, dial and two hands
 WY=-.0360
@@ -148,11 +154,11 @@ def on(th,out):
         if H.arm(x[None])[0]<0:lo=m
         else:hi=m
     return d*(lo+out)+V(0,WY,0)
-prof=[(-.0098,-.0010),(-.0098,.0017),(-.0082,.0029),(.0082,.0029),(.0098,.0017),(.0098,-.0010)];v,f=ringed(prof,26,lambda a,th:on(th,a[1])+V(0,a[0]*(1-.12*max(0,-np.sin(th))),0));n=soft(v,f);m=V(0,WY,0)
+prof=[(-.0098,-.0010),(-.0098,.0017),(-.0082,.0029),(.0082,.0029),(.0098,.0017),(.0098,-.0010)];v,f=ringed(prof,22,lambda a,th:on(th,a[1])+V(0,a[0]*(1-.12*max(0,-np.sin(th))),0));n=soft(v,f);m=V(0,WY,0)
 if np.einsum('ij,ij->i',n,(v-m)*V(1,0,1)).mean()<0:f=f[:,::-1];n=-n
 strap=np.tile(V(38,40,44),(len(v),1));tw=follow(np.array([[0,WY,.02]]))
 part('strap',v,n,strap,np.repeat(tw,len(v),0),f)
-topz=on(np.pi/2,0)[2];nu=22;face=[(.0168,-.0030),(.0176,.0030),(.0176,.0056),(.0163,.0074),(.0146,.0076),(.0143,.0064),(.0143,.0064),(.0001,.0064)];cc=[V(58,61,66)]*3+[V(120,124,130)]*3+[V(233,231,220)]*2
+topz=on(np.pi/2,0)[2];nu=20;face=[(.0168,-.0030),(.0176,.0030),(.0176,.0056),(.0163,.0074),(.0146,.0076),(.0143,.0064),(.0143,.0064),(.0001,.0064)];cc=[V(58,61,66)]*3+[V(120,124,130)]*3+[V(233,231,220)]*2
 for a,b,kind in ((0,6,'steel'),(6,8,'dial')):
     v,f=ringed(face[a:b],nu,lambda q,th:V(q[0]*np.cos(th),WY+q[0]*np.sin(th),topz+q[1]));n=soft(v,f)
     if n[:,2].mean()<0:f=f[:,::-1];n=-n

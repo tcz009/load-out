@@ -91,16 +91,17 @@ def tube(p,a,b,rows,M):
     k0=np.sqrt((X/w)**2+(Z/h)**2);k1=np.sqrt((X/w**2)**2+(Z/h**2)**2);side=np.where(k0<.05,-np.minimum(w,h),k0*(k0-1)/np.maximum(k1,1e-6))
     return np.where(over>0,np.sqrt(np.maximum(side,0)**2+over**2)+np.minimum(side,0)*0,side)
 def arm(p):
-    M=np.eye(3);d=tube(p,ELBOW,V(0,.034,0),[(0,.0400,.0375,-.002,-.002),(.11,.0445,.0400,-.002,-.003),(.26,.0455,.0395,-.001,-.003),(.44,.0395,.0340,0,-.002),(.63,.0325,.0270,0,0),(.78,.0285,.0212,0,.0003),(.87,.0262,.0180,0,.0003),(.94,.0200,.0120,0,0),(1,.0080,.0050,0,0)],M)
+    M=np.eye(3);d=tube(p,ELBOW,V(0,.034,0),[(0,.0360,.0345,-.002,-.002),(.11,.0385,.0355,-.002,-.002),(.26,.0390,.0345,-.001,-.002),(.44,.0345,.0300,0,-.001),(.63,.0302,.0247,0,0),(.78,.0285,.0212,0,.0003),(.87,.0262,.0180,0,.0003),(.94,.0200,.0120,0,0),(1,.0080,.0050,0,0)],M)
     # long muscle on the thumb side, bone at the little-finger side of the wrist
-    d=join(d,cone(p,V(.026,-.185,.006),V(.016,-.085,.007),.0195,.0125),.022);d=join(d,cone(p,V(-.016,-.180,-.013),V(-.010,-.085,-.009),.0210,.0125),.022)
+    d=join(d,cone(p,V(.022,-.185,.006),V(.014,-.085,.006),.0170,.0115),.022);d=join(d,cone(p,V(-.013,-.180,-.010),V(-.009,-.085,-.007),.0180,.0115),.022)
     d=join(d,egg(p,V(-.0205,-.0135,.0100),(.0082,.0100,.0076)),.0075);d=join(d,cone(p,V(.0235,-.010,-.002),V(.0225,-.028,-.001),.0070,.0070),.010)
     for x in (.0035,-.0045):d=join(d,cone(p,V(x,.004,-.0162),V(x*1.2,-.055,-.0215),.0024,.0022),.0055)
     U=np.stack([V(1,0,0),UP,np.cross(V(1,0,0),UP)],1)
-    d2=tube(p,ELBOW,SHOULDER,[(0,.0385,.0385,0,0),(.15,.0405,.0420,0,0),(.4,.0450,.0490,0,0),(.7,.0480,.0510,0,0),(1,.0470,.0480,0,0)],U)
+    d2=tube(p,ELBOW,SHOULDER,[(0,.0350,.0350,0,0),(.15,.0375,.0390,0,0),(.4,.0430,.0465,0,0),(.7,.0480,.0510,0,0),(1,.0470,.0480,0,0)],U)
     d=join(d,d2,.030);back=unit(V(0,-1,0)+unit(np.cross(V(1,0,0),UP))*.2);return join(d,egg(p,ELBOW+V(0,-.028,.018),(.0190,.0170,.0170)),.018)
 def held(d,p,P,gap=.0003):
-    return d if P.held is None else cut(d,gap-P.held(p),.0012)
+    # only the hand: the far side of the wheel runs back under the forearm, which stays whole
+    return d if P.held is None else np.where(p[:,1]>-.004,cut(d,gap-P.held(p),.0012),d)
 def fields(p,P):
     """One distance for each finger, thumb last: palm, arm and that finger alone."""
     base=join(palm(p,P),arm(p),.024);return np.stack([held(join(base,finger(p,P,i),.0075 if i<4 else .012),p,P) for i in range(5)],1)
@@ -143,17 +144,17 @@ def reach_thumb(tip,ip,mcp):
     return J
 PHI=R(54);RIM=.0145;WHEEL=.1655;ROLL=R(14)
 BAR=V(np.sin(PHI),np.cos(PHI),0);BAR_AT=V(0,.0640,-.0325)
-KNOB_AT=V(-.002,.0500,-.0500);TIP=R(18);KNOB_UP=V(0,-np.sin(TIP),np.cos(TIP))
+KNOB=.0245;KNOB_AT=V(-.002,.0600,-.0470);TIP=R(18);KNOB_UP=V(0,-np.sin(TIP),np.cos(TIP))
 def poses():
     easy=[THUMB_ROOT,THUMB_ROOT+V(.030,.030,-.010),THUMB_ROOT+V(.045,.060,-.016),THUMB_ROOT+V(.052,.085,-.022)];easy=reach_thumb(easy[3],easy[2],easy[1])
     flat=Pose([[R(32),R(42),R(24)]]*4,[R(-9),R(-2),R(5),R(13)],easy,V(.6,-.45,.65))
     side=unit(V(np.cos(PHI),-np.sin(PHI),0));tip=turn(BAR,-ROLL);mid=BAR_AT+tip@side*WHEEL;up=tip@V(0,0,1);rim=ring(BAR_AT,mid,up,RIM)
     def out(s,a,r):
         o=turn(up,-s/WHEEL)@(BAR_AT-mid);return mid+o+unit(-unit(o)*np.cos(a)+up*np.sin(a))*(RIM+r-.0010)
-    T=reach_thumb(out(.094,R(26),.0108),out(.069,R(16),.0128),V(.046,.047,-.020))
+    T=reach_thumb(out(.091,R(26),.0108),out(.067,R(16),.0128),V(.046,.047,-.020))
     sp=[R(-1),R(0),R(1),R(3)];tw=[R(-8),R(-3),R(3),R(8)];w=close(T,rim,sp,[R(88),R(104),R(62)],.0012,tw)
     wheel=Pose(w,sp,T,V(.35,-.75,.62),rim,tw)
-    k=knob(KNOB_AT,KNOB_UP,.0350,.0240,.0440);k2=knob(KNOB_AT,KNOB_UP,.0350,.0240,.2)
-    T=reach_thumb(V(.041,.088,-.052),V(.052,.066,-.042),V(.049,.040,-.027));sp=[R(-6),R(-1),R(4),R(10)];w=close(T,k2,sp,[R(66),R(70),R(40)],.0010,(0,0,0,0),(R(8),R(6),R(4)),True)
+    k=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.0440);k2=knob(KNOB_AT,KNOB_UP,KNOB,.0240,.2)
+    T=reach_thumb(V(.030,.088,-.057),V(.042,.066,-.044),V(.046,.040,-.028));sp=[R(-6),R(-1),R(4),R(10)];w=close(T,k2,sp,[R(66),R(70),R(40)],.0010,(0,0,0,0),(R(8),R(6),R(4)),True)
     lever=Pose(w,sp,T,V(.85,-.1,.5),k)
     return flat,wheel,lever

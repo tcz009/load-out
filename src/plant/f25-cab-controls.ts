@@ -9,10 +9,13 @@ const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
 const kinds=['wheel',...order] as const;
 type Part=typeof kinds[number];
 /** Middle of the rim, where the hands close. */const RIM=.1655;
-/** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=1,WITH_WHEEL=.5;
+/** Hands sit at ten to two. The rim slides a little through them as it turns, or the wrists would have to fold at full lock. */const TEN_TO_TWO=.88,WITH_WHEEL=.38;
 /** Where a hand is on a flat wheel of that size turned by `turn`, from its middle, and which way the rim runs on past the thumb. */
 export function handOnWheel(side:-1|1,turn:number,radius:number){const a=TEN_TO_TWO-side*turn*WITH_WHEEL;return {at:new T.Vector3(side*Math.cos(a)*radius,0,Math.sin(a)*radius),along:new T.Vector3(-side*Math.sin(a),0,Math.cos(a))};}
 const wheelCentre=new T.Vector3(0,1.45,.27);
+/** The baked knobs are as fat as jam jars and leave no room for fingers between them: they are drawn in to a real knob's size. */const KNOB_IN=.7,KNOB_LOW=1.18;
+function slimKnobs(g:T.BufferGeometry,off?:T.Vector3){const p=g.getAttribute('position');for(let i=0;i<p.count;i++){const x=p.getX(i)+(off?.x??0),y=p.getY(i)+(off?.y??0),z=p.getZ(i)+(off?.z??0),k=order.find(n=>Math.abs(z-zByLever[n])<=.039),side=Math.sign(x)*.32;
+ if(!k||y<KNOB_LOW||y>1.26||Math.abs(x-side)>.04)continue;p.setX(i,side+(x-side)*KNOB_IN-(off?.x??0));p.setZ(i,zByLever[k]+(z-zByLever[k])*KNOB_IN-(off?.z??0));}p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();}
 const pivotFor=(kind:Part)=>kind==='wheel'?wheelCentre.clone():new T.Vector3(-.32,.825,zByLever[kind]);
 function contains(kind:Part,material:string,x:number,y:number,z:number){
  if(kind==='wheel')return material==='rubber'&&Math.abs(x)<=.19&&y>=1.425&&y<=1.475&&z>=.08&&z<=.46;
@@ -49,8 +52,8 @@ export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
  if(!rubber||!metal||rubber.pieces.wheel.length!==180||metal.pieces.wheel.length!==0||order.some(k=>rubber.pieces[k].length!==84||metal.pieces[k].length!==84))return null;
  const groups=Object.fromEntries(kinds.map(kind=>{const group=new T.Group();group.name='F25_game_'+kind;group.position.copy(pivotFor(kind));return [kind,group];})) as Record<Part,T.Group>;
  let moved=0;for(const p of plans){const source=p.mesh.geometry,remaining=compact(source,p.remain);for(const k of kinds){const part=p.pieces[k];if(!part.length)continue;
-  moved+=part.length/3;const m=new T.Mesh(compact(source,part,pivotFor(k)),p.mesh.material);m.name='F25_native_'+k+'_'+(p.mesh.material as T.Material).name;m.castShadow=p.mesh.castShadow;m.receiveShadow=p.mesh.receiveShadow;groups[k].add(m);
- }p.mesh.geometry=remaining;source.dispose();}
+  moved+=part.length/3;const shape=compact(source,part,pivotFor(k));if(k!=='wheel'&&p===rubber)slimKnobs(shape,pivotFor(k));const m=new T.Mesh(shape,p.mesh.material);m.name='F25_native_'+k+'_'+(p.mesh.material as T.Material).name;m.castShadow=p.mesh.castShadow;m.receiveShadow=p.mesh.receiveShadow;groups[k].add(m);
+ }if(p===rubber)slimKnobs(remaining);p.mesh.geometry=remaining;source.dispose();}
  for(const k of kinds)body.add(groups[k]);
  // The source wheel is a solid 20-sided disc. A round rim takes its place, the
  // same size across, with three spokes and a cap so its turning can be seen. The spokes run

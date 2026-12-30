@@ -24,7 +24,7 @@ describe('F25 existing model game-only hand controls',()=>{
   const returning=run({steer:0,speed:0},neutral,4);expect(returning.reach).toBeGreaterThan(0);expect(returning.reach).toBeLessThan(1);const rest=run({steer:0,speed:0},neutral);expect(rest.reach).toBe(0);expect(rest.selected).toBeNull();expect(rest.rightGripError).toBeLessThan(.001);expect(rest.levers).toEqual({lift:0,tilt:0,shift:0});operator.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(operator.root);expect(box.min.y).toBeGreaterThanOrEqual(.76);expect(box.max.y).toBeLessThan(2.27);expect(box.min.x).toBeGreaterThan(-.45);expect(box.max.x).toBeLessThan(.45);operator.setFirstPerson(true);expect(operator.snapshot()).toMatchObject({headVisible:false,bodyVisible:false,legsVisible:false});expect(operator.root.visible).toBe(true);operator.setFirstPerson(false);expect(operator.snapshot()).toMatchObject({headVisible:true,bodyVisible:true,legsVisible:true});operator.dispose();
  });
  it('the watch is on the left only and neither arm is inside out, on the wheel or on a knob',()=>{
-  for(const side of [1,-1] as const){const arm=new DriverArm(side,0x34414b),g=arm.mesh.geometry,index=g.getIndex()!,count=Math.min(index.count,g.drawRange.count);expect(count).toBe(side===1?DRIVER_ARM.indices:DRIVER_ARM.cloth);expect(count/3).toBeLessThan(6500);
+  for(const side of [1,-1] as const){const arm=new DriverArm(side,0x34414b),g=arm.mesh.geometry,index=g.getIndex()!,count=Math.min(index.count,g.drawRange.count);expect(count).toBe(side===1?DRIVER_ARM.indices:DRIVER_ARM.cloth);expect(count/3).toBeLessThanOrEqual(6000);
    for(const knob of [0,1]){const v=(name:'position'|'normal',i:number)=>new T.Vector3().fromBufferAttribute(g.getAttribute(name),i).addScaledVector(new T.Vector3().fromBufferAttribute(g.morphAttributes[name]![0],i),knob);let same=0;
     for(let t=0;t<count;t+=3){const [a,b,c]=[0,1,2].map(k=>index.getX(t+k)),face=v('position',b).sub(v('position',a)).cross(v('position',c).sub(v('position',a)));if(face.dot(v('normal',a))>=0)same++;}expect(same/(count/3)).toBeGreaterThan(.95);}arm.dispose();}
  });
@@ -32,12 +32,14 @@ describe('F25 existing model game-only hand controls',()=>{
   const {controls}=await rig(),operator=new F25SeatedOperator(controls),p=new T.Vector3(),deg=T.MathUtils.radToDeg,seen:string[]=[];
   for(const seat of [true,false])for(const [steer,key] of [[0],[-1],[-.5],[.5],[1],[0,'lift'],[0,'tilt'],[0,'shift']] as [number,GameLever?][])for(const sign of key?[-1,1]:[1]){
    operator.setFirstPerson(seat);for(let i=0;i<200;i++){controls.sync({steer},{...neutral,...(key?{[key]:sign}:{})},1/60);operator.sync({steer,speed:0},1/60);}operator.root.updateMatrixWorld(true);const s=operator.snapshot();
-   for(const side of [1,-1] as const){const mesh=operator.root.getObjectByName('F25_operator_arm_'+(side===1?'left':'right')) as T.SkinnedMesh,onKnob=side===-1&&key,bend=deg(s.wristBends[side===1?1:0]),up=onKnob?controls.leverUp(key):null,mid=onKnob?controls.leverGrip(key):controls.wheel.position;let deep=9,touching=0;
+   for(const side of [1,-1] as const){const mesh=operator.root.getObjectByName('F25_operator_arm_'+(side===1?'left':'right')) as T.SkinnedMesh,onKnob=side===-1&&key,bend=deg(s.wristBends[side===1?1:0]),up=onKnob?controls.leverUp(key):null,mid=onKnob?controls.leverGrip(key):controls.wheel.position;let deep=9,touching=0,arm=9;
+    // The forearm passes over the near side of the wheel, it does not lie in it.
+    for(let i=DRIVER_ARM.hand;i<DRIVER_ARM.vertices;i++){mesh.getVertexPosition(i,p);p.sub(controls.wheel.position);arm=Math.min(arm,Math.hypot(Math.hypot(p.x,p.z)-.1655,p.y-.022)-.0145);}
     for(let i=0;i<DRIVER_ARM.hand;i++){mesh.getVertexPosition(i,p);p.sub(mid);let gap:number;
-     if(up){const h=p.dot(up),out=Math.sqrt(Math.max(0,p.lengthSq()-h*h))-.035;gap=Math.max(out,h-.024,-.044-h);}else gap=Math.hypot(Math.hypot(p.x,p.z)-.1655,p.y-.022)-.0145;
+     if(up){const h=p.dot(up),out=Math.sqrt(Math.max(0,p.lengthSq()-h*h))-.0245;gap=Math.max(out,h-.024,-.044-h);}else gap=Math.hypot(Math.hypot(p.x,p.z)-.1655,p.y-.022)-.0145;
      deep=Math.min(deep,gap);if(gap<.0025)touching++;}
-    const what=(seat?'seat ':'outside ')+steer+' '+(key??'')+sign+(side===1?' left':' right');seen.push(what+': bend '+bend.toFixed(0)+' deepest '+(deep*1000).toFixed(1)+' mm, touching '+touching);
-    expect(bend,what).toBeLessThan(35);expect(deep,what+' inside what is held').toBeGreaterThan(-.0025);expect(touching,what).toBeGreaterThan(60);}}
+    const what=(seat?'seat ':'outside ')+steer+' '+(key??'')+sign+(side===1?' left':' right');seen.push(what+': bend '+bend.toFixed(0)+' deepest '+(deep*1000).toFixed(1)+' mm, touching '+touching+', forearm to rim '+(arm*1000).toFixed(1));
+    expect(bend,what).toBeLessThan(35);expect(deep,what+' inside what is held').toBeGreaterThan(-.0025);expect(touching,what).toBeGreaterThan(40);expect(arm,what+' forearm in the rim').toBeGreaterThan(-.002);}}
   if(process.env.HANDS)writeFileSync(process.env.HANDS,seen.join('\n'));operator.dispose();
  });
  it('from the seat every lever is within reach and no sleeve comes between the eyes and the hand',async()=>{
