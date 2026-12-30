@@ -8,9 +8,18 @@ export function logisticsFleetBinding(job:LogisticsJob){
  const style=job.survey?'survey':compactFleetJob(job)?'compact':'staged-artic';
  return {style,truckDef:job.truck==='Rigid'?'rigid18':'artic44',truckCode:job.truck==='Rigid'?'BX18':'AB44',machineCode:'F25',truckAsset:job.truck==='Rigid'?'model.vehicle.rigid18':'model.vehicle.artic44',machineAsset:'model.forklift.counterbalance',deck:style==='staged-artic'?.748:.55,scale:style==='staged-artic'?.68:.5};
 }
-/** Shared gate jobs keep two different carrier bays. Mega gate is longways on
- * the native articulated bay; the original survey scene is not repositioned. */
+/** Where the gate carrier stands on site: clear of the main one, and the long
+ * mega gate carrier further along. */
+export const gateRackZ=(job:LogisticsJob)=>job.id==='arena-mega-exit'?5.1:4;
+/** Each carrier comes off the lorry straight across from where it goes, so the
+ * forklift never has to slide sideways or stand in the other carrier. The survey
+ * scene keeps its own staging. */
 export function logisticsDocks(job:LogisticsJob){
- const wide=logisticsFleetBinding(job).style==='staged-artic';
- return {main:{x:-7.4,z:gateCargo(job).length?(wide?-1.35:.25):1.6},gate:{x:-7.4,z:wide?1.95:2.2}};
+ const own=job.survey&&gateCargo(job).length;
+ return {main:{x:-7.4,z:own?.25:1.6},gate:{x:-7.4,z:own?2.2:gateRackZ(job)}};
+}
+/** Front of the articulated bay, so that both carriers are on its deck. */
+export const stagedBayZ=(job:LogisticsJob)=>gateCargo(job).length?gateRackZ(job)+gateCarrierHalf(job)+.3-10.2:-5.8;
+export function gateCarrierHalf(job:LogisticsJob){
+ return job.id==='arena-mega-exit'?2.3:1.175;
 }

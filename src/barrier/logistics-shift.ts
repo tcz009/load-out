@@ -16,8 +16,9 @@ import {human,pose} from './barrier-shift';
 import {LOGISTICS_KIT} from './logistics-kit';
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
 import {inventoryAuditEnabled,publishInventoryAudit,publishPitAudit} from './inventory-audit';
-import {compactFleetJob,logisticsFleetBinding,logisticsDocks} from './logistics-fleet';
-import {BACK_OFF,COMPACT_CLEAR,COMPACT_PARK,LOAD_SECONDS,TIN_SECONDS,TIN_SITE,forkApproach,tinCarry,truckLeaving,LEAVE_SECONDS} from './compact-departure';
+import {compactFleetJob,gateCarrierHalf,gateRackZ,logisticsFleetBinding,logisticsDocks,stagedBayZ} from './logistics-fleet';
+import {FORK_PARK,forkSeconds,forkWay,type ForkWay} from './carrier-drive';
+import {BACK_OFF,COMPACT_CLEAR,LOAD_SECONDS,TIN_SECONDS,TIN_SITE,tinCarry,truckLeaving,LEAVE_SECONDS} from './compact-departure';
 import {buildMegaGateMotion,buildMojoFoldMotion} from './pit-variant-art';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {PedestrianActors,SITE_WALK} from '../render/pedestrian-actors';
@@ -36,7 +37,6 @@ const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
 const MATE=.2;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
 const SURVEY_PARK=new T.Vector3(1.5,0,4.3);
-const GATE_RACK=new T.Vector3(-3.8,0,4.0);
 const ARENA_CREW=new T.Vector3(-2.45,0,4.65);
 // Compact single-carrier jobs can reuse the canonical enclosed bay and F25
 // without pretending a wide SteelShield rack or separate gate carrier fits it.
@@ -68,7 +68,9 @@ function panel(s:LogisticsSlot){
  if(d.z>d.x)g.rotation.y=Math.PI/2;
  g.scale.setScalar(logisticsWidth(s.kind)/Math.max(long,.01));return g;
 }
-type Motion={time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew'|'tin'|'park';next?:Motion;slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate';pair?:PairCarry;/** they set it down from its far side */behind?:boolean;/** the toolbox has somebody at it */met?:boolean;waited?:number;forkStart?:T.Vector3;forkYaw?:number};
+type Motion={time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew'|'tin'|'park'|'drive';/** the forklift's way, there or (back) in reverse */way?:ForkWay;back?:boolean;next?:Motion;slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate';pair?:PairCarry;/** they set it down from its far side */behind?:boolean;/** the toolbox has somebody at it */met?:boolean;waited?:number;forkStart?:T.Vector3;forkYaw?:number};
+/** Carrier edge to the middle of the forklift with the forks right in; seconds from the lorry to its place. */
+const FORK_GAP=.08+1.445+.05,CARRY_SECONDS=2.6;
 const phaseText:Record<LogisticsState['phase'],string>={
  survey:'Read each game drawing run and count the parts. Confirm the manifest before the truck arrives.',
  delivery:'Read the manifest and receive the correct truck.',
@@ -139,7 +141,7 @@ export class LogisticsShift {
  private bulbs:T.Mesh[]=[];
  private spectators:ReturnType<typeof human>[]=[];
  private motion:Motion|null=null;
- private leaving:{time:number;duration:number}|null=null;private truckHome=new T.Vector3();
+ private get gateSpot(){return new T.Vector3(RACK.x,0,this.job.survey?4:gateRackZ(this.job));}private leaving:{time:number;duration:number}|null=null;private truckHome=new T.Vector3();
  private issue='';
  private time=0;
  private dead=false;
@@ -194,7 +196,7 @@ export class LogisticsShift {
    this.mojoCrew=makeMojoCrew();for(const [i,a] of this.mojoCrew.actors.entries()){this.pedestrians.move(a.root,this.rest(i),[],0,true);a.root.rotation.y=Math.PI;this.scene.add(a.root);}
    this.folding=buildMojoFoldMotion();this.folding.root.visible=false;this.scene.add(this.folding.root);
   }else if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);}
-  this.fork.root.rotation.y=Math.PI;this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);if(!shield)this.scene.add(this.fork.root);
+  this.parkFork();if(!shield)this.scene.add(this.fork.root);
   if(shield){
    this.truck=new T.Group();this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
    const steel=new SteelshieldScene({scene:this.scene,root:this.root,audio:this.audio,job,pieces:this.pieces,kit:id=>unit(id),people:this.pedestrians,view:this.view,canvas:this.renderer.domElement,exit:()=>this.exit(),crew:k=>this.crewPress(k),stage:text=>{if(steel.busy)this.brief.textContent=text+'.';}});this.steel=steel;
@@ -219,7 +221,7 @@ export class LogisticsShift {
     // the inventory artic at .68 game scale and arrange both gate/rack bays
     // lengthways on its real deck. Preserve the independent survey layout.
     rig.root.scale.setScalar(binding.scale);rig.root.rotation.y=0;
-    rig.root.position.set(DOCK.x-rig.vehicle.grid[0]*binding.scale/2,binding.deck,-5.8);
+    rig.root.position.set(DOCK.x-rig.vehicle.grid[0]*binding.scale/2,binding.deck,stagedBayZ(job));
     this.truckHome.copy(rig.root.position);
    }
    const cameraSide=compactFleetJob(job)?-1:1;
@@ -328,10 +330,15 @@ export class LogisticsShift {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const duration=reduced?.08:1.45;
   if(this.steel)this.steelAct(action,before);
   else if(action.type==='delivery'||action.type==='collect'||action.type==='return-rack'||action.type==='dispatch'||action.type==='gate-transport'){
-   const gate=action.type==='gate-transport',rack=gate?GATE_RACK:RACK,dock=this.dock(gate);const reverse=action.type==='collect'||action.type==='dispatch'||gate&&['gate-collect','gate-dispatch'].includes(before.phase);
-   this.motion={time:0,duration:this.job.survey&&!reduced?3.8:duration,from:reverse?rack.clone():dock.clone(),to:reverse?dock.clone():rack.clone(),kind:'forklift',reverse,carrier:gate?'gate':'main',forkStart:this.fork.root.position.clone(),forkYaw:this.fork.root.rotation.y};
+   const gate=action.type==='gate-transport',rack=gate?this.gateSpot:RACK,dock=this.dock(gate);const reverse=action.type==='collect'||action.type==='dispatch'||gate&&['gate-collect','gate-dispatch'].includes(before.phase);
+   this.motion={time:0,duration:reduced?duration:this.job.survey?3.8:CARRY_SECONDS,from:reverse?rack.clone():dock.clone(),to:reverse?dock.clone():rack.clone(),kind:'forklift',reverse,carrier:gate?'gate':'main',forkStart:this.fork.root.position.clone(),forkYaw:this.fork.root.rotation.y};
    if(this.job.survey&&!reduced&&this.state.phase!=='complete'){const at=rack.clone().add(new T.Vector3(2.85,0,0));if(reverse)at.copy(dock).add(new T.Vector3(2.85,0,0));this.motion.next={time:0,duration:at.distanceTo(SURVEY_PARK)/1.8,from:at,to:SURVEY_PARK,kind:'park',reverse:false};}
-   if(action.type==='dispatch'&&compactFleetJob(this.job))this.motion={time:0,duration:reduced?.08:LOAD_SECONDS,from:rack.clone(),to:rack.clone(),kind:'tin',reverse:true,next:this.motion};
+   else if(!this.job.survey&&!reduced){
+    // Out of its parking place, the carrier, and back the same way it could have come.
+    const carry=this.motion,mine=gate?'gate-rack':'delivery-rack',solids=this.pedestrianSolids().filter(b=>b.id!==mine&&b.id!=='game-forklift'),reach=this.carrierHalf(gate)+FORK_GAP,there=forkWay(carry.from.x+reach,carry.from.z,solids),compact=action.type==='dispatch'&&compactFleetJob(this.job);
+    if(this.state.phase!=='complete'){const home=forkWay(carry.to.x+reach,carry.to.z,solids);carry.next={time:0,duration:forkSeconds(home),from:carry.to,to:carry.to,kind:'drive',way:home,back:true,reverse,carrier:carry.carrier};}
+    this.motion={time:0,duration:compact?Math.max(LOAD_SECONDS,forkSeconds(there)):forkSeconds(there),from:carry.from,to:carry.from,kind:compact?'tin':'drive',way:there,reverse,carrier:carry.carrier,next:carry};
+   }else if(action.type==='dispatch'&&compactFleetJob(this.job))this.motion={time:0,duration:.08,from:rack.clone(),to:rack.clone(),kind:'tin',reverse:true,next:this.motion};
    this.audio.play('pickup');
   }
   if(action.type==='pair'&&this.tin&&compactFleetJob(this.job)){this.motion={time:0,duration:reduced?.08:TIN_SECONDS,from:RACK.clone(),to:RACK.clone(),kind:'tin',reverse:false};this.audio.play('pickup');}
@@ -345,7 +352,7 @@ export class LogisticsShift {
     const stockY=gate?.18:PIT_DOLLY_VISUAL.deckY+Math.max(0,stack-(reverse?0:1))*PIT_DOLLY_VISUAL.stackStep;
     // The pair stand clear of the carrier, on the side with room, and draw the piece out to them.
     const solids=this.pedestrianSolids(slot.id),east=isSeparateGate(this.job,slot.kind),folds=!gate&&!!this.mojoCrew;
-    const spot=east?this.gatePayload.get(slot.id)!.getWorldPosition(new T.Vector3()):RACK,edge=east?GATE_RACK.x+solids.find(b=>b.id==='gate-rack')!.halfZ-spot.x:.76;
+    const spot=east?this.gatePayload.get(slot.id)!.getWorldPosition(new T.Vector3()):RACK,edge=east?this.gateSpot.x+solids.find(b=>b.id==='gate-rack')!.halfZ-spot.x:.76;
     const stock:Held={x:spot.x,z:spot.z,yaw:east?Math.PI/2:Math.PI,y:stockY,reach:edge+.32,opens:false},behind=!roomInFront({x:slot.x,z:slot.z,yaw:slotYaw(slot)},logisticsWidth(slot.kind),solids),home:Held={x:slot.x,z:slot.z,yaw:slotYaw(slot)+(behind?Math.PI:0),y:0,reach:CARRY_REACH,opens:folds};
     const people=this.pair.map(p=>p.root),pair=new PairCarry(reverse?home:stock,reverse?stock:home,logisticsWidth(slot.kind),people.map(p=>p.position),solids);
     this.motion={time:0,duration:reduced?.08:Infinity,from:reverse?target(slot):spot.clone(),to:reverse?spot.clone():target(slot),kind:'crew',slot,reverse,pair,behind};
@@ -444,12 +451,12 @@ export class LogisticsShift {
  }
  private sceneSync(){
   this.redraw=true;
-  const compact=compactFleetJob(this.job),s=this.state,phase=s.phase,returning=this.motion?.kind==='crew'&&this.motion.reverse?this.motion.slot?.id:null;
+  const compact=compactFleetJob(this.job),s=this.state,phase=s.phase,/** still something of it to be seen */on=phase!=='complete'||compact&&this.working||!this.steel&&!this.job.survey&&!!this.motion,returning=this.motion?.kind==='crew'&&this.motion.reverse?this.motion.slot?.id:null;
   if(this.carryFolded)this.carryFolded.visible=false;if(this.carryQueue)this.carryQueue.visible=false;if(this.folding)this.folding.root.visible=false;
   const dock=this.dock(),gateDock=this.dock(true);const rackAt=['gate-delivery','pair','build','collect','gate-return','strike','dispatch'].includes(phase)?RACK:dock;
-  this.rack.position.copy(rackAt);if(rackAt===dock)this.rack.position.y=this.deck;this.rack.visible=this.fleetReady&&(phase!=='complete'||compact&&this.working)&&phase!=='survey';
+  this.rack.position.copy(rackAt);if(rackAt===dock)this.rack.position.y=this.deck;this.rack.visible=this.fleetReady&&on&&phase!=='survey';
   this.payload.forEach((p,i)=>p.visible=i<(this.job.mode==='arena'||this.job.id==='surge-stillage'?(this.job.id==='surge-stillage'?this.job.slots:foldedCargo(this.job)).filter(t=>!s.placed.includes(t.id)&&t.id!==returning).length:this.job.slots.length-s.placed.length));
-  if(this.gateRack){const at=['pair','build','collect','gate-collect','strike','dispatch','gate-dispatch'].includes(phase)?GATE_RACK:gateDock;this.gateRack.position.copy(at);if(at===gateDock)this.gateRack.position.y=this.deck;this.gateRack.visible=this.fleetReady&&phase!=='complete'&&phase!=='survey';this.gatePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);}
+  if(this.gateRack){const at=['pair','build','collect','gate-collect','strike','dispatch','gate-dispatch'].includes(phase)?this.gateSpot:gateDock;this.gateRack.position.copy(at);if(at===gateDock)this.gateRack.position.y=this.deck;this.gateRack.visible=this.fleetReady&&on&&phase!=='survey';this.gatePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);}
   this.queuePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);
   for(const slot of this.job.slots){
    const p=this.pieces.get(slot.id)!;p.visible=s.placed.includes(slot.id);p.position.copy(target(slot));p.rotation.y=slotYaw(slot);
@@ -458,18 +465,25 @@ export class LogisticsShift {
    const guide=this.cableApproaches.get(slot.id);if(guide)guide.visible=s.installed.includes(slot.id);
   }
   const cableCount=[...this.cableApproaches.values()].filter(g=>g.visible).length;if(this.cableApproaches.size){this.root.dataset.cableEntry=cableCount===this.cableApproaches.size?'installed':'not-installed';this.root.dataset.cableEntries=String(cableCount);}if(this.cablePath)this.cablePath.visible=this.cableApproaches.size>0&&cableCount===this.cableApproaches.size;
-  if(this.mojoCrew){for(const p of this.mojoCrew.actors){p.root.visible=s.crew&&phase!=='complete'&&phase!=='survey'&&phase!=='show';p.pose(0,false,0,0);}}else this.crew.forEach((p,i)=>{const visible=phase!=='delivery'&&phase!=='survey'&&(phase!=='complete'||compact);if(visible&&(!p.root.visible||!this.pedestrianRest.has(p.root))){this.pedestrians.move(p.root,this.rest(i),this.pedestrianSolids(),0,true);this.pedestrianRest.add(p.root);}p.root.visible=visible;pose(p,0);});
+  if(this.mojoCrew){for(const p of this.mojoCrew.actors){p.root.visible=s.crew&&phase!=='complete'&&phase!=='survey'&&phase!=='show';p.pose(0,false,0,0);}}else this.crew.forEach((p,i)=>{const visible=phase!=='delivery'&&phase!=='survey'&&(on||compact);if(visible&&(!p.root.visible||!this.pedestrianRest.has(p.root))){this.pedestrians.move(p.root,this.rest(i),this.pedestrianSolids(),0,true);this.pedestrianRest.add(p.root);}p.root.visible=visible;pose(p,0);});
   // Clear spectators synchronously when the game leaves the handover/show phase.
   if(!crowdReleased(this.job,s,!!this.motion||!!this.steel?.lively)){for(const p of this.spectators)p.root.visible=false;this.root.dataset.publicCount='0';}
 
   if(compact){
-   if(phase==='complete'){this.fork.root.position.set(DOCK.x+compactForkOffset(this.job)+BACK_OFF,0,DOCK.z);this.fork.root.rotation.y=-Math.PI/2;}
-   else{this.fork.root.position.set(COMPACT_PARK.x,0,COMPACT_PARK.z);this.fork.root.rotation.y=COMPACT_PARK.yaw;}
+   if(this.leaving){/* driveAway has it */}else if(phase==='complete'&&!this.motion){this.fork.root.position.set(DOCK.x+compactForkOffset(this.job)+BACK_OFF,0,DOCK.z);this.fork.root.rotation.y=-Math.PI/2;}
+   else this.parkFork();
    this.truck.position.copy(this.truckHome);
    if(this.tin){const aboard=this.motion?.kind==='tin'?!this.motion.reverse:['delivery','pair','complete'].includes(phase);if(aboard)this.tin.position.copy(this.tinDeck());else this.tin.position.set(TIN_SITE.x,0,TIN_SITE.z);this.tin.visible=phase!=='complete'||this.working;this.root.dataset.toolbox=aboard?'aboard':'site';}
-  }else if(!this.job.survey){this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);this.fork.root.rotation.y=Math.PI;}if(!this.motion){this.fork.carriage.position.y=.34;if(this.nativeTruck)this.fork.syncFleet({steer:0,roll:0,lift:0,tilt:0,shift:0});}
-  this.fork.root.visible=this.fleetReady&&(phase!=='complete'||compact)&&phase!=='survey';this.truck.visible=this.fleetReady&&phase!=='survey'&&(phase!=='complete'||compact&&this.working||(this.motion?.kind==='forklift'&&this.motion.reverse));
+  }else if(!this.job.survey)this.parkFork();if(!this.motion){this.fork.carriage.position.y=.34;if(this.nativeTruck)this.fork.syncFleet({steer:0,roll:0,lift:0,tilt:0,shift:0});}
+  this.fork.root.visible=this.fleetReady&&(on||compact)&&phase!=='survey';this.truck.visible=this.fleetReady&&phase!=='survey'&&(on||(this.motion?.kind==='forklift'&&this.motion.reverse));
   this.steel?.sync(s);
+ }
+ private parkFork(){const p=this.job.survey?{x:-4.5,z:this.gateRack?6.1:4.5,yaw:Math.PI}:FORK_PARK;this.fork.root.position.set(p.x,0,p.z);this.fork.root.rotation.y=p.yaw;}
+ private carrierHalf(gate:boolean){if(compactFleetJob(this.job))return compactHalfWidth(this.job);return new T.Box3().setFromObject(gate?this.gateRack!:this.rack).getSize(new T.Vector3()).x/2;}
+ /** Along its way; the forks go down ready on the last of it. */
+ private driveFork(m:Motion,u:number,forks:number){
+  const w=m.way!,f=w.at((m.back?1-ease(u):ease(u))*w.length),near=clamp(((m.back?1-ease(u):ease(u))*w.length-w.length+2)/1.4),drop=forks*near;
+  this.fork.root.visible=true;this.fork.root.position.set(f.x,0,f.z);this.fork.root.rotation.y=f.yaw;this.fork.carriage.position.y=.34+drop;this.fork.syncFleet({steer:0,roll:f.roll,lift:drop/this.fork.liftTravel,tilt:0,shift:0});this.redraw=true;
  }
  /** The two who do the carrying, whichever figures this job has. */
  private get pair():{root:T.Group}[]{return this.mojoCrew?.actors??this.crew;}
@@ -504,7 +518,7 @@ export class LogisticsShift {
   this.pair.forEach((p,i)=>{if(i===skip||!p.root.visible)return;const goal=clear?new T.Vector3(COMPACT_CLEAR[i].x+(i===0&&!this.tin?2:0),0,COMPACT_CLEAR[i].z):this.rest(i);if(!this.stroll(i,goal,dt))home=false;});return home;
  }
  /** Where each of the two waits, clear of the carriers. */
- private rest(i:number){return ARENA_CREW.clone().add(new T.Vector3((i===0?-.45:.45)+(this.gateRack?.9:0),0,this.gateRack?1:0));}
+ private rest(i:number){return ARENA_CREW.clone().add(new T.Vector3((i===0?-.45:.45)+(this.gateRack?.9:0),0,this.gateRack?this.job.survey?1:gateRackZ(this.job)-3:0));}
  /** One of the pair walks somewhere, at a walk, round everything and everybody. */
  private stroll(i:number,goal:T.Vector3,dt:number){
   const p=this.pair[i],before=p.root.position.clone(),arrived=this.pedestrians.move(p.root,goal,this.solidsFor(i),SITE_WALK*dt),step=p.root.position.clone().sub(before),walked=Math.hypot(step.x,step.z);
@@ -523,7 +537,7 @@ export class LogisticsShift {
    pose(person,step.lengthSq()>.00001?u*Math.PI*12:0,true);
   }
   this.restCrew(dt,carrying?0:-1);
-  if(m.reverse){const f=forkApproach((u-.12)/.88,RACK.x+compactForkOffset(this.job),RACK.z);this.fork.root.visible=true;this.fork.root.position.set(f.x,0,f.z);this.fork.root.rotation.y=f.yaw;const drop=(compactForkContact(this.job)-.3175)*clamp((u-.12)/.3);this.fork.carriage.position.y=.34+drop;this.fork.syncFleet({steer:0,roll:f.roll,lift:drop/this.fork.liftTravel,tilt:0,shift:0});}
+  if(m.reverse&&m.way)this.driveFork(m,clamp((u-.12)/.88),compactForkContact(this.job)-.3175);
  }
  private driveAway(dt:number){
   const l=this.leaving!,s=truckLeaving(l.time+=dt,l.duration);
@@ -541,7 +555,7 @@ export class LogisticsShift {
   else if(this.job.id==='shield-stillage')for(const x of [-.4,3.6])solids.push({id:'welfare-tent-'+x,x,z:-5.7,halfX:1.55,halfZ:1.2});
   else solids.push({id:'show-deck',x:1.4,z:-4.7,halfX:3.8,halfZ:1.25});
   if(this.rack?.visible)solids.push({id:'delivery-rack',x:this.rack.position.x,z:this.rack.position.z,halfX:this.job.mode==='arena'?.65:1.0,halfZ:.76,yaw:this.rack.rotation.y});
-  if(this.gateRack?.visible)solids.push({id:'gate-rack',x:this.gateRack.position.x,z:this.gateRack.position.z,halfX:this.job.id==='arena-mega-exit'?2.3:1.175,halfZ:1.24,yaw:this.gateRack.rotation.y});
+  if(this.gateRack?.visible)solids.push({id:'gate-rack',x:this.gateRack.position.x,z:this.gateRack.position.z,halfX:gateCarrierHalf(this.job),halfZ:1.24,yaw:this.gateRack.rotation.y});
   if(this.fork.root.visible)solids.push({id:'game-forklift',x:this.fork.root.position.x,z:this.fork.root.position.z,halfX:.78,halfZ:1.4,yaw:this.fork.root.rotation.y});
   return solids;
  }
@@ -582,9 +596,10 @@ export class LogisticsShift {
   if(this.motion){
    const m=this.motion;
    // The forklift does not move off until everybody on foot is out of its way.
-   if(m.kind==='forklift'&&m.duration>1){const home=this.restCrew(dt);if(!m.met&&!(m.met=home||(m.waited=(m.waited??0)+dt)>12)){(m.carrier==='gate'?this.gateRack!:this.rack).position.copy(m.from).setY(m.reverse?0:this.deck);return;}}
+   if((m.kind==='forklift'||m.kind==='drive'&&!m.back)&&m.duration>1){const home=this.restCrew(dt);if(!m.met&&!(m.met=home||(m.waited=(m.waited??0)+dt)>12)){(m.carrier==='gate'?this.gateRack!:this.rack).position.copy(m.from).setY(m.reverse?0:this.deck);return;}}
    const u=m.pair?(this.carry(m,dt),m.pair.done?1:0):clamp((m.time+=dt)/m.duration),walk=ease(u),p=m.from.clone().lerp(m.to,walk);
    if(m.pair){}
+   else if(m.kind==='drive'){const load=m.carrier==='gate'?this.gateRack!:this.rack,aboard=m.back?m.reverse:!m.reverse;load.visible=true;load.position.copy(m.from).setY(aboard?this.deck:0);this.driveFork(m,u,(aboard?this.deck:0)+(compactFleetJob(this.job)?compactForkContact(this.job)-.3175:.12-.3175));}
    else if(m.kind==='park'){this.fork.root.position.copy(p);this.fork.syncFleet({steer:0,roll:-m.from.distanceTo(m.to)*walk/.3,lift:0,tilt:0,shift:0});}
    else if(this.job.survey){this.animateMojo(m,u,dt);}
    else if(m.kind==='tin')this.carryTin(m,u,dt);
@@ -611,7 +626,7 @@ export class LogisticsShift {
     if(m.duration<=1&&compact&&this.state.phase==='complete')this.restCrew(dt);
     if(!m.reverse&&m.carrier!=='gate'){this.payload.forEach((part,i)=>part.visible=i<(this.job.mode==='arena'?foldedCargo(this.job).filter(t=>!this.state.placed.includes(t.id)).length:this.job.slots.length-this.state.placed.length));}
    }
-   if(u===1&&m.next)this.motion=m.next;
+   if(u===1&&m.next){this.motion=m.next;this.motion.met=m.kind==='drive';}
    else if(u===1){this.motion=null;if(compactFleetJob(this.job)&&this.state.phase==='complete')this.leaving={time:0,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?.1:LEAVE_SECONDS};this.actionStage='';delete this.root.dataset.motionStage;this.sceneSync();this.sync();}
   }
   if(this.steel&&this.fleetReady){
