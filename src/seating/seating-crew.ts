@@ -2,7 +2,8 @@ import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
-import { human, pose } from '../barrier/barrier-shift';
+import { human, pose, type Person } from '../barrier/barrier-shift';
+import { OLD_FIGURE } from '../render/person-size';
 import type { AudioEngine } from '../game/audio';
 import {JobSound} from '../game/job-sound';
 import './seating-crew.css';
@@ -50,6 +51,20 @@ function sign(text:string,w:number,h:number,bg='#142441',fg='#f3d26a'){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));
 }
 function floorSign(g:T.Object3D,text:string,x:number,z:number,w=1.15){const s=sign(text,w,.27,'#1b3446','#f9df85');s.rotation.x=-Math.PI/2;s.position.set(x,.024,z);g.add(s);}
+/** Top of each kind of seat. */
+const SEAT={conference:.517,vip:.545,grandstand:.47};
+/** Sits a plain figure down at its full size, with the root on the floor under the chair: thighs along the seat, shins straight down, shoes flat. */
+export function sitDown(p:Person,seat:number){
+ const hip=(seat-.01)/OLD_FIGURE;
+ for(const leg of p.legs){
+  const [limb,shoe]=leg.children as T.Mesh[],shin=new T.Group(),lower=limb.clone();
+  limb.position.y=-.21;limb.scale.y=.8;leg.rotation.x=-Math.PI/2;
+  shin.position.y=-.42;shin.rotation.x=Math.PI/2;leg.add(shin);
+  lower.scale.y=hip/.526;lower.position.y=-hip/2;shoe.position.y=.062-hip;shin.add(lower,shoe);
+ }
+ for(const arm of p.arms)arm.rotation.x=-.6;
+ return (hip-.70)*OLD_FIGURE;
+}
 export class SeatingCrew {
  readonly root:HTMLElement;
  private host:HTMLElement;private menu:HTMLElement;private view:HTMLElement;private footer:HTMLElement;
@@ -125,7 +140,7 @@ export class SeatingCrew {
  plan.innerHTML=this.slots.map((slot,i)=>'<span class="'+(i<this.next?'done':i===this.next?'next':'')+'">'+(i<this.next?'✓ ':i===this.next?'› ':'')+slot.id+'</span>').join('');
  this.align();
  }
- private finish(){markCrew('Seating');this.complete=true;this.unlocked=true;try{localStorage.setItem('loadout-seating-conference','1');}catch{}this.audio.play('complete');this.audio.requestVoice(['gaffer.seating.'+this.job+'_complete']);for(const slot of this.slots.filter(s=>s.kind==='chairs'))for(let j=0;j<4;j++){const p=human(['#e1b66c','#779fbe','#d26b69','#769780'][this.people.length%4],['#c99063','#a87352','#deb393'][this.people.length%3]);p.root.scale.setScalar(.7);p.root.position.copy(slot.pos).add(v((j-1.5)*.69,this.job==='grandstand'?-.045:.025,.09));p.root.rotation.y=Math.PI;p.legs.forEach(l=>l.rotation.x=-Math.PI/2);this.scene!.add(p.root);p.root.visible=false;this.people.push(p.root);}}
+ private finish(){markCrew('Seating');this.complete=true;this.unlocked=true;try{localStorage.setItem('loadout-seating-conference','1');}catch{}this.audio.play('complete');this.audio.requestVoice(['gaffer.seating.'+this.job+'_complete']);for(const slot of this.slots.filter(s=>s.kind==='chairs'))for(let j=0;j<4;j++){const p=human(['#e1b66c','#779fbe','#d26b69','#769780'][this.people.length%4],['#c99063','#a87352','#deb393'][this.people.length%3]);const drop=sitDown(p,SEAT[this.job]);p.root.position.copy(slot.pos).add(v((j-1.5)*.69,drop,.09));p.root.rotation.y=Math.PI;this.scene!.add(p.root);p.root.visible=false;this.people.push(p.root);}}
  update(dt:number){if(!this.scene||!this.camera||!this.renderer)return;if(this.move){const m=this.move,t=Math.min(1,(m.t+=dt)/m.duration),u=smooth(t);m.slot.root.position.lerpVectors(m.from,m.to,u);m.slot.root.position.y+=Math.sin(u*Math.PI)*.7;m.slot.root.scale.setScalar(.72+.28*u);this.worker.root.position.copy(m.slot.root.position).add(v(-.65,0,.40));this.worker.root.position.y=0;pose(this.worker,t*20,true);if(t===1){m.slot.root.position.copy(m.to);m.slot.ghost.visible=false;this.next++;this.move=undefined;pose(this.worker,0);this.worker.root.position.set(-2.75,0,2.7);this.sound.land(m.slot.kind==='chairs'||m.slot.kind==='rail'?'barrier':'steeldeck',m.slot.kind==='chairs'?.5:.75);const count=this.slots.slice(0,this.next).filter(s=>s.kind==='chairs').length;this.stockChairs.forEach((c,i)=>c.visible=i>=count);if(this.next===this.slots.length)this.finish();this.refresh();}}
  if(this.complete){this.time+=dt;for(let i=0;i<this.people.length;i++)this.people[i].visible=this.time>.3+i*.05;if(this.time<3.2){this.viewAngle=-.44*smooth(Math.min(1,this.time/3.2));this.resize();}}
  this.renderer.render(this.scene,this.camera);}

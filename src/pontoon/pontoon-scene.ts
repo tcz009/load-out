@@ -82,7 +82,7 @@ export class PontoonScene{
  }else if(i===6){box(g,this.deck,3.3,.14,1.38);for(const z of [-.74,.74]){box(g,this.steel,3.3,.12,.08,0,0,z);for(const x of [-1.45,0,1.45])cylinder(g,this.steel,.04,.8,x,.45,z);box(g,this.steel,3.3,.06,.06,0,.85,z);}}
  else if(i===7){this.rail(g,9.5);const opposite=new T.Group();opposite.position.z=6.14;g.add(opposite);this.rail(opposite,9.5);}
  else if(i===8){this.rail(g,6.2,Math.PI/2);for(const z of [-2.15,2.15]){const side=new T.Group();side.position.set(-9.46,0,z);g.add(side);this.rail(side,1.83,Math.PI/2);}}
- else if(i===9){const mic=new T.Group();mic.position.set(-1.20,0,.78);g.add(mic);cylinder(mic,this.dark,.024,1.15,0,.58,0);for(let i=0;i<3;i++){const leg=box(mic,this.dark,.43,.025,.035,0,.025,0);leg.rotation.y=i*2.094;}const capsule=cylinder(mic,this.dark,.047,.19,-.06,1.19,0);capsule.rotation.z=Math.PI/2;for(const z of [-.86,.86]){box(g,this.dark,.62,.63,.56,0,.33,z).name='fallback-sub';box(g,this.dark,.49,.85,.46,0,1.05,z);for(let k=0;k<2;k++){const driver=new T.Mesh(new T.CircleGeometry(.16,24),mat(0x151c21));driver.rotation.y=-Math.PI/2;driver.position.set(-.25,.9+k*.37,z);g.add(driver);}}}
+ else if(i===9){const mic=new T.Group();mic.position.set(-1.20,0,.78);g.add(mic);cylinder(mic,this.dark,.024,1.46,0,.73,0);for(let i=0;i<3;i++){const leg=box(mic,this.dark,.43,.025,.035,0,.025,0);leg.rotation.y=i*2.094;}const capsule=cylinder(mic,this.dark,.047,.19,-.06,1.50,0);capsule.rotation.z=Math.PI/2;for(const z of [-.86,.86]){box(g,this.dark,.62,.63,.56,0,.33,z).name='fallback-sub';box(g,this.dark,.49,.85,.46,0,1.05,z);for(let k=0;k<2;k++){const driver=new T.Mesh(new T.CircleGeometry(.16,24),mat(0x151c21));driver.rotation.y=-Math.PI/2;driver.position.set(-.25,.9+k*.37,z);g.add(driver);}}}
  else{const truss=new T.Group();g.add(truss);for(const z of [-1.3,1.3]){cylinder(truss,this.steel,.065,2.65,0,1.32,z);box(truss,this.dark,.6,.08,.6,0,.05,z);}box(truss,this.steel,.15,.15,2.6,0,2.65,0);for(let j=0;j<4;j++){const mesh=box(truss,this.dark,.3,.38,.33,0,2.39,-.98+j*.65);mesh.rotation.z=-.28;mesh.name='fallback-light';box(truss,new T.MeshBasicMaterial({color:0xbdeaff}),.045,.25,.23,-.16,2.39,-.98+j*.65).name='fallback-light';}}
  }
  }
@@ -111,13 +111,14 @@ export class PontoonScene{
  const heads=new T.InstancedMesh(new T.SphereGeometry(.105,7,5),headMat,peopleCount);
  const legs=new T.InstancedMesh(new T.CapsuleGeometry(.047,.23,2,5),legMat,peopleCount*2);
  const arms=new T.InstancedMesh(new T.CapsuleGeometry(.038,.18,2,5),bodyMat,peopleCount*2);
- const dummy=new T.Object3D();
- for(let i=0;i<peopleCount;i++){const x=-.6-(i%7)*.6+.04*Math.sin(i*11),z=-1.9+Math.floor(i/7)*.73+.05*Math.cos(i*13),h=.92+(i%5)*.045;
- dummy.rotation.set(0,0,0);dummy.scale.setScalar(h);dummy.position.set(x,.98+h*.12,z);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);bodies.setColorAt(i,new T.Color().setHSL((i%11)*.08,.25,.28+(i%4)*.11));dummy.position.set(x,1.36*h+.09,z);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
- for(const [j,side] of [-1,1].entries()){dummy.position.set(x,.77,z+.078*side);dummy.rotation.x=.05*side;dummy.updateMatrix();legs.setMatrixAt(i*2+j,dummy.matrix);dummy.position.set(x,1.14*h+.02,z+.162*side);dummy.rotation.x=side*(i%7===0?1.12:.15);dummy.updateMatrix();arms.setMatrixAt(i*2+j,dummy.matrix);arms.setColorAt(i*2+j,new T.Color().setHSL((i%11)*.08,.25,.28+(i%4)*.11));}}
+ /* The figure below is a small model: blown up from the deck under its feet, it stands 1.57 to 1.87 m. */
+ const DECK=.575,GROWN=1.7,dummy=new T.Object3D(),grow=new T.Matrix4();
+ for(let i=0;i<peopleCount;i++){const x=-.6-(i%7)*.6+.04*Math.sin(i*11),z=-1.9+Math.floor(i/7)*.73+.05*Math.cos(i*13),h=.96+(i%5)*.03;grow.makeScale(GROWN,GROWN,GROWN).setPosition(x*(1-GROWN),DECK*(1-GROWN),z*(1-GROWN));const place=(mesh:T.InstancedMesh,n:number)=>{dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix.premultiply(grow));};
+ dummy.rotation.set(0,0,0);dummy.scale.setScalar(h);dummy.position.set(x,.98+h*.12,z);place(bodies,i);bodies.setColorAt(i,new T.Color().setHSL((i%11)*.08,.25,.28+(i%4)*.11));dummy.position.set(x,1.36*h+.09,z);place(heads,i);
+ for(const [j,side] of [-1,1].entries()){dummy.position.set(x,DECK+.162*h,z+.078*side);dummy.rotation.x=.05*side;place(legs,i*2+j);dummy.position.set(x,1.14*h+.02,z+.162*side);dummy.rotation.x=side*(i%7===0?1.12:.15);place(arms,i*2+j);arms.setColorAt(i*2+j,new T.Color().setHSL((i%11)*.08,.25,.28+(i%4)*.11));}}
  this.crowd.add(bodies,heads,legs,arms);
  // A performer lives only in the show scene; they are not counted as hired stock.
- const performer=new T.Group();performer.position.set(1.25,.64,0);const jacket=mat(0x202e42),skin=mat(0xc39b79),jeans=mat(0x303843);
+ const performer=new T.Group();performer.position.set(1.25,DECK,0);performer.scale.setScalar(1.44);const jacket=mat(0x202e42),skin=mat(0xc39b79),jeans=mat(0x303843);
  for(const z of [-.11,.11]){cylinder(performer,jeans,.075,.43,0,.23,z);box(performer,this.dark,.24,.09,.14,-.035,.044,z);}
  box(performer,jacket,.25,.48,.37,0,.69,0);const head=new T.Mesh(new T.SphereGeometry(.13,12,9),skin);head.position.set(0,1.085,0);performer.add(head);cylinder(performer,skin,.05,.34,-.16,.78,.16).rotation.z=.65;cylinder(performer,jacket,.06,.33,0,.75,-.22).rotation.x=.3;
  this.live.add(performer);

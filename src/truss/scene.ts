@@ -1637,12 +1637,12 @@ export class TrussScene {
         // DJ silhouette stands behind the actual booth; just cosmetic stage dressing.
         const yaw=booth.orientation*Math.PI*.5,base=booth.anchor[1]*.5;
         const dj=new THREE.Group();
-        const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.62,3,8),new THREE.MeshStandardMaterial({color:0x25232a,roughness:.8}));torso.position.y=.76;dj.add(torso);
-        const head=new THREE.Mesh(new THREE.SphereGeometry(.135,8,6),new THREE.MeshStandardMaterial({color:0xa58b78,roughness:.9}));head.position.y=1.38;dj.add(head);
+        const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.89,3,8),new THREE.MeshStandardMaterial({color:0x25232a,roughness:.8}));torso.position.y=.625;dj.add(torso);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(.135,8,6),new THREE.MeshStandardMaterial({color:0xa58b78,roughness:.9}));head.position.y=1.38;dj.add(head);dj.scale.setScalar(1.15);/* 1.74 m, feet on the floor */
         const standBack=-.75;dj.position.set(booth.anchor[0]*.5+Math.sin(yaw)*standBack,base,booth.anchor[2]*.5+Math.cos(yaw)*standBack);dj.rotation.y=yaw;group.add(dj);
         // Batched silhouettes avoid expensive individual animated people.
         const archival=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells'||drumsheds, crowdMax=archival?1200:koko?340:280;
-        const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.17,.73,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),crowdMax);
+        const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.17,.895,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),crowdMax);
         const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,5),new THREE.MeshStandardMaterial({color:0x8b766e,roughness:.9}),crowdMax);
         const matrix=new THREE.Matrix4();let num=0;
         const cols=drumsheds?Math.min(38,Math.max(8,Math.floor(w/.8))):archival?Math.max(5,Math.floor((w-2)/.75)):Math.max(9,Math.min(19,Math.floor(w/.95))), rows=drumsheds?Math.min(32,Math.max(8,Math.floor(d/.9))):archival?Math.min(115,Math.floor((d-8)/.9)):(koko?Math.max(6,Math.min(18,Math.floor((d-12)/.75))):Math.max(6,Math.min(15,Math.floor((d-8)/.85))));
@@ -1650,8 +1650,8 @@ export class TrussScene {
           const fieldW=this.drumshedsRoom==='drumsheds-x'?Math.min(w-4,42):w-4,fieldD=this.drumshedsRoom==='drumsheds-x'?Math.min(d-8,42):d-(koko?12:8);
           const x=(w-fieldW)*.5+fieldW*(ix+.3+((iz*13+ix*7)%9)/15)/cols,z=(koko?9.2:5)+fieldD*(iz+.25+((ix*11+iz*9)%7)/15)/rows;
           if(num>=crowdMax||pieces.some(p=>{const r=roomFootprint(p);return r&&x>r.left-.55&&x<r.right+.55&&z>r.near-.55&&z<r.far+.55;}))continue;
-          const variation=(archival||koko)?.87+((ix*17+iz*11)%12)*.023:1;
-          matrix.makeScale(variation,variation,variation);matrix.setPosition(x,.7*variation,z);body.setMatrixAt(num,matrix);
+          /* 1.54 to 1.92 m, standing on the floor. */const variation=1.18*((archival||koko)?.90+((ix*17+iz*11)%12)*.02:1);
+          matrix.makeScale(variation,variation,variation);matrix.setPosition(x,.6175*variation,z);body.setMatrixAt(num,matrix);
           matrix.setPosition(x,1.32*variation,z);heads.setMatrixAt(num,matrix);
           if(archival||koko){body.setColorAt(num,new THREE.Color([0x92929a,0x726d74,0x685a68,0xc5b9b6,0x575861][(ix*3+iz*7)%5]));heads.setColorAt(num,new THREE.Color([0xb38b76,0xd8c0aa,0x8a6557,0xcfa280][(ix*7+iz*5)%4]));}num++;
         }
