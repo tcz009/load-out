@@ -1,3 +1,4 @@
+import {crosses} from '../plant/in-the-way';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -142,6 +143,7 @@ export class MatShift{
  private aim():number{const j=this.job,me=j.me;if(j.put)return Math.round(me.heading/(Math.PI/2))*Math.PI/2;const g=this.goal(),d=g?Math.hypot(g.x-me.x,g.z-me.z):0;if(!g||d<1.2)return clamp(wrapAngle(this.yaw),-.5,.5);
   // To and fro between the pallet and the gaps it always looks up the road, so the stick means the same thing all the time. Only a long walk back to the machine turns it round.
   const to=Math.atan2(g.x-me.x,g.z-me.z);return g.text==='Forklift'&&d>4?to:clamp(Math.cos(to)>0?to:0,-.5,.5);}
+ private over=0;
  private shot(dt:number):Shot{
   this.onSam=false;  const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12)*.6;return tall?{eye:V(-4.6+a,4.6,-14.5),target:V(2.6,-1.4,-4.5),fov:60}:{eye:V(-5+a,3.7,-13.5),target:V(4,.1,-5),fov:48};}
@@ -155,7 +157,9 @@ export class MatShift{
    return c;}
   const to=this.aim(),turn=wrapAngle(to-this.yaw);this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,close=!!j.put,f=close?V(tileSpot(j.put!.tile).x,.3,tileSpot(j.put!.tile).z):V(me.x,1.05,me.z);
   if(this.viewMode==='top'){const k=close?0:1.6;return {eye:V(f.x+Math.sin(yaw)*(k-1.6),(close?5.4:tall?11.5:9)*look.zoom,f.z+Math.cos(yaw)*(k-1.6)),target:V(f.x+Math.sin(yaw)*k,0,f.z+Math.cos(yaw)*k),fov:50};}
-  const d=(close?tall?3.5:3:tall?5.9:5)*look.zoom,h=yaw+Math.PI+look.yaw+(close?.55:.14),e=clamp((close?.75:tall?.74:.66)+look.pitch,.05,1.35),on=close?0:1.3;return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*on,close?.25:.6,f.z+Math.cos(yaw)*on),fov:tall?60:52};
+  const d=(close?tall?3.5:3:tall?5.9:5)*look.zoom,h=yaw+Math.PI+look.yaw+(close?.55:.14),on=close?0:1.3,usual=close?.75:tall?.74:.66,back=d*Math.cos(usual),from={x:f.x+Math.sin(h)*back,z:f.z+Math.cos(h)*back};
+  // Their own machine stood between the camera and them would fill the picture and hide the pallet: then it goes up and looks down over it.
+  const hid=j.body().some(b=>b.id==='the forklift'&&crosses(from,f,{...b,hx:b.hx+(tall?.6:1.1),hz:b.hz+.6}))?1:0;this.over+=(hid-this.over)*(this.cut||this.reduced?1:Math.min(1,dt*2.6));const e=clamp(lerp(usual,1.16,this.over)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*on,close?.25:.6,f.z+Math.cos(yaw)*on),fov:tall?60:52};
  }
  private frame(dt:number){
   const v=this.shot(dt),e=v.eye,cab=this.active&&this.job.s.aboard&&this.viewMode!=='chase';if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);const k=this.cut||cab||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.job.s.aboard?9:6));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.up.set(0,1,0);if(this.viewMode==='top'&&this.active){const y=this.job.s.aboard?this.job.motion.pose.heading:this.yaw;this.camera.up.set(Math.sin(y),.02,Math.cos(y)).normalize();}
