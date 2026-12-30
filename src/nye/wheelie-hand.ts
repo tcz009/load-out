@@ -8,7 +8,9 @@ export function wheelieHand(h:Pick<Hands,'kind'|'label'|'to'|'body'|'route'|'goa
  if(h.kind==='signal')return {...none,spray:h.hold||tick%12<4};
  const wrong=h.kind==='feet'&&!!h.label&&!h.to.endsWith(h.label);
  if(h.ready&&!wrong&&Math.abs(h.body.speed)<.5&&(h.kind==='feet'||h.fit.on))return {...none,spray:tick%12<4};
- const b=h.body,last=h.route.length<2,[x,z]=last?[h.goal.x,h.goal.z]:h.route[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
+ const b=h.body,last=h.route.length<2,wait=!last&&h.kind==='push'&&h.route[0][1]>3&&Math.hypot(h.route[0][0]-b.x,h.route[0][1]-b.z)<.35,[x,z]=last?[h.goal.x,h.goal.z]:h.route[0],dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
+ // At the edge with a pod still to come: stand square and let it.
+ if(wait){const by=turn(-b.yaw);return {throttle:0,steer:clamp(-by*2.2,-1,1),spray:false};}
  if(h.back)return {throttle:-1,steer:0,spray:false};
  if(last&&d<(h.kind==='push'?.3:.16)){const by=turn(h.goal.yaw-b.yaw);return {throttle:0,steer:clamp(-by*2.2,-1,1),spray:false};}
  // A little past the mark: come straight back to it.

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar,box,castor,lightHead,settle} from './riverside-art';
-import {BAR,DESK,DOOR,FURNITURE,LANES,RAIL,RIM,UNIT,YELLOW,bayX,edgeZ,podAt,podZ} from './wheelie-plan';
+import {BAR,DESK,DOOR,EDGE,FURNITURE,GAP,LEVEL,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt} from './wheelie-plan';
 import {POD_COUNT} from './nye-state';
 /** Original artwork for the Big Wheelie platform: the light units, the pods, the
  * rails and everything round them. No brands, no real place. */
@@ -29,66 +29,78 @@ export function spareCase(tag:string):T.Object3D{
  for(const [ry,z] of [[0,.186],[PI,-.186]]){const p=new T.Mesh(new T.PlaneGeometry(.36,.18),m);p.rotation.y=ry;p.position.set(0,.25,z);g.add(p);}const top=new T.Mesh(new T.PlaneGeometry(.36,.18),m);top.rotation.set(-PI/2,0,PI);top.position.y=.452;g.add(top);return g;
 }
 // ---- the wheel --------------------------------------------------------------------
-const A=2.42,B=1.5,C=1.5,MID=1.18,TALL=2.02;
-/** The egg: a rounded box of glass with its doorway cut out of the platform side. */
-function eggShell(inside=1):T.BufferGeometry{
- const g=new T.SphereGeometry(1,56,40),p=g.getAttribute('position') as T.BufferAttribute,power=(n:number,e:number)=>Math.sign(n)*Math.abs(n)**e;
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,power(x,.8)*A*inside,power(y,.68)*B*inside+MID,power(z,.68)*C*inside);}
- const flat=g.toNonIndexed(),q=flat.getAttribute('position'),keep:number[]=[];for(let i=0;i<q.count;i+=3){let out=true;for(let k=0;k<3;k++){const x=q.getX(i+k),y=q.getY(i+k),z=q.getZ(i+k);if(!(z<0&&Math.abs(x)<DOOR/2&&y>-.06&&y<TALL))out=false;}if(!out)for(let k=0;k<3;k++)keep.push(q.getX(i+k),q.getY(i+k),q.getZ(i+k));}
- const cut=new T.BufferGeometry();cut.setAttribute('position',new T.Float32BufferAttribute(keep,3));cut.computeVertexNormals();g.dispose();flat.dispose();return cut;
+/** Our own pod: a long glass loaf, end on to the platform. Its doorway is the whole near end, narrower than the
+ * middle, and it is measured from the doorstep in: x across, z from the doorstep to the far end. */
+const TALL=2.12,SHAPE:readonly (readonly [number,number,number])[]=[[0,DOOR/2+.05,1.1],[.16,.96,1.2],[.42,1.1,1.27],[.8,POD.half,1.31],[3.3,POD.half,1.31],[3.7,1.08,1.26],[4,.86,1.1],[POD.long,.5,.8]];
+const section=(z:number)=>{let i=0;while(i<SHAPE.length-2&&z>SHAPE[i+1][0])i++;const a=SHAPE[i],b=SHAPE[i+1],u=(z-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u] as const;};
+/** A point on the shell: `a` goes round from the right, up over the roof. */
+const onShell=(z:number,a:number,k=1)=>{const [w,h]=section(z),c=Math.cos(a),n=Math.sin(a);return V(Math.sign(c)*Math.abs(c)**.55*w*k,1.02+Math.sign(n)*Math.abs(n)**.55*(n<0?1.19:h)*k,z);};
+/** Glass or painted skirt: the part of the shell between two heights, and the far end with it. */
+function loaf(from:number,to:number,k=1,end=true):T.BufferGeometry{
+ const p:number[]=[],zs=SHAPE.map(q=>q[0]),n=48,put=(a:T.Vector3,b:T.Vector3,c:T.Vector3)=>{const y=(a.y+b.y+c.y)/3;if(y>=from&&y<to)p.push(...a.toArray(),...b.toArray(),...c.toArray());};
+ for(let i=0;i<zs.length-1;i++)for(let j=0;j<n;j++){const a=j/n*2*PI,b=(j+1)/n*2*PI,q=[onShell(zs[i],a,k),onShell(zs[i],b,k),onShell(zs[i+1],a,k),onShell(zs[i+1],b,k)];put(q[0],q[1],q[2]);put(q[1],q[3],q[2]);}
+ if(end)for(let j=0;j<n;j++)p.push(...onShell(POD.long,j/n*2*PI,k).toArray(),...onShell(POD.long,(j+1)/n*2*PI,k).toArray(),0,1.02,POD.long);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.computeVertexNormals();return g;
 }
-const edge=(x:number,y:number)=>{const a=Math.min(1,Math.abs(x/A)**(1/.8)),b=Math.min(1,Math.abs((y-MID)/B)**(1/.68));return C*Math.max(0,1-a*a-b*b)**.34;};
 export class Pods{
- readonly group=new T.Group();private readonly parts:T.InstancedMesh[]=[];private readonly doors:T.InstancedMesh;private readonly glow:T.InstancedMesh;private readonly o=new T.Object3D();private readonly c=new T.Color();readonly numbers:T.Mesh[]=[];
+ readonly group=new T.Group();private readonly parts:T.InstancedMesh[]=[];private readonly doors:T.InstancedMesh;private readonly steps:T.InstancedMesh;private readonly glow:T.InstancedMesh;private readonly o=new T.Object3D();private readonly c=new T.Color();readonly numbers:T.Mesh[]=[];
  constructor(plates:{plate(label:string,size:number):T.Mesh},labels:readonly string[]){
-  const white=paint(0xe9edf0,.3,.4),floor=paint(0x68717a,.2,.7),glass=new T.MeshStandardMaterial({color:0xa7cfe6,metalness:.1,roughness:.08,transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false});
+  const cream=paint(0xf0ead9,.2,.42),teal=paint(0x1f6f78,.25,.45),floor=paint(0x59626c,.2,.75),lip=paint(0xf2c51d,.1,.55),glass=new T.MeshStandardMaterial({color:0xa7cfe6,metalness:.1,roughness:.08,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false});
   const many=(g:T.BufferGeometry,m:T.Material,n=POD_COUNT)=>{const i=new T.InstancedMesh(g,m,n);i.frustumCulled=false;i.instanceMatrix.setUsage(T.DynamicDrawUsage);this.group.add(i);return i;};
-  this.parts.push(many(eggShell(),glass));
-  // White ribs round the glass, the door frame, floor and bench.
-  const frame=new T.Group();const rib=(pts:T.Vector3[],r=.035,closed=true)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),40,r,6,closed),white);frame.add(m);};
-  for(const x of [-1.55,-.86,.86,1.55]){const top=1-Math.min(1,Math.abs(x/A)**(1/.8))**2,pts:T.Vector3[]=[];for(let k=0;k<20;k++){const a=k/20*2*PI,y=Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.68,z=Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.68;pts.push(V(x,MID+y*B*top**.34,z*C*top**.34));}rib(pts);}
-  const belt:T.Vector3[]=[];for(let k=0;k<30;k++){const a=k/30*2*PI;belt.push(V(Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.8*A*1.0,-.18,Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.68*C*.84));}rib(belt,.09);
-  for(const s of [-1,1])bar(frame,white,V(s*(DOOR/2+.03),-.03,-edge(DOOR/2,0)-.02),V(s*(DOOR/2+.03),TALL+.03,-edge(DOOR/2,TALL)-.02),.04);bar(frame,white,V(-DOOR/2-.03,TALL+.03,-edge(0,TALL)+.02),V(DOOR/2+.03,TALL+.03,-edge(0,TALL)+.02),.045);
-  const deck=new T.Shape();for(let k=0;k<=40;k++){const a=k/40*2*PI,x=Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.8*A*.84,z=Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.68*C*.83;k?deck.lineTo(x,z):deck.moveTo(x,z);}
-  const slab=new T.Mesh(new T.ExtrudeGeometry(deck,{depth:.1,bevelEnabled:false}).rotateX(PI/2),floor);slab.position.y=.005;frame.add(slab);box(frame,floor,1.5,.02,.34,0,.0,-1.32);
-  bar(frame,white,V(0,MID+.6,C*.9),V(0,MID+1.2,C+1.0),.09);bar(frame,white,V(-1.2,MID,C*.9),V(-1.2,MID+.5,C+1.0),.07);bar(frame,white,V(1.2,MID,C*.9),V(1.2,MID+.5,C+1.0),.07);
+  this.parts.push(many(loaf(.24,9),glass));const frame=new T.Group();teal.side=T.DoubleSide;frame.add(new T.Mesh(loaf(-9,.24,1,false),teal));
+  // Hoops round the glass, a thick one round the way in, and two long rails.
+  const tube=(pts:T.Vector3[],w:number,m:T.Material,closed:boolean,n=44)=>frame.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),n,w,7,closed),m));
+  for(const [z,w] of [[.02,.055],[1.2,.028],[2.3,.028],[3.4,.028]] as const)tube(Array.from({length:28},(_,k)=>onShell(z,k/28*2*PI)),w,cream,true);
+  for(const a of [.62,PI-.62])tube(SHAPE.map(q=>onShell(q[0],a)),.024,cream,false,24);
+  // The floor, a yellow line where it starts, a grab rail down each side, and the arm up to the wheel.
+  const deck=new T.Shape();SHAPE.forEach(([z],i)=>{const x=Math.min(section(z)[0]*.86,section(z)[0]-.08);i?deck.lineTo(x,-z):deck.moveTo(x,-z);});[...SHAPE].reverse().forEach(([z])=>deck.lineTo(-Math.min(section(z)[0]*.86,section(z)[0]-.08),-z));
+  const slab=new T.Mesh(new T.ExtrudeGeometry(deck,{depth:.08,bevelEnabled:false}).rotateX(-PI/2),floor);slab.position.y=-.076;frame.add(slab);box(frame,lip,DOOR-.04,.01,.09,0,.006,.07);
+  for(const s of [-1,1]){bar(frame,cream,V(s*1.07,1.02,.9),V(s*1.07,1.02,3.2),.02);for(const z of [.9,2.05,3.2])bar(frame,cream,V(s*1.07,1.02,z),V(s*1.13,.95,z),.014);}
+  box(frame,teal,.5,.12,2.3,0,2.36,2.2,.04);for(const z of [1.5,3])bar(frame,cream,V(0,2.4,z),V(0,3.2,POD.long+.5),.07);
   settle(frame);for(const m of frame.children as T.Mesh[]){const i=many(m.geometry,m.material as T.Material);i.receiveShadow=true;this.parts.push(i);}
-  this.doors=many(new T.BoxGeometry(DOOR/2-.01,TALL-.03,.04),new T.MeshStandardMaterial({color:0x9fd0ea,metalness:.2,roughness:.1,transparent:true,opacity:.42,depthWrite:false}),POD_COUNT*2);
-  this.glow=many(eggShell(.97),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));for(let i=0;i<POD_COUNT;i++)this.glow.setColorAt(i,this.c.set(0));
-  labels.forEach(l=>{const p=plates.plate(l,.44);p.rotation.y=PI;this.group.add(p);this.numbers.push(p);});
+  this.doors=many(new T.BoxGeometry(DOOR/2-.01,TALL-.1,.03),new T.MeshStandardMaterial({color:0x9fd0ea,metalness:.2,roughness:.1,transparent:true,opacity:.36,depthWrite:false}),POD_COUNT*2);
+  // The doorstep: only out while the way in is open. It rides over the drop with its pod.
+  const plate=new T.Group();box(plate,paint(0xb9c2c8,.7,.35),DOOR-.06,.022,GAP+.16,0,.006,-(GAP+.02)/2);for(let i=0;i<5;i++)box(plate,lip,DOOR-.1,.004,.022,0,.019,-.05-i*.1);settle(plate);const g=plate.children as T.Mesh[],flat=mergeGeometries(g.map(m=>{const q=m.geometry.clone();for(const k of Object.keys(q.attributes))if(k!=='position'&&k!=='normal')q.deleteAttribute(k);const n=q.getAttribute('position').count,c=(m.material as T.MeshStandardMaterial).color,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);q.setAttribute('color',new T.BufferAttribute(a,3));return q.index?q.toNonIndexed():q;}));
+  this.steps=many(flat,new T.MeshStandardMaterial({vertexColors:true,metalness:.4,roughness:.45}));this.steps.receiveShadow=true;
+  this.glow=many(loaf(.24,9,.97),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));for(let i=0;i<POD_COUNT;i++)this.glow.setColorAt(i,this.c.set(0));
+  labels.forEach(l=>{const p=plates.plate(l,.42);p.rotation.y=PI;this.group.add(p);this.numbers.push(p);});
  }
- /** Hang every pod where the wheel has it. `lit` is how bright each one glows, `open` the four at the platform. */
- set(turn:number,open:number,lit:(pod:number)=>number,colour:(pod:number,c:T.Color)=>void){
+ /** Hang every pod where the wheel has it. `label` is the number on it, `lit` how bright it glows. */
+ set(turn:number,label:(pod:number)=>number,lit:(pod:number)=>number,colour:(pod:number,c:T.Color)=>void){
   const {o}=this;let any=0;
-  for(let i=0;i<POD_COUNT;i++){const p=podAt(i,turn);o.rotation.set(0,0,0);o.scale.setScalar(1);o.position.set(p.x,p.y,p.z);o.updateMatrix();for(const m of this.parts)m.setMatrixAt(i,o.matrix);this.glow.setMatrixAt(i,o.matrix);
-   const at=p.s>-.4&&p.s<LANES-.6?open:0,z=p.z-edge(0,1.1)-.03;for(const s of [-1,1]){o.position.set(p.x+s*(DOOR/4+at*DOOR*.47),p.y+TALL/2,z+(at>.02?-.03:0));o.updateMatrix();this.doors.setMatrixAt(i*2+(s+1)/2,o.matrix);}
-   const n=this.numbers[i];n.position.set(p.x,p.y+TALL+.32,p.z-edge(0,TALL+.32)-.12);n.visible=Math.abs(p.x)<24;
+  for(let i=0;i<POD_COUNT;i++){const p=podAt(i,turn),u=doorX(i,turn),open=isOpen(u)?Math.min(1,Math.min(Math.abs(u-OPEN.from),Math.abs(u-OPEN.to))/.5):0;o.rotation.set(0,0,0);o.scale.setScalar(1);o.position.set(p.x,p.y,p.z);o.updateMatrix();for(const m of this.parts)m.setMatrixAt(i,o.matrix);this.glow.setMatrixAt(i,o.matrix);
+   for(const s of [-1,1]){/* The doors fold back flat against the hoop. */o.position.set(p.x+s*(DOOR/4+open*(DOOR/4+.14)),p.y+TALL/2+.03,p.z-.075);o.scale.set(1-.72*open,1,1+4*open);o.updateMatrix();this.doors.setMatrixAt(i*2+(s+1)/2,o.matrix);}
+   o.position.set(p.x,p.y,p.z);o.scale.set(1,1,Math.max(.001,open));o.updateMatrix();this.steps.setMatrixAt(i,o.matrix);
+   const n=this.numbers[label(i)-1];n.position.set(p.x,p.y+TALL+.36,p.z-.1);n.visible=Math.abs(p.x)<24;
    const v=lit(i);any=Math.max(any,v);colour(i,this.c);this.glow.setColorAt(i,this.c.multiplyScalar(v));}
-  for(const m of [...this.parts,this.doors,this.glow])m.instanceMatrix.needsUpdate=true;this.glow.instanceColor!.needsUpdate=true;this.glow.visible=any>.01;(this.glow.material as T.MeshBasicMaterial).opacity=.55;
+  for(const m of [...this.parts,this.doors,this.steps,this.glow])m.instanceMatrix.needsUpdate=true;this.glow.instanceColor!.needsUpdate=true;this.glow.visible=any>.01;(this.glow.material as T.MeshBasicMaterial).opacity=.5;
  }
 }
-/** The rim behind the pods, lit purple, and the spokes up to the hub. */
+/** The rim behind the pods, one length of it to a pod, so it creeps along with them; and the spokes up to the hub. */
 export function bigRim():{group:T.Group;spin(turn:number):void}{
- const group=new T.Group(),wheel=new T.Group(),steel=new T.MeshStandardMaterial({color:0xcfd4ea,metalness:.3,roughness:.5,emissive:0x5a2fd0,emissiveIntensity:.55}),rise=RIM*(1-Math.cos(1.5*5.4/RIM)),z=podZ(0)+2.7;
- group.position.set(0,1.2-rise+RIM+1.1,z);const lines=new T.Group();for(const [r,dz] of [[RIM,-.35],[RIM,.7],[RIM+1.5,.2]])lines.add(new T.Mesh(new T.TorusGeometry(r,.13,7,144).translate(0,0,dz),steel));
- for(let i=0;i<96;i++){const a=i/96*2*PI,b=(i+1)/96*2*PI,at=(r:number,t:number,dz:number)=>V(Math.sin(t)*r,-Math.cos(t)*r,dz);bar(lines,steel,at(RIM,a,-.35),at(RIM+1.5,b,.2),.045);bar(lines,steel,at(RIM,a,.7),at(RIM+1.5,b,.2),.045);bar(lines,steel,at(RIM,a,-.35),at(RIM,b,.7),.045);}
- settle(lines);lines.traverse(o=>{o.castShadow=o.receiveShadow=false;});wheel.add(lines);
- const bulbs=new T.InstancedMesh(new T.SphereGeometry(.12,8,6),new T.MeshBasicMaterial({color:0xc9a2ff,toneMapped:false}),128),o=new T.Object3D();for(let i=0;i<128;i++){const a=i/128*2*PI;o.position.set(Math.sin(a)*(RIM+.02),-Math.cos(a)*(RIM+.02),-.5);o.updateMatrix();bulbs.setMatrixAt(i,o.matrix);}bulbs.frustumCulled=false;wheel.add(bulbs);
- const s:number[]=[];for(let i=0;i<64;i++){const a=i/64*2*PI;s.push(0,0,i%2?1.6:-1.2,Math.sin(a)*RIM,-Math.cos(a)*RIM,.1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(s,3));wheel.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0x9f8fe0,transparent:true,opacity:.5})));group.add(wheel);
- return {group,spin(turn){wheel.rotation.z=-turn/POD_COUNT*2*PI;}};
+ const group=new T.Group(),z=POD.long+.6,steel=new T.MeshStandardMaterial({color:0xcfd4ea,metalness:.3,roughness:.5,emissive:0x5a2fd0,emissiveIntensity:.55}),part=new T.Group(),half=PITCH/2+.02,o=new T.Object3D();
+ for(const [y,d] of [[3.1,0],[3.1,1.1],[4.5,.55]])bar(part,steel,V(-half,y,z+d),V(half,y,z+d),.12);
+ for(let k=0;k<2;k++){const a=-half+k*half,b=a+half;for(const d of [0,1.1]){bar(part,steel,V(a,3.1,z+d),V((a+b)/2,4.5,z+.55),.045);bar(part,steel,V((a+b)/2,4.5,z+.55),V(b,3.1,z+d),.045);}bar(part,steel,V(a,3.1,z),V(b,3.1,z+1.1),.045);}
+ settle(part);const rims=(part.children as T.Mesh[]).map(m=>new T.InstancedMesh(m.geometry,m.material as T.Material,POD_COUNT)),bulbs=new T.InstancedMesh(new T.SphereGeometry(.11,8,6),new T.MeshBasicMaterial({color:0xc9a2ff,toneMapped:false}),POD_COUNT*3);
+ const at=new Float32Array(POD_COUNT*12),lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(at,3)),new T.LineBasicMaterial({color:0x9f8fe0,transparent:true,opacity:.45}));for(const m of [...rims,bulbs,lines]){m.frustumCulled=false;group.add(m);}
+ return {group,spin(turn){
+  for(let i=0;i<POD_COUNT;i++){const u=doorX(i,turn),p=podAt(i,turn),tilt=Math.sign(u)*Math.max(0,Math.abs(u)-LEVEL)/RIM;o.position.set(p.x,p.y,p.z);o.rotation.set(0,0,tilt);o.updateMatrix();for(const m of rims)m.setMatrixAt(i,o.matrix);const base=o.matrix.clone();
+   for(let k=0;k<3;k++){const q=V((k-1)*PITCH/3,3.1,z-.15).applyMatrix4(base);o.position.copy(q);o.rotation.set(0,0,0);o.updateMatrix();bulbs.setMatrixAt(i*3+k,o.matrix);}
+   for(let k=0;k<2;k++){const q=V((k-.5)*PITCH/2,4.5,z+.55).applyMatrix4(base),n=i*12+k*6;at.set([q.x,q.y,q.z,0,RIM+3,p.z+z+(k?1.5:-.6)],n);}}
+  for(const m of [...rims,bulbs])m.instanceMatrix.needsUpdate=true;lines.geometry.getAttribute('position').needsUpdate=true;}};
 }
 // ---- the platform --------------------------------------------------------------------
-const strip=(from:number,to:number,m:T.Material,y:number)=>{const n=48,p:number[]=[],uv:number[]=[],ix:number[]=[];for(let i=0;i<=n;i++){const x=-17+34*i/n,e=edgeZ(x);p.push(x,y,e-from,x,y,e-to);uv.push(x/2,0,x/2,1);if(i<n){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const o=new T.Mesh(g,m);o.receiveShadow=true;return o;};
+const strip=(from:number,to:number,m:T.Material,y:number)=>{const o=new T.Mesh(new T.PlaneGeometry(34,to-from).rotateX(-PI/2),m);o.position.set(0,y,EDGE-(from+to)/2);o.receiveShadow=true;return o;};
 export function platform():T.Group{
  const g=new T.Group(),steel=paint(0xc3ccd2,.85,.24),white=paint(0xe6eaee,.25,.45),dark=paint(0x262c36,.3,.6),wood=new T.MeshStandardMaterial({roughness:.7,map:canvas(128,128,x=>{for(let i=0;i<8;i++){x.fillStyle=['#8a5a34','#7c4f2c','#94633b','#84562f'][i%4];x.fillRect(i*16,0,15,128);x.fillStyle='#4d301b';x.fillRect(i*16+15,0,1,128);}})});
  const slabs=canvas(256,256,x=>{x.fillStyle='#a58f78';x.fillRect(0,0,256,256);for(let r=0;r<4;r++)for(let i=0;i<5;i++){const n=(r*7+i*13)%5;x.fillStyle=['#ab957d','#a18a72','#b09a83','#a6907a','#9c866f'][n];x.fillRect(((i*64+(r%2)*32)%320)-32+1,r*64+1,62,62);}});slabs.wrapS=slabs.wrapT=T.RepeatWrapping;
- const n=48,shape=new T.Shape([new T.Vector2(-17,13.6),new T.Vector2(17,13.6)]);for(let i=n;i>=0;i--){const x=-17+34*i/n;shape.lineTo(x,-edgeZ(x));}
+ const shape=new T.Shape([new T.Vector2(-17,10.6),new T.Vector2(17,10.6),new T.Vector2(17,-EDGE),new T.Vector2(-17,-EDGE)]);
  const floor=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-PI/2),new T.MeshStandardMaterial({map:slabs,roughness:.72,metalness:.05}));{const uv=floor.geometry.getAttribute('uv') as T.BufferAttribute;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4);}floor.receiveShadow=true;g.add(floor);
- const yard=new T.Mesh(new T.PlaneGeometry(90,60).rotateX(-PI/2),paint(0x31363d,.05,.9));yard.position.set(0,-.012,-43.5);yard.receiveShadow=true;g.add(yard);for(const x of [-31,31]){const s=new T.Mesh(new T.PlaneGeometry(28,22).rotateX(-PI/2),paint(0x3a3f45,.05,.9));s.position.set(x,-.014,-3);g.add(s);}
- // The yellow line, the lip and the dark drop.
- g.add(strip(.02,YELLOW,new T.MeshStandardMaterial({color:0xf2c51d,roughness:.55}),.006),strip(-.06,.02,steel,.008));const wall=strip(0,0,dark,0),p=wall.geometry.getAttribute('position') as T.BufferAttribute;for(let i=1;i<p.count;i+=2)p.setY(i,-2.4);wall.position.z=.05;(wall.material as T.Material).side=T.DoubleSide;g.add(wall);
- // Queue rails: two rails, a post every so often, round ends.
- const rails=new T.Group();for(let i=0;i<5;i++){const x=(i-2)*2.2;for(const y of [.55,1.02])bar(rails,steel,V(x,y,RAIL.from+.05),V(x,y,RAIL.to-.05),.027);for(let k=0;k<=8;k++){const z=RAIL.from+.05+(RAIL.to-RAIL.from-.1)*k/8;bar(rails,steel,V(x,0,z),V(x,1.02,z),.024);}for(const z of [RAIL.from+.05,RAIL.to-.05]){const e=new T.Mesh(new T.SphereGeometry(.05,12,8),steel);e.position.set(x,1.02,z);rails.add(e);}}
+ const yard=new T.Mesh(new T.PlaneGeometry(90,84).rotateX(-PI/2),paint(0x31363d,.05,.9));yard.position.set(0,-.012,-52.5);yard.receiveShadow=true;g.add(yard);for(const x of [-31,31]){const s=new T.Mesh(new T.PlaneGeometry(28,22).rotateX(-PI/2),paint(0x3a3f45,.05,.9));s.position.set(x,-.014,-3);g.add(s);}
+ // The wide ribbed yellow strip, the steel lip and the dark drop.
+ const ribs=canvas(64,64,x=>{x.fillStyle='#f2c51d';x.fillRect(0,0,64,64);for(let i=0;i<4;i++){x.fillStyle='#b8900c';x.fillRect(0,i*16+11,64,4);x.fillStyle='#ffe168';x.fillRect(0,i*16+2,64,3);}});ribs.wrapS=ribs.wrapT=T.RepeatWrapping;ribs.repeat.set(34,3);
+ g.add(strip(.04,YELLOW,new T.MeshStandardMaterial({map:ribs,roughness:.6}),.006),strip(-.02,.04,steel,.008));dark.side=T.DoubleSide;const wall=new T.Mesh(new T.PlaneGeometry(34,2.4),dark);wall.position.set(0,-1.2,EDGE);g.add(wall);
+ const rails=new T.Group();
  // Kiosk, lamps, belts and cases, from the same list the crew walk round.
  const lampGlow=new T.MeshBasicMaterial({color:0xffe2a8}),blue=paint(0x2458c8,.05,.7),flight=paint(0x20262e,.2,.6);
  for(const f of FURNITURE){const w=f.x1-f.x0,d=f.z1-f.z0,x=(f.x0+f.x1)/2,z=(f.z0+f.z1)/2;
@@ -100,7 +112,7 @@ export function platform():T.Group{
  // White lattice arches at each end of the platform, little lights on them.
  for(const x of [-15.2,15.2]){for(const z of [-8,4.4]){for(const [dx,dz] of [[-.3,0],[.3,0]])bar(rails,white,V(x+dx,0,z+dz),V(x+dx,5.6,z+dz),.05);for(let k=0;k<7;k++)bar(rails,white,V(x+(k%2?-.3:.3),k*.8,z),V(x+(k%2?.3:-.3),(k+1)*.8,z),.026);}for(const dx of [-.3,.3])bar(rails,white,V(x+dx,5.6,-8),V(x+dx,5.6,4.4),.05);for(let k=0;k<16;k++)bar(rails,white,V(x+(k%2?-.3:.3),5.6,-8+k*.775),V(x+(k%2?.3:-.3),5.6,-8+(k+1)*.775),.024);}
  settle(rails);g.add(rails);
- const wire:number[]=[],bulbs:T.Vector3[]=[];for(const [a,b] of [[V(-15,5.5,-5),V(-6.4,3.95,-5)],[V(-6.4,3.95,-5),V(6.4,3.95,-5)],[V(6.4,3.95,-5),V(15,5.5,-5)]]){let last=a;for(let k=1;k<=14;k++){const u=k/14,q=a.clone().lerp(b,u);q.y-=Math.sin(u*PI)*.55;wire.push(...last.toArray(),...q.toArray());bulbs.push(q.clone().setY(q.y-.06));last=q;}}
+ const wire:number[]=[],bulbs:T.Vector3[]=[];for(const [a,b] of [[V(-15,5.5,-6.2),V(-9.7,3.95,-6.2)],[V(-9.7,3.95,-6.2),V(0,4.9,-6.2)],[V(0,4.9,-6.2),V(9.7,3.95,-6.2)],[V(9.7,3.95,-6.2),V(15,5.5,-6.2)]]){let last=a;for(let k=1;k<=14;k++){const u=k/14,q=a.clone().lerp(b,u);q.y-=Math.sin(u*PI)*.55;wire.push(...last.toArray(),...q.toArray());bulbs.push(q.clone().setY(q.y-.06));last=q;}}
  const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(wire,3));g.add(new T.LineSegments(wg,new T.LineBasicMaterial({color:0x11151c})));const bm=new T.InstancedMesh(new T.SphereGeometry(.055,8,6),new T.MeshBasicMaterial({color:0xffd58a}),bulbs.length),o=new T.Object3D();bulbs.forEach((b,i)=>{o.position.copy(b);o.updateMatrix();bm.setMatrixAt(i,o.matrix);});g.add(bm);
  return g;
 }
@@ -108,7 +120,7 @@ export function platform():T.Group{
 export function surroundings():T.Group{
  const g=new T.Group(),city=(seed:number)=>canvas(1024,256,x=>{x.clearRect(0,0,1024,256);let at=0,n=seed;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;while(at<1024){const w=36+rnd()*62,h=70+rnd()*165;x.fillStyle=['#121a2b','#0f1626','#182034'][Math.floor(rnd()*3)];x.fillRect(at,256-h,w,h);for(let r=256-h+9;r<250;r+=11)for(let c=at+6;c<at+w-7;c+=9)if(rnd()<.42){x.fillStyle=['#ffd48a','#ffc36b','#cfe1ff','#e9b873'][Math.floor(rnd()*4)];x.globalAlpha=.35+rnd()*.6;x.fillRect(c,r,4,5);x.globalAlpha=1;}at+=w+(rnd()<.3?10:0);}});
  const wall=(seed:number,w:number,h:number,x:number,z:number,ry:number,y=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:city(seed),transparent:true,fog:false}));m.position.set(x,h/2+y,z);m.rotation.y=ry;g.add(m);};
- wall(17,110,22,0,-56,0);wall(41,80,20,-48,-18,PI/2);wall(59,80,20,48,-18,-PI/2);wall(83,190,20,0,88,PI,-2.2);
+ wall(17,130,30,0,-93,0);wall(41,124,20,-43,-36,PI/2);wall(59,124,20,43,-36,-PI/2);wall(83,190,20,0,88,PI,-2.2);
  const water=new T.Mesh(new T.PlaneGeometry(220,90).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x0c1a33,roughness:.28,metalness:.55}));water.position.set(0,-2.3,50);g.add(water);
  const streak=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}),70),o=new T.Object3D(),c=new T.Color();for(let i=0;i<70;i++){o.position.set(Math.sin(i*12.9)*46,-2.28,16+((i*37)%70));o.scale.set(.3+(i%5)*.25,1,2+(i%4)*1.6);o.updateMatrix();streak.setMatrixAt(i,o.matrix);streak.setColorAt(i,c.setHex([0x7a48ff,0xb06bff,0xffc777,0x4b7cff][i%4]));}g.add(streak);return g;
 }

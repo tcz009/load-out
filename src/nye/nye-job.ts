@@ -17,17 +17,17 @@ import './nye.css';
  * controls underneath: the stick, one round button, and the three crew buttons. */
 const STEPS:Record<NyePhase,[string,string]>={
  unload:['Off the trucks','Bring your light down the ramp and into the line.'],
- pods:['One light to each pod','Match the number, over the sill, brake on.'],
+ pods:['One light to each pod','The wheel never stops. Meet a pod, roll in, brake on.'],
  ready:['32 pods checked','Walk to the desk and light it up.'],
  show:['Happy New Year!','Look at that.'],
- strike:['Back out of the pods','Draw each one out by the bar, then back in line.'],
+ strike:['Back out of the pods','Step in, draw it out while the pod creeps along.'],
  pack:['Back on the trucks','Every light goes home on the truck it came on.'],
  dispatch:['Send the trucks','Doors shut. Wave each one off.'],
  complete:['Lovely jubbly!','Every light home. Nothing left behind.'],
 };
 const PHASES=Object.keys(STEPS) as NyePhase[];
 const HOW:Partial<Record<string,string>>={
- 'feetTAKE HOLD':'Walk round behind it to the push bar.','push':'It’s heavy. Ease it off, steer early, slow down for the mark.','pushpod':'Line it up square, roll it over the sill, then brake on.','pushback':'Pull back on the stick to draw it out.',
+ 'feetTAKE HOLD':'Walk round behind it to the push bar.','push':'It’s heavy. Ease it off, steer early, slow down for the mark.','pushpod':'The pods keep creeping. Line up with the open one, roll straight in, then brake on.','pushback':'Pull back on the stick to draw it out. The pod keeps moving.',
  'feetPICK UP':'Three spares by the desk. Read the tags: you want C16.','carry':'Take it to pod 16.','feetCHECK IT':'Pod 16 has stayed dark. See what the desk says.','feetLIGHT IT UP':'Over to the desk.','signalPLUG IN':'Hold the button to plug it in.','signalSEND IT':'Give the driver the nod.'};
 const YARD=['kit.castors_rough','kit.castors_smooth','kit.flight_case_1','kit.flight_case_2','kit.butterfly_latch','kit.rubber_ramp_1','kit.rubber_ramp_2','kit.steeldeck_1','kit.steeldeck_2','kit.sliding_door','kit.roller_shutter','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.air_brake'] as const;
 export class NyeJob{
@@ -109,11 +109,12 @@ export class NyeJob{
   else if(e==='landed')this.sound.land('rubber_ramp',.3);
   else if(e==='knock'){this.sound.hit('kit.flight_case_2',.45,{rate:.9});this.tell(h?.kind==='push'?'Mind out! Steady with it.':'Mind your backs!');}
   else if(e==='yellow'){this.sound.hit('kit.rubber_ramp_1',.4);this.tell('Whoa! Keep it behind the yellow line.');}
-  else if(e==='wrong'){this.audio.play('invalid');this.tell('Not that one. Number '+(h?.label??'')+' goes in pod '+(h?.label??'')+'.');}
+  else if(e==='wrong'){this.audio.play('invalid');this.tell('Not that one.');}
   else if(e==='wrong-case'){this.audio.play('invalid');this.tell('Wrong spare: that’s C'+podLabel(id!)+'. You want C16.');}
   else if(e==='case')this.sound.hit('kit.flight_case_1',.4);
   else if(e==='fixed'){this.audio.play('complete');this.tell('Pod 16 is back. All 32 lit!');}
-  else if(e==='wheel'||e==='stopped')this.sound.hit('kit.sliding_door',.3,{rate:.8});
+  else if(e==='missed')this.tell('Never mind! The crew have that one. Next pod’s yours.');
+  else if(e==='round')this.tell('Pod 16 is coming round again.');
   else if(e==='truck-in'||e==='truck-out')this.sound.hit('machine.air_brake',.4);
   else if(e==='ramp')this.sound.hit('kit.roller_shutter',.35);
  }

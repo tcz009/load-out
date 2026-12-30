@@ -11,13 +11,15 @@ import {NyeFinale,eyeShowColour} from './nye-finale';
 import {POD_COUNT,faultPod,podLabel} from './nye-state';
 import {NumberPlates,beamMesh,eyeArt,vanRamp} from './riverside-art';
 import {LAMP,Pods,bigRim,guides,headTorch,lightUnit,platform,spareCase,surroundings} from './wheelie-art';
-import {BAR,SPARES,TRUCK,TRUCKS,podAt,truckX} from './wheelie-plan';
+import {BAR,EDGE,POD,SPARES,TRUCK,TRUCKS,podAt,truckX} from './wheelie-plan';
 import type {Hands,WheelieShift} from './wheelie-shift';
 /** Big Wheelie in 3D. The shift itself moves everybody and everything; this only
  * draws where they are, and keeps the camera behind whatever the player is doing. */
 const PI=Math.PI;
 /** After midnight: a moment on the platform with the pods lighting up, then the whole wheel from over the water. */
 const WIDE_AFTER=5;
+/** The camera never goes further into a truck than this. */
+const IN=TRUCK.tail+1.2;
 export class NyeScene{
  readonly world=new T.Scene();private readonly wide=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(55,1,.1,170);private readonly far=new T.PerspectiveCamera(43,1,.1,180);
  private readonly squad:Squad;private readonly units:Copies;private readonly pods:Pods;private readonly rim=bigRim();private readonly plates=new NumberPlates(Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));private readonly beams=beamMesh(POD_COUNT);
@@ -68,7 +70,7 @@ export class NyeScene{
   this.level+=((live?1:0)-this.level)*Math.min(1,dt*1.6);this.quality.frame();
   if(this.isWide){this.drawWide(fault);return;}
   const t=this.time;for(const m of this.lens)m.color.setHex(0x8fa2b8).lerp(this.white,this.level);
-  this.pods.set(s.turn,s.doors,i=>this.level<.02||i===fault||state.stock[i]!=='pod'?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4)),(i,c)=>eyeShowColour(t,i/POD_COUNT,c));this.rim.spin(s.turn);this.lightBeams(t,fault);
+  this.pods.set(s.turn,i=>s.number(i),i=>this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4)),(i,c)=>eyeShowColour(t,i/POD_COUNT,c));this.rim.spin(s.turn);this.lightBeams(t,fault);
   s.wagons.forEach((w,i)=>{const {rig,home,ramp}=this.trucks[i],seen=w.here,rolling=w.away>.05&&w.away<45.5;rig.root.visible=ramp.visible=seen;if(!seen)return;rig.root.position.z=home.z-w.away;rig.setDoorOpenness(w.door,true);if(rolling!==this.trucks[i].rolling){this.trucks[i].rolling=rolling;rig.setDriving(rolling);}rig.update(dt);this.setRamp(ramp,i,w.ramp,w.away);});
   this.units.update();const c=this.camera.position;this.tips.forEach((p,i)=>{const k=s.kit[i].position;p.visible=Math.hypot(k.x-c.x,k.z-c.z)<13;});
   s.passing.shown(()=>this.squad.update());this.view(dt);this.guides();this.renderer.render(this.world,this.camera);this.stamp('platform');
@@ -76,7 +78,7 @@ export class NyeScene{
  private readonly white=new T.Color(0xffffff);
  private lightBeams(t:number,fault:number|null){
   const on=this.level>.02;this.beams.visible=on;if(!on)return;const o=new T.Object3D(),c=new T.Color();(this.beams.material as T.ShaderMaterial).uniforms.level.value=this.level*1.5;
-  for(let i=0;i<POD_COUNT;i++){const p=podAt(i,this.shift.turn),lit=i!==fault&&this.shift.state.stock[i]==='pod';o.position.set(p.x+LAMP.x,p.y+LAMP.y+.2,p.z+.18);o.rotation.set(.3+.12*Math.sin(t*.9+i),0,.14*Math.sin(t*.7+i*.6));o.scale.set(lit?1.1:.001,lit?7:.001,lit?1.1:.001);o.updateMatrix();this.beams.setMatrixAt(i,o.matrix);eyeShowColour(t,i/POD_COUNT,c);this.beams.setColorAt(i,c.lerp(this.white,.35));}
+  for(let i=0;i<POD_COUNT;i++){const p=podAt(i,this.shift.turn),lit=(fault===null||i!==this.shift.dark)&&this.shift.seat[i]!==null;o.position.set(p.x+LAMP.x,p.y+LAMP.y+.2,p.z+POD.stand+.04);o.rotation.set(.3+.12*Math.sin(t*.9+i),0,.14*Math.sin(t*.7+i*.6));o.scale.set(lit?1.1:.001,lit?7:.001,lit?1.1:.001);o.updateMatrix();this.beams.setMatrixAt(i,o.matrix);eyeShowColour(t,i/POD_COUNT,c);this.beams.setColorAt(i,c.lerp(this.white,.35));}
   this.beams.instanceMatrix.needsUpdate=true;if(this.beams.instanceColor)this.beams.instanceColor.needsUpdate=true;
  }
  /** 1 is down on the ground, 0 is stowed in the back. */
@@ -99,25 +101,27 @@ export class NyeScene{
   if(h&&h.kind!=='signal'){this.follow(h,k);return;}
   const p=s.me.root.position,phase=s.state.phase;
   if(phase==='show'||phase==='ready'&&!h){const a=this.look;this.aim(V(Math.sin(a)*9+3,3.2,-7.5),V(0,3.2,7.5),k,tall?66:52);return;}
-  if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-9.4),V(p.x-1.2,1.1,-19),k,tall?58:46);return;}
+  if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-4.4),V(p.x-1.2,1.1,-14),k,tall?58:46);return;}
   // Waiting your turn at the trucks: all four, and who is on them.
-  if((phase==='unload'||phase==='pack')&&p.z<-6&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,-7.6+(1-Math.cos(a))*3),V(p.x*.1,.7,-18.6),k*.6,tall?66:52);return;}
+  if((phase==='unload'||phase==='pack')&&p.z<-5&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,-2.6+(1-Math.cos(a))*3),V(p.x*.1,.7,-13.6),k*.6,tall?66:52);return;}
   // The crew have it: over your own person's shoulder, a bit higher and further back.
-  const yaw=(p.z<-9&&(phase==='unload'||phase==='pack')?PI:0)+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw));this.aim(V(clamp(p.x,-7,7),tall?5.6:4.6,p.z).addScaledVector(f,-7.4),V(clamp(p.x,-7,7),.8,p.z).addScaledVector(f,1.6),k*.6,tall?58:48);
+  const yaw=(p.z<-6.6&&(phase==='unload'||phase==='pack')?PI:0)+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw));this.aim(V(clamp(p.x,-7,7),tall?5.6:4.6,p.z).addScaledVector(f,-7.4),V(clamp(p.x,-7,7),.8,p.z).addScaledVector(f,1.6),k*.6,tall?58:48);
  }
  /** Close behind the player's shoulders, never inside a truck. */
  private follow(h:Hands,k:number){
   const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),back=h.kind==='push'?4.3:3.9,eye=V(b.x-f.x*back,tall?2.75:2.45,b.z-f.z*back);
-  if(eye.z<-18.4&&TRUCKS.some(t=>this.shift.wagons[t].here&&Math.abs(eye.x-truckX(t))<1.5)){eye.y+=(-18.4-eye.z)*.55;eye.z=-18.4;}
+  if(eye.z<IN&&TRUCKS.some(t=>this.shift.wagons[t].here&&Math.abs(eye.x-truckX(t))<1.5)){eye.y+=(IN-eye.z)*.55;eye.z=IN;}
+  // Turned round at the edge: the camera stays on the platform, and looks down over them.
+  if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
   this.aim(eye,V(b.x+f.x*2.5,.72,b.z+f.z*2.5),k,tall?62:52);
  }
  /** Tape where it goes, an arrow the way there, and a pointer when it is out of shot. */
  private guides(){
   const h=this.overview?null:this.shift.you,{tape,feet,arrow,paint}=this.guide;tape.visible=feet.visible=arrow.visible=false;if(!h||h.kind==='signal'){this.way.hide();return;}
-  const mark=h.kind==='push'?tape:feet;mark.visible=true;mark.position.set(h.goal.x,h.kind==='push'&&h.goal.z>4?.03:0,h.goal.z);mark.rotation.y=h.goal.yaw;paint.color.setHex(h.ready||h.fit.on?0x63ef9c:0xffcf59);
+  const mark=h.kind==='push'?tape:feet;mark.visible=true;mark.position.set(h.goal.x,h.kind==='push'&&h.goal.z>EDGE?.03:0,h.goal.z);mark.rotation.y=h.goal.yaw;paint.color.setHex(h.ready||h.fit.on?0x63ef9c:0xffcf59);
   const [x,z]=h.route[0]??[h.goal.x,h.goal.z],b=h.body,dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
   if(d>1.3&&!h.ready){const at=h.back?1.25:Math.min(d-.3,1.75);arrow.visible=true;arrow.position.set(b.x+dx/d*at,.06+.02*Math.sin(this.time*5),b.z+dz/d*at);arrow.rotation.y=Math.atan2(dx,dz);}
-  if(h.fit.off>3.4)this.way.show({x:h.goal.x,z:h.goal.z,y:h.goal.z>4?1.5:1},h.to,this.camera,this.host.clientWidth,this.host.clientHeight,this.upright?0:150);else this.way.hide();
+  if(h.fit.off>3.4)this.way.show({x:h.goal.x,z:h.goal.z,y:h.goal.z>EDGE?1.5:1},h.to,this.camera,this.host.clientWidth,this.host.clientHeight,this.upright?0:150);else this.way.hide();
  }
  destroy(){
   this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const t of this.trucks)t.rig.dispose();this.plates.dispose();this.world.environment?.dispose();disposePlantTree(this.world);disposePlantTree(this.wide);
