@@ -5,12 +5,12 @@ import {beforeAll,describe,expect,it} from 'vitest';
 import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
 import {CrewWalk} from '../src/barrier/section-carry';
 import {CREW_SKINS,CrewSkin,readCrewTemplate,type CrewTemplate} from '../src/render/crew-skin';
-import {handsOf,place,takeHold} from '../src/hoists/truss-cast';
+import {WALKERS,handsOf,place,takeHold} from '../src/hoists/truss-cast';
 import {LIFT} from '../src/scissor/scissor-motion';
 import {at} from '../src/plant/forklift-motion';
 import {handUp,holdsAt,leversAt,standAt} from '../src/hoists/truss-holds';
 import {TrussJob} from '../src/hoists/truss-job';
-import {HAMMER,onGround,placeHammer} from '../src/hoists/truss-ground';
+import {HAMMER,carried,onGround,placeHammer} from '../src/hoists/truss-ground';
 import {BEAMS,LIFT_TOP,SHIFTS,TRUSS,beginShift,freshSave,stepsOf,type TrussSave} from '../src/hoists/truss-plan';
 import {MATE,PARTS,RAIL,RigHands,markOf} from '../src/hoists/truss-rigging';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
@@ -56,7 +56,7 @@ describe('the two of them on the floor',()=>{
  const off=[.01,.01,.01,.01],low=[1.35,1.35,1.35,1.35],work=(id:1|2,step:number,o:object={})=>{const n=SHIFTS[id-1].hoists.length;return new TrussJob({...beginShift(freshSave(),id),phase:'work',step,...'hooks' in o?{hookMiss:off.slice(0,n)}:{},...o,...'hooks' in o?{hooks:low.slice(0,n)}:{}} as TrussSave);},step=(id:1|2,what:string,n=0)=>stepsOf(SHIFTS[id-1]).findIndex(q=>q.do===what)+n;
  const jobs:Record<string,()=>TrussJob>={
   pushing:()=>work(1,step(1,'lay')),lowering:()=>{const j=work(1,step(1,'lay'));j.setting=.5;return j;},down:()=>{const j=work(1,step(1,'lay'));j.setting=.99;return j;},
-  ...Object.fromEntries([0,1,2,3].flatMap(n=>[['pin '+n+' held',()=>work(1,step(1,'pin',n))],['pin '+n+' hit',()=>work(1,step(1,'pin',n),{pin:.4})],['pin '+n+' struck',()=>{const j=work(1,step(1,'pin',n),{pin:.4});j.pin!.blow=.2;return j;}],['pin '+n+' clip',()=>work(1,step(1,'pin',n),{pin:1})]])),
+  ...Object.fromEntries([0,1,2,3].flatMap(n=>[['pin '+n+' held',()=>work(1,step(1,'pin',n))],...[.75,.5,.25,0].map(k=>['pin '+n+' on its way '+k,()=>{const j=work(1,step(1,'pin',n));j.pin!.at.x*=k;j.pin!.at.y*=k;return j;}] as [string,()=>TrussJob]),['pin '+n+' hit',()=>work(1,step(1,'pin',n),{pin:.4})],['pin '+n+' struck',()=>{const j=work(1,step(1,'pin',n),{pin:.4});j.pin!.blow=.2;return j;}],['pin '+n+' clip',()=>work(1,step(1,'pin',n),{pin:1})]])),
   hoist:()=>work(1,step(1,'hook')),light:()=>work(2,step(2,'lamp'),{hooks:[]}),cable:()=>work(2,step(2,'cable'),{hooks:[],lamps:SHIFTS[1].lamps.map(l=>({x:l.x,aim:{pan:0,tilt:.7},miss:.01}))}),control:()=>work(1,step(1,'fly'),{hooks:[]})};
  it('hold what they have in every step, with nobody bent double or standing in the truss',()=>{
   const crew=makeMojoCrew('crew',2),me=new CrewSkin(crew.actors[0],rigger),mate=new CrewSkin(crew.actors[1],jake),rows:string[]=[],bad:string[]=[];
@@ -66,5 +66,10 @@ describe('the two of them on the floor',()=>{
    if(who==='rigger'&&/hit|struck|clip/.test(name)){placeHammer(j,tool);for(const e of [-.075,.075])for(const [a,b,r] of [['thighL','shinL',.085],['thighR','shinR',.085],['shinL','footL',.065],['shinR','footR',.065]] as const){const at=tool.localToWorld(V(-.3,HAMMER.y,e)),l=new T.Line3(s.root.getObjectByName(a)!.getWorldPosition(V()),s.root.getObjectByName(b)!.getWorldPosition(V())),room=l.closestPointToPoint(at,true,V()).distanceTo(at)-r-.03;if(room<0)bad.push(name+' hammer in '+a+' '+room.toFixed(3));}}
    if(!/push|lower|down|control/.test(name))for(const b of ['hips','shinL','shinR','footL','footR'])if(Math.abs(s.root.getObjectByName(b)!.getWorldPosition(V()).z)<TRUSS.half+.05)bad.push(name+' '+who+' '+b+' in the truss');}}
   console.log(rows.join('\n'));me.dispose();mate.dispose();crew.dispose();expect(bad).toEqual([]);
+ },60000);
+ it('carry a box between both hands when they walk through',async()=>{
+  const load=async(file:string)=>new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL('../public/'+file,import.meta.url))),''),box=(await load('assets/blueprint-kit/models/signal-audio-trunk.glb')).scene;box.scale.set(.74,.8,.8);const half=new T.Box3().setFromObject(box).getSize(V()).multiplyScalar(.5),bad:string[]=[];
+  for(const id of WALKERS){const crew=makeMojoCrew('crew',1),s=new CrewSkin(crew.actors[0],readCrewTemplate(await load(CREW_SKINS[id]))),w=new CrewWalk();w.dt=DT*2;for(let i=0;i<60;i++){const z=i*DT*2*1.1,c=carried(1,z,0,half);place(w,s,{x:1,z,yaw:0},0,c.holds,0,DT*2);s.update(DT*2);if(i<20)continue;s.actor.root.updateWorldMatrix(true,true);const h=handsOf(s),gap=Math.max(...h.gap),bend=deg(Math.max(...h.bend));if(gap>.012||bend>48)bad.push(id+' '+i+' '+gap.toFixed(3)+' '+bend.toFixed(0));}s.dispose();crew.dispose();}
+  expect(bad,JSON.stringify(half)).toEqual([]);
  },60000);
 });

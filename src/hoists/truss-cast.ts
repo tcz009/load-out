@@ -17,7 +17,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),SIDES=['R','L'] as const satisfies r
 /** How closed the hand is, for each way of holding. */
 const CURL={Grip_Pin:.95,Grip_Handle:.92,Flat:.06} as const;
 export type Hold=Grip&{/** which way the elbow goes, in the world */elbow?:T.Vector3};
-type Was={at:T.Vector3;along:T.Vector3;fingers:T.Vector3;off:T.Vector3;t:number};
+type Was={at:T.Vector3;along:T.Vector3;fingers:T.Vector3;off:T.Vector3;away:T.Vector3;t:number};
 const hands=new WeakMap<Grip3,Was>();type Grip3=CrewSkin['grips']['L'];
 /** Seconds a hand takes to let go of one thing and take the next. */
 const MOVE=.34;
@@ -30,13 +30,15 @@ export function takeHold(skin:CrewSkin,grips:readonly [Hold,Hold]|null,dt:number
   const g=grips[i],h=skin.grips[s],at=root.worldToLocal(g.at.clone()),shoulder=V(s==='L'?.16:-.16,1.24,0),along=V();let fingers=g.from?way(g.from).negate():at.clone().sub(shoulder).normalize();
   if(g.palm){const p=way(g.palm);fingers=fingers.addScaledVector(p,-fingers.dot(p)).normalize();along.copy(s==='L'?p.clone().cross(fingers):fingers.clone().cross(p));/* the palm itself touches, not the middle of a fist */at.addScaledVector(p,.016);}else along.copy(way(g.thumb!));
   const was=hands.get(h),jump=was&&h.weight>.5&&dt>0&&at.distanceTo(was.at)>Math.max(.05,dt*3);
-  const now:Was=was&&!jump?was:{at:V(),along:V(),fingers:V(),off:was?h.at.clone().sub(at):V(),t:was?0:1};if(jump){now.along.copy(h.along);now.fingers.copy(h.fingers!);}hands.set(h,now);now.at.copy(at);now.t=dt>0?Math.min(1,now.t+dt/MOVE):1;
-  const u=now.t*now.t*(3-2*now.t);h.at.copy(at).addScaledVector(now.off,1-u);if(u<1)h.at.z-=Math.sin(Math.PI*u)*Math.min(.16,now.off.length()*.4);
+  const now:Was=was&&!jump?was:{at:V(),along:V(),fingers:V(),off:was?h.at.clone().sub(at):V(),away:V(),t:was?0:1};if(jump){now.along.copy(h.along);now.fingers.copy(h.fingers!);}hands.set(h,now);now.at.copy(at);now.t=dt>0?Math.min(1,now.t+dt/MOVE):1;
+  const u=now.t*now.t*(3-2*now.t);h.at.copy(at).addScaledVector(now.off,1-u);if(u<1)h.at.z-=Math.sin(Math.PI*u)*Math.min(.16,now.off.length()*.4);now.away.copy(h.at).sub(at);
   h.along.copy(u<1?now.along.clone().lerp(along,u).normalize():along);h.fingers=u<1?now.fingers.clone().lerp(fingers,u).normalize():fingers;h.curl=CURL[g.pose]*(u<1?1-.6*Math.sin(Math.PI*u):1);h.elbow=g.elbow?way(g.elbow):null;h.weight=was||!dt?1:Math.min(1,h.weight+dt*7);if(!was&&h.weight<1)hands.delete(h);
  });
 }
 /** Stand somewhere, with both hands on something or hanging. The hand nearer each hold takes it, unless `asGiven`: then the first is the right hand's.
  * `floor` is a platform they are carried on: the machine moves then, not their feet. */
+/** How far a hand still has to go to its place, in the world: what is in it comes along with it. */
+export function onItsWay(skin:CrewSkin,s:Side){const w=hands.get(skin.grips[s]);return w?w.away.clone().applyQuaternion(skin.actor.root.quaternion):V();}
 export function place(gait:CrewWalk,skin:CrewSkin,at:{x:number;z:number;yaw:number;floor?:number;steps?:boolean},crouch:number,grips:readonly [Hold,Hold]|null,lean:number,dt:number,asGiven=false){
  const a=skin.actor;a.root.position.set(at.x,at.floor??0,at.z);a.root.rotation.y=at.yaw;a.root.updateMatrixWorld(true);skin.riding=at.floor!==undefined&&!at.steps;
  if(grips&&!asGiven&&a.root.worldToLocal(grips[0].at.clone()).x>a.root.worldToLocal(grips[1].at.clone()).x)grips=[grips[1],grips[0]];

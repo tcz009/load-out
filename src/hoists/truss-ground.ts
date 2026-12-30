@@ -21,7 +21,7 @@ const LAMP={side:.087,back:-.13,scale:1.15} as const;
 /** How close real arms have to be. Out from the middle of the truss (`z`), along it, turned, how low and how far over. */
 export const STANCE={
  push:{behind:.24,crouch:.1,lean:.2,low:.9,over:.4},nose:{z:.45,crouch:.7,lean:.2},
- pin:{x:.22,/** with the hammer: a short step back from it, so that it swings clear of the knees */swing:.29,wide:.46,steady:.28,z:.5,yaw:.35,crouch:1.3,lean:.45},steady:{x:.75,z:.55,crouch:.9,lean:.2},
+ pin:{x:.16,/** with the hammer: a short step back from it, so that it swings clear of the knees */swing:.29,wide:.46,steady:.28,z:.44,yaw:.35,crouch:1.3,lean:.45},steady:{x:.75,z:.55,crouch:.9,lean:.2},
  hook:{x:.2,z:.5,yaw:.6,crouch:0,lean:.25},help:{x:.2,z:.45,yaw:.6,crouch:0,lean:.1},
  slide:{z:.45,crouch:.05,lean:.12},aim:{back:.5,crouch:.1,lean:.1},prop:{x:1.5,z:.5,crouch:0,lean:.05},
  cable:{x:.12,z:.45,yaw:.4,crouch:0,lean:.06},feed:{x:1.7,z:.5,yaw:.4,crouch:0,lean:.05},
@@ -32,6 +32,8 @@ const look=(a:{x:number;z:number},b:{x:number;z:number})=>Math.atan2(b.x-a.x,b.z
 function bar(a:T.Vector3,b:T.Vector3,o:number):[Hold,Hold]{const d=b.clone().sub(a),from=V(0,.3,o);return [{pose:'Grip_Handle',at:a,thumb:d,from},{pose:'Grip_Handle',at:b,thumb:d.clone().negate(),from}];}
 /** Both hands flat on either side of something. */
 function sides(a:T.Vector3,b:T.Vector3,from?:T.Vector3):[Hold,Hold]{const d=b.clone().sub(a),f=from?{from}:{};return [{pose:'Flat',at:a,palm:d,...f},{pose:'Flat',at:b,palm:d.clone().negate(),...f}];}
+/** A box carried in front, between two flat hands low on its ends. `half` is half its width, depth and height; `u` its turn. */
+export function carried(x:number,z:number,u:number,half:{x:number;y:number;z:number}){const out=half.z+.2,mid=V(x+Math.sin(u)*out,.98,z+Math.cos(u)*out),across=V(Math.cos(u),0,-Math.sin(u)),low=mid.clone().setY(mid.y-half.y*.35).addScaledVector(V(Math.sin(u),0,Math.cos(u)),-half.z*.3);return {mid,holds:sides(low.clone().addScaledVector(across,-half.x),low.clone().addScaledVector(across,half.x),V(-Math.sin(u),.3,-Math.cos(u)))};}
 /** Standing by, arms down. */
 const idle=(x:number,z:number,yaw:number):Stance=>({x,z,yaw,crouch:0,lean:0,holds:null});
 /** Where the clip is held until it goes on: beside the pin, clear of it. */
@@ -58,9 +60,9 @@ export function onGround(job:TrussJob,/** half the motor, where its sides are */
  if(s?.do==='pin'){
   const x=jointAt(p,s.joint),k=CORNERS[s.corner],o=k.side,y=REST+TRUSS.half+(k.top?1:-1)*TRUSS.chord,h=job.pin!,rail=REST+TOP;
   // One hand has the pin by its head end, wrist out to the side so that the hole stays in sight. Then it steadies the truss while the other one hits, and then it has the clip.
-  const near:Hold=h.stage==='aim'?{pose:'Grip_Pin',at:V(x+h.at.x*o,y+h.at.y,o*PIN_HOLD),/* turned with the forearm as it reaches across */thumb:V((.9-1.5*Math.max(0,Math.min(1,.5+h.at.x/.2)))*o,0,-o),from:V(o,.7,.4*o)}:h.stage==='clip'?{pose:'Grip_Pin',at:clipAt(x,y,o),thumb:V(-.6*o,0,-o),from:V(o,.7,.4*o)}:{pose:'Grip_Handle',at:V(x+S.pin.steady*o,rail,o*TRUSS.chord),thumb:V(-o,0,0),from:V(0,.3,o)};
+  const near:Hold=h.stage==='aim'?{pose:'Grip_Pin',at:V(x+h.at.x*o,y+h.at.y,o*PIN_HOLD),/* tilted a little on it, so that the wrist stays easy all the way to the hole */thumb:V(-.6*o,.6+8*Math.abs(h.at.x),-o),from:V(o,.7,.4*o)}:h.stage==='clip'?{pose:'Grip_Pin',at:clipAt(x,y,o),thumb:V(-.6*o,0,-o),from:V(o,.7,.4*o)}:{pose:'Grip_Handle',at:V(x+S.pin.steady*o,rail,o*TRUSS.chord),thumb:V(-o,0,0),from:V(0,.3,o)};
   let far:Hold;if(h.stage==='aim')far={pose:'Grip_Handle',at:V(x+.42*o,rail,o*TRUSS.chord),thumb:V(-o,0,0),from:V(0,.3,o)};else{placeHammer(job,swing);const at=swing.localToWorld(V(HAMMER.grip,HAMMER.y,0));far={pose:'Grip_Handle',at,thumb:swing.localToWorld(V(HAMMER.grip-1,HAMMER.y,0)).sub(at),from:V(.25*o,.25+(HAMMER.slant<0?.35:0),o)};}
-  const over=S.pin.lean+(k.top?0:.2),low=S.pin.crouch+(k.top?0:.15);
+  const over=S.pin.lean+(k.top?0:.3),low=S.pin.crouch+(k.top?0:.35);
   // The same stance on both sides of the truss, turned round: on the far side it is seen from over there.
   return {me:{x:x+(h.stage==='aim'?S.pin.x:S.pin.swing)*o,z:o*(h.stage==='aim'?S.pin.z:S.pin.wide),yaw:(o>0?Math.PI:0)+S.pin.yaw,crouch:low,lean:over,holds:[far,near],asGiven:true},mate:{x:x-S.steady.x*o,z:-o*S.steady.z,yaw:o>0?0:Math.PI,crouch:S.steady.crouch,lean:S.steady.lean,holds:bar(V(x-S.steady.x*o-.14,rail,-o*TRUSS.chord),V(x-S.steady.x*o+.14,rail,-o*TRUSS.chord),-o)}};
  }

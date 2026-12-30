@@ -12,9 +12,9 @@ import {blueprintKitAsset} from '../truss/kit-bench';
 import {roomSurfaceMaterial} from '../truss/room-environment-art';
 import {BEAMS,BLOCK_SIZE,CORNERS,HALL,HANG,REST,RIDE,TRUSS,controlAt,jointAt,lampAt,lengthAt,overhead,runEnd,runMiddle,type Block,type ShiftPlan,TIMBER,dollyAt,timbers} from './truss-plan';
 import type {TrussJob} from './truss-job';
-import {TrussCast,place,WALKERS,type Hold,type TrussModels} from './truss-cast';
+import {TrussCast,place,WALKERS,type Hold,type TrussModels,onItsWay} from './truss-cast';
 import {LIFT} from '../scissor/scissor-motion';
-import {HAMMER,MOTOR_UP,SLEEVE,clipAt,onGround,placeHammer,watching} from './truss-ground';
+import {HAMMER,MOTOR_UP,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
 import {handUp,holdsAt,leversAt,standAt} from './truss-holds';
 import type {AudioEngine} from '../game/audio';
 import type {CrewTemplate} from '../render/crew-skin';
@@ -49,7 +49,7 @@ export class TrussHall{
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();private front=new T.Group();readonly rig:RigArt;private timber!:T.InstancedMesh;/** Seconds since the last hoist stopped, or -1 while there is work: the player's rigger lets go of the control and walks out of the picture. The one who comes down the rope is the same person, so they are never both here. */leave=-1;gone=false;/** What the lift's levers are asked for just now. */levers={throttle:0,steer:0,lift:0};
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
  private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private band:T.BufferGeometry;private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
- private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;readonly cast:TrussCast;private motorSide:number;
+ private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;readonly cast:TrussCast;private motorSide:number;private boxHalf=new T.Vector3();/** their bodies did not load: better plain ones, far off, than a load with nobody under it */private plain=false;
  /** Call before each picture: from outside the near wall its posts would stand in front of the truss. */
  seenFrom(z:number){this.front.visible=z<HALL.z1-.6;}
  constructor(private scene:T.Scene,private art:TrussArt,lift:ScissorRig,models:TrussModels,audio:AudioEngine){
@@ -91,13 +91,13 @@ export class TrussHall{
   [this.player,this.mate]=this.crews[0].actors;this.others=this.crews[1].actors;
   this.cast=new TrussCast(audio);this.cast.wear('rigger',this.player,models.rigger);this.cast.wear('jake',this.mate,models.jake);
   parts.body.computeBoundingBox();const side=parts.body.boundingBox!;this.motorSide=Math.max(-side.min.z,side.max.z)*MOTOR.scale-.02;
-  const trunk=put('trunk',0,0,0);for(let i=0;i<2;i++){const g=trunk.clone(true);compactPlantProp(g,false);g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});g.scale.set(.74,.8,.8);const h2=new T.Mesh();h2.add(g);this.boxes.push(h2);this.root.add(h2);}
+  const trunk=put('trunk',0,0,0);for(let i=0;i<2;i++){const g=trunk.clone(true);compactPlantProp(g,false);g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});g.scale.set(.74,.8,.8);const h2=new T.Mesh();h2.add(g);this.boxes.push(h2);this.root.add(h2);}new T.Box3().setFromObject(this.boxes[0]).getSize(this.boxHalf).multiplyScalar(.5);
   this.rig=new RigArt(lift,art,this.kitPaint);this.root.add(this.rig.root);
   this.root.add(this.run,this.loose,this.dollies,this.hammer,this.slideMark,this.shift);this.house(1);
  }
  private inst(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,n:number){const i=new T.InstancedMesh(g,m,Math.max(1,n));i.count=n;i.castShadow=i.receiveShadow=true;i.frustumCulled=false;parent.add(i);return i;}
  /** The two who walk through, once their models are here. */
- dressWalkers(models:readonly (CrewTemplate|null)[]){this.others.forEach((a,i)=>this.cast.wear(WALKERS[i],a,models[i]));}
+ dressWalkers(models:readonly (CrewTemplate|null)[]){this.others.forEach((a,i)=>this.cast.wear(WALKERS[i],a,models[i]));this.plain=true;}
  /** Put a shift out: its cases, marks, walkways, lamps and lengths. */
  layout(plan:ShiftPlan){
   this.plan=plan;this.chainKey='';for(const l of this.lamps)l.spot.dispose();this.lamps=[];this.marks=[];this.tapes=[];
@@ -152,14 +152,16 @@ export class TrussHall{
   // ---- motors: on their cases, then on the truss, then climbing with it
   const spots=p.hoists.map((x,i)=>{const moving=step?.do==='hook'&&step.hoist===i;if(i<hooked||moving){const at=moving?job.hook!.at:x+(job.save.hookMiss[i]??0)*(i%2?1:-1);return {x:at,y:job.bottom(at)+TRUSS.size+MOTOR.up,z:0,on:true,slack:onMotors?job.rig.slack(i):p.slack[i]};}return {x,y:BLOCK_SIZE.motor.h+.2,z:-1.15,on:false,slack:.3};});
   const ends=this.rig.sync(dt,job,time,calm,this.levers),key=spots.map((s,i)=>[s.x,s.y,s.z,s.slack,ends[i].at.x,ends[i].at.y,ends[i].at.z].map(n=>n.toFixed(4)).join()).join('|');if(key!==this.chainKey){this.chainKey=key;this.hang(spots,ends);}
+  // ---- the crew first: what is in a hand goes where the hand is
+  this.people(dt,job,time);
   // ---- pins and clips
-  let np=0,nc=0,nsl=0;const pin=(j:number,c:number,depth:number,clip:boolean,off={x:0,y:0})=>{const k=CORNERS[c],s=k.side,h=V(jointAt(p,j)+off.x*s,job.bottom(jointAt(p,j))+TRUSS.half+(k.top?1:-1)*TRUSS.chord+off.y,s*(TRUSS.chord+SLEEVE-.048+(1-depth)*.1));q.setFromAxisAngle(up,s*Math.PI/2);m.compose(h.clone().add(V(0,-.01*PIN_SCALE,0)),q,V(PIN_SCALE,PIN_SCALE,PIN_SCALE));this.pins.setMatrixAt(np++,m);
+  let np=0,nc=0,nsl=0;const hand=this.cast.skin(this.player);const pin=(j:number,c:number,depth:number,clip:boolean,off={x:0,y:0},away?:T.Vector3)=>{const k=CORNERS[c],s=k.side,h=V(jointAt(p,j)+off.x*s,job.bottom(jointAt(p,j))+TRUSS.half+(k.top?1:-1)*TRUSS.chord+off.y,s*(TRUSS.chord+SLEEVE-.048+(1-depth)*.1));if(away)h.add(away);q.setFromAxisAngle(up,s*Math.PI/2);m.compose(h.clone().add(V(0,-.01*PIN_SCALE,0)),q,V(PIN_SCALE,PIN_SCALE,PIN_SCALE));this.pins.setMatrixAt(np++,m);
    if(clip){const e=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,Math.PI/2));m.compose(V(h.x,h.y-.012,h.z-s*.026*PIN_SCALE),e,V(1.05,1.05,1.05));this.clips.setMatrixAt(nc++,m);}};
   for(let j=0;j<p.lengths.length-1;j++){
    if(!laid.includes(j)||!laid.includes(j+1))continue;const mine=p.pins.map((o,i)=>({...o,i})).filter(o=>o.joint===j);
    for(let c=0;c<4;c++){const k=CORNERS[c],jx=jointAt(p,j);m.makeTranslation(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side*TRUSS.chord);this.sleeves.setMatrixAt(nsl++,m);
     const own=mine.find(o=>o.corner===c);if(!own){const pair=mine.find(o=>o.corner===c-2);if(!mine.length||pair&&job.clipped(pair.i))pin(j,c,1,true);}
-    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin){pin(j,c,job.pin.stage==='aim'?-.05:job.pin.depth,false,job.pin.at);if(job.pin.stage==='clip'){m.compose(clipAt(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side).add(V(-.015*k.side,0,-.05*k.side)),q.setFromAxisAngle(up,k.side*Math.PI/2),V(1.05,1.05,1.05));this.clips.setMatrixAt(nc++,m);}}}
+    else if(job.clipped(own.i))pin(j,c,1,true);else if(own.i===job.done('pin')&&job.pin){pin(j,c,job.pin.stage==='aim'?-.05:job.pin.depth,false,job.pin.at,/* it comes to its place in the hand, never ahead of it */job.pin.stage==='aim'&&hand?onItsWay(hand,'L'):undefined);if(job.pin.stage==='clip'){m.compose(clipAt(jx,job.bottom(jx)+TRUSS.half+(k.top?1:-1)*TRUSS.chord,k.side).add(V(-.015*k.side,0,-.05*k.side)).add(hand?onItsWay(hand,'L'):V(0,0,0)),q.setFromAxisAngle(up,k.side*Math.PI/2),V(1.05,1.05,1.05));this.clips.setMatrixAt(nc++,m);}}}
   }
   for(const [i,n] of [[this.pins,np],[this.clips,nc],[this.sleeves,nsl]] as const){i.count=n;i.instanceMatrix.needsUpdate=true;}
   this.swing(job);
@@ -171,7 +173,7 @@ export class TrussHall{
    // A thin post at each end stands the line on the floor, so its height reads.
    [from,from+n*.5].forEach((x,i)=>{m.makeScale(1,t.at,1);m.setPosition(x,t.at/2,.24);this.posts.setMatrixAt(i,m);});this.posts.count=2;this.posts.instanceMatrix.needsUpdate=true;}else this.posts.count=0;
   const mark=step?.do==='hook'?{x:job.hook!.mark,y:job.bottom(job.hook!.mark)+TRUSS.size+.12,ok:job.hook!.miss}:step?.do==='lamp'&&!job.light!.hand?{x:job.light!.slide.mark,y:job.rig.height(0)+TRUSS.size+.16,ok:job.light!.slide.miss}:null;this.slideMark.visible=!!mark;if(mark){this.slideMark.position.set(mark.x,mark.y+(calm?0:Math.sin(time*4)*.02),TRUSS.chord+.02);(this.slideMark.material as T.MeshBasicMaterial).color.setHex(mark.ok<.05?0x5df08a:mark.ok<.14?0xffce49:0xff8a5c);}
-  this.rings(job,time,calm);this.people(dt,job,time);
+  this.rings(job,time,calm);
  }
  /** Chain stays where it is on the beam; the motor takes it up. A loose one hangs in a bow above the motor. */
  private hang(spots:{x:number;y:number;z:number;on:boolean;slack:number}[],ends:ChainEnd[]){
@@ -189,7 +191,7 @@ export class TrussHall{
  }
  /** The hammer in the hand, and its blow. */
  private swing(job:TrussJob){
-  const h=job.pin,s=job.step;this.hammer.visible=!!h&&s?.do==='pin'&&h.stage!=='aim';if(!h||s?.do!=='pin')return;placeHammer(job,this.hammer);this.hammerArt.position.set(HAMMER.x,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(HAMMER.scale);
+  const h=job.pin,s=job.step;this.hammer.visible=!!h&&s?.do==='pin'&&h.stage!=='aim';if(!h||s?.do!=='pin')return;placeHammer(job,this.hammer);{const k=this.cast.skin(this.player);if(k&&h.blow<=0)this.hammer.position.add(onItsWay(k,'R'));}this.hammerArt.position.set(HAMMER.x,-.04,0);this.hammerArt.rotation.y=-Math.PI/2;this.hammerArt.scale.setScalar(HAMMER.scale);
  }
  private rings(job:TrussJob,time:number,calm:boolean){
   const h=job.step?.do==='lamp'?job.light!.hand:null;this.ring.visible=this.bull.visible=!!h&&job.working;if(!h)return;const f=this.plan.focus,l=h.lamp,c=h.miss<=f.spot?0x5df08a:h.miss<=f.ring?0xffce49:0xff8a5c,k=calm?1:1+.03*Math.sin(time*5);for(const [m,r,y] of [[this.ring,f.ring,.02],[this.bull,f.spot,.024]] as const){m.position.set(l.mark.x,y,l.mark.z);m.scale.set(r*k,r*k,1);(m.material as T.MeshBasicMaterial).color.setHex(c);}
@@ -210,7 +212,7 @@ export class TrussHall{
    const yaw=Math.PI-Math.atan2(Math.sin(Math.PI-way),Math.cos(Math.PI-way))*(1-(1-clamp(this.leave/.6,0,1))**2);this.rest(me,lerp(from.x,to.x,q),lerp(from.z,to.z,q),yaw);{const w=watching(p);this.rest(mate,w.x,w.z,w.yaw);}
   }else{const g=onGround(job,this.motorSide);for(const [a,q] of [[me,g.me],[mate,g.mate]] as const)this.stand(a,q.x,q.z,q.yaw,q.crouch,q.holds,q.lean,q.asGiven);}
   me.root.visible=!this.gone;
-  this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i];a.root.visible=b.visible=!!w;if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));a.root.rotation.y+=turn*Math.min(1,dt*5);this.gait.pose(a,0,1,.98);const f=a.root.rotation.y;b.position.set(o.x+Math.sin(f)*.42,.86,o.z+Math.cos(f)*.42);b.rotation.y=f;});void time;
+  this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i],skin=this.cast.skin(a);a.root.visible=b.visible=!!w&&(!!skin||this.plain);if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));const f=a.root.rotation.y+=turn*Math.min(1,dt*5),h=this.boxHalf,c=carried(o.x,o.z,f,h);if(skin)place(this.gait,skin,{x:o.x,z:o.z,yaw:f},0,c.holds,0,this.gait.dt);else this.gait.pose(a,0,1,.98);b.position.copy(c.mid).setY(c.mid.y-h.y);b.rotation.y=f;});void time;
  }
  /** Working light 1, show dark 0. */
  house(level:number){this.level=level;const k=clamp(level,0,1);this.hemi.intensity=.34+2.35*k;this.sun.intensity=.04+2.5*k;this.sky.setRGB(.012+.03*k,.016+.036*k,.024+.044*k);this.bays.color.setScalar(.02+.98*k*k);}
