@@ -17421,10 +17421,10 @@
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24719 triangles, 3 draw calls, 1213080 bytes.",
+        "budget": "24635 triangles, 3 draw calls, 1205904 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/medic-be8d93c9.glb"
+      "path": "assets/models/crew/medic-561761d2.glb"
     },
     {
       "id": "model.crew.jake",

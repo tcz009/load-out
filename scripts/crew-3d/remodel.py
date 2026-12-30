@@ -171,6 +171,24 @@ def comb(H, P, col, at, nor, rgh, ao, plain, share):
     inside = np.min([np.roll(np.roll(hair_, a, 0), b, 1) for a in (-6, 0, 6) for b in (-6, 0, 6)], 0)[..., None] * P.get('calm', 0); smooth = np.where(nick, calm, plain) * (1 - inside) + np.array([.5, .5, 1]) * inside; shade = np.where(nick, still, ao) * (1 - inside) + still * inside; nor[:] = nor * (1 - m) + smooth * m; ao[:] = ao * (1 - m) + (.35 + .65 * shade) * m
     shirt = (real & (at[..., 2] < neckline(P, at[..., 1])) & (at[..., 2] < .53) & (at[..., 1] < .1) & (m[..., 0] < .5))[..., None]; col[:] = col * (1 - shirt) + lin(P['tee']) * shirt; rgh[:] = rgh * (1 - shirt) + .85 * shirt; ao[:] = ao * (1 - shirt) + shirt; return m[..., 0]
 
+def clean_seam(bm, middle, zlow, log):
+    """Edges of three or more faces, left where the new head was sewn on under the hair, and folded faces beside them: pulled together until every edge has two faces, or Blender can thin nothing there."""
+    mid = Vector(middle); T = []; rim = {e for e in bm.edges if e.is_boundary}
+    for turn in range(40):
+        bm.normal_update(); over = [e for e in bm.edges if len(e.link_faces) > 2 and (e.verts[0].co.z + e.verts[1].co.z) / 2 > zlow]
+        fold = [min(f.edges, key=lambda e: e.calc_length()) for f in bm.faces if (c := f.calc_center_median()).z > zlow + .06 and c.y < .1 and f.normal.dot((c - mid).normalized()) < .1]
+        T.append((len(over), len(fold)))
+        if not over and not fold: break
+        used = set(); to = {}
+        for e in over + fold:
+            a, b = e.verts
+            if a in used or b in used: continue
+            used |= {w for v in (a, b) for k in v.link_edges for w in k.verts}; b.co = (a.co + b.co) / 2; to[a] = b
+        bmesh.ops.weld_verts(bm, targetmap=to); bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context='EDGES')
+        near = {v for b in to.values() if b.is_valid for f in b.link_faces for v in f.verts}; near = [v for v in near if not v.is_boundary]
+        if turn % 3 == 2: bmesh.ops.smooth_vert(bm, verts=near, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary and e not in rim], sides=8); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    log('seam under the hair cleaned', T)
 def comb_light(bm, H, log):
     """The light mesh of the hair evened out, away from its edge: thin triangles show there as cracks in the shine."""
     mid = Vector(H['middle']); top = lambda c: c.z > .76 and c.z > hairline(H, c.x) + (.008 if c.y < 0 else -1) and c.y < H['tail']['from']; counts = []

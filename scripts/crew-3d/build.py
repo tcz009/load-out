@@ -176,15 +176,17 @@ def region(c):
     if 'capped' in C['triangles'] and c.z > C['hat' if 'hat' in C else 'helmet']['at'][2] + .012: return 'capped' # under the hat nobody sees it
     if 'mouth' in C['triangles'] and abs(c.x) < C['mouth']['to'] + .02 and abs(c.z - mz(c.x)) < .022 and c.y < -.06: return 'mouth' # lips that lie flat would lose the detail they open with
     if 'jaw' in C['triangles'] and c.z < .675 and -.12 < c.y < .05 and abs(c.x) < .135: return 'jaw'
-    e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'back' if 'back' in C['triangles'] and c.y > C['remodel']['hair']['backFrom'] else 'hair'
+    e = FACE['ear']; return 'face' if (c.y < FACE['front'] and c.z < FACE['top']) or (e[0] < c.z < e[1] and abs(c.x) > e[2] and c.y < e[3]) else 'hair'
+if C.get('remodel', {}).get('hair', {}).get('seam'): remodel.clean_seam(bm, C['remodel']['hair']['middle'], C['remodel']['hair']['seam'], log)
 bm.to_mesh(low.data); bm.free(); low.data.update()
 scene.view_layers[0].objects.active = low; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True)
-for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth', 'back') if k in C['triangles']):
+for part in ('body', 'hands', 'hair', 'face') + tuple(k for k in ('capped', 'jaw', 'mouth') if k in C['triangles']):
     bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(low.data); have = 0
     bpy.context.tool_settings.mesh_select_mode = (False, False, True)
     for f in bm.faces: f.select = region(f.calc_center_median()) == part; have += f.select
     bm.select_flush_mode(); bmesh.update_edit_mesh(low.data)
-    bpy.ops.mesh.decimate(ratio=min(1, C['triangles'][part] / have)); bpy.ops.object.mode_set(mode='OBJECT'); log(part, have, '->', len(low.data.polygons))
+    bpy.ops.mesh.decimate(ratio=min(1, C['triangles'][part] / have))
+    bpy.ops.object.mode_set(mode='OBJECT'); log(part, have, '->', len(low.data.polygons))
 bm = bmesh.new(); bm.from_mesh(low.data); log('shortest edge', min(e.calc_length() for e in bm.edges), 'thin faces', sum(f.calc_area() < 1e-8 for f in bm.faces)); bmesh.ops.dissolve_degenerate(bm, dist=C.get('sliver', 1e-5), edges=bm.edges); bmesh.ops.triangulate(bm, faces=bm.faces)
 if 'remodel' in C: remodel.comb_light(bm, C['remodel']['hair'], log)
 bm.to_mesh(low.data); bm.free()

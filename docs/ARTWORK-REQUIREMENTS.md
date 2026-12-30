@@ -903,9 +903,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.medic` — The medic
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/medic-be8d93c9.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/medic-561761d2.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
-- **Goes to:** replace `public/assets/models/crew/medic-be8d93c9.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/medic-561761d2.glb` or add the new file at the path in the register
 - **Why:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
 - **Art brief:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
 - **Notes:** If it does not load, the plain figure stays.
