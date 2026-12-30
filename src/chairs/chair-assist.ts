@@ -14,6 +14,8 @@ export class ChairHand{
   this.clock+=dt;const h=j.h;
   // Nothing moving and nothing happening: try another way round.
   if(gap(h.me,this.last)>.12||j.held>0||j.aim){this.last={x:h.me.x,z:h.me.z};this.still=0;}else this.still+=dt*(h.push==='trolley'&&j.rigs.some(r=>r!==j.ride&&j.pushes(r)&&gap(r.cart,h.trolley)<3)?.3:1);if(this.still>2.5&&this.side<=0){this.side=.7;this.key='';}if(this.still>14)this.lost=true;
+  // Two in hand and they have started to go: steady up before the next step.
+  if(j.hands.length>1&&!j.aim&&j.wobble>.5)return STILL;
   const i=this.think(dt,j);if(this.side>0){this.side-=dt;const a=this.clock*5;return {x:Math.sin(a)*.7,z:Math.cos(a)*.7,act:false};}return i;
  }
  private tap():Input{this.press=!this.press;return {x:0,z:0,act:this.press};}
@@ -25,7 +27,8 @@ export class ChairHand{
   switch(h.stage){
    case 'litter':{if(offer?.id==='tip'||offer?.id==='litter')return {...STILL,act:true};if(h.sack>=SACK||!h.litter.length)return this.walk(dt,j,h.bin,.9);const l=this.nearest(j,j.shift.litter.filter(l=>h.litter.includes(l.id)).map(l=>({...j.litterAt(l.id),of:'l'+l.id})));return l?this.walk(dt,j,l,.85):STILL;}
    case 'chairs':case 'count':{
-    if(offer&&['lift','two','trolley','curtain','square'].includes(offer.id)&&!(offer.id==='two'&&(j.places().every(p=>(j.stackAt(p)?.items.length??0)>j.high-2)))&&!(offer.id==='trolley'&&(!j.dock()||j.theirs())&&!(j.tucked()&&!loose(h).length)))return {...STILL,act:true};
+    if(offer&&['lift','two','trolley','curtain','square'].includes(offer.id)&&!(offer.id==='two'&&(j.places().every(p=>(j.stackAt(p)?.items.length??0)>j.high-2)))&&!(offer.id==='trolley'&&(!j.dock()||j.theirs())&&!(j.tucked()&&!loose(h).length)&&!j.inWay()))return {...STILL,act:true};
+    if(!n&&j.inWay())return this.walk(dt,j,handleOf(h.trolley),.3);
     if(n){const to=j.places().sort((a,b)=>(j.stackAt(b)?.items.length??0)-(j.stackAt(a)?.items.length??0)||gap(j.poseOf(a),h.me)-gap(j.poseOf(b),h.me)).find(p=>!this.shun(p));return to?this.walk(dt,j,j.poseOf(to),.4):this.back(j);}
     if(h.stage==='count'){const s=h.stacks.find(s=>!h.counted.includes(s.slot));if(s)return this.walk(dt,j,ahead(j.poseOf(s.slot),0,-1.1),.25);if(!h.open)return this.walk(dt,j,{x:CURTAIN.handle.x+.5,z:CURTAIN.handle.z},.25);}
     if(j.dock()&&!j.theirs()&&j.o.movedBy==='trolley'&&!this.lane(j))return this.walk(dt,j,handleOf(h.trolley),.3);

@@ -21,12 +21,12 @@ test('event crew cues use exact approved captions once, even for collision feedb
  await expect.poll(async()=>!(await voice()).busy,{timeout:15000}).toBe(true);
  await action('place').click();await expect(root).toHaveAttribute('data-pending','1');await expect(brief).toHaveAttribute('data-hook','gaffer.v3.blueprint.order');
  const order=resolveCreativeVoice('gaffer.v3.blueprint.order');await expect(brief).toContainText(order.brief);
- if(order.event){await expect(brief).toContainText('JIM');expect((await voice()).currentEvent).toBe(order.event);}else{await expect(brief).toContainText('CREW BRIEF · WRITTEN');expect((await voice()).currentCaption).toBeNull();}
+ if(order.event){await expect(brief).toContainText('JIM');expect((await voice()).currentEvent).toBe(order.event);}else{await expect(brief).toContainText('CREW BRIEF');expect((await voice()).currentCaption).toBeNull();}
  await page.evaluate(()=>(window as any).__loadout.audio.stopVoice());
  // Reject a duplicate overlapping order without stock change. If its
  // exact new recording exists, verify the accepted ID; never substitute.
  await expect.poll(async()=>!(await voice()).busy,{timeout:15000}).toBe(true);await action('pick','set-power').click();await action('place').click();
- await expect(root).toHaveAttribute('data-pending','1');await expect(brief).toHaveAttribute('data-hook','gaffer.v3.blueprint.blocked');const blocked=resolveCreativeVoice('gaffer.v3.blueprint.blocked');await expect(brief).toContainText(blocked.brief);if(blocked.event){await expect(brief).toContainText('JIM');expect((await voice()).currentEvent).toBe(blocked.event);}else{await expect(brief).toContainText('CREW BRIEF · WRITTEN');expect((await voice()).currentCaption).toBeNull();}
+ await expect(root).toHaveAttribute('data-pending','1');await expect(brief).toHaveAttribute('data-hook','gaffer.v3.blueprint.blocked');const blocked=resolveCreativeVoice('gaffer.v3.blueprint.blocked');await expect(brief).toContainText(blocked.brief);if(blocked.event){await expect(brief).toContainText('JIM');expect((await voice()).currentEvent).toBe(blocked.event);}else{await expect(brief).toContainText('CREW BRIEF');expect((await voice()).currentCaption).toBeNull();}
  const gates=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.event-briefs.v1')||'[]') as string[]);
  expect(gates.filter(x=>x.endsWith(':gaffer.v3.blueprint.select'))).toHaveLength(1);
  await page.reload();await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await expect(root.locator('[data-ce=crew-brief]')).toBeHidden();

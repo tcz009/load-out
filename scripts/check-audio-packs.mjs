@@ -45,7 +45,7 @@ const problems = [];
 const check = (condition, message) => { if (!condition) problems.push(message); };
 
 check(cues.length === 100, `expected 100 Gaffer cues, got ${cues.length}`);
-check(sounds.length === 67, `expected 67 Yard sounds, got ${sounds.length}`);
+check(sounds.length === 77, `expected 77 Yard sounds, got ${sounds.length}`);
 check(tracks.length === 3, `expected 3 music tracks, got ${tracks.length}`);
 for (const [name, data] of [['cues', cues], ['sounds', sounds], ['tracks', tracks]]) {
   const msg = readJson(`public/audio/packs/${name === 'cues' ? 'gaffer' : name === 'sounds' ? 'yard' : 'music'}/${name}.json`);
@@ -119,7 +119,7 @@ for (const old of ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/mus
 }
 const packSpecs = [
   { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 63, shiftVoices: 4, priorityVoices: 39, operationsVoices: 20, reactionVoices: 15, audioFiles: 341 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 20 operations/show reveal lines replaced with the original v4 Jim on 25 Dec 2026; 105 older v4 single takes gain-only remastered, all original 100 A/B cues untouched. 13 additionally approved reactive Jim recordings (25 Dec 2026) verified byte-for-byte, provenance in docs/review/jim-reactive-recordings-20261225.json; two owner-approved optional Tommy Easter eggs added 26 Dec 2026, original v4 bytes and provenance in docs/review/jim-tommy-easter-eggs-20261226.json. See docs/review/jim-v4-consistency-20261225.md.' },
-  { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 67, loops: 25, oneShots: 42, venueBeds: 9, venueSounds: 10, machineSounds: 24, kitSounds: 33, audioFiles: 67 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md.' },
+  { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 77, loops: 26, oneShots: 51, venueBeds: 9, venueSounds: 10, machineSounds: 24, kitSounds: 33, animalSounds: 10, audioFiles: 77 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md. The dog and pigeons are CC0 recordings by Joseph SARDIN, documented in docs/audio-packs/gate-animals-cc0.md.' },
   { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
 ];
 if (crewClips.length) packSpecs.push({ id: 'crew-voices', title: 'LOAD OUT / Crew voices', archive: null, archiveSha256: null, archiveBytes: null, directory: CREW_DIR, manifest: null, counts: { lines: Object.keys(crewVoices).length, audioFiles: crewClips.length }, license: 'Made for LOAD OUT on our own home server with local software and approved by the owner on 28 December 2026. No paid or online voice service. Jim is not in this pack.' });
@@ -141,12 +141,12 @@ if (process.argv.includes('--write')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
-  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files.`);
+  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 77 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files.`);
 } else {
   check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
   check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files; manifest and register in sync.`);
+  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + ${shiftCues.length} shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues + ${pyroCues.length} Pyro Crew Jim cues / 77 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files; manifest and register in sync.`);
 }
 function renderDocs() {
   const lines = [];
@@ -192,11 +192,13 @@ function renderDocs() {
   lines.push('');
   for(const [id,line] of Object.entries(crewVoices))lines.push(`- \`${id}\`${line.file?'':' (caption only)'}: ${line.words}`);
   lines.push('');
-  lines.push('## Yard sounds (67)');
+  lines.push('## Yard sounds (77)');
   lines.push('');
   lines.push('| ID | File | Loop | Seconds | Gain |');
   lines.push('|---|---|---:|---:|---:|');
   for (const sound of sounds) lines.push(`| \`${sound.id}\` | \`${sound.file}\` | ${sound.loop ? 'yes' : 'no'} | ${sound.seconds} | ${sound.gain} |`);
+  lines.push('');
+  lines.push('The `animal.*` sounds are edited from CC0 recordings by Joseph SARDIN, [BigSoundBank.com](https://bigsoundbank.com): 0916 (bark), 1547 (panting), 1544 (whine) and 0840 (pigeon taking off). What was cut from where: [gate-animals-cc0.md](audio-packs/gate-animals-cc0.md).');
   lines.push('');
   lines.push('## Music (3)');
   lines.push('');

@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), { chromium } = createRequire(import.meta.url)('playwright-core');
-const PORT = 4391, GAME = `http://127.0.0.1:${PORT}/`;
+const PORT = 47394, GAME = `http://127.0.0.1:${PORT}/`;
 
 /** A person: how far round the camera stands, how much of them it shows and at what height. */
 const CREW = { jim: { tall: 0.8, y: 1.5, yaw: 10 }, terry: {}, jake: {}, rigger: { y: 1.43 }, maya: { y: 1.46 }, dj: { y: 1.4 }, colin: { y: 1.44 }, rosa: { y: 1.34 }, lee: { y: 1.53 }, sam: {}, medic: { y: 1.38 }, sound: {} };
@@ -34,6 +34,7 @@ const JOBS = {
   'dispatch-picker': { lorry: { job: 'touring', pieces: 7 } },
   'lighting-rig': { lorry: { job: 'lighting', pieces: 7 } },
   'scenic-shift': { lorry: { job: 'scenic', pieces: 6 } },
+  empties: { press: ['[data-em-action="start"]'], box: [0, 0, 1] },
   'lamp-focus': { box: [0.15, 0.25, 0.6] },
   'roof-lamps': { box: [0.3, 0.25, 0.7] },
   telehandler: { box: [0.1, 0.15, 0.75] },
@@ -91,6 +92,7 @@ const jobs = look ? args.filter((n) => !(n in CREW) && !(n in HOME)) : Object.ke
 
 const server = spawn(`${root}node_modules/.bin/vite`, ['--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
 process.on('exit', () => server.kill('SIGTERM'));
+server.on('exit', (code) => { if (code) { console.log(`Port ${PORT} is taken: no pictures, so that none come from another copy of the game.`); process.exit(1); } });
 process.on('SIGTERM', () => process.exit(143));
 for (let i = 0; i < 120; i++) { try { if ((await fetch(GAME)).ok) break; } catch { /* Not up yet. */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });

@@ -183,7 +183,7 @@ export class CreativeEvent{
   this.briefHistory.add(gate);if(this.briefHistory.size>1200)this.briefHistory.delete(this.briefHistory.values().next().value!);
   try{localStorage.setItem(BRIEF_KEY,JSON.stringify([...this.briefHistory]));}catch{}
   const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.voiceAccepted,filmActive:this.filmActive});
-  if(settings.subtitles){this.crewBrief={label:result.delivery?'JIM':'CREW BRIEF · WRITTEN',caption:result.delivery?.caption??result.brief,hook};this.renderBrief();}
+  if(settings.subtitles){this.crewBrief={label:result.delivery?'JIM':'CREW BRIEF',caption:result.delivery?.caption??result.brief,hook};this.renderBrief();}
  }
  private renderBrief(){
   const brief=el(this.root,'[data-ce=crew-brief]'),container=this.draft.running?el(this.root,'.ce-live'):el(this.root,'.ce-build');

@@ -580,21 +580,22 @@ describe('audio pack manifests', () => {
     expect(cues.filter((row) => row.optional)).toHaveLength(35);
   });
 
-  it('ships 67 Yard sounds with every file present and valid', () => {
+  it('ships 77 Yard sounds with every file present and valid', () => {
     const sounds = readJson<{ id: string; file: string; loop: boolean; seconds: number; gain: number }[]>(
       join(DATA_DIR, 'sounds.json'),
     );
-    expect(sounds).toHaveLength(67);
-    expect(YARD_SOUNDS).toHaveLength(67);
-    expect(new Set(sounds.map((row) => row.id)).size).toBe(67);
+    expect(sounds).toHaveLength(77);
+    expect(YARD_SOUNDS).toHaveLength(77);
+    expect(new Set(sounds.map((row) => row.id)).size).toBe(77);
     expect(validateYardManifest(sounds)).toEqual([]);
-    expect(sounds.filter((row) => row.loop)).toHaveLength(25);
+    expect(sounds.filter((row) => row.loop)).toHaveLength(26);
     expect(sounds.filter((row) => row.id.startsWith('venue.'))).toHaveLength(10);
     expect(sounds.filter((row) => row.id.startsWith('machine.'))).toHaveLength(24);
     expect(sounds.filter((row) => row.id.startsWith('kit.'))).toHaveLength(33);
+    expect(sounds.filter((row) => row.id.startsWith('animal.'))).toHaveLength(10);
     const yardDir = join(PACK_DIR, 'yard');
     const files = walkFiles(yardDir).filter((file) => !file.endsWith('.json'));
-    expect(files).toHaveLength(67);
+    expect(files).toHaveLength(77);
     for (const row of sounds) {
       const file = join(yardDir, row.file);
       expect(existsSync(file), row.file).toBe(true);
@@ -647,8 +648,8 @@ describe('audio pack manifests', () => {
       expect(ids && ids.length > 0, sfx).toBe(true);
       for (const id of ids ?? []) expect(findYardRow(YARD_SOUNDS, id), `${sfx} -> ${id}`).toBeDefined();
     }
-    // All 67 sounds are reachable by their canonical ids.
-    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(67);
+    // All 77 sounds are reachable by their canonical ids.
+    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(77);
   });
 
   it('keeps the legacy voice pack for the fallback class', () => {
@@ -2731,6 +2732,22 @@ describe('AudioEngine v2.3 music diagnostics and loop seam', () => {
     expect(h.engine.seekMusic(5)).toBe(true);
   });
 
+  it('music stopped on purpose stays off when the player taps, until a job asks for music again', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.stopMusic(0.2);
+    // Every tap wakes the sound for Safari. It must not bring the menu song back.
+    await h.engine.unlock();
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBeNull();
+    await h.engine.unlock();
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBeNull();
+    h.engine.setMusicCue('menu');
+    await flush();
+    expect(h.engine.getAudioDebugState().music.playingCue).toBe('menu');
+  });
+
   it('bakes an 8 ms seam bridge into consistent decoded loops without changing the loop period or head', async () => {
     const sr = 1000;
     const duration = 60;
@@ -2898,7 +2915,7 @@ describe('AudioEngine v2.3 master chain, audition and playback state', () => {
   it('auditionYard / getYardSoundStatus cover all ids and never use default synth fallbacks', async () => {
     const h = createHarness({ 'machine/van_horn.mp3': { failFetch: true } });
     await h.start();
-    expect(h.engine.getYardSoundIds()).toHaveLength(67);
+    expect(h.engine.getYardSoundIds()).toHaveLength(77);
     expect(h.engine.getYardSoundStatus('kit.ratchet')).toBe('idle');
     expect(h.engine.getYardSoundStatus('not.a.sound')).toBe('unknown');
     expect(await h.engine.auditionYard('kit.ratchet')).toBe(true);
