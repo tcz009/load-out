@@ -8,10 +8,10 @@ import * as THREE from 'three';
 
 /** Eyes that ease out while somebody looks at you. `jim`: Tommy chose it on 30 December, from two pictures of him.
  *  `on`: the people in EASED, whose painted eyes can then move too. OFF until Tommy has said yes to their picture sheet.
- *  Lee, Sam, Jake, the medic and the sound man are not in it: nobody can see the difference on them, so they stay as approved. */
+ *  Maya, the rigger, Lee, Sam, Jake, the medic and the sound man are not in it: nobody can see the difference on them, so they stay as approved. */
 export const NEW_EYES = { jim: true, on: false };
 /** By the name of the face's material. */
-export const EASED: readonly string[] = ['Terry_Head', 'Maya_Head', 'Rigger_Head', 'DJ_Head', 'Colin_Head', 'Rosa_Head'];
+export const EASED: readonly string[] = ['Terry_Head', 'DJ_Head', 'Colin_Head', 'Rosa_Head'];
 
 /** Eyes as they were made. `inward`: how far each iris sits towards the nose at rest, as a share of half the opening, their left first.
  *  `half`: what moves an iris by half the opening, in the unit this person's eyes are moved in (radians for a ball, metres for a drawn eye). */

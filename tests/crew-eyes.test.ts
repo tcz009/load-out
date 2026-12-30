@@ -66,14 +66,14 @@ describe('everybody\'s eyes', () => {
   it('knows where the painted eyes are', () => {
     for (const n of PEOPLE) { const e = all.get(n)!; if (e.kind !== 'painted') continue; const p = PAINTED[(e.face.material as T.Material).name]; expect(p, n).toBeTruthy(); expect(Math.abs(p.radius - e.eyes[0].radius)).toBeLessThan(2e-5); e.eyes.forEach((k, i) => [...k.iris, ...k.at, ...k.half].forEach((v, j) => expect(Math.abs(v - p.eyes[i][j]), `${n} ${i} ${j}`).toBeLessThan(2e-5))); }
   });
-  it('are alive in the game: quick looks with rests between, for everybody once painted eyes can move', () => {
+  it('are alive in the game: quick looks with rests between, and nobody but the four on the sheet changes when switched on', () => {
     // A blank sheet stands in for the picture: only the movement is measured here.
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }) }) });
     const stuck = (on: boolean) => { NEW_EYES.on = on; const out: string[] = []; for (const n of PEOPLE) { if (n === 'jim') continue; const e = all.get(n)!, m = e.face.material as T.MeshStandardMaterial, sheet = new T.Texture({ width: 4, height: 4 } as never); m.map = m.roughnessMap = sheet;
       const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, e.template!), slide = (skin as unknown as { eyes: { slide: { value: T.Vector2[] } } }).eyes.slide.value, x: number[] = []; for (let i = 0; i < 1200; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); x.push(slide[0].x); if (!on || !EASED.includes(m.name)) expect(slide[0].x, `${n} is as approved`).toBe(slide[1].x); expect(slide[0].x - slide[1].x).toBeGreaterThanOrEqual(-1e-9); }
       const f = stareFaults(x, 0.03); if (f.length) out.push(`${n}: ${f.join()}`); skin.dispose(); crew.dispose(); } NEW_EYES.on = false; return out; };
     expect(stuck(false)).toEqual(['terry', 'maya', 'lee', 'sam', 'dj', 'rigger'].map((n) => `${n}: dead stare`)); // painted eyes, until the new look is switched on
-    expect(stuck(true)).toEqual(['lee: dead stare', 'sam: dead stare']); // left as approved: nobody could see a difference on them
+    expect(stuck(true)).toEqual(['maya', 'lee', 'sam', 'rigger'].map((n) => `${n}: dead stare`)); // left as approved: nobody could see a difference on them
   }, 60000);
   it('put both eyes and the head on whoever is being watched', () => {
     NEW_EYES.on = true; const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, all.get('colin')!.template!), inner = skin as unknown as { eyes: { slide: { value: T.Vector2[] } }; lookYaw: number };
