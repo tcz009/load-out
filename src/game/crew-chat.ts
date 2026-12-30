@@ -9,7 +9,7 @@ export const CREW_PLACES = {
   /** The crew on the bay, half way through an untimed load. */
   loading: { title: 'Truck loading levels', lines: { 'half-odd': 'terry-waiting', 'half-even': 'jake-start' } },
   /** Colin drives the delivery, Mick has the forklift, Rosa the bar. */
-  restock: { title: 'Fizzy Pop Run', lines: { parked: 'colin-start', carrying: 'mick-start', waiting: 'rosa-waiting', stocked: 'rosa-well-done', leaving: 'colin-finish' } },
+  restock: { title: 'Fizzy Pop Run', lines: { parked: 'colin-start', carrying: 'mick-start', waiting: 'rosa-waiting', stocked: 'rosa-well-done', leaving: 'colin-finish', 'bar-open': 'rosa-start' } },
   /** Terry sets out the kit, Lee works the barrier. */
   'car-park': { title: 'Car Park', lines: { setup: 'terry-start', cars: 'lee-hello', gate: 'lee-start', empty: 'lee-finish', tidy: 'lee-well-done' } },
   barrier: { title: 'Barrier Crew shifts', lines: { begin: 'terry-start', 'half-pair': 'jake-well-done', 'half-solo': 'terry-well-done', returned: 'terry-finish' } },
