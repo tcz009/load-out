@@ -14,7 +14,7 @@ test('faces measure the same under the look',async({page})=>{
    if(who==='jim'){const j=new J.JimV3(await J.loadJimV3(),{hiVis:'#ff7a1a',hat:'#ffffff'},false,0);root=j.root;}
    else{const a=B.makeMojoCrew('crew',1).actors[0],cast=new C.CrewCast({getCrewPlaybackState:()=>({token:0}),readCrewClip:async()=>null});root=a.root;scene.add(root);cast.add(who,a,await S.loadCrewSkin(who),5);}
    scene.add(root);scene.updateMatrixWorld(true);let head:any=null;root.traverse((o:any)=>{if(!head&&o.isBone&&o.name==='head')head=o;});const at=new T.Vector3().setFromMatrixPosition(head.matrixWorld),camera=new T.PerspectiveCamera(20,1,.05,120);camera.position.set(at.x+.35,at.y+.1,at.z+1.3);camera.lookAt(at.x,at.y+.06,at.z);camera.updateMatrixWorld();
-   const measure=()=>{const n=60,p=new Uint8Array(n*n*4);gl.readPixels(90,90,n,n,gl.RGBA,gl.UNSIGNED_BYTE,p);return [0,1,2].map(c=>{let s=0;for(let i=c;i<p.length;i+=4)s+=p[i];return s/n/n;});},got:Record<string,number[]>={};
+   const measure=()=>{const n=30,p=new Uint8Array(n*n*4);gl.readPixels(95,125,n,n,gl.RGBA,gl.UNSIGNED_BYTE,p);return [0,1,2].map(c=>{let s=0;for(let i=c;i<p.length;i+=4)s+=p[i];return s/n/n;});},got:Record<string,number[]>={};
    for(const where of ['outdoors','hall','stadium']){
     const look=new L.SiteLook(scene,renderer,{where,when:'day'});look.step(camera,{x:0,z:0});look.render(camera);got[where]=measure();const {dir}=look,mid=look.sun.target.position.clone(),far=look.sun.position.distanceTo(mid);look.dispose();
     // The same place without the look: the light everybody was approved in, from the same side.
