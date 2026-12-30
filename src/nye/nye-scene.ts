@@ -127,7 +127,7 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   if(phase==='show'||phase==='ready'&&!h){const a=this.look;this.aim(V(Math.sin(a)*9+3,3.2,-7.5),V(0,3.2,7.5),k,tall?66:52);return;}
   if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-4.4),V(p.x-1.2,1.1,-14),k,tall?58:46);return;}
   // Coming on: past the last truck, over the lights already in line, to the pods the early crew have filled.
-  if(phase==='unload'&&!s.auto&&s.time<OPENING){const t=TRUCKS.find(t=>s.wagons[t].here)??0,x=truckX(t),side=x>0?1:-1;this.aim(V(x+side*(tall?3.4:5),tall?4.6:3.9,tall?-16.2:-15.4),V(x-side*(tall?1.9:3.4),tall?1.1:.9,0),1,tall?60:48);return;}
+  if(phase==='unload'&&!s.auto&&s.time<OPENING){const t=TRUCKS.find(t=>s.wagons[t].here)??0,x=truckX(t),side=x>0?1:-1;this.aim(V(x+side*(tall?1.5:2.4),tall?4.5:3.8,-9.6),V(x-side*(tall?1.9:3.4),tall?1.1:.9,tall?2:1.4),1,tall?66:56);return;}
   // Waiting your turn at the trucks: all four, and who is on them.
   if((phase==='unload'||phase==='pack')&&p.z<-5&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,-2.6+(1-Math.cos(a))*3),V(p.x*.1,.7,-13.6),k*.6,tall?66:52);return;}
   // The crew have it: over your own person's shoulder, a bit higher and further back.
@@ -135,7 +135,7 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
  }
  /** Close behind the player's shoulders, never inside a truck. */
  private follow(h:Hands,k:number){
-  const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,eye=V(b.x-f.x*back,tall?2.75:2.45,b.z-f.z*back);
+  const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,near=this.roomBehind(b,f,back,tall),eye=V(b.x-f.x*near,tall?2.75:2.45,b.z-f.z*near);
   // Up on a truck or its ramp: between the open doors, not out behind one of them.
   if(b.z<TRUCK.foot+1.2&&eye.z<TRUCK.foot)for(const t of TRUCKS)if(this.shift.wagons[t].here&&Math.abs(b.x-truckX(t))<1.35)eye.x=clamp(eye.x,truckX(t)-.75,truckX(t)+.75);
   if(eye.z<IN&&TRUCKS.some(t=>this.shift.wagons[t].here&&Math.abs(eye.x-truckX(t))<1.5)){eye.y+=(IN-eye.z)*.55;eye.z=IN;}
@@ -143,6 +143,14 @@ unit.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshBasicMater
   if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
   // The higher it has to look from, the nearer to the player it looks.
   const on=Math.max(.3,2.5-Math.max(0,eye.y-(tall?2.75:2.45))*1.6);this.aim(eye,V(b.x+f.x*on,pod?1.02:.72,b.z+f.z*on),k,tall?pod?68:62:52);
+ }
+ /** Whoever or whatever is in the way behind the player goes round behind the camera: it comes in closer for them, and drifts back out. */
+ private room=9;private roomAt=0;
+ private roomBehind(b:{x:number;z:number},f:T.Vector3,back:number,tall:boolean):number{
+  const s=this.shift;let free=back;const look=(x:number,z:number,size:number)=>{const dx=b.x-x,dz=b.z-z,behind=dx*f.x+dz*f.z,side=Math.abs(dx*f.z-dz*f.x);if(behind>1.5&&behind<back+.6&&side<size+(tall?.75:1.25))free=Math.min(free,Math.max(3.3,behind-size-.35));};
+  for(const a of s.all)if(a!==s.me&&a.root.visible&&Math.abs(a.root.position.y)<.3)look(a.root.position.x,a.root.position.z,.35);
+  s.kit.forEach((k,id)=>{if(k.visible&&s.holder(id)!==s.me&&k.position.z<EDGE)look(k.position.x,k.position.z,.6);});
+  const dt=Math.min(.1,Math.max(0,this.time-this.roomAt));this.roomAt=this.time;this.room=free<this.room?free:Math.min(free,this.room+dt*1.1);return this.room;
  }
  /** Tape where it goes, an arrow the way there, and a pointer when it is out of shot. */
  private guides(){

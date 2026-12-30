@@ -12,7 +12,7 @@ import {AISLE,BAR,BEHIND,CREEP,DESK_SPOT,DOOR,EARLY_HOME,EARLY_OUT,EDGE,FRONT,FU
  * where the wheel is, and what the player's stick does. The picture is made from
  * this, and a test can play a shift through it in seconds. */
 const PI=Math.PI,near=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-export type Verb=''|'TAKE HOLD'|'BRAKE ON'|'PICK UP'|'PLUG IN'|'LIGHT IT UP'|'CHECK IT'|'SEND IT';
+export type Verb='WAVE IN'|''|'TAKE HOLD'|'BRAKE ON'|'PICK UP'|'PLUG IN'|'LIGHT IT UP'|'CHECK IT'|'SEND IT';
 /** What is in the player's hands, or under their feet. */
 export type Hands={kind:'push'|'feet'|'carry'|'signal';label:string;to:string;body:Body;gait:Gait;size:number;route:Point[];goal:Goal;fit:Fit;/** The first corner is behind you: draw it back out by the bar. */back:boolean;verb:Verb;/** The button would do something now. */ready:boolean;own?:T.Object3D;clock:number;press:number;hold:boolean};
 export type Touch={on:'bar'|'front'|'case'|'plug';id:number}|{on:'desk'|'stop'|'come'}|null;
@@ -170,7 +170,7 @@ export class WheelieShift{
  }
  // ---- the saved job moves on ---------------------------------------------------
  /** A light is down where it belongs. It is counted as soon as the job can count it. */
- private land(id:number,byHand:boolean){if(this.state.phase==='strike'&&this.packing.has(id)){this.early.add(id);this.emit('landed',id);return;}this.done.add(id);if(byHand)this.hands.add(id);this.emit('landed',id);for(const i of order(this.state)){if(!this.done.has(i))continue;const s=this.state,next=moveNye(s,i,destination(s,i),!this.hands.has(i));if(next.mistakes!==s.mistakes)continue;this.done.delete(i);this.hands.delete(i);this.to(next);}}
+ private land(id:number,byHand:boolean){if(this.state.phase==='strike'&&this.packing.has(id)){this.early.add(id);if(byHand)this.hands.add(id);this.emit('landed',id);return;}this.done.add(id);if(byHand)this.hands.add(id);this.emit('landed',id);for(const i of order(this.state)){if(!this.done.has(i))continue;const s=this.state,next=moveNye(s,i,destination(s,i),!this.hands.has(i));if(next.mistakes!==s.mistakes)continue;this.done.delete(i);this.hands.delete(i);this.to(next);}}
  private readonly hands=new Set<number>();
  /** On a truck already while the last ones are still coming out of the pods. Counted when the job gets to packing. */
  private readonly early=new Set<number>();private readonly packing=new Set<number>();
@@ -392,7 +392,7 @@ export class WheelieShift{
   if(p==='unload'){const id=order(s).find(id=>s.stock[id]==='truck'&&!this.claimed.has(id)&&!this.done.has(id)&&yours(s,id)===(n===0))??-1;return id>=0&&(n===0||this.wagons[truckOf(id,variantOf(s))].ramp>.98)?id:-1;}
   if(p==='pods')return n<=PUSHERS?this.pick(n?PLACES[n-1]:YOURS.at+1,n===0):-1;
   if(p==='pack')return n===0?packOrder(s).find(id=>s.stock[id]==='returned'&&!this.packing.has(id)&&!this.done.has(id)&&yours(s,id))??-1:this.toPack(false);
-  return p==='strike'&&(n===GUIDE||n===INSIDE)?this.toPack(true):-1;
+  /* All out of the pods: no standing about, the player takes the next one to a truck. */return p==='strike'&&(n===GUIDE||n===INSIDE||n===0&&!this.auto&&!this.more())?this.toPack(true):-1;
  }
  /** The next one on to a truck, or -1. `early`: while the last ones are still coming out, the crew make a start. */
  private toPack(early:boolean):number{
@@ -424,8 +424,18 @@ export class WheelieShift{
    if(p==='dispatch'){const t=nextTruck(s);this.move='send'+t;if(this.wagonJobs.has(t)){yield;this.verbs.step(a);continue;}yield* this.signal(a,t);if(this.state===s)this.to(advanceNye(s));yield* wait(.4);continue;}
    if(p==='strike'&&this.more()){this.move='strike'+count(s,'returned');yield* this.strike(a);continue;}
    if(id>=0&&(p!=='unload'&&p!=='pack'||this.wagons[truckOf(id,variantOf(s))].ramp>.98&&this.near(id))){this.move=p+id;yield* this.job(a,id);continue;}
-   yield* this.rest(a,0,()=>{const i=this.next(0);return this.state.phase==='strike'&&this.more()||i>=0&&(p!=='unload'&&p!=='pack'||this.wagons[truckOf(i,variantOf(this.state))].ramp>.98&&this.near(i))||this.state.phase==='pack'&&this.state.spare==='used'&&i<0&&!this.pending()||this.state.phase==='show'&&faultPod(this.state)!==null&&this.time-this.cheerAt>5;});
+   if(p==='pods'&&this.waiting()!==null&&!this.auto){this.move='wave';yield* this.waveIn(a);continue;}
+   yield* this.rest(a,0,()=>{const i=this.next(0);return this.state.phase==='strike'&&this.more()||i>=0&&this.state.phase===p&&(p!=='unload'&&p!=='pack'||this.wagons[truckOf(i,variantOf(this.state))].ramp>.98&&this.near(i))||p==='pods'&&!this.auto&&this.waiting()!==null||this.state.phase==='pack'&&this.state.spare==='used'&&i<0&&!this.pending()||this.state.phase==='show'&&faultPod(this.state)!==null&&this.time-this.cheerAt>5;});
   }
+ }
+ /** The crew still have a light to put in, and yours are done: how far along the edge the nearest of them is. */
+ private waiting():number|null{const x=[...this.held].filter(([id,h])=>h.actor!==this.me&&this.state.stock[id]==='staged').map(([,h])=>this.place(h.actor));return x.length?Math.max(...x):null;}
+ /** GUESS: stand at the edge beside them and wave the last ones in. */
+ private *waveIn(a:Actor):Script{
+  const over=()=>this.state.phase!=='pods'||this.waiting()===null,at=():Point=>[(this.waiting()??PLACES[0])+1.05,EDGE-2.6];let up=0;
+  yield* this.onFoot(a,at,()=>-.7,'THE EDGE','WAVE IN',undefined,undefined,undefined,over);if(over())return;
+  for(let t=0;(t<2.4||up>0)&&!over();){const dt=yield;t+=dt;up=clamp(up+(t<2.4?dt:-dt)*3,0,1);if(t<2.4)this.hails.set(a,'come');else this.hails.delete(a);const sway=Math.sin(this.time*5);this.verbs.step(a,0,up,1.3,[V(-.17,.85,.08),V(.3,1.25+.12*sway,.34-.12*sway)]);}
+  this.hails.delete(a);
  }
  private pending(){return this.state.stock.some((p,i)=>p==='returned'||this.held.has(i));}
  /** Your turn on this truck is coming up: only the two in front of you are still to go. */

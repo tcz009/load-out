@@ -25,6 +25,8 @@ KNOWN means the owner said so. SEEN means it is in a private site photo. **GUESS
 
 **No two quite the same.** The player's second light has a stiff brake: hold it down. Once a night a full pod comes in between and the player's is a bit behind. Maya calls the last one in.
 
+**No standing about.** When the player's lights are in and the crew still have some, the player goes to the edge and waves them in (**GUESS**). When the pods are empty in the strike, the player takes the next light to a truck.
+
 **Missing it.** The light stops at the yellow edge. It cannot go into the gap, and a doorway that is moving off closes to it gently. The guide holds a hand up, the crew further along put theirs in that pod, and the player has the next one. No crash, no lost points, no telling off. Any light goes in any pod, so a miss never leaves a hole.
 
 ## Who is there

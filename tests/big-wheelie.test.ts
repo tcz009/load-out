@@ -77,6 +77,13 @@ describe('Big Wheelie by hand',()=>{
   expect(PITCH-2*POD.half).toBeGreaterThan(POD.half);const at=(p:number)=>podAt(p,.37);
   for(let p=0;p<POD_COUNT;p++){const a=at(p),b=at((p+1)%POD_COUNT),d=Math.hypot(a.x-b.x,a.y-b.y);expect(d,'pod '+p).toBeGreaterThan(3.4);/* Dead even along the platform; the flat part is taken up on the way over the top, which gives a tenth there. */if(a.y===0&&b.y===0)expect(d,'pod '+p).toBeCloseTo(PITCH,6);else expect(d,'pod '+p).toBeLessThan(PITCH*1.12);}
  });
+ it('nobody stands about: hands on within five seconds, and never more than fifteen with nothing to do, quick or slow',()=>{
+  for(const v of variants)for(const slow of [0,3]){
+   const s=new WheelieShift(freshStart(initialNye(v)));let tick=0,idle=0,most=0,first=-1,off=0,live=0;s.onEvent=e=>{if(e==='grab')off=slow;};
+   while(s.time<900&&s.state.phase!=='complete'){off-=DT;s.hand=off>0?{throttle:0,steer:0,spray:false}:wheelieHand(s.you,tick++);s.step(DT);const at=s.you||s.busy;if(at&&first<0)first=s.time;if(s.state.phase==='show'){idle=0;if(faultPod(s.state)===null){if(!live)live=s.time;if(s.time-live>10)s.endShow();}}else idle=at?0:idle+DT;most=Math.max(most,idle);}
+   expect(s.state.phase,v).toBe('complete');expect(first,v).toBeLessThan(5);expect(most,v+' '+slow).toBeLessThan(15);s.dispose();
+  }
+ },60000);
  it('left standing in the pod with a stiff brake, the player is off again before the doors shut',()=>{
   const s=new WheelieShift(upTo('classic','pods'));play(s,{limit:120,until:()=>s.state.manual===1});play(s,{limit:120,until:()=>!!s.you?.hold});expect(s.you?.hold).toBe(true);
   // A tap is not enough, and letting go for good is no trap either.

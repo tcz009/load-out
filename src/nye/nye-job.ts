@@ -29,9 +29,12 @@ const STEPS:Record<NyePhase,[string,string]>={
 };
 const PHASES=Object.keys(STEPS) as NyePhase[];
 const HOW:Partial<Record<string,string>>={
- 'feetTAKE HOLD':'Walk round behind it to the push bar.','push':'It’s heavy. Ease it off, steer early, slow down for the mark.','pushpod':'The pods keep creeping. Line up with the open one, roll straight in, then brake on.','pushback':'Pull back on the stick to draw it out. The pod keeps moving.',
+ 'feetTAKE HOLD':'Walk round behind it to the push bar.','push':'It’s heavy. Ease it off, steer early, slow down for the mark.','pushpod':'The pods keep creeping. Line up with the open one, roll straight in, then brake on.','feetWAVE IN':'You’re done. Wave the last ones in.','pushback':'Pull back on the stick to draw it out. The pod keeps moving.',
  'feetPICK UP':'Three spares by the desk. Read the tags: you want C16.','carry':'Take it to pod 16.','feetCHECK IT':'Pod 16 has stayed dark. See what the desk says.','feetLIGHT IT UP':'Over to the desk.','signalPLUG IN':'Hold the button to plug it in.','signalSEND IT':'Give the driver the nod.'};
 const YARD=['kit.castors_rough','kit.castors_smooth','kit.flight_case_1','kit.flight_case_2','kit.butterfly_latch','kit.rubber_ramp_1','kit.rubber_ramp_2','kit.steeldeck_1','kit.steeldeck_2','kit.sliding_door','kit.roller_shutter','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.air_brake'] as const;
+/** Somebody who has put one light in its pod knows how it goes, tomorrow as well. */
+const PODS_KEY='loadout-big-wheelie-knows-pods';
+const knowsPods=()=>{try{return localStorage.getItem(PODS_KEY)==='1';}catch{return false;}},learnPods=()=>{try{localStorage.setItem(PODS_KEY,'1');}catch{/* Told again next time. */}};
 export class NyeJob{
  readonly root=document.createElement('section');private state:NyeState;private shift!:WheelieShift;private scene?:NyeScene;private readonly voice:ChapterVoice;private readonly finaleAudio:NyeFinaleAudio;private readonly sound:JobSound;private readonly turn=new CrewTurn();private readonly stick:HandStick;private readonly skipper:SkipEnding;private readonly ac=new AbortController();
  private dead=false;private message='';private messageAt=0;private told='';private holding='';private drawn='';private liveFor=0;private rolled=0;private last={x:0,z:0};private saveAt=0;
@@ -70,7 +73,7 @@ export class NyeJob{
   this.turn.run(dt,d=>{if(this.turn.over(s.move)){s.auto=false;this.stick.clear();this.tell('Back to you.');}s.auto=this.turn.on;s.step(d);
    if(this.state.phase==='show'&&faultPod(this.state)===null){this.liveFor+=d;if(this.turn.on&&this.liveFor>15)this.endShow();}else this.liveFor=0;
    if(this.state.phase==='complete'&&this.turn.on)this.turn.off();});
-  if(this.dead)return;if(this.message&&performance.now()-this.messageAt>5200)this.tell('');
+  if(this.dead)return;if(this.message&&performance.now()-this.messageAt>4000)this.tell('');
   this.rolling(dt);this.controls();this.skipper.shown=!!this.scene?.ending;
  }
  private rolling(dt:number){
@@ -104,10 +107,10 @@ export class NyeJob{
  // ---- what happened -----------------------------------------------------------------
  private event(e:ShiftEvent,id?:number){
   const h=this.shift.you,mine=id!==undefined&&this.shift.holder(id)===this.shift.me,near=mine?.7:.16;
-  if(e==='yours'&&h){const k=h.kind==='push'?h.back?'pushback':h.verb?'pushpod':'push':h.kind==='carry'?'carry':h.kind+h.verb;if(this.told.includes(k+'|'))return;this.told+=k+'|';this.tell(HOW[k]??'');}
+  if(e==='yours'&&h){const k=h.kind==='push'?h.back?'pushback':h.verb?'pushpod':'push':h.kind==='carry'?'carry':h.kind+h.verb;if(this.told.includes(k+'|')||k==='pushpod'&&knowsPods())return;this.told+=k+'|';this.tell(HOW[k]??'');}
   else if(e==='bang'){this.audio.play('complete');this.tell('Dead on.');}
   else if(e==='down')this.tell('That’ll do.');
-  else if(e==='brake')this.sound.hit('kit.butterfly_latch',near);
+  else if(e==='brake'){this.sound.hit('kit.butterfly_latch',near);if(this.shift.holder(id!)===this.shift.me&&!this.shift.auto){if(this.message===HOW.pushpod)this.tell('');learnPods();}}
   else if(e==='grab'){if(mine)this.sound.hit('kit.flight_case_1',.25,{rate:1.3});}
   else if(e==='landed'){this.sound.land('rubber_ramp',.3);this.render();}
   else if(e==='stiff')this.tell('Stiff brake, this one. Hold it down.');
