@@ -7,7 +7,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 
 [**▶ Play the free demo**](https://tcz009.github.io/load-out/)
 
-Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
+Three jobs: load the lorries (**First Day, First Deck** in the Transit, then **Let There Be Bass** in the Luton), build the **Pit Barriers** in front of the stage, and put in the **Toilet Compound** with the forklift. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
 - **Current beta candidate:** v3.4.37 (private beta candidate; release/device acceptance pending) — see [CHANGELOG.md](CHANGELOG.md)
