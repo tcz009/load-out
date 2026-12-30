@@ -14,7 +14,7 @@ import type {LookStep} from './look-switch';
  * Every step has its own switch, and with all of them off the job is exactly what
  * it was: nothing is altered in place, only swapped or added, and all of it can be
  * put back. That is also what a phone gets when it cannot keep up. People keep
- * their own materials: only the light around them changes. */
+ * their own materials and their own light (people-light.ts). */
 export type LookArt={field:T.Texture;fieldBumps:T.Texture;tarmac:T.Texture;tarmacBumps:T.Texture;kit:T.Texture;marks:T.Texture};
 export async function loadLookArt():Promise<LookArt>{
  const loader=new T.TextureLoader(),get=async(url:string,colour:boolean,tiles=true)=>{const t=await loader.loadAsync(url);if(colour)t.colorSpace=T.SRGBColorSpace;if(tiles)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;};
@@ -28,21 +28,25 @@ export type Moving=Foot&{y:number;show:boolean};
 /** The marks on the sheet, left to right and top to bottom. */
 export const MARKS=['scuff','chip','scratch','tape','boot-left','boot-right','tyre','tread','skid','skids','mud','dry-mud'] as const;
 export type Mark={mark:(typeof MARKS)[number];at:[number,number,number];size:[number,number];turn?:number;/** which way it faces */face?:'up'|'left'|'right'};
+export type Ground={mesh:T.Mesh;kind:'field'|'tarmac';/** how wide a path is, when its edges break up into the grass */edge?:number};
+/** Grass and paving, as the shared builder marked them. */
+function findGround(scene:T.Scene){const out:Ground[]=[];scene.traverse(o=>{const k=o.userData.ground;if(o instanceof T.Mesh&&(k==='grass'||k==='track'))out.push({mesh:o,kind:k==='grass'?'field':'tarmac'});});return out;}
 export type LookScene={
- scene:T.Scene;renderer:T.WebGLRenderer;light:Pick<SiteLookOptions,'when'|'where'|'sun'|'fill'|'sky'>;grass:T.Mesh;path:T.Mesh;
+ scene:T.Scene;renderer:T.WebGLRenderer;/** the settings for a light of its own, or the one the job is already lit by */light:Pick<SiteLookOptions,'when'|'where'|'sun'|'fill'|'sky'>|SiteLook;/** left out, every grass and paved surface in the scene is found */grounds?:readonly Ground[];
  /** plainly coloured kit that stands about, the painted cases whose bright edges are bare metal, and what is carried and kept clean */kit:T.Object3D[];cases:T.Object3D[];clean:T.Object3D[];
  still:readonly Foot[];moving:number;/** trees that can sway, tents the sun comes through, and flags */leaves:readonly T.InstancedMesh[];tents:readonly Tent[];flags:readonly Flag[];/** somebody who asked for less motion */calm:boolean;ground:readonly Mark[];on:readonly {to:T.Object3D;marks:readonly Mark[]}[];
 };
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const NOISE='float lookHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat lookNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lookHash(i),lookHash(i+vec2(1.,0.)),f.x),mix(lookHash(i+vec2(0.,1.)),lookHash(i+vec2(1.,1.)),f.x),f.y);}';
 /** Ground seen from above: two copies of the picture at different sizes and turns, mixed by noise so that no repeat shows. */
-function groundMaterial(map:T.Texture,bumps:T.Texture,size:number,edge:number){
- const m=new T.MeshStandardMaterial({/* grass a little greener than its picture, to stand up to the warm sun */color:edge>0?0xffffff:0xecfff4,roughness:.95,metalness:0,transparent:edge>0});m.customProgramCacheKey=()=>'look-ground-'+(edge>0);
+function groundMaterial(map:T.Texture,bumps:T.Texture,size:number,field:boolean,edge:number,was:T.Color|null){
+ /* A darker lane stays darker than the yard it runs through. */const k=was&&!field?Math.min(1,(was.r+was.g+was.b)/.84):1;
+ const m=new T.MeshStandardMaterial({/* grass a little greener than its picture, to stand up to the warm sun */color:field?0xecfff4:new T.Color(k,k,k),roughness:.95,metalness:0,transparent:edge>0});m.customProgramCacheKey=()=>'look-ground-'+field+(edge>0);
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{lookMap:{value:map},lookBumps:{value:bumps},lookSize:{value:1/size},lookEdge:{value:edge}});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vLook;varying vec2 vLookUv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=(modelMatrix*vec4(position,1.)).xz;vLookUv=uv;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLook;varying vec2 vLookUv;uniform sampler2D lookMap;uniform sampler2D lookBumps;uniform float lookSize;uniform float lookEdge;\n'+NOISE)
    .replace('#include <map_fragment>','vec2 lookA=vLook*lookSize,lookB=mat2(.83,.56,-.56,.83)*vLook*lookSize*.47+.31;float lookBig=lookNoise(vLook*.16),lookMid=lookNoise(vLook*.9+7.),lookOld=smoothstep(.55,.95,lookNoise(vLook*.55+31.)*.6+lookNoise(vLook*2.3)*.4);vec3 lookC=mix(texture2D(lookMap,lookA).rgb,texture2D(lookMap,lookB).rgb,smoothstep(.3,.7,lookMid*.45+lookBig*.55));diffuseColor.rgb*=lookC*mix(.82,1.12,lookBig)*mix(.94,1.05,lookMid);'
-    +(edge>0?'diffuseColor.rgb*=1.-.12*lookOld;float lookIn=min(vLookUv.y,1.-vLookUv.y)*lookEdge;diffuseColor.a*=smoothstep(.02,.14,lookIn-.16*lookNoise(vLook*5.)-.1*lookMid);':'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.12,1.05),lookOld*.55);'))
+    +(!field?'diffuseColor.rgb*=1.-.12*lookOld;'+(edge>0?'float lookIn=min(vLookUv.y,1.-vLookUv.y)*lookEdge;diffuseColor.a*=smoothstep(.02,.14,lookIn-.16*lookNoise(vLook*5.)-.1*lookMid);':''):'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.12,1.05),lookOld*.55);'))
    .replace('#include <roughnessmap_fragment>','vec3 lookG=texture2D(lookBumps,lookA).rgb;float roughnessFactor=lookG.b;')
    .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(lookG.r*2.-1.,1.,lookG.g*2.-1.,0.)).xyz);');};
  return m;
@@ -81,19 +85,19 @@ function markMesh(list:readonly Mark[],map:T.Texture){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({map,transparent:true,opacity:.62,roughness:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;m.renderOrder=-1;return m;
 }
 export class DayLook{
- private on=new Set<LookStep>();private want:Set<LookStep>;private low=false;private root=new T.Group();private light:SiteLook;private swaps:{mesh:T.Mesh;was:T.Material;now:T.Material;/** the same two with air round them */airWas?:T.Material;airNow?:T.Material}[]=[];private air=breeze();private flags;private still:T.Mesh;private blob:T.InstancedMesh;private marks:T.Mesh[]=[];private gone:{dispose():void}[]=[];
+ private on=new Set<LookStep>();private want:Set<LookStep>;private low=false;private root=new T.Group();private light:SiteLook;private mine:boolean;private grounds:readonly Ground[];private swaps:{mesh:T.Mesh;was:T.Material;now:T.Material;/** the same two with air round them */airWas?:T.Material;airNow?:T.Material}[]=[];private air=breeze();private flags;private still:T.Mesh|null;private blob:T.InstancedMesh;private marks:T.Mesh[]=[];private gone:{dispose():void}[]=[];
  private at=V();private size=V();private m=new T.Matrix4();private q=new T.Quaternion();
  constructor(private o:LookScene,art:LookArt,steps:Iterable<LookStep>){
-  this.want=new Set(steps);o.scene.userData.look=this;o.scene.add(this.root);this.light=new SiteLook(o.scene,o.renderer,{...o.light,steps:[]});
-  const s=stillShade(o.still);this.still=s.m;this.root.add(s.m);const g=paper(64,64);patch(g,32,32,17,17,0,17,.62);const map=picture(g);this.blob=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),shade(map,2),o.moving);this.blob.frustumCulled=false;this.blob.renderOrder=-2;this.root.add(this.blob);
+  this.want=new Set(steps);o.scene.userData.look=this;o.scene.add(this.root);this.mine=!(o.light instanceof SiteLook);this.light=o.light instanceof SiteLook?o.light:new SiteLook(o.scene,o.renderer,{...o.light,steps:[]});this.grounds=o.grounds??findGround(o.scene);
+  const s=o.still.length?stillShade(o.still):null;this.still=s?.m??null;if(s)this.root.add(s.m);const g=paper(64,64);patch(g,32,32,17,17,0,17,.62);const map=picture(g);this.blob=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),shade(map,2),o.moving);this.blob.frustumCulled=false;this.blob.renderOrder=-2;this.root.add(this.blob);
   if(o.ground.length){const k=markMesh(o.ground,art.marks);this.root.add(k);this.marks.push(k);}for(const t of o.on){const k=markMesh(t.marks,art.marks);t.to.add(k);this.marks.push(k);}
   const swap=(mesh:T.Mesh,now:T.Material)=>this.swaps.push({mesh,was:mesh.material as T.Material,now}),made=new Map<T.Material,T.Material>();
-  swap(o.grass,groundMaterial(art.field,art.fieldBumps,2.6,0));const path=o.path.geometry as T.PlaneGeometry;swap(o.path,groundMaterial(art.tarmac,art.tarmacBumps,1.9,path.parameters.height));
+  for(const g of this.grounds){const f=g.kind==='field';swap(g.mesh,groundMaterial(f?art.field:art.tarmac,f?art.fieldBumps:art.tarmacBumps,f?2.6:1.9,f,g.edge??0,g.edge?null:(g.mesh.material as T.MeshStandardMaterial).color));}
   for(const [roots,bare,dirt] of [[o.cases,true,.3],[o.clean,false,0],[o.kit,false,.36]] as const)for(const r of roots)r.traverse(x=>{if(!(x instanceof T.Mesh)||x instanceof T.InstancedMesh||x instanceof T.SkinnedMesh||!x.layers.mask||!(x.material instanceof T.MeshStandardMaterial)||x.material.map||x.material.transparent||x.material.flatShading||this.swaps.some(k=>k.mesh===x))return;let n=made.get(x.material);if(!n)made.set(x.material,n=kitMaterial(x.material,art.kit,bare,dirt));swap(x,n);});
   // Thin things: whole trees, and only the cloth of a tent.
   const thin=new Map<T.Material,T.Material>(),air=(m:T.Material,kind:'leaf'|'canvas')=>{let n=thin.get(m);if(!n)thin.set(m,n=airy(m as T.MeshStandardMaterial,kind,this.air));return n;};for(const l of o.leaves){const m=l.material as T.Material,a=air(m,'leaf');this.swaps.push({mesh:l,was:m,now:m,airWas:a,airNow:a});}for(const k of this.swaps)if(!k.airWas&&k.was instanceof T.MeshStandardMaterial&&markCanvas(k.mesh,o.tents)){k.airWas=air(k.was,'canvas');k.airNow=air(k.now,'canvas');}
   this.flags=flags(o.flags,this.air);this.root.add(this.flags.root);this.gone.push(this.flags,...thin.values());
-  this.gone.push(map,s.map,...Object.values(art));this.wear();
+  this.gone.push(map,...Object.values(art));if(s)this.gone.push(s.map);this.wear();
  }
  /** What is asked for. Easing on a slow phone is separate, and always wins. */
  set(steps:Iterable<LookStep>){this.want=new Set(steps);this.wear();}
@@ -101,16 +105,17 @@ export class DayLook{
  ease(level:string|undefined){const low=level==='low';if(low!==this.low){this.low=low;this.wear();}}
  get steps():readonly LookStep[]{return [...this.on];}
  private wear(){
-  const {grass}=this.o,on=this.on=new Set(this.low?[]:this.want);this.light.set([...on].filter((s):s is LightStep=>s==='sky'||s==='shadows'||s==='grade'));
-  this.still.visible=this.blob.visible=on.has('contact');for(const m of this.marks)m.visible=on.has('decals');
+  const on=this.on=new Set(this.low?[]:this.want);if(this.mine)this.light.set([...on].filter((s):s is LightStep=>s==='sky'||s==='shadows'||s==='grade'));
+  this.blob.visible=on.has('contact');if(this.still)this.still.visible=on.has('contact');for(const m of this.marks)m.visible=on.has('decals');
   const wind=on.has('wind'),glow=on.has('glow'),airy=wind||glow;this.air.lookWind.value=wind?1:0;this.air.lookGlow.value=glow?1:0;this.flags.root.visible=airy;
-  for(const s of this.swaps)s.mesh.material=on.has('materials')?airy&&s.airNow||s.now:airy&&s.airWas||s.was;grass.renderOrder=on.has('materials')?-4:0;this.o.path.renderOrder=on.has('materials')?-3:0;
+  for(const s of this.swaps)s.mesh.material=on.has('materials')?airy&&s.airNow||s.now:airy&&s.airWas||s.was;/* A path with broken edges is laid over the grass. */if(this.grounds.some(g=>g.edge))for(const g of this.grounds)g.mesh.renderOrder=on.has('materials')?g.edge?-3:-4:0;
  }
  /** After the job has placed its own sun: fit the shadow round what is on screen, and keep it still while the picture moves. */
- step(camera:T.PerspectiveCamera,at:{x:number;z:number},things:readonly Moving[]){
-  this.light.step(camera,at);if(this.on.has('wind'))this.air.lookTime.value=this.o.calm?1.3:performance.now()/1000%3600;
+ step(camera:T.Camera,at:{x:number;z:number},things:readonly Moving[]){
+  if(this.mine)this.light.step(camera,at);if(this.on.has('wind'))this.air.lookTime.value=this.o.calm?1.3:performance.now()/1000%3600;
   if(this.on.has('contact')){let n=0;for(const o of things){if(!o.show||o.y>.3||n>=this.o.moving)continue;/* Fades by shrinking as it leaves the ground. */const k=1-o.y/.3*.6;this.blob.setMatrixAt(n++,this.m.compose(this.at.set(o.x,o.y+.013,o.z),this.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,o.yaw),this.size.set(o.hx*1.75*k,1,o.hz*1.75*k)));}this.blob.count=n;this.blob.instanceMatrix.needsUpdate=true;}
  }
+ render(camera:T.Camera){this.light.render(camera);}
  /** Puts the job back as it was, then lets go of everything made here. */
- dispose(){this.want.clear();this.wear();this.light.dispose();delete this.o.scene.userData.look;for(const m of this.marks){m.geometry.dispose();(m.material as T.Material).dispose();m.removeFromParent();}for(const m of [this.still,this.blob]){m.geometry.dispose();(m.material as T.Material).dispose();}this.blob.dispose();for(const n of new Set(this.swaps.filter(s=>s.now!==s.was).map(s=>s.now)))n.dispose();for(const g of this.gone)g.dispose();this.root.removeFromParent();}
+ dispose(){this.want.clear();this.wear();if(this.mine)this.light.dispose();delete this.o.scene.userData.look;for(const m of this.marks){m.geometry.dispose();(m.material as T.Material).dispose();m.removeFromParent();}for(const m of [this.still,this.blob]){if(!m)continue;m.geometry.dispose();(m.material as T.Material).dispose();}this.blob.dispose();for(const n of new Set(this.swaps.filter(s=>s.now!==s.was).map(s=>s.now)))n.dispose();for(const g of this.gone)g.dispose();this.root.removeFromParent();}
 }

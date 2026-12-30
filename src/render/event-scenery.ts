@@ -71,7 +71,7 @@ export function nightSky(seed:number,extent:number){
 export type AudiencePosition={position:T.Vector3;seated:boolean;yaw?:number};
 export function audienceMesh(people:AudiencePosition[],seed:number,style:'default'|'field'='default'){
  if(style==='field')return raverCrowd(people,seed);
- const r=rng(seed),group=new T.Group(),owned:Own[]=[],dummy=new T.Object3D();
+ const r=rng(seed),group=new T.Group(),owned:Own[]=[],dummy=new T.Object3D();group.name='crowd';
  const make=(geo:T.BufferGeometry,mult=1)=>{const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.9});const m=new T.InstancedMesh(geo,mat,people.length*mult);m.userData.mult=mult;group.add(m);owned.push(geo,mat,m);return m;};
  const heads=make(new T.SphereGeometry(.15,7,6)),hair=make(new T.SphereGeometry(.155,7,5,0,Math.PI*2,0,1.75)),bodies=make(new T.CapsuleGeometry(.19,.38,2,6)),arms=make(new T.CapsuleGeometry(.064,.25,2,5),2),legs=make(new T.CapsuleGeometry(.074,.40,2,5),2),shoes=make(new T.BoxGeometry(.14,.10,.21),2);
  const shirts=[0x344d70,0xad5f54,0xd9b456,0x567e71,0x653f68,0x6a7e8b,0xb4bcbb,0x45505b,0xd47e4b],skins=[0xcb916f,0xa47754,0xe8bb92,0x835b45,0xd2a584],trousers=[0x283446,0x46566a,0x394348,0x726251];

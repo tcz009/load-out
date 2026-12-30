@@ -91,7 +91,7 @@ export function raverCrowd(people:readonly AudiencePosition[],seed:number){
   for(const k of parts)jobs[k].upto.push(jobs[k].matrix.length);
  }
  const cloth=new T.MeshStandardMaterial({color:0xffffff,roughness:.82,side:T.DoubleSide}),light=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
- const group=new T.Group(),owned:{dispose():void}[]=[cloth,light],tint=new T.Color();
+ const group=new T.Group(),owned:{dispose():void}[]=[cloth,light],tint=new T.Color();group.name='crowd';
  const meshes=parts.map(k=>{const job=jobs[k],m=new T.InstancedMesh(geometry[k],k==='glow'?light:cloth,job.matrix.length);m.name='raver-'+k;job.matrix.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,tint.set(job.color[i]));});if(job.matrix.length)m.computeBoundingSphere();group.add(m);owned.push(geometry[k],m);return {m,upto:job.upto};});
  /** Whole people appear in the same order as before, never loose hats or arms. */
  const reveal=(fraction:number)=>{const n=Math.floor(people.length*Math.max(0,Math.min(1,fraction)));for(const {m,upto} of meshes)m.count=upto[n];};

@@ -25,7 +25,7 @@ const TENTS=[{x:-24,z:8,r:13,above:0},{x:18.5,z:11,r:5.5,above:1.95},{x:-18,z:30
 const FLAGS=[{at:[9.75,3.3,PATH.z0-.5],colour:0xf08a24},{at:[9.75,3.3,PATH.z1+.5],colour:0xf08a24},{at:[-7.75,7.75,37.2],colour:0xffce49,size:1.5},{at:[7.05,7.75,37.2],colour:0xffce49,size:1.5}] satisfies Flag[];
 export function cableLook(b:CableLookArt,scene:T.Scene,renderer:T.WebGLRenderer,venue:CableVenue,props:CableProps,calm:boolean){
  const still:Foot[]=SITE.filter(p=>p.art!=='gate').map(p=>({x:p.x,z:p.z,hx:p.hx,hz:p.art==='ped'||p.art==='front'?p.hz*.5:p.hz,yaw:p.yaw}));still.push({x:-.8,z:40.4,hx:7.7,hz:4,yaw:0});
- return new b.make({scene,renderer,light:{when:lookTime(location.search),where:'outdoors',sun:venue.sun,fill:venue.hemi,sky:venue.sky},grass:venue.grass,path:venue.path,kit:[venue.root],cases:[props.caseRoot],clean:[props.root],still,moving:9,leaves:[venue.leaves],tents:TENTS,flags:FLAGS,calm,ground:GROUND,on:[{to:props.caseRoot,marks:CASE}]},b.art,b.steps);
+ return new b.make({scene,renderer,light:{when:lookTime(location.search),where:'outdoors',sun:venue.sun,fill:venue.hemi,sky:venue.sky},grounds:[{mesh:venue.grass,kind:'field'},{mesh:venue.path,kind:'tarmac',edge:(venue.path.geometry as T.PlaneGeometry).parameters.height}],kit:[venue.root],cases:[props.caseRoot],clean:[props.root],still,moving:9,leaves:[venue.leaves],tents:TENTS,flags:FLAGS,calm,ground:GROUND,on:[{to:props.caseRoot,marks:CASE}]},b.art,b.steps);
 }
 const list:Moving[]=[];
 export function lookThings(props:CableProps,cast:CableCast):readonly Moving[]{
