@@ -52,7 +52,7 @@ export class CrewTurnsUp {
   private plain: ((up: number) => void) | null = null;
   private readonly line: EndLine;
 
-  constructor(readonly actor: CrewActor, private readonly way: Way, private readonly options: { floor: Floor; line: string; /** Their finished 3D body, if they have one and it is here. */ skin?: () => CrewSkin | null; /** Or the figure dressed as them. */ figure?: Portrait; reducedMotion: boolean; /** Out of sight until they set off, unless the job has them on show already. */ shown?: boolean }) {
+  constructor(readonly actor: CrewActor, private readonly way: Way, private readonly options: { floor: Floor; line: string; /** Their finished 3D body, if they have one and it is here. */ skin?: () => CrewSkin | null; /** Or the figure dressed as them, for as long as there is no such body. */ figure?: Portrait; reducedMotion: boolean; /** Out of sight until they set off, unless the job has them on show already. */ shown?: boolean }) {
     this.line = new EndLine(options.floor, options.line);
     if (!options.shown) actor.root.visible = false;
   }
@@ -62,6 +62,8 @@ export class CrewTurnsUp {
     this.actor.root.visible = true; this.go('coming');
     if (this.options.reducedMotion) this.time = this.way.seconds;
   }
+  /** Seconds into turning up, for a job that moves something along with them. */
+  get elapsed(): number { return this.time; }
   get here(): boolean { return this.stage !== 'waiting' && this.stage !== 'coming'; }
   get over(): boolean { return this.stage === 'staying'; }
   get talking(): boolean { return this.line.on; }
@@ -86,7 +88,8 @@ export class CrewTurnsUp {
     const up = this.stage === 'thumbs up' && this.wait < 2.1 ? 1 : 0;
     this.thumb = this.options.reducedMotion ? up : THREE.MathUtils.clamp(this.thumb + (up ? dt : -dt) / 0.32, 0, 1);
     const skin = this.options.skin?.(), figure = this.options.figure;
-    if (figure) {
+    if (skin) skin.thumbsUp = this.thumb;
+    else if (figure) {
       if (this.thumb) {
         const u = this.thumb * this.thumb * (3 - 2 * this.thumb), [x, y, z] = actorLimbPose(1, 0, false).hand, set = this.way.hands;
         if (set) figure.actor.pose(0, false, 0, 1, 0, { hands: [set.rest[0].clone().lerp(set.raised, u), set.rest[1]] }); else figure.actor.pose(0, false, 0, u, 0, { hands: [RAISED, new THREE.Vector3(x, y, z)] });
@@ -95,7 +98,7 @@ export class CrewTurnsUp {
       else if (this.here && !this.way.hands) { figure.hold(0, 'rest'); figure.hold(1, 'rest'); }
       // Loud enough to be a word, and no wider than anybody opens it.
       const want = Math.min(1, Math.max(0, this.line.loud - 0.03) * 5); figure.open += (want - figure.open) * Math.min(1, dt * 22); figure.update(dt);
-    } else if (skin) skin.thumbsUp = this.thumb; else if (this.thumb || this.plain) (this.plain ??= plainThumb(this.actor))(this.thumb);
+    } else if (this.thumb || this.plain) (this.plain ??= plainThumb(this.actor))(this.thumb);
   }
 
   /** Leaving: their voice goes with them. */

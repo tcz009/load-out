@@ -8,6 +8,8 @@ function kneeOf(hip:T.Vector3,ankle:T.Vector3){
  const y=ankle.y-hip.y,z=ankle.z-hip.z,d=T.MathUtils.clamp(Math.hypot(y,z),.06,THIGH+SHIN),along=(THIGH*THIGH-SHIN*SHIN+d*d)/(2*d),out=Math.sqrt(Math.max(0,THIGH*THIGH-along*along)),l=Math.hypot(y,z)||1,uy=y/l,uz=z/l;
  return new T.Vector3((hip.x+ankle.x)/2,hip.y+uy*along+uz*out,hip.z+uz*along-uy*out);
 }
+/** Where the middle of each fist (left, right, as `hands`) goes round one bar, in the actor's own frame. `over`: knuckles up; otherwise fingers underneath, to carry it. */
+export type Rail={at:readonly T.Vector3[];over:boolean;/** when the two hands hold different things: which way each thumb points */thumbs?:readonly T.Vector3[]};
 /** A reusable articulated pair, based on the already-shipped festival people. */
 export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steelshield'='crew',count:1|2=2){
  const geometries=actorGeometries(),materials=new Set<T.Material>();const axes=new T.Vector3(0,1,0);
@@ -20,16 +22,16 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
   const span=(m:T.Mesh,a:T.Vector3,b:T.Vector3)=>{const delta=b.clone().sub(a);m.position.copy(a).addScaledVector(delta,.5);m.scale.set(1,delta.length(),1);m.quaternion.setFromUnitVectors(axes,delta.normalize());};
   const shoulders=[new T.Vector3(),new T.Vector3()];
   /** What the last pose asked of the body, for a finished 3D person worn over this figure (render/crew-skin.ts). */
-  const posture={walking:false,strides:false,reach:0,low:0,bend:0},plain=[...torso.children,...root.children.filter(o=>o!==torso)];let worn:T.Object3D|null=null;
+  const posture={walking:false,strides:false,reach:0,low:0,bend:0,clap:0,one:false,rail:null as Rail|null},plain=[...torso.children,...root.children.filter(o=>o!==torso)];let worn:T.Object3D|null=null;
   const wear=(skin:T.Object3D|null)=>{worn?.removeFromParent();worn=skin;if(skin)root.add(skin);for(const o of plain)o.visible=!skin;};
   /** `gait` is a ground stride in the actor's own frame, so feet can be planted
    * in any travel direction; `hands` puts each wrist (left, right) on a point. */
-  function pose(phase:number,walking:boolean,crouch:number,reach:number,gripHeight=.76,extra?:{gait?:{x:number;z:number};hands?:readonly T.Vector3[];/** radians a 3D person leans back against what they carry */back?:number;/** feet planted; how far the shoulders come forward. Giving it, even 0, bends the body at real hips and knees */lean?:number}){
+  function pose(phase:number,walking:boolean,crouch:number,reach:number,gripHeight=.76,extra?:{gait?:{x:number;z:number};hands?:readonly T.Vector3[];/** radians a 3D person leans back against what they carry */back?:number;/** 0 to 1: a 3D person claps, palms to each other and a smile */clap?:number;/** only the right hand is busy, round something narrow; a 3D person's other arm hangs and swings */one?:boolean;/** feet planted; how far the shoulders come forward. Giving it, even 0, bends the body at real hips and knees */lean?:number;/** a bar both hands close round; `hands` stays where a plain figure's wrists go */rail?:Rail}){
    const lean=T.MathUtils.clamp(extra?.lean??0,0,.28),low=.22*crouch,bob=walking?Math.abs(Math.sin(phase))*.025:0;torso.position.y=bob-low;torso.rotation.x=.12*crouch;torso.position.z=-.08*crouch+lean;
    // Jobs that give a lean bend at the hip joint, so the trousers stay on the legs however low the crew go.
    const joined=extra?.lean!==undefined,hipY=HIP-low+bob,hipZ=-.08*crouch+lean*.25,bend=Math.min(MAX_BEND,Math.asin(Math.min(1,(.135*crouch+lean*.75)/(SHOULDER-HIP))));
    if(joined){torso.rotation.x=bend;torso.position.set(0,hipY-HIP*Math.cos(bend),hipZ-HIP*Math.sin(bend));}
-   Object.assign(posture,{walking,strides:!extra?.gait,reach,low,bend:torso.rotation.x-(extra?.back??0)});
+   Object.assign(posture,{walking,strides:!extra?.gait,reach,low,bend:torso.rotation.x-(extra?.back??0),clap:extra?.clap??0,one:extra?.one??false,rail:extra?.rail??null});
   
    for(const l of limbs){const q=actorLimbPose(l.side,phase,walking),v=(p:readonly number[])=>new T.Vector3(p[0],p[1]+bob,p[2]);const shoulder=joined?new T.Vector3(q.shoulder[0],hipY+(SHOULDER-HIP)*Math.cos(bend),hipZ+(SHOULDER-HIP)*Math.sin(bend)):v(q.shoulder).add(new T.Vector3(0,-low,.055*crouch+lean)),hip=v(q.hip).add(new T.Vector3(0,-low,-.08*crouch+lean*.25));const foot=new T.Vector3(...q.foot),ankle=v(q.ankle),knee=v(q.knee).add(new T.Vector3(0,-low*.42,.19*crouch));
     if(extra?.gait&&walking){const s=l.side*gaitSwing(phase),gx=extra.gait.x*s,gz=extra.gait.z*s,up=q.foot[1];foot.x=q.foot[0]+gx;foot.z=gz;ankle.x=foot.x;ankle.z=gz;knee.x=l.side*.097+gx*.48;knee.z=gz*.48+up*.9+.015+.19*crouch;}

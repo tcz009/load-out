@@ -71,7 +71,7 @@ describe('Fleet v1.1 asset map', () => {
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(148);
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(162);
     // Rubbish round: dustbin lorry, big wheeled bin and black bags.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.vehicle.dustbin-lorry','model.equipment.big-wheeled-bin','model.equipment.refuse-bags']));
     // Chair Clear-up: the stacking chair.
@@ -81,6 +81,8 @@ describe('Fleet v1.1 asset map', () => {
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.crew.terry');
     // Maya, the stage manager, in the Living festival.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.crew.maya');
+    // The rigger, who comes down the rope at the end of Truss and Hoists.
+    expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.crew.rigger');
     // Gloved hands for close-ups.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.equipment.work-gloves');
     // Living festival: three VIP vehicles and the litter set.

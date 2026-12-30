@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {photo} from './photo-check';
 import {playMats} from './mat-run-player';
 import {SAVE_KEY,freshSave,type MatSave} from '../../src/flooring/mat-job';
 import {GUESS,TILES} from '../../src/flooring/mat-plan';
@@ -8,7 +9,7 @@ const open=async(page:Page,save?:MatSave)=>{await page.emulateMedia({reducedMoti
 for(const [hands,w,h] of [['touch',390,844],['touch',844,390],['keys',844,390]] as const)test('Flooring Crew by '+hands+', '+w+' by '+h,async({page},info)=>{
  test.setTimeout(SLOW?1800000:660000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('mats-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','drive');
  await playMats(page,{hands,most:SLOW?1700000:600000,shot:async n=>{await page.screenshot({path:info.outputPath('mats-'+n+'.png')});}});
- await expect(s.locator('.sl-stars')).toBeVisible({timeout:120000});await page.screenshot({path:info.outputPath('mats-card.png')});const o=await saved(page);console.log('mats '+hands+' '+w+': '+o.stars+' stars, '+Math.round(o.time)+' s, crew waited '+Math.round(o.short)+' s, bumps '+o.bumps+', laid by hand '+o.mine+', clean '+o.clean);expect(o.mine).toBeGreaterThan(0);expect(o.tiles.filter(t=>t===3)).toHaveLength(TILES);expect(o.loads.every(l=>l.at==='truck'&&l.left===0)).toBe(true);expect(errors).toEqual([]);
+ await expect(s.locator('.sl-stars')).toBeVisible({timeout:120000});await page.screenshot({path:info.outputPath('mats-card.png')});await photo(page,s,info);const o=await saved(page);console.log('mats '+hands+' '+w+': '+o.stars+' stars, '+Math.round(o.time)+' s, crew waited '+Math.round(o.short)+' s, bumps '+o.bumps+', laid by hand '+o.mine+', clean '+o.clean);expect(o.mine).toBeGreaterThan(0);expect(o.tiles.filter(t=>t===3)).toHaveLength(TILES);expect(o.loads.every(l=>l.at==='truck'&&l.left===0)).toBe(true);expect(errors).toEqual([]);
 });
 test('Flooring Crew keeps its place, and the first version is still there',async({page})=>{
  test.setTimeout(240000);const c=freshSave();c.phase='work';c.tiles[0]=c.tiles[1]=3;c.loads[1].left-=2;c.time=50;const s=await open(page,c);await expect(s).toHaveAttribute('data-phase','work');await expect(s).toHaveAttribute('data-laid','2');await expect(s.locator('.sl-card')).toBeHidden();

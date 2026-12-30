@@ -61,7 +61,8 @@ type Move={id:StockId,to:Location};
 export type StadiumState={version:1;stage:number;stock:Stock;mode:'build'|'show'|'complete';moves:Move[];history:{moves:Move[];errors:number;assists:number;score:number}[];errors:number;assists:number;pitchCursor:number};
 export const STADIUM_KEY='loadout.stadium-summer.v1';
 export function initialStadium():StadiumState{return {version:1,stage:0,stock:{...BASE_STOCK},mode:'build',moves:[],history:[],errors:0,assists:0,pitchCursor:0};}
-const score=(errors:number,assists:number)=>Math.max(1,100-errors*8-assists*3);
+/** Handing moves to the crew never costs anything; only a wrong move does. */
+const score=(errors:number)=>Math.max(1,100-errors*8);
 function stockMoves(s:StadiumState):Move[]{
  if(s.mode!=='build')return [];
  const target=STADIUM_STAGES[s.stage].target;
@@ -88,16 +89,23 @@ export function moveStock(s:StadiumState,id:StockId,to:Location,assist=false):St
  if(!availableMoves(s).some(m=>m.id===id&&m.to===to))return {...s,errors:Math.min(999,s.errors+1)};
  return {...s,stock:{...s.stock,[id]:to},moves:[...s.moves,{id,to}],assists:s.assists+(assist?1:0)};
 }
+/** The end with no crane, taken down by hand in shift 1: these three are out whatever else is still on the floor. */
+export const HANDS_ON_STOCK:readonly StockId[]=['S1','S2','R2'];
+const byHand=(s:StadiumState,m:Move)=>s.mode==='build'&&s.stage===0&&HANDS_ON_STOCK.includes(m.id)&&s.stock[m.id]!==m.to&&STADIUM_STAGES[0].target[m.id]===m.to;
+export function clearByHand(s:StadiumState):StadiumState{
+ const moves=HANDS_ON_STOCK.map(id=>({id,to:STADIUM_STAGES[0].target[id]})).filter(m=>byHand(s,m));if(!moves.length||pitchAction(s))return s;
+ return {...s,stock:{...s.stock,...Object.fromEntries(moves.map(m=>[m.id,m.to]))},moves:[...s.moves,...moves]};
+}
 export function confirmStage(s:StadiumState):StadiumState{
  if(!stageReady(s))return s;
  return {...s,mode:'show'};
 }
 export function nextStage(s:StadiumState):StadiumState{
  if(s.mode!=='show')return s;
- const history=[...s.history,{moves:s.moves,errors:s.errors,assists:s.assists,score:score(s.errors,s.assists)}];
+ const history=[...s.history,{moves:s.moves,errors:s.errors,assists:s.assists,score:score(s.errors)}];
  return s.stage===STADIUM_STAGES.length-1?{...s,history,mode:'complete'}:{...s,stage:s.stage+1,mode:'build',moves:[],history,errors:0,assists:0};
 }
-export const stageScore=(s:StadiumState)=>score(s.errors,s.assists);
+export const stageScore=(s:StadiumState)=>score(s.errors);
 export function summerScore(s:StadiumState){return s.history.length?Math.round(s.history.reduce((n,h)=>n+h.score,0)/s.history.length):0;}
 /** Rebuild exact installed stock from bounded move history; ignore derived
  * serialized scores and stock. Existing other game saves remain untouched. */
@@ -108,7 +116,7 @@ export function normalizeStadium(raw:unknown):StadiumState{
  let s=reset;
  const replay=(moves:Move[],errors:number,assists:number)=>{
   if(!Array.isArray(moves)||moves.length>STADIUM_STOCK.length||!validCount(errors)||!validCount(assists)||assists>moves.length)return false;
-  for(const m of moves){if(!m||!stockMoves(s).some(v=>v.id===m.id&&v.to===m.to))return false;s={...s,stock:{...s.stock,[m.id]:m.to},moves:[...s.moves,m]};}
+  for(const m of moves){if(!m||!stockMoves(s).some(v=>v.id===m.id&&v.to===m.to)&&!byHand(s,m))return false;s={...s,stock:{...s.stock,[m.id]:m.to},moves:[...s.moves,m]};}
   s={...s,errors,assists};return true;
  };
  for(const h of r.history){if(!h||!replay(h.moves,h.errors,h.assists)||stockMoves(s).length)return reset;s={...s,pitchCursor:finalPitch[s.stage]};s=nextStage(confirmStage(s));}

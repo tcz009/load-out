@@ -3,7 +3,7 @@ import { makeMojoCrew } from '../../barrier/mojo-crew-actor';
 import { paintedGeometry, paintedMaterial } from '../../plant/fuse';
 
 /**
- * Crew who have no finished 3D body yet, drawn close enough to talk to. Each is the shared figure (so every job's poses
+ * The plain Colin, for when their 3D body cannot be loaded. Each is the shared figure (so every job's poses
  * work on it) with a face, hands and clothes made to match their approved picture. When somebody's real 3D body is
  * ready it takes over through crew-cast.ts, and their entry here can go.
  */
@@ -149,41 +149,6 @@ export class Portrait {
 
 const TRUNK = [[0.955, 0.152, 0.105], [1.02, 0.15, 0.106], [1.11, 0.17, 0.118], [1.2, 0.186, 0.127], [1.29, 0.2, 0.12], [1.335, 0.172, 0.1], [1.362, 0.105, 0.078], [1.378, 0.066, 0.06]] as const;
 const HIPS = [[0.785, 0.03, 0.03], [0.79, 0.135, 0.094], [0.85, 0.158, 0.108], [0.94, 0.152, 0.107], [0.965, 0.146, 0.102]] as const;
-
-/** The rigger, from the approved picture: climbing helmet, short fair hair, black top, full harness. The badge on the helmet is left off. */
-export const RIGGER: Look = {
-  skin: 0xe6a98a, sleeve: 0x24252a, cuff: 0x2e3036, trouser: 0x6b6a70, boot: 0x1d1d20, sole: 0x2c2c30, iris: 0x8a4a1c, brow: 0x9c7038, lips: 0xb9685c, build: 1, browTilt: 0.35, browThick: 0.0062, nose: 1,
-  dress(p) {
-    const web = 0x1b1c20, red = 0xc02a2e, steel = 0xb8bec6, amber = 0xe07a28, hemp = 0xb59a6c, y = HEAD.y;
-    p(lathe(smooth(TRUNK), 28), 0x24252a); p(lathe(smooth(HIPS), 28), 0x6b6a70); p(bar(0.006, [-0.058, 1.383, 0.02], [-0.036, 1.366, 0.062], [0, 1.36, 0.071], [0.036, 1.366, 0.062], [0.058, 1.383, 0.02]), 0x2e3036);
-    // Harness: over the shoulders to a ring on the chest, down to the belt, and round.
-    for (const s of [-1, 1]) {
-      p(strap(0.05, 0.012, [s * 0.1, 1.33, -0.1], [s * 0.112, 1.374, -0.02], [s * 0.106, 1.342, 0.088], [s * 0.066, 1.25, 0.136], [s * 0.02, 1.178, 0.136]), web);
-      p(strap(0.066, 0.008, [s * 0.1, 1.33, -0.096], [s * 0.112, 1.37, -0.02], [s * 0.107, 1.339, 0.084], [s * 0.084, 1.287, 0.122]), red);
-      p(strap(0.05, 0.012, [s * 0.1, 1.33, -0.1], [s * 0.05, 1.2, -0.134], [s * 0.02, 1.05, -0.118]), web); p(new THREE.BoxGeometry(0.052, 0.02, 0.014), red, [s * 0.066, 1.25, 0.142], [-0.2, 0, s * 0.55]);
-      p(new THREE.TorusGeometry(0.021, 0.0042, 6, 16), steel, [s * 0.158, 0.978, 0.05], [0, s * 1.2, 0]);
-    }
-    const rows = (up: number, out: number) => [[0.948 - up, 0.158 + out, 0.112 + out], [0.952 + up, 0.158 + out, 0.112 + out]] as const;
-    p(lathe(rows(0.034, 0.002)), red); p(lathe(rows(0.024, 0.006)), web); p(new THREE.BoxGeometry(0.052, 0.044, 0.012), steel, [0, 0.95, 0.122]); p(new THREE.BoxGeometry(0.034, 0.026, 0.014), web, [0, 0.95, 0.1225]);
-    p(new THREE.BoxGeometry(0.034, 0.21, 0.012), web, [0, 1.075, 0.125], [-0.06, 0, 0]); for (const h of [1.1, 1.112, 1.0]) p(new THREE.BoxGeometry(0.036, 0.005, 0.014), red, [0, h, 0.127], [-0.06, 0, 0]); p(new THREE.TorusGeometry(0.026, 0.0052, 7, 18).scale(1, 1.2, 1), steel, [0, 1.186, 0.146]);
-    // On the belt: rope one side, spanner and a clip the other.
-    for (const [x, d] of [[0, 0], [0.012, 0.03], [-0.01, 0.05]] as const) p(bar(0.0085, [-0.176 + x, 0.92, 0.036], [-0.2 + x, 0.85, 0.058], [-0.2 + x, 0.73 - d, 0.05], [-0.19 + x, 0.71 - d, 0.02], [-0.196 + x, 0.78, -0.006], [-0.176 + x, 0.92, 0.026]), hemp);
-    p(new THREE.CylinderGeometry(0.024, 0.024, 0.05, 10), hemp, [-0.19, 0.865, 0.034]); p(new THREE.TorusGeometry(0.018, 0.004, 6, 14).scale(0.8, 1.6, 1), amber, [0.176, 0.9, 0.05], [0, 1.2, 0]);
-    p(new THREE.BoxGeometry(0.03, 0.09, 0.07), web, [0.182, 0.86, -0.01]); p(new THREE.BoxGeometry(0.006, 0.12, 0.016), steel, [0.19, 0.83, 0.05]); p(new THREE.TorusGeometry(0.013, 0.005, 6, 10, 4.6), steel, [0.19, 0.765, 0.05], [0, Math.PI / 2, 0]);
-    // Hair, longer at the front on one side, then the helmet with its vents and chin strap.
-    p(lathe([[y - 0.03, 0.115, 0.118, -0.006], [y + 0.03, 0.12, 0.126, -0.004], [y + 0.08, 0.108, 0.114, -0.004]], 22, 0.95, Math.PI * 2 - 0.95), 0xb98f56);
-    for (const [i, x] of [-0.088, -0.068, -0.046, -0.022, 0.002].entries()) p(bar(0.0125 - i * 0.0011, [x + 0.05, y + 0.082, front(0.02, y + 0.082, 0.004)], [x + 0.014, y + 0.07, front(Math.min(0.09, Math.abs(x + 0.014)), y + 0.07, 0.006)], [x - 0.012, y + 0.046 - i * 0.001, front(Math.min(0.1, Math.abs(x - 0.012)), y + 0.046, 0.006)], [x - 0.022, y + 0.014 + i * 0.008, front(Math.min(0.104, Math.abs(x - 0.022)), y + 0.014, 0.005)]), i % 2 ? 0xd0a463 : 0xc4955a);
-    const hat = 0xf2f1ec, rim = y + 0.062;
-    p(lathe(smooth([[rim, 0.136, 0.158, 0.004], [rim + 0.012, 0.137, 0.158, 0.003], [rim + 0.04, 0.133, 0.15, 0], [rim + 0.075, 0.115, 0.129, -0.002], [rim + 0.102, 0.083, 0.094, -0.004], [rim + 0.117, 0.042, 0.05, -0.005], [rim + 0.121, 0.001, 0.001, -0.005]]), 36), hat); p(lathe([[rim + 0.004, 0.1, 0.11], [rim - 0.001, 0.134, 0.155, 0.004]], 30), 0x222327); p(lathe([[rim - 0.004, 0.134, 0.156, 0.004], [rim + 0.003, 0.1385, 0.1605, 0.004]], 30), 0x222327);
-    for (const x of [-0.034, 0, 0.034]) p(bar(0.0045, [x, rim + 0.05, 0.142 - Math.abs(x) * 0.25], [x * 0.92, rim + 0.093, 0.1 - Math.abs(x) * 0.25], [x * 0.8, rim + 0.117, 0.03], [x * 0.85, rim + 0.106, -0.07]), 0xe2e1dc);
-    for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) p(ball(0.004, 0.012, 0.007), 0x26272b, [s * (0.126 - i * 0.002), rim + 0.05 + i * 0.003, 0.034 - i * 0.026], [0, 0, s * 0.5]); p(ball(0.008, 0.02, 0.022), 0x26272b, [s * 0.132, rim + 0.026, 0.045]);
-      p(bar(0.0052, [s * 0.123, rim, 0.05], [s * 0.112, y - 0.04, 0.052], [s * 0.094, y - 0.1, 0.05], [s * 0.05, y - 0.15, 0.052], [0, y - 0.158, 0.058]), web); p(bar(0.0046, [s * 0.126, rim, -0.045], [s * 0.12, y - 0.045, 0.0], [s * 0.096, y - 0.098, 0.046]), web); }
-    p(new THREE.BoxGeometry(0.016, 0.026, 0.014), 0x2c2d31, [0.086, y - 0.118, 0.054], [0, 0.7, 0.6]);
-    // Freckles.
-    for (const [x, h] of [[0.028, -0.026], [0.04, -0.032], [0.052, -0.026], [0.062, -0.034], [0.046, -0.042], [0.034, -0.04], [0.071, -0.027], [0.058, -0.046]]) for (const s of [-1, 1]) p(ball(0.0019, 0.0019, 0.0012, 6), 0xbf7656, [s * x, y + h, front(x, y + h, 0.0035)]);
-  },
-  leg(p) { p(ring(0.088, 0.045, -0.06, 0.38), 0x1b1c20); p(ring(0.0875, 0.008, -0.13, 0.38), 0xc02a2e); },
-};
 
 const wider = (rows: readonly (readonly [number, number, number])[], k: number, out = 0) => rows.map(([y, x, z]) => [y, x * k + out, z * (k + 0.06) + out] as const);
 /** Colin, who drives the trucks, from the approved picture: flat cap, big beard, red checked shirt with the sleeves rolled, orange vest. */

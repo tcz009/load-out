@@ -5,6 +5,7 @@
  *
  * From Tommy: the lorry brings its own crew and its own forklift hung on the
  * back, and the site's forks work too. Points marked GUESS are ours. */
+import {TRAVEL} from '../plant/forklift-motion';
 export type Spot={x:number;z:number;heading:number};
 type Sample=Spot&{curve:number};
 /** A machine's whole journey as one line, with the fixed front axle on it. The
@@ -53,7 +54,7 @@ const onLine=(t:Track,x:number)=>t.length-(x-t.at(t.length).x);
 const T_LOW=TMF_TRACK.marks[4],T_PARK=TMF_TRACK.marks[2]+1.6,T_PICK=TMF_TRACK.length,T_DROP=onLine(TMF_TRACK,GROUND_X+TMF_LOAD),T_REACH=onLine(TMF_TRACK,-7.4);
 const S_WAIT=SITE_TRACK.marks[2],S_PICK=SITE_TRACK.length,S_DROP=onLine(SITE_TRACK,GROUND_X+SITE_LOAD);
 /** Fork heights, top of the tine. */
-const DECK=LORRY.deckY+STILLAGE.top,LIFT=.13,LOW=.1;
+const DECK=LORRY.deckY+STILLAGE.top,LIFT=.13,LOW=.1,/** rule 70: forks up a bit on the move */UP=TRAVEL.empty;
 type Key={t:number;s:number;fork:number;reach:number};
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 export const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
@@ -78,14 +79,14 @@ export const START=HOLD+CLIMB,hung=TMF.pocketY;
 const tmf=new Keys(START,0,hung-TMF.hang).lift(.9,hung-.005).go(TMF_TRACK.marks[1],2.0).lift(.35,.42).go(T_LOW,2.9).go(T_REACH,2.6,DECK-.05,1).go(T_PICK,1.6);
 const tPick=tmf.lift(.35,DECK).now;
 tmf.lift(.6,DECK+LIFT).go(onLine(TMF_TRACK,LORRY.x+LORRY.side+STILLAGE.hx+.12+TMF_LOAD),1.8).go(T_DROP,1.8,STILLAGE.top+.1).lift(.45,STILLAGE.top);
-const tDrop=tmf.now;tmf.lift(.25,LOW).go(T_LOW-.0,2.2,LOW,1).go(T_PARK,2.9,.16,0);
-const site=new Keys(HOLD+.2,0,.16).go(S_WAIT,2.7).go(onLine(SITE_TRACK,-5.6),2.6,DECK-.05).go(S_PICK,1.6);
+const tDrop=tmf.now;tmf.lift(.25,LOW).go(T_LOW-.0,2.2,LOW,1).lift(.25,UP).go(T_PARK,2.9,UP,0).lift(.2,.16);
+const site=new Keys(HOLD+.2,0,.16).lift(.2,UP).go(S_WAIT,2.7).go(onLine(SITE_TRACK,-5.6),2.6,DECK-.05).go(S_PICK,1.6);
 const sPick=site.lift(.35,DECK).now;
 site.lift(.6,DECK+LIFT).go(onLine(SITE_TRACK,LORRY.x+LORRY.side+STILLAGE.hx+.12+SITE_LOAD),1.8).go(S_DROP,1.8,STILLAGE.top+.1).lift(.45,STILLAGE.top);
-const sDrop=site.now;site.lift(.25,LOW).go(S_WAIT,2.4);
+const sDrop=site.now;site.lift(.25,LOW).go(onLine(SITE_TRACK,GROUND_X+STILLAGE.hx+SITE.forkTip-SITE.axle+.05),2.4).lift(.25,UP).go(S_WAIT,2.4);
 // It keeps out of the way at the end of its own run until the other one has parked.
 const sWait=[site.now,tmf.when(tDrop,k=>k.s<T_PARK+3.2)] as const;
-site.wait(sWait[1]).go(0,2.7,.16);
+site.wait(sWait[1]).go(0,2.7).lift(.2,.16);
 export const WORKED=Math.max(tmf.now,site.now)+.2;
 /** Both stillages are down and both machines are clear of them. */
 export const LANDED=tmf.when(tDrop,k=>k.s<=T_LOW);

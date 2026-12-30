@@ -40,12 +40,15 @@ export class JimArm {
   /** Every joint it moves, so that its owner can give the clips their own pose back. */
   get moves(): THREE.Object3D[] { return [...this.bones, ...this.fingers.map((f) => f.bone)]; }
 
+  /** Where the middle of his closed fist really is, in the world. */
+  middle(out: THREE.Vector3): THREE.Vector3 { return this.bones[3].localToWorld(out.copy(this.fist)); }
+
   curl(amount: number): void { for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, amount * f.share); }
   /** The right hand closes with its thumb stuck out, exactly as Jim's does in his ThumbsUp clip. */
   thumbOut(amount: number): void { this.fingers.forEach((f, i) => f.bone.quaternion.slerp(THUMB_OUT[i], amount)); }
 
   /** `at` is the middle of what he holds and `turn` a handFrame, both in the space between his boots. */
-  hold(at: THREE.Vector3, turn: THREE.Quaternion, weight = 1): void {
+  hold(at: THREE.Vector3, turn: THREE.Quaternion, weight = 1, elbowWay = this.elbow): void {
     const [upper, fore, twist, hand] = this.bones, whole = this.model.getWorldQuaternion(new THREE.Quaternion());
     const clip = this.bones.map((b) => b.quaternion.clone());
     const handTurn = whole.clone().multiply(turn).multiply(this.back);
@@ -55,7 +58,7 @@ export class JimArm {
     const shoulder = place(upper), elbow = place(fore), end = place(hand), foreBefore = facing(fore);
     const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(end), line = wrist.sub(shoulder), d = Math.min(line.length(), (a + b) * 0.998);
     line.normalize();
-    const pole = this.elbow.clone().applyQuaternion(whole); pole.addScaledVector(line, -pole.dot(line)).normalize();
+    const pole = elbowWay.clone().applyQuaternion(whole); pole.addScaledVector(line, -pole.dot(line)).normalize();
     const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
     const newElbow = shoulder.clone().addScaledVector(line, along).addScaledVector(pole, out), newEnd = shoulder.clone().addScaledVector(line, d);
     const axis = end.clone().sub(shoulder).normalize(), was = elbow.clone().sub(shoulder); was.addScaledVector(axis, -was.dot(axis)).normalize();

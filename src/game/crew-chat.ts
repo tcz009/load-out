@@ -4,7 +4,6 @@ import type { CrewLineId } from './crew-speakers';
 /**
  * Who speaks where, by line id. Only people who already belong to that job, and
  * only lines that are true at that moment: this is chat, never an instruction.
- * The medic has no fitting place yet, so stays registered but silent.
  */
 export const CREW_PLACES = {
   /** The crew on the bay, half way through an untimed load. */
@@ -21,14 +20,16 @@ export const CREW_PLACES = {
   riverside: { title: 'Riverside pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
-  'main-stage': { title: 'Main stage and festival site', lines: { show: 'dj-start', egress: 'dj-finish' } },
+  'main-stage': { title: 'Main stage and festival site', lines: { tea: 'rosa-hello', show: 'dj-start', egress: 'dj-finish' } },
   soundcheck: { title: 'Soundcheck & Comms', lines: { first: 'sound-start', ready: 'sound-well-done' } },
   /** Rule 62: whoever turns up at the end of these jobs, and what they say. */
   'pit-team': { title: 'Stage Barriers · The Pit Team', lines: { 'show-called': 'maya-start' } },
   'truss-hoists': { title: 'Truss and Hoists', lines: { 'rigger-down': 'rigger-finish' } },
-  'flooring-crew': { title: 'Flooring Crew', lines: { 'first-vehicle': 'colin-hello' } },
+  'flooring-crew': { title: 'Flooring Crew', lines: { 'first-vehicle': 'colin-hello', 'safety-nod': 'sam-well-done', 'safety-word': 'sam-careful' } },
+  'stadium-end': { title: 'Stadium changeover, the no-crane end', lines: { 'end-clear': 'jake-finish' } },
+  'cable-crew': { title: 'Cable Crew', lines: { 'gate-open': 'lee-start' } },
   'rig-prep': { title: 'Rigging Prep', lines: { begin: 'rigger-hello' } },
-  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', end: 'maya-finish' } },
+  festival: { title: 'Living festival', lines: { begin: 'maya-start', gates: 'lee-start', 'stage-done': 'maya-well-done', 'site-done': 'sam-well-done', 'first-aid': 'medic-start', end: 'maya-finish' } },
 } as const satisfies Record<string, { title: string; lines: Record<string, CrewLineId> }>;
 
 export type CrewPlace = keyof typeof CREW_PLACES;

@@ -1,4 +1,5 @@
 import {at,type Solid} from '../plant/forklift-motion';
+import {SITE_WALK} from '../render/pedestrian-actors';
 /** Cable Crew, by hand. Shift 1: the front of house run. Game maths in metres,
  * heading 0 faces +Z (towards the stage). No rendering and no storage here.
  *
@@ -28,11 +29,13 @@ export const GUESS={
  * means nobody feeds and a heavier pull. More than two is for later shifts. */
 export type ShiftData={id:1;name:string;booked:number;run:'signal'|'power'};
 export const SHIFT:ShiftData={id:1,name:'Front of house run',booked:2,run:'signal'};
+/** Everybody on this job walks at the pace of a person on a site, the player as well. A ramp piece in the arms slows them down. */
+export const PACE={walk:SITE_WALK,/** rad/s: coming round like a person, not a top */turn:3,carry:.72} as const;
 /** GUESS: all of this is chosen for how the pull feels, not measured on a real cable. */
 export const PULL={
  /** metres of cable in the trunk */length:37,/** metres between points along it */link:.25,
  /** drag for each metre being dragged */weight:5.4,/** out of the trunk, with somebody feeding it, and without */fed:8,unfed:62,
- /** more than this and the player cannot shift it */most:300,/** walking pace with nothing on it */pace:.86,
+ /** more than this and the player cannot shift it */most:300,/** walking pace with nothing on it */pace:.95,
  /** how a corner multiplies the drag, for each radian it is bent round it */corner:2.1,ground:.13,/** rubbing on a corner bites: this much worse for each metre dragged over it, up to a limit */bite:.4,bitten:1.8,/** and once it has caught, this much worse: it is not going to come */hooked:7,
  /** a tight cable slides sideways towards the corner when it is bent harder than the ground can hold */hold:20,slide:.06,
  /** how far a flick throws it clear, and how fast the flick runs down it */throw:1.15,flick:20,
@@ -74,6 +77,12 @@ export const SITE:readonly Placed[]=[
  ...line('back-a','ped',-11,-3.6,-2.6,-3.6,2.2,.3),...line('back-b','ped',2.6,-3.6,9.4,-3.6,2.2,.3),
  ...line('gate-in','gate',9.4,PATH.z0,9.4,PATH.z1,2.05,.1),...line('gate-out','gate',-11,PATH.z0,-11,PATH.z1,2.05,.1),
 ];
+/** Where the two of them wait once it is covered: off the public's way, on the front of house side, watching the gates. */
+export const clearSpots=(cx:number)=>{const x=Math.max(-8,Math.min(8.2,cx+3.1)),z=PATH.z0-1;return {me:{x:x-.95,z},mate:{x,z}};};
+/** The gate leaf that is opened for them: its hinge, which way it lies when shut, and how far it swings in. */
+export const LEAF={id:'gate-in1',x:9.4,z:PATH.z1,yaw:-Math.PI/2,turn:1.65,len:(PATH.z1-PATH.z0)/2} as const;
+/** The lanes the public take, through the one leaf that is open. */
+export const LANES=[20.88,21.44] as const;
 export const siteSolids=():Solid[]=>SITE.map(s=>({id:s.id,x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw}));
 /** The way the crew take it: wide round both corners and straight along the ramps. */
 export const wideWay=(from:EndId,cx:number)=>{const way=[{x:-2.4,z:4.6},{x:-4.5,z:7.6},{x:cx-1.05,z:11.4},{x:cx-.85,z:PATH.z0-1.2},{x:cx-.8,z:PATH.z1+1},{x:cx-2,z:26},{x:cx-1.9,z:28.6},{x:-4.3,z:30.8}];return from==='foh'?way:way.reverse();};

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 430 assets (40 planned slots + 390 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 449 assets (40 planned slots + 409 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,8 +17,8 @@ Manifest version `3.4.42` · 430 assets (40 planned slots + 390 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 89 | 11 | 78 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 100 | 11 | 89 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 331 | 22 | 309 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 330 | 0 | 41 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 349 | 0 | 52 | 297 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*89 assets · 11 planned slots · 78 optional upgrades of shipped assets.*
+*100 assets · 11 planned slots · 89 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -840,11 +840,56 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.lee` — Lee, event security
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/lee-8a54a78e.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/lee-42a4fe49.glb`) · **Version:** 1.0.0 · **Screens:** `car-park-shift`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/lee-8a54a78e.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/lee-42a4fe49.glb` or add the new file at the path in the register
 - **Why:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
 - **Art brief:** Security on the gate with bones and a talking face, worn over the plain working figure in Car Park Open.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.dog` — Security dog
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dog-868cea30.glb`) · **Version:** 1.0.0 · **Screens:** `car-park`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/dog-868cea30.glb` or add the new file at the path in the register
+- **Why:** The guard dog on the car park gate with Lee: walks, sits, watches and wags.
+- **Art brief:** The guard dog on the car park gate with Lee: walks, sits, watches and wags.
+- **Notes:** If it does not load, the gate has no dog and the job plays on.
+
+#### `model.crew.pigeon` — Pigeon
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/pigeon-ea2d3e41.glb`) · **Version:** 1.0.0 · **Screens:** `car-park`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 488.3 KB
+- **Goes to:** replace `public/assets/models/crew/pigeon-ea2d3e41.glb` or add the new file at the path in the register
+- **Why:** The pigeons feeding in the car park: they walk, peck, go up when a car or a person comes close, and come back.
+- **Art brief:** The pigeons feeding in the car park: they walk, peck, go up when a car or a person comes close, and come back.
+- **Notes:** If it does not load, there are no pigeons and the job plays on.
+
+#### `model.crew.sam` — Sam, health and safety
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-e1cefd16.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/sam-e1cefd16.glb` or add the new file at the path in the register
+- **Why:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Art brief:** The health and safety man with bones and a talking face, worn over the plain working figure in the Living festival.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.dj` — The DJ
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-cfc373a5.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
+- **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rosa` — Rosa from the food van
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-75fc2bb2.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
+- **Goes to:** replace `public/assets/models/crew/rosa-75fc2bb2.glb` or add the new file at the path in the register
+- **Why:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
+- **Art brief:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.maya` — Maya, stage manager
@@ -855,6 +900,42 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.colin` — Colin, truck driver
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/colin-87b1de39.glb`) · **Version:** 1.0.0 · **Screens:** `flooring-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/colin-87b1de39.glb` or add the new file at the path in the register
+- **Why:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Art brief:** Truck driver in a flat cap with a big beard, with bones, a talking face and eyes that move, at the wheel of the first vehicle over the new road at the end of Flooring Crew.
+- **Notes:** If it does not load, the plain driver stays and the picture keeps to the truck.
+
+#### `model.crew.medic` — The medic
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/medic-a4786704.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/medic-a4786704.glb` or add the new file at the path in the register
+- **Why:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Art brief:** On-site medic in a green uniform with a first-aid pouch and purple gloves on the belt, black hair in a ponytail, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.jake` — Jake, the young lad
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-7490aa04.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
+- **Goes to:** replace `public/assets/models/crew/jake-7490aa04.glb` or add the new file at the path in the register
+- **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
+- **Notes:** If it does not load, the plain figure stays.
+
+#### `model.crew.rigger` — The rigger
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-78e97522.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
+- **Goes to:** replace `public/assets/models/crew/rigger-78e97522.glb` or add the new file at the path in the register
+- **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
+- **Notes:** If it does not load, nobody comes down and the points follow at once.
 
 #### `model.vehicle.dustbin-lorry` — Dustbin lorry
 
@@ -883,9 +964,27 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** New, open, full and piled black bags, and the bag and rubbish inside a site litter bin.
 - **Notes:** Seven separate pieces drawn as shared instances, one draw each. bag-liner and bin-rubbish fit cleaning-litter-bin; raise bin-rubbish to fill it.
 
+#### `model.equipment.rig-pickle-control` — Pickle motor control
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-pickle-control.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-pickle-control.glb` or add the new file at the path in the register
+- **Why:** A small hand control on its own lead: green for up, red for down. The rigger runs a chain motor from where they stand. In the rigger’s right hand at the hoist control in Truss and Hoists, and on the kit shelf.
+- **Art brief:** A small hand control on its own lead: green for up, red for down. The rigger runs a chain motor from where they stand. In the rigger’s right hand at the hoist control in Truss and Hoists, and on the kit shelf.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `model.equipment.rig-beam-padding` — Beam-edge padding
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-beam-padding.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `truss-hoists`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-beam-padding.glb` or add the new file at the path in the register
+- **Why:** A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.
+- **Art brief:** A thick quilted sleeve tied round a steel beam, so its edges cannot rub the strap. Round the roof steel under every strap in Truss and Hoists, and on the kit shelf.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*323 assets · 22 planned slots · 301 optional upgrades of shipped assets.*
+*331 assets · 22 planned slots · 309 optional upgrades of shipped assets.*
 
 #### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -3771,6 +3870,78 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `equipment.thumb.rig-pickle-control` — Pickle motor control
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-pickle-control.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-pickle-control.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-rope-pulley` — Rope and pulley
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-rope-pulley.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-rope-pulley.glb` or add the new file at the path in the register
+- **Why:** A coil of rope and a single pulley with a hook, for hauling a strap or a light up to whoever is working above. Kit shelf. No job uses it yet.
+- **Art brief:** A coil of rope and a single pulley with a hook, for hauling a strap or a light up to whoever is working above. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-rope-pulley` — Rope and pulley
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-rope-pulley.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-rope-pulley.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-kit-bag` — Rope and kit bag
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-kit-bag.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-kit-bag.glb` or add the new file at the path in the register
+- **Why:** An open canvas bag with a stiff base and carry straps. Rope, straps and shackles go up in the basket in it. Kit shelf. No job uses it yet.
+- **Art brief:** An open canvas bag with a stiff base and carry straps. Rope, straps and shackles go up in the basket in it. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-kit-bag` — Rope and kit bag
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-kit-bag.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-kit-bag.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `model.equipment.rig-tag-line` — Tag line
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/rig-tag-line.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 192.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/rig-tag-line.glb` or add the new file at the path in the register
+- **Why:** A light rope with a snap hook. Clipped to a load, it lets somebody on the floor keep it from swinging. Kit shelf. No job uses it yet.
+- **Art brief:** A light rope with a snap hook. Clipped to a load, it lets somebody on the floor keep it from swinging. Kit shelf. No job uses it yet.
+- **Notes:** Plain colours, no pictures, no maker’s name. Game art only, not lifting advice.
+
+#### `equipment.thumb.rig-tag-line` — Tag line
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-tag-line.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-tag-line.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.rig-beam-padding` — Beam-edge padding
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-beam-padding.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-beam-padding.png` or add the new file at the path in the register
+- **Why:** Stock picture on the kit shelf.
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

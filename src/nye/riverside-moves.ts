@@ -15,13 +15,13 @@ export function groundAt(x:number,z:number,bumps:readonly Point[]=[]):number{
 export type Site=Readonly<{ground:(x:number,z:number,bumps:readonly Point[])=>number;around:(corners:readonly Point[])=>Point[]}>;
 /** What each van covers with its ramp out, with room for shoulders. */
 const BODY=6.1,ROUND=.42;
-const blocks=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
+export const VAN_BLOCKS:readonly Block[]=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
 export type Block=Readonly<{x0:number;x1:number;z0:number;z1:number}>;
 const inside=(p:Point,b:Block)=>p[0]>b.x0&&p[0]<b.x1&&p[1]>b.z0&&p[1]<b.z1;
 function crosses(p:Point,q:Point,b:Block):boolean{let lo=0,hi=1;for(const [s,d,a,c] of [[p[0],q[0]-p[0],b.x0,b.x1],[p[1],q[1]-p[1],b.z0,b.z1]]){if(Math.abs(d)<1e-6){if(s<=a||s>=c)return false;continue;}const u=(a-s)/d,w=(c-s)/d;lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));}return hi-lo>1e-3;}
 /** The same corners, going round any van that stands in the way. A leg that
  * starts or ends at a van, on its ramp or beside it, is left as it was drawn. */
-export const aroundVans=(corners:readonly Point[])=>aroundBlocks(corners,blocks);
+export const aroundVans=(corners:readonly Point[])=>aroundBlocks(corners,VAN_BLOCKS);
 export function aroundBlocks(corners:readonly Point[],blocks:readonly Block[]):Point[]{
  const out:Point[]=[corners[0]];
  for(const q of corners.slice(1)){
@@ -55,9 +55,9 @@ const front=(yaw:number)=>V(Math.sin(yaw),0,Math.cos(yaw));
 export class RiversideMoves{
  /** Cable ramps lying across the crew's way. */
  bumps:readonly Point[]=[];
- private ground(x:number,z:number){return this.site.ground(x,z,this.bumps);}
+ protected ground(x:number,z:number){return this.site.ground(x,z,this.bumps);}
  /** Everybody else on site, so nobody walks through anybody. */
- constructor(readonly verbs:CrewVerbs,private readonly crew:readonly Actor[],private readonly loaded:ReadonlySet<Actor>,private readonly site:Site={ground:groundAt,around:aroundVans}){}
+ constructor(readonly verbs:CrewVerbs,protected readonly crew:readonly Actor[],protected readonly loaded:ReadonlySet<Actor>,protected readonly site:Site={ground:groundAt,around:aroundVans}){}
  /** Give way to loaded kit ahead, to a mate going the same way in front, and to
   * the one with the lower number when two set off side by side. */
  private inTheWay(a:Actor,yaw:number){
@@ -74,7 +74,7 @@ export class RiversideMoves{
  *turn(a:Actor,to:number,pose=()=>this.verbs.step(a)):Script{const from=a.root.rotation.y,by=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)));if(by<.05){a.root.rotation.y=to;return;}yield* tween(by/5,u=>{a.root.rotation.y=spin(from,to,u);pose();});}
  /** Where this person stands to hold a piece by its handle. */
  behind(kit:T.Object3D,h:Handle):Point{const f=front(kit.rotation.y);return [kit.position.x-f.x*(h.back+REACH),kit.position.z-f.z*(h.back+REACH)];}
- private set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){
+ protected set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){
   const f=front(yaw),y=this.ground(x,z),ahead=this.ground(x+f.x*.3,z+f.z*.3),back=this.ground(x-f.x*.3,z-f.z*.3);
   kit.rotation.order='YXZ';kit.position.set(x,(ahead+back)/2||y,z);kit.rotation.set(Math.atan2(back-ahead,.6),yaw,0);
   const [ax,az]=this.behind(kit,h);a.root.position.set(ax,this.ground(ax,az),az);a.root.rotation.y=yaw;this.grip(a,kit,h,1);

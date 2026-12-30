@@ -2,13 +2,16 @@ import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import type {ForkInput} from '../plant/forklift-motion';
 import {StationVisuals} from './station-visuals';
-import {STATION,stockFor,type StationDrive} from './station-drive';
+import {STATION,type StationDrive} from './station-drive';
+import {FANS,StationPeople,fanAt} from './station-people';
 import {human,pose} from '../barrier/barrier-shift';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {buildForklift,buildFlatbed} from '../forklift/forklift-rigs';
 import {FORKLIFTS,FLATBEDS} from '../forklift/forklift-data';
 import {BATCHES,SEGMENTS,panelsAvailable,crossingFor,type ExteriorState,type Batch,type Action} from './exterior-plan';
 
+/** People beside real-size plant, not the drawing board's. */
+const LIFE=1.1;
 export const preloadExterior=()=>loadKitModels(['review-ped-barrier','pedestrian-barrier-stillage']);
 const colours=[0x5bb5f6,0xffba51,0xc6d8e2];
 const pads:Record<string,[number,number]>={'a-short':[-3.1,-1.4],'a-long':[.2,-2.0],'a-mid':[-2.6,.1],'a-six':[-4.3,-.6],'b-short':[-1.6,2.8],'b-long':[4.0,1.9],'b-mid':[2.1,.9],'b-six':[-1.1,3.6],'a-out':[.4,-.2],'b-out':[1.15,4.8]};
@@ -30,7 +33,7 @@ export class ExteriorScene{
  private room=new T.Group();private segmentObjects=new Map<string,T.Group>();private markers=new Map<string,T.Mesh>();
  private racks=new Map<Batch,T.Group>();private fork=buildForklift(FORKLIFTS[0]);private truck=buildFlatbed(FLATBEDS.dropside35);
  private walkers:T.InstancedMesh;private crossing=new T.Group();private bike=new T.Group();private crewPerson=human('#ff9d27','#d8b08a',true);private banksman=this.crewPerson.root;private spotMotion:number|null=null;private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
- private manualArt:StationVisuals|null=null;
+ private manualArt:StationVisuals|null=null;/** One banksman in the yard and one at the arena, while the plant is being driven. */private feet:StationPeople|null=null;private arenaPerson=human('#ff9d27','#8d5f43',true);
  private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
@@ -61,9 +64,9 @@ export class ExteriorScene{
    g.visible=false;this.segmentObjects.set(p.id,g);this.scene.add(g);
   }
   // Moving game tokens, not a simulation of actual human distribution.
-  const geo=new T.CapsuleGeometry(.12,.22,3,7),mat=new T.MeshStandardMaterial({color:0xbee7f8,roughness:.8});this.ownedGeo.add(geo);this.ownedMat.add(mat);this.walkers=new T.InstancedMesh(geo,mat,18);this.walkers.visible=false;this.scene.add(this.walkers);
+  const geo=new T.CapsuleGeometry(.12,.22,3,7),mat=new T.MeshStandardMaterial({color:0xbee7f8,roughness:.8});this.ownedGeo.add(geo);this.ownedMat.add(mat);this.walkers=new T.InstancedMesh(geo,mat,FANS);this.walkers.visible=false;this.scene.add(this.walkers);
   const fanGeo=new T.CapsuleGeometry(.12,.30,4,8),fanMat=new T.MeshStandardMaterial({color:0xffbf57});this.ownedGeo.add(fanGeo);this.ownedMat.add(fanMat);const fan=new T.Mesh(fanGeo,fanMat);fan.position.y=.39;this.crossing.add(fan);
-  const wheelGeo=new T.TorusGeometry(.18,.027,5,16),wheelMat=new T.MeshStandardMaterial({color:0x111926});this.ownedGeo.add(wheelGeo);this.ownedMat.add(wheelMat);for(const x of [-.23,.23]){const wheel=new T.Mesh(wheelGeo,wheelMat);wheel.position.set(x,.18,0);this.bike.add(wheel);}const cartGeo=new T.BoxGeometry(.29,.23,.2),cartMat=new T.MeshStandardMaterial({color:0x8ae0b3});this.ownedGeo.add(cartGeo);this.ownedMat.add(cartMat);const cargo=new T.Mesh(cartGeo,cartMat);cargo.position.set(-.17,.47,0);this.bike.add(cargo);this.bike.add(fan.clone());this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);this.scene.add(this.crossing,this.bike);this.crossing.visible=this.bike.visible=false;this.banksman.scale.setScalar(.72);this.banksman.traverse(o=>{if(o instanceof T.Mesh){this.ownedGeo.add(o.geometry);if(o.geometry.type!=='BoxGeometry'&&o.material instanceof T.Material)this.ownedMat.add(o.material);}});this.banksman.visible=false;this.scene.add(this.banksman);
+  const wheelGeo=new T.TorusGeometry(.18,.027,5,16),wheelMat=new T.MeshStandardMaterial({color:0x111926});this.ownedGeo.add(wheelGeo);this.ownedMat.add(wheelMat);for(const x of [-.23,.23]){const wheel=new T.Mesh(wheelGeo,wheelMat);wheel.position.set(x,.18,0);this.bike.add(wheel);}const cartGeo=new T.BoxGeometry(.29,.23,.2),cartMat=new T.MeshStandardMaterial({color:0x8ae0b3});this.ownedGeo.add(cartGeo);this.ownedMat.add(cartMat);const cargo=new T.Mesh(cartGeo,cartMat);cargo.position.set(-.17,.47,0);this.bike.add(cargo);this.bike.add(fan.clone());this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);this.scene.add(this.crossing,this.bike);this.crossing.visible=this.bike.visible=false;this.banksman.scale.setScalar(.72);for(const who of [this.banksman,this.arenaPerson.root]){who.traverse(o=>{if(o instanceof T.Mesh){this.ownedGeo.add(o.geometry);if(o.geometry.type!=='BoxGeometry'&&o.material instanceof T.Material)this.ownedMat.add(o.material);}});who.visible=false;this.scene.add(who);}
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.root);
  }
  private box(x:number,y:number,z:number,w:number,h:number,d:number,color:number){const g=new T.BoxGeometry(w,h,d),m=new T.MeshStandardMaterial({color,roughness:.84});this.ownedGeo.add(g);this.ownedMat.add(m);const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);this.room.add(mesh);return mesh;}
@@ -85,15 +88,17 @@ export class ExteriorScene{
  manualHorn(d:StationDrive,s:ExteriorState){this.manualArt?.horn(d.vehicle(s));}
  stopManual(){this.manualArt?.stop();}
  endManual(){
-  if(!this.manualArt)return;this.manualArt.destroy();this.manualArt=null;this.room.scale.setScalar(1);this.room.position.y=0;this.fork.root.visible=this.truck.root.visible=true;
+  if(!this.manualArt)return;this.manualArt.destroy();this.manualArt=null;this.feet=null;this.arenaPerson.root.visible=false;this.banksman.scale.setScalar(.72);this.banksman.rotation.y=0;pose(this.crewPerson,0);this.room.scale.setScalar(1);this.room.position.y=0;this.fork.root.visible=this.truck.root.visible=true;
   for(const r of this.racks.values())r.scale.divideScalar(2.42);
   this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);
   this.resize();
  }
  manualFrame(d:StationDrive,s:ExteriorState,input:ForkInput,dt:number,look:{yaw:number;pitch:number;zoom:number},canDrive:boolean){
   const art=this.manualArt;if(this.destroyed||!art)return;
-  const v=d.vehicle(s);this.state=s;this.banksman.visible=s.banksmanReady&&(v==='yard'||v==='arena');
-  if(this.banksman.visible){this.banksman.position.set(STATION.truckX+2.4,0,(s.phase==='return'?d.truck.z-3.2:v==='yard'?stockFor(d.activeTag).z:d.truck.z-3.2)+.65);pose(this.crewPerson,0);}
+  const v=d.vehicle(s);this.state=s;
+  // They stay where they are between loads and walk to where they are wanted.
+  const feet=this.feet??=new StationPeople(d,s);feet.step(d,s,dt);
+  for(const [who,f] of [[this.crewPerson,feet.yard],[this.arenaPerson,feet.arena]] as const){const was=who.root.userData.walked??0;who.root.visible=true;who.root.scale.setScalar(LIFE);who.root.position.set(f.x,0,f.z);who.root.rotation.y=f.yaw;pose(who,f.walked===was?0:f.walked*6.7/LIFE);who.root.userData.walked=f.walked;}
   this.crossing.visible=v==='hold'&&crossingFor(s.active)==='Fan marker';this.bike.visible=v==='hold'&&crossingFor(s.active)==='Delivery bike marker';
   this.crossing.position.set(STATION.truckX-1.65,0,STATION.crossZ+5.5);this.bike.position.copy(this.crossing.position);
   art.update(d,s,input,dt,look,canDrive);this.renderer.render(this.scene,art.camera);
@@ -112,7 +117,7 @@ export class ExteriorScene{
   if(this.motion){const m=this.motion,t=Math.min(1,(now-m.start)/850),f=t*t*(3-2*t),p=m.from.clone().lerp(m.to,f);this.racks.get(m.batch)!.position.copy(p);this.racks.get(m.batch)!.visible=true;
    this.fork.root.position.set(p.x-.55,0,p.z+.65);this.fork.root.rotation.y=Math.atan2(m.to.x-m.from.x,m.to.z-m.from.z);if(t>=1){this.motion=null;this.fork.root.position.set(-6.2,0,.2);if(!this.state?.banksmanReady)this.banksman.visible=false;}else active=true;
   }
-  if(this.walkers.visible){const matrix=new T.Matrix4(),reverse=this.state?.phase==='egress';for(let i=0;i<18;i++){const t=matchMedia('(prefers-reduced-motion: reduce)').matches?i/18:((now*.00024+i/18)%1);const k=reverse?1-t:t;matrix.makeTranslation(-2.0+k*5.6+(i%3)*.18,.42,3.0-k*4.0+((i*7)%5)*.14);this.walkers.setMatrixAt(i,matrix);}this.walkers.instanceMatrix.needsUpdate=true;active=active||!matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  if(this.walkers.visible){const matrix=new T.Matrix4(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;for(let i=0;i<FANS;i++){const p=fanAt(i,still?0:now/1000,this.state?.phase==='egress');matrix.makeTranslation(p.x,.42,p.z);this.walkers.setMatrixAt(i,matrix);}this.walkers.instanceMatrix.needsUpdate=true;active=active||!matchMedia('(prefers-reduced-motion: reduce)').matches;}
   this.render();if(active)this.frame=requestAnimationFrame(this.animate);
  };
  private render(){if(!this.destroyed)this.renderer.render(this.scene,this.camera);}

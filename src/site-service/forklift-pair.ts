@@ -4,7 +4,7 @@
  * Pure rules and places. The trailer's own rules stay in plant-drop-steps.ts;
  * this adds the gas bottle swap, the two loads and which job is next.
  * Fictional game rules; not operating, gas or load-restraint guidance. */
-import {F25,STILLAGE,line,route,wrapAngle,type AssistStep,type ForkliftSave,type ForkPose,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
+import {F25,TRAVEL,STILLAGE,line,route,wrapAngle,type AssistStep,type OnTheMove,type ForkliftSave,type ForkPose,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {CAGE,LOAD_PLANS} from './plant-drop-data';
 import {act,count,newYard,strapsOf,why,type PlantYard,type StepId} from './plant-drop-steps';
 export const PLAN='Forklift pair';
@@ -116,27 +116,27 @@ export const parkedOnDeck=(k:MachineKey,p:ForkPose)=>{const g=deckGap(k,p);retur
 export const onStage=(id:LoadId,s:StillagePose)=>s.y<.02&&Math.hypot(s.x-STAGE[id].x,s.z-STAGE[id].z)<STAGE[id].reach;
 // ---- Optional assist: the same levers and wheel, along these routes. --------
 const RUN=3.1,AXLE=F25.frontAxle,PICK=F25.tip-1.07+STILLAGE.hz-AXLE,LANE=3;
-const drive=(path:Pt[],reverse=false,speed?:number):AssistStep=>({kind:'drive',path,...reverse?{reverse}:{},...speed?{speed}:{}});
+const drive=(path:Pt[],reverse=false,speed?:number,forks?:OnTheMove):AssistStep=>({kind:'drive',path,...reverse?{reverse}:{},...speed?{speed}:{},...forks?{forks}:{}});
 const bayAxle=(k:MachineKey):Pt=>({x:BAY[k].x+AXLE,z:BAY[k].z});
 export function planOff(k:MachineKey,from:Pt):AssistStep[]{
  const b=bayAxle(k),low=b.z-RUN-.9;
  // Turning in from wherever the ramp was left: only the first part changes.
- return [{kind:'fork',top:RAMP_FORKS},drive(line(from,{x:0,z:low}),true,1.1),drive(route([{x:0,z:low},{x:0,z:b.z},b],RUN)),{kind:'fork',top:F25.restTop}];
+ return [{kind:'fork',top:RAMP_FORKS},drive(line(from,{x:0,z:low}),true,1.1),drive(route([{x:0,z:low},{x:0,z:b.z},b],RUN),false,undefined,{top:TRAVEL.empty}),{kind:'fork',top:F25.restTop}];
 }
 export function planOn(k:MachineKey,from:Pt):AssistStep[]{
  const b=bayAxle(k),low=b.z-RUN-1.4;
- return [drive(route([from,{x:0,z:b.z},{x:0,z:low}],RUN),true),{kind:'fork',top:RAMP_FORKS},drive(line({x:0,z:low},{x:0,z:deckPlace(k).z+AXLE}),false,.8),{kind:'fork',top:F25.restTop}];
+ return [drive(route([from,{x:0,z:b.z},{x:0,z:low}],RUN),true,undefined,{top:TRAVEL.empty}),{kind:'fork',top:RAMP_FORKS},drive(line({x:0,z:low},{x:0,z:deckPlace(k).z+AXLE}),false,.8),{kind:'fork',top:F25.restTop}];
 }
 export function planFetch(k:MachineKey,from:Pt,load:StillagePose):AssistStep[]{
  const b=bayAxle(k),pick={x:load.x-PICK,z:load.z};
- return [drive(route([from,{x:LANE,z:b.z},{x:LANE,z:b.z+RUN+.9}],RUN),true),{kind:'fork',top:STILLAGE.slab-.004},drive(route([{x:LANE,z:b.z+RUN+.9},{x:LANE,z:load.z},pick],RUN),false),{kind:'pick'},{kind:'fork',top:.32}];
+ return [drive(route([from,{x:LANE,z:b.z},{x:LANE,z:b.z+RUN+.9}],RUN),true,undefined,{top:TRAVEL.empty}),drive(route([{x:LANE,z:b.z+RUN+.9},{x:LANE,z:load.z},pick],RUN),false,undefined,{top:TRAVEL.empty,end:STILLAGE.slab-.004,by:3.2}),{kind:'pick'},{kind:'fork',top:STILLAGE.slab+TRAVEL.load}];
 }
 export function planDeliver(id:LoadId,from:Pt):AssistStep[]{
  const t=STAGE[id],z=from.z+RUN+.9;
  return [drive(route([from,{x:t.x,z:from.z},{x:t.x,z}],RUN),true),drive(line({x:t.x,z},{x:t.x,z:t.z+PICK})),{kind:'drop'}];
 }
 export function planHome(k:MachineKey,from:Pt):AssistStep[]{
- const b=bayAxle(k);return [drive(route([from,{x:from.x,z:b.z},{x:from.x-RUN-.9,z:b.z}],RUN),true),drive(line({x:from.x-RUN-.9,z:b.z},b)),{kind:'fork',top:F25.restTop}];
+ const b=bayAxle(k);return [drive(route([from,{x:from.x,z:b.z},{x:from.x-RUN-.9,z:b.z}],RUN),true,undefined,{top:TRAVEL.empty,from:1.6}),drive(line({x:from.x-RUN-.9,z:b.z},b),false,undefined,{top:TRAVEL.empty,end:F25.restTop,by:2.2}),{kind:'fork',top:F25.restTop}];
 }
 // ---- Saving ----------------------------------------------------------------
 const KEY='loadout.plant-drop.forklift-pair.v1';

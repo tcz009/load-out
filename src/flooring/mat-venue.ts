@@ -1,3 +1,4 @@
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -13,12 +14,12 @@ import {COLS,HALF_ROAD,LOADS,PITCH,SITE,TILES,TRUCK,YARD} from './mat-plan';
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
 const URLS={mat:fest('event-mat'),pallet:PUBLIC_BASE_URL+'assets/site-service-kit/stock-pallet-pop.glb',ped:kit('review-ped-barrier'),bin:kit('site-wheelie-bin'),top:fest('festival-big-top'),bar:fest('festival-bar-marquee'),genset:fest('power-generator-trailer')} as const;
 export type MatArtId=keyof typeof URLS;export type MatArt=Record<MatArtId,T.Group>;export type MatStock=Stock<MatArtId>;
-export type Loaded={art:MatArt;truck:FleetGlb;/** the first vehicle over the road */first:FleetGlb};
+export type Loaded={art:MatArt;truck:FleetGlb;/** the first vehicle over the road */first:FleetGlb;/** who drives it; null leaves the plain figure */colin:CrewTemplate|null};
 /** One missing model stops the job, and nothing is faked. */
 export async function loadMatArt():Promise<Loaded>{
- const ids=Object.keys(URLS) as MatArtId[],[truck,first,...list]=await Promise.all([loadFleetGlb('FB75'),loadFleetGlb('BX75'),...ids.map(id=>loadPlantArt(URLS[id]))] as const),art=Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as MatArt;
+ const ids=Object.keys(URLS) as MatArtId[],[truck,first,colin,...list]=await Promise.all([loadFleetGlb('FB75'),loadFleetGlb('BX75'),loadCrewSkin('colin'),...ids.map(id=>loadPlantArt(URLS[id]))] as const),art=Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as MatArt;
  // The approved stock pallet, without the stock.
- const only=art.pallet.getObjectByName('Pallet');if(!only)throw Error('The approved pallet model has no Pallet part');const bare=new T.Group();only.updateWorldMatrix(true,true);bare.attach(only);disposePlantTree(art.pallet);art.pallet=bare;return {art,truck,first};
+ const only=art.pallet.getObjectByName('Pallet');if(!only)throw Error('The approved pallet model has no Pallet part');const bare=new T.Group();only.updateWorldMatrix(true,true);bare.attach(only);disposePlantTree(art.pallet);art.pallet=bare;return {art,truck,first,colin};
 }
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 export class MatVenue{

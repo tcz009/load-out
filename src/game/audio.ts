@@ -634,7 +634,7 @@ export class AudioEngine {
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private musicLoadStarted = false;
   /** How far each cue has got through its running order. */
-  private musicTurn: Record<MusicCueName, number> = { menu: 0, loading: 0, timed: 0 };
+  private musicTurn: Record<MusicCueName, number> = { menu: 0, loading: 0, timed: 0, doors: 0 };
   private musicTurnTimer: ReturnType<typeof setTimeout> | null = null;
   private musicLoading = false;
   private musicSerial = 0;
@@ -1535,7 +1535,15 @@ export class AudioEngine {
     }
     // Only the winning selection may evict a cached track.
     this.keepMusicBuffer(chosen.attempt.url, chosen.buffer);
-    this.playMusicAttempt(chosen.attempt, chosen.buffer);
+    // The tune wanted is already on: let it run, do not start it again over itself.
+    if (this.musicSource && this.musicActualTrack === chosen.attempt.file) {
+      this.musicPlayingCue = cue;
+      this.armMusicTurn();
+      return;
+    }
+    // Into the show and back out of it is one blend, not a cut.
+    const blend = cue === 'doors' || this.musicPlayingCue === 'doors';
+    this.playMusicAttempt(chosen.attempt, chosen.buffer, blend ? { fade: MUSIC_TURN_FADE_SEC } : {});
   }
 
   private async loadMusicBuffer(attempt: MusicAttempt, ctx: AudioContext): Promise<AudioBuffer | null> {

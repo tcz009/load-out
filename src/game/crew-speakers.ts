@@ -1,5 +1,5 @@
 import type { GafferCue } from './audio-director';
-import { BAR_ROSA, DELIVERY_COLIN, FORKLIFT_MICK, SHOW_CONTROL_CORE, SITE_TERRY } from '../living-festival/crew-roster';
+import { BAR_ROSA, DELIVERY_COLIN, FORKLIFT_MICK, SHOW_CONTROL_CORE, SITE_TERRY, WELFARE_NIA } from '../living-festival/crew-roster';
 import crewVoicesJson from './audio-data/crew-voices.json';
 
 /**
@@ -42,7 +42,7 @@ export const CREW_SPEAKERS: Readonly<Record<CrewSpeakerId, CrewSpeaker>> = {
   mick: known('mick', FORKLIFT_MICK),
   steward: byRole('steward', 'Steward'),
   dj: byRole('dj', 'DJ'),
-  medic: byRole('medic', 'Medic'),
+  medic: known('medic', { ...WELFARE_NIA, role: 'Medic' }),
   rigger: byRole('rigger', 'Rigger'),
   pyro: byRole('pyro', 'Pyro crew'),
   sound: byRole('sound', 'Sound engineer'),

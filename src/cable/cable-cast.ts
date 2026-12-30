@@ -5,15 +5,24 @@ import {dress,oneBody} from '../changeover/changeover-cast';
 import {V} from '../changeover/changeover-venue';
 import {PUSHER} from '../changeover/riser-motion';
 import {at} from '../plant/forklift-motion';
-import {PATH,TRUNK} from './cable-plan';
+import {CrewCast} from '../render/crew-cast';
+import type {CrewSkinId,CrewTemplate} from '../render/crew-skin';
+import type {AudioEngine} from '../game/audio';
+import {LANES,TRUNK} from './cable-plan';
 import type {CableJob,Piece} from './cable-job';
 import {groundAt,type CableProps} from './cable-props';
 /** The two on the job in hi-vis, and the first of the public through the gates. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),smooth=(a:number,b:number,v:number)=>{const u=clamp((v-a)/(b-a),0,1);return u*u*(3-2*u);};
-type Guest={actor:CrewActor;x:number;z:number;wait:number;pace:number};
+type Guest={actor:CrewActor;x:number;z:number;lane:number;pace:number};
+/** Who is on it: the player, the mate, and whoever opens the gate to the public at the end. Nobody is there twice. */
+export const WHO={me:'jake',mate:'terry',gate:'lee'} as const satisfies Record<string,CrewSkinId>;
+/** The public: how many are walking, how far apart in a lane, and where a lane starts from, well back among the others. */
+const WALKERS=8,APART=1.9,FRONT=11.2,BACK=27;
 export class CableCast{
- readonly root=new T.Group();readonly gait=new CrewWalk();private crew=oneBody(makeMojoCrew('crew',2));private troupes:ReturnType<typeof makeMojoCrew>[]=[];readonly guests:Guest[]=[];private grips=new WeakMap<CrewActor,number>();private lows=new WeakMap<CrewActor,number>();private leans=new WeakMap<CrewActor,number>();private pay=0;
- constructor(scene:T.Object3D){scene.add(this.root);for(const a of this.crew.actors)this.root.add(a.root);}
+ readonly root=new T.Group();readonly gait=new CrewWalk();private crew=makeMojoCrew('crew',2);readonly people:CrewCast;/** whoever opens the gate */readonly gateman=makeMojoCrew('performer',1);private troupes:ReturnType<typeof makeMojoCrew>[]=[];readonly guests:Guest[]=[];private grips=new WeakMap<CrewActor,number>();private lows=new WeakMap<CrewActor,number>();private leans=new WeakMap<CrewActor,number>();private pay=0;
+ constructor(scene:T.Object3D,audio:AudioEngine,models:{me:CrewTemplate|null;mate:CrewTemplate|null}){scene.add(this.root);if(!models.me&&!models.mate)oneBody(this.crew);for(const a of [...this.crew.actors,...this.gateman.actors])this.root.add(a.root);this.gateman.actors[0].root.visible=false;this.people=new CrewCast(audio);this.people.add(WHO.me,this.player,models.me,11);this.people.add(WHO.mate,this.mate,models.mate,29);}
+ /** Lee, once their body has come. */
+ gate(model:CrewTemplate|null){this.people.add(WHO.gate,this.gateman.actors[0],model,47);}
  get player(){return this.crew.actors[0];}get mate(){return this.crew.actors[1];}
  private hold(dt:number,a:CrewActor,points:readonly T.Vector3[]|null,low:number,lean:number){
   const g=(this.grips.get(a)??0)+((points?1:0)-(this.grips.get(a)??0))*Math.min(1,dt*9),l=(this.lows.get(a)??0)+(low-(this.lows.get(a)??0))*Math.min(1,dt*8),n=(this.leans.get(a)??0)+(lean-(this.leans.get(a)??0))*Math.min(1,dt*6);this.grips.set(a,g);this.lows.set(a,l);this.leans.set(a,n);
@@ -22,7 +31,7 @@ export class CableCast{
  private stand(a:CrewActor,p:{x:number;z:number;heading:number},pieces:readonly Piece[]){a.root.position.set(p.x,groundAt(p.x,p.z,pieces),p.z);a.root.rotation.y=p.heading;}
  /** Both hands under the edge of a ramp piece that is nearest the person. */
  private under(a:CrewActor,i:number,props:CableProps){const n=props.onPiece(i,0,.05,.24),f=props.onPiece(i,0,.05,-.24),p=a.root.position,s=n.distanceTo(p)<f.distanceTo(p)?1:-1;return [-.34,.34].map(x=>props.onPiece(i,x,.05,s*.27));}
- step(dt:number,j:CableJob,props:CableProps,calm:boolean){
+ step(dt:number,j:CableJob,props:CableProps,calm:boolean,camera?:T.PerspectiveCamera,dots=0){
   this.gait.dt=dt;const s=j.s,me=this.player,mate=this.mate,m=j.mate,w=m.walk,near=(p:T.Vector3,o:{x:number;z:number},r:number)=>Math.hypot(p.x-o.x,p.z-o.z)<r;this.stand(me,j.me,s.pieces);this.stand(mate,w,s.pieces);mate.root.visible=j.booked>1;
   const carry=(a:CrewActor,i:number)=>{const y=props.pieceY(i),low=.95*(1-smooth(.12,.8,y));this.hold(dt,a,this.under(a,i,props),low,.05+.17*(1-smooth(.1,.7,y)));};
   // ---- the player
@@ -38,13 +47,14 @@ export class CableCast{
   else if(m.job==='feed'){const by=m.walk.facing&&!m.walk.busy,lid=s.lid>0&&s.lid<1;this.pay+=dt*(j.line?.feed??0);if(m.feeding)this.hold(dt,mate,props.fed,.16+.1*Math.sin(this.pay*2.4),.13);else if(lid&&by){const p=j.pose,f=j.feed!,u=s.lid*s.lid*(3-2*s.lid)*1.68,r=TRUNK.hx*2,x=-f.side*TRUNK.hx+f.side*Math.cos(u)*r,y=TRUNK.top+Math.sin(u)*r,c=(z:number)=>{const q=at(p,x,f.end*z);return V(q.x,y,q.z);};this.hold(dt,mate,[c(.56),c(.36)],.05,.1);}else this.hold(dt,mate,by&&s.cable!=='down'?props.fed:null,.08,.06);}
   else if(m.job==='hold'){const x=j.nextIn()>=0?s.pieces[j.nextIn()].x:w.x,c=s.pieces.find(p=>p.at==='laid'&&Math.abs(p.z-w.z)<.6),line=j.line,q=line?.pts.reduce((a,b)=>Math.abs(b.z-w.z)<Math.abs(a.z-w.z)?b:a);const down=m.low>.6&&q&&Math.abs(q.x-w.x)<.95;this.hold(dt,mate,down?[V(Math.max(q!.x,x-.05),groundAt(q!.x,w.z,s.pieces)+.05,w.z-.16),V(Math.max(q!.x,x-.05),groundAt(q!.x,w.z,s.pieces)+.05,w.z+.16)]:null,m.low*.95,.16*m.low);void c;}
   else this.hold(dt,mate,m.job==='fetch'&&m.low>.3?this.under(mate,Math.max(0,s.pieces.reduce((k,p,i)=>p.at==='stack'?i:k,-1)),props):null,m.low*.8,.18*m.low);
-  void near;void calm;
+  this.people.update(dt,camera,dots);void near;void calm;
  }
- /** The first few of the public, over the ramps. One lane each, so nobody meets anybody. */
- welcome(dt:number,j:CableJob){
-  if(!this.guests.length){const tops=[0xc2452d,0x2b8f86,0xe0b23c,0x6b4fa3,0xd96f94,0x477d96];for(let k=0;k<3;k++){const t=dress(makeMojoCrew('performer',2),[tops[k*2],tops[k*2+1]],[0x283446,0x3a2e2a]);this.troupes.push(t);t.actors.forEach((actor,i)=>{const n=k*2+i;this.root.add(actor.root);this.guests.push({actor,x:10.6+n*.35,z:PATH.z0+.55+((n*3)%6)*.6,wait:1.1+n*1.05,pace:1.02+((n*7)%5)*.05});});}}
-  for(const g of this.guests){if((g.wait-=dt)<=0)g.x-=g.pace*dt;if(g.x<-20)g.x=10.8;g.actor.root.position.set(g.x,groundAt(g.x,g.z,j.s.pieces),g.z);g.actor.root.rotation.y=-Math.PI/2;this.gait.pose(g.actor);}
+ /** The first of the public, up the clear way, through the open leaf and over the ramps, two abreast. Nobody overtakes. Once
+  * past `behind`, which is out of the picture, they go round to the back of the line. */
+ welcome(dt:number,j:CableJob,behind:number){
+  if(!this.guests.length){const tops=[0xc2452d,0x2b8f86,0xe0b23c,0x6b4fa3,0xd96f94,0x477d96,0x8a9a3b,0xb05c2e];for(let k=0;k<WALKERS;k+=2){const t=dress(makeMojoCrew('performer',2),[tops[k],tops[k+1]],[0x283446,0x3a2e2a]);this.troupes.push(t);t.actors.forEach((actor,i)=>{const n=k+i,lane=n%2;this.root.add(actor.root);this.guests.push({actor,x:FRONT+(n>>1)*APART+lane*.8,z:LANES[lane],lane,pace:1.12+lane*.05});});}}
+  for(const g of this.guests){g.x-=g.pace*dt;if(g.x<behind)g.x=Math.max(BACK,...this.guests.filter(o=>o.lane===g.lane).map(o=>o.x+APART));g.actor.root.position.set(g.x,groundAt(g.x,g.z,j.s.pieces),g.z);g.actor.root.rotation.y=-Math.PI/2;this.gait.pose(g.actor);}
  }
  clear(){for(const t of this.troupes)t.dispose();this.troupes=[];this.guests.length=0;}
- dispose(){this.clear();this.crew.dispose();this.root.removeFromParent();}
+ dispose(){this.clear();this.people.dispose();this.crew.dispose();this.gateman.dispose();this.root.removeFromParent();}
 }

@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {completeStationDelivery,completeStationReturn} from './station-manual-helper';
-import {IN_SEGMENTS,CHANGES,OUT_SEGMENTS} from '../../src/stadium-exterior/exterior-plan';
+import {BATCHES,EXTERIOR_KEY,IN_SEGMENTS,CHANGES,OUT_SEGMENTS,crossingFor,exteriorStep,initialExterior,type Action} from '../../src/stadium-exterior/exterior-plan';
+/** Ten loads delivered, by the job's own rules. */
+function allIn(){let s=initialExterior();const go=(a:Action)=>{const r=exteriorStep(s,a);if(r.issue)throw new Error(r.issue);s=r.state;};for(const batch of BATCHES){const tag={batch,bay:batch};go({type:'spot'});go({type:'load',...tag});go({type:'travel',...tag});if(crossingFor(batch))go({type:'hold'});go({type:'spot'});go({type:'deliver',...tag});}return s;}
 test('stadium exterior: ten runs, two drawings, all stock returned and saved',async({page},info)=>{
  test.setTimeout(900000);await page.emulateMedia({reducedMotion:'reduce'});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const root=page.locator('.stadium-exterior');
@@ -15,13 +17,14 @@ test('stadium exterior: ten runs, two drawings, all stock returned and saved',as
  await completeStationDelivery(page,1);await page.screenshot({path:info.outputPath('exterior-two-physical-runs.png')});
  await action('exit').click();await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);await openWorkshopJob(page,'open-stadium-exterior');
  await expect(root.locator('.sx-stats').first()).toContainText('2/10');
- // User explicitly chooses the original optional simplified crew assist;
- // the first two delivery cycles above and inter-run return were physical.
- await action('assist-legacy').click();for(let i=0;i<3;i++)await action('assist').click();await expect(root).toHaveAttribute('data-phase','arrival-build');
+ // The other eight are driven the same way, so carry on from a save with all ten in.
+ await action('exit').click();await page.evaluate(([k,v])=>{localStorage.setItem(k,v);localStorage.removeItem('loadout.stadium-first-delivery.v1');},[EXTERIOR_KEY,JSON.stringify(allIn())] as const);await openWorkshopJob(page,'open-stadium-exterior');await expect(root).toHaveAttribute('data-phase','arrival-build');
  const fit=async(p:typeof IN_SEGMENTS[number])=>{await action('count',String(p.count)).click();await action('turn',p.turn).click();await action('fit',p.id).click();};
  for(const p of IN_SEGMENTS)await fit(p);await expect(root).toHaveAttribute('data-phase','arrival');await page.screenshot({path:info.outputPath('exterior-arrival.png')});
  await action('advance').click();for(const p of CHANGES){await action('remove',p.id).click();await fit(OUT_SEGMENTS.find(q=>q.replacement&&q.zone===p.zone)!);}
  await expect(root).toHaveAttribute('data-phase','egress');await page.screenshot({path:info.outputPath('exterior-egress.png')});await action('advance').click();
  for(const p of OUT_SEGMENTS)await action('remove',p.id).click();await expect(root).toHaveAttribute('data-phase','return');
- for(const b of ['01','02']){await action('batch',b).click();await action('spot').click();await action('return',b).click();}for(let i=0;i<4;i++)await action('assist-return').click();await expect(root).toHaveAttribute('data-phase','complete');await expect(root.locator('.sx-result')).toContainText('100/100');await page.screenshot({path:info.outputPath('exterior-complete.png')});await action('exit').click();await expect(page.locator('#screen-workshop')).toBeVisible();expect(errors).toEqual([]);
+ for(const b of ['01','02']){await action('batch',b).click();await action('spot').click();await action('return',b).click();}
+ // The crew take the rest, and it costs nothing.
+ await root.locator('[data-pt=crew-whole]').click();await expect(root).toHaveAttribute('data-phase','complete',{timeout:120000});await expect(root.locator('.sx-result')).toContainText('100/100');await page.screenshot({path:info.outputPath('exterior-complete.png')});await action('exit').click();await expect(page.locator('#screen-workshop')).toBeVisible();expect(errors).toEqual([]);
 });

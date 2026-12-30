@@ -4,10 +4,10 @@ import type {AudioEngine} from '../game/audio';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
 import {STEPS} from '../render/crew-steps';
-import {SHOW_CONTROL_CORE} from './crew-roster';
+import {SHOW_CONTROL_CORE,WELFARE_NIA,type NamedCrew} from './crew-roster';
 
 /** Who has a finished 3D body, by the person's own id. Everyone else keeps the shared festival figure. */
-export const FESTIVAL_3D:ReadonlyArray<{person:string;who:CrewSkinId}>=[{person:SHOW_CONTROL_CORE[1].id,who:'maya'}];
+export const FESTIVAL_3D:ReadonlyArray<{person:string;role:NamedCrew['role'];who:CrewSkinId}>=[[SHOW_CONTROL_CORE[1],'maya'],[SHOW_CONTROL_CORE[2],'sam'],[WELFARE_NIA,'medic']].map(([p,who])=>({person:(p as NamedCrew).id,role:(p as NamedCrew).role,who:who as CrewSkinId}));
 
 /** People are simulated square to square and turn in an instant. A real body comes along behind that point on a
  * short tow, so it rounds its corners, and it turns no faster than the rest of the crew. */
@@ -31,9 +31,9 @@ export class FestivalCrew{
  private readonly cast:CrewCast;
  private readonly plain=new Map<string,{crew:ReturnType<typeof makeMojoCrew>;body:Body;step:number}>();
  private still=0;private ended=false;
- constructor(audio:Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>,private readonly ready:()=>void=()=>{},load:(id:CrewSkinId)=>Promise<CrewTemplate|null>=loadCrewSkin){
+ constructor(audio:Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>,private readonly ready:()=>void=()=>{},load:(id:CrewSkinId)=>Promise<CrewTemplate|null>=loadCrewSkin,people?:ReadonlyArray<{id:string;role:string}>){
   this.cast=new CrewCast(audio);this.group.name='festival-3d-crew';
-  for(const {person,who} of FESTIVAL_3D)void load(who).then(model=>{
+  for(const {person,role,who} of FESTIVAL_3D)if(!people||people.some(p=>p.id===person&&p.role===role))void load(who).then(model=>{
    if(this.ended||!model)return;
    const crew=makeMojoCrew('crew',1),root=crew.actors[0].root;root.visible=false;this.group.add(root);
    this.cast.add(who,crew.actors[0],model);this.plain.set(person,{crew,body:{x:NaN,z:NaN,yaw:0,moving:false},step:0});this.ready();

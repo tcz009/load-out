@@ -5,12 +5,13 @@
  * to try, in what order, and how to trim the AAC loop points.
  */
 
-export type MusicCueName = 'menu' | 'loading' | 'timed';
+/** `doors`: the gates are open and the show is on. It has no tune of its own in the pack: Doors, Horn, Lovely comes on. */
+export type MusicCueName = 'menu' | 'loading' | 'timed' | 'doors';
 export type LegacyMusicCueName = 'bay' | 'forklift';
 export type MusicCueInput = MusicCueName | LegacyMusicCueName;
 export type MusicSourceKind = 'pack' | 'legacy' | 'synth';
 
-export const MUSIC_CUE_NAMES: readonly MusicCueName[] = ['menu', 'loading', 'timed'];
+export const MUSIC_CUE_NAMES: readonly MusicCueName[] = ['menu', 'loading', 'timed', 'doors'];
 
 /**
  * Legacy callers: `bay` (career load screen) maps to the `loading` cue (funk
@@ -29,7 +30,7 @@ export function resolveMusicCue(cue: MusicCueInput): MusicCueName {
 }
 
 export function isMusicCueName(value: unknown): value is MusicCueName {
-  return value === 'menu' || value === 'loading' || value === 'timed';
+  return value === 'menu' || value === 'loading' || value === 'timed' || value === 'doors';
 }
 
 export interface MusicTrackRow {
@@ -182,8 +183,10 @@ const SPARE = {
 } as const;
 export const MUSIC_RUNNING_ORDER: Record<MusicCueName, readonly (MusicCueName | keyof typeof SPARE)[]> = {
   menu: ['menu', 'horn', 'loading', 'swagger'],
-  loading: ['loading', 'swagger', 'menu', 'horn'],
+  // One feel for the whole job: these three run at 112 to 116 beats a minute. The 134 garage tune stays on the front page.
+  loading: ['loading', 'swagger', 'horn'],
   timed: ['timed', 'horn', 'swagger'],
+  doors: ['horn', 'swagger'],
 };
 /** A track plays right through until it has had at least this long, then the next comes on. */
 export const MUSIC_TURN_SECONDS = 100;

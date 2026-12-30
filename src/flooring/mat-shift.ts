@@ -1,3 +1,4 @@
+import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
@@ -15,7 +16,9 @@ import {MatCast} from './mat-cast';
 import {MatJob,SAVE_KEY,freshSave,readSave,score,type Cue,type JobInput,type MatSave} from './mat-job';
 import {SkipEnding} from '../ui/skip-ending';
 import {FirstVehicle} from './first-vehicle';
-import {END,GUESS,HAND_HEIGHT,LOADS,MAT_CARGO,PITCH,TILES,TRUCK,tileSpot} from './mat-plan';
+import {crewLineAt} from '../game/crew-chat';
+import {SafetyMan,clearSpot} from '../plant/safety-visit';
+import {END,GUESS,HAND_HEIGHT,LOADS,MAT_CARGO,PITCH,SAFETY,TILES,TRUCK,rowOf,tileSpot} from './mat-plan';
 import {MatVenue,loadMatArt,type Loaded,type MatArtId} from './mat-venue';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -32,7 +35,7 @@ export class MatShift{
  readonly root:HTMLElement;private job:MatJob;private assist:MatAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,170);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock<MatArtId>;private venue:MatVenue;private cast:MatCast;private quality:JobQuality;private truck:FleetGlb;
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:View='chase';private eye=V(4,3,-12);private target=V(0,1,-4);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;private carryView=0;private holdView=0;
- private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private holding=false;private tapHold=0;private showing=0;private first!:FirstVehicle;private readonly skipper:SkipEnding;private card=false;private actKey='';private input:ForkInput={throttle:0,steer:0,lift:0};private task:Task={do:'none',k:-1};private taskIn=0;private frameMark:T.Group;private arrow:T.Mesh;private paint:T.MeshBasicMaterial;
+ private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private holding=false;private tapHold=0;private showing=0;private first!:FirstVehicle;private safety!:SafetyMan;private still=0;private bumps=0;private fault='';private onSam=false;private readonly skipper:SkipEnding;private card=false;private actKey='';private input:ForkInput={throttle:0,steer:0,lift:0};private task:Task={do:'none',k:-1};private taskIn=0;private frameMark:T.Group;private arrow:T.Mesh;private paint:T.MeshBasicMaterial;
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,loaded:Loaded,private fork:ManualForklift,private old:(()=>void)|null){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.job=new MatJob(readSave(text));
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,7 +47,8 @@ export class MatShift{
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D yard at the edge of a grass field, a flatbed truck with pallets of mats, and a matting road being laid');this.view.append(this.renderer.domElement);
-  this.stock=new Stock(loaded.art);this.truck=loaded.truck;this.venue=new MatVenue(this.scene,this.stock,loaded.truck);this.cast=new MatCast(this.scene,this.stock,this.venue);this.scene.add(fork.root);this.first=new FirstVehicle(loaded.first,this.scene,audio,this.voice,this.reduced);
+  this.stock=new Stock(loaded.art);this.truck=loaded.truck;this.venue=new MatVenue(this.scene,this.stock,loaded.truck);this.cast=new MatCast(this.scene,this.stock,this.venue);this.scene.add(fork.root);this.first=new FirstVehicle(loaded.first,this.scene,audio,this.voice,this.reduced,loaded.colin);
+  this.safety=new SafetyMan(this.scene,audio,SAFETY.gate,tidy=>{const said=!!this.voice.react([crewLineAt('flooring-crew',tidy?'safety-nod':'safety-word')],{ending:true});if(said&&!tidy)this.say(this.fault,5);return said;});
   // The outline a mat or a pallet goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.16,.3,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
@@ -66,7 +70,7 @@ export class MatShift{
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.save()));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.job.me.stop();this.say('You have it.',1.6);this.hud();}}
  private say(t:string,s=3.6){if(!t)return;this.note=t;this.noteTime=s;}
- private restore(){this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ private restore(){this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.safety.reset();this.job.guest=null;this.bumps=this.job.s.bumps;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on||this.job.s.phase==='brief');if(on)this.fork.start();else this.fork.stop();}
  private begin(s:MatSave){this.job=new MatJob(s);this.keep();this.restore();}
@@ -106,7 +110,7 @@ export class MatShift{
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.loads[t.k];
-  if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
+  if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};const b=t.do==='home'?j.bases.find(b=>b.at==='down'):null;if(b)return {x:b.x,z:b.z,y:b.y+1,text:'Stack it here'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
   if(j.mode==='carry')return j.hands<TILES?{...tileSpot(j.hands),y:.9,text:'Goes here'}:null;if(j.mode!=='walk')return null;
   if(t.do!=='hand'){const p=j.motion.pose;return {x:p.x,z:p.z,y:2.6,text:'Forklift'};}
   const o=s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
@@ -115,20 +119,20 @@ export class MatShift{
   const j=this.job,s=j.s,t=this.task,m=j.mode;
   if(m==='kick')return 'Kick it home till it’s flush.';if(m==='join')return 'Hold to turn the key. Let go on the green.';if(m==='carry')return j.hands<TILES?'Walk it to the outline. Square on, and it drops straight in.':'Hold on. That one goes in after the next mat.';
   if(m==='walk')return t.do==='hand'?'Take a mat off the pallet and lay it.':t.do==='empty'?'Lay a few more, or go and get that empty.':t.do==='bring'||t.do==='home'?'Back in the cab.':'Lay a few more, or fetch the next pallet.';
-  if(t.do==='fetch')return j.issue||'Forks up to the truck bed, drive right in, and lift.';if(t.do==='empty')return j.issue||'Forks low and right under the empty. Take it away.';if(t.do==='home')return j.issue||'Empty back on the truck. Lift it over the bed first.';
+  if(t.do==='fetch')return j.issue||'Forks up to the truck bed, drive right in, and lift.';if(t.do==='empty')return j.issue||'Forks low and right under the empty. Take it away.';if(t.do==='home'&&j.bases.some(b=>b.at==='down'))return j.issue||'Stack it on the other empty and take both, or run it back.';if(t.do==='home')return j.issue||(j.held&&j.above(j.held)?'Both back on the truck. Lift them over the bed first.':'Empty back on the truck. Lift it over the bed first.');
   if(t.do==='bring'){if(j.issue)return j.issue;if(t.spot)return 'That’s enough floor. Line up with the outline and lower it.';if(j.inTheWay)return 'Back up a touch. You’re over where they’re laying.';
    if(j.laid)return j.steady>.5?'Hold it there. They’re taking them off the forks.':'Wait for them to lay a bit more, then set it down.';const p=j.motion.pose;return j.steady>.5?'Hold it there. They’re taking them off the forks.':p.z>-7&&Math.cos(p.heading)>.7&&p.z>-5.4?j.reachable?'Stop there and hold it still.':'Forks up to where the crew can reach.':'Take it to the edge of the grass.';}
   return t.do==='hand'?'Crew are stocked up. Stop, get down and lay some.':s.phase==='work'?'Nearly there.':'';
  }
  private readout(){
-  const j=this.job,s=j.s,out:string[]=[],left=GUESS.due-s.time;if(s.aboard){const p=j.motion.pose,h=j.held;out.push(...driveGauge(p,j.motion.trimmed,false).match(/<span>.*?<\/span>/g)!.map(t=>t.replace(/<\/?span>/g,'')));if(h&&this.task.do==='bring'&&!this.task.spot&&p.z>-7)out[1]='<em data-ok="'+(p.fork>=HAND_HEIGHT.low&&p.fork<=HAND_HEIGHT.high)+'">'+out[1]+'</em>';}
+  const j=this.job,s=j.s,out:string[]=[],left=GUESS.due-s.time;if(s.aboard){const p=j.motion.pose,h=j.held;out.push(...driveGauge(p,j.motion.trimmed,false,this.controls.creep).match(/<span>.*?<\/span>/g)!.map(t=>t.replace(/<\/?span>/g,'')));if(h&&this.task.do==='bring'&&!this.task.spot&&p.z>-7)out[1]='<em data-ok="'+(p.fork>=HAND_HEIGHT.low&&p.fork<=HAND_HEIGHT.high)+'">'+out[1]+'</em>';}
   out.push('MATS '+j.laid+'/'+TILES,left>0?'DUE '+clock(left):'LATE '+clock(-left));return out.map(t=>'<span>'+t+'</span>').join(' ');
  }
  private hud(){
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button><button type="button" data-sl="leave">Workshop</button></div>';}
+  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Flooring Crew')+'<button type="button" data-sl="leave">Workshop</button></div>';}
   else card.innerHTML='<h3>A road over the grass</h3><p>Bring the mats in on the forklift, keep the crew fed, then jump down and lay with them. '+TILES+' mats, '+LOADS+' pallets, and the empties go home on the truck. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
@@ -138,9 +142,11 @@ export class MatShift{
   // To and fro between the pallet and the gaps it always looks up the road, so the stick means the same thing all the time. Only a long walk back to the machine turns it round.
   const to=Math.atan2(g.x-me.x,g.z-me.z);return g.text==='Forklift'&&d>4?to:clamp(Math.cos(to)>0?to:0,-.5,.5);}
  private shot(dt:number):Shot{
-  const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
+  this.onSam=false;  const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12)*.6;return tall?{eye:V(-4.6+a,4.6,-14.5),target:V(2.6,-1.4,-4.5),fov:60}:{eye:V(-5+a,3.7,-13.5),target:V(4,.1,-5),fov:48};}
   if(s.phase==='result'){const face=this.first.shot(tall);if(face)return face;const a=this.reduced?0:Math.sin(this.showing*.2)*.5;return tall?{eye:V(-5.6+a,3.6,END+3.2),target:V(.6,-1.2,END-8.1),fov:62}:{eye:V(-6+a,2.7,END+2.3),target:V(1,.2,END-7.7),fov:50};}
+  // Only when it takes nothing out of the player's hands.
+  if(this.viewMode==='chase'&&(this.assistOn||this.still>2)){const sam=this.safety.shot(tall);if(sam){this.onSam=true;return sam;}}
   if(s.aboard){this.carryView+=((j.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);const p=j.motion.pose,c=this.fork.view(this.viewMode,p,look,this.viewMode==='forks'?this.carryView:0,tall?1.35:1);if(this.viewMode==='chase'){
     // While the crew take mats off the forks it comes round to the side, to see them at it.
     this.holdView=clamp(this.holdView+(j.steady>.4&&this.task.do==='bring'&&!this.task.spot?dt:-dt)*(this.cut?99:1.3),0,1);const u=this.holdView*this.holdView*(3-2*this.holdView),f=V(Math.sin(p.heading),0,Math.cos(p.heading)),n=V(f.z,0,-f.x).multiplyScalar(p.x<0?1:-1),mid=V(p.x,0,p.z).addScaledVector(f,3.4).addScaledVector(n,tall?.6:0),off=V().addScaledVector(n,tall?2.8:3.9).addScaledVector(f,tall?-5.6:-4.8).multiplyScalar(look.zoom).applyAxisAngle(V(0,1,0),look.yaw);
@@ -162,23 +168,30 @@ export class MatShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),j=this.job;this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   if(done){this.showing+=total;if(!this.card){/* Nothing comes up the road until everybody is off it. */if(this.first.turn.stage==='waiting'){if(j.roadClear){this.first.turn.start();void this.audio.playYard('machine.van_horn',{volume:.6});}else if(this.showing>7)this.enough();}if(this.first.done)this.enough();}}
-  this.first.update(total);this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.first.turn.stage;
+  this.visitor(total);this.first.update(total,this.camera,this.view.clientHeight);this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.first.turn.stage;
   const p=j.motion.pose;this.fork.sync(p,total,undefined,this.input);this.cast.step(total,j);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}if(r?.act==='join')b.style.setProperty('--turn',j.put!.turn.toFixed(3));
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:5}:s.aboard?p:j.me);
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||j.put||far<(s.aboard?3.4:1.5))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||j.put||this.onSam||far<(s.aboard?3.4:1.5))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
+ /** Rule 63. Once a shift, as the second load goes over, so there is something to look at. */
+ private visitor(dt:number){
+  const j=this.job,v=this.safety.visit,p=j.motion.pose;
+  if(v.stage==='waiting'&&this.active&&this.safety.ready&&j.laid>=SAFETY.from&&j.laid<=SAFETY.to){this.bumps=j.s.bumps;this.safety.start(clearSpot({x:SAFETY.x,z:(rowOf(j.laid)+SAFETY.ahead)*PITCH},j.around('guest')));}
+  this.safety.update(dt,()=>{const high=j.motion.carrying&&p.fork>SAFETY.high&&Math.hypot(p.x-TRUCK.x,p.z-TRUCK.z)>SAFETY.truck+1.6,knock=j.s.bumps>this.bumps;this.bumps=j.s.bumps;if(high||knock)this.fault=high?'Keep that load low.':'Mind what’s round you.';return {solids:j.around('guest'),watch:j.s.aboard?p:j.me,tidy:!high&&!knock,dodge:j.dodge(v.walk)};},this.camera,this.renderer.domElement.height);
+  j.guest=v.solid;const raw=this.controls.read();this.still=this.active&&!this.holding&&!raw.throttle&&!raw.steer&&!raw.lift?this.still+dt:0;
+ }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
+  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.safety=this.safety.visit.stage+(this.safety.visit.about?'@'+f(this.safety.visit.walk.x,this.safety.visit.walk.z):'')+(this.safety.visit.tidy?'':'!');d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
-  this.quality.end();this.cast.dispose();this.truck.dispose();this.first.dispose();this.venue.dispose();this.stock.dispose();this.arrow.geometry.dispose();(this.arrow.material as T.Material).dispose();for(const m of this.frameMark.children)(m as T.Mesh).geometry.dispose();this.paint.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.quality.end();this.cast.dispose();this.truck.dispose();this.first.dispose();this.safety.dispose();this.venue.dispose();this.stock.dispose();this.arrow.geometry.dispose();(this.arrow.material as T.Material).dispose();for(const m of this.frameMark.children)(m as T.Mesh).geometry.dispose();this.paint.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

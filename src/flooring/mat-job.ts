@@ -10,12 +10,16 @@ export const SAVE_KEY='loadout.matting-run.v1';
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** A mat's place: nothing there, down but not joined, or joined. */
 export type Tile=0|2|3;
-export type Load={at:'truck'|'forks'|'down';x:number;y:number;z:number;yaw:number;left:number};
+export type Load={at:'truck'|'forks'|'down';x:number;y:number;z:number;yaw:number;left:number;/** the empty this one is stacked on, and how it sits there */on?:{k:number;x:number;z:number;yaw:number}};
 export type MatSave={v:1;phase:'brief'|'work'|'result';time:number;tiles:Tile[];loads:Load[];fork:ForkliftSave;aboard:boolean;me:Pt;/** seconds the crew stood waiting for mats */short:number;bumps:number;/** laid by the player, and how many of those went straight in */mine:number;clean:number;stars:number;tip:number};
 const startFork=():ForkliftSave=>({pose:{x:1.4,z:slotOf(LOADS-1).z,heading:Math.PI/2,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0},hold:{x:0,z:0,yaw:0},carrying:false,trimmed:false});
 export function freshSave(keep:{stars:number;tip:number}={stars:0,tip:0}):MatSave{
  return {v:1,phase:'brief',time:0,tiles:Array.from({length:TILES},()=>0 as Tile),loads:Array.from({length:LOADS},(_,k)=>({at:'truck' as const,...slotOf(k),left:GUESS.perLoad})),fork:startFork(),aboard:true,me:{x:-2.6,z:-3},short:0,bumps:0,mine:0,clean:0,stars:keep.stars,tip:keep.tip};
 }
+/** An empty stacked on another goes wherever that one goes. */
+function settleStack(loads:readonly Load[]){for(const l of loads){const o=l.on,b=o&&loads[o.k];if(!o||!b)continue;const p=at({x:b.x,z:b.z,heading:b.yaw},o.x,o.z);l.at=b.at;l.x=p.x;l.y=b.y+PALLET_TOP;l.z=p.z;l.yaw=b.yaw+o.yaw;}}
+/** How far a stacked pallet may hang over the one below. GUESS */
+const OVERHANG=.1;
 const num=(v:unknown,a:number,b:number,d:number)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const open=(tiles:readonly Tile[],i:number)=>tiles[i]===0&&needs(i).every(n=>tiles[n]>0);
 /** Reads a save, whatever is in it. A mat that was in somebody's hands is laid for them. Anything that does not add up starts the job again. */
@@ -27,9 +31,10 @@ export function readSave(text:string|null):MatSave{
  // In laying order, so nothing is ever down without the mats it hangs on.
  for(let i=0;i<TILES;i++)if(o.tiles[i]&&needs(i).every(n=>s.tiles[n]))s.tiles[i]=3;
  for(let k=0;k<LOADS;k++){const l=o.loads[k],q=s.loads[k];if(!l||!['truck','forks','down'].includes(l.at))return was;Object.assign(q,{at:l.at,x:num(l.x,-9,11,q.x),y:num(l.y,0,2.4,q.y),z:num(l.z,-18,END,q.z),yaw:num(l.yaw,-7,7,q.yaw),left:Math.round(num(l.left,0,GUESS.perLoad,0))});}
+ for(let k=0;k<LOADS;k++){const q=(o.loads[k] as Load).on,b=q&&s.loads[q.k];if(q&&b&&q.k!==k&&!s.loads[k].left&&!b.left&&!(o.loads[q.k] as Load).on)s.loads[k].on={k:q.k,x:num(q.x,-.2,.2,0),z:num(q.z,-.2,.2,0),yaw:num(q.yaw,-4,4,0)};}settleStack(s.loads);
  let hands=TILES-s.tiles.filter(Boolean).length-s.loads.reduce((n,l)=>n+l.left,0);if(hands<0||hands>GUESS.crew+1)return was;
  while(hands-->0){const i=s.tiles.findIndex((_,n)=>open(s.tiles,n));if(i<0)return was;s.tiles[i]=3;}
- const f=o.fork,p=f?.pose;if(!f||!p||![p.x,p.z,p.heading,p.fork].every(Number.isFinite)||s.loads.filter(l=>l.at==='forks').length!==(f.carrying?1:0))return was;
+ const f=o.fork,p=f?.pose;if(!f||!p||![p.x,p.z,p.heading,p.fork].every(Number.isFinite)||s.loads.filter(l=>l.at==='forks'&&!l.on).length!==(f.carrying?1:0))return was;
  s.fork={pose:{...startFork().pose,x:num(p.x,-9,11,0),z:num(p.z,-18,END,0),heading:num(p.heading,-7,7,0),fork:num(p.fork,F25.minTop,F25.maxTop,.18),tilt:num(p.tilt,-.06,.1,0),shift:num(p.shift,-.14,.14,0)},hold:{x:num(f.hold?.x,-.3,.3,0),z:num(f.hold?.z,1.5,2.7,REACH),yaw:num(f.hold?.yaw,-4,4,0)},carrying:!!f.carrying,trimmed:!!f.trimmed};if(f.carrying)s.aboard=true;return s;
 }
 export type Mode='drive'|'walk'|'carry'|'kick'|'join'|'none';
@@ -54,6 +59,8 @@ export class MatJob{
  /** Player on foot: the mat in their hands, or the one they have just put down. */
  hands=-1;put:{tile:number;x:number;z:number;yaw:number;keys:number;turn:number;clean:boolean;wide:boolean;side:Pt}|null=null;
  /** why the machine will not do what was asked */issue='';/** seconds the held load has been still at a height the crew can reach */steady=0;/** the crew have nothing to lay */waiting=false;
+ /** Somebody passing through who is not on the crew: solid to everybody. */
+ guest:PedestrianSolid|null=null;
  private issueT=0;private bumped=0;private told=false;private lateTold=false;private streak=0;
  constructor(readonly s:MatSave){
   this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>this.soft(b)>this.soft(a)+1e-6?'the grass':null};this.motion.restore(s.fork);
@@ -61,7 +68,7 @@ export class MatJob{
   if(!s.aboard){const p=this.clearSpot(s.me);this.me.x=p.x;this.me.z=p.z;}
  }
  // ---- what is where ----------------------------------------------------------
- get laid(){return this.s.tiles.filter(t=>t===3).length;}get held():Load|null{return this.s.loads.find(l=>l.at==='forks')??null;}
+ get laid(){return this.s.tiles.filter(t=>t===3).length;}get held():Load|null{return this.s.loads.find(l=>l.at==='forks'&&!l.on)??null;}
  get mode():Mode{if(this.s.phase!=='work')return 'none';if(this.s.aboard)return 'drive';if(this.put)return this.put.x||this.put.z||this.put.yaw?'kick':'join';return this.hands>=0?'carry':'walk';}
  get late(){return this.s.time>GUESS.due;}
  /** Firm under a wheel or a pallet: hardstanding, or a mat that is down. */
@@ -70,13 +77,19 @@ export class MatJob{
  soft(p:ForkPose){let off=0;for(const [x,z] of [[.56,F25.frontAxle],[-.56,F25.frontAxle],[.5,F25.frontAxle-F25.wheelbase],[-.5,F25.frontAxle-F25.wheelbase]]){const w=at(p,x,z);if(this.firm(w))continue;let d=w.z;for(let i=0;i<TILES;i++)if(this.s.tiles[i]){const t=tileSpot(i);d=Math.min(d,Math.hypot(Math.max(0,Math.abs(w.x-t.x)-PITCH/2),Math.max(0,Math.abs(w.z-t.z)-PITCH/2)));}off+=d;}return off;}
  /** Would a pallet stand on firm ground here? */
  stands(p:Pt&{yaw?:number},h=.5){const c=Math.cos(p.yaw??0),n=Math.sin(p.yaw??0);return [[0,0],[h,h],[h,-h],[-h,h],[-h,-h]].every(([x,z])=>this.firm({x:p.x+x*c+z*n,z:p.z-x*n+z*c},.02));}
- private cargo(l:Load){return {...MAT_CARGO,loaded:PALLET_TOP+Math.max(.02,l.left*THICK)};}
+ private cargo(l:Load){return {...MAT_CARGO,loaded:l.left?PALLET_TOP+l.left*THICK:PALLET_TOP*(l.at==='forks'&&this.above(l)?2:1)-.005};}
+ /** The empty standing on this one. */
+ above(l:Load):Load|null{const k=this.s.loads.indexOf(l);return this.s.loads.find(o=>o.on?.k===k)??null;}
+ /** Empties that another empty can be stood on. */
+ get bases():Load[]{const h=this.held;return !h||h.left||this.above(h)?[]:this.s.loads.filter(l=>l!==h&&!l.left&&!l.on&&!this.above(l));}
  body():Solid[]{const p=this.motion.pose,b=at(p,0,(F25.rear+F25.face)/2),t=at(p,p.shift,(F25.face+F25.tip)/2);return [{id:'the forklift',...b,hx:F25.half,hz:(F25.face-F25.rear)/2,yaw:p.heading,y1:2.1},...this.held||p.fork>1.75?[]:[{id:'the forks',...t,hx:.36,hz:(F25.tip-F25.face)/2,yaw:p.heading,y1:p.fork}]];}
  /** What somebody on foot has to walk round. Nobody ever goes under a load. */
- around(who:Hand|'me',people=true):PedestrianSolid[]{
+ around(who:Hand|'me'|'guest',people=true):PedestrianSolid[]{
   const out:Solid[]=[...SITE,...this.body()];for(const l of this.s.loads)if(l.at!=='truck')out.push({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw});
-  const list=walkable(out);if(people){if(who!=='me'&&!this.s.aboard)list.push(box('you',this.me));for(const h of this.crew)if(h!==who)list.push(box('the crew',h.walk));}return list;
+  const list=walkable(out);if(people){if(who!=='me'&&!this.s.aboard)list.push(box('you',this.me));if(this.guest&&who!=='guest')list.push(this.guest);for(const h of this.crew)if(h!==who)list.push(box('the crew',h.walk));}return list;
  }
+ /** Where a guest steps to when the machine is being driven at them. */
+ dodge(q:Pt):Pt|null{const p=this.motion.pose,c=this.held?MAT_CARGO:null,out=REACH-F25.frontAxle;return Math.abs(p.speed)>.12&&comingAt(p,c,out,q,1.3,.5)?stepClear(q,p,c,out,[...SITE,...this.s.loads.filter(l=>l.at==='down').map(l=>({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw}))]):null;}
  private clearSpot(p:Pt):Pt{const solids=this.crew?this.around('me'):walkable([...SITE,...this.body()]);for(let r=0;r<6;r+=.3)for(let a=0;a<16;a++){const q={x:p.x+Math.sin(a*.3927)*r,z:p.z+Math.cos(a*.3927)*r};if(q.x>YARD.x0+.4&&pedestrianClear(q,solids))return q;}return p;}
  /** Mats can be taken from it now. */
  usable(l:Load){return l.left>0&&(l.at==='down'||l.at==='forks'&&this.steady>.5);}
@@ -101,15 +114,17 @@ export class MatJob{
  get roadClear(){return [...this.crew.map(h=>h.walk),...this.s.aboard?[]:[this.me]].every(w=>Math.abs(w.x)>2.2);}
  // ---- the forklift -------------------------------------------------------------
  /** The pallet the forks are for: the one on them, or whatever stands nearest in front. */
- target():Load|null{const h=this.held;if(h)return h;const p=this.motion.pose,f=forward(p.heading);let best:Load|null=null,least=9;for(const l of this.s.loads){const dx=l.x-p.x,dz=l.z-p.z,along=dx*f.x+dz*f.z,across=Math.abs(dx*f.z-dz*f.x),k=along<.6?99:Math.max(0,along-2)+across*2.2;if(k<least){least=k;best=l;}}return best;}
+ target():Load|null{const h=this.held;if(h)return h;const p=this.motion.pose,f=forward(p.heading);let best:Load|null=null,least=9;for(const l of this.s.loads){if(l.on)continue;const dx=l.x-p.x,dz=l.z-p.z,along=dx*f.x+dz*f.z,across=Math.abs(dx*f.z-dz*f.x),k=along<.6?99:Math.max(0,along-2)+across*2.2;if(k<least){least=k;best=l;}}return best;}
  private drive(dt:number,input:ForkInput){
-  const m=this.motion,p=m.pose,l=this.target(),others=this.s.loads.filter(o=>o!==l),solids:Solid[]=[...SITE,...others.flatMap(o=>stillageSolids(o,this.cargo(o))),...this.crew.map(h=>({id:'the crew',x:h.walk.x,z:h.walk.z,hx:.24,hz:.24,y1:1.85})),...this.s.aboard?[]:[{id:'you',x:this.me.x,z:this.me.z,hx:.24,hz:.24,y1:1.85}]];
+  const m=this.motion,p=m.pose,l=this.target(),bases=this.bases,others=this.s.loads.filter(o=>o!==l&&!(o.on&&o.at==='forks')),solids:Solid[]=[...SITE,...others.flatMap(o=>stillageSolids(o,this.cargo(o))),...this.crew.map(h=>({id:'the crew',x:h.walk.x,z:h.walk.z,hx:.24,hz:.24,y1:1.85})),...this.guest?[{id:this.guest.id,x:this.guest.x,z:this.guest.z,hx:this.guest.halfX,hz:this.guest.halfZ,y1:1.85}]:[],...this.s.aboard?[]:[{id:'you',x:this.me.x,z:this.me.z,hx:.24,hz:.24,y1:1.85}]];
   let go=input;const deny=(t:string)=>{if(this.issue!==t){this.issue=t;this.say('no',t);}this.issueT=1.6;};
   if(m.carrying&&input.lift<0&&p.fork-MAT_CARGO.slab<.03&&!this.stands(m.carried())){go={...input,lift:0};deny(this.laid?'No mats there yet. Set it down on the part that’s laid.':'Not on the grass. The crew take the first ones off the forks.');}
-  if(l)m.cargo=this.cargo(l);const was=l?{...l}:null,r=m.step(go,dt,solids,[BED_TOP],l as StillagePose|null);this.bumped-=dt;
+  if(l)m.cargo=this.cargo(l);const was=l?{...l}:null,r=m.step(go,dt,solids,[BED_TOP,...bases.map(b=>{const off=wrapAngle((b.yaw-m.carried().yaw)*4)/4,h=Math.abs(off)<.15?MAT_CARGO.hx+OVERHANG:0;return {id:'pallet'+this.s.loads.indexOf(b),x:b.x,z:b.z,hx:h,hz:h,yaw:b.yaw,y:b.y+PALLET_TOP,label:'other empty'};})],l as StillagePose|null);this.bumped-=dt;
   if(l&&r.stillage)Object.assign(l,{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
-  if(r.event==='pickup'&&l){l.at='forks';this.say('lift',l.left?was!.at==='truck'?'Got it. Back out and bring it to the edge.':'':'Empty’s up. Back on the truck with it.');}
-  if(r.event==='drop'&&l){l.at=l.y>.5?'truck':'down';this.say(l.at==='truck'?'home':'set',l.at==='truck'?l.left?'':'That’s one back on the truck.':l.left?'Down. Crew have got plenty now.':'');}
+  if(r.event==='pickup'&&l){l.at='forks';this.say('lift',l.left?was!.at==='truck'?'Got it. Back out and bring it to the edge.':'':this.above(l)?'Both up. Back on the truck with them.':this.bases.some(b=>b.at==='down')?'Empty’s up. Stack it on the other one, or run it back.':'Empty’s up. Back on the truck with it.');}
+  if(r.event==='drop'&&l){const b=bases.find(b=>Math.abs(l.y-b.y-PALLET_TOP)<.004&&Math.hypot(b.x-l.x,b.z-l.z)<.5);l.at=l.y>.5?'truck':'down';if(b){const q=at({x:0,z:0,heading:-b.yaw},l.x-b.x,l.z-b.z);l.on={k:this.s.loads.indexOf(b),x:q.x,z:q.z,yaw:wrapAngle(l.yaw-b.yaw)};}
+   const pair=this.above(l);if(b&&l.at==='down')this.say('set','Stacked. Get under the bottom one and take the pair.');else if(pair&&l.at==='truck')this.say('home','Both back in one go.');else this.say(l.at==='truck'?'home':'set',l.at==='truck'?l.left?'':'That’s one back on the truck.':l.left?'Down. Crew have got plenty now.':'');}
+  settleStack(this.s.loads);
   if(r.event==='bump'&&this.bumped<=0){this.bumped=1.4;if(m.bump==='the grass')this.say('soft','Soft ground. Keep the wheels on the mats.');else{this.s.bumps++;this.say('bump','Mind '+(m.bump==='stillage'||m.bump==='stillage-channel'?'the pallet':m.bump)+'!');}}
   if(r.issue&&input.lift)deny(r.issue);
   this.steady=m.carrying&&!!this.held?.left&&Math.abs(p.speed)<.05&&!input.lift&&this.reachable&&p.z>-7&&Math.cos(p.heading)>.7?this.steady+dt:0;
