@@ -1,10 +1,11 @@
+import {besideDrape} from '../src/changeover/changeover-plan';
 import {describe,expect,it} from 'vitest';
 import {ChangeAssist,RiserPilot,clearRun} from '../src/changeover/changeover-assist';
 import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,WALLS,fixedSolids,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
 import {SAVE_KEY,TIP,activeRiser,beginShift,CLEAR,calling,errandOver,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
 import {MARK,RISER,RiserMotion,markGrade,markMiss,pusherSpot,still,type RiserInput} from '../src/changeover/riser-motion';
-import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
-import {Follower,MANAGER,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
+import {StageWalk,walkable} from '../src/changeover/stage-walk';
+import {Follower,MANAGER,PACE,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
 import {wrapAngle} from '../src/plant/forklift-motion';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 const IDLE:RiserInput={throttle:0,steer:0,side:0},body={hx:1,hz:1,top:2},DT=1/60,HALF=Math.PI/2;
@@ -93,12 +94,12 @@ describe('on foot',()=>{
 });
 /** The whole job at normal speed through motion, walking and touch, with nothing placed by hand. */
 export function crewRun(p:ShiftPlan,watch:(s:ChangeSave,people:[string,StageWalk][],solid:PedestrianSolid[])=>void=()=>{}){
- let s=begin(p.id),m:RiserMotion|null=null,time=0,gripped=false;const crew=new ChangeAssist(),me=new StageWalk(s.me),second=new SecondHand(),up=new Follower();let bumps=0;
+ let s=begin(p.id),m:RiserMotion|null=null,time=0,gripped=false;const crew=new ChangeAssist(),me=new StageWalk(s.me,PACE.walk,PACE.turn),second=new SecondHand(),up=new Follower();let bumps=0;
  while(s.phase!=='result'&&time<900){
   time+=DT;const r=activeRiser(s),n=r&&s.risers[r.id];if(r&&n!.step==='rolling'){if(!m){m=new RiserMotion(still(n!.x,n!.z,n!.heading),r.body);up.reset();gripped=false;}}else m=null;
   // The act stand waiting in the wing from the moment they are called.
   const solids=solidsNow(s,m?r!.id:null),act=s.phase==='stand'?actRoles(s,p).map((_,i)=>person('act-'+i,doorSpot(i))):[],walk=[...walkable(solids),...STANDING,...act],mine=[...walk,person('second',second.walk)],o=crew.next(DT,s,me,m,solids,mine,gripped);if(o.lost)throw new Error('lost in '+s.phase+' at '+me.x.toFixed(1)+','+me.z.toFixed(1)+' going for '+targets(s).map(t=>t.thing));
-  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,r!.body),m.pose.heading,[...mine,...rollingRiser(s,r!,m.pose)],3.2);if(up.there)gripped=true;}else me.step(DT,{x:0,z:0},mine,s.hold?WALK.load[s.hold.kind]:1);
+  if(m){m.step(DT,o.riser,solids);bumps+=m.events.filter(e=>e.kind==='bump').length;m.events=[];Object.assign(s.risers[r!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,r!.body),m.pose.heading,[...mine,...rollingRiser(s,r!,m.pose)]);if(up.there)gripped=true;}else me.step(DT,{x:0,z:0},mine,s.hold?PACE.load[s.hold.kind]:1);
   const far=second.step(DT,s,m?.pose??null,[...walk,person('me',me)]);watch(s,[['player',me],['second',second.walk]],m?[...walk,...rollingRiser(s,r!,m.pose)]:walk);
   if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(!d.ok&&!/^brake/.test(o.touch))throw new Error(o.touch+': '+d.say);if(d.ok)s=d.s;}
   if(far){const d=touch(s,far);if(d.ok)s=d.s;}
@@ -109,12 +110,12 @@ export function crewRun(p:ShiftPlan,watch:(s:ChangeSave,people:[string,StageWalk
 const inside=(p:{x:number;z:number},solid:readonly PedestrianSolid[],r=.17)=>solid.filter(b=>!pedestrianClear(p,[b],r)).map(b=>b.id);
 describe('nobody walks through anything solid',()=>{
  for(const p of SHIFTS)it(p.name+': player and second stagehand, start to finish',()=>{const seen=new Map<string,string>(),was=new Map<string,{x:number;z:number}>();
-  const {s}=crewRun(p,(q,people,solid)=>{for(const [who,w] of people){for(const id of inside(w,solid))seen.set(who+' in '+id,q.phase+' at '+w.x.toFixed(2)+','+w.z.toFixed(2));const o=was.get(who);if(o&&Math.hypot(w.x-o.x,w.z-o.z)>3.3*DT+.001)seen.set(who+' jumped '+Math.hypot(w.x-o.x,w.z-o.z).toFixed(2)+' m',q.phase);was.set(who,{x:w.x,z:w.z});}});
+  const {s}=crewRun(p,(q,people,solid)=>{for(const [who,w] of people){for(const id of inside(w,solid))seen.set(who+' in '+id,q.phase+' at '+w.x.toFixed(2)+','+w.z.toFixed(2));const o=was.get(who);if(o&&Math.hypot(w.x-o.x,w.z-o.z)>PACE.keep*DT+.001)seen.set(who+' jumped '+Math.hypot(w.x-o.x,w.z-o.z).toFixed(2)+' m',q.phase);was.set(who,{x:w.x,z:w.z});}});
   expect(s.phase).toBe('result');expect([...seen]).toEqual([]);});
  for(const p of SHIFTS)it(p.name+': the act have a clear way from the wing to every place',()=>{const s=clean(begin(p.id),q=>q.phase==='strip'||q.phase==='result'),solid=[...walkable(solidsNow(s)),...STANDING,person('me',CLEAR),person('second',{x:8.4,z:.3})],roles=actRoles(s,p);expect(roles.length).toBeGreaterThan(1);
-  roles.forEach((r,i)=>{const w=new StageWalk(doorSpot(i)),to=r.path[0];expect(w.goTo(to,null,solid),r.part+' '+i).toBe(true);for(let t=0;t<40&&!w.arrived;t+=DT){w.step(DT,{x:0,z:0},solid,.62);expect(inside(w,solid),r.part+' '+i).toEqual([]);}expect(w.arrived,r.part+' '+i).toBe(true);});});
+  roles.forEach((r,i)=>{const w=new StageWalk(doorSpot(i),PACE.walk,PACE.turn),to=r.path[0];expect(w.goTo(to,null,solid),r.part+' '+i).toBe(true);for(let t=0;t<40&&!w.arrived;t+=DT){w.step(DT,{x:0,z:0},solid,.92);expect(inside(w,solid),r.part+' '+i).toEqual([]);}expect(w.arrived,r.part+' '+i).toBe(true);});});
  it('people turn at a walking pace and never stand in each other',()=>{for(const p of SHIFTS){const was=new Map<string,number>(),top=new Map<string,number>();let close=9,where='';crewRun(p,(q,people)=>{for(const [who,w] of people){const h=was.get(who);if(h!==undefined)top.set(who,Math.max(top.get(who)??0,Math.abs(wrapAngle(w.heading-h))/DT));was.set(who,w.heading);}const [a,b]=[people[0][1],people[1][1]],d=Math.hypot(a.x-b.x,a.z-b.z);if(d<close){close=d;where=q.phase+' '+a.x.toFixed(1)+','+a.z.toFixed(1);}});
-  console.log(p.name,[...top].map(([k,v])=>k+' '+Math.round(v*57.3)+' deg/s').join(', '),'closest',close.toFixed(2),where);expect(Math.max(...top.values()),p.name).toBeLessThan(5.6);expect(close,p.name+' '+where).toBeGreaterThan(.32);}});
+  console.log(p.name,[...top].map(([k,v])=>k+' '+Math.round(v*57.3)+' deg/s').join(', '),'closest',close.toFixed(2),where);expect(Math.max(...top.values()),p.name).toBeLessThan(3.4);expect(close,p.name+' '+where).toBeGreaterThan(.32);}});
  it('no two things that stay put stand in each other',()=>{for(const p of SHIFTS){const all=fixedSolids(p).filter(o=>!WALLS.includes(o));for(const a of all)for(const b of all)if(a.id<b.id&&!a.yaw&&!b.yaw)expect(Math.abs(a.x-b.x)<a.hx+b.hx-.01&&Math.abs(a.z-b.z)<a.hz+b.hz-.01,p.name+': '+a.id+' in '+b.id).toBe(false);}});
  it('no riser is pushed through the stage manager',()=>{for(const p of SHIFTS)for(const r of [...p.risersOff,...p.risersOn,...p.prop?[p.prop]:[]])for(let i=1;i<r.route.length;i++)for(let u=0;u<=1;u+=.02){const a=r.route[i-1],b=r.route[i],q={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,heading:a.heading};expect(inside(MANAGER,rollingRiser(begin(p.id),r,q)),p.name+' '+r.id).toEqual([]);}});
 });
@@ -135,4 +136,7 @@ it('one next move is a whole errand: unplug, carry and case one thing, or roll a
  expect(cased).toBe(shiftOf(s).clear.length);const r=activeRiser(s)!;expect(go('brake:'+r.id+':0')).toBe(false);expect(go('brake:'+r.id+':1')).toBe(false);
  while(!s.risers[r.id].brakes.every(b=>!b))expect(go('brake:'+r.id+':'+s.risers[r.id].brakes.findIndex(Boolean))).toBe(false);
  Object.assign(s.risers[r.id],r.to);expect(go('brake:'+r.id+':0')).toBe(false);let over=false;while(s.risers[r.id].step!=='done')over=go('brake:'+r.id+':'+s.risers[r.id].brakes.findIndex(b=>!b));expect(over).toBe(true);
+});
+describe('the picture beside the black drape',()=>{
+ it('stays on the side the player is on, and leaves the way through alone',()=>{const a=besideDrape({x:9,z:2.2},{x:6,z:1.6});expect(a.x).toBeLessThan(6.6);expect(a.up).toBeGreaterThan(1);const b=besideDrape({x:4,z:2.4},{x:8,z:2});expect(b.x).toBeGreaterThan(7.2);expect(besideDrape({x:9,z:-2},{x:5.5,z:-2})).toEqual({x:9,up:0});});
 });
