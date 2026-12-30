@@ -7,7 +7,7 @@ import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {NyeFinaleAudio} from './nye-finale-audio';
 import {STAGES,stageTasks,vanFor,type Kit} from './riverside-plan';
 import type {RiversideScene} from './riverside-scene';
-import {COMPLETE,finishTask,initialRiverside,loadRiverside,nextTask,openTasks,outCount,pickMark,pressCue,saveRiverside,stageOf} from './riverside-state';
+import {COMPLETE,crewTasks,finishTask,initialRiverside,loadRiverside,nextTask,openTasks,outCount,pickMark,pressCue,saveRiverside,stageOf} from './riverside-state';
 import '../venues/venue-job.css';
 import './riverside.css';
 import {CrewShiftTurn} from './crew-shift';
@@ -31,7 +31,7 @@ export class RiversideJob{
   const on={signal:this.ac.signal};
   this.crew=new CrewShiftTurn({root:this.root,audio,render:()=>this.render(),move:()=>this.state.stage+this.state.cue+'/'+this.state.done.length,go:()=>this.sinceGo(),cue:()=>this.press(this.state.cue),
    showing:()=>{const s=stageOf(this.state);return !!s?.called||s?.id==='show';},state:()=>{const s=stageOf(this.state);return !s?'done':this.busy||!this.scene?'wait':s.called?'desk':s.cues?'button':'kit';},moving:()=>!!this.scene&&!this.scene.idle,
-   kit:all=>{const out=stageOf(this.state)!.way==='out',take=()=>{const t=nextTask(this.state,this.claimed());if(t)this.scene!.begin(t,out);return t;};if(!all){if(!this.claimed().length)take();return;}const first=take();for(let n=nextTask(this.state,this.claimed());first&&n&&n.group===first.group&&n.kit===first.kit;n=nextTask(this.state,this.claimed()))take();}},this.ac.signal);
+   kit:all=>{const out=stageOf(this.state)!.way==='out',held=this.claimed();if(all)for(const t of crewTasks(this.state,held))this.scene!.begin(t,out);else{const t=held.length?undefined:nextTask(this.state);if(t)this.scene!.begin(t,out);}}},this.ac.signal);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)void this.act(b.dataset.rv!,b.dataset.id??'');},on);
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();options.onExit();}else if(this.call&&/^[1-5]$/.test(e.key))void this.act('cue',String(+e.key-1));},on);
   let from=0,drag=-1;const view=this.view();view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button'))return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import {LOGISTICS_JOBS,type LogisticsJob} from '../src/barrier/logistics-plan';
+import {logisticsWidth,slotYaw} from '../src/barrier/logistics-plan';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 import {SITE_WALK} from '../src/render/pedestrian-actors';
 /** Every barrier carrier but Steelshield (which has its own crew and test), the
@@ -24,13 +25,27 @@ const saved=new Map<string,string>();
 beforeAll(()=>{Object.assign(globalThis,{document:{createElement:(t:string)=>new FakeEl(t),addEventListener(){},hidden:false,body:null,activeElement:null},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},devicePixelRatio:1,matchMedia:()=>({matches:false}),localStorage:{getItem:(k:string)=>saved.get(k)??null,setItem:(k:string,v:string)=>{saved.set(k,v);},removeItem:(k:string)=>{saved.delete(k);}}});});
 const loop={stop(){},setRate(){},setVolume(){}},audio=new Proxy({getSettings:()=>({}),playYard:async()=>true,startYardLoop:()=>loop} as Record<string,unknown>,{get:(t,k)=>t[k as string]??(()=>undefined)});
 type Person={root:T.Object3D};
-type Inside={crew:Person[];mojoCrew?:{actors:Person[]};state:{phase:string;active:string|null;mistakes:number};turn:{press(k:string):unknown;on:boolean};working:boolean;fleetReady:boolean;advance(dt:number):void;pedestrianSolids(skip?:string):PedestrianSolid[];update(dt:number):void;motion:{kind:string;slot?:{id:string};pair?:{stage:string;stalls:number;x:number;z:number;gripped:boolean}}|null;destroy():void};
-type Seen={inside:number;through:string;stalls:number;stuck:string;apart:number;least:number;where:string;fast:number;fastest:string;seconds:number;phase:string;mistakes:number};
+type Box={x:number;z:number;yaw:number;hx:number;z0:number;z1:number};
+/** Do two turned boxes share any ground? */
+const over=(a:Box,b:Box)=>{const corners=(q:Box)=>[[-q.hx,q.z0],[q.hx,q.z0],[q.hx,q.z1],[-q.hx,q.z1]].map(([x,z])=>[q.x+x*Math.cos(q.yaw)+z*Math.sin(q.yaw),q.z-x*Math.sin(q.yaw)+z*Math.cos(q.yaw)]),A=corners(a),B=corners(b);return [a.yaw,a.yaw+Math.PI/2,b.yaw,b.yaw+Math.PI/2].every(t=>{const on=(c:number[])=>c[0]*Math.cos(t)-c[1]*Math.sin(t),p=A.map(on),q=B.map(on);return Math.min(...p)<Math.max(...q)-.01&&Math.min(...q)<Math.max(...p)-.01;});};
+type Inside={fork:{root:T.Object3D};rack:T.Object3D;gateRack:T.Object3D|null;job:LogisticsJob;crew:Person[];mojoCrew?:{actors:Person[]};state:{placed:readonly string[];phase:string;active:string|null;mistakes:number};turn:{press(k:string):unknown;on:boolean};leaving:unknown;working:boolean;fleetReady:boolean;advance(dt:number):void;pedestrianSolids(skip?:string):PedestrianSolid[];update(dt:number):void;motion:{carrier?:string;kind:string;slot?:{id:string};pair?:{stage:string;stalls:number;x:number;z:number;gripped:boolean}}|null;destroy():void};
+type Seen={inside:number;through:string;stalls:number;stuck:string;apart:number;least:number;where:string;fast:number;fastest:string;seconds:number;phase:string;mistakes:number;/** the forklift: metres and radians a second, and what it is standing in */fork:number;forkAt:string;turn:number;hits:string[]};
 async function shift(job:LogisticsJob):Promise<Seen>{
  saved.clear();const {LogisticsShift}=await import('../src/barrier/logistics-shift') as unknown as {LogisticsShift:new(h:unknown,a:unknown,e:()=>void,j:LogisticsJob)=>Inside};
  const s=new LogisticsShift(new FakeEl('host'),audio,()=>{},job);for(let i=0;i<20&&!s.fleetReady;i++)await Promise.resolve();expect(s.fleetReady).toBe(true);
- const people=()=>[...s.crew,...s.mojoCrew?.actors??[]].map(p=>p.root),was=new Map<T.Object3D,T.Vector3>(),seen:Seen={inside:0,through:'',stalls:0,stuck:'',apart:0,least:9,where:'',fast:0,fastest:'',seconds:0,phase:'',mistakes:0},step=s.advance.bind(s);
- s.advance=dt=>{const from=people().map(p=>p.visible);step(dt);seen.seconds+=dt;const at=s.state.phase+' '+(s.state.active??'')+' '+(s.motion?.kind??'')+' '+(s.motion?.pair?.stage??'');const c=s.motion?.pair;if(c&&c.stalls>seen.stalls){seen.stalls=c.stalls;if(!seen.stuck)seen.stuck=at+' piece '+c.x.toFixed(2)+','+c.z.toFixed(2)+' people '+people().map(p=>p.position.x.toFixed(2)+','+p.position.z.toFixed(2)).join(' ');}if(c?.stage==='Carry together')people().filter(p=>p.visible).forEach(p=>{seen.apart=Math.max(seen.apart,Math.hypot(p.position.x-c.x,p.position.z-c.z));});
+ const people=()=>[...s.crew,...s.mojoCrew?.actors??[]].map(p=>p.root),was=new Map<T.Object3D,T.Vector3>(),seen:Seen={inside:0,through:'',stalls:0,stuck:'',apart:0,least:9,where:'',fast:0,fastest:'',seconds:0,phase:'',mistakes:0,fork:0,forkAt:'',turn:0,hits:[]},step=s.advance.bind(s);
+ const plant=(dt:number,was:{x:number;z:number;yaw:number;on:boolean})=>{
+  const f=s.fork.root,m=s.motion,at=s.state.phase+' '+(m?.kind??'')+' '+(m?.carrier??'');if(!f.visible)return;
+  if(was.on){const v=Math.hypot(f.position.x-was.x,f.position.z-was.z)/dt,w=Math.abs(Math.atan2(Math.sin(f.rotation.y-was.yaw),Math.cos(f.rotation.y-was.yaw)))/dt;if(v>seen.fork)Object.assign(seen,{fork:v,forkAt:at});seen.turn=Math.max(seen.turn,w);}
+  const box=(o:T.Object3D,hx:number,hz:number):Box=>({x:o.position.x,z:o.position.z,yaw:o.rotation.y,hx,z0:-hz,z1:hz}),body:Box={x:f.position.x,z:f.position.z,yaw:f.rotation.y,hx:.62,z0:-1.45,z1:1.45},forks:Box={...body,hx:.38,z0:1.45,z1:2.67};
+  const main=box(s.rack,job.mode==='queue'?.9:.63,.7),gate=s.gateRack&&box(s.gateRack,job.id==='arena-mega-exit'?2.3:1.175,Math.max(2.45,job.slots.filter(q=>/gate|mega|runner/.test(q.kind)).length*1.3)/2),mine=m?.kind==='forklift'||m?.kind==='drive'?m.carrier==='gate'?'gate':'main':m?.kind==='tin'||s.leaving?'main':'';
+  const hit=(what:string)=>{if(!seen.hits.includes(at+': '+what))seen.hits.push(at+': '+what);};
+  if(gate&&s.rack.visible&&s.gateRack!.visible&&over(main,gate))hit('one carrier in the other');
+  for(const [name,part] of [['forklift',body],['forks',forks]] as const){if(s.rack.visible&&(mine!=='main'||part===body)&&over(part,main))hit(name+' in the main carrier');if(gate&&s.gateRack!.visible&&(mine!=='gate'||part===body)&&over(part,gate))hit(name+' in the gate carrier');
+   for(const q of job.slots)if(s.state.placed.includes(q.id)&&q.id!==m?.slot?.id&&over(part,{x:q.x,z:q.z,yaw:slotYaw(q),hx:logisticsWidth(q.kind)/2,z0:-.09,z1:.09}))hit(name+' in '+q.id);
+   for(const p of people())if(p.visible&&over(part,{x:p.position.x,z:p.position.z,yaw:0,hx:.2,z0:-.2,z1:.2}))hit(name+' in somebody');}
+ };
+ s.advance=dt=>{const f=s.fork.root,stood={x:f.position.x,z:f.position.z,yaw:f.rotation.y,on:f.visible};const from=people().map(p=>p.visible);step(dt);seen.seconds+=dt;plant(dt,stood);const at=s.state.phase+' '+(s.state.active??'')+' '+(s.motion?.kind??'')+' '+(s.motion?.pair?.stage??'');const c=s.motion?.pair;if(c&&c.stalls>seen.stalls){seen.stalls=c.stalls;if(!seen.stuck)seen.stuck=at+' piece '+c.x.toFixed(2)+','+c.z.toFixed(2)+' people '+people().map(p=>p.position.x.toFixed(2)+','+p.position.z.toFixed(2)).join(' ');}if(c?.stage==='Carry together')people().filter(p=>p.visible).forEach(p=>{seen.apart=Math.max(seen.apart,Math.hypot(p.position.x-c.x,p.position.z-c.z));});
   const solid=s.pedestrianSolids(s.motion?.slot?.id);for(const p of people())if(p.visible&&!pedestrianClear(p.position,solid,.1)){seen.inside++;if(!seen.through)seen.through=at+' in '+solid.filter(b=>!pedestrianClear(p.position,[b],.1)).map(b=>b.id).join()+' at '+p.position.x.toFixed(2)+','+p.position.z.toFixed(2);}
   people().forEach((p,i)=>{const w=was.get(p);if(w&&from[i]&&p.visible){const v=Math.hypot(p.position.x-w.x,p.position.z-w.z)/dt;if(v>seen.fast)Object.assign(seen,{fast:v,fastest:at+' person '+i+' to '+p.position.x.toFixed(2)+','+p.position.z.toFixed(2)});}was.set(p,p.position.clone());
    for(const q of people().slice(i+1))if(p.visible&&q.visible){const d=Math.hypot(p.position.x-q.position.x,p.position.z-q.position.z);if(d<seen.least)Object.assign(seen,{least:d,where:at+' at '+p.position.x.toFixed(2)+','+p.position.z.toFixed(2)});}});};
@@ -40,5 +55,6 @@ async function shift(job:LogisticsJob):Promise<Seen>{
 describe('The barrier carriers, whole job by the crew',()=>{
  for(const job of LOGISTICS_JOBS.filter(j=>j.id!=='shield-stillage'&&j.id!=='pit-stillage'))it(job.id+': nobody through anybody, nobody faster than a walk',async()=>{
   const s=await shift(job);if(process.env.CARRIERS)process.stderr.write('> '+job.id+' '+JSON.stringify(s)+'\n');expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);expect(s.stalls,s.stuck).toBe(0);expect(s.inside,s.through).toBe(0);expect(s.apart).toBeLessThan(2);expect(s.least,s.where).toBeGreaterThan(.45);expect(s.fast,s.fastest).toBeLessThan(SITE_WALK+.25);
+  expect(s.hits).toEqual([]);expect(s.fork,s.forkAt).toBeLessThan(3.6);expect(s.turn).toBeLessThan(2.2);
  },60000);
 });
