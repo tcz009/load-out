@@ -84,9 +84,9 @@ export function hits(m:Machine,from:{pose:Pose;forks:number},to:{pose:Pose;forks
 }
 
 /** Would the load go deeper into anything with the machine at `to` and the load held as `next`? */
-export function loadCaught(m:Machine,from:Pose,to:Pose,forks:number,seat:Seat,next:Seat,solids:readonly Box[]):Box|null{
+export function loadCaught(m:Machine,from:Pose,to:Pose,forks:number,seat:Seat,next:Seat,solids:readonly Box[],/** metres it may rub */rub=.004):Box|null{
  const was=machineBoxes(m,from,forks,seat)[2]!,now=machineBoxes(m,to,forks,next)[2]!;
- for(const s of solids){const d=depth(now,s);if(d>.004&&d>depth(was,s)+1e-5)return s;}
+ for(const s of solids){const d=depth(now,s);if(d>rub&&d>depth(was,s)+1e-5)return s;}
  return null;
 }
 

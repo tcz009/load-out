@@ -1506,8 +1506,10 @@ export class ForkliftFrenzy {
       const held = loadCaught(machine, before, to, forks, seat, clear(0, square), solids), past = held ? pastIt(machineBoxes(machine, to, forks, clear(0, square))[2]!, held, to.heading).filter((m) => Math.abs(m) < 0.35).sort((a, b) => Math.abs(a) - Math.abs(b)) : [];
       for (const across of [0, ...past, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
         if (Math.abs(seat.across + across) > 0.5 || loadCaught(machine, before, to, forks, seat, clear(across, square), solids)) continue;
-        const part = Math.min(1, dt / Math.max(dt, Math.abs(across) / 0.6, Math.abs(square) / 0.9)), next = clear(across * part, square * part);
-        if (loadCaught(machine, before, before, forks, seat, next, solids)) continue;
+        const part = Math.min(1, dt / Math.max(dt, Math.abs(across) / 0.6, Math.abs(square) / 0.9));
+        // Over and round together, or one before the other. A corner may rub a few millimetres on the way: it ends up clear.
+        const next = [clear(across * part, square * part), clear(across * part, 0), clear(0, square * part)].find((held) => (held.across !== seat.across || held.yaw !== seat.yaw || (!across && !square)) && !loadCaught(machine, before, before, forks, seat, held, solids, 0.009));
+        if (!next) continue;
         const go = !loadCaught(machine, before, to, forks, seat, next, solids) && !hits(machine, { pose: before, forks }, { pose: to, forks }, next, solids);
         this.seat = next;
         fk.speed = Math.max(-0.7, Math.min(0.7, fk.speed));
