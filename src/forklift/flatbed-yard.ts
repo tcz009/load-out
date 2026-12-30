@@ -92,7 +92,8 @@ export function loadCaught(m:Machine,from:Pose,to:Pose,forks:number,seat:Seat,ne
 
 /** How far a load has to go to the machine's left (+) or right (-) to pass right beside `s`. */
 export function pastIt(load:Box,s:Box,heading:number):[number,number]{
- const wide=(b:Box)=>b.hw*Math.abs(Math.cos(b.yaw-heading))+b.hd*Math.abs(Math.sin(b.yaw-heading)),mid=(s.x-load.x)*Math.cos(heading)-(s.z-load.z)*Math.sin(heading),room=wide(load)+wide(s)-.002;return [mid-room,mid+room];
+ // Measured square to its side: a long neighbour is no wider for a machine that stands a bit crooked.
+ const side=s.yaw+Math.round((heading-s.yaw)/(Math.PI/2))*Math.PI/2,wide=(b:Box)=>b.hw*Math.abs(Math.cos(b.yaw-side))+b.hd*Math.abs(Math.sin(b.yaw-side)),mid=(s.x-load.x)*Math.cos(side)-(s.z-load.z)*Math.sin(side),room=wide(load)+wide(s)-.002,lean=Math.cos(heading-side);return [(mid-room)/lean,(mid+room)/lean];
 }
 
 export const touching=(m:Machine,p:Pose,forks:number,carried:Seat|null,solids:readonly Box[])=>machineBoxes(m,p,forks,carried).some(b=>solids.some(s=>depth(b,s)>.004&&!(b.id==='forks'&&s.id.startsWith('ff-cargo')&&goesIn(p,forks,s))));
