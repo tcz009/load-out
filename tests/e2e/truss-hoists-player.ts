@@ -11,7 +11,7 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),nums=(t:stri
  * computer that draws three pictures a second is only slower to watch. */
 class Player{
  /** Game seconds between two looks, and from giving an input to it being felt. */
- span=.03;delay=.02;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;private heard=0;private asked=-1;private at={x:0,y:0};/** what the finger is on */on:string|null=null;
+ span=.03;delay=.02;raw=0;private last:Seen|null=null;private wake:(()=>void)|null=null;private clock=-1;private heard=0;private asked=-1;private at={x:0,y:0};/** what the finger is on */on:string|null=null;
  private constructor(readonly page:Page,private cdp:CDPSession|null){}
  static async sit(page:Page){
   const p=new Player(page,page.context().browser()?.browserType().name()==='chromium'?await page.context().newCDPSession(page):null);await page.exposeFunction('__thSeen',(s:Seen)=>{p.last=s;p.wake?.();});
@@ -21,7 +21,7 @@ class Player{
  }
  async look():Promise<Seen>{
   if(!this.last)await new Promise<void>((ok,no)=>{const t=setTimeout(()=>no(new Error('No new picture for 40 seconds')),40000);this.wake=()=>{clearTimeout(t);ok();};});const s=this.last!;this.last=null;this.wake=null;
-  if(this.clock>=0){const gap=clamp(s.clock-this.clock,0,1);this.span+=(gap-this.span)*.3;if(this.asked>=0&&s.n>this.heard){this.delay+=(clamp(s.felt-this.asked,0,1)-this.delay)*.3;this.asked=-1;}}this.clock=s.clock;this.heard=s.n;return s;
+  if(this.clock>=0){const gap=clamp(s.clock-this.clock,0,1);this.span+=(gap-this.span)*.3;if(this.asked>=0&&s.n>this.heard){this.raw=s.felt-this.asked;this.delay+=(clamp(s.felt-this.asked,0,1)-this.delay)*.3;this.asked=-1;}}this.clock=s.clock;this.heard=s.n;return s;
  }
  /** Watch the game go on for so many of its own seconds. */
  async wait(seconds:number){const until=this.clock+seconds;while((await this.look()).clock<until);}
@@ -41,7 +41,7 @@ class Player{
 /** Pushes the trolley by the same rules as "Crew does it", but thinks ahead: it
  * works out where the trolley will be when the stick is felt, and holds what
  * suits the whole stretch until the next look. */
-class Pusher{
+export class Pusher{
  private job:TrussJob;private brain=new TrussAssist();private held={...STILL};private was:{clock:number;heading:number}|null=null;
  constructor(id:1|2|3,step:number){this.job=new TrussJob({...beginShift({...freshSave(),stars:[3,3,3]},id),phase:'work',step});}
  next(s:Seen,span:number,delay:number){
@@ -98,6 +98,7 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
  * cable, the round buttons for hammer, clip and hold, and one finger on one hoist
  * lever at a time. It reads only what the scene publishes about itself and never
  * presses "Crew does it". */
+let diag=0;
 export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>=async()=>{},limit=420000){
  const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,driver:Driver|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
  const tell=async(b:Beat,n:number)=>{const k=b+n;if(!seen.has(k)){seen.add(k);await p.lift();await on(b,n);s=await p.look();}};
@@ -121,7 +122,7 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
    const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
   }else if(step.do==='lay'){
    if(d.setting==='true'||!d.push){await p.lift();continue;}if(Math.abs(nums(d.push)[3])>.5)await tell('lay',n);
-   pusher??=new Pusher(id,done);const o=pusher.next(s,p.span,p.delay),k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}
+   pusher??=new Pusher(id,done);const o=pusher.next(s,p.span,p.delay);if((diag=(diag+1)%12)===0){const b=(pusher as unknown as {brain:Record<string,unknown>}).brain;console.log('LAY',done,'clock',s.clock.toFixed(1),'span',p.span.toFixed(2),'delay',p.delay.toFixed(2),'raw',p.raw.toFixed(2),'push',d.push,'to',o.throttle.toFixed(2),o.steer.toFixed(2),'jams',b.jams,'stuck',Number(b.stuck).toFixed(1),'way',!!b.way,'moves',(b.moves as unknown[]).length);}const k=Math.hypot(o.steer,o.throttle);if(k<.02){await p.lift();continue;}
    if(p.on!=='.pt-stick'){home=await p.box('.pt-stick');await p.down('.pt-stick',home.cx,home.cy);}const m=(Math.min(1,k)**(1/1.22)*.915+.085)*46/k;await p.move(home.cx+o.steer*m,home.cy-o.throttle*m);
   }else if(step.do==='pin'){
    if(!d.pin)continue;const [stage,px,py,,,blow]=d.pin.split(',').map((v,i)=>i?Number(v):v) as [string,number,number,number,number,number];await tell('pin',n);
