@@ -62,6 +62,8 @@ export class CrewTurnsUp {
     this.actor.root.visible = true; this.go('coming');
     if (this.options.reducedMotion) this.time = this.way.seconds;
   }
+  /** Seconds into turning up, for a job that moves something along with them. */
+  get elapsed(): number { return this.time; }
   get here(): boolean { return this.stage !== 'waiting' && this.stage !== 'coming'; }
   get over(): boolean { return this.stage === 'staying'; }
   get talking(): boolean { return this.line.on; }
