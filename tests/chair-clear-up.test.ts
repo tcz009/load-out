@@ -107,6 +107,10 @@ describe('chair clear-up',()=>{
   const shift=SHIFTS[1];let j=new ChairJob(newHall(shift)),hand=new ChairHand(),t=0,saves=0;while(!j.done&&t<900){j.step(1/40,hand.next(1/40,j));t+=1/40;if(Math.floor(t/7)>saves){saves++;const text=JSON.stringify({...freshSave(2,[3,0,0]),phase:'work',hall:j.h}),back=readSave(text);expect(back.phase).toBe('work');expect(back.hall).toEqual(JSON.parse(JSON.stringify(j.h)));j=new ChairJob(back.hall);hand=new ChairHand();}}
   expect(j.done).toBe(true);expect(saves).toBeGreaterThan(30);
  },30000);
+ it('a shift saved with fewer of the crew on it opens where it was, with the others walked in',()=>{
+  for(const [n,had] of [[0,0],[1,1]] as const){const s=SHIFTS[n],j=new ChairJob(newHall(s)),hand=new ChairHand();for(let i=0;i<60*3;i++)j.step(1/60,hand.next(1/60,j));const h=JSON.parse(JSON.stringify(j.h));for(const c of h.chairs)if(/^crew-/.test(c.at))c.at='floor';h.crew=h.crew.slice(0,had).map((c:object)=>({...c,hand:0}));
+   const back=readSave(JSON.stringify({...freshSave(s.id as 1|2,[3,0,0]),phase:'work',hall:h}));expect(back.phase).toBe('work');expect(back.hall.crew).toHaveLength(s.crew);expect(back.hall.me).toEqual(h.me);const k=new ChairJob(back.hall),again=new ChairHand();for(let t=0;t<700&&!k.done;t+=1/40)k.step(1/40,again.next(1/40,k));expect(k.done).toBe(true);}
+ });
  it('a damaged save starts the shift afresh and keeps the stars',()=>{
   const good={...freshSave(2,[2,0,0]),phase:'work' as const};for(const spoil of [(h:typeof good.hall)=>{h.chairs.pop();},(h:typeof good.hall)=>{h.chairs[3].x=NaN;},(h:typeof good.hall)=>{h.chairs[3].at='stack';},(h:typeof good.hall)=>{h.stacks=[{slot:'moon-1',items:[{id:1,dx:0,dz:0}]}];},(h:typeof good.hall)=>{h.stage='rows';}]){const o=JSON.parse(JSON.stringify(good));spoil(o.hall);const s=readSave(JSON.stringify(o));expect(s.phase).toBe('brief');expect(s.shift).toBe(2);expect(s.stars).toEqual([2,0,0]);}
   expect(readSave('not json')).toEqual(freshSave());expect(readSave(JSON.stringify({...freshSave(3),phase:'work'})).shift).toBe(1);expect(unlocked({stars:[1,0,0]},2)).toBe(true);expect(unlocked({stars:[1,0,0]},3)).toBe(false);
