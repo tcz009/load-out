@@ -26,7 +26,7 @@ export function wayAcross(from:Point,to:Point,solids:readonly PedestrianSolid[],
 /** A mover needs this much room to swing, its pusher included. */
 const WIDE=1.02;
 export class Pusher{
- private path:Point[]=[];private key='';private age=0;private out=0;private still=0;private last:Point={x:0,z:0};private side=0;private clock=0;private about=0;private best=1e9;private grind=0;private goal='';/** no way through for now: loose chairs shut it off */shut=false;
+ private path:Point[]=[];private key='';private age=0;private out=0;private still=0;private last:Point={x:0,z:0};private side=0;private clock=0;private about=0;private best=1e9;private grind=0;private goal='';private going=0;/** no way through for now: loose chairs shut it off */shut=false;
  next(dt:number,j:ChairJob,rig:Rig|null,waited=0):Input{
   const h=j.h,b=rig?rig.cart:h.bin;this.clock+=dt;
   if(gap(b,this.last)>.1||rig?.tipping||j.held>0&&rig===j.ride){this.last={x:b.x,z:b.z};this.still=0;}else this.still+=dt;const still=Math.max(waited,this.still);
@@ -43,6 +43,8 @@ export class Pusher{
   const off=rig&&rig===j.ride&&!dock&&!load?j.wayOut():null;if(off!==null)return {x:Math.sin(off)*.9,z:Math.cos(off)*.9,act:false};
   // So does the player's, if it would be left standing in front of the bay with somebody else still to come.
   const home=!rig||load?null:rig!==j.ride?CARTS[j.rigs.indexOf(rig)-1]:h.stage==='chairs'&&h.crew.length&&b.x>3.8?TROLLEY_HOME:null;if(rig&&!dock&&(!home||gap(b,home)<.45))return load?STILL:{...STILL,letGo:true};
+  // Boxed in on the way back and nothing on it: they leave it where it stands, or everybody would be waiting for them.
+  this.going=rig&&rig!==j.ride&&!dock&&!load?this.going+dt:0;if(this.going>9)return {...STILL,letGo:true};
   const pose=dock?dock.pose:{...BIN_OUT},from=dock?dock.from:home??BIN_OUT,solids=j.solidsFor(rig);
   // No nearer for a good while: something is in the way. A chair gets moved; anything else, back off and come again.
   const far=gap(b,from),goal=(dock?.id??'home')+load;if(goal!==this.goal||far<this.best-.15){this.goal=goal;this.best=far;this.grind=0;}else this.grind+=dt;

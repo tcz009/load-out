@@ -92,8 +92,10 @@ const OFFERS:Record<OfferId,[string,number]>={litter:['PICK UP',.16],tip:['TIP I
 export type Aim={kind:'stack'|'row';/** taped place, or the number of the row place */to:string;/** where the chair in hand is, off square, in the world */x:number;z:number;/** below zero while it hangs; 0 to 1 on its way down */drop:number;/** 0 as the chair starts across, 1 once the person is close enough to hold it over the place */near?:number;t:number};
 export type Input={/** which way to go in the hall, up to 1 long */x:number;z:number;/** the hand button is down */act:boolean;/** metres a finger has dragged the chair since last time */dx?:number;dz?:number;/** the finger has let go of it */release?:boolean;/** the other button: put it down, or let go */letGo?:boolean};
 export type Event={kind:'step'|'litter'|'tip'|'lift'|'clean'|'crooked'|'miss'|'full'|'topple'|'drop'|'put'|'shed'|'swap'|'square'|'grab'|'let-go'|'load'|'unload'|'over'|'back'|'curtain'|'count'|'short'|'broom'|'heap'|'sweep'|'slip'|'shovel'|'bin'|'stand'|'switch'|'knock'|'spill'|'crew'|'stage'|'no-room'|'done';at?:Point;n?:number;id?:string};
-type Worker={walker:PedestrianWalker;goal:number;to:string;wait:number;stuck:number;push:Pusher;seen:number;/** which way their last stride went */way:number};
+type Worker={/** how long this one trip has taken, and how many had to be given up */long:number;given:number;walker:PedestrianWalker;goal:number;to:string;wait:number;stuck:number;push:Pusher;seen:number;/** which way their last stride went */way:number};
 /** One stack mover and whoever has hold of it. */
+/** Seconds before a trip with a mover, a carry, or a turn at the stacks is given up. Each is well over twice what one takes. */
+export const PATIENCE={push:60,carry:30,turn:12} as const;
 export type Rig={readonly id:string;readonly cart:Cart;readonly me:Pose;/** forward speed, and how fast it swings round */speed:number;swing:number;back:boolean;jolt:number;/** how far the load leans over: across and along, in radians */sway:{x:number;z:number;vx:number;vz:number};knock:number;/** the place it is going to */to:string;/** the stack is on its way over, from this taped place */tipping:string;over:boolean;/** 0 to 1 as hands come on to the handle */join:number;from:Point};
 
 export class ChairJob{
@@ -101,7 +103,7 @@ export class ChairJob{
  /** The player's own mover first, then the crew's. */readonly rigs:Rig[];
  get ride(){return this.rigs[0];}get speed(){return this.ride.speed;}set speed(n:number){this.ride.speed=n;}get swing(){return this.ride.swing;}get sway(){return this.ride.sway;}
  wobble=0;private vel={x:0,z:0};private latch=false;private shy:{to:string;t:number}|null=null;private countWait=0;private workers:Worker[]=[];/** goes up whenever something other than a person moves */rev=0;private slots:Slot[];
- constructor(readonly h:Hall,readonly o:Settings=SETTINGS){this.slots=[...spotsOf(this.shift,o),...bayOf(this.shift,o),...setSpotsOf(this.shift,o)];this.workers=h.crew.map(()=>({walker:new PedestrianWalker(),goal:0,to:'',wait:0,stuck:0,push:new Pusher(),seen:0,way:0}));
+ constructor(readonly h:Hall,readonly o:Settings=SETTINGS){this.slots=[...spotsOf(this.shift,o),...bayOf(this.shift,o),...setSpotsOf(this.shift,o)];this.workers=h.crew.map(()=>({long:0,given:0,walker:new PedestrianWalker(),goal:0,to:'',wait:0,stuck:0,push:new Pusher(),seen:0,way:0}));
   this.rigs=[h.me,...h.crew].map((me,i)=>({id:CART_IDS[i],cart:cartOf(h,CART_IDS[i]),me,speed:0,swing:0,back:false,jolt:0,sway:{x:0,z:0,vx:0,vz:0},knock:0,to:'',tipping:'',over:false,join:1,from:me}));this.free();}
  get shift(){return shiftOf(this.h.shift);}
  get hands(){return this.h.chairs.filter(c=>c.at==='you');}
@@ -362,6 +364,7 @@ export class ChairJob{
  }
  private flick=0;
  /** A tall load leans out on a corner, forward on a stop, and springs back late. */
+ private idle=0;
  private swing2(r:Rig,dt:number,push:boolean){
   const s=r.sway,o=this.load(r);if(!o){s.x=s.z=s.vx=s.vz=0;return;}const tall=o.items.length/8;
   const ax=push?-r.speed*r.swing*GIVE:0,az=push?-clamp(r.jolt*GIVE,-4,4)*.5:0,n=2;for(let i=0;i<n;i++){const t=dt/n;s.vx+=(ax*1.5*tall-34*s.x-3.4*s.vx)*t;s.vz+=(az*1.2*tall-34*s.z-3.4*s.vz)*t;s.x+=s.vx*t;s.z+=s.vz*t;}r.jolt=0;
@@ -371,17 +374,28 @@ export class ChairJob{
  private haul(i:number,dt:number,go:(p:Point,near:number)=>boolean):boolean{
   const c=this.h.crew[i],w=this.workers[i],r=this.rigs[i+1];
   if(!c.push){
-   const d=this.dock(r);if(!d&&!this.load(r)){w.seen=0;return false;}
+   // An empty mover left standing about is always fetched home, whoever else is pushing: it may be what they are waiting for.
+   const d=this.dock(r),stray=!d&&!this.load(r)&&gap(r.cart,CARTS[i])>.6;if(!d&&!this.load(r)&&!stray){w.seen=0;return false;}
    // The player gets first go at a stack that has only just been finished.
-   w.seen+=dt;if(!this.load(r)&&w.seen<(this.h.stage==='rows'||this.theirs()?.8:7))return false;
+   w.seen+=dt;if(!this.load(r)&&w.seen<(stray?2:this.h.stage==='rows'||this.theirs()?.8:7))return false;
    // One mover on the go at a time, so nobody has to back up for anybody.
-   if(this.rigs.some(o=>o!==r&&this.pushes(o)))return false;
+   if(!stray&&(w.given||this.rigs.some(o=>o!==r&&this.pushes(o))))return false;
    if(this.blocks(r,r.cart)){w.seen=-3;return false;}
    w.goal=0;w.to='';const q=handleOf(r.cart);if(!go(q,.3)){if(w.stuck>4){w.stuck=0;w.seen=-6;}return true;}
-   c.push=true;this.grab(r);w.push=new Pusher();return true;
+   c.push=true;this.grab(r);w.push=new Pusher();w.long=0;return true;
   }
+  if((w.long+=dt)>PATIENCE.push)return this.giveUp(i);
   const n=w.push.next(dt,this,r);if(n.letGo){this.drop(r);c.push=false;w.seen=0;w.wait=.3;return true;}
-  if(!this.heave(r,dt,n.act))this.drive(r,dt,{...n,x:n.x*.85,z:n.z*.85});return true;
+  const had=!!this.load(r);if(!this.heave(r,dt,n.act))this.drive(r,dt,{...n,x:n.x*.85,z:n.z*.85});
+  // Picked one up or set one down: that is getting on with it.
+  if(had!==!!this.load(r))w.long=0;return true;
+ }
+ /** Nobody waits for ever on one person. A trip that will not come off is given up where they are: what they had goes down on the floor for anybody to pick up, and they leave that sort of trip to the others for the rest of the step. */
+ private giveUp(i:number):true{
+  const c=this.h.crew[i],w=this.workers[i],r=this.rigs[i+1],l=c.push?this.load(r):undefined;w.given++;w.long=0;w.wait=.8;w.goal=0;w.to='';
+  if(c.push){this.drop(r);c.push=false;if(l&&l.slot===r.id){const at={x:r.cart.x,z:r.cart.z};this.h.stacks=this.h.stacks.filter(s=>s!==l);for(const k of [...l.items].reverse())this.fall(this.chair(k.id),at);}}
+  else if(c.hand){const o=this.chair(c.hand);c.hand=0;this.fall(o,ahead(c,0,.8));}
+  this.turn='you';this.rev++;return true;
  }
  // ---- sweeping
  /** The pile rides in front of the brush. Swing round too fast and some of it is left behind. */
@@ -411,6 +425,8 @@ export class ChairJob{
   if(!c.push&&!pedestrianClear(c,solids)){const out=pedestrianRecovery(c,solids,dt*1.5);if(out)Object.assign(c,out);return;}
   // The cleaners each take what is nearest them, and leave the player plenty.
   if(c.push&&h.stage!=='chairs'&&h.stage!=='rows'){this.drop(this.rigs[i+1]);c.push=false;}
+  // Told it is their go at a stack and nobody has moved: it is the player's again.
+  if(!i)this.idle=this.turn==='crew'&&!h.crew.some(o=>o.push)&&this.rigs.slice(1).some(r=>this.dock(r))?this.idle+dt:0;if(this.idle>PATIENCE.turn){this.idle=0;this.turn='you';}
   if(crewOf(h.stage,this.shift,this.o)==='cleaners'&&(h.stage==='litter'||h.stage==='sweep')){
    const taken=this.workers.filter((_,k)=>k!==i).map(t=>t.to),near=<T extends Point>(l:T[])=>l.filter(p=>gap(p,h.me)>1.6).sort((a,b)=>gap(a,c)-gap(b,c))[0],floor=h.stage==='litter'?h.litter.length>3?h.litter.map(id=>({...this.litterAt(id),key:'l'+id})):[]:h.bits.length>4?h.bits.filter(b=>b.on===undefined&&gap(b,HEAP)>1.4).map(b=>({x:b.x,z:b.z,key:'b'+b.x+','+b.z})):[];
    if(w.stuck>2.5){w.stuck=0;w.to='';w.wait=.8;}
@@ -426,6 +442,8 @@ export class ChairJob{
    if(c.hand&&w.to){const to=w.to;w.to='';if(this.aim?.to===to||!this.places().includes(to))return;let s=this.stackAt(to);if(!s){if(!pedestrianClear(h.me,[stackSolid(this.poseOf(to),'')])||h.crew.some(o=>!pedestrianClear(o,[stackSolid(this.poseOf(to),'')])))return;s={slot:to,items:[]};h.stacks.push(s);}s.items.push({id:c.hand,dx:0,dz:0});this.chair(c.hand).at='stack';c.hand=0;this.say({kind:'crew',at:this.poseOf(to),n:s.items.length});return;}
   }
   const taken=this.workers.filter((_,k)=>k!==i);
+  if(!c.hand)w.long=0;else if(w.to&&(w.long+=dt)>PATIENCE.carry){this.giveUp(i);return;}
+  if(!c.hand&&w.given>1){go(REST[i],.35);return;}
   if(!c.hand){const mine=w.goal?this.chair(w.goal):null;if(!mine||mine.at!=='floor'){const l=loose(h).filter(o=>!taken.some(t=>t.goal===o.id)&&gap(o,h.me)>1.4).sort((a,b)=>gap(a,c)-gap(b,c))[0];w.goal=l?.id??0;if(!l)go(REST[i],.35);return;}if(go(mine,1)){face(mine);w.wait=.45;}return;}
   // They work from the far end of the tape, so nobody queues for one stack.
   if(!w.to||!this.places().includes(w.to)||this.aim?.to===w.to){const l=this.places().filter(p=>p!==this.aim?.to&&!taken.some(t=>t.to===p&&(this.stackAt(p)?.items.length??0)>=this.high-1));w.to=l.sort((a,b)=>Number(!!this.stackAt(b))-Number(!!this.stackAt(a))||(a<b?1:-1))[0]??'';if(!w.to)return;}
@@ -445,15 +463,17 @@ export class ChairJob{
   this.events=this.events.filter(e=>e.kind!=='shed');this.rev++;this.free();h.crew.forEach(c=>{const l=this.still();if(!pedestrianClear(c,l)){const p=pedestrianOutside(c,l);if(p)Object.assign(c,p);}});this.say({kind:'step'});this.progress();
  }
  // ---- what comes next
+ /** Somebody is still taking a mover home: worth a short wait, never a long one. */
+ private hauling(){return this.h.crew.some((c,k)=>c.push&&this.workers[k].long<15);}
  private progress(){
   const h=this.h,n=this.hands.length,out=h.crew.some(c=>c.hand);let next=false;
   if(h.stage==='litter')next=!h.litter.length&&!h.sack;
-  else if(h.stage==='chairs')next=!n&&!out&&!loose(h).length&&!h.push&&!this.tucked()&&!h.crew.some(c=>c.push)&&h.stacks.length>0&&h.stacks.every(s=>s.slot.startsWith('bay'));
+  else if(h.stage==='chairs')next=!n&&!out&&!loose(h).length&&!h.push&&!this.tucked()&&!this.hauling()&&h.stacks.length>0&&h.stacks.every(s=>s.slot.startsWith('bay'));
   else if(h.stage==='count')next=!n&&h.stacks.reduce((k,s)=>k+s.items.length,0)===this.shift.total&&h.counted.length===h.stacks.length;
   else if(h.stage==='sweep')next=!h.bits.length;
-  else if(h.stage==='rows')next=!n&&!this.marks().length&&!h.push&&!h.crew.some(c=>c.push);
+  else if(h.stage==='rows')next=!n&&!this.marks().length&&!h.push&&!this.hauling();
   else if(h.stage==='bin')next=!h.push&&gap(h.bin,BIN_OUT)<.05;
-  if(!next)return;const l=this.stages,i=l.findIndex(s=>s.id===h.stage);if(i+1>=l.length)return;const was=crewOf(h.stage,this.shift,this.o);h.stage=l[i+1].id;const now=crewOf(h.stage,this.shift,this.o);if(h.stage==='sweep'||h.stage==='litter'&&now==='cleaners')this.clearUnder();this.held=0;this.latch=true;
+  if(!next)return;const l=this.stages,i=l.findIndex(s=>s.id===h.stage);if(i+1>=l.length)return;const was=crewOf(h.stage,this.shift,this.o);h.stage=l[i+1].id;for(const w of this.workers)w.given=w.long=0;const now=crewOf(h.stage,this.shift,this.o);if(h.stage==='sweep'||h.stage==='litter'&&now==='cleaners')this.clearUnder();this.held=0;this.latch=true;
   // A different pair of boots: the next crew start from where they come in.
   if(was!==now){h.broom=false;if(h.stacks.every(s=>!s.slot.startsWith('trolley')))this.park();this.speed=0;this.vel={x:0,z:0};Object.assign(h.me,now==='cleaners'?CLEANER:SPAWN);this.free();this.say({kind:'swap',id:now});}
   this.say({kind:'stage',id:h.stage});this.progress();
