@@ -4,7 +4,7 @@
 import {beforeAll,expect,it} from 'vitest';import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import fs from 'node:fs';
 import {SIGNAL_DRESSING,SIGNAL_WORK as W,SIGNAL_YARD_URLS,buildSignalYard,loadSignalDressing,signalLight} from '../src/site-service/signal-yard';
 import {HEAD_HOME,SIG_CREW,initialSignal,signalSolids} from '../src/site-service/signal-round-plan';
-const load=async(url:string)=>{const b=fs.readFileSync('public/'+url.replace(/^.*?(assets\/)/,'$1').replace(/\?.*/,''));return (await new GLTFLoader().register(()=>({name:'HEADLESS_TEXTURE_DECODE_ONLY',loadTexture:async()=>new T.Texture()})).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer,'')).scene;};
+const load=async(url:string)=>{const b=fs.readFileSync('public/'+url.replace(/^.*?(assets\/)/,'$1').replace(/\?.*/,''));return (await new GLTFLoader().register(()=>({name:'EXT_texture_webp'/* headless: no picture is decoded, PNG or WebP */,loadTexture:async()=>new T.Texture()})).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer,'')).scene;};
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);let props:T.Group,yard:T.Group;
 beforeAll(async()=>{Object.assign(globalThis,{document:{createElement:()=>({width:0,height:0,getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true})})}});props=await loadSignalDressing(load);yard=buildSignalYard([{x:0,z:0,w:4,d:3.5,name:'CREW RADIO'},{x:HEAD_HOME.x,z:HEAD_HOME.z-.4,w:.9,d:1.25,name:'AERIAL HEAD'}]);props.updateMatrixWorld(true);yard.updateMatrixWorld(true);},30000);
 const boxes=()=>props.children.map(o=>({id:o.name,b:new T.Box3().setFromObject(o,true)}));

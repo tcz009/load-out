@@ -31,7 +31,7 @@ describe('fictional BLMS inventory, non-engineered decorative art',()=>{
    const pos=prim.map((q:any)=>j.accessors[q.attributes.POSITION]);
    for(let k=0;k<3;k++)expect(Math.max(...pos.map((a:any)=>a.max[k]))-Math.min(...pos.map((a:any)=>a.min[k]))).toBeCloseTo(p.dims[k],3);
    expect(Math.min(...pos.map((a:any)=>a.min[1]))).toBeCloseTo(0,3);
-   const t=readFileSync(local(BLMS_THUMBNAILS[p.id]));expect(t.toString('hex',0,8)).toBe('89504e470d0a1a0a');expect(t.readUInt32BE(16)).toBe(360);expect(t.readUInt32BE(20)).toBe(320);expect(t[25]).toBe(6);
+   const t=readFileSync(local(BLMS_THUMBNAILS[p.id].replace(/\.webp/,'.png')));expect(t.toString('hex',0,8)).toBe('89504e470d0a1a0a');expect(t.readUInt32BE(16)).toBe(360);expect(t.readUInt32BE(20)).toBe(320);expect(t[25]).toBe(6);
    expect(manifest.assets.find((x:any)=>x.id==='model.equipment.'+p.id)).toBeTruthy();expect(manifest.assets.find((x:any)=>x.id==='equipment.thumb.'+p.id)).toBeTruthy();
   }
  });

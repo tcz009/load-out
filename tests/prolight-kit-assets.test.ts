@@ -14,7 +14,7 @@ describe('original Lighting & Effects kit',()=>{
    expect(roomKitFor(gala)).toContain(v.id);expect(roomKitFor(club)).toContain(v.id);
    expect(CREATIVE_BY_ID[v.id].footprint).toEqual([v.dims[0],v.dims[2]]);
    expect(roomHasLighting([{componentId:v.id,anchor:[2,0,2],orientation:0}])).toBe(true);
-   expect(KIT_COMPONENT_MODELS[v.id]).toBe(v.id);expect(KIT_MODEL_URLS[v.id]).toContain('/models/'+v.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[v.id]).toContain('/images/'+v.id+'.png');
+   expect(KIT_COMPONENT_MODELS[v.id]).toBe(v.id);expect(KIT_MODEL_URLS[v.id]).toContain('/models/'+v.id+'.glb');expect(KIT_COMPONENT_THUMBNAILS[v.id]).toContain('/images/'+v.id+'.webp');
   }
   for(const id of ['prolight-mirror-ball','prolight-confetti-unit','prolight-co2-plume'])expect(CREATIVE_BY_ID[id].tags).not.toContain('lighting');
  });

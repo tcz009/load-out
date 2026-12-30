@@ -196,8 +196,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.strapping-trolley` | Strapping reel trolley | `production` | P1 | `public/assets/festival-kit/models/strapping-trolley.glb` | GLB | 5938 triangles, 5 draw calls, 208408 bytes. |
 | `model.equipment.pallet-strap-loop` | Pallet strap, one loop | `production` | P1 | `public/assets/festival-kit/models/pallet-strap-loop.glb` | GLB | 528 triangles, 2 draw calls, 27820 bytes. |
 | `model.equipment.strap-offcut` | Strap offcut | `production` | P1 | `public/assets/festival-kit/models/strap-offcut.glb` | GLB | 116 triangles, 1 draw calls, 7716 bytes. |
-| `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | `public/assets/festival-kit/models/fork-extensions.glb` | GLB | 1512 triangles, 4 draw calls, 73308 bytes. |
-| `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | `public/assets/festival-kit/models/fork-extensions-stored.glb` | GLB | 1624 triangles, 5 draw calls, 77076 bytes. |
+| `model.equipment.fork-extensions` | Fork extensions, pair | `production` | P1 | `public/assets/festival-kit/models/fork-extensions.glb` | GLB | 1512 triangles, 4 draw calls, 71632 bytes. |
+| `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | `public/assets/festival-kit/models/fork-extensions-stored.glb` | GLB | 1624 triangles, 5 draw calls, 75440 bytes. |
 | `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | `public/assets/festival-kit/models/festival-vip-saloon.glb` | GLB | 14269 triangles, 6 draw calls, 330968 bytes. |
 | `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 15325 triangles, 6 draw calls, 363892 bytes. |
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 16746 triangles, 6 draw calls, 396076 bytes. |
@@ -7221,10 +7221,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.gas-cylinder-cage` — Gas cylinder cage
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/site-service-kit/models/gas-cylinder-cage.glb` (registry path `assets/site-service-kit/models/gas-cylinder-cage.glb`; served from the public root, 170.7 KB)
+- **Location / filename:** `public/assets/site-service-kit/models/gas-cylinder-cage.glb` (registry path `assets/site-service-kit/models/gas-cylinder-cage.glb`; served from the public root, 179.8 KB)
 - **Purpose:** Where forklift cylinders are kept and counted.
 - **Screens:** `plant-drop`
-- **Format / max size:** GLB · max 256.0 KB · shipped 170.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 179.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 795606794f8107833b991a656db25edd501f5d54aedfd5bc5214edc1035e3f44.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT asset set 2, approval number 5. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
@@ -8172,7 +8172,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | Hands go round the heel cheeks or under the tip. |
 | Loading points | For the F25 put each sleeve at x = fork spread, y = fork height, z = 1.525 in the machine frame. |
 | Connection points | The sleeve adds 5 mm above the fork and hangs 75 mm below fork height, so keep the fork at 0.105 or higher inside a pocket with a 0.03 floor. |
-| Budget | 1512 triangles, 4 draw calls, 73308 bytes. |
+| Budget | 1512 triangles, 4 draw calls, 71632 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.fork-extensions-stored` — Fork extensions, stored
@@ -8205,7 +8205,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | Same as fork-extensions. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 1624 triangles, 5 draw calls, 77076 bytes. |
+| Budget | 1624 triangles, 5 draw calls, 75440 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.work-gloves` — Work gloves and sleeve
@@ -10029,10 +10029,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/site-service-kit/models/plant-lowloader-kit.glb` (registry path `assets/site-service-kit/models/plant-lowloader-kit.glb`; served from the public root, 720.4 KB)
+- **Location / filename:** `public/assets/site-service-kit/models/plant-lowloader-kit.glb` (registry path `assets/site-service-kit/models/plant-lowloader-kit.glb`; served from the public root, 729.5 KB)
 - **Purpose:** Plant delivery and collection trailer.
 - **Screens:** `plant-drop`
-- **Format / max size:** GLB · max 960.0 KB · shipped 720.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 960.0 KB · shipped 729.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 88b19ef34a8181d62ce10267f4ef9e47e95e698a3799eed7501fa7e21bb04dd8.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT asset set 2, approval number 1. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.

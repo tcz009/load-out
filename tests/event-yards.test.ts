@@ -6,7 +6,7 @@ import {FOLDING_YARD,RED_CAN_YARD,SORTING_YARD,YARD_PROP_URLS,loadYardDressing,y
 import * as R from '../src/site-service/red-can-plan';import * as F from '../src/site-service/yellow-folding-plan';import * as S from '../src/site-service/sort-cage-round-plan';
 import {RedCanShift} from '../src/site-service/red-can-shift';import {YellowFoldingShift} from '../src/site-service/yellow-folding-shift';import {SortCageRoundShift} from '../src/site-service/sort-cage-round-shift';
 const file=(url:string)=>'public/'+url.replace(/^.*?(assets\/)/,'$1').replace(/\?.*/,'');
-const load=async(url:string)=>{const b=fs.readFileSync(file(url));return (await new GLTFLoader().register(()=>({name:'HEADLESS_TEXTURE_DECODE_ONLY',loadTexture:async()=>new T.Texture()})).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer,'')).scene;};
+const load=async(url:string)=>{const b=fs.readFileSync(file(url));return (await new GLTFLoader().register(()=>({name:'EXT_texture_webp'/* headless: no picture is decoded, PNG or WebP */,loadTexture:async()=>new T.Texture()})).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer,'')).scene;};
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);type P={x:number;z:number};
 type Job={yard:EventYard;shift:{prototype:object};work:{x0:number;x1:number;z0:number;z1:number};solids:{x:number;z:number;halfX:number;halfZ:number}[];crew:P[];site:T.Vector3;zoom:number;phone:T.Vector3;wide:T.Vector3;labels:string[];paint:number};
 const jobs:Record<string,Job>={

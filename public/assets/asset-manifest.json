@@ -16707,7 +16707,7 @@
         "attachments": "Hands go round the heel cheeks or under the tip.",
         "loadingPoints": "For the F25 put each sleeve at x = fork spread, y = fork height, z = 1.525 in the machine frame.",
         "connectionPoints": "The sleeve adds 5 mm above the fork and hangs 75 mm below fork height, so keep the fork at 0.105 or higher inside a pocket with a 0.03 floor.",
-        "budget": "1512 triangles, 4 draw calls, 73308 bytes.",
+        "budget": "1512 triangles, 4 draw calls, 71632 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/fork-extensions.glb"
@@ -16748,7 +16748,7 @@
         "attachments": "Same as fork-extensions.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "1624 triangles, 5 draw calls, 77076 bytes.",
+        "budget": "1624 triangles, 5 draw calls, 75440 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/fork-extensions-stored.glb"

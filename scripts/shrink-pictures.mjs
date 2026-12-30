@@ -20,8 +20,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const RECORD = 'scripts/small-pictures.json';
 const PICTURE_DIRS = ['public/assets', 'src/render/equipment-thumbs'];
-/** Approved people, and the kit the locked riverside job shows: byte for byte as they are. */
-const LOCKED_MODELS = /^public\/assets\/(?:models\/(?:crew|gaffer)\/|prolight-kit\/|blueprint-kit\/models\/foh-lighting-desk\.glb|festival-kit\/models\/v3-light-outdoor-longthrow\.glb)/;
+/** Byte for byte as approved: people, the locked riverside kit, and kits whose fingerprints are written down. */
+const LOCKED_MODELS = /^public\/assets\/(?:models\/(?:crew|gaffer)\/|(?:prolight|red-can|recycling-cage|site-service)-kit\/|site-service\/|blueprint-kit\/models\/foh-lighting-desk\.glb|festival-kit\/models\/(?:v3-light-outdoor-longthrow|power-generator-trailer)\.glb)/;
 /** The company's own artwork gets a little more. */
 const BRAND = /(?:cockney-entertainment-led-wall|cockney-entertainment-gold)\.png$/;
 const QUALITY = 0.9, BRAND_QUALITY = 0.95;
