@@ -1,0 +1,4 @@
+.ht-key{padding:0 .3em;border-radius:5px;background:#ffcb5826;color:inherit;font-weight:800;white-space:nowrap}
+.ht-steps{list-style:decimal;margin:0 0 8px;padding-left:1.5em;text-align:left;font-size:.92rem;line-height:1.3}.ht-steps li{display:list-item!important;margin:3px 0}
+.ht-card{text-align:left}.ht-card p{margin:0 0 6px;font-size:.92rem;line-height:1.3}.ht-why{font-weight:700}
+@media(max-height:460px){.ht-steps,.ht-card p{font-size:.84rem;line-height:1.22}}
