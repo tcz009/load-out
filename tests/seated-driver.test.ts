@@ -1,3 +1,4 @@
+import {WHO as FLOORING} from '../src/flooring/mat-cast';
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -72,7 +73,9 @@ describe('the driver on the move',()=>{
   expect(seen(4,1)).toBe(false);expect(seen(40,2)).toBe(true);expect(seen(4,3)).toBe(false);d.dispose();
  },30000);
  it('nobody who drives is also on foot in the same job',()=>{
-  const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':['colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[...RESTOCK_PEOPLE],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};
+  // Flooring: the player drives and then gets down, so it is the same person in the seat and on foot, one at a time.
+  expect(FLOORING.me).toBe('rigger');
+  const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':[...FLOORING.crew,'colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[...RESTOCK_PEOPLE],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};
   for(const [file,on] of Object.entries(jobs)){const who=/ManualForklift\.create\([^)]*'(\w+)'\)/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBeTruthy();expect(DRIVERS[who as CrewSkinId],file).toBeTruthy();expect(on,file).not.toContain(who);}
   // Trucks the crew drive: who sits in them, and which of the approved people that job has on foot.
   const crewed:Record<string,string[]>={'barrier/ped-direct-stock-scene':['terry'],'barrier/working-site-shift':['terry','maya','rosa','dj'],'barrier/logistics-shift':[]};

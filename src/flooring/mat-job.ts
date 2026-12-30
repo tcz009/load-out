@@ -2,6 +2,7 @@ import {comingAt,stepClear} from '../plant/banksman';
 import {F25,ForkliftMotion,at,forward,overlaps,stillageSolids,wrapAngle,type ForkInput,type ForkPose,type ForkliftSave,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {StageWalk,walkable} from '../changeover/stage-walk';
 import {pedestrianClear,type PedestrianSolid} from '../render/pedestrian-nav';
+import {SITE_WALK} from '../render/pedestrian-actors';
 import {BED_TOP,COLS,END,GUESS,HALF_ROAD,HAND_HEIGHT,LOADS,MAT_CARGO,PALLET_TOP,PITCH,REACH,SITE,THICK,TILES,TRUCK,YARD,needs,rowOf,slotOf,tileSpot} from './mat-plan';
 /** The whole matting job with nothing drawn: drive the pallets in, lay outwards
  * from them, join the mats, take the empties home. The screen, the crew who do
@@ -45,6 +46,8 @@ export type JobEvent={cue:Cue;say:string};
 /** Somebody on the crew, and what they are doing. */
 export type Hand={walk:StageWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'|'clear';tile:number;src:number;t:number;rest:number;tries:number;then:'idle'|'carry'};
 /** How long the crew take over each part of a mat. Steady, so there is always laying left for the player's own hands. */
+/** A site walk for everybody, a bit slower with a mat in the hands, and how fast they come round. */
+const LADEN=.9,TURN=3;
 const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
 /** Where the crew stand to watch the first vehicle go by. */
 const VERGE=3.3;
@@ -67,7 +70,7 @@ export class MatJob{
  private issueT=0;private bumped=0;private told=false;private lateTold=false;private streak=0;
  constructor(readonly s:MatSave){
   this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>{const off=this.soft(b);return off>this.soft(a)+1e-6&&!(off<CORNER&&(this.easing||this.squared))?'the grass':null;}};this.motion.restore(s.fork);
-  this.me=new StageWalk(s.me);this.crew=[{x:-2.6,z:-2.2},{x:-3.6,z:-2.9}].slice(0,GUESS.crew).map(p=>({walk:new StageWalk(this.clearSpot(p)),job:'idle' as const,tile:-1,src:-1,t:0,rest:0,tries:0,then:'idle' as const}));for(const h of this.crew)h.walk.heading=Math.PI/2;
+  this.me=new StageWalk(s.me,SITE_WALK,TURN);this.crew=[{x:-2.6,z:-2.2},{x:-3.6,z:-2.9}].slice(0,GUESS.crew).map(p=>({walk:new StageWalk(this.clearSpot(p),SITE_WALK,TURN),job:'idle' as const,tile:-1,src:-1,t:0,rest:0,tries:0,then:'idle' as const}));for(const h of this.crew)h.walk.heading=Math.PI/2;
   if(!s.aboard){const p=this.clearSpot(s.me);this.me.x=p.x;this.me.z=p.z;}
  }
  // ---- what is where ----------------------------------------------------------
@@ -113,7 +116,7 @@ export class MatJob{
   if(this.laid===TILES&&s.loads.every(l=>l.at==='truck'&&!l.left)&&this.motion.pose.fork>0){s.phase='result';const r=score(s);s.stars=Math.max(s.stars,r.stars);s.tip=Math.max(s.tip,r.tip);this.say('done','Road’s down. Here comes the first one.');}
  }
  /** Everybody off the road before anything comes up it. */
- private standBack(dt:number){const all:[StageWalk,Hand|'me',Pt][]=[...this.crew.map((h,i):[StageWalk,Hand,Pt]=>[h.walk,h,{x:VERGE,z:4.2+i*1.5}]),...this.s.aboard?[]:[[this.me,'me',{x:VERGE,z:7.4}] as [StageWalk,'me',Pt]]];for(const [w,who,p] of all){const solids=this.around(who);if(!w.route)w.goTo(p,{x:0,z:p.z-1.5},solids);w.step(dt,{x:0,z:0},solids,.8);}}
+ private standBack(dt:number){const all:[StageWalk,Hand|'me',Pt][]=[...this.crew.map((h,i):[StageWalk,Hand,Pt]=>[h.walk,h,{x:VERGE,z:4.2+i*1.5}]),...this.s.aboard?[]:[[this.me,'me',{x:VERGE,z:7.4}] as [StageWalk,'me',Pt]]];for(const [w,who,p] of all){const solids=this.around(who);if(!w.route)w.goTo(p,{x:0,z:p.z-1.5},solids);w.step(dt,{x:0,z:0},solids);}}
  get roadClear(){return [...this.crew.map(h=>h.walk),...this.s.aboard?[]:[this.me]].every(w=>Math.abs(w.x)>2.2);}
  // ---- the forklift -------------------------------------------------------------
  /** The pallet the forks are for: the one on them, or whatever stands nearest in front. */
@@ -168,7 +171,7 @@ export class MatJob{
   }else if(h.job==='lay'){if(h.t>=TIME.lay*this.brisk){s.tiles[h.tile]=2;this.say('lay');set('join');}
   }else if(h.job==='join'){if(h.t>=TIME.join*this.brisk){s.tiles[h.tile]=3;this.say('join');drop();h.rest=0;}
   }else if(!w.busy&&h.t>.5){w.stop();set(h.then);if(h.then==='idle')h.tile=h.src=-1;}
-  w.step(dt,{x:0,z:0},solids,h.job==='carry'?.74:.8);
+  w.step(dt,{x:0,z:0},solids,h.job==='carry'?LADEN:1);
  }
  // ---- the player on foot -------------------------------------------------------
  /** The place the mat in the player's hands is for. */
@@ -176,7 +179,7 @@ export class MatJob{
  /** How far the mat in the player's hands is from its place. */
  get miss(){if(this.hands<0||this.hands>=TILES)return null;const h=this.me.hands(OUT),t=tileSpot(this.hands),q=Math.PI/2;return {x:h.x-t.x,z:h.z-t.z,yaw:wrapAngle(this.me.heading-Math.round(this.me.heading/q)*q)};}
  private foot(dt:number,input:JobInput){
-  const p=this.put;if(this.hands>=0&&!p)this.aim();this.me.step(dt,p?{x:0,z:0}:input.want??{x:0,z:0},this.around('me'),p?.7:this.hands>=0?.8:1);
+  const p=this.put;if(this.hands>=0&&!p)this.aim();this.me.step(dt,p?{x:0,z:0}:input.want??{x:0,z:0},this.around('me'),p||this.hands>=0?LADEN:1);
   if(p&&this.mode==='join'&&!(p.keys<=0)){
    if(input.hold){p.turn=Math.min(1.3,p.turn+dt/.62);if(p.turn>=1.3)this.turned(false);}
    else if(p.turn>=.82)this.turned(p.turn<1.16);else p.turn=Math.max(0,p.turn-dt*3);
