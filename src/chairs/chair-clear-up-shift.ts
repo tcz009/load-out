@@ -1,3 +1,4 @@
+import {shutter} from '../render/shutter';
 import {photoButton} from '../ui/shift-photo';
 import {setHtml,setText} from '../ui/steady-text';
 import * as T from 'three';
@@ -248,7 +249,7 @@ export class ChairClearUpShift{
   if(j.held!==this.lastTurn){this.lastTurn=j.held;q<SVGElement>('.sl-turn').style.strokeDashoffset=String(100-j.held*100);}
   if((this.publish-=total)<=0){this.publish=.1;const d=this.root.dataset;d.me=[h.me.x,h.me.z,h.me.yaw].map(n=>n.toFixed(2)).join(',');d.offer=o?.id??'';d.held=j.held.toFixed(2);d.hands=String(j.hands.length);d.push=h.push;d.stored=String(this.stored());d.left=String(h.litter.length);d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;setHtml(q('.pt-gauge'),g);}}}
   this.frame(total);const to=this.active&&this.close<.05?this.next():null;if(to)this.way.show({...to.at,y:to.y},to.text,this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();
-  const f=this.active?h.me:{x:0,z:0};this.hall.follow(f.x*.75,f.z*.75);this.hall.seenFrom(this.eye.z);this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
+  const f=this.active?h.me:{x:0,z:0};this.hall.follow(f.x*.75,f.z*.75);this.hall.seenFrom(this.eye.z);/* the lights are off by the end: up again for the photo, like a flash */const flash=shutter.asked&&this.banks.some(b=>!b);if(flash)this.hall.lights([1,1,1]);this.quality.frame();this.renderer.render(this.scene,this.camera);if(flash)this.hall.lights(this.banks);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.roll?.stop(.1);this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
