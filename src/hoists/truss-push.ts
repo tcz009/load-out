@@ -1,7 +1,7 @@
 import {proportionalDriveSpeed} from '../forklift/drive-input';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
 import {Contacts,near,type Part} from '../plant/platform-lift';
-import {REST,RIDE,TRUSS} from './truss-plan';
+import {DOLLY,REST,RIDE,TRUSS,dollyAt} from './truss-plan';
 /** One truss length on its trolley, pushed from behind. All four castors turn,
  * so the person at the back swings the tail and the nose follows. Same heading
  * rule as every machine: 0 faces +Z, +PI/2 faces +X. Game maths, in metres. */
@@ -10,7 +10,8 @@ export const PUSH={forward:1.35,reverse:.9,creepForward:.45,creepReverse:.4,acce
 export class PushMotion{
  pose:PushPose;events:{id:string;hit:number}[]=[];private contacts=new Contacts();
  constructor(readonly length:number,start:{x:number;z:number;heading:number}){this.pose={...start,speed:0,turn:0,rolled:0};}
- static parts(length:number,p:{x:number;z:number;heading:number}):Part[]{return [{rect:{x:p.x,z:p.z,hx:.27,hz:length/2,yaw:p.heading},top:RIDE+TRUSS.size},{rect:{...at(p,0,-length/2-PUSH.behind),hx:PUSH.person,hz:PUSH.person,yaw:p.heading},top:1.8}];}
+ /** The truss rides over anything lower than itself; its dollies and the person pushing do not. */
+ static parts(length:number,p:{x:number;z:number;heading:number}):Part[]{return [{rect:{x:p.x,z:p.z,hx:.27,hz:length/2,yaw:p.heading},top:RIDE+TRUSS.size,bottom:RIDE},...dollyAt(length).map(o=>({rect:{...at(p,0,o),...DOLLY,yaw:p.heading},top:RIDE})),{rect:{...at(p,0,-length/2-PUSH.behind),hx:PUSH.person,hz:PUSH.person,yaw:p.heading},top:1.8}];}
  get parts(){return PushMotion.parts(this.length,this.pose);}
  /** Where the person behind it stands. */
  get person(){return at(this.pose,0,-this.length/2-PUSH.behind);}

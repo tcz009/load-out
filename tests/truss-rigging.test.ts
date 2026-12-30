@@ -11,6 +11,10 @@ const input=(i:Partial<JobInput>={}):JobInput=>({...STILL,...i});
 const work=(id:1|2|3,step=0):TrussSave=>({...beginShift({...freshSave(),stars:[3,3,3]},id),phase:'work',step});
 /** Straight on to the mark of a hoist, as if driven there. */
 const place=(j:TrussJob,hoist:number,floor:number=LIFT.down)=>{const m=markOf(j.plan.hoists[hoist]);Object.assign(j.lift.pose,{x:m.x,z:m.z,heading:m.heading,floor,speed:0,rise:0,steer:0});};
+describe('timbers and trolley while the chains go up',()=>{
+ it('has them in the way only once they are out on the floor, and never under the parked lift',()=>{for(const s of SHIFTS)for(let k=0;k<4;k++){const j=new TrussJob(work(s.id,k)),wood=(l:readonly {id:string}[])=>l.filter(o=>o.id.startsWith('timber')).length;
+  if(k<3){expect(j.rigging).toBe(true);expect(wood(j.solids)+wood(j.liftSolids)).toBe(0);expect(j.push).toBeNull();}else{expect(j.rigging).toBe(false);expect(wood(j.solids)).toBe(s.lengths.length*2);for(const o of solidsOf(s,j.laid).filter(o=>o.id.startsWith('timber')))expect(overlaps(liftRect(parkedLift(s).pose,.05),{...o,yaw:o.yaw??0})).toBe(false);}}});
+});
 describe('by hand at the beam',()=>{
  it('takes the strap up and over, and only the way round the steel counts',()=>{
   const h=new RigHands();expect(go(h,{x:1,y:0},1)).toEqual([]);expect(h.part).toBeLessThan(.05);go(h,{x:0,y:.6},1.4);expect(h.part).toBeGreaterThan(.4);expect(h.at.y).toBeGreaterThan(BEAMS.top);

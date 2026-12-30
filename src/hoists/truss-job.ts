@@ -13,7 +13,7 @@ export type JobInput={throttle:number;steer:number;/** every motor */all:number;
 export const STILL:JobInput={throttle:0,steer:0,all:0,levers:[],creep:false,drag:{x:0,y:0},swing:{pan:0,tilt:0},hold:false,tap:false,clip:false,call:false};
 export type JobEvent={kind:'step';done:Step}|{kind:'pin';what:PinEvent}|{kind:'rig';what:RigEvent}|{kind:'over';id:string}|{kind:'raised'}|{kind:'top'}|{kind:'handed'}|{kind:'bump';id:string;hit:number}|{kind:'cut'}|{kind:'under'}|{kind:'touch';id:string}|{kind:'taut';hoist:number}|{kind:'landed'}|{kind:'tilt'}|{kind:'hung'}|{kind:'called'}|{kind:'finished'};
 /** Seconds: a length lifted off its trolley, a rest at the right height before it counts, a call that keeps people back. */
-export const TIMES={setDown:1.5,look:1.1,call:6.5,callAgain:10} as const;
+export const TIMES={setDown:2,look:1.1,call:6.5,callAgain:10} as const;
 /** GUESS: how level and how near the crew want it to work on. */
 export const FLOAT={near:.12,level:.14} as const;
 /** One end this much above the other is a fright. GUESS */
@@ -68,8 +68,8 @@ export class TrussJob{
  active(w:{during:'lay'|'fly'}){const d=this.step?.do;return w.during==='lay'?d==='lay':d==='fly'&&this.rig.height(this.rig.middle)>HEAD;}
  private begin(){
   const s=this.step,p=this.plan,t=this.save;this.push=null;this.pin=null;this.hook=null;this.light=null;this.cable=null;this.owed=0;this.setting=0;this.look=0;this.stopped=false;this.fright=false;
-  this.fixed=[...solidsOf(p,this.laid),{id:'lift',...liftRect(this.lift.pose),y1:LIFT.down+LIFT.rail}];this.hands=null;
-  if(this.rigging){const mid=(HALL.z0+HALL.z1)/2;this.lifted=[...solidsOf(p,[]),...BEAMS.xs.map((x,i):Solid=>({id:'steel-'+i,x,z:mid,hx:BEAMS.half,hz:(HALL.z1-HALL.z0)/2,y0:BEAMS.y+BEAMS.under})),...this.above.filter(o=>o.id==='pipes')];}
+  /* the timbers come out with the first length: not drawn before, so not in the way before */const floor=solidsOf(p,this.laid).filter(o=>!this.rigging||!o.id.startsWith('timber'));this.fixed=[...floor,{id:'lift',...liftRect(this.lift.pose),y1:LIFT.down+LIFT.rail}];this.hands=null;
+  if(this.rigging){const mid=(HALL.z0+HALL.z1)/2;this.lifted=[...floor,...BEAMS.xs.map((x,i):Solid=>({id:'steel-'+i,x,z:mid,hx:BEAMS.half,hz:(HALL.z1-HALL.z0)/2,y0:BEAMS.y+BEAMS.under})),...this.above.filter(o=>o.id==='pipes')];}
   if(!s)return;if(s.do==='rig'){this.hands=new RigHands(t.rig.did,t.rig.part);this.mate.go(p.hoists[s.hoist]);}
   if(s.do==='lay')this.push=new PushMotion(p.lengths[s.length],trolleyStart(p,s.length));
   if(s.do==='pin')this.pin=new PinHand(p.pin,s.corner,t.pin);

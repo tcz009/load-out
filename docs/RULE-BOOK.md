@@ -11,7 +11,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 
 ## Every job
 1. **Real order of work first.** Truck arrives, unload, truck leaves, carry, build to the drawing, check, show, crowd leaves, tidy, truck comes back, strike, load everything, truck leaves.
-2. **Nobody walks through anything solid.** Not the player, the crew or the public. (28 Dec 2026)
+2. **Nothing goes through anything solid.** Not the player, the crew or the public, and not a dolly, a trolley, a forklift or a truck either. If it is drawn, it is solid. (28 Dec 2026, kit added 30 Dec 2026)
 3. **Hands on.** Every job gives the player something to drive, steer, aim or time. Watching is a choice, never the whole job. (27 Dec 2026)
 4. **Three crew buttons in every job:** next move, whole job, and a speed button you can see. Ready again the moment the crew finish. (28 Dec 2026)
 5. **Nobody stands about.** Slow work gets more hands on it, and each person starts as soon as their patch is clear. (28 Dec 2026)
@@ -28,6 +28,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
 13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
 14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
+74. **One hand steers, the other works the levers.** The forklift driver holds the little knob on the steering wheel and drives with that hand, so the other one is free for the levers. (30 Dec 2026)
+75. **The driver looks back when reversing.** (30 Dec 2026)
 70. **Forks up a bit when the forklift is on the move,** then down for picking up, setting down and parking. (29 Dec 2026)
 
 ## Barriers and fencing
