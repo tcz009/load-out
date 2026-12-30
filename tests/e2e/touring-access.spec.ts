@@ -4,7 +4,7 @@ import {DISPATCH_JOBS} from '../../src/game/levels/dispatch-jobs';
 import {deliveryBatches} from '../../src/game/dispatch-receiving';
 test.use({serviceWorkers:'block'});
 test('new touring assets are real showroom models, opened case contents and linked combination ladder',async({page},info)=>{
- test.setTimeout(240000);const loaded=new Set<string>();page.on('response',res=>{if(res.ok()&&res.url().includes('/assets/festival-kit/models/v3-'))loaded.add(res.url().split('/').pop()!);});
+ test.setTimeout(240000);const loaded=new Set<string>();page.on('response',res=>{if(res.ok()&&res.url().includes('/assets/festival-kit/models/v3-'))loaded.add(new URL(res.url()).pathname.split('/').pop()!);});
  await boot(page);await openWorkshopJob(page,'open-kit-showroom');const root=page.locator('.ks-root'),stage=root.locator('.ks-stage');
  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
  await expect(root.locator('[data-kind=all]')).toHaveText('All kit 519');
