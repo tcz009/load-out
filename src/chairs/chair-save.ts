@@ -26,6 +26,8 @@ export function validHall(o:unknown,settings:Settings=SETTINGS):o is Hall{
 function turnRound(h:Hall){
  if(!h||typeof h!=='object'||!Array.isArray(h.litter)||!Array.isArray(h.stacks)||!Array.isArray(h.chairs)||!Array.isArray(h.crew)||!h.trolley)return;
  if(h.fallen===undefined){h.fallen=[];if(h.stage==='litter'){h.stage='chairs';h.binned+=h.sack;h.sack=0;}else if(h.stage==='rows'&&h.push!=='bin')h.bin={...BIN_OUT};}
+ // From before 30 December: fewer of the crew were on the first two shifts. The rest walk in.
+ if(SHIFTS.some(s=>s.id===h.shift)){const s=shiftOf(h.shift);if(h.crew.length<s.crew){const f=newHall(s);while(h.crew.length<s.crew)h.crew.push(f.crew[h.crew.length]);}}
  if(h.trolley.tilt===undefined){h.trolley={...TROLLEY_HOME,tilt:0};if(h.push==='trolley')h.push='';h.crew.forEach((c,i)=>{c.cart={...CARTS[i]??CARTS[0],tilt:0};c.push=false;});
   const s=shiftOf(h.shift),f=newHall(s),bay=bayOf(s);if(h.chairs.length!==s.total)return;
   if(h.stage==='chairs'||h.stage==='count'){

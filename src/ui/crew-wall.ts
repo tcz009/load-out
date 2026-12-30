@@ -6,7 +6,7 @@ import type { CrewSkinId } from '../render/crew-skin';
 interface WallPerson { id: 'jim' | CrewSkinId; name: string; role: string; line: string; words: string; where: string; action: string }
 
 const person = (id: CrewSkinId, line: string, where: string, action: string, name = CREW_SPEAKERS[id].name): WallPerson =>
-  ({ id, name, role: CREW_SPEAKERS[id].role, line, words: CREW_VOICE_LINES[line].words, where, action });
+  ({ id, name, role: CREW_SPEAKERS[id].role, line, words: CREW_VOICE_LINES[line]?.words ?? '', where, action });
 
 export const CREW_WALL: readonly WallPerson[] = [
   { id: 'jim', name: 'Jim', role: 'The Gaffer', line: 'shift.start', words: 'Right, crew. Doors open in ten. Let’s shift it!', where: 'every job', action: 'open-next' },

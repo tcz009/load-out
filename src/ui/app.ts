@@ -1416,7 +1416,7 @@ export class LoadOutApp {
       let metaLabel = '';
       if (id === 'career') metaLabel = `Load ${unlockedLevelNumber(this.save)} of 100`;
       else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
-      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest}`;
+      else if (id === 'tetris') metaLabel = this.save.stats.tetrisBest ? `Best ${this.save.stats.tetrisBest}` : 'Play';
       else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
       else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Opens at load 60';
       else metaLabel = 'Play';
@@ -1762,7 +1762,7 @@ export class LoadOutApp {
         <p class="tiny-note motion-credit">Jim and the crew walk with movement data from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">The 100STYLE Dataset - Ian Mason</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: strides averaged and fitted to Jim, then to each of the crew.</p>
         <p class="tiny-note voice-credit">The crew’s voices are computer-made with <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener noreferrer">Kyutai Pocket TTS</a>. Most are based on the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener noreferrer">CSTR VCTK Corpus</a> by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. Both are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: new lines spoken, levelled and trimmed. None of the people recorded endorse this game.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
-        <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
+        <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. The dog and the pigeons are recordings by Joseph SARDIN from <a href="https://bigsoundbank.com" target="_blank" rel="noopener noreferrer">BigSoundBank.com</a> (CC0), trimmed and levelled. No adverts. No pay-to-win.</p>
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
@@ -2888,7 +2888,7 @@ export class LoadOutApp {
     if (!job || this.venueJob !== job) return;
     const panel = job.root.querySelector<HTMLElement>('.ce-living');
     if (panel && !panel.hidden) panel.scrollIntoView({ block: 'start' });
-    else this.toast('Build your event and open the gates. Your festival comes to life from there.');
+    else this.toast('Build your event and open the gates. Your festival comes to life from there.', 9000);
   }
 
   private async openPontoonCrew(): Promise<void> {

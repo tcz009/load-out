@@ -25,6 +25,10 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     await page.evaluate(() => {
       const target = window as any;
       target.__gafferArtProof = null;
+      // What the page itself saw, so a miss says why: each change of the caption, and the longest the page stood still.
+      const seen = (target.__captionSeen = { changes: [] as string[], longestStall: 0, skipped: [] as string[] }), start = performance.now();
+      let last = start, was = '';
+      (function beat() { const now = performance.now(); seen.longestStall = Math.max(seen.longestStall, Math.round(now - last)); last = now; window.setTimeout(beat, 20); })();
       const rect = (el: Element | null) => {
         if (!el) return null;
         const { x, y, width, height } = el.getBoundingClientRect();
@@ -34,6 +38,8 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       const find = (selector: string) => document.querySelector(selector);
       let pending = false;
       const read = () => {
+        const layer = document.querySelector<HTMLElement>('.audio-subtitle-layer'), now = `${layer?.dataset.event} ${layer?.dataset.visible}`;
+        if (now !== was) { was = now; seen.changes.push(`${Math.round(performance.now() - start)} ms ${now}`); }
         if (pending) return;
         const speech = find('.audio-subtitle-layer[data-event="forklift.start"][data-visible=true]');
         if (!speech || !visible(speech)) return;
@@ -41,9 +47,14 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
         // The caption strip slides in from the side for about 200 ms. Sample the
         // first stable real frame, not its intermediate slide-in geometry.
         // A slow machine can take longer than the 200 ms, so ask the animation.
-        window.setTimeout(() => void Promise.allSettled(speech.getAnimations().map((a) => a.finished)).then(() => {
+        window.setTimeout(() => void Promise.race([Promise.allSettled(speech.getAnimations().map((a) => a.finished)), new Promise((done) => window.setTimeout(done, 400))]).then(() => {
         pending = false;
-        if (!speech.isConnected || !visible(speech)) return;
+        // One look is not enough: nothing else may change on the page while the caption is up, so look again until it can be measured.
+        const moving = speech.getAnimations().filter((a) => a.playState === 'running').length;
+        // Safari's engine on a slow machine draws so few frames that the 140 ms slide outlasts the whole line.
+        // This test is about where the caption ends up, so put it there. The words, the timer and the layout stay the game's own.
+        if (moving) for (const a of speech.getAnimations()) a.finish();
+        if (!speech.isConnected || !visible(speech)) { seen.skipped.push(`${Math.round(performance.now() - start)} ms not visible ${getComputedStyle(speech).visibility}`); window.setTimeout(read, 60); return; }
         const subtitle = find('.audio-subtitle-layer');
         const image = subtitle?.querySelector('img') ?? null;
         // Measure the real elements, never replace the line or pause its timer.
@@ -69,7 +80,9 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       observer.observe(document.body, { childList: true, subtree: true, attributes: true });
     });
     await page.locator('.ff-level[data-index="0"]').click();
-    await expect.poll(() => page.evaluate(() => (window as any).__gafferArtProof), { timeout: 20_000 }).not.toBeNull();
+    await expect.poll(() => page.evaluate(() => (window as any).__gafferArtProof), { timeout: 20_000 }).not.toBeNull().catch(async (error) => {
+      throw new Error(`${error.message}\nCaption: ${JSON.stringify(await page.evaluate(() => ({ ...(window as any).__captionSeen, audio: (window as any).__loadout.getDebugState().audio })))}`);
+    });
     const proof = await page.evaluate(() => (window as any).__gafferArtProof);
     expect(proof.cutouts).toBe(0);
     expect(proof.oldPortraitHidden).toBe(true);

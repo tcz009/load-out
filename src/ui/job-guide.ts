@@ -47,7 +47,7 @@ export function openJobGuide(action: string | null | undefined): void {
   const dialog = document.createElement('dialog');
   dialog.className = 'job-guide modal-card';
   dialog.setAttribute('aria-labelledby', 'job-guide-title');
-  dialog.innerHTML = `<button type="button" class="modal-x" aria-label="Close">×</button>
+  dialog.innerHTML = `<button type="button" class="modal-x" aria-label="Close" autofocus>×</button>
     <h2 class="modal-title" id="job-guide-title">${guide.title}</h2>
     ${guide.why ? `<p class="modal-brief">${guide.why}</p>` : ''}${guide.from ? `<p class="modal-brief">${guide.from}</p>` : ''}
     ${guide.steps ? `<ol class="help-steps">${guide.steps.map((step, i) => `<li><b>${i + 1}</b><span>${step}</span></li>`).join('')}</ol>` : ''}
@@ -55,7 +55,7 @@ export function openJobGuide(action: string | null | undefined): void {
     ${guide.good?.length ? `<p class="help-hint-rule"><b>A good job:</b> ${[guide.good].flat().join(' ')}</p>` : ''}
     ${guide.html?.() ?? ''}
     ${videos.map((video) => `<figure class="job-guide-film"><video controls playsinline preload="none" poster="${helpVideoUrl(video.id, 'webp')}" src="${helpVideoUrl(video.id, 'mp4')}" aria-label="${video.title}"></video><figcaption><strong>${video.title}</strong> ${video.description}</figcaption></figure>`).join('')}
-    <div class="modal-actions"><button type="button" class="primary-button" autofocus>Got it</button></div>`;
+    <div class="modal-actions"><button type="button" class="primary-button">Got it</button></div>`;
   const from = document.activeElement;
   // Nothing typed or tapped in here may reach the job underneath.
   for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click'] as const) dialog.addEventListener(type, (event) => event.stopPropagation());
@@ -63,6 +63,7 @@ export function openJobGuide(action: string | null | undefined): void {
   dialog.addEventListener('close', () => { dialog.remove(); if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); });
   document.body.append(dialog);
   dialog.showModal();
+  dialog.scrollTop = 0; // a guide always opens at its title
 }
 
 /** Puts a ? in the job's own header, and back again if the job draws its header afresh. Returns what takes it away. */

@@ -1,4 +1,5 @@
 import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
+import { OpeningLine } from './opening-line';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
 import {leverValue,placeStick,showLever} from '../plant/drive-controls';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
@@ -451,7 +452,9 @@ export class ForkliftFrenzy {
     this.tickConfetti(step);
     if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
+    if (this.opening.due()) { this.root.dataset.drawn = 'true'; this.sayOpening(); }
     this.renderer.render(this.scene, this.camera);
+    this.opening.drew();
   }
 
   private bindEvents(): void {
@@ -817,6 +820,8 @@ export class ForkliftFrenzy {
     </button>`;
   }
 
+  private readonly opening = new OpeningLine();
+
   private startLevel(index: number): void {
     this.clearLevel();
     this.levelIndex = Math.max(0, Math.min(FORKLIFT_LEVELS.length - 1, index));
@@ -865,16 +870,23 @@ export class ForkliftFrenzy {
     // Moving to a new shift cuts off the previous shift’s result call.
     this.briefing = this.gafferReducedMotion ? 0 : 3.4;
     this.chat.reset();
+    // Jim waits for a picture that moves: opening a level can hold a slow phone still for seconds.
+    this.opening.arm(); delete this.root.dataset.drawn;
+    this.updateHud();
+  }
+
+  /** Jim’s first words, once the player can see the yard he is talking about. */
+  private sayOpening(): void {
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
       // could not be started (invalid id / busy engine) instead of a silent start.
       this.say('Right, crew. Load it, stack it, strap it, send it.', 'welcome');
     }
-    this.updateHud();
   }
 
   private clearLevel(): void {
+    this.opening.disarm();
     this.jim?.dispose(this.borrowed);this.jim=null;
     this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
     this.stopForkliftAudio({ withStopSound: false });

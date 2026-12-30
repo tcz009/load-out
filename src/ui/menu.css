@@ -100,9 +100,10 @@
 /* ----- Job cards ----- */
 .job-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .job-tile { position: relative; display: grid; min-width: 0; }
-.how-to { position: absolute; top: 6px; right: 6px; min-height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: var(--button); background: rgba(13, 26, 57, .94); color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
-.big-card + .how-to { right: auto; left: 6px; }
-.is-today .job-tile:first-child .how-to { right: calc(50% + 6px); }
+/* A small pill to look at, a full 44 px to touch: the see-through border is part of the button. */
+.how-to { position: absolute; top: 0; right: 0; min-height: 44px; min-width: 44px; padding: 0 9px; border: 8px solid transparent; border-radius: 22px; background: rgba(13, 26, 57, .92) padding-box; box-shadow: none; color: #fff; font-size: 12px; line-height: 28px; font-weight: 900; cursor: pointer; }
+.big-card + .how-to { right: auto; left: 0; }
+.is-today .job-tile:first-child .how-to { right: 50%; }
 .workshop-job-card { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
 .workshop-job-art { display: grid; place-items: center; width: 100%; aspect-ratio: 8 / 5; overflow: hidden; background: var(--panel-up); color: var(--soft); }
 .workshop-job-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
@@ -336,7 +337,7 @@ dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
   .lorry-card-go { align-self: start; justify-self: start; min-width: 160px; margin: 14px; }
   .job-grid.is-today { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .is-today .job-tile:first-child { grid-column: auto; }
-  .is-today .job-tile:first-child .how-to { right: 6px; }
+  .is-today .job-tile:first-child .how-to { right: 0; }
   .is-today .job-tile:first-child .workshop-job-card { display: flex; align-items: stretch; }
   .job-grid, .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .chips { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -354,6 +355,7 @@ dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
   .brief-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; }
   .brief-pic { height: auto; min-height: 240px; margin: -18px 0 0 -20px; border-radius: 20px 0 0; }
   dialog.job-guide { inset: 0; margin: auto; }
+  .job-guide-film video { width: auto; height: 44svh; max-width: 100%; }
   .crew-big { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .crew-big .crew-face img { width: auto; height: min(300px, 74svh); }
   .modal-card.crew-modal { padding: 0; }

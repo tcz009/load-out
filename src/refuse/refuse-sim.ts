@@ -201,8 +201,8 @@ export class RefuseSim{
   // On past the bins first, then back to them.
   this.lorryHere=true;Object.assign(this.lorry.pose,comesFrom(this.plan),{speed:3,steer:0});yield* this.atWheel('DRIVE PAST THE BINS');this.onEvent?.('lorry-in');const line=this.wayIn,s=startOf(this.plan);
   while((s.x-this.lorry.pose.x)*this.plan.out>1.2)this.wheel(yield,line,false);if(this.you)this.you.label='BACK IT IN';this.onEvent?.('back-up');
-  let on=0,again:number|null=null,held=0;while(true){
-   const dt=yield,p=this.lorry.pose,asked=this.crewDriving?0:this.input.throttle;again=comeAgain(p,this.plan,again,held>.5);this.signal=signalFor(p,this.plan,this.path,again!==null,this.signal?.signal);this.wheel(dt,this.path,true);held=Math.abs(asked)>.3&&Math.abs(p.speed)<.02?held+dt:0;const f=fitOf(p,this.plan.stop);on=f.on&&Math.abs(p.speed)<.06?on+dt:0;
+  let on=0,again:number|null=null,held=0,way=0;this.tries=0;while(true){
+   const dt=yield,p=this.lorry.pose,asked=this.crewDriving?0:this.input.throttle;const was=again;again=held>.5&&way>0?null:comeAgain(p,this.plan,again,held>.5);/* nose up against something: never told to go forward into it, only back */if(was===null&&again!==null)this.tries++;this.signal=signalFor(p,this.plan,this.path,again!==null,this.signal?.signal);this.wheel(dt,this.path,true);held=Math.abs(asked)>.3&&Math.abs(p.speed)<.02?(Math.sign(asked)===way?held:0)+dt:0;way=Math.sign(asked);const f=fitOf(p,this.plan.stop);on=f.on&&Math.abs(p.speed)<.06?on+dt:0;
    if(on>.35){const byHand=!this.crewDriving;this.letGo();this.signal=null;this.onLorry?.(p,f.bang&&byHand);this.onEvent?.(f.bang&&byHand?'bang':'stopped');this.finish({id:'reverse-1',stage:'reverse',i:0},byHand);return;}
   }
  }
@@ -211,12 +211,16 @@ export class RefuseSim{
  /** Coming in forwards still, not backing yet. */
  get comingIn(){return this.you?.label==='DRIVE PAST THE BINS';}
  private *atWheel(label:string):Script{this.crewDriving=!this.state.hands;this.you={mode:'drive',label,verb:'',agent:this.crew[0],goal:null,fit:NOFIT,press:null};this.onEvent?.('yours');}
+ /** How often the banksman has sent them forward to come again, this time in. */
+ private tries=0;
  private wheel(dt:number,path:readonly Point[],back:boolean){
   const p=this.lorry.pose,auto=this.crewDriving||!this.state.hands?this.driver(p,path,back,dt):null,near=back?fitOf(p,this.plan.stop):null,i=auto??this.input;let steer=i.steer;
   // The last few metres: a light hand on the wheel, only while they are nearly there themselves.
   if(near&&!auto&&p.speed<-.1&&near.along<3.4&&Math.abs(near.across)<.9&&Math.abs(near.turn)<.3)steer=lerp(steer,follow(p,path,true).steer,.55);
   // And the last two metres go at a crawl however hard they push, as any driver would on "steady": time to see "hold it" and stop.
   const throttle=near&&!auto&&i.throttle<0&&near.along<2.4?Math.max(i.throttle,-clamp(near.along/2.4,.16,1)):i.throttle;
+  // Sent forward to come again: the wheel is a little lighter in their hands each time, so nobody goes to and fro for ever.
+  if(near&&!auto&&i.throttle<0&&this.tries)steer=lerp(steer,follow(p,path,true).steer,Math.min(.9,this.tries*.45));
   this.lorry.step(dt,{throttle,steer,creep:!auto&&this.input.creep},this.drivable());for(const b of this.lorry.bumps.splice(0))if(b.hit>.15&&!auto)this.onEvent?.(b.id.startsWith('crew')?'mind-crew':'knock');
  }
  /** The crew's driver. Off line, or up against something, they do what a driver does: pull forward on to the line and come back again. Nothing is ever put back by hand. */

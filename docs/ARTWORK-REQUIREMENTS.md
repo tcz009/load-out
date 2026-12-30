@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 496 assets (40 planned slots + 456 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 501 assets (40 planned slots + 461 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 496 assets (40 planned slots + 456 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 146 | 11 | 135 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 151 | 11 | 140 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,7 +30,7 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 63 | 1 | 60 | 2 | 0 |
+| Backgrounds | `background.*` | 68 | 1 | 65 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*146 assets · 11 planned slots · 135 optional upgrades of shipped assets.*
+*151 assets · 11 planned slots · 140 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -1117,8 +1117,8 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/main-stage-build.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
 - **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
 - **Goes to:** replace `public/assets/ui/jobs/main-stage-build.webp` or add the new file at the path in the register
-- **Why:** The main stage barrier job on its card.
-- **Art brief:** The main stage barrier job on its card.
+- **Why:** Main Stage Full Barrier Build on its card, as the job looks when it opens.
+- **Art brief:** Main Stage Full Barrier Build on its card, as the job looks when it opens.
 
 #### `ui.job.car-park` — Car Park Open job picture
 
@@ -1351,6 +1351,46 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/jobs/scenic-shift.webp` or add the new file at the path in the register
 - **Why:** Scenic Shift: The Get-In on its card, as the job looks when it opens.
 - **Art brief:** Scenic Shift: The Get-In on its card, as the job looks when it opens.
+
+#### `ui.job.followspot` — Followspot Operator job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/followspot.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/followspot.webp` or add the new file at the path in the register
+- **Why:** Followspot Operator on its card, as the job looks when it opens.
+- **Art brief:** Followspot Operator on its card, as the job looks when it opens.
+
+#### `ui.job.show-control` — Show Control job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/show-control.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/show-control.webp` or add the new file at the path in the register
+- **Why:** Show Control on its card, as the job looks when it opens.
+- **Art brief:** Show Control on its card, as the job looks when it opens.
+
+#### `ui.job.kit-showroom` — Kit Showroom job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/kit-showroom.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/kit-showroom.webp` or add the new file at the path in the register
+- **Why:** Kit Showroom on its card, as the job looks when it opens.
+- **Art brief:** Kit Showroom on its card, as the job looks when it opens.
+
+#### `ui.job.advanced-rigging` — Advanced Rigging Contracts job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/advanced-rigging.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/advanced-rigging.webp` or add the new file at the path in the register
+- **Why:** Advanced Rigging Contracts on its card, as the job looks when it opens.
+- **Art brief:** Advanced Rigging Contracts on its card, as the job looks when it opens.
+
+#### `ui.job.empties` — Empties job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/empties.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/empties.webp` or add the new file at the path in the register
+- **Why:** Empties on its card, as the job looks when it opens.
+- **Art brief:** Empties on its card, as the job looks when it opens.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

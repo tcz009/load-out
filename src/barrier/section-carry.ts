@@ -57,10 +57,10 @@ export const railGrip=(a:CrewActor,points:readonly T.Vector3[]):Rail=>({over:tru
  * joint, `clear` where they walk to and `z` up on the base plate, near enough
  * for a real arm; the ratchet handle is `out` from the bolt. */
 export const BOLT_STAND={x:.2,clear:-.86,z:-.66,plate:.065,out:.21} as const;
-/** One fist round the ratchet handle, thumb to the bolt, the other round the upright beside it. */
-export function boltGrip(a:CrewActor,handle:T.Vector3,pin:T.Vector3,post:T.Vector3):Rail{
- const at=wrists(a,[handle,post]),turn=-a.root.rotation.y,first=wrists(a,[post,handle])[0].y===handle.y-a.root.position.y,way=(v:T.Vector3)=>v.applyAxisAngle(new T.Vector3(0,1,0),turn).normalize(),bolt=way(pin.clone().sub(handle)),up=V(0,1,0);
- return {over:true,at,thumbs:first?[bolt,up]:[up,bolt]};
+/** One fist round the ratchet handle, thumb to the bolt, the other over the top rail, thumb in: round the upright lower down, its fingers would be through the mesh. */
+export function boltGrip(a:CrewActor,handle:T.Vector3,pin:T.Vector3,rail:T.Vector3):Rail{
+ const at=wrists(a,[handle,rail]),turn=-a.root.rotation.y,first=wrists(a,[rail,handle])[0].y===handle.y-a.root.position.y,way=(v:T.Vector3)=>v.applyAxisAngle(new T.Vector3(0,1,0),turn).normalize(),bolt=way(pin.clone().sub(handle));
+ return {over:true,at,thumbs:first?[bolt,V(-1,0,0)]:[V(1,0,0),bolt]};
 }
 /** One goes round, then the other, so somebody always has the free end. */
 export const inTurn=(from:number,to:number,u:number):[number,number]=>[lerp(from,to,smooth(Math.min(1,u*2))),lerp(from,to,smooth(Math.max(0,u*2-1)))];

@@ -14,7 +14,7 @@ import '../plant/banksman.css';
 import {drawing} from './toilet-art';
 import {SHIFTS,STAGES,stageAt,type Unit} from './toilet-plan';
 import type {Hands,SceneEvent,ToiletScene} from './toilet-scene';
-import {CHOOSE,COMPLETE,finishTask,freeTask,initialToilets,isOpen,loadToilets,nextOff,planOf,saveToilets,setDown,stageOf,startShift,tasksNow,type Drop} from './toilet-state';
+import {CHOOSE,COMPLETE,finishTask,initialToilets,isOpen,loadToilets,planOf,saveToilets,setDown,stageOf,startShift,tasksNow,type Drop} from './toilet-state';
 import '../venues/venue-job.css';
 import '../nye/riverside.css';
 import '../nye/stadium-pyro.css';
@@ -51,16 +51,18 @@ export class ToiletJob{
   try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
   catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
- private close(){clearTimeout(this.cheer);this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
+ private close(){clearTimeout(this.cheer);this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.told.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
  // ---- sound ----------------------------------------------------------------
  private say(event:string){this.said=words(event);this.voice.enter(event+':'+(++this.last),event);}
  private sound(id:string,volume=.6,rate=1){void this.audio.playYard(id as never,{volume,rate,fallback:null}).catch(()=>{});}
  private quiet(){this.working?.stop(.1);this.working=undefined;}
  private tell(text:string){this.message=text;this.messageAt=performance.now();}
- private arrive(){
-  const stage=stageOf(this.state);if(stage?.crew==='toilet'&&this.scene)this.scene.fork.start();
+ /** Steps already announced: the player can be a step on from the rest of the crew. */
+ private readonly told=new Set<string>();
+ private arrive(id=this.state.stage){
+  const stage=STAGES.find(q=>q.id===id);this.told.add(id);if(stage?.crew==='toilet'&&this.scene)this.scene.fork.start();
   if(stage){if(stage.voice)this.say(stage.voice);else this.said=stage.caption;}
-  else if(this.state.stage===COMPLETE)this.said='All yours, mate. Doors open soon.';else this.said='Toilets today. Somebody’s got to do it!';
+  else if(id===COMPLETE)this.said='All yours, mate. Doors open soon.';else this.said='Toilets today. Somebody’s got to do it!';
  }
  // ---- every frame ------------------------------------------------------------
  private frame(){
@@ -78,7 +80,7 @@ export class ToiletJob{
   if(stage.crew==='toilet'){if(!this.state.hands&&scene.driving&&!scene.crewDriving&&!scene.claimed.length)void scene.crewDrive();return;}
   this.crank();this.hands();
  }
- private crank(){const scene=this.scene!,next=nextOff(this.state,scene.claimed.filter(id=>tasksNow(this.state).some(t=>t.id===id)));if(!next)return;if(next.yours)this.mine.add(next.task.id);scene.begin(next.task,next.yours);this.render();}
+ private crank(){const next=this.scene!.crank();for(const t of next)if(t.yours){this.mine.add(t.task.id);if(!this.told.has(t.task.stage))this.arrive(t.task.stage);}if(next.length)this.render();}
  private hands(){
   const scene=this.scene!,h=scene.you,key=h?h.kind+h.label+(h.press===null?'':'!'):'';scene.hand=this.stick.read();if(key!==this.holding){this.holding=key;this.stick.clear();this.render();}
   const down=!!h&&h.press!==null&&scene.hand.spray;if(down!==this.held){this.held=down;this.quiet();if(down){const id={TIGHTEN:'kit.ratchet',CONNECT:'kit.cable_reel','PULL TIGHT':'kit.strap_pull'}[h!.verb];if(id)this.working=this.audio.startYardLoop(id as never,{volume:.5,rate:h!.verb==='TIGHTEN'?1.25:1,fadeIn:.04});}}
@@ -113,8 +115,8 @@ export class ToiletJob{
   saveToilets(this.state);this.scene!.sync(this.state);if(this.state.stage!==was)this.arrive();this.render();
  }
  private landed(id:string){
-  const was=this.state.stage,byHand=this.mine.delete(id);if(was==='blocks')this.sound('kit.rubber_ramp',byHand?.7:.25);else if(was==='panels')this.sound('kit.barrier_1',byHand?.6:.2);else if(was==='cloth')this.sound('kit.curtain_slide',byHand?.5:.2);else this.audio.play('place');
-  this.state=finishTask(this.state,id,byHand);saveToilets(this.state);this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();if(this.state.stage===COMPLETE)this.audio.play('complete');}this.render();
+  const was=this.state.stage,byHand=this.mine.delete(id),kind=id.split('-')[0];if(kind==='block')this.sound('kit.rubber_ramp',byHand?.7:.25);else if(kind==='panel')this.sound('kit.barrier_1',byHand?.6:.2);else if(kind==='cloth')this.sound('kit.curtain_slide',byHand?.5:.2);else this.audio.play('place');
+  this.state=finishTask(this.state,id,byHand);saveToilets(this.state);this.scene!.sync(this.state);if(this.state.stage!==was){if(!this.told.has(this.state.stage)&&!(this.state.hands&&this.scene!.yourStep)){this.message='';this.arrive();}if(this.state.stage===COMPLETE)this.audio.play('complete');}this.render();
  }
  // ---- buttons ----------------------------------------------------------------
  private lever(act:string){
@@ -134,21 +136,21 @@ export class ToiletJob{
   if(action==='crew-speed'){nextCrewSpeed();this.audio.play('click');this.render();return;}
   if(action==='crew-whole'){this.swap(!this.state.hands);return;}
   if(action==='crew-next'){this.audio.play('click');if(scene.driving){this.tell('The toilet crew have got this one.');void scene.crewDrive();}else if(scene.you){scene.letCrew();this.mine.clear();this.tell('The crew have got this one.');}this.render();return;}
-  if(action==='take'){const t=freeTask(this.state,scene.claimed);if(!t)return;this.mine.add(t.id);scene.begin(t,true);this.render();}
+  if(action==='take'){const t=scene.take();if(!t)return;this.mine.add(t.id);this.render();}
  }
  // ---- picture ----------------------------------------------------------------
  private render(){
-  const s=this.state,scene=this.scene,stage=stageOf(s),i=stageAt(s.stage),list=tasksNow(s),drive=!!scene?.driving&&!scene.isOverview,you=scene?.you,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},plan=planOf(s);
+  const s=this.state,scene=this.scene,now=stageOf(s),stage=now&&s.hands&&scene?.yourStep?STAGES.find(q=>q.id===scene.yourStep)??now:now,i=stageAt(stage?.id??s.stage),list=tasksNow(s),drive=!!scene?.driving&&!scene.isOverview,you=scene?.you,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},plan=planOf(s);
   Object.assign(this.root.dataset,{mode:drive?'drive':'foot',stage:s.stage,shift:String(s.shift),done:String(s.done.length),byhand:String(s.byHand),bang:String(s.bang),over:String(s.over),knocks:String(s.knocks),hands:s.hands?you?.kind??'wait':'watch',crew:String(!!scene?.crewDriving),speed:String(crewSpeed()),ready:String(!!scene)});
   this.root.querySelector<HTMLElement>('.pt-drive')!.hidden=!drive;this.root.querySelector<HTMLElement>('.tc-read')!.hidden=!drive;const look=this.root.querySelector<HTMLElement>('.rv-look')!;look.setAttribute('aria-pressed',String(!!scene?.isOverview));look.hidden=!stage;
-  const at=s.stage===COMPLETE?STAGES.length:Math.max(0,i);put('step',stage?'SHIFT '+s.shift+' · STEP '+(i+1)+' OF '+STAGES.length:s.stage===COMPLETE?'SHIFT '+s.shift+' HANDED OVER':'PICK A SHIFT');this.text('bar').style.width=(at+(stage?s.done.length/Math.max(1,list.length):0))/STAGES.length*100+'%';
+  const at=s.stage===COMPLETE?STAGES.length:Math.max(0,i);put('step',stage?'SHIFT '+s.shift+' · STEP '+(i+1)+' OF '+STAGES.length:s.stage===COMPLETE?'SHIFT '+s.shift+' HANDED OVER':'PICK A SHIFT');this.text('bar').style.width=(at+(stage===now&&stage?s.done.length/Math.max(1,list.length):0))/STAGES.length*100+'%';
   put('title',stage?.title??(s.stage===COMPLETE?'All yours, ready to go':'Three compounds to build'));put('brief',stage?!s.hands&&stage.tap||stage.brief:s.stage===COMPLETE?plan.units.length+' units in, fence up, water on, cloth tight. The attendant’s got it.':'Bring them in on the forks, then swap boots and fence it off.');put('caption',this.said||stage?.caption||'');put('message',this.message);
   const off=scene?'':' disabled',box=this.text('controls');let html='',kind='wait';
   if(s.stage===CHOOSE){kind='choose';html=SHIFTS.map(p=>{const open=isOpen(s,p.n);return '<button class="tc-shift'+(open?'':' shut')+'" data-rv="start" data-id="'+p.n+'"'+(open?off:' disabled')+'>'+drawing(p)+'<span><b>'+p.n+'. '+p.title+(s.finished.includes(p.n)?' ✓':'')+'</b><small>'+(open?p.brief:'Finish shift '+(p.n-1)+' first.')+'</small></span></button>';}).join('');}
   else if(!stage){kind='end';const next=SHIFTS.find(p=>p.n===s.shift+1);html='<div class="rv-score">'+(s.byHand||s.knocks||s.over?'<span><b>'+s.byHand+'</b>done by you</span><span><b>'+s.bang+'</b>you set dead on</span><span><b>'+s.knocks+'</b>knocks</span><span><b>'+s.over+'</b>tipped over</span>':'<span><b>'+plan.units.length+'</b>placed by the crew</span>')+'</div>'+(next?'<button class="rv-main" data-rv="start" data-id="'+next.n+'"'+off+'>Shift '+next.n+': '+next.title+'</button>':'<button class="rv-main" data-rv="exit">'+BACK_TO_MENU+'</button>')+photoButton('Toilet Compound')+'<button data-rv="menu"'+off+'>Pick a shift</button>';}
   else if(stage.crew==='toilet'){kind='drive';html='<div class="rv-count"><b>'+(s.stage==='place'?s.done.length:list.length)+'</b> / '+(s.stage==='place'?list.length:list.length)+'</div><button data-rv="view"'+off+'>'+VIEW_NAME[scene?.view??'chase']+'</button>'+crewBar({moving:!!scene?.crewDriving,whole:!s.hands,ready:!!scene});}
   else if(s.hands&&you){kind='hands';html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(you.verb&&you.press!==null?'<button class="sp-spray" type="button" aria-label="Hold: '+you.verb.toLowerCase()+'">'+you.verb+'</button>':'<span class="sp-what">'+you.label+'</span>')+'</div></div>'+crewBar({moving:false,whole:false,ready:!!scene});}
-  else if(s.hands){const claimed=scene?.claimed??[],free=freeTask(s,claimed),yours=claimed.some(id=>this.mine.has(id));html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE UP':'CREW ON IT')+'</b><small>'+(yours?'on your way to it':list.length-s.done.length+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take the next one yourself':'Stand by')+'</button>'+crewBar({moving:true,whole:false,ready:!!scene});}
+  else if(s.hands){const yours=!!scene?.yourStep,free=scene?.spare;html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE UP':'CREW ON IT')+'</b><small>'+(yours?'on your way to it':list.length-s.done.length+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take the next one yourself':'Stand by')+'</button>'+crewBar({moving:true,whole:false,ready:!!scene});}
   else html='<div class="rv-next"><b class="small">CREW ON IT</b><small>'+(list.length-s.done.length)+' still to go</small></div>'+crewBar({moving:true,whole:true,ready:!!scene});
   if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=kind;
  }
