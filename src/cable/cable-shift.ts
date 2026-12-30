@@ -20,6 +20,8 @@ import {OpensTheGate,STAND} from './opens-the-gate';
 import {CableJob,SAVE_KEY,SLOT_YAW,freshSave,readSave,score,type CableSave,type Cue,type JobInput} from './cable-job';
 import {ENDS,GUESS,PATH,PIECES,PULL,SHIFT,slotSpot,wideWay} from './cable-plan';
 import {CableProps} from './cable-props';
+import {cableLook,loadCableLook,lookThings,type CableLookArt} from './cable-look';
+import type {DayLook} from '../render/day-look/day-look';
 import {CableVenue,loadCableArt,type CableArt} from './cable-venue';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -38,10 +40,10 @@ const GATE_EYE={x:3.5,z:23.35};
 const SOUND:Partial<Record<Cue,readonly [string,number,number]>>={park:['machine.lift_stop',.5,1.3],lid:['kit.cable_trunk',.7,1],end:['kit.strap_pull',.4,1],ramp:['kit.rubber_ramp',.4,1.15],put:['kit.rubber_ramp',.6,.95],clunk:['kit.rubber_ramp',.95,.85],lay:['kit.strap_pull',.45,.85],flick:['kit.strap_pull',.6,1.25],snag:['kit.strap_pull',.7,.7],lift:['kit.strap_pull',.3,1.1],drop:['kit.rubber_ramp',.5,1.2],shut:['kit.butterfly_latch',.95,.9],bump:['kit.flight_case_1',.8,1]};
 export class CableShift{
  readonly root:HTMLElement;private job:CableJob;private assist:CableAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
- private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,160);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock<keyof CableArt>;private venue:CableVenue;private props:CableProps;private cast:CableCast;private quality:JobQuality;
+ private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,160);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock<keyof CableArt>;private venue:CableVenue;private props:CableProps;private cast:CableCast;private quality:JobQuality;private look:DayLook|null=null;
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:View='behind';private eye=V(4,3,28);private target=V(0,1,20);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;
  private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;private holding=false;private tapHold=0;private showing=0;private card=false;private entering=-1;private way2!:OpensTheGate;private end!:CrewTurnsUp;private readonly skipper:SkipEnding;private actKey='';private rings:T.InstancedMesh;private arrow:T.Mesh;private ghost:T.Group;private bent=0;
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:CableArt,models:{me:CrewTemplate|null;mate:CrewTemplate|null},private old:(()=>void)|null){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:CableArt,models:{me:CrewTemplate|null;mate:CrewTemplate|null},private old:(()=>void)|null,better:CableLookArt|null){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.job=new CableJob(readSave(text));
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus cable-run';this.root.dataset.job='cable-crew';
@@ -58,6 +60,8 @@ export class CableShift{
   // The outline a ramp piece drops into: four thin bars.
   this.ghost=new T.Group();const gm=glow(0x5df08a);for(const [w,d,x,z] of [[1.04,.04,0,-.31],[1.04,.04,0,.31],[.04,.62,-.52,0],[.04,.62,.52,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),gm);m.position.set(x,.02,z);m.renderOrder=6;this.ghost.add(m);}this.scene.add(this.rings,this.arrow,this.ghost);
   host.append(this.root);const signal=this.abort.signal;this.quality=new JobQuality('cable-crew',this.renderer,this.scene,1.5,()=>this.resize());
+  // The light trial, only when it is asked for. Without it nothing here changes.
+  if(better){this.look=cableLook(better,this.scene,this.renderer,this.venue,this.props,this.reduced);this.look.ease(this.renderer.domElement.dataset.quality);}
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v,byKey)=>this.press(k,v,byKey),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.holding=false;this.keep();}});
   // The button works the moment it is touched, and knows how long it is held.
   act.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();try{act.setPointerCapture(e.pointerId);}catch{/* optional */}act.classList.add('on');this.act(true);},{signal});for(const k of ['pointerup','pointercancel','lostpointercapture'] as const)act.addEventListener(k,()=>{act.classList.remove('on');this.holding=false;},{signal});
@@ -68,7 +72,7 @@ export class CableShift{
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  /** `old` opens the first Cable Crew job, kept until this one is accepted. */
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]);return new CableShift(host,audio,exit,art,{me,mate},old);}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate,better]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate),loadCableLook()]);return new CableShift(host,audio,exit,art,{me,mate},old,better);}
  private get active(){return (this.job.s.phase==='push'||this.job.s.phase==='work')&&!this.dead;}
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.s));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.job.me.stop();this.say('You have it.',1.6);this.hud();}}
@@ -193,7 +197,7 @@ export class CableShift{
   const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||!g||r||Math.hypot(g.x-j.me.x,g.z-j.me.z)<1.5)this.way.hide();else this.way.show(g,g.text+' · '+Math.round(Math.hypot(g.x-j.me.x,g.z-j.me.z))+' m',this.camera,w,h);
   // The crew buttons and Jim's words are in the top corner: the marker drops below them.
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;/* Sideways the gates clock is on the right, just under the middle. */const up=w>h&&x>w-330&&y>h*.44?h*.44-y:0;this.way.root.style.marginTop=(up||Math.max(0,low-y)).toFixed(0)+'px';}
-  this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.quality.frame();if(this.look){this.look.ease(this.renderer.domElement.dataset.quality);this.look.step(this.camera,this.venue.sun.target.position,lookThings(this.props,this.cast));this.root.dataset.light=this.look.steps.join();}this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
@@ -202,6 +206,6 @@ export class CableShift{
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.end.dispose();this.voice.destroy();this.abort.abort();this.observer.disconnect();this.loop?.stop();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
-  this.quality.end();this.cast.dispose();this.props.dispose();this.venue.dispose();this.stock.dispose();for(const m of [this.rings,this.arrow]){m.geometry.dispose();(m.material as T.Material).dispose();}this.ghost.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.quality.end();this.look?.dispose();this.cast.dispose();this.props.dispose();this.venue.dispose();this.stock.dispose();for(const m of [this.rings,this.arrow]){m.geometry.dispose();(m.material as T.Material).dispose();}this.ghost.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

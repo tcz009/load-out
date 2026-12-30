@@ -67,6 +67,9 @@ export class CableProps{
  lidEdge(i:number,side:number){const r=this.ramps[i],y=.02+.02,p=V(side*.24,y,.31);r.lid.updateWorldMatrix(true,false);return r.lid.localToWorld(p);}
  /** Where the cable lies: on the grass, over a ramp, or down in the channel of one it is in. */
  private bed(p:{x:number;z:number},pieces:readonly Piece[]){const c=pieces.find(q=>q.in&&q.at==='laid'&&Math.abs(p.z-q.z)<PIECE.len/2&&Math.abs(p.x-q.x)<.1);return c?.08+.05*clamp(c.open,0,1):groundAt(p.x,p.z,pieces)+CABLE.r;}
+ /** The case, and where each ramp piece is drawn. */
+ get caseRoot():T.Object3D{return this.trunk.root;}
+ get rampRoots():readonly T.Object3D[]{return this.ramps.map(r=>r.root);}
  pieceY(i:number){return this.ramps[i].y;}
  /** A point on a piece, wherever it is drawn just now. */
  onPiece(i:number,x:number,y:number,z:number){const r=this.ramps[i].root;r.updateWorldMatrix(true,false);return r.localToWorld(V(x,y,z));}
