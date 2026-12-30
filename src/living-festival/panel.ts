@@ -72,7 +72,7 @@ export class LivingPanel {
   this.render();
  }
  setFilmMode(active:boolean){this.suspended=active;this.element.inert=active;if(this.scene){this.scene.group.visible=!active;this.scenic(active);}}
- private start(state:LivingState){this.monitoringAcknowledged=-1;this.state=state;this.updateGates(0,true);this.crew=this.audio&&new FestivalCrew(this.audio,()=>{if(this.scene&&this.state)this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,false,this.accumulator/STEP_SECONDS);this.redraw();});this.scene=new LivingScene(state,this.crew);this.parent.add(this.scene.group);this.scenic(false);this.accumulator=0;const select=this.element.querySelector<HTMLSelectElement>('[data-lf=person]')!;select.replaceChildren(...state.people.map(p=>new Option(p.name+' · '+p.role,p.id)));select.value=this.selected;this.managerMessage='';const assign=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!;assign.replaceChildren(new Option('Choose crew',''),...state.people.filter(p=>p.kind==='crew').map(p=>new Option(p.name+' · '+p.role,p.id)));}
+ private start(state:LivingState){this.monitoringAcknowledged=-1;this.state=state;this.updateGates(0,true);this.crew=this.audio&&new FestivalCrew(this.audio,()=>{if(this.scene&&this.state)this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,false,this.accumulator/STEP_SECONDS);this.redraw();},undefined,state.people);this.scene=new LivingScene(state,this.crew);this.parent.add(this.scene.group);this.scenic(false);this.accumulator=0;const select=this.element.querySelector<HTMLSelectElement>('[data-lf=person]')!;select.replaceChildren(...state.people.map(p=>new Option(p.name+' · '+p.role,p.id)));select.value=this.selected;this.managerMessage='';const assign=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!;assign.replaceChildren(new Option('Choose crew',''),...state.people.filter(p=>p.kind==='crew').map(p=>new Option(p.name+' · '+p.role,p.id)));}
  private render(){
   const state=this.state;this.element.querySelector<HTMLElement>('[data-lf=controls]')!.hidden=!state;
   this.element.querySelector<HTMLElement>('[data-lf=manager-start]')!.hidden=!!state;
@@ -129,10 +129,10 @@ export class LivingPanel {
   if(log.dataset.last!==summary){log.replaceChildren(...m.jobs.map(j=>{const li=document.createElement('li');li.textContent=j.title+' · '+j.status+(j.personId?' · '+this.state!.people.find(p=>p.id===j.personId)?.name:'');li.dataset.status=j.status;return li;}));log.dataset.last=summary;}
  }
  private updateGates(fraction:number,reduced:boolean){const state=this.state;this.gates(state?.admission?.gates.map(g=>({id:g.id,...entrancePoseAt(g,state.ticks+fraction,reduced)}))??[]);}
- /** What Maya, Lee and Sam have really finished so far; only a fresh one is worth a word. */
+ /** What Maya, Lee, Sam and the medic have really finished so far; only a fresh one is worth a word. */
  private milestones():CrewMoment<'festival'>[]{
   const s=this.state;if(!s)return [];const done=(id:string)=>!!s.manager?.jobs.some(j=>j.id===id&&j.status==='complete');
-  return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
+  return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['first-aid',done('welfare')&&s.destinations.some(d=>d.kind==='welfare')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
  }
  tick(dt:number,time:number,reduced:boolean,camera?:T.PerspectiveCamera,dots=0){
   if(!this.suspended&&camera)this.scene?.view(camera);
