@@ -35,10 +35,13 @@ Each is one setting, so it is quick to change. `src/hoists/truss-plan.ts` and `s
 - **GUESS:** where the lift is parked, behind the run.
 - **GUESS:** the crew lay their own lengths and the timber blocks once the lift is away.
 - **GUESS:** the player does the first two hoists when there are more.
+- **GUESS:** padding is tied round the steel under every strap, and it is already there when the job starts. Nobody puts it on in the game.
 - The red pipe in the first shift moved 70 cm to the left: it used to hang through the second chain.
 
 ## Who is in it
 `src/hoists/truss-cast.ts`: approved 3D crew only, nobody made in code. The player is the rigger from the first drive to the last lever. Jake is the other pair of hands. Terry and Colin are the two who walk under the load in the longer shifts. Nobody is ever there twice.
+When the truss flies, the rigger has the pickle in the right hand, plugged into the controller, and the left hand on the controller (rule 72 says a pickle or the controller). **GUESS:** both at once at this one. Its green button goes in as the motors run up and the red one as they come down. The player's levers are the same as before. `src/hoists/pickle.ts`.
+**GUESS:** Jake watches from the far end while it flies.
 Where they stand and what each hand holds is worked out from the job alone: `truss-holds.ts` for the lift and the beam, `truss-ground.ts` for the floor. `tests/truss-holds.test.ts` puts the real bodies in every step and measures the gap from hand to item, the bend of the wrist, and the room to the rail, the beam, the hat, the face and the hammer.
 At the end the player's rigger leaves the hoist control and walks out of the picture. Only then does the rigger on the rope appear, so there are never two.
 
@@ -61,6 +64,7 @@ The rigger comes down a rope from a roof beam, undoes it, walks up, says their l
 
 ## Reuse, do not remake
 - Kit: chain motors, motor cases, slings and shackles, `truss-spigot-pin`, `truss-hammer`, `safety-clip`, festival truss.
+- Rigging kit made on 30 December 2026 (`scripts/bake-rigging-kit.py`, `RIGGING_KIT`): the pickle and the beam padding are used here. The rope and pulley, the kit bag and the tag line are on the kit shelf only, until the owner says where their crew use them.
 - Hanging and aiming lights: `src/plant/lamp-focus.ts`, already used by the scissor lift job.
 - Lifting maths and contact: `src/plant/platform-lift.ts`.
 - Blueprint: the drawing opens in the existing design, try, build steps.
@@ -72,3 +76,6 @@ The rigger comes down a rope from a roof beam, undoes it, walks up, says their l
 3. Answered 30 December 2026: the rigger, on a pickle or the controller. Still open: what do they shout before it moves?
 4. Is anything put on at the end as a back-up, and by whom?
 5. Would a rigger come down on a rope with a descender like this one, and is the rope left up afterwards?
+6. Is there padding between the strap and the steel, and who puts it on?
+7. Does the rigger hold a pickle and stand at the controller as well, or is it one or the other?
+8. Where do the rope and pulley, the kit bag and the tag line come in?
