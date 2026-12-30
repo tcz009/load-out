@@ -16,6 +16,13 @@ export function openTasks(s:RiversideState,claimed:readonly string[]=[]):Task[]{
  if(!free||free.kit!==left[0].kit)return [];const first=left.filter(t=>t.group===left[0].group).length>1?left[0]:free;
  return left.filter(t=>t.group===first.group&&t.kit===first.kit&&!claimed.includes(t.id));
 }
+/** Everything the crew can get on with at once when the whole job is theirs: each
+ * bank has its own pair, so neither waits for the other. Mats still go down before
+ * extinguishers and cable before its ramps, wherever the same crew does both. */
+export function crewTasks(s:RiversideState,claimed:readonly string[]=[]):Task[]{
+ const stage=stageOf(s);if(!stage)return [];const left=stageTasks(stage).filter(t=>!s.done.includes(t.id));
+ return left.filter(t=>!claimed.includes(t.id)&&t.kit===left.find(o=>o.crew===t.crew&&o.bank===t.bank)!.kit);
+}
 /** The one numbered piece due next, when the number matters. */
 export const nextTask=(s:RiversideState,claimed:readonly string[]=[])=>openTasks(s,claimed)[0];
 export type MarkPick={ok:true;task:Task}|{ok:false;wanted?:Task};

@@ -15,13 +15,13 @@ export function groundAt(x:number,z:number,bumps:readonly Point[]=[]):number{
 export type Site=Readonly<{ground:(x:number,z:number,bumps:readonly Point[])=>number;around:(corners:readonly Point[])=>Point[]}>;
 /** What each van covers with its ramp out, with room for shoulders. */
 const BODY=6.1,ROUND=.42;
-const blocks=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
+export const VAN_BLOCKS:readonly Block[]=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
 export type Block=Readonly<{x0:number;x1:number;z0:number;z1:number}>;
 const inside=(p:Point,b:Block)=>p[0]>b.x0&&p[0]<b.x1&&p[1]>b.z0&&p[1]<b.z1;
 function crosses(p:Point,q:Point,b:Block):boolean{let lo=0,hi=1;for(const [s,d,a,c] of [[p[0],q[0]-p[0],b.x0,b.x1],[p[1],q[1]-p[1],b.z0,b.z1]]){if(Math.abs(d)<1e-6){if(s<=a||s>=c)return false;continue;}const u=(a-s)/d,w=(c-s)/d;lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));}return hi-lo>1e-3;}
 /** The same corners, going round any van that stands in the way. A leg that
  * starts or ends at a van, on its ramp or beside it, is left as it was drawn. */
-export const aroundVans=(corners:readonly Point[])=>aroundBlocks(corners,blocks);
+export const aroundVans=(corners:readonly Point[])=>aroundBlocks(corners,VAN_BLOCKS);
 export function aroundBlocks(corners:readonly Point[],blocks:readonly Block[]):Point[]{
  const out:Point[]=[corners[0]];
  for(const q of corners.slice(1)){

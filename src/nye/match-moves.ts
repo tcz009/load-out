@@ -5,13 +5,13 @@ import {CrewVerbs,spin,type Actor,type Script} from '../site-service/crew-verbs'
 import type {Handle} from './riverside-art';
 import {RiversideMoves,Track,type Block,type Site} from './riverside-moves';
 import type {Point} from './riverside-plan';
-/** The Stadium Pyro Crew on foot. The same moves as the riverside, but everybody
+/** The pyro crews on foot, at the stadium and by the river. The same moves as the riverside, but everybody
  * goes at a walk, and really steps round whoever and whatever is in the way: where
  * they are drawn is where they are. Hands on a unit keep to their line and wait. */
 /** Metres kept between two people, and between a person and a flame unit. */
-export const ROOM=.55;const UNIT=.47,APART=.62,LONG=.5,WALL=.2,AHEAD=1.5,PI=Math.PI;
-export type Round={x:number;z:number;/** nearest anybody's middle may come */r:number;vx:number;vz:number};
-export type Around={/** something long across the arms: needs a wider berth */wide?:(a:Actor)=>boolean;/** units standing on the ground, or being pushed */units:()=>readonly T.Object3D[];walls:readonly Block[]};
+export const ROOM=.55;/** Half a flame unit, half a person, and the gap between two units. */const HALF=.27,BODY=.2,GAP=.08,LONG=.5,WALL=.2,AHEAD=1.5,PI=Math.PI;
+export type Round={x:number;z:number;/** nearest anybody's middle may come */r:number;vx:number;vz:number;/** a unit: half its size */half?:number};
+export type Around={/** half the size of a unit, if it is not a flame unit */half?:(o:T.Object3D)=>number;/** something long across the arms: needs a wider berth */wide?:(a:Actor)=>boolean;/** units standing on the ground, or being pushed */units:()=>readonly T.Object3D[];walls:readonly Block[]};
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const within=(x:number,z:number,b:Block,m=WALL)=>x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m;
 const WAYS=[0,.25,-.25,.5,-.5,.8,-.8,1.15,-1.15,1.6,-1.6,2.2,-2.2];
@@ -20,10 +20,11 @@ export class MatchMoves extends RiversideMoves{
  constructor(verbs:CrewVerbs,crew:readonly Actor[],loaded:ReadonlySet<Actor>,site:Site,private readonly round:Around){super(verbs,crew,loaded,site);}
  /** How everybody is moving, from where they were a step ago. */
  watch(dt:number){for(const o of [...this.crew.map(a=>a.root),...this.round.units()]){const p=o.position,w=this.seen.get(o);if(!w){this.seen.set(o,{x:p.x,z:p.z,vx:0,vz:0});continue;}const k=1/Math.max(dt,.001),vx=(p.x-w.x)*k,vz=(p.z-w.z)*k,far=Math.hypot(vx,vz)>5;Object.assign(w,{x:p.x,z:p.z,vx:far?0:vx,vz:far?0:vz});}}
+ private half(o:T.Object3D){return this.round.half?.(o)??HALF;}
  private near(a:Actor,own?:T.Object3D,reach=3.2):Round[]{
-  const p=a.root.position,wide=(o:Actor)=>this.round.wide?.(o)?LONG:0,out:Round[]=[],add=(o:T.Object3D,r:number)=>{const q=o.position;if(Math.abs(q.x-p.x)>reach||Math.abs(q.z-p.z)>reach)return;const w=this.seen.get(o);out.push({x:q.x,z:q.z,r,vx:w?.vx??0,vz:w?.vz??0});};
+  const p=a.root.position,wide=(o:Actor)=>this.round.wide?.(o)?LONG:0,out:Round[]=[],add=(o:T.Object3D,r:number,half?:number)=>{const q=o.position;if(Math.abs(q.x-p.x)>reach||Math.abs(q.z-p.z)>reach)return;const w=this.seen.get(o);out.push({x:q.x,z:q.z,r,vx:w?.vx??0,vz:w?.vz??0,half});};
   for(const o of this.crew)if(o!==a&&o.root.visible&&Math.abs(o.root.position.y-p.y)<.45)add(o.root,ROOM+Math.max(wide(a),wide(o)));
-  for(const k of this.round.units())if(k!==own&&k.visible&&k.position.y<.1)add(k,UNIT);return out;
+  for(const k of this.round.units())if(k!==own&&k.visible&&k.position.y<.13)add(k,this.half(k)+BODY,this.half(k));return out;
  }
  /** One step towards a point, round whatever is there. */
  private pace(a:Actor,to:{x:number;z:number},speed:number,dt:number,walls:readonly Block[]){
@@ -56,11 +57,11 @@ export class MatchMoves extends RiversideMoves{
  }
  /** Would this step take the unit, or whoever has hold of it, into somebody? */
  private blocked(a:Actor,kit:T.Object3D,x:number,z:number,ax:number,az:number){
-  const k=kit.position,p=a.root.position;if(k.y>.1)return false;
-  for(const o of this.near(a,kit)){const unit=o.r===UNIT,c=Math.hypot(o.x-x,o.z-z),m=Math.hypot(o.x-ax,o.z-az);if(c<(unit?APART:UNIT)&&c<Math.hypot(o.x-k.x,o.z-k.z)-1e-6||m<(unit?UNIT:o.r)&&m<Math.hypot(o.x-p.x,o.z-p.z)-1e-6)return true;}return false;
+  const k=kit.position,p=a.root.position,mine=this.half(kit);if(k.y>.13)return false;
+  for(const o of this.near(a,kit)){const c=Math.hypot(o.x-x,o.z-z),m=Math.hypot(o.x-ax,o.z-az);if(c<(o.half?mine+o.half+GAP:mine+BODY)&&c<Math.hypot(o.x-k.x,o.z-k.z)-1e-6||m<o.r&&m<Math.hypot(o.x-p.x,o.z-p.z)-1e-6)return true;}return false;
  }
  /** Room for this person to take that step. */
- free(a:Actor,x:number,z:number){const p=a.root.position;return !this.near(a).some(o=>{const d=Math.hypot(o.x-x,o.z-z);return o.r!==UNIT&&d<o.r&&d<Math.hypot(o.x-p.x,o.z-p.z)-1e-6;});}
+ free(a:Actor,x:number,z:number){const p=a.root.position;return !this.near(a).some(o=>{const d=Math.hypot(o.x-x,o.z-z);return !o.half&&d<o.r&&d<Math.hypot(o.x-p.x,o.z-p.z)-1e-6;});}
  private hands(x:number,z:number,yaw:number,h:Handle):Point{const r=h.back+.4;return [x-Math.sin(yaw)*r,z-Math.cos(yaw)*r];}
  /** The quickest corner either of them can take together at a walk. */
  override *roll(a:Actor,kit:T.Object3D,h:Handle,corners:readonly Point[],_speed:number,backwards=false,stop=true,hold=()=>false):Script{
