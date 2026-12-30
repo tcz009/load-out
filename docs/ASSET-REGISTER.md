@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 499 total — 457 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 501 total — 459 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 66 | 63 | 0 | 0 | 3 | P0:1 P1:63 P2:2 P3:0 |
+| Backgrounds (`background`) | 68 | 65 | 0 | 0 | 3 | P0:1 P1:65 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **499** | **457** | **1** | **1** | **40** | P0:6 P1:149 P2:332 P3:12 |
+| **Total** | **501** | **459** | **1** | **1** | **40** | P0:6 P1:151 P2:332 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -622,6 +622,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `ui.job.followspot` | Followspot Operator job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/followspot.webp` |
 | `ui.job.show-control` | Show Control job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/show-control.webp` |
 | `ui.job.kit-showroom` | Kit Showroom job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/kit-showroom.webp` |
+| `ui.job.advanced-rigging` | Advanced Rigging Contracts job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/advanced-rigging.webp` |
+| `ui.job.empties` | Empties job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/empties.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -1232,12 +1234,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.patch-crew` — Patch Crew job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/patch-crew.webp` (registry path `assets/ui/jobs/patch-crew.webp`; served from the public root, 7.9 KB)
+- **Location / filename:** `public/assets/ui/jobs/patch-crew.webp` (registry path `assets/ui/jobs/patch-crew.webp`; served from the public root, 7.2 KB)
 - **Purpose:** Patch Crew on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 7.9 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 7.2 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1274,12 +1276,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.rig-prep` — Rigging Prep job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/rig-prep.webp` (registry path `assets/ui/jobs/rig-prep.webp`; served from the public root, 6.5 KB)
+- **Location / filename:** `public/assets/ui/jobs/rig-prep.webp` (registry path `assets/ui/jobs/rig-prep.webp`; served from the public root, 11.9 KB)
 - **Purpose:** Rigging Prep on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 6.5 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 11.9 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -1546,6 +1548,34 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
 - **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 2.9 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
+
+### `ui.job.advanced-rigging` — Advanced Rigging Contracts job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/advanced-rigging.webp` (registry path `assets/ui/jobs/advanced-rigging.webp`; served from the public root, 15.5 KB)
+- **Purpose:** Advanced Rigging Contracts on its card, as the job looks when it opens.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 15.5 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
+
+### `ui.job.empties` — Empties job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/empties.webp` (registry path `assets/ui/jobs/empties.webp`; served from the public root, 13.0 KB)
+- **Purpose:** Empties on its card, as the job looks when it opens.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 13.0 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.

@@ -19718,6 +19718,72 @@ export const ASSET_MANIFEST: AssetManifest = {
       "tags": [
         "job"
       ]
+    },
+    {
+      "id": "ui.job.advanced-rigging",
+      "displayName": "Advanced Rigging Contracts job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/advanced-rigging.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Advanced Rigging Contracts on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.empties",
+      "displayName": "Empties job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/empties.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Empties on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
     }
   ]
 };

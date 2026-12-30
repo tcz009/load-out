@@ -34,10 +34,9 @@ const JOBS = {
   'dispatch-picker': { lorry: { job: 'touring', pieces: 7 } },
   'lighting-rig': { lorry: { job: 'lighting', pieces: 7 } },
   'scenic-shift': { lorry: { job: 'scenic', pieces: 6 } },
-  empties: { press: ['[data-em-action="start"]'], play: 'empties', box: [0.28, 0, 0.44] },
-  soundcheck: { play: 'soundcheck', box: [0.15, 0, 0.7] },
+  empties: { press: ['[data-em-action="start"]'], play: 'empties', box: [0.26, 0, 0.48] },
   // This one is a stock board, not a 3D place: the picture is the board itself.
-  'advanced-rigging': { press: ['[data-contract-action="start"]'], play: 'board', board: '.cc-alloc-grid', wait: 1 },
+  'advanced-rigging': { press: ['[data-contract-action="start"]'], play: 'board', board: '.cc-alloc-grid', phone: true, wait: 1 },
   'lamp-focus': { box: [0.15, 0.25, 0.6] },
   'roof-lamps': { box: [0.3, 0.25, 0.7] },
   telehandler: { box: [0.1, 0.15, 0.75] },
@@ -67,7 +66,7 @@ const JOBS = {
   'cable-crew': { box: [0.14, 0.26, 0.6] },
   changeover: { box: [0.12, 0.25, 0.75] },
   followspot: { box: [0, 0.1, 1] },
-  'patch-crew': { box: [0.12, 0.12, 0.3] },
+  'patch-crew': { box: [0.11, 0.25, 0.34] },
   'show-control': { box: [0.2, 0, 0.6] },
   'led-technician': { box: [0.15, 0, 0.7] },
   'led-ground-stack': { box: [0.15, 0, 0.7] },
@@ -92,8 +91,11 @@ const PLAY = {
     await act('view'); for (const [kind, x, z, rot] of moves) { await act('select', kind); if (rot) await act('rotate'); await page.getByTestId(`empties-cell-${x}-${z}`).click(); await act('place'); } await act('view');
   },
   async rigPrep(page) { await untilDone(page, '[data-rp=pack]', 'data-packed', 6); },
-  async soundcheck(page) { await untilDone(page, '[data-wc=issue]', 'data-issued', 1); },
-  async board() {},
+  async board(page) {
+    const kit = page.locator('[data-contract-action="select"]'), to = page.locator('[data-contract-action="assign"]');
+    for (const [i, bin] of [[0, 0], [1, 0], [2, 1]]) { await kit.nth(i).click(); await to.nth(bin).click(); }
+    await kit.last().click();
+  },
 };
 /** Tries each button until the job's own count goes up, as many times as asked. */
 async function untilDone(page, buttons, count, times) {
@@ -140,10 +142,10 @@ if (crew.length || home.length || lorries.length) {
   await page.close();
 }
 for (const name of jobs) {
-  const { press = [], wait = 5, box = [0, 0, 1], all = false, save: saved = {}, lorry, play, board } = JOBS[name] ?? {};
+  const { press = [], wait = 5, box = [0, 0, 1], all = false, save: saved = {}, lorry, play, board, phone } = JOBS[name] ?? {};
   if (lorry) continue;
   if (late()) { left++; continue; }
-  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1.5, serviceWorkers: 'block', reducedMotion: play ? 'reduce' : 'no-preference' }), limit = inTime(context), page = await context.newPage();
+  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 640 }, deviceScaleFactor: phone ? 3 : 1.5, serviceWorkers: 'block', reducedMotion: play ? 'reduce' : 'no-preference' }), limit = inTime(context), page = await context.newPage();
   try {
     await page.goto(GAME); await page.waitForFunction(() => window.__loadoutReady === true, null, { timeout: 60000 });
     await page.evaluate((x) => { for (const [k, v] of Object.entries(x)) localStorage.setItem(k, JSON.stringify(v)); }, saved);
