@@ -328,7 +328,7 @@ export class StadiumPyroScene{
   yield* this.moves.walk(a,(me?[[AISLE.down,-31],[AISLE.down,home.at[1]+.85],[home.at[0],home.at[1]+.85],home.at]:[[home.at[0],-31],home.at]) as Point[],home.face,2.5);
  }
  private *lookOver(t:Task,a:Actor):Script{
-  const p=this.kit.get(t.id)!.position;yield* this.verbs.work(a,()=>V(p.x,.62,p.z+.12),.75,{crouch:.75,spread:.13,turn:.04});this.finish(t);yield* this.thumbsUp(a);
+  /* the tick is for somebody's flame unit */const p=this.kit.get(TASKS.flame.find(f=>f.n===t.n)!.id)!.position;yield* this.verbs.work(a,()=>V(p.x,.62,p.z+.12),.75,{crouch:.75,spread:.13,turn:.04});this.finish(t);yield* this.thumbsUp(a);
  }
  /** Run on with a small extinguisher, a puff until the flame has gone, and back. A picture, not a drill. */
  private *putOut(t:Task,a:Actor):Script{
