@@ -552,6 +552,8 @@ export class ForkliftFrenzy {
   }
 
   private crewsPress = false;
+  /** What stops the forks going up or down. */
+  private heldUp: { part: string; id: string } | null = null;
   private takeHands(dt: number): void {
     this.readInputs();
     if (this.turn.on && Object.values(this.input).some((v) => typeof v === 'number' && Math.abs(v) > 0.02)) this.yours();
@@ -1555,7 +1557,8 @@ export class ForkliftFrenzy {
       if (load && this.stateFor(load) === 'ready') this.take(load);
     }
     const from = fk.lift, lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt)), here: Pose = { x: fk.x, z: fk.z, heading: fk.heading, shift: fk.shift };
-    if (!hits(machine, { pose: here, forks: this.forkHeight() }, { pose: here, forks: this.forkHeight(lift) }, this.seat, this.solids())) fk.lift = lift;
+    this.heldUp = hits(machine, { pose: here, forks: this.forkHeight() }, { pose: here, forks: this.forkHeight(lift) }, this.seat, this.solids());
+    if (!this.heldUp) fk.lift = lift;
     if (this.carry && liftInput < 0) this.settleDown(dt, from);
     else this.resting = 0;
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
@@ -1823,7 +1826,7 @@ export class ForkliftFrenzy {
       this.resting = this.fork.lift === before ? this.resting + dt : 0;
       if (this.resting > 0.5) {
         this.lowering = false;
-        this.toast('It is resting on something. Move a little and try again.');
+        this.toast(this.heldUp?.part === 'forks' ? 'The fork tips are resting on the next load. Back up a little.' : 'It is resting on the load beside it. Back up or side shift a little.');
       }
       return;
     }

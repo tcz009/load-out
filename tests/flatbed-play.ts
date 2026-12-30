@@ -34,9 +34,13 @@ export function playShift(n:number,skill:Skill,seed:number,assist=true,look?:(g:
  const queue:Hands[]=[],why:Record<string,number>={};let err=0,think=0,picks=0,moved=0;const wait=Math.round(skill.late/DT);
  while(g.elapsed<limit){
   if(g.isReadyToSend()&&!g.carry)return {done:true,t:g.elapsed,damage:g.damage,picks,moved,g};if(who.lost)break;
-  const y=g.yard(),want=who.step(y,DT);queue.push(want);
+  const y=g.yard();
+  // On the way they steer for where the machine will be by the time their hands have moved, as anybody does after a minute on it.
+  if(who.part==='way'){const f=g.fork,heading=f.heading+f.speed/g.spec.wheelbase*Math.tan(f.steer*.58)*skill.late,mid=(f.heading+heading)/2;y.pose={...y.pose,heading,x:f.x+Math.sin(mid)*f.speed*skill.late,z:f.z+Math.cos(mid)*f.speed*skill.late};}
+  const want=who.step(y,DT);queue.push(want);
   if((think-=DT)<=0){think=.35;err=(roll()*2-1)*skill.off;}
   if(who.why){const w=who.why.replace(/ (off|still|at) .*/,'');why[w]=(why[w]??0)+1;who.why='';}
+  if(g.said.includes('resting')&&!g.lowering&&g.heldUp&&g.carry){const l=g.carriedBox(),b=g.solids().find((q:any)=>q.id===g.heldUp.id),w=`${g.heldUp.part} of ${g.carry.typeId} on ${g.cargos.find((c:any)=>c.uid===g.heldUp.id)?.typeId??g.heldUp.id} by ${(l.hw+b.hw-Math.abs(l.x-b.x)).toFixed(1)},${(l.hd+b.hd-Math.abs(l.z-b.z)).toFixed(1)}`;why[w]=(why[w]??0)+1;g.heldUp=null;}
   const late=queue.length>wait?queue.shift()!:{throttle:0,steer:0,lift:0,press:false};
   if(want.press){const had=g.carry,box=had?null:g.aimed();g.primaryAction();if(!had&&g.carry){who.taken();picks++;const b=g.carriedBox();moved+=Math.hypot(b.x-box.x,b.z-box.z);queue.length=0;}}
   // The lever and the pedal are easy; the steering is what is late and off.

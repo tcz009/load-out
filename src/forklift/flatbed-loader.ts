@@ -45,14 +45,14 @@ export class Loader{
     const load=y.stock.find(s=>s.uid===this.load);if(!load||!this.line){this.go('think');break;}
     h.lift=this.to(y.forks,load.on?load.box.y0+.16:FORKS_DOWN);if(load.on&&Math.abs(y.forks-load.box.y0-.16)>.05&&this.gap(y,load.box)<.25)break;
     if(pickState(y.machine,p,y.forks,load.box)==='ready'){h.press=Math.abs(y.speed)<2;break;}
-    h.throttle=.45;h.steer=steerFor(p,this.line);if(this.at>14||this.stuck(h,moving,dt))this.failed();
+    h.throttle=.32;h.steer=steerFor(p,this.line);if(this.at>18||this.stuck(h,moving,dt))this.failed();
     break;}
    case 'out':h.throttle=-.7;h.lift=this.to(y.forks,y.carry&&this.at>.3?Math.max(y.forks,FORKS_DOWN+.12):y.forks);if(this.at>1.3&&this.free(y)||this.at>3)this.go('think');break;
    case 'raise':h.lift=this.to(y.forks,this.high(y));if(!h.lift||this.at>4)this.go('on');break;
    case 'on':{
     const lorry=y.carry&&y.lorries[y.carry.truck],load=y.seat&&machineBoxes(y.machine,p,y.forks,y.seat)[2]!;if(!lorry||!load||!this.put||!this.line){this.go('think');break;}
     h.lift=this.to(y.forks,this.high(y));const want=bedPlace(lorry,this.put,lorry.state.dimsOf(y.carry!.typeId,1,quarter(load.yaw))),togo=want.x-load.x;
-    h.throttle=togo>.04?Math.min(.5,.14+togo*.35):togo<-.07&&this.at<10?-.2:0;h.steer=steerFor(p,this.line);
+    h.throttle=togo>.04?Math.min(.3,.14+togo*.35):togo<-.07&&this.at<10?-.2:0;h.steer=steerFor(p,this.line);
     if(togo<=.04&&!h.throttle||h.throttle>0&&this.at>.6&&!moving&&(this.still+=dt)>.35){h.throttle=0;if(moving)break;
      const at=overBed(lorry,load)?setDownAt(lorry,y.carry!.typeId,load,y.forks):null;if(at&&'place' in at){h.press=true;this.go('down');}else this.failed();}
     else if(this.at>16)this.failed();
@@ -61,8 +61,12 @@ export class Loader{
    case 'off':h.throttle=-.7;if(this.at>1.1&&(this.free(y)||this.at>2.6))this.go('think');break;
    
   }
+  // Something close ahead: ease off, so that a touch is only ever a touch.
+  if(Math.abs(h.throttle)>.28&&this.close(y,Math.sign(h.throttle)))h.throttle=.28*Math.sign(h.throttle);
   return h;
  }
+ private close(y:Yard,way:number){const d=way*(.5+.35*Math.abs(y.speed)),s=Math.sin(y.pose.heading),c=Math.cos(y.pose.heading);
+  return [d/2,d].some(k=>machineBoxes(y.machine,{...y.pose,x:y.pose.x+s*k,z:y.pose.z+c*k},y.forks,y.seat).some(b=>y.solids.some(q=>Math.hypot(q.x-b.x,q.z-b.z)<Math.hypot(q.hw,q.hd)+Math.hypot(b.hw,b.hd)&&near(b,q))));}
  private to(now:number,want:number){const d=want-now;return Math.abs(d)<.03?0:Math.max(-1,Math.min(1,d*8));}
  private high(y:Yard){const lorry=y.lorries[y.carry!.truck]!;return this.put?bedPlace(lorry,this.put,lorry.state.dimsOf(y.carry!.typeId,1,quarter(y.seat!.yaw+Math.PI/2))).base+.17:1.4;}
  private stuck(h:Hands,moving:boolean,dt:number){this.still=Math.abs(h.throttle)>.05&&!moving?this.still+dt:0;return this.still>.9;}
