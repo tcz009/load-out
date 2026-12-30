@@ -1,0 +1,5 @@
+{
+ "about": "How tall the new people stand, in metres, soles to: top (with hard hat) or skull (hair and topknot come on top). The only place to change a height: then quick.sh NAME RAW WORK pack. Each whole person is scaled evenly. Decided by the coordinator on 30 December 2026; Tommy's word on the line-up wins.",
+ "stage-1": {"top": 1.88}, "stage-2": {"top": 1.74}, "stage-3": {"top": 1.79}, "stage-4": {"top": 1.76}, "stage-5": {"top": 1.78}, "stage-6": {"top": 1.68},
+ "band-1": {"skull": 1.78}, "band-2": {"skull": 1.66}, "band-3": {"skull": 1.72}, "band-4": {"skull": 1.76}, "band-5": {"skull": 1.80}
+}

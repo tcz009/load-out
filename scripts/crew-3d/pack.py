@@ -5,6 +5,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from glb import Glb
 src, jimf, out = sys.argv[1:4]
 S = np.load(f'{src}/skin.npz'); R = json.load(open(f'{src}/rig.json')); NAME, KEYS, B = R['name'], R['keys'], R['bones']; names = list(B); jim = Glb(jimf); JN = jim.j['nodes']
+big = 1.
+if len(sys.argv) > 4: # heights.json: the whole person made taller or shorter, evenly, before the walk is fitted to the legs
+    who, here = sys.argv[4], os.path.dirname(os.path.abspath(__file__)); want = json.load(open(f'{here}/heights.json'))[who]; made = json.load(open(f'{here}/{who}.json')); ys = np.concatenate([S['P'][:, 1]] + ([np.load(f'{src}/kit.npz')['P'][:, 1]] if os.path.exists(f'{src}/kit.npz') else []))
+    big = want['top'] / (ys.max() - ys.min()) if 'top' in want else want['skull'] / made['face']['crown']; print('made', round(big, 4), 'times the size it was built')
+    S = {k: S[k] * big if k == 'P' or k.startswith('K_') else S[k] for k in S.files}; [b.update(at=[x * big for x in b['at']]) for b in B.values()]
+    if R.get('live', {}).get('eyes'): R['live']['eyes'] = [[x * big for x in e] for e in R['live']['eyes']]; R['live']['iris'][0] *= big
 qm = lambda a, b: np.array([a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]])
 qc = lambda q: np.array([-q[0], -q[1], -q[2], q[3]]); rot = lambda q, v: qm(qm(q, np.array([*v, 0.])), qc(q))[:3]
 def mat(q, t=(0, 0, 0)):
@@ -59,7 +65,7 @@ for m, part in enumerate(('Body', 'Head')):
 # ---- hat, headset and so on from kit.py: one small mesh of plain colours, so one draw however many pieces
 kit = os.path.exists(f'{src}/kit.npz')
 if kit:
-    K = np.load(f'{src}/kit.npz'); o = np.argsort(-K['W'], 1)[:, :4]; w = np.take_along_axis(K['W'], o, 1); jk = jointno[o]; b_ = np.floor(w / w.sum(1, keepdims=True) * 255); b_[:, 0] += 255 - b_.sum(1); jk = np.where(b_ > 0, jk, 0)
+    K = np.load(f'{src}/kit.npz'); K = K if big == 1 else type('Kit', (dict,), {'files': K.files})({k: K[k] * big if k in ('P', 'J', 'ring') else K[k] for k in K.files}); o = np.argsort(-K['W'], 1)[:, :4]; w = np.take_along_axis(K['W'], o, 1); jk = jointno[o]; b_ = np.floor(w / w.sum(1, keepdims=True) * 255); b_[:, 0] += 255 - b_.sum(1); jk = np.where(b_ > 0, jk, 0)
     at = dict(POSITION=put(K['P'].astype(np.float32), 'VEC3', mm=True, target=34962), NORMAL=put(np.round(K['N'] * 127).astype(np.int8), 'VEC3', norm=True, target=34962, pad=1), COLOR_0=put(np.concatenate([np.round(K['C'] * 65535), np.full((len(K['C']), 1), 65535)], 1).astype(np.uint16), 'VEC4', norm=True, target=34962), JOINTS_0=put(jk.astype(np.uint8), 'VEC4', target=34962), WEIGHTS_0=put(b_.astype(np.uint8), 'VEC4', norm=True, target=34962))
     G['materials'].append(dict(name=f'{NAME}_Kit', doubleSided=True, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=float(K['rough'])))); kit_mesh = dict(name=f'{NAME}_Kit', primitives=[dict(attributes=at, indices=put(K['T'].reshape(-1).astype(np.uint16), 'SCALAR', target=34963), material=2)]); (lambda pr: 'J' in K.files and (pr.update(targets=[dict(POSITION=shape(K['J']))]), kit_mesh.update(extras=dict(targetNames=['jawOpen']), weights=[0])))(kit_mesh['primitives'][0]); print('Kit triangles', len(K['T']), 'verts', len(K['P']))
 
@@ -73,6 +79,7 @@ G['nodes'] = [dict(name=NAME, children=[1, 2, 3] + ([3 + len(names)] if far else
 if R.get('kneesOut'): G['nodes'][0]['extras'] = dict(kneesOut=R['kneesOut']) # read by crew-skin.ts
 if 'armsIn' in R: G['nodes'][0].setdefault('extras', {})['armsIn'] = R['armsIn'] # how far the arms come in from Jim's, radians; less with things hung on the hips
 if kit and 'ring' in K.files: G['nodes'][0].setdefault('extras', {})['ring'] = K['ring'].round(4).tolist() # chest ring of a harness, where a rope is made fast
+if big != 1 and 'skull' in want: G['nodes'][0].setdefault('extras', {})['skull'] = round(made['face']['crown'] * big, 3) # top of the head under the hair, read by quick_reach.mts
 for k in names:
     q, t = local[k]; q = q / np.linalg.norm(q); d = dict(name=k, translation=t.round(6).tolist(), rotation=q.round(7).tolist()); ch = [3 + names.index(c) for c in names if B[c]['parent'] == k]
     if ch: d['children'] = ch
@@ -107,7 +114,7 @@ for clip in ('Idle', 'Walk'):
 
 # ---- the lighter figure from far.py: same bones and pictures, no face shapes
 if far:
-    F = np.load(f'{src}/far.npz'); order = np.argsort(-F['W'], 1)[:, :4]; w4 = np.take_along_axis(F['W'], order, 1); j4 = jointno[order]; wb = np.floor(w4 / w4.sum(1, keepdims=True) * 255); wb[:, 0] += 255 - wb.sum(1); j4 = np.where(wb > 0, j4, 0); parts = []
+    F = dict(np.load(f'{src}/far.npz')); F['P'] = F['P'] * big; order = np.argsort(-F['W'], 1)[:, :4]; w4 = np.take_along_axis(F['W'], order, 1); j4 = jointno[order]; wb = np.floor(w4 / w4.sum(1, keepdims=True) * 255); wb[:, 0] += 255 - wb.sum(1); j4 = np.where(wb > 0, j4, 0); parts = []
     for m in (0, 1):
         t, u = F['tri'][F['mat'] == m], F['uvl'][F['mat'] == m]; key = np.concatenate([t.reshape(-1, 1), np.round(u.reshape(-1, 2) * 65535)], 1); uq, inv = np.unique(key, axis=0, return_inverse=True); vi = uq[:, 0].astype(int)
         parts.append(dict(attributes=dict(POSITION=put(F['P'][vi].astype(np.float32), 'VEC3', mm=True, target=34962), NORMAL=put(np.round(F['N'][vi] * 127).astype(np.int8), 'VEC3', norm=True, target=34962, pad=1), TEXCOORD_0=put(np.stack([uq[:, 1], 65535 - uq[:, 2]], 1).clip(0, 65535).astype(np.uint16), 'VEC2', norm=True, target=34962),

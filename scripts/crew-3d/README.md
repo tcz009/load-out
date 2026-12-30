@@ -131,3 +131,39 @@ An approved crew person drives: `ManualForklift.create(audio, tineAt, forkTip, '
 - **A head sculpted from the drawing (`headScript`, in `medic.json` and `sound.json`):** three rounds of nudging a borrowed face never became the drawing, so `medic_head.py` now throws the whole raw head away and builds a new one after `build.py`. The head is one smooth formula measured off the drawing, landmarks are read in the drawing's own dots and turned back on to it through its camera, the light comes from the formula (no lumps), hair is combed strand by strand from parting to tie, and all paint is by place. The older `remodel`, `eyes`, `mouth` and brow settings for the medic's head still run but nothing of them is seen; body, hands and kit still come from there. `make.sh` runs it only for a settings file that names it, so nobody else changes.
 - **The sound man (`sound_head.py`, from a copy of Colin):** the same way of working, and further: of Colin only the skeleton, the forearms and the hands are left. Head, beard, moustache, hair and bun, T-shirt, shorts, calves and shoes are all formulas in this one file. Clothes are meshed as closed solids, thinned, laid back on the formula, and every opening gets a sewn band over its edge. In `sound.json` only the body settings still count; Colin's cap and vest settings do nothing.
 - Always put the two side by side at the end: face shape, eyes, brows, nose, hair and colours all have to differ.
+
+## The quick route (the stage crew and the band)
+For people who are mostly seen from a few metres. Five minutes of machine time and about half an hour of measuring and looking for each person, instead of a day. Nothing of an approved person is changed: the medic's finished head lends its SHAPE (skin, lids, mouth, teeth and face shapes), the hero crew's skeleton is read word for word from `build.py`.
+
+1. **Raw model.** Front, back and side drawings (A-pose) to a multi-view maker, at most 20,000 triangles, with its pictures. Two were compared on the first person. The one kept matched the drawing, had clean folds and five separate fingers; the other was blurred and lumpy with a weak face.
+2. **Two big head drawings** at the same size, `NAME-head-front` and `NAME-head-side` (facing right of the picture), flat light, eyes open, mouth shut. The face is painted from these, so they decide how good it looks close up.
+3. **Settings** in `NAME.json`, in metres with the soles at 0: height, chin, collar, hem, boot tops, knee pads, where the raw neck is cut (in the middle of the neck, about 3 cm above the front of the collar: the maker's own necks and collars are clean, a cut at the collar leaves it ragged), the ears' box, the hat, the hair's colours. Read them off a straight front and side picture of the raw model.
+4. `quick.sh NAME RAW.glb WORKDIR` runs all steps: `joints` (the Mac's own body and hand finder on pictures of the raw model; LOOK at `joints.jpg`, a finger or thumb can be off: `"mirror"` copies the good side, `"joints"` sets one by hand), `body` (bones, weights, hat), `head`, `pack` (far figure and game file). LOOK at `check.jpg` after `head`.
+
+What `quick_head.py` does: finds where the two drawings lie on the raw face, reads the eyes off the drawing (whites, then the circle of the iris), stretches the clean head over with about 40 pins, fits it softly to the raw face, carries lids and lashes over eye to eye, and paints it from the drawings. Hair that stands off the head is kept from the raw model by its colour (`"hair"`), over a painted hairline.
+
+Worth knowing: the face finder sometimes hangs (it is tried again, and what it found is kept in `marks.json`); it does not see a mouth under a big moustache, so those marks are written by hand. `"thin"` sets how much the clothes are thinned (hands and head keep every triangle). `"trunk"` is how far out the body goes before it is arm: too wide and the elbows are pinned to the chest. `"rigid"` ties a place to one bone, such as a plait on the chest.
+
+More settings in `NAME.json`, all in metres: `"cut"` has `"drop"` (boxes of raw triangles to leave out), `"all"` (how far over the cut everything raw goes), `"reach"` (half the width it looks at) and `"tuck": 0` (do not push the clean neck in behind the cloth; use it if points of skin show over the collar). `"face"` has `"tipDark"`, `"tipTop"`, `"beside"` and `"beforeEar"` (clearing the end of a brow or lash that the side drawing paints a second time), `"bare"` (places where the drawing has hair and the figure has skin) and `"cap"`, `"part"` (painted hair up under a hat). `"ironNeck"` smooths a creased raw neck. `"locks"` lets long hair, told by its colour, follow the head at the top and lie on the chest below, so it never swings with an arm. `"hoops"` can be silver or a diamond.
+
+**Always through the queue**, one person a turn: Blender and `quick_head.py` alike. The head step looks light but holds the 8 GB of this Mac for a minute.
+
+Eyes: both irises are set the same share of half the eye's width in towards the nose, the drawing's own share held between .07 and .12 (`"irisIn"` sets it by hand). More looks turned in, less looks wall-eyed.
+
+**Count the fingers first**, on the raw model, before anything is built: `quick_fingers.py count RAW.glb HEIGHT JOINTS.json PICTURE.jpg` gives every fingertip its own colour. Look at the picture as well as the number; six and seven fingers are common and are easily missed by eye. Two ways to put it right, always on a copy of the raw model:
+- One extra finger: `quick_fingers.py drop RAW.glb HEIGHT JOINTS.json OUT.glb left:N right:N` smooths it away and goes on until five are counted. Find the joints again afterwards.
+- More than one: `quick_hands.py RAW HEIGHT JOINTS GIVER GIVER_HEIGHT GIVER_JOINTS OUT OUT_JOINTS left:I,P right:I,P [sew]` puts another raw figure's whole hands on (I and P: that hand's numbers for the first and the little finger). `sew` is for a bare wrist. Never take hands from an approved person.
+
+Hands in the body step: raw hands often lean all four fingers to one side, and then a fist closes with the little finger sticking out. `"fan"` turns each finger to where the hero crew's point. Every finger joint gets one more ring of points (`"knuckles": 0` leaves that out).
+
+Thinning leaves every point on a seam of the picture alone. Joined across a seam, a triangle shows some other part of the sheet: torn specks on a vest that was clean in the raw model.
+
+Size: `heights.json` holds every new person's height and is the only place to change one. `pack.py` scales the whole person evenly from it, then fits the walk to the legs. Run `quick.sh NAME RAW WORK pack` after a change; the settings in `NAME.json` stay in the size the person was built.
+
+Before a file goes into the game folder, `quick_reach.mts` measures it: height, soles on the floor, and both hands round a bar, a mug and in a fist in the game's own holds. The end of the thumb must come within 41 mm of the bar and no finger more than 4.5 mm into a thing (8 mm for the soft fold at a finger's root). It needs `hand-holds.ts`; set `HOLDS` if this branch has none.
+
+Skin: `"drawnSkin"` is the skin's colour on the approved sheet, [red, green, blue]. The game's sun lightens paint, so face, neck, arms and lids start deeper and come out as drawn. Without it the paint is left as it is.
+
+Colours: `"fleshTone"` darkens arms and neck to the painted face, `"hiVis"` is the colour a yellow vest starts from, `"lids"` in `"face"` rests the upper lids part of the way down.
+
+`quick_check.py` runs by itself after the body step and stops the build on four faults that got through by eye: a finger that does not point where the finished crew's do, a wrist joint more than 1 cm from the middle of the arm, a thumb whose joints are shared out wrongly, and paint that differs from the raw model (blotches shown in magenta in `paint.jpg`).
