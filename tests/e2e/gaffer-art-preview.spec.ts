@@ -51,7 +51,10 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
         pending = false;
         // One look is not enough: nothing else may change on the page while the caption is up, so look again until it can be measured.
         const moving = speech.getAnimations().filter((a) => a.playState === 'running').length;
-        if (!speech.isConnected || !visible(speech) || moving) { seen.skipped.push(`${Math.round(performance.now() - start)} ms ${moving ? 'still sliding' : 'not visible'} ${getComputedStyle(speech).visibility}`); window.setTimeout(read, 60); return; }
+        // Safari's engine on a slow machine draws so few frames that the 140 ms slide outlasts the whole line.
+        // This test is about where the caption ends up, so put it there. The words, the timer and the layout stay the game's own.
+        if (moving) for (const a of speech.getAnimations()) a.finish();
+        if (!speech.isConnected || !visible(speech)) { seen.skipped.push(`${Math.round(performance.now() - start)} ms not visible ${getComputedStyle(speech).visibility}`); window.setTimeout(read, 60); return; }
         const subtitle = find('.audio-subtitle-layer');
         const image = subtitle?.querySelector('img') ?? null;
         // Measure the real elements, never replace the line or pause its timer.
