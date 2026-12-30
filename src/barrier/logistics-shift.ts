@@ -136,7 +136,7 @@ export class LogisticsShift {
  private showElapsed=0;
  private actionStage='';
  private baseCameraTarget=new T.Vector3();
- private baseHalfWidth=7;
+ private baseHalfWidth=7;private closeUp=0;
  private crew:ReturnType<typeof human>[]=[];
  private fork:ReturnType<typeof buildForklift>;
  private truck:T.Group;
@@ -379,8 +379,8 @@ export class LogisticsShift {
   if(this.dead)return;
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
   const a=w/h,phase=this.state.phase,transport=['delivery','gate-delivery','pair','collect','gate-collect','strike-delivery','gate-return','dispatch','gate-dispatch'].includes(phase)&&!(this.steel&&phase==='pair')||!!this.steel?.machinesOn||this.motion?.kind==='forklift'||!!this.motion?.next||!!this.leaving;
-  const show=phase==='show'&&!this.steel?.machinesOn,{shift,clear}=this.clearPart(h),centerX=this.steel&&!show?(transport?-6:-1.2):transport?(!compactFleetJob(this.job)?-6.4:compactFleetJob(this.job)&&a<.9?-5.6:-4.9):show?1.85:.4,centerZ=this.steel&&transport?2:transport?(this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
-  const hw=Math.max(this.steel&&!show?(transport?7.9:7.6):transport?(!compactFleetJob(this.job)?7:compactFleetJob(this.job)&&a<.9?5.4:4.7):show?5.0:7.0,4.4*w/clear),hh=hw/a;
+  const show=phase==='show'&&!this.steel?.machinesOn,{shift,clear}=this.clearPart(h),/* room upright for the forklift where it is parked */wide=a<.9&&!this.steel&&!transport&&!show?.95:.4,centerX=this.steel&&!show?(transport?-6:-1.2):transport?(!compactFleetJob(this.job)?-6.4:compactFleetJob(this.job)&&a<.9?-5.6:-4.9):show?1.85:wide,centerZ=this.steel&&transport?2:transport?(this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
+  const hw=Math.max(this.steel&&!show?(transport?7.9:7.6):transport?(!compactFleetJob(this.job)?7:compactFleetJob(this.job)&&a<.9?5.4:4.7):show?5.0:6.6+wide,4.4*w/clear),hh=hw/a;
   this.baseCameraTarget.set(centerX,.55,centerZ);this.baseHalfWidth=hw;
   Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});if(shift)this.camera.setViewOffset(w,h,0,shift,w,h);else this.camera.clearViewOffset();
   this.camera.position.set(centerX+(a<.9?2.8:7.0),13.5,centerZ+16);this.camera.lookAt(centerX,.55,centerZ);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
@@ -510,7 +510,9 @@ export class LogisticsShift {
    else pose(this.crew[i],on?phase:0,c.gripped);
   });
   this.redraw=true;if(this.actionStage!==c.stage){this.actionStage=c.stage;this.root.dataset.motionStage=c.stage;this.brief.textContent=c.stage+' · Two-person game crew';}
-  if(this.job.survey)this.follow(at.setY(.72),smooth(c.time/.5)*(c.stage==='Set down'||c.stage==='Unfold section'?.85:1),2.15);
+  // Close up once they have hold of it: until then the whole site shows them walking to it.
+  this.closeUp=c.gripped?Math.min(1,this.closeUp+dt/.8):0;
+  if(this.job.survey)this.follow(at.setY(.72),smooth(this.closeUp)*(c.stage==='Set down'||c.stage==='Unfold section'?.85:1),2.15);
  }
  /** Crew walk back to where they wait; a compact last load keeps them clear of the forklift. */
  private restCrew(dt:number,skip=-1){
