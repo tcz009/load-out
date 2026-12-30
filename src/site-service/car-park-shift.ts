@@ -527,12 +527,12 @@ export class CarParkShift{
    case 'check':return this.drives.size?'Here they come. You are Lee now, on the gate.':'Lee: walk up to the driver’s window.';
    case 'release-in':return 'Lee: cross over and pull the pin out.';case 'raise-in':return 'Lee: back to the arm, and lift it with the lever.';
    case 'enter':return 'Hold it there. In they come.';case 'lower-in':return 'They are clear. Bring the arm down.';
-   case 'park':return 'Terry: wave them into '+bay+' with the stick.';
+   case 'park':return 'You are Terry again: wave them into '+bay+' with the stick.';
    case 'show':return 'Both in. Enjoy the show!';case 'return-guests':return 'Here they come, back to the car.';
    case 'leave':return this.leavingBack()?'Terry: wave them back out of '+(bay||this.leftBay.id)+'. Pull the stick down.':'Now forwards, round the road to the way out.';
-   case 'raise-out':return 'Lee: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
+   case 'raise-out':return 'You are Lee now: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
    case 'latch-out':return 'Lee: last one away. Cross over and pin it shut.';
-   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'Terry: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
+   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'You are Terry again: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
    case 'complete':return 'Two cars in, two cars out, and all the kit home.';
   }
  }

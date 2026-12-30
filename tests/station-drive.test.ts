@@ -96,9 +96,9 @@ describe('native DS35 single-F25 physical delivery',()=>{
   const rect=()=>penetration(stillageRect(r.cargo,PED_CARGO),stillageRect(r.racks['02'],PED_CARGO));expect(rect()).toBe(0);
   // Repeated presses at the recorded contact angle cannot tunnel through the stock.
   for(let i=0;i<80;i++){r.step(s,true,{...thumbAxes(46,24,46),lift:0},dt);expect(rect()).toBeLessThan(1e-5);}
-  expect(r.issue).toMatch(/Game movement blocked by tag 02 stock/);
+  expect(r.issue).toMatch(/Blocked by tag 02 stock/);
   for(let i=0;i<25;i++)r.step(s,true,{throttle:0,steer:0,lift:0},dt);
-  expect(r.issue).toMatch(/Game movement blocked/);
+  expect(r.issue).toMatch(/Blocked by/);
   // The intended new row approach is separated from the occupied prior row.
   expect(approachFor('03').z).toBeLessThan(r.racks['02'].z-3.5);
  });

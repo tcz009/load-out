@@ -2013,8 +2013,7 @@ export class LoadOutApp {
       <h2 class="modal-title">Endless incoming kit.</h2>
       <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
       <div class="brief-goals">
-        <span><b>▦</b> No manifest, no countdown. Just the queue.</span>
-        <span><b>★</b> 12+ items for two stars, 24+ for three.</span>
+        <span><b>▦</b> No list, no countdown. Just the queue.</span>
         <span><b>◆</b> The shift ends when none of the queue fits.</span>
       </div>
       <div class="modal-actions">

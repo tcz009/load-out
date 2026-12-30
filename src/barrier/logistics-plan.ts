@@ -38,11 +38,11 @@ const ARENA_JOBS:readonly LogisticsJob[]=[
  {id:'arena-corner',title:'Arena · The Corner & Access Gate',description:'45° corner · reverse and flexible panels · separate gate load and return',truck:'Artic',mode:'arena',thumbnail:'pit-angle-45',prerequisite:'arena-dolly',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-angle-45','pit-straight-1m','pit-reverse-angle','pit-flexible','pit-gate-1m','pit-end-right'],-1.5,-1.9,-20,'Access return',{7:['A7']}),...arenaRun('B',['pit-straight-1m','pit-straight-1m'],3.4,2.6,180,'Second line')]},
  {id:'arena-stadium',title:'Arena · Stadium Gate & Surge Drawing',description:'Two separate drawn runs · snake gate and 2m access · gate-first dependency choice',truck:'Artic',mode:'arena',thumbnail:'pit-snake-gate',prerequisite:'arena-corner',slots:[...arenaRun('A',['pit-end-left','pit-angle-22p5','pit-gate-2m','pit-angle-11p25','pit-straight-1m','pit-end-right'],-1.7,-2.1,-15,'Stage run',{4:['A3'],5:['A3']}),...arenaRun('B',['pit-end-left','pit-reverse-angle','pit-snake-gate','pit-angle-5p63','pit-end-right'],1.4,2.8,0,'Surge run',{3:['B3'],4:['B3']})]},
  {id:'reception-queue',title:'Reception · Velvet Route',description:'Indoor arrival · black and red retractable belt posts · match the floor drawing',truck:'Rigid',mode:'queue',thumbnail:'queue-belt-chrome-red',slots:[{id:'Q1',kind:'queue-belt-chrome-black',x:-.9,z:-1.9,turn:0,label:'Reception queue'},{id:'Q2',kind:'queue-belt-chrome-black',x:.68,z:-1.9,turn:0,label:'Reception queue'},{id:'Q3',kind:'queue-belt-chrome-black',x:2.26,z:-1.9,turn:0,label:'Queue corner'},{id:'Q4',kind:'queue-belt-chrome-red',x:2.26,z:.1,turn:2,label:'VIP line'},{id:'Q5',kind:'queue-belt-chrome-red',x:.68,z:.1,turn:2,label:'VIP line'},{id:'Q6',kind:'queue-belt-chrome-red',x:-.9,z:.1,turn:2,label:'Queue turn'}]},
- {id:'arena-cable',title:'Arena · Cable Entry Drawing',description:'Nine folded sections · separate cable-entry gate and virtual cable approach · full return',truck:'Artic',mode:'arena',thumbnail:'pit-cable-gate',prerequisite:'arena-stadium',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-cable-gate','pit-straight-1m','pit-angle-11p25','pit-end-right'],-1.8,-2.1,-8,'Cable entry run',{3:['A3'],4:['A3']}),...arenaRun('B',['pit-end-left','pit-straight-1m','pit-straight-1m','pit-end-right'],-1.4,2.6,0,'Second drawn run')]},
- {id:'arena-mega-exit',title:'Arena · Emergency Vehicle Access',description:'Wide double gate · separate carrier · match the fictional drawing and return all stock',truck:'Artic',mode:'arena',thumbnail:'pit-mega-exit',prerequisite:'arena-cable',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-mega-exit','pit-straight-1m','pit-end-right'],-2.4,-2.2,0,'Vehicle access run',{3:['A3'],4:['A3']}),...arenaRun('B',['pit-end-left','pit-straight-1m','pit-angle-5p63','pit-straight-1m','pit-end-right'],-1.4,2.5,0,'Second drawn run')]},
+ {id:'arena-cable',title:'Arena · Cable Entry Drawing',description:'Nine folded sections · separate cable-entry gate and cable approach · full return',truck:'Artic',mode:'arena',thumbnail:'pit-cable-gate',prerequisite:'arena-stadium',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-cable-gate','pit-straight-1m','pit-angle-11p25','pit-end-right'],-1.8,-2.1,-8,'Cable entry run',{3:['A3'],4:['A3']}),...arenaRun('B',['pit-end-left','pit-straight-1m','pit-straight-1m','pit-end-right'],-1.4,2.6,0,'Second drawn run')]},
+ {id:'arena-mega-exit',title:'Arena · Emergency Vehicle Access',description:'Wide double gate · separate carrier · match the drawing and return all stock',truck:'Artic',mode:'arena',thumbnail:'pit-mega-exit',prerequisite:'arena-cable',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-mega-exit','pit-straight-1m','pit-end-right'],-2.4,-2.2,0,'Vehicle access run',{3:['A3'],4:['A3']}),...arenaRun('B',['pit-end-left','pit-straight-1m','pit-angle-5p63','pit-straight-1m','pit-end-right'],-1.4,2.5,0,'Second drawn run')]},
  {id:'arena-mixed-finish',title:'Arena · Mix and Match Pit',description:'Black and silver, half sections and narrow Snake Runner · read both drawings',truck:'Artic',mode:'arena',thumbnail:'pit-g3-black-1m',prerequisite:'arena-mega-exit',slots:[...arenaRun('A',['pit-end-left','pit-g3-black-1m','pit-g3-black-half','pit-snake-runner','pit-straight-half-silver','pit-reverse-22p5','pit-end-right'],-1.8,-2.1,0,'Mixed finish front',{4:['A4'],5:['A4']}),...arenaRun('B',['pit-end-left','pit-wedge-5p5','pit-end-right'],-1.2,2.5,0,'Wedge run')]},
- {id:'arena-vario-flex',title:'Arena · Vario & Flex Drawing',description:'Four distinct game angle presets · match the drawn bends and return every section',truck:'Artic',mode:'arena',thumbnail:'pit-vario-30',prerequisite:'arena-mixed-finish',slots:[...arenaRun('A',['pit-end-left','pit-vario-30','pit-flex-reverse-60','pit-vario-reverse-30','pit-end-right'],-1.8,-2.1,0,'Hinged corner run'),...arenaRun('B',['pit-end-left','pit-flex-60','pit-g3-black-1m','pit-end-right'],-1.7,2.8,0,'Footplate-free run')]},
- {id:'festival-drawing-pit',title:'Festival · Main Stage Barrier Drawing',description:'Read three fictional runs · count the kit · artic delivery · two cable-entry gates · full return',truck:'Artic',mode:'arena',survey:true,thumbnail:'pit-cable-gate',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-cable-gate','pit-straight-1m','pit-end-right'],-.38,-2.3,0,'Stage drawing'),...arenaRun('B',['pit-end-left','pit-cable-gate','pit-straight-1m','pit-end-right'],.62,1.15,0,'FOH drawing'),...arenaRun('C',['pit-angle-45','pit-gate-1m','pit-reverse-angle'],5.1,-.95,70,'Side return')]},
+ {id:'arena-vario-flex',title:'Arena · Vario & Flex Drawing',description:'Four different angles · match the drawn bends and return every section',truck:'Artic',mode:'arena',thumbnail:'pit-vario-30',prerequisite:'arena-mixed-finish',slots:[...arenaRun('A',['pit-end-left','pit-vario-30','pit-flex-reverse-60','pit-vario-reverse-30','pit-end-right'],-1.8,-2.1,0,'Hinged corner run'),...arenaRun('B',['pit-end-left','pit-flex-60','pit-g3-black-1m','pit-end-right'],-1.7,2.8,0,'Footplate-free run')]},
+ {id:'festival-drawing-pit',title:'Festival · Main Stage Barrier Drawing',description:'Read three runs · count the kit · artic delivery · two cable-entry gates · full return',truck:'Artic',mode:'arena',survey:true,thumbnail:'pit-cable-gate',slots:[...arenaRun('A',['pit-end-left','pit-straight-1m','pit-cable-gate','pit-straight-1m','pit-end-right'],-.38,-2.3,0,'Stage drawing'),...arenaRun('B',['pit-end-left','pit-cable-gate','pit-straight-1m','pit-end-right'],.62,1.15,0,'FOH drawing'),...arenaRun('C',['pit-angle-45','pit-gate-1m','pit-reverse-angle'],5.1,-.95,70,'Side return')]},
 ];
 export const LOGISTICS_JOBS:readonly LogisticsJob[]=[...LEGACY_JOBS,...ARENA_JOBS];
 export const LOGISTICS_NAMES:Record<LogisticsKind,string>={'mojo':'Stage barrier section','shield-high':'High solid panel','shield-low':'Low solid panel','shield-person':'Pedestrian gate','shield-vehicle':'Vehicle gate','pit-straight-1m':'Straight 1m','pit-angle-45':'45° angle','pit-angle-22p5':'22.5° angle','pit-angle-11p25':'11.25° angle','pit-angle-5p63':'5.63° angle','pit-reverse-angle':'Reverse angle','pit-flexible':'Flexible angle','pit-gate-1m':'1m access gate','pit-cable-gate':'Cable-entry gate','pit-snake-gate':'Snake gate','pit-gate-2m':'2m access gate','pit-mega-exit':'Mega Exit double gate','pit-end-left':'Left end','pit-end-right':'Right end','pit-g3-black-1m':'Black G3 1m','pit-straight-half-silver':'Silver half','pit-g3-black-half':'Black G3 half','pit-reverse-22p5':'Reverse 22.5°','pit-snake-runner':'Snake Runner','pit-wedge-5p5':'5.5° wedge','pit-vario-30':'Vario +30°','pit-vario-reverse-30':'Vario −30°','pit-flex-60':'Flex +60°','pit-flex-reverse-60':'Flex −60°','queue-belt-chrome-black':'Black belt module','queue-belt-chrome-red':'Red belt module'};
@@ -62,17 +62,17 @@ export function logisticsStep(job:LogisticsJob,s:LogisticsState,a:LogisticsActio
  const fail=(issue:string)=>({state:{...s,mistakes:s.mistakes+1},issue});
  const accept=(p:Partial<LogisticsState>)=>({state:{...s,...p}});
  if(job.survey&&s.phase==='survey'){
-  if(a.type==='count'&&surveyKinds(job).includes(a.kind)&&(a.delta===1||a.delta===-1)){const n=(s.surveyCounts?.[a.kind]??0)+a.delta;if(n<0||n>job.slots.length)return fail('Count must be within the game drawing.');return accept({surveyCounts:{...s.surveyCounts,[a.kind]:n}});}
+  if(a.type==='count'&&surveyKinds(job).includes(a.kind)&&(a.delta===1||a.delta===-1)){const n=(s.surveyCounts?.[a.kind]??0)+a.delta;if(n<0||n>job.slots.length)return fail('That is more than the drawing needs.');return accept({surveyCounts:{...s.surveyCounts,[a.kind]:n}});}
   if(a.type==='survey-confirm')return surveyCorrect(job,s.surveyCounts??{})?accept({phase:'delivery'}):fail('One or more kit counts do not match the drawing. Check each symbol across all three runs.');
-  return fail('Count the drawing kit and confirm the manifest first.');
+  return fail('Count the drawing kit and confirm the list first.');
  }
  if(job.survey&&s.phase==='delivery'&&!surveyCorrect(job,s.surveyCounts??{}))return fail('Confirm the drawing kit before receiving the truck.');
- if(s.phase==='delivery'&&a.type==='delivery')return foldedCargo(job).length>PIT_DOLLY_VISUAL.capacity?fail('Dolly stock exceeds this game carrier capacity.'):a.truck===job.truck?accept({phase:gateCargo(job).length?'gate-delivery':'pair',bolts:totalHardware(job)}):fail('Read the manifest. This is the wrong delivery vehicle.');
+ if(s.phase==='delivery'&&a.type==='delivery')return foldedCargo(job).length>PIT_DOLLY_VISUAL.capacity?fail('That is too many for this dolly.'):a.truck===job.truck?accept({phase:gateCargo(job).length?'gate-delivery':'pair',bolts:totalHardware(job)}):fail('Read the list. This is the wrong delivery vehicle.');
  if(s.phase==='gate-delivery'&&a.type==='gate-transport')return accept({phase:'pair'});
  if(s.phase==='gate-collect'&&a.type==='gate-transport')return accept({phase:'inspect'});
  if(s.phase==='gate-return'&&a.type==='gate-transport')return accept({phase:'strike'});
  if(s.phase==='gate-dispatch'&&a.type==='gate-transport')return accept({phase:'complete'});
- if(s.phase==='pair'&&a.type==='pair')return a.members===2?accept({phase:'build',crew:true}):fail('This game requires both crew members. Wait for the second.');
+ if(s.phase==='pair'&&a.type==='pair')return a.members===2?accept({phase:'build',crew:true}):fail('This takes two. Wait for the second.');
  if(s.phase==='build'){
   if(a.type==='select'&&!s.active)return remainingStock(job,s,a.kind)>0?accept({kind:a.kind,turn:0}):fail('That kit is not in the stillage.');
   if(a.type==='deselect'&&!s.active)return accept({kind:null,turn:0});
@@ -88,25 +88,25 @@ export function logisticsStep(job:LogisticsJob,s:LogisticsState,a:LogisticsActio
   }
   if(a.type==='bolt'&&s.active){
    const part=job.slots.find(p=>p.id===s.active)!;const count=logisticsHardware(job,part.kind);
-   if((a.count??1)!==count||s.bolts<count)return fail('Check the drawing hardware count for this game part.');
+   if((a.count??1)!==count||s.bolts<count)return fail('Check the drawing hardware count for this part.');
    const installed=[...s.installed,s.active];
    return accept({installed,bolts:s.bolts-count,active:null,phase:installed.length===job.slots.length?'collect':'build'});
   }
  }
  if(s.phase==='collect'&&a.type==='collect')return accept({phase:gateCargo(job).length?'gate-collect':'inspect'});
- if(s.phase==='inspect'&&a.type==='inspect')return a.matches&&s.installed.length===job.slots.length&&s.bolts===0?accept({phase:'show',handover:true}):fail('The game drawing and complete kit list must match before handover.');
+ if(s.phase==='inspect'&&a.type==='inspect')return a.matches&&s.installed.length===job.slots.length&&s.bolts===0?accept({phase:'show',handover:true}):fail('The drawing and complete kit list must match before handover.');
  if(s.phase==='show'&&a.type==='vehicle-gate'&&job.slots.some(p=>p.kind==='pit-mega-exit'&&s.installed.includes(p.id)))return accept({megaOpen:a.open});
- if(s.phase==='show'&&a.type==='close')return s.megaOpen?fail('Close the virtual vehicle gate before strike.'):accept({phase:'strike-delivery'});
+ if(s.phase==='show'&&a.type==='close')return s.megaOpen?fail('Close the vehicle gate before strike.'):accept({phase:'strike-delivery'});
  if(s.phase==='strike-delivery'&&a.type==='return-rack')return accept({phase:gateCargo(job).length?'gate-return':'strike'});
  if(s.phase==='strike'){
   if(a.type==='unbolt'&&!s.active){
-   if(a.slot!==s.installed.at(-1))return fail('Follow the reverse game build list; choose its last numbered entry.');
+   if(a.slot!==s.installed.at(-1))return fail('Last one in comes out first. Choose the last number.');
    return accept({installed:s.installed.slice(0,-1),active:a.slot,bolts:s.bolts+logisticsHardware(job,job.slots.find(p=>p.id===a.slot)!.kind)});
   }
   if(a.type==='return'&&s.active)return accept({placed:s.placed.filter(id=>id!==s.active),active:null,phase:s.placed.length===1?'dispatch':'strike'});
  }
  if(s.phase==='dispatch'&&a.type==='dispatch'&&s.placed.length===0&&s.bolts===totalHardware(job)&&s.handover)return accept({phase:gateCargo(job).length?'gate-dispatch':'complete'});
- return fail('Finish the current game task first.');
+ return fail('Finish what you are doing first.');
 }
 /** What the crew do next when they have the job: always the right thing, in the order of the drawing. */
 export function crewNext(job:LogisticsJob,s:LogisticsState):LogisticsAction|null{

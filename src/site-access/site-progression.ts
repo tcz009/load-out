@@ -51,7 +51,7 @@ export function driveAccess(s:AccessState,dx:number,dz:number):AccessState{
 }
 export function loadAccess(s:AccessState,item:Cargo):AccessState{
  if(s.complete)return s;
- if(!workItems(s.job).includes(item)||s.returned.includes(item))return failure(s,'That item is not on this manifest.');
+ if(!workItems(s.job).includes(item)||s.returned.includes(item))return failure(s,'That item is not on this list.');
  if(s.cargo)return failure(s,'Only one load fits the cart. Finish this run first.');
  if(s.job==='delivery'&&!eq(s.cell,DEPOT))return failure(s,'The crates are at the depot.');
  if(s.job==='clearance'&&!adjacent(s.cell,SITE_LOAD[item].bay))return failure(s,'Stop in a free cell beside that item before recovering it.');

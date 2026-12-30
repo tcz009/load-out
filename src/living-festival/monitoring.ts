@@ -9,7 +9,7 @@ export function monitoringStatus(items:readonly MonitoringItem[],ticks=0):Monito
  const ready=inventory.sensors>0&&inventory.junctions>0&&inventory.controllers>0;
  const time=Math.max(0,Math.floor(Number.isFinite(ticks)?ticks:0)),links:MonitoringStatus['links']=[];
  // Up to four virtual indicators are illustrative, never an actual equipment capacity.
- for(let i=0;i<Math.min(4,inventory.sensors);i++)links.push({id:'virtual-link-'+(i+1),label:'Game link '+(i+1),state:!ready?'offline':(Math.floor(time/24)+i*3)%7===4?'review':'linked'});
+ for(let i=0;i<Math.min(4,inventory.sensors);i++)links.push({id:'virtual-link-'+(i+1),label:'Link '+(i+1),state:!ready?'offline':(Math.floor(time/24)+i*3)%7===4?'review':'linked'});
  const status:MonitoringStatus['status']=!visible?'inactive':!ready?'missing-kit':links.some(x=>x.state==='review')?'review':'linked';
- return {visible,ready,status,title:'Fictional BLMS display',detail:status==='inactive'?'Monitoring scenery not placed.':status==='missing-kit'?'Add the sensor barrier, junction and controller game props.':status==='review'?'A simulated link prompt is ready for acknowledgement.':'Virtual kit recognised; simulated links displayed.',links,inventory};
+ return {visible,ready,status,title:'Barrier sensor display',detail:status==='inactive'?'Monitoring scenery not placed.':status==='missing-kit'?'Add the sensor barrier, junction and controller kit.':status==='review'?'A link needs checking.':'Kit found. Links showing.',links,inventory};
 }

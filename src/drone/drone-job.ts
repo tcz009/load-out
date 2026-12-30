@@ -8,11 +8,11 @@ import '../venues/venue-job.css';
 import './drone.css';
 const brief:Record<Phase,[string,string,string]> = {
  unload:['01 · Load-in','Unload all six cases','Right lads, six cases. Count everything off the wagon.'],
- sort:['02 · Crew bay','Match kit to the labelled virtual bays','Keep the kit organised, lads. Check the case labels.'],
+ sort:['02 · Crew bay','Match kit to the labelled bays','Keep the kit organised, lads. Check the case labels.'],
  brief:['03 · Standby','Ready for the entertainment display','Lovely. All the cases accounted for. Stand by for the show!'],
  show:['04 · Live','Call the three visual cues','Here we go! Follow the cue sheet.'],
  strike:['05 · Strike','Pack each case into its original slot','Lovely that. Now let’s get the kit back in the wagon.'],
- dispatch:['06 · Dispatch','Confirm the full return manifest','Six cases back, none missing. Shut up and send it.'],
+ dispatch:['06 · Dispatch','Check everything is back','Six cases back, none missing. Shut up and send it.'],
  complete:['07 · Shift complete','Show delivered. Wagon sent.','Lovely jubbly, lads. That’s a wrap!']
 };
 export class DroneJob{
@@ -20,14 +20,14 @@ export class DroneJob{
  private readonly sound:JobSound;private carried=-1;private doorsShut=false;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job drone-job';this.root.dataset.testid='drone-job';
-  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2>Drone Show Crew</h2><p>Load-in · show cues · strike · dispatch</p></div><button data-drone-action="exit">Save &amp; exit</button></header><main class="vt-body"><div class="vt-view drone-view"><div class="vt-viewtag"><b data-drone="viewtitle">CREW BAY</b><small>Drag to orbit · pinch to zoom</small></div><div class="drone-views"><button data-drone-action="crew">Crew bay</button><button data-drone-action="audience">Audience view</button></div></div><aside class="vt-panel drone-panel"><details class="drone-contracts"><summary>Choose or resume a show</summary><div data-drone="contracts"></div></details><div class="drone-contract-name" data-drone="contract"></div><div class="drone-phase"><small data-drone="phase"></small><h3 data-drone="title"></h3></div><p class="vt-comms" data-drone="caption"></p><p class="vt-comms" data-drone="spoken" aria-live="polite" hidden></p><div class="drone-status" data-drone="status"></div><div data-drone="controls" class="drone-controls"></div><p data-drone="message" class="drone-message" aria-live="polite"></p><details class="vt-manifest"><summary>Six-case manifest</summary><div data-drone="manifest"></div></details><p class="drone-notice">Fictional event game: visual effects only, not real flight planning or operation.</p><button data-drone-action="restart">Restart preview</button></aside></main>';
+  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2>Drone Show Crew</h2><p>Load-in · show cues · strike · dispatch</p></div><button data-drone-action="exit">Save &amp; exit</button></header><main class="vt-body"><div class="vt-view drone-view"><div class="vt-viewtag"><b data-drone="viewtitle">CREW BAY</b><small>Drag to orbit · pinch to zoom</small></div><div class="drone-views"><button data-drone-action="crew">Crew bay</button><button data-drone-action="audience">Audience view</button></div></div><aside class="vt-panel drone-panel"><details class="drone-contracts"><summary>Choose or resume a show</summary><div data-drone="contracts"></div></details><div class="drone-contract-name" data-drone="contract"></div><div class="drone-phase"><small data-drone="phase"></small><h3 data-drone="title"></h3></div><p class="vt-comms" data-drone="caption"></p><p class="vt-comms" data-drone="spoken" aria-live="polite" hidden></p><div class="drone-status" data-drone="status"></div><div data-drone="controls" class="drone-controls"></div><p data-drone="message" class="drone-message" aria-live="polite"></p><details class="vt-manifest"><summary>Six-case list</summary><div data-drone="list"></div></details><p class="drone-notice">Made up for play. Not real flight instructions.</p><button data-drone-action="restart">Restart preview</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.render();const loading=sceneLoading(this.root.querySelector('.drone-view')!);const buttons=[...this.root.querySelectorAll<HTMLButtonElement>('button:not([data-drone-action=exit]):not(:disabled)')];buttons.forEach(b=>b.disabled=true);
  void afterSceneShell().then(()=>{if(this.ac.signal.aborted)return;try{this.scene=new DroneScene(this.root.querySelector('.drone-view')!);this.scene.onYard=(m,moving)=>this.hearYard(m,moving);this.placeBed();this.scene.sync(this.state);this.view(this.state.phase==='show'?'show':'crew');this.options.onShow(this.state.phase==='show');buttons.forEach(b=>b.disabled=false);loading.remove();this.render();}catch(error){console.error('3D scene could not load',error);loading.textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-drone-action]');if(b&&!b.disabled)this.act(b.dataset.droneAction!,Number(b.dataset.id));},{signal:this.ac.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}},{signal:this.ac.signal});
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-drone="'+name+'"]')!;}
- private view(v:DroneView){this.scene.focus(v);this.get('viewtitle').textContent=v==='crew'?'CREW BAY':'AUDIENCE VIEW · VIRTUAL LIGHT ART';}
+ private view(v:DroneView){this.scene.focus(v);this.get('viewtitle').textContent=v==='crew'?'CREW BAY':'FROM THE CROWD';}
  private get city(){return this.state.variant==='celebration';}
  private placeBed(){this.audio.setAmbience(this.state.phase==='show'?'venue.festival':this.city?'venue.london_street':'venue.night_yard',{fade:.8,volume:.8});}
  /** City yard: castors, tail lift, doors and engine follow the scenery itself. */
@@ -70,7 +70,7 @@ export class DroneJob{
   let html='';
   if(eligible(s).length){
    html='<small>SELECT CASE</small><div class="drone-case-grid">'+eligible(s).map(i=>'<button data-drone-action="select" data-id="'+i+'" aria-pressed="'+(i===sel)+'">'+CASES[i]+'</button>').join('')+'</div>';
-   if(sel>=0)html+=phase==='sort'?'<small>MATCH THE BAY'+(variant==='original'?'':' · CHECK MANIFEST')+'</small><div class="drone-case-grid">'+BAYS.map((n,i)=>btn('place',n,i)).join('')+'</div>':btn('place',phase==='unload'?'UNLOAD '+CASES[sel]:'PACK '+CASES[sel],sel,true);
+   if(sel>=0)html+=phase==='sort'?'<small>MATCH THE BAY'+(variant==='original'?'':' · CHECK LIST')+'</small><div class="drone-case-grid">'+BAYS.map((n,i)=>btn('place',n,i)).join('')+'</div>':btn('place',phase==='unload'?'UNLOAD '+CASES[sel]:'PACK '+CASES[sel],sel,true);
   } else if(phase==='brief')html=btn('start','STANDBY · SHOW VIEW',undefined,true);
   else if(phase==='show')html='<div class="drone-cue-sheet">'+contract.cues.map((cue,i)=>'<span class="'+(i<s.cue?'done':i===s.cue?'next':'')+'">'+(i<s.cue?'✓ ':i===s.cue?'GO → ':'')+CUES[cue]+'</span>').join('')+'</div>'+(s.cue<contract.cues.length?'<small>NEXT CUE: '+CUES[contract.cues[s.cue]!]+'</small><div class="drone-case-grid">'+CUES.map((c,i)=>btn('cue',c,i)).join('')+'</div>':btn('strike','SHOW COMPLETE · STRIKE',undefined,true));
   else if(phase==='dispatch')html=btn('send','SHUT & SEND THE WAGON',undefined,true);

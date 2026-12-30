@@ -34,12 +34,12 @@ export function exteriorStep(s:ExteriorState,a:Action):{state:ExteriorState;issu
  const ok=(patch:Partial<ExteriorState>)=>({state:{...s,...patch,moves:s.moves+1,history:[...s.history,a]}});
  if(s.phase==='complete')return {state:s,issue:'Shift already complete.'};
  if(a.type==='spot'){
-  if(!(s.phase==='delivery'&&(s.transport==='yard'||s.transport==='stadium')||s.phase==='return')||s.banksmanReady)return fail('Banksman ready check only belongs to the next virtual lift.');
+  if(!(s.phase==='delivery'&&(s.transport==='yard'||s.transport==='stadium')||s.phase==='return')||s.banksmanReady)return fail('The banksman is only needed for the next lift.');
   return ok({banksmanReady:true});
  }
  if(a.type==='load'){
-  if(!s.banksmanReady)return fail('Wait for the game banksman ready marker first.');
-  if(s.phase!=='delivery'||s.transport!=='yard'||a.batch!==BATCHES[s.delivered.length]||a.bay!==a.batch)return fail('Choose the next tagged yard stillage on the flatbed manifest.');
+  if(!s.banksmanReady)return fail('Wait for the banksman to say ready.');
+  if(s.phase!=='delivery'||s.transport!=='yard'||a.batch!==BATCHES[s.delivered.length]||a.bay!==a.batch)return fail('Choose the next tagged yard stillage for the flatbed.');
   return ok({active:a.batch,transport:'flatbed',banksmanReady:false});
  }
  if(a.type==='travel'){
@@ -47,12 +47,12 @@ export function exteriorStep(s:ExteriorState,a:Action):{state:ExteriorState;issu
   return ok({transport:crossingFor(s.active)?'crossing':'stadium'});
  }
  if(a.type==='hold'||a.type==='rush'){
-  if(s.phase!=='delivery'||s.transport!=='crossing')return fail('No game crossing marker active.');
-  return a.type==='hold'?ok({transport:'stadium'}):fail('Game crossing occupied. Hold for the marker to clear.');
+  if(s.phase!=='delivery'||s.transport!=='crossing')return fail('The crossing is not in use.');
+  return a.type==='hold'?ok({transport:'stadium'}):fail('Crossing occupied. Hold for the marker to clear.');
  }
  if(a.type==='deliver'){
-  if(!s.banksmanReady)return fail('Wait for the game banksman ready marker first.');
-  if(s.phase!=='delivery'||s.transport!=='stadium'||s.active!==a.batch||a.batch!==a.bay||s.delivered.includes(a.batch))return fail('Match the stillage tag to its labelled game bay after dispatch.');
+  if(!s.banksmanReady)return fail('Wait for the banksman to say ready.');
+  if(s.phase!=='delivery'||s.transport!=='stadium'||s.active!==a.batch||a.batch!==a.bay||s.delivered.includes(a.batch))return fail('Match the stillage tag to its labelled bay after dispatch.');
   const delivered=[...s.delivered,a.batch];return ok({delivered,active:null,banksmanReady:false,transport:'yard',phase:delivered.length===BATCHES.length?'arrival-build':s.phase});
  }
  if(a.type==='assist'){
@@ -63,14 +63,14 @@ export function exteriorStep(s:ExteriorState,a:Action):{state:ExteriorState;issu
   const p=SEGMENTS.find(t=>t.id===a.id);
   if(!p||s.installed.includes(p.id)||!(s.phase==='arrival-build'&&!p.replacement||s.phase==='change'&&p.replacement))return fail('Choose an unused segment on the current drawing.');
   if(s.phase==='change'&&!s.removed.includes(CHANGES.find(t=>t.zone===p.zone)!.id))return fail('Collect the earlier segment carrying this colour first.');
-  if(p.count!==a.count||p.turn!==a.turn)return fail('Match the drawn game count and arrow.');
+  if(p.count!==a.count||p.turn!==a.turn)return fail('Match the drawn count and arrow.');
   if(panelsAvailable(s)<p.count)return fail('Not enough panels staged. Collect or deliver the required stock.');
   const installed=[...s.installed,p.id];
   return ok({installed,phase:s.phase==='arrival-build'&&IN_SEGMENTS.every(t=>installed.includes(t.id))?'arrival':s.phase==='change'&&OUT_SEGMENTS.every(t=>installed.includes(t.id))?'egress':s.phase});
  }
  if(a.type==='remove'){
   const p=SEGMENTS.find(t=>t.id===a.id);
-  if(!p||!s.installed.includes(p.id)||!(s.phase==='change'&&CHANGES.includes(p)||s.phase==='clear'))return fail('Only remove a segment called for by this game stage.');
+  if(!p||!s.installed.includes(p.id)||!(s.phase==='change'&&CHANGES.includes(p)||s.phase==='clear'))return fail('Only remove a segment called for by this stage.');
   const installed=s.installed.filter(id=>id!==p.id),removed=[...s.removed,p.id];
   return ok({installed,removed,phase:s.phase==='clear'&&installed.length===0?'return':s.phase});
  }
@@ -79,16 +79,16 @@ export function exteriorStep(s:ExteriorState,a:Action):{state:ExteriorState;issu
   const returned=[...s.returned,...BATCHES.filter(b=>!s.returned.includes(b)).slice(0,2)];return ok({returned,banksmanReady:false,phase:returned.length===BATCHES.length?'complete':'return'});
  }
  if(a.type==='return'){
-  if(!s.banksmanReady)return fail('Wait for the game banksman ready marker first.');
+  if(!s.banksmanReady)return fail('Wait for the banksman to say ready.');
   if(s.phase!=='return'||!BATCHES.includes(a.batch)||a.batch!==a.bay||s.returned.includes(a.batch)||panelsAvailable(s)<BATCH_SIZE)return fail('Return four available panels on the matching labelled stillage.');
   const returned=[...s.returned,a.batch];return ok({returned,banksmanReady:false,phase:returned.length===BATCHES.length?'complete':'return'});
  }
  if(a.type==='advance'){
   if(s.phase==='arrival')return ok({phase:'change'});
   if(s.phase==='egress')return ok({phase:'clear'});
-  return fail('The current drawing or manifest is not complete.');
+  return fail('The current drawing or list is not complete.');
  }
- return fail('Unknown game action.');
+ return fail('That can’t be done here.');
 }
 export const EXTERIOR_KEY='loadout.stadium-exterior.v1';
 export type ExteriorRecord={best:number;plays:number;complete:boolean};
