@@ -23,6 +23,8 @@ describe('Blueprint steps', () => {
   });
   it('knows a room from a rig, and never lists more than three faults at once', () => {
     expect(designKind(room('gala'))).toBe('room');
+    // Only a rig can be built as a job, so a room or site plan does not offer it.
+    expect(stepsHtml(room('gala'), null, 'data-ds', 'drawing-step')).not.toContain('Build it');
     expect(designKind(starterDesign([], 1))).toBe('rig');
     expect(tryDesign(room('gala')).lines.length).toBeLessThanOrEqual(4);
   });

@@ -7,8 +7,8 @@ export const capstoneStars=(s:CapstoneState)=>s.phase!=='complete'?0:s.mistakes=
 export const FINAL_MOJO_KEY='loadout.barrier-final-mojo.v1.complete';
 export const CAPSTONE_FAMILIES=[
  {id:'shield',name:'SteelShield perimeter',crew:2,batches:4,zone:'Outer fence',description:'Dispatch four perimeter teams; establish the empty festival boundary.'},
- {id:'heras',name:'Heras crew compounds',crew:1,batches:3,zone:'Backstage compounds',description:'Match separate bases and mesh panels to the game compound drawing.'},
- {id:'chapter',name:'Chapter 8 crossing',crew:1,batches:3,zone:'Site access crossing',description:'Keep the crossing lane open in the fictional site puzzle.'},
+ {id:'heras',name:'Heras crew compounds',crew:1,batches:3,zone:'Backstage compounds',description:'Match separate bases and mesh panels to the compound drawing.'},
+ {id:'chapter',name:'Chapter 8 crossing',crew:1,batches:3,zone:'Site access crossing',description:'Keep the crossing lane open.'},
  {id:'met',name:'Met service barriers',crew:1,batches:3,zone:'Service compound',description:'Build the kit-bay returns and leave the marked delivery route.'},
  {id:'ped',name:'Pedestrian queues',crew:1,batches:4,zone:'Festival entrance',description:'Fit both queue lines and match the entrance arrows.'},
 ] as const;
@@ -20,15 +20,15 @@ export function capstoneCurrent(s:CapstoneState){if(s.phase==='setup'){const nex
 export function capstoneStep(s:CapstoneState,a:CapstoneAction):{state:CapstoneState;issue?:string}{
  const ok=(p:Partial<CapstoneState>)=>({state:{...s,...p}}),bad=(issue:string)=>({state:{...s,mistakes:s.mistakes+1},issue});
  if(s.phase==='mojo'&&a.type==='mojo-finished')return ok({phase:'getout',step:'collect'});
- const i=capstoneCurrent(s),f=CAPSTONE_FAMILIES[i];if(!f)return bad('Finish the current game stage first.');
+ const i=capstoneCurrent(s),f=CAPSTONE_FAMILIES[i];if(!f)return bad('Finish what you are doing first.');
  if(s.phase==='setup'){
   if(s.step==='delivery'&&a.type==='delivery')return a.zone===f.zone?ok({step:'crew'}):bad('That delivery belongs at the marked '+f.zone+' zone.');
-  if(s.step==='crew'&&a.type==='crew')return a.count===f.crew?ok({step:'fit'}):bad('Match the crew shown on the game drawing.');
+  if(s.step==='crew'&&a.type==='crew')return a.count===f.crew?ok({step:'fit'}):bad('Match the crew shown on the drawing.');
   if(s.step==='fit'&&a.type==='fit'){const installed=[...s.installed];installed[i]++;const finished=installed[i]===f.batches;return ok({installed,step:finished?'inspect':'fit'});}
-  if(s.step==='inspect'&&a.type==='inspect')return a.matches?ok({step:'delivery',phase:i===CAPSTONE_FAMILIES.length-1?'mojo':'setup'}):bad('The virtual run still needs its drawing check.');
+  if(s.step==='inspect'&&a.type==='inspect')return a.matches?ok({step:'delivery',phase:i===CAPSTONE_FAMILIES.length-1?'mojo':'setup'}):bad('The run still needs its drawing check.');
  }
  if(s.phase==='getout'&&s.step==='collect'&&a.type==='collect'){const installed=[...s.installed];installed[i]--;return ok({installed,phase:installed.every(n=>n===0)?'complete':'getout'});}
- return bad('Finish the current game action first.');
+ return bad('Finish what you are doing first.');
 }
 export function capstoneValid(s:unknown):s is CapstoneState{
  if(!s||typeof s!=='object')return false;const v=s as CapstoneState;

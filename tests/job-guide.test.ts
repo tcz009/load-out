@@ -13,6 +13,6 @@ describe('How to guides',()=>{
   for(const id of used)expect(HELP_VIDEOS.some(v=>v.id===id),id).toBe(true);
   expect(HELP_VIDEOS.filter(v=>v.kind==='guide').map(v=>v.id).filter(id=>!used.has(id))).toEqual([]);
  });
- it('shows no button for a job without a guide',()=>{expect(hasGuide('open-water-round')).toBe(false);expect(howToHtml('open-water-round','Water Round')).toBe('');expect(howToHtml('open-flagship','Field to Festival')).toContain('data-action="job-guide"');});
+ it('shows no button for a job without a guide',()=>{expect(hasGuide('open-no-such-job')).toBe(false);expect(howToHtml('open-no-such-job','No Such Job')).toBe('');expect(howToHtml('open-flagship','Field to Festival')).toContain('data-action="job-guide"');});
  it('keeps the whole written loading guide',()=>{const html=loadingGuideHtml();for(const words of ['Pick a kit box','Drop it in place','Rotate, tip, flip','Strap &amp; Send','Crew know-how','Chapter bosses','Keyboard: R rotate'])expect(html).toContain(words);});
 });

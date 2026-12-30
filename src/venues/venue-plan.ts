@@ -49,7 +49,7 @@ export function seedVenue(seed:number,family:VenueFamily):VenueSpec{
  // Four or six distinct flooring work zones; real individual panels are
  // animated with an explicit crew-stock count. There is no infinite pallet.
  const zones=family==='stadium'?6:4;
- for(let n=0;n<zones;n++){const a=Math.floor(floor.length*n/zones),b=Math.floor(floor.length*(n+1)/zones);const chunk=floor.slice(a,b);if(chunk.length)add('floor-zone-'+n,'Ground','Pitch protection · zone '+(n+1),'flooring-pedestrian-sheet',chunk,chunk[Math.floor(chunk.length/2)].p,'Lay '+chunk.length+' sheets from staged crew stock. The full count is recorded in the manifest.');}
+ for(let n=0;n<zones;n++){const a=Math.floor(floor.length*n/zones),b=Math.floor(floor.length*(n+1)/zones);const chunk=floor.slice(a,b);if(chunk.length)add('floor-zone-'+n,'Ground','Pitch protection · zone '+(n+1),'flooring-pedestrian-sheet',chunk,chunk[Math.floor(chunk.length/2)].p,'Lay '+chunk.length+' sheets from staged crew stock. The full count is on the list.');}
  if(family==='park'||family==='field'){
   for(const side of [-1,1]){const feet:Placement[]=[],panels:Placement[]=[];for(let z=-7;z<fohZ+12;z+=3.3){
    const x=side*(across/2-2);feet.push(part('fence_foot',x,.01,z-1.5,[.65,.13,.36],[0,Math.PI/2,0]));panels.push(part('heras_fence',x,.11,z,[3.25,1.9,.06],[0,Math.PI/2,0]));}
@@ -86,16 +86,16 @@ export function seedVenue(seed:number,family:VenueFamily):VenueSpec{
  }
  // Actual individual cable, power and welfare modules.
  const powerX=Math.min(across/2-7,20);
- if(family==='arena')use('generator','Power','Connect indoor house distribution',[part('power-site-distro',powerX,0,-5)],'Set the game house distribution in the backstage service zone.');
+ if(family==='arena')use('generator','Power','Connect indoor house distribution',[part('power-site-distro',powerX,0,-5)],'Set the house distribution in the backstage service zone.');
  else use('generator','Power','Deliver stage generator',[part('power-generator-trailer',powerX,0,-5)],'Set the generator in the backstage service zone.');
- use('distribution','Power','Main stage and FOH distribution',[part('power-stage-distro',powerX-3,0,-4),part('power-site-distro',powerX,0,fohZ),part('power-feeder-coil',powerX-1,0,-4),part('power-main-feed-coil',powerX,0,fohZ-2)],'Position the separate game power feeds.');
+ use('distribution','Power','Main stage and FOH distribution',[part('power-stage-distro',powerX-3,0,-4),part('power-site-distro',powerX,0,fohZ),part('power-feeder-coil',powerX-1,0,-4),part('power-main-feed-coil',powerX,0,fohZ-2)],'Position the separate power feeds.');
  const cable:Placement[]=[];for(let z=-2;z<fohZ;z+=2.2)cable.push(part('power-cable-cover-closed',powerX-1,.01,z,undefined,[0,Math.PI/2,0]));
  use('cable-route','Power','Protect the crew cable route',cable,'Place each cable cover along the service lane.');
  use('welfare','Site','Crew welfare and access',[part('crew-welfare-cabin',powerX,0,fohZ+5),part('welfare-portable-wc',powerX+2,0,fohZ+1),part('site-fire-point',powerX-2,0,fohZ+2),part('site-direction-sign',powerX-4,0,fohZ)],'Put welfare outside the clear public lane.');
  if(family==='park'||family==='field')use('festival-village','Site','Food, bars and event facilities',[part('festival-burger-van',across/2-7,0,fohZ+12),part('festival-bar-trailer',-across/2+7,0,fohZ+14),part('festival-pagoda',8,0,fohZ+14)],'Set the public facilities outside the viewing area.');
  // Individual front-of-stage barrier units leave the pit clear and crew
  // openings positioned at the ends. Not a real event safety design.
- for(let i=0;i<4;i++){const p=part('mojo-front-barrier',-7.35+i*4.9,0,pitZ,[4.9,1.18,.93]);use('pit-'+i,'Barriers','Front-of-stage barrier · '+(i+1)+' of 4',[p],'Keep the game pit clear between the stage and the crowd line.');}
+ for(let i=0;i<4;i++){const p=part('mojo-front-barrier',-7.35+i*4.9,0,pitZ,[4.9,1.18,.93]);use('pit-'+i,'Barriers','Front-of-stage barrier · '+(i+1)+' of 4',[p],'Keep the pit clear between the stage and the crowd line.');}
  const crowdW=Math.min(across-14,sideScreens?31:26),crowdDepth=Math.min(fohZ-2,depth-20);const audience:Vec[]=[];
  for(let z=pitZ+1.7;z<crowdDepth;z+=1.03)for(let x=-crowdW/2;x<crowdW/2;x+=.95){if(Math.abs(x)<.9)continue;audience.push(map(x+(rng.next()-.5)*.44,.09,z+(rng.next()-.5)*.35));}
  add('show','Show','Power on · showtime',null,[],foh,'All completed build tasks are accounted for. Turn on the lights, screens and show.');
@@ -183,7 +183,7 @@ function seedExpo(seed:number):VenueSpec{
   for(let i=0;i<7;i++)audience.push([x+(r.next()-.5)*4.5,.03,z+3+r.next()*1.5]);
  }
  const cables:Placement[]=[];for(let z=-length/2+10;z<length/2-5;z+=2.2)cables.push(pos('power-cable-cover-closed',width/2-6,.02,z,Math.PI/2));
- use('power','Power','Exhibitor distribution',[pos('power-site-distro',width/2-6,0,length/2-7),pos('power-feeder-coil',width/2-6,0,length/2-8)],'Position the game distro and protected feed.');
+ use('power','Power','Exhibitor distribution',[pos('power-site-distro',width/2-6,0,length/2-7),pos('power-feeder-coil',width/2-6,0,length/2-8)],'Position the distro and protected feed.');
  use('cables','Power','Protect the service cable route',cables,'Lay the marked cable covers along the service-side route.');
  use('access','Site','Exhibition entry and welfare',[pos('site-direction-sign',-2,0,length/2-5),pos('site-exit-sign',-width/2+4,0,length/2-8),pos('site-fire-point',width/2-5,0,length/2-4),pos('site-wheelie-bin',-width/2+5,0,length/2-9)],'Place the entry signs and site welfare equipment.');
  tasks.push({id:'show',phase:'Show',label:'Power on · exhibition open',kitId:null,parts:[],target:[0,0,length/2-7],note:'All stand bays ready. Open the exhibition and turn on the display lights.'});

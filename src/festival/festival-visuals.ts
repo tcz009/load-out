@@ -165,7 +165,7 @@ export class FestivalVisuals{
   this.label('SERVICE GATE','DELIVERY ACCESS',FIELD_SERVICE_GATE_X,2.65,FIELD_BOUNDS.south+.04,3.4,.42,7);
   this.label('FRONT OF HOUSE','SOUND · LIGHTING',MAIN.x,3.2,4.31,4.8,.5,21);
   this.label('FIRST AID','MEDICAL CREW',-14.5,2.55,27.2,3.0,.55,MEDICAL_FIELD_CHECKPOINT);
-  this.label('POWER','GAME SITE SUPPLY',-6,1.95,-30.6,2.8,.42,39);
+  this.label('POWER','SITE SUPPLY',-6,1.95,-30.6,2.8,.42,39);
  }
  private createPowerRoutes(){
    const route=(points:T.Vector3[],step:number)=>{const g=new T.TubeGeometry(new T.CatmullRomCurve3(points),48,.075,6,false);const mesh=new T.Mesh(g,material('#20282f'));mesh.visible=false;this.group.add(mesh);this.powerRoutes.push({mesh,step});this.disposables.push(g);this.borrowed.add(mesh.material);};

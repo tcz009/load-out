@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {writeFileSync} from 'node:fs';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,clipTheFence,openWorkshopJob} from './helpers';
 import {BARRIER_PROGRESS_KEY} from '../../src/barrier/barrier-progression';
 
 test('beginner Heras inventory: one worker carries three actual separate feet then two seated native panels',async({page},info)=>{
@@ -100,7 +100,8 @@ test('beginner Heras inventory: one worker carries three actual separate feet th
    await snap('native-redo-first-panel-seated');
   }
  }
- await expect(shift).toHaveAttribute('data-phase','open');await expect(shift).toContainText('PERIMETER COMPLETE');await expect(shift).toHaveAttribute('data-heras-seated-posts','4');await expect(shift).toHaveAttribute('data-heras-distinct-sockets','4');
+ await clipTheFence(shift,1);
+ await expect(shift).toHaveAttribute('data-phase','open');await expect(shift).toContainText('THIS SIDE IS DONE');await expect(shift).toHaveAttribute('data-heras-seated-posts','4');await expect(shift).toHaveAttribute('data-heras-distinct-sockets','4');
  await expect.poll(()=>page.evaluate(()=>((window as any).__herasVoiceProof??[]).some((v:any)=>v.currentEvent==='gaffer.barrier.heras_done'&&v.active&&!v.textOnly)),{timeout:8000}).toBe(true);voiceEvidence.push(...(await page.evaluate(()=>((window as any).__herasVoiceProof??[]).filter((v:any)=>v.currentEvent==='gaffer.barrier.heras_done'))));
  await snap('native-heras-complete-close-all-feet');const continuity=await page.evaluate(()=>(window as any).__herasContinuityProof);writeFileSync(info.outputPath('actual-motion-continuity.json'),JSON.stringify(continuity,null,2));expect(continuity.frames).toBeGreaterThan(40);expect(continuity.heldFrames).toBeGreaterThan(20);expect(continuity.intendedSocketContactFrames).toBeGreaterThan(0);expect(continuity.inventoryOverlapFrames).toBe(0);expect(continuity.actorTeleportEvents).toBe(0);await shift.locator('[data-bc=camera]').tap();await snap('native-heras-complete-site-view');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

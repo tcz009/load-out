@@ -1,4 +1,5 @@
 import { HELP_VIDEOS, helpVideoUrl } from './help-videos';
+import { HOW_TO_TEXTS } from './how-to';
 import { loadingGuideHtml } from './loading-guide';
 import { LED_JOBS, WORKSHOP_GROUPS } from './workshop-menu';
 
@@ -25,7 +26,7 @@ export const JOB_GUIDES: Readonly<Record<string, JobGuide>> = {
   'open-exhibition-crew': { title: 'Exhibition Crew', videos: ['build-an-exhibition'] },
 };
 /** The written guides, by the job's action name. They are joined here and nowhere else: put the list from how-to.ts in place of {}. */
-export const JOB_TEXTS: Readonly<Record<string, Partial<JobGuide>>> = {};
+export const JOB_TEXTS: Readonly<Record<string, Partial<JobGuide>>> = HOW_TO_TEXTS;
 const titleOf = (action: string): string | undefined => [...WORKSHOP_GROUPS.flatMap((group) => group.jobs), ...LED_JOBS].find((job) => job.action === action)?.title;
 /** A job's words and its film together. The big Field to Festival card on Home has its own action name. */
 function guideFor(name: string | null | undefined): JobGuide | undefined {

@@ -96,9 +96,9 @@ describe('native DS35 single-F25 physical delivery',()=>{
   const rect=()=>penetration(stillageRect(r.cargo,PED_CARGO),stillageRect(r.racks['02'],PED_CARGO));expect(rect()).toBe(0);
   // Repeated presses at the recorded contact angle cannot tunnel through the stock.
   for(let i=0;i<80;i++){r.step(s,true,{...thumbAxes(46,24,46),lift:0},dt);expect(rect()).toBeLessThan(1e-5);}
-  expect(r.issue).toMatch(/Game movement blocked by tag 02 stock/);
+  expect(r.issue).toMatch(/Blocked by tag 02 stock/);
   for(let i=0;i<25;i++)r.step(s,true,{throttle:0,steer:0,lift:0},dt);
-  expect(r.issue).toMatch(/Game movement blocked/);
+  expect(r.issue).toMatch(/Blocked by/);
   // The intended new row approach is separated from the occupied prior row.
   expect(approachFor('03').z).toBeLessThan(r.racks['02'].z-3.5);
  });
@@ -127,16 +127,16 @@ describe('native DS35 single-F25 physical delivery',()=>{
   r.forklift.restore({pose:p,hold:{x:dx*c-dz*k-p.shift,z:dx*k+dz*c,yaw:0},carrying:true,trimmed:false});
   r.forklift.pose.steer=p.steer;
   for(let i=0;i<80;i++){const e=-1-r.forklift.pose.heading;r.step(s,true,{...thumbAxes(Math.max(-1,Math.min(1,e*4))*46,24,46),lift:0},dt);expect(penetration(stillageRect(r.cargo,PED_CARGO),stillageRect(r.racks['03'],PED_CARGO))).toBeLessThan(1e-5);}
-  expect(r.issue).toMatch(/blocked by tag 03 stock/);
+  expect(r.issue).toMatch(/Blocked by tag 03 stock/);
  });
  it('reports the actual native tag04 overshoot and accepts only the measured game pocket',()=>{
   const s:ExteriorState={...initialExterior(),active:'04',banksmanReady:true,delivered:['01','02','03']};
   const r=new StationDrive(s);r.done=false;r.activeTag='04';r.board=1;r.loaded=false;r.cargo=stockFor('04');
   r.forklift.pose.x=-18.304780528489964;r.forklift.pose.z=-34.83408843545758;r.forklift.pose.fork=.144;r.forklift.pose.shift=.004780528491410957;
   expect(r.pocket(s)?.inserted).toBeGreaterThan(PED_CARGO.engageMax);
-  r.step(s,true,{throttle:0,steer:0,lift:1},dt);expect(r.issue).toMatch(/pocket overshot/);expect(r.forklift.carrying).toBe(false);
+  r.step(s,true,{throttle:0,steer:0,lift:1},dt);expect(r.issue).toMatch(/Too far in/);expect(r.forklift.carrying).toBe(false);
   for(let i=0;i<120&&!r.pocket(s)?.engaged;i++)r.step(s,true,{throttle:-.38,steer:0,lift:0,creep:true},dt);
-  expect(r.pocket(s)?.engaged).toBe(true);expect(r.prompt(s,true)).toMatch(/pocket READY/);
+  expect(r.pocket(s)?.engaged).toBe(true);expect(r.prompt(s,true)).toMatch(/Forks are in/);
  });
  it('defaults to original tines in other jobs; uses real authored board envelope',()=>{expect(new ForkliftMotion(0,0,0).tip).toBe(F25.tip);expect(PED_CARGO.forkTip).toBeGreaterThan(F25.tip);const up=rearBoardEnvelope(0),down=rearBoardEnvelope(1);expect(up.z0).toBeGreaterThan(-2.57);expect(down.z0).toBeLessThan(-3.0);expect(down.y0).toBeGreaterThan(.66);expect(down.y1).toBeLessThan(1.13);});
  it('no ready/selection never moves a plant or tailboard',()=>{const s=initialExterior(),r=new StationDrive(s);for(let i=0;i<90;i++)expect(r.step(s,false,{throttle:1,steer:0,lift:1},dt)).toBeNull();expect(r.forklift.pose.z).toBe(STATION.forkZ);expect(r.board).toBe(0);});

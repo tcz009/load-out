@@ -103,7 +103,7 @@ export class ShowControl{
   for(const o of [...this.installed,...this.patchLines])o.visible=wide||o.userData.rackIdx===this.active;
   this.root.dataset.phase=this.phase;this.root.dataset.rack=rack.family;this.root.dataset.installed=String(this.total);this.root.dataset.patched=String(this.patched);
   this.root.querySelector('[data-testid="sc-count"]')!.textContent=this.phase==='ready'?'13/13 FITTED · 3/3 LINKED · SHOW READY':this.total+'/13 MODULES · '+this.patched+'/3 RACKS LINKED';
-  const copy=this.phase==='fit'?this.move?'Seating module into rack…':'Match the highlighted rack slot: '+slot.unit.name+'.':this.phase==='patch'?'Connect this rack to its matching virtual show route.':this.phase==='power'?'All three simulated routes linked. Power up the show.':'Audio, lighting and LED screens ready. Lovely jubbly!';
+  const copy=this.phase==='fit'?this.move?'Seating module into rack…':'Match the highlighted rack slot: '+slot.unit.name+'.':this.phase==='patch'?'Link this rack to the right part of the show.':this.phase==='power'?'All three racks linked. Power up the show.':'Audio, lighting and LED screens ready. Lovely jubbly!';
   this.root.querySelector('[data-testid="sc-message"]')!.textContent=this.warning||copy;
   this.plan.innerHTML='<small>SHOW CONTROL / '+(this.active+1)+' OF 3</small><div class="sc-progress">'+CONTROL_RACKS.map((r,i)=>'<span class="'+(i<this.patched?'done':i===this.active?'active':'')+'">'+labels[r.family]+'</span>').join('')+'</div><strong>'+ (this.phase==='fit'?rack.name:this.phase==='patch'?'MATCH THE ROUTE':this.phase==='ready'?'SHOW READY':'ALL RACKS LINKED')+'</strong>';
   this.actions.innerHTML='';
