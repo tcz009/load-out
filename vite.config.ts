@@ -9,11 +9,15 @@ if (suppliedBuildId && !/^[0-9a-f]{40}$/.test(suppliedBuildId)) throw new Error(
 const buildId = suppliedBuildId || 'unverified';
 const buildIdentity = { version: pkg.version, buildId };
 
-export default defineConfig({
+// The free browser demo keeps only its own jobs: every other job the menu can open is left out of the files.
+const DEMO_KEEPS = /\/(?:barrier\/pit-team-only|toilets\/toilet-job|truss\/kit-models)$/;
+
+export default defineConfig(({ mode }) => ({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD_ID__: JSON.stringify(buildId),
+    __PUBLIC_DEMO__: JSON.stringify(mode === 'demo'),
   },
   plugins: [
     {
@@ -22,16 +26,25 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'version.json',
-          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', ...buildIdentity })}\n`,
+          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', ...buildIdentity, ...(mode === 'demo' ? { edition: 'demo' } : {}) })}\n`,
         });
-        this.emitFile({
+        if (mode !== 'demo') this.emitFile({
           type: 'asset',
           fileName: 'pwa-build-identity.js',
           source: `self.__LOADOUT_BUILD_IDENTITY__=Object.freeze(${JSON.stringify(buildIdentity)});\n`,
         });
       },
     },
-    VitePWA({
+    mode === 'demo' && {
+      name: 'load-out-demo-jobs-only',
+      enforce: 'pre' as const,
+      resolveDynamicImport(specifier: unknown, importer: string) {
+        if (typeof specifier === 'string' && importer.endsWith('/src/ui/app.ts') && !DEMO_KEEPS.test(specifier)) return '\0demo-absent';
+        return null;
+      },
+      load(id: string) { return id === '\0demo-absent' ? 'export default null;' : null; },
+    },
+    mode !== 'demo' && VitePWA({
       // Explicit app-controlled registration and safe-menu update acceptance.
       registerType: 'prompt',
       injectRegister: null,
@@ -200,4 +213,4 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
-});
+}));
