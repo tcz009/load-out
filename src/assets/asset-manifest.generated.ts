@@ -17183,6 +17183,47 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/dog-868cea30.glb"
     },
     {
+      "id": "model.crew.pigeon",
+      "displayName": "Pigeon",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 500000,
+      "screens": [
+        "car-park"
+      ],
+      "purpose": "The pigeons feeding in the car park: they walk, peck, go up when a car or a person comes close, and come back.",
+      "replacement": "Rebuild with scripts/crew-3d/pigeon.py. Keep the part names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Built and painted from the approved pigeon picture by scripts/crew-3d/pigeon.py.",
+      "tags": [
+        "crew",
+        "pigeon"
+      ],
+      "notes": "If it does not load, there are no pigeons and the job plays on.",
+      "model": {
+        "physicalDimensions": "0.30 m tall, 0.32 m beak to tail, 0.66 m across open wings.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the feet.",
+        "origin": "Ground, under the feet.",
+        "animations": "None in the file. Moved by src/render/pigeons.ts.",
+        "bones": "None: eleven loose parts, each turning about its own joint.",
+        "nodes": "Body, Head, Tail, two legs, two folded wings, two open wings in two parts each",
+        "materials": "Three: feathers, neck and eye, all from one picture.",
+        "collision": "None. They get out of the way.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "10084 triangles, 13 draw calls however many birds, 337568 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/pigeon-ea2d3e41.glb"
+    },
+    {
       "id": "model.crew.sam",
       "displayName": "Sam, health and safety",
       "category": "equipment",
