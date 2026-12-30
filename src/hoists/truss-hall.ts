@@ -12,6 +12,7 @@ import {blueprintKitAsset} from '../truss/kit-bench';
 import {roomSurfaceMaterial} from '../truss/room-environment-art';
 import {BEAMS,BLOCK_SIZE,CORNERS,HALL,HANG,REST,RIDE,TRUSS,controlAt,jointAt,lampAt,lengthAt,overhead,runEnd,runMiddle,type Block,type ShiftPlan,TIMBER,dollyAt,timbers} from './truss-plan';
 import type {TrussJob} from './truss-job';
+import {Pickle} from './pickle';
 import {TrussCast,place,WALKERS,type Hold,type TrussModels,onItsWay} from './truss-cast';
 import {LIFT} from '../scissor/scissor-motion';
 import {HAMMER,MOTOR_UP,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
@@ -29,7 +30,7 @@ import type {ScissorRig} from '../scissor/scissor-rig';
  * loose end goes down into the tall bag at its side. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb');
-const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),shackle:kit('rig-bow-shackle'),sling:kit('rig-round-sling'),control:kit('control-motor-controller'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
+const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),shackle:kit('rig-bow-shackle'),sling:kit('rig-round-sling'),control:kit('control-motor-controller'),pickle:kit('rig-pickle-control'),pad:kit('rig-beam-padding'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
 type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
 /** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
@@ -47,7 +48,7 @@ type Crew=ReturnType<typeof makeMojoCrew>;
 export class TrussHall{
  readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xf3f6ff,1);lamps:FlownLamp[]=[];
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();private front=new T.Group();readonly rig:RigArt;private timber!:T.InstancedMesh;/** Seconds since the last hoist stopped, or -1 while there is work: the player's rigger lets go of the control and walks out of the picture. The one who comes down the rope is the same person, so they are never both here. */leave=-1;gone=false;/** What the lift's levers are asked for just now. */levers={throttle:0,steer:0,lift:0};
- private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
+ private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private pickle?:Pickle;private hammer=new T.Group();private hammerArt=new T.Group();
  private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private band:T.BufferGeometry;private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
  private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;readonly cast:TrussCast;private motorSide:number;private boxHalf=new T.Vector3();/** their bodies did not load: better plain ones, far off, than a load with nobody under it */private plain=false;
  /** Call before each picture: from outside the near wall its posts would stand in front of the truss. */
@@ -113,6 +114,7 @@ export class TrussHall{
   }
   // The hoist control on its case. GUESS: where it stands.
   const c=controlAt(plan);const table=new T.Group();table.add(put('flight'),put('flight',.4725));table.scale.set(.62,1,.76);table.position.set(c.x,0,c.z);const desk=put('control',.945);desk.scale.set(1.25,1.25,1.25);desk.position.set(c.x,-.236,c.z);const top=new T.Group();top.add(table,desk);s.add(top);top.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});compactPlantProp(top,false);
+  this.pickle?.dispose();this.pickle=new Pickle(this.art.pickle,this.kitPaint,c);s.add(this.pickle.root);
   const x0=plan.x0-.9,x1=runEnd(plan)+.9,gaps=plan.walks.filter(w=>w.during==='fly').map(w=>w.path.from.x).sort((a,b)=>a-b);
   // The tape line on its posts, open at the walkways. It goes up when everybody is out from under it, before it is flown. GUESS: when it goes up.
   this.fence=new T.Group();s.add(this.fence);const posts:T.Vector3[]=[],runs:{a:T.Vector3;b:T.Vector3}[]=[],side=(a:T.Vector3,b:T.Vector3)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/2));for(let i=0;i<=n;i++){const q=a.clone().lerp(b,i/n);if(!posts.some(o=>o.distanceTo(q)<.1))posts.push(q);if(i)runs.push({a:a.clone().lerp(b,(i-1)/n),b:q});}};
@@ -202,6 +204,7 @@ export class TrussHall{
  private rest(a:CrewActor,x:number,z:number,yaw:number){this.stand(a,x,z,yaw,0,null,0);}
  private people(dt:number,job:TrussJob,time:number){
   this.gait.dt=dt;const p=this.plan,s=job.step,me=this.player,mate=this.mate,c=job.control,look=(a:{x:number;z:number},b:{x:number;z:number})=>Math.atan2(b.x-a.x,b.z-a.z);
+  let pickle=false;
   if(s?.do==='rig'||s?.do==='park'){
    const on=standAt(job),busy=job.rigPart==='hands',l=job.lift.pose,w=job.mate,pass=s.do==='rig'&&!busy&&w.pass>0&&w.pass<1&&l.floor<LIFT.down+.05?handUp(job):null;
    if(pass?.up)this.stand(me,pass.up.stand.x,pass.up.stand.z,pass.up.stand.yaw,0,pass.up.holds,pass.up.lean,true,l.floor,true);else this.stand(me,on.x,on.z,on.yaw,0,busy?holdsAt(job):leversAt(l,this.levers),busy?job.hands!.doing==='over'?.06:.12:.04,true,l.floor);
@@ -210,8 +213,8 @@ export class TrussHall{
   }else if(this.leave>=0){
    const side=Math.sign(c.x-runMiddle(p))||1,u=clamp((this.leave-.35)/2.45,0,1),to={x:c.x+side*3.3,z:8.3},from={x:c.x,z:c.z+.68},k=u<.2?u*u*2.5:u-.1,q=Math.min(1,k/.9),way=look(from,to);
    const yaw=Math.PI-Math.atan2(Math.sin(Math.PI-way),Math.cos(Math.PI-way))*(1-(1-clamp(this.leave/.6,0,1))**2);this.rest(me,lerp(from.x,to.x,q),lerp(from.z,to.z,q),yaw);{const w=watching(p);this.rest(mate,w.x,w.z,w.yaw);}
-  }else{const g=onGround(job,this.motorSide);for(const [a,q] of [[me,g.me],[mate,g.mate]] as const)this.stand(a,q.x,q.z,q.yaw,q.crouch,q.holds,q.lean,q.asGiven);}
-  me.root.visible=!this.gone;
+  }else{const g=onGround(job,this.motorSide);pickle=!!g.me.pickle;for(const [a,q] of [[me,g.me],[mate,g.mate]] as const)this.stand(a,q.x,q.z,q.yaw,q.crouch,q.holds,q.lean,q.asGiven);}
+  me.root.visible=!this.gone;{const k=this.cast.skin(me),run=job.rig.hoists.reduce((n,h)=>n+h.speed,0);this.pickle?.sync(dt,pickle&&!!k,k&&pickle?onItsWay(k,'R'):null,Math.abs(run)<.02?0:Math.sign(run));}
   this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i],skin=this.cast.skin(a);a.root.visible=b.visible=!!w&&(!!skin||this.plain);if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));const f=a.root.rotation.y+=turn*Math.min(1,dt*5),h=this.boxHalf,c=carried(o.x,o.z,f,h);if(skin)place(this.gait,skin,{x:o.x,z:o.z,yaw:f},0,c.holds,0,this.gait.dt);else this.gait.pose(a,0,1,.98);b.position.copy(c.mid).setY(c.mid.y-h.y);b.rotation.y=f;});void time;
  }
  /** Working light 1, show dark 0. */
