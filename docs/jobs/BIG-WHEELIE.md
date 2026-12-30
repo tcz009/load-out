@@ -16,10 +16,10 @@ KNOWN means the owner said so. SEEN means it is in a private site photo. **GUESS
 
 | | Setting | |
 |---|---|---|
-| Creep | 0.4 m a second (`CREEP`) | **GUESS**. To be picked between 0.3 and 0.4 by feel and by film; one number |
-| Pod to pod | 3 m, one every 7 to 8 seconds | our own narrow pods, end on to the platform |
-| Along the platform | 14 m level, about 35 seconds a pod | |
-| Player's part of it | the first 7 m, about 17 seconds | the rest is the crew's catch |
+| Creep | 0.32 m a second (`CREEP`) | **GUESS**. Tried at 0.3, 0.32, 0.35 and 0.4: at this one hardly a pod goes by empty. One number |
+| Pod to pod | 2.6 m, one every 8 seconds | our own narrow pods, end on to the platform |
+| Along the platform | about 15 m with the way in open, about 48 seconds a pod | |
+| Player's part of it | the first 6 m, about 18 seconds | the rest is the crew's catch |
 | Doorway | 1.5 m wide, light 0.92 m wide | about 0.3 m to spare each side |
 | Walking | 1.55 m a second, 1.1 with a light | 1.1 is a **GUESS** |
 
@@ -39,10 +39,10 @@ All finished 3D people, one of each, nobody made in code:
 **GUESS:** one person to a light; what the one inside does (takes the front, then the brake); how many take turns inside.
 
 ## The strike
-The same in reverse. The pod comes along with its light in it, the one inside lets the brake off and pushes, the player walks in, takes the bar and draws it out backwards, back to the queue and on to the trucks. A pod missed by the player is emptied by the crew further along.
+The same in reverse. The pod comes along with its light in it, the player walks in, takes the bar and draws it out backwards, back to the queue and on to the trucks. Two people start loading the trucks while the last pods are still coming round, two trucks at a time. A pod missed by the player is emptied by the crew further along.
 
 ## The rest of the shift
-Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The first three trucks are already off when the player starts, their lights standing in line on the platform in the opening picture, so the whole job stays around ten minutes. If it drags, the crew further along fill more pods; the wheel is not sped up. **GUESS:** all 32 pods are done in one turn of the wheel.
+Trucks in, lights off, pods, midnight, strike, trucks loaded and waved off. The first three trucks are already off when the player starts, their lights standing in line on the platform in the opening picture, which takes about 14 minutes by hand at normal speed (the estimate before it was built was 10). The wheel sets the pace: 32 pods at 8 seconds each, once in and once out. If it drags, the crew further along fill more pods; the wheel is not sped up. **GUESS:** all 32 pods are done in one turn of the wheel.
 The road out is open: no truck goes through a wall. Old saves still open.
 
 ## The ending
