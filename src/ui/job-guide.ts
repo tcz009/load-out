@@ -1,11 +1,12 @@
 import { HELP_VIDEOS, helpVideoUrl } from './help-videos';
 import { loadingGuideHtml } from './loading-guide';
+import { LED_JOBS, WORKSHOP_GROUPS } from './workshop-menu';
 
 /**
  * The "How to" for one job: a few short steps, its film if it has one. The same guide opens from the job's card and
  * from the ? inside the job. A job that is not here has no guide yet and shows no button.
  */
-export interface JobGuide { title: string; /** Short lines, in the order you do them. */ steps?: readonly string[]; /** An id from HELP_VIDEOS. */ videos?: readonly string[]; /** A longer guide that already exists. */ html?: () => string }
+export interface JobGuide { title: string; /** What the job is for. */ why?: string; /** Where it comes in the day. */ from?: string; /** Short lines, in the order you do them. */ steps?: readonly string[]; /** What each control does. */ controls?: readonly string[]; /** What a good job looks like. */ good?: string | readonly string[]; /** An id from HELP_VIDEOS. */ videos?: readonly string[]; /** A longer guide that already exists. */ html?: () => string }
 
 export const LORRY_GUIDE = 'open-next';
 const LOADING: JobGuide = { title: 'How to load', html: loadingGuideHtml };
@@ -18,12 +19,19 @@ export const JOB_GUIDES: Readonly<Record<string, JobGuide>> = {
   'open-telehandler': { title: 'Telehandler Crew', videos: ['vehicle-controls'] },
   'open-led-technician': { title: 'LED Technician', videos: ['led-technician'] },
   'open-field-to-festival': { title: 'Field to Festival', videos: ['field-to-festival'] },
+  'open-living-festival': { title: 'Living Festival', videos: ['own-your-event-builder'] },
   'open-own-event': { title: 'Own Your Event', videos: ['own-your-event-builder', 'build-your-own-festival'] },
   'open-truss-master': { title: 'Truss Master and Blueprint', videos: ['blueprint-drawing-school'] },
   'open-exhibition-crew': { title: 'Exhibition Crew', videos: ['build-an-exhibition'] },
 };
-/** The big Field to Festival card on Home has its own action name. */
-const guideFor = (action: string | null | undefined): JobGuide | undefined => JOB_GUIDES[action === 'open-flagship' ? 'open-field-to-festival' : action ?? ''];
+/** The written guides, by the job's action name. They are joined here and nowhere else: put the list from how-to.ts in place of {}. */
+export const JOB_TEXTS: Readonly<Record<string, Partial<JobGuide>>> = {};
+const titleOf = (action: string): string | undefined => [...WORKSHOP_GROUPS.flatMap((group) => group.jobs), ...LED_JOBS].find((job) => job.action === action)?.title;
+/** A job's words and its film together. The big Field to Festival card on Home has its own action name. */
+function guideFor(name: string | null | undefined): JobGuide | undefined {
+  const action = name === 'open-flagship' ? 'open-field-to-festival' : name ?? '', film = JOB_GUIDES[action], text = JOB_TEXTS[action];
+  return film || text ? { title: titleOf(action) ?? 'How to', ...film, ...text } : undefined;
+}
 export const hasGuide = (action: string | null | undefined): boolean => Boolean(guideFor(action));
 
 /** The small button that sits with a job's own button. Nothing at all when there is no guide. */
@@ -41,7 +49,10 @@ export function openJobGuide(action: string | null | undefined): void {
   dialog.setAttribute('aria-labelledby', 'job-guide-title');
   dialog.innerHTML = `<button type="button" class="modal-x" aria-label="Close">×</button>
     <h2 class="modal-title" id="job-guide-title">${guide.title}</h2>
+    ${guide.why ? `<p class="modal-brief">${guide.why}</p>` : ''}${guide.from ? `<p class="modal-brief">${guide.from}</p>` : ''}
     ${guide.steps ? `<ol class="help-steps">${guide.steps.map((step, i) => `<li><b>${i + 1}</b><span>${step}</span></li>`).join('')}</ol>` : ''}
+    ${guide.controls?.length ? `<section class="crew-notes"><h3>Controls</h3><ul>${guide.controls.map((line) => `<li>${line}</li>`).join('')}</ul></section>` : ''}
+    ${guide.good?.length ? `<p class="help-hint-rule"><b>A good job:</b> ${[guide.good].flat().join(' ')}</p>` : ''}
     ${guide.html?.() ?? ''}
     ${videos.map((video) => `<figure class="job-guide-film"><video controls playsinline preload="none" poster="${helpVideoUrl(video.id, 'webp')}" src="${helpVideoUrl(video.id, 'mp4')}" aria-label="${video.title}"></video><figcaption><strong>${video.title}</strong> ${video.description}</figcaption></figure>`).join('')}
     <div class="modal-actions"><button type="button" class="primary-button" autofocus>Got it</button></div>`;

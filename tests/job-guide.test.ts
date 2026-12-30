@@ -1,12 +1,12 @@
 import {describe,expect,it} from 'vitest';
 import {HELP_VIDEOS} from '../src/ui/help-videos';
-import {JOB_GUIDES,LORRY_GUIDE,hasGuide,howToHtml} from '../src/ui/job-guide';
+import {JOB_GUIDES,JOB_TEXTS,LORRY_GUIDE,hasGuide,howToHtml} from '../src/ui/job-guide';
 import {loadingGuideHtml} from '../src/ui/loading-guide';
 import {groupJobs,WORKSHOP_GROUPS} from '../src/ui/workshop-menu';
 describe('How to guides',()=>{
  const actions=new Set([LORRY_GUIDE,...WORKSHOP_GROUPS.flatMap(groupJobs).map(j=>j.action)]);
  it('belongs to a real job and always has something in it',()=>{
-  for(const [action,guide] of Object.entries(JOB_GUIDES)){expect(actions.has(action),action).toBe(true);expect(Boolean(guide.html||guide.steps?.length||guide.videos?.length),action).toBe(true);}
+  for(const [action,guide] of [...Object.entries(JOB_GUIDES),...Object.entries(JOB_TEXTS)]){expect(actions.has(action),action).toBe(true);expect(Boolean(guide.html||guide.steps?.length||guide.videos?.length),action).toBe(true);}
  });
  it('keeps every playing film one tap from its job',()=>{
   const used=new Set(Object.values(JOB_GUIDES).flatMap(g=>g.videos??[]));

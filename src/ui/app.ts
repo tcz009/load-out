@@ -2856,6 +2856,17 @@ export class LoadOutApp {
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  /** The living festival runs inside the player's own event once its gates are open, so this goes there and straight to it. */
+  private async openLivingFestival(): Promise<void> {
+    await this.openVenueTakeover(undefined, undefined, true, 'open-living-festival');
+    const job = this.venueJob;
+    for (let i = 0; i < 240 && this.venueJob === job && job?.root.dataset.ready !== 'true'; i += 1) await new Promise((done) => setTimeout(done, 250));
+    if (!job || this.venueJob !== job) return;
+    const panel = job.root.querySelector<HTMLElement>('.ce-living');
+    if (panel && !panel.hidden) panel.scrollIntoView({ block: 'start' });
+    else this.toast('Build your event and open the gates. Your festival comes to life from there.');
+  }
+
   private async openPontoonCrew(): Promise<void> {
     if(this.pontoonJob||this.droneJob||this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
@@ -3624,6 +3635,8 @@ export class LoadOutApp {
         return;
       case 'open-own-event':
         void this.openVenueTakeover(undefined,undefined,true);return;
+      case 'open-living-festival':
+        void this.openLivingFestival();return;
       case 'open-exhibition-contracts':
         void this.openVenueTakeover(undefined,'expo',true,'open-exhibition-contracts');return;
       case 'open-exhibition-crew':
