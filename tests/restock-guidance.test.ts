@@ -95,3 +95,9 @@ for(const view of ['cab','forks'])it('frames '+view+' working points between por
   }
  }
 });
+it('hands the wheel back with a message when the crew are lost, and their button works again',()=>{
+ const {shift,tick,motion}=delivery(4.6);shift.turn.press('crew-whole');shift.assist={lost:true,next:()=>({throttle:0,steer:0,lift:0})};
+ tick();expect(shift.turn.on).toBe(false);expect(shift.hints.text(shift.time,shift.note,shift.waitingEntry,false)).toBe('The crew cannot find a clear way from here. Move a little and ask again.');
+ // The player has the machine, and the crew can be asked again.
+ expect(shift.canDrive).toBe(true);expect(shift.turn.press('crew-whole')).not.toBe(null);for(let i=0;i<60*25&&!motion.carrying;i++)tick();expect(motion.carrying).toBe(true);
+});
