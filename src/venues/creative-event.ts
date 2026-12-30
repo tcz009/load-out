@@ -183,7 +183,7 @@ export class CreativeEvent{
   this.briefHistory.add(gate);if(this.briefHistory.size>1200)this.briefHistory.delete(this.briefHistory.values().next().value!);
   try{localStorage.setItem(BRIEF_KEY,JSON.stringify([...this.briefHistory]));}catch{}
   const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.voiceAccepted,filmActive:this.filmActive});
-  if(settings.subtitles){this.crewBrief={label:result.delivery?'JIM · APPROVED CUE':'CREW BRIEF · WRITTEN',caption:result.delivery?.caption??result.brief,hook};this.renderBrief();}
+  if(settings.subtitles){this.crewBrief={label:result.delivery?'JIM':'CREW BRIEF · WRITTEN',caption:result.delivery?.caption??result.brief,hook};this.renderBrief();}
  }
  private renderBrief(){
   const brief=el(this.root,'[data-ce=crew-brief]'),container=this.draft.running?el(this.root,'.ce-live'):el(this.root,'.ce-build');
@@ -461,7 +461,7 @@ export class CreativeEvent{
   button.textContent=label;button.hidden=!!item&&!issue;caption.textContent=hint;button.disabled=!this.ready||this.busy;
  }
  private render(){const d=this.draft,s=this.spec(),b=bill(d.items);this.root.dataset.ready=String(this.ready);if(!this.contract)for(const b of this.root.querySelectorAll<HTMLButtonElement>('[data-ce-action=start-contract]'))b.setAttribute('aria-pressed','false');this.root.dataset.busy=String(this.busy);this.root.dataset.running=String(d.running);this.root.dataset.items=String(d.items.length);this.root.dataset.family=d.family;this.root.dataset.careerUnlocked=String(this.career.unlocked);
- el(this.root,'[data-ce=venue]').textContent=s.name+' · '+familyNames[d.family]+' · '+d.name;el(this.root,'[data-ce=viewtag]').textContent=d.running?(d.show?.phase==='complete'?'JOB COMPLETE':d.show?.phase==='strike'?'LOAD-OUT · STRIKE':d.show?.phase==='changeover'?'CHANGEOVER':d.family==='expo'?'EXHIBITION OPEN':'LIVE EVENT'):d.practice?'PRACTICE · 3D BUILD':'CAREER · 3D BUILD';el(this.root,'[data-ce=position]').textContent=this.selected?'X '+this.location.x.toFixed(1)+' · Z '+this.location.z.toFixed(1)+' · '+Number(this.angle.toFixed(2))+'° · '+(fineBarrier(this.selected??'')?'0.05m snap':'0.5m snap'):'SEED '+d.seed;
+ el(this.root,'[data-ce=venue]').textContent=s.name+' · '+familyNames[d.family]+' · '+d.name;el(this.root,'[data-ce=viewtag]').textContent=d.running?(d.show?.phase==='complete'?'JOB COMPLETE':d.show?.phase==='strike'?'LOAD-OUT · STRIKE':d.show?.phase==='changeover'?'CHANGEOVER':d.family==='expo'?'EXHIBITION OPEN':'LIVE EVENT'):d.practice?'PRACTICE · 3D BUILD':'CAREER · 3D BUILD';el(this.root,'[data-ce=position]').textContent=this.selected?'X '+this.location.x.toFixed(1)+' · Z '+this.location.z.toFixed(1)+' · '+Number(this.angle.toFixed(2))+'° · '+(fineBarrier(this.selected??'')?'0.05m snap':'0.5m snap'):'';
  el(this.root,'[data-ce=training-label]').textContent='Crew career · '+this.career.trained.length+'/'+DEPARTMENTS.length+' departments · '+this.career.stars+' stars';el(this.root,'[data-ce=training]').textContent=careerPathText(this.career);
  el(this.root,'[data-ce=status]').textContent=this.filmActive?'Director active · event unchanged…':this.busy?'Loading real 3D kit…':this.message||'Choose hire kit or tap installed equipment to move it. Auto-save is on.';el(this.root,'.ce-build').hidden=d.running;el(this.root,'.ce-footer').hidden=d.running;el(this.root,'.ce-live').hidden=!d.running;el(this.root,'.ce-selected').hidden=!this.selected;
  const last=d.items.at(-1),repeat=el(this.root,'[data-ce-action=repeat-last]'),copy=el(this.root,'[data-ce-action=copy-selected]');

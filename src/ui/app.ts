@@ -1413,7 +1413,7 @@ export class LoadOutApp {
       let metaLabel = '';
       if (id === 'career') metaLabel = `Load ${unlockedLevelNumber(this.save)} of 100`;
       else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
-      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest}`;
+      else if (id === 'tetris') metaLabel = this.save.stats.tetrisBest ? `Best ${this.save.stats.tetrisBest}` : 'Play';
       else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
       else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Opens at load 60';
       else metaLabel = 'Play';
