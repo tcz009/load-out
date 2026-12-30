@@ -3,7 +3,7 @@ import * as T from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {articulateF25Controls,PEDAL_PLATE,type GameLever} from '../src/plant/f25-cab-controls';
-import {F25SeatedOperator} from '../src/plant/f25-seated-operator';
+import {CrewForkDriver,F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DRIVERS} from '../src/plant/seated-driver';
 import {CREW_SKINS,readCrewTemplate,WRIST,type CrewSkinId} from '../src/render/crew-skin';
 import {TruckForklift,LORRY_CAB} from '../src/barrier/truck-forklift';
@@ -63,6 +63,12 @@ describe('the driver on the move',()=>{
   driver.wear('terry',await model('terry'));const mine=driver.driver!.root;expect(arm().geometry).not.toBe(before);
   driver.setFirstPerson(true);expect([mine.visible,arm().visible]).toEqual([false,true]);driver.setFirstPerson(false);expect([mine.visible,arm().visible]).toEqual([true,false]);
   for(const g of plain)g.traverse(o=>{if(o instanceof T.Mesh)expect(o.visible,'the plain figure is gone').toBe(false);});driver.dispose();
+ },30000);
+ it('a crew-driven copy of the truck holds the same knob and lever, and is the light figure when small',async()=>{
+  const {controls}=await rig(),d=new CrewForkDriver('terry',await model('terry')),skin=(d as unknown as {operator:F25SeatedOperator}).operator.driver!.skin,held=()=>{for(let i=0;i<200;i++){controls.sync({steer:.4},{...none,lift:1},1/60);d.update({steer:.4,speed:1,lift:1},1/60);}d.root.updateMatrixWorld(true);};held();
+  expect(skin.fist('L',V()).distanceTo(controls.wheelKnob().at)).toBeLessThan(.02);expect(skin.fist('R',V()).distanceTo(controls.leverGrip('lift'))).toBeLessThan(.02);
+  const cam=new T.PerspectiveCamera(50,.46,.1,200),seen=(far:number,frame:number)=>{cam.position.set(0,1.5,far);cam.lookAt(0,1.5,0);cam.updateMatrixWorld(true);const m=[] as T.Mesh[];skin.root.traverse(o=>{if(o instanceof T.Mesh&&o.visible)m.push(o);});for(const o of m)(o.onBeforeRender as (...a:unknown[])=>void)({info:{render:{frame}},domElement:{height:844}},null,cam);return d.distant;};
+  expect(seen(4,1)).toBe(false);expect(seen(40,2)).toBe(true);expect(seen(4,3)).toBe(false);d.dispose();
  },30000);
  it('nobody who drives is also on foot in the same job',()=>{
   const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':['colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};

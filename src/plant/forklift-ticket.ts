@@ -189,6 +189,8 @@ export class ForkliftTicket extends TicketRun{
   if(this.phase==='done'){this.fork.setOperatorVisible(true);const b=this.crew.actors[0].root.position,x=p.x-b.x,z=p.z-b.z,d=Math.hypot(x,z)||1,s=Math.sign(c.mark.x-b.x);if(this.passed)return {eye:V(b.x+x/d*3.1,1.75,b.z+z/d*3.1),target:V(b.x+s*(tall?.45:.9),tall?.75:1.15,b.z),fov:tall?58:46};}
   const cab=this.kind==='cab',look=this.controls.look,wide=tall?1.35:1;if(cab&&this.motion.carrying&&!this.back.on&&!this.turn.on)look.yaw=this.out.drag(look.yaw)?0:this.out.hold(look.yaw);
   const v=this.fork.view(this.kind,p,look,this.carryView,wide,cab||this.kind==='chase'?this.back.turn:0,{lean:this.out.lean,half:CASES.hx,glance:0});
+  // Upright, the pads cover the bottom of the screen: a wider, lower look keeps both hands above them.
+  if(cab&&tall){const k=(1-this.carryView)*(1-this.back.turn);v.target.y-=.45*k;v.fov+=20*k;}
   if(this.kind==='chase'){v.eye.y+=this.carryView*(tall?1.1:.7);v.fov+=tall?6:0;}
   if(this.kind==='forks'&&tall&&this.carryView<1){const s=Math.sin(p.heading),q=Math.cos(p.heading),at=(a:number,l:number,y:number)=>V(p.x+s*a+q*l,y,p.z+q*a-s*l),k=1-this.carryView;v.eye.lerp(at(-.42,-2.32,p.fork+1.13),k);v.target.lerp(at(2.1,-.22,p.fork+.12),k);v.fov=lerp(v.fov,76,k);}
   return v;

@@ -74,8 +74,9 @@ export class TruckForklift{
   this.driver.setFirstPerson(view==='cab');
   if(view==='cab'){
    // A load this wide fills the windscreen, so the driver leans right out to the left to see past it.
-   const eye=at(-.80,.42,1.86).lerp(at(-.35,1.75,2.05+Math.max(0,p.fork-.4)*.9),carry),target=at(3,.30,.75-look.pitch*2+Math.max(0,p.fork-.4)*.55).lerp(at(4.2,1.35,.55-look.pitch*2+Math.max(0,p.fork-.4)*.9),carry);
-   return {eye,target:target.sub(eye).applyAxisAngle(up,look.yaw).add(eye),fov:70};
+   // Upright, the pads cover the bottom of the screen: from further back and looking lower, both hands stay above them.
+   const tall=far>1,eye=at(tall?-1.0:-.80,tall?.36:.42,tall?1.93:1.86).lerp(at(-.35,1.75,2.05+Math.max(0,p.fork-.4)*.9),carry),target=at(3,.30,(tall?.05:.75)-look.pitch*2+Math.max(0,p.fork-.4)*.55).lerp(at(4.2,1.35,.55-look.pitch*2+Math.max(0,p.fork-.4)*.9),carry);
+   return {eye,target:target.sub(eye).applyAxisAngle(up,look.yaw).add(eye),fov:70+(tall?10*(1-carry):0)};
   }
   if(view==='forks'){const a=mastPoint(p.tilt,p.fork+1.35,.5),b=mastPoint(p.tilt,p.fork+.04,2.6),rise=p.fork-.31;return {eye:at(a.z,-1.95+p.shift,a.y).lerp(at(-.9,-3.6+p.shift,2.0+rise),carry),target:at(b.z,(far>1?.15:-.05)+p.shift,b.y).lerp(at(3.2,-.7+p.shift,.5+rise),carry),fov:62};}
   if(view==='top')return {eye:base.clone().addScaledVector(f,-1.2).setY(15*look.zoom),target:base.clone().addScaledVector(f,1.8),fov:46};

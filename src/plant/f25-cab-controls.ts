@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {ForkInput,ForkPose} from './forklift-motion';
 
 export type GameLever='lift'|'tilt'|'shift';
@@ -90,11 +91,16 @@ function pedalPlate(plate:T.Material,pad:T.Material){
  box(plate,.66,.016,long,0,-.008,long/2-.02);box(pad,.075,.02,.15,-.215,.012,long-.13);box(pad,.10,.02,.07,-.02,.012,long-.09);return g;
 }
 /** The baked engine cover comes as far forward as the seat back, so nobody could sit back against it. A pad on the seat back meets them. */
-function backPad(m:T.Material){const g=new T.Group(),pad=new T.Mesh(new T.BoxGeometry(.38,.40,.075,1,1,1),m);pad.castShadow=pad.receiveShadow=true;g.name='F25_back_pad';g.position.set(0,1.45,-.243);g.rotation.x=-.12;g.add(pad);return g;}
+function backPad(m:T.Material){const g=new T.Group(),pad=new T.Mesh(new RoundedBoxGeometry(.38,.40,.075,3,.032),m);pad.castShadow=pad.receiveShadow=true;g.name='F25_back_pad';g.position.set(0,1.45,-.243);g.rotation.x=-.12;g.add(pad);return g;}
 export function visualLever(input:ForkInput):GameLever|null{
  // Single visible right hand: lift takes precedence if several game keys
  // are held; this NEVER changes the physical input passed to ForkliftMotion.
  return Math.abs(input.lift)>.05?'lift':Math.abs(input.tilt??0)>.05?'tilt':Math.abs(input.shift??0)>.05?'shift':null;
+}
+/** The same knob and levers with nothing to see, for a truck drawn some other way (one of many copies): they only tell a driver where to hold. */
+export function unseenControls(){
+ const groups=Object.fromEntries(kinds.map(k=>{const g=new T.Group();g.position.copy(pivotFor(k));if(k!=='wheel'){g.position.x=SIDE_BY_SIDE[k].x;g.position.z=SIDE_BY_SIDE[k].z;}return [k,g];})) as Record<Part,T.Group>,ball=new T.Group();
+ ball.name='F25_steering_knob';ball.position.set(Math.cos(STEER_KNOB.at)*STEER_KNOB.out,.022,Math.sin(STEER_KNOB.at)*STEER_KNOB.out);groups.wheel.add(ball);return new F25CabControls(groups,0);
 }
 export class F25CabControls{
  active:GameLever|null=null;

@@ -84,9 +84,9 @@ export class ManualForklift{
    // the picture: the whole load on one side, the way ahead on the other. An
    // upright screen is narrow, so there it sits further back.
    const k=Math.min(1,Math.max(0,(p.fork-.4)/.45)),turn=(v:T.Vector3,more=0)=>v.sub(base).applyAxisAngle(up,look.yaw+more).add(base);
-   const oldEye=at(1.05+.4*k,0,2+.12*k),eye=this.seated&&this.seatedActor?at(-.24,far>1?-.045-.11*this.seatedActor.reachingOut:0,1.86).lerp(oldEye,k):oldEye,target=at(3+.4*k,0,.7+(far>1?.62:.2)*k-look.pitch*2),lift=Math.max(0,p.fork-.25)*.8;
+   const oldEye=at(1.05+.4*k,0,2+.12*k),eye=this.seated&&this.seatedActor?at(-.24,far>1?-.045-.13*this.seatedActor.reachingOut:0,1.86).lerp(oldEye,k):oldEye,target=at(3+.4*k,0,.7+(far>1?.62:.2)*k-look.pitch*2),lift=Math.max(0,p.fork-.25)*.8;
    const [ea,el,ey,ta,tl,ty,fov]=far>1?[.35,-1.6,1.85,3.2,-.86,.62,76]:[1,-1.8,1.8,3.2,-.9,.6,65];
-   const baseFov=this.seated&&this.seatedActor?74-6*k:68;
+   const baseFov=this.seated&&this.seatedActor?74-6*k+(far>1?11*this.seatedActor.reachingOut:0):68;
    const seen={eye:eye.lerp(at(ea,(el-wider)*across,ey+lift),carry),target:turn(target.lerp(at(ta,(tl-wider)*across,ty+lift-look.pitch*2),carry),out.glance),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;
    // Going backwards: round in the seat and out past the counterweight. The head
    // comes in first, then turns by the clear side, so the view never cuts through a post.

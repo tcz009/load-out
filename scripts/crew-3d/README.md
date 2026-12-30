@@ -104,4 +104,12 @@ The driver has a model of their own, made from sums and not from a crew model: `
 3. `node cab-view.mjs OUTDIR [night] [noshadow] [seat close front right left truck move]` draws straight, both locks and each lever.
 4. `node cab-game.mjs OUTDIR upright|sideways [night] [before=COMMIT]` does the same in the real Pit Team job on a phone, and prints the frame rate.
 
-In the F25 both hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is for the forklift on the back of the lorry. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.
+In both forklifts the hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is kept for a machine without a knob. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.
+
+## Who sits in the forklift
+
+An approved crew person drives: `ManualForklift.create(audio, tineAt, forkTip, 'terry')`, or `fork.wear(who, model)` at any later time. From outside it is their own model, body and hands (`src/plant/seated-driver.ts`); from the seat it is the arm above in their skin and sleeve colours. The plain figure stays only if the model cannot be fetched. They change to the light figure by themselves when small on the screen, so crew-driven trucks need nothing more.
+
+- `DRIVERS` lists who has been fitted and how they sit. Terry and the rigger fit the F25; Colin has the lorry's own forklift. Rosa and Maya touched the wheel or the roof, and Jake, Sam and Lee are too tall for the F25, so they are not on it.
+- Never the same person twice in a job: `tests/seated-driver.test.ts` holds the list of who is on foot, and measures hands, wrists and every part of the cab. `SEATED=/tmp/x` writes the numbers out.
+- `node cab-view.mjs OUT who=terry wide other back lever` shows them in the cab, `node driver-game.mjs OUT pit|ticket|steel upright|sideways` in the real jobs, with the frame rate and the download.

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {actorGeometries,type ActorGeometryName} from '../living-festival/actor-geometry';
-import {PEDAL_PLATE,type F25CabControls,type GameLever} from './f25-cab-controls';
+import {PEDAL_PLATE,unseenControls,type F25CabControls,type GameLever} from './f25-cab-controls';
 import type {ForkPose} from './forklift-motion';
 import {DriverArm} from './driver-arm';
 import {DRIVERS,SeatedDriver,type Cab} from './seated-driver';
@@ -101,4 +101,13 @@ export class F25SeatedOperator{
   return {...this.controls.snapshot(),reach:this.reach,selected:this.selected,leftHand:left.grip.toArray(),rightHand:right.grip.toArray(),leftGripError:left.grip.distanceTo(knob?knob.at:this.controls.wheelGrip(1)),rightGripError:right.grip.distanceTo(goal),wristBends:this.arms.map(a=>a.bend),armLengths:this.arms.map(a=>[a.shoulder.distanceTo(a.elbow),a.elbow.distanceTo(a.wrist)]),headYaw:this.head.rotation.y,backYaw:this.torso.rotation.y,lookingBack:this.looking,shoulderSlip:this.arms.map(a=>a.shoulder.distanceTo(this.shoulder(a.side))),headVisible:this.head.visible,bodyVisible:this.torso.visible,legsVisible:this.legs.visible,seat:this.pelvis.toArray()};
  }
  dispose(){this.person?.dispose();this.root.removeFromParent();for(const a of this.arms)a.dispose();for(const g of Object.values(this.geo))g.dispose();for(const m of this.mats.values())m.dispose();}
+}
+/** An approved person for a truck the crew drive, where the truck itself is one of many copies: put `root` where the truck is and
+ * call `update` once a frame. They look back in reverse, work the lever and are the light figure whenever they are small on the screen. */
+export class CrewForkDriver{
+ private readonly controls=unseenControls();private readonly operator=new F25SeatedOperator(this.controls);readonly root=this.operator.root;
+ constructor(who:CrewSkinId,model:CrewTemplate){this.operator.wear(who,model);}
+ update(p:{steer:number;speed:number;/** 1 going up, -1 coming down */lift?:number},dt:number){this.controls.sync(p,{throttle:p.speed<-.05?-1:0,steer:p.steer,lift:p.lift??0},dt);this.operator.sync(p,dt);}
+ /** True while the light figure is the one drawn. */get distant(){return this.operator.driver!.distant;}
+ dispose(){this.operator.dispose();}
 }
