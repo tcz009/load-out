@@ -96,8 +96,8 @@ def band(p,path,outs,w,t,c):
   d=(q[min(n-1,i+1)]-q[max(0,i-1)]).normalized();o=Vector(outs[i] if isinstance(outs,list) else outs);o=(o-d*o.dot(d)).normalized();s=d.cross(o)
   for a,b in ((-1,1),(1,1),(1,-1),(-1,-1)):p.v.append(tuple(v+s*a*w/2+o*b*t/2))
  for i in range(n-1):
-  for j in range(4):a,b=k+4*i+j,k+4*i+(j+1)%4;p.f.append((a,a+4,b+4,b));p.c.append(c)
- p.f+=[(k,k+1,k+2,k+3),tuple(k+4*(n-1)+j for j in (3,2,1,0))];p.c+=[c,c]
+  for j in range(4):a,b=k+4*i+j,k+4*i+(j+1)%4;p.f.append((b,b+4,a+4,a));p.c.append(c)
+ p.f+=[(k+3,k+2,k+1,k),tuple(k+4*(n-1)+j for j in range(4))];p.c+=[c,c]
 
 # ---- The pickle ----------------------------------------------------------------
 BUTTON={'up':.047,'down':.017};FACE=.0195;HEEL=-.083
@@ -195,7 +195,7 @@ def make_bag():
   p.pipe([v for v in over if v.y>.455],.0195,'black',12)
   for q in (-A,A):
    for y in (.085,.315):
-    c=Vector(leg(q,y));t=Vector(o(q));x=t.cross(Vector((0,1,0)));z=t*(.0022 if y<.2 else .0042)
+    c=Vector(leg(q,y));t=Vector(o(q));x=t.cross(Vector((0,1,0)));z=t*(.0030 if y<.2 else .0052)
     for a,b in (((-1,-1),(1,1)),((-1,1),(1,-1))):p.pipe([tuple(c+z+x*a[0]*.012+Vector((0,a[1]*.014,0))),tuple(c+z+x*b[0]*.012+Vector((0,b[1]*.014,0)))],.0011,'black',4)
  # A band round the middle and brass eyelets in the rim.
  for a in [math.radians(v) for v in (20,41,90,139,160,200,221,270,319,340)]:

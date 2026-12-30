@@ -8896,12 +8896,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.rig-kit-bag` — Rope and kit bag
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/rig-kit-bag.png` (registry path `assets/blueprint-kit/images/rig-kit-bag.png`; served from the public root, 68.9 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-kit-bag.png` (registry path `assets/blueprint-kit/images/rig-kit-bag.png`; served from the public root, 69.0 KB)
 - **Purpose:** Stock picture on the kit shelf.
 - **Screens:** `blueprint-studio`, `kit-showroom`
 - **Dimensions / aspect:** 320 × 320 px · 1:1
 - **Recommended resolution:** 320 × 320 px
-- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 68.9 KB)
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 69.0 KB)
 - **Replacement instructions:** Render again from the model with scripts/bake-rigging-kit.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.
@@ -8994,12 +8994,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.rig-beam-padding` — Beam-edge padding
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/rig-beam-padding.png` (registry path `assets/blueprint-kit/images/rig-beam-padding.png`; served from the public root, 87.2 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-beam-padding.png` (registry path `assets/blueprint-kit/images/rig-beam-padding.png`; served from the public root, 87.1 KB)
 - **Purpose:** Stock picture on the kit shelf.
 - **Screens:** `blueprint-studio`, `kit-showroom`
 - **Dimensions / aspect:** 320 × 320 px · 1:1
 - **Recommended resolution:** 320 × 320 px
-- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 87.2 KB)
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 87.1 KB)
 - **Replacement instructions:** Render again from the model with scripts/bake-rigging-kit.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-rigging-kit.py. Own plain design; no maker is copied.
