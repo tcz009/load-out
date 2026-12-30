@@ -4,7 +4,7 @@ import { faults, stareFaults, type EyePose, type EyeSeen } from '../scripts/crew
 import { PEOPLE, cameraAt, openEyes, see, type Eyes, type Person } from '../scripts/crew-3d/eye-people';
 import { makeMojoCrew } from '../src/barrier/mojo-crew-actor';
 import { CrewSkin } from '../src/render/crew-skin';
-import { FURTHEST, JIM_EYES, NEW_EYES, aimEyes, softLimit, type EyeBuild, type Look } from '../src/render/eye-aim';
+import { EASED, FURTHEST, JIM_EYES, NEW_EYES, aimEyes, softLimit, type EyeBuild, type Look } from '../src/render/eye-aim';
 import { PAINTED } from '../src/render/painted-eyes';
 
 vi.setConfig({ testTimeout: 90000 });
@@ -49,7 +49,8 @@ describe('everybody\'s eyes', () => {
       for (const round of [30, -30]) { const c = cameraAt(e, 2.5, round), approved = see(e, c, { shapes: manner(n) }), s = see(e, c, pose(e, { side: 0, up: 0, keen: 1 }, eased)); expect(faults(s, { approved, atYou: false }), `${n} from ${round}`).toEqual([]); } } }
   });
   it('shut right over the ball, with nothing coming through', () => {
-    for (const n of PEOPLE) { const e = all.get(n)!, cam = cameraAt(e, 2.5); let last = rest.get(n)!.map((s) => s.pixels); for (const b of [0.25, 0.5, 0.75, 1]) { const s = see(e, cam, { shapes: { ...manner(n), blink: b, blinkArc: 4 * b * (1 - b) } }); s.forEach((k, i) => { expect(k.pixels, `${n} at ${b}`).toBeLessThan(last[i]); if (b < 1) expect(k.through, `${n} at ${b}`).toBeLessThan(0.02); else expect(k.pixels / rest.get(n)![i].pixels, `${n} shut`).toBeLessThan(0.015); }); last = s.map((k) => k.pixels); } }
+    for (const n of PEOPLE) { const e = all.get(n)!, cam = cameraAt(e, 2.5); let last = rest.get(n)!.map((s) => s.pixels); for (const b of [0.25, 0.5, 0.75, 1]) { const s = see(e, cam, { shapes: { ...manner(n), blink: b, blinkArc: 4 * b * (1 - b) } }); s.forEach((k, i) => { expect(k.pixels, `${n} at ${b}`).toBeLessThan(last[i]); if (b < 1) expect(k.through, `${n} at ${b}`).toBeLessThan(0.02); else expect(k.pixels / rest.get(n)![i].pixels, `${n} shut`).toBeLessThan(0.015); }); last = s.map((k) => k.pixels); }
+      const eased = pose(e, { side: 0, up: 0, keen: 1 }, true), shut = see(e, cam, { ...eased, shapes: { ...eased.shapes, blink: 1 } }); shut.forEach((k, i) => expect(k.pixels / rest.get(n)![i].pixels, `${n} shut, looking at you`).toBeLessThan(0.015)); }
   });
   it('catches eyes that are wrong, and the first Bloodshot still', () => {
     const e = all.get('jim')!, cam = cameraAt(e, 2.5), approved = rest.get('jim')!, turned = (l: number, r: number, c = cam) => see(e, c, { turn: [V(l * DEG), V(r * DEG)], shapes: manner('jim') });
@@ -69,13 +70,13 @@ describe('everybody\'s eyes', () => {
     // A blank sheet stands in for the picture: only the movement is measured here.
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) }) }) });
     const stuck = (on: boolean) => { NEW_EYES.on = on; const out: string[] = []; for (const n of PEOPLE) { if (n === 'jim') continue; const e = all.get(n)!, m = e.face.material as T.MeshStandardMaterial, sheet = new T.Texture({ width: 4, height: 4 } as never); m.map = m.roughnessMap = sheet;
-      const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, e.template!), slide = (skin as unknown as { eyes: { slide: { value: T.Vector2[] } } }).eyes.slide.value, x: number[] = []; for (let i = 0; i < 1200; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); x.push(slide[0].x); expect(slide[0].x - slide[1].x).toBeGreaterThanOrEqual(-1e-9); }
+      const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, e.template!), slide = (skin as unknown as { eyes: { slide: { value: T.Vector2[] } } }).eyes.slide.value, x: number[] = []; for (let i = 0; i < 1200; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); x.push(slide[0].x); if (!on || !EASED.includes(m.name)) expect(slide[0].x, `${n} is as approved`).toBe(slide[1].x); expect(slide[0].x - slide[1].x).toBeGreaterThanOrEqual(-1e-9); }
       const f = stareFaults(x, 0.03); if (f.length) out.push(`${n}: ${f.join()}`); skin.dispose(); crew.dispose(); } NEW_EYES.on = false; return out; };
     expect(stuck(false)).toEqual(['terry', 'maya', 'lee', 'sam', 'dj', 'rigger'].map((n) => `${n}: dead stare`)); // painted eyes, until the new look is switched on
-    expect(stuck(true)).toEqual([]);
+    expect(stuck(true)).toEqual(['lee: dead stare', 'sam: dead stare']); // left as approved: nobody could see a difference on them
   }, 60000);
   it('put both eyes and the head on whoever is being watched', () => {
-    NEW_EYES.on = true; const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, all.get('jake')!.template!), inner = skin as unknown as { eyes: { slide: { value: T.Vector2[] } }; lookYaw: number };
+    NEW_EYES.on = true; const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, all.get('colin')!.template!), inner = skin as unknown as { eyes: { slide: { value: T.Vector2[] } }; lookYaw: number };
     for (const side of [1, -1]) { skin.watch = new T.Vector3(side * 1.5, 1.6, 2); for (let i = 0; i < 6; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); } const eyes = (inner.eyes.slide.value[0].x + inner.eyes.slide.value[1].x) / 2, head = inner.lookYaw; expect(eyes * side, 'eyes first').toBeGreaterThan(0.005);
       for (let i = 0; i < 180; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); } expect(inner.lookYaw * side, 'then the head').toBeGreaterThan(Math.max(0.45, head * side)); expect(Math.abs(inner.eyes.slide.value[0].x + inner.eyes.slide.value[1].x) / 2, 'and the eyes come back to the middle').toBeLessThan(0.005); }
     skin.dispose(); crew.dispose(); NEW_EYES.on = false;
