@@ -55,9 +55,9 @@ const front=(yaw:number)=>V(Math.sin(yaw),0,Math.cos(yaw));
 export class RiversideMoves{
  /** Cable ramps lying across the crew's way. */
  bumps:readonly Point[]=[];
- private ground(x:number,z:number){return this.site.ground(x,z,this.bumps);}
+ protected ground(x:number,z:number){return this.site.ground(x,z,this.bumps);}
  /** Everybody else on site, so nobody walks through anybody. */
- constructor(readonly verbs:CrewVerbs,private readonly crew:readonly Actor[],private readonly loaded:ReadonlySet<Actor>,private readonly site:Site={ground:groundAt,around:aroundVans}){}
+ constructor(readonly verbs:CrewVerbs,protected readonly crew:readonly Actor[],protected readonly loaded:ReadonlySet<Actor>,protected readonly site:Site={ground:groundAt,around:aroundVans}){}
  /** Give way to loaded kit ahead, to a mate going the same way in front, and to
   * the one with the lower number when two set off side by side. */
  private inTheWay(a:Actor,yaw:number){
@@ -74,7 +74,7 @@ export class RiversideMoves{
  *turn(a:Actor,to:number,pose=()=>this.verbs.step(a)):Script{const from=a.root.rotation.y,by=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)));if(by<.05){a.root.rotation.y=to;return;}yield* tween(by/5,u=>{a.root.rotation.y=spin(from,to,u);pose();});}
  /** Where this person stands to hold a piece by its handle. */
  behind(kit:T.Object3D,h:Handle):Point{const f=front(kit.rotation.y);return [kit.position.x-f.x*(h.back+REACH),kit.position.z-f.z*(h.back+REACH)];}
- private set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){
+ protected set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){
   const f=front(yaw),y=this.ground(x,z),ahead=this.ground(x+f.x*.3,z+f.z*.3),back=this.ground(x-f.x*.3,z-f.z*.3);
   kit.rotation.order='YXZ';kit.position.set(x,(ahead+back)/2||y,z);kit.rotation.set(Math.atan2(back-ahead,.6),yaw,0);
   const [ax,az]=this.behind(kit,h);a.root.position.set(ax,this.ground(ax,az),az);a.root.rotation.y=yaw;this.grip(a,kit,h,1);
