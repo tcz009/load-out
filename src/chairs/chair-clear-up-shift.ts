@@ -59,7 +59,7 @@ export class ChairClearUpShift{
   (q('[data-pt=horn]').firstChild as Text).data='Let go';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.16;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D hall after an event, full of chairs');this.view.append(this.renderer.domElement);
   this.sky=yardSky(this.renderer);this.scene.environment=this.sky;this.scene.environmentIntensity=.42;this.quality=new JobQuality('chair-clear-up',this.renderer,this.scene,1.5,()=>this.resize());
-  this.hall=new ChairHall(this.scene,art,audio,()=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera);});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
+  this.hall=new ChairHall(this.scene,art,audio,who=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera).then(()=>this.drawOnce(who));});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // The one button is held, not pressed: finger, mouse, or the space bar.
   const b=q<HTMLButtonElement>('.sl-clamp');b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);this.tapped=true;try{b.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
@@ -174,6 +174,10 @@ export class ChairClearUpShift{
  private stored(){return this.job.h.stacks.filter(s=>s.slot.startsWith('bay')).reduce((n,s)=>n+s.items.length,0);}
  private finish(){
   const r=score(this.shift,this.job.h.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.crewOff();this.finale=0;this.lastLook();this.controls.clear();this.setPhase('result');this.audio.setMusicCue('menu');this.voice.enter('finale','banter.curry');
+ }
+ /** Somebody not on yet is drawn once as soon as they are here, or the picture stops for a moment when they walk on. */
+ private drawOnce(who:T.Object3D){
+  if(this.dead||who.visible)return;const was:(()=>void)[]=[];who.traverse(o=>{if(o!==who&&!/_Far/.test(o.name)&&!/_Far/.test(o.parent?.name??''))return;const v=o.visible;was.push(()=>{o.visible=v;});o.visible=true;});this.renderer.render(this.scene,this.camera);for(const back of was)back();
  }
  // ---- The last look --------------------------------------------------------
  private noLook(){this.end?.dispose();this.look?.dispose();this.end=this.look=null;this.closing=-1;this.hall.safety.actors[0].root.visible=false;}
