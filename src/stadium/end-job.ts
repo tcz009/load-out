@@ -20,8 +20,9 @@ export type EndSave={v:1;phase:'brief'|'work'|'result';time:number;/** what is s
 const parked=():ForkliftSave=>({pose:{x:PARK.x,z:PARK.z-F25.frontAxle,heading:0,speed:0,steer:0,roll:0,fork:LOW,tilt:0,shift:0},hold:{x:0,z:0,yaw:0},carrying:false,trimmed:false});
 export function freshSave(keep:{stars:number;tip:number}={stars:0,tip:0}):EndSave{
  const s:EndSave={v:1,phase:'brief',time:0,stand:PIECES.map(()=>true),stillages:STILLAGES.map((kind,s)=>{const spot=LAID_OUT.indexOf(s);return {kind,at:'floor',x:spot<0?slotX(s):spotX(spot),y:0,z:spot<0?ROW_Z:SPOT_Z,yaw:0,pieces:[],strapped:false,sorted:false,lorry:-1};}),block:Array.from({length:BLOCK_LOADS},()=>true),lorry:0,fork:parked(),aboard:false,me:{x:-1.2,z:2.6},mine:0,clean:0,runs:0,short:0,bumps:0,stars:keep.stars,tip:keep.tip};
- // The crew made a start: the first stillage is full and in its row.
- if(GUESS.begun){const l=s.stillages[0];PIECES.forEach((p,i)=>{if(p.kind==='seats'&&p.row===0&&l.pieces.length<GUESS.cap.seats){l.pieces.push(i);s.stand[i]=false;}});l.strapped=l.sorted=true;const d=s.stillages[STILLAGES.indexOf('decks')];PIECES.forEach((p,i)=>{if(p.kind==='decks'&&p.row===0){d.pieces.push(i);s.stand[i]=false;}});}return s;
+ // The crew made a start: both front rows are down to the frame. Whatever got full is strapped, and the first of those is in its row.
+ if(GUESS.begun){PIECES.forEach((p,i)=>{if(p.kind==='frame'||p.row>1)return;const l=s.stillages.find(q=>q.kind===p.kind&&q.pieces.length<GUESS.cap[p.kind])!;l.pieces.push(i);s.stand[i]=false;});for(const l of s.stillages)l.strapped=l.pieces.length===GUESS.cap[l.kind];s.stillages[0].sorted=true;}
+ return s;
 }
 const num=(v:unknown,a:number,b:number,d:number)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 /** Reads a save, whatever is in it. Anything that does not add up starts the job again: a piece is on the stand or on one stillage, never both and never neither. */
@@ -52,7 +53,7 @@ export const HELD:Readonly<Record<Kind,number>>={seats:.48,decks:.78,frame:.86};
 const DEEP:Readonly<Record<Kind,number>>={seats:.34,decks:.5,frame:.2};
 /** Two people and what is between them. The first pair is the player and their mate. */
 export type Pair={who:readonly [StageWalk,StageWalk];job:'idle'|'fetch'|'take'|'carry'|'put'|'strap'|'clear';piece:number;to:number;index:number;t:number;rest:number;/** middle of the piece */c:Pt;y:number;/** which way along x the first of them stands */side:1|-1;path:Pt[];/** ground that is theirs for now */area:Box[];/** and the last bit, in to the stillage: they wait beside it for whoever is there */last:Box[];vx:number;vz:number;stuck:number;/** the way they are waiting to have */want:Box[];/** where they are stepping back to with it, to let the player's lift by, and for how much longer */give:{at:Pt;t:number}|null;/** the ground they stepped back over the last time */gave?:Box};
-export type Machine={who:string;firm:'ours'|'theirs';motion:ForkliftMotion;drive:Drive|null;job:'idle'|'empty'|'run'|'out'|'block'|'home'|'away';load:number;target:number;to:number;/** it has been moved off its line, and has to look again */redo?:boolean;/** what it has just set down, until the forks are out of it */left:number;lie:number;rest:number;horn:number;stuck:number;/** the bit of road it is rolling back over to let the player by, and how much longer it will wait there */off:AssistStep|null;stay:number;/** where the player sat when it made room without being asked, and how long it leaves them to use it */kept:{at:Pt;t:number;/** how far they have to get before it carries on */far:number}|null};
+export type Machine={who:string;firm:'ours'|'theirs';motion:ForkliftMotion;drive:Drive|null;job:'idle'|'empty'|'run'|'out'|'block'|'home'|'away';load:number;target:number;to:number;/** it has been moved off its line, and has to look again */redo?:boolean;/** what it has just set down, until the forks are out of it */left:number;lie:number;/** it ran up against the player: it waits longer when it has backed off */long?:boolean;rest:number;horn:number;stuck:number;/** the bit of road it is rolling back over to let the player by, and how much longer it will wait there */off:AssistStep|null;stay:number;/** where the player sat when it made room without being asked, and how long it leaves them to use it */kept:{at:Pt;t:number;/** how far they have to get before it carries on */far:number}|null};
 const box=(id:string,p:Pt,h=.17):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:h,halfZ:h}),STILL:ForkInput={throttle:0,steer:0,lift:0};
 const rect=(x:number,z:number,hx:number,hz:number,yaw=0):Box=>({x,z,hx,hz,yaw});
 export class EndJob{
@@ -201,7 +202,7 @@ export class EndJob{
    if(d){
     // Somebody has had it away already: carry on round without.
     if(d.step?.kind==='pick'&&!aim&&!m.motion.carrying){this.finish(m);continue;}
-    const a=axle(p),off=!!m.off&&d.step===m.off;if(m.off&&!off){m.off=null;m.stay=4;d.own=d.at;/* and whoever it was for goes first */if(this.plan)m.kept={at:{x:this.motion.pose.x,z:this.motion.pose.z},t:5,far:.8};}go=d.input(dt,m.motion,aim,off?[]:this.claims(m),[...this.room(a),...this.plan||off?[]:this.meRect],off?()=>true:this.openFor(m),off?[]:this.queue(m));
+    const a=axle(p),off=!!m.off&&d.step===m.off;if(m.off&&!off){m.off=null;m.stay=4;d.own=d.at;/* and whoever it was for goes first */if(this.plan)m.kept={at:{x:this.motion.pose.x,z:this.motion.pose.z},t:m.long?14:5,far:.8};m.long=false;}go=d.input(dt,m.motion,aim,off?[]:this.claims(m),[...this.room(a),...this.plan||off?[]:this.meRect],off?()=>true:this.openFor(m),off?[]:this.queue(m));
     // Held up by somebody driving past it: it stays where it is till they are by, and does not creep up behind them.
     if(!off&&!this.plan&&this.s.aboard){const near=gap(a,axle(this.motion.pose))<7;if(d.by==='person'&&near&&this.still<4)m.stay=1.4;else m.stay=near&&this.still<4?m.stay-dt:0;if(m.stay>0)go=STILL;}
     if(m.kept&&!off){m.kept.t-=dt;if(m.kept.t<=0||gap(m.kept.at,this.motion.pose)>m.kept.far)m.kept=null;else{go=STILL;d.own=d.at;}}
@@ -217,7 +218,10 @@ export class EndJob{
    if(m.load>=0&&r.stillage)Object.assign(this.s.stillages[m.load],{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
    if(r.event==='drop'&&m.load>=0){const q=this.s.stillages[m.load];q.at=m.job==='out'?'lorry':'floor';if(m.job==='out')q.lorry=this.s.lorry;if(m.job==='run')q.sorted=true;m.left=m.load;m.load=-1;m.target=-1;this.say('knock','',p);}
    // Not quite in line with it: straight back out, and have another go at it from there.
-   if(d&&m.motion.bump&&go.throttle&&Math.abs(p.speed)<.03){m.stuck+=dt;if(m.stuck>.8&&d.step){m.stuck=0;const at=d.steps.indexOf(d.step),f=forward(p.heading),a=axle(p),back:Pt[]=[0,.5,1,1.5,2,2.5,3].map(k=>({x:a.x-f.x*k,z:a.z-f.z*k})),s=d.step;m.drive=setOff(m.who,this.runUp(m)??(s.kind==='drive'&&!s.reverse?[{kind:'drive',path:back,reverse:true,speed:1},{kind:'drive',path:tail(s.path,3),speed:1},...d.steps.slice(at+1)]:d.steps.slice(at)),p,m.motion.carrying,m.job);}}else if(!go.throttle||Math.abs(p.speed)>.1)m.stuck=0;
+   if(d&&m.motion.bump&&go.throttle&&Math.abs(p.speed)<.03){m.stuck+=dt;if(m.stuck>.8&&d.step){m.stuck=0;const at=d.steps.indexOf(d.step),f=forward(p.heading),a=axle(p),back:Pt[]=[0,.5,1,1.5,2,2.5,3].map(k=>({x:a.x-f.x*k,z:a.z-f.z*k})),s=d.step;
+    // It is the player's machine it is up against: no use having another go. Back, and wait there until they have moved.
+    if(m.motion.bump==='you'&&s.kind==='drive'&&!s.reverse){m.off={kind:'drive',path:back,reverse:true,speed:1};m.long=true;m.drive=setOff(m.who,[m.off,{kind:'drive',path:tail(s.path,3),speed:1},...d.steps.slice(at+1)],p,m.motion.carrying,m.job);}
+    else m.drive=setOff(m.who,this.runUp(m)??(s.kind==='drive'&&!s.reverse?[{kind:'drive',path:back,reverse:true,speed:1},{kind:'drive',path:tail(s.path,3),speed:1},...d.steps.slice(at+1)]:d.steps.slice(at)),p,m.motion.carrying,m.job);}}else if(!go.throttle||Math.abs(p.speed)>.1)m.stuck=0;
    if(r.event==='bump'){m.lie++;this.bumpLog.push(this.s.time.toFixed(1)+' '+m.who+' '+m.motion.bump+' '+JSON.stringify(axle(p)));}
    if(d?.done)this.finish(m);
   }

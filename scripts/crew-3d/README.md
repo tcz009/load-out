@@ -110,7 +110,8 @@ In both forklifts the hands use the knob grip: the left on the steering knob, th
 
 An approved crew person drives: `ManualForklift.create(audio, tineAt, forkTip, 'terry')`, or `fork.wear(who, model)` at any later time. From outside it is their own model, body and hands (`src/plant/seated-driver.ts`); from the seat it is the arm above in their skin and sleeve colours. The plain figure stays only if the model cannot be fetched. They change to the light figure by themselves when small on the screen, so crew-driven trucks need nothing more.
 
-- `DRIVERS` lists who has been fitted and how they sit. Terry and the rigger fit the F25; Colin has the lorry's own forklift. Rosa and Maya touched the wheel or the roof, and Jake, Sam and Lee are too tall for the F25, so they are not on it.
+- `DRIVERS` lists who has been fitted and how they sit. Terry and the rigger fit the F25 on every lever, so only they have the player's truck; Colin has the lorry's own forklift. Maya, Sam, the DJ and the medic (`crew: true`) sit a little forward with a rounder back: they are only for trucks the crew drive, where nobody tilts or shifts the forks. Rosa, Lee, Colin and Jake do not fit the F25.
+- A truck the crew drive: `new CrewForkDriver(who, model, fork.node('F25'))`, then `follow({x, z, heading, fork}, dt)` every frame. It works out the steering and the lift from where the truck has got to. A job never waits for the driver to load.
 - Never the same person twice in a job: `tests/seated-driver.test.ts` holds the list of who is on foot, and measures hands, wrists and every part of the cab. `SEATED=/tmp/x` writes the numbers out.
 - `node cab-view.mjs OUT who=terry wide other back lever` shows them in the cab, `node driver-game.mjs OUT pit|ticket|steel upright|sideways` in the real jobs, with the frame rate and the download.
 

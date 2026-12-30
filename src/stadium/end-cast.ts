@@ -6,6 +6,7 @@ import type {StageWalk} from '../changeover/stage-walk';
 import {Squad} from '../nye/crew-instancing';
 import {armsFor,type Sign} from '../plant/banksman';
 import {F25,axle,wrapAngle} from '../plant/forklift-motion';
+import {CrewForkDriver} from '../plant/f25-seated-operator';
 import type {ManualForklift} from '../plant/manual-forklift';
 import {Many,bake,colourOf,slab} from '../render/baked';
 import {TIME,type EndJob,type Pair} from './end-job';
@@ -22,15 +23,17 @@ const GRIP:Readonly<Record<Kind,{x:number;z:number;y:number;wide:number}>>={seat
 /** Both firms' machines: ours in the same paint as the player's, theirs in two of their own. */
 const PAINT=[0xffc000,0xffc000,0x2f7fd6,0x2f7fd6,0x36a36a],SHIRT=[0xe4d03b,0xe4d03b,0xff7a2f,0xff7a2f,0xff7a2f];
 const FOLD_LEG=.045;
-/** Who is who: the player and their mate, the other pairs as they stand in the job, and whoever is at the lorry. Nobody is there twice. */
-export const CREW:readonly CrewSkinId[]=['terry','jake','rigger','lee','colin','maya','rosa','dj','sam'];
+/** Who is who on foot: the player and their mate, the other pair as they stand in the job, and whoever is at the lorry. */
+export const CREW:readonly CrewSkinId[]=['terry','jake','lee','rosa','colin'];
+/** And at the wheel, one for each of the other machines: our two, then the other firm's. The player's own is Terry's. Nobody is there twice. */
+export const WHEEL:readonly CrewSkinId[]=['rigger','maya','sam','dj','medic'];
 export type Crew=readonly (CrewTemplate|null)[];
 export class EndCast{
  readonly root=new T.Group();private gait=new CrewWalk();private crews:ReturnType<typeof makeMojoCrew>[]=[];private actors:CrewActor[]=[];private squad:Squad|null=null;private skins:CrewCast;/** the mate is off with the bin, and is posed by that */rolling=false;private smooth=new Map<CrewActor,{g:number;l:number;n:number}>();private all:Many[]=[];private mats:T.Material[]=[];
- private many:Record<'seats'|'far'|'decks'|'frame'|'leg'|'stillage'|'strap'|'body'|'paint'|'shirt'|'front'|'rear'|'mast'|'rails'|'carriage'|'head',Many>;private mast=V();private neck=V();private wheels:{at:T.Vector3;rear:boolean}[]=[];
+ private many:Record<'seats'|'far'|'decks'|'frame'|'leg'|'stillage'|'strap'|'body'|'paint'|'shirt'|'front'|'rear'|'mast'|'rails'|'carriage'|'head'|'plain'|'wheel'|'lever',Many>;/** the approved people sat in the other machines, and how high each one's forks were */private drivers:(CrewForkDriver|null)[]=[];private forks:number[]=[];private mast=V();private neck=V();private rim=V();private stick=V();private wheels:{at:T.Vector3;rear:boolean}[]=[];
  private m=new T.Matrix4();private n=new T.Matrix4();private o=new T.Matrix4();private q=new T.Quaternion();private e=new T.Euler();private p=V();private s=V(1,1,1);private yaws:number[]=[];
  private shown:Sign|null=null;private arms=0;private pointing=1;private hands=[V(),V()];private waved:'come'|'stop'|null=null;
- constructor(scene:T.Object3D,stock:EndStock,private venue:EndVenue,fork:ManualForklift,people:number,audio:AudioEngine,crew:Crew){
+ constructor(scene:T.Object3D,stock:EndStock,private venue:EndVenue,fork:ManualForklift,people:number,audio:AudioEngine,crew:Crew,wheel:Crew=[]){
   scene.add(this.root);for(let i=0;i<people;i+=2)this.crews.push(makeMojoCrew('crew',Math.min(2,people-i) as 1|2));this.actors=this.crews.flatMap(c=>c.actors);for(const a of this.actors)this.root.add(a.root);
   // Anybody whose 3D body could not be had stays the plain figure, all of those drawn together.
   const plain=this.actors.filter((_,i)=>!crew[i]);if(plain.length){this.squad=new Squad(plain);this.root.add(this.squad.group);for(const a of plain)a.root.traverse(o=>o.layers.disable(0));}
@@ -46,11 +49,13 @@ export class EndCast{
   const legs=bake(new T.Group().add(new T.Mesh(new T.BoxGeometry(1e-3,1e-3,1e-3),new T.MeshStandardMaterial())),{extra:leg});for(const g of leg)g.dispose();
   // The same machine as the player's, driver and all, in the pieces that move.
   const name=(k:string)=>{const o=fork.root.getObjectByName(k);if(!o)throw Error('The forklift has no '+k);return o;};fork.sync({x:0,z:0,heading:0,speed:0,steer:0,roll:0,fork:F25.restTop,tilt:0,shift:0});fork.root.updateMatrixWorld(true);
-  const wheel=['FrontL','FrontR','BackL','BackR'].map(k=>name('Wheel_'+k)),mast=name('MastTilt'),rails=name('SlideRails'),carriage=name('Carriage'),head=name('F25_operator_head'),stop=new Set<T.Object3D>([...wheel,mast,rails,carriage,head]),yellow=(m:T.Mesh)=>(m.material as T.Material).name==='paint',shirt=(m:T.Mesh)=>colourOf(m).getHex()===0xe4d03b,grey=(m:T.Mesh)=>{return !yellow(m);};
-  mast.getWorldPosition(this.mast);head.getWorldPosition(this.neck);this.wheels=wheel.map((w,i)=>({at:w.getWorldPosition(V()),rear:i>1}));
+  const wheel_=['FrontL','FrontR','BackL','BackR'].map(k=>name('Wheel_'+k)),mast=name('MastTilt'),rails=name('SlideRails'),carriage=name('Carriage'),head=name('F25_operator_head'),sat=name('F25_seated_game_operator'),hand=name('F25_game_wheel'),lever=name('F25_game_lift'),stop=new Set<T.Object3D>([...wheel_,mast,rails,carriage,sat,hand,lever]),yellow=(m:T.Mesh)=>(m.material as T.Material).name==='paint',shirt=(m:T.Mesh)=>colourOf(m).getHex()===0xe4d03b,grey=(m:T.Mesh)=>{return !yellow(m);};
+  hand.getWorldPosition(this.rim);lever.getWorldPosition(this.stick);mast.getWorldPosition(this.mast);head.getWorldPosition(this.neck);this.wheels=wheel_.map((w,i)=>({at:w.getWorldPosition(V()),rear:i>1}));
   this.many={seats:make(bank,18,kit,false),far:make(low,18+BLOCK_LOADS*3+4),decks:make(bake(stock.take('deck')),18),frame:make(bake(tube),12),leg:make(legs,24),stillage:make(frame,STILLAGES.length+BLOCK_LOADS+4),strap:make(new T.BoxGeometry(1,1,1),STILLAGES.length*6,new T.MeshStandardMaterial({color:0xf08a1d,roughness:.8}),false),
-   body:make(bake(fork.root,{stop,pick:m=>!yellow(m)&&!shirt(m)}),5,satin),paint:make(bake(fork.root,{stop,pick:yellow,white:true}),5,satin),shirt:make(bake(fork.root,{stop,pick:shirt,white:true}),5),front:make(bake(wheel[0],{pick:grey}),10,satin,false),rear:make(bake(wheel[2],{pick:grey}),10,satin,false),mast:make(bake(mast,{stop}),5,satin),rails:make(bake(rails,{stop,frame:mast}),5,satin,false),carriage:make(bake(carriage,{frame:mast}),5,satin),head:make(bake(head),5,kit,false)};
+   body:make(bake(fork.root,{stop,pick:m=>!yellow(m)}),5,satin),paint:make(bake(fork.root,{stop,pick:yellow,white:true}),5,satin),shirt:make(bake(sat,{stop:new Set([head]),pick:shirt,white:true,frame:fork.root}),5),plain:make(bake(sat,{stop:new Set([head]),pick:m=>!shirt(m),frame:fork.root}),5),wheel:make(bake(hand),5,satin,false),lever:make(bake(lever),5,satin,false),front:make(bake(wheel_[0],{pick:grey}),10,satin,false),rear:make(bake(wheel_[2],{pick:grey}),10,satin,false),mast:make(bake(mast,{stop}),5,satin),rails:make(bake(rails,{stop,frame:mast}),5,satin,false),carriage:make(bake(carriage,{frame:mast}),5,satin),head:make(bake(head),5,kit,false)};
   this.mats.push(this.many.strap.mesh.material as T.Material);
+  // The approved people, in the seats. Anybody whose 3D body could not be had leaves the plain driver there.
+  this.drivers=WHEEL.map((id,i)=>{const m=wheel[i];if(!m)return null;const d=new CrewForkDriver(id,m);this.root.add(d.root);return d;});if(crew[0])fork.wear('terry',crew[0]);
   // Seats close up are the real model; their shadows, and the ones far off, are the plain one.
   const shade=new Many(this.root,low.clone(),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),18);this.shade=shade;this.all.push(shade);this.mats.push(shade.mesh.material as T.Material);
  }
@@ -80,10 +85,13 @@ export class EndCast{
  }
  private fleet(dt:number,j:EndJob){
   j.machines.forEach((k,i)=>{
-   if(k.job==='away')return;const p=k.motion.pose,base=new T.Matrix4().makeRotationY(p.heading).setPosition(p.x,0,p.z),paint=new T.Color(PAINT[i%PAINT.length]),shirt=new T.Color(SHIRT[i%SHIRT.length]),M=this.many;
-   M.body.put(base);M.paint.put(base,paint);M.shirt.put(base,shirt);
+   const d=this.drivers[i];if(d)d.root.visible=k.job!=='away';if(k.job==='away')return;const p=k.motion.pose,base=new T.Matrix4().makeRotationY(p.heading).setPosition(p.x,0,p.z),paint=new T.Color(PAINT[i%PAINT.length]),shirt=new T.Color(SHIRT[i%SHIRT.length]),M=this.many;
+   M.body.put(base);M.paint.put(base,paint);if(!d){M.plain.put(base);M.shirt.put(base,shirt);}
    for(const w of this.wheels)(w.rear?M.rear:M.front).put(this.m.copy(base).multiply(this.n.compose(w.at,this.q.setFromEuler(this.e.set(p.roll*(w.rear?1.11:1),w.rear?p.steer*F25.maxSteer:0,0,'YXZ')),this.s.set(1,1,1))));this.e.order='XYZ';
    const tilt=this.o.copy(base).multiply(this.n.compose(this.mast,this.q.setFromEuler(this.e.set(-p.tilt,0,0)),this.s.set(1,1,1))),off=p.fork-F25.restTop,rail=Math.max(0,off)/2;M.mast.put(tilt);M.rails.put(this.m.copy(tilt).multiply(this.n.makeTranslation(0,rail,0)));M.carriage.put(this.m.copy(tilt).multiply(this.n.makeTranslation(p.shift,off,0)));
+   const up=p.fork-(this.forks[i]??p.fork);this.forks[i]=p.fork;
+   if(d){d.root.position.set(p.x,0,p.z);d.root.rotation.y=p.heading;d.update({steer:p.steer,speed:p.speed,lift:Math.abs(up)<dt*.02?0:Math.sign(up)},dt);const J=d.joints;M.wheel.put(this.m.compose(J.wheel.position,J.wheel.quaternion,this.s.set(1,1,1)).premultiply(base));M.lever.put(this.m.compose(J.lift.position,J.lift.quaternion,this.s.set(1,1,1)).premultiply(base));return;}
+   M.wheel.put(this.n.makeTranslation(this.rim).premultiply(base));M.lever.put(this.n.makeTranslation(this.stick).premultiply(base));
    // They look the way they are going, round over the shoulder in reverse.
    const want=p.speed<-.12?-1.15:-.4*p.steer,yaw=this.yaws[i]=(this.yaws[i]??0)+(want-(this.yaws[i]??0))*Math.min(1,dt*5);M.head.put(this.m.copy(base).multiply(this.n.compose(this.neck,this.q.setFromEuler(this.e.set(0,yaw,0)),this.s.set(1,1,1))));
   });
@@ -125,5 +133,7 @@ export class EndCast{
  get me(){return this.actors[0];}get mate(){return this.actors[1];}
  /** Boots and wrists in the world, for measuring that they stay where they should. */
  limbs(i:number){const a=this.actors[i];a.root.updateMatrixWorld(true);return {boots:a.boots.map(b=>b.getWorldPosition(V())),hands:a.hands.map(b=>b.getWorldPosition(V()))};}
- dispose(){for(const m of this.all)m.dispose();for(const m of this.mats)m.dispose();this.skins.dispose();for(const c of this.crews)c.dispose();this.root.removeFromParent();}
+ /** Whoever is at the wheel of one of the other machines. */
+ driver(i:number){return this.drivers[i]??null;}
+ dispose(){for(const d of this.drivers)d?.dispose();for(const m of this.all)m.dispose();for(const m of this.mats)m.dispose();this.skins.dispose();for(const c of this.crews)c.dispose();this.root.removeFromParent();}
 }

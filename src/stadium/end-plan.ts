@@ -8,8 +8,8 @@ export type Kind='seats'|'decks'|'frame';
 export const GUESS={
  /** what goes on one stillage before it is strapped */cap:{seats:6,decks:9,frame:12} as Readonly<Record<Kind,number>>,
  /** metres further they will walk for each piece already on it: one gets full before the next is begun, so there is something to drive sooner */fill:2,
- /** pairs working beside the player and their mate */pairs:3,
- /** the front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage */begun:true,
+ /** pairs working beside the player and their mate. One: there are ten approved crew, six of them are at the wheel, and nobody is there twice */pairs:1,
+ /** the seats and decks of the two front rows are already off when the player starts: one stillage strapped and in its row, two more strapped and waiting for a forklift */begun:true,
  /** pieces the player is asked to carry before the cab */hands:3,
  /** forklifts of the other firm on the same floor, besides the player's and two of ours */others:3,
  /** seconds a full one waits for the player before one of ours takes it */leave:7,

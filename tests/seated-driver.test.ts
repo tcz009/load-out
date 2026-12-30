@@ -6,6 +6,8 @@ import {articulateF25Controls,PEDAL_PLATE,type GameLever} from '../src/plant/f25
 import {CrewForkDriver,F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DRIVERS} from '../src/plant/seated-driver';
 import {RESTOCK_PEOPLE} from '../src/site-service/restock-cast';
+import {CREW,WHEEL} from '../src/stadium/end-cast';
+import {EndJob,freshSave} from '../src/stadium/end-job';
 import {CREW_SKINS,readCrewTemplate,WRIST,type CrewSkinId} from '../src/render/crew-skin';
 import {TruckForklift,LORRY_CAB} from '../src/barrier/truck-forklift';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
@@ -35,9 +37,13 @@ type Rig={what:string;root:T.Object3D;driver:F25SeatedOperator;solid:typeof SOLI
 async function f25():Promise<Rig>{const {body,controls,driver}=await rig();return {what:'F25',root:body,driver,solid:SOLID,from:driver.root,step:(p,input)=>{controls.sync(p,{...none,...input},1/60);driver.sync(p,1/60);},knob:()=>controls.wheelKnob().at,lever:k=>controls.leverGrip(k),foot:k=>controls.joints[k].position.clone()};}
 async function lorry():Promise<Rig>{const b=readFileSync('public/assets/site-service-kit/models/truck-forklift.glb'),g=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),''),truck=new (TruckForklift as unknown as {new(art:T.Object3D):TruckForklift})(g.scene),c=(truck as unknown as {held:{wheelKnob:()=>{at:T.Vector3};leverGrip:(k:GameLever)=>T.Vector3}}).held,levers=(truck as unknown as {levers:Record<GameLever,T.Group>}).levers;truck.driver.root.visible=true;
  let rolled=0;return {what:'lorry',root:truck.root,driver:truck.driver,solid:LORRY,from:truck.driver.root,step:(p,input)=>{rolled+=p.speed/60;truck.pose({x:0,y:0,z:0,heading:0,fork:.2,reach:0,steer:p.steer*.8,rolled},1/60,0,undefined,{...none,...input});},knob:()=>c.wheelKnob().at,lever:k=>c.leverGrip(k),foot:k=>levers[k].position.clone().sub(truck.driver.root.position)};}
+/** People who only ever drive the crew's own trucks are seen from outside and some way off. How much more they may touch, looked at in
+ * pictures: a trouser leg or a knuckle against a lever, a palm on the rim, and Sam sat well down in the cushion. The roof stays at nothing. */
+const CREW_ONLY:Record<string,number>={'shaft lift':.009,rim:.006,cushion:.03,roof:0};
 describe('an approved person in the seat',()=>{for(const id of [...IDS,'colin' as const])it(id+' holds the knob and the levers and is through nothing',async()=>{
  const r=await (id==='colin'?lorry():f25()),{driver,solid}=r,back=new T.Matrix4();driver.wear(id,await model(id),id==='colin'?LORRY_CAB:undefined);const skin=driver.driver!.skin,lines:string[]=[],bad:string[]=[],p=V();
  for(const [name,pose,input,lean] of POSES){
+  if(DRIVERS[id]!.crew&&/tilt|shift|lean/.test(name))continue;/* the crew's own trucks only drive and lift */
   driver.leanTo(lean??0);for(let i=0;i<200;i++){r.step(pose,input);}r.root.updateMatrixWorld(true);back.copy(r.from.matrixWorld).invert();
   const s=driver.snapshot(),knob=r.knob(),lever=r.lever((s.selected??'lift') as GameLever),off=[skin.fist('L',V()).applyMatrix4(back).distanceTo(knob),skin.fist('R',V()).applyMatrix4(back).distanceTo(lever)],bent=[skin.wrist('L'),skin.wrist('R')],deep:Record<string,[number,string]>={};let top=0;
   const shafts=(['lift','tilt','shift'] as GameLever[]).map(k=>({k,a:r.foot(k),b:r.lever(k)}));
@@ -46,7 +52,7 @@ describe('an approved person in the seat',()=>{for(const id of [...IDS,'colin' a
    for(const {k,a,b} of shafts){const t=line.copy(b).sub(a),u=T.MathUtils.clamp(p.clone().sub(a).dot(t)/t.lengthSq(),0,1);if(u*t.length()<t.length()-.075/* below the hand */)put('shaft '+k,.0125-p.distanceTo(t.multiplyScalar(u).add(a)));}}});
   lines.push(`${id} ${r.what} ${name}: off ${off.map(x=>(x*1000).toFixed(0))} mm, wrists ${bent.map(x=>T.MathUtils.radToDeg(x).toFixed(0))}, top ${top.toFixed(3)}, ${Object.entries(deep).map(([k,[d,at]])=>`${k} ${(d*1000).toFixed(0)}(${at})`).join(' ')}`);
   for(const [i,x] of off.entries())if(x>.03)bad.push(`${name}: hand ${i} ${(x*1000).toFixed(0)} mm off`);for(const b of bent)if(b>WRIST+.05)bad.push(`${name}: wrist ${b.toFixed(2)}`);
-  for(const [k,[d,at]] of Object.entries(deep))if(d>(solid[k]?.most??.002))bad.push(`${name}: ${(d*1000).toFixed(0)} mm into the ${k} at ${at}`);
+  for(const [k,[d,at]] of Object.entries(deep))if(d>(solid[k]?.most??.002)+(DRIVERS[id]!.crew?CREW_ONLY[k]??.004:0))bad.push(`${name}: ${(d*1000).toFixed(0)} mm into the ${k} at ${at}`);
  }
  if(process.env.SEATED)writeFileSync(process.env.SEATED+'-'+id,lines.join('\n')+'\n');expect(bad).toEqual([]);driver.dispose();
 },60000);});
@@ -73,10 +79,13 @@ describe('the driver on the move',()=>{
  },30000);
  it('nobody who drives is also on foot in the same job',()=>{
   const jobs:Record<string,string[]>={'barrier/pit-team-shift':['terry','jake','maya'],'flooring/mat-shift':['colin','sam'],'toilets/toilet-scene':['jim'],'site-service/restock-shift':[...RESTOCK_PEOPLE],'plant/forklift-ticket':[],'stadium-exterior/station-visuals':[],'barrier/steelshield-scene':['colin']};
-  for(const [file,on] of Object.entries(jobs)){const who=/ManualForklift\.create\([^)]*'(\w+)'\)/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBeTruthy();expect(DRIVERS[who as CrewSkinId],file).toBeTruthy();expect(on,file).not.toContain(who);}
+  for(const [file,on] of Object.entries(jobs)){const who=/ManualForklift\.create\([^)]*'(\w+)'\)/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBeTruthy();expect(DRIVERS[who as CrewSkinId],file).toBeTruthy();expect(on,file).not.toContain(who);expect(DRIVERS[who as CrewSkinId]!.crew,file+': only somebody measured on every lever has the player\'s truck').toBeFalsy();}
   // Trucks the crew drive: who sits in them, and which of the approved people that job has on foot.
   const crewed:Record<string,string[]>={'barrier/ped-direct-stock-scene':['terry'],'barrier/working-site-shift':['terry','maya','rosa','dj'],'barrier/logistics-shift':[]};
   for(const [file,on] of Object.entries(crewed)){const who=/new CrewForkDriver\('(\w+)'/.exec(readFileSync('src/'+file+'.ts','utf8'))?.[1];expect(who,file).toBe('rigger');expect(on,file).not.toContain(who);}
+ });
+ it('the stadium has ten different people, one for every machine and nobody plain on foot',()=>{
+  expect(new Set([...CREW,...WHEEL]).size).toBe(CREW.length+WHEEL.length);const j=new EndJob({...freshSave(),phase:'work'});expect(j.pairs.length*2+1).toBe(CREW.length);expect(j.machines.length).toBe(WHEEL.length);for(const id of WHEEL)expect(DRIVERS[id],id).toBeTruthy();
  });
  it('reads how a truck is driven off where it has got to, and does not spin the wheel when it is put somewhere else',async()=>{
   const d=new CrewForkDriver('rigger',await model('rigger')),wheel=()=>d.joints.wheel.rotation.y,at={x:0,z:0,heading:0,fork:.2};

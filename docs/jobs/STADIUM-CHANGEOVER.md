@@ -24,13 +24,17 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
 ## Who is in it
-Nine of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`): the player and their mate, three more pairs, and one at the lorry. **GUESS**: who does what. A caterer and a DJ make up the numbers in the last pair, because only seven of the nine are in work clothes. The people sat in the forklifts are still the plain shared driver.
+All ten approved 3D crew, nobody twice (`CREW` on foot and `WHEEL` in the cabs, both in `src/stadium/end-cast.ts`).
+- On foot: Terry (the player), their mate Jake, one more pair (Lee and Rosa), and Colin at the lorry.
+- In the cabs: Terry in the player's own, the rigger and Maya in our other two, and Sam, the DJ and the medic in the other firm's three.
+- **GUESS**: who does what. A DJ and a medic in the other firm's forklifts only make up the numbers. Swap them as soon as there are more background crew.
+- Two pairs came off foot so that every cab has a real person in it. To keep the job the same length, more is already down when it starts.
 
 ## Still a GUESS, all in `src/stadium/end-plan.ts`
 - The order in `STRIP`, and that each bay keeps to it on its own.
 - A scaffold stand of three rows in two bays, with banks of three seats, 2 m by 1 m decks and folding frame. Front row decks lie on the matting.
-- The front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage.
-- Two people to a piece, four pairs. Six banks, nine decks or twelve frames to a stillage, then strapped.
+- The seats and decks of the two front rows are already off when the player starts: one stillage strapped and in its row, two more strapped and waiting for a forklift.
+- Two people to a piece, two pairs. Six banks, nine decks or twelve frames to a stillage, then strapped.
 - Empty stillages wait in front of the stand, and one spare is brought up by forklift.
 - Lane A in front of the stand; behind the rows one lane out and one back, one way. Tape and arrows on the matting.
 - One machine at a time at the lorry. Two lorries of three stillages, side on inside the stadium.

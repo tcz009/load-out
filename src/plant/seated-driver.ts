@@ -4,12 +4,18 @@ import {CrewSkin,type CrewActor,type CrewSkinId,type CrewTemplate,type Sat} from
  * levers. Nothing of the person is changed; only the way they sit and hold is worked out here. */
 export type DriverId=Exclude<CrewSkinId,'dj'>;
 /** What the player sees of their own arms from the seat, so that they are plainly the driver's. */
-export type DriverLook={sleeve:number;skin:number;watch:boolean;/** The hip joints over the seat, how far they sit forward of the back of it, and how far the boots are apart. */sit:number;ahead:number;apart:number;slouch?:number};
+export type DriverLook={sleeve:number;skin:number;watch:boolean;/** The hip joints over the seat, how far they sit forward of the back of it, and how far the boots are apart. */sit:number;ahead:number;apart:number;slouch?:number;/** only for trucks the crew drive */crew?:true};
 /** Colours read off each person's own picture. */
 export const DRIVERS:Partial<Record<CrewSkinId,DriverLook>>={
  terry:{sleeve:0x3a3b49,skin:0xe8b395,watch:false,sit:.078,ahead:.195,apart:.135},
  rigger:{sleeve:0x1b1c1f,skin:0xe3a585,watch:false,sit:.115,ahead:.225,apart:.135},
  colin:{sleeve:0x8f2420,skin:0xdc9b78,watch:false,sit:.13,ahead:.285,apart:.16,slouch:.30},
+ // Behind the wheel of trucks the crew drive. Sat a little further forward with the back let go, as people do on a long shift: that is what gets
+ // them under the roof as they are. Not measured leaning out or on the mast levers, so not for the player's own truck.
+ maya:{sleeve:0x2d3a55,skin:0xa86a48,watch:false,sit:0.08,ahead:0.21,apart:0.13,slouch:0.21,crew:true},
+ sam:{sleeve:0x2c3440,skin:0xd99a78,watch:false,sit:0.04,ahead:0.266,apart:0.14,slouch:0.53,crew:true},
+ dj:{sleeve:0x1c1c20,skin:0x8a5638,watch:false,sit:0.14,ahead:0.19,apart:0.15,slouch:0.775,crew:true},
+ medic:{sleeve:0x2f5b3a,skin:0xe0a888,watch:false,sit:0.075,ahead:0.194,apart:0.12,slouch:0.356,crew:true},
 };
 /** The seat and the floor of a cab: top of the cushion, front of the seat back at the hips, and the plate the boots are on: how high it is at `z`, and how steep. */
 export type Cab={seat:number;back:number;plate:{y:number;z:number;slope:number};/** Where the boots go when there is no choice: across and along. */boots?:Record<'L'|'R',[number,number]>;/** How far they sit to their left of the wheel. */aside?:number};

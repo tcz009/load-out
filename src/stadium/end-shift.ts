@@ -13,7 +13,7 @@ import {JobQuality} from '../render/job-quality';
 import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {EndAssist,moveOf,nextTask,type Task} from './end-assist';
-import {CREW,EndCast,type Crew} from './end-cast';
+import {CREW,EndCast,WHEEL,type Crew} from './end-cast';
 import {BinFinish,BIN_AT,BIN_YAW} from './end-finish';
 import {loadCrewSkin} from '../render/crew-skin';
 import {SkipEnding} from '../ui/skip-ending';
@@ -43,7 +43,7 @@ export class EndShift{
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:ForkView='chase';private eye=V(4,4,-12);private target=V(0,1,0);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;private carryView=0;
  private back=new ReverseView();private lean=new LeanOut();private lastBit=0;private need:Approach|null=null;private sign:Sign|null=null;
  private note='';private noteTime=0;private words='';private gauge='';/** where the line of figures is in the picture */private line:{left:number;right:number;top:number;bottom:number}|null=null;private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private showing=0;private card=false;private finish:BinFinish|null=null;private readonly skipper:SkipEnding;private actKey='';private input:ForkInput={throttle:0,steer:0,lift:0};private task:Task={do:'none',k:-1};private taskIn=0;private frameMark:T.Group;private arrow:T.Mesh;private paint:T.MeshBasicMaterial;private raf=0;private last=0;private frames:number[]=[];
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,loaded:Loaded,private fork:ManualForklift,crew:Crew,/** that end is clear: told once a run, for the job it belongs to */private cleared:()=>void){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,loaded:Loaded,private fork:ManualForklift,crew:Crew,wheel:Crew,/** that end is clear: told once a run, for the job it belongs to */private cleared:()=>void){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}const kept=readSave(text);/* Finished last time: ready to go again. */this.job=new EndJob(kept.phase==='result'?freshSave({stars:kept.stars,tip:kept.tip}):kept);
   this.reduced=document.querySelector('.reduce-motion')!==null||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus end-run';this.root.dataset.job='stadium-end';this.root.tabIndex=-1;
@@ -54,7 +54,7 @@ export class EndShift{
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D stadium floor covered in matting: a temporary stand being taken down, stillages in rows, forklifts at work and a lorry');this.view.append(this.renderer.domElement);
-  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2+1,audio,crew);this.scene.add(fork.root);
+  this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2+1,audio,crew,wheel);this.scene.add(fork.root);
   // The outline a piece or a stillage goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,depthTest:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.2,.38,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
@@ -68,7 +68,7 @@ export class EndShift{
   audio.setMusicCue('loading');void audio.preloadYard(['kit.steeldeck','kit.pallet','kit.ratchet','kit.strap_pull','machine.forks_in','machine.forks_out','machine.lift_stop','machine.van_horn','machine.artic_pull','machine.air_brake']);
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);this.root.focus({preventScroll:true});const loop=(now:number)=>{if(this.dead)return;this.raf=requestAnimationFrame(loop);const gone=this.last?(now-this.last)/1000:0;this.last=now;this.update(gone);};this.raf=requestAnimationFrame(loop);
  }
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,cleared:()=>void){const [loaded,fork,...crew]=await Promise.all([loadEndArt(),ManualForklift.create(audio,CARGO.tineAt),...CREW.map(id=>loadCrewSkin(id))]);return new EndShift(host,audio,exit,loaded,fork,crew,cleared);}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,cleared:()=>void){const [loaded,fork,crew,wheel]=await Promise.all([loadEndArt(),ManualForklift.create(audio,CARGO.tineAt),Promise.all(CREW.map(id=>loadCrewSkin(id))),Promise.all(WHEEL.map(id=>loadCrewSkin(id)))]);return new EndShift(host,audio,exit,loaded,fork,crew,wheel,cleared);}
  private get active(){return this.job.s.phase==='work'&&!this.dead;}
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.save()));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.letGo();this.say('You have it.',1.6);this.hud();}}

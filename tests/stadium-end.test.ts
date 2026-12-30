@@ -16,12 +16,12 @@ function counted(j:EndJob){
 }
 function proper(j:EndJob,seen:Seen){counted(j);solid(j,seen);}
 function whole(j:EndJob,limit=900,check=true){
- const a=new EndAssist(),seen=fresh(),all=()=>j.pairs.flatMap(p=>p.who),was=all().map(w=>w.heading);let move='',n=0;const began=Date.now();
+ const a=new EndAssist(),seen=fresh(),all=()=>j.pairs.flatMap(p=>p.who),was=all().map(w=>w.heading);let up=j.s.aboard,move='',n=0;const began=Date.now();
  while(j.s.phase==='work'&&j.s.time<limit){
   if(Date.now()-began>45000)throw Error('SLOW at '+j.s.time.toFixed(1)+' '+moveOf(j)+' '+JSON.stringify(axle(j.motion.pose))+' '+j.motion.pose.heading.toFixed(2)+' '+seen.log.slice(-6).join('/'));
   const o=a.next(DT,j);if(o.lost)throw Error('lost at '+JSON.stringify({me:[j.me.x,j.me.z],aboard:j.s.aboard,mode:j.mode,clear:j.around(j.me).filter(b=>!pedestrianClear(j.me,[b])),steps:j.steps().map(q=>j.avoid(j.me).filter(b=>!pedestrianClear(q,[b])).map(b=>b.id+b.x.toFixed(1)+','+b.z.toFixed(1)))})+j.s.time.toFixed(1)+' '+moveOf(j)+JSON.stringify(j.motion.pose));if(o.press)j.press();j.step(DT,o.input);
   const m=moveOf(j);if(m!==move){move=m;seen.log.push(j.s.time.toFixed(0)+' '+m+' left '+j.left+' out '+j.out);}for(const e of j.events)if(['bump','short'].includes(e.cue))seen.log.push('  '+j.s.time.toFixed(0)+' '+e.cue+' '+e.say);j.events=[];
-  all().forEach((w,i)=>{seen.turn=Math.max(seen.turn,Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT);was[i]=w.heading;});
+  /* nobody sees which way the player faces in the cab */const sat=up||j.s.aboard;up=j.s.aboard;all().forEach((w,i)=>{if(!i&&sat){was[i]=w.heading;return;}seen.turn=Math.max(seen.turn,Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT);was[i]=w.heading;});
   if(check&&++n%4===0){proper(j,seen);if(n%40===0)seen.moving.push(j.machines.filter(k=>Math.abs(k.motion.pose.speed)>.05).length+(Math.abs(j.motion.pose.speed)>.05?1:0));}
  }
  return seen;
@@ -37,7 +37,7 @@ describe('Stadium changeover, the end with no crane',()=>{
  },120000);
  it('comes down in the order of the one table, all along the stand',()=>{
   const j=start(),a=new EndAssist(),came:number[]=[];let was=[...j.s.stand];while(j.left&&j.s.time<600){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.s.stand.forEach((on,i)=>{if(was[i]&&!on)came.push(i);});was=[...j.s.stand];}
-  expect(came).toHaveLength(PIECES.length-12);for(const bay of [0,1])for(const col of [0,1,2]){const o=came.filter(i=>PIECES[i].bay===bay&&PIECES[i].col===col).map(i=>stepOf(PIECES[i]));expect(o).toEqual([...o].sort((p,q)=>p-q));}
+  expect(came).toHaveLength(start().left);for(const bay of [0,1])for(const col of [0,1,2]){const o=came.filter(i=>PIECES[i].bay===bay&&PIECES[i].col===col).map(i=>stepOf(PIECES[i]));expect(o).toEqual([...o].sort((p,q)=>p-q));}
   for(const p of PIECES)expect(STRIP[stepOf(p)]).toEqual({kind:p.kind,row:p.row});
  },120000);
  it('is saved at any moment and finished from there',()=>{

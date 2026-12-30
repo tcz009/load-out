@@ -3,7 +3,7 @@ import {EndAssist} from '../src/stadium/end-assist';
 import {EndJob,SHAPE,freshSave} from '../src/stadium/end-job';
 import {axle,overlaps} from '../src/plant/forklift-motion';
 import {boxes,standing} from '../src/plant/traffic';
-import {LOADER,stackSpot} from '../src/stadium/end-plan';
+import {GUESS,LOADER,stackSpot} from '../src/stadium/end-plan';
 import {solid} from './stadium-end-solid';
 /** Two ways a full play once stood still for good. */
 const DT=1/40,start=()=>new EndJob({...freshSave(),phase:'work'}),seen=()=>({near:9,turn:0,moving:[],log:[],order:0});
@@ -34,8 +34,8 @@ it('a machine that has stopped right behind a player rolls back by itself, so th
  expect(met,'a machine did stop behind').toBeGreaterThan(0);expect(shut).toEqual([]);
 },240000);
 it('a player brushed by two lifts at once can always walk out from between them, and steps out by themselves',()=>{
- for(const push of [true,false]){
-  const j=start();for(let i=0;i<40;i++)j.step(DT,{});
+ /* there is one other pair on the job now: two more here, for the squeeze */const more=GUESS as unknown as {pairs:number},was=more.pairs;for(const push of [true,false]){
+  more.pairs=3;const j=start();more.pairs=was;for(let i=0;i<40;i++)j.step(DT,{});
   // Two pairs with a piece each, one either side, and neither able to get on.
   const [,a,,b]=j.pairs,set=(p:typeof a,x:number,z:number,piece:number,to:number,dx:number,dz:number)=>{Object.assign(p,{job:'carry',piece,to,c:{x,z},path:[{x:x+dx,z:z+dz}],area:[{x:.3,z:1.7,hx:1.7,hz:.8,yaw:0}],last:[],t:0,y:1});j.s.stand[piece]=false;p.who.forEach((w,i)=>{w.stop();w.x=x+(i?1.42:-1.42);w.z=z;});};
   const hold=()=>{set(a,1.628,2.137,45,5,0,-1);set(b,-.978,1.153,24,4,1,0);};j.me.stop();j.me.x=.259;j.me.z=1.691;hold();
