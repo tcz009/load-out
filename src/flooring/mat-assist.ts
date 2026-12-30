@@ -1,5 +1,6 @@
 import {comingAt} from '../plant/banksman';
-import {F25,TRAVEL,ForkliftAssist,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid} from '../plant/forklift-motion';
+import {driveWay,type Berth} from '../plant/drive-plan';
+import {F25,TRAVEL,ForkliftAssist,axle,forward,line,wrapAngle,type AssistStep,type ForkInput,type Pt} from '../plant/forklift-motion';
 import {pedestrianClear} from '../render/pedestrian-nav';
 import {MatJob,type JobInput,type Load} from './mat-job';
 import {COLS,GUESS,LANES,MAT_CARGO,PITCH,REACH,ROWS,SITE,TILES,TRUCK,YARD,slotOf,tileSpot} from './mat-plan';
@@ -35,28 +36,11 @@ export function nextTask(j:MatJob):Task{
  return left||j.laid<TILES?{do:'hand',k:s.mine}:{do:'none',k:-1};
 }
 export const moveOf=(j:MatJob)=>{if(!j.s.aboard&&j.mode!=='walk')return 'hand'+j.s.mine;const t=nextTask(j);return t.do+t.k;};
-type P={x:number;z:number;h:number};
-/** Shortest way there and back a real machine can steer, forwards and in
- * reverse, clear of everything solid and never off firm ground. */
-export function planDrive(j:MatJob,from:P,to:P,carrying:boolean):AssistStep[]|null{for(const step of [.45,.37,.52]){const way=search(j,from,to,carrying,step);if(way)return way;}return null;}
-function search(j:MatJob,from:P,to:P,carrying:boolean,L:number):AssistStep[]|null{
- const R=2.9,D=L/R,solids:Solid[]=[...SITE,...j.s.loads.filter(l=>l.at==='down').map(l=>({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw}))];
- const pose=(p:P)=>{const f=forward(p.h);return {x:p.x-f.x*F25.frontAxle,z:p.z-f.z*F25.frontAxle,heading:p.h,speed:0,steer:0,roll:0,fork:.3,tilt:0,shift:0};},front=carrying?REACH+MAT_CARGO.hz:F25.tip,start=j.soft(pose(from));
- const free=(p:P,room:number)=>{const o=pose(p),f=forward(p.h),mid=(F25.rear+F25.face)/2,nose=(F25.face+front)/2,a={x:o.x+f.x*mid,z:o.z+f.z*mid,hx:F25.half+room,hz:(F25.face-F25.rear)/2+room,yaw:p.h},b={x:o.x+f.x*nose,z:o.z+f.z*nose,hx:(carrying?MAT_CARGO.hx:.36)+room,hz:(front-F25.face)/2+room,yaw:p.h};
-  return a.x>YARD.x0+1&&a.z>YARD.z0+1.6&&j.soft(o)<=start+1e-6&&!solids.some(s=>{const r={x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0};return overlaps(a,r)||overlaps(b,r);});};
- type N=P&{g:number;f:number;up:N|null;dir:1|-1;turn:number};const key=(p:P)=>Math.round(p.x/.3)+','+Math.round(p.z/.3)+','+((Math.round(p.h/D)%Math.round(2*Math.PI/D)+Math.round(2*Math.PI/D))%Math.round(2*Math.PI/D));
- const guess=(p:P)=>Math.max(gap(p,to),Math.abs(wrapAngle(p.h-to.h))*R),done=(p:P)=>Math.abs(wrapAngle(p.h-to.h))<.12&&Math.abs((p.x-to.x)*Math.cos(to.h)-(p.z-to.z)*Math.sin(to.h))<.16&&Math.abs((p.x-to.x)*Math.sin(to.h)+(p.z-to.z)*Math.cos(to.h))<.4;
- const heap:N[]=[],push=(n:N)=>{let i=heap.push(n)-1;while(i){const u=(i-1)>>1;if(heap[u].f<=n.f)break;heap[i]=heap[u];i=u;}heap[i]=n;},pop=()=>{const top=heap[0],n=heap.pop()!;if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=n.f)break;heap[i]=heap[c];i=c;}heap[i]=n;}return top;};
- const best=new Map<string,number>(),closed=new Set<string>();push({...from,g:0,f:guess(from),up:null,dir:1,turn:0});let end:N|null=null;
- for(let tries=0;heap.length&&tries<60000;tries++){
-  const n=pop();if(done(n)){end=n;break;}const id=key(n);if(closed.has(id))continue;closed.add(id);
-  for(const dir of [1,-1] as const)for(const turn of [0,1,-1]){
-   const h=n.h+dir*turn*D,m=forward(n.h+dir*turn*D/2),p={x:n.x+m.x*L*dir,z:n.z+m.z*L*dir,h},q=key(p);if(closed.has(q)||!free(p,n.g<1?.02:.14))continue;
-   const g=n.g+L*(dir<0?1.08:1)+(n.up&&dir!==n.dir?1.6:0)+(turn!==n.turn?.12:0)+(turn?.05:0);if(g>=(best.get(q)??Infinity)-1e-6)continue;best.set(q,g);push({...p,g,f:g+guess(p),up:n,dir,turn});}
- }
- if(!end)return null;const nodes:N[]=[];for(let n:N|null=end;n;n=n.up)nodes.unshift(n);
- const steps:AssistStep[]=[];for(let i=1;i<nodes.length;){const dir=nodes[i].dir,path:Pt[]=[{x:nodes[i-1].x,z:nodes[i-1].z}];while(i<nodes.length&&nodes[i].dir===dir){path.push({x:nodes[i].x,z:nodes[i].z});i++;}steps.push({kind:'drive',path,reverse:dir<0,speed:dir<0?1.8:2.6});}
- return steps;
+type P=Berth;
+/** The shared way-finder, kept off soft ground and inside the yard. */
+export function planDrive(j:MatJob,from:P,to:P,carrying:boolean):AssistStep[]|null{
+ const f=forward(from.h),start=j.soft({x:from.x-f.x*F25.frontAxle,z:from.z-f.z*F25.frontAxle,heading:from.h,speed:0,steer:0,roll:0,fork:.3,tilt:0,shift:0});
+ return driveWay(from,to,{solids:[...SITE,...j.s.loads.filter(l=>l.at==='down').map(l=>({id:'a pallet',x:l.x,z:l.z,hx:MAT_CARGO.hx,hz:MAT_CARGO.hz,yaw:l.yaw}))],hx:carrying?MAT_CARGO.hx:.36,front:carrying?REACH+MAT_CARGO.hz:F25.tip,ok:(o,a)=>a.x>YARD.x0+1&&a.z>YARD.z0+1.6&&j.soft(o)<=start+1e-6});
 }
 type Out={input:JobInput;press:boolean;lost:boolean};
 const STILL:ForkInput={throttle:0,steer:0,lift:0};
