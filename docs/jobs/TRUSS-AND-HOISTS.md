@@ -9,10 +9,10 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 - Photos: a truss hanging low on chain hoists with crew working beside it, chains running to the roof, moving lights packed close on the roof trusses, yellow warning tape at the open stage edge, white hard hats and hi-vis.
 
 ## The shift, in player terms
-1. Read the drawing: how many 3 m and 1 m lengths, how many hoists, where they go.
+1. A plain card says what a truss is and what is to be done, with the drawing (the kit quiz was taken out on 30 December 2026: the owner found the start unclear).
 2. Wheel the truss lengths in and lay out the run under its marks.
 3. Join the lengths: pins in by hand, tapped home with the hammer, clips on.
-4. Bring each hoist to its mark and attach it to the truss. The motor sits down at the truss, its chain runs up to the beam, and the motor climbs with the truss (confirmed by the owner on 28 December 2026). **GUESS: the chain is already up at the beam when the shift starts.**
+4. Bring each hoist to its mark and attach it to the truss. The motor sits down at the truss, its chain runs up to the beam, and the motor climbs with the truss (confirmed by the owner on 28 December 2026). **The owner said on 30 December 2026 that somebody goes up first to put the motors up (cherry picker where there is a stage, scissor lift on hard ground like this hall): strap round the rigging, shackle, then motor. The game does not have this step yet: the chains are already up when the shift starts.**
 5. Float the truss to working height, then stop and look: level, clear, nothing caught.
 6. Hang the lights while it is low (confirmed by the owner on 28 December 2026). **GUESS: the cable is run at the same time.**
 7. Everyone clear, then fly it to the line on the drawing, keeping it level.
@@ -42,8 +42,8 @@ The rigger comes down a rope from a roof beam, undoes it, walks up, says their l
 - Later link: the personal hoist and harness job starts from this truss.
 
 ## Questions for the owner
-1. Who puts the chain over the beam: a climber, or someone in a lift?
+1. Answered 30 December 2026: someone in a cherry picker or a scissor lift. Still open: does the motor body stay up at the roof, or only its hook?
 2. Is the cable run along the truss while it is low too?
-3. Who holds the hoist control, and what do they shout before it moves?
+3. Answered 30 December 2026: the rigger, on a pickle or the controller. Still open: what do they shout before it moves?
 4. Is anything put on at the end as a back-up, and by whom?
 5. Would a rigger come down on a rope with a descender like this one, and is the rope left up afterwards?
