@@ -36,7 +36,7 @@ function paintSky(low:string,w=2048,h=1024){
 /** The hours without painted clouds. */
 function plainSky(l:SiteLight){const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d')!,s=g.createLinearGradient(0,0,0,128);s.addColorStop(0,hex(l.sky.top));s.addColorStop(1,hex(l.air.color));g.fillStyle=s;g.fillRect(0,0,4,128);g.fillStyle=hex(l.air.color);g.fillRect(0,128,4,128);return c;}
 /** The grade sits inside the step that already turns light into screen colour, so there is no extra pass: a touch more contrast, warm lights, cool shades. Nothing else in the game uses this slot. */
-const GRADE='vec3 CustomToneMapping( vec3 color ) {vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.05);c*=mix(vec3(.98,.995,1.02),vec3(1.025,1.004,.965),smoothstep(.04,.6,l));vec3 s=c*c*(3.-2.*c);return clamp(mix(c,s,.16),0.,1.);}';
+const GRADE='vec3 CustomToneMapping( vec3 color ) {vec3 c=ACESFilmicToneMapping(color);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.02);c*=mix(vec3(.98,.995,1.02),vec3(1.01,1.002,.988),smoothstep(.04,.6,l));vec3 s=c*c*(3.-2.*c);return clamp(mix(c,s,.12),0.,1.);}';
 const PLAIN='vec3 CustomToneMapping( vec3 color ) { return color; }';
 export type SiteLookOptions={when:SiteTime;where:SitePlace;/** the job's own sun and fill, when it already has them; otherwise they are made here */sun?:T.DirectionalLight;fill?:T.HemisphereLight;/** the job's own sky, hidden while this one shows */sky?:T.Object3D;/** a different side for the sun, for a job that is built round it */from?:readonly [number,number,number];steps?:Iterable<LightStep>};
 export class SiteLook{
