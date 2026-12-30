@@ -17,7 +17,7 @@ export const SITE_LIGHTS:Readonly<Record<SitePlace,Readonly<Record<SiteTime,Site
  const dusk:SiteLight={sun:{color:0xffb27a,power:2.2,from:[11,6,-8]},fill:{sky:0xc3c6e6,ground:0x6a5f5c,power:.95},reflect:.34,air:{color:0xd9b9b0,near:42,far:105},sky:{top:0x5a6fa6,low:0xf0b48c,ground:0x5d5650,glow:0xffa562},clouds:false,ownFaces:false};
  const night:SiteLight={sun:{color:0xa9c0f2,power:.6,from:[-7,13,-8]},fill:{sky:0x8ea6d8,ground:0x2c2f3a,power:.62},reflect:.14,air:{color:0x0f1626,near:36,far:110},sky:{top:0x16213c,low:0x3a4a6e,ground:0x22242c,glow:0xb9ccff},clouds:false,ownFaces:false};
  // Indoors the big lamps in the roof do the sun's work, at every hour. SiteLook.house() turns them down.
- const hall:SiteLight={sun:{color:0xfff4e4,power:2.3,from:[4,15,-5]},fill:{sky:0xf4f4f0,ground:0x7d766c,power:1.35},reflect:.3,air:{color:0x39424c,near:45,far:120},sky:{top:0xb9bfc6,low:0xd9dad6,ground:0x6f6a62,glow:0xfff6e6},clouds:false,ownFaces:true};
+ const hall:SiteLight={sun:{color:0xfff8ee,power:2.7,from:[4,15,-5]},fill:{sky:0xeef3fb,ground:0x7d766c,power:1.5},reflect:.3,air:{color:0x39424c,near:45,far:120},sky:{top:0xb9bfc6,low:0xd9dad6,ground:0x6f6a62,glow:0xfff6e6},clouds:false,ownFaces:true};
  const bowl=(l:SiteLight):SiteLight=>({...l,air:{...l.air,near:70,far:230}});
  return {outdoors:{day:DAY,dusk,night},hall:{day:hall,dusk:hall,night:hall},stadium:{day:bowl(DAY),dusk:bowl(dusk),night:bowl(night)}};
 })();
