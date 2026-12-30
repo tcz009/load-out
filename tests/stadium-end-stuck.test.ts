@@ -32,3 +32,13 @@ it('a machine that has stopped right behind a player rolls back by itself, so th
  }
  expect(met,'a machine did stop behind').toBeGreaterThan(0);expect(shut).toEqual([]);
 },240000);
+it('a player brushed by two lifts at once can always walk out from between them, and steps out by themselves',()=>{
+ for(const push of [true,false]){
+  const j=start();for(let i=0;i<40;i++)j.step(DT,{});
+  // Two pairs with a piece each, one either side, and neither able to get on.
+  const [,a,,b]=j.pairs,set=(p:typeof a,x:number,z:number,piece:number,to:number,dx:number,dz:number)=>{Object.assign(p,{job:'carry',piece,to,c:{x,z},path:[{x:x+dx,z:z+dz}],area:[{x:.3,z:1.7,hx:1.7,hz:.8,yaw:0}],last:[],t:0,y:1});j.s.stand[piece]=false;p.who.forEach((w,i)=>{w.stop();w.x=x+(i?1.42:-1.42);w.z=z;});};
+  const hold=()=>{set(a,1.628,2.137,45,5,0,-1);set(b,-.978,1.153,24,4,1,0);};j.me.stop();j.me.x=.259;j.me.z=1.691;hold();
+  for(let i=0;i<9/DT;i++){j.step(DT,push&&i<2/DT?{want:{x:1,z:0}}:{});hold();}
+  expect(Math.hypot(j.me.x-.259,j.me.z-1.691),push?'with the stick':'left to it').toBeGreaterThan(.8);
+ }
+});

@@ -18,6 +18,8 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - Five more forklifts work the same floor. They give way, queue and sound the horn. Park across a lane and they wait.
 - Forks travel up a bit, loaded or empty, and go down again to go in or to park (rule 70).
 - Nobody stands against a machine the player is turning: they step off and let it round.
+- Nobody can hold the job up for good. Stand where a carried piece has to go and the crew ask; after about four seconds without the stick the player steps aside by themselves. Boxed in at the wheel, or knocking to and fro against another forklift, that forklift rolls back and waits till they are out.
+- The crew leave the ground beside the player's next piece clear, so there is always room to lift it.
 - Late costs the tip, never the job. The three crew buttons work from any point, up to 4x.
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
