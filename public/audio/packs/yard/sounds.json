@@ -467,5 +467,75 @@
     "loop": false,
     "seconds": 6.4,
     "gain": 0.46
+  },
+  {
+    "id": "animal.dog_bark_1",
+    "file": "animal/dog_bark_1.wav",
+    "loop": false,
+    "seconds": 0.38,
+    "gain": 0.42
+  },
+  {
+    "id": "animal.dog_bark_2",
+    "file": "animal/dog_bark_2.wav",
+    "loop": false,
+    "seconds": 0.38,
+    "gain": 0.42
+  },
+  {
+    "id": "animal.dog_bark_3",
+    "file": "animal/dog_bark_3.wav",
+    "loop": false,
+    "seconds": 0.38,
+    "gain": 0.36
+  },
+  {
+    "id": "animal.dog_bark_4",
+    "file": "animal/dog_bark_4.wav",
+    "loop": false,
+    "seconds": 0.38,
+    "gain": 0.42
+  },
+  {
+    "id": "animal.dog_bark_double",
+    "file": "animal/dog_bark_double.wav",
+    "loop": false,
+    "seconds": 0.89,
+    "gain": 0.4
+  },
+  {
+    "id": "animal.dog_pant",
+    "file": "animal/dog_pant.wav",
+    "loop": true,
+    "seconds": 3.71,
+    "gain": 0.17
+  },
+  {
+    "id": "animal.dog_whine_1",
+    "file": "animal/dog_whine_1.wav",
+    "loop": false,
+    "seconds": 0.66,
+    "gain": 0.24
+  },
+  {
+    "id": "animal.dog_whine_2",
+    "file": "animal/dog_whine_2.wav",
+    "loop": false,
+    "seconds": 0.89,
+    "gain": 0.24
+  },
+  {
+    "id": "animal.pigeon_wings_1",
+    "file": "animal/pigeon_wings_1.wav",
+    "loop": false,
+    "seconds": 1.42,
+    "gain": 0.4
+  },
+  {
+    "id": "animal.pigeon_wings_2",
+    "file": "animal/pigeon_wings_2.wav",
+    "loop": false,
+    "seconds": 1.27,
+    "gain": 0.4
   }
 ]
