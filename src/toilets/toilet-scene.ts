@@ -55,7 +55,7 @@ export class ToiletScene{
  /** The stick on foot, as the job reads it, and what it moves. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;
  onFrame?:()=>void;onEvent?:(e:SceneEvent)=>void;onDrop?:(u:Unit,d:Drop,byHand:boolean)=>void;onDone?:(id:string)=>void;
- static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine,kit:CrewKitDef){const [art,fork]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt)]);return new ToiletScene(host,state,art,fork,audio,kit);}
+ static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine,kit:CrewKitDef){const [art,fork]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt,undefined,'terry')]);return new ToiletScene(host,state,art,fork,audio,kit);}
  private constructor(private readonly host:HTMLElement,state:ToiletState,art:ToiletArt,readonly fork:ManualForklift,private readonly audio:AudioEngine,private readonly kit:CrewKitDef){if(import.meta.env.DEV)(window as any).__tc=this;
   const p=this.plan=planOf(state);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;

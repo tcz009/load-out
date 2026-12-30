@@ -165,7 +165,7 @@ export class PitTeamShift{
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,job:LogisticsJob,signal?:AbortSignal){
   // Approved models only. A missing model stops the shift; nothing is faked.
-  const [rigid,fork,pa,truss,yard,terry,jake]=await Promise.all([NativeRigid.create(TRUCK.x,'#253f71'),ManualForklift.create(audio),loadPlantArt(FESTIVAL_MODEL_URLS['festival-line-array']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-truss-4m']),loadPitDressing(),loadCrewSkin('terry'),loadCrewSkin('jake')]);
+  const [rigid,fork,pa,truss,yard,terry,jake]=await Promise.all([NativeRigid.create(TRUCK.x,'#253f71'),ManualForklift.create(audio,undefined,undefined,'rigger'),loadPlantArt(FESTIVAL_MODEL_URLS['festival-line-array']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-truss-4m']),loadPitDressing(),loadCrewSkin('terry'),loadCrewSkin('jake')]);
   if(signal?.aborted){rigid.dispose();fork.dispose();return null;}
   // The 1 m sections stand edge to edge; ids and saved progress are unchanged.
   return new PitTeamShift(host,audio,exit,{...job,slots:job.slots.map((s,i)=>({...s,x:BAYS[i]}))},rigid,fork,{pa,truss,yard},[terry,jake]);
