@@ -113,8 +113,8 @@ export function placeSoundPanel(root:HTMLElement){
 /** Metres the wanted view may move in one frame and still be the same shot. */
 export const NEW_SHOT=2.5;
 /** The one short line under the controls. */
-export function driveGauge(p:{speed:number;fork:number;tilt:number;shift:number},trimmed:boolean,assist:boolean):string{
- const read=[(p.speed>.03?'FWD ':p.speed<-.03?'REV ':'STOP ')+Math.abs(p.speed).toFixed(1)+' m/s','FORKS '+Math.max(0,p.fork-.06).toFixed(2)+' m'];
+export function driveGauge(p:{speed:number;fork:number;tilt:number;shift:number},trimmed:boolean,assist:boolean,/** F25 jobs say what is holding the machine back: the Creep button, or the forks up */creep?:boolean):string{
+ const read=[(creep?'CREEP ':p.speed>.03?'FWD ':p.speed<-.03?'REV ':'STOP ')+Math.abs(p.speed).toFixed(1)+' m/s',(creep===false&&p.fork>.9?'FORKS UP, SLOW ':'FORKS ')+Math.max(0,p.fork-.06).toFixed(2)+' m'];
  if(Math.abs(p.tilt)>.004)read.push('TILT '+(p.tilt>0?'BACK ':'FWD ')+Math.max(1,Math.round(Math.abs(p.tilt)*57.3))+'°');
  if(trimmed&&Math.abs(p.shift)>.004)read.push('SHIFT '+(p.shift>0?'L ':'R ')+Math.round(Math.abs(p.shift)*100)+' cm');
  if(assist)read.push('ASSIST');return read.map(t=>'<span>'+t+'</span>').join(' ');

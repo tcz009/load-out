@@ -110,7 +110,7 @@ export class MatShift{
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.loads[t.k];
-  if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
+  if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};const b=t.do==='home'?j.bases.find(b=>b.at==='down'):null;if(b)return {x:b.x,z:b.z,y:b.y+1,text:'Stack it here'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
   if(j.mode==='carry')return j.hands<TILES?{...tileSpot(j.hands),y:.9,text:'Goes here'}:null;if(j.mode!=='walk')return null;
   if(t.do!=='hand'){const p=j.motion.pose;return {x:p.x,z:p.z,y:2.6,text:'Forklift'};}
   const o=s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
@@ -119,13 +119,13 @@ export class MatShift{
   const j=this.job,s=j.s,t=this.task,m=j.mode;
   if(m==='kick')return 'Kick it home till it’s flush.';if(m==='join')return 'Hold to turn the key. Let go on the green.';if(m==='carry')return j.hands<TILES?'Walk it to the outline. Square on, and it drops straight in.':'Hold on. That one goes in after the next mat.';
   if(m==='walk')return t.do==='hand'?'Take a mat off the pallet and lay it.':t.do==='empty'?'Lay a few more, or go and get that empty.':t.do==='bring'||t.do==='home'?'Back in the cab.':'Lay a few more, or fetch the next pallet.';
-  if(t.do==='fetch')return j.issue||'Forks up to the truck bed, drive right in, and lift.';if(t.do==='empty')return j.issue||'Forks low and right under the empty. Take it away.';if(t.do==='home')return j.issue||'Empty back on the truck. Lift it over the bed first.';
+  if(t.do==='fetch')return j.issue||'Forks up to the truck bed, drive right in, and lift.';if(t.do==='empty')return j.issue||'Forks low and right under the empty. Take it away.';if(t.do==='home'&&j.bases.some(b=>b.at==='down'))return j.issue||'Stack it on the other empty and take both, or run it back.';if(t.do==='home')return j.issue||'Empty back on the truck. Lift it over the bed first.';
   if(t.do==='bring'){if(j.issue)return j.issue;if(t.spot)return 'That’s enough floor. Line up with the outline and lower it.';if(j.inTheWay)return 'Back up a touch. You’re over where they’re laying.';
    if(j.laid)return j.steady>.5?'Hold it there. They’re taking them off the forks.':'Wait for them to lay a bit more, then set it down.';const p=j.motion.pose;return j.steady>.5?'Hold it there. They’re taking them off the forks.':p.z>-7&&Math.cos(p.heading)>.7&&p.z>-5.4?j.reachable?'Stop there and hold it still.':'Forks up to where the crew can reach.':'Take it to the edge of the grass.';}
   return t.do==='hand'?'Crew are stocked up. Stop, get down and lay some.':s.phase==='work'?'Nearly there.':'';
  }
  private readout(){
-  const j=this.job,s=j.s,out:string[]=[],left=GUESS.due-s.time;if(s.aboard){const p=j.motion.pose,h=j.held;out.push(...driveGauge(p,j.motion.trimmed,false).match(/<span>.*?<\/span>/g)!.map(t=>t.replace(/<\/?span>/g,'')));if(h&&this.task.do==='bring'&&!this.task.spot&&p.z>-7)out[1]='<em data-ok="'+(p.fork>=HAND_HEIGHT.low&&p.fork<=HAND_HEIGHT.high)+'">'+out[1]+'</em>';}
+  const j=this.job,s=j.s,out:string[]=[],left=GUESS.due-s.time;if(s.aboard){const p=j.motion.pose,h=j.held;out.push(...driveGauge(p,j.motion.trimmed,false,this.controls.creep).match(/<span>.*?<\/span>/g)!.map(t=>t.replace(/<\/?span>/g,'')));if(h&&this.task.do==='bring'&&!this.task.spot&&p.z>-7)out[1]='<em data-ok="'+(p.fork>=HAND_HEIGHT.low&&p.fork<=HAND_HEIGHT.high)+'">'+out[1]+'</em>';}
   out.push('MATS '+j.laid+'/'+TILES,left>0?'DUE '+clock(left):'LATE '+clock(-left));return out.map(t=>'<span>'+t+'</span>').join(' ');
  }
  private hud(){

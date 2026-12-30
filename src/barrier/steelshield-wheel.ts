@@ -57,7 +57,7 @@ export class SteelshieldWheel{
   const f=d.focus,t=d.target,drop=f?.kind==='drop'?(d.kind==='unload'?'ground':'lorry')+t:f?.kind==='park'?'park':'';for(const [key,m] of this.marks)m.visible=key===drop;
   this.marker.visible=!!f&&this.mode!=='cab'&&f.kind!=='drop'&&!(f.kind==='pick'&&this.near(d));if(f)this.marker.position.set(f.x,f.y+.55+.09*Math.sin(this.time*3.4),f.z+(f.kind==='mount'?.35:0));this.marker.rotation.y=this.time*1.4;
   this.noteTime-=dt;const words=this.noteTime>0&&this.note?this.note:d.guide();if(words!==this.words){this.words=words;this.pad.querySelector('.pt-step')!.textContent=words;}
-  const html=driveGauge({...d.motion.pose,fork:p.fork},d.motion.trimmed,d.assistOn);if(html!==this.gauge){this.gauge=html;this.pad.querySelector('.pt-gauge')!.innerHTML=html;}
+  const html=driveGauge({...d.motion.pose,fork:p.fork},d.motion.trimmed,d.assistOn,this.controls.creep);if(html!==this.gauge){this.gauge=html;this.pad.querySelector('.pt-gauge')!.innerHTML=html;}
   const q=(s:string)=>this.pad.querySelector<HTMLButtonElement>('[data-pt='+s+']')!;q('creep').setAttribute('aria-pressed',String(this.controls.creep));q('assist').setAttribute('aria-pressed',String(d.assistOn));
   const label='VIEW · '+NAMES[this.mode];if(q('view').textContent!==label)q('view').textContent=label;q('site').hidden=!d.canCallSite;
  }

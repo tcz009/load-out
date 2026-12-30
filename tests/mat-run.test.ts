@@ -48,6 +48,27 @@ describe('Flooring Crew, by hand',()=>{
   for(let i=0;i<200;i++)j.step(DT,{drive:{throttle:0,steer:0,lift:-1}});expect(j.motion.carrying).toBe(true);expect(j.events.some(e=>e.cue==='no'&&/grass/.test(e.say))).toBe(true);
   for(let i=0;i<200;i++)j.step(DT,{drive:{throttle:1,steer:0,lift:0}});expect(p.z).toBeLessThan(-.6);expect(j.events.some(e=>e.cue==='soft')).toBe(true);
  });
+ /** One empty on the forks over another, as the player brings it: `off` metres to one side. */
+ const over=(off:number,truck=false)=>{const j=start(),[a,b]=j.s.loads;a.left=b.left=0;j.s.tiles.fill(3);if(!truck)Object.assign(b,{at:'down',x:0,y:0,z:-3,yaw:0});const face=truck?Math.PI/2:0,f={x:Math.sin(face),z:Math.cos(face)};a.at='forks';
+  j.motion.restore({pose:{...j.motion.pose,x:b.x-f.x*REACH+off*f.z,z:b.z-f.z*REACH-off*f.x,heading:face,fork:b.y+.15+.1005+.12},hold:{x:0,z:REACH,yaw:0},carrying:true,trimmed:false});Object.assign(a,j.motion.carried());return j;};
+ const lever=(j:MatJob,secs:number,d:{throttle?:number;lift?:number})=>{for(let i=0;i<secs/DT;i++)j.step(DT,{drive:{throttle:d.throttle??0,steer:0,lift:d.lift??0}});};
+ it('stacks one empty on the other, takes the pair on the forks and puts both back on the truck',()=>{
+  const j=over(.04),[a,b]=j.s.loads;lever(j,2,{lift:-1});expect(j.motion.carrying).toBe(false);expect(a.on?.k).toBe(1);expect(a.y).toBeCloseTo(.15,3);expect(a.at).toBe('down');
+  // Saved like that, it comes back like that.
+  const s=readSave(JSON.stringify(j.save()));expect(s.phase).toBe('work');expect(s.loads[0].on?.k).toBe(1);expect(s.loads[0].y).toBeCloseTo(.15,3);expect(s.loads[0].x).toBeCloseTo(a.x,3);
+  lever(j,2.6,{throttle:-1});expect(a.x).toBeCloseTo(.04,2);lever(j,3,{lift:-1});for(let i=0;i<400&&!j.motion.entry(b).engaged;i++)j.step(DT,{drive:{throttle:.5,steer:0,lift:0}});lever(j,.6,{});lever(j,2,{lift:1});
+  expect(j.held).toBe(b);expect(a.at).toBe('forks');expect(a.y).toBeCloseTo(b.y+.15,4);expect(j.events.some(e=>/Both up/.test(e.say))).toBe(true);
+  const seen=whole(j,500,false);expect(seen).toBeTruthy();expect(j.s.phase).toBe('result');expect(j.s.loads.every(l=>l.at==='truck')).toBe(true);expect(a.on?.k).toBe(1);
+ });
+ it('an empty can go on top of the one already back on the truck',()=>{const j=over(0,true),[a,b]=j.s.loads;lever(j,3,{lift:-1});expect(j.motion.carrying).toBe(false);expect(a.at).toBe('truck');expect(a.on?.k).toBe(1);expect(a.y).toBeCloseTo(b.y+.15,3);});
+ it('will not balance an empty half off the other, or stand anything on a pallet with mats on it',()=>{
+  const j=over(.3);lever(j,3,{lift:-1});expect(j.motion.carrying).toBe(true);expect(j.events.some(e=>/Not square on the other empty/.test(e.say))).toBe(true);
+  const k=over(0);for(const h of k.crew)h.rest=1e9;k.s.loads[1].left=1;k.s.tiles[TILES-1]=0;lever(k,3,{lift:-1});expect(k.s.loads[0].on).toBeUndefined();expect(k.s.loads[0].y).toBeGreaterThan(.15);
+ });
+ it('comes up to speed bit by bit as the forks come down, never in one jump',()=>{
+  const top=(fork:number)=>{const m=start().motion;m.terrain=null;m.restore({pose:{...m.pose,x:0,z:0,heading:0,fork},hold:{x:0,z:REACH,yaw:0},carrying:false,trimmed:false});for(let i=0;i<200;i++)m.step({throttle:1,steer:0,lift:0},DT,[],[],null);return m.pose.speed;};
+  let last=top(.3);expect(last).toBeCloseTo(3,1);for(let f=.35;f<1.6;f+=.05){const v=top(f);expect(v).toBeLessThanOrEqual(last+1e-6);expect(last-v,'jump at '+f.toFixed(2)).toBeLessThan(.25);last=v;}expect(last).toBeCloseTo(.85,1);
+ });
  it('a mat put down square goes straight in, a rough one wants a kick, and the key is let go on the green',()=>{
   const j=start();j.s.loads[1]={at:'down',x:-1.1,y:0,z:-2,yaw:0,left:16};j.s.aboard=false;for(const h of j.crew)h.rest=1e9;Object.assign(j.me,{x:0,z:-2});
   const lay=(dx:number,hold:number)=>{const l=j.nearLoad();if(!l)Object.assign(j.me,{x:-.05,z:-2});expect(j.ready()?.act).toBe('take');j.press();const free=j.openTiles(true)[0],t={x:(free%4-1.5)*1.118,z:(Math.floor(free/4)+.5)*1.118};Object.assign(j.me,{x:t.x+dx,z:t.z-.96,heading:0});j.step(DT);expect(j.ready()?.act).toBe('put');j.press();let kicks=0;for(let i=0;i<900&&j.put;i++){const r=j.ready();if(r?.act==='kick'){j.press();kicks++;}j.step(DT,{hold:r?.act==='join'&&i%80<hold/DT});}expect(j.put).toBeNull();Object.assign(j.me,{x:-.05,z:-2});return kicks;};
