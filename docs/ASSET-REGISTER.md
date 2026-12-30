@@ -213,7 +213,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
-| `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-2378e21e.glb` | GLB | 24805 triangles, 3 draw calls, 1216012 bytes. |
+| `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-2378e21e.glb` | GLB | 24799 triangles, 3 draw calls, 1161848 bytes. |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
 | `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
@@ -8612,7 +8612,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 24805 triangles, 3 draw calls, 1216012 bytes. |
+| Budget | 24799 triangles, 3 draw calls, 1161848 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.jake` — Jake, the young lad
