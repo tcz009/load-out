@@ -4,7 +4,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {ManualForklift} from '../src/plant/manual-forklift';
 import {articulateF25Controls} from '../src/plant/f25-cab-controls';
-import {F25,type ForkPose} from '../src/plant/forklift-motion';
+import {F25,STILLAGE,type ForkPose} from '../src/plant/forklift-motion';
 /** Where the driver looks from. Written out, so moving the constant cannot move the test. */
 const SEAT=new T.Vector3(0,1.86,-.24),HEAD=.2;
 const SCREENS=[['desktop',1.6,1],['sideways phone',844/390,1],['upright phone',390/844,1.24],['upright phone, wide jobs',390/844,1.35]] as const;
@@ -21,6 +21,20 @@ describe('the driver\'s eye and the forks going up',()=>{
  });
  for(const [name,,far] of SCREENS)it(name+': leaning out past a load, the head does not go up with it',()=>{
   const {fork}=machine(),low=fork.view('cab',pose(.3),look,1,far).eye;for(let f=.3;f<=F25.maxTop;f+=.05){const e=fork.view('cab',pose(f),look,1,far).eye;expect(e.distanceTo(low),'at '+f.toFixed(2)).toBeLessThan(.002);}
+ });
+ it('a load going up on a sideways phone does not go up behind the words along the top',()=>{
+  // Two lines of Jim take the top 50 of 390. The dolly's barriers stand .35 and .75 m above its foot, half a dolly ahead of the fork heel.
+  const {fork}=machine(),z=F25.face+STILLAGE.hz,high:string[]=[];let top=390;
+  for(const carry of [.25,.5,.75,1])for(let f=.3;f<=1.7;f+=.1){const v=fork.view('cab',pose(f),look,carry,1),c=new T.PerspectiveCamera(v.fov,844/390,.05,200);c.position.copy(v.eye);c.lookAt(v.target);c.updateMatrixWorld(true);
+   for(const up of [.35,.75]){const y=(1-new T.Vector3(0,f-STILLAGE.slab+up,z).project(c).y)/2*390;top=Math.min(top,y);if(y<56)high.push(`lean ${carry} forks ${f.toFixed(1)}: ${y.toFixed(0)}`);}}
+  if(process.env.TIPS)console.log('highest stock on the screen',top.toFixed(0));expect(high).toEqual([]);
+ });
+ it('the look follows the forks gently, and is back where it was when they come down',()=>{
+  for(const [name,,far] of SCREENS)for(const carry of [0,1]){const {fork}=machine(),dir=(f:number)=>{const v=fork.view('cab',pose(f),look,carry,far);return v.target.clone().sub(v.eye).normalize();};let fastest=0;
+   for(let f=F25.minTop;f<F25.maxTop-.01;f+=.01)fastest=Math.max(fastest,dir(f).angleTo(dir(f+.01))/.01*F25.liftSpeed);
+   expect(T.MathUtils.radToDeg(fastest),name+' degrees a second at full lift').toBeLessThan(20);
+   expect(T.MathUtils.radToDeg(dir(.3).angleTo(dir(.32))),name+' for a small nudge at travel height').toBeLessThan(.5);
+   const before=dir(.3);dir(1.6);expect(dir(.3).angleTo(before)).toBeLessThan(1e-6);}
  });
  it('turns and leans with the machine on a slope, still in the seat',()=>{
   for(const f of [.2,1.4]){const {fork}=machine(),p=pose(f,{x:3,z:-2,heading:1.1}),lie={y:.6,pitch:.09,roll:-.04};Object.assign(fork,{lie});const e=fork.view('cab',p,look,0,1).eye,seat=SEAT.clone().applyEuler(new T.Euler(-lie.pitch,p.heading,lie.roll,'YXZ')).add(new T.Vector3(p.x,lie.y,p.z));expect(e.distanceTo(seat)).toBeLessThan(.02);}

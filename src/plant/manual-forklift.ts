@@ -86,11 +86,11 @@ export class ManualForklift{
    // the picture: the whole load on one side, the way ahead on the other. An
    // upright screen is narrow, so there it sits further back. The load going up
    // does not take the driver up with it: past a tall one they reverse, or have a banksman.
-   const turn=(v:T.Vector3,more=0)=>v.sub(base).applyAxisAngle(up,look.yaw+more).add(base),reach=this.seated&&this.seatedActor&&far>1?this.seatedActor.reachingOut:0,rise=Math.min(.5,Math.max(0,p.fork-.4)*.5);
+   const turn=(v:T.Vector3,more=0)=>v.sub(base).applyAxisAngle(up,look.yaw+more).add(base),reach=this.seated&&this.seatedActor&&far>1?this.seatedActor.reachingOut:0,rise=Math.min(.5,Math.max(0,p.fork-.4)*.5),follow=Math.max(0,p.fork-.25)*.6;
    const eye=at(SEAT_EYE.ahead,far>1?-.045-.13*reach:0,SEAT_EYE.y),target=at(3,0,.7+rise-look.pitch*2);
    const [ea,el,ey,ta,tl,ty,fov]=far>1?[.35,-1.6,1.85,3.2,-.86,.62,76]:[1,-1.8,1.8,3.2,-.9,.6,65];
    const baseFov=74+11*reach;
-   const seen={eye:eye.lerp(at(ea,(el-wider)*across,ey),carry),target:turn(target.lerp(at(ta,(tl-wider)*across,ty+rise-look.pitch*2),carry),out.glance),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;
+   const seen={eye:eye.lerp(at(ea,(el-wider)*across,ey),carry),target:turn(target.lerp(at(ta,(tl+follow*.05-wider)*across,ty+follow-look.pitch*2),carry),out.glance),fov:baseFov+(fov-baseFov)*carry};if(!behind)return seen;
    // Going backwards: round in the seat and out past the counterweight. The head
    // comes in first, then turns by the clear side, so the view never cuts through a post.
    const seat=at(-.5,-.1,1.93),turnBy=Math.PI*behind,way=seen.target.clone().sub(seen.eye),flat=Math.hypot(way.x,way.z),yaw0=Math.atan2(way.x,way.z)-p.heading-look.yaw,yaw=p.heading+look.yaw+Math.atan2(Math.sin(yaw0),Math.cos(yaw0))*(1-behind)-turnBy,dip=way.y/Math.max(.2,flat)*(1-behind)+(-.23-look.pitch*.5)*behind;
