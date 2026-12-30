@@ -96,7 +96,7 @@ export class PedDirectStockScene{
  private drive(to:number,dt:number){
   const old=this.fork.root.position.z,rate=fast()?80:1.7,d=Math.sign(to-old)*Math.min(Math.abs(to-old),rate*dt);this.fork.root.position.z+=d;this.maxVehicleStep=Math.max(this.maxVehicleStep,Math.abs(d));this.movement+=d/.34;
   for(const w of this.fork.wheels)this.fork.rotate(w.wheel.name,'x',this.movement);
-  this.plain?.actors[0].pose(this.movement,false,1,.85,.96);this.pathSteps++;return Math.abs(this.fork.root.position.z-to)<1e-6;
+  this.pathSteps++;return Math.abs(this.fork.root.position.z-to)<1e-6;
  }
  private lift(to:number,dt:number){const n=this.fork.node('Carriage')!,base=this.fork.restPositions.get('Carriage')!.y,old=n.position.y-base;const next=old+T.MathUtils.clamp(to-old,-dt*(fast()?25:.44),dt*(fast()?25:.44));this.fork.translate('Carriage','y',next);return Math.abs(to-next)<1e-6;}
  /** Before the assisted collector approaches, the same solo worker returns
