@@ -34,7 +34,7 @@ export type LineDeps={actor:CrewActor;audio:Pick<AudioEngine,'playYard'>;move:(a
 /** How far a loose end swings when it is shaken, and how far it hangs out before it is fixed, in metres. */
 const SHAKE={loose:.055,tight:.004},HANGS=.05,TURN=6;
 export class LineHand{
- readonly joints:LineJoint[];readonly loose:number;at=-1;fixed=false;readonly gait=new CrewWalk();private rest:{p:T.Vector3;yaw:number};private hangs=0;private carrying=false;private taking=false;
+ readonly joints:LineJoint[];readonly loose:number;at=-1;fixed=false;/** the loose one is being done up now */fixing=false;readonly gait=new CrewWalk();private rest:{p:T.Vector3;yaw:number};private hangs=0;private carrying=false;private taking=false;
  constructor(private d:LineDeps,private pieces:readonly LinePiece[],private groups:readonly T.Group[],pick=Math.random()){
   this.joints=lineJoints(pieces);this.loose=Math.min(this.joints.length-1,Math.floor(pick*this.joints.length));const g=groups[this.joints[this.loose]?.b??0];this.rest={p:g.position.clone(),yaw:g.rotation.y};
  }
@@ -68,10 +68,10 @@ export class LineHand{
  }
  /** The loose one pulled in and done up. A section that bolts has its own way: `bolt` is that, after the piece is back in line. */
  *tighten(bolt?:()=>Script):Script{
-  const j=this.joints[this.loose];this.d.beat('Pull it in tight');yield* tween(.3,u=>this.hands(j,u));yield* tween(.6,u=>{this.swing(HANGS*(1-u));this.hands(j,1,0);});this.settle();void this.d.audio.playYard('kit.truss_pin',{volume:.8});
+  const j=this.joints[this.loose];this.fixing=true;this.d.beat('Pull it in tight');yield* tween(.3,u=>this.hands(j,u));yield* tween(.6,u=>{this.swing(HANGS*(1-u));this.hands(j,1,0);});this.settle();void this.d.audio.playYard('kit.truss_pin',{volume:.8});
   if(this.d.clips){yield* tween(.3,u=>this.hands(j,1-u));yield* this.work(j,this.d.clips.art[this.loose]);}
   else{void this.d.audio.playYard('kit.barrier_2',{volume:.5});yield* tween(.35,u=>this.hands(j,1-u));if(bolt)yield* bolt();}
-  this.fixed=true;
+  this.fixed=true;this.fixing=false;
  }
  settle(){const g=this.groups[this.joints[this.loose]?.b??0];g.position.copy(this.rest.p);g.rotation.y=this.rest.yaw;this.hangs=0;}
  /** Bag in both hands in front. */
@@ -86,7 +86,7 @@ export class LineHand{
  private *dropBag():Script{this.carrying=false;yield* tween(.5,u=>this.holdBag(u));yield* tween(.35,u=>this.reachBag(1-u));}
  /** Clip in one hand, tool in the other, till it is tight. `off` is the same with the clip coming away. */
  private *work(j:LineJoint,clip:T.Group,off=false):Script{
-  const a=this.d.actor,{tool,y}=this.d.clips!,f=a.root.rotation.y,back=V(-Math.sin(f),0,-Math.cos(f)),side=V(Math.cos(f),0,-Math.sin(f));let turning=false,time=0;
+  const a=this.d.actor,{tool,y}=this.d.clips!,f=a.root.rotation.y,back=V(-Math.sin(f),0,-Math.cos(f)),side=V(Math.cos(f),0,-Math.sin(f));let turning=false,time=0;this.d.beat(off?'Rattle the clip off':'Rattle the clip up tight');
   const at=(u:number)=>{const shake=turning?Math.sin(time*70)*.005:0;clip.visible=true;clip.position.set(j.x,y,j.z);clip.rotation.set(0,j.yaw,0);clip.scale.set(1,1,1+.6*(off?u:1-u));const t=V(j.x,y,j.z).addScaledVector(back,.24+shake);if(tool){tool.visible=true;tool.position.copy(t).setY(y-.2+shake);tool.rotation.y=f;}
    this.gait.pose(a,0,1,1.3,wrists(a,[t.clone().setY(y-.14),V(j.x,y-.02,j.z).addScaledVector(back,.06).addScaledVector(side,.15)]));};
   yield* tween(.35,u=>{this.gait.pose(a,0,u,1.3,wrists(a,[V(j.x,y-.14,j.z).addScaledVector(back,.24),V(j.x,y-.02,j.z).addScaledVector(back,.06).addScaledVector(side,.15)]));});

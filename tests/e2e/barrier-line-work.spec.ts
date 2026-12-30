@@ -23,7 +23,8 @@ for(const [shape,size] of Object.entries(SHAPES)){
   test.setTimeout(300000);await page.setViewportSize(size);await page.emulateMedia({reducedMotion:'reduce'});const shift=await open(page,'heras-2'),stock=await build(shift);
   await expect(shift).toHaveAttribute('data-phase','clips');await page.emulateMedia({reducedMotion:'no-preference'});await shift.locator('[data-bc=camera]').click();await keep(page,info,shape+'-1-before-clips');
   await shift.locator('[data-bc=pick]').click();
-  await expect(shift).toHaveAttribute('data-crew-action','Clip the joint');for(let k=0;k<8;k++){await page.waitForTimeout(1300);await keep(page,info,shape+'-2-clip-'+k);}
+  await expect(shift).toHaveAttribute('data-crew-action','Clip the joint');for(let k=0;k<6;k++){await page.waitForTimeout(1300);await keep(page,info,shape+'-2-clip-'+k);}
+  await expect(shift).toHaveAttribute('data-crew-action','Rattle the clip up tight',{timeout:120000});for(let k=0;k<5;k++){await keep(page,info,shape+'-2-tight-'+k);await page.waitForTimeout(250);}
   await expect(shift).toHaveAttribute('data-clips','1',{timeout:120000});await page.emulateMedia({reducedMotion:'reduce'});await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-clips','2',{timeout:60000});
   await walkTheLine(shift);await keep(page,info,shape+'-3-open');await shift.getByRole('button',{name:'Take it down',exact:true}).click();
   await shift.getByRole('button',{name:'Take the clips off',exact:true}).click();await expect(shift).toHaveAttribute('data-clips','0',{timeout:60000});
@@ -43,7 +44,7 @@ for(const [shape,size] of Object.entries(SHAPES)){
   test.setTimeout(300000);await page.setViewportSize(size);await page.emulateMedia({reducedMotion:'reduce'});const shift=await open(page,'ped');await prepareBasePedStock(shift);await build(shift);
   await expect(shift).toHaveAttribute('data-phase','open');await shift.getByRole('button',{name:'Begin get-out',exact:true}).click();await page.emulateMedia({reducedMotion:'no-preference'});
   await shift.getByRole('button',{name:'Put the peds away',exact:true}).click();await expect(shift).toHaveAttribute('data-crew-count','5',{timeout:60000});
-  for(let k=0;k<10;k++){await page.waitForTimeout(3000);await keep(page,info,shape+'-peds-'+k);}
+  await expect(shift).toContainText('5 CREW');for(let k=0;k<10;k++){await page.waitForTimeout(3500);await keep(page,info,shape+'-peds-'+k);}
   await expect(shift).toHaveAttribute('data-ped-stock-count','4',{timeout:150000});await page.emulateMedia({reducedMotion:'reduce'});
   await shift.getByRole('button',{name:'Secure returned pack',exact:true}).click();await shift.getByRole('button',{name:'Collect PED pack',exact:true}).click();await expect(shift).toHaveAttribute('data-phase','complete',{timeout:60000});await expect(shift).toHaveAttribute('data-pedestrian-violations','0');
  });

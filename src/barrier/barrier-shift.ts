@@ -122,7 +122,7 @@ const PICK_UP_CREW=['jake','colin','lee','rosa'] as const;
 /** What the hands do at the last joint of a kit, and how high up. */
 const FIX:Record<JobId,{label:string;height:number}>={ped:{label:'Hook it back on',height:.95},mojo:{label:'Tighten this bolt',height:1.12},chapter:{label:'Link it up again',height:.85},met:{label:'Fix this one',height:1.05},heras:{label:'Tighten this clip',height:1.3}};
 /** Clips sit well up the uprights, as in the Toilet Compound. */
-const CLIP_Y=HERAS_BEGINNER.panelSeatY+1.43,BAG_HOME=new T.Vector3(-5.35,0,4.6);
+const CLIP_Y=HERAS_BEGINNER.panelSeatY+1.43,BAG_HOME=new T.Vector3(-5.2,0,5.4);
 class BarrierJob {
  readonly root:HTMLElement;
  private scene=new T.Scene();
@@ -365,7 +365,7 @@ class BarrierJob {
   this.line?.settle();const clips=this.bag?{art:this.clipArt,bag:this.bag,tool:this.driver??null,y:CLIP_Y}:undefined;
   this.line=new LineHand({actor:this.crew.actors[0],audio:this.audio,still:reduce,height:FIX[this.job.id].height,clips,beat:stage=>{this.root.dataset.crewAction=stage;},
    move:(a,to,solids,budget)=>this.pedestrians.move(a.root,to,solids,budget),
-   solids:()=>[...this.pedestrianSolids(),...this.line?.bagSolids()??[],...this.crew.actors.slice(1).map(a=>({id:'mate',x:a.root.position.x,z:a.root.position.z,halfX:.2,halfZ:.2}))]},
+   solids:()=>[...this.pedestrianSolids(),...this.wholeRack(),...this.line?.bagSolids()??[],...this.crew.actors.slice(1).map(a=>({id:'mate',x:a.root.position.x,z:a.root.position.z,halfX:.2,halfZ:.2}))]},
    this.job.slots.map(q=>({x:q.pos.x,z:q.pos.z,yaw:q.yaw,width:q.width,kind:q.kind})),[...this.fitted]);
   if(this.bag&&!this.clipArt.length)for(const _ of this.line.joints){const g=fenceClipArt().root;g.visible=false;this.clipArt.push(g);this.scene.add(g);}
  }
@@ -505,12 +505,13 @@ class BarrierJob {
    if(d.phase==='collect-ready'){d.startCollect();this.sync();return true;}
    if(d.phase==='work'&&this.open){this.beginStrike();void this.bringHelpers();return true;}
    if(d.phase==='work'&&this.striking){this.startPickUp();return true;}
-   if(d.phase==='work'&&!this.selected){const i=this.stack.length-1-this.fitted.length;if(d.startExtract(i)){this.bay=null;this.orientation='along';this.correction='';this.audio.play('pickup');this.sync();}return true;}
+   if(d.phase==='work'&&!this.selected&&!this.inspection){const i=this.stack.length-1-this.fitted.length;if(d.startExtract(i)){this.bay=null;this.orientation='along';this.correction='';this.audio.play('pickup');this.sync();}return true;}
   }
   if(b===this.undo&&this.selected&&this.preparedPed!==null){const i=this.preparedPed;this.selected=false;this.preparedPed=null;d.startRepack(i);this.sync();return true;}
   return false;
  }
  private syncDirect(){
+  this.root.querySelector('.bc-hud span')!.textContent=this.pickUp?PED_PICK_UP_CREW+' CREW · WORKING TOGETHER':'1 CREW · SOLO JOB';
   const d=this.directPed!;const p=d.phase,count=this.fitted.length;
   this.root.dataset.directPedPhase=p;this.root.dataset.pedStockCount=String(d.remaining);this.root.dataset.pedStrapped=String(d.strapped);
   this.root.dataset.pedInTransit=String(this.move?1:this.preparedPed!==null?1:0);
@@ -590,7 +591,7 @@ class BarrierJob {
   else if(this.clipping&&line){const n=line.joints.length;this.progress.textContent=this.clipped+' / '+n+(n===1?' CLIP':' CLIPS')+' ON';this.comms.textContent=busy?'Clip out of the bag, on the joint, and tight with the rattle gun…':'Clips last. Take the bag along and do every joint up tight.';show(this.pick,'Fit '+(this.clipped===n-1?'the last clip':'the next clip'));if(n===1&&!busy)this.pick.textContent='Clip the joint';}
   else if(this.inspection&&line){
    const n=line.joints.length,k=line.at;this.progress.textContent='WALK THE LINE · ONE JOINT IS LOOSE';
-   this.comms.textContent=this.correction||(busy?'Hand on it, and give it a shake…':k<0?'All up. Walk the line and give every joint a shake before anybody comes near it.':'Joint '+(k+1)+' of '+n+'. '+(k===line.loose?'Hear that rattle? It moves.':'Solid. That one is not going anywhere.')+(k===n-1&&k!==line.loose?' That is the end of the line, so you missed one. Start again.':''));
+   this.comms.textContent=this.correction||(busy?line.fixing?'Got it. Pull it in and do it up tight…':'Hand on it, and give it a shake…':k<0?'All up. Walk the line and give every joint a shake before anybody comes near it.':'Joint '+(k+1)+' of '+n+'. '+(k===line.loose?'Hear that rattle? It moves.':'Solid. That one is not going anywhere.')+(k===n-1&&k!==line.loose?' That is the end of the line, so you missed one. Start again.':''));
    show(this.pick,k<0?'Walk the line':k===n-1?'Walk it again':'Walk to the next joint');if(k>=0)show(this.target,FIX[this.job.id].label);
   }else if(this.open){if(!this.directPed)show(this.pick,'Take it down');}
   else if(this.striking&&!this.directPed){
@@ -600,6 +601,8 @@ class BarrierJob {
    else{const next=this.job.slots[left-1],clips=this.job.id==='heras'&&this.clipped>0;this.comms.textContent=clips?'Clips off first. Then the panels, then the feet.':'Last one up is the first one down.';show(this.pick,clips?'Take the clips off':'Take down the next '+KIND[next.kind]);}
   }
  }
+ /** Only somebody picking a panel out steps in between the low beams of the Heras rack. Anybody else goes round it. */
+ private wholeRack():PedestrianSolid[]{return this.job.id==='heras'?[{id:'rack-whole',x:RACK.x,z:RACK.z+.54,halfX:1.625,halfZ:(this.job.level===3?2.75:2.5)/2}]:[];}
  private pedestrianSolids(skip?:T.Group):PedestrianSolid[]{
   const solids:PedestrianSolid[]=this.fitted.flatMap((p,i)=>{const slot=this.job.slots[i];if(p===skip||this.pickUp?.away.has(i))return [];if(slot.kind==='foot'){const foot=herasFootSolid(p,'installed-foot-'+i);return foot?[foot]:[];}if(slot.kind==='met')return [metSolid('installed-'+i,{x:slot.pos.x,z:slot.pos.z,yaw:slot.yaw})];return [{id:'installed-'+i,x:slot.pos.x,z:slot.pos.z,halfX:slot.width/2,halfZ:.09,yaw:slot.yaw}];});
   if(this.directPed)solids.push(...this.directPed.stockSolids(skip));
@@ -747,7 +750,7 @@ class BarrierJob {
   }
   if(this.walkBack&&!this.move&&!this.directPed?.busy&&!this.pickUp){
    const w=this.walkBack,u=Math.min(1,(w.t+=dt)/w.duration);
-   const arrived=this.crew.actors.map((a,i)=>{if(i===0&&this.lineRun)return true;const to=this.crewRest(i),from=a.root.position.clone(),done=this.pedestrians.move(a.root,to,this.pedestrianSolids(),dt*(reduce()?160:5));const delta=a.root.position.clone().sub(from),face=done?Math.PI:delta.lengthSq()>1e-7?Math.atan2(delta.x,delta.z):a.root.rotation.y;a.root.rotation.y=reduce()?face:turnTowards(a.root.rotation.y,face,dt);a.pose(w.t*30+i*Math.PI,!done&&!reduce(),0,0);if(!done||!facingTo(a.root.rotation.y,Math.PI))return false;a.root.rotation.y=Math.PI;a.pose(0,false,0,0);return true;});
+   const arrived=this.crew.actors.map((a,i)=>{if(i===0&&this.lineRun)return true;const to=this.crewRest(i),from=a.root.position.clone(),done=this.pedestrians.move(a.root,to,this.line&&!this.striking?[...this.pedestrianSolids(),...this.wholeRack()]:this.pedestrianSolids(),dt*(reduce()?160:5));const delta=a.root.position.clone().sub(from),face=done?Math.PI:delta.lengthSq()>1e-7?Math.atan2(delta.x,delta.z):a.root.rotation.y;a.root.rotation.y=reduce()?face:turnTowards(a.root.rotation.y,face,dt);a.pose(w.t*30+i*Math.PI,!done&&!reduce(),0,0);if(!done||!facingTo(a.root.rotation.y,Math.PI))return false;a.root.rotation.y=Math.PI;a.pose(0,false,0,0);return true;});
    if(u===1&&arrived.every(Boolean))this.walkBack=undefined;
   }
   if(this.open){

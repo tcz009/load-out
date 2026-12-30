@@ -37,12 +37,12 @@ describe('Five people put the peds away',()=>{
    for(const a of up)if(run.away.has(a.i))for(const b of [...up.filter(b=>b.i!==a.i),...packed])if(cross(a,b))expect.fail('barriers touch at '+time.toFixed(2)+' '+JSON.stringify([a,b,actors.map(q=>[q.root.position.x.toFixed(2),q.root.position.z.toFixed(2),q.root.rotation.y.toFixed(2)])]));
    actors.forEach((a,k)=>{const s=skins[k],was=last[k],feet=(s as unknown as {feet:Record<string,Foot>}).feet;s.update(DT);a.root.updateWorldMatrix(true,true);const boots=['toeL','toeR'].map(n=>s.root.getObjectByName(n)!.getWorldPosition(new T.Vector3())),down=['L','R'].map(n=>feet[n].down);
     if(a.root.visible&&!(k===0&&nesting)){const w=Math.abs(Math.atan2(Math.sin(a.root.rotation.y-was.yaw),Math.cos(a.root.rotation.y-was.yaw)))/DT;if(w<60)turn=Math.max(turn,w);
-     // The finished 3D person's own feet: one that is down stays where it is.
-     if(was.seen)boots.forEach((b,i)=>{const v=Math.hypot(b.x-was.boots[i].x,b.z-was.boots[i].z)/DT;if(down[i]&&was.down[i]&&v>slide){slide=v;slideAt=' (person '+k+' at '+time.toFixed(2)+')';}});}
+     // The finished 3D person's own feet: one that is down stays where it is. Not the one at the pack, who is only stood in for here.
+     if(k&&was.seen)boots.forEach((b,i)=>{const v=Math.hypot(b.x-was.boots[i].x,b.z-was.boots[i].z)/DT;if(down[i]&&was.down[i]&&v>slide){slide=v;slideAt=' (person '+k+' at '+time.toFixed(2)+')';}});}
     was.seen=a.root.visible;was.yaw=a.root.rotation.y;was.boots=boots;was.down=down;});
   }
   console.log(n+' peds: '+time.toFixed(1)+' s, all five on it '+(busy*DT).toFixed(1)+' s, closest '+least.toFixed(2)+' m, turn '+turn.toFixed(1)+' rad/s, planted foot '+slide.toFixed(2)+' m/s'+slideAt);
-  expect(run.done).toBe(true);expect(order).toEqual([...slots.keys()]);expect(shown).toBe(5);expect(people.violations).toBe(0);expect(turn).toBeLessThan(6.5);
+  expect(run.done).toBe(true);expect(order).toEqual([...slots.keys()]);expect(shown).toBe(5);expect(people.violations).toBe(0);expect(turn).toBeLessThan(6.5);expect(slide,'a planted foot slides'+slideAt).toBeLessThan(.3);
   for(const s of skins)s.dispose();for(const t of teams)t.dispose();
  },60000);
 });
