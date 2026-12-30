@@ -35,6 +35,16 @@ describe('a finished 3D person over a crew figure', () => {
       for (const [s, x] of [['L', .14], ['R', -.14]] as const) expect(p.bone('hand' + s).distanceTo(V(x, y, .45)), `${s} at ${y}`).toBeLessThan(.16); // wrist joint to the middle of the grip
       expect(p.bone('head').y).toBeGreaterThan(.6); p.end(); }
   });
+  it('keeps walking upright on a slow phone, with neither boot left behind', () => {
+    // How far a boot gets from the hips, and how low the hips go, at a steady 60 a second and on long or uneven frames.
+    const walk = (frames: number[]) => { const p = dressed(); let far = 0, low = 9, wide = 0, t = 0;
+      for (let n = 0; t < 14; n++) { const dt = frames[n % frames.length]; t += dt; p.actor.root.position.z += 1.55 * dt; p.actor.pose(t * 6, true, 0, 0); p.skin.update(dt); if (t < 1.5) continue;
+        const hip = p.bone('hips'), l = p.bone('footL'), r = p.bone('footR'); low = Math.min(low, hip.y); for (const f of [l, r]) far = Math.max(far, Math.hypot(f.x - hip.x, f.z - hip.z)); wide = Math.max(wide, Math.hypot(l.x - r.x, l.z - r.z)); }
+      p.end(); return { far, low, wide }; };
+    const good = walk([1 / 60]);
+    for (const frames of [[1 / 30], [.1], [.25], [1 / 60, 1 / 60, .25], [.1, .25, 1 / 60], [.05, .2]]) { const w = walk(frames), at = frames.map((f) => Math.round(f * 1000)).join('/') + ' ms'; if (process.env.SHOW) console.error(at, JSON.stringify(w), JSON.stringify(good));
+      expect.soft(w.far, at + ': boot from the hips').toBeLessThan(good.far + .1); expect.soft(w.wide, at + ': stride').toBeLessThan(good.wide + .12); expect.soft(w.low, at + ': hips').toBeGreaterThan(good.low - .05); }
+  });
   it('keeps a boot where it is planted while the body walks on', () => {
     const p = dressed(), state = p.skin as unknown as { feet: Record<string, { down: boolean }>; phase: number }, last: Record<string, T.Vector3 | null> = { L: null, R: null }; let slid = 0, planted = 0;
     for (let i = 0; i < 120; i++) {
