@@ -9,7 +9,7 @@ import type {Pt} from './cable-line';
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
 export type AssistOut={input:JobInput;press:boolean;lost:boolean};
 /** What the crew are on, so that one "next move" is one of these. */
-export const moveOf=(j:CableJob)=>{const s=j.s;if(s.phase==='push')return 'push';if(s.cable==='pull'||s.cable==='tidy'||j.mode==='pull')return 'pull';const laid=s.pieces.filter(p=>p.at==='laid').length;if(laid<PIECES)return 'piece'+laid;if(s.cable==='trunk')return 'pull';return 'in'+s.pieces.filter(p=>p.shut).length;};
+export const moveOf=(j:CableJob)=>{const s=j.s;if(s.phase==='push')return 'push';if(s.cable==='pull'||s.cable==='tidy'||j.mode==='pull')return 'pull';/* Counted in pieces of the player's own: the mate laying theirs does not end the player's move. */if(s.pieces.some(p=>p.at!=='laid'))return 'piece'+s.pieces.filter(p=>p.at==='laid'&&!p.mate).length;if(s.cable==='trunk')return 'pull';return 'in'+s.pieces.filter(p=>p.shut).length;};
 export class CableAssist{
  private pilot:RiserPilot|null=null;private way:Pt[]|null=null;private wait=0;private tries=0;private back=0;private going='';
  next(dt:number,j:CableJob):AssistOut{
@@ -32,8 +32,8 @@ export class CableAssist{
   const solids=j.around('me'),r=j.ready(),walk=(key:string,p:Pt|null,face:Pt)=>{if(me.route&&this.going===key)return;this.going=key;if(!p||!me.goTo(p,face,solids)){this.wait=.5;if(++this.tries>14)out.lost=true;}else this.tries=0;};
   if(j.mode==='carry'){const h=me.hands(.62),k=j.nextSlot(h),q=slotSpot(s.cx,k),edge=s.pieces.some(p=>p.at==='laid'&&p.slot<k)?.2:-.2,east={x:q.x+.8,z:q.z+edge};if(me.arrived&&me.facing&&r?.act==='put'){me.stop();press();return out;}walk('put'+k,east,{x:q.x-2,z:q.z});return out;}
   const laid=s.pieces.filter(p=>p.at==='laid').length;
-  if(laid<PIECES){const p=j.source();if(!p||j.working)return out;if(r?.act==='ramp'){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:p.at==='staged'?1:1.2},solids),p);return out;}
-  if(s.cable==='trunk'){const f=j.feed!;if(s.lid<1&&r?.act!=='lid')  {walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}if(r?.act==='end'&&(!me.busy||gap(me,f.ground)<.6)||r?.act==='lid'){me.stop();press();return out;}walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}
+  if(laid<PIECES&&(j.source()||s.cable!=='trunk')){const p=j.source();if(!p||j.working)return out;if(r?.act==='ramp'){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:1.2},solids),p);return out;}
+  if(s.cable==='trunk'){const f=j.feed!;if(s.lid<1&&r?.act!=='lid')  {walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}if(r?.act==='end'&&(!me.busy||gap(me,f.ground)<.6)||r?.act==='lid'){me.stop();/* The mate is still sliding their last one in: wait for them. */if(r.act==='lid'||laid===PIECES||s.pieces.every(p=>p.at==='stack'))press();return out;}walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}
   if(r?.act==='lift'||r?.act==='shut'){if(!me.busy){press(.3);if(r.hold)out.input.hold=true;}return out;}
   const i=j.nextIn();if(i>=0)walk('in'+i,j.kneel(i),{x:s.cx+2,z:s.pieces[i].z});return out;
  }

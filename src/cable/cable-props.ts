@@ -75,9 +75,9 @@ export class CableProps{
   const s=j.s,pose=j.pose,m=j.trunk,f=j.feed,moved=Math.hypot(pose.x-this.last.x,pose.z-this.last.z);this.trunk.set(pose.x,pose.z,pose.heading,s.lid,f?.side??1,moved<1?moved*(m&&m.speed>=0?1:-1):0,m?m.pose.castor:0);this.last={x:pose.x,z:pose.z};
   const from=this.trunk.fill(j.line?j.line.left/PULL.length:1,this.lift);
   // ---- the ramps
-  s.pieces.forEach((p,i)=>{const r=this.ramps[i],held=p.at==='hand'||p.at==='mate',want=p.at==='stack'?.14+i*.165:held?.86:0,rest=p.at==='stack'||p.at==='staged';if(held&&!r.held){r.from.copy(r.root.position);r.yaw=r.root.rotation.y;r.u=0;}r.held=held;
+  s.pieces.forEach((p,i)=>{const r=this.ramps[i],held=p.at==='hand'||p.at==='mate',want=p.at==='stack'?.14+i*.165:held?.86:0;if(held&&!r.held){r.from.copy(r.root.position);r.yaw=r.root.rotation.y;r.u=0;}r.held=held;
    if(held){r.u=Math.min(1,r.u+dt/PICK);const u=smooth(0,1,r.u);r.y=r.from.y+(want-r.from.y)*u;r.root.position.set(r.from.x+(p.x-r.from.x)*u,r.y,r.from.z+(p.z-r.from.z)*u);r.root.rotation.y=r.yaw+wrapAngle(p.yaw-r.yaw)*u;}
-   else{r.y=rest&&p.at==='stack'?want:Math.max(want,r.y-dt*2.2);r.root.position.set(p.x,r.y,p.z);r.root.rotation.y=p.yaw;}r.lid.rotation.x=SHUT+(OPEN-SHUT)*p.open*p.open*(3-2*p.open);});
+   else{r.y=p.at==='stack'?want:Math.max(want,r.y-dt*2.2);r.root.position.set(p.x,r.y,p.z);r.root.rotation.y=p.yaw;}r.lid.rotation.x=SHUT+(OPEN-SHUT)*p.open*p.open*(3-2*p.open);});
   // ---- the cable: up off the pile, over the side, along the ground, and up to the shoulder
   const line=j.line,q=this.path;q.length=0;this.plug.visible=true;
   if(!line||!f){// The end hangs over the edge, ready to be taken.

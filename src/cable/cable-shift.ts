@@ -18,7 +18,7 @@ import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import {CableCast,WHO} from './cable-cast';
 import {OpensTheGate,STAND} from './opens-the-gate';
 import {CableJob,SAVE_KEY,SLOT_YAW,freshSave,readSave,score,type CableSave,type Cue,type JobInput} from './cable-job';
-import {ENDS,GUESS,PATH,PIECES,PULL,SHIFT,slotSpot,wideWay} from './cable-plan';
+import {ENDS,GUESS,PATH,PIECES,PULL,SHIFT,STACK,slotSpot,wideWay} from './cable-plan';
 import {CableProps} from './cable-props';
 import {CableVenue,loadCableArt,type CableArt} from './cable-venue';
 import '../barrier/barrier-shift.css';
@@ -33,6 +33,8 @@ type View='behind'|'high'|'side';const VIEWS:View[]=['behind','high','side'],VIE
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n),clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
 /** Seconds the thumb is up before the picture goes to the public coming in, how long that is, how long the two of them are watched getting clear, and the longest anybody waits for that. */
 const THUMB_SHOT=1.6,WATCH=2.2,PATIENCE=9,COMING_IN=4.5;
+/** The first time the ramps are wanted, a short look at where they come from. Any touch ends it. */
+const PEEK=1.8;
 /** Where the picture of the gate is taken from: inside, off the public's way. */
 const GATE_EYE={x:3.5,z:23.35};
 const SOUND:Partial<Record<Cue,readonly [string,number,number]>>={park:['machine.lift_stop',.5,1.3],lid:['kit.cable_trunk',.7,1],end:['kit.strap_pull',.4,1],ramp:['kit.rubber_ramp',.4,1.15],put:['kit.rubber_ramp',.6,.95],clunk:['kit.rubber_ramp',.95,.85],lay:['kit.strap_pull',.45,.85],flick:['kit.strap_pull',.6,1.25],snag:['kit.strap_pull',.7,.7],lift:['kit.strap_pull',.3,1.1],drop:['kit.rubber_ramp',.5,1.2],shut:['kit.butterfly_latch',.95,.9],bump:['kit.flight_case_1',.8,1]};
@@ -40,7 +42,7 @@ export class CableShift{
  readonly root:HTMLElement;private job:CableJob;private assist:CableAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,160);private renderer:T.WebGLRenderer;private view:HTMLElement;private stock:Stock<keyof CableArt>;private venue:CableVenue;private props:CableProps;private cast:CableCast;private quality:JobQuality;
  private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;private viewMode:View='behind';private eye=V(4,3,28);private target=V(0,1,20);private wanted={eye:V(),target:V()};private cut=true;private yaw=0;
- private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;private holding=false;private tapHold=0;private showing=0;private card=false;private entering=-1;private way2!:OpensTheGate;private end!:CrewTurnsUp;private readonly skipper:SkipEnding;private actKey='';private rings:T.InstancedMesh;private arrow:T.Mesh;private ghost:T.Group;private bent=0;
+ private note='';private noteTime=0;private words='';private gauge='';private time=0;private keepIn=1;private publish=0;private soundOpen=false;private dead=false;private reduced:boolean;private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;private holding=false;private tapHold=0;private showing=0;private card=false;private entering=-1;private way2!:OpensTheGate;private end!:CrewTurnsUp;private readonly skipper:SkipEnding;private actKey='';private rings:T.InstancedMesh;private arrow:T.Mesh;private ghost:T.Group;private bent=0;/** seconds left of the look at the pallet, null before it has been had */private peek:number|null=null;
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:CableArt,models:{me:CrewTemplate|null;mate:CrewTemplate|null},private old:(()=>void)|null){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.job=new CableJob(readSave(text));
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,7 +80,7 @@ export class CableShift{
  private lee(){this.entering=-1;this.end?.dispose();this.way2=new OpensTheGate(GATE_EYE);this.end=new CrewTurnsUp(this.cast.gateman.actors[0],this.way2,{floor:floorOf(this.audio,this.voice),line:crewLineAt('cable-crew','gate-open'),skin:()=>this.cast.people.skin(WHO.gate),reducedMotion:this.reduced});}
  /** Lee has had their moment, or the player has seen enough. */
  private enough(){if(this.card)return;if(!this.end.over)this.end.skip();this.entering=Math.max(0,this.entering);this.card=true;this.cut=true;this.hud();}
- private begin(s:CableSave){this.job=new CableJob(s);this.keep();this.restore();}
+ private begin(s:CableSave){this.job=new CableJob(s);this.keep();this.peek=null;this.restore();}
  private choose(k:string){
   this.audio.play('click');const s=this.job.s;
   if(k==='start'){this.begin({...freshSave({stars:s.stars,tip:s.tip}),phase:'push'});this.audio.setMusicCue('timed');this.voice.enter('shift-1','gaffer.cable.intro');this.root.focus({preventScroll:true});return;}
@@ -86,7 +88,7 @@ export class CableShift{
   if(k==='old'&&this.old){this.keep();this.old();return;}if(k==='leave')this.press('exit','');
  }
  /** The one button. `down`: a finger or a key is on it, and stays on it. */
- private act(down:boolean){if(!this.active)return;this.manual();this.holding=down;if(!down)this.tapHold=.9;this.job.press();this.hear();this.keep();this.hud();}
+ private act(down:boolean){if(!this.active)return;this.manual();if(this.peek)this.peek=0;this.holding=down;if(!down)this.tapHold=.9;this.job.press();this.hear();this.keep();this.hud();}
  private press(k:string,_v:string,byKey=false){
   if(k==='exit'){this.keep();this.exit();return;}if(k==='sound'){this.soundOpen=!this.soundOpen;this.hud();return;}if(!this.active)return;
   if(k==='view'){this.viewMode=VIEWS[(VIEWS.indexOf(this.viewMode)+1)%VIEWS.length];this.say(VIEW_NAME[this.viewMode],1.3);this.cut=true;this.controls.resetLook();}
@@ -107,7 +109,8 @@ export class CableShift{
   if(this.assistOn&&this.turn.over(moveOf(j))){this.assist=null;j.me.stop();this.hud();}
   let input:JobInput;const raw=this.controls.read();
   if(this.assistOn){this.assist??=new CableAssist();const a=this.assist.next(dt,j);input=a.input;if(a.lost){this.turn.off();this.assist=null;j.me.stop();this.say('The crew cannot find a clear way from here. Move a little and ask again.',5);this.hud();}else if(a.press)j.press();}
-  else{const y=this.yaw+this.controls.look.yaw,c=Math.cos(y),n=Math.sin(y);this.tapHold=Math.max(0,this.tapHold-dt);input={want:{x:raw.throttle*n-raw.steer*c,z:raw.throttle*c+raw.steer*n},push:{throttle:raw.throttle,steer:raw.steer,side:raw.shift??0,creep:raw.creep},turn:raw.shift??0,hold:this.holding||this.tapHold>0};}
+  else{const y=this.yaw+this.controls.look.yaw,c=Math.cos(y),n=Math.sin(y);this.tapHold=Math.max(0,this.tapHold-dt);input={want:{x:raw.throttle*n-raw.steer*c,z:raw.throttle*c+raw.steer*n},push:{throttle:raw.throttle,steer:raw.steer,side:raw.shift??0,creep:raw.creep},turn:raw.shift??0,hold:this.holding||this.tapHold>0};if(this.peek&&Math.hypot(raw.throttle,raw.steer)>.12)this.peek=0;}
+  if(this.peek===null&&j.mode==='walk'&&!j.s.stars&&j.s.cable!=='pull'&&j.s.pieces.every(p=>p.at==='stack'))this.peek=PEEK;else if(this.peek)this.peek=Math.max(0,this.peek-dt);
   j.step(dt,input);this.hear();const v=j.trunk?.speed??0;if(v>.04&&!this.loop)this.loop=this.audio.startYardLoop('kit.castors_rough',{volume:.01,rate:.8,fadeIn:.1});this.loop?.setVolume(clamp(v*.6,0,.6));this.loop?.setRate(.72+v*.28);if(v<=.02&&this.loop){this.loop.stop();this.loop=null;}
   if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
  }
@@ -115,18 +118,18 @@ export class CableShift{
  private goal():{x:number;z:number;text:string}|null{
   const j=this.job,s=j.s;if(j.mode==='push'){const p=j.pose,e=(['stage','foh'] as const).slice().sort((a,b)=>Math.hypot(ENDS[a].x-p.x,ENDS[a].z-p.z)-Math.hypot(ENDS[b].x-p.x,ENDS[b].z-p.z))[0];return {...ENDS[e],text:ENDS[e].short};}
   if(j.mode==='pull'){const e=ENDS[j.far!];return {x:e.x,z:e.z,text:e.short};}if(j.mode==='carry'){const k=j.nextSlot(j.me.hands(.62));return k<0?null:{...slotSpot(s.cx,k),text:'Ramp line'};}
-  if(j.mode!=='walk')return null;/* Ramps first is the proper way, so that is where it points. The button still offers the cable end. */if(j.unlaid){const p=j.source();return p?{x:p.x,z:p.z,text:'Ramps'}:null;}
+  if(j.mode!=='walk')return null;/* Ramps first is the proper way, so that is where it points. The button still offers the cable end. */if(j.source()){const p=j.source()!;return {x:p.x,z:p.z,text:'Ramps'};}if(j.unlaid&&s.cable!=='trunk')return null;
   if(s.cable==='trunk')return {...j.feed!.ground,text:'Cable end'};const i=j.nextIn();return i>=0?{...j.kneel(i),text:s.pieces[i].in?'Shut the lid':'Cable in'}:null;
  }
  private guide(){
   const j=this.job,s=j.s,laid=s.pieces.filter(p=>p.at==='laid').length;switch(j.mode){
    case 'push':return j.atEnd()?'Good spot. Stop it there and park it.':'Wheel the cable trunk to either end. The stage is nearer.';
    case 'pull':return j.line!.caught?'Caught. Step back towards the cable, then flick it over.':j.line!.strain>.75?'Heavy now. Lean on it, and keep it wide.':'Walk the end to '+ENDS[j.far!].name+'. Keep wide of the corners.';
-   case 'tidy':return 'Laying it straight across the path.';case 'carry':return 'Carry it to the '+(laid?'next piece':'path')+' and put it down.';
+   case 'tidy':return 'Laying it straight across the path.';case 'carry':return 'Carry it to the green outline on the path.';
    case 'slide':{const m=j.miss;return m&&Math.abs(m.yaw)>.2?'Turn it square with ◀ ▶, then slide it in.':'Slide it into the green outline until it clunks.';}
    case 'guide':return 'Bring the cable over the channel, then let go.';case 'lid':return 'Hold the button and press the lid shut.';default:}
-  if(s.cable==='trunk')return laid===PIECES?'Ramps are down. Take the cable end and walk it out.':laid?'Next ramp piece. '+laid+' of '+PIECES+' down.':s.lid<.9?'Lid is coming up. Fetch the first ramp piece.':'Fetch the ramp pieces, or take the cable end first.';
-  if(laid<PIECES)return 'Cable is down. Now the ramps, '+laid+' of '+PIECES+' down.';return 'Kneel at a ramp and lift the cable in.';
+  if(s.cable==='trunk')return laid===PIECES?'Ramps are down. Take the cable end and walk it out.':!j.source()?'Last ramp is going in. Then take the cable end.':laid?'Next ramp, off the pallet. '+laid+' of '+PIECES+' down.':'Ramps are on the pallet by the generator. Fetch one, or take the cable end first.';
+  if(laid<PIECES)return j.source()?'Cable is down. Ramps are on the pallet by the generator. '+laid+' of '+PIECES+' down.':'Last ramp is going in.';return 'Kneel at a ramp and lift the cable in.';
  }
  private readout(){
   const j=this.job,l=j.line,out:string[]=[];if(j.mode==='pull'&&l){const k=l.strain;out.push('PULL <i class="cr-pull" data-heavy="'+(k>.8?2:k>.5?1:0)+'"><i style="transform:scaleX('+k.toFixed(2)+')"></i></i>',Math.round(l.left)+' m LEFT');}else if(j.mode==='slide'&&j.miss)out.push(Math.round(j.miss.off*100)+' cm',Math.round(Math.abs(j.miss.yaw)*57.3)+'°');else if(j.mode==='push')out.push(j.trunk!.speed.toFixed(1)+' m/s');
@@ -152,6 +155,7 @@ export class CableShift{
   const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12);return tall?{eye:V(6.6+a,3.6,30.6),target:V(1.2,-.6,23.6),fov:62}:{eye:V(8.4+a,3.1,29.4),target:V(3.4,.7,23.4),fov:46};}
   if(s.phase==='result'){const gate=this.gateShot(tall);if(gate)return gate;/* Then along the path, with the ramps in front and the public coming up to them. */if(this.entering>=0){const a=this.reduced?0:Math.sin(this.showing*.14)*.5;return {eye:V(s.cx-(tall?4.2:5.2),2.8+a*.4,PATH.z1+.8+a),target:V(6,tall?.3:-1.1,20.7),fov:tall?56:44};}const a=this.reduced?0:Math.sin(this.showing*.14);return tall?{eye:V(s.cx-4.6,3.3,PATH.z1+3.4+a),target:V(s.cx+2.6,-.9,PATH.z0+1.7),fov:60}:{eye:V(s.cx-4,2.5,PATH.z1+3+a),target:V(s.cx+2.6,.6,PATH.z0+1.6),fov:50};}
+  if(this.peek){const h=Math.atan2(me.x-STACK.x,me.z-STACK.z),d=tall?4.2:3.6;this.yaw=wrapAngle(h+Math.PI);return {eye:V(STACK.x+Math.sin(h+.3)*d,2.3,STACK.z+Math.cos(h+.3)*d),target:V(STACK.x,.45,STACK.z),fov:tall?52:44};}
   const to=this.aim(),turn=wrapAngle(to-this.yaw),quick=j.mode==='pull'?j.line!.caught?1.8:.9:2.2;this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*quick,dt*quick)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,push=j.mode==='push',f=push?V(j.pose.x,.8,j.pose.z):V(me.x,1.05,me.z),close=j.mode==='guide'||j.mode==='lid'||j.mode==='slide';
   if(this.viewMode==='high'){const k=close?0:2.2;return {eye:V(f.x+Math.sin(yaw)*(k-1.6),(close?5.4:tall?13:10.4)*look.zoom,f.z+Math.cos(yaw)*(k-1.6)),target:V(f.x+Math.sin(yaw)*k,0,f.z+Math.cos(yaw)*k),fov:50};}
   const side=this.viewMode==='side',pull=j.mode==='pull';
@@ -197,7 +201,7 @@ export class CableShift{
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(',');d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.mate=f(j.mate.walk.x,j.mate.walk.z,j.mate.walk.heading);d.matejob=j.mate.job;d.trunk=f(j.pose.x,j.pose.z,j.pose.heading);d.grip=String(j.grip);d.cable=s.cable;d.start=s.start??'';d.pieces=s.pieces.map(p=>p.at+(p.in?'+in':'')+(p.shut?'+shut':'')).join(' ');d.pull=j.line?j.line.strain.toFixed(3):'0';d.caught=j.line?.caught??'';d.left=(j.line?.left??PULL.length).toFixed(2);d.aside=j.aside.toFixed(3);d.time=s.time.toFixed(1);d.gate=this.venue.opened.toFixed(2);d.clear=String(!j.toClear);d.people=String(Object.values(WHO).filter(w=>this.cast.people.skin(w)).length);d.working=String(j.working);const g=this.goal(),e=j.feed?.ground,q=j.mode==='slide'?s.pieces[j.at]:null,t=q?slotSpot(s.cx,q.slot):null;d.goal=g?f(g.x,g.z):'';d.ground=e?f(e.x,e.z):'';d.row=f(s.cx,PATH.z0,PATH.z1);d.miss=q&&t?f(t.x-q.x,t.z-q.z,wrapAngle(SLOT_YAW-q.yaw)):'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
+  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(',');d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.mate=f(j.mate.walk.x,j.mate.walk.z,j.mate.walk.heading);d.matejob=j.mate.job;d.trunk=f(j.pose.x,j.pose.z,j.pose.heading);d.grip=String(j.grip);d.cable=s.cable;d.start=s.start??'';d.pieces=s.pieces.map(p=>p.at+(p.in?'+in':'')+(p.shut?'+shut':'')).join(' ');d.pull=j.line?j.line.strain.toFixed(3):'0';d.caught=j.line?.caught??'';d.left=(j.line?.left??PULL.length).toFixed(2);d.aside=j.aside.toFixed(3);d.time=s.time.toFixed(1);d.gate=this.venue.opened.toFixed(2);d.clear=String(!j.toClear);d.people=String(Object.values(WHO).filter(w=>this.cast.people.skin(w)).length);d.working=String(j.working);d.peek=String(!!this.peek);d.handled=s.pieces.map(p=>p.mate?'mate':p.at==='stack'?'':'me').join(' ');const g=this.goal(),e=j.feed?.ground,q=j.mode==='slide'?s.pieces[j.at]:null,t=q?slotSpot(s.cx,q.slot):null;d.goal=g?f(g.x,g.z):'';d.ground=e?f(e.x,e.z):'';d.row=f(s.cx,PATH.z0,PATH.z1);d.miss=q&&t?f(t.x-q.x,t.z-q.z,wrapAngle(SLOT_YAW-q.yaw)):'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
  }
  destroy(){
