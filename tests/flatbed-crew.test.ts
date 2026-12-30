@@ -15,13 +15,13 @@ const standing=(g:any):Box[]=>g.solids().filter((b:Box)=>b.id!=='banksman'&&b.y0
 describe('the crew of the Flatbed Challenge',()=>{
  for(const [n,level] of FORKLIFT_LEVELS.entries())it('shift '+(n+1)+': whole job, with Terry seeing the tall loads in',()=>{
   const g=yard(n);g.crewPress('crew-whole');expect(g.turn.whole).toBe(true);
-  let into=0,walked=0,last={...g.banksman.at},signs=new Set<string>(),fast=0,hurt=0,harm=0;const knocks:string[]=[];
+  let into=0,walked=0,last={...g.banksman.at},signs=new Set<string>(),fast=0,hurt=0,harm=0;const knocks:string[]=[],misses:Record<string,number>={};
   for(let i=0;i<900/DT&&!g.finishing&&g.turn.on;i++){
-   g.work(DT);if(g.damage>harm){harm=g.damage;knocks.push(`${g.elapsed.toFixed(0)} s ${g.hands?.part} ${g.hands?.next} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.carry?.typeId??'empty'}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}: ${g.said}`);}const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
+   g.work(DT);if(g.hands?.why){const w=(g.carry?.typeId??'')+' '+g.hands.why.replace(/ (off|still|at) .*/,'');misses[w]=(misses[w]??0)+1;g.hands.why='';}if(g.damage>harm){harm=g.damage;knocks.push(`${g.elapsed.toFixed(0)} s ${g.hands?.part} ${g.hands?.next} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)} ${g.carry?.typeId??'empty'}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}: ${g.said}`);}const at=g.banksman.at,d=Math.hypot(at.x-last.x,at.z-last.z);walked+=d;fast=Math.max(fast,d/DT);last={...at};if(g.banksman.sign)signs.add(g.banksman.sign);
    if(d>0||!i)for(const b of standing(g))if(depth({...g.banksman.box,hw:.2,hd:.2},b)>.02){into++;hurt=hurt||i;}
   }
   const tall=g.trucks.some((t:any)=>t.state.pieces.length)&&signs.size;
-  console.log(`CREW shift ${n+1}: ${g.elapsed.toFixed(0)} s, damage ${g.damage}, Terry walked ${walked.toFixed(0)} m, signs ${[...signs].join(' ')||'none needed'}, tries ${g.tries} ${knocks.join(' | ')}`);
+  console.log(`CREW shift ${n+1}: ${g.elapsed.toFixed(0)} s, damage ${g.damage}, Terry walked ${walked.toFixed(0)} m, signs ${[...signs].join(' ')||'none needed'}, tries ${g.tries} ${knocks.join(' | ')} ${JSON.stringify(misses)}`);
   expect(g.finishing,`${level.id} ${g.loadedCount()}/${g.requiredCount()} said ${g.said}`).toBe(true);expect(g.damage,knocks.join(' | ')).toBe(0);expect(into,'Terry in something solid from step '+hurt).toBe(0);expect(fast).toBeLessThan(2);void tall;
  },58000);
 

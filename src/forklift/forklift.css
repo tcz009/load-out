@@ -237,8 +237,11 @@
 /* The end is for watching: nothing to press but Skip. */
 [data-watch] :is(.ff-controls,.ff-secondary,.ff-action-dock,.ff-prompt,.ff-crew,.ff-sign){visibility:hidden}
 /* The three crew buttons: one row over the load list, always in the same place. */
-.ff-crew{position:absolute;z-index:3;top:calc(max(8px,env(safe-area-inset-top)) + 82px);left:9px;width:min(290px,calc(100vw - 92px));pointer-events:none}
+.ff-ui .end-skip{color:#fff}
+.ff-crew{--row:calc(max(8px,env(safe-area-inset-top)) + 128px);position:absolute;z-index:3;top:var(--row);left:9px;width:min(290px,calc(100vw - 92px));pointer-events:none}
 .ff-crew .pt-crew{display:block;max-width:none}
-.ff-crew~.ff-objective{top:calc(max(8px,env(safe-area-inset-top)) + 136px);max-height:32vh}
+/* Whoever is talking has the band above; the clock stands at the end of the row, the list and the tools below it. */
+@media(orientation:portrait),(min-height:501px){.app.overlay-forklift:has(.ff-crew) :is(.ff-objective,.ff-secondary){top:calc(max(8px,env(safe-area-inset-top)) + 182px)}.app.overlay-forklift:has(.ff-crew) .ff-objective{max-height:min(32vh,calc(100dvh - 470px))}
+.app.overlay-forklift:has(.ff-crew) .ff-pause-btn{top:calc(max(8px,env(safe-area-inset-top)) + 128px);left:auto;right:8px;width:72px;min-height:46px;transform:none;padding:3px 4px;border-radius:12px;font-size:14px;line-height:1.15}.app.overlay-forklift:has(.ff-crew) .ff-pause-btn small{display:block;margin:0}}
 .ff-sign{position:absolute;z-index:3;top:42%;left:50%;transform:translateX(-50%);pointer-events:none}
 @media(orientation:landscape) and (max-height:500px){.ff-crew{left:186px;width:min(290px,calc(100vw - 450px));top:calc(max(8px,env(safe-area-inset-top)) + 82px)}.ff-crew~.ff-objective{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}.ff-sign{top:38%}}

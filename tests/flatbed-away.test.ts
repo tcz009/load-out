@@ -1,3 +1,4 @@
+import * as T from 'three';
 import {describe,expect,it} from 'vitest';
 import {FLATBEDS,FORKLIFT_LEVELS} from '../src/forklift/forklift-data';
 import {KERB,EDGES,depth} from '../src/forklift/flatbed-yard';
@@ -28,6 +29,11 @@ describe('the loaded lorries leave the yard',()=>{
    for(const s of straps){expect(s.over[0]![1]).toBeLessThan(1.07);expect(s.over.at(-1)![1]).toBeLessThan(1.07);expect(s.over[0]![0]).toBeLessThan(-1.5);expect(s.over.at(-1)![0]).toBeGreaterThan(1.5);
     for(let i=1;i<s.over.length;i++)for(let u=0;u<=1;u+=.05){const [ax,ay]=s.over[i-1]!,[bx,by]=s.over[i]!,x=ax+(bx-ax)*u,y=ay+(by-ay)*u;for(const l of loads)if(Math.abs(s.z-l.z)<l.hd)expect(Math.abs(x-l.x)<l.hw&&y>l.y0&&y<l.y1,`${x},${y}`).toBe(false);}}
   }
+ });
+ it('a load still coming to rest when the straps go on is put to rest first, and leaves with its lorry',()=>{
+  const g=game(0),group=new T.Group(),to=new T.Vector3(6,1.4,-1);let left=-1;
+  Object.assign(g,{award:()=>null,clearInputs(){},settling:[{group,from:new T.Vector3(6,1.6,-1),to,turn:new T.Quaternion(),end:new T.Quaternion(),t:.2}],strapDown(){left=g.settling.length;throw new Error('far enough');}});
+  expect(()=>g.beginFinishClosing()).toThrow('far enough');expect(left).toBe(0);expect(group.position.distanceTo(to)).toBeLessThan(1e-6);
  });
  it('the lorry waits for the machine to be out of its way, then goes, and the gate shuts behind it',()=>{
   for(const two of [false,true]){

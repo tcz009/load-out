@@ -10,7 +10,7 @@ export interface Yard{pose:Pose;speed:number;forks:number;machine:Machine;seat:S
 export interface Hands{throttle:number;steer:number;lift:number;press:boolean}
 /** Straight run up to a load or a bed, to come in square. */
 const RUNS=[1.35,.85,.45],/** and after a miss */LONGER=[2.6,1.9,1.35,.85,.45];
-type Part='think'|'way'|'in'|'out'|'raise'|'on'|'down'|'off';
+type Part='think'|'way'|'in'|'out'|'raise'|'on'|'down'|'off'|'drop';
 const quarter=(yaw:number)=>((Math.round(yaw/(Math.PI/2))%4)+4)%4 as Yaw;
 /** Loads the lorries with nothing but the stick, the lift lever and the big button. */
 export class Loader{
@@ -20,13 +20,13 @@ export class Loader{
  spare=Infinity;
  constructor(seed=1,private readonly patience=9){this.seed=seed*7919;}
  private roll=()=>{this.seed=(this.seed*1103515245+12345)&0x7fffffff;return this.seed/0x7fffffff;};
- private away:Place|null=null;
+ private away:Place|null=null;private way:1|-1=-1;/** loads put back on the ground to start again */private drops=0;
  /** Takes over from wherever the machine was left. */
- begin(y:Yard){this.fails=0;this.again=0;this.lost=this.done=false;this.go(this.free(y)?'think':'off');return this;}
+ begin(y:Yard){this.fails=0;this.drops=0;this.again=0;this.lost=this.done=false;this.go(this.free(y)?'think':'off');return this;}
  /** All loaded: over to `to`, out of the lorry's way. */
  leave(to:Place){this.away=to;}
  private go(part:Part){this.plan=null;this.part=part;this.at=0;this.still=0;this.idle=0;}
- /** why the last try was given up, for the tests */why='';private failed(){this.why=this.part+(this.next?'>'+this.next:'')+(this.follow?' off '+this.follow.off.toFixed(1):'')+' still '+this.still.toFixed(1)+' at '+this.at.toFixed(1);this.fails++;this.follow=null;this.go('off');}
+ /** why the last try was given up, for the tests */why='';private failed(note=''){this.why=note+this.part+(this.next?'>'+this.next:'')+(this.follow?' off '+this.follow.off.toFixed(1):'')+' still '+this.still.toFixed(1)+' at '+this.at.toFixed(1);this.fails++;this.follow=null;this.go('off');}
  step(y:Yard,dt:number):Hands{
   this.at+=dt;const h:Hands={throttle:0,steer:0,lift:0,press:false},p=y.pose,moving=Math.abs(y.speed)>.05;
   switch(this.part){
@@ -54,11 +54,13 @@ export class Loader{
     h.lift=this.to(y.forks,this.high(y));const want=bedPlace(lorry,this.put,lorry.state.dimsOf(y.carry!.typeId,1,quarter(load.yaw))),togo=want.x-load.x;
     h.throttle=togo>.04?Math.min(.3,.14+togo*.35):togo<-.07&&this.at<10?-.2:0;h.steer=steerFor(p,this.line);
     if(togo<=.04&&!h.throttle||h.throttle>0&&this.at>.6&&!moving&&(this.still+=dt)>.35){h.throttle=0;if(moving)break;
-     const at=overBed(lorry,load)?setDownAt(lorry,y.carry!.typeId,load,y.forks):null;if(at&&'place' in at){h.press=true;this.go('down');}else this.failed();}
-    else if(this.at>16)this.failed();
+     const at=overBed(lorry,load)?setDownAt(lorry,y.carry!.typeId,load,y.forks):null;if(at&&'place' in at){h.press=true;this.go('down');}else this.failed((at&&'why' in at?at.why:'not over the bed')+` ${togo.toFixed(2)} short, ${(want.z-load.z).toFixed(2)} aside `);}
+    else if(this.at>16)this.failed(`slow, ${togo.toFixed(2)} short `);
     break;}
    case 'down':if(!y.carry){this.fails=0;this.again=0;this.load=null;this.go('off');}else if(this.at>5)this.failed();else if(!y.lowering&&this.at>.4&&!h.press){h.press=true;this.at=.1;this.still+=1;if(this.still>4)this.failed();}break;
-   case 'off':h.throttle=-.7;if(this.at>1.1&&(this.free(y)||this.at>2.6))this.go('think');break;
+   case 'drop':h.lift=0;if(!y.carry){this.load=null;this.go('off');}else if(this.at>8)this.failed();else if(!y.lowering&&!moving&&this.at>.3){h.press=true;this.at=.01;if((this.still+=1)>4)this.failed();}break;
+   // Back out, unless there is only room ahead.
+   case 'off':if(this.at<=dt)this.way=this.close(y,-1)&&!this.close(y,1)?1:-1;h.throttle=.7*this.way;if(this.at>1.1&&(this.free(y)||this.at>2.6))this.go('think');break;
    
   }
   // Something close ahead: ease off, so that a touch is only ever a touch.
@@ -82,7 +84,7 @@ export class Loader{
    const t=y.carry.truck,lorry=y.lorries[t]!,mine:ToLoad={uid:y.carry.uid,typeId:y.carry.typeId,yaw:quarter(y.seat!.yaw+Math.PI/2)};
    // This one goes on now, wherever leaves room for the others.
    let plan:Vec3|null=null;for(let k=0;k<12&&!plan;k++){const way=yield* findPacking(lorry,[mine],0,2,this.roll,1);if(!way)continue;const s=lorry.state.clone();s.place({uid:mine.uid,typeId:mine.typeId,pos:way.puts[0]!.pos,up:1,yaw:mine.yaw});if(yield* findPacking({...lorry,state:s},left(t),y.floor+4,2,this.roll,25))plan=way.puts[0]!.pos;}
-   plan??=(yield* findPacking(lorry,[mine],0,2,this.roll,4))?.puts[0]!.pos??null;this.put=plan;if(!plan){this.lost=true;return;}
+   plan??=(yield* findPacking(lorry,[mine],0,2,this.roll,4))?.puts[0]!.pos??null;this.put=plan;if(!plan){yield* this.setAside(y);return;}
    const at=bedPlace(lorry,plan,lorry.state.dimsOf(mine.typeId,1,mine.yaw)),z=at.z+y.seat!.across+y.pose.shift*SHIFT_M,near=lorry.x-Math.max(lorry.state.W*.25,lorry.board??0),half=Math.abs(Math.cos(y.seat!.yaw))*y.seat!.hd+Math.abs(Math.sin(y.seat!.yaw))*y.seat!.hw;
    this.line={x:lorry.x,z,heading:Math.PI/2};yield* this.drive(y,run=>({x:near-Math.max(y.seat!.ahead+half,y.machine.tip)-run,z,heading:Math.PI/2}),'raise');return;
   }
@@ -99,6 +101,14 @@ export class Loader{
   this.load=want.uid;const b=want.box;
   if(want.on){this.line={x:b.x,z:b.z,heading:Math.PI/2};yield* this.drive(y,run=>({x:y.lorries[want.truck]!.x-Math.max(y.lorries[want.truck]!.state.W*.25,y.lorries[want.truck]!.board??0)-y.machine.tip-run,z:b.z,heading:Math.PI/2}),'in');}
   else{const deep=Math.abs(Math.cos(b.yaw))*b.hd+Math.abs(Math.sin(b.yaw))*b.hw;this.line={x:b.x,z:b.z,heading:0};yield* this.drive(y,run=>({x:b.x,z:b.z-deep-y.machine.tip-run,heading:0}),'in');}
+ }
+ /** There is no room left for what is on the forks: it goes back on the ground, and then something else has to move first. */
+ private *setAside(y:Yard):Slow<void>{
+  if(++this.drops>4){this.lost=true;return;}
+  const m={...y.machine,hw:y.machine.hw+.35,tip:y.machine.tip+.3,rear:y.machine.rear+.6},seat={...y.seat!,hw:y.seat!.hw+.35,hd:y.seat!.hd+.35},spots:(Place&{far:number})[]=[];
+  for(let x=-12;x<=12.5;x+=1.2)for(let z=-7;z<=7.5;z+=1.2){const p={x,z,heading:0},b=machineBoxes(m,{...p,shift:0},FORKS_DOWN,seat);if(!y.solids.some(s=>b.some(q=>near(q,s))))spots.push({...p,far:Math.hypot(x-y.pose.x,z-y.pose.z)});}
+  for(const to of spots.sort((a,b)=>a.far-b.far).filter((_,i)=>i%3===0).slice(0,6)){yield* this.drive(y,()=>to,'drop');if((this.part as Part)==='way')return;}
+  this.failed('nowhere to put it down ');
  }
  private *drive(y:Yard,to:(run:number)=>Place,next:Part):Slow<void>{
   let legs:Leg[]|null=null;for(const run of this.fails?LONGER:RUNS)if(legs=yield* findWay({x:y.pose.x,z:y.pose.z,heading:y.pose.heading},to(run),{machine:y.machine,seat:y.seat,forks:Math.min(y.forks,FORKS_DOWN+.14),solids:y.solids,turn:y.turn}))break;

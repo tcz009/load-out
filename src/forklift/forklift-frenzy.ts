@@ -73,6 +73,7 @@ import {
   type ForkliftLevel,
   type ForkliftSpec,
 } from './forklift-data';
+import '../plant/banksman.css';
 import './forklift.css';
 
 /** What is still wrong with the forks, in the order a driver puts it right. */
@@ -2044,6 +2045,8 @@ export class ForkliftFrenzy {
     this.fork.steer = 0;
     for (const truck of this.trucks) truck.rig.setDropsideOpen(false);
     this.result = this.award();
+    // A load still coming to rest is put to rest first: from here it is measured from the lorry, not from the yard.
+    this.updateSettling(1);
     for (const truck of this.trucks) this.strapDown(truck);
     void this.audio.playYard('kit.ratchet', { volume: 0.85 });
     this.skipper = new SkipEnding(this.ui, () => { this.sendOff?.skip(); this.lee?.skip(); this.moveLorries(); });
