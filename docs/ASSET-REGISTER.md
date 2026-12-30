@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 449 total — 407 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 452 total — 410 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 349 | 349 | 0 | 0 | 0 | P0:0 P1:52 P2:297 P3:0 |
+| Equipment thumbnails (`equipment`) | 352 | 352 | 0 | 0 | 0 | P0:0 P1:54 P2:298 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **449** | **407** | **1** | **1** | **40** | P0:6 P1:100 P2:331 P3:12 |
+| **Total** | **452** | **410** | **1** | **1** | **40** | P0:6 P1:102 P2:332 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -214,6 +214,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
+| `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-adae4c92.glb` | GLB | 24742 triangles, 3 draw calls, 1185796 bytes. |
 | `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-a4786704.glb` | GLB | 24766 triangles, 3 draw calls, 1162464 bytes. |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
 | `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
@@ -225,6 +226,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.rig-kit-bag` | Rope and kit bag | `production` | P2 | `public/assets/blueprint-kit/models/rig-kit-bag.glb` | GLB | 6944 triangles, 2 parts, 178072 bytes. |
 | `model.equipment.rig-tag-line` | Tag line | `production` | P2 | `public/assets/blueprint-kit/models/rig-tag-line.glb` | GLB | 5436 triangles, 3 parts, 123284 bytes. |
 | `model.equipment.rig-beam-padding` | Beam-edge padding | `production` | P1 | `public/assets/blueprint-kit/models/rig-beam-padding.glb` | GLB | 4588 triangles, 2 parts, 109760 bytes. |
+| `model.equipment.cable-flight-case` | Cable flight case | `production` | P1 | `public/assets/blueprint-kit/models/cable-flight-case.glb` | GLB | 17544 triangles, 11 parts, 426516 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1333,6 +1335,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
 | `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
+| `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-adae4c92.glb` |
 | `model.crew.medic` | The medic | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/medic-a4786704.glb` |
 | `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
 | `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
@@ -1348,6 +1351,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.rig-tag-line` | Tag line | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-tag-line.png` |
 | `model.equipment.rig-beam-padding` | Beam-edge padding | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/rig-beam-padding.glb` |
 | `equipment.thumb.rig-beam-padding` | Beam-edge padding | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-beam-padding.png` |
+| `model.equipment.cable-flight-case` | Cable flight case | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/cable-flight-case.glb` |
+| `equipment.thumb.cable-flight-case` | Cable flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/cable-flight-case.png` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8632,6 +8637,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 22378 triangles, 2 draw calls, 1297320 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.crew.sound` — The sound man
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/sound-adae4c92.glb` (registry path `assets/models/crew/sound-adae4c92.glb`; served from the public root, 1.13 MB)
+- **Purpose:** Festival sound engineer with a black beard, moustache and top bun, headphones with one cup off the ear, faded black T-shirt, dark shorts, and a torch and two rolls of tape on the belt, with bones, a talking face and eyes that move. Ready for a job, not in one yet.
+- **Screens:** `site-crew`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.13 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Sculpted by scripts/crew-3d after the sound man's approved drawing, with no new outside work. Only the skeleton, forearms and hands come from a copy of Colin's raw model.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `sound`, `talking-face`
+
+**3D contract — `model.crew.sound`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.81 m tall with the bun, 1.72 m without. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the shoes. |
+| Origin | Ground, between the shoes. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body, Head and Kit skins, with a lighter far figure |
+| Materials | Three: body, head, and plain-coloured kit (belt, buckle, torch, tape, laces). |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 24742 triangles, 3 draw calls, 1185796 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.crew.medic` — The medic
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -9041,6 +9079,55 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** Rendered from matching game model.
 - **Tags:** `rigging-kit`, `rig-beam-padding`
+
+### `model.equipment.cable-flight-case` — Cable flight case
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/cable-flight-case.glb` (registry path `assets/blueprint-kit/models/cable-flight-case.glb`; served from the public root, 416.5 KB)
+- **Purpose:** A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `cable-crew`
+- **Format / max size:** GLB · max 512.0 KB · shipped 416.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real size, the hinge and the part names. Rebuild with scripts/bake-cable-case.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.
+- **Notes:** Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.
+- **Tags:** `cable-case`, `cable-flight-case`
+
+**3D contract — `model.equipment.cable-flight-case`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.669 × 0.794 × 1.249 m with the lid shut; the sizes are TRUNK in src/cable/cable-plan.ts. |
+| Coordinate system | glTF 2.0 right-handed, +Y up. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle. |
+| Origin | Ground, under the middle. |
+| Animations | No clips. lid turns about Z at its hinge, 0 shut to 1.68 open; castor-1..4 swivel about Y; wheel-1..4 roll about X. |
+| Bones | None. |
+| Bones / nodes | box, lid, castor-1..4, wheel-1..4, cable |
+| Materials | Plain colours, no textures. |
+| Collision | TRUNK_BODY in src/cable/cable-plan.ts. |
+| Attachments | None. |
+| Loading points | Two sprung handles on each side and each end. |
+| Connection points | None. A job that lays its own cable leaves out the cable part. |
+| Budget | 17544 triangles, 11 parts, 426516 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `equipment.thumb.cable-flight-case` — Cable flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/cable-flight-case.png` (registry path `assets/blueprint-kit/images/cable-flight-case.png`; served from the public root, 80.8 KB)
+- **Purpose:** Stock picture on the kit shelf.
+- **Screens:** `blueprint-studio`, `kit-showroom`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 80.8 KB)
+- **Replacement instructions:** Render again from the model with scripts/bake-cable-case.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `cable-case`, `cable-flight-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 
