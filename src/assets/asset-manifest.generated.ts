@@ -17432,7 +17432,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "budget": "24805 triangles, 3 draw calls, 1216012 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/medic-29b4eb9f.glb"
+      "path": "assets/models/crew/medic-2378e21e.glb"
     },
     {
       "id": "model.crew.jake",
