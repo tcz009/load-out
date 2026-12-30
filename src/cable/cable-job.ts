@@ -193,7 +193,7 @@ export class CableJob{
   // It drops in square by itself once it is nearly there, like a lug finding its slot.
   const dy=()=>wrapAngle(p.yaw-SLOT_YAW),near=Math.hypot(p.x-q.x,p.z-q.z);if(near<.14&&Math.abs(dy())<.22){p.yaw-=clamp(dy(),-.5*dt,.5*dt);const g=Math.min(1,dt*3);p.x+=(q.x-p.x)*g;p.z+=(q.z-p.z)*g;}
   // Up against its neighbour it stops.
-  for(const o of down)if(Math.abs(p.x-o.x)<PIECE.wide*.92&&Math.abs(p.z-o.z)<PIECE.len)p.z=o.z+Math.sign(p.slot-o.slot)*PIECE.len;
+  for(const o of down)if(Math.abs(p.x-o.x)<PIECE.wide*.92&&Math.abs(p.z-o.z)<PIECE.len){/* Eased off it, never jumped. */const to=o.z+Math.sign(p.slot-o.slot)*PIECE.len;p.z+=clamp(to-p.z,-.9*dt,.9*dt);}
   const d=Math.hypot(p.x-q.x,p.z-q.z);if(d>1.5){p.x=was.x;p.z=was.z;}
   const to={x:p.x+this.off.x,z:p.z+this.off.z};if(pedestrianSegmentClear(this.me,to,this.around('me')))Object.assign(this.me,to);this.me.step(dt,{x:0,z:0},this.around('me'));
   if(d<.05&&Math.abs(dy())<.07){Object.assign(p,{at:'laid',x:q.x,z:q.z,yaw:SLOT_YAW,open:.01});this.mode='walk';this.at=-1;this.solidsKey='';const left=this.unlaid;this.tell('clunk',left?left+' more to go.':this.s.cable==='trunk'?'All four down. Now take the end.':'All four down. Now lift the cable in.');}
