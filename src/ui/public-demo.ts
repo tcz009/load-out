@@ -14,7 +14,7 @@ export const demoAllows=(action:string)=>OPENS.has(action)||!/^(open-|pick-|nav-
 /** Keeps the demo's own save apart, under the names the first demo used. */
 export const demoStorage=<S extends Pick<Storage,'getItem'|'setItem'|'removeItem'>>(s:S|null)=>s&&({
  getItem:(k:string)=>s.getItem('demo.'+k),setItem:(k:string,v:string)=>s.setItem('demo.'+k,v),removeItem:(k:string)=>s.removeItem('demo.'+k)});
-export const BACK_TO_MENU=PUBLIC_DEMO?'Back to the demo':'Back to the Workshop';
+export const BACK_TO_MENU=PUBLIC_DEMO?'Back to the demo':'Back to Jobs';
 export const BACK_TO_SHIFTS=PUBLIC_DEMO?'Back to the demo':'Back to shifts';
 export const SHIFTS_LABEL=PUBLIC_DEMO?'Demo':'Shifts';
 

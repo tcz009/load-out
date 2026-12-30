@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
-  "baseCommit": "working-tree based on 38e4256be68b6e03fe48a2d3801f855f88468e5b",
-=======
   "baseCommit": "working-tree based on 954adf27a827c05f4c0032cb5ad6b214eacb5cb2",
->>>>>>> origin/feature/public-demo
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2635,13 +2631,8 @@
       "src/ui/audio-mapping.ts:814"
     ],
     "mistake.close": [
-<<<<<<< HEAD
-      "src/changeover/changeover-shift.ts:146",
-      "src/ui/app.ts:4247",
-=======
       "src/changeover/changeover-shift.ts:131",
       "src/ui/app.ts:4278",
->>>>>>> origin/feature/public-demo
       "src/ui/audio-mapping.ts:815"
     ],
     "mistake.floor": [
@@ -4066,17 +4057,10 @@
     "kit.curtain_slide": [
       "src/chairs/chair-clear-up-shift.ts:67",
       "src/chairs/chair-clear-up-shift.ts:151",
-<<<<<<< HEAD
-      "src/refuse/refuse-job.ts:27",
-      "src/refuse/refuse-job.ts:96",
-      "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:115",
-=======
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:94",
       "src/toilets/toilet-job.ts:30",
       "src/toilets/toilet-job.ts:116",
->>>>>>> origin/feature/public-demo
       "src/ui/audio-mapping.ts:390",
       "src/ui/audio-mapping.ts:438"
     ],
@@ -4165,13 +4149,8 @@
       "src/flooring/mat-shift.ts:62",
       "src/pontoon/pontoon-job.ts:35",
       "src/power/power-crew.ts:67",
-<<<<<<< HEAD
-      "src/refuse/refuse-job.ts:60",
-      "src/toilets/toilet-job.ts:36",
-=======
       "src/refuse/refuse-job.ts:58",
       "src/toilets/toilet-job.ts:37",
->>>>>>> origin/feature/public-demo
       "src/touring/tour-day-job.ts:170",
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",

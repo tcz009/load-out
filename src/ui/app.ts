@@ -649,25 +649,14 @@ export class LoadOutApp {
       <div class="menu-layer" id="menu-layer">
         <div class="menu-chrome">
           <header class="menu-top">
-<<<<<<< HEAD
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><img class="menu-wordmark" src="${assetUrl('brand.logo.wordmark')}" alt="Load Out" width="960" height="300" decoding="async"></div>
             <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">Help</button></div>
-=======
-            <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${PUBLIC_DEMO?'DEMO':esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
->>>>>>> origin/feature/public-demo
           </header>
           <nav class="menu-nav" aria-label="Main navigation"${PUBLIC_DEMO ? ' style="grid-template-columns:repeat(2,minmax(0,1fr))"' : ''}>
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
-<<<<<<< HEAD
-            <button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>
-            <button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Jobs</span></button>
-            <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>
-=======
             ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>`}
-            ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Workshop</span></button>`}
+            ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Jobs</span></button>`}
             ${PUBLIC_DEMO ? '' : `<button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>`}
->>>>>>> origin/feature/public-demo
             <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">${menuIcon('settings')}<span>Settings</span></button>
           </nav>
         </div>
@@ -678,7 +667,7 @@ export class LoadOutApp {
           <section class="screen" id="screen-crew" aria-label="Crew" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
         </main>
-        <footer class="menu-foot"><span>A Cockney Entertainment game</span><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></footer>
+        <footer class="menu-foot"><span>A Cockney Entertainment game</span><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${PUBLIC_DEMO?'DEMO':esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></footer>
       </div>
 
       <header class="hud" id="hud" hidden>
@@ -1456,15 +1445,14 @@ export class LoadOutApp {
     const screen = this.byId('screen-home');
     if (PUBLIC_DEMO) {
       screen.innerHTML = `
-      <div class="home-hero">
-        <div class="home-hero-copy">
-          <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
-          <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
-        </div>
-        <div class="home-scene-gap" aria-hidden="true"></div>
+      <h1 class="sr-only">Load Out – Event Crew Simulator</h1>
+      <div class="lorry-card" style="cursor:default" aria-hidden="true">
+        <span class="lorry-card-pic"><img src="${assetUrl('ui.home.lorry')}" alt="" width="1200" height="750"></span>
+        <img class="lorry-card-jim" src="${assetUrl('ui.home.jim')}" alt="" width="700" height="780">
+        <span class="lorry-card-copy"><strong>Load it. Stack it.</strong><small>Strap it. Send it.</small></span>
       </div>
-      <div class="home-sheet"><div class="sheet-grip" aria-hidden="true"></div>
-        ${demoJobsHtml(this.save.stars, this.parked ? esc(this.parked.session.level.title) : null, (level) => ({ title: esc(level.title), note: `${esc(vehicleDef(level.vehicleId).short)} · ${manifestText(level)}` }))}
+      <div class="home-sheet" style="margin-top:20px">
+      ${demoJobsHtml(this.save.stars, this.parked ? esc(this.parked.session.level.title) : null, (level) => ({ title: esc(level.title), note: `${esc(vehicleDef(level.vehicleId).short)} · ${manifestText(level)}` }))}
       </div>`;
       return;
     }
