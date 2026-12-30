@@ -22,3 +22,5 @@
 .nye-job .pt-crew{display:block;width:100%;max-width:420px;margin:0 auto}
 @media(max-height:460px){.bw-title span{display:none}.bw-title{max-width:300px}.bw-side{top:var(--t);left:auto;right:calc(var(--r) + 112px)}.bw-say{top:calc(var(--t) + 54px)}.nye-job .sp-stick{flex-basis:116px;width:116px;height:116px}.bw-foot{display:block}.nye-job .pt-crew{position:absolute;left:50%;bottom:0;width:310px;transform:translateX(-50%)}.bw-sheet{max-height:calc(100svh - 78px)}}
 @media(max-width:340px){.nye-status span{padding:4px 5px;gap:3px}}
+/* All home: nothing left to steer, so Jim and the way past him are in the clear. */
+.nye-job[data-phase=complete] .bw-foot{display:none}

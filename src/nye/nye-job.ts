@@ -93,7 +93,7 @@ export class NyeJob{
  private read(h:Hands|null):[string,string,boolean]{
   if(this.state.phase==='show')return faultPod(this.state)!==null&&!h?['POD 16','it’s gone dark',false]:h?this.far(h):['00:00','Happy New Year',true];
   if(this.state.phase==='complete')return ['DONE','all home',true];
-  return h?this.far(h):this.turn.on?['CREW','have got it',false]:this.shift.busy?['HANDS ON','just a second',false]:['STAND BY','crew are clearing the way',false];
+  return h?this.far(h):this.turn.on?['CREW','have got it',false]:this.shift.busy?['HANDS ON','just a second',false]:['STAND BY',this.state.phase==='dispatch'?'let the truck pull away':'crew are clearing the way',false];
  }
  private far(h:Hands):[string,string,boolean]{
   if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
