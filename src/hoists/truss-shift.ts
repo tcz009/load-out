@@ -17,6 +17,7 @@ import {drawingOf} from './truss-drawing';
 import {TrussHall,loadTrussArt,type TrussArt} from './truss-hall';
 import {STILL,TrussJob,type JobEvent,type JobInput} from './truss-job';
 import {BEAMS,CORNERS,HALL,LIFT_TOP,HANG,HOOK,REST,SAVE_KEY,SHIFTS,STAGES,STAGE_NAME,TRUSS,beginShift,jointAt,lengthAt,readSave,runEnd,runLength,runMiddle,toDo,unlocked,type Phase,type ShiftPlan,type TrussSave} from './truss-plan';
+import {aimShot,crossSide,resultShot} from './light-shots';
 import {OWN_KEY,beginOwn,crewCounts,handBack,noteCrew,planOf,readOwn,stampOf,type OwnBar} from './own-bar';
 import type {DesignDef} from '../truss/studio';
 import {PARTS,inParking,onMark} from './truss-rigging';
@@ -33,7 +34,7 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:num
 type Loop=ReturnType<AudioEngine['startYardLoop']>;
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n),/** width of truss in each half of the picture of the ends, metres */END=2.5;
 /** A bar the player drew, instead of one of the three shifts. `done` gets the drawing back with what the hands did on it. */
-export type OwnBarJob={design:DesignDef;done:(d:DesignDef)=>void};
+export type OwnBarJob={design:DesignDef;done:(d:DesignDef)=>void;/** the hall is shut, and the stage opens with this bar in its roof */show:()=>void};
 export class TrussHoistsShift{
  private bar:OwnBar|null=null;private own:ShiftPlan|null=null;/** another bar is half hung, and is only put away when the player says so */private asks=false;
  readonly root:HTMLElement;
@@ -111,6 +112,7 @@ export class TrussHoistsShift{
   }
   if(k==='again'||k==='next'){const id=(k==='next'?this.save.shift+1:this.save.shift) as 1|2|3;this.voice.reset();this.audio.setMusicCue('loading');this.save=beginShift(this.save,id);this.keep();this.restore();return;}
   if(k==='leave')this.press('exit','');
+  if(k==='show'){this.press('exit','');this.mine?.show();}
  }
  private press(k:string,_v:string){
   if(k==='exit'){this.keep();this.exit();return;}
@@ -227,7 +229,7 @@ export class TrussHoistsShift{
   if(pin){const w=pin.rule.sweet*200;q<HTMLElement>('.th-sweet').style.cssText='stroke-dasharray:'+w+' '+(100-w)+';stroke-dashoffset:'+w/2;}
   q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||this.ended;card.hidden=!show;q('.pt-step').hidden=!a;d.card=show?this.save.phase:'';if(!show)return;const p=this.plan;
-  if(result){const r=this.job.result(),next=!this.bar&&this.save.shift<3;card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p>'+(this.bar?'<p class="th-stamp">'+esc(this.plan.name)+' · '+stampOf(this.mine!.design.flown)+'</p>':'')+'<h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every pin home, dead level and nobody under it.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Truss and Hoists')+'<button type="button" data-sl="leave">Workshop</button></div>';}
+  if(result){const r=this.job.result(),next=!this.bar&&this.save.shift<3;card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p>'+(this.bar?'<p class="th-stamp">'+esc(this.plan.name)+' · '+stampOf(this.mine!.design.flown)+'</p>':'')+'<h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every pin home, dead level and nobody under it.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+(this.bar?'<button type="button" class="main th-show" data-sl="show">See it at the show</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Truss and Hoists')+'<button type="button" data-sl="leave">Workshop</button></div>';}
   else card.innerHTML=(this.bar?this.asks?'<p class="th-asks">You have another bar half hung. Start puts that one away.</p>':'':'<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div>')+'<h3>'+esc(p.name)+'</h3><p>'+p.brief+'</p>'+drawingOf(p)+'<ol class="th-todo">'+toDo(p).map(t=>'<li>'+t+'</li>').join('')+'</ol><div><button type="button" class="main" data-sl="start">Start</button></div>';
  }
  // ---- Picture --------------------------------------------------------------
@@ -238,9 +240,10 @@ export class TrussHoistsShift{
   const back=(w:number,fov:number)=>w/2/(Math.tan(fov*Math.PI/360)*aspect);
   if(this.save.phase==='brief'){const a=this.reduced?.3:this.time*.08;return tall?{eye:V(x0-3.4+Math.sin(a)*.8,3.3,6.2),target:V(mid-len*.12,-.6,-.4),fov:62}:{eye:V(x0-2.6+Math.sin(a)*1.4,3.4,8.2),target:V(mid+len*.16,1.2,-1.6),fov:50};}
   if(this.rigger?.on)return this.rigger.shot(aspect<1);
+  if((!s||this.save.phase==='result')&&p.lamps.length)return resultShot(p,this.save.lamps,j.rig.height(mid),this.rigger?this.rigger.stops:null,aspect);
   if(!s||this.save.phase==='result'){
-   const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),lamps=p.lamps.length>0,fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,lamps?2.1:y*.62,lamps?-2.2:0),fov};
-   return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,lamps?-2:0),fov};
+   const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,y*.62,0),fov};
+   return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,0),fov};
   }
   if(j.rigging){
    const q=j.lift.pose,o=(x:number,y:number,z:number)=>{const n=at(q,x,z);return V(n.x,y,n.z);},mark=s.do==='rig'?p.hoists[s.hoist]:q.x-2,wide=tall?1:.8;
@@ -264,8 +267,8 @@ export class TrussHoistsShift{
   }
   if(s.do==='hook'){const x=j.hook!.mark,y=j.bottom(x)+.55;return this.second?{eye:V(x-3.4,2.6,5.4),target:V(x,.8,0),fov:tall?60:46}:{eye:V(x+.5,y+1.35,3.3),target:V(lerp(x,j.hook!.at,.35),y-(tall?.22:.02),0),fov:(tall?56:42)*look.zoom};}
   if(s.do==='lamp'){
-   const w=j.light!,x=w.slide.at,m=p.lamps[s.lamp].mark,/* beside the shoulder that leaves its cross in view, looking under the truss */side=Math.sign(m.x-x)||1;if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?1.35:1.5),1.85,2.1),target:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?.05:-.1),1.18-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
-   return this.second?{eye:V(x-2.8,2,1.6),target:V(x+.4,.7,-.6),fov:tall?62:50}:{eye:V(x+side*(tall?.98:1.15),1.22,1.45),target:V(lerp(x,m.x,.55)+side*.05,.52,-.45),fov:(tall?64:52)*look.zoom};
+   const w=j.light!,x=w.slide.at,side=crossSide(p.lamps[s.lamp]);if(!w.hand)return this.second?{eye:V(x-3,2.3,5),target:V(x,1.1,0),fov:tall?60:46}:{eye:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?1.35:1.5),1.85,2.1),target:V(lerp(p.lamps[s.lamp].x,x,.5)+(tall?.05:-.1),1.18-(tall?.2:0),0),fov:(tall?54:44)*look.zoom};
+   return this.second?{eye:V(x+side*2.8,2,1.6),target:V(x-side*.4,.7,-.6),fov:tall?62:50}:aimShot(p,s.lamp,x,aspect,look.zoom);
   }
   if(s.do==='cable'){const x=j.cable!.at;return this.second?{eye:V(x-3.6,2.6,5),target:V(x+1,1.3,0),fov:tall?60:48}:{eye:V(x+(tall?1.45:1.7),2.2,2.1),target:V(x+(tall?.25:.4),1.5-(tall?.12:0),0),fov:(tall?56:48)*look.zoom};}
   // At the hoist control. Upright, look along the run from its near end so that every hoist is in the picture.

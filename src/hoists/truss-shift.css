@@ -47,3 +47,4 @@
 .truss-hoists[data-hoisting=true] .pt-levers .pt-lift button small{white-space:nowrap}
 /* A bar the player drew: whose hands hung it, and the word before another is put away. */
 .truss-hoists .th-stamp{margin:2px 0 4px;font-weight:800;color:#ffce49;overflow-wrap:anywhere}.truss-hoists .th-asks{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#ff8a5c;color:#1c1208;font-weight:700}
+.sl-card button.th-show{flex:1 1 100%}

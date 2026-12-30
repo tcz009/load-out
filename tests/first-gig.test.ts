@@ -4,7 +4,8 @@ import {landing} from '../src/plant/lamp-focus';
 import {BAR,redraw} from '../src/truss/flown-bar';
 import {createDesign,type DesignDef} from '../src/truss/studio';
 import {blueprintSet} from '../src/venues/blueprint-rigs';
-import {FIRST_STAGE,emptyStage,firstStage} from '../src/venues/first-stage';
+import * as T from 'three';
+import {FIRST_STAGE,emptyStage,firstStage,lightsPoints,lightsShot} from '../src/venues/first-stage';
 import {newLogistics,queueOrder} from '../src/venues/creative-logistics';
 import {CREATIVE_BY_ID,bill,followStage,installPhase,itemPartCount,listBlueprints,listProjects,newDraft,normalDraft,partsFor,placementIssue,readProject,roofSlots,saveDraft,showIssues,slotOf,snapToSlot,type CreativeItem} from '../src/venues/creative-plan';
 import {startShow} from '../src/venues/creative-show';
@@ -14,6 +15,13 @@ const bar=(change?:(d:DesignDef)=>DesignDef)=>{const d=createDesign({id:'mine',.
 const listed=(d:DesignDef)=>listBlueprints([d])[0].id;
 const item=(assetId:string,key:number,o:Partial<CreativeItem>={}):CreativeItem=>({key,assetId,x:0,z:-16,angle:0,height:0,...o});
 beforeEach(()=>{const m=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);},removeItem:(k:string)=>{m.delete(k);}});});
+describe('the first look at the stage in the player\'s lights',()=>{
+ it('has the whole front of it in, deck to bar, from the crowd\'s side, whichever way the stage is turned',()=>{for(const angle of [0,90,180,270])for(const aspect of [390/470,520/330]){
+  const stage={x:2,z:-16,angle,height:0},s=lightsShot(stage,aspect,45),c=new T.PerspectiveCamera(45,aspect,.1,360);c.position.copy(s.eye);c.lookAt(s.target);c.updateMatrixWorld();
+  for(const p of lightsPoints(stage)){const n=p.clone().project(c);expect(Math.abs(n.x),angle+' '+aspect).toBeLessThan(.97);expect(Math.abs(n.y)).toBeLessThan(.85);}
+  const a=angle*Math.PI/180,front=(s.eye.x-2)*Math.sin(a)+(s.eye.z+16)*Math.cos(a);expect(front).toBeGreaterThan(18);expect(front).toBeLessThan(42);expect(s.eye.y).toBeGreaterThan(3);
+ }});
+});
 describe('the roof slot',()=>{
  it('is right below the front truss of the stage that is there, and above its deck',()=>{const roof=FIELD_LAYOUT.stage.flatMap(t=>t.parts).filter(p=>p.id==='festival-truss-4m'&&Math.abs(p.p[1]-MAIN.roof)<.01);expect(roof.some(p=>Math.abs(p.p[2]-MAIN.z-FRONT.z)<.01)).toBe(true);expect(MAIN.roof).toBe(10.45);const kit=FIELD_LAYOUT.backline.flatMap(t=>t.parts).map(p=>p.p[1]);expect(kit.some(y=>Math.abs(y-FRONT.deck)<.01)).toBe(true);});
  it('takes a bar at every turn of the stage, once, and refuses it anywhere else',()=>{const id=listed(bar());for(const angle of [0,90,180,270]){const stage=item('set-headline',1,{x:2,z:0,angle}),d={...newDraft('field',7),items:[stage]},b=snapToSlot(d.items,item(id,2));expect(b).toMatchObject({slot:'front',angle,height:9});expect(placementIssue(d,b,1e6)).toBe('');expect(Math.hypot(b.x-2,b.z)).toBeCloseTo(5.6);

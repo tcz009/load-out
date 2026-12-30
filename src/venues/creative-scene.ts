@@ -13,6 +13,7 @@ import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {buildBlueprintInspectionModel} from '../truss/scene';
 import {equipmentSnapshotGroup} from '../render/equipment-models';
 import {BarArt,HungBar} from './hung-bar';
+import {performers,type OnStage} from './performers';
 import {FRONT,onSite,stageLamp,standing as inPools} from './rig-slots';
 import {slotOf,partsFor,CREATIVE_BY_ID,isExpoStand,itemFootprint,type CreativeDraft,type CreativeItem} from './creative-plan';
 import {COLOURS} from '../truss/flown-bar';
@@ -167,8 +168,9 @@ export class CreativeScene{
  // A soft, low fog texture at each powered stage helps the light shafts
  // read in the night reveal; no solid fog volumes or hard-edged puffs.
  if(stages.length&&typeof document!=='undefined'){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(185,205,255,.7)');grad.addColorStop(.5,'rgba(185,205,255,.25)');grad.addColorStop(1,'rgba(185,205,255,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);for(const stage of stages.filter((q,i)=>buckets[i]?.length||barOver(q)).slice(0,4)){const t=new T.CanvasTexture(canvas),m=new T.Mesh(new T.PlaneGeometry(stage.assetId==='set-lounge'?11:22,7),new T.MeshBasicMaterial({map:t,color:0x8dbffc,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.userData.logoTexture=t;m.rotation.x=-Math.PI/2;m.rotation.z=stage.angle*Math.PI/180;m.position.set(stage.x,stage.height+(stage.assetId==='set-lounge'?1.1:2.16),stage.z);m.userData.baseY=m.position.y;this.effects.add(m);this.haze.push(m);}}}
- for(const stage of stages.slice(0,4)){const own=barOver(stage);if(own){for(const t of inPools(own.lamps.map(l=>l.target))){const p=onSite(t,stage);people.push({position:vec(p.x,stage.height+FRONT.deck,p.z),seated:false,yaw:stage.angle*Math.PI/180});}continue;}const a=stage.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),deck=stage.assetId==='set-lounge'?1.05:1.95,z=stage.assetId==='set-lounge'?1.85:3.4;
- for(const x of stage.assetId==='set-lounge'?[0]:[-3.1,0,3.1])people.push({position:vec(stage.x+x*c+z*s,stage.height+deck+.16,stage.z-x*s+z*c),seated:false,yaw:a});}
+ const on:OnStage[]=[];for(const stage of stages.slice(0,4)){const own=barOver(stage);if(own){for(const t of inPools(own.lamps.map(l=>l.target))){const p=onSite(t,stage);on.push({position:vec(p.x,stage.height+FRONT.deck,p.z),yaw:stage.angle*Math.PI/180});}continue;}const a=stage.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),deck=stage.assetId==='set-lounge'?1.05:1.95,z=stage.assetId==='set-lounge'?1.85:3.4;
+ for(const x of stage.assetId==='set-lounge'?[0]:[-3.1,0,3.1])on.push({position:vec(stage.x+x*c+z*s,stage.height+deck+.16,stage.z-x*s+z*c),yaw:a});}
+ people.push(...performers(on));
  this.audience=audienceMesh(people,d.seed);this.effects.add(this.audience.group);
 
  }

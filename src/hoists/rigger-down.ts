@@ -29,6 +29,8 @@ export class RiggerDown{
  warm(draw:()=>void){const was:(()=>void)[]=[];for(const r of [this.actor.root,this.way.root])r.traverse(o=>{const v=o.visible,c=o.frustumCulled;was.push(()=>{o.visible=v;o.frustumCulled=c;});o.visible=true;o.frustumCulled=false;});draw();for(const back of was)back();}
  /** They have had their moment, or the player has skipped it. */
  get done(){const t=this.turn;return t.over||t.stage==='thumbs up'&&t.wait>THUMB_SHOT;}
+ /** Where they stop, with the truss and its lights behind them. */
+ get stops(){return this.spot.to;}
  get on(){return this.turn.stage!=='waiting'&&!this.done;}
  update(dt:number,camera:T.PerspectiveCamera,dots:number){if(this.turn.stage==='waiting')return;this.turn.update(dt);this.cast.update(dt,camera,dots);this.way.draw();if(this.turn.stage==='coming'){this.time+=dt;if(!this.clicked&&this.time>this.way.down+1){this.clicked=true;this.click();}}}
  /** Up with them on the rope and down again, then face to face where they stop. */

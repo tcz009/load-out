@@ -64,13 +64,13 @@ The same hall and the same steps, with a bar the player drew: 16 m, three motors
 1. Read the drawing, put the motors up, join the bar and float it, as in the three shifts.
 2. Hang each light on its tape and aim it at the cross in its own colour on the floor. The hall floor stands in for the stage floor, made small, so the same angle lands in the same place on both. **GUESS**, for play.
 3. Fly it. The card says "Hung by you", or "Hung with the crew" if the crew flew it or aimed a light.
-4. `#my-first-stage` opens the practice stage with that bar in the roof. A light that was a little out in the hall is out by about six times as much up there.
+4. "See it at the show" on the card opens the practice stage with that bar in the roof (`#my-first-stage` does the same). Start the show and the whole stage is seen in the player's own lights for six seconds before anything goes wrong. A light that was a little out in the hall is out by about six times as much up there.
 
 - **GUESS:** lights keep about a metre from a motor, which leaves seven places for them.
 - **GUESS:** the bar hangs straight below the front truss of the stage roof, on its own motors, with straps round the two bottom tubes.
 - **GUESS:** no drums or amplifiers on the practice stage yet, as a pool of light may be drawn where they would stand.
-- The performers stand in the pools that were drawn, at least 90 cm apart.
-Files: `src/truss/flown-bar.ts`, `src/hoists/own-bar.ts`, `src/venues/rig-slots.ts`, `src/venues/hung-bar.ts`, `src/venues/first-stage.ts`.
+- The performers stand in the pools that were drawn, at least 90 cm apart. Who they are is chosen in one place, `src/venues/performers.ts`; until the band is there in 3D the camera stays 12 m off.
+Files: `src/truss/flown-bar.ts`, `src/hoists/own-bar.ts`, `src/hoists/light-shots.ts` (where the picture is taken from), `src/venues/rig-slots.ts`, `src/venues/hung-bar.ts`, `src/venues/first-stage.ts`.
 
 ## The ending (rule 62)
 The rigger comes down a rope from a roof beam, undoes it, walks up, says their line and gives a thumbs up. `src/hoists/rigger-down.ts`, on the shared code in `src/render/arrivals`. **GUESS:** which beam, and that the rope stays hanging.

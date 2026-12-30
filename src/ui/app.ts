@@ -2561,7 +2561,7 @@ export class LoadOutApp {
   /** The player's own bar in the hall. A plain way in, with a fixed bar, until there is a screen to draw one on. */
   async openFirstRig():Promise<void>{
     const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
-    let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep});
+    let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep,show:()=>void this.openFirstStage()});
   }
   /** That same bar, over the practice stage. */
   async openFirstStage():Promise<void>{
