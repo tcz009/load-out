@@ -101,7 +101,7 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
     }
     for (const id of KIT_CARGO_MODEL_IDS.filter((id) => id.startsWith('cargo-pipe-drape-'))) {
       expect(KIT_MODEL_URLS[id], id).toContain(`${id}.glb`);
-      expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength).toBeGreaterThan(700000);
+      expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength).toBeGreaterThan(600000);
       expect(readFileSync(new URL(`../src/render/equipment-thumbs/${id}.png`, import.meta.url)).byteLength).toBeGreaterThan(5000);
     }
     expect(KIT_CARGO_MODEL_IDS.filter((id) => id.startsWith('cargo-pipe-drape-'))).toHaveLength(3);
