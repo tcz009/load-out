@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url)), { chromium } = c
 const PORT = 4391, GAME = `http://127.0.0.1:${PORT}/`;
 
 /** A person: how far round the camera stands, how much of them it shows and at what height. */
-const CREW = { jim: { tall: 0.8, y: 1.55, yaw: 10 }, terry: {}, jake: {}, rigger: {}, maya: {}, dj: {}, colin: {}, rosa: {}, lee: {}, sam: {}, medic: { y: 1.44 }, sound: {} };
+const CREW = { jim: { tall: 0.8, y: 1.5, yaw: 10 }, terry: {}, jake: {}, rigger: { y: 1.43 }, maya: { y: 1.46 }, dj: { y: 1.4 }, colin: { y: 1.44 }, rosa: { y: 1.34 }, lee: { y: 1.53 }, sam: {}, medic: { y: 1.38 }, sound: {} };
 const HOME = {
   lorry: ['lorry', { job: 'touring', place: 9, pieces: 9, azimuth: 1, elevation: 0.42, zoom: 0.74, left: 0.17, width: 1200, height: 750 }],
   jim: ['jim', { width: 700, height: 780, tea: true, at: 9, tall: 0.95, y: 1.35, yaw: 18, x: -0.03 }],
@@ -38,9 +38,9 @@ const JOBS = {
   'roof-lamps': { box: [0.3, 0.25, 0.7] },
   telehandler: { box: [0.1, 0.15, 0.75] },
   'plant-drop': { box: [0, 0.2, 0.95] },
-  'forklift-frenzy': { press: ['[data-ff="level"]'] },
+  'forklift-frenzy': { press: ['[data-ff="level"]'], box: [0.15, 0, 0.8] },
   'plant-yard': { press: ['text="Training" >> nth=1'] },
-  'barrier-shift': { press: ['[data-job="mojo"]'] },
+  'barrier-shift': { press: ['[data-job="mojo"]'], box: [0.24, 0.12, 0.6] },
   'toilet-compound': { box: [0, 0.2, 1] },
   'flooring-crew': { box: [0.15, 0.12, 0.65] },
   'chair-clear-up': { box: [0, 0.2, 0.72] },

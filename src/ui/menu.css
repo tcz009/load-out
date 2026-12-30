@@ -69,6 +69,8 @@
 .lorry-card-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 55%; }
 .lorry-card-jim { position: absolute; right: -4px; top: -26px; width: auto; height: calc(clamp(150px, 24svh, 208px) + 26px); pointer-events: none; }
 .lorry-card-copy { display: grid; gap: 2px; min-width: 0; padding: 10px 0 0 12px; }
+.lorry-card-copy small { font-size: 13px; line-height: 17px; }
+.locker-section .eyebrow { font-size: 12px; line-height: 16px; }
 .lorry-card-copy strong { font-size: 20px; line-height: 24px; font-weight: 900; }
 .lorry-card-go { min-width: 96px; margin: 10px 10px 0 0; padding: 18px 16px; border-radius: var(--button); background: var(--ink); color: #fff; font-size: 18px; line-height: 20px; font-weight: 900; text-align: center; }
 .resume-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 2px solid var(--go); border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }

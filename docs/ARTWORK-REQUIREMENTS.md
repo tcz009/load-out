@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 490 assets (40 planned slots + 450 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 496 assets (40 planned slots + 456 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 490 assets (40 planned slots + 450 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 140 | 11 | 129 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 146 | 11 | 135 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,7 +30,7 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 57 | 1 | 54 | 2 | 0 |
+| Backgrounds | `background.*` | 63 | 1 | 60 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*140 assets · 11 planned slots · 129 optional upgrades of shipped assets.*
+*146 assets · 11 planned slots · 135 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -1303,6 +1303,54 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/jobs/venue-takeover.webp` or add the new file at the path in the register
 - **Why:** Venue Generator on its card, as the job looks when it opens.
 - **Art brief:** Venue Generator on its card, as the job looks when it opens.
+
+#### `ui.job.barrier-shift` — Barrier Crew job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/barrier-shift.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/barrier-shift.webp` or add the new file at the path in the register
+- **Why:** Barrier Crew on its card, as the job looks when it opens.
+- **Art brief:** Barrier Crew on its card, as the job looks when it opens.
+
+#### `ui.job.dispatch-picker` — Touring Deliveries job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/dispatch-picker.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/dispatch-picker.webp` or add the new file at the path in the register
+- **Why:** Touring Deliveries on its card, as the job looks when it opens.
+- **Art brief:** Touring Deliveries on its card, as the job looks when it opens.
+
+#### `ui.job.forklift-frenzy` — Flatbed Challenge job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/forklift-frenzy.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/forklift-frenzy.webp` or add the new file at the path in the register
+- **Why:** Flatbed Challenge on its card, as the job looks when it opens.
+- **Art brief:** Flatbed Challenge on its card, as the job looks when it opens.
+
+#### `ui.job.lighting-rig` — After Hours: Lighting Rig job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/lighting-rig.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/lighting-rig.webp` or add the new file at the path in the register
+- **Why:** After Hours: Lighting Rig on its card, as the job looks when it opens.
+- **Art brief:** After Hours: Lighting Rig on its card, as the job looks when it opens.
+
+#### `ui.job.roof-lamps` — Roof Lamps: Cherry Picker job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/roof-lamps.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/roof-lamps.webp` or add the new file at the path in the register
+- **Why:** Roof Lamps: Cherry Picker on its card, as the job looks when it opens.
+- **Art brief:** Roof Lamps: Cherry Picker on its card, as the job looks when it opens.
+
+#### `ui.job.scenic-shift` — Scenic Shift: The Get-In job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/scenic-shift.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/scenic-shift.webp` or add the new file at the path in the register
+- **Why:** Scenic Shift: The Get-In on its card, as the job looks when it opens.
+- **Art brief:** Scenic Shift: The Get-In on its card, as the job looks when it opens.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

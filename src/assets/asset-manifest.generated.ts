@@ -19421,6 +19421,204 @@ export const ASSET_MANIFEST: AssetManifest = {
       "tags": [
         "job"
       ]
+    },
+    {
+      "id": "ui.job.barrier-shift",
+      "displayName": "Barrier Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/barrier-shift.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Barrier Crew on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.dispatch-picker",
+      "displayName": "Touring Deliveries job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/dispatch-picker.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Touring Deliveries on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.forklift-frenzy",
+      "displayName": "Flatbed Challenge job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/forklift-frenzy.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Flatbed Challenge on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.lighting-rig",
+      "displayName": "After Hours: Lighting Rig job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/lighting-rig.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "After Hours: Lighting Rig on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.roof-lamps",
+      "displayName": "Roof Lamps: Cherry Picker job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/roof-lamps.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Roof Lamps: Cherry Picker on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.scenic-shift",
+      "displayName": "Scenic Shift: The Get-In job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/scenic-shift.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Scenic Shift: The Get-In on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
     }
   ]
 };
