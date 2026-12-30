@@ -95,6 +95,25 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 ## The guard dog
 `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
 
+## The driver's hands in a forklift cab
+
+The driver has a model of their own, made from sums and not from a crew model: `cab_hand_shape.py` holds the bones, the shape and the two grips (rim and knob), `cab_hand.py` turns it into `src/plant/driver-arm-data.ts`.
+
+1. `blender -b --factory-startup -P cab_hand.py -- OUT.ts OUT.npz` writes the arm to OUT.ts; copy it over `driver-arm-data.ts` in `src/plant`.
+2. `npx vitest run tests/f25-operator-controls.test.ts` checks that no finger is in the rim or a knob, the wrists, the reach and the size. `HANDS=FILE` in front writes every number down.
+3. `node cab-view.mjs OUTDIR [night] [noshadow] [seat close front right left truck move]` draws straight, both locks and each lever.
+4. `node cab-game.mjs OUTDIR upright|sideways [night] [before=COMMIT]` does the same in the real Pit Team job on a phone, and prints the frame rate.
+
+In both forklifts the hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is kept for a machine without a knob. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.
+
+## Who sits in the forklift
+
+An approved crew person drives: `ManualForklift.create(audio, tineAt, forkTip, 'terry')`, or `fork.wear(who, model)` at any later time. From outside it is their own model, body and hands (`src/plant/seated-driver.ts`); from the seat it is the arm above in their skin and sleeve colours. The plain figure stays only if the model cannot be fetched. They change to the light figure by themselves when small on the screen, so crew-driven trucks need nothing more.
+
+- `DRIVERS` lists who has been fitted and how they sit. Terry and the rigger fit the F25; Colin has the lorry's own forklift. Rosa and Maya touched the wheel or the roof, and Jake, Sam and Lee are too tall for the F25, so they are not on it.
+- Never the same person twice in a job: `tests/seated-driver.test.ts` holds the list of who is on foot, and measures hands, wrists and every part of the cab. `SEATED=/tmp/x` writes the numbers out.
+- `node cab-view.mjs OUT who=terry wide other back lever` shows them in the cab, `node driver-game.mjs OUT pit|ticket|steel upright|sideways` in the real jobs, with the frame rate and the download.
+
 ## One person made over into another (the medic, from a copy of Maya)
 
 - `remodel` in the settings file, `remodel.py`: no new raw model, so it costs nothing. `medic.json` reads Maya's raw file; Maya's own files are not touched. `make.sh medic "…/Crew 3D/maya.glb" WORKDIR`.

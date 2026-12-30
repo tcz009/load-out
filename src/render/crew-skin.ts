@@ -77,6 +77,19 @@ export const WRIST = 0.7;
 /** Legs hung in a harness: one knee a little higher, boots ahead of them, toes dropped. Metres above and ahead of standing, and radians. */
 const HUNG: Record<Side, { up: number; ahead: number; toes: number }> = { L: { up: 0.19, ahead: 0.27, toes: 0.3 }, R: { up: 0.09, ahead: 0.17, toes: 0.45 } };
 
+/** Sat at the controls of a machine. Everything is in the figure's own space, in metres and radians. */
+export interface Sat {
+  /** Middle between the two hip joints. */ hips: THREE.Vector3;
+  /** The back: forward, round to their left, and over to their right shoulder's side. */ on: number; round: number; over: number;
+  /** The face against the chest: round to their left, down, and over. */ neck: number; nod: number; tilt: number;
+  /** How far the small of the back sinks into the seat and the chest comes over it. */ slouch: number;
+  /** Where each sole is, middle under the ankle, how far its toes are up and how far they point out. */ feet: Record<Side, { at: THREE.Vector3; up: number; out: number }>;
+}
+/** Sat down: how straight an arm may get, where the wrist is from the middle of its fist, how far a shoulder comes forward (radians), and how gently that starts. */
+const REACH = 0.978, FIST = { along: 0.088, up: 0.034 }, SHRUG = 0.42, SOFT = 0.012;
+/** Shares of a turn taken by the hips, the small of the back and the chest, and by the neck and the head. */
+const ROUND = [0.12, 0.42, 0.46] as const, FACE = [0.45, 0.55] as const;
+
 interface Foot { x: number; z: number; yaw: number; down: boolean; fromX: number; fromZ: number; fromYaw: number; t: number }
 
 const EULER = new THREE.Euler();
@@ -131,6 +144,8 @@ export class CrewSkin {
   riding = false;
   /** Sat in a cab with nothing below the window on show: the legs are folded away, or stout ones would come out through the door. */
   seated = false;
+  /** Sat at the controls: the job says where the hips, back, face and boots are, and `grips` where the hands are. */
+  sat: Sat | null = null;
   /** Where the raised thumb goes, in the figure's own space, for a place where the usual one is behind something. */
   readonly thumbAt = THUMB_AT.clone();
   /** The harness's own chest ring: a point of the kit, so it goes where the webbing goes. */
@@ -185,6 +200,7 @@ export class CrewSkin {
   update(dt: number): void {
     const root = this.actor.root, p = root.position, yaw = root.rotation.y, pose = this.actor.posture;
     this.time += dt;
+    if (this.sat) { this.sit(dt, this.sat); return; }
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
     if (this.aloft > 0 || this.over || this.riding || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
@@ -228,6 +244,55 @@ export class CrewSkin {
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
     this.see(dt); this.face(dt); this.light();
+  }
+
+  /** The seated body: legs bent to the boots, back and face as asked, a fist on each thing it holds, and only the breath of standing left. */
+  private sit(dt: number, s: Sat): void {
+    this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i])); if (this.time > dt) this.hips.position.copy(this.hipClip);
+    this.idle.setEffectiveWeight(1); this.stride.setEffectiveWeight(0); this.mixer.update(dt);
+    this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
+    const thighs = SIDES.map((k) => this.root.getObjectByName(`thigh${k}`)!), neck = this.head.parent!, whole = this.root.getWorldQuaternion(new THREE.Quaternion());
+    this.legs.under(() => {
+      const lean = [s.on * 0.5 - s.slouch, s.on * 0.25 + s.slouch * 0.6, s.on * 0.25 + s.slouch * 0.7];
+      [this.hips, this.spine, this.chest].forEach((b, i) => this.bend(b, lean[i], s.round * ROUND[i], s.over * BOW[i]));
+      [neck, this.head].forEach((b, i) => this.bend(b, s.nod * FACE[i], s.neck * FACE[i], s.tilt * FACE[i]));
+      this.root.updateMatrixWorld(true); const at = thighs[0].getWorldPosition(V1).add(thighs[1].getWorldPosition(V2)).multiplyScalar(0.5);
+      this.hips.position.add(V2.copy(s.hips).sub(this.root.worldToLocal(at)));
+    }, () => {
+      for (const k of SIDES) {
+        const f = s.feet[k], g = this.source.gait[k].stand, out = this.targets[k]; Q.setFromEuler(EULER.set(-f.up, (k === 'L' ? 1 : -1) * f.out, 0, 'YXZ')); EULER.order = 'XYZ';
+        out.at.set(0, g.at.y, 0).applyQuaternion(Q).add(f.at); this.root.localToWorld(out.at); out.turn.copy(whole).multiply(Q).multiply(g.turn); out.toe.copy(g.toe); out.planted = true;
+      }
+      return this.targets;
+    });
+    this.stretch();
+    for (const k of SIDES) { const g = this.grips[k]; if (g.weight > 0.01) this.clasp(k, g, ease(g.weight)); }
+    this.see(dt); this.face(dt); this.light();
+  }
+  /** An arm too short for what it holds brings its shoulder forward first, then the back with it, as anybody's does. */
+  private stretch(): void {
+    const { L, R } = this.grips, reach = this.armLength * REACH, wrist = new THREE.Vector3(), at = new THREE.Vector3(), to = new THREE.Vector3(), pivot = new THREE.Vector3();
+    const short = (k: Side): number => {
+      const g = k === 'L' ? L : R, arm = this.arms[k]; if (g.weight < 0.01 || !g.fingers) return 0;
+      // The wrist sits behind the fist, along the hand and up off the palm.
+      this.root.localToWorld(wrist.copy(g.fingers).normalize().multiplyScalar(-FIST.along).add(to.crossVectors(g.along, g.fingers).multiplyScalar((k === 'L' ? 1 : -1) * FIST.up)).add(g.at));
+      arm.bones[0].getWorldPosition(at); to.copy(wrist).sub(at); const d = to.length() - reach; to.normalize(); return (d + Math.sqrt(d * d + SOFT * SOFT)) / 2;
+    };
+    const swing = (bone: THREE.Object3D, by: number, most: number) => {
+      const from = at.clone().sub(bone.getWorldPosition(pivot)), axis = from.clone().cross(to), arm = axis.length(); if (arm < 0.02) return;
+      const turn = new THREE.Quaternion().setFromAxisAngle(axis.divideScalar(arm), Math.min(most, by / arm)).multiply(bone.getWorldQuaternion(Q2));
+      bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn)); bone.updateMatrixWorld(true);
+    };
+    for (let n = 0; n < 3; n++) {
+      if (!n) for (const k of SIDES) { const d = short(k); if (d > 1e-3) swing(this.arms[k].bones[0].parent!, d, SHRUG); }
+      const l = short('L'), k: Side = l > short('R') ? 'L' : 'R', d = short(k); if (d < 2e-3) return;
+      swing(this.spine, d * 0.5, 0.3); swing(this.chest, (short(k)) * 0.8, 0.3);
+    }
+  }
+  /** Turn a joint about the figure's own upright, across and ahead lines, whatever pose it is in. */
+  private bend(bone: THREE.Object3D, on: number, round: number, over: number): void {
+    const whole = this.root.getWorldQuaternion(new THREE.Quaternion()), turn = whole.clone().multiply(Q.setFromEuler(EULER.set(on, round, over, 'YXZ'))).multiply(whole.invert()).multiply(bone.getWorldQuaternion(Q2)); EULER.order = 'XYZ';
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(Q2).invert().multiply(turn)); bone.updateMatrixWorld(true);
   }
 
   /** Boots back under him, for a job that puts him somewhere new. */

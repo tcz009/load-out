@@ -1,10 +1,10 @@
 import {describe,it,expect} from 'vitest';
 import {createRestockCrewBoard,RESTOCK_CREW,RESTOCK_SUPPLIER_TASK,restockForkTask,restockBarTask,restockPalletId,restockMoveOrder,restockOperationKeys,restockStageKeys,restockBarKeys,restockAsset,restockPalletChecked,restockForkClear,restockStoredPose,restockHandoverReady} from '../src/site-service/restock-crew-board';
 import {newRoom,deliver,begin,pickUp,finish,cancel,drive,tally,type Stockroom,type Order} from '../src/site-service/restock';
-import {barStoragePose,RESTOCK_STORAGE} from '../src/site-service/restock-plan';
+import {RESTOCK_STORAGE,SLOTS} from '../src/site-service/restock-plan';
 import {SHOW_CONTROL_CORE,SITE_TERRY} from '../src/living-festival/crew-roster';
 import type {PhysicalManagerBoard,WorkLease} from '../src/living-festival/physical-manager';
-const slots=['Slot_Pallet_11','Slot_Pallet_12','Slot_Pallet_09','Slot_Pallet_10'];
+const slots=SLOTS;
 const owner={eventId:'festival-supply',runId:'run-1'};
 function initial(){let room=newRoom({stores:{truck:{kind:'truck',doors:'driving',away:true}},bays:[1,2,3,4].map(i=>'bar-'+i)});for(let i=0;i<4;i++){const result=deliver(room,restockPalletId(i),'pop',{in:'slot',store:'truck',slot:slots[i]});expect(result.refused).toBeNull();room=result.room;}return room;}
 const reserve=(b:PhysicalManagerBoard,task:string,person:string)=>{const r=b.reserve(task,person);expect(r.refusal).toBeNull();return r.lease!;};
@@ -41,8 +41,8 @@ describe('managed physical Restock packages retain actual stock identities',()=>
    expect(board.complete(fork,restockForkClear(room,i,-.1,4,0,false))).toBe(false);expect(board.reserve(barTask,RESTOCK_CREW.bar.id).refusal).toMatch(/reserved/i);expect(board.snapshot().claims).toContain('restock:vehicle:F25');
    expect(board.complete(fork,restockForkClear(room,i,-.3,4,0,false))).toBe(true);expect(board.snapshot().claims).not.toContain('restock:vehicle:F25');
    const bar=reserve(board,barTask,RESTOCK_CREW.bar.id),transfer=operation(board,bar,'store-'+id,restockBarKeys(i));expect(board.arrive(transfer)).toBe(true);expect(board.snapshot().claims).toContain('restock:pallet:'+id);expect(board.snapshot().claims).toContain('restock:pallet-jack');
-   const from={x:0,y:0,z:8,yaw:Math.PI};expect(restockStoredPose(i,barStoragePose(i,from,0))).toBe(false);expect(board.complete(bar,false)).toBe(false);
-   const at=barStoragePose(i,from,1);expect([at.x,at.z]).toEqual(RESTOCK_STORAGE[i]);expect(restockStoredPose(i,at)).toBe(true);expect(board.finishOperation(transfer)).toBe(true);expect(board.complete(bar,restockPalletChecked(room,i)&&restockStoredPose(i,at))).toBe(true);expect(board.snapshot().claims).not.toContain('restock:pallet:'+id);expect(board.snapshot().claims).toContain('restock:truck');
+   const [sx,sz]=RESTOCK_STORAGE[i],at={x:sx,y:0,z:sz,yaw:Math.PI*1.5};for(const off of [{x:0},{y:.1},{z:sz+.2},{yaw:.4}])expect(restockStoredPose(i,{...at,...off})).toBe(false);expect(board.complete(bar,false)).toBe(false);
+   for(const yaw of [0,Math.PI/2,-Math.PI/2])expect(restockStoredPose(i,{...at,yaw}),'square, whichever end').toBe(true);expect(board.finishOperation(transfer)).toBe(true);expect(board.complete(bar,restockPalletChecked(room,i)&&restockStoredPose(i,at))).toBe(true);expect(board.snapshot().claims).not.toContain('restock:pallet:'+id);expect(board.snapshot().claims).toContain('restock:truck');
   }
   expect(restockHandoverReady(room,4,4,false)).toBe(false);expect(board.allComplete).toBe(false);expect(board.complete(supplier,false)).toBe(false);
   room=doOrder(board,supplier,room,{do:'doors',store:'truck',to:'driving',crew:'cold-driver'});const depart=operation(board,supplier,'depart',[restockAsset('truck')]);expect(board.arrive(depart)).toBe(true);const away=drive(room,'truck',true);expect(away.refused).toBeNull();expect(board.finishOperation(depart)).toBe(true);room=away.room;

@@ -8,8 +8,8 @@ import {trainingKitArt} from './training-kit-art';
 export type LightingState = { mast: number; powered: boolean; mode: 'stowed'|'raising'|'lit'|'lowering' };
 export const initialLighting = ():LightingState => ({mast:0,powered:false,mode:'stowed'});
 export function stepLighting(previous:LightingState,requested:boolean,dt:number):LightingState {
- // Many small steps add up to a hair under 1: what shows as fully up is fully up.
- let mast=T.MathUtils.clamp(previous.mast+(requested?1:-1)*Math.max(0,dt)/2.6,0,1);if(requested&&mast>=.9995)mast=1;
+ // Many small steps add up to a hair under 1, or leave a hair over 0: what shows as fully up is fully up, and what shows as down is down.
+ let mast=T.MathUtils.clamp(previous.mast+(requested?1:-1)*Math.max(0,dt)/2.6,0,1);if(requested&&mast>=.9995)mast=1;else if(!requested&&mast<.0005)mast=0;
  const powered=requested&&mast===1;
  return {mast,powered,mode:powered?'lit':requested?'raising':mast>0?'lowering':'stowed'};
 }

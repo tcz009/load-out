@@ -17,4 +17,17 @@
 @media(max-width:360px){.rs-status .rs-crew-board{font-size:.59rem;gap:2px 6px}}
 
 /* At the wheel on a sideways phone the pallet and the way ahead keep the middle. */
-@media(max-height:460px){.rs-status{left:max(10px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 60px);transform:none;width:min(300px,34vw);justify-items:start;text-align:left}.rs-status p{font-size:.74rem;padding:4px 9px}.rs-status .rs-crew-board{display:none}}
+@media(max-height:460px){.rs-status{left:max(10px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 60px);transform:none;width:min(300px,34vw);justify-items:start;text-align:left}.rs-status p{font-size:.74rem;padding:4px 9px}}
+
+/* The three crew buttons: first thing under the head, or between its two ends on a sideways phone. */
+.rs-status .pt-crew{display:block;width:100%;max-width:380px;pointer-events:none}
+.rs-status .pt-crew .crew-bar button{padding:5px 4px;border-radius:11px;touch-action:manipulation}
+.rs-sign:empty{display:none}
+@media(max-height:600px){.rs-status .rs-crew-board{display:none}}
+@media(max-height:460px){.rs-head div{display:none}.rs-status .pt-crew{position:absolute;top:-52px;left:108px;width:min(380px,calc(100vw - 260px))}}
+@media(max-height:460px) and (max-width:620px){.rs-status .pt-crew small{display:none}.rs-status .pt-crew b{font-size:.78rem}}
+/* On an upright phone at the wheel, who is on what can wait: the lorry and the load need the room. */
+@media(max-width:560px){.restock-shift[data-driving=true] .rs-crew-board{display:none}}
+/* The smallest phones: one line in the head, and the banksman's word clear of the drive pad. */
+@media(max-width:360px){.rs-head small{display:none}.rs-head button{white-space:nowrap}}
+@media(max-height:460px) and (max-width:620px){.rs-status .rs-sign{position:absolute;left:100%;top:0;margin-left:8px;white-space:nowrap}}
