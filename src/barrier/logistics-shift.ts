@@ -232,8 +232,10 @@ export class LogisticsShift {
    this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
    this.truck.visible=false;this.fork.root.visible=false;
    // Never offer a procedural substitute if either approved asset fails.
-   void Promise.all([rig.loadFleetModel(),this.fork.loadFleetModel(),loadCrewSkin('rigger')]).then(([,,rigger])=>{
-    if(this.dead)return;const seat=this.fork.fleetModel?.node('F25');if(rigger&&seat)this.driver=new CrewForkDriver('rigger',rigger,seat);this.root.dataset.driver=this.driver?.who??'none';
+   void Promise.all([rig.loadFleetModel(),this.fork.loadFleetModel()]).then(()=>{
+    if(this.dead)return;
+    // The job never waits for the driver: they are in the seat as soon as they are here.
+    void loadCrewSkin('rigger').then(rigger=>{const seat=this.fork.fleetModel?.node('F25');if(this.dead||!rigger||!seat)return;this.driver=new CrewForkDriver('rigger',rigger,seat);this.root.dataset.driver=this.driver.who;this.redraw=true;});
     this.root.dataset.truckArt=rig.getFleetState().status;this.root.dataset.machineArt=this.fork.fleet.status;
     this.fleetReady=rig.getFleetState().status==='glb'&&this.fork.fleet.status==='glb';
     this.fleetFailed=!this.fleetReady;this.root.dataset.fleetReady=String(this.fleetReady);

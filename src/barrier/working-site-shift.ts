@@ -305,7 +305,7 @@ export class WorkingSiteShift {
  const s=this.state,front=SITE_SLOTS.filter(slot=>slot.z<-12.1),opened=s.phase==='strike'&&front.filter(slot=>!s.fitted.includes(slot.id)).length>=4;
  if(!opened){this.avCrews.flatMap(c=>c.actors).forEach(a=>a.root.visible=false);if(this.avDriver)this.avDriver.root.visible=false;if(s.phase==='complete')for(const unit of this.strikeSpeakerUnits)unit.root.visible=false;return;}
  this.strikeArtTime+=dt;const stageTime=this.strikeArtTime;
- if(!this.avDriver&&!this.avDriverLoading){this.avDriverLoading=true;void Promise.all([loadFleetGlb('F25'),loadCrewSkin('rigger')]).then(([f,rigger])=>{if(this.dead){f.dispose();return;}this.avDriver=f;/* the rigger is on nobody's feet in this job: Terry and Maya watch, Rosa has the tea */if(rigger)this.avRigger=new CrewForkDriver('rigger',rigger,f.node('F25'));f.root.visible=false;this.scene.add(f.root);}).catch(()=>{});}
+ if(!this.avDriver&&!this.avDriverLoading){this.avDriverLoading=true;void loadFleetGlb('F25').then(f=>{if(this.dead){f.dispose();return;}this.avDriver=f;/* the rigger is on nobody's feet in this job: Terry and Maya watch, Rosa has the tea */void loadCrewSkin('rigger').then(rigger=>{if(!this.dead&&rigger)this.avRigger=new CrewForkDriver('rigger',rigger,f.node('F25'));});f.root.visible=false;this.scene.add(f.root);}).catch(()=>{});}
  let staged=0,driving=false;
  for(const [i,unit] of this.strikeSpeakerUnits.entries()){
   const side=i<4?-1:1,index=i%4,t=stageTime-index*12;
