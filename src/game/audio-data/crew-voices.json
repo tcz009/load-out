@@ -172,42 +172,42 @@
   "words": "Evening. Pass, please. Lovely, in you go.",
   "file": "lee-hello.m4a",
   "seconds": 5.16,
-  "sha256": "bee442070a607c1b216a2bac939fd7df3a2aedfb2ff2de7f3450ffdaa38530dd"
+  "sha256": "eec8dc36d27d2e008bab46f04568950dd7edc813f98c96919111f5a133c9f319"
  },
  "lee-start": {
   "person": "lee",
   "words": "The gates are open! Walk, don't run. The stage isn't going anywhere!",
   "file": "lee-start.m4a",
   "seconds": 4.39,
-  "sha256": "d23f9b44b0275fbedc57f3eda68d75f7a261a7e53e5f891b9b4f6ddd6861509f"
+  "sha256": "8896bab7b897e882c1bb67d4133412d58154584f38977ee2f17433a105551ab1"
  },
  "lee-well-done": {
   "person": "lee",
   "words": "Very tidy, that. I almost smiled!",
   "file": "lee-well-done.m4a",
   "seconds": 2.39,
-  "sha256": "63068b0e44f88d54610c0d1a428efa1cf905e443ba25c9dde4fcab623a2c6814"
+  "sha256": "da2702bb606e2435e32a344153eedb713c7d441973be03ff9608a0ce15c47d23"
  },
  "lee-careful": {
   "person": "lee",
   "words": "Not that way, please! And I don't care who your cousin is!",
   "file": "lee-careful.m4a",
   "seconds": 3.41,
-  "sha256": "1fca413916b3196f55c649bbdc54422347c98ad38d47d1852a6ede8406bc52a9"
+  "sha256": "02e9ff25fee83c44aebb9cddc115ca424d6cf3ca66825e9f7e527307916bee1a"
  },
  "lee-waiting": {
   "person": "lee",
   "words": "Nice and quiet tonight. I've checked that fence twice already!",
   "file": "lee-waiting.m4a",
   "seconds": 3.84,
-  "sha256": "cd8fd164ad3930ddf3b0db1cbb099512513eb7ca9567b75580ee24d6fbb878a8"
+  "sha256": "c697cb5eaaf85c17ec6bd5b12a6e5ff7a32a8503009ef29a4f4d6c53571fd57c"
  },
  "lee-finish": {
   "person": "lee",
   "words": "That's everyone out. Safe journey home, folks!",
   "file": "lee-finish.m4a",
   "seconds": 2.94,
-  "sha256": "61b9c070fbcd4197568740aef1dc973f7ad424e5b19cd50db872425f24d5faa6"
+  "sha256": "1ac1591092cdc022301b25343f87542694e8bf649f0dc954e76b5bd4393fd635"
  },
  "sam-hello": {
   "person": "sam",

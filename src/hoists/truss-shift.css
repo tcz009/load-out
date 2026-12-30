@@ -1,6 +1,6 @@
 /* Truss and Hoists: only what this job adds to the shared driving layout. */
 .truss-hoists .pt-trim,.truss-hoists .pt-stock:empty{display:none}
-.truss-hoists[data-hands=true] :is(.pt-stick,.pt-zone,.pt-levers),.truss-hoists[data-hoisting=true] :is(.pt-stick,.pt-zone),.truss-hoists:not([data-hoisting=true]) :is(.th-levers,.pt-lift),.truss-hoists:not([data-do=lay]):not([data-hoisting=true]) [data-pt=creep],.truss-hoists:not([data-do=fly]) [data-pt=horn]{display:none}
+.truss-hoists[data-hands=true] :is(.pt-stick,.pt-zone,.pt-levers),.truss-hoists[data-hoisting=true] :is(.pt-stick,.pt-zone),.truss-hoists:not([data-hoisting=true]) .th-levers,.truss-hoists:not([data-hoisting=true]):not([data-lift=true]) .pt-lift,.truss-hoists:not([data-do=lay]):not([data-hoisting=true]):not([data-lift=true]) [data-pt=creep],.truss-hoists:not([data-do=fly]) [data-pt=horn]{display:none}
 .truss-hoists .pt-gauge:empty{display:none}
 /* One lever a hoist, then the one for all of them under the right thumb. */
 .th-levers{order:2;display:flex;align-items:flex-end;gap:6px;pointer-events:none;flex:0 1 auto;min-width:0;margin-left:auto}
@@ -23,14 +23,14 @@
 .th-drawing{display:block;width:100%;height:auto;margin:2px 0 8px}
 .th-drawing .sheet{fill:#f3efe2;stroke:#c9bf9f}.th-drawing rect,.th-drawing path,.th-drawing circle{fill:none;stroke:#27415f;stroke-width:1.5}.th-drawing .sheet{fill:#f3efe2}.th-drawing .thin{stroke-width:.9}.th-drawing .joint{stroke:#c0392b;stroke-width:2.4}.th-drawing .hoist{stroke:#c0392b}.th-drawing circle.hoist{fill:#fff}.th-drawing .lamp{fill:#ffce49;stroke:#7a5c00}
 .th-drawing text{font:700 9px system-ui;fill:#27415f;text-anchor:middle}.th-drawing .h{font-size:10px;fill:#c0392b}
-.sl-card .th-ask{font-weight:800;color:#ffe0a2;margin-bottom:6px}.sl-card .th-kit{display:grid;gap:6px}.sl-card .th-kit button{width:100%;flex:none;min-height:44px}.th-kit button.wrong{opacity:.55;text-decoration:line-through}
+.sl-card .th-todo{list-style:decimal;margin:0 0 10px;padding-left:1.5em;text-align:left;font-size:.92rem;line-height:1.35}.sl-card .th-todo li{margin:3px 0;display:list-item;list-style:decimal}
 .truss-hoists .way-marker{z-index:1}
 /* Looking at both ends: one end on each side of the line. */
 .th-split{position:absolute;inset:0;pointer-events:none;display:none}.truss-hoists[data-split=true] .th-split{display:block}
 .th-split i{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#101f38}.th-split b{position:absolute;top:calc(env(safe-area-inset-top) + 118px);font-size:.74rem;background:#142541e0;border-radius:8px;padding:3px 9px}.th-split b:nth-of-type(1){left:10px}.th-split b:nth-of-type(2){right:10px}
 @media(max-width:600px) and (min-height:461px){
  .truss-hoists[data-hoisting=true] .pt-drive{display:grid;grid-template-columns:1fr auto;gap:8px 6px;align-items:end}.truss-hoists[data-hoisting=true] .pt-mid{grid-column:1/-1;justify-items:center;width:100%}.truss-hoists[data-hoisting=true] .th-levers{margin:0;justify-content:flex-start}
- .truss-hoists:not([data-do=lay]):not([data-hoisting=true]) .pt-mid{margin:0 auto}
+ .truss-hoists:not([data-do=lay]):not([data-hoisting=true]):not([data-lift=true]) .pt-mid{margin:0 auto}
 }
 @media(max-width:350px){.pt-drive .th-lever .pt-lift button{width:46px!important}.th-levers{gap:4px}.truss-hoists[data-hoisting=true] .pt-lift button{width:58px}}
 @media(max-height:460px){
@@ -39,7 +39,7 @@
  .truss-hoists .sl-clamp{right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 18px)}.truss-hoists .sl-clamp.th-clip{right:calc(max(16px,env(safe-area-inset-right)) + 118px)}
  .truss-hoists[data-hands=true] .pt-mid{position:static;width:auto}
  .th-split b{top:calc(env(safe-area-inset-top) + 66px)}
- .th-drawing{margin:0 0 4px}.sl-card .th-kit{gap:4px}.sl-card .th-kit button{min-height:44px}.truss-hoists[data-card=brief] .sl-card{width:min(400px,54%);top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100% - 16px);z-index:5}.truss-hoists[data-card=brief] .pt-head>button:not(:first-child){display:none}
+ .th-drawing{margin:0 0 4px}.truss-hoists[data-card=brief] .th-drawing{height:62px}.sl-card [data-sl=start]{position:sticky;bottom:0}.sl-card .th-todo{margin-bottom:6px;font-size:.84rem;line-height:1.25}.sl-card .th-todo li{margin:1px 0}.truss-hoists[data-card=brief] .sl-card{width:min(400px,54%);top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100% - 16px);z-index:5}.truss-hoists[data-card=brief] .pt-head>button:not(:first-child){display:none}
 }
 /* "ALL DOWN" sits by the knob, where the lever is wide, and its arrow in the narrow end. */
 .truss-hoists[data-hoisting=true] .pt-levers .pt-lift button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}

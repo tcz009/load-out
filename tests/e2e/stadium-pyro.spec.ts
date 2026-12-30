@@ -7,7 +7,7 @@ test('Stadium Pyro Crew: steer a unit onto its tape, match numbers, save and res
  const leave=async()=>{await root.locator('[data-rv="exit"]').first().click();await expect(root).toHaveCount(0);};
  // Hands on: number 13 comes down the ramp, then it is the player's to push. The crew will finish it if asked.
  await at('setup',{hands:true});await expect(root).toHaveAttribute('data-hands','push',{timeout:60000});const metres=async()=>parseFloat((await root.locator('.sp-info b').textContent())!),far=await metres();const stick=(await root.locator('.sp-stick').boundingBox())!;expect(Math.min(stick.width,stick.height)).toBeGreaterThanOrEqual(100);
- await page.keyboard.down('w');await expect.poll(metres,{timeout:20000}).toBeLessThan(far-.4);await page.keyboard.up('w');await page.screenshot({path:info.outputPath('stadium-hands.png')});await button('Let the crew do it').click();await expect(root).not.toHaveAttribute('data-done','0',{timeout:60000});await leave();
+ await page.keyboard.down('w');await expect.poll(metres,{timeout:20000}).toBeLessThan(far-.4);await page.keyboard.up('w');await page.screenshot({path:info.outputPath('stadium-hands.png')});await root.locator('[data-pt=crew-next]').click();await expect(root).not.toHaveAttribute('data-done','0',{timeout:60000});await leave();
  // Just watching: the number on the chip is the only one the van will give up.
  await at('setup',{done:['flame-13','flame-11','flame-15','flame-12'],byHand:4});
  const wanted=(await root.locator('.rv-next b').textContent())!.trim(),box=(await root.locator('.rv-mark').first().boundingBox())!;expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43.5);

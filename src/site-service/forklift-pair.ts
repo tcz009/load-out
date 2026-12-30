@@ -121,15 +121,15 @@ const bayAxle=(k:MachineKey):Pt=>({x:BAY[k].x+AXLE,z:BAY[k].z});
 export function planOff(k:MachineKey,from:Pt):AssistStep[]{
  const b=bayAxle(k),low=b.z-RUN-.9;
  // Turning in from wherever the ramp was left: only the first part changes.
- return [{kind:'fork',top:RAMP_FORKS},drive(line(from,{x:0,z:low}),true,1.1),drive(route([{x:0,z:low},{x:0,z:b.z},b],RUN)),{kind:'fork',top:F25.restTop}];
+ return [{kind:'fork',top:RAMP_FORKS},drive(line(from,{x:0,z:low}),true,1.1),drive(route([{x:0,z:low},{x:0,z:b.z},b],RUN),false,undefined,{top:TRAVEL.empty}),{kind:'fork',top:F25.restTop}];
 }
 export function planOn(k:MachineKey,from:Pt):AssistStep[]{
  const b=bayAxle(k),low=b.z-RUN-1.4;
- return [drive(route([from,{x:0,z:b.z},{x:0,z:low}],RUN),true),{kind:'fork',top:RAMP_FORKS},drive(line({x:0,z:low},{x:0,z:deckPlace(k).z+AXLE}),false,.8),{kind:'fork',top:F25.restTop}];
+ return [drive(route([from,{x:0,z:b.z},{x:0,z:low}],RUN),true,undefined,{top:TRAVEL.empty}),{kind:'fork',top:RAMP_FORKS},drive(line({x:0,z:low},{x:0,z:deckPlace(k).z+AXLE}),false,.8),{kind:'fork',top:F25.restTop}];
 }
 export function planFetch(k:MachineKey,from:Pt,load:StillagePose):AssistStep[]{
  const b=bayAxle(k),pick={x:load.x-PICK,z:load.z};
- return [drive(route([from,{x:LANE,z:b.z},{x:LANE,z:b.z+RUN+.9}],RUN),true,undefined,{top:TRAVEL.empty}),{kind:'fork',top:STILLAGE.slab-.004},drive(route([{x:LANE,z:b.z+RUN+.9},{x:LANE,z:load.z},pick],RUN),false),{kind:'pick'},{kind:'fork',top:STILLAGE.slab+TRAVEL.load}];
+ return [drive(route([from,{x:LANE,z:b.z},{x:LANE,z:b.z+RUN+.9}],RUN),true,undefined,{top:TRAVEL.empty}),drive(route([{x:LANE,z:b.z+RUN+.9},{x:LANE,z:load.z},pick],RUN),false,undefined,{top:TRAVEL.empty,end:STILLAGE.slab-.004,by:3.2}),{kind:'pick'},{kind:'fork',top:STILLAGE.slab+TRAVEL.load}];
 }
 export function planDeliver(id:LoadId,from:Pt):AssistStep[]{
  const t=STAGE[id],z=from.z+RUN+.9;

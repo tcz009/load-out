@@ -52,9 +52,12 @@ test('the player drives it down off the lorry, and the assist can finish both st
  const lift=pad.locator('[data-pt-hold=up]'),box=(await lift.boundingBox())!;await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await expect(shift).toHaveAttribute('data-drive','work',{timeout:20000});await page.mouse.up();await expect(shift).toHaveAttribute('data-lorry-forklift','on-ground');
  const z=await num(1);await page.keyboard.down('s');await expect.poll(async()=>await num(1)-z,{timeout:15000}).toBeGreaterThan(1);await page.keyboard.up('s');await page.screenshot({path:info.outputPath('reversing-off.png')});
  // Every view and lever is on the screen at phone size.
- for(const b of ['view','assist','creep','horn','site'])await expect(pad.locator('[data-pt='+b+']')).toBeInViewport();
+ for(const b of ['view','crew-whole','creep','horn','site'])await expect(pad.locator('[data-pt='+b+']')).toBeInViewport();
  for(const view of ['CAB','FORKS','TOP','CHASE']){await pad.locator('[data-pt=view]').click();await expect(pad.locator('[data-pt=view]')).toContainText(view);}
- await pad.locator('[data-pt=assist]').click();await expect(shift).toHaveAttribute('data-assist','true');
+ await pad.locator('[data-pt=crew-whole]').click();await expect(shift).toHaveAttribute('data-assist','true');
  await expect(shift).toHaveAttribute('data-carrying','true',{timeout:90000});await page.screenshot({path:info.outputPath('stillage-on-players-forks.png')});
- await expect(shift).toHaveAttribute('data-busy','false',{timeout:200000});await expect(shift).not.toHaveAttribute('data-driving','true');await expect(shift).toHaveAttribute('data-stillages','ground ground');await expect(shift).toHaveAttribute('data-phase','pair');expect(errors).toEqual([]);
+ await expect(shift).toHaveAttribute('data-stillages','ground ground',{timeout:200000});await expect(shift).not.toHaveAttribute('data-driving','true',{timeout:60000});
+ // Whole job is the whole job: the crew go straight on to walking the panels in, until the player takes it back.
+ await expect(shift).toHaveAttribute('data-turn','whole');await expect(shift).toHaveAttribute('data-phase',/^(pair|build)$/);
+ await shift.locator('.bl-console [data-pt=crew-whole]').click();await expect(shift).toHaveAttribute('data-turn','you');await expect(shift).toHaveAttribute('data-busy','false',{timeout:60000});expect(errors).toEqual([]);
 });
