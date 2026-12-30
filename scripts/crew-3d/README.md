@@ -33,6 +33,29 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Nothing hanging loose or touching the arms: straps, long coats and lanyards stick to whatever they touch.
 - No freckles, stubble or spots in the picture: they come back as dents in the skin. They are painted on afterwards (`freckles`, `heal`).
 
+## Eyes
+
+Every eye fault so far had one of three causes. The faces were made with the irises turned in towards the nose. An iris painted into the face picture cannot move. And each eye was aimed by itself at the camera, which crosses them.
+
+**A new person must meet these before anybody is shown a picture.** They are measured straight ahead at 2.5 m. "In" is how far the middle of the iris sits towards the nose, as a share of half the opening.
+
+| What | Must be |
+|---|---|
+| In, each eye | 5 to 15 of 100. The medic (11) and Sam (13) are the ones to copy |
+| Difference between the two eyes | 5 of 100 at most |
+| White on the nose side | Always some: 1.5 of 100 of the opening at least |
+| White in all | Half the opening at most |
+| White above and below the iris | Never plenty of both at once (12 of 100), or they look startled. The upper lid touches or covers the top of the iris |
+| Lids | Shut right over, and no eye shows through on the way down |
+
+- **Straight from the start:** in `NAME.json` put each `iris` 5 to 15 of 100 of `half[0]` in from `at`, the same on both sides, and use `live`, so the eyes can move. Do not copy the drawing's eyes if they turn in: drawings usually do.
+- **Aim only through `src/render/eye-aim.ts`**, in the game and in films. Both eyes get the same turn. Never aim each eye by itself. For a look into a lens turn the head until the eyes need less than 5 degrees, and keep the small jumps to about half a degree in a close-up.
+- **Approved faces are locked**, turned in as they are: Terry 44 and 17, Colin 26 and 31, Jim 28 and 28, the DJ 24 and 30, Rosa 20 and 31, the sound man 24 and 24, Jake 22 and 22, Maya 21 and 21, the rigger 25 and 16, Lee 23 and 17 (their left, then their right).
+- **`NEW_EYES` in `eye-aim.ts` is the switch.** `jim` is on: Tommy chose the eased eyes for Jim on 30 December, in the game and in videos. While Jim talks, or has their face to the player, both irises sit 20 of 100 in; at rest 28, as approved. `on` is everybody else, off until Tommy says yes. On, the irises ease out to 20 of 100 while somebody looks at you or talks, and the painted eyes of Terry, Maya, Lee, Sam, the DJ and the rigger can move (`painted-eyes.ts` slides a copy of the painted iris; no model or picture changes). `CrewSkin.watch` then makes somebody look at a place in the world, eyes first.
+- `npx vitest run tests/crew-eyes.test.ts` measures everybody and fails on cross-eyed, wall-eyed, a dead stare, too much white, or an eye through its lid. Add a new person to `PEOPLE` in `eye-people.ts`; `faults(seen)` without an approved face is the rule for new people.
+- `node eyes.mjs OUT who=NAME set=you,looks,rest` draws them close up, now and with the new eyes, and counts the pixels that differ at rest (`base=COMMIT` against an older commit).
+- The pigeons' eyes are on the sides of the head (75 degrees round, the same both sides) and do not blink. The dog's are painted and blink; the dog turns its whole head to look.
+
 ## Faces: shape first, paint last
 
 - `face.py` does the last touches after paint: `faceShape` (rounder, shorter, wider), `browPiece` (brows as solid pieces that move with the skin), `forehead` (creases left out of the light, points untouched).

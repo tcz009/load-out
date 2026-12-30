@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PAINTED_EYES, PAINTED_PARTS, type PaintedFace } from './painted-eyes';
 
 /**
  * How Jim takes the light. A soft key over the viewer's left shoulder and a cool edge from behind travel with the view,
@@ -53,16 +54,16 @@ const CREASES = `#include <normal_fragment_maps>
   diffuseColor.rgb *= 1.0 - clamp(fold, 0.0, 1.0) * vec3(0.30, 0.46, 0.50); }`;
 /** A crew person's own eyes, from their model file: for each eye the iris at rest, the middle and the half size, in metres where they stand; the iris's size and pupil share; its colour. */
 export interface LiveFace { eyes?: [number, number, number, number, number, number][]; iris?: [number, number]; colour?: [number, number, number] }
-/** Where they look (metres across the eye) and how their head has turned from the way the model was made. */
-export interface LiveEyes { gaze: { value: THREE.Vector2 }; head: { value: THREE.Matrix4 } }
-export const liveEyes = (): LiveEyes => ({ gaze: { value: new THREE.Vector2() }, head: { value: new THREE.Matrix4() } });
+/** Where each eye has moved to from rest (metres, their left eye first; eye-aim.ts decides) and how their head has turned from the way the model was made. */
+export interface LiveEyes { slide: { value: [THREE.Vector2, THREE.Vector2] }; head: { value: THREE.Matrix4 } }
+export const liveEyes = (): LiveEyes => ({ slide: { value: [new THREE.Vector2(), new THREE.Vector2()] }, head: { value: new THREE.Matrix4() } });
 /**
  * Eyes that move. The model carries only the white; iris, pupil, lid shade and sparkle are drawn here, by place on the resting
  * face. The iris lies a little behind the surface, so it shifts as you move round it, and the sparkle stays with the light.
  */
 const LIVE_EYES = `
 if (jimEye > 0.01) {
-  bool left = distance(vRest.xy, liveAt[0].zw) < distance(vRest.xy, liveAt[1].zw); vec4 at = left ? liveAt[0] : liveAt[1]; vec2 size = left ? liveSize[0] : liveSize[1];
+  bool left = distance(vRest.xy, liveAt[0].zw) < distance(vRest.xy, liveAt[1].zw); vec4 at = left ? liveAt[0] : liveAt[1]; vec2 size = left ? liveSize[0] : liveSize[1], liveGaze = left ? liveSlide[0] : liveSlide[1];
   vec3 look = normalize(transpose(mat3(viewMatrix) * mat3(liveHead)) * normalize(vViewPosition));
   vec2 on = vRest.xy - at.xy - liveGaze, deep = (on - look.xy / max(look.z, 0.4) * liveIris.x * 0.2) / liveIris.x;
   float r = length(deep), turn = atan(deep.y, deep.x), top = (vRest.y - at.w) / size.y, across = (vRest.x - at.z) / size.x;
@@ -84,13 +85,16 @@ const KIT = {
   diffuseColor.rgb = mix(c, jimKit * min(1.0, c.g / 0.52), shell); }`,
 };
 
-export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, kit?: { part: keyof typeof KIT; colour: string }, eyes?: LiveEyes): THREE.MeshStandardMaterial {
+const places = (eyes: NonNullable<LiveFace['eyes']>) => ({ liveAt: { value: eyes.map((e) => new THREE.Vector4(e[0], e[1], e[2], e[3])) }, liveSize: { value: eyes.map((e) => new THREE.Vector2(e[4], e[5])) } });
+
+export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, kit?: { part: keyof typeof KIT; colour: string }, eyes?: LiveEyes, painted?: PaintedFace | null): THREE.MeshStandardMaterial {
   const material = source.clone(), face = source.name === 'Jim_Face', cloth = kit && new THREE.Color(kit.colour), live = eyes && (source.userData.live as LiveFace | undefined), seeing = live?.eyes;
   if (kit) material.userData.crewKit = `${kit.part}:${kit.colour}`;
-  material.customProgramCacheKey = () => `jim-${face ? 'face' : live ? (seeing ? 'live' : 'skin') : kit?.part ?? 'plain'}`;
+  material.customProgramCacheKey = () => `jim-${face ? 'face' : live ? (seeing ? 'live' : 'skin') : painted ? 'painted' : kit?.part ?? 'plain'}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { jimKey: studio.key, jimRim: studio.rim }, face && { jimGlint: studio.glint, jimAhead: studio.ahead, jimCrease: studio.crease }, cloth && { jimKit: { value: cloth } }, live && { jimGlint: studio.glint },
-      seeing && { liveAt: { value: seeing.map((e) => new THREE.Vector4(e[0], e[1], e[2], e[3])) }, liveSize: { value: seeing.map((e) => new THREE.Vector2(e[4], e[5])) }, liveIris: { value: new THREE.Vector2(...live!.iris!) }, liveColour: { value: new THREE.Vector3(...live!.colour!) }, liveGaze: eyes!.gaze, liveHead: eyes!.head });
+      seeing && { ...places(seeing), liveIris: { value: new THREE.Vector2(...live!.iris!) }, liveColour: { value: new THREE.Vector3(...live!.colour!) }, liveSlide: eyes!.slide, liveHead: eyes!.head },
+      painted && eyes && { ...places(painted.eyes), liveIris: { value: new THREE.Vector2(painted.radius, 0) }, liveSlide: eyes.slide, liveCopy: { value: painted.copy } });
     let code = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform vec3 jimKey;\nuniform vec3 jimRim;${kit ? '\nuniform vec3 jimKit;' : ''}${face ? '\nuniform float jimGlint;\nuniform vec3 jimAhead;\nfloat jimEye = 0.0;\nuniform vec3 jimCrease;\nvec3 jimWrap = vec3(0.0);' : ''}`)
       .replace('#include <lights_fragment_begin>', STUDIO);
@@ -98,11 +102,12 @@ export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, 
     if (face) code = code.replace('#include <metalnessmap_fragment>', SKIN_MARK).replace('#include <emissivemap_fragment>', GLINT).replace('#include <normal_fragment_maps>', CREASES).replace('#include <lights_fragment_end>', CLEAR_EYES)
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(JIM_SKIN_DIFFUSE, WRAPPED));
     if (live) {
-      code = code.replace('#include <common>', `#include <common>\nuniform float jimGlint;\nfloat jimEye = 0.0;\nvec3 jimWrap = vec3(0.0);${seeing ? '\nvarying vec3 vRest;\nuniform vec4 liveAt[2];\nuniform vec2 liveSize[2];\nuniform vec2 liveIris;\nuniform vec3 liveColour;\nuniform vec2 liveGaze;\nuniform mat4 liveHead;' : ''}`)
+      code = code.replace('#include <common>', `#include <common>\nuniform float jimGlint;\nfloat jimEye = 0.0;\nvec3 jimWrap = vec3(0.0);${seeing ? '\nvarying vec3 vRest;\nuniform vec4 liveAt[2];\nuniform vec2 liveSize[2];\nuniform vec2 liveIris;\nuniform vec3 liveColour;\nuniform vec2 liveSlide[2];\nuniform mat4 liveHead;' : ''}`)
         .replace('#include <metalnessmap_fragment>', SKIN_MARK + (seeing ? LIVE_EYES : '')).replace('#include <lights_fragment_end>', CLEAR_EYES)
         .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(JIM_SKIN_DIFFUSE, WRAPPED));
-      if (seeing) shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
     }
+    if (painted) code = code.replace('#include <common>', '#include <common>' + PAINTED_PARTS).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + PAINTED_EYES);
+    if (seeing || painted) shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
     shader.fragmentShader = code;
   };
   return material;
