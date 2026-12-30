@@ -127,14 +127,14 @@ describe('native DS35 single-F25 physical delivery',()=>{
   r.forklift.restore({pose:p,hold:{x:dx*c-dz*k-p.shift,z:dx*k+dz*c,yaw:0},carrying:true,trimmed:false});
   r.forklift.pose.steer=p.steer;
   for(let i=0;i<80;i++){const e=-1-r.forklift.pose.heading;r.step(s,true,{...thumbAxes(Math.max(-1,Math.min(1,e*4))*46,24,46),lift:0},dt);expect(penetration(stillageRect(r.cargo,PED_CARGO),stillageRect(r.racks['03'],PED_CARGO))).toBeLessThan(1e-5);}
-  expect(r.issue).toMatch(/blocked by tag 03 stock/);
+  expect(r.issue).toMatch(/Blocked by tag 03 stock/);
  });
  it('reports the actual native tag04 overshoot and accepts only the measured game pocket',()=>{
   const s:ExteriorState={...initialExterior(),active:'04',banksmanReady:true,delivered:['01','02','03']};
   const r=new StationDrive(s);r.done=false;r.activeTag='04';r.board=1;r.loaded=false;r.cargo=stockFor('04');
   r.forklift.pose.x=-18.304780528489964;r.forklift.pose.z=-34.83408843545758;r.forklift.pose.fork=.144;r.forklift.pose.shift=.004780528491410957;
   expect(r.pocket(s)?.inserted).toBeGreaterThan(PED_CARGO.engageMax);
-  r.step(s,true,{throttle:0,steer:0,lift:1},dt);expect(r.issue).toMatch(/pocket overshot/);expect(r.forklift.carrying).toBe(false);
+  r.step(s,true,{throttle:0,steer:0,lift:1},dt);expect(r.issue).toMatch(/Too far in/);expect(r.forklift.carrying).toBe(false);
   for(let i=0;i<120&&!r.pocket(s)?.engaged;i++)r.step(s,true,{throttle:-.38,steer:0,lift:0,creep:true},dt);
   expect(r.pocket(s)?.engaged).toBe(true);expect(r.prompt(s,true)).toMatch(/pocket READY/);
  });
