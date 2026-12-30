@@ -71,7 +71,7 @@ export async function solveAllPending(page: Page): Promise<void> {
 export async function workshopJob(page: Page, action:string) {
   const target=page.locator('#screen-workshop [data-action="'+action+'"]');
   if(await target.isVisible())return target;
-  const group=groupForAction(action);if(!group)throw new Error('Unknown Workshop action '+action);
+  const group=groupForAction(action);if(!group)throw new Error('Unknown Jobs action '+action);
   await page.locator('[data-action="nav-workshop"]').first().click();
   await page.locator('#screen-workshop [data-action="workshop-group"][data-group="'+group+'"]').click();
   await expect(target).toBeVisible();return target;

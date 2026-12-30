@@ -2171,7 +2171,7 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">RESET SAVE</p>
       <h2 class="modal-title">Start from Newbie again?</h2>
-      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results, unlocked cosmetics and loading settings on this device. Workshop and Own Your Event saves are kept. This cannot be undone.</p>
+      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results, unlocked cosmetics and loading settings on this device. Jobs and Own Your Event saves are kept. This cannot be undone.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my progress</button>
         <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset loading career</button>

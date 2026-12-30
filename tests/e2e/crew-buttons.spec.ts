@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {photo} from './photo-check';
 /** Every job with the three crew buttons goes in this list, and gets the same check. */
-type Job={name:string;open:string;root:string;/** from the Workshop button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 4x, in seconds */move:number;/** the forklift comes later in the job: look at its screen as well */wheel?:boolean;/** with less motion asked for, its lorry is simply there: play it in full */full?:boolean};
+type Job={name:string;open:string;root:string;/** from Jobs button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 4x, in seconds */move:number;/** the forklift comes later in the job: look at its screen as well */wheel?:boolean;/** with less motion asked for, its lorry is simply there: play it in full */full?:boolean};
 const JOBS:Job[]=[
  {name:'Roof Lamps',open:'open-roof-lamps',root:'.roof-lamps',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},

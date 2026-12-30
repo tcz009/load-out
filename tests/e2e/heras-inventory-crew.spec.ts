@@ -107,5 +107,5 @@ test('beginner Heras inventory: one worker carries three actual separate feet th
  await shift.locator('[data-bc=exit]').tap();await expect(card).toContainText('COMPLETE');await expect(hub.locator('[data-job=heras-2]')).toBeEnabled();
  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'[]'),BARRIER_PROGRESS_KEY)).toEqual(['heras']);
  expect(errors).toEqual([]);expect(http).toEqual([]);expect(media.some(x=>x.includes('heras_intro'))).toBe(true);expect(media.some(x=>x.includes('heras_done'))).toBe(true);
- writeFileSync(info.outputPath('native-heras-proof.json'),JSON.stringify({fixture:'Fresh normal-time mobile emulated Chromium, ordinary Workshop menu and real touch actions; no injected completion, no time scaling, no fake footage',identities,trace,voiceEvidence,media,errors,http,continuity,earned:['heras']},null,2));
+ writeFileSync(info.outputPath('native-heras-proof.json'),JSON.stringify({fixture:'Fresh normal-time mobile emulated Chromium, ordinary Jobs menu and real touch actions; no injected completion, no time scaling, no fake footage',identities,trace,voiceEvidence,media,errors,http,continuity,earned:['heras']},null,2));
 });
