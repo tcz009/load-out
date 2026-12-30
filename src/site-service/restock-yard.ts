@@ -87,4 +87,3 @@ export class RestockAssist{
   return i;
  }
 }
-export const overlapsAny=(s:Solid,all:readonly Solid[])=>all.filter(o=>o!==s&&overlaps({x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0},{x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0})&&(s.y0??0)<(o.y1??3)-.02&&(s.y1??3)>(o.y0??0)+.02);
