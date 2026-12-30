@@ -24,7 +24,7 @@ export function demoJobsHtml(stars:Record<string,number>,resume:string|null,desc
  return `${resume?card('resume-shift','SHIFT IN PROGRESS','Resume shift',resume,'Carry on →'):''}
  <div class="section-heading"><div><span class="eyebrow">FREE DEMO</span><h2>Three jobs to play</h2></div></div>
  ${DEMO_LEVELS.map((l,i)=>{const {title,note}=describe(l),shut=i>0&&!stars[DEMO_LEVELS[0].id],got=stars[l.id]??0;
-  return card('open-demo-load',`THE LORRY GAME · LOAD ${i+1} OF ${DEMO_LEVELS.length}`,title,note,shut?'Finish load 1 first':got?`${got}/3 ★ · Replay`:'Open brief →',` data-level="${l.id}"${shut?' disabled':''}`);}).join('')}
+  return card('open-demo-load',`LORRY GAME · LOAD ${i+1} OF ${DEMO_LEVELS.length}`,title,note,shut?'After load 1':got?`${got}/3 ★ · Replay`:'Open brief →',` data-level="${l.id}"${shut?' disabled':''}`);}).join('')}
  ${card('open-barrier-shift','STAGE BARRIERS','Pit Barriers','Drive the forklift, carry the barriers in, bolt them up','Play →')}
  ${card('open-toilet-compound','SITE CREW','Toilet Compound','Bring them in on the forks, then fence it off','Play →')}
  <p class="home-footnote">The full game is on its way. No account needed. Your progress stays in this browser.</p>`;

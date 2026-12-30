@@ -642,7 +642,7 @@ export class LoadOutApp {
         <div class="menu-chrome">
           <header class="menu-top">
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
+            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${PUBLIC_DEMO?'DEMO':esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
           </header>
           <nav class="menu-nav" aria-label="Main navigation"${PUBLIC_DEMO ? ' style="grid-template-columns:repeat(2,minmax(0,1fr))"' : ''}>
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
@@ -1778,7 +1778,7 @@ export class LoadOutApp {
       </section>`}
       <section class="settings-card">
         <h2>About</h2>
-        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span> <span class="beta-tag">BETA</span></p>
+        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)} · ${PUBLIC_DEMO?'DEMO':esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span> <span class="beta-tag">BETA</span></p>
         <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="tiny-note">© 2026 Cockney Entertainment. All rights reserved.</p>
