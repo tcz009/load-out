@@ -5,7 +5,7 @@ import { disposeSceneResources } from './dispose-scene';
 import { pedestrianClear, type PedestrianSolid } from './pedestrian-nav';
 
 /** Made by scripts/crew-3d/pigeon.py, beak along +Z. */
-export const PIGEON = 'assets/models/crew/pigeon.glb';
+export const PIGEON = 'assets/models/crew/pigeon-ea2d3e41.glb';
 export async function loadPigeon(): Promise<T.Object3D | null> {
   try { return (await new GLTFLoader().loadAsync(PUBLIC_BASE_URL + PIGEON)).scene; }
   catch (error) { console.warn('The pigeons are unavailable', error); return null; }
@@ -69,7 +69,7 @@ export class Pigeon {
       const dx = this.goal.x - this.at.x, dz = this.goal.z - this.at.z, d = Math.hypot(dx, dz), off = wrap(Math.atan2(dx, dz) - this.heading);
       this.heading += clamp(off, -dt * 4.5, dt * 4.5); const v = Math.abs(off) > 0.7 ? 0 : Math.min(WALK, d * 4), n = { x: this.at.x + Math.sin(this.heading) * v * dt, z: this.at.z + Math.cos(this.heading) * v * dt };
       if (d < 0.02 || !this.clear(n, solids, 0.1) || others.some((o) => o !== this && o.state === 'ground' && far(o.at, n) < 0.2 && far(o.at, n) < far(o.at, this.at))) { this.goal = null; this.wait = 0.2 + random() * 0.6; this.pecks = random() < 0.75 ? 1 + Math.floor(random() * 4) : 0; }
-      else { this.at.x = n.x; this.at.z = n.z; this.gone += v * dt; }
+      else { this.at.x = n.x; this.at.z = n.z; this.gone += v * dt / this.size; }
       this.look = damp(this.look, 0, 8, dt);
     } else if (this.pecks > 0 || this.peck > 0) {
       if (this.peck <= 0) { this.peck = 1.0001; this.pecks--; }
@@ -115,6 +115,10 @@ export class Pigeons {
   private readonly pivot = new Map<Part, T.Vector3>(); private readonly drawn: { part: Part; mesh: T.InstancedMesh }[] = [];
   private seed: number; private readonly source: T.Object3D; private solids: readonly PedestrianSolid[] = [];
   constructor(model: T.Object3D, readonly patch: Patch, count: number, solids: readonly PedestrianSolid[] = [], seed = 5) {
+    const swap = new Map<T.Material, T.Material>();
+    // The neck: green one way, purple the other, as the light comes round. Light enough for the painted feathers to stay.
+    model.traverse((o) => { if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial) || !o.material.name.startsWith('Sheen')) return; const was = o.material; let now = swap.get(was);
+      if (!now) { now = new T.MeshPhysicalMaterial({ name: was.name, map: was.map, side: was.side, roughness: 0.42, metalness: 0, iridescence: 0.7, iridescenceIOR: 1.45, iridescenceThicknessMinimum: 240, iridescenceThicknessMaximum: 240 }); swap.set(was, now); was.dispose(); } o.material = now; });
     this.seed = seed; this.source = model; this.root.name = 'pigeons'; this.solids = solids; model.updateMatrixWorld(true);
     for (const part of PARTS) {
       const node = model.getObjectByName(part); if (!node) throw new Error('The pigeon has no ' + part); this.pivot.set(part, node.getWorldPosition(new T.Vector3()));
@@ -122,7 +126,7 @@ export class Pigeons {
     }
     const tint = new T.Color();
     for (let i = 0; i < count; i++) {
-      const b = new Pigeon(0.94 + this.random() * 0.12, 0.72 + this.random() * 0.36), s = b.spot(this.random, patch, solids, this.birds); if (!s) continue;
+      const b = new Pigeon(1.1 + this.random() * 0.14, 0.72 + this.random() * 0.36), s = b.spot(this.random, patch, solids, this.birds); if (!s) continue;
       b.at.set(s.x, 0, s.z); b.heading = this.random() * TWO; this.birds.push(b); for (const d of this.drawn) if (d.part !== 'Head') d.mesh.setColorAt(this.birds.length - 1, tint.setScalar(b.shade));
     }
     for (const d of this.drawn) d.mesh.count = this.birds.length; this.pose();
