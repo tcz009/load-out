@@ -11,7 +11,7 @@ export type JobInput={throttle:number;steer:number;/** every motor */all:number;
 export const STILL:JobInput={throttle:0,steer:0,all:0,levers:[],creep:false,drag:{x:0,y:0},swing:{pan:0,tilt:0},hold:false,tap:false,clip:false,call:false};
 export type JobEvent={kind:'step';done:Step}|{kind:'pin';what:PinEvent}|{kind:'bump';id:string;hit:number}|{kind:'cut'}|{kind:'under'}|{kind:'touch';id:string}|{kind:'taut';hoist:number}|{kind:'landed'}|{kind:'tilt'}|{kind:'hung'}|{kind:'called'}|{kind:'finished'};
 /** Seconds: a length lifted off its trolley, a rest at the right height before it counts, a call that keeps people back. */
-export const TIMES={setDown:1.5,look:1.1,call:6.5,callAgain:10} as const;
+export const TIMES={setDown:2,look:1.1,call:6.5,callAgain:10} as const;
 /** GUESS: how level and how near the crew want it to work on. */
 export const FLOAT={near:.12,level:.14} as const;
 /** One end this much above the other is a fright. GUESS */
