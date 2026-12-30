@@ -3,9 +3,10 @@ import type {Hold} from './truss-cast';
 import type {TrussJob} from './truss-job';
 import {CORNERS,HANG,REST,RIDE,TRUSS,jointAt,lengthAt,runEnd,runMiddle,type ShiftPlan} from './truss-plan';
 import {PUSH,setDown} from './truss-push';
+import {PICKLE,inHand} from './pickle';
 /** Where the two who do the job stand on the floor and what each hand is on, from the job alone. The lift has its own in truss-holds. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-export type Stance={x:number;z:number;yaw:number;crouch:number;lean:number;/** none: arms down */holds:[Hold,Hold]|null;/** right hand's first; otherwise the nearer hand takes each */asGiven?:boolean};
+export type Stance={x:number;z:number;yaw:number;crouch:number;lean:number;/** none: arms down */holds:[Hold,Hold]|null;/** right hand's first; otherwise the nearer hand takes each */asGiven?:boolean;/** the pickle is in the right hand */pickle?:boolean};
 /** Middle of the top tubes above the bottom of the truss. */
 const TOP=TRUSS.half+TRUSS.chord;
 /** Motor body middle above the top of the truss. */
@@ -78,6 +79,7 @@ export function onGround(job:TrussJob,/** half the motor, where its sides are */
   const x=job.cable!.at,y=job.rig.height(x)+TRUSS.half+TRUSS.chord,m=Math.max(p.x0-.6,x-S.feed.x);
   return {me:{x:x+S.cable.x,z:S.cable.z,yaw:Math.PI-S.cable.yaw,crouch:S.cable.crouch,lean:S.cable.lean,holds:[{pose:'Grip_Pin',at:V(x-.02,y+.012,TRUSS.chord+.034),thumb:V(1,0,0)},{pose:'Grip_Pin',at:V(x+.24,y-.12,.26),thumb:V(-1,.35,-.2)}]},mate:{x:m,z:S.feed.z,yaw:Math.PI-S.feed.yaw,crouch:S.feed.crouch,lean:S.feed.lean,/* off the end of the run until there is room beside the other one */holds:m>p.x0+.2?bar(V(m-.12,y,TRUSS.chord),V(m+.12,y,TRUSS.chord),1):null}};
  }
- // At the hoist control, well out from under it; the other one watches from the far end.
- return {me:{x:c.x,z:c.z+S.control.z,yaw:Math.PI,crouch:0,lean:S.control.lean,holds:[-1,1].map((o):Hold=>({pose:'Flat',at:V(c.x+o*.13,1.1,c.z+.2),palm:V(0,-1,0),from:V(o*.15,.35,1)})) as [Hold,Hold]},mate:watching(p)};
+ // At the hoist control, well out from under it: the pickle in the right hand, the other flat on the control. The mate watches from the far end.
+ const held=inHand(c),grip:Hold={pose:'Grip_Handle',at:held.at.clone().add(V(0,PICKLE.grip*PICKLE.scale,0).applyQuaternion(held.turn)),thumb:V(0,1,0).applyQuaternion(held.turn),from:V(.2,-.2,1)};
+ return {me:{x:c.x,z:c.z+S.control.z,yaw:Math.PI,crouch:0,lean:S.control.lean,asGiven:true,pickle:true,holds:[grip,{pose:'Flat',at:V(c.x-.13,1.1,c.z+.2),palm:V(0,-1,0),from:V(-.15,.35,1)}]},mate:watching(p)};
 }

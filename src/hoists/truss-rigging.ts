@@ -37,8 +37,8 @@ export const RAIL={x:NOSE+.045,r:.03,y:LIFT_TOP+LIFT.rail-BEAMS.y} as const;
 export const sideOf=(x:number)=>{const u=clamp((x-.04)/.2,0,1);return -.3*u*u*(3-2*u);};
 /** How low the shackle or the hook may be, so that it and the hand under it clear the rail. */
 const lowest=(d:'shackle'|'hook',x:number)=>x>.07?RAIL.y+(d==='shackle'?.2:.19):-9;
-/** The strap lies this far off the steel. */
-export const LAY={x:BEAMS.half+.012,lo:BEAMS.under-.01,hi:BEAMS.top+.01} as const;
+/** The strap lies this far off the steel, which leaves room for the padding under it. */
+export const LAY={x:BEAMS.half+.014,lo:BEAMS.under-.014,hi:BEAMS.top+.014} as const;
 /** The way each hand goes: up and over with one end, then back underneath with it. */
 export const OVER:readonly P[]=[{x:.155,y:-.1},{x:.155,y:.1},{x:.15,y:.24},{x:.105,y:.3},{x:.075,y:.305}];
 export const UNDER:readonly P[]=[{x:-.128,y:-.27},{x:-.1,y:-.31},{x:-.04,y:-.29},{x:0,y:PIN_Y}];
