@@ -10,6 +10,8 @@ import type {WheelieShift} from './wheelie-shift';
 /** The people of Big Wheelie as the approved 3D crew, one of each: the player, three on the lights, one
  * inside the pods, one at the doorway, one watching the edge, security. Jim is not here: he comes at the end. */
 export const WHO=['terry','colin','rigger','jake','maya','rosa','sam','lee'] as const satisfies readonly CrewSkinId[];
+/** How far above the head joint each one wears a head torch: over the brim of a hat, or up on the forehead. */
+const LAMP:Record<typeof WHO[number],number>={terry:.25,colin:.33,rigger:.27,jake:.32,maya:.3,rosa:.27,sam:.3,lee:.29};
 export type WheelieModels=readonly CrewTemplate[];
 /** Nobody near the camera is a stand-in, so without them all the job does not open. */
 export async function loadWheelieCrew():Promise<WheelieModels>{const all=await Promise.all(WHO.map(loadCrewSkin));if(all.some(m=>!m))throw Error('Crew models could not be loaded');return all as CrewTemplate[];}
@@ -24,16 +26,19 @@ export class WheelieCast{
  readonly crew:CrewCast;private readonly skins=new Map<Actor,CrewSkin>();private readonly fronts:Palm[];private turn:number;
  constructor(private readonly shift:WheelieShift,models:WheelieModels,audio:AudioEngine,unit:T.Object3D,world:T.Object3D){
   this.crew=new CrewCast(audio);this.fronts=[palmOn(unit,.3,.47),palmOn(unit,-.2,.47)];this.turn=shift.turn;
-  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;this.skins.set(a,skin);this.torch(skin);});
+  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;this.skins.set(a,skin);this.torch(skin,LAMP[WHO[i]]);});
  }
  skin(a:Actor){return this.skins.get(a)!;}
- /** Night work: a lamp on the front of everybody's hat, where that hat really is. */
- private torch(skin:CrewSkin){
-  const root=skin.actor.root;root.updateMatrixWorld(true);const head=skin.root.getObjectByName('head')!,at=head.getWorldPosition(V()),f=V(0,0,1).applyQuaternion(root.quaternion),lamp=headTorch();
-  const ray=(y:number)=>new T.Raycaster(at.clone().add(V(0,y,0)).addScaledVector(f,.8),f.clone().negate(),0,.8).intersectObject(skin.root,true)[0];
-  // Up the front of the head to the peak, which sticks out furthest, and just above it.
-  let peak=0,out=-1;const hits:[number,number][]=[];for(let y=.06;y<.32;y+=.01){const h=ray(y);if(!h)continue;const d=.8-h.distance;hits.push([y,d]);if(d>out){out=d;peak=y;}}
-  const [y,d]=hits.find(([y])=>y>=peak+.045)??hits.at(-1)??[.2,.12];lamp.children.forEach(c=>c.position.add(V(0,-1.665,-.135)));lamp.position.copy(at).add(V(0,y,0)).addScaledVector(f,d+.012);lamp.quaternion.copy(root.quaternion);root.add(lamp);root.worldToLocal(lamp.position);lamp.quaternion.identity();root.updateMatrixWorld(true);head.attach(lamp);
+ /** Night work: a lamp on a strap, round the hat or the head, following whatever is really there. */
+ private torch(skin:CrewSkin,y:number){
+  const root=skin.actor.root;root.updateMatrixWorld(true);const head=skin.root.getObjectByName('head')!,at=head.getWorldPosition(V()).add(V(0,y,0)),N=16,far:number[]=[];
+  for(let i=0;i<N;i++){const f=V(Math.sin(i/N*2*Math.PI),0,Math.cos(i/N*2*Math.PI)).applyQuaternion(root.quaternion),h=new T.Raycaster(at.clone().addScaledVector(f,.8),f.clone().negate(),0,.8).intersectObject(skin.root,true)[0];far.push(h?.8-h.distance:.13);}
+  const at2=(i:number)=>far[(i+N)%N],reach=far.map((d,i)=>Math.max(d,(at2(i-1)+at2(i+1))/2)+.006),all=new T.Group(),lamp=headTorch();
+  const ring=new T.CatmullRomCurve3(reach.map((d,i)=>V(Math.sin(i/N*2*Math.PI)*d,0,Math.cos(i/N*2*Math.PI)*d)),true).getPoints(48),spots:number[]=[],faces:number[]=[];
+  ring.forEach((q,i)=>{spots.push(q.x,-.011,q.z,q.x,.011,q.z);if(i<48){const a=i*2;faces.push(a,a+2,a+1,a+1,a+2,a+3);}});
+  const strap=new T.BufferGeometry();strap.setAttribute('position',new T.Float32BufferAttribute(spots,3));strap.setIndex(faces);strap.computeVertexNormals();all.add(new T.Mesh(strap,new T.MeshStandardMaterial({color:0x20262d,roughness:.8,side:T.DoubleSide})));
+  lamp.children.forEach(c=>c.position.add(V(0,-1.665,-.135)));lamp.position.z=reach[0]+.012;all.add(lamp);
+  root.add(all);all.position.copy(root.worldToLocal(at));root.updateMatrixWorld(true);head.attach(all);
  }
  /** What each hand holds, right hand first, in the world. */
  private grips(a:Actor):[Hold,Hold]|null{
