@@ -1,5 +1,6 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- Fix: on a slow phone the lorry in Fizzy Pop Run crawled in for minutes after START, as if the button had done nothing. The lorry and the crew now keep to real time.
 - Fix: loading the lorry no longer flashes an empty sky for one frame after a tap, a quality step or a turn of the phone.
 - Fix: turning the phone no longer flashes an empty picture for one frame in Pit Barriers, Fizzy Pop, the Toilets and 19 other jobs.
 - Cable Crew: the blue box is now a proper black flight case with silver edging, ball corners, folding handles, twist latches and castors. The cable still comes out of the top with the lid open. The case is on the Blueprint shelf too.
