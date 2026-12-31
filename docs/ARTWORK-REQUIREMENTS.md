@@ -876,27 +876,27 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.dj` — The DJ
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-cfc373a5.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-c2571238.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/dj-c2571238.glb` or add the new file at the path in the register
 - **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.rosa` — Rosa from the food van
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-75fc2bb2.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-7100549f.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/rosa-75fc2bb2.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rosa-7100549f.glb` or add the new file at the path in the register
 - **Why:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Art brief:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.maya` — Maya, stage manager
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/maya-fee59f4d.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/maya-8fdac99c.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/maya-fee59f4d.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/maya-8fdac99c.glb` or add the new file at the path in the register
 - **Why:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.
@@ -930,18 +930,18 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.jake` — Jake, the young lad
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-7490aa04.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-6c1949ac.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
-- **Goes to:** replace `public/assets/models/crew/jake-7490aa04.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/jake-6c1949ac.glb` or add the new file at the path in the register
 - **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.rigger` — The rigger
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-78e97522.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-f3a4c8f9.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
-- **Goes to:** replace `public/assets/models/crew/rigger-78e97522.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rigger-f3a4c8f9.glb` or add the new file at the path in the register
 - **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Notes:** If it does not load, nobody comes down and the points follow at once.
