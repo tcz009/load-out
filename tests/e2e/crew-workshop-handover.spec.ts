@@ -18,7 +18,7 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
   ] as const) {
     await hub.locator(`button[data-job="${id}"]`).click();
     const job=hub.locator(`.bc-shift[data-job="${id}"]`);
-    await expect(job).toBeVisible();
+    await expect(job).toBeVisible({timeout:60_000}); // its art loads first, as in the open gates test
     // The peds come to the gate on the forks first, as in the shift itself.
     if(id==='ped')await prepareBasePedStock(job);
     for(let i=1;i<=count;i++){

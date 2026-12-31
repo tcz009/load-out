@@ -20,7 +20,7 @@ test('fresh mobile career is local only; native training unlocks next tier, no h
  const first=hub.locator('[data-job=mojo]'),next=hub.locator('[data-job=mojo-2]');
  await first.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('fresh-local-available.png')});
  await expect(next).toBeDisabled();await first.tap();const shift=hub.locator('.bc-shift');
- await expect(shift).toHaveAttribute('data-stock-count','4');await expect(shift).toHaveAttribute('data-crew-count','2');
+ await expect(shift).toHaveAttribute('data-stock-count','4',{timeout:60000});/* its art loads first, as in the open gates test */await expect(shift).toHaveAttribute('data-crew-count','2');
  for(let i=1;i<=4;i++){await shift.locator('[data-bc=pick]').tap();await shift.locator('[data-bc=fit]').tap();await expect(shift).toHaveAttribute('data-placed',String(i),{timeout:45000});}
  await expect(shift).toHaveAttribute('data-phase','open');await page.screenshot({path:info.outputPath('native-mojo-training-completed.png')});
  await shift.locator('[data-bc=exit]').tap();await expect(first).toContainText('COMPLETE');await expect(next).toBeEnabled();await expect(hub.locator('[data-job=mojo-3]')).toBeDisabled();await expect(hub.locator('[data-logistics-job=arena-dolly]')).toBeDisabled();await expect(final).toBeDisabled();
