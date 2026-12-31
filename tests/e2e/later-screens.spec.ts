@@ -1,0 +1,67 @@
+import {expect,test,type Page} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
+/** The screens after the first one. Jobs share a few layouts, so each layout has one or more jobs here. The crew's
+ * own buttons take a job on, move by move. Every time the screen shows something it has not shown before, all four phone
+ * sizes are measured: can a finger reach every button, is any line covered, has the ? its own room. */
+const WAYS=[[390,844],[320,568],[844,390],[667,375]] as const;
+type Job={name:string;action?:string;card?:string;saved?:Record<string,string>};
+const barrier=(name:string,card=`[data-logistics-job="${name}"]`):Job=>({name,card});
+const JOBS:readonly Job[]=[
+ barrier('heras-3','[data-job="heras-3"]'),barrier('arena-mega-exit'),barrier('shield-stillage'),barrier('artic-hard','[data-artic-job="artic-hard"]'),barrier('full-festival','[data-bch="full-festival"]'),
+ ...['plant-drop','rubbish-round','tour-day','exhibition-crew','led-flown','chippy-crew','followspot','fizzy-pop-run','red-can-round','water-round','sort-cage-round','yellow-folding','stadium-exterior'].map(n=>({name:n,action:'open-'+n})),
+ {name:'field-to-festival',action:'open-field-to-festival',saved:{'loadout.field-to-festival.v1':JSON.stringify({step:25,hardwareChecked:true,mode:'guided',manualSteps:2,crewSteps:23,untrackedSteps:0})}},
+];
+/** What stands on the screen now, without its numbers, so a counter going up is not a new screen. */
+const look=(page:Page)=>page.evaluate(()=>{const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1)??document.body;
+ const seen=[...root.querySelectorAll<HTMLElement>('button,input,p,h2,h3,small,strong,b,span')].filter(e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&(e.matches('button,input')||[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue!.trim())));
+ const names=[...new Set(seen.map(e=>e.tagName+'.'+String(e.className).split(' ')[0]+[...e.attributes].filter(a=>/^data-/.test(a.name)&&a.value.length<20&&!/\d/.test(a.value)).map(a=>a.name+a.value).join('')))].sort();
+ return {names,words:(root.innerText??'').length,root:root.className};});
+const measure=(page:Page)=>page.evaluate(()=>{
+ const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1)??document.body,out:string[]=[];
+ const name=(e:Element)=>e.tagName.toLowerCase()+'.'+String(e.className).trim().split(/\s+/).join('.')+' "'+((e.getAttribute('aria-label')??e.textContent)??'').trim().replace(/\s+/g,' ').slice(0,36)+'"';
+ const seen=(e:Element)=>{if(!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false;for(let p:Element|null=e;p;p=p.parentElement)if(+getComputedStyle(p).opacity<.1)return false;return true;};
+ /** The part of a box that panels and the screen leave to see; `roll` is true when a finger can scroll to the rest. */
+ const part=(e:Element,r:DOMRect)=>{let l=Math.max(0,r.left),t=Math.max(0,r.top),R=Math.min(innerWidth,r.right),B=Math.min(innerHeight,r.bottom),roll=false;for(let p=e.parentElement;p;p=p.parentElement){const s=getComputedStyle(p);if(s.overflowX==='visible'&&s.overflowY==='visible')continue;const c=p.getBoundingClientRect();if(/auto|scroll/.test(s.overflowX+s.overflowY)&&(p.scrollHeight>p.clientHeight+1||p.scrollWidth>p.clientWidth+1))roll=true;l=Math.max(l,c.left);t=Math.max(t,c.top);R=Math.min(R,c.right);B=Math.min(B,c.bottom);}return {l,t,R,B,roll,w:R-l,h:B-t};};
+ for(const e of root.querySelectorAll('button,input,select,a[href]')){if(!seen(e)||(e as HTMLButtonElement).disabled)continue;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;const p=part(e,r);
+  if(p.w<r.width-2||p.h<r.height-2){if(!p.roll)out.push('CUT '+name(e)+' '+[r.left,r.top,r.right,r.bottom].map(Math.round));continue;}
+  const at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(at&&!e.contains(at)&&!at.contains(e))out.push('NO REACH '+name(e)+' under '+name(at));else if(at&&at!==e&&at.contains(e)&&getComputedStyle(e).pointerEvents!=='none')out.push('NO REACH '+name(e)+' touch goes to '+name(at));}
+ // Words: is each line's middle the top thing there? Panels that let touches through count as well.
+ const all=document.createElement('style');all.textContent='#app *{pointer-events:auto!important}';document.head.append(all);
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ for(let n=walk.nextNode();n;n=walk.nextNode()){const e=n.parentElement!;if(!n.nodeValue?.trim()||e.closest('script,style,canvas,svg')||!seen(e))continue;const g=document.createRange();g.selectNodeContents(n);
+  for(const r of g.getClientRects()){if(r.width<3||r.height<3)continue;const p=part(e,r);if(p.w<r.width-3||p.h<r.height-3){if(!p.roll)out.push('WORDS CUT '+name(e));continue;}
+   for(const f of [.1,.5,.9]){const at=document.elementFromPoint(r.x+r.width*f,r.y+r.height/2);if(at&&!e.contains(at)&&!at.contains(e)&&!e.closest('button')?.contains(at)){out.push('WORDS UNDER '+name(e)+' under '+name(at));break;}}}}
+ all.remove();
+ const ask=document.querySelector<HTMLElement>('.job-guide-button');if(ask&&!ask.checkVisibility())out.push('NOTE the ? is hidden');
+ return [...new Set(out)];});
+/** The next thing to press: the crew's own button first, then the button the job puts forward, then whatever was pressed least. */
+const pick=(page:Page,times:Record<string,number>)=>page.evaluate(times=>{
+ const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1);if(!root)return null;document.querySelectorAll('[data-next-press]').forEach(e=>e.removeAttribute('data-next-press'));
+ const words=(b:Element)=>(b.textContent+' '+(b.getAttribute('aria-label')??'')).replace(/\s+/g,' ').trim(),label=(b:HTMLElement)=>words(b).replace(/\d+/g,'#').slice(0,44);
+ const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(b=>!b.disabled&&b.checkVisibility()&&!b.matches('.job-guide-button')&&!/restart|start again|back to|← |exit|close|leave|quit|camera|\bview\b|menu|sound|voice|music|♪|how to|speed|whole job|do it myself|i’ll do it|replay|skip|undo|remove|reset|cab|horn/i.test(words(b)));
+ const rank=(b:HTMLElement)=>(/next move|crew does one|crew (does|do) it|let the crew|crew help|assist|start|begin|let’s/i.test(words(b))?0:/primary|main|\bgo\b/.test(b.className+' '+Object.values(b.dataset).join(' '))?2:4)+(times[label(b)]??0)*1.5;
+ const b=all.sort((x,y)=>rank(x)-rank(y))[0];if(!b)return null;b.setAttribute('data-next-press','');return label(b);},times);
+for(const job of JOBS)test('later screens of '+job.name,async({page})=>{
+ test.setTimeout(420000);const until=Date.now()+300000,found=new Set<string>(),shown=new Set<string>(),times:Record<string,number>={};let most=0,screens=0;
+ await page.emulateMedia({reducedMotion:'reduce'});if(job.saved)await page.addInitScript(s=>{for(const [k,v] of Object.entries(s))localStorage.setItem(k,v);},job.saved);
+ if(job.card)await seedBarrierPrerequisites(page,job.name);await page.setViewportSize({width:390,height:844});await boot(page);
+ if(job.card){await openWorkshopJob(page,'open-barrier-shift');await expect(page.locator('.bc-hub')).toBeVisible({timeout:60000});await page.locator('.bc-hub '+job.card).first().evaluate(b=>{for(let d=b.closest('details');d;d=d.parentElement?.closest('details')??null)d.open=true;(b as HTMLElement).click();});await expect(page.locator('.bc-hub-menu')).toBeHidden({timeout:60000});}
+ else await openWorkshopJob(page,job.action!);
+ await expect(page.locator('#app > [role=dialog]').last()).toBeVisible({timeout:60000});
+ const trail:string[]=[];
+ while(Date.now()<until&&screens<16){
+  await page.waitForTimeout(900);const now=await look(page),fresh=now.names.filter(n=>!shown.has(n)),fuller=now.words>most*1.15;
+  if(fresh.length>1||fuller){most=Math.max(most,now.words);now.names.forEach(n=>shown.add(n));screens++;trail.push('#'+screens);
+   for(const [width,height] of WAYS){await page.setViewportSize({width,height});await page.waitForTimeout(400);for(const hit of await measure(page))found.add(width+'x'+height+' · '+hit+' · #'+screens);}
+   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);}
+  const next=await pick(page,times);if(!next){if(trail.at(-1)!=='wait')trail.push('wait');continue;}
+  const held=(times[next]??0)>1;times[next]=(times[next]??0)+1;trail.push(next);
+  await page.locator('[data-next-press]').first().click({timeout:5000,...(held?{delay:2500}:{})}).catch(()=>trail.push('(not pressed)'));
+ }
+ console.log('TRAIL '+job.name+': '+trail.join(' > ').slice(0,3000));
+ // The same fault on many screens is one fault: keep the first screen it was on.
+ const once=new Map<string,string>();for(const f of found){const key=f.replace(/ · #\d+$/,'').replace(/\d+(?=[^x]*$)/g,'#');if(!once.has(key))once.set(key,f);}
+ for(const f of once.values())console.log('LATER '+job.name+' · '+f);
+ expect(screens,'screens seen').toBeGreaterThan(1);expect([...once.values()].filter(f=>!f.includes('NOTE')),'covered or cut').toEqual([]);
+});
