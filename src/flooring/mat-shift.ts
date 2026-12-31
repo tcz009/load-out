@@ -15,6 +15,7 @@ import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {markCrew} from '../venues/creative-career';
 import {MatAssist,moveOf,nextTask,type Task} from './mat-assist';
+import {MatPointer} from './mat-way';
 import {MatCast,WHO,type MatPeople} from './mat-cast';
 import {loadCrewSkin} from '../render/crew-skin';
 import {MatJob,SAVE_KEY,freshSave,readSave,score,type Cue,type JobInput,type MatSave} from './mat-job';
@@ -29,6 +30,7 @@ import '../barrier/pit-team-shift.css';
 import '../scissor/lamp-focus-shift.css';
 import '../changeover/changeover-shift.css';
 import './mat-shift.css';
+import {setHtml} from '../ui/steady-text';
 /** Flooring Crew, by hand. Shift 1: a short matting road over soft grass. Drive
  * the pallets in, keep the crew fed, and jump down and lay with them. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -74,7 +76,7 @@ export class MatShift{
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.save()));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.job.me.stop();this.say('You have it.',1.6);this.hud();}}
  private say(t:string,s=3.6){if(!t)return;this.note=t;this.noteTime=s;}
- private restore(){this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.safety.reset();this.job.guest=null;this.bumps=this.job.s.bumps;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ private restore(){this.leading.reset();this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.safety.reset();this.job.guest=null;this.bumps=this.job.s.bumps;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on||this.job.s.phase==='brief');if(on)this.fork.start();else this.fork.stop();}
  private begin(s:MatSave){this.job=new MatJob(s);this.keep();this.restore();}
@@ -111,13 +113,15 @@ export class MatShift{
   this.input=input.drive??{throttle:0,steer:0,lift:0};j.step(dt,input);if(j.s.aboard)this.fork.sound(dt,j.motion.pose,this.input);this.hear();if((this.taskIn-=dt)<=0){this.taskIn=.25;this.task=nextTask(j);}
   if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
  }
+ /** On foot, the way to what is wanted next. */
+ private readonly leading=new MatPointer();
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.loads[t.k];
   if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};const b=t.do==='home'?j.bases.find(b=>b.at==='down'):null;if(b)return {x:b.x,z:b.z,y:b.y+1,text:'Stack it here'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
   if(j.mode==='carry')return j.hands<TILES?{...tileSpot(j.hands),y:.9,text:'Goes here'}:null;if(j.mode!=='walk')return null;
   if(t.do!=='hand'){const p=j.motion.pose;return {x:p.x,z:p.z,y:2.6,text:'Forklift'};}
-  const o=s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
+  const on=this.leading.errand,o=s.loads[on?.key.startsWith('load-')?Number(on.key.slice(5)):-1]??s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
  }
  private guide(){
   const j=this.job,s=j.s,t=this.task,m=j.mode;
@@ -136,8 +140,8 @@ export class MatShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Flooring Crew')+'<button type="button" data-sl="leave">Jobs</button></div>';}
-  else card.innerHTML='<h3>A road over the grass</h3>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+howToStepsHtml(HOW_TO_FLOORING)+'<p>'+TILES+' mats on '+LOADS+' pallets. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
+  if(s.phase==='result'){const r=score(s);setHtml(card,'<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Flooring Crew')+'<button type="button" data-sl="leave">Jobs</button></div>');}
+  else setHtml(card,'<h3>A road over the grass</h3>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+howToStepsHtml(HOW_TO_FLOORING)+'<p>'+TILES+' mats on '+LOADS+' pallets. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>');
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -181,8 +185,8 @@ export class MatShift{
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}if(r?.act==='join')b.style.setProperty('--turn',j.put!.turn.toFixed(3));
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:5}:s.aboard?p:j.me);
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||j.put||this.onSam||far<(s.aboard?3.4:1.5))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
-  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||j.put||this.onSam||(foot?lead.last&&lead.left<1.5:far<(s.aboard?3.4:1.5)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?206:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** Rule 63. Once a shift, as the second load goes over, so there is something to look at. */
@@ -194,7 +198,7 @@ export class MatShift{
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.safety=this.safety.visit.stage+(this.safety.visit.about?'@'+f(this.safety.visit.walk.x,this.safety.visit.walk.z):'')+(this.safety.visit.tidy?'':'!');d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
+  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.lead=!s.aboard&&this.leading.lead?f(this.leading.lead.x,this.leading.lead.z):'';d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.safety=this.safety.visit.stage+(this.safety.visit.about?'@'+f(this.safety.visit.walk.x,this.safety.visit.walk.z):'')+(this.safety.visit.tidy?'':'!');d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
  }
  destroy(){

@@ -1,10 +1,11 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {backOff,driveBack,driveToBar,noseIn} from './restock-driver';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
 /** Native keyboard and normal Workshop navigation. Only the rendered HUD's
  * read-only data is inspected; no simulation clock, pose or stock mutation. */
 test('restock: four actual pallet deliveries and checked departure',async({page},info)=>{
- test.setTimeout(1_400_000);
+ /* 52 minutes: four long drives by hand took 40 in WebKit on a GitHub machine at half speed. The run is cut off at 60. */test.setTimeout(3_120_000);
  const failures:string[]=[];page.on('pageerror',e=>failures.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('site-service-kit'))failures.push(r.status()+' '+r.url());});
  await boot(page);const originalCareer=await supportCareerState(page);await expectSupportClear(page,'open-fizzy-pop-run',0);await expectSupportBadge(page,'open-fizzy-pop-run',0);await openWorkshopJob(page,'open-fizzy-pop-run');
  const abort=page.locator('.restock-shift');await expect(abort).toBeVisible({timeout:60000});const abortedOwner=await abort.getAttribute('data-board-owner');await abort.locator('[data-rs=action]').click();await expect(abort).toHaveAttribute('data-cold-task',/assigned|on-site/);expect(JSON.parse((await abort.getAttribute('data-board-claims'))!)).toContain('restock:truck');await abort.locator('[data-rs=exit]').click();await expect(abort).toHaveCount(0);await expectSupportClear(page,'open-fizzy-pop-run',0);await expectSupportBadge(page,'open-fizzy-pop-run',0);await openWorkshopJob(page,'open-fizzy-pop-run');
@@ -31,10 +32,10 @@ test('restock: four actual pallet deliveries and checked departure',async({page}
   if(!i){await root.locator('[data-rs=action]').click();await phase('stage');expect(await status('supplier')).toBe('on-site');expect(await status(forkTask)).toBe('open');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:lorry-jack');expect(await claims()).not.toContain('restock:vehicle:F25');await snap('02b-cold-crew-staging-owned-pallet');}await phase('pickup');await expect(root).toHaveAttribute('data-active-id',pallet);await expect(root).toHaveAttribute('data-ledger-at','slot');expect(await status(forkTask)).toBe('assigned');expect(await status(barTask)).toBe('open');expect(await claims()).toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).not.toContain('restock:pallet-jack');
   if(i===0){const fit=await root.evaluate(e=>{const a=e.querySelector('.rs-status')!.getBoundingClientRect(),b=e.querySelector('.pt-stick')!.getBoundingClientRect(),buttons=[...e.querySelectorAll('.pt-drive button')].map(x=>x.getBoundingClientRect());return {gap:b.top-a.bottom,all44:buttons.every(r=>r.width>=44&&r.height>=44),overflow:document.documentElement.scrollWidth-innerWidth};});expect(fit.gap).toBeGreaterThan(0);expect(fit.all44).toBe(true);expect(fit.overflow).toBeLessThanOrEqual(0);console.log('phone-fit',fit);}
   await snap('03-pallet-'+(i+1)+'-on-lift');
-  const d=await read();if(Number(d.forkHeight)<.23)await until('r','forkHeight','>',.234);
+  if(i){await driveBack(page,i-1);}const d=await read();if(Number(d.forkHeight)<.23)await until('r','forkHeight','>',.234);
   // Approach quickly along the shared service road, then creep into the
   // physical openings. No test pose or contact injection.
-  if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
+  if(i)await noseIn(page);else if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
   await root.locator('[data-rs=creep]').click();
   await until('w','inserted','>',.985);await stop();
   await root.locator('[data-rs=view]').click();await snap('04-pallet-'+(i+1)+'-real-forks-in');
@@ -50,13 +51,10 @@ test('restock: four actual pallet deliveries and checked departure',async({page}
    await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','0');await expect(root).toHaveAttribute('data-ledger-at','floor');await expect(root).toHaveAttribute('data-active-id',pallet);expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:vehicle:F25');await snap('05b-wrong-drop-same-pallet-still-owned');
    await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);
   }
-  // Quickly across the yard, then creep in on the bay, as on the way in to the pallet:
-  // at full stick on a slow machine it rolls right through.
-  await until('s','palletZ','>',6);await stop();await root.locator('[data-rs=creep]').click();
-  await until('s','palletZ','>',7.7);await stop();await root.locator('[data-rs=creep]').click();
+  await driveToBar(page,i);
   await snap('06-pallet-'+(i+1)+'-at-bar');
   await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-carrying','false');await expect(root).toHaveAttribute('data-ledger-at','bay');expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');await expect(root).toHaveAttribute('data-board-operations',/^[01]$/);expect(await claims()).toContain('restock:vehicle:F25');expect(await claims()).not.toContain('restock:pallet-jack');await snap('06b-checked-but-fork-still-owned-'+(i+1));
-  await until('s','forkZ','>',11.9);await stop();await phase('store');expect(await status(forkTask)).toBe('complete');await expect.poll(()=>status(barTask)).toBe('on-site');expect(await claims()).not.toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:pallet-jack');await snap('06c-bar-crew-physical-handover-'+(i+1));
+  await backOff(page,i);await phase('store');expect(await status(forkTask)).toBe('complete');await expect.poll(()=>status(barTask)).toBe('on-site');expect(await claims()).not.toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:pallet-jack');await snap('06c-bar-crew-physical-handover-'+(i+1));
   await expect(root).toHaveAttribute('data-delivered',String(i+1),{timeout:120_000});
   await expect(root).toHaveAttribute('data-total','96');
   await expect(root).toHaveAttribute('data-stage-index',String(i+1),{timeout:120_000});if(i===3)await phase('complete');expect(await status(forkTask)).toBe('complete');expect(await status(barTask)).toBe('complete');expect(await claims()).not.toContain('restock:pallet:'+pallet);expect(await status('supplier')).toBe(i<3?'on-site':'complete');await snap('07-pallet-'+(i+1)+'-checked-in');

@@ -60,7 +60,7 @@ At the end the player's rigger leaves the hoist control and walks out of the pic
 The run sizes and hoist counts of the last two are the ones on the owner's drawing.
 
 ## Your own bar
-The same hall and the same steps, with a bar the player drew: 16 m, three motors, three lights. There is no drawing screen yet, so for now it is one fixed bar, opened with `#my-first-rig`. It has its own save and no place among the three shifts, so their stars and saves are not touched.
+The same hall and the same steps, with a bar the player drew: 16 m, three motors, three lights. There is no drawing screen yet, so for now it is one fixed bar, opened from its card in Jobs, Rigging, or with `#my-first-rig`. It has its own save and no place among the three shifts, so their stars and saves are not touched.
 1. Read the drawing. Two motor chains are up already, so the player can see how it should look; they hang the one in the middle and park the lift. Then join the bar and float it, as in the three shifts.
 2. Hang each light on its tape and aim it at the cross in its own colour on the floor. The hall floor stands in for the stage floor, made small, so the same angle lands in the same place on both. **GUESS**, for play.
 3. Fly it. The card says "Hung by you", or "Hung with the crew" if the crew flew it or aimed a light.

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 502 assets (40 planned slots + 462 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 506 assets (40 planned slots + 466 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 502 assets (40 planned slots + 462 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 151 | 11 | 140 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 155 | 11 | 144 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 333 | 22 | 311 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,11 +30,11 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 68 | 1 | 65 | 2 | 0 |
+| Backgrounds | `background.*` | 69 | 1 | 66 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 353 | 0 | 54 | 299 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 356 | 0 | 57 | 299 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*151 assets · 11 planned slots · 140 optional upgrades of shipped assets.*
+*155 assets · 11 planned slots · 144 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -667,6 +667,24 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Rolls a whole row of moving lights on or off in one push.
 - **Notes:** 4 m low truss on six braked castors, uprights and a double push rail, black cloth on the ends. Comes without lights. Game art only.
 
+#### `model.equipment.wheel-pod-light` — Pod light
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/wheel-pod-light.glb`) · **Version:** 1.0.0 · **Screens:** `nye-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/wheel-pod-light.glb` or add the new file at the path in the register
+- **Why:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Art brief:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+
+#### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/wheel-pod-light-far.glb`) · **Version:** 1.0.0 · **Screens:** `nye-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 288.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/wheel-pod-light-far.glb` or add the new file at the path in the register
+- **Why:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Art brief:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+
 #### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
 
 - **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/heras-green-cloth.glb`) · **Version:** 1.0.0 · **Screens:** `barrier-crew`, `toilet-compound`
@@ -865,6 +883,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** The pigeons feeding in the car park: they walk, peck, go up when a car or a person comes close, and come back.
 - **Notes:** If it does not load, there are no pigeons and the job plays on.
 
+#### `model.crew.rat` — Site rat
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rat-cb442309.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`, `rubbish-round`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 400.0 KB
+- **Goes to:** replace `public/assets/models/crew/rat-cb442309.glb` or add the new file at the path in the register
+- **Why:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Art brief:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Notes:** Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.
+
 #### `model.crew.sam` — Sam, health and safety
 
 - **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-e1cefd16.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
@@ -876,27 +903,27 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.dj` — The DJ
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-cfc373a5.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/dj-c2571238.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/dj-cfc373a5.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/dj-c2571238.glb` or add the new file at the path in the register
 - **Why:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Art brief:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.rosa` — Rosa from the food van
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-75fc2bb2.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rosa-7100549f.glb`) · **Version:** 1.0.0 · **Screens:** `working-site`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/rosa-75fc2bb2.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rosa-7100549f.glb` or add the new file at the path in the register
 - **Why:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Art brief:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.maya` — Maya, stage manager
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/maya-fee59f4d.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/maya-8fdac99c.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.43 MB
-- **Goes to:** replace `public/assets/models/crew/maya-fee59f4d.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/maya-8fdac99c.glb` or add the new file at the path in the register
 - **Why:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Art brief:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Notes:** If it does not load, the plain figure stays.
@@ -930,18 +957,18 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.jake` — Jake, the young lad
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-7490aa04.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/jake-6c1949ac.glb`) · **Version:** 1.0.0 · **Screens:** `site-crew`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.34 MB
-- **Goes to:** replace `public/assets/models/crew/jake-7490aa04.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/jake-6c1949ac.glb` or add the new file at the path in the register
 - **Why:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Art brief:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Notes:** If it does not load, the plain figure stays.
 
 #### `model.crew.rigger` — The rigger
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-78e97522.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rigger-f3a4c8f9.glb`) · **Version:** 1.0.0 · **Screens:** `truss-hoists`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.72 MB
-- **Goes to:** replace `public/assets/models/crew/rigger-78e97522.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rigger-f3a4c8f9.glb` or add the new file at the path in the register
 - **Why:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Art brief:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Notes:** If it does not load, nobody comes down and the points follow at once.
@@ -1391,6 +1418,14 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/jobs/empties.webp` or add the new file at the path in the register
 - **Why:** Empties on its card, as the job looks when it opens.
 - **Art brief:** Empties on its card, as the job looks when it opens.
+
+#### `ui.job.first-rig` — My First Rig job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/first-rig.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/first-rig.webp` or add the new file at the path in the register
+- **Why:** My First Rig on its card, as the job looks when it opens.
+- **Art brief:** My First Rig on its card, as the job looks when it opens.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

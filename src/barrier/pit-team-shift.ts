@@ -644,7 +644,7 @@ export class PitTeamShift{
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
    if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
   }
-  const el=q('.pt-actions');if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
+  const el=q('.pt-actions');setHtml(el,html);el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
  }
  private orbit(center:T.Vector3,dist:number,side=.42,above=.42){const a=this.camera.aspect,d=dist*this.look.zoom*(a<1?1.28:1),yaw=side+this.look.yaw,pitch=clamp(above+this.look.pitch,.12,1.3);return {eye:center.clone().add(V(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d)),target:center,fov:46};}
  /** How far the operator leans out to see past the load. It follows the tines

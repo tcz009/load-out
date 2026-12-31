@@ -16306,6 +16306,88 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/festival-kit/models/stage-lighting-cart.glb"
     },
     {
+      "id": "model.equipment.wheel-pod-light",
+      "displayName": "Pod light",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "nye-crew"
+      ],
+      "purpose": "The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "big-wheel-kit"
+      ],
+      "notes": "The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.",
+      "model": {
+        "physicalDimensions": "0.75 × 1.27 × 1.21 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; the strobe end is +Z, whoever pushes stands at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. Show Frame or Silver, and Straps or Slack, never both.",
+        "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/wheel-pod-light.glb"
+    },
+    {
+      "id": "model.equipment.wheel-pod-light-far",
+      "displayName": "Pod light (plainer, for far off)",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 294912,
+      "screens": [
+        "nye-crew"
+      ],
+      "purpose": "The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "big-wheel-kit"
+      ],
+      "notes": "The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.",
+      "model": {
+        "physicalDimensions": "0.75 × 1.27 × 1.20 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; the strobe end is +Z, whoever pushes stands at -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "WheelPodLight with Body, Lit and Frame or Silver: show one frame.",
+        "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/wheel-pod-light-far.glb"
+    },
+    {
       "id": "model.equipment.heras-green-cloth",
       "displayName": "Green cloth for a Heras panel",
       "category": "equipment",
@@ -17227,6 +17309,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/pigeon-ea2d3e41.glb"
     },
     {
+      "id": "model.crew.rat",
+      "displayName": "Site rat",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 409600,
+      "screens": [
+        "living-festival",
+        "rubbish-round"
+      ],
+      "purpose": "The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.",
+      "replacement": "Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Built and painted from the approved rat picture by scripts/crew-3d/rat.py.",
+      "tags": [
+        "crew",
+        "rat"
+      ],
+      "notes": "Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.",
+      "model": {
+        "physicalDimensions": "0.23 m nose to rump, 0.18 m tail, 0.19 m to the ear tips on all fours. A little bigger than a real rat.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the feet.",
+        "origin": "Ground, under the feet.",
+        "animations": "None in the file. Moved by src/render/rat-figure.ts.",
+        "bones": "37, all with no turn at rest.",
+        "nodes": "SiteRat, Rat (near), RatFar (light), Chip",
+        "materials": "Four: coat, ear (lets the light through) and wet (eyes, nose, teeth) from one picture, and cut-out fluff from a small second one.",
+        "collision": "None. They keep clear of solids by themselves.",
+        "attachments": "Chip in the hands or mouth.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "5986 triangles near, 1853 far, 80 for the chip, 392476 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/rat-cb442309.glb"
+    },
+    {
       "id": "model.crew.sam",
       "displayName": "Sam, health and safety",
       "category": "equipment",
@@ -17305,10 +17429,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24098 triangles, 3 draw calls, 1393392 bytes.",
+        "budget": "24098 triangles near, 3 draw calls near, 1387408 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/dj-cfc373a5.glb"
+      "path": "assets/models/crew/dj-c2571238.glb"
     },
     {
       "id": "model.crew.rosa",
@@ -17347,10 +17471,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "23620 triangles, 3 draw calls, 1324684 bytes.",
+        "budget": "23620 triangles near, 3 draw calls near, 1323124 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rosa-75fc2bb2.glb"
+      "path": "assets/models/crew/rosa-7100549f.glb"
     },
     {
       "id": "model.crew.maya",
@@ -17389,10 +17513,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "budget": "33692 triangles near, 3 draw calls near, 1495628 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/maya-fee59f4d.glb"
+      "path": "assets/models/crew/maya-8fdac99c.glb"
     },
     {
       "id": "model.crew.colin",
@@ -17557,10 +17681,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24460 triangles, 3 draw calls, 1286836 bytes.",
+        "budget": "24460 triangles near, 3 draw calls near, 1307256 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/jake-7490aa04.glb"
+      "path": "assets/models/crew/jake-6c1949ac.glb"
     },
     {
       "id": "model.crew.rigger",
@@ -17599,10 +17723,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "Chest ring of the harness, for a rope: extras.ring on the top node.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "budget": "34944 triangles near, 3 draw calls near, 1689996 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rigger-78e97522.glb"
+      "path": "assets/models/crew/rigger-f3a4c8f9.glb"
     },
     {
       "id": "model.vehicle.dustbin-lorry",
@@ -19811,6 +19935,39 @@ export const ASSET_MANIFEST: AssetManifest = {
         "workshop"
       ],
       "purpose": "Empties on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
+    },
+    {
+      "id": "ui.job.first-rig",
+      "displayName": "My First Rig job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/first-rig.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "My First Rig on its card, as the job looks when it opens.",
       "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
       "version": "1.0.0",
       "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",

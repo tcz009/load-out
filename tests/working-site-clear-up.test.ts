@@ -5,7 +5,9 @@
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
-import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,type WorkingState} from '../src/barrier/working-site-plan';
+import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,siteDriveAllowed,type WorkingState} from '../src/barrier/working-site-plan';
+import {bodyGap} from '../src/barrier/working-site-lighting';
+import {socket as teleSocket} from '../src/telehandler/job';
 import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY} from '../src/barrier/capstone-plan';
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS,STAGE_DRESSING_SOLIDS} from '../src/barrier/stage-ped-plan';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
@@ -54,6 +56,26 @@ function play(s:Inside,stop:(l:Look)=>boolean,limit=900){let t=0;while(t<limit){
 const speedOf=(s:Inside)=>Math.max(Math.abs(s.speed),s.helperSpeed);
 /** The times of the single-file version this replaced, from this same harness. */
 const BEFORE={clearToStacked:226.7,afterShow:736.9};
+/** The player stands in bay `load` with its stillage, `along` metres in, `side` metres over and `turn` round, and drives away from
+ * the barriers: backwards, or forwards when `round` the other way. Steers for the first second and a half. Null if nobody could stand there. */
+async function driveAway(load:number,installed:number[],along:number,side:number,turn:number,opt:{wait?:number;steer?:string;round?:boolean}={}){
+ const st=showRunning(),pad=SITE_LOADS[load].pad,f={x:Math.sin(pad.heading),z:Math.cos(pad.heading)};st.phase='strike';st.loads=SITE_LOADS.map((_,i)=>i===load?'return-forks':'yard');st.yardOrder=SITE_LOADS.map((_,i)=>i).filter(i=>i!==load);st.carried=load;st.stagePedInstalled=[...installed];
+ st.position={x:pad.center.x+f.x*along+f.z*side,z:pad.center.z+f.z*along-f.x*side};st.heading=pad.heading+turn+(opt.round?Math.PI:0);
+ const s=await open(st) as any,p0={...st.position},gap=()=>{const p=s.state.position,yaw=s.state.heading,q=teleSocket({x:p.x,z:p.z,heading:yaw,lift:s.boomAngle,extension:s.extension}),body=[{id:'body',x:p.x,z:p.z,halfX:1.15,halfZ:2.15,yaw},{id:'load',x:q.x,z:q.z,halfX:.78,halfZ:.82,yaw}];return Math.min(99,...s.standingPedsNow().flatMap((b:any)=>body.map(a=>bodyGap(a,b))));};
+ s.standingPedsNow=()=>STAGE_PED_SECTIONS.filter(p=>s.stagePeds.standing(s.state).includes(p.id)).map(p=>({id:'p',x:p.x,z:p.z,halfX:p.width/2,halfZ:.31}));
+ s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
+ if(!siteDriveAllowed(st.position)||!s.actorsClear(st.position,st.heading)||gap()<=0){s.destroy();return null;}
+ for(let t=0;t<(opt.wait??0);t+=.05)s.update(.05,.05);
+ s.startLift(false);const key=opt.round?'w':'s',clear=()=>STAGE_PED_SECTIONS.every(p=>!s.state.stagePedInstalled.includes(p.id)||Math.hypot(p.x-s.state.position.x,p.z-s.state.position.z)>=5.2);
+ s.down.add(key);if(opt.steer)s.down.add(opt.steer);let t=0,away=-1,out=-1,least=gap(),note=false,person=9;
+ for(;t<40&&(away<0||out<0);t+=.05){
+  if(t>1.5&&opt.steer)s.down.delete(opt.steer);s.update(.05,.05);least=Math.min(least,gap());
+  for(const a of s.stagePeds.crew)person=Math.min(person,Math.hypot(a.root.position.x-s.state.position.x,a.root.position.z-s.state.position.z));
+  if(away<0&&clear()){away=t;s.down.delete(key);}if(away>=0&&t>away+.1&&s.note.startsWith('Back off'))note=true;
+  if(away<0&&t>12)break;if(out<0&&!s.state.stagePedInstalled.length)out=t;
+ }
+ const end={x:s.state.position.x,z:s.state.position.z};s.destroy();return {away,out,least,note,person,moved:Math.hypot(end.x-p0.x,end.z-p0.z)};
+}
 describe('Main Stage clear-up',()=>{
  it('cuts from the map to the DJ while the DJ is talking, then goes back to the map',async()=>{
   const s=await open(showRunning());const inner=s as unknown as {overview:boolean;mapCamera:unknown;camera:T.Camera;renderer:{render(scene:unknown,camera:unknown):void}};
@@ -108,7 +130,10 @@ describe('Main Stage clear-up',()=>{
   console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),fastestTurn:+fastestTurn.toFixed(1),stepWhileHandling:+kick.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
   expect(hands.size).toBe(5);expect(busiest).toBeGreaterThanOrEqual(4);
   expect(at.picked).toBeLessThan(at.clear);expect(nearestGuest).toBeGreaterThan(10);
-  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.4);
+  // The barriers that shut the bay go first so that no forklift gets stuck. That costs about 3 s here and saves about 17 s on the whole job.
+  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.42);
+  // The whole clear-up: 464 s with that order, 481 s without it.
+  expect(at.done).toBeLessThanOrEqual(472);
   expect(at.open).toBeGreaterThanOrEqual(at.clear+SWEEP_SECS-.1);expect(at.helper-at.open).toBeLessThan(2);expect(at.player-at.open).toBeLessThan(2);
   expect(at.away).toBeLessThan(BEFORE.afterShow*.8);
   expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);expect(fastestTurn).toBeLessThan(9.1);expect(kick).toBeLessThan(.03);
@@ -171,5 +196,69 @@ describe('Main Stage: the crew forklift is switched off by the player',()=>{
     press(s,'route');run(45);press(s,'drop');run(6);expect(s.state.loads[mine],at+'the player drops '+mine).toBe('yard');
    }finally{s.destroy();}
   }
+ },240000);
+});
+
+/** Seconds of the job itself that each machine wanted to go and could not, its longest wait, and anybody touched meanwhile. */
+function watched(s:any){
+ const held={player:0,crew:0},worst={player:0,crew:0,people:0},where={player:'',crew:'',people:''},touched=new Set<string>();
+ const tell=()=>['player '+[s.state.position.x,s.state.position.z,s.state.heading].map((v:number)=>v.toFixed(2))+' carries '+s.state.carried,'crew fork '+[s.state.helper.position.x,s.state.helper.position.z,s.state.helper.heading].map((v:number)=>v.toFixed(2))+' carries '+s.state.helper.carried,'people '+s.stagePeds.crew.map((a:any)=>a.root.position.x.toFixed(1)+','+a.root.position.z.toFixed(1)).join(' '),s.note].join(' | ');
+ const step=(raw:number)=>{
+  const was={player:{...s.state.position},crew:{...s.state.helper.position}},pace=s.auto&&!s.egress?s.pace:1;s.update(Math.min(.05,raw),raw);const now=Math.min(raw,.25)*pace;
+  for(const k of ['player','crew'] as const){const at=k==='player'?s.state.position:s.state.helper.position,wants=k==='player'?s.drive:s.helperDrive;held[k]=wants&&Math.hypot(at.x-was[k].x,at.z-was[k].z)<.003?held[k]+now:0;if(held[k]>worst[k]){worst[k]=held[k];if(held[k]>5)where[k]=tell();}}
+  // Somebody with a way to go who gets no further; the queue at the rack is a queue.
+  (s.stagePeds.recovery.workers??[]).forEach((q:any,i:number)=>{if(q.path[0]&&!q.path[0].hold&&!q.path[0].gate&&q.id!==null&&q.still>worst.people){worst.people=q.still;if(q.still>5)where.people=i+' '+q.phase+' #'+q.id+(q.held?' with it':'')+' at '+[s.stagePeds.crew[i].root.position.x,s.stagePeds.crew[i].root.position.z].map((v:number)=>v.toFixed(2))+' to '+[q.path[0].x,q.path[0].z].map((v:number)=>v.toFixed(2))+' '+tell();}});
+  const solids=[...s.pedestrianSolids().filter((q:PedestrianSolid)=>q.id.startsWith('plant-')||q.id==='rigid-body'),...STAGE_DRESSING_SOLIDS];s.stagePeds.crew.forEach((a:any,i:number)=>{if(a.root.visible)for(const q of solids)if(!pedestrianClear(a.root.position,[q],.2))touched.add(i+' '+q.id);});
+ };
+ return {step,worst,where,touched};
+}
+/** Picture times that jump about like a slow phone's, round this length. */
+const uneven=(seed:number,mean:number)=>{let r=seed*7919+17;return ()=>{r=(r*48271)%2147483647;return mean*(.5+r/2147483647);};};
+/** Both machines in the lane behind the stage, where they stood in a browser run that never went on, with the Ped crew already busy there. */
+async function inTheLane(left:number,busy:number,holder:'player'|'crew'){
+ const st=showRunning(),off=[0,3,5,6,8,10,12];st.phase='strike';st.loads=['full','return-forks','yard','full','yard','returned','full','yard','full','yard','returned','yard','full'];st.yardOrder=st.yardOrder.filter(i=>st.loads[i]==='yard');
+ st.fitted=SITE_LOADS.flatMap((l,i)=>off.includes(i)?[]:l.slots.map(p=>p.id));/* Machines are only let out once the crossings are open. */st.stagePedInstalled=STAGE_PED_SECTIONS.slice(0,left).filter(q=>!q.final).map(q=>q.id);
+ // The first bay lies under barrier 16: as long as that stands, its stillage is not back yet.
+ if(left>16){st.loads[0]='yard';st.yardOrder.push(0);st.fitted.push(...SITE_LOADS[0].slots.map(p=>p.id));}
+ if(holder==='player')st.carried=1;else st.helper.carried=1;st.position={x:22,z:22.5};st.helper.position={x:10,z:27};
+ const s=await open(st) as any;s.setFly=()=>{};s.helperEnabled=s.helperReady=false;for(let t=0;t<busy;t+=.05)s.update(.05,.05);
+ s.helperReady=s.helperEnabled=true;s.helperDrive=s.drive=s.helperLift=s.helperJob=null;s.state.position={x:-10.2,z:-26.442};s.state.heading=1.57;s.state.helper.position={x:-11.27,z:-24.3};s.state.helper.heading=1.57;s.auto=true;s.pace=4;s.autoStall=0;return s;
+}
+const LONGEST=10;
+describe('Main Stage clear-up: machines and people let each other go',()=>{
+ it.each([[36,5,'player',5],[36,5,'player',20],[18,5,'player',5],[36,17,'player',5]] as const)('%i Peds left, %i s in, the carrier on the %s fork, %i pictures a second: nobody waits for good',async(left,busy,holder,fps)=>{
+  const s=await inTheLane(left,busy,holder),w=watched(s),before=s.state.stagePedInstalled.length;for(let t=0;t<60&&s.auto&&(t<15||s.state.stagePedInstalled.length);t+=1/fps)w.step(1/fps);console.log('LANE',left,busy,holder,fps,'player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player||w.where.crew);
+  console.log('  left',s.state.stagePedInstalled.length,'of',before,'longest anybody was stuck',w.worst.people.toFixed(1),w.where.people);
+  expect(s.auto,s.note).toBe(true);/* Not one barrier stays behind. */expect(s.state.stagePedInstalled).toEqual([]);expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect(w.worst.people,w.where.people).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);expect(s.root.dataset.pedestrianViolations??'0').toBe('0');s.destroy();
+ },60000);
+ it.each([[1,.2],[2,.33],[3,.45]])('the whole clear-up in uneven pictures, start %i, %f s each: no machine is kept waiting',async(seed,mean)=>{
+  const s=await open(showRunning()) as any;s.setFly=()=>{};const next=uneven(seed,mean),w=watched(s);for(let k=0;k<seed*15;k++)s.update(1/30,1/30);s.auto=true;s.pace=4;s.autoStall=0;s.requestEgress();let t=0;while(s.state.phase!=='complete'&&t<900&&(s.auto||s.state.phase==='show')){const raw=next();t+=raw;w.step(raw);}
+  console.log('CLEAR-UP',seed,mean,s.state.phase,t.toFixed(0)+' s','player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player,'##',w.where.crew);
+  console.log('  longest anybody was stuck',w.worst.people.toFixed(1),w.where.people);
+  expect(s.state.phase).toBe('complete');expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect(w.worst.people,w.where.people).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);s.destroy();
+ },60000);
+ it('by hand: people go on with another barrier while the fork stands on their spot',async()=>{
+  const s=await inTheLane(36,17,'player'),p=s.state.position;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
+  // Right up against the barrier that shuts the bay, and left standing there.
+  const last=()=>s.state.stagePedInstalled.length;Object.assign(p,{x:21.28,z:-12.98});s.state.heading=3.77;const before=last();for(let t=0;t<40;t+=.05)s.update(.05,.05);
+  console.log('BY HAND left standing',before,'->',last());expect(before-last()).toBeGreaterThan(6);
+  s.destroy();
+ },60000);
+ it('by hand: no stillage goes down on a barrier that still stands, and the barrier is out soon after the fork backs off',async()=>{
+  const s=await inTheLane(18,0,'player'),home=SITE_LOADS[0].pad;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
+  s.state.loads[1]='yard';s.state.yardOrder=s.state.yardOrder.filter((i:number)=>i!==0).concat(1);s.state.loads[0]='return-forks';s.state.carried=0;s.state.stagePedInstalled=[16];
+  const there=()=>{Object.assign(s.state.position,{x:home.center.x-1,z:home.center.z-.4});s.state.heading=home.heading+.3;s.speed=0;};there();expect(s.actorsClear(s.state.position,s.state.heading)).toBe(true);s.startLift(false);expect(s.liftAction).toBeNull();expect(s.note).toContain('take out the barrier');
+  // Nobody can get at it while the fork stands over it.
+  let inside=0;for(let k=0;k<400;k++){s.update(.05,.05);const b=STAGE_PED_SECTIONS[16];if(s.stagePeds.crew.some((a:any)=>Math.abs(a.root.position.x-b.x)<b.width/2&&Math.abs(a.root.position.z-b.z)<.31))inside++;}expect(s.state.stagePedInstalled).toEqual([16]);expect(inside).toBe(0);
+  Object.assign(s.state.position,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
+  there();s.startLift(false);expect(s.liftAction).not.toBeNull();s.destroy();
+ },60000);
+ it('by hand: a machine that stands crooked by a barrier can always drive away from it, and touches none',async()=>{
+  const stuck:string[]=[];let starts=0;
+  for(const [load,ids] of [[0,[16]],[1,[22,23,24]]] as const)for(const side of [-.8,-.4,.4,.8])for(const turn of [-.6,-.3,.3,.6])for(const opt of [{},{round:true},{steer:'a'},{round:true,steer:'d'}]){
+   const r=await driveAway(load,[...ids],-1,side,turn,opt);if(!r)continue;starts++;const at=[load,side,turn,JSON.stringify(opt)].join(' ');
+   if(r.away<0||r.out<0)stuck.push(at+' stuck '+r.moved.toFixed(2));if(r.least<=0)stuck.push(at+' touches '+r.least.toFixed(2));if(r.note)stuck.push(at+' still told to back off');
+  }
+  console.log('DRIVE AWAY starts',starts,'wrong',stuck.length);expect(starts).toBeGreaterThan(20);expect(stuck).toEqual([]);
  },240000);
 });

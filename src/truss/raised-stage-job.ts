@@ -3,7 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {kitModel,loadKitModels} from './kit-models';
 import {KIT_COMPONENT_THUMBNAILS,type KitModelId} from './kit-bench';
 import {human,pose} from '../barrier/barrier-shift';
-import {RAISED_STAGE_BATCHES,RAISED_STAGE_STOCK,RAISED_STAGE_SAVE,newRaisedStage,readRaisedStage,raisedStageStep,type StagePiece} from './raised-stage-plan';
+import {ProperCrew} from '../render/proper-crew';
+import {RAISED_STAGE_BATCHES,RAISED_STAGE_STOCK,RAISED_STAGE_SAVE,newRaisedStage,readRaisedStage,raisedStageStep,CREW_GROUND,CREW_WAY,CREW_PACE,CREW_TURN,alongWay,type StagePiece} from './raised-stage-plan';
 import './raised-stage-job.css';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const escapeText=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
@@ -13,7 +14,7 @@ export class RaisedStageJob{
  private scene=new T.Scene();private cam=new T.PerspectiveCamera(43,1,.1,100);private controls:OrbitControls;
  private groups=RAISED_STAGE_BATCHES.map(()=>new T.Group());private flight=new T.Group();private chains:T.Mesh[]=[];
  private crew=[human('#e9a43c','#af7656',true),human('#b4c438','#d0aa89',true),human('#e38e29','#8e634c',true)];
- private owned=new Set<T.BufferGeometry>();private mats=new Set<T.Material>();private state;private busy=0;private issue='';private loaded=false;private dead=false;private dirty=true;private time=0;private aspect=0;
+ private readonly proper=new ProperCrew([['rigger',this.crew[0]],['maya',this.crew[1]],['lee',this.crew[2]]]);private owned=new Set<T.BufferGeometry>();private mats=new Set<T.Material>();private state;private busy=0;private issue='';private loaded=false;private dead=false;private dirty=true;private time=0;private aspect=0;/** How far the two who go up have walked; null before the job has been drawn. */private walked:number|null=null;
  private readonly ambient=new T.HemisphereLight(0xf2f5ff,0x827974,2);private readonly sun=new T.DirectionalLight(0xfff2db,2.4);private readonly glow=new T.DirectionalLight(0x7baeff,0);
  private readonly originalLabel:string|null;
  constructor(private root:HTMLElement,private renderer:T.WebGLRenderer,private close:()=>void,private storage:Pick<Storage,'getItem'|'setItem'>|null,private cue:()=>void){
@@ -42,7 +43,10 @@ export class RaisedStageJob{
  }
  private box(size:StagePiece['position'],pos:StagePiece['position'],color:number){const geo=new T.BoxGeometry(...size),mat=new T.MeshStandardMaterial({color,roughness:.7,metalness:.1});this.owned.add(geo);this.mats.add(mat);const m=new T.Mesh(geo,mat);m.position.set(...pos);this.scene.add(m);return m;}
  private model(part:StagePiece){const source=kitModel(part.id as KitModelId);if(!source)return null;const wrapper=new T.Group(),inner=new T.Group();const art=source.clone(true);inner.add(art);inner.rotation.set(...part.rotation??[0,0,0]);wrapper.add(inner);wrapper.updateMatrixWorld(true);const b=new T.Box3().setFromObject(wrapper),c=b.getCenter(new T.Vector3()),d=b.getSize(new T.Vector3());inner.position.sub(new T.Vector3(c.x,b.min.y,c.z));if(part.size)wrapper.scale.set(part.size[0]/Math.max(.001,d.x),part.size[1]/Math.max(.001,d.y),part.size[2]/Math.max(.001,d.z));wrapper.position.set(...part.position);wrapper.name=part.id;return wrapper;}
- private view(which:string){const aspect=Math.max(.4,this.renderer.domElement.clientWidth/Math.max(1,this.renderer.domElement.clientHeight)),factor=Math.max(1,.85/aspect);this.cam.aspect=aspect;this.cam.updateProjectionMatrix();this.aspect=aspect;
+ private view(which:string){const aspect=Math.max(.4,this.renderer.domElement.clientWidth/Math.max(1,this.renderer.domElement.clientHeight)),factor=Math.max(1,.85/aspect);this.cam.aspect=aspect;this.aspect=aspect;
+  // Beside the card on a phone held sideways: the stage stands in the middle of what is left.
+  const w=this.renderer.domElement.clientWidth,h=this.renderer.domElement.clientHeight,card=matchMedia('(orientation:landscape) and (max-height:500px)').matches?this.el.querySelector<HTMLElement>('footer')!.offsetWidth+10:0;
+  if(card)this.cam.setViewOffset(w,h,card/2,0,w,h);else this.cam.clearViewOffset();this.cam.updateProjectionMatrix();
   const [x,y,z,tx,ty,tz]=which==='frame'?[8,3,11,0,.95,0]:which==='rig'?[7,8,9,0,4.4,0]:which==='rear'?[-12,8,-13,0,2.5,0]:[10,8,18,0,2.9,0];
   this.controls.target.set(tx,ty,tz);this.cam.position.set(tx+(x-tx)*factor,ty+(y-ty)*factor,tz+(z-tz)*factor);this.controls.update();this.dirty=true;
  }
@@ -60,8 +64,20 @@ export class RaisedStageJob{
   this.groups.forEach((g,i)=>g.visible=i<this.state.step);
   this.flight.position.y=this.state.step>=5?2.66:0;
   for(const chain of this.chains){const y=5.47,lower=2.65+this.flight.position.y;chain.scale.y=Math.max(.03,y-lower);chain.position.y=(y+lower)/2;}
-  const phase=this.state.step;for(const [i,p] of this.crew.entries()){p.root.position.set(i===2?4.8:-2.8+i*1.7,phase>=3&&i<2?2.035:0,phase>=3&&i<2?1.05:3.85);p.root.rotation.y=phase>=4?Math.PI:0;pose(p,0,phase>0&&phase<6);}
+  // Once the side access is there the two of them walk up it. Coming back to a finished stage, or with movement turned down, they are up there already.
+  const phase=this.state.step,up=phase>=6,first=this.walked===null||reduced();if(!up)this.walked=0;else if(this.walked===null||!this.loaded||reduced())this.walked=Infinity;this.walked??=0;
+  this.placeCrew(0,first);
   this.glow.intensity=this.state.completed?1.5:0;this.scene.background=new T.Color(this.state.completed?0x667c97:0xb1c5d6);this.dirty=true;
+ }
+ private placeCrew(dt:number,snap=reduced()){
+  const busy=this.busy>0,up=this.state.step>=6;if(up&&this.walked!==null&&!(busy&&this.state.step===6))this.walked+=dt*CREW_PACE;
+  for(const [i,p] of this.crew.entries()){
+   const way=up&&this.walked?CREW_WAY[i]:null,s=way?alongWay(way,this.walked!):null,on=!!s&&!s.there,[x,y,z]=s?s.at:CREW_GROUND[i],face=on?s!.turn:this.state.step>=4||busy?Math.PI:.35-i*.35,r=p.root.rotation;
+   p.root.position.set(x,y,z);
+   // They turn on their feet at a person's pace, never round in one frame.
+   const left=Math.atan2(Math.sin(face-r.y),Math.cos(face-r.y)),most=dt*CREW_TURN;r.y+=snap?left:Math.max(-most,Math.min(most,left));
+   pose(p,on?this.walked!*4:busy||(!snap&&Math.abs(left)>.1)?this.time*7:0,busy&&!s);
+  }
  }
  private render(){
   const step=this.state.step,current=RAISED_STAGE_BATCHES[step],stock=RAISED_STAGE_BATCHES.slice(0,step).reduce((n,b)=>n+b.stock.length,0);
@@ -75,10 +91,11 @@ export class RaisedStageJob{
   if(this.busy>0){this.busy=Math.max(0,this.busy-dt);const index=this.state.step-1,g=this.groups[index],ease=1-(1-Math.min(1,this.busy/1.15))**3;
    if(index===4){this.flight.position.y=2.66*(1-ease);for(const chain of this.chains){const lower=2.65+this.flight.position.y;chain.scale.y=Math.max(.03,5.47-lower);chain.position.y=(5.47+lower)/2;}}
    else if(g)g.position.y=ease*.60;
-   for(const c of this.crew)pose(c,this.time*7,true);this.dirty=true;
+   this.dirty=true;
    if(!this.busy){if(g)g.position.y=0;this.sync();this.render();}
   }
+  this.placeCrew(dt);this.proper.update(dt,this.cam,this.renderer.domElement.height);if(this.proper.count)this.dirty=true;this.el.dataset.people3d=String(this.proper.count);
   if(this.dirty){this.renderer.render(this.scene,this.cam);this.dirty=false;}
  }
- dispose(){if(this.dead)return;this.dead=true;this.controls.dispose();for(const g of this.owned)g.dispose();for(const m of this.mats)m.dispose();this.scene.clear();this.el.remove();this.root.classList.remove('tm-raised-open');if(this.originalLabel)this.renderer.domElement.setAttribute('aria-label',this.originalLabel);}
+ dispose(){if(this.dead)return;this.dead=true;this.proper.dispose();this.controls.dispose();for(const g of this.owned)g.dispose();for(const m of this.mats)m.dispose();this.scene.clear();this.el.remove();this.root.classList.remove('tm-raised-open');if(this.originalLabel)this.renderer.domElement.setAttribute('aria-label',this.originalLabel);}
 }

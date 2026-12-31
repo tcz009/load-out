@@ -2,6 +2,8 @@
 .mat-run .pt-stock:empty,.mat-run:not([data-mode=drive]) :is(.pt-lift,.pt-trim,.pt-mid [data-pt=creep],.pt-mid [data-pt=horn]){display:none}
 .mat-run .pt-levers{position:relative;min-width:104px;min-height:104px}
 .mat-run .co-act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mat-run .co-act.on{transform:scale(.94);background:#ffe08a!important}
+/* The button is where it is at once. The page rule for people who ask for less movement gives everything a transition of a blink, and for that one frame it stood in its old place, over the due time. */
+.mat-run :is(.co-act,.pt-gauge){transition:none!important}
 .mat-run .co-act i{display:none}
 /* At the wheel the levers keep their place, and getting down is a smaller button over them. */
 .mat-run[data-mode=drive] .co-act{right:0;bottom:calc(100% + 10px);width:132px;height:52px;border-radius:26px!important}

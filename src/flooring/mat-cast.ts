@@ -50,10 +50,10 @@ export class MatCast{
  private stackTop(j:MatJob,k:number){const l=j.s.loads[k];return l.y+PALLET_TOP+l.left*THICK;}
  private one(dt:number,i:number,h:Hand,j:MatJob){const a=this.actors[i];
   const w=h.walk;a.root.position.set(w.x,0,w.z);a.root.rotation.y=w.heading;
-  if(h.job==='take'&&h.src>=0){const y=this.stackTop(j,h.src),u=ease(h.t/.7);this.hold(dt,a,this.pair(w,.44,y-.01+.05*u,.34),.85*(1-ease((y-.25)/.6)),.12+.16*(1-ease((y-.3)/.6)));return;}
+  if(h.job==='take'&&h.src>=0){const y=this.stackTop(j,h.src),u=ease(h.t/(.7*j.brisk));this.hold(dt,a,this.pair(w,.44,y-.01+.05*u,.34),.85*(1-ease((y-.25)/.6)),.12+.16*(1-ease((y-.3)/.6)));return;}
   if(h.job==='carry'||h.job==='clear'&&h.then==='carry'){this.put(this.held(w));this.hold(dt,a,this.pair(w,HELD.out-.04,1.02,EDGE),0,0);return;}
   if(h.job==='lay'){const u=ease(h.t/(1.7*j.brisk)),p=mix(this.held(w),this.down(w,this.laid(h.tile)),u);this.put(p);this.hold(dt,a,this.pair(w,HELD.out+.1*u,1.02-.86*u,EDGE-.2*u),SQUAT*u,.28*u);return;}
-  if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(h.t*5),w);return;}
+  if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(j.s.time*5),w);return;}
   this.hold(dt,a,null,0,0);
  }
  /** Everybody drawn once before the job begins, both figures of each, so that nobody has to be got ready the moment they get down from the cab. */
@@ -63,6 +63,8 @@ export class MatCast{
   s.loads.forEach((l,k)=>{const g=this.venue.pallets[k];g.position.set(l.x,l.y,l.z);g.rotation.y=l.yaw;for(let i=0;i<l.left;i++)this.put({x:l.x,y:l.y+PALLET_TOP+i*THICK,z:l.z,yaw:l.yaw,lean:0});});
   s.tiles.forEach((t,i)=>{if(t)this.put(this.laid(i));});
   for(const k of this.keys)k.visible=false;j.crew.forEach((h,i)=>this.one(dt,i+1,h,j));
+  // Whoever the player is waiting for looks round at them.
+  const late=j.waitedFor;j.crew.forEach((h,i)=>{const k=this.faces.skin(WHO.crew[i]);if(k)k.watch=h===late?(k.watch??V()).set(j.me.x,1.6,j.me.z):null;});
   const me=this.me,w=j.me,p=j.put;me.root.visible=!s.aboard;
   if(!s.aboard){
    me.root.position.set(w.x,0,w.z);me.root.rotation.y=w.heading;

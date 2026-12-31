@@ -28,6 +28,7 @@ import '../scissor/lamp-focus-shift.css';
 import '../changeover/changeover-shift.css';
 import '../plant/banksman.css';
 import './end-shift.css';
+import {setHtml} from '../ui/steady-text';
 /** Stadium changeover, the end with no crane, by hand: a stand taken down with
  * a mate, and run out on forklifts across a floor full of them. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -165,8 +166,8 @@ export class EndShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Stage crew held '+r.late+' s. Tip £'+r.tip:'End clear in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Nobody left standing, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="leave">Stadium</button><button type="button" data-sl="again">Do it again</button></div>';}
-  else card.innerHTML='<h3>The end with no crane</h3><p>This stand comes down by hand. Take the rows apart with your mate, stack them on the stillages, then run them to their rows and out to the lorry. Mind the other forklifts. Stage crew are here in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
+  if(s.phase==='result'){const r=score(s);setHtml(card,'<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Stage crew held '+r.late+' s. Tip £'+r.tip:'End clear in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Nobody left standing, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="leave">Stadium</button><button type="button" data-sl="again">Do it again</button></div>');}
+  else setHtml(card,'<h3>The end with no crane</h3><p>This stand comes down by hand. Take the rows apart with your mate, stack them on the stillages, then run them to their rows and out to the lorry. Mind the other forklifts. Stage crew are here in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>');
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
