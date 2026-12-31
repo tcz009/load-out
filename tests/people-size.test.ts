@@ -15,7 +15,7 @@ import {audienceMesh,type AudiencePosition} from '../src/render/event-scenery';
 import {loadJimV3,resetJimV3ForTests} from '../src/render/jim-v3';
 import {LIFE,OLD_FIGURE} from '../src/render/person-size';
 import {SiteJim,type SiteVoice} from '../src/render/site-jim';
-import {BANK_X,GUEST_BACK,MIDDLE_X,SEAT,STEPS_X,chairBank,sitDown,steps} from '../src/seating/seating-crew';
+import {BANK_X,GUEST_BACK,MIDDLE_X,SEAT,STEPS_X,chairBank,sitDown,steps,tier} from '../src/seating/seating-crew';
 import {buildSiteArt} from '../src/truss/site-access-art';
 import {ROOM_GUEST,roomGuestSize} from '../src/truss/room-crowd';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
@@ -76,9 +76,9 @@ describe('crowds are grown-ups',()=>{
   const singer=s.live.children.find(o=>o instanceof T.Group)!;grownUps([span(singer).high-deck,1.7],'singer');
  });
  it('the Seating guests keep their size when they sit, shoes on the floor',()=>{for(const seat of [.47,.517,.545]){const p=human('#fff','#fff');p.root.position.y=sitDown(p,seat);const s=span(p.root);expect(size(p.root)).toEqual([OLD_FIGURE,OLD_FIGURE,OLD_FIGURE]);expect(s.high-seat).toBeGreaterThan(.8);expect(s.high-seat).toBeLessThan(.96);expect(Math.abs(s.low)).toBeLessThan(.02);}});
- it('grandstand guests fit their seats: nobody in an armrest, a stair rail or the next guest',()=>{
-  const world=new T.Group(),rows=[-2.15,-.82,.51],guests:T.Object3D[]=[];
-  rows.forEach((z,r)=>{for(const side of [-1,1]){const at=V(MIDDLE_X+side*BANK_X.grandstand,.25+r*.38,z),bank=chairBank('grandstand');bank.position.copy(at);world.add(bank);for(let j=0;j<4;j++){const p=human('#fff','#fff');p.root.position.copy(at).add(V((j-1.5)*.69,sitDown(p,SEAT.grandstand),GUEST_BACK));p.root.rotation.y=Math.PI;guests.push(p.root);}}});
+ it('grandstand guests fit their seats and the deck, with a clear aisle',()=>{
+  const world=new T.Group(),rows=[-2.15,-.82,.51],guests:T.Object3D[]=[],decks:T.Object3D[]=[],banks:T.Object3D[]=[];
+  rows.forEach((z,r)=>{const deck=tier(r);deck.position.set(MIDDLE_X,0,z);decks.push(deck);for(const side of [-1,1]){const at=V(MIDDLE_X+side*BANK_X.grandstand,.25+r*.38,z),bank=chairBank('grandstand');bank.position.copy(at);world.add(bank);banks.push(bank);for(let j=0;j<4;j++){const p=human('#fff','#fff');p.root.position.copy(at).add(V((j-1.5)*.69,sitDown(p,SEAT.grandstand),GUEST_BACK));p.root.rotation.y=Math.PI;guests.push(p.root);}}});
   const stair=steps();stair.position.set(STEPS_X,0,-2.15);world.add(stair);world.updateMatrixWorld(true);
   // Everything a body may not be in: the armrests (.035 thick) and every tube of the seats and the stairs.
   const hard:{what:string;m:T.Mesh;box:T.Box3;in:(p:T.Vector3)=>boolean}[]=[];
@@ -90,7 +90,13 @@ describe('crowds are grown-ups',()=>{
   guests.forEach((guest,n)=>{guest.updateMatrixWorld(true);const body=new T.Box3().setFromObject(guest),close=hard.filter(h=>h.box.intersectsBox(body)),wide={low:Infinity,high:-Infinity};guest.traverse(o=>{if(!(o instanceof T.Mesh))return;const at=o.geometry.getAttribute('position'),ix=o.geometry.index!;
    for(let i=0;i<ix.count;i+=3)for(const [a,b,c] of [[1,0,0],[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){p.set(0,0,0);[a,b,c].forEach((w,k)=>p.addScaledVector(q.fromBufferAttribute(at,ix.getX(i+k)),w));o.localToWorld(p);wide.low=Math.min(wide.low,p.x);wide.high=Math.max(wide.high,p.x);for(const h of close)if(h.box.containsPoint(p)&&h.in(h.m.worldToLocal(q.copy(p))))hits.add('guest '+n+' in '+h.what);}});
    widest=Math.max(widest,wide.high-wide.low);});
-  expect([...hits]).toEqual([]);expect(widest,'as wide as the space for one').toBeLessThan(.695);
+  expect([...hits]).toEqual([]);const box=(o:T.Object3D)=>new T.Box3().setFromObject(o,true);
+  rows.forEach((_,r)=>{const deck=box(decks[r]),[left,right]=[banks[r*2],banks[r*2+1]].map(box),people=guests.slice(r*8,r*8+8).map(box);
+   expect(Math.min(right.min.x,...people.slice(4).map(b=>b.min.x))-Math.max(left.max.x,...people.slice(0,4).map(b=>b.max.x)),'aisle').toBeGreaterThan(.85);
+   expect(left.min.x,'seat legs on the deck').toBeGreaterThan(deck.min.x);expect(right.max.x,'seat legs on the deck').toBeLessThan(deck.max.x);
+   for(const b of people){expect(b.min.z,'shoes on the deck').toBeGreaterThan(deck.min.z);expect(b.max.z,'back on the deck').toBeLessThan(deck.max.z);}});
+  const gap=STEPS_X-.41-(MIDDLE_X+box(decks[0]).getSize(V()).x/2);expect(gap,'the stairs meet the deck').toBeGreaterThan(0);expect(gap,'the stairs meet the deck').toBeLessThan(.1);
+  expect(widest,'as wide as the space for one').toBeLessThan(.695);
  });
 });
 

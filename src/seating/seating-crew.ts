@@ -39,10 +39,12 @@ function chair(col:string,kind:Job,folded=false){
  }
  return g;
 }
+/** Wide enough for two banks of four grown-ups, shoulder to shoulder, with .85 m between the banks. */
+export const DECK_W=6.4;
 export function chairBank(job:Job){const g=new T.Group();for(let n=0;n<4;n++){const c=chair(jobs[job].color,job);c.position.x=(n-1.5)*.69;c.rotation.y=Math.PI;g.add(c);}tube(g,v(-1.24,.16,.07),v(1.24,.16,.07),.017,'#9caeb6');return g;}
-function tier(row:number){const g=new T.Group(),h=.25+row*.38;round(g,[5.95,.12,1.32],[0,h-.06,0],'#3b454c',.02);for(let i=0;i<12;i++)addBox(g,[.015,.009,1.26],[-2.75+i*.5,h+.004,0],'#66727a',{shadow:false});for(const x of [-2.78,-.92,.92,2.78]){for(const z of [-.42,.42])tube(g,v(x,.04,z),v(x,h-.12,z),.05);tube(g,v(x,.05,.42),v(x,h-.13,-.42),.033);round(g,[.23,.045,.24],[x,.023,.42],'#a4adb1',.015);}
- addBox(g,[5.92,.054,.035],[0,h-.015,.66],'#d9b745');return g;}
-function rail(){const g=new T.Group();for(const x of [-2.9,-1.45,0,1.45,2.9])tube(g,v(x,0,0),v(x,.97,0),.036);for(const y of [.49,.97])tube(g,v(-2.9,y,0),v(2.9,y,0),.028);return g;}
+export function tier(row:number){const g=new T.Group(),h=.25+row*.38;round(g,[DECK_W,.12,1.32],[0,h-.06,0],'#3b454c',.02);for(let i=0;i<13;i++)addBox(g,[.015,.009,1.26],[-3+i*.5,h+.004,0],'#66727a',{shadow:false});for(const x of [-3.03,-1.01,1.01,3.03]){for(const z of [-.42,.42])tube(g,v(x,.04,z),v(x,h-.12,z),.05);tube(g,v(x,.05,.42),v(x,h-.13,-.42),.033);round(g,[.23,.045,.24],[x,.023,.42],'#a4adb1',.015);}
+ addBox(g,[DECK_W-.03,.054,.035],[0,h-.015,.66],'#d9b745');return g;}
+function rail(){const g=new T.Group();for(const x of [-3.12,-1.56,0,1.56,3.12])tube(g,v(x,0,0),v(x,.97,0),.036);for(const y of [.49,.97])tube(g,v(-3.12,y,0),v(3.12,y,0),.028);return g;}
 export function steps(){const g=new T.Group();for(let k=0;k<6;k++){let h=.165*(k+1);round(g,[.82,h,.49],[0,h/2,k*.48],'#58636a',.015);addBox(g,[.82,.025,.035],[0,h,k*.48-.23],'#d8b749');}for(const x of [-.44,.44]){tube(g,v(x,.19,-.24),v(x,1.06,-.24),.024);tube(g,v(x,1.15,2.64),v(x,2.02,2.64),.024);tube(g,v(x,1.06,-.24),v(x,2.02,2.64),.024);}return g;}
 function cart(){const g=new T.Group();round(g,[1.5,.14,1.0],[0,.20,0],'#697b85',.03,.55);for(const x of [-.6,.6]){for(const z of [-.38,.38]){addCylinder(g,.135,.09,[x,.14,z],'#202d35',{rot:[Math.PI/2,0,0]});addCylinder(g,.052,.10,[x,.14,z],'#99a7b2',{rot:[Math.PI/2,0,0]});}tube(g,v(x,.24,-.4),v(x,1.1,-.4),.04);}
  tube(g,v(-.6,1.1,-.4),v(.6,1.1,-.4),.047,'#e1b344');return g;}
@@ -51,9 +53,9 @@ function sign(text:string,w:number,h:number,bg='#142441',fg='#f3d26a'){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));
 }
 function floorSign(g:T.Object3D,text:string,x:number,z:number,w=1.15){const s=sign(text,w,.27,'#1b3446','#f9df85');s.rotation.x=-Math.PI/2;s.position.set(x,.024,z);g.add(s);}
-/** How far either side of the middle a bank of four seats stands. On the grandstand both come in a little, so nobody at the end sits in the stair rail. */
-export const BANK_X:Record<Job,number>={conference:1.73,vip:1.73,grandstand:1.66};
-export const STEPS_X=3.88,MIDDLE_X=.35;
+/** How far either side of the middle a bank of four seats stands. On the grandstand they leave a clear .85 m aisle between the people sitting either side of it. */
+export const BANK_X:Record<Job,number>={conference:1.73,vip:1.73,grandstand:1.81};
+export const STEPS_X=4.03,MIDDLE_X=.35;
 /** A guest's hips are this far behind the middle of the seat: the back against the backrest. */
 export const GUEST_BACK=.035;
 /** Top of each kind of seat. */
@@ -115,12 +117,12 @@ export class SeatingCrew {
  for(const x of [-2.65,-.65,1.35,3.15]){const m=round(backdrop,[.25,.30,.24],[x,2.63,-4.77],'#222c3a',.055);m.rotation.x=-.3;addCylinder(backdrop,.095,.035,[x,2.59,-4.625],'#75b6d8',{rot:[Math.PI/2,0,0]});}
  
  for(let x=-3.2;x<=3.9;x+=.6){round(scene,[.30,.10,.12],[x,.4,-3.32],'#caa34d',.025);}
- for(const z of [-2.7,-1.25,.20,1.65]){for(const x of [-3.8,3.95])addBox(scene,[.06,.012,.96],[x,.025,z],'#e7c85b',{shadow:false});}floorSign(scene,'KEEP CLEAR',.35,2.85,1.55);floorSign(scene,'STOCK',-3.75,3.1,1.4);
+ for(const z of [-2.7,-1.25,.20,1.65]){for(const x of [-3.8,job==='grandstand'?4.58:3.95])addBox(scene,[.06,.012,.96],[x,.025,z],'#e7c85b',{shadow:false});}floorSign(scene,'KEEP CLEAR',.35,2.85,1.55);floorSign(scene,'STOCK',-3.75,3.1,1.4);
  const rowZ=[-2.15,-.82,.51];
  const add=(id:string,kind:Part,root:T.Group,p:T.Vector3,w:number,d:number)=>{const gh=new T.Group();const plane=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:'#d3eafa',transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide}));plane.rotation.x=-Math.PI/2;plane.position.y=.025;gh.add(plane);const edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w,.025,d)),new T.LineBasicMaterial({color:'#ffe18b'}));gh.add(edge);gh.position.copy(p);scene.add(gh);root.visible=false;scene.add(root);this.slots.push({id,kind,pos:p,root,ghost:gh});};
- if(job==='grandstand')for(let r=0;r<3;r++)add('T'+(r+1),'tier',tier(r),v(.35,0,rowZ[r]),5.95,1.32);
- for(let r=0;r<3;r++)for(let c=0;c<2;c++){const id=String.fromCharCode(65+r)+(c?'R':'L');const p=v(MIDDLE_X+(c?1:-1)*BANK_X[job],job==='grandstand'?.25+r*.38:0,rowZ[r]);add(id,'chairs',chairBank(job),p,2.75,.78);floorSign(scene,id,p.x,p.z+.55,.66);}
- if(job==='grandstand'){add('ST','steps',steps(),v(STEPS_X,0,-2.15),.84,2.9);add('RA','rail',rail(),v(.35,1.0,1.15),5.9,.12);}
+ if(job==='grandstand')for(let r=0;r<3;r++)add('T'+(r+1),'tier',tier(r),v(.35,0,rowZ[r]),DECK_W,1.32);
+ for(let r=0;r<3;r++)for(let c=0;c<2;c++){const id=String.fromCharCode(65+r)+(c?'R':'L');const p=v(MIDDLE_X+(c?1:-1)*BANK_X[job],job==='grandstand'?.25+r*.38:0,rowZ[r]);add(id,'chairs',chairBank(job),p,2.77,.78);floorSign(scene,id,p.x,p.z+.55,.66);}
+ if(job==='grandstand'){add('ST','steps',steps(),v(STEPS_X,0,-2.15),.84,2.9);add('RA','rail',rail(),v(.35,1.0,1.15),DECK_W-.05,.12);}
  this.stock=cart();this.stock.position.set(-3.8,0,2.55);scene.add(this.stock);for(let k=0;k<6;k++){const stack=new T.Group();for(let n=0;n<4;n++){const c=chair(jobs[job].color,job,true);c.position.set((n%2-.5)*.55,.27+.035*k,(k-2.5)*.095+.03*Math.floor(n/2));c.rotation.y=Math.PI;stack.add(c);}this.stockChairs.push(stack);this.stock.add(stack);}
  this.worker=human('#d9e547','#be865f',true);this.worker.root.position.set(-2.75,0,2.7);scene.add(this.worker.root);
  this.resize();this.refresh();
