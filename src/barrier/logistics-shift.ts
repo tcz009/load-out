@@ -515,9 +515,9 @@ export class LogisticsShift {
   this.pair.forEach((p,i)=>{
    const step=p.root.position.clone().sub(was[i]),walked=Math.hypot(step.x,step.z),on=walked>dt*.05,look=Math.atan2(c.x-p.root.position.x,c.z-p.root.position.z),way=Math.atan2(step.x,step.z);
    this.walked[i]+=walked;const face=c.gripped?look:on?way:p.root.rotation.y;p.root.rotation.y+=Math.max(-dt*7,Math.min(dt*7,Math.atan2(Math.sin(face-p.root.rotation.y),Math.cos(face-p.root.rotation.y))));
-   const phase=walkPhase(this.walked[i])+i*Math.PI,mojo=this.mojoCrew?.actors[i];
-   if(mojo){const h=folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,a=way-p.root.rotation.y;mojo.pose(phase,on,c.gripped?1-smooth((c.y-.15)/.5):0,c.gripped?1:0,T.MathUtils.clamp(h,.28,1.28),on&&c.gripped?{gait:{x:Math.sin(a)*STRIDE,z:Math.cos(a)*STRIDE}}:undefined);}
-   else pose(this.crew[i],on?phase:0,c.gripped);
+   const phase=walkPhase(this.walked[i])+i*Math.PI,mojo=this.mojoCrew?.actors[i],h=T.MathUtils.clamp(folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,.28,1.28),bend=c.gripped?1-smooth((c.y-.15)/.5):0;
+   if(mojo){const a=way-p.root.rotation.y;mojo.pose(phase,on,bend,c.gripped?1:0,h,on&&c.gripped?{gait:{x:Math.sin(a)*STRIDE,z:Math.cos(a)*STRIDE}}:undefined);}
+   else{pose(this.crew[i],on?phase:0,c.gripped);this.proper?.hold(this.crew[i],h,bend);}
   });
   this.redraw=true;if(this.actionStage!==c.stage){this.actionStage=c.stage;this.root.dataset.motionStage=c.stage;this.brief.textContent=c.stage+' · Two-person crew';}
   // Close up once they have hold of it: until then the whole site shows them walking to it.
@@ -534,7 +534,7 @@ export class LogisticsShift {
  /** One of the pair walks somewhere, at a walk, round everything and everybody. */
  private stroll(i:number,goal:T.Vector3,dt:number){
   const p=this.pair[i],before=p.root.position.clone(),arrived=this.pedestrians.move(p.root,goal,this.solidsFor(i),SITE_WALK*dt),step=p.root.position.clone().sub(before),walked=Math.hypot(step.x,step.z);
-  if(walked>1e-5){p.root.rotation.y=Math.atan2(step.x,step.z);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;if(this.mojoCrew)this.mojoCrew.actors[i].pose(phase,on,0,0);else pose(this.crew[i],phase);return arrived;
+  if(walked>1e-5){p.root.rotation.y=Math.atan2(step.x,step.z);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;if(this.mojoCrew)this.mojoCrew.actors[i].pose(phase,on,0,0);else{pose(this.crew[i],phase);this.proper?.hold(this.crew[i]);}return arrived;
  }
  private carryTin(m:Motion,u:number,dt:number){
   this.rack.visible=true;this.rack.position.copy(RACK);

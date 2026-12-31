@@ -37,7 +37,7 @@ export class ExteriorScene{
  private walkers:T.InstancedMesh;private crossing=new T.Group();private bike=new T.Group();private crewPerson=human('#ff9d27','#d8b08a',true);private banksman=this.crewPerson.root;private spotMotion:number|null=null;private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
  private manualArt:StationVisuals|null=null;/** One banksman in the yard and one at the arena, while the plant is being driven. */private feet:StationPeople|null=null;private arenaPerson=human('#ff9d27','#8d5f43',true);
  /** Colin in the yard and Rosa at the arena, in the driven part, which is drawn in metres. */
- private readonly proper=new ProperCrew([['colin',this.crewPerson],['rosa',this.arenaPerson]]);
+ private readonly proper=new ProperCrew([['colin',this.crewPerson],['lee',this.arenaPerson]]);
  private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';

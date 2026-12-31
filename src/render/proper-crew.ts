@@ -11,6 +11,8 @@ type Voice=Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>;
 const SILENT:Voice={getCrewPlaybackState:()=>null,readCrewClip:async()=>null} as unknown as Voice;
 /** What `pose()` in barrier-shift.ts sets the arms to when somebody carries or pushes. */
 const CARRYING=-1.05;
+/** The push bar of a dolly or a trailer, metres up. */
+const HANDLE=.98;
 /** An upright view has no lens: the same picture as seen from very far away. */
 const FAR=1000;
 export function lensOf(camera:T.Camera,made:T.PerspectiveCamera):T.PerspectiveCamera{
@@ -25,15 +27,17 @@ export function lensOf(camera:T.Camera,made:T.PerspectiveCamera):T.PerspectiveCa
  */
 export class ProperCrew{
  private readonly cast:CrewCast;private readonly gait=new CrewWalk();private readonly lens=new T.PerspectiveCamera();private dead=false;
- private readonly people:{who:CrewSkinId;plain:Person;troupe:ReturnType<typeof makeMojoCrew>;ready:boolean;reach:number}[];
+ private readonly people:{who:CrewSkinId;plain:Person;troupe:ReturnType<typeof makeMojoCrew>;ready:boolean;reach:number;grip:number;crouch:number;bend:number}[];
  /** Resolves when everybody who can be had is there. */
  readonly ready:Promise<void>;
  constructor(list:readonly (readonly [CrewSkinId,Person])[],audio:Voice=SILENT,load:(who:CrewSkinId)=>Promise<CrewTemplate|null>=loadCrewSkin,private readonly arrived:()=>void=()=>{}){
-  this.cast=new CrewCast(audio);this.people=list.map(([who,plain])=>({who,plain,troupe:makeMojoCrew('crew',1),ready:false,reach:0}));
+  this.cast=new CrewCast(audio);this.people=list.map(([who,plain])=>({who,plain,troupe:makeMojoCrew('crew',1),ready:false,reach:0,grip:HANDLE,crouch:0,bend:0}));
   this.ready=Promise.all(this.people.map(async(p,i)=>{const model=await load(p.who);if(this.dead||!model)return;this.cast.add(p.who,p.troupe.actors[0],model,17+i*13);p.ready=true;this.arrived();})).then(()=>{});
  }
  /** How many are on show in 3D. */
  get count(){return this.people.filter(p=>p.ready).length;}
+ /** How high the thing is that this person has hold of, and how far down they bend for it (0 to 1). */
+ hold(plain:Person,grip=HANDLE,crouch=0){const p=this.people.find(p=>p.plain===plain);if(p){p.grip=grip;p.crouch=crouch;}}
  actor(who:CrewSkinId){return this.people.find(p=>p.who===who)?.troupe.actors[0]??null;}
  /** Call once a frame, after the job has moved and posed its plain figures. `dots` is how high the picture is. */
  update(dt:number,camera?:T.Camera,dots=0){
@@ -42,8 +46,8 @@ export class ProperCrew{
    if(!p.ready)continue;const from=p.plain.root,a=p.troupe.actors[0];if(a.root.parent!==from.parent)from.parent?.add(a.root);
    for(const o of from.children)o.visible=false;
    a.root.visible=from.visible;a.root.position.copy(from.position);a.root.rotation.y=from.rotation.y;
-   const want=p.plain.arms[0].rotation.x===CARRYING?1:0;p.reach=dt>0?p.reach+(want-p.reach)*Math.min(1,dt*8):want;
-   this.gait.pose(a,0,p.reach,.98,undefined,p.reach*.05);
+   const want=p.plain.arms[0].rotation.x===CARRYING?1:0,ease=dt>0?Math.min(1,dt*8):1;p.reach+=(want-p.reach)*ease;p.bend+=((want?p.crouch:0)-p.bend)*ease;
+   this.gait.pose(a,p.bend,p.reach,p.grip,undefined,p.reach*.05);
   }
   this.cast.update(dt,camera&&lensOf(camera,this.lens),dots);
  }
