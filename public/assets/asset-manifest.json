@@ -2132,13 +2132,13 @@
         "origin": "Floor centre; the front faces +Z.",
         "animations": "None; interactive game camera and day/dusk lights.",
         "bones": "None.",
-        "nodes": "14 parts, one for each material.",
-        "materials": "14 materials; brick, tile, slate, stone, paving and window light carry small textures.",
+        "nodes": "15 parts, one for each material.",
+        "materials": "15 materials; brick, tile, slate, stone, paving and window light carry small textures.",
         "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None; decorative exterior.",
-        "budget": "24,000 triangles, 14 draw primitives; 1.53 MB maximum.",
+        "budget": "Under 26,000 triangles, 15 draw primitives; 1.53 MB maximum.",
         "runtime": "Lazy on-demand single-renderer scene; dispose on return to room."
       }
     },

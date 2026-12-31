@@ -8,7 +8,7 @@ import './lambden-exterior.css';
 export const LAMBDEN_EXTERIOR_URL=assetUrl('model.venue.lambden-exterior');
 export const LAMBDEN_EXTERIOR_ART=assetUrl('env.thumb.lambden-exterior');
 /** How brightly each lit surface of the model glows, by day and at dusk. */
-const GLOW:Record<string,readonly [number,number]>={'Foyer glow':[.75,1.7],'Canopy bulbs':[1,2.6],'Sign letters':[.55,1.9]};
+const GLOW:Record<string,readonly [number,number]>={'Foyer glow':[.75,1.7],'Canopy bulbs':[1.5,3.4],'Sign letters':[.7,1.8]};
 export const isLambdenRoom=(id:unknown)=>id==='koko-theatre-2025'||id==='koko-inspired';
 function disposeTree(object:T.Object3D){
  const geometry=new Set<T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();

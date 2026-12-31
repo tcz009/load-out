@@ -18,12 +18,12 @@ def noise(n, cells, seed):
     i = t.astype(int); f = t-i; f = f*f*(3-2*f); j = (i+1) % cells
     a = g[np.ix_(i, i)]*(1-f)[None]+g[np.ix_(i, j)]*f[None]; b = g[np.ix_(j, i)]*(1-f)[None]+g[np.ix_(j, j)]*f[None]
     return a*(1-f)[:, None]+b*f[:, None]
-def courses(n, cols, rows, joint, cols_rgb, joint_rgb, seed, chip=0., soft=2.):
+def courses(n, cols, rows, joint, cols_rgb, joint_rgb, seed, chip=0., soft=2., wobble=.9, corners=False):
     """Running-bond courses: colour and height, both seamless."""
     r = np.random.default_rng(seed); y, x = np.mgrid[0:n, 0:n]; ch = n/rows; cw = n/cols
     row = (y/ch).astype(int); xs = (x+(row % 2)*cw/2) % n; col = (xs/cw).astype(int)
     dx = np.minimum(xs % cw, cw-xs % cw); dy = np.minimum(y % ch, ch-y % ch)
-    d = np.minimum(dx, dy)+(noise(n, 64, seed+1)-.5)*joint*.9
+    d = np.minimum(dx, dy)+(noise(n, 64, seed+1)-.5)*joint*wobble
     face = np.clip((d-joint)/soft, 0, 1)
     pick = r.integers(0, len(cols_rgb), (rows, cols)); tone = 1+(r.random((rows, cols))-.5)*.22
     c = np.array(cols_rgb)[pick[row, col]]*tone[row, col][..., None]
@@ -31,7 +31,9 @@ def courses(n, cols, rows, joint, cols_rgb, joint_rgb, seed, chip=0., soft=2.):
     c = c*(1+.10*np.clip((ch*.35-(y % ch))/(ch*.35), 0, 1))[..., None]       # light top edge
     c = c*(1-.16*np.clip(((y % ch)-ch*.7)/(ch*.3), 0, 1))[..., None]          # dirt low down
     if chip:
-        m = (noise(n, 24, seed+5) > 1-chip) & (d < ch*.32); c[m] = np.array(joint_rgb)*1.12; face = np.where(m, face*.35, face)
+        m = (noise(n, 24, seed+5) > 1-chip) & (d < ch*.32)
+        if corners: m &= (dx+dy < ch*.3)
+        c[m] = np.array(joint_rgb)*1.12; face = np.where(m, face*.35, face)
     return np.array(joint_rgb)*(1-face[..., None])+c*face[..., None], face
 def image(name, rgb, q=82):
     n, m = rgb.shape[:2]; im = bpy.data.images.new(name, m, n); px = np.ones((n, m, 4), np.float32)
@@ -47,8 +49,8 @@ def normal(name, h, strength):
 def srgb(h): return [int(h[i:i+2], 16)/255 for i in (0, 2, 4)]
 c, h = courses(512, 8, 24, 1.1, [srgb(k) for k in ('d79a4c', 'c98a40', 'e0a95c', 'cf9147', 'b97a3a', 'd8a052')], srgb('a58a68'), 3, .1)
 brick = image('lambden-brick', c), normal('lambden-brick-n', h, 1.3)
-c, h = courses(512, 6, 12, 1.3, [srgb(k) for k in ('12695f', '0f5f58', '177469', '0d564f')], srgb('9a9078'), 11, .13, 4.)
-tile = image('lambden-tile', c), normal('lambden-tile-n', h, 1.6)
+c, h = courses(512, 6, 12, 1.3, [srgb(k) for k in ('12695f', '0f5f58', '177469', '0d564f')], srgb('8f866c'), 11, .32, 3., .15, True)
+tile = image('lambden-tile', c), normal('lambden-tile-n', h, .8)
 c, h = courses(512, 8, 12, .8, [srgb(k) for k in ('2f7478', '276669', '3a8285', '2c6c74', '34787a')], srgb('17393d'), 23, .04, 3.)
 slate = image('lambden-slate', c), normal('lambden-slate-n', h, 1.2)
 g = noise(256, 6, 31)*.10+noise(256, 48, 32)*.10+noise(256, 128, 33)*.06; pits = noise(256, 40, 34) > .90
@@ -82,12 +84,12 @@ def mat(name, col, rough=.7, metal=0., emit=0., tex=None, size=3., bump=.8):
     if emit: p.inputs['Emission Strength'].default_value = emit
     M[name] = m; V[name] = []; F[name] = []; SM[name] = []; return name
 def lin(h): return tuple(((k+.055)/1.055)**2.4 if k > .04 else k/12.92 for k in srgb(h))
-BRICK = mat('Honey brick', (1, 1, 1), .88, tex=brick); TILE = mat('Teal glazed tile', (1, 1, 1), .26, tex=tile, bump=.6)
+BRICK = mat('Honey brick', (1, 1, 1), .88, tex=brick); TILE = mat('Teal glazed tile', (1, 1, 1), .4, tex=tile, bump=.5)
 SLATE = mat('Blue-green slate', (1, 1, 1), .6, tex=slate); STONE = mat('Cream stone', (1, 1, 1), .82, tex=stone, size=2.)
 PAVE = mat('Pavement', (1, 1, 1), .92, tex=paving, size=2.4); RUB = mat('Rubbed red brick', lin('b9673a'), .85)
 GOLD = mat('Gold leaf', lin('e9ae3c'), .32, .55); PLUM = mat('Plum paint', lin('5b1f39'), .42); DARK = mat('Dark iron', lin('2a2630'), .5, .3)
-FOYER = mat('Foyer glow', (1, 1, 1), .5, emit=.75, tex=foyer, size=1.); BULB = mat('Canopy bulbs', lin('ffd98a'), .4, emit=1.)
-FACE = mat('Sign letters', lin('fff0c4'), .5, emit=.55); GREY = mat('Pigeon grey', lin('8b93a3'), .8); NECK = mat('Pigeon dark', lin('3e4a55'), .55)
+FOYER = mat('Foyer glow', (1, 1, 1), .5, emit=.75, tex=foyer, size=1.); BULB = mat('Canopy bulbs', lin('ffc766'), .4, emit=2.2); CREAM = mat('Canopy cream', lin('f6dfae'), .6)
+FACE = mat('Sign letters', lin('ffe6a6'), .5, emit=.7); GREY = mat('Pigeon grey', lin('8b93a3'), .8); NECK = mat('Pigeon dark', lin('3e4a55'), .55)
 UV = {}
 def mesh(m, v, f, smooth=False, uv=None):
     o = len(V[m]); V[m] += [tuple(p) for p in v]; k = len(F[m]); F[m] += [tuple(o+i for i in p) for p in f]; SM[m] += [smooth]*len(f)
@@ -135,6 +137,13 @@ def ball(m, x, y, z, r, n=7, k=4, s=(1, 1, 1)):
     vs = [(x, y, z+r*s[2])]+[(x+r*s[0]*sin(pi*j/k)*cos(2*pi*i/n), y+r*s[1]*sin(pi*j/k)*sin(2*pi*i/n), z+r*s[2]*cos(pi*j/k)) for j in range(1, k) for i in range(n)]+[(x, y, z-r*s[2])]
     f = [(0, 1+i, 1+(i+1) % n) for i in range(n)]+[(1+j*n+i, 1+(j+1)*n+i, 1+(j+1)*n+(i+1) % n, 1+j*n+(i+1) % n) for j in range(k-2) for i in range(n)]
     e = len(vs)-1; f += [(e, e-n+(i+1) % n, e-n+i) for i in range(n)]; mesh(m, vs, f, True)
+def lamp(m, x, y, z, r):
+    """Half a round bulb, facing the street."""
+    n = 8; k = 2; q = []
+    for j in range(k):
+        t = pi/2*j/k; q += [(r*cos(t)*cos(2*pi*i/n), r*cos(t)*sin(2*pi*i/n), r*sin(t)) for i in range(n)]
+    q.append((0, 0, r)); f = [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(k-1) for i in range(n)]+[((k-1)*n+i, (k-1)*n+(i+1) % n, k*n) for i in range(n)]
+    mesh(m, [(x+a, y-c, z+b) for a, b, c in q], f, True)
 def rect(x, z0, z1, w): return [(x-w/2, z0), (x+w/2, z0), (x+w/2, z1), (x-w/2, z1)]
 def arch(x, z0, w, spring, rise=None, n=12):
     rise = w/2 if rise is None else rise
@@ -318,17 +327,17 @@ for i in range(bays):
     a, b = C0+bw*i, C0+bw*(i+1); c = (a+b)/2; big = .2 if i == 2 else 0; N = 14
     up = lambda t: 6.35+(.52+big)*sin(pi*t)**1.4; dn = lambda t: 5.62+.14*sin(pi*t*2)**2
     tp = [(a+bw*k/N, up(k/N)) for k in range(N+1)]; bt = [(a+bw*k/N, dn(k/N)) for k in range(N+1)]
-    slab(STONE, bt+tp[::-1], CY-.12, CY+.06); tube(GOLD, [(x, CY-.13, z+.03) for x, z in tp], .075, 6); tube(GOLD, [(x, CY-.13, z) for x, z in bt], .05, 5)
+    slab(CREAM, bt+tp[::-1], CY-.12, CY+.06); tube(GOLD, [(x, CY-.13, z+.03) for x, z in tp], .075, 6); tube(GOLD, [(x, CY-.13, z) for x, z in bt], .05, 5)
     shell(GOLD, c, 5.98, .46+big*.5, CY-.12, 7, .1); ball(GOLD, c, CY-.08, up(.5)+.16, .15, 8, 5)
 for i in range(bays+1):
     x = C0+bw*i; box(GOLD, x, CY-.08, 6.0, .2, .26, .95, .04); ball(GOLD, x, CY-.08, 6.66, .2, 8, 5)
     if i in (0, bays): tube(GOLD, [(x, TY, 4.5), (x, TY-.5, 4.75), (x, CY+.5, 5.35), (x, CY+.1, 5.62)], .09, 6)
-for s, x in ((-1, C0), (1, C1)): mesh(STONE, [(x, CY-.1, 5.62), (x, TY, 5.62), (x, TY, 6.62), (x, CY-.1, 6.35)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)])
-for r, y in enumerate((-7.92, -7.35, -6.8)):
-    for k in range(21-r*2): x = C0+.5+(C1-C0-1.)*k/(20-r*2); ball(BULB, x, y, 5.72+(.02 if r else 0)-(y-CY)*.08, .105, 7, 4)
+for s, x in ((-1, C0), (1, C1)): mesh(CREAM, [(x, CY-.1, 5.62), (x, TY, 5.62), (x, TY, 6.62), (x, CY-.1, 6.35)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)])
+for y in (-7.86, -7.3, -6.74):      # three straight rows, every bulb in line with the one behind
+    for k in range(19): ball(BULB, C0+.55+(C1-C0-1.1)*k/18, y, 5.78-(y-CY)*.0833-.09, .11, 8, 5)
 
 # ---------- upright sign ----------
-SX, SY, s0, s1 = 10.28, -7.05, 7.55, 16.1; sw = .66
+SX, SY, s0, s1 = 10.28, -7.05, 7.3, 15.3; sw = .66
 q = lambda w: [(SX+w*cos(t), s0+w*sin(t)*.8) for t in np.linspace(-pi, 0, 9)]+[(SX+w*cos(t), s1+w*sin(t)) for t in np.linspace(0, pi, 9)]
 slab(GOLD, q(sw+.05), SY-.16, SY+.16); slab(PLUM, q(sw-.05), SY-.19, SY-.1); Q = q(sw-.13); per = []
 for a, b in zip(Q, Q[1:]+Q[:1]):
@@ -336,10 +345,12 @@ for a, b in zip(Q, Q[1:]+Q[:1]):
 last = None
 for p in per:
     if last and math.hypot(p[0]-last[0], p[1]-last[1]) < .2: continue
-    ball(BULB, p[0], SY-.21, p[1], .07, 6, 4); last = p
-for z in (8.2, 11.8, 15.4): tube(DARK, [(9.75, WY-.1, z), (SX-.2, SY+.1, z)], .07, 6)
+    lamp(BULB, p[0], SY-.19, p[1], .075); last = p
+for z in (8.1, 14.5):      # iron brackets: wall plate, arm and a curled stay
+    box(DARK, 9.72, WY-.33, z-.15, .3, .1, 1.); tube(DARK, [(9.72, WY-.3, z+.2), (SX, SY+.12, z+.2)], .06, 6)
+    tube(DARK, [(9.72, WY-.36, z-.5), (9.86, WY-.7, z-.42), (10.02, WY-1.0, z-.1), (SX-.12, SY+.2, z+.16)], .04, 5)
 for i, ch in enumerate('LAMBDEN'):
-    bpy.ops.object.text_add(location=(SX, SY-.2, s1-.12-i*1.375), rotation=(pi/2, 0, 0)); o = bpy.context.object; t = o.data; t.body = ch; t.align_x = 'CENTER'; t.align_y = 'CENTER'; t.size = 1.05; t.extrude = .05; t.resolution_u = 3
+    bpy.ops.object.text_add(location=(SX, SY-.2, s1-.1-i*1.3), rotation=(pi/2, 0, 0)); o = bpy.context.object; t = o.data; t.body = ch; t.align_x = 'CENTER'; t.align_y = 'CENTER'; t.size = 1.02; t.extrude = .05; t.resolution_u = 3
     bpy.ops.object.convert(target='MESH'); w = o.matrix_world; mesh(FACE, [w @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]); bpy.data.objects.remove(o)
 
 # ---------- the gold lamb ----------
@@ -348,18 +359,18 @@ def lamb(x, y, z, s):
     def b(cx, cy, cz, r, sc=(1, 1, 1)): bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=r, location=(cx, cy, cz)); bpy.context.object.scale = sc; P.append(bpy.context.object)
     def limb(p, q, r0, r1):
         p, q = Vector(p), Vector(q); d = q-p; bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r0, radius2=r1, depth=d.length, location=(p+q)/2); o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); P.append(o)
-    b(0, 0, 1.02, .47, (1.35, .92, .92)); b(.36, 0, 1.08, .43, (1, .92, 1.02)); b(-.40, 0, 1.03, .43, (1, .95, 1)); limb((.42, 0, 1.15), (.70, 0, 1.55), .36, .25)
-    b(.80, 0, 1.68, .245, (1.05, .86, .95)); limb((.84, 0, 1.66), (1.13, 0, 1.52), .19, .115); b(1.12, 0, 1.525, .12)
-    for sy in (-1, 1): b(.72, sy*.34, 1.69, .19, (.5, 1.15, .3)); b(.99, sy*.155, 1.73, .038)
-    b(.72, 0, 1.88, .19, (1.15, .95, .7)); limb((-.74, 0, 1.2), (-.93, 0, .86), .11, .09); b(-.93, 0, .85, .1)
-    for lx, ly, kx in ((.42, .19, .03), (.40, -.19, .1), (-.42, .19, -.09), (-.44, -.19, .0)): limb((lx, ly, .85), (lx+kx, ly, .36), .19, .1); limb((lx+kx, ly, .42), (lx+kx*.4, ly, .1), .1, .085); limb((lx+kx*.4+.02, ly, .16), (lx+kx*.4+.03, ly, 0), .1, .12)
+    b(0, 0, 1.02, .47, (1.35, .92, .92)); b(.36, 0, 1.08, .43, (1, .92, 1.02)); b(-.40, 0, 1.03, .43, (1, .95, 1)); limb((.42, 0, 1.15), (.66, 0, 1.42), .36, .27)
+    b(.76, 0, 1.55, .285, (1, .94, .98)); limb((.80, 0, 1.52), (1.02, 0, 1.43), .2, .14); b(1.0, 0, 1.435, .145, (1, 1, .9))
+    for sy in (-1, 1): b(.70, sy*.40, 1.60, .2, (.55, 1.3, .3)); b(.985, sy*.165, 1.60, .044)
+    b(.68, 0, 1.79, .19, (1.1, 1, .65)); limb((-.74, 0, 1.2), (-.93, 0, .86), .11, .09); b(-.93, 0, .85, .1)
+    for lx, ly, kx in ((.42, .19, .03), (.40, -.19, .1), (-.42, .19, -.09), (-.44, -.19, .0)): limb((lx, ly, .85), (lx+kx, ly, .36), .16, .082); limb((lx+kx, ly, .42), (lx+kx*.4, ly, .1), .082, .07); limb((lx+kx*.4+.02, ly, .16), (lx+kx*.4+.03, ly, 0), .084, .1)
     bpy.ops.object.select_all(action='DESELECT')
     for o in P: o.select_set(True)
     bpy.context.view_layer.objects.active = P[0]; bpy.ops.object.join(); o = bpy.context.object; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .026; bpy.ops.object.modifier_apply(modifier='r'); m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 4; m.factor = .5; bpy.ops.object.modifier_apply(modifier='s')
     for v in o.data.vertices:   # wool in tight curls on the body and neck, smooth face and legs
-        p = v.co; w = max(0, min(1, (p.z-.62)/.1))*max(0, min(1, (.70+.5*max(0, p.z-1.72)-p.x)/.08))*(1 if abs(p.y) < .26 or p.z < 1.5 else 0)
-        k = sin(p.x*21+1.3*sin(p.z*13))*sin(p.y*21+1.1*sin(p.x*12))*sin(p.z*21+sin(p.y*15)); v.co = p+v.normal*(.075*abs(k)**.45*w)
+        p = v.co; w = max(0, min(1, (p.z-.62)/.1))*max(0, min(1, (.60+.7*max(0, p.z-1.62)-p.x)/.08))*(1 if abs(p.y) < .26 or p.z < 1.42 else 0)
+        k = sin(p.x*29+1.3*sin(p.z*17))*sin(p.y*29+1.1*sin(p.x*15))*sin(p.z*29+sin(p.y*19)); v.co = p+v.normal*(.06*abs(k)**.45*w)
     m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, 3600/sum(len(f.vertices)-2 for f in o.data.polygons)); bpy.ops.object.modifier_apply(modifier='d')
     lo = min(v.co.z for v in o.data.vertices); hi = max(v.co.z for v in o.data.vertices); k = s/(hi-lo)
     mesh(GOLD, [(x+v.co.x*k, y+v.co.y*k, z+(v.co.z-lo)*k) for v in o.data.vertices], [tuple(f.vertices) for f in o.data.polygons], True); bpy.data.objects.remove(o)

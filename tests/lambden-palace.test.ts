@@ -14,7 +14,7 @@ describe('Lambden Palace, the building',()=>{
   const g=glb(),lo=[9,9,9],hi=[-9,-9,-9];let tris=0,parts=0;
   for(const m of g.meshes)for(const p of m.primitives){parts++;tris+=g.accessors[p.indices].count/3;const a=g.accessors[p.attributes.POSITION];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],a.min[i]);hi[i]=Math.max(hi[i],a.max[i]);}}
   expect(hi[0]-lo[0]).toBeCloseTo(22,1);expect(hi[1]-lo[1]).toBeCloseTo(22.73,1);expect(hi[2]-lo[2]).toBeCloseTo(17.05,0);expect(lo[1]).toBeCloseTo(0,2);
-  expect(tris).toBeLessThanOrEqual(32600);expect(parts).toBeLessThanOrEqual(19);expect(statSync(model).size).toBeLessThanOrEqual(1_605_000);
+  expect(tris).toBeLessThan(26000);expect(parts).toBeLessThanOrEqual(19);expect(statSync(model).size).toBeLessThanOrEqual(1_605_000);
  });
  it('has real surfaces: brick, tile, slate and stone, with lamps that can be turned up at dusk',()=>{
   const g=glb(),names=g.materials.map((m:any)=>m.name);
