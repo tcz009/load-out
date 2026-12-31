@@ -3,6 +3,7 @@ import {test,expect,type Page,type TestInfo} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 /** Pictures and figures only, never joined. The job is moved on by hand, 1/30 s at a time, so slow graphics change nothing. */
 const SIZES=[['tall',390,844],['wide',844,390]] as const;
+test.use({trace:'off',video:'off',screenshot:'off'});test.describe.configure({retries:0});
 test.beforeEach(({},info)=>{test.skip(info.project.name!=='iphone-chromium','pictures in one browser');});
 async function keep(info:TestInfo,name:string,body:Buffer){await info.attach(name+'.jpg',{body,contentType:'image/jpeg'});console.log('PICTURE '+name+' '+createHash('sha1').update(body).digest('hex'));}
 const shot=async(page:Page,info:TestInfo,name:string)=>keep(info,name,await page.screenshot({type:'jpeg',quality:80}));
@@ -12,7 +13,7 @@ const sheet=async(page:Page,info:TestInfo,name:string,o:{who:number;from:number[
 const TOOLS=`(()=>{
  const T0={t:performance.now()},real=performance.now.bind(performance);
  window.TAKE=(kind,job)=>{window.K=kind;window.J=job;const r=J.renderer,draw=r.render.bind(r);window.DRAW=draw;r.render=()=>{};
-  if(kind==='ticket'){cancelAnimationFrame(J.raf);T0.t=real();J.last=T0.t;}else{const b=L.barrierShift;b.update=()=>{};}
+  if(J.quality)J.quality.frame=()=>{};if(kind==='ticket'){cancelAnimationFrame(J.raf);T0.t=real();J.last=T0.t;}else{const b=L.barrierShift;b.update=()=>{};}
   window.GO=[0,1].map(()=>({turn:0,pace:0,slide:[],off:0,steps:0}));window.WAS=[null,null];window.SECONDS=0;};
  const one=()=>{if(K==='ticket'){T0.t+=1000/30;performance.now=()=>T0.t;try{J.loop();}finally{performance.now=real;}cancelAnimationFrame(J.raf);}else J.update(1/30,1/30);SECONDS+=1/30;look();};
  window.STEP=(n=1)=>{for(let i=0;i<n;i++)one();};
@@ -32,25 +33,26 @@ const TOOLS=`(()=>{
 const until=(page:Page,test:string,most=9000)=>page.evaluate(([t,most])=>{const ok=new Function('return '+t) as()=>boolean;for(let i=0;i<(most as number);i++){if(ok())return SECONDS_();(window as any).STEP();}return -1;function SECONDS_(){return (window as any).SECONDS as number;}},[test,most] as const);
 const step=(page:Page,n:number)=>page.evaluate(n=>(window as any).STEP(n),n),show=(page:Page)=>page.evaluate(()=>(window as any).SHOW());
 for(const machine of ['forklift','scissor'] as const)for(const [shape,width,height] of SIZES)test('ticket '+machine+' '+shape,async({page},info)=>{
- test.setTimeout(900_000);const bad:string[]=[];page.on('pageerror',e=>bad.push(e.message));await page.setViewportSize({width,height});
+ test.setTimeout(900_000);page.setDefaultTimeout(90_000);const bad:string[]=[];page.on('pageerror',e=>bad.push(e.message));await page.setViewportSize({width,height});
  const done={bestMistakes:0,plays:1},all={practice:done,assessment:done,contract:done};await page.addInitScript(v=>localStorage.setItem('loadout.plant-tickets.v1',v),JSON.stringify({height:all,forklift:all,scissor:all}));
  await boot(page);await openWorkshopJob(page,'open-plant-yard');await page.locator('.plant-yard [data-ticket="'+machine+'"][data-plant-stage="contract"]').click();await expect(page.locator('.ticket-run')).toHaveAttribute('data-rendered','true',{timeout:120_000});
- await page.waitForFunction(()=>{const j=(window as any).__loadout.plantYard.run;return !!j?.cast.skin(0)&&!!j.cast.skin(1);},null,{timeout:120_000});
- await page.evaluate('window.L=window.__loadout;'+TOOLS+'TAKE("ticket",L.plantYard.run)');const pic=(n:string)=>show(page).then(()=>shot(page,info,[machine,shape,n].join('-'))),near=(n:string,o:Parameters<typeof sheet>[3])=>sheet(page,info,[machine,shape,n].join('-'),o),tall=shape==='tall';
- await step(page,20);await page.locator('.ticket-run [data-tr=start]').click();await page.locator('.ticket-run [data-pt=crew-whole]:visible').click();
- const walk=async()=>{expect(await until(page,'J.crosser&&J.crosser.walking')).toBeGreaterThan(-1);await step(page,24);await pic('walk');if(tall){await near('walk-front',{who:1,from:[1.1,.5,2.4],up:1,half:1.1,n:6,every:5});await near('walk-side',{who:1,from:[-2.6,.3,.3],up:1,half:1.1,n:6,every:5});}};
+ await page.waitForFunction(()=>{const j=(window as any).__loadout?.plantYard?.driven;return !!j?.cast?.skin?.(0)&&!!j?.cast?.skin?.(1);},null,{timeout:120_000});
+ await page.evaluate('window.L=window.__loadout;'+TOOLS+'TAKE("ticket",L.plantYard.driven)');const pic=(n:string)=>show(page).then(()=>shot(page,info,[machine,shape,n].join('-'))),near=(n:string,o:Parameters<typeof sheet>[3])=>sheet(page,info,[machine,shape,n].join('-'),o),tall=shape==='tall';
+ await step(page,20);await page.locator('.ticket-run [data-tr=start]').click();await step(page,3);await page.locator('.ticket-run [data-pt=crew-whole]:visible').click();
+ const walk=async()=>{expect.soft(await until(page,'J.crosser&&J.crosser.walking')).toBeGreaterThan(-1);await step(page,24);await pic('walk');if(tall){await near('walk-front',{who:1,from:[1.1,.5,2.4],up:1,half:1.1,n:6,every:5});await near('walk-side',{who:1,from:[-2.6,.3,.3],up:1,half:1.1,n:6,every:5});}};
  if(machine==='forklift'){
   await walk();
-  for(let i=0;i<3;i++){expect(await until(page,'!!J.sign&&J.arms>=1&&!(window.SEEN||(window.SEEN=new Set())).has(J.sign)||J.phase==="done"')).toBeGreaterThan(-1);const sign=await page.evaluate(()=>{const w=window as any;if(w.J.phase==='done')return '';w.SEEN.add(w.J.sign);return w.J.sign as string;});if(!sign)break;await step(page,8);await pic('sign-'+sign);await near('sign-'+sign+'-near',{who:0,from:[.9,.4,2.4],up:1.1,half:1.1,n:3,every:6});}
+  for(let i=0;i<3;i++){expect.soft(await until(page,'!!J.sign&&J.arms>=1&&!(window.SEEN||(window.SEEN=new Set())).has(J.sign)||J.phase==="done"')).toBeGreaterThan(-1);const sign=await page.evaluate(()=>{const w=window as any;if(w.J.phase==='done')return '';w.SEEN.add(w.J.sign);return w.J.sign as string;});if(!sign)break;await step(page,8);await pic('sign-'+sign);await near('sign-'+sign+'-near',{who:0,from:[.9,.4,2.4],up:1.1,half:1.1,n:3,every:6});}
  }else{
   await until(page,'J.part==="drive"&&Math.abs(J.motion.pose.speed)>.2');await pic('levers');await near('levers-near',{who:0,from:[-1,.7,1.3],up:1.05,half:.6});await near('levers-back',{who:0,from:[1.6,.8,-2],up:.9,half:1.15});
   if(tall)await page.evaluate(()=>{(window as any).WALKED=false;});
   let walked=false;if(await until(page,'(J.crosser&&J.crosser.walking)||!!J.rig.lampWork')>-1&&!(await page.evaluate(()=>!!(window as any).J.rig.lampWork))){await walk();walked=true;}
-  expect(await until(page,'!!J.rig.lampWork')).toBeGreaterThan(-1);await near('to-the-lamp',{who:0,from:[-1.7,.5,-.9],up:1,half:1.2,n:6,every:6});await step(page,12);await pic('lamp');await near('lamp-two-hands',{who:0,from:[-1.6,.35,-.6],up:1.1,half:1});await near('lamp-hands-close',{who:0,from:[.9,.5,-.7],up:1.45,half:.5});
-  const rail=await page.evaluate(()=>{const w=window as any,{J}=w;for(const way of [1,-1])for(const tip of [0,-1,1])for(let n=0;n<120&&J.part==='lamp';n++){J.hand.swing(way*.03,tip*.02);w.STEP();if(J.atLamp?.rail.some(Boolean)){for(let m=0;m<12;m++){J.hand.swing(way*.004,0);w.STEP();}if(J.atLamp?.rail.some(Boolean))return J.atLamp.rail.join();}}return '';});
+  expect.soft(await until(page,'!!J.rig.lampWork')).toBeGreaterThan(-1);await near('to-the-lamp',{who:0,from:[-1.7,.5,-.9],up:1,half:1.2,n:6,every:6});await step(page,12);await pic('lamp');await near('lamp-two-hands',{who:0,from:[-1.6,.35,-.6],up:1.1,half:1});await near('lamp-hands-close',{who:0,from:[.9,.5,-.7],up:1.45,half:.5});
+  const rail=await page.evaluate(()=>{const w=window as any,{J}=w;J.turn.off();for(const way of [1,-1])for(const tip of [0,-1,1])for(let n=0;n<120&&J.part==='lamp'&&J.hand;n++){J.hand.swing(way*.03,tip*.02);w.STEP();if(J.atLamp?.rail.some(Boolean)){for(let m=0;m<12;m++){J.hand?.swing(way*.004,0);w.STEP();}if(J.atLamp?.rail.some(Boolean))return J.atLamp.rail.join();}}return '';});
   console.log('FIGURE '+machine+' '+shape+' hand on the rail, the lamp swung by the script: '+(rail||'not reached'));if(rail){await pic('lamp-rail');await near('lamp-rail-near',{who:0,from:[-1.6,.35,-.6],up:1.1,half:1});await near('lamp-rail-other-side',{who:0,from:[1.6,.45,-.6],up:1.1,half:1});}
+  await page.evaluate(()=>{const {J}=window as any;if(!J.turn.on)J.turn.press('crew-whole');});
   if(!walked&&await until(page,'(J.crosser&&J.crosser.walking)||J.phase==="done"')>-1&&await page.evaluate(()=>(window as any).J.phase!=='done'))await walk();
  }
- expect(await until(page,'J.phase==="done"',14000)).toBeGreaterThan(-1);console.log('FIGURE '+machine+' '+shape+' person 0 and 1 up to the end '+JSON.stringify(await page.evaluate(()=>(window as any).FIGURES())));
+ expect.soft(await until(page,'J.phase==="done"',14000)).toBeGreaterThan(-1);console.log('FIGURE '+machine+' '+shape+' person 0 and 1 up to the end '+JSON.stringify(await page.evaluate(()=>(window as any).FIGURES())));
  await step(page,30);await pic('end');await near('end-wave',{who:machine==='forklift'?0:1,from:[.6,.2,2.4],up:1.1,half:1.1,n:3,every:7});console.log('FIGURE '+machine+' '+shape+' passed '+await page.evaluate(()=>(window as any).J.passed)+' faults '+await page.evaluate(()=>(window as any).J.faults.length));expect(bad).toEqual([]);
 });
