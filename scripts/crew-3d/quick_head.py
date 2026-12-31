@@ -160,6 +160,15 @@ nv_ = idx[P2s[idx, 1] < cutat(P2s[idx, 2]) + .025]; rim_ = np.abs(dust[:, 1] - c
 for _ in range(2):
     q = P2s[nv_]; d2 = np.linalg.norm(q[:, None] - dust[rim_][None], axis=2); n_ = np.argpartition(d2, 4, axis=1)[:, :4]; to_ = dust[rim_][n_].mean(1); k = (1 - ss(.008, .025, q[:, 1] - cutat(q[:, 2])))[:, None]; step_ = to_ - q; step_[:, 1] *= q[:, 1] > cutat(q[:, 2]) - .006; P2s[nv_] = q + step_ * k * .8
 if 'scalp' in C: over_ = ss(-.004, .012, P2s[:, 1] - scalp_at(P2s[:, 2])) * sk * (P2s[:, 2] < ez[1] + .2); P2s = P2s - normals(P2s, skt) * (over_ * .004)[:, None] # the clean face slips in under it
+if F.get('lipShut'): # the approved heads keep both lips on the very same points while the mouth is shut; the fit above moved them one by one, so each pair is put together again, on the line drawn between the lips
+    in_m = (kind[tri] == 0).all(1) & (uv[..., 1].mean(1) > .9535); on_m = (kind[tri] == 0).all(1) & ~in_m; seen__ = {tuple(q) for q in np.round(P0[np.unique(tri[on_m])], 5)}; rim_l = np.array([i for i in np.unique(tri[in_m]) if tuple(np.round(P0[i], 5)) in seen__])
+    c0, c1 = sorted(m[0] for m in (marks['outer'][int(np.argmin([q[0] for q in marks['outer']]))], marks['outer'][int(np.argmax([q[0] for q in marks['outer']]))])); xs_ = np.arange(int(c0) + 2, int(c1) - 1); y_in = np.mean([q[1] for q in marks['inner']]); y_co = np.mean([min(marks['outer'], key=lambda q: abs(q[0] - c))[1] for c in (c0, c1)]); g_l = lum(front); ys_ = []
+    for x in xs_: k = abs(x - (c0 + c1) / 2) / ((c1 - c0) / 2); g_y = y_in + (y_co - y_in) * k ** 2; a_ = int(g_y - 9); ys_.append(a_ + int(np.argmin(g_l[a_:a_ + 19, x])))
+    xy_ = lx(np.stack([xs_, ys_], 1).astype(float)); line_l = np.polyfit(xy_[:, 0], xy_[:, 1], 4); off_ = np.abs(np.polyval(line_l, xy_[:, 0]) - xy_[:, 1]); line_l = np.polyfit(xy_[off_ < .001, 0], xy_[off_ < .001, 1], 4)
+    _, pair_ = np.unique(np.round(P0[rim_l], 5), axis=0, return_inverse=True); pair_ = pair_.ravel(); n_ = np.bincount(pair_); at_l = np.stack([np.bincount(pair_, P2s[rim_l, a]) / n_ for a in range(3)], 1); at_l[:, 2] = np.polyval(np.polyfit(at_l[:, 0], at_l[:, 2], 4), at_l[:, 0]); at_l[:, 1] = np.polyval(line_l, np.clip(at_l[:, 0], *xy_[[0, -1], 0])); go_l = at_l[pair_] - P2s[rim_l]
+    r0 = P0[rim_l]; o_ = np.argsort(r0[:, 0]); below = P0[:, 1] < np.interp(P0[:, 0], r0[o_, 0], r0[o_, 1]); insides = np.zeros(len(P0), bool); insides[np.unique(tri[in_m])] = True; jaw_ = K0['jawOpen'][:, 1]; below = np.where(insides, jaw_ < -.003, below); rb = jaw_[rim_l] < -.003; corner_x = np.abs(r0[:, 0]).max()
+    d_l = np.linalg.norm(P0[idx][:, None] - r0[None], axis=2); w_l = 1 / (d_l + 1e-5) ** 3; sideways = .5 + .5 * ss(0, .005, corner_x - np.abs(P0[idx, 0])); same_ = np.where(below[idx][:, None] == rb[None], sideways[:, None], 1 - sideways[:, None]) + 1e-9; w_l *= same_; near_l = 1 - ss(0, F.get('lipEase', .014), d_l.min(1)); near_l = np.where(insides[idx], 1, near_l)
+    P2s[idx] += (w_l[..., None] * go_l[None]).sum(1) / w_l.sum(1, keepdims=True) * near_l[:, None]; P2s[rim_l] = at_l[pair_]; log('lips put together on the drawn line: pairs', len(n_), 'most moved, mm', round(float(np.linalg.norm(go_l, axis=1).max() * 1000), 1))
 low_ = idx[P0[idx, 1] < 1.2]; P2s[low_, 1] = np.minimum(P2s[low_, 1], cutat(P2s[low_, 2]) - .016); D = P2s - P1; log('neck reaches', np.round([(cutat(P2s[k, 2]) - P2s[k, 1]) * 1000 for k in (idx[P0[idx, 1] < 1.21])], 0)[::6], 'mm below the cut'); under = ss(.001, .010, cutat(P2s[:, 2]) - P2s[:, 1]) * sk; NN = normals(P2s, skt); log('fitted; moved at most', round(float(np.abs(D).max()) * 1000, 1), 'mm')
 def give(q, k=5): # what the skin round a place moved by
     r = np.zeros_like(q); s = P1[idx]
@@ -201,7 +210,7 @@ if 'hat' in C: # what is up inside the hat stays inside it
 rest_ = F.get('lids', .08); arc_ = K.get('blinkArc', 0); PF += K['blink'] * rest_ + 4 * rest_ * (1 - rest_) * arc_; K['blink'] = K['blink'] * (1 - rest_) - 4 * rest_ * (1 - rest_) * arc_
 # ears: the medic's, to the size and place of the drawn ones
 for m in (1, -1):
-    s = (kind == 1) & (P0[:, 0] * m > 0); q = P0[s] * [m, 1, 1]; lo, hi = q.min(0), q.max(0); t = (q - lo) / (hi - lo); PF[s] = np.stack([ex[0] + t[:, 0] * (ex[1] - ex[0]), ey[0] + t[:, 1] * (ey[1] - ey[0]), ez[0] + t[:, 2] * (ez[1] - ez[0])], 1) * [m, 1, 1]
+    s = (kind == 1) & (P0[:, 0] * m > 0); q = P0[s] * [m, 1, 1]; lo, hi = q.min(0), q.max(0); t = (q - lo) / (hi - lo); rt_ = F['ear'].get('root', ex[0]); PF[s] = np.stack([rt_ + t[:, 0] * (ex[1] - rt_), ey[0] + t[:, 1] * (ey[1] - ey[0]), ez[0] + t[:, 2] * (ez[1] - ez[0])], 1) * [m, 1, 1]
 
 # ---- paint: every dot of the head's sheet takes its colour from the drawing that sees it best
 g3 = lambda x, y, r=6: np.median(front[int(y) - r:int(y) + r, int(x) - r:int(x) + r].reshape(-1, 3), 0); S = 1024; skin_tri = (kind[tri] <= 1).all(1); st, su = tri[skin_tri], uv[skin_tri]; N = normals(PF, st); who, sh = cover(su * S, st, S, S); hit = who >= 0; v3 = st[who[hit]]; s3 = sh[hit][..., None]; pos = (PF[v3] * s3).sum(1); nor = (N[v3] * s3).sum(1); nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9); is_ear = kind[v3[:, 0]] == 1
@@ -275,7 +284,8 @@ o0 = M.picture('orm'); k = o0.shape[0]; orm = np.stack([np.ones((S, S)), rough, 
 half_ = lambda a: a.reshape(S // 2, 2, S // 2, 2, 3).mean((1, 3)); save(f'{out}/Head_colour.jpg', full, C.get('quality', [78, 72])[0]); save(f'{out}/Head_normal.jpg', half_(nm) * .5 + .5, 90); save(f'{out}/Head_orm.jpg', half_(orm)[::2, ::2], 84)
 
 # ---- the raw figure below the cut, and its hair
-Bd = np.load(f'{out}/body.npz'); BP, BT, BU, BW, G = Bd['P'], Bd['tri'], Bd['uvl'], Bd['W'], [str(g) for g in Bd['groups']]; gi = {k: i for i, k in enumerate(G)}; bc = BP[BT].mean(1); bcol = pick(RTEX, BU[..., 0].mean(1), 1 - BU[..., 1].mean(1)); skinny = (np.linalg.norm(bcol / np.maximum(lum(bcol), .02)[:, None] - rf / lum(rf), axis=1) < .32) & (lum(bcol) > .4 * lum(rf)) | (bc[:, 1] > cutat(bc[:, 2]) + nk.get('all', .03)); skinny |= (np.abs(bc[:, 0]) < nk.get('clip', 0)) & (bc[:, 2] > (nk['back'][1] + nk['front'][1]) / 2 + .02) & (bc[:, 1] > nk['front'][0] - .03); up_ = skinny & (BP[BT][..., 1].min(1) > 0) & (bc[:, 1] > cutat(bc[:, 2])) & (np.abs(bc[:, 0]) < nk.get('reach', .16))
+LAYS = nk.get('lay'); rawcut = (lambda z: cutat(z) + LAYS) if LAYS else cutat # "lay": the raw neck goes on up this far behind the clean one, whose lowest 3 to 4 cm lie on it like a sleeve: no step, and nothing to look into
+Bd = np.load(f'{out}/body.npz'); BP, BT, BU, BW, G = Bd['P'], Bd['tri'], Bd['uvl'], Bd['W'], [str(g) for g in Bd['groups']]; gi = {k: i for i, k in enumerate(G)}; bc = BP[BT].mean(1); bcol = pick(RTEX, BU[..., 0].mean(1), 1 - BU[..., 1].mean(1)); skinny = (np.linalg.norm(bcol / np.maximum(lum(bcol), .02)[:, None] - rf / lum(rf), axis=1) < .32) & (lum(bcol) > .4 * lum(rf)) | (bc[:, 1] > rawcut(bc[:, 2]) + nk.get('all', .03)); skinny |= (np.abs(bc[:, 0]) < nk.get('clip', 0)) & (bc[:, 2] > (nk['back'][1] + nk['front'][1]) / 2 + .02) & (bc[:, 1] > nk['front'][0] - .03); up_ = skinny & (BP[BT][..., 1].min(1) > 0) & (bc[:, 1] > rawcut(bc[:, 2])) & (np.abs(bc[:, 0]) < nk.get('reach', .16))
 gold_ = np.zeros(len(bc), bool) # a box marked gold loses only left-over jewellery, by its colour: cloth and hair in it stay
 for b in nk.get('drop', []): gold_ |= np.all((bc > b['from']) & (bc < b['to']), axis=1) & (bcol[:, 0] > .42) & (bcol[:, 1] > .45 * bcol[:, 0]) & bool(b.get('gold')); up_ |= np.all((bc > b['from']) & (bc < b['to']), axis=1) & (not b.get('gold'))
 up_ |= gold_
@@ -286,7 +296,7 @@ if 'hair' in C: # matched by place to the ones picked out above
 if 'hair' in C: # a clean edge: no odd teeth, and a smooth line
     weld_ = np.unique(np.round(BP, 5), axis=0, return_inverse=True)[1].ravel()
     def edge_(): e = np.sort(np.concatenate([weld_[BT[same]][:, [0, 1]], weld_[BT[same]][:, [1, 2]], weld_[BT[same]][:, [2, 0]]]), 1); q, inv, n = np.unique(e, axis=0, return_inverse=True, return_counts=True); return q[n == 1], (n[inv.ravel()] == 1).reshape(3, -1).sum(0)
-    for _ in range(4): i_ = np.nonzero(same)[0]; teeth_ = i_[edge_()[1] >= 2]; same[teeth_] = False; up_[teeth_] |= bc[teeth_, 1] > cutat(bc[teeth_, 2])
+    for _ in range(4): i_ = np.nonzero(same)[0]; teeth_ = i_[edge_()[1] >= 2]; same[teeth_] = False; up_[teeth_] |= bc[teeth_, 1] > rawcut(bc[teeth_, 2])
     g_c = np.arange(weld_.max() + 1); wt_ = weld_[BT[same]]
     while 1:
         g = g_c.copy(); q = g_c[wt_].min(1); [np.minimum.at(g, wt_[:, k], q) for k in range(3)]; g = g[g]
@@ -304,7 +314,7 @@ weld_ = np.unique(np.round(BP, 5), axis=0, return_inverse=True)[1].ravel(); firs
 for _ in range(C.get('ironNeck', 0)): # the raw neck's creases by the collar are ironed out
     s_ = np.zeros_like(q); n_ = np.zeros(len(q)); [(np.add.at(s_, e_[:, a], q[e_[:, 1 - a]]), np.add.at(n_, e_[:, a], 1)) for a in (0, 1)]; k = free & (n_ > 2); q[k] = q[k] * .4 + .6 * s_[k] / n_[k][:, None]
 BP = q[weld_]; log('ironed', int(free.sum()))
-bn = normals(BP, BT); over = BP[:, 1] - cutat(BP[:, 2]); neck_ = np.abs(BP[BT][..., 0]).max(1) < nk.get('reach', .16) + .03; crossing = skinny & neck_ & (over[BT].max(1) > 1e-6) & (over[BT].min(1) < -1e-6) & ~gold_ & (not WHOLE) & ~(same if 'hair' in C else np.zeros(len(BT), bool)); keep_ = ~up_ & ~crossing; nt, nu, addP, addW, addN, made = [], [], [], [], [], {}
+bn = normals(BP, BT); over = BP[:, 1] - rawcut(BP[:, 2]); neck_ = np.abs(BP[BT][..., 0]).max(1) < nk.get('reach', .16) + .03; crossing = skinny & neck_ & (over[BT].max(1) > 1e-6) & (over[BT].min(1) < -1e-6) & ~gold_ & (not WHOLE) & ~(same if 'hair' in C else np.zeros(len(BT), bool)); keep_ = ~up_ & ~crossing; nt, nu, addP, addW, addN, made = [], [], [], [], [], {}
 def cutpoint(i, j): # where an edge meets the cut
     q = (min(i, j), max(i, j))
     if q not in made: k = over[q[0]] / (over[q[0]] - over[q[1]]); made[q] = (len(BP) + len(addP), k); addP.append(BP[q[0]] * (1 - k) + BP[q[1]] * k); addW.append(BW[q[0]] * (1 - k) + BW[q[1]] * k); addN.append(bn[q[0]] * (1 - k) + bn[q[1]] * k)
@@ -347,9 +357,18 @@ for _ in range(C.get('neckSweep', 8)): s_ = np.zeros_like(PF); [np.add.at(s_, fq
 if 'chinSweep' in F: # a short chin squeezes the clean head's own crease under the lip into folds: swept smooth
     cs__ = (kind == 0) & (deg_ > 2) & ~edge0 & (PF[:, 1] < low - .005) & (PF[:, 1] > chin - .012) & (PF[:, 2] > ez[1] + .02) & (np.abs(PF[:, 0] - mid) < half * 1.1)
     for _ in range(F['chinSweep']): s_ = np.zeros_like(PF); [np.add.at(s_, fq_[:, a], PF[fq_[:, 1 - a]]) for a in (0, 1)]; PF[cs__] = PF[cs__] * .5 + .5 * s_[cs__] / deg_[cs__][:, None]
-under_ = cutat(PF[:, 2]) - PF[:, 1]; k = ss(.0005, .01, under_) * (kind == 0) * (np.abs(PF[:, 0]) < .17); away = PF * [1, 0, 1] - [0, 0, -.03]; away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9); PF = PF - away * (k * C.get('tuckIn', .006))[:, None]; log('neck swept: most moved, mm', round(float(np.linalg.norm((PF - from_)[soft_n], axis=1).max() * 1000), 1), 'folds left', int(folded().sum()))
+under_ = cutat(PF[:, 2]) - PF[:, 1]; k = ss(.0005, .01, under_) * (kind == 0) * (np.abs(PF[:, 0]) < .17); away = PF * [1, 0, 1] - [0, 0, -.03]; away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9); PF = PF - away * (k * (0 if LAYS else C.get('tuckIn', .006)))[:, None]; log('neck swept: most moved, mm', round(float(np.linalg.norm((PF - from_)[soft_n], axis=1).max() * 1000), 1), 'folds left', int(folded().sum()))
+if LAYS:
+    tc_ = pick(RTEX, bu[..., 0].mean(1), 1 - bu[..., 1].mean(1)); b3 = BP[bt]; own__ = (np.linalg.norm(tc_ / np.maximum(lum(tc_), .02)[:, None] - rf / lum(rf), axis=1) < .36) & (np.abs(b3[:, :, 0]).max(1) < nk.get('reach', .16)) & (np.abs(b3[:, :, 1].mean(1) - cutat(b3[:, :, 2].mean(1))) < .06); b3 = b3[own__]; grid_ = np.array([(1 - u - v, u, v) for u in np.linspace(0, 1, 7) for v in np.linspace(0, 1 - u, 7)]); X_l = np.einsum('gk,tkc->tgc', grid_, b3); fn_l = np.cross(b3[:, 1] - b3[:, 0], b3[:, 2] - b3[:, 0]); fn_l /= np.maximum(np.linalg.norm(fn_l, axis=1, keepdims=True), 1e-12)
+    line_j = lambda z: np.interp(z, [float(np.mean(ez)), float(PF[(kind == 0) & (np.abs(PF[:, 1] - chin) < .02)][:, 2].max())], [ey[0], chin]) + .002 # the jaw line of quick_freeze.py: nothing above it moves
+    h_l = PF[:, 1] - cutat(PF[:, 2]); deep_l = nk.get('sleeve', .035); mv_l = np.nonzero((kind == 0) & (h_l < deep_l) & (h_l > -.02) & (PF[:, 1] < line_j(PF[:, 2])) & (np.abs(PF[:, 0]) < .17))[0]; share_l = (1 - ss(0, deep_l, h_l[mv_l])) * ss(0, .01, line_j(PF[mv_l, 2]) - PF[mv_l, 1]); was_l = PF[mv_l].copy()
+    for i, k in zip(mv_l, share_l):
+        p = PF[i].copy()
+        for _ in range(4): D = np.linalg.norm(X_l - p, axis=2); t_, g_ = np.unravel_index(D.argmin(), D.shape); a_, n_l = b3[t_][0], fn_l[t_]; o = p - ((p - a_) @ n_l) * n_l; o = o if np.linalg.norm(o - X_l[t_, g_]) < .004 else X_l[t_, g_]; o = o + n_l * .0006; p[[0, 2]] = o[[0, 2]]
+        PF[i] += (p - PF[i]) * k
+    log('neck laid on the raw one: points', len(mv_l), 'most, mm', round(float(np.linalg.norm(PF[mv_l] - was_l, axis=1).max() * 1000), 1)); h_b = BP[:, 1] - cutat(BP[:, 2]); own_v = np.zeros(len(BP), bool); own_v[np.unique(bt[own__])] = True; in_b = np.array([0, 0, -.03]) - BP * [1, 0, 1]; in_b /= np.maximum(np.linalg.norm(in_b, axis=1, keepdims=True), 1e-9); BP = BP + in_b * (ss(.001, .014, h_b) * own_v * nk.get('behind', .005))[:, None]
 # the raw skin's edge is laid down on the clean neck, and the skin below it follows over 3 cm: an edge standing off by a few millimetres shows daylight, a step and a spike in profile
-wb_ = np.unique(np.round(BP, 5), axis=0, return_inverse=True)[1].ravel(); f1 = np.zeros(wb_.max() + 1, int); f1[wb_] = np.arange(len(BP)); e_ = np.sort(np.concatenate([wb_[bt][:, [0, 1]], wb_[bt][:, [1, 2]], wb_[bt][:, [2, 0]]]), 1); q, n_ = np.unique(e_, axis=0, return_counts=True); edge_i = f1[np.unique(q[n_ == 1])]; low_ = PF[kind == 0][:, 1].min(); edge_i = edge_i[(np.abs(BP[edge_i][:, 1] - cutat(BP[edge_i][:, 2])) < .03) & (np.abs(BP[edge_i][:, 0]) < nk.get('reach', .16)) & (BP[edge_i][:, 1] > low_)]
+wb_ = np.unique(np.round(BP, 5), axis=0, return_inverse=True)[1].ravel(); f1 = np.zeros(wb_.max() + 1, int); f1[wb_] = np.arange(len(BP)); e_ = np.sort(np.concatenate([wb_[bt][:, [0, 1]], wb_[bt][:, [1, 2]], wb_[bt][:, [2, 0]]]), 1); q, n_ = np.unique(e_, axis=0, return_counts=True); edge_i = f1[np.unique(q[n_ == 1])]; low_ = PF[kind == 0][:, 1].min(); edge_i = edge_i[(np.abs(BP[edge_i][:, 1] - cutat(BP[edge_i][:, 2])) < .03) & (np.abs(BP[edge_i][:, 0]) < nk.get('reach', .16)) & (BP[edge_i][:, 1] > low_)]; edge_i = edge_i[:0] if LAYS else edge_i
 nt3 = PF[tri[(kind[tri] == 0).all(1)]]; nt3 = nt3[nt3[:, :, 1].max(1) < chin + .13]; grid_ = np.array([(1 - u - v, u, v) for u in np.linspace(0, 1, 9) for v in np.linspace(0, 1 - u, 9)])
 def onto(p):
     X = np.einsum('gk,tkc->tgc', grid_, nt3); D = np.linalg.norm(X - p, axis=2); t_, g_ = np.unravel_index(D.argmin(), D.shape); a_, b_, c_ = nt3[t_]; n = np.cross(b_ - a_, c_ - a_); n /= max(np.linalg.norm(n), 1e-12); n *= np.sign(n @ (X[t_, g_] - [0, X[t_, g_][1], PF[kind == 0][:, 2].mean() * 0 - .03])) or 1; o = p - ((p - a_) @ n) * n; o = o if np.linalg.norm(o - X[t_, g_]) < .004 else X[t_, g_]; return o + n * .0003
@@ -400,8 +419,22 @@ for one_ in torn:
     for k_ in K: K[k_][shut_] = K[k_][shut_].mean(0)
 log('tears left:', len(tears()[1]))
 # more than 12 mm under the edge the clean neck is never seen, only pokes through when the head nods: it goes
-deep_ = (kind[tri] == 0).all(1) & ((cutat(PF[:, 2]) - PF[:, 1])[tri].min(1) > C.get('neckUnder', .012)) & (np.abs(PF[tri][:, :, 0]).max(1) < .17); tri, uv = tri[~deep_], uv[~deep_]; log('hidden neck taken away:', int(deep_.sum()), 'triangles')
+deep_ = (kind[tri] == 0).all(1) & ((cutat(PF[:, 2]) - PF[:, 1])[tri].min(1) > (0 if LAYS else C.get('neckUnder', .012))) & (np.abs(PF[tri][:, :, 0]).max(1) < .17); tri, uv = tri[~deep_], uv[~deep_]; log('hidden neck taken away:', int(deep_.sum()), 'triangles')
 b_f = np.nonzero(folded())[0]; log('still folded:', [(PF[ft_[i]].mean(0).round(3).tolist(), 'mm2', round(float(np.linalg.norm(np.cross(PF[ft_[i, 1]] - PF[ft_[i, 0]], PF[ft_[i, 2]] - PF[ft_[i, 0]])) * 5e5), 2)) for i in b_f])
+if LAYS: # the sleeve ends in one even line: every triangle across it is cut there, and the new points take their shapes and bones from the edge they lie on
+    h_c = PF[:, 1] - cutat(PF[:, 2]); cross_ = (kind[tri] == 0).all(1) & (h_c[tri].min(1) < -1e-7) & (h_c[tri].max(1) > 1e-7) & (np.abs(PF[tri][:, :, 0]).max(1) < .17) & (PF[tri][:, :, 1].max(1) < ey[1]); new_t, new_u, src_c, made_c = [], [], [], {}
+    def at_line(i, j):
+        q = (min(i, j), max(i, j))
+        if q not in made_c: made_c[q] = (len(PF) + len(src_c), h_c[q[0]] / (h_c[q[0]] - h_c[q[1]])); src_c.append((*q, made_c[q][1]))
+        n_, k = made_c[q]; return n_, k if q[0] == i else 1 - k
+    for t_, u_ in zip(tri[cross_], uv[cross_]):
+        poly = []
+        for a in range(3):
+            i, j = t_[a], t_[(a + 1) % 3]
+            if h_c[i] >= 0: poly.append((i, u_[a]))
+            if (h_c[i] >= 0) != (h_c[j] >= 0): n_, k = at_line(i, j); poly.append((n_, u_[a] * (1 - k) + u_[(a + 1) % 3] * k))
+        for a in range(1, len(poly) - 1): new_t.append([poly[0][0], poly[a][0], poly[a + 1][0]]); new_u.append([poly[0][1], poly[a][1], poly[a + 1][1]])
+    ia, ib, kc = np.array([q[0] for q in src_c]), np.array([q[1] for q in src_c]), np.array([q[2] for q in src_c])[:, None]; grow = lambda a: np.concatenate([a, a[ia] * (1 - kc) + a[ib] * kc]); PF, HW, K = grow(PF), grow(HW), {k: grow(a) for k, a in K.items()}; kind = np.concatenate([kind, np.zeros(len(ia), int)]); tri, uv = np.concatenate([tri[~cross_], new_t]), np.concatenate([uv[~cross_], new_u]); o_ = np.argsort(kind == 2, kind='stable'); to_ = np.empty(len(o_), int); to_[o_] = np.arange(len(o_)); PF, HW, K, kind, tri = PF[o_], HW[o_], {k: a[o_] for k, a in K.items()}, kind[o_], to_[tri]; log('sleeve cut even: points on its edge', len(ia))
 # near the cut the clean neck takes its bend and its light from the raw one, so the join does not show
 near = np.nonzero((kind == 0) & (PF[:, 1] < cutat(PF[:, 2]) + .03))[0]; dd = np.linalg.norm(PF[near][:, None] - BP[None], axis=2); j = np.argpartition(dd, 4, axis=1)[:, :4]; w = 1 / (np.take_along_axis(dd, j, 1) + 1e-4) ** 2; w /= w.sum(1, keepdims=True); k = 1 - ss(.0, .03, PF[near, 1] - cutat(PF[near, 2])); HW[near] = HW[near] * (1 - k[:, None]) + (BW[j] * w[..., None]).sum(1) * k[:, None]
 order = np.argsort(kind == 2, kind='stable'); assert (np.diff((kind == 2).astype(int)) >= 0).all(); nh = int((kind < 2).sum()); AP = np.concatenate([BP, PF]); AW = np.concatenate([BW, HW]); isx = (kind[tri] == 2).any(1); ht, hu = tri[~isx] + nb, uv[~isx]; xt, xu = tri[isx] + nb, uv[isx]; up3 = lambda u: np.stack([u[..., 0], 1 - u[..., 1]], -1); nv = nb + nh; SN = np.zeros((nv, 3)); SM = np.zeros(nv); SN[:nb] = bn; SM[:nb] = 1; SN[nb + near] = (bn[j] * w[..., None]).sum(1); SN[nb + near] /= np.linalg.norm(SN[nb + near], axis=1, keepdims=True); SM[nb + near] = k * .9
