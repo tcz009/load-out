@@ -6,7 +6,7 @@ import type {makeMojoCrew,Rail} from './mojo-crew-actor';
  * One copy, used by The Pit Team and by the hands-on Front of Stage shifts. */
 export type CrewActor=ReturnType<typeof makeMojoCrew>['actors'][number];
 export type Script=Generator<void,void,number>;
-const lerp=T.MathUtils.lerp,V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+const lerp=T.MathUtils.lerp,V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);export const V3=V;
 /** A point in a section's own frame, out in the world. */
 export const around=(at:T.Vector3,yaw:number,x:number,z:number,y=0)=>V(at.x+x*Math.cos(yaw)+z*Math.sin(yaw),y,at.z-x*Math.sin(yaw)+z*Math.cos(yaw));
 export function* tween(t:number,fn:(u:number)=>void,ease=true):Script{let e=0;while(e<t){e+=yield;const u=Math.min(1,e/t);fn(ease?smooth(u):u);}fn(1);}
