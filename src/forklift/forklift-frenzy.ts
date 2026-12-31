@@ -10,6 +10,8 @@ import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import {CONES,EDGES,FORKS_DOWN,KERB,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
 import {Loader,type Yard} from './flatbed-loader';
+import {inTheWay} from './flatbed-pack';
+import type {Yaw} from '../game/types';
 import {Banksman,TALL,type Work} from './flatbed-banksman';
 import {atGate,GATE_TURN,GateMan} from './gate-man';
 import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
@@ -507,6 +509,7 @@ export class ForkliftFrenzy {
     this.drawTerry(job);
     this.updatePickupGuide();
     this.updateGhost();
+    this.lookForRoom();
     this.updateCamera(step);
     this.updateYardAudio(step);
     this.updateHud();
@@ -1462,10 +1465,40 @@ export class ForkliftFrenzy {
     }
   }
 
+  /** What the player is told when a load on a lorry leaves no room for one still to come. Worked out a little at a time, once for each way the lorries stand. */
+  private room: { key: string; work: ReturnType<typeof inTheWay> | null; truck: number; found: { move: string; of: string } | null } = { key: '', work: null, truck: 0, found: null };
+  private lookForRoom(spare = 2): void {
+    if (this.turn.on || this.finishing) return;
+    const lorries = this.lorries(), key = `${this.level.id} ${this.carry?.uid ?? ''} ${lorries.map((l) => l.state.pieces.map((p) => `${p.uid}@${p.pos}`).join()).join('|')}`, room = this.room;
+    const start = (truck: number) => {
+      const quarter = (yaw: number) => ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4 as Yaw, lorry = lorries[truck], free = new Set(this.loose().map((b) => b.id));
+      room.truck = truck;
+      room.work = lorry ? inTheWay(lorry, this.cargos.filter((c) => c.truck === truck && c.state !== 'loaded').map((c) => ({ uid: c.uid, typeId: c.typeId, yaw: quarter(c.yaw + Math.PI / 2) })),
+        lorry.state.pieces.filter((p) => free.has(p.uid)).map((p) => ({ uid: p.uid, typeId: p.typeId, yaw: p.yaw }))) : null;
+    };
+    if (room.key !== key) { room.key = key; room.found = null; start(0); }
+    const from = performance.now();
+    while (room.work) {
+      const next = room.work.next();
+      if (next.done) { room.found = next.value; if (next.value) room.work = null; else start(room.truck + 1); }
+      if (performance.now() - from >= spare) break;
+    }
+  }
+
+  /** The hint for it, or null when all is well or the player is already at that load. */
+  private roomWords(): string | null {
+    const found = this.room.found, name = (uid: string) => this.cargos.find((c) => c.uid === uid)?.label.split(' · ')[0] ?? 'that load';
+    if (!found) return null;
+    if (this.carry) return this.carry.uid === found.of ? `Put this down: ${name(found.move)} has to move first` : null;
+    return this.aimed()?.id === found.move ? null : `Move ${name(found.move)} first: no room for ${name(found.of)}`;
+  }
+
   private promptText(): string {
     if (this.mode !== 'play') return '';
     if (this.turn.on && !this.handsOffNow) return this.finishing ? 'Crew: driving clear of the lorry' : this.hands?.part === 'think' ? 'Crew: working out the way round' : this.carry ? `Crew: loading ${this.carry.label}` : 'Crew: going for the next load';
     if (this.finishing) return this.sendOff?.stage === 'clear' ? this.sendOff.blockedBy(this.machineShapes()) ? 'Strapped down. Drive the forklift out of the lorry’s way' : 'Hold on, the gate is opening' : '';
+    const room = this.roomWords();
+    if (room && !this.lowering) return room;
     if (this.carry) {
       const spot = this.spot(), name = this.trucks.length > 1 ? `lorry ${String.fromCharCode(65 + this.carry.truck)}` : 'the lorry';
       if (this.lowering) return 'Going down';

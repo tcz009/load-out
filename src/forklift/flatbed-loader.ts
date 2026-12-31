@@ -1,5 +1,5 @@
 import {bedPlace,overBed,setDownAt,pickState,steerFor,type Line,type Lorry} from './flatbed-load';
-import {findPacking,type ToLoad} from './flatbed-pack';
+import {findPacking,toMove,type ToLoad} from './flatbed-pack';
 import {Follow,findWay,type Leg,type Place,type Slow} from './flatbed-way';
 import {FORKS_DOWN,SHIFT_M,machineBoxes,type Box,type Machine,type Pose,type Seat} from './flatbed-yard';
 import type {Vec3,Yaw} from '../game/types';
@@ -20,9 +20,9 @@ export class Loader{
  spare=Infinity;
  constructor(seed=1,private readonly patience=9){this.seed=seed*7919;}
  private roll=()=>{this.seed=(this.seed*1103515245+12345)&0x7fffffff;return this.seed/0x7fffffff;};
- private away:Place|null=null;private way:1|-1=-1;/** loads put back on the ground to start again */private drops=0;/** has backed up to line up again on this try */private lined=false;private from=0;
+ private away:Place|null=null;private way:1|-1=-1;/** loads put back on the ground to start again */private drops=0;/** loads moved along to make room */private moved=0;/** a load on the lorry that has to move next */private first:string|null=null;/** no use going on: put down what is on the forks, then stop */private giving=false;/** has backed up to line up again on this try */private lined=false;private from=0;
  /** Takes over from wherever the machine was left. */
- begin(y:Yard){this.fails=0;this.drops=0;this.again=0;this.lost=this.done=false;this.go(this.free(y)?'think':'off');return this;}
+ begin(y:Yard){this.fails=0;this.drops=0;this.moved=0;this.first=null;this.giving=false;this.again=0;this.lost=this.done=false;this.go(this.free(y)?'think':'off');return this;}
  /** All loaded: over to `to`, out of the lorry's way. */
  leave(to:Place){this.away=to;}
  private go(part:Part){this.plan=null;if(part==='think')this.lined=false;this.part=part;this.at=0;this.still=0;this.idle=0;}
@@ -84,24 +84,31 @@ export class Loader{
  private free(y:Yard){const m={...y.machine,hw:y.machine.hw+.12,tip:y.machine.tip+.3},boxes=machineBoxes(m,y.pose,y.forks,y.seat);
   return !y.solids.some(s=>boxes.some(b=>Math.hypot(s.x-b.x,s.z-b.z)<Math.hypot(s.hw,s.hd)+Math.hypot(b.hw,b.hd)&&near(b,s)));}
  private *think(y:Yard):Slow<void>{
-  this.line=null;if(this.fails>this.patience){this.lost=true;return;}
+  this.line=null;if(this.giving&&!y.carry){this.lost=true;return;}
+  // Nobody walks off with a load up on the forks: down with it first.
+  if(this.fails>this.patience){if(y.carry&&!this.giving){this.giving=true;this.fails=this.patience-3;yield* this.setAside(y);return;}this.lost=true;return;}
+  const on=(truck:number):ToLoad[]=>y.stock.filter(s=>s.on&&s.free&&s.truck===truck).map(s=>({uid:s.uid,typeId:s.typeId,yaw:quarter(s.box.yaw)}));
   if(this.away){const to=this.away;yield* this.drive(y,()=>to,'off');return;}
   const left=(truck:number,also?:string):ToLoad[]=>y.stock.filter(s=>s.truck===truck&&(!s.on||s.uid===also)&&s.uid!==y.carry?.uid).map(s=>({uid:s.uid,typeId:s.typeId,yaw:quarter(s.on?s.box.yaw:s.box.yaw+Math.PI/2)}));
   if(y.carry){
    const t=y.carry.truck,lorry=y.lorries[t]!,mine:ToLoad={uid:y.carry.uid,typeId:y.carry.typeId,yaw:quarter(y.seat!.yaw+Math.PI/2)};
    // This one goes on now, wherever leaves room for the others.
-   let plan:Vec3|null=null,least=Infinity;for(let k=0;k<(plan?6:12)&&least>0;k++){const way=yield* findPacking(lorry,[mine],0,2,this.roll,1);if(!way)continue;const s=lorry.state.clone();s.place({uid:mine.uid,typeId:mine.typeId,pos:way.puts[0]!.pos,up:1,yaw:mine.yaw});const rest=yield* findPacking({...lorry,state:s},left(t),y.floor+4,2,this.roll,25);if(!rest)continue;
+   let plan:Vec3|null=null,least=Infinity;const seen=new Set<string>();for(let k=0;k<14&&least>0;k++){const way=yield* findPacking(lorry,[mine],0,2,this.roll,1,seen);if(!way)break;seen.add(String(way.puts[0]!.pos));const s=lorry.state.clone();s.place({uid:mine.uid,typeId:mine.typeId,pos:way.puts[0]!.pos,up:1,yaw:mine.yaw});const rest=yield* findPacking({...lorry,state:s},left(t),y.floor+4,2,this.roll,25);if(!rest)continue;
     // The first way that leaves everything a bit of play; if there is none, the least tight.
     const tight=way.tight+rest.tight;if(tight<least){least=tight;plan=way.puts[0]!.pos;}}
+   // No play however it goes on: something on the lorry has to move along first, so this one waits on the ground.
+   if(least>0&&!this.giving&&this.moved<3&&(this.first=yield* toMove(lorry,[mine,...left(t)],on(t),plan?least:99,this.roll))){this.moved++;yield* this.setAside(y);return;}
    plan??=(yield* findPacking(lorry,[mine],0,2,this.roll,4))?.puts[0]!.pos??null;this.put=plan;if(!plan){yield* this.setAside(y);return;}
    const at=bedPlace(lorry,plan,lorry.state.dimsOf(mine.typeId,1,mine.yaw)),z=at.z+y.seat!.across+y.pose.shift*SHIFT_M,near=lorry.x-Math.max(lorry.state.W*.25,lorry.board??0),half=Math.abs(Math.cos(y.seat!.yaw))*y.seat!.hd+Math.abs(Math.sin(y.seat!.yaw))*y.seat!.hw;
    this.line={x:lorry.x,z,heading:Math.PI/2};yield* this.drive(y,run=>({x:near-Math.max(y.seat!.ahead+half,y.machine.tip)-run,z,heading:Math.PI/2}),'raise');return;
   }
-  let want:Stock|null=null;
-  for(const [t,lorry] of y.lorries.entries()){
+  let want:Stock|null=y.stock.find(s=>s.uid===this.first&&s.on&&s.free)??null;this.first=null;
+  if(!want)for(const [t,lorry] of y.lorries.entries()){
    const todo=left(t);if(!todo.length&&(y.floor<=0||(yield* findPacking(lorry,[],y.floor,2,this.roll,1))))continue;
    const plan=todo.length?yield* findPacking(lorry,todo,y.floor+4,2,this.roll):null;
-   if(plan){want=y.stock.find(s=>s.uid===plan.puts[0]!.uid)!;break;}
+   if(plan){
+    const move=plan.tight&&this.moved<3?yield* toMove(lorry,todo,on(t),plan.tight,this.roll):null;if(move)this.moved++;
+    want=y.stock.find(s=>s.uid===(move??plan.puts[0]!.uid))!;break;}
    // It will not all go on like this: one has to come off again.
    for(const s of y.stock.filter(s=>s.on&&s.free&&s.truck===t).sort(()=>this.roll()-.5)){const state=lorry.state.clone();state.remove(s.uid);if(yield* findPacking({...lorry,state},left(t,s.uid),y.floor+2,2,this.roll,40)){want=s;break;}}
    want??=y.stock.filter(s=>s.on&&s.free&&s.truck===t).sort(()=>this.roll()-.5)[0]??y.stock.find(s=>!s.on&&s.truck===t)??null;break;
@@ -113,7 +120,7 @@ export class Loader{
  }
  /** There is no room left for what is on the forks: it goes back on the ground, and then something else has to move first. */
  private *setAside(y:Yard):Slow<void>{
-  if(++this.drops>4){this.lost=true;return;}
+  if(++this.drops>4&&!this.giving){this.fails=this.patience+1;yield* this.think(y);return;}
   const m={...y.machine,hw:y.machine.hw+.35,tip:y.machine.tip+.3,rear:y.machine.rear+.6},seat={...y.seat!,hw:y.seat!.hw+.35,hd:y.seat!.hd+.35},spots:(Place&{far:number})[]=[];
   for(let x=-12;x<=12.5;x+=1.2)for(let z=-7;z<=7.5;z+=1.2){const p={x,z,heading:0},b=machineBoxes(m,{...p,shift:0},FORKS_DOWN,seat);if(!y.solids.some(s=>b.some(q=>near(q,s))))spots.push({...p,far:Math.hypot(x-y.pose.x,z-y.pose.z)});}
   for(const to of spots.sort((a,b)=>a.far-b.far).filter((_,i)=>i%3===0).slice(0,6)){yield* this.drive(y,()=>to,'drop');if((this.part as Part)==='way')return;}
