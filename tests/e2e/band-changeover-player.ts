@@ -3,8 +3,11 @@ import {wrapAngle} from '../../src/plant/forklift-motion';
 import {RiserPilot} from '../../src/changeover/changeover-assist';
 import {SHIFTS,allRisers} from '../../src/changeover/changeover-plan';
 import {solidsNow,type ChangeSave} from '../../src/changeover/changeover-state';
-import {RiserMotion,still} from '../../src/changeover/riser-motion';
+import {RiserMotion,still,type RiserInput} from '../../src/changeover/riser-motion';
 export type Beat='clear'|'off'|'on'|'set'|'box'|'check'|'prop'|'stand'|'strip'|'finale';
+/** Somebody who sees the riser only now and then pushes it gently, for their
+ * pushes last longer. `every`: seconds between two looks. */
+export const gentle=(o:RiserInput,every:number):RiserInput=>{const k=Math.min(1,.4/every);return {...o,throttle:o.throttle*k,steer:o.steer*k,side:o.side*k};};
 /** Plays the shift that is open, start to finish, the way a person does: a tap
  * on the real mic, plug or brake in the picture, and a thumb on the stick to
  * push and steer. It reads only what the scene publishes about itself and never
@@ -37,7 +40,7 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
    const plan=allRisers(SHIFTS[Number(s.shift)-1]).find(r=>r.id===s.active)!,[x,z,heading,vx,vz,turn,castor]=s.riser.split(',').map(Number);if(pilot?.plan!==plan){pilot=new RiserPilot(plan);m=new RiserMotion(still(x,z,heading),plan.body);solids=solidsNow(await save(),plan.id);}
    Object.assign(m!.pose,{x,z,heading,vx,vz,turn,castor});const o=pilot.next(dt,m!,solids);if(pilot.lost)throw new Error('No way: '+JSON.stringify(s));
    if(pilot.done||Math.hypot(plan.to.x-x,plan.to.z-z)<.05&&Math.abs(wrapAngle(plan.to.heading-heading))<.03){await push(0,0);await key('z',false);await key('c',false);const b=job.locator('.co-act');if(await b.isVisible())await act(b);await page.waitForTimeout(150);continue;}
-   if((s.creep==='true')!==!!o.creep)await page.keyboard.press('e');/* Somebody who sees the riser only now and then pushes it gently: their pushes last longer. */const k=Math.min(1,.4/every);await push(o.steer*k,o.throttle*k);await key('z',o.side>.25);await key('c',o.side<-.25);hands++;every+=((Date.now()-now)/1000-every)*.3;continue;
+   if((s.creep==='true')!==!!o.creep)await page.keyboard.press('e');const g=gentle(o,every);await push(g.steer,g.throttle);await key('z',o.side>.25);await key('c',o.side<-.25);hands++;every+=((Date.now()-now)/1000-every)*.3;continue;
   }
   if(pointer&&s.mode==='walk'){
    await key('z',false);await key('c',false);pilot=null;const b=job.locator('.co-act');if(!s.going&&await b.isVisible()){await drop();await act(b);await page.waitForTimeout(200);continue;}
