@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 281f884b9ec1d656c594a9e04ba50eb76f5500f4",
+  "baseCommit": "working-tree based on eaa54cf9ca00117bc3f0d00049d1154ace865043",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3035,7 +3035,7 @@
     "gaffer.v3.blueprint.delivery": [
       "src/barrier/pit-team-shift.ts:114",
       "src/site-service/plant-drop-shift.ts:159",
-      "src/venues/creative-event.ts:500"
+      "src/venues/creative-event.ts:501"
     ],
     "gaffer.v3.blueprint.go": [
       "src/venues/creative-event.ts:358"
@@ -3104,14 +3104,14 @@
       "src/venues/creative-event.ts:350"
     ],
     "gaffer.v3.blueprint.build": [
-      "src/venues/creative-event.ts:500"
+      "src/venues/creative-event.ts:501"
     ],
     "gaffer.v3.blueprint.crew": [
       "src/venues/creative-event.ts:334"
     ],
     "gaffer.v3.event.orders_done": [
       "src/venues/creative-event.ts:333",
-      "src/venues/creative-event.ts:500"
+      "src/venues/creative-event.ts:501"
     ],
     "gaffer.v3.event.pending_go": [
       "src/venues/creative-event.ts:353"
@@ -3522,7 +3522,7 @@
     ],
     "machine.winch": [
       "src/hoists/truss-shift.ts:76",
-      "src/hoists/truss-shift.ts:308",
+      "src/hoists/truss-shift.ts:304",
       "src/plant/plant-yard.ts:33",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:63"
@@ -3726,7 +3726,7 @@
       "src/drone/drone-job.ts:41",
       "src/game/audio.ts:120",
       "src/hoists/truss-shift.ts:76",
-      "src/hoists/truss-shift.ts:308",
+      "src/hoists/truss-shift.ts:304",
       "src/nye/stadium-pyro-job.ts:28",
       "src/ui/app.ts:1120",
       "src/ui/app.ts:1125",

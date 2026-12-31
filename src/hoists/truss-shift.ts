@@ -241,11 +241,7 @@ export class TrussHoistsShift{
   const back=(w:number,fov:number)=>w/2/(Math.tan(fov*Math.PI/360)*aspect);
   if(this.save.phase==='brief'){const a=this.reduced?.3:this.time*.08;return tall?{eye:V(x0-3.4+Math.sin(a)*.8,3.3,6.2),target:V(mid-len*.12,-.6,-.4),fov:62}:{eye:V(x0-2.6+Math.sin(a)*1.4,3.4,8.2),target:V(mid+len*.16,1.2,-1.6),fov:50};}
   if(this.rigger?.on)return this.rigger.shot(aspect<1);
-  if((!s||this.save.phase==='result')&&p.lamps.length){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
-  if(!s||this.save.phase==='result'){
-   const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,y*.62,0),fov};
-   return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,0),fov};
-  }
+  if(!s||this.save.phase==='result'){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
   if(j.rigging){
    const q=j.lift.pose,o=(x:number,y:number,z:number)=>{const n=at(q,x,z);return V(n.x,y,n.z);},mark=s.do==='rig'?p.hoists[s.hoist]:q.x-2,wide=tall?1:.8;
    if(j.rigPart==='hands'){
