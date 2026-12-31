@@ -70,12 +70,18 @@ const BOX_OUT=V(0,Math.sin(PLATE.tilt),Math.cos(PLATE.tilt));
 /** Part way from hole to hole: lifted out, along, and down into the next. */
 function between(v:number){const n=clamp((v-.06)/.88*7,0,7),i=Math.min(6,Math.floor(n)),u=smooth(n-i),p=hole(i).lerp(hole(i+1),u),near=Math.abs(n-Math.round(n));return p.addScaledVector(BOX_OUT,.012+.075*smooth(near*3));}
 const PLUG_OUT=.085;
+/** From the hole to the middle of the grip of a plug, and to where its lead comes out. */
+const PLUG_GRIP=.075,PLUG_END=.112;
+/** The right-hand side of somebody who faces this way: a plug lies with its flat across, for whoever comes to it. */
+const rightOf=(yaw:number)=>V(-Math.cos(yaw),0,Math.sin(yaw));
 /** On the desk: a knob for each line, in a row under the right hand, and where the other hand rests. Out from its middle. */
 const KNOB_Y=DESK.top+.335;
 export const knobAt=(ch:Channel)=>V(DESK.x+.27,KNOB_Y,DESK.z-.33+CHANNELS.indexOf(ch)*.115);
 /** The four faders of the lights: 0 is towards whoever stands there. */
 export const faderAt=(i:number,v:number)=>V(DESK.x+.31-.09*v,KNOB_Y+.012,LIGHT_DESK.z-.2+i*.115);
 const SWING=.5,REST=.5;
+/** How far over a knob the middle of its fin is: room for the finger ends over the desk. */
+const FIN=.064;
 /** A lead from one plug to the other. Straight out of the plug, over in one round droop, and it meets the boards lying flat: no corners.
  * The runs over the shoulder and out of the trunk in the Cable Crew job are bent the same way, through many close points. */
 export function leadRun(a:T.Vector3,ao:T.Vector3,b:T.Vector3,bo:T.Vector3,bow:number){
@@ -117,7 +123,7 @@ export class SoundStage{
   const boom=(m:{x:number;z:number})=>{const g=new T.Group(),mic=this.stock.put('mic',.065,0,.21);g.add(mic);g.position.set(m.x,0,m.z);this.props.add(g);return g;};this.booms={drums:boom(MICS.drums),voice:boom(MICS.voice)};
   this.desk(put);this.lightDesk(put);this.lights=new StageLights(this.props,art.lamp);this.boxFront();this.trunk();
   for(const ch of CHANNELS)this.leads.set(ch,new Lead(this.props,{drums:0x2f6fb5,bass:0xb5402f,guitar:0x2f8f56,keys:0xc99a2b,voice:0x7a52a8}[ch],.2+CHANNELS.indexOf(ch)*.09));
-  for(const id of [...CHANNELS.map(c=>'box:'+c),'src:bass','src:guitar','src:keys'])this.plugs.set(id,this.plug());
+  for(const id of [...CHANNELS.map(c=>'box:'+c),'src:bass','src:guitar','src:keys','src:drums'])this.plugs.set(id,this.plug());
   this.inHand=this.coil(0x24282e);this.inHand.visible=false;this.props.add(this.inHand);
   this.cast=new CrewCast(audio);this.bodies=Object.fromEntries(WHO.map(w=>{const t=makeMojoCrew('crew',1),actor=t.actors[0];this.crews.push(t);s.add(actor.root);this.cast.add(w,actor,models[w]);return [w,{actor,skin:this.cast.skin(w)!}];})) as Record<Who,Body>;
   for(let i=0;i<2;i++){const m=new T.Mesh(new T.CylinderGeometry(.0065,.009,.4,8).translate(0,.13,0),new T.MeshStandardMaterial({color:0xd9b27a,roughness:.7}));m.castShadow=true;this.sticks.push(m);s.add(m);}
@@ -128,21 +134,22 @@ export class SoundStage{
   // On its own case, its working side towards whoever stands at it.
   const under=put('flight',DESK.x,0,DESK.z,Math.PI/2);under.scale.set(.96,DESK.top/.472,.92);put('desk',DESK.x,DESK.top,DESK.z,Math.PI/2);
   const strip=addBox(this.props,[.15,.03,.78],[DESK.x+.27,KNOB_Y-.045,DESK.z],'#20262c',{rough:.6});strip.castShadow=true;
-  for(const ch of CHANNELS){const g=new T.Group(),m=(c:number)=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:.2}),base=new T.Mesh(new T.CylinderGeometry(.026,.031,.03,20),m(0x353d45)),bar=new T.Mesh(new T.CapsuleGeometry(.008,.05,4,8),m(0xe7b73c));base.position.y=-.016;bar.rotation.z=Math.PI/2;bar.position.y=.004;g.add(base,bar);g.position.copy(knobAt(ch));this.props.add(g);this.knobs.set(ch,g);
+  for(const ch of CHANNELS){const g=new T.Group(),m=(c:number)=>new T.MeshStandardMaterial({color:c,roughness:.5,metalness:.2}),base=new T.Mesh(new T.CylinderGeometry(.026,.031,.03,20),m(0x353d45)),bar=new T.Mesh(new T.BoxGeometry(.058,.058,.008).translate(0,FIN,0),m(0xe7b73c)),neck=new T.Mesh(new T.CylinderGeometry(.008,.01,FIN-.028,12).translate(0,(FIN-.028)/2,0),m(0x353d45));base.position.y=-.016;bar.castShadow=true;g.add(base,neck,bar);g.position.copy(knobAt(ch));this.props.add(g);this.knobs.set(ch,g);
    const lamp=new T.MeshBasicMaterial({color:0x2a3038}),dot=new T.Mesh(new T.CylinderGeometry(.01,.01,.01,12),lamp);dot.position.set(DESK.x+.215,KNOB_Y-.026,knobAt(ch).z);this.props.add(dot);this.leds.set(ch,lamp);}
  }
  private lightDesk(put:(id:string,x:number,y:number,z:number,yaw?:number)=>T.Group){
-  put('flight',DESK.x,0,LIGHT_DESK.z,Math.PI/2).scale.set(.86,DESK.top/.472,.92);put('lightdesk',DESK.x,DESK.top,LIGHT_DESK.z,Math.PI/2);addBox(this.props,[.19,.03,.5],[DESK.x+.265,KNOB_Y-.02,LIGHT_DESK.z-.03],'#20262c',{rough:.6});
-  LIGHTS.forEach((_,i)=>{const a=faderAt(i,.5);addBox(this.props,[.13,.004,.01],[a.x,KNOB_Y-.003,a.z],'#0a0c0f');const c=addBox(this.props,[.026,.03,.034],[a.x,a.y,a.z],'#e7b73c');this.faders.push(c);});
+  put('flight',DESK.x,0,LIGHT_DESK.z,Math.PI/2).scale.set(.86,DESK.top/.472,.92);put('lightdesk',DESK.x,DESK.top,LIGHT_DESK.z,Math.PI/2);addBox(this.props,[.19,.03,.7],[DESK.x+.265,KNOB_Y-.02,LIGHT_DESK.z+.07],'#20262c',{rough:.6});
+  LIGHTS.forEach((_,i)=>{const a=faderAt(i,.5);addBox(this.props,[.13,.004,.01],[a.x,KNOB_Y-.003,a.z],'#0a0c0f');const c=addBox(this.props,[.024,.014,.03],[a.x,a.y,a.z],'#353d45'),fin=new T.Mesh(new T.BoxGeometry(.008,.058,.058).translate(0,FIN-.013,0),new T.MeshStandardMaterial({color:0xe7b73c,roughness:.5,metalness:.2})),neck=new T.Mesh(new T.CylinderGeometry(.007,.009,FIN-.035,10).translate(0,(FIN-.035)/2,0),c.material);fin.castShadow=true;c.add(fin,neck);this.faders.push(c);});
  }
  private boxFront(){
   const map=canvasTexture(1024,569,c=>{c.fillStyle='#12161b';c.fillRect(0,0,1024,569);c.strokeStyle='#59626c';c.lineWidth=10;c.strokeRect(8,8,1008,553);c.textAlign='center';HOLES.forEach((h,i)=>{const k=1024/PLATE.w,x=512+(i%4-1.5)*.17*k,y=284-((.5-(i>>2))*.17+.014)*k;c.fillStyle='#3a424b';c.beginPath();c.arc(x,y,66,0,7);c.fill();c.fillStyle='#050608';c.beginPath();c.arc(x,y,46,0,7);c.fill();c.fillStyle=h?'#f3f6fa':'#7f8a95';c.font='800 50px system-ui';c.fillText(h?NAMES[h].toUpperCase():'SPARE',x,y+118);});});this.textures.push(map);
   const plate=new T.Mesh(new T.PlaneGeometry(PLATE.w,PLATE.h),new T.MeshStandardMaterial({map,roughness:.6}));plate.position.set(BOX.x,PLATE.y,BOX.z+.045);plate.rotation.x=-PLATE.tilt;plate.receiveShadow=true;this.props.add(plate);addBox(this.props,[.72,.52,.4],[BOX.x,.26,BOX.z-.02],'#1b1f24',{rough:.7});
  }
- private coil(color:number){const g=new T.Group(),m=new T.MeshStandardMaterial({color,roughness:.65});for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.115+(i%2)*.012,.0095,6,30),m);r.rotation.x=Math.PI/2+(i%3-1)*.05;r.position.y=.012+i*.014;r.castShadow=true;g.add(r);}const p=this.plugShape();p.position.set(.12,.05,.02);p.rotation.z=1.3;g.add(p);return g;}
+ private coil(color:number){const g=new T.Group(),m=new T.MeshStandardMaterial({color,roughness:.65});for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.115+(i%2)*.012,.0095,6,30),m);r.rotation.x=Math.PI/2+(i%3-1)*.05;r.position.y=.012+i*.014;r.castShadow=true;g.add(r);}const p=this.plugShape();p.position.set(.03,.05,-.125);p.rotation.z=1.3;g.add(p);return g;}
  private trunk(){addBox(this.props,[.56,.62,.84],[TRUNK.x,.31,TRUNK.z],'#191d22',{rough:.6});for(const y of [.02,.6])for(const e of [-1,1]){addBox(this.props,[.58,.03,.03],[TRUNK.x,y,TRUNK.z+e*.41],'#c3ccd2',{metal:.8,rough:.3});addBox(this.props,[.03,.03,.86],[TRUNK.x+e*.275,y,TRUNK.z],'#c3ccd2',{metal:.8,rough:.3});}
   for(let i=0;i<4;i++){const c=this.coil([0x24282e,0x2c3138,0x24282e,0x1e2227][i]);c.position.set(TRUNK.x+(i%2?-.12:.12),.62,TRUNK.z+(i<2?-.2:.18));this.props.add(c);this.coils.push(c);}}
- private plugShape(){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0xb9c2ca,metalness:.8,roughness:.3}),a=new T.Mesh(new T.CylinderGeometry(.013,.015,.062,14).translate(0,.031,0),m),b=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.04,8).translate(0,-.018,0),m);a.castShadow=true;g.add(a,b);return g;}
+ /** A plug with a flat moulded grip at the back, as thick and as wide as finger and thumb take (`pinch` in src/render/hand-holds.ts). Its hole is at 0, and it comes out along +y. */
+ private plugShape(){const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xb9c2ca,metalness:.8,roughness:.3}),dark=new T.MeshStandardMaterial({color:0x2b3239,roughness:.6}),rod=(a:number,b:number,from:number,to:number,m:T.Material)=>new T.Mesh(new T.CylinderGeometry(b,a,to-from,14).translate(0,(from+to)/2,0),m),grip=new T.Mesh(new T.BoxGeometry(.056,.058,.008).translate(0,PLUG_GRIP,0),dark);for(const m of [rod(.0045,.0045,-.038,.002,steel),rod(.015,.013,0,.03,steel),rod(.008,.008,.03,PLUG_GRIP-.028,dark),grip,rod(.0085,.0085,PLUG_GRIP+.028,PLUG_END+.004,dark)]){m.castShadow=true;g.add(m);}return g;}
  private plug(){const g=this.plugShape();this.props.add(g);return g;}
  // ---- the day so far ---------------------------------------------------------------------------------------------------
  /** What is wrong on the stage, as it is found. */
@@ -160,13 +167,17 @@ export class SoundStage{
  get signing(){return this.ending.stage!=='waiting';}
  // ---- hands ------------------------------------------------------------------------------------------------------------
  private hand(at:T.Vector3,palm:T.Vector3,from:T.Vector3,out:number,yaw:number):Hold{const w=(v:T.Vector3)=>v.applyAxisAngle(UP,yaw);return {pose:'Flat',at,palm:w(palm),from:w(from),elbow:w(V(out*.8,-.7,-.25))};}
+ /** A palm laid on something flat: `at` is on its top, under the knuckles. */
+ private rest(at:T.Vector3,side:number,yaw:number):Hold{const out=rightOf(yaw).multiplyScalar(-side);return {pose:'Flat',hold:'flat',at,thumb:out.clone().negate(),from:V(0,.12,-1).applyAxisAngle(UP,yaw),elbow:V(side*.9,-.35,-.5).applyAxisAngle(UP,yaw)};}
+ /** Finger and thumb of the right hand on the flat of something, from the back of it: `out` is the way back. */
+ private pinch(at:T.Vector3,out:T.Vector3,thumb:T.Vector3,yaw:number):Hold{return {...this.grip(at,thumb,V(),-1,yaw),hold:'pinch',from:out.clone()};}
  private grip(at:T.Vector3,thumb:T.Vector3,from:T.Vector3,out:number,yaw:number,pose:'Grip_Pin'|'Grip_Handle'='Grip_Handle'):Hold{return {pose,at,thumb,from:from.applyAxisAngle(UP,yaw),elbow:V(out*.8,-.6,-.15).applyAxisAngle(UP,yaw)};}
  /** The sound man's two hands for whatever is being done, right one first, and how far over they bend. */
  myHands():{holds:readonly [Hold,Hold]|null;lean:number;low:number}{
   const w=this.work,y=this.me.heading;
-  if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
-  if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
-  if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
+  if(!w)return this.carrying?{/* palms under the coil, thumbs forward */holds:([.122,-.122] as const).map((x):Hold=>({...this.grip(this.palm(x),V(0,0,1).applyAxisAngle(UP,y),V(-Math.sign(x)*.7,-.6,-.2),-Math.sign(x),y),hold:'bar'})) as [Hold,Hold],lean:.02,low:0}:{holds:null,lean:0,low:0};
+  if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.pinch(k.add(V(0,FIN,0)),UP,V(1,0,0).applyAxisAngle(UP,y+REST-a),y),this.rest(V(DESK.x+.29,KNOB_Y-.029,DESK.z+.34),1,y)],lean:.14,low:0};}
+  if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.pinch(f.add(V(0,FIN-.013,0)),UP,rightOf(y).negate(),y),this.rest(V(DESK.x+.29,KNOB_Y-.004,LIGHT_DESK.z+.31),1,y)],lean:.14,low:0};}
   if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand has the handle, whatever the right one does */back=():Hold=>({...this.grip(on('back'),l.along(i,HANDLE_WAY.clone()),V(.35,-.45,-.8),1,y),hold:'tool',elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}),clamp=(out:number):Hold=>({...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),out,y),hold:'lever',from:l.onYoke(i,V(0,0,-1),true)});
    // Swinging and clamping are one hold: the bar is slack in the hand until it is turned.
    if(w.kind==='aim')return {holds:[clamp(-1),back()],lean:.14,low:0};
@@ -175,10 +186,10 @@ export class SoundStage{
    return {holds:[tab('frame',1),tab('frame left',-1)],lean:.02,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
-  if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,.035);return {holds:[this.grip(at,BOX_OUT.clone().negate(),V(-.85,.45,-.3),-1,y,'Grip_Pin'),this.hand(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),V(0,-1,0),V(.2,.5,-.8),1,y)],lean:.26,low:.8};}
-  const j=JACKS[t.ch as keyof typeof JACKS]??JACKS.bass,src=t.ch==='drums'?this.drumPlug():j,plug=p.get(t.ch==='drums'?'box:drums':'src:'+t.ch)!;void plug;const at=src.at.clone().addScaledVector(src.out,(1-v)*PLUG_OUT+.035),level=Math.abs(src.out.y)<.5;
+  if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,PLUG_GRIP);return {holds:[this.pinch(at,BOX_OUT,rightOf(y).negate(),y),this.rest(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),1,y)],lean:.26,low:.8};}
+  const j=JACKS[t.ch as keyof typeof JACKS]??JACKS.bass,src=t.ch==='drums'?this.drumPlug():j,plug=p.get(t.ch==='drums'?'box:drums':'src:'+t.ch)!;void plug;const at=src.at.clone().addScaledVector(src.out,(1-v)*PLUG_OUT+PLUG_GRIP);
   const rest=t.ch==='bass'?V(BASS.x-.1,.985,BASS.z+.14):t.ch==='guitar'?V(GUITAR.x+.2,.525,GUITAR.z+.08):t.ch==='keys'?V(KEYS.x-.66,1.0,KEYS.z+.17):V(MICS.drums.x,1,MICS.drums.z);
-  return {holds:[this.grip(at,level?src.out.clone().negate():V(0,-1,0),level?V(-.95,.1,-.3):V(-.4,.8,-.45),-1,y,'Grip_Pin'),t.ch==='drums'?this.grip(rest,V(0,1,0),V(.4,-.1,-.9),1,y):this.hand(rest,V(0,-1,0),V(.2,.45,-.9),1,y)],lean:t.ch==='guitar'?.28:.08,low:t.ch==='guitar'?.9:0};
+  return {holds:[this.pinch(at,src.out,rightOf(y).negate(),y),t.ch==='drums'?this.grip(rest,V(0,1,0),V(.4,-.1,-.9),1,y):this.rest(rest,1,y)],lean:t.ch==='guitar'?.28:.08,low:t.ch==='guitar'?.9:0};
  }
  /** A mic's own plug, at the foot of the thing it hangs from. */
  private drumPlug(){const g=this.booms.drums;g.updateMatrixWorld(true);return {at:g.localToWorld(V(0,1.12,0)).add(V(0,0,.035).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)),out:V(0,0,1).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)};}
@@ -207,14 +218,14 @@ export class SoundStage{
  private kit(){
   const f=this.faults,t=this.work?.kind==='fix'?this.work.task:null;
   this.booms.drums.rotation.y=MICS.drums.yaw+MICS.drums.off*(1-(t?.fault==='thin'?clamp((t.value-.1)/.7,0,1.3):f.get('drums')==='thin'?0:1));this.booms.voice.rotation.y=MICS.voice.yaw;
-  const seat=(id:string,at:T.Vector3,out:T.Vector3,off:number)=>{const g=this.plugs.get(id)!;g.position.copy(at).addScaledVector(out,off);g.quaternion.setFromUnitVectors(UP,out);return g.position.clone();};
+  const seat=(id:string,at:T.Vector3,out:T.Vector3,off:number)=>{const g=this.plugs.get(id)!,[end,ch]=id.split(':') as ['src'|'box',Channel],x=rightOf((end==='box'?SPOTS.box:SPOTS.source[ch]).yaw);x.addScaledVector(out,-x.dot(out)).normalize();g.position.copy(at).addScaledVector(out,off);g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,out,x.clone().cross(out)));return g.position.clone();};
   for(const ch of CHANNELS){
    const wrong=f.get(ch)==='dead',mine=t?.ch===ch?t:null,at=mine?.fault==='dead'?between(mine.value):hole(wrong?WRONG_HOLE:HOLES.indexOf(ch)),far=seat('box:'+ch,at,BOX_OUT,0);let near:T.Vector3,out:T.Vector3;
-   if(ch==='drums'||ch==='voice'){const g=this.booms[ch];g.updateMatrixWorld(true);if(ch==='drums'){const d=this.drumPlug();out=d.out;near=d.at.clone().addScaledVector(out,mine?.fault==='crackle'?(1-mine.value)*PLUG_OUT:0);}else{near=g.localToWorld(V(0,1.1,-.02));out=V(0,-.4,1).normalize();}}
+   if(ch==='drums'||ch==='voice'){const g=this.booms[ch];g.updateMatrixWorld(true);if(ch==='drums'){const d=this.drumPlug();out=d.out;near=seat('src:drums',d.at,out,mine?.fault==='crackle'||mine?.fault==='buzz'?(1-mine.value)*PLUG_OUT:0);}else{near=g.localToWorld(V(0,1.1,-.02));out=V(0,-.4,1).normalize();}}
    else{const j=JACKS[ch],loose=mine?.fault==='buzz'||mine?.fault==='crackle'?1-mine.value:f.get(ch)==='buzz'?.75:0;out=j.out;near=seat('src:'+ch,j.at,j.out,loose*PLUG_OUT);}
-   this.leads.get(ch)!.set(near.clone().addScaledVector(out,.06),out,far.clone().addScaledVector(BOX_OUT,.06),BOX_OUT);
+   this.leads.get(ch)!.set(near.clone().addScaledVector(out,ch==='voice'?.06:PLUG_END),out,far.clone().addScaledVector(BOX_OUT,PLUG_END),BOX_OUT);
   }
-  if(this.carrying){const y=this.me.heading,s=this.bodies.sound.skin,m=s.fist('R',V()).add(s.fist('L',V())).multiplyScalar(.5);this.inHand.position.copy(m).add(V(0,-.03,0));this.inHand.rotation.y=y;}this.inHand.visible=this.carrying&&!(t?.fault==='crackle'&&t.at===0&&false);
+  if(this.carrying){const y=this.me.heading,s=this.bodies.sound.skin,m=s.fist('R',V()).add(s.fist('L',V())).multiplyScalar(.5);this.inHand.position.copy(m).add(V(0,-.033,0));this.inHand.rotation.y=y;}this.inHand.visible=this.carrying&&!(t?.fault==='crackle'&&t.at===0&&false);
  }
  // ---- every frame ------------------------------------------------------------------------------------------------------
  /** `want` is which way the stick pushes, in the world. */

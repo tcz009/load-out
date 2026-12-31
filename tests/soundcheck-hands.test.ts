@@ -66,3 +66,33 @@ describe('hands on a light, and the leads',()=>{
  it('turns the clamp as the bar fills',()=>{const t=rows.filter(r=>r.part==='clamp').map(r=>r.turn);expect(Math.max(...t)-Math.min(...t)).toBeGreaterThan(.5);});
  it('lets no lead bend sharper than a real one, or go under the boards',()=>{bends.sort((a,b)=>a.r-b.r);process.stderr.write('tightest lead: '+bends.slice(0,3).map(b=>(b.r*100).toFixed(1)+' cm '+b.tag).join('; ')+'\n');expect(bends.length).toBeGreaterThan(1000);expect(bends[0].r,bends[0].tag).toBeGreaterThan(.07);expect(Math.min(...bends.map(b=>b.low))).toBeGreaterThan(.008);});
 });
+
+/** What a hand can go into near it, each part of the picture on its own. A plain shape is known by its faces; a model that may be hollow by whether a point is really inside it. */
+function near(stage:SoundStage,around:T.Box3){
+ const out:{id:string;deep:(p:T.Vector3)=>number}[]=[];stage.scene.updateMatrixWorld(true);
+ stage.scene.traverseVisible(o=>{if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||/^(Tube|Torus|Plane|Circle|Ring)/.test(o.geometry.type))return;const m=o.material as T.Material;if(m.transparent&&m.depthWrite===false)return;const g=o.geometry as T.BufferGeometry;if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox!.clone().applyMatrix4(o.matrixWorld).intersectsBox(around))return;
+  const names:string[]=[];for(let q:T.Object3D|null=o;q;q=q.parent)if(q.name)names.push(q.name);const gp=(g as unknown as {parameters?:Record<string,number>}).parameters??{},id=g.type.replace('Geometry','')+' '+['radiusTop','radius','width','height','depth'].map(k=>gp[k]).filter(n=>typeof n==='number').map(n=>n.toFixed(3)).join('/')+' '+names.slice(0,2).join(' of ');
+  const n=g.index?g.index.count:g.attributes.position.count,at=(i:number)=>V().fromBufferAttribute(g.attributes.position,g.index?g.index.getX(i):i).applyMatrix4(o.matrixWorld),tris:T.Triangle[]=[],tb=new T.Box3(),wide=around.clone().expandByScalar(.02);
+  if(g.type!=='BufferGeometry'){const pts=Array.from({length:n},(_,i)=>at(i)),mid=pts.reduce((a,b)=>a.add(b),V()).divideScalar(n),faces:T.Plane[]=[];for(let i=0;i<n;i+=3){const f=new T.Plane().setFromCoplanarPoints(pts[i],pts[i+1],pts[i+2]);if(!(f.normal.length()>.9))continue;if(f.distanceToPoint(mid)>0)f.negate();faces.push(f);}const s={near:new T.Sphere().setFromPoints(pts),faces};out.push({id,deep:q=>sunk(q,s)});return;}
+  // Hollow or not: count what a line crosses, three ways, and go by most of them.
+  const ways=[V(.31,.9,.29),V(-.83,.4,.38),V(.2,-.45,-.87)].map(w=>w.normalize()),all:T.Triangle[]=[];for(let i=0;i<n;i+=3){const t=new T.Triangle(at(i),at(i+1),at(i+2));all.push(t);tb.setFromPoints([t.a,t.b,t.c]);if(tb.intersectsBox(wide))tris.push(t);}
+  if(!tris.length)return;const lines=ways.map(w=>{/* only what lies along that way from the hand */const mid=around.getCenter(V()),r=around.getSize(V()).length()/2+.02;return all.filter(t=>{const c=t.a.clone().add(t.b).add(t.c).divideScalar(3),k=Math.max(c.distanceTo(t.a),c.distanceTo(t.b),c.distanceTo(t.c)),v=c.sub(mid),d=v.dot(w);return d>-r-k&&v.addScaledVector(w,-d).length()<r+k;});});
+  out.push({id,deep:q=>{const d=away(q,tris);if(d<.005||d>.2)return d<.005?0:d;let yes=0;ways.forEach((w,k)=>{const ray=new T.Ray(q,w);let c=0;for(const t of lines[k])if(ray.intersectTriangle(t.a,t.b,t.c,false,V()))c++;if(c%2)yes++;});return yes>1?d:0;}});});return out;
+}
+describe('hands at the desk, on the plugs, on the mic and on a coil',()=>{
+ const deep=new Map<string,{hard:number;soft:number;at:string;fold:string;bend:number;looks:number}>(),under=new Map<string,number>();let parts=0,done=0;
+ beforeAll(async()=>{
+  const brush:unknown=new Proxy(()=>brush,{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='data'?new Uint8ClampedArray(4):brush,set:()=>true}),blank=()=>({width:64,height:64,style:{},getContext:()=>brush,addEventListener(){},removeEventListener(){}});vi.stubGlobal('document',{createElement:blank,createElementNS:blank});
+  vi.spyOn(GLTFLoader.prototype,'loadAsync').mockImplementation(url=>glb(url));const {loadSoundcheck}=await import('../src/soundcheck/soundcheck-stage'),l=await loadSoundcheck();
+  for(let n=0;n<DAY_COUNT;n++){const stage=new SoundStage(l.art as SoundArt,l.people as SoundModels,quiet,false),job=new SoundJob(fresh(n),stage),cam=new T.PerspectiveCamera(50,.46,.1,100),seen=new Map<string,number>();let was='',on=0;
+   for(let t=0;t<480&&!job.p.done;t+=DT){const knob=job.crew(DT);if(knob===null&&!job.aim)job.hold=false;job.advance(DT,knob);stage.playing=job.players;stage.at+=DT;stage.step(DT,{x:0,z:0});const w=stage.work,k=!w?stage.carrying?'carrying':'':w.kind==='fix'?w.task.fault+' '+w.task.ch:w.kind==='knob'?'knob '+w.ch:w.kind==='fader'?'fader':'';if(k!==was||w&&!stage.ready){was=k;on=0;}if(!k)continue;on+=DT;const c=seen.get(k)??0;if(c>=5||on<.02)continue;stage.draw(DT,cam,800,false);if(on<.5||Math.floor(on*3)===Math.floor((on-DT)*3))continue;seen.set(k,c+1);
+    const sk=stage.bodies.sound.skin,h=handsOf(sk);(['R','L'] as const).forEach((side,i)=>{const skin=skinOf(stage,side),what=near(stage,new T.Box3().setFromPoints(skin.map(q=>q.p)));parts+=what.length;const key=k+' '+side,d=deep.get(key)??{hard:0,soft:0,at:'',fold:'',bend:0,looks:0};d.looks++;d.bend=Math.max(d.bend,h.bend[i]*180/Math.PI);
+     for(const b of what)for(const q of skin){const v=b.deep(q.p);if(q.soft){if(v>d.soft){d.soft=v;d.fold=q.bone+' in '+b.id;}}else if(v>d.hard){d.hard=v;d.at=q.bone+' in '+b.id;}}deep.set(key,d);
+     if(sk.grips[side].hold==='flat'){let gap=9;for(const b of near(stage,new T.Box3().setFromPoints(skin.map(q=>q.p.clone().add(V(0,-.02,0)))))){for(const q of skin)for(const g of [.004,.008,.012,.02,.03,.05])if(g<gap&&b.deep(q.p.clone().add(V(0,-g,0)))>0)gap=g;}under.set(key,Math.max(under.get(key)??0,gap));}});}
+   if(job.p.done)done++;stage.dispose();}
+ },900000);
+ afterAll(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
+ it('looks at every one of them',()=>{expect(done).toBe(DAY_COUNT);expect(deep.size).toBeGreaterThan(24);expect(parts).toBeGreaterThan(600);});
+ it('puts no finger or thumb more than 5 mm into anything, 8 mm in the soft fold at its root',()=>{const mm=(n:number)=>(n*1000).toFixed(1);process.stderr.write([...deep].sort().map(([k,d])=>'S '+k+': fingers '+mm(d.hard)+' mm '+d.at+', soft fold '+mm(d.soft)+' mm '+d.fold+', wrist '+d.bend.toFixed(0)).join('\n')+'\n');expect([...deep].filter(([,d])=>d.hard>.005||d.soft>.008).map(([k])=>k)).toEqual([]);});
+ it('rests a flat hand on something, not in the air',()=>{process.stderr.write('flat: '+[...under].map(([k,v])=>k+' '+(v*1000).toFixed(0)).join(', ')+'\n');expect([...under].filter(([,v])=>v>.012).map(([k])=>k)).toEqual([]);});
+});
