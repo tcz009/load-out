@@ -10,6 +10,8 @@ Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shif
 
 Tall loads hide the bed, so Terry comes along the side of the lorry and sees the driver in (rule 9).
 
+The rigger sits in the forklift, one hand on the knob and the other on the lever in use, and looks back to reverse. From the cab the picture is from their eyes. TILT BACK leans the mast back and lifts the tips; the hand wheel goes round the way the machine turns.
+
 **Assist** only helps while the player is driving: it eases the steering towards the pockets or square onto the bed, and the side shift over the last metre and a half. Steering clearly the other way always wins. It never moves the machine or a load by itself.
 
 **Length:** somebody steady needs 6 minutes at most and somebody clumsy 10. Par is the steady time and about 15 percent (shifts 1 to 3 keep theirs). `flatbed-assist.test.ts` plays every shift both ways, with a pause to look before each move, and holds these limits. Stars already earned are never lost.
@@ -23,10 +25,13 @@ Next move, Whole job (or B) and Crew speed work from start to finish; touching a
 | `src/forklift/flatbed-load.ts` | Pockets, places on the bed, balance and the gentle help |
 | `src/forklift/flatbed-way.ts`, `flatbed-pack.ts` | Finding a way through the yard and a good place on the bed, a little at a time |
 | `src/forklift/flatbed-loader.ts` | The crew's driver, with the same stick, lever and button as the player |
+| `src/forklift/flatbed-driver.ts` | The approved driver at the real wheel and levers of each of the four machines |
 | `src/forklift/flatbed-banksman.ts` | Terry beside the lorry |
 | `src/forklift/flatbed-away.ts`, `flatbed-send-off.ts` | The way out, straps and gate |
 | `src/forklift/gate-man.ts` | Lee's ending |
 | `src/forklift/forklift-frenzy.ts` | Screen, controls, camera, sound and saving |
+
+`tests/flatbed-driver.test.ts` checks hands, roof and looks in all four cabs, and `tests/e2e/flatbed-shift.spec.ts` has the clumsy player finish shift 11 in both browsers.
 
 `tests/flatbed-yard.test.ts` follows solids over all fifteen shifts, `flatbed-assist.test.ts` plays every shift with a steady and a clumsy driver, `flatbed-away.test.ts` drives every lorry out, and `flatbed-crew.test.ts` has the crew do every shift.
 
@@ -38,3 +43,4 @@ Next move, Whole job (or B) and Crew speed work from start to finish; touching a
 - **GUESS:** Lee has the gate, it slides, and the lorry turns out through the side of the yard. With two lorries, the far one leaves first.
 - **GUESS:** the forklift must be out of the way before the lorry moves.
 - **GUESS:** the loads come already banded, so nobody bands them here (rule 14).
+- **GUESS:** the rigger may drive the forklift. Colin is too tall for these cabs.
