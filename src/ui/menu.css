@@ -293,7 +293,7 @@ dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
 /* Sideways, the stillage jobs lay the crew row along the top, so the ? stands left of the title instead of under that row. */
 @media (max-height: 480px) and (orientation: landscape) {
   .bl-shift[data-logistics] .bc-head .job-guide-button { order: -1; }
-  .bl-shift[data-logistics]:not([data-driving=true], [data-phase=complete]) .bc-head > div { margin-right: auto; max-width: calc(100% - var(--crew-row) - 152px); }
+  .bl-shift[data-logistics]:not([data-driving=true], [data-phase=complete]) .bc-head:has(.job-guide-button) > div { margin-right: auto; max-width: calc(100% - var(--crew-row) - 152px); }
 }
 
 /* ----- The front page of the free demo, which keeps the live lorry ----- */
