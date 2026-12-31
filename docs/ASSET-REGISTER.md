@@ -210,15 +210,15 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | `public/assets/models/crew/pigeon-ea2d3e41.glb` | GLB | 10084 triangles, 13 draw calls however many birds, 337568 bytes. |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
-| `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
-| `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
-| `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-c2571238.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-7100549f.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-8fdac99c.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
 | `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-adae4c92.glb` | GLB | 24742 triangles, 3 draw calls, 1185796 bytes. |
-| `model.crew.stage-1` | Stage crew member one | `production` | P1 | `public/assets/models/crew/stage-1-5d0fce82.glb` | GLB | 24409 triangles near, 3 draw calls near, 1554844 bytes. |
+| `model.crew.stage-1` | Stage crew member one | `production` | P1 | `public/assets/models/crew/stage-1-701a6f76.glb` | GLB | 24409 triangles near, 3 draw calls near, 1554844 bytes. |
 | `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-a4786704.glb` | GLB | 24766 triangles, 3 draw calls, 1162464 bytes. |
-| `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
-| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-6c1949ac.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
+| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-f3a4c8f9.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
@@ -1332,15 +1332,15 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/pigeon-ea2d3e41.glb` |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
-| `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
-| `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
-| `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
+| `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-c2571238.glb` |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-7100549f.glb` |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-8fdac99c.glb` |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
 | `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-adae4c92.glb` |
-| `model.crew.stage-1` | Stage crew member one | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/stage-1-5d0fce82.glb` |
+| `model.crew.stage-1` | Stage crew member one | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/stage-1-701a6f76.glb` |
 | `model.crew.medic` | The medic | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/medic-a4786704.glb` |
-| `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
-| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-6c1949ac.glb` |
+| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-f3a4c8f9.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 | `model.equipment.rig-pickle-control` | Pickle motor control | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/rig-pickle-control.glb` |
@@ -8510,10 +8510,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.dj` — The DJ
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/dj-cfc373a5.glb` (registry path `assets/models/crew/dj-cfc373a5.glb`; served from the public root, 1.33 MB)
+- **Location / filename:** `public/assets/models/crew/dj-c2571238.glb` (registry path `assets/models/crew/dj-c2571238.glb`; served from the public root, 1.32 MB)
 - **Purpose:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Screens:** `working-site`
-- **Format / max size:** GLB · max 1.43 MB · shipped 1.33 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.32 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** The DJ's picture turned into a raw model with Rodin 2.5, skin and eyes cleaned, with headphones, wrist bands and hoops added, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -8543,7 +8543,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.rosa` — Rosa from the food van
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rosa-75fc2bb2.glb` (registry path `assets/models/crew/rosa-75fc2bb2.glb`; served from the public root, 1.26 MB)
+- **Location / filename:** `public/assets/models/crew/rosa-7100549f.glb` (registry path `assets/models/crew/rosa-7100549f.glb`; served from the public root, 1.26 MB)
 - **Purpose:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Screens:** `working-site`
 - **Format / max size:** GLB · max 1.43 MB · shipped 1.26 MB · aspect/resolution: n/a (3D model — see contract)
@@ -8576,10 +8576,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.maya` — Maya, stage manager
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/maya-fee59f4d.glb` (registry path `assets/models/crew/maya-fee59f4d.glb`; served from the public root, 1.42 MB)
+- **Location / filename:** `public/assets/models/crew/maya-8fdac99c.glb` (registry path `assets/models/crew/maya-8fdac99c.glb`; served from the public root, 1.43 MB)
 - **Purpose:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Screens:** `living-festival`
-- **Format / max size:** GLB · max 1.43 MB · shipped 1.42 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.43 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Maya's approved pictures turned into a raw model with Rodin 2.5, given a new head from Terry's, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -8675,10 +8675,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.stage-1` — Stage crew member one
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/stage-1-5d0fce82.glb` (registry path `assets/models/crew/stage-1-5d0fce82.glb`; served from the public root, 1.48 MB)
+- **Location / filename:** `public/assets/models/crew/stage-1-701a6f76.glb` (registry path `assets/models/crew/stage-1-701a6f76.glb`; served from the public root, 1.53 MB)
 - **Purpose:** Stage hand in the stage jobs, seen close
 - **Screens:** `site-crew`
-- **Format / max size:** GLB · max 1.62 MB · shipped 1.48 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.62 MB · shipped 1.53 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/quick.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Our own invented person: a five-view drawing, turned into a raw model with Higgsfield, then head, hands, bones, paint and lighter figure made by scripts/crew-3d/quick.sh with stage-1.json.
@@ -8741,10 +8741,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.jake` — Jake, the young lad
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/jake-7490aa04.glb` (registry path `assets/models/crew/jake-7490aa04.glb`; served from the public root, 1.23 MB)
+- **Location / filename:** `public/assets/models/crew/jake-6c1949ac.glb` (registry path `assets/models/crew/jake-6c1949ac.glb`; served from the public root, 1.25 MB)
 - **Purpose:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Screens:** `site-crew`
-- **Format / max size:** GLB · max 1.34 MB · shipped 1.23 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.25 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Jake's approved picture turned into a raw model with Rodin 2.5. The head is reshaped to the picture on Terry's raw head, and hat, vest and chain are made, by scripts/crew-3d.
@@ -8774,10 +8774,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.rigger` — The rigger
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rigger-78e97522.glb` (registry path `assets/models/crew/rigger-78e97522.glb`; served from the public root, 1.60 MB)
+- **Location / filename:** `public/assets/models/crew/rigger-f3a4c8f9.glb` (registry path `assets/models/crew/rigger-f3a4c8f9.glb`; served from the public root, 1.61 MB)
 - **Purpose:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Screens:** `truss-hoists`
-- **Format / max size:** GLB · max 1.72 MB · shipped 1.60 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.72 MB · shipped 1.61 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** The rigger's approved picture turned into a raw model with Rodin 2.5, then rebuilt, boned, given a face and dressed in helmet and harness by scripts/crew-3d.
