@@ -19,7 +19,7 @@ import {crewLineAt} from '../game/crew-chat';
 import {floorOf} from '../render/arrivals/beats';
 import {CrewTurnsUp} from '../render/arrivals/crew-turns-up';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
-import {BOX,DECK,ITEM_SIZE,MC,SHIFTS,SOCKETS,STAGE,TAPE,WING,allRisers,socketName,besideDrape} from './changeover-plan';
+import {BOX,DECK,ITEM_SIZE,MC,SHIFTS,SOCKETS,STAGE,TAPE,WING,allRisers,socketName,besideDrape,besideTower} from './changeover-plan';
 import {ChangeProps,holdHands} from './changeover-props';
 import {SAVE_KEY,activeRiser,beginShift,calling,castorSpot,errandOver,itemsOf,landing,readSave,riserMiss,score,shiftOf,solidsNow,targets,touch,unlocked,type ChangeSave,type Cue,type Target} from './changeover-state';
 import {ChangeVenue,Stock,V,loadChangeArt,socketSpot,type ChangeArt} from './changeover-venue';
@@ -228,7 +228,7 @@ export class ChangeoverShift{
   t.update(dt);if(this.last>=0)this.last+=dt;else if(t.over||t.stage==='thumbs up'&&t.wait>THUMB_SHOT){this.last=0;this.cut=true;this.hear('venue.nye_crowd_cheer',.5);}if(this.last>SHOW)this.enough();
  }
  private frame(dt:number){
-  const v=this.shot(dt),e=v.eye;if(this.active&&!this.atBox){const over=Math.max(0,STAGE.x0+.3-e.x,e.x-WING.x1+.3,STAGE.z0+.35-e.z);if(over>0){e.x=clamp(e.x,STAGE.x0+.3,WING.x1-.3);e.z=Math.max(e.z,STAGE.z0+.35);e.y+=over*.7;}if(this.viewMode!=='high'){const back=besideDrape(e,this.motion?this.motion.pose:this.me);e.x=back.x;e.y+=back.up;e.y=Math.min(e.y,5.6);}}
+  const v=this.shot(dt),e=v.eye;if(this.active&&!this.atBox){const over=Math.max(0,STAGE.x0+.3-e.x,e.x-WING.x1+.3,STAGE.z0+.35-e.z);if(over>0){e.x=clamp(e.x,STAGE.x0+.3,WING.x1-.3);e.z=Math.max(e.z,STAGE.z0+.35);e.y+=over*.7;}if(this.viewMode!=='high'){const back=besideDrape(e,this.motion?this.motion.pose:this.me);e.x=back.x;e.y+=back.up;const by=besideTower(e,this.motion?this.motion.pose:this.me);e.x=by.x;e.z=by.z;e.y+=by.up;e.y=Math.min(e.y,5.6);}}
   if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*6);this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.up.set(0,1,0);if(this.viewMode==='high'&&this.active&&!this.atBox)this.camera.up.set(Math.sin(this.yaw),.02,Math.cos(this.yaw)).normalize();this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private pointer(){

@@ -16,12 +16,14 @@ export const OPENING={z0:-5.35,z1:.9} as const;
  * forward and its tower is in the way of the old drum riser going off. */
 export const TRUSS={back:-5.22,front:3.1} as const;
 const wall=(id:string,x0:number,x1:number,z0:number,z1:number):Solid=>({id,x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2});
+/** The two uprights on the wing side. */
+export const TOWERS:readonly Solid[]=[wall('tower-up',6.55,6.9,TRUSS.back-.17,TRUSS.back+.16),wall('tower-down',6.55,6.9,TRUSS.front-.17,TRUSS.front+.17)];
 export const WALLS:readonly Solid[]=[
  wall('drape',STAGE.x0-1,WING.x1+1,STAGE.z0-.6,STAGE.z0),wall('edge',STAGE.x0-1,STAGE.x1,STAGE.z1,STAGE.z1+.6),wall('wall-wing',WING.x0-.4,WING.x1+1,WING.z1,WING.z1+.6),
  wall('wall-far',STAGE.x0-.6,STAGE.x0,STAGE.z0-1,STAGE.z1+1),wall('wall-back',WING.x1,WING.x1+.6,WING.z0-1,WING.z1+1),
  wall('leg-down',STAGE.x1,WING.x0,OPENING.z1,STAGE.z1+.5),wall('leg-up',STAGE.x1,WING.x0,STAGE.z0-.5,OPENING.z0),
  /* The truss towers beside the way on, as they are drawn. */
- wall('tower-up',6.55,6.9,TRUSS.back-.17,TRUSS.back+.16),wall('tower-down',6.55,6.9,TRUSS.front-.17,TRUSS.front+.17),
+ ...TOWERS,
 ];
 // ---- Channels -----------------------------------------------------------------
 /** Mics and monitors come straight from the band changeover sheet the game already uses. */
@@ -119,6 +121,19 @@ export const BOOM={from:.2,to:.48,half:.03} as const;
 /** Where everything that can be moved by hand stands right now. */
 export const itemSolid=(k:string,i:Item,at:{x:number;z:number}):Solid=>({id:'item-'+k,x:at.x,z:at.z,hx:ITEM_SIZE[i.kind].hx,hz:ITEM_SIZE[i.kind].hz,yaw:0,y1:ITEM_SIZE[i.kind].h});
 export const stepsSolid=(id:string,p:Spot):Solid=>({id,x:p.x,z:p.z,hx:STEPS.w,hz:STEPS.out,yaw:p.heading,y1:STEPS.h});
+type Flat={x:number;z:number};
+/** From here to there passes through this upright, or within `room` of it. */
+export function crosses(s:Solid,a:Flat,b:Flat,room=0):boolean{
+ let t0=0,t1=1;for(const [c,h,p,q] of [[s.x,s.hx+room,a.x,b.x],[s.z,s.hz+room,a.z,b.z]]){const d=q-p;if(Math.abs(d)<1e-6){if(Math.abs(p-c)>h)return false;continue;}const u=(c-h-p)/d,v=(c+h-p)/d;t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v));}return t0<=t1;
+}
+/** A truss tower never stands between the camera and the player, or round the camera: it slides aside, the shortest way that clears
+ * it, and goes up for the room it lost. With the player right up against the tower it swings round them instead. */
+export function besideTower(eye:Flat,who:Flat):Flat&{up:number}{
+ const clear=(p:Flat)=>p.z>=STAGE.z0+.35&&TOWERS.every(t=>!crosses(t,who,p,.12)),far=(p:Flat)=>Math.hypot(p.x-who.x,p.z-who.z);if(TOWERS.every(t=>!crosses(t,who,eye,.12)))return {x:eye.x,z:eye.z,up:0};
+ for(let d=.05;d<=2.4;d+=.05)for(const [x,z] of [[0,1],[-1,0],[1,0],[0,-1]]){const at={x:eye.x+x*d,z:eye.z+z*d};if(clear(at))return {...at,up:Math.max(0,far(eye)-far(at))*.7};}
+ const l=far(eye),a=Math.atan2(eye.x-who.x,eye.z-who.z);for(let k=1;k<=60;k++)for(const s of [1,-1]){const h=a+s*k*Math.PI/60,at={x:who.x+Math.sin(h)*l,z:who.z+Math.cos(h)*l};if(clear(at))return {...at,up:0};}
+ return {x:eye.x,z:eye.z,up:0};
+}
 /** The black drape beside the way on hangs across the picture when the player works close to it: the camera comes round to their side of it, and
  * goes up for the room it lost. */
 export function besideDrape(eye:{x:number;z:number},who:{x:number;z:number}){
