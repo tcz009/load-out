@@ -141,13 +141,17 @@ export const FIXTURES:readonly Fixture[]=[
  {id:'case',kind:'case',x:7.6,z:-4.6,halfX:.77,halfZ:.47},{id:'case',kind:'case',x:7.6,z:-5.65,halfX:.77,halfZ:.47},
  {id:'fire point',kind:'fire',x:-8.2,z:5.4,halfX:.23,halfZ:.37},{id:'exit sign',kind:'exit',x:7.75,z:8.6,halfX:.39,halfZ:.31},
 ];
+/** The steel posts and the concrete kerbs that stand out from the two side walls, as the hall is drawn: every five metres and every six. */
+const RIBS:readonly PedestrianSolid[]=[-1,1].flatMap(s=>[...[-6.5,-1.5,3.5,8.5].map(z=>({id:'post',x:s*8.295,z,halfX:.205,halfZ:.2})),...[-6,0,6].map(z=>({id:'kerb',x:s*8.335,z,halfX:.165,halfZ:.85}))]);
+/** How much of the gap the sliding part still fills once it is pulled back. */
+const BUNCH=.45;
 /** Everything that never moves. The sliding part of the curtain is solid until it is pulled. */
 export function fixedSolids(open:boolean):PedestrianSolid[]{
  const {x0,x1,z0,z1}=HALL,c=CURTAIN,e=.2;return [
   wall('wall',{x:x0-e,z:z0-e},{x:x0-e,z:z1+e}),wall('wall',{x:x1+e,z:z0-e},{x:x1+e,z:z1+e}),wall('wall',{x:x0,z:z0-e},{x:x1,z:z0-e}),wall('wall',{x:x0,z:z1+e},{x:x1,z:z1+e}),
   {id:'stage',x:0,z:(z0+STAGE.z1)/2,halfX:STAGE.x,halfZ:(STAGE.z1-z0)/2},
   pedestrianWall('curtain',{x:c.x,z:c.z0},{x:c.x,z:c.open0},.1),pedestrianWall('curtain',{x:c.x,z:c.open1},{x:c.x,z:c.z1},.1),pedestrianWall('curtain',{x:x0,z:c.z0},{x:c.x,z:c.z0},.1),pedestrianWall('curtain',{x:x0,z:c.z1},{x:c.x,z:c.z1},.1),
-  ...open?[]:[pedestrianWall('curtain',{x:c.x,z:c.open0},{x:c.x,z:c.open1},.1)],...FIXTURES,
+  pedestrianWall('curtain',{x:c.x,z:c.open0},{x:c.x,z:open?c.open0+BUNCH:c.open1},.1),...RIBS,...FIXTURES,
  ];
 }
 export const chairSolid=(c:Pose&{id:number;tip?:boolean}):PedestrianSolid=>({id:'chair-'+c.id,x:c.x,z:c.z,halfX:CHAIR.hx,halfZ:c.tip?.42:CHAIR.hz,yaw:c.yaw});

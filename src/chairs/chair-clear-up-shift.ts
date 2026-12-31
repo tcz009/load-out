@@ -15,7 +15,8 @@ import {SkipEnding} from '../ui/skip-ending';
 import {LastLook} from './last-look';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {yardSky} from '../site-service/event-yard-wear';
-import {BIN_OUT,BROOM_HOME,CHAIR,CURTAIN,HEAP,SAVE_KEY,SHIFTS,SWITCH,bayOf,score,type Point} from './chair-plan';
+import {BIN_OUT,CHAIR,CURTAIN,SAVE_KEY,SHIFTS,SWITCH,bayOf,score,type Point} from './chair-plan';
+import {ChairPointer,pushing} from './chair-way';
 import {CATCH,ChairJob,MOVER,SACK,SQUARE,ahead,handleOf,inHeap,loose,type Event,type Input,type OfferId} from './chair-job';
 import {ChairHand} from './chair-assist';
 import {ChairHall,WHO,loadChairArt,type ChairArt} from './chair-hall';
@@ -92,7 +93,7 @@ export class ChairClearUpShift{
  private say(t:string,s=3){this.note=t;this.noteTime=s;}
  private yard(id:Parameters<AudioEngine['playYard']>[0],volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
- private restore(){this.job=new ChairJob(this.save.hall);this.hall.lay(this.job);this.crewOff();this.finale=-1;this.noLook();this.quick=-1;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.cut=true;this.close=0;this.banks=[1,1,1];this.face=this.wantFace();this.shortFor=0;if(this.save.phase==='result'){this.finale=99;this.job.done=true;this.banks=[0,0,0];}this.hall.lights(this.banks);this.pick=this.save.shift;this.hud();}
+ private restore(){this.job=new ChairJob(this.save.hall);this.leading.reset();this.hall.lay(this.job);this.crewOff();this.finale=-1;this.noLook();this.quick=-1;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.cut=true;this.close=0;this.banks=[1,1,1];this.face=this.wantFace();this.shortFor=0;if(this.save.phase==='result'){this.finale=99;this.job.done=true;this.banks=[0,0,0];}this.hall.lights(this.banks);this.pick=this.save.shift;this.hud();}
  private setPhase(p:Phase){this.save.phase=p;this.keep();this.hud();}
  private choose(k:string,n:number){
   this.audio.play('click');
@@ -250,18 +251,12 @@ export class ChairClearUpShift{
   const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*7.5);this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);const c=this.active?Math.max(ease(this.close),this.above?1:0):0;this.up.set(-Math.sin(this.facing)*c,1-c,-Math.cos(this.facing)*c).normalize();this.camera.up.copy(this.up);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
   this.grip=2*Math.max(.8,this.eye.y-this.aimTop)*Math.tan(this.camera.fov*PI/360)/Math.max(200,this.view.clientHeight);
  }
- /** Where to go next, when it is not already under the player's hands. */
- private next():{at:Point;y?:number;text:string}|null{
-  const j=this.job,h=j.h,me=h.me,m=(p:Point,t:string,y=1.2)=>({at:p,y,text:t+' · '+Math.max(1,Math.round(gap(me,p)))+' m'}),near=(l:readonly Point[])=>[...l].sort((a,b)=>gap(a,me)-gap(b,me))[0];if(j.aim||j.offer())return null;
-  if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on&&gap(d.pose,h.trolley)>1.6?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
-  switch(h.stage){
-   case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.litterAt(i)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
-   case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(j.inWay())return m(handleOf(h.trolley),'Stack mover');if(d&&!j.places().length||d&&!loose(h).length)return m(handleOf(h.trolley),'Stack mover');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
-   case 'count':{const s=near(h.stacks.filter(s=>!h.counted.includes(s.slot)).map(s=>j.poseOf(s.slot)));if(s&&!h.short)return m(s,'Count');if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Last stack'):null;}if(h.open){const c=near(loose(h));return c?m(c,'Chair'):null;}return this.shortFor>14?m(CURTAIN.handle,'Curtain',1.4):null;}
-   case 'sweep':{if(!h.broom)return m(BROOM_HOME,'Broom');const b=near(h.bits.filter(b=>b.on===undefined&&!inHeap(b)));return b?gap(b,me)>2.4?m(b,'Bits',.4):null:m(HEAP,'White square',.2);}
-   case 'rows':{if(j.hands.length){const p=near(j.marks().map(i=>j.shift.rows[i]));return p?m(p,'Mark',.3):null;}const s=near(h.stacks.filter(s=>s.slot.startsWith('set')).map(s=>j.poseOf(s.slot)));return s?m(s,'Chairs'):m(handleOf(h.trolley),'Stack mover');}
-   case 'bin':return m(h.bin,'Bin',1.3);case 'lights':return m(SWITCH,'Switch',1.4);
-  }
+ /** Where to go next, when it is not already under the player's hands: along the way there on foot, straight to the bay or the doors with something to push. */
+ private leading=new ChairPointer();
+ private pointer(dt:number){
+  const j=this.job,w=this.view.clientWidth,h=this.view.clientHeight,on=this.active&&this.close<.05,lead=this.leading.look(dt,j,on&&this.shortFor>14),to=on?pushing(j):null,m=(n:number)=>' · '+Math.max(1,Math.round(n))+' m';
+  if(to){this.way.show(to,to.text+m(gap(j.h.me,to)),this.camera,w,h);return;}const e=this.leading.errand;if(!on||!lead||!e||!this.leading.shown){this.way.hide();return;}
+  this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+m(lead.left),this.camera,w,h,0,{me:j.h.me,thing:e,last:lead.last});
  }
  private sound(){const j=this.job,v=this.active&&j.h.push?Math.abs(j.speed):0;if(v>.06&&!this.roll)this.roll=this.audio.startYardLoop('kit.castors_smooth',{volume:.01,rate:.9,fadeIn:.05});if(v<=.06&&this.roll){this.roll.stop(.12);this.roll=null;}this.roll?.setVolume(clamp(.12+v*.2,0,.55)*(j.loaded.length?1:.75));this.roll?.setRate(.72+v*.2);}
  update(_dt:number,raw=_dt){
@@ -274,8 +269,8 @@ export class ChairClearUpShift{
   const off=q<HTMLElement>('.cc-off');off.hidden=!aim||!this.active;if(aim){const e=j.off(),d=Math.hypot(e.x,e.z),fit=d<SQUARE?'square':d<CATCH?'near':'far';off.dataset.fit=fit;const t=fit==='square'?'SQUARE':Math.round(d*100)+' cm off';setText(off,t);}
   const words=this.save.phase!=='work'?'':this.noteTime>0&&!aim?this.note:this.guide();if(words!==this.words){this.words=words;setText(q('.pt-step'),words);}if(this.soundOpen)placeSoundPanel(this.root);
   if(j.held!==this.lastTurn){this.lastTurn=j.held;q<SVGElement>('.sl-turn').style.strokeDashoffset=String(100-j.held*100);}
-  if((this.publish-=total)<=0){this.publish=.1;const d=this.root.dataset;d.me=[h.me.x,h.me.z,h.me.yaw].map(n=>n.toFixed(2)).join(',');d.offer=o?.id??'';d.held=j.held.toFixed(2);d.hands=String(j.hands.length);d.push=h.push;d.ending=this.end?.stage??'';d.people=String([...WHO.chairs,...WHO.cleaners,WHO.last].filter(w=>this.hall.faces.skin(w)).length);d.stored=String(this.stored());d.left=String(h.litter.length);d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;setHtml(q('.pt-gauge'),g);}}}
-  this.frame(total);const to=this.active&&this.close<.05?this.next():null;if(to)this.way.show({...to.at,y:to.y},to.text,this.camera,this.view.clientWidth,this.view.clientHeight);else this.way.hide();
+  if((this.publish-=total)<=0){this.publish=.1;const d=this.root.dataset;d.me=[h.me.x,h.me.z,h.me.yaw].map(n=>n.toFixed(2)).join(',');d.offer=o?.id??'';const l=this.leading.lead;d.lead=l&&this.close<.05?[l.x,l.z].map(n=>n.toFixed(2)).join(','):'';d.held=j.held.toFixed(2);d.hands=String(j.hands.length);d.push=h.push;d.ending=this.end?.stage??'';d.people=String([...WHO.chairs,...WHO.cleaners,WHO.last].filter(w=>this.hall.faces.skin(w)).length);d.stored=String(this.stored());d.left=String(h.litter.length);d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;setHtml(q('.pt-gauge'),g);}}}
+  this.frame(total);this.pointer(total);
   const f=this.active?h.me:this.looking?this.stand:{x:0,z:0};this.hall.follow(f.x*.75,f.z*.75);this.hall.seenFrom(this.eye.z);/* the lights are off by the end: up again for the photo, like a flash */const flash=shutter.asked&&this.banks.some(b=>!b);if(flash)this.hall.lights([1,1,1]);this.quality.frame();this.renderer.render(this.scene,this.camera);if(flash)this.hall.lights(this.banks);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
  }
  destroy(){

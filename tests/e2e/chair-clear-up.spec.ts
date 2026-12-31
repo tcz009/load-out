@@ -5,6 +5,7 @@ import {READY,byHand,clear,open,saved} from './chair-clear-up-steps';
 test.use({trace:{mode:'retain-on-failure',snapshots:false,screenshots:true,sources:true}});
 // Shift 3 is by far the longest and has a file to itself: chair-clear-up-three.spec.ts
 for(const [id,name] of [[1,'Tidy rows'],[2,'What a mess']] as const)test('Chair Clear-up, shift '+id+' by hand, '+name,async({page},info)=>{test.setTimeout(1500000);await byHand(page,info,id);});
+test('Chair Clear-up, shift 1 by nothing but the pointer',async({page},info)=>{test.setTimeout(1500000);await byHand(page,info,1,true);});
 test('Chair Clear-up on the keyboard',async({page})=>{
  test.setTimeout(1500000);const {s,errors}=await open(page);const end=await playShift(page,{limit:1380000,keys:true});expect(end.hall.tally.helped).toBe(0);await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});expect((await saved(page)).stars[0]).toBeGreaterThanOrEqual(1);expect(errors).toEqual([]);
 });
