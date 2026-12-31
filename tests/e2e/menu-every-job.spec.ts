@@ -81,7 +81,7 @@ const underTheGuide=(page:Page)=>page.evaluate(()=>{
  return {seen:'yes',out:[...new Set(out)]};
 });
 /** These open on a list of shifts to scroll through, not on a start card. Their first shift has a test of its own below. */
-const FIRST_SHIFT:Record<string,string>={'open-barrier-shift':'.bc-hub button[data-job]:enabled','open-plant-yard':'[data-plant-stage]:enabled','open-toilet-compound':'.tc-shift:enabled','open-truss-master':'.tm-level-card:enabled'},LISTS=Object.keys(FIRST_SHIFT);
+const FIRST_SHIFT:Record<string,string>={'open-barrier-shift':'.bc-hub button[data-job]:enabled','open-plant-yard':'[data-plant-stage]:enabled','open-toilet-compound':'.tc-shift:enabled','open-truss-master':'.tm-level-card:enabled','open-forklift-frenzy':'[data-ff=level]:enabled'},LISTS=Object.keys(FIRST_SHIFT);
 const WAYS=[[390,844],[320,568],[844,390],[667,375]] as const;
 /** Works its way from the first card into the job itself, by the buttons a player would press, and measures at every stop. */
 async function guideRoom(page:Page,job:string,found:string[]){
@@ -141,6 +141,8 @@ for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift
 /** A list of shifts: the first one shows itself at the first look, scrolls whole into view, and opens when it is pressed. */
 test('the first shift of every list shows at once, scrolls into view and opens',async({page})=>{
  const found:string[]=[];test.setTimeout(LISTS.length*WAYS.length*60000);
+ // A new player every time: a shift begun at the last size would open again where it was left, without its list.
+ await page.addInitScript(()=>localStorage.clear());
  for(const job of LISTS)for(const [width,height] of WAYS)await test.step(job+' '+width+'x'+height,async()=>{
   const where=job+' · '+width+'x'+height+' · ';await page.setViewportSize({width,height});await boot(page);await openWorkshopJob(page,job);const b=page.locator(FIRST_SHIFT[job]).first();await expect(b).toBeAttached({timeout:50000});await page.waitForTimeout(1500);
   /** How much of it is on the screen and not cut off by a panel, and whether a finger in the middle of that lands on it. */

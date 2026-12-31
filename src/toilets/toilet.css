@@ -18,3 +18,5 @@
 .tc-job[data-mode=drive] .rv-view canvas{touch-action:none}
 /* Sideways on the forklift the ? stands beside the exit, clear of the distance in the middle. */
 @media(max-height:460px){.tc-job[data-mode=drive] .vt-head .job-guide-button{margin-left:auto!important}}
+/* Sideways a word of advice takes the place of Jim's line while it is up, so it never comes down over the stick. */
+@media(max-height:460px){.tc-job[data-mode=drive] .rv-panel:has(>.rv-message:not(:empty))>.rv-jim{display:none}.tc-job[data-mode=drive] .rv-message{font-size:12px;line-height:1.2;padding:4px 10px}}

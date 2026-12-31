@@ -48,3 +48,5 @@ body:has(.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:none!important}
 @media(max-width:600px) and (min-height:461px){.pit-team[data-driving=true]:has(.job-guide-button) .pt-top{top:calc(env(safe-area-inset-top) + 62px);grid-template-rows:minmax(34px,auto)}.pit-team[data-driving=true]:has(.job-guide-button) :is(.pt-step,.pt-voice){margin-left:0;max-width:100%}}
 /* The narrowest phones, sideways: what is said ends where it did before the ? came, clear of Creep and Horn. */
 @media(max-height:460px) and (max-width:680px){.pit-team[data-driving=true]:has(.job-guide-button) .pt-voice{max-width:calc(100% - var(--guide,0px))}}
+/* There the open sound panel is narrow too: each name sits over its own slider, so the slider keeps the full width for a thumb. */
+@media(max-height:460px) and (max-width:620px){.pit-team[data-driving=true] .pt-sound label{grid-template-columns:1fr}.pit-team[data-driving=true] .pt-sound label>*{grid-area:1/1}.pit-team[data-driving=true] .pt-sound span{align-self:start;font-size:.68rem;line-height:1;pointer-events:none}}
