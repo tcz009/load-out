@@ -45,10 +45,10 @@ test('Pit Team: both crew are called, though the job is drawn again under the fi
  await tapKept(page,job,'.pt-actions [data-pt=pair]','.pt-head [data-pt=sound]','aria-expanded');await expect(job).not.toHaveAttribute('data-phase','pair',READY);
 });
 test('The Full Shift: a piece of kit is picked, though the list is drawn again under the finger',async({page})=>{
- await boot(page);await openWorkshopJob(page,'open-tour-day');const job=page.getByTestId('tour-day'),kit=job.locator('[data-tour=choices] button');await expect(job).toHaveAttribute('data-ready','true',READY);await expect(kit.nth(1)).toBeEnabled(READY);
- // The first piece is picked already; picking it once more draws the same list again.
- await kit.first().click();await expect(kit.first()).toHaveAttribute('aria-pressed','true');const b=kit.nth(1);await b.scrollIntoViewIfNeeded();const at=(await b.boundingBox())!;
+ await boot(page);await openWorkshopJob(page,'open-tour-day');const job=page.getByTestId('tour-day'),kit=job.locator('[data-tour=choices] button').first();await expect(job).toHaveAttribute('data-ready','true',READY);await expect(kit).toBeEnabled(READY);
+ // The list offers one piece at a time. It is picked already, so another finger on it draws the very same list again.
+ await kit.click();await expect(kit).toHaveAttribute('aria-pressed','true');await kit.scrollIntoViewIfNeeded();const at=(await kit.boundingBox())!;
  await page.mouse.move(at.x+at.width/2,at.y+at.height/2);await page.mouse.down();
- const kept=await job.evaluate(root=>{const list=()=>root.querySelectorAll<HTMLElement>('[data-tour=choices] button'),was=list()[1];list()[0].click();return list()[1]===was;});
- await page.mouse.up();expect(kept,'the button under the finger is still there').toBe(true);await expect(kit.nth(1)).toHaveAttribute('aria-pressed','true',READY);
+ const kept=await job.evaluate(root=>{const q='[data-tour=choices] button',was=root.querySelector<HTMLElement>(q)!;was.click();root.addEventListener('click',e=>{if((e.target as HTMLElement).closest(q))(root as HTMLElement).dataset.tapped='yes';},{once:true});return root.querySelector(q)===was;});
+ await page.mouse.up();expect(kept,'the button under the finger is still there').toBe(true);await expect(job,'the tap came through').toHaveAttribute('data-tapped','yes');
 });
