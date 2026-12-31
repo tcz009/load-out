@@ -229,7 +229,8 @@ export class JimLegs {
   private readonly rest: { bone: THREE.Object3D; q: THREE.Quaternion }[];
   private readonly hipRest = new THREE.Vector3();
   private held = false;
-  private sunk = 0;
+  /** How far the hips are down at the moment. */
+  sunk = 0;
 
   constructor(private readonly model: THREE.Object3D) {
     const bone = (name: string) => model.getObjectByName(name)!;

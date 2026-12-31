@@ -40,6 +40,12 @@ describe('Big Wheelie by hand',()=>{
   const list=[...w.worst.values()].map(c=>JSON.stringify(c)).join('\n'),deep=(what:string)=>w.worst.get(what)?.deep??0;
   expect(deep('light in light'),list).toBeLessThan(.05);/* Once in eleven minutes somebody back from a pod squeezes past the player. */for(const what of ['person in person','person in light'])expect(deep(what),list).toBeLessThan(.3);expect(deep('light in solid'),list).toBeLessThan(.06);expect(deep('person in solid'),list).toBeLessThan(.12);s.dispose();
  },60000);
+ it('the sign over a push never calls the pod before the edge, at any speed of picture',()=>{
+  // It used to say POD for one picture and then THE EDGE.
+  for(const rate of [60,5]){const s=new WheelieShift(upTo('classic','pods'));let tick=0,edge=0,pod=0,was:unknown=null,sign='';
+   while(!(edge&&pod)&&s.time<200){s.hand=wheelieHand(s.you,tick++);s.step(1/rate);const h=s.you;if(h?.kind==='push'&&h.verb&&h.to!=='THE LIFT'){if(h!==was)sign='';if(h.to==='THE EDGE'){edge++;expect(sign,'at '+s.time.toFixed(2)).not.toMatch(/^POD/);expect(h.goal.z).toBeLessThan(EDGE);}else if(edge)pod++;sign=h.to;}was=h;}
+   expect(edge,'rate '+rate).toBeGreaterThan(0);expect(pod,'rate '+rate).toBeGreaterThan(0);s.dispose();}
+ },30000);
  it('hands over and takes back in the middle of every kind of move',()=>{
   for(const [v,phase] of [['classic','unload'],['classic','pods'],['classic','ready'],['classic','strike'],['classic','pack'],['classic','dispatch'],['midnight-recovery','show'],['midnight-recovery','pack']] as const){
    const s=new WheelieShift(phase==='unload'?freshStart(initialNye(v)):upTo(v,phase)),w=new Watch(s);let swaps=0,at=s.time+4;

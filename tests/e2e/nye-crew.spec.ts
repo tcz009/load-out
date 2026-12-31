@@ -11,7 +11,7 @@ test('Big Wheelie by hand: a light off the truck, one into its pod, and back whe
  await byHand(page,t=>+t.data.manual>=1,300000);
  // The first light into its pod: take hold, line it up, over the sill, brake on.
  await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);await put(page,saved('classic','pods'));await open(page);
- /* The brake holds at the edge first, until their own number is nearly there. */await byHand(page,t=>t.at?.kind==='push'&&t.at.to!=='THE EDGE',200000);const at=(await told(page)).at!;expect(at.to).toMatch(/^POD \d\d$/);
+ /* The brake holds at the edge first, until their own number is nearly there. */const at=(await byHand(page,t=>t.at?.kind==='push'&&t.at.to!=='THE EDGE',200000)).at!;expect(at.to).toMatch(/^POD \d\d$/);
  await byHand(page,t=>+t.data.manual>=1,300000);const pods=+(await told(page)).data.pods;expect(pods).toBeGreaterThanOrEqual(1);await page.screenshot({path:info.outputPath('in-the-pod.png')});
  // Leave, load the page afresh, and carry on from there.
  await root.locator('[data-nye-action=exit]').click();await expect(root).toHaveCount(0);await page.reload();await boot(page);await open(page);

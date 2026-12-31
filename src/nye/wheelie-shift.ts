@@ -437,17 +437,20 @@ export class WheelieShift{
   const id=r.id,k=this.kit[id],home=r.gang.at,last=r.gang.last;let helped=false;const mineBack=()=>a===this.me&&!this.auto&&!helped,to='POD '+podLabel(id);
   while(true){
    if(mineBack()){
-    const h=this.hands1('push',podLabel(id),to,{x:home,z:STAND_Z,yaw:0},[],k);h.verb='BRAKE ON';this.you=h;this.emit('yours',id);let on=false,set=k.position.z<WAIT_Z-.6?0:3;const stiff=this.mineIn===STIFF-1;
-    while(!this.auto){
-     const dt=yield,b=h.body,p=this.podOf(id),x=this.door(p),far=Math.abs(x)>SIGHT,end=x+POD.side;this.target=p;if(this.late(id)){helped=true;this.emit('helped',id);break;}
+    const h=this.hands1('push',podLabel(id),to,{x:home,z:STAND_Z,yaw:0},[],k);h.verb='BRAKE ON';let on=false,set=k.position.z<WAIT_Z-.6?0:3;const stiff=this.mineIn===STIFF-1;
+    /* Sign, arrow and distance, right from the first picture. */const aim=()=>{const b=h.body,p=this.podOf(id),x=this.door(p),far=Math.abs(x)>SIGHT,end=x+POD.side,long=x-home;
      const lined=this.aboardOf>=0||Math.abs(b.x-x)<.42&&b.z>WAIT_Z-.55;h.goal={x:far?home:end,z:STAND_Z,yaw:0};
      /* Straight out of the block, across to the pod, in through the middle of the doorway and round the bench. */const lane=unitX(this.lane(id)),front=frontZ(0)+.9;h.route=lined?b.z<SILL+.5?[[x,SILL+.75],[end,STAND_Z]]:b.z<SILL+1.9?[[end,SILL+2.3],[end,STAND_Z]]:[[end,STAND_Z]]:b.z<front-.9&&Math.abs(b.x-lane)<.6?[[lane,front],[end,STAND_Z]]:[[far?home:clamp(x,last+.4,home),WAIT_Z],[end,STAND_Z]];
      // A long time before its pod: up to the mark, square, brake on, and off again when the doorway is nearly there.
-     const long=x-home;if(set===0&&long<CREEP*13)set=3;if(set===1&&(this.pressed&&long<CREEP*8||long<CREEP*3.5)){set=3;this.emit('off',id);h.verb='BRAKE ON';h.ready=false;continue;}
-     if(set<2){const off=near([b.x,b.z],[home,WAIT_Z]);h.to=set?to:'THE EDGE';h.goal={x:home,z:WAIT_Z,yaw:0};if(b.z>WAIT_Z-1.1)h.route=[[home,WAIT_Z]];
+     if(set===0&&long<CREEP*13)set=3;h.to=set?to:'THE EDGE';if(set<2){h.goal={x:home,z:WAIT_Z,yaw:0};if(b.z>WAIT_Z-1.1)h.route=[[home,WAIT_Z]];}return {b,p,x,far,long};};
+    aim();h.fit=fit(h.body,h.goal);this.you=h;this.emit('yours',id);
+    while(!this.auto){
+     const dt=yield;this.target=this.podOf(id);if(this.late(id)){helped=true;this.emit('helped',id);break;}
+     const {b,p,x,far,long}=aim();if(set===1&&(this.pressed&&long<CREEP*8||long<CREEP*3.5)){set=3;aim();this.emit('off',id);h.verb='BRAKE ON';h.ready=false;continue;}
+     if(set<2){const off=near([b.x,b.z],[home,WAIT_Z]);
       if(set===1){h.clock+=dt;h.body={...b,speed:0};h.fit={...h.fit,on:true};h.ready=long<CREEP*8;this.moves.still(a,k,HOLD);if(r.stage<1)r.stage=1;continue;}
       if(off<.4&&Math.abs(b.yaw)<.25&&Math.abs(b.speed)<.25){h.ready=true;h.fit={...h.fit,on:true};if(this.pressed){set=1;h.verb='BRAKE OFF';h.ready=false;this.emit('set',id);continue;}}else h.ready=false;
-     }else h.to=to;
+     }
      const check=set===0&&h.ready;this.handle(h,dt);const c=h.body;if(this.aboardOf>=0&&r.stage<2)r.stage=2;k.position.set(c.x,0,c.z);k.rotation.set(0,c.yaw,0);this.moves.still(a,k,HOLD);h.ready=check||this.aboardOf>=0&&c.z>STAND_Z-.3;
      if(r.stage<1&&c.z>WAIT_Z-.5)r.stage=1;
      // Somebody else's comes by first: a hand up, and wait.
