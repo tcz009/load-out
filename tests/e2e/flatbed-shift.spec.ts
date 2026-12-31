@@ -10,7 +10,7 @@ const open=async(page:any,n:number)=>{
  await page.evaluate((n:number)=>(window as any).__loadout.forklift.startLevel(n),n);await page.waitForFunction(()=>(window as any).__loadout.forklift.getDebugState().driver&&(window as any).__loadout.forklift.banksman,undefined,{timeout:60_000});
 };
 for(const seed of [1,2,3])test(`Flatbed Challenge: a clumsy player finishes shift 11, go ${seed}`,async({page})=>{
- test.setTimeout(240_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await open(page,10);await page.addScriptTag({content:await people()});
+ test.setTimeout(240_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript({content:await people()});await open(page,10);
  const run=await page.evaluate((seed:number)=>{const f=(window as any).__loadout.forklift,update=f.update.bind(f),render=f.renderer.render;f.update=()=>{};f.renderer.render=()=>{};f.step=update;
   try{const r=(window as any).flatbedPerson(f,10,'clumsy',seed);return {done:r.done,t:r.t,damage:r.damage,why:r.why};}finally{f.renderer.render=render;f.update=update;}},seed);
  console.log(`TABLE shift 11 clumsy in the browser, go ${seed}: ${JSON.stringify(run)}`);

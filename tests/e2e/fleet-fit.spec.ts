@@ -304,7 +304,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
       for (const cargo of ff.cargos) {
         if (cargo.truck !== 0 || cargo.state !== 'yard') continue;
         // The deck legs go on the raised front.
-        const place = cargo.loadId === 'deck_legs' ? { pos: [0, 0, 16], up: 1, yaw: 0 } : truck.state.findBestPlacement(cargo.typeId);
+        const place = cargo.loadId === 'deck_legs' ? { pos: [0, 0, 18], up: 1, yaw: 0 } : truck.state.findBestPlacement(cargo.typeId);
         if (!place) continue;
         const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos: place.pos, up: place.up, yaw: place.yaw });
         if (!result.ok) continue;

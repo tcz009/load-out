@@ -119,6 +119,8 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     expect(await page.evaluate(() => (window as any).__loadout.forklift.loadedCount())).toBe(2);
     await expect(page.locator('[data-ff="send"]')).toBeEnabled();
     await page.locator('[data-ff="send"]').click();
+    // Straps, the lorry going and the gate, or straight on to the score.
+    await page.locator('.end-skip').click();
     await expect(page.locator('.ff-win')).toBeVisible();
     await expect(page.locator('.ff-stars')).toHaveText('★★★');
     await expect(page.locator('.ff-win')).toContainText('Next shift');

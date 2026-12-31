@@ -133,6 +133,9 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
 
   await page.locator('[data-ff="send"]').click();
   await expect.poll(async () => (await state()).dropsides[0].phase, { timeout: 10_000, intervals: [20, 30, 50, 100] }).toBe('closing');
+  // The board is right up before the straps go on and the lorry leaves.
+  await expect.poll(async () => (await state()).dropsides[0].phase, { timeout: 20_000 }).toBe('up');
+  await page.locator('.end-skip').click();
   await expect(page.locator('.ff-win')).toBeVisible({ timeout: 30_000 });
   s = await state();
   expect(s.dropsides[0]).toMatchObject({ phase: 'up', progress: 0, target: 'up', outerM: 1.34 });

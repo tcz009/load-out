@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {FORKLIFT_LEVELS} from '../../src/forklift/forklift-data';
 import {boot,openWorkshopJob} from './helpers';
+import {atNextLoad,overFreeBed} from './flatbed-hands';
 test.use({serviceWorkers:'block'});
 test('old completed forklift ladder opens Ramp Round-Up and loads the actual packed GLBs',async({page},info)=>{
  test.setTimeout(120000);
@@ -15,9 +16,9 @@ test('old completed forklift ladder opens Ramp Round-Up and loads the actual pac
  // Same UI-driven pickup/release path used by the existing alignment tests;
  // move the virtual forklift to the test point, but don't bypass cargo rules.
  for(let round=0;round<3;round++){
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.cargos.find((v:any)=>v.state==='yard');/* square onto its long side, the forks right in */Object.assign(f.fork,{x:c.origin[0],z:c.origin[1]-f.getDebugState().machine.face-.3,heading:0,speed:0,steer:0,lift:0,tilt:0,shift:0});});
+  await atNextLoad(page);
   await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>Boolean((window as any).__loadout.forklift.carry))).toBe(true);
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.carry,t=f.trucks[c.truck];/* over the bed at the first place with room, from the middle out */for(const z of [0,1.4,-1.4,2,-2,2.6,-2.6,3.2,-3.2]){Object.assign(f.fork,{x:t.x-t.state.W*.25-.2-f.getDebugState().machine.face,z,heading:Math.PI/2,speed:0,steer:0,lift:.7,tilt:0,shift:0});const s=f.spot();if(s&&'place' in s.put&&s.put.place.pos[1]===0)break;}});
+  expect(await overFreeBed(page)).toBe(true);
   await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.loadedCount()),{timeout:15000}).toBe(round+1);
  }
  await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await page.locator('.end-skip').click();await expect(page.locator('.ff-win')).toBeVisible({timeout:60000});
