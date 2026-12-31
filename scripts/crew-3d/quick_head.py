@@ -338,6 +338,39 @@ def lip(i):
 for key_, l_ in count_.items():
     if len(l_) == 1 and on_rim[list(key_)].all(): t_, a, b = l_[0]; i, j = bt[t_, a], bt[t_, b]; lip_t += [[j, i, lip(i)], [j, lip(i), lip(j)]]; lip_u += [[bu[t_, b], bu[t_, a], bu[t_, a]], [bu[t_, b], bu[t_, a], bu[t_, b]]]
 if lip_p: src_ = [i for i, _ in lip_p]; BP = np.concatenate([BP, [q_ for _, q_ in lip_p]]); BW = np.concatenate([BW, BW[src_]]); bn = np.concatenate([bn, bn[src_]]); bt = np.concatenate([bt, lip_t]); bu = np.concatenate([bu, lip_u]); nb = len(BP); log('neck lip', len(lip_t), 'triangles')
+# a fold that smoothing cannot reach (it sits on a seam): one corner is drawn onto another, with every twin it has across the seam, whichever leaves the fewest folds and moves least
+for _ in range(12):
+    b_f = np.nonzero(folded())[0]
+    if not len(b_f): break
+    tries = []; now_ = PF.copy()
+    for i_ in b_f:
+        for a in range(3):
+            for b in range(3):
+                if a == b: continue
+                i, j_ = ft_[i_, a], ft_[i_, b]; twins = np.linalg.norm(now_ - now_[i], axis=1) < 1e-6; PF[twins] = now_[j_]; tries.append((int(folded().sum()), float(np.linalg.norm(now_[i] - now_[j_])), i, j_)); PF[:] = now_
+    left_, far__, i, j_ = min(tries)
+    if left_ >= len(b_f): break
+    twins = np.linalg.norm(now_ - now_[i], axis=1) < 1e-6; PF[twins] = now_[j_]; log('fold closed: corner moved, mm', round(far__ * 1000, 1))
+    for k_ in K: K[k_][twins] = K[k_][j_]
+# small tears in the clean head (it came with one beside each corner of the mouth): the open end is drawn together
+def tears():
+    w_ = np.unique(np.round(PF, 5), axis=0, return_inverse=True)[1].ravel(); t_ = w_[tri[(kind[tri] == 0).all(1)]]; e_ = np.sort(np.concatenate([t_[:, [0, 1]], t_[:, [1, 2]], t_[:, [2, 0]]]), 1); e_ = e_[e_[:, 0] != e_[:, 1]]; q_, n_ = np.unique(e_, axis=0, return_counts=True); near_ = {}
+    for a, b in q_[n_ == 1]: near_.setdefault(a, []).append(b); near_.setdefault(b, []).append(a)
+    seen_, out_ = set(), []
+    for a in near_:
+        stack, one_ = [a], []
+        while stack:
+            b = stack.pop()
+            if b not in seen_: seen_.add(b); one_.append(b); stack += near_[b]
+        if 0 < len(one_) < 12: out_.append(one_)
+    return w_, out_
+w_, torn = tears()
+for one_ in torn:
+    at_ = np.array([PF[w_ == a][0] for a in one_]); far__ = np.linalg.norm(at_[:, None] - at_[None], axis=2).sum(1).argmax(); shut_ = np.isin(w_, [a for i, a in enumerate(one_) if i != far__]); log('tear closed at', at_.mean(0).round(3).tolist(), 'long, mm', round(float(np.ptp(at_, axis=0).max() * 1000), 1)); PF[shut_] = PF[shut_].mean(0)
+    for k_ in K: K[k_][shut_] = K[k_][shut_].mean(0)
+log('tears left:', len(tears()[1]))
+# more than 12 mm under the edge the clean neck is never seen, only pokes through when the head nods: it goes
+deep_ = (kind[tri] == 0).all(1) & ((cutat(PF[:, 2]) - PF[:, 1])[tri].min(1) > C.get('neckUnder', .012)) & (np.abs(PF[tri][:, :, 0]).max(1) < .17); tri, uv = tri[~deep_], uv[~deep_]; log('hidden neck taken away:', int(deep_.sum()), 'triangles')
 b_f = np.nonzero(folded())[0]; log('still folded:', [(PF[ft_[i]].mean(0).round(3).tolist(), 'mm2', round(float(np.linalg.norm(np.cross(PF[ft_[i, 1]] - PF[ft_[i, 0]], PF[ft_[i, 2]] - PF[ft_[i, 0]])) * 5e5), 2)) for i in b_f])
 # near the cut the clean neck takes its bend and its light from the raw one, so the join does not show
 near = np.nonzero((kind == 0) & (PF[:, 1] < cutat(PF[:, 2]) + .03))[0]; dd = np.linalg.norm(PF[near][:, None] - BP[None], axis=2); j = np.argpartition(dd, 4, axis=1)[:, :4]; w = 1 / (np.take_along_axis(dd, j, 1) + 1e-4) ** 2; w /= w.sum(1, keepdims=True); k = 1 - ss(.0, .03, PF[near, 1] - cutat(PF[near, 2])); HW[near] = HW[near] * (1 - k[:, None]) + (BW[j] * w[..., None]).sum(1) * k[:, None]
@@ -348,7 +381,7 @@ for tt, uu in zip(xt, up3(xu)):
         if a >= nv: exuv[a - nv] = b
         else: lipuv = b
 iu, iw = np.unique(np.round(bu.reshape(-1, 2), 6), axis=0, return_inverse=True); iw = iw.ravel().reshape(-1, 3); e_ = np.sort(np.concatenate([iw[:, [0, 1]], iw[:, [1, 2]], iw[:, [2, 0]]]), 1); q, n_ = np.unique(e_, axis=0, return_counts=True); rim = np.zeros(len(iu), bool); rim[q[n_ == 1]] = True; mid_ = np.zeros_like(iu); m_ = np.zeros(len(iu)); [(np.add.at(mid_, iw[:, a], bu.mean(1)), np.add.at(m_, iw[:, a], 1)) for a in range(3)]; go_ = mid_ / m_[:, None] - iu; far__ = np.maximum(np.linalg.norm(go_, axis=1), 1e-9); bu_ = (iu + go_ * (np.minimum(1.3 / 1024, .35 * far__) / far__ * rim)[:, None])[iw]
-np.savez(f'{out}/skin.npz', P=AP, tri=np.concatenate([bt, ht]), uvl=np.concatenate([bu_, up3(hu)]), mat=np.concatenate([np.zeros(len(bt), int), np.ones(len(ht), int)]), extra=xt, extrauv=exuv, lipuv=lipuv, W=AW, groups=np.array(G), nv=nv, SN=SN, SM=SM, **{'K_' + k: np.concatenate([np.zeros((nb, 3)), a]) for k, a in K.items()})
+np.savez(f'{out}/skin.npz', lip=np.arange(len(bt) - len(lip_t), len(bt)), P=AP, tri=np.concatenate([bt, ht]), uvl=np.concatenate([bu_, up3(hu)]), mat=np.concatenate([np.zeros(len(bt), int), np.ones(len(ht), int)]), extra=xt, extrauv=exuv, lipuv=lipuv, W=AW, groups=np.array(G), nv=nv, SN=SN, SM=SM, **{'K_' + k: np.concatenate([np.zeros((nb, 3)), a]) for k, a in K.items()})
 lx_ = lambda e: [e['pts']['iris'][0], e['pts']['iris'][1], (e['pts']['outer'][0] + e['pts']['inner'][0]) / 2, (e['pts']['u2'][1] + e['pts']['d2'][1]) / 2, abs(e['pts']['outer'][0] - e['pts']['inner'][0]) / 2 * 1.04, abs(e['pts']['u2'][1] - e['pts']['d2'][1]) / 2 * 1.08]
 lv_ = {m: lx_(EY[m]) for m in (1, -1)}; in_ = [m * (q[2] - q[0]) / q[4] for m, q in lv_.items()]; to_in = float(np.clip(np.mean(in_), .07, .12)) if 'irisIn' not in F else F['irisIn'] # straight eyes: both irises the same share of half the eye's width in towards the nose, near .10 (.05 to .15 at most)
 for m, q in lv_.items(): q[0] = q[2] - m * to_in * q[4]
@@ -365,6 +398,12 @@ hiv_ = ss(.32, .45, base_[..., 0]) * ss(.76, .86, base_[..., 1] / np.maximum(bas
 base_ = base_ * (1 + (gain * deep - 1) * bs[..., None]) * (1 + (C.get('clothGain', 1.) - 1) * (1 - bs[..., None]))
 if 'drawnSkin' in C: # arms: the same hue, and the raw model's pale patches brought nearer to the rest
     base_ = own_hue(base_.astype(np.float32), bs); L_ = np.maximum(lum(base_), .02); base_ = base_ * (1 + (np.minimum(1, (lum(paint) * 1.05 / L_) ** .6) - 1) * bs)[..., None]
+if 'upperArm' in C: # the front of a thick upper arm lies flat to the sun and comes out paler than the forearm, though the paint is the same: this much deeper there, easing out over 12 cm across the elbow so there is no step; "arm" is the same for all of the arm and hand
+    own_, all_ = np.zeros(nb), np.zeros(nb)
+    for s_ in '.L', '.R':
+        e_, h_ = (np.array(bones[q + s_]['at']) for q in ('forearm', 'hand')); along_ = (BP - e_) @ (h_ - e_) / np.linalg.norm(h_ - e_); mine_ = BW[:, [gi[k] for k in gi if k.endswith(s_) and k.startswith(('upper_arm', 'forearm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))]].sum(1); all_ = np.maximum(all_, ss(.3, .8, mine_)); own_ = np.maximum(own_, ss(.3, .8, mine_) * ss(.08, -.04, along_))
+    sz_ = base_.shape[0]; w_, sh_ = cover((np.stack([bu[..., 0], 1 - bu[..., 1]], -1) * sz_).reshape(-1, 2), np.arange(len(bu) * 3).reshape(-1, 3), sz_, sz_)[:2]; on_ = w_ >= 0; flat_ = lambda v: (lambda m: (m.__setitem__(on_, (v[bt[w_[on_]]] * sh_[on_]).sum(1)), blur(m, 3) * bs)[1])(np.zeros((sz_, sz_), np.float32))[..., None]
+    base_ = (base_ * (1 + flat_(own_) * (np.array(C['upperArm']) - 1)) * (1 + flat_(all_) * (np.array(C.get('arm', [1, 1, 1])) - 1))).astype(np.float32)
 if C.get('palms', 1): # palms and the insides of the fingers a touch lighter and rosier than the back of the hand, no more than the drawings show
     own_ = np.zeros(nb)
     for s_ in '.L', '.R':

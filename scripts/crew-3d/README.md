@@ -164,6 +164,10 @@ Before a file goes into the game folder, `quick_reach.mts` measures it: height, 
 
 Skin: `"drawnSkin"` is the skin's colour on the approved sheet, [red, green, blue]. The game's sun lightens paint, so face, neck, arms and lids start deeper and come out as drawn. Without it the paint is left as it is.
 
+Neck: `quick_neck.py` runs after every head build and stops it if daylight or the inside of the neck shows anywhere, standing, turned 45 degrees either way, nodding or looking up, seen from all round, above and below. The hat counts for people who wear one; without one the crown must be shut. A crease or the hidden lip may show as a hairline (0.6 and 1.2 mm). It also stops on any small tear in the head. `WORKDIR/neck.jpg` marks what it found in red. The step itself lays the raw neck's edge down on the clean neck, turns a 5 mm lip in from it on the same bones, closes folds and tears, and takes away the hidden neck below the edge.
+
+Arms: `"upperArm"` and `"arm"` deepen the paint where the arm lies flat to the sun, [red, green, blue] as shares of 1, easing out across the elbow. Measure the daylight picture against the sheet first. `"palmTone"` is the palm against the back of the hand.
+
 Colours: `"fleshTone"` darkens arms and neck to the painted face, `"hiVis"` is the colour a yellow vest starts from, `"lids"` in `"face"` rests the upper lids part of the way down.
 
 `quick_check.py` runs by itself after the body step and stops the build on four faults that got through by eye: a finger that does not point where the finished crew's do, a wrist joint more than 1 cm from the middle of the arm, a thumb whose joints are shared out wrongly, and paint that differs from the raw model (blotches shown in magenta in `paint.jpg`).

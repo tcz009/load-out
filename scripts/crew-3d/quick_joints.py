@@ -65,4 +65,7 @@ def find(P, tri, uv, tex):
     return full, np.concatenate([np.concatenate(pics[:2], 1), np.concatenate(pics[2:], 1)], 0)
 if __name__ == '__main__':
     P, tri, uv, tex = load(raw, height); a, one = find(P, tri, uv, tex); b, two = find(P * [-1, 1, 1], tri[:, ::-1], uv[:, ::-1], tex) # the right side as if in a mirror, so written with +X outwards
+    off = lambda d: np.array(d['foot']) - np.array(d['shin'])
+    if np.abs(off(a) - off(b)).max() > .02: # a wide trouser leg can hide one ankle: that side takes the other's, measured from its own knee; the one straighter under the knee is right
+        good, bad = (a, b) if abs(off(a)[2]) <= abs(off(b)[2]) else (b, a); print('ankle put right on the', 'right' if bad is b else 'left', 'side, was', [round(float(v), 3) for v in bad['foot']]); bad['foot'] = (np.array(bad['shin']) + off(good)).tolist()
     r = lambda d: {q: [round(float(n), 4) for n in v] for q, v in d.items()}; json.dump(dict(left=r(a), right=r(b)), open(out, 'w')); save(f'{look}/joints.jpg', np.concatenate([one, two], 1)); print('joints', len(a), len(b), 'sides differ most by', max((round(float(np.abs(np.array(a[q]) - b[q]).max()), 3), q) for q in a if q in b))
