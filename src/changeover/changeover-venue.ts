@@ -6,7 +6,7 @@ import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-pl
 import {audienceMesh,type AudiencePosition} from '../render/event-scenery';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {DISTRO,FANS,BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,type ShiftPlan,type SocketId} from './changeover-plan';
+import {DISTRO,FANS,BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,TRUSS,WING,type ShiftPlan,type SocketId} from './changeover-plan';
 import {at} from '../plant/forklift-motion';
 import {actName} from './changeover-show';
 /** The festival stage from the crew's side: deck, wing, front of house and the
@@ -82,12 +82,12 @@ export class ChangeVenue{
   const people:AudiencePosition[]=[];for(let row=0;row<13;row++)for(let i=0;i<18;i++){const a=Math.sin(row*127.1+i*311.7)*43758.5,q=a-Math.floor(a);if(q>.9)continue;people.push({position:V(-12.4+i*1.45+(row%2)*.7+(q-.5)*.8,y0,7.9+row*1.15+(q*7%1-.5)*.7),seated:false,yaw:Math.PI+(q-.5)*.5});}
   this.crowd=audienceMesh(people,2607,'field');this.crowd.reveal(1);this.crowd.group.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});this.root.add(this.crowd.group);
   // ---- overhead: two trusses, washes and the hung speakers. Out of the way of the high view.
-  const up=new T.Group();for(const z of [-4.7,3.1])for(let i=0;i<5;i++)up.add(stock.put('truss',-6+i*3,6.3,z));for(const x of [-6.9,6.9])for(let k=0;k<2;k++){const g=stock.put('truss',x,0,z4(k),0);g.rotation.z=Math.PI/2;g.position.y=3.1;g.scale.x=2.08;up.add(g);}
-  this.lamps=new T.MeshBasicMaterial({color:0x9ab6c8,toneMapped:false});for(let i=0;i<8;i++)for(const z of [-4.7,3.1]){const g=stock.put('wash',-5.6+i*1.6,5.92,z);g.rotation.x=Math.PI;g.position.y=6.28;g.scale.setScalar(1.25);up.add(g);}
+  const up=new T.Group();for(const z of [TRUSS.back,TRUSS.front])for(let i=0;i<5;i++)up.add(stock.put('truss',-6+i*3,6.3,z));for(const x of [-6.9,6.9])for(let k=0;k<2;k++){const g=stock.put('truss',x,0,z4(k),0);g.rotation.z=Math.PI/2;g.position.y=3.1;g.scale.x=2.08;up.add(g);}
+  this.lamps=new T.MeshBasicMaterial({color:0x9ab6c8,toneMapped:false});for(let i=0;i<8;i++)for(const z of [TRUSS.back,TRUSS.front]){const g=stock.put('wash',-5.6+i*1.6,5.92,z);g.rotation.x=Math.PI;g.position.y=6.28;g.scale.setScalar(1.25);up.add(g);}
   for(const s of [-1,1])for(let i=0;i<7;i++){const g=stock.put('line',s*9.3,5.7-i*.47-i*i*.012,4.6-i*i*.022);g.rotation.x=i*.055;up.add(g);}
   this.rig.add(up);weldStatic([up],this.rig);
   // Leave lights glowing where the lamps are, so the rig reads as live from the deck.
-  const lens=new T.InstancedMesh(new T.CircleGeometry(.1,14),this.lamps,16),m=new T.Matrix4(),q=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));for(let i=0;i<16;i++){m.compose(V(-5.6+(i>>1)*1.6,5.8,i%2?3.1:-4.7),q,V(1,1,1));lens.setMatrixAt(i,m);}this.rig.add(lens);
+  const lens=new T.InstancedMesh(new T.CircleGeometry(.1,14),this.lamps,16),m=new T.Matrix4(),q=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));for(let i=0;i<16;i++){m.compose(V(-5.6+(i>>1)*1.6,5.8,i%2?TRUSS.front:TRUSS.back),q,V(1,1,1));lens.setMatrixAt(i,m);}this.rig.add(lens);
   // Blowers either side of the drum mark, turned in on the act.
   for(const f of FANS)put('fan',f.x,0,f.z,f.yaw);
   this.root.add(still);weldStatic([still],this.root);
@@ -133,6 +133,6 @@ export class ChangeVenue{
  }
  dispose(){this.sun.shadow.dispose();for(const o of this.crowd.owned)o.dispose();for(const t of this.textures)t.dispose();disposePlantTree(this.root);}
 }
-const z4=(k:number)=>k?3.1:-4.7;
+const z4=(k:number)=>k?TRUSS.front:TRUSS.back;
 /** The set's own pieces go; the models they were cut from stay for the next shift. */
 function disposePlantTreeShallow(o:T.Object3D){o.traverse(m=>{if(m instanceof T.Mesh&&m.name==='Welded scenery'){m.geometry.dispose();(m.material as T.Material).dispose();}});}

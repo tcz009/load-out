@@ -76,7 +76,8 @@ export function addGuideButton(root: HTMLElement, action: string): () => void {
   const place = (): void => {
     if (button.isConnected && button.offsetParent) return;
     const header = [...root.querySelectorAll('header')].find((el) => el.offsetParent);
-    if (!header) return;
+    // Already there and only hidden for now: leave it. Moving it again would wake the watcher below, for ever.
+    if (!header || button.parentElement === header) return;
     const first = header.firstElementChild;
     if (first instanceof HTMLButtonElement) first.after(button); else header.insertBefore(button, header.lastElementChild);
   };
