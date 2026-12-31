@@ -1,6 +1,6 @@
 import {expect,type Page} from '@playwright/test';
 import {ForkliftAssist,axle,type AssistStep,type ForkliftMotion} from '../../src/plant/forklift-motion';
-import {CROSSING,TRACK,WAIT_AXLE,carryLegs,clearLegs,returnLegs,type Leg} from '../../src/site-service/restock-plan';
+import {CROSSING,PICKED,PICK_Z,TRACK,WAIT_AXLE,carryLegs,clearLegs,returnLegs,type Leg} from '../../src/site-service/restock-plan';
 /** A player's thumb on the real stick, going by nothing but what the screen says.
  * No pose, clock or stock is touched. */
 const root='.restock-shift';
@@ -29,4 +29,6 @@ const from=async(page:Page)=>axle((await readRestock(page)).pose);
 export const driveToBar=async(page:Page,k:number,way=0,seen?:Parameters<typeof driveWay>[2])=>driveWay(page,steps(carryLegs(k)[way],await from(page)),seen);
 export const backOff=async(page:Page,k:number,seen?:Parameters<typeof driveWay>[2])=>driveWay(page,steps(clearLegs(k)[0],await from(page)),seen);
 export const driveBack=async(page:Page,k:number,seen?:Parameters<typeof driveWay>[2])=>driveWay(page,steps(returnLegs(k)[0],await from(page)),seen);
+/** Up to the pallet on the lift, steering on to its middle as anybody would, forks nearly home. */
+export const noseIn=async(page:Page)=>{const a=await from(page);return driveWay(page,[{kind:'drive',path:[a,{x:0,z:PICK_Z+PICKED+1.9},{x:0,z:PICK_Z+PICKED+.12}],reverse:false,speed:.7}]);};
 export {WAIT_AXLE};

@@ -120,3 +120,8 @@ for(const phase of ['carry','clear','store'])it('has the lorry shut once and not
  // Colin has shut it, and the driver is not there yet.
  shift.room.stores.truck.doors='driving';shift.doorsJob='';shift.keepGoing();expect(orders).toHaveLength(1);
 });
+for(const view of ['chase','cab'])it('looks the way it is going when the pallet is backed across the site, in '+view+' view',()=>{
+ const {shift,tick,motion,hands,camera}=delivery();shift.view=view;hands.down('r');tick(60);hands.up('r');expect(motion.carrying).toBe(true);shift.view=view;shift.phase='carry';
+ const facing=()=>{shift.look(1/60);const d=new T.Vector3();camera.getWorldDirection(d);return d.z*Math.cos(motion.pose.heading)+d.x*Math.sin(motion.pose.heading);};
+ expect(facing()).toBeGreaterThan(0);hands.down('s');for(let i=0;i<300;i++){tick();shift.look(1/60);}expect(shift.back.on).toBe(true);expect(facing()).toBeLessThan(-.5);
+});

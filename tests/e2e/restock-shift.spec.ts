@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {backOff,driveBack,driveToBar} from './restock-driver';
+import {backOff,driveBack,driveToBar,noseIn} from './restock-driver';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
 /** Native keyboard and normal Workshop navigation. Only the rendered HUD's
  * read-only data is inspected; no simulation clock, pose or stock mutation. */
@@ -35,7 +35,7 @@ test('restock: four actual pallet deliveries and checked departure',async({page}
   if(i){await driveBack(page,i-1);}const d=await read();if(Number(d.forkHeight)<.23)await until('r','forkHeight','>',.234);
   // Approach quickly along the shared service road, then creep into the
   // physical openings. No test pose or contact injection.
-  if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
+  if(i)await noseIn(page);else if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
   await root.locator('[data-rs=creep]').click();
   await until('w','inserted','>',.985);await stop();
   await root.locator('[data-rs=view]').click();await snap('04-pallet-'+(i+1)+'-real-forks-in');

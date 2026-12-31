@@ -3,9 +3,9 @@ import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {uprightSeat} from '../plant/seat-eye';
 import type {ForkInput,StillagePose} from '../plant/forklift-motion';
-import {ReverseView,cannotSeePast} from '../plant/reverse-view';
+import {ReverseView} from '../plant/reverse-view';
 import {LeanOut,sideGaps} from '../plant/lean-out';
-import {CROSSING,DECK_Y,END_ON,LOW_LIFT,PICKED,PLATE,RESTOCK_BAR,RESTOCK_COLD,RESTOCK_STORAGE,SLOTS,TRACK,TRUCK_Z,dropFor,insideGoodsIn,palletYaw} from './restock-plan';
+import {CROSSING,DECK_Y,END_ON,LOW_LIFT,PICKED,PLATE,RESTOCK_BAR,RESTOCK_COLD,RESTOCK_STORAGE,SLOTS,TRACK,TRUCK_Z,BLIND,blindBehind,dropFor,insideGoodsIn,palletYaw} from './restock-plan';
 import {RestockSite,WayMarks,loadSiteArt,type SiteArt} from './restock-site';
 import type {CrewEvent} from './restock-crew';
 import {Guide,RestockAssist,RestockYard,type RestockTask} from './restock-yard';
@@ -331,7 +331,7 @@ export class RestockShift{
   this.still=input.throttle||input.steer||input.lift||input.tilt||input.shift||Math.abs(this.motion.pose.speed)>.02?0:this.still+d;
   this.input=input;const p=this.motion.pose;this.motion.bump=null;const result=this.yard.step(this.canDrive?input:null,d);
   // Past a pallet this tall nobody can see: they look round once it is backing up, and put their head out going forwards.
-  const tall=this.motion.carrying&&cannotSeePast(END_ON,p.fork);this.back.drive(d,p.speed,tall&&(this.view==='chase'||this.view==='cab'),this.turn.on?0:this.controls.read().steer);
+  const tall=this.motion.carrying&&blindBehind(p.fork)>BLIND;this.back.drive(d,p.speed,tall&&(this.view==='chase'||this.view==='cab'),this.turn.on?0:this.controls.read().steer);
   if(!tall||this.back.on)this.out.rest();else if(p.speed>-.05)this.out.offer(1,sideGaps(p,END_ON,PICKED,this.yard.nearby()));
   if(result){
    this.hints.step(this.time,this.motion.bump!==null,result.issue,this.waitingEntry,Math.abs(p.speed)>.01);

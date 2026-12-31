@@ -1,4 +1,5 @@
 import {F25,POP_CARGO,route,type CargoProfile,type Pt,type StillagePose} from '../plant/forklift-motion';
+import {SEAT_EYE} from '../plant/seat-eye';
 export const GOODS_IN_HALF=1.15;
 // ---- the site, in metres. The lorry stays on the service road along x 0, tail to the south ----
 /** A pallet is dropped at one of two bars, off a site track with a gateway, a
@@ -72,6 +73,12 @@ export const START_Z=5.8;
 // ---- the ways a machine goes ----------------------------------------------------
 /** Middle of a pallet home on the forks, from the machine's own middle and from its front axle. */
 export const HOME=2.66+POP_CARGO.hx-1.08,PICKED=HOME-F25.frontAxle;
+/** Metres of ground past the forks the driver cannot see over the pallet, from
+ * the seat. A pop pallet is lower than their eyes, but only just: over the top
+ * of it they see nothing nearer than about thirty metres. */
+export const blindBehind=(fork:number)=>{const top=fork-END_ON.slab+END_ON.loaded,far=HOME+END_ON.hz-SEAT_EYE.ahead,drop=SEAT_EYE.y-top;return drop<=0?Infinity:far*SEAT_EYE.y/drop-far;};
+/** GUESS: more hidden than this, metres, and they look round and go backwards. */
+export const BLIND=8;
 /** Where it waits for the next one: its front axle, facing the lorry. */
 export const WAIT_AXLE=START_Z-F25.frontAxle;
 export type Stretch=Readonly<{path:readonly Pt[];reverse:boolean}>;
