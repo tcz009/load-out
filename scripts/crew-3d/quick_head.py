@@ -107,7 +107,8 @@ for y0, y in ((1.465, eyey), (1.40, tip), (1.375, seam), (1.345, (seam + chin) /
         for m in (1, -1): pin((a * m, y0, .028), (b * m, y, zs))
 crown = F['crown']; pin((0, 1.585, -.02), (0, crown, (ez[0] + ez[1]) / 2 + .01)); pin((0, 1.50, -.1235), (0, eyey + .04, F['back'])); pin((0, 1.58, .08), (0, crown, ray(mid, eyey + .05) - .01))
 for m in (1, -1): pin((.0905 * m, 1.576, -.01), (F['wide'] * m, crown, (ez[0] + ez[1]) / 2))
-nk = C['cut']; cutat = lambda z: np.interp(z, [nk['back'][1], (nk['back'][1] + nk['front'][1]) / 2, nk['front'][1]], [nk['back'][0], nk['side'], nk['front'][0]]) # height of the cut round the neck
+nk = C['cut']; WHOLE = nk.get('whole'); cutat = lambda z: np.interp(z, [nk['back'][1], (nk['back'][1] + nk['front'][1]) / 2, nk['front'][1]], [nk['back'][0], nk['side'], nk['front'][0]])
+if WHOLE: line_ = np.array(WHOLE['line'], float); cutat = lambda z: np.interp(z, line_[:, 0], line_[:, 1]) # the whole raw neck goes: this line [how far forward, height] runs under all its skin, along the edge of the clothes. The clean neck reaches down behind them
 for m in (1, -1): pin((.0535 * m, 1.25, -.005), (nk['wide'] * m, nk['side'] + .02, (nk['back'][1] + nk['front'][1]) / 2))
 pin((0, 1.222, .054), (0, nk['front'][0], nk['front'][1])); pin((0, 1.222, -.066), (0, nk['back'][0], nk['back'][1])); pin((0, 1.186, .054), (0, nk['front'][0] - .036, nk['front'][1] + .004)); pin((0, 1.186, -.067), (0, nk['back'][0] - .036, nk['back'][1] - .004))
 nb_ = wide(P0, tri[(kind[tri] == 0).all(1)], 1.19, -.005) or .06
@@ -121,6 +122,7 @@ sk = kind == 0; E = np.unique(np.sort(np.concatenate([skt[:, [0, 1]], skt[:, [1,
 def spread(d): s = np.zeros_like(d); np.add.at(s, E[:, 0], d[E[:, 1]]); np.add.at(s, E[:, 1], d[E[:, 0]]); return s / deg
 cent = RP[RT].mean(1); ear_ = (np.abs(cent[:, 0]) > ex[0] - .004) & (cent[:, 1] > ey[0] - .008) & (cent[:, 1] < ey[1] + .008) & (cent[:, 2] > ez[0] - .02) & (cent[:, 2] < ez[1] + .004); hat_ = cent[:, 1] > F['hatUnder'][0] + (F['hatUnder'][1] - F['hatUnder'][0]) * ss(-.08, .1, cent[:, 2]) if 'hatUnder' in F else np.zeros(len(cent), bool)
 rc = pick(RTEX, *RUV.mean(1).T); handy = (np.abs(cent[:, 0]) > .55 * np.abs(RP[:, 0]).max()) & (cent[:, 1] < .62 * H); rf = np.median(rc[handy], 0) if 'rawFlesh' not in C else np.array(C['rawFlesh']) / 255; fleshy = np.linalg.norm(rc / np.maximum(lum(rc), .02)[:, None] - rf / lum(rf), axis=1) < .3; good = ((cent[:, 1] > cutat(cent[:, 2]) - .002) | (fleshy & (cent[:, 1] > cutat(cent[:, 2]) - .04))) & ~ear_ & ~hat_ & (np.abs(cent[:, 0]) < .2)
+if WHOLE: good &= (cent[:, 1] > C['chin'] - .004) | (fleshy & (np.abs(cent[:, 0]) < WHOLE['wide'] + .009) & (cent[:, 2] > .03)) # below the chin only the neck's own skin is a guide, no cloth, hair or jewellery
 hairy = np.zeros(len(RT), bool)
 def in_hat(p): # places as the hat sees them: along x, along its front, up from its rim, and how far out (1 is the shell)
     h_ = C['hat']; q = np.asarray(p, float) - [h_['at'][0], h_['at'][2], -h_['at'][1]]; ti = np.radians(-h_['tip']); up_h = q[..., 1] * np.cos(ti) - q[..., 2] * np.sin(ti); fw = q[..., 2] * np.cos(ti) + q[..., 1] * np.sin(ti); return q[..., 0], fw, up_h, np.hypot(q[..., 0] / h_['half'][0], fw / h_['half'][1])
@@ -136,7 +138,10 @@ if 'hair' in C: hairy &= ~(fleshy & (lum(rc) > .5 * lum(rf)) & (dist > h.get('ne
 if 'scalp' in C: # a bald head: the raw model's own skull is kept above a line that falls from the forehead [height, front to back] to the back of the head
     sc_ = C['scalp']; scalp_at = lambda z: np.interp(z, [sc_['back'][1], sc_['front'][1]], [sc_['back'][0], sc_['front'][0]]); hairy |= (cent[:, 1] > scalp_at(cent[:, 2])) & (np.abs(cent[:, 0]) < .2)
 ok = np.nonzero(good & ~hairy)[0]; T = RP[RT[ok]]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); rng = np.random.default_rng(1); i = rng.choice(len(ok), 24000, p=ar / ar.sum()); u = np.sqrt(rng.random((24000, 1))); v = rng.random((24000, 1)); dust = T[i, 0] * (1 - u) + T[i, 1] * u * (1 - v) + T[i, 2] * u * v; dn = RN[RT[ok[i]]].mean(1)
-if nk.get('round'): # big hair hides the sides and back of the neck, so the raw model has no skin there to fit: without this the clean neck is crushed onto whatever is nearest. An oval through the cut stands in, and strays (jewellery, hair) go
+if WHOLE: # where hair or cloth hides the raw neck, a plain oval column stands in for it
+    mz_, rz_ = (WHOLE['front'] + WHOLE['back']) / 2, (WHOLE['front'] - WHOLE['back']) / 2; a_ = rng.random(6000) * 2 * np.pi; q = np.stack([np.sin(a_) * WHOLE['wide'], rng.uniform(*WHOLE['tall'], 6000), mz_ + np.cos(a_) * rz_], 1); qn = np.stack([q[:, 0] / WHOLE['wide'] ** 2, np.zeros(6000), (q[:, 2] - mz_) / rz_ ** 2], 1); qn /= np.linalg.norm(qn, axis=1, keepdims=True)
+    real_ = dust[dust[:, 1] < WHOLE['tall'][1] + .01]; far_ = np.array([np.linalg.norm(real_ - s, axis=1).min() for s in q]) > .01; far_ &= ~((q[:, 2] > mz_) & (np.abs(q[:, 0]) < .6 * WHOLE['wide'])); dust, dn = np.concatenate([dust, q[far_]]), np.concatenate([dn, qn[far_]]); log('whole clean neck: real points', len(real_), 'stand-in points', int(far_.sum()))
+elif nk.get('round'): # big hair hides the sides and back of the neck, so the raw model has no skin there to fit: without this the clean neck is crushed onto whatever is nearest. An oval through the cut stands in, and strays (jewellery, hair) go
     fz_, bz_ = nk['front'][1], nk['back'][1]; mz_, rz_ = (fz_ + bz_) / 2, (fz_ - bz_) / 2; oval = lambda q: np.hypot(q[:, 0] / nk['wide'], (q[:, 2] - mz_) / rz_)
     by_ = (np.abs(dust[:, 1] - cutat(dust[:, 2])) < .04) & (np.abs(dust[:, 0]) < .13) & (dust[:, 1] < C['chin'] + .005); odd_ = by_ & (np.abs(oval(dust) - 1) * nk['wide'] > .014); dust, dn = dust[~odd_], dn[~odd_]
     a_ = rng.random(6000) * 2 * np.pi; q = np.stack([np.sin(a_) * nk['wide'], np.zeros(6000), mz_ + np.cos(a_) * rz_], 1); q[:, 1] = cutat(q[:, 2]) + rng.uniform(-.04, .03, 6000); qn = q * [1 / nk['wide'] ** 2, 0, 0]; qn[:, 2] = (q[:, 2] - mz_) / rz_ ** 2; qn /= np.linalg.norm(qn, axis=1, keepdims=True)
@@ -274,6 +279,8 @@ Bd = np.load(f'{out}/body.npz'); BP, BT, BU, BW, G = Bd['P'], Bd['tri'], Bd['uvl
 gold_ = np.zeros(len(bc), bool) # a box marked gold loses only left-over jewellery, by its colour: cloth and hair in it stay
 for b in nk.get('drop', []): gold_ |= np.all((bc > b['from']) & (bc < b['to']), axis=1) & (bcol[:, 0] > .42) & (bcol[:, 1] > .45 * bcol[:, 0]) & bool(b.get('gold')); up_ |= np.all((bc > b['from']) & (bc < b['to']), axis=1) & (not b.get('gold'))
 up_ |= gold_
+if WHOLE: # all of the raw neck's skin goes. A triangle that is part cloth stays, but only down on the chest
+    corner_ = np.stack([pick(RTEX, (BU[..., 0] * (np.eye(3)[a] * .8 + .2 / 3)).sum(1), 1 - (BU[..., 1] * (np.eye(3)[a] * .8 + .2 / 3)).sum(1)) for a in range(3)]); all_skin = (np.linalg.norm(corner_ / np.maximum(lum(corner_), .02)[..., None] - rf / lum(rf), axis=2) < .4).all(0); up_ &= all_skin | (bc[:, 1] > WHOLE.get('cloth', 9)) | gold_; log('raw neck taken away:', int(up_.sum()), 'triangles')
 if 'hair' in C: # matched by place to the ones picked out above
     o1, o2 = (np.lexsort(np.round(c, 4).T) for c in (bc, cent)); same = np.zeros(len(bc), bool); d = np.array([np.abs(cent - p).sum(1).argmin() if u_ else -1 for p, u_ in zip(bc, up_ | (bc[:, 1] > C['hair']['above']))]); same = np.where(d >= 0, hairy[d], False) & ~gold_; up_ &= ~same
 if 'hair' in C: # a clean edge: no odd teeth, and a smooth line
@@ -297,7 +304,7 @@ weld_ = np.unique(np.round(BP, 5), axis=0, return_inverse=True)[1].ravel(); firs
 for _ in range(C.get('ironNeck', 0)): # the raw neck's creases by the collar are ironed out
     s_ = np.zeros_like(q); n_ = np.zeros(len(q)); [(np.add.at(s_, e_[:, a], q[e_[:, 1 - a]]), np.add.at(n_, e_[:, a], 1)) for a in (0, 1)]; k = free & (n_ > 2); q[k] = q[k] * .4 + .6 * s_[k] / n_[k][:, None]
 BP = q[weld_]; log('ironed', int(free.sum()))
-bn = normals(BP, BT); over = BP[:, 1] - cutat(BP[:, 2]); neck_ = np.abs(BP[BT][..., 0]).max(1) < nk.get('reach', .16) + .03; crossing = skinny & neck_ & (over[BT].max(1) > 1e-6) & (over[BT].min(1) < -1e-6) & ~gold_ & ~(same if 'hair' in C else np.zeros(len(BT), bool)); keep_ = ~up_ & ~crossing; nt, nu, addP, addW, addN, made = [], [], [], [], [], {}
+bn = normals(BP, BT); over = BP[:, 1] - cutat(BP[:, 2]); neck_ = np.abs(BP[BT][..., 0]).max(1) < nk.get('reach', .16) + .03; crossing = skinny & neck_ & (over[BT].max(1) > 1e-6) & (over[BT].min(1) < -1e-6) & ~gold_ & (not WHOLE) & ~(same if 'hair' in C else np.zeros(len(BT), bool)); keep_ = ~up_ & ~crossing; nt, nu, addP, addW, addN, made = [], [], [], [], [], {}
 def cutpoint(i, j): # where an edge meets the cut
     q = (min(i, j), max(i, j))
     if q not in made: k = over[q[0]] / (over[q[0]] - over[q[1]]); made[q] = (len(BP) + len(addP), k); addP.append(BP[q[0]] * (1 - k) + BP[q[1]] * k); addW.append(BW[q[0]] * (1 - k) + BW[q[1]] * k); addN.append(bn[q[0]] * (1 - k) + bn[q[1]] * k)
