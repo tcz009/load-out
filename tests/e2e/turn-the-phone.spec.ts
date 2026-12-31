@@ -127,3 +127,7 @@ test('Own event: turning the phone puts the dragged item back where it was',asyn
  for(const to of [SIDE,UP]){await canvas.scrollIntoViewIfNeeded();const f=finger(page),b=(await canvas.boundingBox())!,x=b.x+b.width*.5,y=b.y+b.height*.41;await f.down(x,y);for(let i=1;i<=4;i++)await f.move(x+b.width*.05*i,y+b.height*.02*i);await expect.poll(at).not.toBe(was);await page.setViewportSize(to);await expect.poll(at).toBe(was);await fits(canvas);await f.move(x,y);await f.up(x,y);await page.waitForTimeout(400);expect(await at()).toBe(was);await expect(root).toHaveAttribute('data-preview','true');}
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')??'{}').items??[])).toEqual([]);expect(bad).toEqual([]);
 });
+test('Station to Stadium: the picture follows its box when the phone is turned, both ways',async({page})=>{
+ test.setTimeout(180000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize(UP);await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const s=page.locator('.stadium-exterior');await expect(s).toHaveAttribute('data-crew','true',{timeout:60000});
+ const view=s.locator('.sx-view');await expect(view.locator('canvas')).toBeVisible();await fits(view);for(const to of [SIDE,UP]){await page.setViewportSize(to);await fits(view);}expect(bad).toEqual([]);
+});

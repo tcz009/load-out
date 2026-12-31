@@ -47,6 +47,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  ]},
  {id:'rigging',title:'Rigging',chip:'Rigging',caption:'Truss, motors and planning your own rig.',icon:'rigging',accent:'#c3aaff',jobs:[
   job('open-truss-hoists','Truss and Hoists','HANDS-ON RIGGING','Wheel the truss in, pin and clip it, hang the lights and fly it level','rigging','rig-chain-motor'),
+  job('open-first-rig','My First Rig','YOUR OWN BAR','Hang one bar with three lights in the hall, then see it over the stage','rigging','rig-chain-motor'),
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · raised stage, career and Studio','rigging','festival-truss-4m'),
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
   job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Check the kit list, sort mixed loads and cover what is missing','rigging'),
@@ -116,6 +117,7 @@ const NOTES:Record<string,string>={
  'open-yellow-folding':'Set out a folding bay and pack it away',
  'open-signal-round':'Raise the aerial and check the radios',
  'open-truss-hoists':'Pin the truss, hang the lights, fly it level',
+ 'open-first-rig':'Hang your own bar, then see it at the show',
  'open-truss-master':'Build a rig, or draw up your own',
  'open-rig-prep':'Pack the slings, shackles and motors',
  'open-advanced-rigging':'Three harder kit checks',
