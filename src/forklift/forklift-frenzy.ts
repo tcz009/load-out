@@ -5,6 +5,7 @@ import {leverValue,placeStick,showLever} from '../plant/drive-controls';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
+import { loadJimV3 } from '../render/jim-v3';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import type { CrewKitDef } from '../game/progression';
@@ -297,7 +298,7 @@ export class ForkliftFrenzy {
     this.root = document.createElement('div');
     this.root.className = 'ff-root';
     this.root.dataset.mode = 'hub';
-    this.root.innerHTML = `<canvas class="ff-canvas" aria-label="Forklift Frenzy driving view"></canvas><div class="ff-ui"></div>`;
+    this.root.innerHTML = `<canvas class="ff-canvas" aria-label="Forklift Frenzy driving view"></canvas><p class="ff-warming" role="status"></p><div class="ff-ui"></div>`;
     host.appendChild(this.root);
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
     this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
@@ -428,7 +429,7 @@ export class ForkliftFrenzy {
     }
     if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
     // Briefing is free while stationary, but real driving always advances time.
-    if (this.briefing <= 0 || this.introDriving) this.elapsed += step;
+    if ((this.briefing <= 0 || this.introDriving) && !this.warming) this.elapsed += step;
     this.briefing = Math.max(0, this.briefing - step);
     this.celebrationTime += step;
     this.beaconClock += step;
@@ -453,6 +454,7 @@ export class ForkliftFrenzy {
     if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
     if (this.opening.due()) { this.root.dataset.drawn = 'true'; this.sayOpening(); }
+    if (this.warming) return;
     this.renderer.render(this.scene, this.camera);
     this.opening.drew();
   }
@@ -821,6 +823,26 @@ export class ForkliftFrenzy {
   }
 
   private readonly opening = new OpeningLine();
+  /** The yard is being made ready behind the words: nothing is drawn and the clock waits. */
+  private warming = false;
+  private warmTurn = 0;
+  private arrivals: Promise<unknown>[] = [];
+
+  /** Waits for the real machines, the kit and Jim, then has every shader built off to one side, so the first picture is
+   * the finished one and never holds the page still. A slow or missing file only costs its own few seconds. */
+  private async warmUp(): Promise<void> {
+    const turn = this.warmTurn, scene = this.scene, stale = () => this.destroyed || turn !== this.warmTurn;
+    const within = (ms: number, work: Promise<unknown>) => Promise.race([work.catch(() => undefined), new Promise((done) => setTimeout(done, ms))]);
+    this.warming = true; this.root.dataset.warming = 'true';
+    this.root.querySelector('.ff-warming')!.textContent = 'Getting the yard ready…';
+    await within(6000, Promise.all([...this.arrivals, loadJimV3()]));
+    await new Promise((done) => setTimeout(done, 60)); // Jim steps in a moment after his model does
+    if (stale()) return;
+    await within(8000, this.renderer.compileAsync(scene, this.camera));
+    if (stale()) return;
+    this.warming = false; delete this.root.dataset.warming;
+    this.root.querySelector('.ff-warming')!.textContent = '';
+  }
 
   private startLevel(index: number): void {
     this.clearLevel();
@@ -887,6 +909,7 @@ export class ForkliftFrenzy {
 
   private clearLevel(): void {
     this.opening.disarm();
+    this.warmTurn += 1; this.warming = false; this.arrivals = [];
     this.jim?.dispose(this.borrowed);this.jim=null;
     this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
     this.stopForkliftAudio({ withStopSound: false });
@@ -946,7 +969,7 @@ export class ForkliftFrenzy {
       // SF44's raised front deck only exists once its GLB fit is active. Cargo
       // released while the GLB is still in flight was seated from the
       // procedural flat deck (BED_TOP); re-seat it when the fitted model lands.
-      void rig.loadFleetModel().then(() => this.reseatTruckCargo(rig));
+      this.arrivals.push(rig.loadFleetModel().then(() => this.reseatTruckCargo(rig)));
     });
     this.spawnCargo();
     this.rig = buildForklift(this.spec);
@@ -962,8 +985,9 @@ export class ForkliftFrenzy {
       }
     }
     this.rig.root.add(this.guide);
-    void this.rig.loadFleetModel();
+    this.arrivals.push(this.rig.loadFleetModel());
     this.buildGaffer();
+    void this.warmUp();
   }
 
   private buildEnvironment(env: { sky: string; ground: string; pad: string; accent: string; secondary: string }): void {
@@ -1082,7 +1106,7 @@ export class ForkliftFrenzy {
               child.receiveShadow = true;
             }
           });
-          this.scene.add(visual.group);void visual.loadArt();
+          this.scene.add(visual.group);this.arrivals.push(visual.loadArt());
           this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z] });
           index += 1;
         }
