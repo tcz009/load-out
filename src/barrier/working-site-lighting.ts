@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {driveBuggy} from './buggy-driver';
 import {buildSiteArt} from '../truss/site-access-art';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {trainingKitArt} from './training-kit-art';
@@ -119,7 +120,7 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
  const towers=TOWER_POCKETS.map((p,i)=>{
   const {x,z}=p,base=new T.Group();base.name='diesel-tower-'+i;base.position.set(x,0,z);base.rotation.y=p.yaw;root.add(base);
   const forward=new T.Vector3(Math.sin(p.yaw),0,Math.cos(p.yaw)),cart=cartTemplate.clone(true);root.add(cart);
-  const driverCrew=makeMojoCrew('crew',1),driver=driverCrew.actors[0];driver.root.scale.setScalar(.77);driver.root.position.set(-.30,.51,.11);driver.pose(0,false,1,.86,1);cart.add(driver.root);
+  const driverCrew=makeMojoCrew('crew',1),driver=driverCrew.actors[0];driveBuggy(driver,cart);
   const fenceCrew=makeMojoCrew(),panels=TOWER_PANEL_LAYOUT.map((f,j)=>{
    const group=templates.get(f.width)!.clone(true);group.name='tower-'+i+'-heras-panel-'+j;group.visible=false;fenceRoot.add(group);return group;
   });
@@ -170,7 +171,7 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
    t.cart.position.set(T.MathUtils.lerp(start.x,p.parkX,parking),0,T.MathUtils.lerp(start.z,p.parkZ,parking));
    // The tow point meets the actual rear of the utility vehicle during travel.
    t.cart.rotation.y=p.yaw+Math.atan2(Math.sin(p.parkYaw-p.yaw),Math.cos(p.parkYaw-p.yaw))*parking;
-   t.driver.root.visible=frame.park!==1;if(t.driver.root.visible&&animate)t.driver.pose(time*4,false,1,.86,1);
+   t.driver.root.visible=frame.park!==1;if(t.driver.root.visible&&animate)driveBuggy(t.driver);
    for(const a of t.fenceCrew.actors)a.root.visible=false;
    if(frame.tow>0&&frame.tow<1&&!focus)focus=t.base.position.clone().lerp(t.cart.position,.42).add(new T.Vector3(0,1,0));
    for(const [j,f] of TOWER_PANEL_LAYOUT.entries()){
@@ -191,7 +192,7 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
   for(const [i,t] of towers.entries()){
    const d=parking[i];if(d<=.0001){if(elapsed>=TOWER_SETUP_SECS){t.cart.position.set(t.p.parkX,0,t.p.parkZ);t.cart.rotation.y=t.p.parkYaw;t.driver.root.visible=false;}continue;}
    const pose=buggyRoutePose(i,d),returning=lastPhase==='complete'&&i===moving,turn=returning?Math.PI*smooth(unit((BUGGY_ROUTE_LENGTHS[i]-d-4.7)/2)):0;
-   t.cart.position.set(pose.x,0,pose.z);t.cart.rotation.y=pose.yaw+turn;t.driver.root.visible=i===moving&&(returning||d<BUGGY_ROUTE_LENGTHS[i]);if(animate&&t.driver.root.visible)t.driver.pose(d*4,false,1,.86,1);
+   t.cart.position.set(pose.x,0,pose.z);t.cart.rotation.y=pose.yaw+turn;t.driver.root.visible=i===moving&&(returning||d<BUGGY_ROUTE_LENGTHS[i]);if(animate&&t.driver.root.visible)driveBuggy(t.driver);
    if(i===moving&&animate)focus=t.cart.position.clone().add(new T.Vector3(0,.7,0));
   }
  };

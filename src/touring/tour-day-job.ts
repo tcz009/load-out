@@ -74,7 +74,7 @@ export class TourDayJob {
    this.renderer.render(this.world,this.camera);this.ready=true;this.placeBed();this.get('scene-loading').hidden=true;this.say();this.render();this.dirty=false;this.previousTime=performance.now();this.raf=requestAnimationFrame(()=>this.loop());}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
  }
  private focus(mode:TourView){
-  this.cameraMode=mode;const focus=mode==='brief'?v(JIM.x-1.1,2.05,JIM.z):mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X+3,1,YARD_Z-2):mode==='wing'?v(-17,1,-20):v(0,2,-12);
+  this.cameraMode=mode;const focus=mode==='brief'?v(JIM.x-1.1,1.8,JIM.z):mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X+3,1,YARD_Z-2):mode==='wing'?v(-17,1,-20):v(0,2,-12);
   this.control.target.copy(focus);this.camera.position.copy(focus).add(mode==='brief'?v(1.5,1.1,8.3):mode==='stage'?v(13,10,20):mode==='yard'?v(15,10,16):mode==='wing'?v(-7,6,12):v(35,28,40));this.control.update();this.get('camera-label').textContent=mode==='stage'?'MAIN STAGE':mode==='yard'||mode==='brief'?'ARTIST LOADING BAY':mode==='wing'?'PROTECTED HEADLINE WING':'FESTIVAL OVERVIEW';this.dirty=true;
  }
  private saveCurrent(){if(this.story)saveFestivalStory(this.story);else saveTour(this.state);}

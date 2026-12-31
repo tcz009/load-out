@@ -8,6 +8,7 @@ import { CREW_KITS } from '../src/game/progression';
 import { GafferRig } from '../src/render/gaffer-model';
 import { teaShift } from '../src/render/jim-mug';
 import { CAB } from '../src/render/jim-ride';
+import { LIFE } from '../src/render/person-size';
 import { resetJimV3ForTests } from '../src/render/jim-v3';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
@@ -34,7 +35,7 @@ describe('Jim and his forklift', () => {
   it('walks over, climbs in, drives, climbs down and walks back, in one unbroken movement', async () => {
     const scene = new THREE.Group(), rig = new GafferRig(CREW_KITS[0], { seed: 5, wallClock: false }), spot = { x: 3, z: -5 };
     scene.add(rig.root);
-    rig.root.scale.setScalar(1.15 / 2.156);
+    rig.root.scale.setScalar(LIFE / 2.156);
     await vi.waitFor(() => expect(rig.root.getObjectByName('jim_v3')).toBeTruthy(), { timeout: 8000 });
     rig.standAt(spot.x, 0.045, spot.z); rig.setFacing(-1.2);
     const drive = new JimDrive(scene, spot);

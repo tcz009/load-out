@@ -323,7 +323,7 @@
 .ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){min-width:96px;min-height:44px;z-index:10;touch-action:manipulation}
 
 /* The player's own lights come on: the picture first, and nothing to decide until it has been seen. */
-.ce-job[data-opening=true] .ce-show-ops,.ce-job[data-lights=true] .ce-living,.ce-job[data-lights=true] .ce-afterfilm{display:none!important}
+.ce-job[data-opening=true] .ce-show-ops,.ce-job[data-opening=true] .ce-live>button,.ce-job[data-lights=true] .ce-living,.ce-job[data-lights=true] .ce-afterfilm{display:none!important}
 /* The box is as tall as its words, and the picture has the rest. */
 @media(max-width:760px) and (orientation:portrait){.ce-job[data-lights=true] .ce-view{flex:1 1 0;min-height:50svh;max-height:none}.ce-job[data-lights=true] .ce-panel,.ce-job[data-lights=true] .ce-live{flex:0 1 auto}}
 .ce-job[data-opening=true] .ce-tools{display:none}
