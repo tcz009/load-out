@@ -1,5 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {audienceMesh,type AudiencePosition} from '../src/render/event-scenery';
 import {FestivalVisuals} from '../src/festival/festival-visuals';
@@ -10,7 +11,8 @@ const sample=():AudiencePosition[]=>Array.from({length:120},(_,i)=>({position:ne
 /** The festival's own crowd, built by the festival's own code. */
 function festival(){const o=Object.create(FestivalVisuals.prototype);Object.assign(o,{people:[],crowd:new T.Group(),group:new T.Group(),disposables:[],stagePeople:[],borrowed:new Set()});o.createCrowds();return o as {people:{x:number;y:number;z:number;seated:boolean}[];audience:ReturnType<typeof audienceMesh>;disposables:unknown[]};}
 describe('festival rave crowd',()=>{
- it('leaves every other audience exactly as it was',()=>{expect(digest(audienceMesh(sample(),77).group)).toBe('5f65939e13cb824032bf714b8d62d746c4f485356622757e01b9925c4d4a4be7');});
+ it('leaves every other audience exactly as it was',()=>{expect(digest(audienceMesh(sample(),77).group)).toBe('8d4a51c24aa4f32399f36323ca7ec78f7a64435ca1d9341f8842df9f4c92d217');});
+ it('leaves the approved riverside crowd as it was, small ones and all',()=>{expect(digest(audienceMesh(sample(),77,'default',[.88,.24]).group)).toBe('5f65939e13cb824032bf714b8d62d746c4f485356622757e01b9925c4d4a4be7');expect(readFileSync('src/nye/riverside-scene.ts','utf8')).toContain("audienceMesh(people,31,'default',[.88,.24])");});
  it('dresses the real crowd in bounded draws, the same way every time',()=>{const a=festival(),b=festival();a.audience.reveal(1);const all=meshes(a.audience.group);
   expect(digest(a.audience.group)).toBe(digest(b.audience.group));expect(all.length).toBeLessThanOrEqual(12);expect(new Set(all.map(m=>m.material)).size).toBe(2);
   const triangles=all.reduce((n,m)=>n+m.count*(m.geometry.index?.count??m.geometry.attributes.position.count)/3,0);expect(triangles/a.people.length).toBeLessThan(800);

@@ -29,10 +29,11 @@ export class CrewTurn{
   if(this.turn!=='next')return false;if(this.from===null){this.from=move;return false;}
   if(this.from===move)return false;this.off();return true;
  }
- /** Runs `seconds` of real time in small steps, quicker while the crew have it.
+ /** Runs `seconds` of real time in small steps and tells how much of the job that was, quicker while the crew have it.
   * The moment they let go, what is left of the time runs at normal speed. */
- run(seconds:number,step:(dt:number)=>boolean|void,/** true while they are on something the player only asked for */theirs?:()=>boolean){
-  let left=seconds;while(left>1e-4){const pace=theirs?.()?crewSpeed():this.pace,d=Math.min(CREW_STEP,left*pace);if(step(d)===false)return;left-=d/pace;}
+ run(seconds:number,step:(dt:number)=>boolean|void,/** true while they are on something the player only asked for */theirs?:()=>boolean):number{
+  let left=seconds,job=0;while(left>1e-4){const pace=theirs?.()?crewSpeed():this.pace,d=Math.min(CREW_STEP,left*pace);job+=d;if(step(d)===false)return job;left-=d/pace;}
+  return job;
  }
  /** Puts the buttons on screen, only when they have changed, keeping the keyboard's place. */
  draw(root:HTMLElement,/** the crew are on something already */busy=false){

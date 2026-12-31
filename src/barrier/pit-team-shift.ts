@@ -28,7 +28,7 @@ import {HOP,hop} from './barrier-hop';
 import {makeMojoCrew,type Rail} from './mojo-crew-actor';
 import {smooth} from './mojo-motion';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
+import {CrewWalk,DRAWN,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND,floorRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
@@ -396,7 +396,7 @@ export class PitTeamShift{
  /** From the end to the sides, or back, one after the other, while the far edge lies on the stack. */
  private *sides(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(2.6,u=>this.hold(at,yaw,inTurn(from,to,u),handsRound(u),true,0),false);}
  /** Round a section that lies on the floor, between its sides and its crowd edge. */
- private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(1.5,u=>this.hold(at,0,lerp(from,to,u),upAndRound(u)));}
+ private *round(at:T.Vector3,from:number,to:number):Script{yield* this.tween(FLOOR_ROUND,u=>{const {way,hands}=floorRound(u*FLOOR_ROUND,FLOOR_ROUND);this.hold(at,0,lerp(from,to,way),hands);},false);}
  /** Two people at the crowd edge raise or lower the hinged leaf together. */
  private leaf(slot:LogisticsSlot,open:number,reach=1){
   const hold=leafHold({...slot,yaw:0},open);
@@ -675,14 +675,14 @@ export class PitTeamShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;
   // Real time on slow frames too: physics takes several small steps, never slow motion.
-  const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
+  const total=clamp(raw,0,.3),job=this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
   const p=this.motion.pose,s=this.stillage;this.fork.sync(p,total,undefined,this.driving&&!this.shot?this.input:{throttle:0,steer:0,lift:0});this.fork.sound(total,p,this.input);
   this.stillageArt.position.set(s.x,s.y,s.z);this.stillageArt.rotation.set(-(s.pitch??0),s.yaw,0,'YXZ');this.stillageArt.visible=this.state.phase!=='complete';this.rigid.root.visible=this.truckHere;if(!this.truckHere)this.driver.actors[0].root.visible=false;
   this.gates.forEach((g,i)=>{g.rotation.y=(i?1:-1)*this.gateOpen*Math.PI/2;});
   const show=this.publicOpen,e=this.evening;this.sun.intensity=lerp(2.5,.5,e);this.hemi.intensity=lerp(2,.75,e);this.beams.forEach((b,i)=>{b.visible=e>.05;b.rotation.set(.32+.18*Math.sin(this.time*.9+i),0,.3*Math.sin(this.time*.7+i*1.4));(b.material as T.Material).opacity=.5*e;});this.spots.forEach(l=>l.intensity=60*e);
   if(!show){this.audience.clear();if(this.call){this.call.dispose();this.call=null;this.caller.actors[0].root.removeFromParent();this.root.dataset.ending='';}}else this.audience.update(total,this.time);this.jam=clamp(this.jam+(this.playing?1:-1)*total*1.6,0,1);
   if(!show)for(const a of this.band.actors)a.root.visible=false;else if(this.playing)this.band.actors.forEach((a,i)=>{const n=1-i,j=this.jam;a.root.rotation.y=j*((n?-.2:.2)+.12*Math.sin(this.time*1.3+n));a.pose(this.time*4+n,false,j*(.12+.12*Math.sin(this.time*5+n)),.75*j,1.12+.08*Math.sin(this.time*5));});
-  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');this.cast.update(total,this.camera,this.renderer.domElement.height);this.skipper.shown=!!this.call&&!this.called;if(this.call)this.root.dataset.ending=this.call.stage;
+  this.call?.update(total);if(this.call?.stage==='thumbs up')this.cast.feel('maya','well-done');this.cast.update(total,this.camera,this.renderer.domElement.height,show?total:job);this.skipper.shown=!!this.call&&!this.called;if(this.call)this.root.dataset.ending=this.call.stage;
   const [text,at]=this.guide();this.marker.visible=!!at&&this.viewMode!=='cab';if(at)this.marker.position.copy(at).add(V(0,.45+.09*Math.sin(this.time*3.4),0));
   const line=this.noteTime>0?this.note:text;if(line!==this.prompt){this.prompt=line;this.root.querySelector('.pt-step')!.textContent=line;}if(this.soundOpen)placeSoundPanel(this.root);
   this.publish-=total;if(this.publish<=0){this.publish=.04;const d=this.root.dataset;d.clock=this.time.toFixed(3);d.fork=[p.x,p.z,p.heading,p.fork,p.speed].map(n=>n.toFixed(3)).join(',');d.stillage=[s.x,s.z,s.y,s.yaw].map(n=>n.toFixed(3)).join(',');d.carrying=String(this.motion.carrying);d.mast=[p.tilt,p.shift].map(n=>n.toFixed(4)).join(',');d.operator=JSON.stringify(this.fork.operatorState());d.truck=this.truckReady?'ready':this.truckHere?(Math.abs(this.rigid.z-TRUCK.z)<.05?'parked':'moving'):'away';d.part=this.leg&&this.driving?this.part():'';d.public=String(show);d.task=this.driving&&!this.shot&&(this.viewMode==='cab'||this.viewMode==='forks')?this.taskPoints():'';

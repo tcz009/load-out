@@ -32,7 +32,7 @@ export class NativePlantRig{
  private constructor(id:TicketId){this.id=id;const shadow=new T.Mesh(new T.CircleGeometry(id==='crane'?2.0:id==='height'?.26:.82,32),new T.MeshBasicMaterial({color:0x1b2229,transparent:true,opacity:.28,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.019;shadow.scale.y=id==='crane'?1.6:1.35;this.root.add(shadow);this.art=id==='forklift'?'F25':id==='telehandler'?'T9':id==='height'?'site-mobile-tower + crew':id==='scissor'?'site-scissor-lift':id==='cherry'?'v3-boom-lift':'v3-heavy-mobile-crane';}
  static async create(id:TicketId){
   const rig=new NativePlantRig(id);
-  try{if(id==='height'){rig.crew=human('#ed9d30','#b77e55',true);rig.root.add(rig.crew.root);return rig;}
+  try{if(id==='height'){rig.crew=human('#ed9d30','#b77e55',true,/* the tower is drawn small: he is right for it */1);rig.root.add(rig.crew.root);return rig;}
   if(id==='forklift'||id==='telehandler'){
    rig.fleet=await loadFleetGlb(id==='forklift'?'F25':'T9');rig.root.add(rig.fleet.root);rig.scale=id==='forklift'?.70:.53;rig.fleet.root.scale.setScalar(rig.scale);
    if(!rig.fleet.node('ForkSocket'))throw Error('Native fork articulation unavailable');

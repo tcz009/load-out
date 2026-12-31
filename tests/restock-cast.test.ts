@@ -39,6 +39,17 @@ it('keeps both hands on the bar of the pallet truck, boots still on the ground a
  expect(held).toBeGreaterThan(5000);expect(planted).toBeGreaterThan(1000);expect(worst.hand).toBeLessThan(.06);expect(worst.slide).toBeLessThan(.12);
 },170000);
 
+/** The worst a hand is off the bar with the crew speed button at 4: drawn once for every four steps of the job. */
+function atFour(body:number){
+ let n=0,worst=0,cast:RestockCast|null=null;const firm=new Map<string,number>();
+ play(f=>{
+  const crew=f.yard.crew;cast??=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);for(const m of crew.mates)firm.set(m.id,m.grip>=1?(firm.get(m.id)??0)+DT:0);if(++n%4)return;cast.step(DT*body,crew.lorry.offset,undefined,0,DT);
+  for(const m of crew.mates){if(m.cab||m.id==='terry'||firm.get(m.id)!<=.5)continue;const c=crew.carts[m.id==='colin'?0:1],k=Math.cos(c.yaw),q=Math.sin(c.yaw),bar=[-1,1].map(w=>new T.Vector3(c.x+w*CART.handle.x*k+CART.handle.z*q,c.y+CART.handle.y-Math.sin(c.pitch)*CART.handle.z,c.z-w*CART.handle.x*q+CART.handle.z*k));
+   for(const s of ['L','R'] as const){const fist=cast.skins.skin(m.id)!.fist(s,new T.Vector3());worst=Math.max(worst,new T.Line3(bar[0],bar[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist));}}
+ });cast!.dispose();return worst;
+}
+it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{expect(atFour(4)).toBeLessThan(.01);/* bodies at half and at a quarter of the job's speed */expect(atFour(2)).toBeGreaterThan(.05);expect(atFour(1)).toBeGreaterThan(.02);},170000);
+
 it('ends with Rosa at the bar: round the stock, a bottle off the counter, their own line and a thumb up',()=>{
  const {yard}=play(()=>{}),crew=yard.crew,cast=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,16);
  const bottle=makeBottle(),said:string[]=[];let t=0,from=NaN;const floor:Floor={say(l){said.push(l);from=t;return true;},state(){const active=t-from<3;return {busy:false,active,currentEvent:active?said[0]:null} as ReturnType<Floor['state']>;},hush(){from=NaN;}};
