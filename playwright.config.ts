@@ -17,14 +17,16 @@ export default defineConfig({
   // One CI-only retry absorbs known slow-software-renderer timing flakes (tests remain strict; local = 0).
   retries: process.env.CI ? 1 : 0,
   timeout: 150_000,
+  // Measuring branch only: stop in time, so the report with its pictures is always written.
+  globalTimeout: 38 * 60_000,
   expect: { timeout: 8_000 },
   // On CI print each failure as it happens: a job stopped at its time limit
   // would otherwise lose every reason.
   reporter: [[process.env.CI ? 'line' : 'list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    trace: 'off',
+    screenshot: 'off', video: 'off',
   },
   webServer: {
     command: WEB_SERVER_COMMAND,
