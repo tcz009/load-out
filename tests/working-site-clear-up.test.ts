@@ -199,12 +199,12 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   s.destroy();
  },60000);
  it('by hand: no stillage goes down on a barrier that still stands, and the barrier is out soon after the fork backs off',async()=>{
-  const s=await inTheLane(18,0,'player'),p=s.state.position,home=SITE_LOADS[0].pad;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
+  const s=await inTheLane(18,0,'player'),home=SITE_LOADS[0].pad;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
   s.state.loads[1]='yard';s.state.yardOrder=s.state.yardOrder.filter((i:number)=>i!==0).concat(1);s.state.loads[0]='return-forks';s.state.carried=0;s.state.stagePedInstalled=[16];
-  const there=()=>{Object.assign(p,{x:home.center.x-1,z:home.center.z-.4});s.state.heading=home.heading+.3;s.speed=0;};there();expect(s.actorsClear(p,s.state.heading)).toBe(true);s.startLift(false);expect(s.liftAction).toBeNull();expect(s.note).toContain('take out the barrier');
+  const there=()=>{Object.assign(s.state.position,{x:home.center.x-1,z:home.center.z-.4});s.state.heading=home.heading+.3;s.speed=0;};there();expect(s.actorsClear(s.state.position,s.state.heading)).toBe(true);s.startLift(false);expect(s.liftAction).toBeNull();expect(s.note).toContain('take out the barrier');
   // Nobody can get at it while the fork stands over it.
-  for(let k=0;k<400;k++)s.update(.05,.05);expect(s.state.stagePedInstalled).toEqual([16]);
-  Object.assign(p,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
+  let inside=0;for(let k=0;k<400;k++){s.update(.05,.05);const b=STAGE_PED_SECTIONS[16];if(s.stagePeds.crew.some((a:any)=>Math.abs(a.root.position.x-b.x)<b.width/2&&Math.abs(a.root.position.z-b.z)<.31))inside++;}expect(s.state.stagePedInstalled).toEqual([16]);expect(inside).toBe(0);
+  Object.assign(s.state.position,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
   there();s.startLift(false);expect(s.liftAction).not.toBeNull();s.destroy();
  },60000);
 });

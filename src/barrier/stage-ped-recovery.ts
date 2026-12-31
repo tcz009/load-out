@@ -118,7 +118,7 @@ export class StagePedRecovery{
   const person=(q:PedestrianSolid)=>{const gap=Math.max(Math.abs(q.x-at.x),Math.abs(q.z-at.z));if(gap>4)return;const half=Math.min(.24,Math.max(.02,gap-PEDESTRIAN_RADIUS-.02));out.push({...q,halfX:half,halfZ:half});};
   for(const q of STAGE_DRESSING_SOLIDS)out.push(q);
   for(const q of s.solids){
-   if(q.id===own)continue;
+   if(q.id===own&&w.phase!=='out')continue;// On the way to it, it is as solid as the rest.
    if(!q.id.startsWith('plant-')&&!q.id.startsWith('carried-')){out.push(q);continue;}
    const room=[.35,.2,.1].find(extra=>pedestrianClear(at,[{...q,halfX:q.halfX+extra,halfZ:q.halfZ+extra}]))??0;out.push({...q,halfX:q.halfX+room,halfZ:q.halfZ+room});
   }
