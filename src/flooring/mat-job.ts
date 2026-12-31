@@ -350,7 +350,9 @@ export class MatJob{
 if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,was,want,solids,pace,how);
   }
   // Stood with a mat, or trying to get on, and nothing to press: they are waiting for somebody.
-  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;this.waits=p||on||!(push||this.hands>=0||this.blocked)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;const by=p?null:this.blocked;this.waits=p||on&&!by||!(push||this.hands>=0||by)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  // Both after the same mat: the player has it, and the other one comes back for the next.
+  if(look&&by?.job==='fetch'&&this.waits>.8){by.walk.stop();by.tile=by.src=-1;by.job='idle';by.t=by.kept=0;by.rest=.2;}
   if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='back'||h.job==='carry'&&(h.kept>0||!(h.tile>=0&&open(this.s.tiles,h.tile))))&&this.inWay(h))this.makeRoom(h,'me');
   // Held up: whoever is stood there steps aside, and the screen says who it is about.
   const held=(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
