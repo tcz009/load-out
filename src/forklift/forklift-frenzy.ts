@@ -6,7 +6,7 @@ import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
-import {CONES,EDGES,FORKS_DOWN,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
+import {CONES,EDGES,FORKS_DOWN,KERB,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
 import {Loader,type Yard} from './flatbed-loader';
 import {Banksman,TALL,type Work} from './flatbed-banksman';
 import {GATE_TURN,GateMan} from './gate-man';
@@ -15,7 +15,9 @@ import {signWord} from '../plant/banksman';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin} from '../render/crew-skin';
-import {FLATBED_DRIVER,FlatbedDriver} from './flatbed-driver';
+import {CAB_UP,FLATBED_DRIVER,FlatbedDriver} from './flatbed-driver';
+import {lookAfter,looksAlong,whole} from './flatbed-shots';
+import {MachineLamps} from './machine-lamps';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
 import {SkipEnding} from '../ui/skip-ending';
@@ -257,9 +259,8 @@ export class ForkliftFrenzy {
   private jimSpot: Spot = { x: 0, z: 0 };
   /** On some shifts he has a truck of his own to move. */
   private jimDrive: JimDrive | null = null;
-  /** How far the follow view has turned to watch him, 0 to 1, and how long the controls have been left alone. */
-  private watching = 0;
-  private handsOff = 0;
+  /** Where the finish is being watched from. */
+  private stand: { off: SendOff; stage: string; next: number; tall: boolean; eye: THREE.Vector3 } | null = null;
   private readonly crewKit: CrewKitDef;
   /** Seconds of opening brief left; the clock waits for it unless you drive off. */
   private briefing = 0;
@@ -1067,7 +1068,7 @@ export class ForkliftFrenzy {
     this.turn.off();this.hands=null;this.own=0;this.banksman=null;this.terry?.cast.dispose();this.terry?.crew.dispose();this.terry=null;this.lee?.dispose();this.lee=null;
     this.straps = [];this.gate?.dispose();this.gate = null;this.sendOff = null;this.skipper = null;
     this.jim?.dispose(this.borrowed);this.jim=null;
-    this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
+    this.jimDrive?.dispose();this.jimDrive=null;this.stand=null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -1147,6 +1148,7 @@ export class ForkliftFrenzy {
       }
     }
     this.rig.root.add(this.guide);
+    if (this.level.environment === 'night_floodlights') this.rig.root.add(new MachineLamps(CAB_UP[this.rig.fleet.code ?? ''] ?? 0).root);
     this.seatDriver(this.rig);
     this.buildGaffer();
     this.bringCrew();
@@ -2145,8 +2147,11 @@ export class ForkliftFrenzy {
     const off = this.sendOff;
     if (!this.finishing || !off || off.stage === 'clear') return null;
     const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
-    if (off.stage === 'straps') return { eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7.5), tall ? 6.2 : 5, tall ? -6.5 : Math.min(-3.8, this.fork.z - 4.6)), look: new THREE.Vector3(truck.x, 1.5, tall ? 0.2 : 0.9), fov: tall ? 52 : 44 };
-    if (off.stage === 'leaving') return { eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(THREE.MathUtils.clamp(at.x, -4, 16), 1.4, at.z), fov: tall ? 60 : 48 };
+    if (off.stage === 'straps') return this.everybodyWhole({ eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7.5), tall ? 6.2 : 5, tall ? -6.5 : Math.min(-3.8, this.fork.z - 4.6)), look: new THREE.Vector3(truck.x, 1.5, tall ? 0.2 : 0.9), fov: tall ? 52 : 44 });
+    if (off.stage === 'leaving') {
+      const { x, y, z } = lookAfter(at);
+      return this.everybodyWhole({ eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(x, y, z), fov: tall ? 60 : 48 }, looksAlong(off.away[off.next]!.line, KERB.x1));
+    }
     // The gate is shut: close up on Lee, over the top rail, for the goodbye.
     if (this.lee && this.lee.turn.here) {
       const { x, z } = this.lee.at;
@@ -2155,6 +2160,17 @@ export class ForkliftFrenzy {
     // With Lee while the gate comes across, and a bit of the gap ahead.
     const mid = (off.gate[0] + off.gate[1]) / 2 * 0.25 + (this.lee?.at.z ?? (off.gate[0] + off.gate[1]) / 2) * 0.75;
     return { eye: new THREE.Vector3(6.5, tall ? 4.4 : 3.2, off.gate[0] - 5), look: new THREE.Vector3(15, 1.2, mid), fov: tall ? 56 : 44 };
+  }
+
+  /** Jim, Terry and Lee are in the picture from head to foot or not at all. Settled once for each part of the finish. */
+  private everybodyWhole(shot: { eye: THREE.Vector3; look: THREE.Vector3; fov: number }, looks: readonly { x: number; y: number; z: number }[] = [shot.look]) {
+    const off = this.sendOff!, { stage, next } = off, tall = this.camera.aspect < 1, was = this.stand;
+    if (was?.off !== off || was.stage !== stage || was.next !== next || was.tall !== tall) {
+      const people = [this.jim?.at ?? this.jimSpot, this.lee?.at, this.banksman?.at, this.banksman?.home(next)].filter((p) => p != null);
+      const { x, y, z } = whole(shot, looks, this.camera.aspect, people, { x: this.trucks[next]!.x, machine: this.fork });
+      this.stand = { off, stage, next, tall, eye: new THREE.Vector3(x, y, z) };
+    }
+    return { ...shot, eye: this.stand!.eye.clone() };
   }
 
   private failRun(): void {
@@ -2254,11 +2270,6 @@ export class ForkliftFrenzy {
   }
 
   private updateCamera(dt: number): void {
-    // While his hands are off the controls the player watches Jim take his truck round; touching anything ends it.
-    const { throttle, steer, lift, tilt, shift } = this.input;
-    this.handsOff = throttle || steer || lift || tilt || shift || this.joystick.pointer !== null ? 0 : this.handsOff + dt;
-    const watch = this.jimDrive?.away && this.handsOff > 1.2 && this.mode === 'play' && !this.finishing;
-    this.watching = THREE.MathUtils.clamp(this.watching + (watch ? dt / 1.8 : -dt / 0.4), 0, 1);
     const fk = this.fork;
     const forward = new THREE.Vector3(Math.sin(fk.heading), 0, Math.cos(fk.heading));
     const pos = new THREE.Vector3(fk.x, 0, fk.z);
@@ -2281,15 +2292,9 @@ export class ForkliftFrenzy {
       goalFov = closeUp ? 42 : 49;
       // The cab hides what is right in front of it, so lining up is seen from a little to the left and higher.
       const aiming = this.carry ? this.carriedTargetTruck >= 0 : this.aimed() !== null;
-      if (aiming && !this.watching) {
+      if (aiming) {
         goalPos.addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), 2.6).y += 0.9;
         goalLook.addScaledVector(forward, 0.8);
-      }
-      if (this.watching > 0 && this.jim) {
-        const { x, z } = this.jim.at, w = THREE.MathUtils.smootherstep(this.watching, 0, 1);
-        goalLook.lerp(new THREE.Vector3(x, 0.5, z), w);
-        const near = THREE.MathUtils.radToDeg(2 * Math.atan(4.4 / Math.hypot(x - goalPos.x, z - goalPos.z)));
-        goalFov += (THREE.MathUtils.clamp(near, 16, goalFov) - goalFov) * w;
       }
     } else if (this.cameraMode === 'forks') {
       const side = new THREE.Vector3(forward.z, 0, -forward.x);
