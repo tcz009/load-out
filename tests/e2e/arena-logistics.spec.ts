@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,outOfReach} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {LOGISTICS_JOBS,gateCargo,logisticsHardware,foldedCargo,surveyKinds,type LogisticsJob} from '../../src/barrier/logistics-plan';
 const byId=(id:string)=>LOGISTICS_JOBS.find(j=>j.id===id)!;
@@ -23,3 +23,7 @@ test('Mixed finish drawing builds real black and silver half sections and return
 for(const id of ['arena-corner','arena-vario-flex'] as const){
  test('Career audit · '+id+' complete from delivery to return',async({page},info)=>{test.setTimeout(240000);const job=byId(id),shift=await openJob(page,job);await load(page,job);await page.screenshot({path:info.outputPath(id+'-delivery.png')});await build(page,job);await page.screenshot({path:info.outputPath(id+'-show.png')});await strike(page,job);await expect(shift).toHaveAttribute('data-folded','9');await shift.locator('[data-bl=exit]').click();await expect(page.locator('[data-logistics-job="'+id+'"]')).toContainText('COMPLETE');});
 }
+test('the ? and the crew buttons stay clear of each other when the phone is turned at the start',async({page})=>{
+ test.setTimeout(180000);await openJob(page,byId('arena-mega-exit'));
+ for(const [width,height] of [[320,568],[844,390],[390,844],[667,375],[320,568],[568,320]] as const){await page.setViewportSize({width,height});await expect.poll(()=>outOfReach(page,'.bl-shift .bc-head button,.bl-shift .pt-crew button'),{message:width+'x'+height,timeout:8000}).toEqual([]);}
+});
