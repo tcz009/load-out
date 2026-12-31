@@ -44,10 +44,17 @@ describe('every truck is as wide as a real one',()=>{
  });
 });
 describe('what goes with them still fits',()=>{
- it('all the pyro kit stands on the bed of the smaller van',()=>{
-  const long=vehicleDef(PYRO_VAN.model).grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
-  for(const t of KIT_TASKS){const r=restAt(t,'van'),[w,d]=half[t.kit];expect(r.y).toBeGreaterThanOrEqual(deck);expect(Math.abs(r.x-PYRO_VAN.x)+w,t.id+' inside the walls').toBeLessThan(BED);expect(PYRO_VAN.tail-r.z+d,t.id+' behind the bulkhead').toBeLessThan(long+.001);expect(PYRO_VAN.tail-r.z-d,t.id+' on the bed').toBeGreaterThan(0);}
- });
+ it('all the pyro kit stands on the bed of the smaller van, between its wheel arches and clear of the next piece',async()=>{
+  const def=vehicleDef(PYRO_VAN.model),long=def.grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
+  const rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(PYRO_VAN.scale);rig.root.position.set(-def.grid[0]/2*PYRO_VAN.scale,-GROUND_Y*PYRO_VAN.scale,-long);await rig.loadFleetModel();
+  // What stands up from the bed beside the middle: the two arches. Deep is counted from the tail.
+  const arch=box(rig.fleetModel!.root,p=>p.x>.3&&p.x<BED-.04&&p.y>deck+.08&&p.y<deck+.35&&p.z>-long+.05&&p.z<-.05);const deepOf=(z:number)=>-z;rig.dispose();
+  expect(arch.isEmpty(),'found the arches').toBe(false);const a={in:arch.min.x,from:deepOf(arch.max.z),to:deepOf(arch.min.z)};expect(a.in,JSON.stringify(a)).toBeGreaterThan(.6);
+  const all=KIT_TASKS.map(t=>{const r=restAt(t,'van'),[w,d]=half[t.kit];return {id:t.id,x:r.x-PYRO_VAN.x,y:r.y,deep:PYRO_VAN.tail-r.z,w,d};});
+  for(const k of all){expect(k.y).toBeGreaterThanOrEqual(deck);expect(Math.abs(k.x)+k.w,k.id+' inside the walls').toBeLessThan(BED);expect(k.deep+k.d,k.id+' behind the bulkhead').toBeLessThan(long+.001);expect(k.deep-k.d,k.id+' on the bed').toBeGreaterThan(0);
+   expect(Math.abs(k.x)+k.w<=a.in+.005||k.deep-k.d>=a.to-.005||k.deep+k.d<=a.from+.005,k.id+' clear of the arch '+JSON.stringify({k,a})).toBe(true);
+   for(const o of all)if(o!==k&&Math.abs(o.y-k.y)<.1)expect(Math.abs(o.x-k.x)>o.w+k.w-.005||Math.abs(o.deep-k.deep)>o.d+k.d-.005,k.id+' and '+o.id+' apart').toBe(true);}
+ },60000);;
  it('every carrier of the main stage stands on the bed of its lorry, clear of the next one',()=>{
   const def=vehicleDef(FESTIVAL_TRUCK.model),wide=def.grid[0]*FESTIVAL_TRUCK.scale/2+.05,back=FESTIVAL_RIGID_ROUTE.nearZ,front=back+def.grid[2]*FESTIVAL_TRUCK.scale,half=(i:number)=>SITE_LOADS[i].gate?[.825,.93]:[.6325,.739];
   expect(FESTIVAL_RIGID_ROUTE.rootX+def.grid[0]*FESTIVAL_TRUCK.scale/2,'in the middle of its road').toBeCloseTo(FESTIVAL_RIGID_ROUTE.centerX,5);
