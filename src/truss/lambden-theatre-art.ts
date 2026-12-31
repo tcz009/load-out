@@ -162,7 +162,7 @@ function stage(b:Decor){
  // The house speakers: six a side on two steels off the cornice, in front of the curtain and
  // inside z 8.9, where the kit floor starts. Dressing only; a player's own speakers are kit.
  for(const k of [-1,1]){
-  const x=c+k*4.44;
+  const x=c+k*4.54;
   for(const r of [-.27,.27])b.rod([x+r,7.06,8.5],[x+r,8.75,8.5],.022,'speaker');
   b.box(x,7.09,8.5,.7,.07,.12,'speaker');
   for(let i=0;i<6;i++){const y=6.83-i*.45,zz=8.5+i*i*.004;
