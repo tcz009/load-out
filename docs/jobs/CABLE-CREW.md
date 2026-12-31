@@ -48,6 +48,12 @@ Not answered yet; the game's guess is in brackets.
 ## The yellow pointer
 `src/cable/cable-way.ts`: it leads along a way that can be walked, corner by corner, with the crew's own route finder and the job's own solids. The metres are walking metres. A ramp in the arms or the trunk gets more room. While the cable can still be fetched before the ramps, a second, quieter pointer leads to the cable end. `tests/cable-way.test.ts` and the browser player only ever go where it points on foot.
 
+## Nobody left standing with a ramp
+`tests/cable-standoff.test.ts`: the player stands, or pushes, anywhere round the pallet, the way and the places.
+- Nose to nose, the one with the ramp takes a slow half step back, then a wider way round. Turning on the spot would swing the ramp into the other person.
+- Somebody within a metre of where a ramp goes: the mate comes round further out and walks straight in. Somebody right on it: another place after two seconds, or, with no other place, the mate asks them to move.
+- The last place is the mate's too, unless the player is on the way with a ramp for it.
+
 ## Next: a drum run (rule 67, not built yet)
 KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.
 **GUESS:** long runs get the trolley and short ones the stand; it is wound back in with the cranked handle.
