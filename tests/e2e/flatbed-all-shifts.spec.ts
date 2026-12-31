@@ -4,7 +4,7 @@ for(let shift=1;shift<=15;shift++)test(`Flatbed Challenge: the crew see shift ${
  test.setTimeout(240_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const no=String(shift).padStart(2,'0');
  await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady&&(window as any).__loadout?.openForkliftFrenzy,null,{timeout:60_000});
  await page.evaluate(n=>{const l=(window as any).__loadout;l.openForkliftFrenzy();l.forklift.startLevel(n-1);},shift);
- await page.waitForFunction(()=>{const f=(window as any).__loadout.forklift;return f.driver&&f.banksman&&f.lee;},null,{timeout:60_000});
+ await page.waitForFunction(()=>{const f=(window as any).__loadout.forklift;return f.driver&&f.banksman&&f.lee&&!f.warming;},null,{timeout:60_000});
  const pictures=async(what:string)=>{for(const [way,width,height] of [['sideways',844,390],['upright',390,844]] as const){await page.setViewportSize({width,height});await page.waitForTimeout(1500);
   await info.attach(`flatbed-${no}-${what}-${way}`,{body:await page.screenshot({type:'jpeg',quality:82}),contentType:'image/jpeg'});}};
  /** On with the job without waiting for the pictures in between; every step is as long as in play. */

@@ -13,6 +13,9 @@
 .ff-root[data-mode='hub'] { overflow: auto; background: #fff2c7; touch-action: pan-y; }
 .ff-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ff-root[data-mode='hub'] .ff-canvas { display: none; }
+.ff-root[data-warming] .ff-canvas { visibility: hidden; }
+.ff-warming { position: absolute; inset: 42% 0 auto; margin: 0; text-align: center; color: #fff; font-size: 18px; font-weight: 900; pointer-events: none; }
+.ff-root:not([data-warming]) .ff-warming, .ff-root[data-mode='hub'] .ff-warming { display: none; }
 .ff-ui { position: absolute; inset: 0; pointer-events: none; }
 .ff-root[data-mode='hub'] .ff-ui { pointer-events: auto; }
 .ff-ui button { font: inherit; color: inherit; cursor: pointer; }

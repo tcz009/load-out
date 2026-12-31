@@ -20,6 +20,10 @@ for(const id of [2,3] as const)test('Band Changeover, shift '+id+' by hand: rise
  await playShift(page,async b=>{await page.waitForTimeout(700);drawn.push(b+' '+await s.getAttribute('data-calls'));await page.screenshot({path:info.outputPath('shift'+id+'-'+b+'.png')});},840000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page),t=o.tally;console.log('shift '+id+': '+o.stars[id-1]+' stars, '+Math.round(t.time)+' s, bumps '+t.bumps+', pieces drawn '+drawn.join(', '));
  expect(o.stars[id-1]).toBeGreaterThanOrEqual(2);for(const r of [...SHIFTS[id-1].risersOff,...SHIFTS[id-1].risersOn])expect(o.risers[r.id].brakes,r.id).toEqual([true,true,true,true]);expect(errors).toEqual([]);
 });
+for(const [id,w,h] of [[1,390,844],[2,844,390]] as const)test('Band Changeover, shift '+id+' by nothing but the pointer, '+w+' by '+h,async({page},info)=>{
+ test.skip(id>1&&SLOW&&info.project.name==='iphone-chromium','needs a normal frame rate to steer');test.setTimeout(1100000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page,beginShift({stars:[3,3,0],tips:[0,0,0]},id));await s.locator('[data-sl=start]').click();
+ await playShift(page,async b=>{await page.screenshot({path:info.outputPath('pointer'+id+'-'+b+'.png')});},1000000,true);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);console.log('pointer only, shift '+id+': '+o.stars[id-1]+' stars, '+Math.round(o.tally.time)+' s');expect(errors).toEqual([]);
+});
 test('Band Changeover: front line before risers, keeps its place, and the crew can do it',async({page})=>{
  test.setTimeout(300000);const early=beginShift({stars:[3,0,0],tips:[0,0,0]},2);early.phase='clear';early.me={x:-1.9,z:-2.7};const s=await open(page,early);
  for(const b of ['.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-crew [data-pt=crew-whole]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}
@@ -31,7 +35,12 @@ test('Band Changeover: front line before risers, keeps its place, and the crew c
 test('Band Changeover: brakes hold the riser, then it rolls slowly and carries on',async({page})=>{
  test.setTimeout(240000);const c=cleared();c.me={x:-1.75,z:-2.7};const s=await open(page,c),x=async()=>Number(((await s.getAttribute('data-riser'))||'0').split(',')[0]);await expect(s).toHaveAttribute('data-mode','walk');
  // Two brakes on this side are the player's: touch each one, and the stagehand walks to it and lets it off. The other two are the mate's.
- for(const b of ['brake:old:0','brake:old:1']){const spot=async()=>((await s.getAttribute('data-spots'))||'').split(' ').find(t=>t.startsWith(b+'@'))?.split('@')[1].replace('!','').split(',').map(Number);await expect.poll(async()=>!!(await spot()),{timeout:15000}).toBe(true);await page.waitForTimeout(500);const [x,y]=(await spot())!,box=(await s.locator('canvas').boundingBox())!;await page.mouse.click(box.x+x,box.y+y);await expect.poll(async()=>(await saved(page)).risers.old.brakes[Number(b.at(-1))],{timeout:20000}).toBe(false);}
+ for(const b of ['brake:old:0','brake:old:1']){const spot=async()=>((await s.getAttribute('data-spots'))||'').split(' ').find(t=>t.startsWith(b+'@'))?.split('@')[1].replace('!','').split(',').map(Number);await expect.poll(async()=>!!(await spot()),{timeout:15000}).toBe(true);
+  // The picture may still be coming round on a slow page: then the brake has left the finger, and they touch it again. A brake that stays under the finger and does nothing is a fault.
+  const off=async()=>!(await saved(page)).risers.old.brakes[Number(b.at(-1))];
+  for(let n=1;!await off();n++){await page.waitForTimeout(500);const [x,y]=(await spot())!,box=(await s.locator('canvas').boundingBox())!;await page.mouse.click(box.x+x,box.y+y);const now=await spot(),slid=now?Math.hypot(now[0]-x,now[1]-y):0;
+   const took=await expect.poll(async()=>await off()||!!(await s.getAttribute('data-going')),{timeout:8000}).toBe(true).then(()=>true,()=>false);if(took){await expect.poll(off,{timeout:20000}).toBe(true);break;}console.log(b+' touched '+n+' times, slid '+slid.toFixed(0)+' px, says '+await s.locator('.pt-step').textContent());expect(slid,'it was under the finger and did nothing').toBeGreaterThan(25);expect(n).toBeLessThan(4);}
+ }
  await expect(s).toHaveAttribute('data-mode','push',{timeout:30000});await expect(s).toHaveAttribute('data-grip','true',{timeout:30000});
  const from=await x();await page.keyboard.down('w');await page.waitForTimeout(1800);await page.keyboard.up('w');const let0=await x();expect(let0).toBeGreaterThan(from+.2);await page.waitForTimeout(700);expect(await x()).toBeGreaterThan(let0);expect((await saved(page)).risers.old.brakes).toEqual([false,false,false,false]);
 });

@@ -17,7 +17,7 @@ export function frenzyJimSpot(beds: readonly (readonly [number, number, number])
   const tail = Math.max(...beds.map((grid) => grid[2])) * FLEET_CELL / 2;
   // Beside the longer beds there is no room between the last load on the bed and the opening drive: there he stands
   // behind the tailboard, past the end of that drive, where the job panel on a phone cannot cover him.
-  if (tail > 3.5) return { x: lorryX - 1, z: -tail - TAIL_ROOM };
+  if (tail > 3.5) return { x: lorryX - 0.7, z: -tail - TAIL_ROOM };
   return { x: lorryX - beds[0][0] * FLEET_CELL / 2 - 2.1, z: Math.min(-4.8, -tail - TAIL_ROOM) };
 }
 

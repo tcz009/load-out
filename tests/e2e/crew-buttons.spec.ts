@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {photo} from './photo-check';
 /** Every job with the three crew buttons goes in this list, and gets the same check. */
-type Job={name:string;open:string;root:string;/** from the Workshop button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 4x, in seconds */move:number;/** the forklift comes later in the job: look at its screen as well */wheel?:boolean;/** with less motion asked for, its lorry is simply there: play it in full */full?:boolean};
+type Job={name:string;open:string;root:string;/** from Jobs button to the job itself */into?(page:Page):Promise<unknown>;before?(page:Page):Promise<unknown>;start(s:Locator):Promise<unknown>;/** a key that takes the controls */key:string;/** the longest one move may take the crew at 4x, in seconds */move:number;/** the forklift comes later in the job: look at its screen as well */wheel?:boolean;/** with less motion asked for, its lorry is simply there: play it in full */full?:boolean};
 const JOBS:Job[]=[
  {name:'Roof Lamps',open:'open-roof-lamps',root:'.roof-lamps',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
  {name:'Lamp Focus',open:'open-lamp-focus',root:'.lamp-focus',start:s=>s.locator('[data-sl=start]').click(),key:'s',move:120},
@@ -19,7 +19,13 @@ const JOBS:Job[]=[
 ];
 const BAR=['next','whole','speed'].map(k=>'.crew-bar [data-pt=crew-'+k+']:visible'),NEAR=['.pt-stick','.pt-lift','.pt-trim','.co-act','.sl-clamp','.pt-mid [data-pt=creep]','.pt-mid [data-pt=horn]','.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-head [data-pt=sound]','.pt-step','.pt-voice','.pt-actions button','.bl-controls button','.bl-brief','.rs-head [data-rs=exit]','.rs-head [data-rs=view]','.rs-head h2','.rs-step','.rs-stock','.rs-note','.rs-crew-board','.rs-panel button','[data-rs=creep]','[data-rs=horn]','.bc-head button','.bc-head h2','.bc-head small','.ff-stick','.ff-hydraulics','.ff-back','.ff-game-title','.ff-timer','#ff-camera','.ff-objective','#ff-horn','#ff-follow-camera','#ff-assist','#ff-free-camera','#ff-primary','#ff-send','#ff-creep'];
 /** In the page: how long the button stayed dead after the crew let go. */
-const watch=(s:Locator)=>s.evaluate(root=>{const w=window as unknown as {__lag:number|null},r=root as HTMLElement;w.__lag=null;let seen=false,at=0;const look=()=>{if(r.dataset.turn!=='you')seen=true;else if(seen){at||=performance.now();const b=r.querySelector<HTMLButtonElement>('[data-pt=crew-next]');if(b&&!b.disabled){w.__lag=performance.now()-at;return;}}requestAnimationFrame(look);};look();});
+type Turn={turn:string;live:boolean;says:string;phase:string;at:number};
+/** Writes down whose turn it is each time that changes, with the button as it stood. A quick move can be over before
+ * a slow machine looks once, so what is asked here is what happened, not what is on screen now. */
+const watch=(s:Locator)=>s.evaluate(root=>{const w=window as unknown as {__lag:number|null;__turns:Turn[]},r=root as HTMLElement,t0=performance.now(),b=()=>r.querySelector<HTMLButtonElement>('[data-pt=crew-next]');w.__lag=null;w.__turns=[];
+ new MutationObserver(()=>{const turn=r.dataset.turn!,last=w.__turns.at(-1)?.turn??'you';if(turn===last)return;w.__turns.push({turn,live:!!b()&&!b()!.disabled,says:b()?.textContent??'',phase:r.dataset.phase??r.dataset.stage??'',at:Math.round(performance.now()-t0)});
+  if(turn==='you'&&w.__lag===null){const at=performance.now(),look=()=>{if(b()&&!b()!.disabled)w.__lag=performance.now()-at;else requestAnimationFrame(look);};look();}}).observe(r,{attributes:true,attributeFilter:['data-turn']});});
+const turns=(page:Page)=>page.evaluate(()=>(window as unknown as {__turns:Turn[]}).__turns);
 /** Every phone the row has to fit, biggest and smallest, both ways up. */
 const PHONES=[[390,844],[844,390],[320,568],[667,375],[568,320]] as const;
 /** At every size, with the sound panel shut and then open. Open, the row may step out, but nothing may lie on the levers. */
@@ -40,8 +46,8 @@ for(const job of JOBS)test(job.name+': next move, whole job and crew speed',asyn
  const shot=(tag:string)=>async(size:string)=>info.attach('crew-'+tag+size+'.jpg',{body:await page.screenshot({type:'jpeg',quality:70}),contentType:'image/jpeg'});await phones(page,s,shot(''));await page.setViewportSize({width:844,height:390});
  await expect(speed).toContainText('1×');for(let i=0;i<3;i++)await speed.click();await expect(speed).toContainText('4×');
  // One move: the crew take it, do it, and give it straight back, with the button live at once.
- await watch(s);await next.click();await expect(s).toHaveAttribute('data-turn','next');await expect(next).toBeDisabled();await expect(next).toContainText('On it');
- await expect(s).toHaveAttribute('data-turn','you',{timeout:job.move*1000});await expect(next).toBeEnabled({timeout:1000});await expect.poll(()=>page.evaluate(()=>(window as unknown as {__lag:number|null}).__lag)).toBeLessThan(250);await expect(whole).toHaveAttribute('aria-pressed','false');
+ await watch(s);await next.click();await expect.poll(async()=>(await turns(page)).length,{message:'the press counted'}).toBeGreaterThan(0);const [took]=await turns(page);expect(took).toMatchObject({turn:'next',live:false});expect(took.says).toContain('On it');
+ await expect(s).toHaveAttribute('data-turn','you',{timeout:job.move*1000});await expect(next).toBeEnabled({timeout:1000});await expect.poll(()=>page.evaluate(()=>(window as unknown as {__lag:number|null}).__lag)).toBeLessThan(250);console.log('TURNS '+job.name+' '+JSON.stringify(await turns(page)));await expect(whole).toHaveAttribute('aria-pressed','false');
  // The whole job: they carry on until a control is touched, and then it is yours at once.
  await whole.click();await expect(s).toHaveAttribute('data-turn','whole');await expect(whole).toHaveAttribute('aria-pressed','true');await page.waitForTimeout(1500);await expect(s).toHaveAttribute('data-turn','whole');if(job.wheel)await expect(s).toHaveAttribute('data-driving','true',{timeout:120000});
  await page.keyboard.press(job.key);await expect(s).toHaveAttribute('data-turn','you');await expect(next).toBeEnabled({timeout:1000});if(job.wheel)await phones(page,s,shot('wheel-'));expect(errors).toEqual([]);

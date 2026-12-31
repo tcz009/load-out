@@ -7,7 +7,7 @@ import {openWorkshopJob} from './helpers';
 const people=async()=>(await build({stdin:{contents:"import {PLAYERS,playOn} from './tests/flatbed-person';window.flatbedPerson=(f,n,who,seed)=>playOn(f,n,PLAYERS[who],seed,(g,i={})=>{g.joystick.throttle=i.throttle??0;g.joystick.steer=-(i.steer??0);g.lever.value=i.lift??0;f.step(1/60);});",resolveDir:process.cwd(),loader:'ts'},bundle:true,format:'iife',write:false,/* no pictures needed, only the driving */define:{'import.meta.glob':'noPictures','import.meta.url':'"http://127.0.0.1/"','import.meta.env':'{}'},banner:{js:'var noPictures=()=>({});'}})).outputFiles[0]!.text;
 const open=async(page:any,n:number)=>{
  await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true);await openWorkshopJob(page,'open-forklift-frenzy');
- await page.evaluate((n:number)=>(window as any).__loadout.forklift.startLevel(n),n);await page.waitForFunction(()=>(window as any).__loadout.forklift.getDebugState().driver&&(window as any).__loadout.forklift.banksman,undefined,{timeout:60_000});
+ await page.evaluate((n:number)=>(window as any).__loadout.forklift.startLevel(n),n);await page.waitForFunction(()=>(window as any).__loadout.forklift.getDebugState().driver&&(window as any).__loadout.forklift.banksman&&!(window as any).__loadout.forklift.warming,undefined,{timeout:60_000});
 };
 for(const seed of [1,2,3])test(`Flatbed Challenge: a clumsy player finishes shift 11, go ${seed}`,async({page})=>{
  test.setTimeout(240_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript({content:await people()});await open(page,10);
