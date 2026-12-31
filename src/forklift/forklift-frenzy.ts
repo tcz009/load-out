@@ -500,8 +500,9 @@ export class ForkliftFrenzy {
       else item.obj.rotation.z = item.base + v;
     }
     if (this.hands) this.hands.spare = 6;
-    this.turn.run(step, (dt) => this.work(dt));
-    this.drawTerry(step);
+    // Terry's hands and feet keep the job's time, so they stay together when the crew work at 2x and 4x.
+    const job=this.turn.run(step, (dt) => this.work(dt));
+    this.drawTerry(job);
     this.updatePickupGuide();
     this.updateGhost();
     this.updateCamera(step);
@@ -604,10 +605,10 @@ export class ForkliftFrenzy {
     return { ...base, lorry: this.lorries()[index]!, index, z: place ? place.z : line.z, half, need: { left, ask: place ? 0 : this.fork.steer - steerFor(pose, line), speed: this.fork.speed, on: !!place } };
   }
 
-  private drawTerry(dt: number): void {
+  private drawTerry(job: number): void {
     if (!this.terry || !this.banksman) return;
     this.banksman.pose(this.terry.crew.actors[0]!, this.beaconClock, THREE.Vector3, this.gafferReducedMotion);
-    this.terry.cast.update(dt, this.camera, this.renderer.domElement.height);
+    this.terry.cast.update(job, this.camera, this.renderer.domElement.height);
   }
 
   /** Somebody at the wheel, once the machine and the person are both here. */
@@ -2100,7 +2101,7 @@ export class ForkliftFrenzy {
     this.gate?.set(off.open);
     this.moveLorries();
     if (this.hands) this.hands.spare = 6;
-    this.turn.run(dt, (part) => {
+    const job=this.turn.run(dt, (part) => {
       if (this.handsOffNow) Object.assign(this.input, { throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
       else this.takeHands(part);
       this.stepForklift(part);
@@ -2108,7 +2109,7 @@ export class ForkliftFrenzy {
       this.updateSettling(part);
       this.banksman?.step(part, this.approaching());
     });
-    this.drawTerry(dt);
+    this.drawTerry(job);
     if (off.stage === 'shut') this.lee?.shut();
     this.lee?.update(dt, this.camera, this.renderer.domElement.height, off.open, true);
     this.updatePickupGuide();
