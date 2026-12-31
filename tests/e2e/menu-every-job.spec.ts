@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {ADDRESSES} from '../../src/ui/addresses';
 test.use({serviceWorkers:'block'});
 /** Every job the menu had before the new look (30 December), by the same action name. A job may move to another group,
  *  but it must still be on a card the player can tap, and the tap must open it. */
@@ -25,12 +26,19 @@ for(const [how,size] of SIZES)for(const [part,jobs] of JOBS.entries())test('ever
   await alive(page,job);expect(errors,job).toEqual([]);
  });
 });
-/** A direct address, as in a shared link, whichever way the phone is held. */
+/** Every direct address the game knows, whichever way the phone is held. All of them are tried, and every dead one is named. */
 for(const [how,size] of SIZES)test('every direct address opens its job'+how,async({page})=>{
- test.setTimeout(300000);if(size)await page.setViewportSize(size);
- for(const [hash,root] of [['my-first-rig','.truss-hoists'],['barrier-crew','.bc-hub'],['cable-crew','.cable-run'],['led-technician','.lt-shift']])await test.step(hash,async()=>{
-  await boot(page);await page.evaluate(h=>{location.hash=h;},hash);await expect(page.locator(root).first()).toBeVisible({timeout:60000});await alive(page,hash);
+ const all=Object.entries(ADDRESSES),dead:string[]=[];test.setTimeout(60000+all.length*75000);if(size)await page.setViewportSize(size);
+ for(const [name,action] of all)await test.step(name,async()=>{
+  try{
+   await boot(page);await page.evaluate(h=>{location.hash=h;},name);
+   // The show needs a bar that has been hung first. A new player is told so.
+   if(action==='open-first-stage')await expect(page.getByText('Hang your bar in the hall first.')).toBeVisible({timeout:20000});
+   else await expect.poll(()=>page.evaluate(()=>document.querySelector('#app')!.classList.contains('has-overlay')?(window as any).__loadout.overlayReturnAction:'nothing opened'),{timeout:50000}).toBe(action==='open-first-rig'?'open-truss-hoists':action);
+   await alive(page,name);
+  }catch(e){dead.push(name+': '+String(e).replace(/\u001b\[[0-9;]*m/g,'').split('\n').filter(l=>/Error|Received/.test(l)).join(' ').slice(0,200));}
  });
+ console.log('ADDRESSES tried: '+all.map(([n])=>n).join(', '));expect(dead,'addresses that do not open their job').toEqual([]);
 });
 test('the Living Festival has its own card and says what to do when no event is open',async({page})=>{
  test.setTimeout(120000);await boot(page);await openWorkshopJob(page,'open-living-festival');

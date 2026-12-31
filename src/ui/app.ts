@@ -2469,7 +2469,7 @@ export class LoadOutApp {
       const {OperationsIndex,allowedOpsAction}=await import('../ops-index/operations-index');
       if(this.screen!==origin||this.appEl.classList.contains('has-overlay'))return;
       const close=()=>{this.operationsIndex?.destroy();this.operationsIndex=null;this.deactivateOverlay();};
-      const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.handleAction(action,document.createElement('button'),new MouseEvent('click')));};
+      const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.openByName(action));};
       this.operationsIndex=new OperationsIndex(this.appEl,{onExit:close,onAction:navigate,onGuide:id=>{close();window.requestAnimationFrame(()=>{this.openHelp();this.switchHelpMode('videos');if(id)this.selectHelpVideo(id);});},
         onAudio:active=>{if(active){this.clearPendingCues();this.audio.stopVoice();this.audio.setSettings({...this.audioPreferences(),muteAll:true});}else this.audio.setSettings(this.audioPreferences());},
         audioVolume:kind=>{const p=this.audioPreferences();return p.muteAll?0:p.masterVolume*(kind==='voice'?p.voiceVolume:p.sfxVolume);}
@@ -2517,12 +2517,12 @@ export class LoadOutApp {
     }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   /** The player's own bar in the hall. A plain way in, with a fixed bar, until there is a screen to draw one on. */
-  async openFirstRig():Promise<void>{
+  private async openFirstRig():Promise<void>{
     const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
     let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep,show:()=>void this.openFirstStage()});
   }
   /** That same bar, over the practice stage. */
-  async openFirstStage():Promise<void>{
+  private async openFirstStage():Promise<void>{
     const [{loadDesigns},{TRY_ID}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown?.built);if(!design){this.toast('Hang your bar in the hall first.');return;}
     await this.openVenueTakeover(undefined,undefined,true,undefined,undefined,design);
   }
@@ -3485,6 +3485,9 @@ export class LoadOutApp {
     this.handleAction(action, actionEl, event);
   };
 
+  /** Opens a job by its name, from an address or another page: never by looking for its card, which may not be drawn. */
+  openByName(action: string): void { this.handleAction(action, document.createElement('button'), new MouseEvent('click')); }
+
   private handleAction(action: string, el: HTMLElement, event: MouseEvent): void {
     if (this.overlayOwnsShell()) return;
     const dataset = el.dataset;
@@ -3569,6 +3572,10 @@ export class LoadOutApp {
       case 'open-changeover':
         void this.openChangeover();
         return;
+      case 'open-first-rig':
+        void this.openFirstRig();return;
+      case 'open-first-stage':
+        void this.openFirstStage();return;
       case 'open-truss-hoists':
         void this.openTrussHoists();
         break;
