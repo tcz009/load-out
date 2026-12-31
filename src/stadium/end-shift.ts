@@ -4,6 +4,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {BANKSMAN,approach,nextSign,signWord,type Approach,type Sign} from '../plant/banksman';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {wrapAngle,type ForkInput} from '../plant/forklift-motion';
 import {LeanOut,checkBoth,sideGaps} from '../plant/lean-out';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
@@ -199,7 +200,7 @@ export class EndShift{
   m.visible=!!at;if(at){m.position.set(at[0],at[1],at[2]);m.scale.set(at[3],1,at[4]);this.paint.color.setHex(ok?0x5df08a:0xffce49);}
  }
  private update(raw:number){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;if(raw>0){this.frames.push(raw);if(this.frames.length>120)this.frames.shift();}const total=clamp(raw,0,.3),j=this.job,gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;if(raw>0){this.frames.push(raw);if(this.frames.length>120)this.frames.shift();}const j=this.job,total=clamp(raw,0,j.mode==='drive'&&!this.assistOn?PICTURE.machine:.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   this.skipper.shown=done&&!this.card;
   const p=j.motion.pose;this.fork.sync(p,total,undefined,this.input);this.cast.step(done?total:gone,j,this.time,this.sign,this.camera.position);if(done)this.ending(total);this.cast.dress(total,this.camera,this.view.clientHeight,done?total:gone);
   const words=(this.active&&s.aboard&&this.sign?signWord(this.sign):'')+(this.noteTime>0?this.note:this.guide());if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.innerHTML=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();

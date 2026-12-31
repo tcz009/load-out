@@ -15,6 +15,10 @@ describe('working site simulation frame clock',()=>{
  it('steers in real time too, never in a longer step than before',()=>{
   const p=siteFramePlan(.22,1);expect(p.steps*p.step).toBeCloseTo(.22);expect(p.step).toBeLessThanOrEqual(.05);
  });
+ it('gives less of a slow picture to the player on the forks',()=>{
+  const p=siteFramePlan(.22,1,false,false,true);expect(p.steps).toBe(3);expect(p.steps*p.step).toBeCloseTo(.15);
+  expect(siteFramePlan(1/60,1,false,false,true)).toEqual({steps:1,step:1/60});
+ });
  it('does not simulate a hidden or suspended period',()=>{
   expect(siteFramePlan(40,4).steps).toBe(0);
   expect(siteFramePlan(.1,4,true).steps).toBe(0);

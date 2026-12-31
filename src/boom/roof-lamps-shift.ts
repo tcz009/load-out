@@ -7,6 +7,7 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk,wrists} from '../barrier/section-carry';
 import {DriveControls,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {paintedGeometry,paintedMaterial} from '../plant/fuse';
 import {LampHand,type Aim} from '../plant/lamp-focus';
@@ -275,7 +276,7 @@ export class RoofLampsShift{
   a.pose(0,false,0,w.mix,.95,{hands});
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
   this.rig.sync(total,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);

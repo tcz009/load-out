@@ -614,7 +614,7 @@ export class CarParkShift{
  /** Pushing the stick: walking somebody, or waving a car. */
  private get steering(){if(this.turn.on)return false;const i=this.controls.read();return Math.hypot(i.throttle,i.steer)>.05||Math.abs(i.lift)>.1;}
  update(dt:number,raw=dt){
-  if(this.dead)return;const total=pictureTime(raw,this.steering),job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead)return;const total=pictureTime(raw,this.steering&&'steering'),job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   this.syncKit();this.syncJoints();this.crew.update(total,this.camera,this.renderer.domElement.height,job);this.hear(total);this.look(total);
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   if(!this.turn.on&&!this.busy&&next?.at&&this.atHand()?.id!==next.id)this.way.show(next.at,next.label,this.camera,w,h,w>h?150:0);

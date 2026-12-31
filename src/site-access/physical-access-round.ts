@@ -157,7 +157,7 @@ export class PhysicalAccessRound{
   return !this.dead;
  }
  update(dt:number){if(this.dead)return;
-  inSteps(dt,d=>this.advance(d),()=>{if(this.active)return false;const u=this.controls.read();return Math.hypot(u.throttle,u.steer)>.05;});if(this.dead)return;
+  inSteps(dt,d=>this.advance(d),()=>{if(this.active)return false;const u=this.controls.read();return Math.hypot(u.throttle,u.steer)>.05&&'steering';});if(this.dead)return;
   this.savedTimer+=dt;if(this.savedTimer>=1){this.savedTimer=0;this.save();}
   this.publish();this.viewCamera();this.quality.frame();this.renderer.render(this.scene,this.camera);
  }

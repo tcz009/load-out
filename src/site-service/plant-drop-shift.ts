@@ -11,6 +11,7 @@ import {woodland} from '../render/event-scenery';
 import {JobQuality} from '../render/job-quality';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {ForkliftAssist,ForkliftMotion,STILLAGE,at,axle,line,missedChannels,route,stillageSolids,type ForkInput,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native-plant';
@@ -406,7 +407,7 @@ export class PlantDropShift{
   this.crewWork();if(this.at){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}this.noteTime=Math.max(0,this.noteTime-dt);
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.at&&!this.assistOn&&!this.busy?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
   this.lorry.z=this.lorryZ;this.lorry.root.visible=this.state.yard.lorry!=='gone';
   for(const k of FORKS){const t=this.trucks[k],deck=this.place(k)==='deck';t.art.sync(t.motion.pose,this.at===k?total:0,t.motion.lie,this.at===k?this.input:undefined);if(deck)t.art.root.position.z+=this.lorryZ;t.art.root.visible=!(deck&&!this.lorry.root.visible);if(this.at===k)t.art.sound(total,t.motion.pose,this.input);}
   {const deck=this.place(SCISSOR)==='deck',p=this.lift,r=this.state.yard.lorry==='gone'||Math.abs(p.x)>3||p.z<-19.5?{y:0,pitch:0,roll:0}:restMachine(surfacesFor(this.lorry.state),MACHINES['site-scissor-lift'],p),o=this.scissor;o.position.set(p.x,r.y,p.z+(deck?this.lorryZ:0));o.rotation.set(-r.pitch,p.heading,r.roll,'YXZ');o.visible=!(deck&&!this.lorry.root.visible);
