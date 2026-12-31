@@ -147,7 +147,7 @@ export class PhysicalAccessRound{
   this.q<HTMLButtonElement>('[data-pt=restart]').hidden=!this.complete;this.q<HTMLButtonElement>('[data-pt=recover]').hidden=this.active?.phase!=='blocked';
   this.q<HTMLElement>('.pt-stick').classList.toggle('locked',!!this.active||this.complete);
  }
- /** Everything but the picture, in small steps; only the crew get all of a slow picture, never the player at the wheel. */
+ /** Everything but the picture, in small steps, with the stick held for each of them. */
  private advance(dt:number){
   if(this.active){this.active.tick(dt);if(this.active.phase==='blocked'){this.drive.stop();this.controls.clear();}else if(!this.active.busy)this.settle();}
   else if(!this.complete){const u=this.controls.read(),travel=this.drive.step(u,dt);if(this.drive.pose.speed<-.03)this.direction=-1;else if(this.drive.pose.speed>.03)this.direction=1;

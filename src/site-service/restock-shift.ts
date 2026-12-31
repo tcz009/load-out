@@ -407,8 +407,8 @@ export class RestockShift{
   }
   this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }
- /** `dt` stops at a twentieth of a second, which keeps the player's own steering gentle on a slow phone. What the
-  * crew do goes by the real clock, `rawDt`, or the lorry would crawl in for minutes and START look broken. */
+ /** Real time, in small steps, whoever has the job: see src/plant/picture-time.ts. On a shorter clock the lorry
+  * crawled in for minutes and START looked broken. */
  update(dt:number,rawDt=dt){
   if(this.dead)return;const total=pictureTime(rawDt,!(this.theirs||this.turn.on||!this.canDrive));let gone=0;
   this.turn.run(total,d=>{this.step(d);gone+=d;return !this.dead;},()=>this.theirs);if(this.dead)return;
