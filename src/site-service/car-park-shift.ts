@@ -18,6 +18,7 @@ import {JobQuality} from '../render/job-quality';
 import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
 import {DriveControls,FOOT_PAD} from '../plant/drive-controls';
 import {WayMarker} from '../plant/platform-view';
+import {FootPointer} from './car-park-way';
 import {armsFor,type Sign} from '../plant/banksman';
 import {pedestrianRoute,pedestrianRouteLength,pedestrianClear,pedestrianSegmentClear,type PedestrianSolid,type PedestrianPoint} from '../render/pedestrian-nav';
 import type {AudioEngine} from '../game/audio';
@@ -84,7 +85,7 @@ export class CarParkShift{
  private readonly strolls=new Map<Actor,Stroll>();
  private readonly turn=new CrewTurn();
  private readonly controls:DriveControls;
- private readonly way:WayMarker;
+ private readonly way:WayMarker;private readonly leading=new FootPointer();
  private readonly quality:JobQuality;
  /** The car being waved along, where it has been, and what its driver last stopped for. */
  private waving:{id:string;tracks:Tracks;stopped:string;auto:boolean;called:boolean;home?:boolean}|null=null;
@@ -617,12 +618,14 @@ export class CarParkShift{
   if(this.dead)return;const total=pictureTime(raw,this.steering&&'steering'),job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   this.syncKit();this.syncJoints();this.crew.update(total,this.camera,this.renderer.domElement.height,job);this.hear(total);this.look(total);
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
-  if(!this.turn.on&&!this.busy&&next?.at&&this.atHand()?.id!==next.id)this.way.show(next.at,next.label,this.camera,w,h,w>h?150:0);
+  const me=this.me(),foot=!this.turn.on&&!this.busy&&me&&next?.at&&this.atHand()?.id!==next.id?{x:me.actor.root.position.x,z:me.actor.root.position.z}:null;
+  const lead=foot&&me?this.leading.look(Math.min(.1,dt),me.crew,foot,this.actions().filter((b):b is Btn&{at:PedestrianPoint}=>!!b.at),this.footSolids(me.actor),(this.park.hands[me.crew]??[]).length):null,task=this.leading.task;if(!foot)this.leading.reset();
+  if(foot&&lead&&task)this.way.show(lead,task.label,this.camera,w,h,w>h?150:0,{me:foot,thing:{...task.at,half:.3,top:/^collect/.test(task.id)?.8:.1},last:lead.last});
   else if(!this.turn.on&&wave&&!this.leavingBack()){const {to}=this.wavingTo(wave.id);this.way.show(to,this.phase==='park'?'Bay '+this.bayOf(wave.id).id:'Way out',this.camera,w,h,w>h?150:0);}else this.way.hide();
   this.quality.frame();this.renderer.render(this.scene,this.camera);
   // What a player can see at this moment: who is where, which way the picture looks, and how the car stands.
   const on=this.me()?.actor.root,car=wave&&this.cars.get(wave.id)!,f=this.focus.clone().sub(this.cameraEye);
-  Object.assign(this.root.dataset,{clock:this.time.toFixed(3),foot:on?[on.position.x,on.position.z,on.rotation.y].map(n=>n.toFixed(3)).join(','):'',sight:(this.view==='top'?Math.PI:Math.atan2(f.x,f.z)).toFixed(3),wave:car?[car.pose.x,car.pose.z,car.pose.heading,car.speed,car.steer].map(n=>n.toFixed(3)).join(','):''});
+  Object.assign(this.root.dataset,{lead:lead?[lead.x,lead.z].map(n=>n.toFixed(3)).join(','):'',clock:this.time.toFixed(3),foot:on?[on.position.x,on.position.z,on.rotation.y].map(n=>n.toFixed(3)).join(','):'',sight:(this.view==='top'?Math.PI:Math.atan2(f.x,f.z)).toFixed(3),wave:car?[car.pose.x,car.pose.z,car.pose.heading,car.speed,car.steer].map(n=>n.toFixed(3)).join(','):''});
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
  destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.drives.clear();this.strolls.clear();this.abort.abort();this.observer.disconnect();this.sound?.stop(.18);this.sound=null;this.crew.dispose();this.gateSounds.dispose();this.dog?.dispose();this.pigeons?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});this.audio.setMusicCue('menu');this.quality.end();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}

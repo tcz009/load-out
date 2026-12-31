@@ -158,9 +158,10 @@ const LINES: Record<GafferKey, LineSet> = {
   },
 };
 
-export function gafferLine(key: GafferKey, familyFriendly: boolean): string {
+/** `balanced` false leaves out the lines that praise the balance, so Jim never says something untrue. */
+export function gafferLine(key: GafferKey, familyFriendly: boolean, balanced = true): string {
   const set = LINES[key];
-  const pool = familyFriendly ? set.clean : [...set.clean, ...set.cheeky];
+  const pool = (familyFriendly ? set.clean : [...set.clean, ...set.cheeky]).filter((line) => balanced || !/\bbalanced\b/i.test(line));
   return pool[Math.floor(Math.random() * pool.length)];
 }
 

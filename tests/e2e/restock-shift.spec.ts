@@ -50,7 +50,10 @@ test('restock: four actual pallet deliveries and checked departure',async({page}
    await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','0');await expect(root).toHaveAttribute('data-ledger-at','floor');await expect(root).toHaveAttribute('data-active-id',pallet);expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:vehicle:F25');await snap('05b-wrong-drop-same-pallet-still-owned');
    await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);
   }
-  await until('s','palletZ','>',7.5);await stop();
+  // Quickly across the yard, then creep in on the bay, as on the way in to the pallet:
+  // at full stick on a slow machine it rolls right through.
+  await until('s','palletZ','>',6);await stop();await root.locator('[data-rs=creep]').click();
+  await until('s','palletZ','>',7.7);await stop();await root.locator('[data-rs=creep]').click();
   await snap('06-pallet-'+(i+1)+'-at-bar');
   await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-carrying','false');await expect(root).toHaveAttribute('data-ledger-at','bay');expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');await expect(root).toHaveAttribute('data-board-operations',/^[01]$/);expect(await claims()).toContain('restock:vehicle:F25');expect(await claims()).not.toContain('restock:pallet-jack');await snap('06b-checked-but-fork-still-owned-'+(i+1));
   await until('s','forkZ','>',11.9);await stop();await phase('store');expect(await status(forkTask)).toBe('complete');await expect.poll(()=>status(barTask)).toBe('on-site');expect(await claims()).not.toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:pallet-jack');await snap('06c-bar-crew-physical-handover-'+(i+1));

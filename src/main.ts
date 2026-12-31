@@ -2,6 +2,7 @@ import './style.css';
 import './ui/menu.css';
 import { LoadOutApp } from './ui/app';
 import { installBuildUpdate } from './ui/build-update';
+import { actionAt } from './ui/addresses';
 
 declare global {
   interface Window {
@@ -117,13 +118,10 @@ try {
 
   const openPreviewJob = (): void => {
     if (appRoot.inert) return;
-    if (location.hash === '#my-first-rig' || location.hash === '#my-first-stage') { const stage = location.hash === '#my-first-stage'; history.replaceState(history.state, '', location.pathname + location.search); void (stage ? app.openFirstStage() : app.openFirstRig()); return; }
-    const action = location.hash === '#barrier-crew' ? 'open-barrier-shift' : location.hash === '#cable-crew' ? 'open-cable-crew' : location.hash === '#led-technician' ? 'open-led-technician' : null;
+    const action = actionAt(location.hash);
     if (!action) return;
-    const button = appRoot.querySelector<HTMLButtonElement>('[data-action="'+action+'"]');
-    if (!button) return;
     history.replaceState(history.state, '', location.pathname + location.search);
-    button.click();
+    app.openByName(action);
   };
   window.addEventListener('hashchange', openPreviewJob);
   openPreviewJob();

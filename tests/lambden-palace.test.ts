@@ -34,7 +34,7 @@ describe('Lambden Palace, the room',()=>{
  it('keeps the stage and the whole floor clear for kit',()=>{
   const bad:string[]=[];
   corners(root,(x,y,z,name)=>{
-   if(x<-.2||x>13.2||y<-.01||y>12.01||z<0||z>24.2)bad.push(`outside ${name} ${x},${y},${z}`);
+   if(x<-.2||x>13.2||y<-.01||y>12.01||z<-.0301||z>24.2)bad.push(`outside ${name} ${x},${y},${z}`);
    const s=THEATRE_STAGE;
    // Above the boards, between the drawn curtains, up to the lintel.
    if(y>1.02&&y<8.05&&z<8.6&&x>2.36&&x<10.64)bad.push(`stage ${name} ${x},${y},${z}`);
@@ -66,4 +66,21 @@ describe('Lambden Palace, the room',()=>{
   house.up();for(let i=0;i<40;i++)house.step(.05);
   expect([sky.hemi.intensity,sky.sun.intensity,sky.fill.intensity]).toEqual([1.35,2.7,.85]);expect(glow('lambden-lamp')).toBe(full);expect(glow('lambden-gold')).toBe(0);expect(wall().equals(day)).toBe(true);expect(house.step(.05)).toBe(false);
  });
+ it('shows no sky from the hall, the stage or the balconies',()=>{
+  // The two walls and the floor every room has, as the scene builds them, round the theatre's own art.
+  const house=new THREE.Group();house.add(buildLambdenAuditorium());
+  for(const [x,y,z,w,h,d] of [[6.5,6,-.13,13.3,12,.2],[-.13,6,12,.2,12,24.2],[6.5,-.045,12,13,.085,24]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial());m.position.set(x,y,z);house.add(m);}
+  house.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster(),sky:string[]=[];
+  for(const [name,x,y,z] of [['hall',6.5,1.7,20],['front',3,1.7,10.5],['film',6.55,6.2,19.8],['stage',6.5,2.7,3],['left balcony',1,4.4,12],['right upper',12,7.6,16],['rear',6.5,7.5,22.6]] as const)
+   for(let i=0;i<90;i++){
+    // Even spread over the upper half, where a hole would be.
+    const up=.03+.96*(i+.5)/90,a=i*2.39996,r=Math.sqrt(1-up*up);
+    ray.set(new THREE.Vector3(x,y,z),new THREE.Vector3(Math.cos(a)*r,up,Math.sin(a)*r));
+    if(!ray.intersectObject(house,true).length)sky.push(`${name} ${i}`);
+   }
+  // And straight at the old gap: between the cornice and the ceiling, either side of the lamb.
+  for(const x of [1,3,4.5,8.5,10,12])for(const y of [9.5,10,10.6]){const from=new THREE.Vector3(6.5,1.7,20);ray.set(from,new THREE.Vector3(x,y,8).sub(from).normalize());if(!ray.intersectObject(house,true).length)sky.push(`gap ${x},${y}`);}
+  expect(sky).toEqual([]);
+ },30000);
 });

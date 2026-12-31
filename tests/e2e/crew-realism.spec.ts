@@ -79,6 +79,6 @@ test.describe('crew realism', () => {
     await expect(notes).toContainText('Decks travel bare');
     await expect(notes).toContainText('Truss goes by length');
     await expect(notes).toContainText('Crew tags');
-    await expect(notes).toContainText('Tidy stack');
+    await expect(notes).toContainText('Tidy load');
   });
 });
