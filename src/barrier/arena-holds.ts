@@ -30,11 +30,13 @@ function rim(t:number,side:number,half:number){
 /** One of the pair at a folded section `at` that high: where they stand, which way they look, how low they go and where their hands are.
  * `end` is 1 at the edge the pair stand at and 0 at its sides, `side` -1 or 1, and `deeper` how much further than most this person goes down for something on the floor. They hold it from straight in front of them, always. */
 export function sectionGrip(at:T.Vector3,yaw:number,end:number,side:number,deeper=0,half:number=RIM.x){
- const y=at.y,k=smooth((y-.14)/.07),palms=k>=.5,high=smooth((y-1.17)/.06),start=Math.max(START,Math.min(.5,half-.25)),front=half-start,arc=BELOW*Math.PI/2,back=RIM.z-SIDE,s=(1-end)*(front+arc+back);
+ const y=at.y,k=smooth((y-.14)/.07),palms=k>=.5,high=smooth((y-1.17)/.06),small=half<.4,start=small?.19:Math.max(START,Math.min(.5,half-.25)),front=half-start,arc=BELOW*Math.PI/2,back=RIM.z-SIDE,s=(1-end)*(front+arc+back);
  const a=clamp((s-front)/BELOW,0,Math.PI/2),off=lerp(lerp(DOWN,BELOW,k),HIGH,high)-.06*Math.sin(2*a),t=s<front?start+s:half+Math.max(0,s-front-arc),n0=V(side*Math.sin(a),0,Math.cos(a)),mid={x:side*Math.min(t,half),z:RIM.z-Math.max(0,t-half)};
- const place=around(at,yaw,mid.x+n0.x*off,mid.z+n0.z*off).setY(0),face=yaw+Math.atan2(-n0.x,-n0.z);
+ // At the edge of a narrow end piece their hands are closer together than their shoulders.
+ const corner=small?1-smooth(s/.3):0,apart=lerp(APART,.0875,corner);
+ const place=around(at,yaw,mid.x+n0.x*off+side*.06*corner,mid.z+n0.z*off).setY(0),face=yaw+Math.atan2(-n0.x,-n0.z);
  const hands=[true,false].map(right=>{
-  const r=rim(t+(right===side>0?APART:-APART),side,half),n=r.n.applyAxisAngle(UP,yaw),inwards=n.clone().negate(),p=around(at,yaw,r.x,r.z,y).addScaledVector(n,.035*r.off+.06*Math.max(0,1-y/FINGERS));
+  const r=rim(t+(right===side>0?apart:-apart),side,half),n=r.n.applyAxisAngle(UP,yaw),inwards=n.clone().negate(),p=around(at,yaw,r.x,r.z,y).addScaledVector(n,.035*r.off+.06*Math.max(0,1-y/FINGERS));
   if(!palms){const along=n.clone().cross(UP),body=around(place,face,right?-.18:.18,.04),down=V(0,-1,0).addScaledVector(along,clamp(p.clone().sub(body).setY(0).dot(along)/.5,-.4,.4)).normalize();return {pose:'Grip_Handle',hold:'board',at:p.addScaledVector(n,.0062).add(V(0,-.003,0)),from:down.clone().negate(),thumb:right?down.cross(inwards):inwards.clone().cross(down)};}
   if(high>.5)return {pose:'Flat',hold:'flat',at:p.addScaledVector(n,-.09),from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};
   p.y-=.0015;return {pose:'Grip_Handle',hold:'tray',at:p,from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};}) as unknown as HandPair;
