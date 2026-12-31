@@ -1,3 +1,4 @@
+import {pictureTime} from '../plant/picture-time';
 import {photoButton} from '../ui/shift-photo';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
@@ -572,7 +573,7 @@ export class LogisticsShift {
  }
  update(dt:number,rawDt=dt){
   if(this.dead||document.hidden||!Number.isFinite(rawDt)||rawDt>2)return;
-  const real=Math.min(.12,Math.max(0,rawDt));this.renderClock+=real;this.moving=false;
+  const real=pictureTime(rawDt);this.renderClock+=real;this.moving=false;
   this.turn.run(real,d=>{this.crewWork();this.advance(d);return !this.dead;},()=>this.steel?.driving?this.steel.crewDriving:this.working);if(this.dead)return;
   this.turn.draw(this.root,this.working&&!this.steel?.driving);this.paint();
  }
