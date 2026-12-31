@@ -325,7 +325,7 @@ export class RestockShift{
   this.q('.pt-drive').hidden=!this.canDrive;this.q('.pt-crew').hidden=this.phase==='complete'||this.failed;this.turn.draw(this.root);const word=this.canDrive&&this.motion.carrying?signWord(crew.sign):'',sign=this.q('.rs-sign');if(sign.dataset.on!==word){sign.dataset.on=word;sign.innerHTML=word;}const gauge=driveGauge(p,this.motion.trimmed,false),gaugeEl=this.q('.pt-gauge');if(gaugeEl.dataset.read!==gauge){gaugeEl.dataset.read=gauge;gaugeEl.innerHTML=gauge;}
   this.q('[data-rs="creep"]').setAttribute('aria-pressed',String(this.creep));
   this.q('[data-rs="view"]').hidden=this.phase==='complete';setText(this.q('[data-rs="view"]'),this.view.toUpperCase()+' VIEW');
-  Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),...this.palletData(),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),driving:String(this.canDrive),asked:String(this.asked),staged:String(this.staged),sign:crew.sign??'',lift:crew.lorry.lift.toFixed(3),ending:this.finale?.turn.stage??'',people:JSON.stringify(crew.mates.map(m=>({id:m.id,x:+m.x.toFixed(2),y:+m.y.toFixed(2),z:+m.z.toFixed(2),cab:m.cab}))),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
+  Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),...this.palletData(),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),handsVisible:String(this.fork.handsVisible),driving:String(this.canDrive),asked:String(this.asked),staged:String(this.staged),sign:crew.sign??'',lift:crew.lorry.lift.toFixed(3),ending:this.finale?.turn.stage??'',people:JSON.stringify(crew.mates.map(m=>({id:m.id,x:+m.x.toFixed(2),y:+m.y.toFixed(2),z:+m.z.toFixed(2),cab:m.cab}))),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
  }
  private palletData(){const p=this.yard.crew.pallets[Math.min(this.stageIndex,RESTOCK_GOAL-1)];return {palletX:String(p.x),palletY:String(p.y),palletZ:String(p.z)};}
  /** The ending has been seen, or as much of it as anybody wanted. */
@@ -402,12 +402,14 @@ export class RestockShift{
   else{
    const crew=!this.canDrive||(this.phase==='stage'||this.phase==='store')&&this.still>IDLE;this.watch=Math.max(0,Math.min(1,this.watch+(crew?1:-2)*total/.9));const u=this.watch*this.watch*(3-2*this.watch);
    if(u===0)s=this.machineShot();else{s=this.crewShot();if(u<1){const m=this.machineShot();s={eye:m.eye.lerp(s.eye,u),target:m.target.lerp(s.target,u),fov:lerp(m.fov,s.fov,u)};}}
-   this.fork.setOperatorVisible(this.view!=='cab'||u>.5);
+   /* In the seat the forklift itself shows the hands and not the body. */if(this.view!=='cab'||u>.5)this.fork.setOperatorVisible(true);
   }
   this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }
- update(dt:number,_rawDt=dt){
-  if(this.dead)return;const total=Math.max(0,Math.min(.1,dt));let gone=0;
+ /** `dt` stops at a twentieth of a second, which keeps the player's own steering gentle on a slow phone. What the
+  * crew do goes by the real clock, `rawDt`, or the lorry would crawl in for minutes and START look broken. */
+ update(dt:number,rawDt=dt){
+  if(this.dead)return;const total=Math.max(0,this.theirs||this.turn.on||!this.canDrive?Math.min(.75,rawDt):Math.min(.1,dt));let gone=0;
   this.turn.run(total,d=>{this.step(d);gone+=d;return !this.dead;},()=>this.theirs);if(this.dead)return;
   const crew=this.yard.crew,p=this.motion.pose;
   this.fork.sync(p,gone,undefined,this.input);if(this.canDrive)this.fork.sound(total,p,this.input);

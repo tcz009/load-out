@@ -47,7 +47,8 @@ export class ToiletJob{
  private text(name:string){return this.root.querySelector<HTMLElement>('[data-rv-text="'+name+'"]')!;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
-  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
+  // The card stays until the first picture is there behind it.
+  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>{loading.remove();this.frame();};scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);this.arrive();this.render();}
   catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
  private close(){clearTimeout(this.cheer);this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.told.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
