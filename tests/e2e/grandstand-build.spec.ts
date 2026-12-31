@@ -7,7 +7,7 @@ test('Grandstand Build: every deck, seat, stair and rail goes on, then 24 guests
  const upright=page.viewportSize()!,sections=11;
  for(let n=1;n<=sections;n++){
   if(n===5)await page.setViewportSize({width:upright.height,height:upright.width});if(n===9)await page.setViewportSize(upright);
-  await job.locator('[data-se=pick]').click();const pin=job.locator('.se-pin.active');await expect(pin).toBeInViewport();await pin.click();
+  await job.locator('[data-se=pick]').click();const pin=job.locator('.se-pin.active');await expect(pin).toBeInViewport();if(n===5)await page.screenshot({path:info.outputPath('grandstand-pins-sideways.png')});await pin.click();
   if(n<sections)await expect(job.locator('[data-se-progress]')).toContainText(`${n} / ${sections} SECTIONS`,{timeout:20000});
   if(n===3||n===7)await page.screenshot({path:info.outputPath(`grandstand-${n}.png`)});
  }
