@@ -19,7 +19,7 @@ test('Mojo and SteelShield use real delivery, paired build, matching plan, inspe
   await hub.locator('[data-logistics-job="'+job.id+'"]').click();await expect(shift).toHaveAttribute('data-phase','delivery');
   await action('delivery',job.truck==='Rigid'?'Artic':'Rigid').click();await expect(shift.locator('.bl-brief')).toContainText('wrong delivery');
   await action('delivery',job.truck).click();await settled();
-  await action('pair','1').click();await expect(shift.locator('.bl-brief')).toContainText('both crew');
+  await action('pair','1').click();await expect(shift.locator('.bl-brief')).toContainText('This takes two');
   await action('pair','2').click();await expect(shift).toHaveAttribute('data-rendered','true');await page.waitForTimeout(200);await page.screenshot({path:info.outputPath(job.id+'-delivery.png')});
   for(const s of job.slots){
    await action('select',s.kind).click();
