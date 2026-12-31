@@ -6,7 +6,7 @@ import {StageWalk,walkable} from '../changeover/stage-walk';
 import {PEDESTRIAN_RADIUS,pedestrianClear,pedestrianRecovery,type PedestrianSolid} from '../render/pedestrian-nav';
 import {ACROSS,across,forksUp,fromAcross,atLorry,homeAt,lorryEnd,intoBlock,lap,roundOutside,shuttle,shuttleFrom,toLorry,waits,type Place} from './end-routes';
 import {SEATS_HERE,onTheFloor,seatsBy} from './end-bowl';
-import {AHEAD,BAY,BAYS,BED_TOP,BIN,BIN_STAND,BLOCK,BLOCK_LOADS,CARGO,COLS,CURTAINS,FLOOR,FRONT,GUESS,KINDS,LANE_A,LANE_B,LANE_W,LAID_OUT,LOADER,LONG,LORRY,LORRIES,LORRY_LOADS,LOW,PARK,PIECES,PITCH,REACH,ROWS,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,STRIP,TALL,TRAVEL,TUNNEL,bedSlot,blockSpot,cellX,frontOf,lorrySolids,slotX,spotX,stackSpot,standSpot,stepOf,topOf,type Kind} from './end-plan';
+import {AHEAD,BAY,BAYS,BED_TOP,BIN,BIN_STAND,BLOCK,BLOCK_LOADS,CARGO,COLS,CURTAINS,FLOOR,FRONT,GUESS,KINDS,LANE_A,LANE_B,LANE_W,LAID_OUT,LOADER,LONG,LORRY,LORRIES,LORRY_LOADS,LOW,PARK,PIECES,PITCH,REACH,ROWS,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,STRIP,TALL,TRAVEL,TUNNEL,bedSlot,blockSpot,cellX,frontOf,lorryOnFoot,lorrySolids,slotX,spotX,stackSpot,standSpot,stepOf,topOf,type Kind} from './end-plan';
 /** The whole of the no-crane end with nothing drawn: take the stand down by
  * hand, fill the stillages, run them to the rows and out to the lorry, on a
  * floor where five more forklifts are working. The screen, the crew who do it
@@ -91,14 +91,15 @@ export class EndJob{
   for(let b=0;b<BAYS;b++)for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const on=(kind:Kind)=>PIECES.some((p,i)=>this.s.stand[i]&&p.kind===kind&&p.bay===b&&p.row===r&&p.col===c),top=on('seats')?topOf(r)+.98:on('decks')?topOf(r):on('frame')?topOf(r)-.05:0;if(top)out.push({id:'the stand',x:cellX(b,c),z:frontOf(r)+.5,hx:LONG/2,hz:.5,y1:top});}
   this.standing=out;return out;
  }
- lorry():Solid[]{return this.s.lorry>=LORRIES&&this.away>=1?[]:lorrySolids(this.away*46);}
+ /** For the forklifts, or as wide as it is drawn for anybody on foot. */
+ lorry(foot=false):Solid[]{return this.s.lorry>=LORRIES&&this.away>=1?[]:(foot?lorryOnFoot:lorrySolids)(this.away*46);}
  private loads(skip?:Stillage|null):Solid[]{return [...this.s.stillages.filter(l=>l!==skip&&(l.at==='floor'||l.at==='lorry'&&!this.away)).map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw,y0:l.y,y1:l.y+TALL[l.kind](l.pieces.length)})),...this.s.block.flatMap((b,i)=>b?[{id:'a stillage',...blockSpot(i),hx:CARGO.hx,hz:CARGO.hz,yaw:0,y0:0,y1:1.3}]:[])];}
  /** Everything solid round the player's machine, for looking down its sides. */
  nearby():Solid[]{return [...SITE,...seatsBy(this.motion.pose),...this.stand(),...this.lorry(),...this.loads(this.held),...this.machines.flatMap(m=>this.onForks(m).map(b=>({id:m.who,...b})))];}
  /** Who is squeezing out from between people, and until when. */private readonly squeeze=new Map<StageWalk,number>();
  /** What somebody on foot has to walk round. */
  around(who:StageWalk|null,mine?:Pair,grow=.12):PedestrianSolid[]{
-  const m=(b:Box,id:string):Solid=>({id,...b,hx:b.hx+grow,hz:b.hz+grow}),at=who??mine?.c,out:Solid[]=[...SITE,...CURTAINS,...at?seatsBy(at):[],...this.stand(),...this.lorry(),...this.loads().filter(l=>(l.y0??0)<1),...this.footprint().map(b=>m(b,'your forklift')),...this.machines.flatMap(k=>this.onForks(k).map(b=>m(b,'a forklift')))];
+  const m=(b:Box,id:string):Solid=>({id,...b,hx:b.hx+grow,hz:b.hz+grow}),at=who??mine?.c,out:Solid[]=[...SITE,...CURTAINS,...at?seatsBy(at):[],...this.stand(),...this.lorry(true),...this.loads().filter(l=>(l.y0??0)<1),...this.footprint().map(b=>m(b,'your forklift')),...this.machines.flatMap(k=>this.onForks(k).map(b=>m(b,'a forklift')))];
   const list=walkable(out);for(const p of this.pairs){if(p===mine)continue;if(p.piece>=0&&(p.job==='carry'||p.job==='put'||p.job==='take'))list.push({id:'a lift',x:p.c.x,z:p.c.z,halfX:LONG/2+.05,halfZ:DEEP[PIECES[p.piece].kind]});}
   for(const w of this.people())if(w!==who&&!(mine&&mine.who.includes(w)))list.push(box('somebody',w));
   // Brushed by people on both sides at once: elbows in for a moment, and always free to move away from them, never closer.
@@ -108,7 +109,7 @@ export class EndJob{
  }
  /** The same, and keeping off the way of every lift that is on. */
  avoid(who:StageWalk,mine?:Pair,grow=.12):PedestrianSolid[]{return [...this.around(who,mine,grow),...this.pairs.flatMap(p=>p===mine||p.who.includes(who)||p.job==='fetch'?[]:[...p.area,...p.last].map(b=>({id:'their way',x:b.x,z:b.z,halfX:b.hx-.2,halfZ:b.hz})).filter(b=>pedestrianClear(who,[b])))];}
- private clearSpot(p:Pt):Pt{const solids=walkable([...SITE,...CURTAINS,...seatsBy(p,14),...this.stand(),...this.lorry(),...this.loads(),...this.footprint().map(b=>({id:'',...b}))]).concat(this.people().filter(w=>w!==p).map(w=>box('',w)));for(let r=0;r<8;r+=.35)for(let a=0;a<16;a++){const q={x:p.x+Math.sin(a*.3927)*r,z:p.z+Math.cos(a*.3927)*r};if(q.z<9&&pedestrianClear(q,solids))return q;}return p;}
+ private clearSpot(p:Pt):Pt{const solids=walkable([...SITE,...CURTAINS,...seatsBy(p,14),...this.stand(),...this.lorry(true),...this.loads(),...this.footprint().map(b=>({id:'',...b}))]).concat(this.people().filter(w=>w!==p).map(w=>box('',w)));for(let r=0;r<8;r+=.35)for(let a=0;a<16;a++){const q={x:p.x+Math.sin(a*.3927)*r,z:p.z+Math.cos(a*.3927)*r};if(q.z<9&&pedestrianClear(q,solids))return q;}return p;}
  say(cue:Cue,say='',at?:Pt){this.events.push({cue,say,...at?{x:at.x,z:at.z}:{}});}
  private deny(t:string){if(this.issue!==t){this.issue=t;this.say('no',t);}this.issueT=1.6;}
  // ---- time -------------------------------------------------------------------

@@ -67,6 +67,9 @@ export const LORRY={x:20.6,z:-14.6,...BED} as const,LORRY_LOADS=3,LORRIES=2;
 export const bedSlot=(k:number)=>({x:LORRY.x+(k-1)*2.6,y:LORRY.y,z:LORRY.z+BED.hz-CARGO.hz-.02});
 export const BED_TOP:Support={id:'lorry',x:LORRY.x,z:LORRY.z,hx:BED.hx,hz:BED.hz,y:BED.y,label:'lorry bed'};
 export const lorrySolids=(dx=0):Solid[]=>[{id:'the lorry',x:LORRY.x+dx,z:LORRY.z,hx:BED.hx+.1,hz:BED.hz,y0:0,y1:BED.y},{id:'the lorry',x:LORRY.x+5.35+dx,z:LORRY.z,hx:1.2,hz:1.45,y0:0,y1:3}];
+/** The same lorry for anybody on foot: as wide as it is drawn, with its wheels, bed and lights, measured in the scene
+ * between shin and head height. The forklifts keep the outline above, so that they can come in close to load. */
+export const lorryOnFoot=(dx=0):Solid[]=>[{id:'the lorry',x:20.55+dx,z:LORRY.z,hx:4.22,hz:1.32,y0:0,y1:BED.y},lorrySolids(dx)[1]];
 /** The other firm's own block of stillages, fetched a column at a time from the front. */
 export const BLOCK={cols:7,deep:4,z:-32.2,step:1.95} as const,BLOCK_LOADS=BLOCK.cols*BLOCK.deep;
 export const blockSpot=(i:number)=>({x:((i%BLOCK.cols)-(BLOCK.cols-1)/2)*PITCH,z:BLOCK.z-Math.floor(i/BLOCK.cols)*BLOCK.step});
