@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 71650e549da2eb12bf9d87f69d755006346f22db",
+  "baseCommit": "working-tree based on 1f6c88dccb8f0021809b67d6331187c4cafd9090",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3558,7 +3558,7 @@
       "src/forklift/forklift-frenzy.ts:1956",
       "src/hoists/truss-shift.ts:76",
       "src/plant/forklift-ticket.ts:68",
-      "src/plant/manual-forklift.ts:121",
+      "src/plant/manual-forklift.ts:123",
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:31",
       "src/refuse/refuse-job.ts:27",
@@ -3699,7 +3699,7 @@
       "src/hoists/truss-shift.ts:167",
       "src/plant/forklift-ticket.ts:68",
       "src/plant/forklift-ticket.ts:126",
-      "src/plant/manual-forklift.ts:121",
+      "src/plant/manual-forklift.ts:123",
       "src/plant/plant-yard.ts:33",
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:31",
