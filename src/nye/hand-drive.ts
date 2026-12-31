@@ -14,10 +14,11 @@ export function drive(b:Body,input:HandInput,g:Gait,dt:number):Body{
  return {x:b.x+Math.sin(yaw)*speed*dt,z:b.z+Math.cos(yaw)*speed*dt,yaw,speed};
 }
 /** Slide off whatever is solid. `reach` is how far behind the piece its pusher
- * stands. Returns the new place and how hard it was hit, 0 for a clean step. */
-export function clear(b:Body,rounds:readonly Round[],blocks:readonly Block[],size:number,reach=0):{body:Body;hit:number}{
+ * stands, `long` how far a piece longer than it is wide runs to the front and back
+ * of its middle. Returns the new place and how hard it was hit, 0 for a clean step. */
+export function clear(b:Body,rounds:readonly Round[],blocks:readonly Block[],size:number,reach=0,long=0):{body:Body;hit:number}{
  let {x,z}=b,hit=0;const f=[Math.sin(b.yaw),Math.cos(b.yaw)];
- for(const [back,r] of reach?[[0,size],[reach,.27]]:[[0,size]]){
+ for(const [back,r] of [...long?[[-long,size],[long,size]]:[[0,size]],...reach?[[reach,.27]]:[]]){
   const px=()=>x-f[0]*back,pz=()=>z-f[1]*back,shove=(dx:number,dz:number)=>{x+=dx;z+=dz;const l=Math.hypot(dx,dz)||1,into=-(f[0]*dx+f[1]*dz)/l*b.speed;hit=Math.max(hit,into);};
   for(const o of rounds){const dx=px()-o.x,dz=pz()-o.z,d=Math.hypot(dx,dz),gap=r+o.r-d;if(gap>0)shove(d>.001?dx/d*gap:gap,d>.001?dz/d*gap:0);}
   for(const o of blocks){const X=px(),Z=pz();if(X<=o.x0-r||X>=o.x1+r||Z<=o.z0-r||Z>=o.z1+r)continue;const ways=[[o.x0-r-X,0],[o.x1+r-X,0],[0,o.z0-r-Z],[0,o.z1+r-Z]].sort((p,q)=>Math.hypot(p[0],p[1])-Math.hypot(q[0],q[1]));shove(ways[0][0],ways[0][1]);}
