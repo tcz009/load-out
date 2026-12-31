@@ -24,7 +24,7 @@ export class CableAssist{
    if(!this.way){this.way=[...wideWay(s.start!,s.cx),end];/* Taken over part way: join it where it is nearest, going on. */let k=0;this.way.forEach((p,i)=>{if(gap(p,me)<gap(this.way![k],me))k=i;});const n=this.way[k+1];if(n&&gap(me,n)<gap(this.way[k],n))k++;this.way=this.way.slice(k);}
    while(this.way.length>1&&gap(this.way[0],me)<1.3)this.way.shift();if(gap(me,end)<RING*.85){press();return out;}out.input.want=to(this.way[0]);if(this.way.length===1&&gap(me,end)<RING*.55)out.input.want={x:0,z:0};return out;}
   this.way=null;
-  if(j.mode==='slide'){const p=s.pieces[j.at],q=slotSpot(s.cx,p.slot),d=gap(p,q),yaw=wrapAngle(SLOT_YAW-p.yaw),k=d>1e-3?Math.min(1,d*4+.25)/d:0;out.input={want:{x:(q.x-p.x)*k,z:(q.z-p.z)*k},turn:clamp(yaw*4,-1,1)};return out;}
+  if(j.mode==='slide'){const p=s.pieces[j.at],q=slotSpot(s.cx,p.slot),d=gap(p,q),yaw=wrapAngle(SLOT_YAW-p.yaw),/* Never past it: over and back again by 2 mm shook them from head to foot. */k=d>1e-3?Math.min(1,d*4+.25,d*40)/d:0;out.input={want:{x:(q.x-p.x)*k,z:(q.z-p.z)*k},turn:clamp(yaw*4,-1,1)};return out;}
   if(j.mode==='guide'){out.input.want={x:clamp(-j.aside*9,-1,1),z:0};if(Math.abs(j.aside)<.06)press(.03);return out;}
   if(j.mode==='lid'){out.input.hold=true;return out;}
   if(j.mode==='tidy'||j.mode==='none'||this.wait>0)return out;

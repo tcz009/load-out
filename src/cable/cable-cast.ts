@@ -34,6 +34,9 @@ export class CableCast{
  }
  private stand(a:CrewActor,p:{x:number;z:number;heading:number},pieces:readonly Piece[]){a.root.position.set(p.x,groundAt(p.x,p.z,pieces),p.z);a.root.rotation.y=p.heading;}
  private along(p:T.Vector3,i:number,props:CableProps){const a=props.onPiece(i,0,0,0),b=props.onPiece(i,1,0,0).sub(a);return Math.abs(b.y)>.1?0:p.clone().sub(a).dot(b);}
+ private was=new Map<CrewActor,{y:number;by:number}>();
+ /** How fast the ramp in their hands is going down, metres a second. */
+ private sinking(a:CrewActor,y:number,dt:number){const w=this.was.get(a)??{y,by:0};if(dt>0){const v=(w.y-y)/dt;w.by=Math.abs(v)<2?w.by+(v-w.by)*Math.min(1,dt*20):0;w.y=y;}this.was.set(a,w);return w.by;}
  /** Both hands under the edge of a ramp piece that is nearest the person. */
  private under(a:CrewActor,i:number,props:CableProps,off=0){const n=props.onPiece(i,0,.05,.24),f=props.onPiece(i,0,.05,-.24),p=a.root.position,s=n.distanceTo(p)<f.distanceTo(p)?1:-1,/* Off its middle a little, if that is where they are. */c=off&&Math.max(-off,Math.min(off,this.along(p,i,props)));return [-.34,.34].map(x=>props.onPiece(i,x+c,.05,s*.27));}
  /** The mate's hands on the ramp they steady: where they first took hold of it, they stay. */
@@ -41,12 +44,12 @@ export class CableCast{
  private steady(i:number,props:CableProps){if(this.kept?.piece!==i)this.kept={piece:i,at:this.under(this.mate,i,props,.14)};return this.kept.at;}
  step(dt:number,j:CableJob,props:CableProps,calm:boolean,camera?:T.PerspectiveCamera,dots=0){
   this.gait.dt=dt;const s=j.s,me=this.player,mate=this.mate,m=j.mate,w=m.walk,near=(p:T.Vector3,o:{x:number;z:number},r:number)=>Math.hypot(p.x-o.x,p.z-o.z)<r;this.stand(me,j.me,s.pieces);this.stand(mate,w,s.pieces);mate.root.visible=j.booked>1;
-  const carry=(a:CrewActor,i:number)=>{const y=props.pieceY(i),low=.95*(1-smooth(.12,.92,y))+/* The knees go as it starts down, not after it. */(s.pieces[i].at==='slide'?.45*smooth(.15,.6,y):0);this.hold(dt,a,this.under(a,i,props),low,.05+.21*(1-smooth(.1,.92,y)));};
+  const carry=(a:CrewActor,i:number)=>{const now=props.pieceY(i),/* Going down, the knees and the back are a moment ahead of the hands: following them, the arms came up short. */y=now-.15*Math.max(0,this.sinking(a,now,dt)),low=1.8*(1-smooth(.12,.92,y))+/* The knees go as it starts down, not after it. */(s.pieces[i].at==='slide'?.45*smooth(.15,.6,y):0);this.hold(dt,a,this.under(a,i,props),low,.05+.21*(1-smooth(.1,.92,y)),false,2.6);};
   // ---- the player
   if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-TRUNK.hz);/* Heels of the hands on the end of the lid, where a flight case is pushed from: its handles are for lifting. */return V(q.x,TRUNK.top+.04,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
   else if((j.mode==='carry'||j.mode==='slide')&&j.at>=0)carry(me,j.at);
   else if(j.onEnd){/* Down to the end of it, up with it over the shoulder, and down again to lay it on the ground. */const k=j.line!.strain,y=Math.min(props.grip[0].y,props.grip[1].y),/* Knees first, and the end goes down with them. */low=j.mode==='tidy'?2.6:1-smooth(.1,.9,y);this.hold(dt,me,props.grip,Math.max(.1+.3*k,.95*low),Math.max(.05+.2*k,.05+.21*low),true,j.mode==='tidy'?3:1.25);}
-  else if(j.mode==='guide'||j.bending){const b=j.bending,c=s.pieces[b?.piece??j.at],x=b?.x??c.x+j.aside;this.hold(dt,me,[props.cableAt(x,c.z-.2),props.cableAt(x,c.z+.2)],.95,.2,false,1.1);}
+  else if(j.mode==='guide'||j.bending){const b=j.bending,c=s.pieces[b?.piece??j.at],x=b?.x??c.x+j.aside;this.hold(dt,me,[props.cableAt(x,c.z-.2),props.cableAt(x,c.z+.2)],1.5,.2,false,1.6);}
   else if(j.mode==='lid'){this.hold(dt,me,[props.lidEdge(j.at,-1),props.lidEdge(j.at,1)],/* Over it while it is still up, and down with it. */.95-.45*s.pieces[j.at].open,.28);}
   else if(j.reaching>=0)carry(me,j.reaching);
   else this.hold(dt,me,null,j.working&&j.me.arrived?.5:0,0);
