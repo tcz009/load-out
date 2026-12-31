@@ -5,9 +5,9 @@ import { mendHands } from '../../src/render/crew-hands';
 import { handAxes, handBones, handOf, keepsOld, handPose, type HoldName } from '../../src/render/hand-holds';
 import { JimArm, handFrame } from '../../src/render/jim-arm';
 
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), HOLDS = 'relaxed thumb fist wave point flat bar tool lever knob radio mug edge panel'.split(' ') as HoldName[];
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), HOLDS = 'relaxed thumb fist wave point flat bar tool lever knob radio mug edge panel pinch'.split(' ') as HoldName[];
 /** How far the game shut every hand on such a thing before, whoever it was. */
-const OLD: Record<HoldName, number> = { relaxed: 0.22, wave: 0, thumb: 1, fist: 1, point: 0, flat: 0.1, bar: 0.8, tool: 1, lever: 1, knob: 1, radio: 0.75, mug: 1, edge: 0.42, panel: 0.75 };
+const OLD: Record<HoldName, number> = { relaxed: 0.22, wave: 0, thumb: 1, fist: 1, point: 0, flat: 0.1, bar: 0.8, tool: 1, lever: 1, knob: 1, radio: 0.75, mug: 1, edge: 0.42, panel: 0.75, pinch: 0.95 };
 const gltf = await new GLTFLoader().loadAsync(new URLSearchParams(location.search).get('glb')!), model = gltf.scene; mendHands(model, new URLSearchParams(location.search).has('four'));
 const scene = new T.Scene(); scene.background = new T.Color(0xb9c6cd); scene.add(model, new T.HemisphereLight(0xe8f2ff, 0x8d8a78, 2)); const sun = new T.DirectionalLight(0xffeed8, 2.8); sun.position.set(2, 4, 3); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -0.6, right: 0.6, top: 0.6, bottom: -0.6 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.003; scene.add(sun, sun.target);
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
@@ -21,7 +21,7 @@ const rod = (r: number, long: number) => new T.Mesh(new T.CylinderGeometry(r, r,
 const SEEN: Partial<Record<HoldName, () => T.Object3D>> = {
   bar: () => rod(0.022, 0.5), tool: () => rod(0.016, 0.26), lever: () => rod(0.013, 0.2), mug: () => rod(0.038, 0.1), knob: () => new T.Mesh(new T.SphereGeometry(0.026, 32, 20), black),
   flat: () => { const m = slab(0.5, 0.5, 0.02); m.position.z = 0.01; return m; }, radio: () => { const m = slab(0.15, 0.058, 0.034, black); m.position.x = 0.015; return m; },
-  edge: () => { const m = slab(0.4, 0.3, 0.3); m.position.set(0, -0.15, 0.15); return m; }, panel: () => { const m = slab(0.5, 0.04, 0.3); m.position.z = 0.15; return m; },
+  edge: () => { const m = slab(0.4, 0.3, 0.3); m.position.set(0, -0.15, 0.15); return m; }, panel: () => { const m = slab(0.5, 0.04, 0.3); m.position.z = 0.15; return m; }, pinch: () => slab(0.058, 0.008, 0.058),
 };
 const own = (p: T.Vector3) => V(p.dot(axes.side), p.y, p.dot(axes.out)), FINGERS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 let held: T.Object3D | null = null;

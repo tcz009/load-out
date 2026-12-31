@@ -10,7 +10,7 @@ try {
   for (const name of names) {
     const page = await browser.newPage({ viewport: { width: 400, height: 400 }, deviceScaleFactor: 1 }); page.on('pageerror', (e) => console.log(name, 'error', e.message));
     await page.goto(`http://127.0.0.1:4199/scripts/crew-3d/hands.html?glb=${file(name)}${process.env.FOUR ? '&four' : ''}`); await page.waitForFunction(() => window.H, null, { timeout: 40000 });
-    for (const [part, holds] of [['empty', 'relaxed thumb fist wave point flat edge panel'], ['held', 'bar tool lever knob radio mug']]) {
+    for (const [part, holds] of [['empty', 'relaxed thumb fist wave point flat edge panel'], ['held', 'bar tool lever knob radio mug pinch']]) {
       const got = await page.evaluate(([p, h]) => ({ ...window.H.sheet(p, h.split(' ')), size: window.H.size }), [px, holds]); writeFileSync(`${out}/${name}-${part}.jpg`, Buffer.from(got.url.split(',')[1], 'base64'));
       if (part === 'empty') console.log(name, JSON.stringify(got.size, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) : v))); for (const [k, v] of Object.entries(got.facts)) if (Object.keys(v).length) console.log(name, k, Object.entries(v).map(([f, d]) => `${f} ${d.join('/')}`).join('  '));
     } await page.close();
