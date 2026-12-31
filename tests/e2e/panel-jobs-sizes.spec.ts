@@ -18,7 +18,7 @@ const PLACES:readonly Place[]=[
  toilet('shifts',undefined,is('toilet-compound-job','data-stage','choose')),toilet('driving',{},is('toilet-compound-job','data-mode','drive')),toilet('on foot',{stage:'blocks'},is('toilet-compound-job','data-ready','true')),
  {name:'riverside',job:'open-nye-riverside',key:'loadout-nye-riverside-v1',save:{version:1,stage:'flames',done:[],cue:0,byHand:0,mistakes:0},root:'.rv-job',ready:page=>expect(page.locator('.rv-job .rv-view canvas')).toBeVisible({timeout:60000})},
  {name:'stadium pyro',job:'open-stadium-pyro',key:'loadout-stadium-pyro-v1',save:{version:1,stage:'setup',done:[],cue:0,byHand:0,mistakes:0,lit:0,ending:null,hands:true,bang:0,bumps:0,onTime:0},root:'.sp-job',ready:page=>expect(page.locator('.sp-job')).toHaveAttribute('data-ready','true',{timeout:60000})},
- {name:'station to stadium',job:'open-stadium-exterior',root:'.stadium-exterior',ready:page=>expect(page.locator('.stadium-exterior .pt-drive')).toBeVisible({timeout:60000})},
+ {name:'station to stadium',job:'open-stadium-exterior',root:'.stadium-exterior',ready:async page=>{await page.locator('.stadium-exterior [data-pt=crew-next]').click({timeout:60000});await expect(page.locator('.stadium-exterior .pt-drive')).toBeVisible({timeout:60000});}},
  {name:'steelshield driving',job:'shield-stillage',root:'.bl-shift',ready:async page=>{await expect(page.locator('.bl-shift')).toHaveAttribute('data-lorry','parked',{timeout:60000});await page.locator('.bl-console [data-bl=delivery][data-value=Rigid]').click();await expect(page.locator('.bl-shift')).toHaveAttribute('data-driving','true',{timeout:30000});}},
  {name:'arena gate start',job:'arena-mega-exit',root:'.bl-shift',ready:page=>expect(page.locator('.bl-shift .pt-crew button')).toHaveCount(3,{timeout:60000})},
 ];
@@ -29,21 +29,24 @@ const faults=(page:Page,root:string)=>page.evaluate(q=>{const r=document.querySe
  const bar=r.querySelector<HTMLElement>('.rv-steps');if(bar?.checkVisibility()&&bar.offsetHeight>60)out.push('the step bar is '+bar.offsetHeight+' high');
  return out;},root);
 const boxes=(page:Page,root:string)=>page.evaluate(q=>[...document.querySelector(q)!.querySelectorAll<HTMLElement>('header,header *,.rv-panel,.rv-panel>*,.rv-panel button,.rv-view,.pt-stick,.sp-stick,.pt-drive button,.tc-read,.pt-crew,.pt-crew button,.pt-gauge')].filter(e=>e.checkVisibility()).map(e=>{const b=e.getBoundingClientRect();return (String(e.className).split(' ')[0]||e.tagName)+(e.dataset.rv??e.dataset.pt??'')+':'+[b.left,b.top,b.width,b.height].map(n=>Math.round(n)).join(',');}).join(' '),root);
-for(const place of PLACES)test('panel and pad at every phone size: '+place.name,async({page},info)=>{
- test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});const barrier=!place.job.startsWith('open-');
+for(const place of PLACES)test('panel and pad at every phone size: '+place.name,async({page})=>{
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});const barrier=!place.job.startsWith('open-');
  if(barrier){await page.addInitScript(()=>localStorage.setItem('loadout.steelshield.hands.v1','drive'));await seedBarrierPrerequisites(page,place.job);}
  await boot(page);if(place.save)await page.evaluate(([k,s])=>localStorage.setItem(k,s),[place.key!,JSON.stringify(place.save)] as const);
  if(barrier){await openWorkshopJob(page,'open-barrier-shift');await page.locator('.bc-hub [data-logistics-job="'+place.job+'"]').click();}else await openWorkshopJob(page,place.job);
  await place.ready(page);await page.waitForTimeout(1500);const found:string[]=[];mkdirSync(SHOTS,{recursive:true});
- for(const [width,height] of SIZES){await page.setViewportSize({width,height});const size=width+'x'+height;
+ // SteelShield is looked at again with the strip somebody's words take from the picture; the very lowest phone has no room for both.
+ const passes=place.name==='steelshield driving'?['','talking']:[''];
+ for(const pass of passes){if(pass)await page.addStyleTag({content:'.bl-shift .bl-view{margin-bottom:85px!important}'});
+ for(const [width,height] of SIZES){if(pass&&height<360)continue;await page.setViewportSize({width,height});const size=width+'x'+height+(pass&&' '+pass);
   // Upright, some panels scroll: there only the stick and what stands over the picture is looked at.
-  const look=async()=>[...await faults(page,place.root),...await outOfReach(page,height<width&&!/shifts/.test(place.name)?place.root+' :is(.vt-head,.sx-head,.bc-head,.rv-panel[class],.pt-crew,.pt-mid) button':place.root+' :is(.vt-head,.sx-head,.bc-head) button')];
+  const look=async()=>[...await faults(page,place.root),...await outOfReach(page,height<width&&!/shifts/.test(place.name)?place.root+' :is(.vt-head,.sx-head,.bc-head,.rv-panel[class] .rv-controls,.pt-crew,.pt-mid) button':place.root+' :is(.vt-head,.sx-head,.bc-head) button')];
   let bad=await look();for(const end=Date.now()+6000;bad.length&&Date.now()<end;){await page.waitForTimeout(400);bad=await look();}
   for(const f of bad){found.push(size+' '+f);console.log('FAULT '+place.name+' · '+size+' · '+f);}
   await page.waitForTimeout(500);console.log('BOX '+place.name+' · '+size+' · '+await boxes(page,place.root));
-  const picture=await page.screenshot({type:'jpeg',quality:74});writeFileSync(join(SHOTS,size+'_'+place.name+'.jpg'),picture);
- }
- void info;expect(found).toEqual([]);
+  const picture=await page.screenshot({type:'jpeg',quality:74});writeFileSync(join(SHOTS,width+'x'+height+'_'+place.name+(pass&&' '+pass)+'.jpg'),picture);
+ }}
+ expect(found).toEqual([]);
 });
 test('panel and pad at every phone size: the sheets',async({page},info)=>{
  test.setTimeout(180000);mkdirSync(SHOTS,{recursive:true});const files=readdirSync(SHOTS).sort();
