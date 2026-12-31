@@ -29,7 +29,7 @@ const ready = new Map<CrewSkinId, Promise<CrewTemplate | null>>();
 export function readCrewTemplate(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): CrewTemplate {
   const clip = (name: string) => { const c = gltf.animations.find((a) => a.name === name); if (!c) throw new Error(`Crew model has no ${name}`); return c; };
   mendHands(gltf.scene);
-  return { scene: gltf.scene, idle: clip('Idle'), gait: readJimGait(gltf.scene, clip('Idle'), clip('Walk')) };
+  return { scene: gltf.scene, idle: clip('Idle'), gait: readJimGait(gltf.scene, clip('Idle'), clip('Walk'), true) };
 }
 
 /** Null when it cannot be had; the next job asks again. */
@@ -85,7 +85,7 @@ const TOE_CAP = 0.06, LONG_SOLE = 0.23;
 interface WholeBoot { sole: Record<Side, BootSole>; /** How much less a long boot rolls over its toes. */ roll: number }
 const wholeBoots = new WeakMap<THREE.Object3D, WholeBoot>();
 /** The whole underside of both boots, toe cap and all, once for each person: the walk's own sole is only what touches the ground standing. */
-function readBoots(model: THREE.Object3D): WholeBoot {
+function readBoots(model: THREE.Object3D, walked: boolean): WholeBoot {
   const known = wholeBoots.get(model); if (known) return known;
   model.updateWorldMatrix(true, true);
   const p = new THREE.Vector3(), q = new THREE.Vector3(); let tip = 0.01, flat = 0.01;
@@ -102,7 +102,7 @@ function readBoots(model: THREE.Object3D): WholeBoot {
     });
     return { foot: new Float32Array(f), toe: new Float32Array(t), toeShare: new Float32Array(share), hinge: toe.position.clone() };
   };
-  const made = { sole: { L: read('L'), R: read('R') }, roll: 1 }; const all = Math.min(1, LONG_SOLE / tip) ** 2; if (all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
+  const made = { sole: { L: read('L'), R: read('R') }, roll: 1 }; const all = Math.min(1, LONG_SOLE / tip) ** 2; if (!walked && all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
   wholeBoots.set(model, made); return made;
 }
 
@@ -240,7 +240,7 @@ export class CrewSkin {
     if (this.far.length) this.checkWhenDrawn(model);
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
-    this.boot = readBoots(source.scene); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
+    this.boot = readBoots(source.scene, !!source.gait.L.whole); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
     this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
     model.updateMatrixWorld(true); model.worldToLocal(bone('upper_armR').getWorldPosition(this.thumbAt)); this.thumbAt.addScaledVector(THUMB_AT, this.armLength); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
     this.height = height('head').y + 0.3; this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];

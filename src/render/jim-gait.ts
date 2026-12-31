@@ -39,6 +39,8 @@ export interface FootGait {
   swing: number[];
   stand: FootSample; flat: FootSample;
   sole: BootSole;
+  /** Rolled on the whole underside of the boot, toe cap and all. */
+  whole?: boolean;
 }
 export interface JimGait {
   L: FootGait; R: FootGait; stride: number; lean: number;
@@ -81,15 +83,16 @@ function solePoints(sole: BootSole, foot: THREE.Quaternion, toe: THREE.Quaternio
     .addScaledVector(new THREE.Vector3().fromArray(sole.toe, i * 3).applyQuaternion(toe).add(hinge), t));
 }
 
-function readSole(model: THREE.Object3D, side: Side): BootSole {
+/** The part that touches the ground standing; or the whole underside up to `high`, toe cap and all. */
+function readSole(model: THREE.Object3D, side: Side, high = 0.006): BootSole {
   const foot = model.getObjectByName(`foot${side}`)!, toe = model.getObjectByName(`toe${side}`)!;
   const footInverse = foot.matrixWorld.clone().invert(), toeInverse = toe.matrixWorld.clone().invert();
   const f: number[] = [], t: number[] = [], share: number[] = [], p = new THREE.Vector3();
   model.traverse((object) => {
-    if (!(object instanceof THREE.SkinnedMesh)) return;
+    if (!(object instanceof THREE.SkinnedMesh) || (high > 0.006 && /_Far/.test(object.name + (object.parent?.name ?? '')))) return;
     const { position, skinIndex, skinWeight } = object.geometry.attributes, bones = object.skeleton.bones;
     for (let i = 0; i < position.count; i += 1) {
-      if (position.getY(i) > 0.006) continue;
+      if (position.getY(i) > high) continue;
       let onToe = 0, onFoot = 0;
       for (let k = 0; k < 4; k += 1) {
         const bone = bones[skinIndex.getComponent(i, k)], w = skinWeight.getComponent(i, k);
@@ -105,18 +108,20 @@ function readSole(model: THREE.Object3D, side: Side): BootSole {
   return { foot: new Float32Array(f), toe: new Float32Array(t), toeShare: new Float32Array(share), hinge: toe.position.clone() };
 }
 
+/** A toe cap turns up a good way and comes down first when the heel lifts: so high up a boot its whole underside is read, for a boot that would otherwise go this far into the ground. */
+const TOE_CAP = 0.06, IN_THE_GROUND = 0.005;
 /** Ankle to the tip of the sole (metres), up to which a boot rolls just as Jim's does. His own is 0.228. */
 const LONG_BOOT = 0.23;
 /** Roll a boot through one recorded cycle on its real sole: whatever touches the ground stays where it touched. */
-function rollBoot(side: Side, stand: FootSample, toeWorld: THREE.Quaternion, sole: BootSole, x: number, legs: number): Omit<FootGait, 'stand' | 'sole'> {
+function rollBoot(side: Side, stand: FootSample, toeWorld: THREE.Quaternion, sole: BootSole, x: number, legs: number, whole = false): Omit<FootGait, 'stand' | 'sole'> {
   const raw = unpack(GAIT.foot, (i) => (i % 6 < 4 ? GAIT.turnScale : GAIT.placeScale / 2)), mirror = side === 'L' ? 1 : -1;
   const row = (i: number) => {
     const c = i / SAMPLES, k = (c + EARLY_HEEL * smooth((c - 0.3) / 0.15) * (1 - smooth((c - 0.55) / 0.12))) * SAMPLES, lo = Math.min(SAMPLES - 1, Math.floor(k));
     return Array.from({ length: 6 }, (_, j) => raw[lo * 6 + j] + (raw[lo * 6 + 6 + j] - raw[lo * 6 + j]) * (k - lo));
   };
   const settle = (v: number) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.04 * (1 - smooth((Math.abs(v) - 0.04) / 0.12))); // a planted boot is flat, not nearly flat
-  // Tipped as steeply as his, a boot much longer than Jim's throws the heel and the knee right up, so it is tipped less.
-  const tilt = Math.min(1, LONG_BOOT / Math.max(...solePoints(sole, stand.turn, toeWorld).map((p) => p.z))) ** 2;
+  // Tipped as steeply as his, a boot much longer than Jim's throws the heel and the knee right up, so it is tipped less; only a little less once it turns on its real toe cap.
+  const tilt = Math.min(1, LONG_BOOT / Math.max(...solePoints(sole, stand.turn, toeWorld).map((p) => p.z))) ** (whole ? 0.5 : 2);
   const euler = new THREE.Euler(), offT = Math.round(SAMPLES * TOE_OFF);
   const poses = Array.from({ length: SAMPLES + 1 }, (_, i) => {
     const r = row(i), c = i / SAMPLES, air = smooth((c - TOE_OFF) / 0.12);
@@ -166,7 +171,7 @@ function rollBoot(side: Side, stand: FootSample, toeWorld: THREE.Quaternion, sol
 }
 
 /** Everything the walk needs, from the approved model and its own clips. No authored key is changed. */
-export function readJimGait(scene: THREE.Object3D, idle: THREE.AnimationClip, walk: THREE.AnimationClip): JimGait {
+export function readJimGait(scene: THREE.Object3D, idle: THREE.AnimationClip, walk: THREE.AnimationClip, toeCaps = false): JimGait {
   const model = cloneSkinned(scene), mixer = new THREE.AnimationMixer(model);
   const bone = (name: string) => model.getObjectByName(name)!;
   const world = (name: string) => bone(name).getWorldQuaternion(new THREE.Quaternion()), place = (name: string) => bone(name).getWorldPosition(new THREE.Vector3());
@@ -201,8 +206,15 @@ export function readJimGait(scene: THREE.Object3D, idle: THREE.AnimationClip, wa
     return { hips, turns: sums.map((v) => new THREE.Quaternion(v.x, v.y, v.z, v.w).normalize()), between };
   }
 
-  const gait = (side: Side): FootGait => ({ ...rollBoot(side, stand[side], toes[side], soles[side], flatX[side], legs), stand: stand[side], sole: soles[side] });
-  const L = gait('L'), R = gait('R');
+  const gait = (side: Side, sole: BootSole, whole = false): FootGait => ({ ...rollBoot(side, stand[side], toes[side], sole, flatX[side], legs, whole), stand: stand[side], sole, whole });
+  const plain = { L: gait('L', soles.L), R: gait('R', soles.R) };
+  /** How far the whole boot goes into the ground when it rolls on only the part that touches it standing. */
+  const under = (side: Side, all: BootSole) => {
+    const made = plain[side], foot = new THREE.Quaternion(), toe = new THREE.Quaternion();
+    return Math.max(...made.cycle.map((c) => -soleBottom(all, foot.copy(c.turn).multiply(stand[side].turn), toe.copy(foot).multiply(c.toe)) - c.at.y - made.flat.at.y));
+  };
+  const full = toeCaps ? { L: readSole(model, 'L', TOE_CAP), R: readSole(model, 'R', TOE_CAP) } : null;
+  const { L, R } = full && SIDES.some((side) => under(side, full[side]) > IN_THE_GROUND) ? { L: gait('L', full.L, true), R: gait('R', full.R, true) } : plain;
   const stride = GAIT.stride * legs;
   const lean = BACK - GAIT.ahead * legs + striding.hips.z - stand.L.at.z;
 
