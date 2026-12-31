@@ -34,10 +34,12 @@ export function festivalEntrySolids(fractions:readonly number[],queues=true):Ped
  }
  return out;
 }
-export const FESTIVAL_RIGID_ROUTE={rootX:-35.875,centerX:-34,nearZ:8,farZ:-69,halfWidth:3.1,groundNorthZ:-60};
+/** The lorry of the festival at its real size: an articulated trailer, 2.5 m by 7.5 m inside. */
+export const FESTIVAL_TRUCK={model:'artic44',scale:.5,half:1.4,long:10.5} as const;
+export const FESTIVAL_RIGID_ROUTE={rootX:-35.25,centerX:-34,nearZ:9.3,farZ:-69,halfWidth:3.1,groundNorthZ:-60};
 export const FESTIVAL_VEHICLE_GATE={x:FESTIVAL_RIGID_ROUTE.centerX,z:-39,width:7.2};
-export const FESTIVAL_TRUCK_NOSE=4;
-export const FESTIVAL_TRUCK_TAIL=10;
+export const FESTIVAL_TRUCK_NOSE=2.3;
+export const FESTIVAL_TRUCK_TAIL=8.4;
 export type RigidMotion='parked'|'closing'|'leaving'|'away'|'returning'|'opening';
 /** North leaves swing toward the exterior. Keep them fully open until the
  * entire scripted truck artwork clears their swept envelope in either direction. */

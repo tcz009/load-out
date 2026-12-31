@@ -34,7 +34,7 @@ test('starter park career earns one settlement after strike, ledger persists and
  await place('set-lounge',0,-12);await action('focus').click();await root.locator('.ce-view canvas').click();await expect(root.locator('.ce-selected')).toBeVisible();await expect(field('selected')).toContainText('Live lounge');await action('cancel-view').click();await place('set-power',15,0);await place('set-pit',0,-2);
  const before=await ledgerState(page);
  const go=await action('go').boundingBox();expect(go!.y+go!.height).toBeLessThanOrEqual(568);await action('go').click();
- await expect(root).toHaveAttribute('data-running','true');await expect(root).toHaveAttribute('data-show-phase','live');await expect(field('live-note')).toContainText('Complete show operations and return kit for your settlement');await expect(action('stop')).toBeDisabled();
+ await expect(root).toHaveAttribute('data-running','true');await expect(root).toHaveAttribute('data-show-phase','live');await expect(field('live-note')).toContainText('Run the show, then pack the kit away');await expect(action('stop')).toBeDisabled();
  expect(await ledgerState(page)).toEqual(before);
  for(const id of ['open','hold','changeover','close'])await operation(root,id).click();
  await expect(root).toHaveAttribute('data-show-phase','strike');await expect(action('stop')).toBeDisabled();expect(await ledgerState(page)).toEqual(before);

@@ -108,7 +108,7 @@ export class TrussHoistsShift{
   if(this.bar&&k==='again'){this.voice.reset();this.audio.setMusicCue('loading');this.bar=beginOwn(this.mine!.design);this.save=this.bar.run;this.keep();this.restore();return;}
   if(k==='shift'){if((n===1||n===2||n===3)&&unlocked(this.save,n)&&this.save.shift!==n){this.save=beginShift(this.save,n);this.keep();this.restore();}return;}
   if(k==='start'){
-   this.setPhase('work');this.cut=true;this.voice.enter('shift-'+this.save.shift,'truss.start');this.root.focus({preventScroll:true});return;
+   this.setPhase('work');this.cut=true;this.voice.enter('shift-'+this.save.shift,'truss.start');if(this.plan.chains)this.say('Two are up already. You do the last one.',6);this.root.focus({preventScroll:true});return;
   }
   if(k==='again'||k==='next'){const id=(k==='next'?this.save.shift+1:this.save.shift) as 1|2|3;this.voice.reset();this.audio.setMusicCue('loading');this.save=beginShift(this.save,id);this.keep();this.restore();return;}
   if(k==='leave')this.press('exit','');
@@ -195,7 +195,7 @@ export class TrussHoistsShift{
    if(j.rigPart==='down')return 'Hoist '+n+' is hanging. Lower right down.';
    if(j.rigPart==='up')return j.lift.lowered?j.mate.pass<1?j.mate.pass>0?'Hold on. They are handing you the end of the chain.':'Stop there.':'Lined up. Take the platform right up to the beam.':'Up to the beam.';
    if(!j.lift.lowered)return 'Lower right down before you move.';const e=lineUp(p,m),far=Math.hypot(e.across,e.along);if(far<1.7)return Math.abs(e.yaw)>.2?'Turn it straight, nose to the beam.':Math.abs(e.across)>.3?'A bit too far '+(e.across>0?'left':'right')+' of the box.':e.along<0?'Forward a little.':'Back a little.';
-   return first&&!s.hoist?'Drive the lift to the yellow box under the beam.':'Hoist '+n+'. Lift to the yellow box'+(s.hoist?', straight back.':'.');
+   return first&&!s.hoist?'Drive the lift to the yellow box under the beam.':'Hoist '+n+'. Lift to the yellow box'+(j.done('rig')?', straight back.':'.');
   }
   if(s.do==='park')return !j.lift.lowered?'Lower right down before you move.':inParking(j.lift.pose,this.plan.bay)?'Stop there.':'Park the lift in the green box, out of the way.';
   if(s.do==='lay'){
@@ -213,7 +213,7 @@ export class TrussHoistsShift{
   return Math.abs(lean)>t.level?(lean>0?'Right':'Left')+' end is a touch high.':r.moving?'On the line. Let go and look.':'Hold it there. Look: level, clear, nothing caught.';
  }
  private readout(){
-  const j=this.job,s=j.step;if(!s)return '';const out:string[]=[];if(j.rigging){const v=j.lift.pose.speed;out.push(j.rigPart==='hands'?'AT THE BEAM':j.lift.lowered?(v>.03?'FWD ':v<-.03?'REV ':'STOP ')+Math.abs(v).toFixed(1)+' m/s':'PLATFORM '+j.lift.pose.floor.toFixed(1)+' m');if(s.do==='rig')out.push('HOIST '+(s.hoist+1)+'/'+j.count('rig'));}else if(s.do==='lay'){const v=j.push!.pose.speed;out.push((v>.03?'FWD ':v<-.03?'BACK ':'STOP ')+Math.abs(v).toFixed(1)+' m/s');}
+  const j=this.job,s=j.step;if(!s)return '';const out:string[]=[];if(j.rigging){const v=j.lift.pose.speed;out.push(j.rigPart==='hands'?'AT THE BEAM':j.lift.lowered?(v>.03?'FWD ':v<-.03?'REV ':'STOP ')+Math.abs(v).toFixed(1)+' m/s':'PLATFORM '+j.lift.pose.floor.toFixed(1)+' m');if(s.do==='rig')out.push('HOIST '+(s.hoist+1)+'/'+(this.plan.chains?this.plan.hoists.length:j.count('rig')));}else if(s.do==='lay'){const v=j.push!.pose.speed;out.push((v>.03?'FWD ':v<-.03?'BACK ':'STOP ')+Math.abs(v).toFixed(1)+' m/s');}
   else if(s.do==='pin')out.push('PIN '+Math.round(Math.max(0,j.pin!.depth)*100)+'% IN');else if(s.do==='hook')out.push(Math.round(j.hook!.miss*100)+' cm OFF');else if(s.do==='lamp')out.push(Math.round((j.light!.hand?.miss??j.light!.slide.miss)*100)+' cm OFF');
   else if(j.hoisting)out.push(j.rig.height(j.rig.middle).toFixed(2)+' m','LINE '+j.target.at.toFixed(2)+' m');if(this.assistOn)out.push('CREW');return out.map(t=>'<span>'+t+'</span>').join(' ');
  }
@@ -241,11 +241,7 @@ export class TrussHoistsShift{
   const back=(w:number,fov:number)=>w/2/(Math.tan(fov*Math.PI/360)*aspect);
   if(this.save.phase==='brief'){const a=this.reduced?.3:this.time*.08;return tall?{eye:V(x0-3.4+Math.sin(a)*.8,3.3,6.2),target:V(mid-len*.12,-.6,-.4),fov:62}:{eye:V(x0-2.6+Math.sin(a)*1.4,3.4,8.2),target:V(mid+len*.16,1.2,-1.6),fov:50};}
   if(this.rigger?.on)return this.rigger.shot(aspect<1);
-  if((!s||this.save.phase==='result')&&p.lamps.length){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
-  if(!s||this.save.phase==='result'){
-   const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,y*.62,0),fov};
-   return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,0),fov};
-  }
+  if(!s||this.save.phase==='result'){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
   if(j.rigging){
    const q=j.lift.pose,o=(x:number,y:number,z:number)=>{const n=at(q,x,z);return V(n.x,y,n.z);},mark=s.do==='rig'?p.hoists[s.hoist]:q.x-2,wide=tall?1:.8;
    if(j.rigPart==='hands'){
