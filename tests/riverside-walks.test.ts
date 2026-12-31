@@ -12,7 +12,7 @@ vi.mock('../src/nye/riverside-art',async load=>({...await load<object>(),kitArt:
 class FakeEl{dataset:Record<string,string>={};style={};width=0;height=0;clientWidth=844;clientHeight=390;setAttribute(){}prepend(){}append(){}remove(){}addEventListener(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){},width:1}),set:()=>true});}}
 beforeAll(()=>{Object.assign(globalThis,{window:{addEventListener(){}},document:{createElement:()=>new FakeEl(),querySelector:()=>null,hidden:false},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 type Person={root:T.Object3D};
-type Inside={crowd:{group:T.Object3D};pools:Record<string,Person[]>;loose:Map<string,{root:T.Object3D;roll?:T.Object3D;flat?:T.Object3D}>;fences:Map<string,{panels:T.Object3D[]}>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,out:boolean):void;sync(s:RiversideState):void;advance(dt:number):void;claimed:string[];idle:boolean;time:number;leaving?:unknown;fire(c:number):void;clearCrews(c:boolean):Promise<void>;radioCheck():void;sendVans():Promise<void>};
+type Inside={eye:{pods:T.InstancedMesh};crowd:{group:T.Object3D};pools:Record<string,Person[]>;loose:Map<string,{root:T.Object3D;roll?:T.Object3D;flat?:T.Object3D}>;fences:Map<string,{panels:T.Object3D[]}>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,out:boolean):void;sync(s:RiversideState):void;advance(dt:number):void;claimed:string[];idle:boolean;time:number;leaving?:unknown;fire(c:number):void;clearCrews(c:boolean):Promise<void>;radioCheck():void;sendVans():Promise<void>};
 /** One small step, and the longest any stage may take before it counts as jammed. */
 const DT=.025,LONGEST=400,NAMES=['west 1','west 2','east 1','east 2','pyro 1','pyro 2','pyro 3','pyro 4'];
 const near=(p:T.Vector3,o:T.Object3D,half:number)=>{const dx=p.x-o.position.x,dz=p.z-o.position.z,c=Math.cos(o.rotation.y),n=Math.sin(o.rotation.y),along=Math.max(-half,Math.min(half,dx*c-dz*n));return Math.hypot(dx-along*c,dz+along*n);};
@@ -23,7 +23,7 @@ type Low={at:string;v:number};type Stage={seconds:number;fast:number;fastAt:stri
 type How='whole job'|'next move'|'every mark';
 async function shift(how:How,only?:string){const whole=how==='whole job';
  const {RiversideScene}=await import('../src/nye/riverside-scene');let s=initialRiverside();const scene=await RiversideScene.create(new FakeEl() as never,s,id=>{s=finishTask(s,id,false);scene.sync(s);}) as unknown as Inside;
- const place=new T.Matrix4();scene.crowd.group.traverse(o=>{if(o instanceof T.InstancedMesh)for(let i=0;i<o.count;i++){o.getMatrixAt(i,place);expect(place.elements[14]).toBeGreaterThan(GROUND.far);}});
+ expect(scene.eye.pods.count).toBe(32);const place=new T.Matrix4();scene.crowd.group.traverse(o=>{if(o instanceof T.InstancedMesh)for(let i=0;i<o.count;i++){o.getMatrixAt(i,place);expect(place.elements[14]).toBeGreaterThan(GROUND.far);}});
  const seen:Record<string,Stage>={},was=new Map<number,T.Vector3>(),crew=Object.values(scene.pools).flat();let rest=0;
  const step=()=>{
   const low=()=>({v:9,at:''}),o=seen[s.stage]??={seconds:0,fast:0,fastAt:'',solid:'',people:low(),kit:low(),units:low(),armful:low(),small:low()};scene.time+=DT;scene.advance(DT);o.seconds+=DT;

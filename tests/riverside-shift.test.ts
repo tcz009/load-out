@@ -1,10 +1,9 @@
-import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {beforeEach,describe,expect,it} from 'vitest';
 import {existsSync} from 'node:fs';
 import {PYRO_GAFFER_CUES} from '../src/game/audio';
 import {aroundVans,groundAt} from '../src/nye/riverside-moves';
 import {ALL_TASKS,FEED_Z,FLAMES,GROUND,PUBLIC,STAGES,RIG,TASKS,VANS,LANES,CLEAR,WAIT,CONSOLE,FENCE,cablePath,homeOf,stageTasks,vanFor,vanSlot} from '../src/nye/riverside-plan';
-import {ColourWave} from '../src/render/colour-wave';
-import {PODS,eyeArt} from '../src/nye/riverside-art';
+import {PODS} from '../src/nye/riverside-art';
 import {POD_COUNT} from '../src/nye/nye-state';
 import {COMPLETE,RIVERSIDE_KEY,finishTask,initialRiverside,isOut,loadRiverside,nextTask,openTasks,outCount,pickMark,pressCue,saveRiverside,stageOf,validRiverside,type RiversideState} from '../src/nye/riverside-state';
 const kept=new Map<string,string>();
@@ -56,7 +55,7 @@ describe('Pyro Crew riverside shift',()=>{
   const x=TASKS.dolly.map(t=>t.x).sort((a,b)=>a-b);expect(x.filter(v=>v<0)).toHaveLength(6);for(let i=1;i<12;i++)expect(x[i]-x[i-1]).toBeGreaterThan(2);
   const flame=Math.max(...TASKS.flame.map(t=>Math.abs(t.x)));for(const v of x)expect(Math.abs(v)-flame).toBeGreaterThan(1.5);
  });
- it('has 32 pods on the big wheel, in both jobs that build it',()=>{vi.stubGlobal('matchMedia',()=>({matches:false}));expect(PODS).toBe(32);expect(POD_COUNT).toBe(32);expect(eyeArt(new ColourWave()).pods.count).toBe(32);});
+ it('has 32 pods on the big wheel, in both jobs that build it',()=>{expect(PODS).toBe(32);expect(POD_COUNT).toBe(32);});
  it('keeps the long light rig and its fence clear of every mark, cable, van and crew',()=>{
   const w=RIG.fence.panels/2*FENCE.pitch+.35,front=RIG.fence.front-.35,inside=(x:number,z:number,room=0)=>Math.abs(x-RIG.x)<w+room&&z>front-room;
   expect(RIG.lights).toBe(5);expect(RIG.length/2).toBeLessThan(w-.35);
