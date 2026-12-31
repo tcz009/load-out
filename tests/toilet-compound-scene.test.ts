@@ -5,7 +5,7 @@ import * as T from 'three';
 vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{domElement={setAttribute(){},remove(){}};shadowMap={};info={render:{calls:0,triangles:0}};setPixelRatio(){}setSize(){}render(){}getPixelRatio(){return 1;}getSize(v:any){return v.set(1,1);}getRenderTarget(){return null;}getScissorTest(){return false;}dispose(){}forceContextLoss(){}}};});
 vi.mock('../src/barrier/working-site-visuals',async original=>({...await original<object>(),dressSurface(){}}));vi.mock('../src/site-service/event-yard-wear',()=>({yardSky:()=>null}));vi.mock('../src/render/event-scenery',async()=>{const t=await import('three');return {woodland:()=>({group:new t.Group(),owned:[]})};});
 vi.mock('../src/toilets/toilet-art',async()=>{const t=await import('three'),g=()=>{const o=new t.Group();o.add(new t.Mesh(new t.BoxGeometry(.1,.1,.1),new t.MeshStandardMaterial()));return o;},unit=(x:number,z:number)=>({body:g(),door:g(),hinge:new t.Vector3(x,0,z)});return {TOILET_CLOTHES:{},dress(){},dressDriver(){},sprayMarks:()=>new t.Group(),loadToiletArt:async()=>({units:{wc:unit(-.47,.54),access:unit(-.81,.71),urinal:{body:g(),door:null,hinge:new t.Vector3()}},panel:g(),block:g(),clip:g(),cloth:g(),ties:g(),basin:g(),ibc:g(),driver:g()})};});
-vi.mock('../src/plant/manual-forklift',async()=>{const t=await import('three');return {ManualForklift:{create:async()=>({root:new t.Group(),sync(){},view:()=>({eye:new t.Vector3(0,3,0),target:new t.Vector3(),fov:50}),setOperatorVisible(){},start(){},stop(){},sound(){},horn(){},dispose(){}})}};});
+vi.mock('../src/plant/manual-forklift',async()=>{const t=await import('three');return {ManualForklift:{create:async()=>({root:new t.Group(),sync(){},view:()=>({eye:new t.Vector3(2,3,-4),target:new t.Vector3(),fov:50}),setOperatorVisible(){},start(){},stop(){},sound(){},horn(){},dispose(){}})}};});
 vi.mock('../src/render/arrivals/jim-rolls-up',async()=>{const t=await import('three');return {JimRollsUp:class{stage='waiting';at=new t.Vector3();mark={x:1.3,z:12.1};left=0;speed=0;start(){}update(){}dispose(){}}};});
 // The finished people are drawn over the plain ones, and need a real page to load.
 vi.mock('../src/render/crew-skin',async original=>({...await original<object>(),loadCrewSkin:async()=>null}));
@@ -125,8 +125,8 @@ describe('Toilet Compound: a player all over the place with a toilet on',()=>{
   vi.useRealTimers();s.destroy();expect(notes.slice(0,8)).toEqual([]);expect(near).toBeGreaterThan(600);expect(signs).toContain('stop');expect(signs.size).toBeGreaterThan(1);
  },60000);
 });
-describe('Toilet Compound: led by the ground alone',()=>{
- it.each([1,2,3])('shift %i: a player follows the arrows, then the tape and the banksman, and touches no toilet and nobody',async n=>{
+describe('Toilet Compound: led by the pointer alone',()=>{
+ it.each([1,2,3])('shift %i: a player follows the arrow in the readout, forwards or tail first as the outline stands, then the tape and the banksman, and touches no toilet and nobody',async n=>{
   vi.useFakeTimers();let state:ToiletState={...startShift(initialToilets({finished:[1,2],hands:true},n),n),finished:[]};const s=await ToiletScene.create(document.createElement('div'),state,{} as never,CREW_KITS[0]) as any,log:string[]=[],drops:string[]=[];s.loop=()=>{};
   s.onEvent=(e:string)=>{if(/knock|over/.test(e))log.push(e+' '+(s.motion.bump??'')+' at '+[s.motion.pose.x,s.motion.pose.z,s.motion.pose.heading,s.motion.pose.speed].map((v:number)=>v.toFixed(2)).join()+' '+(s.trail.visible?s.lead?.part:'tape')+' '+s.sign);};s.onDrop=(u:any,d:any,by:boolean)=>{drops.push(u.id+' '+d.result);state=setDown(state,u,d,by);s.sync(state);};
   const m=s.motion,p=m.pose,still={throttle:0,steer:0,lift:0},drive=(i:any)=>{s.input={...i,steer:s.back.sense<0?-i.steer:i.steer};s.time+=1/30;s.advance(1/30);s.pointTheWay();s.passing.update(1/30);s.film(1/30);
@@ -138,11 +138,11 @@ describe('Toilet Compound: led by the ground alone',()=>{
    for(let t=0;t<30;t+=1/30)drive(still);Object.assign(p,homeFor(live.unit));const bot=new ForkliftAssist(trip(live.unit,live.unit.mark));for(let i=0;i<1500&&!(m.carrying&&p.fork>.2);i++)drive(bot.input(m,live.at,1/30));expect(s.onForks,live.unit.id).toBe(live);
    for(let t=0;t<150&&s.onForks;t+=1/30){
     const spot=s.tape.position,off=Math.hypot(live.at.x-spot.x,live.at.z-spot.z);
-    if(s.trail.visible){shown+=1/30;const q=s.trail.children[0].position,last=s.trail.children.filter((o:any)=>o.visible).at(-1),tail=s.outline.visible&&Math.cos(s.outline.rotation.y-last.rotation.y)<0,dir=tail?-1:1;if(tail)back+=1/30;drive({throttle:dir*(s.sign==='stop'?0:.5),steer:aim(q,dir),lift:0});}
+    if(s.trail.visible){shown+=1/30;expect(s.leadTurn).not.toBeNull();/* Only what the screen shows: which way the picture looks, and how far round the arrow is. */const f=s.camera.getWorldDirection(new T.Vector3()),go=Math.atan2(f.x,f.z)-s.leadTurn,x=axle(p),q={x:x.x+Math.sin(go)*1.8,z:x.z+Math.cos(go)*1.8},tail=s.outline.visible&&Math.cos(s.outline.rotation.y-go)<0,dir=tail?-1:1;if(tail)back+=1/30;drive({throttle:dir*(s.sign==='stop'?0:.5),steer:aim(q,dir),lift:0});}
     else{const x=axle(p),c=m.carried(),reach=Math.hypot(c.x-x.x,c.z-x.z),h=s.tape.rotation.y+(Math.cos(s.tape.rotation.y-p.heading)<0?Math.PI:0);
      if(off<.28||s.sign==='stop'&&Math.abs(p.speed)<.02&&off<.3)drive({...still,lift:Math.abs(p.speed)<.02?-1:0});else{const togo=Math.max(.9,Math.min(1.5,off*.5)),g={x:spot.x-Math.sin(h)*(reach+off-togo),z:spot.z-Math.cos(h)*(reach+off-togo)};drive({throttle:.3,steer:aim(g,1),lift:0});}}
    }
-   expect(drops.at(-1),live.unit.id+' '+log.slice(0,4)).toMatch(new RegExp('^'+live.unit.id+' (bang|near)$'));for(let t=0;t<5;t+=1/30)drive({throttle:-.6,steer:0,lift:0});
+   expect(drops.at(-1),live.unit.id+' '+log.slice(0,4)+' stands '+[p.x,p.z,p.heading,p.fork].map((v:number)=>v.toFixed(2))+' '+(s.lead?.part??'no arrow')+' '+s.sign+' '+s.readout.text+' '+s.readout.hint).toMatch(new RegExp('^'+live.unit.id+' (bang|near)$'));for(let t=0;t<5;t+=1/30)drive({throttle:-.6,steer:0,lift:0});
   }
   console.log('shift',n,'toilets',jobs.length,'arrows shown',shown.toFixed(0),'s, of that in reverse',back.toFixed(0),'s',drops.join(', '));
   s.destroy();vi.useRealTimers();expect(log).toEqual([]);expect(back/shown).toBeGreaterThan(.3);

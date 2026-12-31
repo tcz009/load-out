@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 3b2f477563159450fe07ef064eda6e722671720e",
+  "baseCommit": "working-tree based on aefce74b2447a6a18642f9e8e6416bdba0bdfba3",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3024,7 +3024,7 @@
       "src/ui/audio-mapping.ts:802"
     ],
     "gaffer.toilets.done": [
-      "src/toilets/toilet-job.ts:99"
+      "src/toilets/toilet-job.ts:101"
     ],
     "gaffer.v3.blueprint.intro": [
       "src/venues/creative-event.ts:154",
@@ -3257,7 +3257,7 @@
     "gaffer.reaction.forklift_not_bumper": [
       "src/game/jim-reactions.ts:6",
       "src/game/jim-reactions.ts:9",
-      "src/toilets/toilet-job.ts:108"
+      "src/toilets/toilet-job.ts:110"
     ],
     "gaffer.reaction.fence": [
       "src/game/jim-reactions.ts:7"
@@ -3653,7 +3653,7 @@
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:172",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:103",
+      "src/toilets/toilet-job.ts:105",
       "src/ui/audio-mapping.ts:425",
       "src/venues/venue-job.ts:80"
     ],
@@ -3674,7 +3674,7 @@
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:173",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:112",
+      "src/toilets/toilet-job.ts:114",
       "src/ui/audio-mapping.ts:426",
       "src/venues/venue-job.ts:88"
     ],
@@ -3764,7 +3764,7 @@
       "src/site-service/water-round-shift.ts:41",
       "src/site-service/water-round-shift.ts:122",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:86"
+      "src/toilets/toilet-job.ts:88"
     ],
     "kit.pallet_jack": [
       "src/site-service/restock-shift.ts:133",
@@ -3808,7 +3808,7 @@
       "src/site-service/signal-round-shift.ts:27",
       "src/site-service/signal-round-shift.ts:58",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:108",
+      "src/toilets/toilet-job.ts:110",
       "src/touring/tour-day-job.ts:212",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
@@ -3880,7 +3880,7 @@
       "src/site-service/yellow-folding-shift.ts:75",
       "src/site-service/yellow-folding-shift.ts:133",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:105",
+      "src/toilets/toilet-job.ts:107",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.barrier_2": [
@@ -3902,7 +3902,7 @@
       "src/site-service/yellow-folding-shift.ts:75",
       "src/site-service/yellow-folding-shift.ts:134",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:108",
+      "src/toilets/toilet-job.ts:110",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_1": [
@@ -3982,7 +3982,7 @@
       "src/stadium/end-shift.ts:35",
       "src/stadium/end-shift.ts:68",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:86",
+      "src/toilets/toilet-job.ts:88",
       "src/ui/app.ts:1171",
       "src/ui/app.ts:4292"
     ],
@@ -3997,7 +3997,7 @@
       "src/stadium/end-shift.ts:35",
       "src/stadium/end-shift.ts:68",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:86"
+      "src/toilets/toilet-job.ts:88"
     ],
     "kit.butterfly_latch": [
       "src/barrier/pit-section-crew.ts:162",
@@ -4095,7 +4095,7 @@
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:96",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:118",
+      "src/toilets/toilet-job.ts:120",
       "src/ui/audio-mapping.ts:390",
       "src/ui/audio-mapping.ts:438"
     ],
@@ -4120,7 +4120,7 @@
     ],
     "kit.sliding_door": [
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:102",
+      "src/toilets/toilet-job.ts:104",
       "src/ui/audio-mapping.ts:388",
       "src/ui/audio-mapping.ts:436"
     ],
@@ -4230,7 +4230,7 @@
       "src/scissor/lamp-focus-shift.ts:59",
       "src/scissor/lamp-focus-shift.ts:203",
       "src/toilets/toilet-job.ts:29",
-      "src/toilets/toilet-job.ts:101"
+      "src/toilets/toilet-job.ts:103"
     ],
     "animal.dog_bark_1": [
       "src/site-service/gate-sounds.ts:5"

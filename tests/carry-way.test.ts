@@ -1,12 +1,37 @@
 import {describe,expect,it} from 'vitest';import {ForkliftMotion,axle,forward,wrapAngle,type ForkInput,type StillagePose} from '../src/plant/forklift-motion';
-import {SHIFTS} from '../src/toilets/toilet-plan';import {LOADS} from '../src/toilets/toilet-load';import {CARRY,homeFor,standOff,yardSolids} from '../src/toilets/toilet-run';import {CarryWay,type Lead} from '../src/toilets/carry-way';
+import {SHIFTS} from '../src/toilets/toilet-plan';import {LOADS} from '../src/toilets/toilet-load';import {CARRY,homeFor,standOff,yardSolids} from '../src/toilets/toilet-run';import {CarryWay,inSight,wayOnScreen,type Lead} from '../src/toilets/carry-way';
 const DT=1/30,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 /** A player who knows nothing but the arrows and the truck outline: steers for the nearest arrow, forwards or tail first as the outline stands. */
 function byTheArrows(m:ForkliftMotion,l:Lead):ForkInput{
  const p=m.pose,a=axle(p),to=l.marks[0],f=forward(p.heading),tail=Math.cos(wrapAngle(l.truck.heading-l.marks.at(-1)!.yaw))<0,dir=tail?-1:1,ex=to.x-a.x,ez=to.z-a.z,along=(ex*f.x+ez*f.z)*dir,left=ex*f.z-ez*f.x,steer=clamp(-Math.atan(2*left/Math.max(.05,along*along+left*left)*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
  return {throttle:dir*(l.left<1.2?.3:.55),steer,lift:0};
 }
+/** Somebody who sees only the small arrow in the readout, in steps of five degrees and a fifth of a second late, and turns towards it. */
+function byTheReadout(m:ForkliftMotion,l:Lead,turn:number,facing:number):ForkInput{
+ const p=m.pose,dir=l.reverse?-1:1,go=facing-Math.round(turn*36/Math.PI)*Math.PI/36,f=forward(p.heading),along=(Math.sin(go)*f.x+Math.cos(go)*f.z)*dir,left=(Math.sin(go)*f.z-Math.cos(go)*f.x)*1.8,steer=clamp(-Math.atan(2*left/3.24*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
+ return {throttle:dir*(l.left<1.2||along<.5?.3:.55),steer:along<0?Math.sign(steer||1):steer,lift:0};
+}
+export type Trip={who:string;ok:boolean;why:string;off:number};
+/** Every toilet of a shift by the arrow alone, first driven off a little wrong by hand. `aim` can put another aim in, to compare. */
+function trips(s:typeof SHIFTS[number],stray:number,aim?:(l:Lead)=>void):Trip[]{
+ const at=new Map(s.units.map(u=>[u,{kind:u.kind,at:u.stock,set:!!u.set}])),got:Trip[]=[];
+ for(const u of s.units.filter(u=>!u.set).sort((a,b)=>a.lot-b.lot)){
+  const solids=yardSolids([...at].filter(([o])=>o!==u).map(([,o])=>o)),h=homeFor(u),m=new ForkliftMotion(h.x,h.z,0,LOADS[u.kind]);Object.assign(m.pose,h,{z:u.stock.z-standOff(u.kind)});let load:StillagePose={...u.stock,y:0},t=0,hit='';
+  const go=(i:ForkInput)=>{const r=m.step(i,DT,solids,[],load);if(r.stillage)load=r.stillage;if(r.event==='bump'&&!hit)hit=m.bump+' at '+[m.pose.x,m.pose.z,m.pose.heading].map(v=>v.toFixed(2));t+=DT;};
+  while((!m.carrying||m.pose.fork<CARRY)&&t<20)go({throttle:0,steer:0,lift:.6});
+  const c=m.carried(),a=axle(m.pose),way=CarryWay.plan(m.pose,u.mark,0,LOADS[u.kind],Math.hypot(c.x-a.x,c.z-a.z),solids)!;
+  for(let k=0;k<30&&stray;k++)go({throttle:.4,steer:stray,lift:0});hit='';
+  const facing=.7,late:number[]=[];let l=way.look(m.pose),why='',still=0,was=axle(m.pose);t=0;
+  while(!why){l=way.look(m.pose);aim?.(l);late.push(wayOnScreen(l,m.pose,facing));if(l.lost)why='lost';else if(l.part==='in'&&l.left<.9)break;go(byTheReadout(m,l,late[Math.max(0,late.length-7)],facing));const q=axle(m.pose);still=Math.hypot(q.x-was.x,q.z-was.z)<.002?still+DT:0;was=q;if(hit)why='hit '+hit;else if(still>4)why='stuck';else if(t>120)why='too long';}
+  const q=axle(m.pose),e=l.marks.at(-1)!,off=Math.abs((e.x-q.x)*Math.cos(e.yaw)-(e.z-q.z)*Math.sin(e.yaw));got.push({who:s.n+' '+u.id+' stray '+stray,ok:!why&&off<.35&&Math.abs(wrapAngle(m.pose.heading))<.35,why:why+' in '+l.part+', '+l.left.toFixed(1)+' m left, stands '+[m.pose.x,m.pose.z,m.pose.heading].map(v=>v.toFixed(2)),off});
+  at.set(u,{kind:u.kind,at:u.mark,set:true});
+ }
+ return got;
+}
 describe('the arrows for a player with a toilet on the forks',()=>{
+ it.each(SHIFTS)('shift $n: by the small arrow alone, from five starts, every one gets there and touches nothing',s=>{
+  const all=[0,-.3,.3,-.6,.6].flatMap(stray=>trips(s,stray));for(const t of all)if(!t.ok)console.log('NOT',t.who,t.why,t.off.toFixed(2));console.log('shift',s.n,'trips',all.length,'worst off the line',Math.max(...all.map(t=>t.off)).toFixed(2));expect(all.filter(t=>!t.ok).map(t=>t.who+' '+t.why)).toEqual([]);
+ },60000);
  it.each(SHIFTS)('shift $n: by the arrows alone, every one on to its mark, most of the way in reverse, nothing and nobody touched',s=>{
   const at=new Map(s.units.map(u=>[u,{kind:u.kind,at:u.stock,set:!!u.set}]));let least=1;
   for(const u of s.units.filter(u=>!u.set).sort((a,b)=>a.lot-b.lot)){
@@ -23,6 +48,14 @@ describe('the arrows for a player with a toilet on the forks',()=>{
  },60000);
  it('the outline faces against the arrows for the part in reverse, and with them for the rest',()=>{
   const u=SHIFTS[0].units[2],h=homeFor(u),m=new ForkliftMotion(h.x,h.z,0,LOADS.wc);m.pose.z=u.stock.z-standOff('wc');const way=CarryWay.plan(m.pose,u.mark,0,LOADS.wc,standOff('wc')-.78,[])!,l=way.look(m.pose);expect(l.part).toBe('out');expect(l.reverse).toBe(false);expect(Math.cos(l.truck.heading-l.marks.at(-1)!.yaw)).toBeGreaterThan(.5);
+ });
+ it('the arrow in the readout: straight up ahead, right to the right, and down when the way is towards whoever looks',()=>{
+  const m=new ForkliftMotion(0,0,0,LOADS.wc),a=axle(m.pose),to=(x:number,z:number)=>({aim:{x:a.x+x,z:a.z+z}}) as Lead,deg=(l:Lead,facing:number)=>Math.round(Math.abs(wayOnScreen(l,m.pose,facing))*180/Math.PI)*Math.sign(Math.round(wayOnScreen(l,m.pose,facing)*100));
+  // Looking along +z, the right hand is at -x.
+  expect(deg(to(0,3),0)).toBeCloseTo(0);expect(deg(to(-3,0),0)).toBe(90);expect(deg(to(3,0),0)).toBe(-90);expect(Math.abs(deg(to(0,-3),0))).toBe(180);expect(Math.abs(deg(to(0,-3),Math.PI))).toBe(0);
+ });
+ it('an arrow is only drawn where nothing stands in front of it',()=>{
+  const box={id:'x',x:0,z:0,hx:.6,hz:.6,yaw:.4,y1:2.2},eye={x:0,y:3,z:-6};expect(inSight(eye,{x:0,z:1.5},[box])).toBe(false);expect(inSight(eye,{x:3,z:1.5},[box])).toBe(true);expect(inSight(eye,{x:0,z:-2},[box])).toBe(true);expect(inSight({...eye,y:30},{x:0,z:6},[box])).toBe(true);
  });
  it('gives no way when the machine stands across the row',()=>{const u=SHIFTS[0].units[0],m=new ForkliftMotion(0,-20,1.2,LOADS.wc);expect(CarryWay.plan(m.pose,u.mark,0,LOADS.wc,2,[])).toBeNull();});
 });
