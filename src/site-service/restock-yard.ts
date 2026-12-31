@@ -54,8 +54,11 @@ const facing=(l:Leg,seg:number,i:number)=>{const {path,reverse}=l[seg],a=path[Ma
  * ground. It never cuts a corner: the arrow is always a point of the way itself. */
 export class Guide{
  private key='';private on:On|null=null;private legs:Leg[]=[];
- /** Where the arrow lies, `far` metres on, and which way it points. */
- at(y:RestockYard,t:RestockTask):{x:number;z:number;yaw:number;reverse:boolean;off:number;left:number}|null{
+ /** Metres of the way still to go. */
+ private left(leg:number,seg:number,i:number){let m=0;this.legs[leg].forEach((q,n)=>{if(n>=seg)for(let j=n===seg?i:0;j<q.path.length-1;j++)m+=gap(q.path[j],q.path[j+1]);});return m;}
+ /** Where the arrow lies, a few metres on, and which way it points. Round a bend that spot can be out of the
+  * picture: then it is the furthest one along the way that is `seen`, pointing on round. `more` puts it further off. */
+ at(y:RestockYard,t:RestockTask,seen?:(x:number,z:number)=>boolean,more=0):{x:number;z:number;yaw:number;reverse:boolean;off:number;left:number}|null{
   const key=t+y.index+(y.motion.carrying?'+':'-'),p=y.motion.pose,a=axle(p);if(key!==this.key){this.key=key;this.legs=legsFor(t,t==='wait'?y.crew.due:y.index);this.on=null;}
   if(!this.legs.length)return null;
   const cost=(o:On)=>{const q=this.legs[o.leg][o.seg].path[o.i];return gap(a,q)+Math.abs(wrapAngle(facing(this.legs[o.leg],o.seg,o.i)-p.heading))*2.2;};
@@ -64,9 +67,18 @@ export class Guide{
   if(lost)this.legs.forEach((l,leg)=>l.forEach((s,seg)=>s.path.forEach((_,i)=>{const o={leg,seg,i},c=cost(o)+leg*.4+seg*.05;if(c<least){least=c;best=o;}})));
   else{const {leg,seg,i}=this.on!,s=this.legs[leg][seg];for(let j=Math.max(0,i-12);j<=Math.min(s.path.length-1,i+12);j++){const o={leg,seg,i:j},c=cost(o);if(c<least-1e-6){least=c;best=o;}}
    if(this.legs[leg][seg+1]&&best!.i>=s.path.length-2)best={leg,seg:seg+1,i:0};}
-  this.on=best;const {leg,seg}=best!;let {i}=best!;const s=this.legs[leg][seg],far=s.reverse?5:3.5;let d=0;while(i<s.path.length-1&&d<far){d+=gap(s.path[i],s.path[i+1]);i++;}
-  let left=0;this.legs[leg].forEach((q,n)=>{if(n>=seg)for(let j=n===seg?best!.i:0;j<q.path.length-1;j++)left+=gap(q.path[j],q.path[j+1]);});
-  const u=s.path[Math.max(0,i-1)],v=s.path[Math.min(s.path.length-1,Math.max(1,i))];return {x:s.path[i].x,z:s.path[i].z,yaw:Math.atan2(v.x-u.x,v.z-u.z),reverse:s.reverse,off:gap(a,s.path[best!.i]),left};
+  this.on=best;const {leg,seg}=best!;let {i}=best!;const s=this.legs[leg][seg],far=(s.reverse?5:3.5)+more;let d=0;while(i<s.path.length-1&&d<far){d+=gap(s.path[i],s.path[i+1]);i++;}
+  if(seen&&!seen(s.path[i].x,s.path[i].z)){
+   // Nearer first, but never under the machine; then further on.
+   let j=i,e=d,found=-1;while(j>best!.i&&e>2.3){if(seen(s.path[j].x,s.path[j].z)){found=j;break;}e-=gap(s.path[j],s.path[j-1]);j--;}
+   for(j=i,e=d;found<0&&j<s.path.length-1&&e<9;j++){e+=gap(s.path[j],s.path[j+1]);if(seen(s.path[j+1].x,s.path[j+1].z))found=j+1;}
+   if(found>=0)i=found;
+   else if(d>2.3){// In the middle of a bend: on the ground in front of them, pointing the way to turn.
+    const h=p.heading+(s.reverse?Math.PI:0),to=s.path[i];for(let q=2.8;q<8;q+=.4){const x=a.x+Math.sin(h)*q,z=a.z+Math.cos(h)*q;if(seen(x,z))return {x,z,yaw:Math.atan2(to.x-a.x,to.z-a.z),reverse:s.reverse,off:gap(a,s.path[best!.i]),left:this.left(leg,seg,best!.i)};}
+   }
+  }
+  const left=this.left(leg,seg,best!.i);
+  let w=i;for(let e=0;w<s.path.length-1&&e<1.2;w++)e+=gap(s.path[w],s.path[w+1]);const v=s.path[Math.max(1,w)],u=s.path[Math.max(0,Math.min(i,w-1))];return {x:s.path[i].x,z:s.path[i].z,yaw:Math.atan2(v.x-u.x,v.z-u.z),reverse:s.reverse,off:gap(a,s.path[best!.i]),left};
  }
 }
 /** Places with room to turn round, out by the lorry and on the site. */

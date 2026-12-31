@@ -8,7 +8,7 @@ import {SEAT_EYE} from '../src/plant/seat-eye';
 import {CrewTurn} from '../src/plant/crew-turn';
 import {RestockYard} from '../src/site-service/restock-yard';
 import {HOME} from '../src/site-service/restock-crew';
-import {END_ON,LOW_LIFT,PICK_Z} from '../src/site-service/restock-plan';
+import {END_ON,LOW_LIFT,PICK_Z,carryLegs} from '../src/site-service/restock-plan';
 import {DriveControls} from '../src/plant/drive-controls';
 import {ReverseView} from '../src/plant/reverse-view';
 import {LeanOut} from '../src/plant/lean-out';
@@ -124,4 +124,12 @@ for(const view of ['chase','cab'])it('looks the way it is going when the pallet 
  const {shift,tick,motion,hands,camera}=delivery();shift.view=view;hands.down('r');tick(60);hands.up('r');expect(motion.carrying).toBe(true);shift.view=view;shift.phase='carry';
  const facing=()=>{shift.look(1/60);const d=new T.Vector3();camera.getWorldDirection(d);return d.z*Math.cos(motion.pose.heading)+d.x*Math.sin(motion.pose.heading);};
  expect(facing()).toBeGreaterThan(0);hands.down('s');for(let i=0;i<300;i++){tick();shift.look(1/60);}expect(shift.back.on).toBe(true);expect(facing()).toBeLessThan(-.5);
+});
+// The real pictures along the real way, the pallet on, both ways up and in both views.
+for(const [name,aspect] of [['upright',390/844],['sideways',844/390]] as const)for(const view of ['cab','chase'])it('has the arrow in the picture all the way to the bar, bends as well: '+name+' '+view,()=>{
+ const {shift,camera,motion}=delivery();let drawn:{x:number;z:number}|null=null,all=0,out=0;Object.assign(shift,{view,phase:'carry',carryView:1,marks:{draw:(w:typeof drawn)=>{drawn=w;}}});camera.aspect=aspect;motion.carrying=true;
+ const [back]=carryLegs(0)[0];shift.back.on=true;shift.back.look(1,true);let gone=0;
+ back.path.forEach((p,i)=>{if(!i||i>=back.path.length-1)return;const a=back.path[i-1],b=back.path[i+1],h=Math.atan2(b.x-a.x,b.z-a.z)+Math.PI;gone+=Math.hypot(p.x-a.x,p.z-a.z);if(gone<3)return;Object.assign(motion.pose,{x:p.x-Math.sin(h)*F25.frontAxle,z:p.z-Math.cos(h)*F25.frontAxle,heading:h,fork:.3,speed:-1});
+  shift.back.on=true;shift.look(1/60);all++;const v=drawn&&new T.Vector3(drawn.x,.05,drawn.z).project(camera);if(!v||v.z>1||Math.abs(v.x)>.9||v.y<-.5||v.y>.7)out++;});
+ console.log(name,view,'out of the picture',out,'of',all);expect(all).toBeGreaterThan(50);expect(out/all).toBeLessThan(.12);
 });

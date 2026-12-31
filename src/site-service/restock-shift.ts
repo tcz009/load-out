@@ -39,6 +39,7 @@ type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
 const idleInput:ForkInput={throttle:0,steer:0,lift:0};
 /** The player may have the machine all through these. */
 const DRIVING:readonly Phase[]=['stage','pickup','carry','clear','store'];
+const SPOT=new T.Vector3();
 const LEAN=new T.Euler(),QUARTER=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2);
 /** Long enough for Rosa to say so before the lorry goes. */
 const LAST_WORD=4;
@@ -390,9 +391,10 @@ export class RestockShift{
   return {eye:tall?V(7.6,5.6,8.4):V(7,4.6,6.4),target:V(tall?.2:.3,tall?.9:1.1,tall?-.5:-1.4),fov:tall?52:46};
  }
  /** The arrow goes round the bends with the way itself, never straight at a fence. */
+ private inPicture(x:number,z:number){const v=SPOT.set(x,.05,z).project(this.camera);return v.z<1&&Math.abs(v.x)<.8&&v.y>-.4&&v.y<.55;}
  private pointTheWay(){
   const p=this.phase,task:RestockTask|null=p==='carry'||p==='clear'?p:p==='store'||p==='stage'||p==='pickup'?'wait':null,mine=this.canDrive&&!this.turn.on&&task!==null&&!(p==='store'&&this.last);
-  const far=mine&&(task!=='wait'||this.motion.pose.x<-2)?this.guide.at(this.yard,task!):null,d=dropFor(this.stageIndex),c=this.cargo,near=p==='carry'&&!!far&&far.left<1.6;
+  const far=mine&&(task!=='wait'||this.motion.pose.x<-2)?this.guide.at(this.yard,task!,(x,z)=>this.inPicture(x,z),this.view==='chase'&&this.back.on?3.5:0):null,d=dropFor(this.stageIndex),c=this.cargo,near=p==='carry'&&!!far&&far.left<1.6;
   this.marks.draw(far&&!near?far:null,p==='carry'&&c?{x:d.x,z:d.z,ok:insideGoodsIn({...c,y:0,pitch:0,yaw:palletYaw(c)},d)}:null,this.time,this.reduced);
  }
  private look(total:number){
@@ -405,8 +407,8 @@ export class RestockShift{
   }
   // The sun's shadows go where the picture is.
   const o=this.finale||!this.canDrive?s.target:this.motion.pose;this.sun.target.position.set(o.x,0,o.z);this.sun.position.set(o.x-20,28,o.z+16);
+  this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.pointTheWay();
-  this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }
  /** `dt` stops at a twentieth of a second, which keeps the player's own steering gentle on a slow phone. What the
   * crew do goes by the real clock, `rawDt`, or the lorry would crawl in for minutes and START look broken. */
