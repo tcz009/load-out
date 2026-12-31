@@ -133,8 +133,9 @@ const HELPER_TURN=3.4/7.4;
  * straight retreat inside the marked roads, never teleports or crosses the
  * primary vehicle. Prefer clearance perpendicular to its intended heading.
  * `from` is how the helper stands now: it only comes round to the new direction
- * as it goes, so a way out counts only when it can set off on it like that. */
-export function helperYieldPoint(helper:Point,primary:Point,primaryHeading:number,clear:(point:Point,heading:number)=>boolean=()=>true,from?:number):Point|null{
+ * as it goes, so a way out counts only when it can set off on it like that.
+ * `free` says whether it may stand there; a place in somebody's way is only taken when there is no other. */
+export function helperYieldPoint(helper:Point,primary:Point,primaryHeading:number,clear:(point:Point,heading:number)=>boolean=()=>true,from?:number,free:(point:Point,heading:number)=>boolean=()=>true):Point|null{
  const initial=siteDistance(helper,primary),forward={x:Math.sin(primaryHeading),z:Math.cos(primaryHeading)};
  let best:Point|null=null,score=-Infinity;
  for(const radius of [4,5,6,7])for(let i=0;i<32;i++){
@@ -148,7 +149,7 @@ export function helperYieldPoint(helper:Point,primary:Point,primaryHeading:numbe
   }
   if(!valid)continue;
   const lateral=Math.abs((point.x-primary.x)*forward.z-(point.z-primary.z)*forward.x);
-  const rank=lateral*2+distance*.25-radius*.75;
+  const rank=lateral*2+distance*.25-radius*.75-(free(point,heading)?0:100);
   if(rank>score){score=rank;best=point;}
  }
  return best;

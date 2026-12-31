@@ -38,7 +38,7 @@ export class StagePedScene{
  /** Sections really standing: one in somebody's hands no longer blocks the way. */
  standing(s:WorkingState){const held=this.recovering?this.recovery.held:[];return held.length?(s.stagePedInstalled??[]).filter(id=>!held.includes(id)):s.stagePedInstalled??[];}
  get focus(){if(this.recovering&&this.recovery.focus)return this.recovery.focus;const actor=this.crew.find(a=>a.root.visible);return actor?.root.position.clone().add(new T.Vector3(0,.6,0));}
- update(s:WorkingState,dt:number,time:number,allowFinal:boolean,regularKitReady:boolean,recovery:Pick<PedRecoveryScene,'clearIn'|'people'|'fast'|'fresh'|'waiting'|'wanted'>|null,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
+ update(s:WorkingState,dt:number,time:number,allowFinal:boolean,regularKitReady:boolean,recovery:Pick<PedRecoveryScene,'clearIn'|'people'|'fast'|'fresh'|'wanted'>|null,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
   const installed=s.stagePedInstalled??(s.stagePedInstalled=[]),stock=s.stagePedStack??'stock';
   this.stack.visible=stock!=='returned'||s.phase==='strike'||s.phase==='complete';
   const at=stock==='stock'||stock==='returned'?PED_STACK_PICKUP.cargo:PED_STACK_DROP.cargo;
