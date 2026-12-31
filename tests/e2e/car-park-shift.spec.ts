@@ -44,6 +44,11 @@ test('Car Park Open on its side by keyboard: first car in, and no control covers
  await playCarPark(page,'keys',async k=>{for(const size of [{width:390,height:844},{width:844,height:390}]){await page.setViewportSize(size);await apart(k+' '+size.width);}await page.screenshot({path:info.outputPath(k+'.png')});},d=>d.phase==='check'&&d.activeCar==='silver-estate');
  expect((await carParkData(page)).parked).toBe('1');
 });
+for(const [w,h] of [[390,844],[844,390]] as const)test('Car Park Open by nothing but the pointer, '+w+' by '+h,async({page},info)=>{
+ test.setTimeout(2_400_000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});await boot(page);await openWorkshopJob(page,'open-car-park');const root=page.locator('.car-park-shift');await expect(root).toBeVisible({timeout:60000});
+ let n=0;await playCarPark(page,'mixed',async k=>{if(/^(setup|near|pack|release)/.test(k))await page.screenshot({path:info.outputPath(String(n++).padStart(2,'0')+'-'+k+'.png')});},()=>false,true);
+ const d=await carParkData(page);expect(d.gone).toBe('2');expect(d.home).toBe('5');expect(errors).toEqual([]);
+});
 test('Car Park Open: the crew take over half way through a drive and do the rest',async({page},info)=>{
  test.setTimeout(1_500_000);await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-car-park');const root=page.locator('.car-park-shift');await expect(root).toBeVisible({timeout:60000});
  // One move done for you, then it is yours again.
