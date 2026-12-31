@@ -16,3 +16,4 @@
 /* The ? never stands on the line that says what to do and who the player is waiting for: that line starts after it, and on an upright phone, with no room for both, the ? stands under the crew row. */
 .mat-run[data-phase=work]:has(.job-guide-button) .pt-top{left:calc(max(10px,env(safe-area-inset-left)) + 146px)!important}
 @media(max-width:600px) and (min-height:461px){.mat-run[data-phase=work]:has(.job-guide-button) .pt-top{left:10px!important}.mat-run[data-phase=work] .pt-head .job-guide-button{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 134px)}}
+@media(max-width:360px) and (min-height:461px){.mat-run[data-phase=work] .pt-head .job-guide-button{top:max(134px,38vh)}}

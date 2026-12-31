@@ -54,6 +54,16 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
    const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<42?3:0);Object.assign(s.loads[0],{at:'down',x:0,y:0,z:4,yaw,left:9});s.fork.pose={...s.fork.pose,x:-6,z:-9};const j=new MatJob(s);j.crew.forEach((h,i)=>{Object.assign(h.walk,{x:i?2.6:-2.6,z:15});h.rest=99;});if(mat)j.hands=TILES;Object.assign(j.me,{x:off*side,z:2.6,heading:0});
    for(let t=0;t<5;t+=1/fps)for(let left=1/fps;left>1e-6;left-=STEP){j.step(Math.min(left,STEP),{want:{x:0,z:1}});j.events=[];}const what=[off*side,mat,yaw].join(' ');if(stops)expect(j.me.z,what).toBeLessThan(3.2);else expect(j.me.z,what).toBeGreaterThan(5);}
  });
+ it('somebody idle beside the player at a pallet steps out however long the step is that the job is given',()=>{let tried=0;
+  for(const dt of [1/60,1/15,1/8,.3])for(let turn=0;turn<6;turn++){const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<43?i?3:2:0);Object.assign(s.loads[0],{at:'down',x:1.12,y:0,z:2.24,yaw:0,left:5});s.fork.pose={...s.fork.pose,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew,c=new Clash();Object.assign(j.me,{x:1.28,z:3.14,heading:-2.97});Object.assign(h.walk,{x:.83,z:3.36,heading:turn});Object.assign(o.walk,{x:-2.6,z:12});o.job='join';o.tile=0;c.at(0,j);if(c.worst>.005)continue;tried++;
+   let t=0;for(;t<8&&j.ready()?.act!=='take';t+=dt){o.t=2.2;h.rest=Math.max(h.rest,.3);j.step(dt,{want:{x:-.17,z:-.98}});j.events=[];}expect(t,dt+' '+turn).toBeLessThan(5);}
+  expect(tried).toBeGreaterThan(8);
+ });
+ it('whoever the DROP IT button is held back for makes room, however far off they stand and though the player keeps shuffling about',()=>{
+  const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<8?3:0);Object.assign(s.loads[1],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:16});s.fork.pose={...s.fork.pose,x:3,z:-6};const j=new MatJob(s),[h,o]=j.crew,c=new Clash();Object.assign(j.me,{x:-1.68,z:3.4,heading:-3.14});j.hands=8;Object.assign(h.walk,{x:-2.75,z:1.26,heading:0});Object.assign(o.walk,{x:2.6,z:9,heading:0});h.job='carry';h.tile=12;o.job='idle';o.rest=99;c.at(0,j);const from={x:h.walk.x,z:h.walk.z};
+  let named=false;for(let t=0;t<9;t+=STEP){h.kept=0;o.rest=99;j.step(STEP,{want:{x:0,z:j.me.z>3.45?-.4:j.me.z<3.15?.4:Math.sin(t*3)>0?.4:-.4}});named||=j.waitedFor===h;c.at(STEP,j);j.events=[];}
+  expect(named).toBe(true);expect(Math.hypot(h.walk.x-from.x,h.walk.z-from.z)).toBeGreaterThan(.2);expect(c.total).toBe(0);
+ });
  it('somebody idle in the very place a mat is for is out of it within a few seconds, however the player comes at them',()=>{let tried=0;
   for(const facing of [141,60,100])for(const turned of [-122,0,60]){
    const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<9&&i!==7?i===6?2:3:0);Object.assign(s.loads[0],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:12});s.fork.pose={...s.fork.pose,x:6,z:-9};const j=new MatJob(s),[o,h]=j.crew,c=new Clash(),to={x:-.56,z:2.8};

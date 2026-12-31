@@ -124,7 +124,9 @@ export class MatJob{
  get inTheWay(){return this.s.tiles.some((_,i)=>open(this.s.tiles,i)&&this.covered(i))&&!this.openTiles().length&&!this.crew.some(h=>h.tile>=0);}
  say(cue:Cue,say=''){this.events.push({cue,say});}
  // ---- time -------------------------------------------------------------------
- step(dt:number,input:JobInput={}){
+ /** However long since the last picture, a fortieth of a second at a time: a longer stride looks up before it has taken a step. */
+ step(dt:number,input:JobInput={}){for(;dt>.026;dt-=.025)this.one(.025,input);this.one(dt,input);}
+ private one(dt:number,input:JobInput){
   const s=this.s;if(s.phase==='result'&&dt>0)this.standBack(dt);if(s.phase!=='work'||!(dt>0))return;s.time+=dt;this.issueT-=dt;if(this.issueT<=0)this.issue='';if(this.late&&!this.lateTold){this.lateTold=true;this.say('late','First vehicle is at the gate. Keep going.');}
   this.drive(dt,s.aboard?input.drive??STILL:STILL);this.leaveOne(dt);this.quiet-=dt;this.look-=dt;const look=this.look<=0;if(look)this.look=.1;for(const h of this.crew)this.work(dt,h,look);if(!s.aboard)this.foot(dt,input,look);
   // Waiting is only the crew's time once the first mats have been brought to them.
@@ -339,6 +341,7 @@ export class MatJob{
  /** How far the mat in the player's hands is from its place. */
  get miss(){if(this.hands<0||this.hands>=TILES)return null;const h=this.me.hands(OUT),t=tileSpot(this.hands),q=Math.PI/2;return {x:h.x-t.x,z:h.z-t.z,yaw:wrapAngle(this.me.heading-Math.round(this.me.heading/q)*q)};}
  /** no more swapping of places before this, or two of them would do it for ever */private swap=0;
+ /** seconds by the place their mat goes with no button, shuffling about or not */private fuss=0;/** who the button was held back for last, and until when that counts */private holder:Hand|null=null;private wayTill=0;
  /** m/s, over the last third of a second */private going=0;
  private foot(dt:number,input:JobInput,look:boolean){
   const p=this.put,me=this.me,want=p?{x:0,z:0}:input.want??{x:0,z:0},push=Math.hypot(want.x,want.z)>.12;if(this.hands>=0&&!p)this.aim();this.fallen=p?this.fallen+dt:0;this.wish=want;
@@ -355,10 +358,12 @@ if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;if(push&&gap(was,me)<.1*S
   // Stood with a mat, or trying to get on, and nothing to press: they are waiting for somebody.
   // Shuffling along behind somebody a hand's breadth at a time is waiting too, and so is having to edge round them with a mat.
   this.going+=(gap(was,me)/dt-this.going)*Math.min(1,dt/.3);const creep=push&&this.going<.2*SITE_WALK*Math.min(1,Math.hypot(want.x,want.z))&&this.crew.some(h=>gap(h.walk,me)<1.3);
-  const on=!creep&&!(push&&this.slip&&this.hands>=0)&&(gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt);const by=p?null:this.blocked;/* on the way round the mat to its next connector, and somebody stood there */const stuck=!!p&&me.busy&&!on&&this.fallen>.6;this.waits=!stuck&&(p||on&&!by||!(push||this.hands>=0||by)||this.ready())?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  const i=this.hands,late=!p&&i>=0&&i<TILES&&gap(me,tileSpot(i))<1.7;this.fuss=late&&!this.ready()?this.fuss+dt:Math.max(0,this.fuss-dt*(this.hands<0||p?9:1));
+  const on=!creep&&!(late&&this.fuss>1.8)&&!(push&&this.slip&&this.hands>=0)&&(gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt);const by=p?null:this.blocked;/* on the way round the mat to its next connector, and somebody stood there */const stuck=!!p&&me.busy&&!on&&this.fallen>.6;this.waits=!stuck&&(p||on&&!by||!(push||this.hands>=0||by)||this.ready())?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
   // Both after the same mat: the player has it, and the other one comes back for the next.
   if(look&&by?.job==='fetch'&&this.waits>.8){by.walk.stop();by.tile=by.src=-1;by.job='idle';by.t=by.kept=0;by.rest=.2;}
-  if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='back'||h.job==='carry'&&(h.kept>0||!(h.tile>=0&&open(this.s.tiles,h.tile))))&&this.inWay(h))this.makeRoom(h,'me');
+  if(by){this.holder=by;this.wayTill=this.s.time+3;}else if(this.s.time>this.wayTill)this.holder=null;
+  if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='back'||h.job==='carry'&&(h===this.holder||h.kept>0||!(h.tile>=0&&open(this.s.tiles,h.tile))))&&(h===this.holder||this.inWay(h)))this.makeRoom(h,'me');
   // Held up: whoever is stood there steps aside, and the screen says who it is about.
   const held=creep||(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
   const wait=this.blocked;this.barred=wait?this.barred+dt:0;if(this.pressed>.7||this.barred>.7){const n=wait??this.crew.reduce((a,h)=>gap(h.walk,me)<gap(a.walk,me)?h:a);if(gap(n.walk,me)<2)this.tell(wait?'Give '+this.nameOf(n)+' a second there.':'Mind '+this.nameOf(n)+'. Go round.');}
