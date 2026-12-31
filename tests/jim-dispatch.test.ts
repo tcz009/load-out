@@ -4,6 +4,8 @@ import {SceneController} from '../src/render/scene-controller';
 import {walkPath, type WalkEnd} from '../src/render/jim-walk';
 import {LoadOutApp} from '../src/ui/app';
 import {VEHICLES} from '../src/game/vehicles';
+import {createDefaultSave} from '../src/game/save';
+import {CAREER_LEVELS} from '../src/game/levels';
 
 // Exercise the scene's own Send and reset with a controlled V3 readiness delay.
 // The gait and skinned meshes themselves are exercised by jim-walk.test.ts.
@@ -135,4 +137,26 @@ it('says nothing about a lorry the player has already left, and holds nobody up 
   const {app,said,ready}=sendOffFixture(900);app.play={};await vi.advanceTimersByTimeAsync(3000);expect(said).toEqual([]);expect(ready()).toBe(true);
   vi.useRealTimers();
   const calm=sendOffFixture(900,{reducedMotion:true});expect(calm.said).toHaveLength(1);await vi.advanceTimersByTimeAsync(0);expect(calm.ready()).toBe(true);
+});
+
+/** The whole way from Send to the result sheet, with the app's own steps. Jim's line lasts `line` ms; tells when the sheet opened. */
+function sheetFixture(left:number,line:number){
+  const f=sendOffFixture(left),level=CAREER_LEVELS[0];let sheet=-1;const start=performance.now();
+  const save=createDefaultSave();
+  Object.assign(f.app,{save,festival:null,runMistakes:0,runStreak:0,resultCueEvents:[],pendingCues:null,pendingCueTimer:0,scene:{playSuccess(){},jimDispatch:'cancelled',cancelJimWalk(){}},
+    persist(){},forgetShift(){},later:(fn:()=>void,ms:number)=>setTimeout(fn,ms),showResultModal(){sheet=performance.now()-start;}});
+  f.app.handleCompletedRun({levelId:level.id,mode:'career',stars:2,timeSec:90,moves:6,hints:1,restarts:0,volumePct:50,balance:80,score:900,secured:true,completedAt:0},null,level,'career');
+  // The engine tells the app when a line is over.
+  const over=setInterval(()=>{const last=f.said.at(-1);if(last&&performance.now()-start>=last.at+line){clearInterval(over);f.app.voiceDelivery=null;f.app.dispatchLineEnded?.();}},20);
+  return {...f,sheet:()=>sheet};
+}
+for(const [name,left] of [['quiet',0],['finishing a word',900],['in a long story',6000]] as const)it('opens the result sheet only after the send-off is said: '+name,async()=>{
+  const {said,sheet}=sheetFixture(left,2930);await vi.advanceTimersByTimeAsync(12_000);
+  expect(said.map(s=>s.event)).toEqual(['truck.dispatch']);expect(sheet()).toBeGreaterThanOrEqual(said[0].at+2930);
+});
+it('never keeps the results longer than 1.5 s for his last word and 3.5 s for the send-off, even if a line never ends',async()=>{
+  const {said,sheet}=sheetFixture(60_000,60_000);await vi.advanceTimersByTimeAsync(12_000);
+  expect(said[0].at).toBeLessThanOrEqual(1600);
+  // Each of the two waits looks at the clock now and then, so allow them one look more.
+  expect(sheet()).toBeGreaterThan(0);expect(sheet()).toBeLessThanOrEqual(1500+3500+200);
 });
