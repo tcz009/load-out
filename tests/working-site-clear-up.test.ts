@@ -35,7 +35,7 @@ class FakeEl{
  dataset:Record<string,string>={};style={setProperty(){},removeProperty(){}};hidden=false;disabled=false;textContent='';innerHTML='';className='';width=0;height=0;clientWidth=390;clientHeight=600;
  classList={add(){},remove(){},toggle(){}};private found=new Map<string,FakeEl>();constructor(readonly tagName:string){}
  querySelector(s:string){let e=this.found.get(s);if(!e)this.found.set(s,e=new FakeEl(s));return e;}querySelectorAll(){return [];}getBoundingClientRect(){return {height:100};}
- append(){}prepend(){}remove(){}setAttribute(){}addEventListener(){}focus(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});}
+ append(){}prepend(){}remove(){}setAttribute(){}heard=new Map<string,(e:unknown)=>void>();addEventListener(t:string,f:(e:unknown)=>void){this.heard.set(t,f);}focus(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true});}
 }
 const saved=new Map<string,string>();
 beforeAll(()=>{Object.assign(globalThis,{matchMedia:()=>({matches:false}),document:{createElement:(t:string)=>new FakeEl(t),addEventListener(){},hidden:false,body:new FakeEl('body'),activeElement:null},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},devicePixelRatio:1,localStorage:{getItem:(k:string)=>saved.get(k)??null,setItem:(k:string,v:string)=>{saved.set(k,v);},removeItem:(k:string)=>{saved.delete(k);}}});});
@@ -176,6 +176,27 @@ describe('Main Stage clear-up',()=>{
   play(s,l=>l.s.state.phase==='strike',60);expect(play(s,()=>s.target()!==null,2)).toBeLessThan(.5);
   s.startDrive();expect(play(s,()=>Math.abs(s.speed)>.01,3)).toBeLessThan(1);
  },120000);
+});
+
+describe('Main Stage: the crew forklift is switched off by the player',()=>{
+ /** Every carrier empty and the ped rack still in stock: the crew forklift takes the rack across, then collects empties. */
+ const empties=()=>{const s=initialSite();s.loads.fill('empty');s.fitted=SITE_SLOTS.map(p=>p.id);s.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);s.cableProgress=1;s.position={x:-21,z:-13};s.heading=Math.PI/2;return s;};
+ const press=(s:Inside,ws:string)=>s.root.heard.get('click')!({target:{closest:(q:string)=>q==='[data-ws]'?{dataset:{ws},disabled:false}:null}});
+ it('at any moment: what it holds is delivered once, nothing is lost, and the player can still work',async()=>{
+  const seen:string[]=[];
+  for(let off=0;off<=66;off+=6){
+   const s=await open(empties()) as Inside&{selected:number|null;helperDrive:unknown;helperLift:unknown},run=(sec:number)=>{for(let t=0;t<sec;t+=STEP)s.update(STEP,STEP);};
+   try{
+    run(off+.5);const h=s.state.helper,before={rack:s.state.stagePedStack,held:h.carried,loads:[...s.state.loads]},moving=!!(s.helperDrive||s.helperLift);press(s,'helper');run(45);
+    const at='off at '+off+' s: ';seen.push(at+'rack '+before.rack+' > '+s.state.stagePedStack+', held '+before.held+' > '+h.carried+', yard '+before.loads.filter(l=>l==='yard').length+' > '+s.state.loads.filter(l=>l==='yard').length+', stands at '+h.position.x.toFixed(1)+','+h.position.z.toFixed(1)+(moving?' (was busy)':''));console.log(seen.at(-1));
+    expect(h.carried,at+'still holding').toBeNull();expect(['stock','site'],at+'rack').toContain(s.state.stagePedStack);if(before.rack!=='stock')expect(s.state.stagePedStack,at+'rack').toBe('site');
+    // Only the one it held may have gone home since, and every one is somewhere, once.
+    s.state.loads.forEach((l,i)=>expect(['yard','empty'],at+'carrier '+i).toContain(l));expect(s.state.loads.filter((l,i)=>l!==before.loads[i]).length,at+'carriers moved since').toBeLessThanOrEqual(1);
+    const mine=s.state.loads.findIndex(l=>l==='empty');s.selected=mine;press(s,'pickup');run(30);if(s.state.carried===null){press(s,'pickup');run(5);}expect(s.state.carried,at+'the player picks up '+mine).toBe(mine);
+    press(s,'route');run(45);press(s,'drop');run(6);expect(s.state.loads[mine],at+'the player drops '+mine).toBe('yard');
+   }finally{s.destroy();}
+  }
+ },240000);
 });
 
 /** Seconds of the job itself that each machine wanted to go and could not, its longest wait, and anybody touched meanwhile. */

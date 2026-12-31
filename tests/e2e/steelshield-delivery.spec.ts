@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,outOfReach} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 const job=LOGISTICS_JOBS.find(j=>j.id==='shield-stillage')!;
@@ -60,4 +60,9 @@ test('the player drives it down off the lorry, and the assist can finish both st
  // Whole job is the whole job: the crew go straight on to walking the panels in, until the player takes it back.
  await expect(shift).toHaveAttribute('data-turn','whole');await expect(shift).toHaveAttribute('data-phase',/^(pair|build)$/);
  await shift.locator('.bl-console [data-pt=crew-whole]').click();await expect(shift).toHaveAttribute('data-turn','you');await expect(shift).toHaveAttribute('data-busy','false',{timeout:60000});expect(errors).toEqual([]);
+});
+test('every crew button takes the finger while the forklift is driven, both ways up',async({page})=>{
+ test.setTimeout(180000);const shift=await open(page,'drive');await expect(shift).toHaveAttribute('data-lorry','parked',{timeout:30000});
+ await shift.locator('.bl-console [data-bl=delivery][data-value=Rigid]').click();await expect(shift).toHaveAttribute('data-driving','true',{timeout:30000});
+ for(const [width,height] of [[390,844],[320,568],[375,667],[844,390],[667,375],[568,320]] as const){await page.setViewportSize({width,height});await expect(page.locator('.bl-wheel .pt-crew button')).toHaveCount(3);await expect.poll(()=>outOfReach(page,'.bl-wheel button,.job-guide-button'),{message:width+'x'+height,timeout:15000}).toEqual([]);}
 });

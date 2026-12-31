@@ -81,8 +81,9 @@ type Hand=readonly [number,number,number];
  * of our own, big enough to read on a phone. */
 export function armsFor(sign:Sign,time:number,to=1):readonly [Hand,Hand]{
  const w=Math.sin(time*5.2),both=(x:number,y:number,z:number):readonly [Hand,Hand]=>[[-x,y,z],[x,y,z]];
- if(sign==='come')return both(.2,1.24+.15*w,.40-.10*w);
- if(sign==='slow')return both(.44,1.12+.09*Math.sin(time*3.2),.33);
+ // Never further off than the shortest arms of the crew get to standing up: past that the whole body goes down after the hands.
+ if(sign==='come')return both(.2,1.27+.15*w,.35-.07*w);
+ if(sign==='slow')return both(.42,1.17+.09*Math.sin(time*3.2),.26);
  if(sign==='stop')return both(.27,1.72,.24);
  const out:Hand=[to*.70,1.34+.05*w,.06],down:Hand=[-to*.218,.86,.03];return to>0?[down,out]:[out,down];
 }

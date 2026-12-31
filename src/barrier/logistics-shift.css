@@ -92,8 +92,12 @@
 .pit-team.bl-wheel[data-driving=true] .pt-step{margin:0;max-width:min(520px,100%);font-size:.84rem;padding:6px 10px}
 .bl-wheel .pt-head [data-pt=view]{margin-left:auto}
 @media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:calc(max(10px,env(safe-area-inset-left)) + 120px + var(--guide,0px));right:130px}}
-/* The shortest phones, sideways: Creep and Horn stand as high as the crew row, so the row moves left, over the stick. */
-@media(max-height:374px){.pit-team.bl-wheel[data-driving=true] .pt-top{left:10px;right:142px}.pit-team.bl-wheel[data-driving=true] .pt-step{margin-left:120px}.pit-team.bl-wheel[data-driving=true] .pt-crew{justify-self:start;width:calc(100vw - 253px)}}
+/* On a low screen the hidden area for the stick reaches up to the crew row: the row's buttons lie on top of it. */
+.pit-team.bl-wheel .pt-top{z-index:3}
+/* Somebody talking takes a strip off the bottom of the picture: a slightly smaller stick then still ends below the crew row. */
+@media(max-height:400px){.bl-wheel .pt-stick{width:112px;height:112px}}
+/* Phones sideways: Creep and Horn stand as high as the crew row, so the row moves left, over the stick. */
+@media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{left:10px;right:142px}.pit-team.bl-wheel[data-driving=true] .pt-step{margin-left:120px}.pit-team.bl-wheel[data-driving=true] .pt-crew{justify-self:start;width:calc(100vw - 253px)}}
 /* Sideways there is little height to spare, so the picture fills the screen, as in the pit: the title and the
    crew row lie along its top, the counter and the brief stand small on the left, the buttons along the bottom.
    The count sheet at the start and the forklift screen keep their own layouts. */
@@ -129,5 +133,11 @@
 @media(max-width:400px) and (max-height:600px) and (orientation:portrait){.bl-shift .bc-head{padding-block:4px}.bl-shift .bc-head h2{font-size:1rem}.bl-hud{padding-block:4px}.bl-console{padding-block:5px}.bl-console .pt-crew small{display:none}}
 /* Upright, a bay button is never narrower than its longest word. */
 @media(orientation:portrait){.bl-shift .bl-bays button{min-width:min-content;padding-inline:4px;font-size:.76rem}}
-/* The shortest phones sideways: the speed and fork readout goes down between the stick and the levers. */
-@media(max-height:340px) and (orientation:landscape){.bl-shift .pt-mid .pt-gauge{position:absolute;top:158px;right:226px;width:max-content;max-width:166px;font-size:.6rem}.bl-shift .pt-gauge span{display:inline-block;white-space:nowrap}}
+/* Phones sideways: the speed and fork readout goes down between the stick and the levers, clear of the View button. */
+@media(max-height:460px) and (orientation:landscape){.bl-shift .pt-mid .pt-gauge{position:absolute;top:158px;right:226px;width:max-content;max-width:166px;font-size:.6rem}.bl-shift .pt-gauge span{display:inline-block;white-space:nowrap}}
+/* While somebody talks the picture ends higher: Creep stands over Horn beside the tilt levers, clear of View and the crew buttons, with the readout next to them. */
+@media(max-height:400px) and (orientation:landscape){
+.bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid{right:calc(max(14px,env(safe-area-inset-right)) + 218px);bottom:0;width:66px}
+.bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid div{flex-direction:column}.bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid div button{flex:none;width:100%;min-height:44px}
+.bl-shift[data-dialogue-docked=true] .bl-wheel .pt-mid .pt-gauge{top:auto;bottom:0;right:calc(100% + 8px);max-width:min(166px,calc(100vw - 460px))}
+}

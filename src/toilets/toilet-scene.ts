@@ -1,4 +1,5 @@
 import {crosses} from '../plant/in-the-way';
+import {PICTURE} from '../plant/picture-time';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -627,7 +628,7 @@ export class ToiletScene{
  }
  private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){
-  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(this.driving&&!this.auto?PICTURE.machine:PICTURE.longest,(now-this.last)/1000);this.last=now;if(document.hidden)return;
   // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
   if(this.newSize){this.newSize=false;this.resize();}
   // Real time on slow pictures too: several small steps, never slow motion.

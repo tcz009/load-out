@@ -15,6 +15,7 @@ import {PALLET,T9,forkHeight,forkPoint,type Load} from './tele-motion';
 import {cabEye,createCab} from './cab';
 import {BOOM_PAD,DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
 import {at} from '../plant/forklift-motion';
+import {PICTURE} from '../plant/picture-time';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import '../barrier/barrier-shift.css';
@@ -447,7 +448,7 @@ export class TelehandlerSideJob {
   update(dt:number,raw=dt){
     if(this.done||document.hidden||!Number.isFinite(raw)){this.idleSeconds=0;return;}
     // Whole seconds of play on a slow phone: the frame is cut into short steps, never thrown away.
-    const total=clamp(raw,0,.3);let left=total;while(this.active&&left>1e-5){const d=Math.min(1/40,left),i=this.controls.read();this.elapsed+=d;this.shift.step(d,i);this.settle();left-=d;}
+    const total=clamp(raw,0,this.active?PICTURE.machine:.3);let left=total;while(this.active&&left>1e-5){const d=Math.min(1/40,left),i=this.controls.read();this.elapsed+=d;this.shift.step(d,i);this.settle();left-=d;}
     this.soundTick(total);const s=this.shift,paused=this.card==='pause';
     this.talk(total);
     if(this.scenario.surface==='foh'&&!paused){

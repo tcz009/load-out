@@ -1,8 +1,9 @@
 import {expect,it} from 'vitest';
-import {LAST,Thumb,letGoWrong} from './e2e/restock-driver';
+import {FORKS,LAST,Thumb,letGoWrong,noseWay,setForks} from './e2e/restock-driver';
 import {RestockYard} from '../src/site-service/restock-yard';
+import {RestockHints} from '../src/site-service/restock-advice';
 import {F25,axle,type AssistStep,type StillagePose} from '../src/plant/forklift-motion';
-import {carryLegs,clearLegs,dropFor,returnLegs,type Leg} from '../src/site-service/restock-plan';
+import {LOW_LIFT,PICK_Z,carryLegs,clearLegs,dropFor,returnLegs,type Leg} from '../src/site-service/restock-plan';
 const steps=(l:Leg):AssistStep[]=>l.map(s=>({kind:'drive',path:s.path,reverse:s.reverse,speed:s.reverse?1.8:2.4}));
 const facing=(a:{x:number;z:number},b:{x:number;z:number},reverse:boolean)=>Math.atan2(b.x-a.x,b.z-a.z)+(reverse?Math.PI:0);
 /** One way driven at ten pictures a second, the thumb seeing only every `late` of them and moving one look later. */
@@ -47,4 +48,33 @@ it('backing off the last pallet ends when the game takes the machine, and only w
   expect(at(z-1)).toMatch(/m short/);expect(at(d.z+3)).toMatch(/not clear/);expect(at(z,{carrying:true})).toMatch(/still on/);expect(at(z,{phase:'clear'})).toMatch(/phase clear/);
  }
  expect(short,'taken before the thumb thought it was there').toBeGreaterThan(0);
+});
+/** The third pallet on the lift, and the machine wherever it is put. */
+function atLift(pose:Partial<RestockYard['motion']['pose']>){
+ const y=new RestockYard(),l=y.crew.lorry;Object.assign(l,{here:true,offset:0,lift:LOW_LIFT});Object.assign(y.crew.pallets[2],{x:0,y:LOW_LIFT,z:PICK_Z});y.offer(2);Object.assign(y.motion.pose,{x:0,z:3.6,heading:Math.PI,speed:0,steer:0},pose);
+ const hints=new RestockHints();let clock=0,event='';
+ const step=(i:{throttle?:number;steer?:number;lift?:number},seconds=.15)=>{for(let s=0;s<Math.round(seconds/.05);s++){y.motion.bump=null;const r=y.motion.step({throttle:0,steer:0,lift:0,...i},.05,y.nearby(),y.supports(),y.cargo);if(r.stillage)y.cargo=r.stillage;if(r.event)event=r.event;clock+=.05;hints.step(clock,y.motion.bump!==null,r.issue,y.motion.carrying?null:y.motion.entry(y.cargo!),Math.abs(y.motion.pose.speed)>.01);}};
+ return {y,m:y.motion,step,clock:()=>clock,event:()=>event,said:()=>hints.text(clock,'',y.motion.entry(y.cargo!),false)};
+}
+/** GitHub run 53021163511, WebKit: the very spot where the machine stood for six minutes. */
+it('forks above the openings stop at the pallet; the screen says so, and lowering them a touch lets the player in',()=>{
+ const g=atLift({x:-.0146,z:3.0857,heading:3.1383,fork:.3892}),z=g.m.pose.z;
+ g.step({throttle:.3},20);expect(z-g.m.pose.z).toBeLessThan(.05);expect(g.clock()).toBeCloseTo(20,1);expect(g.m.pose.fork).toBeCloseTo(.3892,4);
+ expect(g.said()).toBe('Forks are too high for the openings. Lower them a touch.');
+ g.step({lift:-1},.15);g.step({throttle:.3},8);expect(g.m.entry(g.y.cargo!).engaged).toBe(true);g.step({lift:1},.6);expect(g.event()).toBe('pickup');expect(g.m.carrying).toBe(true);
+});
+it('the browser tests set the forks to go in, however late the picture is',async()=>{
+ const over:number[]=[];
+ for(const late of [1,2,3,4])for(const start of [.0965,.12,.18,.5]){
+  const g=atLift({fork:start});let held=0,next=0;
+  // The lever and the picture are both late: `late` pictures go by before either is seen.
+  const look=()=>{for(let n=0;n<late;n++)g.step({lift:held});held=next;return Promise.resolve({fork:g.m.pose.fork,clock:g.clock()});};
+  await setForks({read:look,push:async v=>{next=v;}});
+  expect(g.m.pose.fork,late+' '+start).toBeGreaterThanOrEqual(FORKS.low);expect(g.m.pose.fork,late+' '+start).toBeLessThanOrEqual(FORKS.high);
+  const thumb=new Thumb(noseWay(axle(g.m.pose)));for(let n=0,last=g.clock();n<400&&!thumb.done;n++){const i=thumb.at({pose:{...g.m.pose},carrying:false},Math.max(.001,g.clock()-last));last=g.clock();g.step(i);}
+  expect(thumb.done,late+' '+start+' '+JSON.stringify(g.m.pose)).toBe(true);
+  // What the tests did before: hold the key until the height shows, and never look again.
+  const o=atLift({fork:.0965});for(let n=0;o.m.pose.fork<=.234;n++)o.step({lift:1});for(let n=0;n<late;n++)o.step({lift:1});over.push(o.m.pose.fork);
+ }
+ console.log('held until seen, forks end at '+[...new Set(over.map(v=>v.toFixed(3)))].join(', '));expect(Math.max(...over)).toBeGreaterThan(.3755);
 });

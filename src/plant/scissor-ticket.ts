@@ -11,6 +11,7 @@ import {at,overlaps,wrapAngle,type Solid} from './forklift-motion';
 import {LampHand,type Aim} from './lamp-focus';
 import {blendShot,overShoulder,type Shot} from './platform-view';
 import {GUESSES,LIFT_COURSES,Steady,hallSolids,liftParked,type LiftCourse} from './ticket-plan';
+import {TicketCast,atLamp,halfOf,loadTicketCrew,type AtLamp,type TicketModels} from './ticket-cast';
 import {Cones,TicketRun,V,clamp,lerp,type TicketHost} from './ticket-run';
 /** The scissor lift ticket, driven: over to the mark, steady it, up, one lamp
  * pointed and clamped by hand, right down, and home. */
@@ -18,13 +19,13 @@ type Part='drive'|'steady'|'up'|'lamp'|'down'|'home';
 const STILL:LiftInput={throttle:0,steer:0,lift:0};
 export class ScissorTicket extends TicketRun{
  protected readonly views=['Behind the lift','From the platform','From above'];
- private readonly c:LiftCourse;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private readonly fixed:Solid[];private readonly venue:FocusVenue;private readonly cones:Cones;private readonly walk=new CrewWalk();private readonly trunk=new T.Group();private crosser:Crosser|null=null;
+ private readonly c:LiftCourse;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private readonly fixed:Solid[];private readonly venue:FocusVenue;private readonly cones:Cones;private readonly walk=new CrewWalk();private readonly trunk=new T.Group();private readonly half:T.Vector3;private readonly cast:TicketCast;private atLamp:AtLamp|null=null;private crosser:Crosser|null=null;
  private hand:LampHand|null=null;private aim:Aim|null=null;private steady=new Steady();private assist:ScissorAssist|null=null;private levers:LiftInput=STILL;private high=0;private house=1;private pulled=false;private clicked=0;private done=false;private readonly rests=new Map<number,Aim>();private readonly grip={at:V(0,0,0),yaw:0};
  private readonly level=document.createElement('div');private readonly bubble=document.createElement('b');private part:Part='drive';/** painted once the lamp is done, so there is only ever one yellow box to look for */private readonly box=new T.Group();
- static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),Cones.art()]);return new ScissorTicket(container,host,art,rig,crew,cone);}
- private constructor(container:HTMLElement,host:TicketHost,art:FocusArt,private readonly rig:ScissorRig,private readonly crew:ReturnType<typeof makeMojoCrew>,cone:T.Group){
+ static async create(container:HTMLElement,host:TicketHost){const crew=makeMojoCrew('crew',2),[art,rig,cone,people]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),Cones.art(),loadTicketCrew('scissor')]);return new ScissorTicket(container,host,art,rig,crew,cone,people);}
+ private constructor(container:HTMLElement,host:TicketHost,art:FocusArt,private readonly rig:ScissorRig,private readonly crew:ReturnType<typeof makeMojoCrew>,cone:T.Group,people:TicketModels){
   super(container,host,'scissor',1.4);this.c=LIFT_COURSES[host.course.stage];this.fixed=hallSolids(this.c);this.venue=new FocusVenue(this.scene,art);this.venue.layout(this.c.shift);this.cones=new Cones(cone,this.scene);
-  const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.72,.8,.8);this.scene.add(rig.root,crew.actors[1].root,this.trunk);
+  const box=art.trunk.clone(true);box.position.y=0;box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.trunk.add(box);this.trunk.scale.set(.74,.8,.8);this.half=halfOf(this.trunk);this.cast=new TicketCast('scissor',crew.actors,people,host.audio);rig.skin=this.cast.skin(0);this.scene.add(rig.root,crew.actors[1].root,this.trunk);
   for(const [w,d,x,z] of [[1.7,.07,0,1.25],[1.7,.07,0,-1.25],[.07,2.57,.82,0],[.07,2.57,-.82,0]]){const m=addBox(this.box,[w,.008,d],[x,.008,z],'#f2c452');m.castShadow=false;m.receiveShadow=true;}this.box.position.set(this.c.park.x,0,this.c.park.z);this.scene.add(this.box);
   this.level.className='tr-level';this.level.hidden=true;this.level.setAttribute('aria-hidden','true');this.level.append(document.createElement('i'),this.bubble);this.root.append(this.level);
   this.q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');this.q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');this.q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');
@@ -74,11 +75,11 @@ export class ScissorTicket extends TicketRun{
  protected live(dt:number){
   const c=this.crosser,o=this.crew.actors[1],won=this.phase==='done'&&this.passed;this.cones.update(dt);
   if(this.phase==='done')this.motion.step(dt,STILL,this.fixed);
-  this.walk.dt=dt;
+  this.walk.dt=dt;this.cast.pass(dt);
   // Passed: one of the crew stands in the light you set.
-  if(won&&this.after>.9){const l=this.lamp;o.root.visible=true;this.trunk.visible=false;o.root.position.set(l.mark.x,STAGE.y,l.mark.z);o.root.rotation.y=0;const u=clamp((this.after-1.2)*3,0,1);this.walk.pose(o,0,u,.76,[V(-.2,1.02,.12),V(.34,lerp(.95,1.62,u)+Math.sin(this.after*5)*.03,.26)]);return;}
+  if(won&&this.after>.9){const l=this.lamp;o.root.visible=true;this.trunk.visible=false;o.root.position.set(l.mark.x,STAGE.y,l.mark.z);o.root.rotation.y=0;this.cast.free(this.walk,1);const u=clamp((this.after-1.2)*3,0,1);this.walk.pose(o,0,u,.76,[V(-.2,1.02,.12),V(.34,lerp(.95,1.62,u)+Math.sin(this.after*5)*.03,.26)]);return;}
   if(!c)return;if(c.step(dt,this.inWay))this.fault('cut','Give way at the green walkway.');
-  o.root.position.set(c.x,0,c.z);o.root.rotation.y+=clamp(wrapAngle(c.heading-o.root.rotation.y),-dt*4.5,dt*4.5);this.walk.pose(o,0,1,.98);const f=o.root.rotation.y;this.trunk.position.set(c.x+Math.sin(f)*.42,.86,c.z+Math.cos(f)*.42);this.trunk.rotation.y=f;
+  this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:o.root.rotation.y+clamp(wrapAngle(c.heading-o.root.rotation.y),-dt*4.1,dt*4.1)},this.trunk,this.half);
  }
  private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  protected draw(dt:number){
@@ -86,7 +87,7 @@ export class ScissorTicket extends TicketRun{
   const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
   for(const l of LAMPS){const mine=l.id===this.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?lit?1:this.done?.22:0:0;rig.aim(mine?this.aim??this.hand?.aim??this.rest(l.id):this.rest(l.id),won&&mine?1:0);}
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(run&&this.part==='lamp'&&this.hand){this.venue.lamps.get(this.c.lamp)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
-  this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);if(run)this.rig.sound(this.host.audio,dt,p);
+  this.rig.lampWork=this.atLamp=lamp?atLamp(this.venue.lamps.get(this.c.lamp)!.tilt,p,lamp.yaw,this.atLamp):null;this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);this.cast.draw(dt,this.camera,this.renderer.domElement.height);if(run)this.rig.sound(this.host.audio,dt,p);
   this.venue.target(this.done?null:this.c.lamp,this.c.shift);this.venue.rings(run&&this.high>.4&&!this.done?this.lamp:null,this.c.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(won?0:p.x,won?-3:p.z);
   this.box.visible=this.done;const show=run&&this.part==='steady'&&Math.abs(p.speed)<.05;this.level.hidden=!show;if(show){this.bubble.style.transform='translateX('+(this.steady.bubble*80).toFixed(1)+'px)';this.level.classList.toggle('ok',Math.abs(this.steady.bubble)<GUESSES.bubble);}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,d=this.root.dataset;Object.assign(d,{lift:n(p.x,p.z,p.heading,p.floor,p.speed,p.steer),aim:this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'',lamp:String(this.done?0:this.c.lamp),miss:(this.hand?.miss??0).toFixed(3),clamp:(this.hand?.clamp??0).toFixed(2),part:this.part,steady:this.steady.done.toFixed(2),crew:c?n(c.x,c.z,c.walking?1:0,c.dir):''});
@@ -122,5 +123,5 @@ export class ScissorTicket extends TicketRun{
   return blendShot(low,overShoulder(p,{x:l.mark.x,y:STAGE.y,z:l.mark.z},onSpot(p,lampSpot(l)),tall,look.zoom),up);
  }
  protected override follow(){return this.viewAt===1&&this.phase==='run'?14:6;}
- protected scrap(){this.rig.dispose();this.venue.dispose();this.crew.dispose();}
+ protected scrap(){this.cast.dispose();this.rig.dispose();this.venue.dispose();this.crew.dispose();}
 }

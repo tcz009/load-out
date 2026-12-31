@@ -12,3 +12,8 @@
 @media(max-height:460px){.rr-job[data-lever=false] .pt-mid button{min-width:80px}}
 @media(max-height:460px){.rr-job .sp-hands .sp-stick{flex-basis:104px;width:104px;height:104px}.rr-job .rv-message{margin:2px 0;min-height:0}.rr-job .sp-panel:has([data-kind=hands]) footer{position:fixed;z-index:3;left:calc(env(safe-area-inset-left) + 18px);bottom:18px;margin:0}.rr-job .sp-panel:has([data-kind=hands]) footer small{display:none}.rr-job[data-lever=false] .tc-read{left:58%}.rr-job .rr-stars{font-size:26px}.rr-job .rr-stars{gap:6px}.rr-job[data-lever=true] .tc-read{top:auto;bottom:calc(env(safe-area-inset-bottom) + 20px)}}
 .rr-job .rv-message:empty{display:none}
+/* The advice stands on one line beside the view; on the lowest phones the step bar gives its row to the stick. */
+@media(max-width:760px) and (max-height:460px){.rr-job[data-mode=drive] .rv-panel>.rv-message{width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box}}
+@media(max-height:360px){.rr-job[data-mode=drive] .rv-steps{display:none}}
+/* The low wide phones, 812 by 375 and its like: the crew's buttons stay in one row with the view button, so they end above the stick. */
+@media(max-height:389px) and (min-width:761px){.rr-job[data-mode=drive] .rv-panel{width:318px}.rr-job[data-mode=drive] .rv-count{display:none}.rr-job[data-mode=drive] .rv-controls[data-kind=drive]{flex-wrap:nowrap}.rr-job[data-mode=drive] .crew-bar{flex:1 1 0;width:auto;min-width:0;gap:5px}.rr-job[data-mode=drive] .crew-bar button{padding-inline:4px}.rr-job[data-mode=drive] .crew-bar small{display:none}.rr-job[data-mode=drive] .crew-bar b{font-size:.75rem}}
