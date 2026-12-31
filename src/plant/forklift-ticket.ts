@@ -143,7 +143,7 @@ export class ForkliftTicket extends TicketRun{
  // ---- People ----------------------------------------------------------------------
  protected live(dt:number){
   const c=this.crosser;if(c){const cut=c.step(dt,this.covers);if(cut)this.fault('cut','Stop short of the green walkway and let them by.');
-   const a=this.crew.actors[1],by=wrapAngle(c.heading-a.root.rotation.y);this.walk.dt=dt;this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:a.root.rotation.y+clamp(by,-dt*4.5,dt*4.5)},this.trunk,this.half);}
+   const a=this.crew.actors[1],by=wrapAngle(c.heading-a.root.rotation.y);this.walk.dt=dt;this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:a.root.rotation.y+clamp(by,-dt*4.1,dt*4.1)},this.trunk,this.half);}
   this.guideIn(dt);this.cast.pass(dt);this.cones.update(dt);
   const l=this.load;this.stack.position.set(l.x,l.y,l.z);this.stack.rotation.set(-(l.pitch??0),l.yaw,0);
  }
@@ -152,7 +152,7 @@ export class ForkliftTicket extends TicketRun{
   const a=this.crew.actors[0],q=a.root.position,m=this.motion,p=m.pose,cargo=m.carrying?CASES:null,reach=this.reach,done=this.phase==='done',risk=!done&&comingAt(p,cargo,reach,q);let to:Pt|null=this.spot,quick=1.25;
   if(risk){to=stepClear(q,p,cargo,reach,this.solids(false));quick=2.4;}else if(Math.abs(p.speed)>.1&&comingAt(p,cargo,reach,this.spot,2.6,.35))to=null;
   const d=to?Math.hypot(to.x-q.x,to.z-q.z):0;if(to&&d>.02){const go=Math.min(d,dt*quick),x=q.x+(to.x-q.x)/d*go,z=q.z+(to.z-q.z)/d*go;if(!this.covers(x,z,.04)){q.x=x;q.z=z;}}
-  const seat=Math.atan2((done?this.camera.position.x:p.x-Math.sin(p.heading)*.24)-q.x,(done?this.camera.position.z:p.z-Math.cos(p.heading)*.24)-q.z),by=wrapAngle(seat-a.root.rotation.y);a.root.rotation.y+=clamp(by,-dt*4.5,dt*4.5);this.there=!risk&&d<.45&&Math.abs(by)<.5;
+  const seat=Math.atan2((done?this.camera.position.x:p.x-Math.sin(p.heading)*.24)-q.x,(done?this.camera.position.z:p.z-Math.cos(p.heading)*.24)-q.z),by=wrapAngle(seat-a.root.rotation.y);a.root.rotation.y+=clamp(by,-dt*4.1,dt*4.1);this.there=!risk&&d<.45&&Math.abs(by)<.5;
   this.walk.dt=dt;
   if(done){this.arms=clamp(this.arms+dt*4,0,1);const up=this.passed;this.walk.pose(a,0,this.arms,.76,[V(-.2,up?1.02:.9,.12),up?V(.34,1.62+Math.sin(this.after*5)*.03,.26):V(.2,.9,.12)]);return;}
   const want=risk?null:this.sign;
