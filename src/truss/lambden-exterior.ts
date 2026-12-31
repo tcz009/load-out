@@ -8,7 +8,7 @@ import './lambden-exterior.css';
 export const LAMBDEN_EXTERIOR_URL=assetUrl('model.venue.lambden-exterior');
 export const LAMBDEN_EXTERIOR_ART=assetUrl('env.thumb.lambden-exterior');
 /** How brightly each lit surface of the model glows, by day and at dusk. */
-const GLOW:Record<string,readonly [number,number]>={'Foyer glow':[.75,1.7],'Canopy bulbs':[1.5,3.4],'Sign letters':[.7,1.8]};
+const GLOW:Record<string,readonly [number,number]>={'Foyer glow':[.75,1.05],'Canopy bulbs':[.95,1.35],'Sign letters':[.6,.95]};
 export const isLambdenRoom=(id:unknown)=>id==='koko-theatre-2025'||id==='koko-inspired';
 function disposeTree(object:T.Object3D){
  const geometry=new Set<T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();
@@ -47,7 +47,7 @@ export class LambdenExteriorView{
   this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0006;this.sun.shadow.normalBias=.035;
   Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:20,bottom:-19,near:5,far:75});
   this.scene.add(this.ambient,this.sun,this.fill,this.frontage);
-  for(const x of [-6,0,6]){const lamp=new T.PointLight(0xffc274,7,7.5,1.6);lamp.position.set(x,5,7.25);this.scene.add(lamp);this.canopy.push(lamp);}
+  for(const x of [-6,0,6]){const lamp=new T.PointLight(0xffb45e,5,9,1.3);lamp.position.set(x,4.3,8.1);this.scene.add(lamp);this.canopy.push(lamp);}
   for(const x of [-6.8,0,6.8]){
    const wash=new T.SpotLight(0xffa24d,0,24,.55,.62,2);wash.position.set(x,.35,12.3);wash.target.position.set(x,9.5,8.2);
    this.scene.add(wash,wash.target);this.uplights.push(wash);
@@ -82,9 +82,11 @@ export class LambdenExteriorView{
  }
  private fit(){
   const c=this.renderer.domElement;const aspect=Math.max(.2,c.clientWidth/Math.max(1,c.clientHeight));this.lastAspect=aspect;
-  this.cam.aspect=aspect;this.cam.updateProjectionMatrix();
+  // Phone on its side: the words stand in a column on the left, the building fills the rest.
+  const w=c.clientWidth,h=c.clientHeight,column=h<=520&&aspect>1.3?Math.min(290,w*.36):0;this.cam.aspect=aspect;
+  if(column)this.cam.setViewOffset(w,h,-column/2,0,w,h);else this.cam.clearViewOffset();this.cam.updateProjectionMatrix();
   const tangent=Math.tan(T.MathUtils.degToRad(this.cam.fov)/2);
-  const d=Math.max(this.width/(2*tangent*aspect*.82),this.height/(2*tangent*.60),34);
+  const d=Math.max(this.width/(2*tangent*aspect*.82),this.height/(2*tangent*(column?.76:.60)),column?28:34);
   this.controls.target.set(0,this.height*.48,1.8);
   this.cam.position.set(d*.19,this.height*.57,d*.98+1.8);this.controls.update();this.dirty=true;
  }
@@ -96,7 +98,7 @@ export class LambdenExteriorView{
   this.scene.background=new T.Color(sky);this.scene.fog=new T.Fog(sky,125,250);this.ambient.intensity=this.night?.48:1.8;
   this.sun.intensity=this.night?.65:2.6;this.sun.color.set(this.night?0x8ba8ff:0xfff3df);
   this.fill.intensity=this.night?.3:.6;this.frontage.intensity=this.night?1.65:0;
-  for(const wash of this.uplights)wash.intensity=this.night?150:0;for(const lamp of this.canopy)lamp.intensity=this.night?34:7;this.glow();
+  for(const wash of this.uplights)wash.intensity=this.night?115:0;for(const lamp of this.canopy)lamp.intensity=this.night?13:5;this.glow();
   this.el.querySelector('[data-lambden=day]')!.setAttribute('aria-pressed',String(!this.night));this.el.querySelector('[data-lambden=night]')!.setAttribute('aria-pressed',String(this.night));
   this.dirty=true;
  };

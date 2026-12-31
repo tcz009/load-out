@@ -17,7 +17,7 @@ const PAINT:Record<Paint,{color:number;rough:number;metal?:number;skin?:TheatreS
  tile:{color:0x146a63,rough:.3,skin:'glazed',size:1.2},brick:{color:0xc98d48,rough:.86,skin:'honeybrick',size:1.6},
  plaster:{color:0xcf9f5c,rough:.9,skin:'plaster',size:2.6},boards:{color:0x6d4c31,rough:.62,skin:'wood',size:2.5},
  plum:{color:0x571e39,rough:.6},velvet:{color:0x7a2347,rough:.95},gold:{color:0xe2a83c,rough:.36,metal:.35},cream:{color:0xe9d8b4,rough:.8},
- teal:{color:0x1b6a66,rough:.55},dark:{color:0x2a1d1c,rough:.7},lamp:{color:0xffdf9e,rough:.5,glow:.95},
+ teal:{color:0x1b6a66,rough:.55},dark:{color:0x2a1d1c,rough:.7},lamp:{color:0xffc56e,rough:.5,glow:.62},
 };
 const vec=(p:V)=>new THREE.Vector3(...p);
 /** Lamps of the ceiling ring hang no lower than this, above every truss and motor. */
