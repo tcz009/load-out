@@ -209,7 +209,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-42a4fe49.glb` | GLB | 27637 triangles, 3 draw calls, 1203464 bytes. |
 | `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | `public/assets/models/crew/pigeon-ea2d3e41.glb` | GLB | 10084 triangles, 13 draw calls however many birds, 337568 bytes. |
-| `model.crew.rat` | Site rat | `production` | P1 | `public/assets/models/crew/rat-fc389ce8.glb` | GLB | 5854 triangles near, 1943 far, 80 for the chip, 351464 bytes. |
+| `model.crew.rat` | Site rat | `production` | P1 | `public/assets/models/crew/rat-cb442309.glb` | GLB | 5986 triangles near, 1853 far, 80 for the chip, 392476 bytes. |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
 | `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
@@ -2067,7 +2067,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-42a4fe49.glb` |
 | `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/pigeon-ea2d3e41.glb` |
-| `model.crew.rat` | Site rat | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rat-fc389ce8.glb` |
+| `model.crew.rat` | Site rat | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rat-cb442309.glb` |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
 | `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
@@ -9227,10 +9227,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.rat` — Site rat
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rat-fc389ce8.glb` (registry path `assets/models/crew/rat-fc389ce8.glb`; served from the public root, 343.2 KB)
+- **Location / filename:** `public/assets/models/crew/rat-cb442309.glb` (registry path `assets/models/crew/rat-cb442309.glb`; served from the public root, 383.3 KB)
 - **Purpose:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
 - **Screens:** `living-festival`, `rubbish-round`
-- **Format / max size:** GLB · max 400.0 KB · shipped 343.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 400.0 KB · shipped 383.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Built and painted from the approved rat picture by scripts/crew-3d/rat.py.
@@ -9247,14 +9247,14 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Pivot | Ground, under the feet. |
 | Origin | Ground, under the feet. |
 | Animations | None in the file. Moved by src/render/rat-figure.ts. |
-| Bones | 36, all with no turn at rest. |
+| Bones | 37, all with no turn at rest. |
 | Bones / nodes | SiteRat, Rat (near), RatFar (light), Chip |
-| Materials | Three: coat, ear (lets the light through) and wet (eyes, nose, teeth), all from one picture. |
+| Materials | Four: coat, ear (lets the light through) and wet (eyes, nose, teeth) from one picture, and cut-out fluff from a small second one. |
 | Collision | None. They keep clear of solids by themselves. |
 | Attachments | Chip in the hands or mouth. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 5854 triangles near, 1943 far, 80 for the chip, 351464 bytes. |
+| Budget | 5986 triangles near, 1853 far, 80 for the chip, 392476 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.sam` — Sam, health and safety

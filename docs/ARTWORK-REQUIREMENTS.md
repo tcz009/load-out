@@ -867,9 +867,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.crew.rat` — Site rat
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rat-fc389ce8.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`, `rubbish-round`
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rat-cb442309.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`, `rubbish-round`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 400.0 KB
-- **Goes to:** replace `public/assets/models/crew/rat-fc389ce8.glb` or add the new file at the path in the register
+- **Goes to:** replace `public/assets/models/crew/rat-cb442309.glb` or add the new file at the path in the register
 - **Why:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
 - **Art brief:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
 - **Notes:** Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.

@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
 
 /** Made by scripts/crew-3d/rat.py. Every bone rests with no turn on it, nose along +Z, so a pose is plain angles. */
-export const SITE_RAT = 'assets/models/crew/rat-fc389ce8.glb';
+export const SITE_RAT = 'assets/models/crew/rat-cb442309.glb';
 export async function loadSiteRat(): Promise<T.Object3D | null> {
   try { return (await new GLTFLoader().loadAsync(PUBLIC_BASE_URL + SITE_RAT)).scene; }
   catch (error) { console.warn('The site rat is unavailable', error); return null; }
@@ -17,7 +17,7 @@ const SPINE = ['hips', 'spine', 'chest', 'neck', 'head'] as const;
 const SIT = [-1.0, -1.1, -1.02, -0.5, 0.08], SNIFF = [-0.10, 0.26, 0.66, 0.74, 0.70];
 /** Where the front teeth meet, the end of the nose, and the axis the eyelids turn on. */
 const onHead = (y: number, z: number) => V(0, 0.112 + 1.17 * (y - 0.112), 0.056 + 1.17 * (z - 0.056)); // the head is 1.17 times its drawn size, as in rat.py
-export const MOUTH = onHead(0.1105, 0.1035), NOSE = onHead(0.1245, 0.126);
+export const MOUTH = onHead(0.1062, 0.1045), NOSE = onHead(0.1245, 0.126);
 const LOOK = V(0.52, 0.10, 0.85).normalize(), ACROSS = V(0, 1, 0).cross(LOOK).normalize(), LID = ACROSS.clone().multiplyScalar(Math.cos(0.2618)).addScaledVector(LOOK.clone().cross(ACROSS), -Math.sin(0.2618)), TAILS = 7;
 /** One whole round of the feet, in metres: creeping, and bounding flat out. */
 const CREEP = 0.1, BOUND = 0.34;
@@ -59,13 +59,13 @@ export class RatFigure {
     this.seed = seed * 7919 + 13; this.time = seed * 3.7; /* Two rats that turn up together must not blink together. */ this.blinkIn = 1.2 + 3 * this.random(); this.root.name = 'site-rat'; this.root.add(model);
     const need = (n: string) => { const o = model.getObjectByName(n); if (!o) throw new Error('The rat has no ' + n); return o; };
     this.near = need('Rat'); this.far = need('RatFar'); this.chip = need('Chip'); this.chipScale = this.chip.scale.clone(); this.far.visible = false;
-    model.traverse((o) => { if (o instanceof T.Mesh) { o.receiveShadow = true; /* A thin ear lets the light through: its shadow would only make a black patch on the neck. */ o.castShadow = (o.material as T.Material).name === 'Coat'; o.frustumCulled = false; } });
+    model.traverse((o) => { if (o instanceof T.Mesh) { o.receiveShadow = true; /* A thin ear lets the light through: its shadow would only make a black patch on the neck. */ o.castShadow = (o.material as T.Material).name === 'Coat'; o.frustumCulled = false; /* Cut-out hair with soft edges. */ const m = o.material as T.Material; if (m.name === 'Fluff') Object.assign(m, { alphaToCoverage: true, /* The picture itself stays solid behind a soft edge, or the page would shine through it. */ blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); } });
     model.updateWorldMatrix(true, true); const inv = model.matrixWorld.clone().invert();
     need('hips').traverse((o) => { this.bone.set(o.name, o); this.rest.set(o.name, o.getWorldPosition(V(0, 0, 0)).applyMatrix4(inv)); this.q.set(o.name, new T.Quaternion()); this.p.set(o.name, V(0, 0, 0)); if (o.name !== 'hips') this.up.set(o.name, o.parent!.name); });
     // The bones are worked out here in full, so each stands by itself and one can be made fatter without the next.
     const all = need('hips').parent!; for (const b of this.bone.values()) all.add(b);
     // Hair is lit the same from behind, or the tufts would go black.
-    model.traverse((o) => { if (o instanceof T.Mesh && (o.material as T.Material).name === 'Coat') (o.material as T.Material).onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; });
+    model.traverse((o) => { if (o instanceof T.Mesh && ['Coat', 'Fluff'].includes((o.material as T.Material).name)) (o.material as T.Material).onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; });
     const leg = (s: 'L' | 'R', front: boolean): Leg => { const names = (front ? ['arm', 'fore', 'hand', 'fingers'] : ['thigh', 'shin', 'foot', 'toes']).map((n) => n + s) as Leg['names'], [h, k, a] = names.map((n) => this.rest.get(n)!), line = a.clone().sub(h), bend = k.clone().sub(h); bend.addScaledVector(line, -bend.dot(line) / line.lengthSq()).normalize();
       return { names, side: s === 'L' ? 1 : -1, front, a: k.distanceTo(h), b: a.distanceTo(k), bend, line, at: V(0, 0, 0), from: V(0, 0, 0), yaw: 0, yawFrom: 0, lift: 0, down: true, u: 1, hop: -1 }; };
     this.feet = [leg('L', false), leg('R', false), leg('L', true), leg('R', true)]; this.place(0, 0, 0);
@@ -77,7 +77,7 @@ export class RatFigure {
   /** Where a bone is, in the world. */
   where(name: string, from = V(0, 0, 0), out = V(0, 0, 0)): T.Vector3 { return this.root.localToWorld(out.copy(from).sub(this.rest.get(name)!).applyQuaternion(this.q.get(name)!).add(this.p.get(name)!)); }
   /** Put down somewhere new, all four feet under it. */
-  place(x: number, z: number, heading: number): void { this.root.position.set(x, 0, z); this.root.rotation.set(0, heading, 0); this.last.set(x, 0, z); this.lastYaw = heading; this.go.set(0, 0, 0); this.spin = this.run = 0; this.stand(); }
+  place(x: number, z: number, heading: number): void { this.root.position.set(x, 0, z); this.root.rotation.set(0, heading, 0); this.last.set(x, 0, z); this.lastYaw = heading; this.go.set(0, 0, 0); this.spin = this.run = this.bite = 0; this.stand(); }
   /** Straight into the pose it has been told to take. */
   settle(): void { this.seat = this.sit ? 1 : 0; this.nose = this.sniff ? 1 : 0; this.stand(); }
   private stand(): void { for (const f of this.feet) { this.home(f, f.at); f.yaw = this.root.rotation.y + this.toeOut(f); f.lift = 0; f.down = true; f.hop = -1; } this.pose(0); }
@@ -135,7 +135,7 @@ export class RatFigure {
     this.put(n0, this.q.get(this.up.get(n0)!)!); const h = this.p.get(n0)!, reach = (f.a + f.b) * 0.985 + (f.front ? BLADE : HIP), swing = f.down ? 0 : Math.sin(Math.PI * clamp(f.u, 0, 1)), tip = new T.Quaternion(), arm = V(0, 0, 0), first = swing * (f.front ? 0.9 : 0.7) * Math.max(this.run, 0.35);
     const heel = (p: number) => arm.copy(ankle).sub(toe).applyQuaternion(tip.setFromAxisAngle(X, p)).applyQuaternion(turn).add(ball);
     let p = first; while (p < 1.35 && heel(p).distanceTo(h) > reach) p += 0.05; heel(p);
-    this.limb(f, arm.clone(), f.front ? V(f.side * 0.35, 0, -1) : V(f.side * 0.22, 0.25, 1)); this.put(n2, turn.clone().multiply(tip)); this.put(n3, turn.clone().multiply(new T.Quaternion().setFromAxisAngle(X, swing * p * 0.8)));
+    this.limb(f, arm.clone(), f.front ? V(f.side * 0.35, 0, -1) : V(f.side * -1.1, 0.25, 1)); this.put(n2, turn.clone().multiply(tip)); this.put(n3, turn.clone().multiply(new T.Quaternion().setFromAxisAngle(X, swing * p * 0.8)));
   }
   private back5(pitch: number[], yaw: number[], roll: number, x: number, y: number, z: number): void { this.p.get('hips')!.copy(this.rest.get('hips')!).add(V(x, y, z)); SPINE.forEach((n, i) => { const q = new T.Quaternion().setFromEuler(new T.Euler(pitch[i], yaw[i], i === 4 ? roll : 0, 'YXZ')); if (i) this.put(n, q); else this.q.get(n)!.copy(q); }); }
 
@@ -149,17 +149,17 @@ export class RatFigure {
     const curl = Math.cos(TWO * (c - 0.95)) * run, rock = Math.sin(TWO * (c - 0.44)) * run, hop = (0.5 + 0.5 * Math.cos(2 * TWO * (c - 0.44))) * run, bend = clamp(this.spin * 0.05, -0.35, 0.35);
     const quick = Math.sin(t * 34) * nose * (Math.sin(t * 2.1) > -0.5 ? 1 : 0), breath = Math.sin(t * 3.1) * 0.012 * (1 - run);
     const own = [-0.24 * curl + 0.12 * rock, 0.1 * rock, 0.26 * curl + 0.12 * rock, 0.06 * curl + 0.24 * run, 0.02 * run], pitch = (nk: number) => SPINE.map((_, i) => lerp(own[i] + (i === 2 ? breath : 0), SNIFF[i] * (i > 2 ? nk : 1), nose) * (1 - seat) + (SIT[i] + (i === 2 ? breath * 2 : 0) + (i > 2 ? bite * 0.10 : 0)) * seat + (i === 4 ? this.nod + bite * 0.02 * Math.sin(t * 44) + quick * 0.03 : i === 3 ? this.nod * 0.4 : 0));
-    const yaw = [0, bend * 0.4, bend, bend + this.yaw * 0.35, bend + this.yaw], roll = Math.sin(t * 0.8) * 0.06 + seat * 0.05 - nose * this.yaw * 0.2, fly = this.fly = Math.max(0, Math.cos(TWO * (c - 0.43))) ** 2 * run, up = 0.010 * hop + 0.026 * fly + 0.012 * run + 0.006 * nose - 0.0115 * seat + 0.022 * seat * (1 - seat), forward = -0.008 * seat;
+    const yaw = [0, bend * 0.4, bend, bend + this.yaw * 0.35, bend + this.yaw], roll = Math.sin(t * 0.8) * 0.06 + seat * 0.17 - nose * this.yaw * 0.2, fly = this.fly = Math.max(0, Math.cos(TWO * (c - 0.43))) ** 2 * run, up = 0.010 * hop + 0.026 * fly + 0.012 * run + 0.006 * nose - 0.0070 * seat + 0.022 * seat * (1 - seat), forward = -0.008 * seat;
     let nk = 1; this.back5(pitch(nk), yaw, roll, 0, up, forward);
     if (nose > 0.02) { let lo = 0.4, hi = 1.5; for (let i = 0; i < 9; i++) { nk = (lo + hi) / 2; this.back5(pitch(nk), yaw, roll, 0, up, forward); if (this.at('head', NOSE).y > 0.0105 + 0.0025 * quick + (1 - nose) * 0.12) lo = nk; else hi = nk; } }
     // ---- mouth, eyes, ears
     this.blinkIn -= dt; if (this.blinkIn < 0) { this.blinkIn = 1.6 + this.random() * 3.4; this.blink = 1; } this.blink = Math.max(0, this.blink - dt / 0.17);
-    const shut = Math.sin(Math.PI * this.blink), eyeYaw = clamp(wantYaw - this.yaw, -0.22, 0.22), chew = bite * (0.19 + 0.12 * Math.sin(t * 44)), gape = 0.34 * run * (1 - this.carry) + chew + this.carry * 0.17; this.hang('jaw', gape);
+    const shut = Math.sin(Math.PI * this.blink), eyeYaw = clamp(wantYaw - this.yaw, -0.22, 0.22), chew = bite * (0.38 + 0.12 * Math.sin(t * 44)), gape = 0.50 * run * (1 - this.carry) + chew + this.carry * 0.17; this.hang('jaw', gape);
     // The two front teeth wait inside the lip and come down as the mouth opens.
-    this.hang('teeth', 0); this.p.get('teeth')!.add(V(0, 0.0075 * (1 - ease(gape / 0.14)), 0).applyQuaternion(this.q.get('head')!));
+    this.hang('teeth', 0); this.p.get('teeth')!.add(V(0, 0.0100 * (1 - ease(gape / 0.14)), 0).applyQuaternion(this.q.get('head')!));
     this.flickIn -= dt; if (this.flickIn < 0) { this.flickIn = 0.7 + this.random() * 2.6; this.flick = 1; this.flickSide = this.random() < 0.3 ? 0 : this.random() < 0.5 ? 1 : -1; } this.flick = Math.max(0, this.flick - dt / 0.26);
     for (const [s, side] of [['L', 1], ['R', -1]] as const) {
-      const lid = new T.Quaternion().setFromAxisAngle(V(LID.x, LID.y * side, LID.z * side), shut * 1.55 - 0.22 * nose - 0.12 * this.fright); this.put('lid' + s, this.q.get('head')!.clone().multiply(lid)); this.hang('eye' + s, -0.20 * nose + 0.16 * bite, clamp(eyeYaw + 0.34 * nose * this.look, -0.36, 0.36));
+      const lid = new T.Quaternion().setFromAxisAngle(V(LID.x, LID.y * side, LID.z * side), shut * 1.55 - 0.30 * nose - 0.16 * this.fright - 0.10 * seat); this.put('lid' + s, this.q.get('head')!.clone().multiply(lid)); this.hang('eye' + s, -0.28 * nose + 0.10 * bite, clamp(eyeYaw + 0.34 * nose * this.look, -0.36, 0.36));
       const tw = this.flickSide === 0 || this.flickSide === side ? Math.sin(this.flick * Math.PI * 2) * this.flick : 0; this.hang('ear' + s, -0.55 * this.back + 0.10 * nose + tw * 0.16, side * (0.35 * this.back - tw * 0.22 + 0.05 * Math.sin(t * 1.7 + side)), -side * (0.28 * this.back + 0.04 * Math.sin(t * 1.1)));
     }
     // ---- feet, then the hands when they are free
@@ -184,10 +184,12 @@ export class RatFigure {
       const flat = Math.sqrt(len * len - dy * dy); dir.set(-Math.sin(heading) * flat, dy, -Math.cos(heading) * flat); was.copy(b).sub(a); const q = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().negate().normalize()).multiply(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), was.negate().normalize()).invert());
       if (i) this.put(n, q); else { this.put(n, q); this.p.get(n)!.copy(from).setY(Math.max(from.y, 0.0098)); }
     }
+    // The pot belly drops forward and hangs when it sits.
+    this.hang('belly', 0); this.p.get('belly')!.add(V(0, -0.022 * seat, -0.002 * seat).applyQuaternion(this.q.get('belly')!));
     // ---- to the real bones
     for (const [n, b] of this.bone) { b.position.copy(this.p.get(n)!); b.quaternion.copy(this.q.get(n)!); }
     // Sat down it settles into a pear: wide in the seat, belly out in front.
-    const fat = (n: string, x: number, y: number, z: number, hump: number) => this.bone.get(n)!.scale.set(1 + x * seat + 0.06 * nose, 1 + y * seat + hump * nose, 1 + z * seat + 0.07 * fly); fat('hips', 0.34, 0.22, -0.16, 0.16); fat('spine', 0.56, 0.42, -0.02, 0.20); fat('chest', 0.42, 0.22, 0, 0.06);
+    const fat = (n: string, x: number, y: number, z: number, hump: number) => this.bone.get(n)!.scale.set(1 + x * seat + 0.06 * nose, 1 + y * seat + hump * nose, 1 + z * seat + 0.07 * fly); fat('hips', 0.52, 0.26, -0.24, 0.16); fat('spine', 0.56, 0.36, -0.02, 0.20); fat('chest', 0.24, 0.12, 0, 0.06); fat('belly', 0.55, 0.50, 0.05, 0.10);
   }
   /** A place on a bone, given where it is at rest, in the rat's own space. */
   private at(name: string, rest: T.Vector3): T.Vector3 { return rest.clone().sub(this.rest.get(name)!).applyQuaternion(this.q.get(name)!).add(this.p.get(name)!); }

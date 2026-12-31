@@ -24,7 +24,7 @@ try {
       shot(rows[0][4], rows[0][3], 900, y, 900, 500); pic(turn, rows[0][2], 0, y, 900, 500); y += 510;
       pic(turn, rows[1][2], 0, y, 450, 560); pic(turn, rows[2][2], 450, y, 450, 560); shot('', rows[1][3], 900, y, 450, 560); shot('', rows[2][3], 1350, y, 450, 560); y += 570;
       pic(turn, rows[3][2], 0, y, 900, 400); shot('', rows[3][3], 900, y, 900, 400); y += 410;
-      pic(main, [20, 30, 640, 930], 0, y, 900, 860); shot(sit, { yaw: 14, tall: .305, y: .126, z: -.02, pitch: 3 }, 900, y, 900, 860); y += 870;
+      pic(main, [20, 30, 640, 930], 0, y, 900, 860); shot(sit, { yaw: 14, tall: .325, y: .134, z: -.02, pitch: 3 }, 900, y, 900, 860); y += 870;
       pic(main, [690, 90, 830, 390], 0, y, 900, 420); shot(still + 'V.run(1,1.4);for(let i=0;i<60&&!V.rat.feet.every(f=>!f.down);i++)V.run(1/60,1.4);V.run(1/60,1.4);', { yaw: 90, tall: .275, y: .100, z: -.07 }, 900, y, 900, 420); y += 430;
       pic(main, [740, 505, 780, 395], 0, y, 900, 460); shot(still + 'V.rat.sniff=true;V.run(1);', { yaw: 62, tall: .225, y: .075, z: -.045, x: .02 }, 900, y, 900, 460); return c.toDataURL('image/jpeg', .9);
     }, [still, sit]));

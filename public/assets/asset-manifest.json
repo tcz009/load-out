@@ -17248,17 +17248,17 @@
         "pivot": "Ground, under the feet.",
         "origin": "Ground, under the feet.",
         "animations": "None in the file. Moved by src/render/rat-figure.ts.",
-        "bones": "36, all with no turn at rest.",
+        "bones": "37, all with no turn at rest.",
         "nodes": "SiteRat, Rat (near), RatFar (light), Chip",
-        "materials": "Three: coat, ear (lets the light through) and wet (eyes, nose, teeth), all from one picture.",
+        "materials": "Four: coat, ear (lets the light through) and wet (eyes, nose, teeth) from one picture, and cut-out fluff from a small second one.",
         "collision": "None. They keep clear of solids by themselves.",
         "attachments": "Chip in the hands or mouth.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "5854 triangles near, 1943 far, 80 for the chip, 351464 bytes.",
+        "budget": "5986 triangles near, 1853 far, 80 for the chip, 392476 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rat-fc389ce8.glb"
+      "path": "assets/models/crew/rat-cb442309.glb"
     },
     {
       "id": "model.crew.sam",
