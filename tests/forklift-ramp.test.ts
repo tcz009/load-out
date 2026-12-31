@@ -33,7 +33,9 @@ describe('Forklift on ramps and decks',()=>{
  it('the cab leans with the machine while the outside view stays level',()=>{
   const me=(lie:Lie)=>Object.assign(Object.create(ManualForklift.prototype),{operator:{actors:[{root:{visible:true}}]},lie}) as ManualForklift,pose:ForkPose={x:0,z:0,heading:0,speed:0,steer:0,roll:0,fork:.3,tilt:0,shift:0},look={yaw:0,pitch:0,zoom:1},slope={y:.5,pitch:.29,roll:0};
   const flat=me({y:0,pitch:0,roll:0}).view('cab',pose,look),lean=me(slope).view('cab',pose,look),aim=(v:{eye:T.Vector3;target:T.Vector3})=>v.target.clone().sub(v.eye).normalize().y;
-  expect(aim(lean)).toBeGreaterThan(aim(flat)+.15);expect(lean.eye.y).toBeGreaterThan(flat.eye.y+.4);
+  expect(aim(lean)).toBeGreaterThan(aim(flat)+.15);
+  // The seat is behind the front axle, so nose up it rises a little less than the machine does: exactly where the seat itself goes.
+  expect(lean.eye.y).toBeCloseTo(slope.y+flat.eye.y*Math.cos(slope.pitch)+flat.eye.z*Math.sin(slope.pitch),6);expect(lean.eye.y).toBeGreaterThan(flat.eye.y+.3);
   const out=me({y:0,pitch:0,roll:0}).view('chase',pose,look),high=me(slope).view('chase',pose,look);expect(high.eye.y-out.eye.y).toBeCloseTo(.5,9);expect(aim(high)).toBeCloseTo(aim(out),9);
  });
 });
