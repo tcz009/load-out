@@ -2926,3 +2926,7 @@
 .tm-room-film-panel small{color:#d1e0ec}
 .tm-room-recording .tm-studio,.tm-room-recording .tm-palette,.tm-room-recording .tm-toolbar,.tm-room-recording .tm-canvas{pointer-events:none}
 .tm-room-film-fields select{min-width:0;width:100%;min-height:38px;border-radius:8px;border:1px solid var(--tm-line);background:#102b45;color:white;padding:6px 8px;font-size:16px}
+/* The smallest phones: the badge says it alone, so the ? has room. */
+@media (max-width: 360px) {
+  .tm-topbar:has(.job-guide-button) .tm-brand-text { display: none; }
+}
