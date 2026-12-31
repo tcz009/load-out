@@ -1,3 +1,4 @@
+import { pictureTime } from '../plant/picture-time';
 import type {DesignDef} from '../truss/studio';
 import type {WaterRoundShift} from '../site-service/water-round-shift';
 import type {SignalRoundShift} from '../site-service/signal-round-shift';
@@ -5078,11 +5079,13 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
+      // Crew, lorries and waits run on the real clock; see src/plant/picture-time.ts.
+      const real = pictureTime(rawDt);
       // Screen ownership, not a manually maintained list of overlay instances.
       // Field to Festival owns its own rAF; Operations Manual needs no scene render.
       if (this.appEl.classList.contains('has-overlay')) {
         this.telehandler?.update(dt, rawDt);
-        this.followspot?.update(dt);
+        this.followspot?.update(real);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
@@ -5097,17 +5100,17 @@ export class LoadOutApp {
         this.sortCageRoundShift?.update(dt,rawDt);
         this.yellowFoldingShift?.update(dt,rawDt);
         this.redCanShift?.update(dt,rawDt);
-        this.cableCrew?.update(dt, rawDt);
-        this.receivingJob?.update(dt);
-        this.siteAccessJob?.update(dt);
-        this.rigPrepJob?.update(dt);
-        this.patchCrewJob?.update(dt);
+        this.cableCrew?.update(real, rawDt);
+        this.receivingJob?.update(real);
+        this.siteAccessJob?.update(real);
+        this.rigPrepJob?.update(real);
+        this.patchCrewJob?.update(real);
         this.soundcheckJob?.update(dt);
-        this.showControlJob?.update(dt);
-        this.ledTechnician?.update(dt);
-        this.seatingCrew?.update(dt);
+        this.showControlJob?.update(real);
+        this.ledTechnician?.update(real);
+        this.seatingCrew?.update(real);
         this.flooringCrew?.update(dt, rawDt);
-        this.powerCrew?.update(dt);
+        this.powerCrew?.update(real);
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);

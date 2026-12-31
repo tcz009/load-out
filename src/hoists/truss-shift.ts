@@ -7,7 +7,7 @@ import {loadCrewSkin} from '../render/crew-skin';
 import {WALKERS,handsOf,loadTrussCrew,type TrussModels} from './truss-cast';
 import {RiggerDown,SET_OFF} from './rigger-down';
 import {DriveControls,NEW_SHOT,placeSoundPanel,showLever} from '../plant/drive-controls';
-import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';import {PICTURE} from '../plant/picture-time';
 import {at} from '../plant/forklift-motion';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {JobQuality} from '../render/job-quality';
@@ -305,7 +305,7 @@ export class TrussHoistsShift{
   set('roll','kit.castors_smooth',roll,.55,.75+roll*.4);set('motor','machine.winch',lift,.55,(down?.78:.9)+lift*.18);set('chain','kit.chain_run',lift,.28,.9+lift*.2);
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.lifting&&!this.assistOn?PICTURE.machine:.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const j=this.job,s=j.step,result=this.save.phase==='result';this.heard=total;this.hall.levers={throttle:this.input.throttle,steer:this.input.steer,lift:this.input.all};const down=this.rigger?.turn.stage??'staying';this.hall.leave=result?this.finale:-1;this.hall.gone=result&&down!=='waiting';this.hall.sync(result?total:gone,j,this.time,this.reduced);this.hall.cast.update(total,this.camera,this.view.clientHeight,result?total:gone);this.rigger?.update(total,this.camera,this.view.clientHeight);this.skipper.shown=result&&!this.ended;this.root.dataset.ending=this.rigger?.turn.stage??'';this.lights(total);this.sound();
   const p=j.push?.pose,f=j.rigging&&this.save.phase!=='brief'?j.lift.pose:s?.do==='lay'&&p?p:s?.do==='pin'?{x:jointAt(this.plan,s.joint),z:0}:s?.do==='hook'?{x:j.hook!.at,z:0}:s?.do==='lamp'?{x:j.light!.slide.at,z:0}:s?.do==='cable'?{x:j.cable!.at,z:0}:{x:runMiddle(this.plan),z:0};this.hall.follow(f.x,f.z);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);

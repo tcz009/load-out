@@ -1,3 +1,4 @@
+import {inSteps} from '../plant/picture-time';
 import {SPOT_ROUTINES,spotDesired,readSpotProgress,recordSpot,spotUnlocked,type SpotRoutine} from './followspot-routines';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
@@ -142,7 +143,11 @@ export class FollowspotJob {
   private caption(text:string):void{const el=this.root.querySelector<HTMLElement>('[data-testid="followspot-caption"]');if(el)el.textContent=text;}
   update(dt:number):void{
     if(!this.loaded||this.failed||this.done)return;
-    if(this.introElapsed<INTRO_TIME){this.introElapsed=Math.min(INTRO_TIME,this.introElapsed+dt);this.render();this.draw();return;}
+    inSteps(dt,d=>this.advance(d));this.render();this.draw();
+  }
+  /** The singer and the words keep the show's own time, however slow the picture. */
+  private advance(dt:number):boolean|void{
+    if(this.introElapsed<INTRO_TIME){this.introElapsed=Math.min(INTRO_TIME,this.introElapsed+dt);return;}
     this.t+=dt;
     if(this.currentCue&&this.t>=this.currentCue.due+this.currentCue.duration){this.currentCue=null;this.caption('');this.audio?.pause();this.options.onVoiceActive?.(false);}
     while(this.cueCursor<CUES.length&&this.t>=CUES[this.cueCursor]!.due){
@@ -165,8 +170,7 @@ export class FollowspotJob {
     }
     const special=this.routine===2?(this.t>=20&&this.t<29?'HANDOFF · blue jacket':this.t>=29&&this.t<32?'RETURN · gold jacket':''):this.routine===3?(this.t>=19&&this.t<22?'BLACKOUT WINDOW · close the spot':this.t>=22&&this.t<25?'RESTORE · performer back on stage':''):this.routine===1&&this.t>=15.5&&this.t<32?'BALLAD · hold a gentle 75%':'';
     if(special!==this.lastSpecial){this.lastSpecial=special;if(special){this.message=special;this.caption(special);}else if(this.currentCue===null){this.message='Stay on the performer.';this.caption('');}}
-    if(this.t>=END_TIME){this.done=true;this.finish();}
-    this.render();this.draw();
+    if(this.t>=END_TIME){this.done=true;this.finish();return false;}
   }
   private level():number{return !this.loaded||this.introElapsed<INTRO_TIME||this.blacked||this.t<GO_ANCHOR||this.done?0:this.faderValue/100;}
   private finish():void{
