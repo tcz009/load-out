@@ -2,15 +2,15 @@ import {expect} from 'vitest';
 import {overlaps,penetration,type ForkInput} from '../src/plant/forklift-motion';
 import {footprint} from '../src/plant/banksman';
 import {axle} from '../src/plant/forklift-motion';
-import {FIXED,LORRY_WALLS,PERSON,PICKED,cartShapes,palletShape,type Shape} from '../src/site-service/restock-crew';
+import {FIXED,LORRY_WALLS,PERSON,PICKED,cartShapes,palletShape,vanShape,type Shape} from '../src/site-service/restock-crew';
 import {RestockAssist,RestockYard,type RestockTask} from '../src/site-service/restock-yard';
 import {END_ON,LOW_LIFT} from '../src/site-service/restock-plan';
 /** For the Fizzy Pop Run's tests: the whole job with nobody touching it: the crew's own driving, their own
  * walking, and every step looked at. */
-export type Frame={t:number;dt:number;yard:RestockYard;phase:string};
+export type Frame={t:number;dt:number;yard:RestockYard;phase:string;/** the crew's driver starts from scratch */fresh?:()=>void};
 export const DT=1/60;
 export function play(look:(f:Frame)=>void,drive?:(f:Frame,own:ForkInput)=>ForkInput,limit=420,/** the crew could not find a way: what the player does about it */back?:(f:Frame)=>void){
- const yard=new RestockYard(),c0=yard.crew;let auto=new RestockAssist();const c=c0,times:Record<string,number>={},waits:number[]=[];let phase='opening',t=0,next=0,brought=0,ready=-1,wait=0,atBar=false;const frame={t:0,dt:DT,yard,phase};c.call();
+ const yard=new RestockYard();let auto=new RestockAssist();const c=yard.crew,times:Record<string,number>={},waits:number[]=[];let phase='opening',t=0,next=0,brought=0,ready=-1,wait=0,atBar=false;const frame:Frame={t:0,dt:DT,yard,phase,fresh:()=>{auto=new RestockAssist();}};c.call();
  const at=(k:string)=>{times[k]??=t;};
  while(phase!=='complete'){
   t+=DT;if(t>limit)throw Error('Still in '+phase+' '+next+' after '+limit+' s, people '+c.mates.map(m=>m.id+' '+m.x.toFixed(2)+','+m.z.toFixed(2)+' held '+m.held.toFixed(1)).join(' ')+' machine '+JSON.stringify(yard.motion.pose)+' lost '+auto.lost);
@@ -25,14 +25,14 @@ export function play(look:(f:Frame)=>void,drive?:(f:Frame,own:ForkInput)=>ForkIn
   if(phase==='stage'&&ready===next){yard.offer(next);phase='pickup';at('offered '+next);if(next)waits.push(wait);wait=0;}
   if(phase==='stage'||phase==='store')wait+=DT;
   if(phase==='closing'&&times.aboard)c.leave();
-  look(frame);
+  (frame as any).auto=auto;look(frame);
  }
  return {times,waits,yard,t};
 }
-const people=(y:RestockYard)=>y.crew.mates.filter(m=>!m.cab);
+const people=(y:RestockYard)=>y.crew.people.filter(m=>!m.cab);
 /** Everything there is just now, by who it belongs to. */
 export function shapes(y:RestockYard):Shape[]{
- const c=y.crew,out:Shape[]=[...FIXED,...people(y).map(bodyShape),...c.carts.flatMap(cartShapes),...c.pallets.map(palletShape)];if(c.lorry.here)out.push(...LORRY_WALLS);return out;
+ const c=y.crew,out:Shape[]=[...FIXED,...people(y).map(bodyShape),...c.carts.flatMap(cartShapes),...c.pallets.map(palletShape),vanShape(c.van.x)];if(c.lorry.here)out.push(...LORRY_WALLS);return out;
 }
 const fits=(a:Shape,b:Shape)=>a.id.startsWith('pallet truck')&&b.id.startsWith('pallet truck')||a.id.startsWith('lorry')&&b.id.startsWith('lorry')||a.id.startsWith('pallet truck forks')&&/^pallet \d/.test(b.id);
 export const deep=(a:Shape,b:Shape)=>Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>.03&&overlaps(a,b)?penetration(a,b):0;
@@ -52,7 +52,7 @@ export class Eyes{
  get wrong(){return [...this.through].map(([k,v])=>k+': '+v);}
 }
 export const bodyShape=(m:Body):Shape=>({id:m.id,x:m.x,z:m.z,hx:PERSON*.71,hz:PERSON*.71,yaw:m.yaw,y0:m.y,y1:m.y+1.75});
-export const seen=(f:Frame):Seen=>({t:f.t,phase:f.phase,people:f.yard.crew.mates,all:shapes(f.yard)});
+export const seen=(f:Frame):Seen=>({t:f.t,phase:f.phase,people:f.yard.crew.people,all:shapes(f.yard)});
 /** What the machine itself touches. It has its own way of stopping at the lorry. */
 export function machineTouches(f:Frame,room=0):string[]{
  const m=f.yard.motion,body=footprint(axle(m.pose),m.pose.heading,m.carrying?END_ON:null,PICKED,room);

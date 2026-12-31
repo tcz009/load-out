@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {backOff,driveToBar} from './restock-driver';
 /** Phone-size emulation; genuine touch taps on camera/creep controls and native
  * keyboard hold for physical pickup. No state injection or accelerated clock. */
 test('restock: external cameras preserve driver, misplaced pallet is recovered',async({page},info)=>{
@@ -32,10 +33,10 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  // Deliberately set the SAME pallet down outside goods-in, then recover it.
  await until('s','palletZ','>',2.5);await stop();await until('f','phase','=','pickup');
  await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','0');await expect(root).toHaveAttribute('data-ledger-at','floor');await expect(root).toHaveAttribute('data-active-id','pop-1');await snap('05-phone-wrong-drop-not-checked');
- await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);await until('s','palletZ','>',7.5);await stop();await snap('06-phone-recovered-to-bar');
+ await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);await driveToBar(page,0);await snap('06-phone-recovered-to-bar');
  await view();await expect(root).toHaveAttribute('data-view','top');await snap('07-phone-top-drop');
- await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-ledger-at','bay');await until('s','forkZ','>',11.9);await stop();
- await phase('store');await page.waitForFunction(()=>{const d=(document.querySelector('.restock-shift') as HTMLElement)?.dataset;return d?.phase==='store'&&Number(d.palletX)<-4;},undefined,{timeout:60_000});await snap('08-phone-real-bar-stock-route');
+ await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-ledger-at','bay');await backOff(page,0);
+ await phase('store');await page.waitForFunction(()=>{const d=(document.querySelector('.restock-shift') as HTMLElement)?.dataset;return d?.phase==='store'&&Number(d.palletX)>-15.5;},undefined,{timeout:60_000});await snap('08-phone-real-bar-stock-route');
  await expect(root).toHaveAttribute('data-stage-index','1',{timeout:120_000});await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','1');await expect(root).toHaveAttribute('data-active-id','pop-2');await expect(root).toHaveAttribute('data-operator-visible','true');await snap('09-phone-one-delivered');
  expect(failures).toEqual([]);
 });
