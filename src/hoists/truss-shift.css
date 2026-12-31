@@ -39,7 +39,7 @@
  .truss-hoists .sl-clamp{right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 18px)}.truss-hoists .sl-clamp.th-clip{right:calc(max(16px,env(safe-area-inset-right)) + 118px)}
  .truss-hoists[data-hands=true] .pt-mid{position:static;width:auto}
  .th-split b{top:calc(env(safe-area-inset-top) + 66px)}
- .th-drawing{margin:0 0 4px}.truss-hoists[data-card=brief] .th-drawing{height:62px}.sl-card [data-sl=start]{position:sticky;bottom:0}.sl-card .th-todo{margin-bottom:6px;font-size:.84rem;line-height:1.25}.sl-card .th-todo li{margin:1px 0}.truss-hoists[data-card=brief] .sl-card{width:min(400px,54%);top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100% - 16px);z-index:5}.truss-hoists[data-card=brief] .pt-head>button:not(:first-child,.job-guide-button){display:none}.truss-hoists[data-card=brief] .pt-head .job-guide-button{margin-right:auto!important}
+ .th-drawing{margin:0 0 4px}.truss-hoists[data-card=brief] .th-drawing{height:62px}.sl-card .th-todo{margin-bottom:6px;font-size:.84rem;line-height:1.25}.sl-card .th-todo li{margin:1px 0}.truss-hoists[data-card=brief] .sl-card{width:min(400px,54%);top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100% - 16px);z-index:5}.truss-hoists[data-card=brief] .pt-head>button:not(:first-child,.job-guide-button){display:none}.truss-hoists[data-card=brief] .pt-head .job-guide-button{margin-right:auto!important}
 }
 /* "ALL DOWN" sits by the knob, where the lever is wide, and its arrow in the narrow end. */
 .truss-hoists[data-hoisting=true] .pt-levers .pt-lift button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
