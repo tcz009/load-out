@@ -45,7 +45,7 @@ export class RefuseScene{
  private readonly liners:T.Group[]=[];private readonly rubbish:T.Group[]=[];private readonly spills:T.Group[]=[];private readonly oldBags:T.Group[]=[];private readonly carried:T.Group[]=[];private readonly rolls:T.Group[]=[];private readonly falling:{root:T.Group;t:number;x:number}[]=[];
  private readonly bins:{root:T.Group;lid:T.Group;castors:T.Group[];wheels:T.Group[];fills:T.Group[];x:number;z:number;yaw:number}[]=[];
  private readonly stage=farStage();private readonly crowd:ReturnType<typeof audienceMesh>;private readonly tape=new T.Group();private readonly arrow:T.Mesh;private readonly bay:T.Group;private readonly sun:T.DirectionalLight;
- private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
+ private raf=0;private last=performance.now();private dead=false;private readonly observer:ResizeObserver;private newSize=false;private eyeAt=V(0,9,14);private lookAt=V(0,1,0);private framed=false;private overview=false;private orbitBy=0;private wasShot='';private lead:Agent|null=null;private leadAt=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;view:LorryView='behind';look={yaw:0,pitch:0,zoom:1};/** How fast the crew work while they have it. */pace=1;
  /** For anybody steering by the numbers: which way the arrow points from where they face, and how far is left. */way={turn:0,off:0};
  readout={text:'',hint:'',ok:false,hot:false};onFrame?:()=>void;
@@ -79,7 +79,7 @@ export class RefuseScene{
   const bar=this.rosa.actors[0];bar.root.visible=false;this.world.add(bar.root);void loadCrewSkin(WHO.bar).then(m=>{if(this.dead||!m)return;this.people.add(WHO.bar,bar,m,71);void this.renderer.compileAsync(this.world,this.camera);});
   this.crowd=audienceMesh(Array.from({length:90},(_,i)=>({position:V(-14+(i*7.3)%28,0,-27-(i*3.7)%7),seated:false,yaw:PI})),p.n*7);this.crowd.reveal(1);this.crowd.group.traverse(o=>{o.frustumCulled=false;});this.world.add(this.crowd.group);
   this.arrow=this.buildTape();this.bay=this.buildBay();
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
  private buildGround(){
@@ -194,10 +194,13 @@ export class RefuseScene{
  // ---- running ----------------------------------------------------------------------
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}
   // Real time on slow pictures too: several small steps, never slow motion.
   const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05)),live=this.sim.state.stage!==CHOOSE&&this.sim.state.stage!==COMPLETE;for(let i=0;i<n;i++){if(live)this.sim.step(run/n);else this.sim.time+=run/n;this.place(run/n);}
   this.ending(gone);this.people.update(gone*(live?this.pace:1),this.camera,this.host.clientHeight);this.read();this.pointTheWay();this.squads.forEach(s=>s.update());for(const c of this.copies)c.update();this.film(gone);this.quality.frame(now);this.renderer.render(this.world,this.camera);
-  Object.assign(this.host.dataset,{rendered:'true',people:String([...this.finished.values(),WHO.bar].filter(w=>this.people.skin(w)).length),ending:this.end?.stage??'',door:this.sim.door.toFixed(2),turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
+  const you=this.sim.you?.agent,body=you?.with??you;
+  Object.assign(this.host.dataset,{rendered:'true',you:body?[body.x,body.z,body.yaw].map(n=>n.toFixed(3)).join(' '):'',people:String([...this.finished.values(),WHO.bar].filter(w=>this.people.skin(w)).length),ending:this.end?.stage??'',door:this.sim.door.toFixed(2),turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
  }
  destroy(){this.dead=true;this.end?.dispose();this.cup?.dispose();this.people.dispose();this.rosa.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const c of this.crews)c.dispose();for(const o of this.crowd.owned)o.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

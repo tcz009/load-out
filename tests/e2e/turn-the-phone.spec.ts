@@ -76,7 +76,8 @@ test('Truss and Hoists: a hoist lever lets go when the phone is turned, and the 
 });
 test('Rubbish Round and Field to Festival: their own sticks let go when the phone is turned',async({page})=>{
  test.setTimeout(420000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await glass(page);await boot(page);await openWorkshopJob(page,'open-rubbish-round');const r=page.getByTestId('rubbish-round-job');await expect(r).toHaveAttribute('data-ready','true',{timeout:60000});await r.locator('.tc-shift').first().click();await expect(r).toHaveAttribute('data-hands','walk',{timeout:60000});
- const pad=r.locator('.sp-stick');await turns(page,pad,pad.locator('b'),data(r.locator('[data-clock]').first(),'off','turn'));
+ // Where they stand and face. Not the arrow on the ground: that moves by itself, round other people.
+ const pad=r.locator('.sp-stick');await turns(page,pad,pad.locator('b'),data(r.locator('[data-clock]').first(),'you'));
  await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true);await openWorkshopJob(page,'open-field-to-festival');const f=page.getByTestId('field-to-festival'),press=async(b:Locator)=>{await expect(b).toBeEnabled({timeout:90000});await b.click();};await expect(f).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});
  await press(f.locator('[data-f2f=guided]'));await press(f.getByTestId('f2f-next'));await press(f.getByTestId('f2f-place-control'));await expect(f).toHaveAttribute('data-step','1',{timeout:90000});await press(f.getByTestId('f2f-assist'));await expect(f).toHaveAttribute('data-step','7',{timeout:90000});await press(f.getByTestId('f2f-next'));
  const stick=f.locator('[data-f2f-stick]');await turns(page,stick,stick.locator('[data-f2f-knob]'),data(f,'teleAt'));expect(bad).toEqual([]);
