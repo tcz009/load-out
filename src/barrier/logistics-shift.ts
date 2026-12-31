@@ -13,6 +13,8 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {barrierOperationsCue} from '../game/operations-voice';
 import {markCrew} from '../venues/creative-career';
 import {human,pose} from './barrier-shift';
+import {ProperCrew,lensOf} from '../render/proper-crew';
+import {CrewCast} from '../render/crew-cast';
 import {LOGISTICS_KIT} from './logistics-kit';
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
 import {inventoryAuditEnabled,publishInventoryAudit,publishPitAudit} from './inventory-audit';
@@ -147,6 +149,8 @@ export class LogisticsShift {
  private bulbs:T.Mesh[]=[];
  private spectators:ReturnType<typeof human>[]=[];
  private motion:Motion|null=null;
+ /** Jake and Colin, finished in 3D, whichever figures this job has under them. */
+ private proper:ProperCrew|null=null;private cast:CrewCast|null=null;private readonly lens=new T.PerspectiveCamera();private people3d=0;
  private get gateSpot(){return new T.Vector3(RACK.x,0,gateRackZ(this.job));}private leaving:{time:number;duration:number}|null=null;private truckHome=new T.Vector3();
  private issue='';
  private time=0;
@@ -200,8 +204,9 @@ export class LogisticsShift {
   if(job.survey||job.id==='surge-stillage'){
    if(!this.carryFolded){this.carryFolded=unit('pit-folded',true);this.carryFolded.visible=false;this.scene.add(this.carryFolded);}
    this.mojoCrew=makeMojoCrew();for(const [i,a] of this.mojoCrew.actors.entries()){this.pedestrians.move(a.root,this.rest(i),[],0,true);a.root.rotation.y=Math.PI;this.scene.add(a.root);}
+   const crew=this.mojoCrew,cast=this.cast=new CrewCast(audio);for(const [i,who] of (['jake','colin'] as const).entries())void loadCrewSkin(who).then(model=>{if(this.dead||!model)return;cast.add(who,crew.actors[i],model,17+i*13);this.people3d++;this.redraw=true;});
    this.folding=buildMojoFoldMotion();this.folding.root.visible=false;this.scene.add(this.folding.root);
-  }else if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);}
+  }else if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);this.proper=new ProperCrew([['jake',this.crew[0]],['colin',this.crew[1]]],audio);}
   this.parkFork();if(!shield)this.scene.add(this.fork.root);
   if(shield){
    this.truck=new T.Group();this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
@@ -635,6 +640,7 @@ export class LogisticsShift {
    this.bulbs.forEach((b,i)=>{const m=b.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#bd478a':'#28a6ff');m.emissiveIntensity=1.6+.6*Math.sin(this.time*3+i);});
   }else{this.showElapsed=0;this.root.dataset.publicCount='0';this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
   if(this.driver&&this.fork.root.visible){const p=this.fork.root;this.driver.follow({x:p.position.x,z:p.position.z,heading:p.rotation.y,fork:this.fork.carriage.position.y},dt);}
+  if(this.proper||this.cast){const dots=this.renderer.domElement.height;this.proper?.update(dt,this.camera,dots);this.cast?.update(dt,lensOf(this.camera,this.lens),dots);const n=this.proper?.count??this.people3d;this.root.dataset.people3d=String(n);/* they breathe and look about */if(n&&this.pair.some(p=>p.root.visible))this.moving=true;}
   this.nativeTruck?.update(dt);this.moving||=motionActive||!!this.leaving||gateMoving||publicOpen;
  }
  private paint(){
@@ -642,7 +648,7 @@ export class LogisticsShift {
  }
  destroy(){
   this.steel?.dispose();
-  this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.driver?.dispose();this.fork.dispose();
+  this.proper?.dispose();this.cast?.dispose();this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.driver?.dispose();this.fork.dispose();
   // Kit and shared forklift materials belong to their caches; only dispose locally
   // authored geometry that was not cloned from one of those templates.
   this.scene.remove(this.rack);if(this.gateRack)this.scene.remove(this.gateRack);if(this.carryFolded)this.scene.remove(this.carryFolded);if(this.tin)this.scene.remove(this.tin);this.scene.remove(this.fork.root);for(const p of this.pieces.values())this.scene.remove(p);
