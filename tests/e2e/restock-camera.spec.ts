@@ -23,7 +23,9 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  await snap('01-phone-pickup');
  await until('r','forkHeight','>',.234);await root.locator('[data-rs=creep]').tap();await until('w','inserted','>',.985);await stop();
  await view();await expect(root).toHaveAttribute('data-view','forks');await snap('02-phone-forks-home');
- await view();await expect(root).toHaveAttribute('data-view','cab');await expect(root).toHaveAttribute('data-operator-visible','false');await snap('03-phone-cab');
+ await view();await expect(root).toHaveAttribute('data-view','cab');await expect(root).toHaveAttribute('data-operator-visible','false');await expect(root).toHaveAttribute('data-hands-visible','true');await snap('03-phone-cab');
+ // Held sideways, from the seat: the picture goes into the report, for somebody to look at the hands.
+ const upright=page.viewportSize()!;await page.setViewportSize({width:844,height:390});await page.waitForTimeout(1500);await info.attach('seat-sideways',{body:await page.screenshot(),contentType:'image/png'});await page.setViewportSize(upright);await page.waitForTimeout(500);
  await view();await expect(root).toHaveAttribute('data-view','rear');await expect(root).toHaveAttribute('data-operator-visible','true');
  await until('r','phase','=','carry');await until('r','forkHeight','>',.36);await expect(root).toHaveAttribute('data-operator-visible','true');await snap('04-phone-rear-driver-visible');
  await root.locator('[data-rs=creep]').tap();
