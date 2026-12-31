@@ -42,6 +42,8 @@ const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
 const ARMS=.3;
 /** Half the room one of the pair takes up for the other. */
 const MATE=.2;
+/** Radians a second people turn at, at the most. */
+const TURN=4.1;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
 /** The festival drawing stands a little further from the lorry than the other
  * stages, so that the forklift gets between its middle run and the gate carrier. */
@@ -520,7 +522,9 @@ export class LogisticsShift {
   if(this.folding){const f=this.folding;f.root.visible=moving;f.root.position.copy(at);f.root.rotation.y=yaw;f.root.scale.x=logisticsWidth(slot.kind);f.setOpen(c.open);}
   this.pair.forEach((p,i)=>{
    const step=p.root.position.clone().sub(was[i]),walked=Math.hypot(step.x,step.z),on=walked>dt*.05,own=this.proper?this.ownHold(m,i,folded):null,look=own?own.face:Math.atan2(c.x-p.root.position.x,c.z-p.root.position.z),way=Math.atan2(step.x,step.z);
-   this.walked[i]+=walked;const face=c.gripped?look:on?way:p.root.rotation.y;p.root.rotation.y+=Math.max(-dt*7,Math.min(dt*7,Math.atan2(Math.sin(face-p.root.rotation.y),Math.cos(face-p.root.rotation.y))));
+   this.walked[i]+=walked;const at=c.place(i),far=Math.hypot(at.x-p.root.position.x,at.z-p.root.position.z);
+   // They begin to turn to the piece on their last steps, so that they face it when they get there.
+   const soon=c.stage==='Approach'&&far/SITE_WALK<=Math.abs(this.off(p.root,look))/TURN;this.face(p.root,c.gripped||soon?look:on?way:p.root.rotation.y,dt);
    const phase=walkPhase(this.walked[i])+i*Math.PI,h=T.MathUtils.clamp(folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,.28,1.28),bend=c.gripped?1-smooth((c.y-.15)/.5):0;
    const hands=own&&c.gripped?own.hands():null;pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own)this.proper!.take(this.crew[i],hands,hands?own.low:0,hands?own.lean:0);else this.proper?.hold(this.crew[i],h,bend);
   });
@@ -550,10 +554,14 @@ export class LogisticsShift {
  }
  /** Where each of the two waits, clear of the carriers. */
  private rest(i:number){return ARENA_CREW.clone().add(new T.Vector3((i===0?-.45:.45)+(this.gateRack?.9:0),0,this.gateRack?gateRackZ(this.job)-3:0));}
+ /** How far somebody still has to turn to face that way. */
+ private off(root:T.Object3D,yaw:number){return Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y));}
+ /** People turn round on their feet, never all at once. */
+ private face(root:T.Object3D,yaw:number,dt:number){root.rotation.y+=T.MathUtils.clamp(this.off(root,yaw),-dt*TURN,dt*TURN);}
  /** One of the pair walks somewhere, at a walk, round everything and everybody. */
  private stroll(i:number,goal:T.Vector3,dt:number){
   const p=this.pair[i],before=p.root.position.clone(),arrived=this.pedestrians.move(p.root,goal.clone().setY(Math.max(goal.y,p.root.position.y-dt*.4)),this.solidsFor(i),SITE_WALK*dt),step=p.root.position.clone().sub(before),walked=Math.hypot(step.x,step.z);
-  if(walked>1e-5){p.root.rotation.y=Math.atan2(step.x,step.z);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;pose(this.crew[i],phase);this.proper?.hold(this.crew[i]);return arrived;
+  if(walked>1e-5){this.face(p.root,Math.atan2(step.x,step.z),dt);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;pose(this.crew[i],phase);this.proper?.hold(this.crew[i]);return arrived;
  }
  private carryTin(m:Motion,u:number,dt:number){
   this.rack.visible=true;this.rack.position.copy(RACK);
@@ -564,7 +572,7 @@ export class LogisticsShift {
    if(!m.met&&m.duration>1){m.met=this.stroll(0,new T.Vector3(c.person.x,0,c.person.z),dt)||(m.waited=(m.waited??0)+dt)>9;{m.time=0;this.tin.visible=true;this.tin.position.set(c.tin.x,c.tin.y,c.tin.z);this.restCrew(dt,0);return;}}
    this.tin.visible=true;this.tin.position.set(c.tin.x,c.tin.y,c.tin.z);this.root.dataset.toolbox=w===0?'aboard':w===1?'site':'carried';
    this.pedestrians.move(person.root,new T.Vector3(c.person.x,0,c.person.z),this.solidsFor(0),SITE_WALK*1.08*dt);
-   const step=person.root.position.clone().sub(before);person.root.rotation.y=c.walking&&step.lengthSq()>.00001?Math.atan2(step.x,step.z):Math.atan2(c.tin.x-person.root.position.x,c.tin.z-person.root.position.z);
+   const step=person.root.position.clone().sub(before);this.face(person.root,c.walking&&step.lengthSq()>.00001?Math.atan2(step.x,step.z):Math.atan2(c.tin.x-person.root.position.x,c.tin.z-person.root.position.z),dt);
    pose(person,step.lengthSq()>.00001?u*Math.PI*12:0,true);
   }
   this.restCrew(dt,carrying?0:-1);

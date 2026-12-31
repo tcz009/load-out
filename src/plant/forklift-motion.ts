@@ -189,6 +189,12 @@ export class ForkliftMotion{
    let now=this.contact(next,solids,stillage),deep=0;
    // The guidance never holds anybody fast: where its small turn or shift would press on a wall, they drive as they steer.
    if(guided&&now.id&&now.depth>(deep=this.contact(p,solids,stillage).depth)+1e-6){const own=p.heading-p.speed/this.chassis.wheelbase*Math.tan(p.steer*this.chassis.maxSteer)*dt*.12;for(const turn of [own,p.heading]){const m=forward((turn+p.heading)/2),g=forward(turn),free:ForkPose={...p,heading:turn,x:a.x+m.x*p.speed*dt-g.x*F25.frontAxle,z:a.z+m.z*p.speed*dt-g.z*F25.frontAxle},then=this.contact(free,solids,stillage);if(then.depth<=deep+1e-6){Object.assign(next,free);now=then;break;}}}
+   // Backing out of a load with the wheel over, the forks press on the side of it and nothing moves, however long. Straight back is where they came
+   // in: they take that until there is room to turn. Only when it is that load that refuses the turn, and never into anything else.
+   if(input.throttle<0&&p.speed<0&&!this.carrying&&stillage&&now.id&&now.depth>this.contact(p,solids,stillage).depth+1e-6&&this.contact(next,[],stillage).depth>this.contact(p,[],stillage).depth+1e-6){
+    const g=forward(p.heading),back:ForkPose={...p,x:p.x+g.x*p.speed*dt,z:p.z+g.z*p.speed*dt},on=(only:readonly Solid[],load:StillagePose|null)=>this.contact(back,only,load).depth<=this.contact(p,only,load).depth+1e-6;
+    if(on([],stillage)&&on(solids,null)&&!this.terrain?.blocked(p,back)){Object.assign(next,back);now=this.contact(back,solids,stillage);}
+   }
    const touch=now.id,edge=this.terrain?.blocked(p,next)??null;
    // A touching machine can always leave the way it came, never go deeper.
    if(edge||touch&&now.depth>this.contact(p,solids,stillage).depth+1e-6){this.bump=edge??touch;event='bump';if(Math.abs(p.speed)<.05)event=null;p.speed=0;}
