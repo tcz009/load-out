@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on bc6f1e201867ce77c1080ccabb39c155595a57af",
+  "baseCommit": "working-tree based on 4370f98e2ab84beaa0cd9edd66a580d94a9246c2",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2614,7 +2614,7 @@
     "mistake.bump": [
       "src/cable/cable-shift.ts:126",
       "src/changeover/changeover-shift.ts:172",
-      "src/flooring/mat-shift.ts:100",
+      "src/flooring/mat-shift.ts:101",
       "src/forklift/forklift-frenzy.ts:1621",
       "src/stadium/end-shift.ts:109",
       "src/ui/audio-mapping.ts:807"
@@ -2953,11 +2953,11 @@
       "src/flooring/flooring-crew.ts · job start and openRoute"
     ],
     "gaffer.flooring.road_start": [
-      "src/flooring/mat-shift.ts:84",
+      "src/flooring/mat-shift.ts:85",
       "src/flooring/flooring-crew.ts · job start and openRoute"
     ],
     "gaffer.flooring.road_complete": [
-      "src/flooring/mat-shift.ts:101",
+      "src/flooring/mat-shift.ts:102",
       "src/flooring/flooring-crew.ts · job start and openRoute"
     ],
     "gaffer.flooring.rotate": [
@@ -2998,7 +2998,7 @@
       "src/barrier/working-site-shift.ts:237",
       "src/cable/cable-shift.ts:126",
       "src/changeover/changeover-shift.ts:157",
-      "src/flooring/mat-shift.ts:100",
+      "src/flooring/mat-shift.ts:101",
       "src/stadium/end-shift.ts:109",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
@@ -3600,8 +3600,8 @@
     "machine.van_horn": [
       "src/boom/roof-lamps-shift.ts:71",
       "src/boom/roof-lamps-shift.ts:116",
-      "src/flooring/mat-shift.ts:67",
-      "src/flooring/mat-shift.ts:178",
+      "src/flooring/mat-shift.ts:68",
+      "src/flooring/mat-shift.ts:181",
       "src/game/audio.ts:117",
       "src/game/audio.ts:147",
       "src/game/job-sound.ts:101",
@@ -3641,8 +3641,8 @@
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:584",
       "src/festival/field-to-festival.ts:233",
-      "src/flooring/mat-shift.ts:38",
-      "src/flooring/mat-shift.ts:67",
+      "src/flooring/mat-shift.ts:39",
+      "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:1888",
       "src/forklift/forklift-frenzy.ts:2431",
       "src/plant/plant-yard.ts:36",
@@ -3665,7 +3665,7 @@
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:585",
       "src/festival/field-to-festival.ts:268",
-      "src/flooring/mat-shift.ts:67",
+      "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:1963",
       "src/forklift/forklift-frenzy.ts:2431",
       "src/site-service/plant-drop-shift.ts:89",
@@ -3696,8 +3696,8 @@
       "src/chairs/chair-clear-up-shift.ts:265",
       "src/changeover/changeover-shift.ts:48",
       "src/changeover/changeover-shift.ts:80",
-      "src/flooring/mat-shift.ts:38",
-      "src/flooring/mat-shift.ts:67",
+      "src/flooring/mat-shift.ts:39",
+      "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:2523",
       "src/hoists/truss-shift.ts:77",
       "src/hoists/truss-shift.ts:168",
@@ -3922,7 +3922,7 @@
     ],
     "kit.pallet_1": [
       "src/barrier/pit-team-shift.ts:585",
-      "src/flooring/mat-shift.ts:38",
+      "src/flooring/mat-shift.ts:39",
       "src/game/audio.ts:115",
       "src/plant/forklift-ticket.ts:69",
       "src/plant/forklift-ticket.ts:108",
@@ -3934,7 +3934,7 @@
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_2": [
-      "src/flooring/mat-shift.ts:38",
+      "src/flooring/mat-shift.ts:39",
       "src/game/audio.ts:115",
       "src/site-access/physical-access-round.ts:107",
       "src/stadium/end-shift.ts:37",
@@ -3985,8 +3985,8 @@
       "src/boom/roof-lamps-shift.ts:155",
       "src/changeover/changeover-shift.ts:48",
       "src/changeover/changeover-shift.ts:80",
-      "src/flooring/mat-shift.ts:38",
-      "src/flooring/mat-shift.ts:67",
+      "src/flooring/mat-shift.ts:39",
+      "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:2128",
       "src/game/audio.ts:116",
       "src/hoists/truss-shift.ts:77",
@@ -4207,7 +4207,7 @@
       "src/changeover/changeover-shift.ts:80",
       "src/drone/drone-job.ts:32",
       "src/festival/field-to-festival.ts:202",
-      "src/flooring/mat-shift.ts:67",
+      "src/flooring/mat-shift.ts:68",
       "src/pontoon/pontoon-job.ts:35",
       "src/power/power-crew.ts:92",
       "src/refuse/refuse-job.ts:60",
