@@ -6,13 +6,17 @@ import * as T from 'three';
  *   const wave=new ColourWave();                          once for the scene
  *   wave.light(steel,{foot:0,top:27,left:-13,right:13});  before the material is first drawn: it glows by where it is
  *   wave.step(dt,strength);                               every picture, with real seconds and not the crew's speeded-up ones
- *   wave.mix(own,height,side,out);                        for anything coloured one piece at a time, such as pods */
+ *   wave.mix(own,height,side,out);                        for anything coloured one piece at a time, such as pods
+ *   k=ease(k,1,dt); wave.mix(own,0,side,out,k);           for beams, which keep a strength of their own: full colour in the show,
+ *                                                         also while the wheel is turned down for the flames */
 /** Purple, red, gold, yellow-green, green, cyan, blue, violet, as light and not as paint. */
 const TURN=[[.62,.03,.75],[.95,.07,.04],[1,.55,.16],[.58,.68,.06],[.05,.62,.12],[.03,.5,.75],[.04,.13,1],[.22,.07,.95]] as const;
 export const WAVE={/** seconds */turn:3,lead:.5,apart:.35,/** how many times slower for somebody who asked for less motion */calm:8,/** quickest */speed:1.5,/** most the strength may change in a second */down:1.2,up:.5} as const;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 /** The phone's own setting, or the switch in the game's settings. */
 export const wantsCalm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||!!document.querySelector('.reduce-motion');
+/** A strength on its way to another one, never faster than is easy on the eye. */
+export const ease=(now:number,to:number,dt:number)=>now+Math.max(-WAVE.down*dt,Math.min(WAVE.up*dt,clamp(to)-now));
 /** Height 0 is the foot and 1 the top; side runs 0 to 1 across. `turns` is how many turns the foot has made. */
 export function waveColour(turns:number,height:number,side:number,out:T.Color){
  const at=turns-(clamp(height)*WAVE.lead+clamp(side)*WAVE.apart)/WAVE.turn,p=(at-Math.floor(at))*TURN.length,i=Math.floor(p)%TURN.length,k=p-Math.floor(p),a=TURN[i],b=TURN[(i+1)%TURN.length];
@@ -31,10 +35,10 @@ export class ColourWave{
  /** How strong it is now, 0 to 1. */
  get strength(){return this.k;}
  /** `strength` is where it should get to. It goes there steadily, however suddenly it is asked. */
- step(dt:number,strength:number){this.turns=(this.turns+dt*this.rate)%1;const by=(this.on?clamp(strength):0)-this.k;this.k+=Math.max(-WAVE.down*dt,Math.min(WAVE.up*dt,by));this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
+ step(dt:number,strength:number){this.turns=(this.turns+dt*this.rate)%1;this.k=ease(this.k,this.on?strength:0,dt);this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
  colour(height:number,side:number,out:T.Color){return waveColour(this.turns,height,side,out);}
- /** Its own colour, taken over by the wave as far as the wave is strong. */
- mix(own:T.Color,height:number,side:number,out:T.Color){this.colour(height,side,this.tmp);return out.copy(own).lerp(this.tmp,this.k);}
+ /** Its own colour, taken over by the wave as far as the wave is strong, or by a strength of its own. */
+ mix(own:T.Color,height:number,side:number,out:T.Color,strength=this.k){this.colour(height,side,this.tmp);return out.copy(own).lerp(this.tmp,this.on?strength:0);}
  /** Has a material glow with the wave on top of its own light. */
  light(m:T.MeshStandardMaterial|T.MeshBasicMaterial|T.LineBasicMaterial,{foot,top,left,right,gain=.5}:WaveSpan){
   m.customProgramCacheKey=()=>'colour-wave';

@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
-import {ColourWave,WAVE,waveColour} from '../src/render/colour-wave';
+import {ColourWave,WAVE,ease,waveColour} from '../src/render/colour-wave';
 const FPS=60,/** most brightness, of 1, that one picture may gain or lose */JUMP=.04,/** light to dark or dark to light, in any one second */CHANGES=3,/** a change in brightness that counts */STEP=.1;
 const light=(c:T.Color)=>.2126*c.r+.7152*c.g+.0722*c.b;
 /** Strong red, the kind that counts by itself: four fifths of the light or more. */
@@ -21,6 +21,11 @@ describe('colour wave',()=>{
   for(const speed of [1,WAVE.speed,50])for(const [h,s] of PLACES)for(const strength of [()=>1,(t:number)=>t%.75<.35?.2:1,(t:number)=>Math.floor(t*FPS)%2])
   {const f=film(new ColourWave({speed,calm:false}),30,h,s,strength),v=f.map(light);expect(jump(v)).toBeLessThanOrEqual(JUMP);expect(changes(v)).toBeLessThanOrEqual(CHANGES);expect(reds(f)).toBeLessThanOrEqual(CHANGES);}
   /* and the red is really there to be counted */expect(film(new ColourWave({calm:false}),6,0,0,()=>1).some(red)).toBe(true);
+ });
+ it('beams that hold their own strength are as calm, coming out of white and going back to it',()=>{
+  for(const speed of [1,WAVE.speed]){const wave=new ColourWave({speed,calm:false}),white=new T.Color(0xcfe0ff);let k=0;const f=Array.from({length:FPS*20},(_,i)=>{const t=i/FPS;k=ease(k,t>1&&t<16?1:0,1/FPS);wave.step(1/FPS,t%3<1.5?.65:1);return wave.mix(white,0,.4,new T.Color(),k);}),v=f.map(light);
+   expect(f[30].getHex()).toBe(white.getHex());expect(f[FPS*20-1].getHex()).toBe(white.getHex());expect(jump(v)).toBeLessThanOrEqual(JUMP);expect(changes(v)).toBeLessThanOrEqual(CHANGES);expect(reds(f)).toBeLessThanOrEqual(CHANGES);
+   /* full colour while the wheel is turned down */expect(Math.min(...f.slice(FPS*4,FPS*15).map(c=>Math.min(c.r,c.g,c.b)/Math.max(c.r,c.g,c.b)))).toBeLessThan(.1);expect(Math.max(...f.slice(FPS*4,FPS*15).map(c=>Math.min(c.r,c.g,c.b)/Math.max(c.r,c.g,c.b)))).toBeLessThan(.2);}
  });
  it('goes all the way round in about three seconds and joins up',()=>{
   const a=new T.Color(),b=new T.Color(),w=new ColourWave({calm:false});for(let i=0;i<WAVE.turn*FPS;i++)w.step(1/FPS,1);w.colour(.3,.2,a);waveColour(0,.3,.2,b);for(const k of ['r','g','b'] as const)expect(a[k]).toBeCloseTo(b[k],3);

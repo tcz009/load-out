@@ -103,8 +103,8 @@ function beamMesh(count:number){
 /** Two soft beams from every dolly. */
 export function lightBeams(places:readonly T.Vector3[]){
  const mesh=beamMesh(places.length*2),o=new T.Object3D(),col=new T.Color();
- return {mesh,set(level:number,t:number,colour:(phase:number,target:T.Color)=>void,on:(i:number)=>boolean){mesh.visible=level>.01;if(!mesh.visible)return;(mesh.material as T.ShaderMaterial).uniforms.level.value=level;
-  places.forEach((p,i)=>{for(const k of [0,1]){const n=i*2+k;o.position.set(p.x+(k?.19:-.19),p.y,p.z);o.rotation.set(.16*Math.sin(t*.9+i*.7+k),0,(k?-1:1)*.2+.34*Math.sin(t*.7+i*.55));const len=on(i)?17:.001;o.scale.set(on(i)?1.15:.001,len,on(i)?1.15:.001);o.updateMatrix();mesh.setMatrixAt(n,o.matrix);colour((i/places.length+k*.3)%1,col);mesh.setColorAt(n,col);}});mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}};
+ return {mesh,set(level:number,t:number,colour:(phase:number,target:T.Color,x:number)=>void,on:(i:number)=>boolean){mesh.visible=level>.01;if(!mesh.visible)return;(mesh.material as T.ShaderMaterial).uniforms.level.value=level;
+  places.forEach((p,i)=>{for(const k of [0,1]){const n=i*2+k;o.position.set(p.x+(k?.19:-.19),p.y,p.z);o.rotation.set(.16*Math.sin(t*.9+i*.7+k),0,(k?-1:1)*.2+.34*Math.sin(t*.7+i*.55));const len=on(i)?17:.001;o.scale.set(on(i)?1.15:.001,len,on(i)?1.15:.001);o.updateMatrix();mesh.setMatrixAt(n,o.matrix);colour((i/places.length+k*.3)%1,col,o.position.x);mesh.setColorAt(n,col);}});mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}};
 }
 
 /** The long light rig, facing +z with the river behind it. The lights hang their
@@ -137,10 +137,10 @@ export function lightRig(length:number,count:number){
  for(let i=0;i<count;i++){o.position.set(at(i),pivot,0);o.updateMatrix();for(const m of yokes)m.setMatrixAt(i,o.matrix);}
  const glassMesh=heads.find(m=>m.material===lens)!;let was=NaN;
  return {root,/** `level` 0 is off. Leaves the drawing alone while nothing has changed. */
-  set(level:number,t:number,colour:(phase:number,target:T.Color)=>void){
+  set(level:number,t:number,colour:(phase:number,target:T.Color,x:number)=>void){
    if(level<.004){if(was===0)return;level=0;}was=level;const up=Math.min(1,level/.3),lift=up*up*(3-2*up);beams.visible=level>.01;(beams.material as T.ShaderMaterial).uniforms.level.value=level;
    for(let i=0;i<count;i++){const tilt=2.25*(1-lift)+lift*.2*Math.sin(t*.8+i*.6),sway=lift*(.3*Math.sin(t*.6+i*.5)+(i-(count-1)/2)*.09);
     o.position.set(at(i),pivot,0);o.rotation.set(tilt,0,-sway);o.scale.set(1,1,1);o.updateMatrix();for(const m of heads)m.setMatrixAt(i,o.matrix);
-    colour(i/count,col);beams.setColorAt(i,col);glassMesh.setColorAt(i,col.lerp(dim,1-lift));o.translateY(.27);o.scale.set(1.35,19,1.35);o.updateMatrix();beams.setMatrixAt(i,o.matrix);}
+    colour(i/count,col,at(i));beams.setColorAt(i,col);glassMesh.setColorAt(i,col.lerp(dim,1-lift));o.translateY(.27);o.scale.set(1.35,19,1.35);o.updateMatrix();beams.setMatrixAt(i,o.matrix);}
    for(const m of [...heads,beams])m.instanceMatrix.needsUpdate=true;beams.instanceColor!.needsUpdate=true;glassMesh.instanceColor!.needsUpdate=true;}};
 }

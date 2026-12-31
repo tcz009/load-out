@@ -12,8 +12,8 @@ import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {CrewVerbs,V,all,lerp,spin,tween,wait,type Actor,type Script} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
-import {ColourWave} from '../render/colour-wave';
-import {NyeFinale,WHEEL_REST,eyeShowColour,wheelPlace} from './nye-finale';
+import {ColourWave,ease} from '../render/colour-wave';
+import {EYE_RADIUS,NyeFinale,WHEEL_REST,eyeShowColour,wheelPlace} from './nye-finale';
 import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,headset,kitArt,lightBeams,lightRig,matArt,vanRamp} from './riverside-art';
 import {Track,Turnstile,VAN_BLOCKS,aroundBlocks,deckOf,groundAt,type Block} from './riverside-moves';
 import {MatchMoves} from './match-moves';
@@ -52,7 +52,7 @@ export class RiversideScene{
  private readonly queue:{task:Task;out:boolean}[]=[];private readonly working=new Map<string,T.Object3D>();private readonly gates=new Map<string,Turnstile>();
  private readonly loose=new Map<string,Loose>();private readonly cables=new Map<string,Cable>();private readonly fences=new Map<string,FenceRun>();
  private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
- private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly wave=new ColourWave({on:!(import.meta.env.DEV&&/[?&]wave=off/.test(globalThis.location?.search??''))});private readonly eye=eyeArt(this.wave);private burned=9;private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
+ private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly wave=new ColourWave({on:!(import.meta.env.DEV&&/[?&]wave=off/.test(globalThis.location?.search??''))});private readonly eye=eyeArt(this.wave);private burned=9;/** how far the beams have been taken over by the wave */private follow=0;private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
  private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
  private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
@@ -327,7 +327,7 @@ export class RiversideScene{
  }
  private draw(dt:number){
   const s=this.state,i=STAGES.findIndex(x=>x.id===s.stage),powered=i>STAGES.findIndex(x=>x.id==='power')&&i<STAGES.findIndex(x=>x.id==='cable-in'),show=s.stage==='midnight'||s.stage==='show',high=s.stage==='show'||s.stage==='midnight'&&s.cue>0;
-  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));const tint=(p:number,c:T.Color)=>{if(show)eyeShowColour(this.time,p,c);else c.setHex(0xcfe0ff);},beat=this.reduced?1.2:this.time;this.beams.set(this.bright,beat,tint,()=>true);this.rig.set(this.bright,beat,tint);
+  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));/* White for the work, and in the show each beam has the wave's colour for where it stands, in full also while the flames burn. */if(this.bright<.05)this.follow=show?1:0;/* too dim to be seen changing */else this.follow=ease(this.follow,show?1:0,dt);const tint=(p:number,c:T.Color,x:number)=>{if(show&&!this.wave.on)eyeShowColour(this.time,p,c);else{c.setHex(0xcfe0ff);if(this.follow>0)this.wave.mix(c,0,.5+x/(EYE_RADIUS*2),c,this.follow);}},beat=this.reduced?1.2:this.time;this.beams.set(this.bright,beat,tint,()=>true);this.rig.set(this.bright,beat,(p,c,x)=>tint(p,c,x+RIG.x));
   this.sun.intensity=lerp(this.sun.intensity,show?.45:2.5,Math.min(1,dt*2));this.fill.intensity=lerp(this.fill.intensity,show?.7:1.75,Math.min(1,dt*2));
   this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(this.wave.on)this.wave.mix(WHEEL_REST,...wheelPlace(k/32),col);else if(high)eyeShowColour(this.time,k/32,col);else col.copy(WHEEL_REST);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
   let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));/* The wave runs on real seconds, whatever speed the crew are on. It drops while the flames burn and stays down between them, so they are always the brightest thing. */this.burned=heat>.01?0:this.burned+dt;this.wave.step(dt,this.burned<1.6?.65:show?1:.6);while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
