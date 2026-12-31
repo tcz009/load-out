@@ -108,7 +108,10 @@ describe('Main Stage clear-up',()=>{
   console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),fastestTurn:+fastestTurn.toFixed(1),stepWhileHandling:+kick.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
   expect(hands.size).toBe(5);expect(busiest).toBeGreaterThanOrEqual(4);
   expect(at.picked).toBeLessThan(at.clear);expect(nearestGuest).toBeGreaterThan(10);
-  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.4);
+  // The barriers that shut the bay go first so that no forklift gets stuck. That costs about 3 s here and saves about 17 s on the whole job.
+  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.42);
+  // The whole clear-up: 464 s with that order, 481 s without it.
+  expect(at.done).toBeLessThanOrEqual(472);
   expect(at.open).toBeGreaterThanOrEqual(at.clear+SWEEP_SECS-.1);expect(at.helper-at.open).toBeLessThan(2);expect(at.player-at.open).toBeLessThan(2);
   expect(at.away).toBeLessThan(BEFORE.afterShow*.8);
   expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);expect(fastestTurn).toBeLessThan(9.1);expect(kick).toBeLessThan(.03);
