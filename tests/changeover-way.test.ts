@@ -38,7 +38,7 @@ function shift(id:1|2|3,seed:number,share:number,straight=false,/** holding W an
   if(m){m.step(DT,o.riser,solids);m.events=[];Object.assign(s.risers[ro!.id],{x:m.pose.x,z:m.pose.z,heading:m.pose.heading});up.step(DT,me,pusherSpot(m.pose,ro!.body),m.pose.heading,[...mine,...rollingRiser(s,ro!,m.pose)]);if(up.there)gripped=true;}else me.step(DT,u??{x:0,z:0},mine,s.hold?PACE.load[s.hold.kind]:1);
   const far=second.step(DT,s,m?.pose??null,[...ground,person('me',me)]);
   /* A mic boom reaches out in front of its stand at face height. */
-  for(const b of solids)if(b.id.startsWith('item-')&&b.hx===ITEM_SIZE.mic.hx&&b.y1===ITEM_SIZE.mic.h)for(const [who,w] of [['me',me],['mate',second.walk]] as const){const g=Math.hypot(Math.max(0,Math.abs(w.x-b.x)-.03),Math.max(0,b.z+.2-w.z,w.z-b.z-.48))-FACE;if(g<face.g)face={g,who,at:[w.x,w.z,b.x,b.z].map(v=>v.toFixed(2)).join()+' '+s.phase+(s.hold?.kind??'')};}
+  for(const b of solids)if(b.id==='mc'||b.id.startsWith('item-')&&b.hx===ITEM_SIZE.mic.hx&&b.y1===ITEM_SIZE.mic.h)for(const [who,w] of [['me',me],['mate',second.walk]] as const){const g=Math.hypot(Math.max(0,Math.abs(w.x-b.x)-.03),Math.max(0,b.z+.2-w.z,w.z-b.z-.48))-FACE;if(g<face.g)face={g,who,at:[w.x,w.z,b.x,b.z].map(v=>v.toFixed(2)).join()+' '+s.phase+(s.hold?.kind??'')};}
   if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(d.ok)s=d.s;}if(far){const d=touch(s,far);if(d.ok)s=d.s;}
  }
  return {face,legs,phase:s.phase,plans:pointer.plans/time,time};

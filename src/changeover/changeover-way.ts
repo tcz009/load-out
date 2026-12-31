@@ -7,7 +7,7 @@ import type {Solid} from '../plant/forklift-motion';
 type Pt={x:number;z:number};
 const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** What people walk round here: all that is solid, and the mic booms, which reach out at face height. A riser goes by underneath those. */
-export const onFoot=(solids:readonly Solid[]):PedestrianSolid[]=>[...walkable(solids),...solids.filter(s=>s.id.startsWith('item-')&&s.y1===ITEM_SIZE.mic.h).map(s=>({id:s.id+'-boom',x:s.x,z:s.z+(BOOM.from+BOOM.to)/2,halfX:BOOM.half,halfZ:(BOOM.to-BOOM.from)/2,yaw:0}))];
+export const onFoot=(solids:readonly Solid[]):PedestrianSolid[]=>[...walkable(solids),...solids.filter(s=>s.id==='mc'||s.id.startsWith('item-')&&s.y1===ITEM_SIZE.mic.h).map(s=>({id:s.id+'-boom',x:s.x,z:s.z+(BOOM.from+BOOM.to)/2,halfX:BOOM.half,halfZ:(BOOM.to-BOOM.from)/2,yaw:0}))];
 /** What the pointer is on, and the way there on foot. It stays on one thing
  * until that is done or another is a good deal nearer, so that walking round
  * something does not send it off to the next thing along. */
