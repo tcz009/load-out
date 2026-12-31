@@ -112,7 +112,7 @@ test('Pit Team hitting a flight case stops the machine, says so, and lets the pl
  // Straight ahead out of the bay stands the sound desk case.
  await page.keyboard.down('w');
  await expect(shift.locator('.pt-step')).toContainText(/Back off|Mind that/,{timeout:20000});await page.waitForTimeout(700);const hit=await fork();expect(Math.abs(hit[4])).toBeLessThan(.1);await page.waitForTimeout(600);const same=await fork();expect(Math.hypot(same[0]-hit[0],same[1]-hit[1])).toBeLessThan(.08);
- await page.keyboard.up('w');await page.keyboard.down('s');await page.waitForTimeout(1600);await page.keyboard.up('s');const back=await fork();expect(Math.hypot(back[0]-hit[0],back[1]-hit[1])).toBeGreaterThan(.5);await expect(shift).toHaveAttribute('data-phase','strike-delivery');
+ await page.keyboard.up('w');await page.keyboard.down('s');/* Until it is out, however slow the machine under the test: how long that takes is measured in picture-time.test.ts. */await expect.poll(async()=>{const back=await fork();return Math.hypot(back[0]-hit[0],back[1]-hit[1]);},{timeout:15000,intervals:[60]}).toBeGreaterThan(.5);await page.keyboard.up('s');await expect(shift).toHaveAttribute('data-phase','strike-delivery');
 });
 test('Pit Team can be left half built and picked up again after closing the game',async({page})=>{
  let shift=await open(page,{...crewed,phase:'build',placed:['A1'],installed:['A1'],bolts:3,handover:false});await press(page,'fit','A2');await expect(shift).toHaveAttribute('data-placed','2',{timeout:60000});await idle(page);
