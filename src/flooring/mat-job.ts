@@ -259,10 +259,12 @@ export class MatJob{
  get brisk(){return this.patching?.4:this.held?.left&&this.motion.pose.z>-7?.45:1;}
  /** Down to one place a mat can go, with the player on foot and empty-handed: the crew leave it to them, for as long as it takes to walk to the mats and pick one up. Stood there with a mat and no place for it, the next one is theirs. */
  private get forYou(){return !this.s.aboard&&(this.hands>=TILES||this.mode==='walk'&&this.keep>0&&this.kept<this.keep&&this.openTiles().length<2);}
+ /** The very last mat, and the player is on the way to it and nearer: nobody comes from the other end of the road to take it from under them. */
+ private lastForYou(h:Hand){return this.forYou&&this.spare.length===1&&this.s.loads.some(l=>this.usable(l)&&gap(l,this.me)<gap(l,h.walk));}
  private kept=0;private keep=0;
  private leaveOne(dt:number){
   const s=this.s,near=s.aboard||this.mode!=='walk'?[]:s.loads.filter(l=>this.usable(l)).map(l=>gap(l,this.me));
-  if(!near.length){this.kept=this.keep=0;return;}if(!this.kept)this.keep=Math.min(...near)/SITE_WALK+4;if(this.openTiles().length===1)this.kept+=dt;else this.kept=0;
+  if(!near.length){this.kept=this.keep=0;return;}if(!this.kept)this.keep=Math.min(...near)/SITE_WALK+4;if(this.openTiles().length===1||this.spare.length===1)this.kept+=dt;else this.kept=0;
  }
  private work(dt:number,h:Hand,look:boolean){
   const s=this.s,w=h.walk,l=h.src>=0?s.loads[h.src]:null,set=(job:Hand['job'])=>{h.idle=0;h.job=job;h.t=0;h.tries=0;h.ask=0;h.kept=0;},drop=()=>{h.tile=h.src=-1;w.stop();set('idle');h.rest=.2;};h.rest-=dt;h.t+=dt;h.ask-=dt;
@@ -271,7 +273,7 @@ export class MatJob{
   // Somebody else has come the way they meant to go, or something has been stood on it: look again from here.
   if(look&&w.plan&&w.left>0&&!this.stillClear(h)){w.stop();h.ask=0;if(h.job==='clear')set(h.then);if(h.job==='idle')h.tile=h.src=-1;}
   if(h.job==='idle'){
-   if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),best=(l:number[])=>l.sort((a,b)=>first(a)-first(b))[0],tile=(this.forYou?undefined:best(this.openTiles()))??(this.patching?undefined:best(this.soon))??-1,at=tile<0?null:tileSpot(tile);
+   if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),best=(l:number[])=>l.sort((a,b)=>first(a)-first(b))[0],tile=(this.forYou?undefined:best(this.openTiles()))??(this.patching||this.lastForYou(h)?undefined:best(this.soon))??-1,at=tile<0?null:tileSpot(tile);
     if(at){const src=s.loads.map((o,k)=>({o,k})).filter(({o,k})=>this.usable(o)&&o.left>this.crew.filter(c=>c.src===k&&(c.job==='fetch'||c.job==='take')).length).sort((a,b)=>gap(a.o,at)-gap(b.o,at));for(const {o,k} of src)if(this.send(h,'fetch',this.atPallet(h,o,at))>=0){h.tile=tile;h.src=k;set('fetch');break;}}
     // The road is down: off it, and leave it clear for the last pallet and the first vehicle.
     if(tile<0&&s.tiles.every(t=>t===3)&&!w.busy&&Math.abs(w.x)<HALF_ROAD+.3){const z=4.2+this.crew.indexOf(h)*1.5;this.send(h,'stand',[{to:{x:VERGE,z},face:{x:0,z:z-1.5},less:0}]);}

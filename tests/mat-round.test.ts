@@ -64,6 +64,11 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   let named=false;for(let t=0;t<9;t+=STEP){h.kept=0;o.rest=99;j.step(STEP,{want:{x:0,z:j.me.z>3.45?-.4:j.me.z<3.15?.4:Math.sin(t*3)>0?.4:-.4}});named||=j.waitedFor===h;c.at(STEP,j);j.events=[];}
   expect(named).toBe(true);expect(Math.hypot(h.walk.x-from.x,h.walk.z-from.z)).toBeGreaterThan(.2);expect(c.total).toBe(0);
  });
+ it('the last mat is left to the player who is nearly there, and taken by the crew if the player does not come for it',()=>{
+  const go=(walks:boolean)=>{const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<50?3:0);s.loads[0].left=0;Object.assign(s.loads[1],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:1});s.fork.pose={...s.fork.pose,x:4,z:-7};const j=new MatJob(s),[h,o]=j.crew;Object.assign(j.me,{x:1.6,z:-2.2,heading:-.7});Object.assign(h.walk,{x:.4,z:11.4,heading:0});Object.assign(o.walk,{x:1.7,z:11.8,heading:Math.PI});h.job='carry';h.tile=50;o.job='idle';o.rest=0;
+   let took=-1;for(let t=0;t<14;t+=STEP){const d=Math.hypot(-.1-j.me.x,.6-j.me.z);j.step(STEP,{want:walks&&d>.15?{x:(-.1-j.me.x)/d,z:(.6-j.me.z)/d}:{x:0,z:0}});if(took<0&&['fetch','take'].includes(o.job as string))took=t;j.events=[];}return took;};
+  const near=go(true),still=go(false);expect(near<0||near>4,'taken from under them after '+near.toFixed(1)+' s').toBe(true);expect(still).toBeGreaterThan(0);
+ });
  it('somebody idle in the very place a mat is for is out of it within a few seconds, however the player comes at them',()=>{let tried=0;
   for(const facing of [141,60,100])for(const turned of [-122,0,60]){
    const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<9&&i!==7?i===6?2:3:0);Object.assign(s.loads[0],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:12});s.fork.pose={...s.fork.pose,x:6,z:-9};const j=new MatJob(s),[o,h]=j.crew,c=new Clash(),to={x:-.56,z:2.8};
