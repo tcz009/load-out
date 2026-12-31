@@ -870,9 +870,9 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Today:** production shipped — optional upgrade (`public/assets/models/crew/rat-cb442309.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`, `rubbish-round`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 400.0 KB
 - **Goes to:** replace `public/assets/models/crew/rat-cb442309.glb` or add the new file at the path in the register
-- **Why:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
-- **Art brief:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
-- **Notes:** Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.
+- **Why:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Art brief:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Notes:** Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.
 
 #### `model.crew.sam` — Sam, health and safety
 

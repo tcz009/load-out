@@ -9228,13 +9228,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
 - **Location / filename:** `public/assets/models/crew/rat-cb442309.glb` (registry path `assets/models/crew/rat-cb442309.glb`; served from the public root, 383.3 KB)
-- **Purpose:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
+- **Purpose:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
 - **Screens:** `living-festival`, `rubbish-round`
 - **Format / max size:** GLB · max 400.0 KB · shipped 383.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Built and painted from the approved rat picture by scripts/crew-3d/rat.py.
-- **Notes:** Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.
+- **Notes:** Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.
 - **Tags:** `crew`, `rat`
 
 **3D contract — `model.crew.rat`**

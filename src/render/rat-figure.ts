@@ -63,7 +63,7 @@ export class RatFigure {
     model.updateWorldMatrix(true, true); const inv = model.matrixWorld.clone().invert();
     need('hips').traverse((o) => { this.bone.set(o.name, o); this.rest.set(o.name, o.getWorldPosition(V(0, 0, 0)).applyMatrix4(inv)); this.q.set(o.name, new T.Quaternion()); this.p.set(o.name, V(0, 0, 0)); if (o.name !== 'hips') this.up.set(o.name, o.parent!.name); });
     // The bones are worked out here in full, so each stands by itself and one can be made fatter without the next.
-    const all = need('hips').parent!; for (const b of this.bone.values()) all.add(b);
+    const all = new T.Group(); /* Nothing to draw in here: the renderer need not look through 37 bones, twice a picture. */ all.visible = false; need('hips').parent!.add(all); for (const b of this.bone.values()) all.add(b);
     // Hair is lit the same from behind, or the tufts would go black.
     model.traverse((o) => { if (o instanceof T.Mesh && ['Coat', 'Fluff'].includes((o.material as T.Material).name)) (o.material as T.Material).onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; });
     const leg = (s: 'L' | 'R', front: boolean): Leg => { const names = (front ? ['arm', 'fore', 'hand', 'fingers'] : ['thigh', 'shin', 'foot', 'toes']).map((n) => n + s) as Leg['names'], [h, k, a] = names.map((n) => this.rest.get(n)!), line = a.clone().sub(h), bend = k.clone().sub(h); bend.addScaledVector(line, -bend.dot(line) / line.lengthSq()).normalize();
@@ -140,7 +140,7 @@ export class RatFigure {
   private back5(pitch: number[], yaw: number[], roll: number, x: number, y: number, z: number): void { this.p.get('hips')!.copy(this.rest.get('hips')!).add(V(x, y, z)); SPINE.forEach((n, i) => { const q = new T.Quaternion().setFromEuler(new T.Euler(pitch[i], yaw[i], i === 4 ? roll : 0, 'YXZ')); if (i) this.put(n, q); else this.q.get(n)!.copy(q); }); }
 
   private pose(dt: number): void {
-    const t = this.time, seat = ease(this.seat), run = this.run * (1 - seat), c = this.phase, nose = this.nose * (1 - seat) * (1 - run), bite = this.bite; this.root.updateMatrixWorld(true);
+    const t = this.time, seat = ease(this.seat), run = this.run * (1 - seat), c = this.phase, nose = this.nose * (1 - seat) * (1 - run), bite = this.bite; this.root.updateWorldMatrix(true, false);
     // ---- looking about
     let wantYaw = 0, wantNod = 0; if (this.watch) { const p = this.root.worldToLocal(this.watch.clone()); wantYaw = clamp(Math.atan2(p.x, p.z - 0.05), -1.15, 1.15); wantNod = clamp(-Math.atan2(p.y - lerp(0.13, 0.17, seat), Math.max(0.05, Math.hypot(p.x, p.z - 0.05))), -0.6, 0.4); }
     else if (run < 0.2 && nose < 0.4 && bite < 0.3) { wantYaw = 0.55 * Math.sin(t * 0.9) * (Math.sin(t * 0.37) > 0 ? 1 : 0.2); wantNod = 0.08 * Math.sin(t * 1.3); }

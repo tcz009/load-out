@@ -17231,7 +17231,7 @@
         "living-festival",
         "rubbish-round"
       ],
-      "purpose": "The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.",
+      "purpose": "The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.",
       "replacement": "Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.",
       "version": "1.0.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
@@ -17240,7 +17240,7 @@
         "crew",
         "rat"
       ],
-      "notes": "Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.",
+      "notes": "Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.",
       "model": {
         "physicalDimensions": "0.23 m nose to rump, 0.18 m tail, 0.19 m to the ear tips on all fours. A little bigger than a real rat.",
         "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",

@@ -3,6 +3,10 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {beforeAll,describe,expect,it} from 'vitest';
 import {MOUTH,NOSE,RatFigure,SITE_RAT} from '../src/render/rat-figure';
+import {ratCopy} from '../src/refuse/refuse-rats-view';
+import {RAT_SIZE,RefuseRats} from '../src/refuse/refuse-rats';
+import {RefuseSim} from '../src/refuse/refuse-sim';
+import {initialRefuse,startShift} from '../src/refuse/refuse-state';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
 const file=readFileSync(process.env.RAT_GLB??new URL('../public/'+SITE_RAT,import.meta.url)),DT=1/60;let make:()=>Promise<T.Object3D>;
 beforeAll(()=>{make=async()=>(await new GLTFLoader().parseAsync(jimV3WithoutPictures(file),'')).scene;});
@@ -36,4 +40,10 @@ describe('the site rat',()=>{
  it('sniffs with its nose just off the ground, never in it',async()=>{const r=new RatFigure(await make());r.sniff=true;go(r,1.2,0,0);for(let i=0;i<200;i++){r.update(DT);r.root.updateMatrixWorld(true);const y=r.where('head',NOSE).y;expect(y).toBeGreaterThan(.004);expect(y).toBeLessThan(.02);}const w=go(r,2,.08,0);expect(w.low).toBeGreaterThan(-.002);});
  it('keeps its ears and tail alive when it stands still',async()=>{const r=new RatFigure(await make()),seen=new Set<string>();for(let i=0;i<300;i++){r.update(DT);r.root.updateMatrixWorld(true);seen.add(joint(r,'tail7').toArray().map(v=>Math.round(v*200)).join());}expect(seen.size).toBeGreaterThan(3);});
  it('costs little to pose',async()=>{const r=new RatFigure(await make());for(let i=0;i<200;i++)r.update(DT);const a=performance.now();for(let i=0;i<1000;i++){r.root.position.z+=1.4*DT;r.update(DT);}const ms=(performance.now()-a)/1000;console.log('ms for one rat',ms.toFixed(4));expect(ms).toBeLessThan(.5);});
+ it('a copy for the job has one set of bones for all its parts, and leaves the first one alone',async()=>{const model=await make(),sets=(o:T.Object3D)=>{const s=new Set<T.Skeleton>();o.traverse(m=>{if(m instanceof T.SkinnedMesh)s.add(m.skeleton);});return s;},a=ratCopy(model),b=ratCopy(model);expect(sets(a).size).toBe(1);expect(sets(b).size).toBe(1);expect([...sets(a)][0]).not.toBe([...sets(b)][0]);new RatFigure(a);expect(model.getObjectByName('head')!.parent!.name).toBe('neck');});
+ it('on its real rounds in the job, dashes and scares and all, no foot slides and nothing goes through the ground',async()=>{
+  const sim=new RefuseSim(startShift(initialRefuse(),1)),rats=new RefuseRats(sim);Object.assign(sim.litter[0],{full:1.4,spilled:true});const figures=await Promise.all(rats.rats.map(async r=>new RatFigure(ratCopy(await make()),r.id+1))),on=rats.rats.map(()=>false),was=rats.rats.map(()=>FEET.map(()=>null as T.Vector3|null));let slide=0,low=9,seen=0;
+  for(let i=0;i<60*40;i++){sim.step(DT);rats.step(DT);rats.rats.forEach((q,n)=>{const f=figures[n];if(!q.out){on[n]=false;return;}if(!on[n]){f.root.scale.setScalar(RAT_SIZE);f.place(q.x,q.z,q.yaw);on[n]=true;was[n].fill(null);}f.root.position.set(q.x,0,q.z);f.root.rotation.y=q.yaw;Object.assign(f,{sit:q.sit,sniff:q.sniff,food:q.food,fright:q.fright});f.update(DT);f.root.updateMatrixWorld(true);seen++;
+   f.feet.forEach((leg,k)=>{const p=leg.at.clone(),o=was[n][k];if(leg.down&&o)slide=Math.max(slide,p.distanceTo(o));was[n][k]=leg.down?p:null;});if(i%30===n)low=Math.min(low,lowest(f));});}
+  console.log('in the job',JSON.stringify({slide,low,seen}));expect(seen).toBeGreaterThan(3000);expect(slide).toBeLessThan(.0015);expect(low).toBeGreaterThan(-.004);},60000);
 });
