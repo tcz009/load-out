@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import * as T from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {articulateF25Controls,visualLever,type GameLever} from '../src/plant/f25-cab-controls';
+import {articulateF25Controls,visualLever,type F25CabControls,type GameLever} from '../src/plant/f25-cab-controls';
 import {F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DriverArm} from '../src/plant/driver-arm';
 import {DRIVER_ARM} from '../src/plant/driver-arm-data';
