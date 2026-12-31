@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {beforeAll,expect,it,vi} from 'vitest';
 import {COMPLETE,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
-import {BED,SOLID,VAN} from '../src/nye/stadium-pyro-plan';
+import {BED,FLAMES,SOLID,VAN,gatherAt} from '../src/nye/stadium-pyro-plan';
+import {ROOM} from '../src/nye/match-moves';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
  * near to whom, how fast anybody goes and what they go through, measured where
  * people are drawn. Only drawing, models and the page are stand-ins. */
@@ -49,6 +50,16 @@ async function shift(how:How,only?:string){
  }
  return seen;
 }
+it('nobody holds on to a place in the queue that the next one has taken',async()=>{
+ const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene'),scene=await StadiumPyroScene.create(new FakeEl() as never,initialStadiumPyro(0),()=>{}) as unknown as {crew:Person[];gate:{ticket():number;done():void};lineUp(a:Person,turn:number):Generator<void,void,number>};
+ const late=scene.crew[9],next=scene.crew[6],gate=scene.gate;gate.ticket();const turn=gate.ticket();
+ // The next one already stands where the late one is going; then the line moves up and it is the late one's turn.
+ next.root.position.set(VAN.x+2.2,0,-34.4);late.root.position.set(VAN.x+2.2,0,-31.4);const script=scene.lineUp(late,turn);let r=script.next(),t=0;
+ for(;t<4&&!r.done;t+=DT)r=script.next(DT);expect(r.done).toBe(false);gate.done();for(;t<14&&!r.done;t+=DT)r=script.next(DT);expect(r.done,'off to the ramp').toBe(true);
+});
+it('somebody fits through between the crew who have gathered',()=>{
+ const at=Array.from({length:FLAMES},(_,i)=>gatherAt(i));at.forEach((a,i)=>at.slice(i+1).forEach(b=>expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeGreaterThan(2*ROOM)));
+});
 for(const how of ['whole','next','hands'] as const)it(how+': nobody through anybody or anything, nobody faster than a walk',async()=>{
  const seen=await shift(how,process.env.PYRO_TO);let total=0;
  for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.PYRO)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s near '+o.near.toFixed(2)+' ('+o.nearAt+') fast '+o.fast.toFixed(2)+' ('+o.fastAt+') kit '+o.kit.toFixed(2)+' ('+o.kitAt+') units '+o.units.toFixed(2)+' ('+o.unitsAt+') mat '+o.mat.toFixed(2)+' ('+o.matAt+') up '+o.up.toFixed(2)+' ('+o.upAt+') solid '+o.solid+' '+o.solidAt+'\n');}

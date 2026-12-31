@@ -37,7 +37,7 @@ export type ShiftPlan={
  id:1|2|3;name:string;brief:string;/** left end of the run */x0:number;/** lengths from left to right, in metres */lengths:readonly (3|1)[];
  hoists:readonly number[];/** how fast each motor really runs */rates:readonly number[];/** loose chain each one starts with */slack:readonly number[];
  /** lengths the player wheels in; the crew have laid the rest */lay:readonly number[];/** pins the player drives */pins:readonly {joint:number;corner:Corner}[];
- lamps:readonly LampPlan[];cable:boolean;pin:PinRule;focus:FocusRule;
+ lamps:readonly LampPlan[];/** the motor chains the player puts up, when it is not the first `RIGGED` */chains?:readonly number[];cable:boolean;pin:PinRule;focus:FocusRule;
  /** the line on the drawing: underside of the truss */trim:number;/** how near it must stop */near:number;/** most one end may be above the other */level:number;/** GUESS: where the red pipe hangs across the run */pipe:number;/** GUESS: where the scissor lift is left out of the way */bay:{x:number;z:number;heading:number};
  /** the levers show centimetres */numbers:boolean;walks:readonly Walk[];blocks:readonly Block[];
 };
@@ -65,7 +65,7 @@ export const runEnd=(s:ShiftPlan)=>s.x0+runLength(s);
 export const runMiddle=(s:ShiftPlan)=>s.x0+runLength(s)/2;
 export const kitList=(s:ShiftPlan):KitList=>({long:s.lengths.filter(l=>l===3).length,short:s.lengths.filter(l=>l===1).length,hoists:s.hoists.length});
 /** What the player is about to do, in plain words, for the card at the start. */
-export const toDo=(s:ShiftPlan)=>['Go up in the scissor lift and hang '+(s.hoists.length>RIGGED?'two chains. The crew have put up the other '+(s.hoists.length-RIGGED===1?'one.':'two.'):'the two motor chains')+(s.hoists.length>RIGGED?'':' from the roof beam.'),s.lay.length===s.lengths.length?'Wheel the '+s.lengths.length+' pieces into line.':'Wheel in the last '+s.lay.length+' pieces.','Pin them together: push each pin in, hammer it home, clip it.','Hook on the '+s.hoists.length+' hoists. They are the motors that pull it up.',...s.lamps.length?['Lift it to shoulder height, then hang and aim the '+s.lamps.length+' lights.']:[],'Lift it to the roof. Keep both ends level.'];
+export const toDo=(s:ShiftPlan)=>[s.chains?'Two motor chains are up already. Go up in the scissor lift and hang the last one.':'Go up in the scissor lift and hang '+(s.hoists.length>RIGGED?'two chains. The crew have put up the other '+(s.hoists.length-RIGGED===1?'one.':'two.'):'the two motor chains')+(s.hoists.length>RIGGED?'':' from the roof beam.'),s.lay.length===s.lengths.length?'Wheel the '+s.lengths.length+' pieces into line.':'Wheel in the last '+s.lay.length+' pieces.','Pin them together: push each pin in, hammer it home, clip it.','Hook on the '+s.hoists.length+' hoists. They are the motors that pull it up.',...s.lamps.length?['Lift it to shoulder height, then hang and aim the '+s.lamps.length+' lights.']:[],'Lift it to the roof. Keep both ends level.'];
 /** Middle of length i, and the joint after it. */
 export const lengthAt=(s:ShiftPlan,i:number)=>s.x0+s.lengths.slice(0,i).reduce<number>((n,l)=>n+l,0)+s.lengths[i]/2;
 export const jointAt=(s:ShiftPlan,j:number)=>s.x0+s.lengths.slice(0,j+1).reduce<number>((n,l)=>n+l,0);
@@ -74,9 +74,10 @@ export function lampAt(s:ShiftPlan,i:number,x=s.lamps[i].x,floor=WORK):FocusLamp
 // ---- The order of work ------------------------------------------------------
 /** How many motor chains the player puts up. The crew have done any others before the shift. */
 export const RIGGED=2;
+export const chainsOf=(s:ShiftPlan):readonly number[]=>s.chains??s.hoists.slice(0,RIGGED).map((_,i)=>i);
 export type Step={do:'rig';hoist:number}|{do:'park'}|{do:'lay';length:number}|{do:'pin';joint:number;corner:Corner}|{do:'hook';hoist:number}|{do:'float'}|{do:'lamp';lamp:number}|{do:'cable'}|{do:'fly'};
 export function stepsOf(s:ShiftPlan):Step[]{return [
- ...s.hoists.slice(0,RIGGED).map((_,hoist)=>({do:'rig' as const,hoist})),{do:'park'},
+ ...chainsOf(s).map(hoist=>({do:'rig' as const,hoist})),{do:'park'},
  ...s.lay.map(length=>({do:'lay' as const,length})),...s.pins.map(p=>({do:'pin' as const,...p})),...s.hoists.map((_,hoist)=>({do:'hook' as const,hoist})),{do:'float'},
  ...s.lamps.map((_,lamp)=>({do:'lamp' as const,lamp})),...(s.cable?[{do:'cable' as const}]:[]),{do:'fly'}];}
 /** The headings on the job line, in the order of the plan. */

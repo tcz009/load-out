@@ -1,4 +1,4 @@
-import {crossSide} from './light-shots';
+import {crossSide,mateAt} from './light-shots';
 import * as T from 'three';
 import type {Hold} from './truss-cast';
 import type {TrussJob} from './truss-job';
@@ -49,7 +49,7 @@ export function placeHammer(job:TrussJob,o:T.Object3D){
  const slant=-c*HAMMER.slant;o.scale.x=c;o.position.set(x+.3*c*Math.cos(slant),job.bottom(x)+TRUSS.half+(k.top?1:-1)*TRUSS.chord+.3*c*Math.sin(slant),head+c*.075);o.rotation.set(0,back*HAMMER.back,slant,'ZYX');o.updateMatrixWorld(true);
 }
 /** The mate keeps an eye on the other end while it goes up, and clear of the truss. */
-export const watching=(p:ShiftPlan):Stance=>{const x=runEnd(p)+1.3,z=2.3;return idle(x,z,Math.atan2(runMiddle(p)-x,-z));};
+export const watching=(p:ShiftPlan):Stance=>{const {x,z}=mateAt(p);return idle(x,z,Math.atan2(runMiddle(p)-x,-z));};
 const swing=new T.Object3D();
 export function onGround(job:TrussJob,/** half the motor, where its sides are */motor:number):{me:Stance;mate:Stance}{
  const p=job.plan,s=job.step,S=STANCE,c=job.control;

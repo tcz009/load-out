@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
+import {uprightSeat} from '../plant/seat-eye';
 import type {ForkInput,StillagePose} from '../plant/forklift-motion';
 import {buildBarrierVenue,logisticsBarrierVenue} from '../barrier/barrier-venues';
 import {dressSurface} from '../barrier/working-site-visuals';
@@ -378,14 +379,15 @@ export class RestockShift{
   const p=this.motion.pose;
   if(this.view==='rear')return restockRearView(p,this.camera.aspect);
   const portrait=this.camera.aspect<.85,c=this.fork.view(this.view,p,this.controls.look,this.carryView,portrait?1.35:1);
-  if(portrait&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){
-   // Lean past the wheel in cab view. Frame the pocket mouths rather
-   // than the far tips, which disappear inside the pallet at full entry.
-   const cab=this.view==='cab',sin=Math.sin(p.heading),cos=Math.cos(p.heading);
+  if(portrait&&this.view==='cab')uprightSeat(c,1-this.carryView);
+  if(portrait&&this.carryView<1&&this.view==='forks'){
+   // Frame the pocket mouths rather than the far tips, which disappear inside
+   // the pallet at full entry.
+   const sin=Math.sin(p.heading),cos=Math.cos(p.heading);
    const at=(ahead:number,left:number,y:number)=>V(p.x+sin*ahead+cos*left,y,p.z+cos*ahead-sin*left);
    const mix=1-this.carryView;
-   c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);
-   c.target.lerp(at(2.10,p.shift-.22,p.fork+(cab ? .38 : .12)),mix);
+   c.eye.lerp(at(-.42,-2.32+p.shift,p.fork+1.13),mix);
+   c.target.lerp(at(2.10,p.shift-.22,p.fork+.12),mix);
    c.fov=lerp(c.fov,76,mix);
   }
   return c;
@@ -402,7 +404,8 @@ export class RestockShift{
   else{
    const crew=!this.canDrive||(this.phase==='stage'||this.phase==='store')&&this.still>IDLE;this.watch=Math.max(0,Math.min(1,this.watch+(crew?1:-2)*total/.9));const u=this.watch*this.watch*(3-2*this.watch);
    if(u===0)s=this.machineShot();else{s=this.crewShot();if(u<1){const m=this.machineShot();s={eye:m.eye.lerp(s.eye,u),target:m.target.lerp(s.target,u),fov:lerp(m.fov,s.fov,u)};}}
-   /* In the seat the forklift itself shows the hands and not the body. */if(this.view!=='cab'||u>.5)this.fork.setOperatorVisible(true);
+   // In the seat the driver's own hands are in the picture. Head out of the side, or from outside, it is all or nothing.
+   if(this.view!=='cab'||u>.5)this.fork.setOperatorVisible(true);else if(this.carryView>=.4)this.fork.setOperatorVisible(false);
   }
   this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }

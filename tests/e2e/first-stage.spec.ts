@@ -16,7 +16,9 @@ for(const [name,size] of [['upright',{width:390,height:844}],['sideways',{width:
  const root=page.locator('[data-testid=creative-event]');await expect(root).toHaveAttribute('data-ready','true',READY);await expect(root).toHaveAttribute('data-items','5');await shoot(page,info,'arrive');
  await look(page,[0,5.5,24],[0,8,5]);await shoot(page,info,'front');await look(page,[8.4,9.25,8.6],[1,9.7,5.6]);await shoot(page,info,'side');await look(page,[3.5,9.2,11],[1,9.8,5.6]);await shoot(page,info,'chains');
  const roof=await page.evaluate(()=>{const j=(window as any).__loadout.venueJob,list=[...j.models.items.values()].filter((i:any)=>i.hung);return {bars:list.length,lamps:list[0]?.hung.lamps.length,on:list[0]?.hung.root.visible,y:list[0]?.hung.root.position.y};});expect(roof).toEqual({bars:1,lamps:3,on:true,y:9});
- await root.locator('[data-ce-action=go]').click();await expect(root).toHaveAttribute('data-running','true');await operation(root,'open').click();await expect(operation(root,'hold')).toBeVisible({timeout:20000});
+ await root.locator('[data-ce-action=go]').click();await expect(root).toHaveAttribute('data-running','true');await operation(root,'open').click();await expect(root).toHaveAttribute('data-opening','true');const back=root.locator('.ce-live>button');await expect(back.first()).toBeHidden();
+ // A tap goes on past the six seconds, and what was put away for them is back.
+ const begun=Date.now();await root.locator('.ce-view canvas').click();await expect(root).toHaveAttribute('data-opening','false',{timeout:4000});expect(Date.now()-begun).toBeLessThan(4500);await expect(operation(root,'hold')).toBeVisible();await expect(back.first()).toBeVisible();if(size.width>size.height)await expect(root.locator('.ce-tools')).toBeVisible();
  await look(page,[0,4.5,17],[0,4.5,2]);await shoot(page,info,'lit');await look(page,[9,5.5,17],[0,4.6,2]);await shoot(page,info,'performers');
  for(const id of ['hold','changeover','close'])await operation(root,id).click();expect(errors).toEqual([]);
 });
