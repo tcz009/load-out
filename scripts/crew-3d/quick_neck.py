@@ -4,7 +4,7 @@ import sys, os, json, numpy as np
 from quick_look import *
 out, C = sys.argv[1], json.load(open(sys.argv[2])); d = np.load(f'{out}/skin.npz'); P0, T, m, W, G = d['P'], d['tri'], d['mat'].copy(), d['W'], list(d['groups']); LIP = np.zeros(len(T), bool); LIP[d['lip'] if 'lip' in d else []] = True; bones = json.load(open(f'{out}/bones.json')); SZ, tall = 420, .26
 
-if os.path.exists(f'{out}/kit.npz'): k = np.load(f'{out}/kit.npz'); T = np.concatenate([T, k['T'] + len(P0)]); m = np.concatenate([m, np.full(len(k['T']), 2)]); LIP = np.concatenate([LIP, np.zeros(len(k['T']), bool)]); P0 = np.concatenate([P0, k['P']]); W = np.concatenate([W, k['W']]) # a hat shuts the open crown
+if 'hat' in C and os.path.exists(f'{out}/kit.npz'): k = np.load(f'{out}/kit.npz'); T = np.concatenate([T, k['T'] + len(P0)]); m = np.concatenate([m, np.full(len(k['T']), 2)]); LIP = np.concatenate([LIP, np.zeros(len(k['T']), bool)]); P0 = np.concatenate([P0, k['P']]); W = np.concatenate([W, k['W']]) # a hat shuts the open crown; earrings and glasses shut nothing, and the holes in them are no daylight
 cut = C['cut']; low, high = min(cut['front'][0], cut['back'][0]) - .02, max(cut['front'][0], cut['side'], cut['back'][0]) + .012; mid = (low + high) / 2; T_, m_ = T, m
 keep = (P0[T][:, :, 1] > mid - 1).any(1); T, m, LIP = T[keep], m[keep], LIP[keep] # the whole trunk stays, or a look from below goes up through a body that is not there
 def turn(axis, deg): a = np.radians(deg); x, y, z = axis; K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
