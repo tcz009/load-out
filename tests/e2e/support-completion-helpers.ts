@@ -9,7 +9,7 @@ export async function expectSupportClear(page:Page,id:SupportJobId,count:number)
 }
 export async function expectSupportBadge(page:Page,id:SupportJobId,count:number){
  const card=await workshopJob(page,id),badge=card.locator('[data-support-completed]');
- if(!count)await expect(badge).toHaveCount(0);else{await expect(badge).toHaveAttribute('data-support-completed',String(count));await expect(badge).toHaveText(`✓ Completed · ${count} ${count===1?'clear':'clears'}`);}
+ if(!count)await expect(badge).toHaveCount(0);else{await expect(badge).toHaveAttribute('data-support-completed',String(count));await expect(badge).toHaveText(count===1?'✓ Done':`✓ Done ${count} times`);}
 }
 export async function supportCareerState(page:Page){return page.evaluate(defaultSave=>{
  const main=JSON.parse(localStorage.getItem('loadout.save.v1')??'null')??defaultSave;
