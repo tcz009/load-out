@@ -109,6 +109,17 @@ test('Toilet Compound, Stadium Pyro and Riverside: turned to and fro, the pictur
  for(const id of ['open-toilet-compound','open-stadium-pyro','open-nye-riverside']){await page.setViewportSize(UP);await boot(page);await openWorkshopJob(page,id);const view=page.locator('.rv-view');await expect(view.locator('canvas').first()).toBeVisible({timeout:60000});await page.waitForTimeout(1500);
   for(const to of [SIDE,UP,SIDE,UP]){await page.setViewportSize(to);await page.waitForTimeout(400);await fits(view);}expect(bad,id).toEqual([]);await page.goto('/');}
 });
+/** Every driving button on show is a thumb wide, with its words inside it. */
+const roomy=(job:Locator)=>job.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-drive button')].filter(b=>b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden').flatMap(b=>{
+ const r=b.getBoundingClientRect(),words=document.createRange();words.selectNodeContents(b);const w=words.getBoundingClientRect(),name=b.dataset.pt??b.dataset.ptHold??b.textContent!.trim();
+ return [...r.width<43?[name+' is '+Math.round(r.width)+' wide']:[],...w.left<r.left-1||w.right>r.right+1?[name+': words '+Math.round(w.width)+' in '+Math.round(r.width)]:[]];}));
+test('Rubbish Round and Pit Team: the driving buttons keep their width and their words when the phone is turned',async({page})=>{
+ test.setTimeout(300000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize(UP);await boot(page);
+ const toAndFro=async(job:Locator,name:string)=>{await expect(job.locator('.pt-mid button').first()).toBeVisible({timeout:60000});const slips:string[]=[];for(let k=0;k<8;k++)for(const [way,size] of [['sideways',SIDE],['upright',UP]] as const){await page.setViewportSize(size);await page.waitForTimeout(400);for(const b of await roomy(job))slips.push(name+', turn '+(k+1)+' '+way+': '+b);}expect.soft(slips).toEqual([]);};
+ await page.evaluate(()=>localStorage.setItem('loadout-rubbish-round-v1',JSON.stringify({version:1,shift:1,stage:'reverse',done:[],at:null,finished:[],stars:{},hands:true,byHand:0,bang:0,knocks:0,spills:0,slams:0,seconds:0})));
+ await openWorkshopJob(page,'open-rubbish-round');const r=page.getByTestId('rubbish-round-job');await expect(r).toHaveAttribute('data-hands','drive',{timeout:60000});await toAndFro(r,'Rubbish Round');
+ await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true);await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-logistics-job="pit-stillage"]').click();const s=page.locator('.pit-team');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await toAndFro(s,'Pit Team');expect(bad).toEqual([]);
+});
 test('Own event: turning the phone puts the dragged item back where it was',async({page})=>{
  test.setTimeout(240000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await glass(page);await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event'),act=(n:string,id?:string)=>root.locator('[data-ce-action="'+n+'"]'+(id?'[data-id="'+id+'"]':'')),field=(n:string)=>root.locator('[data-ce="'+n+'"]');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await act('instant').click();await act('overhead').click();await act('pick','set-power').click();await expect(root).toHaveAttribute('data-preview','true',{timeout:30000});
