@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * Everything here is worked out on the hand itself: `side` towards the thumb, `along` the fingers, `out` of the palm.
  */
 export type Side = 'L' | 'R';
-export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'point' | 'thumb' | 'fist' | 'wave';
+export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'point' | 'thumb' | 'fist' | 'wave' | 'pinch';
 /** Kept out of the game: the skin tears beside the first finger, close up. Whoever asks for one keeps the hand they had. */
 export const NOT_YET: readonly HoldName[] = ['point', 'knob'];
 const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
@@ -63,6 +63,10 @@ export interface Thing { readonly far: (p: V) => number; readonly middle: V }
 const box = (min: V, max: V) => (p: V) => { const a = Math.max(min.x - p.x, p.x - max.x), b = Math.max(min.y - p.y, p.y - max.y), c = Math.max(min.z - p.z, p.z - max.z); return Math.min(Math.max(a, b, c), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)); };
 /** A bar lies across the pad of the palm, below the roots of the fingers: far enough down for the first part of a finger to fold over it by `fold`, less for a fat one. */
 const rod = (r: number, fold: number) => (h: HandSize, palm: number): Thing => { const [, a, b] = h.fingers, y = h.knuckle - (r + (a.thick[0] + b.thick[0]) / 2) * Math.tan(fold / 2), z = palm + r; return { middle: vec(0, y, z), far: (p) => Math.hypot(p.y - y, p.z - z) - r }; };
+/** A thin tab or a card, 8 mm by 58 by 58, held by its edge clear of the palm: pads of the first two fingers on one face, the thumb on the other. `up`: how far past the knuckles, `clear`: how far off the palm. */
+const tab = (up: number, clear: number) => (h: HandSize, palm: number): Thing => { const { side } = handAxes(h.side), y = h.knuckle + up, x = (h.fingers[0].at[0].dot(side) + h.fingers[1].at[0].dot(side)) / 2; return { middle: vec(x, y, palm + clear + 0.029), far: box(vec(x - 0.029, y - 0.004, palm + clear), vec(x + 0.029, y + 0.004, palm + clear + 0.058)) }; };
+/** Where along the fingers a tab goes best is different in every hand. */
+const TABS = [[0.02, 0.03], [0.03, 0.03], [0.012, 0.03], [0.02, 0.038], [0.02, 0.02], [0.03, 0.02], [0.04, 0.03], [0.03, 0.038]] as const;
 /** Sizes are real ones, in metres. `palm` is where the skin it rests on is. */
 export const THINGS: Partial<Record<HoldName, (h: HandSize, palm: number) => Thing>> = {
   bar: rod(0.022, 0.7), tool: rod(0.016, 0.8), lever: rod(0.013, 0.8), mug: rod(0.038, 0.1),
@@ -73,6 +77,7 @@ export const THINGS: Partial<Record<HoldName, (h: HandSize, palm: number) => Thi
   edge: (h, palm) => { const y = h.knuckle + h.fingers[1].thick[0] * 0.6; return { middle: vec(0, y, palm), far: box(vec(-0.5, y - 0.6, palm), vec(0.5, y, palm + 0.6)) }; },
   // The edge of a sheet or a frame, between the fingers and the heel of the hand.
   panel: (h, palm) => { const y = h.knuckle; return { middle: vec(0, y, palm), far: box(vec(-0.5, y - 0.02, palm), vec(0.5, y + 0.02, palm + 0.6)) }; },
+  pinch: tab(0.02, 0.03),
 };
 /** Skin gives a little under a load: this much counts as touching. The pad of the palm gives more. */
 export const GIVE = 0.0015, PAD = 0.004;
@@ -94,7 +99,7 @@ const ROUND = [-0.55, 0.8, -0.1] as const;
 const THUMB: Record<HoldName, { way: readonly [number, number, number]; touch: boolean; over?: readonly [number, number, number] }> = {
   relaxed: { way: [0.42, 0.86, 0.3], touch: false }, wave: { way: [0.72, 0.68, 0.12], touch: false }, flat: { way: [0.75, 0.6, -0.25], touch: false }, thumb: { way: [0.98, 0.15, 0.05], touch: false },
   bar: { way: [0.25, 0.4, 0.88], touch: true, over: ROUND }, tool: { way: [0.25, 0.45, 0.85], touch: true, over: ROUND }, mug: { way: [0.4, 0.2, 0.9], touch: true, over: ROUND }, knob: { way: [0.2, 0.55, 0.8], touch: true, over: ROUND }, lever: { way: [0.3, 0.5, 0.8], touch: true, over: ROUND }, radio: { way: [0.45, 0.3, 0.85], touch: true, over: ROUND },
-  edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
+  edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, pinch: { way: [0.35, 0.5, 0.79], touch: true, over: [-0.3, 0.9, 0.3] }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
 };
 
 /** Straight across the thing instead of up beside it. */
@@ -112,6 +117,12 @@ export const keepsOld = (h: HandSize, name: HoldName) => OWN_WAY[h.who]?.[name] 
 export interface HandPose { readonly turns: readonly THREE.Quaternion[]; readonly middle: V; /** The thing as it sits in this hand, if there is one. */ readonly thing: Thing | null }
 
 export function shapeHand(h: HandSize, name: HoldName): HandPose {
+  if (name !== 'pinch') return shapeOn(h, name, THINGS[name]).pose;
+  let best: ReturnType<typeof shapeOn> | null = null; for (const [up, clear] of TABS) { const got = shapeOn(h, name, tab(up, clear)); if (!best || got.off < best.off) best = got; }
+  return best!.pose;
+}
+/** `off`: how badly the thumb and the first two fingers of a pinch miss their own faces of the thing. */
+function shapeOn(h: HandSize, name: HoldName, make: (typeof THINGS)[HoldName]): { pose: HandPose; off: number } {
   const axes = handAxes(h.side), bend = vec().crossVectors(axes.along, axes.out).normalize();
   const own = (p: V, to = vec()) => to.set(p.x * axes.side.x + p.z * axes.side.z, p.y, p.x * axes.out.x + p.z * axes.out.z), real = (x: number, y: number, z: number) => vec().addScaledVector(axes.side, x).addScaledVector(axes.along, y).addScaledVector(axes.out, z);
   // Gripped in the whole hand: the pad of the palm and the roots of the fingers press flat against it.
@@ -129,7 +140,7 @@ export function shapeHand(h: HandSize, name: HoldName): HandPose {
   /** Which bones of a finger are against it. The fold at the root of a finger squashes, so it does not count. */
   const touching = (l: Line, b: Bent, far: (p: V) => number, root = true) => { let most = -1; l.f.skin.forEach(({ p, w }, i) => { const n = w[2] >= 0.5 ? 2 : w[1] >= 0.5 ? 1 : w[0] >= 0.6 && root && p.distanceTo(l.f.at[0]) > l.long[0] * 0.45 ? 0 : -1; if (n > most && far(skinAt(l.f, b, i)) < (round && !n ? -0.003 : -GIVE)) most = n; }); return most; };
   // Put the thing down on the skin of the open hand, wherever that is on this one.
-  const make = THINGS[name]; let thing = make?.(h, h.palm) ?? null;
+  let thing = make?.(h, h.palm) ?? null;
   const START = -0.2;
   let raised = 0; const seat = (): void => {
     if (!make) return; const ready = lines.map((l) => bent(l, [START, 0, 0])), flat = lines.map((l) => bent(l, [name === 'flat' ? 0 : 0.1, 0, 0])); let low = h.palm - 0.04, high = h.palm + 0.07;
@@ -183,6 +194,8 @@ export function shapeHand(h: HandSize, name: HoldName): HandPose {
     if (name === 'point') { const m = solid[4]; cost += Math.abs(ends[3].distanceTo(m.a.clone().lerp(m.b, 0.5)) - t.thick[2] - m.r) * 1.2; }
     // Round a bar it goes over the top, to the fingertips coming the other way.
     if (slim) cost += Math.max(0, thing!.middle.y + 0.012 - own(ends[3], tip).y) * 0.3;
+    // A tab lies between the two: the end of the thumb stays on its own face of it.
+    if (name === 'pinch') { own(ends[3], tip); cost += Math.max(0, tip.y - (thing!.middle.y - 0.004 - t.thick[2] * 0.6)) * 3 + Math.max(0, thing!.middle.z - 0.029 + 0.006 - tip.z) * 2; }
     if (cost >= least) return null; const turned = ways.map((w, n) => new THREE.Quaternion().setFromUnitVectors(was[n], w));
     if (thing) { const pose = { ends, turned }; cost += Math.max(0, -GIVE - nearest(t, pose, root, thing.far, every)) * 12; if (root) cost += Math.max(0, -0.003 - nearest(t, pose, 0, thing.far, every)) * 12; if (cost < least && style.touch) cost += Math.abs(nearest(t, pose, 2, thing.far, every)) * 2; }
     return cost < least ? { cost, turned } : null;
@@ -204,7 +217,14 @@ export function shapeHand(h: HandSize, name: HoldName): HandPose {
   }
   let parent = new THREE.Quaternion(); chain.forEach((q, n) => { const now = q.clone().multiply(t.rest[n]); turns.push(parent.clone().invert().multiply(now)); parent = now; });
   const m = thing?.middle ?? vec(0, h.knuckle * 0.96, h.palm + 0.016);
-  return { turns, middle: real(m.x, m.y, m.z), thing };
+  let off = 0;
+  if (name === 'pinch') {
+    const ends = [t.at[0].clone()]; chain.forEach((q, k) => ends.push(ends[k].clone().add(t.at[k + 1].clone().sub(t.at[k]).applyQuaternion(q)))); const thumb = { ends, turned: chain };
+    // Skin on the wrong face is as bad as skin that is not there.
+    const miss = (d: Digit, b: Bent, face: number) => { let least = Infinity, wrong = false; for (let i = 0; i < d.skin.length; i++) { const { w } = d.skin[i]; if (w[1] + w[2] < 0.5) continue; const q = skinAt(d, b, i), far = thing!.far(q); if (far < least) { least = far; wrong = Math.sign(q.y - thing!.middle.y) !== face; } } return Math.max(0, least) + Math.max(0, -least - 0.003) + (wrong ? 0.05 : 0); };
+    off = Math.max(miss(t, thumb, -1), miss(h.fingers[0], poses[0], 1), miss(h.fingers[1], poses[1], 1));
+  }
+  return { pose: { turns, middle: real(m.x, m.y, m.z), thing }, off };
 }
 
 /** Bones moved by a pose, in the order of its turns. */

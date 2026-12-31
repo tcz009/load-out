@@ -3,6 +3,7 @@ import type {AudioEngine} from '../game/audio';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewActor,type CrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
 import type {Side} from '../render/jim-gait';
+import type {HoldName} from '../render/hand-holds';
 import type {CrewWalk} from '../barrier/section-carry';
 import type {Grip} from '../plant/work-gloves';
 /** The people of Truss and Hoists as the approved 3D crew: the player is the
@@ -16,7 +17,7 @@ export async function loadTrussCrew():Promise<TrussModels>{const [rigger,jake]=a
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),SIDES=['R','L'] as const satisfies readonly Side[];
 /** How closed the hand is, for each way of holding. */
 const CURL={Grip_Pin:.95,Grip_Handle:.92,Flat:.06} as const;
-export type Hold=Grip&{/** which way the elbow goes, in the world */elbow?:T.Vector3};
+export type Hold=Grip&{/** One of the shared holds instead of a plain fist: the point is then the middle of what is held. */hold?:HoldName;/** which way the elbow goes, in the world */elbow?:T.Vector3};
 type Was={at:T.Vector3;along:T.Vector3;fingers:T.Vector3;off:T.Vector3;away:T.Vector3;t:number};
 const hands=new WeakMap<Grip3,Was>();type Grip3=CrewSkin['grips']['L'];
 /** Seconds a hand takes to let go of one thing and take the next. */
@@ -32,7 +33,7 @@ export function takeHold(skin:CrewSkin,grips:readonly [Hold,Hold]|null,dt:number
   const was=hands.get(h),jump=was&&h.weight>.5&&dt>0&&at.distanceTo(was.at)>Math.max(.05,dt*3);
   const now:Was=was&&!jump?was:{at:V(),along:V(),fingers:V(),off:was?h.at.clone().sub(at):V(),away:V(),t:was?0:1};if(jump){now.along.copy(h.along);now.fingers.copy(h.fingers!);}hands.set(h,now);now.at.copy(at);now.t=dt>0?Math.min(1,now.t+dt/MOVE):1;
   const u=now.t*now.t*(3-2*now.t);h.at.copy(at).addScaledVector(now.off,1-u);if(u<1)h.at.z-=Math.sin(Math.PI*u)*Math.min(.16,now.off.length()*.4);now.away.copy(h.at).sub(at);
-  h.along.copy(u<1?now.along.clone().lerp(along,u).normalize():along);h.fingers=u<1?now.fingers.clone().lerp(fingers,u).normalize():fingers;h.curl=CURL[g.pose]*(u<1?1-.6*Math.sin(Math.PI*u):1);h.elbow=g.elbow?way(g.elbow):null;h.weight=was||!dt?1:Math.min(1,h.weight+dt*7);if(!was&&h.weight<1)hands.delete(h);
+  h.along.copy(u<1?now.along.clone().lerp(along,u).normalize():along);h.fingers=u<1?now.fingers.clone().lerp(fingers,u).normalize():fingers;h.hold=g.hold??null;h.curl=(g.hold?1:CURL[g.pose])*(u<1?1-.6*Math.sin(Math.PI*u):1);h.elbow=g.elbow?way(g.elbow):null;h.weight=was||!dt?1:Math.min(1,h.weight+dt*7);if(!was&&h.weight<1)hands.delete(h);
  });
 }
 /** Stand somewhere, with both hands on something or hanging. The hand nearer each hold takes it, unless `asGiven`: then the first is the right hand's.

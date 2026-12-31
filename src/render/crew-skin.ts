@@ -6,6 +6,7 @@ import type { makeMojoCrew, Rail } from '../barrier/mojo-crew-actor';
 import { mendHands } from './crew-hands';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
+import type { HoldName } from './hand-holds';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
 import { dressJim, jimStudio, liveEyes } from './jim-skin';
 import { jimSkyTexture } from './jim-sky';
@@ -76,6 +77,7 @@ export interface Grip {
   readonly at: THREE.Vector3; readonly along: THREE.Vector3; weight: number;
   /** Which way the knuckles lie from the wrist, when a job knows better than the arm's own line. No wrist is ever bent past WRIST for it. */ fingers: THREE.Vector3 | null;
   /** 0 a flat hand, 1 a closed fist. */ curl: number;
+  /** One of the shared holds (hand-holds.ts) in place of a plain fist: the fingers shut on the thing itself, and `at` is the middle of it. Goes with `fingers`. */ hold?: HoldName | null;
   /** Which way the elbow goes, when straight down would put it through something. */ elbow: THREE.Vector3 | null;
 }
 export const newGrip = (): Grip => ({ at: new THREE.Vector3(), along: new THREE.Vector3(0, 1, 0), weight: 0, fingers: null, curl: 1, elbow: null });
@@ -488,7 +490,8 @@ export class CrewSkin {
     const arm = this.arms[s], way = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)).sub(g.at).negate().normalize();
     if (!g.fingers) { arm.grip('tool', weight, this.time); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight); return; }
     // The hand as the job wants it; then, for as long as that breaks the wrist, turned some way back towards the forearm.
-    arm.curl(weight * g.curl); const was = arm.bones.map((b) => b.quaternion.clone()), want = g.fingers.clone().normalize();
+    if (g.hold) arm.grip(g.hold, weight * Math.min(1, g.curl), this.time); else arm.curl(weight * g.curl);
+    const was = arm.bones.map((b) => b.quaternion.clone()), want = g.fingers.clone().normalize();
     for (let n = 0; ; n++) {
       arm.hold(g.at, handFrame(g.along, want), 1, g.elbow ?? undefined);
       const over = this.wrist(s) - WRIST; if (over < 0.02 || n > 4) break;

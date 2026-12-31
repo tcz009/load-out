@@ -8,7 +8,7 @@ import { handAxes, handBones, handOf, handPose, keepsOld, MOST, NOT_YET, type Ha
 import { JimArm, handFrame } from '../src/render/jim-arm';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
-const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'bar', 'edge', 'panel', 'tool', 'lever', 'knob', 'radio', 'mug'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
+const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'pinch', 'bar', 'edge', 'panel', 'tool', 'lever', 'knob', 'radio', 'mug'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
 async function person(id: (typeof PEOPLE)[number]): Promise<T.Object3D> {
   const file = id === 'jim' ? jimV3WithoutPictures() : jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS[id]}`, import.meta.url)));
   const { scene } = await new GLTFLoader().parseAsync(file, ''); mendHands(scene, id === 'dj'); scene.updateMatrixWorld(true); return scene;
@@ -46,8 +46,10 @@ function faults(model: T.Object3D, side: Side, name: HoldName, pose: HandPose, w
     const near = DIGITS.map((f) => { const d = skin.get(f)!.map(({ q, root, outer }) => ({ far: pose.thing!.far(q), root, outer })); return { f, deep: Math.min(...d.filter((s) => !s.root).map((s) => s.far)), on: Math.min(...d.filter((s) => name === 'flat' || s.outer).map((s) => s.far)) }; });
     for (const n of near) if (n.deep < -DEEP) out.push(`${n.f} ${mm(-n.deep)} inside it`);
     // A small ball is held by two fingers and the thumb. On everything else at least three are on it, and the last, often a short little finger, is all but.
-    const on = near.slice(0, 4).filter((n) => n.on <= GAP).length; if (on < (name === 'knob' ? 2 : 3) || (name !== 'knob' && near.slice(0, 4).some((n) => n.on > 0.01))) out.push(`only ${on} fingers touch: ${near.map((n) => `${n.f} ${mm(n.on)}`).join(', ')}`);
+    const on = near.slice(0, 4).filter((n) => n.on <= GAP).length; if (name === 'pinch' ? near.slice(0, 2).some((n) => n.on > GAP) : on < (name === 'knob' ? 2 : 3) || (name !== 'knob' && near.slice(0, 4).some((n) => n.on > 0.01))) out.push(`only ${on} fingers touch: ${near.map((n) => `${n.f} ${mm(n.on)}`).join(', ')}`);
     if (!['flat', 'edge'].includes(name) && near[4].on > 0.008 && !(name === 'knob' && FINGERS.some((f) => skin.get(f)!.some((a) => a.outer && skin.get('thumb')!.some((b) => b.outer && a.q.distanceTo(b.q) < 0.008))))) out.push(`thumb ${mm(near[4].on)} off it`);
+    // Thumb on one face, fingers on the other, and the two that have nothing to hold bent out of the way.
+    if (name === 'pinch') { const c = pose.thing.middle, face = (f: (typeof DIGITS)[number]) => { const s = skin.get(f)!.filter((k) => k.outer).reduce((a, b) => (pose.thing!.far(a.q) < pose.thing!.far(b.q) ? a : b)); return Math.sign(s.q.y - c.y); }; if (face('index') !== 1 || face('middle') !== 1 || face('thumb') !== -1) out.push('thumb and fingers on the same face'); for (const f of ['ring', 'pinky']) if (at(`${f}3`).z - at(`${f}1`).z < 0.012) out.push(`${f} stiff and straight`); }
     if (GRIPPED.includes(name)) {
       let bed = Infinity; for (const q of palm) bed = Math.min(bed, pose.thing.far(q)); if (bed > GAP) out.push(`${mm(bed)} off the palm`);
       const round = ROUND[name]; if (round) { const c = pose.thing.middle, far = FINGERS.slice(0, 3).map((f) => { const t = tips.get(f)!, a = Math.atan2(t.y - c.y, c.z - t.z) * (180 / Math.PI); return a < 0 ? a + 360 : a; }).reduce((a, b) => a + b, 0) / 3; if (far < (who === 'jim' ? round.jim : round.all)) out.push(`fingers only ${Math.round(far)} degrees round it`); }
