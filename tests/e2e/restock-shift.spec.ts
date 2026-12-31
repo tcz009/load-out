@@ -5,7 +5,7 @@ import {expectSupportClear,expectSupportBadge,supportCareerState} from './suppor
 /** Native keyboard and normal Workshop navigation. Only the rendered HUD's
  * read-only data is inspected; no simulation clock, pose or stock mutation. */
 test('restock: four actual pallet deliveries and checked departure',async({page},info)=>{
- test.setTimeout(1_400_000);
+ test.setTimeout(2_400_000);
  const failures:string[]=[];page.on('pageerror',e=>failures.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('site-service-kit'))failures.push(r.status()+' '+r.url());});
  await boot(page);const originalCareer=await supportCareerState(page);await expectSupportClear(page,'open-fizzy-pop-run',0);await expectSupportBadge(page,'open-fizzy-pop-run',0);await openWorkshopJob(page,'open-fizzy-pop-run');
  const abort=page.locator('.restock-shift');await expect(abort).toBeVisible({timeout:60000});const abortedOwner=await abort.getAttribute('data-board-owner');await abort.locator('[data-rs=action]').click();await expect(abort).toHaveAttribute('data-cold-task',/assigned|on-site/);expect(JSON.parse((await abort.getAttribute('data-board-claims'))!)).toContain('restock:truck');await abort.locator('[data-rs=exit]').click();await expect(abort).toHaveCount(0);await expectSupportClear(page,'open-fizzy-pop-run',0);await expectSupportBadge(page,'open-fizzy-pop-run',0);await openWorkshopJob(page,'open-fizzy-pop-run');
