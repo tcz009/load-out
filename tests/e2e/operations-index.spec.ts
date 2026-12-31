@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {boot} from './helpers';
 test.use({serviceWorkers:'block'});
-test('Operations Manual opens from Crew Workshop, searches actual records, previews only on explicit selection and exports',async({page},info)=>{
+test('Operations Manual opens from Jobs, searches actual records, previews only on explicit selection and exports',async({page},info)=>{
  test.setTimeout(240000);await boot(page);
  const before=await page.evaluate(()=>localStorage.getItem('loadout.save.v1'));await page.locator('[data-action="nav-workshop"]').first().click();
  await page.locator('[data-action="open-operations-index"]').click();

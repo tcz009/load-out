@@ -33,5 +33,5 @@ test('real normal menu native fleet, actual inventory stock and first fitting: V
   const fitted=await capture(id+'-first-installed');if(job.mode==='arena')expect(fitted.payload).toEqual(Array(foldedCargo(job).length-1).fill('pit-folded'));if(id==='shield-stillage')expect(fitted.payload).toEqual(job.slots.slice(1).map(s=>LOGISTICS_MODELS[s.kind]).sort());
   await shift.locator('[data-bl=exit]').tap();
  }
- expect(errors).toEqual([]);expect(http).toEqual([]);writeFileSync(info.outputPath('native-fleet-port-proof.json'),JSON.stringify({fixture:'normal Workshop menu with explicit prerequisite fixture only; native taps/default motion, Chromium 844×390; read-only actual attached visible mesh audit',trace,errors,http},null,2));
+ expect(errors).toEqual([]);expect(http).toEqual([]);writeFileSync(info.outputPath('native-fleet-port-proof.json'),JSON.stringify({fixture:'normal Jobs menu with explicit prerequisite fixture only; native taps/default motion, Chromium 844×390; read-only actual attached visible mesh audit',trace,errors,http},null,2));
 });

@@ -17,7 +17,7 @@ const JOBS:Record<string,(page:Page)=>Promise<void>>={
 };
 for(const [name,open] of Object.entries(JOBS))test(name+' shows no empty frame when the phone is turned, or when the quality steps',async({page})=>{
  test.setTimeout(240_000);await watch(page);await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true,undefined,{timeout:60000});await open(page);await page.waitForTimeout(1500);
- const shape=page.viewportSize()!,seen=async(what:string,must=true)=>{const b=await page.evaluate(()=>{const b=(window as any).__blank,was={...b};b.frames=b.shown=0;return was;});console.log(name,what,JSON.stringify(b));if(must){expect(b.frames).toBeGreaterThan(3);expect.soft(b.shown,`${what}: ${b.shown} of ${b.frames} frames were shown empty`).toBe(0);}};
+ const shape=page.viewportSize()!,seen=async(what:string,must=true)=>{/* Pictures, not seconds: a slow machine draws only a few in a second. */await page.waitForFunction(()=>(window as any).__blank.frames>=8,undefined,{timeout:30000});const b=await page.evaluate(()=>{const b=(window as any).__blank,was={...b};b.frames=b.shown=0;return was;});console.log(name,what,JSON.stringify(b));if(must){expect(b.frames).toBeGreaterThanOrEqual(8);expect.soft(b.shown,`${what}: ${b.shown} of ${b.frames} frames were shown empty`).toBe(0);}};
  await seen('opening',false);
  await page.setViewportSize({width:shape.height,height:shape.width});await page.waitForTimeout(1200);await seen('phone turned');
  await page.setViewportSize(shape);await page.waitForTimeout(1200);await seen('phone turned back');

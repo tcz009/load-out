@@ -58,6 +58,8 @@ export class ManualForklift{
  }
  /** Custom external cameras also restore the actual seated operator. */
  setOperatorVisible(visible:boolean){if(this.seatedActor){this.seatedActor.root.visible=this.seated&&visible;if(visible)this.seatedActor.setFirstPerson(false);}else if(this.operator)this.operator.actors[0].root.visible=this.seated&&visible;}
+ /** The player sees their own hands on the knob and the levers. */
+ get handsVisible(){return !!this.seatedActor?.handsVisible;}
  get operatorVisible(){return this.seatedActor?.bodyVisible??this.operator?.actors[0].root.visible??false;}
  /** `carry` eases 0 to 1 after a pickup, so no view ever jumps while driving. */
  /** The driver leans to one side to see past the load: 1 left, -1 right, 0 sat back. */
