@@ -34,7 +34,8 @@ export class RestockCast{
   this.reach[2]+=((sign?1:0)-this.reach[2])*Math.min(1,dt*7);if(sign)armsFor(sign,this.time,to).forEach((p,i)=>this.hands[i].lerp(V(...p),Math.min(1,dt*10)));
   this.gait.pose(a,0,this.reach[2],1,this.reach[2]>.01?this.hands:undefined);
  }
- step(dt:number,away:number,camera?:T.PerspectiveCamera,dots=0){
+ /** `dt` is how much of the job went by, for the bodies; `clock` is for faces and speech. */
+ step(dt:number,away:number,camera?:T.PerspectiveCamera,dots=0,clock=dt){
   const c=this.crew;this.time+=dt;this.gait.dt=dt;
   for(const [i,{root,forks,cart}] of this.carts.entries()){root.position.set(cart.x,cart.y,cart.z-(i?0:away));root.rotation.set(cart.pitch,cart.yaw,0,'YXZ');for(const f of forks)f.position.y=-DOWN*(1-cart.up);}
   c.mates.forEach((m,i)=>{const a=this.people.actors[i];if(m.id==='rosa'&&this.ending)return;a.root.visible=!m.cab;a.root.position.set(m.x,m.y,m.z);a.root.rotation.y=m.yaw;
@@ -43,7 +44,7 @@ export class RestockCast{
    this.onCart(a,m,c.carts[m.id==='colin'?0:1]);});
   const u=ease(this.use),p=this.colin.root;this.control.visible=p.visible;this.control.position.copy(p.localToWorld(BELT.clone().lerp(HELD,u)));this.control.rotation.set(-.5*u,p.rotation.y,0,'YXZ');
   const skin=this.skins.skin('colin');if(skin)skin.riding=c.lifting&&Math.abs(c.colin.x)<1.2&&c.colin.z>-1.5;
-  this.skins.update(dt,camera,dots);
+  this.skins.update(clock,camera,dots,dt);
  }
  dispose(){this.skins.dispose();this.pair.dispose();this.third.dispose();this.control.geometry.dispose();(this.control.material as T.Material).dispose();this.root.removeFromParent();}
 }

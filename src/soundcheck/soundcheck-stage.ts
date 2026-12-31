@@ -167,11 +167,12 @@ export class SoundStage{
   if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
   if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
   if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
-  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand has the handle, whatever the right one does */back=():Hold=>({...this.grip(on('back'),l.along(i,HANDLE_WAY.clone()),V(.35,-.45,-.8),1,y),elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}),clamp=(out:number):Hold=>({...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),out,y),from:l.onYoke(i,V(0,0,-1),true)});
+  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand has the handle, whatever the right one does */back=():Hold=>({...this.grip(on('back'),l.along(i,HANDLE_WAY.clone()),V(.35,-.45,-.8),1,y),hold:'tool',elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}),clamp=(out:number):Hold=>({...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),out,y),hold:'lever',from:l.onYoke(i,V(0,0,-1),true)});
    // Swinging and clamping are one hold: the bar is slack in the hand until it is turned.
-   if(w.kind==='aim')return {holds:[clamp(-1),back()],lean:.08,low:0};
-   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),back()],lean:.04,low:0};
-   return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),{...clamp(1),from:l.onYoke(i,V(0,-.4,.9))}],lean:.2,low:0};}
+   if(w.kind==='aim')return {holds:[clamp(-1),back()],lean:.14,low:0};
+   if(w.task.fault==='dead')return {holds:[{...this.grip(on('plug'),l.along(i,V(0,1,0)),V(-.5,-.3,-.8),-1,y),hold:'bar'},back()],lean:.04,low:0};
+   /* finger and thumb of each hand on a tab, from under it */const tab=(what:LampHold,side:number):Hold=>({...this.grip(on(what),l.along(i,V(-side,0,0)),V(),-side,y),hold:'pinch',from:l.along(i,V(side*.25,-1,0))});
+   return {holds:[tab('frame',1),tab('frame left',-1)],lean:.02,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
   if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,.035);return {holds:[this.grip(at,BOX_OUT.clone().negate(),V(-.85,.45,-.3),-1,y,'Grip_Pin'),this.hand(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),V(0,-1,0),V(.2,.5,-.8),1,y)],lean:.26,low:.8};}
@@ -223,8 +224,9 @@ export class SoundStage{
   else if(!this.work){this.me.step(dt,want,ground);this.settle=0;}
   else{const s=this.stand(this.work);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);const hold=this.work.kind==='aim'&&this.settle>.7;this.settle=(hold?l<.3:l<.03)&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<(hold?.5:.05)?this.settle+dt:0;}
   this.turned=this.work?.kind==='aim'&&this.lamps[this.work.lamp].turning?this.turned+dt:0;
+  /* the lamps first: hands go to where a thing is now, not where it was a picture ago */this.lights.step(dt,this.reduced);
   const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=REST+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
-  place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();LIGHTS.forEach((_,i)=>this.faders[i].position.copy(faderAt(i,this.lamps[i].level)));this.lights.step(dt,this.reduced);this.ending.update(dt);
+  place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();LIGHTS.forEach((_,i)=>this.faders[i].position.copy(faderAt(i,this.lamps[i].level)));this.ending.update(dt);
  }
  /** True once the hands are on it. */
  get ready(){return this.settle>.7;}

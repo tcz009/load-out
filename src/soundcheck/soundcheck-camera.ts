@@ -15,7 +15,7 @@ export const FROM:From={left:.6,back:.35,up:.7};
 /** At the desk the head is nearer the hand, so a little further out. */const AT_DESK:From={left:.8,back:.35,up:.7};
 /** What the hand is on, and which way the person faces. */
 export function workPoint(f:Fault|LightFault,ch:Channel|null,lamp:number|null):{at:T.Vector3;yaw:number}{
- if(lamp!==null){const l=LIGHTS[lamp],a=aimAt(l),b=f==='colour'?-.27:.3;return {at:V(l.x-Math.sin(a.pan)*b,l.y-.05,l.z+Math.cos(a.pan)*b),yaw:f==='colour'?lampSpot(lamp,true).yaw:Math.PI-a.pan};}
+ if(lamp!==null){const l=LIGHTS[lamp],a=aimAt(l),b=f==='colour'?-.27:.28;return {at:V(l.x-Math.sin(a.pan)*b,l.y-(f==='dead'?.22:.05),l.z+Math.cos(a.pan)*b),yaw:f==='colour'?lampSpot(lamp,true).yaw:Math.PI-a.pan};}
  if(f==='dead')return {at:V(BOX.x,.66,BOX.z+.05),yaw:spotFor('box',ch!).yaw};
  return {at:ch==='drums'||ch==='voice'?V(MICS[ch].x,1.1,MICS[ch].z):JACKS[ch as keyof typeof JACKS].at.clone(),yaw:spotFor('source',ch!).yaw};
 }
