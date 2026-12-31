@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import type {ProlightKitId} from '../truss/prolight-kit';
+import type {ColourWave} from '../render/colour-wave';
 import {EYE_CENTRE,EYE_RADIUS} from './nye-finale';
 /** Original exterior-only game artwork for the riverside shift. The flame unit
  * is a plain black housing on a wheeled carrier with a blank face: no brand,
@@ -55,11 +56,11 @@ export function headset():T.Object3D{const g=new T.Group();for(const x of [-1,1]
 export function vanRamp(length:number,rise:number,width:number):T.Object3D{const g=new T.Group(),l=Math.hypot(length,rise),deck=box(g,paint(0x8d979f,.6,.5),l,.045,width,0,0,0);for(const z of [-1,1])box(g,YELLOW,l,.05,.05,0,.008,z*(width/2-.025));for(let i=1;i<12;i++)box(g,STEEL,.025,.012,width-.14,-l/2+i*l/12,.027,0);deck.receiveShadow=true;settle(g);return g;}
 
 /** The Eye by day-to-day: rim, spokes, legs and 32 capsules in a few draws. */
-export function eyeArt(){
- const g=new T.Group(),metal=paint(0xe3e8ec,.45,.35),tmp=new T.Object3D();
+export function eyeArt(wave:ColourWave){
+ const g=new T.Group(),span={foot:EYE_CENTRE-EYE_RADIUS,top:EYE_CENTRE+EYE_RADIUS,left:-EYE_RADIUS,right:EYE_RADIUS},metal=wave.light(paint(0xe3e8ec,.45,.35),{...span,gain:.42}),tmp=new T.Object3D();
  for(const z of [-.36,.36]){const o=new T.Mesh(new T.TorusGeometry(EYE_RADIUS,.11,8,96),metal);o.position.set(0,EYE_CENTRE,z);g.add(o);}
  const spokes:number[]=[];for(let i=0;i<32;i++){const a=i/16*Math.PI,x=Math.sin(a)*EYE_RADIUS,y=EYE_CENTRE-Math.cos(a)*EYE_RADIUS;spokes.push(0,EYE_CENTRE,-.3,x,y,-.36,0,EYE_CENTRE,.3,x,y,.36);}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(spokes,3));g.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x8d9cab,transparent:true,opacity:.6})));
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(spokes,3));g.add(new T.LineSegments(geo,wave.light(new T.LineBasicMaterial({color:0x8d9cab,transparent:true,opacity:.6}),{...span,gain:.35})));
  const hub=new T.Mesh(new T.CylinderGeometry(.62,.62,1.5,24),metal);hub.rotation.x=Math.PI/2;hub.position.set(0,EYE_CENTRE,-.2);g.add(hub);
  for(const x of [-4.6,4.6]){bar(g,metal,V(x,0,-5.6),V(x*.06,EYE_CENTRE,-.7),.22);box(g,paint(0x59636d),1.1,.35,1.1,x,.17,-5.6);}
  const pods=new T.InstancedMesh(new T.SphereGeometry(1,20,12).scale(1.2,.68,.58),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82}),32);
