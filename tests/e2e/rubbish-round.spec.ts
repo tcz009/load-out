@@ -46,3 +46,9 @@ test('Rubbish Round: crew buttons, save and carry on, the lift lever, sideways a
  root=await open(page,{shift:2,done:['bag-1','bag-3'],finished:[1],stars:{1:3},hands:false});await expect.poll(async()=>Number(await root.getAttribute('data-done')),{timeout:90000}).toBeGreaterThan(2);await root.locator('[data-rv=exit]').first().click();await expect(root).toHaveCount(0);const kept=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);expect(kept.shift).toBe(2);expect(kept.done.length).toBeGreaterThan(2);
  root=await open(page,null);await expect(root).toHaveAttribute('data-done',String(kept.done.length));
 });
+test('Rubbish Round: a rat looks out from behind a full bin, and nothing about it is saved',async({page},info)=>{
+ test.setTimeout(180000);const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));await page.setViewportSize({width:390,height:844});await boot(page);const root=await open(page,{});
+ // Nobody touches a thing: the first bin is nearly at the brim, so one comes to look.
+ await expect.poll(async()=>Number(await root.locator('[data-clock]').getAttribute('data-rats')),{timeout:90000,intervals:[150]}).toBe(1);await page.screenshot({path:info.outputPath('rubbish-rat.png')});
+ await root.locator('[data-rv=exit]').first().click();await expect(root).toHaveCount(0);const kept=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);expect(Object.keys(kept).sort()).toEqual(Object.keys(BASE).sort());expect(kept.stage).toBe('bags');expect(errors).toEqual([]);
+});
