@@ -90,7 +90,9 @@ export class Loader{
   if(y.carry){
    const t=y.carry.truck,lorry=y.lorries[t]!,mine:ToLoad={uid:y.carry.uid,typeId:y.carry.typeId,yaw:quarter(y.seat!.yaw+Math.PI/2)};
    // This one goes on now, wherever leaves room for the others.
-   let plan:Vec3|null=null;for(let k=0;k<12&&!plan;k++){const way=yield* findPacking(lorry,[mine],0,2,this.roll,1);if(!way)continue;const s=lorry.state.clone();s.place({uid:mine.uid,typeId:mine.typeId,pos:way.puts[0]!.pos,up:1,yaw:mine.yaw});if(yield* findPacking({...lorry,state:s},left(t),y.floor+4,2,this.roll,25))plan=way.puts[0]!.pos;}
+   let plan:Vec3|null=null,least=Infinity;for(let k=0;k<(plan?6:12)&&least>0;k++){const way=yield* findPacking(lorry,[mine],0,2,this.roll,1);if(!way)continue;const s=lorry.state.clone();s.place({uid:mine.uid,typeId:mine.typeId,pos:way.puts[0]!.pos,up:1,yaw:mine.yaw});const rest=yield* findPacking({...lorry,state:s},left(t),y.floor+4,2,this.roll,25);if(!rest)continue;
+    // The first way that leaves everything a bit of play; if there is none, the least tight.
+    const tight=way.tight+rest.tight;if(tight<least){least=tight;plan=way.puts[0]!.pos;}}
    plan??=(yield* findPacking(lorry,[mine],0,2,this.roll,4))?.puts[0]!.pos??null;this.put=plan;if(!plan){yield* this.setAside(y);return;}
    const at=bedPlace(lorry,plan,lorry.state.dimsOf(mine.typeId,1,mine.yaw)),z=at.z+y.seat!.across+y.pose.shift*SHIFT_M,near=lorry.x-Math.max(lorry.state.W*.25,lorry.board??0),half=Math.abs(Math.cos(y.seat!.yaw))*y.seat!.hd+Math.abs(Math.sin(y.seat!.yaw))*y.seat!.hw;
    this.line={x:lorry.x,z,heading:Math.PI/2};yield* this.drive(y,run=>({x:near-Math.max(y.seat!.ahead+half,y.machine.tip)-run,z,heading:Math.PI/2}),'raise');return;
