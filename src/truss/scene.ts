@@ -17,6 +17,7 @@ import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '..
 import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, isDrumsheds, isLambdenTheatre, THEATRE_STAGE, type ClubProfile } from './room-blueprint';
 import { roomSurfaceMaterial } from './room-environment-art';
 import { buildLambdenAuditorium } from './lambden-theatre-art';
+import { HOUSE_SHOW, HouseLights } from './house-lights';
 import { addBagleysArchitecture } from './bagleys-art';
 import { addRocketArt,isRocketRoom } from './rocket-art';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
@@ -1065,6 +1066,7 @@ export class TrussScene {
   private drumshedsRoom:DrumshedsId|undefined;
   private roomGrid:GridSize|null=null;
   private roomWorkLight: [number,number,number] | null=null;
+  private house: HouseLights | null=null;
   private lastGhostSig = '';
   private lastTargetSig = '';
   private targetColourMode = false;
@@ -1248,6 +1250,7 @@ export class TrussScene {
   setRoom(grid: {width:number;depth:number; height:number}|null, aisle = false, roomId?:string): void {
     this.setRoomShow(false,[]);
     if(this.roomShell){
+      this.house?.full();this.house=null;
       this.scene.remove(this.roomShell);
       this.roomShell.traverse(o=>{
         if(o instanceof THREE.InstancedMesh)o.dispose();
@@ -1503,15 +1506,18 @@ export class TrussScene {
     this.roomFx.stop();this.roomRotorAngle(0);
     if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.InstancedMesh)o.dispose();if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}else if(o instanceof THREE.Sprite){o.material.map?.dispose();o.material.dispose();}});this.roomGlow=null;}
     if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
+    if(!active)this.house?.up();
     const editGrid=this.roomShell?.getObjectByName('room-edit-grid');if(editGrid)editGrid.visible=!active;
     const lambden=this.roomClubProfile==='lambden-theatre',envelope=this.roomShell?.getObjectByName('lambden-show-envelope');
     if(envelope)envelope.visible=active;
     if(lambden&&!active){this.perspective.fov=38;this.perspective.updateProjectionMatrix();}
     if(!active||!this.roomShell)return;
-    this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
+    // The theatre fades on its own fader, which also remembers the light to build by.
+    if(lambden)this.house??=new HouseLights({hemi:this.hemi,sun:this.sun,fill:this.fill},[this.hemi.intensity,this.sun.intensity,this.fill.intensity],[.65*HOUSE_SHOW,.48*HOUSE_SHOW,.60*HOUSE_SHOW],this.roomShell);
+    else this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
     const archivalRoom=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells';
     const drumsheds=Boolean(this.drumshedsRoom);
-    this.hemi.intensity=lambden?.65:(archivalRoom||drumsheds)?.58:this.roomClub?.40:.72;this.sun.intensity=lambden?.48:(archivalRoom||drumsheds)?.49:this.roomClub?.37:.55;this.fill.intensity=lambden?.60:(archivalRoom||drumsheds)?.55:this.roomClub?.44:.52;
+    if(!lambden){this.hemi.intensity=(archivalRoom||drumsheds)?.58:this.roomClub?.40:.72;this.sun.intensity=(archivalRoom||drumsheds)?.49:this.roomClub?.37:.55;this.fill.intensity=(archivalRoom||drumsheds)?.55:this.roomClub?.44:.52;}
     const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
     if(this.roomGrid){
       if(!this.roomFx.group.parent)this.scene.add(this.roomFx.group);
@@ -1534,6 +1540,7 @@ export class TrussScene {
         // Warm architectural accent washes and a small amount of glow, not a real lighting plot.
         const accent=new THREE.PointLight(0xffa95b,45,13,1.45);accent.position.set(6.5,8.6,10.3);group.add(accent);
         const audienceAccent=new THREE.PointLight(0xffc27a,30,14,1.5);audienceAccent.position.set(6.5,6.2,17.6);group.add(audienceAccent);
+        this.house?.down([[accent,45*.5],[audienceAccent,30*HOUSE_SHOW]]);
       }
       // Illustrative house-light bars distinguish the former printing halls.
       // Energise only the show preview once the player installs show lights.
@@ -2466,6 +2473,7 @@ export class TrussScene {
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
     this.roomFx.tick(this.clock-this.roomFxStart,1);
+    if(this.house&&!this.house.step(step))this.house=null;
     if(this.roomFx.active&&!this.roomFxReduced)this.roomRotorAngle((this.clock-this.roomFxStart)*.21);
     if(this.roomClub&&this.roomGlow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       for(const [i,o] of this.roomGlow.children.entries()){

@@ -2,6 +2,7 @@ import {existsSync,readFileSync,statSync} from 'node:fs';
 import * as THREE from 'three';
 import {describe,expect,it} from 'vitest';
 import {buildLambdenAuditorium,CEILING_CLEAR_M} from '../src/truss/lambden-theatre-art';
+import {HOUSE_FADE_S,HOUSE_SHOW,HouseLights} from '../src/truss/house-lights';
 import {LAMBDEN_EXTERIOR_URL,LAMBDEN_EXTERIOR_ART} from '../src/truss/lambden-exterior';
 import {ROOM_PRESETS,THEATRE_STAGE,clubStarterPieces,roomPlacementError} from '../src/truss/room-blueprint';
 
@@ -51,5 +52,16 @@ describe('Lambden Palace, the room',()=>{
   const saved=clubStarterPieces(room);expect(saved.length).toBeGreaterThan(40);
   for(const p of saved)expect(roomPlacementError(p,saved.filter(q=>q!==p),room.grid,room),p.componentId).toBeNull();
   expect(saved.filter(p=>p.componentId==='festival-led-outdoor').map(p=>p.anchor[1]/2).sort()).toEqual([1,2,3,4].flatMap(y=>Array(7).fill(y)));
+ });
+ it('brings the house down smoothly for the show, and right back up to build by',()=>{
+  const sky={hemi:new THREE.HemisphereLight(0,0,1.35),sun:new THREE.DirectionalLight(0,2.7),fill:new THREE.DirectionalLight(0,.85)},wash=new THREE.PointLight(0,45),theirs=new THREE.PointLight(0,26);
+  const hall=buildLambdenAuditorium(),glow=(name:string)=>{let v=-1;hall.traverse(o=>{if(o instanceof THREE.Mesh&&o.name===name)v=(o.material as THREE.MeshStandardMaterial).emissiveIntensity;});return v;},full=glow('lambden-lamp');
+  const house=new HouseLights(sky,[1.35,2.7,.85],[.2,.1,.2],hall);house.down([[wash,15]]);
+  expect(sky.hemi.intensity).toBe(1.35);expect(wash.intensity).toBe(0);
+  let last=1.35,biggest=0;for(let t=0;t<HOUSE_FADE_S-.001;t+=.05){expect(house.step(.05)).toBe(true);expect(sky.hemi.intensity).toBeLessThan(last);biggest=Math.max(biggest,last-sky.hemi.intensity);last=sky.hemi.intensity;}
+  expect(biggest).toBeLessThan(.07);expect(sky.hemi.intensity).toBeCloseTo(.2,3);expect(wash.intensity).toBeCloseTo(15,3);expect(theirs.intensity).toBe(26);
+  expect(glow('lambden-lamp')).toBeCloseTo(full*HOUSE_SHOW,3);expect(glow('lambden-gold')).toBeGreaterThan(.2);
+  house.up();for(let i=0;i<40;i++)house.step(.05);
+  expect([sky.hemi.intensity,sky.sun.intensity,sky.fill.intensity]).toEqual([1.35,2.7,.85]);expect(glow('lambden-lamp')).toBe(full);expect(glow('lambden-gold')).toBe(0);expect(house.step(.05)).toBe(false);
  });
 });
