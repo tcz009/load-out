@@ -61,8 +61,8 @@ export class DrawingSchool {
     <div class="ds-row"><button data-ds="labels">Labels</button><button data-ds="zoom-out">−</button><button data-ds="zoom-in">＋</button><button data-ds="fit">Fit</button></div>
     <div class="ds-row"><button data-ds="undo">Undo</button><button data-ds="redo">Redo</button><button data-ds="delete" data-testid="drawing-delete">Delete</button></div>
    </aside><main class="ds-paper"><div class="ds-sheet-head"><strong></strong><span></span></div><div class="ds-scroll"></div><div class="ds-caption" role="status" aria-live="polite"></div></main>
-   <aside class="ds-summary"><h3>Kit schedule</h3><div class="ds-quantity"></div><div class="ds-equipment"></div><div class="ds-validation"></div><label class="ds-notes">Crew notes (game only)<textarea data-ds-input="notes" data-testid="drawing-notes" maxlength="1200" rows="3" placeholder="Write notes for your virtual crew">${esc(d.drawingNotes??'')}</textarea></label></aside></div>
-   <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="more" data-testid="drawing-more" aria-expanded="false">More ▾</button><button class="ds-more" hidden data-ds="pack" data-testid="drawing-pack">Print the plan</button><button class="ds-more" hidden data-ds="svg" data-testid="drawing-svg">Save as picture</button><button class="ds-more" hidden data-ds="csv">Kit list</button></div></footer>`;
+   <aside class="ds-summary"><h3>Kit schedule</h3><div class="ds-quantity"></div><div class="ds-equipment"></div><div class="ds-validation"></div><label class="ds-notes">Crew notes<textarea data-ds-input="notes" data-testid="drawing-notes" maxlength="1200" rows="3" placeholder="Write notes for your crew">${esc(d.drawingNotes??'')}</textarea></label></aside></div>
+   <footer class="ds-footer"><span>Not real construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="more" data-testid="drawing-more" aria-expanded="false">More ▾</button><button class="ds-more" hidden data-ds="pack" data-testid="drawing-pack">Print the plan</button><button class="ds-more" hidden data-ds="svg" data-testid="drawing-svg">Save as picture</button><button class="ds-more" hidden data-ds="csv">Kit list</button></div></footer>`;
   this.scroll=this.el.querySelector('.ds-scroll')!;
   this.el.addEventListener('click',this.click);
   this.el.addEventListener('input',this.coordinateInput);
@@ -120,13 +120,13 @@ export class DrawingSchool {
       const url=URL.createObjectURL(new Blob([pack.html],{type:'text/html;charset=utf-8'}));let preview:Window|null=null;
       try{preview=window.open(url,'_blank');if(preview)preview.opener=null;}catch{preview=null;}
       if(!preview){URL.revokeObjectURL(url);this.h.download(d.id+'-A3-game-plan.html',pack.html,'text/html');this.message='Print pack downloaded. Open it and choose Print / Save as PDF.';}
-      else{setTimeout(()=>URL.revokeObjectURL(url),60_000);this.message='A3 game print preview opened in a new tab.';}break;}
+      else{setTimeout(()=>URL.revokeObjectURL(url),60_000);this.message='A3 print preview opened in a new tab.';}break;}
     case 'svg':{const d=this.h.design();const historic=historicalPrintworks(roomPreset(d.tags))||isDrumsheds(roomPreset(d.tags));
      const plan=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');
      if(historic&&plan){
       const copy=plan.cloneNode(true) as SVGSVGElement;copy.removeAttribute('style');copy.removeAttribute('class');
       copy.setAttribute('width',String((d.grid.width+3)*25));copy.setAttribute('height',String((d.grid.depth+3)*25));
-      const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=d.name+' — game dimensions, fictional event layout';copy.prepend(title);
+      const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=d.name+' — made-up event layout';copy.prepend(title);
       const style=document.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.ds-grid{fill:none}.ds-grid .minor{stroke:#c9d6e4;stroke-width:.035}.ds-grid .major{stroke:#9eb6cb;stroke-width:.07}';copy.prepend(style);
       this.h.download(d.id+'-drawing.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml');
      }else this.h.download(d.id+'-drawing.svg',drawingSheetSvg(d.pieces,d.name),'image/svg+xml');this.message='Drawing sheet exported. Open or print from a browser.';break;}
@@ -166,9 +166,9 @@ export class DrawingSchool {
   this.el.querySelector('.ds-lesson')!.innerHTML=`<b>Drawing school</b><small>${this.placed?'✓':'1.'} Place a kit symbol on the grid</small><small>${this.measured?'✓':'2.'} Measure between two points</small><small>${this.saved?'✓':'3.'} Save your design; switch to 3D</small>`;
   this.el.querySelector('.ds-caption')!.textContent=this.message;
   const hire=eq.reduce((total,l)=>total+(CREATIVE_BY_ID[l.componentId]?.price??0)*l.quantity,0);
-  this.el.querySelector('.ds-quantity')!.textContent=d.pieces.length+' parts · '+dim.widthM.toFixed(1)+' × '+dim.depthM.toFixed(1)+(room?'':' × '+dim.heightM.toFixed(1))+' m · '+hire.toLocaleString('en-GB')+' game hire credits';
+  this.el.querySelector('.ds-quantity')!.textContent=d.pieces.length+' parts · '+dim.widthM.toFixed(1)+' × '+dim.depthM.toFixed(1)+(room?'':' × '+dim.heightM.toFixed(1))+' m · '+hire.toLocaleString('en-GB')+' hire credits';
   this.el.querySelector('.ds-equipment')!.innerHTML=eq.map((l,i)=>`<div><span class="ds-symbol">${String(i+1).padStart(2,'0')}</span> <b>${l.quantity}×</b> ${esc(l.name)} <small>· ${(CREATIVE_BY_ID[l.componentId]?.price??0)*l.quantity}cr</small></div>`).join('')||'<small>No kit yet.</small>';
-  this.el.querySelector('.ds-validation')!.textContent=v.ok?'Game layout ready.':v.errors[0]??'Draft not yet validated.';
+  this.el.querySelector('.ds-validation')!.textContent=v.ok?'Layout ready.':v.errors[0]??'Draft not yet validated.';
   this.el.querySelector('.ds-steps')!.innerHTML=this.h.steps();
   this.el.querySelector<HTMLButtonElement>('[data-ds=delete]')!.disabled=!this.selected;
   this.el.querySelector<HTMLButtonElement>('[data-ds=undo]')!.disabled=!this.h.engine().canUndo;

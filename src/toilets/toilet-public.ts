@@ -24,6 +24,7 @@ export class ToiletPublic{
   this.figures=new CrowdFigures(count,i=>i*3+1);parent.add(this.figures.root);
   this.guests=visits(way,loos,count).map((v,i)=>({...v,figure:crowdFigure(i),then:0}));
  }
+ get root(){return this.figures.root;}
  get coming(){return this.on;}
  get inside(){return this.guests.filter(g=>g.loo&&!g.figure.shown&&g.then>0).length;}
  /** `there` puts them all where they end up, for anybody who has asked for no movement. */

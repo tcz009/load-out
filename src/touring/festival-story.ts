@@ -79,7 +79,7 @@ export function applyFestivalStory(s:FestivalStory,command:StoryCommand):StoryRe
     return accept({...completed,phase:'strike',tour:{...createTour(s.chapter),phase:'rig-strike',rig:t.rig.slice()}},command,storyMedal(record.score)+' closing show. All artist kit returned; time for the final production strike.');
    }
    const dispatched={...t,sentArtists:[...t.sentArtists,actor.id]};
-   return accept({...completed,phase:'handover',tour:dispatched},command,storyMedal(record.score)+' show. Artist’s complete manifest returned. Infrastructure stays installed.');
+   return accept({...completed,phase:'handover',tour:dispatched},command,storyMedal(record.score)+' show. All the act’s kit is back. Infrastructure stays installed.');
   }
   if(s.phase==='strike'&&t.phase==='tour-dispatch'){
    const next=applyTourMove(t,m);if(!next.ok)return fail(s,next.message);

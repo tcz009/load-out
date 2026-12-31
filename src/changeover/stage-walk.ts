@@ -21,6 +21,8 @@ export class StageWalk{
  get arrived(){return !!this.route&&this.route.length===0;}
  get busy(){return !!this.route&&this.route.length>0;}
  stop(){this.route=null;this.face=null;}
+ /** Stands still where they are, and still means to go on. */
+ halt(){this.vx=this.vz=0;}
  /** Where a thing in the hands is. */
  hands(ahead=HANDS){const f=forward(this.heading);return {x:this.x+f.x*ahead,z:this.z+f.z*ahead};}
  /** Set off on foot, round whatever is in the way. False when there is no way. */

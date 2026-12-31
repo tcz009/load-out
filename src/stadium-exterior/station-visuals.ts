@@ -33,7 +33,7 @@ export class StationVisuals {
   this.approachStripe=this.addPad(STATION.truckX,0,3.5,.22,0xf6ce59,3);this.approachStripe.visible=false;
   this.addPad(STATION.truckX,STATION.yardZ,2.9,5.3,0x51788c);
   this.addPad(STATION.truckX,STATION.endZ,2.9,5.3,0x51788c);
-  this.label(STATION.truckX-2.55,STATION.crossZ+5.1,'GAME CROSSING');
+  this.label(STATION.truckX-2.55,STATION.crossZ+5.1,'CROSSING');
   for(let z=Math.ceil(south/3)*3;z<north;z+=3)for(const x of [STATION.truckX-1.9,STATION.truckX+1.9])this.addPad(x,z,.07,.55,0xd9d3aa,2);
  }
  static async create(audio:AudioEngine){

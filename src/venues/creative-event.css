@@ -321,3 +321,9 @@
 /* A stable, dedicated header control replaces Back during an active camera route. */
 .ce-job[data-film-active=true] .vt-head>[data-ce-action=exit]{display:none}
 .ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){min-width:96px;min-height:44px;z-index:10;touch-action:manipulation}
+
+/* The player's own lights come on: the picture first, and nothing to decide until it has been seen. */
+.ce-job[data-opening=true] .ce-show-ops{visibility:hidden}
+@media(max-width:760px) and (orientation:portrait){.ce-job[data-lights=true] .ce-view{flex-basis:56svh;max-height:56svh}}
+.ce-job[data-opening=true] .ce-tools{display:none}
+@media(orientation:landscape){.ce-job[data-opening=true] .ce-body{grid-template-columns:minmax(0,1fr)}.ce-job[data-opening=true] .ce-panel{display:none}}

@@ -15,8 +15,8 @@ export type TourState={schema:1;venue:number;phase:Phase;actIndex:number;rig:num
 export type RepairStatus='reported'|'diagnosed'|'restored';
 export type TourFault={id:string;title:string;report:string;diagnosis:string;correct:string;options:readonly {id:string;label:string}[]};
 const TOUR_FAULTS:Readonly<Record<string,TourFault>>={
- act1:{id:'speaker',title:'Stage monitor out',report:'The singer reports no sound from the left monitor. The rest of the stage is working.',diagnosis:'Game diagnostics: left monitor fault; feed and stage lighting both green. The replacement monitor is marked M-02.',correct:'monitor',options:[{id:'feed',label:'Swap virtual lighting feed'},{id:'monitor',label:'Bring matching spare M-02'},{id:'screen',label:'Replace video case'}]},
- act3:{id:'feed',title:'Tent cue feed interrupted',report:'The next cue has dropped on the tent display. The monitor and main stage are still working.',diagnosis:'Game diagnostics: tent link F-02 dark; screen and monitor green. Select the tagged spare simulated feed F-02.',correct:'feed',options:[{id:'screen',label:'Replace display cabinet'},{id:'monitor',label:'Swap the stage monitor'},{id:'feed',label:'Restore virtual feed F-02'}]}
+ act1:{id:'speaker',title:'Stage monitor out',report:'The singer reports no sound from the left monitor. The rest of the stage is working.',diagnosis:'Fault found: left monitor; feed and stage lighting both green. The replacement monitor is marked M-02.',correct:'monitor',options:[{id:'feed',label:'Swap the lighting cable'},{id:'monitor',label:'Bring matching spare M-02'},{id:'screen',label:'Replace video case'}]},
+ act3:{id:'feed',title:'Tent cue feed interrupted',report:'The next cue has dropped on the tent display. The monitor and main stage are still working.',diagnosis:'Fault found: tent link F-02 dark; screen and monitor green. Select the tagged spare cable F-02.',correct:'feed',options:[{id:'screen',label:'Replace display cabinet'},{id:'monitor',label:'Swap the stage monitor'},{id:'feed',label:'Fit spare cable F-02'}]}
 };
 export function activeFault(s:TourState):TourFault|null{return s.phase==='minor-live'?TOUR_FAULTS[activeAct(s).id]??null:null;}
 export function repairStatus(s:TourState):RepairStatus|null{const fault=activeFault(s);return fault?s.repairs[fault.id]??'reported':null;}
@@ -47,7 +47,7 @@ export function packingPlan(actorId:string):readonly PackedTourCase[]{
  const plan:PackedTourCase[]=[];
  for(const c of cases){
    const p=board.findBestPlacement(c.typeId);
-   if(!p||!board.place({uid:c.id,typeId:c.typeId,pos:p.pos,up:p.up,yaw:p.yaw}).ok)throw new Error('Artist manifest cannot fit: '+actorId+' '+c.typeId);
+   if(!p||!board.place({uid:c.id,typeId:c.typeId,pos:p.pos,up:p.up,yaw:p.yaw}).ok)throw new Error('This act’s kit cannot fit: '+actorId+' '+c.typeId);
    plan.push({caseId:c.id,placement:p});
  }
  packingCache.set(actorId,plan);return plan;
@@ -69,7 +69,7 @@ export type TourResult={state:TourState;ok:boolean;message:string};
 const names=(id:string)=>EQUIPMENT_BY_ID[id]?.name??id;
 function moveCase(s:TourState,id:string,manual:boolean):TourResult{
  const c=s.cases.find(x=>x.id===id),a=activeAct(s);const next={...s,cases:s.cases.map(x=>({...x})),manual:s.manual+(manual&&(s.phase==='headliner-prep'||c?.place==='transfer')?1:0)};
- if(!c||c.owner!==a.id)return refuse(s,'That belongs to another artist. Check the manifest.');
+ if(!c||c.owner!==a.id)return refuse(s,'That belongs to another artist. Check the list.');
  if(!availableMoves(s).some(m=>m.id===id))return refuse(s,'Follow the marked loading order so the cases stay supported.');
  const row=next.cases.find(x=>x.id===id)!;
  if(s.phase==='headliner-prep'&&c.place==='vehicle'){row.place='protected';return accept(next,names(c.typeId)+' prepared in the headliner bay.');}
@@ -97,15 +97,15 @@ export function applyTourMove(s:TourState,m:Move):TourResult{
   const fault=activeFault(s),status=repairStatus(s);
   if(!fault||status==='restored')return refuse(s,'No live fault awaiting recovery.');
   if(m.kind==='diagnose'&&status==='reported')return accept({...s,repairs:{...s.repairs,[fault.id]:'diagnosed'}},fault.diagnosis);
-  if(m.kind==='repair'&&status==='diagnosed'&&m.id===fault.correct)return accept({...s,repairs:{...s.repairs,[fault.id]:'restored'}},'Correct tagged spare fitted in the game. Cue restored!');
-  return refuse(s,status==='reported'?'Read the game diagnostics first.':'Wrong spare: compare the fault status with the tag.');
+  if(m.kind==='repair'&&status==='diagnosed'&&m.id===fault.correct)return accept({...s,repairs:{...s.repairs,[fault.id]:'restored'}},'Right spare fitted. We’re back!');
+  return refuse(s,status==='reported'?'Look for the fault first.':'Wrong spare: compare the fault status with the tag.');
  }
  if(m.kind==='case')return moveCase(s,m.id??'',m.manual!==false);
  if(m.kind==='rig'){
   if(s.phase!=='rig'&&s.phase!=='rig-strike')return refuse(s,'No rig work is scheduled right now.');
   const index=RIG_ITEMS.findIndex(i=>String(i.key)===m.id);
   if(index<0||!availableMoves(s).some(x=>x.id===m.id)||s.rig[index]!==Number(s.phase==='rig-strike'))return refuse(s,'That rig group is already in the correct state.');
-  const rig=s.rig.slice();rig[index]=s.phase==='rig'?1:2;return accept({...s,rig,manual:s.manual+(m.manual===false?0:1)},s.phase==='rig'?'Rig group assembled from exact stock.':'Rig group returned to the touring manifest.');
+  const rig=s.rig.slice();rig[index]=s.phase==='rig'?1:2;return accept({...s,rig,manual:s.manual+(m.manual===false?0:1)},s.phase==='rig'?'Rig group assembled from exact stock.':'Rig group checked back in.');
  }
  if(!canAdvance(s))return refuse(s,activeFault(s)?'Restore the live cue before ending the act.':'Finish the marked kit jobs before moving on.');
  switch(s.phase){
@@ -150,10 +150,10 @@ export function shiftCue(s:TourState):ShiftCue|null{
  return cue&&!s.scheduleCues.includes(cue)?cue:null;
 }
 export function phaseLabel(s:TourState):string{
- return {rig:'Morning · headline production','headliner-prep':'Headliner · prepare in the wing','minor-arrival':'Artist arrives','minor-load':'Unpack and build the set','minor-ready':'Ready for show','minor-live':'Live performance','minor-pack':'Strike & pack the van','minor-dispatch':'Send this artist’s van','headliner-ready':'Headliner ready to go','headliner-live':'Headline show','headliner-pack':'Pack headline backline','rig-strike':'Final rig strike','tour-dispatch':'Touring truck return manifest','complete':'Shift complete · next destination'}[s.phase];
+ return {rig:'Morning · headline production','headliner-prep':'Headliner · prepare in the wing','minor-arrival':'Artist arrives','minor-load':'Unpack and build the set','minor-ready':'Ready for show','minor-live':'Live performance','minor-pack':'Strike & pack the van','minor-dispatch':'Send this artist’s van','headliner-ready':'Headliner ready to go','headliner-live':'Headline show','headliner-pack':'Pack headline backline','rig-strike':'Final rig strike','tour-dispatch':'What goes back on the truck','complete':'Shift complete · next destination'}[s.phase];
 }
 export function advanceLabel(s:TourState):string{
- return {rig:'Headliner prep','headliner-prep':'Opening artist arrives','minor-arrival':'Unload van','minor-load':'Confirm set ready','minor-ready':'GO · SHOWTIME','minor-live':'End act · changeover','minor-pack':'Confirm van loaded','minor-dispatch':'Send van','headliner-ready':'GO · HEADLINER','headliner-live':'Finish show · load out','headliner-pack':'Strike production','rig-strike':'Check touring manifest','tour-dispatch':'Strap & send touring truck',complete:'Start next destination'}[s.phase];
+ return {rig:'Headliner prep','headliner-prep':'Opening artist arrives','minor-arrival':'Unload van','minor-load':'Confirm set ready','minor-ready':'GO · SHOWTIME','minor-live':'End act · changeover','minor-pack':'Confirm van loaded','minor-dispatch':'Send van','headliner-ready':'GO · HEADLINER','headliner-live':'Finish show · load out','headliner-pack':'Strike production','rig-strike':'Check touring list','tour-dispatch':'Strap & send touring truck',complete:'Start next destination'}[s.phase];
 }
 /** Validate reachability, not simply individual case IDs. Every save must
  * describe a state attainable through the public move and advance rules. */

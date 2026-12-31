@@ -62,6 +62,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 65. **After stadium flames, half the units go left and half go right.** The left half have the longer walk, round through the tunnel. Everybody meets in the car park. (28 Dec 2026)
 66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
 68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods, one light to each pod. The long truss rig stays on the bank. (29 Dec 2026)
+86. **The riverside show runs on one colour wave.** The big wheel, the rails, the water by the banks and all the beams take their colour from the same slow sweep, about three seconds a turn. The flames stay the brightest thing and keep their own colour. This look is approved: change nothing in it without asking. (31 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
@@ -100,6 +101,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 53. **Cable goes back in the trunk in a figure of eight.** It is usually fed in, and laid that way inside the trunk. (28 Dec 2026)
 55. **Longer cable run, more hands.** How many are on the pull depends on how long it is and how many crew are booked. (28 Dec 2026)
 67. **Cable on drums runs two ways.** Walk the drum along on its trolley with the cable coming off behind, or stand the drum up on its stand and pull the end out. Which one depends on the run. (29 Dec 2026)
+77. **Cable ramps come on a pallet.** A forklift drops a stack of them, and the crew carry from there. (30 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)
