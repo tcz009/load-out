@@ -44,3 +44,8 @@
 }
 /* The view is never taller than its box: turned sideways it kept its upright height and was cut off. */
 .sx-view{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+/* Upright, and on the lowest phones on their side, the stick and levers stay at the bottom of the screen while the rest scrolls behind them. */
+@media(orientation:portrait),(max-height:360px){
+.sx-manual .sx-main{scroll-padding-bottom:130px}.sx-manual .sx-panel{display:flex;flex-direction:column}.sx-manual .sx-panel>p:first-of-type{display:none}
+.sx-manual .pt-drive{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:2;background:#1d3344}
+}
