@@ -96,3 +96,43 @@ for(const reason of ['skip','stale','timeout'])it('never queues a late line on '
   if(reason==='stale'){expect(app.resultCueEvents).toEqual(['next']);expect(scene.cancelJimWalk).not.toHaveBeenCalled()}
   else expect(scene.cancelJimWalk).toHaveBeenCalledOnce();
 });
+
+/** Send, with Jim still talking for `left` ms about the last case. */
+function sendOffFixture(left:number,settings={}){
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout','setInterval','clearInterval','performance','Date']});
+  vi.stubGlobal('window',Object.assign(new EventTarget(),{matchMedia:()=>({matches:false}),setTimeout,clearTimeout,setInterval,clearInterval}));
+  const said:{event:string;at:number;cut:boolean}[]=[],start=performance.now();
+  let end=left?start+left:-1;
+  const app=Object.assign(Object.create(LoadOutApp.prototype),{
+    scene:{playSuccess(){}},play:{},playLevel:{vehicleId:'transit'},save:{settings},saidCues:new Set(),voiceDelivery:left?{event:'placement.perfect'}:null,
+    stopTruckAudio(){},logAudio(){},haptic(){},later(){},dispatchLineEnded:null,
+    audio:{
+      playYard:async()=>true,hasVoiceCue:()=>true,getAudioDebugState:()=>({voice:{busy:performance.now()<end}}),
+      requestVoice(events:string[],options?:{force?:boolean}){
+        const busy=performance.now()<end;if(busy&&!options?.force)return null;
+        said.push({event:events[0],at:performance.now()-start,cut:busy});end=performance.now()+1200;return app.voiceDelivery={event:events[0]};
+      },
+    },
+  });
+  let ready=false;app.beginCompletionAnimation([]);void app.dispatchLineDone.then(()=>{ready=true;});
+  return {app,said,ready:()=>ready};
+}
+it('sends the lorry off at once when he is quiet',()=>{
+  const {said}=sendOffFixture(0);expect(said).toEqual([{event:'truck.dispatch',at:0,cut:false}]);
+});
+it('lets Jim finish a short word about the last case, then he still sends the lorry off, and the results wait for it',async()=>{
+  const {app,said,ready}=sendOffFixture(900);expect(said).toEqual([]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(said).toHaveLength(1);expect(said[0]).toMatchObject({event:'truck.dispatch',cut:false});expect(ready()).toBe(false);
+  app.voiceDelivery=null;app.dispatchLineEnded();await vi.advanceTimersByTimeAsync(0);expect(ready()).toBe(true);
+  await vi.advanceTimersByTimeAsync(5000);expect(said).toHaveLength(1);
+});
+it('does not wait for a long story: after a second and a half he breaks off and sends it',async()=>{
+  const {said}=sendOffFixture(6000);await vi.advanceTimersByTimeAsync(1400);expect(said).toEqual([]);
+  await vi.advanceTimersByTimeAsync(200);expect(said).toHaveLength(1);expect(said[0]).toMatchObject({event:'truck.dispatch',cut:true});
+});
+it('says nothing about a lorry the player has already left, and holds nobody up with less motion',async()=>{
+  const {app,said,ready}=sendOffFixture(900);app.play={};await vi.advanceTimersByTimeAsync(3000);expect(said).toEqual([]);expect(ready()).toBe(true);
+  vi.useRealTimers();
+  const calm=sendOffFixture(900,{reducedMotion:true});expect(calm.said).toHaveLength(1);await vi.advanceTimersByTimeAsync(0);expect(calm.ready()).toBe(true);
+});
