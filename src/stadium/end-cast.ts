@@ -23,7 +23,7 @@ const GRIP:Readonly<Record<Kind,{x:number;z:number;y:number;wide:number}>>={seat
 const PAINT=[0xffc000,0xffc000,0x2f7fd6,0x2f7fd6,0x36a36a],SHIRT=[0xe4d03b,0xe4d03b,0xff7a2f,0xff7a2f,0xff7a2f];
 const FOLD_LEG=.045;
 /** Who is who: the player and their mate, the other pairs as they stand in the job, and whoever is at the lorry. Nobody is there twice. */
-export const CREW:readonly CrewSkinId[]=['terry','jake','rigger','lee','colin','maya','rosa','dj','sam'];
+export const CREW:readonly CrewSkinId[]=['terry','jake','rigger','lee','colin','maya','sam'];
 export type Crew=readonly (CrewTemplate|null)[];
 export class EndCast{
  readonly root=new T.Group();private gait=new CrewWalk();private crews:ReturnType<typeof makeMojoCrew>[]=[];private actors:CrewActor[]=[];private squad:Squad|null=null;private skins:CrewCast;/** the mate is off with the bin, and is posed by that */rolling=false;private smooth=new Map<CrewActor,{g:number;l:number;n:number}>();private all:Many[]=[];private mats:T.Material[]=[];
