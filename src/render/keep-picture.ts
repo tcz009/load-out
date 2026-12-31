@@ -11,8 +11,8 @@ import * as T from 'three';
  * A job that moves things only while it draws (somebody's step aside) hands over its own way of drawing.
  * A job that draws straight after changing size, as an Auto quality step does, is drawn once, as ever. */
 interface Shot{scene:T.Object3D;camera:T.Camera;part:Part|null;}
-/** One part of a split screen, as shares of the whole, and where its camera stood: one camera may take several. */
-interface Part{view:T.Vector4;cut:T.Vector4;fills:boolean;at:T.Vector3;turn:T.Quaternion;fov:number;}
+/** One part of a split screen, on a picture `of` this size, and where its camera stood: one camera may take several. */
+interface Part{view:T.Vector4;cut:T.Vector4;of:T.Vector2;fills:boolean;at:T.Vector3;turn:T.Quaternion;fov:number;}
 /** The same all through one frame. */
 const frameTime=():number=>Number(document.timeline?.currentTime??performance.now());
 
@@ -21,16 +21,18 @@ export function keepPicture(renderer:T.WebGLRenderer,own?:()=>void,frame:()=>num
  if(kept.has(renderer))return;kept.add(renderer);
  const canvas=renderer.domElement,setSize=renderer.setSize.bind(renderer),render=renderer.render.bind(renderer),size=new T.Vector2(),view=new T.Vector4(),cut=new T.Vector4();
  let shots:Shot[]=[],drawnAt=NaN,redrawnAt=NaN,wiped=false,asked=false,waiting:[number,number,boolean?]|null=null;
- const share=(v:T.Vector4)=>new T.Vector4(v.x/size.x,v.y/size.y,v.z/size.x,v.w/size.y),whole=(v:T.Vector4)=>new T.Vector4(v.x*size.x,v.y*size.y,v.z*size.x,v.w*size.y);
  const redraw=()=>{
   asked=false;if(!wiped||!canvas.isConnected)return;redrawnAt=frame();wiped=false;renderer.getSize(size);if(own){own();return;}
   // The shadows are still there: only the picture was lost.
   const shadows=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
+  // A job that splits all of it goes by its own page, which has turned before the canvas has: its parts tell how big that was.
+  const parts=shots.flatMap(s=>s.part?[s.part]:[]),all=parts.length===shots.length?new T.Vector2(Math.max(...parts.map(p=>p.view.x+p.view.z)),Math.max(...parts.map(p=>p.view.y+p.view.w))):null;
+  const fit=(v:T.Vector4,of:T.Vector2)=>{const x=size.x/of.x,y=size.y/of.y;return new T.Vector4(v.x*x,v.y*y,v.z*x,v.w*y);};
   for(const {scene,camera,part} of shots){
    if(!part){render(scene,camera);continue;}
-   const at=camera.position.clone(),turn=camera.quaternion.clone(),lens=camera instanceof T.PerspectiveCamera?camera:null,fov=lens?.fov??0,aspect=lens?.aspect??1,box=whole(part.view);
+   const at=camera.position.clone(),turn=camera.quaternion.clone(),lens=camera instanceof T.PerspectiveCamera?camera:null,fov=lens?.fov??0,aspect=lens?.aspect??1,of=all??part.of,box=fit(part.view,of);
    camera.position.copy(part.at);camera.quaternion.copy(part.turn);if(lens){lens.fov=part.fov;if(part.fills)lens.aspect=box.z/box.w;lens.updateProjectionMatrix();}
-   renderer.setViewport(box);renderer.setScissor(whole(part.cut));renderer.setScissorTest(true);render(scene,camera);
+   renderer.setViewport(box);renderer.setScissor(fit(part.cut,of));renderer.setScissorTest(true);render(scene,camera);
    camera.position.copy(at);camera.quaternion.copy(turn);if(lens){lens.fov=fov;lens.aspect=aspect;lens.updateProjectionMatrix();}
   }
   if(shots.some(s=>s.part)){renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,size.y);}
@@ -49,7 +51,7 @@ export function keepPicture(renderer:T.WebGLRenderer,own?:()=>void,frame:()=>num
   render(scene,camera);if(renderer.getRenderTarget())return;
   const now=frame(),split=renderer.getScissorTest();if(now!==drawnAt||!split&&renderer.autoClear)shots=[];drawnAt=now;wiped=false;let part:Part|null=null;
   if(split){renderer.getSize(size);renderer.getViewport(view);renderer.getScissor(cut);const lens=camera instanceof T.PerspectiveCamera?camera:null;
-   part={view:share(view),cut:share(cut),fills:!!lens&&Math.abs(lens.aspect/(view.z/view.w)-1)<.01,at:camera.position.clone(),turn:camera.quaternion.clone(),fov:lens?.fov??0};}
+   part={view:view.clone(),cut:cut.clone(),of:size.clone(),fills:!!lens&&Math.abs(lens.aspect/(view.z/view.w)-1)<.01,at:camera.position.clone(),turn:camera.quaternion.clone(),fov:lens?.fov??0};}
   shots.push({scene,camera,part});
  };
 }

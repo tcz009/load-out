@@ -46,6 +46,10 @@ describe('no crew job shows an empty frame',()=>{
   end.position.x=4;Object.assign(j.size,{w:800,h:400});j.resize();await shown();const again=j.log.draws.slice(n);
   expect(again.map(d=>[d.x,d.view,d.cut,d.aspect])).toEqual([[-9,[0,0,400,400],[0,0,400,400],1],[9,[400,0,400,400],[400,0,400,400],1]]);expect(end.position.x).toBe(4);expect(end.aspect).toBe(.25);expect(j.r.getScissorTest()).toBe(false);expect(j.r.getViewport(new T.Vector4()).toArray()).toEqual([0,0,800,400]);
  });
+ it('also when the job has drawn its parts for the new shape already, on the canvas of the old one',async()=>{
+  const j=rig(),end=new T.PerspectiveCamera(20,1);j.draw();await shown();next();Object.assign(j.size,{w:800,h:400});j.r.setScissorTest(true);for(const right of [0,1]){j.r.setViewport(right*400,0,400,400);j.r.setScissor(right*400,0,400,400);j.r.render(j.scene,end);}j.r.setScissorTest(false);
+  const n=j.log.draws.length;j.resize();await shown();expect(j.log.draws.slice(n).map(d=>d.view)).toEqual([[0,0,400,400],[400,0,400,400]]);
+ });
  it('and a job that moves things only while it draws is drawn its own way',async()=>{
   const {r,log,scene,camera}=rig(),bare:any={...r,domElement:Object.defineProperties({isConnected:true,style:{}},Object.getOwnPropertyDescriptors({width:1,height:1}))};let own=0;keepPicture(bare,()=>{own++;camera.position.x=7;bare.render(scene,camera);camera.position.x=0;});
   bare.render(scene,camera);await shown();next();bare.setSize(640,480,false);await shown();expect(own).toBe(1);expect(log.draws.at(-1)!.x).toBe(7);

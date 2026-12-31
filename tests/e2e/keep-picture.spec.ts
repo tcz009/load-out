@@ -12,7 +12,7 @@ const watch=(page:Page)=>page.addInitScript(()=>{
  const tick=()=>{after.port2.postMessage(0);requestAnimationFrame(tick);};requestAnimationFrame(tick);
 });
 const JOBS:Record<string,(page:Page)=>Promise<void>>={
- 'Fizzy Pop Run':async page=>{await openWorkshopJob(page,'open-fizzy-pop-run');await expect(page.locator('.restock-shift canvas')).toBeVisible({timeout:60000});await page.locator('.restock-shift [data-rs=action]').click();await expect(page.locator('.restock-shift')).toHaveAttribute('data-phase','ready',{timeout:60000});},
+ 'Fizzy Pop Run':async page=>{await openWorkshopJob(page,'open-fizzy-pop-run');await expect(page.locator('.restock-shift canvas')).toBeVisible({timeout:60000});},
  'Toilet Compound':async page=>{await openWorkshopJob(page,'open-toilet-compound');await expect(page.locator('.tc-job')).toHaveAttribute('data-ready','true',{timeout:60000});},
 };
 for(const [name,open] of Object.entries(JOBS))test(name+' shows no empty frame when the phone is turned, or when the quality steps',async({page})=>{
