@@ -76,8 +76,8 @@ describe('one hand round a cup', () => {
     expect(deep, 'deepest in the cup').toBeGreaterThan(-0.01); expect(touching, 'points of skin on it').toBeGreaterThan(20); skin.dispose(); crew.dispose();
   });
   it('every job with real people gives their bodies the job\'s time', () => {
-    // Still on the clock's time. Cable Crew, the mats and Fizzy Pop get it with the mending of their own hands.
-    const later = ['cable/cable-shift.ts', 'flooring/mat-shift.ts', 'site-service/restock-shift.ts'], src = new URL('../src/', import.meta.url), jobs = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !later.includes(f)), seen: string[] = [], clock: string[] = [];
+    // Still on the clock's time. Cable Crew and the mats get it with the mending of their own hands.
+    const later = ['cable/cable-shift.ts', 'flooring/mat-shift.ts'], src = new URL('../src/', import.meta.url), jobs = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !later.includes(f)), seen: string[] = [], clock: string[] = [];
     for (const f of jobs) {
       const text = readFileSync(new URL(f, src), 'utf8'); if (!/this\.turn\.run\(/.test(text) || !/\b(cast|people|crew|faces)\.(update|step)\(/.test(text)) continue;
       seen.push(f); if (!/(job|gone|bodies)=this\.turn\.run\(|gone\+=d/.test(text) || !/\.(update|step|draw)\([^;]*\b(job|gone|bodies)\b/.test(text)) clock.push(f);
