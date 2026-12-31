@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {VehicleRig,GROUND_Y} from '../src/render/vehicle-model';
 import {loadFleetGlb} from '../src/render/fleet-glb';
-import {vehicleDef} from '../src/game/vehicles';
+import {VEHICLES,vehicleDef} from '../src/game/vehicles';
 import {VAN as DRONE_VAN} from '../src/drone/city-yard';
 import {VAN as PYRO_VAN,BED,KIT_TASKS,deck,restAt} from '../src/nye/stadium-pyro-plan';
 import {CRANE,GATE,TRUCKS} from '../src/flooring/first-trucks';
@@ -44,7 +44,7 @@ describe('every truck is as wide as a real one',()=>{
  });
 });
 describe('what goes with them still fits',()=>{
- it.each(['transit','luton','rigid7_5','rigid18','artic44'])('%s: no arrows hang in the air where a side is cut away',async model=>{
+ /* every lorry level is loaded in one of these */it.each(VEHICLES.map(v=>v.id))('%s: no arrows hang in the air where a side is cut away',async model=>{
   const def=vehicleDef(model);
   const rigs=[true,false].map(cut=>new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'},cut));
   // Blue points outside the cab, on one side of the vehicle, that are drawn.

@@ -61,7 +61,8 @@ const standing=(s:Park):Car[]=>Object.values(s.cars).filter(c=>c.bay&&(c.stage==
 /** Everything solid for people and vehicles. through: how far a gate or cage job has got, 0 to 1. */
 export function solidsOf(s:Park,through=0):ParkSolid[]{
  const out=[...Object.values(s.ground).map(looseSolid),...fixed('cage',s.cage.pose,SOLIDS.cage),...s.van?fixed('van',s.van.pose,SOLIDS.van):[],...fixed('gate',s.gate.pose,SOLIDS.gate),...socketSolids(s).filter(q=>q.y1>.1)],g=CAGE_GATE,a=(cageLook(s,through).joints[g.node])*Math.PI/180,x=(g.x[0]+g.x[1])/2,z=(g.z[0]+g.z[1])/2,c=Math.cos(a),n=Math.sin(a);
- out.push({...put(s.cage.pose,{x:g.pivot[0]+x*c+z*n,z:g.pivot[1]-x*n+z*c,hx:(g.x[1]-g.x[0])/2,hz:(g.z[1]-g.z[0])/2,yaw:a}),id:'cage:door',y0:g.y0,y1:g.y1});const arm=armSolid(s,gateLook(s,through).joints.Arm);if(arm)out.push(arm);
+ out.push({...put(s.cage.pose,{x:g.pivot[0]+x*c+z*n,z:g.pivot[1]-x*n+z*c,hx:(g.x[1]-g.x[0])/2,hz:(g.z[1]-g.z[0])/2,yaw:a}),id:'cage:door',y0:g.y0,y1:g.y1});const up=gateLook(s,through).joints.Arm,arm=armSolid(s,up);if(arm)out.push(arm);
+ /* Its short end sticks out at waist height on the far side of the post. */if(arm){const c=Math.cos(up*Math.PI/180),len=(GATE.pivot[0]-GATE.from)*c;out.push({...put(s.gate.pose,{x:GATE.pivot[0]-len/2,z:(GATE.z[0]+GATE.z[1])/2,hx:len/2,hz:(GATE.z[1]-GATE.z[0])/2}),id:'gate:tail',y0:0,y1:1.1});}
  for(const q of standing(s))carBoxes(q.kind,carInBay(q.kind,s.bays[q.bay!].pose)).forEach((b,i)=>out.push({...b,id:q.id+':'+i,y0:b.y0!,y1:b.y1!}));return out;
 }
 /** What would stop a car in the lanes and bays: items, posts, open sockets, parked cars and walls. */
