@@ -14,6 +14,8 @@ const smooth=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);};
 export const RIM={x:.498,z:.595} as const;
 /** How far off the rim they stand: on their palms from below, down low with their fingers hooked under it, and right back with it up in front of their shoulders. */
 const BELOW=.42,DOWN=.3,HIGH=.5;
+/** Low down at its near edge they stand where they also have hold of the rail of its leaf: nobody takes a step at the bottom of a crouch, where a leg has no room for one. */
+const CROUCH=.352;
 /** Hands either side of the body; where along the near edge they start, and where they end: at the middle of its side, so that they walk in one line with it. */
 const APART=.13,START=.3,SIDE=0,CORNER=.04;
 /** From the middle of a section: how far out they stand at its near edge and at its sides, and how far forward there. */
@@ -33,16 +35,16 @@ function rim(t:number,side:number,half:number){
  * `end` is 1 at the edge the pair stand at and 0 at its sides, `side` -1 or 1, and `deeper` how much further than most this person goes down for something on the floor. They hold it from straight in front of them, always. */
 export function sectionGrip(at:T.Vector3,yaw:number,end:number,side:number,deeper=0,half:number=RIM.x){
  const y=at.y,k=smooth((y-HOOK)/.07),palms=k>=.5,high=smooth((y-1.17)/.06),small=half<.4,start=small?.19:Math.max(START,Math.min(.5,half-.25)),front=half-start,arc=BELOW*Math.PI/2,back=RIM.z-SIDE,s=(1-end)*(front+arc+back);
- const a=clamp((s-front)/BELOW,0,Math.PI/2),off=lerp(lerp(DOWN,BELOW,k),HIGH,high)-.06*Math.sin(2*a),t=s<front?start+s:half+Math.max(0,s-front-arc),n0=V(side*Math.sin(a),0,Math.cos(a)),mid={x:side*Math.min(t,half),z:RIM.z-Math.max(0,t-half)};
+ const a=clamp((s-front)/BELOW,0,Math.PI/2),off=lerp(lerp(lerp(DOWN,CROUCH,end),BELOW,k),HIGH,high)-.06*Math.sin(2*a),t=s<front?start+s:half+Math.max(0,s-front-arc),n0=V(side*Math.sin(a),0,Math.cos(a)),mid={x:side*Math.min(t,half),z:RIM.z-Math.max(0,t-half)};
  // At the edge of a narrow end piece their hands are closer together than their shoulders.
  const corner=small?1-smooth(s/.3):0,apart=lerp(APART,.0875,corner);
  const place=around(at,yaw,mid.x+n0.x*off+side*.06*corner,mid.z+n0.z*off).setY(0),face=yaw+Math.atan2(-n0.x,-n0.z);
  const hands=[true,false].map(right=>{
   const r=rim(t+(right===side>0?apart:-apart),side,half),n=r.n.applyAxisAngle(UP,yaw),inwards=n.clone().negate(),p=around(at,yaw,r.x,r.z,y).addScaledVector(n,.035*r.off+.06*Math.max(0,1-y/FINGERS));
-  if(!palms){const along=n.clone().cross(UP),body=around(place,face,right?-.18:.18,.04),down=V(0,-1,0).addScaledVector(along,clamp(p.clone().sub(body).setY(0).dot(along)/.5,-.4,.4)).normalize();return {pose:'Grip_Handle',hold:'board',at:p.addScaledVector(n,.0062).add(V(0,-.003,0)),from:down.clone().negate(),thumb:right?down.cross(inwards):inwards.clone().cross(down)};}
+  if(!palms){const along=n.clone().cross(UP),body=around(place,face,right?-.18:.18,.04),down=V(0,-1,0).addScaledVector(along,clamp(p.clone().sub(body).setY(0).dot(along)/.5,-.4,.4)).normalize();return {pose:'Grip_Handle',hold:'board',at:p.addScaledVector(n,/* its sides are drawn a hair wider than its edge */.0062+.003*Math.abs(Math.sin(a))).add(V(0,-.003,0)),from:down.clone().negate(),thumb:right?down.cross(inwards):inwards.clone().cross(down),/* the elbow out along the rim: straight up behind the hand it would bend the wrist, and the hand would turn with it into the rim. Back where an arm has it by itself before their palms go under */elbow:along.multiplyScalar(right?-1:1).lerp(V(0,-1,0).addScaledVector(along,.55).addScaledVector(n,.35),smooth((y-.55)/.07))};}
   if(high>.5)return {pose:'Flat',hold:'flat',at:p.addScaledVector(n,-.09),from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};
   p.y-=.0015;return {pose:'Grip_Handle',hold:'tray',at:p,from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};}) as unknown as HandPair;
- return {place,face,hands,/* measured with both of them at every height: their arms stay straight */low:lerp(clamp(Math.max((.48+deeper-y)/.2,(.6435+deeper-y)/.29),0,2.6),clamp(Math.max((.9-y)/.22,(.98-y)/.31),0,3.1),k),/* upright once it is up in front of their shoulders */lean:lerp(.28,0,smooth((y-.85)/.3))+.12*smooth((y-.12)/.1)*(1-k)};
+ return {place,face,hands,/* measured with both of them at every height: their arms stay straight */low:lerp(clamp(Math.max((.48+deeper-y)/.2,(.6435+deeper-y)/.29)+.15*end*(1-smooth((y-.1)/.16)),0,2.75),clamp(Math.max((.9-y)/.22,(.98-y)/.31),0,3.1),k),/* upright once it is up in front of their shoulders */lean:lerp(.28,0,smooth((y-.85)/.3))+.12*smooth((y-.12)/.1)*(1-k)};
 }
 /** How the pair stand a section's hinged leaf up: seconds to bring it up to their waist, to turn their hands over one after the other, and to push it upright. */
 export const RAISE={up:.55,turn:.4,push:.55,/** how far up it waits for their hands */wait:.5} as const;
@@ -56,7 +58,7 @@ const LEAF=1.12;
 /** One of the pair at the hinged leaf of a section: they stand in front of its top rail and hold on to that rail all the way up. Low down their fingers are hooked under it;
  * with it at their waist first the right hand and then the left goes over the top, and so they push it upright. */
 export function leafGrip(at:T.Vector3,yaw:number,open:number,turned:number,side:number,deeper=0,half:number=RIM.x){
- const l=foldLinkage(open),y=.065+LEAF*Math.sin(l.angle),z=l.hinge+LEAF*Math.cos(l.angle),narrow=half<.4,/* a narrow one leaves less room for their knees to the side: they stand right up to it */pz=z+lerp(narrow?.24:.3,.43,smooth((y-.3)/.5)),mid=narrow?.25:Math.max(.3,Math.min(.5,half-.25));
+ const l=foldLinkage(open),y=.065+LEAF*Math.sin(l.angle),z=l.hinge+LEAF*Math.cos(l.angle),narrow=half<.4,/* they stand still while they rise with it, and go after it once they are up */pz=Math.min(RIM.z+CROUCH,z+.43),mid=narrow?.25:Math.max(.3,Math.min(.5,half-.25));
  const place=around(at,yaw,side*mid,pz,/* a step up on to its base plate */.065*smooth((.78-pz)/.2)),face=yaw+Math.PI,out=V(0,-Math.cos(l.angle),Math.sin(l.angle)),up=V(0,Math.sin(l.angle),Math.cos(l.angle)),S=Math.sin(RAIL_SLOPE),C=Math.cos(RAIL_SLOPE);
  const under=up.clone().multiplyScalar(S).addScaledVector(out,-C),over=up.clone().multiplyScalar(S).addScaledVector(out,C);
  // On a narrow end piece they have their hands closer together; from underneath their thumbs keep clear of its end posts.

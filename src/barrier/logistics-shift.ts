@@ -41,8 +41,9 @@ const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
 const ARMS=.3;
 /** Half the room one of the pair takes up for the other. */
 const MATE=.2;
-/** Radians a second people turn at, at the most. */
+/** How fast people bend down and come up again: about a metre a second at the hips. */
 const BENDS=4.5;
+/** Radians a second people turn at, at the most. */
 const TURN=4.1;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
 /** The festival drawing stands a little further from the lorry than the other
