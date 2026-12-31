@@ -1,3 +1,6 @@
+import {howToStepsHtml} from '../ui/how-to';
+import {HOW_TO_FLOORING} from './how-to';
+import {crosses} from '../plant/in-the-way';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -49,7 +52,7 @@ export class MatShift{
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D yard at the edge of a grass field, a flatbed truck with pallets of mats, and a matting road being laid');this.view.append(this.renderer.domElement);
   this.stock=new Stock(loaded.art);this.truck=loaded.truck;this.venue=new MatVenue(this.scene,this.stock,loaded.truck);this.cast=new MatCast(this.scene,this.stock,this.venue,audio,people);this.scene.add(fork.root);this.first=new FirstVehicle(loaded.first,this.scene,audio,this.voice,this.reduced,loaded.colin);
-  this.safety=new SafetyMan(this.scene,audio,SAFETY.gate,tidy=>{const said=!!this.voice.react([crewLineAt('flooring-crew',tidy?'safety-nod':'safety-word')],{ending:true});if(said&&!tidy)this.say(this.fault,5);return said;});
+  this.safety=new SafetyMan(this.scene,audio,SAFETY.gate,tidy=>{const said=!!this.voice.react([crewLineAt('flooring-crew',tidy?'safety-nod':'safety-word')],{ending:true});if(said&&!tidy)this.say(this.fault,5);return said;},()=>void this.renderer.compileAsync(this.scene,this.camera).then(()=>{if(!this.dead)this.safety.warm(()=>this.renderer.render(this.scene,this.camera));}));
   // The outline a mat or a pallet goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}
   this.arrow=new T.Mesh(new T.ConeGeometry(.16,.3,4).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));this.arrow.renderOrder=6;this.scene.add(this.frameMark,this.arrow);
@@ -134,7 +137,7 @@ export class MatShift{
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
   if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Flooring Crew')+'<button type="button" data-sl="leave">Workshop</button></div>';}
-  else card.innerHTML='<h3>A road over the grass</h3><p>Bring the mats in on the forklift, keep the crew fed, then jump down and lay with them. '+TILES+' mats, '+LOADS+' pallets, and the empties go home on the truck. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
+  else card.innerHTML='<h3>A road over the grass</h3>'+howToStepsHtml(HOW_TO_FLOORING)+'<p>'+TILES+' mats on '+LOADS+' pallets. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -142,6 +145,7 @@ export class MatShift{
  private aim():number{const j=this.job,me=j.me;if(j.put)return Math.round(me.heading/(Math.PI/2))*Math.PI/2;const g=this.goal(),d=g?Math.hypot(g.x-me.x,g.z-me.z):0;if(!g||d<1.2)return clamp(wrapAngle(this.yaw),-.5,.5);
   // To and fro between the pallet and the gaps it always looks up the road, so the stick means the same thing all the time. Only a long walk back to the machine turns it round.
   const to=Math.atan2(g.x-me.x,g.z-me.z);return g.text==='Forklift'&&d>4?to:clamp(Math.cos(to)>0?to:0,-.5,.5);}
+ private over=0;
  private shot(dt:number):Shot{
   this.onSam=false;  const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12)*.6;return tall?{eye:V(-4.6+a,4.6,-14.5),target:V(2.6,-1.4,-4.5),fov:60}:{eye:V(-5+a,3.7,-13.5),target:V(4,.1,-5),fov:48};}
@@ -155,7 +159,9 @@ export class MatShift{
    return c;}
   const to=this.aim(),turn=wrapAngle(to-this.yaw);this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,close=!!j.put,f=close?V(tileSpot(j.put!.tile).x,.3,tileSpot(j.put!.tile).z):V(me.x,1.05,me.z);
   if(this.viewMode==='top'){const k=close?0:1.6;return {eye:V(f.x+Math.sin(yaw)*(k-1.6),(close?5.4:tall?11.5:9)*look.zoom,f.z+Math.cos(yaw)*(k-1.6)),target:V(f.x+Math.sin(yaw)*k,0,f.z+Math.cos(yaw)*k),fov:50};}
-  const d=(close?tall?3.5:3:tall?5.9:5)*look.zoom,h=yaw+Math.PI+look.yaw+(close?.55:.14),e=clamp((close?.75:tall?.74:.66)+look.pitch,.05,1.35),on=close?0:1.3;return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*on,close?.25:.6,f.z+Math.cos(yaw)*on),fov:tall?60:52};
+  const d=(close?tall?3.5:3:tall?5.9:5)*look.zoom,h=yaw+Math.PI+look.yaw+(close?.55:.14),on=close?0:1.3,usual=close?.75:tall?.74:.66,back=d*Math.cos(usual),from={x:f.x+Math.sin(h)*back,z:f.z+Math.cos(h)*back};
+  // Their own machine stood between the camera and them would fill the picture and hide the pallet: then it goes up and looks down over it.
+  const hid=j.body().some(b=>b.id==='the forklift'&&crosses(from,f,{...b,hx:b.hx+(tall?.6:1.1),hz:b.hz+.6}))?1:0;this.over+=(hid-this.over)*(this.cut||this.reduced?1:Math.min(1,dt*2.6));const e=clamp(lerp(usual,1.16,this.over)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*on,close?.25:.6,f.z+Math.cos(yaw)*on),fov:tall?60:52};
  }
  private frame(dt:number){
   const v=this.shot(dt),e=v.eye,cab=this.active&&this.job.s.aboard&&this.viewMode!=='chase';if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);const k=this.cut||cab||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.job.s.aboard?9:6));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.up.set(0,1,0);if(this.viewMode==='top'&&this.active){const y=this.job.s.aboard?this.job.motion.pose.heading:this.yaw;this.camera.up.set(Math.sin(y),.02,Math.cos(y)).normalize();}

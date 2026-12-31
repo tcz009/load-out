@@ -29,7 +29,7 @@ export class FlatbedDriver{
  }
  sync(d:Driving,dt:number){
   // The wheel turns the way the machine does, and the driver looks into the bend.
-  this.controls.sync({steer:-d.steer},{throttle:d.throttle,steer:d.steer,lift:d.lift,tilt:d.tilt,shift:-d.shift},dt);this.operator.sync({steer:d.steer,speed:d.speed},dt);
+  this.controls.sync({steer:d.steer},{throttle:d.throttle,steer:d.steer,lift:d.lift,tilt:d.tilt,shift:-d.shift},dt);this.operator.sync({steer:d.steer,speed:d.speed},dt);
  }
  /** From the seat only the arms are drawn, so the head is never in the way. */
  inside(on:boolean){this.operator.setFirstPerson(on);}

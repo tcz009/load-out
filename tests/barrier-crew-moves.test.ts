@@ -11,7 +11,7 @@ import {PitSectionCrew,PIT_DOLLY,boltCount,jointEnd,type PitSlot} from '../src/b
 
 const E=Math.PI/2,DT=1/30,audio={playYard:async()=>{}} as never;
 /** The real drawings, read from the shift itself so the two can never drift apart. */
-const source=readFileSync(new URL('../src/barrier/barrier-shift.ts',import.meta.url),'utf8');
+const source=['barrier-shift','barrier-lines'].map(f=>readFileSync(new URL('../src/barrier/'+f+'.ts',import.meta.url),'utf8')).join('\n');
 const MET:MetSlot[]=[...[2.9,.625,-1.65].map(z=>({x:1.45,z,yaw:E})),{x:2.575,z:-2.8,yaw:0},...[-1.65,.625,2.9].map(z=>({x:3.7,z,yaw:-E}))];
 const FRONT:PitSlot[]=[-1.5,-.5,.5,1.5].map(x=>({x,z:-1.4,yaw:0})),SIDES:PitSlot[]=[[.3],[1.3],[2.3]].map(([z])=>({x:2.65,z,yaw:-E})),LEFT:PitSlot[]=[.3,1.3].map(z=>({x:-2.65,z,yaw:E}));
 const seg=(a:T.Vector3,b:T.Vector3)=>[a,b] as const;type Seg=ReturnType<typeof seg>;

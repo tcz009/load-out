@@ -4435,6 +4435,13 @@ html:has(.app.is-menu) body {
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:44px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift button {width:54px;height:56px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {max-height:calc(100dvh - var(--ff-radio-top) - 166px - env(safe-area-inset-bottom))}
+ /* The whole list, down to the last load. */
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {padding:4px 7px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective .ff-manifest p {margin:2px 0 0;font-size:8px;line-height:1.1}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective .ff-manifest li {font-size:8.5px;padding:1px 0;line-height:1.05;gap:3px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective .ff-metrics {margin:2px 0 0;padding-top:2px;gap:5px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective .ff-metrics b {font-size:9px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective .ff-surface {margin:1px 0;font-size:8px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-action-dock,
  .app.overlay-forklift:has(.ff-root[data-mode='play']) :is(.ff-prompt,.ff-toast) {right:calc(var(--ff-right) + 160px)}
 }

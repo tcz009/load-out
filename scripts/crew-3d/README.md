@@ -33,6 +33,29 @@ Speech is Jim's own mouth plan (`gaffer-speech.ts`), moved to where each sound i
 - Nothing hanging loose or touching the arms: straps, long coats and lanyards stick to whatever they touch.
 - No freckles, stubble or spots in the picture: they come back as dents in the skin. They are painted on afterwards (`freckles`, `heal`).
 
+## Eyes
+
+Every eye fault so far had one of three causes. The faces were made with the irises turned in towards the nose. An iris painted into the face picture cannot move. And each eye was aimed by itself at the camera, which crosses them.
+
+**A new person must meet these before anybody is shown a picture.** They are measured straight ahead at 2.5 m. "In" is how far the middle of the iris sits towards the nose, as a share of half the opening.
+
+| What | Must be |
+|---|---|
+| In, each eye | 5 to 15 of 100. The medic (11) and Sam (13) are the ones to copy |
+| Difference between the two eyes | 5 of 100 at most |
+| White on the nose side | Always some: 1.5 of 100 of the opening at least |
+| White in all | Half the opening at most |
+| White above and below the iris | Never plenty of both at once (12 of 100), or they look startled. The upper lid touches or covers the top of the iris |
+| Lids | Shut right over, and no eye shows through on the way down |
+
+- **Straight from the start:** in `NAME.json` put each `iris` 5 to 15 of 100 of `half[0]` in from `at`, the same on both sides, and use `live`, so the eyes can move. Do not copy the drawing's eyes if they turn in: drawings usually do.
+- **Aim only through `src/render/eye-aim.ts`**, in the game and in films. Both eyes get the same turn. Never aim each eye by itself. For a look into a lens turn the head until the eyes need less than 5 degrees, and keep the small jumps to about half a degree in a close-up.
+- **Approved faces are locked**, turned in as they are: Terry 44 and 17, Colin 26 and 31, Jim 28 and 28, the DJ 24 and 30, Rosa 20 and 31, the sound man 24 and 24, Jake 22 and 22, Maya 21 and 21, the rigger 25 and 16, Lee 23 and 17 (their left, then their right).
+- **`NEW_EYES` in `eye-aim.ts` is the switch.** `jim` is on: Tommy chose the eased eyes for Jim on 30 December, in the game and in videos. While Jim talks, or has their face to the player, both irises sit 20 of 100 in; at rest 28, as approved. `on` is the four in `EASED` (Terry, the DJ, Colin, Rosa), on since Tommy chose "New for all four" on 30 December. Maya, the rigger, Lee, Sam, Jake, the medic and the sound man stay as approved: nobody can see a difference on them. On, the irises ease out to 20 of 100 while somebody looks at you or talks, and the painted eyes of Terry and the DJ can move (`painted-eyes.ts` slides a copy of the painted iris; no model or picture changes). `CrewSkin.watch` then makes somebody look at a place in the world, eyes first.
+- `npx vitest run tests/crew-eyes.test.ts` measures everybody and fails on cross-eyed, wall-eyed, a dead stare, too much white, or an eye through its lid. Add a new person to `PEOPLE` in `eye-people.ts`; `faults(seen)` without an approved face is the rule for new people.
+- `node eyes.mjs OUT who=NAME set=you,looks,rest` draws them close up, now and with the new eyes, and counts the pixels that differ at rest (`base=COMMIT` against an older commit).
+- The pigeons' eyes are on the sides of the head (75 degrees round, the same both sides) and do not blink. The dog's are painted and blink; the dog turns its whole head to look.
+
 ## Faces: shape first, paint last
 
 - `face.py` does the last touches after paint: `faceShape` (rounder, shorter, wider), `browPiece` (brows as solid pieces that move with the skin), `forehead` (creases left out of the light, points untouched).
@@ -105,6 +128,27 @@ The driver has a model of their own, made from sums and not from a crew model: `
 4. `node cab-game.mjs OUTDIR upright|sideways [night] [before=COMMIT]` does the same in the real Pit Team job on a phone, and prints the frame rate.
 
 In both forklifts the hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is kept for a machine without a knob. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.
+
+## Hands: what every new person must pass
+
+Do this before anybody is shown, stage crew, band and background people alike.
+
+The holds live in one place, `src/render/hand-holds.ts`: relaxed, flat, bar, edge, panel, tool, lever, knob, radio, mug, point, thumb, fist, wave. It reads palm length, finger thickness and joints off the model and shuts each finger until its skin is on the thing. A job asks for a hold by name (`JimArm.grip`); do not add finger angles to a job.
+
+Only `OWN_WAY` in that file goes by name, for a hand that does not suit a hold: the medic keeps the old fist on a tool and a lever (the new one opens a tear at the knuckles), and the thumbs of the rigger and Rosa go straight across a mug. Pointing and the wheel knob are off for everybody (`NOT_YET`): the skin beside the first finger tears. Take a name out when that hand is mended, not before. A test holds each one.
+
+1. **Count the fingers.** Four and a thumb on each hand. Generated models sometimes come with five (the DJ did).
+2. **Joints inside the fingers.** `npx vitest run tests/crew-thumbs-up.test.ts` allows 9 mm off the middle of the finger. `mendHands` in `crew-hands.ts` puts joints right at load. The model file stays as it is.
+3. **Every hold.** Add the person to `tests/hand-holds.test.ts`. It fails on skin inside the thing, fingers or thumb hanging off it, joints bent backwards or too far, spread fingers, and a jump from one hold to the next. Do not raise a limit to get somebody through.
+4. **Look.** `node scripts/crew-3d/hands.mjs OUT name` takes close-ups of every hold from three sides, the old angles above the new. Look as a stranger: would you call it a real hand?
+5. **Hands at rest.** The relaxed picture must look like the approved one.
+
+| What you see | Where to look first |
+|---|---|
+| Finger folds like a broken stick, or a claw | Joint outside the finger: step 2 |
+| The thing floats, or sits inside the palm | A fixed point used for a different size of hand: use `grip` |
+| Skin tears between two fingers | Skin weights shared by both fingers, worst when pointing |
+| Wrist snapped | The job aims the hand at a bad angle, not the hold |
 
 ## Who sits in the forklift
 

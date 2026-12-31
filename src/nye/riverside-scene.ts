@@ -82,7 +82,7 @@ export class RiversideScene{
   compactPlantProp(desk,true);const db=new T.Box3().setFromObject(desk),ds=db.getSize(V(0,0,0)),dk=ds.x?1.3/Math.max(ds.x,ds.z):1,table=new T.Group();desk.scale.setScalar(dk);desk.position.set(-(db.min.x+db.max.x)/2*dk,.76-db.min.y*dk,-(db.min.z+db.max.z)/2*dk);table.add(desk);const steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});box(table,steel,1.5,.05,.8,0,.73,0);for(const x of [-.66,.66])for(const z of [-.32,.32])box(table,steel,.05,.72,.05,x,.36,z);table.position.set(CONSOLE.x,0,CONSOLE.z);shade(table);this.world.add(table);
   this.operator.root.position.set(CONSOLE.x,0,CONSOLE.z+.72);this.operator.root.rotation.y=PI;this.operator.pose(0,false,0,.75,.84);
   this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
-  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31);this.world.add(this.crowd.group);
+  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
   this.sync(state);for(const p of ['eye','far','pyro'] as const)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i],p));
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }

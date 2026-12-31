@@ -529,12 +529,12 @@ export class CarParkShift{
    case 'check':return this.drives.size?'Here they come. You are Lee now, on the gate.':'Lee: walk up to the driver’s window.';
    case 'release-in':return 'Lee: cross over and pull the pin out.';case 'raise-in':return 'Lee: back to the arm, and lift it with the lever.';
    case 'enter':return 'Hold it there. In they come.';case 'lower-in':return 'They are clear. Bring the arm down.';
-   case 'park':return 'Terry: wave them into '+bay+' with the stick.';
+   case 'park':return 'You are Terry again: wave them into '+bay+' with the stick.';
    case 'show':return 'Both in. Enjoy the show!';case 'return-guests':return 'Here they come, back to the car.';
    case 'leave':return this.leavingBack()?'Terry: wave them back out of '+(bay||this.leftBay.id)+'. Pull the stick down.':'Now forwards, round the road to the way out.';
-   case 'raise-out':return 'Lee: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
+   case 'raise-out':return 'You are Lee now: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
    case 'latch-out':return 'Lee: last one away. Cross over and pin it shut.';
-   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'Terry: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
+   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'You are Terry again: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
    case 'complete':return 'Two cars in, two cars out, and all the kit home.';
   }
  }
@@ -611,8 +611,8 @@ export class CarParkShift{
   this.cameraEye.lerp(eye,k);this.focus.lerp(target,k);this.camera.position.copy(this.cameraEye);this.camera.lookAt(this.focus);if(Math.abs(this.camera.fov-fov)>.01){this.camera.fov=lerp(this.camera.fov,fov,k);this.camera.updateProjectionMatrix();}
  }
  update(dt:number,_raw=dt){
-  if(this.dead)return;this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
+  if(this.dead)return;const job=this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height,job);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   if(!this.turn.on&&!this.busy&&next?.at&&this.atHand()?.id!==next.id)this.way.show(next.at,next.label,this.camera,w,h,w>h?150:0);
   else if(!this.turn.on&&wave&&!this.leavingBack()){const {to}=this.wavingTo(wave.id);this.way.show(to,this.phase==='park'?'Bay '+this.bayOf(wave.id).id:'Way out',this.camera,w,h,w>h?150:0);}else this.way.hide();

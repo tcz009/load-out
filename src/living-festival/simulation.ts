@@ -130,27 +130,27 @@ function chooseGate(s:LivingState,p:Person){
  const closing=s.ticks>=ENTRANCE_CLOSE_TICK;
  if(p.departed){p.task='Checked out · left event';return true;}
  if(p.admitted&&!closing)return false;
- if(!admission.enabled||(!p.admitted&&closing)){p.task=closing?'Admission preview closed':'Waiting for virtual gate opening';if(closing&&!p.admitted)p.withdrawn=true;p.target='';p.dwell=4;return true;}
+ if(!admission.enabled||(!p.admitted&&closing)){p.task=closing?'Admission preview closed':'Waiting for the gate to open';if(closing&&!p.admitted)p.withdrawn=true;p.target='';p.dwell=4;return true;}
  const direction:GateDirection=p.admitted?'out':'in',end=(g:LivingGate)=>direction==='in'?g.outside:g.inside;
  const busy=reservedCells(s,p);for(const other of outsidePeople(s,p))if(other.path.length)busy.add(key(other.path.at(-1)!));
  const gates=[...admission.gates].sort((a,b)=>gap(p.cell,end(a))-gap(p.cell,end(b))||a.id.localeCompare(b.id));
  for(const g of gates){const to=end(g),path=route(s,p.cell,to,busy);if(path===undefined)continue;
-  p.path=path;p.gateIntent={id:g.id,direction};p.target=g.assetId==='entry-turnstile'?'Turnstile check point':'Line-up gate check point';p.task=direction==='in'?'Walking to virtual admission':'Walking to virtual exit';p.progress=0;p.dwell=path.length?0:1;return true;}
+  p.path=path;p.gateIntent={id:g.id,direction};p.target=g.assetId==='entry-turnstile'?'Turnstile check point':'Line-up gate check point';p.task=direction==='in'?'Walking to the way in':'Walking to the way out';p.progress=0;p.dwell=path.length?0:1;return true;}
  // Approach a nearby game waiting cell even when another visitor owns
  // the exact entrance cell. This keeps the next visitor close to the lane,
  // rather than reserving a gate for the entire cross-site walk.
  const gateEnds=new Set(admission.gates.flatMap(g=>[key(g.outside),key(g.inside)]));
  for(const g of gates){const at=end(g),slots=neighbours(at).flatMap(neighbours).concat(neighbours(at)).filter(c=>valid(s,c)&&!gateEnds.has(key(c))&&!busy.has(key(c))).sort((a,b)=>gap(p.cell,a)-gap(p.cell,b));
-  for(const slot of slots){if(key(slot)===key(p.cell)){p.task='Waiting nearby at the virtual gate';p.dwell=3;return true;}
-   const path=route(s,p.cell,slot,busy);if(!path?.length)continue;p.path=path;p.progress=0;p.target='Game entrance waiting point';p.task='Approaching virtual gate';p.dwell=0;return true;}
+  for(const slot of slots){if(key(slot)===key(p.cell)){p.task='Waiting near the gate';p.dwell=3;return true;}
+   const path=route(s,p.cell,slot,busy);if(!path?.length)continue;p.path=path;p.progress=0;p.target='Entrance waiting point';p.task='Coming up to the gate';p.dwell=0;return true;}
  }
- p.task='Waiting for a virtual gate';p.target='';p.dwell=3;return true;
+ p.task='Waiting for a gate';p.target='';p.dwell=3;return true;
 }
 function startGatePass(s:LivingState,p:Person){
  const intent=p.gateIntent,g=s.admission?.gates.find(g=>g.id===intent?.id);if(!g||!intent)return false;
  const from=intent.direction==='in'?g.outside:g.inside,to=intent.direction==='in'?g.inside:g.outside;
  if(key(p.cell)!==key(from)){p.gateIntent=undefined;return false;}if(intent.direction==='in'&&s.ticks>=ENTRANCE_CLOSE_TICK){p.gateIntent=undefined;p.withdrawn=true;p.task='Admission preview closed';return true;}
- if(g.activePerson||reservedCells(s,p).has(key(to))){p.dwell=2;p.task='Waiting for the game gate';return true;}
+ if(g.activePerson||reservedCells(s,p).has(key(to))){p.dwell=2;p.task='Waiting for the gate';return true;}
  g.activePerson=p.id;g.passes++;g.lastPassTick=s.ticks;g.direction=intent.direction;
  p.gatePass={gateId:g.id,direction:intent.direction,start:s.ticks,from,to};p.gateIntent=undefined;p.task=intent.direction==='in'?'Checking in through gate':'Checking out through gate';p.dwell=0;return true;
 }
@@ -190,7 +190,7 @@ function choose(s:LivingState,p:Person,job?:ManagerJob){
     if(!path.length){arriveGuest(guest,s.ticks);turnTo(p);}return;
    }
   }
-  guest.activity=undefined;p.target='';p.task='Waiting for a clear virtual activity spot';p.dwell=8;return;
+  guest.activity=undefined;p.target='';p.task='Waiting for a clear spot';p.dwell=8;return;
  }
  if(chooseCleaning(s,p,job)){p.experienceDestination=undefined;return;}
  let kinds:Destination['kind'][];
@@ -218,7 +218,7 @@ function choose(s:LivingState,p:Person,job?:ManagerJob){
   const path=slot?route(s,p.cell,slot,bodies):undefined;
   if(path===undefined)continue;
   if(s.experience)p.experienceDestination=dest.kind;
-  p.path=path;p.target=dest.label;p.task=dest.kind==='cleanup'?s.litter?'Walking the litter round':'Checking litter round':dest.kind==='waste'?'Checking waste collection point':dest.kind==='patrol'?'Walking site rounds':dest.kind==='entry'?'Checking in':dest.kind==='food'?'Visiting food stand':dest.kind==='rest'?'Taking a break':p.kind==='guest'?'Watching the show':p.role==='Stage manager'?'Checking stage cue':p.role==='Safety officer'?'Virtual readiness check':'Checking production';
+  p.path=path;p.target=dest.label;p.task=dest.kind==='cleanup'?s.litter?'Walking the litter round':'Checking litter round':dest.kind==='waste'?'Checking waste collection point':dest.kind==='patrol'?'Walking site rounds':dest.kind==='entry'?'Checking in':dest.kind==='food'?'Visiting food stand':dest.kind==='rest'?'Taking a break':p.kind==='guest'?'Watching the show':p.role==='Stage manager'?'Checking stage cue':p.role==='Safety officer'?'Readiness check':'Checking production';
   p.dwell=path.length?0:8+(random(s.seed+p.visits+s.ticks)%8);p.progress=0;if(job){p.task=job.title;p.managerReached=path.length===0;if(p.managerReached)job.status='on-site';}return;
  }
  p.experienceDestination=undefined;p.target='';p.task=job?'Call queued · waiting for route':'Standing by · no route';p.dwell=s.litter&&makeWay(s,p)?1:12;if(job)p.managerReached=false;

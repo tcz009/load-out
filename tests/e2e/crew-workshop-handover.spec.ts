@@ -1,4 +1,4 @@
-import {openWorkshopJob,prepareBasePedStock} from './helpers';
+import {clipTheFence,openWorkshopJob,prepareBasePedStock,putPedsAway} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page, action:string, root:string) {
@@ -14,7 +14,7 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
   const hub = await open(page, 'open-barrier-shift', '.bc-hub');
   for (const [id,count,finish] of [
     ['ped',4,'GATES OPEN'], ['mojo',4,'SHOW READY'], ['chapter',4,'CROSSING OPEN'],
-    ['met',4,'BAY READY'], ['heras',5,'PERIMETER COMPLETE'],
+    ['met',4,'BAY READY'], ['heras',5,'THIS SIDE IS DONE'],
   ] as const) {
     await hub.locator(`button[data-job="${id}"]`).click();
     const job=hub.locator(`.bc-shift[data-job="${id}"]`);
@@ -25,11 +25,19 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
       await job.locator('[data-bc="pick"]').click(); await job.locator('[data-bc="fit"]').click();
       await expect(job).toHaveAttribute('data-placed', String(i), {timeout:45_000});
     }
+    if(id==='heras')await clipTheFence(job,1);
     await expect(job.getByText(finish,{exact:true})).toBeVisible();
+    // Everything that went up comes down again: clips first, last piece first.
+    if(id!=='ped'){
+      await job.getByRole('button',{name:'Take it down',exact:true}).click();
+      if(id==='heras'){await job.getByRole('button',{name:'Take the clips off',exact:true}).click();await expect(job).toHaveAttribute('data-clips','0',{timeout:60_000});}
+      for(let i=count-1;i>=0;i--){await job.locator('[data-bc="pick"]').click({timeout:60_000});await expect(job).toHaveAttribute('data-placed',String(i),{timeout:60_000});}
+      await expect(job).toHaveAttribute('data-phase','complete');
+    }
     // The peds go back in their pack and off on the forks before the shift is over.
     if(id==='ped'){
       await job.getByRole('button',{name:'Begin get-out',exact:true}).click();
-      for(let i=1;i<=count;i++){await job.getByRole('button',{name:'Return barrier',exact:true}).click();await expect(job).toHaveAttribute('data-ped-stock-count',String(i),{timeout:60_000});}
+      await putPedsAway(job,count);
       await job.getByRole('button',{name:'Secure returned pack',exact:true}).click();await job.getByRole('button',{name:'Collect PED pack',exact:true}).click();
       await expect(job).toHaveAttribute('data-phase','complete',{timeout:60_000});
     }

@@ -58,8 +58,8 @@ describe('one Jim in Forklift Frenzy and Full Shift', () => {
     expect(actors).toHaveLength(1);
     world.updateMatrixWorld(true);
     const height = new THREE.Box3().setFromObject(actors[0]).getSize(new THREE.Vector3()).y;
-    expect(height).toBeGreaterThan(1.8);
-    expect(height).toBeLessThan(2.4);
+    expect(height).toBeGreaterThan(1.7);
+    expect(height).toBeLessThan(1.95);
     const feet = world.children[0].position.clone();
     camera.position.set(-8, 4, 2);
     run(2, line(0.4));

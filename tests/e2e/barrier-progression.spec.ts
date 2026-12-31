@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {openWorkshopJob,prepareBasePedStock} from './helpers';
+import {clipTheFence,openWorkshopJob,prepareBasePedStock,putPedsAway,walkTheLine} from './helpers';
 test('Mojo progresses from training through real drag/build, inspection and full strike',async({page},info)=>{
  // A full three-tier build/strike and reload took 247s on CI software WebGL.
  // Keep every real interaction and assertion; allow this lifecycle ample runner headroom.
@@ -22,12 +22,12 @@ test('Mojo progresses from training through real drag/build, inspection and full
    }else{await shift.locator('[data-bay=build]').click();await shift.locator('[data-bc=fit]').click();}
    await expect(shift).toHaveAttribute('data-placed',String(i));
   }
-  await expect(shift).toHaveAttribute('data-phase','inspect');await shift.locator('[data-challenge=inspect][data-correct=no]').click();await expect(shift).toHaveAttribute('data-phase','inspect');await shift.locator('[data-challenge=inspect][data-correct=yes]').click();await expect(shift).toHaveAttribute('data-phase','open');
+  await walkTheLine(shift);
  };
  await build(2);await page.screenshot({path:info.outputPath('mojo-intermediate.png')});await shift.getByRole('button',{name:'Back to shifts'}).click();
- await expect(hub.locator('[data-job=mojo-3]')).toBeEnabled();await build(3);await page.waitForTimeout(650);await page.screenshot({path:info.outputPath('mojo-stadium-built.png')});await shift.locator('[data-challenge=strike]').click();await expect(shift).toHaveAttribute('data-phase','strike');
- await shift.locator('[data-challenge=return][data-correct=no]').click();await expect(shift).toHaveAttribute('data-placed','9');
- for(let i=8;i>=0;i--){await shift.locator('[data-challenge=return][data-correct=yes]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}
+ await expect(hub.locator('[data-job=mojo-3]')).toBeEnabled();await build(3);await page.waitForTimeout(650);await page.screenshot({path:info.outputPath('mojo-stadium-built.png')});await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-phase','strike');
+ await expect(shift).toHaveAttribute('data-placed','9');
+ for(let i=8;i>=0;i--){await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}
  await expect(shift).toHaveAttribute('data-phase','complete');await expect(shift).toContainText('ALL KIT RETURNED');await page.screenshot({path:info.outputPath('mojo-strike.png')});
  await shift.getByRole('button',{name:'Back to shifts'}).click();await expect(hub.locator('[data-job=mojo-3]')).toContainText('COMPLETE');
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await openWorkshopJob(page,'open-barrier-shift');await expect(hub.locator('[data-job=mojo-3]')).toContainText('COMPLETE');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -49,12 +49,15 @@ for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met
     }
     await shift.locator('[data-bc=fit]').click();await expect(shift).toHaveAttribute('data-placed',String(i));
    }
-   if(level>1){await expect(shift).toHaveAttribute('data-phase','inspect');await shift.locator('[data-challenge=inspect][data-correct=yes]').click();}
+   const joints={1:1,2:2,3:4}[level]!;if(family==='heras')await clipTheFence(shift,joints);
+   if(level>1)await walkTheLine(shift);
    await expect(shift).toHaveAttribute('data-phase','open');
    if(level===3){
     await page.waitForTimeout(650);await page.screenshot({path:info.outputPath(family+'-stadium-built.png')});
-    await shift.locator('[data-challenge=strike]').click();
-    for(let i=stadium-1;i>=0;i--){await shift.locator('[data-challenge=return][data-correct=yes]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}
+    await shift.locator('[data-bc=pick]').click();
+    if(family==='ped')await putPedsAway(shift,stadium);
+    else{if(family==='heras'){await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-clips','0',{timeout:60000});}
+    for(let i=stadium-1;i>=0;i--){await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}}
     if(family==='ped'){await shift.getByRole('button',{name:'Secure returned pack',exact:true}).click();await shift.getByRole('button',{name:'Collect PED pack',exact:true}).click();}
     await expect(shift).toHaveAttribute('data-phase','complete',{timeout:60000});
    }

@@ -31,7 +31,7 @@ test('Career dispatch launches real graded shift and game tickets, saves rewards
  await plant.locator('[data-plant-ui=hub]').click();await plant.locator('[data-plant-ui=exit]').click();
  await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','250');
  await page.locator('[data-action=nav-crew]').click();await expect(page.locator('.career-shift-ledger [data-career-earned]')).toHaveAttribute('data-career-earned','250');
- await expect(page.locator('.career-shift-ledger')).toContainText('Working at height · Game ticket');
+ await expect(page.locator('.career-shift-ledger')).toContainText('Working at height · Ticket');
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);await page.locator('[data-action=nav-career]').click();await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','250');
  // Give this isolated browser the earlier core qualifications and stars, but
  // retain the two awards just earned through real UI. Verify the actual builder

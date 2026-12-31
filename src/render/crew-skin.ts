@@ -6,8 +6,11 @@ import type { makeMojoCrew, Rail } from '../barrier/mojo-crew-actor';
 import { mendHands } from './crew-hands';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
+import type { HoldName } from './hand-holds';
 import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
-import { dressJim, jimStudio, liveEyes } from './jim-skin';
+import { EASED, NEW_EYES, aimEyes, lookAt, type EyeBuild } from './eye-aim';
+import { dressJim, jimStudio, liveEyes, type LiveFace } from './jim-skin';
+import { paintedEyes, type PaintedFace } from './painted-eyes';
 import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type FootTarget } from './jim-walk';
 
@@ -54,14 +57,16 @@ const SINK = 0.46, FOLD = 1.4;
 const ALONG = new THREE.Vector3();
 /** How far over: at least what the job asks. Leaning back against a load holds until the hands need more. */
 const bow = (need: number, bend: number): number => (need > 0 ? Math.max(bend, need * FOLD) : bend);
-const BOW = [0.42, 0.26, 0.32] as const;
+const BOW = [0.42, 0.26, 0.32] as const; const PLUMB = BOW[0] + BOW[1] + BOW[2];
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
-const PALM_ROLL = 0.45, IDLE_CURL = 0.22;
+const PALM_ROLL = 0.45;
 const HANG = 0.17 /* or person.json armsIn */, TURN_IN = 0.8;
 const LOST = 0.4, SNAP = 0.6;
 /** Most ground walked in one go. A long frame is walked in several, or a boot misses its turn and is left behind. */
 const PACE_BIT = 0.08;
 /** Seconds of turning a boot is put down ahead of the body, and the most of it in radians. */
+/** Going the opposite way, within 8 degrees. */
+const ABOUT = -0.99;
 const LEAD = 0.28, MOST_LEAD = 0.6;
 /** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
 export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
@@ -74,6 +79,7 @@ export interface Grip {
   readonly at: THREE.Vector3; readonly along: THREE.Vector3; weight: number;
   /** Which way the knuckles lie from the wrist, when a job knows better than the arm's own line. No wrist is ever bent past WRIST for it. */ fingers: THREE.Vector3 | null;
   /** 0 a flat hand, 1 a closed fist. */ curl: number;
+  /** One of the shared holds (hand-holds.ts) in place of a plain fist: the fingers shut on the thing itself, and `at` is the middle of it. Goes with `fingers`. */ hold?: HoldName | null;
   /** Which way the elbow goes, when straight down would put it through something. */ elbow: THREE.Vector3 | null;
 }
 export const newGrip = (): Grip => ({ at: new THREE.Vector3(), along: new THREE.Vector3(0, 1, 0), weight: 0, fingers: null, curl: 1, elbow: null });
@@ -92,6 +98,12 @@ export interface Sat {
 }
 /** Sat down: how straight an arm may get, where the wrist is from the middle of its fist, how far a shoulder comes forward (radians), and how gently that starts. */
 const REACH = 0.978, FIST = { along: 0.088, up: 0.034 }, SHRUG = 0.42, SOFT = 0.012;
+/** What both hands are on: a bar, or two places, or with one hand only. */
+interface Held { readonly hands: readonly THREE.Vector3[]; readonly rail?: Rail | null; readonly one?: boolean }
+/** How fast the back goes after a hand, in radians a second, and the most each part gives: spine, chest, right and left shoulder. */
+const FOLLOW = 0.7, MOST = [0.35, 0.35, 0.42, 0.42] as const;
+/** How fast anybody bends down or stands up, in radians a second: letting go does not throw them upright. Only for hands that hold something or have just let go: other moves have their own timing. */
+const UPRIGHT = 3.5;
 /** Shares of a turn taken by the hips, the small of the back and the chest, and by the neck and the head. */
 const ROUND = [0.12, 0.42, 0.46] as const, FACE = [0.45, 0.55] as const;
 
@@ -119,6 +131,11 @@ export class CrewSkin {
   private readonly studio = jimStudio();
   /** Eyes that move, for a model made with them (person.json live). */
   private readonly eyes = liveEyes(); private seeing: THREE.Skeleton | null = null; private dart = 0; private readonly aim = new THREE.Vector2();
+  private made: (EyeBuild & { tall: number; skeleton: THREE.Skeleton; middle: THREE.Vector3; ahead: THREE.Quaternion }) | null = null; private readonly sight = new THREE.Vector2(); private keen = 0; private droop = 0;
+  /** This person has the new eyes (eye-aim.ts), settled when they are made. */
+  private fresh = false;
+  /** Somebody or something in the world to look at: the eyes go to it and the head follows. Needs NEW_EYES (eye-aim.ts). */
+  watch: THREE.Vector3 | null = null;
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
   private readonly targets: Record<Side, FootTarget>;
@@ -126,6 +143,8 @@ export class CrewSkin {
   private readonly chance: () => number;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
+  /** This is the frame they turned back in. */
+  private about = false;
   private lastYaw = NaN; /** How fast the body is turning, smoothed. */ private turning = 0; private speed = 0; private going = 0; private phase = 0; private started = 0;
   private sink = 0; private fold = 0; private grip = 0;
   private time = 0; private nextBlink = 1.2; private blinkAt = -1;
@@ -169,7 +188,7 @@ export class CrewSkin {
       if (o.morphTargetInfluences) this.faces.push(o);
       const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); if (!/_Kit/.test(o.name)) (light ? this.far : this.near).push(o); o.visible = !light; // hat and headset are worn at any distance
       let m = dressed.get(o.material as THREE.Material);
-      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes)); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
+      if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes, this.lookOver(o))); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
     });
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
@@ -208,7 +227,7 @@ export class CrewSkin {
     if (this.sat) { this.sit(dt, this.sat); return; }
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
-    if (this.aloft > 0 || this.over || this.riding || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (this.aloft > 0 || this.over || this.riding || this.seated || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
     this.last.copy(p); this.lastYaw = yaw;
     // Turning, a boot is put down towards where the body will be facing, not where it faces now.
@@ -217,7 +236,11 @@ export class CrewSkin {
     // A climb or a shuffle on the spot is the job's own footwork: follow it.
     const own = !on && pose.walking && this.speed < 0.05 && pose.strides;
     this.speed = dt > 0 ? THREE.MathUtils.damp(this.speed, on ? moved / dt : 0, on ? 10 : 14, dt) : this.speed;
-    if (on) { const w = 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, this.going < 0.05 ? 1 : w), 0, lerp(this.heading.z, mz / moved, this.going < 0.05 ? 1 : w)).normalize(); }
+    if (on) {
+      // Straight back the way they came: halfway between the two is still the old way, so easing would never turn. It is taken at once, and the step they are in runs backwards from where it is: the boot that was ahead is the one behind.
+      this.about = this.going >= 0.05 && (this.heading.x * mx + this.heading.z * mz) / moved < ABOUT; if (this.about) this.phase = Math.floor(this.phase) + THREE.MathUtils.euclideanModulo(TOE_OFF - this.phase, 1);
+      const w = this.going < 0.05 || this.about ? 1 : 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, w), 0, lerp(this.heading.z, mz / moved, w)).normalize();
+    }
     if (on) { const n = Math.ceil(moved / PACE_BIT); for (let i = 1; i <= n; i++) this.walk(moved / n, { x: p.x - mx * (1 - i / n), z: p.z - mz * (1 - i / n) }, yaw, toward, i === 1); } else if (!own) this.settle(dt, p, toward);
     const forward = this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw);
     this.going = dt > 0 ? THREE.MathUtils.damp(this.going, on ? 1 : 0, on ? 9 : 7, dt) : this.going;
@@ -236,15 +259,18 @@ export class CrewSkin {
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; const most = this.grip > 0.01 || reach > 0 ? UPRIGHT * dt : Infinity; this.fold += clamp((bow(need, pose.bend) - this.fold) * k, -most, most); this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
     if (this.over) this.lean(this.over.roll);
+    // Bent over, a loose arm still hangs down: it does not swing out behind with the back.
+    for (const k of SIDES) this.tip(this.arms[k].bones[0], -this.fold * PLUMB);
     this.hang(1 - ease(this.grip), pose.one); this.glance(dt, stride);
 
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
     else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
+    this.follow(this.over || pose.clap ? null : { hands, rail: pose.rail, one: pose.one }, reach, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => { if (this.grips[s].fingers && this.grips[s].weight >= 1) return; if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
@@ -253,6 +279,7 @@ export class CrewSkin {
 
   /** The seated body: legs bent to the boots, back and face as asked, a fist on each thing it holds, and only the breath of standing left. */
   private sit(dt: number, s: Sat): void {
+    this.lookYaw = 0; this.lookGoal = this.fresh ? clamp(s.neck, -1, 1) * 0.3 : 0; // no old glance left over from walking; looking back, the eyes lead the head
     this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i])); if (this.time > dt) this.hips.position.copy(this.hipClip);
     this.idle.setEffectiveWeight(1); this.stride.setEffectiveWeight(0); this.mixer.update(dt);
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);
@@ -275,10 +302,18 @@ export class CrewSkin {
     this.see(dt); this.face(dt); this.light();
   }
   /** An arm too short for what it holds brings its shoulder forward first, then the back with it, as anybody's does. */
-  private stretch(): void {
+  private stretch(held: Held | null = null): void {
     const { L, R } = this.grips, reach = this.armLength * REACH, wrist = new THREE.Vector3(), at = new THREE.Vector3(), to = new THREE.Vector3(), pivot = new THREE.Vector3();
     const short = (k: Side): number => {
-      const g = k === 'L' ? L : R, arm = this.arms[k]; if (g.weight < 0.01 || !g.fingers) return 0;
+      const g = k === 'L' ? L : R, arm = this.arms[k];
+      if (held) {
+        // One hand round a cup, or a hand a tool already has: the other arm does not pull the back about.
+        if (held.one && k === 'L' || g.fingers && g.weight >= 1) return 0;
+        const hand = held.hands[k === 'L' ? 1 : 0], f = held.rail ? this.railFrame(k, held.rail) : { at: hand, turn: this.facing(k, hand).turn };
+        this.root.localToWorld(arm.wristAt(held.rail ? 'bar' : held.one ? 'mug' : null, f.at, f.turn, wrist)); arm.bones[0].getWorldPosition(at); to.copy(wrist).sub(at);
+        const d = to.length() - reach; to.normalize(); return d < -SOFT ? 0 : d > SOFT ? d : (d + SOFT) ** 2 / (4 * SOFT);
+      }
+      if (g.weight < 0.01 || !g.fingers) return 0;
       // The wrist sits behind the fist, along the hand and up off the palm.
       this.root.localToWorld(wrist.copy(g.fingers).normalize().multiplyScalar(-FIST.along).add(to.crossVectors(g.along, g.fingers).multiplyScalar((k === 'L' ? 1 : -1) * FIST.up)).add(g.at));
       arm.bones[0].getWorldPosition(at); to.copy(wrist).sub(at); const d = to.length() - reach; to.normalize(); return (d + Math.sqrt(d * d + SOFT * SOFT)) / 2;
@@ -293,6 +328,18 @@ export class CrewSkin {
       const l = short('L'), k: Side = l > short('R') ? 'L' : 'R', d = short(k); if (d < 2e-3) return;
       swing(this.spine, d * 0.5, 0.3); swing(this.chest, (short(k)) * 0.8, 0.3);
     }
+  }
+  private pull = [0, 1, 2, 3].map(() => new THREE.Quaternion()); private wasReach = 0;
+  /** Standing: the back and shoulders go after hands that would not get there. They build that up and ease it off at a person's speed, however fast the hands let go. */
+  private follow(to: Held | null, reach: number, dt: number): void {
+    const parts = [this.spine, this.chest, this.arms.R.bones[0].parent!, this.arms.L.bones[0].parent!], held = to && this.grip > 0.01 && reach >= this.wasReach - 1e-4; this.wasReach = reach;
+    if (!held && this.pull.every((q) => q.w > 0.999999)) return;
+    const from = parts.map((b) => b.quaternion.clone()); if (held) this.stretch(to);
+    parts.forEach((b, i) => {
+      const want = held ? new THREE.Quaternion().slerp(from[i].clone().invert().multiply(b.quaternion), ease(this.grip)) : new THREE.Quaternion(), far = want.angleTo(new THREE.Quaternion());
+      if (far > MOST[i]) want.slerp(new THREE.Quaternion(), 1 - MOST[i] / far);
+      this.pull[i].rotateTowards(want, FOLLOW * dt); b.quaternion.copy(from[i]).multiply(this.pull[i]);
+    }); this.root.updateWorldMatrix(true, true);
   }
   /** Turn a joint about the figure's own upright, across and ahead lines, whatever pose it is in. */
   private bend(bone: THREE.Object3D, on: number, round: number, over: number): void {
@@ -327,6 +374,8 @@ export class CrewSkin {
       f.t = (c - TOE_OFF) / (1 - TOE_OFF);
       const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, toward, lerp(0.7, 1, aside));
       const u = this.source.gait[s].swing[Math.round(c * SAMPLES)] ?? f.t;
+      // Turned back with this boot in the air: it goes on from where it is.
+      if (this.about && first) { const k = Math.max(0.05, 1 - u); f.fromX = (f.x - (goal.x + this.heading.x * ahead) * (1 - k)) / k; f.fromZ = (f.z - (goal.z + this.heading.z * ahead) * (1 - k)) / k; f.fromYaw = f.yaw; }
       f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, toward) * ease(f.t);
     }
   }
@@ -421,11 +470,12 @@ export class CrewSkin {
       // The walk rolls a palm up to the sky at the front of every swing. It stays turned to the leg, near enough, with the fingers half shut.
       hand.updateWorldMatrix(true, false); const facing = hand.getWorldQuaternion(Q2), down = V2.copy(UP).applyQuaternion(facing), palm = V3.set(-0.762 * m, 0, -0.648).applyQuaternion(facing), leg = V1.set(-m, 0, 0).transformDirection(this.root.matrixWorld); leg.addScaledVector(down, -leg.dot(down)).normalize();
       const off = Math.atan2(down.dot(palm.clone().cross(leg)), palm.dot(leg)), over = Math.sign(off) * Math.max(0, Math.abs(off) - PALM_ROLL) * share;
-      twist.quaternion.multiply(Q.setFromAxisAngle(UP, over * 0.6)); hand.quaternion.multiply(Q.setFromAxisAngle(UP, over * 0.4)); this.arms[s].curl(IDLE_CURL * share);
+      twist.quaternion.multiply(Q.setFromAxisAngle(UP, over * 0.6)); hand.quaternion.multiply(Q.setFromAxisAngle(UP, over * 0.4)); this.arms[s].relax(share);
     }
   }
 
-  private hold(s: Side, hand: THREE.Vector3, weight: number): void {
+  /** Which way a hand faces on what it holds, and how much it is one narrow load between both. */
+  private facing(s: Side, hand: THREE.Vector3): { turn: THREE.Quaternion; apart: number; round: number; clap: number } {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
@@ -434,16 +484,22 @@ export class CrewSkin {
     fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
     // Clapping: flat palms to each other, fingers forward and up.
     const clap = this.actor.posture.clap; if (clap > 0) { fingers.lerp(ALONG.set(-m * 0.1, 0.6, 0.8), clap); thumb.lerp(ALONG.set(-m * 0.05, 0.8, -0.6), clap); }
-    arm.curl(weight * (this.actor.posture.one ? 0.62 : lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap))); // round something narrow, flat against something wide
-    arm.hold(hand, handFrame(thumb, fingers), weight);
+    return { turn: handFrame(thumb, fingers), apart, round, clap };
+  }
+  private hold(s: Side, hand: THREE.Vector3, weight: number): void {
+    const arm = this.arms[s], { turn, apart, round, clap } = this.facing(s, hand);
+    if (this.actor.posture.one) arm.grip('mug', weight, this.time);
+    else arm.curl(weight * lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap)); // round something narrow, flat against something wide
+    arm.hold(hand, turn, weight);
   }
 
   /** A whole fist round something, with the wrist in line with the arm. */
   private clasp(s: Side, g: Grip, weight: number): void {
     const arm = this.arms[s], way = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)).sub(g.at).negate().normalize();
-    if (!g.fingers) { arm.curl(weight); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight); return; }
+    if (!g.fingers) { arm.grip('tool', weight, this.time); arm.hold(g.at, handFrame(g.along, way.add(V3.set(s === 'L' ? -0.25 : 0.25, 0, 0.35))), weight); return; }
     // The hand as the job wants it; then, for as long as that breaks the wrist, turned some way back towards the forearm.
-    arm.curl(weight * g.curl); const was = arm.bones.map((b) => b.quaternion.clone()), want = g.fingers.clone().normalize();
+    if (g.hold) arm.grip(g.hold, weight * Math.min(1, g.curl), this.time); else arm.curl(weight * g.curl);
+    const was = arm.bones.map((b) => b.quaternion.clone()), want = g.fingers.clone().normalize();
     for (let n = 0; ; n++) {
       arm.hold(g.at, handFrame(g.along, want), 1, g.elbow ?? undefined);
       const over = this.wrist(s) - WRIST; if (over < 0.02 || n > 4) break;
@@ -458,10 +514,12 @@ export class CrewSkin {
     return at.clone().sub(fore.getWorldPosition(new THREE.Vector3())).angleTo(UP.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())));
   }
   /** Both fists round one bar: fingers under it to carry, or knuckles up. */
-  private bar(s: Side, rail: Rail, weight: number): void {
+  private bar(s: Side, rail: Rail, weight: number): void { const { at, turn } = this.railFrame(s, rail), arm = this.arms[s]; arm.grip('bar', weight, this.time); arm.reach(at, turn, weight); }
+  /** Where on the bar this hand goes, and which way it faces there. */
+  private railFrame(s: Side, rail: Rail): { at: THREE.Vector3; turn: THREE.Quaternion } {
     const [r, l] = rail.at, arm = this.arms[s], at = s === 'L' ? l : r, own = rail.thumbs?.[s === 'L' ? 1 : 0], thumb = own ? V3.copy(own) : V3.subVectors(l, r).multiplyScalar((s === 'L' ? 1 : -1) * (rail.over ? -1 : 1));
     const way = V1.copy(at).sub(this.root.worldToLocal(arm.bones[0].getWorldPosition(V2))).normalize(); way.z += 0.45;
-    arm.curl(weight * 0.8); arm.hold(at, handFrame(thumb, way), weight);
+    return { at, turn: handFrame(thumb, way) };
   }
   /** Where a closed fist really is, in the world, after update. */
   fist(s: Side, out: THREE.Vector3): THREE.Vector3 { return this.arms[s].middle(out); }
@@ -480,25 +538,37 @@ export class CrewSkin {
   private glance(dt: number, stride: number): void {
     this.lookWait -= dt;
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
-    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    if (this.watch && this.fresh) { const to = this.root.worldToLocal(V1.copy(this.watch)); this.lookGoal = clamp(Math.atan2(to.x, to.z), -1, 1); }
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !(this.watch && this.fresh) ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
+  }
+
+  /** What this person's eyes are like, read once from their own model. Painted eyes come back as a copy that can move, if the new eyes are switched on. */
+  private lookOver(mesh: THREE.Mesh): PaintedFace | null {
+    if (!(mesh instanceof THREE.SkinnedMesh)) return null; const source = mesh.material as THREE.MeshStandardMaterial, painted = (this.fresh ||= NEW_EYES.on && EASED.includes(source.name)) ? paintedEyes(mesh, source) : null, eyes = painted?.eyes ?? (source.userData.live as LiveFace | undefined)?.eyes; if (!eyes) return null;
+    const i = mesh.skeleton.bones.findIndex((b) => b.name === 'head'), middle = new THREE.Vector3((eyes[0][2] + eyes[1][2]) / 2, (eyes[0][3] + eyes[1][3]) / 2, 0.11), inward = eyes.map((e) => (Math.abs(e[2]) - Math.abs(e[0])) / e[4]) as [number, number];
+    this.made = { inward, half: (eyes[0][4] + eyes[1][4]) / 2, tall: (eyes[0][5] + eyes[1][5]) / 2, skeleton: mesh.skeleton, middle: middle.applyMatrix4(mesh.skeleton.boneInverses[i]), ahead: new THREE.Quaternion().setFromRotationMatrix(mesh.skeleton.boneInverses[i]).invert() };
+    return painted;
   }
 
   /** Eyes go first and the head follows. Between looks they make the small jumps real eyes make, and come back to you when talking. */
   private see(dt: number): void {
-    if (!this.seeing) return;
+    const made = this.made; if (!made) return;
     this.dart -= dt;
-    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
-    const goal = this.talking ? 0 : this.lookGoal, gaze = this.eyes.gaze.value, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1;
-    gaze.x += (clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) - gaze.x) * k; gaze.y += (clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) - gaze.y) * k;
-    const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]);
+    if (this.dart <= 0) { this.dart = 0.5 + this.chance() * 1.5; const wide = this.talking || this.watch ? 0.0012 : 0.0026; this.aim.set((this.chance() - 0.5) * 2 * wide, (this.chance() - 0.6) * wide); }
+    const goal = this.talking ? 0 : this.lookGoal, k = dt > 0 ? 1 - Math.exp(-45 * dt) : 1, at = this.watch && this.fresh ? lookAt(this.watch, this.head.matrixWorld, made.ahead, made.middle) : null;
+    const side = at ? at.side + this.aim.x / made.half : clamp((goal - this.lookYaw) * 0.022 + this.aim.x, -0.0065, 0.0065) / made.half, up = at ? at.up + this.aim.y / made.half : clamp(this.aim.y - this.fold * 0.002, -0.003, 0.003) / made.half;
+    this.sight.x += (side - this.sight.x) * k; this.sight.y += (up - this.sight.y) * k; this.keen += ((this.talking || at ? 1 : 0) - this.keen) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
+    const [left, right] = this.eyes.slide.value; aimEyes(made, { side: this.sight.x, up: this.sight.y, keen: this.keen, away: at?.away }, left, right, this.fresh);
+    this.droop = this.fresh ? (-left.y / made.tall) * 0.3 : 0; // lids go a little of the way with the eyes
+    if (this.seeing) { const i = this.seeing.bones.indexOf(this.head as THREE.Bone); this.eyes.head.value.multiplyMatrices(this.head.matrixWorld, this.seeing.boneInverses[i]); }
   }
 
   private face(dt: number): void {
     if (this.blinkAt < 0 && this.time > this.nextBlink && this.stare < 0.05) this.blinkAt = this.time;
     const blink = this.blinkAt < 0 ? 0 : blinkAmountAt([{ at: this.blinkAt, duration: 0.19, kind: 'blink' }], this.time + dt * 0.5);
     if (this.blinkAt >= 0 && this.time - this.blinkAt > 0.2) { this.blinkAt = -1; this.nextBlink = this.time + 1.6 + this.chance() * 3.4; }
-    const shut = Math.max(blink, this.wink); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', this.stare * (1 - shut));
+    const shut = Math.max(blink, this.wink, this.droop); this.morph('blink', shut); this.morph('blinkArc', 4 * shut * (1 - shut)); this.morph('browUp', this.brow); this.morph('eyeWide', Math.max(this.stare, -this.droop) * (1 - shut));
     this.morph('jawOpen', this.mouth.open); this.morph('mouthNarrow', this.mouth.narrow); this.morph('smile', Math.max(this.mouth.smile, 0.6 * this.actor.posture.clap));
   }
   morph(name: string, value: number): void {
