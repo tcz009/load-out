@@ -13,6 +13,8 @@ import {DriveControls} from '../src/plant/drive-controls';
 import {ReverseView} from '../src/plant/reverse-view';
 import {LeanOut} from '../src/plant/lean-out';
 import {Guide} from '../src/site-service/restock-yard';
+import {DT,play} from './restock-play';
+import {BLIND,blindBehind,dropFor} from '../src/site-service/restock-plan';
 
 beforeEach(()=>{vi.stubGlobal('window',new EventTarget());vi.stubGlobal('document',new EventTarget());});
 afterEach(()=>{vi.unstubAllGlobals();});
@@ -133,3 +135,16 @@ for(const [name,aspect] of [['upright',390/844],['sideways',844/390]] as const)f
   shift.back.on=true;shift.look(1/60);all++;const v=drawn&&new T.Vector3(drawn.x,.05,drawn.z).project(camera);if(!v||v.z>1||Math.abs(v.x)>.9||v.y<-.5||v.y>.7)out++;});
  console.log(name,view,'out of the picture',out,'of',all);expect(all).toBeGreaterThan(50);expect(out/all).toBeLessThan(.12);
 });
+
+// Four whole trips, looked at as they are driven: always something on the screen that says where to go.
+for(const [name,aspect] of [['upright',390/844],['sideways',844/390]] as const)for(const view of ['cab','chase'])it('always tells them where to go with a pallet on: '+name+' '+view,()=>{
+ const {shift,camera}=delivery();let arrow:{x:number;z:number}|null=null,bay:{x:number;z:number}|null=null;Object.assign(shift,{view,still:0,publish(){},marks:{draw:(w:typeof arrow,b:typeof bay)=>{arrow=w;bay=b;}}});camera.aspect=aspect;
+ const inside=(o:{x:number;z:number}|null)=>{if(!o)return false;const v=new T.Vector3(o.x,.05,o.z).project(camera);return v.z<1&&Math.abs(v.x)<.97&&Math.abs(v.y)<.97;},/* and not under the stick or the buttons */clear=(o:{x:number;z:number}|null)=>{if(!inside(o))return false;const v=new T.Vector3(o!.x,.05,o!.z).project(camera);return aspect>1?v.y>.05||v.x>-.6&&v.x<.33:v.y>-.48;};
+ let n=0,all=0,gap=0,worst=0,where='',none=0,wrong=0;play(f=>{
+  const y=f.yard,p=y.motion.pose;if(f.phase!=='carry'){gap=0;return;}
+  if(shift.yard!==y)shift.yard=y;shift.phase='carry';shift.stageIndex=y.index;shift.carryView=1;const tall=y.motion.carrying&&blindBehind(p.fork)>BLIND;shift.back.drive(DT,p.speed,tall,0);if(++n%4)return;
+  shift.look(DT*4);all++;if(arrow){const at=arrow as {x:number;z:number;yaw:number;reverse:boolean},go=Math.cos(at.yaw-p.heading);if(at.reverse&&go>.3)wrong++;}if(clear(arrow)||inside(bay)||y.crew.sign){gap=0;return;}
+  none++;gap+=DT*4;if(gap>worst){worst=gap;where=[p.x,p.z,p.heading,p.speed].map(v=>v.toFixed(2)).join();}
+ });
+ console.log(name,view,'nothing to go by',none,'of',all,'longest',worst.toFixed(2),'s at',where,dropFor(0).id);expect(all).toBeGreaterThan(400);expect(none).toBe(0);expect(wrong,'arrow telling them to come back while they still have to back up').toBe(0);
+},120000);

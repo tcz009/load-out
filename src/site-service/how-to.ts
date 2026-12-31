@@ -13,7 +13,7 @@ export const HOW_TO_FIZZY:HowTo={
  ],
  controls:'Stick to drive, buttons for the forks. The crew can take over.',
  good:'Four pallets in and nothing knocked.',
- guesses:['Colin rides the tail lift.','The lorry carries its own pallet truck.','Where Terry stands.','Two bars, and how far they are from the lorry.'],
+ guesses:['Colin rides the tail lift.','The lorry carries its own pallet truck.','Where Terry stands.','Two bars, with two pallets to each.'],
 };
 export const HOW_TO_PLANTDROP:HowTo={
  why:'Deliver the machines, do a bit of work, send them home.',

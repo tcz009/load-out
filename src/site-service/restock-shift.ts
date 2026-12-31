@@ -2,7 +2,7 @@ import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {uprightSeat} from '../plant/seat-eye';
-import type {ForkInput,StillagePose} from '../plant/forklift-motion';
+import {axle,type ForkInput,type StillagePose} from '../plant/forklift-motion';
 import {ReverseView} from '../plant/reverse-view';
 import {LeanOut,sideGaps} from '../plant/lean-out';
 import {CROSSING,DECK_Y,END_ON,LOW_LIFT,PICKED,PLATE,RESTOCK_BAR,RESTOCK_COLD,RESTOCK_STORAGE,SLOTS,TRACK,TRUCK_Z,BLIND,blindBehind,dropFor,insideGoodsIn,palletYaw} from './restock-plan';
@@ -297,7 +297,7 @@ export class RestockShift{
  /** Forks against the pallet that is waiting to be picked up. */
  private get farOff(){return this.motion.pose.x<-3;}
  /** Somebody at the crossing, and the machine coming up to it. */
- private get nearCrossing(){const p=this.motion.pose,to=(CROSSING.x-p.x)*Math.sin(p.heading)*Math.sign(p.speed||1);return Math.abs(p.z-TRACK.z)<3&&Math.abs(p.x-CROSSING.x)<10&&to>0&&this.yard.crew.crossing.some(w=>w!=='away');}
+ private get nearCrossing(){const p=this.motion.pose,to=(CROSSING.x-p.x)*Math.sin(p.heading)*Math.sign(p.speed||1);/* turning in at the bar, with Terry's signs to go by, they are not going that far */return !(this.motion.carrying&&this.yard.crew.sign)&&Math.abs(p.z-TRACK.z)<3&&Math.abs(p.x-CROSSING.x)<10&&to>0&&this.yard.crew.crossing.some(w=>w!=='away');}
  private get waitingEntry(){return this.phase==='pickup'&&this.cargo&&!this.motion.carrying?this.motion.entry(this.cargo):null;}
  private publish(){
   const n=Object.values(this.room.pallets).filter(p=>p.at.in==='bay').length,p=this.motion.pose;
@@ -390,12 +390,24 @@ export class RestockShift{
   if(storing){const d=dropFor(this.stageIndex),out=-Math.cos(d.h),at=(x:number,y:number,z:number)=>V(d.x+x,y,d.z+z*out);return {eye:tall?at(3.6,7.4,9.4):at(5.2,4.8,7.6),target:at(1,.6,.2),fov:tall?56:49};}
   return {eye:tall?V(7.6,5.6,8.4):V(7,4.6,6.4),target:V(tall?.2:.3,tall?.9:1.1,tall?-.5:-1.4),fov:tall?52:46};
  }
- /** The arrow goes round the bends with the way itself, never straight at a fence. */
- private inPicture(x:number,z:number){const v=SPOT.set(x,.05,z).project(this.camera);return v.z<1&&Math.abs(v.x)<.8&&v.y>-.4&&v.y<.55;}
+ /** Where an arrow on the ground can be seen: on a phone held sideways, not under the stick or the buttons. */
+ private inPicture(x:number,z:number){const v=SPOT.set(x,.05,z).project(this.camera),wide=this.camera.aspect>1&&v.y<.1;return v.z<1&&v.x>(wide?-.55:-.8)&&v.x<(wide?.3:.8)&&v.y>-.4&&v.y<.55;}
+ /** The spot is out of the picture: the arrow waits at the edge on that side, on the
+  * ground, and points the way the machine has to go to get there. */
+ private atEdge<W extends {x:number;z:number;yaw:number}>(w:W):W{
+  const c=this.camera,v=SPOT.set(w.x,.05,w.z).applyMatrix4(c.matrixWorldInverse),up=Math.tan(c.fov*Math.PI/360),deep=Math.max(.01,-v.z),behind=v.z>-.05,sx=behind?Math.sign(v.x)*(Math.abs(v.x)>.6?9:0):v.x/(deep*up*c.aspect),sy=behind?-9:v.y/(deep*up),wide=c.aspect>1,x=Math.max(wide?-.5:-.7,Math.min(wide?.26:.7,sx)),a=axle(this.motion.pose),dx=w.x-a.x,dz=w.z-a.z;
+  for(let y=Math.max(-.36,Math.min(.4,sy));y>=-.96;y-=.06){
+   SPOT.set(x,y,.5).unproject(c).sub(c.position);if(SPOT.y>-.01)continue;const far=(.05-c.position.y)/SPOT.y,gx=c.position.x+SPOT.x*far,gz=c.position.z+SPOT.z*far;if(Math.hypot(gx-c.position.x,gz-c.position.z)>12)continue;
+   return {...w,x:gx,z:gz,yaw:Math.hypot(dx,dz)>.5?Math.atan2(dx,dz):w.yaw};
+  }
+  return w;
+ }
  private pointTheWay(){
   const p=this.phase,task:RestockTask|null=p==='carry'||p==='clear'?p:p==='store'||p==='stage'||p==='pickup'?'wait':null,mine=this.canDrive&&!this.turn.on&&task!==null&&!(p==='store'&&this.last);
   const far=mine&&(task!=='wait'||this.motion.pose.x<-2)?this.guide.at(this.yard,task!,(x,z)=>this.inPicture(x,z),this.view==='chase'&&this.back.on?3.5:0):null,d=dropFor(this.stageIndex),c=this.cargo,near=p==='carry'&&!!far&&far.left<1.6;
-  this.marks.draw(far&&!near?far:null,p==='carry'&&c?{x:d.x,z:d.z,ok:insideGoodsIn({...c,y:0,pitch:0,yaw:palletYaw(c)},d)}:null,this.time,this.reduced);
+  // The yellow bay or Terry's signs take over for the last bit, but only once the player can see one of them.
+  const told=near&&(this.inPicture(d.x,d.z)||!!this.yard.crew.sign),way=!far||told?null:this.inPicture(far.x,far.z)?far:this.atEdge(far);
+  this.marks.draw(way,p==='carry'&&c?{x:d.x,z:d.z,ok:insideGoodsIn({...c,y:0,pitch:0,yaw:palletYaw(c)},d)}:null,this.time,this.reduced);
  }
  private look(total:number){
   this.back.look(total,this.reduced);this.out.look(this.motion.pose,END_ON.hx,this.yard.nearby(),total);this.out.step(total,this.reduced);let s:Shot;
