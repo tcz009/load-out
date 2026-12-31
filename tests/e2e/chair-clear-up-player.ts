@@ -34,7 +34,7 @@ export class Player{
 }
 export type Beat=string;
 /** Plays the open shift from wherever it is to its last picture. */
-export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(s:Seen)=>boolean;on?:(beat:Beat,s:Seen)=>Promise<void>}):Promise<Seen>{
+export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(s:Seen)=>boolean;on?:(beat:Beat,s:Seen)=>Promise<void>;/** on foot they only ever walk at the yellow pointer */pointer?:boolean}):Promise<Seen>{
  const p=await Player.sit(page),brain=new ChairHand(),end=Date.now()+o.limit,seen=new Set<string>();let s=await p.look(),was=s.hall.tally.time,rest=0,stick={x:0,y:0};
  /** Where everybody was, every ten seconds of the job: the last of it goes into the message if this fails. */
  const trail:string[]=[],mark=()=>{const h=s.hall,n=(v:number)=>v.toFixed(1);if(Math.floor(h.tally.time/10)*10<=Number(trail.at(-1)?.split(' ')[0]??-1))return;trail.push([Math.floor(h.tally.time/10)*10,h.stage,s.turn,'me',n(h.me.x),n(h.me.z),h.push||'-','mover',n(h.trolley.x),n(h.trolley.z),...h.crew.flatMap((c,i)=>['crew'+i,n(c.x),n(c.z),c.push?'push':c.hand?'chair':'-','mover',n(c.cart.x),n(c.cart.z)]),'floor',h.chairs.filter(c=>c.at==='floor').length,h.stacks.map(k=>k.slot+':'+k.items.length).join(',')].join(' '));};
@@ -45,7 +45,7 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
    if(Date.now()>end)throw new Error('Out of time at '+JSON.stringify({stage:s.hall.stage,time:s.hall.tally.time,me:s.hall.me,push:s.hall.push,at:s.hall.trolley,offer:s.data.offer,span:p.span,lost:brain.lost}));if(o.until?.(s))break;
    await tell(s.hall.stage);if(s.aim&&(s.hall.stacks.find(k=>k.slot===s.aim!.to)?.items.length??0)>=2)await tell('aim');if(s.hall.push==='trolley')await tell(s.hall.stacks.some(k=>k.slot==='trolley-0')?s.rigs[0].tipping?'tipping':'loaded':'pushing');
    const j=new ChairJob(s.hall),me={...s.hall.me};Object.assign(j.h.me,me);Object.assign(j,{aim:s.aim,held:s.held,turn:s.turn});j.rigs.forEach((r,i)=>Object.assign(r,s.rigs[i]));const dt=clamp(s.hall.tally.time-was,.001,.5);was=s.hall.tally.time;
-   const i=brain.next(dt,j),face=s.face,right=i.x*Math.cos(face)-i.z*Math.sin(face),up=-i.x*Math.sin(face)-i.z*Math.cos(face);
+   const face=s.face,think=brain.next(dt,j),[lx,lz]=(s.data.lead??'').split(',').map(Number),led=o.pointer&&!s.aim&&!s.hall.push&&!s.data.offer&&s.data.lead?{x:lx-me.x,z:lz-me.z}:null,i=led?{x:led.x/(Math.hypot(led.x,led.z)||1),z:led.z/(Math.hypot(led.x,led.z)||1),act:false,letGo:false}:think,right=i.x*Math.cos(face)-i.z*Math.sin(face),up=-i.x*Math.sin(face)-i.z*Math.cos(face);
    if(o.keys){
     if(i.letGo){await p.hold([]);await page.keyboard.press('h');}
     else if(s.aim&&s.aim.drop<0){const e=j.off(),d=Math.hypot(e.x,e.z);await p.hold([]);if(rest>0)rest--;else if(d<.045||d<.16&&p.span>.09){await page.keyboard.press(' ',{delay:60});rest=2;}else{rest=2;const kx=e.x*Math.cos(face)-e.z*Math.sin(face),ky=-e.x*Math.sin(face)-e.z*Math.cos(face),k=Math.abs(kx)>Math.abs(ky)?kx>0?'a':'d':ky>0?'s':'w';await page.keyboard.press(k,{delay:clamp(Math.max(Math.abs(kx),Math.abs(ky))/.5*1000*.85,20,500)});}}

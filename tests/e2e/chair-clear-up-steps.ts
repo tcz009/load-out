@@ -18,9 +18,9 @@ export async function open(page:Page,stars=[0,0,0],shift=1){
  await expect(s).toHaveAttribute('data-shift',String(shift));await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-phase','work');return {s,errors};
 }
 /** One whole shift played by hand, checked and photographed. */
-export async function byHand(page:Page,info:TestInfo,id:1|2|3){
+export async function byHand(page:Page,info:TestInfo,id:1|2|3,pointer=false){
  const {s,errors}=await open(page,[3,3,0],id);
- const end=await playShift(page,{limit:1380000,on:async b=>{await clear(page);if(b==='aim'||b==='loaded'||b==='rows')await page.screenshot({path:info.outputPath('chairs-'+id+'-'+b+'.png')});}});
+ const end=await playShift(page,{limit:1380000,pointer,on:async b=>{await clear(page);if(b==='aim'||b==='loaded'||b==='rows')await page.screenshot({path:info.outputPath('chairs-'+id+'-'+b+'.png')});}});
  expect(end.hall.tally.helped).toBe(0);await expect(s).toHaveAttribute('data-phase','result',{timeout:60000});await expect(s.locator('.sl-stars')).toBeVisible({timeout:60000});await photo(page,s,info);
  const o=await saved(page);expect(o.stars[id-1]).toBeGreaterThanOrEqual(2);expect(errors).toEqual([]);
  console.log('CHAIRS',info.project.name,id,JSON.stringify({time:Math.round(end.hall.tally.time),stars:o.stars[id-1],tally:end.hall.tally}));
