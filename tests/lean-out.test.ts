@@ -37,8 +37,8 @@ const DT=1/30;
 describe('the head is never in, or within 10 cm of, anything solid',()=>{
  for(const turns of [false,true])for(const back of [true,false])it('Toilets: every one of them out of the row and on to its mark, '+(back?'across in reverse':'load first')+(turns?', looking down both sides':''),()=>{
   const bad:string[]=[];let would=0,out=0;
-  for(const shift of SHIFTS){const at=new Map(shift.units.map(u=>[u,{kind:u.kind,at:u.stock,set:false}]));
-   for(const u of [...shift.units].sort((a,b)=>a.lot-b.lot)){
+  for(const shift of SHIFTS){const at=new Map(shift.units.map(u=>[u,{kind:u.kind,at:u.stock,set:!!u.set}])); // Some stand on their marks already: solid, and nobody moves them.
+   for(const u of shift.units.filter(u=>!u.set).sort((a,b)=>a.lot-b.lot)){
     const rest=[...at].filter(([o])=>o!==u).map(([,o])=>o),solids=yardSolids(rest),h=homeFor(u),m=new ForkliftMotion(h.x,h.z,0,LOADS[u.kind]),run=new ForkliftAssist(trip(u,u.mark,undefined,back?solids:undefined)),w=new HeadWatch(LOADS[u.kind].hx,turns);Object.assign(m.pose,h);let load={...u.stock,y:0} as any,t=0;
     for(;!run.done&&t<240;t+=DT){const r=m.step(run.input(m,load,DT),DT,solids,[],load);if(r.stillage)load=r.stillage;w.step(m.pose,[...solids,...m.carrying?[]:[{id:'the one just set down',x:load.x,z:load.z,hx:LOADS[u.kind].hx,hz:LOADS[u.kind].hz,yaw:load.yaw,y1:2.35}]],m.carrying,DT,shift.n+' '+u.id);}
     expect(run.done,shift.n+' '+u.id).toBe(true);at.set(u,{kind:u.kind,at:{x:load.x,z:load.z,yaw:load.yaw},set:true});bad.push(...w.bad);would+=w.would;out+=w.out;if(!turns)expect(w.moves,shift.n+' '+u.id+' in and out').toBeLessThanOrEqual(8);expect(w.quickest,'no jump').toBeLessThan(.115);
