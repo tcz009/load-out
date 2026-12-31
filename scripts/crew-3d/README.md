@@ -122,11 +122,14 @@ Every eye fault so far had one of three causes. The faces were made with the iri
 No raw model and no paid service: `rat.py` is the whole rat, as sums. `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/rat.py -- OUTDIR` writes `rat.glb` (30 seconds, no picture drawn, so no heavy turn needed). `rat.rgb` beside it is the picture as plain bytes, for tests only.
 
 - **Shapes:** each part is a formula (`body`, `head`, `hand`...), turned into an even skin, thinned, and laid back on the formula. Change a number there, not in the mesh.
-- **Fur:** about 5,000 locks are painted one by one on the real surface, front over back, so no seam shows. About 750 of the same locks stand up as solid spikes of one or three triangles, coloured by the lock they stand on. No see-through hair.
-- **Bones:** 35, all with no turn at rest and all standing alone in the game, so one can be made fatter without the next. `src/render/rat-figure.ts` moves them: run, creep, sniff, sit and nibble, look, blink, ears, tail. There are no moves in the file.
+- **Fur:** about 9,500 locks are painted one by one on the real surface, front over back, so no seam shows. The outline is meant to be nearly smooth: about 370 of the same locks stand up as solid tips, short and lying along the body, with real tufts only on the crown, the back of the neck and the elbows. More or steeper tips make a hedgehog of it. No see-through hair.
+- **Head:** drawn at its first size and made 1.17 times bigger as the very last step (`grow`), so every number on the face stays in the first size. `onHead` in `rat-figure.ts` does the same sum.
+- **Mouth:** shut by its shape, not by turning the jaw: the jaw stands up inside the muzzle and only what is hidden at rest is painted dark. The two front teeth have a bone of their own and wait inside the lip until the mouth opens.
+- **Ears:** a material of their own that glows a little, and no shadow from them, or a black patch lands on the neck.
+- **Bones:** 36, all with no turn at rest and all standing alone in the game, so one can be made fatter without the next. `src/render/rat-figure.ts` moves them: run, creep, sniff, sit and nibble, look, blink, ears, tail. There are no moves in the file.
 - **RatFar** in the same file is the lighter figure on the same bones.
-- `PICTURES=FOLDER node scripts/crew-3d/rat-view.mjs RAT.glb OUT sheet film` draws the approved picture beside the model, the phone views and the film frames. `RAT_GLB=RAT.glb npx vitest run tests/rat-figure.test.ts` measures feet, tail, hands and nose on a build that is not in the game yet.
-- The eyes face a little outwards, both the same, and both turn together. The lids slope down to the outside and the mouth curves up at both ends: that is what makes it friendly, so keep both.
+- `PICTURES=FOLDER node scripts/crew-3d/rat-view.mjs RAT.glb OUT sheet film` draws the approved picture beside the model, the phone views and the film frames. `RAT_GLB=RAT.glb npx vitest run tests/rat-figure.test.ts` measures feet, tail, hands and nose on a build that is not in the game yet. `node scripts/crew-3d/rat-in-job.mjs RAT.glb OUT` stands three in the real Rubbish Round, in its own light, on both phone shapes and close up.
+- The eyes face a little outwards, both the same, and both turn together. The lids slope down to the outside only a little and the mouth curves up at both ends: that is what makes it friendly, so keep both.
 
 ## The driver's hands in a forklift cab
 

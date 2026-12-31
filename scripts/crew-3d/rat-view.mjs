@@ -19,13 +19,13 @@ try {
     save('sheet', await page.evaluate(async ([still, sit]) => {
       const V = window.V, load = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = u; }), turn = await load('/rat-turnaround.png'), main = await load('/rat.png'), W = 1800, c = document.createElement('canvas'); c.width = W; c.height = 3310; const g = c.getContext('2d'); g.fillStyle = '#d3d2d9'; g.fillRect(0, 0, W, c.height);
       const pic = (img, [sx, sy, sw, sh], x, y, w, h) => { const k = Math.min(w / sw, h / sh); g.drawImage(img, sx, sy, sw, sh, x + (w - sw * k) / 2, y + (h - sh * k) / 2, sw * k, sh * k); }, shot = (code, view, x, y, w, h) => { new Function('V', code)(V); V.size(w, h); V.look(view); V.draw(); g.drawImage(V.renderer.domElement, x, y); }, say = (t, x, y) => { g.fillStyle = '#26262c'; g.font = '600 26px system-ui'; g.fillText(t, x + 14, y + 34); };
-      const rows = [['side', turn, [20, 150, 760, 430], { yaw: 90, tall: .262, y: .086, z: -.085 }, still], ['front', turn, [740, 150, 320, 430], { yaw: 0, tall: .225, y: .086 }, ''], ['back', turn, [1060, 150, 320, 430], { yaw: 180, tall: .225, y: .086 }, ''], ['top', turn, [1420, 210, 740, 300], { yaw: 90, pitch: 89, tall: .215, y: .05, z: -.075 }, '']];
+      const rows = [['side', turn, [20, 150, 760, 430], { yaw: 90, tall: .262, y: .086, z: -.085 }, still], ['front', turn, [740, 150, 320, 430], { yaw: 0, tall: .245, y: .096 }, ''], ['back', turn, [1060, 150, 320, 430], { yaw: 180, tall: .245, y: .096 }, ''], ['top', turn, [1420, 210, 740, 300], { yaw: 90, pitch: 89, tall: .235, y: .05, z: -.05 }, '']];
       say('Approved picture', 0, 0); say('Our model', 900, 0); let y = 50;
       shot(rows[0][4], rows[0][3], 900, y, 900, 500); pic(turn, rows[0][2], 0, y, 900, 500); y += 510;
       pic(turn, rows[1][2], 0, y, 450, 560); pic(turn, rows[2][2], 450, y, 450, 560); shot('', rows[1][3], 900, y, 450, 560); shot('', rows[2][3], 1350, y, 450, 560); y += 570;
       pic(turn, rows[3][2], 0, y, 900, 400); shot('', rows[3][3], 900, y, 900, 400); y += 410;
-      pic(main, [20, 30, 640, 930], 0, y, 900, 860); shot(sit, { yaw: 14, tall: .285, y: .118, z: -.02, pitch: 3 }, 900, y, 900, 860); y += 870;
-      pic(main, [690, 90, 830, 390], 0, y, 900, 420); shot(still + 'V.run(1.17,1.4);', { yaw: 90, tall: .235, y: .085, z: -.07 }, 900, y, 900, 420); y += 430;
+      pic(main, [20, 30, 640, 930], 0, y, 900, 860); shot(sit, { yaw: 14, tall: .305, y: .126, z: -.02, pitch: 3 }, 900, y, 900, 860); y += 870;
+      pic(main, [690, 90, 830, 390], 0, y, 900, 420); shot(still + 'V.run(1,1.4);for(let i=0;i<60&&!V.rat.feet.every(f=>!f.down);i++)V.run(1/60,1.4);V.run(1/60,1.4);', { yaw: 90, tall: .275, y: .100, z: -.07 }, 900, y, 900, 420); y += 430;
       pic(main, [740, 505, 780, 395], 0, y, 900, 460); shot(still + 'V.rat.sniff=true;V.run(1);', { yaw: 62, tall: .225, y: .075, z: -.045, x: .02 }, 900, y, 900, 460); return c.toDataURL('image/jpeg', .9);
     }, [still, sit]));
     // At the distance the jobs look from, beside a bin for size: one runs, one sniffs, one sits and nibbles.

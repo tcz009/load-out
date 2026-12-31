@@ -17287,17 +17287,17 @@ export const ASSET_MANIFEST: AssetManifest = {
         "pivot": "Ground, under the feet.",
         "origin": "Ground, under the feet.",
         "animations": "None in the file. Moved by src/render/rat-figure.ts.",
-        "bones": "35, all with no turn at rest.",
+        "bones": "36, all with no turn at rest.",
         "nodes": "SiteRat, Rat (near), RatFar (light), Chip",
-        "materials": "Two: coat and wet (eyes, nose, teeth), both from one picture.",
+        "materials": "Three: coat, ear (lets the light through) and wet (eyes, nose, teeth), all from one picture.",
         "collision": "None. They keep clear of solids by themselves.",
         "attachments": "Chip in the hands or mouth.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "6041 triangles near, 1861 far, 80 for the chip, 399088 bytes.",
+        "budget": "5854 triangles near, 1943 far, 80 for the chip, 351464 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rat-3ac62235.glb"
+      "path": "assets/models/crew/rat-fc389ce8.glb"
     },
     {
       "id": "model.crew.sam",
