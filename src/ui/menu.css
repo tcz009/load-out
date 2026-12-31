@@ -191,6 +191,8 @@
 .split-load-section .section-heading h2 { color: #fff; }
 
 /* ----- Locker and settings ----- */
+/* Room under the last card: a voice sample's caption sits at the bottom of the screen. */
+.menu-layer #screen-settings { padding-bottom: calc(var(--app-safe-bottom) + 112px); }
 .menu-layer .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
 .menu-layer .tiny-note, .menu-layer .page-footnote { margin: 8px 0 0; color: var(--soft); font-size: 12px; line-height: 16px; text-align: left; }
 .locker-section { margin-top: 24px; }

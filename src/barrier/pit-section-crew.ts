@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,floorStance,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -20,7 +20,7 @@ export const PIT_DOLLY={x:-3.75,z:3,yaw:-Math.PI/2,halfX:.76,halfZ:.66} as const
 /** Where the tin stands while the crew bolt up: beside the dolly, off every carry. */
 export const PIT_TIN={x:-2.75,z:4.45} as const;
 export type PitSlot={x:number;z:number;yaw:number};
-const PIN_Y=.62,LEVEL=.72,TIN_ON_STACK=-.3,PACE=1.7,/** How far the shoulders come forward for work at the floor. */BEND=.28;
+const PIN_Y=.62,LEVEL=.72,TIN_ON_STACK=-.3,PACE=1.7,/** How far the shoulders come forward for work at the floor. */BEND=.28,/** Nobody is flung round with a barrier in their hands: metres a second the outer person goes while they turn it, how far out they stand, and real seconds for the two to change ends, one after the other. */TURN_PACE=1.65,OUT=.83,SWAP=2.2;
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),lerp=T.MathUtils.lerp;
 const spin=(a:number,b:number,u:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
 /** Which end of a section, -1 or 1 in its own frame, meets one that is already
@@ -92,7 +92,7 @@ export class PitSectionCrew{
  }
  /** The section and both people are one carry: hands stay on its edges. */
  private hold(g:T.Group,at:T.Vector3,yaw:number,end:Grip,hands:Grip=1,back=1){
-  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end);
+  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end,floorStance(at.y,back));
   this.d.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i]);a.root.rotation.y=f[i];this.gait.pose(a,low,reach,.8,wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]),low*BEND,sectionRail(a,i,end,at,yaw,back));});
  }
  private leaf(g:T.Group,slot:PitSlot,open:number,reach=1){
@@ -104,14 +104,14 @@ export class PitSectionCrew{
  private beats(g:T.Group,index:number,slot:PitSlot){
   const seat=this.seat(index),high=Math.max(LEVEL,seat.y+.06),r=pitRoute(slot),out=r.out.clone().setY(high),drawn=V(seat.x+DRAWN,seat.y+.01,seat.z),up=drawn.clone().setY(high),y0=PIT_DOLLY.yaw,front=Math.abs(Math.sin(slot.yaw))<.5,down=V(slot.x,0,slot.z);
   const go=(from:T.Vector3,to:T.Vector3,yaw:number,speed=1.35,back=1,then=1)=>({t:from.distanceTo(to)/speed+.2,at:(u:number)=>this.hold(g,from.clone().lerp(to,u),yaw,0,1,lerp(back,then,u))});
-  const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))/1.45,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
+  const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))*1.5*OUT/TURN_PACE*PACE,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
   // Drawn half off the stack by its end, taken by its sides while the far edge still lies there, and only then lifted.
-  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
+  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:SWAP*PACE,even:true,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
   let yaw:number=y0;
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
   // Still one each side to the mark and down to the floor; then round to the crowd edge to open it.
-  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
+  list.push(go(r.crowd,r.above,yaw,1.1),{t:1.85,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
   return list;
  }
  private *run(list:Beat[],back:boolean):Script{

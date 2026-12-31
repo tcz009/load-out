@@ -62,6 +62,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 65. **After stadium flames, half the units go left and half go right.** The left half have the longer walk, round through the tunnel. Everybody meets in the car park. (28 Dec 2026)
 66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
 68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods, one light to each pod. The long truss rig stays on the bank. (29 Dec 2026)
+86. **The riverside show runs on one colour wave.** The big wheel, the rails, the water by the banks and all the beams take their colour from the same slow sweep, about three seconds a turn. The flames stay the brightest thing and keep their own colour. This look is approved: change nothing in it without asking. (31 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
