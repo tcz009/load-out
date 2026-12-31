@@ -80,7 +80,7 @@ const underTheGuide=(page:Page)=>page.evaluate(()=>{
  for(let n=words.nextNode();n;n=words.nextNode()){const e=n.parentElement!;if(!n.nodeValue?.trim()||e===b||e.closest('button,script,style,canvas'))continue;const r=document.createRange();r.selectNodeContents(n);if([...r.getClientRects()].some(hits)&&seen(e))out.push('words '+name(e));}
  return {seen:'yes',out:[...new Set(out)]};
 });
-const WAYS=[[390,844],[844,390],[667,375]] as const;
+const WAYS=[[390,844],[320,568],[844,390],[667,375]] as const;
 /** Works its way from the first card into the job itself, by the buttons a player would press, and measures at every stop. */
 async function guideRoom(page:Page,job:string,found:string[]){
  const stops:string[]=[];
@@ -114,7 +114,7 @@ async function guideRoom(page:Page,job:string,found:string[]){
 }
 const CARDS=[...new Set(WORKSHOP_GROUPS.flatMap(groupJobs).map(j=>j.action))],PARTS=8;
 for(let part=0;part<PARTS;part++)test('the ? has its own room in every job and Start stands whole, part '+(part+1),async({page})=>{
- const jobs=CARDS.filter((_,i)=>i%PARTS===part),found:string[]=[];test.setTimeout(jobs.length*110000);
+ const jobs=CARDS.filter((_,i)=>i%PARTS===part),found:string[]=[];test.setTimeout(jobs.length*130000);
  for(const job of jobs)await test.step(job,async()=>{
   await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,job);
   await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||!document.querySelector('#menu-layer')?.getClientRects().length)),{message:job+' opens',timeout:50000}).toBe(true);
@@ -124,7 +124,7 @@ for(let part=0;part<PARTS;part++)test('the ? has its own room in every job and S
 });
 /** The barrier shifts sit behind their own list, one card each. */
 for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift and Start stands whole, part '+(part+1),async({page})=>{
- const found:string[]=[];test.setTimeout(900000);await seedBarrierPrerequisites(page,'full-festival');
+ const found:string[]=[];test.setTimeout(1100000);await seedBarrierPrerequisites(page,'full-festival');
  const open=async()=>{await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');await expect(page.locator('.bc-hub')).toBeVisible({timeout:50000});};
  await open();const cards=await page.locator('.bc-hub').evaluate(h=>[...h.querySelectorAll('button[data-job],button[data-logistics-job],button[data-artic-job],button[data-bch="working-site"],button[data-bch="full-festival"]')].map(b=>{const a=[...b.attributes].find(x=>/^data-(job|logistics-job|artic-job|bch)$/.test(x.name))!;return `[${a.name}="${a.value}"]`;}));
  expect(cards.length).toBeGreaterThan(10);
