@@ -32,11 +32,12 @@ test('every button takes the finger while a machine is driven, both ways up',asy
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const root=page.locator('.stadium-exterior');
  await expect(root.getByTestId('stadium-exterior-scene')).toBeVisible({timeout:45000});await root.locator('[data-pt=crew-next]').click();await expect(root.locator('.pt-drive')).toBeVisible({timeout:60000});
  // Upright the rest scrolls behind the stick and levers, so only sideways has everything on one screen.
- for(const [width,height] of [[844,390],[667,375],[390,844],[320,568]] as const){await page.setViewportSize({width,height});await expect(root.locator('.pt-crew button')).toHaveCount(3);const side=width>height;
+ for(const [width,height] of [[844,390],[667,375],[390,844],[390,664],[320,568]] as const){await page.setViewportSize({width,height});await expect(root.locator('.pt-crew button')).toHaveCount(3);const side=width>height;
   await expect.poll(async()=>[...await outOfReach(page,'.stadium-exterior :is(.pt-crew,.pt-mid,.pt-trim,.sx-head) button'+(side?',.stadium-exterior [data-pt=view]':'')),
    ...await page.evaluate(()=>{const out:string[]=[],r=document.querySelector('.stadium-exterior')!;
     for(const b of r.querySelectorAll<HTMLElement>('.pt-drive button,[data-pt=view]')){const s=b.getBoundingClientRect();if(b.checkVisibility()&&(s.width<43.9||s.height<43.9))out.push((b.ariaLabel??b.textContent)+' only '+s.width+' by '+s.height);}
     for(const q of ['.pt-stick','.pt-lift']){const s=r.querySelector(q)!.getBoundingClientRect();if(s.left<0||s.right>innerWidth||s.bottom>innerHeight)out.push(q+' off the screen');}
+    const words=r.querySelector('.sx-manual-status')!.getBoundingClientRect();if(words.bottom>r.querySelector('.pt-drive')!.getBoundingClientRect().top&&innerHeight>innerWidth)out.push('the words are behind the stick');
     return out;})],{message:width+'x'+height,timeout:15000}).toEqual([]);
-  if([844,390].includes(width))await info.attach('driving-'+width+'x'+height,{body:await page.screenshot({type:'jpeg',quality:85}),contentType:'image/jpeg'});}
+  if(height!==375)await info.attach('driving-'+width+'x'+height,{body:await page.screenshot({type:'jpeg',quality:85}),contentType:'image/jpeg'});}
 });

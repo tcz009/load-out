@@ -60,3 +60,6 @@
 .sx-manual .sx-main,.sx-manual .sx-panel{padding-inline:4px}.sx-manual .pt-drive{flex-wrap:wrap;gap:4px}.sx-manual .pt-stick{width:92px;height:92px}
 .sx-manual .pt-mid{display:contents}.sx-manual .pt-gauge{order:-1;flex:0 0 100%}.sx-manual .pt-drive .pt-mid div{flex-direction:column}
 }
+/* Short phones upright: while driving, the counters and the route line make room, so picture, words and stick are all on one screen. */
+@media(orientation:portrait) and (max-height:700px){.sx-manual :is(.sx-stats,.sx-progress,.sx-map){display:none}}
+@media(orientation:portrait) and (max-height:600px){.sx-manual .sx-view{height:190px}}
