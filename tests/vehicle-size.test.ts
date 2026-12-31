@@ -3,11 +3,13 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {VehicleRig,GROUND_Y} from '../src/render/vehicle-model';
 import {loadFleetGlb} from '../src/render/fleet-glb';
-import {vehicleDef} from '../src/game/vehicles';
+import {VEHICLES,vehicleDef} from '../src/game/vehicles';
 import {VAN as DRONE_VAN} from '../src/drone/city-yard';
 import {VAN as PYRO_VAN,BED,KIT_TASKS,deck,restAt} from '../src/nye/stadium-pyro-plan';
 import {CRANE,GATE,TRUCKS} from '../src/flooring/first-trucks';
 import {TOUR_TRUCK_SCALE} from '../src/touring/tour-day-job';
+import {FESTIVAL_RIGID_ROUTE,FESTIVAL_TRUCK} from '../src/barrier/working-site-access-plan';
+import {SITE_LOADS,TRUCK_BATCHES,truckPickupPad,truckStand} from '../src/barrier/working-site-plan';
 import {buildSiteArt} from '../src/truss/site-access-art';
 import {DeliveryBuggy} from '../src/barrier/barrier-finale';
 
@@ -25,7 +27,7 @@ beforeAll(()=>{
 afterAll(()=>vi.unstubAllGlobals());
 
 describe('every truck is as wide as a real one',()=>{
- for(const [job,model,scale,kind] of [['drone yard','transit',DRONE_VAN.scale,'van'],['stadium pyro',PYRO_VAN.model,PYRO_VAN.scale,'van'],['touring van','transit',TOUR_TRUCK_SCALE,'van'],['touring luton','luton',TOUR_TRUCK_SCALE,'van'],['touring artic','artic44',TOUR_TRUCK_SCALE,'lorry']] as const)it(job,async()=>{
+ for(const [job,model,scale,kind] of [['drone yard','transit',DRONE_VAN.scale,'van'],['stadium pyro',PYRO_VAN.model,PYRO_VAN.scale,'van'],['touring van','transit',TOUR_TRUCK_SCALE,'van'],['touring luton','luton',TOUR_TRUCK_SCALE,'van'],['touring artic','artic44',TOUR_TRUCK_SCALE,'lorry'],['main stage',FESTIVAL_TRUCK.model,FESTIVAL_TRUCK.scale,'lorry']] as const)it(job,async()=>{
   const def=vehicleDef(model),rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(scale);rig.root.position.y=-GROUND_Y*scale;await rig.loadFleetModel();
   const middle=def.grid[2]*scale/2,b=box(rig.fleetModel!.root,p=>Math.abs(p.z-middle)<middle*.6),wide=b.max.x-b.min.x;
   expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeGreaterThan(REAL[kind][0]);expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeLessThan(REAL[kind][1]);
@@ -42,9 +44,36 @@ describe('every truck is as wide as a real one',()=>{
  });
 });
 describe('what goes with them still fits',()=>{
- it('all the pyro kit stands on the bed of the smaller van',()=>{
-  const long=vehicleDef(PYRO_VAN.model).grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
-  for(const t of KIT_TASKS){const r=restAt(t,'van'),[w,d]=half[t.kit];expect(r.y).toBeGreaterThanOrEqual(deck);expect(Math.abs(r.x-PYRO_VAN.x)+w,t.id+' inside the walls').toBeLessThan(BED);expect(PYRO_VAN.tail-r.z+d,t.id+' behind the bulkhead').toBeLessThan(long+.001);expect(PYRO_VAN.tail-r.z-d,t.id+' on the bed').toBeGreaterThan(0);}
+ /* every lorry level is loaded in one of these */it.each(VEHICLES.map(v=>v.id))('%s: no arrows hang in the air where a side is cut away',async model=>{
+  const def=vehicleDef(model);
+  const rigs=[true,false].map(cut=>new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'},cut));
+  // Blue points outside the cab, on one side of the vehicle, that are drawn.
+  const blue=(rig:VehicleRig,side:number)=>{let n=0;rig.fleetModel!.root.updateWorldMatrix(true,true);const p=new T.Vector3();rig.fleetModel!.root.traverseVisible(o=>{if(!(o instanceof T.Mesh))return;const c=o.geometry.getAttribute('color'),at=o.geometry.getAttribute('position'),ix=o.geometry.index;if(!c||!ix)return;for(let i=0;i<ix.count;i++){const k=ix.getX(i);if(c.getX(k)<.05&&c.getY(k)<.15&&c.getZ(k)>.5){p.fromBufferAttribute(at,k).applyMatrix4(o.matrixWorld);if(p.z>.05&&(p.x>def.grid[0]/2?1:-1)===side)n++;}}});return n;};
+  for(const rig of rigs){await rig.loadFleetModel();rig.setDoorOpenness(1,true);}
+  const [mended,old]=rigs;
+  for(const camera of [1,-1]){for(const rig of rigs)rig.setCameraSide(camera);
+   expect(blue(mended,camera),'side cut away').toBe(0);expect(blue(mended,-camera),'side still there').toBe(blue(old,-camera));if(model!=='transit')expect(blue(old,camera),'they did hang there').toBeGreaterThan(0);}
+  for(const rig of rigs)rig.dispose();
+ },60000);
+ it('all the pyro kit stands on the bed of the smaller van, between its wheel arches and clear of the next piece',async()=>{
+  const def=vehicleDef(PYRO_VAN.model),long=def.grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
+  const rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(PYRO_VAN.scale);rig.root.position.set(-def.grid[0]/2*PYRO_VAN.scale,-GROUND_Y*PYRO_VAN.scale,-long);await rig.loadFleetModel();
+  // What stands up from the bed beside the middle: the two arches. Deep is counted from the tail.
+  const arch=box(rig.fleetModel!.root,p=>p.x>.3&&p.x<BED-.04&&p.y>deck+.08&&p.y<deck+.35&&p.z>-long+.05&&p.z<-.05);const deepOf=(z:number)=>-z;rig.dispose();
+  expect(arch.isEmpty(),'found the arches').toBe(false);const a={in:arch.min.x,from:deepOf(arch.max.z),to:deepOf(arch.min.z)};expect(a.in,JSON.stringify(a)).toBeGreaterThan(.6);
+  const all=KIT_TASKS.map(t=>{const r=restAt(t,'van'),[w,d]=half[t.kit];return {id:t.id,x:r.x-PYRO_VAN.x,y:r.y,deep:PYRO_VAN.tail-r.z,w,d};});
+  for(const k of all){expect(k.y).toBeGreaterThanOrEqual(deck);expect(Math.abs(k.x)+k.w,k.id+' inside the walls').toBeLessThan(BED);expect(k.deep+k.d,k.id+' behind the bulkhead').toBeLessThan(long+.001);expect(k.deep-k.d,k.id+' on the bed').toBeGreaterThan(0);
+   expect(Math.abs(k.x)+k.w<=a.in+.005||k.deep-k.d>=a.to-.005||k.deep+k.d<=a.from+.005,k.id+' clear of the arch '+JSON.stringify({k,a})).toBe(true);
+   for(const o of all)if(o!==k&&Math.abs(o.y-k.y)<.1)expect(Math.abs(o.x-k.x)>o.w+k.w-.005||Math.abs(o.deep-k.deep)>o.d+k.d-.005,k.id+' and '+o.id+' apart').toBe(true);}
+ },60000);;
+ it('every carrier of the main stage stands on the bed of its lorry, clear of the next one',()=>{
+  const def=vehicleDef(FESTIVAL_TRUCK.model),wide=def.grid[0]*FESTIVAL_TRUCK.scale/2+.05,back=FESTIVAL_RIGID_ROUTE.nearZ,front=back+def.grid[2]*FESTIVAL_TRUCK.scale,half=(i:number)=>SITE_LOADS[i].gate?[.825,.93]:[.6325,.739];
+  expect(FESTIVAL_RIGID_ROUTE.rootX+def.grid[0]*FESTIVAL_TRUCK.scale/2,'in the middle of its road').toBeCloseTo(FESTIVAL_RIGID_ROUTE.centerX,5);
+  for(const batch of TRUCK_BATCHES)for(const i of batch){
+   const p=truckStand(i),[w,d]=half(i);expect(Math.abs(p.x-FESTIVAL_RIGID_ROUTE.centerX)+w,i+' between the walls').toBeLessThan(wide);expect(p.z+d,i+' behind the doors').toBeLessThan(front);expect(p.z-d,i+' on the bed').toBeGreaterThan(back);
+   const c=truckPickupPad(i).cargo;expect(c.z+d).toBeLessThan(front+.14);
+   for(const j of batch){if(j<=i)continue;const q=truckStand(j),[w2,d2]=half(j);expect(Math.abs(p.x-q.x)>w+w2||Math.abs(p.z-q.z)>d+d2,i+' and '+j+' apart').toBe(true);}
+  }
  });
  it('the shins of the buggy driver hang in front of the bench',()=>{
   const cart=buildSiteArt('site-utility-cart'),b=new DeliveryBuggy(cart);b.root.updateWorldMatrix(true,true);let who:T.Object3D|undefined;b.root.traverse(o=>{if(o.children.some(c=>c.name==='boot'))who=o;});

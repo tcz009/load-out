@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS,clubStarterPieces,hasClubStarter,roomTargetHeights,historicalPrintworks,roomCeilingM,isKokoTheatre} from '../src/truss/room-blueprint';
+import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS,clubStarterPieces,hasClubStarter,roomTargetHeights,historicalPrintworks,roomCeilingM,isLambdenTheatre} from '../src/truss/room-blueprint';
 import {createDesign,validateDesign,loadDesigns,saveDesigns,importDesignJson,exportDesignJson} from '../src/truss/studio';
 import {requireComponent} from '../src/truss/components';
 import type {PlacedPiece} from '../src/truss/types';
@@ -46,7 +46,7 @@ describe('venue-inspired editable club examples',()=>{
    const pieces=clubStarterPieces(r);
    const d=createDesign({name:r.label,tags:['room:'+r.id],grid:r.grid,pieces});
    expect(validateDesign(d),r.id).toMatchObject({ok:true,canPlay:false});
-   expect(pieces.find(p=>p.componentId==='room-dj-console')?.anchor[1]).toBe(isKokoTheatre(r)?2:1);
+   expect(pieces.find(p=>p.componentId==='room-dj-console')?.anchor[1]).toBe(isLambdenTheatre(r)?2:1);
    expect(pieces.filter(p=>p.componentId==='room-laser-fixture').every(p=>p.anchor[1]===6)).toBe(true);
    layouts.add(JSON.stringify(pieces));
   }
@@ -95,7 +95,7 @@ describe('pre-closure Printworks layouts',()=>{
  });
 });
 
-describe('KOKO modern auditorium interpretation',()=>{
+describe('old theatre auditorium',()=>{
  it('preserves the original save grid and models the permanent stage and editable LED cabinet wall',()=>{
  const r=roomPreset(['room:koko-theatre-2025'])!;
  expect(r.grid).toEqual({width:26,depth:48,height:24});

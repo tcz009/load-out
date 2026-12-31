@@ -94,6 +94,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 63. **The health and safety man pops in now and then.** (28 Dec 2026)
 64. **Not the same song all the time.** The music changes during a job. (28 Dec 2026)
 85. **People are always drawn at true size.** Everybody stands as tall as they really are, in every job, next to anything. If a scene looks wrong, the lorry or the prop changes, never the person. The original lorry game keeps its own picture. (30 Dec 2026)
+88. **Camera platforms are ours, the cameras are theirs.** Our crew build the platforms for the TV crew. The TV crew then bring in and set up their own kit. (31 Dec 2026)
 
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)

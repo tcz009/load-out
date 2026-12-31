@@ -13,6 +13,9 @@
 .ff-root[data-mode='hub'] { overflow: auto; background: #fff2c7; touch-action: pan-y; }
 .ff-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ff-root[data-mode='hub'] .ff-canvas { display: none; }
+.ff-root[data-warming] .ff-canvas { visibility: hidden; }
+.ff-warming { position: absolute; inset: 42% 0 auto; margin: 0; text-align: center; color: #fff; font-size: 18px; font-weight: 900; pointer-events: none; }
+.ff-root:not([data-warming]) .ff-warming, .ff-root[data-mode='hub'] .ff-warming { display: none; }
 .ff-ui { position: absolute; inset: 0; pointer-events: none; }
 .ff-root[data-mode='hub'] .ff-ui { pointer-events: auto; }
 .ff-ui button { font: inherit; color: inherit; cursor: pointer; }
@@ -79,7 +82,6 @@
 .ff-manifest li i { font-style: normal; font-weight: 1000; color: #234484; }
 .ff-metrics { display: flex; gap: 8px; margin: 6px 0 0; padding-top: 5px; border-top: 1px solid #d4d8d7; font-size: 8px; font-weight: 1000; letter-spacing: .04em; color: #61738b; }
 .ff-metrics b { color: #15234b; font-size: 11px; }
-.ff-metrics b.is-warn { color: #e04c21; }
 .ff-secondary { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 82px); right: 9px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; z-index: 2; }
 .ff-secondary button { border: 1px solid #ffffff80; border-radius: 10px; background: #112656c9; color: white; font-weight: 1000; font-size: 9px; padding: 9px 8px; min-width: 62px; min-height: 40px; backdrop-filter: blur(3px); }
 .ff-secondary button[aria-pressed='true'] { background: #1e8b6dcf; }

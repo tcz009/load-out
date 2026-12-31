@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { liftSideMarks } from './vehicle-marks';
 import { ModelBuilder } from './model-builder';
 import { VEHICLE_MATERIAL } from './materials';
 import {
@@ -253,7 +254,8 @@ export class VehicleRig {
   private fleetSlatHeight = 0;
   private fleetHasTailLift = false;
 
-  constructor(vehicle: VehicleDef, livery: LiveryColors) {
+  /** `marksWithPanel`: the arrows on a side panel go when the panel is cut away, instead of hanging in the air. */
+  constructor(vehicle: VehicleDef, livery: LiveryColors, private readonly marksWithPanel = false) {
     this.vehicle = vehicle;
     this.livery = livery;
     this.W = vehicle.grid[0];
@@ -511,6 +513,11 @@ export class VehicleRig {
     const names = [...glb.nodes.keys()];
     this.fleetWallsLeft = names.filter((name) => /^Wall-1_/.test(name));
     this.fleetWallsRight = names.filter((name) => /^(?:Wall1_|Slider1_)/.test(name));
+    if (this.marksWithPanel) {
+      const marks = liftSideMarks(glb, this.fleetWallsLeft, this.fleetWallsRight);
+      this.fleetWallsLeft.push(...marks.left);
+      this.fleetWallsRight.push(...marks.right);
+    }
     this.fleetSlats = names.filter((name) => /^Slat\d+$/.test(name)).sort();
     this.fleetSlatHeight = 0;
     if (this.fleetSlats.length > 1) {

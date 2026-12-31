@@ -74,7 +74,7 @@ export class StadiumPyroScene{
   this.units=new Copies(flame,units);this.world.add(this.units.group);
   for(const t of TASKS.mat){const m=matArt();fiveMats(m.flat,MAT_LONG);this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
   for(const t of TASKS.extinguisher){const root=new T.Group();root.add(extinguisher.clone(true));this.kit.set(t.id,root);this.world.add(root);}
-  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'});this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
+  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'},true);this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
   void this.rig.loadFleetModel().then(()=>{if(!this.dead){this.rig.fleetModel?.setVisible('TailLift',false);this.rig.fleetModel?.setShadows(true,true);}}).catch(()=>{});
   this.ramp=vanRamp(VAN.ramp,deck,1.95);this.setRamp(0);this.world.add(this.ramp);
   this.buildDesk(desk);
@@ -151,8 +151,10 @@ export class StadiumPyroScene{
   // Straight in when the ramp is free, on the near side of anyone still queueing.
   if(x<26&&this.gate.open(turn)){yield* this.moves.walk(a,[...(front?[[x,OVER_Z]]:[[x,-28.9],[26.3,-28.9]]) as Point[],[front?25.9:26.3,OVER_Z],[25.9,-33.8]],null,2.9);return;}
   if(x<26){yield* wait(this.gate.ahead(turn)*.8);yield* this.moves.walk(a,[...(front?[[x,OVER_Z],[26.8,OVER_Z]]:[[x,-28.9],[27.4,-28.9]]) as Point[],[29.2,-31.4]],null,2.8);}
-  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.moves.walk(a,[[VAN.x+2.2,-35.35+n*.95]],PI);while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
+  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.whileStill(()=>this.gate.ahead(turn)===n,this.moves.walk(a,[[VAN.x+2.2,-35.35+n*.95]],PI));while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
  }
+ /** Goes on only while it still makes sense: the place in the line belongs to the next one as soon as the line moves up. */
+ private *whileStill(so:()=>boolean,script:Script):Script{let r=script.next();while(!r.done&&so()){const dt=yield;r=script.next(dt);}}
  private *toWait(a:Actor,n:number,from:'bay'|'pitch'):Script{const [x,z]=waitAt(n),wall:Point=[AISLE.down,BACK_Z];yield* this.moves.walk(a,z<-30.5?[wall,[x,BACK_Z],[x,z]]:[...(from==='bay'?[wall]:[]),[17,-28.9],[x,-28.9],[x,z]],PI,2.5);}
  private *hold(a:Actor,kit:T.Object3D):Script{this.loaded.add(a);yield* this.moves.takeHold(a,kit,HOLD);}
  private *drop(a:Actor,kit:T.Object3D):Script{yield* this.moves.letGo(a,kit,HOLD);this.loaded.delete(a);}
