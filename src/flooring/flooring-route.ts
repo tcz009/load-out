@@ -1,6 +1,7 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { human,pose } from '../barrier/barrier-shift';
+import { FirstCrew,type FirstModels } from './first-crew';
 import { addBox,addCylinder } from '../forklift/forklift-rigs';
 import type { AudioEngine } from '../game/audio';
 import {JobSound} from '../game/job-sound';
@@ -13,8 +14,8 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export class AdvancedFlooringRoute{
  readonly root:HTMLElement;private readonly scene=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.OrthographicCamera(-5,5,5,-5,.1,80);
  private phase:Phase='plan';private path:number[];private message='';private elapsed=0;private cells:T.Mesh[]=[];private panels:T.Group[]=[];private guests:ReturnType<typeof human>[]=[];private observer:ResizeObserver;private abort=new AbortController();private view:HTMLElement;private cursor=0;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- private readonly sound:JobSound;
- constructor(host:HTMLElement,private readonly contract:RouteContract,private audio:AudioEngine,private exit:()=>void){
+ private readonly sound:JobSound;private readonly crew:FirstCrew;
+ constructor(host:HTMLElement,private readonly contract:RouteContract,private audio:AudioEngine,private exit:()=>void,models:FirstModels){
   this.sound=new JobSound(audio);
   this.path=[contract.start];
   this.root=document.createElement('section');this.root.className='floor-route';this.root.dataset.route=contract.id;
@@ -44,11 +45,11 @@ export class AdvancedFlooringRoute{
    const x=-4.9+i*.72;addBox(scene,[.52,.105,1.1],[x,.06,2.9],'#605c46');for(let n=0;n<5;n++)addBox(scene,[.56,.055,1.1],[x,.18+n*.056,2.9],'#cddbd8');
   }
   const start=this.location(contract.start),finish=this.location(contract.finish);
-  for(const x of [-.68,.68]){addBox(scene,[.09,1.9,.09],[finish.x+x,.95,finish.z],'#bfcbd0');addBox(scene,[.09,1.2,.09],[start.x+x,.60,start.z],'#bfcbd0');}addBox(scene,[1.45,.25,.12],[finish.x,1.9,finish.z],'#e5b651');
+  for(const x of [-.68,.68]){addBox(scene,[.09,2.1,.09],[finish.x+x,1.05,finish.z],'#bfcbd0');addBox(scene,[.09,1.2,.09],[start.x+x,.60,start.z],'#bfcbd0');}addBox(scene,[1.45,.25,.12],[finish.x,2.1,finish.z],'#e5b651');
   for(const x of [-4.8,4.8])for(const z of [-3.3,0,3.3]){
    addBox(scene,[.29,.07,.29],[x,.035,z],'#374348');const cone=new T.Mesh(new T.ConeGeometry(.115,.35,12),new T.MeshStandardMaterial({color:'#f47832'}));cone.position.set(x,.23,z);scene.add(cone);addCylinder(scene,.078,.065,[x,.24,z],'#f5eee3');
   }
-  const groundCrew=human('#efdb44','#b17a53',true);groundCrew.root.position.set(-4.1,0,2.0);groundCrew.root.rotation.y=.7;scene.add(groundCrew.root);
+  this.crew=new FirstCrew(scene,audio,models.slice(0,1),[{x:-4.1,z:2,face:{x:0,z:0}}]);
   for(let i=0;i<4;i++){const guest=human(['#446bea','#d67652','#59ac99','#c59cde'][i],['#b17a53','#d39a73'][i%2]);guest.root.visible=false;scene.add(guest.root);this.guests.push(guest);}
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||b.disabled)return;
    if(b.dataset.routeAction==='exit')return this.exit();
@@ -90,7 +91,7 @@ export class AdvancedFlooringRoute{
    this.elapsed+=dt;for(let i=0;i<this.guests.length;i++){const guest=this.guests[i],t=(this.elapsed-i*.38)*1.72,segment=Math.floor(t);guest.root.visible=t>=0&&segment<this.path.length-1;if(!guest.root.visible)continue;
     const a=this.location(this.path[segment]),b=this.location(this.path[segment+1]);guest.root.position.copy(a).lerp(b,ease(t-segment));guest.root.position.y=.135;guest.root.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);pose(guest,t*9);}
   }
-  this.renderer.render(this.scene,this.camera);
+  this.crew.step(dt);this.renderer.render(this.scene,this.camera);
  }
- destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),textures=new Set<T.Texture>();this.scene.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});for(const m of ms)if('map'in m&&m.map instanceof T.Texture)textures.add(m.map);textures.forEach(t=>t.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.crew.dispose();this.sound.dispose();this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),textures=new Set<T.Texture>();this.scene.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});for(const m of ms)if('map'in m&&m.map instanceof T.Texture)textures.add(m.map);textures.forEach(t=>t.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

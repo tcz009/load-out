@@ -31,14 +31,19 @@ describe('hands on a pit barrier',()=>{
   expect(Math.max(...d)).toBeLessThan(.05);
   if(open===1)expect(top.y).toBeCloseTo(TOP_RAIL,3);
  });
- it.each([1,-1])('from the stage side one works the ratchet and steadies the upright, the other holds the rail, joint to side %s',end=>{
-  const pin=V(0,.62,-.05),handle=V(.02*end,.62,-.05-BOLT_STAND.out),post=V(.024*end,1,0);
-  const d=misses((a,i)=>{stand(a,i?V(.88*end,.065,.44):V(-BOLT_STAND.x*end,BOLT_STAND.plate,BOLT_STAND.z),i?Math.PI:0);if(i)a.pose(0,false,0,1,1,{hands:wrists(a,[V(.74*end,1.16,.03),V(.96*end,1.16,.03)]),rail:railGrip(a,[V(.74*end,TOP_RAIL,0),V(.96*end,TOP_RAIL,0)])});else a.pose(0,false,.15,1,.7,{lean:.35,hands:wrists(a,[handle,post]),rail:boltGrip(a,handle,pin,post)});},
+ it.each([1,-1])('from the stage side one works the ratchet and steadies the top rail, the other holds the rail, joint to side %s',end=>{
+  const pin=V(0,.62,-.05),handle=V(.02*end,.62,-.05-BOLT_STAND.out),rail=V(-BOLT_STAND.x*end,TOP_RAIL,0),top=[V(-end,TOP_RAIL,0),V(end,TOP_RAIL,0)] as const;
+  const d=misses((a,i)=>{stand(a,i?V(.88*end,.065,.44):V(-BOLT_STAND.x*end,BOLT_STAND.plate,BOLT_STAND.z),i?Math.PI:0);if(i)a.pose(0,false,0,1,1,{hands:wrists(a,[V(.74*end,1.16,.03),V(.96*end,1.16,.03)]),rail:railGrip(a,[V(.74*end,TOP_RAIL,0),V(.96*end,TOP_RAIL,0)])});else a.pose(0,false,.15,1,.7,{lean:.35,hands:wrists(a,[handle,rail]),rail:boltGrip(a,handle,pin,rail)});},
    // Facing the crowd, a joint at higher x is off his left hand.
-   (i,side)=>i?[V(0,TOP_RAIL,0),V(end,TOP_RAIL,0)]:side===(end>0?'R':'L')?[V(post.x,.7,0),V(post.x,1.18,0)]:[pin,handle]);
+   (i,side)=>i?[V(0,TOP_RAIL,0),V(end,TOP_RAIL,0)]:side===(end>0?'R':'L')?top:[pin,handle]);
   // Either hand may take the handle: what matters is that both are on something real.
-  const swap=misses((a,i)=>{stand(a,i?V(.88*end,.065,.44):V(-BOLT_STAND.x*end,BOLT_STAND.plate,BOLT_STAND.z),i?Math.PI:0);a.pose(0,false,.15,1,.7,{lean:.35,hands:wrists(a,[handle,post]),rail:boltGrip(a,handle,pin,post)});},(i,side)=>side===(end>0?'L':'R')?[V(post.x,.7,0),V(post.x,1.18,0)]:[pin,handle]);
+  const swap=misses((a,i)=>{stand(a,i?V(.88*end,.065,.44):V(-BOLT_STAND.x*end,BOLT_STAND.plate,BOLT_STAND.z),i?Math.PI:0);a.pose(0,false,.15,1,.7,{lean:.35,hands:wrists(a,[handle,rail]),rail:boltGrip(a,handle,pin,rail)});},(i,side)=>side===(end>0?'L':'R')?top:[pin,handle]);
   expect(Math.max(...d.slice(2))).toBeLessThan(.05);expect(Math.min(Math.max(...d.slice(0,2)),Math.max(...swap.slice(0,2)))).toBeLessThan(.05);
+  // Below the rail is mesh: not a joint of either hand goes through it from the stage side.
+  const crew=makeMojoCrew('crew',1),a=crew.actors[0],skin=new CrewSkin(a,models[0]);stand(a,V(-BOLT_STAND.x*end,BOLT_STAND.plate,BOLT_STAND.z),0);
+  for(let n=0;n<60;n++){a.pose(0,false,.15,1,.7,{lean:.35,hands:wrists(a,[handle,rail]),rail:boltGrip(a,handle,pin,rail)});skin.update(1/30);}a.root.updateWorldMatrix(true,true);
+  skin.root.traverse(o=>{const m=/^(thumb|index|middle|ring|pinky)3([LR])$/.exec(o.name);if(!m)return;const tip=o.localToWorld(V(0,.022,0));if(tip.y<TOP_RAIL-.06)expect(tip.z,o.name+' through the mesh at '+tip.y.toFixed(2)).toBeLessThan(.005);});
+  skin.dispose();crew.dispose();
  });
 });
 describe('over the barrier on two hands',()=>{

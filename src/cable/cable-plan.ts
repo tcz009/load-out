@@ -52,11 +52,13 @@ export const RING=1.15;
 export const PIECE={/** along the cable */len:1.02,/** across it */wide:.6,h:.16,top:.12,/** middle of the open lid, to the side of the channel */lid:.23} as const;
 export const PATH={z0:18.4,z1:18.4+4*PIECE.len,x0:-11,x1:9.4,/** the taped line for the ramps */mark:-4.2} as const;
 export const PIECES=4;
+/** How many of them the second person carries. The player always has the rest to lay. */
+export const MATE_LAYS=2;
 /** Seconds from taking hold of a piece to having it up. */
 export const PICK=.45;
 export const slotSpot=(cx:number,i:number)=>({x:cx,z:PATH.z0+PIECE.len*(i+.5)});
-/** The stack of ramp pieces, waiting on its pallet. */
-export const STACK={x:1.3,z:24.3,yaw:0,hx:.62,hz:.42} as const;
+/** The stack of ramp pieces on its pallet, by the generator. Each piece is carried from here straight to its place, once. That they come on a pallet, set down by a forklift, and are carried from there is KNOWN, 30 December 2026. */
+export const STACK={x:-.6,z:24.3,yaw:0,hx:.62,hz:.42} as const;
 /** How the trunk came off the buggy. */
 export const TRUNK={x:3.4,z:25.6,heading:-1.1,hx:.33,hz:.62,h:.8,/** underside of the box, on its castors */base:.16,top:.74} as const;
 export const TRUNK_BODY={hx:TRUNK.hx,hz:TRUNK.hz,top:TRUNK.h} as const;

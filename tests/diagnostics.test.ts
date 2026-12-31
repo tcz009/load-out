@@ -695,22 +695,23 @@ describe('diagnostics catalog', () => {
     expect(new Set(GAFFER_CUES.map((cue) => cue.event)).size).toBe(100);
   });
 
-  it('has all 67 Yard sounds grouped machine/kit/venue with 25 loop rows', () => {
-    expect(YARD_SOUNDS).toHaveLength(67);
-    expect(CATALOG_COUNTS.yardSounds).toBe(67);
-    expect(CATALOG_COUNTS.yardLoopRows).toBe(25);
-    expect(YARD_GROUPS_FOR_UI).toEqual(['machine', 'kit', 'venue']);
+  it('has all 77 Yard sounds grouped machine/kit/venue/animal with 26 loop rows', () => {
+    expect(YARD_SOUNDS).toHaveLength(77);
+    expect(CATALOG_COUNTS.yardSounds).toBe(77);
+    expect(CATALOG_COUNTS.yardLoopRows).toBe(26);
+    expect(YARD_GROUPS_FOR_UI).toEqual(['machine', 'kit', 'venue', 'animal']);
     expect(yardSoundsByGroup('machine')).toHaveLength(24);
     expect(yardSoundsByGroup('kit')).toHaveLength(33);
     expect(yardSoundsByGroup('venue')).toHaveLength(10);
-    expect(new Set(YARD_SOUNDS.map((sound) => sound.id)).size).toBe(67);
+    expect(yardSoundsByGroup('animal')).toHaveLength(10);
+    expect(new Set(YARD_SOUNDS.map((sound) => sound.id)).size).toBe(77);
     for (const sound of YARD_SOUNDS) {
       expect(sound.group).toBe(yardGroupOf(sound.id));
       expect(sound.label.length).toBeGreaterThan(0);
       expect(sound.seconds).toBeGreaterThan(0);
       expect(sound.file.endsWith('.wav') || sound.file.endsWith('.mp3') || sound.file.endsWith('.m4a')).toBe(true);
     }
-    expect(YARD_SOUNDS.filter((sound) => sound.loop)).toHaveLength(25);
+    expect(YARD_SOUNDS.filter((sound) => sound.loop)).toHaveLength(26);
     expect(yardSoundsByGroup('venue').filter((sound) => sound.loop)).toHaveLength(9);
     expect(yardSoundsByGroup('venue').filter((sound) => !sound.loop).map(sound=>sound.id)).toEqual(['venue.nye_crowd_cheer']);
   });

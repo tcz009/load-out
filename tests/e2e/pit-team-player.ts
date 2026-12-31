@@ -6,8 +6,8 @@ import type {Seen} from './forklift-leg';
 import {pitMoves} from './pit-team-moves';
 const eyes=(s:Seen):Look=>{
  const [x,z,heading,fork,speed]=s.data.fork.split(',').map(Number),[sx,sz,sy,yaw]=s.data.stillage.split(',').map(Number);
- // The steering wheel turns .72 rad either way in front of the operator.
- return {clock:s.clock,x,z,heading,fork,speed,wheel:((JSON.parse(s.data.operator??'null') as {wheel?:number}|null)?.wheel??0)/.72,carrying:s.data.carrying==='true',stillage:{x:sx,z:sz,y:sy,yaw}};
+ // The steering wheel turns .72 rad either way in front of the operator. It goes round the other way from the number the truck steers by: left is plus on the wheel.
+ return {clock:s.clock,x,z,heading,fork,speed,wheel:-((JSON.parse(s.data.operator??'null') as {wheel?:number}|null)?.wheel??0)/.72,carrying:s.data.carrying==='true',stillage:{x:sx,z:sz,y:sy,yaw}};
 };
 /** Drives one Pit Team leg by hand, until the player is out of the seat.
  * `screen` uses only what is drawn on the display (stick, LIFT and LOWER);

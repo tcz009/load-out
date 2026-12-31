@@ -2,6 +2,9 @@ import * as T from 'three';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk,wrists,type CrewActor} from '../barrier/section-carry';
 import {oneBody} from '../changeover/changeover-cast';
+import type {AudioEngine} from '../game/audio';
+import {CrewCast} from '../render/crew-cast';
+import type {CrewSkinId,CrewTemplate} from '../render/crew-skin';
 import {V} from '../changeover/changeover-venue';
 import type {StageWalk} from '../changeover/stage-walk';
 import {forward} from '../plant/forklift-motion';
@@ -21,10 +24,15 @@ const EDGE=.56,SQUAT=2;
 /** `spin` is which way round the mat itself is, before it is held or laid. */
 type Pose={x:number;y:number;z:number;yaw:number;lean:number;spin?:number};
 const mix=(a:Pose,b:Pose,u:number):Pose=>{const d=Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw));return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u,yaw:a.yaw+d*u,lean:a.lean+(b.lean-a.lean)*u,spin:b.spin??0};};
+/** The player, who is also the one in the cab, and the two who lay. Colin drives the first vehicle and Sam looks in, so nobody is here twice. */
+export const WHO={me:'rigger',crew:['lee','maya']} as const satisfies {me:CrewSkinId;crew:readonly CrewSkinId[]};
+export type MatPeople={me:CrewTemplate|null;crew:readonly (CrewTemplate|null)[]};
 export class MatCast{
- readonly root=new T.Group();private gait=new CrewWalk();private people=[oneBody(makeMojoCrew('crew',2)),oneBody(makeMojoCrew('crew',1))];private actors=this.people.flatMap(p=>p.actors);private mats:T.InstancedMesh[]=[];private n=0;private m=new T.Matrix4();private q=new T.Quaternion();private r=new T.Quaternion();private at=V();private e=new T.Euler();private smooth=new WeakMap<CrewActor,{g:number;l:number;n:number}>();private keys:T.Group[]=[];private fall=0;private was=-1;private kick=0;private last=0;
- constructor(scene:T.Object3D,stock:MatStock,private venue:MatVenue){
-  scene.add(this.root);for(const a of this.actors)this.root.add(a.root);const one=stock.take('mat');one.updateMatrixWorld(true);one.traverse(o=>{if(!(o instanceof T.Mesh))return;const g=(o.geometry as T.BufferGeometry).clone().applyMatrix4(o.matrixWorld),i=new T.InstancedMesh(g,o.material as T.Material,TILES+1);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;this.mats.push(i);this.root.add(i);});
+ readonly root=new T.Group();private gait=new CrewWalk();private people=[makeMojoCrew('crew',2),makeMojoCrew('crew',1)];private actors=this.people.flatMap(p=>p.actors);readonly faces:CrewCast;private mats:T.InstancedMesh[]=[];private n=0;private m=new T.Matrix4();private q=new T.Quaternion();private r=new T.Quaternion();private at=V();private e=new T.Euler();private smooth=new WeakMap<CrewActor,{g:number;l:number;n:number}>();private keys:T.Group[]=[];private fall=0;private was=-1;private kick=0;private last=0;
+ constructor(scene:T.Object3D,stock:MatStock,private venue:MatVenue,audio:AudioEngine,models:MatPeople){
+  // A plain figure is only for when somebody cannot be fetched.
+  const bodies=[models.me,...models.crew];if(bodies.every(m=>!m))this.people.forEach(oneBody);
+  scene.add(this.root);for(const a of this.actors)this.root.add(a.root);this.faces=new CrewCast(audio);[WHO.me,...WHO.crew].forEach((w,i)=>this.faces.add(w,this.actors[i],bodies[i]??null,11+i*18));const one=stock.take('mat');one.updateMatrixWorld(true);one.traverse(o=>{if(!(o instanceof T.Mesh))return;const g=(o.geometry as T.BufferGeometry).clone().applyMatrix4(o.matrixWorld),i=new T.InstancedMesh(g,o.material as T.Material,TILES+1);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;this.mats.push(i);this.root.add(i);});
   // The little fastener key: a plain bar with a cross handle.
   const steel=new T.MeshStandardMaterial({color:0xd9a520,metalness:.5,roughness:.4}),shaft=new T.BoxGeometry(.022,.27,.022).translate(0,.135,0),cross=new T.BoxGeometry(.2,.026,.026).translate(0,.27,0);for(const _ of this.actors){const k=new T.Group();for(const g of [shaft,cross]){const m=new T.Mesh(g,steel);m.castShadow=true;k.add(m);}k.visible=false;this.keys.push(k);this.root.add(k);}
  }
@@ -48,7 +56,9 @@ export class MatCast{
   if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(h.t*5),w);return;}
   this.hold(dt,a,null,0,0);
  }
- step(dt:number,j:MatJob){
+ /** Everybody drawn once before the job begins, both figures of each, so that nobody has to be got ready the moment they get down from the cab. */
+ warm(draw:()=>void){const was:(()=>void)[]=[];for(const a of this.actors)a.root.traverse(o=>{const v=o.visible;if(v&&o!==a.root||!(o===a.root||/_Far/.test(o.name)||/_Far/.test(o.parent?.name??'')))return;was.push(()=>{o.visible=v;});o.visible=true;});draw();for(const back of was)back();}
+ step(dt:number,j:MatJob,camera?:T.PerspectiveCamera,dots=0){
   this.gait.dt=dt;this.n=0;const s=j.s;
   s.loads.forEach((l,k)=>{const g=this.venue.pallets[k];g.position.set(l.x,l.y,l.z);g.rotation.y=l.yaw;for(let i=0;i<l.left;i++)this.put({x:l.x,y:l.y+PALLET_TOP+i*THICK,z:l.z,yaw:l.yaw,lean:0});});
   s.tiles.forEach((t,i)=>{if(t)this.put(this.laid(i));});
@@ -67,6 +77,7 @@ export class MatCast{
    }
   }
   for(const i of this.mats){i.count=this.n;i.instanceMatrix.needsUpdate=true;}
+  this.faces.update(dt,camera,dots);
  }
- dispose(){for(const i of this.mats){i.geometry.dispose();i.dispose();}for(const k of this.keys)k.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});for(const p of this.people)p.dispose();this.root.removeFromParent();}
+ dispose(){this.faces.dispose();for(const i of this.mats){i.geometry.dispose();i.dispose();}for(const k of this.keys)k.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});for(const p of this.people)p.dispose();this.root.removeFromParent();}
 }

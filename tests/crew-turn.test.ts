@@ -12,6 +12,9 @@ it('drops back to normal speed in the very step the crew let go',()=>{
  const t=new CrewTurn();t.press('crew-speed');t.press('crew-speed');t.press('crew-whole');let done=0;t.run(.3,d=>{done+=d;if(done>=.3-1e-9)t.off();});
  expect(done).toBeCloseTo(.3+.2,6);
 });
+it('tells how much of the job went by, so bodies can keep up with it',()=>{
+ const t=new CrewTurn();expect(t.run(.1,()=>{})).toBeCloseTo(.1,6);for(let i=0;i<3;i++)t.press('crew-speed');t.press('crew-whole');expect(t.run(.1,()=>{})).toBeCloseTo(.4,6);
+});
 it('hands one move back before the next one starts, and carries on for the whole job',()=>{
  const t=new CrewTurn();expect(t.press('crew-next')).toBe(true);expect(t.over('drive')).toBe(false);expect(t.over('drive')).toBe(false);expect(t.over('up')).toBe(true);expect(t.on).toBe(false);
  t.press('crew-next');expect(t.over('up')).toBe(false);expect(t.press('crew-next')).toBe(false);/* asking for the rest while they are on one move */expect(t.press('crew-whole')).toBe(false);expect(t.over('lamp')).toBe(false);expect(t.whole).toBe(true);

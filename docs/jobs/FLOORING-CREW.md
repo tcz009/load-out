@@ -19,10 +19,14 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - Takes the empties home. When the last mat is down the crew get off the road.
 - Late costs the tip, never the job.
 
+## Who is on it
+The rigger is the player, in the cab and on foot; Lee and Maya lay; Sam looks in and Colin drives the first vehicle, so nobody is there twice. Everybody walks at a site pace, a bit slower with a mat. In the first version Lee and Maya carry each sheet from the stack at a walk and come back for the next.
+
 ## Still a GUESS, nearly all in `src/flooring/mat-plan.ts`
 - 26 mats on a pallet. The real load is far more. A pallet stands in for the stillage: no approved stillage model takes a mat this size.
 - Joined as they go, with two turns of a key on each mat.
 - Two people laying, plus the driver when they get down.
+- The driver lays a few until 11 mats are down, and only then goes for the second pallet; sooner and they would sit there holding it.
 - Which corner is first: here the near left, working across and then forward.
 - The machine keeps its wheels off the grass.
 - No bands on the stack and no edge ramps are shown.

@@ -21,6 +21,8 @@ export class SteadyDriver{
  get step(){return this.assist.step;}
  /** Driving forwards at this moment. */
  get pushing(){return this.held.throttle>0&&this.assist.step?.kind==='drive';}
+ /** Driving backwards at this moment. */
+ get backing(){return this.held.throttle<0&&this.assist.step?.kind==='drive';}
  /** Thinks about this move only: the next one is not begun until this one is seen done. */
  private clone(){const a=Object.assign(Object.create(Object.getPrototypeOf(this.assist)) as ForkliftAssist,this.assist);return Object.assign(a,{steps:this.assist.steps.slice(0,this.assist.steps.indexOf(this.assist.step!)+1)});}
  private roll(from:ForkliftMotion,box:StillagePose|null,seconds:number,hands:(m:ForkliftMotion,dt:number)=>Held){

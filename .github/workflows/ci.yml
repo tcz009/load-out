@@ -61,7 +61,7 @@ jobs:
   fast:
     name: "Fast checks + production build"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # nearly 3,100 tests: 9 to 15 minutes on a slow machine
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -195,6 +195,11 @@ jobs:
         run: |
           read -ra files <<< "$SPECS"
           test "${#files[@]}" -gt 0
+          # One browser may have nothing to run, but a green run that tested nothing proves nothing.
+          for file in "${files[@]}"; do
+            npm run -s test:e2e -- --list "$file" > /dev/null || { echo "::error::$file holds no browser tests"; exit 1; }
+          done
+          npm run -s test:e2e -- --list -g "$MATCH" "${files[@]}" > /dev/null || { echo "::error::No browser test matches: $MATCH"; exit 1; }
           npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
       - name: Upload Playwright report
         if: always()
@@ -209,22 +214,20 @@ jobs:
   # the work distribution is parallel. Every test runs on a release candidate.
   # A fast-forward to the identical proven SHA avoids duplicate browser runs.
   full:
-    name: "Full regression (shard ${{ matrix.shard }}/14)"
+    name: "Full regression (shard ${{ matrix.shard }}/20)"
     needs: [fast, browser-cache, candidate-proof]
     if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full')) }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
       options: --ipc=host
-    # Shard 1 exclusively runs the full normal-motion Chromium festival.
-    # #132's 60-minute job canceled a genuine retry still in get-out.
-    # Allow two 60-minute test attempts plus setup and report; other jobs
-    # keep the existing 60-minute bound and every shard stays mandatory.
-    timeout-minutes: ${{ matrix.shard == 1 && 140 || 90 }}
+    # Parts are planned at under 60 minutes from real times; the rest is room
+    # for a slow machine. No single test needs longer than this.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     env:
       PLAYWRIGHT_PREBUILT: "1"
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
@@ -246,7 +249,7 @@ jobs:
         with:
           name: ci-test-lists
           path: .ci-shards
-      - name: Run full regression shard ${{ matrix.shard }}/14
+      - name: Run full regression shard ${{ matrix.shard }}/20
         run: npm run test:e2e -- --test-list .ci-shards/shard-${{ matrix.shard }}.txt
       - name: Upload Playwright report
         if: always()

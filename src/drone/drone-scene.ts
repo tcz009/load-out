@@ -7,7 +7,7 @@ import {vehicleDef} from '../game/vehicles';
 import {TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {bayFor,visualCue,type DroneState} from './drone-state';
 import {CITY_CAMERA,CITY_SKY,GATE_BAYS,MAX_ART_POINTS,bakeByMaterial,cityArtwork,createCityVenue} from './city-venue';
-import {CityYard,baySpot,deckSpot,stagedSpot,type Spot} from './city-yard';
+import {CASE_LONG,CityYard,VAN,baySpot,deckSpot,stagedSpot,type Spot} from './city-yard';
 import {ShowFx} from '../fx/show-fx';
 import {fxQuality} from '../fx/fx-core';
 import {DRONE_SHOW} from '../fx/drone-show';
@@ -32,11 +32,11 @@ export class DroneScene{
  constructor(private host:HTMLElement){
   this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
-  this.renderer.domElement.setAttribute('aria-label','3D virtual drone entertainment show and crew bay');host.prepend(this.renderer.domElement);
+  this.renderer.domElement.setAttribute('aria-label','3D drone show and crew bay');host.prepend(this.renderer.domElement);
   this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show,this.venue.crew,this.venue.show);
   this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.49;this.orbit.minDistance=6;this.orbit.maxDistance=75;this.orbit.addEventListener('change',()=>this.dirty=true);
-  this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{});
-  this.buildWork();this.buildShow();this.yard=new CityYard(this.van,this.cases,-6.5);this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.scale.setScalar(VAN.scale);this.van.root.position.set(VAN.x,-GROUND_Y*VAN.scale,VAN.z);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{});
+  this.buildWork();this.buildShow();this.yard=new CityYard(this.van,this.cases,VAN.z);this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
   batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.gate);for(const rack of this.displayKits){batchStaticMeshes(rack);for(const kit of rack.children)if(kit instanceof T.Group)batchStaticMeshes(kit);}batchStaticMeshes(this.show);if(this.fx)this.show.add(this.fx.group);
   // A single lightweight point pass: a luminous core and soft fall-off, not bloom postprocessing.
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));geo.setAttribute('color',new T.BufferAttribute(this.pointColors,3));geo.setDrawRange(0,0);
@@ -63,7 +63,7 @@ export class DroneScene{
   const ground=mat(0x425647),tarmac=mat(0x454b52),trim=mat(0x182333),silver=mat(0xc1c6c9,.7,.38);box(this.work,ground,44,.15,36,0,-.12,0);box(this.work,tarmac,27,.09,20,0,-.02,0);
   // A truck loading apron and numbered, virtual inventory docks.
   for(let i=0;i<6;i++){const x=-7.5+(i%3)*3.1,z=1+Math.floor(i/3)*3.5;const pad=box(this.work,mat(0x74814d),2.7,.08,2.8,x,.04,z);this.bays.push(pad);const label=document.createElement('canvas');label.width=256;label.height=128;const ctx=label.getContext('2d')!;ctx.fillStyle='#172334';ctx.fillRect(0,0,256,128);ctx.fillStyle='#ffe08a';ctx.font='bold 44px system-ui';ctx.textAlign='center';ctx.fillText(['A','B','C','MEDIA','COMMS','TOOLS'][i],128,77);const tex=new T.CanvasTexture(label);const sign=new T.Mesh(new T.PlaneGeometry(1.7,.85),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.set(x,.102,z+1);this.work.add(sign);}
-  for(let i=0;i<6;i++){const g=new T.Group();this.work.add(g);this.cases.push(g);this.targets.push(vec());box(g,trim,1.65,.74,1.0,0,.53,0);for(const x of [-.8,.8])box(g,silver,.08,.82,1.04,x,.53,0);for(const z of [-.5,.5])box(g,silver,1.73,.055,.05,0,.88,z);for(const x of [-.55,.55])for(const z of [-.34,.34])box(g,silver,.12,.15,.12,x,.10,z);}
+  for(let i=0;i<6;i++){const all=new T.Group(),g=new T.Group();all.add(g);g.scale.setScalar(CASE_LONG/1.8);all.rotation.y=Math.PI/2;this.work.add(all);this.cases.push(all);this.targets.push(vec());box(g,trim,1.65,.74,1.0,0,.53,0);for(const x of [-.8,.8])box(g,silver,.08,.82,1.04,x,.53,0);for(const z of [-.5,.5])box(g,silver,1.73,.055,.05,0,.88,z);for(const x of [-.55,.55])for(const z of [-.34,.34])box(g,silver,.12,.15,.12,x,.10,z);}
   // Touring loading bay, van body, and crew shelter.
   const fence=mat(0x7e8e97,.6,.48);this.work.add(this.gate);
   for(let i=0;i<14;i++){const x=-20+i*3,post=GATE_BAYS.has(i)&&GATE_BAYS.has(i-1)?this.gate:this.work,bay=GATE_BAYS.has(i)?this.gate:this.work;box(post,fence,.10,2.5,.10,x,1.25,-14);box(bay,fence,2.9,.06,.08,x+1.45,2.4,-14);box(bay,fence,2.9,.06,.08,x+1.45,.2,-14);for(let k=0;k<7;k++)box(bay,fence,.035,2.2,.035,x+.22+k*.4,1.3,-14);}
@@ -81,7 +81,7 @@ export class DroneScene{
  }
  private async loadCases(){
   try{const scene=bakeByMaterial((await new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-protective-case-large'])).scene);if(!this.active){this.disposeObjects(scene);return;}
-  const bounds=new T.Box3().setFromObject(scene),size=bounds.getSize(vec()),center=bounds.getCenter(vec()),k=1.8/Math.max(size.x,size.z);scene.scale.setScalar(k);scene.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
+  const bounds=new T.Box3().setFromObject(scene),size=bounds.getSize(vec()),center=bounds.getCenter(vec()),k=CASE_LONG/Math.max(size.x,size.z);scene.scale.setScalar(k);scene.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
   scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.cases.forEach((g,i)=>{for(const c of g.children)c.visible=false;const copy=scene.clone(true);copy.scale.multiplyScalar(i>=3?.78:1);g.add(copy);});this.host.dataset.kit='glb';this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
   }catch{if(this.active)this.host.dataset.kit='fallback';}
  }
@@ -129,7 +129,7 @@ export class DroneScene{
   const sent=city&&!first&&last.variant==='celebration'&&last.phase==='dispatch'&&s.phase==='complete'&&s.sent;
   if(city)this.syncCity(s,last,changed||first,sent);else if(changed)this.leaveCity();
   const going=city&&this.yard.leaving;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
-  this.van.root.visible=s.phase!=='complete'||going;if(!going)this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>{g.visible=s.stock[i]==='ready';g.position.x=-7.5+i*3.1+(city?3.4:0);});this.cases.forEach((g,i)=>{const p=s.stock[i];if(!(city&&this.yard.sendOff==='drive'))g.visible=s.phase!=='complete'||going;const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else {const bay=bayFor(s,i);target.set(-7.5+(bay%3)*3.1,.12,1+Math.floor(bay/3)*3.5);}if(!city&&(first||this.reduced||changed))g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[bayFor(s,i)].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
+  this.van.root.visible=s.phase!=='complete'||going;if(!going)this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>{g.visible=s.stock[i]==='ready';g.position.x=-7.5+i*3.1+(city?3.4:0);});this.cases.forEach((g,i)=>{const p=s.stock[i];if(!(city&&this.yard.sendOff==='drive'))g.visible=s.phase!=='complete'||going;const target=this.targets[i];if(p==='truck'||p==='packed'){const d=deckSpot(i);target.set(d.x,d.y,d.z);}else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else {const bay=bayFor(s,i);target.set(-7.5+(bay%3)*3.1,.12,1+Math.floor(bay/3)*3.5);}if(!city&&(first||this.reduced||changed))g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[bayFor(s,i)].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
   if(this.live&&s.cue>0){if(city)this.drawCity(visualCue(s)!,s.cue);else this.drawGraphic(visualCue(s)!);}this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
  }
  /** Follows the City shift with the yard's own marks. A single forward step
@@ -142,7 +142,7 @@ export class DroneScene{
   for(const i of moved)this.yard.send(i,spot(i));if(sent)this.yard.leave();
  }
  /** Hands the van and cases back to the other shows exactly as they were. */
- private leaveCity(){this.yard.snap(this.cases.map((_,i)=>deckSpot(i)));this.van.setTailLiftTarget(-.7,true);for(const g of this.cases)g.rotation.set(0,0,0);}
+ private leaveCity(){this.yard.snap(this.cases.map((_,i)=>deckSpot(i)));this.van.setTailLiftTarget(-.7,true);for(const g of this.cases)g.rotation.set(0,Math.PI/2,0);}
  private drawCity(index:number,cue:number){
   const art=cityArtwork(index);art.forEach((p,i)=>{this.positions.set([p.x*.76,12.7+p.y*.76,-12],i*3);this.pointColors.set([p.r,p.g,p.b],i*3);});
   if(cue!==this.artCue){this.artCue=cue;this.artAge=this.reduced?9:0;}

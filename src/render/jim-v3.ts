@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
 import type { CrewKitDef } from '../game/progression';
+import { JIM_EYES, PER_RADIAN, NEW_EYES, aimEyes } from './eye-aim';
 import { blinkCurve, mulberry32, type GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
 import { JimTea } from './jim-mug';
@@ -99,12 +100,16 @@ export class JimV3 {
   private skylight: THREE.HemisphereLight | null = null;
   private sun: THREE.DirectionalLight | null = null;
   private readonly eyes: { bone: THREE.Object3D; rest: THREE.Quaternion }[];
-  private readonly gaze = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, wait: 0, headYaw: 0, headPitch: 0 };
+  private readonly gaze = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0, wait: 0, headYaw: 0, headPitch: 0, keen: 0 };
+  private readonly turned: [THREE.Vector2, THREE.Vector2] = [new THREE.Vector2(), new THREE.Vector2()];
   private readonly chance = mulberry32(0x9a22e);
+  /** Where he was last seen from; until he has been drawn, nobody is looking at him. */
+  private readonly seenFrom = new THREE.Vector3(); private seen = false;
   private readonly beatOf = { loud: 0, wait: 0, brow: 0, blink: 0, count: 0 };
   private readonly headPose = new THREE.Quaternion();
   private readonly beat = new THREE.Quaternion();
   private readonly euler = new THREE.Euler();
+  private readonly toYou = new THREE.Vector3(); private readonly ahead = new THREE.Vector3();
   private gesture: JimClip | null = null;
   private seenGeneration: number;
 
@@ -129,6 +134,7 @@ export class JimV3 {
       object.material.envMapIntensity = 0.25;
       this.surfaces.add(object.material);
     });
+    if (this.faces[0]) this.faces[0].onBeforeRender = (_renderer, _scene, camera) => { this.seenFrom.setFromMatrixPosition(camera.matrixWorld); this.seen = true; };
     this.head = model.getObjectByName('head') ?? model;
     this.model = model;
     this.legs = new JimLegs(model);
@@ -254,13 +260,22 @@ export class JimV3 {
     const jump = 1 - Math.exp(-32 * step), settle = 1 - Math.exp(-1.6 * step);
     g.yaw += (g.toYaw - g.yaw) * jump; g.pitch += (g.toPitch - g.pitch) * jump;
     g.headYaw += (now.headYaw - g.headYaw) * settle; g.headPitch += (now.headPitch - g.headPitch) * settle;
+    g.keen += ((now.talking || this.gesture ? 1 : this.facingYou()) - g.keen) * (1 - Math.exp(-7 * step));
     this.aimEyes(g.yaw - 0.7 * (now.headYaw - g.headYaw), g.pitch - 0.7 * (now.headPitch - g.headPitch));
+  }
+
+  /** 1 with his face to whoever is watching, easing to 0 as he turns past about 35 degrees. */
+  private facingYou(): number {
+    if (!this.seen) return 0;
+    this.toYou.copy(this.seenFrom).sub(this.head.getWorldPosition(this.ahead)).normalize(); this.ahead.set(0, 0, 1).applyQuaternion(this.head.getWorldQuaternion(this.beat));
+    return THREE.MathUtils.smoothstep(this.toYou.dot(this.ahead), 0.82, 0.94);
   }
 
   /** Both eyes on one thing, with the lids going up and down with them. */
   private aimEyes(yaw: number, pitch: number): void {
-    const x = THREE.MathUtils.clamp(pitch, -0.3, 0.35), y = THREE.MathUtils.clamp(yaw, -0.42, 0.42);
-    for (const eye of this.eyes) eye.bone.quaternion.setFromEuler(this.euler.set(x, y, 0, 'YXZ')).multiply(eye.rest);
+    const [left, right] = this.turned; aimEyes(JIM_EYES, { side: yaw * PER_RADIAN, up: -pitch * PER_RADIAN, keen: this.gaze.keen }, left, right, NEW_EYES.jim);
+    const x = -left.y, y = (left.x + right.x) / 2;
+    this.eyes.forEach((eye, i) => eye.bone.quaternion.setFromEuler(this.euler.set(x, this.turned[i].x, 0, 'YXZ')).multiply(eye.rest));
     this.euler.order = 'XYZ';
     this.morph('lookDown', x / 0.35, -1);
     // The highlight follows the look part of the way, so it stays on the iris without sticking to it.

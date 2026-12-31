@@ -51,14 +51,16 @@ export const AISLE={up:24.8,down:17.65,behind:1.65} as const;
 /** Pushed left off the touchline, down the tunnel and up behind the rows by the van. */
 export const leftWay=(n:number):Point[]=>{const [x,z]=readyAt(n),mid=(TUNNEL.left+TUNNEL.right)/2,along=(TUNNEL.near+TUNNEL.far)/2,lane=z+1.55;return [[mid,LANE_Z],[mid,along],[AISLE.up,along],[AISLE.up,lane],[x,lane],[x,z]];};
 
-/** One van, backed up to the pitch. GUESS: Tommy's crew came in a minivan. */
-export const VAN={model:'transit',x:27,tail:-38.3,scale:.55,half:1.5,body:6.7,ramp:2.35} as const;
+/** One van at its real size, backed up to the pitch: `half` reaches over the open doors and the mirrors. GUESS: Tommy's crew came in a minivan. */
+export const VAN={model:'transit',x:27,tail:-38.3,scale:.5,half:1.52,body:4.3,ramp:2.35} as const;
 /** Deck height of a van of scale 1. */
 export const DECK=1.1,deck=DECK*VAN.scale,FOOT:Point=[VAN.x,VAN.tail+VAN.ramp+.95];
 export const BLOCKS:readonly Block[]=[{x0:VAN.x-VAN.half-.42,x1:VAN.x+VAN.half+.42,z0:VAN.tail-VAN.body-.42,z1:VAN.tail+VAN.ramp+.5}];
+/** Half the width of the deck and its ramp. */
+export const BED=.98;
 /** Ground, van ramp or van deck underfoot. */
 export function groundAt(x:number,z:number):number{
- if(Math.abs(x-VAN.x)>1.05)return 0;const d=z-VAN.tail;if(d>=VAN.ramp||d<-VAN.body)return 0;return d<=0?deck:deck*(1-d/VAN.ramp);
+ if(Math.abs(x-VAN.x)>BED)return 0;const d=z-VAN.tail;if(d>=VAN.ramp||d<-VAN.body)return 0;return d<=0?deck:deck*(1-d/VAN.ramp);
 }
 
 const two=(n:number)=>String(n).padStart(2,'0'),letter=(i:number)=>'abc'[i];
@@ -91,12 +93,12 @@ export const STAGES:readonly Stage[]=[
  {id:'setup',title:'Get all fifteen ready',brief:'Fifteen flame units in the van. The crew bring them down: push yours round to its tape.',tap:'Fifteen flame units in the van. Match each number to its place in the bay.',caption:'Pyro Crew on site! Fifteen flames, fifteen marks. Let’s have it.',voice:'gaffer.pyro.start',jobs:['flame'],to:'ready',look:'bay'},
  // GUESS: mats and extinguishers go by the pitch before the crowd is in.
  {id:'mats',title:'Mats and extinguishers',brief:'Mats along the touchline, small extinguishers by the corner.',caption:'Mats down first, lads. Nice and flat.',voice:'gaffer.pyro.mats',jobs:['mat','extinguisher'],to:'mark',look:'line'},
- {id:'crew-out',title:'All set. Crew out',brief:'Everything is ready before the gates open. Out you go.',caption:'Fifteen ready. Go and get yourselves a cuppa.',cues:['ALL FIFTEEN READY','CREW OUT'],look:'bay'},
+ {id:'crew-out',title:'All set. Crew out',brief:'All ready, and the ground is about to fill up. You’re not needed till the walk-out, so out you go.',caption:'Fifteen ready. Go and get yourselves a cuppa.',cues:['ALL FIFTEEN READY','CREW OUT'],look:'bay'},
  {id:'stand-by',title:'Back in, stand by your unit',brief:'The ground is filling up. One each: you are on number 8.',caption:'Packed out there. Back in, one on each unit.',voice:'secret.spurs',cues:['CREW BACK IN','RADIO CHECK'],after:[null,'gaffer.pyro.radio'],look:'filling'},
- {id:'push-on',title:'Push them on',brief:'Furthest mark leads. Slot in behind number 7 and push yours out to its mat.',tap:'Furthest mark leads. Tap the number that goes next.',caption:'That’s us. Push them on, furthest one first.',jobs:['flame'],to:'mark',look:'line'},
+ {id:'push-on',title:'Push them on',brief:'Furthest mark leads. Slot in behind number 7 and push yours out to its own mat.',tap:'Furthest mark leads. Tap the number that goes next.',caption:'That’s us. Push them on, furthest one first.',jobs:['flame'],to:'mark',look:'line'},
  {id:'stand-back',title:'Stand back',brief:'All fifteen on their marks. Everybody off the line, then the controller takes over.',caption:'Lovely. Now get yourselves back off that line.',cues:['CREW STAND BACK','CONTROLLER HAS IT'],after:['gaffer.pyro.clear',null],look:'line'},
  // GUESS: Tommy's sentence stopped at the players. Read here as the walk-out.
- {id:'walk-out',title:'Here come the players',brief:'You’re in the controller’s seat. Jim calls it, you press it.',caption:'Stand by, cue one... and go!',cues:['1','2','3','4','5'],called:true,look:'show'},
+ {id:'walk-out',title:'Here come the players',brief:'You’re on the controls now. Jim calls it, you press it.',caption:'Stand by, cue one... and go!',cues:['1','2','3','4','5'],called:true,look:'show'},
  {id:'hold',title:'Hold it there',brief:'Nobody goes near the line until the controller has finished.',caption:'Hold it there. Nobody moves till we get the all clear.',voice:'gaffer.pyro.hold',cues:['CONTROLLER HAS FINISHED'],look:'desk'},
  {id:'still-alight',title:'Any still alight?',brief:'Three still have a flame on. Grab an extinguisher, run on and find them.',tap:'Look along the line. Tap each unit that still has a flame on it.',caption:'Run on, lads. Any still going, put it out.',jobs:['spot'],look:'desk'},
  {id:'wheel-out',title:'Wheel the units out',brief:'Half go left, half go right. You’re on number 8: left, the long way round through the tunnel.',tap:'Half go left, half go right, and they all meet by the van. Tap the number that goes next.',caption:'Half left, half right. See you all in the car park.',jobs:['flame'],to:'ready',look:'line'},
@@ -120,13 +122,13 @@ export function restAt(t:Task,place:Place,cameBack=false):Rest{
  const up=(across:number,deep:number,yaw:number,y=0):Rest=>({x:VAN.x+across,y:deck+y,z:VAN.tail-deep,yaw});
  if(t.kit==='flame'){
   if(place==='mark')return {x:flameX(t.n),y:0,z:LINE_Z,yaw:0};
-  if(place==='van'){const i=TASKS.flame.indexOf(t);return up([-.6,0,.6][i%3],.28+Math.floor(i/3)*.42,Math.PI);}
+  if(place==='van'){const i=TASKS.flame.indexOf(t);const r=Math.floor(i/4);return up((r===3?[-.48,0,.48]:[-.72,-.24,.24,.72])[i%4],.31+r*.465,Math.PI);}
   const [x,z]=readyAt(t.n);return {x,y:0,z,yaw:cameBack?Math.PI:0};
  }
  const k=t.n-1;
  // The first mat off lies on top of the other two.
- if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(0,[2.39,2.24,2.54][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
- return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([-.84,.84,.84][k],[2.35,2.2,2.5][k],Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
+ if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(0,[2.19,2.04,2.34][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
+ return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([-.84,.84,.84][k],[2.15,2.05,2.35][k],Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
 }
 /** Fifteen waiting places at the mouth of the bay, first off the van nearest to it. */
 export function waitAt(n:number):Point{const i=OFF_ORDER.indexOf(n);return [25.4-(i%8)*1.02-(i>7?.5:0),i>7?-29.9:-31];}

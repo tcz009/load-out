@@ -96,9 +96,9 @@ export class StationDrive{
  }
  protected pocketCue(s:ExteriorState){
   const e=this.pocket(s);if(!e||!e.square||Math.abs(e.level)>.13||e.inserted<.05)return '';
-  if(e.inserted>=PED_CARGO.engageMax)return 'Game pocket overshot · ease back towards the ready indicator.';
-  if(e.engaged)return 'Game pocket READY · release the stick, then lift.';
-  return 'Game pocket approach · creep towards the ready indicator.';
+  if(e.inserted>=PED_CARGO.engageMax)return 'Too far in · ease back.';
+  if(e.engaged)return 'Forks are in · let go of the stick, then lift.';
+  return 'Nearly in · creep forward.';
  }
  canSpot(s:ExteriorState){const v=this.vehicle(s);return !this.done&&!this.closing&&(v==='yard'||v==='arena');}
  canDrive(s:ExteriorState,tagSelected:boolean){
@@ -108,7 +108,7 @@ export class StationDrive{
  prompt(s:ExteriorState,tagSelected:boolean){
   switch(this.vehicle(s)){
    case 'done':return 'Tag '+(s.delivered.at(-1)??this.tag(s))+' physically unloaded. '+(s.delivered.length<10?'Return the empty van and same F25 to collect the next tag.':'All ten physical arrivals complete.');
-   case 'hold':return 'Crossing marker: van stopped. Same forklift follows in the service lane. Confirm game hold.';
+   case 'hold':return 'Crossing marker: van stopped. Same forklift follows in the service lane. Confirm the hold.';
    case 'truck':
     if(this.returning)return this.truck.z>yardZ+.02?'Reverse the empty DS35 to the yard. Your same F25 returns beside it.':'Van back in yard. Wait for the same F25 to reach the next physical tag.';
     if(this.truck.z>=endZ-.02)return 'Van parked. Wait for the same forklift to finish following and stop.';
@@ -116,16 +116,16 @@ export class StationDrive{
    case 'yard':case 'arena':{
     const v=this.vehicle(s),f=this.forklift;
     if(!tagSelected)return 'Select the next tagged stillage.';
-    if(!s.banksmanReady)return v==='yard'?'Ask the game banksman for the ready marker.':'Same forklift at the arena. Confirm ready marker.';
+    if(!s.banksmanReady)return v==='yard'?'Ask the banksman for the ready.':'Same forklift at the arena. Confirm ready marker.';
     if(this.closing)return 'Plant clear. The native rear board is closing.';
     if(this.board<.999)return 'Native rear board opening. Wait for the marked clear position.';
     const pocketCue=this.pocketCue(s);if(pocketCue)return pocketCue;
     if(v==='yard'){
      if(this.loaded)return 'Load on van deck. Reverse the F25 to the clear mark; lower forks and stop.';
      if(f.carrying)return 'Raise the stillage over the rear deck; drive in and lower onto the marked bay.';
-     return 'Line up the fitted game forks with the tagged carrier and lift it.';
+     return 'Line the forks up with the tagged carrier and lift it.';
     }
-    if(f.carrying)return 'Match the gold game approach stripe, then line up with the lit bay '+this.activeTag+'.';
+    if(f.carrying)return 'Match the gold approach stripe, then line up with the lit bay '+this.activeTag+'.';
     if(this.loaded)return 'Raise forks to the tagged rear deck stillage and lift it clear.';
     return 'Load staged. Reverse the F25 clear and stop.';
    }
@@ -142,7 +142,7 @@ export class StationDrive{
   // Existing F25 swept motion, not a pose tween. No contact bypass or
   // substitution: the same object retains its roll, operator and mast.
   const r=this.forklift.step(this.followInput,dt,this.solids(),[this.deck()],this.cargo);
-  if(r.event==='bump')this.issue='Following plant stopped at a virtual obstruction.';
+  if(r.event==='bump')this.issue='The forklift behind has stopped. Something is in the way.';
   this.motion+=Math.hypot(p.x-oldX,p.z-oldZ);
  }
  protected truckBlocked(x:number,z:number,yaw:number){
@@ -178,7 +178,7 @@ export class StationDrive{
    u=IDLE;
   }
   this.followInput=u;const r=this.forklift.step(u,dt,this.solids(),[],null);
-  if(r.event==='bump')this.issue='Returning forklift stopped at a virtual contact.';
+  if(r.event==='bump')this.issue='The forklift coming back has stopped. Something is in the way.';
   this.motion+=Math.hypot(p.x-oldX,p.z-oldZ);
   if(this.returnStage==='align'&&Math.abs(p.speed)<.06&&t.z<=yardZ+.02){
    this.activeTag=next;this.returning=false;this.loaded=false;this.arenaReady=false;this.board=0;this.closing=null;this.event='next-stock-ready';
@@ -194,7 +194,7 @@ export class StationDrive{
   t.speed=proportionalDriveSpeed(t.speed,u.throttle,dt,1.8,4,fwd,1.2,!!u.creep);
   const c=Math.cos(t.heading),sin=Math.sin(t.heading),dx=this.cargo.x-t.x,dz=this.cargo.z-t.z,lx=dx*c-dz*sin,lz=dx*sin+dz*c,localYaw=this.cargo.yaw-t.heading;
   const nextZ=t.z+c*t.speed*dt,nextX=t.x+sin*t.speed*dt,nextHeading=clamp(t.heading+t.speed*t.steer*.12*dt,-.16,.16);
-  if(Math.abs(nextX-truckX)>.55||nextZ-this.forklift.pose.z<6.15||this.truckBlocked(nextX,nextZ,nextHeading)){this.issue='Convoy waiting in its marked game lane.';t.speed=0;}
+  if(Math.abs(nextX-truckX)>.55||nextZ-this.forklift.pose.z<6.15||this.truckBlocked(nextX,nextZ,nextHeading)){this.issue='Convoy waiting in its marked lane.';t.speed=0;}
   else{const run=clamp(nextZ,yardZ-.3,limit)-t.z;t.z=clamp(nextZ,yardZ-.3,limit);t.x=nextX;t.heading=nextHeading;t.roll+=run/.38;this.motion+=Math.abs(run);}
   this.cargo={x:t.x+lx*Math.cos(t.heading)+lz*Math.sin(t.heading),z:t.z-lx*Math.sin(t.heading)+lz*Math.cos(t.heading),y:BED_TOP,yaw:localYaw+t.heading};
   if(t.z>=limit-1e-5)t.speed=0;
@@ -213,7 +213,7 @@ export class StationDrive{
   const track=v==='arena'||!this.loaded||m.carrying;
   m.bump=null;
   const r=m.step(input,dt,this.solids(),[this.deck()],track?this.cargo:null);
-  if(r.stillage)this.cargo=r.stillage;this.event=r.event??'';if(m.bump){this.contactNote='Game movement blocked by '+m.bump+'. Choose another game angle.';this.contactTime=1.6;}
+  if(r.stillage)this.cargo=r.stillage;this.event=r.event??'';if(m.bump){this.contactNote='Blocked by '+m.bump+'. Choose another angle.';this.contactTime=1.6;}
   const e=this.pocket(s);this.issue=r.issue??(this.contactTime>0?this.contactNote:'');
   // Overtravel and undertravel are not interchangeable. Keep the measured
   // virtual engagement band; show truthful feedback even at zero speed.

@@ -29,13 +29,13 @@ for(const x of [-2,2])dress.push(p('festival-roof-scrim',x,2.035,-2.93,undefined
 for(const x of [-3,-1,1,3])dress.push(p('festival-roof-scrim',x,.06,3.03,undefined,[1.99,1.81,.045]));
 dress.push(p('festival-access-stairs',5.25,0,-.9,yaw(Math.PI/2),[2.65,2.04,1.63]));
 export const RAISED_STAGE_BATCHES:readonly StageBatch[]=[
- {id:'foundations',label:'Base jack stock',brief:'Read the game plan and choose foundation stock.',stock:foundations},
+ {id:'foundations',label:'Base jack stock',brief:'Read the plan and choose foundation stock.',stock:foundations},
  {id:'frame',label:'Standards, ledgers & braces',brief:'Choose the silver system scaffold pack; inspect the open braced frame.',stock:frame},
  {id:'deck',label:'Silver-edge deck panels',brief:'Choose individual deck panels to form the raised black platform.',stock:deck},
  {id:'truss',label:'Square truss & junctions',brief:'Choose the roof-truss pack and view the raised rig.',stock:truss},
  {id:'rig',label:'Chain motors & lighting rig',brief:'Choose the separate black motor kit and flown lighting assembly.',stock:rig},
- {id:'dress',label:'Black sheeting & side access',brief:'Finish the fictional stage with black scrim, roof skins and side access.',stock:dress},
- {id:'handover',label:'Show reveal',brief:'Complete the game drawing and enjoy the finished stage.',stock:[]},
+ {id:'dress',label:'Black sheeting & side access',brief:'Finish the stage with black scrim, roof skins and side access.',stock:dress},
+ {id:'handover',label:'Show reveal',brief:'Complete the drawing and enjoy the finished stage.',stock:[]},
 ];
 export const RAISED_STAGE_STOCK=RAISED_STAGE_BATCHES.reduce((n,b)=>n+b.stock.length,0);
 export const RAISED_STAGE_SAVE='loadout.raised-stage.v1';
@@ -46,6 +46,6 @@ export function readRaisedStage(storage:Pick<Storage,'getItem'>|null):RaisedStag
 }
 export function raisedStageStep(s:RaisedStageState,id:string):{state:RaisedStageState;issue:string}{
  if(s.completed)return {state:s,issue:'Shift complete. Replay if you fancy another go.'};
- if(RAISED_STAGE_BATCHES[s.step]?.id!==id)return {state:{...s,mistakes:s.mistakes+1},issue:'Wrong stock for this game checkpoint. Read the current drawing card.'};
+ if(RAISED_STAGE_BATCHES[s.step]?.id!==id)return {state:{...s,mistakes:s.mistakes+1},issue:'Wrong stock for this checkpoint. Read the current drawing card.'};
  const step=s.step+1;return {state:{step,mistakes:s.mistakes,completed:step===RAISED_STAGE_BATCHES.length},issue:''};
 }
