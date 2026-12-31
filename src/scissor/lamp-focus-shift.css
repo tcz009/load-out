@@ -4,10 +4,14 @@
 .sl-clamp b{font-size:.86rem;letter-spacing:.03em}.sl-clamp small{font-size:.66rem;color:#ffe0a2}
 .sl-clamp svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
 .sl-clamp circle{fill:none;stroke:#5574a2;stroke-width:7}.sl-clamp .sl-turn{stroke:#ffce49;stroke-dasharray:100;stroke-dashoffset:100}
-.sl-card{position:absolute;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);width:min(430px,calc(100% - 24px));box-sizing:border-box;background:#101f38f2;border:1px solid #5574a2;border-radius:16px;padding:14px 16px;text-align:center}
+.sl-card{position:absolute;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);max-height:calc(100% - env(safe-area-inset-top) - 84px);overflow:auto;transform:translateX(-50%);width:min(430px,calc(100% - 24px));box-sizing:border-box;background:#101f38f2;border:1px solid #5574a2;border-radius:16px;padding:14px 16px;text-align:center}
 .sl-card h3{margin:8px 0 4px;font-size:1.2rem}.sl-card p{margin:0 0 10px;font-size:.92rem;line-height:1.35;color:#dce6f6}
 .sl-card>div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.sl-card button{min-height:48px;flex:1 1 90px}
 .sl-tabs button{display:grid;place-content:center;padding:5px 4px}.sl-tabs small{font-size:.74rem;opacity:.85}.sl-tabs button:disabled{opacity:.5;cursor:not-allowed}
 .sl-card .sl-stars{font-size:2rem;line-height:1;color:#ffce49;margin:2px 0 4px;letter-spacing:.12em}
 .sl-card ul{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:4px;font-size:.88rem;text-align:left}.sl-card li{display:flex;justify-content:space-between;gap:12px}.sl-card li b{color:#ffb39a;font-variant-numeric:tabular-nums}
 @media(max-height:460px){.sl-clamp{right:calc(max(14px,env(safe-area-inset-right)) + 92px);bottom:calc(env(safe-area-inset-bottom) + 14px)}.sl-card{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 64px);transform:none;width:min(360px,46%);padding:10px 14px;max-height:calc(100% - 76px);overflow:auto}.sl-card h3{margin:5px 0 2px;font-size:1.05rem}.sl-card p{font-size:.84rem;margin-bottom:8px}.sl-card .sl-stars{font-size:1.5rem}.sl-card ul{font-size:.8rem;margin:4px 0 8px}.sl-card button{min-height:44px;padding:4px 8px}}
+/* Start stands whole at the foot of its card on every phone; only the words above it scroll. */
+.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){position:sticky;bottom:0;z-index:1;background:#101f38;box-shadow:0 -6px 8px #101f38;--foot:14px}
+.sl-card>div:has(>:is([data-sl=start],[data-tr=start])):last-child{padding-bottom:var(--foot);margin-bottom:calc(-1*var(--foot))}
+@media(max-height:460px){.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){--foot:10px}}

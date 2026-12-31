@@ -90,20 +90,30 @@ async function guideRoom(page:Page,job:string,found:string[]){
   for(const [width,height] of WAYS){await page.setViewportSize({width,height});await page.waitForTimeout(450);const at=await underTheGuide(page);seen=at.seen;for(const hit of at.out)found.push([job,'stop '+press,width+'x'+height,hit].join(' · '));}
   stops.push(press+' ?='+seen);if(press===4)break;
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
-  const next=await page.evaluate(()=>{
+  const pick=()=>page.evaluate(()=>{
    const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1);if(!root)return null;
    const ok=(b:HTMLButtonElement)=>!b.disabled&&b.checkVisibility()&&!b.matches('.shut,.job-guide-button')&&!/restart|again|back|exit|clear|view|menu|sound|♪|how to|crew does|old|preview|next move|whole job/i.test(b.textContent+' '+(b.getAttribute('aria-label')??''));
    const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(ok);
    const b=all.find(x=>x.matches('[data-sl=start],[data-rv=start],[data-tel-action=go],[data-em-action=start],[data-contract-action=start],[data-lf=manager-start],[data-action=start-free]'))??all.find(x=>/^(▶\s*)?(start|begin|shift 1|let’s|let's|clock|go to|open the|sign|accept|ready|play|practice|training|day)/i.test((x.textContent??'').trim()));
    if(!b)return null;b.setAttribute('data-guide-next','');return (b.textContent??'').trim().replace(/\s+/g,' ').slice(0,30);});
-  if(!next)break;
+  const next=await pick();if(!next)break;
+  // The button everybody presses first: whole on the screen, whole inside its card, and nothing lying on it.
+  if(!press)for(const [width,height] of WAYS){
+   await page.setViewportSize({width,height});await page.waitForTimeout(450);
+   const cut=await page.evaluate(()=>{const b=document.querySelector<HTMLElement>('[data-guide-next]');if(!b?.checkVisibility())return 'is gone';const r=b.getBoundingClientRect(),t=1;
+    if(r.left<-t||r.top<-t||r.right>innerWidth+t||r.bottom>innerHeight+t)return 'is cut by the screen, '+[r.left,r.top,r.right,r.bottom].map(Math.round);
+    for(let p=b.parentElement;p;p=p.parentElement)if(getComputedStyle(p).overflow!=='visible'){const c=p.getBoundingClientRect();if(r.left<c.left-t||r.top<c.top-t||r.right>c.right+t||r.bottom>c.bottom+t)return 'is cut by .'+String(p.className).split(' ').join('.')+', '+[r.top,r.bottom,c.top,c.bottom].map(Math.round);}
+    for(const [x,y] of [[.5,.5],[.5,.1],[.5,.9]]){const e=document.elementFromPoint(r.x+r.width*x,r.y+r.height*y);if(!e||!b.contains(e))return 'is under '+(e?.className||e?.tagName);}return '';});
+   if(cut)found.push([job,'START',width+'x'+height,'"'+next+'" '+cut].join(' · '));
+  }
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
   await page.locator('[data-guide-next]').first().click({timeout:8000}).then(()=>stops.push('pressed "'+next+'"'),()=>stops.push('could not press "'+next+'"'));
   await page.evaluate(()=>document.querySelectorAll('[data-guide-next]').forEach(e=>e.removeAttribute('data-guide-next')));
  }
  console.log('ROOM '+job+': '+stops.join(', '));
 }
 const CARDS=[...new Set(WORKSHOP_GROUPS.flatMap(groupJobs).map(j=>j.action))],PARTS=8;
-for(let part=0;part<PARTS;part++)test('the ? has its own room in every job, part '+(part+1),async({page})=>{
+for(let part=0;part<PARTS;part++)test('the ? has its own room in every job and Start stands whole, part '+(part+1),async({page})=>{
  const jobs=CARDS.filter((_,i)=>i%PARTS===part),found:string[]=[];test.setTimeout(jobs.length*110000);
  for(const job of jobs)await test.step(job,async()=>{
   await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,job);
@@ -113,7 +123,7 @@ for(let part=0;part<PARTS;part++)test('the ? has its own room in every job, part
  for(const f of found)console.log('OVERLAP '+f);expect(found,'what the ? lies on').toEqual([]);
 });
 /** The barrier shifts sit behind their own list, one card each. */
-for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift, part '+(part+1),async({page})=>{
+for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift and Start stands whole, part '+(part+1),async({page})=>{
  const found:string[]=[];test.setTimeout(900000);await seedBarrierPrerequisites(page,'full-festival');
  const open=async()=>{await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');await expect(page.locator('.bc-hub')).toBeVisible({timeout:50000});};
  await open();const cards=await page.locator('.bc-hub').evaluate(h=>[...h.querySelectorAll('button[data-job],button[data-logistics-job],button[data-artic-job],button[data-bch="working-site"],button[data-bch="full-festival"]')].map(b=>{const a=[...b.attributes].find(x=>/^data-(job|logistics-job|artic-job|bch)$/.test(x.name))!;return `[${a.name}="${a.value}"]`;}));
