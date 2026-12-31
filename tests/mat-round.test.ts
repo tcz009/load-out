@@ -96,6 +96,13 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   for(let t=0;t<20&&!(back&&job()==='idle');t+=STEP){o.t=2.2;j.step(STEP,{want:{x:0,z:j.me.z<8.5?1:0}});if(was==='join'&&job()!=='join'&&job()!=='idle')up.push(at);if(was==='back'&&job()==='join')back=true;was=job();at=was==='join'?h.t:at;}
   expect(up.length).toBeGreaterThan(0);for(const t of up)expect([.05,1.8].some(b=>Math.abs(t-b)<.06),'up at '+t.toFixed(2)).toBe(true);expect(back).toBe(true);expect(j.s.tiles[20]).toBe(3);
  });
+ // By hand, seed 113 at 268 s: the player at the pallet with empty hands, face to face with somebody who has a mat and no way on.
+ it.each([['stands still',0],['taps lightly',1],['taps',3],['holds the stick',6]] as const)('somebody with a mat and no way on past the player gives way while the player %s',(_how,on)=>{
+  const s=work();s.aboard=false;s.time=268;s.tiles=s.tiles.map((_,i)=>i<38||i===39?3:0);Object.assign(s.loads[0],{at:'down',x:1.152,y:0,z:3.368,yaw:.004,left:10});Object.assign(s.loads[1],{at:'down',x:-1.115,y:0,z:1.132,yaw:.003,left:2});Object.assign(s.fork.pose,{x:1.115,z:-.18,heading:.004,fork:.097,speed:0});
+  const j=new MatJob(s),[a,b]=j.crew,c=new Clash();Object.assign(j.me,{x:1.24,z:4.65,heading:2.356});Object.assign(a.walk,{x:-1.68,z:10.78,heading:0});Object.assign(a,{job:'lay',tile:40,t:0});Object.assign(b.walk,{x:1.76,z:4.3,heading:-2.81});Object.assign(b,{job:'carry',tile:38,kept:0});
+  let gone=-1,n=0;for(let t=0;t<12&&gone<0;t+=1/30,n++){const w=n%6<on?.7:0;for(const dt of [1/40,1/30-1/40]){j.step(dt,{want:{x:w,z:-w}});c.at(dt,j);}j.events=[];if(Math.hypot(b.walk.x-1.76,b.walk.z-4.3)>.35)gone=t;}
+  expect(gone).toBeGreaterThanOrEqual(0);expect(gone).toBeLessThan(5);expect(c.total).toBe(0);
+ });
  it('the player stands still, hands free or with a mat, wherever they can get to: the crew go round, or ask',()=>{
   const saves:string[]=[],at=[9,24,42],j=new MatJob(work()),a=new MatAssist();while(at.length&&j.s.time<GUESS.due){const o=a.next(STEP,j);if(o.press)j.press();j.step(STEP,o.input);j.events=[];if(j.laid>=at[0]&&!j.put&&j.hands<0&&!j.held&&j.s.loads.some(l=>l.at==='down'&&l.left>3)){at.shift();saves.push(JSON.stringify(j.save()));}}
   expect(saves).toHaveLength(3);const bad:string[]=[];let places=0;

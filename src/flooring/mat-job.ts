@@ -295,8 +295,8 @@ export class MatJob{
    if(!ready&&h.tile>=0&&w.arrived&&h.kept<9)h.kept=0;else if(there&&ready&&!this.onAny(h,stood(w,'lay')))set('lay');
    else if(!w.busy){h.kept+=dt;if(h.ask<=0&&(!there||!ready||h.kept>.4)){h.ask=.15;
      let ok=false;for(const i of [...h.tile>=0&&!(there&&ready)?[h.tile]:[],...this.openTiles()].slice(0,3))if(this.send(h,open(s.tiles,i)?'lay':'stand',this.atPlace(h,i),h.kept>1)>=0){h.tile=i;ok=true;break;}
-     if(ok)h.ask=0;else if(h.kept>.5&&h.tile>=0){h.ask=.3;this.askRoom(h);this.stepBack(h);}
-     if(!ok&&h.kept>1.8&&!s.aboard&&(gap(w,this.me)<2.6||h.tile>=0&&gap(this.me,tileSpot(h.tile))<2.2))this.tell(this.nameOf(h)+' wants to get past with that mat.');}}
+     if(ok)h.ask=0;else if(h.kept>.5&&h.tile>=0){h.ask=.3;this.askRoom(h);/* the player is stood there, pushing or not: this one gives way, or neither ever gets on */if(h.kept>1&&!s.aboard&&gap(w,this.me)<1.9)this.makeRoom(h,'me');else this.stepBack(h);}
+     if(!ok&&h.kept>(gap(w,this.me)<1.9?1:1.8)&&!s.aboard&&(gap(w,this.me)<2.6||h.tile>=0&&gap(this.me,tileSpot(h.tile))<2.2))this.tell(this.nameOf(h)+' wants to get past with that mat.');}}
    else h.kept=Math.max(0,h.kept-dt*.5);
   }else if(h.job==='lay'){if(h.t>=TIME.lay*this.brisk){s.tiles[h.tile]=2;this.say('lay');set('join');}
   }else if(h.job==='join'){
