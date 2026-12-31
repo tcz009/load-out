@@ -209,10 +209,10 @@ export class CableShift{
   return {eye:V(GATE_EYE.x,1.6+far*.2,GATE_EYE.z),target:V(p.x,(tall?1.22:1.3)-far*.12,p.z),fov:(tall?42:36)+far*(tall?8:6)};
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),j=this.job;this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),j=this.job,gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   if(done)this.ending(total);
   if(this.starting!==null&&(this.starting+=total)>FORK_WAIT)this.go();
-  this.drive(total);this.props.sync(total,j,this.time);this.cast.step(total,j,this.props,this.reduced,this.camera,this.view.clientHeight);
+  this.drive(total);this.props.sync(gone,j,this.time);this.cast.step(gone,j,this.props,this.reduced,this.camera,this.view.clientHeight);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!r;if(r){b.children[0].textContent=r.verb;b.children[1].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}

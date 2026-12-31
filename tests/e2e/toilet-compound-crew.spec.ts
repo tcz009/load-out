@@ -13,3 +13,10 @@ for(const [w,h] of [[390,844],[844,390]] as const)test('Toilet Compound: one cre
  root=await open(page,'clips');await expect(view).toHaveAttribute('data-people','5',{timeout:90000});await expect.poll(async()=>Number(await root.getAttribute('data-done')),late).toBeGreaterThan(0);await shot('toilets-clips');await leave(root);
  root=await open(page,'hand-over');await expect(view).toHaveAttribute('data-people','5',{timeout:90000});await shot('toilets-hand-over');await expect(root).toHaveAttribute('data-stage','complete',late);expect(errors).toEqual([]);
 });
+for(const [w,h] of [[390,844],[844,390],[667,375]] as const)test('Toilet Compound: the longest advice stays clear of the drive stick, '+w+' by '+h,async({page},info)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:w,height:h});await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=await open(page,'place',{hands:true});
+ await expect(root).toHaveAttribute('data-mode','drive',{timeout:30000});await page.evaluate(()=>(window as any).__loadout.nyeJob.tell('Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.'));
+ await expect(root.locator('.rv-message')).toContainText('Turn round and reverse');await page.waitForTimeout(400);await info.attach('advice '+w,{body:await page.screenshot(),contentType:'image/png'});
+ const over=await root.evaluate(e=>{const s=e.querySelector('.pt-stick')!.getBoundingClientRect();return [...e.querySelectorAll<HTMLElement>('.rv-panel>*,.rv-panel button')].filter(x=>{const r=x.getBoundingClientRect();return x.checkVisibility()&&r.height>0&&r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1;}).map(x=>x.className||x.textContent);});
+ expect(over,'on the stick').toEqual([]);
+});
