@@ -7,7 +7,6 @@ import {
   BANTER_OPTIONS,
   BANTER_CHATTY_GAP_MS,
   BANTER_NORMAL_GAP_MS,
-  BALANCE_CLOSE_MARGIN,
   GENERAL_BANTER,
   ONCE_PER_RUN_CUES,
   TIGHT_LOAD_PCT,
@@ -36,7 +35,6 @@ import {
   impactVolume,
   isBanterOption,
   isLongKit,
-  isNearBalanceMiss,
   isOptionalCueEvent,
   isWheeledKit,
   longestFilledRow,
@@ -398,8 +396,8 @@ describe('Gaffer 100 cue audit — every event accounted for', () => {
       if (row.status === 'triggered') expect(row.trigger?.length ?? 0, event).toBeGreaterThan(20);
       else expect(row.reason?.length ?? 0, event).toBeGreaterThan(20);
     }
-    expect(Object.keys(UNUSED_CUE_EVENTS)).toHaveLength(6);
-    expect(Object.keys(TRIGGERED_CUE_EVENTS)).toHaveLength(94);
+    expect(Object.keys(UNUSED_CUE_EVENTS)).toHaveLength(9);
+    expect(Object.keys(TRIGGERED_CUE_EVENTS)).toHaveLength(91);
   });
 
   it('maps every triggered cue to a real trigger literal in the wiring sources', () => {
@@ -412,6 +410,9 @@ describe('Gaffer 100 cue audit — every event accounted for', () => {
 
   it('keeps unused cues out of the wiring, with a reasoned unused list', () => {
     const expectedUnused = [
+      'forklift.centre',
+      'mistake.close',
+      'truck.balance',
       'truck.curtain',
       'truck.wheels',
       'mistake.overhang',
@@ -654,23 +655,12 @@ describe('cue reachability + arbitration audit (v2.3 review fix)', () => {
     expect(source('src/ui/app.ts')).not.toContain("'tutorial.weight'");
   });
 
-  it('mistake.close is reachable: the relative near-miss window sits below every real balanceMin', () => {
-    expect(BALANCE_CLOSE_MARGIN).toBe(8);
-    expect(isNearBalanceMiss(60, 65)).toBe(true);
-    expect(isNearBalanceMiss(64.9, 65)).toBe(true);
-    expect(isNearBalanceMiss(65, 65)).toBe(false); // at/above the floor is not a balance refusal
-    expect(isNearBalanceMiss(57, 65)).toBe(true); // exactly at the margin
-    expect(isNearBalanceMiss(56.9, 65)).toBe(false); // too far off -> generic truck.balance line
-    expect(isNearBalanceMiss(Number.NaN, 65)).toBe(false);
-    const mins = allLevels.map((level) => level.balanceMin);
-    expect(Math.min(...mins)).toBeGreaterThan(BALANCE_CLOSE_MARGIN); // window is non-empty on every level
-    expect(mins.filter((value) => value < 70).length).toBeGreaterThan(100); // old fixed >=70 only reached 2 bonus levels
-    expect(mins.filter((value) => value >= 70).length).toBeLessThanOrEqual(2);
-    // e.g. the most common floor (65) now has a real 57..65 near-miss window.
-    expect(mins.filter((value) => value === 65).length).toBeGreaterThan(0);
-    expect(CUE_AUDIT['mistake.close']!.status).toBe('triggered');
-    expect(source('src/ui/app.ts')).toContain('isNearBalanceMiss(');
-    expect(source('src/ui/audio-mapping.ts')).toContain('BALANCE_CLOSE_MARGIN');
+  it('Jim does not nag about weight: one line, only on a tight-balance job, once a run', () => {
+    for (const event of ['truck.balance', 'mistake.close', 'forklift.centre']) expect(CUE_AUDIT[event]!.status, event).toBe('unused');
+    const app = source('src/ui/app.ts');
+    expect(app.match(/'tutorial\.balance'/g)).toHaveLength(1);
+    expect(app).toContain("if (metrics.balance < (starBalanceTarget(session.level) ?? 0)) this.requestCues(['tutorial.balance']);");
+    expect(ONCE_PER_RUN_CUES.has('tutorial.balance')).toBe(true);
   });
 
   it('secret.spurs is measured-reachable at 70% volume and offered exclusively (not buried under reward.finish)', () => {
