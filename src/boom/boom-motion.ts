@@ -106,7 +106,7 @@ export class BoomMotion{
   // ---- up, out and level
   const end=slide>.2&&p.reach>BOOM.slide-.04;if(end)this.once('limit',true);
   const ends=(d:number)=>d>0?clamp((BOOM.slide-p.reach)/.3,0,1):d<0?p.reach<=0?0:clamp(p.reach/.2,.12,1):1,det=g.ur*g.ty-g.tr*g.uy,tip=Math.max(.8,Math.hypot(g.ur,g.uy));
-  const lu=p.out*g.ty/det,ls=-g.uy*p.out/det,f=ends(ls);let du=lu*f+p.rise/tip,ds=ls*f+p.slide*ends(p.slide);du*=clamp((du>0?1-p.raise:p.raise)*tip/.3,.14,1);
+  const lu=p.out*g.ty/det,ls=-g.uy*p.out/det,f=ends(ls),soft=(d:number)=>d*clamp((d>0?1-p.raise:p.raise)*tip/.3,.14,1);let du=soft(lu*f+p.rise/tip),ds=ls*f+p.slide*ends(p.slide);
   if(Math.abs(du)>1e-6||Math.abs(ds)>1e-6){
    const spread=g.ur*du+g.tr*ds;if(spread>0){const k=clamp((BOOM.limit-b.r)/.45,0,1);this.once('limit',end||k<.12&&spread>.05);du*=k;ds*=k;}else if(spread<-.05&&!end)this.once('limit',false);
    const was=p.raise;let raise=clamp(p.raise+du*dt,0,1),reach=clamp(p.reach+ds*dt,0,BOOM.slide);
@@ -115,7 +115,12 @@ export class BoomMotion{
     const wide=Math.abs(p.slew)>HOMING,long=reach>.12;if(wide||long){raise=Math.min(was,CLEAR);if(wide)p.rise=0;else reach=Math.max(0,reach-BOOM.slideRate*dt);this.once('centre',wide);}
     else{reach=Math.max(0,reach-.35*dt);const wait=Math.abs(p.turn)>.05?CLEAR:Math.abs(p.slew)>.03||reach>.02?CLEAR*.55:0;raise=Math.max(raise,Math.min(was,wait));}
    }else if(raise>was)this.once('centre',false);
-   if(this.move({...p,raise,reach},all)){p.rise=p.out=p.slide=0;}
+   const free=(u:number,d:number)=>{const n={...p,raise:clamp(p.raise+u*dt,0,1),reach:clamp(p.reach+d*dt,0,BOOM.slide)};if((n.raise!==p.raise||n.reach!==p.reach)&&(n.raise>=CLEAR||n.raise>=p.raise)&&!this.contacts.stops(partsOf(p),partsOf(n),all)){p.raise=n.raise;p.reach=n.reach;return true;}return false;};
+   if(this.move({...p,raise,reach},all)){
+    // Something is in the way of the two moves together. Whichever of them is clear by itself still goes, so a head against a lamp never holds the basket there: away along the ground, or straight down.
+    const level=lu*f,side=ls*f+p.slide*ends(p.slide);
+    if((p.out||p.slide)&&p.rise&&free(soft(level),side))p.rise=0;else if(p.rise<0&&free(soft(p.rise/tip),-g.ur*soft(p.rise/tip)/g.tr))p.out=p.slide=0;else p.rise=p.out=p.slide=0;
+   }
    else if(p.raise<=0&&was>0){Object.assign(p,{rise:0,out:0,round:0,slide:0,reach:0,slew:0,turn:0});this.rest=true;this.events.push({kind:'landed',id:'boom',hit:0});}
    else if(p.raise>=1&&was<1){p.rise=0;this.events.push({kind:'top',id:'boom',hit:0});}
   }
