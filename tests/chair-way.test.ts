@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {ChairHand} from '../src/chairs/chair-assist';
-import {ChairJob,docksOf,handleOf,inHeap,newHall} from '../src/chairs/chair-job';
-import {SHIFTS} from '../src/chairs/chair-plan';
+import {ChairJob,docksOf,hallSolids,handleOf,inHeap,newHall} from '../src/chairs/chair-job';
+import {CARTS,SHIFTS} from '../src/chairs/chair-plan';
+import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {ChairPointer,errands} from '../src/chairs/chair-way';
 /* Somebody who only ever walks straight at the yellow pointer, through whole
  * shifts, empty handed and carrying. They must never stand still for a second
@@ -28,8 +29,7 @@ function shift(id:1|2|3,seed:number,share:number,straight=false){
  }
  return {legs,done:j.done,plans:pointer.plans/time,ms:spent/Math.max(1,pointer.plans),time,lost,stage:j.h.stage};
 }
-/* Not seed 4 at .4 on shift 3: there one of the crew leaves their mover with its handle against a full stack in the bay, and the player's mover jams on it. That is a fault in the crew's pushing (chair-job.ts), not in the pointer, and it is still open. */
-const RUNS=[[1,1],[2,.8],[3,.6],[5,.4]] as const;
+const RUNS=[[1,1],[2,.8],[3,.6],[4,.4]] as const;
 /** A hall with one full stack ready to go, and a loose chair wherever it is wanted. */
 const ready=(at?:Pt)=>{const s=SHIFTS[0],h=newHall(s),d=docksOf('spot',s)[0];h.stage='chairs';h.litter=[];h.chairs.slice(0,8).forEach(c=>{c.at='stack';});h.stacks=[{slot:d.id,items:h.chairs.slice(0,8).map(c=>({id:c.id,dx:0,dz:0}))}];h.chairs.slice(8).forEach((c,i)=>{if(i||!at)c.at='gone' as never;else Object.assign(c,at);});return {j:new ChairJob(h),id:h.chairs[8].id};};
 describe('Chair Clear-up: the yellow pointer leads along a way that can be walked',()=>{
@@ -44,4 +44,11 @@ describe('Chair Clear-up: the yellow pointer leads along a way that can be walke
   // Moved out of the way, and walked to by the pointer: the button comes up.
   Object.assign(j.chair(id),{x:-3,z:0});const p=new ChairPointer();for(let t=0;t<20&&j.offer()?.id!=='trolley';t+=DT){const l=p.look(DT,clear.j,false)!,d=gap(l,clear.j.h.me)||1;clear.j.step(DT,{x:(l.x-clear.j.h.me.x)/d,z:(l.z-clear.j.h.me.z)/d,act:false});if(clear.j.offer()?.id==='trolley')break;}expect(clear.j.offer()?.id).toBe('trolley');
  });
+ /* Where one of the crew once let go of theirs, wedged in behind the stack they had just stood in the bay. */
+ it('a mover left with its handle against a full stack is walked clear and fetched home, and the bay can be filled',()=>{
+  const s=SHIFTS[2],h=newHall(s),b=docksOf('bay',s)[4];h.stage='chairs';h.litter=[];h.chairs.slice(0,10).forEach(c=>{c.at='stack';});h.stacks=[{slot:b.id,items:h.chairs.slice(0,10).map(c=>({id:c.id,dx:0,dz:0}))}];h.me.x=-4;h.me.z=0;
+  Object.assign(h.crew[0].cart,{x:6.61,z:.79,yaw:-1.93,tilt:0});const j=new ChairJob(h),r=j.rigs[1];expect(j.blocks(r,r.cart)).toBe('stack-'+b.id);
+  let through='',fast=0,t=0;for(;t<60&&gap(r.cart,CARTS[0])>.6;t+=DT){const was={...r.cart};j.step(DT,{x:0,z:0,act:false});fast=Math.max(fast,gap(was,r.cart)/DT);for(const c of j.h.crew)for(const q of hallSolids(h,s))if((!c.push||q.id!=='trolley-'+(h.crew.indexOf(c)+1))&&!pedestrianClear(c,[q],.24))through||=q.id+' at '+t.toFixed(1);}
+  expect(gap(r.cart,CARTS[0]),'home after '+t.toFixed(0)+' s').toBeLessThan(.6);expect(through).toBe('');expect(fast).toBeLessThan(1.8);
+ },60000);
 });
