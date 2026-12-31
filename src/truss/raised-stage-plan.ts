@@ -59,6 +59,8 @@ export const CREW_WAY:readonly (readonly StageVector[])[]=[
 ];
 /** Metres a second. */
 export const CREW_PACE=1.35;
+/** How fast they turn on the spot, radians a second: a half turn takes about a second. */
+export const CREW_TURN=3.4;
 /** So far along a way, over the ground: where that is, which way it runs, and whether it is the end of it. */
 export function alongWay(way:readonly StageVector[],metres:number):{at:StageVector;turn:number;there:boolean}{
  for(let i=1;i<way.length;i++){const [a,b]=[way[i-1],way[i]],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);

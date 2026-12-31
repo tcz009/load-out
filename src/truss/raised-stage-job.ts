@@ -4,7 +4,7 @@ import {kitModel,loadKitModels} from './kit-models';
 import {KIT_COMPONENT_THUMBNAILS,type KitModelId} from './kit-bench';
 import {human,pose} from '../barrier/barrier-shift';
 import {ProperCrew} from '../render/proper-crew';
-import {RAISED_STAGE_BATCHES,RAISED_STAGE_STOCK,RAISED_STAGE_SAVE,newRaisedStage,readRaisedStage,raisedStageStep,CREW_GROUND,CREW_WAY,CREW_PACE,alongWay,type StagePiece} from './raised-stage-plan';
+import {RAISED_STAGE_BATCHES,RAISED_STAGE_STOCK,RAISED_STAGE_SAVE,newRaisedStage,readRaisedStage,raisedStageStep,CREW_GROUND,CREW_WAY,CREW_PACE,CREW_TURN,alongWay,type StagePiece} from './raised-stage-plan';
 import './raised-stage-job.css';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const escapeText=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
@@ -65,15 +65,18 @@ export class RaisedStageJob{
   this.flight.position.y=this.state.step>=5?2.66:0;
   for(const chain of this.chains){const y=5.47,lower=2.65+this.flight.position.y;chain.scale.y=Math.max(.03,y-lower);chain.position.y=(y+lower)/2;}
   // Once the side access is there the two of them walk up it. Coming back to a finished stage, or with movement turned down, they are up there already.
-  const phase=this.state.step,up=phase>=6;if(!up)this.walked=0;else if(this.walked===null||!this.loaded||reduced())this.walked=Infinity;this.walked??=0;
-  this.placeCrew(0);
+  const phase=this.state.step,up=phase>=6,first=this.walked===null||reduced();if(!up)this.walked=0;else if(this.walked===null||!this.loaded||reduced())this.walked=Infinity;this.walked??=0;
+  this.placeCrew(0,first);
   this.glow.intensity=this.state.completed?1.5:0;this.scene.background=new T.Color(this.state.completed?0x667c97:0xb1c5d6);this.dirty=true;
  }
- private placeCrew(dt:number){
+ private placeCrew(dt:number,snap=reduced()){
   const busy=this.busy>0,up=this.state.step>=6;if(up&&this.walked!==null&&!(busy&&this.state.step===6))this.walked+=dt*CREW_PACE;
   for(const [i,p] of this.crew.entries()){
    const way=up&&this.walked?CREW_WAY[i]:null,s=way?alongWay(way,this.walked!):null,on=!!s&&!s.there,[x,y,z]=s?s.at:CREW_GROUND[i],face=on?s!.turn:this.state.step>=4||busy?Math.PI:.35-i*.35,r=p.root.rotation;
-   p.root.position.set(x,y,z);r.y=dt?r.y+Math.atan2(Math.sin(face-r.y),Math.cos(face-r.y))*Math.min(1,dt*7):face;pose(p,on?this.walked!*4:busy?this.time*7:0,busy&&!s);
+   p.root.position.set(x,y,z);
+   // They turn on their feet at a person's pace, never round in one frame.
+   const left=Math.atan2(Math.sin(face-r.y),Math.cos(face-r.y)),most=dt*CREW_TURN;r.y+=snap?left:Math.max(-most,Math.min(most,left));
+   pose(p,on?this.walked!*4:busy||(!snap&&Math.abs(left)>.1)?this.time*7:0,busy&&!s);
   }
  }
  private render(){
