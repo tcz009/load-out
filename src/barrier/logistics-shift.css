@@ -91,7 +91,7 @@
 .pit-team.bl-wheel[data-driving=true] .pt-top{top:60px;left:10px;right:10px;width:auto;transform:none;justify-items:center;text-align:center}
 .pit-team.bl-wheel[data-driving=true] .pt-step{margin:0;max-width:min(520px,100%);font-size:.84rem;padding:6px 10px}
 .bl-wheel .pt-head [data-pt=view]{margin-left:auto}
-@media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:130px;right:130px}}
+@media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:calc(max(10px,env(safe-area-inset-left)) + 120px + var(--guide,0px));right:130px}}
 /* The shortest phones, sideways: Creep and Horn stand as high as the crew row, so the row moves left, over the stick. */
 @media(max-height:374px){.pit-team.bl-wheel[data-driving=true] .pt-top{left:10px;right:142px}.pit-team.bl-wheel[data-driving=true] .pt-step{margin-left:120px}.pit-team.bl-wheel[data-driving=true] .pt-crew{justify-self:start;width:calc(100vw - 253px)}}
 /* Sideways there is little height to spare, so the picture fills the screen, as in the pit: the title and the

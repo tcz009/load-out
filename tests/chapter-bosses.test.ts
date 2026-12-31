@@ -35,15 +35,14 @@ describe('chapter boss jobs', () => {
       }
       expect(session.sendCheck(start + step * 50 + 100).ok, level.id).toBe(true);
       const completed = session.secureAndComplete(start + step * 50 + 100);
-      const assistedStars = session.metrics().balance >= starBalanceTarget(level) ? 2 : 1;
-      expect(completed?.stars, `${level.id}: assisted star cap`).toBe(assistedStars);
+      expect(completed?.stars, `${level.id}: assisted star cap`).toBe(2);
     }
   });
 
-  it('makes tight-balance jobs ask for a 90+ balance and fragile runs carry fragile kit', () => {
+  it('makes tight-balance jobs ask for a 70+ balance and fragile runs carry fragile kit', () => {
     for (const level of CAREER_LEVELS.filter(isChapterBoss)) {
       if (level.twist === 'tight_balance') {
-        expect(starBalanceTarget(level), level.id).toBe(90);
+        expect(starBalanceTarget(level), level.id).toBe(70);
         expect(level.balanceMin, level.id).toBeGreaterThanOrEqual(65);
       }
       if (level.twist === 'fragile_run') {
@@ -56,20 +55,17 @@ describe('chapter boss jobs', () => {
         expect(level.surprise!.revealAtFraction, level.id).toBeLessThanOrEqual(0.7);
       }
     }
-    expect(starBalanceTarget(CAREER_LEVELS[0])).toBe(80);
+    expect(starBalanceTarget(CAREER_LEVELS[0])).toBeNull();
   });
 
-  it('applies the 90+ star target to tight-balance levels', () => {
-    // L040's stored solution balances at 87: a clean sub-par run would reach the
-    // two-star tier normally, but the 90+ tight-balance target keeps it at one.
+  it('gives a clean run of a tight-balance job three stars from its stored solution', () => {
+    // L040's stored solution balances at 87, which the old 90+ target kept at one star.
     const level = { ...CAREER_LEVELS[39], twist: 'tight_balance' as const };
     const session = new LevelSession({ mode: 'career', level }, 1_000);
     for (let index = 0; index < level.solution.length; index += 1) {
       expect(placeClean(session, level.solution[index], 2_000 + index * 100)).toBe(true);
     }
-    const result = session.secureAndComplete(3_000);
-    expect(session.metrics().balance).toBeGreaterThanOrEqual(80);
     expect(session.metrics().balance).toBeLessThan(90);
-    expect(result?.stars).toBe(1);
+    expect(session.secureAndComplete(3_000)?.stars).toBe(3);
   });
 });
