@@ -45,7 +45,7 @@ export class AdvancedFlooringRoute{
    const x=-4.9+i*.72;addBox(scene,[.52,.105,1.1],[x,.06,2.9],'#605c46');for(let n=0;n<5;n++)addBox(scene,[.56,.055,1.1],[x,.18+n*.056,2.9],'#cddbd8');
   }
   const start=this.location(contract.start),finish=this.location(contract.finish);
-  for(const x of [-.68,.68]){addBox(scene,[.09,1.9,.09],[finish.x+x,.95,finish.z],'#bfcbd0');addBox(scene,[.09,1.2,.09],[start.x+x,.60,start.z],'#bfcbd0');}addBox(scene,[1.45,.25,.12],[finish.x,1.9,finish.z],'#e5b651');
+  for(const x of [-.68,.68]){addBox(scene,[.09,2.1,.09],[finish.x+x,1.05,finish.z],'#bfcbd0');addBox(scene,[.09,1.2,.09],[start.x+x,.60,start.z],'#bfcbd0');}addBox(scene,[1.45,.25,.12],[finish.x,2.1,finish.z],'#e5b651');
   for(const x of [-4.8,4.8])for(const z of [-3.3,0,3.3]){
    addBox(scene,[.29,.07,.29],[x,.035,z],'#374348');const cone=new T.Mesh(new T.ConeGeometry(.115,.35,12),new T.MeshStandardMaterial({color:'#f47832'}));cone.position.set(x,.23,z);scene.add(cone);addCylinder(scene,.078,.065,[x,.24,z],'#f5eee3');
   }
