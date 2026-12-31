@@ -66,7 +66,7 @@ export class RefuseRats{
  // ---- what they know ---------------------------------------------------------------
  private lookRound(dt:number){
   const sim=this.sim,add=(key:unknown,p:Point,r:number)=>{const o=this.was.get(key),j=o?far(o,p):9,k=j<.4?1/dt:0;this.known.push({x:p.x,z:p.z,r,vx:o?(p.x-o.x)*k:0,vz:o?(p.z-o.z)*k:0});this.was.set(key,{x:p.x,z:p.z});};
-  this.known=[];for(const s of this.scares)add(s,s,s.r);for(const a of sim.people)if(!a.gone&&a.aboard===null)add(a,a,BODY);for(const b of sim.big)if(b.where==='moving')add(b,b,.75);
+  this.known=[];for(const s of this.scares)add(s,s,s.r);/* The player gets half a step more room than anybody: a rat is never under their feet. */for(const a of sim.people)if(!a.gone&&a.aboard===null)add(a,a,a===sim.you?.agent?BODY+.35:BODY);for(const b of sim.big)if(b.where==='moving')add(b,b,.75);
   if(sim.lorryHere)for(const k of [-3,0,3])add('lorry'+k,local(sim.lorry.pose,0,k),LORRY.half+.5);
   // Where it is all being watched from: over the player's shoulder, or from the front of the site when the crew have it.
   const y=sim.you;if(y&&(y.mode==='walk'||y.mode==='push')){const b=y.agent.with??y.agent;this.eyes=[local(b,0,-4.5)];}else this.eyes=sim.cleaners.map(a=>({x:a.x+4,z:a.z+11}));
@@ -76,7 +76,8 @@ export class RefuseRats{
  private room(p:Point,vx:number,vz:number,ahead:number){
   let best=9;for(const s of this.known){const dx=s.x-p.x,dz=s.z-p.z;if(dx*dx+dz*dz>20)continue;const wx=s.vx-vx,wz=s.vz-vz,ww=wx*wx+wz*wz,t=ww<1e-6?0:clamp(-(dx*wx+dz*wz)/ww,0,ahead);best=Math.min(best,Math.hypot(dx+wx*t,dz+wz*t)-s.r);}return best;
  }
- private worried(r:Rat){return this.room(r,0,0,this.calm?2.6:1.25)<(this.calm?1.3:.72);}
+ /** The player on the move clears a wider patch: they are off before the boots arrive, not from under them. */
+ private worried(r:Rat){const a=this.sim.you?.agent;return !!a&&a.speed>.1&&far(a,r)<(this.calm?3.3:1.75)||this.room(r,0,0,this.calm?2.6:1.25)<(this.calm?1.3:.72);}
  private clear(p:Point){return Math.abs(p.x)<21&&p.z>-17&&p.z<9&&pedestrianClear(p,this.solids,RAT_ROOM+.02);}
  /** Never where the player has to stand, put something down or walk. */
  private inTheWay(p:Point){
@@ -122,7 +123,7 @@ export class RefuseRats{
   r.doing='food';r.watch=null;const at=first??this.byBin(r)??this.byPlayer(r);if(!at){r.sniff=true;yield* this.wait(this.between(.5,1));r.sniff=false;return;}r.spot=at;if(!(yield* this.go(r,at,this.pace.dash,true)))return;
   r.sniff=true;yield* this.wait(this.between(.9,1.9));r.sniff=false;r.food=1;yield* this.wait(.25);
   if(this.random()<.7){const to=this.random()<.75?this.byPlayer(r):this.byBin(r);if(to){r.spot=to;if(!(yield* this.go(r,to,this.pace.dash,true)))return;}}
-  r.doing='eat';const y=this.sim.you?.agent;if(y)yield* this.face(r,y,.9);r.sit=true;yield* this.wait(.6);while(r.food>0){const dt=yield;r.food=Math.max(0,r.food-dt/5.5);}yield* this.wait(1.4);r.sit=false;yield* this.wait(.45);
+  r.doing='eat';const y=this.sim.you?.agent;if(y)yield* this.face(r,y,.9);r.sit=true;yield* this.wait(.6);const hungry=this.between(2.6,4.6);while(r.food>0){const dt=yield;r.food=Math.max(0,r.food-dt/hungry);}yield* this.wait(1.3);r.sit=false;yield* this.wait(.45);
  }
  private bolt(r:Rat){
   // Off to the side they are not coming from, or right home if there is nowhere.

@@ -7,16 +7,16 @@ import {bot,play,type Report} from './refuse-round-play';
 /** Walks up, stands about while it spills, and only then does the job. */
 const messy=(s:RefuseSim):Input=>{const g=s.you?.goal,a=s.you?.agent;return s.time<110&&g&&a&&Math.hypot(a.x-g.x,a.z-g.z)<4?IDLE:bot(s);};
 const KINDS={clean:{hands:true,input:bot},messy:{hands:true,input:messy},crew:{hands:false,input:undefined}} as const;
-type Seen={most:number;closest:number;who:string;solid:string[];inTheWay:string[];after:number;last:number;fastest:number;turnUp:number;poppedNear:string[];track:string};
+type Seen={most:number;closest:number;player:number;who:string;solid:string[];inTheWay:string[];after:number;last:number;fastest:number;turnUp:number;poppedNear:string[];track:string};
 function shift(n:number,kind:keyof typeof KINDS,calm=false):{r:Report;s:Seen}{
- const s:Seen={most:0,closest:9,who:'',solid:[],inTheWay:[],after:0,last:0,fastest:0,turnUp:0,poppedNear:[],track:''};let tick=0;
+ const s:Seen={most:0,closest:9,player:9,who:'',solid:[],inTheWay:[],after:0,last:0,fastest:0,turnUp:0,poppedNear:[],track:''};let tick=0;
  const r=play(n,KINDS[kind].hands,{input:KINDS[kind].input,watch:sim=>{const rats=new RefuseRats(sim,calm),was=new Map<number,{x:number;z:number}>();rats.onEvent=e=>{if(e==='out')s.turnUp++;};return dt=>{
   rats.step(dt);const out=rats.out,solids=out.length?sim.solids():[],y=sim.you;s.most=Math.max(s.most,out.length);if(out.length){s.last=r2(sim.time);if(sim.state.stage!=='bags')s.after+=dt;}
   if(tick++%30===0)s.track+=out.map(q=>q.id+':'+q.x.toFixed(2)+','+q.z.toFixed(2)).join(' ')+'|';
   for(const q of rats.rats){const w=was.get(q.id),p={x:q.x,z:q.z};
    if(!q.out){was.delete(q.id);continue;}if(w)s.fastest=Math.max(s.fastest,Math.hypot(p.x-w.x,p.z-w.z)/dt);was.set(q.id,p);
    if(!pedestrianClear(p,solids,RAT_ROOM-.02))s.solid.push(q.doing+' @'+sim.time.toFixed(1));
-   for(const a of sim.people)if(!a.gone&&a.aboard===null){const d=Math.hypot(a.x-p.x,a.z-p.z);if(d<s.closest){s.closest=d;s.who=a.id+' '+q.doing+' @'+sim.time.toFixed(1);}}
+   for(const a of sim.people)if(!a.gone&&a.aboard===null){const d=Math.hypot(a.x-p.x,a.z-p.z);if(a===sim.you?.agent)s.player=Math.min(s.player,d);if(d<s.closest){s.closest=d;s.who=a.id+' '+q.doing+' @'+sim.time.toFixed(1);}}
    for(const b of sim.big)if(b.where==='moving'&&Math.hypot(b.x-p.x,b.z-p.z)<.95)s.solid.push('big bin @'+sim.time.toFixed(1));
    // Nothing the player has to stand on or pick up ever has a rat sat on it.
    if(q.speed===0&&y?.goal&&(y.press!==null||q.sit)&&Math.hypot(y.goal.x-p.x,y.goal.z-p.z)<.5)s.inTheWay.push(q.doing+' @'+sim.time.toFixed(1));
@@ -32,7 +32,7 @@ describe('site rats on the rubbish round',()=>{
   sim.litter[0].pull=0;sim.sync({...sim.state,done:['bag-1']});expect(lying()).toBe(0);
  });
  for(const calm of [false,true])for(const n of [1,2,3])for(const kind of ['clean','messy','crew'] as const)it('shift '+n+', '+kind+(calm?', reduced motion':'')+': never touched, never through anything, never in the way, all gone when it is clean',()=>{
-  const {r,s}=run(n,kind,calm);expect(r.trace).toEqual([]);expect(r.state.stage).toBe(COMPLETE);expect(s.solid).toEqual([]);expect(s.inTheWay).toEqual([]);expect(s.closest,s.who).toBeGreaterThan(.5);expect(s.after).toBe(0);expect(s.turnUp).toBeGreaterThan(0);
+  const {r,s}=run(n,kind,calm);expect(r.trace).toEqual([]);expect(r.state.stage).toBe(COMPLETE);expect(s.solid).toEqual([]);expect(s.inTheWay).toEqual([]);expect(s.closest,s.who).toBeGreaterThan(.5);expect(s.player,'the player').toBeGreaterThan(.8);expect(s.after).toBe(0);expect(s.turnUp).toBeGreaterThan(0);
   if(kind==='messy')expect(s.most).toBeGreaterThanOrEqual(4);else expect(s.most).toBeLessThanOrEqual(2);
   // With reduced motion they walk.
   expect(s.fastest).toBeLessThan(calm?1:2.4);
