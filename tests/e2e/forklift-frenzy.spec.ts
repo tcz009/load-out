@@ -139,7 +139,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-workshop')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().music.requestedCue)).toBe('menu');
-    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 15 shifts done');
+    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 of 15 shifts done');
     expect(errors).toEqual([]);
   });
 });

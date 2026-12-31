@@ -2,7 +2,7 @@ import {expect,test,type Locator} from '@playwright/test';
 import {boot,openWorkshopJob,workshopJob} from './helpers';
 import {playShift,startShift} from './telehandler-player';
 const READY={timeout:60000},pose=async(job:Locator)=>(await job.getAttribute('data-pose'))!.split(',').map(Number);
-test('Over the Barrier by hand: pick up, reach over, land it, bring the boom home, back to the Workshop',async({page},info)=>{
+test('Over the Barrier by hand: pick up, reach over, land it, bring the boom home, back to Jobs',async({page},info)=>{
  test.setTimeout(420000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});
  await boot(page);const mount=await workshopJob(page,'open-telehandler');await mount.click();
  const job=page.locator('.tele-job');await expect(job).toHaveAttribute('data-ready','true',READY);await startShift(page,'TH001');await expect(job).toHaveAttribute('data-driving','true');

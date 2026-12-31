@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/menu.css';
 import { LoadOutApp } from './ui/app';
 import { installBuildUpdate } from './ui/build-update';
 

@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openLocker} from './helpers';
 import {begin,courseFor,step,type Stage,type TicketId} from '../../src/plant/training';
 import {solveGoal} from '../plant-course-replay';
 import {driveTicket,startTicket} from './ticket-player';
@@ -60,10 +60,10 @@ test('Height assessment unlocks access platform tickets; mobile advanced course 
  await page.locator('.ticket-run [data-pt=exit]').click({timeout:20_000});
  await root.locator('[data-plant-ui=exit]').click({timeout:20_000});
  await expect(page.locator('#screen-workshop [data-action=open-plant-yard]')).toBeVisible();
- await page.locator('[data-action=nav-crew]').click();
+ await openLocker(page);
  await expect(page.locator('.plant-ticket-chip.done')).toHaveCount(2);
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);
- await page.locator('[data-action=nav-crew]').click();
+ await openLocker(page);
  await expect(page.locator('.plant-ticket-chip.done')).toHaveCount(2);
  await page.locator('.nav-item[data-nav=career]').click();
  await page.locator('#screen-career [data-action=open-plant-yard]').click();
@@ -83,7 +83,7 @@ test('Crane training and practical assessment unlock heavy shift and persist to 
  await root.locator('[data-plant-ui=exit]').click({timeout:20_000});
  await expect(page.locator('#screen-career [data-action=open-plant-yard]')).toBeVisible();
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);
- await page.locator('[data-action=nav-crew]').click();
+ await openLocker(page);
  await expect(page.locator('.plant-ticket-chip.done')).toHaveCount(1);
  await page.locator('#screen-crew [data-action=open-plant-yard]').click();
  await expect(root.locator('[data-ticket=crane][data-plant-stage=contract]')).toBeEnabled();

@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {playCarPark} from './car-park-player';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
-test('combined Workshop: named real Car Park kit claims and first vehicle park, then honest abort',async({page},info)=>{
+test('combined Jobs: named real Car Park kit claims and first vehicle park, then honest abort',async({page},info)=>{
  test.setTimeout(1200000);const errors:string[]=[],http:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1:'))http.push(r.status()+' '+r.url());});await boot(page);const career=await supportCareerState(page);await expectSupportClear(page,'open-car-park',0);await openWorkshopJob(page,'open-car-park');const root=page.locator('.car-park-shift');await expect(root).toBeVisible({timeout:60000});
  const capture=async(label:string)=>{await page.screenshot({path:info.outputPath(label+'.png')});return root.evaluate(e=>({...e.dataset}));};const records:any[]=[];
  await expect(root).toHaveAttribute('data-phase','setup');await expect(root).toHaveAttribute('data-board-event','workshop:car-park');await expect(root).toHaveAttribute('data-board-claims','[]');await expect(root.locator('[data-cp-crew=site]')).toHaveText('Terry · Site kit · Standby');await expect(root.locator('[data-cp-crew=gate]')).toHaveText('Lee · Security · Standby');records.push({label:'start',values:await capture('01-start-named-crew')});

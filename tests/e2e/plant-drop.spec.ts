@@ -32,7 +32,7 @@ async function play(page:Page,s:Locator,until:string){
 // The whole job is 850 game seconds of work, and GitHub's Chromium plays the game at half
 // speed. So it is played in two halves at normal game speed, Assist never used, the count
 // right at every stage. The second starts from the very save the first must end with.
-test('Forklift Pair by keyboard, first half from the Workshop menu: three machines in, bottle swapped, two loads delivered',async({page})=>{
+test('Forklift Pair by keyboard, first half from Jobs menu: three machines in, bottle swapped, two loads delivered',async({page})=>{
  test.setTimeout(1500000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const s=await open(page,{width:1440,height:900});await expect(s).toHaveAttribute('data-task','arrive');
  const seen=await play(page,s,'return');for(const d of ['off lower-3','off lower-2','work lower-3','work lower-2'])expect(seen).toContain('drive '+d);
  const end=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as PairState,KEY);expect(facts(end)).toEqual(facts(halfDone()));
