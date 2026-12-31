@@ -889,6 +889,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await page.evaluate(() => {
       const app = (window as any).__loadout;
       app.tutorial.active = false;
+      // Without the tutorial Jim is free to tell a joke, and one started between the wait and the reading below.
+      app.save.settings.banterFrequency = 'quiet';
       app.audio.stopVoice();
     });
     await waitForVoiceIdle(page, 10_000);
