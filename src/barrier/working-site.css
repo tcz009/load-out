@@ -60,5 +60,8 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
  .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p:empty{display:none}
  .ws-shift[data-auto=true] .ws-floor>p,.ws-shift[data-phase=show] .ws-floor>p{max-width:60vw}
  .ws-shift .ws-stick{background:radial-gradient(circle,#263d62b8,#162a45b8)}
+ /* On bright ground as well: a dark edge round the words, and what is off is dimmed by its colours, not seen through. */
+ .ws-shift .ws-actions label{color:#ffe7a8;text-shadow:0 0 2px #0d1a30,0 0 3px #0d1a30,0 0 4px #0d1a30,0 1px 2px #0d1a30}.ws-shift .ws-actions select{text-shadow:none}
+ .ws-shift .ws-actions button:disabled{opacity:1;background:#1a2a42e6;border-color:#4a5f7c;color:#9fb2c8}
  .ws-shift .ws-actions{align-self:end}.ws-shift .ws-actions label{font-size:.58rem;gap:1px}.ws-shift .ws-actions button{font-size:.70rem;min-height:38px;padding:3px 5px}
 }
