@@ -2,8 +2,9 @@ import {expect,test} from 'vitest';
 import type {ForkInput} from '../src/plant/forklift-motion';
 import {STORES} from '../src/site-service/restock-data';
 import {FIXED,LORRY_WALLS,palletShape,type PalletAt} from '../src/site-service/restock-crew';
-import {RESTOCK_STORAGE} from '../src/site-service/restock-plan';
-import {DT,Eyes,bodyShape,machineTouches,play,seen} from './restock-play';
+import {LOW_LIFT,PICK_Z,RESTOCK_STORAGE} from '../src/site-service/restock-plan';
+import {DT,Eyes,bodyShape,machineTouches,play,seen,type Frame} from './restock-play';
+import {RestockAssist,RestockYard} from '../src/site-service/restock-yard';
 
 test('nobody and nothing goes through anything, and they move at a working pace, all job long',()=>{
  const eyes=new Eyes(),hit=new Map<string,string>();
@@ -26,16 +27,37 @@ test('nobody waits long, and the driver is in the cab before the lorry moves',()
  expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(10);
 },120000);
 
-test('a player who drives anyhow cannot run anybody over, or be walked into',()=>{
- let done=0;for(const seed of [3,11,29,47,83,131]){
-  let n=seed*7919;const roll=()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};let hold=0,wild:ForkInput={throttle:0,steer:0,lift:0};const eyes=new Eyes(),bad:string[]=[];
-  // Every few seconds they swing about with nothing on the forks. Some leave it where the crew's own driver would hand it back, and that is allowed.
-  try{play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry','jake','maya'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);},(f,own)=>{
-   if((hold-=DT)<-4&&!f.yard.motion.carrying&&f.phase!=='clear'&&f.phase!=='pickup'){hold=1+roll()*1.5;wild={throttle:roll()<.5?-1:1,steer:roll()*2-1,lift:0};}return hold>0&&!f.yard.motion.carrying&&(f.phase==='stage'||f.phase==='store')?wild:own;},480);done++;}catch(e){if(!/^Still in/.test((e as Error).message))throw e;}
-  expect(bad).toEqual([]);expect(eyes.wrong).toEqual([]);expect(eyes.jumps).toEqual([]);
+/** Swings about every few seconds with nothing on the forks, for the first three and a half minutes. */
+const wildly=(seed:number,phases:readonly string[],until=210)=>{
+ let n=seed*7919;const roll=()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};let hold=0,wild:ForkInput={throttle:0,steer:0,lift:0};
+ return (f:Frame,own:ForkInput)=>{const may=f.t<until&&!f.yard.motion.carrying&&phases.includes(f.phase);if((hold-=DT)<-4&&may){hold=1+roll()*1.5;wild={throttle:roll()<.5?-1:1,steer:roll()*2-1,lift:0};}return hold>0&&may?wild:own;};
+};
+test('a player who drives anyhow cannot run anybody over, and the crew can always finish it for them',()=>{
+ const took:string[]=[];
+ for(const seed of [3,11,29,47,83,131,7,19]){
+  const eyes=new Eyes(),bad:string[]=[];let back=0,still=0,worst=0;
+  const {t}=play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry','jake','maya'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);
+   // A crew button that is on and does nothing is a dead button.
+   still=['pickup','carry','clear'].includes(f.phase)&&Math.abs(f.yard.motion.pose.speed)<.01?still+DT:0;worst=Math.max(worst,still);},wildly(seed,seed===7||seed===19?['stage','store','pickup']:['stage','store']),480,()=>{back++;});
+  expect(back,'the wheel handed back to somebody who has stopped driving').toBeLessThan(3);
+  took.push(seed+': '+t.toFixed(0)+' s, handed back '+back+', longest still '+worst.toFixed(1));expect(bad).toEqual([]);expect(eyes.wrong).toEqual([]);expect(eyes.jumps).toEqual([]);expect(worst).toBeLessThan(15);
  }
- console.log('wild drivers who still got it done in eight minutes',done);expect(done).toBeGreaterThan(0);
+ process.stderr.write(took.join('\n')+'\n');
 },300000);
+
+test('turned right round in front of the lorry, the crew still take the pallet from the yard side',()=>{
+ // Seed 83 of 30 December: it chose the end inside the lorry, and drove to and fro for ever.
+ for(const heading of [0,.8,-.8,Math.PI/2,-Math.PI/2,Math.PI])for(const z of [9,12.5]){
+  const y=new RestockYard(),auto=new RestockAssist();Object.assign(y.crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(y.crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});y.crew.colin.cab=true;y.offer(0);Object.assign(y.motion.pose,{x:-.5,z,heading});
+  let t=0;while(!y.motion.carrying){t+=DT;if(t>90)throw Error('Never picked up from heading '+heading+', z '+z+', lost '+auto.lost);y.step(auto.next(DT,y,'pickup'),DT);}
+ }
+},60000);
+
+test('when there is no way at all the crew say so soon, instead of driving to and fro',()=>{
+ const y=new RestockYard(),auto=new RestockAssist();Object.assign(y.crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(y.crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});y.offer(0);
+ // Another pallet left right across the only way in.
+ Object.assign(y.crew.pallets[1],{x:0,y:0,z:3.2,where:'bay'});let t=0;while(!auto.lost){t+=DT;if(t>110)throw Error('Never said so');y.step(auto.next(DT,y,'pickup'),DT);}expect(y.motion.carrying).toBe(false);
+},60000);
 
 test('the way it used to be drawn is caught by the same checks',()=>{
  // As it was until 30 December: slid from inside the lorry in 4.8 s, then put down on the ground by the lift.

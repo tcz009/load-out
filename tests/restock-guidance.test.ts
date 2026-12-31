@@ -96,6 +96,12 @@ for(const view of ['cab','forks'])it('frames '+view+' working points between por
   if(view==='cab')expect(camera.position.distanceTo(new T.Vector3(0,SEAT_EYE.y,z-SEAT_EYE.ahead)),'eye in the seat at '+z).toBeLessThan(.2);
  }
 });
+it('hands the wheel back with a message when the crew are lost, and their button works again',()=>{
+ const {shift,tick,motion}=delivery(4.6);shift.turn.press('crew-whole');shift.assist={lost:true,next:()=>({throttle:0,steer:0,lift:0})};
+ tick();expect(shift.turn.on).toBe(false);expect(shift.hints.text(shift.time,shift.note,shift.waitingEntry,false)).toBe('The crew cannot find a clear way from here. Move a little and ask again.');
+ // The player has the machine, and the crew can be asked again.
+ expect(shift.canDrive).toBe(true);expect(shift.turn.press('crew-whole')).not.toBe(null);for(let i=0;i<60*25&&!motion.carrying;i++)tick();expect(motion.carrying).toBe(true);
+});
 
 it('keeps the eye in the seat and the hands in the picture at every fork height',()=>{
  for(const aspect of [390/844,844/390])for(let f=.1;f<=2;f+=.1){const {shift,camera,motion}=delivery(4.6,f);let hidden=false;Object.assign(shift.fork,{setOperatorVisible(on:boolean){if(!on)hidden=true;}});camera.aspect=aspect;shift.view='cab';shift.look(0);

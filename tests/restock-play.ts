@@ -9,13 +9,13 @@ import {END_ON,LOW_LIFT} from '../src/site-service/restock-plan';
  * walking, and every step looked at. */
 export type Frame={t:number;dt:number;yard:RestockYard;phase:string;/** the crew's driver starts from scratch */fresh?:()=>void};
 export const DT=1/60;
-export function play(look:(f:Frame)=>void,drive?:(f:Frame,own:ForkInput)=>ForkInput,limit=420){
+export function play(look:(f:Frame)=>void,drive?:(f:Frame,own:ForkInput)=>ForkInput,limit=420,/** the crew could not find a way: what the player does about it */back?:(f:Frame)=>void){
  const yard=new RestockYard();let auto=new RestockAssist();const c=yard.crew,times:Record<string,number>={},waits:number[]=[];let phase='opening',t=0,next=0,brought=0,ready=-1,wait=0,atBar=false;const frame:Frame={t:0,dt:DT,yard,phase,fresh:()=>{auto=new RestockAssist();}};c.call();
  const at=(k:string)=>{times[k]??=t;};
  while(phase!=='complete'){
   t+=DT;if(t>limit)throw Error('Still in '+phase+' '+next+' after '+limit+' s, people '+c.mates.map(m=>m.id+' '+m.x.toFixed(2)+','+m.z.toFixed(2)+' held '+m.held.toFixed(1)).join(' ')+' machine '+JSON.stringify(yard.motion.pose)+' lost '+auto.lost);
   const task:RestockTask=phase==='pickup'?'pickup':phase==='carry'?'carry':phase==='clear'?'clear':'wait',driving=['stage','pickup','carry','clear'].includes(phase)||phase==='store'&&next<3;
-  frame.t=t;frame.phase=phase;const own=driving?auto.next(DT,yard,task):null,r=yard.step(own&&drive?drive(frame,own):own,DT);
+  frame.t=t;frame.phase=phase;const own=driving?auto.next(DT,yard,task):null;if(auto.lost&&back){back(frame);auto=new RestockAssist();}const r=yard.step(own&&drive?drive(frame,own):own,DT);
   if(r?.event==='pickup'&&phase==='pickup')phase='carry';
   if(r?.event==='drop'&&phase==='carry')phase=yard.onBay()?'clear':'pickup';
   if(phase==='carry'&&yard.liftClear){if(next<3&&brought===next){brought=next+1;c.bring(brought);}if(next===3)c.closeUp();}

@@ -1,5 +1,5 @@
 import {driveWay,type Berth} from '../plant/drive-plan';
-import {comingAt} from '../plant/banksman';
+import {comingAt,footprint} from '../plant/banksman';
 import {F25,ForkliftAssist,ForkliftMotion,TRAVEL,axle,forward,line,overlaps,wrapAngle,type AssistStep,type ForkInput,type Pt,type Solid,type StillagePose,type Support} from '../plant/forklift-motion';
 import {CROSSING,END_ON,HOME,LOW_LIFT,PICKED,PLATE,SITE,START_Z,TRACK,TRUCK_Z,WAIT_AXLE,carryLegs,clearLegs,dropFor,insideGoodsIn,palletYaw,returnLegs,type Leg} from './restock-plan';
 import {FIXED,RestockCrew} from './restock-crew';
@@ -83,8 +83,12 @@ export class Guide{
 }
 /** Places with room to turn round, out by the lorry and on the site. */
 const OPEN:readonly Berth[]=[{x:0,z:11.5,h:Math.PI},{x:0,z:14,h:Math.PI},{x:-1,z:13,h:Math.PI/2},{x:0,z:12,h:-Math.PI/2},{x:0,z:11,h:0},{x:3,z:9,h:-Math.PI/2},{x:-15.5,z:9,h:Math.PI/2},{x:-15.5,z:9,h:-Math.PI/2},{x:-17,z:11,h:Math.PI},{x:-20,z:7,h:0}];
+/** How far back it lines up before the forks go in. */
+const RUN_UP=2.8;
+/** Seconds: long enough for any one move, all the way to a bar as well. Still driving after this, it is not getting there. */
+const LONG=140;
 export class RestockAssist{
- private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private rest=0;private tries=0;private jam=0;private held=0;private stuck=0;private last='';private been=new Set<Berth>();lost=false;/** who or what it has stopped for */waitsFor='';
+ private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private rest=0;private tries=0;private jam=0;private held=0;private stuck=0;private went=0;private idled=0;private last='';private been=new Set<Berth>();lost=false;/** who or what it has stopped for */waitsFor='';
  private look(y:RestockYard,there:Berth,tries=60000):AssistStep[]|null{const m=y.motion,a=axle(m.pose);return driveWay({x:a.x,z:a.z,h:m.pose.heading},there,{solids:y.solids().filter(s=>(s.y0??0)<2),hx:m.carrying?END_ON.hx:.42,front:m.carrying?HOME+END_ON.hz:F25.tip,ok:(_,b)=>b.x<SITE.east&&b.x>SITE.west&&b.z<SITE.south,tries});}
  private way(y:RestockYard,to:Berth):AssistStep[]|null{
   const m=y.motion,p=m.pose,a=axle(p),h=p.heading;if(gap(a,to)<.12&&Math.abs(wrapAngle(h-to.h))<.03)return [];
@@ -111,11 +115,13 @@ export class RestockAssist{
   const out=(d:number)=>():AssistStep[]=>{const a=axle(m.pose),f=forward(m.pose.heading);return [{kind:'drive',path:line(a,{x:a.x-f.x*d,z:a.z-f.z*d},.2),reverse:true,speed:1.2}];};
   if(t==='wait'){q.push(()=>Math.abs(m.pose.fork-low)<.03?[]:[{kind:'fork',top:low}]);const k=y.crew.due;if(k&&m.pose.x<-3)q.push(()=>this.follow(y,legsFor('wait',k)));q.push(()=>this.way(y,{x:0,z:WAIT_AXLE,h:Math.PI}));}
   if(t==='pickup'){
-   const s=y.cargo!,h=Math.abs(s.x)<1&&s.z<3?/* on the lorry's lift: there is only the one side to come at it from */Math.PI:Math.abs(wrapAngle(s.yaw-m.pose.heading))<Math.PI/2?s.yaw:s.yaw+Math.PI,f=forward(h),on={x:s.x-f.x*PICKED,z:s.z-f.z*PICKED},from={x:on.x-f.x*2,z:on.z-f.z*2};
-   if(gap(axle(m.pose),on)<1.8)q.push(out(2));
+   const s=y.cargo!,lift=Math.abs(s.x)<1&&s.z<3,near=Math.abs(wrapAngle(s.yaw-m.pose.heading))<Math.PI/2?s.yaw:s.yaw+Math.PI,spot=(h:number,back:number)=>{const f=forward(h);return {x:s.x-f.x*(PICKED+back),z:s.z-f.z*(PICKED+back),h};};
+   // The end it faces already, if a machine can stand there at all. On the lorry's lift there is only the one side to come at it from.
+   const solids=y.solids().filter(o=>(o.y0??0)<2),room=(h:number)=>!footprint(spot(h,RUN_UP),h,BARE,BARE_AT,.01).some(b=>solids.some(o=>overlaps(b,{x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0}))),h=lift?Math.PI:room(near)||!room(near+Math.PI)?near:near+Math.PI,on=spot(h,0),from=spot(h,RUN_UP);
+   if(gap(axle(m.pose),on)<RUN_UP-.2)q.push(out(RUN_UP));
    // Still on its way back from the bars: along the track first.
    if(y.index&&s.x>-3&&(m.pose.x<-3||Math.abs(wrapAngle(m.pose.heading-Math.PI))>.12))q.push(()=>this.follow(y,legsFor('wait',y.index)));
-   q.push(()=>[{kind:'fork',top:s.y+END_ON.slab-.004}],()=>this.way(y,{...from,h}),()=>[{kind:'drive',path:line({x:from.x,z:from.z},on,.15),speed:.8},{kind:'pick'}]);
+   q.push(()=>[{kind:'fork',top:s.y+END_ON.slab-.004}],()=>this.way(y,from),()=>[{kind:'drive',path:line({x:from.x,z:from.z},on,.15),speed:.8},{kind:'pick'}]);
   }
   if(t==='carry')q.push(()=>{const g=y.cargo!;return [{kind:'fork',top:(Math.abs(g.x)<2&&g.z<2?LOW_LIFT:0)+END_ON.slab+TRAVEL.load}];},()=>this.follow(y,legsFor('carry',y.index)),()=>y.onBayAbove()?[{kind:'drop'}]:null);
   if(t==='clear')q.push(()=>this.follow(y,legsFor('clear',y.index)),()=>{const g=y.cargo,p=m.pose;return g&&gap(p,g)<3.6?out(3.7-gap(p,g))():[];});
@@ -123,7 +129,12 @@ export class RestockAssist{
  /** Moves off along the way it points, then looks for a way again. */
  private backOff(y:RestockYard,t:RestockTask,by:number):ForkInput{
   // The other way next time, and further, if that was no good.
-  const n=this.stuck++;by*=(n%2?-1:1)*(1+.25*Math.min(4,n>>1));this.jam=this.held=0;this.lost=n>11;this.build(y,t);this.queue.unshift(()=>{const p=y.motion.pose,a=axle(p),f=forward(p.heading);return [{kind:'drive',path:line(a,{x:a.x+f.x*by,z:a.z+f.z*by},.2),reverse:by<0,speed:.8}];});return STILL;
+  const n=this.stuck++;by*=(n%2?-1:1)*(1+.25*Math.min(4,n>>1));this.jam=this.held=0;this.lost||=n>11;this.build(y,t);this.queue.unshift(()=>{const p=y.motion.pose,a=axle(p),f=forward(p.heading);return [{kind:'drive',path:line(a,{x:a.x+f.x*by,z:a.z+f.z*by},.2),reverse:by<0,speed:.8}];});return STILL;
+ }
+ /** Everything on the list is done. Waiting in the right place is fine; anywhere else, or with the job not done, it starts again. */
+ private idle(dt:number,y:RestockYard,t:RestockTask):ForkInput{
+  const a=axle(y.motion.pose),there=t==='wait'&&gap(a,{x:0,z:WAIT_AXLE})<.3;if(there||(this.idled+=dt)<1)return STILL;
+  this.idled=0;this.lost||=++this.stuck>11;this.build(y,t);return STILL;
  }
  /** People go first at the crossing: it stops at the line for anybody on it or about to step out. */
  private giveWay(y:RestockYard,dir:number):boolean{
@@ -133,10 +144,10 @@ export class RestockAssist{
   return left>-.5&&left<stop;
  }
  next(dt:number,y:RestockYard,t:RestockTask):ForkInput{
-  const key=t+y.index;if(key!==this.key){this.key=key;this.held=this.stuck=this.tries=0;this.build(y,t);}
+  const key=t+y.index;if(key!==this.key){this.key=key;this.held=this.stuck=this.tries=this.went=this.idled=0;this.lost=false;this.build(y,t);}
   if((this.rest-=dt)>0)return STILL;
-  while(!this.run||this.run.done){const make=this.queue[0];if(!make){this.run=null;return STILL;}this.queue.shift();const steps=make();if(!steps){this.rest=.6;this.queue.unshift(make);this.lost=++this.tries>12;/* no way from here: a little way on there may be */return this.tries%3?STILL:this.backOff(y,t,1.5);}this.run=new ForkliftAssist(steps);}
-  const m=y.motion,p=m.pose,i=this.run.input(m,y.cargo,dt);
+  while(!this.run||this.run.done){const make=this.queue[0];if(!make){this.run=null;return this.idle(dt,y,t);}this.queue.shift();const steps=make();if(!steps){this.rest=.6;this.queue.unshift(make);this.lost||=++this.tries>12;/* no way from here: a little way on there may be */return this.tries%3?STILL:this.backOff(y,t,1.5);}this.run=new ForkliftAssist(steps);}
+  const m=y.motion,p=m.pose,i=this.run.input(m,y.cargo,dt);if((i.throttle||i.lift)&&(this.went+=dt)>LONG)this.lost=true;
   // Anybody or anything of theirs in front of it, or about to be: it waits.
   if(Math.abs(i.throttle)>.03){
    const dir=Math.sign(i.throttle);if(this.giveWay(y,dir)){this.held=0;return {...STILL,steer:i.steer};}
