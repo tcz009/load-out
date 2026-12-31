@@ -292,6 +292,8 @@ dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
 .job-guide-film video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--button); background: var(--edge); }
 .job-guide-film strong { display: block; color: #fff; }
 .job-guide-button { flex: none !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px; margin: 0 !important; padding: 0 !important; border: 2px solid var(--line) !important; border-radius: var(--button) !important; background: var(--navy) !important; color: #fff !important; font-size: 20px !important; font-weight: 900 !important; line-height: 1 !important; pointer-events: auto; cursor: pointer; }
+/* The ? takes its own room in the row: whatever a job lays beside its Back button starts this much further along. */
+[role=dialog]:has(header .job-guide-button) { --guide: 54px; }
 /* Sideways, the stillage jobs lay the crew row along the top, so the ? stands left of the title instead of under that row. */
 @media (max-height: 480px) and (orientation: landscape) {
   .bl-shift[data-logistics] .bc-head .job-guide-button { order: -1; }

@@ -31,16 +31,18 @@ body:has(.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:none!important}
  * the stock count come back when the machine is parked. */
 .pit-team[data-driving=true] :is(.pt-head div,.pt-stock){display:none}
 .pit-team[data-driving=true] .pt-head [data-pt=sound]{margin-left:auto}
-.pit-team[data-driving=true] .pt-top{top:calc(env(safe-area-inset-top) + 8px);left:calc(max(10px,env(safe-area-inset-left)) + 92px);transform:none;width:min(380px,27vw);justify-items:start;text-align:left}
+.pit-team[data-driving=true] .pt-top{top:calc(env(safe-area-inset-top) + 8px);left:calc(max(10px,env(safe-area-inset-left)) + 92px + var(--guide,0px));transform:none;width:min(380px,27vw);justify-items:start;text-align:left}
 @media(max-height:460px){.pit-team[data-driving=true] .pt-top p{font-size:.78rem;padding:5px 9px}}
 @media(max-width:600px) and (min-height:461px){.pit-team[data-driving=true] .pt-top{left:10px;width:auto;right:10px}.pit-team[data-driving=true] .pt-top p{font-size:.74rem;padding:4px 8px}.pit-team[data-driving=true] .pt-step{margin-left:86px;max-width:calc(100% - 228px)}.pit-team[data-driving=true] .pt-head [data-pt=view]{min-width:86px}}
 /* Sideways phones have no height to give: the four levels sit two by two, beside
  * the prompt at the wheel and under it otherwise, clear of everything below. */
 @media(max-height:460px){.pt-sound{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;width:min(520px,calc(100% - 20px))}.pt-sound label{grid-template-columns:58px 1fr 38px;gap:6px;font-size:.76rem;min-width:0}.pt-sound input{min-width:0}
-.pit-team[data-driving=true] .pt-sound{width:min(520px,calc(100% - 27vw - 122px - env(safe-area-inset-left) - env(safe-area-inset-right)))}.pit-team[data-sound=open] .pt-stock{display:none}}
+.pit-team[data-driving=true] .pt-sound{width:min(520px,calc(100% - 27vw - 122px - var(--guide,0px) - env(safe-area-inset-left) - env(safe-area-inset-right)))}.pit-team[data-sound=open] .pt-stock{display:none}}
 @media(max-height:460px) and (max-width:760px){.pt-sound label{grid-template-columns:52px 1fr}.pt-sound output{display:none}
 /* The prompt keeps between the back button and the two on the right. */
-.pit-team:not([data-driving=true]) .pt-top{left:calc(max(10px,env(safe-area-inset-left)) + 92px);right:calc(max(10px,env(safe-area-inset-right)) + 160px);width:auto;transform:none}.pt-head button span{display:none}}
+.pit-team:not([data-driving=true]) .pt-top{left:calc(max(10px,env(safe-area-inset-left)) + 92px + var(--guide,0px));right:calc(max(10px,env(safe-area-inset-right)) + 160px);width:auto;transform:none}.pt-head button span{display:none}}
 /* Sideways and very small phones: the open sound panel takes the place of the buttons it would lie on. */
 @media(max-height:460px){.pit-team[data-sound=open] .pt-mid{visibility:hidden}}
 @media(max-width:600px) and (min-height:461px) and (max-height:600px){.pit-team[data-sound=open] :is(.pt-trim,.pt-gauge){visibility:hidden}}
+/* Upright there is no room for words between the ? and the buttons on the right, so they start under that row. */
+@media(max-width:600px) and (min-height:461px){.pit-team[data-driving=true]:has(.job-guide-button) .pt-top{top:calc(env(safe-area-inset-top) + 62px);grid-template-rows:minmax(34px,auto)}.pit-team[data-driving=true]:has(.job-guide-button) :is(.pt-step,.pt-voice){margin-left:0;max-width:100%}}

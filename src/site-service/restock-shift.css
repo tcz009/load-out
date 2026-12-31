@@ -24,7 +24,7 @@
 .rs-status .pt-crew .crew-bar button{padding:5px 4px;border-radius:11px;touch-action:manipulation}
 .rs-sign:empty{display:none}
 @media(max-height:600px){.rs-status .rs-crew-board{display:none}}
-@media(max-height:460px){.rs-head div{display:none}.rs-status .pt-crew{position:absolute;top:-52px;left:108px;width:min(380px,calc(100vw - 260px))}}
+@media(max-height:460px){.rs-head div{display:none}.rs-status .pt-crew{position:absolute;top:-52px;left:calc(108px + var(--guide,0px));width:min(380px,calc(100vw - 260px - var(--guide,0px)))}}
 @media(max-height:460px) and (max-width:620px){.rs-status .pt-crew small{display:none}.rs-status .pt-crew b{font-size:.78rem}}
 /* On an upright phone at the wheel, who is on what can wait: the lorry and the load need the room. */
 @media(max-width:560px){.restock-shift[data-driving=true] .rs-crew-board{display:none}}
