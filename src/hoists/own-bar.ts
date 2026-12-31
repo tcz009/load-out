@@ -7,7 +7,7 @@ import {SHIFTS,beginShift,freshSave,lampAt,readRun,score,stepsOf,type LampPlan,t
  * hands did put back on the drawing. The three shifts know nothing about it. */
 export const OWN_KEY='loadout.own-bar.v1';
 /** One hang at a time. `crewDid`: the steps where the crew did the part that counts, pointing a light or the last lift. */
-export type OwnBar={v:1;designId:string;print:string;crewDid:number[];run:TrussSave};
+export type OwnBar={v:2;designId:string;print:string;crewDid:number[];run:TrussSave};
 /** GUESS: how far from its tape the crew leave each light, so that none starts against a motor or the light beside it. */
 const LEFT_AT:Readonly<Record<number,number>>={4:-.7,5:.75,7:-.7,10:-.7,11:.75,13:-.7,14:.75};
 const round=(n:number)=>Math.round(n*1e4)/1e4;
@@ -17,17 +17,22 @@ export function planOf(d:Pick<DesignDef,'name'|'flown'>):ShiftPlan{
   const x=HALL_LEFT+l.at,cross=crossOf(l.at,l.target),side=cross.x>x?-1:1;
   return {x,off:LEFT_AT[l.at]??.7,mark:{x:round(cross.x),z:round(cross.z)},/* found pointing back towards the middle, never already on its cross */found:{pan:side*[.34,.4,.36][i%3],tilt:[.12,-.08,.1][i%3]},slip:0,colour:COLOURS[l.colour].hex};
  });
- return {...base,name:d.name,brief:'This is the bar you drew. Hang each light in its place, point it at its cross, then lift it.',pins:base.pins.filter(p=>p.joint>2),lamps};
+ return {...base,name:d.name,brief:'This is the bar you drew. Hang each light in its place, point it at its cross, then lift it.',/* the crew have the two outside ones up, so the player sees how it should look and hangs the one between them */chains:[1],pins:base.pins.filter(p=>p.joint>2),lamps};
 }
 const fresh=():TrussSave=>beginShift({...freshSave(),stars:[0,0,0]},2);
-export const beginOwn=(d:DesignDef):OwnBar=>({v:1,designId:d.id,print:printOf(d),crewDid:[],run:fresh()});
+export const beginOwn=(d:DesignDef):OwnBar=>({v:2,designId:d.id,print:printOf(d),crewDid:[],run:fresh()});
+/** The first of two chains was the player's too in the first version: everything after it is now one step sooner. */
+function newer(o:Partial<OwnBar>):Partial<OwnBar>{
+ const r=o.run!,n=r.step;if((o as {v:number}).v!==1)return o;
+ return {...o,v:2,crewDid:Array.isArray(o.crewDid)?o.crewDid.map(i=>i-1):o.crewDid,run:n>0?{...r,step:n-1}:{...r,rig:fresh().rig}};
+}
 /** What is saved for this drawing. 'other': work under way on another bar, or on this one before it was redrawn. */
 export function readOwn(text:string|null,d:DesignDef):OwnBar|'other'|null{
  if(!text)return null;let o:Partial<OwnBar>;try{o=JSON.parse(text);}catch{return null;}
- if(!o||typeof o!=='object'||o.v!==1||typeof o.designId!=='string'||typeof o.print!=='string'||!o.run||typeof o.run!=='object')return null;
- if(o.designId!==d.id||o.print!==printOf(d))return o.run.phase==='work'?'other':null;
- const plan=planOf(d),run=readRun(o.run,plan,fresh()),steps=stepsOf(plan).length;if(!run||!Array.isArray(o.crewDid)||!o.crewDid.every(n=>Number.isInteger(n)&&n>=0&&n<steps))return null;
- return {v:1,designId:o.designId,print:o.print,crewDid:[...new Set(o.crewDid)],run};
+ if(!o||typeof o!=='object'||o.v!==2&&(o as {v?:number}).v!==1||typeof o.designId!=='string'||typeof o.print!=='string'||!o.run||typeof o.run!=='object')return null;
+ if(o.designId!==d.id||o.print!==printOf(d))return o.run.phase==='work'?'other':null;o=newer(o);
+ const plan=planOf(d),run=readRun(o.run!,plan,fresh()),steps=stepsOf(plan).length;if(!run||!Array.isArray(o.crewDid)||!o.crewDid.every(n=>Number.isInteger(n)&&n>=0&&n<steps))return null;
+ return {v:2,designId:d.id,print:printOf(d),crewDid:[...new Set(o.crewDid)],run};
 }
 /** Whether the crew's hands on this step cost the player the stamp: pointing a light, and flying it. */
 export function crewCounts(plan:ShiftPlan,step:number,pointing:boolean){const s=stepsOf(plan)[step]?.do;return s==='fly'||s==='lamp'&&pointing;}
