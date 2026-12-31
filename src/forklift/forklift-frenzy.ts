@@ -454,8 +454,9 @@ export class ForkliftFrenzy {
     if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
     if (this.opening.due()) { this.root.dataset.drawn = 'true'; this.sayOpening(); }
-    if (this.warming) return;
+    if (this.warming && !this.warmFrames) return;
     this.renderer.render(this.scene, this.camera);
+    if (this.warming) { if (--this.warmFrames === 0) this.showYard(); return; }
     this.opening.drew();
   }
 
@@ -825,6 +826,8 @@ export class ForkliftFrenzy {
   private readonly opening = new OpeningLine();
   /** The yard is being made ready behind the words: nothing is drawn and the clock waits. */
   private warming = false;
+  /** Pictures still to be drawn behind the words: the first ones build the shadows, and Safari finishes every shader in them. */
+  private warmFrames = 0;
   private warmTurn = 0;
   private arrivals: Promise<unknown>[] = [];
 
@@ -840,6 +843,10 @@ export class ForkliftFrenzy {
     if (stale()) return;
     await within(8000, this.renderer.compileAsync(scene, this.camera));
     if (stale()) return;
+    this.warmFrames = 2;
+  }
+
+  private showYard(): void {
     this.warming = false; delete this.root.dataset.warming;
     this.root.querySelector('.ff-warming')!.textContent = '';
   }
@@ -909,7 +916,7 @@ export class ForkliftFrenzy {
 
   private clearLevel(): void {
     this.opening.disarm();
-    this.warmTurn += 1; this.warming = false; this.arrivals = [];
+    this.warmTurn += 1; this.warming = false; this.warmFrames = 0; this.arrivals = [];
     this.jim?.dispose(this.borrowed);this.jim=null;
     this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
     this.stopForkliftAudio({ withStopSound: false });

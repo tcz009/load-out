@@ -5,7 +5,7 @@ test.use({serviceWorkers:'block'});
 test('Jim starts after the first forklift level is on screen, and the opening time is measured',async({page},info)=>{
  test.setTimeout(120000);await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');
  await page.evaluate(()=>{
-  const w=window as any,job=w.__loadout.forklift,start=performance.now(),m=w.__opening={lines:[] as {at:number;drawn:boolean}[],stalls:[] as number[][],calls:{} as Record<string,{n:number;ms:number}>,start};
+  const w=window as any,job=w.__loadout.forklift,start=performance.now(),m=w.__opening={lines:[] as {at:number;drawn:boolean}[],stalls:[] as number[][],calls:{} as Record<string,{n:number;ms:number}>,start,shown:0};
   const add=(name:string,ms:number)=>{const c=m.calls[name]??={n:0,ms:0};c.n+=1;c.ms+=ms;};
   const wrap=(o:any,key:string,name:string)=>{const f=o?.[key];if(typeof f!=='function')return;o[key]=function(...a:unknown[]){const t=performance.now();try{return f.apply(this,a);}finally{add(name,performance.now()-t);}};};
   const drawn=new WeakSet<object>();let using:object|null=null;const kind=(k:string)=>/Shader|Program|Uniform|Attrib/.test(k)?'shader build and set-up':/tex|mipmap|pixelStore/i.test(k)?'pictures to the graphics chip':/buffer/i.test(k)?'shapes to the graphics chip':/draw|clear/i.test(k)?'drawing':'other graphics calls';
@@ -17,7 +17,7 @@ test('Jim starts after the first forklift level is on screen, and the opening ti
   const ac=(window.AudioContext??w.webkitAudioContext)?.prototype;const decode=(Object.getPrototypeOf(ac)?.decodeAudioData?Object.getPrototypeOf(ac):ac);
   if(decode?.decodeAudioData){const f=decode.decodeAudioData;decode.decodeAudioData=function(...a:unknown[]){const t=performance.now(),r=f.apply(this,a);add('sound decoding, call only',performance.now()-t);return r;};}
   let last=start;(function beat(){const now=performance.now();if(now-last>200)m.stalls.push([Math.round(last-start),Math.round(now-last)]);last=now;setTimeout(beat,10);})();
-  let was='';new MutationObserver(()=>{const l=document.querySelector<HTMLElement>('.audio-subtitle-layer'),now=l?.dataset.visible==='true'?l.dataset.event??'':'';if(now!==was&&now==='forklift.start')m.lines.push({at:Math.round(performance.now()-start),drawn:document.querySelector<HTMLElement>('.ff-root')?.dataset.drawn==='true'});was=now;}).observe(document.body,{subtree:true,attributes:true,childList:true});
+  (function shown(){const r=document.querySelector<HTMLElement>('.ff-root');if(r?.dataset.mode==='play'&&r.dataset.warming===undefined)m.shown=Math.round(performance.now()-start);else setTimeout(shown,10);})();let was='';new MutationObserver(()=>{const l=document.querySelector<HTMLElement>('.audio-subtitle-layer'),now=l?.dataset.visible==='true'?l.dataset.event??'':'';if(now!==was&&now==='forklift.start')m.lines.push({at:Math.round(performance.now()-start),drawn:document.querySelector<HTMLElement>('.ff-root')?.dataset.drawn==='true'});was=now;}).observe(document.body,{subtree:true,attributes:true,childList:true});
  });
  await page.locator('.ff-level[data-index="0"]').click();
  await expect.poll(()=>page.evaluate(()=>(window as any).__opening.lines.length),{timeout:60000}).toBe(1);
@@ -27,5 +27,6 @@ test('Jim starts after the first forklift level is on screen, and the opening ti
  console.log('OPENING '+info.project.name+' '+JSON.stringify(seen));
  expect(seen.lines).toHaveLength(1);expect(seen.lines[0].drawn).toBe(true);
  const over=(seen.stalls as number[][]).filter(([at,ms])=>at+ms>seen.lines[0].at+100&&at<seen.lines[0].at+3000&&ms>700);
+ const bare=(seen.stalls as number[][]).filter(([at,ms])=>at>=seen.shown&&ms>700);expect(bare,'the picture stops after the yard is shown').toEqual([]);
  expect(over,'the picture stops while Jim is talking').toEqual([]);
 });
