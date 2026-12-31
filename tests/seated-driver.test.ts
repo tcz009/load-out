@@ -20,7 +20,7 @@ const SOLID:Record<string,{in:(p:T.Vector3)=>number;most:number}>={
  'seat back':{in:p=>Math.min(.21-Math.abs(p.x),p.y-1.1,1.685-p.y,-.255-(p.y-1.2)*.12-p.z,p.z+.42),most:.04},
  pad:{in:p=>{const y=p.y-1.45,z=p.z+.243,c=Math.cos(.12),n=Math.sin(-.12);return Math.min(.19-Math.abs(p.x),.2-Math.abs(y*c+z*n),.0375-Math.abs(z*c-y*n));},most:.035},
  hood:{in:p=>Math.min(.525-Math.abs(p.x),1.23-p.y-Math.max(0,p.z+.225)*1.25,-.141-p.z,p.y-1.11),most:.045},
- column:{in:p=>Math.min(.036-Math.hypot(p.x,p.z-.27),1.44-p.y,p.y-.6),most:.002},
+ /* a centimetre of air all round it */column:{in:p=>Math.min(.046-Math.hypot(p.x,p.z-.27),1.44-p.y,p.y-.6),most:.002},
  rim:{in:p=>.0145-Math.hypot(Math.hypot(p.x,p.z-.27)-.1655,p.y-1.472),most:.008},
  plate:{in:p=>{const c=Math.cos(Math.atan(PEDAL_PLATE.slope)),d=(PEDAL_PLATE.y+(p.z-PEDAL_PLATE.z)*PEDAL_PLATE.slope-p.y)*c;return Math.min(d,.33-Math.abs(p.x),p.z-.16,.55-p.z,.05-d+.05);},most:.012},
 };
@@ -51,6 +51,12 @@ describe('an approved person in the seat',()=>{for(const id of [...IDS,'colin' a
  if(process.env.SEATED)writeFileSync(process.env.SEATED+'-'+id,lines.join('\n')+'\n');expect(bad).toEqual([]);driver.dispose();
 },60000);});
 
+/** Air between the skin of the right hand and the skin of the right leg, below nought when one is in the other. */
+function air(skin:{root:T.Object3D}){const hand:T.Vector3[]=[],leg:{p:T.Vector3;n:T.Vector3}[]=[];skin.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||!o.visible||/_Kit|_Far/.test(o.name+o.parent?.name))return;const g=o.geometry,si=g.getAttribute('skinIndex'),sw=g.getAttribute('skinWeight'),nm=g.getAttribute('normal'),names=o.skeleton.bones.map((b:T.Bone)=>b.name);
+ for(let i=0;i<si.count;i++){let h=0,l=0,bone=0,most=0;for(let k=0;k<4;k++){const n=names[si.getComponent(i,k)],w=sw.getComponent(i,k);if(w>most){most=w;bone=si.getComponent(i,k);}if(/^(hand|thumb|index|middle|ring|pinky).*R$/.test(n))h+=w;if(/^(thigh|shin)R$/.test(n))l+=w;}
+  if(h<.5&&l<.5)continue;const p=o.localToWorld(o.getVertexPosition(i,V()));if(h>=.5)hand.push(p);else{const m=o.skeleton.bones[bone].matrixWorld.clone().multiply(o.skeleton.boneInverses[bone]).multiply(o.bindMatrix);leg.push({p,n:V().fromBufferAttribute(nm,i).transformDirection(m)});}}});
+ let least=9;for(const h of hand){let d=9,s=1;for(const l of leg){const q=h.distanceTo(l.p);if(q<d){d=q;s=h.clone().sub(l.p).dot(l.n)<0?-1:1;}}least=Math.min(least,d*s);}expect(Math.min(hand.length,leg.length)).toBeGreaterThan(100);return least;}
+
 /** How far each arm is out, as a share of its full length, at worst. New holds stay under 0.90. The ones over it were approved as they are: they may not grow. */
 const OUT:Partial<Record<CrewSkinId,{L:number;R:number}>>={terry:{L:.90,R:.95},rigger:{L:.90,R:.955},colin:{L:.90,R:.925}};
 describe('from lock to lock, on every lever, going forward and back',()=>{for(const [id,out] of Object.entries(OUT) as [CrewSkinId,{L:number;R:number}][])it(id+' keeps hold, stretches no further than was approved, and no arm goes near a leg or the belly',async()=>{
@@ -58,6 +64,7 @@ describe('from lock to lock, on every lever, going forward and back',()=>{for(co
  const gap=(a:T.Vector3,b:T.Vector3,c:T.Vector3,d:T.Vector3)=>{const line=new T.Line3(c,d);let least=9;for(let i=0;i<=20;i++){const p=a.clone().lerp(b,i/20);least=Math.min(least,line.closestPointToPoint(p,true,V()).distanceTo(p));}return least;};
  for(const way of [1,-1])for(const steer of [-1,0,1])for(const [key,sign] of [['',1],['lift',-1],['lift',1],['tilt',-1],['tilt',1],['shift',-1],['shift',1]] as const){const what=`${way>0?'forward':'back'}, steer ${steer}, ${key} ${sign}: `;
   for(let i=0;i<150;i++)r.step({steer,speed:way},{throttle:way,...(key?{[key]:sign}:{})});r.root.updateMatrixWorld(true);back.copy(r.from.matrixWorld).invert();
+  if(way>0){const free=air(skin);if(free<.01)bad.push(what+'right hand '+(free*1000).toFixed(0)+' mm from the right leg');}
   const lever=r.lever((driver.snapshot().selected??'lift') as GameLever);for(const [s,held] of [['L',r.knob()],['R',lever]] as const){
    const a=at('upper_arm'+s),b=at('forearm'+s),c=at('hand'+s),full=a.distanceTo(b)+b.distanceTo(c),far=a.distanceTo(c)/full,off=skin.fist(s,V()).applyMatrix4(back).distanceTo(held);
    if(off>.015)bad.push(what+s+' '+(off*1000).toFixed(0)+' mm off');if(far>out[s])bad.push(what+s+' arm '+far.toFixed(3)+' out');
