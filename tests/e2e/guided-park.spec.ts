@@ -36,6 +36,6 @@ test('existing misplaced power is moved rather than ordered twice',async({page},
  const x=root.locator('[data-ce=x]'),z=root.locator('[data-ce=z]');await x.fill('0');await x.press('Tab');await z.fill('23');await z.press('Tab');await a('confirm-target').click();
  await expect(root).toHaveAttribute('data-items','2');await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});
  await guide.click();await a('confirm-target').click();await expect(root).toHaveAttribute('data-items','3');await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});
- await expect(root.locator('[data-ce=guide-text]')).toContainText('Move a linked power supply');await guide.click();await expect(a('confirm-target')).toHaveText('Confirm move');await a('confirm-target').click();
+ await expect(root.locator('[data-ce=guide-text]')).toContainText('Move the power supply close enough');await guide.click();await expect(a('confirm-target')).toHaveText('Confirm move');await a('confirm-target').click();
  await expect(root).toHaveAttribute('data-items','3');await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(guide).toHaveText('Start show');await page.screenshot({path:info.outputPath('full-layout-after-move.png')});
 });

@@ -51,14 +51,16 @@ export const AISLE={up:24.8,down:17.65,behind:1.65} as const;
 /** Pushed left off the touchline, down the tunnel and up behind the rows by the van. */
 export const leftWay=(n:number):Point[]=>{const [x,z]=readyAt(n),mid=(TUNNEL.left+TUNNEL.right)/2,along=(TUNNEL.near+TUNNEL.far)/2,lane=z+1.55;return [[mid,LANE_Z],[mid,along],[AISLE.up,along],[AISLE.up,lane],[x,lane],[x,z]];};
 
-/** One van, backed up to the pitch. GUESS: Tommy's crew came in a minivan. */
-export const VAN={model:'transit',x:27,tail:-38.3,scale:.55,half:1.5,body:6.7,ramp:2.35} as const;
+/** One van at its real size, backed up to the pitch: `half` reaches over the open doors and the mirrors. GUESS: Tommy's crew came in a minivan. */
+export const VAN={model:'transit',x:27,tail:-38.3,scale:.5,half:1.52,body:4.3,ramp:2.35} as const;
 /** Deck height of a van of scale 1. */
 export const DECK=1.1,deck=DECK*VAN.scale,FOOT:Point=[VAN.x,VAN.tail+VAN.ramp+.95];
 export const BLOCKS:readonly Block[]=[{x0:VAN.x-VAN.half-.42,x1:VAN.x+VAN.half+.42,z0:VAN.tail-VAN.body-.42,z1:VAN.tail+VAN.ramp+.5}];
+/** Half the width of the deck and its ramp. */
+export const BED=.98;
 /** Ground, van ramp or van deck underfoot. */
 export function groundAt(x:number,z:number):number{
- if(Math.abs(x-VAN.x)>1.05)return 0;const d=z-VAN.tail;if(d>=VAN.ramp||d<-VAN.body)return 0;return d<=0?deck:deck*(1-d/VAN.ramp);
+ if(Math.abs(x-VAN.x)>BED)return 0;const d=z-VAN.tail;if(d>=VAN.ramp||d<-VAN.body)return 0;return d<=0?deck:deck*(1-d/VAN.ramp);
 }
 
 const two=(n:number)=>String(n).padStart(2,'0'),letter=(i:number)=>'abc'[i];
@@ -120,13 +122,13 @@ export function restAt(t:Task,place:Place,cameBack=false):Rest{
  const up=(across:number,deep:number,yaw:number,y=0):Rest=>({x:VAN.x+across,y:deck+y,z:VAN.tail-deep,yaw});
  if(t.kit==='flame'){
   if(place==='mark')return {x:flameX(t.n),y:0,z:LINE_Z,yaw:0};
-  if(place==='van'){const i=TASKS.flame.indexOf(t);return up([-.6,0,.6][i%3],.28+Math.floor(i/3)*.42,Math.PI);}
+  if(place==='van'){const i=TASKS.flame.indexOf(t);const r=Math.floor(i/4);return up((r===3?[-.48,0,.48]:[-.72,-.24,.24,.72])[i%4],.31+r*.465,Math.PI);}
   const [x,z]=readyAt(t.n);return {x,y:0,z,yaw:cameBack?Math.PI:0};
  }
  const k=t.n-1;
  // The first mat off lies on top of the other two.
- if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(0,[2.39,2.24,2.54][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
- return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([-.84,.84,.84][k],[2.35,2.2,2.5][k],Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
+ if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(0,[2.19,2.04,2.34][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
+ return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([-.84,.84,.84][k],[2.15,2.05,2.35][k],Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
 }
 /** Fifteen waiting places at the mouth of the bay, first off the van nearest to it. */
 export function waitAt(n:number):Point{const i=OFF_ORDER.indexOf(n);return [25.4-(i%8)*1.02-(i>7?.5:0),i>7?-29.9:-31];}

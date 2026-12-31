@@ -186,10 +186,13 @@ export class ForkliftMotion{
    const a=axle(p),run=Math.abs(p.speed)*dt*.4,h=p.heading-p.speed/this.chassis.wheelbase*Math.tan(p.steer*this.chassis.maxSteer)*dt*(guided?.12:1)+(guided?clamp(lead!.yaw,-run,run):0),mid=forward((h+p.heading)/2),ax=a.x+mid.x*p.speed*dt,az=a.z+mid.z*p.speed*dt,f=forward(h);
    const next:ForkPose={...p,heading:h,x:ax-f.x*F25.frontAxle,z:az-f.z*F25.frontAxle};
    if(guided&&stillage&&!this.trimmed){const e=this.entry(stillage,next);next.shift+=clamp(clamp(e.across,-F25.sideShift,F25.sideShift)-next.shift,-.4*dt,.4*dt);}
-   const now=this.contact(next,solids,stillage),touch=now.id,edge=this.terrain?.blocked(p,next)??null;
+   let now=this.contact(next,solids,stillage),deep=0;
+   // The guidance never holds anybody fast: where its small turn or shift would press on a wall, they drive as they steer.
+   if(guided&&now.id&&now.depth>(deep=this.contact(p,solids,stillage).depth)+1e-6){const own=p.heading-p.speed/this.chassis.wheelbase*Math.tan(p.steer*this.chassis.maxSteer)*dt*.12;for(const turn of [own,p.heading]){const m=forward((turn+p.heading)/2),g=forward(turn),free:ForkPose={...p,heading:turn,x:a.x+m.x*p.speed*dt-g.x*F25.frontAxle,z:a.z+m.z*p.speed*dt-g.z*F25.frontAxle},then=this.contact(free,solids,stillage);if(then.depth<=deep+1e-6){Object.assign(next,free);now=then;break;}}}
+   const touch=now.id,edge=this.terrain?.blocked(p,next)??null;
    // A touching machine can always leave the way it came, never go deeper.
    if(edge||touch&&now.depth>this.contact(p,solids,stillage).depth+1e-6){this.bump=edge??touch;event='bump';if(Math.abs(p.speed)<.05)event=null;p.speed=0;}
-   else{Object.assign(p,{x:next.x,z:next.z,heading:wrapAngle(h),shift:next.shift});p.roll+=p.speed/.34*dt;if(this.terrain)this.settle();}
+   else{Object.assign(p,{x:next.x,z:next.z,heading:wrapAngle(next.heading),shift:next.shift});p.roll+=p.speed/.34*dt;if(this.terrain)this.settle();}
   }
   // Small fork levelling aid: only when lined up at the pocket with the lift
   // lever released. It never moves the machine or takes any weight.
