@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 281f884b9ec1d656c594a9e04ba50eb76f5500f4",
+  "baseCommit": "working-tree based on eaa54cf9ca00117bc3f0d00049d1154ace865043",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3783,7 +3783,7 @@
       "src/site-service/plant-drop-shift.ts:201"
     ],
     "kit.flight_case_1": [
-      "src/barrier/pit-section-crew.ts:164",
+      "src/barrier/pit-section-crew.ts:166",
       "src/barrier/pit-team-shift.ts:479",
       "src/boom/roof-lamps-shift.ts:70",
       "src/boom/roof-lamps-shift.ts:169",
@@ -3828,7 +3828,7 @@
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_2": [
-      "src/barrier/pit-section-crew.ts:125",
+      "src/barrier/pit-section-crew.ts:127",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:423",
       "src/barrier/steelshield-scene.ts:123",
@@ -3864,8 +3864,8 @@
       "src/barrier/line-hand.ts:65",
       "src/barrier/logistics-shift.ts:367",
       "src/barrier/met-stillage.ts:125",
-      "src/barrier/pit-section-crew.ts:124",
-      "src/barrier/pit-section-crew.ts:135",
+      "src/barrier/pit-section-crew.ts:126",
+      "src/barrier/pit-section-crew.ts:137",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:420",
       "src/barrier/steelshield-scene.ts:123",
@@ -3888,8 +3888,8 @@
       "src/barrier/line-hand.ts:73",
       "src/barrier/met-stillage.ts:126",
       "src/barrier/met-stillage.ts:135",
-      "src/barrier/pit-section-crew.ts:126",
-      "src/barrier/pit-section-crew.ts:136",
+      "src/barrier/pit-section-crew.ts:128",
+      "src/barrier/pit-section-crew.ts:138",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:425",
       "src/barrier/steelshield-scene.ts:123",
@@ -3959,7 +3959,7 @@
     "kit.ratchet": [
       "src/barrier/line-hand.ts:93",
       "src/barrier/ped-direct-stock-scene.ts:147",
-      "src/barrier/pit-section-crew.ts:151",
+      "src/barrier/pit-section-crew.ts:153",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:464",
       "src/boom/roof-lamps-shift.ts:70",
@@ -3999,7 +3999,7 @@
       "src/toilets/toilet-job.ts:85"
     ],
     "kit.butterfly_latch": [
-      "src/barrier/pit-section-crew.ts:160",
+      "src/barrier/pit-section-crew.ts:162",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:475",
       "src/boom/roof-lamps-shift.ts:70",
@@ -4039,7 +4039,7 @@
     ],
     "kit.truss_pin": [
       "src/barrier/line-hand.ts:71",
-      "src/barrier/pit-section-crew.ts:152",
+      "src/barrier/pit-section-crew.ts:154",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:465",
       "src/chairs/chair-clear-up-shift.ts:75",
