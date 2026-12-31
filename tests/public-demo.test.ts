@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {BACK_TO_MENU,DEMO_LEVELS,PUBLIC_DEMO,demoAllows,demoHasLevel,demoNextLevel,demoStorage} from '../src/ui/public-demo';
 describe('the free browser demo',()=>{
- it('is off in every ordinary build',()=>{expect(PUBLIC_DEMO).toBe(false);expect(BACK_TO_MENU).toBe('Back to the Workshop');});
+ it('is off in every ordinary build',()=>{expect(PUBLIC_DEMO).toBe(false);expect(BACK_TO_MENU).toBe('Back to Jobs');});
  it('opens its own jobs and none of the others the menu knows',()=>{
   const app=readFileSync('src/ui/app.ts','utf8'),all=[...app.matchAll(/case '((?:open|pick|nav|workshop|resume)-[a-z-]+)'/g)].map(m=>m[1]);expect(all.length).toBeGreaterThan(50);
   expect(all.filter(demoAllows).sort()).toEqual(['nav-home','nav-settings','open-barrier-shift','open-demo-load','open-help','open-toilet-compound','resume-shift']);
