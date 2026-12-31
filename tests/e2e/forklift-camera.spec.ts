@@ -11,7 +11,7 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
   await page.waitForFunction(() => (window as any).__loadoutReady === true);
   await openWorkshopJob(page,'open-forklift-frenzy');
   await page.locator('.ff-level[data-index="0"]').click();
-  await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play', undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play' && !(window as any).__loadout.forklift.warming, undefined, { timeout: 30_000 });
   await page.waitForTimeout(300);
 
   let s = await state();
