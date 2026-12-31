@@ -31,3 +31,5 @@
 
 /* The crew buttons keep a row of their own above everything that scrolls. */
 .stadium-exterior>.pt-crew{flex:none;max-width:850px;margin:0 auto;padding:6px 10px 0}
+/* The view is never taller than its box: turned sideways it kept its upright height and was cut off. */
+.sx-view{grid-template:minmax(0,1fr)/minmax(0,1fr)}
