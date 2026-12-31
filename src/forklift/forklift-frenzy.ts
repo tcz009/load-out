@@ -9,14 +9,14 @@ import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-s
 import {CONES,EDGES,FORKS_DOWN,KERB,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
 import {Loader,type Yard} from './flatbed-loader';
 import {Banksman,TALL,type Work} from './flatbed-banksman';
-import {GATE_TURN,GateMan} from './gate-man';
+import {atGate,GATE_TURN,GateMan} from './gate-man';
 import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
 import {signWord} from '../plant/banksman';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin} from '../render/crew-skin';
 import {CAB_UP,FLATBED_DRIVER,FlatbedDriver} from './flatbed-driver';
-import {lookAfter,looksAlong,whole} from './flatbed-shots';
+import {leavingShot,looksAlong,strapsShot,whole,type Shot,type Subject} from './flatbed-shots';
 import {MachineLamps} from './machine-lamps';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
@@ -2147,11 +2147,8 @@ export class ForkliftFrenzy {
     const off = this.sendOff;
     if (!this.finishing || !off || off.stage === 'clear') return null;
     const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
-    if (off.stage === 'straps') return this.everybodyWhole({ eye: new THREE.Vector3(truck.x - (tall ? 9.5 : 7.5), tall ? 6.2 : 5, tall ? -6.5 : Math.min(-3.8, this.fork.z - 4.6)), look: new THREE.Vector3(truck.x, 1.5, tall ? 0.2 : 0.9), fov: tall ? 52 : 44 });
-    if (off.stage === 'leaving') {
-      const { x, y, z } = lookAfter(at);
-      return this.everybodyWhole({ eye: new THREE.Vector3(truck.x - 8, tall ? 7.5 : 5.4, -8.4), look: new THREE.Vector3(x, y, z), fov: tall ? 60 : 48 }, looksAlong(off.away[off.next]!.line, KERB.x1));
-    }
+    if (off.stage === 'straps') return this.everybodyWhole(strapsShot(truck.x, sizeOf(truck.spec.grid).d, tall, this.fork.z));
+    if (off.stage === 'leaving') return this.everybodyWhole(leavingShot(truck.x, at, tall), looksAlong(off.away[off.next]!.line, KERB.x1));
     // The gate is shut: close up on Lee, over the top rail, for the goodbye.
     if (this.lee && this.lee.turn.here) {
       const { x, z } = this.lee.at;
@@ -2162,15 +2159,20 @@ export class ForkliftFrenzy {
     return { eye: new THREE.Vector3(6.5, tall ? 4.4 : 3.2, off.gate[0] - 5), look: new THREE.Vector3(15, 1.2, mid), fov: tall ? 56 : 44 };
   }
 
+  private sendOffSubject(index: number): Subject {
+    const truck = this.trucks[index]!, { w, d } = sizeOf(truck.spec.grid);
+    return { bed: { x: truck.x, z: 0, hw: w, hd: d }, machine: { x: this.fork.x, z: this.fork.z } };
+  }
+
   /** Jim, Terry and Lee are in the picture from head to foot or not at all. Settled once for each part of the finish. */
-  private everybodyWhole(shot: { eye: THREE.Vector3; look: THREE.Vector3; fov: number }, looks: readonly { x: number; y: number; z: number }[] = [shot.look]) {
+  private everybodyWhole(shot: Shot, looks: readonly Shot['look'][] = [shot.look]) {
     const off = this.sendOff!, { stage, next } = off, tall = this.camera.aspect < 1, was = this.stand;
     if (was?.off !== off || was.stage !== stage || was.next !== next || was.tall !== tall) {
-      const people = [this.jim?.at ?? this.jimSpot, this.lee?.at, this.banksman?.at, this.banksman?.home(next)].filter((p) => p != null);
-      const { x, y, z } = whole(shot, looks, this.camera.aspect, people, { x: this.trucks[next]!.x, machine: this.fork });
+      const people = [this.jim?.at ?? this.jimSpot, this.lee?.at, this.lee && this.gate ? atGate(this.gate, 1) : null, this.banksman?.at, this.banksman?.home(next)].filter((p) => p != null);
+      const { x, y, z } = whole(shot, looks, this.camera.aspect, people, this.sendOffSubject(next));
       this.stand = { off, stage, next, tall, eye: new THREE.Vector3(x, y, z) };
     }
-    return { ...shot, eye: this.stand!.eye.clone() };
+    return { eye: this.stand!.eye.clone(), look: new THREE.Vector3(shot.look.x, shot.look.y, shot.look.z), fov: shot.fov };
   }
 
   private failRun(): void {

@@ -21,6 +21,8 @@ const OUT=turnOf(YARD,OPENING),ROUND=turnOf(OPENING,SHUTTING),FACE=turnOf(SHUTTI
 export const GATE_TURN={open:OUT.seconds,shut:ROUND.seconds} as const;
 const ease=(u:number)=>{u=T.MathUtils.clamp(u,0,1);return u*u*(3-2*u);};
 const stand=(gate:GateDrawn,open:number)=>gate.edge(open)-BACK;
+/** Where Lee is with the gate this far open. */
+export const atGate=(gate:GateDrawn,open:number)=>({x:LINE,z:stand(gate,open)});
 
 /** Round to face the road, along with the gate until it is shut, and round to the yard. */
 export class ShutsTheGate implements Way{

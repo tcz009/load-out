@@ -238,7 +238,7 @@
 /* The end is for watching: nothing to press but Skip. */
 [data-watch] :is(.ff-controls,.ff-secondary,.ff-action-dock,.ff-prompt,.ff-crew,.ff-sign){visibility:hidden}
 /* The three crew buttons: one row over the load list, always in the same place. */
-.ff-ui .end-skip{color:#fff}
+.ff-ui .end-skip{color:#fff;pointer-events:auto}
 .ff-crew{--row:calc(max(8px,env(safe-area-inset-top)) + 128px);position:absolute;z-index:3;top:var(--row);left:9px;width:min(290px,calc(100vw - 92px));pointer-events:none}
 .ff-crew .pt-crew{display:block;max-width:none}
 /* Whoever is talking has the band above; the clock stands at the end of the row, the list and the tools below it. */
@@ -261,6 +261,8 @@
 .ff-ui:is([data-phase="straps"],[data-phase="leaving"],[data-phase="done"],[data-phase="shut"]) .ff-objective{display:none}
 /* Strapped down: only driving clear is left. Skip takes the place of the two big buttons, never on top of a lever. */
 .ff-ui[data-phase="clear"] .ff-action-dock button{visibility:hidden}
+/* Skip stands where the big buttons were: nothing may lie over it. */
+.ff-ui[data-phase="clear"] .ff-action-dock{pointer-events:none}
 .ff-ui[data-phase="clear"] .end-skip{right:auto;left:50%;transform:translateX(-50%)}
 /* Sideways the spoken line goes above the result card, not across its title. */
 @media (orientation:landscape){.app.overlay-forklift:has(.ff-modal-backdrop) .audio-subtitle-layer{top:4px!important;bottom:auto!important;min-height:0!important;max-height:32px!important}}

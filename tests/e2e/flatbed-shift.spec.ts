@@ -4,7 +4,7 @@ import {openWorkshopJob} from './helpers';
 
 /** The people of tests/flatbed-person.ts, with their hands on the real job's own stick, lever and big button. The clock of the game is
  * run on without waiting for the pictures in between; every step is as long as in normal play and their hands are no quicker. */
-const people=async()=>(await build({stdin:{contents:"import {PLAYERS,playOn} from './tests/flatbed-person';window.flatbedPerson=(f,n,who,seed)=>playOn(f,n,PLAYERS[who],seed,(g,i={})=>{g.joystick.throttle=i.throttle??0;g.joystick.steer=-(i.steer??0);g.lever.value=i.lift??0;f.step(1/60);});",resolveDir:process.cwd(),loader:'ts'},bundle:true,format:'iife',write:false})).outputFiles[0]!.text;
+const people=async()=>(await build({stdin:{contents:"import {PLAYERS,playOn} from './tests/flatbed-person';window.flatbedPerson=(f,n,who,seed)=>playOn(f,n,PLAYERS[who],seed,(g,i={})=>{g.joystick.throttle=i.throttle??0;g.joystick.steer=-(i.steer??0);g.lever.value=i.lift??0;f.step(1/60);});",resolveDir:process.cwd(),loader:'ts'},bundle:true,format:'iife',write:false,/* no pictures needed, only the driving */define:{'import.meta.glob':'noPictures','import.meta.url':'"http://127.0.0.1/"','import.meta.env':'{}'},banner:{js:'var noPictures=()=>({});'}})).outputFiles[0]!.text;
 const open=async(page:any,n:number)=>{
  await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true);await openWorkshopJob(page,'open-forklift-frenzy');
  await page.evaluate((n:number)=>(window as any).__loadout.forklift.startLevel(n),n);await page.waitForFunction(()=>(window as any).__loadout.forklift.getDebugState().driver&&(window as any).__loadout.forklift.banksman,undefined,{timeout:60_000});

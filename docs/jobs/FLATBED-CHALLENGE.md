@@ -14,6 +14,8 @@ The rigger sits in the forklift, one hand on the knob and the other on the lever
 
 **Assist** only helps while the player is driving: it eases the steering towards the pockets or square onto the bed, and the side shift over the last metre and a half. Steering clearly the other way always wins. It never moves the machine or a load by itself.
 
+**What the player sees:** the follow view stays on the forklift whatever Jim is doing; on every third shift Jim still takes their own truck round the yard, but the picture does not turn to it. On the night shift the machine has lamps of its own, two work lamps on the forks and a small one in the cab. While the straps go on and the lorry leaves, the camera stands where Jim, Terry and Lee are whole or out of the picture and the forklift is not in front of the straps.
+
 **Length:** somebody steady needs 6 minutes at most and somebody clumsy 10. Par is the steady time and about 15 percent (shifts 1 to 3 keep theirs). `flatbed-assist.test.ts` plays every shift both ways, with a pause to look before each move, and holds these limits. Stars already earned are never lost.
 
 Next move, Whole job (or B) and Crew speed work from start to finish; touching a control takes the forklift back. N switches the assist. The clock of a timed shift only runs while the player has the forklift.
@@ -29,11 +31,17 @@ Next move, Whole job (or B) and Crew speed work from start to finish; touching a
 | `src/forklift/flatbed-banksman.ts` | Terry beside the lorry |
 | `src/forklift/flatbed-away.ts`, `flatbed-send-off.ts` | The way out, straps and gate |
 | `src/forklift/gate-man.ts` | Lee's ending |
+| `src/forklift/flatbed-shots.ts` | Where the finish is watched from |
+| `src/forklift/machine-lamps.ts` | The machine's own lamps at night |
 | `src/forklift/forklift-frenzy.ts` | Screen, controls, camera, sound and saving |
 
 `tests/flatbed-driver.test.ts` checks hands, roof and looks in all four cabs, and `tests/e2e/flatbed-shift.spec.ts` has the clumsy player finish shift 11 in both browsers.
 
 `tests/flatbed-yard.test.ts` follows solids over all fifteen shifts, `flatbed-assist.test.ts` plays every shift with a steady and a clumsy driver, `flatbed-away.test.ts` drives every lorry out, and `flatbed-crew.test.ts` has the crew do every shift.
+
+`tests/flatbed-shots.test.ts` holds the camera places of the finish over all fifteen shifts, and `tests/e2e/flatbed-follow.spec.ts` lets go of the controls and checks that the forklift stays in the picture.
+
+The light of the yard itself is still this job's own. `src/render/site-look.ts` takes it over when it joins; the lamps on the machine stay as they are, because they belong to the machine.
 
 ## Guesses, as questions
 - **GUESS:** the lorry is loaded from one side only, and its board hangs straight down.
