@@ -2533,7 +2533,7 @@ export class LoadOutApp {
     try{
       const {TrussHoistsShift}=await import('../hoists/truss-shift');
       this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();},mine);
-      this.activateOverlay(this.trussHoists.root,'Truss and Hoists','open-truss-hoists');
+      this.activateOverlay(this.trussHoists.root,mine?'My First Rig':'Truss and Hoists',mine?'open-first-rig':'open-truss-hoists');
     }catch(error){console.error('Truss and Hoists could not open',error);this.toast('Truss and Hoists could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 

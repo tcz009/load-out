@@ -8,7 +8,7 @@ test.use({serviceWorkers:'block'});
  *  but it must still be on a card the player can tap, and the tap must open it. */
 const JOBS=[
  ['open-advanced-production','open-advanced-rigging','open-advanced-site','open-barrier-shift','open-cable-crew','open-car-park','open-chair-clear-up'],
- ['open-changeover','open-chippy-crew','open-dispatch-picker','open-drone-crew','open-empties','open-exhibition-contracts','open-exhibition-crew'],
+ ['open-changeover','open-chippy-crew','open-dispatch-picker','open-drone-crew','open-empties','open-exhibition-contracts','open-exhibition-crew','open-first-rig'],
  ['open-field-to-festival','open-fizzy-pop-run','open-flooring-crew','open-followspot','open-forklift-frenzy','open-kit-showroom','open-lamp-focus'],
  ['open-led-flown','open-led-ground-stack','open-led-technician','open-lighting-rig','open-nye-crew','open-nye-riverside','open-own-event'],
  ['open-patch-crew','open-plant-drop','open-plant-yard','open-pontoon-crew','open-power-crew','open-red-can-round','open-rig-prep'],
@@ -36,7 +36,7 @@ for(const [how,size] of SIZES)test('every direct address opens its job'+how,asyn
    await boot(page);await page.evaluate(h=>{location.hash=h;},name);
    // The show needs a bar that has been hung first. A new player is told so.
    if(action==='open-first-stage')await expect(page.getByText('Hang your bar in the hall first.')).toBeVisible({timeout:20000});
-   else await expect.poll(()=>page.evaluate(()=>document.querySelector('#app')!.classList.contains('has-overlay')?(window as any).__loadout.overlayReturnAction:'nothing opened'),{timeout:50000}).toBe(action==='open-first-rig'?'open-truss-hoists':action);
+   else await expect.poll(()=>page.evaluate(()=>document.querySelector('#app')!.classList.contains('has-overlay')?(window as any).__loadout.overlayReturnAction:'nothing opened'),{timeout:50000}).toBe(action);
    await alive(page,name);
   }catch(e){dead.push(name+': '+String(e).replace(/\u001b\[[0-9;]*m/g,'').split('\n').filter(l=>/Error|Received/.test(l)).join(' ').slice(0,200));}
  });

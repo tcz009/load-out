@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 502 total — 460 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 503 total — 461 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 68 | 65 | 0 | 0 | 3 | P0:1 P1:65 P2:2 P3:0 |
+| Backgrounds (`background`) | 69 | 66 | 0 | 0 | 3 | P0:1 P1:66 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **502** | **460** | **1** | **1** | **40** | P0:6 P1:151 P2:333 P3:12 |
+| **Total** | **503** | **461** | **1** | **1** | **40** | P0:6 P1:152 P2:333 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -624,6 +624,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `ui.job.kit-showroom` | Kit Showroom job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/kit-showroom.webp` |
 | `ui.job.advanced-rigging` | Advanced Rigging Contracts job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/advanced-rigging.webp` |
 | `ui.job.empties` | Empties job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/empties.webp` |
+| `ui.job.first-rig` | My First Rig job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/first-rig.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -1576,6 +1577,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
 - **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 13.0 KB)
+- **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
+- **Tags:** `job`
+
+### `ui.job.first-rig` — My First Rig job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/first-rig.webp` (registry path `assets/ui/jobs/first-rig.webp`; served from the public root, 12.3 KB)
+- **Purpose:** My First Rig on its card, as the job looks when it opens.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 480 × 300 px · 8:5
+- **Recommended resolution:** 480 × 300 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 12.3 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
