@@ -180,6 +180,8 @@ function star(b:Decor,m:THREE.Matrix4,r:number){
  const g=new THREE.CircleGeometry(r,10),p=g.getAttribute('position');for(let i=2;i<p.count;i+=2)p.setXYZ(i,p.getX(i)*.42,p.getY(i)*.42,0);b.geo(g,'lamp',m);
 }
 function rearAndCeiling(b:Decor){
+ // Plaster from the cornice up to the ceiling, and a dark loft over the stage: no sky in the house.
+ b.box(6.5,9.86,8,13.1,2.36,.14,'plaster');b.box(6.5,11.93,3.905,13.2,.1,7.87,'dark');
  // Back of the hall: two straight tiers with cut-off corners.
  b.box(6.5,6,24.08,13,12,.16,'plaster');b.box(6.5,1.02,23.95,13,2.04,.1,'tile');b.box(6.5,2.1,23.93,13,.1,.14,'cream');
  for(const level of LEVELS){

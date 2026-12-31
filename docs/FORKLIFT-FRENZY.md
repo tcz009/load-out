@@ -9,7 +9,7 @@ Forklift Frenzy is a native LOAD OUT mode, opened from a large card on the Home 
 3. Hold LIFT ▲/▼ for the mast carriage, TILT for the mast, and SIDE for the carriage. The chains, hydraulic rams, fork carriage, wheels and flashing beacon animate.
 4. Drive near a yard pallet and tap **PICK UP**; assist can line the truck up automatically. Fork height is checked.
 5. Drive beside the flatbed. A green ghost preview shows the best valid snap. Tap **RELEASE**. `CargoState.findBestPlacement` validates support, top-load and footprint and chooses the balance-maximising placement; `CargoState.place` applies it. The live balance/damage figures are in the HUD.
-6. When all loads are on and every truck is valid and above its balance floor, tap **STRAP & SEND** for the result: stars, score, time, damage, balance, confetti and Next Shift.
+6. When all loads are on, tap **STRAP & SEND** for the result: stars, score, time, damage, balance, confetti and Next Shift.
 
 On the **3.5T Dropside** (Shift 01), the loading-side board — the side facing the
 forklift — hinges down using the supplied `dropside35.glb` `Sideboard-1`

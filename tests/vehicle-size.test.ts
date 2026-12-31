@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {VehicleRig,GROUND_Y} from '../src/render/vehicle-model';
 import {loadFleetGlb} from '../src/render/fleet-glb';
-import {vehicleDef} from '../src/game/vehicles';
+import {VEHICLES,vehicleDef} from '../src/game/vehicles';
 import {VAN as DRONE_VAN} from '../src/drone/city-yard';
 import {VAN as PYRO_VAN,BED,KIT_TASKS,deck,restAt} from '../src/nye/stadium-pyro-plan';
 import {CRANE,GATE,TRUCKS} from '../src/flooring/first-trucks';
@@ -44,6 +44,17 @@ describe('every truck is as wide as a real one',()=>{
  });
 });
 describe('what goes with them still fits',()=>{
+ /* every lorry level is loaded in one of these */it.each(VEHICLES.map(v=>v.id))('%s: no arrows hang in the air where a side is cut away',async model=>{
+  const def=vehicleDef(model);
+  const rigs=[true,false].map(cut=>new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'},cut));
+  // Blue points outside the cab, on one side of the vehicle, that are drawn.
+  const blue=(rig:VehicleRig,side:number)=>{let n=0;rig.fleetModel!.root.updateWorldMatrix(true,true);const p=new T.Vector3();rig.fleetModel!.root.traverseVisible(o=>{if(!(o instanceof T.Mesh))return;const c=o.geometry.getAttribute('color'),at=o.geometry.getAttribute('position'),ix=o.geometry.index;if(!c||!ix)return;for(let i=0;i<ix.count;i++){const k=ix.getX(i);if(c.getX(k)<.05&&c.getY(k)<.15&&c.getZ(k)>.5){p.fromBufferAttribute(at,k).applyMatrix4(o.matrixWorld);if(p.z>.05&&(p.x>def.grid[0]/2?1:-1)===side)n++;}}});return n;};
+  for(const rig of rigs){await rig.loadFleetModel();rig.setDoorOpenness(1,true);}
+  const [mended,old]=rigs;
+  for(const camera of [1,-1]){for(const rig of rigs)rig.setCameraSide(camera);
+   expect(blue(mended,camera),'side cut away').toBe(0);expect(blue(mended,-camera),'side still there').toBe(blue(old,-camera));if(model!=='transit')expect(blue(old,camera),'they did hang there').toBeGreaterThan(0);}
+  for(const rig of rigs)rig.dispose();
+ },60000);
  it('all the pyro kit stands on the bed of the smaller van, between its wheel arches and clear of the next piece',async()=>{
   const def=vehicleDef(PYRO_VAN.model),long=def.grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
   const rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(PYRO_VAN.scale);rig.root.position.set(-def.grid[0]/2*PYRO_VAN.scale,-GROUND_Y*PYRO_VAN.scale,-long);await rig.loadFleetModel();

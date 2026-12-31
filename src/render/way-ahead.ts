@@ -18,7 +18,7 @@ const LOOK=.3;
 /** Seconds before somebody counts as staying put. */
 const STOOD=1.5;
 /** The player is held up by somebody: this near, for this many seconds. Then they are led round them for a while, without dithering as they shuffle. */
-const BY=2.2,HELD=.3,STUCK=.45,ROUND=2.5;
+const BY=2.2,HELD=.3,STUCK=.45,ROUND=3;
 /** A corner counts as reached this close to it. */
 const AT=.35;
 /** Another way round has to save this much walking before the pointer changes its mind. */

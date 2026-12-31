@@ -1,6 +1,7 @@
 ## Unreleased — Barrier shifts follow the real job order
 
 - Fix: in the forklift cab your head stays in the seat as the forks go up. It used to slide 1.7 m forward, through the wheel and the mast. Upright restock and toilet shifts now sit in the cab too, where they used to hang outside it.
+- Loading the lorry: weight is relaxed. A lopsided load can always leave and never costs a star. The second star is now for a tidy load, packed tight from the cab end. Even weight still earns a few extra points and the Balanced Brew badge. Only the tight-balance jobs ask for balance, and 70 is enough. The same goes for the flatbeds in the forklift load game. Stars and best scores you already have never go down.
 - Fix: on a slow phone the lorry in Fizzy Pop Run crawled in for minutes after START, as if the button had done nothing. The lorry and the crew now keep to real time.
 - Fix: loading the lorry no longer flashes an empty sky for one frame after a tap, a quality step or a turn of the phone.
 - Fix: turning the phone no longer flashes an empty picture for one frame in Pit Barriers, Fizzy Pop, the Toilets and 19 other jobs.

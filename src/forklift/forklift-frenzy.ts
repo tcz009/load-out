@@ -779,14 +779,14 @@ export class ForkliftFrenzy {
           <p class="ff-lede">${FORKLIFT_LEVELS.length} shifts across indoor and outdoor yards. Drive, lift, line it up and stack it lovely. The Gaffer's got the tea on.</p>
           <div class="ff-star-total">★ <strong>${forkliftStars()}</strong> <span>/ ${FORKLIFT_LEVELS.length*3} forklift stars</span></div>
         </section>
-        <section class="ff-fleet">
-          <h2>THE FLEET</h2>
-          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
-        </section>
         <section>
           <h2>01–10 · FOUNDATION SHIFTS</h2>
           <div class="ff-level-grid">${FORKLIFT_LEVELS.slice(0,10).map((level,index)=>this.levelCard(level,index)).join('')}</div>
           <h2>11–15 · ROUGH-TERRAIN CHALLENGES</h2><p class="ff-terrain-intro">Mud, gravel, a protected crossing, a two-truck finale and cable-ramp recovery. Complete shift 10 to unlock the new challenges.</p><div class="ff-level-grid">${FORKLIFT_LEVELS.slice(10).map((level,index)=>this.levelCard(level,index+10)).join('')}</div>
+        </section>
+        <section class="ff-fleet">
+          <h2>THE FLEET</h2>
+          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
         </section>
         <details class="ff-how">
           <summary>HOW TO DRIVE LIKE A PRO</summary>
@@ -1206,10 +1206,7 @@ export class ForkliftFrenzy {
     const seconds = Math.floor(this.elapsed);
     text('ff-time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
     text('ff-count', `${this.loadedCount()} / ${this.requiredCount()}`);
-    const balance = document.getElementById('ff-balance');
-    const metrics = this.truckMetrics();
-    text('ff-balance', String(metrics.minBalance));
-    if (balance) balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
+    text('ff-balance', String(this.truckMetrics().minBalance));
     text('ff-damage', String(this.damage));
     const surface=surfaceAt(this.level.terrain,this.fork.x,this.fork.z);this.root.dataset.surface=surface;if(this.level.terrain)text('ff-surface',SURFACE_LABEL[surface]);
     // Only rewrite text nodes when their value changes. Replacing a button's
@@ -1554,15 +1551,12 @@ export class ForkliftFrenzy {
     this.playCargoImpact(cargo.typeId, 0.55);
     this.haptic(18);
     this.toast(`${cargo.label} loaded.`);
-    const m = truck.state.metrics();
     const remaining = this.requiredCount() - this.loadedCount();
     const readyNow = this.isReadyToSend();
-    const cueEligible: string[] = [];
-    if (m.balance < this.balanceFloor()) cueEligible.push('forklift.centre');
-    else cueEligible.push('forklift.delivery');
+    const cueEligible: string[] = ['forklift.delivery'];
     if (remaining === 1) cueEligible.push('shift.lastCase');
     if (readyNow) cueEligible.push('shift.straps');
-    if (readyNow || remaining===1 || m.balance < this.balanceFloor() || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
+    if (readyNow || remaining===1 || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
     this.updateHud();
     if (readyNow) {
       this.toast('All loaded! Tap STRAP & SEND.');
@@ -1641,10 +1635,6 @@ export class ForkliftFrenzy {
 
   // ----- Load verification, camera, feedback ------------------------------------
 
-  private balanceFloor(): number {
-    return this.level.balanceMin ?? 20;
-  }
-
   private dropsideLocksLift(): boolean {
     return this.trucks.some((truck) => {
       const dropside = truck.rig.getDropsideState();
@@ -1670,8 +1660,8 @@ export class ForkliftFrenzy {
 
   private isReadyToSend(): boolean {
     if (this.loadedCount() < this.requiredCount()) return false;
-    if (this.trucks.some((truck) => !truck.state.metrics().valid)) return false;
-    return this.truckMetrics().minBalance >= this.balanceFloor();
+    // Weight never stops a truck leaving: only missing or unsupported kit does.
+    return this.trucks.every((truck) => truck.state.metrics().valid);
   }
 
   private tryFinish(): void {
@@ -1685,7 +1675,7 @@ export class ForkliftFrenzy {
       return;
     }
     if (!this.isReadyToSend()) {
-      this.toast('Check the load — it isn’t safe or balanced yet.');
+      this.toast('Check the load — it isn’t safe yet.');
       return;
     }
     this.beginFinishClosing();
