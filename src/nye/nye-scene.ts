@@ -131,8 +131,8 @@ export class NyeScene{
  /** Close behind the player's shoulders, never inside a truck. */
  private follow(h:Hands,k:number){
   // On the way out of a pod it is in there with you, behind you, under the roof and clear of the light: one clean cut, not a swing through everybody.
-  if(this.shift.inPod>=0&&h.body.z>EDGE-.2){const x=this.shift.door(this.shift.inPod),q=h.body;if(!this.leaving){this.leaving=true;this.framed=false;}this.aim(V(x-.4,2,Math.min(q.z+3.1,SILL+POD.back-.15)),V(lerp(x-.1,q.x,.4),.85,q.z-2.4),k,this.upright?64:52);return;}
-  this.leaving=false;const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,near=this.roomBehind(b,f,back,tall),floor=this.floor+=(this.shift.me.root.position.y-this.floor)*Math.min(1,k*2),high=(tall?2.75:2.45)+floor,eye=V(b.x-f.x*near,high,b.z-f.z*near);
+  if(this.shift.inPod>=0&&h.body.z>EDGE-.2){const x=this.shift.door(this.shift.inPod),q=h.body;if(!this.leaving){this.leaving=true;this.framed=false;}this.leftAt=this.time;this.aim(V(x-.4,2,Math.min(q.z+3.1,SILL+POD.back-.15)),V(lerp(x-.1,q.x,.4),.85,q.z-2.4),k,this.upright?64:52);return;}
+  const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,near=this.roomBehind(b,f,back,tall),floor=this.floor+=(this.shift.me.root.position.y-this.floor)*Math.min(1,k*2),high=(tall?2.75:2.45)+floor,eye=V(b.x-f.x*near,high,b.z-f.z*near);
   // Inside a lorry with you: under its roof and between its sides. Otherwise it stays outside one.
   for(const w of this.shift.wagons){if(!w.here||w.away>.1||Math.abs(eye.x-w.x)>LORRY.half+.1)continue;const inside=b.z<w.tail+1&&Math.abs(b.x-w.x)<LORRY.half;if(eye.z<w.tail+.3){if(inside){eye.y=Math.min(eye.y,levelAt(w.tail)+LORRY.floor+2.05);eye.x=clamp(eye.x,w.x-.8,w.x+.8);eye.z=Math.max(eye.z,w.tail-LORRY.body+.3);}else eye.z=w.tail+.3;}}
   // At the doorway: up over your own shoulder, off to the side your mate is not on, so the one inside is seen; then down
@@ -142,13 +142,16 @@ export class NyeScene{
   if(pod&&w>0)eye.lerp(V(b.x+aside*lerp(tall?2.9:2.5,-.08,into),lerp(tall?4.6:3.3,2.32,into),b.z-lerp(tall?3.1:2.6,2.9,into)),w);
   // Its number is read by then, and would only swing past the camera.
   this.passed=pod&&w>.5&&into>.25?p:-1;
-  // Turned round at the edge: the camera stays on the platform, and looks down over them.
-  if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
+  // Just out of a pod: it comes out through the doorway after you, and stays behind you. Turned round at the edge any other
+  // time: it stays on the platform, and swings out to the side of you.
+  if(b.z>=EDGE||eye.z<=EDGE-.5||f.z>-.3||this.time-this.leftAt>6||h.kind!=='feet')this.leaving=false;
+  if(this.leaving){eye.set(b.x-f.x*2.6,2+.35*T.MathUtils.smoothstep(EDGE-b.z,1,3.5),b.z+3.1);this.aim(eye,V(b.x+f.x*1.2,.85,b.z-2.4),k,tall?64:52);return;}
+  if(b.z<EDGE&&eye.z>EDGE-.5){const over=eye.z-EDGE+.5;eye.z=EDGE-.5;eye.y+=over*.18;eye.x+=(b.x>0?-1:1)*over*.8;}
   // The higher it has to look from, the nearer to the player it looks.
   const on=Math.max(.3,2.5-Math.max(0,eye.y-high)*1.6);const look=V(b.x+f.x*on,(pod?1.02:.72)+floor,b.z+f.z*on);if(pod&&w>0)look.lerp(V(b.x+aside*lerp(.1,0,into),lerp(.7,.9,into),b.z+lerp(.75,1.5,into)),w);this.aim(eye,look,k,tall?pod?68:62:52);
  }
  /** Whoever or whatever is in the way behind the player goes round behind the camera: it comes in closer for them, and drifts back out. */
- private readonly knot=V(0,0,0);private readonly facing=V(0,0,0);private floor=0;private leaving=false;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
+ private readonly knot=V(0,0,0);private readonly facing=V(0,0,0);private floor=0;private leaving=false;private leftAt=-99;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
  private roomBehind(b:{x:number;z:number},f:T.Vector3,back:number,tall:boolean):number{
   const s=this.shift;let free=back;const look=(x:number,z:number,size:number)=>{const dx=b.x-x,dz=b.z-z,behind=dx*f.x+dz*f.z,side=Math.abs(dx*f.z-dz*f.x);if(behind>1.5&&behind<back+.6&&side<size+(tall?.75:1.25))free=Math.min(free,Math.max(3.3,behind-size-.35));};
   for(const a of s.all)if(a!==s.me&&a.root.visible&&Math.abs(a.root.position.y-s.me.root.position.y)<.3)look(a.root.position.x,a.root.position.z,.35);

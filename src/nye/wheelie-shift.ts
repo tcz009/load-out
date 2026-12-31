@@ -343,7 +343,7 @@ export class WheelieShift{
  private bow(dt:number){
   const s=this.moves.stance;for(const g of this.gangs)for(const r of g.runs.slice(-2))for(const a of [r.lead,r.mate]){
    if(!a||!(this.holder(r.id)===a||this.onto.get(a)===r.id))continue;const q=s.get(a)??{side:0,low:0},z=this.kit[r.id].position.z,p=this.podOf(r.id),near=Math.abs(this.door(p)-this.kit[r.id].position.x)<.5,down=r.stage<3&&(z>WAIT_Z+.12||near&&z>WAIT_Z-.3)&&z<SILL+1.25?1:0,side=r.pair?a===r.mate?BESIDE:-BESIDE:a===r.mate&&r.stage>=1&&r.lead?BESIDE:0;
-   q.low+=clamp(down-q.low,-dt*1.9,dt*1.9);q.side+=clamp(side-q.side,-dt*.7,dt*.7);s.set(a,q);}
+   q.low+=clamp(down-q.low,-dt*1.05,dt*1.05);q.side+=clamp(side-q.side,-dt*.7,dt*.7);s.set(a,q);}
   for(const [a,q] of s)if(!this.loaded.has(a)&&(q.low||q.side))s.delete(a);
  }
  /** The next pod is getting away from the player. With it in hand the crew finish that push for them, just in time. Still in the block: a mate goes for it. */
