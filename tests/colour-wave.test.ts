@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
 import {ColourWave,WAVE,ease,waveColour} from '../src/render/colour-wave';
+import {flamePattern,lightBeams} from '../src/nye/riverside-art';import {wheelPlace,WHEEL_REST} from '../src/nye/nye-finale';
 const FPS=60,/** most brightness, of 1, that one picture may gain or lose */JUMP=.04,/** light to dark or dark to light, in any one second */CHANGES=3,/** a change in brightness that counts */STEP=.1;
 const light=(c:T.Color)=>.2126*c.r+.7152*c.g+.0722*c.b;
 /** Strong red, the kind that counts by itself: four fifths of the light or more. */
@@ -26,6 +27,20 @@ describe('colour wave',()=>{
   for(const speed of [1,WAVE.speed]){const wave=new ColourWave({speed,calm:false}),white=new T.Color(0xcfe0ff);let k=0;const f=Array.from({length:FPS*20},(_,i)=>{const t=i/FPS;k=ease(k,t>1&&t<16?1:0,1/FPS);wave.step(1/FPS,t%3<1.5?.65:1);return wave.mix(white,0,.4,new T.Color(),k);}),v=f.map(light);
    expect(f[30].getHex()).toBe(white.getHex());expect(f[FPS*20-1].getHex()).toBe(white.getHex());expect(jump(v)).toBeLessThanOrEqual(JUMP);expect(changes(v)).toBeLessThanOrEqual(CHANGES);expect(reds(f)).toBeLessThanOrEqual(CHANGES);
    /* full colour while the wheel is turned down */expect(Math.min(...f.slice(FPS*4,FPS*15).map(c=>Math.min(c.r,c.g,c.b)/Math.max(c.r,c.g,c.b)))).toBeLessThan(.1);expect(Math.max(...f.slice(FPS*4,FPS*15).map(c=>Math.min(c.r,c.g,c.b)/Math.max(c.r,c.g,c.b)))).toBeLessThan(.2);}
+ });
+ it('the whole finale by the numbers: beams and wheel stay under the limit, and with the flames never go past the flames’ own busiest second',()=>{
+  const places=Array.from({length:12},(_,i)=>new T.Vector3(-12+i*2.2,.75,2.75)),beams=lightBeams(places),wave=new ColourWave({calm:false}),white=new T.Color(0xcfe0ff);let k=0,burned=9;
+  /* Every beam, every fourth pod, each flame, and a beam with a flame and a pod behind it, which is the most that can add up in one spot. */
+  const rows:T.Color[][]=Array.from({length:24+8+15+24},()=>[]);
+  for(let i=0;i<FPS*36;i++){const t=i/FPS,c=(t-3.4)%12,/* the order the finale plays them in */flame=(n:number)=>t<=3.4?0:flamePattern([1,3,2,4][Math.floor(c/3)],c%3,n,15);k=ease(k,1,1/FPS);const heat=Array.from({length:15},(_,n)=>flame(n));burned=heat.some(h=>h>.01)?0:burned+1/FPS;wave.step(1/FPS,burned<1.6?.65:1);
+   beams.set(1,t,(_,c,x)=>{c.copy(white);wave.mix(c,0,.5+x/26.8,c,k);},()=>true);
+   const beam=Array.from({length:24},(_,n)=>{const c=new T.Color();beams.mesh.getColorAt(n,c);return c;}),pod=Array.from({length:8},(_,n)=>wave.mix(WHEEL_REST,...wheelPlace(n/8),new T.Color())),hot=heat.map(h=>new T.Color(1,.62,.25).multiplyScalar(h));
+   [...beam,...pod,...hot,...beam.map((c,n)=>c.clone().multiplyScalar(.4).add(pod[n%8].clone().multiplyScalar(.3)).add(hot[n%15].clone().multiplyScalar(.3)))].forEach((c,n)=>rows[n].push(c));}
+  const count=rows.map(v=>changes(v.map(light))),fire=count.slice(32,47);
+  /* The flames' own patterns are older than the wave, and an end flame makes four changes in its busiest second. Beams and wheel stay under the limit, and all of it together never goes past what the flames do by themselves. */
+  const most=Math.max(...fire);expect(most).toBe(4);
+  for(const [n,v] of rows.entries()){expect(count[n],'row '+n).toBeLessThanOrEqual(n<32?CHANGES:most);expect(reds(v.map(c=>light(c)<.02?new T.Color(.1,.1,.1):c)),'red, row '+n).toBeLessThanOrEqual(CHANGES);}
+  /* next to each other at the same moment: close in colour, and not all the same */const now=rows.slice(0,24).map(v=>v[FPS*9]);expect(new Set(now.map(c=>c.getHex())).size).toBeGreaterThan(8);for(let i=2;i<24;i+=2)expect(Math.max(...(['r','g','b'] as const).map(q=>Math.abs(now[i][q]-now[i-2][q])))).toBeLessThan(.35);
  });
  it('goes all the way round in about three seconds and joins up',()=>{
   const a=new T.Color(),b=new T.Color(),w=new ColourWave({calm:false});for(let i=0;i<WAVE.turn*FPS;i++)w.step(1/FPS,1);w.colour(.3,.2,a);waveColour(0,.3,.2,b);for(const k of ['r','g','b'] as const)expect(a[k]).toBeCloseTo(b[k],3);
