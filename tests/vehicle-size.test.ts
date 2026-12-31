@@ -1,0 +1,56 @@
+import {beforeAll,describe,expect,it,vi,afterAll} from 'vitest';
+import {readFileSync} from 'node:fs';
+import * as T from 'three';
+import {VehicleRig,GROUND_Y} from '../src/render/vehicle-model';
+import {loadFleetGlb} from '../src/render/fleet-glb';
+import {vehicleDef} from '../src/game/vehicles';
+import {VAN as DRONE_VAN} from '../src/drone/city-yard';
+import {VAN as PYRO_VAN,BED,KIT_TASKS,deck,restAt} from '../src/nye/stadium-pyro-plan';
+import {CRANE,GATE,TRUCKS} from '../src/flooring/first-trucks';
+import {TOUR_TRUCK_SCALE} from '../src/touring/tour-day-job';
+import {buildSiteArt} from '../src/truss/site-access-art';
+import {DeliveryBuggy} from '../src/barrier/barrier-finale';
+
+/** Rule 85: people are true size, so what they drive, load and stand beside has to be true size too. One unit is one metre.
+ * Width of the body itself, mirrors and open doors left out: a van about 2 m, a lorry no more than 2.6 m, both with 10 per cent to spare. */
+const REAL={van:[1.9,2.3],lorry:[2.3,2.8]} as const;
+const file=(p:string)=>{const b=readFileSync('public/'+p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer;};
+const points=(root:T.Object3D,use:(p:T.Vector3)=>void)=>{root.updateWorldMatrix(true,true);const p=new T.Vector3();root.traverse(o=>{if(!(o instanceof T.Mesh)||!o.visible)return;for(let i=0;i<o.geometry.getAttribute('position').count;i++){o.getVertexPosition(i,p);use(o.localToWorld(p));}});};
+const box=(root:T.Object3D,take:(p:T.Vector3)=>boolean=()=>true)=>{const b=new T.Box3();points(root,p=>{if(take(p))b.expandByPoint(p);});return b;};
+beforeAll(()=>{
+ const ctx=new Proxy({},{get:(_,k)=>/Gradient/.test(String(k))?()=>({addColorStop(){}}):k==='measureText'?()=>({width:9}):()=>{},set:()=>true});
+ vi.stubGlobal('self',globalThis);vi.stubGlobal('document',{hidden:false,createElement:()=>({getContext:()=>ctx,width:0,height:0,style:{}})});
+ vi.stubGlobal('fetch',async(url:string)=>({ok:true,status:200,arrayBuffer:async()=>file(String(url).replace(/^.*?assets\//,'assets/').split('?')[0])}));
+});
+afterAll(()=>vi.unstubAllGlobals());
+
+describe('every truck is as wide as a real one',()=>{
+ for(const [job,model,scale,kind] of [['drone yard','transit',DRONE_VAN.scale,'van'],['stadium pyro',PYRO_VAN.model,PYRO_VAN.scale,'van'],['touring van','transit',TOUR_TRUCK_SCALE,'van'],['touring luton','luton',TOUR_TRUCK_SCALE,'van'],['touring artic','artic44',TOUR_TRUCK_SCALE,'lorry']] as const)it(job,async()=>{
+  const def=vehicleDef(model),rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(scale);rig.root.position.y=-GROUND_Y*scale;await rig.loadFleetModel();
+  const middle=def.grid[2]*scale/2,b=box(rig.fleetModel!.root,p=>Math.abs(p.z-middle)<middle*.6),wide=b.max.x-b.min.x;
+  expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeGreaterThan(REAL[kind][0]);expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeLessThan(REAL[kind][1]);
+  expect(Math.abs(box(rig.fleetModel!.root).min.y),'stands on the ground').toBeLessThan(.03);rig.dispose();
+ },60000);
+ for(const [name,t] of Object.entries(TRUCKS))it('flooring, '+name,async()=>{
+  const f=await loadFleetGlb(t.model);if(t.model==='BX75')f.rotate('LiftHinge','x',Math.PI*.49);const all=box(f.root),s=t.wide/(all.max.x-all.min.x),bed=box(f.root,p=>p.z<-1.5&&p.z>-4),wide=(bed.max.x-bed.min.x)*s;
+  expect(wide,wide.toFixed(2)+' m').toBeGreaterThan(REAL.lorry[0]);expect(wide).toBeLessThan(REAL.lorry[1]);
+  if(name==='arriving')expect((all.max.y-all.min.y)*s+.1,'goes under the sign').toBeLessThan(GATE.road-.33-.35-.2);
+  else expect(CRANE.top,'the crane stands higher than the bed').toBeGreaterThan((bed.max.y-bed.min.y)*s);f.dispose();
+ },60000);
+ it('the two flooring trucks pass each other, and the stack of mats',()=>{
+  const a=TRUCKS.arriving,p=TRUCKS.parked;expect(a.x-a.wide/2-(p.x+p.wide/2)).toBeGreaterThan(1);expect(p.x-p.wide/2,'inside the fence').toBeGreaterThan(-5.4);
+ });
+});
+describe('what goes with them still fits',()=>{
+ it('all the pyro kit stands on the bed of the smaller van',()=>{
+  const long=vehicleDef(PYRO_VAN.model).grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
+  for(const t of KIT_TASKS){const r=restAt(t,'van'),[w,d]=half[t.kit];expect(r.y).toBeGreaterThanOrEqual(deck);expect(Math.abs(r.x-PYRO_VAN.x)+w,t.id+' inside the walls').toBeLessThan(BED);expect(PYRO_VAN.tail-r.z+d,t.id+' behind the bulkhead').toBeLessThan(long+.001);expect(PYRO_VAN.tail-r.z-d,t.id+' on the bed').toBeGreaterThan(0);}
+ });
+ it('the shins of the buggy driver hang in front of the bench',()=>{
+  const cart=buildSiteArt('site-utility-cart'),b=new DeliveryBuggy(cart);b.root.updateWorldMatrix(true,true);let who:T.Object3D|undefined;b.root.traverse(o=>{if(o.children.some(c=>c.name==='boot'))who=o;});
+  let back=Infinity;points(who!,p=>{b.root.worldToLocal(p);if(p.y>.66&&p.y<.80)back=Math.min(back,p.z);});expect(back,'back of the shin').toBeGreaterThan(.36);
+  // The drawn model carries the same bench as the one built in code.
+  const raw=readFileSync('public/assets/blueprint-kit/models/site-utility-cart.glb'),n=raw.readUInt32LE(12),j=JSON.parse(raw.toString('utf8',20,20+n)),a=j.accessors[j.meshes[0].primitives[0].attributes.POSITION],v=j.bufferViews[a.bufferView],o=28+n+(v.byteOffset??0)+(a.byteOffset??0);let front=-9;
+  for(let i=0;i<a.count;i++){const [x,y,z]=[0,4,8].map(k=>raw.readFloatLE(o+i*(v.byteStride??12)+k));if(Math.abs(x)<.596&&y>.80&&y<.851&&z<.6)front=Math.max(front,z);}expect(front).toBeCloseTo(.36,2);b.dispose();
+ });
+});

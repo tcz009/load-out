@@ -1,0 +1,25 @@
+import {expect,test,type Page} from '@playwright/test';
+import {openWorkshopJob} from './helpers';
+
+/** Setting a canvas's size wipes it. If nothing draws after that in the same frame, the player sees an empty picture. */
+const watch=(page:Page)=>page.addInitScript(()=>{
+ const log=(window as any).__blank={frames:0,shown:0},wiped=new Set<HTMLCanvasElement>(),drawn=new WeakSet<object>();
+ for(const side of ['width','height'] as const){const p=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,side)!;
+  Object.defineProperty(HTMLCanvasElement.prototype,side,{...p,set(this:HTMLCanvasElement,v:number){p.set!.call(this,v);if(this.isConnected&&drawn.has(this))wiped.add(this);}});}
+ const draw=WebGL2RenderingContext.prototype.drawElements;WebGL2RenderingContext.prototype.drawElements=function(...a){drawn.add(this.canvas);wiped.delete(this.canvas as HTMLCanvasElement);return draw.apply(this,a);};
+ // A message sent from a frame arrives once that frame is finished.
+ const after=new MessageChannel();after.port1.onmessage=()=>{log.frames++;if([...wiped].some(c=>c.isConnected&&c.offsetParent))log.shown++;};
+ const tick=()=>{after.port2.postMessage(0);requestAnimationFrame(tick);};requestAnimationFrame(tick);
+});
+const JOBS:Record<string,(page:Page)=>Promise<void>>={
+ 'Fizzy Pop Run':async page=>{await openWorkshopJob(page,'open-fizzy-pop-run');await expect(page.locator('.restock-shift canvas')).toBeVisible({timeout:60000});},
+ 'Toilet Compound':async page=>{await openWorkshopJob(page,'open-toilet-compound');await expect(page.locator('.tc-job')).toHaveAttribute('data-ready','true',{timeout:60000});},
+};
+for(const [name,open] of Object.entries(JOBS))test(name+' shows no empty frame when the phone is turned, or when the quality steps',async({page})=>{
+ test.setTimeout(240_000);await watch(page);await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true,undefined,{timeout:60000});await open(page);await page.waitForTimeout(1500);
+ const shape=page.viewportSize()!,seen=async(what:string,must=true)=>{const b=await page.evaluate(()=>{const b=(window as any).__blank,was={...b};b.frames=b.shown=0;return was;});console.log(name,what,JSON.stringify(b));if(must){expect(b.frames).toBeGreaterThan(3);expect.soft(b.shown,`${what}: ${b.shown} of ${b.frames} frames were shown empty`).toBe(0);}};
+ await seen('opening',false);
+ await page.setViewportSize({width:shape.height,height:shape.width});await page.waitForTimeout(1200);await seen('phone turned');
+ await page.setViewportSize(shape);await page.waitForTimeout(1200);await seen('phone turned back');
+ for(const q of ['low','high']){await page.evaluate(q=>{const app=(window as any).__loadout;app.save.settings.quality=q;app.applyQualityFromSettings();},q);await page.waitForTimeout(900);await seen('quality '+q);}
+});

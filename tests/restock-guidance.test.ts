@@ -95,3 +95,15 @@ for(const view of ['cab','forks'])it('frames '+view+' working points between por
   }
  }
 });
+/** Real seconds from START until the lorry is in and open, on a phone that shows this many pictures a second. */
+function arrival(pictures:number){
+ const {shift}=delivery(),yard=new RestockYard(),raw=1/pictures;Object.assign(shift.fork,{stop(){},setOperatorVisible(){}});Object.assign(shift,{yard,crewDid:(e:{do:string})=>{if(e.do==='open')shift.phaseTo('ready');},keepGoing(){},hand(){}});
+ yard.crew.call();shift.phaseTo('opening');let t=0;for(;shift.phase!=='ready'&&t<600;t+=raw)shift.update(Math.min(.05,raw),raw);return t;
+}
+it('after START the lorry comes in as quickly on a slow phone as on a fast one',()=>{
+ const fast=arrival(60);expect(fast).toBeGreaterThan(10);expect(fast).toBeLessThan(30);
+ for(const pictures of [20,10,5,2])expect(Math.abs(arrival(pictures)-fast),pictures+' pictures a second').toBeLessThan(1.5);
+});
+it('and the player’s own driving stays gentle there',()=>{
+ const {shift,motion,hands}=delivery(4);shift.still=0;hands.down('s');shift.update(.05,.5);const z=motion.pose.z;shift.update(.05,.5);expect(Math.abs(motion.pose.z-z)).toBeLessThan(.12);hands.up('s');
+});
