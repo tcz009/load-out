@@ -84,7 +84,7 @@ export class Guide{
 /** Places with room to turn round, out by the lorry and on the site. */
 const OPEN:readonly Berth[]=[{x:0,z:11.5,h:Math.PI},{x:0,z:14,h:Math.PI},{x:-1,z:13,h:Math.PI/2},{x:0,z:12,h:-Math.PI/2},{x:0,z:11,h:0},{x:3,z:9,h:-Math.PI/2},{x:-15.5,z:9,h:Math.PI/2},{x:-15.5,z:9,h:-Math.PI/2},{x:-17,z:11,h:Math.PI},{x:-20,z:7,h:0}];
 /** How far back it lines up before the forks go in. */
-const RUN_UP=2.8;
+const RUN_UP=2;
 /** Seconds: long enough for any one move, all the way to a bar as well. Still driving after this, it is not getting there. */
 const LONG=140;
 export class RestockAssist{

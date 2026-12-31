@@ -3,7 +3,7 @@ import {ForkliftAssist,axle,type AssistStep,type ForkliftMotion} from '../../src
 import {CROSSING,PICKED,PICK_Z,TRACK,WAIT_AXLE,carryLegs,clearLegs,returnLegs,type Leg} from '../../src/site-service/restock-plan';
 /** A player's thumb on the real stick, going by nothing but what the screen says.
  * No pose, clock or stock is touched. */
-const root='.restock-shift',WHEELBASE=1.56,LOCK=.62;/** seconds of game a full thumb may be late by */let CAP=.3;export const setCap=(n:number)=>{CAP=n;};
+const root='.restock-shift',WHEELBASE=1.56,LOCK=.62;/** A thumb this many seconds late, by the game's clock, still drives flat out. Any later, and it goes slower. */const CAP=.25;
 export const readRestock=(page:Page)=>page.locator(root).evaluate(e=>{const d=(e as HTMLElement).dataset,[x,z,heading,speed,steer,fork,carrying,sense,clock]=d.at!.split(',').map(Number);return {pose:{x,z,heading,speed,steer,fork,tilt:0,roll:0,shift:0},carrying:!!carrying,sense,clock,phase:d.phase!,crossing:d.crossing!,delivered:Number(d.delivered)};});
 const steps=(l:Leg,from:{x:number;z:number}):AssistStep[]=>{
  // From wherever on the first stretch the machine is now.
@@ -18,7 +18,7 @@ export class Thumb{
  constructor(way:AssistStep[]){this.robot=new ForkliftAssist(way);}
  get done(){return this.robot.done;}
  at(r:Pick<Read,'pose'|'carrying'>,dt:number){
-  this.slow=this.slow*.8+dt*.2;const p={...r.pose},late=Math.min(.45,this.slow),n=6;
+  this.slow=this.slow*.8+dt*.2;const p={...r.pose},late=Math.min(.7,this.slow),n=6;
   for(let k=0;k<n;k++){const f={x:Math.sin(p.heading),z:Math.cos(p.heading)},go=p.speed*late/n,a=axle(p);p.steer+=(this.had.steer-p.steer)*.35;p.heading-=go/WHEELBASE*Math.tan(p.steer*LOCK);const b=axle(p);p.x+=a.x+f.x*go-b.x;p.z+=a.z+f.z*go-b.z;}
   const near=Math.abs(r.pose.speed)<.06?r.pose:p,i=this.robot.input({pose:near,carrying:r.carrying,chassis:{wheelbase:WHEELBASE,maxSteer:LOCK}} as unknown as ForkliftMotion,null,dt),cap=Math.min(.95,CAP/this.slow);
   return this.had={throttle:Math.sign(i.throttle)*Math.min(Math.abs(i.throttle)*.9,Math.max(.16,cap)),steer:i.steer};

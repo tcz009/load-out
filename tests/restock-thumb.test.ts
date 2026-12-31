@@ -1,14 +1,29 @@
-import {expect,it} from 'vitest';import {Thumb,setCap} from './e2e/restock-driver';import {RestockYard} from '../src/site-service/restock-yard';import {axle,F25,ForkliftAssist} from '../src/plant/forklift-motion';import {carryLegs,clearLegs,returnLegs} from '../src/site-service/restock-plan';
-const steps=(l:any)=>l.map((s:any)=>({kind:'drive',path:s.path,reverse:s.reverse,speed:s.reverse?1.8:2.4}));
-/** The browser tests drive the forklift with a late thumb: on a slow machine by up to half a second of the game. */
-it('the browser tests\' own driver gets there at a proper speed, however late the picture is',()=>{const out:string[]=[];
- for(const [name,cap] of [['new',.09],['new',.15],['new',.25],['new',.4]] as const)for(const K of [1,2,3,4,6]){setCap(cap);const row:string[]=[];
-  for(const [kind,legs,carrying] of [['carry',(k:number)=>carryLegs(k)[0],true],['nose',(k:number)=>carryLegs(k)[1],true],['clear',(k:number)=>clearLegs(k)[0],false],['back',(k:number)=>returnLegs(k)[0],false]] as const){let T=0,miss=0,turn=0,wide=0;
-   for(let k=0;k<4;k++){const y=new RestockYard(),m=y.motion,way=legs(k) as any,a0=way[0].path[0],b=way[0].path[1],h=Math.atan2(b.x-a0.x,b.z-a0.z)+(way[0].reverse?Math.PI:0);Object.assign(m.pose,{x:a0.x-Math.sin(h)*F25.frontAxle,z:a0.z-Math.cos(h)*F25.frontAxle,heading:h,fork:carrying?.36:.12});m.carrying=carrying;
-    const all=way.flatMap((s:any)=>s.path),t:any=new Thumb(steps(way));let clock=0,i:any={throttle:0,steer:0},next=i,frame=0,last=0;
-    while(!t.done&&clock<200){if(frame%K===0){i=next;next=t.at({pose:{...m.pose},carrying:m.carrying},Math.max(.001,clock-last));last=clock;}
-     for(let s=0;s<4;s++)m.step({throttle:i.throttle,steer:i.steer,lift:0},.025,[],[],carrying?{...y.crew.pallets[0]} as any:null);clock+=.1;frame++;const a=axle(m.pose);wide=Math.max(wide,Math.min(...all.map((q:any)=>Math.hypot(q.x-a.x,q.z-a.z))));}
-    const e=all[all.length-1],z=all[all.length-2],a=axle(m.pose),hh=Math.atan2(e.x-z.x,e.z-z.z)+(way[way.length-1].reverse?Math.PI:0);T+=clock/4;miss=Math.max(miss,Math.hypot(e.x-a.x,e.z-a.z));turn=Math.max(turn,Math.abs(Math.atan2(Math.sin(m.pose.heading-hh),Math.cos(m.pose.heading-hh))));}
-   row.push(kind+' '+T.toFixed(0)+' s, off '+miss.toFixed(2)+' turn '+turn.toFixed(2)+' wide '+wide.toFixed(2));}
-  out.push(name+' cap '+cap+' every '+(K*.1).toFixed(1)+' s: '+row.join(' | '));}
- console.log(out.join('\n'));expect(out).toHaveLength(20);},100000);
+import {expect,it} from 'vitest';
+import {Thumb} from './e2e/restock-driver';
+import {RestockYard} from '../src/site-service/restock-yard';
+import {F25,axle,type AssistStep,type StillagePose} from '../src/plant/forklift-motion';
+import {carryLegs,clearLegs,returnLegs,type Leg} from '../src/site-service/restock-plan';
+const steps=(l:Leg):AssistStep[]=>l.map(s=>({kind:'drive',path:s.path,reverse:s.reverse,speed:s.reverse?1.8:2.4}));
+const facing=(a:{x:number;z:number},b:{x:number;z:number},reverse:boolean)=>Math.atan2(b.x-a.x,b.z-a.z)+(reverse?Math.PI:0);
+/** One way driven at ten pictures a second, the thumb seeing only every `late` of them and moving one look later. */
+function drive(way:Leg,carrying:boolean,late:number){
+ const y=new RestockYard(),m=y.motion,[a0,b0]=way[0].path,h=facing(a0,b0,way[0].reverse),all=way.flatMap(s=>s.path),thumb=new Thumb(steps(way));Object.assign(m.pose,{x:a0.x-Math.sin(h)*F25.frontAxle,z:a0.z-Math.cos(h)*F25.frontAxle,heading:h,fork:carrying?.36:.12});m.carrying=carrying;
+ let clock=0,last=0,wide=0,now={throttle:0,steer:0},next=now;
+ for(let frame=0;!thumb.done&&clock<200;frame++){
+  if(frame%late===0){now=next;next=thumb.at({pose:{...m.pose},carrying:m.carrying},Math.max(.001,clock-last));last=clock;}
+  for(let s=0;s<4;s++)m.step({...now,lift:0},.025,[],[],carrying?{...y.crew.pallets[0]} as StillagePose:null);
+  clock+=.1;const a=axle(m.pose);wide=Math.max(wide,Math.min(...all.map(q=>Math.hypot(q.x-a.x,q.z-a.z))));
+ }
+ const e=all[all.length-1],a=axle(m.pose),turn=m.pose.heading-facing(all[all.length-2],e,way[way.length-1].reverse);
+ return {seconds:clock,off:Math.hypot(e.x-a.x,e.z-a.z),turn:Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn))),wide};
+}
+/** On a slow machine the browser tests see the game up to half a second late. They crept round at a third of the speed. */
+it('the browser tests drive the pop at a proper speed and still get in square, however late the picture is',()=>{
+ for(const late of [1,2,3,4,6]){const said:string[]=[];
+  for(const [kind,legs,carrying] of [['reversing',(k:number)=>carryLegs(k)[0],true],['nose first',(k:number)=>carryLegs(k)[1],true],['backing off',(k:number)=>clearLegs(k)[0],false],['back empty',(k:number)=>returnLegs(k)[0],false]] as const){
+   const runs=[0,1,2,3].map(k=>drive(legs(k),carrying,late)),most=(f:'seconds'|'off'|'turn'|'wide')=>Math.max(...runs.map(r=>r[f]));said.push(kind+' '+most('seconds').toFixed(0)+' s, off '+most('off').toFixed(2)+', turned '+most('turn').toFixed(2)+', wide '+most('wide').toFixed(2));
+   if(late<5){expect(most('off'),kind+' '+late).toBeLessThan(.15);expect(most('turn'),kind+' '+late).toBeLessThan(.1);expect(most('wide'),kind+' '+late).toBeLessThan(.25);expect(most('seconds'),kind+' '+late).toBeLessThan(55);}
+  }
+  console.log('seen every '+(late*.1).toFixed(1)+' s: '+said.join(' | '));
+ }
+},60000);

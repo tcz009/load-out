@@ -38,7 +38,7 @@ test('a player who drives anyhow cannot run anybody over, and the crew can alway
   const eyes=new Eyes(),bad:string[]=[];let back=0,still=0,worst=0;
   const {t}=play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry','jake','maya'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);
    // A crew button that is on and does nothing is a dead button.
-   still=['pickup','carry','clear'].includes(f.phase)&&Math.abs(f.yard.motion.pose.speed)<.01?still+DT:0;worst=Math.max(worst,still);},wildly(seed,seed===7||seed===19?['stage','store','pickup']:['stage','store']),480,()=>{back++;});
+   still=['pickup','carry','clear'].includes(f.phase)&&Math.abs(f.yard.motion.pose.speed)<.01?still+DT:0;worst=Math.max(worst,still);},wildly(seed,seed===7||seed===19?['stage','store','pickup']:['stage','store']),/* the job alone is five minutes now, and they mess about for three and a half */600,()=>{back++;});
   expect(back,'the wheel handed back to somebody who has stopped driving').toBeLessThan(3);
   took.push(seed+': '+t.toFixed(0)+' s, handed back '+back+', longest still '+worst.toFixed(1));expect(bad).toEqual([]);expect(eyes.wrong).toEqual([]);expect(eyes.jumps).toEqual([]);expect(worst).toBeLessThan(15);
  }
