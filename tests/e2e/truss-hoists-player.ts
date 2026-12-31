@@ -105,10 +105,13 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
  * presses "Crew does it". */
 export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>=async()=>{},limit=420000,/** a bar the player drew, when it is not one of the three shifts */own?:ShiftPlan){
  const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,driver:Driver|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
+ // Seconds on the job's own clock by what was being done, for the log.
+ const spent:Record<string,number>={};let was=s.clock,doing='';
  const tell=async(b:Beat,n:number)=>{const k=b+n;if(!seen.has(k)){seen.add(k);await p.lift();await on(b,n);s=await p.look();}};
  const drag=async(dx:number,dy:number)=>{dx=clamp(dx,-canvas.width*.4,canvas.width*.4);dy=clamp(dy,-canvas.height*.16,canvas.height*.16);const x=canvas.cx-dx/2,y=canvas.y+canvas.height*.42-dy/2;await p.down('canvas',x,y);for(let i=1;i<=4;i++){await p.move(x+dx*i/4,y+dy*i/4);await p.look();}await p.lift();await p.wait(.5);};
  try{for(;Date.now()<end;s=await p.look()){
-  const d=s.data;if(d.phase==='result'){await p.lift();await tell('finale',0);return;}
+  const d=s.data;if(doing&&s.clock>was)spent[doing]=(spent[doing]??0)+s.clock-was;was=s.clock;doing=d.do==='rig'?'rig: '+(d.part||'drive'):d.do==='lamp'?d.aim?'lamp: point':'lamp: hang':d.do??'';
+  if(d.phase==='result'){console.log('SPLIT '+JSON.stringify(Object.fromEntries(Object.entries(spent).map(([k,v])=>[k,Math.round(v)]))));await p.lift();await tell('finale',0);return;}
   const id=d.shift,plan=own??SHIFTS[Number(id)-1],done=Number(d.done),step=stepsOf(plan)[done];if(key!==id+'.'+done){key=id+'.'+done;await p.lift();pusher=null;driver=null;}
   const mark=[done,d.pose,d.work,d.mate,d.push,d.pin,d.hand,d.hoists,d.crew,d.aim].join();if(still!==mark){still=mark;since=s.clock;}else if(s.clock-since>25)throw new Error('Jammed: '+JSON.stringify(d));
   if(!step||d.do!==step.do)continue;const n=stepsOf(plan).slice(0,done).filter(q=>q.do===step.do).length+1,reach=Number(d.reach);

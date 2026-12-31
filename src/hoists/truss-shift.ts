@@ -234,13 +234,14 @@ export class TrussHoistsShift{
  }
  // ---- Picture --------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.cut=true;}
+ /** Looked for once, not in every picture. */private last:{key:string;shot:Shot}|null=null;
  private shot():Shot{
   const p=this.plan,j=this.job,s=j.step,aspect=this.camera.aspect,tall=aspect<.8,look=this.controls.look,mid=runMiddle(p),len=runLength(p),x0=p.x0,end=runEnd(p);
   /** Far enough back to get `w` metres across the picture. */
   const back=(w:number,fov:number)=>w/2/(Math.tan(fov*Math.PI/360)*aspect);
   if(this.save.phase==='brief'){const a=this.reduced?.3:this.time*.08;return tall?{eye:V(x0-3.4+Math.sin(a)*.8,3.3,6.2),target:V(mid-len*.12,-.6,-.4),fov:62}:{eye:V(x0-2.6+Math.sin(a)*1.4,3.4,8.2),target:V(mid+len*.16,1.2,-1.6),fov:50};}
   if(this.rigger?.on)return this.rigger.shot(aspect<1);
-  if((!s||this.save.phase==='result')&&p.lamps.length)return resultShot(p,this.save.lamps,j.rig.height(mid),this.rigger?this.rigger.stops:null,aspect);
+  if((!s||this.save.phase==='result')&&p.lamps.length){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
   if(!s||this.save.phase==='result'){
    const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,y*.62,0),fov};
    return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,0),fov};

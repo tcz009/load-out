@@ -325,3 +325,5 @@
 /* The player's own lights come on: the picture first, and nothing to decide until it has been seen. */
 .ce-job[data-opening=true] .ce-show-ops{visibility:hidden}
 @media(max-width:760px) and (orientation:portrait){.ce-job[data-lights=true] .ce-view{flex-basis:56svh;max-height:56svh}}
+.ce-job[data-opening=true] .ce-tools{display:none}
+@media(orientation:landscape){.ce-job[data-opening=true] .ce-body{grid-template-columns:minmax(0,1fr)}.ce-job[data-opening=true] .ce-panel{display:none}}
