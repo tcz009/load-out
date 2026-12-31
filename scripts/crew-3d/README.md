@@ -118,6 +118,16 @@ Every eye fault so far had one of three causes. The faces were made with the iri
 ## The guard dog
 `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
 
+## The site rat
+No raw model and no paid service: `rat.py` is the whole rat, as sums. `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/rat.py -- OUTDIR` writes `rat.glb` (30 seconds, no picture drawn, so no heavy turn needed). `rat.rgb` beside it is the picture as plain bytes, for tests only.
+
+- **Shapes:** each part is a formula (`body`, `head`, `hand`...), turned into an even skin, thinned, and laid back on the formula. Change a number there, not in the mesh.
+- **Fur:** about 5,000 locks are painted one by one on the real surface, front over back, so no seam shows. About 750 of the same locks stand up as solid spikes of one or three triangles, coloured by the lock they stand on. No see-through hair.
+- **Bones:** 35, all with no turn at rest and all standing alone in the game, so one can be made fatter without the next. `src/render/rat-figure.ts` moves them: run, creep, sniff, sit and nibble, look, blink, ears, tail. There are no moves in the file.
+- **RatFar** in the same file is the lighter figure on the same bones.
+- `PICTURES=FOLDER node scripts/crew-3d/rat-view.mjs RAT.glb OUT sheet film` draws the approved picture beside the model, the phone views and the film frames. `RAT_GLB=RAT.glb npx vitest run tests/rat-figure.test.ts` measures feet, tail, hands and nose on a build that is not in the game yet.
+- The eyes face a little outwards, both the same, and both turn together. The lids slope down to the outside and the mouth curves up at both ends: that is what makes it friendly, so keep both.
+
 ## The driver's hands in a forklift cab
 
 The driver has a model of their own, made from sums and not from a crew model: `cab_hand_shape.py` holds the bones, the shape and the two grips (rim and knob), `cab_hand.py` turns it into `src/plant/driver-arm-data.ts`.

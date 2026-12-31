@@ -17250,6 +17250,48 @@
       "path": "assets/models/crew/pigeon-ea2d3e41.glb"
     },
     {
+      "id": "model.crew.rat",
+      "displayName": "Site rat",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 409600,
+      "screens": [
+        "living-festival",
+        "rubbish-round"
+      ],
+      "purpose": "The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.",
+      "replacement": "Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Built and painted from the approved rat picture by scripts/crew-3d/rat.py.",
+      "tags": [
+        "crew",
+        "rat"
+      ],
+      "notes": "Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.",
+      "model": {
+        "physicalDimensions": "0.23 m nose to rump, 0.18 m tail, 0.19 m to the ear tips on all fours. A little bigger than a real rat.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the feet.",
+        "origin": "Ground, under the feet.",
+        "animations": "None in the file. Moved by src/render/rat-figure.ts.",
+        "bones": "35, all with no turn at rest.",
+        "nodes": "SiteRat, Rat (near), RatFar (light), Chip",
+        "materials": "Two: coat and wet (eyes, nose, teeth), both from one picture.",
+        "collision": "None. They keep clear of solids by themselves.",
+        "attachments": "Chip in the hands or mouth.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "6041 triangles near, 1861 far, 80 for the chip, 399088 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/rat-3ac62235.glb"
+    },
+    {
       "id": "model.crew.sam",
       "displayName": "Sam, health and safety",
       "category": "equipment",

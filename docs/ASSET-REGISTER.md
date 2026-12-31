@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 453 total — 411 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 454 total — 412 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 353 | 353 | 0 | 0 | 0 | P0:0 P1:54 P2:299 P3:0 |
+| Equipment thumbnails (`equipment`) | 354 | 354 | 0 | 0 | 0 | P0:0 P1:55 P2:299 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **453** | **411** | **1** | **1** | **40** | P0:6 P1:102 P2:333 P3:12 |
+| **Total** | **454** | **412** | **1** | **1** | **40** | P0:6 P1:103 P2:333 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -209,6 +209,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.lee` | Lee, event security | `production` | P1 | `public/assets/models/crew/lee-42a4fe49.glb` | GLB | 27637 triangles, 3 draw calls, 1203464 bytes. |
 | `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | `public/assets/models/crew/pigeon-ea2d3e41.glb` | GLB | 10084 triangles, 13 draw calls however many birds, 337568 bytes. |
+| `model.crew.rat` | Site rat | `production` | P1 | `public/assets/models/crew/rat-3ac62235.glb` | GLB | 6041 triangles near, 1861 far, 80 for the chip, 399088 bytes. |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
 | `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
@@ -1331,6 +1332,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.lee` | Lee, event security | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/lee-42a4fe49.glb` |
 | `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/pigeon-ea2d3e41.glb` |
+| `model.crew.rat` | Site rat | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rat-3ac62235.glb` |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
 | `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
 | `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
@@ -8485,6 +8487,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 10084 triangles, 13 draw calls however many birds, 337568 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.rat` — Site rat
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/rat-3ac62235.glb` (registry path `assets/models/crew/rat-3ac62235.glb`; served from the public root, 389.7 KB)
+- **Purpose:** The rats that come out when a site is left dirty and run off when it is cleaned. Not used by any job yet.
+- **Screens:** `living-festival`, `rubbish-round`
+- **Format / max size:** GLB · max 400.0 KB · shipped 389.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/rat.py. Keep the part and bone names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Built and painted from the approved rat picture by scripts/crew-3d/rat.py.
+- **Notes:** Made and measured, waiting to be put into a job. If it does not load, there are no rats and the job plays on.
+- **Tags:** `crew`, `rat`
+
+**3D contract — `model.crew.rat`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.23 m nose to rump, 0.18 m tail, 0.19 m to the ear tips on all fours. A little bigger than a real rat. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the feet. |
+| Origin | Ground, under the feet. |
+| Animations | None in the file. Moved by src/render/rat-figure.ts. |
+| Bones | 35, all with no turn at rest. |
+| Bones / nodes | SiteRat, Rat (near), RatFar (light), Chip |
+| Materials | Two: coat and wet (eyes, nose, teeth), both from one picture. |
+| Collision | None. They keep clear of solids by themselves. |
+| Attachments | Chip in the hands or mouth. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 6041 triangles near, 1861 far, 80 for the chip, 399088 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.sam` — Sam, health and safety
