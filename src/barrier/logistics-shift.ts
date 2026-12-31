@@ -209,7 +209,7 @@ export class LogisticsShift {
    void steel.load().then(()=>{if(this.dead)return;this.root.dataset.truckArt='glb';this.root.dataset.machineArt='glb';this.fleetReady=true;this.root.dataset.fleetReady='true';this.sync();})
     .catch(()=>{if(this.dead)return;this.fleetFailed=true;this.issue='Inventory fleet could not load. Return to Shifts and retry.';this.sync();});
   }else{const binding=logisticsFleetBinding(job);
-   const rig=new VehicleRig(vehicleDef(binding.truckDef),{primary:'#263c75',stripe:'#ffce49'});this.nativeTruck=rig;this.truck=rig.root;
+   const rig=new VehicleRig(vehicleDef(binding.truckDef),{primary:'#263c75',stripe:'#ffce49'},true);this.nativeTruck=rig;this.truck=rig.root;
    if(compactFleetJob(job)){
     // VehicleRig's floor origin is the front-left bay corner, cab at local -Z.
     // Turn it towards the original compact truck's +Z cab direction. Align the
