@@ -126,7 +126,7 @@ export class CrewSkin {
   private readonly hipClip = new THREE.Vector3();
   private readonly hips: THREE.Object3D; private readonly spine: THREE.Object3D; private readonly chest: THREE.Object3D; private readonly head: THREE.Object3D;
   private readonly faces: THREE.Mesh[] = [];
-  private readonly near: THREE.Mesh[] = []; private readonly far: THREE.Mesh[] = []; private shows = 0; private height = 1.8;
+  private readonly near: THREE.Mesh[] = []; private readonly far: THREE.Mesh[] = []; private height = 1.8;
   private readonly materials: THREE.MeshStandardMaterial[] = [];
   private readonly studio = jimStudio();
   /** Eyes that move, for a model made with them (person.json live). */
@@ -191,6 +191,7 @@ export class CrewSkin {
       if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio, undefined, this.eyes, this.lookOver(o))); if (o.material.userData.live?.eyes && o instanceof THREE.SkinnedMesh) this.seeing = o.skeleton; m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
     });
+    if (this.far.length) this.checkWhenDrawn(model);
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
     this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
@@ -211,10 +212,26 @@ export class CrewSkin {
   /** Small in the picture: the lighter figure, on the same bones. Near enough to see a face, or talking: the full one. */
   show(camera: THREE.PerspectiveCamera, dots: number): void {
     if (!this.far.length) return;
-    const away = V1.setFromMatrixPosition(camera.matrixWorld).distanceTo(this.actor.root.getWorldPosition(V2)), tall = (dots * this.height * camera.zoom) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.max(0.1, away));
-    const light = !this.talking && tall < FAR_DOTS * (this.small ? BACK_DOTS : 1), first = this.shows++ === 0; this.small = light;
-    // Both are drawn once at the start, so a phone builds everything it needs before the first swap.
-    for (const m of this.far) m.visible = light || first; for (const m of this.near) m.visible = !light || first;
+    this.eye = camera; this.asked = dots; this.choose();
+  }
+  private eye: THREE.PerspectiveCamera | null = null; private asked = 0; private real = 0; private warmed = false; private readonly away = [new THREE.Vector3(), new THREE.Vector3()] as const;
+  /** Runs again when the picture is drawn (see watch): a job may ask first and move its camera after. */
+  private choose(): void {
+    const camera = this.eye; if (!camera) return;
+    camera.updateWorldMatrix(true, false); const [a, b] = this.away, away = a.setFromMatrixPosition(camera.matrixWorld).distanceTo(this.actor.root.getWorldPosition(b));
+    // Real dots once they are known: some jobs give the height of the page, and a phone has two or three dots to each of those.
+    const tall = ((this.real || this.asked) * this.height * camera.zoom) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.max(0.1, away));
+    const light = this.small = !this.talking && tall < FAR_DOTS * (this.small ? BACK_DOTS : 1);
+    for (const m of light ? this.far : this.near) { m.visible = true; m.geometry.setDrawRange(0, Infinity); }
+    // Never both whole figures at once: one shows through the other. The first picture draws a single triangle of the spare one, so a phone has it built before the first swap.
+    for (const m of light ? this.near : this.far) { m.visible = !this.warmed; if (!this.warmed) m.geometry.setDrawRange(0, 3); }
+  }
+  private checkWhenDrawn(model: THREE.Object3D): void {
+    const place = model.updateMatrixWorld.bind(model); model.updateMatrixWorld = (force?: boolean) => { this.choose(); place(force); };
+    for (const m of [...this.near, ...this.far]) {
+      m.onBeforeRender = (r) => { if (!r.getRenderTarget()) this.real = r.domElement.height; };
+      m.onAfterRender = () => { this.warmed = true; m.geometry.setDrawRange(0, Infinity); };
+    }
   }
   private small = false;
   /** True while the lighter figure is the one on show. */
