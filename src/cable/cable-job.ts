@@ -88,6 +88,8 @@ export class CableJob{
  // ---- Two people and a ramp ----------------------------------------------------
  /** The ramp in somebody's arms. */
  held(who:Who):Piece|null{const p=who==='me'?this.at>=0&&this.mode==='carry'?this.s.pieces[this.at]:null:this.mate.piece>=0?this.s.pieces[this.mate.piece]:null;return p&&(p.at==='hand'||p.at==='mate')?p:null;}
+ /** How far the player is kept from the second person, middle to middle, while that one has a ramp in their arms. */
+ get berth(){return this.held('mate')?CIRCLE+(this.held('me')?.19:GUARD):0;}
  private walker(who:Who){return who==='me'?this.me:this.mate.walk;}
  /** The player has the stick, and might go anywhere. */
  private byHand=0;
@@ -191,7 +193,7 @@ export class CableJob{
   this.at=i;const to=this.kneel(i);if(!try_(to,{x:p.x+2,z:p.z})){const alt=standFor(this.me,{x:to.x,z:to.z,reach:.5},w);if(!alt||!try_(alt,{x:p.x,z:p.z})){this.pending=null;this.tell('no','No way in to that from here.');}}
  }
  /** Either long side of the pallet, close enough to get both hands under a piece. */
- private lifts(p:Piece,from:Pt){const off=STACK.hz+.34,l=[at({x:p.x,z:p.z,heading:p.yaw},0,off),at({x:p.x,z:p.z,heading:p.yaw},0,-off)];return l.sort((a,b)=>gap(a,from)-gap(b,from));}
+ lifts(p:Piece,from:Pt){const off=STACK.hz+.34,l=[at({x:p.x,z:p.z,heading:p.yaw},0,off),at({x:p.x,z:p.z,heading:p.yaw},0,-off)];return l.sort((a,b)=>gap(a,from)-gap(b,from));}
  private raise(i:number){const p=this.s.pieces[i];this.at=i;p.at='hand';this.mode='carry';this.lift=PICK;if(!this.s.order)this.s.order=this.s.cable==='trunk'?'ramps':'cable';this.solidsKey='';this.tell('ramp');this.take('me',p);this.first=this.held('mate')?'mate':'me';}
  /** Where the cable is in the hand, over the shoulder. Never further out than the body itself. */
  handAt(){return at(this.me,-.14,-.12);}

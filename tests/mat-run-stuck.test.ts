@@ -22,6 +22,11 @@ describe('Flooring Crew never leaves anybody stuck',()=>{
   const j=wedged(),p=j.motion.pose;Object.assign(j.s.loads[0],{at:'truck',x:8.1,y:1.113,z:-8.7});
   push(j,-1,1);expect(Math.hypot(p.x-2.899,p.z+.302),'the grass still counts').toBeLessThan(.02);push(j,1,2);push(j,-1,3);expect(p.x).toBeGreaterThan(4);expect(j.soft(p)).toBeLessThan(1e-6);
  });
+ it('nor with the grass behind and the other empty in front: back, forward, back',()=>{
+  // Where the slow browser player stood from 10 minutes on: every way back refused by the grass, .8 m ahead refused by the pallet.
+  const j=job(TILES,[2.565,-.499,-.907,.161],true,[0,-6],[['forks',.884,.831,-.907,0],['down',-1.214,1.203,-.075,0]]),m=j.motion,p=m.pose;m.carrying=true;Object.assign(m as unknown as {hold:object},{hold:{x:0,z:2.1438,yaw:0}});
+  push(j,-1,1);expect(Math.hypot(p.x-2.565,p.z+.499),'the grass behind').toBeLessThan(.02);push(j,1,2);expect(Math.hypot(p.x-2.565,p.z+.499),'the pallet in front').toBeLessThan(1);push(j,-1,1.5);push(j,1,2);push(j,-1,4);expect(p.z).toBeLessThan(-1.4);expect(j.soft(p)).toBeLessThan(1e-6);
+ });
  it('and the grass is as solid as ever for anybody driving off the end of the road',()=>{
   const j=job(24,[0,2,0,.3],true,[0,0],[['down',-1.1,.7,0,0],['truck',8.1,-6.9,0,26]]);push(j,1,8);const z=j.motion.pose.z;expect(axle(j.motion.pose).z).toBeLessThan(24/4*1.118+.1);push(j,-1,.2);push(j,1,3);push(j,-1,.2);push(j,1,3);expect(Math.abs(j.motion.pose.z-z)).toBeLessThan(.1);
  });

@@ -2140,13 +2140,13 @@ export const ASSET_MANIFEST: AssetManifest = {
         "origin": "Floor centre; the front faces +Z.",
         "animations": "None; interactive game camera and day/dusk lights.",
         "bones": "None.",
-        "nodes": "14 parts, one for each material.",
-        "materials": "14 materials; brick, tile, slate, stone, paving and window light carry small textures.",
+        "nodes": "15 parts, one for each material.",
+        "materials": "15 materials; brick, tile, slate, stone, paving and window light carry small textures.",
         "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None; decorative exterior.",
-        "budget": "24,000 triangles, 14 draw primitives; 1.53 MB maximum.",
+        "budget": "Under 26,000 triangles, 15 draw primitives; 1.53 MB maximum.",
         "runtime": "Lazy on-demand single-renderer scene; dispose on return to room."
       }
     },
@@ -13581,6 +13581,40 @@ export const ASSET_MANIFEST: AssetManifest = {
       "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
       "tags": [
         "set-production",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-pa-screens",
+      "displayName": "Headline PA and screens assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-pa-screens.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-pa-screens",
         "build-set",
         "assembled-preview"
       ]

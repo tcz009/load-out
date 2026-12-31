@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 452 total — 410 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 453 total — 411 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 352 | 352 | 0 | 0 | 0 | P0:0 P1:54 P2:298 P3:0 |
+| Equipment thumbnails (`equipment`) | 353 | 353 | 0 | 0 | 0 | P0:0 P1:54 P2:299 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **452** | **410** | **1** | **1** | **40** | P0:6 P1:102 P2:332 P3:12 |
+| **Total** | **453** | **411** | **1** | **1** | **40** | P0:6 P1:102 P2:333 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -89,7 +89,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.medical-tent` | Medical welfare tent | `production` | P2 | `public/assets/medical-kit/models/medical-tent.glb` | GLB | 2,958 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-crew` | Medical crew pair | `production` | P2 | `public/assets/medical-kit/models/medical-crew.glb` | GLB | 6,544 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-ambulance` | Medical support ambulance | `production` | P2 | `public/assets/medical-kit/models/medical-ambulance.glb` | GLB | 6,168 triangles, 16 draw primitives; 512 KiB maximum. |
-| `model.venue.lambden-exterior` | Lambden Palace, from the street | `production` | P2 | `public/assets/models/venues/lambden-exterior.glb` | GLB | 24,000 triangles, 14 draw primitives; 1.53 MB maximum. |
+| `model.venue.lambden-exterior` | Lambden Palace, from the street | `production` | P2 | `public/assets/models/venues/lambden-exterior.glb` | GLB | Under 26,000 triangles, 15 draw primitives; 1.53 MB maximum. |
 | `model.equipment.prolight-mirror-ball` | Mirror ball & scenic goalpost | `production` | P2 | `public/assets/prolight-kit/models/prolight-mirror-ball.glb` | GLB | Under 512 KiB; compact original materials. |
 | `model.equipment.prolight-pinspot` | Focused pinspot | `production` | P2 | `public/assets/prolight-kit/models/prolight-pinspot.glb` | GLB | Under 512 KiB; compact original materials. |
 | `model.equipment.prolight-led-starcloth` | LED starcloth & support frame | `production` | P2 | `public/assets/prolight-kit/models/prolight-led-starcloth.glb` | GLB | Under 512 KiB; compact original materials. |
@@ -1260,6 +1260,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.package.set-scaffold-platform` | System scaffold stage platform assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-scaffold-platform.webp` |
 | `equipment.package.set-lounge` | Live lounge stage and AV assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-lounge.webp` |
 | `equipment.package.set-production` | Headline production system assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-production.webp` |
+| `equipment.package.set-pa-screens` | Headline PA and screens assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-pa-screens.webp` |
 | `equipment.package.set-backline` | Full band backline assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-backline.webp` |
 | `equipment.package.set-seats` | Seating bank assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-seats.webp` |
 | `equipment.package.set-expo` | Shell scheme stand assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-expo.webp` |
@@ -6512,6 +6513,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Source:** Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.
 - **Tags:** `set-production`, `build-set`, `assembled-preview`
 
+### `equipment.package.set-pa-screens` — Headline PA and screens assembled preview
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/creative-packages/set-pa-screens.webp` (registry path `assets/creative-packages/set-pa-screens.webp`; served from the public root, 6.6 KB)
+- **Purpose:** Preview the whole build set at its default quantity rather than a loose part.
+- **Screens:** `own-your-event`
+- **Dimensions / aspect:** 384 × 256 px · 3:2
+- **Recommended resolution:** 384 × 256 px
+- **Format / transparency / max size:** WEBP · transparency required · 64.0 KB max (shipped 6.6 KB)
+- **Replacement instructions:** Regenerate from actual CreativeScene geometry when package composition changes.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.
+- **Tags:** `set-pa-screens`, `build-set`, `assembled-preview`
+
 ### `equipment.package.set-backline` — Full band backline assembled preview
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
@@ -10411,24 +10426,24 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Origin | Floor centre; the front faces +Z. |
 | Animations | None; interactive game camera and day/dusk lights. |
 | Bones | None. |
-| Bones / nodes | 14 parts, one for each material. |
-| Materials | 14 materials; brick, tile, slate, stone, paving and window light carry small textures. |
+| Bones / nodes | 15 parts, one for each material. |
+| Materials | 15 materials; brick, tile, slate, stone, paving and window light carry small textures. |
 | Collision | Decorative preview only, no gameplay boundary or real engineering specification. |
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None; decorative exterior. |
-| Budget | 24,000 triangles, 14 draw primitives; 1.53 MB maximum. |
+| Budget | Under 26,000 triangles, 15 draw primitives; 1.53 MB maximum. |
 | Runtime / consumer | Lazy on-demand single-renderer scene; dispose on return to room. |
 
 ### `env.thumb.lambden-exterior` — Lambden Palace, from the street
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 2.0.0
-- **Location / filename:** `public/assets/venue-previews/lambden-exterior.png` (registry path `assets/venue-previews/lambden-exterior.png`; served from the public root, 414.5 KB)
+- **Location / filename:** `public/assets/venue-previews/lambden-exterior.png` (registry path `assets/venue-previews/lambden-exterior.png`; served from the public root, 399.2 KB)
 - **Purpose:** The made-up old London theatre seen from the street, by day and at dusk.
 - **Screens:** `blueprint-studio`
 - **Dimensions / aspect:** 512 × 512 px · 1:1
 - **Recommended resolution:** 512 × 512 px
-- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 414.5 KB)
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 399.2 KB)
 - **Replacement instructions:** Remake both files together with scripts/bake-lambden-palace.py; keep the size on the ground and never copy a real building.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned. Invented building and name.
 - **Source:** Original Blender model and textures, all generated by scripts/bake-lambden-palace.py.

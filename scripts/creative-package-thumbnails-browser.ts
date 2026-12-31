@@ -6,7 +6,7 @@ import {CREATIVE_PACKAGE_IDS} from '../src/venues/creative-package-art';
 /** Offline artwork generator. Reuses the real gameplay part list, placement
  *  transforms, model loader and instanced geometry. No scene exists on a player's
  *  device solely to draw the catalogue; these are small, pre-baked images. */
-export async function renderCreativePackageThumbnails(width=384,height=256){
+export async function renderCreativePackageThumbnails(width=384,height=256,only:readonly string[]=[]){
  const canvas=document.createElement('canvas');
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setPixelRatio(1);renderer.setSize(width,height,false);
@@ -22,6 +22,7 @@ export async function renderCreativePackageThumbnails(width=384,height=256){
  const result:Record<string,{data:string,pieces:number}>={};
  try{
   for(const id of CREATIVE_PACKAGE_IDS){
+   if(only.length&&!only.includes(id))continue;
    if(!CREATIVE_BY_ID[id])throw new Error('Unknown build package '+id);
    const item:CreativeItem={key:1,assetId:id,x:0,z:0,angle:0,height:0,quantity:quantityBounds(id).default};
    await kit.build(item);

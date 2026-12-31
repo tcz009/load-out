@@ -13578,6 +13578,40 @@
       ]
     },
     {
+      "id": "equipment.package.set-pa-screens",
+      "displayName": "Headline PA and screens assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-pa-screens.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-pa-screens",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
       "id": "equipment.package.set-backline",
       "displayName": "Full band backline assembled preview",
       "category": "equipment",

@@ -55,6 +55,8 @@ export class SafetyMan{
  }
  private get actor(){return this.crew.actors[0];}
  get ready(){return this.here;}
+ /** Drawn once out of the player's sight before they are needed, or the picture stops for a moment as they walk on. */
+ warm(draw:()=>void){const r=this.actor.root,was:(()=>void)[]=[];r.traverse(o=>{if(o!==r&&!/_Far/.test(o.name)&&!/_Far/.test(o.parent?.name??''))return;const v=o.visible;was.push(()=>{o.visible=v;});o.visible=true;});draw();for(const back of was)back();}
  start(spot:Pt){if(this.here){this.told=this.said=false;this.visit.start(spot);}}
  reset(){this.told=this.said=false;this.visit.reset();this.actor.root.visible=false;}
  update(dt:number,world:()=>VisitWorld,camera:T.PerspectiveCamera,dots:number){

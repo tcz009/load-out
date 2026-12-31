@@ -21,14 +21,14 @@ export function newLogistics():LogisticsState{return {jobs:[],crew:{barriers:2,f
 const phases:LogisticsPhase[]=['queued','en-route','unloading','staged','installing','departing','complete'];
 const clamp=(value:unknown,min:number,max:number,fallback=min)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 function crewFor(item:CreativeItem):CrewDept{
- const id=item.assetId,a=CREATIVE_BY_ID[id],group=a?.group??'';
+ const id=item.assetId,a=CREATIVE_BY_ID[id],group=a?.group??'';if(a?.hang)return 'rigging';
  if(id==='set-pit'||pitVariant(id)||/barrier|fence|chapter-8|^met-|steelshield/.test(id))return 'barriers';
  if(/flooring|trackway|carpet/.test(id))return 'flooring';
  if(id==='set-seats'||/seating|chair/.test(id))return 'seating';
  if(id==='set-power'||id==='set-indoor-power'||/generator|distro|^power-|feeder|cable.ramp/.test(id))return 'power';
  if(id==='set-expo'||id==='set-expo-drape'||id==='set-expo-island'||/expo-shell|expo-fascia|expo-counter|expo-brochure/.test(id))return 'exhibition';
  if(id==='set-headline'||id==='set-arena'||id==='set-lounge'||/truss|deck|festival-(standard|ledger|diagonal|ballast|base-jack|tower|roof|square-node)|marquee/.test(id))return 'rigging';
- if(id==='set-production'||id==='set-backline'||a?.tags.some(t=>['audio','lighting','screen','backline'].includes(t))||/audio|lighting|rigging|signals/.test(group))return 'production';
+ if(id==='set-production'||id==='set-pa-screens'||id==='set-backline'||a?.tags.some(t=>['audio','lighting','screen','backline'].includes(t))||/audio|lighting|rigging|signals/.test(group))return 'production';
  return 'site';
 }
 const durationUnload=(total:number)=>5+Math.sqrt(total)*.55;
@@ -111,7 +111,7 @@ export function queueOrder(state:LogisticsState,item:CreativeItem,completedItems
  const dept=crewFor(clean);
  const dependsOn=state.jobs.filter(j=>unfinished(j)&&overlaps(j.item,clean)&&(
  ((dept==='rigging'||dept==='exhibition')&&j.dept==='flooring')||
- ((clean.assetId==='set-production'||clean.assetId==='set-backline')&&isStage(j.item))||
+ ((clean.assetId==='set-production'||clean.assetId==='set-pa-screens'||clean.assetId==='set-backline'||CREATIVE_BY_ID[clean.assetId]?.hang)&&isStage(j.item))||
  (dept==='seating'&&j.dept==='flooring')
  )).map(j=>j.key);
  state.jobs.push({key:clean.key,item:clean,dept,phase:'queued',progress:0,total:itemPartCount(clean),delivered:0,installed:0,wages:0,dependsOn,service:service==='rush'?'rush':'standard'});
