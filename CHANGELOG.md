@@ -1,5 +1,6 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- Fix: in the forklift cab your head stays in the seat as the forks go up. It used to slide 1.7 m forward, through the wheel and the mast. Upright restock and toilet shifts now sit in the cab too, where they used to hang outside it.
 - Fix: on a slow phone the lorry in Fizzy Pop Run crawled in for minutes after START, as if the button had done nothing. The lorry and the crew now keep to real time.
 - Fix: on a slow phone the crew, lorries and waits in 21 older parts of the game (barriers, car park, water, bins, cable, power, seating and more) took two to four times as long as they should. They now keep to real time, and so does whatever you drive or walk there.
 - Fix: loading the lorry no longer flashes an empty sky for one frame after a tap, a quality step or a turn of the phone.
