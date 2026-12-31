@@ -14,6 +14,7 @@ import {JobQuality} from '../render/job-quality';
 import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {EndAssist,moveOf,nextTask,type Task} from './end-assist';
+import {EndPointer} from './end-way';
 import {CREW,EndCast,type Crew} from './end-cast';
 import {BinFinish,BIN_AT,BIN_YAW} from './end-finish';
 import {loadCrewSkin} from '../render/crew-skin';
@@ -84,7 +85,7 @@ export class EndShift{
   this.showing+=dt;const j=this.job,f=this.finish;if(!f){if(this.showing>EMPTY_FLOOR&&(j.atBin||this.showing>WAIT_MATE)){if(j.atBin&&this.cast.skin('jake')){this.finish=new BinFinish(this.cast.mate,this.venue.bin,()=>this.cast.skin('jake'),this.audio,this.voice,this.reduced);this.finish.turn.start();this.cast.rolling=j.rolling=true;this.cut=true;}else if(!this.card){this.card=true;this.hud();}}return;}
   f.turn.update(dt);if(f.turn.stage!=='talking')this.cast.feel('jake','finish');const p=this.cast.mate.root;j.mate.x=p.position.x;j.mate.z=p.position.z;j.mate.heading=p.rotation.y;if(f.done&&!this.card){this.card=true;this.hud();}
  }
- private restore(){this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ private restore(){this.leading.reset();this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on);if(on)this.fork.start();else this.fork.stop();}
  private begin(s:EndSave){this.job=new EndJob(s);this.keep();this.restore();}
@@ -129,6 +130,8 @@ export class EndShift{
   else if(tall){const gaps=()=>sideGaps(p,m.cargo,AHEAD,j.nearby());if(!this.assistOn)this.lean.offer(near?2:1,gaps());else if(!near)this.lastBit=0;else{if(!this.lastBit)this.lean.offer(1,gaps());const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.lean.side=-this.lean.side as 1|-1;}}
   this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.to:0);
  }
+ /** On foot, the way to what is wanted next. */
+ private readonly leading=new EndPointer();
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.stillages[t.k];
@@ -191,7 +194,7 @@ export class EndShift{
   this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private hints(){
-  const j=this.job,s=j.s,on=this.active,g=on?this.goal():null,t=this.task,m=this.frameMark,carry=on&&j.mode==='carry';this.arrow.visible=!!g&&!carry;if(g&&this.arrow.visible){this.arrow.position.set(g.x,g.y+(this.reduced?0:.08*Math.sin(this.time*4)),g.z);this.arrow.rotation.y=this.time;}
+  const j=this.job,s=j.s,on=this.active,g=on?this.goal():null,t=this.task,m=this.frameMark,carry=on&&j.mode==='carry';this.arrow.visible=!!g&&!carry&&this.leading.errand?.key!=='aside';if(g&&this.arrow.visible){this.arrow.position.set(g.x,g.y+(this.reduced?0:.08*Math.sin(this.time*4)),g.z);this.arrow.rotation.y=this.time;}
   let ok=true,at:[number,number,number,number,number]|null=null;
   if(carry){const l=s.stillages[j.my.to],o=stackSpot(l.kind,j.my.index),e=j.miss!,deep={seats:.6,decks:1.04,frame:.34}[l.kind];ok=Math.hypot(e.x,e.z)<.17;at=[l.x,l.y+o.y+.02,l.z+o.z,2.1,deep];}
   else if(on&&s.aboard&&t.do==='row'&&j.dock>=0&&j.held){at=[slotX(j.dock),.014,ROW_Z,CARGO.hx*2+.12,CARGO.hz*2+.12];ok=!!this.need?.on;}
@@ -207,14 +210,14 @@ export class EndShift{
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:0}:s.aboard?{x:p.x+Math.sin(p.heading)*3,z:p.z+Math.cos(p.heading)*3}:{x:j.me.x,z:Math.min(j.me.z,FRONT-1)});
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||far<(s.aboard?4.5:2.2))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do,j.mode==='walk'?this.next():-1),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||(foot?lead.left<(e.key==='cab'?.9:e.key==='aside'?.35:2.2)&&(lead.last||e.key==='cab'):far<(s.aboard?4.5:2.2)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.mode==='carry'?j.my.c:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?200:176,b=this.line,half=this.way.root.offsetWidth/2+4;let to=Math.max(low,y);/* Under the crew row, and never behind the line of figures. */if(b&&x+half>b.left&&x-half<b.right&&to+18>b.top&&to-18<b.bottom)to=b.top-18;this.way.root.style.marginTop=(to-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
   const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.load=f(j.my.c.x,j.my.c.z,0);d.path=j.mode==='carry'?j.my.path.map(q=>f(q.x,q.z)).join(' '):'';d.next=String(j.mode==='walk'?this.next():-1);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.pairs=j.pairs.map(q=>q.job+':'+q.piece+':'+q.to+':'+q.index+'@'+f(q.c.x,q.c.z,q.y)+'@'+q.who.map(w=>f(w.x,w.z)).join('/')).join(' ');d.machines=j.machines.map(m=>m.job+':'+m.load+':'+m.target+':'+m.to+'@'+f(m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading,m.motion.pose.fork)+'@'+Number(m.motion.carrying)).join(' ');d.loads=s.stillages.map(l=>(l.at==='forks'&&l!==j.held?'theirs':l.at)+':'+l.pieces.length+':'+Number(l.strapped)+Number(l.sorted)+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');
-  d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
+  d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.lead=!s.aboard&&this.leading.lead?f(this.leading.lead.x,this.leading.lead.z):'';d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
   const n=this.frames.length;if(n>30){const o=[...this.frames].sort((a,b)=>a-b);d.fps=(n/this.frames.reduce((a,b)=>a+b,0)).toFixed(1);d.slow=(o[Math.floor(n*.95)]*1000).toFixed(1);}d.ending=this.finish?.turn.stage??'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;const e=this.root.querySelector('.pt-gauge')!;e.innerHTML=r;const b=e.getBoundingClientRect(),v=this.view.getBoundingClientRect();this.line=b.width?{left:b.left-v.left,right:b.right-v.left,top:b.top-v.top,bottom:b.bottom-v.top}:null;}}
  }

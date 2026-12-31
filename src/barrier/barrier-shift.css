@@ -56,3 +56,6 @@ body:has(.bc-shift[data-kit-art]) #gaffer-subtitle .audio-subtitle-text{font-siz
 .pe-shift .bc-challenge-actions button[aria-pressed=true]{background:#304a5d;color:#f4f7ff;border-color:#a8d2e6}
 body:has(.pe-shift) #gaffer-subtitle{bottom:calc(var(--app-safe-bottom,0px) + var(--bc-caption-offset,90px) + 8px);top:auto;background:#102131e8;border:1px solid #8099a8;color:#f4f7ff}
 @media(max-height:480px) and (orientation:landscape){.pe-shift .bc-footer{min-height:54px}}
+
+/* Sideways there is little height: the words above the list are short, so the first shift shows at the first look. */
+@media(max-height:480px) and (orientation:landscape){.bc-hub-body{padding-top:8px}.bc-hub-body h3{font-size:1.1rem}.bc-hub-body>p{margin:3px 0 8px;font-size:.85rem}.bc-hub-more{display:none}.bc-next-recommended{margin-bottom:6px}.bc-hub-body .bl-menu-title{margin-top:10px!important}}
