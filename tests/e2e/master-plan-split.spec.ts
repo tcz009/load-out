@@ -17,7 +17,7 @@ test('Split Load stays locked until Job 060, then opens its brief and two vehicl
   await expect(page.locator('.split-load-row.is-locked')).toHaveCount(5);
   await page.locator('[data-action="open-level"][data-level="S001"]').click();
   const modal = page.locator('#modal-root');
-  await expect(modal).toContainText('SPLIT LOAD 001');
+  await expect(modal).toContainText('split load 001');
   await expect(modal).toContainText('Two vehicles, one load list');
   await modal.locator('[data-action="confirm-start"]').click();
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game', undefined, { timeout: 60_000 });
