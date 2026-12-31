@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on baffa085f7a0bad1dbdc989b55c9e1cb230b76c7",
+  "baseCommit": "24cb8bc8367c671bf0deeb76b2c2e7e0e1e44790",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2313,7 +2313,7 @@
       "src/ui/audio-mapping.ts:595"
     ],
     "shift.start": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/boom/roof-lamps-shift.ts:106",
       "src/chairs/chair-clear-up-shift.ts:101",
       "src/plant/ticket-run.ts:105",
@@ -2526,7 +2526,7 @@
       "src/ui/audio-mapping.ts:826"
     ],
     "truck.door": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/nye/stadium-pyro-job.ts:151",
       "src/ui/app.ts:3448",
       "src/ui/audio-mapping.ts:567"
@@ -2594,13 +2594,13 @@
       "src/ui/audio-mapping.ts:592"
     ],
     "truss.half": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/truss/truss-master.ts:827",
       "src/ui/audio-mapping.ts:593",
       "src/ui/audio-mapping.ts:825"
     ],
     "truss.done": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/chapter-voice.ts:35",
       "src/hoists/truss-shift.ts:177",
       "src/ui/app.ts:1489",
@@ -2700,7 +2700,7 @@
       "src/ui/audio-mapping.ts:789"
     ],
     "reward.finish": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/cable/cable-shift.ts:127",
       "src/changeover/changeover-shift.ts:152",
       "src/game/chapter-voice.ts:20",
@@ -2717,7 +2717,7 @@
       "src/ui/audio-mapping.ts:791"
     ],
     "banter.tea": [
-      "src/barrier/working-site-shift.ts:241",
+      "src/barrier/working-site-shift.ts:246",
       "src/ui/audio-mapping.ts:606",
       "src/ui/audio-mapping.ts:632"
     ],
@@ -2739,7 +2739,7 @@
       "src/ui/audio-mapping.ts:632"
     ],
     "banter.cable": [
-      "src/barrier/working-site-shift.ts:241",
+      "src/barrier/working-site-shift.ts:246",
       "src/ui/audio-mapping.ts:639",
       "src/ui/audio-mapping.ts:729"
     ],
@@ -2749,7 +2749,7 @@
       "src/ui/audio-mapping.ts:730"
     ],
     "banter.van": [
-      "src/barrier/working-site-shift.ts:241",
+      "src/barrier/working-site-shift.ts:246",
       "src/ui/audio-mapping.ts:632"
     ],
     "secret.vince": [],
@@ -2984,18 +2984,18 @@
       "src/power/power-crew.ts:61"
     ],
     "gaffer.v3.shift.early": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/touring/tour-day-job.ts:146",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
     "gaffer.v3.shift.staying_back": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
     "gaffer.v3.shift.overtime": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/cable/cable-shift.ts:126",
       "src/changeover/changeover-shift.ts:157",
       "src/flooring/mat-shift.ts:100",
@@ -3004,7 +3004,7 @@
       "src/touring/tour-day-job.ts · shift forecast"
     ],
     "gaffer.v3.shift.extra_hour": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3148,43 +3148,43 @@
       "src/venues/creative-event.ts:277"
     ],
     "gaffer.v3.ops.banter.phone": [
-      "src/barrier/working-site-shift.ts:237",
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:242",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/written-banter.ts · optional phone joke gate",
       "src/ui/app.ts · requestCues(PHONE_BANTER_EVENT)"
     ],
     "gaffer.v3.ops.mojo.brief": [
-      "src/barrier/working-site-shift.ts:237",
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:242",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
     "gaffer.v3.ops.mojo.delivery": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
     "gaffer.v3.ops.mojo.bolts": [
       "src/barrier/pit-team-shift.ts:114",
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
     "gaffer.v3.ops.mojo.empty": [
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
     "gaffer.v3.ops.mojo.handover": [
       "src/barrier/barrier-shift.ts:634",
       "src/barrier/pit-team-shift.ts:114",
-      "src/barrier/working-site-shift.ts:240",
+      "src/barrier/working-site-shift.ts:245",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
     "gaffer.v3.ops.mojo.strike": [
       "src/barrier/pit-team-shift.ts:114",
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/game/operations-voice.ts · barrierOperationsCue",
       "src/barrier/logistics-shift.ts · voice.enter"
     ],
@@ -3236,7 +3236,7 @@
       "src/ui/app.ts:2606"
     ],
     "gaffer.v3.ops.event.build_it": [
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/venues/creative-event.ts:361"
     ],
     "gaffer.reaction.sort_it": [
@@ -3357,7 +3357,7 @@
       "src/barrier/barrier-shift.ts:768",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/steelshield-scene.ts:256",
-      "src/barrier/working-site-shift.ts:212",
+      "src/barrier/working-site-shift.ts:217",
       "src/forklift/forklift-frenzy.ts:1888",
       "src/forklift/forklift-frenzy.ts:1895",
       "src/game/job-sound.ts:66",
@@ -3383,7 +3383,7 @@
       "src/barrier/ped-direct-stock-scene.ts:84",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/steelshield-scene.ts:256",
-      "src/barrier/working-site-shift.ts:212",
+      "src/barrier/working-site-shift.ts:217",
       "src/drone/drone-job.ts:38",
       "src/flooring/flooring-crew.ts:111",
       "src/forklift/forklift-frenzy.ts:1888",
@@ -3418,7 +3418,7 @@
     "machine.artic_pull": [
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:298",
-      "src/barrier/working-site-shift.ts:216",
+      "src/barrier/working-site-shift.ts:221",
       "src/game/job-sound.ts:68",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:62",
@@ -3488,7 +3488,7 @@
       "src/ui/audio-mapping.ts:421"
     ],
     "machine.boom_extend": [
-      "src/barrier/working-site-shift.ts:214",
+      "src/barrier/working-site-shift.ts:219",
       "src/boom/boom-rig.ts:83",
       "src/boom/roof-lamps-shift.ts:71",
       "src/plant/plant-yard.ts:34",
@@ -3553,7 +3553,7 @@
       "src/venues/creative-delivery-sound.ts:34"
     ],
     "machine.hydraulic_release": [
-      "src/barrier/working-site-shift.ts:214",
+      "src/barrier/working-site-shift.ts:219",
       "src/boom/roof-lamps-shift.ts:71",
       "src/forklift/forklift-frenzy.ts:1980",
       "src/forklift/forklift-frenzy.ts:1982",
@@ -3575,7 +3575,7 @@
       "src/barrier/ped-direct-stock-scene.ts:84",
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/steelshield-scene.ts:258",
-      "src/barrier/working-site-shift.ts:218",
+      "src/barrier/working-site-shift.ts:223",
       "src/boom/roof-lamps-shift.ts:71",
       "src/forklift/forklift-frenzy.ts:1886",
       "src/forklift/forklift-frenzy.ts:1947",
@@ -3740,7 +3740,7 @@
     "kit.castors_rough": [
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:337",
-      "src/barrier/working-site-shift.ts:215",
+      "src/barrier/working-site-shift.ts:220",
       "src/cable/cable-shift.ts:80",
       "src/cable/cable-shift.ts:140",
       "src/changeover/changeover-shift.ts:80",
@@ -3885,8 +3885,8 @@
       "src/barrier/pit-team-shift.ts:420",
       "src/barrier/steelshield-scene.ts:123",
       "src/barrier/steelshield-scene.ts:143",
-      "src/barrier/working-site-shift.ts:509",
-      "src/barrier/working-site-shift.ts:526",
+      "src/barrier/working-site-shift.ts:531",
+      "src/barrier/working-site-shift.ts:548",
       "src/chairs/chair-clear-up-shift.ts:76",
       "src/chairs/chair-clear-up-shift.ts:146",
       "src/site-service/car-park-shift.ts:136",
@@ -4125,7 +4125,7 @@
     "kit.barn_doors": [
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:325",
-      "src/barrier/working-site-shift.ts:217",
+      "src/barrier/working-site-shift.ts:222",
       "src/drone/drone-job.ts:37",
       "src/drone/drone-job.ts:62",
       "src/game/audio.ts:118",
@@ -4242,7 +4242,7 @@
     "venue.nye_crowd_cheer": [
       "src/barrier/pit-team-shift.ts:490",
       "src/barrier/pit-team-shift.ts:498",
-      "src/barrier/working-site-shift.ts:237",
+      "src/barrier/working-site-shift.ts:242",
       "src/boom/roof-lamps-shift.ts:71",
       "src/boom/roof-lamps-shift.ts:261",
       "src/cable/cable-shift.ts:80",
