@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {beforeAll,expect,it,vi} from 'vitest';
 import {COMPLETE,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
-import {SOLID,VAN} from '../src/nye/stadium-pyro-plan';
+import {BED,SOLID,VAN} from '../src/nye/stadium-pyro-plan';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
  * near to whom, how fast anybody goes and what they go through, measured where
  * people are drawn. Only drawing, models and the page are stand-ins. */
@@ -30,7 +30,7 @@ async function shift(how:How,only?:string){
    at.slice(i+1).forEach((q,j)=>{if(!q)return;const d=p.distanceTo(q);if(d<o.near){o.near=d;o.nearAt=(i+1)+'+'+(i+j+2)+' at '+say(p);}});
    // The van's own ramp and deck are walked on; everything else is solid.
    if(SOLID.slice(0,6).some((b,k)=>k!==2&&p.x>b.x0-.1&&p.x<b.x1+.1&&p.z>b.z0-.1&&p.z<b.z1+.1)&&!o.solid++)o.solidAt=(i+1)+' at '+say(p);
-   if(p.z<VAN.tail&&p.z>VAN.tail-VAN.body&&Math.abs(p.x-VAN.x)>1.05&&Math.abs(p.x-VAN.x)<VAN.half&&!o.solid++)o.solidAt='van side '+(i+1)+' at '+say(p);
+   if(p.z<VAN.tail&&p.z>VAN.tail-VAN.body&&Math.abs(p.x-VAN.x)>BED&&Math.abs(p.x-VAN.x)<VAN.half&&!o.solid++)o.solidAt='van side '+(i+1)+' at '+say(p);
    // A rolled mat across somebody's arms, against everybody else on the ground.
    for(const [id,k] of scene.kit)if(id.startsWith('mat')&&k.position.y>.5&&high[i]<.05&&k.position.z>-35.9){const own=Math.min(...at.map(q=>q?q.distanceTo(new T.Vector3(k.position.x,0,k.position.z)):9)),dx=p.x-k.position.x,dz=p.z-k.position.z,c=Math.cos(k.rotation.y),n=Math.sin(k.rotation.y);if(Math.hypot(dx,dz)<=own+1e-6)continue;const along=Math.max(-.62,Math.min(.62,dx*c-dz*n)),d=Math.hypot(dx-along*c,dz+along*n);if(d<o.mat){o.mat=d;o.matAt=(i+1)+' and '+id+' at '+say(p);}}
    for(const [id,k] of scene.kit){if(!id.startsWith('flame'))continue;if(Math.abs(k.position.y-scene.crew[i].root.position.y)>.6||p.z<-38)continue;const d=Math.hypot(k.position.x-p.x,k.position.z-p.z);if(d<o.kit){o.kit=d;o.kitAt=(i+1)+' and '+id+' at '+say(p);}}});
