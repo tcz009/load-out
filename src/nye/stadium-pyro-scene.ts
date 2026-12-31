@@ -48,7 +48,7 @@ export class StadiumPyroScene{
  private readonly rig:VehicleRig;private readonly ramp:T.Object3D;private readonly home:T.Vector3;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.2);private readonly fill=new T.HemisphereLight(0xc2d2f2,0x4b5148,1.5);private readonly glow=new T.PointLight(0xff8a2c,0,95,1.25);
  private readonly dusk=new T.Color(0x6f86b4);private readonly night=new T.Color(0x060a18);private readonly sky=new T.Color(0x6f86b4);
- private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
+ private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;
  private eyeAt=V(20,14,-12);private lookAt=V(20,0,-36);private framed=false;private overview=false;private look=0;private dark=0;private readonly fired:{cue:number;at:number;power:number}[]=[];private lead?:Actor;private cheer=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;onGoal?:()=>void;onHands?:(event:HandsEvent)=>void;
@@ -80,7 +80,7 @@ export class StadiumPyroScene{
   this.buildDesk(desk);
   const places=Array.from({length:FLAMES},(_,i)=>V(flameX(i+1),NOZZLE.y,LINE_Z+NOZZLE.z));this.jets=flameJets(places,1.45);this.embers=flameJets(places,.2);this.world.add(this.jets.mesh,this.embers.mesh);
   this.buildTape();this.sync(state);
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private buildDesk(desk:T.Group){
   compactPlantProp(desk,true);const b=new T.Box3().setFromObject(desk),s=b.getSize(V(0,0,0)),k=s.x?1.3/Math.max(s.x,s.z):1,table=new T.Group(),steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});
@@ -443,7 +443,9 @@ export class StadiumPyroScene{
  way():{x:number;y:number}|null{return this.onScreen(V(SEAT.x+.6,1.2,-32));}
  private onScreen(p:T.Vector3){p.project(this.camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)return null;return {x:(p.x+1)/2*this.host.clientWidth,y:(1-p.y)/2*this.host.clientHeight};}
  private flameLevel(i:number):number{let v=0;for(const f of this.fired)v=Math.max(v,f.power*flamePattern(f.cue,this.time-f.at,i,FLAMES));return v;}
- private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
+ private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
  /** Everybody's work, one step on. */
  private advance(dt:number){
   this.verbs.tick(dt);this.moves.watch(dt);this.dispatch();for(const [a,g] of [...this.busy])if(g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);

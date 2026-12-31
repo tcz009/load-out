@@ -104,6 +104,11 @@ test('Barriers: turning the phone never places the piece being dragged, and it s
  await hub.locator('[data-ped-specialist="'+PED_ENTRY_ID+'"]').click();const s=page.locator('.pe-shift'),btn=(id:string)=>s.locator('[data-pe="'+id+'"]');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await btn('delivery').click();await expect(s).toHaveAttribute('data-phase','build',{timeout:45000});await btn('pick').click();await btn('turn').click();
  await drag(s.locator('.bc-view'),s);await btn('bay').filter({hasText:'Marked bay'}).click();await btn('fit').click();await expect(s).toHaveAttribute('data-placed','1',{timeout:45000});expect(bad).toEqual([]);
 });
+test('Toilet Compound, Stadium Pyro and Riverside: turned to and fro, the picture follows and Safari has nothing to complain of',async({page})=>{
+ test.setTimeout(240000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});
+ for(const id of ['open-toilet-compound','open-stadium-pyro','open-nye-riverside']){await page.setViewportSize(UP);await boot(page);await openWorkshopJob(page,id);const view=page.locator('.rv-view');await expect(view.locator('canvas').first()).toBeVisible({timeout:60000});await page.waitForTimeout(1500);
+  for(const to of [SIDE,UP,SIDE,UP]){await page.setViewportSize(to);await page.waitForTimeout(400);await fits(view);}expect(bad,id).toEqual([]);await page.goto('/');}
+});
 test('Own event: turning the phone puts the dragged item back where it was',async({page})=>{
  test.setTimeout(240000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await glass(page);await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event'),act=(n:string,id?:string)=>root.locator('[data-ce-action="'+n+'"]'+(id?'[data-id="'+id+'"]':'')),field=(n:string)=>root.locator('[data-ce="'+n+'"]');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await act('instant').click();await act('overhead').click();await act('pick','set-power').click();await expect(root).toHaveAttribute('data-preview','true',{timeout:30000});
