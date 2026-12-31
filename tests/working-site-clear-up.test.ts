@@ -5,7 +5,9 @@
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
-import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,type WorkingState} from '../src/barrier/working-site-plan';
+import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,siteDriveAllowed,type WorkingState} from '../src/barrier/working-site-plan';
+import {bodyGap} from '../src/barrier/working-site-lighting';
+import {socket as teleSocket} from '../src/telehandler/job';
 import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY} from '../src/barrier/capstone-plan';
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS,STAGE_DRESSING_SOLIDS} from '../src/barrier/stage-ped-plan';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
@@ -54,6 +56,26 @@ function play(s:Inside,stop:(l:Look)=>boolean,limit=900){let t=0;while(t<limit){
 const speedOf=(s:Inside)=>Math.max(Math.abs(s.speed),s.helperSpeed);
 /** The times of the single-file version this replaced, from this same harness. */
 const BEFORE={clearToStacked:226.7,afterShow:736.9};
+/** The player stands in bay `load` with its stillage, `along` metres in, `side` metres over and `turn` round, and drives away from
+ * the barriers: backwards, or forwards when `round` the other way. Steers for the first second and a half. Null if nobody could stand there. */
+async function driveAway(load:number,installed:number[],along:number,side:number,turn:number,opt:{wait?:number;steer?:string;round?:boolean}={}){
+ const st=showRunning(),pad=SITE_LOADS[load].pad,f={x:Math.sin(pad.heading),z:Math.cos(pad.heading)};st.phase='strike';st.loads=SITE_LOADS.map((_,i)=>i===load?'return-forks':'yard');st.yardOrder=SITE_LOADS.map((_,i)=>i).filter(i=>i!==load);st.carried=load;st.stagePedInstalled=[...installed];
+ st.position={x:pad.center.x+f.x*along+f.z*side,z:pad.center.z+f.z*along-f.x*side};st.heading=pad.heading+turn+(opt.round?Math.PI:0);
+ const s=await open(st) as any,p0={...st.position},gap=()=>{const p=s.state.position,yaw=s.state.heading,q=teleSocket({x:p.x,z:p.z,heading:yaw,lift:s.boomAngle,extension:s.extension}),body=[{id:'body',x:p.x,z:p.z,halfX:1.15,halfZ:2.15,yaw},{id:'load',x:q.x,z:q.z,halfX:.78,halfZ:.82,yaw}];return Math.min(99,...s.standingPedsNow().flatMap((b:any)=>body.map(a=>bodyGap(a,b))));};
+ s.standingPedsNow=()=>STAGE_PED_SECTIONS.filter(p=>s.stagePeds.standing(s.state).includes(p.id)).map(p=>({id:'p',x:p.x,z:p.z,halfX:p.width/2,halfZ:.31}));
+ s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
+ if(!siteDriveAllowed(st.position)||!s.actorsClear(st.position,st.heading)||gap()<=0){s.destroy();return null;}
+ for(let t=0;t<(opt.wait??0);t+=.05)s.update(.05,.05);
+ s.startLift(false);const key=opt.round?'w':'s',clear=()=>STAGE_PED_SECTIONS.every(p=>!s.state.stagePedInstalled.includes(p.id)||Math.hypot(p.x-s.state.position.x,p.z-s.state.position.z)>=5.2);
+ s.down.add(key);if(opt.steer)s.down.add(opt.steer);let t=0,away=-1,out=-1,least=gap(),note=false,person=9;
+ for(;t<40&&(away<0||out<0);t+=.05){
+  if(t>1.5&&opt.steer)s.down.delete(opt.steer);s.update(.05,.05);least=Math.min(least,gap());
+  for(const a of s.stagePeds.crew)person=Math.min(person,Math.hypot(a.root.position.x-s.state.position.x,a.root.position.z-s.state.position.z));
+  if(away<0&&clear()){away=t;s.down.delete(key);}if(away>=0&&t>away+.1&&s.note.startsWith('Back off'))note=true;
+  if(away<0&&t>12)break;if(out<0&&!s.state.stagePedInstalled.length)out=t;
+ }
+ const end={x:s.state.position.x,z:s.state.position.z};s.destroy();return {away,out,least,note,person,moved:Math.hypot(end.x-p0.x,end.z-p0.z)};
+}
 describe('Main Stage clear-up',()=>{
  it('cuts from the map to the DJ while the DJ is talking, then goes back to the map',async()=>{
   const s=await open(showRunning());const inner=s as unknown as {overview:boolean;mapCamera:unknown;camera:T.Camera;renderer:{render(scene:unknown,camera:unknown):void}};
@@ -210,4 +232,12 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   Object.assign(s.state.position,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
   there();s.startLift(false);expect(s.liftAction).not.toBeNull();s.destroy();
  },60000);
+ it('by hand: a machine that stands crooked by a barrier can always drive away from it, and touches none',async()=>{
+  const stuck:string[]=[];let starts=0;
+  for(const [load,ids] of [[0,[16]],[1,[22,23,24]]] as const)for(const side of [-.8,-.4,.4,.8])for(const turn of [-.6,-.3,.3,.6])for(const opt of [{},{round:true},{steer:'a'},{round:true,steer:'d'}]){
+   const r=await driveAway(load,[...ids],-1,side,turn,opt);if(!r)continue;starts++;const at=[load,side,turn,JSON.stringify(opt)].join(' ');
+   if(r.away<0||r.out<0)stuck.push(at+' stuck '+r.moved.toFixed(2));if(r.least<=0)stuck.push(at+' touches '+r.least.toFixed(2));if(r.note)stuck.push(at+' still told to back off');
+  }
+  console.log('DRIVE AWAY starts',starts,'wrong',stuck.length);expect(starts).toBeGreaterThan(20);expect(stuck).toEqual([]);
+ },240000);
 });

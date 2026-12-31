@@ -82,6 +82,11 @@ function routePoint(i:number,d:number):BuggyPoint{const r=buggyRoutes[i],n=T.Mat
 export function buggyRoutePose(i:number,d:number):BuggyPose{const p=routePoint(i,d),a=routePoint(i,d-.12),b=routePoint(i,d+.12);return {...p,yaw:Math.atan2(b.x-a.x,b.z-a.z)};}
 function buggySolid(id:string,p:BuggyPose):TowerPedestrianSolid{return {id,x:p.x,z:p.z,halfX:.78,halfZ:1.62,yaw:p.yaw};}
 function axes(yaw:number){return [{x:Math.cos(yaw),z:-Math.sin(yaw)},{x:Math.sin(yaw),z:Math.cos(yaw)}];}
+/** Room between two turned boxes along their widest open side; below nought it is how deep one stands in the other. */
+export function bodyGap(a:TowerPedestrianSolid,b:TowerPedestrianSolid){
+ const aa=axes(a.yaw??0),bb=axes(b.yaw??0),dot=(x:BuggyPoint,y:BuggyPoint)=>x.x*y.x+x.z*y.z,d=wp(b.x-a.x,b.z-a.z);
+ return Math.max(...[...aa,...bb].map(v=>Math.abs(dot(d,v))-Math.abs(dot(aa[0],v))*a.halfX-Math.abs(dot(aa[1],v))*a.halfZ-Math.abs(dot(bb[0],v))*b.halfX-Math.abs(dot(bb[1],v))*b.halfZ));
+}
 export function buggyBodiesOverlap(a:TowerPedestrianSolid,b:TowerPedestrianSolid){
  const aa=axes(a.yaw??0),bb=axes(b.yaw??0),dot=(x:BuggyPoint,y:BuggyPoint)=>x.x*y.x+x.z*y.z,d=wp(b.x-a.x,b.z-a.z);
  return [...aa,...bb].every(v=>Math.abs(dot(d,v))<Math.abs(dot(aa[0],v))*a.halfX+Math.abs(dot(aa[1],v))*a.halfZ+Math.abs(dot(bb[0],v))*b.halfX+Math.abs(dot(bb[1],v))*b.halfZ-.00001);
