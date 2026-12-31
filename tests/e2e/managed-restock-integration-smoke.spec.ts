@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {backOff,driveToBar} from './restock-driver';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
 /** Native keyboard and normal Workshop navigation. Only the rendered HUD's
  * read-only data is inspected; no simulation clock, pose or stock mutation. */
@@ -49,10 +50,10 @@ test('merged managed Restock: actual first pallet wrong-drop recovery, physical 
    await expect(root).toHaveAttribute('data-total','96');await expect(root).toHaveAttribute('data-delivered','0');await expect(root).toHaveAttribute('data-ledger-at','floor');await expect(root).toHaveAttribute('data-active-id',pallet);expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:vehicle:F25');await snap('05b-wrong-drop-same-pallet-still-owned');
    await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-ledger-at','fork');await until('r','forkHeight','>',.36);
   }
-  await until('s','palletZ','>',7.5);await stop();
+  await driveToBar(page,i);
   await snap('06-pallet-'+(i+1)+'-at-bar');
   await until('f','phase','=','clear');await expect(root).toHaveAttribute('data-carrying','false');await expect(root).toHaveAttribute('data-ledger-at','bay');expect(await status(forkTask)).toBe('on-site');expect(await status(barTask)).toBe('open');await expect(root).toHaveAttribute('data-board-operations',/^[01]$/);expect(await claims()).toContain('restock:vehicle:F25');expect(await claims()).not.toContain('restock:pallet-jack');await snap('06b-checked-but-fork-still-owned-'+(i+1));
-  await until('s','forkZ','>',11.9);await stop();await phase('store');expect(await status(forkTask)).toBe('complete');await expect.poll(()=>status(barTask)).toBe('on-site');expect(await claims()).not.toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:pallet-jack');await snap('06c-bar-crew-physical-handover-'+(i+1));
+  await backOff(page,i);await phase('store');expect(await status(forkTask)).toBe('complete');await expect.poll(()=>status(barTask)).toBe('on-site');expect(await claims()).not.toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:pallet-jack');await snap('06c-bar-crew-physical-handover-'+(i+1));
   await expect(root).toHaveAttribute('data-delivered',String(i+1),{timeout:120_000});
   await expect(root).toHaveAttribute('data-total','96');
   await expect(root).toHaveAttribute('data-stage-index',String(i+1),{timeout:120_000});if(i===3)await phase('complete');expect(await status(forkTask)).toBe('complete');expect(await status(barTask)).toBe('complete');expect(await claims()).not.toContain('restock:pallet:'+pallet);expect(await status('supplier')).toBe(i<3?'on-site':'complete');await snap('07-pallet-'+(i+1)+'-checked-in');

@@ -1,5 +1,6 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- Fix: the clear-up on Main Stage no longer jams. The two forklifts and the Ped crew could each wait for the other for good, and Full Auto then gave up with barriers still standing. A forklift now gives way off the crew's paths and stops short of a bay that is still shut, the crew take the barrier out first that a forklift is waiting for, and one short line says who it waits for. By hand, no stillage can be set down on a barrier that still stands.
 - Fix: in the forklift cab your head stays in the seat as the forks go up. It used to slide 1.7 m forward, through the wheel and the mast. Upright restock and toilet shifts now sit in the cab too, where they used to hang outside it.
 - Loading the lorry: weight is relaxed. A lopsided load can always leave and never costs a star. The second star is now for a tidy load, packed tight from the cab end. Even weight still earns a few extra points and the Balanced Brew badge. Only the tight-balance jobs ask for balance, and 70 is enough. The same goes for the flatbeds in the forklift load game. Stars and best scores you already have never go down.
 - Fix: on a slow phone the lorry in Fizzy Pop Run crawled in for minutes after START, as if the button had done nothing. The lorry and the crew now keep to real time.
