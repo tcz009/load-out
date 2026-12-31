@@ -296,7 +296,7 @@ export class TourDayJob {
   if(fresh){
    if(this.van){this.van.root.removeFromParent();this.van.dispose();}
    this.packed.clear();const def=vehicleDef(id);
-   const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'});this.van=rig;this.vanId=a.id;
+   const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'},true);this.van=rig;this.vanId=a.id;
    rig.root.scale.setScalar(TOUR_TRUCK_SCALE);rig.root.position.set(YARD_X+def.grid[0]/2*TOUR_TRUCK_SCALE,-GROUND_Y*TOUR_TRUCK_SCALE,YARD_Z);rig.root.rotation.y=Math.PI;
    rig.setDoorOpenness(1,true);rig.setCameraSide(1);this.world.add(rig.root);void rig.loadFleetModel().then(()=>{if(this.active)this.dirty=true;}).catch(()=>{});
    for(const row of packingPlan(a.id)){

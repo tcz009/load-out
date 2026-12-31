@@ -377,7 +377,7 @@ export class SceneController {
       disposeOwnGeometry(this.vehicleRig.root);
     }
     const vehicle = VEHICLE_BY_ID[vehicleId];
-    this.vehicleRig = new VehicleRig(vehicle, { primary: livery.primary, stripe: livery.stripe });
+    this.vehicleRig = new VehicleRig(vehicle, { primary: livery.primary, stripe: livery.stripe }, true);
     this.vehicleKey = `${vehicleId}:${livery.id}`;
     this.vehicleRoot.add(this.vehicleRig.root);
     this.activeVehicleDims = [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D];

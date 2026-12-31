@@ -42,7 +42,7 @@ const SPECS: SplitSpec[] = [
   },
   {
     id: 'S005', title: 'Big and Little', client: 'Encore Productions',
-    brief: 'An 18-tonner and a 7.5-tonner on the same job. Keep both loads legal and balanced.',
+    brief: 'An 18-tonner and a 7.5-tonner on the same job. Keep both loads neat and tidy.',
     location: 'backstage', vehicles: ['rigid18', 'rigid7_5'], targetPct: [60, 58], attempt: 0,
   },
   {
