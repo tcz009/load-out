@@ -218,11 +218,9 @@ export class CableShift{
   this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.end.stage;this.lead=this.active?this.ahead.look(j,total):null;this.lead2=this.active?this.ahead2.look(j,total,otherGoal(j)):null;this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:s.cx,z:(PATH.z0+PATH.z1)/2}:s.phase==='brief'?s.trunk:j.me);
   const w=this.view.clientWidth,h=this.view.clientHeight;
   for(const [mark,g] of [[this.way,this.lead],[this.other,this.lead2]] as const){
-   if(!this.active||!g||r||this.watch||g.last&&g.left<1.5){mark.hide();continue;}mark.show(g,g.goal.text+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h);
-   // The crew buttons and Jim's words are in the top corner: the marker drops below them.
-   const [x,y]=mark.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;/* Sideways the gates clock is on the right, just under the middle. */const up=w>h&&x>w-330&&y>h*.44?h*.44-y:0;let down=up||Math.max(0,low-y);
-   /* Never one on top of the other. */if(mark===this.other&&!this.way.root.hidden){const [x0,y0]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),top=y0+parseFloat(this.way.root.style.marginTop||'0');if(Math.abs(x-x0)<170&&Math.abs(y+down-top)<34)down=top+34-y;}
-   mark.root.style.marginTop=down.toFixed(0)+'px';
+   if(!this.active||!g||r||this.watch||g.last&&g.left<1.5){mark.hide();continue;}/* The crew buttons and Jim's words are in the top corner; sideways the gates clock is on the right, just under the middle. */
+   const clear=w<h?[{x0:0,y0:0,x1:w,y1:168}]:[{x0:0,y0:0,x1:392,y1:162},{x0:w-90,y0:h*.52,x1:w,y1:h}];
+   mark.show(g,g.goal.text+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h,0,{me:j.me,thing:{x:g.goal.x,z:g.goal.z,...(g.goal.text==='Ramps'?{half:.6,top:.9}:{half:.35,top:.35})},last:g.last,clear,...(mark===this.other?{after:this.way}:{})});
   }
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
