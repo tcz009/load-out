@@ -779,14 +779,14 @@ export class ForkliftFrenzy {
           <p class="ff-lede">${FORKLIFT_LEVELS.length} shifts across indoor and outdoor yards. Drive, lift, line it up and stack it lovely. The Gaffer's got the tea on.</p>
           <div class="ff-star-total">★ <strong>${forkliftStars()}</strong> <span>/ ${FORKLIFT_LEVELS.length*3} forklift stars</span></div>
         </section>
-        <section class="ff-fleet">
-          <h2>THE FLEET</h2>
-          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
-        </section>
         <section>
           <h2>01–10 · FOUNDATION SHIFTS</h2>
           <div class="ff-level-grid">${FORKLIFT_LEVELS.slice(0,10).map((level,index)=>this.levelCard(level,index)).join('')}</div>
           <h2>11–15 · ROUGH-TERRAIN CHALLENGES</h2><p class="ff-terrain-intro">Mud, gravel, a protected crossing, a two-truck finale and cable-ramp recovery. Complete shift 10 to unlock the new challenges.</p><div class="ff-level-grid">${FORKLIFT_LEVELS.slice(10).map((level,index)=>this.levelCard(level,index+10)).join('')}</div>
+        </section>
+        <section class="ff-fleet">
+          <h2>THE FLEET</h2>
+          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
         </section>
         <details class="ff-how">
           <summary>HOW TO DRIVE LIKE A PRO</summary>
