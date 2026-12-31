@@ -1,6 +1,8 @@
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {ADDRESSES} from '../../src/ui/addresses';
+import {WORKSHOP_GROUPS,groupJobs} from '../../src/ui/workshop-menu';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 test.use({serviceWorkers:'block'});
 /** Every job the menu had before the new look (30 December), by the same action name. A job may move to another group,
  *  but it must still be on a card the player can tap, and the tap must open it. */
@@ -62,4 +64,65 @@ test('leaving a job while it is still loading and opening another, '+name,async(
  // The last one has to come up properly: a real picture on its own canvas, and nothing said about a missing file.
  await expect(page.locator('#app > [role=dialog] canvas').first()).toBeVisible({timeout:60000});await page.waitForTimeout(5000);
  expect(errors).toEqual([]);
+});
+
+/** Whatever the ? lies on, or lies under: words by their own ink, buttons by their box. Nothing that is not on the screen counts. */
+const underTheGuide=(page:Page)=>page.evaluate(()=>{
+ const b=document.querySelector<HTMLElement>('.job-guide-button'),out:string[]=[];if(!b)return {seen:'none',out};if(!b.checkVisibility())return {seen:'hidden',out};
+ const g=b.getBoundingClientRect(),name=(e:Element)=>(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):e.tagName.toLowerCase())+' "'+(e.textContent??'').trim().replace(/\s+/g,' ').slice(0,34)+'"';
+ const hits=(r:DOMRect)=>r.width>1&&r.height>1&&Math.min(r.right,g.right)-Math.max(r.left,g.left)>1&&Math.min(r.bottom,g.bottom)-Math.max(r.top,g.top)>1;
+ const seen=(e:Element)=>{if(!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false;for(let p:Element|null=e;p;p=p.parentElement){if(+getComputedStyle(p).opacity<.05)return false;if(getComputedStyle(p).overflow!=='visible'&&!hits(p.getBoundingClientRect()))return false;}return true;};
+ if(g.left<0||g.top<0||g.right>innerWidth||g.bottom>innerHeight)out.push('the edge of the screen');
+ const top=document.elementFromPoint(g.x+g.width/2,g.y+g.height/2);if(top!==b&&!document.querySelector('dialog[open]'))out.push('is under '+(top?name(top):'nothing'));
+ const root=b.closest('[role=dialog]')??document.body;
+ for(const e of root.querySelectorAll('button,input,select'))if(e!==b&&hits(e.getBoundingClientRect())&&seen(e))out.push('button '+name(e));
+ const words=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ for(let n=words.nextNode();n;n=words.nextNode()){const e=n.parentElement!;if(!n.nodeValue?.trim()||e===b||e.closest('button,script,style,canvas'))continue;const r=document.createRange();r.selectNodeContents(n);if([...r.getClientRects()].some(hits)&&seen(e))out.push('words '+name(e));}
+ return {seen:'yes',out:[...new Set(out)]};
+});
+const WAYS=[[390,844],[844,390],[667,375]] as const;
+/** Works its way from the first card into the job itself, by the buttons a player would press, and measures at every stop. */
+async function guideRoom(page:Page,job:string,found:string[]){
+ const stops:string[]=[];
+ for(let press=0;press<5;press++){
+  await page.waitForTimeout(press?3500:1500);
+  let seen='none';
+  for(const [width,height] of WAYS){await page.setViewportSize({width,height});await page.waitForTimeout(450);const at=await underTheGuide(page);seen=at.seen;for(const hit of at.out)found.push([job,'stop '+press,width+'x'+height,hit].join(' · '));}
+  stops.push(press+' ?='+seen);if(press===4)break;
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
+  const next=await page.evaluate(()=>{
+   const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1);if(!root)return null;
+   const ok=(b:HTMLButtonElement)=>!b.disabled&&b.checkVisibility()&&!b.matches('.shut,.job-guide-button')&&!/restart|again|back|exit|clear|view|menu|sound|♪|how to|crew does|old|preview|next move|whole job/i.test(b.textContent+' '+(b.getAttribute('aria-label')??''));
+   const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(ok);
+   const b=all.find(x=>x.matches('[data-sl=start],[data-rv=start],[data-tel-action=go],[data-em-action=start],[data-contract-action=start],[data-lf=manager-start],[data-action=start-free]'))??all.find(x=>/^(▶\s*)?(start|begin|shift 1|let’s|let's|clock|go to|open the|sign|accept|ready|play|practice|training|day)/i.test((x.textContent??'').trim()));
+   if(!b)return null;b.setAttribute('data-guide-next','');return (b.textContent??'').trim().replace(/\s+/g,' ').slice(0,30);});
+  if(!next)break;
+  await page.locator('[data-guide-next]').first().click({timeout:8000}).then(()=>stops.push('pressed "'+next+'"'),()=>stops.push('could not press "'+next+'"'));
+  await page.evaluate(()=>document.querySelectorAll('[data-guide-next]').forEach(e=>e.removeAttribute('data-guide-next')));
+ }
+ console.log('ROOM '+job+': '+stops.join(', '));
+}
+const CARDS=[...new Set(WORKSHOP_GROUPS.flatMap(groupJobs).map(j=>j.action))],PARTS=8;
+for(let part=0;part<PARTS;part++)test('the ? has its own room in every job, part '+(part+1),async({page})=>{
+ const jobs=CARDS.filter((_,i)=>i%PARTS===part),found:string[]=[];test.setTimeout(jobs.length*110000);
+ for(const job of jobs)await test.step(job,async()=>{
+  await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,job);
+  await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||!document.querySelector('#menu-layer')?.getClientRects().length)),{message:job+' opens',timeout:50000}).toBe(true);
+  await guideRoom(page,job,found);
+ });
+ for(const f of found)console.log('OVERLAP '+f);expect(found,'what the ? lies on').toEqual([]);
+});
+/** The barrier shifts sit behind their own list, one card each. */
+for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift, part '+(part+1),async({page})=>{
+ const found:string[]=[];test.setTimeout(900000);await seedBarrierPrerequisites(page,'full-festival');
+ const open=async()=>{await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');await expect(page.locator('.bc-hub')).toBeVisible({timeout:50000});};
+ await open();const cards=await page.locator('.bc-hub').evaluate(h=>[...h.querySelectorAll<HTMLElement>('button[data-job],button[data-logistics-job]')].map(b=>b.dataset.job?`[data-job="${b.dataset.job}"]`:`[data-logistics-job="${b.dataset.logisticsJob}"]`));
+ expect(cards.length).toBeGreaterThan(10);
+ for(const card of cards.filter((_,i)=>i%3===part))await test.step(card,async()=>{
+  await open();const button=page.locator('.bc-hub '+card).first();
+  if(!await button.isEnabled()){console.log('ROOM '+card+': still locked');return;}
+  await button.evaluate(b=>{for(let d=b.closest('details');d;d=d.parentElement?.closest('details')??null)d.open=true;(b as HTMLElement).click();});await expect(page.locator('.bc-hub')).toBeHidden({timeout:50000});
+  await guideRoom(page,card,found);
+ });
+ for(const f of found)console.log('OVERLAP '+f);expect(found,'what the ? lies on').toEqual([]);
 });
