@@ -209,8 +209,8 @@ export class MatJob{
  }
  /** Shoulder to shoulder with somebody there is no turning round: straight out from them first, facing much the same way, and never a step further in. */
  private loose(who:Hand|'me',solids=this.around(who,false),/** somebody's way, to be out of as well if there is a choice */off:readonly Floor[]=[]):Pose[]|null{
-  const w=this.walkOf(who),how=this.how(who),mine=stood(w,how),all=this.others(who).map(o=>this.taken(o)),turns=(p:Pt,t:readonly Floor[],by:number)=>how==='free'&&clash([disc(p,SELF)],t,by),/* touching, or so close there is no coming round */near=all.filter(t=>clash(mine,t,.004)||turns(w,t,-TOUCH));if(!near.length)return null;
-  for(const free of off.length?[true,false]:[false])for(const turn of [0,.2,-.2,.4,-.4])for(const d of free?[.3,.5,.8]:[.15,.3,.5])for(let i=0;i<40;i++){
+  const w=this.walkOf(who),how=this.how(who),mine=stood(w,how),all=this.others(who).map(o=>this.taken(o)),turns=(p:Pt,t:readonly Floor[],by:number)=>how==='free'&&clash([disc(p,SELF)],t,by),/* touching, or so close there is no coming round */near=all.filter(t=>clash(mine,t,.004)||turns(w,t,0));if(!near.length&&!(off.length&&clash(mine,off)))return null;
+  for(const free of off.length?near.length?[true,false]:[true]:[false])for(const turn of [0,.2,-.2,.4,-.4])for(const d of free?[.3,.5,.8]:[.15,.3,.5])for(let i=0;i<40;i++){
    const a=w.heading+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/20,q={x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d,heading:w.heading+turn},there=stood(q,how);if(clash(there,near.flat(),.05)||turns(q,near.flat(),0)||free&&clash(there,off)||!pedestrianSegmentClear(w,q,solids,.25))continue;
    const p=this.slide(w,q);let was=mine;if(p.every(o=>{const now=stood(o,how),ok=all.every(t=>{const n=depth(now,t,0);return n<=TOUCH-.004||n<=depth(was,t,0);});was=now;return ok;}))return p;
   }
@@ -285,9 +285,9 @@ export class MatJob{
   }else if(h.job==='carry'){
    if(h.tile<0||s.tiles[h.tile]||!w.busy&&!open(s.tiles,h.tile)&&this.openTiles().length)h.tile=this.openTiles()[0]??-1;const ready=h.tile>=0&&open(s.tiles,h.tile),there=h.tile>=0&&w.arrived&&w.facing&&gap(w,tileSpot(h.tile))<OUT+.1;
    // Stood waiting for the one before theirs, and whoever has that one cannot get to it: every mat is the same, so they swap places.
-   if(!w.busy&&h.tile>=0&&!ready){const o=this.crew.find(c=>c!==h&&c.job==='carry'&&!c.walk.busy&&c.kept>.6&&c.tile>=0&&open(s.tiles,c.tile));if(o){[h.tile,o.tile]=[o.tile,h.tile];h.ask=o.ask=0;h.kept=o.kept=0;return;}}
+   if(!w.busy&&h.tile>=0&&!ready&&s.time>this.swap){const o=this.crew.find(c=>c!==h&&c.job==='carry'&&!c.walk.busy&&c.kept>.6&&c.tile>=0&&open(s.tiles,c.tile));if(o){[h.tile,o.tile]=[o.tile,h.tile];this.swap=s.time+5;h.ask=o.ask=0;h.kept=o.kept=0;return;}}
    // Neither can get to their place, and each is nearer the other's: the same.
-   if(!w.busy&&ready&&h.kept>1){const o=this.crew.find(c=>c!==h&&c.job==='carry'&&!c.walk.busy&&c.kept>1&&c.tile>=0),d=(c:Hand,i:number)=>gap(c.walk,tileSpot(i));if(o&&d(h,o.tile)+d(o,h.tile)<d(h,h.tile)+d(o,o.tile)-.3){[h.tile,o.tile]=[o.tile,h.tile];h.ask=o.ask=0;h.kept=o.kept=0;return;}}
+   if(!w.busy&&ready&&h.kept>1&&s.time>this.swap){const o=this.crew.find(c=>c!==h&&c.job==='carry'&&!c.walk.busy&&c.kept>1&&c.tile>=0),d=(c:Hand,i:number)=>gap(c.walk,tileSpot(i));if(o&&d(h,o.tile)+d(o,h.tile)<d(h,h.tile)+d(o,o.tile)-.3){[h.tile,o.tile]=[o.tile,h.tile];this.swap=s.time+5;h.ask=o.ask=0;h.kept=o.kept=0;return;}}
    if(!ready&&h.tile>=0&&w.arrived&&h.kept<9)h.kept=0;else if(there&&ready&&!this.onAny(h,stood(w,'lay')))set('lay');
    else if(!w.busy){h.kept+=dt;if(h.ask<=0&&(!there||!ready||h.kept>.4)){h.ask=.15;
      let ok=false;for(const i of [...h.tile>=0&&!(there&&ready)?[h.tile]:[],...this.openTiles()].slice(0,3))if(this.send(h,open(s.tiles,i)?'lay':'stand',this.atPlace(h,i),h.kept>1)>=0){h.tile=i;ok=true;break;}
@@ -322,7 +322,8 @@ export class MatJob{
  /** Floor round somebody that is clear of all this, the nearest first. */
  private nearby(h:Hand|'me',own:number,off:readonly Floor[]):Spot[]{const w=this.walkOf(h),solids=this.around(h,false),out:Spot[]=[];for(let r=.4;r<3.3;r+=.4)for(let i=0;i<12;i++){const a=(i*5%12)*Math.PI/6,q={x:w.x+Math.sin(a)*r,z:w.z+Math.cos(a)*r};if(!clash([disc(q,own)],off,.05)&&pedestrianClear(q,solids))out.push({to:q,face:{x:q.x+Math.sin(w.heading),z:q.z+Math.cos(w.heading)},less:0});}return out;}
  private makeRoom(h:Hand,who:Hand|'me'){
-  const by=this.walkOf(who),n=who==='me'?Math.hypot(this.wish.x,this.wish.z):0,f=n>.12?{x:this.wish.x/n,z:this.wish.z/n}:forward(by.heading),way=[0,...who==='me'?[.5,1,1.5]:[]].map(d=>disc({x:by.x+f.x*d,z:by.z+f.z*d},this.laden(who)?who==='me'?ROOM:1.1:.5)),w=h.walk,own=this.laden(h)?.7:SELF;const i=who==='me'?this.hands:who.tile;if(i>=0&&i<TILES&&(who!=='me'||n<=.12))for(const s of this.atPlace(who,i).slice(0,2))way.push(disc(s.to,ROOM+.2));
+  const by=this.walkOf(who),n=who==='me'?Math.hypot(this.wish.x,this.wish.z):0,e=who==='me'&&this.put?by.route?.at(-1):null,f=n>.12?{x:this.wish.x/n,z:this.wish.z/n}:forward(e?Math.atan2(e.x-by.x,e.z-by.z):by.heading),way=[0,...who==='me'?[.5,1,1.5]:[]].map(d=>disc({x:by.x+f.x*d,z:by.z+f.z*d},this.laden(who)?who==='me'?ROOM:1.1:.5)),w=h.walk,own=this.laden(h)?.7:SELF;const i=who==='me'?this.hands:who.tile;if(i>=0&&i<TILES&&(who!=='me'||n<=.12))for(const s of this.atPlace(who,i).slice(0,2))way.push(disc(s.to,ROOM+.2));
+  if(e&&this.put)way.push(...stood({x:e.x,z:e.z,heading:Math.atan2(tileSpot(this.put.tile).x-e.x,tileSpot(this.put.tile).z-e.z)},'kneel'));
   // Off the straight line to the player's place too, when there is anywhere to go.
   const line:Floor[]=[];if(who==='me'&&i>=0&&i<TILES&&n<=.12){const t=tileSpot(i),d=gap(by,t);for(let k=1;k<Math.min(d,5);k+=.8)line.push(disc({x:by.x+(t.x-by.x)*k/d,z:by.z+(t.z-by.z)*k/d},ROOM));}
   if(line.length&&this.send(h,'stand',this.nearby(h,own,[...way,...line]).slice(0,18),true)>=0){h.rest=.6;return;}
@@ -337,6 +338,8 @@ export class MatJob{
   if(free.length){const d=(i:number)=>gap(tileSpot(i),h),best=free.reduce((a,b)=>d(b)<d(a)?b:a);if(this.hands>=TILES||!free.includes(this.hands)||d(best)<d(this.hands)-.25)this.hands=best;}else if(!open(this.s.tiles,this.hands)||this.crew.some(c=>c.tile===this.hands))this.hands=TILES;}
  /** How far the mat in the player's hands is from its place. */
  get miss(){if(this.hands<0||this.hands>=TILES)return null;const h=this.me.hands(OUT),t=tileSpot(this.hands),q=Math.PI/2;return {x:h.x-t.x,z:h.z-t.z,yaw:wrapAngle(this.me.heading-Math.round(this.me.heading/q)*q)};}
+ /** no more swapping of places before this, or two of them would do it for ever */private swap=0;
+ /** m/s, over the last third of a second */private going=0;
  private foot(dt:number,input:JobInput,look:boolean){
   const p=this.put,me=this.me,want=p?{x:0,z:0}:input.want??{x:0,z:0},push=Math.hypot(want.x,want.z)>.12;if(this.hands>=0&&!p)this.aim();this.fallen=p?this.fallen+dt:0;this.wish=want;
   const was={x:me.x,z:me.z,heading:me.heading};if(push&&me.plan)me.stop();
@@ -347,15 +350,17 @@ export class MatJob{
    const solids=this.around('me'),pace=p||this.hands>=0?LADEN:1,how=this.how('me'),old=stood(was,how),free=()=>this.may('me',old,stood(me,how));
    // Up against somebody they go along them, as they would along a wall.
    const go=(x:Pt)=>{me.step(dt,x,solids,pace);if(free())return true;const h=me.heading;me.heading=was.heading;if(free())return true;Object.assign(me,was,{heading:h});if(free()){me.halt();return !push;}Object.assign(me,was);me.halt();return false;};
-if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,was,want,solids,pace,how);
+if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;if(push&&gap(was,me)<.1*SITE_WALK*dt)this.pastCorner(dt,was,want,pace,how);}else this.pastThem(dt,was,want,solids,pace,how);
   }
   // Stood with a mat, or trying to get on, and nothing to press: they are waiting for somebody.
-  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;const by=p?null:this.blocked;this.waits=p||on&&!by||!(push||this.hands>=0||by)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  // Shuffling along behind somebody a hand's breadth at a time is waiting too, and so is having to edge round them with a mat.
+  this.going+=(gap(was,me)/dt-this.going)*Math.min(1,dt/.3);const creep=push&&this.going<.2*SITE_WALK*Math.min(1,Math.hypot(want.x,want.z))&&this.crew.some(h=>gap(h.walk,me)<1.3);
+  const on=!creep&&!(push&&this.slip&&this.hands>=0)&&(gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt);const by=p?null:this.blocked;/* on the way round the mat to its next connector, and somebody stood there */const stuck=!!p&&me.busy&&!on&&this.fallen>.6;this.waits=!stuck&&(p||on&&!by||!(push||this.hands>=0||by)||this.ready())?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
   // Both after the same mat: the player has it, and the other one comes back for the next.
   if(look&&by?.job==='fetch'&&this.waits>.8){by.walk.stop();by.tile=by.src=-1;by.job='idle';by.t=by.kept=0;by.rest=.2;}
   if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='back'||h.job==='carry'&&(h.kept>0||!(h.tile>=0&&open(this.s.tiles,h.tile))))&&this.inWay(h))this.makeRoom(h,'me');
   // Held up: whoever is stood there steps aside, and the screen says who it is about.
-  const held=(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
+  const held=creep||(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
   const wait=this.blocked;this.barred=wait?this.barred+dt:0;if(this.pressed>.7||this.barred>.7){const n=wait??this.crew.reduce((a,h)=>gap(h.walk,me)<gap(a.walk,me)?h:a);if(gap(n.walk,me)<2)this.tell(wait?'Give '+this.nameOf(n)+' a second there.':'Mind '+this.nameOf(n)+'. Go round.');}
   if(p&&this.mode==='join'&&!(p.keys<=0)){
    if(input.hold){p.turn=Math.min(1.3,p.turn+dt/.62);if(p.turn>=1.3)this.turned(false);}
@@ -370,6 +375,11 @@ if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,wa
   const old=stood(was,how),go=SITE_WALK*pace*.6*Math.min(1,n)*dt,to=ease(was.heading,Math.atan2(f.x,f.z),dt,TURN);
   for(const a of [.6,1.1,1.57,1.9,2.3]){const c=Math.cos(a),k=Math.sin(a)*this.slip,q={x:was.x+(f.x*c+f.z*k)*go,z:was.z+(f.z*c-f.x*k)*go};if(!pedestrianSegmentClear(was,q,solids))continue;for(const heading of [to,was.heading])if(this.may('me',old,stood({...q,heading},how))){Object.assign(me,q,{heading});return;}}
   this.slip=0;
+ }
+ /** Caught by no more than a shoulder on the corner of a pallet or the machine: round it, still facing on. */
+ private pastCorner(dt:number,was:Pose,want:Pt,pace:number,how:How){
+  const me=this.me,kit=this.around('me',false),n=Math.hypot(want.x,want.z),f={x:want.x/n,z:want.z/n},on=(side:number,far:number)=>({x:was.x-f.z*side+f.x*far,z:was.z+f.x*side+f.z*far});if(pedestrianClear(on(0,.06),kit))return;
+  for(const d of [.04,.08,.12,.16,.2])for(const s of [1,-1]){if(!pedestrianClear(on(d*s,.3),kit)||!pedestrianSegmentClear(was,on(d*s,-d*.3),kit))continue;/* a touch back as well: nothing on a site stands dead square */const go=Math.min(d,SITE_WALK*pace*.5*Math.min(1,n)*dt),q=on(s*go,-go*.3);if(!this.may('me',stood(was,how),stood({...q,heading:me.heading},how)))continue;Object.assign(me,q);return;}
  }
  /** Somebody in the way of the mat the player is about to take or put down. */
  private get blocked():Hand|null{const m=this.mode,on=(how:How)=>this.crew.find(h=>clash(stood(this.me,how),this.taken(h),.012))??null;if(m==='walk')return this.nearLoad()&&this.spare.length?on('carry'):null;if(m==='carry'){const e=this.miss;if(!e||Math.hypot(e.x,e.z)>=.62)return null;const h=on('lay');if(h||this.landing)return h;const mine=this.coming(this.hands,{x:0,z:0,yaw:0});return this.crew.find(c=>clash(mine,this.taken(c),0))??null;}return null;}

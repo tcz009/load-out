@@ -49,6 +49,25 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
    let t=0;for(;t<8&&j.ready()?.act!=='take';t+=STEP){o.t=2.2;h.rest=Math.max(h.rest,.3);j.step(STEP,{want:{x:0,z:0}});c.at(STEP,j);j.events=[];}const what=[turn,x,z].join(' ');expect(t,what).toBeLessThan(5);expect(c.total,what).toBe(0);}
   expect(tried).toBeGreaterThan(3);
  });
+ it.each([[60],[15],[4]])('is not held by a shoulder on the corner of a pallet, at %i pictures a second',fps=>{
+  for(const yaw of [0,.0022,-.0022,.12,-.12])for(const mat of [false,true])for(const [off,stops] of [[.86,false],[.84,false],[.72,false],[.4,true]] as const)for(const side of [1,-1]){
+   const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<42?3:0);Object.assign(s.loads[0],{at:'down',x:0,y:0,z:4,yaw,left:9});s.fork.pose={...s.fork.pose,x:-6,z:-9};const j=new MatJob(s);j.crew.forEach((h,i)=>{Object.assign(h.walk,{x:i?2.6:-2.6,z:15});h.rest=99;});if(mat)j.hands=TILES;Object.assign(j.me,{x:off*side,z:2.6,heading:0});
+   for(let t=0;t<5;t+=1/fps)for(let left=1/fps;left>1e-6;left-=STEP){j.step(Math.min(left,STEP),{want:{x:0,z:1}});j.events=[];}const what=[off*side,mat,yaw].join(' ');if(stops)expect(j.me.z,what).toBeLessThan(3.2);else expect(j.me.z,what).toBeGreaterThan(5);}
+ });
+ it('somebody idle in the very place a mat is for is out of it within a few seconds, however the player comes at them',()=>{let tried=0;
+  for(const facing of [141,60,100])for(const turned of [-122,0,60]){
+   const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<9&&i!==7?i===6?2:3:0);Object.assign(s.loads[0],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:12});s.fork.pose={...s.fork.pose,x:6,z:-9};const j=new MatJob(s),[o,h]=j.crew,c=new Clash(),to={x:-.56,z:2.8};
+   Object.assign(j.me,{x:-1.36,z:2.32,heading:facing/57.3});Object.assign(h.walk,{x:-.62,z:2.69,heading:turned/57.3});Object.assign(o.walk,{x:1.52,z:1.68,heading:-1.57});o.job='join';o.tile=6;j.hands=9;h.rest=.5;c.at(0,j);if(c.worst>.005)continue;tried++;const gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
+   let t=0;for(;t<9&&gap(j.me,to)>.12;t+=STEP){o.t=1;h.rest=Math.max(h.rest,.3);const d=gap(j.me,to)||1,k=Math.min(1,d*1.5+.25);j.step(STEP,{want:{x:(to.x-j.me.x)/d*k,z:(to.z-j.me.z)/d*k}});c.at(STEP,j);j.events=[];}
+   const what=facing+' '+turned;expect(t,what).toBeLessThan(5);expect(c.total,what).toBe(0);}
+  expect(tried).toBeGreaterThan(4);
+ });
+ it('a colleague with a mat stood where the player has to kneel next gets out of it, and two colleagues do not swap places for ever',()=>{
+  for(const [off,turn] of [[0,-120],[0,170],[-.1,-120],[.1,170]]){const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<25?3:0);Object.assign(s.loads[0],{at:'down',x:1.12,y:0,z:2.24,yaw:0,left:18});Object.assign(s.loads[1],{at:'down',x:-1.12,y:0,z:1.13,yaw:0,left:6});s.fork.pose={...s.fork.pose,x:1.4,z:-7.25};
+   const j=new MatJob(s),[a,b]=j.crew,t=tileSpot(28);Object.assign(j.me,{x:-1.05,z:7.5,heading:-1.7});j.put={tile:28,x:.257,z:-.154,yaw:.4,keys:2,turn:0,clean:false,wide:true,side:{x:0,z:-1}};(j as unknown as {fallen:number}).fallen=1;j.me.goTo({x:t.x,z:t.z-OUT},t,[]);
+   Object.assign(a.walk,{x:.1,z:2.28,heading:1.23});Object.assign(b.walk,{x:-1.24+off,z:6.85,heading:turn/57.3});a.job=b.job='carry';a.tile=25;b.tile=26;let n=0,swaps=0,had=b.tile;
+   for(;n<8;n+=STEP){j.step(STEP,{want:{x:0,z:0}});if(b.job==='carry'&&b.tile!==had){swaps++;had=b.tile;}if(n>5)expect(j.me.busy,off+' '+turn).toBe(false);j.events=[];}expect(swaps,off+' '+turn).toBeLessThan(3);}
+ });
  it('a mat let go of out of line never comes down on one of the crew, who may be knelt or laying right beside it',()=>{
   let dropped=0,held=0;for(const beside of [21,23,25])for(const how of ['lay','join'] as const)for(const turn of [-.3,0,.3])for(const dx of [-.45,-.2,0,.2,.45])for(const dz of [-.3,0,.3]){
    const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<20?3:0);s.fork.pose={...s.fork.pose,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew,i=j.openTiles()[0],t=tileSpot(i),n=tileSpot(beside);
