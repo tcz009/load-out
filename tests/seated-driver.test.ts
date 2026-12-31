@@ -51,6 +51,21 @@ describe('an approved person in the seat',()=>{for(const id of [...IDS,'colin' a
  if(process.env.SEATED)writeFileSync(process.env.SEATED+'-'+id,lines.join('\n')+'\n');expect(bad).toEqual([]);driver.dispose();
 },60000);});
 
+/** How far each arm is out, as a share of its full length, at worst. New holds stay under 0.90. The ones over it were approved as they are: they may not grow. */
+const OUT:Partial<Record<CrewSkinId,{L:number;R:number}>>={terry:{L:.90,R:.95},rigger:{L:.90,R:.955},colin:{L:.90,R:.925}};
+describe('from lock to lock, on every lever, going forward and back',()=>{for(const [id,out] of Object.entries(OUT) as [CrewSkinId,{L:number;R:number}][])it(id+' keeps hold, stretches no further than was approved, and no arm goes near a leg or the belly',async()=>{
+ const r=await (id==='colin'?lorry():f25()),{driver}=r;driver.wear(id,await model(id),id==='colin'?LORRY_CAB:undefined);const skin=driver.driver!.skin,at=(n:string)=>skin.root.getObjectByName(n)!.getWorldPosition(V()),bad:string[]=[],back=new T.Matrix4();
+ const gap=(a:T.Vector3,b:T.Vector3,c:T.Vector3,d:T.Vector3)=>{const line=new T.Line3(c,d);let least=9;for(let i=0;i<=20;i++){const p=a.clone().lerp(b,i/20);least=Math.min(least,line.closestPointToPoint(p,true,V()).distanceTo(p));}return least;};
+ for(const way of [1,-1])for(const steer of [-1,0,1])for(const [key,sign] of [['',1],['lift',-1],['lift',1],['tilt',-1],['tilt',1],['shift',-1],['shift',1]] as const){const what=`${way>0?'forward':'back'}, steer ${steer}, ${key} ${sign}: `;
+  for(let i=0;i<150;i++)r.step({steer,speed:way},{throttle:way,...(key?{[key]:sign}:{})});r.root.updateMatrixWorld(true);back.copy(r.from.matrixWorld).invert();
+  const lever=r.lever((driver.snapshot().selected??'lift') as GameLever);for(const [s,held] of [['L',r.knob()],['R',lever]] as const){
+   const a=at('upper_arm'+s),b=at('forearm'+s),c=at('hand'+s),full=a.distanceTo(b)+b.distanceTo(c),far=a.distanceTo(c)/full,off=skin.fist(s,V()).applyMatrix4(back).distanceTo(held);
+   if(off>.015)bad.push(what+s+' '+(off*1000).toFixed(0)+' mm off');if(far>out[s])bad.push(what+s+' arm '+far.toFixed(3)+' out');
+   for(const leg of ['L','R']){const d=gap(b,c,at('thigh'+leg),at('shin'+leg));if(d<.14)bad.push(what+s+' forearm '+(d*1000).toFixed(0)+' mm from the middle of leg '+leg);}
+   const belly=gap(b,c,at('spine'),at('chest'));if(belly<.2)bad.push(what+s+' forearm '+(belly*1000).toFixed(0)+' mm from the backbone');}}
+ expect(bad).toEqual([]);driver.dispose();
+},60000);});
+
 describe('the driver on the move',()=>{
  it('keeps hold and never jumps while steering, lifting, reversing and leaning one after the other, and looks right round',async()=>{
   const r=await f25(),{driver}=r;driver.wear('terry',await model('terry'));const skin=driver.driver!.skin,head=skin.root.getObjectByName('head')!,was=V(),now=V();let quick=0,off=0,turned=0;
@@ -80,7 +95,7 @@ describe('the driver on the move',()=>{
  });
  it('reads how a truck is driven off where it has got to, and does not spin the wheel when it is put somewhere else',async()=>{
   const d=new CrewForkDriver('rigger',await model('rigger')),wheel=()=>d.joints.wheel.rotation.y,at={x:0,z:0,heading:0,fork:.2};
-  for(let i=0;i<120;i++){at.heading-=.3/60;at.x+=Math.sin(at.heading)/60;at.z+=Math.cos(at.heading)/60;d.follow(at,1/60);}expect(wheel(),'steering').toBeGreaterThan(.2);
+  for(let i=0;i<120;i++){at.heading-=.3/60;at.x+=Math.sin(at.heading)/60;at.z+=Math.cos(at.heading)/60;d.follow(at,1/60);}expect(wheel(),'to the right, clockwise from above').toBeLessThan(-.2);
   for(let i=0;i<120;i++){at.fork+=.3/60;d.follow(at,1/60);}expect(Math.abs(wheel())).toBeLessThan(.02);expect(d.joints.lift.rotation.x,'on the lift lever').toBeGreaterThan(.15);
   const was=wheel();at.x+=30;d.follow(at,1/60);expect(Math.abs(wheel()-was)).toBeLessThan(.02);d.dispose();
  },30000);

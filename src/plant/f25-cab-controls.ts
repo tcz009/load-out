@@ -108,7 +108,8 @@ export class F25CabControls{
  readonly wheel:T.Group;
  constructor(readonly joints:Record<Part,T.Group>,readonly movedTriangles:number){this.wheel=joints.wheel;}
  sync(p:Pick<ForkPose,'steer'>,input:ForkInput,dt:number){
-  this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);this.back=input.throttle<-.05;const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
+  // Steering to the right (above 0) turns the truck clockwise seen from above, and a wheel goes the way its truck does.
+  this.wheel.rotation.y=-T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);this.back=input.throttle<-.05;const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
   for(const k of order){const value=k===this.active?(input[k]??0):0,target=T.MathUtils.clamp(value,-1,1)*.20,j=this.joints[k];j.rotation.x=T.MathUtils.lerp(j.rotation.x,target,a);if(Math.abs(j.rotation.x-target)<.0005)j.rotation.x=target;}
  }
  /** The middle of the steering knob and up out of the top of it. */
