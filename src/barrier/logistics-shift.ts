@@ -44,7 +44,7 @@ const MATE=.2;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
 /** The festival drawing stands a little further from the lorry than the other
  * stages, so that the forklift gets between its middle run and the gate carrier. */
-/* room in front of the second run for two people to stand a section up */const FOH={x:1.8,z:3.55} as const,stageX=(job:LogisticsJob)=>job.survey?FOH.x:1.4;
+const FOH={x:1.8,z:2.45} as const,stageX=(job:LogisticsJob)=>job.survey?FOH.x:1.4;
 
 const ARENA_CREW=new T.Vector3(-2.45,0,4.65);
 // Compact single-carrier jobs can reuse the canonical enclosed bay and F25
@@ -206,7 +206,7 @@ export class LogisticsShift {
    if(!this.carryFolded){this.carryFolded=unit('pit-folded',true);this.carryFolded.visible=false;this.scene.add(this.carryFolded);}
    this.folding=buildMojoFoldMotion(true);this.folding.root.visible=false;this.scene.add(this.folding.root);
   }
-  if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);this.proper=new ProperCrew([['jake',this.crew[0]],['colin',this.crew[1]]],audio);}
+  if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];/* already where they wait, before anybody sees them */for(const [i,p] of this.crew.entries()){this.pedestrians.move(p.root,this.rest(i),[],0,true);this.scene.add(p.root);}this.proper=new ProperCrew([['jake',this.crew[0]],['colin',this.crew[1]]],audio);}
   this.parkFork();if(!shield)this.scene.add(this.fork.root);
   if(shield){
    this.truck=new T.Group();this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
@@ -315,7 +315,7 @@ export class LogisticsShift {
    addBox(this.scene,[2.4,.33,1.2],[FOH.x,.17,FOH.z],'#3d4956');addBox(this.scene,[2.42,.09,1.22],[FOH.x,.37,FOH.z],'#838e96');
    for(const x of [FOH.x-.54,FOH.x+.54]){addBox(this.scene,[.76,.36,.42],[x,.59,FOH.z+.08],'#283849');addBox(this.scene,[.69,.09,.36],[x,.80,FOH.z+.08],'#5c7483');}
    const label=new T.Group();const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d')!;ctx.fillStyle='#182b47';ctx.fillRect(0,0,512,96);ctx.fillStyle='#ffcf49';ctx.textAlign='center';ctx.font='700 58px system-ui';ctx.fillText('FOH',256,69);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.9,.36),new T.MeshBasicMaterial({map:texture}));sign.position.set(FOH.x,.61,FOH.z+.62);label.add(sign);this.scene.add(label);
-   this.cablePath=new T.Group();for(let i=0;i<6;i++){const z=-1.95+i*.57;addBox(this.cablePath,[.55,.06,.53],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.37],[FOH.x,.068,z],'#e3b337');}/* and on from the second run to the platform */for(const z of [2.41,2.77]){addBox(this.cablePath,[.55,.06,.33],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.21],[FOH.x,.068,z],'#e3b337');}this.scene.add(this.cablePath);this.cablePath.visible=false;
+   this.cablePath=new T.Group();for(let i=0;i<6;i++){const z=-1.95+i*.57;addBox(this.cablePath,[.55,.06,.53],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.37],[FOH.x,.068,z],'#e3b337');}this.scene.add(this.cablePath);this.cablePath.visible=false;
   }
   for(let i=0;i<8;i++){const p=human(['#8d5167','#456c99','#c7ad65','#6d674e'][i%4],['#b47f58','#7f4b35','#d4a487'][i%3]);this.spectators.push(p);this.scene.add(p.root);p.root.visible=false;}
  }
@@ -361,7 +361,7 @@ export class LogisticsShift {
     const stack=(this.job.id==='surge-stillage'?this.job.slots:foldedCargo(this.job)).filter(t=>!before.placed.includes(t.id)).length;
     const stockY=gate?.18:PIT_DOLLY_VISUAL.deckY+Math.max(0,stack-(reverse?0:1))*PIT_DOLLY_VISUAL.stackStep;
     // The pair stand clear of the carrier, on the side with room, and draw the piece out to them.
-    const solids=this.pedestrianSolids(slot.id),east=isSeparateGate(this.job,slot.kind),folds=!gate&&!!this.folding,upright=this.proper&&!this.packed(slot),way=(behind:boolean):How=>!this.proper?PLAIN:upright?standing(uprightPlace(this.uprights(slot,behind)[1])):byTheRim(this.packWidth(slot),folds?.5:undefined);
+    const solids=this.pedestrianSolids(slot.id),east=isSeparateGate(this.job,slot.kind),folds=!gate&&!!this.folding,upright=this.proper&&!this.packed(slot),way=(behind:boolean):How=>!this.proper?PLAIN:upright?standing(uprightPlace(this.uprights(slot,behind)[1])):byTheRim(this.packWidth(slot),folds?.3:undefined);
     const spot=east?this.gatePayload.get(slot.id)!.getWorldPosition(new T.Vector3()):RACK,edge=east?this.gateSpot.x+solids.find(b=>b.id==='gate-rack')!.halfZ-spot.x:.76;
     const behind=!roomInFront({x:slot.x,z:slot.z,yaw:slotYaw(slot)},logisticsWidth(slot.kind),solids,way(false)),how=way(behind);
     const stock:Held={x:spot.x,z:spot.z,yaw:east?Math.PI/2:Math.PI,y:stockY,reach:how.rim?AT_THE_EDGE:edge+.32,opens:false},home:Held={x:slot.x,z:slot.z,yaw:slotYaw(slot)+(behind?Math.PI:0),y:0,/* in a run there is no room beside it: they put a section down by its near edge */reach:how.rim?AT_THE_EDGE:how.reach,/* with no room in front nobody can stand its leaf up by hand: it is put down as in the arena */opens:folds&&!(behind&&how.rim)};

@@ -30,6 +30,7 @@ const ahead=(h:Held,d:number):PedestrianPoint=>({x:h.x+Math.sin(h.yaw)*d,z:h.z+M
 export const handSpread=(width:number)=>width*.38+.2;
 /** Whether the pair can stand and step back in front of where a piece goes. A section is put down by its near edge, so its neighbours are not in the way. */
 export const roomInFront=(h:{x:number;z:number;yaw:number},width:number,solids:readonly PedestrianSolid[],how=PLAIN)=>{const wide=how.spread??handSpread(width),stand=how.rim?AT_THE_EDGE:how.reach,back=how.step??STAGE;return [[stand,wide],[back,how.rim?0:wide],[stand+back,wide]].every(([d,far])=>[-1,0,1].every(side=>{const a=side*far,s=Math.sin(h.yaw),c=Math.cos(h.yaw);return pedestrianClear({x:h.x+c*a+s*d,z:h.z-s*a+c*d},solids);}));};
+const SLIPS=[[0,0],[0,2.2],[0,-2.2],[2.2,0],[-2.2,0]] as const;
 type Leg={x:number;z:number;/** null: turned along the way they are going */yaw:number|null;/** which of the two ways along it */along?:number};
 export class PairCarry{
  stage:CarryStage='Approach';x:number;z:number;y:number;yaw:number;done=false;walking=false;gripped=false;
@@ -41,17 +42,18 @@ export class PairCarry{
   const walk=(s:number)=>people.reduce((d,p,i)=>{const g=this.spot(i?-s:s);return d+Math.hypot(p.x-g.x,p.z-g.z);},0);this.sides=walk(-1)<=walk(1)?[-1,1]:[1,-1];
   this.legs=how===PLAIN?this.plan(solids,[.75,.6,.45,.3],STAGE,STAGE)!:this.best(solids);this.all=this.legs.length;
  }
- private plan(solids:readonly PedestrianSolid[],radii:readonly number[],back:number,front:number):Leg[]{
-  const {from,to}=this,R=this.how.reach,start=ahead(from,from.reach-R),end=ahead(to,to.reach-R),out=ahead(from,from.reach-R+back),near=ahead(to,to.reach-R+front);
-  let way:PedestrianPoint[]|null=null;for(const r of radii)if(way=pedestrianRoute(out,near,solids,r))break;
-  return [{...start,yaw:from.yaw},{...out,yaw:from.yaw},...(way??[out,near]).slice(1,-1).map(p=>({...p,yaw:null})),{...near,yaw:null},{...near,yaw:to.yaw},{...end,yaw:to.yaw}];
+ /** `slip`: how far to the side of where it comes from, and of where it goes, they turn it, to carry it the last bit sideways. */
+ private plan(solids:readonly PedestrianSolid[],radii:readonly number[],back:number,front:number,slip:readonly [number,number]=[0,0]):Leg[]{
+  const {from,to}=this,R=this.how.reach,start=ahead(from,from.reach-R),end=ahead(to,to.reach-R),out=ahead(from,from.reach-R+back),near=ahead(to,to.reach-R+front),aside=(p:PedestrianPoint,h:Held,by:number)=>({x:p.x+Math.cos(h.yaw)*by,z:p.z-Math.sin(h.yaw)*by}),off=aside(out,from,slip[0]),on=aside(near,to,slip[1]);
+  let way:PedestrianPoint[]|null=null;for(const r of radii)if(way=pedestrianRoute(off,on,solids,r))break;
+  return [{...start,yaw:from.yaw},{...out,yaw:from.yaw},...slip[0]?[{...off,yaw:from.yaw}]:[],...(way??[off,on]).slice(1,-1).map(p=>({...p,yaw:null})),{...on,yaw:null},...slip[1]?[{...on,yaw:to.yaw}]:[],{...near,yaw:to.yaw},{...end,yaw:to.yaw}];
  }
  /** The way on which both of them always have somewhere to stand, however the piece swings: the first that has, or else the one with the least trouble. */
  private best(solids:readonly PedestrianSolid[]):Leg[]{
   let least=Infinity,pick:Leg[]|null=null;const mine={x:this.x,z:this.z,yaw:this.yaw,reach:this.reach,walls:solids.filter(b=>b.id!=='mate')};
-  for(const [back,front] of [[STAGE,STAGE],[STAGE,1.3],[1.3,STAGE],[1.3,1.3],[STAGE,.5],[.5,STAGE],[.5,.5]])for(const r of [[.75],[.6],[1.2],[.95],[.45],[.3]])for(const turned of [false,true]){
-   const legs=this.plan(solids,r,back,front);let yaw=this.from.yaw,at:PedestrianPoint=legs[1],first=turned;
-   for(const leg of legs.slice(2,-2)){const dx=leg.x-at.x,dz=leg.z-at.z;at=leg;if(Math.hypot(dx,dz)<.05)continue;const a=Math.atan2(dx,dz)+Math.PI/2,b=a+Math.PI,near=Math.abs(turn(a-yaw))<=Math.abs(turn(b-yaw));yaw=leg.along=near!==first?a:b;first=false;}
+  for(const slip of this.how.step===undefined?[[0,0]] as const:SLIPS)for(const [back,front] of [[STAGE,STAGE],[STAGE,1.3],[1.3,STAGE],[1.3,1.3],[STAGE,.5],[.5,STAGE],[.5,.5],...this.how.step===undefined?[]:[[STAGE,.3],[.3,STAGE],[.5,.3],[.3,.5]]])for(const r of [[.75],[.6],[1.2],[.95],[.45],[.3]])for(const turned of [false,true]){
+   const legs=this.plan(solids,r,back,front,slip);let yaw=this.from.yaw,at:PedestrianPoint=legs[1],first=turned;
+   for(const leg of legs.slice(2,-2)){if(leg.yaw!==null){yaw=leg.yaw;at=leg;continue;}const dx=leg.x-at.x,dz=leg.z-at.z;at=leg;if(Math.hypot(dx,dz)<.05)continue;const a=Math.atan2(dx,dz)+Math.PI/2,b=a+Math.PI,near=Math.abs(turn(a-yaw))<=Math.abs(turn(b-yaw));yaw=leg.along=near!==first?a:b;first=false;}
    // Walk it through once and count where one of them would be in something.
    this.legs=legs.map(l=>({...l}));this.reach=this.how.reach;Object.assign(this,ahead(this.from,this.from.reach-this.how.reach));let bad=0;
    for(let n=0;n<600;n++){const done=this.along(.06);for(const side of [-1,1])if(!pedestrianClear(this.spot(side),mine.walls))bad++;if(done)break;}
