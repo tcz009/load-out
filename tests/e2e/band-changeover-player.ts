@@ -52,6 +52,6 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
  async function covered(x:number,y:number){return job.evaluate((e,[x,y])=>{const r=e.querySelector('canvas')!.getBoundingClientRect(),t=document.elementFromPoint(r.left+x,r.top+y);return !(t instanceof HTMLCanvasElement||t?.classList.contains('pt-zone'));},[x,y] as const);}
  /** The wanted thing is behind or off to one side: walk towards it on the stick. */
  async function stroll(s:Record<string,string>){
-  const a=await save(),{targets}=await import('../../src/changeover/changeover-state'),t=targets(a)[0];if(!t){await page.waitForTimeout(100);return;}const [x,z]=s.me.split(',').map(Number),yaw=Number(s.yaw),dx=t.x-x,dz=t.z-z,d=Math.hypot(dx,dz)||1,ahead=(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d,right=-(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;await push(right,ahead);await page.waitForTimeout(500);await drop();
+  const a=await save(),{targets}=await import('../../src/changeover/changeover-state'),t=targets(a)[0];if(!t){await page.waitForTimeout(100);return;}/* The yellow pointer knows the way round what stands in between. */const [x,z]=s.me.split(',').map(Number),[tx,tz]=s.lead?s.lead.split(',').map(Number):[t.x,t.z],yaw=Number(s.yaw),dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz)||1,ahead=(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d,right=-(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d;await push(right,ahead);await page.waitForTimeout(500);await drop();
  }
 }
