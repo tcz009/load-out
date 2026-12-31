@@ -7,7 +7,7 @@ export const FRENZY_TRUCK_X: Record<1 | 2, readonly number[]> = { 1: [6.4], 2: [
 export const CELL_M = FLEET_CELL;
 
 /** How far behind the tail he stands. His tool case is on the ground beside him, on the side of the lane, and a load for the very end of the bed still has to get past it. */
-const TAIL_ROOM = 1.6;
+const TAIL_ROOM = 1.75;
 /** Where the case is from where he stands, once he has turned to whoever has just started. */
 export const JIM_CASE: Spot = { x: -0.504, z: 0.422 };
 

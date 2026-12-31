@@ -47,7 +47,7 @@ The light of the yard itself is still this job's own. `src/render/site-look.ts` 
 - **GUESS:** the lorry is loaded from one side only, and its board hangs straight down.
 - **GUESS:** the straps go on by themselves; nobody is seen throwing them over.
 - **GUESS:** a load is taller than the driver can see past from 0.75 m up (`TALL`).
-- **GUESS:** Terry stands beside the lorry on the tail side of the load, and signs with plain arm signals of our own.
+- **GUESS:** Terry waits past the tail, outside every lane, and steps in beside the lorry on the tail side of the load once the machine is square to the bed and close. Terry signs with plain arm signals of our own.
 - **GUESS:** Lee has the gate, it slides, and the lorry turns out through the side of the yard. With two lorries, the far one leaves first.
 - **GUESS:** the forklift must be out of the way before the lorry moves.
 - **GUESS:** the loads come already banded, so nobody bands them here (rule 14).

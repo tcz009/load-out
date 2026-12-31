@@ -36,6 +36,13 @@ describe('the crew of the Flatbed Challenge',()=>{
    for(let i=0;i<60*40;i++){t.step(1/60,{...far,lorry:g.lorries()[1],index:1,need:{left:9,ask:0,speed:0,on:false}} as any);for(const b of g.jimBoxes())near=Math.min(near,Math.hypot(b.x-t.at.x,b.z-t.at.z));over=t.at.x;}
    expect(over,'reached the other lorry').toBeGreaterThan(5);expect(near,'shift '+(n+1)).toBeGreaterThan(.7);}
  });
+ // A phone never ticks evenly, and a job that only comes out at one tick is a job that can stick.
+ for(const [n,level] of FORKLIFT_LEVELS.entries())if(level.trucks.length>1)it('shift '+(n+1)+': whole job at any tick, with the two lorries close together',()=>{
+  const stuck:string[]=[];for(const [tick,wait] of [[1/30,0],[1/30,40],[1/20,0],[1/45,15]] as const){
+   const g=yard(n);for(let i=0;i<wait;i++)g.work(tick);g.crewPress('crew-whole');for(let i=0;i<900/tick&&!g.finishing&&g.turn.on;i++)g.work(tick);
+   if(!g.finishing||g.damage)stuck.push(`tick ${tick.toFixed(3)} after ${wait}: ${g.loadedCount()}/${g.requiredCount()} at ${g.elapsed.toFixed(0)} s, damage ${g.damage}, ${g.carry?.typeId??'empty'} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}, ${g.hands?.part} ${g.hands?.why} said ${g.said}`);}
+  expect(stuck).toEqual([]);
+ },58000);
  it('does one move and hands it straight back, live every time',()=>{
   const g=yard(0);const said:string[]=[];
   for(let k=0;k<12&&!g.finishing;k++){const had=!!g.carry,on=g.loadedCount();g.crewPress('crew-next');expect(g.turn.on).toBe(true);for(let i=0;i<120/DT&&g.turn.on&&!g.finishing;i++)g.work(DT);said.push(g.finishing?'send':!had&&g.carry?'fetch':had&&g.loadedCount()>on?'load':'?');}

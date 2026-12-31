@@ -4,6 +4,7 @@ import {FORKLIFT_LEVELS,FLATBEDS,forkliftSpec} from '../src/forklift/forklift-da
 import {buildFlatbed,buildForklift} from '../src/forklift/forklift-rigs';
 import {CargoState} from '../src/game/board';
 import {CrewTurn} from '../src/plant/crew-turn';
+import {Banksman} from '../src/forklift/flatbed-banksman';
 import {DT,playOn,type Skill} from './flatbed-person';
 export {DT,PLAYERS,dice,stops,type Skill} from './flatbed-person';
 import {FRENZY_TRUCK_X,JIM_CASE,frenzyJimSpot} from '../src/forklift/jim-spot';
@@ -24,7 +25,7 @@ export function game(n:number){
  level.trucks.forEach((t,i)=>{const spec=FLATBEDS[t.flatbedId],rig=buildFlatbed(spec);g.trucks.push({spec,rig,state:new CargoState(spec as any),x:xs[i],z:0});});
  g.rig=buildForklift(g.spec);g.spawnCargo();for(const t of g.trucks)t.rig.setDropsideOpen(true);return g;
 }
-export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);/* here the turn is counted the machine's way, to its left */g.input.steer=-g.input.steer||0;g.input.shift=-g.input.shift||0;g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();};
+export const tick=(g:any,input:object={})=>{Object.assign(g.input,{throttle:0,steer:0,lift:0,tilt:0,shift:0},input);/* here the turn is counted the machine's way, to its left */g.input.steer=-g.input.steer||0;g.input.shift=-g.input.shift||0;g.elapsed+=DT;g.stepForklift(DT);g.updateDropsides(DT);g.updateGhost();g.banksman?.step(DT,g.approaching());};
 
 /** One of the two people plays a whole shift. */
-export function playShift(n:number,skill:Skill,seed:number,assist=true,look?:(g:any,who:any)=>void){const g=game(n);g.autoAssist=assist;return playOn(g,n,skill,seed,tick,look);}
+export function playShift(n:number,skill:Skill,seed:number,assist=true,look?:(g:any,who:any)=>void){const g=game(n);g.autoAssist=assist;/* with Terry there, as in the real job */g.banksman=new Banksman(g.lorries());return playOn(g,n,skill,seed,tick,look);}
