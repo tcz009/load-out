@@ -78,7 +78,8 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
         const ff = (window as any).__loadout.forklift;
         const rig = ff.rig;
         const glbAttached = Boolean(rig.fleetModel && rig.fleetModel.root.parent === rig.root);
-        const rigVisible = rig.root.children.filter((child: any) => child.visible).length;
+        // The work lamps of the night shift are meant to be there, next to the machine itself.
+        const rigVisible = rig.root.children.filter((child: any) => child.visible && child.name !== 'machine-lamps').length;
         const rigChildren = rig.root.children.length;
         const trucks = ff.trucks.map((truck: any) => ({
           attached: Boolean(truck.rig.fleetModel && truck.rig.fleetModel.root.parent === truck.rig.root),

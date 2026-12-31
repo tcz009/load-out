@@ -147,7 +147,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'forklift.flatbed': {
     status: 'triggered',
-    trigger: 'forklift-frenzy.ts tryRelease — release attempted too far from the flatbed',
+    trigger: 'forklift-frenzy.ts tryRelease — load put down on the ground, away from any lorry',
   },
   'forklift.gap': {
     status: 'triggered',
