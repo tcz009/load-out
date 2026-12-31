@@ -64,7 +64,7 @@ export class RaisedStageJob{
   this.groups.forEach((g,i)=>g.visible=i<this.state.step);
   this.flight.position.y=this.state.step>=5?2.66:0;
   for(const chain of this.chains){const y=5.47,lower=2.65+this.flight.position.y;chain.scale.y=Math.max(.03,y-lower);chain.position.y=(y+lower)/2;}
-  const phase=this.state.step;for(const [i,p] of this.crew.entries()){p.root.position.set(i===2?4.8:-2.8+i*1.7,phase>=3&&i<2?2.035:0,phase>=3&&i<2?1.05:3.85);p.root.rotation.y=phase>=4?Math.PI:this.busy?Math.PI:.35-i*.35;pose(p,0,this.busy>0);}
+  const phase=this.state.step;/* up on the deck only once it is down: it would land through their legs */const up=phase>3||phase===3&&!this.busy;for(const [i,p] of this.crew.entries()){p.root.position.set(i===2?4.8:-2.8+i*1.7,up&&i<2?2.035:0,up&&i<2?1.05:3.85);p.root.rotation.y=phase>=4?Math.PI:this.busy?Math.PI:.35-i*.35;pose(p,0,this.busy>0);}
   this.glow.intensity=this.state.completed?1.5:0;this.scene.background=new T.Color(this.state.completed?0x667c97:0xb1c5d6);this.dirty=true;
  }
  private render(){
