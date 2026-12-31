@@ -315,7 +315,7 @@ export class LogisticsShift {
    addBox(this.scene,[2.4,.33,1.2],[FOH.x,.17,FOH.z],'#3d4956');addBox(this.scene,[2.42,.09,1.22],[FOH.x,.37,FOH.z],'#838e96');
    for(const x of [FOH.x-.54,FOH.x+.54]){addBox(this.scene,[.76,.36,.42],[x,.59,FOH.z+.08],'#283849');addBox(this.scene,[.69,.09,.36],[x,.80,FOH.z+.08],'#5c7483');}
    const label=new T.Group();const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d')!;ctx.fillStyle='#182b47';ctx.fillRect(0,0,512,96);ctx.fillStyle='#ffcf49';ctx.textAlign='center';ctx.font='700 58px system-ui';ctx.fillText('FOH',256,69);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.9,.36),new T.MeshBasicMaterial({map:texture}));sign.position.set(FOH.x,.61,FOH.z+.62);label.add(sign);this.scene.add(label);
-   this.cablePath=new T.Group();for(let i=0;i<6;i++){const z=-1.95+i*.57;addBox(this.cablePath,[.55,.06,.53],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.37],[FOH.x,.068,z],'#e3b337');}this.scene.add(this.cablePath);this.cablePath.visible=false;
+   this.cablePath=new T.Group();for(let i=0;i<6;i++){const z=-1.95+i*.57;addBox(this.cablePath,[.55,.06,.53],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.37],[FOH.x,.068,z],'#e3b337');}/* and on from the second run to the platform */for(const z of [2.41,2.77]){addBox(this.cablePath,[.55,.06,.33],[FOH.x,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.21],[FOH.x,.068,z],'#e3b337');}this.scene.add(this.cablePath);this.cablePath.visible=false;
   }
   for(let i=0;i<8;i++){const p=human(['#8d5167','#456c99','#c7ad65','#6d674e'][i%4],['#b47f58','#7f4b35','#d4a487'][i%3]);this.spectators.push(p);this.scene.add(p.root);p.root.visible=false;}
  }

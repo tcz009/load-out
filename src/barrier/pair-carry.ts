@@ -11,7 +11,7 @@ export type CarryStage='Approach'|'Take hold'|'Fold down'|'Lift together'|'Carry
 /** Metres from the middle of the piece to the pair while they carry it. */
 export const CARRY_REACH=.43;
 /** How a piece is carried. The older crews hold everything as in PLAIN. */
-export type How={/** along it and out from its middle, where each stands */spread?:number;reach:number;/** how high its underside is */high:number;/** a folded section by its rim: drawn out by the near edge, then one each side */rim?:boolean;/** half as wide as that section is */half?:number;/** they make do with this much room to step back */step?:number;/** it stays level with the pile until it is clear of it */clear?:boolean};
+export type How={/** along it and out from its middle, where each stands */spread?:number;reach:number;/** how high its underside is */high:number;/** a folded section by its rim: drawn out by the near edge, then one each side */rim?:boolean;/** half as wide as that section is */half?:number;/** they stand it up by hand where it goes: they make do with this much room to step back, and do not dawdle at the stack */step?:number;/** it stays level with the pile until it is clear of it */clear?:boolean};
 export const PLAIN:How={reach:CARRY_REACH,high:.63};
 export const BY_THE_RIM:How={spread:SECTION.side,reach:SECTION.front,high:.95,rim:true,clear:true},/** Something that stays upright, a hand's breadth off the ground: where they stand goes by what they hold. */standing=(place:{spread:number;reach:number}):How=>({...place,high:.1,clear:true});
 /** The same for a section of another width. */
@@ -110,7 +110,7 @@ export class PairCarry{
  private heave(h:Held){return this.how.rim?Math.max(LIFT,HEAVE*Math.abs(this.over(h)-h.y)/this.how.high):LIFT;}
  private level(y:number,by:number){this.y+=Math.sign(y-this.y)*Math.min(Math.abs(y-this.y),by);}
  /** They stand still and the piece comes to them, or goes from them on to the carrier. */
- private draw(h:Held,to:number,dt:number){const pace=this.how.rim?.6:DRAW,d=to-this.reach,s=Math.sign(d)*Math.min(Math.abs(d),pace*dt);this.reach+=s;const p=ahead(h,h.reach-this.reach);this.x=p.x;this.z=p.z;return Math.abs(d)<=pace*dt;}
+ private draw(h:Held,to:number,dt:number){const pace=this.how.rim&&this.how.step===undefined?.6:DRAW,d=to-this.reach,s=Math.sign(d)*Math.min(Math.abs(d),pace*dt);this.reach+=s;const p=ahead(h,h.reach-this.reach);this.x=p.x;this.z=p.z;return Math.abs(d)<=pace*dt;}
  private along(dt:number){
   const arm=Math.hypot(this.spread,this.how.reach);let left=SITE_WALK*dt;
   while(this.legs.length&&left>1e-6){

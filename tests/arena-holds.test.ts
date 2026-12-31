@@ -66,8 +66,8 @@ describe('hands on what they carry',()=>{
  it.each([[.68,.03,1],[.68,.5,1],[.68,.95,0],[1.5,.03,1],[1.5,.5,1],[1.5,.95,.5],[1.5,.95,0]])('a folded section %s m wide, %s m up, end %s',async(wide,y,end)=>{
   const panel=await art('pit-folded');panel.scale.x=wide;panel.position.y=y;const g=[-1,1].map(s=>sectionGrip(V(0,y,0),0,end,s,s<0?.045:-.045,halfRim(wide)));
   const got=await touches(solid(panel),i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}));say(wide+' wide '+y+' end '+end,got);
-  // Known fault: at the near edge of the narrow end piece the outer hand of each is against its hinge bracket, 13 mm into it.
-  if(wide<1&&end===1)for(const t of got){expect(-t.deep,mm(t)).toBeLessThanOrEqual(.014);expect(t.gap,mm(t)).toBeLessThanOrEqual(.014);}else if(end%1===0)held(got);
+  // KNOWN FAULT, on the clean-up list. One piece only: the festival's end piece (pit-end-left and pit-end-right, 0.68 m), at its near edge. The outer hand of each is 13 mm into its hinge bracket. Everything else keeps 5 mm.
+  if(wide===.68&&end===1)for(const t of got){expect(-t.deep,mm(t)).toBeLessThanOrEqual(.014);expect(t.gap,mm(t)).toBeLessThanOrEqual(.014);}else if(end%1===0)held(got);
  },60000);
  // How far the leaf is up, how far their hands have turned over, and how wide it is.
  it.each([[0,0,1],[.08,0,1],[.17,0,1],[.25,0,1],[.33,0,1],[.42,0,1],[.5,0,1],[.5,.5,1],[.5,1,1],[.65,1,1],[.8,1,1],[1,1,1],[0,0,.68],[.17,0,.68],[.33,0,.68],[.5,0,.68],[1,1,.68],[0,0,1.5],[1,1,1.5]])('the leaf %s up, hands turned %s, %s m wide',async(open,turned,wide)=>{

@@ -43,7 +43,7 @@ export function sectionGrip(at:T.Vector3,yaw:number,end:number,side:number,deepe
  return {place,face,hands,low:palms?clamp(Math.max((.9-y)/.22,(.98-y)/.31),0,3.1):clamp((.48+deeper-y)/.2,0,2.6),/* upright once it is up in front of their shoulders */lean:lerp(.28,0,smooth((y-.85)/.3))};
 }
 /** How the pair stand a section's hinged leaf up: seconds to bring it up to their waist, to turn their hands over one after the other, and to push it upright. */
-export const RAISE={up:.7,turn:.55,push:.7,/** how far up it waits for their hands */wait:.5} as const;
+export const RAISE={up:.6,turn:.45,push:.55,/** how far up it waits for their hands */wait:.5} as const;
 export const RAISING=RAISE.up+RAISE.turn+RAISE.push;
 /** So far into it: how far the leaf is up, and how far their hands have turned. */
 export function raising(t:number){
