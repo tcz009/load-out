@@ -3,7 +3,7 @@ import { applyPlacementHint, boot, debugState } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
-test('Career marks the ten chapter bosses and a tight-balance boss asks for 90+ in its brief', async ({ page }) => {
+test('Career marks the ten chapter bosses and a tight-balance boss asks for 70+ in its brief', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => (window as any).__loadout.debugSetProgress(29, 3));
   await page.locator('[data-nav="career"]').click();
@@ -15,7 +15,7 @@ test('Career marks the ten chapter bosses and a tight-balance boss asks for 90+ 
   const modal = page.locator('#modal-root');
   await expect(modal).toContainText('CHAPTER BOSS');
   await expect(modal).toContainText('Tight balance');
-  await expect(modal).toContainText('balance 90+');
+  await expect(modal).toContainText('balance 70+');
 });
 
 test('the first chapter boss hides one subwoofer and reveals it halfway through the load', async ({ page }) => {
