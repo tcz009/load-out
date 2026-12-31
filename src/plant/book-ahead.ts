@@ -26,10 +26,12 @@ function meets(a:Floor,b:Floor,spare:number):boolean{
 export function clash(a:readonly Floor[],b:readonly Floor[],spare=0){for(const p of a)for(const q of b)if(meets(p,q,spare))return true;return false;}
 /** How deep any of this is in any of that, counting `spare` all round. Boxes only, as people are drawn. */
 export function depth(a:readonly Floor[],b:readonly Floor[],spare:number){let d=0;for(const p of a)for(const q of b)if(meets(p,q,spare))d=Math.max(d,penetration({...p,hx:p.hx+spare,hz:p.hz+spare},q));return d;}
+/** People are taken 2 cm larger all round than they are drawn: two of them this far into that are still clear of each other. */
+export const TOUCH=.024;
 export type Meeting={t:number;who:number;at:Pt};
 /** The first time two of them would want the same bit of floor. */
 export function meeting(mine:Later,others:readonly Later[],until:number,spare:number,from=0,/** nearer than that already: how near, and it holds for the first second */close:readonly number[]=[]):Meeting|null{
- for(let t=from;t<=until+1e-9;t+=TICK){const a=mine(t);for(let k=0;k<others.length;k++){const b=others[k](t);if(t<1&&close[k]===-1&&t<.6)continue;if(clash(a,b,t<1?close[k]??spare:spare))return {t,who:k,at:b[b.length-1]};}}return null;
+ for(let t=from;t<=until+1e-9;t+=TICK){const a=mine(t);for(let k=0;k<others.length;k++){const b=others[k](t);if(t<1&&close[k]===-1){/* touching: out from them, and never further in on the way */if(clash(a,b,-.012)&&depth(a,b,0)>TOUCH)return {t,who:k,at:b[b.length-1]};if(t<.6)continue;}if(clash(a,b,t<1&&close[k]!==-1?close[k]??spare:t<1?0:spare))return {t,who:k,at:b[b.length-1]};}}return null;
 }
 /** How near each of them is already, when that is nearer than anybody would walk by. -1: touching. */
 export const nearness=(mine:readonly Floor[],others:readonly Later[],usual:number)=>others.map(o=>[usual,.035,.015,0,-.012].find(d=>d<=usual&&!clash(mine,o(0),d))??-1);

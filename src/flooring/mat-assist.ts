@@ -30,7 +30,7 @@ const ROOM=11;
 export function nextTask(j:MatJob):Task{
  const s=j.s,h=j.held;if(s.phase!=='work')return {do:'none',k:-1};
  if(h){const k=s.loads.indexOf(h);return h.left?{do:'bring',k,spot:setSpot(j)}:{do:'home',k};}
- const down=s.loads.filter(l=>l.at==='down'),empty=down.find(l=>!l.left&&!l.on),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
+ const down=s.loads.filter(l=>l.at==='down'),/* the crew have the last mats of all in hand: nothing left to lay, so to the machine for what they came on */gone=(l:Load)=>!l.left||!j.spare.length&&j.hands<0&&l.left<=j.crew.filter(h=>(h.job==='fetch'||h.job==='take')&&s.loads[h.src]===l).length,empty=down.find(l=>gone(l)&&!l.on),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
  // Down with a mat in reach, you stay and lay. The empties are fetched for the last few, so the crew and the machine finish together.
  if(empty&&!s.aboard&&left>8&&down.some(l=>l.left>1))return {do:'hand',k:s.mine};
  if(empty)return {do:'empty',k:s.loads.indexOf(empty)};/* Not before there is nearly road enough to stand it on, or the driver only sits there holding it: lay a few first. */if(full>=0&&down.length<2&&(!down.length||j.laid>=ROOM))return {do:'fetch',k:full};

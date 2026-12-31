@@ -1,7 +1,7 @@
 import {comingAt,stepClear} from '../plant/banksman';
 import {F25,ForkliftMotion,at,forward,overlaps,stillageSolids,wrapAngle,type ForkInput,type ForkPose,type ForkliftSave,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
-import {walkable} from '../changeover/stage-walk';
-import {BookedWalk,TICK,ahead,along,clash,depth,disc,lasts,meeting,nearness,wayThere,type Floor,type Later,type Pose,type Trip} from '../plant/book-ahead';
+import {ease,walkable} from '../changeover/stage-walk';
+import {BookedWalk,TICK,TOUCH,ahead,along,clash,depth,disc,lasts,meeting,nearness,wayThere,type Floor,type Later,type Pose,type Trip} from '../plant/book-ahead';
 import {pedestrianClear,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {SITE_WALK} from '../render/pedestrian-actors';
 import {BED_TOP,COLS,END,GUESS,HALF_ROAD,HAND_HEIGHT,LOADS,MAT_CARGO,PALLET_TOP,PITCH,REACH,SITE,THICK,TILES,TRUCK,YARD,needs,rowOf,slotOf,tileSpot} from './mat-plan';
@@ -45,7 +45,7 @@ export type Ready={act:'down'|'up'|'take'|'put'|'kick'|'join';verb:string;label:
 export type Cue='lift'|'set'|'home'|'take'|'put'|'clunk'|'kick'|'key'|'over'|'lay'|'join'|'down'|'up'|'bump'|'soft'|'short'|'late'|'done'|'no';
 export type JobEvent={cue:Cue;say:string};
 /** Somebody on the crew, and what they are doing. */
-export type Hand={walk:BookedWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'|'clear';tile:number;src:number;t:number;rest:number;tries:number;then:'idle'|'carry';/** until they look for a way again */ask:number;/** seconds they have wanted on and not got on */kept:number;/** seconds with nothing to do */idle:number};
+export type Hand={walk:BookedWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'|'clear'|'back';tile:number;src:number;t:number;rest:number;tries:number;then:'idle'|'carry'|'back';/** where they were knelt, and how far on, when they got up between two connectors to let the player by */knelt:(Pose&{t:number})|null;/** until they look for a way again */ask:number;/** seconds they have wanted on and not got on */kept:number;/** seconds with nothing to do */idle:number};
 /** How long the crew take over each part of a mat. Steady, so there is always laying left for the player's own hands. */
 /** A site walk for everybody, a bit slower with a mat in the hands, and how fast they come round. */
 const LADEN=.9,TURN=3;
@@ -53,6 +53,7 @@ const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
 /** What somebody takes up in front of their own middle. The mat on its edge is as wide as its place and two lips. */
 const MAT_HALF=.63,HELD_TO=.46,DOWN_TO=1.6,/** seconds of the laying before it is flat on the ground */MAT_FALLS=1.7,/** the whole circle it takes to come round with one */ROOM=.8,/** seconds to come round with one and get clear of the pallet */OFF=1.3,/** metres back from a pallet before coming round: a mat held in front would go through the stack */BACK=.42,/** and with nothing */SELF=.3;
 /** metres a second, stepping back with a mat */const PACE_BACK=.6;
+/** nearer than this to the middle of somebody is square on: metres */const SQUARE=.12;
 type How='free'|'take'|'carry'|'lay'|'kneel';
 const stood=(p:Pose,how:How):Floor[]=>{const out=[ahead(p,.25,-.15,.15)];if(how==='carry')out.push(ahead(p,MAT_HALF,.12,HELD_TO));else if(how==='lay')out.push(ahead(p,MAT_HALF,.12,DOWN_TO));else if(how==='kneel')out.push(ahead(p,.3,.1,.52));else if(how==='take')out.push(ahead(p,.36,.1,.48));return out;};
 /** What somebody is off to do: take one off a pallet, lay one, or only stand there. */
@@ -81,7 +82,7 @@ export class MatJob{
  private issueT=0;private bumped=0;private told=false;private lateTold=false;private streak=0;
  constructor(readonly s:MatSave){
   this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>{const off=this.soft(b);return off>this.soft(a)+1e-6&&!(off<CORNER&&(this.easing||this.squared))?'the grass':null;}};this.motion.restore(s.fork);
-  this.me=new BookedWalk(s.me,SITE_WALK,TURN);this.crew=[{x:-2.6,z:-2.2},{x:-3.6,z:-2.9}].slice(0,GUESS.crew).map(p=>({walk:new BookedWalk(this.clearSpot(p),SITE_WALK,TURN),job:'idle' as const,tile:-1,src:-1,t:0,rest:0,tries:0,then:'idle' as const,ask:0,kept:0,idle:0}));for(const h of this.crew)h.walk.heading=Math.PI/2;
+  this.me=new BookedWalk(s.me,SITE_WALK,TURN);this.crew=[{x:-2.6,z:-2.2},{x:-3.6,z:-2.9}].slice(0,GUESS.crew).map(p=>({walk:new BookedWalk(this.clearSpot(p),SITE_WALK,TURN),job:'idle' as const,tile:-1,src:-1,t:0,rest:0,tries:0,then:'idle' as const,knelt:null,ask:0,kept:0,idle:0}));for(const h of this.crew)h.walk.heading=Math.PI/2;
   if(!s.aboard){const p=this.clearSpot(s.me);this.me.x=p.x;this.me.z=p.z;}
  }
  // ---- what is where ----------------------------------------------------------
@@ -194,25 +195,34 @@ export class MatJob{
  /** The soonest of these places somebody can walk to without meeting anybody. Books it, and says which. */
  send(who:Hand|'me',what:Errand,spots:readonly Spot[],/** stood too long: past them with no more room than it takes */tight=false):number{
   const w=this.walkOf(who),trip=this.trip(who,what),others=this.crowd(who,tight),solids=this.around(who,false);trip.stay=Math.max(1.5,...this.others(who).map(o=>this.walkOf(o).left+.5));
-  let best:Pose[]|null=null,most=99,got=-1;const kit=this.s.loads.filter(l=>l.at!=='truck'&&l.y+PALLET_TOP+l.left*THICK>.3).map((l):Floor=>({x:l.x,z:l.z,hx:MAT_CARGO.hx-.1,hz:MAT_CARGO.hz-.1,yaw:l.yaw})),full=this.laden(who);
+  const loose=this.loose(who,solids);let best:Pose[]|null=null,most=99,got=-1;const kit=this.s.loads.filter(l=>l.at!=='truck'&&l.y+PALLET_TOP+l.left*THICK>.3).map((l):Floor=>({x:l.x,z:l.z,hx:MAT_CARGO.hx-.1,hz:MAT_CARGO.hz-.1,yaw:l.yaw})),full=this.laden(who);
   // With a mat: not through the stacks either, unless there is no other way at all.
-  const back=full&&this.s.loads.some(l=>l.at!=='truck'&&this.offLoad(l,w)<.62)?this.backOff(w,solids)??this.edgeOut(w,solids):this.edgeOut(w,solids),near=full&&!clash(stood(w,'carry'),kit)?[...others,()=>kit]:others;spots.forEach((s,i)=>{if(gap(w,s.to)/trip.pace+s.less>=most)return;const p=wayThere(w,s.to,s.face,solids,near,trip,most-s.less,back)??(near===others?null:wayThere(w,s.to,s.face,solids,others,trip,most-s.less-2,back));if(p&&lasts(p)+s.less<most){best=p;most=lasts(p)+s.less;got=i;}});
+  const back=loose??(full&&this.s.loads.some(l=>l.at!=='truck'&&this.offLoad(l,w)<.62)?this.backOff(w,solids)??this.edgeOut(w,solids):this.edgeOut(w,solids)),near=full&&!clash(stood(w,'carry'),kit)?[...others,()=>kit]:others;spots.forEach((s,i)=>{if(gap(w,s.to)/trip.pace+s.less>=most)return;const p=wayThere(w,s.to,s.face,solids,near,trip,most-s.less,back)??(near===others?null:wayThere(w,s.to,s.face,solids,others,trip,most-s.less-2,back));if(p&&lasts(p)+s.less<most){best=p;most=lasts(p)+s.less;got=i;}});
   if(best){w.book(best);this.trips.set(who,trip);}return got;
+ }
+ /** Shoulder to shoulder with somebody there is no turning round: straight out from them first, facing much the same way, and never a step further in. */
+ private loose(who:Hand|'me',solids=this.around(who,false),/** somebody's way, to be out of as well if there is a choice */off:readonly Floor[]=[]):Pose[]|null{
+  const w=this.walkOf(who),how=this.how(who),mine=stood(w,how),all=this.others(who).map(o=>this.taken(o)),near=all.filter(t=>clash(mine,t,.004));if(!near.length)return null;
+  for(const free of off.length?[true,false]:[false])for(const turn of [0,.2,-.2,.4,-.4])for(const d of free?[.3,.5,.8]:[.15,.3,.5])for(let i=0;i<40;i++){
+   const a=w.heading+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/20,q={x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d,heading:w.heading+turn},there=stood(q,how);if(clash(there,near.flat(),.05)||free&&clash(there,off)||!pedestrianSegmentClear(w,q,solids,.25))continue;
+   const p=this.slide(w,q);let was=mine;if(p.every(o=>{const now=stood(o,how),ok=all.every(t=>{const n=depth(now,t,0);return n<=TOUCH-.004||n<=depth(was,t,0);});was=now;return ok;}))return p;
+  }
+  return null;
  }
  /** Something has been stood down right beside them: a small step out from it before any walk. */
  private edgeOut(w:Pose,solids:readonly PedestrianSolid[]):Pose[]|null{if(pedestrianClear(w,solids))return null;for(let r=.05;r<.7;r+=.05)for(let i=0;i<16;i++){const a=i*Math.PI/8,q={x:w.x+Math.sin(a)*r,z:w.z+Math.cos(a)*r};if(pedestrianClear(q,solids,.3))return this.slide(w,q);}return null;}
- private slide(w:Pose,q:Pt):Pose[]{const n=Math.max(1,Math.ceil(gap(w,q)/PACE_BACK/TICK));return Array.from({length:n+1},(_,i)=>({x:w.x+(q.x-w.x)*i/n,z:w.z+(q.z-w.z)*i/n,heading:w.heading}));}
+ private slide(w:Pose,q:Pt&{heading?:number}):Pose[]{const n=Math.max(1,Math.ceil(gap(w,q)/PACE_BACK/TICK));const by=q.heading===undefined?0:wrapAngle(q.heading-w.heading);return Array.from({length:n+1},(_,i)=>({x:w.x+(q.x-w.x)*i/n,z:w.z+(q.z-w.z)*i/n,heading:w.heading+by*i/n}));}
  /** Straight back off a pallet, still facing it. */
  private backOff(w:Pose,solids:readonly PedestrianSolid[]):Pose[]|null{const q={x:w.x-Math.sin(w.heading)*BACK,z:w.z-Math.cos(w.heading)*BACK};return pedestrianSegmentClear(w,q,solids)?this.slide(w,q):null;}
  /** Is what they have booked still clear, for as far ahead as it matters? */
  private stillClear(who:Hand|'me'){const w=this.walkOf(who),p=w.plan,trip=this.trips.get(who);if(!p||!trip)return true;const mine=along(p,trip,w.at),others=this.others(who).map(o=>this.later(o,true));if(this.guest){const g=this.guest;others.push(()=>[disc(g,.3)]);}
-  if(meeting(mine,others,Math.min(w.left+.3,1.4),.01,TICK))return false;if(who!=='me'&&who.job==='clear')return true;
+  if(meeting(mine,others,Math.min(w.left+.3,1.4),.01,TICK,w.at<1?nearness(mine(0),others,.01):[]))return false;if(who!=='me'&&who.job==='clear')return true;
   /* What they are stood hard up against already they are on their way out of. */
   const solids=this.around(who,false).filter(b=>pedestrianClear(w,[b],.26)),i=Math.floor(w.at/TICK);for(let k=i;k<Math.min(p.length,i+24);k+=4)if(!pedestrianClear(p[k],solids,.26))return false;return true;}
  /** One step along what they have booked. Never on to anybody, whatever was booked. */
  private tread(who:Hand|'me',dt:number):boolean{const w=this.walkOf(who);if(!w.plan)return false;if(!this.may(who,this.taken(who),stood(w.next(dt),this.how(who))))return false;w.follow(dt);return true;}
  /** From here to there is on nobody (what they are taken to need is 2 cm more all round than what is drawn); or, stood too near already, at least no nearer. */
- private may(who:Hand|'me',was:readonly Floor[],now:readonly Floor[]){return this.others(who).every(o=>{const t=this.taken(o),d=depth(now,t,0);return d<=.014||d<=depth(was,t,0)-1e-7;});}
+ private may(who:Hand|'me',was:readonly Floor[],now:readonly Floor[]){return this.others(who).every(o=>{const t=this.taken(o),d=depth(now,t,0);return d<=(who==='me'?.014:TOUCH)||d<=depth(was,t,0)+1e-9;});}
  /** A slow step or two away from somebody, still facing the same way: there is no room to come round. */
  private stepBack(h:Hand){const w=h.walk,trip=this.trip(h,'stand'),others=this.crowd(h,true),solids=this.around(h,false);if(!this.others(h).some(o=>clash([disc(w,ROOM)],this.later(o,true)(0),.05)))return false;
   const close=nearness(trip.on(w),others,.035);for(const d of [.35,.6,.9])for(const by of [Math.PI,2.5,-2.5,1.9,-1.9,1.57,-1.57]){const a=w.heading+by,q={x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d};if(!pedestrianSegmentClear(w,q,solids))continue;const p=this.slide(w,q);if(meeting(along(p,{...trip,then:e=>stood(e,'carry')}),others,lasts(p),.035,0,close))continue;w.book(p);this.trips.set(h,trip);return true;}return false;}
@@ -237,11 +247,11 @@ export class MatJob{
  private get patching(){return !this.s.loads.some(l=>l.at==='down')&&this.s.tiles.filter(Boolean).length<8;}
  get brisk(){return this.patching?.4:this.held?.left&&this.motion.pose.z>-7?.45:1;}
  /** Down to one place a mat can go, with the player on foot and empty-handed: the crew leave it to them, for as long as it takes to walk to the mats and pick one up. Stood there with a mat and no place for it, the next one is theirs. */
- private get forYou(){return this.kept>0&&this.kept<this.keep||!this.s.aboard&&this.hands>=TILES;}
+ private get forYou(){return !this.s.aboard&&(this.hands>=TILES||this.mode==='walk'&&this.keep>0&&this.kept<this.keep&&this.openTiles().length<2);}
  private kept=0;private keep=0;
  private leaveOne(dt:number){
-  const s=this.s,near=s.aboard||this.mode!=='walk'||this.openTiles().length!==1?[]:s.loads.filter(l=>this.usable(l)).map(l=>gap(l,this.me));
-  if(!near.length){this.kept=0;return;}if(!this.kept)this.keep=Math.min(...near)/SITE_WALK+4;this.kept+=dt;
+  const s=this.s,near=s.aboard||this.mode!=='walk'?[]:s.loads.filter(l=>this.usable(l)).map(l=>gap(l,this.me));
+  if(!near.length){this.kept=this.keep=0;return;}if(!this.kept)this.keep=Math.min(...near)/SITE_WALK+4;if(this.openTiles().length===1)this.kept+=dt;else this.kept=0;
  }
  private work(dt:number,h:Hand,look:boolean){
   const s=this.s,w=h.walk,l=h.src>=0?s.loads[h.src]:null,set=(job:Hand['job'])=>{h.idle=0;h.job=job;h.t=0;h.tries=0;h.ask=0;h.kept=0;},drop=()=>{h.tile=h.src=-1;w.stop();set('idle');h.rest=.2;};h.rest-=dt;h.t+=dt;h.ask-=dt;
@@ -250,13 +260,13 @@ export class MatJob{
   // Somebody else has come the way they meant to go, or something has been stood on it: look again from here.
   if(look&&w.plan&&w.left>0&&!this.stillClear(h)){w.stop();h.ask=0;if(h.job==='clear')set(h.then);if(h.job==='idle')h.tile=h.src=-1;}
   if(h.job==='idle'){
-   if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),best=(l:number[])=>l.sort((a,b)=>first(a)-first(b))[0],tile=this.forYou?-1:best(this.openTiles())??(this.patching?undefined:best(this.soon))??-1,at=tile<0?null:tileSpot(tile);
+   if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),best=(l:number[])=>l.sort((a,b)=>first(a)-first(b))[0],tile=(this.forYou?undefined:best(this.openTiles()))??(this.patching?undefined:best(this.soon))??-1,at=tile<0?null:tileSpot(tile);
     if(at){const src=s.loads.map((o,k)=>({o,k})).filter(({o,k})=>this.usable(o)&&o.left>this.crew.filter(c=>c.src===k&&(c.job==='fetch'||c.job==='take')).length).sort((a,b)=>gap(a.o,at)-gap(b.o,at));for(const {o,k} of src)if(this.send(h,'fetch',this.atPallet(h,o,at))>=0){h.tile=tile;h.src=k;set('fetch');break;}}
     // The road is down: off it, and leave it clear for the last pallet and the first vehicle.
     if(tile<0&&s.tiles.every(t=>t===3)&&!w.busy&&Math.abs(w.x)<HALF_ROAD+.3){const z=4.2+this.crew.indexOf(h)*1.5;this.send(h,'stand',[{to:{x:VERGE,z},face:{x:0,z:z-1.5},less:0}]);}
     else if(h.job==='idle'){if(w.arrived)w.stop();
      // Nothing for them just now, and the player is working by hand: off the way to the mats and to the edge, to the side of the road.
-     if(!w.busy&&!s.aboard&&!this.patching&&(h.idle+=.2)>.7&&Math.abs(w.x)<HALF_ROAD+.35){const d=w.x>0?1:-1;this.send(h,'stand',[0,.8,-.8,1.6,-1.6].flatMap(z=>[d,-d].map(k=>({to:{x:k*(HALF_ROAD+.5),z:w.z+z},face:{x:0,z:w.z+z},less:k===d?0:1.5}))).filter(o=>pedestrianClear(o.to,this.around(h,false))));}}}
+     if(!w.busy&&!s.aboard&&!this.patching&&(h.idle+=.2)>.7&&Math.abs(w.x)<HALF_ROAD+.35){const d=w.x>0?1:-1;this.send(h,'stand',[0,.8,-.8,1.6,-1.6].flatMap(z=>[d,-d].map(k=>({to:{x:k*(HALF_ROAD+.5),z:w.z+z},face:{x:0,z:w.z+z},less:k===d?0:1.5}))).filter(o=>pedestrianClear(o.to,this.around(h,false))),h.idle>1.5);if(h.idle>1.5&&!w.plan&&gap(w,this.me)<1.9)this.makeRoom(h,'me');}}}
   }else if(h.job==='fetch'){
    if(!l||!this.usable(l))drop();else if(w.arrived&&w.facing){if(!this.onAny(h,stood(w,'take')))set('take');else if((h.kept+=dt)>.4)drop();}else if(!w.plan)drop();
   }else if(h.job==='take'){if(!l||!this.usable(l))drop();else if(h.t>=TIME.take*this.brisk){
@@ -274,7 +284,14 @@ export class MatJob{
      if(!ok&&h.kept>1.8&&!s.aboard&&(gap(w,this.me)<2.6||h.tile>=0&&gap(this.me,tileSpot(h.tile))<2.2))this.tell(this.nameOf(h)+' wants to get past with that mat.');}}
    else h.kept=Math.max(0,h.kept-dt*.5);
   }else if(h.job==='lay'){if(h.t>=TIME.lay*this.brisk){s.tiles[h.tile]=2;this.say('lay');set('join');}
-  }else if(h.job==='join'){if(h.t>=TIME.join*this.brisk){s.tiles[h.tile]=3;this.say('join');drop();h.rest=0;}
+  }else if(h.job==='join'){
+   // The player has been stood waiting for them: up when this connector is done, not half way through it, and the other one after.
+   const n=[.05,1.8].findIndex(b=>h.t>=b*this.brisk&&h.t-dt<b*this.brisk);
+   if(n>=0&&this.waits+TIME.join*this.brisk-h.t>4.2&&this.waits>.8&&this.inWay(h)){const k={x:w.x,z:w.z,heading:w.heading,t:h.t};this.makeRoom(h,'me');if(w.plan){h.knelt=k;h.then='back';set('clear');return;}}
+   if(h.t>=TIME.join*this.brisk){s.tiles[h.tile]=3;this.say('join');drop();h.rest=0;}
+  }else if(h.job==='back'){const k=h.knelt!;
+   if(w.arrived&&w.facing&&gap(w,k)<.05&&!this.onAny(h,stood(w,'kneel'))){set('join');h.t=k.t;h.knelt=null;w.stop();}
+   else if(!w.busy&&h.ask<=0){h.ask=.25;h.kept+=.25;if(this.waits<.3&&this.send(h,'stand',[{to:k,face:{x:k.x+Math.sin(k.heading),z:k.z+Math.cos(k.heading)},less:0}],h.kept>1)<0&&h.kept>2)this.tell(this.nameOf(h)+' wants to get back to that mat.');}
   }else if(!w.busy&&h.t>.5){w.stop();set(h.then);if(h.then==='idle')h.tile=h.src=-1;}
   if(w.busy&&!this.tread(h,dt)&&(h.kept+=dt)>.3){w.stop();h.ask=0;if(h.job==='clear')set(h.then);}
   this.shift(h);
@@ -283,19 +300,24 @@ export class MatJob{
  private shift(h:Hand){
   if(this.s.aboard||this.pressed<.25||h.walk.busy||!['idle','carry'].includes(h.job)||gap(h.walk,this.me)>1.9)return;this.makeRoom(h,'me');
  }
+ /** Stood close enough to the player, or to where the player's mat goes, to be what they are waiting for. */
+ private inWay(h:Hand){const i=this.hands;return gap(h.walk,this.me)<1.9||i>=0&&i<TILES&&gap(h.walk,tileSpot(i))<1.6;}
+ /** Who the player is stood waiting for: they look round. */
+ get waitedFor():Hand|null{if(this.s.aboard||this.waits<.6&&this.pressed<.4&&this.barred<.4)return null;const near=(h:Hand)=>Math.min(gap(h.walk,this.me),this.hands>=0&&this.hands<TILES?gap(h.walk,tileSpot(this.hands))+.3:9);return this.blocked??this.crew.filter(h=>near(h)<2.6).sort((a,b)=>near(a)-near(b))[0]??null;}
  /** No way through with a mat: whoever is only stood about, near them or near its place, steps aside. */
  askRoom(who:Hand|'me'){const w=this.walkOf(who),i=who==='me'?this.hands:who.tile,t=i>=0&&i<TILES?tileSpot(i):null;for(const o of this.crew)if(o!==who&&(o.job==='idle'||o.job==='carry'&&!(o.tile>=0&&open(this.s.tiles,o.tile)))&&!o.walk.busy&&(gap(o.walk,w)<2||t&&gap(o.walk,t)<1.8))this.makeRoom(o,who);}
  /** Floor round somebody that is clear of all this, the nearest first. */
  private nearby(h:Hand|'me',own:number,off:readonly Floor[]):Spot[]{const w=this.walkOf(h),solids=this.around(h,false),out:Spot[]=[];for(let r=.4;r<3.3;r+=.4)for(let i=0;i<12;i++){const a=(i*5%12)*Math.PI/6,q={x:w.x+Math.sin(a)*r,z:w.z+Math.cos(a)*r};if(!clash([disc(q,own)],off,.05)&&pedestrianClear(q,solids))out.push({to:q,face:{x:q.x+Math.sin(w.heading),z:q.z+Math.cos(w.heading)},less:0});}return out;}
  private makeRoom(h:Hand,who:Hand|'me'){
   const by=this.walkOf(who),n=who==='me'?Math.hypot(this.wish.x,this.wish.z):0,f=n>.12?{x:this.wish.x/n,z:this.wish.z/n}:forward(by.heading),way=[0,...who==='me'?[.5,1,1.5]:[]].map(d=>disc({x:by.x+f.x*d,z:by.z+f.z*d},this.laden(who)?who==='me'?ROOM:1.1:.5)),w=h.walk,own=this.laden(h)?.7:SELF;const i=who==='me'?this.hands:who.tile;if(i>=0&&i<TILES&&(who!=='me'||n<=.12))for(const s of this.atPlace(who,i).slice(0,2))way.push(disc(s.to,ROOM+.2));
-  if(this.send(h,'stand',this.nearby(h,own,way).slice(0,18),true)<0&&this.laden(h))this.stepBack(h);h.rest=.6;
+  if(this.send(h,'stand',this.nearby(h,own,way).slice(0,18),true)<0){const p=this.loose(h,undefined,way);if(p){w.book(p);this.trips.set(h,this.trip(h,'stand'));}else if(this.laden(h))this.stepBack(h);}h.rest=.6;
  }
  // ---- the player on foot -------------------------------------------------------
  /** The place the mat in the player's hands is for. */
  private aim(){const h=this.me.hands(OUT);let free=this.openTiles(true);
   // Stood there with a mat while one of the crew has only set off for theirs: that place is the player's, and the crew find another.
-  if(!free.length&&this.hands>=TILES){const c=this.crew.find(o=>o.job==='fetch'&&open(this.s.tiles,o.tile)&&!this.covered(o.tile));if(c){c.tile=c.src=-1;c.walk.stop();c.job='idle';c.t=0;c.kept=0;c.rest=.2;free=this.openTiles(true);}}
+  if(!free.length&&this.hands>=TILES){const can=(o:Hand)=>o.tile>=0&&open(this.s.tiles,o.tile)&&!this.covered(o.tile),c=this.crew.find(o=>o.job==='fetch'&&can(o))??this.crew.find(o=>o.job==='carry'&&can(o)&&o.walk.left>1.5);
+   if(c){c.walk.stop();c.kept=0;if(c.job==='fetch'){c.tile=c.src=-1;c.job='idle';c.t=0;c.rest=.2;}else{c.tile=-1;c.tile=this.soon[0]??-1;c.ask=0;}free=this.openTiles(true);}}
   if(free.length){const d=(i:number)=>gap(tileSpot(i),h),best=free.reduce((a,b)=>d(b)<d(a)?b:a);if(this.hands>=TILES||!free.includes(this.hands)||d(best)<d(this.hands)-.25)this.hands=best;}else if(!open(this.s.tiles,this.hands)||this.crew.some(c=>c.tile===this.hands))this.hands=TILES;}
  /** How far the mat in the player's hands is from its place. */
  get miss(){if(this.hands<0||this.hands>=TILES)return null;const h=this.me.hands(OUT),t=tileSpot(this.hands),q=Math.PI/2;return {x:h.x-t.x,z:h.z-t.z,yaw:wrapAngle(this.me.heading-Math.round(this.me.heading/q)*q)};}
@@ -307,8 +329,11 @@ export class MatJob{
    const solids=this.around('me'),pace=p||this.hands>=0?LADEN:1,how=this.how('me'),old=stood(was,how),free=()=>this.may('me',old,stood(me,how));
    // Up against somebody they go along them, as they would along a wall.
    const go=(x:Pt)=>{me.step(dt,x,solids,pace);if(free())return true;const h=me.heading;me.heading=was.heading;if(free())return true;Object.assign(me,was,{heading:h});if(free()){me.halt();return !push;}Object.assign(me,was);me.halt();return false;};
-   if(!go(want)&&push){const n=this.crew.reduce((a,h)=>gap(h.walk,me)<gap(a.walk,me)?h:a).walk,s=this.slip||((n.x-me.x)*want.z-(n.z-me.z)*want.x>0?-1:1);for(const a of [.5,1,1.5,-.5,-1,-1.5].map(a=>a*s)){const c=Math.cos(a),n=Math.sin(a);if(go({x:want.x*c+want.z*n,z:want.z*c-want.x*n})){this.slip=Math.sign(a);break;}}}else this.slip=0;
+if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,was,want,solids,pace,how);
   }
+  // Stood with a mat, or trying to get on, and nothing to press: they are waiting for somebody.
+  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;this.waits=p||on||!(push||this.hands>=0)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='carry'&&!h.walk.plan)&&this.inWay(h))this.makeRoom(h,'me');
   // Held up: whoever is stood there steps aside, and the screen says who it is about.
   const held=(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
   const wait=this.blocked;this.barred=wait?this.barred+dt:0;if(this.pressed>.7||this.barred>.7){const n=wait??this.crew.reduce((a,h)=>gap(h.walk,me)<gap(a.walk,me)?h:a);if(gap(n.walk,me)<2)this.tell(wait?'Give '+this.nameOf(n)+' a second there.':'Mind '+this.nameOf(n)+'. Go round.');}
@@ -317,7 +342,15 @@ export class MatJob{
    else if(p.turn>=.82)this.turned(p.turn<1.16);else p.turn=Math.max(0,p.turn-dt*3);
   }
  }
- private barred=0;/** which way they are going along somebody */private slip=0;
+ /** seconds the player has stood waiting for somebody */waits=0;private barred=0;/** which way they are going along somebody */private slip=0;/** and for how long still, once there is room again */private along=0;
+ /** Up against somebody who is not square in front of them: sideways along the free side, still facing on, as anybody would turn a shoulder. Square on, they stop. */
+ private pastThem(dt:number,was:Pose,want:Pt,solids:readonly PedestrianSolid[],pace:number,how:How){
+  const me=this.me,n=Math.hypot(want.x,want.z),f={x:want.x/n,z:want.z/n},o=this.crew.reduce((a,h)=>gap(h.walk,was)<gap(a.walk,was)?h:a).walk,off=(was.x-o.x)*f.z-(was.z-o.z)*f.x;
+  if(!this.slip){if(Math.abs(off)<SQUARE)return;this.slip=Math.sign(off);}this.along=.5;
+  const old=stood(was,how),go=SITE_WALK*pace*.6*Math.min(1,n)*dt,to=ease(was.heading,Math.atan2(f.x,f.z),dt,TURN);
+  for(const a of [.6,1.1,1.57,1.9,2.3]){const c=Math.cos(a),k=Math.sin(a)*this.slip,q={x:was.x+(f.x*c+f.z*k)*go,z:was.z+(f.z*c-f.x*k)*go};if(!pedestrianSegmentClear(was,q,solids))continue;for(const heading of [to,was.heading])if(this.may('me',old,stood({...q,heading},how))){Object.assign(me,q,{heading});return;}}
+  this.slip=0;
+ }
  /** Somebody in the way of the mat the player is about to take or put down. */
  private get blocked():Hand|null{const m=this.mode,on=(how:How)=>this.crew.find(h=>clash(stood(this.me,how),this.taken(h),.012))??null;if(m==='walk')return this.nearLoad()&&this.spare.length?on('carry'):null;if(m==='carry'){const e=this.miss;return e&&Math.hypot(e.x,e.z)<.62?on('lay'):null;}return null;}
  private turned(sweet:boolean){const p=this.put!;p.turn=0;p.keys--;if(!sweet)p.clean=false;this.say(sweet?'key':'over',sweet?'':'Bit far. Let go on the green.');if(!p.keys)this.finish();}

@@ -134,7 +134,7 @@ export class CrewSkin {
   private made: (EyeBuild & { tall: number; skeleton: THREE.Skeleton; middle: THREE.Vector3; ahead: THREE.Quaternion }) | null = null; private readonly sight = new THREE.Vector2(); private keen = 0; private droop = 0;
   /** This person has the new eyes (eye-aim.ts), settled when they are made. */
   private fresh = false;
-  /** Somebody or something in the world to look at: the eyes go to it and the head follows. Needs NEW_EYES (eye-aim.ts). */
+  /** Somebody or something in the world to look at: the head turns to it. With the new eyes (eye-aim.ts) the eyes go to it first; anybody else's stay as they were approved. */
   watch: THREE.Vector3 | null = null;
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
@@ -538,8 +538,8 @@ export class CrewSkin {
   private glance(dt: number, stride: number): void {
     this.lookWait -= dt;
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
-    if (this.watch && this.fresh) { const to = this.root.worldToLocal(V1.copy(this.watch)); this.lookGoal = clamp(Math.atan2(to.x, to.z), -1, 1); }
-    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !(this.watch && this.fresh) ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    if (this.watch) { const to = this.root.worldToLocal(V1.copy(this.watch)); this.lookGoal = clamp(Math.atan2(to.x, to.z), -1, 1); }
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !this.watch ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
   }
 
