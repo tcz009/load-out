@@ -64,7 +64,7 @@ export class TruckForklift{
   // With nobody's input to go by, as in the film of the crew, the lift lever goes with the forks.
   const by=p.fork-this.fork,moving=dt>0&&Math.abs(by)>dt*.02&&Math.abs(by)<dt*2;this.fork=p.fork;const work:ForkInput=input??{throttle:0,steer:0,lift:moving?Math.sign(by):0};this.held.active=visualLever(work);this.held.back=work.throttle<-.05;
   for(const k of ['lift','tilt','shift'] as const){const g=this.levers[k],to=k===this.held.active?T.MathUtils.clamp(work[k]??0,-1,1)*TILTED:0;g.rotation.x+=(to-g.rotation.x)*(1-Math.exp(-Math.min(.3,dt)*12));}
-  this.rolled=p.rolled;this.driver.sync({steer:p.steer,speed:back?-1:0},dt);
+  this.rolled=p.rolled;this.driver.sync({steer:-p.steer/* its angle is above 0 to the left, a driver's steer to the right */,speed:back?-1:0},dt);
  }
  /** The four views of the shared drive controls, from this machine's own seat,
   * which is low and on the left. The frame is ForkliftMotion's. `carry` eases 0

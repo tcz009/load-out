@@ -59,7 +59,7 @@ export class ChairClearUpShift{
   (q('[data-pt=horn]').firstChild as Text).data='Let go';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.16;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D hall after an event, full of chairs');this.view.append(this.renderer.domElement);
   this.sky=yardSky(this.renderer);this.scene.environment=this.sky;this.scene.environmentIntensity=.42;this.quality=new JobQuality('chair-clear-up',this.renderer,this.scene,1.5,()=>this.resize());
-  this.hall=new ChairHall(this.scene,art,audio,()=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera);});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
+  this.hall=new ChairHall(this.scene,art,audio,who=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera).then(()=>this.drawOnce(who));});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // The one button is held, not pressed: finger, mouse, or the space bar.
   const b=q<HTMLButtonElement>('.sl-clamp');b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;e.preventDefault();e.stopPropagation();this.pointers.add(e.pointerId);this.tapped=true;try{b.setPointerCapture(e.pointerId);}catch{/* optional */}this.manual();},{signal});
@@ -175,6 +175,10 @@ export class ChairClearUpShift{
  private finish(){
   const r=score(this.shift,this.job.h.tally);this.save.stars[this.save.shift-1]=Math.max(this.save.stars[this.save.shift-1],r.stars);this.crewOff();this.finale=0;this.lastLook();this.controls.clear();this.setPhase('result');this.audio.setMusicCue('menu');this.voice.enter('finale','banter.curry');
  }
+ /** Somebody not on yet is drawn once as soon as they are here, or the picture stops for a moment when they walk on. */
+ private drawOnce(who:T.Object3D){
+  if(this.dead||who.visible)return;const was:(()=>void)[]=[];who.traverse(o=>{if(o!==who&&!/_Far/.test(o.name)&&!/_Far/.test(o.parent?.name??''))return;const v=o.visible;was.push(()=>{o.visible=v;});o.visible=true;});this.renderer.render(this.scene,this.camera);for(const back of was)back();
+ }
  // ---- The last look --------------------------------------------------------
  private noLook(){this.end?.dispose();this.look?.dispose();this.end=this.look=null;this.closing=-1;this.hall.safety.actors[0].root.visible=false;}
  /** Sam comes in along the bay for a last look before the rest of the lights go. Without their finished figure the shift ends as it always did. */
@@ -230,7 +234,7 @@ export class ChairClearUpShift{
  private shot():Shot{
   const j=this.job,h=j.h,tall=this.camera.aspect<.8,look=this.controls.look;
   if(this.save.phase==='brief'){const a=this.reduced?.4:Math.sin(this.time*.16);return tall?{eye:V(a*1.6-.6,4.4,8.4),target:V(a*.7-.6,-1.5,.4),fov:62}:{eye:V(a*2.4+.6,4.3,9.4),target:V(a+1.6,.2,0),fov:48};}
-  if(this.save.phase==='result'&&this.looking){const to=this.stand,p=this.hall.safety.actors[0].root.position,far=clamp(gap(p,to)/3,0,1),e=this.lookEye(to);return {eye:V(e.x-far*.5,e.y+far*.25,e.z-far*.3),target:V(lerp(to.x,p.x,tall?Math.min(1,far*1.4):far*.6),tall?1.02:1.12,lerp(to.z,p.z,tall?Math.min(1,far*1.4):far*.6))/* a tall screen is narrow: it goes along with them, or the hall stands empty */,fov:tall?48:38};}
+  if(this.save.phase==='result'&&this.looking){const to=this.stand,p=this.hall.safety.actors[0].root.position,far=clamp(gap(p,to)/3,0,1),e=this.lookEye(to);return {eye:V(e.x-far*.5,e.y+far*.25,e.z-far*.3),target:V(lerp(to.x,p.x,tall?Math.min(1,far*1.4):far*.6),tall?1.02:1.28/* room over the hard hat for their words */,lerp(to.z,p.z,tall?Math.min(1,far*1.4):far*.6))/* a tall screen is narrow: it goes along with them, or the hall stands empty */,fov:tall?48:40};}
   if(this.save.phase==='result'){const u=this.reduced?1:ease(this.finale/4);return {eye:V(lerp(1.5,0,u),lerp(3.4,5,u),lerp(9.5,tall?12.5:11,u)),target:V(0,tall?-.6:.3,-1.5),fov:tall?62:50};}
   const push=h.push==='trolley'?1:0,a=this.facing,f=ahead({x:h.me.x,z:h.me.z,yaw:0},-Math.sin(a)*(1.1+push*.3),-Math.cos(a)*(1.1+push*.3));let low:Shot;
   if(this.above){const d=(tall?10.5:8)*look.zoom;low={eye:V(f.x+Math.sin(a)*.6,d,f.z+Math.cos(a)*.6),target:V(f.x,0,f.z),fov:50};}

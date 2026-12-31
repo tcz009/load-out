@@ -1,3 +1,4 @@
+import {crossSide} from './light-shots';
 import * as T from 'three';
 import type {Hold} from './truss-cast';
 import type {TrussJob} from './truss-job';
@@ -73,7 +74,8 @@ export function onGround(job:TrussJob,/** half the motor, where its sides are */
  }
  if(s?.do==='lamp'){
   const w=job.light!,x=w.slide.at,aim=w.hand?.aim??{pan:0,tilt:.9},y=job.rig.height(x),pan=V(x,y-HANG,0),turn=new T.Quaternion().setFromEuler(new T.Euler(0,Math.PI-aim.pan,0)).multiply(new T.Quaternion().setFromEuler(new T.Euler(aim.tilt,0,0))),spot=(o:number)=>V(o*LAMP.side,0,LAMP.back).applyQuaternion(turn).multiplyScalar(LAMP.scale).add(pan),hands=sides(spot(-1),spot(1)),yaw=w.hand?Math.PI-aim.pan:Math.PI,low=y+TRUSS.half-TRUSS.chord;
-  return {me:w.hand?{x:x-Math.sin(yaw)*S.aim.back,z:-Math.cos(yaw)*S.aim.back,yaw,crouch:S.aim.crouch,lean:S.aim.lean,holds:hands}:{x,z:S.slide.z,yaw,crouch:S.slide.crouch,lean:S.slide.lean,holds:hands},mate:{x:x+S.prop.x,z:S.prop.z,yaw:Math.PI,crouch:S.prop.crouch,lean:S.prop.lean,holds:bar(V(x+S.prop.x-.13,low,TRUSS.chord),V(x+S.prop.x+.13,low,TRUSS.chord),1)}};
+  // Under the truss with one hand on it, on the side away from the cross: the picture is taken from the other.
+  const prop=x-crossSide(p.lamps[s.lamp])*S.prop.x;return {me:w.hand?{x:x-Math.sin(yaw)*S.aim.back,z:-Math.cos(yaw)*S.aim.back,yaw,crouch:S.aim.crouch,lean:S.aim.lean,holds:hands}:{x,z:S.slide.z,yaw,crouch:S.slide.crouch,lean:S.slide.lean,holds:hands},mate:{x:prop,z:S.prop.z,yaw:Math.PI,crouch:S.prop.crouch,lean:S.prop.lean,holds:bar(V(prop-.13,low,TRUSS.chord),V(prop+.13,low,TRUSS.chord),1)}};
  }
  if(s?.do==='cable'){
   const x=job.cable!.at,y=job.rig.height(x)+TRUSS.half+TRUSS.chord,m=Math.max(p.x0-.6,x-S.feed.x);

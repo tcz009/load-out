@@ -117,6 +117,7 @@ try {
 
   const openPreviewJob = (): void => {
     if (appRoot.inert) return;
+    if (location.hash === '#my-first-rig' || location.hash === '#my-first-stage') { const stage = location.hash === '#my-first-stage'; history.replaceState(history.state, '', location.pathname + location.search); void (stage ? app.openFirstStage() : app.openFirstRig()); return; }
     const action = location.hash === '#barrier-crew' ? 'open-barrier-shift' : location.hash === '#cable-crew' ? 'open-cable-crew' : location.hash === '#led-technician' ? 'open-led-technician' : null;
     if (!action) return;
     const button = appRoot.querySelector<HTMLButtonElement>('[data-action="'+action+'"]');

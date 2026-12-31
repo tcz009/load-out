@@ -69,6 +69,10 @@ export const inTurn=(from:number,to:number,u:number):[number,number]=>[lerp(from
 export const handsRound=(u:number):[number,number]=>[upAndRound(Math.min(1,u*2)),upAndRound(Math.max(0,u*2-1))];
 /** Out of the crouch and down again while walking round a section on the floor. */
 export const upAndRound=(u:number)=>1-Math.min(1,Math.sin(Math.PI*u)*1.6);
+/** Seconds to go round a section that lies on the floor: The Pit Team, and the quicker crew of Stage Barriers. */
+export const FLOOR_ROUND=2.8,FLOOR_ROUND_BRISK=1.85;
+/** Up off the floor, round, and down again, `t` seconds into `all`. Getting up and down take as long however quick the walk is: nobody springs out of a full squat, and nobody sets off before they are up. `way` is how far round, `hands` how firmly they hold. */
+export const floorRound=(t:number,all:number)=>({way:smooth((t-.65)/(all-1.15)),hands:1-Math.min(1,t/.95)+Math.max(0,1-(all-t)/1.3)});
 /** Crouch while a flat section is low, straighten as it comes up. */
 export const lowCrouch=(y:number)=>1-smooth((y-.12)/.5);
 /** Lower still from beside it, where the arms go straight down to the edge. */

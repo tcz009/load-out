@@ -192,7 +192,7 @@ export class RoofLampsShift{
   const s=seat(p,l),low=s.up<-.7,far=Math.abs(s.across)>.42,back=s.along<-.28;
   if(low&&(far||back)&&m.basket.floor<3.3)return 'Up you go. Lamp '+l.id+' is over the yellow frame.';
   if(far)return 'Stick '+(s.across>0?'right':'left')+' to bring the basket round to the frame.';
-  if(back)return 'Stick up to bring it in to the frame.';if(s.along>.28)return 'Too close. Stick down a touch.';
+  if(back)return 'Stick up to bring it in to the frame.';if(s.along>(s.up<-.2?.2:.28))return 'Too close, you are under the lamp. Stick down a touch.';
   return s.up<0?'Up a bit more, until the lamp is in reach.':'Too high. Come down to the lamp.';
  }
  private reachable(){const l=this.lamp,p=this.motion.pose;if(!l)return true;const s=lampSpot(l);return Math.hypot(s.x-p.x,s.z+BOOM.mount-p.z)<BOOM.limit-.05;}

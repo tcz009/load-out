@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 501 total — 459 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 502 total — 460 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 352 | 352 | 0 | 0 | 0 | P0:0 P1:54 P2:298 P3:0 |
+| Equipment thumbnails (`equipment`) | 353 | 353 | 0 | 0 | 0 | P0:0 P1:54 P2:299 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **501** | **459** | **1** | **1** | **40** | P0:6 P1:151 P2:332 P3:12 |
+| **Total** | **502** | **460** | **1** | **1** | **40** | P0:6 P1:151 P2:333 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -1995,6 +1995,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.package.set-scaffold-platform` | System scaffold stage platform assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-scaffold-platform.webp` |
 | `equipment.package.set-lounge` | Live lounge stage and AV assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-lounge.webp` |
 | `equipment.package.set-production` | Headline production system assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-production.webp` |
+| `equipment.package.set-pa-screens` | Headline PA and screens assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-pa-screens.webp` |
 | `equipment.package.set-backline` | Full band backline assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-backline.webp` |
 | `equipment.package.set-seats` | Seating bank assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-seats.webp` |
 | `equipment.package.set-expo` | Shell scheme stand assembled preview | `production` | P2 | 1.0.0 | WEBP | `public/assets/creative-packages/set-expo.webp` |
@@ -7246,6 +7247,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.
 - **Tags:** `set-production`, `build-set`, `assembled-preview`
+
+### `equipment.package.set-pa-screens` — Headline PA and screens assembled preview
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/creative-packages/set-pa-screens.webp` (registry path `assets/creative-packages/set-pa-screens.webp`; served from the public root, 6.6 KB)
+- **Purpose:** Preview the whole build set at its default quantity rather than a loose part.
+- **Screens:** `own-your-event`
+- **Dimensions / aspect:** 384 × 256 px · 3:2
+- **Recommended resolution:** 384 × 256 px
+- **Format / transparency / max size:** WEBP · transparency required · 64.0 KB max (shipped 6.6 KB)
+- **Replacement instructions:** Regenerate from actual CreativeScene geometry when package composition changes.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.
+- **Tags:** `set-pa-screens`, `build-set`, `assembled-preview`
 
 ### `equipment.package.set-backline` — Full band backline assembled preview
 

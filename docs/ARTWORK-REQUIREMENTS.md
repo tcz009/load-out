@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 501 assets (40 planned slots + 461 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 502 assets (40 planned slots + 462 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.4.42` · 501 assets (40 planned slots + 461 shipped assets t
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 151 | 11 | 140 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 332 | 22 | 310 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 333 | 22 | 311 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 352 | 0 | 54 | 298 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 353 | 0 | 54 | 299 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -1394,7 +1394,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*332 assets · 22 planned slots · 310 optional upgrades of shipped assets.*
+*333 assets · 22 planned slots · 311 optional upgrades of shipped assets.*
 
 #### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -4016,6 +4016,14 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-production.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
 - **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
 - **Goes to:** replace `public/assets/creative-packages/set-production.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-pa-screens` — Headline PA and screens assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-pa-screens.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-pa-screens.webp` or add the new file at the path in the register
 - **Why:** Preview the whole build set at its default quantity rather than a loose part.
 - **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
 

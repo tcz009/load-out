@@ -5,6 +5,7 @@ import {facingTo,turnTowards} from './crew-turn';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
+import {OLD_FIGURE} from '../render/person-size';
 import {crewBeat} from './mojo-motion';
 import {attachSoloKit,soloBodyClearance,soloCarryOrientation,soloGripAt,soloKit,soloYaw,SOLOCARRY,type SoloGrip,type SoloGripProfile} from './solo-carry';
 import {PedestrianActors} from '../render/pedestrian-actors';
@@ -69,11 +70,12 @@ const ease=(n:number)=>n*n*(3-2*n);
 const up=new T.Vector3(0,1,0);
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const white='#c9d5d6', blue='#1f3050', yellow='#ffcc48';
-type Person={root:T.Group;legs:T.Group[];arms:T.Group[]};
+export type Person={root:T.Group;legs:T.Group[];arms:T.Group[]};
 type SoloMove={pickup:SoloGrip;drop:SoloGrip;profile:SoloGripProfile;phase:'approach'|'lift'|'carry'|'setdown'|'retreat';elapsed:number;travel:number;fromYaw:number;toYaw:number;maxError:number;samples:number;minBodyClearance:number;orientation:ReturnType<typeof soloCarryOrientation>;reach:number;maxWristError:number;herasRoute?:{stages:HerasCarryStage[];index:number;elapsed:number;start:T.Vector3};};
 type Move={index:number;t:number; panel:T.Group; from:T.Vector3; to:T.Vector3; reverse:boolean; length:number; crewStart:T.Vector3[];solo?:SoloMove;run?:Script};
 
-export function human(top:string, skin:string, crew=false):Person {
+/** `size` is only for scenes that are not in metres. */
+export function human(top:string, skin:string, crew=false, size=OLD_FIGURE):Person {
  const root=new T.Group(), legs:T.Group[]=[], arms:T.Group[]=[];
  const mesh=(g:T.Group,geo:T.BufferGeometry,p:[number,number,number],color:string)=>{
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.75}));m.position.set(...p);m.castShadow=true;g.add(m);return m;
@@ -95,7 +97,7 @@ export function human(top:string, skin:string, crew=false):Person {
   mesh(arm,new T.CapsuleGeometry(.059,.24,4,7),[0,-.164,.018],top);
   mesh(arm,new T.SphereGeometry(.068,8,6),[0,-.33,.037],skin);
  }
- return {root,legs,arms};
+ root.scale.setScalar(size);return {root,legs,arms};
 }
 export function pose(p:Person,t:number,carry=false){
  p.legs.forEach((g,i)=>{g.rotation.x=Math.sin(t+(i?Math.PI:0))*.34;});

@@ -26,6 +26,7 @@ The rigger is the player, in the cab and on foot; Lee and Maya lay; Sam looks in
 - 26 mats on a pallet. The real load is far more. A pallet stands in for the stillage: no approved stillage model takes a mat this size.
 - Joined as they go, with two turns of a key on each mat.
 - Two people laying, plus the driver when they get down.
+- The driver lays a few until 11 mats are down, and only then goes for the second pallet; sooner and they would sit there holding it.
 - Which corner is first: here the near left, working across and then forward.
 - The machine keeps its wheels off the grass.
 - No bands on the stack and no edge ramps are shown.

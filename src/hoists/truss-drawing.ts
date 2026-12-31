@@ -7,6 +7,6 @@ export function drawingOf(s:ShiftPlan):string{
  s.lengths.forEach((l,i)=>{const a=X(lengthAt(s,i)-l/2),b=X(lengthAt(s,i)+l/2),cells=l===3?4:2;o+='<rect x="'+n(a)+'" y="'+n(y-h/2)+'" width="'+n(b-a)+'" height="'+n(h)+'"/>';let p='';for(let c=0;c<cells;c++){const q=a+(b-a)*c/cells,r=a+(b-a)*(c+1)/cells;p+='M'+n(q)+' '+n(c%2?y-h/2:y+h/2)+'L'+n(r)+' '+n(c%2?y+h/2:y-h/2);}o+='<path class="thin" d="'+p+'"/>';});
  for(let j=0;j<s.lengths.length-1;j++)o+='<path class="joint" d="M'+n(X(jointAt(s,j)))+' '+n(y-h/2-4)+'v'+n(h+8)+'"/>';
  s.hoists.forEach((x,i)=>{o+='<path class="hoist" d="M'+n(X(x))+' '+n(y-h/2)+'V24"/><circle class="hoist" cx="'+n(X(x))+'" cy="17" r="8"/><text x="'+n(X(x))+'" y="20.5" class="h">'+(i+1)+'</text>';});
- s.lamps.forEach(l=>{const x=X(l.x);o+='<path class="lamp" d="M'+n(x)+' '+n(y+h/2+3)+'l5 9h-10z"/>';});
+ s.lamps.forEach(l=>{const x=X(l.x);o+='<path class="lamp"'+(l.colour===undefined?'':' style="fill:#'+l.colour.toString(16).padStart(6,'0')+'"')+' d="M'+n(x)+' '+n(y+h/2+3)+'l5 9h-10z"/>';});
  return '<svg class="th-drawing" viewBox="0 0 360 96" role="img" aria-label="Drawing of the truss: count the lengths and the hoists"><rect class="sheet" x="1" y="1" width="358" height="94" rx="3"/>'+o+'<text x="'+n(mid)+'" y="90">UNDERSIDE AT '+s.trim.toFixed(1)+' m'+(s.lamps.length?' · △ LIGHT':'')+' · ○ HOIST</text></svg>';
 }

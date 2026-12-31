@@ -25,6 +25,8 @@ export function setSpot(j:MatJob):Pt|null{
  }
  return null;
 }
+/** Mats down before the second pallet is worth fetching. */
+const ROOM=11;
 /** What ought to happen next, whoever does it. */
 export function nextTask(j:MatJob):Task{
  const s=j.s,h=j.held;if(s.phase!=='work')return {do:'none',k:-1};
@@ -32,7 +34,7 @@ export function nextTask(j:MatJob):Task{
  const down=s.loads.filter(l=>l.at==='down'),empty=down.find(l=>!l.left&&!l.on),full=s.loads.reduce((a,l,i)=>l.at==='truck'&&l.left?i:a,-1),left=TILES-s.tiles.filter(Boolean).length;
  // Down with a mat in reach, you stay and lay. The empties are fetched for the last few, so the crew and the machine finish together.
  if(empty&&!s.aboard&&left>8&&down.some(l=>l.left>1))return {do:'hand',k:s.mine};
- if(empty)return {do:'empty',k:s.loads.indexOf(empty)};if(full>=0&&down.length<2)return {do:'fetch',k:full};
+ if(empty)return {do:'empty',k:s.loads.indexOf(empty)};/* Not before there is nearly road enough to stand it on, or the driver only sits there holding it: lay a few first. */if(full>=0&&down.length<2&&(!down.length||j.laid>=ROOM))return {do:'fetch',k:full};
  return left||j.laid<TILES?{do:'hand',k:s.mine}:{do:'none',k:-1};
 }
 export const moveOf=(j:MatJob)=>{if(!j.s.aboard&&j.mode!=='walk')return 'hand'+j.s.mine;const t=nextTask(j);return t.do+t.k;};
@@ -95,8 +97,8 @@ export class MatAssist{
  private hand(_dt:number,j:MatJob,out:Out,press:(rest?:number)=>void){
   const me=j.me,m=j.mode,r=j.ready();
   if(m==='kick'){if(r)press(.4);return;}if(m==='join'){if(r&&j.put!.turn<.97)out.input.hold=true;return;}
-  if(m==='carry'){if(j.hands>=TILES)return;if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
-  if(!j.openTiles().length){return;}const at=tileSpot(j.openTiles()[0]),l=j.s.loads.filter(o=>j.usable(o)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(!l)return;
+  if(m==='carry'){/* the place is not ready yet: over there with it meanwhile */if(j.hands>=TILES){const i=j.spare[0];if(i!==undefined&&!me.route&&gap(me,tileSpot(i))>1.6)this.walkTo(j,'by'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);return;}if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
+  const to=j.openTiles()[0]??j.spare[0];if(to===undefined)return;const at=tileSpot(to),l=j.s.loads.filter(o=>j.usable(o)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(!l)return;
   if(me.arrived&&r?.act==='take'){press(.4);return;}this.walkTo(j,'take'+j.s.loads.indexOf(l),()=>j.beside(l,me,at,j.around('me')),l,out);if(me.arrived&&!r)this.going='';
  }
 }
