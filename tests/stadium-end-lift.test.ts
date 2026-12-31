@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {EndAssist} from '../src/stadium/end-assist';
-import {EndJob,freshSave} from '../src/stadium/end-job';
+import {CARRY_PACE,EndJob,freshSave} from '../src/stadium/end-job';
+import {wrapAngle} from '../src/plant/forklift-motion';
 import {solid} from './stadium-end-solid';
 import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {CREW} from '../src/stadium/end-cast';
@@ -17,9 +18,9 @@ it('lets the player in from beside the cab, up against its corner as well',()=>{
 });
 it('has somebody for everybody in the job, and nobody over',()=>expect(CREW.length).toBe(new EndJob(freshSave()).pairs.length*2+1));
 it('has the crew go round a player who keeps leaning on what they carry',()=>{
- let met=0;for(const at of [5,7,14,16,22,24,30,32,38,40,46,48,54,56]){const j=new EndJob({...freshSave(),phase:'work'}),seen={near:9};while(j.s.time<at)j.step(1/40,{});
+ let met=0,round=0,pace=0,turn=0;const tight:string[]=[];for(const at of [5,7,14,16,22,24,30,32,38,40,46,48,54,56]){const j=new EndJob({...freshSave(),phase:'work'}),seen={near:9};while(j.s.time<at)j.step(1/40,{});
   const p=j.pairs.slice(1).find(q=>q.job==='carry'&&q.path.length>1&&q.c.z>2);if(!p)continue;const piece=p.piece,q=p.path[0],d=Math.hypot(q.x-p.c.x,q.z-p.c.z)||1,me={x:p.c.x+(q.x-p.c.x)/d*2.1,z:p.c.z+(q.z-p.c.z)/d*1.1};if(!pedestrianClear(me,j.around(j.me)))continue;Object.assign(j.me,me);j.me.stop();met++;
-  /* on their own way somewhere, straight through the two of them, and never off the stick */const x=p.c.x-me.x,z=p.c.z-me.z,n=Math.hypot(x,z);let t=0;for(;t<60&&p.piece===piece;t+=1/40){j.step(1/40,{want:{x:x/n,z:z/n}});j.events=[];if(Math.round(t*40)%4===0)solid(j,seen,.3);}
+  /* on their own way somewhere, straight through the two of them, and never off the stick */const x=p.c.x-me.x,z=p.c.z-me.z,n=Math.hypot(x,z);let t=0,was=p.who.map(w=>({x:w.x,z:w.z,heading:w.heading}));for(;t<60&&p.piece===piece;t+=1/40){const going=!!p.give&&p.job==='carry';j.step(1/40,{want:{x:x/n,z:z/n}});j.events=[];/* a walk, not a dodge or a slide, and never through a gap narrower than anybody walks through */if(going){round++;p.who.forEach((w,i)=>{pace=Math.max(pace,Math.hypot(w.x-was[i].x,w.z-was[i].z)*40);turn=Math.max(turn,Math.abs(wrapAngle(w.heading-was[i].heading))*40);if(!pedestrianClear(w,j.around(null,p))&&pedestrianClear(was[i],j.around(null,p)))tight.push(at+' s '+w.x.toFixed(2)+','+w.z.toFixed(2));});}was=p.who.map(w=>({x:w.x,z:w.z,heading:w.heading}));if(Math.round(t*40)%4===0)solid(j,seen,.3);}
   expect(p.piece,'met at '+at+' s').not.toBe(piece);expect(t,'met at '+at+' s').toBeLessThan(24);}
- expect(met).toBeGreaterThan(2);
+ expect(met).toBeGreaterThan(2);expect(round,'it never came to going round').toBeGreaterThan(20);expect(pace).toBeLessThanOrEqual(CARRY_PACE);expect(turn).toBeLessThan(4.1);expect(tight).toEqual([]);
 },60000);
