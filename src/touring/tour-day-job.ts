@@ -315,7 +315,7 @@ export class TourDayJob {
   this.get('phase').textContent=phaseLabel(s);this.get('title').textContent=s.phase.startsWith('minor-')?a.name:s.phase.startsWith('headliner-')?'Headliner':s.phase==='complete'?'Truck sent. Lovely jubbly!':'Festival production';
   const manifest=counts(s,a.id),rigTotal=Object.values(rigManifest()).reduce((x,y)=>x+y,0);
   this.get('incident').hidden=!activeFault(s);const fault=activeFault(s),status=repairStatus(s);
-  this.get('incident').innerHTML=fault?'<small>LIVE SHOW · SOMETHING’S WRONG</small><strong>'+esc(fault.title)+'</strong><p>'+esc(status==='reported'?fault.report:status==='diagnosed'?fault.diagnosis:'Cue restored. The rest of the show remained unaffected.')+'</p>'+(status==='reported'?'<button data-tour-action="diagnose">Look for the fault</button>':status==='diagnosed'?fault.options.map(o=>'<button data-tour-action="repair" data-id="'+esc(o.id)+'">'+esc(o.label)+'</button>').join(''):'<span class="tour-repaired">● RESTORED</span>'):'';
+  setHtml(this.get('incident'),fault?'<small>LIVE SHOW · SOMETHING’S WRONG</small><strong>'+esc(fault.title)+'</strong><p>'+esc(status==='reported'?fault.report:status==='diagnosed'?fault.diagnosis:'Cue restored. The rest of the show remained unaffected.')+'</p>'+(status==='reported'?'<button data-tour-action="diagnose">Look for the fault</button>':status==='diagnosed'?fault.options.map(o=>'<button data-tour-action="repair" data-id="'+esc(o.id)+'">'+esc(o.label)+'</button>').join(''):'<span class="tour-repaired">● RESTORED</span>'):'');
   this.get('incident').querySelectorAll('button').forEach(b=>b.disabled=!this.ready||this.busy);
   this.get('note').textContent=s.phase==='complete'?'Every artist’s cases and all planned production are accounted for. Continue to the next venue.':fault?(status==='restored'?'Show cue restored. Finish the act when ready.':'Read the fault and choose the right spare.'):'Select a marked case or rig group. Check the handover bay before moving it to its next location. Crew assistance is optional.';
   this.get('timetable').innerHTML=[...MINOR_ACTS,HEADLINER].map(act=>'<span class="'+(s.completedActs.includes(act.id)?'done':act.id===a.id?'current':'')+'">'+esc(act.headline?'HEADLINER':act.name)+'</span>').join('');
@@ -323,12 +323,13 @@ export class TourDayJob {
   const delta=shiftForecast(s);this.get('forecast').textContent='TIME CHECK · '+(delta===0?'ON TIME':Math.abs(delta)+' MIN '+(delta<0?'AHEAD':'BEHIND'));
   this.get('message').textContent=this.message;
   const moves=availableMoves(s);
-  this.get('choices').innerHTML=moves.map(m=>{
+  const cards=moves.map(m=>{
    const c=s.cases.find(c=>c.id===m.id),item=RIG_ITEMS.find(i=>String(i.key)===m.id);
    const name=c?label(c.typeId)+' · '+(c.place==='transfer'?(s.phase.endsWith('pack')?'load back into van':'unpack on stage'):s.phase.endsWith('pack')?'pack to handover bay':s.phase==='headliner-prep'?'prepare in wing':'unload to handover bay'):item?item.assetId.replace('set-','').replace(/-/g,' '):'Kit';
    const image=c?thumb(c.typeId):'';
    return '<button type="button" data-tour-action="select" data-id="'+esc(m.id??'')+'" aria-pressed="'+String(this.selected?.id===m.id)+'" '+(!this.ready||this.busy?'disabled':'')+'>'+(image?'<img src="'+esc(image)+'" alt="">':'<span class="tour-kit-icon">▦</span>')+'<span>'+esc(name)+'</span></button>';
   }).join('');
+  setHtml(this.get('choices'),cards);
   this.button('crew').hidden=!moves.length;this.button('manual').hidden=!moves.length;
   this.button('crew').disabled=!this.ready||this.busy||!moves.length;
   this.button('manual').disabled=!this.ready||this.busy||!this.selected;
@@ -368,7 +369,7 @@ export class TourDayJob {
    this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Return the four retained production groups, then send the truck.':'Your local story result and reputation are saved. Full Shift and career wallet remain separate.';
   }
   if(s.phase==='handover'||s.phase==='chapter-complete'){
-   this.get('choices').innerHTML='';this.get('incident').hidden=true;
+   setHtml(this.get('choices'),'');this.get('incident').hidden=true;
    for(const id of ['crew','manual','advance'])this.button(id).hidden=true;
    this.get('title').textContent=s.phase==='handover'?'Next programme · site retained':'Chapter complete';
    this.get('note').textContent=s.phase==='handover'?'Select the checked or rushed handover in the story card.':'Choose the next chapter when available.';
