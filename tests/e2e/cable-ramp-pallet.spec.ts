@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {FORKLIFT_LEVELS} from '../../src/forklift/forklift-data';
 import {boot,openWorkshopJob} from './helpers';
+import {atNextLoad,overFreeBed} from './flatbed-hands';
 test.use({serviceWorkers:'block'});
 test('old completed forklift ladder opens Ramp Round-Up and loads the actual packed GLBs',async({page},info)=>{
  test.setTimeout(120000);
@@ -15,12 +16,12 @@ test('old completed forklift ladder opens Ramp Round-Up and loads the actual pac
  // Same UI-driven pickup/release path used by the existing alignment tests;
  // move the virtual forklift to the test point, but don't bypass cargo rules.
  for(let round=0;round<3;round++){
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.cargos.find((v:any)=>v.state==='yard');Object.assign(f.fork,{x:c.origin[0]-1.45,z:c.origin[1],heading:Math.PI/2,speed:0,steer:0,lift:0});});
+  await atNextLoad(page);
   await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>Boolean((window as any).__loadout.forklift.carry))).toBe(true);
-  await page.evaluate(()=>{const f=(window as any).__loadout.forklift,c=f.carry,t=f.trucks[c.truck];Object.assign(f.fork,{x:t.x-t.state.W*.25-1.1,z:0,heading:Math.PI/2,speed:0,lift:0});});
-  await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.loadedCount())).toBe(round+1);
+  expect(await overFreeBed(page)).toBe(true);
+  await page.locator('[data-ff=primary]').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.loadedCount()),{timeout:15000}).toBe(round+1);
  }
- await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await expect(page.locator('.ff-win')).toBeVisible();
+ await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await page.locator('.end-skip').click();await expect(page.locator('.ff-win')).toBeVisible({timeout:60000});
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.forklift.v1')||'{}'));
  expect(saved.stars.FF015).toBeGreaterThan(0);expect(Object.keys(saved.stars)).toHaveLength(15);
  await page.screenshot({path:info.outputPath('ramp-pallet-shift-complete.png')});
