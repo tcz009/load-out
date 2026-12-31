@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {createNestedPedBundle,flattenPedSource,layoutPedBundle,directPedForkAttachment,GROUND_Y,INVERT_Y,type PedBundleView} from './ped-bundle-layout.mjs';
 import type {FleetGlb} from '../render/fleet-glb';
-import {makeMojoCrew} from './mojo-crew-actor';
+import type {makeMojoCrew} from './mojo-crew-actor';
 import {CrewForkDriver} from '../plant/f25-seated-operator';
 import type {CrewTemplate} from '../render/crew-skin';
 import type {AudioEngine} from '../game/audio';
@@ -22,7 +22,8 @@ const fast=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  * and original exact counted panel identities; no real-site instructions. */
 export class PedDirectStockScene{
  readonly panels:T.Group[]=[];readonly ids:string[];
- readonly pack:PedBundleView;/** The rigger is at the wheel: Terry is the one on foot. The plain figure is only there when the rigger's 3D body could not be had. */private readonly driver:CrewForkDriver|null;private readonly plain:ReturnType<typeof makeMojoCrew>|null;
+ readonly pack:PedBundleView;/** The rigger is at the wheel: Terry is the one on foot. A plain driver of the same size sits there when the rigger's 3D body could not be had. */private readonly driver:CrewForkDriver;
+ readonly driverName:string;
  readonly bank=new T.Vector3(-1.63,0,.83);
  readonly crewRest:T.Vector3;
  private readonly D:number;private readonly attachOffset:readonly [number,number,number];private readonly dropZ:number;private readonly dropLift:number;
@@ -48,7 +49,7 @@ export class PedDirectStockScene{
   this.socket=fork.node('ForkSocket')??(()=>{throw new Error('Canonical F25 has no ForkSocket')})();
   fork.setShadows(true,true);scene.add(fork.root);
   // The truck itself stays the canonical one; its own wheel and levers move.
-  this.driver=rigger?new CrewForkDriver('rigger',rigger,fork.node('F25')):null;this.plain=this.driver?null:makeMojoCrew('crew',1);const d=this.plain?.actors[0];if(d){d.root.scale.setScalar(.70);d.root.position.set(0,.64,-.44);d.pose(0,false,1,.85,.96);fork.root.add(d.root);}
+  this.driver=new CrewForkDriver('rigger',rigger,fork.node('F25')??fork.root);this.driverName=rigger?this.driver.who:'plain';
   const strap=new T.Group();strap.name='Released orange stock strap';const orange=new T.MeshStandardMaterial({color:0xf78a19,roughness:.8});
   const ring=new T.Mesh(new T.TorusGeometry(.082,.012,8,24),orange);ring.rotation.x=Math.PI/2;ring.position.y=.023;strap.add(ring);
   const zinc=new T.Mesh(new T.BoxGeometry(.048,.021,.035),new T.MeshStandardMaterial({color:0x656c70,metalness:.5,roughness:.45}));zinc.position.set(.062,.025,0);strap.add(zinc);strap.position.set(bay.x+1.33,.03,bay.z+.12);scene.add(strap);this.strapRoll=strap;
@@ -57,8 +58,7 @@ export class PedDirectStockScene{
  get activePanel(){return this.micro?this.panels[this.micro.index]:undefined;}
  get busy(){return !['delivery-ready','release-ready','work','strap-ready','collect-ready','complete'].includes(this.phase);}
  /** Whoever is at the wheel, every frame, moving or not. */
- drives(dt:number){const p=this.fork.root,n=this.fork.node('Carriage')!;this.driver?.follow({x:p.position.x,z:p.position.z,heading:p.rotation.y,fork:n.position.y},dt);}
- get driverName(){return this.driver?.who??'plain';}
+ drives(dt:number){const p=this.fork.root,n=this.fork.node('Carriage')!;this.driver.follow({x:p.position.x,z:p.position.z,heading:p.rotation.y,fork:n.position.y},dt);}
  get remaining(){return this.onRack.size;}
  get strapped(){return this.pack.strapped;}
  get location(){return this.pack.root.getWorldPosition(new T.Vector3());}
@@ -96,7 +96,7 @@ export class PedDirectStockScene{
  private drive(to:number,dt:number){
   const old=this.fork.root.position.z,rate=fast()?80:1.7,d=Math.sign(to-old)*Math.min(Math.abs(to-old),rate*dt);this.fork.root.position.z+=d;this.maxVehicleStep=Math.max(this.maxVehicleStep,Math.abs(d));this.movement+=d/.34;
   for(const w of this.fork.wheels)this.fork.rotate(w.wheel.name,'x',this.movement);
-  this.plain?.actors[0].pose(this.movement,false,1,.85,.96);this.pathSteps++;return Math.abs(this.fork.root.position.z-to)<1e-6;
+  this.pathSteps++;return Math.abs(this.fork.root.position.z-to)<1e-6;
  }
  private lift(to:number,dt:number){const n=this.fork.node('Carriage')!,base=this.fork.restPositions.get('Carriage')!.y,old=n.position.y-base;const next=old+T.MathUtils.clamp(to-old,-dt*(fast()?25:.44),dt*(fast()?25:.44));this.fork.translate('Carriage','y',next);return Math.abs(to-next)<1e-6;}
  /** Before the assisted collector approaches, the same solo worker returns
@@ -197,5 +197,5 @@ export class PedDirectStockScene{
   if(m.reverse){this.posePacked(m.index);this.onRack.add(m.index);if(this.closing&&this.onRack.size===this.D)this.phase='strap-ready';return 'repacked';}
   p.position.copy(this.readyPosition(m.index));p.rotation.set(0,0,0);this.onRack.delete(m.index);return 'extracted';
  }
- dispose(){this.stopLoop();this.scene.remove(this.strapRoll);this.strapRoll.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});this.pack.dispose();this.pack.root.removeFromParent();for(const p of this.panels)this.scene.remove(p);this.source.geometry.dispose();this.source.material.dispose();this.driver?.dispose();this.plain?.dispose();this.fork.dispose();}
+ dispose(){this.stopLoop();this.scene.remove(this.strapRoll);this.strapRoll.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});this.pack.dispose();this.pack.root.removeFromParent();for(const p of this.panels)this.scene.remove(p);this.source.geometry.dispose();this.source.material.dispose();this.driver.dispose();this.fork.dispose();}
 }

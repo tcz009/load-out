@@ -4,6 +4,7 @@ import type { CrewKitDef } from '../../game/progression';
 import type { Owned } from '../dispose-scene';
 import type { GafferRig } from '../gaffer-model';
 import { CLIMB_SECONDS } from '../jim-ride';
+import { readyJimV3 } from '../jim-v3';
 import { SiteJim, type SiteVoice } from '../site-jim';
 import { nextBeat, type EndBeat } from './beats';
 
@@ -46,7 +47,7 @@ export class JimRollsUp {
   private readonly built: ReturnType<typeof buildJimTruck>;
   private readonly jim: SiteJim;
   private readonly route: Mark[];
-  private ready = false;
+  private loaded = false;
   private wanted = false;
   private along = 0;
   private roll = 0;
@@ -57,7 +58,7 @@ export class JimRollsUp {
   constructor(parent: THREE.Object3D, options: { kit: CrewKitDef; route: Route; reducedMotion: boolean; voice: () => SiteVoice; size?: number }) {
     const size = options.size ?? 1;
     this.route = rollIn(options.route);
-    this.built = buildJimTruck(size, () => { this.ready = true; });
+    this.built = buildJimTruck(size, () => { this.loaded = true; });
     this.root.add(this.built.root);
     const end = this.route[this.route.length - 1];
     this.jim = new SiteJim(this.root, { kit: options.kit, x: end.x, y: 0, z: end.z, size, reducedMotion: false, voice: options.voice });
@@ -70,6 +71,8 @@ export class JimRollsUp {
 
   /** Off he goes, as soon as he and his truck are loaded. */
   start(): void { this.wanted = true; }
+  /** He and his truck are both in, so they can be drawn once before anybody needs them. */
+  get ready(): boolean { return this.loaded && !!readyJimV3(); }
   get here(): boolean { return this.stage !== 'waiting' && this.stage !== 'driving'; }
   /** Where he is, and where he stops. */
   get at(): THREE.Vector3 { return this.built.root.position; }
@@ -89,7 +92,7 @@ export class JimRollsUp {
     const ride = rig.rideIn({ x: now.x, y: 0, z: now.z, yaw: now.yaw });
     if (!ride) return;
     ride.time = CLIMB_SECONDS;
-    if (this.stage === 'waiting' && this.wanted && this.ready) { this.stage = 'driving'; this.root.visible = true; this.speed = now.speed; }
+    if (this.stage === 'waiting' && this.wanted && this.loaded) { this.stage = 'driving'; this.root.visible = true; this.speed = now.speed; }
     const before = this.speed;
     if (this.stage === 'driving') {
       this.speed = Math.max(0.05, now.speed);

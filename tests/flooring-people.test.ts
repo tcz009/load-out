@@ -3,6 +3,7 @@ import {FIRST_WHO,carryAt,carrySeconds,restSpots} from '../src/flooring/first-cr
 import {MatAssist} from '../src/flooring/mat-assist';
 import {WHO} from '../src/flooring/mat-cast';
 import {MatJob,freshSave} from '../src/flooring/mat-job';
+import {crosses} from '../src/plant/in-the-way';
 import {GUESS} from '../src/flooring/mat-plan';
 import {SITE_WALK} from '../src/render/pedestrian-actors';
 describe('Flooring Crew: the people',()=>{
@@ -10,6 +11,14 @@ describe('Flooring Crew: the people',()=>{
  it('walks at a site pace from start to finish, the player as well, and is still in time',()=>{
   const DT=1/40,j=new MatJob({...freshSave(),phase:'work'}),a=new MatAssist();let top=0;while(j.s.phase==='work'&&j.s.time<GUESS.due){const o=a.next(DT,j);if(o.press)j.press();const all=[...j.crew.map(h=>h.walk),...j.s.aboard?[]:[j.me]],was=all.map(w=>[w.x,w.z]);j.step(DT,o.input);j.events=[];all.forEach((w,i)=>{top=Math.max(top,Math.hypot(w.x-was[i][0],w.z-was[i][1])/DT);});}
   expect(j.s.phase).toBe('result');expect(top).toBeLessThan(SITE_WALK+.02);expect(j.s.time).toBeLessThan(GUESS.due-30);
+ });
+ it('never leaves the player standing about: only the first pallet is held up while the crew take from it',()=>{
+  const DT=1/40,j=new MatJob({...freshSave(),phase:'work'}),a=new MatAssist(),cab:number[]=[];let foot=0,since=0,was='',up=true;while(j.s.phase==='work'&&j.s.time<GUESS.due){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];const p=j.motion.pose,busy=j.mode==='kick'||j.mode==='join'||!j.spare.length/* the crew have the last mat of all */,now=(j.s.aboard?[p.x,p.z,p.heading,p.fork,p.tilt]:[j.me.x,j.me.z,j.me.heading,busy?j.s.time:0]).map(v=>v.toFixed(2)).join();
+   if(now!==was||up!==j.s.aboard){const t=j.s.time-since;if(up){if(t>4)cab.push(t);}else foot=Math.max(foot,t);since=j.s.time;was=now;up=j.s.aboard;}}
+  expect(foot).toBeLessThan(3);expect(cab).toHaveLength(1);expect(cab[0]).toBeLessThan(25);
+ });
+ it('knows when the machine stands between the camera and the player',()=>{
+  const truck={x:0,z:0,hx:.6,hz:1.4};expect(crosses({x:0,z:-4},{x:0,z:3},truck)).toBe(true);expect(crosses({x:2,z:-4},{x:2,z:3},truck)).toBe(false);expect(crosses({x:2,z:0},{x:-2,z:0},{...truck,yaw:Math.PI/2})).toBe(true);expect(crosses({x:1.1,z:-4},{x:1.1,z:3},truck)).toBe(false);expect(crosses({x:1.1,z:-4},{x:1.1,z:3},{...truck,yaw:Math.PI/2})).toBe(true);expect(crosses({x:0,z:3},{x:0,z:9},truck)).toBe(false);
  });
  // First version: every place on the walkway, and the two ramps.
  const slots=[...[0,1,2,3].flatMap(r=>[-.07,1.47].map(x=>({pos:{x,y:.026,z:2.625-r*1.75},width:1.54,depth:1.75}))),...[3.82,-3.82].map(z=>({pos:{x:.7,y:.026,z},width:3.08,depth:.64}))];

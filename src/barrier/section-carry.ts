@@ -35,13 +35,15 @@ const own=(end:Grip,i:number)=>typeof end==='number'?end:end[i];
 export const DRAWN=.96;
 /** `back` moves a person from beside the middle, clear of the dolly, to the crowd
  * side of it, clear of the barrier already standing next door. */
-function stand(i:number,end:number,back:number){
+/** Down at the floor both step out and turn in to the edge: toes clear of its foot plate. 0 while it is carried or on the stack, 1 on the floor. */
+export const floorStance=(y:number,back=1)=>back*(1-smooth((y-.35)/.35));
+function stand(i:number,end:number,back:number,wide=0){
  const s=i?1:-1,k=Math.abs(end),m=end<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k;
  const facing=(from:number,to:number)=>s*lerp(from,to,k);
- return {x:s*q(.7,.7,.3),z:q(.45*back,m*.95,m<0?-1:1.137),yaw:m<0?facing(-2.52,0):facing(-2.52,-Math.PI)};
+ return {x:s*q(.7+.13*wide,.7+.3*wide,.3),z:q(.49*back,m*(.95+.22*wide),m<0?-1:1.137),yaw:facing(-2.52+.36*wide,m<0?0:-Math.PI)};
 }
-export const sectionPlaces=(at:T.Vector3,yaw:number,end:Grip,back=1)=>[0,1].map(i=>{const p=stand(i,own(end,i),back);return around(at,yaw,p.x,p.z);});
-export const sectionFaces=(yaw:number,end:Grip)=>[0,1].map(i=>yaw+stand(i,own(end,i),1).yaw);
+export const sectionPlaces=(at:T.Vector3,yaw:number,end:Grip,back=1)=>[0,1].map(i=>{const p=stand(i,own(end,i),back,floorStance(at.y,back));return around(at,yaw,p.x,p.z);});
+export const sectionFaces=(yaw:number,end:Grip,wide=0)=>[0,1].map(i=>yaw+stand(i,own(end,i),1,wide).yaw);
 /** Both wrists on the edge of the section, either side of its middle when it is
  * carried, walking round its corner on a regrip. */
 export function sectionEdge(i:number,end:Grip,h:number,at:T.Vector3,yaw:number,back=1){const e=own(end,i),s=i?1:-1,k=Math.abs(e),m=e<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k,x=s*q(.48,.48,.29+h*.13),z=q(.17*back-h*.15*m,m*.57,m<0?-.58:.69);return around(at,yaw,x,z,at.y+lerp(.14,.06,k));}

@@ -1,3 +1,4 @@
+import {crosses} from '../plant/in-the-way';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -143,10 +144,10 @@ export class ToiletScene{
   a.root.visible=here;
  }
  // ---- the end: Jim rolls up, and the public after him ----------------------
- private jim:JimRollsUp|null=null;private visitors:ToiletPublic|null=null;private jimEngine:MachineSound|null=null;private readonly borrowed=new Set<Owned>();
- /** He is got ready while the last doors are being opened, so he is never late. */
+ private jim:JimRollsUp|null=null;private visitors:ToiletPublic|null=null;/** Not drawn once yet. */private jimNew=true;private jimEngine:MachineSound|null=null;private readonly borrowed=new Set<Owned>();
+ /** He, his truck and the public are made before the first picture, so nothing stops for them later. */
  private theEnd(was:string|undefined,fresh:boolean){
-  const s=this.state;if(!isPast(s,'cloth'))return;
+  const s=this.state;
   if(!this.jim){
    const jim=this.jim=new JimRollsUp(this.world,{kit:this.kit,route:JIM_WAY,reducedMotion:this.reduced,voice:()=>this.audio.getVoicePlaybackState()});
    jim.onStopped=()=>{this.jimEngine?.stop();this.onEvent?.('jim-here');this.visitors?.open(this.reduced);};
@@ -589,6 +590,7 @@ export class ToiletScene{
    if(this.upright&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){const cab=this.view==='cab',s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+(cab?.38:.12)),mix);c.fov=lerp(c.fov,76,mix);}
    // Chase: a touch higher and wider once two metres of toilet are up front.
    if(this.view==='chase'){c.eye.y+=this.carryView*(this.upright?1.1:.7);c.fov+=this.upright?6:0;}
+   if(this.view==='chase')this.lookOver(c.eye,p,dt,turn);
    const jump=this.view!==this.shown;this.shown=this.view;this.aim(c.eye,c.target,cut||jump||this.view!=='chase'?1:1-Math.exp(-dt*9),c.fov);light(V(p.x+Math.sin(p.heading)*2,0,p.z+Math.cos(p.heading)*2));return;}
   this.fork.setOperatorVisible(true);this.shown=null;
   if(h&&!this.overview){
@@ -596,6 +598,13 @@ export class ToiletScene{
    if(h.kind==='panel')eye.y+=.9;this.aim(eye,V(b.x+f.x*2.2,h.press!==null?1.15:.85,b.z+f.z*2.2),cut?1:1-Math.exp(-dt*4.8),this.upright?60:52);light(V(b.x,0,b.z));return;}
   const s=this.shot(),dir=s.dir.normalize().applyAxisAngle(V(0,1,0),this.orbitBy),tv=Math.tan(46*PI/360),far=Math.max(s.wide/2/(tv*this.camera.aspect),s.high/2/tv)+2;this.aim(s.at.clone().addScaledVector(dir,far),s.at,cut?1:1-Math.exp(-dt*2.4),46);light(this.lookAt);
  }
+ /** Upright the picture reaches down to the ground close by, so a toilet between the camera and the
+  * machine would fill the bottom of it: come in closer and look down over the top of it instead. */
+ private lookOver(eye:T.Vector3,p:{x:number;z:number},dt:number,turn:number){
+  const dx=p.x-eye.x,dz=p.z-eye.z;
+  const want=this.upright&&turn<.3&&this.unitBlocks(null,.3).some(b=>crosses(eye,p,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2,hx:(b.x1-b.x0)/2,hz:(b.z1-b.z0)/2},1.3))?1:0;this.overTop+=(want-this.overTop)*(this.reduced?1:Math.min(1,dt*2.2));const k=T.MathUtils.smoothstep(this.overTop,0,1);eye.x+=dx*.42*k;eye.z+=dz*.42*k;eye.y*=1+.1*k;
+ }
+ private overTop=0;
  /** From outside: stand back and move over just enough to keep the banksman and the
   * machine together in the clear part of the screen, between the buttons. */
  private frameMate(c:{eye:T.Vector3;target:T.Vector3;fov:number},dt:number,turn:number){
@@ -641,12 +650,12 @@ export class ToiletScene{
  private readonly unseen:{o:T.Mesh;root:T.Object3D}[]=[];
  private render(){
   if(!this.unseen.length||this.cold.length||++this.warmTick%4){this.renderer.render(this.world,this.camera);return;}
-  const {o,root}=this.unseen.shift()!;if(root.visible){this.renderer.render(this.world,this.camera);return;}
+  const {o,root}=this.unseen.shift()!,culled=o.frustumCulled;if(root.visible){this.renderer.render(this.world,this.camera);return;}
   const was:[T.Object3D,boolean][]=[],set=(q:T.Object3D,on:boolean)=>{was.push([q,q.visible]);q.visible=on;};root.traverse(q=>{if((q as T.Mesh).isMesh&&q!==o)set(q,false);});for(let q:T.Object3D|null=o;q&&q!==this.world;q=q.parent)set(q,true);
-  const y=root.position.y;root.position.y=y-60;this.renderer.render(this.world,this.camera);root.position.y=y;for(const [q,on] of was.reverse())q.visible=on;
+  const y=root.position.y;root.position.y=y-60;o.frustumCulled=false;this.renderer.render(this.world,this.camera);root.position.y=y;o.frustumCulled=culled;for(const [q,on] of was.reverse())q.visible=on;
  }
  private readonly warm=new WeakSet<T.Texture>();private readonly cold:T.Texture[]=[];private warmAt=0;private warmTick=0;
- private draw(dt:number){this.warmUp();if(this.jim){const j=this.jim,was=j.stage;j.update(dt,this.camera);this.visitors!.update(dt,this.time);if(was==='waiting'&&j.stage==='driving'){this.jimEngine=new MachineSound(this.audio,undefined,.8);this.jimEngine.start(false);this.onEvent?.('jim-drives');}if(j.stage==='driving')this.jimEngine?.drive(dt,j.speed,F25.forward);}this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>{this.squad.update();this.faces.update(dt*this.pace,this.camera,this.host.clientHeight);for(const b of this.bags)if(b.on){b.root.visible=b.on.root.visible;b.root.position.copy(this.hip(b.on,.7));b.root.rotation.y=b.on.root.rotation.y;}});for(const c of this.copies)c.update();this.film(dt);shutter.ready(this.renderer.domElement);this.passing.shown(()=>this.render());Object.assign(this.host.dataset,{rendered:'true',people:String(Object.values(WHO).filter(w=>this.faces.skin(w)).length),clock:this.time.toFixed(1),warm:String(this.cold.length+this.unseen.length),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles),jim:this.jim?.stage??'',inside:String(this.visitors?.inside??0)});this.onFrame?.();}
+ private draw(dt:number){this.warmUp();if(this.jim&&(this.jimNew||isPast(this.state,'cloth'))){const j=this.jim,was=j.stage;j.update(dt,this.camera);if(this.jimNew&&j.ready){this.jimNew=false;void this.renderer.compileAsync(this.world,this.camera).then(()=>{if(!this.dead)for(const root of [j.root,this.visitors!.root])if(!root.visible)root.traverse(o=>{if((o as T.Mesh).isMesh)this.unseen.push({o:o as T.Mesh,root});});});}this.visitors!.update(dt,this.time);if(was==='waiting'&&j.stage==='driving'){this.jimEngine=new MachineSound(this.audio,undefined,.8);this.jimEngine.start(false);this.onEvent?.('jim-drives');}if(j.stage==='driving')this.jimEngine?.drive(dt,j.speed,F25.forward);}this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>{this.squad.update();this.faces.update(dt*this.pace,this.camera,this.host.clientHeight);for(const b of this.bags)if(b.on){b.root.visible=b.on.root.visible;b.root.position.copy(this.hip(b.on,.7));b.root.rotation.y=b.on.root.rotation.y;}});for(const c of this.copies)c.update();this.film(dt);shutter.ready(this.renderer.domElement);this.passing.shown(()=>this.render());Object.assign(this.host.dataset,{rendered:'true',people:String(Object.values(WHO).filter(w=>this.faces.skin(w)).length),clock:this.time.toFixed(1),warm:String(this.cold.length+this.unseen.length),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles),jim:this.jim?.stage??'',inside:String(this.visitors?.inside??0)});this.onFrame?.();}
  /** For checking by eye and in tests: where the job really stands. */
  report(){const p=this.motion.pose;return {pose:{...p},carrying:this.motion.carrying,lean:lean(this.sway),sign:this.sign,need:this.need&&{...this.need},back:this.back.on,turn:this.back.turn,head:this.out.lean,banksman:this.bank?.actor?{x:this.bank.actor.root.position.x,z:this.bank.actor.root.position.z,there:this.bank.there}:null,units:this.units.map(u=>({id:u.unit.id,place:u.place,x:u.at.x,z:u.at.z,yaw:u.at.yaw})),auto:!!this.auto,busy:this.busy.size,tasks:tasksNow(this.state).length,stage:stageOf(this.state)?.id??this.state.stage,index:stageAt(this.state.stage),carryAt:CARRY_AT,bay:BAY};}
  destroy(){this.dead=true;this.jimEngine?.stop(false);this.jim?.dispose(this.borrowed);this.visitors?.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.fork.dispose();this.faces.dispose();for(const c of this.people)c.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);releaseBorrowedResources(this.borrowed);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
