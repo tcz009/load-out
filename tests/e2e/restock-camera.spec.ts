@@ -23,7 +23,7 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  await snap('01-phone-pickup');
  await until('r','forkHeight','>',.234);await root.locator('[data-rs=creep]').tap();await until('w','inserted','>',.985);await stop();
  await view();await expect(root).toHaveAttribute('data-view','forks');await snap('02-phone-forks-home');
- await view();await expect(root).toHaveAttribute('data-view','cab');await expect(root).toHaveAttribute('data-operator-visible','false');await snap('03-phone-cab');
+ await view();await expect(root).toHaveAttribute('data-view','cab');await expect(root).toHaveAttribute('data-operator-visible','false');await expect(root).toHaveAttribute('data-hands-visible','true');await snap('03-phone-cab');
  await view();await expect(root).toHaveAttribute('data-view','rear');await expect(root).toHaveAttribute('data-operator-visible','true');
  await until('r','phase','=','carry');await until('r','forkHeight','>',.36);await expect(root).toHaveAttribute('data-operator-visible','true');await snap('04-phone-rear-driver-visible');
  await root.locator('[data-rs=creep]').tap();
