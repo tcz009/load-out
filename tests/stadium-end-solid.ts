@@ -1,5 +1,6 @@
 import {expect} from 'vitest';
 import {SHAPE,type EndJob} from '../src/stadium/end-job';
+import {SEATING} from '../src/stadium/end-bowl';
 import {CARGO,LONG,PIECES,SITE} from '../src/stadium/end-plan';
 import {boxes,standing} from '../src/plant/traffic';
 import {overlaps} from '../src/plant/forklift-motion';
@@ -14,7 +15,7 @@ export function solid(j:EndJob,seen:Seen,/** back to back at two stillages side 
  const forks=[...j.machines.filter(m=>m.job!=='away').map(m=>({who:m.who,load:m.load,b:boxes(standing(m.motion.pose,m.motion.carrying),SHAPE,-.01)})),{who:'you',load:j.held?j.s.stillages.indexOf(j.held):-1,b:boxes(standing(j.motion.pose,j.motion.carrying),SHAPE,-.01)}];
  forks.forEach((a,i)=>{for(const b of forks.slice(i+1))if(a.b.some(p=>b.b.some(q=>overlaps(p,q))))bad(a.who,b.who);});
  const stood=j.s.stillages.flatMap((l,i)=>l.at==='floor'?[{i,x:l.x,z:l.z,hx:CARGO.hx-.03,hz:CARGO.hz-.03,yaw:l.yaw}]:[]);
- for(const f of forks){const [body,front]=f.b;for(const l of stood)if(overlaps(body,l))bad(f.who,'a stillage');for(const o of SITE)for(const b of [body,front])if(o.id!=='the wall'&&overlaps(b,{x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0}))bad(f.who,o.id);}
+ for(const f of forks){const [body,front]=f.b;for(const l of stood)if(overlaps(body,l))bad(f.who,'a stillage');for(const o of [...SITE,...SEATING])for(const b of [body,front])if(o.id!=='the wall'&&overlaps(b,{x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0}))bad(f.who,o.id);}
  const inHands=j.pairs.filter(p=>p.piece>=0&&['carry','put'].includes(p.job)).map(p=>({p,b:{x:p.c.x,z:p.c.z,hx:LONG/2-.02,hz:DEEP[PIECES[p.piece].kind],yaw:0}}));
  inHands.forEach((a,i)=>{for(const b of inHands.slice(i+1))if(overlaps(a.b,b.b))bad('a piece','another in hands');for(const f of forks)if(f.b.some(b=>overlaps(b,a.b)))bad('a piece in hands',f.who);});
  const people=j.people();for(const [i,w] of people.entries()){
