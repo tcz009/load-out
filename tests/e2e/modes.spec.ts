@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { applyPlacementHint, boot, debugState, solveAllPending, solveByHints } from './helpers';
 
 async function startViaMode(page: any, mode: string): Promise<void> {
+  await page.locator('[data-action="nav-workshop"]').click();
   await page.locator(`[data-action="open-mode"][data-mode="${mode}"]`).click();
   await expect(page.locator('#modal-root')).toBeVisible();
 }
@@ -91,6 +92,7 @@ test.describe('modes and progression through the UI', () => {
   test('Festival Chaos chains three trucks and clears the scenario', async ({ page }) => {
     test.setTimeout(600_000);
     await boot(page);
+    await page.locator('[data-action="nav-workshop"]').click();
     await page.locator('[data-action="open-mode"][data-mode="festival"]').click();
     await expect(page.locator('#toast-root')).toContainText('Festival Chaos opens after job 059');
     expect((await debugState(page)).modalKind).toBeNull();

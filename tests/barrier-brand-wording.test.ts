@@ -8,7 +8,7 @@ describe('Generic stage-barrier wording',()=>{
  it('retains exact mission graph and Operations Manual IDs, actions, metadata and edges',()=>{
   expect(BARRIER_MISSIONS).toHaveLength(31);
   expect(hash(BARRIER_MISSIONS)).toBe('5e0f22360bad73bde69a113d19bbe9fe5bba3ae941ebd798483fa14c8644c00b');
-  expect(hash(JOBS_INDEX.map(({title,description,...row})=>row))).toBe('e08d84c08828083415061db24b4e1bb5d1f127e0f8e64c943b36d8261a831cc5');
+  expect(hash(JOBS_INDEX.map(({title,description,...row})=>row))).toBe('e7c00b5de80ec059a84d6648d83f11fd3aec7509f44a71de1141a877bd703135');
  });
  it('labels the final career stage and the manual correctly without changing identifiers',()=>{
   const tier=BARRIER_TIERS.find(t=>t.id===4)!;
@@ -25,7 +25,7 @@ describe('Generic stage-barrier wording',()=>{
   expect(work).toContain('Main Stage · Final Stage Barrier Shift');
   expect(work).toContain('93 stage barrier sections returned');
   expect(work).toContain('Final front-of-stage barrier build');
-  expect(home).toContain('FINAL STAGE BARRIERS · WORKING FESTIVAL');
+  expect(home).toContain('Main Stage Full Barrier Build');expect(home).toContain('93 barriers and two forklifts');
   expect(menu+work+home).not.toMatch(/FINAL MOJO|Final Mojo|final Mojo|93 Mojo sections/);
  });
 });

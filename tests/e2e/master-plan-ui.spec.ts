@@ -5,19 +5,18 @@ import { boot, debugState } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
-test('Home puts the next job first and keeps every mode behind compact, current cards', async ({ page }) => {
+test('Home puts the next job first and keeps everything else short and in order under it', async ({ page }) => {
   await boot(page);
   await expect(page.locator('[data-action="open-next"]')).toBeVisible();
-  await expect(page.locator('.home-mode-grid .mode-card')).toHaveCount(8);
-  await expect(page.locator('#screen-home .department-card')).toHaveCount(6);
-  await expect(page.locator('#screen-home .workshop-job-card')).toHaveCount(0);
+  await expect(page.locator('#screen-home .workshop-job-card')).toHaveCount(3);
+  await expect(page.locator('#screen-home .big-card').last()).toBeVisible();
   expect(await page.locator('body').innerText()).not.toContain('NEW IN v2.0');
   expect(await page.locator('body').innerText()).not.toContain('8 ways to load');
   expect(await page.locator('body').innerText()).not.toContain('Tap a mode');
 
   const metrics = await page.evaluate(() => {
     const next = document.querySelector('[data-action="open-next"]')!.getBoundingClientRect();
-    const heading = document.querySelector('.home-more-heading')!.getBoundingClientRect();
+    const heading = document.querySelector('#screen-home .menu-head')!.getBoundingClientRect();
     return {
       height: document.documentElement.scrollHeight,
       width: document.documentElement.scrollWidth,

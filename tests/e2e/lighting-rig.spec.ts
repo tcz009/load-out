@@ -4,7 +4,7 @@ import { boot, debugState, solveByHints } from './helpers';
 import { equipmentDef } from '../../src/game/equipment';
 import { pieceDims } from '../../src/game/orientation';
 
-test('opens the lighting job from Crew Workshop and sends the complete load', async ({ page }) => {
+test('opens the lighting job from Jobs and sends the complete load', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await boot(page);

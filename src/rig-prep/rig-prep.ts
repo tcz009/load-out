@@ -27,7 +27,7 @@ export class RigPrep{
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
   this.chat=new CrewChat(audio,'rig-prep');this.chat.at('begin',()=>this.phase!=='ready');
   this.sound=new JobSound(audio);this.root=document.createElement('section');this.root.className='bc-shift rp-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Rigging Prep</h2></div><button data-rp="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="rp-count"></small><p data-testid="rp-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Rigging Prep</h2></div><button data-rp="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="rp-count"></small><p data-testid="rp-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.rp-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.plan=this.root.querySelector('.rp-plan')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#2b3d50');this.scene.add(new T.HemisphereLight(0xf0f5ff,0x8299a8,2.5));

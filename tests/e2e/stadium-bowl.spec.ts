@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
-test('stadium architectural cutaway and working pitch cameras render from the ordinary Workshop route',async({page},info)=>{
+test('stadium architectural cutaway and working pitch cameras render from the ordinary Jobs route',async({page},info)=>{
  test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1280,height:800});await boot(page);await openWorkshopJob(page,'open-stadium-changeover');
  const root=page.getByTestId('stadium-changeover'),canvas=root.locator('canvas'),btn=(action:string,id?:string)=>root.locator(`[data-stadium="${action}"]${id?`[data-id="${id}"]`:''}`);

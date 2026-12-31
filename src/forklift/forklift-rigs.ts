@@ -361,6 +361,7 @@ export function buildForklift(spec: ForkliftSpec, visual?: {counterbalanceForkHa
     fleetState.status = 'fallback';
     fleetState.reason = errorMessage(error);
     fleetState.hiddenProcedural = 0;
+    beaconLight.visible = true;
   }
 
   function activateFleet(glb: FleetGlb): void {
@@ -417,6 +418,8 @@ export function buildForklift(spec: ForkliftSpec, visual?: {counterbalanceForkHa
     const code = fleetCode;
     fleetState.status = 'loading';
     fleetState.reason = null;
+    // The real machine has no lamp of its own. One that shines only until it arrives makes every surface in sight be built twice.
+    beaconLight.visible = false;
     fleetLoad = loadFleetGlb(code)
       .then((glb) => {
         if (fleetDisposed || token !== fleetToken) {
