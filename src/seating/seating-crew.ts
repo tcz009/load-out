@@ -69,7 +69,7 @@ export function sitDown(p:Person,seat:number){
   shin.position.y=-.42;shin.rotation.x=Math.PI/2;leg.add(shin);
   lower.scale.y=hip/.526;lower.position.y=-hip/2;shoe.position.y=.062-hip;shin.add(lower,shoe);
  }
- /* Hands in the lap, inside any armrest. */p.arms.forEach((arm,i)=>arm.rotation.set(-.9,0,i?-.35:.35));
+ /* Hands in the lap, inside any armrest. */p.arms.forEach((arm,i)=>arm.rotation.set(-.68,0,i?-.35:.35));
  return (hip-.70)*OLD_FIGURE;
 }
 export class SeatingCrew {
