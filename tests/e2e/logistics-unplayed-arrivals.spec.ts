@@ -18,5 +18,5 @@ test('all seven remaining logistic cards render genuine fleet and actual counted
   const snap=await read();expect(snap.truck.assetId).toBe(b.truckAsset);expect(snap.machine.assetId).toBe(b.machineAsset);expect(snap.carrier).toContain('pit-dolly-empty');expect(snap.payload).toEqual(Array(id==='surge-stillage'?j.slots.length:foldedCargo(j).length).fill('pit-folded'));expect(snap.gatePayload).toEqual(gateCargo(j).map(s=>LOGISTICS_MODELS[s.kind]).sort());
   trace.push({id,data:snap});writeFileSync(info.outputPath('unplayed-arrival-partial.json'),JSON.stringify({trace,errors,http},null,2));await page.screenshot({path:info.outputPath(id+'-arrival-portrait.png')});await shift.locator('[data-bl=exit]').tap();
  }
- expect(errors).toEqual([]);expect(http).toEqual([]);writeFileSync(info.outputPath('unplayed-arrival-proof.json'),JSON.stringify({fixture:'390×844 Chromium; real Workshop menu with only saved prerequisite flags in ephemeral context; actual normal render, no phase/model injection',trace,errors,http},null,2));
+ expect(errors).toEqual([]);expect(http).toEqual([]);writeFileSync(info.outputPath('unplayed-arrival-proof.json'),JSON.stringify({fixture:'390×844 Chromium; real Jobs menu with only saved prerequisite flags in ephemeral context; actual normal render, no phase/model injection',trace,errors,http},null,2));
 });

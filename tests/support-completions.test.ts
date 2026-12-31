@@ -14,7 +14,7 @@ describe('durable support shift history, separate from career and training',()=>
   expect([...s.data.entries()].filter(([k])=>k!==KEY)).toEqual([['loadout.save.v1','existing career'],['loadout.event-results.v1','existing credits'],['loadout.event-builder.training.v1','existing training']]);
   expect(isSupportJob('open-plant-drop')).toBe(false);expect(recordSupportCompletion('open-plant-drop' as SupportJobId,s)).toBe(false);
  });
- it('extends the version 1 ledger with three valid actual Workshop IDs without dropping old entries or granting a retroactive clear',()=>{
+ it('extends the version 1 ledger with three valid actual Jobs IDs without dropping old entries or granting a retroactive clear',()=>{
   const old={'open-car-park':2,'open-fizzy-pop-run':3,'open-water-round':1},s=storage({[KEY]:JSON.stringify({version:1,completedRuns:old})});
   expect(readSupportCompletions(s)).toEqual(old);
   for(const id of ['open-red-can-round','open-yellow-folding','open-sort-cage-round'] as const){expect(isSupportJob(id)).toBe(true);expect(readSupportCompletions(s)[id]).toBeUndefined();expect(recordSupportCompletion(id,s)).toBe(true);}
