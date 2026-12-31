@@ -43,6 +43,8 @@ describe('the head is never in, or within 10 cm of, anything solid',()=>{
     for(;!run.done&&t<240;t+=DT){const r=m.step(run.input(m,load,DT),DT,solids,[],load);if(r.stillage)load=r.stillage;w.step(m.pose,[...solids,...m.carrying?[]:[{id:'the one just set down',x:load.x,z:load.z,hx:LOADS[u.kind].hx,hz:LOADS[u.kind].hz,yaw:load.yaw,y1:2.35}]],m.carrying,DT,shift.n+' '+u.id);}
     expect(run.done,shift.n+' '+u.id).toBe(true);at.set(u,{kind:u.kind,at:{x:load.x,z:load.z,yaw:load.yaw},set:true});bad.push(...w.bad);would+=w.would;out+=w.out;if(!turns)expect(w.moves,shift.n+' '+u.id+' in and out').toBeLessThanOrEqual(8);expect(w.quickest,'no jump').toBeLessThan(.115);
    }}
+  // `would` counts the times a head that was always out would have been in something. Load first the drives give 64, in
+  // reverse over 100: half the smaller one is enough to show that they really do go past things.
   expect(bad).toEqual([]);expect(would,'there was something to keep clear of').toBeGreaterThan(30);expect(out,'and it does go out').toBeGreaterThan(60);
  },120000);
  for(const turns of [false,true])it('forklift tickets: all three yards'+(turns?', looking down both sides':''),()=>{
