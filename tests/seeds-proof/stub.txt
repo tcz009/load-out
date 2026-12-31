@@ -1,0 +1,1 @@
+export const expect:any=(v:any,m?:string)=>({toBe:(w:any)=>{if(v!==w)throw new Error((m??'')+' got '+v);}});export type Page=any;

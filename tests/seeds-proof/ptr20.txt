@@ -1,0 +1,31 @@
+import {Clash} from '@j/tests/mat-bodies';
+import {MatAssist,nextTask} from '@j/src/flooring/mat-assist';
+import {MatPointer,errands} from '@j/src/flooring/mat-way';
+import {MatJob,freshSave} from '@j/src/flooring/mat-job';
+import {TILES,tileSpot} from '@j/src/flooring/mat-plan';
+/* Somebody who only ever walks straight at the yellow pointer when they are on
+ * foot, through whole shifts with the crew at work round them. They must never
+ * stand still for a second before the button comes up. */
+type Pt={x:number;z:number};
+const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);let DT=1/40,SECOND=40;
+type Leg={key:string;t:number;stuck:string;/** seconds held up by one of the crew right in front of them */held:number};
+let C:Clash|null=null;/** One picture, cut into the small steps the game takes. */const sub=(j:MatJob,i:Parameters<MatJob['step']>[1])=>{const n=Math.max(1,Math.ceil(DT*40-1e-6));for(let k=0;k<n;k++){j.step(DT/n,i);C?.at(DT/n,j);}};
+const gone=new Map<string,number>();let lag:Pt|null=null;
+function shift(seed:number,straight:boolean,park=false){lag=null;const clash=new Clash();
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32;},s=freshSave();s.phase='work';const j=new MatJob(s),p=new MatPointer(),__=(C=clash),legs:Leg[]=[];let a=new MatAssist(),been:(Pt&{heading:number})[]=[],leg:Leg|null=null,t=0,idle=0,away=false;
+ for(;j.s.phase==='work'&&t<1500;t+=DT){
+  const task=nextTask(j),foot=!j.s.aboard&&(j.mode==='walk'||j.mode==='carry'),lead=(()=>{const now=p.look(DT,j,task.do),l=lag;lag=now?{x:now.x,z:now.z}:null;return l&&now?l:now;})(),on=p.errand;
+  if(!foot||!lead||!on){leg=null;been=[];const n=a.next(DT,j);sub(j,n.input);if(n.press)j.press();if(!j.s.aboard&&!away){/* Some get down and have a wander first. */away=true;if(park&&!j.held&&j.s.tiles.filter(Boolean).length<14){Object.assign(j.motion.pose,{x:3.8,z:-7.25,heading:Math.PI/2,speed:0});const q=j.steps()[seed%2];Object.assign(j.me,{x:q.x,z:q.z});}idle=rnd()*3;}if(j.s.aboard)away=false;j.events=[];continue;}
+  a=new MatAssist();if(idle>0&&j.mode==='walk'){idle-=DT;const w=seed%7;sub(j,{drive:{throttle:0,steer:0,lift:0},want:{x:Math.sin(w),z:Math.cos(w)},hold:false});j.events=[];continue;}
+  const r=j.ready(),want=on.key==='cab'?'up':on.key.startsWith('tile')?'put':'take';if(!leg||leg.key!==on.key){leg={key:on.key,t:0,stuck:'',held:0};legs.push(leg);been=[];}
+  if(r?.act===want){for(let w=0;w<.35;w+=DT){sub(j,{drive:{throttle:0,steer:0,lift:0},want:{x:0,z:0},hold:false});p.look(DT,j,task.do);t+=DT;}if(j.ready()?.act===want)j.press();else gone.set(on.key,(gone.get(on.key)??0)+1);leg=null;j.events=[];continue;}
+  const to=straight?errands(j,task.do).reduce((q,e)=>gap(e,j.me)<gap(q,j.me)?e:q):lead,d=gap(to,j.me)||1,k=Math.min(1,d*1.5+.25);leg.t+=DT;been.push({x:j.me.x,z:j.me.z,heading:j.me.heading});const old=been[been.length-1-SECOND];
+  const still=!!old&&gap(old,j.me)<.1&&Math.abs(Math.sin((old.heading-j.me.heading)/2))<.05;
+  /* Two people in one gap: a step back for whoever is quicker. Not longer than that. */if(still&&!straight&&leg.held<1&&j.around('me').some(q=>q.id==='the crew'&&gap(q,j.me)<1))leg.held+=DT;
+  else if(still){leg.stuck=j.crew.map((c:any)=>c.job+' '+c.walk.x.toFixed(1)+','+c.walk.z.toFixed(1)).join(' & ')+' '+on.key+' me '+j.me.x.toFixed(2)+','+j.me.z.toFixed(2)+' to '+to.x.toFixed(2)+','+to.z.toFixed(2)+' at '+t.toFixed(0);if(straight){/* put them past it and go on */const by=p.lead!;Object.assign(j.me,{x:by.x,z:by.z});}been=[];if(!straight&&legs.filter(l=>l.stuck).length>20)break;}
+  sub(j,{drive:{throttle:0,steer:0,lift:0},want:{x:(to.x-j.me.x)/d*k,z:(to.z-j.me.z)/d*k},hold:false});j.events=[];
+ }
+ const st=j.s as any;return {legs,t,done:st.phase!=='work'&&j.laid===TILES,mine:st.mine,phase:st.phase,joined:st.tiles.filter((x:number)=>x===3).length,loads:st.loads.map((l:any)=>l.at+l.left).join(),aboard:st.aboard,hands:j.hands,inside:clash.total,crew:j.crew.map((c:any)=>c.job).join('+')};
+}
+const all:any[]=[];let k=0;for(const park of [false,true])for(const fps of [5,8,12,15,40])for(let n=0;n<2;n++){k++;DT=1/fps;SECOND=fps;gone.clear();const o=shift(k*7919,false,park),st=o.legs.filter(l=>l.stuck);all.push(o);console.log(k,park?'parked':'normal',fps+' fps',o.t.toFixed(0)+' s','done',o.done,'|',o.phase,'joined',o.joined,'loads',o.loads,'aboard',o.aboard,'hands',o.hands,'mine',o.mine,'crew',o.crew,'| inside',o.inside.toFixed(2),'longest leg',Math.max(...o.legs.map(l=>l.t)).toFixed(1),'stops',st.length,st.slice(0,2).map(l=>l.stuck).join(' ; '));}
+console.log('PTR',all.filter(o=>o.done).length+'/'+all.length);
