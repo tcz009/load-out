@@ -2,6 +2,7 @@
  * new address is tested the moment it is added. */
 export const ADDRESSES:Readonly<Record<string,string>>={
  'barrier-crew':'open-barrier-shift',
+ 'big-wheelie':'open-nye-crew',
  'cable-crew':'open-cable-crew',
  'led-technician':'open-led-technician',
  'my-first-rig':'open-first-rig',
