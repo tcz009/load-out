@@ -235,7 +235,7 @@ export class ToiletScene{
     // The crew's driver looks down one side, then the other, on the last bit.
     if(near){const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.out.side=-this.out.side as 1|-1;}}
   }
-  this.fork.leanDriver?.(ahead&&(!this.auto||near)?this.out.side:0);
+  this.fork.leanDriver?.(ahead&&(!this.auto||near)?this.out.to:0);
  }
  /** The player looks down this side: 1 left, -1 right. */
  leanTo(side:1|-1){if(this.motion.carrying&&!this.back.on&&!this.auto)this.out.pick(side);}
@@ -501,7 +501,7 @@ export class ToiletScene{
   if(!this.overview&&(this.state.stage==='place'||this.state.stage==='pull-out')){
    const p=this.motion.pose,wide=this.upright?1.35:1;this.back.look(dt,this.reduced);const turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,cab=this.view==='cab';
    // In the cab one drag to a side puts the head out of that side.
-   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
+   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.look(p,this.motion.cargo.hx,this.solids(this.onForks??null),dt);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
    if(this.upright&&cab)uprightSeat(c,(1-this.carryView)*(1-turn));
    if(this.upright&&this.carryView<1&&this.view==='forks'){const s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+.12),mix);c.fov=lerp(c.fov,76,mix);}
    // Chase: a touch higher and wider once two metres of toilet are up front.

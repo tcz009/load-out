@@ -126,7 +126,7 @@ export class EndShift{
   this.back.drive(dt,p.speed,tall&&(this.viewMode==='chase'||this.viewMode==='cab'),this.assistOn?0:steer,!!this.need&&Math.abs(this.need.turn)<1.2&&this.need.left<BANKSMAN.from);
   const near=!!this.need?.near&&Math.abs(this.need.turn)<1.2,ahead=tall&&!this.back.on&&p.speed>-.05;if(!l||this.back.on){this.lean.rest();this.lastBit=0;}
   else if(tall){const gaps=()=>sideGaps(p,m.cargo,AHEAD,j.nearby());if(!this.assistOn)this.lean.offer(near?2:1,gaps());else if(!near)this.lastBit=0;else{if(!this.lastBit)this.lean.offer(1,gaps());const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.lean.side=-this.lean.side as 1|-1;}}
-  this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.side:0);
+  this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.to:0);
  }
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
@@ -185,7 +185,7 @@ export class EndShift{
   const apart=g?Math.hypot(p.x-g.x,p.z-g.z):0,d=((tall?6.4:5.4)+apart*.45)*look.zoom,h=yaw+Math.PI+look.yaw+.12,e=clamp((tall?.62:.5)+look.pitch,.08,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*.6,tall?.35:.75,f.z+Math.cos(yaw)*.6),fov:tall?60:52};
  }
  private frame(dt:number){
-  this.back.look(dt,this.reduced);this.lean.step(dt,this.reduced);
+  this.back.look(dt,this.reduced);this.lean.look(j.motion.pose,j.motion.cargo.hx,j.nearby(),dt);this.lean.step(dt,this.reduced);
   const v=this.shot(dt),e=v.eye,cab=this.active&&this.job.s.aboard&&this.viewMode!=='chase';if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);const k=this.cut||cab||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.job.s.aboard?9:5));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.up.set(0,1,0);if(this.viewMode==='top'&&this.active){const y=this.job.s.aboard?this.job.motion.pose.heading:this.yaw;this.camera.up.set(Math.sin(y),.02,Math.cos(y)).normalize();}
   this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }

@@ -119,7 +119,7 @@ export class ForkliftTicket extends TicketRun{
   // Going forwards with it the driver's head goes out of the side, and over to the other for the last bit.
   if(!tall||this.back.on){this.out.rest();this.lastBit=0;}
   else{this.out.offer(near?2:1,sideGaps(p,CASES,this.reach,this.solids()));if(this.turn.on&&near){const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.out.pick(-this.out.side as 1|-1);}}
-  this.fork.leanDriver(tall&&!this.back.on&&p.speed>-.05?this.out.side:0);
+  this.fork.leanDriver(tall&&!this.back.on&&p.speed>-.05?this.out.to:0);
   if(this.part==='park'&&p.fork<.3&&parkedUp(c,p))this.end(true);
  }
  private touched(id:string){
@@ -165,7 +165,7 @@ export class ForkliftTicket extends TicketRun{
  protected override quiet(){this.fork?.stop();}
  protected override horn(){this.fork.horn();}
  protected draw(dt:number){
-  const p=this.motion.pose;this.fork.sync(p,dt,undefined,this.levers);if(this.phase==='run')this.fork.sound(dt,p,this.levers);for(const c of this.copies)c.update();this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);this.back.look(dt,this.reduced);this.out.step(dt,this.reduced);
+  const p=this.motion.pose;this.fork.sync(p,dt,undefined,this.levers);if(this.phase==='run')this.fork.sound(dt,p,this.levers);for(const c of this.copies)c.update();this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);this.back.look(dt,this.reduced);this.out.look(p,CASES.hx,this.solids(),dt);this.out.step(dt,this.reduced);
   this.veil.style.opacity=String(this.fade>0?Math.min(1,2.4*Math.min(this.fade,1-this.fade)):0);
   const word=this.phase==='run'?signWord(this.sign):'';if(word!==this.signWas){this.signWas=word;const e=this.q('.tr-sign');e.innerHTML=word;e.hidden=!word;}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,b=this.crew.actors[0].root.position;Object.assign(this.root.dataset,{fork:n(p.x,p.z,p.heading,p.fork,p.speed,p.steer),sense:String(this.back.sense),carrying:String(this.motion.carrying),load:n(this.load.x,this.load.z,this.load.yaw),part:this.part,sign:this.sign??'',mate:n(b.x,b.z),crew:c?n(c.x,c.z,c.dir,c.wait):''});
