@@ -146,7 +146,7 @@ export function installPhase(item:CreativeItem,index:number):string{
   const n=g.parts.filter(p=>id==='set-headline'||id==='set-arena'?!['festival-cowshed','festival-loading-dock',...(id==='set-arena'?['festival-roof-panel','festival-roof-rafter']:[])].includes(p.id):id==='set-production'?!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8:true).length;
   if(i<n)return g.label;i-=n;
  }}
- return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold game kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':cleaningKitItem(id)?'Position cleaning kit':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
+ return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':cleaningKitItem(id)?'Position cleaning kit':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
 }
 export function bill(items:CreativeItem[]){const counts:Record<string,number>={};let total=0;for(const i of items){for(const p of localParts(i)){total+=cost(p.id);counts[p.id]=(counts[p.id]??0)+1;}}return {counts,total,count:Object.values(counts).reduce((a,b)=>a+b,0)};}
 export function layoutBounds(i:CreativeItem){
@@ -229,7 +229,7 @@ function checkShowIssues(d:CreativeDraft,legacyPower=false){const tags=new Set(d
  const linked=loose.filter(g=>d.items.some(p=>p.assetId.includes('distro')&&dist(p,g)<=6)&&d.items.some(p=>p.assetId.includes('feeder-coil')&&dist(p,g)<=6));
  const supply=[...sources,...linked];
  if(stages.length&&!supply.length)issues.push('Link the power supply to distribution and a feeder, or choose the complete power kit.');
- else if(stages.some(s=>!supply.some(p=>dist(p,s)<=24)))issues.push('Move a linked power supply within the game range of every stage.');
+ else if(stages.some(s=>!supply.some(p=>dist(p,s)<=24)))issues.push('Move the power supply close enough to every stage.');
  }return issues;}
 // V2.9.1 allowed a tagged power item as the entire supply. Fresh GO always
 // enforces the current rules; only an unchanged already-running legacy show

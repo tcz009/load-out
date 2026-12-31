@@ -4,12 +4,12 @@ export type HelpVideo = Readonly<{ id: string; title: string; description: strin
 
 /** Final reviewed tutorials only; previsualisations are explicitly separate. */
 export const HELP_VIDEOS: readonly HelpVideo[] = [
-  { id: 'vehicle-controls', title: 'Forklift & telehandler controls', description: 'Drive, align, lift and deliver kit using the vehicle cameras and controls.', kind: 'guide' },
+  { id: 'vehicle-controls', title: 'Forklift & telehandler controls', description: 'Drive, align, lift and deliver kit using the vehicle cameras and controls. Older version. Some controls have changed. See the How to card.', kind: 'guide' },
   { id: 'led-technician', title: 'LED technician: build a wall', description: 'Follow the plan, place the cabinets, connect the rear cables and power on.', kind: 'guide' },
-  { id: 'field-to-festival', title: 'Field to Festival', description: 'Follow the guided crew shift from the empty site to the live show.', kind: 'guide' },
+  { id: 'field-to-festival', title: 'Field to Festival', description: 'Follow the guided crew shift from the empty site to the live show. Older version. Some controls have changed. See the How to card.', kind: 'guide' },
   { id: 'build-your-own-festival', title: 'Build your own festival', description: 'Order kit, allocate crew and watch the stage and site come together.', kind: 'guide' },
-  { id: 'own-your-event-builder', title: 'Own Your Event: quick build and manage', description: 'Captioned v3.4.4 screen-by-screen guide: stage, power, barriers, repeat placement, festival goals and cleaning crew.', kind: 'guide' },
-  { id: 'blueprint-drawing-school', title: 'Blueprint: draw and build your event', description: 'Choose a room, draw, rotate and measure kit, save the plan and preview it in 3D.', kind: 'guide' },
+  { id: 'own-your-event-builder', title: 'Own Your Event: quick build and manage', description: 'Captioned v3.4.4 screen-by-screen guide: stage, power, barriers, repeat placement, festival goals and cleaning crew. Older version. Some controls have changed. See the How to card.', kind: 'guide' },
+  { id: 'blueprint-drawing-school', title: 'Blueprint: draw and build your event', description: 'Choose a room, draw, rotate and measure kit, save the plan and preview it in 3D. Older version. Some controls have changed. See the How to card.', kind: 'guide' },
   { id: 'build-an-exhibition', title: 'Build an exhibition', description: 'Plan the hall, construct stands and open the event.', kind: 'guide' },
   { id: 'next-shift', title: 'The Next Shift', description: 'The original LOAD OUT expansion showcase.', kind: 'preview' },
   { id: 'full-festival', title: 'The full festival build', description: 'A cinematic two-stage festival construction concept.', kind: 'preview' },

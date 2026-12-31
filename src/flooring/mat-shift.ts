@@ -1,3 +1,5 @@
+import {howToStepsHtml} from '../ui/how-to';
+import {HOW_TO_FLOORING} from './how-to';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -134,7 +136,7 @@ export class MatShift{
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
   if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Flooring Crew')+'<button type="button" data-sl="leave">Jobs</button></div>';}
-  else card.innerHTML='<h3>A road over the grass</h3><p>Bring the mats in on the forklift, keep the crew fed, then jump down and lay with them. '+TILES+' mats, '+LOADS+' pallets, and the empties go home on the truck. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
+  else card.innerHTML='<h3>A road over the grass</h3>'+howToStepsHtml(HOW_TO_FLOORING)+'<p>'+TILES+' mats on '+LOADS+' pallets. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}

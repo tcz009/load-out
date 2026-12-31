@@ -23,7 +23,7 @@ export class PlantYardScene {
  private pending=false;
  constructor(private field:HTMLElement,private reduced:boolean,private onArtState:(ok:boolean)=>void=()=>{}){
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
-  this.renderer.domElement.setAttribute('aria-label','3D plant assessment yard. Game-only marked stations');this.renderer.domElement.dataset.artReady='false';field.prepend(this.renderer.domElement);
+  this.renderer.domElement.setAttribute('aria-label','3D training yard with marked stations');this.renderer.domElement.dataset.artReady='false';field.prepend(this.renderer.domElement);
   this.scene.background=new T.Color(0x9fb8cc);this.scene.fog=new T.Fog(0x9fb8cc,35,62);
   this.scene.add(new T.HemisphereLight(0xe9f5ff,0x8b8874,2.1));const sun=new T.DirectionalLight(0xfff2d8,2.4);sun.position.set(-8,13,8);this.scene.add(sun,this.staticRoot,this.marker,this.station,this.cargoGroup);
   this.markRing.rotation.x=-Math.PI/2;this.toolMarker.rotation.x=-Math.PI/2;this.marker.add(this.markRing,this.toolMarker,this.guideLine);

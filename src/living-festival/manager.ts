@@ -11,14 +11,14 @@ export type ManagerState={jobs:ManagerJob[];commands:ManagerCommand[]};
 export const TERMINAL=new Set<ManagerJob['status']>(['complete','missed']);
 export function newManager(hasEntry:boolean,hasWelfare:boolean,hasCleaning=false,hasAdmission=false):ManagerState{
  const specs:Omit<ManagerJob,'status'>[]=[
-  {id:'stage',title:'Next act ready',detail:'Send the stage manager to log the next virtual cue.',role:'Stage manager',destination:'show',release:0,deadline:280},
-  {id:'guest',title:'Guest information call',detail:'Ask the security lead to answer a fictional guest’s question.',role:'Security lead',destination:hasEntry?'entry':'patrol',release:24,deadline:420},
-  {id:'sound',title:'Audio desk cue',detail:'Send the sound chief to check the simulated show channel.',role:'Sound chief',destination:'show',release:48,deadline:560},
-  {id:'site',title:'Production check',detail:'The safety officer needs to acknowledge a game-only readiness card.',role:'Safety officer',destination:'patrol',release:72,deadline:640},
-  {id:'welfare',title:hasWelfare?'Welfare desk check-in':'Guest services check-in',detail:hasWelfare?'Log a check at your placed virtual welfare station.':'No welfare station installed. Check in at a generic game waypoint.',role:'Welfare lead',destination:hasWelfare?'welfare':'patrol',release:96,deadline:760},
-  {id:'handover',title:'End-of-set handover',detail:'Jim needs to hand over the virtual stage.',role:'Gaffer',destination:'show',release:144,deadline:920}
+  {id:'stage',title:'Next act ready',detail:'Send the stage manager to log the next cue.',role:'Stage manager',destination:'show',release:0,deadline:280},
+  {id:'guest',title:'Guest information call',detail:'Ask the security lead to answer a guest’s question.',role:'Security lead',destination:hasEntry?'entry':'patrol',release:24,deadline:420},
+  {id:'sound',title:'Audio desk cue',detail:'Send the sound chief to check the show channel.',role:'Sound chief',destination:'show',release:48,deadline:560},
+  {id:'site',title:'Production check',detail:'The safety officer needs to say the site is ready.',role:'Safety officer',destination:'patrol',release:72,deadline:640},
+  {id:'welfare',title:hasWelfare?'Welfare desk check-in':'Guest services check-in',detail:hasWelfare?'Log a check at your placed welfare station.':'No welfare station installed. Check in at the waiting point.',role:'Welfare lead',destination:hasWelfare?'welfare':'patrol',release:96,deadline:760},
+  {id:'handover',title:'End-of-set handover',detail:'Jim needs to hand over the stage.',role:'Gaffer',destination:'show',release:144,deadline:920}
  ];
- if(hasAdmission)specs.push({id:'gate-open',title:'Open the virtual guest gates',detail:'Send the security lead to open your installed game entrance. Visitors will then check in; the preview closes later.',role:'Security lead',destination:'entry',release:0,deadline:320});
+ if(hasAdmission)specs.push({id:'gate-open',title:'Open the guest gates',detail:'Send the security lead to open your installed entrance. Visitors will then check in; the preview closes later.',role:'Security lead',destination:'entry',release:0,deadline:320});
  if(hasCleaning)specs.push(
   {id:'clean-sweep',title:'Litter sweep',detail:'Send the cleaning lead out to fill a waste sack and empty it in a bin.',role:'Cleaning lead',destination:'cleanup',release:36,deadline:540},
   {id:'clean-final',title:'Final clean before strike',detail:'Send the cleaning lead round once more to fill a sack and empty it before strike.',role:'Cleaning lead',destination:'waste',release:580,deadline:1120}

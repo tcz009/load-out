@@ -1,7 +1,7 @@
 /** Fictional pixel-map, graph and test-feedback puzzles, not electrical or installation guidance. */
 export type LedContractId='pixel-map'|'twin-feed'|'show-recovery';
 export type LedContract={id:LedContractId;title:string;brief:string;previous?:LedContractId};
-export const LED_CONTRACTS:readonly LedContract[]=[{id:'pixel-map',title:'Pixel Map Rescue',brief:'A scrambled test image: swap virtual sources and correct their orientation.'},{id:'twin-feed',title:'Twin Feed Challenge',brief:'Draw two independent four-cabinet paths within the game link budget.',previous:'pixel-map'},{id:'show-recovery',title:'Festival Live Recovery',brief:'Remap and route, diagnose a failed virtual link, then recover a faulty tile.',previous:'twin-feed'}];
+export const LED_CONTRACTS:readonly LedContract[]=[{id:'pixel-map',title:'Pixel Map Rescue',brief:'A scrambled test image: swap the sources and correct their orientation.'},{id:'twin-feed',title:'Twin Feed Challenge',brief:'Draw two independent four-cabinet paths within the link limit.',previous:'pixel-map'},{id:'show-recovery',title:'Festival Live Recovery',brief:'Remap and route, diagnose a failed link, then recover a faulty tile.',previous:'twin-feed'}];
 export const label=(i:number)=>(i<4?'A':'B')+(i%4+1);
 export type Mapping={source:number;turn:number};
 export type FeedPlan={starts:readonly [number,number];ends:readonly [number,number];blocked:readonly (readonly [number,number])[];caption:string};
@@ -21,7 +21,7 @@ export type ContractFault={kind:'link';feed:0|1;from:number;to:number;affected:r
 export function activeFault(s:ContractState):ContractFault{if(s.faultIndex===1){const tile=s.paths[1-(s.variant%2)][1+s.variant%2];return {kind:'cabinet',tile};}const feed=(s.variant%2) as 0|1,path=s.paths[feed],index=s.variant===1?1:2;return {kind:'link',feed,from:path[index-1],to:path[index],affected:path.slice(index)};}
 export type ContractAction={type:'cabinet';index:number}|{type:'rotate'}|{type:'feed';feed:0|1}|{type:'undo'}|{type:'test-map'}|{type:'test-route'}|{type:'diagnose';kind:'link'|'cabinet'}|{type:'retest'};
 export function contractStep(s:ContractState,a:ContractAction):{state:ContractState;issue?:string;replace?:number}{const fail=(issue:string)=>({state:{...s,mistakes:s.mistakes+1},issue}),ok=(patch:Partial<ContractState>,move=true)=>({state:{...s,...patch,moves:s.moves+(move?1:0)}});const p=feedPlan(s);
- if(a.type==='cabinet'&&(!Number.isInteger(a.index)||a.index<0||a.index>7))return fail('Select a cabinet on the game drawing.');
+ if(a.type==='cabinet'&&(!Number.isInteger(a.index)||a.index<0||a.index>7))return fail('Select a cabinet on the drawing.');
  if(s.phase==='map'){
   if(a.type==='cabinet'){if(s.selected===null)return ok({selected:a.index},false);if(s.selected===a.index)return ok({selected:null},false);const mapping=s.mapping.map((m,i)=>i===a.index?{...m,source:s.mapping[s.selected!].source}:i===s.selected?{...m,source:s.mapping[a.index].source}:m);return ok({mapping,selected:null});}
   if(a.type==='rotate'){if(s.selected===null)return fail('Select the turned cabinet before rotating its test image.');return ok({mapping:s.mapping.map((m,i)=>i===s.selected?{...m,turn:(m.turn+1)%4}:m)});}
@@ -30,14 +30,14 @@ export function contractStep(s:ContractState,a:ContractAction):{state:ContractSt
  if(s.phase==='route'){
   if(a.type==='feed')return ok({feed:a.feed},false);
   if(a.type==='undo'){const path=s.paths[s.feed];if(path.length===1)return fail('This input has no links to undo.');const paths=s.paths.map((r,i)=>i===s.feed?r.slice(0,-1):r) as unknown as ContractState['paths'];return ok({paths});}
-  if(a.type==='cabinet'){const path=s.paths[s.feed],last=path.at(-1)!;if(path.length>=4||last===p.ends[s.feed])return fail('This feed has reached its game capacity or endpoint. Undo to reroute.');if(s.paths.some(r=>r.includes(a.index)))return fail('Both feeds must remain independent. Choose an unused cabinet.');if(a.index===p.ends[1-s.feed]||!adjacent(last,a.index)||blocked(p,last,a.index))return fail('That virtual link is unavailable. Choose an adjacent cabinet through the plan.');if((a.index===p.ends[s.feed])!==(path.length===3))return fail('The fourth cabinet must be this feed’s designated endpoint.');const paths=s.paths.map((r,i)=>i===s.feed?[...r,a.index]:r) as unknown as ContractState['paths'];return ok({paths});}
+  if(a.type==='cabinet'){const path=s.paths[s.feed],last=path.at(-1)!;if(path.length>=4||last===p.ends[s.feed])return fail('This feed has reached its capacity or endpoint. Undo to reroute.');if(s.paths.some(r=>r.includes(a.index)))return fail('Both feeds must remain independent. Choose an unused cabinet.');if(a.index===p.ends[1-s.feed]||!adjacent(last,a.index)||blocked(p,last,a.index))return fail('That link is unavailable. Choose an adjacent cabinet through the plan.');if((a.index===p.ends[s.feed])!==(path.length===3))return fail('The fourth cabinet must be this feed’s designated endpoint.');const paths=s.paths.map((r,i)=>i===s.feed?[...r,a.index]:r) as unknown as ContractState['paths'];return ok({paths});}
   if(a.type==='test-route'){if(!validRoutes(s))return fail('Both feeds need four connected cabinets, their correct endpoints and no shared or closed links.');return ok({phase:s.id==='twin-feed'?'complete':'diagnose',selected:null});}
  }
- if(s.phase==='diagnose'&&a.type==='diagnose'){const fault=activeFault(s);if(a.kind!==fault.kind)return fail('Check the test pattern and affected cabinets before selecting the game fault.');return ok({phase:a.kind==='link'?'repair-link':'repair-cabinet'});}
+ if(s.phase==='diagnose'&&a.type==='diagnose'){const fault=activeFault(s);if(a.kind!==fault.kind)return fail('Check the test pattern and affected cabinets before choosing the fault.');return ok({phase:a.kind==='link'?'repair-link':'repair-cabinet'});}
  if(s.phase==='repair-link'&&a.type==='cabinet'){const fault=activeFault(s);if(fault.kind!=='link'||a.index!==fault.to||s.spareLinks!==1)return fail('Choose the first dark cabinet on the affected path; later tiles are only downstream.');return ok({phase:'verify',spareLinks:0});}
  if(s.phase==='repair-cabinet'&&a.type==='cabinet'){const fault=activeFault(s);if(fault.kind!=='cabinet'||a.index!==fault.tile||s.spareCabinets!==1)return fail('Choose the cabinet with the incorrect test colours, not a healthy neighbour.');return {...ok({phase:'verify',spareCabinets:0}),replace:a.index};}
  if(s.phase==='verify'&&a.type==='retest'){return ok(s.faultIndex===0?{phase:'diagnose',faultIndex:1}:{phase:'complete'});}
- return fail('Finish the current game test first.');}
+ return fail('Finish the test first.');}
 export const LED_PROGRESS_KEY='loadout.led.contracts.v1';
 export type LedRecord={stars:number;bestMoves:number;bestMistakes:number;attempts:number};
 export type LedProgress=Partial<Record<LedContractId,LedRecord>>;

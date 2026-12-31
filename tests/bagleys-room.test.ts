@@ -8,7 +8,7 @@ describe("Bagley's period-informed editable rooms",()=>{
   const design=createDesign({name:room.label,tags:['room:'+id],grid:room.grid,pieces});
   expect(validateDesign(design).ok).toBe(true);
   expect(importDesignJson(exportDesignJson(design))).toMatchObject({ok:true,value:{pieces}});
-  expect(room.description).toMatch(/Fictional layout/);
+  expect(room.description).toMatch(/Made-up layout/);
   expect(pieces.filter(p=>p.componentId==='dj-turntable-1210')).toHaveLength(2);
   expect(pieces.some(p=>p.componentId==='dj-cdj-player'||p.componentId==='festival-led-outdoor')).toBe(false);
   for(let i=0;i<pieces.length;i++)expect(roomPlacementError(pieces[i],pieces.slice(0,i),room.grid,room)).toBeNull();

@@ -137,6 +137,8 @@ export class PitSectionCrew{
   yield* this.run(this.beats(g,index,slot),true);this.play('kit.barrier_2',.8);yield* tween(.35,u=>this.hold(g,seat,yaw,-1,1-u));
   if(pack&&index===0){this.d.beat('Hardware tin back on the dolly',1);yield* this.moveTin(true);}
  }
+ /** One bolt that was not done up right, found on the walk down the line. */
+ *tighten(index:number):Script{if(jointEnd(this.slots,index)){this.pins[index].visible=true;this.bolts++;yield* this.ratchet(index,true);}}
  private *ratchet(index:number,fit:boolean):Script{
   const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),spot=end*(.5+BOLT_STAND.x),pin=at(end*.5,-.05,PIN_Y),rail=at(spot,0,TOP_RAIL);
   this.d.beat(fit?'Bolt to the line':'Unbolt from the line',fit?1:0);

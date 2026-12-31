@@ -11,7 +11,7 @@ const job=(action:string,title:string,eyebrow:string,description:string,icon:Men
 export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  {id:'lorry',title:'The lorry game',chip:'Lorry loads',caption:'The game LOAD OUT started with. Fit it all in, strap it down, send it.',icon:'truck',accent:'#ffcb58',jobs:[
   job('open-empties','Empties','BACKSTAGE CASE STORAGE','Three graded rooms · rotate, stack, keep access and first-out cases clear','truck'),
-  job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','12 truck manifests · receive the exact stock','truck'),
+  job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','Twelve lorry loads · tick off every item at the venue','truck'),
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
  ]},
@@ -21,7 +21,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Six driving and lift shifts · includes FOH and stage barrier handover','forklift'),
   job('open-plant-drop','Plant Drop: Forklift Pair','SITE SERVICES','Low-loader in · straps, ramps, gas change, two loads and all three machines home','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','15 shifts · indoor yards and rough terrain','forklift'),
-  job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
+  job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six driving tickets · learn it, take the test, then a harder shift','forklift'),
  ]},
  {id:'site',title:'On site',chip:'Site',caption:'Fences, floors, seats, toilets and clearing up.',icon:'site',accent:'#9be0b1',jobs:[
   job('open-barrier-shift','Barrier Crew','CROWD PROTECTION',(BARRIER_FAMILIES.length*3)+' training shifts + '+(LOGISTICS_JOBS.length+ARTIC_JOBS.length+1)+' logistics jobs · build, unload and return','barrier','mojo-front-barrier'),
@@ -29,7 +29,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Drive the mats in, keep the crew fed, then get down and lay a road over the grass','site','flooring-heavy-trackway-mat'),
   job('open-chair-clear-up','Chair Clear-up','AFTER THE EVENT','Clear the seats, stack the chairs square by hand, steer the trolley round to the bay, sweep up and lock up','seat'),
   job('open-rubbish-round','Rubbish Round','CLEANERS & DUSTBIN LORRY','Swap the bags while the show’s on, wheel the big bins up and work the lorry’s lift','events'),
-  job('open-stadium-exterior','Station to Stadium','EXTERIOR SITE CREW','Ten tagged flatbed runs · paired game drawings · arrival and egress · full return','barrier','review-ped-barrier'),
+  job('open-stadium-exterior','Station to Stadium','EXTERIOR SITE CREW','Ten marked lorry loads · a drawing for each · crowd in, crowd out, all the kit back','barrier','review-ped-barrier'),
   job('open-fizzy-pop-run','Fizzy Pop Run','SITE CREW RESTOCK','Drive the forklift · four pallets of pop from the lorry to the bar','forklift'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-car-park','Car Park Open','SITE & SECURITY CREW','Put the cones out · work the barrier · wave the cars in and out','site'),
@@ -38,18 +38,18 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),
   job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),
   job('open-exhibition-contracts','Exhibition Contracts','THREE GRADED SHIFTS','Small stand, open island and deadline-driven multi-tenant expo','site','expo-shell-panel'),
-  job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Seating layout and virtual power allocation','site'),
+  job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Lay out the seats and share out the power','site'),
   job('open-water-round','Water Round','SITE CREW · WATER SERVICE','Fill the water bowser and a road barrier, then put the hose away','site'),
   job('open-red-can-round','Red Can Round','SITE CREW · GENERATOR SERVICE','Fetch the red can, top up the generator and put the can back','power'),
   job('open-sort-cage-round','Sort It Out','SITE CREW · RECYCLING','Wheel the card cage over, empty it into the right bay and take it back','site'),
   job('open-yellow-folding','Folding Kit','SITE CREW · DISPLAY WORKSHOP','Set out a folding bay on its two feet, check it and pack it away','barrier'),
-  job('open-signal-round','Signal Check','SITE CREW · RADIO GAME','Two crew raise the aerial, check the signal and pack it away','sound'),
+  job('open-signal-round','Signal Check','SITE CREW · RADIOS','Two crew raise the aerial, check the signal and pack it away','sound'),
  ]},
  {id:'rigging',title:'Rigging',chip:'Rigging',caption:'Truss, motors and planning your own rig.',icon:'rigging',accent:'#c3aaff',jobs:[
   job('open-truss-hoists','Truss and Hoists','HANDS-ON RIGGING','Wheel the truss in, pin and clip it, hang the lights and fly it level','rigging','rig-chain-motor'),
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · raised stage, career and Studio','rigging','festival-truss-4m'),
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
-  job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Manifest checks, mixed stock and short shipments','rigging'),
+  job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Check the kit list, sort mixed loads and cover what is missing','rigging'),
  ]},
  {id:'production',title:'Show crew',chip:'Show',caption:'Cable, sound, lights and screens.',icon:'production',accent:'#7dcaff',jobs:[
   job('open-cable-crew','Cable Crew','CABLE RUN','Push the trunk, pull the cable by hand and ramp the crossing before the gates','cable'),

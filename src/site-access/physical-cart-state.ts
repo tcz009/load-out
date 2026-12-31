@@ -57,8 +57,8 @@ export const terminal=(stock:Stock,p:CartPose)=>siteCount(stock)===CRATES.length
 export const resultStars=(mistakes:number)=>mistakes===0?3:mistakes<=3?2:1;
 export type Transfer={kind:'load'|'unload';id:CrateId;work:WorkId};
 export function transferAllowed(stock:Stock,p:CartPose,t:Transfer):string|null{
- if(!CRATES.includes(t.id)||!WORK[t.work])return 'Unknown game cargo or bay.';
- if(!parked(p,WORK[t.work]))return 'Stop fully inside the marked game bay, facing the arrow.';
+ if(!CRATES.includes(t.id)||!WORK[t.work])return 'Unknown cargo or bay.';
+ if(!parked(p,WORK[t.work]))return 'Stop fully inside the marked bay, facing the arrow.';
  if(t.kind==='load'){if(t.work!=='depot')return 'Collect kit at the depot.';if(stockOnBed(stock))return 'One crate fits the cart.';if(stock[t.id]!=='depot')return 'That crate is no longer at the depot.';}
  else if(t.kind==='unload'){if(stockOnBed(stock)!==t.id)return 'That crate is not on this cart.';if(t.work!==t.id)return 'Wrong bay. Match the crate label to its destination.';}
  else return 'Unknown transfer.';

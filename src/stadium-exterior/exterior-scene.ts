@@ -38,7 +38,7 @@ export class ExteriorScene{
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));this.renderer.setClearColor(0x253e55);this.renderer.outputColorSpace=T.SRGBColorSpace;this.root.append(this.renderer.domElement);
-  this.renderer.domElement.setAttribute('aria-label','Fictional stadium and station game board');
+  this.renderer.domElement.setAttribute('aria-label','The stadium and the station');
   this.scene.add(this.room,new T.HemisphereLight(0xf1f5ff,0x526779,2.2));const sun=new T.DirectionalLight(0xffefc8,2.1);sun.position.set(-5,11,6);this.scene.add(sun);
   this.box(0,-.2,0,18,.38,13,0x6c8a77);this.box(-.9,.01,0,12.7,.07,9.2,0x858e96);
   this.box(-6.7,.04,-.5,2.7,.08,9.7,0x5e6773);for(let i=0;i<10;i++)this.box(-6.65,.095,-4.7+i*.86,.08,.02,.43,0xf1d685);this.box(-5.15,.085,.1,2.15,.06,8.8,0xa0a5a4);

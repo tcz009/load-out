@@ -90,3 +90,21 @@ export async function prepareBasePedStock(shift:import('@playwright/test').Locat
   await expect(shift).toHaveAttribute('data-direct-ped-phase','work',{timeout:60000});
   await expect(shift).toHaveAttribute('data-ped-strapped','false');
 }
+/** Walks the finished line, finds the loose joint and does it up, as a player would. */
+export async function walkTheLine(shift:import('@playwright/test').Locator){
+  await expect(shift).toHaveAttribute('data-phase','inspect',{timeout:60000});
+  const loose=Number(await shift.getAttribute('data-loose-joint'));expect(loose).toBeGreaterThanOrEqual(0);
+  for(let k=0;k<=loose;k++){await shift.locator('[data-bc=pick]').click({timeout:60000});await expect(shift).toHaveAttribute('data-joint',String(k),{timeout:60000});await expect(shift.locator('[data-bc=fit]')).toBeVisible({timeout:60000});
+    if(k<loose){await shift.locator('[data-bc=fit]').click();await expect(shift).toHaveAttribute('data-phase','inspect');await expect(shift).toContainText('That one is solid');}}
+  await shift.locator('[data-bc=fit]').click();await expect(shift).toHaveAttribute('data-phase','open',{timeout:60000});
+}
+/** Clips last: one on every joint of a Heras fence. */
+export async function clipTheFence(shift:import('@playwright/test').Locator,joints:number){
+  await expect(shift).toHaveAttribute('data-phase','clips',{timeout:60000});
+  for(let k=1;k<=joints;k++){await shift.locator('[data-bc=pick]').click({timeout:60000});await expect(shift).toHaveAttribute('data-clips',String(k),{timeout:60000});}
+}
+/** Five people put the peds back in the pack. */
+export async function putPedsAway(shift:import('@playwright/test').Locator,count:number){
+  await shift.getByRole('button',{name:'Put the peds away',exact:true}).click();await expect(shift).toHaveAttribute('data-crew-count','5',{timeout:60000});
+  await expect(shift).toHaveAttribute('data-ped-stock-count',String(count),{timeout:300000});await expect(shift).toHaveAttribute('data-placed','0');
+}

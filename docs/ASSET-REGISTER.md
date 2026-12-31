@@ -772,12 +772,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.cable-crew` — Cable Crew job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/cable-crew.webp` (registry path `assets/ui/jobs/cable-crew.webp`; served from the public root, 22.2 KB)
+- **Location / filename:** `public/assets/ui/jobs/cable-crew.webp` (registry path `assets/ui/jobs/cable-crew.webp`; served from the public root, 24.7 KB)
 - **Purpose:** Cable Crew on its card, as the job looks when it opens.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 480 × 300 px · 8:5
 - **Recommended resolution:** 480 × 300 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 22.2 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 50.0 KB max (shipped 24.7 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -912,12 +912,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.crew.terry` — Terry on the crew wall
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/crew/terry.webp` (registry path `assets/ui/crew/terry.webp`; served from the public root, 22.9 KB)
+- **Location / filename:** `public/assets/ui/crew/terry.webp` (registry path `assets/ui/crew/terry.webp`; served from the public root, 22.8 KB)
 - **Purpose:** Terry, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
 - **Screens:** `crew`
 - **Dimensions / aspect:** 480 × 560 px · 6:7
 - **Recommended resolution:** 480 × 560 px
-- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 22.9 KB)
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 22.8 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -968,12 +968,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.crew.dj` — DJ on the crew wall
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/crew/dj.webp` (registry path `assets/ui/crew/dj.webp`; served from the public root, 25.7 KB)
+- **Location / filename:** `public/assets/ui/crew/dj.webp` (registry path `assets/ui/crew/dj.webp`; served from the public root, 25.3 KB)
 - **Purpose:** DJ, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
 - **Screens:** `crew`
 - **Dimensions / aspect:** 480 × 560 px · 6:7
 - **Recommended resolution:** 480 × 560 px
-- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 25.7 KB)
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 25.3 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.
@@ -996,12 +996,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.crew.rosa` — Rosa on the crew wall
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/crew/rosa.webp` (registry path `assets/ui/crew/rosa.webp`; served from the public root, 20.9 KB)
+- **Location / filename:** `public/assets/ui/crew/rosa.webp` (registry path `assets/ui/crew/rosa.webp`; served from the public root, 20.8 KB)
 - **Purpose:** Rosa, chest up, for the crew wall. The same picture blacked out is their outline until they are met.
 - **Screens:** `crew`
 - **Dimensions / aspect:** 480 × 560 px · 6:7
 - **Recommended resolution:** 480 × 560 px
-- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 20.9 KB)
+- **Format / transparency / max size:** WEBP · transparency required · 80.0 KB max (shipped 20.8 KB)
 - **Replacement instructions:** Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** The running game, by scripts/menu-pictures/shoot.mjs.

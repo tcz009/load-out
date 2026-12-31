@@ -43,7 +43,7 @@ export function compatible(base:CaseKind,kind:CaseKind):boolean{
 export function candidate(shift:Shift,run:Run,kind:CaseKind,x:number,z:number,rot:0|1):Candidate{
  const p:Placed={kind,x,z,rot,y:0};
  const invalid=(issue:string)=>({item:p,issue});
- if(!shift.stock.some(s=>s.kind===kind&&count(run,kind)<s.count))return invalid('No more of this case in the manifest.');
+ if(!shift.stock.some(s=>s.kind===kind&&count(run,kind)<s.count))return invalid('No more of these cases left.');
  if(!Number.isInteger(x)||!Number.isInteger(z)||!(rot===0||rot===1))return invalid('Choose a room tile.');
  const footprintCells=cells(p);
  if(footprintCells.some(([a,b])=>a<0||b<0||a>=shift.w||b>=shift.d))return invalid('Turn the case or move it inside the room.');

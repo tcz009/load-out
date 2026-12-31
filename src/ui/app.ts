@@ -699,11 +699,11 @@ export class LoadOutApp {
         </div>
         <div class="fleet-tabs" id="fleet-tabs" role="group" aria-label="Vehicles" hidden></div>
         <div class="dock-topline">
-          <span id="dock-title">MANIFEST</span>
+          <span id="dock-title">LOAD LIST</span>
           <span id="dock-progress">0 / 0 loaded</span>
         </div>
         <div class="manifest-tray" id="manifest-tray" hidden></div>
-        <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Equipment manifest"></div>
+        <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Load list"></div>
         <div class="dock-meters">
           <div class="meter">
             <span class="meter-label">Balance</span>
@@ -1569,8 +1569,8 @@ export class LoadOutApp {
       </button>`;
     }).join('');
     const splitSection = `<section class="split-load-section" aria-label="Split Load jobs">
-      <div class="section-heading"><h2>Split Load</h2><span class="tiny-note">${splitBaseUnlocked ? 'Two vehicles · one manifest' : 'Clear Job 060 to open'}</span></div>
-      <p class="split-load-intro">One manifest, two vehicles. Switch tabs, split the kit and make both loads pass.</p>
+      <div class="section-heading"><h2>Split Load</h2><span class="tiny-note">${splitBaseUnlocked ? 'Two vehicles · one load list' : 'Clear Job 060 to open'}</span></div>
+      <p class="split-load-intro">One load list, two vehicles. Switch tabs, split the kit and make both loads pass.</p>
       <div class="level-list split-load-list">${splitRows}</div>
     </section>`;
     screen.innerHTML = `
@@ -1650,7 +1650,7 @@ export class LoadOutApp {
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
       <section class="locker-section crew-qualification"><div class="section-heading"><h2>Crew qualifications</h2><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Jobs</button></section>
-      <section class="locker-section crew-qualification"><div class="section-heading"><h2>Game tickets</h2><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every game-only ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to the training yard</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><h2>Game tickets</h2><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to the training yard</button></section>
       ${careerAwardLedgerHtml(careerAwards)}
       <section class="locker-section event-ledger"><div class="section-heading"><h2>Your event ledger</h2><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)${r.festivalHost?' · 🏅 Festival Host':''}${(()=>{const receipt=ledger.settlements?.find(s=>s.projectId===r.projectId)?.receipt;return receipt?' · '+receipt.score+'/100 · '+(receipt.net>=0?'Profit ':'Loss ')+Math.abs(receipt.net).toLocaleString('en-GB')+' cr'+(receipt.metBrief?'':' · Brief missed'):r.rating?' · '+r.rating.score+'/100':'';})()}</small></div>`).join(''):'<p class="page-footnote">Finish your first show and return all hire kit to record the result. Career projects settle once; successful profitable briefs earn hire credits.</p>'}</section>
       <section class="locker-section">
@@ -1895,7 +1895,7 @@ export class LoadOutApp {
       : '';
     const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
     const splitNote = level.vehicleIds
-      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one manifest. Pick a vehicle tab, split the kit and send both when their meters are happy.</span></div>`
+      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one load list. Pick a vehicle tab, split the kit and send both when their meters are happy.</span></div>`
       : '';
     const html = `
       <div class="brief-main">
@@ -2006,8 +2006,7 @@ export class LoadOutApp {
       <h2 class="modal-title">Endless incoming kit.</h2>
       <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
       <div class="brief-goals">
-        <span><b>▦</b> No manifest, no countdown. Just the queue.</span>
-        <span><b>★</b> 12+ items for two stars, 24+ for three.</span>
+        <span><b>▦</b> No list, no countdown. Just the queue.</span>
         <span><b>◆</b> The shift ends when none of the queue fits.</span>
       </div>
       <div class="modal-actions">
@@ -3127,7 +3126,7 @@ export class LoadOutApp {
     }
     this.byId('hud-mode').textContent = label;
     this.byId('hud-title').textContent = level.title;
-    this.byId('dock-title').textContent = this.isTetrisMode ? 'INCOMING QUEUE' : 'MANIFEST';
+    this.byId('dock-title').textContent = this.isTetrisMode ? 'INCOMING QUEUE' : 'LOAD LIST';
     this.updateHudClock(true);
   }
 
