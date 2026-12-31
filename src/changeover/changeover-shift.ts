@@ -7,6 +7,7 @@ import {fxQuality} from '../fx/fx-core';
 import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {at,wrapAngle,type Solid} from '../plant/forklift-motion';
+import {StagePointer,onFoot} from './changeover-way';
 import {WayMarker,type Shot} from '../plant/platform-view';
 import {JobQuality} from '../render/job-quality';
 import {pedestrianClear,pedestrianRoute,type PedestrianSolid} from '../render/pedestrian-nav';
@@ -87,14 +88,14 @@ export class ChangeoverShift{
  private hear(id:string,volume:number,rate=1){void this.audio.playYard(id,{volume,rate});}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  const s=this.save;this.me=new StageWalk(s.me,PACE.walk,PACE.turn);this.second=new SecondHand();this.motion=null;this.pending=null;this.assist=null;this.turn.off();this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;
+  const s=this.save;this.me=new StageWalk(s.me,PACE.walk,PACE.turn);this.second=new SecondHand();this.motion=null;this.pending=null;this.assist=null;this.turn.off();this.atBox=false;this.late=s.tally.time>this.plan.seconds;this.told.clear();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.yaw=0;this.sight=null;this.leading.reset();
   this.venue.layout(this.plan);this.props.layout(s);this.cast.strike();this.showing=s.phase==='strip'||s.phase==='result'?60:-1;if(this.showing>=0)this.cast.layout(s,this.plan);this.pick=s.shift;this.card=s.phase==='result';this.front();if(this.card)this.end.skip();this.refresh(true);this.hud();
  }
  /** The DJ, waiting in the wing for another go. */
  private front(){this.ended=0;this.last=-1;this.end?.dispose();this.walkOn=new ClapsOn(FRONT_EYE);/* There already while nobody is looking: a finished figure's feet stay where they stood last. */this.walkOn.place(this.cast.front.actors[0],0);this.end=new CrewTurnsUp(this.cast.front.actors[0],this.walkOn,{floor:floorOf(this.audio,this.voice),line:crewLineAt('band-changeover','act-on'),skin:()=>this.cast.people.skin(WHO.front),reducedMotion:this.reduced});}
  /** The DJ has had their moment, or the player has seen enough. */
  private enough(){if(this.card)return;if(!this.end.over)this.end.skip();this.last=Math.max(0,this.last);this.card=true;this.cut=true;this.hud();}
- private refresh(opened=false){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);const back=pusherSpot(this.motion.pose,rolling.body);this.walkUp.reset();this.gripped=opened;/* Opened part way through a push: already behind it. */if(opened){this.me.x=back.x;this.me.z=back.z;this.me.heading=n.heading;}this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=walkable(this.solids);this.around=[...this.ground,...this.cast.standing,person('second',this.second.walk)];}
+ private refresh(opened=false){const r=activeRiser(this.save),rolling=r&&this.save.risers[r.id].step==='rolling'?r:null;if(rolling&&!this.motion){const n=this.save.risers[rolling.id];this.motion=new RiserMotion(still(n.x,n.z,n.heading),rolling.body);const back=pusherSpot(this.motion.pose,rolling.body);this.walkUp.reset();this.gripped=opened;/* Opened part way through a push: already behind it. */if(opened){this.me.x=back.x;this.me.z=back.z;this.me.heading=n.heading;}this.controls.resetLook();this.controls.creep=false;this.me.stop();}if(!rolling&&this.motion){this.motion=null;this.loop?.stop();this.loop=null;this.controls.resetLook();}this.solids=solidsNow(this.save,rolling?.id??null);this.ground=onFoot(this.solids);this.around=[...this.ground,...this.cast.standing,person('second',this.second.walk)];}
  private choose(k:string,n:number){
   this.audio.play('click');
   if(k==='shift'){if((n===1||n===2||n===3)&&unlocked(this.save,n)){this.pick=n;if(this.save.shift!==n){this.save=beginShift(this.save,n);this.keep();this.restore();}this.hud();}return;}
@@ -210,7 +211,7 @@ export class ChangeoverShift{
   const next=this.nearest(),far=next?Math.hypot(next.x-this.me.x,next.z-this.me.z):0;
   // Fitting the skirt is seen from the front, with both ends of the riser in the picture.
   const cloth=next?.thing.startsWith('skirt')&&this.viewMode!=='high'&&(s.hold||far<3.2)?this.plan.risersOn.find(q=>q.id===next.thing.split(':')[1]):null;
-  if(cloth){const n=s.risers[cloth.id],z=n.z+cloth.body.hx;this.yaw=this.sight=Math.PI;return {eye:V(n.x+.4,2.4,z+(tall?5.3:3.8)*look.zoom),target:V(n.x,.55,z),fov:tall?68:52};}if(next&&far>1.5)this.sight=Math.atan2(next.x-this.me.x,next.z-this.me.z);
+  if(cloth){const n=s.risers[cloth.id],z=n.z+cloth.body.hx;this.yaw=this.sight=Math.PI;return {eye:V(n.x+.4,2.4,z+(tall?5.3:3.8)*look.zoom),target:V(n.x,.55,z),fov:tall?68:52};}const sight=this.leading.sight(this.me);if(sight!==null)this.sight=sight;
   const wing=this.me.x>7,face=this.sight!==null?this.sight:r&&Math.hypot(s.risers[r.id].x-this.me.x,s.risers[r.id].z-this.me.z)<4.5?s.risers[r.id].heading:wing?-Math.PI/2:0,turn=wrapAngle(face-this.yaw);this.yaw=this.cut?face:wrapAngle(this.yaw+clamp(turn,-dt*2.2,dt*2.2)*Math.min(1,Math.abs(turn)*2+.05));yaw=this.yaw;f=V(this.me.x,1.05,this.me.z);const over=this.viewMode==='high'?0:.42;f.x-=Math.cos(yaw)*over;f.z+=Math.sin(yaw)*over;
   if(this.viewMode==='high'){const u=next?Math.min(far,7):0,mx=f.x+Math.sin(yaw)*u*.5,mz=f.z+Math.cos(yaw)*u*.5;return {eye:V(mx-Math.sin(yaw)*1.6,((tall?10:7.8)+u*(tall?.55:.9))*look.zoom,mz-Math.cos(yaw)*1.6),target:V(mx,0,mz),fov:52};}
   const low=this.viewMode==='side',d=(tall?4.5:3.9)*look.zoom*(low?.72:1),h=yaw+Math.PI+look.yaw+(low?.5:0),e=clamp((low?.2:.42)+look.pitch,.05,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.35,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*1.3,.75,f.z+Math.cos(yaw)*1.3),fov:tall?62:52};
@@ -233,7 +234,9 @@ export class ChangeoverShift{
  private pointer(){
   const s=this.save,r=activeRiser(s),w=this.view.clientWidth,h=this.view.clientHeight;if(!this.active||this.atBox){this.way.hide();return;}
   if(this.motion&&r){const m=riserMiss(r,this.motion.pose);if(m.inside)this.way.hide();else this.way.show(r.to,(r.bay?'Bay · ':'Marks · ')+m.off.toFixed(1)+' m',this.camera,w,h);return;}
-  const t=this.nearest();if(!t||this.ready()){this.way.hide();return;}this.way.show(t,t.label[0].toUpperCase()+t.label.slice(1)+' · '+Math.max(1,Math.round(Math.hypot(t.x-this.me.x,t.z-this.me.z)))+' m',this.camera,w,h);
+  const t=this.leading.target,g=this.leading.lead;if(!t||!g||this.ready()){this.way.hide();return;}
+  // Clear of the crew buttons and the words above them, and sideways of the clock.
+  this.way.show(g,t.label[0].toUpperCase()+t.label.slice(1)+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h,0,{me:this.me,thing:{x:t.x,z:t.z,...(t.thing.startsWith('mark')||t.thing.startsWith('brake')?{half:.2,top:.25}:{half:.4,top:Math.min(1.5,t.y+.3)})},last:g.last,clear:w<h?[{x0:0,y0:0,x1:w,y1:168}]:[{x0:0,y0:0,x1:392,y1:102},{x0:w-92,y0:h*.52,x1:w,y1:h}]});
  }
  /** Light up what is wanted next, and show where a carried thing would land. */
  private hints(){
@@ -250,8 +253,8 @@ export class ChangeoverShift{
   else{const t=this.ready(),low=t?.thing.startsWith('brake')?.8:0;this.crouch+=(low-this.crouch)*Math.min(1,dt*6);this.cast.hold(a,hands,s.hold?.06:this.crouch,this.grip);const n=r&&s.risers[r.id],kneel=n&&this.second.kneeling?.85:0;this.mateLow+=(kneel-this.mateLow)*Math.min(1,dt*6);this.cast.hold(b,null,this.mateLow);}
   this.wrist.set(h.x,.9,h.z);this.cast.cue(dt,this.showing>=0&&this.showing<4);
  }
- /** The nearest thing wanted now: the camera swings gently round to it. */
- private nearest(){const l=targets(this.save);return l.length?l.reduce((a,b)=>Math.hypot(a.x-this.me.x,a.z-this.me.z)<=Math.hypot(b.x-this.me.x,b.z-this.me.z)?a:b):null;}private sight:number|null=null;
+ /** What the pointer is on: the camera swings gently round to the way there. */
+ private leading=new StagePointer();private nearest(){return this.leading.target;}private sight:number|null=null;
  private crouch=0;private mateLow=0;
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
@@ -261,11 +264,11 @@ export class ChangeoverShift{
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const t=this.active&&!this.assistOn?this.ready():null,key=t?t.verb+'|'+t.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!t;if(t){b.children[0].textContent=t.verb;b.children[1].textContent=t.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
-  this.hints();this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.root.dataset.rendered='true';
+  this.leading.look(total,this.active&&!this.motion&&!this.atBox?targets(this.save):[],this.me,[...this.ground,...this.cast.standing],this.second.walk,person('second',this.second.walk));this.hints();this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.root.dataset.rendered='true';
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,s=this.save,p=this.motion?.pose,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(',');d.me=f(this.me.x,this.me.z,this.me.heading);d.yaw=this.yaw.toFixed(3);d.riser=p?f(p.x,p.z,p.heading,p.vx,p.vz,p.turn,p.castor):'';d.grip=String(this.gripped);d.active=activeRiser(s)?.id??'';d.hold=s.hold?s.hold.kind+' '+s.hold.id:'';d.targets=targets(s).map(t=>t.thing).join(' ');d.tally=[s.tally.bumps,s.tally.mc,s.tally.patch,s.tally.calls,Math.round(s.tally.time)].join(',');d.calls=String(this.calls);d.tris=String(this.renderer.info.render.triangles);d.showing=this.showing.toFixed(1);d.going=this.pending?.thing??'';d.ending=this.end.stage;d.people=String(Object.values(WHO).filter(w=>this.cast.people.skin(w)).length);
+  const d=this.root.dataset,s=this.save,p=this.motion?.pose,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(',');d.me=f(this.me.x,this.me.z,this.me.heading);d.yaw=this.yaw.toFixed(3);const lead=this.leading.lead;d.lead=lead?f(lead.x,lead.z):'';d.riser=p?f(p.x,p.z,p.heading,p.vx,p.vz,p.turn,p.castor):'';d.grip=String(this.gripped);d.active=activeRiser(s)?.id??'';d.hold=s.hold?s.hold.kind+' '+s.hold.id:'';d.targets=targets(s).map(t=>t.thing).join(' ');d.tally=[s.tally.bumps,s.tally.mc,s.tally.patch,s.tally.calls,Math.round(s.tally.time)].join(',');d.calls=String(this.calls);d.tris=String(this.renderer.info.render.triangles);d.showing=this.showing.toFixed(1);d.going=this.pending?.thing??'';d.ending=this.end.stage;d.people=String(Object.values(WHO).filter(w=>this.cast.people.skin(w)).length);
   const b=this.view.getBoundingClientRect(),q=V();d.spots=this.active?this.things().filter(o=>o.want).map(o=>{q.copy(o.at).project(this.camera);return o.thing+'@'+Math.round((q.x*.5+.5)*b.width)+','+Math.round((-q.y*.5+.5)*b.height)+(Math.abs(q.z)>1?'!':'');}).join(' '):'';
   if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}
  }

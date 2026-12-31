@@ -20,6 +20,10 @@ for(const id of [2,3] as const)test('Band Changeover, shift '+id+' by hand: rise
  await playShift(page,async b=>{await page.waitForTimeout(700);drawn.push(b+' '+await s.getAttribute('data-calls'));await page.screenshot({path:info.outputPath('shift'+id+'-'+b+'.png')});},840000);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page),t=o.tally;console.log('shift '+id+': '+o.stars[id-1]+' stars, '+Math.round(t.time)+' s, bumps '+t.bumps+', pieces drawn '+drawn.join(', '));
  expect(o.stars[id-1]).toBeGreaterThanOrEqual(2);for(const r of [...SHIFTS[id-1].risersOff,...SHIFTS[id-1].risersOn])expect(o.risers[r.id].brakes,r.id).toEqual([true,true,true,true]);expect(errors).toEqual([]);
 });
+for(const [id,w,h] of [[1,390,844],[2,844,390]] as const)test('Band Changeover, shift '+id+' by nothing but the pointer, '+w+' by '+h,async({page},info)=>{
+ test.skip(id>1&&SLOW&&info.project.name==='iphone-chromium','needs a normal frame rate to steer');test.setTimeout(1100000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page,beginShift({stars:[3,3,0],tips:[0,0,0]},id));await s.locator('[data-sl=start]').click();
+ await playShift(page,async b=>{await page.screenshot({path:info.outputPath('pointer'+id+'-'+b+'.png')});},1000000,true);await expect(s.locator('.sl-stars')).toBeVisible({timeout:30000});const o=await saved(page);console.log('pointer only, shift '+id+': '+o.stars[id-1]+' stars, '+Math.round(o.tally.time)+' s');expect(errors).toEqual([]);
+});
 test('Band Changeover: front line before risers, keeps its place, and the crew can do it',async({page})=>{
  test.setTimeout(300000);const early=beginShift({stars:[3,0,0],tips:[0,0,0]},2);early.phase='clear';early.me={x:-1.9,z:-2.7};const s=await open(page,early);
  for(const b of ['.pt-head [data-pt=exit]','.pt-head [data-pt=view]','.pt-crew [data-pt=crew-whole]']){const q=(await s.locator(b).boundingBox())!;expect(Math.min(q.width,q.height),b).toBeGreaterThanOrEqual(43.5);}

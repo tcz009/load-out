@@ -11,7 +11,7 @@ export type Beat='clear'|'off'|'on'|'set'|'box'|'check'|'prop'|'stand'|'strip'|'
  * presses "Crew does it".
  * One question to the page per push of the stick: slower than about half a second
  * a decision and nobody could steer a riser, however well the game runs. */
-export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=>{},limit=600000){
+export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=>{},limit=600000,/** on foot they only ever walk at the pointer and press the one button: nothing in the picture is touched */pointer=false){
  const job=page.locator('.changeover'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset,creep:String(e.querySelector('.pt-mid [data-pt=creep]')?.getAttribute('aria-pressed')==='true')}) as Record<string,string>),end=Date.now()+limit;
  let stick:{x:number;y:number}|null=null,held=false,thumb={x:0,y:0};const drop=async()=>{if(held){held=false;await page.mouse.up();}},keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
  const push=async(steer:number,throttle:number)=>{
@@ -33,6 +33,10 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
    Object.assign(m!.pose,{x,z,heading,vx,vz,turn,castor});const o=pilot.next(dt,m!,solids);if(pilot.lost)throw new Error('No way: '+JSON.stringify(s));
    if(pilot.done||Math.hypot(plan.to.x-x,plan.to.z-z)<.05&&Math.abs(wrapAngle(plan.to.heading-heading))<.03){await push(0,0);await key('z',false);await key('c',false);const b=job.locator('.co-act');if(await b.isVisible())await b.click({timeout:2000}).catch(()=>{});await page.waitForTimeout(150);continue;}
    if((s.creep==='true')!==!!o.creep)await page.keyboard.press('e');await push(o.steer,o.throttle);await key('z',o.side>.25);await key('c',o.side<-.25);hands++;continue;
+  }
+  if(pointer&&s.mode==='walk'){
+   await key('z',false);await key('c',false);pilot=null;const b=job.locator('.co-act');if(!s.going&&await b.isVisible()){await drop();await b.click({timeout:2000}).catch(()=>{});await page.waitForTimeout(200);continue;}
+   if(s.going||!s.lead){await drop();await page.waitForTimeout(80);continue;}const [x,z]=s.me.split(',').map(Number),[lx,lz]=s.lead.split(',').map(Number),yaw=Number(s.yaw),dx=lx-x,dz=lz-z,d=Math.hypot(dx,dz)||1;await push((-dx*Math.cos(yaw)+dz*Math.sin(yaw))/d,(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d);await page.waitForTimeout(40);continue;
   }
   await drop();await key('z',false);await key('c',false);pilot=null;
   if(s.mode==='box'){await tell('box');const a=await save(),set=SHIFTS[a.shift-1].set.find(i=>'set:'+i.id===a.hold?.id);if(!set)continue;const spot=s.spots.split(' ').find(t=>t.startsWith('sock:'+set.socket+'@'));if(spot){await page.waitForTimeout(700);const fresh=(await read()).spots.split(' ').find(t=>t.startsWith('sock:'+set.socket+'@'));if(fresh)await tapAtSpot(fresh);await page.waitForTimeout(300);}continue;}
