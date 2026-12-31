@@ -7,7 +7,7 @@ import type {StageSound} from './soundcheck-sound';
 /** One soundcheck from the first listen to the last level: what is being heard, where the sound man is, and what their
  * hands are on. The screen draws it and passes on touches; the crew buttons play it through the same moves. */
 export type Cue='play'|'wrong'|'look'|'take'|'plug'|'mend'|'hot'|'set'|'desk'|'lit'|'done';
-export interface Stagehand{me:StageWalk;work:Work;readonly ready:boolean;readonly lamps:LampState[];take(on:boolean):void;set(f:ReadonlyMap<Channel,Fault>):void;mend(ch:Channel):void;toDesk(lights:boolean):void}
+export interface Stagehand{me:StageWalk;work:Work;readonly ready:boolean;/** the hand has got to the clamp */readonly onClamp:boolean;readonly lamps:LampState[];take(on:boolean):void;set(f:ReadonlyMap<Channel,Fault>):void;mend(ch:Channel):void;toDesk(lights:boolean):void}
 /** What a finger can do at the desk just now. */
 export type Choice={act:'listen';ch:Channel}|{act:'fine'}|{act:'fix'};
 /** How near is there. */
@@ -47,7 +47,7 @@ export class SoundJob{
   if(to==='set'){const s=this.step;if(s.do==='light')return;this.task=new KnobTask(s.do==='ring'?'ring':'level',this.p.step*1.7+this.p.day+1);this.solo=s.ch;this.on.work={kind:'knob',ch:s.ch,turn:this.task.value};}else this.on.work=to==='ask'&&this.lamp!==null?{kind:'fader',lamp:this.lamp,turn:this.up}:null;
  }
  /** The lights as they stand: the ones already done stay on low, the one in hand as far up as its fader. */
- private lights(){this.steps.forEach((q,i)=>{if(q.do!=='light')return;const l=this.on.lamps[q.lamp],now=i===this.p.step&&!this.p.done;l.level=now?this.up:this.p.step>i?this.lamp===null?.5:.22:0;if(now){l.fix=this.fix;l.aim=this.aim?this.aim.aim:l.aim;}});}
+ private lights(){this.steps.forEach((q,i)=>{if(q.do!=='light')return;const l=this.on.lamps[q.lamp],now=i===this.p.step&&!this.p.done;l.level=now?this.up:this.p.step>i?this.lamp===null?.5:.22:0;if(now){l.fix=this.fix;l.aim=this.aim?this.aim.aim:l.aim;}l.clamp=now&&this.aim?this.aim.clamp:l.fault==='aim'?0:1;l.turning=now&&!!this.aim&&(this.hold||this.aim.clamp>0);});}
  private wrong(t:string){this.p.mistakes++;this.slipped=true;this.say(t,5.5);this.cue('wrong',this);}
  choose(c:Choice){
   if(this.stage!=='ask'&&this.stage!=='hunt'||this.p.done)return;const s=this.step;if(s.do==='ring')return;
@@ -88,7 +88,7 @@ export class SoundJob{
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);if(this.p.done)return;if(this.solo&&(this.stage==='ask'||this.stage==='hunt'))this.heard+=dt;if(knob!==null)this.want=knob;
   this.lights();  if(!this.on.ready)return;
   if(this.stage==='ask'&&this.on.work?.kind==='fader'){this.up+=Math.max(-1.6*dt,Math.min(1.6*dt,this.want-this.up));this.on.work.turn=this.up;if(this.up>=UP)this.heard+=dt;return;}
-  if(this.stage==='fix'&&this.aim){if(this.aim.step(dt,this.hold,NEAR_ENOUGH,this.time)){this.hold=false;this.lights();this.cue('mend',this);this.mendedLight();}return;}
+  if(this.stage==='fix'&&this.aim){if(this.aim.step(dt,this.hold&&this.on.onClamp,NEAR_ENOUGH,this.time)){this.hold=false;this.lights();this.cue('mend',this);this.mendedLight();}return;}
   if(this.stage==='set'&&this.task&&this.on.work?.kind==='knob'){
    const t=this.task,hots=t.hots;t.step(dt,this.want);this.on.work.turn=t.value;if(t.hots>hots){this.p.mistakes++;this.cue('hot',this);}
    if(t.finished){this.cue('set',this);this.onward();}

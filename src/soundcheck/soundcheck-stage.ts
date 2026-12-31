@@ -7,7 +7,7 @@ import {ChangeVenue,Stock,canvasTexture,loadChangeArt,type ChangeArt} from '../c
 import {addBox} from '../forklift/forklift-rigs';
 import type {AudioEngine} from '../game/audio';
 import {crewLineAt} from '../game/crew-chat';
-import {place,type Hold} from '../hoists/truss-cast';
+import {onItsWay,place,type Hold} from '../hoists/truss-cast';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {loadPlantArt} from '../plant/native-plant';
 import type {Solid} from '../plant/forklift-motion';
@@ -17,7 +17,7 @@ import {floorOf} from '../render/arrivals/beats';
 import {CrewTurnsUp,onFoot} from '../render/arrivals/crew-turns-up';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {LIGHTS,STAND,STANDS,StageLights,type LampState} from './soundcheck-lights';
+import {LIGHTS,STAND,STANDS,StageLights,type LampState,type LampHold,ROUND} from './soundcheck-lights';
 import {CHANNELS,HOLES,NAMES,WRONG_HOLE,type Channel,type Fault,type FixTask,type Place,type Step} from './soundcheck-plan';
 import {HITS,LOOP,SNARE} from './soundcheck-sound';
 /** The festival stage in the afternoon, set for the band and with nobody in the field yet. The desk is at the side of it.
@@ -76,13 +76,18 @@ export const knobAt=(ch:Channel)=>V(DESK.x+.27,KNOB_Y,DESK.z-.33+CHANNELS.indexO
 /** The four faders of the lights: 0 is towards whoever stands there. */
 export const faderAt=(i:number,v:number)=>V(DESK.x+.31-.09*v,KNOB_Y+.012,LIGHT_DESK.z-.2+i*.115);
 const SWING=.5,REST=.5;
+/** A lead from one plug to the other. Straight out of the plug, over in one round droop, and it meets the boards lying flat: no corners.
+ * The runs over the shoulder and out of the trunk in the Cable Crew job are bent the same way, through many close points. */
+export function leadRun(a:T.Vector3,ao:T.Vector3,b:T.Vector3,bo:T.Vector3,bow:number){
+ const y=.012,flat=(v:T.Vector3)=>V(v.x,0,v.z),go=flat(b).sub(flat(a)).normalize();
+ const fall=(e:T.Vector3,o:T.Vector3,to:T.Vector3)=>{const way=flat(o).multiplyScalar(1.4).add(to).normalize(),high=Math.max(0,e.y-y),k=Math.min(.2,.07+high*.12),land=flat(e).addScaledVector(flat(o),k).addScaledVector(way,.12+high*.42).setY(y),c=new T.CubicBezierCurve3(e.clone(),e.clone().addScaledVector(o,k),land.clone().addScaledVector(way,-.16-high*.3),land);return {land,way,run:Array.from({length:15},(_,i)=>c.getPoint(i/14)).map(p=>p.setY(Math.max(y,p.y)))};};
+ const p=fall(a,ao,go),q=fall(b,bo,go.clone().negate()),d=q.land.clone().sub(p.land),l=d.length()||1,n=V(-d.z/l,0,d.x/l).multiplyScalar(Math.min(bow,l*.22)),c=new T.CubicBezierCurve3(p.land,p.land.clone().addScaledVector(p.way,l*.36).add(n),q.land.clone().addScaledVector(q.way,l*.36).sub(n),q.land);
+ return [...p.run,...Array.from({length:22},(_,i)=>c.getPoint((i+1)/23).setY(y)),...q.run.reverse()];
+}
 class Lead{
  readonly mesh:T.Mesh;private key='';constructor(parent:T.Object3D,color:number,private readonly bow:number){this.mesh=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({color,roughness:.65}));this.mesh.castShadow=true;this.mesh.frustumCulled=false;parent.add(this.mesh);}
- /** From one plug to the other: out of the hole, down to the boards, and along them with some slack. */
  set(a:T.Vector3,ao:T.Vector3,b:T.Vector3,bo:T.Vector3){
-  const key=[...a.toArray(),...b.toArray()].map(n=>n.toFixed(3)).join();if(key===this.key)return;this.key=key;const y=.016,p=a.clone().addScaledVector(ao,.1),q=b.clone().addScaledVector(bo,.1),d=q.clone().sub(p).setY(0),l=d.length()||1,n=V(-d.z/l,0,d.x/l).multiplyScalar(this.bow),on=(u:number,w:number)=>V(p.x+d.x*u,y,p.z+d.z*u).addScaledVector(n,w);
-  const down=(e:T.Vector3,o:T.Vector3)=>V(e.x+o.x*.09,Math.max(y,e.y*.42),e.z+o.z*.09+.05);
-  const run=[a.clone(),p,down(p,ao),on(.06,.2),on(.3,1),on(.65,-.55),on(.94,0),down(q,bo),q,b.clone()];this.mesh.geometry.dispose();this.mesh.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(run,false,'centripetal'),56,.009,6);
+  const key=[...a.toArray(),...b.toArray()].map(n=>n.toFixed(3)).join();if(key===this.key)return;this.key=key;this.mesh.geometry.dispose();const run=leadRun(a,ao,b,bo,this.bow);this.mesh.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(run,false,'centripetal'),110,.009,6);this.mesh.userData.run=run;
  }
  dispose(){this.mesh.geometry.dispose();(this.mesh.material as T.Material).dispose();}
 }
@@ -99,9 +104,9 @@ export class SoundStage{
  readonly scene=new T.Scene();readonly me=new StageWalk({x:DESK_SPOT.x,z:DESK_SPOT.z},2.1);readonly cast:CrewCast;readonly bodies:Record<Who,Body>;
  /** what the hands of the sound man are on */work:Work=null;/** a good lead over the shoulder... in the hand */carrying=false;
  /** who is being heard just now, and how far round the tune is */playing=new Set<Channel>();at=0;
- private readonly lights:StageLights;private readonly faders:T.Object3D[]=[];private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
+ readonly lights:StageLights;private readonly faders:T.Object3D[]=[];private readonly stock:Stock<string>;private readonly venue:ChangeVenue;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly gait=new CrewWalk();private readonly props=new T.Group();private readonly textures:T.Texture[]=[];
  private readonly booms:Record<'drums'|'voice',T.Group>;private readonly knobs=new Map<Channel,T.Group>();private readonly leds=new Map<Channel,T.MeshBasicMaterial>();private readonly plugs=new Map<string,T.Group>();private readonly leads=new Map<Channel,Lead>();private readonly sticks:T.Mesh[]=[];private readonly guitars=new Map<string,T.Group>();private readonly coils:T.Object3D[]=[];private readonly inHand:T.Object3D;
- private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;/** the daylight taken down a little while the lights are looked at */private dusk=0;private settle=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
+ private faults=new Map<Channel,Fault>();private up=new Map<string,number>();private ending:CrewTurnsUp;private readonly arrive:()=>CrewTurnsUp;private time=0;private field=0;/** the daylight taken down a little while the lights are looked at */private dusk=0;private settle=0;/** how long the hand has been wanted on the clamp */private turned=0;private was:Work=null;/** half a step back from what they were at, before they turn away */private away:Spot|null=null;
  constructor(art:SoundArt,models:SoundModels,audio:AudioEngine,readonly reduced:boolean){
   const s=this.scene;this.stock=new Stock(art as unknown as Record<string,T.Group>);
   // The kit comes with its own seat, dead centre. It goes, and one stands where both pedals can be reached.
@@ -162,9 +167,9 @@ export class SoundStage{
   if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
   if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
   if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
-  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:'left'|'right'|'plug'|'frame'|'side')=>l.hold(i,what),up=(n:number)=>l.along(i,V(n*.68,.73,0));
-   if(w.kind==='aim')return {holds:[this.grip(on('right'),up(-1),V(-.35,-.2,-.9),-1,y),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
-   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),this.grip(on('left'),up(1),V(.35,-.2,-.9),1,y)],lean:.04,low:0};
+  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand is round the back end of it, whatever the right one does */back=()=>this.hand(on('back'),l.along(i,ROUND.clone()).applyAxisAngle(UP,-y),V(.1,-.95,-.2),1,y);
+   if(w.kind==='aim')return {holds:[this.lamps[i].turning?{...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),-1,y),from:l.onYoke(i,V(0,0,-1),true)}:this.hand(on('yoke'),l.onYoke(i,V(1,0,0)).applyAxisAngle(UP,-y),V(-.1,-.5,-.85),-1,y),back()],lean:.13,low:0};
+   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),this.hand(on('end'),l.along(i,V(-1,0,0)).applyAxisAngle(UP,-y),V(.6,-.75,-.3),1,y)],lean:.04,low:0};
    return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),this.hand(on('side'),V(-1,0,0),V(.4,-.4,-.8),1,y)],lean:0,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
@@ -216,12 +221,15 @@ export class SoundStage{
   if(!this.work&&this.away){const a=this.away,dx=a.x-this.me.x,dz=a.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.7*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}if(l-go<.004)this.away=null;this.settle=0;}
   else if(!this.work){this.me.step(dt,want,ground);this.settle=0;}
   else{const s=this.stand(this.work);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);const hold=this.work.kind==='aim'&&this.settle>.7;this.settle=(hold?l<.3:l<.03)&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<(hold?.5:.05)?this.settle+dt:0;}
+  this.turned=this.work?.kind==='aim'&&this.lamps[this.work.lamp].turning?this.turned+dt:0;
   const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=REST+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
   place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();LIGHTS.forEach((_,i)=>this.faders[i].position.copy(faderAt(i,this.lamps[i].level)));this.lights.step(dt,this.reduced);this.ending.update(dt);
  }
  /** True once the hands are on it. */
  get ready(){return this.settle>.7;}
- private stand(w:NonNullable<Work>):Spot{if(w.kind==='knob')return AT_KNOBS;if(w.kind==='fader')return {...LIGHT_SPOT,x:AT_KNOBS.x};if(w.kind==='fix')return this.workSpot(w.task);const front=w.kind==='light'&&w.task.fault==='colour',s=lampSpot(w.lamp,front);return front?{...s,z:s.z+.1}:this.lights.behind(w.lamp,w.kind==='light'?.7:.6);}
+ /** The right hand is round the bar of the clamp, not on its way there. */
+ get onClamp(){const w=this.work,s=this.bodies.sound.skin;return w?.kind==='aim'&&this.lamps[w.lamp].turning&&this.turned>.05&&s.grips.R.weight>=1&&onItsWay(s,'R').length()<.012;}
+ private stand(w:NonNullable<Work>):Spot{if(w.kind==='knob')return AT_KNOBS;if(w.kind==='fader')return {...LIGHT_SPOT,x:AT_KNOBS.x};if(w.kind==='fix')return this.workSpot(w.task);const front=w.kind==='light'&&w.task.fault==='colour',s=lampSpot(w.lamp,front);return front?{...s,z:s.z+.1}:this.lights.behind(w.lamp,w.kind==='light'?.7:.545);}
  /** Half a step in from where they walked up to. */
  private workSpot(t:FixTask):Spot{const s=t.fault==='dead'?SPOTS.box:SPOTS.source[t.ch!],d=t.fault==='dead'?.17:t.ch==='guitar'?.23:.13;return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d,yaw:s.yaw};}
  /** People and light, once a picture, and the field filling at the end. */
