@@ -94,7 +94,7 @@ export class EndAssist{
   out.input.drive=this.machine(dt,j,out);return out;
  }
  private machine(dt:number,j:EndJob,out:Out):ForkInput{
-  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;/* too near something to turn at all: a bit of room first, and then look again */const clear=this.rolling?null:roll(j);if(clear){this.rolling=true;this.queue.unshift(()=>[clear],()=>{this.rolling=false;return [];});}return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=setOff('you',steps,j.motion.pose,j.motion.carrying);}
+  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=setOff('you',steps,j.motion.pose,j.motion.carrying);}
   const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),this.rolling?[]:j.claims(j),j.room(a),this.rolling?()=>true:j.openFor(null),this.rolling?[]:j.queue(null));
   // Each waiting for the other: this one gets right out of it, and starts again.
   if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){const out=roll(j);if(out){this.gone=this.rolling=true;j.plan=null;this.queue=[()=>[out],()=>{this.rolling=false;this.wait=6;this.gone=false;return [];}];return STILL;}
