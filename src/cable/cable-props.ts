@@ -5,7 +5,7 @@ import {at,wrapAngle} from '../plant/forklift-motion';
 import {disposePlantTree} from '../plant/native-plant';
 import {fuse,paintedMaterial} from '../plant/fuse';
 import {welded} from '../render/scene-performance';
-import {CABLE,PIECE,PULL,PUT,STACK,TRUNK,pickTime,stackY} from './cable-plan';
+import {CABLE,PIECE,PULL,ROAD,PUT,STACK,TRUNK,pickTime,stackY} from './cable-plan';
 import type {CableJob,Piece} from './cable-job';
 import type {CableStock} from './cable-venue';
 /** The kit in people's hands: the trunk with the cable in it, the cable itself, and the ramps. */
@@ -20,11 +20,14 @@ class Rope{
  readonly mesh:T.Mesh;private pos:Float32Array;private nor:Float32Array;private side=V();private up=V();private dir=V();
  constructor(private most:number,private r:number,mat:T.Material){
   const g=new T.BufferGeometry();this.pos=new Float32Array(most*SIDES*3);this.nor=new Float32Array(most*SIDES*3);for(const [k,a] of [['position',this.pos],['normal',this.nor]] as const){const b=new T.BufferAttribute(a,3);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);}
-  const ix:number[]=[];for(let i=0;i<most-1;i++)for(let k=0;k<SIDES;k++){const a=i*SIDES+k,b=i*SIDES+(k+1)%SIDES;ix.push(a,a+SIDES,b,b,a+SIDES,b+SIDES);}g.setIndex(ix);this.mesh=new T.Mesh(g,mat);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;
+  const ix:number[]=[];for(let i=0;i<most-1;i++)for(let k=0;k<SIDES;k++){const a=i*SIDES+k,b=i*SIDES+(k+1)%SIDES;/* Seen from outside. The other way round only the inside of the far wall is drawn, and over the road it looks hollow. */ix.push(a,b,a+SIDES,b,b+SIDES,a+SIDES);}g.setIndex(ix);this.mesh=new T.Mesh(g,mat);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;
  }
- draw(p:readonly T.Vector3[]){
+ /** Points nearer each other than the cable is thick only fold its skin: those are left out. */
+ private line:T.Vector3[]=[];
+ draw(all:readonly T.Vector3[]){
+  const p=this.line;p.length=0;for(const [i,v] of all.entries()){if(p.length&&v.distanceTo(p[p.length-1])<this.r){if(i<all.length-1)continue;if(p.length>1)p.pop();}p.push(v);}
   const n=Math.min(p.length,this.most);this.mesh.visible=n>1;if(n<2)return;
-  for(let i=0;i<n;i++){this.dir.copy(p[Math.min(n-1,i+1)]).sub(p[Math.max(0,i-1)]).normalize();this.side.set(this.dir.z,0,-this.dir.x);if(this.side.lengthSq()<1e-6)this.side.set(1,0,0);this.side.normalize();this.up.crossVectors(this.dir,this.side);for(let k=0;k<SIDES;k++){const a=k/SIDES*Math.PI*2,c=Math.cos(a),s=Math.sin(a),o=(i*SIDES+k)*3;for(const [j,x] of (['x','y','z'] as const).entries()){const d=this.side[x]*c+this.up[x]*s;this.nor[o+j]=d;this.pos[o+j]=p[i][x]+d*this.r;}}}
+  for(let i=0;i<n;i++){this.dir.copy(p[Math.min(n-1,i+1)]).sub(p[Math.max(0,i-1)]).normalize();/* The ring is carried along from the last one. Taken from the compass each time, it turns over where the cable goes past upright, and pinches it. */if(!i)this.side.set(this.dir.z,0,-this.dir.x);this.side.addScaledVector(this.dir,-this.side.dot(this.dir));if(this.side.lengthSq()<1e-6)this.side.set(this.dir.y,-this.dir.x,0);this.side.normalize();this.up.crossVectors(this.dir,this.side);for(let k=0;k<SIDES;k++){const a=k/SIDES*Math.PI*2,c=Math.cos(a),s=Math.sin(a),o=(i*SIDES+k)*3;for(const [j,x] of (['x','y','z'] as const).entries()){const d=this.side[x]*c+this.up[x]*s;this.nor[o+j]=d;this.pos[o+j]=p[i][x]+d*this.r;}}}
   const g=this.mesh.geometry;g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;g.setDrawRange(0,(n-1)*SIDES*6);
  }
 }
@@ -55,7 +58,7 @@ const SHUT=0,OPEN=-1.8;
 /** Setting something down: gently off, one steady speed, gently on to the ground. No fast middle for the knees to catch up with. */
 /** Metres of a drawn line from each point to its end, and the point that far from it. */
 /** Points of the piece from the pile over the edge of the trunk; the edge itself is the one at EDGE. */
-const OVER=15,EDGE=10,/** out of a filled ramp and over to the side of the next takes this long */OUT=.62,/** the tightest it turns, metres across half the bend */TURN=.13;
+const /** the bed of a ramp, as the model has it, and the middle of a cable with the lid shut on it */BED=.118,SHUT_IN=.08,OVER=15,EDGE=10,/** out of a filled ramp and over to the side of the next takes this long */OUT=.62,/** the tightest it turns, metres across half the bend */TURN=.13;
 const measure=(q:readonly T.Vector3[],from:number)=>{const l=new Array<number>(q.length-from).fill(0);for(let i=q.length-2;i>=from;i--)l[i-from]=l[i-from+1]+q[i].distanceTo(q[i+1]);return l;},along=(q:readonly T.Vector3[],l:readonly number[],d:number)=>{if(d>=l[0])return q[0].clone();let i=q.length-2;while(i>0&&l[i]<d)i--;return q[i+1].clone().lerp(q[i],Math.min(1,(d-l[i+1])/Math.max(1e-6,l[i]-l[i+1])));};
 const lower=(u:number,a=.25)=>u<=0?0:u>=1?1:u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)*(1-u)/(2*a*(1-a)):(u-a/2)/(1-a);
 export class CableProps{
@@ -73,8 +76,9 @@ export class CableProps{
  /** The drawn cable where it passes this z, nearest this x: where a hand takes hold of it. */
  cableAt(x:number,z:number){const q=this.path;let best:T.Vector3|null=null,d=1.3;for(let i=0;i+1<q.length;i++){const a=q[i],b=q[i+1];if((a.z-z)*(b.z-z)>0||a.z===b.z)continue;const p=a.clone().lerp(b,(z-a.z)/(b.z-a.z)),e=Math.abs(p.x-x);if(e<d){d=e;best=p;}}return best??V(x,CABLE.r,z);}
  lidEdge(i:number,side:number){const r=this.ramps[i],y=.02+.02,p=V(side*.24,y,.31);r.lid.updateWorldMatrix(true,false);return r.lid.localToWorld(p);}
- /** Where the cable lies: on the grass, over a ramp, or down in the channel of one it is in. */
- private bed(p:{x:number;z:number},pieces:readonly Piece[]){const c=pieces.find(q=>q.in&&q.at==='laid'&&Math.abs(p.z-q.z)<PIECE.len/2&&Math.abs(p.x-q.x)<.1);return c?.08+.05*clamp(c.open,0,1):groundAt(p.x,p.z,pieces)+CABLE.r;}
+ /** Where the cable lies: on the grass, on the road, over a ramp, or on the bed of one it is in. As the lid comes down over it, it goes down with it. */
+ private bed(p:{x:number;z:number},pieces:readonly Piece[]){const c=pieces.find(q=>q.in&&q.at==='laid'&&Math.abs(p.z-q.z)<PIECE.len/2&&Math.abs(p.x-q.x)<.1);return c?SHUT_IN+(BED+CABLE.r-SHUT_IN)*smooth(.1,.45,c.open):Math.max(groundAt(p.x,p.z,pieces),ROAD.y*smooth(-.45,-.15,Math.min(p.z-ROAD.z0,ROAD.z1-p.z)))+CABLE.r;}
+ private lidded(x:number,z:number,pieces:readonly Piece[]){return pieces.some(c=>c.in&&c.at==='laid'&&c.open<.1&&Math.abs(z-c.z)<PIECE.len/2&&Math.abs(x-c.x)<.1);}
  pieceY(i:number){return this.ramps[i].y;}
  /** A point on a piece, wherever it is drawn just now. */
  onPiece(i:number,x:number,y:number,z:number){const r=this.ramps[i].root;r.updateWorldMatrix(true,false);return r.localToWorld(V(x,y,z));}
@@ -93,10 +97,11 @@ export class CableProps{
    if(s.lid>.35&&f){const lip=V(f.lip.x,TRUNK.top+.03,f.lip.z),u=smooth(.35,1,s.lid),g=f.ground;this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.09,(from.z+lip.z)/2),lip,V(lip.x+(g.x-lip.x)*.24,TRUNK.top-.2,lip.z+(g.z-lip.z)*.24),V(lip.x+(g.x-lip.x)*.3,TRUNK.top-.2-.3*u,lip.z+(g.z-lip.z)*.3)],24);this.rope.draw(q);this.end(q);}
    else{this.rope.mesh.visible=false;this.plug.visible=false;}this.tape.count=0;return;}
   const pts=this.finer(line.pts,s.pieces),n=pts.length-1,lip=V(f.lip.x,TRUNK.top+.035,f.lip.z),reach=j.fed?.5+.5*Math.sin(time*7):0,/* Eased in: the feeder's hands go up and down with it. */hop=.03+(j.fed?(.02+.07*reach)*smooth(0,.15,line.feed):0),g0=pts[Math.min(n,1)];
-  this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.07+hop,(from.z+lip.z)/2),lip,V(lip.x+(g0.x-lip.x)*.34,.34,lip.z+(g0.z-lip.z)*.34)],OVER);
+  /* From right under the edge it would double back on itself: then the top of the arch is further in. */const room=Math.max(1,.3/Math.max(.05,Math.hypot(from.x-lip.x,from.z-lip.z)));
+  this.bend(q,[from.clone(),V(lip.x+(from.x-lip.x)/2*room,TRUNK.top+.07+hop,lip.z+(from.z-lip.z)/2*room),lip,V(lip.x+(g0.x-lip.x)*.34,.34,lip.z+(g0.z-lip.z)*.34)],OVER);
   const u=j.taken,sunk=j.sunk,held=s.cable==='pull'||s.cable==='tidy'&&u>0,rise=held?1.1+1.5*line.strain:0,start=q.length,smoothPts:T.Vector3[]=[];let run=0;
   for(let i=n;i>=1;i--){const p=pts[i];if(i<n)run+=Math.hypot(p.x-pts[i+1].x,p.z-pts[i+1].z);const x=this.across(p,s.pieces);let y=this.bed({x,z:p.z},s.pieces);if(run<rise){const u=1-run/rise;y=Math.max(y,(1.36-sunk)*u**(1.5+.6*(1-line.strain)));}if(line.wave!==null){const d=Math.abs(run-line.wave);if(d<1.1)y+=.34*Math.cos(d/1.1*Math.PI/2)**2;}
-   if(j.mode==='guide'&&j.at>=0){const c=s.pieces[j.at],d=Math.abs(p.z-c.z);if(d<1.05)y=Math.max(y,CABLE.r+.27*j.raised*Math.cos(d/1.05*Math.PI/2)**2);}smoothPts.push(V(x,y,p.z));}
+   if(j.mode==='guide'&&j.at>=0){const c=s.pieces[j.at],d=Math.abs(p.z-c.z);if(d<1.05)y=Math.max(y,CABLE.r+.27*j.raised*Math.cos(d/1.05*Math.PI/2)**2);}/* A lid that is shut holds it down, however high the next bit is lifted. */if(this.lidded(x,p.z,s.pieces))y=this.bed({x,z:p.z},s.pieces);smoothPts.push(V(x,y,p.z));}
   smoothPts.reverse();for(let i=0;i<smoothPts.length;i++){q.push(smoothPts[i]);const a=smoothPts[i],b=smoothPts[i+1],o=smoothPts[i-1]??a,e=smoothPts[i+2]??b;if(b){const m=V((-(o.x+e.x)+9*(a.x+b.x))/16,0,(-(o.z+e.z)+9*(a.z+b.z))/16);m.y=Math.max((a.y+b.y)/2,this.bed(m,s.pieces));q.push(m);}}
   this.bridge(q,start,s.pieces);
   if(held){// Over the shoulder and down the front, with both hands on it.
@@ -105,8 +110,8 @@ export class CableProps{
    if(u<1){/* On its way up from the side of the trunk, or down to the ground: every bit of it goes across, and the hands with it. */const low:T.Vector3[]=ground??[];if(!ground){const g=f.ground;this.bend(low,[lip,V(lip.x+(g.x-lip.x)*.24,TRUNK.top-.2,lip.z+(g.z-lip.z)*.24),V(lip.x+(g.x-lip.x)*.3,TRUNK.top-.5,lip.z+(g.z-lip.z)*.3)],16);}
     const first=ground?start:EDGE/* from the edge of the trunk on, or a bit of it would still hang there on its own */,far=measure(q,first),under=measure(low,0),L=under[0],most=ground?Math.min(far[0],2.6):0,/* This far from the end of it held is that far from the end of it lying: all of it down to the edge of the trunk, or the last bit only. */lies=(d:number)=>ground?d>=most?d-(most-Math.min(L,most*.62)):d*Math.min(L,most*.62)/most:L*(1-Math.exp(-d/L)),put=(p:T.Vector3,d:number)=>p.lerpVectors(along(low,under,lies(d)),p,u);
     /* Which bit of it is in each hand; that same bit stays there. */const seg=new T.Line3(),near=V(),bits=this.grip.map(g=>{let i=start,t=0,b=9;for(let k=start;k+1<q.length;k++){const e=seg.set(q[k],q[k+1]).closestPointToPointParameter(g,true),d=seg.at(e,near).distanceTo(g);if(d<b){b=d;i=k;t=e;}}return {i,t};});
-    for(let i=first;i<q.length;i++)put(q[i],far[i-first]);if(ground){const more=this.round(q,start,bits[0].i);for(const b of bits)b.i+=more;}else this.ease(q,first+1,bits[0].i);bits.forEach(({i,t},n)=>this.grip[n].lerpVectors(q[i],q[i+1],t));}}
-  if(held&&u>=1)this.round(q,start,q.length-7/* the first hand comes just after this one */);this.rope.draw(q);this.end(q);
+    for(let i=first;i<q.length;i++)put(q[i],far[i-first]);if(ground){const more=this.round(q,start,bits[0].i);for(const b of bits)b.i+=more;}else{const more=this.round(q,EDGE-1,bits[0].i);for(const b of bits)b.i+=more;}bits.forEach(({i,t},n)=>this.grip[n].lerpVectors(q[i],q[i+1],t));}}
+  if(held&&u>=1)this.round(q,start,q.length-7/* the first hand comes just after this one */);this.rope.draw(this.landed(q,start,s.pieces));this.end(q);
   // Hands on the bit between the pile and the edge, one over the other.
   const on=(u:number,out:T.Vector3)=>{const n=(8+5*u)*OVER/14,i=Math.floor(n);out.lerpVectors(q[i],q[i+1],n-i);};on(.28+.36*reach,this.fed[0]);on(.72-.36*reach,this.fed[1]);
   // The tape marks ride on the cable, so they are counted from the far end back.
@@ -124,6 +129,8 @@ export class CableProps{
  private finer(pts:readonly {x:number;z:number}[],pieces:readonly Piece[]){const out:{x:number;z:number}[]=[];pts.forEach((p,i)=>{out.push(p);const b=pts[i+1];if(!b||!this.past(p,pieces)&&!this.past(b,pieces))return;const n=Math.ceil(Math.hypot(b.x-p.x,b.z-p.z)/.07);for(let k=1;k<n;k++)out.push({x:p.x+(b.x-p.x)*k/n,z:p.z+(b.z-p.z)*k/n});});return out;}
  /** It is too stiff to follow the edge of the next ramp down: it bridges it, and never sinks in. */
  private bridge(q:T.Vector3[],start:number,pieces:readonly Piece[]){for(let i=start+1;i<q.length;i++){if(!this.past(q[i],pieces))continue;let to=i;while(to+1<q.length&&this.past(q[to+1],pieces))to++;for(let k=0;k<4;k++){this.ease(q,i,to);for(let n=i;n<to;n++)q[n].y=Math.max(q[n].y,this.bed(q[n],pieces));}i=to+1;}}
+ /** For the drawing only: it comes up out of the pile in a round arch, and where it comes down off the edge and meets the ground it lies down in a bend, not in a corner. */
+ private landed(q:readonly T.Vector3[],start:number,pieces:readonly Piece[]){const from=start-2;let to=start,l=0;while(to+1<q.length&&l<.7)l+=q[to].distanceTo(q[++to]);/* The arch out of the pile, up to where the feeder's hands begin: evenly spaced, and round. */const pile=q.slice(0,EDGE),deep=measure(pile,0),m=Math.ceil(deep[0]/.035),arch:T.Vector3[]=[];for(let i=0;i<=m;i++)arch.push(along(pile,deep,deep[0]*(1-i/m)));this.ease(arch,1,m);if(to-start<2||to>q.length-9)return [...arch,...q.slice(EDGE)];const was=q.slice(from,to+1),left=measure(was,0),n=Math.ceil(left[0]/.05),mid:T.Vector3[]=[];for(let i=0;i<=n;i++)mid.push(along(was,left,left[0]*(1-i/n)));for(let k=0;k<4;k++){this.ease(mid,1,n);for(let i=1;i<n;i++)mid[i].y=Math.max(mid[i].y,this.bed(mid[i],pieces));}return [...arch,...q.slice(EDGE,from),...mid,...q.slice(to+1)];}
  private legA=new T.Vector3();private legB=new T.Vector3();
  private bend(into:T.Vector3[],p:T.Vector3[],n:number){const c=new T.CatmullRomCurve3(p,false,'centripetal');for(let i=0;i<=n;i++)into.push(c.getPoint(i/n));}
  private end(q:readonly T.Vector3[]){const a=q[q.length-2],b=q[q.length-1];this.plug.position.copy(b);this.plug.quaternion.setFromUnitVectors(V(0,0,1),b.clone().sub(a).normalize());}

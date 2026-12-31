@@ -51,6 +51,8 @@ export const RING=1.15;
 /** The public way in, and the row of ramp pieces across it. */
 export const PIECE={/** along the cable */len:1.02,/** across it */wide:.6,h:.16,top:.12,/** middle of the open lid, to the side of the channel */lid:.23} as const;
 export const PATH={z0:18.4,z1:18.4+4*PIECE.len,x0:-11,x1:9.4,/** the taped line for the ramps */mark:-4.2} as const;
+/** The road as it is drawn: a hand's breadth wider than its tiles either side, and this much above the grass. */
+export const ROAD={y:.006,z0:PATH.z0-.15,z1:PATH.z1+.15} as const;
 export const PIECES=4;
 /** How many of them the second person carries. The player always has the rest to lay. */
 export const MATE_LAYS=2;
