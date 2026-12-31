@@ -1,0 +1,1 @@
+export const expect:any=(v:any,m?:string)=>{const no=(w:any)=>{throw new Error((m??'')+' got '+v+' for '+w);};return {toBe:(w:any)=>{if(v!==w)no(w);},toBeGreaterThan:(w:any)=>{if(!(v>w))no(w);}};};
