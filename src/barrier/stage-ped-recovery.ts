@@ -17,6 +17,10 @@ export type PedRecoveryScene={
  fresh:boolean;
  /** Seconds until the public has gone from this section for good; 0 once it has. */
  clearIn:(id:number)=>number;
+ /** Machines that want to go and have stood still a while for somebody. */
+ waiting:readonly {x:number;z:number}[];
+ /** Bays that machines are on their way to. */
+ wanted:readonly {x:number;z:number}[];
  /** Machines are allowed on the road, so the crew keep to the narrower lanes beside it. */
  roadsOpen:boolean;
  solids:readonly PedestrianSolid[];people:readonly PedestrianSolid[];walk:PedWalk;
@@ -26,7 +30,7 @@ export type PedRecoveryScene={
 type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:boolean;gate?:boolean};
 type Station={side:'south'|'north';user:number|null;waiting:number;stand:number;row:number;face:number};
 type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
-type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number};
+type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number;/** seconds stood on one spot */still:number;/** stepping clear of a machine that waits: where to, for which one, and for how long already */aside:{x:number;z:number;by:{x:number;z:number};t:number}|null;/** for the machine it last made room for: where that stood, how often, and since when there was no room */gave:{by:{x:number;z:number};times:number;tight:boolean}|null;look:number};
 const SPEED=7,STEP_IN=2,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
 /** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
@@ -42,8 +46,12 @@ const BACK={shut:{home:-24.72,out:-26.6},open:{home:-24.1,out:-25.15}};
 const BEHIND_STAGE_Z=-24.12;
 /** How far ahead of a moving machine people keep clear, and half the width of that strip. */
 const MACHINE={ahead:9,behind:0,side:1.8},LORRY={ahead:80,behind:9,side:2.6};
+/** Room for a machine to turn on the spot with a carrier on, and how long people stay out of it at most. */
+const STEP_CLEAR={room:4.4,near:4.2,still:.6,most:8,/** times for one meeting, and seconds between looks for a spot */times:2,again:.5};
 const away=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export class StagePedRecovery{
+ /** How often somebody stepped clear of a machine, the most often for one meeting, and how often there was nowhere to go. */
+ stepped=0;gave=0;noRoom=0;
  private workers:Worker[];
  private stations:Station[]=[
   {side:'south',user:null,waiting:0,stand:RACK.z+1.09,row:-22.6,face:NORTH},
@@ -53,7 +61,7 @@ export class StagePedRecovery{
  constructor(private readonly crew:readonly Actor[],private readonly stackMatrix:()=>T.Matrix4){
   this.workers=crew.map(()=>this.blank());this.panels=crew.map(()=>new T.Matrix4());
  }
- private blank():Worker{return {phase:'rest',id:null,held:false,path:[],t:0,step:0,heading:NORTH,station:null,from:new T.Matrix4(),slot:0};}
+ private blank():Worker{return {phase:'rest',id:null,held:false,path:[],t:0,step:0,heading:NORTH,station:null,from:new T.Matrix4(),slot:0,still:0,aside:null,gave:null,look:0};}
  reset(){this.workers=this.crew.map(()=>this.blank());for(const s of this.stations){s.user=null;s.waiting=0;}}
  get held(){return this.workers.flatMap(w=>w.held&&w.id!==null?[w.id]:[]);}
  get idle(){return this.workers.every(w=>w.id===null);}
@@ -70,14 +78,15 @@ export class StagePedRecovery{
    if(w.phase==='rest'||w.phase==='leave'&&w.path.length<=1&&w.id===null){const id=this.choose(i,s);if(id!==null)this.send(i,id,s);}
    if(w.phase==='lift')this.lift(i,s,dt);
    else if(w.phase==='set')this.set(i,s,dt);
-   else this.travel(i,s,dt);
+   else{const x=at.x,z=at.z;if(!this.stepClear(i,s,dt))this.travel(i,s,dt);w.still=Math.hypot(at.x-x,at.z-z)>.003?0:w.still+dt;}
    if(w.station&&!w.held&&w.phase!=='set'&&away(at,{x:RACK.x,z:w.station.stand})>1.25)this.release(w);
   });
  }
- /** Barriers across the vehicle road come out first, then those by the forklift bays, then the far ends. */
+ /** Whatever shuts the bay a machine is on its way to comes out first, or it would stand there and wait for it.
+  * Then barriers across the vehicle road, then those by the forklift bays, then the far ends. */
  private choose(i:number,s:PedRecoveryScene){
   const at=this.crew[i].root.position,taken=new Set(this.workers.flatMap(w=>w.id===null?[]:[w.id]));
-  const options=s.installed.filter(id=>!taken.has(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:stagePedPriority(p)};});
+  const options=s.installed.filter(id=>!taken.has(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:s.wanted.some(q=>away(q,p)<4.5)?-1:stagePedPriority(p)};});
   if(!options.length)return null;
   const ready=options.filter(o=>o.wait<=.3);
   return (ready.length?ready.sort((a,b)=>a.rank-b.rank||(a.rank<2?a.far-b.far:b.far-a.far)):options.sort((a,b)=>a.wait-b.wait||a.rank-b.rank||a.far-b.far).slice(0,options[0].wait<1.5?1:0))[0]?.id??null;
@@ -160,6 +169,39 @@ export class StagePedRecovery{
   const {arrived,delta}=turned?this.walkTo(i,stop.x,stop.z,s,dt,solids):{arrived:false,delta:still};
   this.pose(i,delta,GRIP.lift,.05,s);
   if(arrived&&(!stop.exact||away(at,stop)<.12))w.path.shift();
+ }
+ /** A machine waits for people on the move. For one that has stood still a while, it is people standing in its way who move. */
+ private stepClear(i:number,s:PedRecoveryScene,dt:number){
+  const w=this.workers[i],at=this.crew[i].root.position;
+  if(!w.aside){
+   w.look-=dt;if(w.still<=STEP_CLEAR.still||w.look>0)return false;const by=s.waiting.find(m=>away(m,at)<STEP_CLEAR.near);if(!by)return false;w.look=STEP_CLEAR.again;
+   if(!w.gave||away(w.gave.by,by)>.5)w.gave={by:{x:by.x,z:by.z},times:0,tight:false};if(w.gave.times>=STEP_CLEAR.times)return false;
+   const spot=this.spotClear(i,s);if(!spot){if(!w.gave.tight)this.noRoom++;w.gave.tight=true;return false;}w.gave.times++;this.gave=Math.max(this.gave,w.gave.times);this.stepped++;w.aside={...spot,by:{x:by.x,z:by.z},t:0};
+  }
+  const a=w.aside;a.t+=dt;
+  // Back to work once it has gone, or if it does not take the turn.
+  if(a.t>STEP_CLEAR.most||a.t>.8&&!s.waiting.some(m=>away(m,a.by)<.5)){w.aside=null;w.still=0;return false;}
+  const far=away(at,a),face=far>.1&&!w.held?Math.atan2(a.x-at.x,a.z-at.z):w.heading;w.heading=s.fast?face:turnTowards(w.heading,face,dt);
+  const delta=far>.05?this.walkTo(i,a.x,a.z,s,dt,this.around(i,s),w.held?SPEED/2:SPEED).delta:new T.Vector3();this.pose(i,delta,w.held?GRIP.lift:0,.05,s);return true;
+ }
+ /** The nearest free spot out of reach of every waiting machine, straight there and without passing nearer to one. */
+ private spotClear(i:number,s:PedRecoveryScene){
+  const at=this.crew[i].root.position,w=this.workers[i],solids=this.around(i,s),plant=s.solids.filter(q=>q.id.startsWith('plant-')||q.id==='rigid-body');
+  const others=this.workers.flatMap(q=>q!==w&&q.aside?[q.aside]:[]);
+  // A barrier in the hands goes with them, held the way it is: neither it nor they may touch anything, nor the barriers of the others.
+  const c=Math.cos(w.heading),n=Math.sin(w.heading),half=w.held?STAGE_PED_SECTIONS[w.id!].width/2:0,parts=w.held?[-1,-.5,0,.5,1].map(k=>({x:c*half*k+n*REACH,z:-n*half*k+c*REACH})):[];
+  const theirs=this.workers.flatMap((q,j)=>q!==w&&q.held?[{id:'held-'+j,x:this.crew[j].root.position.x+Math.sin(q.heading)*REACH,z:this.crew[j].root.position.z+Math.cos(q.heading)*REACH,halfX:STAGE_PED_SECTIONS[q.id!].width/2,halfZ:.1,yaw:q.heading}]:[]),all=[...solids,...theirs];
+  const fits=(p:{x:number;z:number})=>parts.every(q=>pedestrianClear({x:p.x+q.x,z:p.z+q.z},all,.08)),way=(p:{x:number;z:number},r:number)=>{for(let d=.3;d<=r;d+=.15)if(!fits({x:at.x+(p.x-at.x)*d/r,z:at.z+(p.z-at.z)*d/r}))return false;return fits(p);};
+  for(let r=.5;r<=6;r+=.5){
+   let best:{x:number;z:number}|null=null,least=Infinity;
+   for(let k=0;k<24;k++){
+    const go=k*Math.PI/12,p={x:at.x+Math.sin(go)*r,z:at.z+Math.cos(go)*r};
+    if(s.waiting.some(m=>away(m,p)<STEP_CLEAR.room||(p.x-at.x)*(at.x-m.x)+(p.z-at.z)*(at.z-m.z)<0)||plant.some(m=>away(m,p)<3)||others.some(o=>away(o,p)<1.1)||!pedestrianClear(p,all,PEDESTRIAN_RADIUS+.05)||!pedestrianSegmentClear(at,p,all)||!way(p,r))continue;
+    const on=w.path[0]?away(p,w.path[0]):0;if(on<least){least=on;best=p;}
+   }
+   if(best)return best;
+  }
+  return null;
  }
  /** Behind the stage, the empty-handed step in against it while a machine goes by. */
  private letPast(at:{x:number;z:number},stop:Stop,w:Worker){

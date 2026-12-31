@@ -152,3 +152,38 @@ describe('Main Stage clear-up',()=>{
   s.startDrive();expect(play(s,()=>Math.abs(s.speed)>.01,3)).toBeLessThan(1);
  },120000);
 });
+
+/** Seconds of the job itself that each machine wanted to go and could not, its longest wait, and anybody touched meanwhile. */
+function watched(s:any){
+ const held={player:0,crew:0},worst={player:0,crew:0},where={player:'',crew:''},touched=new Set<string>();
+ const tell=()=>['player '+[s.state.position.x,s.state.position.z,s.state.heading].map((v:number)=>v.toFixed(2))+' carries '+s.state.carried,'crew fork '+[s.state.helper.position.x,s.state.helper.position.z,s.state.helper.heading].map((v:number)=>v.toFixed(2))+' carries '+s.state.helper.carried,'people '+s.stagePeds.crew.map((a:any)=>a.root.position.x.toFixed(1)+','+a.root.position.z.toFixed(1)).join(' '),s.note].join(' | ');
+ const step=(raw:number)=>{
+  const was={player:{...s.state.position},crew:{...s.state.helper.position}},pace=s.auto&&!s.egress?s.pace:1;s.update(Math.min(.05,raw),raw);const now=Math.min(raw,.25)*pace;
+  for(const k of ['player','crew'] as const){const at=k==='player'?s.state.position:s.state.helper.position,wants=k==='player'?s.drive:s.helperDrive;held[k]=wants&&Math.hypot(at.x-was[k].x,at.z-was[k].z)<.003?held[k]+now:0;if(held[k]>worst[k]){worst[k]=held[k];if(held[k]>5)where[k]=tell();}}
+  const solids=[...s.pedestrianSolids().filter((q:PedestrianSolid)=>q.id.startsWith('plant-')||q.id==='rigid-body'),...STAGE_DRESSING_SOLIDS];s.stagePeds.crew.forEach((a:any,i:number)=>{if(a.root.visible)for(const q of solids)if(!pedestrianClear(a.root.position,[q],.2))touched.add(i+' '+q.id);});
+ };
+ return {step,worst,where,touched};
+}
+/** Picture times that jump about like a slow phone's, round this length. */
+const uneven=(seed:number,mean:number)=>{let r=seed*7919+17;return ()=>{r=(r*48271)%2147483647;return mean*(.5+r/2147483647);};};
+/** Both machines in the lane behind the stage, where they stood in a browser run that never went on, with the Ped crew already busy there. */
+async function inTheLane(left:number,busy:number,holder:'player'|'crew'){
+ const st=showRunning(),off=[0,3,5,6,8,10,12];st.phase='strike';st.loads=['full','return-forks','yard','full','yard','returned','full','yard','full','yard','returned','yard','full'];st.yardOrder=st.yardOrder.filter(i=>st.loads[i]==='yard');
+ st.fitted=SITE_LOADS.flatMap((l,i)=>off.includes(i)?[]:l.slots.map(p=>p.id));st.stagePedInstalled=STAGE_PED_SECTIONS.map(q=>q.id).slice(0,left);if(holder==='player')st.carried=1;else st.helper.carried=1;st.position={x:22,z:22.5};st.helper.position={x:10,z:27};
+ const s=await open(st) as any;s.setFly=()=>{};s.helperEnabled=s.helperReady=false;for(let t=0;t<busy;t+=.05)s.update(.05,.05);
+ s.helperReady=s.helperEnabled=true;s.helperDrive=s.drive=s.helperLift=s.helperJob=null;s.state.position={x:-10.2,z:-26.442};s.state.heading=1.57;s.state.helper.position={x:-11.27,z:-24.3};s.state.helper.heading=1.57;s.auto=true;s.pace=4;s.autoStall=0;return s;
+}
+const LONGEST=10;
+describe('Main Stage clear-up: machines and people let each other go',()=>{
+ it.each([[36,5,'player',5],[36,5,'player',20],[18,5,'player',5],[36,17,'player',5]] as const)('%i Peds left, %i s in, the carrier on the %s fork, %i pictures a second: nobody waits for good',async(left,busy,holder,fps)=>{
+  const s=await inTheLane(left,busy,holder),w=watched(s),before=s.state.stagePedInstalled.length;for(let t=0;t<30&&s.auto;t+=1/fps)w.step(1/fps);console.log('LANE',left,busy,holder,fps,'player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player||w.where.crew);
+  const r=s.stagePeds.recovery;console.log('  stepped clear',r.stepped,'most for one meeting',r.gave,'no room',r.noRoom,'left',s.state.stagePedInstalled.length,'of',before);
+  expect(s.auto,s.note).toBe(true);/* Everybody in the queue got on with it, not only the first. */expect(s.state.stagePedInstalled.length).toBeLessThan(Math.max(1,before-8));if(r.gave!==undefined)expect(r.gave).toBeLessThanOrEqual(2);expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);expect(s.root.dataset.pedestrianViolations??'0').toBe('0');s.destroy();
+ },60000);
+ it.each([[1,.2],[2,.33],[3,.45]])('the whole clear-up in uneven pictures, start %i, %f s each: no machine is kept waiting',async(seed,mean)=>{
+  const s=await open(showRunning()) as any;s.setFly=()=>{};const next=uneven(seed,mean),w=watched(s);for(let k=0;k<seed*15;k++)s.update(1/30,1/30);s.auto=true;s.pace=4;s.autoStall=0;s.requestEgress();let t=0;while(s.state.phase!=='complete'&&t<900&&(s.auto||s.state.phase==='show')){const raw=next();t+=raw;w.step(raw);}
+  console.log('CLEAR-UP',seed,mean,s.state.phase,t.toFixed(0)+' s','player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player,'##',w.where.crew);
+  const r=s.stagePeds.recovery;console.log('  stepped clear',r.stepped,'most for one meeting',r.gave,'no room',r.noRoom);if(r.gave!==undefined)expect(r.gave).toBeLessThanOrEqual(2);
+  expect(s.state.phase).toBe('complete');expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);s.destroy();
+ },60000);
+});
