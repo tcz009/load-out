@@ -79,7 +79,7 @@ export class ScissorTicket extends TicketRun{
   // Passed: one of the crew stands in the light you set.
   if(won&&this.after>.9){const l=this.lamp;o.root.visible=true;this.trunk.visible=false;o.root.position.set(l.mark.x,STAGE.y,l.mark.z);o.root.rotation.y=0;this.cast.free(this.walk,1);const u=clamp((this.after-1.2)*3,0,1);this.walk.pose(o,0,u,.76,[V(-.2,1.02,.12),V(.34,lerp(.95,1.62,u)+Math.sin(this.after*5)*.03,.26)]);return;}
   if(!c)return;if(c.step(dt,this.inWay))this.fault('cut','Give way at the green walkway.');
-  this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:o.root.rotation.y+clamp(wrapAngle(c.heading-o.root.rotation.y),-dt*4.5,dt*4.5)},this.trunk,this.half);
+  this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:o.root.rotation.y+clamp(wrapAngle(c.heading-o.root.rotation.y),-dt*4.1,dt*4.1)},this.trunk,this.half);
  }
  private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  protected draw(dt:number){

@@ -56,7 +56,7 @@ export const TRUSS_MODES: readonly TrussModeDef[] = Object.freeze([
   {
     id: 'missing',
     name: 'Missing Piece',
-    tagline: 'Most of the rig is up. Finish the last few parts.',
+    tagline: 'Nearly built. Fit the last parts.',
     description: 'The crew already built most of the structure. Your job is the last few pieces — the stock ledger holds exactly what is missing and nothing else.',
     icon: '🧩',
     needsLevel: true,
@@ -112,7 +112,7 @@ export const TRUSS_MODES: readonly TrussModeDef[] = Object.freeze([
   {
     id: 'memory',
     name: 'Memory Build',
-    tagline: 'Study the blueprint, then build it from memory.',
+    tagline: 'Study the drawing. Build from memory.',
     description: 'The blueprint is shown for a few seconds, then hidden. Build what you remember. Peeking at the reference costs a peek — three stars means no peeks at all.',
     icon: '🧠',
     needsLevel: true,
@@ -126,7 +126,7 @@ export const TRUSS_MODES: readonly TrussModeDef[] = Object.freeze([
   {
     id: 'getout',
     name: 'Get Out',
-    tagline: 'Finish the rig, then get off site before the gates lock.',
+    tagline: 'Get off site before the gates lock.',
     description: 'The site is closing. Build the rig against the countdown, then hit GET OUT the moment it is complete. If the clock runs out while you are still admiring your work, you lose.',
     icon: '🏃',
     needsLevel: true,
@@ -154,7 +154,7 @@ export const TRUSS_MODES: readonly TrussModeDef[] = Object.freeze([
   {
     id: 'daily',
     name: 'Daily Blueprint',
-    tagline: 'One seeded blueprint a day. Same rig for everyone.',
+    tagline: 'One rig a day, the same for everyone.',
     description: 'A new blueprint every local calendar day, picked by date hash so every crew gets the same rig. One ranked attempt per day — replays are welcome but unranked.',
     icon: '📅',
     needsLevel: true,

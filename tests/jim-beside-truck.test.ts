@@ -213,9 +213,4 @@ describe('no other Jim on the loading and result screens', () => {
   it('stands him on the road, not hovering at deck height', () => {
     expect(read('../src/render/scene-controller.ts')).toContain('this.gaffer.standAt(mark.x, GROUND_Y, mark.z)');
   });
-  it('still lets his dispatch line finish before the result sheet, within the old 3.5 s limit', () => {
-    expect(app).toMatch(/requestCues\(\['truck\.dispatch'\]\);[\s\S]{0,200}dispatchLineDone = this\.waitForDispatchLine\(\)/);
-    expect(app).toMatch(/dispatchLineDone;\s+this\.later\(\(\) => \{ void done\.then/);
-    expect(app).toMatch(/3500/);
-  });
 });

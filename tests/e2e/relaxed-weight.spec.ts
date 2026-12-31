@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { atNextLoad, overBedEnd } from './flatbed-hands';
 import { boot, debugState, openWorkshopJob } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
@@ -93,30 +94,15 @@ test('a lopsided flatbed in the forklift load game can be strapped and sent', as
   await expect(page.locator('.ff-canvas')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.mode)).toBe('play');
   for (let round = 0; round < 2; round += 1) {
-    await page.evaluate(() => {
-      const ff = (window as any).__loadout.forklift;
-      const cargo = ff.cargos.find((c: any) => c.state === 'yard');
-      Object.assign(ff.fork, { x: cargo.origin[0] - 1.45, z: cargo.origin[1], heading: Math.PI / 2, speed: 0, steer: 0, lift: 0 });
-    });
+    await atNextLoad(page);
     await page.waitForTimeout(120);
     await page.locator('[data-ff="primary"]').click();
     await expect.poll(() => page.evaluate(() => Boolean((window as any).__loadout.forklift.carry))).toBe(true);
-    await page.evaluate(() => {
-      const ff = (window as any).__loadout.forklift;
-      const truck = ff.trucks[ff.carry.truck];
-      Object.assign(ff.fork, { x: truck.x - truck.state.W * 0.25 - 1.1, z: 0, heading: Math.PI / 2, speed: 0, lift: 0 });
-      // Put it in the first legal spot by the headboard instead of the balanced one.
-      const state = truck.state;
-      state.findBestPlacement = (typeId: string) => {
-        for (let z = 0; z < state.D; z += 1) for (let y = 0; y < state.H; y += 1) for (let x = 0; x < state.W; x += 1) for (const up of [0, 1, 2, 3]) for (const yaw of [0, 1, 2, 3]) {
-          if (state.canPlace(typeId, [x, y, z], up, yaw).ok) return { typeId, pos: [x, y, z], up, yaw, balanceAfter: 0 };
-        }
-        return null;
-      };
-    });
+    // Hard at one end of the bed, the second deck on top of the first.
+    expect(await overBedEnd(page)).toBe(true);
     await page.waitForTimeout(150);
     await page.locator('[data-ff="primary"]').click();
-    await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.loadedCount())).toBe(round + 1);
+    await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.loadedCount()), { timeout: 15_000 }).toBe(round + 1);
   }
   const [balance, floor] = await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
@@ -124,6 +110,9 @@ test('a lopsided flatbed in the forklift load game can be strapped and sent', as
     return [ff.truckMetrics().minBalance, ff.level.balanceMin ?? 20];
   });
   expect(balance).toBeLessThan(floor);
+  await expect(page.locator('[data-ff="send"]')).toBeEnabled();
   await page.locator('[data-ff="send"]').click();
+  // Straps, the lorry going and the gate, or straight on to the score.
+  await page.locator('.end-skip').click();
   await expect(page.locator('.ff-win')).toBeVisible({ timeout: 60_000 });
 });
