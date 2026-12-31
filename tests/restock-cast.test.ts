@@ -48,7 +48,7 @@ function atFour(body:number){
    for(const s of ['L','R'] as const){const fist=cast.skins.skin(m.id)!.fist(s,new T.Vector3());worst=Math.max(worst,new T.Line3(bar[0],bar[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist));}}
  });cast!.dispose();return worst;
 }
-it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{expect(atFour(4)).toBeLessThan(.01);/* bodies at half and at a quarter of the job's speed */expect(atFour(2)).toBeGreaterThan(.05);expect(atFour(1)).toBeGreaterThan(.02);},170000);
+it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{const real=atFour(4);expect(real).toBeLessThan(.01);/* Bodies at half and at a quarter of the job's speed. At half it was 69 mm until nobody's boot was left behind any more when they set off (03940465); now it is 6 mm, against 0.1 mm for the real thing. */const half=atFour(2);expect(half).toBeGreaterThan(.003);expect(half).toBeGreaterThan(real*10);expect(atFour(1)).toBeGreaterThan(.02);},170000);
 
 it('ends with Rosa at the bar: round the stock, a bottle off the counter, their own line and a thumb up',()=>{
  const {yard}=play(()=>{}),crew=yard.crew,cast=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,16);

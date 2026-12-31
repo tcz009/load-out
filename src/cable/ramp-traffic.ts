@@ -37,3 +37,5 @@ export function refuge(from:Pt,road:readonly PedestrianSolid[],walls:readonly Pe
 }
 /** A way to a place that keeps out of a road altogether. */
 export const wayRound=(from:Pt,to:Pt,road:readonly PedestrianSolid[],walls:readonly PedestrianSolid[])=>pedestrianRoute(from,to,[...walls,...road]);
+/** The last place along a way that is still clear of a road, if it is worth walking to. */
+export function asFarAs(from:Pt,way:readonly Pt[]|null,road:readonly PedestrianSolid[]):Pt|null{let last:Pt=from,gone=0;for(const b of way?.slice(1)??[]){const a=last,d=Math.hypot(b.x-a.x,b.z-a.z);for(let k=.1;k<d+.1;k+=.1){const u=Math.min(1,k/(d||1)),p={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};if(!pedestrianClear(p,road,PEDESTRIAN_RADIUS+.06))return gone>.6?last:null;gone+=Math.hypot(p.x-last.x,p.z-last.z);last=p;}}return gone>.6?last:null;}
