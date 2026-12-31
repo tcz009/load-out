@@ -42,6 +42,8 @@ const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
 const ARMS=.3;
 /** Half the room one of the pair takes up for the other. */
 const MATE=.2;
+/** How fast people bend down and come up again: about a metre a second at the hips. */
+const BENDS=4.5;
 /** Radians a second people turn at, at the most. */
 const TURN=4.1;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
@@ -507,6 +509,7 @@ export class LogisticsShift {
  private packed(slot:LogisticsSlot){return this.job.id==='surge-stillage'||this.job.mode==='arena'&&!isSeparateGate(this.job,slot.kind);}
  /** What one of the pair may not walk through: everything solid, and the other one. */
  private solidsFor(i:number,skip?:string):PedestrianSolid[]{const o=this.pair[1-i]?.root;return [...this.pedestrianSolids(skip),...(o?.visible?[{id:'mate',x:o.position.x,z:o.position.z,halfX:MATE,halfZ:MATE}]:[])];}
+ /** How far down each of the pair is. */private bent=[0,0];
  /** Both to their places and the piece with them. */
  private carry(m:Motion,dt:number){
   const c=m.pair!,slot=m.slot!,panel=this.pieces.get(slot.id)!,was=this.pair.map(p=>p.root.position.clone()),pace=SITE_WALK*1.08*dt;
@@ -526,7 +529,8 @@ export class LogisticsShift {
    // They begin to turn to the piece on their last steps, so that they face it when they get there.
    const soon=c.stage==='Approach'&&far/SITE_WALK<=Math.abs(this.off(p.root,look))/TURN;this.face(p.root,c.gripped||soon?look:on?way:p.root.rotation.y,dt);
    const phase=walkPhase(this.walked[i])+i*Math.PI,h=T.MathUtils.clamp(folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,.28,1.28),bend=c.gripped?1-smooth((c.y-.15)/.5):0;
-   const hands=own&&c.gripped?own.hands():null;pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own)this.proper!.take(this.crew[i],hands,hands?own.low:0,hands?own.lean:0);else this.proper?.hold(this.crew[i],h,bend);
+   // Down and up again at a person's speed; between the edge of a section and the rail of its leaf they stay down.
+   const hands=own&&c.gripped?own.hands():null,between=!!own&&!c.gripped&&folded&&c.stage!=='Approach',want=own&&(hands||between)?own.low:0;this.bent[i]+=T.MathUtils.clamp(want-this.bent[i],-BENDS*dt,BENDS*dt);pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own)this.proper!.take(this.crew[i],hands,this.bent[i],hands?own.lean:0);else this.proper?.hold(this.crew[i],h,bend);
   });
   this.redraw=true;if(this.actionStage!==c.stage){this.actionStage=c.stage;this.root.dataset.motionStage=c.stage;this.brief.textContent=c.stage+' · Two-person crew';}
   // Close up once they have hold of it: until then the whole site shows them walking to it.

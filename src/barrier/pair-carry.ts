@@ -25,6 +25,8 @@ const HEAVE=1.3;
 const OVER=.3;
 /** Crew who stand it up by hand do not stop between moves: they step back while it slides to them, step in while they push it out, and lift or lower it meanwhile. Metres a second of the step; how much of the lift is done before it slides; how far it still has to slide when they start to lower it. */
 const STEPPING=.9,EARLY=.25,LATE=.9,/** letting it down goes quicker than standing it up */DOWN=1.1,/** and they have it at the height of the pile when they get there */PILE=1.5;
+/** Nobody takes a step with a section lower than this, metres: their feet go right first, both boots down for a moment, and then they bend their knees; coming up they step off once it is back up here. And seconds: the moment, and the way down or up from there. */
+export const STAND=.56;const PLANT=.2,BEND=.8;
 const smooth=(n:number)=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const ahead=(h:Held,d:number):PedestrianPoint=>({x:h.x+Math.sin(h.yaw)*d,z:h.z+Math.cos(h.yaw)*d});
@@ -91,11 +93,12 @@ export class PairCarry{
    const fast=this.brisk?DOWN:1,left=RAISING-this.clock*fast,down=this.open===0;Object.assign(this,raising(Math.max(0,left)));if(down){this.leaf=false;this.gripped=false;if(this.clock>=RAISING/fast+OVER&&this.ready(there,dt)){this.gripped=true;next('Lift together');}}
   }else if(this.stage==='Fold down'){this.open=1-smooth(this.clock/OPEN);if(this.clock>=OPEN){this.open=0;next('Lift together');}}
   else if(this.stage==='Lift together'){
-   const high=this.over(this.from);this.y=this.from.y+(high-this.from.y)*smooth(this.clock/this.heave(this.from));
+   const high=this.over(this.from),low=this.low(this.from);if(low&&this.clock<BEND){this.y=this.from.y+(STAND-this.from.y)*smooth(this.clock/BEND);return;}
+   const up=this.clock-(low?BEND:0);if(low)this.level(high,dt*.6);else this.y=this.from.y+(high-this.from.y)*smooth(this.clock/this.heave(this.from));
    if(this.brisk){
-    const room=Math.hypot(this.legs[1].x-this.legs[0].x,this.legs[1].z-this.legs[0].z);if(this.clock<this.heave(this.from)*EARLY)return;
+    const room=Math.hypot(this.legs[1].x-this.legs[0].x,this.legs[1].z-this.legs[0].z);if(!low&&this.clock<this.heave(this.from)*EARLY)return;
     if(this.gone<room){this.gone=Math.min(room,this.gone+STEPPING*dt);this.walking=true;}const here=this.draw(this.from,this.how.reach,dt,this.gone);
-    if(here&&this.clock>=this.heave(this.from)){this.legs.shift();next('Carry together');}
+    if(here&&(low||up>=this.heave(this.from))){this.legs.shift();next('Carry together');}
    }else if(this.clock>=this.heave(this.from)&&this.draw(this.from,this.how.reach,dt))next('Carry together');
   }else if(this.stage==='Carry together'){
    const H=this.how.high;if(!this.how.clear)this.level(H,dt*.4);
@@ -111,6 +114,11 @@ export class PairCarry{
    const high=this.over(this.to);
    if(this.brisk){
     if(this.gone>0){this.gone=Math.max(0,this.gone-STEPPING*dt);this.walking=true;}const left=this.to.reach-this.reach;if(left>0||this.x!==this.to.x||this.z!==this.to.z)this.draw(this.to,this.to.reach,dt,this.gone);
+    if(this.low(this.to)){
+     // Lined up on their feet, no lower than their hands hang; then down in one go with the boots where they are.
+     if(left>1e-6||this.gone>0){this.clock=0;this.level(STAND,dt*.6);return;}if(this.clock<PLANT){this.level(STAND,dt*.6);return;}
+     const t=this.clock-PLANT;this.y=Math.min(this.y,this.to.y+(STAND-this.to.y)*(1-smooth(t/BEND)));if(this.y<FINGERS){this.gripped=false;if(this.to.opens&&!this.leaf){this.leaf=true;this.turned=0;}}if(t>=BEND){this.y=this.to.y;if(this.to.opens)next('Unfold section');else this.done=true;}return;
+    }
     if(left>LATE){this.clock=0;this.y+=Math.min(Math.max(0,high-this.y),dt*.6);return;}
    }else if(this.reach<this.to.reach){this.y+=Math.min(Math.max(0,high-this.y),dt*.6);this.clock=0;this.draw(this.to,this.to.reach,dt);return;}
    this.y=high+(this.to.y-high)*smooth(this.clock/this.heave(this.to));if(this.how.rim&&this.y<FINGERS){this.gripped=false;/* and on to its leaf */if(this.brisk&&this.to.opens&&!this.leaf&&this.gone===0&&this.reach>=this.to.reach){this.leaf=true;this.turned=0;}}if(this.clock>=this.heave(this.to)&&this.gone===0&&this.reach>=this.to.reach){this.y=this.to.y;if(this.to.opens)next('Unfold section');else this.done=true;}
@@ -126,6 +134,8 @@ export class PairCarry{
  private wait=0;
  /** How high it is held above the place it comes from or goes to. A section slides on the pile it lies on. */
  private over(h:Held){return this.how.rim&&h.y>.05&&h.reach>this.how.reach+.01?h.y+.012:Math.max(this.how.high,h.y+(this.how.clear&&h.y>0?.03:.1));}
+ /** On the floor or near it, and held by the rim: they bend down for it with their boots planted. */
+ private low(h:Held){return this.brisk&&!!this.how.rim&&h.y<.3&&this.over(h)>STAND;}
  private heave(h:Held){return this.how.rim?Math.max(LIFT,HEAVE*Math.abs(this.over(h)-h.y)/this.how.high):LIFT;}
  private level(y:number,by:number){this.y+=Math.sign(y-this.y)*Math.min(Math.abs(y-this.y),by);}
  /** They stand still and the piece comes to them, or goes from them on to the carrier. */
