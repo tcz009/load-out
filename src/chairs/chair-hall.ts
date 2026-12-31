@@ -30,8 +30,8 @@ export async function loadChairArt():Promise<ChairArt>{const ids=Object.keys(URL
 export const CARRY={y:.5,z:.52} as const;
 /** Three banks of lights, front to back, that go off one after another. */
 const TUBES=12;
-/** Who is on it, nobody twice: the player and two mates on the chairs, two of the cleaners, and whoever comes in for the last look. The third cleaner stays plain. */
-export const WHO={chairs:['colin','jake','maya'],cleaners:['rosa','terry'],last:'sam'} as const satisfies {chairs:readonly CrewSkinId[];cleaners:readonly CrewSkinId[];last:CrewSkinId};
+/** Who is on it, nobody twice: the player and two mates on the chairs, the three cleaners, and whoever comes in for the last look. */
+export const WHO={chairs:['colin','jake','maya'],cleaners:['rosa','terry','lee'],last:'sam'} as const satisfies {chairs:readonly CrewSkinId[];cleaners:readonly CrewSkinId[];last:CrewSkinId};
 type Look={key:string;from:T.Vector3;turn:T.Quaternion;at:T.Vector3;q:T.Quaternion;u:number;time:number;arc:number};
 type Fly={kind:LitterKind;from:T.Vector3;t:number;/** on its way to the floor, not the sack */id?:number;to?:T.Vector3};
 export class ChairHall{
@@ -44,7 +44,7 @@ export class ChairHall{
  private ring:T.Mesh;private frame=new T.Group();private frameMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.95,depthTest:false});private pips:T.InstancedMesh;private pipMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false});private lamp:T.Mesh;
  readonly faces:CrewCast;/** in for the last look */readonly safety=makeMojoCrew('performer',1);private gone=false;
  private crews=[makeMojoCrew('crew',2),makeMojoCrew('steward',1),makeMojoCrew('effects',2),makeMojoCrew('effects',1)];private gait=new CrewWalk();private work=0;private bank=[1,1,1];private made:{dispose():void}[]=[];
- constructor(private scene:T.Scene,private art:ChairArt,audio:AudioEngine,/** somebody has just come through */private arrived:()=>void){
+ constructor(private scene:T.Scene,private art:ChairArt,audio:AudioEngine,/** somebody has just come through */private arrived:(who:T.Object3D)=>void){
   this.faces=new CrewCast(audio);
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-7,right:7,top:8,bottom:-8,near:1,far:24});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.025;
@@ -99,8 +99,8 @@ export class ChairHall{
  private asked=new Map<CrewSkinId,Promise<void>>();
  /** The finished people, one after another: the player first, then whoever is with them, then the ones who come after. Until theirs is here they are the plain figure. */
  private async cast(mates:number){
-  const all:(readonly [CrewActor,CrewSkinId])[]=[...WHO.chairs.slice(0,1+mates).map((w,i)=>[this.teams.chairs[i],w] as const),...WHO.cleaners.map((w,i)=>[this.teams.cleaners[i],w] as const),[this.safety.actors[0],WHO.last]];
-  for(const [a,w] of all){if(this.gone)return;if(!this.asked.has(w))this.asked.set(w,loadCrewSkin(w).then(m=>{if(this.gone||!m)return;this.faces.add(w,a,m,7+w.length*13);/* the plain one is a single piece here, so it goes as one */if(w!==WHO.last)a.root.children[0].visible=false;this.arrived();}));await this.asked.get(w);}
+  const all:(readonly [CrewActor,CrewSkinId])[]=[...WHO.chairs.slice(0,1+mates).map((w,i)=>[this.teams.chairs[i],w] as const),...WHO.cleaners.slice(0,1+mates).map((w,i)=>[this.teams.cleaners[i],w] as const),[this.safety.actors[0],WHO.last]];
+  for(const [a,w] of all){if(this.gone)return;if(!this.asked.has(w))this.asked.set(w,loadCrewSkin(w).then(m=>{if(this.gone||!m)return;this.faces.add(w,a,m,7+w.length*13);/* the plain one is a single piece here, so it goes as one */if(w!==WHO.last)a.root.children[0].visible=false;this.arrived(a.root);}));await this.asked.get(w);}
  }
  /** Paint this shift's floor and stand everybody and everything where the job has it. */
  lay(j:ChairJob){
