@@ -69,8 +69,8 @@ export function hole(i:number){const u=(i%4-1.5)*.17,v=(.5-(i>>2))*.17+.014,c=Ma
 /** A grab handle at the left end of the stage box, leaning out, for the hand that is not on a plug: the face is all sockets. */
 const BOX_WAY=V(-Math.SQRT1_2,Math.SQRT1_2,0),BOX_HANDLE=V(BOX.x-.32,.52,BOX.z+.14).addScaledVector(BOX_WAY,.15);
 const BOX_OUT=V(0,Math.sin(PLATE.tilt),Math.cos(PLATE.tilt));
-/** Part way along the holes: out of the wrong one, over the top of every plug in between, and down into its own. */
-function between(v:number,ch:Channel){const n=clamp((v-.06)/.88*7,0,7),i=Math.min(6,Math.floor(n)),p=hole(i).lerp(hole(i+1),smooth(n-i)),to=Math.min(...[WRONG_HOLE,HOLES.indexOf(ch)].map(h=>Math.abs(n-h)));return p.addScaledVector(BOX_OUT,.012+.17*smooth(to*2.2));}
+/** From the wrong hole to its own: out, straight across over the top of the other plugs, and in. A little past it is as far as it goes. */
+function between(v:number,ch:Channel){const own=HOLES.indexOf(ch),n=clamp((v-.06)/.88*7,0,7),t=clamp((n-WRONG_HOLE)/(own-WRONG_HOLE),-.1,1.15),far=Math.abs(own-WRONG_HOLE);return hole(WRONG_HOLE).lerp(hole(own),t).addScaledVector(BOX_OUT,.012+.17*smooth(Math.min(Math.abs(t),Math.abs(1-t))*far*2.2));}
 const PLUG_OUT=.085;
 /** From the hole to the middle of the grip of a plug, and to where its lead comes out. */
 const PLUG_GRIP=.075,PLUG_END=.112;
@@ -81,7 +81,9 @@ const KNOB_Y=DESK.top+.335;
 export const knobAt=(ch:Channel)=>V(DESK.x+.27,KNOB_Y,DESK.z-.33+CHANNELS.indexOf(ch)*.115);
 /** The four faders of the lights: 0 is towards whoever stands there. */
 export const faderAt=(i:number,v:number)=>V(DESK.x+.31-.09*v,KNOB_Y+.012,LIGHT_DESK.z-.2+i*.115);
-const SWING=.5,REST=.5;
+const SWING=.4;
+/** Which way the fin of a knob lies at half way: the further along the desk, the further round, so that the wrist stays straight. */
+const restOf=(ch:Channel)=>.1+.075*CHANNELS.indexOf(ch);
 /** How far over a knob the middle of its fin is: room for the finger ends over the desk. */
 const FIN=.064;
 /** A lead from one plug to the other. Straight out of the plug, over in one round droop, and it meets the boards lying flat: no corners.
@@ -172,7 +174,7 @@ export class SoundStage{
  // ---- hands ------------------------------------------------------------------------------------------------------------
  private hand(at:T.Vector3,palm:T.Vector3,from:T.Vector3,out:number,yaw:number):Hold{const w=(v:T.Vector3)=>v.applyAxisAngle(UP,yaw);return {pose:'Flat',at,palm:w(palm),from:w(from),elbow:w(V(out*.8,-.7,-.25))};}
  /** A palm laid on something flat: `at` is on its top, under the knuckles. */
- private rest(at:T.Vector3,side:number,yaw:number,down=.12):Hold{const out=rightOf(yaw).multiplyScalar(-side);return {pose:'Flat',hold:'flat',at,thumb:out.clone().negate(),from:V(0,down,-1).applyAxisAngle(UP,yaw),elbow:V(side*.9,-.35,-.5).applyAxisAngle(UP,yaw)};}
+ private rest(at:T.Vector3,side:number,yaw:number):Hold{const out=rightOf(yaw).multiplyScalar(-side);return {pose:'Flat',hold:'flat',at,thumb:out.clone().negate(),from:V(0,0,-1).applyAxisAngle(UP,yaw),elbow:V(side*.9,-.35,-.5).applyAxisAngle(UP,yaw)};}
  /** Finger and thumb of the right hand on the flat of something, from the back of it: `out` is the way back. */
  private pinch(at:T.Vector3,out:T.Vector3,thumb:T.Vector3,yaw:number):Hold{const h=this.grip(at,thumb,V(),-1,yaw);/* level with the shoulder the elbow goes out to the side, or the wrist would have to break */return {...h,hold:'pinch',from:out.clone(),elbow:(at.y>1.05?V(-.45,-.6,-.5):V(-.3,-1,-.25)).applyAxisAngle(UP,yaw)};}
  private grip(at:T.Vector3,thumb:T.Vector3,from:T.Vector3,out:number,yaw:number,pose:'Grip_Pin'|'Grip_Handle'='Grip_Handle'):Hold{return {pose,at,thumb,from:from.applyAxisAngle(UP,yaw),elbow:V(out*.8,-.6,-.15).applyAxisAngle(UP,yaw)};}
@@ -180,7 +182,7 @@ export class SoundStage{
  myHands():{holds:readonly [Hold,Hold]|null;lean:number;low:number}{
   const w=this.work,y=this.me.heading;
   if(!w)return this.carrying?{/* over the near edge of the coil, thumbs towards each other */holds:([1,-1] as const).map((e):Hold=>({...this.grip(this.palm(e*.095),V(e*.66,0,-.75).applyAxisAngle(UP,y),V(-e*.35,.1,-.9),-e,y),hold:'bar'})) as [Hold,Hold],lean:.02,low:0}:{holds:null,lean:0,low:0};
-  if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.pinch(k.add(V(0,FIN,0)),UP,V(1,0,0).applyAxisAngle(UP,y+REST-a),y),this.rest(V(DESK.x+.29,KNOB_Y-.029,DESK.z+.34),1,y)],lean:.14,low:0};}
+  if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.pinch(k.add(V(0,FIN,0)),UP,V(1,0,0).applyAxisAngle(UP,y+restOf(w.ch)-a),y),this.rest(V(DESK.x+.29,KNOB_Y-.029,DESK.z+.34),1,y)],lean:.14,low:0};}
   if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.pinch(f.add(V(0,FIN-.013,0)),UP,rightOf(y).negate(),y),this.rest(V(DESK.x+.29,KNOB_Y-.029,LIGHT_DESK.z+.35).setY(KNOB_Y-.025),1,y)],lean:.14,low:0};}
   if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand has the handle, whatever the right one does */back=():Hold=>({...this.grip(on('back'),l.along(i,HANDLE_WAY.clone()),V(.35,-.45,-.8),1,y),hold:'tool',elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}),clamp=(out:number):Hold=>({...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),out,y),hold:'lever',from:l.onYoke(i,V(0,0,-1),true)});
    // Swinging and clamping are one hold: the bar is slack in the hand until it is turned.
@@ -190,10 +192,10 @@ export class SoundStage{
    return {holds:[tab('frame',1),tab('frame left',-1)],lean:.02,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[{...this.grip(on(0,.99,0),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),hold:'lever'},{...this.grip(on(0,.85,0),V(0,1,0),V(.4,-.1,-.9),1,y),hold:'lever'}],lean:.02,low:0};}
-  if(t.fault==='dead'){const at=between(v,t.ch!).addScaledVector(BOX_OUT,PLUG_GRIP);return {holds:[{...this.pinch(at,BOX_OUT,rightOf(y).negate(),y),elbow:/* down for the holes on the left, out for those on the right */V(-.3,-1,-.25).lerp(V(-.8,-.1,-.6),t.ch==='drums'?0:t.ch==='bass'?.5:1).applyAxisAngle(UP,y)},{...this.grip(BOX_HANDLE.clone(),BOX_WAY.clone(),V(.35,.3,-.8),1,y),hold:'tool',elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}],lean:.26,low:.55};}
+  if(t.fault==='dead'){const at=between(v,t.ch!).addScaledVector(BOX_OUT,PLUG_GRIP);return {holds:[{...this.pinch(at,BOX_OUT,rightOf(y).negate(),y),elbow:V(-.3,-1,-.25).applyAxisAngle(UP,y)},{...this.grip(BOX_HANDLE.clone(),BOX_WAY.clone(),V(.35,.3,-.8),1,y),hold:'tool',elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}],lean:.26,low:.55};}
   const j=JACKS[t.ch as keyof typeof JACKS]??JACKS.bass,src=t.ch==='drums'?this.drumPlug():j,plug=p.get(t.ch==='drums'?'box:drums':'src:'+t.ch)!;void plug;const at=src.at.clone().addScaledVector(src.out,(1-v)*PLUG_OUT+PLUG_GRIP);
   const rest=t.ch==='bass'?V(BASS.x-.24,.942,BASS.z+.095):t.ch==='guitar'?V(GUITAR.x-.2,.486,GUITAR.z+.07):t.ch==='keys'?V(KEYS.x-.5,1.001,KEYS.z+.06):V(MICS.drums.x,.9,MICS.drums.z);
-  return {holds:[this.pinch(at,src.out,rightOf(y).negate(),y),t.ch==='drums'?{...this.grip(rest,V(0,1,0),V(.4,-.1,-.9),1,y),hold:'lever'}:t.ch==='guitar'?/* low down: the elbow goes with it, or the hand could not lie flat */{...this.rest(rest,1,y,0),elbow:V(.35,-1,-.45).applyAxisAngle(UP,y)}:this.rest(rest,1,y,0)],lean:t.ch==='guitar'?.28:.08,low:t.ch==='guitar'?1:0};
+  return {holds:[this.pinch(at,src.out,rightOf(y).negate(),y),t.ch==='drums'?{...this.grip(rest,V(0,1,0),V(.4,-.1,-.9),1,y),hold:'lever'}:t.ch==='guitar'?/* low down: the elbow goes with it, or the hand could not lie flat */{...this.rest(rest,1,y),elbow:V(.35,-1,-.45).applyAxisAngle(UP,y)}:this.rest(rest,1,y)],lean:t.ch==='guitar'?.28:.08,low:t.ch==='guitar'?1:0};
  }
  /** A mic's own plug, at the foot of the thing it hangs from. */
  private drumPlug(){const g=this.booms.drums;g.updateMatrixWorld(true);return {at:g.localToWorld(V(0,1.12,0)).add(V(0,0,.035).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)),out:V(0,0,1).applyAxisAngle(UP,SPOTS.source.drums.yaw+Math.PI)};}
@@ -240,7 +242,7 @@ export class SoundStage{
   else{const s=this.stand(this.work);/* the last half step, and square to it */const dx=s.x-this.me.x,dz=s.z-this.me.z,l=Math.hypot(dx,dz),go=Math.min(l,.9*dt);if(l>1e-4){this.me.x+=dx/l*go;this.me.z+=dz/l*go;}this.me.heading=ease(this.me.heading,s.yaw,dt,3);const hold=this.work.kind==='aim'&&this.settle>.7;this.settle=(hold?l<.3:l<.03)&&Math.abs(Math.atan2(Math.sin(s.yaw-this.me.heading),Math.cos(s.yaw-this.me.heading)))<(hold?.5:.05)?this.settle+dt:0;}
   this.turned=this.work?.kind==='aim'&&this.lamps[this.work.lamp].turning?this.turned+dt:0;
   /* the lamps first: hands go to where a thing is now, not where it was a picture ago */this.lights.step(dt,this.reduced);
-  const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=REST+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
+  const h=this.work&&!this.settle?{holds:null,lean:0,low:0}:this.myHands();if(this.work?.kind==='knob')this.knobs.get(this.work.ch)!.rotation.y=restOf(this.work.ch)+DESK_SPOT.yaw-(this.work.turn-.5)*2*SWING;
   place(this.gait,this.bodies.sound.skin,{x:this.me.x,z:this.me.z,yaw:this.me.heading},h.low,h.holds,h.lean,dt,true);this.players(dt);this.kit();LIGHTS.forEach((_,i)=>this.faders[i].position.copy(faderAt(i,this.lamps[i].level)));this.ending.update(dt);
  }
  /** True once the hands are on it. */

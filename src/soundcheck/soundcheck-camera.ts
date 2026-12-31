@@ -2,7 +2,7 @@ import * as T from 'three';
 import {BOX} from '../changeover/changeover-plan';
 import {aimAt,landing,type Aim} from '../plant/lamp-focus';
 import {LIGHTS} from './soundcheck-lights';
-import type {Channel,Fault,LightFault} from './soundcheck-plan';
+import {HOLES,WRONG_HOLE,type Channel,type Fault,type LightFault} from './soundcheck-plan';
 import {DESK_SPOT,JACKS,MICS,PLAYERS,V,knobAt,lampSpot,spotFor} from './soundcheck-stage';
 /** Where the picture is taken from while hands are at work, and how it keeps clear of heads on a walk. */
 export type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
@@ -16,7 +16,7 @@ export const FROM:From={left:.6,back:.35,up:.7};
 /** What the hand is on, and which way the person faces. */
 export function workPoint(f:Fault|LightFault,ch:Channel|null,lamp:number|null):{at:T.Vector3;yaw:number}{
  if(lamp!==null){const l=LIGHTS[lamp],a=aimAt(l),b=f==='colour'?-.27:.28;return {at:V(l.x-Math.sin(a.pan)*b,l.y-(f==='dead'?.22:.05),l.z+Math.cos(a.pan)*b),yaw:f==='colour'?lampSpot(lamp,true).yaw:Math.PI-a.pan};}
- if(f==='dead')return {at:V(BOX.x,.66,BOX.z+.05),yaw:spotFor('box',ch!).yaw};
+ if(f==='dead')return {at:V(BOX.x+((WRONG_HOLE%4+HOLES.indexOf(ch!)%4)/2-1.5)*.17-.06,.72,BOX.z+.07),yaw:spotFor('box',ch!).yaw};
  return {at:ch==='drums'||ch==='voice'?V(MICS[ch].x,1.1,MICS[ch].z):JACKS[ch as keyof typeof JACKS].at.clone(),yaw:spotFor('source',ch!).yaw};
 }
 export function handsShot(f:Fault|Exclude<LightFault,'aim'>,ch:Channel|null,lamp:number|null,aspect:number,from:From=lamp!==null&&f==='dead'?LIGHT_PLUG:FROM):Shot{
