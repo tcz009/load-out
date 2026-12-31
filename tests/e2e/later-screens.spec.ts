@@ -1,9 +1,15 @@
+import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 /** The screens after the first one. Jobs share a few layouts, so each layout has one or more jobs here. The crew's
  * own buttons take a job on, move by move. Every time the screen shows something it has not shown before, all four phone
  * sizes are measured: can a finger reach every button, is any line covered, has the ? its own room. */
+test.describe.configure({retries:0});
+/** The fullest screen of each job is kept here, and the last test puts them together: one sheet for each size. */
+const SHOTS=join(tmpdir(),'later-screens');
 const WAYS=[[390,844],[320,568],[844,390],[667,375]] as const;
 type Job={name:string;action?:string;card?:string;saved?:Record<string,string>};
 const barrier=(name:string,card=`[data-logistics-job="${name}"]`):Job=>({name,card});
@@ -53,7 +59,8 @@ for(const job of JOBS)test('later screens of '+job.name,async({page})=>{
  while(Date.now()<until&&screens<16){
   await page.waitForTimeout(900);const now=await look(page),fresh=now.names.filter(n=>!shown.has(n)),fuller=now.words>most*1.15;
   if(fresh.length>1||fuller){most=Math.max(most,now.words);now.names.forEach(n=>shown.add(n));screens++;trail.push('#'+screens);
-   for(const [width,height] of WAYS){await page.setViewportSize({width,height});await page.waitForTimeout(400);for(const hit of await measure(page))found.add(width+'x'+height+' · '+hit+' · #'+screens);}
+   for(const [width,height] of WAYS){await page.setViewportSize({width,height});await page.waitForTimeout(400);if(fuller){mkdirSync(SHOTS,{recursive:true});writeFileSync(join(SHOTS,width+'x'+height+'_'+job.name+'.jpg'),await page.screenshot({type:'jpeg',quality:72}));}
+    for(const hit of await measure(page))found.add(width+'x'+height+' · '+hit+' · #'+screens);}
    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);}
   const next=await pick(page,times);if(!next){if(trail.at(-1)!=='wait')trail.push('wait');continue;}
   const held=(times[next]??0)>1;times[next]=(times[next]??0)+1;trail.push(next);
@@ -64,4 +71,12 @@ for(const job of JOBS)test('later screens of '+job.name,async({page})=>{
  const once=new Map<string,string>();for(const f of found){const key=f.replace(/ · #\d+$/,'').replace(/\d+(?=[^x]*$)/g,'#');if(!once.has(key))once.set(key,f);}
  for(const f of once.values())console.log('LATER '+job.name+' · '+f);
  expect(screens,'screens seen').toBeGreaterThan(1);expect([...once.values()].filter(f=>!f.includes('NOTE')),'covered or cut').toEqual([]);
+});
+test('later screens of all, one sheet for each size',async({page},info)=>{
+ test.setTimeout(180000);mkdirSync(SHOTS,{recursive:true});const files=readdirSync(SHOTS).sort();expect(files.length,'pictures').toBeGreaterThan(0);
+ for(const [width,height] of WAYS){const mine=files.filter(f=>f.startsWith(width+'x'+height+'_'));if(!mine.length)continue;const across=width>height?3:5,w=width>height?560:320;
+  await page.setViewportSize({width:across*(w+12)+12,height:900});
+  await page.setContent('<body style="margin:12px;background:#222;color:#fff;font:16px sans-serif;display:grid;grid-template-columns:repeat('+across+','+w+'px);gap:12px">'+mine.map(f=>'<figure style="margin:0"><figcaption>'+f.replace(/^.*_|\.jpg$/g,'')+'</figcaption><img style="width:100%" src="data:image/jpeg;base64,'+readFileSync(join(SHOTS,f)).toString('base64')+'"></figure>').join('')+'</body>');
+  await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
+  await info.attach('sheet-'+width+'x'+height,{body:await page.screenshot({type:'jpeg',quality:78,fullPage:true}),contentType:'image/jpeg'});}
 });
