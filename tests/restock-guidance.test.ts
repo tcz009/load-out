@@ -9,6 +9,9 @@ import {RestockYard} from '../src/site-service/restock-yard';
 import {HOME} from '../src/site-service/restock-crew';
 import {END_ON,LOW_LIFT,PICK_Z} from '../src/site-service/restock-plan';
 import {DriveControls} from '../src/plant/drive-controls';
+import {ReverseView} from '../src/plant/reverse-view';
+import {LeanOut} from '../src/plant/lean-out';
+import {Guide} from '../src/site-service/restock-yard';
 
 beforeEach(()=>{vi.stubGlobal('window',new EventTarget());vi.stubGlobal('document',new EventTarget());});
 afterEach(()=>{vi.unstubAllGlobals();});
@@ -36,7 +39,7 @@ function delivery(z=HOME_AT,height=.236){
  const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
   controls:hands.controls,creep:false,yard,turn:new CrewTurn(),loops:new Map(),finale:null,still:0,watch:0,phaseAge:0,crewRest:0,asked:0,staged:0,skipper:{},quality:{frame(){}},root:{dataset:{}},draw(){},hum(){},
-  camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',stageIndex:0,
+  back:new ReverseView(),out:new LeanOut(),guide:new Guide(),marks:{draw(){}},sun:new T.DirectionalLight(),camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',stageIndex:0,
   room:{stores:{truck:{}},pallets:{'pop-1':{at:{in:'slot'}}},jobs:{one:{picked:true}}},job:'one',
   renderer:{render(){}},audio:{playYard(){}},chat:{at(){}},publish(){}
  });

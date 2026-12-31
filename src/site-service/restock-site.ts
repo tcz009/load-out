@@ -41,7 +41,7 @@ export class RestockSite{
  }
  private flat(w:number,d:number,x:number,z:number,top:number,kind:'grass'|'track',tile:number,tint:string){const m=addBox(this.root,[w,.012,d],[x,top-.006,z],tint);dressSurface(m,kind,w/tile,d/tile);(m.material as T.MeshStandardMaterial).color.set(tint);m.castShadow=false;m.receiveShadow=true;return m;}
  private ground(){
-  this.flat(130,120,-13,0,-.03,'grass',5,'#95ac7c');this.flat(18.2,65,3.9,-7.5,.002,'track',5,'#b7bab3');this.flat(4.8,95,0,-4,.01,'track',5,'#697783');this.flat(9,12,0,9,.014,'track',5,'#969e9d');
+  this.flat(130,120,-13,0,-.03,'grass',5,'#95ac7c');this.flat(19.6,65,4.6,-7.5,.002,'track',5,'#b7bab3');this.flat(4.8,95,0,-4,.01,'track',5,'#697783');this.flat(9,12,0,9,.014,'track',5,'#969e9d');
   const {from,to,z,half}=TRACK;this.flat(from-to,half*2,(from+to)/2,z,.018,'track',5,'#8f9797');
   // Hard standing at each bar, right up to the track.
   this.flat(15,6.4,-19.3,z-half-3,.016,'track',4,'#b3b1a4');this.flat(15,7.6,-20.6,z+half+3.7,.016,'track',4,'#b3b1a4');

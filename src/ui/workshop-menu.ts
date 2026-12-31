@@ -101,7 +101,7 @@ const NOTES:Record<string,string>={
  'open-chair-clear-up':'Stack the hall chairs and wheel them away',
  'open-rubbish-round':'Swap the bags and load the dustbin lorry',
  'open-stadium-exterior':'Fence the way from the station to the ground',
- 'open-fizzy-pop-run':'Four pallets of pop from the lorry to the bar',
+ 'open-fizzy-pop-run':'Four pallets of pop from the lorry to two bars',
  'open-seating-crew':'Conference rows, grandstands and VIP',
  'open-car-park':'Put the cones out and wave the cars in',
  'open-site-access':'Open the site and get the deliveries through',

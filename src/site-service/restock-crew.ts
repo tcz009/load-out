@@ -14,6 +14,7 @@ export const GUESS={
  /** A pallet truck of the lorry's own and one at each bar. */trucks:3,
  /** Two of the crew have reason to cross the track while it is in use. */crossing:2,/** and hold back this long after the horn, in seconds */horn:6,
  /** The coffee van comes on by itself after the second drop. */van:true,
+ /** Seconds with a pallet truck behind a machine that does not move, before they wheel it back out of the way. */patience:8,
  hinge:1.5,doors:2.2,jack:.7,
 } as const;
 /** Off the pallet truck's model. Forks point its own +z; it turns about its load wheels. */
@@ -143,15 +144,17 @@ export class RestockCrew{
  private *hold(m:Mate,on:boolean):Run{const a=m.grip;yield* this.over(.45,u=>{m.grip=lerp(a,on?1:0,ease(u));});}
  /** Wheels it along a way. Backwards, it is pulled. */
  private *roll(i:number,m:Mate,way:Way,back=false,wait?:(next:Spot)=>boolean):Run{
-  let s=back?way.long:0,v=0;const end=back?0:way.long,c=this.carts[i];
+  let s=back?way.long:0,v=0;const from=s,end=back?0:way.long,c=this.carts[i];
   while(Math.abs(end-s)>1e-4){const dt=yield,left=Math.abs(end-s),next=Math.min(v+PUSH.accel*dt,c.load<0?PUSH.top:PUSH.laden,Math.max(.12,Math.sqrt(2*PUSH.accel*.8*left))),go=Math.min(left,next*dt),h=way.spot(s).h,round=Math.abs(wrapAngle(way.spot(s+Math.sign(end-s)*go).h-h))*1.9,/* on the outside of a bend they have further to walk than the wheels */to=s+Math.sign(end-s)*go*Math.min(1,STEPS.pace*1.08*dt/(go+round)),p=way.spot(to);
-   if(!wait?.(p)&&this.careful(m,i,()=>{this.point(c,p);this.stand(i,m);})){s=to;v=next;m.held=0;this.rolling[i]=true;}else{v=0;m.held+=dt;this.rolling[i]=false;}}
+   if(!wait?.(p)&&this.careful(m,i,()=>{this.point(c,p);this.stand(i,m);})){s=to;v=next;m.held=0;this.rolling[i]=true;}else{v=0;m.held+=dt;this.rolling[i]=false;/* the machine is stood in the way, and may be waiting for them just the same: back the way they came, and give it room */
+    if(m.held>GUESS.patience&&!wait&&Math.abs(s-from)>.3){const spot=Math.abs(s-from)>2.4?s-Math.sign(end-from)*2.4:from;for(let w=0;w<9&&Math.abs(spot-s)>1e-4;){const dt=yield,to=s+Math.sign(spot-s)*Math.min(Math.abs(spot-s),PUSH.top*.6*dt);if(this.careful(m,i,()=>{this.point(c,way.spot(to));this.stand(i,m);})){s=to;this.rolling[i]=true;}else this.rolling[i]=false;w+=dt;}this.rolling[i]=false;yield* this.over(3,()=>{});m.held=0;}}}
   this.rolling[i]=false;
  }
  /** Walks the handle round. The load wheels stay where they are. */
  private *swing(i:number,m:Mate,h:number,/** where to stand by the end of it */beside=this.beside[i]):Run{
   const c=this.carts[i],o=this.wheel(c),from=c.yaw,d=wrapAngle(h-from),was=this.beside[i],seconds=Math.abs(d)*1.84/STEPS.pace*1.75;let t=0;
-  while(t<seconds){const dt=yield,yaw=from+d*ease((t+dt)/seconds);if(this.careful(m,i,()=>{this.point(c,{...o,h:yaw});this.beside[i]=lerp(was,beside,ease((t+dt)/seconds));this.stand(i,m);})){t+=dt;m.held=0;this.rolling[i]=true;}else m.held+=dt;}
+  while(t<seconds){const dt=yield,yaw=from+d*ease((t+dt)/seconds);if(this.careful(m,i,()=>{this.point(c,{...o,h:yaw});this.beside[i]=lerp(was,beside,ease((t+dt)/seconds));this.stand(i,m);})){t+=dt;m.held=0;this.rolling[i]=true;}else if((m.held+=dt)>GUESS.patience&&t>0){/* round again the way it came, for the machine to get by */
+    for(let w=0;w<9&&t>0;){const dt=yield,u=ease(Math.max(0,t-dt)/seconds);if(this.careful(m,i,()=>{this.point(c,{...o,h:from+d*u});this.beside[i]=lerp(was,beside,u);this.stand(i,m);}))t=Math.max(0,t-dt);w+=dt;}yield* this.over(3,()=>{});m.held=0;}}
   this.rolling[i]=false;
  }
  private *jack(i:number,up:0|1,k=-1,ahead=0,turn=0):Run{const c=this.carts[i];if(up){Object.assign(c,{load:k,ahead,turn});}const a=c.up;yield* this.over(GUESS.jack,u=>{c.up=lerp(a,up,ease(u));});if(!up){this.settle();c.load=-1;}}

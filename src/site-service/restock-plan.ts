@@ -25,7 +25,7 @@ export const RESTOCK_BAR={x:-15,z:-1.8,hx:2.75,hz:1.45,yaw:0} as const;
 /** The second bar: a pagoda with its counter along the front. */
 export const SECOND_BAR={x:-20,z:23.4,hx:3.96,hz:3.96} as const;
 /** The cold store, across the road from the site and clear of a machine turning there. */
-export const RESTOCK_COLD={x:9.2,z:1.4,hx:3.094,hz:1.226} as const;
+export const RESTOCK_COLD={x:10.6,z:1.4,hx:3.094,hz:1.226} as const;
 /** The track across the site, west from the lorry road. */
 export const TRACK={z:9,half:3,from:-2.4,to:-37} as const;
 /** The fence between the road and the site, and the way through it: four metres for a machine 1.4 wide. */
@@ -35,7 +35,7 @@ export const CROSSING={x:-11.3,half:.9,edge:2.95,/** a machine stops with its ne
 /** The coffee van: where it stands first, and where it pulls on to. Nose east. */
 export const VAN={hx:3.41,hz:1.52,z:9,from:-33,to:-25} as const;
 type Box=Readonly<{id:string;x:number;z:number;hx:number;hz:number;y1:number}>;
-const NORTH=-9,SOUTH=29,WEST=-39,EAST=13,BOTTOM=19;
+const NORTH=-9,SOUTH=29,WEST=-39,EAST=14.4,BOTTOM=19;
 const alongX=(id:string,x0:number,x1:number,z:number,y1=2,deep=.1):Box=>({id,x:(x0+x1)/2,z,hx:(x1-x0)/2,hz:deep,y1}),alongZ=(id:string,x:number,z0:number,z1:number,y1=2):Box=>({id,x,z:(z0+z1)/2,hx:.1,hz:(z1-z0)/2,y1});
 /** The fence round the site. Drawn from these, and solid by these. */
 export const FENCES:readonly Box[]=[

@@ -40,8 +40,9 @@ export class RestockYard{
 export type RestockTask='wait'|'pickup'|'carry'|'clear';
 const STILL:ForkInput={throttle:0,steer:0,lift:0};
 export {WAIT_AXLE};
-/** The bare forks, as something to look out for. */
-const BARE={...END_ON,hx:.42,hz:.6},BARE_AT=2.09-F25.frontAxle;
+/** The bare forks, as something to look out for: all of them, from the mast to the tips. With a gap left at the
+ * mast, somebody stood in it could never be backed away from. */
+const BARE={...END_ON,hx:.42,hz:(F25.tip-F25.face)/2+.03},BARE_AT=(F25.tip+F25.face)/2-F25.frontAxle;
 const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z);
 // ---- the way there ---------------------------------------------------------------
 /** Every way of doing this drive, best first. Driving back is from wherever the last pallet went. */
@@ -71,7 +72,7 @@ export class Guide{
 /** Places with room to turn round, out by the lorry and on the site. */
 const OPEN:readonly Berth[]=[{x:0,z:11.5,h:Math.PI},{x:0,z:14,h:Math.PI},{x:-1,z:13,h:Math.PI/2},{x:0,z:12,h:-Math.PI/2},{x:0,z:11,h:0},{x:3,z:9,h:-Math.PI/2},{x:-15.5,z:9,h:Math.PI/2},{x:-15.5,z:9,h:-Math.PI/2},{x:-17,z:11,h:Math.PI},{x:-20,z:7,h:0}];
 export class RestockAssist{
- private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private rest=0;private tries=0;private jam=0;private held=0;private stuck=0;private last='';private been=new Set<Berth>();lost=false;
+ private key='';private queue:(()=>AssistStep[]|null)[]=[];private run:ForkliftAssist|null=null;private rest=0;private tries=0;private jam=0;private held=0;private stuck=0;private last='';private been=new Set<Berth>();lost=false;/** who or what it has stopped for */waitsFor='';
  private look(y:RestockYard,there:Berth,tries=60000):AssistStep[]|null{const m=y.motion,a=axle(m.pose);return driveWay({x:a.x,z:a.z,h:m.pose.heading},there,{solids:y.solids().filter(s=>(s.y0??0)<2),hx:m.carrying?END_ON.hx:.42,front:m.carrying?HOME+END_ON.hz:F25.tip,ok:(_,b)=>b.x<SITE.east&&b.x>SITE.west&&b.z<SITE.south,tries});}
  private way(y:RestockYard,to:Berth):AssistStep[]|null{
   const m=y.motion,p=m.pose,a=axle(p),h=p.heading;if(gap(a,to)<.12&&Math.abs(wrapAngle(h-to.h))<.03)return [];
@@ -128,9 +129,10 @@ export class RestockAssist{
   if(Math.abs(i.throttle)>.03){
    const dir=Math.sign(i.throttle);if(this.giveWay(y,dir)){this.held=0;return {...STILL,steer:i.steer};}
    const soon={...p,speed:dir*Math.max(.8,Math.abs(p.speed)),steer:i.steer},on=m.carrying?END_ON:BARE,far=m.carrying?PICKED:BARE_AT,theirs=y.nearby(y.crew.solids(y.cargo?y.index:-1)).filter(s=>(s.y0??0)<1.5&&!y.crew.pallets.some((g,k)=>g.where!=='cart'&&s.id==='pallet '+(k+1)));
-   if(theirs.some(s=>{const c=Math.cos(s.yaw??0),n=Math.sin(s.yaw??0);return [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>{const q={x:s.x+u*s.hx*c+v*s.hz*n,z:s.z-u*s.hx*n+v*s.hz*c};if(!comingAt({...p,speed:0},on,far,q,0,.26))return comingAt(soon,on,far,q,1.1,.26);
+   const by=theirs.find(s=>{const c=Math.cos(s.yaw??0),n=Math.sin(s.yaw??0);return [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].some(([u,v])=>{const q={x:s.x+u*s.hx*c+v*s.hz*n,z:s.z-u*s.hx*n+v*s.hz*c};if(!comingAt({...p,speed:0},on,far,q,0,.26))return comingAt(soon,on,far,q,1.1,.26);
      // Beside it already: it may go, as long as that is not any nearer.
-     const f=forward(p.heading),d=dir*.25,room=(x:number,z:number)=>[.2,.15,.1,.05,0,-.05].find(r=>!comingAt({...p,x,z,speed:0},on,far,q,0,r))??-1;return room(p.x+f.x*d,p.z+f.z*d)<room(p.x,p.z);});}))
+     const f=forward(p.heading),d=dir*.25,to={x:p.x+f.x*d,z:p.z+f.z*d},room=(o:Pt)=>[.2,.15,.1,.05,0].find(r=>!comingAt({...p,...o,speed:0},on,far,q,0,r))??-1,was=room(p),is=room(to);return is<was||is<0&&gap(to,q)<gap(p,q);});});this.waitsFor=by?.id??'';
+   if(by)
     // They get a while to move. Somebody who is not going to is gone round, from a bit further off.
     return (this.held+=dt)>5?this.backOff(y,t,i.throttle>0?-1.6:1.2):{...STILL,steer:i.steer};
    this.held=Math.max(0,this.held-dt*.25);
