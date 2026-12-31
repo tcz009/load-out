@@ -124,7 +124,9 @@ export class NyeScene{
   if(this.jimShot(this.reduced?1:1-Math.exp(-dt*4.2)))return;
   const s=this.shift,h=s.you,k=this.reduced?1:1-Math.exp(-dt*4.2),tall=this.upright;
   if(this.overview){const d=V(Math.sin(this.look),0,-Math.cos(this.look));this.aim(V(0,tall?27:17,-4).addScaledVector(d,tall?25:21),V(0,0,-4),k,tall?58:46);return;}
-  if(h&&h.kind!=='signal'){this.follow(h,k);return;}
+  if(h&&h.kind!=='signal'){this.followed=this.time;this.follow(h,k);return;}
+  // Just taking hold: it does not go anywhere for that.
+  if(!s.auto&&s.state.phase==='pods'&&!s.undoing&&this.time-this.followed<1.3&&s.me.root.position.z<SILL)return;
   // Bent over the straps: over the shoulder, near enough to see the hands.
   if(s.undoing){const q=s.me.root.position,y=s.me.root.rotation.y,f=V(Math.sin(y),0,Math.cos(y)),side=V(-f.z,0,f.x),u=s.kit[s.undoing.id].position;this.aim(V(q.x,tall?2.15:1.95,q.z).addScaledVector(f,-(tall?1.25:1.1)).addScaledVector(side,.95),V(u.x,.42,u.z+.25),k,tall?56:46);return;}
   const p=s.me.root.position,phase=s.state.phase;
@@ -165,7 +167,7 @@ export class NyeScene{
   const on=Math.max(.3,2.5-Math.max(0,eye.y-high)*1.6);const look=V(b.x+f.x*on,(pod?1.02:.72)+floor,b.z+f.z*on);if(pod&&w>0)look.lerp(V(b.x+aside*lerp(.1,0,into),lerp(.7,.9,into),b.z+lerp(.75,1.5,into)),w);this.aim(eye,look,k,tall?pod?68:62:52);
  }
  /** Whoever or whatever is in the way behind the player goes round behind the camera: it comes in closer for them, and drifts back out. */
- private readonly knot=V(0,0,0);private readonly facing=V(0,0,0);private floor=0;private leaving=false;private leftAt=-99;private leftPod=0;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
+ private readonly knot=V(0,0,0);private readonly facing=V(0,0,0);private floor=0;private followed=-9;private leaving=false;private leftAt=-99;private leftPod=0;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
  private roomBehind(b:{x:number;z:number},f:T.Vector3,back:number,tall:boolean):number{
   const s=this.shift;let free=back;const look=(x:number,z:number,size:number)=>{const dx=b.x-x,dz=b.z-z,behind=dx*f.x+dz*f.z,side=Math.abs(dx*f.z-dz*f.x);if(behind>1.5&&behind<back+.6&&side<size+(tall?.75:1.25))free=Math.min(free,Math.max(3.3,behind-size-.35));};
   for(const a of s.all)if(a!==s.me&&a.root.visible&&Math.abs(a.root.position.y-s.me.root.position.y)<.3)look(a.root.position.x,a.root.position.z,.35);

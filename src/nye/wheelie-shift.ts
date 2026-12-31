@@ -592,6 +592,7 @@ export class WheelieShift{
    if(p==='strike'&&this.more()){this.move='strike'+count(s,'returned');yield* this.strike(a);continue;}
    if(p==='pods'){const r=this.runFor(a);if(r){this.move=p+r.id;yield* this.gangWork(a,r);continue;}}
    if(id>=0){this.move=p+id;yield* this.job(a,id);continue;}
+   /* The rest are still coming up from the lorries: walk round to the first pods yourself. */if(p==='unload'&&!this.auto){this.move='round';yield* this.onFoot(a,()=>[-1.9,2.5],()=>PI*.9,'THE PODS','',()=>false,[],undefined,()=>this.state.phase!=='unload'||this.next(0)>=0);continue;}
    if(p==='pods'&&this.waiting()!==null&&!this.auto){this.move='wave';yield* this.waveIn(a);continue;}
    yield* this.rest(a,0,()=>{const i=this.next(0);return this.state.phase==='strike'&&this.more()||i>=0&&this.state.phase===p||p==='pods'&&!!this.runFor(a)||p==='pods'&&!this.auto&&this.waiting()!==null||this.state.phase==='pack'&&this.state.spare==='used'&&i<0&&!this.pending()||this.state.phase==='show'&&faultPod(this.state)!==null&&this.time-this.cheerAt>5;});
   }
@@ -706,6 +707,8 @@ export class WheelieShift{
  /** What is left of a way from where a light has got to. */
  private rest1(k:T.Object3D,way:Point[]):Point[]{let out=way;while(out.length>1&&(near([k.position.x,k.position.z],out[0])<.9||near([k.position.x,k.position.z],out[1])<near(out[0],out[1])))out=out.slice(1);return out;}
  /** On your own feet to the next thing, and the button when you are there. */
+ /** The last step or two to a light: hands go to it straight away, no standing back for a mate who is on the same job. */
+ private *stepTo(a:Actor,x:number,z:number,yaw:number):Script{const p=a.root.position,x0=p.x,z0=p.z,y0=a.root.rotation.y;yield* tween(Math.max(.2,near([x0,z0],[x,z])/1.3,Math.abs(Math.atan2(Math.sin(yaw-y0),Math.cos(yaw-y0)))/4.5),u=>{p.x=lerp(x0,x,u);p.z=lerp(z0,z,u);p.y=this.ground(p.x,p.z);a.root.rotation.y=spin(y0,yaw,u);this.verbs.step(a);});}
  private *onFoot(a:Actor,at:()=>Point,yaw:()=>number,to:string,verb:Verb,ready:()=>boolean=()=>true,via:Point[]=[],here?:()=>boolean,over?:()=>boolean):Script{
   while(true){
    const [x,z]=at(),p=a.root.position;
@@ -713,11 +716,11 @@ export class WheelieShift{
     const h=this.hands1('feet','',to,{x,z,yaw:yaw()},[]),up=this.out.find(w=>Math.abs(p.x-w.x)<LORRY.half&&p.z<w.tail&&p.z>w.tail-LORRY.body);h.verb=verb;if(up)h.box={x0:up.x-.9,x1:up.x+.9,z0:up.tail-LORRY.body+.3,z1:up.tail+LORRY.plate-.2};this.you=h;this.emit('yours');let look=0;
     while(!this.auto){const dt=yield;if(over?.()){this.you=null;return;}const [gx,gz]=at();h.goal={x:gx,z:gz,yaw:yaw()};look-=dt;if(look<=0){look=.25;const w=up?[]:this.way(a,[gx,gz]);h.route=w.length?w:[[gx,gz]];}
      this.handle(h,dt);const far=Math.hypot(h.body.x-p.x,h.body.z-p.z),u=Math.min(1,dt*5/Math.max(far,.001)),nx=lerp(p.x,h.body.x,u),nz=lerp(p.z,h.body.z,u);p.set(nx,this.ground(nx,nz),nz);a.root.rotation.y=h.body.yaw;this.verbs.step(a);h.ready=ready()&&(here?here():h.fit.off<.62);if(h.ready&&this.pressed){this.you=null;if(here)return;break;}}
-    this.you=null;if(this.auto)continue;const [gx,gz]=at();if(h.fit.off>.05)yield* this.step1(a,[[gx,gz]],yaw());else yield* this.moves.turn(a,yaw());return;
+    this.you=null;if(this.auto)continue;const [gx,gz]=at();const off=near([p.x,p.z],[gx,gz]);if(off>.05&&off<.66)yield* this.stepTo(a,gx,gz,yaw());else if(off>.05)yield* this.step1(a,[[gx,gz]],yaw());else yield* this.moves.turn(a,yaw());return;
    }
    const back=()=>a===this.me&&!this.auto;let cut=false;
    for(const v of via){cut=yield* unless(this.nav(a,v),back);if(cut)break;}if(cut)continue;
-   if(yield* unless(this.until(a,ready),back))continue;const [ix,iz]=at();if(yield* unless(this.nav(a,[ix,iz],yaw()),back))continue;return;
+   if(yield* unless(this.until(a,ready),back))continue;const [ix,iz]=at(),off=near([a.root.position.x,a.root.position.z],[ix,iz]);if(to.startsWith('LIGHT')&&off>.05&&off<1.1){yield* this.stepTo(a,ix,iz,yaw());return;}if(yield* unless(this.nav(a,[ix,iz],yaw()),back))continue;return;
   }
  }
  /** The same with something in your arms. */

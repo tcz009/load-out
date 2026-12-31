@@ -28,7 +28,7 @@ export class Passing{
    const dx=p.x+o.x-k.x,dz=p.z+o.z-k.z,c=Math.cos(k.yaw),n=Math.sin(k.yaw),u=dx*c-dz*n,v=dx*n+dz*c,gu=k.halfX+.24-Math.abs(u),gv=k.halfZ+.24-Math.abs(v);if(gu<=0||gv<=0)continue;
    const s=k.rolling||gu<gv?Math.sign(u||1)*gu:0,t=k.rolling||gu<gv?0:Math.sign(v||1)*gv;o.x+=s*c+t*n;o.z+=-s*n+t*c;}});
   this.aside.forEach((o,i)=>{const dx=o.x-was[i][0],dz=o.z-was[i][1],l=Math.hypot(dx,dz),k=l>dt*2.6?dt*2.6/l:1;o.x=was[i][0]+dx*k;o.z=was[i][1]+dz*k;
-   const p=crew[i].root.position;for(let n=0;n<4&&(o.x||o.z)&&this.on.solid?.(p.x+o.x,p.z+o.z);n++){o.x*=.6;o.z*=.6;}});
+   const p=crew[i].root.position;/* Among kit on wheels: eased back, never in one jump. */if(kit){if((o.x||o.z)&&this.on.solid?.(p.x+o.x,p.z+o.z)){o.x=was[i][0]*.86;o.z=was[i][1]*.86;}return;}for(let n=0;n<4&&(o.x||o.z)&&this.on.solid?.(p.x+o.x,p.z+o.z);n++){o.x*=.6;o.z*=.6;}});
  }
  /** Where somebody is seen, their step aside and all. */
  seen(a:Actor):T.Vector3{const o=this.aside[this.crew.indexOf(a)],p=a.root.position.clone();if(o){p.x+=o.x;p.z+=o.z;}return p;}

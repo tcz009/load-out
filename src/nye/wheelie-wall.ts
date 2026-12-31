@@ -34,7 +34,7 @@ export class RiverWall{
   // Pods: pale loaves outside the rim. Shaded by hand, so one that is lit shines and one that is not is still there.
   const loaf=new T.SphereGeometry(1,20,16).scale(1.15,1.02,2.15),shade=new Float32Array(loaf.getAttribute('position').count*3);for(let i=0;i<shade.length/3;i++){const y=loaf.getAttribute('position').getY(i),band=y>.18&&y<.62?1:.5+.22*y;shade.fill(band,i*3,i*3+3);}loaf.setAttribute('color',new T.BufferAttribute(shade,3));
   this.pods=new T.InstancedMesh(loaf,new T.MeshBasicMaterial({vertexColors:true}),POD_COUNT);this.pods.frustumCulled=false;for(let i=0;i<POD_COUNT;i++)this.pods.setColorAt(i,this.own.set(0x4d566a));g.add(this.pods,this.beams);
-  this.sky.position.set(78,24,-16);this.sky.rotation.y=-PI/2;this.sky.scale.setScalar(1.7);g.add(this.sky);
+  this.sky.position.set(34,14,-12);this.sky.rotation.y=-PI/2;this.sky.scale.setScalar(1.3);g.add(this.sky);
   this.bank(g,unit,barrier);this.water(g);this.smoke(g);
   // Thin flat beams low over the water, out from the foot of the wheel to the far side.
   for(const [y,z,yaw] of [[2.2,6,.34],[3.1,5.5,-.12],[3.9,6,.12],[4.7,5.5,-.36]] as const){const m=new T.Mesh(new T.BoxGeometry(.09,.022,120).translate(0,0,60),new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending}));m.position.set(-2,y,z);m.rotation.y=yaw;m.userData.yaw=m.rotation.y;this.lines.push(m);g.add(m);}

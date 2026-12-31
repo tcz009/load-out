@@ -10,7 +10,7 @@ export function covered(eye:Spot,me:Spot,other:Spot):number{
   if(Math.hypot(ox-tx*k,oz-tz*k)>ROUND)continue;const y=eye.y+ty*k-other.y;if(y>0&&y<TALL)n++;}
  return n/(ACROSS.length*HEIGHTS.length);
 }
-export const THIN=.08;
+export const THIN=0;
 export class Veil{
  private readonly on=new Set<Actor>();readonly level=new Map<Actor,number>();
  at(a:Actor){return this.level.get(a)??1;}

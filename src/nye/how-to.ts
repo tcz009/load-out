@@ -29,16 +29,16 @@ export const HOW_TO_STADIUMPYRO:HowTo={
  good:'Every cue on time, all fifteen checked and home.',
 };
 export const HOW_TO_WHEEL:HowTo={
- why:'Put a light in all 32 pods of the big wheel for midnight.',
- from:'Four trucks, with eight numbered lights on each.',
+ why:'Put a light in every pod of the big wheel for midnight. The wheel never stops.',
+ from:'Two trucks side by side. Every light has its pod number on it.',
  steps:[
-  'Unload each truck.',
-  'Roll each light to the pod with its number.',
-  'Start the midnight show.',
-  'If a pod goes dark, fit the spare with the same number.',
-  'Roll them out and load each on its own truck.',
+  'Roll your light on to the tail lift, then hold [LET IT DOWN].',
+  'Push it up the walkway to the yellow line.',
+  'When your number comes level, push in with your mate, right to the far end. [BRAKE ON], then step out.',
+  'If a pod goes dark, carry the right spare to it.',
+  'Roll the lights out again and load them on the trucks.',
  ],
- controls:'Tap a light, press [ROLL DOLLY], then tap its pod.',
- good:'32 in, 32 out, no wrong numbers.',
- guesses:['Whether the wheel stops for each pod.'],
+ controls:'Stick to walk and push. Press [TAKE HOLD] and [BRAKE ON] when they light up. The crew can take over.',
+ good:'Every light in its own pod, and all of them home.',
+ guesses:['Whether they get out before the pod leaves the platform, or ride round.'],
 };
