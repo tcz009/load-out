@@ -2930,3 +2930,30 @@
 @media (max-width: 360px) {
   .tm-topbar:has(.job-guide-button) .tm-brand-text { display: none; }
 }
+
+/* Phones: the modes slide in one row and the words above are short, so the first blueprint shows at the first look. */
+@media (max-width: 720px), (max-height: 480px) {
+  .tm-hub-lead { display: none; }
+  .tm-hub-hero { padding-bottom: 10px; }
+  .tm-hub-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tm-stat { min-width: 0; padding: 6px 5px 6px 8px; }
+  .tm-stat strong { font-size: 17px; }
+  .tm-stat span { font-size: 8.5px; letter-spacing: -0.1px; }
+  .tm-modes { display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
+  /* Two and a half cards wide: the cut one says there are more. */
+  .tm-mode-card { flex: 0 0 calc((100% - 12px) / 2.45); }
+  .tm-mode-tag { display: block; -webkit-line-clamp: none; line-clamp: none; }
+  .tm-section-head { margin-top: 14px; }
+}
+@media (max-width: 720px) and (max-height: 700px), (max-height: 480px) {
+  .tm-mode-detail, .tm-hub-stats { display: none; }
+}
+@media (max-height: 480px) {
+  .tm-hub-hero { padding: 0 2px; }
+  .tm-hub-hero :is(.tm-eyebrow, br) { display: none; }
+  .tm-hub-hero h1 span::before { content: ' '; }
+  .tm-hub-hero h1 { margin: 2px 0 4px; font-size: 26px; letter-spacing: -0.6px; }
+  .tm-mode-card { flex-basis: calc((100% - 24px) / 4.5); min-height: 78px; padding: 7px 10px; }
+  .tm-mode-flag { display: none; }
+  .tm-section-head { flex-wrap: nowrap; margin: 8px 2px 6px; }
+}

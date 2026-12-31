@@ -15,7 +15,7 @@ import {HOW_TO_SEATING} from '../seating/how-to';
 import {HOW_TO_POWER} from '../power/how-to';
 import {HOW_TO_ACCESS,HOW_TO_RECOVERY,HOW_TO_CHIPPY} from '../site-access/how-to';
 import {HOW_TO_SITE,HOW_TO_RIGGING,HOW_TO_PRODUCTION} from '../crew-contracts/how-to';
-import {HOW_TO_TRUSS} from '../hoists/how-to';
+import {HOW_TO_TRUSS,HOW_TO_FIRSTRIG} from '../hoists/how-to';
 import {HOW_TO_ROOF} from '../boom/how-to';
 import {HOW_TO_PREP} from '../rig-prep/how-to';
 import {HOW_TO_BLUEPRINT} from '../truss/how-to';
@@ -77,6 +77,7 @@ export const HOW_TOS:Readonly<Record<string,HowTo>>={
  'open-advanced-rigging':HOW_TO_RIGGING,
  'open-advanced-production':HOW_TO_PRODUCTION,
  'open-truss-hoists':HOW_TO_TRUSS,
+ 'open-first-rig':HOW_TO_FIRSTRIG,
  'open-roof-lamps':HOW_TO_ROOF,
  'open-rig-prep':HOW_TO_PREP,
  'open-truss-master':HOW_TO_BLUEPRINT,

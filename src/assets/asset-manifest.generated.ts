@@ -19942,6 +19942,39 @@ export const ASSET_MANIFEST: AssetManifest = {
       "tags": [
         "job"
       ]
+    },
+    {
+      "id": "ui.job.first-rig",
+      "displayName": "My First Rig job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/first-rig.webp",
+      "dimensions": {
+        "width": 480,
+        "height": 300
+      },
+      "aspect": "8:5",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 300
+      },
+      "transparency": "opaque",
+      "maxBytes": 51200,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "My First Rig on its card, as the job looks when it opens.",
+      "replacement": "Run node scripts/menu-pictures/shoot.mjs, which takes it again from the running game.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "The running game, by scripts/menu-pictures/shoot.mjs.",
+      "tags": [
+        "job"
+      ]
     }
   ]
 };
