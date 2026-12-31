@@ -202,6 +202,8 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   const s=await inTheLane(18,0,'player'),p=s.state.position,home=SITE_LOADS[0].pad;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
   s.state.loads[1]='yard';s.state.yardOrder=s.state.yardOrder.filter((i:number)=>i!==0).concat(1);s.state.loads[0]='return-forks';s.state.carried=0;s.state.stagePedInstalled=[16];
   const there=()=>{Object.assign(p,{x:home.center.x-1,z:home.center.z-.4});s.state.heading=home.heading+.3;s.speed=0;};there();expect(s.actorsClear(p,s.state.heading)).toBe(true);s.startLift(false);expect(s.liftAction).toBeNull();expect(s.note).toContain('take out the barrier');
+  // Nobody can get at it while the fork stands over it.
+  for(let k=0;k<400;k++)s.update(.05,.05);expect(s.state.stagePedInstalled).toEqual([16]);
   Object.assign(p,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
   there();s.startLift(false);expect(s.liftAction).not.toBeNull();s.destroy();
  },60000);
