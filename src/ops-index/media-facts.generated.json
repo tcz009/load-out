@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 63d1cc4f0972113f4a237b0cc6d7d908c75d2e2b",
+  "baseCommit": "working-tree based on 54f828b9450780a4c94e14bee4131e4de24b685f",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2760,7 +2760,7 @@
     ],
     "secret.vince": [],
     "secret.spurs": [
-      "src/nye/stadium-pyro-plan.ts:95",
+      "src/nye/stadium-pyro-plan.ts:97",
       "src/ui/audio-mapping.ts:910"
     ],
     "secret.tea": [
@@ -2967,7 +2967,7 @@
       "src/flooring/flooring-crew.ts · job start and openRoute"
     ],
     "gaffer.flooring.rotate": [
-      "src/flooring/flooring-crew.ts:93"
+      "src/flooring/flooring-crew.ts:94"
     ],
     "gaffer.power.briefing": [
       "src/power/power-crew.ts:55",
@@ -2991,7 +2991,7 @@
     ],
     "gaffer.v3.shift.early": [
       "src/barrier/working-site-shift.ts:237",
-      "src/touring/tour-day-job.ts:141",
+      "src/touring/tour-day-job.ts:145",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3304,19 +3304,19 @@
       "src/game/jim-reactions.ts:12"
     ],
     "gaffer.pyro.start": [
-      "src/nye/stadium-pyro-plan.ts:91",
-      "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
-    ],
-    "gaffer.pyro.mats": [
       "src/nye/stadium-pyro-plan.ts:93",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
-    "gaffer.pyro.radio": [
+    "gaffer.pyro.mats": [
       "src/nye/stadium-pyro-plan.ts:95",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
-    "gaffer.pyro.clear": [
+    "gaffer.pyro.radio": [
       "src/nye/stadium-pyro-plan.ts:97",
+      "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
+    ],
+    "gaffer.pyro.clear": [
+      "src/nye/stadium-pyro-plan.ts:99",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.standby": [
@@ -3350,11 +3350,11 @@
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.hold": [
-      "src/nye/stadium-pyro-plan.ts:100",
+      "src/nye/stadium-pyro-plan.ts:102",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ],
     "gaffer.pyro.wrap": [
-      "src/nye/stadium-pyro-plan.ts:106",
+      "src/nye/stadium-pyro-plan.ts:108",
       "src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"
     ]
   },
@@ -3389,7 +3389,7 @@
       "src/barrier/steelshield-scene.ts:256",
       "src/barrier/working-site-shift.ts:212",
       "src/drone/drone-job.ts:38",
-      "src/flooring/flooring-crew.ts:110",
+      "src/flooring/flooring-crew.ts:111",
       "src/forklift/forklift-frenzy.ts:1862",
       "src/forklift/forklift-frenzy.ts:1870",
       "src/game/job-sound.ts:66",
@@ -3501,7 +3501,7 @@
     "machine.crane_slew": [
       "src/boom/boom-rig.ts:82",
       "src/boom/roof-lamps-shift.ts:70",
-      "src/flooring/flooring-crew.ts:110",
+      "src/flooring/flooring-crew.ts:111",
       "src/plant/plant-yard.ts:35"
     ],
     "machine.tail_lift": [
@@ -3546,7 +3546,7 @@
       "src/site-service/restock-shift.ts:257",
       "src/stadium/end-shift.ts:35",
       "src/stadium/end-shift.ts:68",
-      "src/touring/tour-day-job.ts:283",
+      "src/touring/tour-day-job.ts:289",
       "src/ui/app.ts:1182",
       "src/ui/audio-mapping.ts:428",
       "src/venues/creative-delivery-sound.ts:34"
@@ -3808,7 +3808,7 @@
       "src/site-service/signal-round-shift.ts:58",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:107",
-      "src/touring/tour-day-job.ts:206",
+      "src/touring/tour-day-job.ts:212",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.flight_case_2": [
@@ -4044,7 +4044,7 @@
       "src/barrier/pit-team-shift.ts:465",
       "src/chairs/chair-clear-up-shift.ts:75",
       "src/chairs/chair-clear-up-shift.ts:143",
-      "src/flooring/flooring-crew.ts:95",
+      "src/flooring/flooring-crew.ts:96",
       "src/hoists/truss-shift.ts:76",
       "src/hoists/truss-shift.ts:163",
       "src/led/led-technician.ts:238",
@@ -4112,8 +4112,8 @@
       "src/site-service/restock-shift.ts:268",
       "src/site-service/sort-cage-round-shift.ts:33",
       "src/site-service/sort-cage-round-shift.ts:57",
-      "src/touring/tour-day-job.ts:272",
-      "src/touring/tour-day-job.ts:283",
+      "src/touring/tour-day-job.ts:278",
+      "src/touring/tour-day-job.ts:289",
       "src/ui/audio-mapping.ts:386",
       "src/ui/audio-mapping.ts:435"
     ],
@@ -4160,7 +4160,7 @@
       "src/site-service/water-round-shift.ts:41",
       "src/site-service/yellow-folding-shift.ts:75",
       "src/telehandler/side-job.ts:26",
-      "src/touring/tour-day-job.ts:170",
+      "src/touring/tour-day-job.ts:176",
       "src/ui/audio-mapping.ts:63",
       "src/ui/audio-mapping.ts:90",
       "src/venues/creative-event.ts:53",
@@ -4185,7 +4185,7 @@
       "src/power/power-crew.ts:67",
       "src/refuse/refuse-job.ts:60",
       "src/toilets/toilet-job.ts:36",
-      "src/touring/tour-day-job.ts:170",
+      "src/touring/tour-day-job.ts:176",
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",
       "src/venues/creative-event.ts:53",
