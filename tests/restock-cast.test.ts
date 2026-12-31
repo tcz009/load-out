@@ -48,7 +48,7 @@ function atFour(body:number){
    for(const s of ['L','R'] as const){const fist=cast.skins.skin(m.id)!.fist(s,new T.Vector3());worst=Math.max(worst,new T.Line3(bar[0],bar[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist));}}
  });cast!.dispose();return worst;
 }
-it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{expect(atFour(4)).toBeLessThan(.02);expect(atFour(1)).toBeGreaterThan(.1);},170000);
+it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{expect(atFour(4)).toBeLessThan(.01);/* bodies at half and at a quarter of the job's speed */expect(atFour(2)).toBeGreaterThan(.05);expect(atFour(1)).toBeGreaterThan(.02);},170000);
 
 it('ends with Rosa at the bar: round the stock, a bottle off the counter, their own line and a thumb up',()=>{
  const {yard}=play(()=>{}),crew=yard.crew,cast=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,16);

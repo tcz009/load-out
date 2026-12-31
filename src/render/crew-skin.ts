@@ -62,6 +62,8 @@ const LOST = 0.4, SNAP = 0.6;
 /** Most ground walked in one go. A long frame is walked in several, or a boot misses its turn and is left behind. */
 const PACE_BIT = 0.08;
 /** Seconds of turning a boot is put down ahead of the body, and the most of it in radians. */
+/** Going the opposite way, within 8 degrees. */
+const ABOUT = -0.99;
 const LEAD = 0.28, MOST_LEAD = 0.6;
 /** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
 export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
@@ -132,6 +134,8 @@ export class CrewSkin {
   private readonly chance: () => number;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
+  /** This is the frame they turned back in. */
+  private about = false;
   private lastYaw = NaN; /** How fast the body is turning, smoothed. */ private turning = 0; private speed = 0; private going = 0; private phase = 0; private started = 0;
   private sink = 0; private fold = 0; private grip = 0;
   private time = 0; private nextBlink = 1.2; private blinkAt = -1;
@@ -214,7 +218,7 @@ export class CrewSkin {
     if (this.sat) { this.sit(dt, this.sat); return; }
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
     // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
-    if (this.aloft > 0 || this.over || this.riding || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (this.aloft > 0 || this.over || this.riding || this.seated || !(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
     if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
     this.last.copy(p); this.lastYaw = yaw;
     // Turning, a boot is put down towards where the body will be facing, not where it faces now.
@@ -223,7 +227,11 @@ export class CrewSkin {
     // A climb or a shuffle on the spot is the job's own footwork: follow it.
     const own = !on && pose.walking && this.speed < 0.05 && pose.strides;
     this.speed = dt > 0 ? THREE.MathUtils.damp(this.speed, on ? moved / dt : 0, on ? 10 : 14, dt) : this.speed;
-    if (on) { const w = 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, this.going < 0.05 ? 1 : w), 0, lerp(this.heading.z, mz / moved, this.going < 0.05 ? 1 : w)).normalize(); }
+    if (on) {
+      // Straight back the way they came: halfway between the two is still the old way, so easing would never turn. It is taken at once, and the step they are in runs backwards from where it is: the boot that was ahead is the one behind.
+      this.about = this.going >= 0.05 && (this.heading.x * mx + this.heading.z * mz) / moved < ABOUT; if (this.about) this.phase = Math.floor(this.phase) + THREE.MathUtils.euclideanModulo(TOE_OFF - this.phase, 1);
+      const w = this.going < 0.05 || this.about ? 1 : 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, w), 0, lerp(this.heading.z, mz / moved, w)).normalize();
+    }
     if (on) { const n = Math.ceil(moved / PACE_BIT); for (let i = 1; i <= n; i++) this.walk(moved / n, { x: p.x - mx * (1 - i / n), z: p.z - mz * (1 - i / n) }, yaw, toward, i === 1); } else if (!own) this.settle(dt, p, toward);
     const forward = this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw);
     this.going = dt > 0 ? THREE.MathUtils.damp(this.going, on ? 1 : 0, on ? 9 : 7, dt) : this.going;
@@ -356,6 +364,8 @@ export class CrewSkin {
       f.t = (c - TOE_OFF) / (1 - TOE_OFF);
       const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, toward, lerp(0.7, 1, aside));
       const u = this.source.gait[s].swing[Math.round(c * SAMPLES)] ?? f.t;
+      // Turned back with this boot in the air: it goes on from where it is.
+      if (this.about && first) { const k = Math.max(0.05, 1 - u); f.fromX = (f.x - (goal.x + this.heading.x * ahead) * (1 - k)) / k; f.fromZ = (f.z - (goal.z + this.heading.z * ahead) * (1 - k)) / k; f.fromYaw = f.yaw; }
       f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, toward) * ease(f.t);
     }
   }
