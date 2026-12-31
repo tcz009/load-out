@@ -37,7 +37,7 @@ export class Banksman{
   }else{
    this.steady=far>.45?this.steady+dt:0;
    // Off the moment the place has settled, and only while there is a clear way.
-   if(this.steady>.35&&this.clear(want,w)){this.steady=0;this.time=0;this.gone=0;const behind=Math.min(...this.lorries.map((_,i)=>this.home(i).z))-.95;
+   if(this.steady>.35&&this.clear(want,w)){this.steady=0;this.time=0;this.gone=0;const behind=Math.min(...this.lorries.map((_,i)=>this.home(i).z))-1.45;
     // To the other lorry it is round behind the tails, past Jim.
     this.walk=planWalk([{x:this.at.x,z:this.at.z},...(over?[{x:this.at.x,z:behind},{x:want.x,z:behind}]:[]),want],this.at.yaw,-Math.PI/2,STEPS.pace);}
   }

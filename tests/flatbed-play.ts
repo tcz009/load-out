@@ -6,7 +6,7 @@ import {CargoState} from '../src/game/board';
 import {CrewTurn} from '../src/plant/crew-turn';
 import {DT,playOn,type Skill} from './flatbed-person';
 export {DT,PLAYERS,dice,stops,type Skill} from './flatbed-person';
-import {FRENZY_TRUCK_X,frenzyJimSpot} from '../src/forklift/jim-spot';
+import {FRENZY_TRUCK_X,JIM_CASE,frenzyJimSpot} from '../src/forklift/jim-spot';
 
 // Labels are painted on canvases; nobody looks at them here.
 const ctx:any=new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:1}):String(k).endsWith('Gradient')?()=>({addColorStop(){}}):()=>{},set:()=>true});
@@ -18,6 +18,8 @@ export function game(n:number){
   input:{throttle:0,steer:0,lift:0,tilt:0,shift:0},jimDrive:null,jim:null,jimSpot:frenzyJimSpot(level.trucks.map(t=>FLATBEDS[t.flatbedId].grid)),
   fork:{x:-8.6,z:-6.4,heading:Math.PI/2,speed:0,steer:0,lift:0,tilt:0,shift:0,roll:0},
   audio:{playYard(){},play(){}},reactions:{impact:()=>true,recovered:()=>true},toast(t:string){g.said=t;},sayCues(){},haptic(){},updateHud(){},playCargoImpact(){}});
+ // Jim himself needs a screen; the room he and his tool case take does not.
+ g.jim={at:g.jimSpot,caseSpot:{x:g.jimSpot.x+JIM_CASE.x,z:g.jimSpot.z+JIM_CASE.z}};
  const xs=FRENZY_TRUCK_X[level.trucks.length===1?1:2];
  level.trucks.forEach((t,i)=>{const spec=FLATBEDS[t.flatbedId],rig=buildFlatbed(spec);g.trucks.push({spec,rig,state:new CargoState(spec as any),x:xs[i],z:0});});
  g.rig=buildForklift(g.spec);g.spawnCargo();for(const t of g.trucks)t.rig.setDropsideOpen(true);return g;

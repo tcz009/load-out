@@ -5,6 +5,7 @@ import {FORKLIFT_LEVELS} from '../src/forklift/forklift-data';
 import {Banksman} from '../src/forklift/flatbed-banksman';
 import {CrewTurn} from '../src/plant/crew-turn';
 import {depth,type Box} from '../src/forklift/flatbed-yard';
+import {CELL_M} from '../src/forklift/jim-spot';
 
 /** The job with the crew buttons, the banksman and the send-off, without a screen. */
 const yard=(n:number,banksman=true)=>{
@@ -25,6 +26,16 @@ describe('the crew of the Flatbed Challenge',()=>{
   expect(g.finishing,`${level.id} ${g.loadedCount()}/${g.requiredCount()} said ${g.said}`).toBe(true);expect(g.damage,knocks.join(' | ')).toBe(0);expect(into,'Terry in something solid from step '+hurt).toBe(0);expect(fast).toBeLessThan(2);void tall;
  },58000);
 
+ it('leaves every place on the bed open: Jim and his tool case are never in the way of a load for the tail',()=>{
+  for(const [n,level] of FORKLIFT_LEVELS.entries()){const g=game(n);for(const l of g.lorries())for(const b of g.jimBoxes()){
+   // The lane to the very end of the bed: a load as deep as a pallet, a hand's width to spare, straight in from the yard.
+   const tail=-l.state.D*CELL_M/2-.35,side=l.x-l.state.W*CELL_M/2;if(b.x-b.hw<side+.1&&b.x+b.hw>side-7)expect(b.z+b.hd,`${level.id} ${b.x.toFixed(1)},${b.z.toFixed(1)}`).toBeLessThan(tail-.1);}}
+ });
+ it('walks round behind Jim, not through them, from one lorry to the other',()=>{
+  for(const n of FORKLIFT_LEVELS.keys()){const g=game(n);if(g.trucks.length<2)continue;const t=new Banksman(g.lorries()),far={machine:{hw:.9,rear:1.5,face:1.9,tip:3},pose:{x:-12,z:8,heading:0},speed:0,steer:0,forks:.1,seat:null,half:.5,z:0};let near=9,over=0;
+   for(let i=0;i<60*40;i++){t.step(1/60,{...far,lorry:g.lorries()[1],index:1,need:{left:9,ask:0,speed:0,on:false}} as any);for(const b of g.jimBoxes())near=Math.min(near,Math.hypot(b.x-t.at.x,b.z-t.at.z));over=t.at.x;}
+   expect(over,'reached the other lorry').toBeGreaterThan(5);expect(near,'shift '+(n+1)).toBeGreaterThan(.7);}
+ });
  it('does one move and hands it straight back, live every time',()=>{
   const g=yard(0);const said:string[]=[];
   for(let k=0;k<12&&!g.finishing;k++){const had=!!g.carry,on=g.loadedCount();g.crewPress('crew-next');expect(g.turn.on).toBe(true);for(let i=0;i<120/DT&&g.turn.on&&!g.finishing;i++)g.work(DT);said.push(g.finishing?'send':!had&&g.carry?'fetch':had&&g.loadedCount()>on?'load':'?');}

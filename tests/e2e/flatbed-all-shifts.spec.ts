@@ -9,7 +9,7 @@ for(let shift=1;shift<=15;shift++)test(`Flatbed Challenge: the crew see shift ${
   await info.attach(`flatbed-${no}-${what}-${way}`,{body:await page.screenshot({type:'jpeg',quality:82}),contentType:'image/jpeg'});}};
  /** On with the job without waiting for the pictures in between; every step is as long as in play. */
  const until=(what:'lift'|'leaves')=>page.evaluate(what=>{const f=(window as any).__loadout.forklift,draw=f.renderer.render;f.renderer.render=()=>{};
-  const there=()=>what==='lift'?!!f.carry&&f.fork.lift>.45:f.finishing&&f.sendOff.stage==='leaving'&&f.sendOff.away[f.sendOff.next].along>4;
+  const there=()=>what==='lift'?!!f.carry&&f.forkHeight()>.95:f.finishing&&f.sendOff.stage==='leaving'&&f.sendOff.away[f.sendOff.next].along>4;
   try{let i=0;for(;i<40000&&!there();i++)f.update(1/30);return there();}finally{f.renderer.render=draw;}},what);
  await pictures('1-start');await page.locator('[data-pt=crew-whole]').click();
  expect(await until('lift'),'a load is up on the forks').toBe(true);await pictures('2-lift');
