@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 5b90d1303e7b295edb15245feaa9049fa8a8f62c",
+  "baseCommit": "working-tree based on 92d599f240ef53f03ce9024fb7925fdba86b1521",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2616,7 +2616,7 @@
       "src/changeover/changeover-shift.ts:171",
       "src/flooring/mat-shift.ts:99",
       "src/forklift/forklift-frenzy.ts:1331",
-      "src/stadium/end-shift.ts:107",
+      "src/stadium/end-shift.ts:108",
       "src/ui/audio-mapping.ts:807"
     ],
     "mistake.overhang": [],
@@ -2999,7 +2999,7 @@
       "src/cable/cable-shift.ts:125",
       "src/changeover/changeover-shift.ts:156",
       "src/flooring/mat-shift.ts:99",
-      "src/stadium/end-shift.ts:107",
+      "src/stadium/end-shift.ts:108",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3423,8 +3423,8 @@
       "src/site-service/plant-drop-shift.ts:179",
       "src/site-service/restock-shift.ts:133",
       "src/site-service/restock-shift.ts:419",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/ui/audio-mapping.ts:346"
     ],
     "machine.ignition": [
@@ -3538,8 +3538,8 @@
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/plant-drop-shift.ts:182",
       "src/site-service/restock-shift.ts:258",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/touring/tour-day-job.ts:289",
       "src/ui/app.ts:1190",
       "src/ui/audio-mapping.ts:428",
@@ -3602,8 +3602,8 @@
       "src/scissor/lamp-focus-shift.ts:59",
       "src/scissor/lamp-focus-shift.ts:97",
       "src/site-access/physical-access-round.ts:116",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/stadium-exterior/station-visuals.ts:48",
       "src/stadium-exterior/station-visuals.ts:68",
       "src/telehandler/side-job.ts:115",
@@ -3640,8 +3640,8 @@
       "src/site-service/plant-drop-shift.ts:355",
       "src/site-service/restock-shift.ts:133",
       "src/site-service/restock-shift.ts:352",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/stadium/stadium-changeover-job.ts:63",
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:172",
@@ -3662,7 +3662,7 @@
       "src/site-service/plant-drop-shift.ts:356",
       "src/site-service/restock-shift.ts:133",
       "src/site-service/restock-shift.ts:355",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:69",
       "src/stadium/stadium-changeover-job.ts:63",
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:173",
@@ -3706,8 +3706,8 @@
       "src/site-service/plant-drop-shift.ts:203",
       "src/site-service/restock-shift.ts:133",
       "src/site-service/restock-shift.ts:262",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/telehandler/side-job.ts:115",
       "src/telehandler/side-job.ts:181",
       "src/ui/app.ts:1183",
@@ -3818,7 +3818,7 @@
       "src/chairs/chair-clear-up-shift.ts:142",
       "src/changeover/changeover-shift.ts:79",
       "src/changeover/changeover-shift.ts:171",
-      "src/stadium/end-shift.ts:35",
+      "src/stadium/end-shift.ts:36",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.steeldeck_2": [
@@ -3831,7 +3831,7 @@
       "src/chairs/chair-clear-up-shift.ts:146",
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/plant-drop-shift.ts:203",
-      "src/stadium/end-shift.ts:35",
+      "src/stadium/end-shift.ts:36",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.truss_1": [
@@ -3908,14 +3908,14 @@
       "src/site-access/physical-access-round.ts:107",
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/plant-drop-shift.ts:308",
-      "src/stadium/end-shift.ts:35",
+      "src/stadium/end-shift.ts:36",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_2": [
       "src/flooring/mat-shift.ts:37",
       "src/game/audio.ts:115",
       "src/site-access/physical-access-round.ts:107",
-      "src/stadium/end-shift.ts:35",
+      "src/stadium/end-shift.ts:36",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.rubber_ramp_1": [
@@ -3972,8 +3972,8 @@
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/plant-drop-shift.ts:234",
       "src/site-service/water-round-shift.ts:41",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:86",
       "src/ui/app.ts:1170",
@@ -3987,8 +3987,8 @@
       "src/rig-prep/rig-prep.ts:64",
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/plant-drop-shift.ts:225",
-      "src/stadium/end-shift.ts:35",
-      "src/stadium/end-shift.ts:68",
+      "src/stadium/end-shift.ts:36",
+      "src/stadium/end-shift.ts:69",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:86"
     ],

@@ -236,3 +236,5 @@
 @media(max-height:680px){.ff-hydraulics{padding:0;gap:6px}.ff-hold-row button{width:44px;height:44px;min-height:44px;min-width:44px}.ff-controls .pt-lift button{width:62px;height:58px}}
 @media(max-width:340px){.ff-hydraulics{padding:0;gap:4px}.ff-controls .pt-lift button{width:56px}}
 @media(prefers-reduced-motion:reduce){.ff-drive-zone .ff-stick{transition:none}}
+/* Sideways the title sits on one line, so the first shift shows at the first look. */
+@media(orientation:landscape) and (max-height:500px){.ff-hub-hero{margin:8px 0 14px;padding:10px 18px}.ff-hub-hero h1{font-size:32px;line-height:1}.ff-hub-hero h1 i{display:inline}.ff-sub{margin:2px 0 6px;font-size:11px}.ff-lede{display:none}.ff-star-total{padding:4px 11px}.ff-hub section{margin:12px 0}}

@@ -16,7 +16,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 ## What the player does by hand
 - Pushes and steers the trunk to either end and parks it.
 - Fetches ramp pieces from the pallet by the generator, one at a time, and slides each one in square until it clunks. The second person does the same with up to two of the four, never into the place the player is going to. The player always has at least two to lay.
-- Takes the cable end and walks it out. It gets heavier with length and at every corner; hugging the kit snags it, and stepping back and flicking it frees it.
+- Takes the cable end and walks it out. They step up, reach down for it and bring it up to the shoulder, and at the other end lay it on the ground: it never moves without a hand on it (`tests/cable-hands.test.ts`). It gets heavier with length and at every corner; hugging the kit snags it, and stepping back and flicking it frees it.
 - Lifts the cable into each ramp and holds the lid shut.
 - The gates wait until every lid is shut. Late costs the tip, never the job.
 
@@ -34,6 +34,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The slot in each end is drawn and never used: nobody has said what it is for.
 - **GUESS:** it is pushed with the heels of the hands on the end of the lid, and the folding handles are for lifting.
 - **GUESS:** the lid is hinged on a long side, away from the side the cable comes over.
+- **GUESS:** while one closes a ramp, the other kneels at the next one along and steadies it by the edge of its open lid; at the last ramp they steady the one that is shut already.
 - **GUESS:** the inside is plain dark lining, with no dividers.
 
 ## Questions for Tommy
@@ -44,6 +45,7 @@ Not answered yet; the game's guess is in brackets.
 4. Do the cable crew stay and watch, or leave before the gates open? (They step off the path and watch.)
 5. What is the slot in each end of the cable case for? (Drawn, not used.)
 6. Where do you put your hands to push one: the end of the lid, or the handles? (The end of the lid.)
+7. What does the second person do while the first closes a ramp? (Steadies the next one along.)
 
 ## The yellow pointer
 `src/cable/cable-way.ts`: it leads along a way that can be walked, corner by corner, with the crew's own route finder and the job's own solids. The metres are walking metres. A ramp in the arms or the trunk gets more room. While the cable can still be fetched before the ramps, a second, quieter pointer leads to the cable end. `tests/cable-way.test.ts` and the browser player only ever go where it points on foot.
@@ -53,6 +55,7 @@ Not answered yet; the game's guess is in brackets.
 - Nose to nose, the one with the ramp takes a slow half step back, then a wider way round. Turning on the spot would swing the ramp into the other person.
 - Somebody within a metre of where a ramp goes: the mate comes round further out and walks straight in. Somebody right on it: another place after two seconds, or, with no other place, the mate asks them to move.
 - The last place is the mate's too, unless the player is on the way with a ramp for it.
+- One clock on the result: whenever the second person wants to go on and has got nowhere for 1.4 seconds, whoever is in the way, it is always they who make way (2.6 seconds when it is the player's turn). First round by the other side, then right out of the way. They step nowhere the plan has not found free, never into plant, cable or a ramp, and keep to the side they chose. `tests/cable-leant-on-*.test.ts` plays 2,000 where the player leans on them.
 
 ## Next: a drum run (rule 67, not built yet)
 KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.
