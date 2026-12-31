@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 74c4fccc4343140d4b1e74ec3c7d6fbb7540aadf",
+  "baseCommit": "working-tree based on 559faec6d3f3769ceb680b8088ff4aecde5af421",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2950,7 +2950,7 @@
       "src/seating/seating-crew.ts · job start and finish"
     ],
     "gaffer.seating.wrong_bay": [
-      "src/seating/seating-crew.ts:126"
+      "src/seating/seating-crew.ts:131"
     ],
     "gaffer.flooring.walkway_start": [
       "src/flooring/flooring-crew.ts · job start and openRoute"
