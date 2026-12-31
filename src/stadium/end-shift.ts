@@ -12,7 +12,7 @@ import {ReverseView} from '../plant/reverse-view';
 import {JobQuality} from '../render/job-quality';
 import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
-import {EndAssist,moveOf,nextTask,type Task} from './end-assist';
+import {EndAssist,backOff,moveOf,nextTask,type Task} from './end-assist';
 import {EndPointer} from './end-way';
 import {CREW,EndCast,type Crew} from './end-cast';
 import {BinFinish,BIN_AT,BIN_YAW} from './end-finish';
@@ -131,12 +131,12 @@ export class EndShift{
   this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.to:0);
  }
  /** On foot, the way to what is wanted next. */
- private readonly leading=new EndPointer();
+ private readonly leading=new EndPointer();/** where to back off to, when they are too near the lorry to square up to it */private room:{x:number;z:number}|null=null;
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.stillages[t.k];
   if(s.aboard){if((t.do==='fetch'||t.do==='out')&&l)return {x:l.x,z:l.z,y:2.7,text:t.do==='fetch'?'Full one':'Next for the lorry'};
-   if(t.do==='row'&&j.dock>=0)return {x:slotX(j.dock),z:ROW_Z,y:1.2,text:'Its row'};if(t.do==='load'&&j.lorryHere){const n=j.freeBed();return n>=0?{x:bedSlot(n).x,z:LORRY.z,y:2.6,text:'Lorry'}:{x:LORRY.x,z:LORRY.z,y:2.6,text:'Lorry'};}if(t.do==='spot'){const n=j.freeSpot();return n>=0?{x:spotX(n),z:SPOT_Z,y:1,text:'Set it here'}:null;}return null;}
+   if(t.do==='row'&&j.dock>=0)return {x:slotX(j.dock),z:ROW_Z,y:1.2,text:'Its row'};if(t.do==='load'&&j.lorryHere){const room=this.room;if(room)return {...room,y:1.2,text:'Back off'};const n=j.freeBed();return n>=0?{x:bedSlot(n).x,z:LORRY.z,y:2.6,text:'Lorry'}:{x:LORRY.x,z:LORRY.z,y:2.6,text:'Lorry'};}if(t.do==='spot'){const n=j.freeSpot();return n>=0?{x:spotX(n),z:SPOT_Z,y:1,text:'Set it here'}:null;}return null;}
   if(j.mode==='carry'){const q=s.stillages[j.my.to],o=stackSpot(q.kind,j.my.index);return {x:q.x,z:q.z+o.z,y:o.y+.9,text:'Goes here'};}if(j.mode!=='walk')return null;
   if(t.do==='hand'||j.left>0&&t.do==='wait'){const i=this.next();if(i>=0){const c=standSpot(PIECES[i]);return {x:c.x,z:c.z,y:c.y+(PIECES[i].kind==='seats'?1.5:.7),text:PIECES[i].kind==='seats'?'Seats':PIECES[i].kind==='decks'?'Deck':'Frame'};}return null;}
   const p=j.motion.pose;return t.do==='none'?null:{x:p.x,z:p.z,y:2.8,text:'Forklift'};
@@ -146,14 +146,15 @@ export class EndShift{
  private guide(){
   const j=this.job,s=j.s,t=this.task,m=j.mode;
   if(m==='lift')return j.my.job==='fetch'?'Up to it, one each side.':'You and your mate have it. Draw it straight out.';if(m==='set')return 'Down together.';if(m==='strap')return 'That’s a full one. Strap it.';
+  const foot=(m==='carry'||m==='walk')&&j.inTheWay==='foot';if(foot)return m==='carry'?'Forklift can’t swing round. Step back with that.':'Forklift wants to get by. Step out of its way.';
   if(m==='carry'){const l=s.stillages[j.my.to];return 'Walk it down to the '+STACK[l.kind]+' stillage. Right over the outline, then set it down.';}
   if(m==='walk'&&j.onTheirWay)return 'You’re stood where that’s got to go. Step aside.';
-  const block=t.do==='wait'?j.inTheWay:'';if(m==='drive'&&block&&j.nosedIn)return 'One of ours is after that one. Straight back out, they’ll let you by.';if(m==='walk'&&block)return block==='foot'?'Forklift wants to get by. Step out of its way.':'Your forklift’s in their way. Get in and move it.';if(m==='drive'&&block&&!j.held)return 'You’re in their way. Pull over by the stand.';
+  const block=t.do==='wait'?j.inTheWay:'';if(m==='drive'&&block&&j.nosedIn)return 'One of ours is after that one. Straight back out, they’ll let you by.';if(m==='walk'&&block)return 'Your forklift’s in their way. Get in and move it.';if(m==='drive'&&block&&!j.held)return 'You’re in their way. Pull over by the stand.';
   if(m==='walk')return t.do==='hand'?j.nearPiece()>=0?'Your mate has the other end. Lift.':this.next()<0?'Let the others get by with theirs.':'Walk up to the front of the stand.':t.do==='wait'?j.left>0?'Keep it coming down.':'Give the others a minute.':'A full one’s ready to go. Get in the forklift.';
   if(j.issue)return j.issue;if(j.motion.bump&&Math.abs(this.input.throttle)>.1)return 'Too tight. Back off '+j.motion.bump+'.';const back=this.back.on;
   if(t.do==='fetch')return 'Forks low, right home in the full one, and lift.';if(t.do==='out')return j.lorryHere?'Forks low, right home, and lift. That one’s for the lorry.':'Lorry’s changing over. Get the next one ready.';
   if(t.do==='row')return this.sign&&this.need?this.need.lost?'Too wide. Back off and come again.':this.need.on?'Bang on. Lower it.':'Watch your mate.':j.blind(j.held)?back?'Tail first down the lane. Swing round and nose in for the last bit.':'You can’t see past that. Go in reverse, or lean out and take it steady.':'Drop it in its own row. Keep the lanes clear.';
-  if(t.do==='load')return j.lorryHere?j.motion.pose.fork<1.2?'Square up to the lorry, then forks up over the bed.':'Nice and slow over the bed, then lower.':'Hold back. Lorry’s changing over.';
+  if(t.do==='load')return this.room?'Too close to square up. Back off, then come in straight.':j.lorryHere?j.motion.pose.fork<1.2?'Square up to the lorry, then forks up over the bed.':'Nice and slow over the bed, then lower.':'Hold back. Lorry’s changing over.';
   if(t.do==='spot')return 'That one’s empty. Put it back in front of the stand.';
   return t.do==='hand'?'Nothing to run out yet. Pull over, get down and give them a hand.':'Pull over out of the lanes. Next one’s nearly full.';
  }
@@ -210,7 +211,7 @@ export class EndShift{
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:0}:s.aboard?{x:p.x+Math.sin(p.heading)*3,z:p.z+Math.cos(p.heading)*3}:{x:j.me.x,z:Math.min(j.me.z,FRONT-1)});
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do,j.mode==='walk'?this.next():-1),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||(foot?lead.left<(e.key==='cab'?.9:e.key==='aside'?.35:2.2)&&(lead.last||e.key==='cab'):far<(s.aboard?4.5:2.2)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.mode==='carry'?j.my.c:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  this.room=s.aboard?backOff(j,!!this.room):null;const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do,j.mode==='walk'?this.next():-1),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||(foot?lead.left<(e.key==='cab'?.9:e.key==='aside'?.35:2.2)&&(lead.last||e.key==='cab'):far<(s.aboard?this.room?.8:4.5:2.2)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.mode==='carry'?j.my.c:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?200:176,b=this.line,half=this.way.root.offsetWidth/2+4;let to=Math.max(low,y);/* Under the crew row, and never behind the line of figures. */if(b&&x+half>b.left&&x-half<b.right&&to+18>b.top&&to-18<b.bottom)to=b.top-18;this.way.root.style.marginTop=(to-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }

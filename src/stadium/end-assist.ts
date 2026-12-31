@@ -26,6 +26,12 @@ export function planDrive(j:EndJob,to:Berth,/** and off the ground the others ha
   /** and hard up against one already, whatever room there is */beside=(q:ReturnType<typeof standing>)=>[.3,.15,.02,-.05].map(room=>boxes(q,SHAPE,room)).find(b=>!b.some(k=>own.some(o=>overlaps(k,o))))??[],solids:Solid[]=[...SITE,...CURTAINS,...SEATS_HERE,...j.stand(),...j.lorry(),...j.s.stillages.filter(l=>l!==held&&l.at==='floor').map(l=>({id:'a stillage',x:l.x,z:l.z,hx:CARGO.hx,hz:CARGO.hz,yaw:l.yaw})),/* room for a person, or as much as there really is if it is already up against them */(k=>({id:'the loader',x:j.loader.x,z:j.loader.z,hx:k,hz:k}))([.4,.24,.1].find(k=>!own.some(b=>overlaps(b,{x:j.loader.x,z:j.loader.z,hx:k,hz:k,yaw:0})))??0),...alone?[]:j.machines.filter(k=>k.job!=='away'&&(!k.drive||k.drive.held>4)).flatMap(k=>/* the same room the giving way asks for, or it would be planned and never allowed */beside(standing(k.motion.pose,k.motion.carrying)).map(b=>({id:'parked',...b}))),...off?j.claims(j).flatMap(o=>o.filter((_,i)=>i<2||i%4===0||i===o.length-1).flatMap(q=>boxes(q,SHAPE,.16).map(b=>({id:'their way',...b})))):[]];
  return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m?CARGO.hx:.45,front:m?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,/* The working floor, and as far out again as somebody has left it. */ok:(_o,b)=>b.x>Math.min(FLOOR.x0+2,a.x-.4)&&b.x<Math.max(36,a.x+.4)&&b.z>Math.min(-29.4,a.z-.4)&&b.z<Math.max(4,a.z+.4),haste:off?2.4:1.6,tries});
 }
+/** At the lorry with one on the forks, crooked or off line, and so near that there is no road left to square it up: where to back off to first. It holds until they are square, or have the room. */
+export function backOff(j:EndJob,/** they have been told already */told=false):Pt|null{
+ const l=j.held,p=j.motion.pose,n=l?.sorted&&j.lorryHere?j.freeBed():-1;if(!l||n<0||p.fork>1.2)return null;
+ const a=axle(p),x=bedSlot(n).x,front=LORRY_FRONT+Math.max(0,j.motion.save().hold.z-REACH),turn=Math.abs(wrapAngle(p.heading-Math.PI)),off=Math.abs(a.x-x);
+ if(Math.abs(p.x-LORRY.x)>6||a.z<LORRY.z||turn>1.9||a.z>front+(told?2.4:.9)||turn<(told?.12:.25)&&off<(told?.4:.6))return null;return {x,z:front+3.2};
+}
 /** Left hard up against another machine: the shortest way to roll clear of it. */
 export function roll(j:EndJob):AssistStep|null{
  const p=j.motion.pose,load=j.motion.carrying,solids=[...j.nearby(),...j.people().map(w=>({x:w.x,z:w.z,hx:.35,hz:.35,yaw:0}))].filter(o=>((o as Solid).y0??0)<2.2),way=rollClear(p,load,solids,.3,.24);
@@ -88,7 +94,7 @@ export class EndAssist{
   out.input.drive=this.machine(dt,j,out);return out;
  }
  private machine(dt:number,j:EndJob,out:Out):ForkInput{
-  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=setOff('you',steps,j.motion.pose,j.motion.carrying);}
+  while(!j.plan||j.plan.done){const make=this.queue[0];if(!make){j.plan=null;return STILL;}if(this.wait>0){j.plan=null;return STILL;}const steps=make();if(!steps){this.wait=.7;if(++this.tries>30)out.lost=true;j.plan=null;/* too near something to turn at all: a bit of room first, and then look again */const clear=this.rolling?null:roll(j);if(clear){this.rolling=true;this.queue.unshift(()=>[clear],()=>{this.rolling=false;return [];});}return STILL;}this.queue.shift();if(!steps.length){j.plan=null;continue;}j.plan=setOff('you',steps,j.motion.pose,j.motion.carrying);}
   const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),this.rolling?[]:j.claims(j),j.room(a),this.rolling?()=>true:j.openFor(null),this.rolling?[]:j.queue(null));
   // Each waiting for the other: this one gets right out of it, and starts again.
   if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){const out=roll(j);if(out){this.gone=this.rolling=true;j.plan=null;this.queue=[()=>[out],()=>{this.rolling=false;this.wait=6;this.gone=false;return [];}];return STILL;}
