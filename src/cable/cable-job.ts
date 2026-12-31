@@ -155,7 +155,7 @@ export class CableJob{
   /* A turn they are waiting for may take a little longer. */if(this.noGain<(this.giving.mate||this.taker==='me'?2.6:1.4))return false;this.noGain-=.15;
   /* First round to it by another way. If that has got them nowhere, out of the way altogether. */
   if(gap(w,this.from)>1.5){this.goes=0;this.from={x:w.x,z:w.z};}
-  if(this.goes++%2===0){if(h){this.goRound=true;this.set.mate='';this.asked.mate=0;this.noGain=0;return false;}
+  if(/* Empty hands on somebody's road: round the pallet does not get them off it. */(h||!this.giving.mate)&&this.goes++%2===0){if(h){this.goRound=true;this.set.mate='';this.asked.mate=0;this.noGain=0;return false;}
    const p=this.source(),all=this.around('mate'),to=p&&(this.over??this.lifts(p,w).filter(q=>pedestrianClear(q,all))[0]),next=p&&to&&this.lifts(p,w).find(q=>gap(q,to)>.5&&pedestrianClear(q,all)&&pedestrianRoute(w,q,all));if(this.goes%6===5)this.tell('no','Come away from the pallet a bit, I cannot get at it.');if(next){this.over=next;this.noGain=0;return false;}}
   const goal=m.slot>=0?slotSpot(this.s.cx,m.slot):STACK;let best=-1e9;for(let r=.45;r<(h?.95:2.5);r+=.15)for(let i=0;i<24;i++){const a=i*Math.PI/12,q=(d:number)=>({x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d}),e=q(r),worth=1.2*Math.min(2.4,gap(e,this.me))-.4*r-.15*gap(e,goal);if(worth<=best)continue;let ok=true;for(let d=.05;ok&&d<=r+1e-6;d+=.05)ok=this.freeFor(q(d),q(d-.05));/* Not to stand on the cable. */if(ok&&!this.line?.pts.some(c=>gap(c,e)<.25)){best=worth;this.wayOut=e;}}
   if(!this.wayOut)return false;this.noGain=0;this.back.mate=this.round.mate=0;this.giving.mate=false;w.stop();return true;
