@@ -5,6 +5,7 @@ import {StationVisuals} from './station-visuals';
 import {STATION,type StationDrive} from './station-drive';
 import {FANS,StationPeople,fanAt} from './station-people';
 import {human,pose} from '../barrier/barrier-shift';
+import {ProperCrew} from '../render/proper-crew';
 import {OLD_FIGURE} from '../render/person-size';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {buildForklift,buildFlatbed} from '../forklift/forklift-rigs';
@@ -35,6 +36,8 @@ export class ExteriorScene{
  private racks=new Map<Batch,T.Group>();private fork=buildForklift(FORKLIFTS[0]);private truck=buildFlatbed(FLATBEDS.dropside35);
  private walkers:T.InstancedMesh;private crossing=new T.Group();private bike=new T.Group();private crewPerson=human('#ff9d27','#d8b08a',true);private banksman=this.crewPerson.root;private spotMotion:number|null=null;private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
  private manualArt:StationVisuals|null=null;/** One banksman in the yard and one at the arena, while the plant is being driven. */private feet:StationPeople|null=null;private arenaPerson=human('#ff9d27','#8d5f43',true);
+ /** Colin in the yard and Rosa at the arena, in the driven part, which is drawn in metres. */
+ private readonly proper=new ProperCrew([['colin',this.crewPerson],['lee',this.arenaPerson]]);
  private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
@@ -89,7 +92,7 @@ export class ExteriorScene{
  manualHorn(d:StationDrive,s:ExteriorState){this.manualArt?.horn(d.vehicle(s));}
  stopManual(){this.manualArt?.stop();}
  endManual(){
-  if(!this.manualArt)return;this.manualArt.destroy();this.manualArt=null;this.feet=null;this.arenaPerson.root.visible=false;this.banksman.scale.setScalar(.72);this.banksman.rotation.y=0;pose(this.crewPerson,0);this.room.scale.setScalar(1);this.room.position.y=0;this.fork.root.visible=this.truck.root.visible=true;
+  if(!this.manualArt)return;this.manualArt.destroy();this.manualArt=null;this.feet=null;this.proper.aside();this.arenaPerson.root.visible=false;this.banksman.scale.setScalar(.72);this.banksman.rotation.y=0;pose(this.crewPerson,0);this.room.scale.setScalar(1);this.room.position.y=0;this.fork.root.visible=this.truck.root.visible=true;
   for(const r of this.racks.values())r.scale.divideScalar(2.42);
   this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);
   this.resize();
@@ -102,7 +105,7 @@ export class ExteriorScene{
   for(const [who,f] of [[this.crewPerson,feet.yard],[this.arenaPerson,feet.arena]] as const){const was=who.root.userData.walked??0;who.root.visible=true;who.root.scale.setScalar(LIFE);who.root.position.set(f.x,0,f.z);who.root.rotation.y=f.yaw;pose(who,f.walked===was?0:f.walked*6.7/LIFE);who.root.userData.walked=f.walked;}
   this.crossing.visible=v==='hold'&&crossingFor(s.active)==='Fan marker';this.bike.visible=v==='hold'&&crossingFor(s.active)==='Delivery bike marker';
   this.crossing.position.set(STATION.truckX-1.65,0,STATION.crossZ+5.5);this.bike.position.copy(this.crossing.position);
-  art.update(d,s,input,dt,look,canDrive);this.renderer.render(this.scene,art.camera);
+  art.update(d,s,input,dt,look,canDrive);this.proper.update(dt,art.camera,this.renderer.domElement.height);this.root.dataset.people3d=String(this.proper.count);this.renderer.render(this.scene,art.camera);
  }
  private resize(){if(this.destroyed)return;const w=Math.max(1,this.root.clientWidth),h=Math.max(1,this.root.clientHeight),aspect=w/h;this.renderer.setSize(w,h,false);if(this.manualArt){this.manualArt.resize(w,h);return;}const transport=this.state?.phase==='delivery'||this.state?.phase==='return';const half=transport?6.8:8.9,cx=transport?-3.4:0;this.camera.left=-half*Math.max(1,aspect);this.camera.right=-this.camera.left;this.camera.top=half/Math.min(1,aspect);this.camera.bottom=-this.camera.top;this.camera.position.set(cx+9,13,21);this.camera.lookAt(cx,0,0);this.camera.updateProjectionMatrix();this.render();}
  update(s:ExteriorState,action?:Action){this.state=s;if(this.manualArt){this.resize();return;}this.banksman.visible=s.banksmanReady||action?.type==='load'||action?.type==='deliver'||action?.type==='return'||action?.type==='assist'||action?.type==='assist-return';if(this.banksman.visible){this.banksman.position.set(-5.65,0,s.transport==='stadium'?1.9:-.2);if(action?.type==='spot'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.spotMotion=performance.now();}if(action){this.motion=null;this.travel=null;}
@@ -122,5 +125,5 @@ export class ExteriorScene{
   this.render();if(active)this.frame=requestAnimationFrame(this.animate);
  };
  private render(){if(!this.destroyed)this.renderer.render(this.scene,this.camera);}
- destroy(){this.destroyed=true;this.manualArt?.destroy();this.manualArt=null;cancelAnimationFrame(this.frame);this.observer.disconnect();this.fork.dispose();this.truck.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.walkers.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.destroyed=true;this.proper.dispose();this.manualArt?.destroy();this.manualArt=null;cancelAnimationFrame(this.frame);this.observer.disconnect();this.fork.dispose();this.truck.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.walkers.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

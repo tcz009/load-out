@@ -1,9 +1,13 @@
 {
 <<<<<<< HEAD
+<<<<<<< HEAD
   "baseCommit": "working-tree based on e8f07f3aa16ae5de1ccc83f6f8bba0936625c0b9",
 =======
   "baseCommit": "working-tree based on 0b0afd7ff4c52febc3eb8936b9963632f2e6356d",
 >>>>>>> 13052113e01c632ea664eee2201a0ee7a8b32fb6
+=======
+  "baseCommit": "working-tree based on 13052113e01c632ea664eee2201a0ee7a8b32fb6",
+>>>>>>> origin/join/next-build
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2968,24 +2972,24 @@
       "src/flooring/flooring-crew.ts:94"
     ],
     "gaffer.power.briefing": [
-      "src/power/power-crew.ts:55",
-      "src/power/power-crew.ts:68"
+      "src/power/power-crew.ts:62",
+      "src/power/power-crew.ts:93"
     ],
     "gaffer.power.routes": [
-      "src/power/power-crew.ts:60",
+      "src/power/power-crew.ts:67",
       "src/venues/venue-job.ts:21"
     ],
     "gaffer.power.check": [
-      "src/power/power-crew.ts:62",
+      "src/power/power-crew.ts:74",
       "src/soundcheck/soundcheck.ts:78",
       "src/venues/venue-job.ts:21"
     ],
     "gaffer.power.complete": [
-      "src/power/power-crew.ts:67"
+      "src/power/power-crew.ts:92"
     ],
     "gaffer.power.invalid": [
-      "src/power/power-crew.ts:60",
-      "src/power/power-crew.ts:61"
+      "src/power/power-crew.ts:67",
+      "src/power/power-crew.ts:73"
     ],
     "gaffer.v3.shift.early": [
       "src/barrier/working-site-shift.ts:237",
@@ -3369,7 +3373,7 @@
       "src/nye/nye-job.ts:83",
       "src/plant/forklift-ticket.ts:69",
       "src/plant/plant-yard.ts:31",
-      "src/power/power-crew.ts:83",
+      "src/power/power-crew.ts:108",
       "src/site-access/access-round.ts:63",
       "src/site-access/physical-access-round.ts:83",
       "src/site-access/physical-access-round.ts:95",
@@ -3451,7 +3455,7 @@
       "src/forklift/forklift-frenzy.ts:2431",
       "src/forklift/forklift-frenzy.ts:2435",
       "src/game/job-sound.ts:83",
-      "src/power/power-crew.ts:65",
+      "src/power/power-crew.ts:90",
       "src/site-service/car-park-shift.ts:136",
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/restock-shift.ts:135",
@@ -3720,7 +3724,7 @@
       "src/venues/venue-job.ts:88"
     ],
     "machine.stabiliser": [
-      "src/power/power-crew.ts:60"
+      "src/power/power-crew.ts:67"
     ],
     "machine.lift_stop": [
       "src/barrier/pit-team-shift.ts:163",
@@ -3794,7 +3798,7 @@
       "src/drone/drone-job.ts:35",
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:82",
-      "src/power/power-crew.ts:60",
+      "src/power/power-crew.ts:83",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:61",
       "src/site-service/sort-cage-round-shift.ts:33",
@@ -3814,7 +3818,7 @@
       "src/changeover/changeover-shift.ts:80",
       "src/led/led-technician.ts:261",
       "src/patch-crew/patch-crew.ts:103",
-      "src/power/power-crew.ts:61",
+      "src/power/power-crew.ts:73",
       "src/site-service/water-round-shift.ts:41",
       "src/site-service/water-round-shift.ts:122",
       "src/toilets/toilet-job.ts:29",
@@ -3929,7 +3933,7 @@
     ],
     "kit.barrier_1": [
       "src/barrier/line-hand.ts:65",
-      "src/barrier/logistics-shift.ts:368",
+      "src/barrier/logistics-shift.ts:377",
       "src/barrier/met-stillage.ts:125",
       "src/barrier/pit-section-crew.ts:126",
       "src/barrier/pit-section-crew.ts:137",
@@ -4094,8 +4098,8 @@
       "src/patch-crew/patch-crew.ts:112",
       "src/plant/scissor-ticket.ts:31",
       "src/plant/scissor-ticket.ts:58",
-      "src/power/power-crew.ts:61",
-      "src/power/power-crew.ts:67",
+      "src/power/power-crew.ts:73",
+      "src/power/power-crew.ts:92",
       "src/rig-prep/rig-prep.ts:70",
       "src/scissor/lamp-focus-shift.ts:60",
       "src/scissor/lamp-focus-shift.ts:140",
@@ -4227,8 +4231,8 @@
       "src/chairs/chair-clear-up-shift.ts:76",
       "src/festival/field-to-festival.ts:202",
       "src/plant/forklift-ticket.ts:69",
-      "src/power/power-crew.ts:33",
-      "src/power/power-crew.ts:68",
+      "src/power/power-crew.ts:40",
+      "src/power/power-crew.ts:93",
       "src/site-service/car-park-shift.ts:136",
       "src/site-service/plant-drop-shift.ts:89",
       "src/site-service/red-can-shift.ts:29",
@@ -4260,7 +4264,7 @@
       "src/festival/field-to-festival.ts:202",
       "src/flooring/mat-shift.ts:67",
       "src/pontoon/pontoon-job.ts:35",
-      "src/power/power-crew.ts:67",
+      "src/power/power-crew.ts:92",
       "src/refuse/refuse-job.ts:60",
       "src/toilets/toilet-job.ts:36",
       "src/touring/tour-day-job.ts:177",

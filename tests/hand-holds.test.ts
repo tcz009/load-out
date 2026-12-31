@@ -8,7 +8,9 @@ import { handAxes, handBones, handOf, handPose, keepsOld, MOST, NOT_YET, type Ha
 import { JimArm, handFrame } from '../src/render/jim-arm';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
-const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'pinch', 'bar', 'edge', 'panel', 'tool', 'lever', 'knob', 'radio', 'mug'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
+/** Who carries gates so far. Measure whoever comes next before they take one: on three others the first or little finger still goes 4 to 7 mm into the rail. */
+const GATES: string[] = ['jake', 'colin'];
+const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'pinch', 'bar', 'edge', 'panel', 'board', 'tray', 'tool', 'lever', 'knob', 'radio', 'mug', 'rail'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
 async function person(id: (typeof PEOPLE)[number]): Promise<T.Object3D> {
   const file = id === 'jim' ? jimV3WithoutPictures() : jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS[id]}`, import.meta.url)));
   const { scene } = await new GLTFLoader().parseAsync(file, ''); mendHands(scene, id === 'dj'); scene.updateMatrixWorld(true); return scene;
@@ -17,7 +19,7 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mm = (n: number) => `
 /** Skin that may be pressed in, and a gap that may be left, before anybody would notice. */
 const DEEP = 0.004, GAP = 0.004;
 /** Gripped, not pinched: how far round from the palm the fingertips go, in degrees, first three fingers taken together. Jim's floor is above the pinch that was refused on 30 December (138, 153, 162). Shorter or fatter fingers cannot go as far round the same bar. */
-const ROUND: Partial<Record<HoldName, { jim: number; all: number }>> = { bar: { jim: 160, all: 110 }, tool: { jim: 180, all: 130 }, lever: { jim: 195, all: 150 } }, GRIPPED: HoldName[] = ['bar', 'tool', 'lever', 'radio', 'mug'];
+const ROUND: Partial<Record<HoldName, { jim: number; all: number }>> = { bar: { jim: 160, all: 110 }, tool: { jim: 180, all: 130 }, lever: { jim: 195, all: 150 } }, GRIPPED: HoldName[] = ['bar', 'tool', 'lever', 'radio', 'mug', 'rail'];
 
 /** Everything wrong with a hand as it is now, in plain words. `thing` is what is in it. */
 function faults(model: T.Object3D, side: Side, name: HoldName, pose: HandPose, who = ''): string[] {
@@ -72,7 +74,7 @@ const wear = (model: T.Object3D, side: Side, pose: HandPose, turn: (q: T.Quatern
 describe('every hold in every hand', () => {
   it.each(PEOPLE)('%s: fingers shut on the thing and nothing goes through it', async (id) => {
     const model = await person(id), wrong: string[] = [];
-    for (const side of ['L', 'R'] as const) for (const name of [...HELD, ...EMPTY]) { const pose = handPose(handOf(model, side), name); wear(model, side, pose); wrong.push(...faults(model, side, name, pose, id).map((f) => `${side} ${name}: ${f}`)); }
+    for (const side of ['L', 'R'] as const) for (const name of [...HELD.filter((n) => n !== 'rail' || GATES.includes(id)), ...EMPTY]) { const pose = handPose(handOf(model, side), name); wear(model, side, pose); wrong.push(...faults(model, side, name, pose, id).map((f) => `${side} ${name}: ${f}`)); }
     expect(wrong).toEqual([]);
   }, 60000);
 });
@@ -106,7 +108,7 @@ describe('what the judge refuses', () => {
 
 it.each(['jim', 'colin'] as const)('%s: goes from one hold to the next without a jump, and the wrist stays whole', async (id) => {
   const model = await person(id), arm = new JimArm(model, 'R'), bones = handBones('R').map((n) => model.getObjectByName(n)!), hand = model.getObjectByName('handR')!, still = [...arm.moves].map((b) => b.quaternion.clone()); let last: T.Quaternion[] | null = null, was: T.Vector3 | null = null, now = 0;
-  for (const name of ['bar', 'tool', 'flat', 'mug', 'lever'] as const) for (let n = 0; n < 40; n++) {
+  for (const name of ['bar', 'tool', 'flat', 'mug', 'rail', 'lever'] as const) for (let n = 0; n < 40; n++) {
     arm.moves.forEach((b, i) => b.quaternion.copy(still[i])); now += 1 / 60; arm.grip(name, 1, now); arm.hold(V(-0.22, 1.15, 0.42), handFrame(V(0, 1, 0.1), V(0.25, 0, 1))); model.updateMatrixWorld(true);
     const at = hand.getWorldPosition(V()); if (last) { bones.forEach((b, i) => expect(b.quaternion.angleTo(last![i]), `${name} ${b.name}`).toBeLessThan(0.45)); expect(at.distanceTo(was!)).toBeLessThan(0.02); } last = bones.map((b) => b.quaternion.clone()); was = at;
     const fore = model.getObjectByName('forearmR')!.getWorldPosition(V()); expect(at.clone().sub(fore).angleTo(V(0, 1, 0).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()))), `${name} wrist`).toBeLessThan(0.9);
