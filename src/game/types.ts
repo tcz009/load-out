@@ -108,6 +108,7 @@ export interface LevelDef {
   /** Seconds used for three-star pace and Get Out's countdown. */
   parTime: number;
   timeLimit: number;
+  /** Balance the stored solution must reach. For the level tools only: weight never stops a truck leaving. */
   balanceMin: number;
   /** Optional bonus kit used only by Perfect Load. */
   optionalManifest?: ManifestEntry[];
@@ -172,8 +173,10 @@ export interface RunResult {
   restarts: number;
   volumePct: number;
   balance: number;
-  stackSense?: number;
+  /** 0 to 100: how much of the load is packed snug. */
+  tidyPct?: number;
   tidyBonus?: number;
+  weightBonus?: number;
   score: number;
   secured: boolean;
   completedAt: number;

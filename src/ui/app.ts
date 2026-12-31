@@ -91,7 +91,6 @@ import {
   impactSoundForEquipment,
   impactVolume,
   isLongKit,
-  isNearBalanceMiss,
   isOptionalCueEvent,
   isWheeledKit,
   longestFilledRow,
@@ -156,7 +155,7 @@ import {
   type Settings,
   type StorageLike,
 } from '../game/save';
-import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
+import { LevelSession, TIDY_TARGET, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
 import { readShift, writeShift } from '../game/shift-storage';
 import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
 import { setJobQuality } from '../render/job-quality';
@@ -230,7 +229,7 @@ const MODE_META: Record<GameMode, ModeMeta> = {
     icon: '⏱',
     color: '#ff536f',
     ink: '#ffffff',
-    description: 'A countdown shift. Load it, balance it and strap it before the clock runs out.',
+    description: 'A countdown shift. Load it and strap it before the clock runs out.',
   },
   tetris: {
     label: 'Load of Blocks',
@@ -298,7 +297,7 @@ interface RunResultLike {
 interface ResultContext {
   mode: GameMode;
   level: LevelDef;
-  result: RunResultLike & { balance?: number; volumePct?: number; stackSense?: number; tidyBonus?: number; hints?: number; items?: number; tetrisItems?: number; waves?: number };
+  result: RunResultLike & { balance?: number; volumePct?: number; tidyPct?: number; tidyBonus?: number; weightBonus?: number; hints?: number; items?: number; tetrisItems?: number; waves?: number };
   outcome: RecordOutcome | null;
   newAchievements: AchievementDef[];
   rankUp: ReturnType<typeof currentRank> | null;
@@ -1844,7 +1843,7 @@ export class LoadOutApp {
       case 'wrong_truck':
         return 'Wrong motor: the truck that turned up is smaller than the job expected. It is still solvable.';
       case 'tight_balance':
-        return 'Tight balance: this shift asks for a more precise centre of gravity than usual.';
+        return `Tight balance: keep the weight near the middle. The second star needs a balance of ${starBalanceTarget(level)} or more. The truck can leave either way.`;
       case 'fragile_run':
         return 'Fragile run: lighting cases can stack on their wheels if there’s room. Never stack on a case that’s tipped or upside down.';
       default:
@@ -1868,8 +1867,8 @@ export class LoadOutApp {
       mode === 'perfect'
         ? `Pack the bonus kit and reach ${level.perfectTarget ?? 0}% space`
         : isGetOut
-          ? `Beat ${fmtClock(level.parTime)} with a ${balanceTarget}+ balance`
-          : `Beat the ${fmtClock(level.parTime)} par time with a ${balanceTarget}+ balance`;
+          ? `Beat ${fmtClock(level.parTime)} with a tidy load`
+          : `Beat the ${fmtClock(level.parTime)} par time with a tidy load`;
     const festivalNote = festival ? `<p class="festival-note"><strong>Truck ${festival.index + 1} of ${festival.jobs.length}</strong> · ${esc(festival.name)}</p>` : '';
     const footerButtons = mode === 'festival' ? 'Load this truck' : 'Start shift';
     const primaryAction = 'confirm-start';
@@ -1879,7 +1878,7 @@ export class LoadOutApp {
       : '';
     const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
     const splitNote = level.vehicleIds
-      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one load list. Pick a vehicle tab, split the kit and send both when their meters are happy.</span></div>`
+      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one load list. Pick a vehicle tab, split the kit and send both when everything is in.</span></div>`
       : '';
     const html = `
       <div class="brief-main">
@@ -1906,7 +1905,7 @@ export class LoadOutApp {
       ${optional.length ? `<div class="brief-section-head brief-optional-head"><span>Bonus kit</span><span>Optional · raises space utilisation</span></div>${this.manifestPreviewHtml(optional, 'Bonus kit')}` : ''}
       <div class="brief-goals">
         <span><b>★</b> Load all the kit</span>
-        <span><b>★★</b> Finish with balance ${balanceTarget}+</span>
+        <span><b>★★</b> Pack it tidy: ${TIDY_TARGET}% or more${balanceTarget === null ? '' : `, with balance ${balanceTarget}+`}</span>
         <span><b>★★★</b> ${esc(goalThree)} · no placement hints</span>
       </div>
       <p class="brief-hint-note">First Hint press gives a free nudge. A second press shows a placement, marks the run Assisted, and caps it at two stars.</p>`;
@@ -3243,10 +3242,10 @@ export class LoadOutApp {
       progressText = '';
       progressPct = 0;
     }
-    if (session) progressText += ` · Tidy ${metrics.stackSense}%`;
+    if (session) progressText += ` · Tidy ${session.tidyPct()}%`;
     this.byId('dock-progress').textContent = progressText;
     this.byId('dock-progress').title = session
-      ? 'Stack sense: share of stacked kit that is no heavier than the kit below. Heavy low, stackers high.'
+      ? `How much of the kit is packed snug. Start at the cab and leave no gaps. ${TIDY_TARGET}% or more earns the second star.`
       : '';
     this.byId('hud-progress-fill').style.width = `${clamp(progressPct, 0, 100)}%`;
     this.byId('balance-fill').style.width = `${clamp(metrics.balance, 0, 100)}%`;
@@ -3261,10 +3260,12 @@ export class LoadOutApp {
     if (fullTarget !== undefined) targetMark.style.left = `${clamp(fullTarget, 0, 100)}%`;
     if (fullTarget === undefined) spaceMeter.removeAttribute('aria-label');
     else spaceMeter.setAttribute('aria-label', `Space used ${metrics.volumePct}%. Full-load target ${fullTarget}%.`);
-    const balanceEnough = isTetris || metrics.balance >= (session ? starBalanceTarget(session.level) : 80);
-    this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
-    this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);
-    this.byId('balance-value').classList.toggle('is-bad-text', !balanceEnough);
+    // Weight is only a small bonus, so the meter never turns red except where balance is the job's twist.
+    const balanceTarget = session ? starBalanceTarget(session.level) : null;
+    const balanceShort = balanceTarget !== null && metrics.balance < balanceTarget;
+    this.byId('balance-fill').classList.toggle('is-good', isTetris || metrics.balance >= (balanceTarget ?? 80));
+    this.byId('balance-fill').classList.toggle('is-bad', balanceShort);
+    this.byId('balance-value').classList.toggle('is-bad-text', balanceShort);
 
     const hasSelection = Boolean(play.selected);
     const def = hasSelection ? equipmentDef(play.selected!.typeId) : null;
@@ -3298,7 +3299,7 @@ export class LoadOutApp {
       } else if (this.tutorial.active && !session.requiredComplete()) {
         this.byId('dock-coach').textContent = 'Tap a kit to keep loading. Rotate or tip when needed.';
       } else if (this.tutorial.active) {
-        this.byId('dock-coach').textContent = 'Tap Strap & Send when the load is complete and balanced.';
+        this.byId('dock-coach').textContent = 'Tap Strap & Send when everything is in.';
       } else {
         this.byId('dock-coach').textContent = 'Tap kit to preview · drag to move · tap truck to drop · tap placed kit to move it.';
       }
@@ -3451,7 +3452,8 @@ export class LoadOutApp {
     }
     if (session.status === 'playing' && session.moves > 0) {
       const metrics = session.metrics();
-      if (metrics.balance < 80) this.requestCues(['truck.balance']);
+      // Jim only mentions weight where it is the twist, and only once.
+      if (metrics.balance < (starBalanceTarget(session.level) ?? 0)) this.requestCues(['tutorial.balance']);
       if (longestFilledRow(session.state) >= 4) this.requestCues(['truck.row']);
     }
   }
@@ -4257,12 +4259,6 @@ export class LoadOutApp {
     if (r.includes('too much stacked') || r.includes('cannot take that much')) eligible.push('mistake.wrong');
     if (r.includes('already occupied') && play.metrics().volumePct >= 70) eligible.push('mistake.full');
     if (r.includes('wheels-up') || r.includes('on its side') || r.includes('is fragile')) eligible.push('mistake.wrong');
-    if (r.includes('off balance')) {
-      // Near miss: balance is below the level's floor but within 8 points of it
-      // (the old fixed >=70 threshold was unreachable on normal levels).
-      const balance = play.metrics().balance;
-      eligible.push(isNearBalanceMiss(balance, play.level.balanceMin) ? 'mistake.close' : 'truck.balance');
-    }
     if (r.includes('not safe') || r.includes('not ready')) eligible.push('mistake.blocked');
     if (eligible.length > 0) this.requestCues(eligible);
     else this.say('invalid', { duration: 3400 });
@@ -4516,7 +4512,7 @@ export class LoadOutApp {
       : ctx.level.id.startsWith('S') ? ` · SPLIT LOAD ${ctx.level.id.slice(1)}` : '';
     const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded · ${(ctx.outcome?.newStars??0)}★ best` : `${meta.label}${levelTag}`;
     const quoteKey: GafferKey = ctx.mode === 'tetris' && ctx.result.stars === 0 ? 'tetrisStuck' : ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
-    const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
+    const quote = gafferLine(quoteKey, this.save.settings.familyFriendly, (ctx.result.balance ?? 0) >= 80);
     const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
     const waves = ctx.mode === 'tetris' ? ctx.tetrisWaves ?? 0 : undefined;
     const stats = ctx.mode === 'tetris'
@@ -4576,10 +4572,10 @@ export class LoadOutApp {
         bits.push(`<div class="result-banner rating-banner is-clean"><span class="banner-icon" aria-hidden="true">✓</span><span><strong>Clean load</strong><small>No placement hints — three stars earned.</small></span></div>`);
       }
     }
-    if (ctx.mode !== 'tetris' && ctx.result.stackSense !== undefined) {
-      const pct = ctx.result.stackSense;
+    if (ctx.mode !== 'tetris' && ctx.result.tidyPct !== undefined) {
+      const pct = ctx.result.tidyPct;
       const bonus = ctx.result.tidyBonus ?? 0;
-      bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Stack sense ${pct}%</strong><small>${pct === 100 ? 'Heavy low, stackers high — tidy.' : 'Heavy low, stackers high — the crew way.'} · +${bonus} score</small></span></div>`);
+      bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Tidy load ${pct}%</strong><small>${pct >= TIDY_TARGET ? 'Packed snug, the crew way.' : `Pack tighter from the cab: ${TIDY_TARGET}% earns the second star.`} +${bonus} score · weight +${ctx.result.weightBonus ?? 0}</small></span></div>`);
     }
     if (ctx.rankUp) bits.push(`<div class="result-banner rank-up"><span class="banner-icon" aria-hidden="true">▲</span><span><strong>New rank: ${esc(ctx.rankUp.name)}</strong><small>${esc(ctx.rankUp.blurb ?? '')}</small></span></div>`);
     for (const achievement of ctx.newAchievements.slice(0, 1)) {
@@ -5201,7 +5197,6 @@ export class LoadOutApp {
       else this.requestCues(['tutorial.drag', 'tutorial.snap']);
     }
     if (play.moves === 0 && play.hints === 0 && elapsed > 16) this.requestCues(['tutorial.hint']);
-    if (play.moves > 0 && play.metrics().balance < 80) this.requestCues(['tutorial.balance']);
   }
 
   /** One word from the site crew half way through a load, when nothing is pressing. */
