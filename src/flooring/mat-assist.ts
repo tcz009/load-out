@@ -1,7 +1,6 @@
 import {comingAt} from '../plant/banksman';
 import {driveWay,type Berth} from '../plant/drive-plan';
 import {F25,TRAVEL,ForkliftAssist,axle,forward,line,wrapAngle,type AssistStep,type ForkInput,type Pt} from '../plant/forklift-motion';
-import {pedestrianClear} from '../render/pedestrian-nav';
 import {MatJob,type JobInput,type Load} from './mat-job';
 import {COLS,GUESS,LANES,MAT_CARGO,PITCH,REACH,ROWS,SITE,TILES,TRUCK,YARD,slotOf,tileSpot} from './mat-plan';
 /** "Crew does it": the same stick, lever and button as the player, and the one
@@ -77,7 +76,7 @@ export class MatAssist{
     out.input.drive=this.machine(dt,j,out);return out;}
    this.queue=[];this.run=null;this.hand(dt,j,out,press);return out;
   }
-  if(!j.s.aboard){this.walkTo(j,'cab',()=>j.steps().filter(q=>pedestrianClear(q,j.around('me'))).sort((a,b)=>gap(a,j.me)-gap(b,j.me))[0]??null,j.motion.pose,out);if(j.ready()?.act==='up'&&(!j.me.busy||gap(j.me,j.steps()[0])<.5||gap(j.me,j.steps()[1])<.5))press(.5);this.key='';return out;}
+  if(!j.s.aboard){this.walkTo(j,'cab','stand',()=>j.cabSpots(),out);if(j.ready()?.act==='up'&&(!j.me.busy||gap(j.me,j.steps()[0])<.5||gap(j.me,j.steps()[1])<.5))press(.5);this.key='';return out;}
   if(t.do==='bring'&&this.key==='bring'+t.k+'set')t.spot??={x:0,z:0};
   const key=t.do+t.k+(t.spot?'set':'');
   // Once it is on the way to a place to set it down, it does not change its mind.
@@ -93,12 +92,12 @@ export class MatAssist{
   const now=[p.x,p.z,p.heading,p.fork].map(v=>v.toFixed(3)).join();this.jam=now===this.last&&(i.throttle||i.lift)?this.jam+dt:0;this.last=now;if(this.jam>1.5&&this.key){this.jam=0;const t=nextTask(j),l=j.target(),got=(t.do==='empty'||t.do==='fetch')&&l===j.s.loads[t.k]&&!m.carrying&&m.bump==='the grass'&&m.entry(l).engaged&&!this.lifted;this.lifted=got;/* as far in as the mats let it, and that is far enough */if(got){this.queue=[];this.run=new ForkliftAssist([{kind:'pick'}]);return STILL;}this.build(j,t);/* a wheel on the edge of the mats: rock it, forward a touch and then back */this.rock=m.bump==='the grass'&&!this.rock;const d=this.rock?.45:-1.2;if(p.speed===0)this.queue.unshift(()=>[this.straight(j,d)]);return STILL;}
   return i;
  }
- private walkTo(j:MatJob,key:string,find:()=>Pt|null,face:Pt,out:Out){const me=j.me;if(me.route&&this.going===key)return;if(this.wait>0)return;this.going=key;const p=find();if(!p||!me.goTo(p,face,j.around('me'))){this.wait=.35;this.going='';if(++this.tries>24)out.lost=true;}else this.tries=0;}
+ private walkTo(j:MatJob,key:string,what:'fetch'|'lay'|'stand',find:()=>readonly {to:Pt;face:Pt;less:number}[],out:Out){const me=j.me;if(me.plan&&this.going===key)return;if(this.wait>0)return;this.going=key;if(j.send('me',what,find())<0){this.wait=.2;this.going='';if(++this.tries%4===3)j.askRoom('me');if(this.tries>60)out.lost=true;}else this.tries=0;}
  private hand(_dt:number,j:MatJob,out:Out,press:(rest?:number)=>void){
   const me=j.me,m=j.mode,r=j.ready();
   if(m==='kick'){if(r)press(.4);return;}if(m==='join'){if(r&&j.put!.turn<.97)out.input.hold=true;return;}
-  if(m==='carry'){/* the place is not ready yet: over there with it meanwhile */if(j.hands>=TILES){const i=j.spare[0];if(i!==undefined&&!me.route&&gap(me,tileSpot(i))>1.6)this.walkTo(j,'by'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);return;}if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
+  if(m==='carry'){/* the place is not ready yet: over there with it meanwhile */if(j.hands>=TILES){const i=j.spare[0];if(i!==undefined&&!me.plan&&gap(me,tileSpot(i))>3.1)this.walkTo(j,'by'+i,'stand',()=>j.atPlace('me',i),out);return;}if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,'lay',()=>j.atPlace('me',i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
   const to=j.openTiles()[0]??j.spare[0];if(to===undefined)return;const at=tileSpot(to),l=j.s.loads.filter(o=>j.usable(o)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(!l)return;
-  if(me.arrived&&r?.act==='take'){press(.4);return;}this.walkTo(j,'take'+j.s.loads.indexOf(l),()=>j.beside(l,me,at,j.around('me')),l,out);if(me.arrived&&!r)this.going='';
+  if(me.arrived&&r?.act==='take'){press(.4);return;}this.walkTo(j,'take'+j.s.loads.indexOf(l),'fetch',()=>j.atPallet('me',l,at),out);if(me.arrived&&!r)this.going='';
  }
 }
