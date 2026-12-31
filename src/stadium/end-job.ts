@@ -192,7 +192,7 @@ export class EndJob{
  /** Ground everybody but this one has: under their own rules, or just standing there. */
  claims(but:unknown):readonly Mark[][]{const out:Mark[][]=[];for(const m of this.machines)if(m!==but&&m.job!=='away')out.push([standing(m.motion.pose,m.motion.carrying),/* making room, it has only the ground it is rolling over */...(m.drive?.owned()??[]).filter(k=>!m.off||k.step===0)]);if(but!==this&&this.plan)out.push([standing(this.motion.pose,this.motion.carrying),...this.plan.owned()]);return out;}
  /** Ground the others have been waiting for longer than this one has. */
- queue(but:Machine|null):readonly Mark[][]{const d=but?but.drive:this.plan,mine=d?.held??0,all=[...this.machines.filter(m=>m!==but).map(m=>m.drive),but?this.plan:null];return all.flatMap(o=>o&&o.held>mine?[[...o.wants()]]:[]).filter(w=>w.length);}
+ queue(but:Machine|null):readonly Mark[][]{const d=but?but.drive:this.plan,mine=d?.held??0,all=[...this.machines.filter(m=>m!==but&&/* stood still for the player: not in front of them as well */(but||!m.kept)).map(m=>m.drive),but?this.plan:null];return all.flatMap(o=>o&&o.held>mine?[[...o.wants()]]:[]).filter(w=>w.length);}
  /** People, for a machine to stop short of. */
  room(near:Pt):Box[]{const out:Box[]=[];for(const w of this.people())if(gap(w,near)<9)out.push(rect(w.x,w.z,.27,.27));for(const p of this.pairs)if((p.job==='carry'||p.job==='take'||p.job==='put')&&gap(p.c,near)<9)out.push(rect(p.c.x,p.c.z,LONG/2,.4));return out;}
  /** Ground that is shut for now: the lorry's, while there is none. */
@@ -251,6 +251,10 @@ export class EndJob{
   const path=way.path.slice(0,n),end=path[n-1],k=s.path.reduce((b,q,i)=>gap(q,a)<gap(s.path[b],a)?i:b,0),rest=s.path.slice(k).filter(q=>((q.x-a.x)*f.x+(q.z-a.z)*f.z)*(s.reverse?-1:1)>.1);const same=!!s.reverse===way.reverse,past=rest.filter(q=>gap(q,a)>gap(end,a));if(!(same?past:rest).length)return;
   if(shut){m.kept={at:{x:this.motion.pose.x,z:this.motion.pose.z},t:14,far:this.pinned?3:.8};this.pin.n=0;}m.off={kind:'drive',path,reverse:way.reverse,speed:.9,forks:{top:p.fork}};this.shove=0;m.stuck=0;m.redo=true;m.drive=setOff(m.who,[m.off,{...s,path:same?[end,...past]:[end,a,...rest]},...d.steps.slice(d.steps.indexOf(s)+1)],p,m.motion.carrying,m.job);this.say('horn','Go on, after you.',a);
  }
+ /** Our machines stand where they are for a moment, and claim no more ground than that. */
+ holdOff(){for(const m of this.machines)if(m.drive&&!m.off&&m.job!=='block'){m.kept={at:{x:this.motion.pose.x,z:this.motion.pose.z},t:14,far:99};m.drive.own=m.drive.at;}}
+ /** And on they go. */
+ goOn(){for(const m of this.machines)m.kept=null;}
  private finish(m:Machine){
   // Set down outside, where their own lorries are, and back in for the next.
   if(m.job==='block'&&m.motion.carrying&&m.motion.pose.x>TUNNEL.mouth+5){m.motion.carrying=false;m.target=-1;m.motion.pose.fork=LOW;m.drive=setOff(m.who,roundOutside(),m.motion.pose,false);return;}
