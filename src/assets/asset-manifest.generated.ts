@@ -17305,10 +17305,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24098 triangles, 3 draw calls, 1393392 bytes.",
+        "budget": "24098 triangles near, 3 draw calls near, 1387408 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/dj-cfc373a5.glb"
+      "path": "assets/models/crew/dj-c2571238.glb"
     },
     {
       "id": "model.crew.rosa",
@@ -17347,10 +17347,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "23620 triangles, 3 draw calls, 1324684 bytes.",
+        "budget": "23620 triangles near, 3 draw calls near, 1323124 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rosa-75fc2bb2.glb"
+      "path": "assets/models/crew/rosa-7100549f.glb"
     },
     {
       "id": "model.crew.maya",
@@ -17389,10 +17389,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "budget": "33692 triangles near, 3 draw calls near, 1495628 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/maya-fee59f4d.glb"
+      "path": "assets/models/crew/maya-8fdac99c.glb"
     },
     {
       "id": "model.crew.colin",
@@ -17557,10 +17557,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "24460 triangles, 3 draw calls, 1286836 bytes.",
+        "budget": "24460 triangles near, 3 draw calls near, 1307256 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/jake-7490aa04.glb"
+      "path": "assets/models/crew/jake-6c1949ac.glb"
     },
     {
       "id": "model.crew.rigger",
@@ -17599,10 +17599,10 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "Chest ring of the harness, for a rope: extras.ring on the top node.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "budget": "34944 triangles near, 3 draw calls near, 1689996 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
-      "path": "assets/models/crew/rigger-78e97522.glb"
+      "path": "assets/models/crew/rigger-f3a4c8f9.glb"
     },
     {
       "id": "model.vehicle.dustbin-lorry",
