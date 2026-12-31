@@ -28,9 +28,11 @@ export const JOB_GUIDES: Readonly<Record<string, JobGuide>> = {
 /** The written guides, by the job's action name. They are joined here and nowhere else: put the list from how-to.ts in place of {}. */
 export const JOB_TEXTS: Readonly<Record<string, Partial<JobGuide>>> = HOW_TO_TEXTS;
 const titleOf = (action: string): string | undefined => [...WORKSHOP_GROUPS.flatMap((group) => group.jobs), ...LED_JOBS].find((job) => job.action === action)?.title;
-/** A job's words and its film together. The big Field to Festival card on Home has its own action name. */
+/** Other ways into a job, which share its guide: the big Field to Festival card on Home, and going back to a delivery that was left. */
+const GUIDE_OF: Readonly<Record<string, string>> = { 'open-flagship': 'open-field-to-festival', 'resume-delivery': 'open-dispatch-picker', 'resume-delivery-workshop': 'open-dispatch-picker' };
+/** A job's words and its film together. */
 function guideFor(name: string | null | undefined): JobGuide | undefined {
-  const action = name === 'open-flagship' ? 'open-field-to-festival' : name ?? '', film = JOB_GUIDES[action], text = JOB_TEXTS[action];
+  const action = GUIDE_OF[name ?? ''] ?? name ?? '', film = JOB_GUIDES[action], text = JOB_TEXTS[action];
   return film || text ? { ...film, ...text, title: text?.title ?? film?.title ?? titleOf(action) ?? 'How to' } : undefined;
 }
 export const hasGuide = (action: string | null | undefined): boolean => Boolean(guideFor(action));
