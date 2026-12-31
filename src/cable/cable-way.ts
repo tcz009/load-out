@@ -24,7 +24,7 @@ const LOOK=.3;
 /** Seconds before somebody counts as staying put. */
 const STOOD=1.5;
 /** The player is held up by the other one: this near, for this many seconds. Then they are led round them for a while, without dithering as they shuffle. */
-const BY=2.2,HELD=.3,ROUND=2.5;
+const BY=2.2,HELD=.3,ROUND=3;
 const other=(o:PedestrianSolid)=>o.id==='mate'||o.id==='held';
 /** A corner counts as reached this close to it. */
 const AT=.35;
@@ -45,7 +45,7 @@ export class WayAhead{
 
   if(moved){this.way=[];this.leg=0;this.key=key;this.to={x:goal.x,z:goal.z};}
   /* Straight away at a corner, once; otherwise when it is time. */const turn=this.way.length>1&&gap(from,this.way[0])<AT&&this.tried!==this.way[0]&&this.next<LOOK-.15;if(moved||this.next<=0||turn){if(turn)this.tried=this.way[0];this.next=LOOK;this.plan(j,from,goal);}
-  const way=this.way,rest=j.mode==='pull'?this.legs(j,goal).slice(1):[],last=way.length<2&&!rest.length,at=last||!way.length?goal:way[0];
+  const way=this.way,rest=j.mode==='pull'?this.legs(j,goal).slice(1):[],/* Held up short of it, the pointer stays on the place to wait, not on the thing itself. */short=!!way.length&&!push&&!rest.length&&!(goal.stands??[goal]).some(e=>gap(e,way[way.length-1])<.3),last=way.length<2&&!rest.length&&!short,at=last||!way.length?goal:way[0];
   return {x:at.x,z:at.z,goal,last:last||!way.length,left:way.length?pedestrianRouteLength([from,...way,...rest]):gap(from,goal)};
  }
  /** The cable is walked out the wide way the crew take, so that it catches on nothing. */

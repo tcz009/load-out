@@ -34,6 +34,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The slot in each end is drawn and never used: nobody has said what it is for.
 - **GUESS:** it is pushed with the heels of the hands on the end of the lid, and the folding handles are for lifting.
 - **GUESS:** the lid is hinged on a long side, away from the side the cable comes over.
+- **GUESS:** while one closes a ramp, the other kneels at the next one along and steadies it by the edge of its open lid; at the last ramp they steady the one that is shut already.
 - **GUESS:** the inside is plain dark lining, with no dividers.
 
 ## Questions for Tommy
@@ -44,6 +45,7 @@ Not answered yet; the game's guess is in brackets.
 4. Do the cable crew stay and watch, or leave before the gates open? (They step off the path and watch.)
 5. What is the slot in each end of the cable case for? (Drawn, not used.)
 6. Where do you put your hands to push one: the end of the lid, or the handles? (The end of the lid.)
+7. What does the second person do while the first closes a ramp? (Steadies the next one along.)
 
 ## The yellow pointer
 `src/cable/cable-way.ts`: it leads along a way that can be walked, corner by corner, with the crew's own route finder and the job's own solids. The metres are walking metres. A ramp in the arms or the trunk gets more room. While the cable can still be fetched before the ramps, a second, quieter pointer leads to the cable end. `tests/cable-way.test.ts` and the browser player only ever go where it points on foot.

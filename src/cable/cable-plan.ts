@@ -55,7 +55,16 @@ export const PIECES=4;
 /** How many of them the second person carries. The player always has the rest to lay. */
 export const MATE_LAYS=2;
 /** Seconds from taking hold of a piece to having it up. */
-export const PICK=.45;
+export const pickTime=(from:number)=>.52+.15*(.86-from)/.72;
+/** Seconds to get two hands down to something this high, or up from it, and how high piece i lies on the pallet. */
+export const reachTime=(y:number)=>.2+.7*Math.max(0,Math.min(1,(1-y)/.86)),stackY=(i:number)=>.14+i*.165;
+/** Seconds to set a ramp piece down, and to straighten up after it before walking off. */
+export const PUT=1.17,UP=.05;
+/** Getting down and up again: nobody drops into a crouch or springs out of one. Eased at both ends, `most` a second. */
+export class Eased{
+ private v=0;constructor(public now=0){}
+ to(want:number,dt:number,time=.2,most=1.25){if(!(dt>0))return this.now;const w=2/time,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),far=Math.max(-most*time,Math.min(most*time,this.now-want)),t=(this.v+w*far)*dt,aim=this.now-far;this.v=(this.v-w*t)*e;this.now=aim+(far+t)*e;return this.now;}
+}
 export const slotSpot=(cx:number,i:number)=>({x:cx,z:PATH.z0+PIECE.len*(i+.5)});
 /** The stack of ramp pieces on its pallet, by the generator. Each piece is carried from here straight to its place, once. That they come on a pallet, set down by a forklift, and are carried from there is KNOWN, 30 December 2026. */
 export const STACK={x:-.6,z:24.3,yaw:0,hx:.62,hz:.42} as const;
@@ -91,5 +100,5 @@ export const wideWay=(from:EndId,cx:number)=>{const way=[{x:-2.4,z:4.6},{x:-4.5,
 /** The trunk stands open: which long side the cable leaves over, where, and where the feeder stands. */
 export function feedPlaces(p:{x:number;z:number;heading:number},to:{x:number;z:number}){
  const l=at({x:0,z:0,heading:-p.heading},to.x-p.x,to.z-p.z),side=l.x<0?-1:1,end=l.z<0?1:-1;
- return {side,end,lip:at(p,side*TRUNK.hx,end*.34),hand:at(p,side*(TRUNK.hx+.06),end*.4),ground:at(p,side*(TRUNK.hx+.62),end*.22),stand:at(p,side*(TRUNK.hx+.1),end*(TRUNK.hz+.36))};
+ return {side,end,lip:at(p,side*TRUNK.hx,end*.34),hand:at(p,side*(TRUNK.hx+.06),end*.4),ground:at(p,side*(TRUNK.hx+.62),end*.22),stand:at(p,side*(TRUNK.hx+.1),end*(TRUNK.hz+.28))};
 }

@@ -25,7 +25,7 @@ export class CableAssist{
    while(this.way.length>1&&gap(this.way[0],me)<.9)this.way.shift();if(gap(me,end)<RING*.6){press();return out;}out.input.want=to(this.way[0]);if(this.way.length===1&&gap(me,end)<RING*.55)out.input.want={x:0,z:0};return out;}
   this.way=null;
   if(j.mode==='slide'){const p=s.pieces[j.at],q=slotSpot(s.cx,p.slot),d=gap(p,q),yaw=wrapAngle(SLOT_YAW-p.yaw),k=d>1e-3?Math.min(1,d*4+.25)/d:0;out.input={want:{x:(q.x-p.x)*k,z:(q.z-p.z)*k},turn:clamp(yaw*4,-1,1)};return out;}
-  if(j.mode==='guide'){out.input.want={x:clamp(-j.aside*4,-1,1),z:0};if(Math.abs(j.aside)<.03)press(.2);return out;}
+  if(j.mode==='guide'){out.input.want={x:clamp(-j.aside*9,-1,1),z:0};if(Math.abs(j.aside)<.06)press(.03);return out;}
   if(j.mode==='lid'){out.input.hold=true;return out;}
   if(j.mode==='tidy'||j.mode==='none'||this.wait>0)return out;
   // On foot: what is next, and somewhere to stand for it.
@@ -33,9 +33,12 @@ export class CableAssist{
   /* The forklift is still to go past: out of its way, by the pallet. */if(j.leaving&&(j.mode==='carry'||s.cable==='trunk'&&!(j.drop!.away&&j.source()))){walk('clear',{x:STACK.x+1.4,z:STACK.z+.5},STACK);return out;}
   if(j.mode==='carry'){const h=me.hands(.62),k=j.nextSlot(h),q=slotSpot(s.cx,k),edge=s.pieces.some(p=>p.at==='laid'&&p.slot<k)?.2:-.2,east={x:q.x+.8,z:q.z+edge};if(me.arrived&&me.facing&&r?.act==='put'&&!j.giving.me){me.stop();press();return out;}walk('put'+k,east,{x:q.x-2,z:q.z});return out;}
   const laid=s.pieces.filter(p=>p.at==='laid').length;
-  if(laid<PIECES&&(j.source()||s.cable!=='trunk')){const p=j.source();if(!p||j.working)return out;if(r?.act==='ramp'&&j.mayLift){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:1.2},solids),p);return out;}
+  if(laid<PIECES&&(j.source()||s.cable!=='trunk')){const p=j.source();if(j.working)return out;if(!p){/* The last one is in the other one's arms: over to the first lid, clear of their road, not stood in the middle of it. */const near=s.pieces.map((q,i)=>({q,i})).filter(o=>o.q.at==='laid').sort((a,b)=>gap(j.kneel(a.i),me)-gap(j.kneel(b.i),me))[0];if(near&&s.cable==='down'&&this.wait<=0)walk('ahead'+near.i,j.kneel(near.i),{x:s.cx+2,z:near.q.z});return out;}if(r?.act==='ramp'&&j.mayLift){press();return out;}walk('ramp',standFor(me,{x:p.x,z:p.z,reach:1.2},solids),p);return out;}
   if(s.cable==='trunk'){const f=j.feed!;if(s.lid<1&&r?.act!=='lid')  {walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}if(r?.act==='end'&&(!me.busy||gap(me,f.ground)<.6)||r?.act==='lid'){me.stop();/* The mate is still sliding their last one in: wait for them. */if(r.act==='lid'||laid===PIECES||s.pieces.every(p=>p.at==='stack'))press();return out;}walk('end',standFor(me,{...f.ground,reach:.7},solids),f.ground);return out;}
-  if(r?.act==='lift'||r?.act==='shut'){if(!me.busy){press(.3);if(r.hold)out.input.hold=true;}return out;}
-  const i=j.nextIn();if(i>=0)walk('in'+i,j.kneel(i),{x:s.cx+2,z:s.pieces[i].z});return out;
+  /* From one end of the row to the other: starting in the middle means walking past them all again for the last. */
+  const open=s.pieces.map((p,i)=>({p,i})).filter(o=>!o.p.shut).sort((a,b)=>a.p.slot-b.p.slot),n=j.nextIn();
+  if(n>=0&&!s.pieces[n].in&&open.slice(1,-1).some(o=>o.i===n)){const ends=[open[0],open[open.length-1]],q=ends.find(o=>this.going==='in'+o.i)??ends.sort((a,b)=>gap(a.p,me)-gap(b.p,me))[0];walk('in'+q.i,j.kneel(q.i),{x:s.cx+2,z:q.p.z});return out;}
+  if(r?.act==='lift'||r?.act==='shut'){/* On the last step to it already: they go down as they come to it. */if(!me.busy||r.act==='lift'&&gap(me,j.kneel(n))<.35){press(.3);if(r.hold)out.input.hold=true;}return out;}
+  if(n>=0)walk('in'+n,j.kneel(n),{x:s.cx+2,z:s.pieces[n].z});return out;
  }
 }
