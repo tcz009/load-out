@@ -24,11 +24,11 @@ test('nobody waits long, and the driver is in the cab before the lorry moves',()
  let moved=false;const {times,waits,yard,t}=play(f=>{const l=f.yard.crew.lorry;if(f.phase==='closing'&&l.offset>.001){moved=true;expect(f.yard.crew.colin.cab).toBe(true);expect(l.doors).toBe(0);expect(l.hinge).toBe(1);}});
  console.log(times,'whole job',t.toFixed(0),'machine waited',waits.map(w=>w.toFixed(1)).join(' '));expect(moved).toBe(true);
  yard.crew.pallets.forEach((p,k)=>{expect(p.where).toBe('store');expect(Math.hypot(p.x-RESTOCK_STORAGE[k][0],p.z-RESTOCK_STORAGE[k][1])).toBeLessThan(.02);expect(p.y).toBeLessThan(.02);});
- expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(24);
+ expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(10);
 },120000);
 
-/** Swings about every few seconds with nothing on the forks, for the first two minutes. */
-const wildly=(seed:number,phases:readonly string[],until=120)=>{
+/** Swings about every few seconds with nothing on the forks, for the first three and a half minutes. */
+const wildly=(seed:number,phases:readonly string[],until=210)=>{
  let n=seed*7919;const roll=()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};let hold=0,wild:ForkInput={throttle:0,steer:0,lift:0};
  return (f:Frame,own:ForkInput)=>{const may=f.t<until&&!f.yard.motion.carrying&&phases.includes(f.phase);if((hold-=DT)<-4&&may){hold=1+roll()*1.5;wild={throttle:roll()<.5?-1:1,steer:roll()*2-1,lift:0};}return hold>0&&may?wild:own;};
 };
@@ -36,9 +36,9 @@ test('a player who drives anyhow cannot run anybody over, and the crew can alway
  const took:string[]=[];
  for(const seed of [3,11,29,47,83,131,7,19]){
   const eyes=new Eyes(),bad:string[]=[];let back=0,still=0,worst=0;
-  const {t}=play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);
+  const {t}=play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry','jake','maya'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);
    // A crew button that is on and does nothing is a dead button.
-   still=['pickup','carry','clear'].includes(f.phase)&&Math.abs(f.yard.motion.pose.speed)<.01?still+DT:0;worst=Math.max(worst,still);},wildly(seed,seed===7||seed===19?['stage','store','pickup']:['stage','store']),480,()=>{back++;});
+   still=['pickup','carry','clear'].includes(f.phase)&&Math.abs(f.yard.motion.pose.speed)<.01?still+DT:0;worst=Math.max(worst,still);},wildly(seed,seed===7||seed===19?['stage','store','pickup']:['stage','store']),/* the job alone is five minutes now, and they mess about for three and a half */600,()=>{back++;});
   expect(back,'the wheel handed back to somebody who has stopped driving').toBeLessThan(3);
   took.push(seed+': '+t.toFixed(0)+' s, handed back '+back+', longest still '+worst.toFixed(1));expect(bad).toEqual([]);expect(eyes.wrong).toEqual([]);expect(eyes.jumps).toEqual([]);expect(worst).toBeLessThan(15);
  }
