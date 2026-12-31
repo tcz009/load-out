@@ -1,3 +1,4 @@
+import {setHtml} from '../ui/steady-text';
 import {photoButton} from '../ui/shift-photo';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
@@ -414,7 +415,7 @@ export class LogisticsShift {
   let html='';
   if(s.phase==='survey'){
    const runs=[...new Set(this.job.slots.map(t=>t.label))];
-   html='<div class="bl-drawing-sheet"><strong>RUN SYMBOLS · COUNT EACH PART</strong>'+runs.map(label=>'<div class="bl-drawing-row"><span>'+label+'</span><div>'+this.job.slots.filter(t=>t.label===label).map(t=>'<span class="bl-symbol" title="'+LOGISTICS_NAMES[t.kind]+'">'+t.id+' · '+kindCode[t.kind]+'</span>').join('')+'</div></div>').join('')+'</div><p>Make the truck’s list. Tap + or − beside each part.</p><div class="bl-count-grid">'+surveyKinds(this.job).map(k=>{const n=s.surveyCounts?.[k]??0;return '<div class="bl-count-row"><img src="'+thumbnail(LOGISTICS_MODELS[k])+'" alt=""><span>'+LOGISTICS_NAMES[k]+' <small>('+kindCode[k]+')</small></span>'+'<button type="button" data-bl="count" data-value="'+k+'|-1" aria-label="Decrease '+LOGISTICS_NAMES[k]+' count" '+(n===0?'disabled':'')+'>−</button><strong data-count-kind="'+k+'">'+n+'</strong><button type="button" data-bl="count" data-value="'+k+'|1" aria-label="Increase '+LOGISTICS_NAMES[k]+' count" '+(n>=total?'disabled':'')+'>+</button></div>';}).join('')+'</div>'+B('Confirm kit list · call artic','survey-confirm');
+   html='<div class="bl-drawing-sheet"><strong>RUN SYMBOLS · COUNT EACH PART</strong>'+runs.map(label=>'<div class="bl-drawing-row"><span>'+label+'</span><div>'+this.job.slots.filter(t=>t.label===label).map(t=>'<span class="bl-symbol" title="'+LOGISTICS_NAMES[t.kind]+'">'+t.id+' · '+kindCode[t.kind]+'</span>').join('')+'</div></div>').join('')+'</div><p>Make the truck’s list. Tap + or − beside each part.</p><div class="bl-count-grid">'+surveyKinds(this.job).map(k=>{const n=s.surveyCounts?.[k]??0;return '<div class="bl-count-row"><img src="'+thumbnail(LOGISTICS_MODELS[k])+'" alt=""><span>'+LOGISTICS_NAMES[k]+' <small>('+kindCode[k]+')</small></span>'+'<button type="button" data-bl="count" data-value="'+k+'|-1" aria-label="Decrease '+LOGISTICS_NAMES[k]+' count" '+(n===0?'disabled':'')+'>−</button><strong data-count-kind="'+k+'">'+n+'</strong><button type="button" data-bl="count" data-value="'+k+'|1" aria-label="Increase '+LOGISTICS_NAMES[k]+' count" '+(n>=total?'disabled':'')+'>+</button></div>';}).join('')+'</div>'+'<button type="button" data-bl="survey-confirm" data-value="">Confirm kit list · call artic</button>';
   }
   if(s.phase==='delivery')html='<p class="bl-manifest">Delivery list: <b>'+this.job.truck+'</b> · '+total+(this.job.mode==='arena'?' total · '+foldedCargo(this.job).length+'/'+PIT_DOLLY_VISUAL.capacity+' folded on dolly · '+gateCargo(this.job).length+' separate gate cargo':this.job.mode==='queue'?' pairs / '+(total*2)+' posts on cart' :' pieces in '+(this.steel?'2 stillages':'stillage'))+'</p>'+B('Receive rigid','delivery','Rigid')+B('Receive artic','delivery','Artic');
   if(s.phase==='gate-delivery')html=B('Unload separate gate carrier','gate-transport');
@@ -441,12 +442,14 @@ export class LogisticsShift {
   if(s.phase==='dispatch')html=B(this.job.mode==='arena'?'Load folded dolly onto truck':this.job.mode==='queue'?'Load cart onto truck':this.steel?'Load stillages onto truck':'Load stillage onto truck','dispatch');
   if(s.phase==='complete')html=loading?'<p>LOADING OUT</p>':'<p>FULL SHIFT COMPLETE · '+s.mistakes+' corrections</p>'+B('Play again','reset');
   if(this.steel&&['delivery','collect','strike-delivery','dispatch'].includes(s.phase)){const watch=this.steel.hands==='watch';html+='<div class="bl-hands" role="group" aria-label="Who drives the forklift">'+B('You drive','hands','drive',false,!watch)+B('Crew drive','hands','watch',false,watch)+'</div>';}
-  this.controls.innerHTML=html;
+  setHtml(this.controls,html);
+  // Woken on its own, not with the card: the machines may arrive while a finger is on one of the counts.
+  const list=this.controls.querySelector<HTMLButtonElement>('[data-bl=survey-confirm]');if(list)list.disabled=this.working||!this.fleetReady;
   this.plan.hidden=!(s.phase==='survey'||s.phase==='build'||s.phase==='inspect'||s.phase==='strike')||!!(this.job.survey&&this.motion);
-  this.plan.innerHTML=s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
+  setHtml(this.plan,s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
    const fitted=s.installed.includes(t.id),placed=s.placed.includes(t.id),enabled=this.fleetReady&&!this.working&&s.phase==='build'&&s.kind&&!s.active&&!placed;
    return '<button class="bl-slot '+(fitted?'fitted':placed?'loose':'')+'" data-slot="'+t.id+'" data-bl="fit" data-value="'+t.id+'" '+(!enabled?'disabled':'')+' aria-label="'+t.id+' '+LOGISTICS_NAMES[t.kind]+' '+logisticsTurnLabel(this.job,t.turn)+'">'+t.id+' '+(this.job.mode&&!this.job.survey?'':kindCode[t.kind]+' ')+logisticsTurnLabel(this.job,t.turn)+(fitted?' ✓':'')+'</button>';
-  }).join('');
+  }).join(''));
   this.resize();this.sceneSync();
  }
  /** Site crew and driver on the ordinary deliveries. Steelshield brings its own crew, so nobody here speaks for them. */
