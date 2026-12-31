@@ -24,8 +24,9 @@ test('reverse stays clear of the yard wall, Fork View aligns a pallet, and creep
   const align = async (lift: number, offset: number) => page.evaluate(({ lift, offset }) => {
     const ff = (window as any).__loadout.forklift;
     const cargo = ff.cargos.find((c: any) => c.state === 'yard');
-    const reach = ff.rig.mastPivot.position.z + ff.spec.forkLength - 0.2;
-    Object.assign(ff.fork, { x: cargo.origin[0] - reach, z: cargo.origin[1] + offset, heading: Math.PI / 2, speed: 0, lift, tilt: 0, shift: 0 });
+    // Square onto the long side of the pallet, the forks right in.
+    const back = ff.getDebugState().machine.face + 0.25 + 0.05;
+    Object.assign(ff.fork, { x: cargo.origin[0] + offset, z: cargo.origin[1] - back, heading: 0, speed: 0, lift, tilt: 0, shift: 0 });
   }, { lift, offset });
   await align(0.4, 0);
   await expect(page.locator('#ff-prompt')).toContainText('Lower the forks');

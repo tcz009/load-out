@@ -1,3 +1,4 @@
+import {setHtml} from '../ui/steady-text';
 import {photoButton} from '../ui/shift-photo';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
@@ -13,6 +14,8 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {barrierOperationsCue} from '../game/operations-voice';
 import {markCrew} from '../venues/creative-career';
 import {human,pose} from './barrier-shift';
+import {ProperCrew,lensOf} from '../render/proper-crew';
+import {CrewCast} from '../render/crew-cast';
 import {LOGISTICS_KIT} from './logistics-kit';
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
 import {inventoryAuditEnabled,publishInventoryAudit,publishPitAudit} from './inventory-audit';
@@ -26,7 +29,8 @@ import {loadCrewSkin} from '../render/crew-skin';
 import {PedestrianActors,SITE_WALK} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {crowdReleased,smooth,walkPhase,STRIDE} from './mojo-motion';
-import {CARRY_REACH,PairCarry,roomInFront,type Held} from './pair-carry';
+import {AT_THE_EDGE,BY_THE_RIM,PairCarry,PLAIN,standing,roomInFront,type Held,type How} from './pair-carry';
+import {postOf,sectionGrip,uprightHands,uprightOf,uprightPlace,type Upright} from './arena-holds';
 import {crewMove,crewNext,LOGISTICS_MODELS,LOGISTICS_NAMES,newLogisticsState,logisticsStep,remainingStock,logisticsWidth,slotYaw,logisticsTurnLabel,totalHardware,logisticsHardware,gateCargo,foldedCargo,isSeparateGate,surveyKinds,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsKind,type LogisticsState,type LogisticsSlot} from './logistics-plan';
 import './logistics-shift.css';
 import {SteelshieldScene} from './steelshield-scene';
@@ -35,6 +39,8 @@ import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 
 export const preloadLogistics=(job?:LogisticsJob)=>loadKitModels(job?.mode?[...new Set(job.slots.map(s=>LOGISTICS_MODELS[s.kind])),'stage-hardware-tin',...(job.mode==='arena'?['pit-dolly-empty','pit-folded']:[])]:[...LOGISTICS_KIT.map(p=>p.id),'pit-straight-1m','pit-dolly-empty','pit-folded']);
 const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
+/** How much further than a comfortable hold they can still reach, bending forward. */
+const ARMS=.3;
 /** Half the room one of the pair takes up for the other. */
 const MATE=.2;
 /** Out of the pair's way, facing the carriers, on the drawing job. */
@@ -73,7 +79,7 @@ function panel(s:LogisticsSlot){
  if(d.z>d.x)g.rotation.y=Math.PI/2;
  g.scale.setScalar(logisticsWidth(s.kind)/Math.max(long,.01));return g;
 }
-type Motion={time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew'|'tin'|'drive';/** the forklift's way, there or (back) in reverse */way?:ForkWay;back?:boolean;next?:Motion;slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate';pair?:PairCarry;/** they set it down from its far side */behind?:boolean;/** the toolbox has somebody at it */met?:boolean;waited?:number;forkStart?:T.Vector3;forkYaw?:number};
+type Motion={/** how each of the two holds something carried upright */upright?:[Upright,Upright];time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew'|'tin'|'drive';/** the forklift's way, there or (back) in reverse */way?:ForkWay;back?:boolean;next?:Motion;slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate';pair?:PairCarry;/** they set it down from its far side */behind?:boolean;/** the toolbox has somebody at it */met?:boolean;waited?:number;forkStart?:T.Vector3;forkYaw?:number};
 /** Carrier edge to the middle of the forklift with the forks right in; seconds from the lorry to its place. */
 const FORK_GAP=.08+1.445+.05,CARRY_SECONDS=2.6;
 const phaseText:Record<LogisticsState['phase'],string>={
@@ -147,6 +153,8 @@ export class LogisticsShift {
  private bulbs:T.Mesh[]=[];
  private spectators:ReturnType<typeof human>[]=[];
  private motion:Motion|null=null;
+ /** Jake and Colin, finished in 3D, whichever figures this job has under them. */
+ private proper:ProperCrew|null=null;private cast:CrewCast|null=null;private readonly lens=new T.PerspectiveCamera();private people3d=0;
  private get gateSpot(){return new T.Vector3(RACK.x,0,gateRackZ(this.job));}private leaving:{time:number;duration:number}|null=null;private truckHome=new T.Vector3();
  private issue='';
  private time=0;
@@ -200,8 +208,9 @@ export class LogisticsShift {
   if(job.survey||job.id==='surge-stillage'){
    if(!this.carryFolded){this.carryFolded=unit('pit-folded',true);this.carryFolded.visible=false;this.scene.add(this.carryFolded);}
    this.mojoCrew=makeMojoCrew();for(const [i,a] of this.mojoCrew.actors.entries()){this.pedestrians.move(a.root,this.rest(i),[],0,true);a.root.rotation.y=Math.PI;this.scene.add(a.root);}
+   const crew=this.mojoCrew,cast=this.cast=new CrewCast(audio);for(const [i,who] of (['jake','colin'] as const).entries())void loadCrewSkin(who).then(model=>{if(this.dead||!model)return;cast.add(who,crew.actors[i],model,17+i*13);this.people3d++;this.redraw=true;});
    this.folding=buildMojoFoldMotion();this.folding.root.visible=false;this.scene.add(this.folding.root);
-  }else if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);}
+  }else if(!shield){this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);this.proper=new ProperCrew([['jake',this.crew[0]],['colin',this.crew[1]]],audio);}
   this.parkFork();if(!shield)this.scene.add(this.fork.root);
   if(shield){
    this.truck=new T.Group();this.root.dataset.truckArt='loading';this.root.dataset.machineArt='loading';this.root.dataset.fleetReady='false';
@@ -356,11 +365,12 @@ export class LogisticsShift {
     const stack=(this.job.id==='surge-stillage'?this.job.slots:foldedCargo(this.job)).filter(t=>!before.placed.includes(t.id)).length;
     const stockY=gate?.18:PIT_DOLLY_VISUAL.deckY+Math.max(0,stack-(reverse?0:1))*PIT_DOLLY_VISUAL.stackStep;
     // The pair stand clear of the carrier, on the side with room, and draw the piece out to them.
-    const solids=this.pedestrianSolids(slot.id),east=isSeparateGate(this.job,slot.kind),folds=!gate&&!!this.mojoCrew;
+    const solids=this.pedestrianSolids(slot.id),east=isSeparateGate(this.job,slot.kind),folds=!gate&&!!this.mojoCrew,upright=this.proper&&!(this.job.mode==='arena'&&!gate),way=(behind:boolean):How=>!this.proper?PLAIN:upright?standing(uprightPlace(this.uprights(slot,behind)[1])):BY_THE_RIM;
     const spot=east?this.gatePayload.get(slot.id)!.getWorldPosition(new T.Vector3()):RACK,edge=east?this.gateSpot.x+solids.find(b=>b.id==='gate-rack')!.halfZ-spot.x:.76;
-    const stock:Held={x:spot.x,z:spot.z,yaw:east?Math.PI/2:Math.PI,y:stockY,reach:edge+.32,opens:false},behind=!roomInFront({x:slot.x,z:slot.z,yaw:slotYaw(slot)},logisticsWidth(slot.kind),solids),home:Held={x:slot.x,z:slot.z,yaw:slotYaw(slot)+(behind?Math.PI:0),y:0,reach:CARRY_REACH,opens:folds};
-    const people=this.pair.map(p=>p.root),pair=new PairCarry(reverse?home:stock,reverse?stock:home,logisticsWidth(slot.kind),people.map(p=>p.position),solids);
-    this.motion={time:0,duration:reduced?.08:Infinity,from:reverse?target(slot):spot.clone(),to:reverse?spot.clone():target(slot),kind:'crew',slot,reverse,pair,behind};
+    const behind=!roomInFront({x:slot.x,z:slot.z,yaw:slotYaw(slot)},logisticsWidth(slot.kind),solids,way(false)),how=way(behind);
+    const stock:Held={x:spot.x,z:spot.z,yaw:east?Math.PI/2:Math.PI,y:stockY,reach:how.rim?AT_THE_EDGE:edge+.32,opens:false},home:Held={x:slot.x,z:slot.z,yaw:slotYaw(slot)+(behind?Math.PI:0),y:0,/* in a run there is no room beside it: they put a section down by its near edge */reach:how.rim?AT_THE_EDGE:how.reach,opens:folds};
+    const people=this.pair.map(p=>p.root),pair=new PairCarry(reverse?home:stock,reverse?stock:home,logisticsWidth(slot.kind),people.map(p=>p.position),solids,how);
+    this.motion={time:0,duration:reduced?.08:Infinity,from:reverse?target(slot):spot.clone(),to:reverse?spot.clone():target(slot),kind:'crew',slot,reverse,pair,behind,...upright?{upright:this.uprights(slot,behind)}:{}};
     this.audio.play('pickup');
    }
   }
@@ -414,7 +424,7 @@ export class LogisticsShift {
   let html='';
   if(s.phase==='survey'){
    const runs=[...new Set(this.job.slots.map(t=>t.label))];
-   html='<div class="bl-drawing-sheet"><strong>RUN SYMBOLS · COUNT EACH PART</strong>'+runs.map(label=>'<div class="bl-drawing-row"><span>'+label+'</span><div>'+this.job.slots.filter(t=>t.label===label).map(t=>'<span class="bl-symbol" title="'+LOGISTICS_NAMES[t.kind]+'">'+t.id+' · '+kindCode[t.kind]+'</span>').join('')+'</div></div>').join('')+'</div><p>Make the truck’s list. Tap + or − beside each part.</p><div class="bl-count-grid">'+surveyKinds(this.job).map(k=>{const n=s.surveyCounts?.[k]??0;return '<div class="bl-count-row"><img src="'+thumbnail(LOGISTICS_MODELS[k])+'" alt=""><span>'+LOGISTICS_NAMES[k]+' <small>('+kindCode[k]+')</small></span>'+'<button type="button" data-bl="count" data-value="'+k+'|-1" aria-label="Decrease '+LOGISTICS_NAMES[k]+' count" '+(n===0?'disabled':'')+'>−</button><strong data-count-kind="'+k+'">'+n+'</strong><button type="button" data-bl="count" data-value="'+k+'|1" aria-label="Increase '+LOGISTICS_NAMES[k]+' count" '+(n>=total?'disabled':'')+'>+</button></div>';}).join('')+'</div>'+B('Confirm kit list · call artic','survey-confirm');
+   html='<div class="bl-drawing-sheet"><strong>RUN SYMBOLS · COUNT EACH PART</strong>'+runs.map(label=>'<div class="bl-drawing-row"><span>'+label+'</span><div>'+this.job.slots.filter(t=>t.label===label).map(t=>'<span class="bl-symbol" title="'+LOGISTICS_NAMES[t.kind]+'">'+t.id+' · '+kindCode[t.kind]+'</span>').join('')+'</div></div>').join('')+'</div><p>Make the truck’s list. Tap + or − beside each part.</p><div class="bl-count-grid">'+surveyKinds(this.job).map(k=>{const n=s.surveyCounts?.[k]??0;return '<div class="bl-count-row"><img src="'+thumbnail(LOGISTICS_MODELS[k])+'" alt=""><span>'+LOGISTICS_NAMES[k]+' <small>('+kindCode[k]+')</small></span>'+'<button type="button" data-bl="count" data-value="'+k+'|-1" aria-label="Decrease '+LOGISTICS_NAMES[k]+' count" '+(n===0?'disabled':'')+'>−</button><strong data-count-kind="'+k+'">'+n+'</strong><button type="button" data-bl="count" data-value="'+k+'|1" aria-label="Increase '+LOGISTICS_NAMES[k]+' count" '+(n>=total?'disabled':'')+'>+</button></div>';}).join('')+'</div>'+'<button type="button" data-bl="survey-confirm" data-value="">Confirm kit list · call artic</button>';
   }
   if(s.phase==='delivery')html='<p class="bl-manifest">Delivery list: <b>'+this.job.truck+'</b> · '+total+(this.job.mode==='arena'?' total · '+foldedCargo(this.job).length+'/'+PIT_DOLLY_VISUAL.capacity+' folded on dolly · '+gateCargo(this.job).length+' separate gate cargo':this.job.mode==='queue'?' pairs / '+(total*2)+' posts on cart' :' pieces in '+(this.steel?'2 stillages':'stillage'))+'</p>'+B('Receive rigid','delivery','Rigid')+B('Receive artic','delivery','Artic');
   if(s.phase==='gate-delivery')html=B('Unload separate gate carrier','gate-transport');
@@ -441,12 +451,14 @@ export class LogisticsShift {
   if(s.phase==='dispatch')html=B(this.job.mode==='arena'?'Load folded dolly onto truck':this.job.mode==='queue'?'Load cart onto truck':this.steel?'Load stillages onto truck':'Load stillage onto truck','dispatch');
   if(s.phase==='complete')html=loading?'<p>LOADING OUT</p>':'<p>FULL SHIFT COMPLETE · '+s.mistakes+' corrections</p>'+B('Play again','reset');
   if(this.steel&&['delivery','collect','strike-delivery','dispatch'].includes(s.phase)){const watch=this.steel.hands==='watch';html+='<div class="bl-hands" role="group" aria-label="Who drives the forklift">'+B('You drive','hands','drive',false,!watch)+B('Crew drive','hands','watch',false,watch)+'</div>';}
-  this.controls.innerHTML=html;
+  setHtml(this.controls,html);
+  // Woken on its own, not with the card: the machines may arrive while a finger is on one of the counts.
+  const list=this.controls.querySelector<HTMLButtonElement>('[data-bl=survey-confirm]');if(list)list.disabled=this.working||!this.fleetReady;
   this.plan.hidden=!(s.phase==='survey'||s.phase==='build'||s.phase==='inspect'||s.phase==='strike')||!!(this.job.survey&&this.motion);
-  this.plan.innerHTML=s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
+  setHtml(this.plan,s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
    const fitted=s.installed.includes(t.id),placed=s.placed.includes(t.id),enabled=this.fleetReady&&!this.working&&s.phase==='build'&&s.kind&&!s.active&&!placed;
    return '<button class="bl-slot '+(fitted?'fitted':placed?'loose':'')+'" data-slot="'+t.id+'" data-bl="fit" data-value="'+t.id+'" '+(!enabled?'disabled':'')+' aria-label="'+t.id+' '+LOGISTICS_NAMES[t.kind]+' '+logisticsTurnLabel(this.job,t.turn)+'">'+t.id+' '+(this.job.mode&&!this.job.survey?'':kindCode[t.kind]+' ')+logisticsTurnLabel(this.job,t.turn)+(fitted?' ✓':'')+'</button>';
-  }).join('');
+  }).join(''));
   this.resize();this.sceneSync();
  }
  /** Site crew and driver on the ordinary deliveries. Steelshield brings its own crew, so nobody here speaks for them. */
@@ -508,16 +520,27 @@ export class LogisticsShift {
   if(carry){carry.visible=!standing&&!moving;carry.position.copy(at);carry.rotation.y=yaw;if(this.mojoCrew)carry.scale.x=logisticsWidth(slot.kind);}
   if(this.folding){const f=this.folding;f.root.visible=moving;f.root.position.copy(at);f.root.rotation.y=yaw;f.root.scale.x=logisticsWidth(slot.kind);f.setOpen(c.open);}
   this.pair.forEach((p,i)=>{
-   const step=p.root.position.clone().sub(was[i]),walked=Math.hypot(step.x,step.z),on=walked>dt*.05,look=Math.atan2(c.x-p.root.position.x,c.z-p.root.position.z),way=Math.atan2(step.x,step.z);
+   const step=p.root.position.clone().sub(was[i]),walked=Math.hypot(step.x,step.z),on=walked>dt*.05,own=this.proper?this.ownHold(m,i,folded):null,look=own?own.face:Math.atan2(c.x-p.root.position.x,c.z-p.root.position.z),way=Math.atan2(step.x,step.z);
    this.walked[i]+=walked;const face=c.gripped?look:on?way:p.root.rotation.y;p.root.rotation.y+=Math.max(-dt*7,Math.min(dt*7,Math.atan2(Math.sin(face-p.root.rotation.y),Math.cos(face-p.root.rotation.y))));
-   const phase=walkPhase(this.walked[i])+i*Math.PI,mojo=this.mojoCrew?.actors[i];
-   if(mojo){const h=folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,a=way-p.root.rotation.y;mojo.pose(phase,on,c.gripped?1-smooth((c.y-.15)/.5):0,c.gripped?1:0,T.MathUtils.clamp(h,.28,1.28),on&&c.gripped?{gait:{x:Math.sin(a)*STRIDE,z:Math.cos(a)*STRIDE}}:undefined);}
-   else pose(this.crew[i],on?phase:0,c.gripped);
+   const phase=walkPhase(this.walked[i])+i*Math.PI,mojo=this.mojoCrew?.actors[i],h=T.MathUtils.clamp(folded?(moving?.32+.67*c.open:c.y+.10):c.y+.56,.28,1.28),bend=c.gripped?1-smooth((c.y-.15)/.5):0;
+   if(mojo){const a=way-p.root.rotation.y;mojo.pose(phase,on,bend,c.gripped?1:0,h,on&&c.gripped?{gait:{x:Math.sin(a)*STRIDE,z:Math.cos(a)*STRIDE}}:undefined);}
+   else{const hands=own&&c.gripped?own.hands():null;pose(this.crew[i],on?phase:0,own?!!hands:c.gripped);if(own)this.proper!.take(this.crew[i],hands,hands?own.low:0,hands?own.lean:0);else this.proper?.hold(this.crew[i],h,bend);}
   });
   this.redraw=true;if(this.actionStage!==c.stage){this.actionStage=c.stage;this.root.dataset.motionStage=c.stage;this.brief.textContent=c.stage+' · Two-person crew';}
   // Close up once they have hold of it: until then the whole site shows them walking to it.
   this.closeUp=c.gripped?Math.min(1,this.closeUp+dt/.8):0;
   if(this.job.survey)this.follow(at.setY(.72),smooth(this.closeUp)*(c.stage==='Set down'||c.stage==='Unfold section'?.85:1),2.15);
+ }
+ /** Where the finished crew have hold of it and which way they look: a folded section by its rim, anything else by its end. */
+ private ownHold(m:Motion,i:number,folded:boolean){
+  const c=m.pair!,side=c.side(i),at=new T.Vector3(c.x,c.y,c.z);
+  if(folded){const g=sectionGrip(at,c.yaw,c.end,side,i?-.045:.045);return {face:g.face,low:g.low,lean:g.lean,hands:()=>g.hands};}
+  const u=m.upright![side<0?0:1],far=c.out-uprightPlace(u).reach;
+  return {face:c.yaw+Math.PI,low:u.low??0,lean:T.MathUtils.clamp(far,0,.28),/* it comes to them off the carrier: they have hold of it from where their arms get to it */hands:()=>far<ARMS?uprightHands(u,at,c.yaw,side):null};
+ }
+ /** How each of the two holds a piece that is carried standing up, seen from where they stand. */
+ private uprights(slot:LogisticsSlot,behind:boolean):[Upright,Upright]{
+  const panel=this.pieces.get(slot.id)!;return ([-1,1] as const).map(s=>{if(this.carryQueue)return postOf(s*.64);const u=uprightOf(panel,behind?-s:s,slot.kind);if(behind)for(const p of [...u.at,...u.way]){p.x*=-1;p.z*=-1;}return u;}) as [Upright,Upright];
  }
  /** Crew walk back to where they wait; a compact last load keeps them clear of the forklift. */
  private restCrew(dt:number,skip=-1){
@@ -529,7 +552,7 @@ export class LogisticsShift {
  /** One of the pair walks somewhere, at a walk, round everything and everybody. */
  private stroll(i:number,goal:T.Vector3,dt:number){
   const p=this.pair[i],before=p.root.position.clone(),arrived=this.pedestrians.move(p.root,goal,this.solidsFor(i),SITE_WALK*dt),step=p.root.position.clone().sub(before),walked=Math.hypot(step.x,step.z);
-  if(walked>1e-5){p.root.rotation.y=Math.atan2(step.x,step.z);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;if(this.mojoCrew)this.mojoCrew.actors[i].pose(phase,on,0,0);else pose(this.crew[i],phase);return arrived;
+  if(walked>1e-5){p.root.rotation.y=Math.atan2(step.x,step.z);this.redraw=true;}this.walked[i]+=walked;const on=walked>1e-5,phase=on?walkPhase(this.walked[i]):0;if(this.mojoCrew)this.mojoCrew.actors[i].pose(phase,on,0,0);else{pose(this.crew[i],phase);this.proper?.hold(this.crew[i]);}return arrived;
  }
  private carryTin(m:Motion,u:number,dt:number){
   this.rack.visible=true;this.rack.position.copy(RACK);
@@ -635,6 +658,7 @@ export class LogisticsShift {
    this.bulbs.forEach((b,i)=>{const m=b.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#bd478a':'#28a6ff');m.emissiveIntensity=1.6+.6*Math.sin(this.time*3+i);});
   }else{this.showElapsed=0;this.root.dataset.publicCount='0';this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
   if(this.driver&&this.fork.root.visible){const p=this.fork.root;this.driver.follow({x:p.position.x,z:p.position.z,heading:p.rotation.y,fork:this.fork.carriage.position.y},dt);}
+  if(this.proper||this.cast){const dots=this.renderer.domElement.height;this.proper?.update(dt,this.camera,dots);this.cast?.update(dt,lensOf(this.camera,this.lens),dots);const n=this.proper?.count??this.people3d;this.root.dataset.people3d=String(n);/* they breathe and look about */if(n&&this.pair.some(p=>p.root.visible))this.moving=true;}
   this.nativeTruck?.update(dt);this.moving||=motionActive||!!this.leaving||gateMoving||publicOpen;
  }
  private paint(){
@@ -642,7 +666,7 @@ export class LogisticsShift {
  }
  destroy(){
   this.steel?.dispose();
-  this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.driver?.dispose();this.fork.dispose();
+  this.proper?.dispose();this.cast?.dispose();this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.chat.destroy();this.abort.abort();this.observer.disconnect();this.driver?.dispose();this.fork.dispose();
   // Kit and shared forklift materials belong to their caches; only dispose locally
   // authored geometry that was not cloned from one of those templates.
   this.scene.remove(this.rack);if(this.gateRack)this.scene.remove(this.gateRack);if(this.carryFolded)this.scene.remove(this.carryFolded);if(this.tin)this.scene.remove(this.tin);this.scene.remove(this.fork.root);for(const p of this.pieces.values())this.scene.remove(p);

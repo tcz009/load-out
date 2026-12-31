@@ -48,6 +48,9 @@ export function loadCrewSkin(id: CrewSkinId): Promise<CrewTemplate | null> {
 
 /** Longest and shortest step, in metres, and how a step grows with speed. */
 const STEP = { most: 0.62, least: 0.26, base: 0.27, perSpeed: 0.23, aside: 0.3 };
+/** Colin's legs are short for the step everybody takes: in a corner the hips sank to 71% of their height. This step is made to the legs, and a boot left too far
+ * off does not wait its turn. Colin alone: on Lee and Rosa the same drops an ordinary corner faster than today. Tested in walk-of-colin.test.ts. */
+export const SHORT_LEGS: Record<string, { step: number; far: number; hurry: number }> = { Colin: { step: 0.4, far: 0.45, hurry: 1.2 } };
 const SETTLE_SECONDS = 0.3;
 /** A boot this far off its place, or turned this far, is picked up and put right. */
 const OFF = 0.07, TWISTED = 0.5;
@@ -162,7 +165,7 @@ export class CrewSkin {
   private sink = 0; private fold = 0; private grip = 0;
   private time = 0; private nextBlink = 1.2; private blinkAt = -1;
   private lookYaw = 0; private lookGoal = 0; private lookWait = 1;
-  private readonly armLength: number; private readonly hipHeight: number; private readonly wide: number; private readonly trunk: readonly number[];
+  private readonly ownWalk: (typeof SHORT_LEGS)[string] | undefined; private readonly armLength: number; private readonly hipHeight: number; private readonly wide: number; private readonly trunk: readonly number[];
   /** Mouth, 0 to 1 each. Whoever plays a voice sets these. */
   readonly mouth = { open: 0, narrow: 0, smile: 0 };
   /** What talking adds to the face and head (crew-talk.ts): brows up, eyes wide, a blink of its own, and the head's nod, turn and tilt. */
@@ -191,6 +194,7 @@ export class CrewSkin {
 
   constructor(readonly actor: CrewActor, private readonly source: CrewTemplate, seed = 1) {
     const model = cloneSkinned(source.scene); this.root = model; model.name = 'crew-skin';
+    this.ownWalk = model.children.concat(model).map((o) => SHORT_LEGS[o.name.split('_')[0]]).find(Boolean);
     this.chance = mulberry32(seed * 7919); const dressed = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     model.traverse((o) => {
       if (typeof o.userData.kneesOut === 'number') this.kneesOut = o.userData.kneesOut;
@@ -397,7 +401,7 @@ export class CrewSkin {
   /** Footfalls from the ground he really covers: a boot stays where it lands until it is its turn to leave. */
   private walk(moved: number, p: { x: number; z: number }, yaw: number, toward: number, first: boolean): void {
     const aside = Math.abs(this.heading.x * Math.cos(yaw) - this.heading.z * Math.sin(yaw));
-    const length = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside));
+    const own = this.ownWalk, shared = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside)), length = own ? shared * (this.hipHeight / 0.95) ** own.step : shared;
     if (first && this.going < 0.05 && this.feet.L.down && this.feet.R.down) {
       // The boot left pointing the wrong way goes first; if neither is, the one further behind.
       const behind = (s: Side) => (this.feet[s].x - p.x) * this.heading.x + (this.feet[s].z - p.z) * this.heading.z;
@@ -407,7 +411,8 @@ export class CrewSkin {
     // Off while one boot is still being put down: that one goes on into its step, and the other leaves half a round later.
     const air = first && this.stood ? SIDES.filter((s) => !this.feet[s].down) : [], caught = air.length === 1 ? air[0] : null;
     if (caught) { this.restart(Math.floor(this.phase) + TOE_OFF + (1 - TOE_OFF) * clamp(this.feet[caught].t, 0, 0.9) + (caught === 'L' ? 0 : 0.5)); this.started = 1; }
-    this.phase += (moved / (2 * length)) * (1 + 0.7 * this.started); this.started = Math.max(0, this.started - moved / length);
+    let hurry = 1; if (own) { let off = 0; for (const s of SIDES) if (this.feet[s].down) { const h = this.spot(s, p, yaw); off = Math.max(off, Math.hypot(h.x - this.feet[s].x, h.z - this.feet[s].z) / this.hipHeight); } hurry += own.hurry * clamp((off - own.far) / 0.12, 0, 1); }
+    this.phase += hurry * (moved / (2 * length)) * (1 + 0.7 * this.started); this.started = Math.max(0, this.started - moved / length);
     for (const s of SIDES) {
       const f = this.feet[s], c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1);
       if (c < TOE_OFF) { if (!f.down) { f.down = true; } continue; }

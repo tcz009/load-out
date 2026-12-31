@@ -16,7 +16,7 @@ export const CREW_PLACES = {
   'artic-unload': { title: 'Artic dolly unload', lines: { paired: 'jake-start', loaded: 'terry-finish' } },
   /** Sam is the safety officer, so speaks once the build is signed off. */
   logistics: { title: 'Full barrier deliveries', lines: { truck: 'colin-start', signed: 'sam-well-done', strike: 'jake-waiting', away: 'terry-finish' } },
-  forklift: { title: 'Forklift Frenzy', lines: { settled: 'mick-start' } },
+  forklift: { title: 'Forklift Frenzy', lines: { settled: 'mick-start', 'gate-shut': 'lee-finish' } },
   riverside: { title: 'Riverside pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'stadium-pyro': { title: 'Stadium pyro', lines: { kit: 'pyro-hello', ready: 'pyro-waiting', after: 'pyro-well-done', done: 'pyro-finish' } },
   'ped-entry': { title: 'Festival Entry Lanes', lines: { guests: 'steward-start' } },
