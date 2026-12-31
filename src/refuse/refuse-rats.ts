@@ -132,8 +132,10 @@ export class RefuseRats{
   r.doing='run';r.spot=to;r.life=function*(this:RefuseRats):Life{yield* this.go(r,to,this.pace.flee);r.doing='food';yield* this.wait(this.between(.3,.9));}.call(this);
  }
  private leave(r:Rat){r.sit=r.sniff=false;r.watch=null;r.fright=1;r.route=[];r.doing='home';r.unseen=0;r.life=this.goHome(r);}
+ /** Going home past the player's feet is worth a long way round. */
+ private past(from:Point,to:Point){const a=this.sim.you?.agent;if(!a)return 0;const dx=to.x-from.x,dz=to.z-from.z,t=clamp(((a.x-from.x)*dx+(a.z-from.z)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(from.x+dx*t-a.x,from.z+dz*t-a.z)<1.8&&t>0?12:0;}
  private *goHome(r:Rat):Life{
-  r.doing='home';r.sit=r.sniff=false;for(let n=0;;n++){const list=this.dens.filter(d=>this.clear(d)).sort((a,b)=>Number(this.seen(a))-Number(this.seen(b))||far(a,r)-far(b,r)),den=list[n%Math.max(1,Math.min(4,list.length))];if(den){r.spot=den;yield* this.go(r,den,this.pace.flee);}yield* this.wait(.4);}
+  r.doing='home';r.sit=r.sniff=false;for(let n=0;;n++){const list=this.dens.filter(d=>this.clear(d)).sort((a,b)=>Number(this.seen(a))-Number(this.seen(b))||far(a,r)+this.past(r,a)-far(b,r)-this.past(r,b)),den=list[n%Math.max(1,Math.min(4,list.length))];if(den){r.spot=den;yield* this.go(r,den,this.pace.flee);}yield* this.wait(.4);}
  }
  // ---- legs ------------------------------------------------------------------------
  private *face(r:Rat,to:Point,most=9):Life{let t=0;while(t<most){const dt=yield;t+=dt;const w=turned(Math.atan2(to.x-r.x,to.z-r.z)-r.yaw);if(Math.abs(w)<.12)return;r.yaw=turned(r.yaw+clamp(w,-4*dt,4*dt));}}

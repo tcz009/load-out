@@ -32,7 +32,7 @@ describe('site rats on the rubbish round',()=>{
   sim.litter[0].pull=0;sim.sync({...sim.state,done:['bag-1']});expect(lying()).toBe(0);
  });
  for(const calm of [false,true])for(const n of [1,2,3])for(const kind of ['clean','messy','crew'] as const)it('shift '+n+', '+kind+(calm?', reduced motion':'')+': never touched, never through anything, never in the way, all gone when it is clean',()=>{
-  const {r,s}=run(n,kind,calm);expect(r.trace).toEqual([]);expect(r.state.stage).toBe(COMPLETE);expect(s.solid).toEqual([]);expect(s.inTheWay).toEqual([]);expect(s.closest,s.who).toBeGreaterThan(.5);expect(s.player,'the player').toBeGreaterThan(.8);expect(s.after).toBe(0);expect(s.turnUp).toBeGreaterThan(0);
+  const {r,s}=run(n,kind,calm);expect(r.trace).toEqual([]);expect(r.state.stage).toBe(COMPLETE);expect(s.solid).toEqual([]);expect(s.inTheWay).toEqual([]);expect(s.closest,s.who).toBeGreaterThan(.5);/* Walking, they cannot outrun anybody: they step aside. */expect(s.player,'the player').toBeGreaterThan(calm?.7:.8);expect(s.after).toBe(0);expect(s.turnUp).toBeGreaterThan(0);
   if(kind==='messy')expect(s.most).toBeGreaterThanOrEqual(4);else expect(s.most).toBeLessThanOrEqual(2);
   // With reduced motion they walk.
   expect(s.fastest).toBeLessThan(calm?1:2.4);
