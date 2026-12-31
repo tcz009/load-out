@@ -55,6 +55,8 @@ const VERGE=3.3;
 export const OUT=.96;
 /** The most a wheel is off anything firm while it is eased out of a corner. */
 const CORNER=.6;
+/** Refused once each way with no more room than this between: metres. */
+const SHUNT=1.2;
 const box=(id:string,p:Pt,h=.16):PedestrianSolid=>({id,x:p.x,z:p.z,halfX:h,halfZ:h});
 const STILL:ForkInput={throttle:0,steer:0,lift:0};
 /** Which way round somebody faces a mat: from behind it first, then its left, then the far sides. */
@@ -66,7 +68,7 @@ export class MatJob{
  /** why the machine will not do what was asked */issue='';/** seconds the held load has been still at a height the crew can reach */steady=0;/** the crew have nothing to lay */waiting=false;
  /** Somebody passing through who is not on the crew: solid to everybody. */
  guest:PedestrianSolid|null=null;
- /** Refused by the grass both ways from one place, a wheel stood on the very edge: it may ease over the corner, or it would be there for good. */private easing=false;private refused:{x:number;z:number;ways:number}|null=null;
+ /** Refused both ways from one place, a wheel stood on the very edge of the grass and the grass or a pallet the other way: it may ease over the corner, or it would be there for good. */private easing=false;private refused:{x:number;z:number;ways:number;grass:boolean;/** it has been over the corner */over:boolean}|null=null;
  private issueT=0;private bumped=0;private told=false;private lateTold=false;private streak=0;
  constructor(readonly s:MatSave){
   this.motion=new ForkliftMotion(0,0,0,MAT_CARGO);this.motion.terrain={rest:()=>({y:0,pitch:0,roll:0}),blocked:(a,b)=>{const off=this.soft(b);return off>this.soft(a)+1e-6&&!(off<CORNER&&(this.easing||this.squared))?'the grass':null;}};this.motion.restore(s.fork);
@@ -141,8 +143,8 @@ export class MatJob{
  /** Straight in front of an empty that is lying at a slant by the edge: it can be fetched, whatever corner a wheel cuts on the way. */
  private get squared(){const l=this.target();if(!l||l.left||l.at!=='down'||this.held)return false;const e=this.motion.entry(l);return Math.abs(e.yaw)<.1&&Math.abs(e.across)<.15&&e.inserted>-2.8;}
  private ease(was:Pt,throttle:number){
-  const m=this.motion,p=m.pose,q=this.refused;if(q&&gap(q,p)>(this.easing?2.5:.6)||this.easing&&q&&gap(q,p)>.6&&this.soft(p)<1e-6){this.refused=null;this.easing=false;}
-  if(Math.abs(throttle)<.05||m.bump!=='the grass'||gap(was,p)>1e-6)return;const o=this.refused??={x:p.x,z:p.z,ways:0};o.ways|=throttle>0?1:2;if(o.ways===3&&!this.easing){this.easing=true;o.x=p.x;o.z=p.z;}
+  const m=this.motion,p=m.pose,q=this.refused,off=this.soft(p);if(q&&this.easing&&off>1e-6)q.over=true;if(q&&gap(q,p)>(this.easing?2.5:SHUNT)||this.easing&&q?.over&&gap(q,p)>.6&&off<1e-6){this.refused=null;this.easing=false;}
+  if(Math.abs(throttle)<.05||!m.bump||p.speed||gap(was,p)>1e-6)return;const o=this.refused??={x:p.x,z:p.z,ways:0,grass:false,over:false};o.ways|=throttle>0?1:2;if(m.bump==='the grass')o.grass=true;if(o.ways===3&&o.grass&&!this.easing){this.easing=true;o.x=p.x;o.z=p.z;}
  }
  // ---- the crew -----------------------------------------------------------------
  /** Beside a pallet, clear of everybody, on the way to where the mat is going. */
