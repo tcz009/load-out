@@ -221,6 +221,27 @@ export class CargoState {
     return considered === 0 ? 100 : Math.round((tidy / considered) * 100);
   }
 
+  /**
+   * Packed properly: at least half of the end facing the cab, and half of one side, is tight against
+   * other kit or the truck itself. Weight plays no part in it.
+   */
+  isSnug(piece: PlacedPiece): boolean {
+    const [w, h, d] = this.dimsOfPiece(piece);
+    const [px, py, pz] = piece.pos;
+    const taken = (x: number, y: number, z: number): boolean => x < 0 || x >= this.W || z < 0 || this.getCell(x, y, z) !== null;
+    let front = 0;
+    let left = 0;
+    let right = 0;
+    for (let y = py; y < py + h; y += 1) {
+      for (let x = px; x < px + w; x += 1) if (taken(x, y, pz - 1)) front += 1;
+      for (let z = pz; z < pz + d; z += 1) {
+        if (taken(px - 1, y, z)) left += 1;
+        if (taken(px + w, y, z)) right += 1;
+      }
+    }
+    return front * 2 >= w * h && Math.max(left, right) * 2 >= d * h;
+  }
+
   metrics(): Metrics {
     const moment = this.totalMoment();
     const weight = moment.weight;
@@ -415,7 +436,7 @@ export class CargoState {
   }
 
   /** Best effective placement for an item, preferring the chosen orientation then others. */
-  findBestPlacement(typeId: string, preferred?: { up?: UpAxis; yaw?: Yaw }): SuggestedPlacement | null {
+  findBestPlacement(typeId: string, preferred?: { up?: UpAxis; yaw?: Yaw }, snugBonus = 0): SuggestedPlacement | null {
     const def = equipmentDef(typeId);
     const ups = preferred?.up !== undefined && allowedUps(def).includes(preferred.up) ? [preferred.up, ...allowedUps(def).filter((u) => u !== preferred.up)] : allowedUps(def);
     const yaws = preferred?.yaw !== undefined && allowedYaws(def).includes(preferred.yaw) ? [preferred.yaw, ...allowedYaws(def).filter((y) => y !== preferred.yaw)] : allowedYaws(def);
@@ -444,7 +465,8 @@ export class CargoState {
               ? (up === 1 ? 30 : 0)
               : (pos[1] === 0 ? (up === 0 ? 30 + (yaw === 3 ? 15 : 0) : 0) : (up === 3 ? 30 : 0))
             : 0;
-          const score = balanceAfter * 1.8 + preferUp + preferYaw + poseBonus - pos[1] * 2.5 - centrePenalty * 0.25;
+          const score = balanceAfter * 1.8 + preferUp + preferYaw + poseBonus - pos[1] * 2.5 - centrePenalty * 0.25
+            + (snugBonus > 0 && this.isSnug({ uid: '', typeId, pos, up, yaw }) ? snugBonus : 0);
           if (score > bestScore) {
             bestScore = score;
             best = { typeId, pos, up, yaw, balanceAfter };

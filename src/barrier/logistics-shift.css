@@ -109,7 +109,7 @@
   & .bc-head button{pointer-events:auto}
   & .bl-hud{align-self:flex-start;margin:2px 0 0 calc(env(safe-area-inset-left) + 12px);padding:4px 10px;border-radius:9px;background:var(--glass);font-size:.7rem;pointer-events:none}
   & .bl-console{display:block;margin-top:auto;max-height:none;overflow:visible;background:none;padding:0 calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 12px);pointer-events:none}
-  & .bl-console>small{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 60px);white-space:nowrap;font-size:.6rem;color:#f5f7ff;text-shadow:0 1px 3px #0c1730}
+  & .bl-console>small{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 60px);white-space:nowrap;padding:4px 10px;border-radius:9px;background:var(--glass);font-size:.6rem;color:#f5f7ff}
   & .bl-brief{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 90px);max-width:min(270px,36vw);padding:5px 10px;border-radius:9px;background:var(--glass);font-size:.76rem;line-height:1.25}
   & .bl-voice:not([hidden]){width:fit-content;max-width:70%;margin:0 auto 6px;padding:4px 10px;border-radius:9px;background:var(--glass)}
   & .bl-controls{justify-content:center;align-items:center}

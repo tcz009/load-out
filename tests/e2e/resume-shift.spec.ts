@@ -29,11 +29,12 @@ test('save the load, reload and continue to the second job without losing undo',
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 20_000 });
   await boot(page);
   await expect(resume).toHaveCount(0);
-  await expect(page.locator('[data-action="open-next"]')).toContainText('NEXT JOB · 002');
+  await expect(page.locator('[data-action="open-next"]')).toContainText('Load 2 of 100');
 });
 
 test('truck tetris resumes the same queue and score', async ({ page }) => {
   await boot(page);
+  await page.locator('[data-action="nav-workshop"]').click();
   await page.locator('[data-action="open-mode"][data-mode="tetris"]').click();
   await page.locator('[data-action="confirm-tetris"]').click();
   await page.locator('#game-canvas').focus();

@@ -12,7 +12,7 @@ export const HOW_TO_LORRY:HowTo={
   'When it is all in, press [Strap & Send].',
  ],
  controls:'Drag to move. Buttons turn, tip and change layer.',
- good:'Everything in, and about the same weight left and right. Three stars means no placement hints.',
+ good:'Everything in, packed tight from the cab end with no gaps. Three stars means tidy, inside the time and no placement hints.',
 };
 export const HOW_TO_BLOCKS:HowTo={
  why:'See how much you can fit before you run out of room.',

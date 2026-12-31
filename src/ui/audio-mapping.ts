@@ -812,7 +812,6 @@ const SHRUG_EVENTS = new Set([
   'mistake.timeout',
   'mistake.blocked',
   'mistake.undo',
-  'mistake.close',
   'mistake.floor',
   'piece.incompatible',
   'tutorial.undo',
@@ -877,20 +876,6 @@ export function isBanterOption(value: string): value is BanterOption['value'] {
 /* -------------------------------------------------------------------------- */
 /* Reachability helpers for easily-starved cues (v2.3 review fix)             */
 /* -------------------------------------------------------------------------- */
-
-/**
- * `mistake.close` ("Nearly! A gnat's whisker out.") fires when Send is refused
- * for balance and the load is within this many points below the level's
- * `balanceMin`. The old fixed `balance >= 70` only overlapped the two bonus
- * levels (balanceMin 75); a relative window is reachable on every level
- * (balanceMin values are 25/35/45/55/60/65/75, all wider than the margin).
- */
-export const BALANCE_CLOSE_MARGIN = 8;
-
-export function isNearBalanceMiss(balance: number, balanceMin: number): boolean {
-  if (!Number.isFinite(balance) || !Number.isFinite(balanceMin)) return false;
-  return balance < balanceMin && balance >= balanceMin - BALANCE_CLOSE_MARGIN;
-}
 
 /**
  * `secret.spurs` ("Packed tighter than the Victoria line on match day.") is a
