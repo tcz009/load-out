@@ -1,22 +1,18 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {byHand,put,saved} from './wheelie-player';
 test.use({serviceWorkers:'block'});
-test('London Eye new shifts split manifests, recover actual pod cue, return spare and retain saves',async({page},info)=>{
- test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-nye-crew');
- const root=page.getByTestId('nye-job'),view=root.locator('.nye-view'),selector=root.getByLabel('Big Wheelie shift'),a=(name:string,id?:number)=>root.locator('[data-nye-action="'+name+'"]'+(id===undefined?'':'[data-id="'+id+'"]'));
- await expect(selector).toBeEnabled({timeout:60000});await selector.selectOption('split-loads');
- const finish=async(phase:string)=>{for(let i=0;i<12&&(await root.getAttribute('data-phase'))===phase&&await a('crew').isVisible();i++)await a('crew').click();};
- const dispatch=async()=>{for(let i=0;i<4;i++)await a('advance').click();await expect(root).toHaveAttribute('data-phase','complete');};
- await a('select').first().click();await a('place',0).click();await expect(root.locator('[data-nye=message]')).toContainText('Wrong destination');await a('place',2).click();
- await finish('unload');await finish('pods');await a('advance').click();await a('advance').click();await finish('strike');await finish('pack');await dispatch();
- await selector.selectOption('midnight-recovery');await finish('unload');await finish('pods');await a('advance').click();
- await expect(root).toHaveAttribute('data-fault','16');await expect(view).toHaveAttribute('data-failed-pod','16');await a('diagnose').click();
- await page.screenshot({path:info.outputPath('nye-cue-fault.png')});
- await a('repair',7).click();await expect(root.locator('[data-nye=message]')).toContainText('Wrong spare');
- await a('repair',15).click();await expect(root).toHaveAttribute('data-fault','');await expect(view).toHaveAttribute('data-failed-pod','');
- await page.screenshot({path:info.outputPath('nye-restored-show.png')});
- await a('advance').click();await finish('strike');await finish('pack');await expect(root).toHaveAttribute('data-spare','used');await a('return-spare').click();await dispatch();await expect(root).toHaveAttribute('data-spare','returned');
- await selector.selectOption('classic');await expect(root).toHaveAttribute('data-phase','unload');await selector.selectOption('split-loads');await expect(root).toHaveAttribute('data-phase','complete');
+test('Big Wheelie shifts: split trucks, a dark pod put right with the right spare, and each shift kept',async({page},info)=>{
+ test.setTimeout(900000);await boot(page);await put(page,saved('split-loads','pack',2));await put(page,saved('midnight-recovery','show'));await put(page,saved('classic','pods',30));await openWorkshopJob(page,'open-nye-crew');
+ const root=page.getByTestId('nye-job'),selector=root.getByLabel('Big Wheelie shift'),ready=()=>expect(root).toHaveAttribute('data-ready','true',{timeout:60000}),choose=async(v:string)=>{await root.locator('.vt-manifest > summary').click();await selector.selectOption(v);await root.locator('.vt-manifest > summary').click();await ready();await expect(root).toHaveAttribute('data-variant',v);};
+ await ready();await choose('midnight-recovery');await expect(root).toHaveAttribute('data-fault','16');
+ // To the desk to see what is wrong, then the spare with the right tag, by hand.
+ await byHand(page,t=>t.at?.verb==='PICK UP',240000);await page.screenshot({path:info.outputPath('dark-pod.png')});await expect(root).toHaveAttribute('data-fault','16');
+ await byHand(page,t=>t.data.fault==='',400000);await expect(root).toHaveAttribute('data-spare','used');await page.screenshot({path:info.outputPath('pod-restored.png')});
+ // Another shift is its own job, and finishes as its own.
+ await choose('split-loads');await expect(root).toHaveAttribute('data-phase','pack');for(let i=0;i<3&&await root.locator('[data-pt=crew-speed]').getAttribute('aria-label')!=='Crew speed 3 times';i++)await root.locator('[data-pt=crew-speed]').click();
+ await root.locator('[data-pt=crew-whole]').click();await expect(root).toHaveAttribute('data-phase','complete',{timeout:400000});await expect(root).toHaveAttribute('data-sent','4');
+ await choose('classic');await expect(root).toHaveAttribute('data-phase','pods');await choose('split-loads');await expect(root).toHaveAttribute('data-phase','complete');await choose('midnight-recovery');await expect(root).toHaveAttribute('data-spare','used');
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
 });
 test('Pontoon variants use actual alternate plan and return tagged batches',async({page},info)=>{

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 502 assets (40 planned slots + 462 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 504 assets (40 planned slots + 464 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 502 assets (40 planned slots + 462 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 151 | 11 | 140 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 153 | 11 | 142 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 333 | 22 | 311 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 353 | 0 | 54 | 299 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 355 | 0 | 56 | 299 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*151 assets · 11 planned slots · 140 optional upgrades of shipped assets.*
+*153 assets · 11 planned slots · 142 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -666,6 +666,24 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Rolls a whole row of moving lights on or off in one push.
 - **Art brief:** Rolls a whole row of moving lights on or off in one push.
 - **Notes:** 4 m low truss on six braked castors, uprights and a double push rail, black cloth on the ends. Comes without lights. Game art only.
+
+#### `model.equipment.wheel-pod-light` — Pod light
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/wheel-pod-light.glb`) · **Version:** 1.0.0 · **Screens:** `nye-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/wheel-pod-light.glb` or add the new file at the path in the register
+- **Why:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Art brief:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+
+#### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/wheel-pod-light-far.glb`) · **Version:** 1.0.0 · **Screens:** `nye-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 288.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/wheel-pod-light-far.glb` or add the new file at the path in the register
+- **Why:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Art brief:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
 
 #### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
 
