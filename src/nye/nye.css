@@ -30,6 +30,7 @@
 /* The smallest phones keep the buttons in one row and let the small print go. */
 @media(max-width:370px){.nye-job .job-guide-button{position:static}.nye-job .bw-title{margin-right:auto}.nye-job .bw-title :is(small,span){display:none}.nye-job .bw-title b{font-size:14px}}
 @media(max-height:460px){.nye-job .job-guide-button{top:50px;right:0}.bw-say{max-width:min(620px,calc(100vw - 132px))}}
+@media(max-height:460px) and (max-width:799px){.nye-job .bw-title b{font-size:14px}}
 @media(max-height:460px) and (min-width:800px){.nye-job .job-guide-button{position:static;order:-1}.nye-job .bw-title{margin-right:auto}}
 .nye-job[data-wall=true] .job-guide-button{top:50px;right:0}
 /* At the river wall there is only something to look at. */
