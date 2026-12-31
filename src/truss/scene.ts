@@ -265,19 +265,19 @@ class GeoBuilder {
         const cc = pt(t1, p1);
         const dd = pt(t0, p1);
         const hint: P3 = [a[0] - c[0], a[1] - c[1], a[2] - c[2]];
-        const n = vnorm(vcross(vsub(b, a), vsub(cc, a)));
-        const nn: P3 = vdot(n, hint) < 0 ? [-n[0], -n[1], -n[2]] : n;
-        // explicit triangles to avoid degenerate winding at the poles
-        if (i > 0) {
-          this.vertex(a, nn, color);
-          this.vertex(b, nn, color);
-          this.vertex(cc, nn, color);
-        }
-        if (i < lat - 1) {
-          this.vertex(a, nn, color);
-          this.vertex(cc, nn, color);
-          this.vertex(dd, nn, color);
-        }
+        // From corner to corner, or a patch that ends in a point at the pole has no direction.
+        const n = vnorm(vcross(vsub(cc, a), vsub(dd, b)));
+        const out = vdot(n, hint) >= 0;
+        const nn: P3 = out ? n : [-n[0], -n[1], -n[2]];
+        // Turned over with its normal, or only the inside of the far half is drawn.
+        const face = (p: P3, q: P3, r: P3): void => {
+          this.vertex(p, nn, color);
+          this.vertex(out ? q : r, nn, color);
+          this.vertex(out ? r : q, nn, color);
+        };
+        // One triangle at either pole, where the other has no size.
+        if (i < lat - 1) face(a, b, cc);
+        if (i > 0) face(a, cc, dd);
       }
     }
   }
@@ -726,7 +726,7 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       b.tube([-.14,-.20,0],[-.22,-.20,0],.086,body,16,true);
       for(let i=0;i<12;i++){const a=i*Math.PI/6;b.tube([-.22,-.20+Math.cos(a)*.067,Math.sin(a)*.067],[-.235,-.20+Math.cos(a)*.067,Math.sin(a)*.067],.007,side,8,true);}
       b.tube([0,-.045,0],[0,-.1,0],.035,metal,12,true);
-      addCastHousing(b,[0,-.18,.108],.085,.05,.013,.006,'#c3a34e','#dec273');
+      addCastHousing(b,[0,-.18,.108],.085,.05,.013,.0035,'#c3a34e','#dec273');
       for(let i=0;i<13;i++){const cy=-.345-i*.044;const rot=i%2===0;for(let j=0;j<12;j++){const a=j*Math.PI/6,z=(j+1)*Math.PI/6;const pt=(q:number):P3=>rot?[Math.cos(q)*.013,cy+Math.sin(q)*.023,0]:[0,cy+Math.sin(q)*.023,Math.cos(q)*.013];b.tube(pt(a),pt(z),.005,metal,6);}}
       const hook=(t:number):P3=>[.048*Math.cos(t),-.94+.065*Math.sin(t),0];for(let i=0;i<14;i++){const a=-Math.PI*.92+i*Math.PI*1.5/14;b.tube(hook(a),hook(a+Math.PI*1.5/14),.013,red,9,true);}
       b.tube([.017,-.92,0],[.05,-.972,0],.007,metal,8,true);
@@ -848,7 +848,7 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
           const r0=.88+(i%2)*.018,r1=.88+((i+1)%2)*.018;
           b.quad(pt(i,r0,.055),pt(i+1,r1,.055),pt(i+1,.9,.74),pt(i,.9,.74),i%2?'#e4dbc9':'#f9f1df',[Math.cos(i/n*Math.PI*2),0,Math.sin(i/n*Math.PI*2)]);
           b.tri([0,.765,0],pt(i,.9,.765),pt(i+1,.9,.765),'#f6edda',[0,1,0]);
-          b.quad(pt(i,.9,.74),pt(i+1,.9,.74),pt(i+1,.9,.765),pt(i,.9,.765),'#e6dac5');
+          b.quad(pt(i,.9,.74),pt(i+1,.9,.74),pt(i+1,.9,.765),pt(i,.9,.765),'#e6dac5',[Math.cos(i/n*Math.PI*2),0,Math.sin(i/n*Math.PI*2)]);
         }
         b.tube([0,.765,0],[0,.84,0],.055,'#cdab61',16,true);
         b.sphere([0,.85,0],.045,'#fff1b3',8,12);
