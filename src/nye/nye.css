@@ -24,6 +24,13 @@
 /* Sideways with room to spare: what to do next goes beside the button, clear of the people at the edge. */
 @media(max-height:460px) and (min-width:800px){.nye-job .sp-side{display:flex;flex:none;flex-direction:row-reverse;align-items:flex-end;gap:8px}.nye-job .sp-info{max-width:calc(50vw - 251px - var(--r));box-sizing:border-box}}
 @media(max-width:340px){.bw-title span{display:none}.nye-status span{padding:4px 5px;gap:3px}}
+/* The ? has its own place, clear of the brief and the counters. Upright it stands beside Shift and lorries. */
+.nye-job .job-guide-button{position:absolute;top:82px;right:143px}
+@media(max-width:380px){.nye-status span{padding:4px 5px;gap:3px}}
+@media(max-width:370px){.nye-job .job-guide-button{top:40px;right:0;height:36px!important;min-height:36px}}
+@media(max-height:460px){.nye-job .job-guide-button{top:50px;right:0}.bw-say{max-width:min(620px,calc(100vw - 132px))}}
+@media(max-height:460px) and (min-width:800px){.nye-job .job-guide-button{position:static;order:-1}.nye-job .bw-title{margin-right:auto}}
+.nye-job[data-wall=true] .job-guide-button{top:50px;right:0}
 /* At the river wall there is only something to look at. */
 .nye-job[data-wall=true] :is(.bw-foot,.bw-side){display:none}
 /* All home: nothing left to steer, so Jim and the way past him are in the clear. */

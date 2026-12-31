@@ -38,9 +38,9 @@ test('Big Wheelie, the end of the night: midnight, the last lights home and all 
 });
 test('Big Wheelie controls: nothing covers anything, upright and sideways',async({page},info)=>{
  test.setTimeout(240000);await boot(page);await put(page,saved('classic','pods'));const root=await open(page);
- for(const [width,height] of [[390,844],[844,390],[320,568],[667,375]] as const){
+ for(const [width,height] of [[390,844],[375,667],[844,390],[320,568],[667,375]] as const){
   await page.setViewportSize({width,height});await expect.poll(async()=>(await told(page)).at?.kind??'').not.toBe('');
-  const boxes=await root.evaluate(r=>['.bw-title','.bw-head button','.nye-status','.vt-manifest','.sp-stick','.sp-info','.sp-spray','.pt-crew .crew-bar'].map(q=>{const b=r.querySelector(q)!.getBoundingClientRect();return {q,l:b.left,t:b.top,r:b.right,b:b.bottom};}));
+  const boxes=await root.evaluate(r=>['.bw-title','[data-nye-action=exit]','.job-guide-button','.bw-say','.nye-status','.vt-manifest','.sp-stick','.sp-info','.sp-spray','.pt-crew .crew-bar'].map(q=>{const b=r.querySelector(q)!.getBoundingClientRect();return {q,l:b.left,t:b.top,r:b.right,b:b.bottom};}));
   for(const b of boxes){expect(b.l,b.q).toBeGreaterThanOrEqual(0);expect(b.t,b.q).toBeGreaterThanOrEqual(0);expect(b.r,b.q).toBeLessThanOrEqual(width);expect(b.b,b.q).toBeLessThanOrEqual(height);}
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j],over=Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>1;expect(over,width+'x'+height+' '+a.q+' over '+b.q).toBe(false);}
   // The person and their light are in the middle: no control sits there.
