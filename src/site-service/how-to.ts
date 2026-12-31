@@ -7,13 +7,14 @@ export const HOW_TO_FIZZY:HowTo={
  steps:[
   'Call the lorry in and wait behind the white line.',
   'Colin brings a pallet down on the tail lift.',
-  'Pick it up and take it to the yellow bay at [BAR GOODS IN].',
-  'Set it down and reverse right out. Rosa puts it away.',
-  'Do all four, and Rosa opens the bar.',
+  'Pick it up and follow the blue arrow: back through the gate, over the crossing, then nose in at the bar.',
+  'Stop for anybody crossing, or sound the horn and they wait.',
+  'Set it down in the yellow bay and reverse right out. Rosa puts it away.',
+  'Two pallets go to each bar. Do all four, and Rosa opens up.',
  ],
  controls:'Stick to drive, buttons for the forks. The crew can take over.',
  good:'Four pallets in and nothing knocked.',
- guesses:['Colin rides the tail lift.','The lorry carries its own pallet truck.','Where Terry stands.'],
+ guesses:['Colin rides the tail lift.','The lorry carries its own pallet truck.','Where Terry stands.','Two bars, and how far they are from the lorry.'],
 };
 export const HOW_TO_PLANTDROP:HowTo={
  why:'Deliver the machines, do a bit of work, send them home.',

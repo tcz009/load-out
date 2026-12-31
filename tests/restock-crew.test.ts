@@ -23,18 +23,18 @@ test('nobody waits long, and the driver is in the cab before the lorry moves',()
  let moved=false;const {times,waits,yard,t}=play(f=>{const l=f.yard.crew.lorry;if(f.phase==='closing'&&l.offset>.001){moved=true;expect(f.yard.crew.colin.cab).toBe(true);expect(l.doors).toBe(0);expect(l.hinge).toBe(1);}});
  console.log(times,'whole job',t.toFixed(0),'machine waited',waits.map(w=>w.toFixed(1)).join(' '));expect(moved).toBe(true);
  yard.crew.pallets.forEach((p,k)=>{expect(p.where).toBe('store');expect(Math.hypot(p.x-RESTOCK_STORAGE[k][0],p.z-RESTOCK_STORAGE[k][1])).toBeLessThan(.02);expect(p.y).toBeLessThan(.02);});
- expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(24);
+ expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(10);
 },120000);
 
 test('a player who drives anyhow cannot run anybody over, or be walked into',()=>{
  let done=0;for(const seed of [3,11,29,47,83,131]){
   let n=seed*7919;const roll=()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};let hold=0,wild:ForkInput={throttle:0,steer:0,lift:0};const eyes=new Eyes(),bad:string[]=[];
   // Every few seconds they swing about with nothing on the forks. Some leave it where the crew's own driver would hand it back, and that is allowed.
-  try{play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);},(f,own)=>{
-   if((hold-=DT)<-4&&!f.yard.motion.carrying&&f.phase!=='clear'&&f.phase!=='pickup'){hold=1+roll()*1.5;wild={throttle:roll()<.5?-1:1,steer:roll()*2-1,lift:0};}return hold>0&&!f.yard.motion.carrying&&(f.phase==='stage'||f.phase==='store')?wild:own;},300);done++;}catch(e){if(!/^Still in/.test((e as Error).message))throw e;}
+  try{play(f=>{eyes.look(seen(f));if(bad.length<5)for(const id of machineTouches(f))if(['colin','rosa','terry','jake','maya'].includes(id))bad.push(seed+': '+id+' '+f.t.toFixed(1)+' s '+f.phase);},(f,own)=>{
+   if((hold-=DT)<-4&&!f.yard.motion.carrying&&f.phase!=='clear'&&f.phase!=='pickup'){hold=1+roll()*1.5;wild={throttle:roll()<.5?-1:1,steer:roll()*2-1,lift:0};}return hold>0&&!f.yard.motion.carrying&&(f.phase==='stage'||f.phase==='store')?wild:own;},480);done++;}catch(e){if(!/^Still in/.test((e as Error).message))throw e;}
   expect(bad).toEqual([]);expect(eyes.wrong).toEqual([]);expect(eyes.jumps).toEqual([]);
  }
- console.log('wild drivers who still got it done in five minutes',done);expect(done).toBeGreaterThan(0);
+ console.log('wild drivers who still got it done in eight minutes',done);expect(done).toBeGreaterThan(0);
 },300000);
 
 test('the way it used to be drawn is caught by the same checks',()=>{

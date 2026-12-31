@@ -27,7 +27,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-yellow-folding','Folding Kit','SITE CREW · DISPLAY WORKSHOP','Set out a folding bay on its two feet, check it and pack it away','barrier'),
   job('open-red-can-round','Red Can Round','SITE CREW · GENERATOR SERVICE','Fetch the red can, top up the generator and put the can back','power'),
   job('open-water-round','Water Round','SITE CREW · WATER SERVICE','Fill the water bowser and a road barrier, then put the hose away','site'),
-  job('open-fizzy-pop-run','Fizzy Pop Run','SITE CREW RESTOCK','Drive the forklift · four pallets of pop from the lorry to the bar','forklift'),
+  job('open-fizzy-pop-run','Fizzy Pop Run','SITE CREW RESTOCK','Drive the forklift · four pallets of pop from the lorry, across the site to two bars','forklift'),
   job('open-car-park','Car Park Open','SITE & SECURITY CREW','Put the cones out · work the barrier · wave the cars in and out','site'),
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
   job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),

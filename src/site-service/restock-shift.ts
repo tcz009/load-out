@@ -2,12 +2,12 @@ import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import type {ForkInput,StillagePose} from '../plant/forklift-motion';
-import {buildBarrierVenue,logisticsBarrierVenue} from '../barrier/barrier-venues';
-import {dressSurface} from '../barrier/working-site-visuals';
-import {woodland} from '../render/event-scenery';
-import {DECK_Y,END_ON,GOODS_IN_Z,LOW_LIFT,PLATE,RESTOCK_BAR,RESTOCK_COLD,RESTOCK_STORAGE,SLOTS,STOP_LINE,TRUCK_Z} from './restock-plan';
+import {ReverseView,cannotSeePast} from '../plant/reverse-view';
+import {LeanOut,sideGaps} from '../plant/lean-out';
+import {CROSSING,DECK_Y,END_ON,LOW_LIFT,PICKED,PLATE,RESTOCK_BAR,RESTOCK_COLD,RESTOCK_STORAGE,SLOTS,TRACK,TRUCK_Z,dropFor,insideGoodsIn,palletYaw} from './restock-plan';
+import {RestockSite,WayMarks,loadSiteArt,type SiteArt} from './restock-site';
 import type {CrewEvent} from './restock-crew';
-import {RestockAssist,RestockYard,type RestockTask} from './restock-yard';
+import {Guide,RestockAssist,RestockYard,type RestockTask} from './restock-yard';
 import {RestockCast,loadRestockPeople,type RestockSkins} from './restock-cast';
 import {BarOpens,CASE_AT,makeBottle} from './restock-finish';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
@@ -19,7 +19,6 @@ import {floorOf} from '../render/arrivals/beats';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {RESTOCK_MODEL_URLS as ART} from './restock-assets';
-import {addBox} from '../forklift/forklift-rigs';
 import {DriveControls,driveGauge} from '../plant/drive-controls';
 import type {AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
@@ -34,7 +33,6 @@ import {setText} from '../ui/steady-text';
 type Phase='arrival'|'opening'|'ready'|'stage'|'pickup'|'carry'|'clear'|'store'|'closing'|'depart'|'complete';
 const lerp=T.MathUtils.lerp;
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-const BAY_Z=GOODS_IN_Z;
 type RestockView=ForkView|'rear';
 type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
 const idleInput:ForkInput={throttle:0,steer:0,lift:0};
@@ -70,6 +68,9 @@ export class RestockShift{
  private readonly curtain:T.Object3D;
  private readonly wheels:T.Object3D[]=[];
  private readonly cast:RestockCast;
+ private readonly site:RestockSite;private readonly marks:WayMarks;private readonly guide=new Guide();private readonly sun:T.DirectionalLight;
+ /** Looking the way it travels with a pallet on that nobody can see past, and the head out to one side going forwards. */
+ private readonly back=new ReverseView();private readonly out=new LeanOut();
  private readonly bottle:T.Group;
  private readonly quality:JobQuality;
  private readonly skipper:SkipEnding;
@@ -100,7 +101,7 @@ export class RestockShift{
  private workLeases=new Map<string,WorkLease>();
  private orderLeases=new Map<string,OperationLease>();
  private failed=false;
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private fork:ManualForklift,private truck:T.Group,pop:T.Group,jack:T.Group,private bar:T.Group,private container:T.Group,drinks:T.Group,people:RestockSkins,private onComplete:()=>void,owner:PhysicalOwner){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private fork:ManualForklift,private truck:T.Group,pop:T.Group,jack:T.Group,private bar:T.Group,private container:T.Group,drinks:T.Group,people:RestockSkins,siteArt:SiteArt,private onComplete:()=>void,owner:PhysicalOwner){
   this.chat=new CrewChat(audio,'restock');
   this.root=document.createElement('section');this.root.className='bc-shift restock-shift';
   this.root.innerHTML='<div class="rs-scene"></div><header class="rs-head"><button type="button" data-rs="exit">‹ Workshop</button><div><small>SITE CREW · RESTOCK</small><h2>Fizzy Pop Run</h2></div><button type="button" data-rs="view" aria-label="Cycle camera">VIEW</button></header><div class="rs-status">'+CREW_ROW+'<p class="rs-step"></p><p class="rs-stock" aria-live="polite"></p><p class="rs-note"></p><div class="rs-sign"></div><p class="rs-crew-board" aria-label="Named crew task board"><span data-rs-crew="cold"></span><span data-rs-crew="fork"></span><span data-rs-crew="bar"></span></p></div><div class="rs-panel"><button type="button" data-rs="action"></button></div>'+PAD;
@@ -109,7 +110,7 @@ export class RestockShift{
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D backstage delivery road and bar restock');
   this.q('.rs-scene').append(this.renderer.domElement);this.scene.background=new T.Color(0xacc5da);this.scene.fog=new T.Fog(0xacc5da,55,110);
-  const hemi=new T.HemisphereLight(0xe7f0ff,0x85826c,2.3),sun=new T.DirectionalLight(0xffebc3,2.7);sun.position.set(-20,28,16);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:65});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;this.scene.add(hemi,sun,sun.target);
+  const hemi=new T.HemisphereLight(0xe7f0ff,0x85826c,2.3),sun=new T.DirectionalLight(0xffebc3,2.7);this.sun=sun;sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.5,far:75});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;this.scene.add(hemi,sun,sun.target);
   this.scene.add(this.truck,this.fork.root,this.bar,this.container);
   this.truck.rotation.y=Math.PI;
   // Half as deep again from its hinge out, and a flap that comes down to the ground at the end of it.
@@ -125,7 +126,7 @@ export class RestockShift{
   }
   this.crewBoard=createRestockCrewBoard(owner,this.room,RESTOCK_GOAL);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
-  this.makeYard();this.cast=new RestockCast(this.scene,jack,this.yard.crew,audio,people);this.fork.sync(this.motion.pose);this.draw(0);
+  this.site=new RestockSite(siteArt);this.scene.add(this.site.root);this.marks=new WayMarks(this.scene);this.cast=new RestockCast(this.scene,jack,this.yard.crew,audio,people);this.fork.sync(this.motion.pose);this.draw(0);
   this.skipper=new SkipEnding(this.root,()=>{this.finale?.turn.skip();this.seen=true;this.publish();});this.quality=new JobQuality('fizzy-pop-run',this.renderer,this.scene,1.5,()=>this.resize());
   host.append(this.root);this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.rs-scene'));this.resize();
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.4});
@@ -133,8 +134,8 @@ export class RestockShift{
   this.publish();
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,onComplete:()=>void=()=>{},owner:PhysicalOwner={eventId:'workshop:fizzy-pop-run',runId:globalThis.crypto?.randomUUID?.()??'restock-'+Date.now()+'-'+Math.random()}){
-  const [people,drinks,fork,truck,pop,jack,bar,container]=await Promise.all([loadRestockPeople(),loadPlantArt(ART.case),ManualForklift.create(audio,END_ON.tineAt,undefined,'rigger'),loadPlantArt(ART.truck),loadPlantArt(ART.pop),loadPlantArt(KIT_MODEL_URLS['site-pallet-truck']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-bar-trailer']),loadPlantArt(ART.container)]);
-  return new RestockShift(host,audio,exit,fork,truck,pop,jack,bar,container,drinks,people,onComplete,owner);
+  const [siteArt,people,drinks,fork,truck,pop,jack,bar,container]=await Promise.all([loadSiteArt(),loadRestockPeople(),loadPlantArt(ART.case),ManualForklift.create(audio,END_ON.tineAt,undefined,'rigger'),loadPlantArt(ART.truck),loadPlantArt(ART.pop),loadPlantArt(KIT_MODEL_URLS['site-pallet-truck']),loadPlantArt(FESTIVAL_MODEL_URLS['festival-bar-trailer']),loadPlantArt(ART.container)]);
+  return new RestockShift(host,audio,exit,fork,truck,pop,jack,bar,container,drinks,people,siteArt,onComplete,owner);
  }
  private require(root:T.Object3D,n:string){const o=root.getObjectByName(n);if(!o)throw new Error('Approved restock part missing: '+n);return o;}
  private q<E extends HTMLElement=HTMLElement>(s:string){return this.root.querySelector<E>(s)!;}
@@ -171,29 +172,6 @@ export class RestockShift{
   this.room=r.room;this.orderLeases.delete(id);return true;
  }
 
- private mark(x:number,z:number,w:number,d:number,color:string){for(const [a,b,c,e] of [[0,-d/2,w,.07],[0,d/2,w,.07],[-w/2,0,.07,d],[w/2,0,.07,d]])addBox(this.scene,[c,.01,e],[x+a,.014,z+b],color);}
- private label(text:string,x:number,z:number,w:number,color='#fff2c1'){
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d')!;c.font='800 65px system-ui';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(text,256,64,494);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w*.25),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.024,z);this.scene.add(m);
- }
- private makeYard(){
-  const terrain=addBox(this.scene,[65,.1,90],[0,-.062,-10],'#77876a');dressSurface(terrain,'grass',13,18);(terrain.material as T.MeshStandardMaterial).color.set('#95ac7c');
-  const yard=addBox(this.scene,[25,.012,65],[0,-.004,-7.5],'#a7a8a0');dressSurface(yard,'track',5,13);(yard.material as T.MeshStandardMaterial).color.set('#b7bab3');
-  const road=addBox(this.scene,[4.8,.012,85],[0,.004,-9],'#67747b');dressSurface(road,'track',1,17);(road.material as T.MeshStandardMaterial).color.set('#697783');
-  const apron=addBox(this.scene,[14,.018,12],[0,.006,9],'#a9b2b0');dressSurface(apron,'track',3,3);(apron.material as T.MeshStandardMaterial).color.set('#969e9d');
-  // Existing shared event architecture and foliage, entirely outside the
-  // collision-bounded exercise. Real inventory truck, bar and plant stay intact.
-  const base=logisticsBarrierVenue('arena-dolly');
-  for(const [x,yaw] of [[-5.8,Math.PI/2],[5.8,-Math.PI/2]] as const){
-   const g=buildBarrierVenue({...base,id:'restock-service-'+x,profile:'service',name:'Backstage service yard',accent:'#497489'},'logistics');g.rotation.y=yaw;g.position.set(x,0,-5);this.scene.add(g);
-  }
-  const trees=woodland(28,70,91,[0,0,-42],true);trees.group.position.z=-7;this.scene.add(trees.group);
-  for(const x of [-2.1,2.1])for(let z=-38;z<18;z+=3)addBox(this.scene,[.08,.012,1.5],[x,.011,z],'#e7dfbd');
-  this.mark(0,BAY_Z,2.3,2.3,'#ffd454');this.label('BAR GOODS IN',0,6.25,3.4);
-  addBox(this.scene,[3.6,.01,.14],[0,.014,STOP_LINE],'#f4f6f2');this.label('5 MPH',0,4.5,2);this.label('COLD DELIVERY',0,-4,3);
-  this.mark(-4.12,8,5.1,1.3,'#96d8b2');this.label('STOCK 1 – 4',-4.1,6.9,3.2);
-    this.mark(0,14,2.6,3,'#b9dcf5');this.label('FORKLIFT BAY',0,15.8,3.3);
- }
  private get motion(){return this.yard.motion;}
  private get cargo(){return this.yard.cargo;}
  /** Everything that is where the crew or the machine have put it. */
@@ -204,6 +182,7 @@ export class RestockShift{
   this.yard.crew.pallets.forEach((p,i)=>{const g=this.pallets[i];g.position.set(p.x,p.y,p.z-(p.where==='lorry'?l.offset:0));
    // On the forks it leans with them, about their own line and not the pallet's.
    if(p.where==='machine')g.quaternion.setFromEuler(LEAN.set(p.pitch,p.yaw-Math.PI/2,0,'YXZ')).multiply(QUARTER);else g.rotation.set(0,p.yaw,0);});
+  this.site.van.position.x=this.yard.crew.van.x;
   this.cast.step(job,l.offset,this.camera,this.renderer.domElement.clientHeight,dt);
  }
  /** Starts and stops with whatever makes it. */
@@ -233,6 +212,8 @@ export class RestockShift{
   }else if(this.phase==='ready'){if(this.fetch(0)){this.phaseTo('stage','Colin is bringing the first pallet out. You can get lined up behind the line.');this.fork.start();}}
   else if(this.phase==='complete')this.exit();
  }
+ /** The driver's horn. Anybody about to step out holds back until the machine is by. */
+ private horn(){this.fork.horn();this.yard.horn();}
  /** Colin's next one. The cold crew own the pallet until it is on the lowered
   * lift; the move itself is only reserved when it is handed to the F25. */
  private fetch(k:number):boolean{
@@ -299,24 +280,27 @@ export class RestockShift{
  private get canDrive(){return !this.failed&&DRIVING.includes(this.phase)&&!(this.phase==='store'&&this.last);}
  private readInput():ForkInput{
   if(!this.canDrive)return idleInput;
-  const i={...this.controls.read(),creep:this.creep};if(this.phase==='clear')i.lift=Math.min(0,i.lift);return i;
+  const i={...this.controls.read(),creep:this.creep};if(this.back.sense<0)i.steer=-i.steer;if(this.phase==='clear')i.lift=Math.min(0,i.lift);return i;
  }
  private takeOver(){if(!this.turn.on)return;this.turn.off();this.assist=new RestockAssist();this.note='You have it.';this.publish();}
  private cycleView(){this.still=0;this.watch=0;const views:RestockView[]=['chase','forks','cab','rear','top'];this.view=views[(views.indexOf(this.view)+1)%views.length];this.controls.resetLook();this.publish();}
  private bind(){
   const {signal}=this.abort;
-  this.root.addEventListener('click',e=>{const act=(e.target as HTMLElement).closest<HTMLElement>('[data-rs]')?.dataset.rs;switch(act){case 'exit':this.exit();break;case 'action':this.takeOver();this.action();break;case 'view':this.cycleView();break;case 'creep':this.creep=!this.creep;this.publish();break;case 'horn':this.fork.horn();break;}},{signal});
+  this.root.addEventListener('click',e=>{const act=(e.target as HTMLElement).closest<HTMLElement>('[data-rs]')?.dataset.rs;switch(act){case 'exit':this.exit();break;case 'action':this.takeOver();this.action();break;case 'view':this.cycleView();break;case 'creep':this.creep=!this.creep;this.publish();break;case 'horn':this.horn();break;}},{signal});
   this.controls=new DriveControls(this.root,this.q('.rs-scene'),this.renderer.domElement,signal,{driving:()=>this.canDrive,manual:()=>{this.still=0;this.takeOver();},escape:()=>this.exit(),leaving:()=>{},
-   press:act=>{const turn=this.phase==='complete'||this.failed?null:this.turn.press(act);if(turn!==null){this.assist=new RestockAssist();this.crewRest=0;this.controls.clear();this.publish();}else if(act==='view')this.cycleView();else if(act==='creep'){this.creep=!this.creep;this.publish();}else if(act==='horn')this.fork.horn();}});
+   press:act=>{const turn=this.phase==='complete'||this.failed?null:this.turn.press(act);if(turn!==null){this.assist=new RestockAssist();this.crewRest=0;this.controls.clear();this.publish();}else if(act==='view')this.cycleView();else if(act==='creep'){this.creep=!this.creep;this.publish();}else if(act==='horn')this.horn();}});
  }
  private resize(){const el=this.q('.rs-scene'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  /** Forks against the pallet that is waiting to be picked up. */
+ private get farOff(){return this.motion.pose.x<-3;}
+ /** Somebody at the crossing, and the machine coming up to it. */
+ private get nearCrossing(){const p=this.motion.pose,to=(CROSSING.x-p.x)*Math.sin(p.heading)*Math.sign(p.speed||1);return Math.abs(p.z-TRACK.z)<3&&Math.abs(p.x-CROSSING.x)<10&&to>0&&this.yard.crew.crossing.some(w=>w!=='away');}
  private get waitingEntry(){return this.phase==='pickup'&&this.cargo&&!this.motion.carrying?this.motion.entry(this.cargo):null;}
  private publish(){
   const n=Object.values(this.room.pallets).filter(p=>p.at.in==='bay').length,p=this.motion.pose;
-  const steps:Record<Phase,string>={arrival:'Call the refrigerated rigid to the loading bay.',opening:'Wait for the rigid to park and open.',ready:'Ask Colin for the first pallet.',stage:'Colin is bringing pallet '+(this.stageIndex+1)+' out on the tail lift.',pickup:'Drive to the pallet, align the forks and lift.',carry:'Take the wrapped pallet to BAR GOODS IN. Lower it inside the yellow bay.',clear:'Reverse until the forks are fully clear.',store:'Rosa is putting pallet '+(this.stageIndex+1)+' with the stock.',closing:'Colin is shutting the lift and doors.',depart:'Supplier departing on the service road.',complete:'Shift complete. Four pallets handed over.'};
+  const steps:Record<Phase,string>={arrival:'Call the refrigerated rigid to the loading bay.',opening:'Wait for the rigid to park and open.',ready:'Ask Colin for the first pallet.',stage:this.farOff?'Back to the lorry for pallet '+(this.stageIndex+1)+'.':'Colin is bringing pallet '+(this.stageIndex+1)+' out on the tail lift.',pickup:this.farOff?'Back to the lorry for pallet '+(this.stageIndex+1)+'.':'Drive to the pallet, align the forks and lift.',carry:'Follow the arrow to '+dropFor(this.stageIndex).name+'. Set it down in the yellow bay.',clear:'Reverse until the forks are fully clear.',store:this.last?'Rosa is putting the last pallet away.':'Back to the lorry for the next one.',closing:'Colin is shutting the lift and doors.',depart:'Supplier departing on the service road.',complete:'Shift complete. Four pallets handed over.'};
   setText(this.q('.rs-step'),steps[this.phase]);setText(this.q('.rs-stock'),n+' / 4 pallets checked · '+n*GOODS.pop.max+' / '+RESTOCK_GOAL*GOODS.pop.max+' cases · '+(RESTOCK_GOAL-n)+' pending');
-  let hint=this.canDrive?this.hints.text(this.time,this.note,this.waitingEntry,this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in==='floor'):this.note;const crew=this.yard.crew;if(crew.colin.held>1.5)hint='Colin is waiting. Take the F25 back behind the white line.';else if(crew.rosa.held>2.5&&this.canDrive&&!this.turn.on)hint='Rosa is waiting for the F25 to clear the way.';setText(this.q('.rs-note'),hint);this.q('.rs-note').hidden=!hint;
+  let hint=this.canDrive?this.hints.text(this.time,this.note,this.waitingEntry,this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in==='floor'):this.note;const crew=this.yard.crew;if(crew.colin.held>1.5)hint='Colin is waiting. Take the F25 back behind the white line.';else if(crew.rosa.held>2.5&&this.canDrive&&!this.turn.on)hint='Rosa is waiting for the F25 to clear the way.';else if(this.canDrive&&!this.turn.on&&this.nearCrossing)hint=crew.crossing.includes('over')?'Somebody is crossing. Stop at the line.':'Somebody wants to cross. Let them over, or sound the horn.';setText(this.q('.rs-note'),hint);this.q('.rs-note').hidden=!hint;
   const board=this.crewBoard.snapshot(),crewLabels={open:'Standby',assigned:'En route','on-site':'Working',complete:'Done',scheduled:'Scheduled',missed:'Missed'};
   for(const slot of ['cold','fork','bar'] as const){const person=RESTOCK_CREW[slot],tasks=board.tasks.filter(t=>t.personId===person.id),done=tasks.filter(t=>t.status==='complete').length,active=tasks.find(t=>t.status==='assigned'||t.status==='on-site'),status=active?.status??(done===tasks.length?'complete':'open'),el=this.q<HTMLElement>('[data-rs-crew='+slot+']');const text=person.name+' · '+(slot==='cold'?'Delivery':slot==='fork'?'F25 (you)':'Bar')+' · '+crewLabels[status]+(slot==='cold'?'':' '+done+'/4');if(el.textContent!==text)el.textContent=text;el.dataset.status=status;this.root.dataset[slot+'Task']=status;}
   Object.assign(this.root.dataset,{boardOwner:board.owner.runId,boardEvent:board.owner.eventId,boardClaims:JSON.stringify(board.claims),boardOperations:String(board.operations),crewBoard:JSON.stringify(board.tasks),boardFailed:String(this.failed)});
@@ -325,7 +309,7 @@ export class RestockShift{
   this.q('.pt-drive').hidden=!this.canDrive;this.q('.pt-crew').hidden=this.phase==='complete'||this.failed;this.turn.draw(this.root);const word=this.canDrive&&this.motion.carrying?signWord(crew.sign):'',sign=this.q('.rs-sign');if(sign.dataset.on!==word){sign.dataset.on=word;sign.innerHTML=word;}const gauge=driveGauge(p,this.motion.trimmed,false),gaugeEl=this.q('.pt-gauge');if(gaugeEl.dataset.read!==gauge){gaugeEl.dataset.read=gauge;gaugeEl.innerHTML=gauge;}
   this.q('[data-rs="creep"]').setAttribute('aria-pressed',String(this.creep));
   this.q('[data-rs="view"]').hidden=this.phase==='complete';setText(this.q('[data-rs="view"]'),this.view.toUpperCase()+' VIEW');
-  Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),...this.palletData(),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),handsVisible:String(this.fork.handsVisible),driving:String(this.canDrive),asked:String(this.asked),staged:String(this.staged),sign:crew.sign??'',lift:crew.lorry.lift.toFixed(3),ending:this.finale?.turn.stage??'',people:JSON.stringify(crew.mates.map(m=>({id:m.id,x:+m.x.toFixed(2),y:+m.y.toFixed(2),z:+m.z.toFixed(2),cab:m.cab}))),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
+  Object.assign(this.root.dataset,{phase:this.phase,delivered:String(n),total:String(tally(this.room).pop),forklift:'F25',rigid:'BX26-fridge',palletArt:'stock-pallet-pop',carrying:String(this.motion.carrying),forkX:String(p.x),forkZ:String(p.z),heading:String(p.heading),forkHeight:String(p.fork),speed:String(p.speed),...this.palletData(),inserted:String(this.cargo?this.motion.entry(this.cargo).inserted:''),view:this.view,truckAway:String(this.room.stores.truck.away),stageIndex:String(this.stageIndex),operatorVisible:String(this.fork.operatorVisible),handsVisible:String(this.fork.handsVisible),driving:String(this.canDrive),asked:String(this.asked),staged:String(this.staged),sign:crew.sign??'',bay:dropFor(this.stageIndex).id,sense:String(this.back.sense),crossing:crew.crossing.join(),van:crew.van.x.toFixed(2),lift:crew.lorry.lift.toFixed(3),ending:this.finale?.turn.stage??'',people:JSON.stringify(crew.people.map(m=>({id:m.id,x:+m.x.toFixed(2),y:+m.y.toFixed(2),z:+m.z.toFixed(2),cab:m.cab}))),activeId:this.room.pallets['pop-'+(this.stageIndex+1)]?.id??'',ledgerAt:this.room.pallets['pop-'+(this.stageIndex+1)]?.at.in??'',manifest:JSON.stringify(Object.values(this.room.pallets).map(p=>({id:p.id,at:p.at,count:p.count})))});
  }
  private palletData(){const p=this.yard.crew.pallets[Math.min(this.stageIndex,RESTOCK_GOAL-1)];return {palletX:String(p.x),palletY:String(p.y),palletZ:String(p.z)};}
  /** The ending has been seen, or as much of it as anybody wanted. */
@@ -344,6 +328,9 @@ export class RestockShift{
   }else if(this.turn.on&&(this.phase==='arrival'||this.phase==='ready')&&(this.crewRest+=d)>.5){this.crewRest=0;this.action();}
   this.still=input.throttle||input.steer||input.lift||input.tilt||input.shift||Math.abs(this.motion.pose.speed)>.02?0:this.still+d;
   this.input=input;const p=this.motion.pose;this.motion.bump=null;const result=this.yard.step(this.canDrive?input:null,d);
+  // Past a pallet this tall nobody can see: they look round once it is backing up, and put their head out going forwards.
+  const tall=this.motion.carrying&&cannotSeePast(END_ON,p.fork);this.back.drive(d,p.speed,tall&&(this.view==='chase'||this.view==='cab'),this.turn.on?0:this.controls.read().steer);
+  if(!tall||this.back.on)this.out.rest();else if(p.speed>-.05)this.out.offer(1,sideGaps(p,END_ON,PICKED,this.yard.nearby()));
   if(result){
    this.hints.step(this.time,this.motion.bump!==null,result.issue,this.waitingEntry,Math.abs(p.speed)>.01);
    if(result.event==='pickup'&&this.phase==='pickup'){
@@ -355,7 +342,7 @@ export class RestockShift{
     else{
      if(!this.wrongDrop(this.job,this.cargo))return;
      const id=this.order(restockMoveOrder(this.stageIndex),restockForkTask(restockPalletId(this.stageIndex)),'fork');if(!id)return;this.job=id;
-     this.phaseTo('pickup','Not checked in. Pick up the same pallet and put it in the yellow bay.');
+     this.phaseTo('pickup','Not checked in. Pick up the same pallet and put it in the yellow bay at '+dropFor(this.stageIndex).name+'.');
     }
    }
    // The checked pallet stays where it is until the actual forks have withdrawn.
@@ -377,7 +364,9 @@ export class RestockShift{
  private machineShot():Shot{
   const p=this.motion.pose;
   if(this.view==='rear')return restockRearView(p,this.camera.aspect);
-  const portrait=this.camera.aspect<.85,c=this.fork.view(this.view,p,this.controls.look,this.carryView,portrait?1.35:1);
+  const portrait=this.camera.aspect<.85,turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,look=this.controls.look;
+  if(this.view==='cab'&&this.motion.carrying&&!this.back.on&&!this.turn.on)look.yaw=this.out.drag(look.yaw)?0:this.out.hold(look.yaw);
+  const c=this.fork.view(this.view,p,look,this.carryView,portrait?1.35:1,turn,{lean:this.out.lean,half:END_ON.hx,glance:0});
   if(portrait&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){
    // Lean past the wheel in cab view. Frame the pocket mouths rather
    // than the far tips, which disappear inside the pallet at full entry.
@@ -393,17 +382,27 @@ export class RestockShift{
  /** On whoever is working, with their pallet truck in the picture. */
  private crewShot():Shot{
   const tall=this.camera.aspect<.85,storing=this.phase==='store';
-  if(storing)return {eye:tall?V(4.4,7.6,17):V(3.2,5,15.2),target:V(-1.9,.6,8.2),fov:tall?56:49};
+  // From the track, on the bay the last one went down in, with the stock beside it.
+  if(storing){const d=dropFor(this.stageIndex),out=-Math.cos(d.h),at=(x:number,y:number,z:number)=>V(d.x+x,y,d.z+z*out);return {eye:tall?at(3.6,7.4,9.4):at(5.2,4.8,7.6),target:at(1,.6,.2),fov:tall?56:49};}
   return {eye:tall?V(7.6,5.6,8.4):V(7,4.6,6.4),target:V(tall?.2:.3,tall?.9:1.1,tall?-.5:-1.4),fov:tall?52:46};
  }
+ /** The arrow goes round the bends with the way itself, never straight at a fence. */
+ private pointTheWay(){
+  const p=this.phase,task:RestockTask|null=p==='carry'||p==='clear'?p:p==='store'||p==='stage'||p==='pickup'?'wait':null,mine=this.canDrive&&!this.turn.on&&task!==null&&!(p==='store'&&this.last);
+  const far=mine&&(task!=='wait'||this.motion.pose.x<-2)?this.guide.at(this.yard,task!):null,d=dropFor(this.stageIndex),c=this.cargo,near=p==='carry'&&!!far&&far.left<1.6;
+  this.marks.draw(far&&!near?far:null,p==='carry'&&c?{x:d.x,z:d.z,ok:insideGoodsIn({...c,y:0,pitch:0,yaw:palletYaw(c)},d)}:null,this.time,this.reduced);
+ }
  private look(total:number){
-  let s:Shot;
+  this.back.look(total,this.reduced);this.out.step(total,this.reduced);let s:Shot;
   if(this.finale)s=this.finale.shot(this.camera.aspect<.85);
   else{
    const crew=!this.canDrive||(this.phase==='stage'||this.phase==='store')&&this.still>IDLE;this.watch=Math.max(0,Math.min(1,this.watch+(crew?1:-2)*total/.9));const u=this.watch*this.watch*(3-2*this.watch);
    if(u===0)s=this.machineShot();else{s=this.crewShot();if(u<1){const m=this.machineShot();s={eye:m.eye.lerp(s.eye,u),target:m.target.lerp(s.target,u),fov:lerp(m.fov,s.fov,u)};}}
    /* In the seat the forklift itself shows the hands and not the body. */if(this.view!=='cab'||u>.5)this.fork.setOperatorVisible(true);
   }
+  // The sun's shadows go where the picture is.
+  const o=this.finale||!this.canDrive?s.target:this.motion.pose;this.sun.target.position.set(o.x,0,o.z);this.sun.position.set(o.x-20,28,o.z+16);
+  this.pointTheWay();
   this.camera.position.copy(s.eye);this.camera.lookAt(s.target);this.camera.fov=s.fov;this.camera.updateProjectionMatrix();
  }
  /** `dt` stops at a twentieth of a second, which keeps the player's own steering gentle on a slow phone. What the
@@ -416,7 +415,7 @@ export class RestockShift{
   this.hum('machine.artic_pull',this.phase==='depart'&&!this.away||this.phase==='opening'&&!crew.lorry.here,.65);this.hum('machine.tail_lift',crew.lifting,.6);this.hum('kit.pallet_jack',crew.rolling.some(Boolean),.45);
   this.finale?.turn.update(total);this.draw(total,this.finale?total:gone);this.skipper.shown=!!this.finale&&!this.over;
   this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,gone*3);
-  this.look(total);this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.look(total);this.root.dataset.at=[p.x,p.z,p.heading,p.speed,p.steer,p.fork,Number(this.motion.carrying),this.back.sense,this.time].map(v=>+v.toFixed(4)).join();this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
   if(this.time-this.lastPublish>.1){this.lastPublish=this.time;this.publish();}
  }
  destroy(){if(this.dead)return;this.dead=true;this.chat.destroy();this.finale?.dispose();this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.abort.abort();this.observer.disconnect();this.stopLoops();this.fork.dispose();this.cast.dispose();this.quality.end();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
