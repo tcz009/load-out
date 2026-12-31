@@ -12,8 +12,8 @@ const JOBS=[
  ['open-roof-lamps','open-rubbish-round','open-scenic-shift','open-seating-crew','open-show-control','open-signal-round','open-site-access'],
  ['open-sort-cage-round','open-soundcheck','open-stadium-changeover','open-stadium-exterior','open-stadium-pyro','open-telehandler','open-toilet-compound'],
  ['open-tour-day','open-truss-hoists','open-truss-master','open-vehicle-showroom','open-venue-takeover','open-water-round','open-yellow-folding']];
-/** The page still answers, and the ? of a job that has a guide can be seen. A page stuck in a loop never answers. */
-const alive=async(page:Page,job:string)=>expect.poll(()=>Promise.race([page.evaluate(()=>new Promise<string>(ok=>requestAnimationFrame(()=>{const b=document.querySelector<HTMLElement>('.job-guide-button');ok(!b||b.checkVisibility()?'fine':'its ? is hidden');}))),new Promise<string>(ok=>setTimeout(()=>ok('the page is stuck'),20000))]),{message:job+' answers and shows its ?',timeout:60000}).toBe('fine');
+/** The page still answers, and the ? of a job that has a guide can be seen and tapped. A page stuck in a loop never answers. */
+const alive=async(page:Page,job:string)=>expect.poll(()=>Promise.race([page.evaluate(()=>new Promise<string>(ok=>requestAnimationFrame(()=>{const b=document.querySelector<HTMLElement>('.job-guide-button');if(!b)return ok('fine');if(!b.checkVisibility())return ok('its ? is hidden');const r=b.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);ok(top===b?'fine':'its ? is under '+(top?.className||top?.tagName));}))),new Promise<string>(ok=>setTimeout(()=>ok('the page is stuck'),20000))]),{message:job+' answers and shows its ?',timeout:60000}).toBe('fine');
 const SIZES=[['',null],[' sideways',{width:844,height:390}]] as const;
 for(const [how,size] of SIZES)for(const [part,jobs] of JOBS.entries())test('every old way into a job still opens it'+how+', part '+(part+1),async({page})=>{
  test.setTimeout(jobs.length*60000);if(size)await page.setViewportSize(size);
