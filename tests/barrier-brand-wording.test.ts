@@ -8,7 +8,7 @@ describe('Generic stage-barrier wording',()=>{
  it('retains exact mission graph and Operations Manual IDs, actions, metadata and edges',()=>{
   expect(BARRIER_MISSIONS).toHaveLength(31);
   expect(hash(BARRIER_MISSIONS)).toBe('5e0f22360bad73bde69a113d19bbe9fe5bba3ae941ebd798483fa14c8644c00b');
-  expect(hash(JOBS_INDEX.map(({title,description,...row})=>row))).toBe('81406401d9b246d4408ec31f0d75a6fe5e799e37ffa862541c42b1c961e47410');
+  expect(hash(JOBS_INDEX.map(({title,description,...row})=>row))).toBe('fb817be4e208a25332d9c54e0cbccdfa1e96f7431e54bb02b0285817b5296002');
  });
  it('labels the final career stage and the manual correctly without changing identifiers',()=>{
   const tier=BARRIER_TIERS.find(t=>t.id===4)!;

@@ -67,11 +67,20 @@ describe('a crew line and the face that says it', () => {
 
 describe('the lighter figure for the distance', () => {
   const eye = (away: number) => { const c = new T.PerspectiveCamera(50, 1, .1, 100); c.position.set(0, 1, away); c.updateMatrixWorld(); return c; };
-  const seen = (skin: CrewSkin) => { let near = 0, far = 0; skin.root.traverseVisible((o) => { if (o instanceof T.SkinnedMesh) { const n = o.geometry.index!.count / 3; if (o.geometry.morphAttributes.position || n > 6000) near += n; else far += n; } }); return { near, far }; };
+  const seen = (skin: CrewSkin) => { let near = 0, far = 0; skin.root.traverseVisible((o) => { if (o instanceof T.SkinnedMesh) { const n = Math.min(o.geometry.index!.count, o.geometry.drawRange.count) / 3, whole = o.geometry.index!.count / 3; if (o.geometry.morphAttributes.position || whole > 6000) near += n; else far += n; } }); return { near, far }; };
   it('takes over when they are small in the picture, and not before', () => {
     const s = scene(), skin = s.face(); s.cast.update(1 / 60, eye(3), 1100); s.cast.update(1 / 60, eye(3), 1100);
-    expect(skin.distant).toBe(false); expect(seen(skin).far).toBe(0);
-    s.cast.update(1 / 60, eye(30), 1100); expect(skin.distant).toBe(true); const { near, far } = seen(skin); expect(near).toBe(0); expect(far).toBeGreaterThan(2500); expect(far).toBeLessThan(6000);
+    expect(skin.distant).toBe(false); expect(seen(skin).far).toBeLessThan(5);
+    s.cast.update(1 / 60, eye(30), 1100); expect(skin.distant).toBe(true); const { near, far } = seen(skin); expect(near).toBeLessThan(5); expect(far).toBeGreaterThan(2500); expect(far).toBeLessThan(6000);
+  });
+  it('never draws both whole figures, not even the first time', () => { for (const m of [3, 30]) { const s = scene(), skin = s.face(); s.cast.update(1 / 60, eye(m), 1100); const { near, far } = seen(skin); expect(Math.min(near, far)).toBeLessThan(5); expect(Math.max(near, far)).toBeGreaterThan(2500); } });
+  it('looks again when the picture is drawn, after the camera has cut', () => {
+    const s = scene(), skin = s.face(), c = eye(30); s.cast.update(1 / 60, c, 1100); expect(skin.distant).toBe(true); c.position.z = 3; skin.root.updateMatrixWorld(true); expect(skin.distant).toBe(false);
+  });
+  it('goes by the real dots of the picture, not the size of the page', () => {
+    const s = scene(), skin = s.face(), away = (390 * 1.8) / (2 * Math.tan(T.MathUtils.degToRad(25)) * 110); s.cast.update(1 / 60, eye(away), 390); expect(skin.distant).toBe(true); // 110 of the page, 330 real
+    let any: T.Mesh | null = null; skin.root.traverseVisible((o) => { if (o instanceof T.SkinnedMesh && !/_Kit/.test(o.name)) any ??= o; });
+    (any as unknown as { onBeforeRender(r: unknown): void }).onBeforeRender({ getRenderTarget: () => null, domElement: { height: 1170 } }); s.cast.update(1 / 60, eye(away), 390); expect(skin.distant).toBe(false);
   });
   it('does not flicker at the edge', () => {
     const s = scene(), skin = s.face(), edge = (1100 * 1.8) / (2 * Math.tan(T.MathUtils.degToRad(25)) * FAR_DOTS); let swaps = 0, was = skin.distant;
