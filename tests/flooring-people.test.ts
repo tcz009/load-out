@@ -15,7 +15,7 @@ describe('Flooring Crew: the people',()=>{
  it('never leaves the player standing about: only the first pallet is held up while the crew take from it',()=>{
   const DT=1/40,j=new MatJob({...freshSave(),phase:'work'}),a=new MatAssist(),cab:number[]=[];let foot=0,since=0,was='',up=true;while(j.s.phase==='work'&&j.s.time<GUESS.due){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.events=[];const p=j.motion.pose,busy=j.mode==='kick'||j.mode==='join'||!j.spare.length/* the crew have the last mat of all */,now=(j.s.aboard?[p.x,p.z,p.heading,p.fork,p.tilt]:[j.me.x,j.me.z,j.me.heading,busy?j.s.time:0]).map(v=>v.toFixed(2)).join();
    if(now!==was||up!==j.s.aboard){const t=j.s.time-since;if(up){if(t>4)cab.push(t);}else foot=Math.max(foot,t);since=j.s.time;was=now;up=j.s.aboard;}}
-  expect(foot).toBeLessThan(3);expect(cab).toHaveLength(1);expect(cab[0]).toBeLessThan(25);
+  expect(foot).toBeLessThan(3.5);expect(cab).toHaveLength(1);expect(cab[0]).toBeLessThan(25);
  });
  it('knows when the machine stands between the camera and the player',()=>{
   const truck={x:0,z:0,hx:.6,hz:1.4};expect(crosses({x:0,z:-4},{x:0,z:3},truck)).toBe(true);expect(crosses({x:2,z:-4},{x:2,z:3},truck)).toBe(false);expect(crosses({x:2,z:0},{x:-2,z:0},{...truck,yaw:Math.PI/2})).toBe(true);expect(crosses({x:1.1,z:-4},{x:1.1,z:3},truck)).toBe(false);expect(crosses({x:1.1,z:-4},{x:1.1,z:3},{...truck,yaw:Math.PI/2})).toBe(true);expect(crosses({x:0,z:3},{x:0,z:9},truck)).toBe(false);

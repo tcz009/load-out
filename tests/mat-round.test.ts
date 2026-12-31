@@ -29,15 +29,15 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   expect(p.job.s.phase).toBe('result');expect(c.total,JSON.stringify(c.secs)).toBe(0);expect(longest,'the player stood waiting').toBeLessThan(5);
  },90000);
  /** The player on foot with one of the crew knelt at a connector two metres in front of them. */
- const meet=(off:number,face:number,mat:boolean)=>{const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<48?3:0);s.fork={...s.fork,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew;Object.assign(j.me,{x:off,z:4,heading:0});Object.assign(h.walk,{x:0,z:6,heading:face});Object.assign(o.walk,{x:3.2,z:-3});h.job=o.job='join';h.tile=20;o.tile=0;s.tiles[20]=s.tiles[0]=2;if(mat)j.hands=TILES;return {j,h,o};};
+ const meet=(off:number,face:number,mat:boolean)=>{const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<48?3:0);s.fork.pose={...s.fork.pose,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew;Object.assign(j.me,{x:off,z:4,heading:0});Object.assign(h.walk,{x:0,z:6,heading:face});Object.assign(o.walk,{x:3.2,z:-3});h.job=o.job='join';h.tile=20;o.tile=0;s.tiles[20]=s.tiles[0]=2;if(mat)j.hands=TILES;return {j,h,o};};
  it.each([[60],[8]])('walks past the free side of somebody, and stops only square on, at %i pictures a second',fps=>{
   for(const mat of [false,true])for(const face of [0,1.57,3.14])for(const off of [0,.1,-.2,.2,.45]){
    const {j,h,o}=meet(off,face,mat),c=new Clash();let still=0,longest=0,t=0;for(;t<6&&j.me.z<7.4;t+=1/fps){h.t=o.t=2.2;const x=j.me.x,z=j.me.z;for(let left=1/fps;left>1e-6;left-=STEP){const dt=Math.min(left,STEP);j.step(dt,{want:{x:0,z:1}});c.at(dt,j);}still=Math.hypot(j.me.x-x,j.me.z-z)<.1/fps?still+1/fps:0;longest=Math.max(longest,still);}
    const what=[mat?'with a mat':'hands free','off',off,'facing',face].join(' ');expect(c.total,what).toBe(0);if(Math.abs(off)<.12){expect(j.me.z,what).toBeLessThan(6);expect(j.waitedFor,what).toBe(h);}else{expect(j.me.z,what).toBeGreaterThan(7.3);expect(longest,what).toBeLessThan(.5);}}
  });
  it('somebody knelt in the way finishes the connector they are on, then lets the player by and comes back for the other',()=>{
-  const {j,h,o}=meet(0,3.14,true);h.job='lay';j.s.tiles[20]=0;h.t=1.8;const up:number[]=[];let was:string=h.job,at=0,back=false;
-  for(let t=0;t<20&&!(back&&h.job==='idle');t+=STEP){o.t=2.2;j.step(STEP,{want:{x:0,z:h.job==='clear'||j.me.z>5.6?1:j.me.z<4.9?1:0}});if(was==='join'&&h.job!=='join'&&h.job!=='idle')up.push(at);if(was==='back'&&h.job==='join')back=true;was=h.job;at=h.job==='join'?h.t:at;}
+  const {j,h,o}=meet(0,3.14,true);Object.assign(h,{job:'lay'});j.s.tiles[20]=0;j.me.z=4.9;const up:number[]=[];const job=():string=>h.job;let was=job(),at=0,back=false;
+  for(let t=0;t<20&&!(back&&job()==='idle');t+=STEP){o.t=2.2;j.step(STEP,{want:{x:0,z:j.me.z<8.5?1:0}});if(was==='join'&&job()!=='join'&&job()!=='idle')up.push(at);if(was==='back'&&job()==='join')back=true;was=job();at=was==='join'?h.t:at;}
   expect(up.length).toBeGreaterThan(0);for(const t of up)expect([.05,1.8].some(b=>Math.abs(t-b)<.06),'up at '+t.toFixed(2)).toBe(true);expect(back).toBe(true);expect(j.s.tiles[20]).toBe(3);
  });
  it('the player stands still, hands free or with a mat, wherever they can get to: the crew go round, or ask',()=>{
@@ -47,7 +47,8 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
    const s=readSave(text);s.aboard=false;const g=new MatJob(s);if(!pedestrianClear({x,z},g.around('me',false))||g.crew.some(h=>Math.hypot(h.walk.x-x,h.walk.z-z)<1))continue;
    Object.assign(g.me,{x,z,heading:(places*2.4)%6.28});if(mat){g.s.loads.find(l=>l.at==='down'&&l.left>0)!.left--;g.hands=TILES;}places++;
    const c=new Clash(),w=new Standing(),had=g.laid;for(let t=0;t<30;t+=STEP){g.step(STEP,{want:{x:0,z:0}});c.at(STEP,g);w.at(STEP,g);g.events=[];}
-   if(c.total||w.untold>3.5||g.laid===had&&!w.asked)bad.push([k,mat?'mat':'free',x.toFixed(1),z.toFixed(1),'laid',g.laid-had,'in',c.total.toFixed(2),'stood',w.untold.toFixed(1)].join(' '));}
+   // The one place left may be the one the player holds a mat for: that is theirs to lay.
+   if(c.total||w.untold>3.5||g.laid===had&&!w.asked&&!(g.hands>=0&&g.hands<TILES))bad.push([k,mat?'mat':'free',x.toFixed(1),z.toFixed(1),'laid',g.laid-had,'in',c.total.toFixed(2),'stood',w.untold.toFixed(1)].join(' '));}
   expect(places).toBeGreaterThan(200);expect(bad).toEqual([]);
  },240000);
 });

@@ -77,7 +77,7 @@ export function wayThere(w:Pose,to:Pt,face:Pt|null,solids:readonly PedestrianSol
  const search=(walls:PedestrianSolid[],tries:number)=>{for(let k=0;k<tries;k++){
   const way=pedestrianRoute(w,to,walls)?.slice(1);if(!way)return;first??=way;met=null;good(walkOut(w,way,face,trip.pace,trip.turn));const m=met as Meeting|null;if(!m)return;
   // Round where they would have met.
-  const b=box(m.at,Math.min(.95,trip.half+(m.t<.4?.35:.45)));if(!b)return;walls.push(b);}};
+  const wide=Math.max(0,...others[m.who](m.t).map(f=>f.r?0:Math.max(f.hx,f.hz)))/* what they carry is wider than they are */,b=box(m.at,Math.min(.95,trip.half+Math.max(m.t<.4?.35:.45,wide>.5?wide+.08:0)));if(!b)return;walls.push(b);}};
  search([...solids],3);
  // Round everybody and everything that is stood still, all at once.
  if(!best){const still=others.flatMap(o=>{const a=o(0),c=o(2.5);return a.length&&c.length&&Math.hypot(a[0].x-c[0].x,a[0].z-c[0].z)<.05?a.flatMap(f=>box(f,Math.max(f.hx,f.hz)+trip.half+.08)??[]):[];});if(still.length)search([...solids,...still],3);}
