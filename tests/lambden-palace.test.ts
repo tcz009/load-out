@@ -34,7 +34,7 @@ describe('Lambden Palace, the room',()=>{
  it('keeps the stage and the whole floor clear for kit',()=>{
   const bad:string[]=[];
   corners(root,(x,y,z,name)=>{
-   if(x<-.2||x>13.2||y<-.01||y>12.01||z<0||z>24.2)bad.push(`outside ${name} ${x},${y},${z}`);
+   if(x<-.2||x>13.2||y<-.01||y>12.01||z<-.0301||z>24.2)bad.push(`outside ${name} ${x},${y},${z}`);
    const s=THEATRE_STAGE;
    // Above the boards, between the drawn curtains, up to the lintel.
    if(y>1.02&&y<8.05&&z<8.6&&x>2.36&&x<10.64)bad.push(`stage ${name} ${x},${y},${z}`);

@@ -181,7 +181,7 @@ function star(b:Decor,m:THREE.Matrix4,r:number){
 }
 function rearAndCeiling(b:Decor){
  // Plaster from the cornice up to the ceiling, and a dark loft over the stage: no sky in the house.
- b.box(6.5,9.86,8,13.1,2.36,.14,'plaster');b.box(6.5,11.93,3.91,13.2,.1,7.86,'dark');
+ b.box(6.5,9.86,8,13.1,2.36,.14,'plaster');b.box(6.5,11.93,3.905,13.2,.1,7.87,'dark');
  // Back of the hall: two straight tiers with cut-off corners.
  b.box(6.5,6,24.08,13,12,.16,'plaster');b.box(6.5,1.02,23.95,13,2.04,.1,'tile');b.box(6.5,2.1,23.93,13,.1,.14,'cream');
  for(const level of LEVELS){
