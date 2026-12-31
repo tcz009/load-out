@@ -1,6 +1,7 @@
 /** Scenic London-inspired game artwork. Decorative particles only; no real pyrotechnic or event operating data. */
 import * as T from 'three';
 import {batchStaticMeshes} from '../render/scene-performance';
+import {WAVE_GLSL,type ColourWave} from '../render/colour-wave';
 export const EYE_RADIUS=13.4,EYE_CENTRE=15.6;
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
@@ -15,12 +16,16 @@ const arc=(g:T.Group,mat:T.Material,r:number,t:number,x:number,y:number,z:number
 const palette=[0xffca69,0x59c5ff,0xff63b5,0x8b74ff,0x62efd8,0xfff2cb];
 const colors=palette.map(n=>new T.Color(n));
 const tmpColor=new T.Color();
+/** The Wheel's lights when the colour wave is down. */
+export const WHEEL_REST=new T.Color(0x55749a);
 export function eyeShowColour(t:number,p:number,target: T.Color){
  // Golden introduction, then coordinated cobalt/magenta/rose waves.
  const beat=((t%12)+12)%12,phase=(p+beat*.085)%1;
  if(beat<1.5)return target.copy(colors[0]).lerp(colors[5],.18+.2*Math.sin(p*Math.PI*2));
  return target.setHSL((phase*.52+.5)%1,.92,.52).lerp(colors[0],.13*(1+Math.sin(beat*2.1)));
 }
+/** How high and how far across a light stands, `p` of the way round the Wheel from its foot. */
+export const wheelPlace=(p:number):[number,number]=>[.5-.5*Math.cos(p*Math.PI*2),.5+.5*Math.sin(p*Math.PI*2)];
 type Burst={at:number;x:number;y:number;z:number;radius:number;hue:number;kind:0|1|2;seed:number};
 const BURSTS:Burst[]=[
  {at:.05,x:-24,y:29,z:-14,radius:7.7,hue:0,kind:0,seed:11},
@@ -79,7 +84,8 @@ export class NyeFinale{
  private readonly trailGeo=new T.BufferGeometry();private readonly trailMesh:T.LineSegments;
  private readonly trailPos:Float32Array;private readonly trailTint:Float32Array;private readonly trailAlpha:Float32Array;
  private readonly water:T.ShaderMaterial;private readonly a=v();private readonly b=v();
- constructor(mobile:boolean){
+ /** With a `wave`, the Wheel's lights, the river and the rail along the bank take their colour from it. */
+ constructor(mobile:boolean,private readonly wave?:ColourWave){
   this.mobile=mobile;this.group.visible=false;
   const cap=mobile?760:1500;this.spark=points(cap);this.halo=points(24);this.rim=points(192+32);
   this.trailPos=new Float32Array(cap*4*3);this.trailTint=new Float32Array(cap*4*3);this.trailAlpha=new Float32Array(cap*4);
@@ -88,14 +94,16 @@ export class NyeFinale{
   this.trailGeo.setAttribute('aAlpha',new T.BufferAttribute(this.trailAlpha,1).setUsage(T.DynamicDrawUsage));
   this.trailMesh=new T.LineSegments(this.trailGeo,new T.ShaderMaterial({vertexShader:trailVertex,fragmentShader:trailFragment,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));this.trailMesh.frustumCulled=false;this.trailMesh.renderOrder=3;
   this.group.add(this.spark.mesh,this.halo.mesh,this.rim.mesh,this.trailMesh);
-  this.water=new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:'varying vec3 p; void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`
-  uniform float time;varying vec3 p;
+  this.water=new T.ShaderMaterial({uniforms:{time:{value:0},...wave?.uniforms},vertexShader:'varying vec3 p; void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`
+  uniform float time;varying vec3 p;${wave?WAVE_GLSL:''}
   float column(float x,float centre,float width){return exp(-pow((x-centre)/width,2.0));}
   void main(){float x=p.x,z=p.z;float ripple=sin(z*17.+sin(x*.43+time*.65)*4.+time*1.7)*.48+sin(z*31.-x*.68-time)*.25+sin(x*2.9+z*8.4+time*.8)*.27;float streak=pow(max(0.,ripple*.5+.51),3.);
     float sw=sin(z*.65+time*.9)*1.55+sin(z*2.7+x*.34)*.64;
     vec3 c=vec3(.008,.022,.055)+vec3(.013,.042,.073)*(.55+.45*sin(z*.34+x*.13));
     float bank=exp(-max(0.,z-5.)*.025);float eye=column(x+sw,-2.,10.5),gold=column(x+sw,-25.,4.4),bridge=column(x+sw,-37.,8.);
-    vec3 wave=mix(vec3(.09,.35,.75),vec3(.92,.12,.48),.5+.5*sin(time*.55+x*.17));
+    vec3 wave=mix(vec3(.09,.35,.75),vec3(.92,.12,.48),.5+.5*sin(time*.55+x*.17));${wave?`
+    /* a broad smooth pool by each wall, and the Wheel's own streaks */vec3 lit=waveColour(0.,x/27.+.5);wave=mix(wave,lit*.9,waveK);
+    c+=lit*waveK*(.85+.15*ripple)*.2*(exp(-max(0.,z-4.2)*.3-pow(x/15.,2.))+.8*exp(-max(0.,21.-z)*.3-pow(x/17.,2.)));`:''}
     c+=bank*(eye*wave*1.45+gold*vec3(1.,.61,.16)*.95+bridge*vec3(.85,.50,.14)*.35)*streak;
     c+=vec3(.10,.19,.36)*column(x+sw,23.,7.)*streak*.35;
     gl_FragColor=vec4(c,1.);
@@ -140,11 +148,13 @@ export class NyeFinale{
   for(const z of [6.5,9.5]){box(bridge,rail,25,.07,.07,-31,3.03,z);for(let i=0;i<20;i++)box(bridge,rail,.05,.57,.05,-43+i*1.26,2.75,z);}
   for(let i=0;i<7;i++){const x=-43+i*4;bar(bridge,rail,v(x,2.65,9.6),v(x,4.15,9.6),.045);box(bridge,lamp,.15,.18,.15,x,4.18,9.6);}
   box(shore,m(0x252e3d),125,.28,8,0,-.10,0);box(shore,stoneDark,125,.34,.42,0,.07,4.18);
-  for(let i=0;i<37;i++){const x=-57+i*3.2;box(shore,rail,.055,1.0,.055,x,.52,4.06);box(shore,rail,3.15,.055,.06,x+1.55,1.02,4.06);if(i%2===0){bar(shore,rail,v(x,0,3.6),v(x,2.45,3.6),.035);box(shore,lamp,.13,.15,.15,x,2.49,3.6);}}
+  const railing=this.wave?this.wave.light(rail.clone(),{foot:0,top:27,left:-13.4,right:13.4,gain:.3}):rail;
+  for(let i=0;i<37;i++){const x=-57+i*3.2;box(shore,railing,.055,1.0,.055,x,.52,4.06);box(shore,railing,3.15,.055,.06,x+1.55,1.02,4.06);if(i%2===0){bar(shore,rail,v(x,0,3.6),v(x,2.45,3.6),.035);box(shore,lamp,.13,.15,.15,x,2.49,3.6);}}
   bridge.position.x=6;for(const o of [city,west,tower,bridge,shore])batchStaticMeshes(o);
  }
  private write(p:ReturnType<typeof points>,i:number,pos:T.Vector3,c:T.Color,size:number,alpha:number){p.pos.set([pos.x,pos.y,pos.z],i*3);p.tint.set([c.r,c.g,c.b],i*3);p.size[i]=size;p.alpha[i]=alpha;}
  private trail(i:number,pos:T.Vector3,c:T.Color,alpha:number){this.trailPos.set([pos.x,pos.y,pos.z],i*3);this.trailTint.set([c.r,c.g,c.b],i*3);this.trailAlpha[i]=alpha;}
+ private paint(t:number,p:number,c:T.Color){if(this.wave?.on)this.wave.mix(WHEEL_REST,...wheelPlace(p),c);else eyeShowColour(t,p,c);}
  private flush(p:ReturnType<typeof points>,n:number){p.geo.setDrawRange(0,n);for(const a of Object.values(p.geo.attributes))a.needsUpdate=true;}
  /** `sky` false keeps the river, city and Eye lit with no bursts overhead. */
  update(t:number,fault:number|null=null,sky=true){
@@ -166,8 +176,8 @@ export class NyeFinale{
    }
   }
   this.flush(this.spark,index);this.flush(this.halo,halos);this.trailGeo.setDrawRange(0,trails);for(const a of Object.values(this.trailGeo.attributes))a.needsUpdate=true;
-  for(let i=0;i<192;i++){const p=i/192,a=p*Math.PI*2;eyeShowColour(clock,p,tmpColor);this.write(this.rim,i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.59),tmpColor,2.15+.75*Math.sin(clock*3+p*18)**2,.98);}
-  for(let i=0;i<32;i++){const p=i/32,a=p*Math.PI*2;eyeShowColour(clock,p,tmpColor);this.write(this.rim,192+i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.82),tmpColor,8.1,i===fault?0:.53);}
+  for(let i=0;i<192;i++){const p=i/192,a=p*Math.PI*2;this.paint(clock,p,tmpColor);this.write(this.rim,i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.59),tmpColor,2.15+.75*Math.sin(clock*3+p*18)**2,.98);}
+  for(let i=0;i<32;i++){const p=i/32,a=p*Math.PI*2;this.paint(clock,p,tmpColor);this.write(this.rim,192+i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.82),tmpColor,8.1,i===fault?0:.53);}
   this.flush(this.rim,224);
  }
 }

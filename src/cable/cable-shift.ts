@@ -41,6 +41,8 @@ const THUMB_SHOT=1.6,WATCH=2.2,PATIENCE=9,COMING_IN=4.5;
 const PEEK=1.8;
 /** The most the forklift is watched setting the pallet down, as the job starts. Any touch ends this as well, and nothing waits for it. */
 const WATCH_DROP=4.6;
+/** START waits this long for the forklift, in seconds. After that the ramps are simply on the grass already. */
+const FORK_WAIT=8;
 /** GUESS: who drives the forklift that brings the ramps. Nobody who is on this job already. */
 const FORK_DRIVER:DriverId='colin';
 /** Where the picture of the gate is taken from: inside, off the public's way. */
@@ -78,9 +80,17 @@ export class CableShift{
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  /** `old` opens the first Cable Crew job, kept until this one is accepted. */
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]),s=new CableShift(host,audio,exit,art,{me,mate},old);await s.fetchFork();return s;}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]),s=new CableShift(host,audio,exit,art,{me,mate},old);/* The card is up: every button on it has to work, so nothing here waits for the forklift. START does. */void s.fetchFork();return s;}
  /** Only a job that is about to start needs the forklift. Without it the ramps are simply there already. */
- private async fetchFork(){if(this.fork||!['brief','result'].includes(this.job.s.phase))return;try{const f=await ManualForklift.create(this.audio,RAMP_PALLET.tineAt,RAMP_PALLET.forkTip,FORK_DRIVER);if(this.dead||this.fork){f.dispose();return;}f.root.visible=false;f.setOperatorVisible(true);this.fork=f;this.scene.add(f.root);/* Waiting with the pallet on its forks while the job is read out. */if(this.job.s.phase==='brief')this.begin(this.job.s);}catch{/* no forklift this time */}}
+ private async fetchFork(){
+  if(this.fork||this.fetching||!['brief','result'].includes(this.job.s.phase))return;this.fetching=true;let f:ManualForklift|null=null;
+  try{f=await ManualForklift.create(this.audio,RAMP_PALLET.tineAt,RAMP_PALLET.forkTip,FORK_DRIVER);}catch{/* no forklift this time */}
+  this.fetching=false;if(this.dead){f?.dispose();return;}if(!f){this.go();return;}f.root.visible=false;f.setOperatorVisible(true);this.fork=f;this.scene.add(f.root);/* Waiting with the pallet on its forks while the job is read out. */if(this.job.s.phase==='brief')this.begin(this.job.s);this.go();
+ }
+ private fetching=false;/** seconds since START was pressed with the forklift still on its way, null otherwise */private starting:number|null=null;
+ /** START was pressed and there is nothing more to wait for. */
+ private go(){if(this.starting!==null&&!this.dead){this.starting=null;this.start();}}
+ private start(){const s=this.job.s;this.begin({...freshSave({stars:s.stars,tip:s.tip}),phase:'push'});this.audio.setMusicCue('timed');this.voice.enter('shift-1','gaffer.cable.intro');this.root.focus({preventScroll:true});}
  private forkOn=false;private dropFork(){this.forkOn=false;this.fork?.stop();if(this.fork)this.fork.root.visible=false;}
  /** The machine where the job has it, and the way out open for it. */
  private drive(dt:number){const d=this.job.drop,f=this.fork;if(d&&f){if(!f.root.visible)f.root.visible=true;if(this.active&&!this.forkOn){this.forkOn=true;f.start();}f.sync(d.pose,dt,undefined,d.input);if(this.forkOn)f.sound(dt,d.pose,d.input);}else if(f?.root.visible)this.dropFork();
@@ -97,7 +107,7 @@ export class CableShift{
  private begin(s:CableSave){this.dropFork();this.job=new CableJob(s,!!this.fork);this.keep();this.peek=null;this.watch=this.job.drop&&s.phase==='push'?WATCH_DROP:0;this.restore();if(this.job.drop){this.venue.gate(9,true);this.gateShut=false;}else{this.gateShut=true;if(s.phase!=='push')void this.fetchFork();}}
  private choose(k:string){
   this.audio.play('click');const s=this.job.s;
-  if(k==='start'){this.begin({...freshSave({stars:s.stars,tip:s.tip}),phase:'push'});this.audio.setMusicCue('timed');this.voice.enter('shift-1','gaffer.cable.intro');this.root.focus({preventScroll:true});return;}
+  if(k==='start'){if(this.starting!==null||s.phase!=='brief')return;this.starting=0;if(this.fetching){this.hud();this.root.focus({preventScroll:true});}else this.go();return;}
   if(k==='again'){this.voice.reset();this.audio.setMusicCue('loading');this.begin(freshSave({stars:s.stars,tip:s.tip}));return;}
   if(k==='old'&&this.old){this.keep();this.old();return;}if(k==='leave')this.press('exit','');
  }
@@ -150,7 +160,7 @@ export class CableShift{
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
   if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Gates held '+r.late+' s. Tip £'+r.tip:'Covered before the gates. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>No snags, and not a trip hazard in sight.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Cable Crew')+'<button type="button" data-sl="leave">Workshop</button></div>';}
-  else card.innerHTML='<h3>'+SHIFT.name+'</h3><p>Run the signal cable between the stage and front of house, and cover it where the public cross. Gates open in '+Math.round(GUESS.gates/60)+' minutes.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
+  else card.innerHTML='<h3>'+SHIFT.name+'</h3><p>Run the signal cable between the stage and front of house, and cover it where the public cross. Gates open in '+Math.round(GUESS.gates/60)+' minutes.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start"'+(this.starting===null?'>Start':' disabled>Getting the forklift...')+'</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -200,6 +210,7 @@ export class CableShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),j=this.job;this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   if(done)this.ending(total);
+  if(this.starting!==null&&(this.starting+=total)>FORK_WAIT)this.go();
   this.drive(total);this.props.sync(total,j,this.time);this.cast.step(total,j,this.props,this.reduced,this.camera,this.view.clientHeight);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!r;if(r){b.children[0].textContent=r.verb;b.children[1].textContent=r.label;}}

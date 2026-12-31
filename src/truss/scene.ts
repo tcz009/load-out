@@ -17,7 +17,7 @@ import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '..
 import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, isDrumsheds, isLambdenTheatre, THEATRE_STAGE, type ClubProfile } from './room-blueprint';
 import { roomSurfaceMaterial } from './room-environment-art';
 import { buildLambdenAuditorium } from './lambden-theatre-art';
-import { HOUSE_SHOW, HouseLights } from './house-lights';
+import { HOUSE_LIGHT, HouseLights } from './house-lights';
 import { addBagleysArchitecture } from './bagleys-art';
 import { addRocketArt,isRocketRoom } from './rocket-art';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
@@ -1513,7 +1513,7 @@ export class TrussScene {
     if(lambden&&!active){this.perspective.fov=38;this.perspective.updateProjectionMatrix();}
     if(!active||!this.roomShell)return;
     // The theatre fades on its own fader, which also remembers the light to build by.
-    if(lambden)this.house??=new HouseLights({hemi:this.hemi,sun:this.sun,fill:this.fill},[this.hemi.intensity,this.sun.intensity,this.fill.intensity],[.65*HOUSE_SHOW,.48*HOUSE_SHOW,.60*HOUSE_SHOW],this.roomShell);
+    if(lambden)this.house??=new HouseLights({hemi:this.hemi,sun:this.sun,fill:this.fill},[this.hemi.intensity,this.sun.intensity,this.fill.intensity],[.65*HOUSE_LIGHT,.48*HOUSE_LIGHT,.60*HOUSE_LIGHT],this.roomShell);
     else this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
     const archivalRoom=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells';
     const drumsheds=Boolean(this.drumshedsRoom);
@@ -1540,7 +1540,7 @@ export class TrussScene {
         // Warm architectural accent washes and a small amount of glow, not a real lighting plot.
         const accent=new THREE.PointLight(0xffa95b,45,13,1.45);accent.position.set(6.5,8.6,10.3);group.add(accent);
         const audienceAccent=new THREE.PointLight(0xffc27a,30,14,1.5);audienceAccent.position.set(6.5,6.2,17.6);group.add(audienceAccent);
-        this.house?.down([[accent,45*.5],[audienceAccent,30*HOUSE_SHOW]]);
+        this.house?.down([[accent,45*HOUSE_LIGHT],[audienceAccent,30*HOUSE_LIGHT]]);
       }
       // Illustrative house-light bars distinguish the former printing halls.
       // Energise only the show preview once the player installs show lights.

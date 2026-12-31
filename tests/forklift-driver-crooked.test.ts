@@ -6,6 +6,11 @@ import {LET_GO,type Held} from './e2e/forklift-driver';
 import * as moves from './e2e/station-moves';
 import {SLOW,type Machine,drive,leg,seen,small} from './forklift-driver-model';
 // The hand driving checks are in three files only so that they run side by side.
+/* How slow a picture the driver can cope with, from the crooked start of the Pit Team browser test with keys that come up
+ * to two pictures late, 200 starts each. Before the channels were mended (see forklift-channel-free.test.ts) and the driver
+ * learnt to pull away forwards too: 0 stuck at 10 pictures a second, 11 at 5, 71 at 3.3. Since then: 0, 0 and 29.
+ * So under about 4 pictures a second it is not reliable: there a red browser test may be the driver. Its message says so,
+ * and it still fails. */
 describe('hand driving on a slow picture',()=>{
  it('Pit Team keys from a crooked start in front of the dolly, at any pace',async()=>{
   for(const span of [1/60,.034,.07,.135,.2,.29])for(const late of [0,1])for(const at of [[-8.72,5.069,1.493],[-8.601,4.965,1.998],[-12.5,4.7,1.5]] as const){const r=await leg('collect',true,span,late,at);expect(r.ok,[span,late,at,r.why].join(' ')).toBe(true);}

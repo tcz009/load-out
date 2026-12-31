@@ -55,13 +55,15 @@ describe('Lambden Palace, the room',()=>{
  });
  it('brings the house down smoothly for the show, and right back up to build by',()=>{
   const sky={hemi:new THREE.HemisphereLight(0,0,1.35),sun:new THREE.DirectionalLight(0,2.7),fill:new THREE.DirectionalLight(0,.85)},wash=new THREE.PointLight(0,45),theirs=new THREE.PointLight(0,26);
-  const hall=buildLambdenAuditorium(),glow=(name:string)=>{let v=-1;hall.traverse(o=>{if(o instanceof THREE.Mesh&&o.name===name)v=(o.material as THREE.MeshStandardMaterial).emissiveIntensity;});return v;},full=glow('lambden-lamp');
+  const hall=buildLambdenAuditorium(),glow=(name:string)=>{let v=-1;hall.traverse(o=>{if(o instanceof THREE.Mesh&&o.name===name)v=(o.material as THREE.MeshStandardMaterial).emissiveIntensity;});return v;},full=glow('lambden-lamp'),
+   wall=()=>{let v=new THREE.Color();hall.traverse(o=>{if(o instanceof THREE.Mesh&&o.name==='lambden-cream')v=(o.material as THREE.MeshStandardMaterial).color.clone();});return v;},day=wall();
   const house=new HouseLights(sky,[1.35,2.7,.85],[.2,.1,.2],hall);house.down([[wash,15]]);
   expect(sky.hemi.intensity).toBe(1.35);expect(wash.intensity).toBe(0);
   let last=1.35,biggest=0;for(let t=0;t<HOUSE_FADE_S-.001;t+=.05){expect(house.step(.05)).toBe(true);expect(sky.hemi.intensity).toBeLessThan(last);biggest=Math.max(biggest,last-sky.hemi.intensity);last=sky.hemi.intensity;}
   expect(biggest).toBeLessThan(.07);expect(sky.hemi.intensity).toBeCloseTo(.2,3);expect(wash.intensity).toBeCloseTo(15,3);expect(theirs.intensity).toBe(26);
   expect(glow('lambden-lamp')).toBeCloseTo(full*HOUSE_SHOW,3);expect(glow('lambden-gold')).toBeGreaterThan(.2);
+  expect(wall().r/day.r).toBeLessThan(.5);expect(wall().r/day.r).toBeGreaterThan(wall().b/day.b);
   house.up();for(let i=0;i<40;i++)house.step(.05);
-  expect([sky.hemi.intensity,sky.sun.intensity,sky.fill.intensity]).toEqual([1.35,2.7,.85]);expect(glow('lambden-lamp')).toBe(full);expect(glow('lambden-gold')).toBe(0);expect(house.step(.05)).toBe(false);
+  expect([sky.hemi.intensity,sky.sun.intensity,sky.fill.intensity]).toEqual([1.35,2.7,.85]);expect(glow('lambden-lamp')).toBe(full);expect(glow('lambden-gold')).toBe(0);expect(wall().equals(day)).toBe(true);expect(house.step(.05)).toBe(false);
  });
 });

@@ -20,7 +20,7 @@ export const PIT_DOLLY={x:-3.75,z:3,yaw:-Math.PI/2,halfX:.76,halfZ:.66} as const
 /** Where the tin stands while the crew bolt up: beside the dolly, off every carry. */
 export const PIT_TIN={x:-2.75,z:4.45} as const;
 export type PitSlot={x:number;z:number;yaw:number};
-const PIN_Y=.62,LEVEL=.72,TIN_ON_STACK=-.3,PACE=1.7,/** How far the shoulders come forward for work at the floor. */BEND=.28;
+const PIN_Y=.62,LEVEL=.72,TIN_ON_STACK=-.3,PACE=1.7,/** How far the shoulders come forward for work at the floor. */BEND=.28,/** Nobody is flung round with a barrier in their hands: metres a second the outer person goes while they turn it, how far out they stand, and real seconds for the two to change ends, one after the other. */TURN_PACE=1.65,OUT=.83,SWAP=2.2;
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),lerp=T.MathUtils.lerp;
 const spin=(a:number,b:number,u:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
 /** Which end of a section, -1 or 1 in its own frame, meets one that is already
@@ -104,9 +104,9 @@ export class PitSectionCrew{
  private beats(g:T.Group,index:number,slot:PitSlot){
   const seat=this.seat(index),high=Math.max(LEVEL,seat.y+.06),r=pitRoute(slot),out=r.out.clone().setY(high),drawn=V(seat.x+DRAWN,seat.y+.01,seat.z),up=drawn.clone().setY(high),y0=PIT_DOLLY.yaw,front=Math.abs(Math.sin(slot.yaw))<.5,down=V(slot.x,0,slot.z);
   const go=(from:T.Vector3,to:T.Vector3,yaw:number,speed=1.35,back=1,then=1)=>({t:from.distanceTo(to)/speed+.2,at:(u:number)=>this.hold(g,from.clone().lerp(to,u),yaw,0,1,lerp(back,then,u))});
-  const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))/1.45,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
+  const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))*1.5*OUT/TURN_PACE*PACE,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
   // Drawn half off the stack by its end, taken by its sides while the far edge still lies there, and only then lifted.
-  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
+  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:SWAP*PACE,even:true,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
   let yaw:number=y0;
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
