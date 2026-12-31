@@ -26,6 +26,11 @@ KNOWN means the owner said so. SEEN means it is in the owner's own private film 
 
 **Missing it.** The light stops at the yellow edge and cannot go in the gap. Its own number is still its own: the crew finish that push, and the player has the next one. No crash, no lost points, no telling off.
 
+## Up to the platform
+SEEN (rule 83): off the lorry, along the wet path under the trees, up the visitors' own walkway between its handrails, one person to a light, leaning into it. The lights wait nose to tail at the top. Nothing rolls back: the brake holds as soon as the push stops.
+At the top the straps come off. The player does it once, while their first pod is still a good way off: on the light next to theirs, then on their own, holding the button for each of two straps. They lie in a heap on the board from then on. The crew see to the rest.
+**GUESS**: the walkway climbs 0.8 m in 10 m (`WALK`), and one base in three is bare silver with a zigzag between the rails.
+
 ## Who is there
 All finished 3D people, one of each. Nobody wears a hard hat on this job, nothing goes up overhead; everybody has a head torch (rule 50).
 | Who | Where |
@@ -36,13 +41,13 @@ All finished 3D people, one of each. Nobody wears a hard hat on this job, nothin
 | The rigger and Jake | the other gang's two pushers |
 | Rosa | in the doorway for the other gang |
 | Sam | the supervisor: watches at the doorway, gives the go, steps in behind it |
-| Lee | security, on the platform |
+| Lee | bent over the cables on the last lights in line while the pods go round; by the desk otherwise |
 
 ## The strike
 **GUESS**, not seen: the same in reverse, back to the line and on to the lorries.
 
 ## The rest of the shift
-The early crew have done 22 pods. Ten are left going in and six coming out (`EARLY_IN`, `EARLY_OUT`, `EARLY_HOME`). A steady player takes 8:29 on the first shift, 8:50 on the second and 9:42 on the third. Old saves still open.
+The early crew have done 22 pods. Ten are left going in and six coming out, three on the third shift (`EARLY_IN`, `earlyOut`, `earlyHome`). A steady player takes 8:51 on the first shift, 8:53 on the second and 9:23 on the third; somebody two seconds slow on every move, 9:03, 9:20 and 9:30. Old saves still open.
 
 ## The lorries
 SEEN: two side by side, lit white inside, lights upright. **GUESS**: a tail lift, taken from the restock job: roll on, brake on, hold the button down, brake off, roll off.

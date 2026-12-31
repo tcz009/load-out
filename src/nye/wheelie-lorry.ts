@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {compactPlantProp,loadPlantArt} from '../plant/native-plant';
 import {RESTOCK_MODEL_URLS} from '../site-service/restock-assets';
-import {LORRY} from './wheelie-plan';
+import {LORRY,levelAt} from './wheelie-plan';
 import type {Wagon} from './wheelie-shift';
 /** The restock job's own lorry with its tail lift, for Big Wheelie: our own colours, no signs, and white light inside. */
 const PI=Math.PI,/** The model's middle to its back doors, and its floor as drawn. */BACK=8.5,DECK=1.179,DEEPER=1.5,MOVING=['Door-1','Door1','LiftHinge'] as const;
@@ -27,7 +27,7 @@ export class Lorry{
  }
  /** `ramp` 0 with the plate folded up behind the doors, `lift` how high it is. */
  set(w:Wagon){
-  this.root.visible=w.here;if(!w.here)return;this.root.position.set(w.x,0,w.tail-BACK-w.away);this.hinge.rotation.x=PI*.49*(1-w.ramp);this.lift.position.y=w.lift-DECK;this.lip.position.y=this.lift.position.y+.059;
+  this.root.visible=w.here;if(!w.here)return;this.root.position.set(w.x,levelAt(w.tail),w.tail-BACK-w.away);this.hinge.rotation.x=PI*.49*(1-w.ramp);this.lift.position.y=w.lift-DECK;this.lip.position.y=this.lift.position.y+.059;
   this.lip.rotation.x=-Math.asin(LORRY.low/LORRY.lip)*Math.max(0,Math.min(1,(.5-w.lift)/(.5-LORRY.low)));this.doors[0].rotation.y=w.door*4.5;this.doors[1].rotation.y=-w.door*4.5;
  }
 }

@@ -679,7 +679,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 #### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
 
 - **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/wheel-pod-light-far.glb`) · **Version:** 1.0.0 · **Screens:** `nye-crew`
-- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 288.0 KB
 - **Goes to:** replace `public/assets/festival-kit/models/wheel-pod-light-far.glb` or add the new file at the path in the register
 - **Why:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
 - **Art brief:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.

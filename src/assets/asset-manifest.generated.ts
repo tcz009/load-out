@@ -16332,13 +16332,13 @@ export const ASSET_MANIFEST: AssetManifest = {
         "origin": "Ground level at the model origin.",
         "animations": "None baked. States set named joints.",
         "bones": "None — rigid node hierarchy.",
-        "nodes": "Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up.",
+        "nodes": "Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. Show Frame or Silver, and Straps or Slack, never both.",
         "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
         "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
         "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "11556 triangles, 18 draw calls, 405748 bytes.",
+        "budget": "13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/wheel-pod-light.glb"
@@ -16351,7 +16351,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       "format": "glb",
       "status": "production",
       "priority": "P1",
-      "maxBytes": 262144,
+      "maxBytes": 294912,
       "screens": [
         "nye-crew"
       ],
@@ -16373,13 +16373,13 @@ export const ASSET_MANIFEST: AssetManifest = {
         "origin": "Ground level at the model origin.",
         "animations": "None baked. States set named joints.",
         "bones": "None — rigid node hierarchy.",
-        "nodes": "WheelPodLight with Body and Lit.",
+        "nodes": "WheelPodLight with Body, Lit and Frame or Silver: show one frame.",
         "materials": "4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm.",
         "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
         "attachments": "Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33.",
         "loadingPoints": "None.",
         "connectionPoints": "None.",
-        "budget": "4656 triangles, 4 draw calls, 244864 bytes.",
+        "budget": "4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/wheel-pod-light-far.glb"

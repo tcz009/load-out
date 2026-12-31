@@ -5,7 +5,7 @@ import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
 import type {Actor} from '../site-service/crew-verbs';
 import {headTorch} from './wheelie-art';
-import {HOLD,LOW,DESK_SPOT,EDGE,PITCH} from './wheelie-plan';
+import {HOLD,LOW,DESK_SPOT,EDGE,PITCH,STRAP} from './wheelie-plan';
 import type {WheelieShift} from './wheelie-shift';
 /** The people of Big Wheelie as the approved 3D crew, one of each: the player, three on the lights, one
  * inside the pods, one at the doorway, one watching the edge, security. Jim is not here: he comes at the end. */
@@ -53,6 +53,7 @@ export class WheelieCast{
   const s=this.shift,t=s.touching(a);if(!t||a.posture.reach<.5)return null;const yaw=a.root.rotation.y,left=V(Math.cos(yaw),0,-Math.sin(yaw)),ahead=V(Math.sin(yaw),0,Math.cos(yaw));
   const sides=(hs:[Hold,Hold]):[Hold,Hold]=>hs[0].at.dot(left)>hs[1].at.dot(left)?[hs[1],hs[0]]:hs;
   if(t.on==='light'||t.on==='front'){const k=s.kit[t.id];k.updateMatrixWorld(true);const n=t.on==='light'?Math.sign(t.side??0):0,on:Pair=t.on==='front'?this.fronts:n?[between(this.high[n][0],this.low[n][0],t.low??0),between(this.high[n][1],this.low[n][1],t.low??0)]:this.backs;return sides(on.map(p=>({pose:'Flat' as const,at:k.localToWorld(p.at.clone()),palm:p.palm.clone().transformDirection(k.matrixWorld)})) as [Hold,Hold]);}
+  if(t.on==='strap'){const k=s.kit[t.id];k.updateMatrixWorld(true);return sides([-1,1].map(n=>({pose:'Flat' as const,at:k.localToWorld(V((t.side??1)*STRAP.out+n*STRAP.hand,STRAP.height+(t.low??0)*.05,STRAP.z+(t.low??0)*.05)),palm:V(0,-1,.35).normalize().transformDirection(k.matrixWorld),from:ahead.clone().negate()})) as [Hold,Hold]);}
   if(t.on==='case'){const c=s.spares[t.id];c.updateMatrixWorld(true);return sides([-1,1].map(x=>({pose:'Flat' as const,at:c.localToWorld(V(x*.262,.2,0)),palm:V(-x,0,0).transformDirection(c.matrixWorld)})) as [Hold,Hold]);}
   if(t.on==='plug'){const c=s.spares[t.id];return sides([-.12,.12].map(x=>({pose:'Flat' as const,at:c.position.clone().add(V(x,.452,-.05)),palm:DOWN.clone(),from:ahead.clone().negate()})) as [Hold,Hold]);}
   if(t.on==='desk')return sides([-.14,.14].map(z=>({pose:'Flat' as const,at:V(DESK_SPOT.x+.5,.95,DESK_SPOT.z+z),palm:DOWN.clone(),from:ahead.clone().negate()})) as [Hold,Hold]);

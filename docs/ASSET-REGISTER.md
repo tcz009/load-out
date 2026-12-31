@@ -187,8 +187,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` | GLB | 2200 triangles, 1 draw calls, 57724 bytes. |
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` | GLB | 2036 triangles, 1 draw calls, 71936 bytes. |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | `public/assets/festival-kit/models/stage-lighting-cart.glb` | GLB | 14500 triangles, 27 draw calls, 254832 bytes. |
-| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light.glb` | GLB | 11556 triangles, 18 draw calls, 405748 bytes. |
-| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light-far.glb` | GLB | 4656 triangles, 4 draw calls, 244864 bytes. |
+| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light.glb` | GLB | 13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles. |
+| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light-far.glb` | GLB | 4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn. |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | `public/assets/festival-kit/models/heras-green-cloth.glb` | GLB | 2948 triangles, 2 draw calls, 117220 bytes. |
 | `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33240 bytes. |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | `public/assets/festival-kit/models/event-mat.glb` | GLB | 596 triangles, 6 draw calls, 38636 bytes. |
@@ -7847,10 +7847,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.wheel-pod-light` — Pod light
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light.glb` (registry path `assets/festival-kit/models/wheel-pod-light.glb`; served from the public root, 396.2 KB)
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light.glb` (registry path `assets/festival-kit/models/wheel-pod-light.glb`; served from the public root, 487.2 KB)
 - **Purpose:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
 - **Screens:** `nye-crew`
-- **Format / max size:** GLB · max 512.0 KB · shipped 396.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 487.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
@@ -7868,22 +7868,22 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Origin | Ground level at the model origin. |
 | Animations | None baked. States set named joints. |
 | Bones | None — rigid node hierarchy. |
-| Bones / nodes | Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. |
+| Bones / nodes | Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. Show Frame or Silver, and Straps or Slack, never both. |
 | Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
 | Collision | Not supplied. Use bounds; the gameplay session owns collision. |
 | Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 11556 triangles, 18 draw calls, 405748 bytes. |
+| Budget | 13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light-far.glb` (registry path `assets/festival-kit/models/wheel-pod-light-far.glb`; served from the public root, 239.1 KB)
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light-far.glb` (registry path `assets/festival-kit/models/wheel-pod-light-far.glb`; served from the public root, 261.9 KB)
 - **Purpose:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
 - **Screens:** `nye-crew`
-- **Format / max size:** GLB · max 256.0 KB · shipped 239.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 288.0 KB · shipped 261.9 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
@@ -7901,13 +7901,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Origin | Ground level at the model origin. |
 | Animations | None baked. States set named joints. |
 | Bones | None — rigid node hierarchy. |
-| Bones / nodes | WheelPodLight with Body and Lit. |
+| Bones / nodes | WheelPodLight with Body, Lit and Frame or Silver: show one frame. |
 | Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
 | Collision | Not supplied. Use bounds; the gameplay session owns collision. |
 | Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 4656 triangles, 4 draw calls, 244864 bytes. |
+| Budget | 4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel

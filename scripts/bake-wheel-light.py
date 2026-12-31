@@ -2,7 +2,8 @@
 wheeled platform. Built with the tools in bake-changeover-kit.py.
 Run: blender -b -t 3 -P scripts/bake-wheel-light.py [-- --picture FILE]
 glTF space: x to the item's left, y up, z to its front (the strobe end). 1 unit = 1 metre, ground at y=0.
-Nodes: Body; Yoke (pans, stands part-way round as it is left for the road) > Head (tilts); Castor_* > Wheel_*, Brake_*.
+Nodes: Body; Yoke (pans, stands part-way round as it is left for the road) > Head (tilts); Castor_* > Wheel_*, Brake_*;
+Frame, black, and Silver, the same frame in bare metal with a zigzag: the game shows one or the other. Straps, and Slack: the same straps lying in a heap once they are off. The game shows one or the other.
 wheel-pod-light-far is the same thing, plainer, in one piece, for the ones across the platform.
 Materials of their own: Lens, StrobeFace, StrobeWarm, so the game can light them.
 Original design for the game. No maker, name or serial number is copied or written on anything.
@@ -44,13 +45,24 @@ def castor_parts(k,root):
  for key,x,z,yaw in (('FL',1,1,.0),('FR',-1,1,.22),('BL',1,-1,-.12),('BR',-1,-1,.05)):
   at=(x*(W/2-.075),0,z*(L/2-.085));add=lambda o:(at[0]+o[0],at[1]+o[1],at[2]+o[2]);c=k.place('Castor_'+key,shared[0][0],root,add(shared[0][2]))
   k.place('Wheel_'+key,shared[1][0],c,add(shared[1][2]));k.place('Brake_'+key,shared[2][0],c,add(shared[2][2]));c.rotation_euler[2]=yaw
-def platform(p):
- """Black board on a welded steel frame: a rail low down, short uprights, a rail under the board."""
+def frame(p,c='paint'):
+ """A welded frame: a rail low down, short uprights, a rail under the board. Black steel, or silver with a zigzag between the rails."""
  for y,h in ((.180,.034),(.306,.030)):
-  for x in (-1,1):p.box(x*(W/2-.020),y,0,.034,h,L-.012,'paint',.003)
-  for z in (-1,1):p.box(0,y,z*(L/2-.022),W-.074,h,.034,'paint',.003)
+  for x in (-1,1):p.box(x*(W/2-.020),y,0,.034,h,L-.012,c,.003)
+  for z in (-1,1):p.box(0,y,z*(L/2-.022),W-.074,h,.034,c,.003)
  for x in (-1,1):
-  for z in (-1,0,1):p.box(x*(W/2-.021),.243,z*(L/2-.024),.034,.094,.038,'paint',.003)
+  for z in (-1,0,1):p.box(x*(W/2-.021),.243,z*(L/2-.024),.034,.094,.038,c,.003)
+  if c!='paint':
+   n=8;e=[-L/2+.05+(L-.10)*i/n for i in range(n+1)]
+   for i in range(n):
+    if not FAR or i%2==0:p.tube((x*(W/2-.020),.196 if i%2 else .292,e[i]),(x*(W/2-.020),.292 if i%2 else .196,e[i+1]),.0095,c,4 if FAR else 6)
+ if c!='paint':
+  for z in (-1,1):
+   for i in range(4):
+    a,b=(-W/2+.05+(W-.10)*j/4 for j in (i,i+1));p.tube((a,.196 if i%2 else .292,z*(L/2-.022)),(b,.292 if i%2 else .196,z*(L/2-.022)),.0095,c,4 if FAR else 6)
+def platform(p):
+ """Black board, and the plates the castors are bolted to."""
+ for x in (-1,1):
   p.box(x*(W/2-.075),.168,L/2-.085,.105,.010,.105,'steel',.002);p.box(x*(W/2-.075),.168,-L/2+.085,.105,.010,.105,'steel',.002)
  p.box(0,.306,0,W-.074,.024,.034,'paint',.002)
  p.box(0,DECK-.012,0,W,.024,L,'plyblack',.004)
@@ -168,6 +180,18 @@ def straps(p,B):
  web(p,[(.204,B-.02,Z-.02),(.212,B+.004,Z+.02),(.196,B+.009,Z+.075),(.205,B-.010,Z+.120),(.222,B-.075,Z+.150),(.236,DECK+.050,Z+.190),(.250,DECK+.006,Z+.245),(.255,DECK+.004,Z+.300)],(1,0,.25),'webdark')
  for q in (-1,1):
   z=SZ-.018;web(p,[(q*.262,DECK+.120,z),(q*.272,DECK+.112,z-.004),(q*.330,DECK+.012,z-.045),(q*(W/2-.006),DECK+.004,z-.055),(q*(W/2+.0025),DECK+.001,z-.057),(q*(W/2+.0025),DECK-.045,z-.057)],(0,0,1))
+def slack(p):
+ """The same straps once they are off: folded over and over in a heap on the clear board, the ratchet on top."""
+ for n,(x,z,w,turn,c) in enumerate(((-.085,.120,.150,.35,'webbing'),(.105,.135,.130,-.5,'webdark'))):
+  pts=[];y=DECK+.006
+  for i in range(7):
+   a=turn+.16*sin(i*2.1+n);q=1 if i%2 else -1;d=(cos(a),sin(a));o=(.012*sin(i*1.7+n),.014*cos(i*2.3+n));h=w*(.5+.10*sin(i*1.3))
+   pts+=[(x+o[0]-q*d[0]*h,y,z+o[1]-q*d[1]*h),(x+o[0],y+.004,z+o[1]),(x+o[0]+q*d[0]*h,y+.002,z+o[1]+q*d[1]*h),(x+o[0]+q*d[0]*(h+.010),y+.007,z+o[1]+q*d[1]*(h+.010))];y+=.0085
+  web(p,pts,(-sin(turn),0,cos(turn)),c)
+ m=Matrix.Translation((-.080,DECK+.078,.120))@Matrix.Rotation(.9,4,'Y')@Matrix.Rotation(.10,4,'Z');q=Part()
+ for t in (-1,1):q.box(0,0,t*.026,.098,.022,.0035,'galv',.001);q.box(.030,.018,t*.023,.080,.014,.003,'galv',.001)
+ for xx in (-.040,-.012,.018):q.tube((xx,0,-.028),(xx,0,.028),.0058,'steel',7)
+ q.tube((.066,.020,-.028),(.066,.020,.028),.0072,'iron',7);p.join(q,m)
 def cables(p):
  """Loose coils both sides of the box and behind it, a blue plug, ends hanging over the edges, and the lead up to the light."""
  import random
@@ -192,15 +216,15 @@ def unit(far=False):
  global FAR
  FAR=far;kit.OUT=HERE.parent/'public/assets/festival-kit/models'
  k=Kit('wheel-pod-light'+('-far' if far else ''),(),lambda:{'lens':solid('Lens','0a1018',.2,.08),'strobeface':solid('StrobeFace','e9eceb',0,.42),'strobewarm':solid('StrobeWarm','e8b85a',0,.45)})
- r=k.place('WheelPodLight');p=Part();platform(p);B,yoke=light_base(p);face=strobe(p);straps(p,B);cables(p);label(p);h,g=head();neck=(0,B+.118,Z)
+ r=k.place('WheelPodLight');p=Part();platform(p);black=Part();frame(black);silver=Part();frame(silver,'galv');B,yoke=light_base(p);face=strobe(p);on=p if far else Part();straps(on,B);cables(p);label(p);h,g=head();neck=(0,B+.118,Z)
  if far:
   # All one piece, bar the glass and the strobe's face.
   M=Matrix.Translation((0,0,Z))@Matrix.Rotation(PAN,4,'Y')@Matrix.Translation((0,0,-Z));p.join(yoke,M);p.join(h,M);face.join(g,M)
   for x in (-1,1):
    for z in (-1,1):
     X,F=x*(W/2-.075),z*(L/2-.085);p.lathe((X-.016,.058,F-.026),(1,0,0),[(0,0),(0,.058),(.032,.058),(.032,0)],['grey','tyre','grey'],24);p.box(X,.115,F-.012,.054,.09,.05,'galv')
-  k.obj(p,'Body',r,smooth=38,weighted=False);k.obj(face,'Lit',r,weighted=False);k.export();return
- k.obj(p,'Body',r,smooth=38);k.obj(face,'Strobe',r,weighted=False)
+  k.obj(p,'Body',r,smooth=38,weighted=False);k.obj(black,'Frame',r,weighted=False);k.obj(silver,'Silver',r,weighted=False);k.obj(face,'Lit',r,weighted=False);k.export();return
+ k.obj(p,'Body',r,smooth=38);k.obj(face,'Strobe',r,weighted=False);off=Part();slack(off);k.obj(black,'Frame',r,smooth=38);k.obj(silver,'Silver',r,smooth=38);k.obj(on,'Straps',r,smooth=38);k.obj(off,'Slack',r,smooth=38)
  y=k.obj(yoke,'Yoke',r,neck,smooth=38);o=k.obj(h,'Head',y,PIVOT,smooth=40);k.obj(g,'Glass',o,PIVOT,weighted=False);y.rotation_euler[2]=PAN;castor_parts(k,r);k.export()
 def picture(file):
  """A quick look at it, lit like a street at night, from the front corner."""
@@ -217,5 +241,9 @@ if __name__=='__main__':
  unit(True)
  if '--far' in sys.argv:sys.exit()
  unit()
+ if '--slack' in sys.argv:bpy.data.objects['Straps'].hide_render=True
+ elif '--picture' in sys.argv:bpy.data.objects['Slack'].hide_render=True
+ if '--silver' in sys.argv:bpy.data.objects['Frame'].hide_render=True
+ elif '--picture' in sys.argv:bpy.data.objects['Silver'].hide_render=True
  a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
  if '--picture' in a:picture(a[a.index('--picture')+1])

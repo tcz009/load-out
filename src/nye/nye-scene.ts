@@ -8,7 +8,8 @@ import {NyeFinale,eyeShowColour} from './nye-finale';
 import {POD_COUNT,faultPod,podLabel} from './nye-state';
 import {NumberPlates,beamMesh,eyeArt} from './riverside-art';
 import {LAMP,Pods,bigRim,guides,platform,spareCase,surroundings} from './wheelie-art';
-import {EDGE,FAR,LORRY,PITCH,POD,SILL,SPARES,TRUCK,TRUCKS,WAIT_Z,podAt} from './wheelie-plan';
+import {walkway} from './wheelie-walk';
+import {EDGE,FAR,LORRY,PITCH,POD,SILL,SPARES,TRUCK,TRUCKS,WAIT_Z,levelAt,podAt} from './wheelie-plan';
 import {Lorry,type LorryArt} from './wheelie-lorry';
 import {WheelLights,type WheelLightArt} from './wheel-light';
 import {WheelieCast,type WheelieModels} from './wheelie-cast';
@@ -40,9 +41,9 @@ export class NyeScene{
   this.moon.castShadow=true;Object.assign(this.moon.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});this.moon.shadow.mapSize.set(1024,1024);this.moon.shadow.normalBias=.03;
   const purple=new T.PointLight(0x9a5cff,70,34,1.6);purple.position.set(0,7,12);const warm=new T.PointLight(0xffc98a,26,20,1.7);warm.position.set(9,4,-3);
   world.add(this.moon,this.moon.target,new T.HemisphereLight(0x9fb4e6,0x4a3d5c,1.25),purple,warm);
-  world.add(platform(),surroundings(),this.rim.group);this.pods=new Pods(this.plates,Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));world.add(this.pods.group,this.beams);
+  world.add(platform(),walkway(),surroundings(),this.rim.group);this.pods=new Pods(this.plates,Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));world.add(this.pods.group,this.beams);
   this.cast=new WheelieCast(shift,models,audio,lights.near,world);shift.seen=p=>this.inShot(p);
-  for(const k of shift.kit)world.add(k);this.units=new WheelLights(lights,shift.kit);world.add(this.units.group);
+  for(const k of shift.kit)world.add(k);this.units=new WheelLights(lights,shift.kit,shift.tied);world.add(this.units.group);
   shift.spares.forEach((c,i)=>{c.add(spareCase('C'+podLabel(SPARES[i])));world.add(c);});
   for(const t of TRUCKS){const l=new Lorry(lorry,['#efc638','#e8edf2','#3f7fd0','#d8552e'][t]);world.add(l.root);this.trucks.push(l);}host.dataset.trucks=String(this.trucks.length);
   world.add(this.guide.tape,this.guide.feet,this.guide.arrow);this.way=new WayMarker(host);
@@ -70,6 +71,7 @@ export class NyeScene{
   const t=this.time;this.units.glow(this.level);
   this.pods.set(s.turn,i=>s.number(i),i=>Math.max(this.lamps[i]*.34,this.level<.02||fault!==null&&i===s.dark||s.seat[i]===null?0:this.level*(.75+.25*Math.sin(t*2.4+i*.4))),(i,c)=>{eyeShowColour(t,i/POD_COUNT,c);c.lerp(this.steady,1-this.level);});this.rim.spin(s.turn);this.lightBeams(t,fault);
   s.wagons.forEach((w,i)=>this.trucks[i].set(w));
+  for(const id of s.tied){const p=s.kit[id].position,d=this.knot.copy(p).sub(this.camera.position),far=d.length();if(far>9||d.dot(this.camera.getWorldDirection(this.facing))<-.8)s.untie(id);}
   this.units.update(dt,this.camera.position,s.kit.findIndex((_,i)=>s.holder(i)===s.me));
   this.jim?.update(dt,this.camera);this.passed=-1;this.view(dt);if(this.passed>=0)this.pods.numbers[s.number(this.passed)-1].visible=false;this.guides();s.passing.shown(()=>{this.cast.update(dt,this.camera,this.renderer.domElement.height);this.renderer.render(this.world,this.camera);});this.stamp('platform');
  }
@@ -112,11 +114,13 @@ export class NyeScene{
   const s=this.shift,h=s.you,k=this.reduced?1:1-Math.exp(-dt*4.2),tall=this.upright;
   if(this.overview){const d=V(Math.sin(this.look),0,-Math.cos(this.look));this.aim(V(0,tall?27:17,-4).addScaledVector(d,tall?25:21),V(0,0,-4),k,tall?58:46);return;}
   if(h&&h.kind!=='signal'){this.follow(h,k);return;}
+  // Bent over the straps: over the shoulder, near enough to see the hands.
+  if(s.undoing){const q=s.me.root.position,y=s.me.root.rotation.y,f=V(Math.sin(y),0,Math.cos(y)),side=V(-f.z,0,f.x),u=s.kit[s.undoing.id].position;this.aim(V(q.x,tall?2.15:1.95,q.z).addScaledVector(f,-(tall?1.25:1.1)).addScaledVector(side,.95),V(u.x,.42,u.z+.25),k,tall?56:46);return;}
   const p=s.me.root.position,phase=s.state.phase;
   if(phase==='show'||phase==='ready'&&!h){const a=this.look;this.aim(V(Math.sin(a)*9+3,3.2,-7.5),V(0,3.2,7.5),k,tall?66:52);return;}
   if(phase==='dispatch'&&h||phase==='complete'){this.aim(V(p.x+3.4+Math.sin(this.look)*3,3.6,-4.4),V(p.x-1.2,1.1,-14),k,tall?58:46);return;}
   // Coming on: past the last truck, over the lights already in line, to the pods the early crew have filled.
-  if(phase==='unload'&&!s.auto&&s.time<OPENING){const u=s.time/OPENING;this.aim(V(lerp(.9,.2,u),lerp(1.7,2.2,u),FAR[0].tail+lerp(6.2,7.4,u)),V(0,1.75,FAR[0].tail),1,tall?64:52);return;}
+  if(phase==='unload'&&!s.auto&&s.time<OPENING){const u=s.time/OPENING;this.aim(V(lerp(.9,.2,u),lerp(1.7,2.2,u)+levelAt(FAR[0].tail),FAR[0].tail+lerp(6.2,7.4,u)),V(0,1.75+levelAt(FAR[0].tail),FAR[0].tail),1,tall?64:52);return;}
   // Waiting your turn at the trucks: all four, and who is on them.
   if(phase==='pack'&&p.z<-5&&!s.busy&&!s.auto||phase==='dispatch'&&!h){const a=this.look;this.aim(V(p.x*.35+Math.sin(a)*6,tall?6.4:4.8,TRUCK.foot+10.4+(1-Math.cos(a))*3),V(p.x*.1,.7,TRUCK.foot-.6),k*.6,tall?66:52);return;}
   // Just off the brake: the camera stays where it is, in the doorway behind you.
@@ -130,21 +134,21 @@ export class NyeScene{
   if(this.shift.inPod>=0&&h.body.z>EDGE-.2){const x=this.shift.door(this.shift.inPod),q=h.body;if(!this.leaving){this.leaving=true;this.framed=false;}this.aim(V(x-.4,2,Math.min(q.z+3.1,SILL+POD.back-.15)),V(lerp(x-.1,q.x,.4),.85,q.z-2.4),k,this.upright?64:52);return;}
   this.leaving=false;const b=h.body,tall=this.upright,yaw=b.yaw+this.look,f=V(Math.sin(yaw),0,Math.cos(yaw)),/* With a pod to meet: further back, so there is night sky and wheel either side of it. */pod=h.kind==='push'&&this.shift.target>=0&&!h.back,back=pod?tall?6.3:4.9:h.kind==='push'?4.3:3.9,near=this.roomBehind(b,f,back,tall),floor=this.floor+=(this.shift.me.root.position.y-this.floor)*Math.min(1,k*2),high=(tall?2.75:2.45)+floor,eye=V(b.x-f.x*near,high,b.z-f.z*near);
   // Inside a lorry with you: under its roof and between its sides. Otherwise it stays outside one.
-  for(const w of this.shift.wagons){if(!w.here||w.away>.1||Math.abs(eye.x-w.x)>LORRY.half+.1)continue;const inside=b.z<w.tail+1&&Math.abs(b.x-w.x)<LORRY.half;if(eye.z<w.tail+.3){if(inside){eye.y=Math.min(eye.y,LORRY.floor+2.05);eye.x=clamp(eye.x,w.x-.8,w.x+.8);eye.z=Math.max(eye.z,w.tail-LORRY.body+.3);}else eye.z=w.tail+.3;}}
+  for(const w of this.shift.wagons){if(!w.here||w.away>.1||Math.abs(eye.x-w.x)>LORRY.half+.1)continue;const inside=b.z<w.tail+1&&Math.abs(b.x-w.x)<LORRY.half;if(eye.z<w.tail+.3){if(inside){eye.y=Math.min(eye.y,levelAt(w.tail)+LORRY.floor+2.05);eye.x=clamp(eye.x,w.x-.8,w.x+.8);eye.z=Math.max(eye.z,w.tail-LORRY.body+.3);}else eye.z=w.tail+.3;}}
   // At the doorway: up over your own shoulder, off to the side your mate is not on, so the one inside is seen; then down
   // and in through the doorway behind you, under its roof, all in one move.
   const p=this.shift.target,atDoor=pod&&p>=0&&b.z>WAIT_Z-.9&&Math.abs(this.shift.door(p)-b.x)<1.9;this.door=clamp(this.door+(atDoor?1:-1)*Math.min(.1,Math.max(0,this.time-this.doorAt))*.9,0,1);this.doorAt=this.time;
   const w=T.MathUtils.smoothstep(this.door,0,1),into=T.MathUtils.smoothstep(b.z,SILL-.3,SILL+2.5),aside=this.shift.me.root.position.x<b.x?-1:1;
-  if(pod&&w>0)eye.lerp(V(b.x+aside*lerp(tall?2.9:2.5,.3,into),lerp(tall?4.6:3.3,1.9,into),b.z-lerp(tall?3.1:2.6,3.5,into)),w);
+  if(pod&&w>0)eye.lerp(V(b.x+aside*lerp(tall?2.9:2.5,-.08,into),lerp(tall?4.6:3.3,2.32,into),b.z-lerp(tall?3.1:2.6,2.9,into)),w);
   // Its number is read by then, and would only swing past the camera.
   this.passed=pod&&w>.5&&into>.25?p:-1;
   // Turned round at the edge: the camera stays on the platform, and looks down over them.
   if(b.z<EDGE&&eye.z>EDGE-.5){eye.y+=(eye.z-EDGE+.5)*.6;eye.z=EDGE-.5;}
   // The higher it has to look from, the nearer to the player it looks.
-  const on=Math.max(.3,2.5-Math.max(0,eye.y-high)*1.6);const look=V(b.x+f.x*on,(pod?1.02:.72)+floor,b.z+f.z*on);if(pod&&w>0)look.lerp(V(b.x+aside*lerp(.1,0,into),lerp(.7,.95,into),b.z+lerp(.75,1.5,into)),w);this.aim(eye,look,k,tall?pod?68:62:52);
+  const on=Math.max(.3,2.5-Math.max(0,eye.y-high)*1.6);const look=V(b.x+f.x*on,(pod?1.02:.72)+floor,b.z+f.z*on);if(pod&&w>0)look.lerp(V(b.x+aside*lerp(.1,0,into),lerp(.7,.9,into),b.z+lerp(.75,1.5,into)),w);this.aim(eye,look,k,tall?pod?68:62:52);
  }
  /** Whoever or whatever is in the way behind the player goes round behind the camera: it comes in closer for them, and drifts back out. */
- private floor=0;private leaving=false;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
+ private readonly knot=V(0,0,0);private readonly facing=V(0,0,0);private floor=0;private leaving=false;/** The pod whose number the camera is about to go under, or -1. */private passed=-1;private door=0;private doorAt=0;private room=9;private roomAt=0;
  private roomBehind(b:{x:number;z:number},f:T.Vector3,back:number,tall:boolean):number{
   const s=this.shift;let free=back;const look=(x:number,z:number,size:number)=>{const dx=b.x-x,dz=b.z-z,behind=dx*f.x+dz*f.z,side=Math.abs(dx*f.z-dz*f.x);if(behind>1.5&&behind<back+.6&&side<size+(tall?.75:1.25))free=Math.min(free,Math.max(3.3,behind-size-.35));};
   for(const a of s.all)if(a!==s.me&&a.root.visible&&Math.abs(a.root.position.y-s.me.root.position.y)<.3)look(a.root.position.x,a.root.position.z,.35);
@@ -154,7 +158,7 @@ export class NyeScene{
  /** Tape where it goes, an arrow the way there, and a pointer when it is out of shot. */
  private guides(){
   const h=this.overview?null:this.shift.you,{tape,feet,arrow,posts,paint}=this.guide;tape.visible=feet.visible=arrow.visible=false;if(!h||h.kind==='signal'){this.way.hide();return;}
-  const mark=h.kind==='push'?tape:feet;mark.visible=true;mark.position.set(h.goal.x,h.kind==='push'&&h.goal.z>EDGE?.03:this.shift.ground(h.goal.x,h.goal.z),h.goal.z);mark.rotation.y=h.goal.yaw;posts.visible=mark===tape&&h.goal.z>EDGE;paint.color.setHex(h.ready||h.fit.on?0x63ef9c:0xffcf59);
+  const mark=h.kind==='push'?tape:feet;mark.visible=true;mark.position.set(h.goal.x,h.kind==='push'&&h.goal.z>EDGE?.03:this.shift.ground(h.goal.x,h.goal.z),h.goal.z);mark.rotation.y=h.goal.yaw;/* Only in a pod: never standing over the water before it comes. */const at=h.goal.z>EDGE?this.shift.target:0;if(h.kind==='push'&&(at<0||h.goal.z>EDGE&&Math.abs(this.shift.door(at)-h.goal.x)>1.6))mark.visible=false;posts.visible=mark===tape&&h.goal.z>EDGE;paint.color.setHex(h.ready||h.fit.on?0x63ef9c:0xffcf59);
   const [x,z]=h.route[0]??[h.goal.x,h.goal.z],b=h.body,dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);
   if(d>1.3&&!h.ready){const at=h.back?1.25:Math.min(d-.3,1.75);arrow.visible=true;arrow.position.set(b.x+dx/d*at,this.shift.ground(b.x+dx/d*at,b.z+dz/d*at)+.06+.02*Math.sin(this.time*5),b.z+dz/d*at);arrow.rotation.y=Math.atan2(dx,dz);}
   /* Near enough to read the number on the pod itself: the label would only say it again. */const own=this.shift.target,told=h.kind==='push'&&own>=0&&Math.abs(this.shift.door(own)-b.x)<PITCH*1.3&&b.z>0;if(h.fit.off>3.4&&!told)this.way.show({x:h.goal.x,z:h.goal.z,y:h.goal.z>EDGE?1.5:1},h.to,this.camera,this.host.clientWidth,this.host.clientHeight,this.upright?0:150);else this.way.hide();

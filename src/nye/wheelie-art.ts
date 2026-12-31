@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar,box,castor,lightHead,settle} from './riverside-art';
-import {BENCH,HOLD,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt,ringAt} from './wheelie-plan';
+import {BENCH,HOLD,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,WALK,YELLOW,doorX,isOpen,levelAt,podAt,ringAt} from './wheelie-plan';
 import {POD_COUNT} from './nye-state';
 /** Original artwork for the Big Wheelie platform: the light units, the pods, the
  * rails and everything round them. No brands, no real place. */
@@ -86,9 +86,9 @@ const strip=(from:number,to:number,m:T.Material,y:number)=>{const o=new T.Mesh(n
 export function platform():T.Group{
  const g=new T.Group(),steel=paint(0xc3ccd2,.85,.24),white=paint(0xe6eaee,.25,.45),dark=paint(0x262c36,.3,.6),wood=new T.MeshStandardMaterial({roughness:.7,map:canvas(128,128,x=>{for(let i=0;i<8;i++){x.fillStyle=['#8a5a34','#7c4f2c','#94633b','#84562f'][i%4];x.fillRect(i*16,0,15,128);x.fillStyle='#4d301b';x.fillRect(i*16+15,0,1,128);}})});
  const slabs=canvas(256,256,x=>{x.fillStyle='#a58f78';x.fillRect(0,0,256,256);for(let r=0;r<4;r++)for(let i=0;i<5;i++){const n=(r*7+i*13)%5;x.fillStyle=['#ab957d','#a18a72','#b09a83','#a6907a','#9c866f'][n];x.fillRect(((i*64+(r%2)*32)%320)-32+1,r*64+1,62,62);}});slabs.wrapS=slabs.wrapT=T.RepeatWrapping;
- const shape=new T.Shape([new T.Vector2(-17,10.6),new T.Vector2(17,10.6),new T.Vector2(17,-EDGE),new T.Vector2(-17,-EDGE)]);
+ const shape=new T.Shape([new T.Vector2(-17,-WALK.top),new T.Vector2(17,-WALK.top),new T.Vector2(17,-EDGE),new T.Vector2(-17,-EDGE)]);
  const floor=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-PI/2),new T.MeshStandardMaterial({map:slabs,roughness:.72,metalness:.05}));{const uv=floor.geometry.getAttribute('uv') as T.BufferAttribute;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4);}floor.receiveShadow=true;g.add(floor);
- const yard=new T.Mesh(new T.PlaneGeometry(90,84).rotateX(-PI/2),paint(0x31363d,.05,.9));yard.position.set(0,-.012,-52.5);yard.receiveShadow=true;g.add(yard);for(const x of [-31,31]){const s=new T.Mesh(new T.PlaneGeometry(28,22).rotateX(-PI/2),paint(0x3a3f45,.05,.9));s.position.set(x,-.014,-3);g.add(s);}
+ for(const x of [-31,31]){const s=new T.Mesh(new T.PlaneGeometry(28,22).rotateX(-PI/2),paint(0x3a3f45,.05,.9));s.position.set(x,-.014,-3);g.add(s);}
  // The wide ribbed yellow strip, the steel lip and the dark drop.
  const ribs=canvas(64,64,x=>{x.fillStyle='#f2c51d';x.fillRect(0,0,64,64);for(let i=0;i<4;i++){x.fillStyle='#b8900c';x.fillRect(0,i*16+11,64,4);x.fillStyle='#ffe168';x.fillRect(0,i*16+2,64,3);}});ribs.wrapS=ribs.wrapT=T.RepeatWrapping;ribs.repeat.set(34,3);
  g.add(strip(.04,YELLOW,new T.MeshStandardMaterial({map:ribs,roughness:.6}),.006),strip(-.02,.04,steel,.008));dark.side=T.DoubleSide;const wall=new T.Mesh(new T.PlaneGeometry(34,2.4),dark);wall.position.set(0,-1.2,EDGE);g.add(wall);
@@ -97,7 +97,7 @@ export function platform():T.Group{
  const lampGlow=new T.MeshBasicMaterial({color:0xffe2a8}),blue=paint(0x2458c8,.05,.7),flight=paint(0x20262e,.2,.6);
  for(const f of FURNITURE){const w=f.x1-f.x0,d=f.z1-f.z0,x=(f.x0+f.x1)/2,z=(f.z0+f.z1)/2;
   if(f.kind==='kiosk'){const k=new T.Mesh(new T.BoxGeometry(w,2.3,d),wood);k.position.set(x,1.15,z);k.castShadow=k.receiveShadow=true;g.add(k);box(rails,white,w+.7,.12,d+.8,x,2.42,z);const win=new T.Mesh(new T.PlaneGeometry(2.6,.95),new T.MeshBasicMaterial({color:0xffdf9f}));win.rotation.y=-PI/2;win.position.set(f.x0-.01,1.45,z);g.add(win);for(const dz of [-.65,.65])box(rails,white,.03,.95,.05,f.x0-.02,1.45,z+dz);}
-  if(f.kind==='lamp'){bar(rails,dark,V(x,0,z),V(x,3.5,z),.055);const base=new T.Mesh(new T.CylinderGeometry(.09,.16,.6,14),dark);base.position.set(x,.3,z);rails.add(base);for(const s of [-1,1])bar(rails,dark,V(x,3.3,z),V(x+s*.4,3.5,z),.03);for(const [dx,y] of [[-.42,3.68],[.42,3.68],[0,3.86]]){const b=new T.Mesh(new T.SphereGeometry(.17,18,12),lampGlow);b.position.set(x+dx,y,z);g.add(b);}}
+  if(f.kind==='lamp'){const y0=levelAt(z);bar(rails,dark,V(x,y0,z),V(x,y0+3.5,z),.055);const base=new T.Mesh(new T.CylinderGeometry(.09,.16,.6,14),dark);base.position.set(x,y0+.3,z);rails.add(base);for(const s of [-1,1])bar(rails,dark,V(x,y0+3.3,z),V(x+s*.4,y0+3.5,z),.03);for(const [dx,y] of [[-.42,3.68],[.42,3.68],[0,3.86]]){const b=new T.Mesh(new T.SphereGeometry(.17,18,12),lampGlow);b.position.set(x+dx,y0+y,z);g.add(b);}}
   if(f.kind==='belt'){const m=Math.max(2,Math.round(d/2)),at=(k:number)=>f.z0+.1+(d-.2)*k/m;for(let k=0;k<=m;k++){bar(rails,steel,V(x,0,at(k)),V(x,.98,at(k)),.026);const b=new T.Mesh(new T.CylinderGeometry(.16,.17,.03,20),dark);b.position.set(x,.016,at(k));rails.add(b);if(k<m)box(rails,blue,.008,.055,at(k+1)-at(k),x,.92,(at(k)+at(k+1))/2);}}
   if(f.kind==='cases')for(let k=0;k<4;k++){const h=k%2?.7:.95,cz=f.z0+.58+k*1.14;box(rails,flight,w-.1,h,1.04,x,h/2+.1,cz,.02);for(const y of [.14,h+.06])for(const s of [-1,1]){box(rails,steel,w-.06,.05,.04,x,y,cz+s*.52);}for(const sx of [-1,1])for(const s of [-1,1])box(rails,steel,.05,h,.05,x+sx*(w/2-.05),h/2+.1,cz+s*.51);}
  }

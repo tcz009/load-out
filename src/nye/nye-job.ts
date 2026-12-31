@@ -30,8 +30,8 @@ const STEPS:Record<NyePhase,[string,string]>={
 const PHASES=Object.keys(STEPS) as NyePhase[];
 const HOW:Partial<Record<string,string>>={
  'feetTAKE HOLD':'Walk round behind it and take hold.','push':'It’s heavy. Ease it off, steer early, slow down for the mark.','pushpod':'The pods keep creeping. Wait for your own number, go in together with your mate and right through to the far end, then brake on.','out':'Brake’s on. Out over the step before it leaves the platform.','feetWAVE IN':'You’re done. Wave the last ones in.','pushback':'Pull back on the stick to draw it out. The pod keeps moving.',
- 'feetPICK UP':'Three spares by the desk. Read the tags: you want C16.','carry':'Take it to pod 16.','feetCHECK IT':'Pod 16 has stayed dark. See what the desk says.','feetLIGHT IT UP':'Over to the desk.','signalPLUG IN':'Hold the button to plug it in.','signalBRAKE ON':'Brake on before the lift moves.','signalLET IT DOWN':'Hold the button: down she comes.','signalTAKE IT UP':'Hold the button: up she goes.','signalBRAKE OFF':'Down. Brake off, and roll it away.','signalSEND IT':'Give the driver the nod.'};
-const YARD=['kit.castors_rough','kit.castors_smooth','kit.flight_case_1','kit.flight_case_2','kit.butterfly_latch','kit.rubber_ramp_1','kit.rubber_ramp_2','kit.steeldeck_1','kit.steeldeck_2','kit.sliding_door','kit.roller_shutter','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.air_brake','machine.mast_down'] as const;
+ 'feetSTRAPS OFF':'Yours is a minute away. Get the straps off the next one.','signalSTRAPS OFF':'Hold it down: ratchet open, strap off. Then the other side.','feetPICK UP':'Three spares by the desk. Read the tags: you want C16.','carry':'Take it to pod 16.','feetCHECK IT':'Pod 16 has stayed dark. See what the desk says.','feetLIGHT IT UP':'Over to the desk.','signalPLUG IN':'Hold the button to plug it in.','signalBRAKE ON':'Brake on before the lift moves.','signalLET IT DOWN':'Hold the button: down she comes.','signalTAKE IT UP':'Hold the button: up she goes.','signalBRAKE OFF':'Down. Brake off, and roll it away.','signalSEND IT':'Give the driver the nod.'};
+const YARD=['kit.ratchet','kit.strap_pull','kit.castors_rough','kit.castors_smooth','kit.flight_case_1','kit.flight_case_2','kit.butterfly_latch','kit.rubber_ramp_1','kit.rubber_ramp_2','kit.steeldeck_1','kit.steeldeck_2','kit.sliding_door','kit.roller_shutter','machine.diesel_idle','machine.diesel_pull','machine.reverse_beep','machine.air_brake','machine.mast_down'] as const;
 /** Somebody who has put one light in its pod knows how it goes, tomorrow as well. */
 const PODS_KEY='loadout-big-wheelie-knows-pods';
 const knowsPods=()=>{try{return localStorage.getItem(PODS_KEY)==='1';}catch{return false;}},learnPods=()=>{try{localStorage.setItem(PODS_KEY,'1');}catch{/* Told again next time. */}};
@@ -99,7 +99,7 @@ export class NyeJob{
   return h?this.far(h):this.turn.on?['CREW','have got it',false]:this.shift.busy?['HANDS ON','just a second',false]:['STAND BY',this.state.phase==='dispatch'?'let the lorry pull away':'crew are clearing the way',false];
  }
  private far(h:Hands):[string,string,boolean]{
-  if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
+  if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.label==='STRAP'?'hold it down':h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
   if(h.ready&&h.kind==='push'&&h.hold)return [name,'stiff one: hold it down',true];
   if(h.ready)return [name,h.kind==='push'?'that’s it, brake on':'you’re there',true];if(h.back)return [name,'pull back',false];const f=h.fit;
   return [name,f.off<1.1?f.turn>.6?'square it up':f.on?'hold it there':'nearly there':f.off<9.95?f.off.toFixed(1)+' m':Math.round(f.off)+' m',f.on];
@@ -125,6 +125,8 @@ export class NyeJob{
   else if(e==='missed')this.tell('Never mind! The crew have got '+podLabel(id!)+'. You have the next one.');
   else if(e==='helped')this.tell('Got you! In it goes, before '+podLabel(id!)+' gets away.');
   else if(e==='round')this.tell('Pod 16 is coming round again.');
+  else if(e==='ratchet')this.sound.hit('kit.ratchet',.4,{rate:.95+Math.random()*.1});
+  else if(e==='strap')this.sound.hit('kit.strap_pull',.45);
   else if(e==='truck-in'||e==='truck-out')this.sound.hit('machine.air_brake',.4);
   else if(e==='ramp')this.sound.hit('kit.roller_shutter',.35);
  }
