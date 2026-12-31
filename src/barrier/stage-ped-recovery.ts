@@ -87,7 +87,7 @@ export class StagePedRecovery{
   * Then barriers across the vehicle road, then those by the forklift bays, then the far ends. */
  private choose(i:number,s:PedRecoveryScene){
   const at=this.crew[i].root.position,taken=new Set(this.workers.flatMap(w=>w.id===null?[]:[w.id]));
-  const later=this.workers.flatMap(w=>w.later?[w.later.id]:[]),options=s.installed.filter(id=>!taken.has(id)&&!later.includes(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:s.wanted.some(q=>away(q,p)<4.5)?-1:stagePedPriority(p)};});
+  const later=this.workers.flatMap(w=>w.later?[w.later.id]:[]),options=s.installed.filter(id=>!taken.has(id)&&!later.includes(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:s.wanted.some(q=>away(q,p)<4)?-1:stagePedPriority(p)};});
   if(!options.length)return null;
   const ready=options.filter(o=>o.wait<=.3);
   return (ready.length?ready.sort((a,b)=>a.rank-b.rank||(a.rank<2?a.far-b.far:b.far-a.far)):options.sort((a,b)=>a.wait-b.wait||a.rank-b.rank||a.far-b.far).slice(0,options[0].wait<1.5?1:0))[0]?.id??null;
