@@ -19,6 +19,7 @@ import {ReverseView,cannotSeePast} from './reverse-view';
 import {LeanOut,checkBoth,sideGaps} from './lean-out';
 import {CARRY,CASES,FORK_COURSES,PICK,SUBS,YARD,forkSteps,joinSteps,mayCross,onMark,parkedUp,partStart,yardSolids,type ForkCourse,type ForkPart} from './ticket-plan';
 import {banksmanSpot} from './ticket-mate';
+import {TicketCast,halfOf,loadTicketCrew,type TicketModels} from './ticket-cast';
 import {Cones,TicketRun,V,clamp,lerp,type TicketHost} from './ticket-run';
 /** The forklift ticket, driven: pick the cases up, back out because there is no
  * seeing past them, and let the banksman see you on to the mark. */
@@ -47,15 +48,15 @@ async function loadArt():Promise<Art>{
 export class ForkliftTicket extends TicketRun{
  protected readonly views=['From behind','From the cab','By the forks','From above'];
  private readonly c:ForkCourse;private motion:ForkliftMotion;private load:StillagePose={x:0,z:0,y:0,yaw:0};private readonly stack=new T.Group();private readonly fixed:Solid[];private readonly cones:Cones;private readonly copies:Copies[]=[];
- private readonly crew=makeMojoCrew('crew',2);private readonly walk=new CrewWalk();private readonly trunk:T.Group;private crosser:Crosser|null=null;
+ private readonly crew=makeMojoCrew('crew',2);private readonly walk=new CrewWalk();private readonly trunk:T.Group;private readonly half:T.Vector3;private readonly cast:TicketCast;private crosser:Crosser|null=null;
  private readonly back=new ReverseView();private readonly out=new LeanOut();private lastBit=0;private carryView=0;private levers:ForkInput=IDLE;private issue='';private hitAt=-9;
  private part:ForkPart='fetch';/** it went down off the mark and wants moving */private astray=false;private robot:ForkliftAssist|null=null;private tries=0;private fade=0;
  private need:Approach|null=null;private sign:Sign|null=null;private signWas='';private readonly spot:Pt;private there=false;private arms=0;private shown:Sign|null=null;private pointing=1;private readonly hands=[V(0,0,0),V(0,0,0)];private readonly veil=document.createElement('div');
  static async create(container:HTMLElement,host:TicketHost){
   // Approved models only. If one is missing the ticket does not open; nothing is faked.
-  const [fork,art,dressing]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt,undefined,'terry'),loadArt(),briefly(loadYardDressing(TICKET_YARD))]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null);
+  const [fork,art,dressing,people]=await Promise.all([ManualForklift.create(host.audio,CASES.tineAt,undefined,'terry'),loadArt(),briefly(loadYardDressing(TICKET_YARD)),loadTicketCrew('forklift')]);return new ForkliftTicket(container,host,fork,art,dressing instanceof T.Object3D?dressing:null,people);
  }
- private constructor(container:HTMLElement,host:TicketHost,private readonly fork:ManualForklift,art:Art,dressing:T.Object3D|null){
+ private constructor(container:HTMLElement,host:TicketHost,private readonly fork:ManualForklift,art:Art,dressing:T.Object3D|null,people:TicketModels){
   super(container,host,'forklift',1.2);const c=this.c=FORK_COURSES[host.course.stage];this.motion=new ForkliftMotion(c.start.x,c.start.z,c.start.heading,CASES);this.fixed=yardSolids(c);this.spot=banksmanSpot(c)??{x:c.mark.x+2.6,z:c.mark.z-1.5};
   yardLight(this.scene,TICKET_YARD.light,this.renderer);const box=(p:Pt,w:number,d:number)=>({x:p.x,z:p.z,w,d,name:''});
   this.scene.add(welded(buildEventYard(TICKET_YARD,[box(c.mark,1.62,1.4),box({x:c.park.x,z:c.park.z+.19},2.1,3.1)])));if(dressing)this.scene.add(welded(dressing));
@@ -64,7 +65,7 @@ export class ForkliftTicket extends TicketRun{
   place(art.sub,c.blocks.filter(b=>b.kind==='subs'));
   const {x0,x1,z0,z1}=YARD,nx=10,nz=6,w=(x1-x0)/nx,d=(z1-z0)/nz;place(art.fence,[...[z0,z1].flatMap(z=>Array.from({length:nx},(_,i)=>({x:x0+w*(i+.5),z,sx:w/2.3}))),...[x0,x1].flatMap(x=>Array.from({length:nz},(_,i)=>({x,z:z0+d*(i+.5),yaw:PI/2,sx:d/2.3})))]);
   const lots=c.blocks.filter(b=>b.kind==='cases').map(b=>{const g=new T.Group();g.position.set(b.x,0,b.z);return g;});this.stack.rotation.order='YXZ';const stacks=new Copies(art.stack,[this.stack,...lots]);this.copies.push(stacks);this.scene.add(stacks.group);
-  this.cones=new Cones(art.cone,this.scene);this.trunk=art.trunk;this.scene.add(this.trunk,fork.root,...this.crew.actors.map(a=>a.root));
+  this.cones=new Cones(art.cone,this.scene);this.trunk=new T.Group();/* what one person carries: the same size as in the halls */art.trunk.scale.set(.74,.8,.8);this.trunk.add(art.trunk);this.half=halfOf(this.trunk);this.scene.add(this.trunk,fork.root,...this.crew.actors.map(a=>a.root));this.cast=new TicketCast('forklift',this.crew.actors,people,host.audio);
   this.veil.className='tr-veil';this.view.append(this.veil);
   host.audio.setAmbience('venue.loading_bay',{fade:.6});void host.audio.preloadYard(['machine.diesel_idle','machine.diesel_pull','machine.mast_up','machine.reverse_beep','machine.lift_stop','machine.hydraulic_release','kit.pallet_1','kit.flight_case_1']);
   this.open();
@@ -142,8 +143,8 @@ export class ForkliftTicket extends TicketRun{
  // ---- People ----------------------------------------------------------------------
  protected live(dt:number){
   const c=this.crosser;if(c){const cut=c.step(dt,this.covers);if(cut)this.fault('cut','Stop short of the green walkway and let them by.');
-   const a=this.crew.actors[1],by=wrapAngle(c.heading-a.root.rotation.y);a.root.position.set(c.x,0,c.z);a.root.rotation.y+=clamp(by,-dt*4.5,dt*4.5);this.walk.dt=dt;this.walk.pose(a,0,1,.98);const f=a.root.rotation.y;this.trunk.position.set(c.x+Math.sin(f)*.42,.72,c.z+Math.cos(f)*.42);this.trunk.rotation.y=f;}
-  this.guideIn(dt);this.cones.update(dt);
+   const a=this.crew.actors[1],by=wrapAngle(c.heading-a.root.rotation.y);this.walk.dt=dt;this.cast.trunk(this.walk,{x:c.x,z:c.z,yaw:a.root.rotation.y+clamp(by,-dt*4.5,dt*4.5)},this.trunk,this.half);}
+  this.guideIn(dt);this.cast.pass(dt);this.cones.update(dt);
   const l=this.load;this.stack.position.set(l.x,l.y,l.z);this.stack.rotation.set(-(l.pitch??0),l.yaw,0);
  }
  /** The banksman: beside the mark, facing the driver, stepping clear of anything that comes near. */
@@ -165,7 +166,7 @@ export class ForkliftTicket extends TicketRun{
  protected override quiet(){this.fork?.stop();}
  protected override horn(){this.fork.horn();}
  protected draw(dt:number){
-  const p=this.motion.pose;this.fork.sync(p,dt,undefined,this.levers);if(this.phase==='run')this.fork.sound(dt,p,this.levers);for(const c of this.copies)c.update();this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);this.back.look(dt,this.reduced);this.out.look(p,CASES.hx,this.solids(),dt);this.out.step(dt,this.reduced);
+  const p=this.motion.pose;this.fork.sync(p,dt,undefined,this.levers);if(this.phase==='run')this.fork.sound(dt,p,this.levers);this.cast.draw(dt,this.camera,this.renderer.domElement.height);for(const c of this.copies)c.update();this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);this.back.look(dt,this.reduced);this.out.look(p,CASES.hx,this.solids(),dt);this.out.step(dt,this.reduced);
   this.veil.style.opacity=String(this.fade>0?Math.min(1,2.4*Math.min(this.fade,1-this.fade)):0);
   const word=this.phase==='run'?signWord(this.sign):'';if(word!==this.signWas){this.signWas=word;const e=this.q('.tr-sign');e.innerHTML=word;e.hidden=!word;}
   const n=(...a:number[])=>a.map(v=>v.toFixed(3)).join(','),c=this.crosser,b=this.crew.actors[0].root.position;Object.assign(this.root.dataset,{fork:n(p.x,p.z,p.heading,p.fork,p.speed,p.steer),sense:String(this.back.sense),carrying:String(this.motion.carrying),load:n(this.load.x,this.load.z,this.load.yaw),part:this.part,sign:this.sign??'',mate:n(b.x,b.z),crew:c?n(c.x,c.z,c.dir,c.wait):''});
@@ -196,5 +197,5 @@ export class ForkliftTicket extends TicketRun{
   return v;
  }
  protected override follow(){return this.kind==='chase'||this.phase!=='run'?this.phase==='run'?9:3:30;}
- protected scrap(){this.fork.dispose();this.crew.dispose();disposePlantTree(this.scene);}
+ protected scrap(){this.cast.dispose();this.fork.dispose();this.crew.dispose();disposePlantTree(this.scene);}
 }
