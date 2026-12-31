@@ -14,8 +14,8 @@ const work=()=>({...freshSave(),phase:'work' as const}),STEP=1/40;
 const frames=(fps:number,seed:number)=>{let q=seed;return ()=>{q=(q*1664525+1013904223)>>>0;return Math.min(.3,(.6+q/2**32*.8)/fps);};};
 /** How long each of the crew has stood stock still when they could have got on (a mat whose place is not finished yet has to wait), and since when anybody was asked for room. */
 class Standing{
- private run:number[]=[];private was:number[][]=[];private quiet=99;longest=0;untold=0;asked=false;
- at(dt:number,j:MatJob){const said=j.events.some(e=>e.cue==='no');this.asked||=said;this.quiet=said?0:this.quiet+dt;j.crew.forEach((h,i)=>{const w=h.walk,o=this.was[i];const still=!!o&&Math.hypot(w.x-o[0],w.z-o[1])<.05*dt&&Math.abs(w.heading-o[2])<.05*dt;this.run[i]=still&&(h.job==='fetch'||h.job==='carry'&&h.tile>=0&&needs(h.tile).every(n=>j.s.tiles[n]>0))?(this.run[i]??0)+dt:0;this.was[i]=[w.x,w.z,w.heading];this.longest=Math.max(this.longest,this.run[i]);if(this.quiet>4)this.untold=Math.max(this.untold,this.run[i]);});}
+ private run:number[]=[];private lost:number[]=[];private was:number[][]=[];private quiet=99;longest=0;untold=0;asked=false;
+ at(dt:number,j:MatJob){const said=j.events.some(e=>e.cue==='no');this.asked||=said;this.quiet=said?0:this.quiet+dt;j.crew.forEach((h,i)=>{const w=h.walk,o=this.was[i];const still=!!o&&Math.hypot(w.x-o[0],w.z-o[1])<.05*dt&&Math.abs(w.heading-o[2])<.05*dt;this.run[i]=still&&(h.job==='fetch'||h.job==='carry'&&h.tile>=0&&needs(h.tile).every(n=>j.s.tiles[n]>0))?(this.run[i]??0)+dt:0;this.was[i]=[w.x,w.z,w.heading];this.longest=Math.max(this.longest,this.run[i]);/* somebody who lets another by before setting off knows the way they are going */this.lost[i]=w.busy?0:Math.min(this.run[i],(this.lost[i]??0)+dt);if(this.quiet>4)this.untold=Math.max(this.untold,this.lost[i]);});}
 }
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
 describe('Flooring Crew: nobody and no mat through anybody',()=>{
@@ -34,6 +34,20 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   for(const mat of [false,true])for(const face of [0,1.57,3.14])for(const off of [0,.1,-.2,.2,.45]){
    const {j,h,o}=meet(off,face,mat),c=new Clash();let still=0,longest=0,t=0;for(;t<6&&j.me.z<7.4;t+=1/fps){h.t=o.t=2.2;const x=j.me.x,z=j.me.z;for(let left=1/fps;left>1e-6;left-=STEP){const dt=Math.min(left,STEP);j.step(dt,{want:{x:0,z:1}});c.at(dt,j);}still=Math.hypot(j.me.x-x,j.me.z-z)<.1/fps?still+1/fps:0;longest=Math.max(longest,still);}
    const what=[mat?'with a mat':'hands free','off',off,'facing',face].join(' ');expect(c.total,what).toBe(0);if(Math.abs(off)<.12){expect(j.me.z,what).toBeLessThan(6);expect(j.waitedFor,what).toBe(h);}else{expect(j.me.z,what).toBeGreaterThan(7.3);expect(longest,what).toBeLessThan(.5);}}
+ });
+ it('a colleague with a mat stood where the player wants to take one gets out of the way, with nobody touching the stick',()=>{
+  let tried=0;for(const side of [-1,1])for(const along of [-.5,0,.5]){
+   const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<20?3:0);const l=s.loads[0];Object.assign(l,{at:'down',x:0,y:0,z:0,yaw:0,left:9,on:undefined});s.fork.pose={...s.fork.pose,x:-6,z:-9};
+   const j=new MatJob(s),[h,o]=j.crew;Object.assign(j.me,{x:side*1.05,z:along,heading:-side*Math.PI/2});Object.assign(h.walk,{x:side*1.2,z:along+1.05,heading:-side*Math.PI/2});Object.assign(o.walk,{x:3.2,z:6});h.job='carry';h.tile=30;h.src=0;
+   if(j.ready()?.act==='take')continue;tried++;const c=new Clash();let t=0;for(;t<8&&j.ready()?.act!=='take';t+=STEP){j.step(STEP,{want:{x:0,z:0}});c.at(STEP,j);j.events=[];}expect(t,[side,along].join(' ')).toBeLessThan(5);expect(c.total).toBe(0);}
+  expect(tried).toBeGreaterThan(1);
+ });
+ it('somebody idle right beside the player at a pallet, not quite touching, still finds a way out',()=>{
+  const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<42?3:0);Object.assign(s.loads[0],{at:'down',x:1.12,y:0,z:2.24,yaw:0,left:2});s.fork.pose={...s.fork.pose,x:-3,z:-9};let tried=0;
+  for(const turn of [2.35,0,1.57,3.14,-2.35])for(const x of [.69,.6,1.6])for(const z of [3.2,3.32,3.5]){
+   const j=new MatJob(structuredClone(s)),[h,o]=j.crew,c=new Clash();Object.assign(j.me,{x:1.12,z:3.13,heading:-3.14});Object.assign(h.walk,{x,z,heading:turn});Object.assign(o.walk,{x:2.6,z:9});o.job='join';o.tile=0;j.s.tiles[0]=2;c.at(0,j);if(c.worst>.005||j.ready()?.act==='take')continue;tried++;
+   let t=0;for(;t<8&&j.ready()?.act!=='take';t+=STEP){o.t=2.2;h.rest=Math.max(h.rest,.3);j.step(STEP,{want:{x:0,z:0}});c.at(STEP,j);j.events=[];}const what=[turn,x,z].join(' ');expect(t,what).toBeLessThan(5);expect(c.total,what).toBe(0);}
+  expect(tried).toBeGreaterThan(3);
  });
  it('a mat let go of out of line never comes down on one of the crew, who may be knelt or laying right beside it',()=>{
   let dropped=0,held=0;for(const beside of [21,23,25])for(const how of ['lay','join'] as const)for(const turn of [-.3,0,.3])for(const dx of [-.45,-.2,0,.2,.45])for(const dz of [-.3,0,.3]){
@@ -56,7 +70,7 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
    Object.assign(g.me,{x,z,heading:(places*2.4)%6.28});if(mat){g.s.loads.find(l=>l.at==='down'&&l.left>0)!.left--;g.hands=TILES;}places++;
    const c=new Clash(),w=new Standing(),had=g.laid;for(let t=0;t<30;t+=STEP){g.step(STEP,{want:{x:0,z:0}});c.at(STEP,g);w.at(STEP,g);g.events=[];}
    // The one place left may be the one the player holds a mat for: that is theirs to lay.
-   if(c.total||w.untold>3.5||g.laid===had&&!w.asked&&!(g.hands>=0&&g.hands<TILES))bad.push([k,mat?'mat':'free',x.toFixed(1),z.toFixed(1),'laid',g.laid-had,'in',c.total.toFixed(2),'stood',w.untold.toFixed(1)].join(' '));}
+   if(c.total||w.untold>3.5||w.longest>8&&!w.asked||g.laid===had&&!w.asked&&!(g.hands>=0&&g.hands<TILES))bad.push([k,mat?'mat':'free',x.toFixed(1),z.toFixed(1),'laid',g.laid-had,'in',c.total.toFixed(2),'stood',w.untold.toFixed(1)].join(' '));}
   expect(places).toBeGreaterThan(200);expect(bad).toEqual([]);
  },240000);
 });

@@ -209,9 +209,9 @@ export class MatJob{
  }
  /** Shoulder to shoulder with somebody there is no turning round: straight out from them first, facing much the same way, and never a step further in. */
  private loose(who:Hand|'me',solids=this.around(who,false),/** somebody's way, to be out of as well if there is a choice */off:readonly Floor[]=[]):Pose[]|null{
-  const w=this.walkOf(who),how=this.how(who),mine=stood(w,how),all=this.others(who).map(o=>this.taken(o)),near=all.filter(t=>clash(mine,t,.004));if(!near.length)return null;
+  const w=this.walkOf(who),how=this.how(who),mine=stood(w,how),all=this.others(who).map(o=>this.taken(o)),turns=(p:Pt,t:readonly Floor[],by:number)=>how==='free'&&clash([disc(p,SELF)],t,by),/* touching, or so close there is no coming round */near=all.filter(t=>clash(mine,t,.004)||turns(w,t,-TOUCH));if(!near.length)return null;
   for(const free of off.length?[true,false]:[false])for(const turn of [0,.2,-.2,.4,-.4])for(const d of free?[.3,.5,.8]:[.15,.3,.5])for(let i=0;i<40;i++){
-   const a=w.heading+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/20,q={x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d,heading:w.heading+turn},there=stood(q,how);if(clash(there,near.flat(),.05)||free&&clash(there,off)||!pedestrianSegmentClear(w,q,solids,.25))continue;
+   const a=w.heading+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/20,q={x:w.x+Math.sin(a)*d,z:w.z+Math.cos(a)*d,heading:w.heading+turn},there=stood(q,how);if(clash(there,near.flat(),.05)||turns(q,near.flat(),0)||free&&clash(there,off)||!pedestrianSegmentClear(w,q,solids,.25))continue;
    const p=this.slide(w,q);let was=mine;if(p.every(o=>{const now=stood(o,how),ok=all.every(t=>{const n=depth(now,t,0);return n<=TOUCH-.004||n<=depth(was,t,0);});was=now;return ok;}))return p;
   }
   return null;
@@ -227,7 +227,9 @@ export class MatJob{
   /* What they are stood hard up against already they are on their way out of. */
   const solids=this.around(who,false).filter(b=>pedestrianClear(w,[b],.26)),i=Math.floor(w.at/TICK);for(let k=i;k<Math.min(p.length,i+24);k+=4)if(!pedestrianClear(p[k],solids,.26))return false;return true;}
  /** One step along what they have booked. Never on to anybody, whatever was booked. */
- private tread(who:Hand|'me',dt:number):boolean{const w=this.walkOf(who);if(!w.plan)return false;if(!this.may(who,this.taken(who),stood(w.next(dt),this.how(who))))return false;w.follow(dt);return true;}
+ private tread(who:Hand|'me',dt:number):boolean{const w=this.walkOf(who);if(!w.plan)return false;const q=w.next(dt);if(!this.may(who,this.taken(who),stood(q,this.how(who))))return false;
+  // Nor on into anything solid that has come their way since they set off, such as a pallet on the forks.
+  if(this.around(who,false).some(b=>!pedestrianClear(q,[b],.19)&&pedestrianClear(w,[b],.19)))return false;w.follow(dt);return true;}
  /** From here to there is on nobody (what they are taken to need is 2 cm more all round than what is drawn); or, stood too near already, at least no nearer. */
  private may(who:Hand|'me',was:readonly Floor[],now:readonly Floor[]){return this.others(who).every(o=>{const t=this.taken(o),d=depth(now,t,0);return d<=(who==='me'?.014:TOUCH)||d<=depth(was,t,0)+1e-9;});}
  /** A slow step or two away from somebody, still facing the same way: there is no room to come round. */
@@ -348,7 +350,7 @@ export class MatJob{
 if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,was,want,solids,pace,how);
   }
   // Stood with a mat, or trying to get on, and nothing to press: they are waiting for somebody.
-  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;this.waits=p||on||!(push||this.hands>=0)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
+  const on=gap(was,me)>.1*dt||Math.abs(wrapAngle(me.heading-was.heading))>.1*dt;this.waits=p||on||!(push||this.hands>=0||this.blocked)||this.ready()?Math.max(0,this.waits-dt*(p?9:3)):this.waits+dt;
   if(look&&this.waits>.8)for(const h of this.crew)if(!h.walk.busy&&(h.job==='idle'||h.job==='back'||h.job==='carry'&&(h.kept>0||!(h.tile>=0&&open(this.s.tiles,h.tile))))&&this.inWay(h))this.makeRoom(h,'me');
   // Held up: whoever is stood there steps aside, and the screen says who it is about.
   const held=(push||me.route&&me.busy)&&gap(was,me)<.1*dt&&Math.abs(wrapAngle(me.heading-was.heading))<.1*dt;this.pressed=held?this.pressed+dt:Math.max(0,this.pressed-dt*2);
