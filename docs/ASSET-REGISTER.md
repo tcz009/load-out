@@ -89,7 +89,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.medical-tent` | Medical welfare tent | `production` | P2 | `public/assets/medical-kit/models/medical-tent.glb` | GLB | 2,958 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-crew` | Medical crew pair | `production` | P2 | `public/assets/medical-kit/models/medical-crew.glb` | GLB | 6,544 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-ambulance` | Medical support ambulance | `production` | P2 | `public/assets/medical-kit/models/medical-ambulance.glb` | GLB | 6,168 triangles, 16 draw primitives; 512 KiB maximum. |
-| `model.venue.koko-exterior` | KOKO / Camden Palace exterior | `production` | P2 | `public/assets/models/venues/koko-exterior.glb` | GLB | 32,600 triangles, 19 draw primitives; 2 MiB maximum. |
+| `model.venue.lambden-exterior` | Lambden Palace, from the street | `production` | P2 | `public/assets/models/venues/lambden-exterior.glb` | GLB | 24,000 triangles, 14 draw primitives; 1.53 MB maximum. |
 | `model.equipment.prolight-mirror-ball` | Mirror ball & scenic goalpost | `production` | P2 | `public/assets/prolight-kit/models/prolight-mirror-ball.glb` | GLB | Under 512 KiB; compact original materials. |
 | `model.equipment.prolight-pinspot` | Focused pinspot | `production` | P2 | `public/assets/prolight-kit/models/prolight-pinspot.glb` | GLB | Under 512 KiB; compact original materials. |
 | `model.equipment.prolight-led-starcloth` | LED starcloth & support frame | `production` | P2 | `public/assets/prolight-kit/models/prolight-led-starcloth.glb` | GLB | Under 512 KiB; compact original materials. |
@@ -10374,8 +10374,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `model.venue.koko-exterior` | KOKO / Camden Palace exterior | `production` | P2 | 1.0.0 | GLB | `public/assets/models/venues/koko-exterior.glb` |
-| `env.thumb.koko-exterior` | KOKO / Camden Palace exterior | `production` | P2 | 1.0.0 | PNG | `public/assets/venue-previews/koko-exterior.png` |
+| `model.venue.lambden-exterior` | Lambden Palace, from the street | `production` | P2 | 2.0.0 | GLB | `public/assets/models/venues/lambden-exterior.glb` |
+| `env.thumb.lambden-exterior` | Lambden Palace, from the street | `production` | P2 | 2.0.0 | PNG | `public/assets/venue-previews/lambden-exterior.png` |
 | `env.backdrop.warehouse` | Event Warehouse sky backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/environment/warehouse-sky.webp` |
 | `env.backdrop.london_street` | London Streets sky backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/environment/london_street-sky.webp` |
 | `env.backdrop.exhibition` | Exhibition Centre sky backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/environment/exhibition-sky.webp` |
@@ -10387,53 +10387,53 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `env.backdrop.muddy_field` | Muddy Festival sky backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/environment/muddy_field-sky.webp` |
 | `env.backdrop.christmas` | Christmas Production sky backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/environment/christmas-sky.webp` |
 
-### `model.venue.koko-exterior` — KOKO / Camden Palace exterior
+### `model.venue.lambden-exterior` — Lambden Palace, from the street
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/venues/koko-exterior.glb` (registry path `assets/models/venues/koko-exterior.glb`; served from the public root, 1.53 MB)
-- **Purpose:** Original playable heritage venue exterior preview.
+- **Status:** `production` · **Priority:** P2 · **Version:** 2.0.0
+- **Location / filename:** `public/assets/models/venues/lambden-exterior.glb` (registry path `assets/models/venues/lambden-exterior.glb`; served from the public root, 1.08 MB)
+- **Purpose:** The made-up old London theatre seen from the street, by day and at dusk.
 - **Screens:** `blueprint-studio`
-- **Format / max size:** GLB · max 2.00 MB · shipped 1.53 MB · aspect/resolution: n/a (3D model — see contract)
-- **Replacement instructions:** Preserve distinctive documented facade; replace with matching original game model and render.
-- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned. Venue name used for identification; no affiliation implied.
-- **Source:** Original Blender model, based on Historic England list entry 1272425 and public KOKO 2025 venue brochure.
-- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
-- **Tags:** `koko-exterior`, `heritage`, `venue`
+- **Format / max size:** GLB · max 1.53 MB · shipped 1.08 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Remake both files together with scripts/bake-lambden-palace.py; keep the size on the ground and never copy a real building.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned. Invented building and name.
+- **Source:** Original Blender model and textures, all generated by scripts/bake-lambden-palace.py.
+- **Notes:** An invented theatre: honey brick, teal tiles, a shell-shaped window and a gold lamb on the roof.
+- **Tags:** `lambden-exterior`, `theatre`, `venue`
 
-**3D contract — `model.venue.koko-exterior`**
+**3D contract — `model.venue.lambden-exterior`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Approximate game visual envelope: 22 × 22.73 × 17.05 m. |
+| Physical dimensions | 22 × 22.73 × 17.02 m in the game. |
 | Coordinate system | glTF 2.0 +Y up. |
-| Scale | Original approximate 1 unit to 1 game metre. |
+| Scale | 1 unit to 1 game metre. |
 | Pivot | Ground centre. |
-| Origin | Floor centre; facade faces +Z. |
+| Origin | Floor centre; the front faces +Z. |
 | Animations | None; interactive game camera and day/dusk lights. |
 | Bones | None. |
-| Bones / nodes | 19 material-based mesh primitives. |
-| Materials | Original compact architectural material palette. |
+| Bones / nodes | 14 parts, one for each material. |
+| Materials | 14 materials; brick, tile, slate, stone, paving and window light carry small textures. |
 | Collision | Decorative preview only, no gameplay boundary or real engineering specification. |
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None; decorative exterior. |
-| Budget | 32,600 triangles, 19 draw primitives; 2 MiB maximum. |
+| Budget | 24,000 triangles, 14 draw primitives; 1.53 MB maximum. |
 | Runtime / consumer | Lazy on-demand single-renderer scene; dispose on return to room. |
 
-### `env.thumb.koko-exterior` — KOKO / Camden Palace exterior
+### `env.thumb.lambden-exterior` — Lambden Palace, from the street
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/venue-previews/koko-exterior.png` (registry path `assets/venue-previews/koko-exterior.png`; served from the public root, 340.4 KB)
-- **Purpose:** Original playable heritage venue exterior preview.
+- **Status:** `production` · **Priority:** P2 · **Version:** 2.0.0
+- **Location / filename:** `public/assets/venue-previews/lambden-exterior.png` (registry path `assets/venue-previews/lambden-exterior.png`; served from the public root, 414.5 KB)
+- **Purpose:** The made-up old London theatre seen from the street, by day and at dusk.
 - **Screens:** `blueprint-studio`
 - **Dimensions / aspect:** 512 × 512 px · 1:1
 - **Recommended resolution:** 512 × 512 px
-- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 340.4 KB)
-- **Replacement instructions:** Preserve distinctive documented facade; replace with matching original game model and render.
-- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned. Venue name used for identification; no affiliation implied.
-- **Source:** Original Blender model, based on Historic England list entry 1272425 and public KOKO 2025 venue brochure.
-- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
-- **Tags:** `koko-exterior`, `heritage`, `venue`
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 414.5 KB)
+- **Replacement instructions:** Remake both files together with scripts/bake-lambden-palace.py; keep the size on the ground and never copy a real building.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned. Invented building and name.
+- **Source:** Original Blender model and textures, all generated by scripts/bake-lambden-palace.py.
+- **Notes:** An invented theatre: honey brick, teal tiles, a shell-shaped window and a gold lamb on the roof.
+- **Tags:** `lambden-exterior`, `theatre`, `venue`
 
 ### `env.backdrop.warehouse` — Event Warehouse sky backdrop
 

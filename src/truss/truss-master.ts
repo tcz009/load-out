@@ -1,7 +1,7 @@
 import {FESTIVAL_SITE_GRID,FESTIVAL_SITE_TAG} from '../festival/entrance-kit';
 import { DrawingSchool } from './drawing-school';
 import {RaisedStageJob} from './raised-stage-job';
-import {KokoExteriorView,KOKO_EXTERIOR_ART,isKokoRoom} from './koko-exterior';
+import {LambdenExteriorView,LAMBDEN_EXTERIOR_ART,isLambdenRoom} from './lambden-exterior';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
 import { ROOM_PRESETS, roomDimensionsLabel, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeights, roomHasLighting, clubStarterPieces, hasClubStarter, clubProfile, isClubRoom, isRoomKit, roomOrientationCount, type RoomPreset } from './room-blueprint';
@@ -450,7 +450,7 @@ export class TrussMaster {
   // Studio state.
   private drawingSchool: DrawingSchool | null = null;
   private raisedStage:RaisedStageJob|null=null;
-  private kokoExterior:KokoExteriorView|null=null;
+  private lambdenExterior:LambdenExteriorView|null=null;
   private studioDesigns: DesignDef[] = [];
   private studioDesign: DesignDef | null = null;
   private studioDirty = false;
@@ -611,7 +611,7 @@ export class TrussMaster {
   update(dt: number): void {
     if (this.destroyed) return;
     if(this.raisedStage){this.raisedStage.update(dt);return;}
-    if(this.kokoExterior){this.kokoExterior.update();return;}
+    if(this.lambdenExterior){this.lambdenExterior.update();return;}
     const step = Math.max(0, Math.min(0.05, Number.isFinite(dt) ? dt : 0));
     this.tickTimers(step);
     if (this.screen === 'demo') this.updatePowerOnDemo(step);
@@ -622,7 +622,7 @@ export class TrussMaster {
 
   destroy(): void {
     this.raisedStage?.dispose();this.raisedStage=null;
-    this.kokoExterior?.dispose();this.kokoExterior=null;
+    this.lambdenExterior?.dispose();this.lambdenExterior=null;
     this.drawingSchool?.dispose();this.drawingSchool=null;
     if (this.destroyed) return;
     this.destroyed = true;
@@ -1370,7 +1370,7 @@ export class TrussMaster {
 
         <div class="tm-studio-cta tm-room-cta">
           <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, original club or venue-inspired example. Each club layout is made up, and you can change it.</p>
-          <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}">${String(r.id)==='koko-theatre-2025'?`<img class="tm-koko-card-thumb" src="${KOKO_EXTERIOR_ART}" alt="" loading="lazy" decoding="async" />`:''}<strong>${r.label}</strong><small>${roomDimensionsLabel(r)}</small></button>`).join('')}</div></div>
+          <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}">${String(r.id)==='koko-theatre-2025'?`<img class="tm-lambden-card-thumb" src="${LAMBDEN_EXTERIOR_ART}" alt="" loading="lazy" decoding="async" />`:''}<strong>${r.label}</strong><small>${roomDimensionsLabel(r)}</small></button>`).join('')}</div></div>
         </div>
         <div class="tm-studio-cta tm-demo-cta">
           <div>
@@ -1749,7 +1749,7 @@ export class TrussMaster {
         <button class="tm-tool" data-action="rotate-cw" data-testid="truss-rotate-cw" title="Rotate right (Shift+R)"><span aria-hidden="true">⟳</span><small>Turn R</small></button>
         <button class="tm-tool tm-tool-danger" data-action="studio-delete-selected" data-testid="truss-delete-selected" title="Delete selected piece (Del)"><span aria-hidden="true">⌫</span><small>Delete</small></button>
         <button class="tm-tool" data-action="camera-reset" data-testid="truss-camera-reset" title="Reset camera"><span aria-hidden="true">⌖</span><small>View</small></button>
-        ${isKokoRoom(roomPreset(this.studioDesign?.tags)?.id)?'<button class="tm-tool" data-action="studio-koko-exterior" data-testid="truss-koko-exterior"><span aria-hidden="true">▧</span><small>Outside</small></button>':''}
+        ${isLambdenRoom(roomPreset(this.studioDesign?.tags)?.id)?'<button class="tm-tool" data-action="studio-lambden-exterior" data-testid="truss-lambden-exterior"><span aria-hidden="true">▧</span><small>Outside</small></button>':''}
         ${roomPreset(this.studioDesign?.tags)?'<button class="tm-tool" data-action="studio-plan-view" data-testid="truss-room-plan-view"><span aria-hidden="true">▦</span><small>Plan/3D</small></button>':''}`;
     } else {
       const mode = this.cfg?.mode ?? 'build';
@@ -2978,7 +2978,7 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-sm" data-action="studio-room-film-read" data-testid="truss-room-film-read">Open saved clip</button>
           ${!afterfilmSupport().supported?`<small>${esc(afterfilmSupport().reason)}</small>`:''}
         </div></details>`:''}
-        ${this.roomPickerOpen?`<div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}">${String(r.id)==='koko-theatre-2025'?`<img class="tm-koko-card-thumb" src="${KOKO_EXTERIOR_ART}" alt="" loading="lazy" decoding="async" />`:''}<strong>${r.label}</strong><small>${roomDimensionsLabel(r)}</small></button>`).join('')}</div>`:''}
+        ${this.roomPickerOpen?`<div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}">${String(r.id)==='koko-theatre-2025'?`<img class="tm-lambden-card-thumb" src="${LAMBDEN_EXTERIOR_ART}" alt="" loading="lazy" decoding="async" />`:''}<strong>${r.label}</strong><small>${roomDimensionsLabel(r)}</small></button>`).join('')}</div>`:''}
         ${this.studioLibraryOpen ? `<div class="tm-studio-library" data-testid="truss-studio-library-list"><div class="tm-studio-library-head"><strong>Saved designs</strong><span>${this.studioDesigns.length} stored locally</span></div><ul>${libHtml || '<li class="tm-equipment-empty">No saved designs yet — hit Save to keep this one.</li>'}</ul></div>` : ''}
         <div class="tm-validation ${validation.ok ? 'is-ok' : 'is-bad'}" data-testid="truss-studio-validation" data-valid="${validation.ok}">
           <div class="tm-validation-head"><strong>${validation.ok ? '✓ Ready' : '● Needs attention'}</strong><span>${d.pieces.length} parts · ${dims.widthM.toFixed(1)} × ${dims.depthM.toFixed(1)} × ${dims.heightM.toFixed(1)} m · ${validation.summary.weightKg.toFixed(1)} kg</span></div>
@@ -3543,7 +3543,7 @@ export class TrussMaster {
   };
 
   private handleAction(action: string, el: HTMLElement, ev: Event): void {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if(this.roomFilmAbort&&!['studio-room-film-cancel','exit'].includes(action))return;
     switch (action) {
       case 'exit': {
@@ -3784,10 +3784,10 @@ export class TrussMaster {
       case 'studio-room-film-download': if(this.roomFilm)downloadAfterfilm(this.roomFilm);return;
       case 'studio-room-film-save': void this.persistRoomFilm();return;
       case 'studio-room-film-read': void this.readRoomFilm();return;
-      case 'studio-koko-exterior': {
-        if(isKokoRoom(roomPreset(this.studioDesign?.tags)?.id)&&!this.kokoExterior){
+      case 'studio-lambden-exterior': {
+        if(isLambdenRoom(roomPreset(this.studioDesign?.tags)?.id)&&!this.lambdenExterior){
           this.audio.stopVoice();this.pointers.clear();this.pinch=null;this.orbitPointerId=null;this.cancelStudioDrag();
-          this.kokoExterior=new KokoExteriorView(this.root,this.scene.renderer,()=>this.closeKokoExterior());
+          this.lambdenExterior=new LambdenExteriorView(this.root,this.scene.renderer,()=>this.closeLambdenExterior());
         }
         return;
       }
@@ -3964,7 +3964,7 @@ export class TrussMaster {
   }
 
   private onPointerDown = (ev: PointerEvent): void => {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if (this.destroyed||this.roomFilmAbort) return;
     this.unlockAudio();
     if (this.importEl.hidden === false) return;
@@ -4004,7 +4004,7 @@ export class TrussMaster {
   };
 
   private onPointerMove = (ev: PointerEvent): void => {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if (this.destroyed) return;
     const p = this.canvasPoint(ev);
     const info = this.pointers.get(ev.pointerId);
@@ -4137,7 +4137,7 @@ export class TrussMaster {
   }
 
   private onPointerUp = (ev: PointerEvent): void => {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if (this.destroyed) return;
     const info = this.pointers.get(ev.pointerId);
     if (!info) return;
@@ -4170,7 +4170,7 @@ export class TrussMaster {
   };
 
   private onPointerCancel = (ev: PointerEvent): void => {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     this.pointers.delete(ev.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     if (this.orbitPointerId === ev.pointerId) this.orbitPointerId = null;
@@ -4178,7 +4178,7 @@ export class TrussMaster {
   };
 
   private onWheel = (ev: WheelEvent): void => {
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if (this.destroyed||this.roomFilmAbort) return;
     if (this.importEl.hidden === false) return;
     ev.preventDefault();
@@ -4192,14 +4192,14 @@ export class TrussMaster {
   };
 
   private closeRaisedStage(){this.raisedStage?.dispose();this.raisedStage=null;this.root.querySelector<HTMLButtonElement>('[data-testid=truss-raised-stage]')?.focus();}
-  private closeKokoExterior(){if(!this.kokoExterior)return;this.kokoExterior.dispose();this.kokoExterior=null;this.root.querySelector<HTMLButtonElement>('[data-testid=truss-koko-exterior]')?.focus();}
+  private closeLambdenExterior(){if(!this.lambdenExterior)return;this.lambdenExterior.dispose();this.lambdenExterior=null;this.root.querySelector<HTMLButtonElement>('[data-testid=truss-lambden-exterior]')?.focus();}
 
   private onContextMenu = (ev: Event): void => {
     ev.preventDefault();
   };
 
   private onContextLost = (ev: Event): void => {
-    this.closeKokoExterior();
+    this.closeLambdenExterior();
     this.roomFilmAbort?.abort();
     if (!this.revealEl.hidden) this.endPowerOn();
     ev.preventDefault();
@@ -4219,7 +4219,7 @@ export class TrussMaster {
     const w = Math.max(1, this.root.clientWidth);
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
-    if(this.raisedStage||this.kokoExterior)return;
+    if(this.raisedStage||this.lambdenExterior)return;
     if(this.roomFilmAbort)this.roomFilmAbort.abort();
     if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen&&!this.roomFilmAbort){if(this.roomShow&&hasClubStarter(roomPreset(this.studioDesign.tags)))this.scene.fitClubShow(this.studioDesign.grid);else this.scene.fitRoom(this.studioDesign.grid);}
     this.syncViewerFrame();
@@ -4292,7 +4292,7 @@ export class TrussMaster {
 
   private onKeyDown = (ev: KeyboardEvent): void => {
     if(this.raisedStage){if(ev.key==='Escape'){ev.preventDefault();this.closeRaisedStage();}return;}
-    if(this.kokoExterior){if(ev.key==='Escape'){ev.preventDefault();this.closeKokoExterior();}return;}
+    if(this.lambdenExterior){if(ev.key==='Escape'){ev.preventDefault();this.closeLambdenExterior();}return;}
     if(this.drawingSchool){if(ev.key==='Escape'){ev.preventDefault();this.closeDrawingSchool();}return;}
     if(this.roomFilmAbort){if(ev.key==='Escape'){ev.preventDefault();this.roomFilmAbort.abort();}return;}
     if (!this.revealEl.hidden && ev.key === 'Escape') {
