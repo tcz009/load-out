@@ -61,7 +61,7 @@ The run sizes and hoist counts of the last two are the ones on the owner's drawi
 
 ## Your own bar
 The same hall and the same steps, with a bar the player drew: 16 m, three motors, three lights. There is no drawing screen yet, so for now it is one fixed bar, opened with `#my-first-rig`. It has its own save and no place among the three shifts, so their stars and saves are not touched.
-1. Read the drawing, put the motors up, join the bar and float it, as in the three shifts.
+1. Read the drawing. Two motor chains are up already, so the player can see how it should look; they hang the one in the middle and park the lift. Then join the bar and float it, as in the three shifts.
 2. Hang each light on its tape and aim it at the cross in its own colour on the floor. The hall floor stands in for the stage floor, made small, so the same angle lands in the same place on both. **GUESS**, for play.
 3. Fly it. The card says "Hung by you", or "Hung with the crew" if the crew flew it or aimed a light.
 4. "See it at the show" on the card opens the practice stage with that bar in the roof (`#my-first-stage` does the same). Start the show and the whole stage is seen in the player's own lights for six seconds before anything goes wrong. A light that was a little out in the hall is out by about six times as much up there.
