@@ -66,3 +66,16 @@ describe('nose against the barrier stack on the way to lamp one',()=>{
   expect(lost).toBe(false);expect(m.folded,'up at the lamp within 75 s, was at '+m.pose.x.toFixed(2)+', '+m.pose.z.toFixed(2)).toBe(false);expect(bumps).toBe(0);
  });
 });
+describe('head up against lamp one, too far in',()=>{
+ const shift=SHIFTS[0],park=shift.parks[0],lamp=lampById(1),solids=[...solidsOf(shift),guideSolid(park.guide)];
+ // Where the test player jammed in Chromium: x, z, heading, steer, slew, raise, reach.
+ const jams=[[2.081,2.932,-3.035,.405,.217,.436,1.006],[2.008,3.014,-3.015,.498,.17,.437,.985],[2.091,2.923,-3.065,.403,.25,.436,.999],[2.084,2.942,-3.044,.4,.226,.435,1.013]];
+ const under=(q:number[])=>{const m=new BoomMotion(BAY),[x,z,heading,steer,slew,raise,reach]=q;Object.assign(m.pose,{x,z,heading,steer,slew,raise,reach,turn:Math.PI-heading-slew-2*Math.PI});return m;};
+ it.each(jams)('LOWER always brings it down, and the stick back frees it with LIFT held, from %f, %f',(...q)=>{
+  const a=under(q);go(a,2,{lift:-1},solids);expect(a.basket.floor).toBeLessThan(3.6);
+  for(const k of [1,.3,.12]){const b=under(q),z=b.basket.z;go(b,3,{push:-k,lift:k},solids);expect(b.basket.z,'stick and lift at '+k).toBeGreaterThan(z+.2*k);expect(b.basket.floor).toBeGreaterThan(4.3);}
+ });
+ it.each(jams)('the crew get the basket to the lamp from %f, %f',(...q)=>{
+  for(const rough of [1,2.5]){const m=under(q),a=new BoomAssist(rough);let t=0;for(;t<20&&!seat(m.pose,lamp).ok;t+=1/40)m.step(1/40,a.next(1/40,m,{park,lamp,hand:new LampHand(lamp,aimAt(lamp)),act:null,shift,solids,crosser:null}).input,solids);expect(seat(m.pose,lamp).ok,'rough '+rough).toBe(true);}
+ });
+});

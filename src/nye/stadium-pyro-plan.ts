@@ -116,24 +116,28 @@ export function stageTasks(s:Stage,lit=0):readonly Task[]{
  if(s.to==='van')return (s.jobs??[]).flatMap(k=>[...TASKS[k]].reverse());
  return list;
 }
+/** The fifteen units on the bed, first off nearest the ramp, across and deep: three abreast between the wheel arches, four abreast past them, the last one beside the mats. */
+const PACKED:readonly Point[]=[...[.2,.605].flatMap(d=>[-.47,0,.47].map((x):Point=>[x,d])),...[1.21,1.615].flatMap(d=>[-.72,-.24,.24,.72].map((x):Point=>[x,d])),[.74,2.1]];
 /** Where a piece of kit rests at each place. Everything rolls towards its own +z. */
 export type Rest=Readonly<{x:number;y:number;z:number;yaw:number}>;
 export function restAt(t:Task,place:Place,cameBack=false):Rest{
  const up=(across:number,deep:number,yaw:number,y=0):Rest=>({x:VAN.x+across,y:deck+y,z:VAN.tail-deep,yaw});
  if(t.kit==='flame'){
   if(place==='mark')return {x:flameX(t.n),y:0,z:LINE_Z,yaw:0};
-  if(place==='van'){const i=TASKS.flame.indexOf(t);const r=Math.floor(i/4);return up((r===3?[-.48,0,.48]:[-.72,-.24,.24,.72])[i%4],.31+r*.465,Math.PI);}
+  if(place==='van'){const [across,deep]=PACKED[TASKS.flame.indexOf(t)];return up(across,deep,Math.PI);}
   const [x,z]=readyAt(t.n);return {x,y:0,z,yaw:cameBack?Math.PI:0};
  }
  const k=t.n-1;
  // The first mat off lies on top of the other two.
- if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(0,[2.19,2.04,2.34][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
- return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([-.84,.84,.84][k],[2.15,2.05,2.35][k],Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
+ if(t.kit==='mat')return place==='mark'?{x:flameX(k*5+3),y:0,z:LINE_Z,yaw:0}:place==='van'?up(-.3,[2.19,2.04,2.34][k],0,k?0:.26):{x:30.6,y:0,z:-34.4+k*.42,yaw:0};
+ return place==='mark'?{x:14.9+k*.7,y:0,z:-30.6,yaw:0}:place==='van'?up([.42,.63,.84][k],2.395,Math.PI):{x:28.9,y:0,z:-34.2+k*.55,yaw:-Math.PI/2};
 }
 /** Fifteen waiting places at the mouth of the bay, first off the van nearest to it. */
 export function waitAt(n:number):Point{const i=OFF_ORDER.indexOf(n);return [25.4-(i%8)*1.02-(i>7?.5:0),i>7?-29.9:-31];}
+/** From one to the next while they gather: wide enough for somebody to walk through. */
+const GAP=1.15;
 /** Once their unit is on the van, by the order they finish: over by the pitch, watching it fill. */
-export const gatherAt=(i:number):Point=>i<8?[17.4+i,-29.7]:[17.9+i-8,-28.6];
+export const gatherAt=(i:number):Point=>i<8?[17.2+i*GAP,-29.7]:[17.2+(i-7.5)*GAP,-28.6];
 /** Right back off the line while the controller has it. GUESS, and not a distance to copy. */
 export function clearAt(n:number):Point{const i=FLAMES-n;return [24-(i%5)*1.25,-36.6+Math.floor(i/5)*1.5];}
 /** The free seat, front row beside the bay. */
