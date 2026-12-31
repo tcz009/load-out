@@ -53,7 +53,7 @@ export class NyeScene{
   this.quality=new JobQuality('big-wheelie',this.renderer,world,phone?1.5:1.6,()=>this.resize());
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
   // Midnight comes without a hitch: its pictures are made ready now.
-  this.wall=new RiverWall(this.wave,lights.far,barrier);void this.renderer.compileAsync(this.wall.scene,this.far).catch(()=>{});
+  this.wall=new RiverWall(this.wave,this.finale,lights.far,barrier);void this.renderer.compileAsync(this.wall.scene,this.far).catch(()=>{});
   void this.renderer.compileAsync(this.wide,this.far).catch(()=>{});
  }
  /** Swing the view round with a finger. */
@@ -73,8 +73,9 @@ export class NyeScene{
   this.level+=((live?1:0)-this.level)*Math.min(1,dt*1.6);this.quality.frame();
   // The wash is three times as slow while there is work to do.
   const wall=this.isWall;this.wave.step(dt*(live&&fault===null?1:.32),live&&fault===null?1:.55);
+  if(!wall)this.wall.lend(false);
   if(this.isWide){this.drawWide(fault);return;}
-  if(wall){this.wall.draw(this.far,this.time-this.showAt-WALL_AFTER,this.time,p=>s.seat[p]!==null,p=>s.seat[p]!==null&&s.byYou.has(s.seat[p]!));this.way.hide();this.framed=false;this.renderer.render(this.wall.scene,this.far);this.stamp('wall');return;}
+  if(wall){this.wall.draw(this.far,this.time-this.showAt-WALL_AFTER,this.time,p=>s.seat[p]!==null,p=>s.seat[p]!==null&&s.byYou.has(s.seat[p]!),this.reduced);this.way.hide();this.framed=false;this.renderer.render(this.wall.scene,this.far);this.stamp('wall');return;}
   this.wave.mix(this.dusk,.05,.5,this.purple.color);
   // A light in its pod is on: before midnight that is how you see which ones are done.
   s.seat.forEach((id,i)=>{const on=id!==null&&!s.holder(id)&&!live;this.lamps[i]=clamp(this.lamps[i]+(on?dt:-dt)*1.5,0,1);});

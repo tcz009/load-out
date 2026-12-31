@@ -101,7 +101,7 @@ export class NyeJob{
  private far(h:Hands):[string,string,boolean]{
   if(h.kind==='signal')return [h.hold?Math.round(h.press*100)+'%':h.label,h.label==='STRAP'?'hold it down':h.hold?'keep holding':'all clear behind',true];const name=h.kind==='push'?h.label+' → '+h.to:h.kind==='feet'&&h.label?'THIS IS '+h.label:h.to;
   if(h.ready&&h.kind==='push'&&h.hold)return [name,'stiff one: hold it down',true];
-  if(h.ready)return [name,h.kind==='push'?'that’s it, brake on':'you’re there',true];if(h.back)return [name,'pull back',false];const f=h.fit;
+  if(h.ready)return [name,h.verb==='BRAKE OFF'?'nearly here, brake off':h.kind==='push'?'that’s it, brake on':'you’re there',true];if(h.back)return [name,'pull back',false];const f=h.fit;if(h.verb==='BRAKE OFF')return [name,'brake’s on, not yet',true];
   return [name,f.off<1.1?f.turn>.6?'square it up':f.on?'hold it there':'nearly there':f.off<9.95?f.off.toFixed(1)+' m':Math.round(f.off)+' m',f.on];
  }
  // ---- what happened -----------------------------------------------------------------
@@ -111,6 +111,8 @@ export class NyeJob{
   else if(e==='bang'){this.audio.play('complete');this.tell('Dead on.');}
   else if(e==='down')this.tell('That’ll do.');
   else if(e==='brake'){this.sound.hit('kit.butterfly_latch',near);if(this.shift.holder(id!)===this.shift.me&&!this.shift.auto){if(this.message===HOW.pushpod)this.tell('');learnPods();}}
+  else if(e==='set'){this.sound.hit('kit.butterfly_latch',.7);this.tell('Brake holds. Off again when your number is nearly here.');}
+  else if(e==='off'){this.sound.hit('kit.butterfly_latch',.5,{rate:1.15});this.tell('Brake off. In as it comes level.');}
   else if(e==='grab'){if(mine)this.sound.hit('kit.flight_case_1',.25,{rate:1.3});}
   else if(e==='landed'){this.sound.land('rubber_ramp',.3);this.render();}
   else if(e==='stiff')this.tell('Stiff brake, this one. Hold it down.');

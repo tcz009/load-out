@@ -4,6 +4,7 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {beginnerHerasInventory} from '../barrier/heras-crew-art';
 import {loadPlantArt} from '../plant/native-plant';
 import {WAVE_GLSL,ease,type ColourWave} from '../render/colour-wave';
+import type {NyeFinale} from './nye-finale';
 import {POD_COUNT} from './nye-state';
 import {beamMesh,box,settle} from './riverside-art';
 import {cityWall,flightCase} from './wheelie-art';
@@ -11,7 +12,7 @@ import {CREEP} from './wheelie-plan';
 /** The end of the loading: a few steps back along the river wall, to see the whole wheel come on. One colour wave runs
  * over the wheel, the wall, the ground, the smoke and the water next to it. The bank runs along x, the river is on the
  * +z side, and the wheel stands in the river with its foot straight ahead. No real place, name or landmark. */
-const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI,R=25,HUB=29.5,PLANE=5.2,EYE=V(-51,1.68,-.75),RAIL=1.15,LAMPS=[-44.2,-42.7,-41.2],RIVER=-2.6;
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI,R=25,HUB=29.5,PLANE=5.2,EYE=V(-51,1.68,-.75),RAIL=1.15,LAMPS=[-39.2,-37.5,-35.8],RIVER=-2.6;
 const paint=(color:number,metalness=.12,roughness=.62)=>new T.MeshStandardMaterial({color,metalness,roughness});
 const rod=(a:T.Vector3,b:T.Vector3,r:number,n=5)=>{const d=b.clone().sub(a);return new T.CylinderGeometry(r,r,d.length(),n,1,true).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize())).translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);};
 const join=(g:T.BufferGeometry[],m:T.Material)=>{const o=new T.Mesh(mergeGeometries(g)!,m);g.forEach(q=>q.dispose());return o;};
@@ -20,7 +21,8 @@ export const WALL_TIME=9;
 export const loadWall=()=>loadPlantArt(PUBLIC_BASE_URL+'assets/festival-kit/models/crowd-barrier-mesh.glb');
 export class RiverWall{
  readonly scene=new T.Scene();private readonly pods:T.InstancedMesh;private readonly spin=new T.Group();private readonly beams=beamMesh(POD_COUNT);private readonly lines:T.Mesh[]=[];private readonly near=new T.PointLight(0xffffff,0,34,1.5);private readonly clock={value:0};private readonly own=new T.Color();private readonly tint=new T.Color();private readonly white=new T.Color(0xffffff);private readonly dark=new T.Color(0);private follow=0;private last=0;
- constructor(private readonly wave:ColourWave,unit:T.Object3D,barrier:T.Object3D){
+ /** Midnight's own fireworks, lent for this picture: small, up behind the wheel. */private readonly sky=new T.Group();
+ constructor(private readonly wave:ColourWave,private readonly finale:NyeFinale,unit:T.Object3D,barrier:T.Object3D){
   const {scene}=this,g=new T.Group(),glow={foot:HUB-R,top:HUB+R,left:-R,right:R};scene.background=new T.Color(0x050917);scene.add(g,new T.HemisphereLight(0x8fa6d8,0x2a2433,.75),this.near);
   const moon=new T.DirectionalLight(0xdfe6ff,.55);moon.position.set(-60,30,-22);scene.add(moon);this.near.position.set(LAMPS[1]+2.6,2.1,.5);
   // The rim: two rings and a third outside them, laced together, with a pod to every length.
@@ -32,6 +34,7 @@ export class RiverWall{
   // Pods: pale loaves outside the rim. Shaded by hand, so one that is lit shines and one that is not is still there.
   const loaf=new T.SphereGeometry(1,20,16).scale(1.15,1.02,2.15),shade=new Float32Array(loaf.getAttribute('position').count*3);for(let i=0;i<shade.length/3;i++){const y=loaf.getAttribute('position').getY(i),band=y>.18&&y<.62?1:.5+.22*y;shade.fill(band,i*3,i*3+3);}loaf.setAttribute('color',new T.BufferAttribute(shade,3));
   this.pods=new T.InstancedMesh(loaf,new T.MeshBasicMaterial({vertexColors:true}),POD_COUNT);this.pods.frustumCulled=false;for(let i=0;i<POD_COUNT;i++)this.pods.setColorAt(i,this.own.set(0x4d566a));g.add(this.pods,this.beams);
+  this.sky.position.set(78,24,-16);this.sky.rotation.y=-PI/2;this.sky.scale.setScalar(1.7);g.add(this.sky);
   this.bank(g,unit,barrier);this.water(g);this.smoke(g);
   // Thin flat beams low over the water, out from the foot of the wheel to the far side.
   for(const [y,z,yaw] of [[2.2,6,.34],[3.1,5.5,-.12],[3.9,6,.12],[4.7,5.5,-.36]] as const){const m=new T.Mesh(new T.BoxGeometry(.09,.022,120).translate(0,0,60),new T.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending}));m.position.set(-2,y,z);m.rotation.y=yaw;m.userData.yaw=m.rotation.y;this.lines.push(m);g.add(m);}
@@ -52,9 +55,9 @@ export class RiverWall{
    fragmentShader:`varying vec2 p;${WAVE_GLSL}void main(){float r=length(p*vec2(1.,.82)),core=exp(-r*r*34.)*.55,halo=pow(max(0.,1.-r),2.8);gl_FragColor=vec4(vec3(1.)*core+waveColour(0.,0.)*halo*.34,1.)*waveK;\n#include <colorspace_fragment>\n}`}),LAMPS.length);
   LAMPS.forEach((x,i)=>hot.setMatrixAt(i,new T.Matrix4().makeScale(2.1,2.1,2.1).setPosition(x+.5,1.2,.16+(i-1)*.12)));hot.frustumCulled=false;hot.renderOrder=5;g.add(hot);
   // Closed off: a mesh panel across the front of it, barriers down the side, cases behind.
-  const fence=new T.Group(),panel=beginnerHerasInventory('heras'),foot=beginnerHerasInventory('foot');panel.position.set(-43.4,0,-3.5);panel.rotation.y=.06;fence.add(panel);for(const s of [-1,1]){const f=foot.clone();f.position.set(-43.4+s*1.68,0,-3.5-s*.1);f.rotation.y=.06;fence.add(f);}g.add(fence);
-  for(const [x,z,y] of [[-44.6,-1.5,.06],[-42.2,-1.55,-.04],[-39.8,-1.48,.05]] as const){const b=barrier.clone();b.position.set(x,0,z);b.rotation.y=y;g.add(b);}
-  const cases=new T.Group();[[-42.6,-2.5,.12,.92],[-41.2,-2.6,-.05,.7],[-44.1,-2.55,.3,.7]].forEach(([x,z,y,h])=>{const c=new T.Group();flightCase(c,.86,h,1.04,0,0);c.position.set(x,0,z);c.rotation.y=y;cases.add(c);});settle(cases);g.add(cases);
+  const fence=new T.Group(),panel=beginnerHerasInventory('heras'),foot=beginnerHerasInventory('foot');panel.position.set(-40.4,0,-3.9);panel.rotation.y=.06;fence.add(panel);for(const s of [-1,1]){const f=foot.clone();f.position.set(-40.4+s*1.68,0,-3.9-s*.1);f.rotation.y=.06;fence.add(f);}g.add(fence);
+  for(const [x,z,y] of [[-41.4,-1.6,.06],[-39,-1.65,-.04],[-36.6,-1.58,.05]] as const){const b=barrier.clone();b.position.set(x,0,z);b.rotation.y=y;g.add(b);}
+  const cases=new T.Group();[[-39.4,-2.7,.12,.92],[-38,-2.8,-.05,.7],[-40.9,-2.75,.3,.7]].forEach(([x,z,y,h])=>{const c=new T.Group();flightCase(c,.86,h,1.04,0,0);c.position.set(x,0,z);c.rotation.y=y;cases.add(c);});settle(cases);g.add(cases);
   g.add(cityWall(83,150,17,V(92,4.6,10),-PI/2),cityWall(41,190,14,V(10,3.6,104),PI),cityWall(17,90,20,V(70,8,-38),-PI/2+.5));
  }
  /** Near the wall one broad pool of the wave's colour; further out thin upright streaks of the lights on the other side. */
@@ -77,8 +80,12 @@ export class RiverWall{
    void main(){float r=length(p),k=noise(p*1.7+vec2(s*9.-time*.09,s*3.))*.65+noise(p*4.1+vec2(time*.12,s*5.))*.35,a=(1.-smoothstep(.2,1.,r))*smoothstep(.22,.8,k)*.42*waveK;gl_FragColor=vec4(mix(vec3(.30,.32,.36),waveColour(.02,0.),.72),a);\n#include <colorspace_fragment>\n}`}),n);
   for(let i=0;i<n;i++){seed[i]=i*.37;const x=-38+i*3.1;mesh.setMatrixAt(i,m.makeScale(5.4+i*.5,2.5+(i%3)*.5+i*.12,1).setPosition(x,1.05+(i%3)*.32,-1.3+(i%4)*.75));}geo.setAttribute('seed',new T.InstancedBufferAttribute(seed,1));mesh.frustumCulled=false;mesh.renderOrder=6;g.add(mesh);
  }
+ /** The bursts belong to midnight. They are brought over for this and taken back after. */
+ lend(on:boolean){const [spark,halo,,trail]=this.sparks??=this.finale.group.children.slice(0,4);if((spark.parent===this.sky)===on)return;(on?this.sky:this.finale.group).add(spark,halo,trail);}
+ private sparks?:T.Object3D[];
  /** `age` seconds into it. Every pod with a light in comes on one after the other from the foot round; the player's own shine brightest. */
- draw(camera:T.PerspectiveCamera,age:number,time:number,loaded:(pod:number)=>boolean,yours:(pod:number)=>boolean){
+ draw(camera:T.PerspectiveCamera,age:number,time:number,loaded:(pod:number)=>boolean,yours:(pod:number)=>boolean,reduced=false){
+  this.lend(true);this.finale.update(reduced?5.45:age);
   this.follow=ease(this.follow,1,Math.min(.1,Math.max(0,time-this.last)));this.last=time;const {wave}=this,o=new T.Object3D(),turn=(time*CREEP)/R;this.clock.value=time;this.spin.rotation.z=turn;(this.beams.material as T.ShaderMaterial).uniforms.level.value=1.1;this.beams.visible=true;
   for(let i=0;i<POD_COUNT;i++){const a=((i+.5)/POD_COUNT*2*PI+turn)%(2*PI),up=(1-Math.cos(a))/2,side=(1+Math.sin(a))/2,x=Math.sin(a)*(R+1.25),y=HUB-Math.cos(a)*(R+1.25),on=loaded(i)?T.MathUtils.smoothstep(age,.5+up*3.4,1.3+up*3.4):0,mine=yours(i);
    o.position.set(x,y,PLANE+2.1);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();this.pods.setMatrixAt(i,o.matrix);
@@ -87,6 +94,6 @@ export class RiverWall{
   for(const m of [this.pods,this.beams]){m.instanceMatrix.needsUpdate=true;m.instanceColor!.needsUpdate=true;}
   this.lines.forEach((l,i)=>{(l.material as T.MeshBasicMaterial).color.copy(wave.mix(this.dark,0,i/2,this.tint,this.follow));l.rotation.y=l.userData.yaw+Math.sin(time*.22+i*2)*.05;});
   wave.colour(0,0,this.near.color);this.near.intensity=62*wave.strength;
-  const tall=camera.aspect<1,back=T.MathUtils.smoothstep(age,0,3.2);camera.fov=tall?62:50;camera.position.copy(EYE).add(V((1-back)*3.2,0,(1-back)*-.2));camera.lookAt(EYE.x+30,EYE.y+(tall?12.2:8.6),EYE.z+(tall?2.6:6));camera.updateProjectionMatrix();
+  const tall=camera.aspect<1,back=T.MathUtils.smoothstep(age,0,3.2);camera.fov=tall?62:50;camera.position.copy(EYE).add(V((1-back)*1.2,0,(1-back)*-.1));camera.lookAt(EYE.x+30,EYE.y+(tall?12.2:8.6),EYE.z+(tall?2.6:6));camera.updateProjectionMatrix();
  }
 }

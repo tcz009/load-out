@@ -67,7 +67,7 @@ describe('Big Wheelie by hand',()=>{
   play(s,{limit:120,until:()=>s.state.stock[id]==='pod'});expect(s.state.stock[id]).toBe('pod');s.dispose();
  },30000);
  it('every light has its own pod: that is the one it goes in, and the one it comes out of',()=>{
-  for(const v of variants)for(const auto of [false,true]){const s=new WheelieShift(freshStart(initialNye(v)));s.auto=auto;let wrong=0,said=0;play(s,{until:()=>s.state.phase==='pack',each:()=>{s.seat.forEach((id,p)=>{if(id!==null&&s.number(p)!==id+1)wrong++;});const h=s.you;if(h?.verb==='BRAKE ON'&&s.target>=0){said++;if(h.to!=='POD '+h.label||s.number(s.target)!==Number(h.label))wrong++;}}});expect(s.state.phase,v).toBe('pack');expect(wrong,v).toBe(0);if(!auto)expect(said).toBeGreaterThan(100);s.dispose();}
+  for(const v of variants)for(const auto of [false,true]){const s=new WheelieShift(freshStart(initialNye(v)));s.auto=auto;let wrong=0,said=0;play(s,{until:()=>s.state.phase==='pack',each:()=>{s.seat.forEach((id,p)=>{if(id!==null&&s.number(p)!==id+1)wrong++;});const h=s.you;if(h?.verb==='BRAKE ON'&&s.target>=0){said++;if(h.to!=='POD '+h.label&&h.to!=='THE EDGE'||s.number(s.target)!==Number(h.label))wrong++;}}});expect(s.state.phase,v).toBe('pack');expect(wrong,v).toBe(0);if(!auto)expect(said).toBeGreaterThan(100);s.dispose();}
  },60000);
  it('the pods come round in the order of their numbers',()=>{
   const s=new WheelieShift(freshStart(initialNye('classic')));for(let p=0;p<POD_COUNT;p++)expect(s.number((p+1)%POD_COUNT)).toBe(s.number(p)%POD_COUNT+1);s.dispose();

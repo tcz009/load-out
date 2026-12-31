@@ -48,7 +48,7 @@ export const levelAt=(z:number)=>-WALK.drop*Math.max(0,Math.min(1,(WALK.top-z)/(
 /** 1 in the middle of the slope, 0 on the level: how much anybody pushing leans into it. */
 export const slopeAt=(z:number)=>Math.max(0,Math.min(1,(WALK.top-z)/.8,(z-WALK.foot)/.8));
 /** How much further back somebody stands to push up it, arms out straight. */
-export const LEAN=.34;
+export const LEAN=.26;
 /** The front of the platform. Past it is a drop, and only a pod's own doorstep goes across. */
 export const EDGE=6,GAP=.42,SILL=EDGE+GAP;
 /** The wide yellow strip: nothing with wheels and nobody on foot goes on to it, bar through a doorway. */
@@ -163,6 +163,8 @@ export const FURNITURE:readonly (Block&{kind:'desk'|'kiosk'|'lamp'|'belt'|'cases
  ...[-9.7,9.7].map(x=>({kind:'lamp' as const,x0:x-.16,x1:x+.16,z0:-6.36,z1:-6.04})),
  ...[-12.6,12.6].map(x=>({kind:'belt' as const,x0:Math.min(x,x*1.004)-.07,x1:Math.max(x,x*1.004)+.07,z0:-8.6,z1:-4.6})),
  ...[-1,1].flatMap(n=>[...PATH.trees.map(z=>({kind:'tree' as const,x0:n*PATH.side-.2,x1:n*PATH.side+.2,z0:z-.2,z1:z+.2})),...PATH.lamps.map(z=>({kind:'lamp' as const,x0:n*(PATH.side-.6)-.16,x1:n*(PATH.side-.6)+.16,z0:z-.16,z1:z+.16}))]),
+ // Belts along the edge at both ends, where no doors open.
+ ...[-1,1].map(n=>({kind:'belt' as const,x0:n>0?11.6:-16.6,x1:n>0?16.6:-11.6,z0:EDGE-1.62,z1:EDGE-1.48})),
  {kind:'cases',x0:-11.9,x1:-10.3,z0:-4.4,z1:.2},
  // The handrails up the walkway, and the fence along the back of the platform either side of it.
  ...[-1,1].flatMap(n=>[{kind:'rail' as const,x0:n*WALK.half-.05,x1:n*WALK.half+.05,z0:WALK.foot,z1:WALK.top},{kind:'rail' as const,x0:n>0?WALK.half:-17,x1:n>0?17:-WALK.half,z0:WALK.top-.05,z1:WALK.top+.05}]),

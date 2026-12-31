@@ -21,7 +21,7 @@ type Gang={crew:readonly [number,number,number];at:number;last:number;runs:Run[]
 /** What is in the player's hands, or under their feet. */
 export type Hands={kind:'push'|'feet'|'carry'|'signal';label:string;to:string;body:Body;gait:Gait;size:number;route:Point[];goal:Goal;fit:Fit;/** The first corner is behind you: draw it back out. */back:boolean;verb:Verb;/** The button would do something now. */ready:boolean;own?:T.Object3D;clock:number;press:number;hold:boolean;/** Inside a lorry or on its plate: no further than this. */box?:Block};
 export type Touch={on:'light'|'front'|'case'|'plug'|'strap';id:number;/** Bent down to it, and how far to the left of the middle. */low?:number;side?:number}|{on:'desk'|'stop'|'come'}|null;
-export type ShiftEvent='yours'|'bang'|'down'|'brake'|'knock'|'yellow'|'wrong'|'grab'|'missed'|'helped'|'stiff'|'behind'|'last'|'round'|'landed'|'phase'|'case'|'wrong-case'|'fixed'|'truck-in'|'truck-out'|'ramp'|'ratchet'|'strap';
+export type ShiftEvent='yours'|'bang'|'down'|'brake'|'knock'|'yellow'|'wrong'|'grab'|'missed'|'helped'|'stiff'|'set'|'off'|'behind'|'last'|'round'|'landed'|'phase'|'case'|'wrong-case'|'fixed'|'truck-in'|'truck-out'|'ramp'|'ratchet'|'strap';
 /** `ramp`: 1 with the tail lift folded out, and `lift` how high its plate is. */
 export type Wagon={x:number;tail:number;away:number;ramp:number;door:number;here:boolean;lift:number};
 /** Watches a script, and drops it the moment something changes. True if it was dropped. */
@@ -45,7 +45,7 @@ export class WheelieShift{
  private pressed=false;private wasDown=false;private knockAt=-9;private yellowAt=-9;private soft={throttle:0,steer:0};private casesBack=0;private cheerAt=-99;private readonly paused=new Map<Actor,number>();
  constructor(state:NyeState){
   this.state=caughtUp(tidy(state));for(let i=0;i<4;i++)this.people.push(makeMojoCrew('crew',2));this.all=this.people.flatMap(p=>p.actors);this.crew=this.all;
-  this.verbs=new CrewVerbs(()=>[],()=>{});this.moves=new WheelMoves(this.verbs,this.crew,this.loaded,{ground:(x,z)=>this.ground(x,z),around:c=>[...c]});/* The rigger’s arms are the shortest of the four who push. */this.moves.short.set(this.all[2],.05);
+  this.verbs=new CrewVerbs(()=>[],()=>{});this.moves=new WheelMoves(this.verbs,this.crew,this.loaded,{ground:(x,z)=>this.ground(x,z),around:c=>[...c]});/* The rigger’s arms are the shortest of the four who push. */this.moves.short.set(this.all[2],.05);this.moves.short.set(this.all[3],.015);this.moves.long.add(this.me);
   for(let i=0;i<POD_COUNT;i++)this.kit.push(new T.Group());for(let i=0;i<SPARES.length;i++)this.spares.push(new T.Group());
   this.wagons=TRUCKS.map(t=>({...nearBay(t),away:0,ramp:0,door:0,here:false,lift:LORRY.low}));this.passing=new Passing(this.all,{busy:a=>this.inOpen(a),loaded:a=>this.loaded.has(a)||!this.inOpen(a),yours:a=>a===this.me&&!!this.you,solid:(x,z)=>this.inSolid(x,z),kit:()=>this.kit.filter(k=>k.visible).map(k=>{const id=this.kit.indexOf(k);return {rolling:this.held.has(id)&&this.moving(id),x:k.position.x,y:k.position.y,z:k.position.z,yaw:k.rotation.y,halfX:UNIT.w/2,halfZ:UNIT.l/2};})});this.reset();
  }
@@ -246,6 +246,8 @@ export class WheelieShift{
  private blocked(id:number,a:Actor,backwards=false):boolean{
   const k=this.kit[id].position,mine=this.held.get(id)!.turn,p=a.root.position,way=backwards?-1:1,l=Math.hypot(k.x-p.x,k.z-p.z)||1,dx=(k.x-p.x)/l*way,dz=(k.z-p.z)/l*way,wait=this.paused.get(a)??0;
   for(const [o,h] of this.held){if(o===id||h.turn>mine&&(h.actor!==this.me||this.auto))continue;/* Still waiting at the edge for this one to go. */if(this.going.has(id)&&!this.going.has(o)&&this.kit[o].position.z>3.5)continue;const q=this.kit[o].position,x=q.x-k.x,z=q.z-k.z,d=Math.hypot(x,z);if(d<1.75&&!(this.up(this.kit[o])>.05&&this.up(this.kit[id])<.02)&&x*dx+z*dz>-.35*d&&(this.moving(o)||/* Standing still and well to one side: room to go by. */Math.abs(x*dz-z*dx)<.93&&x*dx+z*dz>.45*d))return true;}
+  /* Still in the block, and somebody before you has to come across your way to the edge: let them by first. */
+  if(!backwards&&k.z<.2&&this.state.phase==='pods'){const at=(i:number)=>this.gangs.find(g=>g.runs.at(-1)?.id===i)?.at,to=at(id);for(const [o,h] of this.held){const q=this.kit[o].position,there=at(o);if(o!==id&&to!==undefined&&there!==undefined&&h.turn<mine&&h.actor!==this.me&&q.z<WAIT_Z-.9&&(q.x-k.x)*(there-to)<-.2)return true;}}
   // Going backwards it is your own back that gets there first.
   const n=backwards?p:k;
   if(wait<5)for(const o of this.all){if(o===a||!o.root.visible)continue;const q=o.root.position,x=q.x-n.x,z=q.z-n.z,f=x*dx+z*dz,side=Math.abs(x*dz-z*dx);if(Math.abs(q.y-p.y)<.3&&f>-.1&&f<(backwards?.85:1.05)&&side<.62){this.paused.set(a,wait+1/40);return true;}}
@@ -405,7 +407,7 @@ export class WheelieShift{
  private *drawIn(a:Actor,r:Run):Script{
   const id=r.id,k=this.kit[id],n=this.crew.indexOf(a),at=this.station(n),q=a.root.position;let p=this.podOf(id);
   const clear=(x:number)=>!this.kit.some((o,i)=>this.held.has(i)&&o.position.z>WAIT_Z-.8&&o.position.z<SILL&&Math.abs(o.position.x-x)<.85),can=()=>{p=this.podOf(id);const x=this.door(p);return x<OPEN.from-.75&&x>r.gang.at+.95&&clear(x);};
-  /* From the block: round behind whoever is at the edge. */if(q.z<3&&q.x<at.x-1)yield* unless(this.nav(a,[at.x-.4,2.1]),()=>r.stage>=2);else if(q.z>4&&q.x<at.x-2)/* Back from a pod: let one that is just going in go first. */yield* unless(this.until(a,()=>!this.kit.some((o,i)=>this.held.has(i)&&o.position.z>WAIT_Z+.2&&o.position.z<SILL+.4&&o.position.x>q.x-.4&&o.position.x<at.x)),()=>r.stage>=2||can());
+  /* From the block: round behind whoever is at the edge. */if(q.z<3&&q.x<at.x-1){/* Clear of the front of the block first, not along its noses. */if(q.z<1.7&&q.x<at.x-4)yield* unless(this.nav(a,[q.x+1.6,2.2]),()=>r.stage>=2);yield* unless(this.nav(a,[at.x-.4,2.1]),()=>r.stage>=2);}else if(q.z>4&&q.x<at.x-2)/* Back from a pod: let one that is just going in go first. */yield* unless(this.until(a,()=>!this.kit.some((o,i)=>this.held.has(i)&&o.position.z>WAIT_Z+.2&&o.position.z<SILL+.4&&o.position.x>q.x-.4&&o.position.x<at.x)),()=>r.stage>=2||can());
   yield* unless(this.nav(a,[at.x,at.z],at.yaw),()=>r.stage>=2||can());yield* this.until(a,()=>r.stage>=2||can());if(r.stage>=2)return;
   /* The light is on its way in already: too late to get in front of it, so the two behind it manage. */if((yield* unless(this.nav(a,[this.door(p)-CREEP*.6,EDGE-.95],0),()=>r.stage>=2&&k.position.z>WAIT_Z+.1))||Math.abs(q.x-this.door(p))/PACE.walk+1.1>(this.door(p)-k.position.x)/CREEP&&r.stage>=1)return;yield* this.through(p,a,[[0,EDGE-.6],[0,SILL+1.1]],PI);
   let down=0,grip=0,x=this.door(p),v=0,left=0;
@@ -435,18 +437,24 @@ export class WheelieShift{
   const id=r.id,k=this.kit[id],home=r.gang.at,last=r.gang.last;let helped=false;const mineBack=()=>a===this.me&&!this.auto&&!helped,to='POD '+podLabel(id);
   while(true){
    if(mineBack()){
-    const h=this.hands1('push',podLabel(id),to,{x:home,z:STAND_Z,yaw:0},[],k);h.verb='BRAKE ON';this.you=h;this.emit('yours',id);let on=false;const stiff=this.mineIn===STIFF-1;
+    const h=this.hands1('push',podLabel(id),to,{x:home,z:STAND_Z,yaw:0},[],k);h.verb='BRAKE ON';this.you=h;this.emit('yours',id);let on=false,set=k.position.z<WAIT_Z-.6?0:3;const stiff=this.mineIn===STIFF-1;
     while(!this.auto){
      const dt=yield,b=h.body,p=this.podOf(id),x=this.door(p),far=Math.abs(x)>SIGHT,end=x+POD.side;this.target=p;if(this.late(id)){helped=true;this.emit('helped',id);break;}
      const lined=this.aboardOf>=0||Math.abs(b.x-x)<.42&&b.z>WAIT_Z-.55;h.goal={x:far?home:end,z:STAND_Z,yaw:0};
      /* Straight out of the block, across to the pod, in through the middle of the doorway and round the bench. */const lane=unitX(this.lane(id)),front=frontZ(0)+.9;h.route=lined?b.z<SILL+.5?[[x,SILL+.75],[end,STAND_Z]]:b.z<SILL+1.9?[[end,SILL+2.3],[end,STAND_Z]]:[[end,STAND_Z]]:b.z<front-.9&&Math.abs(b.x-lane)<.6?[[lane,front],[end,STAND_Z]]:[[far?home:clamp(x,last+.4,home),WAIT_Z],[end,STAND_Z]];
-     this.handle(h,dt);const c=h.body;if(this.aboardOf>=0&&r.stage<2)r.stage=2;k.position.set(c.x,0,c.z);k.rotation.set(0,c.yaw,0);this.moves.still(a,k,HOLD);h.ready=this.aboardOf>=0&&c.z>STAND_Z-.3;
+     // A long time before its pod: up to the mark, square, brake on, and off again when the doorway is nearly there.
+     const long=x-home;if(set===0&&long<CREEP*13)set=3;if(set===1&&(this.pressed&&long<CREEP*8||long<CREEP*3.5)){set=3;this.emit('off',id);h.verb='BRAKE ON';h.ready=false;continue;}
+     if(set<2){const off=near([b.x,b.z],[home,WAIT_Z]);h.to=set?to:'THE EDGE';h.goal={x:home,z:WAIT_Z,yaw:0};if(b.z>WAIT_Z-1.1)h.route=[[home,WAIT_Z]];
+      if(set===1){h.clock+=dt;h.body={...b,speed:0};h.fit={...h.fit,on:true};h.ready=long<CREEP*8;this.moves.still(a,k,HOLD);if(r.stage<1)r.stage=1;continue;}
+      if(off<.4&&Math.abs(b.yaw)<.25&&Math.abs(b.speed)<.25){h.ready=true;h.fit={...h.fit,on:true};if(this.pressed){set=1;h.verb='BRAKE OFF';h.ready=false;this.emit('set',id);continue;}}else h.ready=false;
+     }else h.to=to;
+     const check=set===0&&h.ready;this.handle(h,dt);const c=h.body;if(this.aboardOf>=0&&r.stage<2)r.stage=2;k.position.set(c.x,0,c.z);k.rotation.set(0,c.yaw,0);this.moves.still(a,k,HOLD);h.ready=check||this.aboardOf>=0&&c.z>STAND_Z-.3;
      if(r.stage<1&&c.z>WAIT_Z-.5)r.stage=1;
      // Somebody else's comes by first: a hand up, and wait.
      const wrong=this.seat.some((_,q)=>q!==p&&Math.abs(this.door(q)-c.x)<1.3);if(!this.slow&&!this.calling&&this.aboardOf<0&&c.z>WAIT_Z+.25&&this.hand.throttle>.3&&wrong&&(far||x-c.x>PITCH*1.3)){this.slow=true;this.heldUpAt=this.time;this.emit('behind',id);}
      // One brake is stiff: that one wants holding down.
-     if(stiff){if(h.ready&&!h.hold)this.emit('stiff',id);h.hold=h.ready;h.press=h.ready?clamp(h.press+(this.hand.spray?dt/.9:-dt*.5),0,1):0;}
-     if(h.ready&&(stiff?h.press>=1:this.pressed)){on=true;break;}
+     if(stiff&&!check){if(h.ready&&!h.hold)this.emit('stiff',id);h.hold=h.ready;h.press=h.ready?clamp(h.press+(this.hand.spray?dt/.9:-dt*.5),0,1):0;}
+     if(!check&&h.ready&&(stiff?h.press>=1:this.pressed)){on=true;break;}
      // Still aboard with the way out about to shut: the one inside puts the brake on.
      if(this.aboardOf>=0&&this.door(this.aboardOf)<OPEN.to+2.9){on=h.ready;break;}}
     this.you=null;if(helped)continue;const p=this.aboardOf;this.aboardOf=-1;if(p<0)continue;yield* this.rideIn(a,id,p);this.target=-1;if(on)this.emit('bang');return on;

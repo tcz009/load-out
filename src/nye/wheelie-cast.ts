@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {Veil,thinning} from './wheelie-veil';
 import type {AudioEngine} from '../game/audio';
 import {handsOf,takeHold,type Hold} from '../hoists/truss-cast';
 import {CrewCast} from '../render/crew-cast';
@@ -30,12 +31,13 @@ function palmOn(unit:T.Object3D,x:number,y:number,end=1):Palm{
 const between=(a:Palm,b:Palm,u:number):Palm=>({at:a.at.clone().lerp(b.at,u),palm:a.palm.clone().lerp(b.palm,u).normalize()});
 type Pair=readonly [Palm,Palm];
 export class WheelieCast{
- readonly crew:CrewCast;private readonly skins=new Map<Actor,CrewSkin>();private readonly fronts:Pair;private readonly backs:Pair;/** For one of two, on the left (1) and right (-1) of it: high on the lamp, low on the box. */private readonly high:Record<string,Pair>={};private readonly low:Record<string,Pair>={};private turn:number;
+ readonly crew:CrewCast;private readonly skins=new Map<Actor,CrewSkin>();private readonly thin=new Map<Actor,{value:number}>();/** Lamp and radio: gone with whoever wears them. */private readonly worn=new Map<Actor,T.Object3D[]>();readonly veil=new Veil();private readonly fronts:Pair;private readonly backs:Pair;/** For one of two, on the left (1) and right (-1) of it: high on the lamp, low on the box. */private readonly high:Record<string,Pair>={};private readonly low:Record<string,Pair>={};private turn:number;
  constructor(private readonly shift:WheelieShift,models:WheelieModels,audio:AudioEngine,unit:T.Object3D,world:T.Object3D){
   this.crew=new CrewCast(audio);/* Everybody pushing has the light itself (rule 81); whoever draws it in has the front edge of the board. */const pair=(m:number,by:number,y:number,end:number):Pair=>[palmOn(unit,m+by,y,end),palmOn(unit,m-by,y,end)];this.fronts=pair(0,LOW.pull,LOW.board,1);this.backs=pair(TURNED,.115,HOLD.height,-1);
   for(const n of [-1,1]){this.high[n]=pair(n*.115+TURNED*.5,LOW.hand,HOLD.height,-1);this.low[n]=pair(n*.115,LOW.hand,LOW.height,-1);}this.turn=shift.turn;
-  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;if(HATS.has(WHO[i]))skin.root.traverse(o=>{if(/_Kit/.test(o.name))o.traverse(c=>{c.visible=false;});});this.skins.set(a,skin);this.torch(skin,LAMP[WHO[i]]);if(WHO[i]==='sam')this.radio(skin);});
+  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;if(HATS.has(WHO[i]))skin.root.traverse(o=>{if(/_Kit/.test(o.name))o.traverse(c=>{c.visible=false;});});this.skins.set(a,skin);this.thin.set(a,thinning(skin.root));this.worn.set(a,[]);this.torch(skin,LAMP[WHO[i]]);if(WHO[i]==='sam')this.radio(skin);});
  }
+ private wears(skin:CrewSkin,o:T.Object3D){for(const [a,k] of this.skins)if(k===skin)this.worn.get(a)!.push(o);}
  skin(a:Actor){return this.skins.get(a)!;}
  /** Night work: a lamp on a strap, round the hat or the head, following whatever is really there. */
  private torch(skin:CrewSkin,y:number){
@@ -46,13 +48,13 @@ export class WheelieCast{
   ring.forEach((q,i)=>{spots.push(q.x,-.011,q.z,q.x,.011,q.z);if(i<48){const a=i*2;faces.push(a,a+2,a+1,a+1,a+2,a+3);}});
   const strap=new T.BufferGeometry();strap.setAttribute('position',new T.Float32BufferAttribute(spots,3));strap.setIndex(faces);strap.computeVertexNormals();all.add(new T.Mesh(strap,new T.MeshStandardMaterial({color:0x20262d,roughness:.8,side:T.DoubleSide})));
   lamp.children.forEach(c=>c.position.add(V(0,-1.665,-.135)));lamp.position.z=reach[0]+.012;all.add(lamp);
-  root.add(all);all.position.copy(root.worldToLocal(at));root.updateMatrixWorld(true);head.attach(all);
+  root.add(all);all.position.copy(root.worldToLocal(at));root.updateMatrixWorld(true);head.attach(all);this.wears(skin,all);
  }
  /** Whoever watches it all has a radio clipped to the front of the coat. */
  private radio(skin:CrewSkin){
   const root=skin.actor.root;root.updateMatrixWorld(true);const chest=skin.root.getObjectByName('chest')!,out=V(0,0,1).applyQuaternion(root.quaternion),from=chest.getWorldPosition(V()).add(V(.1,.02,0).applyQuaternion(root.quaternion)).addScaledVector(out,.8),hit=new T.Raycaster(from,out.clone().negate(),0,.9).intersectObject(skin.root,true).find(h=>h.object.visible);if(!hit)return;
   const all=new T.Group(),black=new T.MeshStandardMaterial({color:0x14171b,roughness:.55}),put=(g:T.BufferGeometry,x:number,y:number,z:number)=>{const m=new T.Mesh(g,black);m.position.set(x,y,z);all.add(m);};put(new T.BoxGeometry(.056,.105,.032),0,0,.012);put(new T.CylinderGeometry(.006,.008,.1,8),.018,.1,.01);put(new T.CylinderGeometry(.008,.008,.014,10),-.014,.058,.01);
-  const led=new T.Mesh(new T.CircleGeometry(.004,8),new T.MeshBasicMaterial({color:0x58ff8a}));led.position.set(-.016,.04,.0285);all.add(led);root.add(all);all.position.copy(root.worldToLocal(hit.point.clone()));root.updateMatrixWorld(true);chest.attach(all);
+  const led=new T.Mesh(new T.CircleGeometry(.004,8),new T.MeshBasicMaterial({color:0x58ff8a}));led.position.set(-.016,.04,.0285);all.add(led);root.add(all);all.position.copy(root.worldToLocal(hit.point.clone()));root.updateMatrixWorld(true);chest.attach(all);this.wears(skin,all);
  }
  /** What each hand holds, right hand first, in the world. */
  private grips(a:Actor):[Hold,Hold]|null{
@@ -67,6 +69,7 @@ export class WheelieCast{
  }
  /** Once a frame, after everybody has been moved and posed, and stood where they are drawn. */
  update(dt:number,camera:T.PerspectiveCamera,dots:number){
+  this.veil.update(dt,camera.position,this.shift.me,this.shift.all);for(const [a,l] of this.thin){l.value=this.veil.at(a);for(const o of this.worn.get(a)!)o.visible=l.value>.6;}
   const s=this.shift,creep=-(s.turn-this.turn)*PITCH;this.turn=s.turn;
   for(const [a,skin] of this.skins){
    if(a.root.position.z>EDGE&&Math.abs(creep)<1)skin.carried(creep,0,(_,z)=>z<EDGE);

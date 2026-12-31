@@ -24,6 +24,8 @@ KNOWN means the owner said so. SEEN means it is in the owner's own private film 
 
 **No two quite the same.** One of the player's lights has a stiff brake: hold it down.
 
+**The long wait at the first pod.** The first light is at the edge a good half minute before its pod. The wheel is not hurried for that. The player squares it up to the mark, puts the brake on, and takes it off again when the doorway is nearly there. Later lights wait about nine seconds and go without it. **GUESS**: that the brake goes on at the edge while they wait.
+
 **Missing it.** The light stops at the yellow edge and cannot go in the gap. Its own number is still its own: the crew finish that push, and the player has the next one. No crash, no lost points, no telling off.
 
 ## Up to the platform
@@ -47,14 +49,17 @@ All finished 3D people, one of each. Nobody wears a hard hat on this job, nothin
 **GUESS**, not seen: the same in reverse, back to the line and on to the lorries.
 
 ## The rest of the shift
-The early crew have done 22 pods. Ten are left going in and six coming out, three on the third shift (`EARLY_IN`, `earlyOut`, `earlyHome`). A steady player takes 8:51 on the first shift, 8:53 on the second and 9:23 on the third; somebody two seconds slow on every move, 9:03, 9:20 and 9:30. Old saves still open.
+The early crew have done 22 pods. Ten are left going in and six coming out, three on the third shift (`EARLY_IN`, `earlyOut`, `earlyHome`). A steady player takes 8:52 on the first shift, 8:53 on the second and 9:23 on the third; somebody two seconds slow on every move, 9:04, 9:20 and 9:30. Old saves still open.
 
 ## The lorries
 SEEN: two side by side, lit white inside, lights upright. **GUESS**: a tail lift, taken from the restock job: roll on, brake on, hold the button down, brake off, roll off.
 
+## Seeing the player
+Whoever gets between the camera and the player thins out until they are past, and so does anybody in the way within 1.2 m of the camera (`src/nye/wheelie-veil.ts`). `tests/wheelie-view.test.ts` runs the job's own camera over all three shifts, both ways up, steady and slow: nobody whole hides more than a quarter of the player for longer than 0.3 seconds.
+
 ## The colours and the river wall
 One colour wave (`src/render/colour-wave.ts`) runs over the wheel, pods, platform, ground, smoke and near water. While there is work to do it is slow and pale; for the show it comes up to full. Nothing flashes, and somebody who asked for less motion gets a very slow fade.
-When the last pod is loaded the picture steps back along the river wall for 9 seconds (`WALL_TIME` in `src/nye/wheelie-wall.ts`): every loaded pod comes on one after the other from the foot, the player's own the brightest. Skip goes on to midnight.
+When the last pod is loaded the picture steps back along the river wall for 9 seconds (`WALL_TIME` in `src/nye/wheelie-wall.ts`): every loaded pod comes on one after the other from the foot, the player's own the brightest. Midnight's own fireworks go up small behind the wheel. Skip goes on to midnight.
 
 ## The ending
 **Idea, not the owner's, built:** the last pod comes round and Jim is in it with a tea. It can be skipped. Jim is nowhere on the platform before that.
