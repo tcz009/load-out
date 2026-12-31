@@ -53,6 +53,6 @@ export class TrussCast{
  constructor(audio:AudioEngine){this.crew=new CrewCast(audio);}
  wear(who:CrewSkinId,actor:CrewActor,model:CrewTemplate|null){if(!model||this.on.has(actor))return;this.crew.add(who,actor,model);this.on.set(actor,who);}
  skin(a:CrewActor){const who=this.on.get(a);return who?this.crew.skin(who):null;}
- update(dt:number,camera:T.PerspectiveCamera,dots:number){this.crew.update(dt,camera,dots);}
+ update(dt:number,camera:T.PerspectiveCamera,dots:number,job=dt){this.crew.update(dt,camera,dots,job);}
  dispose(){this.crew.dispose();this.on.clear();}
 }

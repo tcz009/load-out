@@ -92,8 +92,12 @@ export interface Sat {
 }
 /** Sat down: how straight an arm may get, where the wrist is from the middle of its fist, how far a shoulder comes forward (radians), and how gently that starts. */
 const REACH = 0.978, FIST = { along: 0.088, up: 0.034 }, SHRUG = 0.42, SOFT = 0.012;
+/** What both hands are on: a bar, or two places, or with one hand only. */
+interface Held { readonly hands: readonly THREE.Vector3[]; readonly rail?: Rail | null; readonly one?: boolean }
 /** How fast the back goes after a hand, in radians a second, and the most each part gives: spine, chest, right and left shoulder. */
 const FOLLOW = 0.7, MOST = [0.35, 0.35, 0.42, 0.42] as const;
+/** How fast anybody bends down or stands up, in radians a second: letting go does not throw them upright. Only for hands that hold something or have just let go: other moves have their own timing. */
+const UPRIGHT = 3.5;
 /** Shares of a turn taken by the hips, the small of the back and the chest, and by the neck and the head. */
 const ROUND = [0.12, 0.42, 0.46] as const, FACE = [0.45, 0.55] as const;
 
@@ -238,7 +242,7 @@ export class CrewSkin {
     if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; this.fold += (bow(need, pose.bend) - this.fold) * k; this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; const most = this.grip > 0.01 || reach > 0 ? UPRIGHT * dt : Infinity; this.fold += clamp((bow(need, pose.bend) - this.fold) * k, -most, most); this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
     this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
     if (this.over) this.lean(this.over.roll);
@@ -249,7 +253,7 @@ export class CrewSkin {
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
     else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); this.legs.place(this.targets, dt); }
-    this.follow(this.over ? null : pose.rail, reach, dt);
+    this.follow(this.over || pose.clap ? null : { hands, rail: pose.rail, one: pose.one }, reach, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => { if (this.grips[s].fingers && this.grips[s].weight >= 1) return; if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
     if (this.thumbsUp > 0.01) { const w = ease(this.thumbsUp), arm = this.arms.R; arm.thumbOut(w); arm.hold(V1.copy(this.thumbAt), handFrame(THUMB_WAY, THUMB_FIST), w); }
@@ -280,11 +284,17 @@ export class CrewSkin {
     this.see(dt); this.face(dt); this.light();
   }
   /** An arm too short for what it holds brings its shoulder forward first, then the back with it, as anybody's does. */
-  private stretch(rail: Rail | null = null): void {
+  private stretch(held: Held | null = null): void {
     const { L, R } = this.grips, reach = this.armLength * REACH, wrist = new THREE.Vector3(), at = new THREE.Vector3(), to = new THREE.Vector3(), pivot = new THREE.Vector3();
     const short = (k: Side): number => {
       const g = k === 'L' ? L : R, arm = this.arms[k];
-      if (rail) { const f = this.railFrame(k, rail); this.root.localToWorld(arm.wristAt('bar', f.at, f.turn, wrist)); arm.bones[0].getWorldPosition(at); to.copy(wrist).sub(at); const d = to.length() - reach; to.normalize(); return d < -SOFT ? 0 : d > SOFT ? d : (d + SOFT) ** 2 / (4 * SOFT); }
+      if (held) {
+        // One hand round a cup, or a hand a tool already has: the other arm does not pull the back about.
+        if (held.one && k === 'L' || g.fingers && g.weight >= 1) return 0;
+        const hand = held.hands[k === 'L' ? 1 : 0], f = held.rail ? this.railFrame(k, held.rail) : { at: hand, turn: this.facing(k, hand).turn };
+        this.root.localToWorld(arm.wristAt(held.rail ? 'bar' : held.one ? 'mug' : null, f.at, f.turn, wrist)); arm.bones[0].getWorldPosition(at); to.copy(wrist).sub(at);
+        const d = to.length() - reach; to.normalize(); return d < -SOFT ? 0 : d > SOFT ? d : (d + SOFT) ** 2 / (4 * SOFT);
+      }
       if (g.weight < 0.01 || !g.fingers) return 0;
       // The wrist sits behind the fist, along the hand and up off the palm.
       this.root.localToWorld(wrist.copy(g.fingers).normalize().multiplyScalar(-FIST.along).add(to.crossVectors(g.along, g.fingers).multiplyScalar((k === 'L' ? 1 : -1) * FIST.up)).add(g.at));
@@ -303,7 +313,7 @@ export class CrewSkin {
   }
   private pull = [0, 1, 2, 3].map(() => new THREE.Quaternion()); private wasReach = 0;
   /** Standing: the back and shoulders go after hands that would not get there. They build that up and ease it off at a person's speed, however fast the hands let go. */
-  private follow(to: Rail | null, reach: number, dt: number): void {
+  private follow(to: Held | null, reach: number, dt: number): void {
     const parts = [this.spine, this.chest, this.arms.R.bones[0].parent!, this.arms.L.bones[0].parent!], held = to && this.grip > 0.01 && reach >= this.wasReach - 1e-4; this.wasReach = reach;
     if (!held && this.pull.every((q) => q.w > 0.999999)) return;
     const from = parts.map((b) => b.quaternion.clone()); if (held) this.stretch(to);
@@ -444,7 +454,8 @@ export class CrewSkin {
     }
   }
 
-  private hold(s: Side, hand: THREE.Vector3, weight: number): void {
+  /** Which way a hand faces on what it holds, and how much it is one narrow load between both. */
+  private facing(s: Side, hand: THREE.Vector3): { turn: THREE.Quaternion; apart: number; round: number; clap: number } {
     const m = s === 'L' ? 1 : -1, arm = this.arms[s];
     const shoulder = this.root.worldToLocal(arm.bones[0].getWorldPosition(V2)), way = V1.copy(hand).sub(shoulder).normalize(), down = clamp(-way.y, 0, 1);
     const fingers = way.multiplyScalar(0.75).add(V3.set(-m * 0.35, -0.05, 0.4)), thumb = V3.set(-m * 0.25, 1 - down * 0.85, 0.15 + down * 0.9);
@@ -453,9 +464,13 @@ export class CrewSkin {
     fingers.normalize().lerp(ALONG.set(-m * 0.3, 0.12, 0.95), round); thumb.normalize().lerp(ALONG.set(-m * 0.1, 1, 0), round);
     // Clapping: flat palms to each other, fingers forward and up.
     const clap = this.actor.posture.clap; if (clap > 0) { fingers.lerp(ALONG.set(-m * 0.1, 0.6, 0.8), clap); thumb.lerp(ALONG.set(-m * 0.05, 0.8, -0.6), clap); }
+    return { turn: handFrame(thumb, fingers), apart, round, clap };
+  }
+  private hold(s: Side, hand: THREE.Vector3, weight: number): void {
+    const arm = this.arms[s], { turn, apart, round, clap } = this.facing(s, hand);
     if (this.actor.posture.one) arm.grip('mug', weight, this.time);
     else arm.curl(weight * lerp(lerp(apart > 0.3 ? 0.35 : 0.75, 0.42, round), 0.1, clap)); // round something narrow, flat against something wide
-    arm.hold(hand, handFrame(thumb, fingers), weight);
+    arm.hold(hand, turn, weight);
   }
 
   /** A whole fist round something, with the wrist in line with the arm. */

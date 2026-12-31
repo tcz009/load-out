@@ -611,8 +611,8 @@ export class CarParkShift{
   this.cameraEye.lerp(eye,k);this.focus.lerp(target,k);this.camera.position.copy(this.cameraEye);this.camera.lookAt(this.focus);if(Math.abs(this.camera.fov-fov)>.01){this.camera.fov=lerp(this.camera.fov,fov,k);this.camera.updateProjectionMatrix();}
  }
  update(dt:number,_raw=dt){
-  if(this.dead)return;this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
+  if(this.dead)return;const job=this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height,job);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   if(!this.turn.on&&!this.busy&&next?.at&&this.atHand()?.id!==next.id)this.way.show(next.at,next.label,this.camera,w,h,w>h?150:0);
   else if(!this.turn.on&&wave&&!this.leavingBack()){const {to}=this.wavingTo(wave.id);this.way.show(to,this.phase==='park'?'Bay '+this.bayOf(wave.id).id:'Way out',this.camera,w,h,w>h?150:0);}else this.way.hide();

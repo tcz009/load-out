@@ -77,8 +77,8 @@ export class JimArm {
   thumbOut(amount: number): void { this.mid.lerp(this.fist, amount); this.fingers.forEach((f, i) => f.bone.quaternion.slerp(this.shut[i], amount)); }
 
   /** Where the wrist has to be, in the space between his boots, for a hold to have its middle at `at`. */
-  wristAt(name: HoldName, at: THREE.Vector3, turn: THREE.Quaternion, out: THREE.Vector3): THREE.Vector3 {
-    return out.copy(handPose(handOf(this.model, this.side), name).middle).applyQuaternion(this.back).applyQuaternion(turn).negate().add(at);
+  wristAt(name: HoldName | null, at: THREE.Vector3, turn: THREE.Quaternion, out: THREE.Vector3): THREE.Vector3 {
+    return out.copy(name ? handPose(handOf(this.model, this.side), name).middle : this.fist).applyQuaternion(this.back).applyQuaternion(turn).negate().add(at);
   }
 
   /** On its way to something or back from it: the hand goes straight there, instead of every joint turning its own share and the arm swinging through the body. */
