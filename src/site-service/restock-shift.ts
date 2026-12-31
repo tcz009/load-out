@@ -226,7 +226,8 @@ export class RestockShift{
   if(this.failed||this.asked!==this.stageIndex||!['carry','clear','store','pickup'].includes(this.phase))return;
   const at=this.room.pallets[restockPalletId(this.stageIndex)].at.in,c=this.cargo;if(at==='slot'||!this.yard.liftClear||c&&!this.motion.carrying&&c.z<PLATE.edge+1.6&&Math.abs(c.x)<2)return;
   if(!this.last){this.fetch(this.asked+1);return;}
-  if(this.doorsJob)return;const id=this.order({do:'doors',store:'truck',to:'driving',crew:'cold-driver'},RESTOCK_SUPPLIER_TASK,'cold');if(!id||!this.arriveOrder(id))return;
+  // Shut already, long before the last one is down at the bar: once is enough.
+  if(this.doorsJob||this.room.stores.truck.doors==='driving')return;const id=this.order({do:'doors',store:'truck',to:'driving',crew:'cold-driver'},RESTOCK_SUPPLIER_TASK,'cold');if(!id||!this.arriveOrder(id))return;
   this.doorsJob=id;this.yard.crew.closeUp();
  }
  /** What the crew have just done, told to the stock ledger and the crew board. */

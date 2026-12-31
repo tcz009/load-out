@@ -110,3 +110,12 @@ it('after START the lorry comes in as quickly on a slow phone as on a fast one',
 it('and the player’s own driving stays gentle there',()=>{
  const {shift,motion,hands}=delivery(4);shift.still=0;hands.down('s');shift.update(.05,.5);const z=motion.pose.z;shift.update(.05,.5);expect(Math.abs(motion.pose.z-z)).toBeLessThan(.12);hands.up('s');
 });
+// The lorry shuts up while the last pallet is still on its way to the bar: a long drive now.
+for(const phase of ['carry','clear','store'])it('has the lorry shut once and not again while the last pallet is in '+phase,()=>{
+ const {shift}=delivery(-1);const orders:object[]=[];shift.yard.motion.pose.x=-15;shift.yard.hand();Object.assign(shift.yard.crew.pallets[0],{x:-17,where:'bay'});
+ Object.assign(shift,{phase,stageIndex:3,asked:3,doorsJob:'',order:(o:object)=>{orders.push(o);return 'doors-1';},arriveOrder:()=>true});
+ shift.room={stores:{truck:{doors:'loading'}},pallets:{'pop-4':{at:{in:'floor'}}},jobs:{}};
+ shift.keepGoing();expect(orders).toHaveLength(1);shift.keepGoing();expect(orders).toHaveLength(1);
+ // Colin has shut it, and the driver is not there yet.
+ shift.room.stores.truck.doors='driving';shift.doorsJob='';shift.keepGoing();expect(orders).toHaveLength(1);
+});
