@@ -40,12 +40,23 @@
 .stadium-exterior .sx-main .sx-view{position:absolute;left:env(safe-area-inset-left,0px);top:0;bottom:0;width:auto;right:calc(var(--sx-side) + env(safe-area-inset-right,0px));height:auto;max-height:none;border-width:0 1px 0 0;border-radius:0}
 .stadium-exterior .sx-main .sx-panel{order:-1;margin:6px 0}.stadium-exterior .sx-tags{grid-template-columns:repeat(5,minmax(0,1fr))}.stadium-exterior .sx-drawing{grid-template-columns:repeat(2,minmax(0,1fr))}.sx-manual .pt-drive{justify-content:space-between;gap:5px}
 /* Creep, Horn and the readout stand between the stick and the levers here too, not over the View button. */
-.sx-manual .pt-mid{position:static;width:auto;min-width:64px;flex:1;justify-items:center}.sx-manual .pt-drive .pt-mid div{flex-wrap:wrap}
+.sx-manual .pt-mid{position:static;width:auto;min-width:64px;flex:1;justify-items:center}
 }
 /* The view is never taller than its box: turned sideways it kept its upright height and was cut off. */
 .sx-view{grid-template:minmax(0,1fr)/minmax(0,1fr)}
-/* Upright, and on the lowest phones on their side, the stick and levers stay at the bottom of the screen while the rest scrolls behind them. */
-@media(orientation:portrait),(max-height:360px){
+/* Driving on a phone, the stick and levers stay at the bottom of the screen while the rest scrolls behind them. */
+@media(orientation:portrait),(max-height:500px){
 .sx-manual .sx-main{scroll-padding-bottom:130px}.sx-manual .sx-panel{display:flex;flex-direction:column}.sx-manual .sx-panel>p:first-of-type{display:none}
 .sx-manual .pt-drive{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:2;background:#1d3344}
+}
+/* Nothing touched while driving is smaller than 44 by 44. Sideways the panel gives up some of its edge for it, never the picture. */
+.sx-manual [data-pt=view]{min-height:44px}
+.sx-manual .pt-drive .pt-mid div{flex-wrap:nowrap}.sx-manual .pt-drive .pt-mid div button{flex:1 1 44px;min-width:44px;min-height:44px}
+@media(orientation:landscape) and (max-height:500px){
+.stadium-exterior.sx-manual>.sx-main{padding-left:4px;padding-right:max(4px,env(safe-area-inset-right,0px))}.sx-manual .sx-main .sx-panel{padding-inline:4px}.sx-manual .pt-drive{gap:4px}
+}
+/* The narrowest phones upright: the readout has a row of its own, Creep stands over Horn. */
+@media(orientation:portrait) and (max-width:374px){
+.sx-manual .sx-main,.sx-manual .sx-panel{padding-inline:4px}.sx-manual .pt-drive{flex-wrap:wrap;gap:4px}.sx-manual .pt-stick{width:92px;height:92px}
+.sx-manual .pt-mid{display:contents}.sx-manual .pt-gauge{order:-1;flex:0 0 100%}.sx-manual .pt-drive .pt-mid div{flex-direction:column}
 }

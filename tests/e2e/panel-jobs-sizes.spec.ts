@@ -28,6 +28,11 @@ const faults=(page:Page,root:string)=>page.evaluate(q=>{const r=document.querySe
   for(const [x,y] of [[.5,.5],[.5,.12],[.5,.88],[.12,.5],[.88,.5]] as const){const at=document.elementFromPoint(b.x+b.width*x,b.y+b.height*y);if(!at||!s.contains(at)){out.push('the stick is under '+(at?.className||at?.tagName));break;}}}
  const bar=r.querySelector<HTMLElement>('.rv-steps');if(bar?.checkVisibility()&&bar.offsetHeight>60)out.push('the step bar is '+bar.offsetHeight+' high');
  return out;},root);
+/** Any two things to press that lie over one another, and anything smaller than 44 by 44 on the driving pad. */
+const pairs=(page:Page,root:string)=>page.evaluate(q=>{const out:string[]=[],all=[...document.querySelector(q)!.querySelectorAll<HTMLElement>('button,.pt-stick')].filter(e=>e.checkVisibility({visibilityProperty:true})).map(e=>({e,b:e.getBoundingClientRect(),name:(e.getAttribute('aria-label')??e.textContent??'').trim().slice(0,24)}));
+ all.forEach((a,i)=>{if(a.e.closest('.pt-drive,.pt-crew,.pt-head')&&Math.min(a.b.width,a.b.height)<43.9)out.push(a.name+' only '+Math.round(a.b.width)+' by '+Math.round(a.b.height));
+  for(const c of all.slice(i+1)){const x=Math.min(a.b.right,c.b.right)-Math.max(a.b.left,c.b.left),y=Math.min(a.b.bottom,c.b.bottom)-Math.max(a.b.top,c.b.top);if(x>.5&&y>.5)out.push(a.name+' lies over '+c.name+' by '+Math.round(x)+' by '+Math.round(y));}});
+ return out;},root);
 const boxes=(page:Page,root:string)=>page.evaluate(q=>[...document.querySelector(q)!.querySelectorAll<HTMLElement>('header,header *,.rv-panel,.rv-panel>*,.rv-panel button,.rv-view,.pt-stick,.sp-stick,.pt-drive button,.tc-read,.pt-crew,.pt-crew button,.pt-gauge')].filter(e=>e.checkVisibility()).map(e=>{const b=e.getBoundingClientRect();return (String(e.className).split(' ')[0]||e.tagName)+(e.dataset.rv??e.dataset.pt??'')+':'+[b.left,b.top,b.width,b.height].map(n=>Math.round(n)).join(',');}).join(' '),root);
 for(const place of PLACES)test('panel and pad at every phone size: '+place.name,async({page})=>{
  test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});const barrier=!place.job.startsWith('open-');
@@ -40,7 +45,7 @@ for(const place of PLACES)test('panel and pad at every phone size: '+place.name,
  for(const pass of passes){if(pass)await page.addStyleTag({content:'.bl-shift .bl-view{margin-bottom:85px!important}'});
  for(const [width,height] of SIZES){if(pass&&height<360)continue;await page.setViewportSize({width,height});const size=width+'x'+height+(pass&&' '+pass);
   // Upright, some panels scroll: there only the stick and what stands over the picture is looked at.
-  const look=async()=>[...await faults(page,place.root),...await outOfReach(page,height<width&&!/shifts/.test(place.name)?place.root+' :is(.vt-head,.sx-head,.bc-head,.rv-panel[class] .rv-controls,.pt-crew,.pt-mid) button':place.root+' :is(.vt-head,.sx-head,.bc-head) button')];
+  const look=async()=>{if(pass)await page.evaluate(()=>{document.querySelector<HTMLElement>('.bl-shift')!.dataset.dialogueDocked='true';});return [...await faults(page,place.root),...await outOfReach(page,height<width&&!/shifts/.test(place.name)?place.root+' :is(.vt-head,.sx-head,.bc-head,.rv-panel[class] .rv-controls,.pt-crew,.pt-mid) button':place.root+' :is(.vt-head,.sx-head,.bc-head) button'),...place.name==='steelshield driving'?await pairs(page,place.root):[]];};
   let bad=await look();for(const end=Date.now()+6000;bad.length&&Date.now()<end;){await page.waitForTimeout(400);bad=await look();}
   for(const f of bad){found.push(size+' '+f);console.log('FAULT '+place.name+' · '+size+' · '+f);}
   await page.waitForTimeout(500);console.log('BOX '+place.name+' · '+size+' · '+await boxes(page,place.root));

@@ -28,10 +28,15 @@ test('stadium exterior: ten runs, two drawings, all stock returned and saved',as
  // The crew take the rest, and it costs nothing.
  await root.locator('[data-pt=crew-whole]').click();await expect(root).toHaveAttribute('data-phase','complete',{timeout:120000});await expect(root.locator('.sx-result')).toContainText('100/100');await page.screenshot({path:info.outputPath('exterior-complete.png')});await action('exit').click();await expect(page.locator('#screen-workshop')).toBeVisible();expect(errors).toEqual([]);
 });
-test('every button takes the finger while a machine is driven, both ways up',async({page})=>{
+test('every button takes the finger while a machine is driven, both ways up',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const root=page.locator('.stadium-exterior');
  await expect(root.getByTestId('stadium-exterior-scene')).toBeVisible({timeout:45000});await root.locator('[data-pt=crew-next]').click();await expect(root.locator('.pt-drive')).toBeVisible({timeout:60000});
- // Upright the page scrolls under the thumbs, so only sideways has everything on one screen.
- for(const [width,height] of [[844,390],[667,375]] as const){await page.setViewportSize({width,height});await expect(root.locator('.pt-crew button')).toHaveCount(3);
-  await expect.poll(()=>outOfReach(page,'.stadium-exterior :is(.pt-crew,.pt-mid,.sx-head) button,.stadium-exterior [data-pt=view]'),{message:width+'x'+height,timeout:15000}).toEqual([]);}
+ // Upright the rest scrolls behind the stick and levers, so only sideways has everything on one screen.
+ for(const [width,height] of [[844,390],[667,375],[390,844],[320,568]] as const){await page.setViewportSize({width,height});await expect(root.locator('.pt-crew button')).toHaveCount(3);const side=width>height;
+  await expect.poll(async()=>[...await outOfReach(page,'.stadium-exterior :is(.pt-crew,.pt-mid,.pt-trim,.sx-head) button'+(side?',.stadium-exterior [data-pt=view]':'')),
+   ...await page.evaluate(()=>{const out:string[]=[],r=document.querySelector('.stadium-exterior')!;
+    for(const b of r.querySelectorAll<HTMLElement>('.pt-drive button,[data-pt=view]')){const s=b.getBoundingClientRect();if(b.checkVisibility()&&(s.width<43.9||s.height<43.9))out.push((b.ariaLabel??b.textContent)+' only '+s.width+' by '+s.height);}
+    for(const q of ['.pt-stick','.pt-lift']){const s=r.querySelector(q)!.getBoundingClientRect();if(s.left<0||s.right>innerWidth||s.bottom>innerHeight)out.push(q+' off the screen');}
+    return out;})],{message:width+'x'+height,timeout:15000}).toEqual([]);
+  if([844,390].includes(width))await info.attach('driving-'+width+'x'+height,{body:await page.screenshot({type:'jpeg',quality:85}),contentType:'image/jpeg'});}
 });
