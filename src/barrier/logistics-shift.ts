@@ -533,7 +533,7 @@ export class LogisticsShift {
   const c=m.pair!,side=c.side(i),at=new T.Vector3(c.x,c.y,c.z);
   if(folded){const g=sectionGrip(at,c.yaw,c.end,side,i?-.045:.045);return {face:g.face,low:g.low,lean:g.lean,hands:()=>g.hands};}
   const u=m.upright![side<0?0:1],far=c.out-uprightPlace(u).reach;
-  return {face:c.yaw+Math.PI,low:u.low??0,lean:T.MathUtils.clamp(.1+far,.1,.28),/* it comes to them off the carrier: they have hold of it from where their arms get to it */hands:()=>far<ARMS?uprightHands(u,at,c.yaw,side):null};
+  return {face:c.yaw+Math.PI,low:u.low??0,lean:T.MathUtils.clamp(far,0,.28),/* it comes to them off the carrier: they have hold of it from where their arms get to it */hands:()=>far<ARMS?uprightHands(u,at,c.yaw,side):null};
  }
  /** How each of the two holds a piece that is carried standing up, seen from where they stand. */
  private uprights(slot:LogisticsSlot,behind:boolean):[Upright,Upright]{

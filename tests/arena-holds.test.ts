@@ -42,9 +42,9 @@ function sheets(root:T.Object3D):Sheet[]{
   for(let n=0;n<ix.count;n+=3){b.makeEmpty();for(let k=0;k<3;k++)b.expandByPoint(V().fromBufferAttribute(a,ix.getX(n+k)).applyMatrix4(o.matrixWorld));if(b.max.z-b.min.z<.002)out.push({x0:b.min.x,x1:b.max.x,top:b.max.y,foot:b.min.y,z:b.max.z});}});return out;}
 type Touch={/** how far any finger or the thumb has gone through a sheet */through:number;who:string;side:string;deep:number;fingers:number;thumb:number;palm:number;wrist:number;gap:number};
 /** Both of them there with their hands on it, once they have settled. */
-async function touches(far:(p:T.Vector3)=>number,who:(i:number)=>{at:T.Vector3;yaw:number;hands:HandPair;low:number},thin:readonly Sheet[]=[]){
+async function touches(far:(p:T.Vector3)=>number,who:(i:number)=>{at:T.Vector3;yaw:number;hands:HandPair;low:number;lean:number},thin:readonly Sheet[]=[]){
  const scene=new T.Scene(),plain=WHO.map(()=>human('#fff','#fff',true)),crew=new ProperCrew(WHO.map((w,i)=>[w,plain[i]] as const),undefined,glb);plain.forEach(p=>scene.add(p.root));await crew.ready;
- for(let n=0;n<70;n++){plain.forEach((p,i)=>{const w=who(i);p.root.position.copy(w.at);p.root.rotation.y=w.yaw;crew.take(p,w.hands,w.low,w.low*.28);});crew.update(1/30);}
+ for(let n=0;n<70;n++){plain.forEach((p,i)=>{const w=who(i);p.root.position.copy(w.at);p.root.rotation.y=w.yaw;crew.take(p,w.hands,w.low,w.lean);});crew.update(1/30);}
  const out:Touch[]=[];WHO.forEach((name)=>{const skin=crew.skin(name)!,root=skin.root;root.updateWorldMatrix(true,true);
   for(const side of ['L','R'] as const){const near:Record<string,number>={palm:9};let deep=9;const past:Record<string,[number,number]>={};for(const d of DIGITS){near[d]=9;past[d]=[0,0];}
    root.traverse(s=>{if(!(s instanceof T.SkinnedMesh)||/_Far|_Kit/.test(s.name))return;const {skinIndex,skinWeight}=s.geometry.attributes,part=s.skeleton.bones.map(b=>b.name==='hand'+side?'palm':DIGITS.find(d=>new RegExp('^'+d+'[123]'+side+'$').test(b.name))??null),p=V();
@@ -57,12 +57,14 @@ const say=(what:string,t:Touch[])=>{if(process.env.HOLDS)process.stderr.write('>
 /** No more than 5 mm into it, fingers and thumb no more than 20 mm off it and the hollow of the palm 26. */
 const held=(got:Touch[])=>{expect(got.length).toBe(4);for(const t of got){expect(-t.deep,mm(t)).toBeLessThanOrEqual(.005);expect(t.through,mm(t)).toBeLessThanOrEqual(.002);for(const f of [t.fingers,t.thumb])expect(f,mm(t)).toBeLessThanOrEqual(.02);expect(t.palm,mm(t)).toBeLessThanOrEqual(.026);}};
 describe('hands on what they carry',()=>{
- it.each([[.03,1],[.12,1],[.2,0],[.3,0],[.5,0],[.7,0],[.95,0],[.23,1],[.385,1],[.54,1],[.85,1],[1.16,1],[1.32,1],[1.47,1],[.95,.5]])('folded section %s m up, end %s',async(y,end)=>{
+ it.each([[.03,1],[.12,1],[.2,0],[.3,0],[.5,0],[.7,0],[.95,0],[.23,1],[.385,1],[.54,1],[.85,1],[1.05,1],[1.1,1],[1.16,1],[1.32,1],[1.47,1],[.95,.5]])('folded section %s m up, end %s',async(y,end)=>{
   const panel=await art('pit-folded');panel.position.y=y;const far=solid(panel),g=[-1,1].map(s=>sectionGrip(V(0,y,0),0,end,s,s<0?.045:-.045));
   const got=await touches(far,i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}));say(y+' '+end,got);if(end%1===0)held(got);
  },60000);
  const upright=async(what:string,far:(p:T.Vector3)=>number,both:readonly ReturnType<typeof uprightOf>[],thin:readonly Sheet[]=[])=>{
-  const at=V(0,.1,0),got=await touches(far,i=>{const s=i?1:-1,p=uprightPlace(both[i]);return {at:V(s*p.spread,0,p.reach),yaw:Math.PI,hands:uprightHands(both[i],at,0,s),low:both[i].low??0,lean:.1};},thin);say(what,got);held(got);};
+  const at=V(0,.1,0);
+  // Either of them at either end.
+  for(const swap of [1,-1]){const got=await touches(far,i=>{const s=(i?1:-1)*swap,u=both[s<0?0:1],p=uprightPlace(u);return {at:V(s*p.spread,0,p.reach),yaw:Math.PI,hands:uprightHands(u,at,0,s),low:u.low??0,lean:0};},thin);say(what+' '+swap,got);held(got);}};
  it.each(['pit-gate-1m','pit-cable-gate','pit-snake-gate','pit-gate-2m','pit-mega-exit','pit-snake-runner'] as LogisticsKind[])('%s carried upright',async kind=>{
   const gate=await art(kind),both=[-1,1].map(s=>uprightOf(gate,s,kind));gate.position.y=.1;const thin=sheets(gate);expect(thin.length).toBeGreaterThan(0);await upright(kind,solid(gate),both,thin);
  },60000);

@@ -35,7 +35,7 @@ export function sectionGrip(at:T.Vector3,yaw:number,end:number,side:number,deepe
   if(!palms){const along=n.clone().cross(UP),body=around(place,face,right?-.18:.18,.04),down=V(0,-1,0).addScaledVector(along,clamp(p.clone().sub(body).setY(0).dot(along)/.5,-.4,.4)).normalize();return {pose:'Grip_Handle',hold:'board',at:p.addScaledVector(n,.0062).add(V(0,-.003,0)),from:down.clone().negate(),thumb:right?down.cross(inwards):inwards.clone().cross(down)};}
   if(high>.5)return {pose:'Flat',hold:'flat',at:p.addScaledVector(n,-.09),from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};
   p.y-=.0015;return {pose:'Grip_Handle',hold:'tray',at:p,from:n.clone(),thumb:right?inwards.cross(UP):UP.clone().cross(inwards)};}) as unknown as HandPair;
- return {place,face,hands,low:palms?clamp(Math.max((.9-y)/.22,(.98-y)/.31),0,3.1):clamp((.48+deeper-y)/.2,0,2.6),lean:lerp(.28,.15,smooth((y-.85)/.1))};
+ return {place,face,hands,low:palms?clamp(Math.max((.9-y)/.22,(.98-y)/.31),0,3.1):clamp((.48+deeper-y)/.2,0,2.6),/* upright once it is up in front of their shoulders */lean:lerp(.28,0,smooth((y-.85)/.3))};
 }
 /** Where the two hands go on something carried upright, for one side of it, in its own frame: the hand nearer the end first.
  * `way` runs along what is held there, towards the end or, on a post, up it. */
