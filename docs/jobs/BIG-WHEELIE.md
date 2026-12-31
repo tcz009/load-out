@@ -49,7 +49,7 @@ All finished 3D people, one of each. Nobody wears a hard hat on this job, nothin
 **GUESS**, not seen: the same in reverse, back to the line and on to the lorries.
 
 ## The rest of the shift
-The early crew have done 22 pods. Ten are left going in and six coming out, three on the third shift (`EARLY_IN`, `earlyOut`, `earlyHome`). A steady player takes 8:52 on the first shift, 8:53 on the second and 9:23 on the third; somebody two seconds slow on every move, 9:04, 9:20 and 9:30. Old saves still open.
+The early crew have done 22 pods. Ten are left going in and six coming out, three on the third shift (`EARLY_IN`, `earlyOut`, `earlyHome`). A steady player takes 8:49 on the first shift, 8:50 on the second and 9:22 on the third; somebody two seconds slow on every move, 8:59, 9:20 and 9:29. Old saves still open.
 
 ## The lorries
 SEEN: two side by side, lit white inside, lights upright. **GUESS**: a tail lift, taken from the restock job: roll on, brake on, hold the button down, brake off, roll off.
@@ -60,6 +60,9 @@ Whoever gets between the camera and the player thins out until they are past, an
 ## The colours and the river wall
 One colour wave (`src/render/colour-wave.ts`) runs over the wheel, pods, platform, ground, smoke and near water. While there is work to do it is slow and pale; for the show it comes up to full. Nothing flashes, and somebody who asked for less motion gets a very slow fade.
 When the last pod is loaded the picture steps back along the river wall for 9 seconds (`WALL_TIME` in `src/nye/wheelie-wall.ts`): every loaded pod comes on one after the other from the foot, the player's own the brightest. Midnight's own fireworks go up small behind the wheel. Skip goes on to midnight.
+
+## Which side of the river
+KNOWN, 31 December: all the lights are on the wheel's side, people watch from the other side, and there are 32 pods. So lights, crew and lorries stand on the wheel's bank only, in the job and at the river wall. The last wide picture is what the people across the water see. Nobody public is on the wheel's bank. `tests/wheelie-view.test.ts` holds the job to it.
 
 ## The ending
 **Idea, not the owner's, built:** the last pod comes round and Jim is in it with a tea. It can be skipped. Jim is nowhere on the platform before that.

@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {expect,it} from 'vitest';
 import {NyeScene} from '../src/nye/nye-scene';
-import {initialNye,NYE_VARIANTS} from '../src/nye/nye-state';
+import {POD_COUNT,initialNye,NYE_VARIANTS} from '../src/nye/nye-state';
 import {wheelieHand} from '../src/nye/wheelie-hand';
-import {freshStart} from '../src/nye/wheelie-plan';
+import {POD,SILL,freshStart} from '../src/nye/wheelie-plan';
 import {WheelieShift} from '../src/nye/wheelie-shift';
 import {Veil,covered,THIN} from '../src/nye/wheelie-veil';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),DT=1/30;
@@ -25,3 +25,10 @@ it('nobody hides more than a quarter of the player for longer than 0.3 seconds, 
   expect(s.state.phase,id).toBe('complete');for(const v of views){const said=id+(slow?' slow ':' steady ')+v.name+' at '+v.at.toFixed(1);expect(v.worst,said).toBeLessThanOrEqual(.3);/* It is doing something: without it they are hidden for a good while. */expect(v.bare,said).toBeGreaterThan(5);}s.dispose();}
  expect(THIN).toBeLessThan(.2);
 },240000);
+it('keeps every light, lorry and person on the wheel\'s side of the river, with 32 pods',()=>{
+ expect(POD_COUNT).toBe(32);
+ const s=new WheelieShift(freshStart(initialNye('classic'))),river=SILL+POD.long;let steps=0;
+ while(s.state.phase!=='show'&&steps<40*700){s.hand=wheelieHand(s.you,steps++);s.step(1/40);if(steps%20)continue;
+  for(const o of [...s.kit,...s.all.map(a=>a.root)])expect(o.position.z).toBeLessThan(river);}
+ expect(s.state.phase).toBe('show');
+});
