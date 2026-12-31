@@ -3,7 +3,8 @@ import {ForkliftAssist,ForkliftMotion,overlaps,type StillagePose} from '../src/p
 import {herasSocketSpread} from '../src/barrier/heras-crew-art';
 import {BAY,DEEP,HALF,SHIFTS,STAGES,isYours,stageAt,tasksOf} from '../src/toilets/toilet-plan';
 import {LOADS,OVER,ROCKING,STILL,lean,mood,rock,type Sway} from '../src/toilets/toilet-load';
-import {COMPLETE,NEAR,finishTask,initialToilets,isOpen,judge,markFor,nextOff,setDown,startShift,tasksNow,validToilets,type ToiletState} from '../src/toilets/toilet-state';
+import {COMPLETE,NEAR,finishTask,initialToilets,isOpen,judge,isDone,isReady,loadToilets,markFor,openTasks,setDown,startShift,tasksNow,validToilets,type ToiletState} from '../src/toilets/toilet-state';
+import {storeOf} from '../src/toilets/toilet-store';
 import {homeFor,trip,yardSolids} from '../src/toilets/toilet-run';
 const begin=(n=1)=>startShift(initialToilets({finished:[1,2],hands:true}),n);
 const stageDone=(s:ToiletState)=>{for(const t of tasksNow(s)){const u=t.stage==='place'?SHIFTS[s.shift-1].units[t.i]:null;s=u?setDown(s,u,judge(s,u,u.mark),true):finishTask(s,t.id,false);}return s;};
@@ -39,8 +40,21 @@ describe('Toilet Compound rules',()=>{
   let s=begin();s={...s,finished:[]};expect(isOpen(s,2)).toBe(false);for(const stage of STAGES){expect(s.stage).toBe(stage.id);if(stage.id!=='cloth')expect(finishTask(s,'cloth-1',true)).toBe(s);s=stageDone(s);expect(validToilets(JSON.parse(JSON.stringify(s)))).toBe(true);}
   expect(s.stage).toBe(COMPLETE);expect(s.finished).toEqual([1]);expect(isOpen(s,2)).toBe(true);
  });
- it('hands pieces out in order, some to the player, and all to the crew when watching',()=>{
-  let s=begin();while(s.stage!=='blocks')s=stageDone(s);const claimed:string[]=[];let mine=0;for(let n=nextOff(s,claimed);n;n=nextOff(s,claimed)){claimed.push(n.task.id);mine+=Number(n.yours);}expect(claimed).toEqual(['block-1','block-2','block-3','block-4']);expect(mine).toBe(1);expect(nextOff({...s,hands:false},[])!.yours).toBe(false);expect(stageAt('blocks')).toBe(2);
+ it('works along the fence from both ends, and nothing goes up before what holds it',()=>{
+  let s=begin();while(s.stage!=='blocks')s=stageDone(s);const p=SHIFTS[0],id=(l:{id:string}[])=>l.map(t=>t.id),task=(stage:string,i:number)=>tasksOf(p,stage).find(t=>t.i===i)!,did=(...l:string[])=>{for(const q of l){const was=s;s=finishTask(s,q,false);expect(s,q).not.toBe(was);expect(validToilets(JSON.parse(JSON.stringify(s))),q).toBe(true);}};
+  expect(id(openTasks(s)).slice(0,4)).toEqual(['block-1','block-12','block-2','block-11']);expect(id(openTasks(s,['block-1']))).not.toContain('block-1');expect(isReady(s,task('panels',0))).toBe(false);
+  did('block-1','block-2');expect(isReady(s,task('panels',0))).toBe(true);expect(isReady(s,task('panels',1))).toBe(false);did('panel-1');expect(s.stage).toBe('blocks');expect(isDone(s,task('panels',0))).toBe(true);expect(isReady(s,task('clips',1))).toBe(false);
+  did('block-3','panel-2');expect(isReady(s,task('clips',1))).toBe(true);did('clip-2');expect(isReady(s,task('cloth',0)),'water first').toBe(false);
+  for(let i=3;i<12;i++)did('block-'+(i+1));expect(s.stage).toBe('panels');expect(s.done).toEqual(['panel-1','panel-2']);for(let i=2;i<11;i++)did('panel-'+(i+1));expect(s.stage).toBe('clips');expect(isReady(s,task('water',0))).toBe(false);did('basin-1','water-1');expect(isReady(s,task('cloth',0))).toBe(true);expect(isReady(s,task('cloth',4)),'clips first').toBe(false);did('cloth-1');
+  // Straight past the steps that were finished on the way.
+  for(const t of tasksNow(s))if(!isDone(s,t))did(t.id);expect(s.stage).toBe('cloth');expect(s.done).toEqual(['cloth-1']);for(const t of tasksNow(s))if(!isDone(s,t)){expect(isReady(s,tasksOf(p,'doors')[0])).toBe(false);did(t.id);}expect(s.stage).toBe('doors');
+ });
+ it.each(SHIFTS)('shift $n: a fair few of each for the player, all on one stretch, and every piece lies near where it goes',p=>{
+  for(const stage of ['blocks','panels','clips','cloth','doors']){const n=tasksOf(p,stage).filter(isYours).length;expect(n,stage).toBeGreaterThanOrEqual(3);expect(n,stage).toBeLessThanOrEqual(4);}
+  const {carry}=storeOf(p);for(const [kit,l] of Object.entries(carry)){expect(l.reduce((a,b)=>a+b)/l.length,kit).toBeLessThan(6);expect(Math.max(...l),kit).toBeLessThan(10);}
+ });
+ it('keeps the shifts handed over when a half-done one was saved with an older layout',()=>{
+  const old={...begin(2),finished:[1],done:['unit-1'],at:{'unit-1':'unit-1'}},was=globalThis.localStorage;expect(validToilets(old)).toBe(false);Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(old),setItem(){}}});try{const s=loadToilets();expect(s.finished).toEqual([1]);expect(s.stage).toBe('choose');expect(isOpen(s,2)).toBe(true);}finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,value:was});}
  });
  it('throws away a save that could not have happened',()=>{const s=begin();for(const bad of [null,{},{...s,version:2},{...s,shift:9},{...s,stage:'nope'},{...s,done:['unit-1']},{...s,done:['unit-1'],at:{'unit-1':'unit-6'}},{...s,stage:'blocks',done:['block-1','block-1']}])expect(validToilets(bad)).toBe(false);});
 });
@@ -56,12 +70,12 @@ describe('A tall light load on the forks',()=>{
 });
 describe('Letting the toilet crew drive',()=>{
  it.each(SHIFTS)('shift $n: every unit goes on with the ordinary controls, without touching anything or rocking over',p=>{
-  const placed:Record<string,string>={};let from=homeFor(p.units[0]);
-  p.units.forEach((u,i)=>{
-   const m=new ForkliftMotion(from.x,from.z,from.heading,LOADS[u.kind]);m.pose={...from};const auto=new ForkliftAssist(trip(u,u.mark,p.units[i+1])),solids=yardSolids(p.units.filter(o=>o!==u).map(o=>({kind:o.kind,at:placed[o.id]?o.mark:o.stock,set:!!placed[o.id]})));let s:StillagePose={...u.stock,y:0},sway=STILL,most=0,t=0,bumps='';
+  const placed:Record<string,string>=Object.fromEntries(p.units.filter(u=>u.set).map(u=>[u.id,u.id])),todo=p.units.filter(u=>!u.set);let from=homeFor(todo[0]);
+  todo.forEach((u,i)=>{
+   const m=new ForkliftMotion(from.x,from.z,from.heading,LOADS[u.kind]);m.pose={...from};const auto=new ForkliftAssist(trip(u,u.mark,todo[i+1])),solids=yardSolids(p.units.filter(o=>o!==u).map(o=>({kind:o.kind,at:placed[o.id]?o.mark:o.stock,set:!!placed[o.id]})));let s:StillagePose={...u.stock,y:0},sway=STILL,most=0,t=0,bumps='';
    for(;!auto.done&&t<90;t+=1/60){const was=m.pose.speed,h=m.pose.heading,r=m.step(auto.input(m,s,1/60),1/60,solids,[],s);s=r.stillage??s;if(r.event==='bump')bumps+=m.bump+' ';if(m.carrying){sway=rock(sway,(m.pose.speed-was)*60,m.pose.speed*(m.pose.heading-h)*60,m.pose.fork,1/60);most=Math.max(most,lean(sway));}}
    expect(bumps,u.id).toBe('');expect(auto.done,u.id+JSON.stringify(m.pose)+JSON.stringify(auto.step)?.slice(0,80)).toBe(true);expect(most,u.id).toBeLessThan(OVER*.8);expect(Math.hypot(s.x-u.mark.x,s.z-u.mark.z),u.id).toBeLessThan(.3);expect(Math.abs(s.yaw-u.mark.yaw)).toBeLessThan(.1);if(process.env.SHOW)console.log(u.id,t.toFixed(1)+'s',most.toFixed(3),(s.x-u.mark.x).toFixed(3),(s.z-u.mark.z).toFixed(3));
-   placed[u.id]=u.id;from=p.units[i+1]?homeFor(p.units[i+1]):from;if(p.units[i+1])expect(Math.hypot(m.pose.x-from.x,m.pose.z-from.z),u.id).toBeLessThan(.7);
+   placed[u.id]=u.id;from=todo[i+1]?homeFor(todo[i+1]):from;if(todo[i+1])expect(Math.hypot(m.pose.x-from.x,m.pose.z-from.z),u.id).toBeLessThan(.7);
   });
  });
 });

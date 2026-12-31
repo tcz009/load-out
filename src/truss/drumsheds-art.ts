@@ -1,9 +1,9 @@
 /** Original cutaway interpretation of the publicly documented rooms, not a surveyed rig. */
 import * as THREE from 'three';
 export const DRUMSHEDS_ROOMS=[
- {id:'drumsheds-x',label:'The Echo Barn · big room',description:'Huge wide industrial hall, 8 m high. Say something and it says it back. Fictional layout.',grid:{width:191,depth:175,height:16},aisle:false},
- {id:'drumsheds-y',label:'The Echo Barn · long room',description:'Long, low industrial hall, 4.4 m high. Every piece of the show can be moved. Fictional layout.',grid:{width:45,depth:173,height:9},aisle:false},
- {id:'drumsheds-z',label:'The Echo Barn · small room',description:'Small room with a caged DJ booth and a 3.5 m ceiling. Fictional layout.',grid:{width:25,depth:52,height:7},aisle:false},
+ {id:'drumsheds-x',label:'The Echo Barn · big room',description:'Huge wide industrial hall, 8 m high. Say something and it says it back. Made-up layout.',grid:{width:191,depth:175,height:16},aisle:false},
+ {id:'drumsheds-y',label:'The Echo Barn · long room',description:'Long, low industrial hall, 4.4 m high. Every piece of the show can be moved. Made-up layout.',grid:{width:45,depth:173,height:9},aisle:false},
+ {id:'drumsheds-z',label:'The Echo Barn · small room',description:'Small room with a caged DJ booth and a 3.5 m ceiling. Made-up layout.',grid:{width:25,depth:52,height:7},aisle:false},
 ] as const;
 export type DrumshedsId=typeof DRUMSHEDS_ROOMS[number]['id'];
 export const drumshedsDimensions=(id:string):readonly [number,number,number]|undefined=>id==='drumsheds-x'?[95.8,87.8,8]:id==='drumsheds-y'?[22.6,86.7,4.4]:id==='drumsheds-z'?[12.7,26.4,3.5]:undefined;

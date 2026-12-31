@@ -9,12 +9,13 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 3. The pull. KNOWN: long cable mostly travels in wheeled trunks, some of the shorter ones on reels. It is pulled from either end; power from a generator probably starts at the generator. Shift 1 is a signal cable, so both ends are open.
    KNOWN, 30 December 2026: the trunk is a black wheeled flight case, and the cable comes out of the TOP with the lid open. Each end also has a tall slot under the lid. The cable does not go through it.
 4. The crossing. KNOWN: really the ramps go down first, but often the cable is there and the ramps go in after. Either way it is covered before the public come in.
+   KNOWN, 30 December 2026: the ramps come on a pallet. A forklift drops a stack of them, and the crew carry from there (rule 77). Each piece is carried once, from the pallet straight to its place. The forklift is seen doing it as the trunk is pushed; a job opened again has the pallet down already.
 5. Tidy. 6. Plug and test. 7. The show. Not built yet.
 8. Cable back in the trunk in a figure of eight. KNOWN, not built yet. The pile in the open trunk is already drawn that way.
 
 ## What the player does by hand
 - Pushes and steers the trunk to either end and parks it.
-- Carries four ramp pieces, one at a time, and slides each one in square until it clunks. The second person fetches the rest.
+- Fetches ramp pieces from the pallet by the generator, one at a time, and slides each one in square until it clunks. The second person does the same with up to two of the four, never into the place the player is going to. The player always has at least two to lay.
 - Takes the cable end and walks it out. It gets heavier with length and at every corner; hugging the kit snags it, and stepping back and flicking it frees it.
 - Lifts the cable into each ramp and holds the lid shut.
 - The gates wait until every lid is shut. Late costs the tip, never the job.
@@ -23,6 +24,8 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - The ramps have lids that are pressed shut.
 - A caught cable is freed by stepping back and flicking it.
 - The time before the gates open.
+- Which way the forklift comes and goes, and who drives it (`src/cable/pallet-drop.ts`, `FORK_DRIVER`): it sets the pallet down as the job starts and leaves along the path by the way out. It waits for anybody in its way, and no ramp or cable goes down in front of it. GUESS, `LANE`: the driver waits for people on foot. It stays by its pallet, beacon going, until the trunk is through to front of house or has gone up to the stage end; once it has set off backwards, a trunk stops short of the lane until it is out.
+- Where the pallet stands (`STACK`), and that the second person takes two of the four (`MATE_LAYS`).
 - Every number in `PULL`: chosen for how the pull feels, not measured.
 - Joining two lengths: a switch only, not built.
 
@@ -47,4 +50,5 @@ KNOWN: thin cable also comes on metal drums, run out from a trolley walked along
 **GUESS:** long runs get the trolley and short ones the stand; it is wound back in with the cranked handle.
 
 ## Later shifts
+The player drives the forklift that sets the pallet of ramps down. Not built.
 More crew on a longer run, as many as are booked (KNOWN). Night work by head torch and diesel lighting towers (KNOWN).

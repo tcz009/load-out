@@ -1,10 +1,15 @@
 import {F25,TRAVEL,ForkliftMotion,route,type AssistStep,type ForkPose,type Pt,type Solid} from '../plant/forklift-motion';
 import {reverseRun,reverseSteps} from '../plant/reverse-run';
+import type {Gait} from '../nye/hand-drive';
+import {SITE_WALK} from '../render/pedestrian-actors';
 import {LOADS} from './toilet-load';
 import {DEEP,HALF,RUN_UP,type Kind,type Point,type Spot,type Unit} from './toilet-plan';
 /** Trips on the forklift for whoever lets the toilet crew drive: only the same
  * stick and lever a player has. And what the machine may not drive through. */
 const AXLE=F25.frontAxle,HOME_IN=1.1;
+/** A site walk, slower with a load on. The player goes no faster than anybody else; `aside` is only for getting out from under a machine. */
+export const PACE={walk:SITE_WALK,block:1.25,panel:1.2,pair:1.05,roll:1.35,pay:1.1,hose:1.3,turn:3.2,aside:2.2} as const;
+export const GAIT={walk:{forward:PACE.walk,back:.9,turn:2.3},block:{forward:PACE.block,back:.8,turn:2},panel:{forward:PACE.panel,back:.8,turn:1.5},pair:{forward:PACE.pair,back:.8,turn:1.4},hose:{forward:PACE.hose,back:.7,turn:2},pay:{forward:PACE.pay,back:.7,turn:1.6}} as const satisfies Record<string,Gait>;
 /** Height the forks go in at, and carry at. */
 export const PICK=.106,CARRY=PICK+TRAVEL.load;
 export const homeFor=(u:Unit):ForkPose=>({x:u.stock.x,z:u.stock.z-RUN_UP,heading:0,speed:0,steer:0,roll:0,fork:PICK,tilt:0,shift:0});
@@ -23,6 +28,13 @@ export function trip(u:Unit,mark:Spot,next?:Unit,solids?:readonly Solid[]):Assis
   ...round?reverseSteps(round):[{kind:'drive' as const,path:route([p(sx,pick),p(sx,pick+2.4),p(mark.x,set-4.4),p(mark.x,set)]),speed:1.9}],{kind:'drop'},{kind:'fork',top:PICK},
   {kind:'drive',path:route([p(mark.x,set),p(mark.x,set-4.4),p(sx,pick+3),p(sx,pick-2.4),p(nx,home+1.4),p(nx,home)]),reverse:true,speed:1.9,forks:{top:TRAVEL.empty,from:1.6,end:PICK,by:1.8}}];
 }
+/** Where the machine stands, by its front wheels, to go straight in from behind: to pick a loose one up, or to nose on to a mark. */
+export const behind=(kind:Kind,at:Spot,room:number):Pt&{h:number}=>{const h=Math.cos(at.yaw)<0?Math.atan2(Math.sin(at.yaw+Math.PI),Math.cos(at.yaw+Math.PI)):at.yaw,d=standOff(kind)-AXLE+room;return {x:at.x-Math.sin(h)*d,z:at.z-Math.cos(h)*d,h};};
+/** In to a loose one, wherever it was left, and up to carrying height. */
+export const collect=(kind:Kind,at:Spot):AssistStep[]=>[{kind:'fork',top:PICK},{kind:'drive',path:route([behind(kind,at,1.6),behind(kind,at,0)]),speed:.8},{kind:'pick'},{kind:'fork',top:CARRY}];
+/** The last bit from behind the mark, and back to behind the next one. */
+export function lastBit(u:Unit,mark:Spot,next?:Unit):AssistStep[]{const all=trip(u,mark,next),set=behind(u.kind,mark,0);return [{kind:'drive',path:route([behind(u.kind,mark,LAST),set]),speed:1.6},...all.slice(all.findIndex(q=>q.kind==='drop'))];}
+export const LAST=4.4;
 /** A unit as it stands this minute; `set` once it is on its mark. */
 export type Standing=Readonly<{kind:Kind;at:Spot;set:boolean}>;
 /** Everything the machine can hit: the other units, and the edges of the ground.

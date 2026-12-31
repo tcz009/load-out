@@ -5,6 +5,7 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewCast} from '../render/crew-cast';
 import {loadGuardDog} from '../render/guard-dog';
 import {GateDog} from './gate-dog';
+import {GATE_SOUNDS,GateSounds} from './gate-sounds';
 import {Pigeons,loadPigeon} from '../render/pigeons';
 import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
 import {CARRY,CrewPose,STEPS,carryOf,pickUp,planWalk,putDown,putSeconds,takeSeconds,wristsOn,TAKE,PUT} from '../render/crew-steps';
@@ -64,7 +65,7 @@ export class CarParkShift{
  private readonly security=makeMojoCrew('steward',1);
  private readonly visitors=makeMojoCrew('performer',2);
  /** Terry in full 3D over the site figure; without the model the plain figure stays. */
- private readonly crew:CrewCast;private readonly dog:GateDog|null;private readonly pigeons:Pigeons|null;private pigeonSolids:PedestrianSolid[]=[];private pigeonLook=0;
+ private readonly crew:CrewCast;private readonly dog:GateDog|null;private readonly pigeons:Pigeons|null;private readonly gateSounds:GateSounds;private pigeonSolids:PedestrianSolid[]=[];private pigeonLook=0;
  private readonly items=new Map<string,T.Group>();
  private readonly cars=new Map<string,Vehicle>();
  private readonly markerMeshes=new Map<string,T.Mesh>();
@@ -129,6 +130,7 @@ export class CarParkShift{
   for(const a of this.visitors.actors)a.root.visible=false;
   this.crew=new CrewCast(audio);this.crew.add('terry',this.site.actors[0],terry);this.crew.add('lee',this.security.actors[0],lee);this.dog=dog&&new GateDog(this.scene,dog);this.pigeons=pigeon&&new Pigeons(pigeon,PIGEON_PATCH,6,this.footSolids(null));if(this.pigeons)this.scene.add(this.pigeons.root);
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.makeYard();this.syncKit();this.syncJoints();host.append(this.root);this.quality=new JobQuality('car-park',this.renderer,this.scene,1.35,()=>this.resize());this.way=new WayMarker(this.root);this.controls=this.bind();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.q('.cp-scene'));this.resize();
+  this.gateSounds=new GateSounds(audio);if(this.dog||this.pigeons)void audio.preloadYard(GATE_SOUNDS);
   this.chat=new CrewChat(audio,'car-park');this.chat.at('setup',()=>this.phase==='setup');
   audio.setMusicCue('loading');audio.setAmbience('venue.loading_bay',{fade:.45});void audio.preloadYard(['machine.ignition','machine.engine_stop','machine.diesel_pull','machine.diesel_idle','machine.tyre_squeak','kit.barn_doors','kit.barrier_1','kit.chain_run','kit.butterfly_latch']);this.publish();
  }
@@ -527,12 +529,12 @@ export class CarParkShift{
    case 'check':return this.drives.size?'Here they come. You are Lee now, on the gate.':'Lee: walk up to the driver’s window.';
    case 'release-in':return 'Lee: cross over and pull the pin out.';case 'raise-in':return 'Lee: back to the arm, and lift it with the lever.';
    case 'enter':return 'Hold it there. In they come.';case 'lower-in':return 'They are clear. Bring the arm down.';
-   case 'park':return 'Terry: wave them into '+bay+' with the stick.';
+   case 'park':return 'You are Terry again: wave them into '+bay+' with the stick.';
    case 'show':return 'Both in. Enjoy the show!';case 'return-guests':return 'Here they come, back to the car.';
    case 'leave':return this.leavingBack()?'Terry: wave them back out of '+(bay||this.leftBay.id)+'. Pull the stick down.':'Now forwards, round the road to the way out.';
-   case 'raise-out':return 'Lee: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
+   case 'raise-out':return 'You are Lee now: lift the arm and let them go.';case 'exit':return 'Hold it there. Out they go.';case 'lower-out':return 'They are clear. Bring the arm down.';
    case 'latch-out':return 'Lee: last one away. Cross over and pin it shut.';
-   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'Terry: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
+   case 'pack':return kind&&!Object.values(this.park.ground).some(q=>q.kind===kind)?'Terry: back in the cage with '+(hand.length>1?'those.':'that.'):!this.park.cage.open?'You are Terry again: open the cage. It all goes home.':Object.keys(this.park.ground).length?'Terry: pick up the cones and the bollard.':'Terry: all in. Shut the cage.';
    case 'complete':return 'Two cars in, two cars out, and all the kit home.';
   }
  }
@@ -588,11 +590,12 @@ export class CarParkShift{
   return [...[...this.cars.values()].filter(v=>v.root.visible).map(v=>({x:v.pose.x,z:v.pose.z,r:4})),...[this.site.actors[0],this.security.actors[0],...this.visitors.actors].filter(a=>a.root.visible).map(a=>on(a.root,1.5)),...dog?[{x:dog.x,z:dog.z,r:2.2}]:[]];
  }
  private dogWorld(){
-  const at=(a:Actor)=>a.root.position,done=this.phase==='complete';
-  return {cars:[...this.cars.values()].filter(v=>v.root.visible).map(v=>v.pose),guard:at(this.actor('gate')),people:[this.actor('site'),...this.visitors.actors.filter(a=>a.root.visible)].map(at),
+  const at=(a:Actor)=>a.root.position,done=this.phase==='complete',guests=this.visitors.actors.filter(a=>a.root.visible).map(at),coming=['check','release-in','raise-in','enter','lower-in'].includes(this.phase)?[...this.drives.keys()].map(id=>this.cars.get(id)!.pose):[];
+  return {cars:[...this.cars.values()].filter(v=>v.root.visible).map(v=>v.pose),guard:at(this.actor('gate')),people:[at(this.actor('site')),...guests],strangers:guests,coming,
    atGate:this.drives.size>0||['check','release-in','raise-in','enter','lower-in','raise-out','exit','lower-out','latch-out'].includes(this.phase),home:done?DOG_HOME:null,solids:done?this.footSolids(null):[]};
  }
- private hear(){
+ private hear(dt:number){
+  this.gateSounds.update(dt,this.camera.position,this.dog?.heard??null,this.pigeons?.flown.splice(0)??[],()=>this.dog?.dog.bark());
   const id=this.waving?this.waving.id:'',v=id?this.cars.get(id)!:null,want=this.drives.size||v&&Math.abs(v.speed)>.25?'machine.diesel_pull':v?'machine.diesel_idle':'';if(want===this.engine)return;this.engine=want;this.sound?.stop(.25);this.sound=want?this.audio.startYardLoop(want,{volume:.22,fadeIn:.2}):null;
  }
  private look(dt:number){
@@ -609,7 +612,7 @@ export class CarParkShift{
  }
  update(dt:number,_raw=dt){
   if(this.dead)return;this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height);this.hear();this.look(Math.min(.1,dt));
+  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   if(!this.turn.on&&!this.busy&&next?.at&&this.atHand()?.id!==next.id)this.way.show(next.at,next.label,this.camera,w,h,w>h?150:0);
   else if(!this.turn.on&&wave&&!this.leavingBack()){const {to}=this.wavingTo(wave.id);this.way.show(to,this.phase==='park'?'Bay '+this.bayOf(wave.id).id:'Way out',this.camera,w,h,w>h?150:0);}else this.way.hide();
@@ -619,5 +622,5 @@ export class CarParkShift{
   Object.assign(this.root.dataset,{clock:this.time.toFixed(3),foot:on?[on.position.x,on.position.z,on.rotation.y].map(n=>n.toFixed(3)).join(','):'',sight:(this.view==='top'?Math.PI:Math.atan2(f.x,f.z)).toFixed(3),wave:car?[car.pose.x,car.pose.z,car.pose.heading,car.speed,car.steer].map(n=>n.toFixed(3)).join(','):''});
   if(this.time-this.publishAt>.10){this.publishAt=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.drives.clear();this.strolls.clear();this.abort.abort();this.observer.disconnect();this.sound?.stop(.18);this.sound=null;this.crew.dispose();this.dog?.dispose();this.pigeons?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});this.audio.setMusicCue('menu');this.quality.end();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.chat.destroy();this.rollbackCrewOrder();this.crewBoard.dispose();this.dead=true;this.tween=null;this.drives.clear();this.strolls.clear();this.abort.abort();this.observer.disconnect();this.sound?.stop(.18);this.sound=null;this.crew.dispose();this.gateSounds.dispose();this.dog?.dispose();this.pigeons?.dispose();this.site.dispose();this.security.dispose();this.visitors.dispose();this.audio.setAmbience(null,{fade:.2});this.audio.setMusicCue('menu');this.quality.end();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

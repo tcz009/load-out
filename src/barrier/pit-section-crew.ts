@@ -137,15 +137,17 @@ export class PitSectionCrew{
   yield* this.run(this.beats(g,index,slot),true);this.play('kit.barrier_2',.8);yield* tween(.35,u=>this.hold(g,seat,yaw,-1,1-u));
   if(pack&&index===0){this.d.beat('Hardware tin back on the dolly',1);yield* this.moveTin(true);}
  }
+ /** One bolt that was not done up right, found on the walk down the line. */
+ *tighten(index:number):Script{if(jointEnd(this.slots,index)){this.pins[index].visible=true;this.bolts++;yield* this.ratchet(index,true);}}
  private *ratchet(index:number,fit:boolean):Script{
-  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),pin=at(end*.5,-.05,PIN_Y),post=at(end*.476,0,1),spot=end*(.5+BOLT_STAND.x);
+  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),spot=end*(.5+BOLT_STAND.x),pin=at(end*.5,-.05,PIN_Y),rail=at(spot,0,TOP_RAIL);
   this.d.beat(fit?'Bolt to the line':'Unbolt from the line',fit?1:0);
   // The bolt is done from the stage side; the second person holds the top rail from the crowd side.
   yield* this.walkTo([at(spot,BOLT_STAND.clear),at(-end*.38,.44)],[slot.yaw,slot.yaw+Math.PI]);
   const plate=(u:number)=>{a.root.position.copy(at(spot,BOLT_STAND.clear+(BOLT_STAND.z-BOLT_STAND.clear)*u,BOLT_STAND.plate*Math.min(1,u*2)));this.gait.pose(a);b.pose(0,false,0,0);};
   yield* tween(.4,plate);
-  // One hand works the ratchet on the bolt, the other steadies the upright.
-  const work=(u:number,turn:number)=>{const grip=at(end*.48,-.05-BOLT_STAND.out,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.15*u,u,.7,{hands:wrists(a,[grip,post]),lean:.35*u,rail:boltGrip(a,grip,pin,post)});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.24,.03,1.16),at(-end*.46,.03,1.16)]),rail:railGrip(b,[at(-end*.24,0,TOP_RAIL),at(-end*.46,0,TOP_RAIL)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  // One hand works the ratchet on the bolt, the other steadies the top rail.
+  const work=(u:number,turn:number)=>{const grip=at(end*.48,-.05-BOLT_STAND.out,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.15*u,u,.7,{hands:wrists(a,[grip,rail]),lean:.35*u,rail:boltGrip(a,grip,pin,rail)});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.24,.03,1.16),at(-end*.46,.03,1.16)]),rail:railGrip(b,[at(-end*.24,0,TOP_RAIL),at(-end*.46,0,TOP_RAIL)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* tween(.4,u=>work(u,0));this.play('kit.ratchet',.95);yield* tween(1.5,u=>work(1,u*25),false);
   this.pins[index].visible=fit;this.bolts+=fit?-1:1;this.play('kit.truss_pin',.8);yield* tween(.35,u=>work(1-u,0));this.tool.visible=false;yield* tween(.35,u=>plate(1-u));
  }

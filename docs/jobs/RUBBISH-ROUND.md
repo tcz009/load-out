@@ -31,6 +31,7 @@ Walks and carries bags through the crowd, holds the button to tie, line and drop
 - Finished people: Jake is the player, Terry the cleaner beside them, Colin and the rigger come with the lorry, Rosa has the bar. The other cleaners and the public stay plain and are never the close shot.
 - The lorry crew open the near side door, climb up and pull it to (`cab-door.ts` cuts the door out of the model's cab).
 - When the crew are given a lorry that is off its line they pull forward on to it and come back again. Nothing is put back by hand.
+- Reversing by hand: the last 2.4 m is a crawl. Sent forward to come again, the wheel gets lighter in the player's hands each time, and nobody is told to pull forward into something that is already against the nose. So a player who answers one to two seconds late still gets it parked.
 - At the end Rosa walks over from the bar with the last cup, drops it in the clean bin and calls last orders.
 
 ## Questions for Tommy

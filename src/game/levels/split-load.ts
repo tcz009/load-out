@@ -7,7 +7,7 @@ export const SPLIT_LOAD_LEVELS: LevelDef[] = [
     "number": 101,
     "title": "One Truck Short",
     "client": "Cockney Events Co.",
-    "brief": "Two motors, one manifest. The van and the Luton both need to earn their keep.",
+    "brief": "Two motors, one list. The van and the Luton both need to earn their keep.",
     "vehicleId": "transit",
     "vehicleIds": [
       "transit",
@@ -758,7 +758,7 @@ export const SPLIT_LOAD_LEVELS: LevelDef[] = [
     "number": 103,
     "title": "Two Motors, One Job",
     "client": "Hall 4 Events",
-    "brief": "A 7.5-tonne rigid and a Luton, one shared manifest. Work out what belongs where.",
+    "brief": "A 7.5-tonne rigid and a Luton, one shared list. Work out what belongs where.",
     "vehicleId": "rigid7_5",
     "vehicleIds": [
       "rigid7_5",

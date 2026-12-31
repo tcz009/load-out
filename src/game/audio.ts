@@ -106,7 +106,7 @@ export type LegacyMusicCue = 'bay' | 'forklift';
 /**
  * Default mapping used by legacy `play(name)` so existing call sites get the
  * new yard samples without changes. Override with `setLegacySfxMapping()` or
- * the `legacySfxMapping` constructor option; `playYard(id)` covers all 67 ids.
+ * the `legacySfxMapping` constructor option; `playYard(id)` covers all 77 ids.
  * Samples only replace the synth on success — a missing / failed decode runs
  * the original procedural sound instead.
  */
@@ -636,6 +636,8 @@ export class AudioEngine {
   /** How far each cue has got through its running order. */
   private musicTurn: Record<MusicCueName, number> = { menu: 0, loading: 0, timed: 0, doors: 0 };
   private musicTurnTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Stopped on purpose: a tap or coming back to the page leaves it off until setMusicCue() asks again. */
+  private musicHeldOff = false;
   private musicLoading = false;
   private musicSerial = 0;
   private musicSwitchCount = 0;
@@ -913,7 +915,7 @@ export class AudioEngine {
 
   private onResumed(): void {
     if (this.hiddenForVisibility || this.disposed || !this.ctx) return;
-    if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
+    if (!this.musicHeldOff && this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
     if (this.desiredAmbience && !this.ambienceHeld) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
@@ -1007,7 +1009,7 @@ export class AudioEngine {
         return;
       }
       this.musicLoadStarted = true;
-      void this.selectMusic();
+      if (!this.musicHeldOff) void this.selectMusic();
     }
     this.readyVoice();
     const resumed = await this.attemptResume('gesture');
@@ -1318,6 +1320,7 @@ export class AudioEngine {
     if (this.disposed) return;
     const next = resolveMusicCue(cue);
     this.musicRecordedOnly=options.recordedOnly===true;
+    this.musicHeldOff = false;
     if (next === this.musicRequestedCue) {
       if (
         this.musicLoadStarted &&
@@ -1345,6 +1348,7 @@ export class AudioEngine {
    */
   stopMusic(fadeSec = 0.35): void {
     if (this.disposed) return;
+    this.musicHeldOff = true;
     this.musicSerial += 1;
     this.musicLoading = false;
     const fade = Number.isFinite(fadeSec) ? Math.min(5, Math.max(0, fadeSec)) : 0.35;
@@ -1533,7 +1537,7 @@ export class AudioEngine {
     if (this.hiddenForVisibility) return;
     if (this.musicPlayingCue === cue) return;
     if (!chosen) {
-      if(this.musicRecordedOnly){this.stopMusic();return;}
+      if(this.musicRecordedOnly){this.stopMusic();this.musicHeldOff=false;return;}
       // Every supplied and legacy file failed: keep the procedural soundtrack.
       this.startSynthForCue(cue);
       return;
@@ -2756,7 +2760,7 @@ export class AudioEngine {
   }
 
   /**
-   * Diagnostics audition for any of the 67 yard sounds: a single one-shot of
+   * Diagnostics audition for any of the 77 yard sounds: a single one-shot of
    * that sample (loop rows play through once). No dedupe, no default synth
    * fallback — it returns false and records the failure honestly if the sample
    * is missing/corrupt. For loop rows use startYardLoop()/stopAllYard().

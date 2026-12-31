@@ -23,6 +23,8 @@ import '../scissor/lamp-focus-shift.css';
 import '../changeover/changeover-shift.css';
 import './soundcheck.css';
 /** Soundcheck, by ear and by hand: listen at the desk, find what is wrong, walk out and put it right, set the level. */
+// No Jim line plays here. The old job used the power job's, which is wrong for this one. NEEDED from Jim, not made yet:
+// at the start "Lights first, then the band. Get every one of them right." and at the end "That's the soundcheck done. Lovely."
 const clamp=T.MathUtils.clamp,STEP_KEYS=.55;
 const SFX:Partial<Record<Cue,readonly [string,number,number]>>={look:['kit.butterfly_latch',.4,.9],take:['kit.cable_reel',.4,1.2],plug:['kit.butterfly_latch',.8,1.25],mend:['kit.butterfly_latch',.95,1.1]};
 const SHORT={thin:'thin',buzz:'buzzing',crackle:'crackling',dead:'nothing'} as const;
