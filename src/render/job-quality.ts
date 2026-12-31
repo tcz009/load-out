@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {AdaptiveQualityMonitor,type AdaptiveQualityLevel,type AdaptiveQualitySetting} from '../game/adaptive-quality';
 import {shutter} from './shutter';
+import {keepPicture} from './keep-picture';
 
 /** Crew jobs draw their own scenes, so the main game's quality setting never
  * reached them. This gives them the same setting and the same Auto policy: full
@@ -27,7 +28,7 @@ export class JobQuality{
  private level:AdaptiveQualityLevel='high';private last=0;
  private sky:T.Texture|null=null;private fills:{light:T.HemisphereLight;was:number}[]=[];
  /** `cap` is the job's own sharpest pixel ratio. `resize` redraws at the new size. */
- constructor(private name:string,private renderer:T.WebGLRenderer,private scene:T.Scene,private cap:number,private resize:()=>void){this.wear(monitor.active);}
+ constructor(private name:string,private renderer:T.WebGLRenderer,private scene:T.Scene,private cap:number,private resize:()=>void){keepPicture(renderer);this.wear(monitor.active);}
  get ratio():number{return Math.min(devicePixelRatio||1,this.cap,JOB_LOOKS[this.level].ratio);}
  /** Once a frame, just before the job draws. */
  frame(now=performance.now()):void{
