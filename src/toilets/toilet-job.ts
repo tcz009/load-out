@@ -29,7 +29,7 @@ const words=(event:string)=>ALL_GAFFER_CUES.find(c=>c.event===event)?.caption??'
 const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1','kit.barrier_2','kit.rubber_ramp','kit.curtain_slide','kit.sliding_door','kit.strap_pull','kit.cable_reel','kit.flight_case_1','machine.van_horn','venue.nye_crowd_cheer'] as const;
 export class ToiletJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:ToiletScene;private state=loadToilets();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
- private lifts=0;private saidSides=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private cheer?:ReturnType<typeof setTimeout>;private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
+ private lifts=0;private saidSides=false;private sidesDue=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private cheer?:ReturnType<typeof setTimeout>;private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{crewKit:CrewKitDef;onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job tc-job';this.root.dataset.testid='toilet-compound-job';
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><span class="tc-sign" role="status"></span><b></b><small></small></div>'+DRIVE_PAD;
@@ -48,7 +48,7 @@ export class ToiletJob{
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
   // The card stays until the first picture is there behind it.
-  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>{loading.remove();this.frame();};scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);this.arrive();this.render();}
+  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>{loading.remove();if(this.sidesDue)this.sides();this.frame();};scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);this.arrive();this.render();}
   catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
  private close(){clearTimeout(this.cheer);this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.told.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
@@ -125,7 +125,7 @@ export class ToiletJob{
   else if(act==='view'){scene.view=VIEWS[(VIEWS.indexOf(scene.view)+1)%VIEWS.length];this.pad.resetLook();this.audio.play('click');this.render();this.sides();}
  }
  /** Said once: how to see past it from the seat. */
- private sides(){const s=this.scene;if(this.saidSides||!s||s.view!=='cab'||!s.motion.carrying||s.crewDriving)return;this.saidSides=true;this.tell('Head out the side to see past it. Drag across to look down the other side.');}
+ private sides(){const s=this.scene;if(this.saidSides||!s||s.view!=='cab'||!s.motion.carrying||s.crewDriving)return;/* Not while they are still in the seat for want of room. */if(this.sidesDue=Math.abs(s.out.lean)<.5)return;this.saidSides=true;this.tell('Head out the side to see past it. Drag across to look down the other side.');}
  private swap(hands:boolean){this.state={...this.state,hands};saveToilets(this.state);this.audio.play('click');this.tell(hands?'Right, it’s yours.':'The crew have got it. Sit back.');this.scene!.setHands(hands);if(hands)this.scene!.takeOver();else this.mine.clear();this.render();}
  private act(action:string,id:string){
   if(action==='exit'){saveToilets(this.state);this.options.onExit();return;}const scene=this.scene;if(!scene)return;

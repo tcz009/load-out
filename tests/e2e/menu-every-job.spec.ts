@@ -1,4 +1,4 @@
-import {expect,test} from '@playwright/test';
+import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
 /** Every job the menu had before the new look (30 December), by the same action name. A job may move to another group,
@@ -12,14 +12,24 @@ const JOBS=[
  ['open-roof-lamps','open-rubbish-round','open-scenic-shift','open-seating-crew','open-show-control','open-signal-round','open-site-access'],
  ['open-sort-cage-round','open-soundcheck','open-stadium-changeover','open-stadium-exterior','open-stadium-pyro','open-telehandler','open-toilet-compound'],
  ['open-tour-day','open-truss-hoists','open-truss-master','open-vehicle-showroom','open-venue-takeover','open-water-round','open-yellow-folding']];
-for(const [part,jobs] of JOBS.entries())test('every old way into a job still opens it, part '+(part+1),async({page})=>{
- test.setTimeout(jobs.length*60000);
+/** The page still answers, and the ? of a job that has a guide can be seen and tapped. A page stuck in a loop never answers. */
+const alive=async(page:Page,job:string)=>expect.poll(()=>Promise.race([page.evaluate(()=>new Promise<string>(ok=>requestAnimationFrame(()=>{const b=document.querySelector<HTMLElement>('.job-guide-button');if(!b)return ok('fine');if(!b.checkVisibility())return ok('its ? is hidden');const r=b.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);ok(top===b?'fine':'its ? is under '+(top?.className||top?.tagName));}))),new Promise<string>(ok=>setTimeout(()=>ok('the page is stuck'),20000))]),{message:job+' answers and shows its ?',timeout:60000}).toBe('fine');
+const SIZES=[['',null],[' sideways',{width:844,height:390}]] as const;
+for(const [how,size] of SIZES)for(const [part,jobs] of JOBS.entries())test('every old way into a job still opens it'+how+', part '+(part+1),async({page})=>{
+ test.setTimeout(jobs.length*60000);if(size)await page.setViewportSize(size);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  for(const job of jobs)await test.step(job,async()=>{
   await boot(page);errors.length=0; // Safari reports files the last job was still fetching when this page was left.
   await openWorkshopJob(page,job);
   await expect.poll(()=>page.evaluate(()=>Boolean(document.querySelector('.has-overlay,#modal-root:not([hidden])')||!document.querySelector('#menu-layer')?.getClientRects().length)),{message:job+' opens',timeout:50000}).toBe(true);
-  expect(errors,job).toEqual([]);
+  await alive(page,job);expect(errors,job).toEqual([]);
+ });
+});
+/** A direct address, as in a shared link, whichever way the phone is held. */
+for(const [how,size] of SIZES)test('every direct address opens its job'+how,async({page})=>{
+ test.setTimeout(300000);if(size)await page.setViewportSize(size);
+ for(const [hash,root] of [['my-first-rig','.truss-hoists'],['barrier-crew','.bc-hub'],['cable-crew','.cable-run'],['led-technician','.lt-shift']])await test.step(hash,async()=>{
+  await boot(page);await page.evaluate(h=>{location.hash=h;},hash);await expect(page.locator(root).first()).toBeVisible({timeout:60000});await alive(page,hash);
  });
 });
 test('the Living Festival has its own card and says what to do when no event is open',async({page})=>{

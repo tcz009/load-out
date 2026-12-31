@@ -24,7 +24,7 @@ for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('Flooring Crew:
  test.setTimeout(180000);await page.setViewportSize({width:w,height:h});const c=freshSave();c.phase='work';c.tiles[0]=c.tiles[1]=c.tiles[4]=c.tiles[5]=3;c.loads[1]={at:'down',x:-1.118,y:0,z:1.118,yaw:0,left:GUESS.perLoad-4};const s=await open(page,c);
  for(const foot of [false,true]){
   if(foot){await s.locator('.co-act').dispatchEvent('pointerdown',{pointerType:'touch',pointerId:9,button:0});await expect(s).toHaveAttribute('data-mode','walk');}else await expect(s.locator('.co-act')).toBeVisible();
-  const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-head button,.pt-step,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));
+  const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-head button,.pt-step,.pt-crew button,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));
   for(const a of boxes){expect(a.x,a.n).toBeGreaterThanOrEqual(-1);expect(a.r,a.n).toBeLessThanOrEqual(w+1);expect(a.b,a.n).toBeLessThanOrEqual(h+1);for(const b of boxes)if(a!==b)expect(a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1,a.n+' over '+b.n).toBe(false);}}
 });
 // The first vehicle and its driver, through the crew button: it comes, and a player who has seen it is not kept waiting.

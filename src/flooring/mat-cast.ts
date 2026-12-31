@@ -63,6 +63,8 @@ export class MatCast{
   s.loads.forEach((l,k)=>{const g=this.venue.pallets[k];g.position.set(l.x,l.y,l.z);g.rotation.y=l.yaw;for(let i=0;i<l.left;i++)this.put({x:l.x,y:l.y+PALLET_TOP+i*THICK,z:l.z,yaw:l.yaw,lean:0});});
   s.tiles.forEach((t,i)=>{if(t)this.put(this.laid(i));});
   for(const k of this.keys)k.visible=false;j.crew.forEach((h,i)=>this.one(dt,i+1,h,j));
+  // Whoever the player is waiting for looks round at them.
+  const late=j.waitedFor;j.crew.forEach((h,i)=>{const k=this.faces.skin(WHO.crew[i]);if(k)k.watch=h===late?(k.watch??V()).set(j.me.x,1.6,j.me.z):null;});
   const me=this.me,w=j.me,p=j.put;me.root.visible=!s.aboard;
   if(!s.aboard){
    me.root.position.set(w.x,0,w.z);me.root.rotation.y=w.heading;

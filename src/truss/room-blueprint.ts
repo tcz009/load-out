@@ -14,13 +14,13 @@ export const ROOM_PRESETS = [
   { id:'printworks-inspired', label:'The Draughty Corridor · practice hall', description:'Compact practice room to learn in before the long halls. Made-up layout.', grid:{width:28,depth:48,height:20}, aisle:false },
   { id:'drumsheds-inspired', label:'The Echo Barn · practice hall', description:'Wide industrial hall with a large contemporary stage and LED banks. Made-up layout.', grid:{width:48,depth:48,height:20}, aisle:false },
   { id:'ministry-inspired', label:'The Say That Again · sound room', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Very loud. Made-up layout.', grid:{width:28,depth:28,height:14}, aisle:false },
-  { id:'koko-inspired', label:THEATRE_NAME+' · practice stage', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Made-up layout.', grid:{width:32,depth:40,height:20}, aisle:false },
+  { id:'koko-inspired', label:THEATRE_NAME+' · practice stage', description:'Small theatre room in honey, teal and plum, with a show arch, two balconies and a stage. Made-up layout.', grid:{width:32,depth:40,height:20}, aisle:false },
   { id:'roller-express-inspired', label:"Glowstick Gary's · Roller Express 1993/94", description:'Old-school rave: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Made-up layout.', grid:{width:48,depth:40,height:14}, aisle:false },
   { id:'roller-express-arena2-inspired', label:"Glowstick Gary's · back room", description:'A smaller second room with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Made-up layout.', grid:{width:32,depth:30,height:14}, aisle:false },
   { id:'printworks-press-2022', label:'The Draughty Corridor · big hall', description:'Very long, very tall hall. Long dancefloor, side mezzanines and overhead steel. Bring a coat. Made-up layout.', grid:{width:26,depth:160,height:34}, aisle:false },
   { id:'printworks-live-2022', label:'The Draughty Corridor · side hall', description:'The big hall’s shorter neighbour, with its own show to build. Made-up layout.', grid:{width:26,depth:130,height:34}, aisle:false },
   { id:'printworks-inkwells-2022', label:'The Draughty Corridor · basement', description:'Long, low basement with a 2.7 m ceiling, concrete columns and pipework. Mind your head. Made-up layout.', grid:{width:17,depth:236,height:6}, aisle:false },
-  { id:'koko-theatre-2025', label:THEATRE_NAME+' · auditorium', description:'Old London theatre. Curved two-tier balconies, ornate stage arch, raised house stage, editable LED/PA and show kit. Made-up layout.', grid:{width:26,depth:48,height:24}, aisle:false },
+  { id:'koko-theatre-2025', label:THEATRE_NAME+' · auditorium', description:'Old London theatre. Two tiers of balconies, a stepped teal stage arch with a gold lamb, raised house stage, editable LED/PA and show kit. Made-up layout.', grid:{width:26,depth:48,height:24}, aisle:false },
   { id:'bagleys-main-inspired', label:'The Dusty Biscuit · upstairs', description:'Old-school club room: purple-painted brick, timber roof and a wall of sound. Made-up layout.', grid:{width:48,depth:40,height:14}, aisle:false },
   { id:'bagleys-gold-bar-inspired', label:'The Dusty Biscuit · snug bar', description:'Small DJ room off the foyer, with amber-lit brick arches. Made-up layout.', grid:{width:28,depth:24,height:9}, aisle:false },
   ...DRUMSHEDS_ROOMS,
@@ -42,23 +42,23 @@ export const CLUB_KIT=[
  'room-poseur-table','room-trestle-table','room-buffet-table','foh-sound-desk','foh-lighting-desk','room-dancefloor-panel',...PIT_ROOM_KIT,...QUEUE_KIT,...EFFECT_ROOM_KIT,
 ] as const;
 export const isClubRoom=(room:RoomPreset|undefined)=>Boolean(room && !['conference','gala','empty'].includes(room.id));
-export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells'|'koko-theatre'|'bagleys-main'|'bagleys-gold';
+export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells'|'lambden-theatre'|'bagleys-main'|'bagleys-gold';
 export const isDrumsheds=(room:RoomPreset|undefined):boolean=>Boolean(room&&drumshedsDimensions(room.id));
 export const roomDimensionsLabel=(r:RoomPreset)=>{const m=drumshedsDimensions(r.id);return m?m[0]+' × '+m[1]+' m · '+(r.id==='drumsheds-z'?'3.5 m high':m[2]+' m high')+' · build grid '+r.grid.width/2+' × '+r.grid.depth/2+' m':r.grid.width/2+' × '+r.grid.depth/2+' m';};
 const clubProfiles:Partial<Record<RoomPreset['id'],ClubProfile>> = {
  'rocket-great-hall-inspired':'retro','rocket-classics-inspired':'retro',
  'drumsheds-x':'industrial','drumsheds-y':'industrial','drumsheds-z':'industrial',
  'bagleys-main-inspired':'bagleys-main','bagleys-gold-bar-inspired':'bagleys-gold',
- 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','koko-theatre-2025':'koko-theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro', 'printworks-press-2022':'historic-press','printworks-live-2022':'historic-press','printworks-inkwells-2022':'inkwells',
+ 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','koko-theatre-2025':'lambden-theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro', 'printworks-press-2022':'historic-press','printworks-live-2022':'historic-press','printworks-inkwells-2022':'inkwells',
 };
 export const clubProfile=(room:RoomPreset|undefined):ClubProfile|undefined=>room?clubProfiles[room.id]:undefined;
 export const historicalPrintworks=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.startsWith('printworks-')&&room.id.endsWith('-2022'));
-export const isKokoTheatre=(room:RoomPreset|undefined):boolean=>room?.id==='koko-theatre-2025';
-export const roomCeilingM=(room:RoomPreset|undefined)=>isDrumsheds(room)?drumshedsDimensions(room!.id)![2]:room?.id==='bagleys-main-inspired'?6.8:room?.id==='bagleys-gold-bar-inspired'?4.3:historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:isKokoTheatre(room)?12:undefined;
+export const isLambdenTheatre=(room:RoomPreset|undefined):boolean=>room?.id==='koko-theatre-2025';
+export const roomCeilingM=(room:RoomPreset|undefined)=>isDrumsheds(room)?drumshedsDimensions(room!.id)![2]:room?.id==='bagleys-main-inspired'?6.8:room?.id==='bagleys-gold-bar-inspired'?4.3:historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:isLambdenTheatre(room)?12:undefined;
 /** Fictional house playing surface. These are game construction dimensions, not venue certification. */
-export const KOKO_STAGE={left:1.75,right:11.25,near:.25,far:8.25,height:1} as const;
-export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room)||isKokoTheatre(room)||isDrumsheds(room));
-export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>isKokoTheatre(room)?[...new Set([...CLUB_KIT,...ROOM_KIT])]:room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
+export const THEATRE_STAGE={left:1.75,right:11.25,near:.25,far:8.25,height:1} as const;
+export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room)||isLambdenTheatre(room)||isDrumsheds(room));
+export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>isLambdenTheatre(room)?[...new Set([...CLUB_KIT,...ROOM_KIT])]:room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
 export const roomHasLighting=(pieces:readonly PlacedPiece[])=>pieces.some(p=>['light-led-uplight-bar','room-laser-fixture','festival-light-profile','festival-led-outdoor',...EFFECT_ROOM_KIT].includes(p.componentId));
 const sizes:Record<string,readonly [number,number]> = {
  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,[p.dims[0],p.dims[2]] as const])),
@@ -98,16 +98,16 @@ const supportedHeight:Record<string,{support:string;y:number;optional?:boolean}>
 };
 /** Fixed house stage in this new venue is a real second editor work plane. */
 function houseFloor(p:PlacedPiece,room?:RoomPreset):number{
- const r=roomFootprint(p);return isKokoTheatre(room)&&r&&contains(KOKO_STAGE,r)?KOKO_STAGE.height*2:0;
+ const r=roomFootprint(p);return isLambdenTheatre(room)&&r&&contains(THEATRE_STAGE,r)?THEATRE_STAGE.height*2:0;
 }
 function roomSupport(componentId:string,room?:RoomPreset){
- if(componentId==='festival-led-outdoor'&&isKokoTheatre(room))return {support:'festival-led-outdoor',y:2,optional:true};
+ if(componentId==='festival-led-outdoor'&&isLambdenTheatre(room))return {support:'festival-led-outdoor',y:2,optional:true};
  return supportedHeight[componentId];
 }
 /** Possible work planes for the game editor, highest matching support first. */
 export function roomTargetHeights(componentId:string,pieces:readonly PlacedPiece[],room?:RoomPreset):number[]{
  const fit=roomSupport(componentId,room);
- const floors=isKokoTheatre(room)?[KOKO_STAGE.height,0]:[0];
+ const floors=isLambdenTheatre(room)?[THEATRE_STAGE.height,0]:[0];
  if(!fit)return floors;
  const levels=pieces.filter(q=>q.componentId===fit.support).map(q=>(q.anchor[1]+fit.y)*.5);
  return [...new Set([...levels,...(fit.optional?floors:[fit.y*.5])])].sort((a,b)=>b-a);
@@ -130,8 +130,8 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
  if(!r)return null;
  const w=grid.width*.5,d=grid.depth*.5;
  const support=roomSupport(p.componentId,preset),floor=houseFloor(p,preset);
- if(isKokoTheatre(preset)){
-  if(overlaps(KOKO_STAGE,r)&&!contains(KOKO_STAGE,r))return 'Keep the whole item on the stage or on the auditorium floor.';
+ if(isLambdenTheatre(preset)){
+  if(overlaps(THEATRE_STAGE,r)&&!contains(THEATRE_STAGE,r))return 'Keep the whole item on the stage or on the auditorium floor.';
   if(r.left<.75||r.right>w-.75)return 'Keep the theatrical wall and columns clear.';
   if(p.componentId==='festival-led-outdoor'&&p.anchor[1]>floor+6)return 'Keep the LED wall within four cabinets high.';
  }
@@ -170,7 +170,7 @@ export function clubStarterPieces(room:RoomPreset):PlacedPiece[]{
   pieces.push(p);
  };
  const w=room.grid.width*.5,d=room.grid.depth*.5,c=w/2;
- if(isKokoTheatre(room)){
+ if(isLambdenTheatre(room)){
   // Raised permanent house stage: all guest production gear remains individually editable.
   place('room-dj-console',c,5.5);
   place('dj-cdj-player',c-.5,5.5);place('dj-mixer',c,5.5);place('dj-cdj-player',c+.5,5.5);
