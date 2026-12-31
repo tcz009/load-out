@@ -43,3 +43,22 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
 
 /* The smallest upright phones: four buttons and the ? fill the row, so the title, which the job card has just said, stands back. */
 @media(max-width:360px){.ws-shift .bc-head:has(.job-guide-button)>div:first-child{display:none}}
+
+/* A phone held sideways has under 400 px of height. The site fills the screen and the controls stand on it: stick left,
+   buttons right, the note between them at the bottom and the spoken line just above it, clear of every button. */
+@media(orientation:landscape) and (max-height:600px){
+ .ws-shift .bc-head{padding:2px 10px}.ws-shift .bc-head small,.ws-shift .ws-stats [data-ws-crew]{display:none}
+ .ws-shift .ws-stats{grid-template-columns:1fr auto;padding:2px 12px;text-align:left}
+ .ws-shift .ws-view .ws-camera{top:5px;right:116px;grid-template-columns:repeat(6,minmax(0,78px))}.ws-shift .ws-view .ws-camera button{font-size:.62rem!important;padding:3px 4px!important}
+ .ws-shift .ws-view .ws-target{top:46px;bottom:auto}
+ .ws-shift .ws-view .ws-fly-hint{top:76px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:52vw}
+ body:has(.ws-shift) #gaffer-subtitle{top:auto;bottom:calc(var(--app-safe-bottom,0px) + 44px);max-width:calc(100vw - 500px);min-width:200px;padding:4px 10px;border-width:1px;border-radius:10px;background:#0d142ed9}
+ body:has(.ws-shift) #gaffer-subtitle .audio-subtitle-text{font-size:12px;line-height:1.2}
+ .ws-shift .ws-radio,.ws-shift[data-phase=show] .ws-radio,.ws-shift[data-auto=true] .ws-radio{bottom:104px;max-width:calc(100vw - 500px)}
+ .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor{background:none;border:0}
+ .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p{align-self:end;justify-self:center;max-width:calc(100vw - 500px);min-height:0;padding:3px 9px;border-radius:8px;background:#142541d9;font-size:.70rem;line-height:1.2}
+ .ws-shift:is(:not([data-capstone-phase]),[data-capstone-phase=mojo]) .ws-floor>p:empty{display:none}
+ .ws-shift[data-auto=true] .ws-floor>p,.ws-shift[data-phase=show] .ws-floor>p{max-width:60vw}
+ .ws-shift .ws-stick{background:radial-gradient(circle,#263d62b8,#162a45b8)}
+ .ws-shift .ws-actions{align-self:end}.ws-shift .ws-actions label{font-size:.58rem;gap:1px}.ws-shift .ws-actions button{font-size:.70rem;min-height:38px;padding:3px 5px}
+}
