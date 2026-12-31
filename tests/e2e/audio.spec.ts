@@ -185,6 +185,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .toEqual({ requested: 'menu', playing: 'menu', source: 'pack' });
 
     // Get Out countdown → Drum & Bass timed bed.
+    await page.locator('[data-action="nav-workshop"]').click();
     await page.locator('[data-action="open-mode"][data-mode="getout"]').click();
     await page.locator('[data-action="pick-level"][data-level-id="L001"]').click();
     await page.locator('[data-action="confirm-start"]').click();

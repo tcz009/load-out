@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, openLocker } from './helpers';
 
 const action = (id: string): string => `[data-action="${id}"]`;
 
@@ -11,14 +11,14 @@ test('Crew keeps the status area clear while scrolling and shows a compact, legi
     el.style.setProperty('--app-safe-top', '62px');
     el.style.setProperty('--app-safe-bottom', '34px');
   });
-  await page.locator(action('nav-crew')).click();
-  const screen = page.getByRole('region', { name: 'Crew locker' });
+  await openLocker(page);
+  const screen = page.getByRole('region', { name: 'Crew', exact: true });
   const title = screen.getByRole('heading', { name: 'Crew locker' });
-  const label = screen.getByText('THE FLEET', { exact: true });
+  const label = screen.getByRole('heading', { name: 'The fleet' });
   const banner = page.locator('.menu-top');
   const cards = screen.locator('.vehicle-card');
   await expect(title).toBeVisible();
-  await expect(label).toHaveCSS('color', 'rgb(165, 200, 255)');
+  await expect(label).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(cards).toHaveCount(5);
   await expect(cards.first().getByRole('heading', { name: 'Transit Panel Van' })).toBeVisible();
   const preview = cards.first().locator('img');
@@ -41,7 +41,7 @@ test('Crew keeps the status area clear while scrolling and shows a compact, legi
   }
   await page.locator(action('nav-settings')).click();
   await expect(page.locator('#screen-settings')).toBeVisible();
-  await page.locator(action('nav-crew')).click();
+  await openLocker(page);
   await expect(title).toBeInViewport();
 });
 

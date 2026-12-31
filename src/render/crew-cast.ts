@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { AudioEngine } from '../game/audio';
+import { meetCrew } from '../game/crew-met';
 import { CrewSkin, type CrewActor, type CrewSkinId, type CrewTemplate } from './crew-skin';
 import { CrewTalk, MOODS, type Mood } from './crew-talk';
 import { planSpeech, type VisemePlan } from './gaffer-speech';
@@ -40,6 +41,7 @@ export class CrewCast {
   /** Without a model the job's plain figure simply stays. */
   add(who: CrewSkinId, actor: CrewActor, model: CrewTemplate | null, seed?: number): void {
     if (!model) return;
+    meetCrew(who);
     this.people.get(who)?.skin.dispose();
     const skin = new CrewSkin(actor, model, seed);
     this.people.set(who, { skin, talk: new CrewTalk(skin) });

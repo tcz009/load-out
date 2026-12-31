@@ -8,9 +8,11 @@ test.describe('real mobile gameplay', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await boot(page);
     await expect(page).toHaveTitle(/LOAD OUT/);
-    await expect(page.locator('.mode-card')).toHaveCount(8);
+    await page.locator('[data-action="nav-workshop"]').click();
+    await expect(page.locator('#screen-workshop .mode-card')).toHaveCount(8);
+    await page.locator('[data-action="nav-home"]').click();
     await expect(page.locator('#version-pill')).toContainText(/^v\d/);
-    await expect(page.locator('.menu-header-actions .beta-tag')).toHaveText('BETA');
+    await expect(page.locator('.menu-foot .beta-tag')).toHaveText('BETA');
     const state = await debugState(page);
     expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     expect(state.screen).toBe('home');

@@ -48,7 +48,7 @@ export class CableCrew {
  private pins:{el:HTMLButtonElement;pos:T.Vector3}[]=[];
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
   this.root=document.createElement('section');this.root.className='bc-shift cc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Cable Crew · Power Up</h2></div><button data-cc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view cc-view"><div class="cc-pins"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="cable-count" aria-live="polite"></small><p data-testid="cable-comms" aria-live="polite"></p></div><div class="cc-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Cable Crew · Power Up</h2></div><button data-cc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view cc-view"><div class="cc-pins"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="cable-count" aria-live="polite"></small><p data-testid="cable-comms" aria-live="polite"></p></div><div class="cc-actions"></div></footer>';
   host.append(this.root);
   this.view=this.root.querySelector('.cc-view')!;this.controls=this.root.querySelector('.cc-actions')!;this.markerRoot=this.root.querySelector('.cc-pins')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
