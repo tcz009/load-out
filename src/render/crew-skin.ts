@@ -56,6 +56,8 @@ const SETTLE_SECONDS = 0.3;
 const OFF = 0.07, TWISTED = 0.5;
 /** How far he can sink and fold to reach the floor. */
 const SINK = 0.46, FOLD = 1.4;
+/** Hips that can go no lower leave the rest to the back: this much further over. */
+const DEEP = 1.25;
 /** Share of a bow taken by the hips, the small of the back and the chest. */
 const ALONG = new THREE.Vector3();
 /** How far over: at least what the job asks. Leaning back against a load holds until the hands need more. */
@@ -104,6 +106,38 @@ function readBoots(model: THREE.Object3D): WholeBoot {
   };
   const made = { sole: { L: read('L'), R: read('R') }, roll: 1 }; const all = Math.min(1, LONG_SOLE / tip) ** 2; if (all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
   wholeBoots.set(model, made); return made;
+}
+
+/** How thick the back of the thigh and the front of the shin are, clothes and all, from hip to knee and knee to ankle; how far the seat is below the hips; and how far the hips can come down with the boots under them. */
+interface Legs { ham: readonly number[]; shin: readonly number[]; seat: number; sink: number }
+const thick = new WeakMap<THREE.Object3D, Legs>();
+/** The lowest a bent leg gets, from the heights of its joints. */
+function lowest(hip: number, knee: number, ankle: number, upper: number, lower: number, u: Omit<Legs, 'sink'>): number {
+  const level = (rise: number, len: number) => Math.sqrt(Math.max(0, 1 - (rise / len) ** 2)), a = level(knee - hip, upper), b = level(knee - ankle, lower), n = u.ham.length; let low = hip - u.seat;
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; low = Math.min(low, lerp(hip, knee, t) - u.ham[i] * a, lerp(knee, ankle, t) - u.shin[i] * b); }
+  return low;
+}
+function readLegs(model: THREE.Object3D, back: (sink: number, fold: number) => number): Legs {
+  const known = thick.get(model); if (known) return known;
+  model.updateWorldMatrix(true, true);
+  const place = (n: string) => model.getObjectByName(n)!.getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3(), hip = place('thighL'), knee = place('shinL'), ankle = place('footL'), BINS = 8, ham = new Array<number>(BINS).fill(0), shin = new Array<number>(BINS).fill(0); let seat = 0;
+  model.traverse((o) => {
+    if (!(o instanceof THREE.SkinnedMesh) || /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? '')) return;
+    const { skinIndex, skinWeight } = o.geometry.attributes, bones = o.skeleton.bones;
+    for (let i = 0; i < skinIndex.count; i++) {
+      let most = 0, main = ''; for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k); if (w > most) { most = w; main = bones[skinIndex.getComponent(i, k)].name; } }
+      if (main !== 'hips' && main !== 'thighL' && main !== 'shinL') continue; o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld);
+      if (main === 'hips') { seat = Math.max(seat, hip.y - p.y); continue; }
+      const [a, b, list, way] = main === 'thighL' ? [hip, knee, ham, -1] as const : [knee, ankle, shin, 1] as const, t = clamp((a.y - p.y) / (a.y - b.y), 0, 0.999), n = Math.floor(t * BINS);
+      list[n] = Math.max(list[n], (p.z - lerp(a.z, b.z, t)) * way);
+    }
+  });
+  const upper = hip.distanceTo(knee), lower = knee.distanceTo(ankle); let sink = 0;
+  for (; sink < hip.y - ankle.y; sink += 0.005) {
+    const y = hip.y - sink, dz = ankle.z - (hip.z - back(sink, 1)), dy = ankle.y - y, way = Math.hypot(dz, dy), d = Math.min(way, (upper + lower) * 0.999), a = (upper * upper - lower * lower + d * d) / (2 * d), h = Math.sqrt(Math.max(0, upper * upper - a * a));
+    if (lowest(y, y + (dy / way) * a + (dz / way) * h, ankle.y, upper, lower, { ham, shin, seat }) < -GIVE) break;
+  }
+  const made = { ham, shin, seat, sink }; thick.set(model, made); return made;
 }
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
@@ -178,7 +212,7 @@ export class CrewSkin {
   private readonly chance: () => number;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
-  private readonly boot: WholeBoot;
+  private readonly boot: WholeBoot; private readonly thick: Legs;
   /** This is the frame they turned back in. */
   private about = false;
   /** Not on the move in the last frame: the boots were being put down where they belong. */
@@ -191,7 +225,7 @@ export class CrewSkin {
   /** How far each heel is up, over its own toes. */
   private heel: Record<Side, number> = { L: 0, R: 0 };
   private lastYaw = NaN; /** How fast the body is turning, smoothed. */ private turning = 0; private speed = 0; private going = 0; private phase = 0; private started = 0;
-  private sink = 0; private fold = 0; private grip = 0;
+  /** How much of that the legs could not fold into: the hips stay up by it. */ private raised = 0; private sink = 0; private fold = 0; private grip = 0;
   private time = 0; private nextBlink = 1.2; private blinkAt = -1;
   private lookYaw = 0; private lookGoal = 0; private lookWait = 1;
   private readonly ownWalk: (typeof SHORT_LEGS)[string] | undefined; private readonly armLength: number; private readonly hipHeight: number; private readonly wide: number; private readonly trunk: readonly number[];
@@ -240,7 +274,7 @@ export class CrewSkin {
     if (this.far.length) this.checkWhenDrawn(model);
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
-    this.boot = readBoots(source.scene); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
+    this.boot = readBoots(source.scene); this.thick = readLegs(source.scene, (sink, fold) => this.back(sink, fold)); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
     this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
     model.updateMatrixWorld(true); model.worldToLocal(bone('upper_armR').getWorldPosition(this.thumbAt)); this.thumbAt.addScaledVector(THUMB_AT, this.armLength); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
     this.height = height('head').y + 0.3; this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
@@ -320,12 +354,13 @@ export class CrewSkin {
 
     // How low and how far over: never less than the job asks, and as much more as real arms need to get there.
     const both = this.actor.hands.map((h) => h.position), hands = pose.rail?.at ?? (pose.one ? [both[0], both[0]] : both), reach = pose.reach;
+    this.raised *= dt > 0 ? Math.exp(-5 * dt) : 1; if (this.raised < 1e-4) this.raised = 0;
     let need = 0;
-    if (reach > 0.02) for (let best = Infinity, n = 0; n <= 1.001; n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
+    if (reach > 0.02) for (let best = Infinity, n = 0; n <= (Math.max(pose.low, n * this.dip) > this.deepest ? DEEP : 1.001); n += 0.04) { const left = this.short(hands, n, pose.low, pose.bend); if (left < best - 0.004) { best = left; need = n; } if (left <= 0) break; }
     need *= ease(reach);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
-    this.sink += (Math.max(pose.low, need * this.dip) - this.sink) * k; const most = this.grip > 0.01 || reach > 0 ? UPRIGHT * dt : Infinity; this.fold += clamp((bow(need, pose.bend) - this.fold) * k, -most, most); this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
-    this.hips.position.y -= this.sink; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
+    this.sink += (Math.min(this.thick.sink, Math.max(pose.low, need * this.dip)) - this.sink) * k; const most = this.grip > 0.01 || reach > 0 ? UPRIGHT * dt : Infinity; this.fold += clamp((bow(need, pose.bend) - this.fold) * k, -most, most); this.grip += (reach - this.grip) * (dt > 0 ? 1 - Math.exp(-16 * dt) : 1);
+    this.hips.position.y -= this.sink - this.raised; this.hips.position.z -= this.back(this.sink, this.fold) + this.source.gait.lean * stride;
     this.tip(this.hips, this.fold * BOW[0]); this.tip(this.spine, this.fold * BOW[1]); this.tip(this.chest, this.fold * BOW[2]); this.tip(this.head, -this.fold * 0.45);
     if (this.over) this.lean(this.over.roll);
     // Bent over, a loose arm still hangs down: it does not swing out behind with the back.
@@ -334,7 +369,7 @@ export class CrewSkin {
 
     this.root.updateWorldMatrix(true, true);
     if (this.seated) for (const s of SIDES) this.root.getObjectByName(`thigh${s}`)!.scale.setScalar(0.001);
-    else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); if (dt > 0 && !own && !this.over && !(this.aloft > 0)) this.hipsDown(dt); else this.heel = { L: 0, R: 0 }; this.legs.place(this.targets, dt); }
+    else { for (const s of SIDES) this.step(s, p.y, yaw, own, forward); this.openKnees(); if (dt > 0 && !own && !this.over && !(this.aloft > 0)) this.hipsDown(dt); else this.heel = { L: 0, R: 0 }; if (this.sink > 0.2 && !this.over && !(this.aloft > 0)) this.clearFloor(p.y); this.legs.place(this.targets, dt); }
     this.follow(this.over || pose.clap ? null : { hands, rail: pose.rail, one: pose.one }, reach, dt);
     if (this.grip > 0.01) SIDES.forEach((s) => { if (this.grips[s].fingers && this.grips[s].weight >= 1) return; if (pose.rail) this.bar(s, pose.rail, ease(this.grip) * (this.over ? (s === 'L' ? this.over.freeL : this.over.freeR) : 1)); else if (s === 'R' || !pose.one) this.hold(s, both[s === 'L' ? 1 : 0], ease(this.grip)); });
     for (const s of SIDES) { const g = this.grips[s]; if (g.weight > 0.01) this.clasp(s, g, ease(g.weight)); }
@@ -508,7 +543,7 @@ export class CrewSkin {
   private get dip(): number { return this.actor.posture.one ? SINK * 0.15 : SINK; }
   /** How far short his hands would be if he went this low. */
   private short(hands: readonly THREE.Vector3[], need: number, low: number, bend: number): number {
-    const sink = Math.max(low, need * this.dip), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
+    const sink = Math.min(this.deepest, Math.max(low, need * this.dip)), fold = bow(need, bend); let y = this.hipHeight - sink, z = -this.back(sink, fold), turn = 0;
     this.trunk.forEach((part, i) => { turn += fold * BOW[i]; y += Math.cos(turn) * part; z += Math.sin(turn) * part; });
     let far = 0; for (const h of hands) far = Math.max(far, Math.hypot(Math.max(0, Math.abs(h.x) - this.wide), h.y - y, h.z - z) - this.armLength - 0.04);
     return far;
@@ -544,6 +579,25 @@ export class CrewSkin {
       if (up >= 1e-3) { const at = roll(up); out.toe.premultiply(Q.copy(HEEL).invert().multiply(out.turn)); out.at.copy(at); out.turn.copy(HEEL); }
       if (!out.planted) out.at.y += Math.max(0, short(out.at) - most);
     }
+  }
+
+  /** As low as the hips get with the legs as they were a moment ago. */
+  private get deepest(): number { return this.raised > 0 ? Math.min(this.thick.sink, this.sink - this.raised) : this.thick.sink; }
+  /** Bent down with the boots wherever they are: where a leg cannot fold without going into the floor, the hips stay up. */
+  private clearFloor(ground: number): void {
+    let up = 0; const turn = this.root.getWorldQuaternion(new THREE.Quaternion());
+    for (const s of SIDES) {
+      const [thigh, shin, foot] = this.leg[s], out = this.targets[s], hip = thigh.getWorldPosition(new THREE.Vector3()), knee = shin.getWorldPosition(new THREE.Vector3()), ankle = foot.getWorldPosition(new THREE.Vector3()), upper = hip.distanceTo(knee), lower = knee.distanceTo(ankle);
+      const axis = ankle.clone().sub(hip).normalize(), pole = knee.sub(hip); pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+      pole.add(V1.set(0, 0, 1).applyQuaternion(Q.copy(out.turn).multiply(foot.getWorldQuaternion(Q2).invert()).multiply(turn)).setY(0).normalize());
+      const low = (by: number) => {
+        const along = V1.copy(out.at).sub(hip); along.y -= by; const d = Math.min(along.length(), (upper + lower) * 0.999); along.normalize(); const bend = V2.copy(pole).addScaledVector(along, -pole.dot(along)).normalize();
+        const a = (upper * upper - lower * lower + d * d) / (2 * d), h = Math.sqrt(Math.max(0, upper * upper - a * a)), y = hip.y + by; return lowest(y, y + along.y * a + bend.y * h, y + along.y * d, upper, lower, this.thick) - ground;
+      };
+      while (low(up) < -GIVE && up < this.sink) up += 0.002;
+    }
+    if (!up) return;
+    this.raised += up; const at = this.hips.getWorldPosition(V1); at.y += up; this.hips.position.copy(this.hips.parent!.worldToLocal(at)); this.hips.updateWorldMatrix(false, true);
   }
 
   private openKnees(): void {
