@@ -5,7 +5,7 @@ import {ColourWave} from '../render/colour-wave';
 import {JobQuality} from '../render/job-quality';
 import {V,clamp,lerp} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
-import {NyeFinale,eyeShowColour} from './nye-finale';
+import {NyeFinale,WHEEL_REST,eyeShowColour,wheelPlace} from './nye-finale';
 import {POD_COUNT,faultPod,podLabel} from './nye-state';
 import {NumberPlates,beamMesh,eyeArt} from './riverside-art';
 import {LAMP,Pods,bigRim,guides,platform,spareCase,surroundings} from './wheelie-art';
@@ -32,7 +32,7 @@ export class NyeScene{
  readonly cast:WheelieCast;private readonly units:WheelLights;private readonly pods:Pods;/** One slow wash of colour over everything while they work, quicker for the show. */private readonly wave=new ColourWave();private readonly rim=bigRim(this.wave);private readonly wall:RiverWall;private readonly purple=new T.PointLight(0x9a5cff,70,34,1.6);private readonly plates=new NumberPlates(Array.from({length:POD_COUNT},(_,i)=>podLabel(i)));private readonly beams=beamMesh(POD_COUNT);
  private readonly trucks:Lorry[]=[];
  private readonly moon=new T.DirectionalLight(0xfff0d8,2.5);private readonly guide=guides();private readonly way:WayMarker;private readonly quality:JobQuality;
- private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ private readonly finale:NyeFinale;private readonly eye=eyeArt(this.wave);private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  private eyeAt=V(0,6,-20);private lookAt=V(0,1,0);private framed=false;private look=0;private raf=0;private dead=false;private last=performance.now();private time=0;private level=0;private showAt=-1;private observer:ResizeObserver;
  /** See the lot from up high. */ overview=false;/** Real seconds since the last frame, before anything is drawn. */ onFrame?:(dt:number)=>void;
  constructor(private readonly host:HTMLElement,private readonly shift:WheelieShift,models:WheelieModels,lights:WheelLightArt,lorry:LorryArt,barrier:T.Object3D,private readonly audio:AudioEngine,private readonly kit:CrewKitDef){
@@ -49,7 +49,7 @@ export class NyeScene{
   shift.spares.forEach((c,i)=>{c.add(spareCase('C'+podLabel(SPARES[i])));world.add(c);});
   for(const t of TRUCKS){const l=new Lorry(lorry,['#efc638','#e8edf2','#3f7fd0','#d8552e'][t]);world.add(l.root);this.trucks.push(l);}host.dataset.trucks=String(this.trucks.length);
   world.add(this.guide.tape,this.guide.feet,this.guide.arrow);this.way=new WayMarker(host);
-  this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.wide.background=new T.Color(0x061324);this.wide.add(this.finale.group,this.eye.group,new T.HemisphereLight(0xe1edff,0x34435a,.85));
+  this.finale=new NyeFinale(phone,this.wave);this.finale.group.visible=true;this.wide.background=new T.Color(0x061324);this.wide.add(this.finale.group,this.eye.group,new T.HemisphereLight(0xe1edff,0x34435a,.85));
   this.quality=new JobQuality('big-wheelie',this.renderer,world,phone?1.5:1.6,()=>this.resize());
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
   // Midnight comes without a hitch: its pictures are made ready now.
@@ -97,7 +97,7 @@ export class NyeScene{
  }
  private drawWide(fault:number|null){
   const age=this.reduced?5.45:Math.max(0,this.time-this.showAt-WIDE_AFTER),wide=this.far.aspect,col=new T.Color(),u=this.reduced?1:Math.min(1,age/9),e=u*u*(3-2*u),at=V(wide<1.1?0:-6*e,14+2*e,1);
-  for(let i=0;i<POD_COUNT;i++){if(i===fault)col.setHex(0x050910);else eyeShowColour(age,i/32,col);this.eye.pods.setColorAt(i,col);}this.eye.pods.instanceColor!.needsUpdate=true;this.finale.update(age,fault);
+  for(let i=0;i<POD_COUNT;i++){if(i===fault)col.setHex(0x050910);else if(this.wave.on)this.wave.mix(WHEEL_REST,...wheelPlace(i/32),col);else eyeShowColour(age,i/32,col);this.eye.pods.setColorAt(i,col);}this.eye.pods.instanceColor!.needsUpdate=true;this.finale.update(age,fault);
   this.far.position.copy(at).add(V(7,8,wide<1.1?78:62));this.far.lookAt(at);this.way.hide();this.framed=false;this.renderer.render(this.wide,this.far);this.stamp('wheel');
  }
  private stamp(view:'platform'|'wall'|'wheel'){const d=this.host.dataset;if(d.view!==view)d.view=view;const live=String(this.shift.state.phase==='show');if(d.renderedShow!==live)d.renderedShow=live;}

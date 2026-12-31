@@ -13,7 +13,7 @@ import {ENDS,LEAF,PATH,RING,SITE,type Art,type EndId} from './cable-plan';
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
 const URLS={
  foh:fest('festival-foh-tower'),delay:fest('festival-delay-tower'),mats:fest('event-mat-pallet'),genset:fest('power-generator-trailer'),bin:kit('site-wheelie-bin'),ped:kit('review-ped-barrier'),gate:kit('site-mesh-gate'),stack:fest('pallet-euro'),front:kit('mojo-front-barrier'),
- cover:fest('power-cable-cover-closed'),truss:fest('festival-truss-4m'),line:fest('festival-line-array'),sub:fest('festival-subwoofer'),screen:fest('festival-led-outdoor'),top:fest('festival-big-top'),van:fest('festival-burger-van'),bar:fest('festival-bar-marquee'),
+ case:kit('cable-flight-case'),cover:fest('power-cable-cover-closed'),truss:fest('festival-truss-4m'),line:fest('festival-line-array'),sub:fest('festival-subwoofer'),screen:fest('festival-led-outdoor'),top:fest('festival-big-top'),van:fest('festival-burger-van'),bar:fest('festival-bar-marquee'),
 } as const;
 export type CableArtId=keyof typeof URLS;export type CableArt=Record<CableArtId,T.Group>;export type CableStock=Stock<CableArtId>;
 /** One missing model stops the job, and nothing is faked. */
@@ -32,7 +32,7 @@ export class CableVenue{
   const flat=(w:number,d:number,x:number,y:number,z:number,kind:'grass'|'track',rx:number,ry:number)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:0xffffff}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;dressSurface(m,kind,rx,ry);this.root.add(m);return m;};
   flat(150,130,0,0,16,'grass',34,30);flat(90,PATH.z1-PATH.z0+.3,2,.006,(PATH.z0+PATH.z1)/2,'track',34,2);
   // ---- everything solid, from the plan
-  for(const s of SITE){const wide=WIDE[s.art],sx=wide?s.hx*2/wide:1;if(s.art==='gate'){const i=Number(s.id.slice(-1)),d=i?1:-1,hinge=new T.Group(),g=stock.put('gate',-d*s.hx,0,0);g.scale.x=sx;/* Each leaf swings in from its own outside post. */hinge.position.set(s.x,0,s.z+d*s.hx);hinge.rotation.y=s.yaw;hinge.add(g);this.root.add(hinge);this.gates.push({o:hinge,yaw:s.yaw,way:d,out:s.id.startsWith('gate-out')});continue;}
+  for(const s of SITE){const wide=WIDE[s.art],sx=wide?s.hx*2/wide:1;if(s.art==='gate'){const i=Number(s.id.slice(-1)),d=i?1:-1,hinge=new T.Group(),g=stock.put('gate',-d*s.hx,0,0);g.scale.x=sx;/* Each leaf swings in from its own outside post. */hinge.position.set(s.x,0,s.z+d*s.hx);hinge.rotation.y=s.yaw;hinge.add(g);this.root.add(hinge);this.gates.push({o:hinge,yaw:s.yaw,way:d,out:s.id.startsWith('gate-out')});continue;}/* The pallet of ramps moves, so it is drawn with the kit. */if(s.art==='stack')continue;
    const g=put(s.art,s.x,0,s.z,s.yaw);g.scale.x=sx;}
   // ---- the stage, with the show already rigged
   const z=36.4;box([15.4,1.35,8],[-.8,.675,z+4],'#15181c',{rough:.95});box([15.4,.06,.08],[-.8,1.36,z+.02],'#dfe6ea');

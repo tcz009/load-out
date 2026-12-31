@@ -118,7 +118,7 @@ export class EndCast{
   this.venue.move(j.away);
  }
  /** The bodies, once everybody is where they should be. */
- dress(dt:number,camera:T.PerspectiveCamera,dots:number){this.squad?.update();this.skins.update(dt,camera,dots);}
+ dress(dt:number,camera:T.PerspectiveCamera,dots:number,job=dt){this.squad?.update();this.skins.update(dt,camera,dots,job);}
  skin(who:CrewSkinId){return this.skins.skin(who);}
  feel(who:CrewSkinId,mood:Parameters<CrewCast['feel']>[1]){this.skins.feel(who,mood);}
  /** The person the player is, for the camera and the tests. */

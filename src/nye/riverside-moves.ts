@@ -12,7 +12,7 @@ export function groundAt(x:number,z:number,bumps:readonly Point[]=[]):number{
  return 0;
 }
 /** What a job's own ground is like underfoot, and the way round what stands on it. */
-export type Site=Readonly<{ground:(x:number,z:number,bumps:readonly Point[])=>number;around:(corners:readonly Point[])=>Point[]}>;
+export type Site=Readonly<{ground:(x:number,z:number,bumps:readonly Point[])=>number;around:(corners:readonly Point[])=>Point[];/** Radians a second, turning on the spot. */turning?:number}>;
 /** What each van covers with its ramp out, with room for shoulders. */
 const BODY=6.1,ROUND=.42;
 export const VAN_BLOCKS:readonly Block[]=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
@@ -71,7 +71,7 @@ export class RiversideMoves{
    d=Math.min(track.length,d+dt*speed*Math.min(1,.35+(track.length-d)*1.6));const n=track.at(d);p.set(n.x,this.ground(n.x,n.z),n.z);a.root.rotation.y=spin(a.root.rotation.y,n.yaw,Math.min(1,dt*10));each?.(d,track);if(!each)this.verbs.step(a);}
   if(face!==null)yield* this.turn(a,face);
  }
- *turn(a:Actor,to:number,pose=()=>this.verbs.step(a)):Script{const from=a.root.rotation.y,by=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)));if(by<.05){a.root.rotation.y=to;return;}yield* tween(by/5,u=>{a.root.rotation.y=spin(from,to,u);pose();});}
+ *turn(a:Actor,to:number,pose=()=>this.verbs.step(a)):Script{const from=a.root.rotation.y,by=Math.abs(Math.atan2(Math.sin(to-from),Math.cos(to-from)));if(by<.05){a.root.rotation.y=to;return;}yield* tween(by/(this.site.turning??5),u=>{a.root.rotation.y=spin(from,to,u);pose();});}
  /** Where this person stands to hold a piece by its handle. */
  behind(kit:T.Object3D,h:Handle):Point{const f=front(kit.rotation.y);return [kit.position.x-f.x*(h.back+REACH),kit.position.z-f.z*(h.back+REACH)];}
  protected set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){

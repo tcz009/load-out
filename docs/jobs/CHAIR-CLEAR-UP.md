@@ -45,6 +45,13 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 1. When there is rubbish on a seat, is it tipped on the floor for the cleaners, or does it go straight in a sack?
 2. Are the new rows put out after the cleaners have finished?
 
+## People, pace and the ending (30 December 2026)
+- Finished 3D people, nobody twice: Colin (the player), Jake and Maya on the chairs, Rosa (the player as a cleaner), Terry and Lee on the cleaning, Sam for the last look.
+- Everybody walks at 1.55 m/s, the player too. With one chair 1.45, two 1.25, an empty mover 1.5, a full one 1.35, the bin 1.3. All in `PACE` in `chair-job.ts`. Sway is scaled so a corner is as hard as it was.
+- To keep the job from dragging, one of the crew now helps on the first shift and two on the second, on the chairs and the count.
+- An empty mover left in front of the bay is asked to be moved, because nobody else can put a stack down there.
+- At the end two banks of lights go off, Sam walks along the bay with a clipboard, looks the stacks over, ticks the sheet and turns round to say so. Then the last bank goes off and the card comes up. The clipboard and the last look are a **GUESS**.
+
 ## How it is built
 - `src/chairs/chair-plan.ts`: the hall, the three shifts and the settings below. `chair-job.ts`: the rules, with no pictures in them. `chair-assist.ts`: "Crew does it". `chair-push.ts`: steering a mover or the bin, used by it and by the rest of the crew, who take turns with the player at the full stacks. `chair-hall.ts`: the picture. `chair-clear-up-shift.ts`: the screen and controls. `chair-save.ts`: keeping the place.
 - The choices are one line each in `SETTINGS`, and a test finishes a shift with every one of them turned round:

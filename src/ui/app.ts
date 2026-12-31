@@ -46,7 +46,7 @@ import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { ChangeoverShift } from '../changeover/changeover-shift';
-import type { TrussHoistsShift } from '../hoists/truss-shift';
+import type { OwnBarJob, TrussHoistsShift } from '../hoists/truss-shift';
 import type { ChairClearUpShift } from '../chairs/chair-clear-up-shift';
 import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
@@ -1768,7 +1768,7 @@ export class LoadOutApp {
         <p class="tiny-note motion-credit">Jim and the crew walk with movement data from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">The 100STYLE Dataset - Ian Mason</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: strides averaged and fitted to Jim, then to each of the crew.</p>
         <p class="tiny-note voice-credit">The crew’s voices are computer-made with <a href="https://huggingface.co/kyutai/pocket-tts" target="_blank" rel="noopener noreferrer">Kyutai Pocket TTS</a>. Most are based on the <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener noreferrer">CSTR VCTK Corpus</a> by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh. Both are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: new lines spoken, levelled and trimmed. None of the people recorded endorse this game.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
-        <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
+        <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. The dog and the pigeons are recordings by Joseph SARDIN from <a href="https://bigsoundbank.com" target="_blank" rel="noopener noreferrer">BigSoundBank.com</a> (CC0), trimmed and levelled. No adverts. No pay-to-win.</p>
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
@@ -2013,8 +2013,7 @@ export class LoadOutApp {
       <h2 class="modal-title">Endless incoming kit.</h2>
       <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
       <div class="brief-goals">
-        <span><b>▦</b> No manifest, no countdown. Just the queue.</span>
-        <span><b>★</b> 12+ items for two stars, 24+ for three.</span>
+        <span><b>▦</b> No list, no countdown. Just the queue.</span>
         <span><b>◆</b> The shift ends when none of the queue fits.</span>
       </div>
       <div class="modal-actions">
@@ -2558,12 +2557,22 @@ export class LoadOutApp {
       this.activateOverlay(this.chairClearUp.root,'Chair Clear-up','open-chair-clear-up');
     }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
   }
-  private async openTrussHoists(): Promise<void> {
+  /** The player's own bar in the hall. A plain way in, with a fixed bar, until there is a screen to draw one on. */
+  async openFirstRig():Promise<void>{
+    const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
+    let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep,show:()=>void this.openFirstStage()});
+  }
+  /** That same bar, over the practice stage. */
+  async openFirstStage():Promise<void>{
+    const [{loadDesigns},{TRY_ID}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown?.built);if(!design){this.toast('Hang your bar in the hall first.');return;}
+    await this.openVenueTakeover(undefined,undefined,true,undefined,undefined,design);
+  }
+  private async openTrussHoists(mine:OwnBarJob|null=null): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='truss-hoists';this.audio.stopVoice();
     try{
       const {TrussHoistsShift}=await import('../hoists/truss-shift');
-      this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();});
+      this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();},mine);
       this.activateOverlay(this.trussHoists.root,'Truss and Hoists','open-truss-hoists');
     }catch(error){console.error('Truss and Hoists could not open',error);this.toast('Truss and Hoists could not open. Try again.');}finally{this.overlayOpening=null;}
   }
@@ -2887,11 +2896,11 @@ export class LoadOutApp {
     }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
-  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef):Promise<void>{
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef,firstStage?:DesignDef):Promise<void>{
     if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();};
-      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint,firstStage});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
       this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }

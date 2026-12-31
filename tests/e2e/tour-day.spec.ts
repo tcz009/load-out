@@ -13,9 +13,9 @@ test('real 3D touring day keeps the headliner ready while the opening artist loa
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.full-shift.prototype.v1')||'null'));
  const crew=async()=>{await expect(btn('crew')).toBeEnabled({timeout:60000});await btn('crew').click();await expect(btn('advance')).toBeEnabled({timeout:90000});};
  const restore=async()=>{const incident=job.locator('[data-tour="incident"]');if(!await incident.isVisible())return;
-  await expect(btn('advance')).toBeDisabled();await incident.getByRole('button',{name:'Check game diagnostics'}).click();
-  await expect(incident.getByRole('button',{name:/matching spare|Restore virtual feed/})).toBeVisible();
-  await incident.getByRole('button',{name:/matching spare|Restore virtual feed/}).click();await expect(incident.getByText('● RESTORED')).toBeVisible();
+  await expect(btn('advance')).toBeDisabled();await incident.getByRole('button',{name:'Look for the fault'}).click();
+  await expect(incident.getByRole('button',{name:/matching spare|Fit spare cable/})).toBeVisible();
+  await incident.getByRole('button',{name:/matching spare|Fit spare cable/}).click();await expect(incident.getByText('● RESTORED')).toBeVisible();
  };
  const advance=async(name:string)=>{await expect(btn('advance')).toBeEnabled({timeout:90000});await btn('advance').click();await phase(name);};
  await phase('rig');

@@ -31,8 +31,8 @@ export class TrussJob{
  /** 0 to 1 while it hangs still at the right height */look=0;/** somebody is under it and nothing will move */stopped=false;held=0;private again=0;private fright=false;
  readonly lift:ScissorMotion;hands:RigHands|null=null;readonly mate:RigMate;private lifted:Solid[]=[];
  readonly walkers:{who:Crosser;during:'lay'|'fly'}[];private fixed:Solid[]=[];private above:Solid[];
- constructor(readonly save:TrussSave){
-  this.plan=SHIFTS[save.shift-1];this.steps=stepsOf(this.plan);const p=this.plan;this.above=overhead(p);
+ constructor(readonly save:TrussSave,/** one of the shifts, unless it is a bar the player drew */plan:ShiftPlan=SHIFTS[save.shift-1]){
+  this.plan=plan;this.steps=stepsOf(this.plan);const p=this.plan;this.above=overhead(p);
   this.lift=new ScissorMotion(p.bay.x,p.bay.z,p.bay.heading,LIFT_TOP,ABOARD);this.lift.restore(save.rig);this.mate=new RigMate(p.hoists[Math.min(RIGGED-1,save.step)]);if(this.lift.pose.floor>LIFT.down+LIFT.travel)this.mate.pass=1;
   this.rig=new HoistRig(p.x0,runEnd(p),p.hoists,p.rates,p.slack,BEAMS.y-1.15,save.hooks.length?save.hooks:undefined);
   this.walkers=p.walks.map(w=>({who:new Crosser(w.path),during:w.during}));this.begin();
@@ -74,8 +74,13 @@ export class TrussJob{
   if(s.do==='lay')this.push=new PushMotion(p.lengths[s.length],trolleyStart(p,s.length));
   if(s.do==='pin')this.pin=new PinHand(p.pin,s.corner,t.pin);
   if(s.do==='hook'){const x=p.hoists[s.hoist];this.hook=new SlideHand(x+(s.hoist%2?.62:-.55),x,Math.max(p.x0+.2,x-1),Math.min(runEnd(p)-.2,x+1));}
-  if(s.do==='lamp'){const l=p.lamps[s.lamp];this.light={slide:new SlideHand(l.x+l.off,l.x,l.x-1.2,l.x+1.2),hand:null};}
+  if(s.do==='lamp'){const l=p.lamps[s.lamp];this.light={slide:new SlideHand(l.x+l.off,l.x,...this.room(s.lamp)),hand:null};}
   if(s.do==='cable'){const {from,to}=this.cableEnds;this.cable=new SlideHand(from,to,from,to+.2);}
+ }
+ /** How far a light can be slid: a good reach either way, and never through the light next to it. */
+ private room(n:number):[number,number]{
+  const l=this.plan.lamps[n],from=l.x+l.off,others=this.plan.lamps.flatMap((o,i)=>i===n?[]:[this.save.lamps[i]?.x??o.x+o.off]),gap=.35;
+  return [Math.max(l.x-1.2,...others.filter(x=>x<from).map(x=>x+gap)),Math.min(l.x+1.2,...others.filter(x=>x>from).map(x=>x-gap))];
  }
  /** GUESS: the cable goes on at the left end and is run along past every light. */
  get cableEnds(){const l=this.plan.lamps;return {from:this.plan.x0+.3,to:(l.length?Math.max(...l.map(q=>q.x)):this.plan.x0+1)+.35};}

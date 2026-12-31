@@ -35,18 +35,20 @@ export class CableCast{
   this.gait.dt=dt;const s=j.s,me=this.player,mate=this.mate,m=j.mate,w=m.walk,near=(p:T.Vector3,o:{x:number;z:number},r:number)=>Math.hypot(p.x-o.x,p.z-o.z)<r;this.stand(me,j.me,s.pieces);this.stand(mate,w,s.pieces);mate.root.visible=j.booked>1;
   const carry=(a:CrewActor,i:number)=>{const y=props.pieceY(i),low=.95*(1-smooth(.12,.8,y));this.hold(dt,a,this.under(a,i,props),low,.05+.17*(1-smooth(.1,.7,y)));};
   // ---- the player
-  if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-(TRUNK.hz+.035));return V(q.x,TRUNK.top-.12,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
+  if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-TRUNK.hz);/* Heels of the hands on the end of the lid, where a flight case is pushed from: its handles are for lifting. */return V(q.x,TRUNK.top+.04,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
   else if((j.mode==='carry'||j.mode==='slide')&&j.at>=0)carry(me,j.at);
   else if(j.mode==='pull'){const k=j.line!.strain;this.hold(dt,me,props.grip,.1+.3*k,.05+.2*k);}
   else if(j.mode==='guide'){const c=s.pieces[j.at],x=c.x+j.aside;this.hold(dt,me,[V(x,.3,c.z-.2),V(x,.3,c.z+.2)],.95,.2);}
   else if(j.mode==='lid'){this.hold(dt,me,[props.lidEdge(j.at,-1),props.lidEdge(j.at,1)],.95,.2+.06*(1-s.pieces[j.at].open));}
+  else if(j.reaching>=0)carry(me,j.reaching);
   else this.hold(dt,me,null,j.working&&j.me.arrived?.5:0,0);
   // ---- the feeder
   if(m.piece>=0)carry(mate,m.piece);
   else if(m.job==='push'){const p=j.pose,q=at({x:0,z:0,heading:-p.heading},w.x-p.x,w.z-p.z),side=Math.sign(q.x)||1,by=Math.abs(q.x)<TRUNK.hx+.75&&Math.abs(q.z)<TRUNK.hz+.1,a=at(p,side*TRUNK.hx,clamp(q.z+.22,-.5,.5)),b=at(p,side*TRUNK.hx,clamp(q.z+.02,-.5,.5));this.hold(dt,mate,by?[V(a.x,TRUNK.top+.04,a.z),V(b.x,TRUNK.top+.04,b.z)]:null,.05,by?.05:0);}
-  else if(m.job==='feed'){const by=m.walk.facing&&!m.walk.busy,lid=s.lid>0&&s.lid<1;this.pay+=dt*(j.line?.feed??0);if(m.feeding)this.hold(dt,mate,props.fed,.16+.1*Math.sin(this.pay*2.4),.13);else if(lid&&by){const p=j.pose,f=j.feed!,u=s.lid*s.lid*(3-2*s.lid)*1.68,r=TRUNK.hx*2,x=-f.side*TRUNK.hx+f.side*Math.cos(u)*r,y=TRUNK.top+Math.sin(u)*r,c=(z:number)=>{const q=at(p,x,f.end*z);return V(q.x,y,q.z);};this.hold(dt,mate,[c(.56),c(.36)],.05,.1);}else this.hold(dt,mate,by&&s.cable!=='down'?props.fed:null,.08,.06);}
+  else if(m.job==='feed'){const by=m.walk.facing&&!m.walk.busy,lid=s.lid>0&&s.lid<1;this.pay+=dt*(j.line?.feed??0);if(m.feeding)this.hold(dt,mate,props.fed,.16+.1*Math.sin(this.pay*2.4),.13);else if(lid&&by){const p=j.pose,f=j.feed!,u=s.lid*s.lid*(3-2*s.lid)*1.68,r=TRUNK.hx*2,x=-f.side*TRUNK.hx+f.side*Math.cos(u)*r,y=TRUNK.top+Math.sin(u)*r,c=(z:number)=>{const q=at(p,x,f.end*z);return V(q.x,y,q.z);};this.hold(dt,mate,/* Past here the lid goes over by itself: further than the arms are long. */u<1.1?[c(.56),c(.36)]:null,.05,.1);}else this.hold(dt,mate,by&&j.line&&s.cable!=='down'?props.fed:null,.08,.06);}
   else if(m.job==='hold'){const x=j.nextIn()>=0?s.pieces[j.nextIn()].x:w.x,c=s.pieces.find(p=>p.at==='laid'&&Math.abs(p.z-w.z)<.6),line=j.line,q=line?.pts.reduce((a,b)=>Math.abs(b.z-w.z)<Math.abs(a.z-w.z)?b:a);const down=m.low>.6&&q&&Math.abs(q.x-w.x)<.95;this.hold(dt,mate,down?[V(Math.max(q!.x,x-.05),groundAt(q!.x,w.z,s.pieces)+.05,w.z-.16),V(Math.max(q!.x,x-.05),groundAt(q!.x,w.z,s.pieces)+.05,w.z+.16)]:null,m.low*.95,.16*m.low);void c;}
-  else this.hold(dt,mate,m.job==='fetch'&&m.low>.3?this.under(mate,Math.max(0,s.pieces.reduce((k,p,i)=>p.at==='stack'?i:k,-1)),props):null,m.low*.8,.18*m.low);
+  else if(m.job==='fetch'&&m.low>.3)carry(mate,Math.max(0,s.pieces.reduce((k,p,i)=>p.at==='stack'?i:k,-1)));
+  else this.hold(dt,mate,null,m.low*.8,.18*m.low);
   this.people.update(dt,camera,dots);void near;void calm;
  }
  /** The first of the public, up the clear way, through the open leaf and over the ramps, two abreast. Nobody overtakes. Once

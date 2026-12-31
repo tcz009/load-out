@@ -7,9 +7,7 @@ import { GafferRig } from './gaffer-model';
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from './gaffer-speech';
 import { MUG_ON_CASE, CASE_CENTRE, buildJimCase, buildJimMug } from './jim-mug';
 import { JIM_V3_SCALE } from './jim-v3';
-
-/** The 1.79 m rig, a touch larger than life so he reads beside a lorry built in metres. */
-const SITE_SIZE = 1.15;
+import { LIFE } from './person-size';
 
 export type SiteVoice = GafferVoicePlaybackLike & { caption: string };
 export interface SiteJimOptions {
@@ -20,7 +18,7 @@ export interface SiteJimOptions {
   voice: () => SiteVoice;
   /** His mug of tea is on his kit case beside him today. */
   tea?: boolean;
-  /** Drawn to the size of the people round him: 1.15 beside a lorry, 1 on a job drawn in true metres. */
+  /** Life size unless a job says otherwise. */
   size?: number;
 }
 /** With his case in front of him he only steps round this far, so he never turns through it. */
@@ -42,7 +40,7 @@ export class SiteJim {
 
   constructor(parent: THREE.Object3D, private readonly options: SiteJimOptions) {
     this.rig = new GafferRig(options.kit);
-    this.size = options.size ?? SITE_SIZE;
+    this.size = options.size ?? LIFE;
     this.rig.root.scale.setScalar(this.size / JIM_V3_SCALE);
     this.rig.standAt(options.x, options.y, options.z);
     this.bounds.set(new THREE.Vector3(options.x, options.y + 1.1, options.z), 1.6);

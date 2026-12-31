@@ -12,7 +12,8 @@ import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {CrewVerbs,V,all,lerp,spin,tween,wait,type Actor,type Script} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
-import {NyeFinale,eyeShowColour} from './nye-finale';
+import {ColourWave,ease} from '../render/colour-wave';
+import {EYE_RADIUS,NyeFinale,WHEEL_REST,eyeShowColour,wheelPlace} from './nye-finale';
 import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,headset,kitArt,lightBeams,lightRig,matArt,vanRamp} from './riverside-art';
 import {Track,Turnstile,VAN_BLOCKS,aroundBlocks,deckOf,groundAt,type Block} from './riverside-moves';
 import {MatchMoves} from './match-moves';
@@ -51,7 +52,7 @@ export class RiversideScene{
  private readonly queue:{task:Task;out:boolean}[]=[];private readonly working=new Map<string,T.Object3D>();private readonly gates=new Map<string,Turnstile>();
  private readonly loose=new Map<string,Loose>();private readonly cables=new Map<string,Cable>();private readonly fences=new Map<string,FenceRun>();
  private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
- private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
+ private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly wave=new ColourWave({on:!(import.meta.env.DEV&&/[?&]wave=off/.test(globalThis.location?.search??''))});private readonly eye=eyeArt(this.wave);private burned=9;/** how far the beams have been taken over by the wave */private follow=0;private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
  private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
  private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
@@ -66,7 +67,7 @@ export class RiversideScene{
   this.renderer.domElement.setAttribute('aria-label','3D riverside by the Big Wheelie');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(0x060a16);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
-  this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
+  this.finale=new NyeFinale(phone,this.wave);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
   this.buildGround();this.rig.root.position.set(RIG.x,0,RIG.z);this.world.add(this.rig.root);
   this.plates=new NumberPlates([...TASKS.flame.map(t=>t.label),...TASKS.dolly.map(t=>t.label)].filter((x,i,a)=>a.indexOf(x)===i));
   for(const t of [...TASKS.dolly,...TASKS.flame]){const root=art[t.kit as 'dolly'|'flame'].clone(true),h=HANDLES[t.kit as 'dolly'|'flame'],size=t.kit==='dolly'?.3:.2;
@@ -82,7 +83,7 @@ export class RiversideScene{
   compactPlantProp(desk,true);const db=new T.Box3().setFromObject(desk),ds=db.getSize(V(0,0,0)),dk=ds.x?1.3/Math.max(ds.x,ds.z):1,table=new T.Group();desk.scale.setScalar(dk);desk.position.set(-(db.min.x+db.max.x)/2*dk,.76-db.min.y*dk,-(db.min.z+db.max.z)/2*dk);table.add(desk);const steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});box(table,steel,1.5,.05,.8,0,.73,0);for(const x of [-.66,.66])for(const z of [-.32,.32])box(table,steel,.05,.72,.05,x,.36,z);table.position.set(CONSOLE.x,0,CONSOLE.z);shade(table);this.world.add(table);
   this.operator.root.position.set(CONSOLE.x,0,CONSOLE.z+.72);this.operator.root.rotation.y=PI;this.operator.pose(0,false,0,.75,.84);
   this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
-  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31);this.world.add(this.crowd.group);
+  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
   this.sync(state);for(const p of ['eye','far','pyro'] as const)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i],p));
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
@@ -91,9 +92,9 @@ export class RiversideScene{
   const pave=(w:number,d:number,x:number,z:number,tint:string,kind:'track'|'deck'='track',tile=4)=>{const m=addBox(this.world,[w,.06,d],[x,-.03,z],'#ffffff');dressSurface(m,kind,w/tile,d/tile);(m.material as T.MeshStandardMaterial).color.set(tint);m.castShadow=false;m.receiveShadow=true;return m;};
   const {eye,far}=GROUND;pave(124,eye.edge-eye.back,0,(eye.edge+eye.back)/2,'#a7a6a4');pave(124,40,0,far.edge+20,'#a19f9b');
   const dark=addBox(this.world,[150,.05,26],[0,-.2,-20],'#10151f');dark.castShadow=false;
-  const g=new T.Group(),stone=new T.MeshStandardMaterial({color:0x8b8378,roughness:.9}),iron=new T.MeshStandardMaterial({color:0x2b3540,metalness:.4,roughness:.5}),lamp=new T.MeshBasicMaterial({color:0xffcf8a});
-  box(g,stone,124,1.1,.45,0,-.42,far.edge+.05);for(let i=0;i<40;i++){const x=-61+i*3.12;bar(g,iron,V(x,0,far.edge+.2),V(x,1.02,far.edge+.2),.03);if(i%3===1){bar(g,iron,V(x,0,far.edge+.75),V(x,3.1,far.edge+.75),.045);const o=new T.Mesh(new T.SphereGeometry(.17,14,10),lamp);o.position.set(x,3.2,far.edge+.75);g.add(o);}}
-  for(const y of [.5,1.02])bar(g,iron,V(-61,y,far.edge+.2),V(61,y,far.edge+.2),.024);
+  const g=new T.Group(),stone=new T.MeshStandardMaterial({color:0x8b8378,roughness:.9}),iron=new T.MeshStandardMaterial({color:0x2b3540,metalness:.4,roughness:.5}),lamp=new T.MeshBasicMaterial({color:0xffcf8a}),railing=this.wave.light(iron.clone(),{foot:0,top:27,left:-13.4,right:13.4,gain:.3});
+  box(g,stone,124,1.1,.45,0,-.42,far.edge+.05);for(let i=0;i<40;i++){const x=-61+i*3.12;bar(g,railing,V(x,0,far.edge+.2),V(x,1.02,far.edge+.2),.03);if(i%3===1){bar(g,iron,V(x,0,far.edge+.75),V(x,3.1,far.edge+.75),.045);const o=new T.Mesh(new T.SphereGeometry(.17,14,10),lamp);o.position.set(x,3.2,far.edge+.75);g.add(o);}}
+  for(const y of [.5,1.02])bar(g,railing,V(-61,y,far.edge+.2),V(61,y,far.edge+.2),.024);
   compactPlantProp(g,true);shade(g);this.world.add(g);
  }
  private buildFences(){
@@ -326,10 +327,10 @@ export class RiversideScene{
  }
  private draw(dt:number){
   const s=this.state,i=STAGES.findIndex(x=>x.id===s.stage),powered=i>STAGES.findIndex(x=>x.id==='power')&&i<STAGES.findIndex(x=>x.id==='cable-in'),show=s.stage==='midnight'||s.stage==='show',high=s.stage==='show'||s.stage==='midnight'&&s.cue>0;
-  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));const tint=(p:number,c:T.Color)=>{if(show)eyeShowColour(this.time,p,c);else c.setHex(0xcfe0ff);},beat=this.reduced?1.2:this.time;this.beams.set(this.bright,beat,tint,()=>true);this.rig.set(this.bright,beat,tint);
+  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));/* White for the work, and in the show each beam has the wave's colour for where it stands, in full also while the flames burn. */if(this.bright<.05)this.follow=show?1:0;/* too dim to be seen changing */else this.follow=ease(this.follow,show?1:0,dt);const tint=(p:number,c:T.Color,x:number)=>{if(show&&!this.wave.on)eyeShowColour(this.time,p,c);else{c.setHex(0xcfe0ff);if(this.follow>0)this.wave.mix(c,0,.5+x/(EYE_RADIUS*2),c,this.follow);}},beat=this.reduced?1.2:this.time;this.beams.set(this.bright,beat,tint,()=>true);this.rig.set(this.bright,beat,(p,c,x)=>tint(p,c,x+RIG.x));
   this.sun.intensity=lerp(this.sun.intensity,show?.45:2.5,Math.min(1,dt*2));this.fill.intensity=lerp(this.fill.intensity,show?.7:1.75,Math.min(1,dt*2));
-  this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(high)eyeShowColour(this.time,k/32,col);else col.setHex(0x55749a);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
-  let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
+  this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(this.wave.on)this.wave.mix(WHEEL_REST,...wheelPlace(k/32),col);else if(high)eyeShowColour(this.time,k/32,col);else col.copy(WHEEL_REST);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
+  let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));/* The wave runs on real seconds, whatever speed the crew are on. It drops while the flames burn and stays down between them, so they are always the brightest thing. */this.burned=heat>.01?0:this.burned+dt;this.wave.step(dt,this.burned<1.6?.65:show?1:.6);while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
   for(const v of this.vans.values())v.rig.update(dt);this.view(dt);shutter.ready(this.renderer.domElement);this.renderer.render(this.world,this.camera);this.host.dataset.rendered='true';this.host.dataset.calls=String(this.renderer.info.render.calls);this.host.dataset.triangles=String(this.renderer.info.render.triangles);this.onFrame?.();
  }
  onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;

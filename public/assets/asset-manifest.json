@@ -13578,6 +13578,40 @@
       ]
     },
     {
+      "id": "equipment.package.set-pa-screens",
+      "displayName": "Headline PA and screens assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-pa-screens.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-pa-screens",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
       "id": "equipment.package.set-backline",
       "displayName": "Full band backline assembled preview",
       "category": "equipment",
@@ -17508,6 +17542,48 @@
       "path": "assets/models/crew/colin-87b1de39.glb"
     },
     {
+      "id": "model.crew.sound",
+      "displayName": "The sound man",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1400000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "Festival sound engineer with a black beard, moustache and top bun, headphones with one cup off the ear, faded black T-shirt, dark shorts, and a torch and two rolls of tape on the belt, with bones, a talking face and eyes that move. Ready for a job, not in one yet.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Sculpted by scripts/crew-3d after the sound man's approved drawing, with no new outside work. Only the skeleton, forearms and hands come from a copy of Colin's raw model.",
+      "tags": [
+        "crew",
+        "sound",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.81 m tall with the bun, 1.72 m without.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the shoes.",
+        "origin": "Ground, between the shoes.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (belt, buckle, torch, tape, laces).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24742 triangles, 3 draw calls, 1185796 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/sound-adae4c92.glb"
+    },
+    {
       "id": "model.crew.medic",
       "displayName": "The medic",
       "category": "equipment",
@@ -18148,6 +18224,85 @@
       "tags": [
         "rigging-kit",
         "rig-beam-padding"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "model.equipment.cable-flight-case",
+      "displayName": "Cable flight case",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "cable-crew"
+      ],
+      "purpose": "A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside. The trunk in Cable Crew, and on the kit shelf.",
+      "replacement": "Preserve real size, the hinge and the part names. Rebuild with scripts/bake-cable-case.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.",
+      "tags": [
+        "cable-case",
+        "cable-flight-case"
+      ],
+      "notes": "Plain colours, no pictures, no maker’s name. Supplied with the lid open. What the slot in each end is for is not known: nothing uses it.",
+      "model": {
+        "physicalDimensions": "0.669 × 0.794 × 1.249 m with the lid shut; the sizes are TRUNK in src/cable/cable-plan.ts.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle.",
+        "origin": "Ground, under the middle.",
+        "animations": "No clips. lid turns about Z at its hinge, 0 shut to 1.68 open; castor-1..4 swivel about Y; wheel-1..4 roll about X.",
+        "bones": "None.",
+        "nodes": "box, lid, castor-1..4, wheel-1..4, cable",
+        "materials": "Plain colours, no textures.",
+        "collision": "TRUNK_BODY in src/cable/cable-plan.ts.",
+        "attachments": "None.",
+        "loadingPoints": "Two sprung handles on each side and each end.",
+        "connectionPoints": "None. A job that lays its own cable leaves out the cable part.",
+        "budget": "17544 triangles, 11 parts, 426516 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/blueprint-kit/models/cable-flight-case.glb"
+    },
+    {
+      "id": "equipment.thumb.cable-flight-case",
+      "displayName": "Cable flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/cable-flight-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom"
+      ],
+      "purpose": "Stock picture on the kit shelf.",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Render again from the model with scripts/bake-cable-case.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-cable-case.py. Own plain design; no maker is copied.",
+      "tags": [
+        "cable-case",
+        "cable-flight-case"
       ],
       "notes": "Rendered from matching game model."
     }

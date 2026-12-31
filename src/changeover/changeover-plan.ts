@@ -80,15 +80,15 @@ export type ShiftPlan={id:1|2|3;name:string;brief:string;off:ActId;on:ActId;/** 
 const wait=(i:number):readonly [number,number]=>[i%2?-5.15:-6,1.15+(i>>1)*.85];
 const BAND_OFF=[item('vox','mic','singer mic','M2',-.9,2),item('bv','mic','backing mic','M3',1.5,1.9),item('pedals','pedals','guitar pedals','L1',1.5,2.6),item('wedge','wedge','singer wedge','I1',-.9,2.95)] as const;
 export const SHIFTS:readonly ShiftPlan[]=[
- {id:1,name:'Quick turn',brief:'Five minutes and no riser. Clear one front line, set the next.',off:'act1',on:'act2',board:{start:'12:40',end:'12:45',minutes:5,riser:'N/A'},seconds:165,mc:false,prop:null,risersOff:[],risersOn:[],
+ {id:1,name:'Quick turn',brief:'Five minutes and no riser. Clear one front line, set the next.',off:'act1',on:'act2',board:{start:'12:40',end:'12:45',minutes:5,riser:'N/A'},seconds:195,mc:false,prop:null,risersOff:[],risersOn:[],
   clear:[item('vox','mic','singer mic','M2',-.45,2),item('gtr','mic','guitar mic','M3',.55,1.9),item('pedals','pedals','guitar pedals','L1',.6,2.65),item('wedge','wedge','singer wedge','I1',-.45,2.95)],
   set:[item('keys','keys','keyboard','L1',-1.6,1.45,[-5.6,-1.9]),item('mic-a','mic','left mic','M2',-1.6,2.3,wait(0)),item('mic-b','mic','right mic','M3',1.5,2.1,wait(1)),item('wedge-a','wedge','left wedge','I1',-1.6,3.05,wait(2)),item('wedge-b','wedge','right wedge','I2',1.5,2.95,wait(3))],
   blocks:[{kind:'case',x:8.3,z:3},{kind:'case',x:9.9,z:3},{kind:'tall',x:12,z:-5.1},{kind:'tall',x:12.9,z:-5.1},{kind:'low',x:15,z:-4.5}]},
- {id:2,name:'The usual',brief:'Fifteen minutes. One riser off into the wing, one riser on to the green marks.',off:'act3',on:'act2',board:{start:'15:10',end:'15:25',minutes:15,riser:'14:50'},seconds:330,mc:true,prop:null,
+ {id:2,name:'The usual',brief:'Fifteen minutes. One riser off into the wing, one riser on to the green marks.',off:'act3',on:'act2',board:{start:'15:10',end:'15:25',minutes:15,riser:'14:50'},seconds:375,mc:true,prop:null,
   risersOff:[off([[9.4,-2.7]])],risersOn:[on('keys','keys','keyboard riser',0,-2.7,11.6,'near',[[11.5,2.1],[8.9,-.7],[5.6,-1.9],[2.2,-2.65]])],clear:BAND_OFF,
   set:[item('mic-a','mic','left mic','M2',-1.5,2.05,wait(0)),item('mic-b','mic','right mic','M3',1.5,2.05,wait(1)),item('wedge-a','wedge','left wedge','I1',-1.5,2.9,wait(2)),item('wedge-b','wedge','right wedge','I2',1.5,2.9,wait(3))],
   blocks:[{kind:'case',x:8.02,z:3.14},{kind:'tall',x:17.7,z:3.2},{kind:'tall',x:18.6,z:3.2},{kind:'low',x:18.4,z:-4.5}]},
- {id:3,name:'Headliner',brief:'Thirty minutes, a crowded wing, two risers to bring on and the lighting cart last of all.',off:'act3',on:'headliner',board:{start:'20:10',end:'20:40',minutes:30,riser:'19:20'},seconds:520,mc:true,
+ {id:3,name:'Headliner',brief:'Thirty minutes, a crowded wing, two risers to bring on and the lighting cart last of all.',off:'act3',on:'headliner',board:{start:'20:10',end:'20:40',minutes:30,riser:'19:20'},seconds:585,mc:true,
   // GUESS: the outgoing act has one riser and the headliner brings two.
   risersOff:[off([[4.2,-2.4],[9.2,-1.75],[11,-2.4]])],
   risersOn:[on('drums','drums','drum riser',-1.2,-2.7,11.4,'far',[[11.2,2.1],[8.9,-.7],[5.6,-1.9],[2.2,-2.6]]),on('keys','keys','keyboard riser',2.6,-2.7,14.6,undefined,[[11.5,2.1],[8.9,-.7],[5.9,-2.1]])],
@@ -112,3 +112,10 @@ export const riserSolids=(r:RiserPlan,p:{x:number;z:number;heading:number},extra
 /** Where everything that can be moved by hand stands right now. */
 export const itemSolid=(k:string,i:Item,at:{x:number;z:number}):Solid=>({id:'item-'+k,x:at.x,z:at.z,hx:ITEM_SIZE[i.kind].hx,hz:ITEM_SIZE[i.kind].hz,yaw:0,y1:ITEM_SIZE[i.kind].h});
 export const stepsSolid=(id:string,p:Spot):Solid=>({id,x:p.x,z:p.z,hx:STEPS.w,hz:STEPS.out,yaw:p.heading,y1:STEPS.h});
+/** The black drape beside the way on hangs across the picture when the player works close to it: the camera comes round to their side of it, and
+ * goes up for the room it lost. */
+export function besideDrape(eye:{x:number;z:number},who:{x:number;z:number}){
+ const x=(STAGE.x1+WING.x0)/2,side=who.x<x?-1:1;if((eye.x-x)*side>.4)return {x:eye.x,up:0};
+ const u=(x-who.x)/(eye.x-who.x||1e-6),z=who.z+(eye.z-who.z)*Math.min(1,Math.max(0,u));if(z<OPENING.z1-.3)return {x:eye.x,up:0};
+ const at=x+side*.4;return {x:at,up:Math.min(2.2,Math.abs(eye.x-at)*.7)};
+}

@@ -12,6 +12,8 @@ test('rare spoken phone joke uses compact comms without a second voice', async (
   await page.locator('[data-action="open-next"]').click();
   await page.locator('[data-action="confirm-start"]').click();
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
+  // No joke before Jim has walked in and opened the shift, however long the machine takes to draw that.
+  await page.waitForFunction(() => !['pending', 'entering'].includes((window as any).__loadout.getDebugState().jimEntry.phase), undefined, { timeout: 90_000, polling: 100 });
   await expect.poll(async () => page.evaluate(() => !(window as any).__loadout.getDebugState().audio.voiceBusy), {timeout:20_000}).toBe(true);
   // Control only the rare slot's random/time prerequisites to avoid waiting
   // several minutes. Production tickBanter renders the actual caption.

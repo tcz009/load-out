@@ -12,6 +12,8 @@ export const SIGNAL_LEADS=[
  {id:'signal-hdmi-lead',name:'HDMI video lead',short:'HDMI lead',family:'video',connector:'hdmi',color:'#a48cdb',description:'Flat video plug with protective molded housing.'},
  {id:'signal-fibre-reel',name:'Touring optical fibre reel',short:'Fibre reel',family:'video',connector:'fibre',color:'#ebcf54',description:'Metal-sided tactical reel with winding handle and rugged protective ends.'},
 ] as const;
+/** The case long cable travels in. Baked by scripts/bake-cable-case.py; the weight is a game figure, empty. */
+export const CABLE_CASE={id:'cable-flight-case',name:'Cable flight case',short:'Cable case',weightKg:48,description:'A wheeled black flight case for long cable: silver edging, ball corners, sprung handles and twist latches let into the panels, a hinged lid and a pile of black cable inside.'} as const;
 export const SIGNAL_CASES=[
  {id:'signal-audio-trunk',name:'Audio signal cable trunk',short:'Audio cable trunk',family:'audio',color:'#385576',contents:[{componentId:'signal-xlr-lead',count:4},{componentId:'signal-trs-lead',count:2},{componentId:'signal-audio-multicore',count:1},{componentId:'signal-speaker-lead',count:2}]},
  {id:'signal-lighting-trunk',name:'Lighting cable trunk',short:'Lighting cable trunk',family:'lighting',color:'#946c3d',contents:[{componentId:'signal-dmx-lead',count:4},{componentId:'signal-locking-power-lead',count:2},{componentId:'signal-lighting-multipin',count:1}]},
@@ -25,9 +27,9 @@ export const PATCH_PLAN=[
  {id:'signal-xlr-lead',family:'audio',target:'MIC',brief:'Connect the vocal mic route'},
  {id:'signal-trs-lead',family:'audio',target:'INSTRUMENT',brief:'Choose the instrument patch lead'},
  {id:'signal-audio-multicore',family:'audio',target:'STAGEBOX',brief:'Route the audio multicore to the stagebox marker'},
- {id:'signal-speaker-lead',family:'audio',target:'SPEAKER',brief:'Mark the simulated speaker route'},
+ {id:'signal-speaker-lead',family:'audio',target:'SPEAKER',brief:'Mark the speaker route'},
  {id:'signal-dmx-lead',family:'lighting',target:'LIGHT DATA',brief:'Link the lighting data route'},
- {id:'signal-locking-power-lead',family:'lighting',target:'FIXTURE KIT',brief:'Select the game fixture lead'},
+ {id:'signal-locking-power-lead',family:'lighting',target:'FIXTURE KIT',brief:'Select the fixture lead'},
  {id:'signal-lighting-multipin',family:'lighting',target:'LOOM',brief:'Route the lighting loom marker'},
  {id:'signal-ethernet-lead',family:'video',target:'NETWORK',brief:'Connect the network signal marker'},
  {id:'signal-sdi-lead',family:'video',target:'COAX VIDEO',brief:'Choose the coax video lead'},

@@ -1,6 +1,6 @@
 /**
  * Read-only catalogs for the diagnostics panel: the 100 supplied Gaffer cues,
- * the 67 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
+ * the 77 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
  *
  * The panel lists these even before any audio or studio code has run; playback
  * still goes through the real `AudioEngine` and `VehicleShowroom` at runtime.
@@ -18,7 +18,7 @@ import {
 import { FLEET_MODELS } from '../render/fleet-glb';
 import type { VehicleReportRow } from './report';
 
-export type YardGroup = 'machine' | 'kit' | 'venue';
+export type YardGroup = 'machine' | 'kit' | 'venue' | 'animal';
 
 export interface GafferTakeInfo {
   file: string;
@@ -72,22 +72,24 @@ export const MUSIC_TRACKS: readonly MusicTrackInfo[] = (tracksJson as unknown as
   (row) => ({ ...row, loopSeconds: row.loopEnd - row.loopStart }),
 );
 
-export const YARD_GROUP_ORDER: readonly YardGroup[] = ['machine', 'kit', 'venue'];
+export const YARD_GROUP_ORDER: readonly YardGroup[] = ['machine', 'kit', 'venue', 'animal'];
 export const YARD_GROUPS_FOR_UI: readonly YardGroup[] = YARD_GROUP_ORDER;
 export const YARD_GROUP_LABELS: Record<YardGroup, string> = {
   machine: 'Machine',
   kit: 'Kit',
   venue: 'Venue',
+  animal: 'Animals',
 };
 export const YARD_GROUP_NOTES: Record<YardGroup, string> = {
   machine: 'Forklift engines, hydraulics, trucks and site machinery.',
   kit: 'Cases, decks, straps, shutters, chains and hand tools.',
   venue: 'Warehouse, yard, roof and fictional event ambience.',
+  animal: 'The gate dog and the pigeons.',
 };
 
 export function yardGroupOf(id: string): YardGroup {
   const prefix = id.split('.')[0];
-  if (prefix === 'machine' || prefix === 'kit' || prefix === 'venue') return prefix;
+  if (prefix === 'machine' || prefix === 'kit' || prefix === 'venue' || prefix === 'animal') return prefix;
   return 'kit';
 }
 

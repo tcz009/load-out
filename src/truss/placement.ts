@@ -803,7 +803,7 @@ export function checkPlacement(index: BuildIndex, raw: PlacedPiece, ctx: Placeme
   if(scenery||index.pieces.some(p=>siteSceneryKitItem(p.comp.id))){
     const e=placementExtent(comp,placement);
     if(scenery&&placement.anchor[1]!==0)add('bad-anchor','Place the scenic event item on the ground.');
-    if(scenery&&(e.min[0]<0||e.min[2]<0||e.max[0]>ctx.grid.width||e.max[2]>ctx.grid.depth||e.max[1]>ctx.grid.height))add('out-of-bounds','Keep the full game prop inside the drawing.');
+    if(scenery&&(e.min[0]<0||e.min[2]<0||e.max[0]>ctx.grid.width||e.max[2]>ctx.grid.depth||e.max[1]>ctx.grid.height))add('out-of-bounds','Keep all of it inside the drawing.');
     const overlap=index.pieces.find(p=>{if(!scenery&&!siteSceneryKitItem(p.comp.id))return false;const b=placementExtent(p.comp,p.placement);return e.min[0]<b.max[0]&&e.max[0]>b.min[0]&&e.min[2]<b.max[2]&&e.max[2]>b.min[2]&&e.min[1]<b.max[1]&&e.max[1]>b.min[1];});
     if(overlap)add('occupied','Keep this scenic prop clear of '+overlap.comp.name+'.');
   }

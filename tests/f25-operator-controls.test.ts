@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import * as T from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {articulateF25Controls,visualLever,type GameLever} from '../src/plant/f25-cab-controls';
+import {articulateF25Controls,visualLever,type F25CabControls,type GameLever} from '../src/plant/f25-cab-controls';
 import {F25SeatedOperator} from '../src/plant/f25-seated-operator';
 import {DriverArm} from '../src/plant/driver-arm';
 import {DRIVER_ARM} from '../src/plant/driver-arm-data';
@@ -20,9 +20,23 @@ describe('F25 existing model game-only hand controls',()=>{
  it('preserves all input semantics even with multiple native game keys active',()=>{const i={...neutral,lift:1,tilt:-1,shift:1};expect(visualLever(i)).toBe('lift');expect(i).toEqual({...neutral,lift:1,tilt:-1,shift:1});expect(visualLever(neutral)).toBeNull();});
  it('one hand goes round with the steering knob, the other with each actual lever, then comes back to rest; fixed articulated arms and seated legs remain in cab',async()=>{
   const {controls}=await rig(),operator=new F25SeatedOperator(controls);const run=(p:Pick<ForkPose,'steer'|'speed'>,input:ForkInput,n=180)=>{for(let i=0;i<n;i++){controls.sync(p,input,1/60);operator.sync(p,1/60);const q=operator.snapshot();expect(q.armLengths.every(([a,b])=>Math.abs(a-.29)<.008&&Math.abs(b-.215)<.008),JSON.stringify(q)).toBe(true);}return operator.snapshot();};
-  const left=run({steer:-.9,speed:1},neutral),right=run({steer:.9,speed:1},neutral);expect(left.wheel).toBeCloseTo(-.648);expect(right.wheel).toBeCloseTo(.648);expect(left.leftHand).not.toEqual(right.leftHand);expect(left.headYaw).not.toEqual(right.headYaw);
+  const left=run({steer:-.9,speed:1},neutral),right=run({steer:.9,speed:1},neutral);expect(left.wheel).toBeCloseTo(.648);expect(right.wheel).toBeCloseTo(-.648);expect(left.leftHand).not.toEqual(right.leftHand);expect(left.headYaw).not.toEqual(right.headYaw);
   for(const key of ['lift','tilt','shift'] as GameLever[])for(const sign of [-1,1]){const moved=run({steer:.3,speed:.4},{...neutral,[key]:sign});expect(moved.selected).toBe(key);expect(moved.active).toBe(key);expect(moved.levers[key]).toBeCloseTo(sign*.2,2);expect(moved.leftGripError).toBeLessThan(.002);expect(moved.rightGripError).toBeLessThan(.003);expect(moved.armLengths.every(([a,b])=>Math.abs(a-.29)<.008&&Math.abs(b-.215)<.008),JSON.stringify(moved)).toBe(true);}
   const returning=run({steer:0,speed:0},neutral,4);expect(returning.selected,'stays on the lever a moment').toBe('shift');expect(returning.reach).toBe(1);const rest=run({steer:0,speed:0},neutral);expect(rest.reach).toBe(0);expect(rest.selected).toBeNull();expect(rest.rightGripError,'the palm rests on the nearest lever, not on the wheel').toBeLessThan(.001);expect(new T.Vector3().fromArray(rest.rightHand).distanceTo(controls.leverGrip('lift'))).toBeLessThan(.001);expect(rest.levers).toEqual({lift:0,tilt:0,shift:0});operator.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(operator.root);expect(box.min.y).toBeGreaterThanOrEqual(.76);expect(box.max.y).toBeLessThan(2.27);expect(box.min.x).toBeGreaterThan(-.45);expect(box.max.x).toBeLessThan(.45);operator.setFirstPerson(true);expect(operator.snapshot()).toMatchObject({headVisible:false,bodyVisible:false,legsVisible:false});expect(operator.root.visible).toBe(true);operator.setFirstPerson(false);expect(operator.snapshot()).toMatchObject({headVisible:true,bodyVisible:true,legsVisible:true});operator.dispose();
+ });
+ it('the wheel, the hand on it and the face go the way the truck really turns, forward and in reverse, in both forklifts',async()=>{
+  const lorry=readFileSync('public/assets/site-service-kit/models/truck-forklift.glb'),art=(await new GLTFLoader().parseAsync(lorry.buffer.slice(lorry.byteOffset,lorry.byteOffset+lorry.byteLength),'')).scene,truck=new (TruckForklift as unknown as {new(art:T.Object3D):TruckForklift})(art),{controls}=await rig(),mine=new F25SeatedOperator(controls),held=(truck as unknown as {held:F25CabControls}).held;
+  // Anticlockwise from above is above 0: how far the knob, and the palm on it, have gone round the middle of the wheel since it stood straight.
+  const round=(now:T.Vector3,was:T.Vector3,hub:T.Vector3)=>{const a=now.clone().sub(hub),b=was.clone().sub(hub);return Math.atan2(b.z*a.x-b.x*a.z,b.x*a.x+b.z*a.z);},hubs=[controls.wheel.position,(truck as unknown as {parts:Map<string,T.Object3D>}).parts.get('SteeringWheel')!.position.clone().sub(truck.driver.root.position)];
+  for(const way of [1,-1])for(const steer of [-1,1]){const m=new ForkliftMotion(0,0,0),input={...neutral,throttle:way,steer};let rolled=0;
+   const show=(i:ForkInput,n:number)=>{for(let k=0;k<n;k++){if(i.throttle)m.step(i,1/60,[],[],null);rolled+=m.pose.speed/60;controls.sync(m.pose,i,1/60);mine.sync(m.pose,1/60);truck.pose({x:0,y:0,z:0,heading:0,fork:.2,reach:0,steer:-m.pose.steer*m.chassis.maxSteer,rolled},1/60,0,undefined,i);}
+    return [[controls.wheelKnob().at,new T.Vector3().fromArray(mine.snapshot().leftHand),mine.snapshot()],[held.wheelKnob!().at,new T.Vector3().fromArray(truck.driver.snapshot().leftHand),truck.driver.snapshot()]] as const;};
+   m.pose.steer=0;const was=show(neutral,240),now=show(input,60),turned=m.pose.heading;expect(Math.abs(turned)).toBeGreaterThan(.05);
+   // Going back the same lock swings the truck's nose the other way.
+   for(const [k,name] of ['the F25','the lorry\'s own'].entries()){const what=name+' '+way+' '+steer,goes=Math.sign(turned)*way;
+    expect(round(now[k][0],was[k][0],hubs[k])*goes,what+': the knob').toBeGreaterThan(.2);expect(round(now[k][1],was[k][1],hubs[k])*goes,what+': the hand').toBeGreaterThan(.2);
+    if(way>0)expect((now[k][2].headYaw+now[k][2].backYaw-was[k][2].headYaw-was[k][2].backYaw)*goes,what+': the face').toBeGreaterThan(.05);}}
+  mine.dispose();truck.driver.dispose();
  });
  it('the watch is on the left only and neither arm is inside out, on the wheel or on a knob',()=>{
   for(const side of [1,-1] as const){const arm=new DriverArm(side,0x34414b),g=arm.mesh.geometry,index=g.getIndex()!,count=Math.min(index.count,g.drawRange.count);expect(count).toBe(side===1?DRIVER_ARM.indices:DRIVER_ARM.cloth);expect(count/3).toBeLessThanOrEqual(6000);

@@ -1369,7 +1369,7 @@ export class TrussMaster {
         </div>
 
         <div class="tm-studio-cta tm-room-cta">
-          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, original club or venue-inspired example. Each club layout is editable and fictional.</p>
+          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, original club or venue-inspired example. Each club layout is made up, and you can change it.</p>
           <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}">${String(r.id)==='koko-theatre-2025'?`<img class="tm-koko-card-thumb" src="${KOKO_EXTERIOR_ART}" alt="" loading="lazy" decoding="async" />`:''}<strong>${r.label}</strong><small>${roomDimensionsLabel(r)}</small></button>`).join('')}</div></div>
         </div>
         <div class="tm-studio-cta tm-demo-cta">
@@ -1398,7 +1398,7 @@ export class TrussMaster {
 
         <footer class="tm-hub-foot">
           <p><strong>How it works:</strong> pick a part, tap the rig to place it where it snaps. Blue ghost parts show what the blueprint still needs — tap a ghost to pick the right part. Drag the scene to orbit, scroll or pinch to zoom. Hints always make a legal move.</p>
-          <p class="tm-fineprint">Truss Master is a simplified entertainment puzzle, not engineering advice or a load chart. Structures are stylised game geometry. Gaffer lines are existing LOAD OUT voice clips with subtitles; audio plays only when sound is on.</p>
+          <p class="tm-fineprint">Truss Master is a puzzle, not engineering advice or a load chart. The shapes are simplified. Gaffer lines are existing LOAD OUT voice clips with subtitles; audio plays only when sound is on.</p>
         </footer>
       </div>`;
   }
@@ -1511,7 +1511,7 @@ export class TrussMaster {
     } else if (mode === 'missing') {
       this.showBanner('Most of the rig is up. Finish the missing pieces — your stock holds exactly what is needed.', 'info', 6);
     } else if (mode === 'limited') {
-      this.showBanner('Limited stock: only the parts on the manifest. Removing a part returns it to stock.', 'info', 6);
+      this.showBanner('Limited stock: only the parts on the list. Removing a part returns it to stock.', 'info', 6);
     } else if (mode === 'daily') {
       const replay = dailyDone(this.progress, dateKey);
       this.showBanner(replay ? 'Today’s ranked attempt is already locked in — this replay is unranked.' : 'Daily Blueprint — one ranked attempt per day. Same rig for every crew.', 'info', 6);
@@ -1715,7 +1715,7 @@ export class TrussMaster {
       })
       .join('');
     const info = selected
-      ? `<strong>${esc(selected.name)}</strong><span>${esc(selected.description)}</span><small>${(selected.tags?.includes('barrier-variants')||selected.tags?.includes('prolight-effects'))?'Visual game stock':selected.weightKg+' kg each'}${selected.orientationMode !== 'fixed' ? ' · use Turn L / Turn R to rotate' : ''}</small>`
+      ? `<strong>${esc(selected.name)}</strong><span>${esc(selected.description)}</span><small>${(selected.tags?.includes('barrier-variants')||selected.tags?.includes('prolight-effects'))?'Stock':selected.weightKg+' kg each'}${selected.orientationMode !== 'fixed' ? ' · use Turn L / Turn R to rotate' : ''}</small>`
       : this.screen === 'studio'
         ? `<strong>Pick a part.</strong><span>Tap the grid or a free socket to place it. Tap a placed part to select it, then drag to move or use Turn / Delete.</span>`
         : `<strong>Pick a part.</strong><span>Tap the rig to snap it on. Blue ghost pieces are the blueprint — tap a ghost to pick the right part for that spot.</span>`;
@@ -2763,7 +2763,7 @@ export class TrussMaster {
   /** Open a separate draft, with no more stock than the checked delivery. */
   openDeliveredStudio(name:string,stock:Record<string,number>):void{
     this.openStudio();
-    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:(name+' · Delivered kit').slice(0,60),description:'Limited to the exact received truck manifest.',theme:'warehouse',deliveryStock:stock,now:this.nowFn().getTime()});
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:(name+' · Delivered kit').slice(0,60),description:'Only the kit that came off the truck.',theme:'warehouse',deliveryStock:stock,now:this.nowFn().getTime()});
     this.studioDirty=true;this.studioCollapsed=true;this.paletteOpen=true;this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
     this.showToast('Delivered kit only. Save the build to keep the stock limits.', 'success',4);
   }
@@ -2909,7 +2909,7 @@ export class TrussMaster {
     const errors = validation.errors;
     const errHtml = errors.length
       ? `<ul class="tm-val-errors">${errors.slice(0, 5).map((e) => `<li>${esc(e)}</li>`).join('')}${errors.length > 5 ? `<li>…and ${errors.length - 5} more</li>` : ''}</ul>`
-      : `<p class="tm-val-ok">${room?'✓ Room layout ready to preview · game-only checks.':'✓ Stands up and connects — ready to build.'}</p>`;
+      : `<p class="tm-val-ok">${room?'✓ Room layout ready to preview.':'✓ Stands up and connects — ready to build.'}</p>`;
     const libHtml = this.studioDesigns
       .map((saved) => {
         const st = (() => {
@@ -3181,7 +3181,7 @@ export class TrussMaster {
   }
   private openFestivalSiteStudio():void{
     if(this.screen!=='studio')this.openStudio();
-    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:'Festival site drawing',description:'Creative outdoor game plan; no real construction or operating guidance.',grid:{...FESTIVAL_SITE_GRID},theme:'outdoor',tags:[FESTIVAL_SITE_TAG],now:this.nowFn().getTime()});
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:'Festival site drawing',description:'An outdoor plan made up for play. Not real site instructions.',grid:{...FESTIVAL_SITE_GRID},theme:'outdoor',tags:[FESTIVAL_SITE_TAG],now:this.nowFn().getTime()});
     this.studioDirty=true;this.studioLibraryOpen=false;this.roomPickerOpen=false;this.studioCollapsed=false;this.paletteOpen=true;
     this.loadStudioDesign(design);this.paletteGroup='sitekit';this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
   }

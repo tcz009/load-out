@@ -30,7 +30,7 @@ export class SeatedDriver{
   const leg=size('thighL','shinL')+size('shinL','footL'),hips=V(cab.aside??0,cab.seat+look.sit,cab.back+look.ahead),{plate}=cab,sole=model.gait.L.stand.at.y;
   // As far up the plate as leaves the knees well bent.
   let z=plate.z;for(;z<.62;z+=.005){const a=V(look.apart,plate.y+(z-plate.z)*plate.slope+sole,z);if(a.distanceTo(V(hips.x+.09,hips.y,hips.z))>leg*BENT)break;}
-  const foot=(m:number)=>{const [x,at]=cab.boots?.[m===1?'L':'R']??[m*look.apart,z];return {at:V(x,plate.y+(at-plate.z)*plate.slope,at),up:Math.atan(plate.slope),out:cab.boots?.02:.12};};
+  const foot=(m:number)=>{const [x,at]=cab.boots?.[m===1?'L':'R']??[m*look.apart,z];return {at:V(x,plate.y+(at-plate.z)*plate.slope,at),up:Math.atan(plate.slope),out:cab.boots?.02:/* the right one less, away from the levers */m===1?.12:.04};};
   this.sat={hips,on:0,round:0,over:0,neck:0,nod:0,tilt:0,slouch:look.slouch??.1,feet:{L:foot(1),R:foot(-1)}};s.sat=this.sat;
   // Whoever draws them picks the lighter figure when they are small in the picture: no job has to.
   s.root.traverse(o=>{if(o instanceof T.Mesh)o.onBeforeRender=(r,_s,c)=>{const f=r.info.render.frame;if(f===this.seen||!(c instanceof T.PerspectiveCamera))return;this.seen=f;s.show(c,r.domElement.height);};});

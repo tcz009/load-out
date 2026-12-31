@@ -10,3 +10,5 @@
 @media(max-width:480px){.cable-run .pt-levers,.cable-run .co-act{min-width:94px}.cable-run .pt-levers{min-height:94px}.cable-run .co-act{width:94px;height:94px}}
 @media(max-width:600px) and (min-height:461px){.cable-run .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 40px);white-space:nowrap}.cable-run .pt-mid{justify-items:center;margin:0 auto}.cable-run .pt-mid div{flex-direction:column-reverse;align-items:center}}
 @media(max-height:460px){.cable-run .pt-gauge{white-space:nowrap}.cable-run .cr-pull{width:48px}.cable-run:not([data-mode=push]) .pt-mid{width:auto}.cable-run .pt-trim{right:114px;bottom:0}.cable-run .co-act{width:98px;height:98px}.cable-run .pt-mid{bottom:calc(100% + 8px)}}
+/* The other thing that can be done just now: there, but not shouting. */
+.cable-run .way-marker.cr-or{background:#142038e6;color:#ffce49;box-shadow:inset 0 0 0 1.5px #ffce49,0 2px 8px #0007}.cable-run .way-marker.cr-or i{border-left-color:#ffce49}

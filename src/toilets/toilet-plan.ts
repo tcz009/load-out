@@ -13,7 +13,7 @@
 export type Point=readonly [number,number];
 export type Spot=Readonly<{x:number;z:number;yaw:number}>;
 export type Kind='wc'|'access'|'urinal';
-export type Unit=Readonly<{id:string;kind:Kind;/** Which lot it goes in with: the far row first, so nobody boxes the forklift out. */lot:number;/** Where the delivery left it. */stock:Spot;/** Its place in the row, door side to +z of `yaw`. */mark:Spot}>;
+export type Unit=Readonly<{id:string;kind:Kind;/** Which lot it goes in with: the far row first, so nobody boxes the forklift out. */lot:number;/** Where the delivery left it. */stock:Spot;/** The toilet crew had this one on its mark before the shift starts. */set?:true;/** Its place in the row, door side to +z of `yaw`. */mark:Spot}>;
 export type Panel=Readonly<{id:string;x:number;z:number;/** +z of this faces out of the compound. */yaw:number}>;
 export type Shift=Readonly<{
  n:1|2|3;title:string;brief:string;units:readonly Unit[];
@@ -28,7 +28,7 @@ export const PITCH=1.24,HALF={wc:.5625,access:.9025,urinal:.825} as const,DEEP={
 /** Heras: one joint to the next, as in the Heras job. */
 export const BAY=3.1;
 /** The machine waits this far behind a unit before it goes for it. */
-export const RUN_UP=10.4;
+export const RUN_UP=8.2;
 
 /** Fence round nx by nz bays from its south-west corner, open at one bay of the
  * south side. Starts at the right of the way in and goes round to its left. */
@@ -49,34 +49,35 @@ export function ring(x0:number,z1:number,nx:number,nz:number,open:number){
 function row(kinds:readonly Kind[],x0:number,z:number,yaw:number):{kind:Kind;mark:Spot}[]{
  let x=x0;const s=Math.cos(yaw)<0?-1:1;return kinds.map((kind,i)=>{if(i)x+=HALF[kinds[i-1]]+HALF[kind]+(PITCH-2*HALF.wc);return {kind,mark:{x,z:z+s*(DEEP.wc-DEEP[kind]),yaw}};});
 }
-type Lot=Readonly<{kinds:readonly Kind[];/** Middle of the lot and the line of its middles. */x:number;z:number;yaw:number}>;
+type Lot=Readonly<{kinds:readonly Kind[];/** Middle of the lot and the line of its middles. */x:number;z:number;yaw:number;/** Of these, the ones already on their marks. */set?:readonly number[]}>;
 const wide=(k:readonly Kind[])=>k.reduce((w,x)=>w+2*HALF[x],(k.length-1)*(PITCH-2*HALF.wc)),GAP=.62;
 /** Delivery left in one line across the back, each with room for the machine
  * between, the first lot in the middle. They stand the way they will be set. */
 function units(lots:readonly Lot[],stockZ:number,order:readonly number[]):Unit[]{
  const set=lots.flatMap((l,i)=>{const x0=l.x-wide(l.kinds)/2+HALF[l.kinds[0]];if(l.kinds[0]==='urinal')return l.kinds.map((kind,k)=>({kind,lot:i+1,mark:{x:l.x+(k-(l.kinds.length-1)/2)*2.25,z:l.z,yaw:l.yaw}}));return row(l.kinds,x0,l.z,l.yaw).map(u=>({...u,lot:i+1}));});
- const across=order.map(i=>set[i]),total=across.reduce((w,u)=>w+2*HALF[u.kind]+2*GAP,0);let x=1-total/2;const at=new Map<number,number>();order.forEach(i=>{x+=HALF[set[i].kind]+GAP;at.set(i,x);x+=HALF[set[i].kind]+GAP;});
- return set.map((u,i)=>({id:'unit-'+(i+1),kind:u.kind,lot:u.lot,mark:u.mark,stock:{x:at.get(i)!,z:stockZ,yaw:u.mark.yaw}}));
+ const there=new Set(lots.flatMap((l,i)=>{const from=lots.slice(0,i).reduce((n,o)=>n+o.kinds.length,0);return (l.set??[]).map(k=>from+k);})),across=order.map(i=>set[i]),total=across.reduce((w,u)=>w+2*HALF[u.kind]+2*GAP,0);let x=1-total/2;const at=new Map<number,number>();order.forEach(i=>{x+=HALF[set[i].kind]+GAP;at.set(i,x);x+=HALF[set[i].kind]+GAP;});
+ return set.map((u,i)=>({id:'unit-'+(i+1),kind:u.kind,lot:u.lot,mark:u.mark,...there.has(i)?{stock:u.mark,set:true as const}:{stock:{x:at.get(i)!,z:stockZ,yaw:u.mark.yaw}}}));
 }
 const span=(a:number,b:number)=>Array.from({length:b-a},(_,i)=>a+i);
 export const SHIFTS:readonly Shift[]=[
  {n:1,title:'First row',brief:'Five toilets and one accessible, in one straight line. Heras round it, one way in.',
   units:units([{kinds:['wc','wc','wc','wc','wc','access'],x:0,z:0,yaw:0}],-13,span(0,6)),
   ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-3.4,z:-23.4,yaw:0},out:{x:-10,z:-19,yaw:0}},
+ // GUESS: how much of shifts 2 and 3 the toilet crew have in before the player starts.
  // GUESS: the accessible ones all go in the rows set from behind; their ramp is in the way of the forks from the front.
- {n:2,title:'Back to back',brief:'Two rows of five, backs together, urinals in the middle. Every door faces out.',
-  units:units([{kinds:['access','wc','wc','wc','access'],x:0,z:0,yaw:0},{kinds:['urinal','urinal'],x:0,z:-2.68,yaw:0},{kinds:['wc','wc','wc','wc','wc'],x:0,z:-5.35,yaw:PI}],-18,[7,8,9,0,1,2,3,4,5,6,10,11]),
-  ...ring(-6.2,4.3,4,4,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-5,z:-28.4,yaw:0},out:{x:-14,z:-24,yaw:0}},
- {n:3,title:'Doors open soon',brief:'Three short rows, two water points, two hand cleaning stands, and a crowd on its way.',
-  units:units([{kinds:['access','wc','wc','wc'],x:0,z:0,yaw:0},{kinds:['access','wc','wc','wc'],x:0,z:-6,yaw:0},{kinds:['urinal','urinal'],x:0,z:-8.68,yaw:0},{kinds:['wc','wc','wc','wc'],x:0,z:-11.35,yaw:PI}],-24,[10,11,4,5,0,1,2,3,6,7,8,9,12,13]),
+ {n:2,title:'Back to back',brief:'The front row is in already. Urinals behind it, then a row with its back to them. Every door faces out.',
+  units:units([{kinds:['access','wc','wc','wc','access'],x:0,z:0,yaw:0,set:[0,1,2,3,4]},{kinds:['urinal','urinal'],x:0,z:-2.68,yaw:0},{kinds:['wc','wc','wc','wc','wc'],x:0,z:-5.35,yaw:PI}],-18,[7,8,9,5,6,10,11]),
+  ...ring(-6.2,4.3,4,4,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-.6,z:-28.4,yaw:0},out:{x:-14,z:-24,yaw:0}},
+ {n:3,title:'Doors open soon',brief:'Two rows are in, bar the big one on the end. Urinals and one more row to go, then two water points, two hand cleaning stands, and a crowd on its way.',
+  units:units([{kinds:['access','wc','wc','wc'],x:0,z:0,yaw:0,set:[0,1,2,3]},{kinds:['access','wc','wc','wc'],x:0,z:-6,yaw:0,set:[1,2,3]},{kinds:['urinal','urinal'],x:0,z:-8.68,yaw:0},{kinds:['wc','wc','wc','wc'],x:0,z:-11.35,yaw:PI}],-24,[10,11,4,8,9,12,13]),
   ...ring(-6.2,4.3,4,6,1),basins:[{x:1.75,z:5.68,yaw:0},{x:-4.8,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI},{x:-9.6,z:9.3,yaw:PI}],park:{x:-4.4,z:-34.4,yaw:0},out:{x:-16,z:-30,yaw:0}},
 ];
 export const shiftOf=(n:number)=>SHIFTS.find(s=>s.n===n)??SHIFTS[0];
 
-/** Where the site crew's kit lies: panels flat, blocks, clips and cloth. GUESS: on the grass beside the delivery. */
-export const STORE={x:12.2,panels:2.6,blocks:6,clips:.1,cloth:-1.2} as const;
+/** The hand cleaning stands wait a few steps from their places, lined up with them: two people carry these. */
+export const BASIN_AT:readonly Point[]=[[4.6,8.2],[-1.9,8.2]];
 /** People go round the fence this far out with a panel, and further out coming back empty. */
-export const LANE=2,LANE_BACK=3.9;
+export const LANE=2,LANE_BACK=2.9;
 
 export type StageId='place'|'pull-out'|'blocks'|'panels'|'clips'|'basins'|'water'|'cloth'|'doors'|'hand-over';
 export type Stage=Readonly<{id:StageId;crew:'toilet'|'site';title:string;brief:string;/** For anybody watching the crew instead. */tap?:string;caption:string;/** Jim's own recording, where one fits. */voice?:string}>;
@@ -98,7 +99,7 @@ export type Task=Readonly<{id:string;stage:StageId;/** Which one of its kind, fr
 const list=(stage:StageId,name:string,n:number|readonly number[]):Task[]=>(typeof n==='number'?Array.from({length:n},(_,i)=>i):n).map(i=>({id:name+'-'+(i+1),stage,i,label:String(i+1)}));
 export function tasksOf(s:Shift,stage:string):readonly Task[]{
  switch(stage as StageId){
-  case 'place':return s.units.map((u,i)=>({id:u.id,stage:'place',i,label:u.kind==='access'?'A':String(i+1)}));
+  case 'place':return s.units.flatMap((u,i)=>u.set?[]:[{id:u.id,stage:'place' as const,i,label:u.kind==='access'?'A':String(i+1)}]);
   case 'pull-out':return list('pull-out','out',1);
   case 'blocks':return list('blocks','block',s.blocks.length);
   case 'panels':return list('panels','panel',s.panels.length);
@@ -111,8 +112,7 @@ export function tasksOf(s:Shift,stage:string):readonly Task[]{
   default:return [];
  }
 }
-/** One in this many is the player's own; the rest of the crew do the others round them. */
-const EVERY:Partial<Record<StageId,number>>={blocks:4,panels:4,clips:3,cloth:4};
-export const isYours=(t:Task)=>t.i%(EVERY[t.stage]??1)===0||t.stage==='clips'&&t.i===1;
-/** Pieces on the go at once, the player's included. */
-export const ON_THE_GO:Partial<Record<StageId,number>>={blocks:4,panels:4,clips:4,cloth:4};
+/** The first few of each kind, all on the same stretch by the way in, are the
+ * player's; the rest of the crew do the others round them. */
+const MINE:Partial<Record<StageId,number>>={blocks:3,panels:3,clips:4,cloth:3,basins:1,water:1,doors:3};
+export const isYours=(t:Task)=>t.i<(MINE[t.stage]??99);

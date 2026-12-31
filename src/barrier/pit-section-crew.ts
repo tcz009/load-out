@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,upAndRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,floorStance,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -42,6 +42,8 @@ export function pitRoute(slot:PitSlot){
 }
 const clone=(id:KitModelId)=>{const m=kitModel(id);if(!m)throw new Error('Approved kit art unavailable: '+id);const root=new T.Group();root.add(m.clone(true));root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});return root;};
 export type PitCrewDeps={scene:T.Scene;audio:AudioEngine;actors:readonly CrewActor[];move:(a:CrewActor,to:T.Vector3,solids:readonly PedestrianSolid[],budget:number)=>boolean;solids:(skip?:T.Group)=>PedestrianSolid[];beat:(stage:string,travel:number)=>void;still:()=>boolean};
+/** One part of the way from the stack to the mark: `even` ones time their own start and stop, going back as well as out. */
+interface Beat{t:number;at:(u:number,back?:boolean)=>void;even?:boolean}
 export class PitSectionCrew{
  readonly sections:T.Group[]=[];private folds=new Map<T.Group,ReturnType<typeof buildMojoFoldMotion>>();
  private dolly=clone('pit-dolly-empty');private tin=clone('stage-hardware-tin');private tinArt=tidyTin(this.tin);private tool=new T.Group();private pins:T.Group[]=[];
@@ -90,7 +92,7 @@ export class PitSectionCrew{
  }
  /** The section and both people are one carry: hands stay on its edges. */
  private hold(g:T.Group,at:T.Vector3,yaw:number,end:Grip,hands:Grip=1,back=1){
-  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end);
+  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end,floorStance(at.y,back));
   this.d.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i]);a.root.rotation.y=f[i];this.gait.pose(a,low,reach,.8,wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]),low*BEND,sectionRail(a,i,end,at,yaw,back));});
  }
  private leaf(g:T.Group,slot:PitSlot,open:number,reach=1){
@@ -104,17 +106,17 @@ export class PitSectionCrew{
   const go=(from:T.Vector3,to:T.Vector3,yaw:number,speed=1.35,back=1,then=1)=>({t:from.distanceTo(to)/speed+.2,at:(u:number)=>this.hold(g,from.clone().lerp(to,u),yaw,0,1,lerp(back,then,u))});
   const turn=(at:T.Vector3,a:number,b:number)=>({t:Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))/1.45,at:(u:number)=>this.hold(g,at,spin(a,b,u),0)});
   // Drawn half off the stack by its end, taken by its sides while the far edge still lies there, and only then lifted.
-  const list=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
+  const list:Beat[]=[{t:1.1,at:(u:number)=>this.hold(g,seat.clone().lerp(drawn,u),y0,-1)},{t:2.4,at:(u:number)=>this.hold(g,drawn,y0,inTurn(-1,0,u),handsRound(u),0)},{t:.8,at:(u:number)=>this.hold(g,drawn.clone().lerp(up,u),y0,0,1,0)},go(up,out,y0,1.05,0,0),go(out,r.turn,y0,1.35,0)];
   let yaw:number=y0;
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
   // Still one each side to the mark and down to the floor; then round to the crowd edge to open it.
-  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{t:1.3,at:(u:number)=>this.hold(g,down,yaw,u,upAndRound(u))});
+  list.push(go(r.crowd,r.above,yaw,1.1),{t:1.85,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
   return list;
  }
- private *run(list:{t:number;at:(u:number)=>void}[],back:boolean):Script{
+ private *run(list:Beat[],back:boolean):Script{
   const total=list.reduce((n,b)=>n+b.t,0);let gone=0;
-  for(const b of back?[...list].reverse():list){yield* tween(b.t,u=>{this.d.beat('Carry together',(gone+b.t*u)/total);b.at(back?1-u:u);});gone+=b.t;}
+  for(const b of back?[...list].reverse():list){yield* tween(b.t,u=>{this.d.beat('Carry together',(gone+b.t*u)/total);b.at(back?1-u:u,back);},!b.even);gone+=b.t;}
  }
  /** Off the dolly, open, and bolted to the section beside it. */
  *build(index:number):Script{
@@ -137,15 +139,17 @@ export class PitSectionCrew{
   yield* this.run(this.beats(g,index,slot),true);this.play('kit.barrier_2',.8);yield* tween(.35,u=>this.hold(g,seat,yaw,-1,1-u));
   if(pack&&index===0){this.d.beat('Hardware tin back on the dolly',1);yield* this.moveTin(true);}
  }
+ /** One bolt that was not done up right, found on the walk down the line. */
+ *tighten(index:number):Script{if(jointEnd(this.slots,index)){this.pins[index].visible=true;this.bolts++;yield* this.ratchet(index,true);}}
  private *ratchet(index:number,fit:boolean):Script{
-  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),pin=at(end*.5,-.05,PIN_Y),post=at(end*.476,0,1),spot=end*(.5+BOLT_STAND.x);
+  const [a,b]=this.d.actors,slot=this.slots[index],end=jointEnd(this.slots,index),c=V(slot.x,0,slot.z),at=(x:number,z:number,y=0)=>around(c,slot.yaw,x,z,y),spot=end*(.5+BOLT_STAND.x),pin=at(end*.5,-.05,PIN_Y),rail=at(spot,0,TOP_RAIL);
   this.d.beat(fit?'Bolt to the line':'Unbolt from the line',fit?1:0);
   // The bolt is done from the stage side; the second person holds the top rail from the crowd side.
   yield* this.walkTo([at(spot,BOLT_STAND.clear),at(-end*.38,.44)],[slot.yaw,slot.yaw+Math.PI]);
   const plate=(u:number)=>{a.root.position.copy(at(spot,BOLT_STAND.clear+(BOLT_STAND.z-BOLT_STAND.clear)*u,BOLT_STAND.plate*Math.min(1,u*2)));this.gait.pose(a);b.pose(0,false,0,0);};
   yield* tween(.4,plate);
-  // One hand works the ratchet on the bolt, the other steadies the upright.
-  const work=(u:number,turn:number)=>{const grip=at(end*.48,-.05-BOLT_STAND.out,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.15*u,u,.7,{hands:wrists(a,[grip,post]),lean:.35*u,rail:boltGrip(a,grip,pin,post)});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.24,.03,1.16),at(-end*.46,.03,1.16)]),rail:railGrip(b,[at(-end*.24,0,TOP_RAIL),at(-end*.46,0,TOP_RAIL)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
+  // One hand works the ratchet on the bolt, the other steadies the top rail.
+  const work=(u:number,turn:number)=>{const grip=at(end*.48,-.05-BOLT_STAND.out,PIN_Y+Math.sin(turn)*.09);a.pose(0,false,.15*u,u,.7,{hands:wrists(a,[grip,rail]),lean:.35*u,rail:boltGrip(a,grip,pin,rail)});b.pose(0,false,0,u,1.08,{hands:wrists(b,[at(-end*.24,.03,1.16),at(-end*.46,.03,1.16)]),rail:railGrip(b,[at(-end*.24,0,TOP_RAIL),at(-end*.46,0,TOP_RAIL)])});this.tool.visible=u>=1&&turn>3;/* never before the hand has got there */this.tool.position.copy(pin);this.tool.lookAt(grip);};
   yield* tween(.4,u=>work(u,0));this.play('kit.ratchet',.95);yield* tween(1.5,u=>work(1,u*25),false);
   this.pins[index].visible=fit;this.bolts+=fit?-1:1;this.play('kit.truss_pin',.8);yield* tween(.35,u=>work(1-u,0));this.tool.visible=false;yield* tween(.35,u=>plate(1-u));
  }

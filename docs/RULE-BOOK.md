@@ -67,6 +67,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 82. **The lorries stand side by side, and the lights ride upright, already built.** One person to a unit on the lorry. They stand in tight blocks facing the same way, by the lorries and again by the platform, with somebody seeing to the cables and somebody watching with a radio. (30 Dec 2026, seen)
 83. **Up to the wheel by hand, on the visitors' own walkway.** One person leans into it on the slope. The units queue nose to tail along the rail and close up at the top, where the straps come off and lie on the board with the cables. (30 Dec 2026, seen)
 84. **Three to put one in a pod.** One in the pod's doorway bends down, takes the front of the board low and walks backwards. Two outside push, bent low, over the yellow strip and the step: about four seconds. The supervisor follows it in, they roll it past the bench to the far end, and the pod moves on all the time. (30 Dec 2026, seen)
+86. **The riverside show runs on one colour wave.** The big wheel, the rails, the water by the banks and all the beams take their colour from the same slow sweep, about three seconds a turn. The flames stay the brightest thing and keep their own colour. This look is approved: change nothing in it without asking. (31 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
@@ -97,6 +98,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 62. **Somebody rolls up at the end.** Most jobs finish with one of the crew turning up in their own way with their own line and a thumbs up, and then the job gets used: the public come in. Jim on the forklift with a tea for the toilets, the rigger down a rope for rigging. Not the same one every time. (28 Dec 2026)
 63. **The health and safety man pops in now and then.** (28 Dec 2026)
 64. **Not the same song all the time.** The music changes during a job. (28 Dec 2026)
+85. **People are always drawn at true size.** Everybody stands as tall as they really are, in every job, next to anything. If a scene looks wrong, the lorry or the prop changes, never the person. The original lorry game keeps its own picture. (30 Dec 2026)
 
 ## Cable
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
@@ -105,6 +107,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 53. **Cable goes back in the trunk in a figure of eight.** It is usually fed in, and laid that way inside the trunk. (28 Dec 2026)
 55. **Longer cable run, more hands.** How many are on the pull depends on how long it is and how many crew are booked. (28 Dec 2026)
 67. **Cable on drums runs two ways.** Walk the drum along on its trolley with the cable coming off behind, or stand the drum up on its stand and pull the end out. Which one depends on the run. (29 Dec 2026)
+77. **Cable ramps come on a pallet.** A forklift drops a stack of them, and the crew carry from there. (30 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)

@@ -5,13 +5,14 @@ import {StationVisuals} from './station-visuals';
 import {STATION,type StationDrive} from './station-drive';
 import {FANS,StationPeople,fanAt} from './station-people';
 import {human,pose} from '../barrier/barrier-shift';
+import {OLD_FIGURE} from '../render/person-size';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {buildForklift,buildFlatbed} from '../forklift/forklift-rigs';
 import {FORKLIFTS,FLATBEDS} from '../forklift/forklift-data';
 import {BATCHES,SEGMENTS,panelsAvailable,crossingFor,type ExteriorState,type Batch,type Action} from './exterior-plan';
 
 /** People beside real-size plant, not the drawing board's. */
-const LIFE=1.1;
+const LIFE=OLD_FIGURE;
 export const preloadExterior=()=>loadKitModels(['review-ped-barrier','pedestrian-barrier-stillage']);
 const colours=[0x5bb5f6,0xffba51,0xc6d8e2];
 const pads:Record<string,[number,number]>={'a-short':[-3.1,-1.4],'a-long':[.2,-2.0],'a-mid':[-2.6,.1],'a-six':[-4.3,-.6],'b-short':[-1.6,2.8],'b-long':[4.0,1.9],'b-mid':[2.1,.9],'b-six':[-1.1,3.6],'a-out':[.4,-.2],'b-out':[1.15,4.8]};
@@ -38,7 +39,7 @@ export class ExteriorScene{
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));this.renderer.setClearColor(0x253e55);this.renderer.outputColorSpace=T.SRGBColorSpace;this.root.append(this.renderer.domElement);
-  this.renderer.domElement.setAttribute('aria-label','Fictional stadium and station game board');
+  this.renderer.domElement.setAttribute('aria-label','The stadium and the station');
   this.scene.add(this.room,new T.HemisphereLight(0xf1f5ff,0x526779,2.2));const sun=new T.DirectionalLight(0xffefc8,2.1);sun.position.set(-5,11,6);this.scene.add(sun);
   this.box(0,-.2,0,18,.38,13,0x6c8a77);this.box(-.9,.01,0,12.7,.07,9.2,0x858e96);
   this.box(-6.7,.04,-.5,2.7,.08,9.7,0x5e6773);for(let i=0;i<10;i++)this.box(-6.65,.095,-4.7+i*.86,.08,.02,.43,0xf1d685);this.box(-5.15,.085,.1,2.15,.06,8.8,0xa0a5a4);
