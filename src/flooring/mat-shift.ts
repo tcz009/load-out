@@ -15,6 +15,7 @@ import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {markCrew} from '../venues/creative-career';
 import {MatAssist,moveOf,nextTask,type Task} from './mat-assist';
+import {MatPointer} from './mat-way';
 import {MatCast,WHO,type MatPeople} from './mat-cast';
 import {loadCrewSkin} from '../render/crew-skin';
 import {MatJob,SAVE_KEY,freshSave,readSave,score,type Cue,type JobInput,type MatSave} from './mat-job';
@@ -75,7 +76,7 @@ export class MatShift{
  private keep(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.job.save()));}catch{/* storage full or private: play on */}}
  private manual(){if(this.assistOn){this.turn.off();this.assist=null;this.job.me.stop();this.say('You have it.',1.6);this.hud();}}
  private say(t:string,s=3.6){if(!t)return;this.note=t;this.noteTime=s;}
- private restore(){this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.safety.reset();this.job.guest=null;this.bumps=this.job.s.bumps;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ private restore(){this.leading.reset();this.assist=null;this.turn.off();this.controls.clear();this.controls.resetLook();this.cut=true;this.actKey='';this.holding=false;this.note='';this.showing=0;this.first.reset();this.safety.reset();this.job.guest=null;this.bumps=this.job.s.bumps;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on||this.job.s.phase==='brief');if(on)this.fork.start();else this.fork.stop();}
  private begin(s:MatSave){this.job=new MatJob(s);this.keep();this.restore();}
@@ -112,13 +113,15 @@ export class MatShift{
   this.input=input.drive??{throttle:0,steer:0,lift:0};j.step(dt,input);if(j.s.aboard)this.fork.sound(dt,j.motion.pose,this.input);this.hear();if((this.taskIn-=dt)<=0){this.taskIn=.25;this.task=nextTask(j);}
   if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
  }
+ /** On foot, the way to what is wanted next. */
+ private readonly leading=new MatPointer();
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.loads[t.k];
   if(s.aboard){if(t.do==='fetch'||t.do==='empty')return {x:l.x,z:l.z,y:l.y+1.5,text:t.do==='fetch'?'Full pallet':'Empty'};const b=t.do==='home'?j.bases.find(b=>b.at==='down'):null;if(b)return {x:b.x,z:b.z,y:b.y+1,text:'Stack it here'};if(t.do==='home')return {x:TRUCK.x-1,z:TRUCK.z,y:2.4,text:'Truck'};if(t.do==='bring')return t.spot?{...t.spot,y:1,text:'Set it here'}:{x:-PITCH,z:-1.2,y:1,text:'The edge'};return null;}
   if(j.mode==='carry')return j.hands<TILES?{...tileSpot(j.hands),y:.9,text:'Goes here'}:null;if(j.mode!=='walk')return null;
   if(t.do!=='hand'){const p=j.motion.pose;return {x:p.x,z:p.z,y:2.6,text:'Forklift'};}
-  const o=s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
+  const on=this.leading.errand,o=s.loads[on?.key.startsWith('load-')?Number(on.key.slice(5)):-1]??s.loads.filter(l=>j.usable(l)).sort((a,b)=>Math.hypot(a.x-j.me.x,a.z-j.me.z)-Math.hypot(b.x-j.me.x,b.z-j.me.z))[0];return o?{x:o.x,z:o.z,y:1.7,text:'Mats'}:null;
  }
  private guide(){
   const j=this.job,s=j.s,t=this.task,m=j.mode;
@@ -182,8 +185,8 @@ export class MatShift{
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}if(r?.act==='join')b.style.setProperty('--turn',j.put!.turn.toFixed(3));
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:5}:s.aboard?p:j.me);
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||j.put||this.onSam||far<(s.aboard?3.4:1.5))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
-  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||j.put||this.onSam||(foot?lead.last&&lead.left<1.5:far<(s.aboard?3.4:1.5)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?206:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** Rule 63. Once a shift, as the second load goes over, so there is something to look at. */
@@ -195,7 +198,7 @@ export class MatShift{
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
-  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.safety=this.safety.visit.stage+(this.safety.visit.about?'@'+f(this.safety.visit.walk.x,this.safety.visit.walk.z):'')+(this.safety.visit.tidy?'':'!');d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
+  const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.crew=j.crew.map(h=>h.job+'@'+f(h.walk.x,h.walk.z)).join(' ');d.loads=s.loads.map(l=>l.at+':'+l.left+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');d.laid=String(j.laid);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k+(this.task.spot?'@'+f(this.task.spot.x,this.task.spot.z):'');d.slot=j.mode==='carry'&&j.hands<TILES?f(tileSpot(j.hands).x,tileSpot(j.hands).z):'';d.turn=(j.put?.turn??0).toFixed(3);d.lead=!s.aboard&&this.leading.lead?f(this.leading.lead.x,this.leading.lead.z):'';d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.safety=this.safety.visit.stage+(this.safety.visit.about?'@'+f(this.safety.visit.walk.x,this.safety.visit.walk.z):'')+(this.safety.visit.tidy?'':'!');d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;this.root.querySelector('.pt-gauge')!.innerHTML=r;}}
  }
  destroy(){

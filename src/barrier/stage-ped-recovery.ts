@@ -17,6 +17,8 @@ export type PedRecoveryScene={
  fresh:boolean;
  /** Seconds until the public has gone from this section for good; 0 once it has. */
  clearIn:(id:number)=>number;
+ /** Bays that machines are on their way to. */
+ wanted:readonly {x:number;z:number}[];
  /** Machines are allowed on the road, so the crew keep to the narrower lanes beside it. */
  roadsOpen:boolean;
  solids:readonly PedestrianSolid[];people:readonly PedestrianSolid[];walk:PedWalk;
@@ -26,7 +28,7 @@ export type PedRecoveryScene={
 type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:boolean;gate?:boolean};
 type Station={side:'south'|'north';user:number|null;waiting:number;stand:number;row:number;face:number};
 type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
-type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number};
+type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number;/** seconds stood on one spot */still:number;/** a barrier left for later because a machine stood where they lift it, and for how much longer */later:{id:number;t:number}|null};
 const SPEED=7,STEP_IN=2,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
 /** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
@@ -40,8 +42,15 @@ const LANE_EAST_X=21.45,LANE_EAST_OUT_X=23.2,WEST=-Math.PI/2,FIELD_REACH=.455;
 /** Behind the stage: walking forwards with the kit while the roads are shut, tight to the stage after. */
 const BACK={shut:{home:-24.72,out:-26.6},open:{home:-24.1,out:-25.15}};
 const BEHIND_STAGE_Z=-24.12;
+/** Where the crew walk while machines are on the road: down to the rack from both sides, along the row in front and behind the stage. */
+const PED_WAYS=[[LANE_NORTH_X,ROW_HOME,LANE_NORTH_X,-22.6],[LANE_NORTH_X,-22.6,RACK.x,-22.6],[LANE_OUT_X,ROW_OUT,LANE_OUT_X,BACK.open.out],[LANE_OUT_X,BACK.open.out,LANE_EAST_OUT_X,BACK.open.out],
+ [-13.4,BACK.open.home,LANE_WAIT_X,-22.6],[LANE_WAIT_X,-22.6,RACK.x,-22.6],[LANE_EAST_X,BACK.open.home,LANE_EAST_X,ROW_OUT],[LANE_EAST_OUT_X,BACK.open.out,LANE_EAST_OUT_X,-16.4],[-47,ROW_HOME,LANE_NORTH_X,ROW_HOME],[-47,ROW_OUT,LANE_OUT_X,ROW_OUT]].map(([ax,az,bx,bz])=>[{x:ax,z:az},{x:bx,z:bz}] as const);
+/** Would a forklift that stops here stand in the crew's way? */
+export function inPedCrewsWay(at:{x:number;z:number},yaw:number){const body=[{id:'plant-stands',...at,halfX:1.15,halfZ:2.15,yaw}];return PED_WAYS.some(([a,b])=>!pedestrianSegmentClear(a,b,body,.6));}
 /** How far ahead of a moving machine people keep clear, and half the width of that strip. */
 const MACHINE={ahead:9,behind:0,side:1.8},LORRY={ahead:80,behind:9,side:2.6};
+/** Seconds somebody waits for a machine on their spot before they take another barrier, and before that one counts again. */
+const SPOT_TAKEN={wait:3,later:8};
 const away=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export class StagePedRecovery{
  private workers:Worker[];
@@ -53,7 +62,7 @@ export class StagePedRecovery{
  constructor(private readonly crew:readonly Actor[],private readonly stackMatrix:()=>T.Matrix4){
   this.workers=crew.map(()=>this.blank());this.panels=crew.map(()=>new T.Matrix4());
  }
- private blank():Worker{return {phase:'rest',id:null,held:false,path:[],t:0,step:0,heading:NORTH,station:null,from:new T.Matrix4(),slot:0};}
+ private blank():Worker{return {phase:'rest',id:null,held:false,path:[],t:0,step:0,heading:NORTH,station:null,from:new T.Matrix4(),slot:0,still:0,later:null};}
  reset(){this.workers=this.crew.map(()=>this.blank());for(const s of this.stations){s.user=null;s.waiting=0;}}
  get held(){return this.workers.flatMap(w=>w.held&&w.id!==null?[w.id]:[]);}
  get idle(){return this.workers.every(w=>w.id===null);}
@@ -65,19 +74,20 @@ export class StagePedRecovery{
  update(s:PedRecoveryScene,dt:number){
   this.moving=[];for(const q of s.solids)if(q.id.startsWith('plant-')||q.id==='rigid-body'){const old=this.seen.get(q.id),d=old?away(q,old):0;if(old&&d>.01)this.moving.push({x:q.x,z:q.z,dx:(q.x-old.x)/d,dz:(q.z-old.z)/d,lorry:q.id==='rigid-body'});this.seen.set(q.id,{x:q.x,z:q.z});}
   this.workers.forEach((w,i)=>{
-   const actor=this.crew[i],at=actor.root.position;
+   const actor=this.crew[i],at=actor.root.position;if(w.later&&(w.later.t-=dt)<=0)w.later=null;
    if(!actor.root.visible){const p=(s.fresh?PED_CREW_READY:PED_CREW_REST)[i];s.walk(actor,new T.Vector3(p.x,0,p.z),this.around(i,s),dt,SPEED);actor.root.visible=true;actor.root.rotation.y=w.heading=NORTH;}
    if(w.phase==='rest'||w.phase==='leave'&&w.path.length<=1&&w.id===null){const id=this.choose(i,s);if(id!==null)this.send(i,id,s);}
    if(w.phase==='lift')this.lift(i,s,dt);
    else if(w.phase==='set')this.set(i,s,dt);
-   else this.travel(i,s,dt);
+   else{const x=at.x,z=at.z;this.travel(i,s,dt);w.still=Math.hypot(at.x-x,at.z-z)>.003?0:w.still+dt;}
    if(w.station&&!w.held&&w.phase!=='set'&&away(at,{x:RACK.x,z:w.station.stand})>1.25)this.release(w);
   });
  }
- /** Barriers across the vehicle road come out first, then those by the forklift bays, then the far ends. */
+ /** Whatever shuts the bay a machine is on its way to comes out first, or it would stand there and wait for it.
+  * Then barriers across the vehicle road, then those by the forklift bays, then the far ends. */
  private choose(i:number,s:PedRecoveryScene){
   const at=this.crew[i].root.position,taken=new Set(this.workers.flatMap(w=>w.id===null?[]:[w.id]));
-  const options=s.installed.filter(id=>!taken.has(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:stagePedPriority(p)};});
+  const later=this.workers.flatMap(w=>w.later?[w.later.id]:[]),options=s.installed.filter(id=>!taken.has(id)&&!later.includes(id)).map(id=>{const p=STAGE_PED_SECTIONS[id],far=away(at,p)+(p.x>0?12:3);return {id,far,wait:s.clearIn(id)-far/SPEED,rank:s.wanted.some(q=>away(q,p)<4.5)?-1:stagePedPriority(p)};});
   if(!options.length)return null;
   const ready=options.filter(o=>o.wait<=.3);
   return (ready.length?ready.sort((a,b)=>a.rank-b.rank||(a.rank<2?a.far-b.far:b.far-a.far)):options.sort((a,b)=>a.wait-b.wait||a.rank-b.rank||a.far-b.far).slice(0,options[0].wait<1.5?1:0))[0]?.id??null;
@@ -108,7 +118,7 @@ export class StagePedRecovery{
   const person=(q:PedestrianSolid)=>{const gap=Math.max(Math.abs(q.x-at.x),Math.abs(q.z-at.z));if(gap>4)return;const half=Math.min(.24,Math.max(.02,gap-PEDESTRIAN_RADIUS-.02));out.push({...q,halfX:half,halfZ:half});};
   for(const q of STAGE_DRESSING_SOLIDS)out.push(q);
   for(const q of s.solids){
-   if(q.id===own)continue;
+   if(q.id===own&&w.phase!=='out')continue;// On the way to it, it is as solid as the rest.
    if(!q.id.startsWith('plant-')&&!q.id.startsWith('carried-')){out.push(q);continue;}
    const room=[.35,.2,.1].find(extra=>pedestrianClear(at,[{...q,halfX:q.halfX+extra,halfZ:q.halfZ+extra}]))??0;out.push({...q,halfX:q.halfX+room,halfZ:q.halfZ+room});
   }
@@ -144,6 +154,8 @@ export class StagePedRecovery{
   }
   if(stop.hold&&w.station){const mine=w.station;if(mine.user===null){mine.user=i;mine.waiting--;}if(mine.user!==i){w.heading=s.fast?mine.face:turnTowards(w.heading,mine.face,dt);this.pose(i,still,GRIP.lift,.05,s);return;}w.path.shift();return;}
   if(stop.gate){if(this.moving.some(m=>!m.lorry&&m.x>-28&&m.x<-4&&m.z>-30&&m.z<-19)){this.pose(i,still,0,.05,s);return;}w.path.shift();return;}
+  // A machine stands where the barrier has to be lifted: do another one first and come back for this.
+  if(stop.exact&&w.phase==='out'&&!w.held&&w.still>SPOT_TAKEN.wait&&s.solids.some(q=>q.id.startsWith('plant-')&&away(q,stop)<4)){w.later={id:w.id!,t:SPOT_TAKEN.later};w.id=null;w.path=[];w.phase='rest';return;}
   if(this.mustWait(at,stop)){this.pose(i,still,GRIP.lift,.05,s);return;}
   if(this.letPast(at,stop,w)){
    const aside=this.walkTo(i,at.x,BEHIND_STAGE_Z,s,dt,this.around(i,s));w.heading=s.fast?NORTH:turnTowards(w.heading,NORTH,dt);this.pose(i,aside.delta,0,.05,s);return;

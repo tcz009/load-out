@@ -25,12 +25,12 @@ it('keeps both hands on the bar of the pallet truck, boots still on the ground a
  const worst={hand:0,slide:0};let cast:RestockCast|null=null,where='';const last=new Map<string,T.Vector3>(),was=new Map<string,number>();let held=0,planted=0;const firm=new Map<string,number>();
  play(f=>{
   const crew=f.yard.crew;cast??=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,crew.lorry.offset);
-  for(const m of crew.mates){
+  for(const m of crew.people){
    const skin=cast.skins.skin(m.id)!,in_=skin as unknown as Inside,moved=was.get(m.id)!==undefined;was.set(m.id,1);if(m.cab){last.delete(m.id+'L');last.delete(m.id+'R');continue;}
-   const c=crew.carts[m.id==='colin'?0:1];
+   const c=crew.carts[m.id==='colin'?0:crew.rosaAt];
    firm.set(m.id,m.grip>=1?(firm.get(m.id)??0)+DT:0);
    // Half a second to close them: the figure eases on to it.
-   if(m.id!=='terry'&&moved&&firm.get(m.id)!>.5)for(const [s,x] of [['L',1],['R',-1]] as const){
+   if((m.id==='colin'||m.id==='rosa')&&moved&&firm.get(m.id)!>.5)for(const [s,x] of [['L',1],['R',-1]] as const){
     const k=Math.cos(c.yaw),n=Math.sin(c.yaw),grip=[-1,1].map(q=>new T.Vector3(c.x+q*CART.handle.x*k+CART.handle.z*n,c.y+CART.handle.y-Math.sin(c.pitch)*CART.handle.z,c.z-q*CART.handle.x*n+CART.handle.z*k)),fist=skin.fist(s,new T.Vector3()),d=new T.Line3(grip[0],grip[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist);held++;if(d>worst.hand){worst.hand=d;where=m.id+s+x+' '+f.t.toFixed(1)+' '+f.phase;}}
    for(const s of ['L','R'] as const){const p=in_.phase+(s==='L'?0:.5),u=((p%1)+1)%1,flat=in_.feet[s].down&&u>.12&&u<.38&&!skin.riding&&!(crew.lifting&&m.id==='colin'),at=in_.targets[s].at,o=last.get(m.id+s);if(flat&&o){worst.slide=Math.max(worst.slide,Math.hypot(at.x-o.x,at.z-o.z)/DT);planted++;}if(flat)last.set(m.id+s,at.clone());else last.delete(m.id+s);}
   }
@@ -39,16 +39,22 @@ it('keeps both hands on the bar of the pallet truck, boots still on the ground a
  expect(held).toBeGreaterThan(5000);expect(planted).toBeGreaterThan(1000);expect(worst.hand).toBeLessThan(.06);expect(worst.slide).toBeLessThan(.12);
 },170000);
 
-/** The worst a hand is off the bar with the crew speed button at 4: drawn once for every four steps of the job. */
+/** With the crew speed button at 4, drawn once for every four steps of the job: the worst a hand is off the bar, and in how many looks it is over half a millimetre off. */
 function atFour(body:number){
- let n=0,worst=0,cast:RestockCast|null=null;const firm=new Map<string,number>();
+ let n=0,worst=0,off=0,cast:RestockCast|null=null;const firm=new Map<string,number>();
  play(f=>{
   const crew=f.yard.crew;cast??=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);for(const m of crew.mates)firm.set(m.id,m.grip>=1?(firm.get(m.id)??0)+DT:0);if(++n%4)return;cast.step(DT*body,crew.lorry.offset,undefined,0,DT);
-  for(const m of crew.mates){if(m.cab||m.id==='terry'||firm.get(m.id)!<=.5)continue;const c=crew.carts[m.id==='colin'?0:1],k=Math.cos(c.yaw),q=Math.sin(c.yaw),bar=[-1,1].map(w=>new T.Vector3(c.x+w*CART.handle.x*k+CART.handle.z*q,c.y+CART.handle.y-Math.sin(c.pitch)*CART.handle.z,c.z-w*CART.handle.x*q+CART.handle.z*k));
-   for(const s of ['L','R'] as const){const fist=cast.skins.skin(m.id)!.fist(s,new T.Vector3());worst=Math.max(worst,new T.Line3(bar[0],bar[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist));}}
- });cast!.dispose();return worst;
+  for(const m of crew.mates){if(m.cab||m.id==='terry'||firm.get(m.id)!<=.5)continue;const c=crew.carts[m.id==='colin'?0:crew.rosaAt],k=Math.cos(c.yaw),q=Math.sin(c.yaw),bar=[-1,1].map(w=>new T.Vector3(c.x+w*CART.handle.x*k+CART.handle.z*q,c.y+CART.handle.y-Math.sin(c.pitch)*CART.handle.z,c.z-w*CART.handle.x*q+CART.handle.z*k));
+   for(const s of ['L','R'] as const){const fist=cast.skins.skin(m.id)!.fist(s,new T.Vector3());const d=new T.Line3(bar[0],bar[1]).closestPointToPoint(fist,true,new T.Vector3()).distanceTo(fist);worst=Math.max(worst,d);if(d>.0005)off++;}}
+ });cast!.dispose();return {worst,off};
 }
-it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{const real=atFour(4);expect(real).toBeLessThan(.01);/* Bodies at half and at a quarter of the job's speed. At half it was 69 mm until nobody's boot was left behind any more when they set off (03940465); now it is 6 mm, against 0.1 mm for the real thing. */const half=atFour(2);expect(half).toBeGreaterThan(.003);expect(half).toBeGreaterThan(real*10);expect(atFour(1)).toBeGreaterThan(.02);},170000);
+it('keeps their hands on the bar at 4 times the speed, and would have caught bodies left on the clock',()=>{
+ const real=atFour(4),half=atFour(2),quarter=atFour(1);say('hands off the bar at 4 times the speed: real',real,'bodies at half',half,'at a quarter',quarter);
+ /* Measured 31 December: the real thing 1.2 mm, in one single look of the whole job (Colin turning by the lorry, since Colin walks with shorter
+  * steps); bodies at half the job's speed 5.6 mm and 25 looks; at a quarter 9.5 mm and 176 looks. So 4.7 times as far off at least, and 25 times as often. */
+ expect(real.worst).toBeLessThan(.003);expect(real.off).toBeLessThan(4);
+ for(const slow of [half,quarter]){expect(slow.worst).toBeGreaterThan(.003);expect(slow.worst).toBeGreaterThan(real.worst*3);expect(slow.off).toBeGreaterThan(real.off*8);}
+},170000);
 
 it('ends with Rosa at the bar: round the stock, a bottle off the counter, their own line and a thumb up',()=>{
  const {yard}=play(()=>{}),crew=yard.crew,cast=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,16);
