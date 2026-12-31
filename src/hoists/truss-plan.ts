@@ -28,7 +28,7 @@ export type Corner=0|1|2|3;
 export const CORNERS:readonly {side:1|-1;top:boolean;name:string}[]=[{side:1,top:true,name:'front top'},{side:1,top:false,name:'front bottom'},{side:-1,top:true,name:'back top'},{side:-1,top:false,name:'back bottom'}];
 export type PinRule={/** how near the hole counts, metres */hole:number;/** hammer swings a second */beat:number;/** half width of the sweet part, in turns */sweet:number};
 export type KitList={long:number;short:number;hoists:number};
-export type LampPlan={x:number;/** where the crew left it hanging, from its mark */off:number;/** its tape cross on the floor while the truss is low */mark:{x:number;z:number};found:Aim;slip:-1|0|1};
+export type LampPlan={x:number;/** where the crew left it hanging, from its mark */off:number;/** its tape cross on the floor while the truss is low */mark:{x:number;z:number};found:Aim;slip:-1|0|1;/** white unless it is given */colour?:number};
 export type Walk={path:Walkway;during:'lay'|'fly'};
 export type Block={kind:'case'|'tall'|'low'|'truss'|'motor';x:number;z:number;yaw?:number};
 /** Visible footprints, half sizes in metres. */
@@ -166,13 +166,17 @@ export function readSave(text:string|null):TrussSave{
  const fresh=freshSave();if(!text)return fresh;let o:Partial<TrussSave>;try{o=JSON.parse(text);}catch{return fresh;}if(!o||typeof o!=='object'||o.v!==1)return fresh;
  if(Array.isArray(o.stars)&&o.stars.length===3&&o.stars.every(n=>Number.isInteger(n)&&num(n,0,3)))fresh.stars=[...o.stars] as [number,number,number];
  const id=o.shift;if(id!==1&&id!==2&&id!==3||!unlocked(fresh,id))return fresh;
- const s=SHIFTS[id-1],steps=stepsOf(s),again=beginShift(fresh,id),old=(o as {order?:number}).order===undefined,t=old&&o.tally&&typeof o.tally==='object'?{...o.tally,raised:0}:o.tally,/* the chains were already up when an older save was made, so a shift under way stays past them */added=old&&o.phase!=='brief'?RIGGED+1:0,done=typeof o.step==='number'?o.step+added:NaN;
- if(!old&&o.order!==ORDER||!Number.isInteger(done)||!num(done,added,steps.length)||o.phase!=='brief'&&o.phase!=='work'&&o.phase!=='result'||!t||typeof t!=='object')return again;
- const tally=emptyTally();for(const k of Object.keys(tally) as (keyof Tally)[]){if(!num(t[k],0,1e7))return again;tally[k]=t[k];}
+ return readRun(o,SHIFTS[id-1],beginShift(fresh,id))??beginShift(fresh,id);
+}
+/** The work itself, checked against any plan. Null when it is not whole and believable. `again` is that plan's fresh start. */
+export function readRun(o:Partial<TrussSave>,s:ShiftPlan,again:TrussSave):TrussSave|null{
+ if(!o||typeof o!=='object'||o.v!==1)return null;const steps=stepsOf(s),old=(o as {order?:number}).order===undefined,t=old&&o.tally&&typeof o.tally==='object'?{...o.tally,raised:0}:o.tally,/* the chains were already up when an older save was made, so a shift under way stays past them */added=old&&o.phase!=='brief'?RIGGED+1:0,done=typeof o.step==='number'?o.step+added:NaN;
+ if(!old&&o.order!==ORDER||!Number.isInteger(done)||!num(done,added,steps.length)||o.phase!=='brief'&&o.phase!=='work'&&o.phase!=='result'||!t||typeof t!=='object')return null;
+ const tally=emptyTally();for(const k of Object.keys(tally) as (keyof Tally)[]){if(!num(t[k],0,1e7))return null;tally[k]=t[k];}
  const past=steps.slice(0,done),hooked=past.filter(q=>q.do==='hook').length,hung=past.filter(q=>q.do==='lamp').length,{hooks,hookMiss,lamps,final}=o;
- const rig=old?again.rig:readRig(o.rig);if(!rig)return again;
+ const rig=old?again.rig:readRig(o.rig);if(!rig)return null;
  const ok=num(o.pin,0,1)&&Array.isArray(hooks)&&(hooks.length===0||hooks.length===s.hoists.length)&&hooks.every(n=>num(n,-1,BEAMS.y))&&Array.isArray(hookMiss)&&hookMiss.length===hooked&&hookMiss.every(n=>num(n,0,HOOK.ring+.01))
   &&Array.isArray(lamps)&&lamps.length===hung&&lamps.every(l=>l&&num(l.x,HALL.x0,HALL.x1)&&num(l.miss,0,9)&&validAim(l.aim))&&final&&num(final.height,0,9)&&num(final.level,0,9);
- if(!ok||(o.phase==='result')!==(done===steps.length)||o.phase==='brief'&&done>0)return again;
- return {v:1,order:ORDER,rig,shift:id,phase:o.phase,step:done,pin:o.pin!,hooks:[...hooks!],hookMiss:[...hookMiss!],lamps:lamps!.map(l=>({x:l.x,aim:{pan:l.aim.pan,tilt:l.aim.tilt},miss:l.miss})),final:{height:final!.height,level:final!.level},tally,stars:fresh.stars};
+ if(!ok||(o.phase==='result')!==(done===steps.length)||o.phase==='brief'&&done>0)return null;
+ return {v:1,order:ORDER,rig,shift:again.shift,phase:o.phase,step:done,pin:o.pin!,hooks:[...hooks!],hookMiss:[...hookMiss!],lamps:lamps!.map(l=>({x:l.x,aim:{pan:l.aim.pan,tilt:l.aim.tilt},miss:l.miss})),final:{height:final!.height,level:final!.level},tally,stars:again.stars};
 }
