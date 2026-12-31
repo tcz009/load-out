@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {backOff,driveToBar} from './restock-driver';
+import {backOff,driveToBar,forksToLift} from './restock-driver';
 /** Phone-size emulation; genuine touch taps on camera/creep controls and native
  * keyboard hold for physical pickup. No state injection or accelerated clock. */
 test('restock: external cameras preserve driver, misplaced pallet is recovered',async({page},info)=>{
@@ -22,7 +22,7 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  const fit=await root.evaluate(e=>{const a=e.querySelector('.rs-status')!.getBoundingClientRect(),b=e.querySelector('.pt-stick')!.getBoundingClientRect(),buttons=[...e.querySelectorAll('.pt-drive button')].map(x=>x.getBoundingClientRect());return {gap:b.top-a.bottom,all44:buttons.every(r=>r.width>=44&&r.height>=44),overflow:document.documentElement.scrollWidth-innerWidth};});
  expect(fit.gap).toBeGreaterThan(0);expect(fit.all44).toBe(true);expect(fit.overflow).toBeLessThanOrEqual(0);console.log('phone-fit',fit);
  await snap('01-phone-pickup');
- await until('r','forkHeight','>',.234);await root.locator('[data-rs=creep]').tap();await until('w','inserted','>',.985);await stop();
+ await forksToLift(page);await root.locator('[data-rs=creep]').tap();await until('w','inserted','>',.985);await stop();
  await view();await expect(root).toHaveAttribute('data-view','forks');await snap('02-phone-forks-home');
  await view();await expect(root).toHaveAttribute('data-view','cab');await expect(root).toHaveAttribute('data-operator-visible','false');await expect(root).toHaveAttribute('data-hands-visible','true');await snap('03-phone-cab');
  // Held sideways, from the seat: the picture goes into the report, for somebody to look at the hands.

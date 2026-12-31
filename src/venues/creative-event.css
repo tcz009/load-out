@@ -186,32 +186,32 @@
 .ce-exhibition-heading[hidden]{display:none!important}
 
 /* Optional living preview: no overlay over the actual playable scene. */
-.ce-living{background:#eef3f8;color:#172c47;border:1px solid #b9c8d9;border-radius:12px;padding:12px;display:grid;gap:8px;margin:10px 0}
+.ce-living{background:#10263c;color:#e6f0fa;border:1px solid #496783;border-radius:12px;padding:12px;display:grid;gap:8px;margin:10px 0}
 .ce-living[hidden],.ce-living [hidden]{display:none!important}
 .lf-heading{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .lf-heading small,.lf-heading strong{display:block}
-.lf-heading small{font-size:10px;letter-spacing:.08em;color:#49647d}
+.lf-heading small{font-size:10px;letter-spacing:.08em;color:#9fc0dc}
 .lf-heading strong{font-size:18px}
 .ce-living p{margin:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-.ce-living button{min-height:42px;border-radius:8px;border:1px solid #647e9a;padding:8px 12px;background:#fff;color:#172c47;font:inherit;font-weight:700}
-.ce-living button[aria-pressed=true]{background:#173d65;color:white}
+.ce-living button{min-height:42px;border-radius:8px;border:1px solid #52718e;padding:8px 12px;background:#1b3450;color:#fff;font:inherit;font-weight:700}
+.ce-living button[aria-pressed=true]{background:#ffd360;color:#10263c;border-color:#ffd360}
 .ce-living [data-lf=controls]{display:grid;gap:8px}
 .ce-living select{max-width:100%;width:100%;min-height:44px;font:inherit}
 .ce-living label{display:grid;gap:4px;font-size:13px;font-weight:700}
 .lf-speeds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .lf-speeds button{padding:6px 2px}
 
-.ce-live .ce-living p,.ce-live .ce-living small{color:#29435d;opacity:1}
-.ce-live .ce-living [data-lf=task]{font-weight:600;border-left:3px solid #6385a5;padding:4px 8px;background:#e0e9f2;border-radius:4px}
-.lf-manager{display:grid;gap:8px;padding:10px;background:#e1eaf3;border:1px solid #a8bbce;border-radius:10px}
+.ce-live .ce-living p,.ce-live .ce-living small{color:#d6e6f5;opacity:1}
+.ce-live .ce-living [data-lf=task]{font-weight:600;border-left:3px solid #ffd360;padding:4px 8px;background:#17314a;border-radius:4px}
+.lf-manager{display:grid;gap:8px;padding:10px;background:#142d46;border:1px solid #496783;border-radius:10px}
 .lf-manager-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
-.lf-manager-head span{background:#173d65;color:#fff;border-radius:6px;padding:3px 8px}
-.lf-manager button[data-lf=dispatch]{background:#173d65;color:white}
-.lf-manager button[data-lf=dispatch]:disabled{background:#cbd5de;color:#415568}
+.lf-manager-head span{background:#2a5680;color:#fff;border-radius:6px;padding:3px 8px}
+.lf-manager button[data-lf=dispatch]{background:#ffd360;color:#10263c}
+.lf-manager button[data-lf=dispatch]:disabled{background:#2b4156;color:#b9c9d8}
 .lf-job-log summary{font-size:13px;font-weight:700}
-.lf-job-log ul{font-size:12px;padding-left:17px;margin:5px 0;color:#29435d}
-.lf-job-log li[data-status=complete]{color:#155c39;font-weight:700}
-.lf-job-log li[data-status=missed]{color:#9e3030;font-weight:700}
+.lf-job-log ul{font-size:12px;padding-left:17px;margin:5px 0;color:#d6e6f5}
+.lf-job-log li[data-status=complete]{color:#a9efc4;font-weight:700}
+.lf-job-log li[data-status=missed]{color:#ffb0a8;font-weight:700}
 
 /* Compact next-step strip: no additional modal or nested scroll. */
 .ce-job .ce-next{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:5px 6px;border:1px solid #ad8840;border-radius:7px;background:#182d42}
@@ -276,10 +276,10 @@
 .ce-job .ce-drag-tools [data-ce-action=copy-selected]{min-height:34px}
 
 /* Keep visitor summary lines distinct in the narrow live-event panel. */
-.ce-living [data-lf=experience-panel] summary{font-weight:750;color:#172c47;cursor:pointer}
+.ce-living [data-lf=experience-panel] summary{font-weight:750;color:#ffde83;cursor:pointer}
 .ce-living [data-lf=experience-panel][open] summary{margin-bottom:6px}
 .ce-living [data-lf=experience-panel] small{display:block;margin-top:6px;line-height:1.35;overflow-wrap:anywhere}
-.ce-living [data-lf=experience-visits]{border-top:1px solid #b9c8d9;padding-top:5px}
+.ce-living [data-lf=experience-visits]{border-top:1px solid #496783;padding-top:5px}
 
 
 /* A 320×568 portrait must have a real scrollable builder, not merely a

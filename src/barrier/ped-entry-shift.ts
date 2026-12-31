@@ -1,3 +1,4 @@
+import {inSteps} from '../plant/picture-time';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
 import {kitModel,loadKitModels} from '../truss/kit-models';
@@ -228,13 +229,17 @@ export class PedEntryShift{
  private projectTarget(){const next=pedEntryNext(this.state);if(!next)return;const q=position(next).project(this.camera);this.view.dataset.targetX=String((q.x*.5+.5)*this.view.clientWidth);this.view.dataset.targetY=String((.5-q.y*.5)*this.view.clientHeight);}
  private resize(){const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));this.renderer.setSize(w,h,false);this.frame();const footer=this.root.querySelector('.bc-footer')!.getBoundingClientRect().height,controls=this.root.querySelector('.bc-challenge')!.getBoundingClientRect().height;document.documentElement.style.setProperty('--bc-caption-offset',String(Math.round(footer+controls))+'px');this.renderer.render(this.scene,this.camera);}
  update(dt:number){
-  if(this.dead)return;this.time+=dt;
+  if(this.dead)return;inSteps(dt,d=>this.advance(d));if(this.dead)return;
+  this.root.dataset.gateAngles=this.gatesAngle.map(a=>a.toFixed(3)).join(',');this.root.dataset.guestVisible=String(this.visitors.filter(p=>p.actor.root.visible).length);this.root.dataset.guestInGate=String(this.visitors.filter(p=>p.actor.root.visible&&Math.abs(p.actor.root.position.z-ENTRY_GATE_Z)<1.15).length);this.root.dataset.moving=String(!!this.move);this.pedestrians.publish(this.root);
+  if(this.closeView)this.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+ }
+ private advance(dt:number){
+  this.time+=dt;
   if(this.delivering){this.delivery=Math.min(1,this.delivery+dt*(reduce()?8:.85));this.positionStock(SHIP_OFFSET*(1-this.delivery));if(this.delivery===1){this.delivering=false;this.state=pedEntryStep(this.state,{type:'delivery'}).state;this.sync();}}
   if(this.move)this.advanceCarry(dt);
   else if(this.state.phase==='build'||this.state.phase==='strike'||this.state.phase==='complete'||this.state.phase==='inspect'||this.state.phase==='demo'||this.state.phase==='ready-strike'){this.placeCrew(CREW_REST,dt,this.solids(),0,CREW_REST.clone().add(v(0,-1)));}
   if(this.state.phase==='demo'||this.state.phase==='ready-strike'){this.updateDemo(dt);if(this.state.phase==='ready-strike')this.sync();}
-  this.root.dataset.gateAngles=this.gatesAngle.map(a=>a.toFixed(3)).join(',');this.root.dataset.guestVisible=String(this.visitors.filter(p=>p.actor.root.visible).length);this.root.dataset.guestInGate=String(this.visitors.filter(p=>p.actor.root.visible&&Math.abs(p.actor.root.position.z-ENTRY_GATE_Z)<1.15).length);this.root.dataset.moving=String(!!this.move);this.pedestrians.publish(this.root);
-  if(this.closeView)this.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  return !this.dead;
  }
  destroy(){this.dead=true;this.chat.destroy();this.controller.abort();this.observer.disconnect();this.audio.stopVoice();this.crew.dispose();this.stewards.dispose();this.publicCrew.forEach(c=>c.dispose());this.sharedModels.forEach(g=>g.removeFromParent());document.documentElement.style.removeProperty('--bc-caption-offset');const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();this.scene.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

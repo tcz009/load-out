@@ -37,15 +37,15 @@ it('a player brushed by two lifts at once can always walk out from between them,
  for(const push of [true,false]){
   const j=start();for(let i=0;i<40;i++)j.step(DT,{});
   // Two pairs with a piece each, one either side, and neither able to get on.
-  const [,a,,b]=j.pairs,set=(p:typeof a,x:number,z:number,piece:number,to:number,dx:number,dz:number)=>{Object.assign(p,{job:'carry',piece,to,c:{x,z},path:[{x:x+dx,z:z+dz}],area:[{x:.3,z:1.7,hx:1.7,hz:.8,yaw:0}],last:[],t:0,y:1});j.s.stand[piece]=false;p.who.forEach((w,i)=>{w.stop();w.x=x+(i?1.42:-1.42);w.z=z;});};
+  const [,a,b]=j.pairs,set=(p:typeof a,x:number,z:number,piece:number,to:number,dx:number,dz:number)=>{Object.assign(p,{job:'carry',piece,to,c:{x,z},path:[{x:x+dx,z:z+dz}],area:[{x:.3,z:1.7,hx:1.7,hz:.8,yaw:0}],last:[],t:0,y:1});j.s.stand[piece]=false;p.who.forEach((w,i)=>{w.stop();w.x=x+(i?1.42:-1.42);w.z=z;});};
   const hold=()=>{set(a,1.628,2.137,45,5,0,-1);set(b,-.978,1.153,24,4,1,0);};j.me.stop();j.me.x=.259;j.me.z=1.691;hold();
   for(let i=0;i<9/DT;i++){j.step(DT,push&&i<2/DT?{want:{x:1,z:0}}:{});hold();}
   expect(Math.hypot(j.me.x-.259,j.me.z-1.691),push?'with the stick':'left to it').toBeGreaterThan(.8);
  }
 });
 it('a load left at an angle against the end of the lorry, with somebody stood right beside it, can always be got out',()=>{
- const j=start(),a=new EndAssist();while(j.s.phase==='work'&&!(j.out>=5&&j.motion.carrying)&&j.s.time<600){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
- a.drop(j);Object.assign(j.motion.pose,{x:16.134,z:-12.375,heading:-2.183,speed:0,steer:0,fork:.357});Object.assign(j.loader,{x:15.302,z:-14.173});for(let i=0;i<1/DT;i++)j.step(DT,{});
+ /* a shift where the player has the last one on the forks, not one of ours */let j=start(),a=new EndAssist();for(let late=0;late<8;late++){j=start();a=new EndAssist();for(let i=0;i<late*5/DT;i++)j.step(DT,{});while(j.s.phase==='work'&&!(j.out>=5&&j.motion.carrying)&&j.s.time<600){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}if(j.s.phase==='work'&&j.motion.carrying)break;}
+ expect(j.s.phase).toBe('work');expect(j.motion.carrying).toBe(true);a.drop(j);Object.assign(j.motion.pose,{x:16.134,z:-12.375,heading:-2.183,speed:0,steer:0,fork:.357});Object.assign(j.loader,{x:15.302,z:-14.173});for(let i=0;i<1/DT;i++)j.step(DT,{});
  const b=new EndAssist(),from=j.s.time,s=seen();while(j.s.phase==='work'&&j.s.time<from+90){const o=b.next(DT,j);if(o.press)j.press();j.step(DT,o.input);solid(j,s);}
  expect(j.s.phase).toBe('result');expect(Math.hypot(j.loader.x-LOADER.x,j.loader.z-LOADER.z),'back in their place').toBeLessThan(.4);
 },60000);

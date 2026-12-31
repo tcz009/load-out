@@ -1,3 +1,4 @@
+import {inSteps} from '../plant/picture-time';
 import * as T from 'three';
 import {welded} from '../render/scene-performance';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -146,12 +147,17 @@ export class PhysicalAccessRound{
   this.q<HTMLButtonElement>('[data-pt=restart]').hidden=!this.complete;this.q<HTMLButtonElement>('[data-pt=recover]').hidden=this.active?.phase!=='blocked';
   this.q<HTMLElement>('.pt-stick').classList.toggle('locked',!!this.active||this.complete);
  }
- update(dt:number){if(this.dead)return;
+ /** Everything but the picture, in small steps, with the stick held for each of them. */
+ private advance(dt:number){
   if(this.active){this.active.tick(dt);if(this.active.phase==='blocked'){this.drive.stop();this.controls.clear();}else if(!this.active.busy)this.settle();}
   else if(!this.complete){const u=this.controls.read(),travel=this.drive.step(u,dt);if(this.drive.pose.speed<-.03)this.direction=-1;else if(this.drive.pose.speed>.03)this.direction=1;
    if(this.drive.blocked){this.note='Blocked by '+this.drive.blocked+'. Choose another clear route.';if(!this.contactLatch){this.contactLatch=true;this.error(this.note);}}
    else if(Math.abs(u.throttle)<.05||travel>.015)this.contactLatch=false;this.syncCart();this.completeIfReady();
    if(travel>.001)this.audioOn();if(this.engine)this.engine.setVolume(.09+.28*Math.min(1,Math.abs(this.drive.pose.speed)/3.3));}
+  return !this.dead;
+ }
+ update(dt:number){if(this.dead)return;
+  inSteps(dt,d=>this.advance(d),()=>{if(this.active)return false;const u=this.controls.read();return Math.hypot(u.throttle,u.steer)>.05&&'steering';});if(this.dead)return;
   this.savedTimer+=dt;if(this.savedTimer>=1){this.savedTimer=0;this.save();}
   this.publish();this.viewCamera();this.quality.frame();this.renderer.render(this.scene,this.camera);
  }

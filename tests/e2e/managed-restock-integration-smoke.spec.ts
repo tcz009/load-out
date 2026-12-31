@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {backOff,driveToBar} from './restock-driver';
+import {backOff,driveToBar,forksToLift} from './restock-driver';
 import {expectSupportClear,expectSupportBadge,supportCareerState} from './support-completion-helpers';
 /** Native keyboard and normal Workshop navigation. Only the rendered HUD's
  * read-only data is inspected; no simulation clock, pose or stock mutation. */
@@ -32,7 +32,7 @@ test('merged managed Restock: actual first pallet wrong-drop recovery, physical 
   if(!i){await root.locator('[data-rs=action]').click();await phase('stage');expect(await status('supplier')).toBe('on-site');expect(await status(forkTask)).toBe('open');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).toContain('restock:lorry-jack');expect(await claims()).not.toContain('restock:vehicle:F25');await snap('02b-cold-crew-staging-owned-pallet');}await phase('pickup');await expect(root).toHaveAttribute('data-active-id',pallet);await expect(root).toHaveAttribute('data-ledger-at','slot');expect(await status(forkTask)).toBe('assigned');expect(await status(barTask)).toBe('open');expect(await claims()).toContain('restock:vehicle:F25');expect(await claims()).toContain('restock:pallet:'+pallet);expect(await claims()).not.toContain('restock:pallet-jack');
   if(i===0){const fit=await root.evaluate(e=>{const a=e.querySelector('.rs-status')!.getBoundingClientRect(),b=e.querySelector('.pt-stick')!.getBoundingClientRect(),buttons=[...e.querySelectorAll('.pt-drive button')].map(x=>x.getBoundingClientRect());return {gap:b.top-a.bottom,all44:buttons.every(r=>r.width>=44&&r.height>=44),overflow:document.documentElement.scrollWidth-innerWidth};});expect(fit.gap).toBeGreaterThan(0);expect(fit.all44).toBe(true);expect(fit.overflow).toBeLessThanOrEqual(0);console.log('phone-fit',fit);}
   await snap('03-pallet-'+(i+1)+'-on-lift');
-  const d=await read();if(Number(d.forkHeight)<.23)await until('r','forkHeight','>',.234);
+  await forksToLift(page);
   // Approach quickly along the shared service road, then creep into the
   // physical openings. No test pose or contact injection.
   if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}

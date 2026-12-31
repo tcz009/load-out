@@ -1,3 +1,4 @@
+import {inSteps,pictureTime} from '../plant/picture-time';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
@@ -711,7 +712,18 @@ class BarrierJob {
   this.root.dataset.crewTravel=String(Math.round(solo.travel*100));
  }
  update(dt:number){
-  this.pedestrians.publish(this.root);
+  this.pedestrians.publish(this.root);inSteps(dt,d=>this.advance(d));
+  if(this.delivery){const z=this.delivery.root.position.z;this.sound.loop('buggy','machine.diesel_idle',Math.abs(z-this.buggyAt)>.0005,{volume:.35,rate:1.1});this.buggyAt=z;}
+  this.show?.update(dt,this.open,this.time,reduce());
+  if(this.closeView&&(this.move||this.walkBack))this.frameCamera();
+  const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
+  if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
+  if(this.directPed)this.syncDirect();
+  this.directPed?.drives(dt);this.cast.update(dt,this.camera,this.renderer.domElement.height);
+  this.quality.frame();this.renderer.render(this.scene,this.camera);
+ }
+ /** The job itself, one small step: people walk round things only when no step is long. */
+ private advance(dt:number){
   if(this.directPed&&!this.move){
    const d=this.directPed,old=d.phase,actor=this.crew.actors[0];
    if(d.updateCollectSpotter(actor,this.pedestrians,this.pedestrianSolids(),dt)){if(this.closeView)this.frameCamera();}
@@ -765,14 +777,6 @@ class BarrierJob {
    this.delivery?.place(Math.max(DELIVERY_TO,DELIVERY_FROM-t*2.2));
    if(this.job.id!=='met'&&this.job.id!=='heras')this.moveGuests(t,dt);
   }
-  if(this.delivery){const z=this.delivery.root.position.z;this.sound.loop('buggy','machine.diesel_idle',Math.abs(z-this.buggyAt)>.0005,{volume:.35,rate:1.1});this.buggyAt=z;}
-  this.show?.update(dt,this.open,this.time,reduce());
-  if(this.closeView&&(this.move||this.walkBack))this.frameCamera();
-  const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
-  if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
-  if(this.directPed)this.syncDirect();
-  this.directPed?.drives(dt);this.cast.update(dt,this.camera,this.renderer.domElement.height);
-  this.quality.frame();this.renderer.render(this.scene,this.camera);
  }
  /** Guests walk in from beyond the near edge: through the gate, or up to the
   * pit line where they stay for the show. */
@@ -873,7 +877,7 @@ export class BarrierShift {
  /** The How to card reads which shift is open from here. */
  private opened(id:string){this.menu.hidden=true;this.root.dataset.howTo=id;}
  private menuBack(){this.active?.destroy();this.active=null;delete this.root.dataset.howTo;this.menu.hidden=false;this.renderMenu();const back=this.returnTo;this.returnTo='';this.menu.querySelector<HTMLButtonElement>(back||'button[data-job]')?.focus();}
- update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift||this.active instanceof PitTeamShift)this.active.update(dt,rawDt);else this.active?.update(dt);}
+ update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift||this.active instanceof PitTeamShift)this.active.update(dt,rawDt);else this.active?.update(pictureTime(rawDt));}
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
 /** Opens the list of shifts. Each shift loads its own art when it is picked, and says so. */

@@ -14,7 +14,7 @@ test('new festival visitor needs visit installed sites, pause and resume without
  const before=await ledgerState(page);
  await action('go').click();await operation(root,'open').click();
  const panel=root.locator('.ce-living'),xp=panel.locator('[data-lf=experience-panel]');
- await panel.getByRole('button',{name:'Start preview'}).click();await expect(xp).toBeVisible();
+ await panel.getByRole('button',{name:'Let people in'}).click();await expect(xp).toBeVisible();
  await xp.locator('summary').click();
  await expect(panel.locator('[data-lf=experience-kit]')).toContainText('Burger food van');await expect(panel.locator('[data-lf=experience-kit]')).toContainText('Portable event toilet');
  await panel.getByRole('button',{name:'4×'}).click();

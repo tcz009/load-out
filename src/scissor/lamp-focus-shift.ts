@@ -7,6 +7,7 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,type Aim} from '../plant/lamp-focus';
 import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
@@ -206,7 +207,7 @@ export class LampFocusShift{
  }
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
   this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);

@@ -50,7 +50,7 @@ export function storyAdvanceLabel(s:FestivalStory):string|undefined{
 export function applyFestivalStory(s:FestivalStory,command:StoryCommand):StoryResult{
  if(command.kind==='next'){
   if(s.phase!=='chapter-complete'||storyDone(s))return fail(s,'Finish this chapter first.');
-  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Squirrel Park build day. Set the infrastructure once for both weekends.');
+  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Squirrel Park build day. Build it once, it stays up for both weekends.');
  }
  if(command.kind==='handover'){
   if(s.phase!=='handover')return fail(s,'No overnight handover is waiting.');

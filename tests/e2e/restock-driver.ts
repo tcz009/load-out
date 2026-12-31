@@ -53,5 +53,26 @@ export const backOff=async(page:Page,k:number,seen?:Parameters<typeof driveWay>[
 };
 export const driveBack=async(page:Page,k:number,seen?:Parameters<typeof driveWay>[2])=>driveWay(page,steps(returnLegs(k)[0],await from(page)),seen);
 /** Up to the pallet on the lift, steering on to its middle as anybody would, forks nearly home. */
-export const noseIn=async(page:Page)=>{const a=await from(page);return driveWay(page,[{kind:'drive',path:[a,{x:0,z:PICK_Z+PICKED+1.9},{x:0,z:PICK_Z+PICKED+.12}],reverse:false,speed:.7}]);};
+export const noseWay=(a:{x:number;z:number}):AssistStep[]=>[{kind:'drive',path:[a,{x:0,z:PICK_Z+PICKED+1.9},{x:0,z:PICK_Z+PICKED+.12}],reverse:false,speed:.7}];
+export const noseIn=async(page:Page)=>driveWay(page,noseWay(await from(page)));
+/** Fork heights from which the machine levels itself into a pallet on the lift, with a hand's width to spare. */
+export const FORKS={low:.2,high:.36} as const;
+type Lever={read:()=>Promise<{fork:number;clock:number}>;/** how far the lift lever is pushed, up or down; 0 lets go */push:(v:number)=>Promise<void>};
+/** The forks to the height of the openings. A lever held until the picture shows the height is let go too late on a slow
+ * machine, and forks above the openings only push against the pallet. So, as anybody would: let go, see where they
+ * stopped, and put it right with a gentler push each time. */
+export async function setForks({read,push}:Lever){
+ const still=async()=>{let a=await read();for(let n=0;n<4000;n++){const b=await read();if(b.clock>a.clock){if(b.fork===a.fork)return b.fork;a=b;}}throw Error('The forks never came to rest: '+JSON.stringify(a));};
+ let h=await still();
+ for(let go=0;h<FORKS.low||h>FORKS.high;go++){
+  if(go>7)throw Error('Cannot set the forks: '+h);const up=h<FORKS.low;await push((up?1:-1)*Math.max(.2,.6**go));
+  try{for(let n=0;;n++){const f=(await read()).fork;if(up?f>=FORKS.low:f<=FORKS.high)break;if(n>4000)throw Error('The forks do not move: '+f);}}finally{await push(0);}
+  h=await still();
+ }
+}
+export async function forksToLift(page:Page){
+ const b=(await page.locator(root+' .pt-lift').boundingBox())!,x=b.x+b.width/2,y=b.y+b.height/2;
+ await setForks({read:async()=>{await page.waitForTimeout(12);const r=await readRestock(page);return {fork:r.pose.fork,clock:r.clock};},
+  push:async v=>{if(!v)return page.mouse.up();await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-Math.sign(v)*(.12+.88*Math.abs(v)**(1/1.3))*b.height*.25);}});
+}
 export {WAIT_AXLE};

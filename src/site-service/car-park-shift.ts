@@ -1,3 +1,4 @@
+import {pictureTime} from '../plant/picture-time';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
@@ -611,9 +612,11 @@ export class CarParkShift{
   }else{const o=V(tall?4.2:4.8,(tall?4.8:4.4)*(1+pitch*.6),tall?7.1:5.5).multiplyScalar(zoom).applyAxisAngle(V(0,1,0),yaw);eye=target.clone().add(o);fov=tall?58:49;}
   this.cameraEye.lerp(eye,k);this.focus.lerp(target,k);this.camera.position.copy(this.cameraEye);this.camera.lookAt(this.focus);if(Math.abs(this.camera.fov-fov)>.01){this.camera.fov=lerp(this.camera.fov,fov,k);this.camera.updateProjectionMatrix();}
  }
- update(dt:number,_raw=dt){
-  if(this.dead)return;const job=this.turn.run(Math.min(.1,dt),d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  this.syncKit();this.syncJoints();this.crew.update(Math.min(.1,dt),this.camera,this.renderer.domElement.height,job);this.hear(Math.min(.1,dt));this.look(Math.min(.1,dt));
+ /** Pushing the stick: walking somebody, or waving a car. */
+ private get steering(){if(this.turn.on)return false;const i=this.controls.read();return Math.hypot(i.throttle,i.steer)>.05||Math.abs(i.lift)>.1;}
+ update(dt:number,raw=dt){
+  if(this.dead)return;const total=pictureTime(raw,this.steering&&'steering'),job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  this.syncKit();this.syncJoints();this.crew.update(total,this.camera,this.renderer.domElement.height,job);this.hear(total);this.look(total);
   const w=this.root.clientWidth,h=this.root.clientHeight,next=this.actions()[0],wave=this.waving;
   const me=this.me(),foot=!this.turn.on&&!this.busy&&me&&next?.at&&this.atHand()?.id!==next.id?{x:me.actor.root.position.x,z:me.actor.root.position.z}:null;
   const lead=foot&&me?this.leading.look(Math.min(.1,dt),me.crew,foot,this.actions().filter((b):b is Btn&{at:PedestrianPoint}=>!!b.at),this.footSolids(me.actor),(this.park.hands[me.crew]??[]).length):null,task=this.leading.task;if(!foot)this.leading.reset();

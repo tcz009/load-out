@@ -1,6 +1,6 @@
 import {expect,test,type Page,type Locator} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-import {backOff,driveToBar} from './restock-driver';
+import {backOff,driveToBar,forksToLift} from './restock-driver';
 import {playCarPark} from './car-park-player';
 /** Real navigation, one browser context; no state, clocks, positions, stock or completion seeded. */
 test('combined Plant Drop, Fizzy Pop Run and Car Park normal menu and actual handover',async({page},info)=>{
@@ -15,7 +15,7 @@ test('combined Plant Drop, Fizzy Pop Run and Car Park normal menu and actual han
  const until=async(key:string,field:string,op:'>'|'<'|'=',value:number|string)=>{await page.keyboard.down(key);try{await page.waitForFunction(({field,op,value})=>{const d=(document.querySelector('.restock-shift') as HTMLElement)?.dataset,actual=d?.[field];if(actual===undefined)return false;return op==='='?actual===String(value):op==='>'?Number(actual)>Number(value):Number(actual)<Number(value);},{field,op,value},{timeout:120000});}finally{await page.keyboard.up(key);}};
  const stop=()=>page.waitForFunction(()=>Math.abs(Number((document.querySelector('.restock-shift') as HTMLElement)?.dataset.speed))<.025,undefined,{timeout:45000});
  await rest.locator('[data-rs=action]').click();await phase('ready');await rest.locator('[data-rs=action]').click();await phase('pickup');await expect(rest).toHaveAttribute('data-active-id','pop-1');await snap('04-restock-pallet-on-lift',rest);
- if(Number((await read()).forkHeight)<.23)await until('r','forkHeight','>',.234);if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
+ await forksToLift(page);if(Number((await read()).forkZ)>4.5){await until('w','forkZ','<',4.5);await stop();}
  await rest.locator('[data-rs=creep]').click();await until('w','inserted','>',.985);await stop();await rest.locator('[data-rs=view]').click();await snap('05-restock-physical-forks',rest);await until('r','phase','=','carry');await expect(rest).toHaveAttribute('data-ledger-at','fork');await snap('06-restock-carried-stock',rest);
  await until('r','forkHeight','>',.36);await rest.locator('[data-rs=view]').click();await rest.locator('[data-rs=view]').click();await expect(rest).toHaveAttribute('data-view','rear');await rest.locator('[data-rs=creep]').click();await driveToBar(page,0);await snap('07-restock-at-bar',rest);await until('f','phase','=','clear');await expect(rest).toHaveAttribute('data-ledger-at','bay');await backOff(page,0);await expect(rest).toHaveAttribute('data-delivered','1',{timeout:120000});await expect(rest).toHaveAttribute('data-total','96');await expect(rest).toHaveAttribute('data-stage-index','1',{timeout:120000});await snap('08-restock-first-pallet-checked-in',rest);
  await rest.locator('[data-rs=exit]').click();await expect(rest).toHaveCount(0);await expect(page.locator('#screen-workshop')).toBeVisible();

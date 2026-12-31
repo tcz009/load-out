@@ -19,18 +19,18 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - Forks travel up a bit, loaded or empty, and go down again to go in or to park (rule 70).
 - Nobody stands against a machine the player is turning: they step off and let it round.
 - Nobody can hold the job up for good. Stand where a carried piece has to go and the crew ask; after about four seconds without the stick the player steps aside by themselves. Boxed in at the wheel, or knocking to and fro against another forklift, that forklift rolls back and waits till they are out.
-- The crew leave the ground beside the player's next piece clear, so there is always room to lift it.
-- Late costs the tip, never the job. The three crew buttons work from any point, up to 4x.
+- The crew leave the ground beside the player's next piece clear, so there is always room to lift it, and start nothing across the way it has to go. If somebody is still on it when the player lifts, the screen says so.
+- Late costs the tip, never the job. The three crew buttons work from any point, up to 4x, with one known gap: at the end with no crane, a cab left askew right beside our own loaded forklift can leave both waiting for each other for good, and the crew buttons do not free it (2 of 300 test shifts; the cab can still be driven by hand).
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
 ## Who is in it
-Nine of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`): the player and their mate, three more pairs, and one at the lorry. **GUESS**: who does what. A caterer and a DJ make up the numbers in the last pair, because only seven of the nine are in work clothes. The people sat in the forklifts are still the plain shared driver.
+Seven of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`): the player and their mate, two more pairs, and one at the lorry. **GUESS**: who does what. All seven are in work clothes; the caterer and the DJ who made up a third pair have gone. The people sat in the forklifts are still the plain shared driver.
 
 ## Still a GUESS, all in `src/stadium/end-plan.ts`
 - The order in `STRIP`, and that each bay keeps to it on its own.
 - A scaffold stand of three rows in two bays, with banks of three seats, 2 m by 1 m decks and folding frame. Front row decks lie on the matting.
 - The front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage.
-- Two people to a piece, four pairs. Six banks, nine decks or twelve frames to a stillage, then strapped.
+- Two people to a piece, three pairs: the player's and two more. With a third pair of crew the stand came down no sooner, they only waited for each other. Six banks, nine decks or twelve frames to a stillage, then strapped.
 - Empty stillages wait in front of the stand, and one spare is brought up by forklift.
 - Lane A in front of the stand; behind the rows one lane out and one back, one way. Tape and arrows on the matting.
 - One machine at a time at the lorry. Two lorries of three stillages, side on inside the stadium.
