@@ -569,7 +569,7 @@ export class ToiletScene{
   * with one that was left askew, there is only the plain arrow. */
  private leadOn():Lead|null{
   const live=this.onForks,m=this.motion;if(!live||this.auto||!this.driving||!m.carrying){this.way=null;return null;}
-  if(this.way?.unit!==live){const mark=markFor(this.state,live.unit,live.unit.mark),h=mark?wrapAngle(mark.mark.yaw-wrapAngle(live.at.yaw-m.pose.heading)):0;this.way=mark&&{unit:live,mark,way:CarryWay.plan(m.pose,mark.mark,h,LOADS[live.unit.kind],this.reach,this.solids(live,false))};}
+  if(this.way?.unit!==live){const mark=markFor(this.state,live.unit,live.unit.mark),h=mark?wrapAngle(mark.mark.yaw-wrapAngle(live.at.yaw-m.pose.heading)):0;this.way=!mark?null:{unit:live,mark,way:CarryWay.plan(m.pose,mark.mark,h,LOADS[live.unit.kind],this.reach,this.solids(live,false))};}
   const lead=this.way?.way?.look(m.pose);return lead&&!lead.lost?lead:null;
  }
  /** Tape where it goes, and an arrow that points the way: on foot and on the forklift alike. */
