@@ -1,3 +1,4 @@
+import {setHtml} from '../ui/steady-text';
 import {photoButton} from '../ui/shift-photo';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
@@ -441,12 +442,12 @@ export class LogisticsShift {
   if(s.phase==='dispatch')html=B(this.job.mode==='arena'?'Load folded dolly onto truck':this.job.mode==='queue'?'Load cart onto truck':this.steel?'Load stillages onto truck':'Load stillage onto truck','dispatch');
   if(s.phase==='complete')html=loading?'<p>LOADING OUT</p>':'<p>FULL SHIFT COMPLETE · '+s.mistakes+' corrections</p>'+B('Play again','reset');
   if(this.steel&&['delivery','collect','strike-delivery','dispatch'].includes(s.phase)){const watch=this.steel.hands==='watch';html+='<div class="bl-hands" role="group" aria-label="Who drives the forklift">'+B('You drive','hands','drive',false,!watch)+B('Crew drive','hands','watch',false,watch)+'</div>';}
-  this.controls.innerHTML=html;
+  setHtml(this.controls,html);
   this.plan.hidden=!(s.phase==='survey'||s.phase==='build'||s.phase==='inspect'||s.phase==='strike')||!!(this.job.survey&&this.motion);
-  this.plan.innerHTML=s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
+  setHtml(this.plan,s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
    const fitted=s.installed.includes(t.id),placed=s.placed.includes(t.id),enabled=this.fleetReady&&!this.working&&s.phase==='build'&&s.kind&&!s.active&&!placed;
    return '<button class="bl-slot '+(fitted?'fitted':placed?'loose':'')+'" data-slot="'+t.id+'" data-bl="fit" data-value="'+t.id+'" '+(!enabled?'disabled':'')+' aria-label="'+t.id+' '+LOGISTICS_NAMES[t.kind]+' '+logisticsTurnLabel(this.job,t.turn)+'">'+t.id+' '+(this.job.mode&&!this.job.survey?'':kindCode[t.kind]+' ')+logisticsTurnLabel(this.job,t.turn)+(fitted?' ✓':'')+'</button>';
-  }).join('');
+  }).join(''));
   this.resize();this.sceneSync();
  }
  /** Site crew and driver on the ordinary deliveries. Steelshield brings its own crew, so nobody here speaks for them. */
