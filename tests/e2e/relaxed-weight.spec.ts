@@ -75,14 +75,14 @@ test('a lopsided but tidy load leaves with all three stars and a calm meter', as
 
 test('a tight-balance job says so, marks a lopsided load, and still lets it go', async ({ page }) => {
   test.setTimeout(300_000);
-  await start(page, 30);
+  await start(page, 60);
   await loadUpTheLeft(page);
   const metrics = await page.evaluate(() => (window as any).__loadout.play.metrics());
   expect(metrics.balance).toBeLessThan(70);
   await expect(page.locator('#balance-fill')).toHaveClass(/is-bad/);
   await expect(page.locator('#send-btn')).toHaveAttribute('aria-disabled', 'false');
   await send(page);
-  expect(await page.evaluate(() => (window as any).__loadout.save.stars.L030)).toBe(1);
+  expect(await page.evaluate(() => (window as any).__loadout.save.stars.L060)).toBe(1);
 });
 
 test('a lopsided flatbed in the forklift load game can be strapped and sent', async ({ page }) => {
@@ -120,7 +120,8 @@ test('a lopsided flatbed in the forklift load game can be strapped and sent', as
   }
   const [balance, floor] = await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
-    return [ff.truckMetrics().minBalance, ff.level.balanceMin];
+    // The old rule refused below the shift's own floor, or 20 where it named none.
+    return [ff.truckMetrics().minBalance, ff.level.balanceMin ?? 20];
   });
   expect(balance).toBeLessThan(floor);
   await page.locator('[data-ff="send"]').click();
