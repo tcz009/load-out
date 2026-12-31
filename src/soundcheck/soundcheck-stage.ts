@@ -17,7 +17,7 @@ import {floorOf} from '../render/arrivals/beats';
 import {CrewTurnsUp,onFoot} from '../render/arrivals/crew-turns-up';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {LIGHTS,STAND,STANDS,StageLights,type LampState,type LampHold,ROUND} from './soundcheck-lights';
+import {LIGHTS,STAND,STANDS,StageLights,type LampState,type LampHold,HANDLE_WAY} from './soundcheck-lights';
 import {CHANNELS,HOLES,NAMES,WRONG_HOLE,type Channel,type Fault,type FixTask,type Place,type Step} from './soundcheck-plan';
 import {HITS,LOOP,SNARE} from './soundcheck-sound';
 /** The festival stage in the afternoon, set for the band and with nobody in the field yet. The desk is at the side of it.
@@ -167,10 +167,11 @@ export class SoundStage{
   if(!w)return this.carrying?{holds:[this.grip(this.palm(.13),V(.1,.8,.6).applyAxisAngle(UP,y),V(-.3,.2,-.9),-1,y),this.grip(this.palm(-.13),V(-.1,.8,.6).applyAxisAngle(UP,y),V(.3,.2,-.9),1,y)],lean:.02,low:0}:{holds:null,lean:0,low:0};
   if(w.kind==='knob'){const a=(w.turn-.5)*2*SWING,k=knobAt(w.ch);return {holds:[this.grip(k,V(1,0,0).applyAxisAngle(UP,y+REST-a),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y-.03,DESK.z+.34),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
   if(w.kind==='fader'){const f=faderAt(w.lamp,w.turn);return {holds:[this.grip(f.add(V(0,.01,0)),V(1,0,0).applyAxisAngle(UP,y+REST),V(-.3,.4,-.9),-1,y),this.hand(V(DESK.x+.29,KNOB_Y+.005,LIGHT_DESK.z+.27),V(0,-1,0),V(.3,.35,-.9),1,y)],lean:.14,low:0};}
-  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand is round the back end of it, whatever the right one does */back=()=>this.hand(on('back'),l.along(i,ROUND.clone()).applyAxisAngle(UP,-y),V(.1,-.95,-.2),1,y);
-   if(w.kind==='aim')return {holds:[this.lamps[i].turning?{...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),-1,y),from:l.onYoke(i,V(0,0,-1),true)}:this.hand(on('yoke'),l.onYoke(i,V(1,0,0)).applyAxisAngle(UP,-y),V(-.1,-.5,-.85),-1,y),back()],lean:.13,low:0};
-   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),this.hand(on('end'),l.along(i,V(-1,0,0)).applyAxisAngle(UP,-y),V(.6,-.75,-.3),1,y)],lean:.04,low:0};
-   return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),this.hand(on('side'),V(-1,0,0),V(.4,-.4,-.8),1,y)],lean:0,low:0};}
+  if(w.kind==='aim'||w.kind==='light'){const l=this.lights,i=w.lamp,on=(what:LampHold)=>l.hold(i,what),/* the left hand has the handle, whatever the right one does */back=():Hold=>({...this.grip(on('back'),l.along(i,HANDLE_WAY.clone()),V(.35,-.45,-.8),1,y),elbow:V(.5,-.6,-.6).applyAxisAngle(UP,y)}),clamp=(out:number):Hold=>({...this.grip(on('clamp'),l.onYoke(i,V(0,1,0),true),V(),out,y),from:l.onYoke(i,V(0,0,-1),true)});
+   // Swinging and clamping are one hold: the bar is slack in the hand until it is turned.
+   if(w.kind==='aim')return {holds:[clamp(-1),back()],lean:.08,low:0};
+   if(w.task.fault==='dead')return {holds:[this.grip(on('plug'),l.along(i,V(0,0,1)),V(-.75,-.45,-.45),-1,y),back()],lean:.04,low:0};
+   return {holds:[this.grip(on('frame'),V(0,1,0),V(-.3,-.5,-.8),-1,y,'Grip_Pin'),{...clamp(1),from:l.onYoke(i,V(0,-.4,.9))}],lean:.2,low:0};}
   const t=w.task,v=t.value,p=this.plugs;
   if(t.fault==='thin'){const g=this.booms.drums,on=(x:number,h:number,z:number)=>g.localToWorld(V(x,h,z));g.updateMatrixWorld(true);return {holds:[this.grip(on(0,1.13,.03),V(0,1,0),V(-.35+.7*v,-.1,-.9),-1,y),this.grip(on(0,.92,0),V(0,1,0),V(.4,-.1,-.9),1,y)],lean:.02,low:0};}
   if(t.fault==='dead'){const at=between(v).addScaledVector(BOX_OUT,.035);return {holds:[this.grip(at,BOX_OUT.clone().negate(),V(-.85,.45,-.3),-1,y,'Grip_Pin'),this.hand(V(BOX.x-.26,PLATE.y+.13,BOX.z-.02),V(0,-1,0),V(.2,.5,-.8),1,y)],lean:.26,low:.8};}

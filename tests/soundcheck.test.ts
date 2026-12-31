@@ -9,6 +9,7 @@ import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {handsOf} from '../src/hoists/truss-cast';
 import {SoundJob} from '../src/soundcheck/soundcheck-job';
 import {GROUND,PLAYERS,SOLIDS,STOOL,SoundStage,V,type SoundArt,type SoundModels} from '../src/soundcheck/soundcheck-stage';
+import {CrewTurn} from '../src/plant/crew-turn';
 import {CREW_PLACES} from '../src/game/crew-chat';
 import {CREW_VOICE_LINES} from '../src/game/crew-speakers';
 import {LIGHTS,NEAR_ENOUGH} from '../src/soundcheck/soundcheck-lights';
@@ -26,6 +27,11 @@ describe('the job',()=>{
    expect(steps.findIndex(s=>s.do!=='light'),'lights first').toBe(4);expect(steps.slice(4).every(s=>s.do!=='light')).toBe(true);expect(steps.filter(s=>s.do==='light'&&s.fault)).toHaveLength(2);expect(steps.some(s=>s.do==='light'&&s.fault==='aim')).toBe(true);
    for(const s of steps)if(s.do!=='ring'&&s.do!=='light'&&s.fault==='thin')expect(s.ch,'only the drums have a mic out there to turn').toBe('drums');for(const s of steps)if(s.do==='band')expect(s.ch).not.toBe('voice');}
   expect(HOLES[WRONG_HOLE]).toBeNull();expect(PLACE_OF.dead).toBe('box');
+ });
+ it('sets a level four times as fast at crew speed 4, and in as few pictures as that allows on a slow machine',()=>{
+  const real=(speed:number,picture:number)=>{vi.stubGlobal('localStorage',{getItem:()=>String(speed),setItem:()=>{}});const turn=new CrewTurn();turn.press('crew-whole');const t=new KnobTask('level',3);let n=0;while(!t.finished&&n<9999){n++;turn.run(picture,d=>{t.step(d,t.best);return !t.finished;});}vi.unstubAllGlobals();expect(t.hots).toBe(0);return {seconds:n*picture,pictures:n};};
+  const one=real(1,1/60),four=real(4,1/60),slow=real(1,.3),quick=real(4,.3);process.stderr.write('level: '+one.seconds.toFixed(1)+' s at 1x, '+four.seconds.toFixed(1)+' s at 4x; slow machine '+slow.pictures+' pictures at 1x, '+quick.pictures+' at 4x\n');
+  expect(one.seconds/four.seconds).toBeGreaterThan(3.8);expect(slow.pictures/quick.pictures).toBeGreaterThan(3);
  });
  it('is won by good hands, by a slow thumb too, and never by leaving it alone',()=>{
   let all=0;for(const kind of ['level','ring'] as const)for(let seed=1;seed<20;seed+=1.7){
