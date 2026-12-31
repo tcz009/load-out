@@ -13,7 +13,8 @@ export const LORRY_GUIDE = 'open-next';
 const LOADING: JobGuide = { title: 'How to load', html: loadingGuideHtml };
 export const JOB_GUIDES: Readonly<Record<string, JobGuide>> = {
   [LORRY_GUIDE]: LOADING,
-  'open-dispatch-picker': LOADING,
+  // Its steps go on past the lorry, to checking in at the venue, so it has the job's own name.
+  'open-dispatch-picker': { ...LOADING, title: 'Touring Deliveries' },
   'open-lighting-rig': LOADING,
   'open-scenic-shift': LOADING,
   'open-forklift-frenzy': { title: 'Flatbed Challenge', videos: ['vehicle-controls'] },
