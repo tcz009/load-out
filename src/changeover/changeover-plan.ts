@@ -12,11 +12,16 @@ export const STAGE={x0:-6.9,x1:6.7,z0:-5.6,z1:3.75,drop:1.5} as const;
 export const WING={x0:7.1,x1:21.9,z0:-5.6,z1:3.75} as const;
 /** The way through from the wing on to the stage. */
 export const OPENING={z0:-5.35,z1:.9} as const;
+/** The two lines of truss over the stage, and so where their towers stand. The back one is right back at the drape: any further
+ * forward and its tower is in the way of the old drum riser going off. */
+export const TRUSS={back:-5.22,front:3.1} as const;
 const wall=(id:string,x0:number,x1:number,z0:number,z1:number):Solid=>({id,x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2});
 export const WALLS:readonly Solid[]=[
  wall('drape',STAGE.x0-1,WING.x1+1,STAGE.z0-.6,STAGE.z0),wall('edge',STAGE.x0-1,STAGE.x1,STAGE.z1,STAGE.z1+.6),wall('wall-wing',WING.x0-.4,WING.x1+1,WING.z1,WING.z1+.6),
  wall('wall-far',STAGE.x0-.6,STAGE.x0,STAGE.z0-1,STAGE.z1+1),wall('wall-back',WING.x1,WING.x1+.6,WING.z0-1,WING.z1+1),
  wall('leg-down',STAGE.x1,WING.x0,OPENING.z1,STAGE.z1+.5),wall('leg-up',STAGE.x1,WING.x0,STAGE.z0-.5,OPENING.z0),
+ /* The truss towers beside the way on, as they are drawn. */
+ wall('tower-up',6.55,6.9,TRUSS.back-.17,TRUSS.back+.16),wall('tower-down',6.55,6.9,TRUSS.front-.17,TRUSS.front+.17),
 ];
 // ---- Channels -----------------------------------------------------------------
 /** Mics and monitors come straight from the band changeover sheet the game already uses. */
@@ -85,7 +90,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
   set:[item('keys','keys','keyboard','L1',-1.6,1.45,[-5.6,-1.9]),item('mic-a','mic','left mic','M2',-1.6,2.3,wait(0)),item('mic-b','mic','right mic','M3',1.5,2.1,wait(1)),item('wedge-a','wedge','left wedge','I1',-1.6,3.05,wait(2)),item('wedge-b','wedge','right wedge','I2',1.5,2.95,wait(3))],
   blocks:[{kind:'case',x:8.3,z:3},{kind:'case',x:9.9,z:3},{kind:'tall',x:12,z:-5.1},{kind:'tall',x:12.9,z:-5.1},{kind:'low',x:15,z:-4.5}]},
  {id:2,name:'The usual',brief:'Fifteen minutes. One riser off into the wing, one riser on to the green marks.',off:'act3',on:'act2',board:{start:'15:10',end:'15:25',minutes:15,riser:'14:50'},seconds:375,mc:true,prop:null,
-  risersOff:[off([[9.4,-2.7]])],risersOn:[on('keys','keys','keyboard riser',0,-2.7,11.6,'near',[[11.5,2.1],[8.9,-.7],[5.6,-1.9],[2.2,-2.65]])],clear:BAND_OFF,
+  risersOff:[off([[9.4,-2.7]])],risersOn:[on('keys','keys','keyboard riser',0,-2.7,11.6,'near',[[11.5,2.1],[8.9,-.85],[5.6,-2.15],[2.2,-2.65]])],clear:BAND_OFF,
   set:[item('mic-a','mic','left mic','M2',-1.5,2.05,wait(0)),item('mic-b','mic','right mic','M3',1.5,2.05,wait(1)),item('wedge-a','wedge','left wedge','I1',-1.5,2.9,wait(2)),item('wedge-b','wedge','right wedge','I2',1.5,2.9,wait(3))],
   blocks:[{kind:'case',x:8.02,z:3.14},{kind:'tall',x:17.7,z:3.2},{kind:'tall',x:18.6,z:3.2},{kind:'low',x:18.4,z:-4.5}]},
  {id:3,name:'Headliner',brief:'Thirty minutes, a crowded wing, two risers to bring on and the lighting cart last of all.',off:'act3',on:'headliner',board:{start:'20:10',end:'20:40',minutes:30,riser:'19:20'},seconds:585,mc:true,
@@ -109,6 +114,8 @@ export function fixedSolids(s:ShiftPlan):Solid[]{
 }
 /** A riser standing still, with whatever is fixed to it. */
 export const riserSolids=(r:RiserPlan,p:{x:number;z:number;heading:number},extras=true):Solid[]=>riserParts(p,extras?r.body:{...r.body,extras:[]},false).map((q,i)=>({id:'riser-'+r.id+(i?'-steps':''),...q.rect,y1:q.top}));
+/** How far a mic boom reaches out in front of its stand, at face height. */
+export const BOOM={from:.2,to:.48,half:.03} as const;
 /** Where everything that can be moved by hand stands right now. */
 export const itemSolid=(k:string,i:Item,at:{x:number;z:number}):Solid=>({id:'item-'+k,x:at.x,z:at.z,hx:ITEM_SIZE[i.kind].hx,hz:ITEM_SIZE[i.kind].hz,yaw:0,y1:ITEM_SIZE[i.kind].h});
 export const stepsSolid=(id:string,p:Spot):Solid=>({id,x:p.x,z:p.z,hx:STEPS.w,hz:STEPS.out,yaw:p.heading,y1:STEPS.h});
