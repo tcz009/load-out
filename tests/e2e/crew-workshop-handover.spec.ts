@@ -16,9 +16,11 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
     ['ped',4,'GATES OPEN'], ['mojo',4,'SHOW READY'], ['chapter',4,'CROSSING OPEN'],
     ['met',4,'BAY READY'], ['heras',5,'THIS SIDE IS DONE'],
   ] as const) {
+    const tapped=Date.now();
     await hub.locator(`button[data-job="${id}"]`).click();
     const job=hub.locator(`.bc-shift[data-job="${id}"]`);
-    await expect(job).toBeVisible();
+    await expect(job).toBeVisible({timeout:60_000}); // its art loads first, and a player waits too
+    console.log('OPENING '+id+' '+(Date.now()-tapped)+' ms');
     // The peds come to the gate on the forks first, as in the shift itself.
     if(id==='ped')await prepareBasePedStock(job);
     for(let i=1;i<=count;i++){

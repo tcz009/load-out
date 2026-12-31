@@ -94,6 +94,7 @@ export class F25SeatedOperator{
   /* From the seat only the arms are seen. */if(!this.person||this.inside)return;const t=this.torso.rotation,h=this.head.rotation,c=this.controls,up=c.wheelUp(),left=c.wheelKnob?.()??{at:c.wheelGrip(1),up};
   this.person.sync({on:t.x,round:t.y,over:t.z,neck:h.y,nod:h.x+t.x,tilt:h.z,left,right:c.wheelKnob?{at:this.leverHand,up:this.leverUp}:{at:c.wheelGrip(-1),up}},dt);
  }
+ get handsVisible(){return this.root.visible&&this.inside&&this.arms.every(a=>a.mesh.visible);}
  get bodyVisible(){return this.root.visible&&this.torso.visible;}
  setFirstPerson(on:boolean){const out=this.inside&&!on;this.inside=on;if(this.person){this.person.root.visible=!on;for(const a of this.arms)a.mesh.visible=on;}this.torso.visible=!on;this.head.visible=!on;this.legs.visible=!on;if(out)this.seat(0);}
  snapshot(){

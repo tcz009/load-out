@@ -14,9 +14,10 @@ import {pitVariant} from '../barrier/pit-placement';
 import * as THREE from 'three';
 import {VenueEffectKit} from '../render/venue-effect-kit';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
-import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, isDrumsheds, isKokoTheatre, KOKO_STAGE, type ClubProfile } from './room-blueprint';
+import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, isDrumsheds, isLambdenTheatre, THEATRE_STAGE, type ClubProfile } from './room-blueprint';
 import { roomSurfaceMaterial } from './room-environment-art';
-import { buildKokoAuditorium } from './koko-theatre-art';
+import { buildLambdenAuditorium } from './lambden-theatre-art';
+import { HOUSE_LIGHT, HouseLights } from './house-lights';
 import { addBagleysArchitecture } from './bagleys-art';
 import { addRocketArt,isRocketRoom } from './rocket-art';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
@@ -1065,6 +1066,7 @@ export class TrussScene {
   private drumshedsRoom:DrumshedsId|undefined;
   private roomGrid:GridSize|null=null;
   private roomWorkLight: [number,number,number] | null=null;
+  private house: HouseLights | null=null;
   private lastGhostSig = '';
   private lastTargetSig = '';
   private targetColourMode = false;
@@ -1248,6 +1250,7 @@ export class TrussScene {
   setRoom(grid: {width:number;depth:number; height:number}|null, aisle = false, roomId?:string): void {
     this.setRoomShow(false,[]);
     if(this.roomShell){
+      this.house?.full();this.house=null;
       this.scene.remove(this.roomShell);
       this.roomShell.traverse(o=>{
         if(o instanceof THREE.InstancedMesh)o.dispose();
@@ -1263,7 +1266,7 @@ export class TrussScene {
     this.grid.visible=!grid;
     this.roomGrid=grid?{...grid}:null;
     const preset=ROOM_PRESETS.find(r=>r.id===roomId);this.roomClub=isClubRoom(preset);this.roomClubProfile=clubProfile(preset);
-    const historic=historicalPrintworks(preset),koko=isKokoTheatre(preset),rocket=isRocketRoom(roomId);
+    const historic=historicalPrintworks(preset),lambden=isLambdenTheatre(preset),rocket=isRocketRoom(roomId);
     this.drumshedsRoom=isDrumsheds(preset)?preset!.id as DrumshedsId:undefined;
     const fog=this.scene.fog as THREE.Fog;fog.near=grid?(historic||this.drumshedsRoom?340:90):28;fog.far=grid?(historic||this.drumshedsRoom?760:170):88;
     this.perspective.far=historic||this.drumshedsRoom?900:220;this.perspective.fov=38;this.perspective.updateProjectionMatrix();
@@ -1287,13 +1290,13 @@ export class TrussScene {
     // Real grid and room sizes are unchanged. These are surface-only visual finishes.
     if(!rocket)surface(w/2,-.045,d/2,w,.085,d,true,w,d);
     const style=this.roomClubProfile,retro=style==='retro',theatre=style==='theatre',boxRoom=style==='box',press=style==='press',oldPress=style==='historic-press',club=this.roomClub;
-    const border=theatre||koko?0x835d33:club?0x3e4148:0x635140;
+    const border=theatre||lambden?0xb98a3a:club?0x3e4148:0x635140;
     for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,border);
     if(!rocket){
     surface(w/2,h/2,-.13,w+.3,h,.2,false,w,h);
     surface(-.13,h/2,d/2,.2,h,d+.2,false,d,h);
     // Finish the exposed cutaway wall edges and top trim without creating obstructions.
-    const edge=theatre||koko?0x936c3a:club?0x51555b:0xb8a58b;
+    const edge=theatre||lambden?0xe0cda6:club?0x51555b:0xb8a58b;
     box(w/2,h+.006,-.126,w+.31,.06,.23,edge);
     box(-.126,h+.006,d/2,.23,.06,d+.21,edge);
     box(w+.075,h*.5,-.13,.10,h,.23,edge);
@@ -1301,7 +1304,7 @@ export class TrussScene {
     }
     if(rocket){addRocketArt(g,w,d,h,roomId==='rocket-classics-inspired');}
     else if(this.drumshedsRoom){g.add(buildDrumsheds(this.drumshedsRoom,w,d,h));}
-    else if(koko){g.add(buildKokoAuditorium());}
+    else if(lambden){g.add(buildLambdenAuditorium());}
     else if(historic){
       // Cutaway representation of the documented original industrial fabric;
       // rib spacing, partial gantries and columns are illustrative, not a survey.
@@ -1377,25 +1380,25 @@ export class TrussScene {
       }
       if(theatre){
         for(const y of [2.3,3.7]){
-          box(.45,y,d*.50,.9,.18,d*.9,0xa68036);box(.9,y+.25,d*.50,.08,.48,d*.86,0x8b2c42);
-          box(w*.5,y,.45,w*.88,.18,.9,0xa68036);box(w*.5,y+.25,.9,w*.86,.48,.08,0x8b2c42);
-          for(let z=1;z<d;z+=1.5)box(.94,y+.3,z,.06,.34,.09,0xe8ba58);
+          box(.45,y,d*.50,.9,.18,d*.9,0xe0cda6);box(.9,y+.25,d*.50,.08,.48,d*.86,0x571e39);
+          box(w*.5,y,.45,w*.88,.18,.9,0xe0cda6);box(w*.5,y+.25,.9,w*.86,.48,.08,0x571e39);
+          for(let z=1;z<d;z+=1.5)box(.94,y+.3,z,.06,.34,.09,0xe2a83c);
         }
-        for(const x of [w*.5-3,w*.5+3])box(x,1.9,.72,.36,3.8,.46,0xb48a47);
-        box(w*.5,3.8,.72,6.7,.40,.43,0xb48a47);
-        box(w*.5,3.5,.73,5.9,.24,.34,0x962840);
-        // Recessed velvet/gilt panels below the first balcony, not stage equipment.
+        for(const x of [w*.5-3,w*.5+3])box(x,1.9,.72,.36,3.8,.46,0xe0cda6);
+        box(w*.5,3.8,.72,6.7,.40,.43,0xe0cda6);
+        box(w*.5,3.5,.73,5.9,.24,.34,0x571e39);
+        // Recessed plum and teal panels below the first balcony, not stage equipment.
         for(let x=.9;x<w-.45;x+=1.8){
-          box(x,1.12,.046,1.53,1.65,.11,0x5b1727);
-          box(x,1.12,.11,1.31,1.42,.025,0x7d2939);
+          box(x,1.12,.046,1.53,1.65,.11,0x571e39);
+          box(x,1.12,.11,1.31,1.42,.025,0x1b6a66);
           for(const side of [-1,1]){
             box(x+side*.73,1.12,.125,.045,1.63,.05,0xb79049);
             box(x,1.12+side*.78,.125,1.46,.045,.05,0xb79049);
           }
         }
         for(let z=.9;z<d-.45;z+=1.8){
-          box(.046,1.12,z,.11,1.65,1.53,0x501925);
-          box(.11,1.12,z,.025,1.42,1.31,0x742535);
+          box(.046,1.12,z,.11,1.65,1.53,0x4b1a32);
+          box(.11,1.12,z,.025,1.42,1.31,0x185f5b);
           for(const side of [-1,1]){
             box(.125,1.12,z+side*.73,.05,1.63,.045,0xb79049);
             box(.125,1.12+side*.78,z,.05,.045,1.46,0xb79049);
@@ -1459,7 +1462,7 @@ export class TrussScene {
         box(.069,1.50,z-1.12,.075,2.76,.085,trim);
       }
     }
-    const skirting=theatre?0x6a461d:club?0x34383f:0x665441;
+    const skirting=theatre||lambden?0x3a2620:club?0x34383f:0x665441;
     box(w/2,.12,-.005,w,.24,.07,skirting);
     box(.0,.12,d/2,.07,.24,d,skirting);
     // Near/right wall cut away for clear interactive access; doorway posts and
@@ -1479,10 +1482,10 @@ export class TrussScene {
     const pts:number[]=[];
     for(let x=0;x<=w;x+=.5)pts.push(x,.014,0,x,.014,d);
     for(let z=0;z<=d;z+=.5)pts.push(0,.014,z,w,.014,z);
-    if(koko){
-      const y=KOKO_STAGE.height+.014;
-      for(let x=Math.ceil(KOKO_STAGE.left*2)/2;x<KOKO_STAGE.right;x+=.5)pts.push(x,y,KOKO_STAGE.near,x,y,KOKO_STAGE.far);
-      for(let z=Math.ceil(KOKO_STAGE.near*2)/2;z<KOKO_STAGE.far;z+=.5)pts.push(KOKO_STAGE.left,y,z,KOKO_STAGE.right,y,z);
+    if(lambden){
+      const y=THEATRE_STAGE.height+.014;
+      for(let x=Math.ceil(THEATRE_STAGE.left*2)/2;x<THEATRE_STAGE.right;x+=.5)pts.push(x,y,THEATRE_STAGE.near,x,y,THEATRE_STAGE.far);
+      for(let z=Math.ceil(THEATRE_STAGE.near*2)/2;z<THEATRE_STAGE.far;z+=.5)pts.push(THEATRE_STAGE.left,y,z,THEATRE_STAGE.right,y,z);
     }
     const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),new THREE.LineBasicMaterial({color:this.roomClub?0xa2b2bc:0x314755,transparent:true,opacity:this.roomClub?.22:.32}));
     lines.name='room-edit-grid';g.add(lines);
@@ -1503,15 +1506,18 @@ export class TrussScene {
     this.roomFx.stop();this.roomRotorAngle(0);
     if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.InstancedMesh)o.dispose();if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}else if(o instanceof THREE.Sprite){o.material.map?.dispose();o.material.dispose();}});this.roomGlow=null;}
     if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
+    if(!active)this.house?.up();
     const editGrid=this.roomShell?.getObjectByName('room-edit-grid');if(editGrid)editGrid.visible=!active;
-    const koko=this.roomClubProfile==='koko-theatre',envelope=this.roomShell?.getObjectByName('koko-show-envelope');
+    const lambden=this.roomClubProfile==='lambden-theatre',envelope=this.roomShell?.getObjectByName('lambden-show-envelope');
     if(envelope)envelope.visible=active;
-    if(koko&&!active){this.perspective.fov=38;this.perspective.updateProjectionMatrix();}
+    if(lambden&&!active){this.perspective.fov=38;this.perspective.updateProjectionMatrix();}
     if(!active||!this.roomShell)return;
-    this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
+    // The theatre fades on its own fader, which also remembers the light to build by.
+    if(lambden)this.house??=new HouseLights({hemi:this.hemi,sun:this.sun,fill:this.fill},[this.hemi.intensity,this.sun.intensity,this.fill.intensity],[.65*HOUSE_LIGHT,.48*HOUSE_LIGHT,.60*HOUSE_LIGHT],this.roomShell);
+    else this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
     const archivalRoom=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells';
     const drumsheds=Boolean(this.drumshedsRoom);
-    this.hemi.intensity=koko?.65:(archivalRoom||drumsheds)?.58:this.roomClub?.40:.72;this.sun.intensity=koko?.48:(archivalRoom||drumsheds)?.49:this.roomClub?.37:.55;this.fill.intensity=koko?.60:(archivalRoom||drumsheds)?.55:this.roomClub?.44:.52;
+    if(!lambden){this.hemi.intensity=(archivalRoom||drumsheds)?.58:this.roomClub?.40:.72;this.sun.intensity=(archivalRoom||drumsheds)?.49:this.roomClub?.37:.55;this.fill.intensity=(archivalRoom||drumsheds)?.55:this.roomClub?.44:.52;}
     const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
     if(this.roomGrid){
       if(!this.roomFx.group.parent)this.scene.add(this.roomFx.group);
@@ -1520,7 +1526,7 @@ export class TrussScene {
         {minX:0,maxX:this.roomGrid.width*.5,minY:0,maxY:this.roomFxHeight,minZ:0,maxZ:this.roomGrid.depth*.5},
         {mobile:matchMedia('(max-width:760px)').matches,reducedMotion:this.roomFxReduced});
     }
-    const colors=this.roomClub?(this.roomClubProfile==='bagleys-gold'?[0xffa24b,0xdd583e,0x9f67ef]:this.roomClubProfile==='bagleys-main'?[0x9856ff,0xe948ab,0x48bbeb]:this.roomClubProfile==='retro'?[0xef389e,0x332cf9,0x24a65d]:(this.roomClubProfile==='theatre'||koko)?[0xef9640,0xdc335b,0x795cff]:[0xe83f90,0x795cff,0x20b7ff]):[0xfeb868,0xa77dff,0x69c5ff];
+    const colors=this.roomClub?(this.roomClubProfile==='bagleys-gold'?[0xffa24b,0xdd583e,0x9f67ef]:this.roomClubProfile==='bagleys-main'?[0x9856ff,0xe948ab,0x48bbeb]:this.roomClubProfile==='retro'?[0xef389e,0x332cf9,0x24a65d]:(this.roomClubProfile==='theatre'||lambden)?[0xffb04a,0x24b8a6,0xc2417e]:[0xe83f90,0x795cff,0x20b7ff]):[0xfeb868,0xa77dff,0x69c5ff];
     for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar'||p.componentId==='festival-light-profile').slice(0,8).entries()){
       const color=colors[i%colors.length],x=p.anchor[0]*.5,z=p.anchor[2]*.5;
       const lamp=new THREE.PointLight(color,p.componentId==='festival-light-profile'?26:12,8,1.6);lamp.position.set(x,p.anchor[1]*.5+(p.componentId==='festival-light-profile'?1.35:.75),z);group.add(lamp);
@@ -1530,10 +1536,11 @@ export class TrussScene {
     if(this.roomClub&&this.roomGrid){
       const exact=this.drumshedsRoom?drumshedsDimensions(this.drumshedsRoom):undefined;
       const w=exact?.[0]??this.roomGrid.width*.5,d=exact?.[1]??this.roomGrid.depth*.5;
-      if(koko){
+      if(lambden){
         // Warm architectural accent washes and a small amount of glow, not a real lighting plot.
         const accent=new THREE.PointLight(0xffa95b,45,13,1.45);accent.position.set(6.5,8.6,10.3);group.add(accent);
-        const audienceAccent=new THREE.PointLight(0xff7559,30,14,1.5);audienceAccent.position.set(6.5,6.2,17.6);group.add(audienceAccent);
+        const audienceAccent=new THREE.PointLight(0xffc27a,30,14,1.5);audienceAccent.position.set(6.5,6.2,17.6);group.add(audienceAccent);
+        this.house?.down([[accent,45*HOUSE_LIGHT],[audienceAccent,30*HOUSE_LIGHT]]);
       }
       // Illustrative house-light bars distinguish the former printing halls.
       // Energise only the show preview once the player installs show lights.
@@ -1613,13 +1620,13 @@ export class TrussScene {
           haze.scale.set(archivalRoom||drumsheds?Math.min(w*.93,12):w*.63,drumsheds?Math.min(4,this.roomFxHeight):archivalRoom?(this.roomClubProfile==='inkwells'?3.4:10):d*.38,1);haze.position.set(p.anchor[0]*.5,drumsheds?2:archivalRoom?(this.roomClubProfile==='inkwells'?1.7:4):1.5,Math.min(d-2,p.anchor[2]*.5+(archivalRoom||drumsheds?5:d*.20)));group.add(haze);
         }
       }
-      const ledWall=pieces.filter(p=>p.componentId==='festival-led-outdoor').slice(0,koko?48:drumsheds?24:12);
+      const ledWall=pieces.filter(p=>p.componentId==='festival-led-outdoor').slice(0,lambden?48:drumsheds?24:12);
       // Each physical cabinet remains placed separately. The theatre show uses
       // a continuous authored abstract graphic in wall coordinates, not a
       // separate random colour per cabinet or a floating replacement screen.
       for(const [i,p] of ledWall.entries()){
-        const geo=new THREE.PlaneGeometry(.88,.88,koko?8:1,koko?8:1),yaw=p.orientation*Math.PI*.5;
-        if(koko){
+        const geo=new THREE.PlaneGeometry(.88,.88,lambden?8:1,lambden?8:1),yaw=p.orientation*Math.PI*.5;
+        if(lambden){
           const pos=geo.getAttribute('position'),colors:number[]=[];
           const dark=new THREE.Color(0x171149),violet=new THREE.Color(0x5538c4),cyan=new THREE.Color(0x58cdef),rose=new THREE.Color(0xf253ba);
           for(let v=0;v<pos.count;v++){
@@ -1630,7 +1637,7 @@ export class TrussScene {
           }
           geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
         }
-        const face=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:koko?0xffffff:[0x5239be,0x4d81de,0xdb3f98][i%3],vertexColors:koko,side:THREE.DoubleSide,transparent:true,opacity:koko?.95:.9}));
+        const face=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:lambden?0xffffff:[0x5239be,0x4d81de,0xdb3f98][i%3],vertexColors:lambden,side:THREE.DoubleSide,transparent:true,opacity:lambden?.95:.9}));
         face.position.set(p.anchor[0]*.5+Math.sin(yaw)*.13,p.anchor[1]*.5+.49,p.anchor[2]*.5+Math.cos(yaw)*.13);face.rotation.y=yaw;group.add(face);
       }
       const booth=pieces.find(p=>p.componentId==='room-dj-console');
@@ -1642,19 +1649,19 @@ export class TrussScene {
         const head=new THREE.Mesh(new THREE.SphereGeometry(.135,8,6),new THREE.MeshStandardMaterial({color:0xa58b78,roughness:.9}));head.position.y=1.38;dj.add(head);dj.scale.setScalar(1.15);/* 1.74 m, feet on the floor */
         const standBack=-.75;dj.position.set(booth.anchor[0]*.5+Math.sin(yaw)*standBack,base,booth.anchor[2]*.5+Math.cos(yaw)*standBack);dj.rotation.y=yaw;group.add(dj);
         // Batched silhouettes avoid expensive individual animated people.
-        const archival=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells'||drumsheds, crowdMax=archival?1200:koko?340:280;
+        const archival=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells'||drumsheds, crowdMax=archival?1200:lambden?340:280;
         const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(ROOM_GUEST.radius,ROOM_GUEST.body,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),crowdMax);
         const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(ROOM_GUEST.head,7,5),new THREE.MeshStandardMaterial({color:0x8b766e,roughness:.9}),crowdMax);
         const matrix=new THREE.Matrix4();let num=0;
-        const cols=drumsheds?Math.min(38,Math.max(8,Math.floor(w/.8))):archival?Math.max(5,Math.floor((w-2)/.75)):Math.max(9,Math.min(19,Math.floor(w/.95))), rows=drumsheds?Math.min(32,Math.max(8,Math.floor(d/.9))):archival?Math.min(115,Math.floor((d-8)/.9)):(koko?Math.max(6,Math.min(18,Math.floor((d-12)/.75))):Math.max(6,Math.min(15,Math.floor((d-8)/.85))));
+        const cols=drumsheds?Math.min(38,Math.max(8,Math.floor(w/.8))):archival?Math.max(5,Math.floor((w-2)/.75)):Math.max(9,Math.min(19,Math.floor(w/.95))), rows=drumsheds?Math.min(32,Math.max(8,Math.floor(d/.9))):archival?Math.min(115,Math.floor((d-8)/.9)):(lambden?Math.max(6,Math.min(18,Math.floor((d-12)/.75))):Math.max(6,Math.min(15,Math.floor((d-8)/.85))));
         for(let ix=0;ix<cols;ix++)for(let iz=0;iz<rows;iz++){
-          const fieldW=this.drumshedsRoom==='drumsheds-x'?Math.min(w-4,42):w-4,fieldD=this.drumshedsRoom==='drumsheds-x'?Math.min(d-8,42):d-(koko?12:8);
-          const x=(w-fieldW)*.5+fieldW*(ix+.3+((iz*13+ix*7)%9)/15)/cols,z=(koko?9.2:5)+fieldD*(iz+.25+((ix*11+iz*9)%7)/15)/rows;
+          const fieldW=this.drumshedsRoom==='drumsheds-x'?Math.min(w-4,42):w-4,fieldD=this.drumshedsRoom==='drumsheds-x'?Math.min(d-8,42):d-(lambden?12:8);
+          const x=(w-fieldW)*.5+fieldW*(ix+.3+((iz*13+ix*7)%9)/15)/cols,z=(lambden?9.2:5)+fieldD*(iz+.25+((ix*11+iz*9)%7)/15)/rows;
           if(num>=crowdMax||pieces.some(p=>{const r=roomFootprint(p);return r&&x>r.left-.55&&x<r.right+.55&&z>r.near-.55&&z<r.far+.55;}))continue;
-          const variation=roomGuestSize(ix,iz,archival||koko);
+          const variation=roomGuestSize(ix,iz,archival||lambden);
           matrix.makeScale(variation,variation,variation);matrix.setPosition(x,ROOM_GUEST.bodyY*variation,z);body.setMatrixAt(num,matrix);
           matrix.setPosition(x,ROOM_GUEST.headY*variation,z);heads.setMatrixAt(num,matrix);
-          if(archival||koko){body.setColorAt(num,new THREE.Color([0x92929a,0x726d74,0x685a68,0xc5b9b6,0x575861][(ix*3+iz*7)%5]));heads.setColorAt(num,new THREE.Color([0xb38b76,0xd8c0aa,0x8a6557,0xcfa280][(ix*7+iz*5)%4]));}num++;
+          if(archival||lambden){body.setColorAt(num,new THREE.Color([0x92929a,0x726d74,0x685a68,0xc5b9b6,0x575861][(ix*3+iz*7)%5]));heads.setColorAt(num,new THREE.Color([0xb38b76,0xd8c0aa,0x8a6557,0xcfa280][(ix*7+iz*5)%4]));}num++;
         }
         body.count=heads.count=num;body.name='room-crowd-bodies';heads.name='room-crowd-heads';group.add(body,heads);
       }
@@ -1669,7 +1676,7 @@ export class TrussScene {
     const frame=(progress:number)=>{
       if(this.disposed)return;
       const shot=sampleAfterfilmShot(plan,progress),t=shot.eased;
-      if(this.roomClubProfile==='koko-theatre'&&this.roomGlow){
+      if(this.roomClubProfile==='lambden-theatre'&&this.roomGlow){
         this.perspective.fov=this.width<this.height?90:67;this.perspective.updateProjectionMatrix();
         this.target.set(6.5,5.45,6.6);
         this.yaw=reduced?.006:shot.id==='detail'?.05-.05*t:shot.id==='wide-orbit'?-.045+.09*t:.005;
@@ -1711,7 +1718,7 @@ export class TrussScene {
       this.yaw=.11;this.pitch=rocketHall?.17:.12;this.dist=rocketHall?42:32;
     }else if(this.drumshedsRoom){
       const x=this.drumshedsRoom==='drumsheds-x',z=this.drumshedsRoom==='drumsheds-z';this.target.set(grid.width*.25,z?1.45:x?3.1:2.2,4);this.yaw=.02;this.pitch=z?.025:x?.055:.04;this.dist=z?13:x?36:28;
-    }else if(this.roomClubProfile==='koko-theatre'){
+    }else if(this.roomClubProfile==='lambden-theatre'){
       this.target.set(6.5,5.45,6.6);this.yaw=.005;this.pitch=-.055;this.dist=13.6;
       this.perspective.fov=this.width<this.height?90:67;this.perspective.updateProjectionMatrix();
     }else if(this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells'){
@@ -2466,9 +2473,9 @@ export class TrussScene {
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
     this.roomFx.tick(this.clock-this.roomFxStart,1);
+    if(this.house&&!this.house.step(step))this.house=null;
     if(this.roomFx.active&&!this.roomFxReduced)this.roomRotorAngle((this.clock-this.roomFxStart)*.21);
     if(this.roomClub&&this.roomGlow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const ball=this.roomShell?.getObjectByName('koko-house-mirror-ball');if(ball)ball.rotation.y=(this.clock-this.roomFxStart)*.18;
       for(const [i,o] of this.roomGlow.children.entries()){
         if(o instanceof THREE.LineSegments){const m=o.material as THREE.LineBasicMaterial;m.opacity=.64+.13*Math.sin(this.clock*.9+i*.7);}
         else if(o instanceof THREE.Sprite){o.position.x=(o.userData.baseX??=o.position.x)+Math.sin(this.clock*.28+i*.52)*.38;o.position.y=1.5+Math.sin(this.clock*.21+i)*.12;}
@@ -2556,7 +2563,7 @@ export class TrussScene {
 
   render(): void {
     if (this.disposed) return;
-    const envelope=this.roomShell?.getObjectByName('koko-show-envelope');
+    const envelope=this.roomShell?.getObjectByName('lambden-show-envelope');
     if(envelope){
       const p=this.activeCamera().position;
       envelope.visible=Boolean(this.roomGlow)&&p.x>.1&&p.x<12.9&&p.y>0&&p.y<11.9&&p.z>.15&&p.z<23.9;

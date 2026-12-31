@@ -8,7 +8,7 @@ export interface ChapterBossSpec {
   /** Used only with the surprise twist; must exist in the stored manifest. */
   surpriseType?: string;
   revealAtFraction?: number;
-  /** Raise the completion balance floor for tight-balance bosses. */
+  /** Balance the generator must reach in the stored solution. Weight never stops a truck leaving. */
   balanceMin?: number;
 }
 
@@ -41,11 +41,11 @@ export function isChapterBoss(level: LevelDef): boolean {
 }
 
 /**
- * Boss jobs use a 90+ balance target for their top rating; every other job
- * keeps the existing 80+ threshold.
+ * The balance a load needs for its second star: only the tight-balance jobs ask for one, as their
+ * twist. Everywhere else weight never costs a star. GUESS: 70 is chosen for play, not from site.
  */
-export function starBalanceTarget(level: LevelDef): number {
-  return level.twist === 'tight_balance' ? 90 : 80;
+export function starBalanceTarget(level: LevelDef): number | null {
+  return level.twist === 'tight_balance' ? 70 : null;
 }
 
 export function applyChapterBosses(levels: readonly LevelDef[]): LevelDef[] {

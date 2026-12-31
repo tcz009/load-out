@@ -2,7 +2,7 @@ import * as T from 'three';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 
 /** A renderer as far as easing touches one. */
-const fakeRenderer=()=>({domElement:{dataset:{} as Record<string,string>},shadowMap:{autoUpdate:true,needsUpdate:false},ratio:0,setPixelRatio(r:number){this.ratio=r;}});
+const fakeRenderer=()=>({domElement:{dataset:{} as Record<string,string>},shadowMap:{autoUpdate:true,needsUpdate:false},ratio:0,setPixelRatio(r:number){this.ratio=r;},setSize(){},render(){}});
 const yard=()=>{const scene=new T.Scene(),fill=new T.HemisphereLight(0xffffff,0x888888,1.5),sky=new T.Texture();scene.environment=sky;scene.add(fill);return {scene,fill,sky};};
 let Q:typeof import('../src/render/job-quality');
 beforeEach(async()=>{vi.resetModules();vi.stubGlobal('devicePixelRatio',3);vi.stubGlobal('document',{hidden:false});Q=await import('../src/render/job-quality');});

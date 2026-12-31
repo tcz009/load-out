@@ -78,7 +78,7 @@ export class RigArt{
   const p=job.plan,s=job.step,pose=job.lift.pose,h=job.hands,now=s?.do==='rig'?s.hoist:-1,stage=job.rigPart,working=stage==='hands'||!!h&&h.did>0&&!h.done,m=new T.Matrix4(),q=new T.Quaternion(),one=V(1,1,1),flat=new T.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI/2);
   this.lift.sync(dt,pose,{...input},null,time,calm||working);this.lift.root.updateMatrixWorld(true);
   this.stop.visible=job.working&&stage==='drive';this.bay.visible=job.working&&s?.do==='park';if(now>=0){const k=markOf(p.hoists[now]);this.stop.position.set(k.x,0,k.z);this.stop.rotation.y=k.heading;}this.bay.position.set(p.bay.x,0,p.bay.z);this.bay.rotation.y=p.bay.heading;
-  this.coils.forEach((c,i)=>{c.visible=job.rigging&&i<(now<0?0:RIGGED-now-(working||stage==='down'?1:0));});
+  this.coils.forEach((c,i)=>{c.visible=job.rigging&&i<(now<0?0:job.count('rig')-job.done('rig')-(working||stage==='down'?1:0));});
   // GUESS: the padding is round the steel at every point before the job starts, so that no strap ever bears on a bare edge.
   p.hoists.forEach((x,i)=>this.pads.setMatrixAt(i,m.makeTranslation(x,BEAMS.y,0)));this.pads.count=p.hoists.length;this.pads.instanceMatrix.needsUpdate=true;
   if(h?.doing!=='hook'||!working)this.grab=0;let ns=0,nb=0,np=0,nh=0;const ends=p.hoists.map((x,i):ChainEnd=>{

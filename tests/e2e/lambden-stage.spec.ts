@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
-test('Camden auditorium real stage placement and saved project',async({page})=>{
+test('Lambden Palace room: stage placement and saved project',async({page})=>{
  test.setTimeout(210000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
  await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:false,banterFrequency:'off'});a.stopVoice();});

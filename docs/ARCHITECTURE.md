@@ -50,17 +50,18 @@ A candidate piece is legal when:
 
 Removing a placed item is refused when it would leave any other piece floating; a loaded state also fails `metrics().valid` if `supportValid()` is false. This is checked again by `sendCheck()`.
 
-Balance is not a legality test while moving a piece. It is a completion gate: the weighted centre of gravity must sit within a tolerance around the cargo centre. `balanceMin` comes from the level. It is intentionally a simplified radial score — 100 is dead centre — not a real-world axle-load calculation.
+Balance is not a legality test while moving a piece. It never stops a truck leaving. It earns a few points and the Balanced Brew badge, and only a `tight_balance` job needs it for a star. `balanceMin` is only the target the level tools use for a stored solution. The score is intentionally a simplified radial score — 100 is dead centre — not a real-world axle-load calculation.
 
 ### Completion & stars
 
-`LevelSession.sendCheck()` requires every required item placed, a valid load and `balance >= balanceMin`. `secureAndComplete()` then:
+`LevelSession.sendCheck()` requires every required item placed and a valid load. `secureAndComplete()` then:
 
-- **Normal modes:** 1★ = complete; 2★ = balance ≥ 80; 3★ = also elapsed time ≤ par time.
-- **Perfect Load:** 1★ = complete; 2★ = balance ≥ 80; 3★ = also reach the `perfectTarget` percentage of cargo cells.
+- **Tidy** (`LevelSession.tidyPct()`) is the share of kit packed snug: at least half of its cab end and half of one side tight against other kit or the truck. A piece in the spot the job's own plan gives it always counts. No kilograms in it. `TIDY_TARGET` is 70.
+- **Normal modes:** 1★ = complete; 2★ = tidy ≥ 70% (and balance ≥ 70 on a `tight_balance` job); 3★ = also elapsed time ≤ par time.
+- **Perfect Load:** 1★ = complete; 2★ = as above; 3★ = also reach the `perfectTarget` percentage of cargo cells.
 - **Get Out** uses the same rules, but the session's countdown is `level.timeLimit`; reaching zero ends the run. Career/Tea/Perfect/Daily/Nightmare are untimed, though par time still earns the third star.
 - Space utilisation is `occupied item cells / total vehicle cargo cells` and is shown on every HUD. Perfect Load targets are derived from the validated bonus solution.
-- Scoring rewards occupied cells, balance, level number, spare time and stars.
+- Scoring rewards occupied cells, a tidy load, balance (a little), level number, spare time and stars.
 
 ### Level generation
 
@@ -94,7 +95,7 @@ Required fill after the v1.1 pass averages 14% for tutorial job 1, 26% across jo
 | Tea Break | `LevelSession('tea')` | No countdown. Pick any unlocked career job. |
 | Get Out | `LevelSession('getout')` | Countdown = `level.timeLimit`; timeout screen with retry/home. |
 | Truck Tetris | `TetrisSession` | Three-slot replenishing queue; `Clock Off` finishes a run; natural deadlock auto-finishes. |
-| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; 98 jobs after the tutorials now have a bonus kit; the HUD Space label shows `Full <target>%` with a marker. With 80+ balance, hitting the utilisation target upgrades to 3★. |
+| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; 98 jobs after the tutorials now have a bonus kit; the HUD Space label shows `Full <target>%` with a marker. With a tidy load, hitting the utilisation target upgrades to 3★. |
 | Festival Chaos | chained `LevelSession('festival')` | Three scenarios; unlocks once job 060 is available so it cannot grant locked career stars. Result card becomes "Next truck" until the final truck; records a scenario clear. |
 | Daily Shift | `LevelSession('daily')` | `getDailyLevel(UTC date)`; date stamped on the result and in `save.daily`; streak updates. |
 | Nightmare Shift | `LevelSession('nightmare')` | 12 generated twist levels; `surprise` hides one manifest count until a threshold and plays a reveal event. |
