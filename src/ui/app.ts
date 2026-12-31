@@ -408,6 +408,8 @@ function levelIconBadge(level: LevelDef): string {
 
 /** Longest the results wait for Jim's last line; the longest recording is 3.6 s. */
 const RESULT_LINE_MAX_MS = 5000;
+/** How long Jim may finish what he is saying before he sends the lorry off. */
+const DISPATCH_HOLD_MS = 1500;
 /** Longest the last line waits for Jim to arrive, on a device too slow to walk him there in time. */
 const JIM_ARRIVES_MAX_MS = 12000;
 
@@ -4296,10 +4298,9 @@ export class LoadOutApp {
     // Keep the recorded ratchet, but finish its short contact before the doors.
     void this.audio.playYard('kit.ratchet',{volume:0.9,maxDuration:0.5,fallback:'strap'});
     this.logAudio('yard', 'kit.ratchet');
-    // Send-off line at the doors; the reward cue is queued behind it if it starts.
-    this.requestCues(['truck.dispatch']);
+    // Send-off line at the doors; the reward cue is queued behind it.
     // Jim says it himself beside the truck: no second Jim in the comms strip.
-    this.dispatchLineDone = this.waitForDispatchLine();
+    this.dispatchLineDone = this.sayDispatchLine();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -4319,6 +4320,25 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, timing.completeMs);
+  }
+
+  /**
+   * Jim always sends the lorry off. Somebody quick on the button often catches him in the middle of a word about
+   * the last case: he finishes that, for a moment at most, and then says it. The results wait for him.
+   */
+  private sayDispatchLine(): Promise<void> {
+    const still = this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.requestCues(['truck.dispatch'], still ? { force: true } : {}) || !this.audio.getAudioDebugState().voice.busy) return this.waitForDispatchLine();
+    const token = this.play, started = performance.now();
+    return new Promise<void>((resolve) => {
+      const timer = window.setInterval(() => {
+        const mine = this.play === token, late = performance.now() - started >= DISPATCH_HOLD_MS;
+        if (mine && !this.requestCues(['truck.dispatch'], late ? { force: true } : {}) && !late && this.audio.getAudioDebugState().voice.busy) return;
+        window.clearInterval(timer);
+        if (mine) void this.waitForDispatchLine().then(resolve);
+        else resolve();
+      }, 100);
+    });
   }
 
   /** Let Jim finish his dispatch line beside the truck before the result sheet covers him. */
