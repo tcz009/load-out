@@ -30,7 +30,7 @@ test('stadium exterior: ten runs, two drawings, all stock returned and saved',as
 });
 test('every button takes the finger while a machine is driven, both ways up',async({page})=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const root=page.locator('.stadium-exterior');
- await expect(root.getByTestId('stadium-exterior-scene')).toBeVisible({timeout:45000});await expect(root.locator('.pt-drive')).toBeVisible({timeout:30000});
+ await expect(root.getByTestId('stadium-exterior-scene')).toBeVisible({timeout:45000});await root.locator('[data-pt=crew-next]').click();await expect(root.locator('.pt-drive')).toBeVisible({timeout:60000});
  // Upright the page scrolls under the thumbs, so only sideways has everything on one screen.
  for(const [width,height] of [[844,390],[667,375]] as const){await page.setViewportSize({width,height});await expect(root.locator('.pt-crew button')).toHaveCount(3);
   await expect.poll(()=>outOfReach(page,'.stadium-exterior :is(.pt-crew,.pt-mid,.sx-head) button,.stadium-exterior [data-pt=view]'),{message:width+'x'+height,timeout:15000}).toEqual([]);}

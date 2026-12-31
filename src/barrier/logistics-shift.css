@@ -94,6 +94,8 @@
 @media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:calc(max(10px,env(safe-area-inset-left)) + 120px + var(--guide,0px));right:130px}}
 /* On a low screen the hidden area for the stick reaches up to the crew row: the row's buttons lie on top of it. */
 .pit-team.bl-wheel .pt-top{z-index:3}
+/* Somebody talking takes a strip off the bottom of the picture: a slightly smaller stick then still ends below the crew row. */
+@media(max-height:400px){.bl-wheel .pt-stick{width:112px;height:112px}}
 /* Phones sideways: Creep and Horn stand as high as the crew row, so the row moves left, over the stick. */
 @media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{left:10px;right:142px}.pit-team.bl-wheel[data-driving=true] .pt-step{margin-left:120px}.pit-team.bl-wheel[data-driving=true] .pt-crew{justify-self:start;width:calc(100vw - 253px)}}
 /* Sideways there is little height to spare, so the picture fills the screen, as in the pit: the title and the
