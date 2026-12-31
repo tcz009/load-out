@@ -16,7 +16,7 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 ## What the player does by hand
 - Pushes and steers the trunk to either end and parks it.
 - Fetches ramp pieces from the pallet by the generator, one at a time, and slides each one in square until it clunks. The second person does the same with up to two of the four, never into the place the player is going to. The player always has at least two to lay.
-- Takes the cable end and walks it out. It gets heavier with length and at every corner; hugging the kit snags it, and stepping back and flicking it frees it.
+- Takes the cable end and walks it out. They step up, reach down for it and bring it up to the shoulder, and at the other end lay it on the ground: it never moves without a hand on it (`tests/cable-hands.test.ts`). It gets heavier with length and at every corner; hugging the kit snags it, and stepping back and flicking it frees it.
 - Lifts the cable into each ramp and holds the lid shut.
 - The gates wait until every lid is shut. Late costs the tip, never the job.
 
@@ -55,6 +55,7 @@ Not answered yet; the game's guess is in brackets.
 - Nose to nose, the one with the ramp takes a slow half step back, then a wider way round. Turning on the spot would swing the ramp into the other person.
 - Somebody within a metre of where a ramp goes: the mate comes round further out and walks straight in. Somebody right on it: another place after two seconds, or, with no other place, the mate asks them to move.
 - The last place is the mate's too, unless the player is on the way with a ramp for it.
+- A player who pushes and gets nowhere for a second: the mate stops waiting for them to go first and goes by their own way round. `tests/cable-leant-on-*.test.ts` plays 2,000 of those.
 
 ## Next: a drum run (rule 67, not built yet)
 KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.

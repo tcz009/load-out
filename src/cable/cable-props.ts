@@ -53,6 +53,8 @@ class Trunk{
 type Ramp={root:T.Group;lid:T.Object3D;y:number;/** being picked up: from here to the hands */from:T.Vector3;yaw:number;u:number;held:boolean;/** seconds since it left the hands' height, on its way down */down:number};
 const SHUT=0,OPEN=-1.8;
 /** Setting something down: gently off, one steady speed, gently on to the ground. No fast middle for the knees to catch up with. */
+/** Metres of a drawn line from each point to its end, and the point that far from it. */
+const measure=(q:readonly T.Vector3[],from:number)=>{const l=new Array<number>(q.length-from).fill(0);for(let i=q.length-2;i>=from;i--)l[i-from]=l[i-from+1]+q[i].distanceTo(q[i+1]);return l;},along=(q:readonly T.Vector3[],l:readonly number[],d:number)=>{if(d>=l[0])return q[0].clone();let i=q.length-2;while(i>0&&l[i]<d)i--;return q[i+1].clone().lerp(q[i],Math.min(1,(d-l[i+1])/Math.max(1e-6,l[i]-l[i+1])));};
 const lower=(u:number,a=.25)=>u<=0?0:u>=1?1:u<a?u*u/(2*a*(1-a)):u>1-a?1-(1-u)*(1-u)/(2*a*(1-a)):(u-a/2)/(1-a);
 export class CableProps{
  readonly root=new T.Group();private rubber=new T.MeshStandardMaterial({color:0x22262e,roughness:.62});private rope:Rope;private trunk:Trunk;private ramps:Ramp[]=[];private path:T.Vector3[]=[];private tape:T.InstancedMesh;private plug:T.Group;/** under the ramps: it comes on the forks */private pallet:T.Group;private lift=V();private last={x:0,z:0};
@@ -88,14 +90,18 @@ export class CableProps{
   if(!line||!f){// The end hangs over the edge, ready to be taken.
    if(s.lid>.35&&f){const lip=V(f.lip.x,TRUNK.top+.03,f.lip.z),u=smooth(.35,1,s.lid),g=f.ground;this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.09,(from.z+lip.z)/2),lip,V(lip.x+(g.x-lip.x)*.24,TRUNK.top-.2,lip.z+(g.z-lip.z)*.24),V(lip.x+(g.x-lip.x)*.3,TRUNK.top-.2-.3*u,lip.z+(g.z-lip.z)*.3)],24);this.rope.draw(q);this.end(q);}
    else{this.rope.mesh.visible=false;this.plug.visible=false;}this.tape.count=0;return;}
-  const pts=line.pts,n=pts.length-1,lip=V(f.lip.x,TRUNK.top+.035,f.lip.z),reach=j.fed?.5+.5*Math.sin(time*7):0,hop=j.fed&&line.feed>.05?.05+.07*reach:.03,g0=pts[Math.min(n,1)];
+  const pts=line.pts,n=pts.length-1,lip=V(f.lip.x,TRUNK.top+.035,f.lip.z),reach=j.fed?.5+.5*Math.sin(time*7):0,/* Eased in: the feeder's hands go up and down with it. */hop=.03+(j.fed?(.02+.07*reach)*smooth(0,.15,line.feed):0),g0=pts[Math.min(n,1)];
   this.bend(q,[from.clone(),V((from.x+lip.x)/2,TRUNK.top+.07+hop,(from.z+lip.z)/2),lip,V(lip.x+(g0.x-lip.x)*.34,.34,lip.z+(g0.z-lip.z)*.34)],14);
-  const held=s.cable==='pull',rise=held?1.1+1.5*line.strain:0,start=q.length,smoothPts:T.Vector3[]=[];let run=0;
+  const u=j.taken,held=s.cable==='pull'||s.cable==='tidy'&&u>0,rise=held?1.1+1.5*line.strain:0,start=q.length,smoothPts:T.Vector3[]=[];let run=0;
   for(let i=n;i>=1;i--){const p=pts[i];if(i<n)run+=Math.hypot(p.x-pts[i+1].x,p.z-pts[i+1].z);let y=this.bed(p,s.pieces);if(run<rise){const u=1-run/rise;y=Math.max(y,1.36*u**(1.5+.6*(1-line.strain)));}if(line.wave!==null){const d=Math.abs(run-line.wave);if(d<1.1)y+=.34*Math.cos(d/1.1*Math.PI/2)**2;}
    if(j.mode==='guide'&&j.at>=0){const c=s.pieces[j.at],d=Math.abs(p.z-c.z);if(d<1.05)y=Math.max(y,CABLE.r+.27*j.raised*Math.cos(d/1.05*Math.PI/2)**2);}smoothPts.push(V(p.x,y,p.z));}
   smoothPts.reverse();for(let i=0;i<smoothPts.length;i++){q.push(smoothPts[i]);const a=smoothPts[i],b=smoothPts[i+1],o=smoothPts[i-1]??a,e=smoothPts[i+2]??b;if(b)q.push(V((-(o.x+e.x)+9*(a.x+b.x))/16,Math.max((a.y+b.y)/2,CABLE.r),(-(o.z+e.z)+9*(a.z+b.z))/16));}
   if(held){// Over the shoulder and down the front, with both hands on it.
-   const w=j.me,o=(x:number,y:number,z:number)=>{const p=at(w,x,z);return V(p.x,y,p.z);};this.grip[0].copy(o(-.1,1.12,.27));this.grip[1].copy(o(-.03,.93,.27));this.bend(q,[q.pop()!,o(-.15,1.47,-.01),o(-.14,1.36,.17),this.grip[0].clone(),this.grip[1].clone(),o(0,.7,.24)],14);}
+   const w=j.me,o=(x:number,y:number,z:number)=>{const p=at(w,x,z);return V(p.x,y,p.z);},ground=u<1&&s.cable==='tidy'?q.slice(start).map(p=>V(p.x,this.bed(p,s.pieces),p.z)):null;this.grip[0].copy(o(-.1,1.12,.27));this.grip[1].copy(o(-.03,.93,.27));this.bend(q,[q.pop()!,o(-.15,1.47,-.01),o(-.14,1.36,.17),this.grip[0].clone(),this.grip[1].clone(),o(0,.7,.24)],14);
+   if(u<1){/* On its way up from the side of the trunk, or down to the ground: every bit of it goes across, and the hands with it. */const low:T.Vector3[]=ground??[];if(!ground){const g=f.ground;this.bend(low,[lip,V(lip.x+(g.x-lip.x)*.24,TRUNK.top-.2,lip.z+(g.z-lip.z)*.24),V(lip.x+(g.x-lip.x)*.3,TRUNK.top-.5,lip.z+(g.z-lip.z)*.3)],16);}
+    const far=measure(q,start),under=measure(low,0),L=under[0],most=ground?Math.min(far[0],2.6):0,/* This far from the end of it held is that far from the end of it lying: all of it down to the edge of the trunk, or the last bit only. */lies=(d:number)=>ground?d>=most?d-(most-Math.min(L,most*.62)):d*Math.min(L,most*.62)/most:L*(1-Math.exp(-d/L)),put=(p:T.Vector3,d:number)=>p.lerpVectors(along(low,under,lies(d)),p,u);
+    /* Which bit of it is in each hand; that same bit stays there. */const seg=new T.Line3(),near=V(),bits=this.grip.map(g=>{let i=start,t=0,b=9;for(let k=start;k+1<q.length;k++){const e=seg.set(q[k],q[k+1]).closestPointToPointParameter(g,true),d=seg.at(e,near).distanceTo(g);if(d<b){b=d;i=k;t=e;}}return {i,t};});
+    for(let i=start;i<q.length;i++)put(q[i],far[i-start]);bits.forEach(({i,t},n)=>this.grip[n].lerpVectors(q[i],q[i+1],t));}}
   this.rope.draw(q);this.end(q);
   // Hands on the bit between the pile and the edge, one over the other.
   const on=(u:number,out:T.Vector3)=>{const n=8+5*u,i=Math.floor(n);out.lerpVectors(q[i],q[i+1],n-i);};on(.28+.36*reach,this.fed[0]);on(.72-.36*reach,this.fed[1]);

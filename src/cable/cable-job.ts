@@ -40,6 +40,8 @@ export type Cue='down'|'park'|'lid'|'end'|'ramp'|'put'|'clunk'|'lay'|'flick'|'fr
 export type JobEvent={cue:Cue;say:string};
 /** Seconds to bend down and get both hands under a piece. */
 /** Hands down to it and hold of it. *//** how far from the middle of a ramp the player kneels: near enough to get over an open lid */const KNEEL=.42;const stoopFor=(i:number)=>reachTime(stackY(i));
+/** Seconds to get two hands down to the end of the cable, to have it up over the shoulder, and to lay it down again. */
+const END={reach:reachTime(.42)+.12,up:.6,down:1.1},ease=(n:number)=>{const u=clamp(n,0,1);return u*u*(3-2*u);};
 /** Seconds to get up, and where they look once they are clear. */
 const RISE=.55,GATE={x:9.4,z:21.4},/** clear of the edge of the path */OFF=.45,offPath=(p:Pt)=>p.z<PATH.z0-OFF||p.z>PATH.z1+OFF;
 const IDLE:JobInput={want:{x:0,z:0}};
@@ -50,7 +52,7 @@ type Who='me'|'mate';
 const GUARD=.36,/** the one with their hands free may be this near, so that they can always walk off */NEAR=.36,/** with the player on the stick, they stop outside the circle the other one's ramp needs to come round in: that one always has a way to go */CIRCLE=1.07,/** room to turn round with a ramp */SWEEP=.72,/** metres a second, stepping back with a ramp */BACK=.24,/** seconds anybody with a ramp waits for somebody to move */WAIT=2;
 export class CableJob{
  readonly site=siteSolids();me:StageWalk;mate:Mate;trunk:RiserMotion|null=null;line:CableLine|null=null;mode:Mode='none';events:JobEvent[]=[];/** the piece being carried, slid or worked at */at=-1;
- /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private offYaw=0;private offHead=0;private snagged='';private counted:{id:string;at:number}|null=null;private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private stoop=0;private mateDone=0;private mateAim=0;private mateLow=new Eased();/** seconds the mate has been down at what they lift or set down, and the player at what they set down */private mateAt=0;private putFor=0;/** seconds they have been at a lid */private lidFor=0;/** seconds both hands have been on their way to the cable, and on it */private guideFor=0;private caseFor=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;/** getting up off their knees, once it is all covered */private rise=RISE;private stay:{p:StageWalk;at:Pt}[]|null=null;private look=0;
+ /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private toEnd=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private offYaw=0;private offHead=0;private snagged='';private counted:{id:string;at:number}|null=null;private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number;for:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private stoop=0;private mateDone=0;private mateAim=0;private mateLow=new Eased();/** seconds the mate has been down at what they lift or set down, and the player at what they set down */private mateAt=0;private putFor=0;/** seconds they have been at a lid */private lidFor=0;/** seconds both hands have been on their way to the cable, and on it */private guideFor=0;private caseFor=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;/** getting up off their knees, once it is all covered */private rise=RISE;private stay:{p:StageWalk;at:Pt}[]|null=null;private look=0;
  /** The forklift with the ramps, while it is on site. A save has the pallet down already. */drop:PalletDrop|null=null;
  constructor(public s:CableSave,/** a forklift is still setting the ramps down */delivery=false){
   if(delivery&&(s.phase==='push'||s.phase==='brief'))this.drop=new PalletDrop();
@@ -103,6 +105,7 @@ export class CableJob{
  private road(who:Who):PedestrianSolid[]{
   const o:Who=who==='me'?'mate':'me',w=this.walker(o),h=this.held(o);
   if(h){if(this.held(who)&&this.first===who&&!(who==='mate'&&this.byHand>0))return [];
+   /* The player pushes on and gets nowhere: waiting for them to go first would keep both of them there. The mate goes, by their own way round. */if(o==='me'&&this.byHand>0&&this.idle>1)return [];
    if(o==='me'&&this.byHand>0){const x=Math.sin(w.heading),z=Math.cos(w.heading);return roadOf(w,[{x:w.x+x*1.1,z:w.z+z*1.1}],true);}
    const next=w.route?.[0],lift=o==='me'?this.lift:Math.max(0,this.mateDone),turn=lift>0||!!next&&Math.abs(wrapAngle(Math.atan2(next.x-w.x,next.z-w.z)-w.heading))>.5;const road=roadOf(w,w.route??[],turn);/* No room to come round: the one with their hands free clears the whole circle. */if(this.stuck[o]>.4&&!this.held(who))road.push({id:'circle',x:w.x,z:w.z,halfX:1.2,halfZ:1.2,yaw:w.heading});return road;}
   return this.taker===o&&!this.held(who)&&gap(w,STACK)<1.6?roadOf(w,[],true):[];
@@ -199,7 +202,7 @@ export class CableJob{
   if((r.act==='put'||r.act==='end')&&this.leaving){this.tell('no','Let the forklift out first.');return;}
   if(r.act==='park'){const e=this.atEnd()!,p=this.trunk!.pose;s.trunk={x:p.x,z:p.z,heading:p.heading};s.start=e;s.phase='work';this.trunk=null;this.mode='walk';this.grip=false;me.stop();this.solidsKey='';this.tell('park','Parked. Ramps go down first. Or take the end and pull.');return;}
   if(r.act==='lid'){s.lid=1;this.tell('lid');return;}
-  if(r.act==='end'){const f=this.feed!;this.line=new CableLine(f.ground,this.handAt());s.cable='pull';if(!s.order)s.order=s.pieces.some(p=>p.at==='laid')?'ramps':'cable';this.mode='pull';me.stop();this.tell('end','Walk it out. Go wide round the corners.');return;}
+  if(r.act==='end'){const f=this.feed!;this.line=new CableLine(f.ground,this.handAt());s.cable='pull';this.grabFor=this.grabWait=0;if(!s.order)s.order=s.pieces.some(p=>p.at==='laid')?'ramps':'cable';this.mode='pull';me.stop();this.tell('end','Walk it out. Go wide round the corners.');return;}
   if(r.act==='ramp'){this.begin('ramp',s.pieces.indexOf(this.source()!));return;}
   if(r.act==='put'){const p=s.pieces[this.at],h=me.hands(.62);p.at='slide';p.slot=this.nextSlot(h);p.x=h.x;p.z=h.z;this.off={x:me.x-h.x,z:me.z-h.z};this.offYaw=p.yaw;this.offHead=me.heading;this.mode='slide';this.putFor=0;me.stop();this.tell('put','Slide it up until it clunks.');return;}
   if(r.act==='flick'){if(this.line!.flick())this.tell('flick');else this.tell('no','Too tight to flick. Step back a pace first.');return;}
@@ -238,7 +241,7 @@ export class CableJob{
   // Loops either side come back off the path, and the bends into it are eased.
   for(let i=0;i<to.length;i++)if(i<a||i>b){if(to[i].z>z0&&to[i].z<z1)to[i].z=(i<a)===north?z0:z1;}
   for(const [edge,way] of [[a,-1],[b,1]] as const){const d=to[edge].x-pts[edge].x;for(let k=1;k<=16;k++){const i=edge+way*k;if(i<1||i>to.length-2)break;to[i].x+=d*Math.cos(k/17*Math.PI/2)**2;}}
-  to[to.length-1]={...pts[pts.length-1]};const most=Math.max(...to.map((p,i)=>gap(p,pts[i])));this.tidy={from:pts,to,t:0,len:clamp(most*.55,.5,3.2)};
+  /* The end goes down in front of them, where their hands can take it to the ground. */{const e=pts[pts.length-1],front=at(this.me,.14,.44);to[to.length-1]=pedestrianSegmentClear(this.me,front,this.around('me'))?front:{...e};}const most=Math.max(...to.map((p,i)=>gap(p,pts[i])));this.tidy={from:pts,to,t:0,for:0,len:clamp(most*.55,END.down,3.2)};
   this.tell('lay',s.cable&&Math.abs(mean-s.cx)>1.7?'It is wide of the ramps. We will drag it across.':'Cable is '+(gap(this.me,home)<.5?'right home':'home')+'. '+l.left.toFixed(0)+' m left in the trunk.');
  }
  /** The bit of cable over one piece, let down into its channel. */
@@ -262,7 +265,7 @@ export class CableJob{
   }else if(this.mode==='pull')this.haul(dt,input);
   else if(this.mode==='slide')this.slide(dt,input);
   else if(this.mode==='guide'||this.mode==='lid'){me.heading=wrapAngle(me.heading+clamp(this.offWork(this.at),-PACE.turn*dt,PACE.turn*dt));this.work(dt,input,push);}
-  else if(this.mode==='tidy'){const t=this.tidy!;t.t=Math.min(1,t.t+dt/t.len);const u=t.t*t.t*(3-2*t.t);this.line!.pts=t.from.map((p,i)=>({x:p.x+(t.to[i].x-p.x)*u,z:p.z+(t.to[i].z-p.z)*u}));this.line!.rest(dt,this.site);if(t.t>=1){this.tidy=null;s.cable='down';this.mode='walk';}}
+  else if(this.mode==='tidy'){const t=this.tidy!;t.for+=dt;t.t=Math.min(1,t.t+dt/t.len);const u=ease(t.t),/* The end itself goes down with the hands. */v=ease(t.for/END.down*2),n=t.from.length-1;this.line!.pts=t.from.map((p,i)=>{const k=n-i<12?Math.max(u,v):u;return {x:p.x+(t.to[i].x-p.x)*k,z:p.z+(t.to[i].z-p.z)*k};});this.line!.rest(dt,this.site);if(t.t>=1){this.tidy=null;s.cable='down';this.mode='walk';}}
   for(const p of s.pieces)if(p.at==='laid'&&!p.shut&&!(this.mode==='lid'&&s.pieces[this.at]===p)&&p.open<1){/* A lid only comes up once nobody is standing where it goes. */const lid=walkable([this.lidOf(p)]);if(p.open<.28||p.open>.3||[me,this.mate.walk].every(q=>pedestrianClear(q,lid))){p.open=Math.min(1,p.open+dt*2.5);if(p.open>.28&&p.open<=.3+dt*2.5&&![me,this.mate.walk].every(q=>pedestrianClear(q,lid)))p.open=.28;this.solidsKey='';}}
   if(this.line&&this.mode!=='pull'&&this.mode!=='tidy'&&s.cable==='pull')this.line.rest(dt,this.cableSolids());
   if(this.booked>1&&(s.phase as string)!=='result')this.help(dt);
@@ -276,11 +279,25 @@ export class CableJob{
  }
  /** Seconds until both of them are off the public's way; nought once they are. */
  get toClear(){if(this.s.phase!=='result')return Infinity;const m=Math.max(...[this.me,...this.booked>1?[this.mate.walk]:[]].map(p=>offPath(p)?0:p.z-(PATH.z0-OFF)));return m<=0?0:this.rise+m*1.25/PACE.walk;}
+ /** Seconds since they stood at the end of the cable, reaching down for it; it stays where it hangs until they have it. */
+ private grabFor=9;private grabWait=0;
+ /** Taking the end up: 0 where it hangs over the side of the trunk, 1 over the shoulder. And laying it down again. */
+ get taken(){return this.mode==='tidy'?1-ease((this.tidy!.for-.2)/(END.down-.2)):this.mode==='pull'?ease((this.grabFor-END.reach)/END.up):0;}
+ /** Are the player's hands on the end of the cable, or on their way to it? */
+ get onEnd(){return this.mode==='pull'?this.grabFor>0:this.mode==='tidy'&&this.tidy!.for<END.down;}
+ /** Up to the trunk, facing it, and down to the end of the cable. True once it is on its way up with them. */
+ private takeEnd(dt:number){
+  if(this.grabFor>=END.reach){this.grabFor+=dt;return true;}
+  const me=this.me,f=this.feed!,face=Math.atan2(f.lip.x-f.ground.x,f.lip.z-f.ground.z);if(this.grabFor<=0){this.grabWait+=dt;this.toEnd.step(dt,me,f.ground,face,this.around('me'),PACE.walk);/* Something is in the way: from where they are, then. *//* The hands go down over the last step. */if((gap(me,f.ground)>.4||Math.abs(wrapAngle(face-me.heading))>1)&&this.grabWait<2)return false;}
+  else{this.toEnd.step(dt,me,f.ground,face,this.around('me'),PACE.walk);}
+  this.grabFor+=dt;return false;
+ }
  /** Is somebody feeding it out of the trunk? */
  get fed(){return this.booked>1&&this.mate.feeding;}
  private haul(dt:number,input:JobInput){
   const me=this.me,l=this.line!,push=Math.hypot(input.want.x,input.want.z)>.12,solids=this.cableSolids(),b=l.pts[Math.max(0,l.pts.length-8)],bx=me.x-b.x,bz=me.z-b.z,along=(input.want.x*bx+input.want.z*bz)/(Math.hypot(bx,bz)*Math.hypot(input.want.x,input.want.z)||1),/* 1 pulling it on, 0 stepping aside or back */on=clamp((along-.05)/.45,0,1),away=on>0;
   // Walking back towards the cable costs nothing; pulling it on costs whatever it weighs.
+  if(!this.takeEnd(dt)){l.step(dt,this.handAt(),solids,this.fed);return;}
   const pace=PULL.pace*(.8+.2*on)*Math.max(0,1-on*l.strain**1.35);{const w=this.around('me');me.step(dt,pace<.03?{x:0,z:0}:slip(me,input.want,w),w,Math.max(.03,pace));}if(pace<.03&&push)me.heading+=clamp(wrapAngle(Math.atan2(input.want.x,input.want.z)-me.heading),-PACE.turn*dt,PACE.turn*dt);
   if(pace<.03&&push){l.strainOn(dt,solids);this.stall+=dt;this.snagging();return;}
   const h=this.handAt();let real=l.step(dt,h,solids,this.fed);/* Stepping back lets go of the strain, whichever way they turn round. */if(push&&!on)l.pull*=Math.max(0,1-dt*9);
