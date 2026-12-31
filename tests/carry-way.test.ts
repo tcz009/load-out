@@ -7,13 +7,13 @@ function byTheArrows(m:ForkliftMotion,l:Lead):ForkInput{
  return {throttle:dir*(l.left<1.2?.3:.55),steer,lift:0};
 }
 /** Somebody who sees only the small arrow in the readout, in steps of five degrees and a fifth of a second late, and turns towards it. */
-function byTheReadout(m:ForkliftMotion,l:Lead,turn:number,facing:number):ForkInput{
- const p=m.pose,dir=l.reverse?-1:1,go=facing-Math.round(turn*36/Math.PI)*Math.PI/36,f=forward(p.heading),along=(Math.sin(go)*f.x+Math.cos(go)*f.z)*dir,left=(Math.sin(go)*f.z-Math.cos(go)*f.x)*1.8,steer=clamp(-Math.atan(2*left/3.24*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
+function byTheReadout(m:ForkliftMotion,l:Lead,turn:number,facing:number,/** how sharply they answer it: metres; less is sharper */hand=1.8):ForkInput{
+ const p=m.pose,dir=l.reverse?-1:1,go=facing-Math.round(turn*36/Math.PI)*Math.PI/36,f=forward(p.heading),along=(Math.sin(go)*f.x+Math.cos(go)*f.z)*dir,left=(Math.sin(go)*f.z-Math.cos(go)*f.x)*1.8,steer=clamp(-Math.atan(2*left/1.8/hand*m.chassis.wheelbase)/m.chassis.maxSteer,-1,1);
  return {throttle:dir*(l.left<1.2||along<.5?.3:.55),steer:along<0?Math.sign(steer||1):steer,lift:0};
 }
-export type Trip={who:string;ok:boolean;why:string;off:number};
+export type Trip={who:string;ok:boolean;why:string;off:number;/** degrees a second the arrow turns, over a quarter of a second: the fastest, and what it stays under for 95 in 100 */turns:number;usual:number;/** times it swings back by 8 degrees or more */wavers:number};
 /** Every toilet of a shift by the arrow alone, first driven off a little wrong by hand. `aim` can put another aim in, to compare. */
-function trips(s:typeof SHIFTS[number],stray:number,aim?:(l:Lead)=>void):Trip[]{
+function trips(s:typeof SHIFTS[number],stray:number,hand:number,aim?:(l:Lead)=>void):Trip[]{
  const at=new Map(s.units.map(u=>[u,{kind:u.kind,at:u.stock,set:!!u.set}])),got:Trip[]=[];
  for(const u of s.units.filter(u=>!u.set).sort((a,b)=>a.lot-b.lot)){
   const solids=yardSolids([...at].filter(([o])=>o!==u).map(([,o])=>o)),h=homeFor(u),m=new ForkliftMotion(h.x,h.z,0,LOADS[u.kind]);Object.assign(m.pose,h,{z:u.stock.z-standOff(u.kind)});let load:StillagePose={...u.stock,y:0},t=0,hit='';
@@ -21,16 +21,18 @@ function trips(s:typeof SHIFTS[number],stray:number,aim?:(l:Lead)=>void):Trip[]{
   while((!m.carrying||m.pose.fork<CARRY)&&t<20)go({throttle:0,steer:0,lift:.6});
   const c=m.carried(),a=axle(m.pose),way=CarryWay.plan(m.pose,u.mark,0,LOADS[u.kind],Math.hypot(c.x-a.x,c.z-a.z),solids)!;
   for(let k=0;k<30&&stray;k++)go({throttle:.4,steer:stray,lift:0});hit='';
-  const facing=.7,late:number[]=[];let l=way.look(m.pose),why='',still=0,was=axle(m.pose);t=0;
-  while(!why){l=way.look(m.pose);aim?.(l);late.push(wayOnScreen(l,m.pose,facing));if(l.lost)why='lost';else if(l.part==='in'&&l.left<.9)break;go(byTheReadout(m,l,late[Math.max(0,late.length-7)],facing));const q=axle(m.pose);still=Math.hypot(q.x-was.x,q.z-was.z)<.002?still+DT:0;was=q;if(hit)why='hit '+hit;else if(still>4)why='stuck';else if(t>120)why='too long';}
-  const q=axle(m.pose),e=l.marks.at(-1)!,off=Math.abs((e.x-q.x)*Math.cos(e.yaw)-(e.z-q.z)*Math.sin(e.yaw));got.push({who:s.n+' '+u.id+' stray '+stray,ok:!why&&off<.35&&Math.abs(wrapAngle(m.pose.heading))<.35,why:why+' in '+l.part+', '+l.left.toFixed(1)+' m left, stands '+[m.pose.x,m.pose.z,m.pose.heading].map(v=>v.toFixed(2)),off});
+  const facing=.7,late:number[]=[],parts:string[]=[];let l=way.look(m.pose),why='',still=0,was=axle(m.pose);t=0;
+  while(!why){l=way.look(m.pose);aim?.(l);late.push(wayOnScreen(l,m.pose,facing));parts.push(l.part);if(l.lost)why='lost';else if(l.part==='in'&&l.left<.9)break;go(byTheReadout(m,l,late[Math.max(0,late.length-7)],facing,hand));const q=axle(m.pose);still=Math.hypot(q.x-was.x,q.z-was.z)<.002?still+DT:0;was=q;if(hit)why='hit '+hit;else if(still>4)why='stuck';else if(t>120)why='too long';}
+  // From one part of the way to the next it turns right round, and is meant to: not counted.
+  const rate=late.flatMap((v,k)=>k>7&&parts[k-7]===parts[k]?[Math.abs(wrapAngle(v-late[k-7]))*180/Math.PI/(7*DT)]:[]).sort((a,b)=>a-b);let wavers=0,peak=0,sum=0,way1=0;for(let k=1;k<late.length;k++){if(parts[k]!==parts[k-1]){peak=sum=way1=0;continue;}sum+=wrapAngle(late[k]-late[k-1])*180/Math.PI;if(way1>=0&&sum>peak||way1<=0&&sum<peak){if(Math.abs(sum-peak)>0&&!way1&&Math.abs(sum)>=8)way1=Math.sign(sum);if(way1||Math.abs(sum)>Math.abs(peak))peak=sum;}else if(way1&&Math.abs(sum-peak)>=8){wavers++;way1=-way1;peak=sum;}}
+  const q=axle(m.pose),e=l.marks.at(-1)!,off=Math.abs((e.x-q.x)*Math.cos(e.yaw)-(e.z-q.z)*Math.sin(e.yaw));got.push({who:s.n+' '+u.id+' stray '+stray+' hand '+hand,ok:!why&&off<.35&&Math.abs(wrapAngle(m.pose.heading))<.35,why:why+' in '+l.part+', '+l.left.toFixed(1)+' m left, stands '+[m.pose.x,m.pose.z,m.pose.heading].map(v=>v.toFixed(2)),off,turns:rate.at(-1)??0,usual:rate[Math.floor(rate.length*.95)]??0,wavers});
   at.set(u,{kind:u.kind,at:u.mark,set:true});
  }
  return got;
 }
 describe('the arrows for a player with a toilet on the forks',()=>{
- it.each(SHIFTS)('shift $n: by the small arrow alone, from five starts, every one gets there and touches nothing',s=>{
-  const all=[0,-.3,.3,-.6,.6].flatMap(stray=>trips(s,stray));for(const t of all)if(!t.ok)console.log('NOT',t.who,t.why,t.off.toFixed(2));console.log('shift',s.n,'trips',all.length,'worst off the line',Math.max(...all.map(t=>t.off)).toFixed(2));expect(all.filter(t=>!t.ok).map(t=>t.who+' '+t.why)).toEqual([]);
+ it.each(SHIFTS)('shift $n: by the small arrow alone, from five starts, by a calm, a middling and a sharp hand, every one gets there and touches nothing',s=>{
+  const all=[0,-.3,.3,-.6,.6].flatMap(stray=>[2.4,1.8,1.4].flatMap(hand=>trips(s,stray,hand)));for(const t of all)if(!t.ok)console.log('NOT',t.who,t.why,t.off.toFixed(2));console.log('shift',s.n,'trips',all.length,'worst off the line',Math.max(...all.map(t=>t.off)).toFixed(2));const calm=(name:string,list:Trip[])=>console.log('ARROW',name,'shift',s.n,'fastest',Math.max(...list.map(t=>t.turns)).toFixed(0),'usual at most',Math.max(...list.map(t=>t.usual)).toFixed(0),'degrees a second, swings back',list.reduce((n,t)=>n+t.wavers,0),'times in',list.length,'trips');calm('new',all);calm('old',[0,.6].flatMap(stray=>trips(s,stray,1.8,l=>{l.aim=l.marks[Math.min(1,l.marks.length-1)];})));expect(all.filter(t=>!t.ok).map(t=>t.who+' '+t.why)).toEqual([]);
  },60000);
  it.each(SHIFTS)('shift $n: by the arrows alone, every one on to its mark, most of the way in reverse, nothing and nobody touched',s=>{
   const at=new Map(s.units.map(u=>[u,{kind:u.kind,at:u.stock,set:!!u.set}]));let least=1;
