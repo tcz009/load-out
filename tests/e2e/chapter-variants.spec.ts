@@ -25,14 +25,14 @@ test('Pontoon variants use actual alternate plan and return tagged batches',asyn
  await expect(selector).toBeEnabled({timeout:60000});
  for(const variant of ['single-quay','night-turnaround'] as const){
   await selector.selectOption(variant);const night=variant==='night-turnaround',n=night?4:3,order=night?[1,3,5,0,2,4]:[0,1,2,3,4,5];
-  await a('unload',1).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong delivery');for(let i=0;i<n;i++)await a('unload',i).click();
+  await a('unload',1).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong load');for(let i=0;i<n;i++)await a('unload',i).click();
   await expect(view).toHaveAttribute('data-layout',variant);await a('place',night?0:3).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Not connected');
   await page.screenshot({path:info.outputPath(variant+'-plan.png')});
   for(const id of order)await a('place',id).click();
   for(const id of [6,7,8,...(night?[10,9]:[9,10])])await a('place',id).click();
   await a('start').click();await expect(view).toHaveAttribute('data-rendered-phase','show');await page.screenshot({path:info.outputPath(variant+'-show.png')});
   await a('strike').click();for(const id of [...(night?[9,10,8,7,6]:[10,9,8,7,6]),...order.slice().reverse()])await a('pack',id).click();
-  await a('send',0).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong return');for(let i=n-1;i>=0;i--)await a('send',i).click();await expect(root).toHaveAttribute('data-phase','complete');
+  await a('send',0).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong load');for(let i=n-1;i>=0;i--)await a('send',i).click();await expect(root).toHaveAttribute('data-phase','complete');
  }
  await selector.selectOption('classic');await expect(root).toHaveAttribute('data-phase','unload');await selector.selectOption('single-quay');await expect(root).toHaveAttribute('data-phase','complete');
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
