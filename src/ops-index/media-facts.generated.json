@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 3cacb8c741adf2b2a78c1c6668c12f5b4bf0ac2b",
+  "baseCommit": "working-tree based on d8d1fb21e784115f6deb331a3da1ab66e52300a2",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3878,7 +3878,7 @@
     ],
     "kit.barrier_1": [
       "src/barrier/line-hand.ts:65",
-      "src/barrier/logistics-shift.ts:377",
+      "src/barrier/logistics-shift.ts:378",
       "src/barrier/met-stillage.ts:125",
       "src/barrier/pit-section-crew.ts:126",
       "src/barrier/pit-section-crew.ts:137",
