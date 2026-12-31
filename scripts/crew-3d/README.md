@@ -160,7 +160,7 @@ Thinning leaves every point on a seam of the picture alone. Joined across a seam
 
 Size: `heights.json` holds every new person's height and is the only place to change one. `pack.py` scales the whole person evenly from it, then fits the walk to the legs. Run `quick.sh NAME RAW WORK pack` after a change; the settings in `NAME.json` stay in the size the person was built.
 
-Before a file goes into the game folder, `quick_reach.mts` measures it: height, soles on the floor, and both hands round a bar, a mug and in a fist in the game's own holds. The end of the thumb must come within 41 mm of the bar and no finger more than 4.5 mm into a thing (8 mm for the soft fold at a finger's root). It needs `hand-holds.ts`; set `HOLDS` if this branch has none.
+Before a file goes into the game folder, `quick_reach.mts` measures it: height, soles on the floor, and both hands round a bar, a mug and in a fist in the game's own holds. The end of the thumb must come within 41 mm of the bar and no finger more than 4.5 mm into a thing (3 mm for the soft fold at a finger's root; `"pads"` in the settings takes the flesh there down). It needs `hand-holds.ts`; set `HOLDS` if this branch has none.
 
 Skin: `"drawnSkin"` is the skin's colour on the approved sheet, [red, green, blue]. The game's sun lightens paint, so face, neck, arms and lids start deeper and come out as drawn. Without it the paint is left as it is.
 

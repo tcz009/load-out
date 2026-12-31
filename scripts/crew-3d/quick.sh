@@ -9,9 +9,10 @@ for t in pose face_marks; do [ "$work/../tools/$t" -nt "$here/$t.swift" ] || swi
 blend() { $QUEUE "$app/MacOS/Blender" -b --factory-startup --python-exit-code 1 -P "$@" > "$work/blender.log" 2>&1 || { tail -20 "$work/blender.log"; exit 1; }; }
 for s in $steps; do case $s in
   joints) "$py" -B "$here/quick_joints.py" "$raw" "$height" "$work/joints.json" "$work/../tools/pose" "$work";;
-  body) blend "$here/quick_body.py" -- "$raw" "$set_" "$work/joints.json" "$jim" "$work"; grep "no heat\|kit\|left alone\|thinned\|knuckles\|leaned" "$work/blender.log"
+  body) blend "$here/quick_body.py" -- "$raw" "$set_" "$work/joints.json" "$jim" "$work"; grep "no heat\|kit\|left alone\|thinned\|knuckles\|leaned\|finger pad" "$work/blender.log"
     "$py" -B "$here/quick_check.py" "$raw" "$height" "$work" "$work/paint.jpg";;
-  head) "$py" -B "$here/quick_head.py" "$raw" "$set_" "$work" "$work/../tools/face_marks" $HEAD_ARGS;;
+  head) "$py" -B "$here/quick_head.py" "$raw" "$set_" "$work" "$work/../tools/face_marks" $HEAD_ARGS
+    "$py" -B "$here/quick_neck.py" "$work" "$set_" "$work/neck.jpg";;
   pack) blend "$here/far.py" -- "$set_" "$work"; grep "far figure" "$work/blender.log"; "$py" -B "$here/pack.py" "$work" "$jim" "$work/$name.glb" "$name"
     node --no-warnings "$here/quick_reach.mts" "$work/$name.glb"
     hash=$(shasum -a 256 "$work/$name.glb" | cut -c1-8); rm -f "$models/$name"-????????.glb; cp "$work/$name.glb" "$models/$name-$hash.glb"; sed -i '' "s/$name-[0-9a-f]\{8\}\.glb/$name-$hash.glb/" "$root/src/render/crew-skin.ts" "$root/public/assets/asset-manifest.json"; echo "In use: $name-$hash.glb";;

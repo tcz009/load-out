@@ -134,6 +134,7 @@ def hoops(c):
         if c.get('shape') == 'diamond': # two frames, one in the other, hung from a stud; r: half the height
             for k in (1, .5):
                 T = np.array([(0, 1), (.62, 0), (0, -1), (-.62, 0), (0, 1)]) * r * k; path = [T[i] * (1 - q) + T[i + 1] * q for i in range(4) for q in (0, .06, .5, .94)] + [T[4]]; p.tube([(x + (a + 0) * .8, y - a * .6 * (1 if x > 0 else -1), z - r + b - (0 if k == 1 else r * .12)) for a, b in path], wire, colour, 5, False)
+            if c.get('ball'): b = c['ball']; p.tube([(x, y, z + .006 + b * (1 - k / 3)) for k in range(7)], lambda t: max(b * math.sqrt(max(0, 1 - (2 * t - 1) ** 2)), b * .08), colour, 9); continue # a round stud
             p.tube([(x, y, z + .012), (x, y, z - .001)], wire * 1.3, colour, 6); continue
         T = np.linspace(0, 2 * math.pi, 23); p.tube([(x + (.004 if x > 0 else -.004) * (1 - math.cos(t)) / 2, y + r * math.sin(t) * .92, z - r + r * math.cos(t)) for t in T], wire, colour, 6, False)
     return p

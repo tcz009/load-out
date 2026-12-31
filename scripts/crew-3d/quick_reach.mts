@@ -7,7 +7,7 @@ const lib = (p: string) => import(pathToFileURL(createRequire(dir + '/x.js').res
 const T = await lib('build/three.module.js'), { GLTFLoader } = await lib('examples/jsm/loaders/GLTFLoader.js'), H = await import(dir + '/hand-holds.ts'), { mendHands } = await import(dir + '/crew-hands.ts'); (globalThis as any).self = globalThis;
 /** The file without its pictures, which need a browser. */
 const strip = (b: Buffer) => { const n = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + n).toString()); for (const k of ['images', 'textures', 'samplers']) delete g[k]; for (const m of g.materials) { for (const k of ['normalTexture', 'occlusionTexture', 'emissiveTexture']) delete m[k]; delete m.pbrMetallicRoughness?.baseColorTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; } let j = Buffer.from(JSON.stringify(g)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]); const rest = b.subarray(20 + n), h = Buffer.alloc(20); [0x46546c67, 2, 20 + j.length + rest.length, j.length, 0x4e4f534a].forEach((x, i) => h.writeUInt32LE(x, i * 4)); return new Uint8Array(Buffer.concat([h, j, rest])).buffer; };
-const REACH = 0.0415, THROUGH = 0.0045, FOLD = 0.008; // the fold at the root of a finger squashes, as in hand-holds.ts, so it may go deeper
+const REACH = 0.0415, THROUGH = 0.0045, FOLD = 0.003; // the fold at the root of a finger squashes, as in hand-holds.ts, so it has its own limit
 let wrong = 0;
 for (const f of process.argv.slice(2)) {
   const name = f.split('/').pop()!.replace(/(-[0-9a-f]{8})?\.glb$/, ''), want = JSON.parse(readFileSync(new URL('heights.json', import.meta.url), 'utf8'))[name]; if (!want) continue;

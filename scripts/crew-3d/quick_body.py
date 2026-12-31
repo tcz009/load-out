@@ -96,6 +96,9 @@ if FAN:
             d = at(f + '2') - k1[f]; lean = np.degrees(np.arctan2(d @ a, d @ y)); t = np.radians(np.clip(want - lean, -25, 25)); said.append(round(float(lean))); q = Quaternion(Vector(n), t); R = np.array(q.to_matrix()); w = W[:, [gi[f'{f}{i}{s}'] for i in (1, 2, 3)]].sum(1); move += w[:, None] * ((P - k1[f]) @ R.T + k1[f] - P)
             for i in (1, 2, 3): b = bones[f'{f}{i}{s}']; b['at'] = (R @ (np.array(b['at']) - k1[f]) + k1[f]).tolist(); o = q @ Quaternion((b['turn'][3], *b['turn'][:3])); b['turn'] = [o.x, o.y, o.z, o.w]
         P = P + move; log('fingers leaned', said, 'degrees at', s[1], 'now', list(FAN.values()))
+for key, (where, much) in C.get('pads', {}).items(): # "pads": {"middle.R": [0.37, 5]}: flesh on the palm side of a finger's first part taken down so many mm, this far along it, where quick_reach.mts finds it inside a mug
+    f, s = key.split('.'); s = '.' + s; at = lambda q: np.array(bones[q + s]['at']); y = (at('middle1') + at('ring1')) / 2 - at('hand'); y /= np.linalg.norm(y); a = at('index1') - at('pinky1'); a -= a @ y * y; a /= np.linalg.norm(a); n = np.cross(y, a); n *= np.sign((at('thumb2') - at('hand')) @ n)
+    d = at(f + '2') - at(f + '1'); long = np.linalg.norm(d); d /= long; up = n - n @ d * d; up /= np.linalg.norm(up); q = P - at(f + '1'); t = q @ d / long; h = q @ up; own = W[:, [gi[f'{f}{i}{s}'] for i in (1, 2, 3)]].sum(1); k = np.clip((own - .5) / .3, 0, 1) * np.exp(-((t - where) / .16) ** 2) * np.clip((h - .008) / .009, 0, 1); P = P - (k * much / 1000)[:, None] * up; log('finger pad', key, 'taken down', round(float(k.max() * much), 1), 'mm,', int((k > .05).sum()), 'points')
 np.savez(f'{out}/body.npz', P=P, tri=tri, uvl=uv[tl], W=W, groups=np.array(G)); json.dump(bones, open(f'{out}/bones.json', 'w'))
 if any(k in C for k in ('hat', 'hoops', 'glasses')): # the crew's clean hard hat, earrings, glasses; person.json gives its place in metres
     from kit import make_kit
