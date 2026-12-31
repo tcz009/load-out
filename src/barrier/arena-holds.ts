@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {around} from './section-carry';
+import {RAIL_SLOPE} from '../render/hand-holds';
 import type {Hold} from '../hoists/truss-cast';
 import type {LogisticsKind} from './logistics-plan';
 /** Where the two hands of each of the pair go on what they carry in the arena jobs: right hand first, in the world.
@@ -40,7 +41,7 @@ export function sectionGrip(at:T.Vector3,yaw:number,end:number,side:number,deepe
  * `way` runs along what is held there, towards the end or, on a post, up it. */
 export type Upright={at:readonly [T.Vector3,T.Vector3];way:readonly [T.Vector3,T.Vector3];/** where they stand to it, when that is not straight in front of their hands */stand?:readonly [number,number];/** how far they bend their knees */low?:number};
 /** How far in from the end the hands are, between the bars, and the middle of a fist below the top of the rail. */
-const RAIL:Partial<Record<LogisticsKind,readonly [number,number,number]>>={'pit-cable-gate':[.19,.35,.03],'pit-mega-exit':[.14,.52,.024]},PLAIN_RAIL=[.14,.4,.036] as const;
+const RAIL:Partial<Record<LogisticsKind,readonly [number,number,number]>>={'pit-cable-gate':[.19,.35,.0285],'pit-mega-exit':[.14,.56,.021]},PLAIN_RAIL=[.14,.4,.036] as const;
 /** Its top rail, measured on the drawn thing itself, wherever it runs. */
 export function uprightOf(thing:T.Object3D,side:number,kind:LogisticsKind):Upright{
  const [near,far,fist]=RAIL[kind]??PLAIN_RAIL;
@@ -50,7 +51,7 @@ export function uprightOf(thing:T.Object3D,side:number,kind:LogisticsKind):Uprig
  const top=(x:number)=>{const hits:T.Vector3[]=[];for(let k=box.min.z;k<=box.max.z;k+=.005){ray.set(V(side*x,box.max.y+1,k).applyMatrix4(world),down);const h=ray.intersectObject(thing,true)[0];if(h){const q=h.point.clone().applyMatrix4(own);if(q.y>box.max.y-.045)hits.push(q);}}
   if(!hits.length)return null;const z=hits.map(q=>q.z);return V(side*x,Math.max(...hits.map(q=>q.y)),(Math.min(...z)+Math.max(...z))/2);};
  // The bent ends of a snake gate are too short to hold: one hand over its middle rail, the other round the end post.
- if(kind==='pit-snake-gate'){const rail=top(.2)!.setZ(-.239),y=rail.y-fist;rail.y=y+.001;return {at:[V(side*.488,y-.275,-.021),rail],way:[V(0,1,0),V(side,.1,0).normalize()],stand:[.6,.32],low:.3};}
+ if(kind==='pit-snake-gate'){const rail=top(.175)!.setZ(-.239),y=rail.y-fist;rail.y=y+.005;return {at:[V(side*.488,y-.275,-.021),rail],way:[V(0,1,0),V(side,.1,0).normalize()],stand:[.6,.32],low:.3};}
  const [one,two]=[near,far].map(d=>{const at=top(end-d)??V(side*(end-d),box.max.y,0);at.y-=fist;return at;});
  return {at:[one,two],way:[V(side,0,0),V(side,0,0)]};
 }
@@ -59,6 +60,6 @@ export const postOf=(x:number):Upright=>({at:[V(x,.86,0),V(x,.76,0)],way:[V(0,1,
 /** Where they stand to it: from its middle, along it and out in front. */
 export const uprightPlace=(u:Upright)=>u.stand?{spread:u.stand[0],reach:u.stand[1]}:{spread:Math.abs(u.at[0].x+u.at[1].x)/2,reach:(u.at[0].z+u.at[1].z)/2+BELOW};
 export function uprightHands(u:Upright,at:T.Vector3,yaw:number,side:number):HandPair{
- const hands=u.at.map((p,i)=>({pose:'Grip_Handle',hold:'mug',at:around(at,yaw,p.x,p.z,at.y+p.y),/* thumbs towards each other along a rail, and up a post */thumb:u.way[i].clone().multiplyScalar(u.way[i].y>.9||i?1:-1).applyAxisAngle(UP,yaw)}) as unknown as Hold);
+ const hands=u.at.map((p,i)=>({pose:'Grip_Handle',/* a post in the fist, a rail with the sheet between fingers and thumb */hold:u.way[i].y>.9?'mug':'rail',...u.way[i].y>.9?{}:{from:V(0,Math.sin(RAIL_SLOPE),Math.cos(RAIL_SLOPE)).applyAxisAngle(UP,yaw)},at:around(at,yaw,p.x,p.z,at.y+p.y),/* thumbs towards each other along a rail, and up a post */thumb:u.way[i].clone().multiplyScalar(u.way[i].y>.9||i?1:-1).applyAxisAngle(UP,yaw)}) as unknown as Hold);
  return side>0?[hands[0],hands[1]]:[hands[1],hands[0]];
 }

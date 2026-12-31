@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * Everything here is worked out on the hand itself: `side` towards the thumb, `along` the fingers, `out` of the palm.
  */
 export type Side = 'L' | 'R';
-export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'board' | 'tray' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'point' | 'thumb' | 'fist' | 'wave' | 'pinch';
+export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'board' | 'tray' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'rail' | 'point' | 'thumb' | 'fist' | 'wave' | 'pinch';
 /** Kept out of the game: the skin tears beside the first finger, close up. Whoever asks for one keeps the hand they had. */
 export const NOT_YET: readonly HoldName[] = ['point', 'knob'];
 const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
@@ -67,9 +67,17 @@ const rod = (r: number, fold: number) => (h: HandSize, palm: number): Thing => {
 const tab = (up: number, clear: number) => (h: HandSize, palm: number): Thing => { const { side } = handAxes(h.side), y = h.knuckle + up, x = (h.fingers[0].at[0].dot(side) + h.fingers[1].at[0].dot(side)) / 2; return { middle: vec(x, y, palm + clear + 0.029), far: box(vec(x - 0.029, y - 0.004, palm + clear), vec(x + 0.029, y + 0.004, palm + clear + 0.058)) }; };
 /** Where along the fingers a tab goes best is different in every hand. */
 const TABS = [[0.02, 0.03], [0.03, 0.03], [0.012, 0.03], [0.02, 0.038], [0.02, 0.02], [0.03, 0.02], [0.04, 0.03], [0.03, 0.038]] as const;
+/** How steep a hand lies on a gate's top rail, in radians: its fingers point this far up from level. */
+export const RAIL_SLOPE = 1;
+const SIN = Math.sin(RAIL_SLOPE), COS = Math.cos(RAIL_SLOPE);
+/** How far a point is on the thumb's side of the sheet under a rail, and how far down it. */
+const beside = (p: V, m: V) => -COS * (p.y - m.y) - SIN * (p.z - m.z), below = (p: V, m: V) => COS * (p.z - m.z) - SIN * (p.y - m.y);
+const hang = (p: V, m: V) => { const d = below(p, m), n = Math.abs(beside(p, m)) - 0.001; return d > 0 ? n : Math.hypot(n, d); };
 /** Sizes are real ones, in metres. `palm` is where the skin it rests on is. */
 export const THINGS: Partial<Record<HoldName, (h: HandSize, palm: number) => Thing>> = {
   bar: rod(0.022, 0.7), tool: rod(0.016, 0.8), lever: rod(0.013, 0.8), mug: rod(0.038, 0.1),
+  // The top rail of a gate, chest high, with the sheet of the gate hanging from the middle of it: the arm comes up to it, so the hand slopes, and the fingers go down one side of the sheet and the thumb stays on the other.
+  rail: (h, palm) => { const top = rod(0.036, 0.1)(h, palm); return { middle: top.middle, far: (p) => Math.min(top.far(p), hang(p, top.middle)) }; },
   flat: (h, palm) => ({ middle: vec(0, h.knuckle, palm), far: (p) => palm - p.z }),
   knob: (h, palm) => { const r = 0.026, c = vec(0.004, h.knuckle, palm + r); return { middle: c, far: (p) => p.distanceTo(c) - r }; },
   radio: (h, palm) => { const y = h.knuckle - 0.01; return { middle: vec(0, y, palm + 0.017), far: box(vec(-0.06, y - 0.029, palm), vec(0.09, y + 0.029, palm + 0.034)) }; },
@@ -102,7 +110,7 @@ const ROUND = [-0.55, 0.8, -0.1] as const;
 /** Where the thumb likes to be, whether it shuts on the thing too, and which way it bends to do that. */
 const THUMB: Record<HoldName, { way: readonly [number, number, number]; touch: boolean; over?: readonly [number, number, number] }> = {
   relaxed: { way: [0.42, 0.86, 0.3], touch: false }, wave: { way: [0.72, 0.68, 0.12], touch: false }, flat: { way: [0.75, 0.6, -0.25], touch: false }, thumb: { way: [0.98, 0.15, 0.05], touch: false },
-  bar: { way: [0.25, 0.4, 0.88], touch: true, over: ROUND }, tool: { way: [0.25, 0.45, 0.85], touch: true, over: ROUND }, mug: { way: [0.4, 0.2, 0.9], touch: true, over: ROUND }, knob: { way: [0.2, 0.55, 0.8], touch: true, over: ROUND }, lever: { way: [0.3, 0.5, 0.8], touch: true, over: ROUND }, radio: { way: [0.45, 0.3, 0.85], touch: true, over: ROUND },
+  bar: { way: [0.25, 0.4, 0.88], touch: true, over: ROUND }, tool: { way: [0.25, 0.45, 0.85], touch: true, over: ROUND }, mug: { way: [0.4, 0.2, 0.9], touch: true, over: ROUND }, rail: { way: [0.8, -0.2, 0.5], touch: true, over: [-0.3, 0.5, 0.8] }, knob: { way: [0.2, 0.55, 0.8], touch: true, over: ROUND }, lever: { way: [0.3, 0.5, 0.8], touch: true, over: ROUND }, radio: { way: [0.45, 0.3, 0.85], touch: true, over: ROUND },
   edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, board: { way: [0.8, 0.1, 0.45], touch: true }, tray: { way: [0.6, 0.15, 0.75], touch: true }, pinch: { way: [0.35, 0.5, 0.79], touch: true, over: [-0.3, 0.9, 0.3] }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
 };
 
@@ -130,7 +138,7 @@ function shapeOn(h: HandSize, name: HoldName, make: (typeof THINGS)[HoldName]): 
   const axes = handAxes(h.side), bend = vec().crossVectors(axes.along, axes.out).normalize();
   const own = (p: V, to = vec()) => to.set(p.x * axes.side.x + p.z * axes.side.z, p.y, p.x * axes.out.x + p.z * axes.out.z), real = (x: number, y: number, z: number) => vec().addScaledVector(axes.side, x).addScaledVector(axes.along, y).addScaledVector(axes.out, z);
   // Gripped in the whole hand: the pad of the palm and the roots of the fingers press flat against it.
-  const round = ['bar', 'tool', 'lever', 'mug', 'radio'].includes(name);
+  const round = ['bar', 'tool', 'lever', 'mug', 'rail', 'radio'].includes(name);
   const turns: THREE.Quaternion[] = [], solid: { a: V; b: V; r: number }[] = [], poses: Bent[] = [];
   // Straight out from the knuckle, keeping a little of its own spread.
   const lines = h.fingers.map((f) => { const rest = f.at[1].clone().sub(f.at[0]), spread = clamp(Math.atan2(rest.dot(axes.side), rest.y), -0.2, 0.2) * (name === 'wave' ? 1.3 : name === 'flat' ? 1 : 0.45) + (name === 'knob' ? clamp(-f.at[0].dot(axes.side) / (h.knuckle * 1.3), -0.3, 0.3) : 0), way = real(Math.sin(spread), Math.cos(spread), 0); return { f, way, long: [0, 1, 2].map((n) => f.at[n + 1].distanceTo(f.at[n])), was: [0, 1, 2].map((n) => f.at[n + 1].clone().sub(f.at[n]).normalize()) }; });
@@ -200,6 +208,8 @@ function shapeOn(h: HandSize, name: HoldName, make: (typeof THINGS)[HoldName]): 
     if (slim) cost += Math.max(0, thing!.middle.y + 0.012 - own(ends[3], tip).y) * 0.3;
     // A tab lies between the two: the end of the thumb stays on its own face of it.
     if (name === 'pinch') { own(ends[3], tip); cost += Math.max(0, tip.y - (thing!.middle.y - 0.004 - t.thick[2] * 0.6)) * 3 + Math.max(0, thing!.middle.z - 0.029 + 0.006 - tip.z) * 2; }
+    // The thumb stays on its own side of the sheet under a rail.
+    if (name === 'rail') for (const k of [2, 3]) { own(ends[k], tip); if (below(tip, thing!.middle) > -0.005) cost += Math.max(0, t.thick[k - 1] * 0.7 + 0.001 - beside(tip, thing!.middle)) * 15; }
     if (cost >= least) return null; const turned = ways.map((w, n) => new THREE.Quaternion().setFromUnitVectors(was[n], w));
     if (thing) { const pose = { ends, turned }; cost += Math.max(0, -GIVE - nearest(t, pose, root, thing.far, every)) * 12; if (root) cost += Math.max(0, -0.003 - nearest(t, pose, 0, thing.far, every)) * 12; if (cost < least && style.touch) cost += Math.abs(nearest(t, pose, 2, thing.far, every)) * 2; }
     return cost < least ? { cost, turned } : null;
