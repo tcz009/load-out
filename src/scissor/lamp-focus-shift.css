@@ -11,7 +11,8 @@
 .sl-card .sl-stars{font-size:2rem;line-height:1;color:#ffce49;margin:2px 0 4px;letter-spacing:.12em}
 .sl-card ul{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:4px;font-size:.88rem;text-align:left}.sl-card li{display:flex;justify-content:space-between;gap:12px}.sl-card li b{color:#ffb39a;font-variant-numeric:tabular-nums}
 @media(max-height:460px){.sl-clamp{right:calc(max(14px,env(safe-area-inset-right)) + 92px);bottom:calc(env(safe-area-inset-bottom) + 14px)}.sl-card{left:auto;right:max(12px,env(safe-area-inset-right));bottom:auto;top:calc(env(safe-area-inset-top) + 64px);transform:none;width:min(360px,46%);padding:10px 14px;max-height:calc(100% - 76px);overflow:auto}.sl-card h3{margin:5px 0 2px;font-size:1.05rem}.sl-card p{font-size:.84rem;margin-bottom:8px}.sl-card .sl-stars{font-size:1.5rem}.sl-card ul{font-size:.8rem;margin:4px 0 8px}.sl-card button{min-height:44px;padding:4px 8px}}
-/* Start stands whole at the foot of its card on every phone; only the words above it scroll. */
-.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){position:sticky;bottom:0;z-index:1;background:#101f38;box-shadow:0 -6px 8px #101f38;--foot:14px}
-.sl-card>div:has(>:is([data-sl=start],[data-tr=start])):last-child{padding-bottom:var(--foot);margin-bottom:calc(-1*var(--foot))}
-@media(max-height:460px){.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){--foot:10px}}
+/* Start stands whole at the foot of its card on every phone; only the words above it scroll. The row brings the
+   card's own foot with it, so it lies on nothing while the card is short enough to show everything. */
+.sl-card:has(>div>:is([data-sl=start],[data-tr=start])){padding-bottom:0}
+.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){position:sticky;bottom:0;z-index:1;background:#101f38;box-shadow:0 -6px 8px #101f38;padding-bottom:14px}
+@media(max-height:460px){.sl-card>div:has(>:is([data-sl=start],[data-tr=start])){padding-bottom:10px}}
