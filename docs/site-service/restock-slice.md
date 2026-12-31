@@ -1,7 +1,7 @@
 # Fizzy Pop Run — isolated vertical slice
 Source baseline: exact ce92f54 candidate, tree 00694af8d1ecac67cf289267128aa80df9631a31. This is not a release candidate for main, Mac, NAS, or physical iPhone.
 
-Menu: Workshop → Site & venue crew → Fizzy Pop Run. Four labelled wrapped pallets of orange/lime stock are delivered to Bar Goods In from the refrigerated rigid. The existing native F25 engine provides truck clearance, acceleration/braking, forks, tilt, side-shift and cameras. Each pallet uses its unique ledger identity, the approved rear-slot order and 24-case count (96 total). No load can be checked in before pickup and ground drop in its bay; stock remains counted through a misplaced drop. Existing audio pack only, no paid or newly generated voice.
+Menu: Workshop → Site & venue crew → Fizzy Pop Run. Four labelled wrapped pallets of orange/lime stock are delivered to the goods-in bays of two bars, about 35 metres off, from the refrigerated rigid. The existing native F25 engine provides truck clearance, acceleration/braking, forks, tilt, side-shift and cameras. Each pallet uses its unique ledger identity, the approved rear-slot order and 24-case count (96 total). No load can be checked in before pickup and ground drop in its bay; stock remains counted through a misplaced drop. Existing audio pack only, no paid or newly generated voice.
 
 Approved asset-team source manifest: `~/Code/load-out-asset-expansion-batch3/integration-kit/manifest.json`, owner decision “Accept all 92” (26 Dec 2026); the assembled BX26 fridge is the approved native variant of model.vehicle.box26, not a duplicate host/fitting. SHA256 of transferred source bytes:
 * fleet-fridge-truck.glb: 0f78fd238612a6aebd3b819b312be2c91e716278e6effcbe5d3f5e27d64bd60a

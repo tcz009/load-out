@@ -20,7 +20,7 @@ export class RestockHints{
  text(time:number,note:string,e:PalletEntry|null,floor:boolean):string{
   const home=!!e&&e.engaged&&Math.abs(e.level)<.025;
   if(time-this.issueAt<(home?.4:WARN_SECONDS))return this.issue;
-  if(home)return floor?'Not checked in. Raise the same pallet and take it to BAR GOODS IN.':'Forks home. Raise the pallet.';
+  if(home)return floor?'Not checked in. Raise the same pallet and take it to the yellow bay.':'Forks home. Raise the pallet.';
   // Tips at the pallet face but above or below the openings. The levelling aid
   // has finished by here, so this is for the player to put right.
   if(e&&e.inserted>-.35&&e.inserted<.15&&Math.abs(e.across)<.35&&Math.abs(e.yaw)<.3&&Math.abs(e.level)>.05)return e.level>0?'Forks are too high for the openings. Lower them a touch.':'Forks are too low for the openings. Raise them a touch.';
