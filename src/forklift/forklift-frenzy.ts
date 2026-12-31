@@ -25,7 +25,7 @@ import {MachineLamps} from './machine-lamps';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
 import {SkipEnding} from '../ui/skip-ending';
-import {FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
+import {forkReach,FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
@@ -1536,7 +1536,7 @@ export class ForkliftFrenzy {
   }
 
   private lorries(): Lorry[] {
-    return this.trucks.map((truck) => ({ x: truck.x, state: truck.state, deck: (z, depth) => truck.rig.deckSurfaceY(z, depth), ...(truck.rig.getDropsideState().supported ? { board: truck.rig.getDropsideState().outerM } : {}) }));
+    return this.trucks.map((truck) => ({ x: truck.x, state: truck.state, deck: (z, depth) => truck.rig.deckSurfaceY(z, depth), forks: forkReach(machineOf(this.spec.id)), ...(truck.rig.getDropsideState().supported ? { board: truck.rig.getDropsideState().outerM } : {}) }));
   }
 
   /** Everything a machine and its load have to keep out of: the stock, the lorries and what is on them, the kerbs and the cones. */

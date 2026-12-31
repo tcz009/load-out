@@ -1,5 +1,5 @@
 import {bedPlace,overBed,setDownAt,pickState,steerFor,type Line,type Lorry} from './flatbed-load';
-import {findPacking,toMove,type ToLoad} from './flatbed-pack';
+import {canFetch,findPacking,toMove,type ToLoad} from './flatbed-pack';
 import {Follow,findWay,type Leg,type Place,type Slow} from './flatbed-way';
 import {FORKS_DOWN,SHIFT_M,machineBoxes,type Box,type Machine,type Pose,type Seat} from './flatbed-yard';
 import type {Vec3,Yaw} from '../game/types';
@@ -110,8 +110,8 @@ export class Loader{
     const move=plan.tight&&this.moved<3?yield* toMove(lorry,todo,on(t),plan.tight,this.roll):null;if(move)this.moved++;
     want=y.stock.find(s=>s.uid===(move??plan.puts[0]!.uid))!;break;}
    // It will not all go on like this: one has to come off again.
-   for(const s of y.stock.filter(s=>s.on&&s.free&&s.truck===t).sort(()=>this.roll()-.5)){const state=lorry.state.clone();state.remove(s.uid);if(yield* findPacking({...lorry,state},left(t,s.uid),y.floor+2,2,this.roll,40)){want=s;break;}}
-   want??=y.stock.filter(s=>s.on&&s.free&&s.truck===t).sort(()=>this.roll()-.5)[0]??y.stock.find(s=>!s.on&&s.truck===t)??null;break;
+   for(const s of y.stock.filter(s=>s.on&&s.free&&s.truck===t&&canFetch(lorry,s.uid)).sort(()=>this.roll()-.5)){const state=lorry.state.clone();state.remove(s.uid);if(yield* findPacking({...lorry,state},left(t,s.uid),y.floor+2,2,this.roll,40)){want=s;break;}}
+   want??=y.stock.filter(s=>s.on&&s.free&&s.truck===t&&canFetch(lorry,s.uid)).sort(()=>this.roll()-.5)[0]??y.stock.find(s=>!s.on&&s.truck===t)??null;break;
   }
   if(!want){this.done=true;return;}
   this.load=want.uid;const b=want.box;

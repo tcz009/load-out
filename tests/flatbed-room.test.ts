@@ -1,12 +1,12 @@
 import {describe,expect,it} from 'vitest';
-import {game} from './flatbed-play';
+import {game,tick} from './flatbed-play';
 import {FORKLIFT_LEVELS} from '../src/forklift/forklift-data';
 import {packing,type ToLoad} from '../src/forklift/flatbed-pack';
 import {Loader} from '../src/forklift/flatbed-loader';
 import {dice} from './flatbed-play';
 import {CrewTurn} from '../src/plant/crew-turn';
 import {Banksman} from '../src/forklift/flatbed-banksman';
-import {bedPlace} from '../src/forklift/flatbed-load';
+import {bedPlace,pickState} from '../src/forklift/flatbed-load';
 import {machineOf} from '../src/forklift/flatbed-yard';
 import type {Yaw} from '../src/game/types';
 
@@ -51,7 +51,7 @@ describe('room to get the loads in',()=>{
   let play:boolean|null=null;const run=(seconds:number)=>{for(let k=0;k<seconds*30&&g.turn.on&&!g.finishing;k++){const had=!!place(mats);g.work(1/30);const p=place(mats);if(p&&!had){const s=g.trucks[mats.truck].state.clone();s.remove(mats.uid);play=!noPlay(s,p.pos,s.dimsOf(p.typeId,1,p.yaw));}}};
   return {g,c,mats,place,run,played:()=>play};
  };
- it.each([0,1,2])('a dolly put down by the player at %i leaves 3.5 m for 3.5 m of mats: the crew move it first, and finish',x=>{
+ it.each([0,1])('a dolly put down by the player at %i leaves 3.5 m for 3.5 m of mats: the crew move it first, and finish',x=>{
   const {g,run,played}=squeezed(x);g.crewPress('crew-whole');run(700);expect(g.finishing,`${g.loadedCount()}/${g.requiredCount()} ${g.said}`).toBe(true);expect(g.damage).toBe(0);expect(played(),`the mats went on with play: ${JSON.stringify(g.trucks[0].state.pieces.map((p:any)=>[p.typeId,p.pos,p.yaw]))}`).toBe(true);
  },58_000);
  it('one move at a time gets there too, and never ends a job with the mats left on the forks for good',()=>{
@@ -79,4 +79,16 @@ describe('room to get the loads in',()=>{
   const none:string[]=[];let lorries=0;for(const [n] of FORKLIFT_LEVELS.entries()){const g=game(n);for(const [t,lorry] of g.lorries().entries()){const left=g.cargos.filter((c:any)=>c.truck===t).map((c:any)=>({uid:c.uid,typeId:c.typeId,yaw:quarter(c.yaw+Math.PI/2)}));if(!left.length)continue;lorries++;const k=least(lorry,left);if(k)none.push(`shift ${n+1} lorry ${t+1}: ${k} of ${left.length}`);}}
   console.log(`ROOM no play possible on ${none.length} of ${lorries} lorries: ${none.join(', ')||'none'}`);
  },30_000);
+ it('however far in a player gets a load, on every shift, the forks can fetch it back',()=>{
+  let tried=0;for(const n of FORKLIFT_LEVELS.keys()){const kinds=new Set<string>(),all=game(n);
+   for(const [i,k] of all.cargos.entries()){if(kinds.has(k.typeId+k.truck))continue;kinds.add(k.typeId+k.truck);tried++;
+    // Taken right on the tips, and driven in until the machine touches the lorry.
+    const g=game(n),c=g.cargos[i],t=g.trucks[c.truck],m=machineOf(g.spec.id),b=g.solids().find((q:any)=>q.id===c.uid);Object.assign(g.fork,{x:b.x,z:b.z-(m.tip-.06),heading:0,speed:0,steer:0,lift:0});g.primaryAction();expect(g.carry?.uid,`shift ${n+1} ${k.typeId}`).toBe(c.uid);
+    Object.assign(g.fork,{x:t.x-6.5,z:0,heading:Math.PI/2,lift:.62});for(let s=0;s<420;s++)tick(g,{throttle:.3});
+    g.primaryAction();for(let s=0;s<200&&g.carry;s++)tick(g);const p=t.state.pieces.find((q:any)=>q.uid===c.uid);expect(p,`shift ${n+1} ${k.typeId} goes down: ${g.said}`).toBeTruthy();
+    for(let s=0;s<90;s++)tick(g,{throttle:-.5});g.fork.speed=0;const on=()=>g.solids().find((q:any)=>q.id===c.uid);let ready=false;
+    for(let s=0;s<500&&!ready;s++){const up=on().y0+.16-g.forkHeight();tick(g,{throttle:Math.abs(up)<.05?.25:0,lift:Math.max(-1,Math.min(1,up*8))});ready=pickState(m,g.pose(),g.forkHeight(),on())==='ready';}
+    expect(ready,`shift ${n+1} ${k.typeId} at ${p.pos} comes off again`).toBe(true);}}
+  expect(tried).toBeGreaterThan(30);
+ },58_000);
 });

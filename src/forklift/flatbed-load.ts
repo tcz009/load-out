@@ -6,7 +6,7 @@ import type {Vec3,Yaw} from '../game/types';
 import {FORKS_DOWN,SHIFT_M,pocket,wrap,type Box,type Machine,type Pose} from './flatbed-yard';
 
 /** A lorry as the driving sees it: where it stands, what is on it and how high its bed is there. */
-export interface Lorry{x:number;state:CargoState;deck:(z:number,depth:number)=>number;/** how far out the side board hangs when it is down */board?:number}
+export interface Lorry{x:number;state:CargoState;deck:(z:number,depth:number)=>number;/** how far out the side board hangs when it is down */board?:number;/** how far past the side board the forks get, in metres */forks?:number}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const halfWide=(l:Lorry)=>l.state.W*CELL_M/2,halfLong=(l:Lorry)=>l.state.D*CELL_M/2;
 /** Where a place on the bed is in the yard. */
@@ -25,6 +25,14 @@ export function lorryBoxes(l:Lorry):Box[]{
  return out;
 }
 
+/** Whether the forks can fetch a load standing here back from the open side: nothing may go down where it could never come off again. */
+export function fetchable(l:Lorry,pos:Vec3,dims:readonly number[]){
+ const [x,y,z]=pos,[w,h,d]=dims as [number,number,number];if(l.forks!==undefined&&(x+w/2)*CELL_M+Math.max(0,(l.board??0)-halfWide(l))>l.forks)return false;
+ for(let a=0;a<x;a++)for(let b=z;b<z+d;b++)for(let c=y;c<y+h&&c<l.state.H;c++)if(l.state.getCell(a,c,b))return false;return true;
+}
+/** What the forks of a machine reach past the board, with a little to spare. */
+export const forkReach=(m:Machine)=>m.tip-m.face-.08;
+
 export interface SetDown{pos:Vec3;yaw:Yaw;x:number;y:number;z:number;/** the top of whatever it will stand on */base:number}
 export type SetDownTry={place:SetDown}|{why:string};
 /** Which quarter turn a load lies at, or null when it is too far off square. */
@@ -41,6 +49,7 @@ export function setDownAt(l:Lorry,typeId:string,load:Box,forks:number,reach=1):S
   // Down onto the highest thing underneath.
   let top=0;for(let a=px;a<px+dims[0];a++)for(let b=pz;b<pz+dims[2];b++)for(let y=top;y<l.state.H;y++)if(l.state.getCell(a,y,b))top=Math.max(top,y+1);
   const pos:Vec3=[px,top,pz],at=bedPlace(l,pos,dims);if(at.base>forks+.06){if(off<seen){seen=off;why='Raise the forks a bit more.';}continue;}
+  if(l.forks!==undefined&&(px+dims[0]/2)*CELL_M+Math.max(0,(l.board??0)-halfWide(l))>l.forks){if(off<seen){seen=off;why='Too far over: the forks could never fetch it back.';}continue;}
   const check=l.state.canPlace(typeId,pos,1,yaw);
   if(!check.ok){if(off<seen){seen=off;why=check.reason;}continue;}
   if(off<far){far=off;best={pos,yaw,...at};}

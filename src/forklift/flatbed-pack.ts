@@ -1,4 +1,4 @@
-import {balanceOf,type Lorry} from './flatbed-load';
+import {balanceOf,fetchable,type Lorry} from './flatbed-load';
 import {atOnce,type Slow} from './flatbed-way';
 import type {Vec3,Yaw} from '../game/types';
 
@@ -27,8 +27,7 @@ export function* findPacking(lorry:Lorry,left:readonly ToLoad[],floor:number,hig
     let top=0;for(let a=x;a<x+w;a++)for(let b=z;b<z+d;b++)for(let y=top;y<state.H;y++)if(state.getCell(a,y,b))top=y+1;
     if(top>highest||top+h>state.H)continue;
     // It goes on from the near side, so nothing may stand in front of the place.
-    let shut=false;for(let a=0;a<x&&!shut;a++)for(let b=z;b<z+d&&!shut;b++)for(let y=top;y<top+h&&!shut;y++)shut=!!state.getCell(a,y,b);
-    const pos:Vec3=[x,top,z];if(shut||not?.has(String(pos))||!state.canPlace(load.typeId,pos,1,load.yaw).ok)continue;
+    const pos:Vec3=[x,top,z];if(!fetchable(l,pos,[w,h,d])||not?.has(String(pos))||!state.canPlace(load.typeId,pos,1,load.yaw).ok)continue;
     const next=state.clone();next.place({uid:load.uid,typeId:load.typeId,pos,up:1,yaw:load.yaw});spots.push({pos,score:balanceOf({...l,state:next})+x*6-top*8-(tightAt(state,pos,[w,h,d])?60:0)+roll()*40});
    }
    const spot=spots.sort((a,b)=>b.score-a.score)[0];if(!spot){ok=false;break;}
@@ -42,10 +41,12 @@ export function* findPacking(lorry:Lorry,left:readonly ToLoad[],floor:number,hig
  return best&&best.balance>=floor?best:null;
 }
 
+/** Whether a load on the lorry can be driven up to and lifted off as things stand. */
+export const canFetch=(l:Lorry,uid:string)=>{const p=l.state.pieces.find(q=>q.uid===uid);return !!p&&fetchable(l,p.pos,l.state.dimsOfPiece(p));};
 /** The load that has to move so that the rest go on with more play than `tight` of them having none, or null when moving one is no help. */
 export function* toMove(lorry:Lorry,left:readonly ToLoad[],on:readonly ToLoad[],tight:number,roll:()=>number=Math.random):Slow<string|null>{
  let move:string|null=null,least=tight;
- for(const s of on){const state=lorry.state.clone();state.remove(s.uid);const p=yield* findPacking({...lorry,state},[...left,s],0,2,roll,30);if(p&&p.tight<least){least=p.tight;move=s.uid;if(!least)break;}}
+ for(const s of on){if(!canFetch(lorry,s.uid))continue;const state=lorry.state.clone();state.remove(s.uid);const p=yield* findPacking({...lorry,state},[...left,s],0,2,roll,30);if(p&&p.tight<least){least=p.tight;move=s.uid;if(!least)break;}}
  return move;
 }
 /** For the player: which load on the lorry is in the way, and of which one still to come. */

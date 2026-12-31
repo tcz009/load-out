@@ -4,7 +4,7 @@ Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shif
 
 ## The shift, in player terms
 1. Drive the forklift up to a load, square onto its long side, forks down and right in. PICK UP, or just raise the forks.
-2. Raise it over the bed and drive on. A green mark shows where it would stand. SET DOWN there, or drive on and choose another place. Any load can be taken off again.
+2. Raise it over the bed and drive on. A green mark shows where it would stand. SET DOWN there, or drive on and choose another place. Any load can be taken off again: nothing goes down deeper than the forks can fetch it back from. If a load leaves no room for one still to come, the hint says which load has to move first.
 3. When everything is on: STRAP & SEND. Weight off the middle never stops a lorry. The straps go on, the board goes up and the shift is saved.
 4. Drive the forklift out of the lorry's way. Lee opens the side gate, the lorry drives out, and Lee shuts it and says goodbye.
 
@@ -18,7 +18,7 @@ The rigger sits in the forklift, one hand on the knob and the other on the lever
 
 **Length:** somebody steady needs 6 minutes at most and somebody clumsy 10. Par is the steady time and about 15 percent (shifts 1 to 3 keep theirs). `flatbed-assist.test.ts` plays every shift both ways, with a pause to look before each move, and holds these limits. Stars already earned are never lost.
 
-Next move, Whole job (or B) and Crew speed work from start to finish; touching a control takes the forklift back. N switches the assist. The clock of a timed shift only runs while the player has the forklift.
+Next move, Whole job (or B) and Crew speed work from start to finish. If a load is in the way of the rest, the crew put down what they carry, move that load along and carry on. When there is no way at all they stop with nothing up on the forks; touching a control takes the forklift back. N switches the assist. The clock of a timed shift only runs while the player has the forklift.
 
 ## How it is built
 | File | What it does |
