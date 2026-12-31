@@ -55,7 +55,7 @@ Not answered yet; the game's guess is in brackets.
 - Nose to nose, the one with the ramp takes a slow half step back, then a wider way round. Turning on the spot would swing the ramp into the other person.
 - Somebody within a metre of where a ramp goes: the mate comes round further out and walks straight in. Somebody right on it: another place after two seconds, or, with no other place, the mate asks them to move.
 - The last place is the mate's too, unless the player is on the way with a ramp for it.
-- A player who pushes and gets nowhere for a second: the mate stops waiting for them to go first and goes by their own way round. `tests/cable-leant-on-*.test.ts` plays 2,000 of those.
+- One clock on the result: whenever the second person wants to go on and has got nowhere for 1.4 seconds, whoever is in the way, it is always they who make way (2.6 seconds when it is the player's turn). First round by the other side, then right out of the way. They step nowhere the plan has not found free, never into plant, cable or a ramp, and keep to the side they chose. `tests/cable-leant-on-*.test.ts` plays 2,000 where the player leans on them.
 
 ## Next: a drum run (rule 67, not built yet)
 KNOWN: thin cable also comes on metal drums, run out from a trolley walked along or from a stand with the end pulled. The choice depends on the run. Build the trolley first, then the stand.
