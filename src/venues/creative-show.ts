@@ -71,7 +71,7 @@ export function startShow(d:CreativeDraft,committedCost:number,eligibleCareer:bo
   totalPieces:kit.reduce((n,b)=>n+b.pieces,0),cursor:0,steps,batches:kit,counts};
 }
 export function showStep(s:ShowState):ShowCue{
- return s.steps[s.cursor]??{phase:'complete',title:'Job closed',detail:'All installed hire kit has been returned. Review your settlement.',options:[]};
+ return s.steps[s.cursor]??{phase:'complete',title:'Job closed',detail:'All the kit is back. See how you did.',options:[]};
 }
 function played(s:ShowState,a:ShowAction,staffed?:boolean):{state:ShowState;message:string}{
  const step=showStep(s);

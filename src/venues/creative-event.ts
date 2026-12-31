@@ -441,15 +441,15 @@ export class CreativeEvent{
   const oldPhase=this.root.dataset.showPhase;this.root.dataset.showPhase=show?.phase??'';this.root.dataset.returned=String(show?.returnedPieces??0);section.hidden=!show;const lights=this.inLights;this.root.dataset.lights=String(lights);this.root.dataset.opening=String(lights&&this.opening>0);if(this.controls)this.controls.minDistance=this.mine&&this.draft.running?PERFORMER.near:3;
   el(this.root,'[data-ce=live-title]').textContent=show?.phase==='complete'?'Job complete':show?.phase==='strike'?'Load-out · return kit':show?.phase==='changeover'?'Show changeover':expo?'Exhibition open!':'It’s showtime!';
   const up=this.mine?'Your lights are up.':expo?'The stands are up.':'Everything is up.';
-  el(this.root,'[data-ce=live-note]').textContent=show?show.phase==='complete'?'All '+show.totalPieces+' pieces returned. '+(!this.resultSaved?'Could not save settlement.':show.career?'Career settlement recorded once per project.':'Practice complete; no career credits earned.'):show.phase==='strike'?show.returnedPieces+'/'+show.totalPieces+' pieces returned. Finish the strike to receive your settlement.':up+' Run the show, then pack the kit away.':up+' '+(d.legacyPowerLayout?'Resumed from the legacy show. ':'')+'Return to build when finished.';
+  el(this.root,'[data-ce=live-note]').textContent=show?show.phase==='complete'?'All '+show.totalPieces+' pieces returned. '+(!this.resultSaved?'Could not save your pay.':show.career?'Your pay is in.':'That was practice, so no pay.'):show.phase==='strike'?show.returnedPieces+'/'+show.totalPieces+' pieces back. Get the rest back to finish the job.':up+' Run the show, then pack the kit away.':up+' '+(d.legacyPowerLayout?'Resumed from the legacy show. ':'')+'Return to build when finished.';
   if(!show){delete el(section,'[data-ce=show-actions]').dataset.cursor;return;}
   const current=showStep(show);
-  el(section,'[data-ce=show-progress]').textContent='EVENT OPERATIONS · '+Math.min(show.cursor+1,show.steps.length)+' / '+show.steps.length;
+  el(section,'[data-ce=show-progress]').textContent='YOUR SHOW · STEP '+Math.min(show.cursor+1,show.steps.length)+' OF '+show.steps.length;
   el(section,'[data-ce=show-title]').textContent=current.title;
   el(section,'[data-ce=show-detail]').textContent=current.detail;
   const actions=el(section,'[data-ce=show-actions]');
   if(actions.dataset.cursor!==String(show.cursor)){actions.dataset.cursor=String(show.cursor);actions.replaceChildren();for(const opt of current.options){const button=document.createElement('button');button.dataset.ceAction='show-step';button.dataset.id=opt.id;button.textContent=opt.label;actions.append(button);}}
-  el(section,'[data-ce=show-stats]').textContent='Client score '+Math.max(0,Math.min(100,show.score))+'/100 · Operating '+cash(show.operatingCost)+' · Returned '+show.returnedPieces+'/'+show.totalPieces;
+  el(section,'[data-ce=show-stats]').textContent='Client score '+Math.max(0,Math.min(100,show.score))+'/100'+(show.operatingCost?' · Spent '+cash(show.operatingCost):'')+(show.returnedPieces||show.phase==='strike'?' · Kit back '+show.returnedPieces+'/'+show.totalPieces:'');
   const receipt=el(section,'[data-ce=receipt]');receipt.hidden=!show.receipt;
   if(show.receipt){const r=show.receipt;receipt.textContent='Client '+r.score+'/100 · '+(r.career?'Revenue '+cash(r.gross)+' · Total cost '+cash(r.cost)+(show.rushDeliveryCost?' · Rush delivery '+cash(show.rushDeliveryCost):'')+' · '+(r.net>=0?'Profit ':'Loss ')+cash(Math.abs(r.net))+(r.metBrief?' · Brief met':' · Brief missed — no bonus'):'Practice · No career payout')+'.';}if(oldPhase!==show.phase)el(this.root,'.ce-live').scrollTop=0;
  }

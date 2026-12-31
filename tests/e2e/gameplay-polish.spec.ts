@@ -38,7 +38,7 @@ test('starter park career earns one settlement after strike, ledger persists and
  expect(await ledgerState(page)).toEqual(before);
  for(const id of ['open','hold','changeover','close'])await operation(root,id).click();
  await expect(root).toHaveAttribute('data-show-phase','strike');await expect(action('stop')).toBeDisabled();expect(await ledgerState(page)).toEqual(before);
- await finishStrike(root);await expect(root).toHaveAttribute('data-installed','0');await expect(field('live-note')).toContainText('Career settlement recorded once per project');
+ await finishStrike(root);await expect(root).toHaveAttribute('data-installed','0');await expect(field('live-note')).toContainText('Your pay is in');
  const paid=await ledgerState(page);expect(paid.results).toHaveLength(1);expect(paid.results[0]).toMatchObject({plays:1,career:true,family:'park'});
  expect(paid.rewarded).toEqual([]);expect(paid.settlements).toHaveLength(1);
  const receipt=paid.settlements[0].receipt;expect(paid.settlements[0]).toMatchObject({projectId:paid.results[0].projectId,family:'park'});

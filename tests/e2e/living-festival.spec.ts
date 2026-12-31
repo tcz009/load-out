@@ -15,7 +15,7 @@ test('living festival on the actual park, pause, inspect, resume and finish with
  await field('search').fill('burger food van');await place('festival-burger-van',10,12);
  await action('go').click();await expect(root).toHaveAttribute('data-running','true');const panel=root.locator('.ce-living');await expect(panel).toBeHidden();
  const previous=await ledgerState(page);
- await operation(root,'open').click();await expect(panel).toBeVisible();await panel.getByRole('button',{name:'Start preview'}).click();
+ await operation(root,'open').click();await expect(panel).toBeVisible();await panel.getByRole('button',{name:'Let people in'}).click();
  await expect(panel.locator('[data-lf=stats]')).toContainText('4 crew · 12 guests');
  // Maya's finished 3D body takes over from the shared figure as soon as it has loaded.
  await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.venueJob.living.crew.has('person-1')),{timeout:60000}).toBe(true);
