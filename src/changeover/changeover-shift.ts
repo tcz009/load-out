@@ -263,8 +263,9 @@ export class ChangeoverShift{
   if(s.phase==='result')this.ending(total);this.skipper.shown=s.phase==='result'&&!this.card;this.cast.people.update(total,this.camera,this.view.clientHeight,bodies);this.venue.step(total,this.camera.position,s.phase==='result'?{x:0,z:0}:this.me);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const t=this.active&&!this.assistOn?this.ready():null,key=t?t.verb+'|'+t.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!t;if(t){b.children[0].textContent=t.verb;b.children[1].textContent=t.label;}}
-  if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.leading.look(total,this.active&&!this.motion&&!this.atBox?targets(this.save):[],this.me,[...this.ground,...this.cast.standing],this.second.walk,person('second',this.second.walk));this.hints();this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.root.dataset.rendered='true';
+  // Told once the picture is drawn, or a slow phone's readers get where things were a picture ago.
+  if((this.publish-=total)<=0){this.publish=.05;this.tell();}
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
