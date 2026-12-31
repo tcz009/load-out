@@ -30,15 +30,15 @@ export const HOW_TO_STADIUMPYRO:HowTo={
 };
 export const HOW_TO_WHEEL:HowTo={
  why:'Put a light in every pod of the big wheel for midnight. The wheel never stops.',
- from:'Two trucks side by side. Every light has its pod number on it.',
+ from:'Two trucks. Every light has its pod number on it.',
  steps:[
   'Roll your light on to the tail lift, then hold [LET IT DOWN].',
   'Push it up the walkway to the yellow line.',
-  'When your number comes level, push in with your mate, right to the far end. [BRAKE ON], then step out.',
+  'When your number comes level, push in to the far end. [BRAKE ON], then step out.',
   'If a pod goes dark, carry the right spare to it.',
-  'Roll the lights out again and load them on the trucks.',
+  'Roll the lights out and load the trucks.',
  ],
- controls:'Stick to walk and push. Press [TAKE HOLD] and [BRAKE ON] when they light up. The crew can take over.',
- good:'Every light in its own pod, and all of them home.',
+ controls:'Stick to walk and push. Press [TAKE HOLD] when it lights up. The crew can take over.',
+ good:'Every light in its own pod, then home.',
  guesses:['Whether they get out before the pod leaves the platform, or ride round.'],
 };
