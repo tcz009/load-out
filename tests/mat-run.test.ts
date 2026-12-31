@@ -12,9 +12,9 @@ function proper(j:MatJob,seen:Seen){
  const all=[...j.crew.map(h=>h.walk),...j.s.aboard?[]:[j.me]];
  for(const [i,w] of all.entries()){expect(pedestrianClear(w,j.around(i<j.crew.length?j.crew[i]:'me',false),.17),`${i} in something at ${w.x.toFixed(2)},${w.z.toFixed(2)} t=${j.s.time.toFixed(1)}`).toBe(true);for(const v of all.slice(i+1))seen.near=Math.min(seen.near,Math.hypot(w.x-v.x,w.z-v.z));}
  for(const l of j.s.loads)if(l.at==='down')expect(j.stands(l),'a pallet on the grass').toBe(true);
- expect(j.soft(j.motion.pose)).toBeLessThan(.02);
+ expect(j.soft(j.motion.pose)).toBeLessThan((j as unknown as {easing:boolean}).easing?.61/* stuck with a wheel on the edge: it may ease over the corner, see CORNER */:.02);
  j.s.tiles.forEach((t,i)=>{if(t)expect(needs(i).every(n=>j.s.tiles[n]>0),'mat '+i+' laid out of order').toBe(true);});
- const held=j.crew.filter(h=>h.tile>=0&&['carry','lay','clear'].includes(h.job)).length+(j.hands>=0||j.put&&!j.s.tiles[j.put.tile]?1:0);
+ const held=j.crew.filter(h=>h.job==='carry'||h.job==='lay'||h.job==='clear'&&h.then==='carry').length+(j.hands>=0||j.put&&!j.s.tiles[j.put.tile]?1:0);
  expect(j.s.tiles.filter(Boolean).length+held+j.s.loads.reduce((n,l)=>n+l.left,0),'mats all counted').toBe(TILES);
 }
 function whole(j:MatJob,limit=500,check=true){

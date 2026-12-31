@@ -44,6 +44,9 @@ body:has(.ws-shift[data-working-site=full-festival]) #gaffer-subtitle{background
 /* The smallest upright phones: four buttons and the ? fill the row, so the title, which the job card has just said, stands back. */
 @media(max-width:360px){.ws-shift .bc-head:has(.job-guide-button)>div:first-child{display:none}}
 
+/* Safari's own list box is white and swallows the white words, so the list is drawn here. */
+.ws-shift .ws-actions select{appearance:none;-webkit-appearance:none;background:#233d5c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%23adc3e4' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center;padding-right:26px}
+
 /* A phone held sideways has under 400 px of height. The site fills the screen and the controls stand on it: stick left,
    buttons right, the note between them at the bottom and the spoken line just above it, clear of every button. */
 @media(orientation:landscape) and (max-height:600px){
