@@ -17476,6 +17476,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/models/crew/sound-adae4c92.glb"
     },
     {
+      "id": "model.crew.stage-1",
+      "displayName": "Stage crew member one",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1700000,
+      "screens": [
+        "site-crew"
+      ],
+      "purpose": "Stage hand in the stage jobs, seen close",
+      "replacement": "Rebuild with scripts/crew-3d/quick.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Our own invented person: a five-view drawing, turned into a raw model with Higgsfield, then head, hands, bones, paint and lighter figure made by scripts/crew-3d/quick.sh with stage-1.json.",
+      "tags": [
+        "crew",
+        "stage",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.88 m tall.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head and kit.",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "24409 triangles near, 3 draw calls near, 1554844 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/stage-1-5d0fce82.glb"
+    },
+    {
       "id": "model.crew.medic",
       "displayName": "The medic",
       "category": "equipment",

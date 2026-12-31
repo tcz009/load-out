@@ -387,6 +387,7 @@ lv_ = {m: lx_(EY[m]) for m in (1, -1)}; in_ = [m * (q[2] - q[0]) / q[4] for m, q
 for m, q in lv_.items(): q[0] = q[2] - m * to_in * q[4]
 log('irises towards the nose', np.round(in_, 3), 'now', round(to_in, 3))
 c = EY[1]['c']; r = EY[1]['r']; ring_ = [front[int(c[1] + r * .72 * np.sin(a)), int(c[0] + r * .72 * np.cos(a))] for a in np.radians([20, 45, 70, 110, 135, 160])]; iris = np.array(F['iris']) / 255 if 'iris' in F else np.median(ring_, 0); linear = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); LIVE = dict(eyes=[[round(float(v), 5) for v in lv_[m]] for m in (1, -1)], iris=[round(float(np.mean([e['r'] for e in EY.values()])) / FR.w * FR.m, 5), F.get('pupil', .5)], colour=[round(float(v), 4) for v in linear(iris)])
+for s_, v_ in C.get('thumbRoot', {}).items(): bones['thumb1.' + s_]['at'] = (np.array(bones['thumb1.' + s_]['at']) + np.array(v_) / 1000).tolist() # millimetres, where the thumb turns: the skin and every other joint stay as they are
 json.dump(dict(name=C['name'], keys=M.keys, bones=bones, kneesOut=C.get('kneesOut'), live=LIVE, **({'armsIn': C['armsIn']} if 'armsIn' in C else {})), open(f'{out}/rig.json', 'w'))
 
 # ---- the body's own pictures, smaller; its skin brought to the drawing's colour
