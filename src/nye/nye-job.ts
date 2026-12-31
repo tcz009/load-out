@@ -45,7 +45,7 @@ export class NyeJob{
    +'<p class="bw-say" data-nye="message" role="status"></p><div class="bw-side"><div class="nye-status" data-nye="counts"></div><details class="vt-manifest"><summary>Shift and lorries</summary><div class="bw-sheet"><label class="nye-shift-select">Big Wheelie shift<select data-nye="variant" aria-label="Big Wheelie shift" disabled>'+NYE_VARIANTS.map(v=>'<option value="'+v.id+'">'+v.name+'</option>').join('')+'</select></label><div class="nye-pods" data-nye="pods" aria-label="Where every light is"></div><div data-nye="manifest"></div><p class="nye-notice">Made-up game job. Not a real procedure.</p><div class="bw-row"><button data-nye-action="look" aria-pressed="false">See it all</button><button data-nye-action="restart">Start again</button></div></div></details></div>'
    +'<div class="bw-foot"><div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div><div class="bw-act"></div></div></div>'+CREW_ROW+'</div>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
-  this.setUp();const on={signal:this.ac.signal},view=this.view();this.skipper=new SkipEnding(this.root,()=>{this.scene?.skipEnding();this.audio.stopVoice();});this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.shift.you);
+  this.setUp();const on={signal:this.ac.signal},view=this.view();this.skipper=new SkipEnding(this.root,()=>{if(this.scene?.isWall){this.scene.skipWall();return;}this.scene?.skipEnding();this.audio.stopVoice();});this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.shift.you);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-nye-action],button[data-pt]');if(b&&!b.disabled)this.act(b.dataset.nyeAction??b.dataset.pt!);},on);
   this.root.addEventListener('change',e=>{const s=e.target as HTMLSelectElement;if(s.dataset.nye==='variant'&&isNyeVariant(s.value)&&s.value!==variantOf(this.state)){this.keep();this.start(this.opened(s.value));this.tell('Shift loaded.');}},on);
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const d=this.root.querySelector('details')!;if(d.open)d.open=false;else this.options.onExit();}else if(e.key.toLowerCase()==='b'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)this.act('assist');},on);
@@ -60,7 +60,7 @@ export class NyeJob{
  private setUp(){this.shift=new WheelieShift(this.state);this.state=this.shift.state;this.shift.onEvent=(e,id)=>this.event(e,id);this.shift.onChange=()=>this.changed();this.shift.auto=this.turn.on;this.liveFor=0;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view),shift=this.shift;
-  try{const [{NyeScene},{loadWheelieCrew},{loadWheelLight},{loadLorry}]=await Promise.all([import('./nye-scene'),import('./wheelie-cast'),import('./wheel-light'),import('./wheelie-lorry')]),[models,lights,lorry]=await Promise.all([loadWheelieCrew(),loadWheelLight(),loadLorry()]);if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift,models,lights,lorry,this.audio,this.options.crewKit);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
+  try{const [{NyeScene},{loadWheelieCrew},{loadWheelLight},{loadLorry},{loadWall}]=await Promise.all([import('./nye-scene'),import('./wheelie-cast'),import('./wheel-light'),import('./wheelie-lorry'),import('./wheelie-wall')]),[models,lights,lorry,barrier]=await Promise.all([loadWheelieCrew(),loadWheelLight(),loadLorry(),loadWall()]);if(this.dead||shift!==this.shift)return;this.scene=new NyeScene(view,shift,models,lights,lorry,barrier,this.audio,this.options.crewKit);this.scene.onFrame=dt=>this.frame(dt);(this.get('variant') as HTMLSelectElement).disabled=false;this.root.dataset.ready='true';this.enter(this.state.phase,true);this.render();}
   catch(error){console.error('Big Wheelie could not load',error);this.tell('The job could not load. Save & exit, then open it again.');}
   finally{loading.remove();}
  }
@@ -71,10 +71,10 @@ export class NyeJob{
  private frame(dt:number){
   const s=this.shift;s.hand=this.stick.read();
   this.turn.run(dt,d=>{if(this.turn.over(s.move)){s.auto=false;this.stick.clear();this.tell('Back to you.');}s.auto=this.turn.on;s.step(d);
-   if(this.state.phase==='show'&&faultPod(this.state)===null){this.liveFor+=d;if(this.turn.on&&this.liveFor>15)this.endShow();}else this.liveFor=0;
+   if(this.state.phase==='show'&&faultPod(this.state)===null){this.liveFor+=d;if(this.turn.on&&this.liveFor>20)this.endShow();}else this.liveFor=0;
    if(this.state.phase==='complete'&&this.turn.on)this.turn.off();});
   if(this.dead)return;if(this.message&&performance.now()-this.messageAt>(this.message.startsWith('Not that one')?1900:4000))this.tell('');
-  this.rolling(dt);this.controls();this.skipper.shown=!!this.scene?.ending;
+  this.rolling(dt);this.controls();this.skipper.shown=!!this.scene?.ending||!!this.scene?.isWall;
  }
  private rolling(dt:number){
   const s=this.shift,own=s.kit.find((_,i)=>s.holder(i)===s.me),p=own?.position,v=p?Math.hypot(p.x-this.last.x,p.z-this.last.z)/Math.max(dt,.001):0;if(p)this.last={x:p.x,z:p.z};this.rolled+=((p&&v<9?v:0)-this.rolled)*Math.min(1,dt*8);
@@ -83,14 +83,14 @@ export class NyeJob{
   this.sound.loop('lift','machine.mast_down',s.lifting,{volume:.35});const coming=s.wagons.some(w=>w.away>.05&&w.away<45.5);this.sound.loop('truck','machine.diesel_idle',coming,{volume:.4});this.sound.loop('beep','machine.reverse_beep',coming&&(this.state.phase==='strike'||this.state.phase==='pack'),{volume:.2});
  }
  private endShow(){this.liveFor=0;this.shift.endShow();}
- private get canEnd(){return this.state.phase==='show'&&faultPod(this.state)===null&&this.liveFor>6&&!this.turn.on;}
+ private get canEnd(){return this.state.phase==='show'&&faultPod(this.state)===null&&this.liveFor>6&&!this.turn.on&&!this.scene?.isWall;}
  /** What the stick and the button do now, and how close it is. */
  private controls(){
   const s=this.shift,h=s.you,end=this.canEnd,verb=end?'BACK TO WORK':h?.verb??'',key=(h?h.kind+h.label+h.to:'')+verb;if(key!==this.holding){this.holding=key;if(!h)this.stick.clear();}
   const box=this.root.querySelector('.bw-act')!,html=verb?'<button class="sp-spray" type="button"'+(end?' data-nye-action="end"':'')+'>'+verb+'</button>':'';if(this.drawn!==html){this.drawn=html;box.innerHTML=html;}
   const b=box.querySelector<HTMLElement>('.sp-spray');if(b){b.classList.toggle('idle',!end&&!h?.ready);b.style.setProperty('--fill',Math.round((h?.press??0)*100)+'%');}
   const info=this.root.querySelector<HTMLElement>('.sp-info')!,[big,small,ok]=this.read(h);setText(info.querySelector('b')!,big);setText(info.querySelector('small')!,small);info.classList.toggle('ok',ok);
-  const d=this.root.dataset;d.hands=h?h.kind:'none';d.crew=String(this.turn.on);d.move=s.move;const r=(n:number)=>+n.toFixed(2);d.at=h?JSON.stringify({kind:h.kind,label:h.label,to:h.to,body:{x:r(h.body.x),z:r(h.body.z),yaw:r(h.body.yaw),speed:r(h.body.speed)},route:h.route.map(p=>p.map(r)),goal:{x:r(h.goal.x),z:r(h.goal.z),yaw:r(h.goal.yaw)},fit:h.fit,back:h.back,verb:h.verb,ready:h.ready,hold:h.hold}):'';
+  const d=this.root.dataset;d.hands=h?h.kind:'none';d.crew=String(this.turn.on);d.move=s.move;d.wall=String(!!this.scene?.isWall);const r=(n:number)=>+n.toFixed(2);d.at=h?JSON.stringify({kind:h.kind,label:h.label,to:h.to,body:{x:r(h.body.x),z:r(h.body.z),yaw:r(h.body.yaw),speed:r(h.body.speed)},route:h.route.map(p=>p.map(r)),goal:{x:r(h.goal.x),z:r(h.goal.z),yaw:r(h.goal.yaw)},fit:h.fit,back:h.back,verb:h.verb,ready:h.ready,hold:h.hold}):'';
   this.turn.draw(this.root);this.root.querySelector<HTMLElement>('.sp-stick')!.classList.toggle('idle',!h||h.kind==='signal');
  }
  private read(h:Hands|null):[string,string,boolean]{

@@ -343,7 +343,7 @@ export class WheelieShift{
  private bow(dt:number){
   const s=this.moves.stance;for(const g of this.gangs)for(const r of g.runs.slice(-2))for(const a of [r.lead,r.mate]){
    if(!a||!(this.holder(r.id)===a||this.onto.get(a)===r.id))continue;const q=s.get(a)??{side:0,low:0},z=this.kit[r.id].position.z,p=this.podOf(r.id),near=Math.abs(this.door(p)-this.kit[r.id].position.x)<.5,down=r.stage<3&&(z>WAIT_Z+.12||near&&z>WAIT_Z-.3)&&z<SILL+1.25?1:0,side=r.pair?a===r.mate?BESIDE:-BESIDE:a===r.mate&&r.stage>=1&&r.lead?BESIDE:0;
-   q.low+=clamp(down-q.low,-dt*1.05,dt*1.05);q.side+=clamp(side-q.side,-dt*.7,dt*.7);s.set(a,q);}
+   q.low+=clamp(down-q.low,-dt*1.05,dt*1.05*Math.min(1,1.45-q.low));q.side+=clamp(side-q.side,-dt*.7,dt*.7);s.set(a,q);}
   for(const [a,q] of s)if(!this.loaded.has(a)&&(q.low||q.side))s.delete(a);
  }
  /** The next pod is getting away from the player. With it in hand the crew finish that push for them, just in time. Still in the block: a mate goes for it. */
@@ -368,7 +368,7 @@ export class WheelieShift{
  /** In with it, brake on, and out again over the step. */
  private *finish(a:Actor,r:Run):Script{
   const id=r.id,k=this.kit[id],mine=a===this.me;if(!this.calling&&!this.state.stock.some((q,i)=>q==='staged'&&!this.done.has(i)&&!this.held.has(i))){this.calling=true;this.emit('last');}
-  const byHand=yield* this.pushIn(a,r),p=this.podWith(a);this.emit('brake',id);yield* this.aboard(p,tween(.45,()=>this.moves.still(a,k,HOLD)),a.root,k);r.stage=3;yield* this.aboard(p,this.moves.letGo(a,k,HOLD),a.root,k);
+  const byHand=yield* this.pushIn(a,r),p=this.podWith(a);if(byHand)this.byYou.add(id);this.emit('brake',id);yield* this.aboard(p,tween(.45,()=>this.moves.still(a,k,HOLD)),a.root,k);r.stage=3;yield* this.aboard(p,this.moves.letGo(a,k,HOLD),a.root,k);
   this.loaded.delete(a);this.onto.delete(a);this.held.delete(id);this.seat[p]=id;if(mine)this.mineNow=-1;if(byHand)this.mineIn++;this.land(id,byHand);yield* this.leave(a,p);this.taken.delete(p);
  }
  /** Out before it leaves the platform. GUESS: that they get out and do not ride round. Riding round would go in here, in place of this. */
@@ -428,6 +428,7 @@ export class WheelieShift{
    this.hails.delete(a);yield* this.nav(a,[this.door(p)-CREEP*1.4+.55,EDGE-.95],0);if(r.stage<3){yield* this.through(p,a,[[.5,EDGE-.5],[.5,SILL+.12]],0);let t=0;while(t<1.1&&r.stage<3){const d=yield;t+=d;a.root.position.x-=CREEP*d;this.verbs.step(a);}yield* this.stepOut(p,a,1);yield* this.through(p,a,[[.55,EDGE-.85]]);}yield* home();}
   this.hails.delete(a);
  }
+ /** The lights the player put in with their own hands. */readonly byYou=new Set<number>();
  private podWith(a:Actor):number{return [...this.taken].find(([,who])=>who===a)?.[0]??-1;}
  /** At the edge: wait for its own pod, and in with it, right to the far end. True if the player rolled it in. */
  private *pushIn(a:Actor,r:Run):Generator<void,boolean,number>{

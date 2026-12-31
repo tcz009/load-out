@@ -52,6 +52,10 @@ The early crew have done 22 pods. Ten are left going in and six coming out, thre
 ## The lorries
 SEEN: two side by side, lit white inside, lights upright. **GUESS**: a tail lift, taken from the restock job: roll on, brake on, hold the button down, brake off, roll off.
 
+## The colours and the river wall
+One colour wave (`src/render/colour-wave.ts`) runs over the wheel, pods, platform, ground, smoke and near water. While there is work to do it is slow and pale; for the show it comes up to full. Nothing flashes, and somebody who asked for less motion gets a very slow fade.
+When the last pod is loaded the picture steps back along the river wall for 9 seconds (`WALL_TIME` in `src/nye/wheelie-wall.ts`): every loaded pod comes on one after the other from the foot, the player's own the brightest. Skip goes on to midnight.
+
 ## The ending
 **Idea, not the owner's, built:** the last pod comes round and Jim is in it with a tea. It can be skipped. Jim is nowhere on the platform before that.
 

@@ -10,7 +10,8 @@ export class WheelMoves extends RiversideMoves{
  readonly stance=new Map<Actor,Stance>();
  /** Shorter in the arm: this much closer than the others when two push. */
  readonly short=new Map<Actor,number>();
- nearer(a:Actor):number{return PAIR.closer+(this.short.get(a)??0);}
+ /** Halfway down is the longest reach: a small step in for it. */
+ nearer(a:Actor):number{const low=this.stance.get(a)?.low??0;return PAIR.closer+(this.short.get(a)??0)*(1+9*low*low*(1-low)+3*low*(1-low));}
  /** Four wheels on whatever is under it, level or on the slope. */
  lay(kit:T.Object3D,x:number,z:number,yaw:number){const f=[Math.sin(yaw)*.3,Math.cos(yaw)*.3],y=this.ground(x,z),ahead=this.ground(x+f[0],z+f[1]),back=this.ground(x-f[0],z-f[1]);kit.rotation.order='YXZ';kit.position.set(x,(ahead+back)/2||y,z);kit.rotation.set(Math.atan2(back-ahead,.6),yaw,0);}
  protected override set(a:Actor,kit:T.Object3D,h:Handle,x:number,z:number,yaw:number){

@@ -48,7 +48,7 @@ export const levelAt=(z:number)=>-WALK.drop*Math.max(0,Math.min(1,(WALK.top-z)/(
 /** 1 in the middle of the slope, 0 on the level: how much anybody pushing leans into it. */
 export const slopeAt=(z:number)=>Math.max(0,Math.min(1,(WALK.top-z)/.8,(z-WALK.foot)/.8));
 /** How much further back somebody stands to push up it, arms out straight. */
-export const LEAN=.2;
+export const LEAN=.34;
 /** The front of the platform. Past it is a drop, and only a pod's own doorstep goes across. */
 export const EDGE=6,GAP=.42,SILL=EDGE+GAP;
 /** The wide yellow strip: nothing with wheels and nobody on foot goes on to it, bar through a doorway. */

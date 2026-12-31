@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar,box,castor,lightHead,settle} from './riverside-art';
 import {BENCH,HOLD,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,WALK,YELLOW,doorX,isOpen,levelAt,podAt,ringAt} from './wheelie-plan';
 import {POD_COUNT} from './nye-state';
+import type {ColourWave} from '../render/colour-wave';
 /** Original artwork for the Big Wheelie platform: the light units, the pods, the
  * rails and everything round them. No brands, no real place. */
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI;
@@ -69,38 +70,51 @@ export class Pods{
 /** How far above a pod's floor the rim is that it hangs from. */
 const HANG=3.1;
 /** The rim behind the pods, one length of it to a pod, so it creeps along with them; and the spokes up to the hub. */
-export function bigRim():{group:T.Group;spin(turn:number):void}{
- const group=new T.Group(),z=POD.long+.6,steel=new T.MeshStandardMaterial({color:0xcfd4ea,metalness:.3,roughness:.5,emissive:0x5a2fd0,emissiveIntensity:.55}),part=new T.Group(),half=PITCH/2+.02,o=new T.Object3D();
+export function bigRim(wave:ColourWave):{group:T.Group;spin(turn:number):void}{
+ const group=new T.Group(),z=POD.long+.6,steel=wave.light(new T.MeshStandardMaterial({color:0xcfd4ea,metalness:.3,roughness:.5,emissive:0x5a2fd0,emissiveIntensity:.16}),{foot:0,top:2*RIM,left:-RIM,right:RIM,gain:1.1}) as T.MeshStandardMaterial,part=new T.Group(),half=PITCH/2+.02,o=new T.Object3D();
  for(const [y,d] of [[3.1,0],[3.1,1.1],[4.5,.55]])bar(part,steel,V(-half,y,z+d),V(half,y,z+d),.12);
  for(let k=0;k<2;k++){const a=-half+k*half,b=a+half;for(const d of [0,1.1]){bar(part,steel,V(a,3.1,z+d),V((a+b)/2,4.5,z+.55),.045);bar(part,steel,V((a+b)/2,4.5,z+.55),V(b,3.1,z+d),.045);}bar(part,steel,V(a,3.1,z),V(b,3.1,z+1.1),.045);}
  settle(part);const rims=(part.children as T.Mesh[]).map(m=>new T.InstancedMesh(m.geometry,m.material as T.Material,POD_COUNT)),bulbs=new T.InstancedMesh(new T.SphereGeometry(.11,8,6),new T.MeshBasicMaterial({color:0xc9a2ff,toneMapped:false}),POD_COUNT*3);
- const at=new Float32Array(POD_COUNT*12),lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(at,3)),new T.LineBasicMaterial({color:0x9f8fe0,transparent:true,opacity:.45}));for(const m of [...rims,bulbs,lines]){m.frustumCulled=false;group.add(m);}
+ const at=new Float32Array(POD_COUNT*12),lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(at,3)),wave.light(new T.LineBasicMaterial({color:0x4a4470,transparent:true,opacity:.45}),{foot:0,top:2*RIM,left:-RIM,right:RIM,gain:.8}) as T.LineBasicMaterial);for(const m of [...rims,bulbs,lines]){m.frustumCulled=false;group.add(m);}
  return {group,spin(turn){
   for(let i=0;i<POD_COUNT;i++){/* From half way to the pod before to half way to the pod after, so each length meets the next all the way round. */const u=doorX(i,turn),a=ringAt(u-PITCH/2),b=ringAt(u+PITCH/2),dx=b.x-a.x,dy=b.y-a.y,tilt=Math.atan2(dy,dx);o.position.set((a.x+b.x)/2+Math.sin(tilt)*HANG,(a.y+b.y)/2+HANG-Math.cos(tilt)*HANG,SILL);o.rotation.set(0,0,tilt);o.scale.set(Math.hypot(dx,dy)/PITCH,1,1);o.updateMatrix();for(const m of rims)m.setMatrixAt(i,o.matrix);const base=o.matrix.clone();
    for(let k=0;k<3;k++){const q=V((k-1)*PITCH/3,3.1,z-.15).applyMatrix4(base);o.position.copy(q);o.rotation.set(0,0,0);o.scale.setScalar(1);o.updateMatrix();bulbs.setMatrixAt(i*3+k,o.matrix);}
    for(let k=0;k<2;k++){const q=V((k-.5)*PITCH/2,4.5,z+.55).applyMatrix4(base),n=i*12+k*6;at.set([q.x,q.y,q.z,0,RIM+HANG,SILL+z+(k?1.5:-.6)],n);}}
   for(const m of [...rims,bulbs])m.instanceMatrix.needsUpdate=true;lines.geometry.getAttribute('position').needsUpdate=true;}};
 }
+/** A flight case: black, with silver edges. */
+export function flightCase(g:T.Object3D,w:number,h:number,d:number,x:number,z:number,black=paint(0x20262e,.2,.6),steel=paint(0xc3ccd2,.85,.24)){
+ box(g,black,w-.1,h,d,x,h/2+.1,z,.02);for(const y of [.14,h+.06])for(const s of [-1,1])box(g,steel,w-.06,.05,.04,x,y,z+s*d/2);for(const sx of [-1,1])for(const s of [-1,1])box(g,steel,.05,h,.05,x+sx*(w/2-.05),h/2+.1,z+s*(d/2-.01));
+}
 // ---- the platform --------------------------------------------------------------------
-const strip=(from:number,to:number,m:T.Material,y:number)=>{const o=new T.Mesh(new T.PlaneGeometry(34,to-from).rotateX(-PI/2),m);o.position.set(0,y,EDGE-(from+to)/2);o.receiveShadow=true;return o;};
-export function platform():T.Group{
+/** The edge is straight where the doors open and falls away a little at both ends. */
+const bend=(x:number)=>-1.1*Math.max(0,(Math.abs(x)-8.6)/8.4)**2;
+const curved=(g:T.BufferGeometry)=>{const p=g.getAttribute('position') as T.BufferAttribute;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+bend(p.getX(i)));p.needsUpdate=true;g.computeVertexNormals();return g;};
+const strip=(from:number,to:number,m:T.Material,y:number)=>{const o=new T.Mesh(curved(new T.PlaneGeometry(34,to-from,40,1).rotateX(-PI/2)),m);o.position.set(0,y,EDGE-(from+to)/2);o.receiveShadow=true;return o;};
+export function platform(wave:ColourWave):T.Group{
  const g=new T.Group(),steel=paint(0xc3ccd2,.85,.24),white=paint(0xe6eaee,.25,.45),dark=paint(0x262c36,.3,.6),wood=new T.MeshStandardMaterial({roughness:.7,map:canvas(128,128,x=>{for(let i=0;i<8;i++){x.fillStyle=['#8a5a34','#7c4f2c','#94633b','#84562f'][i%4];x.fillRect(i*16,0,15,128);x.fillStyle='#4d301b';x.fillRect(i*16+15,0,1,128);}})});
  const slabs=canvas(256,256,x=>{x.fillStyle='#a58f78';x.fillRect(0,0,256,256);for(let r=0;r<4;r++)for(let i=0;i<5;i++){const n=(r*7+i*13)%5;x.fillStyle=['#ab957d','#a18a72','#b09a83','#a6907a','#9c866f'][n];x.fillRect(((i*64+(r%2)*32)%320)-32+1,r*64+1,62,62);}});slabs.wrapS=slabs.wrapT=T.RepeatWrapping;
- const shape=new T.Shape([new T.Vector2(-17,-WALK.top),new T.Vector2(17,-WALK.top),new T.Vector2(17,-EDGE),new T.Vector2(-17,-EDGE)]);
- const floor=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-PI/2),new T.MeshStandardMaterial({map:slabs,roughness:.72,metalness:.05}));{const uv=floor.geometry.getAttribute('uv') as T.BufferAttribute;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4);}floor.receiveShadow=true;g.add(floor);
+ const shape=new T.Shape([new T.Vector2(-17,-WALK.top),new T.Vector2(17,-WALK.top),...Array.from({length:41},(_,i)=>new T.Vector2(17-i*.85,-EDGE-bend(17-i*.85)))]);
+ const floor=new T.Mesh(new T.ShapeGeometry(shape).rotateX(-PI/2),wave.light(new T.MeshStandardMaterial({map:slabs,roughness:.72,metalness:.05}),{foot:0,top:2*RIM,left:-RIM,right:RIM,gain:.07}) as T.MeshStandardMaterial);{const uv=floor.geometry.getAttribute('uv') as T.BufferAttribute;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4);}floor.receiveShadow=true;g.add(floor);
  for(const x of [-31,31]){const s=new T.Mesh(new T.PlaneGeometry(28,22).rotateX(-PI/2),paint(0x3a3f45,.05,.9));s.position.set(x,-.014,-3);g.add(s);}
  // The wide ribbed yellow strip, the steel lip and the dark drop.
  const ribs=canvas(64,64,x=>{x.fillStyle='#f2c51d';x.fillRect(0,0,64,64);for(let i=0;i<4;i++){x.fillStyle='#b8900c';x.fillRect(0,i*16+11,64,4);x.fillStyle='#ffe168';x.fillRect(0,i*16+2,64,3);}});ribs.wrapS=ribs.wrapT=T.RepeatWrapping;ribs.repeat.set(34,3);
- g.add(strip(.04,YELLOW,new T.MeshStandardMaterial({map:ribs,roughness:.6}),.006),strip(-.02,.04,steel,.008));dark.side=T.DoubleSide;const wall=new T.Mesh(new T.PlaneGeometry(34,2.4),dark);wall.position.set(0,-1.2,EDGE);g.add(wall);
+ g.add(strip(.04,YELLOW,new T.MeshStandardMaterial({map:ribs,roughness:.6}),.006),strip(-.02,.04,steel,.008));dark.side=T.DoubleSide;const wall=new T.Mesh(curved(new T.PlaneGeometry(34,2.4,40,1)),dark);wall.position.set(0,-1.2,EDGE);g.add(wall);
  const rails=new T.Group();
  // Kiosk, lamps, belts and cases, from the same list the crew walk round.
- const lampGlow=new T.MeshBasicMaterial({color:0xffe2a8}),blue=paint(0x2458c8,.05,.7),flight=paint(0x20262e,.2,.6);
+ const lampGlow=new T.MeshBasicMaterial({color:0xffe2a8}),blue=paint(0x2458c8,.05,.7);
  for(const f of FURNITURE){const w=f.x1-f.x0,d=f.z1-f.z0,x=(f.x0+f.x1)/2,z=(f.z0+f.z1)/2;
   if(f.kind==='kiosk'){const k=new T.Mesh(new T.BoxGeometry(w,2.3,d),wood);k.position.set(x,1.15,z);k.castShadow=k.receiveShadow=true;g.add(k);box(rails,white,w+.7,.12,d+.8,x,2.42,z);const win=new T.Mesh(new T.PlaneGeometry(2.6,.95),new T.MeshBasicMaterial({color:0xffdf9f}));win.rotation.y=-PI/2;win.position.set(f.x0-.01,1.45,z);g.add(win);for(const dz of [-.65,.65])box(rails,white,.03,.95,.05,f.x0-.02,1.45,z+dz);}
   if(f.kind==='lamp'){const y0=levelAt(z);bar(rails,dark,V(x,y0,z),V(x,y0+3.5,z),.055);const base=new T.Mesh(new T.CylinderGeometry(.09,.16,.6,14),dark);base.position.set(x,y0+.3,z);rails.add(base);for(const s of [-1,1])bar(rails,dark,V(x,y0+3.3,z),V(x+s*.4,y0+3.5,z),.03);for(const [dx,y] of [[-.42,3.68],[.42,3.68],[0,3.86]]){const b=new T.Mesh(new T.SphereGeometry(.17,18,12),lampGlow);b.position.set(x+dx,y0+y,z);g.add(b);}}
   if(f.kind==='belt'){const m=Math.max(2,Math.round(d/2)),at=(k:number)=>f.z0+.1+(d-.2)*k/m;for(let k=0;k<=m;k++){bar(rails,steel,V(x,0,at(k)),V(x,.98,at(k)),.026);const b=new T.Mesh(new T.CylinderGeometry(.16,.17,.03,20),dark);b.position.set(x,.016,at(k));rails.add(b);if(k<m)box(rails,blue,.008,.055,at(k+1)-at(k),x,.92,(at(k)+at(k+1))/2);}}
-  if(f.kind==='cases')for(let k=0;k<4;k++){const h=k%2?.7:.95,cz=f.z0+.58+k*1.14;box(rails,flight,w-.1,h,1.04,x,h/2+.1,cz,.02);for(const y of [.14,h+.06])for(const s of [-1,1]){box(rails,steel,w-.06,.05,.04,x,y,cz+s*.52);}for(const sx of [-1,1])for(const s of [-1,1])box(rails,steel,.05,h,.05,x+sx*(w/2-.05),h/2+.1,cz+s*.51);}
+  if(f.kind==='cases')for(let k=0;k<4;k++)flightCase(rails,w,k%2?.7:.95,1.04,x,f.z0+.58+k*1.14);
  }
+ // A low kerb along the edge where no doors open.
+ for(const n of [-1,1])for(let i=0;i<9;i++){const x=n*(9.1+i*.87),a=bend(x-.43),b=bend(x+.43),k=box(rails,white,.89,.11,.12,x,.055,EDGE-.09+(a+b)/2,.02);k.rotation.y=-Math.atan2(b-a,.86);}
+ // A glass roof over the back of the platform, on white posts, with a line of white lamps along its front.
+ {const y=5.46,z0=-6.6,z1=-1.7,pane=new T.Mesh(new T.PlaneGeometry(33,z1-z0).rotateX(-PI/2+.05),new T.MeshStandardMaterial({color:0xa7cfe6,metalness:.1,roughness:.08,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false}));pane.position.set(0,y+.1,(z0+z1)/2);g.add(pane);
+  for(let x=-16.5;x<=16.5;x+=3.3)box(rails,white,.07,.12,z1-z0,x,y,(z0+z1)/2);for(const z of [z0,z1])box(rails,white,33.1,.14,.1,0,y,z);for(const x of [-16.5,16.5])for(const z of [z0+.1,z1-.1])box(rails,white,.13,y,.13,x,y/2,z);
+  const n=33,lamps=new T.InstancedMesh(new T.SphereGeometry(.075,10,8),new T.MeshBasicMaterial({color:0xfff6e6}),n),m=new T.Matrix4();for(let i=0;i<n;i++)lamps.setMatrixAt(i,m.makeTranslation(-16+i,y-.13,z1));g.add(lamps);}
  // White lattice arches at each end of the platform, little lights on them.
  for(const x of [-15.2,15.2]){for(const z of [-8,4.4]){for(const [dx,dz] of [[-.3,0],[.3,0]])bar(rails,white,V(x+dx,0,z+dz),V(x+dx,5.6,z+dz),.05);for(let k=0;k<7;k++)bar(rails,white,V(x+(k%2?-.3:.3),k*.8,z),V(x+(k%2?.3:-.3),(k+1)*.8,z),.026);}for(const dx of [-.3,.3])bar(rails,white,V(x+dx,5.6,-8),V(x+dx,5.6,4.4),.05);for(let k=0;k<16;k++)bar(rails,white,V(x+(k%2?-.3:.3),5.6,-8+k*.775),V(x+(k%2?.3:-.3),5.6,-8+(k+1)*.775),.024);}
  settle(rails);g.add(rails);
@@ -108,13 +122,15 @@ export function platform():T.Group{
  const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(wire,3));g.add(new T.LineSegments(wg,new T.LineBasicMaterial({color:0x11151c})));const bm=new T.InstancedMesh(new T.SphereGeometry(.055,8,6),new T.MeshBasicMaterial({color:0xffd58a}),bulbs.length),o=new T.Object3D();bulbs.forEach((b,i)=>{o.position.copy(b);o.updateMatrix();bm.setMatrixAt(i,o.matrix);});g.add(bm);
  return g;
 }
+/** Lit windows, always the same for the same number. */
+const city=(seed:number)=>canvas(1024,256,x=>{x.clearRect(0,0,1024,256);let at=0,n=seed;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;while(at<1024){const w=36+rnd()*62,h=70+rnd()*165;x.fillStyle=['#121a2b','#0f1626','#182034'][Math.floor(rnd()*3)];x.fillRect(at,256-h,w,h);for(let r=256-h+9;r<250;r+=11)for(let c=at+6;c<at+w-7;c+=9)if(rnd()<.42){x.fillStyle=['#ffd48a','#ffc36b','#cfe1ff','#e9b873'][Math.floor(rnd()*4)];x.globalAlpha=.35+rnd()*.6;x.fillRect(c,r,4,5);x.globalAlpha=1;}at+=w+(rnd()<.3?10:0);}});
+export function cityWall(seed:number,w:number,h:number,at:T.Vector3,ry:number):T.Mesh{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:city(seed),transparent:true,fog:false}));m.position.copy(at);m.rotation.y=ry;return m;}
 /** Lit windows in the dark on both sides of the water, and the water itself. */
-export function surroundings():T.Group{
- const g=new T.Group(),city=(seed:number)=>canvas(1024,256,x=>{x.clearRect(0,0,1024,256);let at=0,n=seed;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;while(at<1024){const w=36+rnd()*62,h=70+rnd()*165;x.fillStyle=['#121a2b','#0f1626','#182034'][Math.floor(rnd()*3)];x.fillRect(at,256-h,w,h);for(let r=256-h+9;r<250;r+=11)for(let c=at+6;c<at+w-7;c+=9)if(rnd()<.42){x.fillStyle=['#ffd48a','#ffc36b','#cfe1ff','#e9b873'][Math.floor(rnd()*4)];x.globalAlpha=.35+rnd()*.6;x.fillRect(c,r,4,5);x.globalAlpha=1;}at+=w+(rnd()<.3?10:0);}});
- const wall=(seed:number,w:number,h:number,x:number,z:number,ry:number,y=0)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:city(seed),transparent:true,fog:false}));m.position.set(x,h/2+y,z);m.rotation.y=ry;g.add(m);};
+export function surroundings(wave:ColourWave):T.Group{
+ const g=new T.Group(),wall=(seed:number,w:number,h:number,x:number,z:number,ry:number,y=0)=>g.add(cityWall(seed,w,h,V(x,h/2+y,z),ry));
  wall(17,130,30,0,-93,0);wall(41,124,20,-43,-36,PI/2);wall(59,124,20,43,-36,-PI/2);wall(83,190,20,0,88,PI,-2.2);
- const water=new T.Mesh(new T.PlaneGeometry(220,90).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x0c1a33,roughness:.28,metalness:.55}));water.position.set(0,-2.3,50);g.add(water);
- const streak=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}),70),o=new T.Object3D(),c=new T.Color();for(let i=0;i<70;i++){o.position.set(Math.sin(i*12.9)*46,-2.28,40+((i*37)%46));o.scale.set(.2+(i%5)*.14,1,3+(i%4)*2);o.updateMatrix();streak.setMatrixAt(i,o.matrix);streak.setColorAt(i,c.setHex([0x7a48ff,0xb06bff,0xffc777,0x4b7cff][i%4]));}g.add(streak);return g;
+ const water=new T.Mesh(new T.PlaneGeometry(220,90).rotateX(-PI/2),wave.light(new T.MeshStandardMaterial({color:0x0c1a33,roughness:.28,metalness:.55}),{foot:0,top:2*RIM,left:-RIM,right:RIM,gain:.05}) as T.MeshStandardMaterial);water.position.set(0,-2.3,50);g.add(water);
+ const streak=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),wave.light(new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending}),{foot:0,top:2*RIM,left:-RIM,right:RIM,gain:.8}) as T.MeshBasicMaterial,70),o=new T.Object3D(),c=new T.Color();for(let i=0;i<70;i++){o.position.set(Math.sin(i*12.9)*46,-2.28,40+((i*37)%46));o.scale.set(.2+(i%5)*.14,1,3+(i%4)*2);o.updateMatrix();streak.setMatrixAt(i,o.matrix);streak.setColorAt(i,c.setHex([0x2a2348,0x35305a,0xffc777,0x26345c][i%4]));}g.add(streak);return g;
 }
 /** Tape on the ground where it goes, and an arrow the way there. */
 export function guides(){

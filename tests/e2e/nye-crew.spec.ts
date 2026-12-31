@@ -19,7 +19,10 @@ test('Big Wheelie by hand: a light off the truck, one into its pod, and back whe
 });
 test('Big Wheelie, the end of the night: midnight, the last lights home and all four trucks away',async({page},info)=>{
  test.setTimeout(900000);await boot(page);await put(page,saved('classic','ready'));const root=await open(page),view=root.locator('.nye-view');
- await byHand(page,t=>t.phase==='show',200000);await expect(view).toHaveAttribute('data-rendered-show','true');await expect(view).toHaveAttribute('data-view','wheel',{timeout:90000});await page.screenshot({path:info.outputPath('midnight.png')});
+ await byHand(page,t=>t.phase==='show',200000);await expect(view).toHaveAttribute('data-rendered-show','true');
+ // From the river wall every pod comes on. Nothing to steer, and it can be skipped.
+ await expect(view).toHaveAttribute('data-view','wall',{timeout:90000});await expect(root.locator('.bw-foot')).toBeHidden();await page.screenshot({path:info.outputPath('wall.png')});await root.locator('.end-skip').click();
+ await expect(view).toHaveAttribute('data-view','wheel',{timeout:90000});await page.screenshot({path:info.outputPath('midnight.png')});
  await byHand(page,t=>t.phase==='strike',90000);await expect(view).toHaveAttribute('data-view','platform');
  // The crew can have any move, or the lot, and you can have it back.
  const next=root.locator('[data-pt=crew-next]'),whole=root.locator('[data-pt=crew-whole]');await expect(root).toHaveAttribute('data-crew','false');await next.click();await expect(root).toHaveAttribute('data-crew','true');await expect(next).toBeDisabled();
