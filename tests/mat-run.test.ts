@@ -14,7 +14,7 @@ function proper(j:MatJob,seen:Seen){
  for(const l of j.s.loads)if(l.at==='down')expect(j.stands(l),'a pallet on the grass').toBe(true);
  expect(j.soft(j.motion.pose)).toBeLessThan(.02);
  j.s.tiles.forEach((t,i)=>{if(t)expect(needs(i).every(n=>j.s.tiles[n]>0),'mat '+i+' laid out of order').toBe(true);});
- const held=j.crew.filter(h=>h.tile>=0&&['carry','lay','clear'].includes(h.job)).length+(j.hands>=0||j.put&&!j.s.tiles[j.put.tile]?1:0);
+ const held=j.crew.filter(h=>h.job==='carry'||h.job==='clear'&&h.then==='carry'||h.tile>=0&&['lay','clear'].includes(h.job)).length+(j.hands>=0||j.put&&!j.s.tiles[j.put.tile]?1:0);
  expect(j.s.tiles.filter(Boolean).length+held+j.s.loads.reduce((n,l)=>n+l.left,0),'mats all counted').toBe(TILES);
 }
 function whole(j:MatJob,limit=500,check=true){

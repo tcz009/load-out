@@ -93,12 +93,12 @@ export class MatAssist{
   const now=[p.x,p.z,p.heading,p.fork].map(v=>v.toFixed(3)).join();this.jam=now===this.last&&(i.throttle||i.lift)?this.jam+dt:0;this.last=now;if(this.jam>1.5&&this.key){this.jam=0;const t=nextTask(j),l=j.target(),got=(t.do==='empty'||t.do==='fetch')&&l===j.s.loads[t.k]&&!m.carrying&&m.bump==='the grass'&&m.entry(l).engaged&&!this.lifted;this.lifted=got;/* as far in as the mats let it, and that is far enough */if(got){this.queue=[];this.run=new ForkliftAssist([{kind:'pick'}]);return STILL;}this.build(j,t);/* a wheel on the edge of the mats: rock it, forward a touch and then back */this.rock=m.bump==='the grass'&&!this.rock;const d=this.rock?.45:-1.2;if(p.speed===0)this.queue.unshift(()=>[this.straight(j,d)]);return STILL;}
   return i;
  }
- private walkTo(j:MatJob,key:string,find:()=>Pt|null,face:Pt,out:Out){const me=j.me;if(me.route&&this.going===key)return;if(this.wait>0)return;this.going=key;const p=find();if(!p||!me.goTo(p,face,j.around('me'))){this.wait=.35;this.going='';if(++this.tries>24)out.lost=true;}else this.tries=0;}
+ private walkTo(j:MatJob,key:string,find:()=>Pt|null,face:Pt,out:Out){const me=j.me;if(me.route&&this.going===key)return;if(this.wait>0)return;this.going=key;const p=find();if(!p||!me.goTo(p,face,j.ways('me'))){this.wait=.35;this.going='';if(++this.tries>24)out.lost=true;}else this.tries=0;}
  private hand(_dt:number,j:MatJob,out:Out,press:(rest?:number)=>void){
   const me=j.me,m=j.mode,r=j.ready();
   if(m==='kick'){if(r)press(.4);return;}if(m==='join'){if(r&&j.put!.turn<.97)out.input.hold=true;return;}
-  if(m==='carry'){/* the place is not ready yet: over there with it meanwhile */if(j.hands>=TILES){const i=j.spare[0];if(i!==undefined&&!me.route&&gap(me,tileSpot(i))>1.6)this.walkTo(j,'by'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);return;}if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,()=>j.before(i,me,j.around('me')),tileSpot(i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
+  if(m==='carry'){/* the place is not ready yet: over there with it meanwhile */if(j.hands>=TILES){const i=j.spare[0];if(i!==undefined&&!me.route&&gap(me,tileSpot(i))>1.6)this.walkTo(j,'by'+i,()=>j.before(i,me,j.ways('me')),tileSpot(i),out);return;}if(me.arrived&&me.facing&&r?.act==='put'){press(.2);return;}const i=j.hands;this.walkTo(j,'lay'+i,()=>j.before(i,me,j.ways('me')),tileSpot(i),out);if(me.arrived&&me.facing&&!r)this.going='';return;}
   const to=j.openTiles()[0]??j.spare[0];if(to===undefined)return;const at=tileSpot(to),l=j.s.loads.filter(o=>j.usable(o)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(!l)return;
-  if(me.arrived&&r?.act==='take'){press(.4);return;}this.walkTo(j,'take'+j.s.loads.indexOf(l),()=>j.beside(l,me,at,j.around('me')),l,out);if(me.arrived&&!r)this.going='';
+  if(me.arrived&&r?.act==='take'){press(.4);return;}this.walkTo(j,'take'+j.s.loads.indexOf(l),()=>j.beside(l,me,at,j.ways('me')),l,out);if(me.arrived&&!r)this.going='';
  }
 }
