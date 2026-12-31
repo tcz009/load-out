@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
+import {uprightSeat} from '../plant/seat-eye';
 import type {ForkInput,StillagePose} from '../plant/forklift-motion';
 import {ReverseView,cannotSeePast} from '../plant/reverse-view';
 import {LeanOut,sideGaps} from '../plant/lean-out';
@@ -368,14 +369,15 @@ export class RestockShift{
   const portrait=this.camera.aspect<.85,turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,look=this.controls.look;
   if(this.view==='cab'&&this.motion.carrying&&!this.back.on&&!this.turn.on)look.yaw=this.out.drag(look.yaw)?0:this.out.hold(look.yaw);
   const c=this.fork.view(this.view,p,look,this.carryView,portrait?1.35:1,turn,{lean:this.out.lean,half:END_ON.hx,glance:0});
-  if(portrait&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){
-   // Lean past the wheel in cab view. Frame the pocket mouths rather
-   // than the far tips, which disappear inside the pallet at full entry.
-   const cab=this.view==='cab',sin=Math.sin(p.heading),cos=Math.cos(p.heading);
+  if(portrait&&this.view==='cab')uprightSeat(c,(1-this.carryView)*(1-turn));
+  if(portrait&&this.carryView<1&&this.view==='forks'){
+   // Frame the pocket mouths rather than the far tips, which disappear inside
+   // the pallet at full entry.
+   const sin=Math.sin(p.heading),cos=Math.cos(p.heading);
    const at=(ahead:number,left:number,y:number)=>V(p.x+sin*ahead+cos*left,y,p.z+cos*ahead-sin*left);
    const mix=1-this.carryView;
-   c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);
-   c.target.lerp(at(2.10,p.shift-.22,p.fork+(cab ? .38 : .12)),mix);
+   c.eye.lerp(at(-.42,-2.32+p.shift,p.fork+1.13),mix);
+   c.target.lerp(at(2.10,p.shift-.22,p.fork+.12),mix);
    c.fov=lerp(c.fov,76,mix);
   }
   return c;
@@ -394,7 +396,7 @@ export class RestockShift{
   this.marks.draw(far&&!near?far:null,p==='carry'&&c?{x:d.x,z:d.z,ok:insideGoodsIn({...c,y:0,pitch:0,yaw:palletYaw(c)},d)}:null,this.time,this.reduced);
  }
  private look(total:number){
-  this.back.look(total,this.reduced);this.out.step(total,this.reduced);let s:Shot;
+  this.back.look(total,this.reduced);this.out.look(this.motion.pose,END_ON.hx,this.yard.nearby(),total);this.out.step(total,this.reduced);let s:Shot;
   if(this.finale)s=this.finale.shot(this.camera.aspect<.85);
   else{
    const crew=!this.canDrive||(this.phase==='stage'||this.phase==='store')&&this.still>IDLE;this.watch=Math.max(0,Math.min(1,this.watch+(crew?1:-2)*total/.9));const u=this.watch*this.watch*(3-2*this.watch);

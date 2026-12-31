@@ -12,7 +12,7 @@ import {BEAMS} from './truss-plan';
 /** The end of Truss and Hoists, as Tommy asked for it: the rigger comes down a rope and gives a thumbs up.
  * One beam for each shift, in front of the run with the truss behind it in the picture, clear of the hoist control,
  * the cases, the walkways and the red pipe. `side` is which way they walk off, and where the camera is. */
-export const ROPES:Readonly<Record<1|2|3,{x:number;z:number;side:1|-1}>>={1:{x:3.5,z:2.5,side:1},2:{x:-7,z:2.5,side:-1},3:{x:3.5,z:2.5,side:1}};
+export const ROPES:Readonly<Record<1|2|3,{x:number;z:number;side:1|-1}>>={1:{x:3.5,z:2.5,side:1},2:{x:-7,z:2.5,side:-1},3:{x:-10.5,z:2.5,side:-1}};
 /** Seconds after the last hoist stops before they set off, so the truss and its lights are seen first; and how long the thumb is up before the points. */
 export const SET_OFF=2.9,THUMB_SHOT=1.8;
 export const spotOf=(shift:1|2|3):RopeSpot=>{const {x,z,side}=ROPES[shift],facing=side*.42;return {x,z,beam:BEAMS.y,yaw:-side*.2,to:{x:x+side*1.05,z:z+.9},facing};};

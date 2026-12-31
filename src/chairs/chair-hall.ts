@@ -205,7 +205,7 @@ export class ChairHall{
   // Just let go: the hands come off the chair, they do not jump away from it.
   if(!hands){const off=mine.let(dt);if(off){hands=off;grab=mine.on;lean=mine.lean;crouch=mine.crouch;}}
   this.gait.pose(a,crouch,hands?grab:0,.95,hands,lean);
-  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);if(c.push)this.gait.pose(m,0,j.rigs[i+1].join,.95,this.onHandle(j,i+1,m),.1);else this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
+  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);const at=c.push?i+1:j.rigs.findIndex(r=>r.aside?.who===i);if(at>=0)this.gait.pose(m,0,j.rigs[at].join,.95,this.onHandle(j,at,m),.1);else this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
   // The sack hangs from the left hand, and goes up over the bin to be emptied.
   const full=h.sack/8;this.sack.visible=h.stage==='litter'&&h.sack>0;if(this.sack.visible){const w=a.hands[0].position.x<a.hands[1].position.x?a.hands[0]:a.hands[1],q=a.root.localToWorld(w.position.clone());if(o?.id==='tip'&&j.held>0){const t=V(h.bin.x,1.5,h.bin.z);q.lerp(t,ease(j.held*1.3));}this.sack.position.copy(q);this.sack.rotation.set(o?.id==='tip'?ease(j.held*1.4)*2.4:0,h.me.yaw,0);this.sack.scale.set(.62+.75*full,.7+.62*full,.62+.75*full);}
  }

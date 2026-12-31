@@ -1864,23 +1864,23 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Fictional scenic event medical welfare kit.
 - **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
 
-#### `model.venue.koko-exterior` — KOKO / Camden Palace exterior
+#### `model.venue.lambden-exterior` — Lambden Palace, from the street
 
-- **Today:** production shipped — optional upgrade (`public/assets/models/venues/koko-exterior.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`
-- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 2.00 MB
-- **Goes to:** replace `public/assets/models/venues/koko-exterior.glb` or add the new file at the path in the register
-- **Why:** Original playable heritage venue exterior preview.
-- **Art brief:** Original playable heritage venue exterior preview.
-- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
+- **Today:** production shipped — optional upgrade (`public/assets/models/venues/lambden-exterior.glb`) · **Version:** 2.0.0 · **Screens:** `blueprint-studio`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.53 MB
+- **Goes to:** replace `public/assets/models/venues/lambden-exterior.glb` or add the new file at the path in the register
+- **Why:** The made-up old London theatre seen from the street, by day and at dusk.
+- **Art brief:** The made-up old London theatre seen from the street, by day and at dusk.
+- **Notes:** An invented theatre: honey brick, teal tiles, a shell-shaped window and a gold lamb on the roof.
 
-#### `env.thumb.koko-exterior` — KOKO / Camden Palace exterior
+#### `env.thumb.lambden-exterior` — Lambden Palace, from the street
 
-- **Today:** production shipped — optional upgrade (`public/assets/venue-previews/koko-exterior.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`
+- **Today:** production shipped — optional upgrade (`public/assets/venue-previews/lambden-exterior.png`) · **Version:** 2.0.0 · **Screens:** `blueprint-studio`
 - **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
-- **Goes to:** replace `public/assets/venue-previews/koko-exterior.png` or add the new file at the path in the register
-- **Why:** Original playable heritage venue exterior preview.
-- **Art brief:** Original playable heritage venue exterior preview.
-- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
+- **Goes to:** replace `public/assets/venue-previews/lambden-exterior.png` or add the new file at the path in the register
+- **Why:** The made-up old London theatre seen from the street, by day and at dusk.
+- **Art brief:** The made-up old London theatre seen from the street, by day and at dusk.
+- **Notes:** An invented theatre: honey brick, teal tiles, a shell-shaped window and a gold lamb on the roof.
 
 #### `equipment.thumb.prolight-mirror-ball` — Mirror ball & scenic goalpost
 

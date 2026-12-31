@@ -26,7 +26,7 @@ export function wayAcross(from:Point,to:Point,solids:readonly PedestrianSolid[],
 /** A mover needs this much room to swing, its pusher included. */
 const WIDE=1.02;
 export class Pusher{
- private path:Point[]=[];private key='';private age=0;private out=0;private still=0;private last:Point={x:0,z:0};private side=0;private clock=0;private about=0;private best=1e9;private grind=0;private goal='';private going=0;/** no way through for now: loose chairs shut it off */shut=false;
+ private path:Point[]=[];private key='';private age=0;private out=0;private still=0;private last:Point={x:0,z:0};private side=0;private clock=0;private about=0;/** seconds spent backing out before this turn */private eased=0;private best=1e9;private grind=0;private goal='';private going=0;/** no way through for now: loose chairs shut it off */shut=false;
  next(dt:number,j:ChairJob,rig:Rig|null,waited=0):Input{
   const h=j.h,b=rig?rig.cart:h.bin;this.clock+=dt;
   if(gap(b,this.last)>.1||rig?.tipping||j.held>0&&rig===j.ride){this.last={x:b.x,z:b.z};this.still=0;}else this.still+=dt;const still=Math.max(waited,this.still);
@@ -59,7 +59,9 @@ export class Pusher{
   this.age+=dt;const key=(rig?'t':'b')+from.x.toFixed(1)+from.z.toFixed(1);if(key!==this.key||this.age>.6){this.key=key;this.age=0;const way=(rig?[WIDE,.86,.6]:[.72,.58]).reduce<Point[]|null>((w,r)=>w??wayAcross(b,from,solids,r),null);this.path=way??[];if(!way&&still>1.5&&rig&&loose(h).length){this.shut=true;if(!load)return {...STILL,letGo:true};}}
   while(this.path.length>1&&gap(b,this.path[0])<.4)this.path.shift();const p=this.path[0];if(!p)return STILL;const x=p.x-b.x,z=p.z-b.z,l=Math.hypot(x,z)||1,d=Math.abs(turned(Math.atan2(x,z)-b.yaw)),k=clamp(1-d*.5,.3,1)*(this.path.length>1?.95:clamp(l*.8,.3,.95));
   // Facing the wrong way with a fair way to go: come about, do not walk it all the way backwards.
-  if(d>1.5&&l>.7){this.about||=Math.sign(turned(Math.atan2(x,z)-b.yaw)||1);const w=b.yaw+this.about*1.2;return {x:Math.sin(w)*.7,z:Math.cos(w)*.7,act:false};}
-  this.about=0;return {x:x/l*k,z:z/l*k,act:false};
+  if(d>1.5&&l>.7){
+   /* Not with a stack or a wall within arm's length: whoever pushes would be swung in behind it. Straight back first, while there is room, a stride at most and not again half way round. */if(rig&&!load&&!this.about&&this.eased<1.4&&!pedestrianClear(b,solids,1.02)&&!j.blocks(rig,{...ahead(b,0,-.2),yaw:b.yaw})){this.eased+=dt;return {x:-Math.sin(b.yaw)*.8,z:-Math.cos(b.yaw)*.8,act:false};}
+   this.about||=Math.sign(turned(Math.atan2(x,z)-b.yaw)||1);const w=b.yaw+this.about*1.2;return {x:Math.sin(w)*.7,z:Math.cos(w)*.7,act:false};}
+  this.about=this.eased=0;return {x:x/l*k,z:z/l*k,act:false};
  }
 }
