@@ -104,7 +104,7 @@ export class PontoonScene{
  const warm=new T.MeshBasicMaterial({color:0xffca71}),teal=new T.MeshBasicMaterial({color:0x65e8ff});
  for(let i=0;i<14;i++){let z=-5.4+i*.83;box(this.live,warm,.11,.12,.11,-7.02,1.05,z);}
  for(let i=0;i<6;i++){let x=-5.1+i*1.48;box(this.live,teal,.15,.09,.15,x,.75,-3.05);box(this.live,warm,.15,.09,.15,x,.75,3.05);}
- for(let i=0;i<4;i++){const beam=new T.Mesh(new T.ConeGeometry(.95,6,24,1,true),new T.MeshBasicMaterial({color:i%2?0xffb65b:0x45d9ff,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));beam.name='pontoon-show-beam';beam.userData.offset=-.98+i*.65;beam.position.set(-.12,2.5,1.6+beam.userData.offset);beam.rotation.z=-Math.PI/2;this.live.add(beam);}
+ for(let i=0;i<4;i++){const beam=new T.Mesh(new T.ConeGeometry(.95,6,24,1,true),new T.MeshBasicMaterial({color:i%2?0xffb65b:0x45d9ff,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));beam.name='pontoon-show-beam';beam.userData.offset=-.98+i*.65;beam.position.set(-.12,3.9,1.6+beam.userData.offset);beam.rotation.z=-Math.PI/2;this.live.add(beam);}
  const spot=new T.PointLight(0x3ac7ff,25,20,1.4);spot.position.set(2.4,3.5,0);this.live.add(spot);const warmLight=new T.PointLight(0xff9b44,16,13,1.6);warmLight.position.set(-5.9,3.3,0);this.live.add(warmLight);
  const peopleCount=42,bodyMat=mat(0x748393),headMat=mat(0xc49d85),legMat=mat(0x293241);
  const bodies=new T.InstancedMesh(new T.CapsuleGeometry(.13,.28,3,7),bodyMat,peopleCount);
