@@ -23,12 +23,15 @@ const BY=2.2,HELD=.3,STUCK=.45,ROUND=2.5;
 const AT=.35;
 /** Another way round has to save this much walking before the pointer changes its mind. */
 const BETTER=1.5;
+/** Something in between for less than this does not count, in seconds. */
+const BLINK=.2;
 /** How far on the camera looks. */
 const STRIDE=1;
 /** It keeps to the way it has chosen until that is shut or clearly the longer one. */
 export class WayAhead{
- private way:Pt[]=[];private key='';private to:Pt|null=null;private next=0;private tried:Pt|null=null;/** seconds each of them has stood where they are */private stood:number[]=[];/** seconds the player has been held up beside one */private held=0;/** what they were held up by, where it was, and for how long yet it is led round */private them:PedestrianSolid[]=[];private round=0;/** the way in hand is no good: look for another */private shut=false;/** the pointer is on the thing itself */private there=false;/** how often it has planned, for tests */plans=0;
- reset(){this.way=[];this.key='';this.to=null;this.next=0;this.tried=null;}
+ private way:Pt[]=[];private key='';private to:Pt|null=null;private next=0;private tried:Pt|null=null;/** seconds each of them has stood where they are */private stood:number[]=[];/** seconds the player has been held up beside one */private held=0;/** what they were held up by, where it was, and for how long yet it is led round */private them:PedestrianSolid[]=[];private round=0;/** the way in hand is no good: look for another */private shut=false;/** the pointer is on the thing itself */private there=false;/** seconds since the thing was last a clear walk away */private lost=0;/** how often it has planned, for tests */plans=0;/** there is no way there at all just now */none=false;
+ /** Somebody stands in the way and is not moving off. */get heldUp(){return this.round>0;}
+ reset(){this.none=false;this.round=0;this.way=[];this.key='';this.to=null;this.next=0;this.tried=null;}
  look(w:Walk,dt:number,goal:Goal|null):Lead|null{
   if(!goal){this.reset();return null;}
   const {from,movers=[]}=w,key=w.mode+goal.text,moved=key!==this.key||!this.to||gap(this.to,goal)>.3;this.next-=dt;this.round-=dt;this.stood=movers.map((m,i)=>m.speed>.1?0:(this.stood[i]??9)+dt);
@@ -37,7 +40,8 @@ export class WayAhead{
   /* Still held up, and they are not walking on: the way in hand runs into them, not past them. */const i=near?movers.indexOf(near):-1;if(this.held>STUCK&&this.stood[i]>STUCK){this.held=0;this.shut=true;this.next=0;}
   if(moved){this.there=false;this.way=[];this.key=key;this.to={x:goal.x,z:goal.z};}
   /* Straight away at a corner, once; otherwise when it is time. */const turn=this.way.length>1&&gap(from,this.way[0])<AT&&this.tried!==this.way[0]&&this.next<LOOK-.15;if(moved||this.next<=0||turn){if(turn)this.tried=this.way[0];this.next=LOOK;this.plan(w,goal);}
-  const way=this.way,rest=w.by?.slice(1)??[],/* Once it is on the thing it stays there while that is a clear walk. */last=(way.length<2||this.there&&goal.within!==undefined)&&!rest.length&&(!way.length||this.straight(w,goal)),at=last||!way.length?goal:way[0];
+  const way=this.way,rest=w.by?.slice(1)??[],clear=(way.length<2||this.there&&goal.within!==undefined)&&!rest.length&&(!way.length||this.straight(w,goal));this.lost=clear?0:this.lost+dt;
+  const /* Once it is on the thing it stays there while that is a clear walk, and does not jump off and back for something going by. */last=clear||this.there&&!moved&&!rest.length&&this.lost<BLINK,at=last||!way.length?goal:way[0];
   this.there=last;return {x:at.x,z:at.z,goal,last:last||!way.length,left:way.length?pedestrianRouteLength([from,...way,...rest]):gap(from,goal),on:last||!way.length?{x:goal.x,z:goal.z}:along([from,...way,...rest],STRIDE)};
  }
  /** Walking straight at the thing from here brings it under the hands. If not, the pointer stays on the place to stand. */
@@ -45,8 +49,8 @@ export class WayAhead{
  private plan({from,solids:still,movers=[],rooms,by}:Walk,goal:Goal){
   const /* Somebody on their way through is not in the way: they will be gone, and they give way to the stick. Only somebody who stays put, or who has held the player up, is walked round. */solids=[...still(),...this.round>0?this.them:movers.flatMap((m,i)=>this.stood[i]>STOOD?m.solid:[])],ends=by?[by[0]]:goal.stands?.length?goal.stands:[goal],least=rooms[rooms.length-1];
   // Past a corner as soon as the one after it can be walked to.
-  while(this.way.length>1&&(pedestrianSegmentClear(from,this.way[1],solids,rooms[0])||gap(from,this.way[0])<AT&&pedestrianSegmentClear(from,this.way[1],solids,least)))this.way.shift();
-  this.plans++;const best=find(from,ends,solids,rooms),now=this.way;if(!best)return;
+  const passed=(way:Pt[])=>{while(way.length>1&&(pedestrianSegmentClear(from,way[1],solids,rooms[0])||gap(from,way[0])<AT&&pedestrianSegmentClear(from,way[1],solids,least)))way.shift();};passed(this.way);
+  this.plans++;const best=find(from,ends,solids,rooms),now=this.way;this.none=!best;if(!best)return;passed(best);
   const good=!this.shut&&now.length&&now.every((p,i)=>/* Still stepping clear of something: on they go. */!i&&!pedestrianClear(from,solids,least)||pedestrianSegmentClear(i?now[i-1]:from,p,solids,least))&&ends.some(e=>gap(e,now[now.length-1])<.3);
   if(!good||best.length===1||pedestrianRouteLength([from,...best])<pedestrianRouteLength([from,...now])-BETTER)this.way=best;this.shut=false;
  }
@@ -58,7 +62,7 @@ function find(from:Pt,ends:readonly Pt[],solids:readonly PedestrianSolid[],rooms
  const least=rooms[rooms.length-1];for(const r of rooms){let best:Pt[]|null=null,short=Infinity;
   // Closer in than that already, at either end: straight out of it first.
   const out=(p:Pt)=>{if(pedestrianClear(p,solids,r))return p;const q=pedestrianOutside(p,solids,r);return q&&(!pedestrianClear(p,solids,least)||pedestrianSegmentClear(p,q,solids,least))?q:null;},a=out(from);if(!a)continue;
-  for(const e of ends){const b=out(e),way=b&&pedestrianRoute(a,b,solids,r);if(!way)continue;const l=[...a===from?way.slice(1):way,...b!==e&&pedestrianClear(e,solids,least)?[e]:[]],n=pedestrianRouteLength([from,...l]);if(n<short){short=n;best=l;}}
+  /* Nearest first, and none that is further off than a way already found is long. */for(const e of [...ends].sort((p,q)=>gap(p,from)-gap(q,from))){if(gap(e,from)>=short)break;const b=out(e),way=b&&pedestrianRoute(a,b,solids,r);if(!way)continue;const l=[...a===from?way.slice(1):way,...b!==e&&pedestrianClear(e,solids,least)?[e]:[]],n=pedestrianRouteLength([from,...l]);if(n<short){short=n;best=l;}}
   if(best)return best;
  }return null;
 }
