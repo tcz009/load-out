@@ -353,8 +353,8 @@ export class TourDayJob {
   const chapter=chapterFor(s),status=storyStatus(s),current=s.phase==='show'?showFor(s).label:storyLabel(s);
   this.root.dataset.storyPhase=s.phase;this.root.dataset.storyChapter=chapter.id;this.root.dataset.storyShow=String(s.showIndex+1);
   this.get('venue').textContent=chapter.name+' · '+current;
-  let words='<small>STORY MODE · LOCAL PREVIEW · '+(s.chapter+1)+' / 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
-  if(s.phase==='handover'){words+='<p>'+esc(weekendGap(s)?'The first weekend is finished. Keep the entire AV, pit and power build ready for the next weekend. Check the retained site before reopening.':'Artist’s cases returned. Keep the AV, pit and power built for the next programme.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Checked handover · next show</button><button data-tour-action="story-rush">Rush transfer · score penalty</button></div>';}
+  let words='<small>STORY · CHAPTER '+(s.chapter+1)+' OF 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
+  if(s.phase==='handover'){words+='<p>'+esc(weekendGap(s)?'The first weekend is finished. The stage, pit and power stay up for the next one. Check it all over before you open again.':'Their cases are all back. The stage, pit and power stay up for the next act.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Check it over · next show</button><button data-tour-action="story-rush">Rush it · lose points</button></div>';}
   if(s.phase==='chapter-complete')words+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
   setHtml(card,words);
   card.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=!this.ready||this.busy);
@@ -366,13 +366,13 @@ export class TourDayJob {
    this.get('counts').innerHTML='<div><small>GROUPS BUILT</small><strong>'+built+'/4</strong></div><div><small>GROUPS RETURNED</small><strong>'+returned+'/4</strong></div><div><small>SHOWS DONE</small><strong>'+status.shows+'/'+status.showCount+'</strong></div><div><small>CASES RETURNED</small><strong>'+status.returned+'</strong></div>';
    this.get('title').textContent=s.phase==='build'?'Build the AV site':s.phase==='strike'?'Return every rig group':'Chapter complete';
    this.get('manifest').innerHTML='<p>Rig groups installed '+built+'/4 · returned '+returned+'/4.</p><p>'+status.returned+' checked artist cases returned across '+status.shows+' shows.</p>';
-   this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Return the four retained production groups, then send the truck.':'Your local story result and reputation are saved. Full Shift and career wallet remain separate.';
+   this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Get the last four loads down, then send the truck.':'Saved. Your story reputation is kept apart from your career money.';
   }
   if(s.phase==='handover'||s.phase==='chapter-complete'){
    setHtml(this.get('choices'),'');this.get('incident').hidden=true;
    for(const id of ['crew','manual','advance'])this.button(id).hidden=true;
-   this.get('title').textContent=s.phase==='handover'?'Next programme · site retained':'Chapter complete';
-   this.get('note').textContent=s.phase==='handover'?'Select the checked or rushed handover in the story card.':'Choose the next chapter when available.';
+   this.get('title').textContent=s.phase==='handover'?'Done for the night':'Chapter complete';
+   this.get('note').textContent=s.phase==='handover'?'Check the site over, or rush it and lose points.':'Choose the next chapter when available.';
   }else{
    this.button('advance').hidden=false;const label=storyAdvanceLabel(s);if(label)this.button('advance').textContent=label;
   }
