@@ -4,9 +4,9 @@ import {LOGISTICS_JOBS,logisticsWidth,slotYaw,isSeparateGate} from '../src/barri
 import {RAISING} from '../src/barrier/arena-holds';
 import {SITE_WALK} from '../src/render/pedestrian-actors';
 /** Off the stack, to its bay and up by its rail; and the whole of it back again. People walk, nothing waits for them in the air. */
-const DT=1/30,bays=['festival-drawing-pit','surge-stillage'].flatMap(id=>{const job=LOGISTICS_JOBS.find(j=>j.id===id)!;return job.slots.filter(s=>!isSeparateGate(job,s.kind)&&(id[0]==='s'||s.id!=='C3')).map(s=>[id.split('-')[0]+' '+s.id,s] as const);}),stock:Held={x:-3.8,z:1.6,yaw:Math.PI,y:.45,reach:AT_THE_EDGE,opens:false};
+const LOW=['B1','B3','B4','C3'],/* the festival's second run stands close to the mixing platform, and C3 is walled in: those are put down as in the arena */DT=1/30,bays=['festival-drawing-pit','surge-stillage'].flatMap(id=>{const job=LOGISTICS_JOBS.find(j=>j.id===id)!;return job.slots.filter(s=>!isSeparateGate(job,s.kind)&&(id[0]==='s'||!LOW.includes(s.id))).map(s=>[id.split('-')[0]+' '+s.id,s] as const);}),stock:Held={x:-3.8,z:1.6,yaw:Math.PI,y:.45,reach:AT_THE_EDGE,opens:false};
 function run(from:Held,to:Held,width:number,people:{x:number;z:number}[]){
- const c=new PairCarry(from,to,width,people,[],byTheRim(width,.5)),seen:string[]=[],moving={open:0,late:0,loose:0,time:0,quick:0};let t=0;
+ const c=new PairCarry(from,to,width,people,[],byTheRim(width,.3)),seen:string[]=[],moving={open:0,late:0,loose:0,time:0,quick:0};let t=0;
  for(;t<90&&!c.done;t+=DT){
   const there=people.map((p,i)=>{const at=c.place(i),dx=at.x-p.x,dz=at.z-p.z,d=Math.hypot(dx,dz),go=Math.min(d,SITE_WALK*1.08*DT);if(d>1e-9){p.x+=dx/d*go;p.z+=dz/d*go;}return d-go<.09;});
   const was=c.open;c.step(DT,there[0]&&there[1]);if(seen.at(-1)!==c.stage)seen.push(c.stage);
@@ -23,5 +23,5 @@ describe('a section stood up by two people',()=>{
   expect(there.c.open).toBe(1);expect(back.c.open).toBe(0);
  });
  it('there is room in front of every bay of both jobs where a leaf goes up by hand',()=>{for(const id of ['festival-drawing-pit','surge-stillage']){const j=LOGISTICS_JOBS.find(q=>q.id===id)!;
-  const no=j.slots.filter(s=>!isSeparateGate(j,s.kind)&&!roomInFront({x:s.x,z:s.z,yaw:slotYaw(s)},logisticsWidth(s.kind),[...j.slots.filter(q=>q!==s).map(q=>({id:q.id,x:q.x,z:q.z,halfX:logisticsWidth(q.kind)/2,halfZ:.09,yaw:slotYaw(q)})),...j.survey?[{id:'foh',x:1.8,z:3.55,halfX:1.2,halfZ:.6}]:[]],byTheRim(logisticsWidth(s.kind),.5))).map(s=>s.id);expect(no).toEqual(j.survey?['C3']:[]);}});
+  const no=j.slots.filter(s=>!isSeparateGate(j,s.kind)&&!roomInFront({x:s.x,z:s.z,yaw:slotYaw(s)},logisticsWidth(s.kind),[...j.slots.filter(q=>q!==s).map(q=>({id:q.id,x:q.x,z:q.z,halfX:logisticsWidth(q.kind)/2,halfZ:.09,yaw:slotYaw(q)})),...j.survey?[{id:'foh',x:1.8,z:2.45,halfX:1.2,halfZ:.6}]:[]],byTheRim(logisticsWidth(s.kind),.3))).map(s=>s.id);expect(no).toEqual(j.survey?LOW:[]);}});
 });

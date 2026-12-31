@@ -644,7 +644,7 @@ export class LogisticsShift {
    if(was&&!this.steel.busy||on&&!this.steel.machinesOn){if(this.state.phase==='complete'&&!this.steel.busy)this.audio.play('complete');this.sync();}
   }
   if(this.leaving&&!motionActive)this.driveAway(dt);
-  else if(!this.motion&&!this.steel)this.restCrew(dt);
+  else if(!this.motion&&!motionActive/* one walk at a time */&&!this.steel)this.restCrew(dt);
   const publicOpen=crowdReleased(this.job,this.state,!!this.motion||!!this.steel?.lively);
   this.root.dataset.publicOpen=String(publicOpen);
   if(publicOpen){

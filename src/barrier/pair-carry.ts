@@ -22,7 +22,9 @@ const STAGE=.9,HOLD=.4,LIFT=.45,OPEN=.55,DRAW=.8,PATIENCE=2.5;
 /** From the floor to carrying height, or back, with their knees. */
 const HEAVE=1.3;
 /** From the edge of a folded section to the rail of its leaf, or back: a short step, and their hands with it. */
-const OVER=.4;
+const OVER=.3;
+/** Crew who stand it up by hand do not stop between moves: they step back while it slides to them, step in while they push it out, and lift or lower it meanwhile. Metres a second of the step; how much of the lift is done before it slides; how far it still has to slide when they start to lower it. */
+const STEPPING=.9,EARLY=.25,LATE=.9,/** letting it down goes quicker than standing it up */DOWN=1.1,/** and they have it at the height of the pile when they get there */PILE=1.5;
 const smooth=(n:number)=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
 const turn=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const ahead=(h:Held,d:number):PedestrianPoint=>({x:h.x+Math.sin(h.yaw)*d,z:h.z+Math.cos(h.yaw)*d});
@@ -35,6 +37,7 @@ type Leg={x:number;z:number;/** null: turned along the way they are going */yaw:
 export class PairCarry{
  stage:CarryStage='Approach';x:number;z:number;y:number;yaw:number;done=false;walking=false;gripped=false;
  /** 0 folded flat, 1 standing open. */open:number;/** How far they have turned their hands over on the leaf. */turned=1;/** They are at the leaf, not at the folded section. */leaf=false;/** Seconds since they set off, for the camera. */time=0;/** Times somebody could not keep up and the other did not wait any longer. */stalls=0;
+ /** How far they have still to step in, or have stepped back. */private gone=0;
  private reach:number;private clock=0;private late=0;private legs:Leg[];private all:number;private sides:[number,number];private spread:number;/** Moments on the chosen way when one of them has no room to stand. */tight=0;
  constructor(private from:Held,private to:Held,width:number,people:readonly PedestrianPoint[],solids:readonly PedestrianSolid[],private how=PLAIN){
   this.x=from.x;this.z=from.z;this.y=from.y;this.yaw=from.yaw;this.reach=from.reach;this.open=from.opens?1:0;this.leaf=!!how.rim&&from.opens;this.spread=how.spread??handSpread(width);
@@ -65,6 +68,9 @@ export class PairCarry{
  private grip(side:number):PedestrianPoint{const s=Math.sin(this.yaw),c=Math.cos(this.yaw),a=side*this.spread;return {x:this.x+c*a+s*this.reach,z:this.z-s*a+c*this.reach};}
  /** How far they have the near edge of a section in their hands, 1, or its sides, 0. */
  get end(){return this.how.rim?Math.max(0,Math.min(1,(this.reach-this.how.reach)/(AT_THE_EDGE-this.how.reach))):0;}
+ /** Metres of the way still to go. */
+ private left(){let d=0,at:PedestrianPoint=this;for(const l of this.legs){d+=Math.hypot(l.x-at.x,l.z-at.z);at=l;}return d;}
+ private get brisk(){return this.how.step!==undefined;}
  /** From its middle to where they stand. */
  get out(){return this.reach;}
  private spot(side:number):PedestrianPoint&{y?:number}{const {rim,half}=this.how;return !rim?this.grip(side):this.leaf?leafGrip(V3(this.x,this.y,this.z),this.yaw,this.open,this.turned,side,0,half).place:sectionGrip(V3(this.x,this.y,this.z),this.yaw,this.end,side,0,half).place;}
@@ -82,21 +88,32 @@ export class PairCarry{
   if(this.stage==='Take hold'){if(this.clock>=HOLD)next(this.from.opens?'Fold down':'Lift together');}
   else if(this.stage==='Fold down'&&this.how.rim){
    // Down the way it went up; then let go and a step in to its edge.
-   const left=RAISING-this.clock,down=this.open===0;Object.assign(this,raising(Math.max(0,left)));if(down){this.leaf=false;this.gripped=false;if(this.clock>=RAISING+OVER&&this.ready(there,dt)){this.gripped=true;next('Lift together');}}
+   const fast=this.brisk?DOWN:1,left=RAISING-this.clock*fast,down=this.open===0;Object.assign(this,raising(Math.max(0,left)));if(down){this.leaf=false;this.gripped=false;if(this.clock>=RAISING/fast+OVER&&this.ready(there,dt)){this.gripped=true;next('Lift together');}}
   }else if(this.stage==='Fold down'){this.open=1-smooth(this.clock/OPEN);if(this.clock>=OPEN){this.open=0;next('Lift together');}}
   else if(this.stage==='Lift together'){
    const high=this.over(this.from);this.y=this.from.y+(high-this.from.y)*smooth(this.clock/this.heave(this.from));
-   if(this.clock>=this.heave(this.from)&&this.draw(this.from,this.how.reach,dt))next('Carry together');
+   if(this.brisk){
+    const room=Math.hypot(this.legs[1].x-this.legs[0].x,this.legs[1].z-this.legs[0].z);if(this.clock<this.heave(this.from)*EARLY)return;
+    if(this.gone<room){this.gone=Math.min(room,this.gone+STEPPING*dt);this.walking=true;}const here=this.draw(this.from,this.how.reach,dt,this.gone);
+    if(here&&this.clock>=this.heave(this.from)){this.legs.shift();next('Carry together');}
+   }else if(this.clock>=this.heave(this.from)&&this.draw(this.from,this.how.reach,dt))next('Carry together');
   }else if(this.stage==='Carry together'){
    const H=this.how.high;if(!this.how.clear)this.level(H,dt*.4);
    // Over a pile it keeps the pile's height, going and coming.
    else if(this.legs.length===1){this.level(this.over(this.to),dt*.6);if(Math.abs(this.y-this.over(this.to))>.01)return;}
+   else if(this.brisk&&this.left()<PILE)this.level(this.over(this.to),dt*.6);
    else if(this.legs.length<=this.all-2||this.from.reach<=this.how.reach+.01)this.level(H,dt*.6);
-   this.walking=true;if(this.along(dt)){this.walking=false;next('Set down');}
+   this.walking=true;const end=this.along(dt);
+   // The last steps in are also the push.
+   if(this.brisk&&this.legs.length===1&&this.to.reach>this.how.reach&&Math.abs(this.y-this.over(this.to))<=.01){this.gone=Math.hypot(this.legs[0].x-this.x,this.legs[0].z-this.z);this.legs=[];next('Set down');}
+   else if(end){this.walking=false;this.gone=0;next('Set down');}
   }else if(this.stage==='Set down'){
    const high=this.over(this.to);
-   if(this.reach<this.to.reach){this.y+=Math.min(Math.max(0,high-this.y),dt*.6);this.clock=0;this.draw(this.to,this.to.reach,dt);return;}
-   this.y=high+(this.to.y-high)*smooth(this.clock/this.heave(this.to));if(this.how.rim&&this.y<FINGERS)this.gripped=false;if(this.clock>=this.heave(this.to)){this.y=this.to.y;if(this.to.opens)next('Unfold section');else this.done=true;}
+   if(this.brisk){
+    if(this.gone>0){this.gone=Math.max(0,this.gone-STEPPING*dt);this.walking=true;}const left=this.to.reach-this.reach;if(left>0||this.x!==this.to.x||this.z!==this.to.z)this.draw(this.to,this.to.reach,dt,this.gone);
+    if(left>LATE){this.clock=0;this.y+=Math.min(Math.max(0,high-this.y),dt*.6);return;}
+   }else if(this.reach<this.to.reach){this.y+=Math.min(Math.max(0,high-this.y),dt*.6);this.clock=0;this.draw(this.to,this.to.reach,dt);return;}
+   this.y=high+(this.to.y-high)*smooth(this.clock/this.heave(this.to));if(this.how.rim&&this.y<FINGERS){this.gripped=false;/* and on to its leaf */if(this.brisk&&this.to.opens&&!this.leaf&&this.gone===0&&this.reach>=this.to.reach){this.leaf=true;this.turned=0;}}if(this.clock>=this.heave(this.to)&&this.gone===0&&this.reach>=this.to.reach){this.y=this.to.y;if(this.to.opens)next('Unfold section');else this.done=true;}
   }else if(this.stage==='Unfold section'&&this.how.rim){
    // Nobody lifts it until both have hold of its rail.
    if(!this.leaf){this.leaf=true;this.turned=0;this.gripped=false;}
@@ -112,7 +129,7 @@ export class PairCarry{
  private heave(h:Held){return this.how.rim?Math.max(LIFT,HEAVE*Math.abs(this.over(h)-h.y)/this.how.high):LIFT;}
  private level(y:number,by:number){this.y+=Math.sign(y-this.y)*Math.min(Math.abs(y-this.y),by);}
  /** They stand still and the piece comes to them, or goes from them on to the carrier. */
- private draw(h:Held,to:number,dt:number){const pace=this.how.rim&&this.how.step===undefined?.6:DRAW,d=to-this.reach,s=Math.sign(d)*Math.min(Math.abs(d),pace*dt);this.reach+=s;const p=ahead(h,h.reach-this.reach);this.x=p.x;this.z=p.z;return Math.abs(d)<=pace*dt;}
+ private draw(h:Held,to:number,dt:number,gone=0){const pace=this.brisk?.95:this.how.rim?.6:DRAW,d=to-this.reach,s=Math.sign(d)*Math.min(Math.abs(d),pace*dt);this.reach+=s;const p=ahead(h,h.reach+gone-this.reach);this.x=p.x;this.z=p.z;return Math.abs(d)<=pace*dt;}
  private along(dt:number){
   const arm=Math.hypot(this.spread,this.how.reach);let left=SITE_WALK*dt;
   while(this.legs.length&&left>1e-6){
