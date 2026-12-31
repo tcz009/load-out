@@ -72,8 +72,12 @@ export class LivingPanel {
   this.render();
  }
  setFilmMode(active:boolean){this.suspended=active;this.element.inert=active;if(this.scene){this.scene.group.visible=!active;this.scenic(active);}}
- /** Letting people in is about the people: go to a guest and walk along, until the player takes the camera. */
- private seePeople(state:LivingState){const p=state.people.find(p=>p.kind!=='crew');if(p)this.focus(new T.Vector3(p.x,.88,p.z),p.heading,p.id);}
+ /** Letting people in is about the people: a high, still view over everybody and the stage they walk to. Walking along with one of them ends behind a van. */
+ private seePeople(state:LivingState){
+  const all=state.people,show=state.destinations.find(d=>d.kind==='show')?.cell;if(!all.length)return;
+  const x=all.reduce((n,p)=>n+p.x,0)/all.length,z=all.reduce((n,p)=>n+p.z,0)/all.length;
+  this.focus(new T.Vector3((x+(show?.x??x))/2,1,(z+(show?.z??z))/2),undefined,'everybody');
+ }
  private start(state:LivingState){this.monitoringAcknowledged=-1;this.state=state;this.updateGates(0,true);this.crew=this.audio&&new FestivalCrew(this.audio,()=>{if(this.scene&&this.state)this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,false,this.accumulator/STEP_SECONDS);this.redraw();},undefined,state.people);this.scene=new LivingScene(state,this.crew);this.parent.add(this.scene.group);this.scenic(false);this.accumulator=0;const select=this.element.querySelector<HTMLSelectElement>('[data-lf=person]')!;select.replaceChildren(...state.people.map(p=>new Option(p.name+' · '+p.role,p.id)));select.value=this.selected;this.managerMessage='';const assign=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!;assign.replaceChildren(new Option('Choose crew',''),...state.people.filter(p=>p.kind==='crew').map(p=>new Option(p.name+' · '+p.role,p.id)));}
  private render(){
   const state=this.state;this.element.querySelector<HTMLElement>('[data-lf=controls]')!.hidden=!state;
