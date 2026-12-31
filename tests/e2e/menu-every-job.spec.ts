@@ -80,6 +80,8 @@ const underTheGuide=(page:Page)=>page.evaluate(()=>{
  for(let n=words.nextNode();n;n=words.nextNode()){const e=n.parentElement!;if(!n.nodeValue?.trim()||e===b||e.closest('button,script,style,canvas'))continue;const r=document.createRange();r.selectNodeContents(n);if([...r.getClientRects()].some(hits)&&seen(e))out.push('words '+name(e));}
  return {seen:'yes',out:[...new Set(out)]};
 });
+/** These open on a list of shifts to scroll through, not on a start card, so their first button may lie below the edge. */
+const LISTS=['open-barrier-shift','open-plant-yard','open-toilet-compound','open-truss-master'];
 const WAYS=[[390,844],[320,568],[844,390],[667,375]] as const;
 /** Works its way from the first card into the job itself, by the buttons a player would press, and measures at every stop. */
 async function guideRoom(page:Page,job:string,found:string[]){
@@ -94,11 +96,11 @@ async function guideRoom(page:Page,job:string,found:string[]){
    const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1);if(!root)return null;
    const ok=(b:HTMLButtonElement)=>!b.disabled&&b.checkVisibility()&&!b.matches('.shut,.job-guide-button')&&!/restart|again|back|exit|clear|view|menu|sound|♪|how to|crew does|old|preview|next move|whole job/i.test(b.textContent+' '+(b.getAttribute('aria-label')??''));
    const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(ok);
-   const b=all.find(x=>x.matches('[data-sl=start],[data-rv=start],[data-tel-action=go],[data-em-action=start],[data-contract-action=start],[data-lf=manager-start],[data-action=start-free]'))??all.find(x=>/^(▶\s*)?(start|begin|shift 1|let’s|let's|clock|go to|open the|sign|accept|ready|play|practice|training|day)/i.test((x.textContent??'').trim()));
+   const b=all.find(x=>x.matches('[data-sl=start],[data-rv=start],[data-tel-action=go],[data-em-action=start],[data-contract-action=start],[data-lf=manager-start],[data-action=start-free],[data-ff=level]'))??all.find(x=>/^(▶\s*)?(start|begin|shift 1|let’s|let's|clock|go to|open the|sign|accept|ready|play|practice|training|day|conference call|pop-up get-in)/i.test((x.textContent??'').trim()));
    if(!b)return null;b.setAttribute('data-guide-next','');return (b.textContent??'').trim().replace(/\s+/g,' ').slice(0,30);});
   const next=await pick();if(!next)break;
   // The button everybody presses first: whole on the screen, whole inside its card, and nothing lying on it.
-  if(!press)for(const [width,height] of WAYS){
+  if(!press&&!LISTS.includes(job))for(const [width,height] of WAYS){
    await page.setViewportSize({width,height});await page.waitForTimeout(450);
    const cut=await page.evaluate(()=>{const b=document.querySelector<HTMLElement>('[data-guide-next]');if(!b?.checkVisibility())return 'is gone';const r=b.getBoundingClientRect(),t=1;
     if(r.left<-t||r.top<-t||r.right>innerWidth+t||r.bottom>innerHeight+t)return 'is cut by the screen, '+[r.left,r.top,r.right,r.bottom].map(Math.round);
@@ -131,7 +133,7 @@ for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift
  for(const card of cards.filter((_,i)=>i%3===part))await test.step(card,async()=>{
   await open();const button=page.locator('.bc-hub '+card).first();
   if(!await button.isEnabled()){console.log('ROOM '+card+': still locked');return;}
-  await button.evaluate(b=>{for(let d=b.closest('details');d;d=d.parentElement?.closest('details')??null)d.open=true;(b as HTMLElement).click();});await expect(page.locator('.bc-hub')).toBeHidden({timeout:50000});
+  await button.evaluate(b=>{for(let d=b.closest('details');d;d=d.parentElement?.closest('details')??null)d.open=true;(b as HTMLElement).click();});await expect(page.locator('.bc-hub-menu')).toBeHidden({timeout:50000});
   await guideRoom(page,card,found);
  });
  for(const f of found)console.log('OVERLAP '+f);expect(found,'what the ? lies on').toEqual([]);
