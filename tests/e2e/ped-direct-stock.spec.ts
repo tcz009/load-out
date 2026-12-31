@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,putPedsAway} from './helpers';
 test('standard four-PED direct stock: actual F25 delivery, strap release, solo build, exact return and yard collection',async({page},info)=>{
  test.setTimeout(1_200_000);await page.emulateMedia({reducedMotion:process.env.PED_FAST==='1'?'reduce':'no-preference'});
  const errors:string[]=[];const bad:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1:'))bad.push(r.status()+' '+r.url());});
@@ -19,7 +19,7 @@ test('standard four-PED direct stock: actual F25 delivery, strap release, solo b
  }
  await expect(job.getByText('GATES OPEN',{exact:true})).toBeVisible();expect((await job.getAttribute('data-ped-fitted-ids'))!.split(',')).toEqual([...ids].reverse());await capture('06-gates-open');
  await act('Begin get-out');
- for(let i=3;i>=0;i--){await act('Return barrier');await expect(job).toHaveAttribute('data-placed',String(i),{timeout:60_000});await expect(job).toHaveAttribute('data-ped-stock-count',String(4-i),{timeout:60_000});await phase(i?'work':'strap-ready');console.log('PHASE returned',i);await expect(job).toHaveAttribute('data-ped-counted-total','4');if(i===3)await capture('07-first-returned');}
+ await putPedsAway(job,4);await phase('strap-ready');await expect(job).toHaveAttribute('data-ped-counted-total','4');
  await capture('08-all-original-stock-returned');await act('Secure returned pack');await phase('collect-ready');await expect(job).toHaveAttribute('data-ped-strapped','true');await capture('09-returned-pack-strapped');
  await act('Collect PED pack');if(process.env.PED_FAST!=='1'){await phase('collect-spotter');await capture('09b-spotter-clear-for-collection');}await phase('complete');await expect(job).toContainText('ALL 4 RETURNED');await expect(job).toHaveAttribute('data-ped-stock-count','4');await expect(job).toHaveAttribute('data-ped-counted-total','4');await expect(job).toHaveAttribute('data-ped-fitted-ids','');expect(Number(await job.getAttribute('data-ped-reparent-error'))).toBeLessThan(.002);await expect(job).toHaveAttribute('data-ped-delivery-mode','assisted-scripted');await expect(job).toHaveAttribute('data-ped-visible-total','4');await expect(job).toHaveAttribute('data-pedestrian-violations','0');await capture('10-yard-collection-complete');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(errors).toEqual([]);expect(bad).toEqual([]);

@@ -98,7 +98,7 @@ export const TRUSS_MODES: readonly TrussModeDef[] = Object.freeze([
   {
     id: 'limited',
     name: 'Limited Stock',
-    tagline: 'Only the parts on the manifest. No spares.',
+    tagline: 'Only the parts on the list. No spares.',
     description: 'The pallet holds exactly the parts the blueprint needs — no more. Every piece you put down comes out of stock and comes back when you remove it. Plan the build, not just the next tap.',
     icon: '📦',
     needsLevel: true,

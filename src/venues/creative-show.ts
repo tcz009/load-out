@@ -80,7 +80,7 @@ function played(s:ShowState,a:ShowAction,staffed?:boolean):{state:ShowState;mess
  const t={...s,log:[...s.log,{action:a,...(a==='return-kit'?{staffed:true}:{})}],cursor:s.cursor+1};
  const notes:Partial<Record<ShowAction,string>>={
   open:'Opening cue complete.',hold:'The affected segment was held and the fault cleared. +25 operating credits.',fallback:'Backup service is in use. The client noticed the change. +10 operating credits.',
-  ignore:'The event carried on with the fault. Client score down.',changeover:'Do not rush the handover: crew check complete. +15 operating credits.',rush:'The changeover ran without a full check. Client score down.',close:'Event closed to the public. Return all hire kit next.'
+  ignore:'The event carried on with the fault. Client score down.',changeover:'You took the time to do the full crew check. +15 operating credits.',rush:'The changeover ran without a full check. Client score down.',close:'Event closed to the public. Return all hire kit next.'
  };
  if(a==='hold')t.operatingCost+=25;
  if(a==='fallback'){t.operatingCost+=10;t.score-=6;}

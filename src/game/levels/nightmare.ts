@@ -2952,7 +2952,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
     "number": 10,
     "title": "Panto Overtime",
     "client": "The Gaffer",
-    "brief": "Oh no it isn’t all on the manifest. Oh yes it is. Something else turns up late.",
+    "brief": "Oh no it isn’t all on the list. Oh yes it is. Something else turns up late.",
     "vehicleId": "rigid18",
     "location": "christmas",
     "manifest": [

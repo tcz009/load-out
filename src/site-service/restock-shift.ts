@@ -200,14 +200,14 @@ export class RestockShift{
  private get motion(){return this.yard.motion;}
  private get cargo(){return this.yard.cargo;}
  /** Everything that is where the crew or the machine have put it. */
- private draw(dt:number){
+ private draw(dt:number,job=dt){
   const l=this.yard.crew.lorry,next=TRUCK_Z-l.offset;this.wheelRoll+=(this.truck.position.z-next)/.49;this.truck.position.z=next;for(const w of this.wheels)w.rotation.x=this.wheelRoll;
   this.hinge.rotation.x=Math.PI*.49*l.hinge;this.lift.position.y=l.lift-DECK_Y;this.lip.position.y=this.lift.position.y+.059;this.lip.rotation.x=-Math.asin(LOW_LIFT/PLATE.lip)*Math.max(0,Math.min(1,(.5-l.lift)/(.5-LOW_LIFT)));
   this.truckDoors[0].rotation.y=l.doors*4.5;this.truckDoors[1].rotation.y=-l.doors*4.5;this.curtain.scale.y=1-l.doors*.88;this.curtain.position.y=3.52*l.doors*.88;
   this.yard.crew.pallets.forEach((p,i)=>{const g=this.pallets[i];g.position.set(p.x,p.y,p.z-(p.where==='lorry'?l.offset:0));
    // On the forks it leans with them, about their own line and not the pallet's.
    if(p.where==='machine')g.quaternion.setFromEuler(LEAN.set(p.pitch,p.yaw-Math.PI/2,0,'YXZ')).multiply(QUARTER);else g.rotation.set(0,p.yaw,0);});
-  this.cast.step(dt,l.offset,this.camera,this.renderer.domElement.clientHeight);
+  this.cast.step(job,l.offset,this.camera,this.renderer.domElement.clientHeight,dt);
  }
  /** Starts and stops with whatever makes it. */
  private hum(id:string,on:boolean,volume:number){const l=this.loops.get(id);if(on&&!l)this.loops.set(id,this.audio.startYardLoop(id,{volume,fadeIn:.1}));else if(!on&&l){l.stop(.15);this.loops.delete(id);}}
@@ -416,7 +416,7 @@ export class RestockShift{
   const crew=this.yard.crew,p=this.motion.pose;
   this.fork.sync(p,gone,undefined,this.input);if(this.canDrive)this.fork.sound(total,p,this.input);
   this.hum('machine.artic_pull',this.phase==='depart'&&!this.away||this.phase==='opening'&&!crew.lorry.here,.65);this.hum('machine.tail_lift',crew.lifting,.6);this.hum('kit.pallet_jack',crew.rolling.some(Boolean),.45);
-  this.finale?.turn.update(total);this.draw(total);this.skipper.shown=!!this.finale&&!this.over;
+  this.finale?.turn.update(total);this.draw(total,this.finale?total:gone);this.skipper.shown=!!this.finale&&!this.over;
   this.carryView+=((this.motion.carrying?1:0)-this.carryView)*Math.min(1,gone*3);
   this.look(total);this.quality.frame();this.site3d.frame(this.camera,this.middle,shadeOf([...this.yard.solids(),this.forkBox()]));this.root.dataset.rendered='true';
   if(this.time-this.lastPublish>.1){this.lastPublish=this.time;this.publish();}

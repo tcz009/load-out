@@ -15,7 +15,8 @@ import type {TrussJob} from './truss-job';
 import {Pickle} from './pickle';
 import {TrussCast,place,WALKERS,type Hold,type TrussModels,onItsWay} from './truss-cast';
 import {LIFT} from '../scissor/scissor-motion';
-import {HAMMER,MOTOR_UP,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
+import {MOTOR,bagGeometry,linkGeometry,motorParts,slingGeometry} from './motor-art';
+import {HAMMER,SLEEVE,carried,clipAt,onGround,placeHammer,watching} from './truss-ground';
 import {handUp,holdsAt,leversAt,standAt} from './truss-holds';
 import type {AudioEngine} from '../game/audio';
 import type {CrewTemplate} from '../render/crew-skin';
@@ -33,15 +34,13 @@ const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb');
 const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),shackle:kit('rig-bow-shackle'),sling:kit('rig-round-sling'),control:kit('control-motor-controller'),pickle:kit('rig-pickle-control'),pad:kit('rig-beam-padding'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
 type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
-/** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
-export const MOTOR={up:MOTOR_UP,link:.052,links:150,scale:1.12,bagZ:.3} as const;
 /** The tape line stands this far either side of the run. */
 const FENCE=2.35;
 const PIN_SCALE=1.55;
 /** A lamp that rides on the truss. */
 class FlownLamp extends LampRig{
  readonly group:T.Group;private hook:T.Object3D;
- constructor(lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D){const g=new T.Group();parent.add(g);super(lamp,art,disc,g,{x:60,z0:HALL.z0,z1:60,y:0});this.group=g;this.hook=g.children[1];}
+ constructor(lamp:FocusLamp,art:T.Group,disc:T.Texture,parent:T.Object3D,colour?:number){const g=new T.Group();parent.add(g);super(lamp,art,disc,g,{x:60,z0:HALL.z0,z1:60,y:0},colour);this.group=g;this.hook=g.children[1];}
  place(x:number,floor:number){this.lamp.x=x;this.lamp.y=floor-HANG;this.pan.position.set(x,this.lamp.y,0);this.hook.position.set(x,this.lamp.y+.24,0);}
 }
 type Crew=ReturnType<typeof makeMojoCrew>;
@@ -131,7 +130,7 @@ export class TrussHall{
   const tape=(xs:readonly number[],color:number)=>{const i=this.inst(this.run,new T.CylinderGeometry(.0275,.0275,.09,12).rotateZ(Math.PI/2),new T.MeshStandardMaterial({color,roughness:.6}),xs.length*2);i.castShadow=false;this.tapes.push(i);xs.forEach((x,n)=>{for(const k of [0,1]){m.makeTranslation(x-mid,TRUSS.half+(k?1:-1)*TRUSS.chord,TRUSS.chord);i.setMatrixAt(n*2+k,m);}});};
   tape(plan.hoists,0xff5a3c);if(plan.lamps.length)tape(plan.lamps.map(l=>l.x),0xffe14d);
   // Lights, their tape crosses, and the cable that feeds them.
-  plan.lamps.forEach((l,i)=>{const r=new FlownLamp(lampAt(plan,i),this.art.lamp,this.disc,s);this.lamps.push(r);const g=new T.Group();for(const a of [Math.PI/4,-Math.PI/4])addBox(g,[.44,.008,.06],[l.mark.x,.014,l.mark.z],'#ffffff').rotation.y=a;const t=words(String(i+1),'#ffffff'),k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));this.textures.push(t);k.rotation.x=-Math.PI/2;k.position.set(l.mark.x+.38,.016,l.mark.z);g.add(k);s.add(g);this.marks.push(g);});
+  plan.lamps.forEach((l,i)=>{const r=new FlownLamp(lampAt(plan,i),this.art.lamp,this.disc,s,l.colour),paint='#'+(l.colour??0xffffff).toString(16).padStart(6,'0');this.lamps.push(r);const g=new T.Group();for(const a of [Math.PI/4,-Math.PI/4])addBox(g,[.44,.008,.06],[l.mark.x,.014,l.mark.z],paint).rotation.y=a;const t=words(String(i+1),paint),k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));this.textures.push(t);k.rotation.x=-Math.PI/2;k.position.set(l.mark.x+.38,.016,l.mark.z);g.add(k);s.add(g);this.marks.push(g);});
   this.cable=this.ties=this.tail=null;if(plan.cable){
    const to=Math.max(...plan.lamps.map(l=>l.x))+.35,from=plan.x0+.3,pts:T.Vector3[]=[],n=Math.round((to-from)/.12);for(let i=0;i<=n;i++){const x=from+(to-from)*i/n,u=((x-from)%.96)/.96;pts.push(V(x-mid,TRUSS.half+TRUSS.chord+.012-.05*Math.sin(u*Math.PI),TRUSS.chord+.034));}
    const black=new T.MeshStandardMaterial({color:0x15181c,roughness:.8});this.cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),n*2,.014,6),black);this.cable.castShadow=true;this.run.add(this.cable);
@@ -168,7 +167,7 @@ export class TrussHall{
   for(const [i,n] of [[this.pins,np],[this.clips,nc],[this.sleeves,nsl]] as const){i.count=n;i.instanceMatrix.needsUpdate=true;}
   this.swing(job);
   // ---- lights, cable, marks
-  const hung=job.save.lamps.length,ready=onMotors&&job.done('float')>0;this.lamps.forEach((l,i)=>{const now=step?.do==='lamp'&&step.lamp===i,x=i<hung?job.save.lamps[i].x:now?job.light!.slide.at:p.lamps[i].x+p.lamps[i].off;l.group.visible=ready;l.place(x,job.rig.height(x));l.aim(i<hung?job.save.lamps[i].aim:now&&job.light!.hand?job.light!.hand.aim:{pan:0,tilt:.9});this.marks[i].visible=ready&&job.working;});
+  const hung=job.save.lamps.length,ready=onMotors&&job.done('float')>0;this.lamps.forEach((l,i)=>{const now=step?.do==='lamp'&&step.lamp===i,x=i<hung?job.save.lamps[i].x:now?job.light!.slide.at:p.lamps[i].x+p.lamps[i].off;l.group.visible=ready;l.place(x,job.rig.height(x));l.aim(i<hung?job.save.lamps[i].aim:now&&job.light!.hand?job.light!.hand.aim:{pan:0,tilt:.9});this.marks[i].visible=ready&&job.working&&(now||step?.do!=='lamp'||/* two crosses nearly on top of each other cannot be told apart: only the one in hand is shown */Math.hypot(p.lamps[i].mark.x-p.lamps[step.lamp].mark.x,p.lamps[i].mark.z-p.lamps[step.lamp].mark.z)>.7);});
   if(this.cable){const run=step?.do==='cable'?(job.cable!.at-job.cableEnds.from)/(job.cableEnds.to-job.cableEnds.from):job.done('cable')?1:0,g=this.cable.geometry,total=g.index!.count;this.cable.visible=this.tail!.visible=run>.005;g.setDrawRange(0,Math.floor(total*clamp(run,0,1)/36)*36);this.ties!.count=Math.floor(run*(job.cableEnds.to-job.cableEnds.from)/.96+.001)+(run>.005?1:0);const x=job.cableEnds.from,top=job.rig.height(x)+TRUSS.half+TRUSS.chord;this.tail!.position.set(x,top/2,TRUSS.chord+.05);this.tail!.scale.y=top;}
   // ---- where to stop: a line in the air at the height on the drawing
   this.line.visible=job.hoisting&&job.working;if(this.line.visible){const t=job.target,ok=Math.abs(job.off)<=t.near&&Math.abs(job.rig.tilt)<=t.level;this.lineMat.color.setHex(job.stopped?0xff6a4d:ok?0x5df08a:0xffce49);const from=p.x0-.8,n=Math.min(72,Math.ceil((runEnd(p)-p.x0+1.6)/.5));for(let i=0;i<n;i++){m.makeTranslation(from+.25+i*.5,t.at,.24);this.line.setMatrixAt(i,m);}this.line.count=n;this.line.instanceMatrix.needsUpdate=true;
@@ -235,21 +234,6 @@ function bandGeometry(art:T.Group){
  const o=art.getObjectByName('Tape') as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: Tape');const g=o.geometry.clone(),p=g.getAttribute('position'),sag=g.morphAttributes.position?.[0];if(sag)for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+sag.getX(i)*.14,p.getY(i)+sag.getY(i)*.14,p.getZ(i)+sag.getZ(i)*.14);
  g.morphAttributes={};o.updateMatrix();return g.applyMatrix4(o.matrix);
 }
-/** The motor with its chain coming out of the top and its own hook holding the truss below. */
-function motorParts(art:T.Group){
- const g=art.clone(true),keep=new T.Group();g.updateMatrixWorld(true);let badge:T.Mesh|null=null;const middle=.32;
- g.traverse(o=>{if(!(o instanceof T.Mesh))return;const m=o.material as T.MeshStandardMaterial,src=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()) as T.BufferGeometry;src.applyMatrix4(o.matrixWorld);src.computeBoundingBox();const b=src.boundingBox!,p=src.getAttribute('position');
-  if(m.map&&b.max.z-b.min.z<.01){src.translate(.077,middle,0);badge=new T.Mesh(src,m);return;}if(b.max.y<-.42)return;// the model's own bag and loose chain
-  const red=m.color.r>.2&&m.color.g<.1&&m.color.b<.1,list:number[]=[];for(let i=0;i<p.count;i+=3){const y=[0,1,2].map(k=>p.getY(i+k));if(red?Math.max(...y)<-.6:Math.min(...y)>-.5&&Math.max(...y)<-.13)list.push(i,i+1,i+2);}
-  if(!list.length)return;src.setIndex(list);const part=src.toNonIndexed();src.dispose();const q=new T.MeshStandardMaterial({color:m.color.clone()});if(q.color.r+q.color.g+q.color.b<.4&&!red)q.color.multiplyScalar(1.7);part.translate(.077,red?middle+.265:middle,0);keep.add(new T.Mesh(part,q));});
- if(!badge)throw Error('Chain motor art has changed');const plate=badge as T.Mesh;return {body:paintedGeometry(keep),badge:plate.geometry,badgeMat:plate.material as T.Material};
-}
-/** The tall black bag at the motor's side, its mouth at the origin. */
-function bagGeometry(art:T.Group){const g=art.clone(true),out=new T.Group();g.children.slice();g.traverse(o=>{if(o instanceof T.Mesh&&o.geometry.getAttribute('position').count<5000){const m=o.clone();o.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);out.add(m);}});out.updateMatrixWorld(true);const b=new T.Box3().setFromObject(out),s=b.getSize(V(0,0,0)),wrap=new T.Group();out.position.set(-(b.min.x+b.max.x)/2,-b.max.y,-(b.min.z+b.max.z)/2);const fit=new T.Group();fit.add(out);fit.scale.set(.25/s.x,.74/s.y,.25/s.z);wrap.add(fit);return paintedGeometry(wrap);}
-/** Two slings from the motor's hook round the top of the truss. GUESS: how it is fixed on. */
-function slingGeometry(){const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0x16191d});for(const z of [-1,1])for(const x of [-.05,.05]){const a=V(0,-.21,0),b=V(x*2.2,-MOTOR.up-.02,z*TRUSS.chord),d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(.013,.013,d.length(),6),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);}for(const z of [-1,1]){const r=new T.Mesh(new T.TorusGeometry(.036,.012,6,14),mat);r.rotation.y=Math.PI/2;r.position.set(0,-MOTOR.up-.034,z*TRUSS.chord);r.scale.z=9;g.add(r);}return paintedGeometry(g);}
-/** One chain link, a little larger than life so it reads on a phone. */
-function linkGeometry(){const g=new T.TorusGeometry(.017,.0058,5,10);g.scale(1,2.05,1);return g;}
 /** Joint sleeve with a dark hole through it from front to back. */
 function sleeveGeometry(){const g=new T.Group(),steel=new T.MeshStandardMaterial({color:0xb9c1c9}),dark=new T.MeshStandardMaterial({color:0x07090b}),s=new T.Mesh(new T.CylinderGeometry(SLEEVE,SLEEVE,.13,18),steel);s.rotation.z=Math.PI/2;g.add(s);for(const x of [-.066,.066]){const c=new T.Mesh(new T.CylinderGeometry(SLEEVE+.004,SLEEVE+.004,.012,18),steel);c.rotation.z=Math.PI/2;c.position.x=x;g.add(c);}const h=new T.Mesh(new T.CylinderGeometry(.0155,.0155,SLEEVE*2+.004,14),dark);h.rotation.x=Math.PI/2;g.add(h);return paintedGeometry(g);}
 void lerp;

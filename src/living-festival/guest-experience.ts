@@ -8,7 +8,7 @@ const clamp=(n:number)=>Math.max(0,Math.min(100,n));
 const needOf:Record<GuestKind,GuestNeed>={show:'fun',food:'snack',rest:'break',facilities:'comfort',ride:'fun'};
 const serviceTime:Record<GuestKind,number>={show:24,food:16,rest:24,facilities:12,ride:20};
 const amount:Record<GuestKind,number>={show:55,food:65,rest:65,facilities:70,ride:70};
-const labels:Record<GuestKind,string>={show:'Watching the show',food:'Enjoying a snack',rest:'Taking a seat',facilities:'Visiting game facilities',ride:'Enjoying the funfair scenery'};
+const labels:Record<GuestKind,string>={show:'Watching the show',food:'Enjoying a snack',rest:'Taking a seat',facilities:'Using the facilities',ride:'Enjoying the funfair scenery'};
 export function initialGuest(seed:number):GuestExperience{
  const rand=(offset:number)=>30+((Math.imul(seed+offset,2654435761)>>>16)%39);
  return {needs:{snack:rand(1),break:rand(2),comfort:rand(3),fun:rand(4)},completed:{show:0,food:0,rest:0,facilities:0,ride:0},queueTicks:0};
@@ -32,7 +32,7 @@ export function serviceGuest(g:GuestExperience,others:readonly GuestExperience[]
   const ahead=others.some((o,i)=>o!==g&&o.activity?.destination===a.destination&&(
    o.activity.phase==='service'||o.activity.phase==='queue'&&((o.activity.arrived??ticks)<(a.arrived??ticks)||o.activity.arrived===a.arrived&&ids[i].localeCompare(id)<0)
   ));
-  if(ahead){g.queueTicks++;return {task:'Waiting at game '+(a.kind==='food'?'food stand':a.kind==='rest'?'seating':a.kind==='ride'?'funfair':'facilities'),complete:false};}
+  if(ahead){g.queueTicks++;return {task:'Waiting at the '+(a.kind==='food'?'food stand':a.kind==='rest'?'seating':a.kind==='ride'?'funfair':'facilities'),complete:false};}
   a.phase='service';
  }
  if(--a.remaining>0)return {task:labels[a.kind],complete:false};

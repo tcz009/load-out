@@ -18,7 +18,7 @@ test('draw a ballroom from the real 2D workspace, measure, save, export and prev
  await point(27,10);await point(16,20);await point(27,20);await expect.poll(count).toBe(8);
  await page.getByTestId('drawing-kit').selectOption('room-dancefloor-panel');
  await point(18,25);await point(20,25);await expect.poll(count).toBe(10);
- await page.getByTestId('drawing-name').fill('Tommy’s Ballroom');await page.getByTestId('drawing-save').click();await expect(desk.locator('.ds-sheet-head')).toContainText('Tommy’s Ballroom');await expect(desk.locator('.ds-quantity')).toContainText('game hire credits');await expect(desk.locator('.ds-caption')).toContainText('saved');
+ await page.getByTestId('drawing-name').fill('Tommy’s Ballroom');await page.getByTestId('drawing-save').click();await expect(desk.locator('.ds-sheet-head')).toContainText('Tommy’s Ballroom');await expect(desk.locator('.ds-quantity')).toContainText('hire credits');await expect(desk.locator('.ds-caption')).toContainText('saved');
  await desk.evaluate(el=>{el.scrollTop=0;el.scrollLeft=0;});await page.screenshot({path:info.outputPath('drawing-mobile.png')});
  await page.getByTestId('drawing-more').click();const down=page.waitForEvent('download');await page.getByTestId('drawing-svg').click();expect((await down).suggestedFilename()).toMatch(/drawing.svg$/);
  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:info.outputPath('drawing-desk.png')});

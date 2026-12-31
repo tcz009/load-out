@@ -52,7 +52,8 @@ export class CrewCast {
   skin(who: CrewSkinId): CrewSkin | null { return this.people.get(who)?.skin ?? null; }
 
   /** `camera` and the height of the picture in dots choose the lighter figure for anyone who is small on it. */
-  update(dt: number, camera?: THREE.PerspectiveCamera, dots = 0): void {
+  /** `dt` is the clock, for faces and speech; `job` is how much of the job went by in it. At 2 or 4 times the crew's speed the body has to keep the job's time, or the hands are left behind what they hold. */
+  update(dt: number, camera?: THREE.PerspectiveCamera, dots = 0, job = dt): void {
     if (!this.people.size) return;
     const voice = this.audio.getCrewPlaybackState(), who = voice?.speaker as CrewSkinId | undefined;
     if (!voice || voice.token !== this.token) {
@@ -68,7 +69,7 @@ export class CrewCast {
     for (const [id, { skin, talk }] of this.people) {
       if (id === this.speaking && voice) talk.update(dt, voice.currentTime, voice.amplitude); else talk.update(dt);
       if (camera && dots) skin.show(camera, dots);
-      skin.update(dt);
+      skin.update(job);
     }
   }
 

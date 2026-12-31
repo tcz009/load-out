@@ -95,11 +95,11 @@ export class PatchCrew {
   if(id!==this.current().id){this.warning='Wrong lead, mate. Match the cable to the requested route.';this.audio.play('invalid');this.refresh();return;}
   const original=this.templates.get(id)!.clone(true),bounds=new T.Box3().setFromObject(original),centre=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
   original.position.sub(new T.Vector3(centre.x,bounds.min.y,centre.z));const wrap=new T.Group();wrap.add(original);wrap.scale.setScalar(Math.min(1.1,.39/Math.max(size.x,size.y,size.z)));wrap.position.set(-.1,.033,.55);this.zones[this.familyIndex()].add(wrap);this.picked=wrap;
-  this.warning='';this.phase='patch';this.audio.play('pickup');if(this.step===0)this.audio.requestVoice(['gaffer.power.routes'],{force:true});this.refresh();
+  this.warning='';this.phase='patch';this.audio.play('pickup');this.refresh();
  }
  private connect(target:string){
   const step=this.current(),f=this.familyIndex(),ports=PATCH_PLAN.filter(p=>p.family===step.family),i=ports.findIndex(p=>p.target===target);
-  if(target!==step.target){this.warning='That is not the matching virtual patch point. Look at the plan.';this.audio.play('invalid');this.refresh();return;}
+  if(target!==step.target){this.warning='That’s not where this one goes. Look at the plan.';this.audio.play('invalid');this.refresh();return;}
   this.warning='';this.phase='route';this.audio.stopVoice();this.sound.run('kit.cable_reel',matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.85,{volume:.4});
   // Game-only path: a visible jacket follows the protected route and then
   // rises to the named destination marker. No real pinout or power instruction.
@@ -119,7 +119,7 @@ export class PatchCrew {
   const step=this.current(),f=this.familyIndex(),finished=this.phase==='ready';
   this.root.dataset.phase=this.phase;this.root.dataset.finalLinks=String(finished?this.finaleCables.length:0);this.root.dataset.patched=String(this.step);this.root.dataset.family=step.family;
   this.root.querySelector('[data-testid="pc-count"]')!.textContent=this.step+'/11 LEADS PATCHED'+(finished?' · SHOW READY':'');
-  this.root.querySelector('[data-testid="pc-message"]')!.textContent=this.warning||(finished?'Every virtual audio, lighting and video route is linked. Show ready!':this.phase==='pick'?step.brief+'.':this.phase==='patch'?'Now link the selected cable to '+step.target+'.':'Routing cable…');
+  this.root.querySelector('[data-testid="pc-message"]')!.textContent=this.warning||(finished?'Sound, lights and video are all plugged in. Show ready!':this.phase==='pick'?step.brief+'.':this.phase==='patch'?'Now link the selected cable to '+step.target+'.':'Routing cable…');
   this.plan.innerHTML='<small>PATCH CREW / '+(f+1)+' OF 3</small><div class="pc-progress">'+groups.map((g,i)=>'<span class="'+(finished||i<f?'done':i===f?'active':'')+'">'+labels[g]+'</span>').join('')+'</div><strong>'+(finished?'ALL ROUTES LINKED':this.phase==='pick'?'SELECT THE SIGNAL LEAD':this.phase==='route'?'ROUTING CABLE':'MATCH THE PATCH POINT')+'</strong>';
   this.actions.innerHTML='';if(this.route)return;
   const button=(a:string,text:string,data?:{id?:string;target?:string},thumbnail?:string)=>{const b=document.createElement('button');b.type='button';b.dataset.pc=a;if(data?.id)b.dataset.id=data.id;if(data?.target)b.dataset.target=data.target;

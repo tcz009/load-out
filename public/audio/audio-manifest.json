@@ -37,18 +37,19 @@
       "directory": "public/audio/packs/yard",
       "manifest": "sounds.json",
       "counts": {
-        "sounds": 67,
-        "loops": 25,
-        "oneShots": 42,
+        "sounds": 77,
+        "loops": 26,
+        "oneShots": 51,
         "venueBeds": 9,
         "venueSounds": 10,
         "machineSounds": 24,
         "kitSounds": 33,
-        "audioFiles": 67
+        "animalSounds": 10,
+        "audioFiles": 77
       },
-      "audioCount": 67,
-      "treeSha256": "eb6365cd164d6dba3ca2abec2d7e3792b79e546389a73bee19fd3899a6712373",
-      "license": "Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md."
+      "audioCount": 77,
+      "treeSha256": "1e8ad2ae7aea318989af3e15795f7be325f02859bd405fb9a546d61029337b00",
+      "license": "Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md. The dog and pigeons are CC0 recordings by Joseph SARDIN, documented in docs/audio-packs/gate-animals-cc0.md."
     },
     {
       "id": "music-mobile",

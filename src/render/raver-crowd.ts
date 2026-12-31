@@ -44,7 +44,7 @@ export function raverCrowd(people:readonly AudiencePosition[],seed:number){
  /** A limb, sleeve or trouser leg running from a down to b. */
  const run=(part:Part,a:V3,b:V3,radius:number,color:number)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),along=A.clone().sub(B),l=along.length();jobs[part].matrix.push(new T.Matrix4().compose(A.add(B).multiplyScalar(.5),q.setFromUnitVectors(up,along.divideScalar(l)),new T.Vector3(radius,part==='limb'?l+radius*1.1:l,radius)).premultiply(person));jobs[part].color.push(color);};
  for(const p of people){
-  const s=.80+r()*.35,yaw=(p.yaw??Math.PI)+(r()-.5)*.25;r();const skin=SKINS[Math.floor(r()*SKINS.length)],sit=p.seated;
+  /* 1.58 to 1.85 m with their hair on: grown-ups. */const s=.98+r()*.17,yaw=(p.yaw??Math.PI)+(r()-.5)*.25;r();const skin=SKINS[Math.floor(r()*SKINS.length)],sit=p.seated;
   person.compose(p.position,new T.Quaternion().setFromAxisAngle(up,yaw),new T.Vector3(s,s,s));
   const drop=sit?-.25:0,look=d(),kit=look<.24?'baggy':look<.42?'track':look<.60?'crop':look<.78?'jersey':look<.91?'vest':'black';
   const main=kit==='black'?DARK[0]:d()<.24?pick(PLAIN):pick(BRIGHT);let second=pick(BRIGHT);if(second===main)second=0xf6f4ec;
