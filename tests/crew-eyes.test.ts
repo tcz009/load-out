@@ -19,7 +19,7 @@ const inward = (s: Pair) => (s[0].inward + s[1].inward) / 2;
 const APPROVED: Record<Person, [number, number]> = { jim: [0.28, 0.28], terry: [0.44, 0.17], maya: [0.21, 0.21], lee: [0.23, 0.17], sam: [0.13, 0.13], dj: [0.24, 0.3], rosa: [0.2, 0.31], rigger: [0.25, 0.16], colin: [0.26, 0.31], jake: [0.22, 0.22], medic: [0.11, 0.11], sound: [0.24, 0.24] };
 
 beforeAll(async () => { for (const n of PEOPLE) { const e = await openEyes(n); all.set(n, e); rest.set(n, see(e, cameraAt(e, 2.5), { shapes: manner(n) })); } }, 60000);
-afterAll(() => { NEW_EYES.on = false; vi.unstubAllGlobals(); });
+afterAll(() => { NEW_EYES.on = true; vi.unstubAllGlobals(); });
 
 describe('everybody\'s eyes', () => {
   it('are as approved at rest, and nothing asked for moves nothing', () => {
@@ -27,7 +27,7 @@ describe('everybody\'s eyes', () => {
       for (const eased of [false, true]) { aimEyes(build(e), { side: 0, up: 0, keen: 0 }, l, r, eased); expect([l.x, l.y, r.x, r.y].map(Math.abs), n).toEqual([0, 0, 0, 0]); } }
   });
   it('move together and never further in than the approved face, whatever they are asked', () => {
-    expect(NEW_EYES, 'Tommy chose it for Jim; the others wait').toEqual({ jim: true, on: false }); const l = V(), r = V();
+    expect(NEW_EYES, 'Tommy chose it for Jim, and for the four on the sheet').toEqual({ jim: true, on: true }); expect(EASED).toEqual(['Terry_Head', 'DJ_Head', 'Colin_Head', 'Rosa_Head']); const l = V(), r = V();
     for (const n of PEOPLE) for (const side of [-3, -0.3, 0, 0.1, 0.3, 3]) for (const up of [-3, 0, 3]) for (const keen of [0, 0.5, 1]) for (const away of [0.2, 1, 15]) for (const eased of [false, true]) {
       const b = build(all.get(n)!); aimEyes(b, { side, up, keen, away }, l, r, eased);
       expect(l.y).toBe(r.y); expect(l.x - r.x, 'turned in').toBeGreaterThanOrEqual(-1e-9); if (!eased) expect(l.x).toBe(r.x);

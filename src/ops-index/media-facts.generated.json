@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 5fc3ebda1ca0eaadda711b84a229ed313a84d7b2",
+  "baseCommit": "working-tree based on c0b132d670c56ce574459f4b37f0c3a166080902",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2617,7 +2617,7 @@
       "src/ui/audio-mapping.ts:945"
     ],
     "mistake.bump": [
-      "src/cable/cable-shift.ts:99",
+      "src/cable/cable-shift.ts:114",
       "src/changeover/changeover-shift.ts:170",
       "src/flooring/mat-shift.ts:98",
       "src/forklift/forklift-frenzy.ts:1310",
@@ -2708,7 +2708,7 @@
     ],
     "reward.finish": [
       "src/barrier/working-site-shift.ts:237",
-      "src/cable/cable-shift.ts:100",
+      "src/cable/cable-shift.ts:115",
       "src/changeover/changeover-shift.ts:150",
       "src/game/chapter-voice.ts:20",
       "src/game/chapter-voice.ts:29",
@@ -2814,7 +2814,7 @@
     "gaffer.cable.intro": [
       "src/cable/cable-crew.ts:129",
       "src/cable/cable-crew.ts:156",
-      "src/cable/cable-shift.ts:84"
+      "src/cable/cable-shift.ts:99"
     ],
     "gaffer.cable.shortcut": [
       "src/cable/cable-crew.ts:121"
@@ -3003,7 +3003,7 @@
     ],
     "gaffer.v3.shift.overtime": [
       "src/barrier/working-site-shift.ts:237",
-      "src/cable/cable-shift.ts:99",
+      "src/cable/cable-shift.ts:114",
       "src/changeover/changeover-shift.ts:155",
       "src/flooring/mat-shift.ts:98",
       "src/stadium/end-shift.ts:107",
@@ -3687,8 +3687,8 @@
       "src/barrier/steelshield-scene.ts:123",
       "src/boom/roof-lamps-shift.ts:70",
       "src/boom/roof-lamps-shift.ts:123",
-      "src/cable/cable-shift.ts:38",
-      "src/cable/cable-shift.ts:67",
+      "src/cable/cable-shift.ts:47",
+      "src/cable/cable-shift.ts:76",
       "src/chairs/chair-clear-up-shift.ts:75",
       "src/chairs/chair-clear-up-shift.ts:266",
       "src/changeover/changeover-shift.ts:46",
@@ -3737,8 +3737,8 @@
       "src/barrier/pit-team-shift.ts:163",
       "src/barrier/pit-team-shift.ts:337",
       "src/barrier/working-site-shift.ts:215",
-      "src/cable/cable-shift.ts:67",
-      "src/cable/cable-shift.ts:111",
+      "src/cable/cable-shift.ts:76",
+      "src/cable/cable-shift.ts:128",
       "src/changeover/changeover-shift.ts:78",
       "src/changeover/changeover-shift.ts:171",
       "src/drone/drone-job.ts:35",
@@ -3788,8 +3788,8 @@
       "src/barrier/pit-team-shift.ts:479",
       "src/boom/roof-lamps-shift.ts:70",
       "src/boom/roof-lamps-shift.ts:169",
-      "src/cable/cable-shift.ts:38",
-      "src/cable/cable-shift.ts:67",
+      "src/cable/cable-shift.ts:47",
+      "src/cable/cable-shift.ts:76",
       "src/changeover/changeover-shift.ts:46",
       "src/changeover/changeover-shift.ts:78",
       "src/empties/empties-job.ts:29",
@@ -3987,8 +3987,8 @@
       "src/ui/app.ts:4282"
     ],
     "kit.strap_pull": [
-      "src/cable/cable-shift.ts:38",
-      "src/cable/cable-shift.ts:67",
+      "src/cable/cable-shift.ts:47",
+      "src/cable/cable-shift.ts:76",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:64",
       "src/rig-prep/rig-prep.ts:64",
@@ -4005,8 +4005,8 @@
       "src/barrier/pit-team-shift.ts:475",
       "src/boom/roof-lamps-shift.ts:70",
       "src/boom/roof-lamps-shift.ts:158",
-      "src/cable/cable-shift.ts:38",
-      "src/cable/cable-shift.ts:67",
+      "src/cable/cable-shift.ts:47",
+      "src/cable/cable-shift.ts:76",
       "src/chairs/chair-clear-up-shift.ts:75",
       "src/chairs/chair-clear-up-shift.ts:168",
       "src/changeover/changeover-shift.ts:46",
@@ -4177,7 +4177,7 @@
     "venue.festival": [
       "src/barrier/pit-team-shift.ts:486",
       "src/boom/roof-lamps-shift.ts:175",
-      "src/cable/cable-shift.ts:67",
+      "src/cable/cable-shift.ts:76",
       "src/changeover/changeover-shift.ts:78",
       "src/drone/drone-job.ts:32",
       "src/festival/field-to-festival.ts:202",
@@ -4221,8 +4221,8 @@
       "src/barrier/working-site-shift.ts:237",
       "src/boom/roof-lamps-shift.ts:70",
       "src/boom/roof-lamps-shift.ts:260",
-      "src/cable/cable-shift.ts:67",
-      "src/cable/cable-shift.ts:177",
+      "src/cable/cable-shift.ts:76",
+      "src/cable/cable-shift.ts:196",
       "src/changeover/changeover-shift.ts:78",
       "src/changeover/changeover-shift.ts:149",
       "src/game/job-sound.ts:36",

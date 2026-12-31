@@ -100,6 +100,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 53. **Cable goes back in the trunk in a figure of eight.** It is usually fed in, and laid that way inside the trunk. (28 Dec 2026)
 55. **Longer cable run, more hands.** How many are on the pull depends on how long it is and how many crew are booked. (28 Dec 2026)
 67. **Cable on drums runs two ways.** Walk the drum along on its trolley with the cable coming off behind, or stand the drum up on its stand and pull the end out. Which one depends on the run. (29 Dec 2026)
+77. **Cable ramps come on a pallet.** A forklift drops a stack of them, and the crew carry from there. (30 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)

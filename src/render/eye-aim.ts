@@ -7,9 +7,9 @@ import * as THREE from 'three';
  */
 
 /** Eyes that ease out while somebody looks at you. `jim`: Tommy chose it on 30 December, from two pictures of him.
- *  `on`: the people in EASED, whose painted eyes can then move too. OFF until Tommy has said yes to their picture sheet.
+ *  `on`: the people in EASED, whose painted eyes can then move too. Tommy chose "New for all four" on 30 December, from their picture sheet.
  *  Maya, the rigger, Lee, Sam, Jake, the medic and the sound man are not in it: nobody can see the difference on them, so they stay as approved. */
-export const NEW_EYES = { jim: true, on: false };
+export const NEW_EYES = { jim: true, on: true };
 /** By the name of the face's material. */
 export const EASED: readonly string[] = ['Terry_Head', 'DJ_Head', 'Colin_Head', 'Rosa_Head'];
 
