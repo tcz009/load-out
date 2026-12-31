@@ -25,6 +25,7 @@ import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairS
 import {applyFestivalStory,chapterFor,loadFestivalStory,saveFestivalStory,showFor,storyAdvanceLabel,storyDone,storyLabel,storyMedal,storyStatus,weekendGap,type FestivalStory} from './festival-story';
 import '../venues/venue-job.css';
 import './tour-day.css';
+import {setHtml} from '../ui/steady-text';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 const label=(typeId:string)=>EQUIPMENT_BY_ID[typeId]?.name??typeId;
@@ -351,9 +352,10 @@ export class TourDayJob {
   const chapter=chapterFor(s),status=storyStatus(s),current=s.phase==='show'?showFor(s).label:storyLabel(s);
   this.root.dataset.storyPhase=s.phase;this.root.dataset.storyChapter=chapter.id;this.root.dataset.storyShow=String(s.showIndex+1);
   this.get('venue').textContent=chapter.name+' · '+current;
-  card.innerHTML='<small>STORY MODE · LOCAL PREVIEW · '+(s.chapter+1)+' / 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
-  if(s.phase==='handover'){card.innerHTML+='<p>'+esc(weekendGap(s)?'The first weekend is finished. Keep the entire AV, pit and power build ready for the next weekend. Check the retained site before reopening.':'Artist’s cases returned. Keep the AV, pit and power built for the next programme.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Checked handover · next show</button><button data-tour-action="story-rush">Rush transfer · score penalty</button></div>';}
-  if(s.phase==='chapter-complete')card.innerHTML+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
+  let words='<small>STORY MODE · LOCAL PREVIEW · '+(s.chapter+1)+' / 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
+  if(s.phase==='handover'){words+='<p>'+esc(weekendGap(s)?'The first weekend is finished. Keep the entire AV, pit and power build ready for the next weekend. Check the retained site before reopening.':'Artist’s cases returned. Keep the AV, pit and power built for the next programme.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Checked handover · next show</button><button data-tour-action="story-rush">Rush transfer · score penalty</button></div>';}
+  if(s.phase==='chapter-complete')words+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
+  setHtml(card,words);
   card.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=!this.ready||this.busy);
   this.get('phase').textContent=current;
   const labels=chapter.shows.map((show,i)=>'<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='show'&&r.day===i)?'done':i===s.showIndex&&s.phase==='show'?'current':'')+'">'+esc(show.label)+'</span>');

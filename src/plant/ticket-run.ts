@@ -15,6 +15,7 @@ import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
 import '../scissor/lamp-focus-shift.css';
 import './ticket-run.css';
+import {setHtml} from '../ui/steady-text';
 /** What both driven tickets share: the screen, the controls, the crew buttons,
  * the count of errors and the card at the end. Each machine adds its own yard. */
 export const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -127,11 +128,11 @@ export abstract class TicketRun{
   this.q('.pt-sound').hidden=!this.soundOpen;this.q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=this.q('.tr-card'),show=this.phase==='brief'||this.card;card.hidden=!show;d.card=show?this.phase:'';if(!show)return;
   const {course}=this.host,button=(k:string,t:string,main=false)=>'<button type="button" data-tr="'+k+'"'+(main?' class="main"':'')+'>'+t+'</button>';
-  if(this.phase==='brief'){card.innerHTML='<h3>'+course.title+'</h3><p>'+BRIEFS[this.machine][this.stage]+'</p><div>'+button('start','Start',true)+'</div>'+NOT_REAL;return;}
+  if(this.phase==='brief'){setHtml(card,'<h3>'+course.title+'</h3><p>'+BRIEFS[this.machine][this.stage]+'</p><div>'+button('start','Start',true)+'</div>'+NOT_REAL);return;}
   const lines=faultLines(this.faults),list=lines.length?'<ul>'+lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.n+'×</b></li>').join('')+'</ul>':'',r=this.result;
-  if(!this.passed)card.innerHTML='<h3>Not this time</h3><p>That is '+this.faults.length+' errors, and '+course.limit+' is the most allowed.</p>'+list+'<div>'+button('again','Have another go',true)+button('leave','Courses')+'</div>'+NOT_REAL;
-  else if(!r)card.innerHTML='<h3>That is how it goes</h3><p>The crew drove some of that, so it does not count towards your ticket. Your turn.</p><div>'+button('again','Drive it yourself',true)+button('leave','Courses')+'</div>'+NOT_REAL;
-  else card.innerHTML='<h3>✓ '+WON[this.stage]+'</h3><p>'+clock(this.clock)+' · '+(this.faults.length?this.faults.length+' error'+(this.faults.length===1?'':'s'):'not a scratch')+(r.reward?' · <b class="tr-reward">+'+r.reward+' hire credits</b>':'')+'</p>'+list+(r.saved?'':'<p>Progress could not be saved on this device.</p>')+'<div>'+(r.next?button('next',r.next==='assessment'?'Take the assessment':'Advanced shift',true):'')+button('again','Do it again')+button('leave','Courses')+'</div>'+NOT_REAL;
+  if(!this.passed)setHtml(card,'<h3>Not this time</h3><p>That is '+this.faults.length+' errors, and '+course.limit+' is the most allowed.</p>'+list+'<div>'+button('again','Have another go',true)+button('leave','Courses')+'</div>'+NOT_REAL);
+  else if(!r)setHtml(card,'<h3>That is how it goes</h3><p>The crew drove some of that, so it does not count towards your ticket. Your turn.</p><div>'+button('again','Drive it yourself',true)+button('leave','Courses')+'</div>'+NOT_REAL);
+  else setHtml(card,'<h3>✓ '+WON[this.stage]+'</h3><p>'+clock(this.clock)+' · '+(this.faults.length?this.faults.length+' error'+(this.faults.length===1?'':'s'):'not a scratch')+(r.reward?' · <b class="tr-reward">+'+r.reward+' hire credits</b>':'')+'</p>'+list+(r.saved?'':'<p>Progress could not be saved on this device.</p>')+'<div>'+(r.next?button('next',r.next==='assessment'?'Take the assessment':'Advanced shift',true):'')+button('again','Do it again')+button('leave','Courses')+'</div>'+NOT_REAL);
  }
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  protected get tall(){return this.camera.aspect<.8;}
