@@ -58,7 +58,7 @@ export class CableShift{
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>BEFORE THE GATES · CABLE CREW</small><h2>Cable Crew</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Site'],['sfxVolume','Kit'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="sl-card" hidden></div>';
-  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.way2=new WayMarker(this.root);this.way2.root.classList.add('cr-or');this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
+  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.other=new WayMarker(this.root);this.other.root.classList.add('cr-or');this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
   q('.pt-stick').setAttribute('aria-label','Walk, push the trunk, or slide a ramp. Drag from where you touch. Keyboard W A S D');q('.pt-trim').setAttribute('aria-label','Turn or shift it');
   q('[data-pt-hold=shift-left]').innerHTML='◀<small>LEFT<kbd>Z</kbd></small>';q('[data-pt-hold=shift-left]').setAttribute('aria-label','Shift or turn it to the left');q('[data-pt-hold=shift-right]').innerHTML='▶<small>RIGHT<kbd>C</kbd></small>';q('[data-pt-hold=shift-right]').setAttribute('aria-label','Shift or turn it to the right');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<b></b><small></small>';q('.pt-levers').append(act);
@@ -130,7 +130,7 @@ export class CableShift{
   if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
  }
  // ---- What the player is told ------------------------------------------------
- private lead:Lead|null=null;private ahead=new WayAhead();/** the way to the other thing they could do instead, and its own quieter pointer */private lead2:Lead|null=null;private ahead2=new WayAhead();private way2:WayMarker;
+ private lead:Lead|null=null;private ahead=new WayAhead();/** the way to the other thing they could do instead, and its own quieter pointer */private lead2:Lead|null=null;private ahead2=new WayAhead();private other:WayMarker;
  private guide(){
   const j=this.job,s=j.s,laid=s.pieces.filter(p=>p.at==='laid').length;switch(j.mode){
    case 'push':return j.atEnd()?'Good spot. Stop it there and park it.':'Wheel the cable trunk to either end. The stage is nearer.';
@@ -206,11 +206,11 @@ export class CableShift{
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.end.stage;this.lead=this.active?this.ahead.look(j,total):null;this.lead2=this.active?this.ahead2.look(j,total,otherGoal(j)):null;this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:s.cx,z:(PATH.z0+PATH.z1)/2}:s.phase==='brief'?s.trunk:j.me);
   const w=this.view.clientWidth,h=this.view.clientHeight;
-  for(const [mark,g] of [[this.way,this.lead],[this.way2,this.lead2]] as const){
+  for(const [mark,g] of [[this.way,this.lead],[this.other,this.lead2]] as const){
    if(!this.active||!g||r||this.watch||g.last&&g.left<1.5){mark.hide();continue;}mark.show(g,g.goal.text+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h);
    // The crew buttons and Jim's words are in the top corner: the marker drops below them.
    const [x,y]=mark.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;/* Sideways the gates clock is on the right, just under the middle. */const up=w>h&&x>w-330&&y>h*.44?h*.44-y:0;let down=up||Math.max(0,low-y);
-   /* Never one on top of the other. */if(mark===this.way2&&!this.way.root.hidden){const [x0,y0]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),top=y0+parseFloat(this.way.root.style.marginTop||'0');if(Math.abs(x-x0)<170&&Math.abs(y+down-top)<34)down=top+34-y;}
+   /* Never one on top of the other. */if(mark===this.other&&!this.way.root.hidden){const [x0,y0]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),top=y0+parseFloat(this.way.root.style.marginTop||'0');if(Math.abs(x-x0)<170&&Math.abs(y+down-top)<34)down=top+34-y;}
    mark.root.style.marginTop=down.toFixed(0)+'px';
   }
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
