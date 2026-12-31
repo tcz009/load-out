@@ -3,6 +3,7 @@ import './ui/menu.css';
 import { LoadOutApp } from './ui/app';
 import { installBuildUpdate } from './ui/build-update';
 import { actionAt } from './ui/addresses';
+import { letGoOnTurn } from './ui/let-go';
 
 declare global {
   interface Window {
@@ -105,6 +106,8 @@ if (typeof document !== 'undefined') {
 
 try {
   if (!appRoot) throw new Error('Missing #app root');
+  // First of all listeners: a finger it has let go of must reach nothing else.
+  letGoOnTurn();
   const app = new LoadOutApp(appRoot);
   // Dispatch jobs load their actual manifest models before entering or resuming. Home does not start unrelated GLB requests.
   window.__loadout = app;

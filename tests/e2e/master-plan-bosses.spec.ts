@@ -13,9 +13,9 @@ test('Career marks the ten chapter bosses and a tight-balance boss asks for 70+ 
   await expect(boss).toContainText('Tight balance');
   await boss.click();
   const modal = page.locator('#modal-root');
-  await expect(modal).toContainText('CHAPTER BOSS');
+  await expect(modal).toContainText('Chapter boss.');
   await expect(modal).toContainText('Tight balance');
-  await expect(modal).toContainText('balance 70+');
+  await expect(modal).toContainText('The second star needs a balance of 70 or more. The truck can leave either way.');
 });
 
 test('the first chapter boss hides one subwoofer and reveals it halfway through the load', async ({ page }) => {

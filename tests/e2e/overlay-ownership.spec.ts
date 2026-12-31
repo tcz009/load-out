@@ -29,6 +29,9 @@ for (const scenario of [
         const render=scene.render.bind(scene);
         (window as any).__shellRenders=0;
         scene.render=(...args:any[])=>{(window as any).__shellRenders++;return render(...args);};
+        // The menus stop drawing the truck once their warm frames are used up. Plenty of them here, so that
+        // it is the open job that stops the shell below, and not a menu that had stopped already.
+        app.warmFrames=1e9;
       });
       const count=()=>page.evaluate<number>(()=>(window as any).__shellRenders);
       const before=await count();
@@ -54,7 +57,11 @@ for (const scenario of [
       await expect(overlay).toHaveCount(0);
       await expect(page.locator('#screen-'+scenario.origin)).toBeVisible();
       await expect(page.locator('#menu-layer')).toHaveJSProperty('inert',false);
-      await expect.poll(count).toBeGreaterThan(afterOpen);
+      // The shell owns drawing again, in the game as it really is: no warm frames left, so on to a lorry job, which it has to draw.
+      await page.evaluate(()=>{const app=(window as any).__loadout;app.warmFrames=0;app.debugStartCareer(1);});
+      await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.getDebugState().screen),{timeout:60_000}).toBe('game');
+      const inGame=await count();
+      await expect.poll(count,{timeout:15_000}).toBeGreaterThan(inGame);
     } finally { release(); }
   });
 }

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 504 assets (40 planned slots + 464 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 506 assets (40 planned slots + 466 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 504 assets (40 planned slots + 464 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 153 | 11 | 142 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 155 | 11 | 144 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 333 | 22 | 311 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -30,11 +30,11 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 68 | 1 | 65 | 2 | 0 |
+| Backgrounds | `background.*` | 69 | 1 | 66 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 355 | 0 | 56 | 299 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 356 | 0 | 57 | 299 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 32 | 0 | 17 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*153 assets · 11 planned slots · 142 optional upgrades of shipped assets.*
+*155 assets · 11 planned slots · 144 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -883,6 +883,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** The pigeons feeding in the car park: they walk, peck, go up when a car or a person comes close, and come back.
 - **Notes:** If it does not load, there are no pigeons and the job plays on.
 
+#### `model.crew.rat` — Site rat
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/crew/rat-cb442309.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`, `rubbish-round`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 400.0 KB
+- **Goes to:** replace `public/assets/models/crew/rat-cb442309.glb` or add the new file at the path in the register
+- **Why:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Art brief:** The rats that come out when a site is left dirty and run off when it is cleaned. In the Rubbish Round.
+- **Notes:** Up to five at once, as many as the rubbish is worth. If it does not load, there are no rats and the job plays on.
+
 #### `model.crew.sam` — Sam, health and safety
 
 - **Today:** production shipped — optional upgrade (`public/assets/models/crew/sam-e1cefd16.glb`) · **Version:** 1.0.0 · **Screens:** `living-festival`
@@ -1409,6 +1418,14 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/jobs/empties.webp` or add the new file at the path in the register
 - **Why:** Empties on its card, as the job looks when it opens.
 - **Art brief:** Empties on its card, as the job looks when it opens.
+
+#### `ui.job.first-rig` — My First Rig job picture
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/jobs/first-rig.webp`) · **Version:** 1.0.0 · **Screens:** `home`, `workshop`
+- **Supply:** 480 × 300 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 50.0 KB
+- **Goes to:** replace `public/assets/ui/jobs/first-rig.webp` or add the new file at the path in the register
+- **Why:** My First Rig on its card, as the job looks when it opens.
+- **Art brief:** My First Rig on its card, as the job looks when it opens.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

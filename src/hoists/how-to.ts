@@ -15,3 +15,18 @@ export const HOW_TO_TRUSS:HowTo={
  good:'Every pin clipped, and level all the way up.',
  guesses:['The motor stays on its case while its chain goes up.','The cable goes on with the lights.'],
 };
+/** My First Rig: the same hall and hands, with one bar of the player's own. */
+export const HOW_TO_FIRSTRIG:HowTo={
+ why:'Hang your own bar with three lights, then see it at the show.',
+ from:'The crew have two motor chains up. The middle one is yours.',
+ steps:[
+  'Take the scissor lift up and hang the last chain. Then park.',
+  'Wheel the lengths in, pin them, then hook the motors on.',
+  'Lift it to shoulder height. Hang each light at its tape and point it at its cross.',
+  'When it is clear below, lift it to the line, both ends level.',
+  'Tap [See it at the show].',
+ ],
+ controls:'Stick to drive, tap and hold to fit. The crew can take over.',
+ good:'Level, with every light on its cross.',
+ guesses:['The hall floor stands in for the stage floor.'],
+};

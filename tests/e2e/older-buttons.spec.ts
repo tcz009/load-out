@@ -1,5 +1,8 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
 import {STADIUM_KEY,initialStadium,movePitch,pitchAction} from '../../src/stadium/stadium-changeover-state';
+import {BATCHES,EXTERIOR_KEY,IN_SEGMENTS,crossingFor,exteriorStep,initialExterior,type Action,type ExteriorState} from '../../src/stadium-exterior/exterior-plan';
+import {FLEET_BED_TOP} from '../../src/forklift/flatbed-sizes';
+import {STATION,StationDrive} from '../../src/stadium-exterior/station-drive';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {boot,openWorkshopJob} from './helpers';
 /** The older jobs write their buttons anew when something else happens: a machine has loaded, or the crew have made a move.
@@ -36,4 +39,34 @@ test('Stadium changeover: the board keeps the piece under the finger when the cr
  let pitch=initialStadium();for(let i=0;i<20;i++){const p=pitchAction(pitch);if(!p)break;pitch=movePitch(pitch,p.id);}
  await page.addInitScript(([k,v])=>localStorage.setItem(k,v),[STADIUM_KEY,JSON.stringify(pitch)] as const);const job=await stadium(page);
  await held(page,job,job.locator('[data-stadium=stock]').last(),()=>crewMove(job),'data-remaining');
+});
+/** Station to Stadium, taken up where these actions leave it. */
+function station(actions:Action[]){let s=initialExterior();for(const a of actions){const r=exteriorStep(s,a);if(r.issue)throw new Error(r.issue);s=r.state;}return s;}
+const DELIVERED=BATCHES.flatMap(batch=>{const tag={batch,bay:batch};return [{type:'spot'},{type:'load',...tag},{type:'travel',...tag},...crossingFor(batch)?[{type:'hold'}]:[],{type:'spot'},{type:'deliver',...tag}] as Action[];});
+/** The van a metre short of the crossing, with the first tag on it. */
+function shortOfTheCrossing(){const s=station([{type:'spot'},{type:'load',batch:'01',bay:'01'}]),d=new StationDrive(s);d.truck.z=STATION.crossZ-1;d.loaded=true;d.board=0;Object.assign(d.cargo,{x:d.truck.x,z:d.truck.z-1.98,y:FLEET_BED_TOP});d.forklift.pose.z=d.truck.z-STATION.followGap;return {s,save:d.snapshot(s)};}
+async function openStation(page:Page,s:ExteriorState,drive?:unknown){
+ await page.addInitScript(([k,v,d])=>{localStorage.setItem(k,v);if(d)localStorage.setItem('loadout.stadium-first-delivery.v1',d);},[EXTERIOR_KEY,JSON.stringify(s),drive?JSON.stringify(drive):''] as const);
+ await boot(page);await openWorkshopJob(page,'open-stadium-exterior');const job=page.locator('.stadium-exterior');await expect(job.getByTestId('stadium-exterior-scene')).toBeVisible(READY);return job;
+}
+test('Station to Stadium: Exit is pressed, though the crew make a move under the finger',async({page})=>{
+ const s=station([...DELIVERED,...IN_SEGMENTS.map(p=>({type:'fit',id:p.id,count:p.count,turn:p.turn}) as Action)]);expect(s.phase).toBe('arrival');
+ const job=await openStation(page,s);await held(page,job,job.locator('[data-sx=exit]'),()=>crewMove(job),'data-phase');await tapped(page);await expect(job).toHaveCount(0);
+});
+test('Station to Stadium: the stick stays the same one, lets go at the crossing and works again after it',async({page})=>{
+ const {s,save}=shortOfTheCrossing(),job=await openStation(page,s,save);await expect(job).toHaveAttribute('data-manual-vehicle','truck',READY);
+ const stick=job.locator('.pt-stick'),pad=job.locator('.pt-drive'),far=()=>job.evaluate(e=>JSON.parse((e as HTMLElement).dataset.manualPose!).truck.z as number),clock=()=>job.evaluate(e=>Number((e as HTMLElement).dataset.clock));
+ const push=async()=>{await stick.scrollIntoViewIfNeeded();const b=(await stick.boundingBox())!,x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-46,{steps:3});};
+ const it=(await stick.elementHandle())!;await push();await expect(job).toHaveAttribute('data-manual-vehicle','hold',READY);
+ expect(await it.evaluate(b=>b.isConnected),'the stick under the finger is still there').toBe(true);
+ // Nobody drives at the crossing: no stick to press, and none that is still held.
+ await expect(pad).toBeHidden();await expect(job.locator('.pt-stick.on')).toHaveCount(0);const stopped=await far();
+ await job.locator('[data-sx=hold]').evaluate(b=>(b as HTMLElement).click());await expect(pad).toBeVisible(READY);
+ const then=await clock();await expect.poll(clock,READY).toBeGreaterThan(then+1);expect(await far(),'the van does not set off by itself under the old finger').toBeCloseTo(stopped,3);
+ await page.mouse.up();await push();await expect.poll(far,READY).toBeGreaterThan(stopped+.3);await page.mouse.up();
+});
+test('Station to Stadium: the view fits after the phone is turned, and turned back',async({page})=>{
+ const {s,save}=shortOfTheCrossing(),job=await openStation(page,s,save);await expect(job).toHaveAttribute('data-manual-vehicle','truck',READY);const was=page.viewportSize()!;
+ const fits=()=>job.locator('.sx-view').evaluate(v=>{const c=v.querySelector('canvas')!,box=v.getBoundingClientRect(),r=c.getBoundingClientRect(),shape=c.width/c.height;return Math.abs(r.width-v.clientWidth)<2&&Math.abs(r.height-v.clientHeight)<2&&box.width>100&&Math.abs(shape/(r.width/r.height)-1)<.02;});
+ for(const size of [{width:844,height:390},was]){await page.setViewportSize(size);await expect.poll(fits,READY).toBe(true);}
 });

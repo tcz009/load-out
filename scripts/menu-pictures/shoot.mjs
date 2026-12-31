@@ -61,6 +61,7 @@ const JOBS = {
   'yellow-folding': { box: [0.05, 0, 0.53] },
   'signal-round': { box: [0.2, 0, 0.53] },
   'truss-hoists': { box: [0.15, 0.2, 0.65] },
+  'first-rig': { box: [0.38, 0.3, 0.5] },
   'truss-master': { box: [0.3, 0.25, 0.45] },
   'rig-prep': { play: 'rigPrep', box: [0.24, 0.35, 0.52] },
   'cable-crew': { box: [0.14, 0.26, 0.6] },
