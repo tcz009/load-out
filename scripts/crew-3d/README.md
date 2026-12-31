@@ -129,6 +129,27 @@ The driver has a model of their own, made from sums and not from a crew model: `
 
 In both forklifts the hands use the knob grip: the left on the steering knob, the right on a lever. The rim grip is kept for a machine without a knob. `cab-view.mjs OUT back` shows the driver looking over the shoulder, `cab-game.mjs` films all of it in the real job.
 
+## Hands: what every new person must pass
+
+Do this before anybody is shown, stage crew, band and background people alike.
+
+The holds live in one place, `src/render/hand-holds.ts`: relaxed, flat, bar, edge, panel, tool, lever, knob, radio, mug, point, thumb, fist, wave. It reads palm length, finger thickness and joints off the model and shuts each finger until its skin is on the thing. A job asks for a hold by name (`JimArm.grip`); do not add finger angles to a job.
+
+Only `OWN_WAY` in that file goes by name, for a hand that does not suit a hold: the medic keeps the old fist on a tool and a lever (the new one opens a tear at the knuckles), and the thumbs of the rigger and Rosa go straight across a mug. Pointing and the wheel knob are off for everybody (`NOT_YET`): the skin beside the first finger tears. Take a name out when that hand is mended, not before. A test holds each one.
+
+1. **Count the fingers.** Four and a thumb on each hand. Generated models sometimes come with five (the DJ did).
+2. **Joints inside the fingers.** `npx vitest run tests/crew-thumbs-up.test.ts` allows 9 mm off the middle of the finger. `mendHands` in `crew-hands.ts` puts joints right at load. The model file stays as it is.
+3. **Every hold.** Add the person to `tests/hand-holds.test.ts`. It fails on skin inside the thing, fingers or thumb hanging off it, joints bent backwards or too far, spread fingers, and a jump from one hold to the next. Do not raise a limit to get somebody through.
+4. **Look.** `node scripts/crew-3d/hands.mjs OUT name` takes close-ups of every hold from three sides, the old angles above the new. Look as a stranger: would you call it a real hand?
+5. **Hands at rest.** The relaxed picture must look like the approved one.
+
+| What you see | Where to look first |
+|---|---|
+| Finger folds like a broken stick, or a claw | Joint outside the finger: step 2 |
+| The thing floats, or sits inside the palm | A fixed point used for a different size of hand: use `grip` |
+| Skin tears between two fingers | Skin weights shared by both fingers, worst when pointing |
+| Wrist snapped | The job aims the hand at a bad angle, not the hold |
+
 ## Who sits in the forklift
 
 An approved crew person drives: `ManualForklift.create(audio, tineAt, forkTip, 'terry')`, or `fork.wear(who, model)` at any later time. From outside it is their own model, body and hands (`src/plant/seated-driver.ts`); from the seat it is the arm above in their skin and sleeve colours. The plain figure stays only if the model cannot be fetched. They change to the light figure by themselves when small on the screen, so crew-driven trucks need nothing more.

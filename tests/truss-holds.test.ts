@@ -4,7 +4,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {beforeAll,describe,expect,it} from 'vitest';
 import {makeMojoCrew} from '../src/barrier/mojo-crew-actor';
 import {CrewWalk} from '../src/barrier/section-carry';
-import {CREW_SKINS,CrewSkin,readCrewTemplate,type CrewTemplate} from '../src/render/crew-skin';
+import {CREW_SKINS,CrewSkin,WRIST,readCrewTemplate,type CrewTemplate} from '../src/render/crew-skin';
+import {handBones,handOf,handPose,type HoldName} from '../src/render/hand-holds';
 import {WALKERS,handsOf,place,takeHold} from '../src/hoists/truss-cast';
 import {LIFT} from '../src/scissor/scissor-motion';
 import {at} from '../src/plant/forklift-motion';
@@ -72,4 +73,15 @@ describe('the two of them on the floor',()=>{
   for(const id of WALKERS){const crew=makeMojoCrew('crew',1),s=new CrewSkin(crew.actors[0],readCrewTemplate(await load(CREW_SKINS[id]))),w=new CrewWalk();w.dt=DT*2;for(let i=0;i<60;i++){const z=i*DT*2*1.1,c=carried(1,z,0,half);place(w,s,{x:1,z,yaw:0},0,c.holds,0,DT*2);s.update(DT*2);if(i<20)continue;s.actor.root.updateWorldMatrix(true,true);const h=handsOf(s),gap=Math.max(...h.gap),bend=deg(Math.max(...h.bend));if(gap>.012||bend>48)bad.push(id+' '+i+' '+gap.toFixed(3)+' '+bend.toFixed(0));}s.dispose();crew.dispose();}
   expect(bad,JSON.stringify(half)).toEqual([]);
  },60000);
+});
+
+describe('a job asks for one of the shared holds by name',()=>{
+ it.each(['lever','tool','bar','pinch'] as const)('%s: that hand, its middle on the point given, and a plain fist again as soon as it is not asked for',hold=>{
+  const crew=makeMojoCrew('crew',1),a=crew.actors[0],skin=new CrewSkin(a,jake),gait=new CrewWalk();gait.dt=DT;
+  const on=(x:number,name?:HoldName)=>({at:V(x,1.12,.42),pose:'Grip_Handle' as const,thumb:V(-Math.sign(x),0,0),from:V(0,-.3,-1),...(name?{hold:name}:{})}),run=(name?:HoldName)=>{for(let i=0;i<90;i++){place(gait,skin,{x:0,z:0,yaw:0},0,[on(.17,name),on(-.17,name)],0,DT);skin.update(DT);a.root.updateMatrixWorld(true);}};
+  const turned=(s:'L'|'R')=>{const pose=handPose(handOf(skin.root,s),hold);return Math.max(...handBones(s).map((n,i)=>skin.root.getObjectByName(n)!.quaternion.angleTo(pose.turns[i])));};
+  run();const plain=turned('R');expect(plain).toBeGreaterThan(.15);run(hold);
+  for(const [s,x] of [['L',.17],['R',-.17]] as const){expect(turned(s),s+' fingers').toBeLessThan(.02);expect(skin.fist(s,V()).distanceTo(V(x,1.12,.42)),s+' off the point').toBeLessThan(.005);expect(skin.wrist(s)).toBeLessThan(WRIST+.05);}
+  run();expect(turned('R')).toBeCloseTo(plain,2);skin.dispose();crew.dispose();
+ });
 });

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { GafferRig } from '../render/gaffer-model';
 import { CAB, CLIMB_SECONDS, type JimRide } from '../render/jim-ride';
+import { LIFE } from '../render/person-size';
 import { forkliftSpec } from './forklift-data';
 import { addBox, buildForklift, type ForkliftRig } from './forklift-rigs';
 import type { Spot } from './jim-spot';
 
-/** Drawn to the same size as Jim beside a lorry. */
-const SIZE = 1.15;
+/** The same number as SiteJim uses, or he would not fit his seat. */
+const SIZE = LIFE;
 const GROUND = 0.045;
 /** The road behind the yard: how far his truck stands past the kerb, and the lap he drives. */
 const BAY_OUT = 3, FIRST = 1.6, RUN = 22, RADIUS = 3.2, EASE = 1.6;

@@ -4,6 +4,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {makeBeamTexture,showBeamMaterial} from '../render/show-presentation';
 import {rollingWheels} from '../site-service/rolling-wheels';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {driveBuggy} from './buggy-driver';
 
 /** The delivery that proves the lane is clear: the site buggy, with a driver. */
 export const DELIVERY_FROM=9.6,DELIVERY_TO=-3.2;
@@ -13,7 +14,7 @@ export class DeliveryBuggy{
  constructor(cart:T.Group){
   this.wheels=rollingWheels(cart,{rear:{z:-.91,...WHEEL},front:{z:.91,...WHEEL}});this.root.add(cart);
   // The same seat the lighting crew use on Main Stage.
-  const driver=this.crew.actors[0];driver.root.scale.setScalar(.77);driver.root.position.set(-.30,.51,.11);driver.pose(0,false,1,.86,1);this.root.add(driver.root);
+  driveBuggy(this.crew.actors[0],this.root);
   this.root.rotation.y=Math.PI;this.root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});this.place(DELIVERY_FROM);
  }
  place(z:number){this.root.position.set(-.5,0,z);for(const w of this.wheels)w.rotation.x=(DELIVERY_FROM-z)/WHEEL.r;}
