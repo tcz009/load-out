@@ -50,10 +50,10 @@ export class MatCast{
  private stackTop(j:MatJob,k:number){const l=j.s.loads[k];return l.y+PALLET_TOP+l.left*THICK;}
  private one(dt:number,i:number,h:Hand,j:MatJob){const a=this.actors[i];
   const w=h.walk;a.root.position.set(w.x,0,w.z);a.root.rotation.y=w.heading;
-  if(h.job==='take'&&h.src>=0){const y=this.stackTop(j,h.src),u=ease(h.t/.7);this.hold(dt,a,this.pair(w,.44,y-.01+.05*u,.34),.85*(1-ease((y-.25)/.6)),.12+.16*(1-ease((y-.3)/.6)));return;}
+  if(h.job==='take'&&h.src>=0){const y=this.stackTop(j,h.src),u=ease(h.t/(.7*j.brisk));this.hold(dt,a,this.pair(w,.44,y-.01+.05*u,.34),.85*(1-ease((y-.25)/.6)),.12+.16*(1-ease((y-.3)/.6)));return;}
   if(h.job==='carry'||h.job==='clear'&&h.then==='carry'){this.put(this.held(w));this.hold(dt,a,this.pair(w,HELD.out-.04,1.02,EDGE),0,0);return;}
   if(h.job==='lay'){const u=ease(h.t/(1.7*j.brisk)),p=mix(this.held(w),this.down(w,this.laid(h.tile)),u);this.put(p);this.hold(dt,a,this.pair(w,HELD.out+.1*u,1.02-.86*u,EDGE-.2*u),SQUAT*u,.28*u);return;}
-  if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(h.t*5),w);return;}
+  if(h.job==='join'){const f=forward(w.heading);this.turnKey(dt,i,w.x+f.x*.42,w.z+f.z*.42,.5+.5*Math.sin(j.s.time*5),w);return;}
   this.hold(dt,a,null,0,0);
  }
  /** Everybody drawn once before the job begins, both figures of each, so that nobody has to be got ready the moment they get down from the cab. */
