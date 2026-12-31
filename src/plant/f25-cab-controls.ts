@@ -83,8 +83,8 @@ export function steeringKnob(black:T.Material){
  piece(new T.LatheGeometry(side,22),black,0,STEER_KNOB.high);piece(new T.CylinderGeometry(.0065,.0075,STEER_KNOB.high,10),steel,0,STEER_KNOB.high/2);
  piece(new T.CylinderGeometry(.0125,.014,.006,14),steel,0,.0175);piece(new T.BoxGeometry(.040,.034,.030),black,.0085,0);return ball;
 }
-/** The sloping floor plate at the driver's feet: where its top is at `z`, and how steep. The baked cab floor is flat and too far down for anybody's boots. */
-export const PEDAL_PLATE={y:.60,z:.17,slope:.42} as const;
+/** The floor plate at the driver's feet, just over the baked cab floor (.56): where its top is at `z`, and how steep. Any steeper and the right knee comes up into the hand on the lift lever: there is no room for it beside, between the levers and the column. */
+export const PEDAL_PLATE={y:.585,z:.17,slope:.14} as const;
 function pedalPlate(plate:T.Material,pad:T.Material){
  const g=new T.Group(),long=.42,up=Math.atan(PEDAL_PLATE.slope);g.name='F25_pedal_plate';g.position.set(0,PEDAL_PLATE.y,PEDAL_PLATE.z);g.rotation.x=-up;
  const box=(m:T.Material,w:number,h:number,d:number,x:number,y:number,z:number)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);};
@@ -108,7 +108,8 @@ export class F25CabControls{
  readonly wheel:T.Group;
  constructor(readonly joints:Record<Part,T.Group>,readonly movedTriangles:number){this.wheel=joints.wheel;}
  sync(p:Pick<ForkPose,'steer'>,input:ForkInput,dt:number){
-  this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);this.back=input.throttle<-.05;const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
+  // Steering to the right (above 0) turns the truck clockwise seen from above, and a wheel goes the way its truck does.
+  this.wheel.rotation.y=-T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);this.back=input.throttle<-.05;const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
   for(const k of order){const value=k===this.active?(input[k]??0):0,target=T.MathUtils.clamp(value,-1,1)*.20,j=this.joints[k];j.rotation.x=T.MathUtils.lerp(j.rotation.x,target,a);if(Math.abs(j.rotation.x-target)<.0005)j.rotation.x=target;}
  }
  /** The middle of the steering knob and up out of the top of it. */
