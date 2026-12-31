@@ -54,7 +54,7 @@ export class RiversideScene{
  private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
  private readonly rig=lightRig(RIG.length,RIG.lights);private readonly finale:NyeFinale;private readonly wave=new ColourWave({on:!(import.meta.env.DEV&&/[?&]wave=off/.test(globalThis.location?.search??''))});private readonly eye=eyeArt(this.wave);private burned=9;/** how far the beams have been taken over by the wave */private follow=0;private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
- private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
+ private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;
  private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
  private showAt=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  static async create(host:HTMLElement,state:RiversideState,onDone:(id:string)=>void){
@@ -85,7 +85,7 @@ export class RiversideScene{
   this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
   const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
   this.sync(state);for(const p of ['eye','far','pyro'] as const)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i],p));
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  // ---- set ----------------------------------------------------------------
  private buildGround(){
@@ -316,7 +316,9 @@ export class RiversideScene{
   return v;
  }
  private loop(){
-  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);
  }
  /** Everybody's work, one step on. */
  private advance(dt:number){

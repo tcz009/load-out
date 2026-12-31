@@ -62,7 +62,7 @@ export class ToiletScene{
  readonly motion:ForkliftMotion;view:ForkView='chase';look={yaw:0,pitch:0,zoom:1};input:ForkInput=IDLE;sway:Sway=STILL;private carryView=0;private target:Live|null=null;private auto:{assist:ForkliftAssist;live:Live|null;mark:Unit|null;/** what comes after it, each worked out when they get there */legs:(()=>AssistStep[]|null)[];lost:number}|null=null;private was='steady';/** Metres to the mark, and which way. */ readout={text:'',hint:'',ok:false,hot:false};
  /** Looking the way it travels with a tall one on. */readonly back=new ReverseView();/** Head out of the side going forwards with it. */readonly out=new LeanOut();private lastBit=0;private glance=0;
  /** What the banksman shows now, if anything, and what the machine needs. */sign:Sign|null=null;private need:Approach|null=null;private bank:{actor:Actor|null;mark:Unit;/** how long another mark has been nearer */other:number;stand:Stand|null;at:Point|null;there:boolean}|null=null;private framing=1;private pan=0;
- private readonly queue:{task:Task;hands:boolean;who:Actor}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private readonly faces:CrewCast;private readonly bags:{root:T.Group;on:Actor|null}[]=[];private knockAt=-9;
+ private readonly queue:{task:Task;hands:boolean;who:Actor}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;private readonly faces:CrewCast;private readonly bags:{root:T.Group;on:Actor|null}[]=[];private knockAt=-9;
  private eyeAt=V(-8,9,-28);private lookAt=V(0,0,-8);private framed=false;private overview=false;private orbitBy=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  /** The stick on foot, as the job reads it, and what it moves. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;
@@ -98,7 +98,7 @@ export class ToiletScene{
   const pipe=new T.MeshStandardMaterial({color:0x2d6fb0,roughness:.55});for(const s of p.ibc){const start:Point=[s.x+Math.sin(s.yaw)*.6,s.z+Math.cos(s.yaw)*.6],mesh=new T.Mesh(new T.BufferGeometry(),pipe);mesh.castShadow=true;mesh.frustumCulled=false;this.world.add(mesh);this.hoses.push({path:[start],mesh,end:V(start[0],.2,start[1])});}
   this.driver.add(art.driver);this.driver.visible=false;this.world.add(this.driver);this.marks=sprayMarks(p);this.world.add(this.marks);
   this.arrow=this.buildTape();const h=homeFor(p.units[0]);this.motion=new ForkliftMotion(p.park.x,p.park.z,p.park.yaw,LOADS.wc);this.motion.pose.fork=h.fork;this.world.add(fork.root);
-  this.sync(state,true);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.sync(state,true);this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
  /** The line the delivery stands on. */
@@ -628,6 +628,8 @@ export class ToiletScene{
  private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}
   // Real time on slow pictures too: several small steps, never slow motion.
   const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05));for(let i=0;i<n;i++){this.time+=run/n;this.advance(run/n);}this.draw(gone);
  }

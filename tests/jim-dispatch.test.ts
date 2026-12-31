@@ -5,7 +5,7 @@ import {walkPath, type WalkEnd} from '../src/render/jim-walk';
 import {LoadOutApp} from '../src/ui/app';
 import {VEHICLES} from '../src/game/vehicles';
 import {createDefaultSave} from '../src/game/save';
-import {CAREER_LEVELS} from '../src/game/levels';
+import {CAREER_LEVELS} from '../src/game/levels/career';
 
 // Exercise the scene's own Send and reset with a controlled V3 readiness delay.
 // The gait and skinned meshes themselves are exercised by jim-walk.test.ts.
