@@ -3,7 +3,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeMojoCrew } from '../src/barrier/mojo-crew-actor';
-import { CrewWalk, FLOOR_ROUND, FLOOR_ROUND_BRISK, floorRound, handsRound, holdCrouch, inTurn, leafHold, lowCrouch, sectionEdge, sectionFaces, sectionPlaces, sectionRail, wrists, type Grip } from '../src/barrier/section-carry';
+import { CrewWalk, FLOOR_ROUND, FLOOR_ROUND_BRISK, floorRound, handsRound, holdCrouch, inTurn, leafHold, lowCrouch, sectionEdge, sectionFaces, floorStance, sectionPlaces, sectionRail, wrists, type Grip } from '../src/barrier/section-carry';
 import { smooth } from '../src/barrier/mojo-motion';
 import { CREW_SKINS, CrewSkin, readCrewTemplate, type CrewTemplate } from '../src/render/crew-skin';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
@@ -21,7 +21,7 @@ const job = (round: number): [string, number, (u: number) => Step][] => [
   ['change ends', 2.6, (u) => ({ at: V(0, 0.61, -0.96), end: inTurn(-1, 0, u), hands: handsRound(u) })],
   ['pick up', 0.9, (u) => ({ at: V(0, lerp(0.61, UP, smooth(u)), -0.96), end: 0, hands: 1 })],
   ['carry', 2.2, (u) => ({ at: V(0, UP, -0.96 - 2.4 * smooth(u)), end: 0, hands: 1 })],
-  ['put down', 1.1, (u) => ({ at: V(0, UP * (1 - smooth(u)), -3.36), end: 0, hands: 1 })],
+  ['put down', 1.3, (u) => ({ at: V(0, UP * (1 - smooth(u)), -3.36), end: 0, hands: 1 })],
   ['round it on the floor', round, (u) => { const { way, hands } = floorRound(u * round, round); return { at: V(0, 0, -3.36), end: way, hands }; }],
   ['raise the leaf', 2.6, (u) => ({ at: V(0, 0, -3.36), end: 1, hands: 1, leaf: smooth(u) })],
   ['let go', 0.35, (u) => ({ at: V(0, 0, -3.36), end: 1, hands: 1 - smooth(u), leaf: 1 })],
@@ -36,12 +36,12 @@ function play(round: number, speed = 1, body = speed) {
   for (const [name, time, step] of job(round)) {
     const w = (out[name] = { off: 0, slip: 0, jump: 0, when: '', turn: 0, rise: 0 }), frames = Math.round((time * 60) / speed);
     for (let n = name === 'take hold' ? -40 : 1; n <= frames; n++) {
-      const u = Math.max(0, n / frames), { at, end, hands, leaf } = step(u), slot = { x: at.x, z: at.z, yaw: 0 }, up = leaf === undefined ? null : leafHold(slot, leaf), p = up?.people.map((q) => q.at) ?? sectionPlaces(at, 0, end), f = up?.people.map((q) => q.yaw) ?? sectionFaces(0, end);
+      const u = Math.max(0, n / frames), { at, end, hands, leaf } = step(u), back = /change ends|pick up/.test(name) ? 0 : name === 'carry' ? smooth(u) : 1, slot = { x: at.x, z: at.z, yaw: 0 }, up = leaf === undefined ? null : leafHold(slot, leaf), p = up?.people.map((q) => q.at) ?? sectionPlaces(at, 0, end, back), f = up?.people.map((q) => q.yaw) ?? sectionFaces(0, end, floorStance(at.y, back));
       crew.actors.forEach((a, i) => {
         const reach = of(hands, i); a.root.position.copy(p[i]); a.root.rotation.y = f[i];
-        const rail = up ? up.rail(a, i) : sectionRail(a, i, end, at, 0), low = up ? lowCrouch(up.y) : holdCrouch(at.y, end, i) * reach;
-        gait.pose(a, low, reach, 0.8, wrists(a, up?.people[i].hands ?? [sectionEdge(i, end, -1, at, 0), sectionEdge(i, end, 1, at, 0)]), undefined, rail); skins[i].update(body / 60); a.root.updateWorldMatrix(true, true);
-        const back = a.root.getWorldQuaternion(new T.Quaternion()).invert().multiply(skins[i].root.getObjectByName('chest')!.getWorldQuaternion(new T.Quaternion())), last = backs[i]; if (n > 0 && last) w.turn = Math.max(w.turn, T.MathUtils.radToDeg(last.angleTo(back)) * FPS); backs[i] = back;
+        const rail = up ? up.rail(a, i) : sectionRail(a, i, end, at, 0, back), low = up ? lowCrouch(up.y) : holdCrouch(at.y, end, i) * reach;
+        gait.pose(a, low, reach, 0.8, wrists(a, up?.people[i].hands ?? [sectionEdge(i, end, -1, at, 0, back), sectionEdge(i, end, 1, at, 0, back)]), undefined, rail); skins[i].update(body / 60); a.root.updateWorldMatrix(true, true);
+        const spine = a.root.getWorldQuaternion(new T.Quaternion()).invert().multiply(skins[i].root.getObjectByName('chest')!.getWorldQuaternion(new T.Quaternion())), last = backs[i]; if (n > 0 && last) w.turn = Math.max(w.turn, T.MathUtils.radToDeg(last.angleTo(spine)) * FPS); backs[i] = spine;
         const head = skins[i].root.getObjectByName('head')!.getWorldPosition(V()).y; if (n > 0 && i in heads) w.rise = Math.max(w.rise, Math.abs(head - heads[i]) * FPS); heads[i] = head;
         for (const [k, s] of (['R', 'L'] as const).entries()) {
           const hand = skins[i].fist(s, V()), held = a.root.localToWorld(rail.at[k].clone()), on = hand.clone().sub(up ? held : at), was = seen.get(i + s), shut = reach > 0.999 ? (was?.shut ?? 0) + 1 : 0, off = hand.distanceTo(held);

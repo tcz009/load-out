@@ -8,7 +8,7 @@ import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {stackY} from './pit-team-plan';
 import {tidyTin} from './hardware-tin';
-import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
+import {CrewWalk,DRAWN,around,handsRound,holdCrouch,inTurn,leafHold,lowCrouch,FLOOR_ROUND_BRISK,floorRound,floorStance,type Grip,sectionEdge,sectionFaces,sectionPlaces,sectionRail,BOLT_STAND,boltGrip,railGrip,TOP_RAIL,tween,wrists,type CrewActor,type Script} from './section-carry';
 
 /** Front of Stage, by hand: folded sections come off the wheeled dolly between
  * two people, open on their mark and bolt to the section beside them out of the
@@ -92,7 +92,7 @@ export class PitSectionCrew{
  }
  /** The section and both people are one carry: hands stay on its edges. */
  private hold(g:T.Group,at:T.Vector3,yaw:number,end:Grip,hands:Grip=1,back=1){
-  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end);
+  g.position.copy(at);g.rotation.y=yaw;const p=sectionPlaces(at,yaw,end,back),f=sectionFaces(yaw,end,floorStance(at.y,back));
   this.d.actors.forEach((a,i)=>{const reach=typeof hands==='number'?hands:hands[i],low=holdCrouch(at.y,end,i)*reach;a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i]);a.root.rotation.y=f[i];this.gait.pose(a,low,reach,.8,wrists(a,[sectionEdge(i,end,-1,at,yaw,back),sectionEdge(i,end,1,at,yaw,back)]),low*BEND,sectionRail(a,i,end,at,yaw,back));});
  }
  private leaf(g:T.Group,slot:PitSlot,open:number,reach=1){
@@ -111,7 +111,7 @@ export class PitSectionCrew{
   if(!front||Math.abs(slot.yaw-y0)>.01){list.push(turn(r.turn,yaw,0));yaw=0;}
   if(!front){list.push(go(r.turn,r.crowd,0),turn(r.crowd,0,slot.yaw));yaw=slot.yaw;}
   // Still one each side to the mark and down to the floor; then round to the crowd edge to open it.
-  list.push(go(r.crowd,r.above,yaw,1.1),{t:.9,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
+  list.push(go(r.crowd,r.above,yaw,1.1),{t:1.85,at:(u:number)=>this.hold(g,r.above.clone().lerp(down,u),yaw,0)},{/* real seconds: the rest of their script runs PACE times quicker */t:FLOOR_ROUND_BRISK*PACE,even:true,at:(u:number,back?:boolean)=>{const {way,hands}=floorRound((back?1-u:u)*FLOOR_ROUND_BRISK,FLOOR_ROUND_BRISK);this.hold(g,down,yaw,back?1-way:way,hands);}});
   return list;
  }
  private *run(list:Beat[],back:boolean):Script{
