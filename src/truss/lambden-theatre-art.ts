@@ -11,13 +11,13 @@ import { THEATRE_STAGE } from './room-blueprint';
 import { theatreSkin, type TheatreSkin } from './room-environment-art';
 
 type V=readonly [number,number,number];
-type Paint='tile'|'brick'|'plaster'|'boards'|'plum'|'velvet'|'gold'|'cream'|'teal'|'dark'|'lamp';
+type Paint='speaker'|'tile'|'brick'|'plaster'|'boards'|'plum'|'velvet'|'gold'|'cream'|'teal'|'dark'|'lamp';
 /** Texture size in metres; the colour alone is used where there is no canvas. */
 const PAINT:Record<Paint,{color:number;rough:number;metal?:number;skin?:TheatreSkin;size?:number;glow?:number}>={
  tile:{color:0x146a63,rough:.3,skin:'glazed',size:1.2},brick:{color:0xc98d48,rough:.86,skin:'honeybrick',size:1.6},
  plaster:{color:0xcf9f5c,rough:.9,skin:'plaster',size:2.6},boards:{color:0x6d4c31,rough:.62,skin:'wood',size:2.5},
  plum:{color:0x571e39,rough:.6},velvet:{color:0x7a2347,rough:.95},gold:{color:0xe2a83c,rough:.36,metal:.35},cream:{color:0xe9d8b4,rough:.8},
- teal:{color:0x1b6a66,rough:.55},dark:{color:0x2a1d1c,rough:.7},lamp:{color:0xffc56e,rough:.5,glow:.62},
+ teal:{color:0x1b6a66,rough:.55},dark:{color:0x2a1d1c,rough:.7},speaker:{color:0x15161a,rough:.75},lamp:{color:0xffc56e,rough:.5,glow:.62},
 };
 const vec=(p:V)=>new THREE.Vector3(...p);
 /** Lamps of the ceiling ring hang no lower than this, above every truss and motor. */
@@ -158,6 +158,15 @@ function stage(b:Decor){
    }
    b.box(X(4.66),3.1,zz,.34,.09,.24,'gold');b.ball(X(4.66),2.93,zz+.12,.05,.1,.05,'gold',8);
   }
+ }
+ // The house speakers: six a side on two steels off the cornice, in front of the curtain and
+ // inside z 8.9, where the kit floor starts. Dressing only; a player's own speakers are kit.
+ for(const k of [-1,1]){
+  const x=c+k*4.44;
+  for(const r of [-.27,.27])b.rod([x+r,7.06,8.5],[x+r,8.75,8.5],.022,'speaker');
+  b.box(x,7.09,8.5,.7,.07,.12,'speaker');
+  for(let i=0;i<6;i++){const y=6.83-i*.45,zz=8.5+i*i*.004;
+   b.box(x,y,zz,.74,.41,.38,'speaker');b.box(x,y,zz+.195,.66,.33,.03,'dark');b.box(x,y,zz+.212,.66,.03,.02,'speaker');}
  }
  // Lintel, three steps to the badge.
  b.box(c,8.44,z-.02,10.1,.66,.32,'tile');b.box(c,8.12,z+.13,10.05,.07,.14,'gold');b.box(c,8.2,z+.12,10.05,.07,.1,'cream');b.box(c,8.8,z+.06,12.6,.14,.42,'cream');b.box(c,8.9,z+.06,12.6,.05,.36,'gold');
