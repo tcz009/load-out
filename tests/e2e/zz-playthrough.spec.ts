@@ -28,7 +28,7 @@ test('story',async({page},info)=>{
   const spare=job.locator('[data-tour-action="repair"]').first();
   if(await ready(act('story-next'))){await act('story-next').click();continue;}
   if(await ready(act('story-check'))){await act('story-check').click();continue;}
-  if(await ready(act('diagnose'))){await act('diagnose').click();await page.waitForTimeout(900);await shot(page,info,'story','fault',job);const m=job.getByRole('button',{name:/matching spare/});if(await ready(m))await m.click();else if(await ready(spare))await spare.click();await page.waitForTimeout(900);await shot(page,info,'story','mended',job);continue;}
+  if(await ready(act('diagnose'))){await act('diagnose').click();await page.waitForTimeout(900);await shot(page,info,'story','fault',job);const m=job.getByRole('button',{name:/M-02|F-02/}).first();if(await ready(m))await m.click();else if(await ready(spare))await spare.click();await page.waitForTimeout(900);await shot(page,info,'story','mended',job);continue;}
   if(await ready(act('advance'))){await act('advance').click();continue;}
   if(await ready(act('crew'))){await act('crew').click();continue;}
   if(await page.evaluate(()=>document.querySelector<HTMLElement>('[data-testid=tour-day]')?.dataset.storyPhase==='chapter-complete')&&same>4)break;
@@ -60,7 +60,7 @@ test('own event',async({page},info)=>{
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await shot(page,info,'own','management open',root);await action('instant').click();
  const place=async(id:string,x:number,z:number)=>{await root.locator('[data-ce-action=pick][data-id='+id+']').first().click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
  await place('set-lounge',0,-12);await shot(page,info,'own','stage down',root);await place('set-power',15,0);await place('set-pit',0,-2);
- for(const [word,x,z] of [['medical tent',-12,10],['burger food van',10,12],['toilet',14,14]] as const){await field('search').fill(word);await page.waitForTimeout(500);const id=await root.locator('[data-ce-action=pick]:visible').first().getAttribute('data-id');if(id)await place(id,x,z);}
+ for(const [word,x,z] of [['medical-tent',-12,10],['burger food van',10,12],['toilet',14,14]] as const){await field('search').fill(word);await page.waitForTimeout(500);const hit=root.locator('[data-ce-action=pick]:visible').first();if(!await hit.count()){await shot(page,info,'own','nothing found '+word,root);continue;}const id=await hit.getAttribute('data-id');if(id)await place(id,x,z);}
  await shot(page,info,'own','site ready',root);await action('go').click();await expect(root).toHaveAttribute('data-running','true');await page.waitForTimeout(3000);await shot(page,info,'own','show starts',root);
  await operation(root,'open').click();const panel=root.locator('.ce-living');await expect(panel).toBeVisible();await shot(page,info,'own','gates open',root);await panel.getByRole('button',{name:'Start preview'}).click();
  const people=await panel.locator('[data-lf=person] option').evaluateAll(o=>o.map(e=>[(e as HTMLOptionElement).value,e.textContent??'']));await info.attach('own-people.txt',{body:JSON.stringify(people),contentType:'text/plain'});
