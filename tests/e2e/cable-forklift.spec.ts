@@ -21,3 +21,5 @@ for(const load of [5,'never','fails'] as const){
  });
 }
 test('Cable Crew: while START waits for the forklift, the first version still opens',async({page})=>{test.setTimeout(SLOW?240000:90000);const s=await open(page,'never');await s.locator('[data-sl=start]').click();await s.locator('[data-sl=old]').click();await expect(page.locator('.cc-shift')).toBeVisible(READY);await expect(s).toHaveCount(0);});
+/* Lost once on GitHub on 31 December: the forklift came in while the finger was down, the card was drawn again with the same words, and the job stood on its card for thirteen minutes. */
+test('Cable Crew: the forklift comes in while a finger is on START, and the job still starts',async({page})=>{test.setTimeout(SLOW?240000:90000);const s=await open(page,5);expect(await s.getAttribute('data-fork')??'','it is not here yet').toBe('');const b=(await s.locator('[data-sl=start]').boundingBox())!;await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await expect(s).toHaveAttribute('data-fork',/\d/,READY);await page.mouse.up();await expect(s).toHaveAttribute('data-phase','push',{timeout:SLOW?120000:25000});});
