@@ -1329,7 +1329,7 @@ export class ForkliftFrenzy {
           <div class="ff-drive-tools"><button class="ff-icon-btn ff-creep" data-ff="creep" id="ff-creep" aria-label="Creep speed" aria-pressed="false">PRECISION<small>OFF</small></button><button class="ff-icon-btn" data-ff="drive-controls" aria-label="Switch stick or direction buttons" aria-pressed="false">BUTTONS</button></div>
         </div>
         <div class="ff-hydraulics" role="group" aria-label="Separate mast controls"><div class="ff-rockers">
-          <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀</button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶</button></div>
+          <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀<small>BACK</small></button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶<small>FWD</small></button></div>
           <div class="ff-hold-row"><span>SIDE SHIFT</span><button data-ff-hold="shift-left" aria-label="Side shift left">←</button><button data-ff-hold="shift-right" aria-label="Side shift right">→</button></div></div>
           <div class="pt-mast pt-lift" role="group" aria-label="Fork lift lever. Slide up to raise, down to lower; further is faster"><button data-ff-hold="lift-up" aria-label="Raise forks">▲<small>LIFT</small></button><button data-ff-hold="lift-down" aria-label="Lower forks">▼<small>LOWER</small></button><b class="pt-lever-knob" aria-hidden="true"></b></div>
         </div>
@@ -1524,8 +1524,8 @@ export class ForkliftFrenzy {
       for (const across of [0, ...past, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
         if (Math.abs(seat.across + across) > 0.5 || loadCaught(machine, before, to, forks, seat, clear(across, square), solids)) continue;
         const part = Math.min(1, dt / Math.max(dt, Math.abs(across) / 0.6, Math.abs(square) / 0.9));
-        // Over and round together, or one before the other. A corner may rub a few millimetres on the way: it ends up clear.
-        const next = [clear(across * part, square * part), clear(across * part, 0), clear(0, square * part)].find((held) => (held.across !== seat.across || held.yaw !== seat.yaw || (!across && !square)) && !loadCaught(machine, before, before, forks, seat, held, solids, 0.009));
+        // Over and round together, or one before the other. A corner may rub a centimetre on the way, as one goes ahead while a crooked load comes square: it ends up clear.
+        const next = [clear(across * part, square * part), clear(across * part, 0), clear(0, square * part)].find((held) => (held.across !== seat.across || held.yaw !== seat.yaw || (!across && !square)) && !loadCaught(machine, before, before, forks, seat, held, solids, 0.014));
         if (!next) continue;
         const go = !loadCaught(machine, before, to, forks, seat, next, solids) && !hits(machine, { pose: before, forks }, { pose: to, forks }, next, solids);
         this.seat = next;
@@ -2300,10 +2300,11 @@ export class ForkliftFrenzy {
       goalLook.y = 0.30 + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.5;
       goalFov = 66;
     } else if (this.cameraMode === 'cab') {
-      // From the driver's own eyes: the hands on the knob and the lever below, the forks and the way ahead in front. It looks up with the load.
+      // From the driver's own eyes: the hands on the knob and the lever below, the forks and the way ahead in front. It looks up with the load,
+      // and lower on an upright screen, where the hands would be behind the stick and the lift lever.
       const tall = this.camera.aspect < 1, eye = this.driver?.eye(tall) ?? { ahead: 0.14, left: 0, up: 1.72, fov: 62 };
       goalPos = pos.clone().addScaledVector(forward, eye.ahead).addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), eye.left).setY(eye.up);
-      goalLook = pos.clone().addScaledVector(forward, 3).setY(eye.up - 1.16 + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.45);
+      goalLook = pos.clone().addScaledVector(forward, 3).setY(eye.up - (tall ? 1.7 : 1.16) + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.45);
       goalFov = eye.fov;
     } else if (this.cameraMode === 'orbit') {
       const target = this.orbitTarget();
