@@ -7,7 +7,7 @@ import { mendHands } from './crew-hands';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
 import { JimArm, handFrame } from './jim-arm';
 import type { HoldName } from './hand-holds';
-import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type JimGait, type Side } from './jim-gait';
+import { SAMPLES, SIDES, STRIDES, TOE_OFF, clearance, readJimGait, soleBottom, type BootSole, type JimGait, type Side } from './jim-gait';
 import { EASED, NEW_EYES, aimEyes, lookAt, type EyeBuild } from './eye-aim';
 import { dressJim, jimStudio, liveEyes, type LiveFace } from './jim-skin';
 import { paintedEyes, type PaintedFace } from './painted-eyes';
@@ -77,6 +77,34 @@ const ABOUT = -0.99;
 const LEAD = 0.28, MOST_LEAD = 0.6;
 /** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
 export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
+
+/** Bent down, a soft sole may show this much under the floor, metres. */
+const GIVE = 0.003;
+/** How high up a boot its underside is measured: a toe cap turns up a good way, and comes down first when the heel lifts. And the longest sole that rolls as Jim's does. */
+const TOE_CAP = 0.06, LONG_SOLE = 0.23;
+interface WholeBoot { sole: Record<Side, BootSole>; /** How much less a long boot rolls over its toes. */ roll: number }
+const wholeBoots = new WeakMap<THREE.Object3D, WholeBoot>();
+/** The whole underside of both boots, toe cap and all, once for each person: the walk's own sole is only what touches the ground standing. */
+function readBoots(model: THREE.Object3D): WholeBoot {
+  const known = wholeBoots.get(model); if (known) return known;
+  model.updateWorldMatrix(true, true);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(); let tip = 0.01, flat = 0.01;
+  const read = (s: Side): BootSole => {
+    const foot = model.getObjectByName('foot' + s)!, toe = model.getObjectByName('toe' + s)!, toFoot = foot.matrixWorld.clone().invert(), toToe = toe.matrixWorld.clone().invert(), heel = foot.getWorldPosition(new THREE.Vector3()).z, f: number[] = [], t: number[] = [], share: number[] = [];
+    model.traverse((o) => {
+      if (!(o instanceof THREE.SkinnedMesh) || /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? '')) return;
+      const { skinIndex, skinWeight } = o.geometry.attributes, bones = o.skeleton.bones;
+      for (let i = 0; i < skinIndex.count; i++) {
+        let onToe = 0, onFoot = 0; for (let k = 0; k < 4; k++) { const b = bones[skinIndex.getComponent(i, k)].name, w = skinWeight.getComponent(i, k); if (b === toe.name) onToe += w; else if (b === foot.name) onFoot += w; }
+        if (onToe + onFoot < 0.5) continue; o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld); if (p.y > TOE_CAP) continue;
+        share.push(onToe / (onToe + onFoot)); f.push(...q.copy(p).applyMatrix4(toFoot).toArray()); t.push(...q.copy(p).applyMatrix4(toToe).toArray()); tip = Math.max(tip, p.z - heel); if (p.y <= 0.006) flat = Math.max(flat, p.z - heel);
+      }
+    });
+    return { foot: new Float32Array(f), toe: new Float32Array(t), toeShare: new Float32Array(share), hinge: toe.position.clone() };
+  };
+  const made = { sole: { L: read('L'), R: read('R') }, roll: 1 }; const all = Math.min(1, LONG_SOLE / tip) ** 2; if (all < 0.9 * Math.min(1, LONG_SOLE / flat) ** 2) made.roll = all; // else the walk knew this boot's length already
+  wholeBoots.set(model, made); return made;
+}
 
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = (t: number) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const near = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -150,6 +178,7 @@ export class CrewSkin {
   private readonly chance: () => number;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
+  private readonly boot: WholeBoot;
   /** This is the frame they turned back in. */
   private about = false;
   /** Not on the move in the last frame: the boots were being put down where they belong. */
@@ -211,7 +240,7 @@ export class CrewSkin {
     if (this.far.length) this.checkWhenDrawn(model);
     const bone = (n: string) => { const b = model.getObjectByName(n); if (!b) throw new Error(`Crew model has no ${n}`); return b; };
     this.hips = bone('hips'); this.spine = bone('spine'); this.chest = bone('chest'); this.head = bone('head');
-    this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
+    this.boot = readBoots(source.scene); this.legs = new JimLegs(model); this.arms = { L: new JimArm(model, 'L'), R: new JimArm(model, 'R') };
     this.armLength = bone('forearmL').position.length() + bone('forearm_twistL').position.length() * 2;
     model.updateMatrixWorld(true); model.worldToLocal(bone('upper_armR').getWorldPosition(this.thumbAt)); this.thumbAt.addScaledVector(THUMB_AT, this.armLength); const height = (n: string) => bone(n).getWorldPosition(new THREE.Vector3());
     this.height = height('head').y + 0.3; this.hipHeight = height('hips').y; this.wide = height('upper_armL').x; this.trunk = [height('spine').y - this.hipHeight, height('chest').y - height('spine').y, height('upper_armL').y - height('chest').y];
@@ -450,7 +479,7 @@ export class CrewSkin {
       const boot = this.actor.boots[s === 'L' ? 1 : 0].position, c = Math.cos(yaw), n = Math.sin(yaw), bx = boot.x, bz = boot.z + this.home[s].z;
       x = f.x = this.last.x + bx * c + bz * n; z = f.z = this.last.z - bx * n + bz * c; turn = f.yaw = yaw; lift = boot.y;
     } else {
-      const c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1), heel = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.2, 0, 1);
+      const c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1), heel = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.2, 0, 1) * lerp(1, this.boot.roll, this.bent);
       if (heel > 0.01 && (f.down ? c < TOE_OFF : c >= TOE_OFF)) {
         const k = c * SAMPLES, lo = Math.min(SAMPLES - 1, Math.floor(k)), a = g.cycle[lo], b = g.cycle[lo + 1];
         out.turn.slerp(Q.copy(a.turn).slerp(b.turn, k - lo), heel); out.toe.slerp(Q.copy(a.toe).slerp(b.toe, k - lo), heel);
@@ -461,7 +490,8 @@ export class CrewSkin {
     }
     out.turn.multiply(g.stand.turn);
     const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
-    out.at.set(x + Math.sin(turn) * along * size, ground + low + lift, z + Math.cos(turn) * along * size);
+    const clear = this.bent > 0 ? Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - GIVE - low - lift) * this.bent : 0;
+    out.at.set(x + Math.sin(turn) * along * size, ground + low + lift + clear, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
     if (this.over) { const o = this.over[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; }
     if (this.aloft > 0) {
@@ -472,6 +502,8 @@ export class CrewSkin {
   }
 
   private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
+  /** 0 upright, 1 bent down: only then are the boots held clear by their whole underside. */
+  private get bent(): number { return THREE.MathUtils.smoothstep(this.sink, 0.02, 0.05); }
   /** Reaching across a counter with one hand is a lean, not a squat. */
   private get dip(): number { return this.actor.posture.one ? SINK * 0.15 : SINK; }
   /** How far short his hands would be if he went this low. */
