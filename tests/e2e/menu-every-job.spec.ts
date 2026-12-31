@@ -116,7 +116,7 @@ for(let part=0;part<PARTS;part++)test('the ? has its own room in every job, part
 for(let part=0;part<3;part++)test('the ? has its own room in every barrier shift, part '+(part+1),async({page})=>{
  const found:string[]=[];test.setTimeout(900000);await seedBarrierPrerequisites(page,'full-festival');
  const open=async()=>{await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');await expect(page.locator('.bc-hub')).toBeVisible({timeout:50000});};
- await open();const cards=await page.locator('.bc-hub').evaluate(h=>[...h.querySelectorAll<HTMLElement>('button[data-job],button[data-logistics-job]')].map(b=>b.dataset.job?`[data-job="${b.dataset.job}"]`:`[data-logistics-job="${b.dataset.logisticsJob}"]`));
+ await open();const cards=await page.locator('.bc-hub').evaluate(h=>[...h.querySelectorAll('button[data-job],button[data-logistics-job],button[data-artic-job],button[data-bch="working-site"],button[data-bch="full-festival"]')].map(b=>{const a=[...b.attributes].find(x=>/^data-(job|logistics-job|artic-job|bch)$/.test(x.name))!;return `[${a.name}="${a.value}"]`;}));
  expect(cards.length).toBeGreaterThan(10);
  for(const card of cards.filter((_,i)=>i%3===part))await test.step(card,async()=>{
   await open();const button=page.locator('.bc-hub '+card).first();
