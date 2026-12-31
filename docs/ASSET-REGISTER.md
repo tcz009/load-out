@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 502 total — 460 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 504 total — 462 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 353 | 353 | 0 | 0 | 0 | P0:0 P1:54 P2:299 P3:0 |
+| Equipment thumbnails (`equipment`) | 355 | 355 | 0 | 0 | 0 | P0:0 P1:56 P2:299 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 32 | 30 | 0 | 0 | 2 | P0:0 P1:17 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **502** | **460** | **1** | **1** | **40** | P0:6 P1:151 P2:333 P3:12 |
+| **Total** | **504** | **462** | **1** | **1** | **40** | P0:6 P1:153 P2:333 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -187,6 +187,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` | GLB | 2200 triangles, 1 draw calls, 57724 bytes. |
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` | GLB | 2036 triangles, 1 draw calls, 71936 bytes. |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | `public/assets/festival-kit/models/stage-lighting-cart.glb` | GLB | 14500 triangles, 27 draw calls, 254832 bytes. |
+| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light.glb` | GLB | 13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles. |
+| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | `public/assets/festival-kit/models/wheel-pod-light-far.glb` | GLB | 4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn. |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | `public/assets/festival-kit/models/heras-green-cloth.glb` | GLB | 2948 triangles, 2 draw calls, 117220 bytes. |
 | `model.equipment.crew-phone` | Crew phone | `production` | P1 | `public/assets/festival-kit/models/crew-phone.glb` | GLB | 476 triangles, 2 draw calls, 33240 bytes. |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | `public/assets/festival-kit/models/event-mat.glb` | GLB | 596 triangles, 6 draw calls, 38636 bytes. |
@@ -210,14 +212,14 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dog` | Security dog | `production` | P1 | `public/assets/models/crew/dog-868cea30.glb` | GLB | 13128 triangles, 1 draw call, 1064980 bytes. |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | `public/assets/models/crew/pigeon-ea2d3e41.glb` | GLB | 10084 triangles, 13 draw calls however many birds, 337568 bytes. |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | `public/assets/models/crew/sam-e1cefd16.glb` | GLB | 24174 triangles, 3 draw calls, 1289504 bytes. |
-| `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-cfc373a5.glb` | GLB | 24098 triangles, 3 draw calls, 1393392 bytes. |
-| `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-75fc2bb2.glb` | GLB | 23620 triangles, 3 draw calls, 1324684 bytes. |
-| `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-fee59f4d.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.dj` | The DJ | `production` | P1 | `public/assets/models/crew/dj-c2571238.glb` | GLB | 24098 triangles near, 3 draw calls near, 1387408 bytes. |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | `public/assets/models/crew/rosa-7100549f.glb` | GLB | 23620 triangles near, 3 draw calls near, 1323124 bytes. |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | `public/assets/models/crew/maya-8fdac99c.glb` | GLB | 33692 triangles near, 3 draw calls near, 1495628 bytes. |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | `public/assets/models/crew/colin-87b1de39.glb` | GLB | 22378 triangles, 2 draw calls, 1297320 bytes. |
 | `model.crew.sound` | The sound man | `production` | P1 | `public/assets/models/crew/sound-adae4c92.glb` | GLB | 24742 triangles, 3 draw calls, 1185796 bytes. |
 | `model.crew.medic` | The medic | `production` | P1 | `public/assets/models/crew/medic-a4786704.glb` | GLB | 24766 triangles, 3 draw calls, 1162464 bytes. |
-| `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-7490aa04.glb` | GLB | 24460 triangles, 3 draw calls, 1286836 bytes. |
-| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-78e97522.glb` | GLB | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | `public/assets/models/crew/jake-6c1949ac.glb` | GLB | 24460 triangles near, 3 draw calls near, 1307256 bytes. |
+| `model.crew.rigger` | The rigger | `production` | P1 | `public/assets/models/crew/rigger-f3a4c8f9.glb` | GLB | 34944 triangles near, 3 draw calls near, 1689996 bytes. |
 | `model.vehicle.dustbin-lorry` | Dustbin lorry | `production` | P1 | `public/assets/cleaning-kit/models/dustbin-lorry.glb` | GLB | 23064 triangles, 23 draw calls, 701544 bytes. |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` | GLB | 9172 triangles, 13 draw calls, 310852 bytes. |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | `public/assets/cleaning-kit/models/refuse-bags.glb` | GLB | 5018 triangles, 7 draw calls, 177144 bytes. |
@@ -2047,6 +2049,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.stage-riser-skirt-hung` | Riser skirt, hung | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` |
 | `model.equipment.stage-riser-skirt-rolled` | Riser skirt, rolled and tied | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` |
 | `model.equipment.stage-lighting-cart` | Lighting cart | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/stage-lighting-cart.glb` |
+| `model.equipment.wheel-pod-light` | Pod light | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/wheel-pod-light.glb` |
+| `model.equipment.wheel-pod-light-far` | Pod light (plainer, for far off) | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/wheel-pod-light-far.glb` |
 | `model.equipment.heras-green-cloth` | Green cloth for a Heras panel | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/heras-green-cloth.glb` |
 | `model.equipment.crew-phone` | Crew phone | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/crew-phone.glb` |
 | `model.equipment.event-mat` | Event mat | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/event-mat.glb` |
@@ -2067,14 +2071,14 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.crew.dog` | Security dog | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dog-868cea30.glb` |
 | `model.crew.pigeon` | Pigeon | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/pigeon-ea2d3e41.glb` |
 | `model.crew.sam` | Sam, health and safety | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sam-e1cefd16.glb` |
-| `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-cfc373a5.glb` |
-| `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-75fc2bb2.glb` |
-| `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-fee59f4d.glb` |
+| `model.crew.dj` | The DJ | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/dj-c2571238.glb` |
+| `model.crew.rosa` | Rosa from the food van | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rosa-7100549f.glb` |
+| `model.crew.maya` | Maya, stage manager | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/maya-8fdac99c.glb` |
 | `model.crew.colin` | Colin, truck driver | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/colin-87b1de39.glb` |
 | `model.crew.sound` | The sound man | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/sound-adae4c92.glb` |
 | `model.crew.medic` | The medic | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/medic-a4786704.glb` |
-| `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-7490aa04.glb` |
-| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-78e97522.glb` |
+| `model.crew.jake` | Jake, the young lad | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/jake-6c1949ac.glb` |
+| `model.crew.rigger` | The rigger | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/rigger-f3a4c8f9.glb` |
 | `model.equipment.big-wheeled-bin` | Big four-wheeled bin | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/big-wheeled-bin.glb` |
 | `model.equipment.refuse-bags` | Black refuse bags | `production` | P1 | 1.0.0 | GLB | `public/assets/cleaning-kit/models/refuse-bags.glb` |
 | `model.equipment.rig-pickle-control` | Pickle motor control | `production` | P1 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/rig-pickle-control.glb` |
@@ -8595,6 +8599,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 14500 triangles, 27 draw calls, 254832 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.wheel-pod-light` — Pod light
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light.glb` (registry path `assets/festival-kit/models/wheel-pod-light.glb`; served from the public root, 487.2 KB)
+- **Purpose:** The light that goes in a pod of the big wheel: a big moving light and a strobe strapped to a low wheeled platform.
+- **Screens:** `nye-crew`
+- **Format / max size:** GLB · max 512.0 KB · shipped 487.2 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+- **Tags:** `festival-kit`, `big-wheel-kit`
+
+**3D contract — `model.equipment.wheel-pod-light`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.75 × 1.27 × 1.21 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; the strobe end is +Z, whoever pushes stands at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Castor_*, Wheel_*, Brake_* for FL/FR/BL/BR; Yoke turns, Head tilts in it; Strobe and Glass light up. Show Frame or Silver, and Straps or Slack, never both. |
+| Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 13364 triangles, 22 draw calls, 498888 bytes; a light in use draws one frame and one state of the straps, at most 12196 triangles. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.wheel-pod-light-far` — Pod light (plainer, for far off)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/wheel-pod-light-far.glb` (registry path `assets/festival-kit/models/wheel-pod-light-far.glb`; served from the public root, 261.9 KB)
+- **Purpose:** The light that goes in a pod of the big wheel: the plainer one, from about 8 metres on.
+- **Screens:** `nye-crew`
+- **Format / max size:** GLB · max 288.0 KB · shipped 261.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve real sizes, node names and material names. Rebuild with scripts/bake-wheel-light.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-wheel-light.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.
+- **Notes:** The platform is 0.70 × 1.20 m: the length is a GUESS (UNIT in src/nye/wheelie-plan.ts follows it). The game writes the pod number on the two white cards. Game art only.
+- **Tags:** `festival-kit`, `big-wheel-kit`
+
+**3D contract — `model.equipment.wheel-pod-light-far`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.75 × 1.27 × 1.20 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre; the strobe end is +Z, whoever pushes stands at -Z. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | WheelPodLight with Body, Lit and Frame or Silver: show one frame. |
+| Materials | 4 PBR materials: KitPaint, Lens, StrobeFace, StrobeWarm. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Hands go on the back of the lamp (y 1.12) or the back of the box (y 0.50); the front of the board is at y 0.33. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 4952 triangles, 6 draw calls, 268224 bytes; one of the two frames is drawn. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
@@ -9258,10 +9328,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.dj` — The DJ
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/dj-cfc373a5.glb` (registry path `assets/models/crew/dj-cfc373a5.glb`; served from the public root, 1.33 MB)
+- **Location / filename:** `public/assets/models/crew/dj-c2571238.glb` (registry path `assets/models/crew/dj-c2571238.glb`; served from the public root, 1.32 MB)
 - **Purpose:** The DJ with bones and a talking face, worn over the plain figure behind the decks on the main stage.
 - **Screens:** `working-site`
-- **Format / max size:** GLB · max 1.43 MB · shipped 1.33 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.32 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** The DJ's picture turned into a raw model with Rodin 2.5, skin and eyes cleaned, with headphones, wrist bands and hoops added, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -9285,13 +9355,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 24098 triangles, 3 draw calls, 1393392 bytes. |
+| Budget | 24098 triangles near, 3 draw calls near, 1387408 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.rosa` — Rosa from the food van
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rosa-75fc2bb2.glb` (registry path `assets/models/crew/rosa-75fc2bb2.glb`; served from the public root, 1.26 MB)
+- **Location / filename:** `public/assets/models/crew/rosa-7100549f.glb` (registry path `assets/models/crew/rosa-7100549f.glb`; served from the public root, 1.26 MB)
 - **Purpose:** Rosa with bones, a talking face and eyes that move, worn over the plain figure behind the food van's counter on the main stage site.
 - **Screens:** `working-site`
 - **Format / max size:** GLB · max 1.43 MB · shipped 1.26 MB · aspect/resolution: n/a (3D model — see contract)
@@ -9318,16 +9388,16 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 23620 triangles, 3 draw calls, 1324684 bytes. |
+| Budget | 23620 triangles near, 3 draw calls near, 1323124 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.maya` — Maya, stage manager
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/maya-fee59f4d.glb` (registry path `assets/models/crew/maya-fee59f4d.glb`; served from the public root, 1.42 MB)
+- **Location / filename:** `public/assets/models/crew/maya-8fdac99c.glb` (registry path `assets/models/crew/maya-8fdac99c.glb`; served from the public root, 1.43 MB)
 - **Purpose:** Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.
 - **Screens:** `living-festival`
-- **Format / max size:** GLB · max 1.43 MB · shipped 1.42 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.43 MB · shipped 1.43 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Maya's approved pictures turned into a raw model with Rodin 2.5, given a new head from Terry's, then rebuilt, boned and given a face by scripts/crew-3d.
@@ -9351,7 +9421,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| Budget | 33692 triangles near, 3 draw calls near, 1495628 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.colin` — Colin, truck driver
@@ -9456,10 +9526,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.crew.jake` — Jake, the young lad
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/jake-7490aa04.glb` (registry path `assets/models/crew/jake-7490aa04.glb`; served from the public root, 1.23 MB)
+- **Location / filename:** `public/assets/models/crew/jake-6c1949ac.glb` (registry path `assets/models/crew/jake-6c1949ac.glb`; served from the public root, 1.25 MB)
 - **Purpose:** Young site hand in a white hat, puffer jacket and an orange hi-vis vest hung half on, with bones, a talking face and eyes that move. Works the pit barriers with Terry.
 - **Screens:** `site-crew`
-- **Format / max size:** GLB · max 1.34 MB · shipped 1.23 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.25 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Jake's approved picture turned into a raw model with Rodin 2.5. The head is reshaped to the picture on Terry's raw head, and hat, vest and chain are made, by scripts/crew-3d.
@@ -9483,16 +9553,16 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 24460 triangles, 3 draw calls, 1286836 bytes. |
+| Budget | 24460 triangles near, 3 draw calls near, 1307256 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.crew.rigger` — The rigger
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/models/crew/rigger-78e97522.glb` (registry path `assets/models/crew/rigger-78e97522.glb`; served from the public root, 1.60 MB)
+- **Location / filename:** `public/assets/models/crew/rigger-f3a4c8f9.glb` (registry path `assets/models/crew/rigger-f3a4c8f9.glb`; served from the public root, 1.61 MB)
 - **Purpose:** Rigger in a climbing helmet and full harness, with bones and a talking face, who comes down a rope at the end of Truss and Hoists.
 - **Screens:** `truss-hoists`
-- **Format / max size:** GLB · max 1.72 MB · shipped 1.60 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 1.72 MB · shipped 1.61 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** The rigger's approved picture turned into a raw model with Rodin 2.5, then rebuilt, boned, given a face and dressed in helmet and harness by scripts/crew-3d.
@@ -9516,7 +9586,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | Chest ring of the harness, for a rope: extras.ring on the top node. |
 | Loading points | None. |
 | Connection points | None. |
-| Budget | 33692 triangles, 3 draw calls, 1490732 bytes. |
+| Budget | 34944 triangles near, 3 draw calls near, 1689996 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.equipment.big-wheeled-bin` — Big four-wheeled bin
