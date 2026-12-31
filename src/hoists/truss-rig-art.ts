@@ -36,9 +36,9 @@ export function strapWay(h:RigHands,/** nothing may hang further out than this: 
  return ends(near({x:0,y:PIN_Y}),[A,B,C,D],far({x:0,y:PIN_Y}));
 }
 /** A flat strap along a way in the x-y plane, its width along z. */
-function ribbon(w:Q[],g=new T.BufferGeometry()){
+export function ribbon(w:Q[],g=new T.BufferGeometry()){
  const p:number[]=[],n:number[]=[],ix:number[]=[],t=STRAP.thick/2,b=STRAP.wide/2,N=w.map((q,i)=>{const a=w[Math.max(0,i-1)],c=w[Math.min(w.length-1,i+1)],l=Math.hypot(c.x-a.x,c.y-a.y)||1;return {x:-(c.y-a.y)/l,y:(c.x-a.x)/l};});
- const strip=(s1:number,z1:number,s2:number,z2:number,nz:number,out:number)=>{const base=p.length/3;w.forEach((q,i)=>{for(const [s,z] of [[s1,z1],[s2,z2]]){p.push(q.x+N[i].x*s,q.y+N[i].y*s,q.z+z);n.push(N[i].x*out,N[i].y*out,nz);}if(i){const k=base+i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}});};
+ const strip=(s1:number,z1:number,s2:number,z2:number,nz:number,out:number)=>{const base=p.length/3;w.forEach((q,i)=>{for(const [s,z] of [[s1,z1],[s2,z2]]){p.push(q.x+N[i].x*s,q.y+N[i].y*s,q.z+z);n.push(N[i].x*out,N[i].y*out,nz);}if(i){const k=base+i*2;ix.push(k-2,k,k-1,k-1,k,k+1);}});};
  strip(t,b,t,-b,0,1);strip(-t,-b,-t,b,0,-1);strip(-t,b,t,b,1,0);strip(t,-b,-t,-b,-1,0);
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);g.computeBoundingSphere();return g;
 }

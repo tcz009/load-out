@@ -461,6 +461,8 @@ export class LoadOutApp {
   private castorMoveAt = 0;
   private castorSpeed = 0;
   private castorLastPointer: { x: number; y: number; t: number } | null = null;
+  /** Where the held case was when this drag began: a cancelled drag puts it back. */
+  private dragFrom: [number, number, number] | null = null;
   private rotateStreak = 0;
   private lastPlacementAt = 0;
   private lastImpactAt = 0;
@@ -2532,7 +2534,7 @@ export class LoadOutApp {
     try{
       const {TrussHoistsShift}=await import('../hoists/truss-shift');
       this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();},mine);
-      this.activateOverlay(this.trussHoists.root,'Truss and Hoists','open-truss-hoists');
+      this.activateOverlay(this.trussHoists.root,mine?'My First Rig':'Truss and Hoists',mine?'open-first-rig':'open-truss-hoists');
     }catch(error){console.error('Truss and Hoists could not open',error);this.toast('Truss and Hoists could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
@@ -4808,6 +4810,7 @@ export class LoadOutApp {
     this.orbitMoved = false;
     if (this.play.selected) {
       this.gesture = 'item';
+      this.dragFrom = this.play.selected.pos ? [...this.play.selected.pos] : null;
       this.castorLastPointer = { x: event.clientX, y: event.clientY, t: performance.now() };
       this.placementFromPointer(event.clientX, event.clientY);
     } else {
@@ -4886,6 +4889,11 @@ export class LoadOutApp {
       // Release/cancel always ends the roll, whether it lands, misses or is cancelled.
       this.stopCastorLoop(0.07);
       this.castorLastPointer = null;
+      if (cancelled && this.play?.selected && this.play.status === 'playing') {
+        if (this.dragFrom) this.play.moveGhost(this.dragFrom);
+        else this.play.selected.pos = null;
+        this.syncGhostFromSession();
+      }
     }
     if (cancelled || !this.play || this.play.status !== 'playing') return;
     if (gesture === 'item') {

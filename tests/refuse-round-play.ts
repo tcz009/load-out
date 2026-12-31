@@ -41,12 +41,12 @@ export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{
   for(const a of on)if(a.with!==b&&!pedestrianClear(a,[{id:'b',x:b.x,z:b.z,halfX:.6,halfZ:.55,yaw:b.yaw}],BODY-.05))bad.push(a.id+' in moving bin '+b.i);}
  return {bad,closest};
 }
-export function play(n:number,hands:boolean,options:{from?:RefuseState;limit?:number;dt?:number;input?:(s:RefuseSim)=>Input}={}):Report{
- let state=options.from??startShift({...initialRefuse(),hands},n);const sim=new RefuseSim(state),dt=options.dt??1/30,r:Report={state,seconds:0,overlaps:[],closest:9,events:[],stages:{},byHand:0,stillest:0,trace:[]};let still=0,mark='';
+export function play(n:number,hands:boolean,options:{from?:RefuseState;limit?:number;dt?:number;input?:(s:RefuseSim)=>Input;/** made once with the shift, then called after every step */watch?:(s:RefuseSim)=>(dt:number)=>void}={}):Report{
+ let state=options.from??startShift({...initialRefuse(),hands},n);const sim=new RefuseSim(state),dt=options.dt??1/30,r:Report={state,seconds:0,overlaps:[],closest:9,events:[],stages:{},byHand:0,stillest:0,trace:[]};let still=0,mark='';const watch=options.watch?.(sim);
  sim.onEvent=e=>{r.events.push(e);if(e==='spill')state={...state,spills:state.spills+1};if(e==='knock'||e==='mind-crew')state={...state,knocks:state.knocks+1};sim.sync(state);};sim.onLorry=(p,bang)=>{state=putLorry({...state,bang:state.bang+Number(bang)},p);};
  sim.onDone=(id,byHand)=>{state=finishTask({...state,seconds:Math.round(r.seconds)},id,byHand);sim.sync(state);};
  while(state.stage!==COMPLETE&&r.seconds<(options.limit??900)){
-  sim.input=hands?(options.input??bot)(sim):IDLE;const was=state.stage;sim.step(dt);r.seconds+=dt;r.stages[was]=(r.stages[was]??0)+dt;const o=overlapsOf(sim);r.closest=Math.min(r.closest,o.closest);for(const b of o.bad)if(r.overlaps.length<400)r.overlaps.push(b+' @'+r.seconds.toFixed(1)+' '+was);
+  sim.input=hands?(options.input??bot)(sim):IDLE;const was=state.stage;sim.step(dt);watch?.(dt);r.seconds+=dt;r.stages[was]=(r.stages[was]??0)+dt;const o=overlapsOf(sim);r.closest=Math.min(r.closest,o.closest);for(const b of o.bad)if(r.overlaps.length<400)r.overlaps.push(b+' @'+r.seconds.toFixed(1)+' '+was);
   const staff=[...sim.cleaners,...sim.crew],now=staff.map(a=>a.x.toFixed(2)+a.z.toFixed(2)+a.act.u.toFixed(2)).join()+sim.lorry.pose.x.toFixed(2)+sim.lorry.pose.z.toFixed(2)+sim.lift.u.toFixed(2);still=now===mark?still+dt:0;mark=now;r.stillest=Math.max(r.stillest,still);
  }
  r.state=state;r.byHand=state.byHand;if(state.stage!==COMPLETE)r.trace=[state.stage+' '+state.done,...sim.people.filter(a=>a.role!=='public').map(a=>a.id+' '+a.x.toFixed(2)+','+a.z.toFixed(2)+' '+a.yaw.toFixed(2)+' '+a.act.kind+' stuck '+a.stuck.toFixed(1)+(a.script?' busy':'')),JSON.stringify(sim.you&&{...sim.you,agent:sim.you.agent.id}),JSON.stringify(sim.lorry.pose),JSON.stringify(sim.big.map(b=>[b.x.toFixed(2),b.z.toFixed(2),b.yaw.toFixed(2),b.where])),JSON.stringify(sim.lift)];return r;

@@ -128,7 +128,7 @@ export class MatJob{
  step(dt:number,input:JobInput={}){for(;dt>.026;dt-=.025)this.one(.025,input);this.one(dt,input);}
  private one(dt:number,input:JobInput){
   const s=this.s;if(s.phase==='result'&&dt>0)this.standBack(dt);if(s.phase!=='work'||!(dt>0))return;s.time+=dt;this.issueT-=dt;if(this.issueT<=0)this.issue='';if(this.late&&!this.lateTold){this.lateTold=true;this.say('late','First vehicle is at the gate. Keep going.');}
-  this.drive(dt,s.aboard?input.drive??STILL:STILL);this.leaveOne(dt);this.quiet-=dt;this.look-=dt;const look=this.look<=0;if(look)this.look=.1;for(const h of this.crew)this.work(dt,h,look);if(!s.aboard)this.foot(dt,input,look);
+  this.drive(dt,s.aboard?input.drive??STILL:STILL);this.setPace();this.leaveOne(dt);this.quiet-=dt;this.look-=dt;const look=this.look<=0;if(look)this.look=.1;for(const h of this.crew)this.work(dt,h,look);if(!s.aboard)this.foot(dt,input,look);
   // Waiting is only the crew's time once the first mats have been brought to them.
   const begun=s.loads.some(l=>l.at!=='truck'||l.left<GUESS.perLoad)&&(this.laid>0||this.steady>0),idle=begun&&!(this.held?.left&&this.motion.pose.z>-7)&&this.openTiles().length>0&&!s.loads.some(l=>this.usable(l)&&l.left>0)&&this.crew.some(h=>h.job==='idle');if(idle){s.short+=dt;if(!this.told&&s.short>1.5){this.told=true;this.say('short','Crew are out of mats. Get that next pallet in.');}}else if(s.loads.some(l=>l.at==='down'&&l.left>2))this.told=false;this.waiting=idle;
   if(this.laid===TILES&&s.loads.every(l=>l.at==='truck'&&!l.left)&&this.motion.pose.fork>0){s.phase='result';const r=score(s);s.stars=Math.max(s.stars,r.stars);s.tip=Math.max(s.tip,r.tip);this.say('done','Road’s down. Here comes the first one.');}
@@ -178,8 +178,8 @@ export class MatJob{
  /** Would this be on anybody as they stand now? */
  private onAny(who:Hand|'me',mine:readonly Floor[],spare=.02){return this.others(who).some(o=>clash(mine,this.taken(o),spare));}
  private trip(who:Hand|'me',what:Errand):Trip{
-  const full=this.laden(who),lay=this.brisk*MAT_FALLS,down=(TIME.lay+TIME.join)*this.brisk;
-  return {pace:SITE_WALK*(full?LADEN:1),turn:TURN,half:full?.36:.02,stay:3,on:p=>full?stood(p,'carry'):[disc(p,SELF)],then:(e,t)=>what==='fetch'?t<TIME.take*this.brisk+OFF?[disc(e,ROOM)]:[]:what==='lay'?t<lay+.2?stood(e,'lay'):who==='me'||t<down?stood(e,'kneel'):[disc(e,SELF)]:[disc(e,full?ROOM:SELF)]};
+  const full=this.laden(who);
+  return {pace:SITE_WALK*(full?LADEN:1),turn:TURN,half:full?.36:.02,stay:3,on:p=>full?stood(p,'carry'):[disc(p,SELF)],then:(e,t)=>what==='fetch'?t<TIME.take*this.brisk+OFF?[disc(e,ROOM)]:[]:what==='lay'?t<MAT_FALLS*this.brisk+.2?stood(e,'lay'):who==='me'||t<(TIME.lay+TIME.join)*this.brisk?stood(e,'kneel'):[disc(e,SELF)]:[disc(e,full?ROOM:SELF)]};
  }
  private trips=new Map<Hand|'me',Trip>();
  /** What somebody will take up from now on, as far as anybody can tell. `tight`: only what they really need, not the room to come round in. */
@@ -256,7 +256,10 @@ export class MatJob{
  atPlace(who:Hand|'me',i:number):Spot[]{if(!open(this.s.tiles,i))return this.short(who,i);return this.befores(i,this.walkOf(who),this.around(who,false)).map(o=>({to:o.p,face:tileSpot(i),less:o.k>1?3:o.k*.4}));}
  /** Straight off the forks, before any pallet is down: only a patch for it to stand on is wanted, and quick, with the machine held there. */
  private get patching(){return !this.s.loads.some(l=>l.at==='down')&&this.s.tiles.filter(Boolean).length<8;}
- get brisk(){return this.patching?.4:this.held?.left&&this.motion.pose.z>-7?.45:1;}
+ get brisk(){return this.pace;}
+ private pace=1;
+ /** Quicker or slower from now on, from as far as they had got: a mat that is flat stays flat when the pallet lands. */
+ private setPace(){const to=this.patching?.4:this.held?.left&&this.motion.pose.z>-7?.45:1,k=to/this.pace;if(k===1)return;this.pace=to;for(const h of this.crew){if(h.job==='take'||h.job==='lay'||h.job==='join')h.t*=k;if(h.knelt)h.knelt.t*=k;}}
  /** Down to one place a mat can go, with the player on foot and empty-handed: the crew leave it to them, for as long as it takes to walk to the mats and pick one up. Stood there with a mat and no place for it, the next one is theirs. */
  private get forYou(){return !this.s.aboard&&(this.hands>=TILES||this.mode==='walk'&&this.keep>0&&this.kept<this.keep&&this.openTiles().length<2);}
  /** The very last mat, and the player is on the way to it and nearer: nobody comes from the other end of the road to take it from under them. */
