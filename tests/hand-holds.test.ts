@@ -8,7 +8,7 @@ import { handAxes, handBones, handOf, handPose, keepsOld, MOST, NOT_YET, type Ha
 import { JimArm, handFrame } from '../src/render/jim-arm';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
-const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'pinch', 'bar', 'edge', 'panel', 'tool', 'lever', 'knob', 'radio', 'mug'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
+const PEOPLE = ['jim', ...Object.keys(CREW_SKINS)] as ('jim' | CrewSkinId)[], FINGERS = ['index', 'middle', 'ring', 'pinky'], DIGITS = [...FINGERS, 'thumb'], HELD: HoldName[] = ['flat', 'pinch', 'bar', 'edge', 'panel', 'board', 'tray', 'tool', 'lever', 'knob', 'radio', 'mug'], EMPTY: HoldName[] = ['relaxed', 'wave', 'point', 'thumb', 'fist'];
 async function person(id: (typeof PEOPLE)[number]): Promise<T.Object3D> {
   const file = id === 'jim' ? jimV3WithoutPictures() : jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS[id]}`, import.meta.url)));
   const { scene } = await new GLTFLoader().parseAsync(file, ''); mendHands(scene, id === 'dj'); scene.updateMatrixWorld(true); return scene;

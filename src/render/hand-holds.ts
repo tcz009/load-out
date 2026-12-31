@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * Everything here is worked out on the hand itself: `side` towards the thumb, `along` the fingers, `out` of the palm.
  */
 export type Side = 'L' | 'R';
-export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'point' | 'thumb' | 'fist' | 'wave' | 'pinch';
+export type HoldName = 'relaxed' | 'flat' | 'bar' | 'edge' | 'panel' | 'board' | 'tray' | 'tool' | 'lever' | 'knob' | 'radio' | 'mug' | 'point' | 'thumb' | 'fist' | 'wave' | 'pinch';
 /** Kept out of the game: the skin tears beside the first finger, close up. Whoever asks for one keeps the hand they had. */
 export const NOT_YET: readonly HoldName[] = ['point', 'knob'];
 const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
@@ -77,6 +77,10 @@ export const THINGS: Partial<Record<HoldName, (h: HandSize, palm: number) => Thi
   edge: (h, palm) => { const y = h.knuckle + h.fingers[1].thick[0] * 0.6; return { middle: vec(0, y, palm), far: box(vec(-0.5, y - 0.6, palm), vec(0.5, y, palm + 0.6)) }; },
   // The edge of a sheet or a frame, between the fingers and the heel of the hand.
   panel: (h, palm) => { const y = h.knuckle; return { middle: vec(0, y, palm), far: box(vec(-0.5, y - 0.02, palm), vec(0.5, y + 0.02, palm + 0.6)) }; },
+  // A folded barrier by its rim: the palm on its side, the fingers hooked underneath, the thumb on top. Its rim is 68 mm thick; 23 mm further in the leaf lies on it, 40 mm higher.
+  board: (h, palm) => { const y = h.knuckle + h.fingers[1].thick[0] * 0.6, rim = box(vec(-0.5, y - 0.068, palm), vec(0.5, y, palm + 0.6)), leaf = box(vec(-0.5, y - 0.108, palm + 0.023), vec(0.5, y - 0.05, palm + 0.6)); return { middle: vec(0, y, palm), far: (p) => Math.min(rim(p), leaf(p)) }; },
+  // The same rim from below: it rests on the palm and the roots of the fingers, and the thumb comes over the top.
+  tray: (h, palm) => { const y = h.knuckle - 0.03, rim = box(vec(-0.5, y, palm), vec(0.5, y + 0.6, palm + 0.068)), leaf = box(vec(-0.5, y + 0.023, palm + 0.05), vec(0.5, y + 0.6, palm + 0.108)); return { middle: vec(0, y, palm), far: (p) => Math.min(rim(p), leaf(p)) }; },
   pinch: tab(0.02, 0.03),
 };
 /** Skin gives a little under a load: this much counts as touching. The pad of the palm gives more. */
@@ -99,7 +103,7 @@ const ROUND = [-0.55, 0.8, -0.1] as const;
 const THUMB: Record<HoldName, { way: readonly [number, number, number]; touch: boolean; over?: readonly [number, number, number] }> = {
   relaxed: { way: [0.42, 0.86, 0.3], touch: false }, wave: { way: [0.72, 0.68, 0.12], touch: false }, flat: { way: [0.75, 0.6, -0.25], touch: false }, thumb: { way: [0.98, 0.15, 0.05], touch: false },
   bar: { way: [0.25, 0.4, 0.88], touch: true, over: ROUND }, tool: { way: [0.25, 0.45, 0.85], touch: true, over: ROUND }, mug: { way: [0.4, 0.2, 0.9], touch: true, over: ROUND }, knob: { way: [0.2, 0.55, 0.8], touch: true, over: ROUND }, lever: { way: [0.3, 0.5, 0.8], touch: true, over: ROUND }, radio: { way: [0.45, 0.3, 0.85], touch: true, over: ROUND },
-  edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, pinch: { way: [0.35, 0.5, 0.79], touch: true, over: [-0.3, 0.9, 0.3] }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
+  edge: { way: [0.42, 0.88, -0.2], touch: false }, panel: { way: [0.8, 0.1, 0.6], touch: true }, board: { way: [0.8, 0.1, 0.45], touch: true }, tray: { way: [0.6, 0.15, 0.75], touch: true }, pinch: { way: [0.35, 0.5, 0.79], touch: true, over: [-0.3, 0.9, 0.3] }, point: { way: [0.2, 0.6, 0.78], touch: false }, fist: { way: [0.2, 0.35, 0.9], touch: false, over: [-0.6, 0.8, -0.1] },
 };
 
 /** Straight across the thing instead of up beside it. */

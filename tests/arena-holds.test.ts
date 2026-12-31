@@ -1,0 +1,64 @@
+import {readFileSync} from 'node:fs';
+import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest';
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {jimV3WithoutPictures} from './jim-v3-fixture';
+import {human} from '../src/barrier/barrier-shift';
+import {ProperCrew} from '../src/render/proper-crew';
+import {CREW_SKINS,readCrewTemplate,type CrewSkinId} from '../src/render/crew-skin';
+import {sectionGrip,postOf,uprightHands,uprightOf,uprightPlace,type HandPair} from '../src/barrier/arena-holds';
+import {holdCrouch,sectionPlaces} from '../src/barrier/section-carry';
+import type {LogisticsKind} from '../src/barrier/logistics-plan';
+/** The arena crew's real hands on the real pieces: skin against the thing, in metres. */
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),WHO=['jake','colin'] as const,DIGITS=['index','middle','ring','pinky','thumb'];
+const glb=async(id:CrewSkinId)=>readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync('public/'+CREW_SKINS[id])),''));
+const art=async(id:string)=>(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync('public/assets/blueprint-kit/models/'+id+'.glb')),'')).scene;
+beforeAll(()=>{vi.stubGlobal('self',globalThis);vi.stubGlobal('document',{hidden:false,createElement:()=>({getContext:()=>null,width:0,height:0,style:{}})});});
+afterAll(()=>vi.unstubAllGlobals());
+/** Every separate part of a model as a straight length of whatever section it has, turned the way it lies, and how far a point is outside the nearest: less than nothing is inside it. */
+function solid(root:T.Object3D){
+ root.updateWorldMatrix(true,true);const parts:((p:T.Vector3)=>number)[]=[];
+ root.traverse(o=>{if(!(o instanceof T.Mesh))return;const a=o.geometry.getAttribute('position'),ix=o.geometry.index!,key=new Map<string,number>(),up:number[]=[],pts:T.Vector3[]=[],ids:number[]=[];
+  for(let i=0;i<a.count;i++){const p=V().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld),k=p.toArray().map(n=>n.toFixed(4)).join();if(!key.has(k)){key.set(k,up.length);up.push(up.length);pts.push(p);}ids.push(key.get(k)!);}
+  const top=(n:number)=>{while(up[n]!==n)n=up[n];return n;};for(let i=0;i<ix.count;i+=3){const r=top(ids[ix.getX(i)]);up[top(ids[ix.getX(i+1)])]=r;up[top(ids[ix.getX(i+2)])]=r;}
+  const many=new Map<number,T.Vector3[]>();pts.forEach((p,i)=>{const r=top(i);(many.get(r)??many.set(r,[]).get(r)!).push(p);});for(const part of many.values())parts.push(length(part));});
+ return (p:T.Vector3)=>Math.min(...parts.map(f=>f(p)));
+}
+function length(pts:readonly T.Vector3[]){
+ // Turned about the upright until it takes up the least room.
+ const UP=V(0,1,0),lie=(turn:number)=>new T.Box3().setFromPoints(pts.map(p=>p.clone().applyAxisAngle(UP,turn)));let turn=0,least=Infinity;
+ for(let k=0;k<90;k++){const s=lie(k*Math.PI/180).getSize(V()),room=(s.x+.001)*(s.z+.001);if(room<least-1e-7){least=room;turn=k*Math.PI/180;}}
+ const own=pts.map(p=>p.clone().applyAxisAngle(UP,turn)),b=new T.Box3().setFromPoints(own),s=b.getSize(V()),on=(['x','y','z'] as const).reduce((m,k)=>s[k]>s[m]?k:m,'x' as 'x'|'y'|'z'),[u,v]=(['x','y','z'] as const).filter(k=>k!==on),at=V();
+ // The section seen end on: the outline round all its points.
+ const flat=own.map(p=>[p[u],p[v]] as const).sort((p,q)=>p[0]-q[0]||p[1]-q[1]),half=(list:typeof flat)=>{const h:(readonly [number,number])[]=[];for(const p of list){while(h.length>1){const [q,r]=[h[h.length-2],h[h.length-1]];if((r[0]-q[0])*(p[1]-q[1])-(r[1]-q[1])*(p[0]-q[0])>1e-10)break;h.pop();}h.push(p);}return h.slice(0,-1);},ring=[...half(flat),...half([...flat].reverse())];
+ return (p:T.Vector3)=>{at.copy(p).applyAxisAngle(UP,turn);let out=-Infinity,near=Infinity;ring.forEach(([x,y],i)=>{const [X,Y]=ring[(i+1)%ring.length],dx=X-x,dy=Y-y,l=Math.hypot(dx,dy)||1e-9,a=at[u]-x,c=at[v]-y,t=T.MathUtils.clamp((a*dx+c*dy)/(l*l),0,1);out=Math.max(out,(a*dy-c*dx)/l);near=Math.min(near,Math.hypot(a-dx*t,c-dy*t));});
+  const side=out>0?near:out,end=Math.max(b.min[on]-at[on],at[on]-b.max[on]);return Math.min(Math.max(side,end),0)+Math.hypot(Math.max(side,0),Math.max(end,0));};
+}
+type Touch={who:string;side:string;deep:number;fingers:number;thumb:number;palm:number;wrist:number;gap:number};
+/** Both of them there with their hands on it, once they have settled. */
+async function touches(far:(p:T.Vector3)=>number,who:(i:number)=>{at:T.Vector3;yaw:number;hands:HandPair;low:number}){
+ const scene=new T.Scene(),plain=WHO.map(()=>human('#fff','#fff',true)),crew=new ProperCrew(WHO.map((w,i)=>[w,plain[i]] as const),undefined,glb);plain.forEach(p=>scene.add(p.root));await crew.ready;
+ for(let n=0;n<70;n++){plain.forEach((p,i)=>{const w=who(i);p.root.position.copy(w.at);p.root.rotation.y=w.yaw;crew.take(p,w.hands,w.low,w.low*.28);});crew.update(1/30);}
+ const out:Touch[]=[];WHO.forEach((name)=>{const skin=crew.skin(name)!,root=skin.root;root.updateWorldMatrix(true,true);
+  for(const side of ['L','R'] as const){const near:Record<string,number>={palm:9};let deep=9;for(const d of DIGITS)near[d]=9;
+   root.traverse(s=>{if(!(s instanceof T.SkinnedMesh)||/_Far|_Kit/.test(s.name))return;const {skinIndex,skinWeight}=s.geometry.attributes,part=s.skeleton.bones.map(b=>b.name==='hand'+side?'palm':DIGITS.find(d=>new RegExp('^'+d+'[123]'+side+'$').test(b.name))??null),p=V();
+    for(let i=0;i<skinIndex.count;i++)for(let c=0;c<4;c++){const b=part[skinIndex.getComponent(i,c)];if(b&&skinWeight.getComponent(i,c)>.5){const f=far(s.localToWorld(s.getVertexPosition(i,p)));near[b]=Math.min(near[b],f);deep=Math.min(deep,f);}}});
+   out.push({who:name,side,deep,fingers:Math.max(near.index,near.middle,near.ring),thumb:near.thumb,palm:near.palm,wrist:skin.wrist(side),gap:skin.fist(side,V()).distanceTo(skin.actor.root.localToWorld(skin.grips[side].at.clone()))});}});
+ crew.dispose();return out;
+}
+const mm=(t:Touch)=>`${t.who} ${t.side} deep ${Math.round(-t.deep*1000)} fingers ${Math.round(t.fingers*1000)} thumb ${Math.round(t.thumb*1000)} palm ${Math.round(t.palm*1000)} wrist ${t.wrist.toFixed(2)} short ${Math.round(t.gap*1000)}`;
+const say=(what:string,t:Touch[])=>{if(process.env.HOLDS)process.stderr.write('> '+what+'\n'+t.map(mm).join('\n')+'\n');};
+/** No more than 5 mm into it, fingers and thumb no more than 20 mm off it and the hollow of the palm 26. */
+const held=(got:Touch[])=>{expect(got.length).toBe(4);for(const t of got){expect(-t.deep,mm(t)).toBeLessThanOrEqual(.005);for(const f of [t.fingers,t.thumb])expect(f,mm(t)).toBeLessThanOrEqual(.02);expect(t.palm,mm(t)).toBeLessThanOrEqual(.026);}};
+describe('hands on what they carry',()=>{
+ it.each([[.03,1],[.12,1],[.2,0],[.3,0],[.5,0],[.7,0],[.95,0],[.23,1],[.385,1],[.54,1],[.85,1],[1.16,1],[1.32,1],[1.47,1],[.95,.5]])('folded section %s m up, end %s',async(y,end)=>{
+  const panel=await art('pit-folded');panel.position.y=y;const far=solid(panel),g=[-1,1].map(s=>sectionGrip(V(0,y,0),0,end,s,s<0?.045:-.045));
+  const got=await touches(far,i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}));say(y+' '+end,got);if(end%1===0)held(got);
+ },60000);
+ const upright=async(what:string,far:(p:T.Vector3)=>number,both:readonly ReturnType<typeof uprightOf>[])=>{
+  const at=V(0,.1,0),got=await touches(far,i=>{const s=i?1:-1,p=uprightPlace(both[i]);return {at:V(s*p.spread,0,p.reach),yaw:Math.PI,hands:uprightHands(both[i],at,0,s),low:both[i].low??0,lean:.1};});say(what,got);held(got);};
+ it.each(['pit-gate-1m','pit-cable-gate','pit-snake-gate','pit-gate-2m','pit-mega-exit','pit-snake-runner'] as LogisticsKind[])('%s carried upright',async kind=>{
+  const gate=await art(kind),both=[-1,1].map(s=>uprightOf(gate,s,kind));gate.position.y=.1;await upright(kind,solid(gate),both);
+ },60000);
+ it('queue posts carried upright',async()=>upright('queue',p=>Math.min(...[-.64,.64].map(x=>Math.hypot(p.x-x,p.z)-.035)),[postOf(-.64),postOf(.64)]),60000);
+});
