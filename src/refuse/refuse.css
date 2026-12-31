@@ -2,7 +2,7 @@
 .rr-plan .c{fill:#2c4663}.rr-plan .s{fill:#6f87a3}.rr-plan .f{fill:#c9d6e4}.rr-plan .l{fill:#5fd39a}.rr-plan .g{fill:#ffd269}.rr-plan .t{fill:#ffffff18;stroke:#ff9d5c;stroke-width:.5}.rr-plan .d{fill:none;stroke:#ff9d5c;stroke-width:.5}
 .rr-got{font-style:normal;color:#ffd269;letter-spacing:1px}.rr-stars{grid-column:1/-1;display:flex;justify-content:center;gap:10px;font:900 40px/1 system-ui}.rr-stars b{color:#2c4663}.rr-stars b.on{color:#ffd269;text-shadow:0 2px 10px #ffb02e88}
 /* The horn and creep sit under the right thumb, where the levers are on a forklift. */
-.rr-job[data-lever=false] .pt-mid{position:static;transform:none;translate:none;margin:0 0 4px auto;align-self:flex-end;justify-items:end}.rr-job[data-lever=false] .pt-mid button{min-height:52px;padding:6px 18px}
+.rr-job[data-lever=false] .pt-mid{position:static;transform:none;translate:none;margin:0 0 4px auto;align-self:flex-end;justify-items:end}.rr-job[data-lever=false] .pt-mid button{min-height:52px;min-width:72px;padding:6px 18px}/* Never narrower than the word: Safari sometimes squeezed them to 38 when the phone was turned. */
 /* Driving needs no lever, and the lift needs no stick. */
 .rr-job[data-lever=false] .pt-levers{display:none}.rr-job[data-lever=true] :is(.pt-stick,.pt-zone,.pt-mid){display:none}.rr-job[data-lever=true] .pt-drive{justify-content:flex-end}
 .rr-job[data-lever=true] .pt-drive .pt-lift button{width:96px;height:96px;font-size:1.4rem}.rr-job[data-lever=true] .pt-lift small{font-size:.76rem}.rr-job[data-lever=true] .pt-lift button:first-child{padding-bottom:26px}.rr-job[data-lever=true] .pt-lift button:nth-child(2){padding-top:26px}

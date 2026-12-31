@@ -24,6 +24,8 @@ import {signalHands} from './refuse-banksman';
 import {STUCK,fitOf} from './lorry-drive';
 import {BIG,BODY,CONCOURSE,LORRY,TURNING,local,type Point,type Spot} from './refuse-plan';
 import {HOOKED_Y,LID_OPEN,liftAt,litterHeight,poseLift,posePacker,poseWheels} from './refuse-rig';
+import {RefuseRats} from './refuse-rats';
+import {RatsView} from './refuse-rats-view';
 import {RefuseSim,SLUNG,shoulder,type Agent} from './refuse-sim';
 import {CHOOSE,COMPLETE,levelFor,type RefuseState} from './refuse-state';
 /** Draws the round exactly as the simulation has it, and films whatever the player is doing. */
@@ -50,6 +52,7 @@ export class RefuseScene{
  /** For anybody steering by the numbers: which way the arrow points from where they face, and how far is left. */way={turn:0,off:0};
  readout={text:'',hint:'',ok:false,hot:false};onFrame?:()=>void;
  private readonly people:CrewCast;private readonly finished=new Map<Agent,CrewSkinId>();private readonly door:CabDoor;private readonly rosa=makeMojoCrew('performer',1);private cup:CupInTheBin|null=null;private end:CrewTurnsUp|null=null;private waited=0;/** the ending has been seen, or there is none to see */over=true;
+ /** Rats, when the rubbish is left. They look at the round; it does not know they are there. */readonly rats:RefuseRats;private readonly ratsView:RatsView;
  static async create(host:HTMLElement,state:RefuseState,audio:AudioEngine):Promise<RefuseScene>{const sim=new RefuseSim(state),[art,me,mate]=await Promise.all([loadRefuseArt(sim.plan.things),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]);return new RefuseScene(host,sim,art,audio,me,mate);}
  private constructor(private readonly host:HTMLElement,sim:RefuseSim,private readonly art:RefuseArt,audio:AudioEngine,me:CrewTemplate|null,mate:CrewTemplate|null){if(import.meta.env.DEV)(window as any).__rr=this;
   this.sim=sim;const p=sim.plan,light=SKY[p.n-1];
@@ -78,7 +81,7 @@ export class RefuseScene{
   cast.forEach(([a,who,model],i)=>{const put=(m:CrewTemplate|null)=>{if(this.dead)return;if(m){this.people.add(who,this.actors.get(a)!,m,13+i*16);if(i>1)void this.renderer.compileAsync(this.world,this.camera);}else{this.finished.delete(a);dress(this.actors.get(a)!,i<2?CLEANERS:LORRY_CREW);}};if(model)put(model);else if(model===undefined)void loadCrewSkin(who).then(put);});
   const bar=this.rosa.actors[0];bar.root.visible=false;this.world.add(bar.root);void loadCrewSkin(WHO.bar).then(m=>{if(this.dead||!m)return;this.people.add(WHO.bar,bar,m,71);void this.renderer.compileAsync(this.world,this.camera);});
   this.crowd=audienceMesh(Array.from({length:90},(_,i)=>({position:V(-14+(i*7.3)%28,0,-27-(i*3.7)%7),seated:false,yaw:PI})),p.n*7);this.crowd.reveal(1);this.crowd.group.traverse(o=>{o.frustumCulled=false;});this.world.add(this.crowd.group);
-  this.arrow=this.buildTape();this.bay=this.buildBay();
+  this.arrow=this.buildTape();this.bay=this.buildBay();this.rats=new RefuseRats(sim,this.reduced);this.ratsView=new RatsView(this.rats,()=>void this.renderer.compileAsync(this.world,this.camera));this.world.add(this.ratsView.group);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
@@ -195,9 +198,9 @@ export class RefuseScene{
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
   // Real time on slow pictures too: several small steps, never slow motion.
-  const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05)),live=this.sim.state.stage!==CHOOSE&&this.sim.state.stage!==COMPLETE;for(let i=0;i<n;i++){if(live)this.sim.step(run/n);else this.sim.time+=run/n;this.place(run/n);}
-  this.ending(gone);this.people.update(gone*(live?this.pace:1),this.camera,this.host.clientHeight);this.read();this.pointTheWay();this.squads.forEach(s=>s.update());for(const c of this.copies)c.update();this.film(gone);this.quality.frame(now);this.renderer.render(this.world,this.camera);
-  Object.assign(this.host.dataset,{rendered:'true',people:String([...this.finished.values(),WHO.bar].filter(w=>this.people.skin(w)).length),ending:this.end?.stage??'',door:this.sim.door.toFixed(2),turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
+  const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05)),live=this.sim.state.stage!==CHOOSE&&this.sim.state.stage!==COMPLETE;for(let i=0;i<n;i++){if(live){this.sim.step(run/n);this.rats.step(run/n);}else this.sim.time+=run/n;this.place(run/n);}
+  this.ending(gone);this.people.update(gone*(live?this.pace:1),this.camera,this.host.clientHeight);this.read();this.pointTheWay();this.squads.forEach(s=>s.update());for(const c of this.copies)c.update();this.film(gone);this.ratsView.update(run,this.camera);this.quality.frame(now);this.renderer.render(this.world,this.camera);
+  Object.assign(this.host.dataset,{rendered:'true',rats:String(this.ratsView.shown),people:String([...this.finished.values(),WHO.bar].filter(w=>this.people.skin(w)).length),ending:this.end?.stage??'',door:this.sim.door.toFixed(2),turn:this.way.turn.toFixed(2),off:this.way.off.toFixed(2),clock:this.sim.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();
  }
- destroy(){this.dead=true;this.end?.dispose();this.cup?.dispose();this.people.dispose();this.rosa.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const c of this.crews)c.dispose();for(const o of this.crowd.owned)o.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+ destroy(){this.dead=true;this.ratsView.dispose();this.end?.dispose();this.cup?.dispose();this.people.dispose();this.rosa.dispose();cancelAnimationFrame(this.raf);this.observer.disconnect();this.quality.end();for(const c of this.crews)c.dispose();for(const o of this.crowd.owned)o.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

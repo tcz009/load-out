@@ -119,6 +119,20 @@ Every eye fault so far had one of three causes. The faces were made with the iri
 ## The guard dog
 `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/dog.py -- RAW.glb WORKDIR OUT.glb` lightens the raw model, bakes its picture, gives it 25 bones and eyelids (15 seconds). It has no moves in the file: `src/render/guard-dog.ts` walks, sits, looks and wags it, `src/site-service/gate-dog.ts` puts it on the car park gate, and `tests/guard-dog.test.ts` measures its paws and tail against the ground.
 
+## The site rat
+No raw model and no paid service: `rat.py` is the whole rat, as sums. `blender -b --factory-startup --python-exit-code 1 -P scripts/crew-3d/rat.py -- OUTDIR` writes `rat.glb` (30 seconds, no picture drawn, so no heavy turn needed). `rat.rgb` beside it is the picture as plain bytes, for tests only.
+
+- **Shapes:** each part is a formula (`body`, `head`, `hand`...), turned into an even skin, thinned, and laid back on the formula. Change a number there, not in the mesh.
+- **Fur:** about 9,500 locks are painted one by one on the real surface, front over back, so no seam shows. Over them stand about 610 small cards of cut-out hair (`fluff`), laid like slates, each with the colour of the paint under its root. They are what makes the outline soft. Their four little pictures are drawn by `tile`. Longer or steeper cards make a hedgehog of it, and equal ones look like roof tiles. The lighter figure has no cards, only 110 solid tips.
+- **Head:** drawn at its first size and made 1.17 times bigger as the very last step (`grow`), so every number on the face stays in the first size. `onHead` in `rat-figure.ts` does the same sum.
+- **Mouth:** shut by its shape, not by turning the jaw: the jaw stands up inside the muzzle and only what is hidden at rest is painted dark. The two front teeth have a bone of their own and wait inside the lip until the mouth opens.
+- **Ears:** a material of their own that glows a little, and no shadow from them, or a black patch lands on the neck.
+- **Bones:** 37, all with no turn at rest and all standing alone in the game, so one can be made fatter without the next. `belly` only does something when it sits: it drops the pot belly forward. `src/render/rat-figure.ts` moves them: run, creep, sniff, sit and nibble, look, blink, ears, tail. There are no moves in the file.
+- **RatFar** in the same file is the lighter figure on the same bones.
+- `PICTURES=FOLDER node scripts/crew-3d/rat-view.mjs RAT.glb OUT sheet film` draws the approved picture beside the model, the phone views and the film frames. `RAT_GLB=RAT.glb npx vitest run tests/rat-figure.test.ts` measures feet, tail, hands and nose on a build that is not in the game yet. `node scripts/crew-3d/rat-in-job.mjs RAT.glb OUT` stands three in the real Rubbish Round, in its own light, on both phone shapes and close up.
+- **In the job:** `src/refuse/refuse-rats.ts` decides everything they do (no drawing, `RAT_SIZE` is the one number for their size) and `refuse-rats-view.ts` draws it. They look at the round and the round does not know they are there. For a dog, put it in `scares`; for a line from somebody, listen to `onEvent`. `node scripts/crew-3d/rat-shift.mjs cost|film|still OUT` measures a frame, films a messy shift, or takes sideways stills.
+- The eyes face a little outwards, both the same, and both turn together. The lids slope down to the outside only a little and the mouth curves up at both ends: that is what makes it friendly, so keep both.
+
 ## The driver's hands in a forklift cab
 
 The driver has a model of their own, made from sums and not from a crew model: `cab_hand_shape.py` holds the bones, the shape and the two grips (rim and knob), `cab_hand.py` turns it into `src/plant/driver-arm-data.ts`.
