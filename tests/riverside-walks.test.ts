@@ -10,7 +10,7 @@ vi.mock('../src/plant/native-plant',async load=>({...await load<object>(),loadPl
 vi.mock('../src/site-service/event-yard-wear',async load=>({...await load<object>(),yardSky:()=>null}));
 vi.mock('../src/nye/riverside-art',async load=>({...await load<object>(),kitArt:async()=>new T.Group()}));
 class FakeEl{dataset:Record<string,string>={};style={};width=0;height=0;clientWidth=844;clientHeight=390;setAttribute(){}prepend(){}append(){}remove(){}addEventListener(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){},width:1}),set:()=>true});}}
-beforeAll(()=>{Object.assign(globalThis,{window:{addEventListener(){}},document:{createElement:()=>new FakeEl(),hidden:false},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
+beforeAll(()=>{Object.assign(globalThis,{window:{addEventListener(){}},document:{createElement:()=>new FakeEl(),querySelector:()=>null,hidden:false},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 type Person={root:T.Object3D};
 type Inside={pools:Record<string,Person[]>;loose:Map<string,{root:T.Object3D;roll?:T.Object3D;flat?:T.Object3D}>;fences:Map<string,{panels:T.Object3D[]}>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,out:boolean):void;sync(s:RiversideState):void;advance(dt:number):void;claimed:string[];idle:boolean;time:number;leaving?:unknown;fire(c:number):void;clearCrews(c:boolean):Promise<void>;radioCheck():void;sendVans():Promise<void>};
 /** One small step, and the longest any stage may take before it counts as jammed. */
