@@ -24,6 +24,10 @@ for(const [hands,w,h] of [['touch',390,844],['keys',844,390]] as const)test('The
  expect(o.stand.some(Boolean)).toBe(false);expect(o.stillages.every(l=>l.at==='gone'||l.at==='lorry')).toBe(true);expect(o.stillages.flatMap(l=>l.pieces).sort((a,b)=>a-b)).toEqual(PIECES.map((_,i)=>i));expect(o.mine).toBeGreaterThan(0);expect(o.runs).toBeGreaterThan(0);
  await onBoard(page,s);expect(errors).toEqual([]);
 });
+for(const [w,h] of [[390,844],[844,390]] as const)test('The no-crane end by nothing but the pointer on foot, '+w+' by '+h,async({page},info)=>{
+ test.setTimeout(SLOW?3000000:1200000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','walk');
+ await playEnd(page,{hands:'touch',pointer:true,most:SLOW?2900000:1100000,shot:async n=>{await page.screenshot({path:info.outputPath('end-pointer-'+n+'.png')});}});const o=await saved(page);expect(o.stand.some(Boolean)).toBe(false);expect(o.mine).toBeGreaterThan(0);expect(errors).toEqual([]);
+});
 test('The no-crane end: crew finish it from half way, mid drive, after leaving and coming back',async({page})=>{
  test.setTimeout(SLOW?1500000:500000);const s=await open(page,after(j=>j.s.time>150&&j.motion.carrying&&Math.abs(j.motion.pose.speed)>1));await expect(s).toHaveAttribute('data-phase','work');await expect(s).toHaveAttribute('data-aboard','true');expect(await s.getAttribute('data-loads')).toContain('forks:');
  await s.locator('.pt-head [data-pt=exit]').click();await expect(s).toHaveCount(0);const was=await saved(page);await enter(page);await expect(s).toHaveAttribute('data-aboard','true');const now=await saved(page);expect(now.stand).toEqual(was.stand);expect(now.stillages.map(l=>l.pieces)).toEqual(was.stillages.map(l=>l.pieces));

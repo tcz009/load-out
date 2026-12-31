@@ -12,5 +12,5 @@ export const HOW_TO_FRENZY:HowTo={
   'When it is all on, press [STRAP & SEND].',
  ],
  controls:'Stick to drive, lever for the forks. [FREE CAM] lets you look round.',
- good:'No bumps, the weight even, and inside the time.',
+ good:'Everything on, no bumps, and inside the time.',
 };

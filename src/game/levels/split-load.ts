@@ -1625,7 +1625,7 @@ export const SPLIT_LOAD_LEVELS: LevelDef[] = [
     "number": 105,
     "title": "Big and Little",
     "client": "Encore Productions",
-    "brief": "An 18-tonner and a 7.5-tonner on the same job. Keep both loads legal and balanced.",
+    "brief": "An 18-tonner and a 7.5-tonner on the same job. Keep both loads neat and tidy.",
     "vehicleId": "rigid18",
     "vehicleIds": [
       "rigid18",
