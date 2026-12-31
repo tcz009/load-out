@@ -1,3 +1,4 @@
+import {setList,setText} from '../ui/steady-text';
 import type {AudioEngine} from '../game/audio';
 import {JobSound,type KitFamily} from '../game/job-sound';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
@@ -89,23 +90,25 @@ export class StadiumChangeoverJob{
   this.value('milestones').innerHTML=STADIUM_STAGES.map((p,i)=>'<span class="'+(i<s.history.length?'done':i===s.stage?'active':'')+'">'+(i<s.history.length?'✓ ':i+1+' ')+p.label+'</span>').join('');
   this.value('title').textContent=s.mode==='complete'?'Summer complete · football restored':s.mode==='show'?stage.label+' · ready':stage.label;
   this.value('brief').textContent=s.mode==='complete'?'All 15 original tagged items and both pitch-protection batches returned to their original locations.':stage.brief;
-  let html='';
-  if(!this.ready)html='<p>Loading the real venue models…</p>';
-  else if(s.mode==='complete')html='<div class="stadium-result">Summer score <strong>'+summerScore(s)+'/100</strong><p>15 / 15 original stock + 2 / 2 protection batches accounted for · five event handovers</p>'+s.history.map((h,i)=>'<p>'+STADIUM_STAGES[i].label+' · '+h.score+'/100</p>').join('')+'</div>';
-  else if(s.mode==='show')html='<div class="stadium-result"><strong>'+stageScore(s)+'/100</strong><p>Layout approved · inspect the actual stadium.</p></div>'+btn('next',s.stage===4?'FINISH SUMMER':'NEXT CONVERSION');
+  // Every piece stands on its own: the crew change one of them at a time, and a finger may be on another.
+  const box=this.value('controls'),pieces:[string,string][]=[],stock=transfers.map(k=>[k.id,btn('stock','<b>'+k.id+' · '+k.label+'</b><small>'+LOCATIONS[s.stock[k.id]]+' → '+LOCATIONS[stage.target[k.id]]+'</small>',k.id,this.selected===k.id)] as const);let words:string[]=[];
+  if(!this.ready)pieces.push(['loading','<p>Loading the real venue models…</p>']);
+  else if(s.mode==='complete')pieces.push(['result','<div class="stadium-result">Summer score <strong>'+summerScore(s)+'/100</strong><p>15 / 15 original stock + 2 / 2 protection batches accounted for · five event handovers</p>'+s.history.map((h,i)=>'<p>'+STADIUM_STAGES[i].label+' · '+h.score+'/100</p>').join('')+'</div>']);
+  else if(s.mode==='show')pieces.push(['result','<div class="stadium-result"><strong>'+stageScore(s)+'/100</strong><p>Layout approved · inspect the actual stadium.</p></div>'],['next',btn('next',s.stage===4?'FINISH SUMMER':'NEXT CONVERSION')]);
   else if(pitch){
    const round=PITCH_ROUNDS.find(r=>s.pitchCursor>=r.from&&s.pitchCursor<r.to)!;
    const choices=PITCH_ACTIONS.slice(round.from,round.to);
-   html='<section class="stadium-pitch"><strong>'+round.label+' · '+(s.pitchCursor-round.from)+' / '+(round.to-round.from)+'</strong><p>CREW BRIEF · '+pitch.label+'.</p><p>Pitch: '+(inventory.whiteLaid?'White flooring over groundsheet':inventory.underlayLaid?'Groundsheet down':'Uncovered')+'</p><div class="stadium-destinations">'+choices.map(a=>btn('pitch',a.label,a.id)).join('')+'</div></section>';
+   words=[round.label+' · '+(s.pitchCursor-round.from)+' / '+(round.to-round.from),'CREW BRIEF · '+pitch.label+'.','Pitch: '+(inventory.whiteLaid?'White flooring over groundsheet':inventory.underlayLaid?'Groundsheet down':'Uncovered')];
+   pieces.push(['pitch','<section class="stadium-pitch"><strong data-word></strong><p data-word></p><p data-word></p><div class="stadium-destinations">'+choices.map(a=>btn('pitch',a.label,a.id)).join('')+'</div></section>']);
   }
-  else if(stageReady(s))html='<p>All tagged items in the correct game locations.</p>'+btn('confirm','CONFIRM HANDOVER · REVEAL');
+  else if(stageReady(s))pieces.push(['right','<p>All tagged items in the correct game locations.</p>'],['confirm',btn('confirm','CONFIRM HANDOVER · REVEAL')]);
   else {const selected=this.selected&&STADIUM_STOCK.find(k=>k.id===this.selected);
-   if(s.stage===0&&HANDS_ON_STOCK.some(id=>s.stock[id]!==stage.target[id]))html+='<section class="stadium-hands"><strong>The no-crane end</strong><p>Take that stand apart by hand with your mate, and run it out on the forklift. '+HANDS_ON_STOCK.join(', ')+' come off the board when it’s clear.</p>'+btn('hands','DO IT BY HAND')+'</section>';
-   html+='<p class="stadium-subhead">TRANSFER BOARD · '+transfers.length+' remaining</p><div class="stadium-stock">'+transfers.map(k=>btn('stock','<b>'+k.id+' · '+k.label+'</b><small>'+LOCATIONS[s.stock[k.id]]+' → '+LOCATIONS[stage.target[k.id]]+'</small>',k.id,this.selected===k.id)).join('')+'</div>';
-   if(selected)html+='<p class="stadium-subhead">MOVE '+selected.id+' · CHOOSE DESTINATION</p><div class="stadium-destinations">'+Object.entries(LOCATIONS).map(([id,label])=>btn('destination',label,id)).join('')+'</div>';
-   if(moves.length<transfers.length)html+='<small>Return obsolete event-floor kit before the next install.</small>';
+   if(s.stage===0&&HANDS_ON_STOCK.some(id=>s.stock[id]!==stage.target[id]))pieces.push(['hands','<section class="stadium-hands"><strong>The no-crane end</strong><p>Take that stand apart by hand with your mate, and run it out on the forklift. '+HANDS_ON_STOCK.join(', ')+' come off the board when it’s clear.</p>'+btn('hands','DO IT BY HAND')+'</section>']);
+   words=['TRANSFER BOARD · '+transfers.length+' remaining'];pieces.push(['board','<p class="stadium-subhead" data-word></p>'],['stock','<div class="stadium-stock"></div>']);
+   if(selected)pieces.push(['move','<p class="stadium-subhead">MOVE '+selected.id+' · CHOOSE DESTINATION</p>'],['where','<div class="stadium-destinations">'+Object.entries(LOCATIONS).map(([id,label])=>btn('destination',label,id)).join('')+'</div>']);
+   if(moves.length<transfers.length)pieces.push(['obsolete','<small>Return obsolete event-floor kit before the next install.</small>']);
   }
-  this.value('controls').innerHTML=html;this.value('message').textContent=this.message;
+  setList(box,pieces);box.querySelectorAll('[data-word]').forEach((e,i)=>setText(e,words[i]));const board=box.querySelector('.stadium-stock');if(board)setList(board,stock);this.value('message').textContent=this.message;
   this.value('manifest').innerHTML=STADIUM_STOCK.map(k=>'<p><b>'+k.id+' '+k.label+'</b> · '+LOCATIONS[s.stock[k.id]]+'</p>').join('')+PITCH_PROTECTION_STOCK.map((k,i)=>'<p><b>'+k.id+' '+k.label+'</b> · '+(i?inventory.flooring:inventory.underlay)+'</p>').join('');
   for(const b of this.root.querySelectorAll<HTMLButtonElement>('.stadium-views button,[data-stadium=restart]'))b.disabled=!this.ready;
  }
