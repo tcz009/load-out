@@ -39,5 +39,13 @@ The rigger is the player, in the cab and on foot; Lee and Maya lay; Sam looks in
 ## Nobody through anybody (rule 2)
 No person and no mat in anybody's hands goes through another person. The looking ahead is in `src/plant/book-ahead.ts` and any job on foot can use it; `tests/mat-round.test.ts` watches the whole job. Whoever is held up always has a way out: another way round, a step back, a colleague who steps aside, or a line on the screen that says who needs room. The player is never moved by force.
 
+The player never waits long for the crew. All of this is **GUESS**, chosen by the builder and not by the owner:
+- One open place is always kept for the player when they are on foot, and a place somebody has only set off for becomes theirs if there is no other.
+- Whoever is stood by the player, by their place or on the straight line to it steps aside once the player has waited 0.8 s.
+- Somebody knelt finishes the connector they are on, gets up, makes room and comes back for the other one. Nobody gets up half way through a turn of the key.
+- Whoever the player is waiting for looks round at them. Nobody says anything new.
+- The player goes along the free side of somebody in their way and stops only when they walk at the middle of them, within 12 cm.
+- A mat let go of out of line lands up to 0.3 m out, as before, but never on one of the crew: it lands less far out, or there is no DROP IT until they have moved.
+
 ## Later slices
 Bringing it all back up, and more forklifts on a bigger area (rule 58).

@@ -1,7 +1,7 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {MatAssist} from '../src/flooring/mat-assist';
-import {MatJob,freshSave,readSave} from '../src/flooring/mat-job';
-import {GUESS,TILES,needs} from '../src/flooring/mat-plan';
+import {MatJob,OUT,freshSave,readSave} from '../src/flooring/mat-job';
+import {GUESS,TILES,needs,tileSpot} from '../src/flooring/mat-plan';
 import {pedestrianClear} from '../src/render/pedestrian-nav';
 import {playMats} from './e2e/mat-run-player';
 import {Clash} from './mat-bodies';
@@ -34,6 +34,14 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   for(const mat of [false,true])for(const face of [0,1.57,3.14])for(const off of [0,.1,-.2,.2,.45]){
    const {j,h,o}=meet(off,face,mat),c=new Clash();let still=0,longest=0,t=0;for(;t<6&&j.me.z<7.4;t+=1/fps){h.t=o.t=2.2;const x=j.me.x,z=j.me.z;for(let left=1/fps;left>1e-6;left-=STEP){const dt=Math.min(left,STEP);j.step(dt,{want:{x:0,z:1}});c.at(dt,j);}still=Math.hypot(j.me.x-x,j.me.z-z)<.1/fps?still+1/fps:0;longest=Math.max(longest,still);}
    const what=[mat?'with a mat':'hands free','off',off,'facing',face].join(' ');expect(c.total,what).toBe(0);if(Math.abs(off)<.12){expect(j.me.z,what).toBeLessThan(6);expect(j.waitedFor,what).toBe(h);}else{expect(j.me.z,what).toBeGreaterThan(7.3);expect(longest,what).toBeLessThan(.5);}}
+ });
+ it('a mat let go of out of line never comes down on one of the crew, who may be knelt or laying right beside it',()=>{
+  let dropped=0,held=0;for(const beside of [21,23,25])for(const how of ['lay','join'] as const)for(const turn of [-.3,0,.3])for(const dx of [-.45,-.2,0,.2,.45])for(const dz of [-.3,0,.3]){
+   const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<20?3:0);s.fork.pose={...s.fork.pose,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew,i=j.openTiles()[0],t=tileSpot(i),n=tileSpot(beside);
+   Object.assign(o.walk,{x:3.2,z:-3});o.job='join';o.tile=0;s.tiles[0]=2;h.tile=beside;if(how==='join')s.tiles[beside]=2;h.job=how;h.t=.1;Object.assign(h.walk,{x:n.x,z:n.z-OUT,heading:0});
+   Object.assign(j.me,{x:t.x+dx,z:t.z-OUT+dz,heading:turn});j.hands=i;const c=new Clash();c.at(0,j);if(c.worst>.005||j.crew.some(k=>k!==o&&Math.hypot(k.walk.x-j.me.x,k.walk.z-j.me.z)<.5))continue;/* nobody can be stood like that */
+   if(j.ready()?.act!=='put'){held++;continue;}j.press();dropped++;for(let u=0;u<.6;u+=STEP){j.step(STEP,{});c.at(STEP,j);}expect(c.total,[beside,how,turn,dx,dz].join(' ')+JSON.stringify(c.secs)).toBe(0);}
+  expect(dropped).toBeGreaterThan(20);expect(held).toBeGreaterThan(0);
  });
  it('somebody knelt in the way finishes the connector they are on, then lets the player by and comes back for the other',()=>{
   const {j,h,o}=meet(0,3.14,true);Object.assign(h,{job:'lay'});j.s.tiles[20]=0;j.me.z=4.9;const up:number[]=[];const job=():string=>h.job;let was=job(),at=0,back=false;

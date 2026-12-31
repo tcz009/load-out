@@ -165,7 +165,14 @@ export class MatJob{
  private laden(who:Hand|'me'){return who==='me'?this.hands>=0:who.job==='carry'||who.job==='clear'&&who.then==='carry';}
  private how(who:Hand|'me'):How{if(this.laden(who))return 'carry';if(who==='me')return this.put?this.fallen<.5?'lay':'kneel':'free';return who.job==='take'?'take':who.job==='lay'?who.t<MAT_FALLS*this.brisk?'lay':'kneel':who.job==='join'?'kneel':'free';}
  /** The floor somebody takes up as they stand, with their arms and whatever is in them. */
- taken(who:Hand|'me',how=this.how(who)){return stood(this.walkOf(who),how);}
+ taken(who:Hand|'me',how=this.how(who)){const l=stood(this.walkOf(who),how),p=this.put;return who==='me'&&p&&how==='lay'?[...l,...this.coming(p.tile,p)]:l;}
+ /** The floor the player's mat goes over on its way from their hands to where it lands. */
+ private coming(i:number,to:{x:number;z:number;yaw:number}):Floor[]{const m=this.me,t=tileSpot(i),a=ahead(m,MAT_HALF,.12,HELD_TO),h=Math.round(m.heading/(Math.PI/2))*Math.PI/2+to.yaw;return [0,.25,.5,.75,1].map(u=>({x:a.x+(t.x+to.x-a.x)*u,z:a.z+(t.z+to.z-a.z)*u,hx:MAT_HALF,hz:a.hz+(MAT_HALF-a.hz)*u,yaw:m.heading+wrapAngle(h-m.heading)*u}));}
+ /** Where the mat lands if the player lets go now: bang on, or as far out as they are, up to .3 m. Less far out when it would come down on one of the crew, and null when it would anyway. */
+ private get landing():{x:number;z:number;yaw:number;good:boolean}|null{
+  const e=this.miss;if(!e)return null;const far=Math.hypot(e.x,e.z),good=far<.17&&Math.abs(e.yaw)<.2,k=.3/Math.max(.3,far),yaw=good?0:clamp(e.yaw,-.4,.4)||.01;
+  for(const f of good?[0]:[1,.7,.4,.2]){const o={x:e.x*k*f,z:e.z*k*f,yaw:yaw*f,good},mine=this.coming(this.hands,o);if(!this.crew.some(h=>clash(mine,this.taken(h),0)))return o;}return null;
+ }
  /** Would this be on anybody as they stand now? */
  private onAny(who:Hand|'me',mine:readonly Floor[],spare=.02){return this.others(who).some(o=>clash(mine,this.taken(o),spare));}
  private trip(who:Hand|'me',what:Errand):Trip{
@@ -177,7 +184,7 @@ export class MatJob{
  private later(who:Hand|'me',tight=false):Later{
   const w=this.walkOf(who),p:Pose={x:w.x,z:w.z,heading:w.heading},full=this.laden(who),trip=this.trips.get(who);if(w.plan&&trip&&(who==='me'?!this.put:w.left>0||who.job==='fetch'||who.job==='carry'))return along(w.plan,trip,w.at);
   if(who==='me'){
-   if(this.put){const falls=.55-this.fallen,e=w.route?.at(-1),f=tileSpot(this.put.tile),q=e?{x:e.x,z:e.z,heading:Math.atan2(f.x-e.x,f.z-e.z)}:p,now=e?[...stood(p,'kneel'),...stood(q,'kneel')]:stood(p,'kneel');return t=>t<falls?[...stood(p,'lay'),...now]:t<1?now:stood(q,'kneel');}
+   if(this.put){const falls=.55-this.fallen,e=w.route?.at(-1),f=tileSpot(this.put.tile),q=e?{x:e.x,z:e.z,heading:Math.atan2(f.x-e.x,f.z-e.z)}:p,now=e?[...stood(p,'kneel'),...stood(q,'kneel')]:stood(p,'kneel');const mat=falls>0?this.coming(this.put.tile,this.put):[];return t=>t<falls?[...stood(p,'lay'),...mat,...now]:t<1?now:stood(q,'kneel');}
    const n=Math.hypot(this.wish.x,this.wish.z),v=n>.12&&this.pressed<.3?SITE_WALK*(full?LADEN:1)*Math.min(1,n)/n:0,room=full||this.mode==='walk'&&!!this.nearLoad()&&this.spare.length>0;
    // They get no further that way than the first of the crew.
    let far=v*n*1.2;if(v)for(let d=.15;d<=far;d+=.15){const f=d/Math.max(n,1e-6),q={x:p.x+this.wish.x*f,z:p.z+this.wish.z*f,heading:p.heading};if(this.crew.some(h=>clash(stood(q,full?'carry':'free'),this.taken(h)))){far=Math.max(0,d-.15);break;}}
@@ -331,7 +338,9 @@ export class MatJob{
  private foot(dt:number,input:JobInput,look:boolean){
   const p=this.put,me=this.me,want=p?{x:0,z:0}:input.want??{x:0,z:0},push=Math.hypot(want.x,want.z)>.12;if(this.hands>=0&&!p)this.aim();this.fallen=p?this.fallen+dt:0;this.wish=want;
   const was={x:me.x,z:me.z,heading:me.heading};if(push&&me.plan)me.stop();
-  if(me.plan){if(look&&me.left>0&&!this.stillClear('me')||me.busy&&!this.tread('me',dt))me.stop();}
+  // Feet still while the mat goes down with one of the crew close by: it would swing round with them.
+  if(p&&this.fallen<.46&&this.crew.some(h=>gap(h.walk,me)<2.6))me.halt();
+  else if(me.plan){if(look&&me.left>0&&!this.stillClear('me')||me.busy&&!this.tread('me',dt))me.stop();}
   else{
    const solids=this.around('me'),pace=p||this.hands>=0?LADEN:1,how=this.how('me'),old=stood(was,how),free=()=>this.may('me',old,stood(me,how));
    // Up against somebody they go along them, as they would along a wall.
@@ -359,7 +368,7 @@ if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,wa
   this.slip=0;
  }
  /** Somebody in the way of the mat the player is about to take or put down. */
- private get blocked():Hand|null{const m=this.mode,on=(how:How)=>this.crew.find(h=>clash(stood(this.me,how),this.taken(h),.012))??null;if(m==='walk')return this.nearLoad()&&this.spare.length?on('carry'):null;if(m==='carry'){const e=this.miss;return e&&Math.hypot(e.x,e.z)<.62?on('lay'):null;}return null;}
+ private get blocked():Hand|null{const m=this.mode,on=(how:How)=>this.crew.find(h=>clash(stood(this.me,how),this.taken(h),.012))??null;if(m==='walk')return this.nearLoad()&&this.spare.length?on('carry'):null;if(m==='carry'){const e=this.miss;if(!e||Math.hypot(e.x,e.z)>=.62)return null;const h=on('lay');if(h||this.landing)return h;const mine=this.coming(this.hands,{x:0,z:0,yaw:0});return this.crew.find(c=>clash(mine,this.taken(c),0))??null;}return null;}
  private turned(sweet:boolean){const p=this.put!;p.turn=0;p.keys--;if(!sweet)p.clean=false;this.say(sweet?'key':'over',sweet?'':'Bit far. Let go on the green.');if(!p.keys)this.finish();}
  private finish(){const p=this.put!;this.s.tiles[p.tile]=3;this.s.mine++;if(p.clean){this.s.clean++;this.streak++;}else this.streak=0;this.put=null;this.hands=-1;this.me.stop();this.say('join',p.clean?this.streak>2?this.streak+' clean ones on the trot.':'Lovely. Dead flush.':'That’s in.');}
  /** Where the fasteners being turned are: along the edge that meets a mat already down. */
@@ -383,8 +392,8 @@ if(go(want)||!push){if((this.along-=dt)<=0)this.slip=0;}else this.pastThem(dt,wa
   else if(r.act==='up'){s.aboard=true;me.stop();this.say('up');}
   else if(r.act==='take'){const l=this.nearLoad()!,t=this.openTiles();l.left--;this.hands=t.length?t.reduce((a,b)=>gap(tileSpot(b),me)<gap(tileSpot(a),me)?b:a):TILES;me.stop();this.say('take',l.left===0?'Last one off that pallet.':'');}
   else if(r.act==='put'){
-   const e=this.miss!,i=this.hands,t=tileSpot(i),good=Math.hypot(e.x,e.z)<.17&&Math.abs(e.yaw)<.2,q=Math.PI/2,h=forward(Math.round(me.heading/q)*q),side=this.side(me,i),k=.3/Math.max(.3,Math.hypot(e.x,e.z));
-   this.put={tile:i,x:good?0:e.x*k,z:good?0:e.z*k,yaw:good?0:clamp(e.yaw,-.4,.4)||.01,keys:side?GUESS.keys:0,turn:0,clean:good,wide:!good,side:side??{x:0,z:-1}};this.hands=-1;const stand=side??{x:-h.x,z:-h.z},to={x:t.x+stand.x*OUT,z:t.z+stand.z*OUT};if(!me.goTo(to,t,this.around('me')))me.goTo(me,t,this.around('me'));
+   const l=this.landing;if(!l)return;const {good}=l,i=this.hands,t=tileSpot(i),q=Math.PI/2,h=forward(Math.round(me.heading/q)*q),side=this.side(me,i);
+   this.put={tile:i,x:l.x,z:l.z,yaw:l.yaw,keys:side?GUESS.keys:0,turn:0,clean:good,wide:!good,side:side??{x:0,z:-1}};this.hands=-1;const stand=side??{x:-h.x,z:-h.z},to={x:t.x+stand.x*OUT,z:t.z+stand.z*OUT};if(!me.goTo(to,t,this.around('me')))me.goTo(me,t,this.around('me'));
    this.say(good?'clunk':'put',good?'Bang on.':'Bit off. Kick it home.');if(good)this.home();}
   else if(r.act==='kick'){const o=this.put!;o.x*=.36;o.z*=.36;o.yaw*=.36;if(Math.hypot(o.x,o.z)<.05&&Math.abs(o.yaw)<.09){o.x=o.z=o.yaw=0;this.say('clunk','In.');this.home();}else this.say('kick');}
  }
