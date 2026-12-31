@@ -125,3 +125,26 @@ describe('Toilet Compound: a player all over the place with a toilet on',()=>{
   vi.useRealTimers();s.destroy();expect(notes.slice(0,8)).toEqual([]);expect(near).toBeGreaterThan(600);expect(signs).toContain('stop');expect(signs.size).toBeGreaterThan(1);
  },60000);
 });
+describe('Toilet Compound: led by the ground alone',()=>{
+ it.each([1,2,3])('shift %i: a player follows the arrows, then the tape and the banksman, and touches no toilet and nobody',async n=>{
+  vi.useFakeTimers();let state:ToiletState={...startShift(initialToilets({finished:[1,2],hands:true},n),n),finished:[]};const s=await ToiletScene.create(document.createElement('div'),state,{} as never,CREW_KITS[0]) as any,log:string[]=[],drops:string[]=[];s.loop=()=>{};
+  s.onEvent=(e:string)=>{if(/knock|over/.test(e))log.push(e+' '+(s.motion.bump??'')+' at '+[s.motion.pose.x,s.motion.pose.z,s.motion.pose.heading,s.motion.pose.speed].map((v:number)=>v.toFixed(2)).join()+' '+(s.trail.visible?s.lead?.part:'tape')+' '+s.sign);};s.onDrop=(u:any,d:any,by:boolean)=>{drops.push(u.id+' '+d.result);state=setDown(state,u,d,by);s.sync(state);};
+  const m=s.motion,p=m.pose,still={throttle:0,steer:0,lift:0},drive=(i:any)=>{s.input={...i,steer:s.back.sense<0?-i.steer:i.steer};s.time+=1/30;s.advance(1/30);s.pointTheWay();s.passing.update(1/30);s.film(1/30);
+   const x=axle(p),c=m.carried(),rs=footprint(x,p.heading,m.carrying?m.cargo:null,Math.hypot(c.x-x.x,c.z-x.z),0);for(const a of [...s.mates,...s.crew])if(a.root.visible&&rs.some(r=>overlaps(r,{x:a.root.position.x,z:a.root.position.z,hx:.17,hz:.17,yaw:0})))log.push('into somebody at '+s.time.toFixed(1));};
+  const aim=(to:{x:number;z:number},dir:1|-1)=>{const a=axle(p),f=[Math.sin(p.heading),Math.cos(p.heading)],ex=to.x-a.x,ez=to.z-a.z,along=(ex*f[0]+ez*f[1])*dir,left=ex*f[1]-ez*f[0];return Math.max(-1,Math.min(1,-Math.atan(2*left/Math.max(.05,along*along+left*left)*m.chassis.wheelbase)/m.chassis.maxSteer));};
+  let shown=0,back=0;const jobs=[...s.waiting].sort((a:any,b:any)=>a.unit.lot-b.unit.lot);
+  for(const live of jobs){
+   // To the next one by the crew's own way; what is tried here is the way with it on.
+   for(let t=0;t<30;t+=1/30)drive(still);Object.assign(p,homeFor(live.unit));const bot=new ForkliftAssist(trip(live.unit,live.unit.mark));for(let i=0;i<1500&&!(m.carrying&&p.fork>.2);i++)drive(bot.input(m,live.at,1/30));expect(s.onForks,live.unit.id).toBe(live);
+   for(let t=0;t<150&&s.onForks;t+=1/30){
+    const spot=s.tape.position,off=Math.hypot(live.at.x-spot.x,live.at.z-spot.z);
+    if(s.trail.visible){shown+=1/30;const q=s.trail.children[0].position,last=s.trail.children.filter((o:any)=>o.visible).at(-1),tail=s.outline.visible&&Math.cos(s.outline.rotation.y-last.rotation.y)<0,dir=tail?-1:1;if(tail)back+=1/30;drive({throttle:dir*(s.sign==='stop'?0:.5),steer:aim(q,dir),lift:0});}
+    else{const x=axle(p),c=m.carried(),reach=Math.hypot(c.x-x.x,c.z-x.z),h=s.tape.rotation.y+(Math.cos(s.tape.rotation.y-p.heading)<0?Math.PI:0);
+     if(off<.28||s.sign==='stop'&&Math.abs(p.speed)<.02&&off<.3)drive({...still,lift:Math.abs(p.speed)<.02?-1:0});else{const togo=Math.max(.9,Math.min(1.5,off*.5)),g={x:spot.x-Math.sin(h)*(reach+off-togo),z:spot.z-Math.cos(h)*(reach+off-togo)};drive({throttle:.3,steer:aim(g,1),lift:0});}}
+   }
+   expect(drops.at(-1),live.unit.id+' '+log.slice(0,4)).toMatch(new RegExp('^'+live.unit.id+' (bang|near)$'));for(let t=0;t<5;t+=1/30)drive({throttle:-.6,steer:0,lift:0});
+  }
+  console.log('shift',n,'toilets',jobs.length,'arrows shown',shown.toFixed(0),'s, of that in reverse',back.toFixed(0),'s',drops.join(', '));
+  s.destroy();vi.useRealTimers();expect(log).toEqual([]);expect(back/shown).toBeGreaterThan(.3);
+ },120000);
+});
