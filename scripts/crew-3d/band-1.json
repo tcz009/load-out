@@ -1,4 +1,4 @@
-{"name": "Band1", "height": 1.83, "chin": 1.518, "collar": 1.485, "hem": 1.0, "trunk": 0.19, "bootTop": 0.16, "triangles": {"far": 3400},
+{"name": "Band1", "height": 1.83, "drawnSkin": [225, 148, 103], "chin": 1.518, "collar": 1.485, "hem": 1.0, "trunk": 0.19, "bootTop": 0.16, "triangles": {"far": 3400},
  "locks": {"like": [[54, 36, 31], [64, 44, 38], [45, 28, 24]], "near": 0.13, "above": 1.15, "to": [1.5, 1.38]},
  "hoops": {"r": 0.017, "wire": 0.0036, "colour": [196, 198, 202], "at": [[0.1, -0.045, 1.592], [-0.1, -0.045, 1.592]]},
  "cut": {"front": [1.475, 0.082], "side": 1.515, "back": [1.53, -0.025], "wide": 0.058},

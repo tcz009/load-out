@@ -1,4 +1,5 @@
-{"name": "Band5", "height": 1.86, "chin": 1.553, "collar": 1.53, "hem": 0.93, "trunk": 0.24, "bootTop": 0.16, "triangles": {"far": 3400},
+{"name": "Band5", "height": 1.86, "drawnSkin": [206, 124, 84], "chin": 1.553, "collar": 1.53, "hem": 0.93, "trunk": 0.24, "bootTop": 0.16, "triangles": {"far": 3400},
  "hoops": {"r": 0.013, "wire": 0.0034, "colour": [196, 198, 202], "at": [[0.118, 0.0, 1.668], [-0.118, 0.0, 1.668]]},
  "cut": {"front": [1.522, 0.066], "side": 1.575, "back": [1.585, -0.104], "wide": 0.1, "reach": 0.2},
+ "scalp": {"front": [1.815, 0.11], "back": [1.66, -0.11]},
  "face": {"mid": 1.7, "ear": {"x": [0.098, 0.132], "y": [1.666, 1.749], "z": [-0.031, 0.014]}, "crown": 1.85, "wide": 0.098, "back": -0.115}}

@@ -11,7 +11,7 @@ def blur(a, r): # box three times over
     for ax in (0, 1):
         for _ in range(3): p = np.concatenate([np.repeat(a.take([0], ax), r + 1, ax), a, np.repeat(a.take([-1], ax), r, ax)], ax).cumsum(ax, dtype=np.float64); n = a.shape[ax]; a = ((p.take(range(2 * r + 1, 2 * r + 1 + n), ax) - p.take(range(0, n), ax)) / (2 * r + 1)).astype(np.float32)
     return a[..., 0] if two else a
-RP, RT, RUV, RTEX = load(raw, H); RN = normals(RP, RT); key_ = os.path.basename(cfg)[:-5]; F = {v: f'{os.environ.get("PICTURES", ".")}/{key_}-head-{v}/picture.png' for v in ('front', 'side')} | F; front, side = image(F['front']), image(F['side']); face_mid = F.get('mid', H - .24)
+RP, RT, RUV, RTEX = load(raw, H); RN = normals(RP, RT); key_ = F.get('pictures', os.path.basename(cfg)[:-5]); F = {v: f'{os.environ.get("PICTURES", ".")}/{key_}-head-{v}/picture.png' for v in ('front', 'side')} | F; front, side = image(F['front']), image(F['side']); face_mid = F.get('mid', H - .24)
 
 # ---- where each drawing lies on the raw model: the place and size at which the two pictures agree best
 def lay(pic, yaw):

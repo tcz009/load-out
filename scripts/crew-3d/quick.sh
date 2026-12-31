@@ -12,9 +12,11 @@ for s in $steps; do case $s in
   body) blend "$here/quick_body.py" -- "$raw" "$set_" "$work/joints.json" "$jim" "$work"; grep "no heat\|kit\|left alone\|thinned\|knuckles\|leaned\|finger pad" "$work/blender.log"
     "$py" -B "$here/quick_check.py" "$raw" "$height" "$work" "$work/paint.jpg";;
   head) "$py" -B "$here/quick_head.py" "$raw" "$set_" "$work" "$work/../tools/face_marks" $HEAD_ARGS
+    "$py" -B "$here/quick_freeze.py" check "$work" "$set_"
     "$py" -B "$here/quick_neck.py" "$work" "$set_" "$work/neck.jpg";;
   pack) blend "$here/far.py" -- "$set_" "$work"; grep "far figure" "$work/blender.log"; "$py" -B "$here/pack.py" "$work" "$jim" "$work/$name.glb" "$name"
     blend "$here/light_head.py" -- "$work/$name.glb" "$work/light.glb" 2500; grep "light head done" "$work/blender.log"; "$py" -B "$here/light_check.py" "$work/$name.glb" "$work/light.glb"; mv "$work/light.glb" "$work/$name.glb"
+    "$py" -B "$here/quick_freeze.py" check "$work" "$set_" "$work/$name.glb"
     node --no-warnings "$here/quick_reach.mts" "$work/$name.glb"
     hash=$(shasum -a 256 "$work/$name.glb" | cut -c1-8); rm -f "$models/$name"-????????.glb; cp "$work/$name.glb" "$models/$name-$hash.glb"; sed -i '' "s/$name-[0-9a-f]\{8\}\.glb/$name-$hash.glb/" "$root/src/render/crew-skin.ts" "$root/public/assets/asset-manifest.json"; echo "In use: $name-$hash.glb";;
 esac; done

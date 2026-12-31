@@ -153,6 +153,12 @@ More settings in `NAME.json`, all in metres: `"cut"` has `"drop"` (boxes of raw 
 - `face.faceScale` is for a head drawing whose face is longer than the figure's: scale, height of the eyes, front of the face.
 - The check picture shows the hoops white. Their colour goes on in the last step.
 
+**A face that is right is frozen**: `quick_freeze.py keep WORK NAME.json`. From then on `quick.sh` compares every later head build and the packed file with it, points and face shapes, and stops if anything above the jaw line has moved.
+
+`cut.whole` (all raw neck skin away, the clean neck runs down behind the clothes) was tried on band-3 on 31 December and did NOT pass: the longer neck pulled the lips and lashes out of shape. Do not use it as it is. If it is tried again, only points below the jaw may be stretched.
+
+`face.pictures` names another set of head drawings: band-4's are without the glasses, or they are painted on to the skin under the real pair. Hands from another person: `quick_hands.py`, the giver is band-2.
+
 **Always through the queue**, one person a turn: Blender and `quick_head.py` alike. The head step looks light but holds the 8 GB of this Mac for a minute.
 
 Eyes: both irises are set the same share of half the eye's width in towards the nose, the drawing's own share held between .07 and .12 (`"irisIn"` sets it by hand). More looks turned in, less looks wall-eyed.
