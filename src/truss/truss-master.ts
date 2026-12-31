@@ -1249,6 +1249,7 @@ export class TrussMaster {
     this.renderHub();
     this.renderTopbar();
     this.applyScreenVisibility();
+    this.showChosenMode();
     if (this.banner.timer > 0) this.banner.timer = 0;
   }
 
@@ -1401,6 +1402,13 @@ export class TrussMaster {
           <p class="tm-fineprint">Truss Master is a puzzle, not engineering advice or a load chart. The shapes are simplified. Gaffer lines are existing LOAD OUT voice clips with subtitles; audio plays only when sound is on.</p>
         </footer>
       </div>`;
+    this.showChosenMode();
+  }
+
+  /** On a phone the modes stand in one row that slides: the chosen one stays in sight. A hidden hub cannot slide, so this runs again when it comes back. */
+  private showChosenMode(): void {
+    const row = this.hubEl.querySelector<HTMLElement>('.tm-modes'), chosen = row?.querySelector<HTMLElement>('.is-active');
+    if (row && chosen) row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - 24;
   }
 
   /* ====================================================================== */

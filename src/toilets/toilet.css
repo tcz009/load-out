@@ -20,3 +20,5 @@
 @media(max-height:460px){.tc-job[data-mode=drive] .vt-head .job-guide-button{margin-left:auto!important}}
 /* Sideways a word of advice takes the place of Jim's line while it is up, so it never comes down over the stick. */
 @media(max-height:460px){.tc-job[data-mode=drive] .rv-panel:has(>.rv-message:not(:empty))>.rv-jim{display:none}.tc-job[data-mode=drive] .rv-message{font-size:12px;line-height:1.2;padding:4px 10px}}
+/* Shorter phones sideways: a wider column, so Outside and the crew's buttons fit in one row and leave the stick clear. The step says how far along the job is. */
+@media(max-height:460px) and (max-width:760px){.tc-job[data-mode=drive] .rv-panel{width:318px}.tc-job[data-mode=drive] .rv-steps{width:195px}.tc-job[data-mode=drive] .rv-count{display:none}.tc-job[data-mode=drive] .rv-jim{font-size:12px;line-height:1.2}.tc-job[data-mode=drive] .rv-controls[data-kind=drive]{flex-wrap:nowrap}.tc-job[data-mode=drive] .crew-bar{flex:1 1 0;width:auto;min-width:0;gap:5px}.tc-job[data-mode=drive] .crew-bar button{padding-inline:4px}.tc-job[data-mode=drive] .crew-bar small{display:none}.tc-job[data-mode=drive] .crew-bar b{font-size:.75rem}}
