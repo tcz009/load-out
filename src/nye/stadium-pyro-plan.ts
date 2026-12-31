@@ -132,8 +132,10 @@ export function restAt(t:Task,place:Place,cameBack=false):Rest{
 }
 /** Fifteen waiting places at the mouth of the bay, first off the van nearest to it. */
 export function waitAt(n:number):Point{const i=OFF_ORDER.indexOf(n);return [25.4-(i%8)*1.02-(i>7?.5:0),i>7?-29.9:-31];}
+/** From one to the next while they gather: wide enough for somebody to walk through. */
+const GAP=1.15;
 /** Once their unit is on the van, by the order they finish: over by the pitch, watching it fill. */
-export const gatherAt=(i:number):Point=>i<8?[17.4+i,-29.7]:[17.9+i-8,-28.6];
+export const gatherAt=(i:number):Point=>i<8?[17.2+i*GAP,-29.7]:[17.2+(i-7.5)*GAP,-28.6];
 /** Right back off the line while the controller has it. GUESS, and not a distance to copy. */
 export function clearAt(n:number):Point{const i=FLAMES-n;return [24-(i%5)*1.25,-36.6+Math.floor(i/5)*1.5];}
 /** The free seat, front row beside the bay. */
