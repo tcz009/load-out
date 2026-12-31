@@ -24,6 +24,8 @@ test('Main Stage held sideways: the site stays in view and the spoken line cover
   const l=await layout(page),at=`${width}x${height} ${auto?'Full Auto':'by hand'}`;await info.attach('main-stage-sideways-'+at.replace(/ /g,'-'),{body:await page.screenshot(),contentType:'image/png'});console.log('SIDEWAYS',at,'free',l.free.toFixed(2),JSON.stringify(l.words));
   expect(l.words.some(w=>w.name.includes('subtitle')),at).toBe(true);
   if(!auto)expect(await s.locator('.ws-actions select').evaluate(e=>getComputedStyle(e).appearance),at+': the list is drawn by the game').toBe('none');
+  // A button that is off is dim, never see-through: on bright ground its words would go.
+  if(!auto)expect(await s.locator('.ws-actions button:disabled').evaluateAll(b=>b.map(e=>getComputedStyle(e).opacity).filter(o=>o!=='1')),at+': buttons that are off').toEqual([]);
   const hit=(a:typeof l.words[number],b:typeof a)=>a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1;
   expect(l.controls.filter(c=>c.x<-1||c.y<-1||c.r>l.width+1||c.b>l.height+1).map(c=>c.name),at+': off the screen').toEqual([]);
   expect(l.words.flatMap(w=>l.controls.filter(c=>hit(w,c)).map(c=>w.name+' over '+c.name)),at).toEqual([]);
