@@ -49,7 +49,7 @@ const measure=(page:Page)=>page.evaluate(()=>{
 const pick=(page:Page,times:Record<string,number>)=>page.evaluate(times=>{
  const root=[...document.querySelectorAll<HTMLElement>('#app > [role=dialog]')].at(-1);if(!root)return null;document.querySelectorAll('[data-next-press]').forEach(e=>e.removeAttribute('data-next-press'));
  const words=(b:Element)=>(b.textContent+' '+(b.getAttribute('aria-label')??'')).replace(/\s+/g,' ').trim(),label=(b:HTMLElement)=>words(b).replace(/\d+/g,'#').slice(0,44);
- const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(b=>!b.disabled&&b.checkVisibility()&&!b.matches('.job-guide-button')&&!/restart|start again|back to|← |exit|close|leave|quit|camera|\bview\b|menu|sound|voice|music|♪|how to|speed|whole job|do it myself|i’ll do it|replay|skip|undo|remove|reset|\bcab\b|horn|shifts|full shift|see it all|overview/i.test(words(b)));
+ const all=[...root.querySelectorAll<HTMLButtonElement>('button')].filter(b=>!b.disabled&&b.checkVisibility()&&!b.matches('.job-guide-button')&&!/restart|start again|back to|← |exit|close|leave|quit|camera|\bview\b|menu|sound|voice|music|♪|how to|speed|whole job|do it myself|i’ll do it|replay|skip|undo|remove|reset|\bcab\b|horn|shifts|full shift|see it all|overview|‹|\bjobs\b|drawing & |fly camera/i.test(words(b)));
  const rank=(b:HTMLElement)=>(/next move|crew does one|crew (does|do) it|let the crew|crew help|assist|start|begin|let’s/i.test(words(b))?0:/primary|main|\bgo\b/.test(b.className+' '+Object.values(b.dataset).join(' '))?2:4)+(times[label(b)]??0)*1.5;
  const b=all.sort((x,y)=>rank(x)-rank(y))[0];if(!b)return null;b.setAttribute('data-next-press','');return label(b);},times);
 for(const job of JOBS)test('later screens of '+job.name,async({page},info)=>{
