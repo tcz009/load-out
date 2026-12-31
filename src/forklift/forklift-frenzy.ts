@@ -23,7 +23,7 @@ import {MachineLamps} from './machine-lamps';
 import {sizeOf} from './flatbed-away';
 import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
 import {SkipEnding} from '../ui/skip-ending';
-import {FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,leaning,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
+import {FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
@@ -1402,10 +1402,7 @@ export class ForkliftFrenzy {
     const seconds = Math.floor(this.elapsed);
     text('ff-time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
     text('ff-count', `${this.loadedCount()} / ${this.requiredCount()}`);
-    const balance = document.getElementById('ff-balance');
-    const metrics = this.truckMetrics();
-    text('ff-balance', String(metrics.minBalance));
-    if (balance) balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
+    text('ff-balance', String(this.truckMetrics().minBalance));
     text('ff-damage', String(this.damage));
     const surface=surfaceAt(this.level.terrain,this.fork.x,this.fork.z);this.root.dataset.surface=surface;if(this.level.terrain)text('ff-surface',SURFACE_LABEL[surface]);
     // Only rewrite text nodes when their value changes. Replacing a button's
@@ -1478,8 +1475,6 @@ export class ForkliftFrenzy {
       if (this.forkHeight() < FLEET_BED_TOP && Math.abs(lorry.x - this.fork.x) < 6.5) return 'Hold LIFT until the load is above the bed';
       return `Drive to ${name}. You choose where on the bed it goes`;
     }
-    const lean = this.loadedCount() === this.requiredCount() ? this.leanWords() : null;
-    if (lean) return lean;
     const load = this.aimed();
     if (!load) return this.cameraMode === 'forks' ? 'Creep up and line the guides up with the pallet' : this.loadedCount() === this.requiredCount() ? 'All loaded. Tap STRAP & SEND' : 'Use the joystick to drive. Find a load in the row on the left.';
     const state = this.stateFor(load);
@@ -1742,7 +1737,7 @@ export class ForkliftFrenzy {
     const free = new Set(this.loose().map((box) => box.id)), boxes = new Map(this.solids().map((box) => [box.id, box]));
     return {
       pose: this.pose(), speed: this.fork.speed, forks: this.forkHeight(), machine: machineOf(this.spec.id), seat: this.seat,
-      carry: this.carry, lowering: this.lowering, solids: [...this.solids(), ...this.jimBoxes()], lorries: this.lorries(), floor: this.balanceFloor(),
+      carry: this.carry, lowering: this.lowering, solids: [...this.solids(), ...this.jimBoxes()], lorries: this.lorries(), /* only for a tidy look: weight never stops a lorry */ floor: this.level.balanceMin ?? 20,
       stock: this.cargos.filter((cargo) => cargo !== this.carry).map((cargo) => ({ uid: cargo.uid, typeId: cargo.typeId, truck: cargo.truck, box: boxes.get(cargo.uid)!, on: cargo.state === 'loaded', free: free.has(cargo.uid) })),
       turn: (this.spec.wheelbase / Math.tan(0.58)) * 1.12,
     };
@@ -1940,17 +1935,14 @@ export class ForkliftFrenzy {
       this.updateHud();
       return;
     }
-    const truck = this.trucks[cargo.truck]!, lorry = this.lorries()[cargo.truck]!;
+    const truck = this.trucks[cargo.truck]!;
     this.toast(`${cargo.label} loaded. Back out straight.`);
-    const low = balanceOf(lorry) < this.balanceFloor();
     const remaining = this.requiredCount() - this.loadedCount();
     const readyNow = this.isReadyToSend();
-    const cueEligible: string[] = [];
-    if (low) cueEligible.push('forklift.centre');
-    else cueEligible.push('forklift.delivery');
+    const cueEligible: string[] = ['forklift.delivery'];
     if (remaining === 1) cueEligible.push('shift.lastCase');
     if (readyNow) cueEligible.push('shift.straps');
-    if (readyNow || remaining===1 || low || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
+    if (readyNow || remaining===1 || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
     this.updateHud();
     if (readyNow) {
       this.toast('All loaded! Tap STRAP & SEND.');
@@ -2043,10 +2035,6 @@ export class ForkliftFrenzy {
 
   // ----- Load verification, camera, feedback ------------------------------------
 
-  private balanceFloor(): number {
-    return this.level.balanceMin ?? 20;
-  }
-
   private dropsideLocksLift(): boolean {
     return this.trucks.some((truck) => {
       const dropside = truck.rig.getDropsideState();
@@ -2071,14 +2059,8 @@ export class ForkliftFrenzy {
 
   private isReadyToSend(): boolean {
     if (this.loadedCount() < this.requiredCount()) return false;
-    if (this.trucks.some((truck) => !truck.state.metrics().valid)) return false;
-    return this.truckMetrics().minBalance >= this.balanceFloor();
-  }
-
-  /** What to do about a load that sits too far off the middle. */
-  private leanWords(): string | null {
-    const way = this.lorries().map((lorry) => leaning(lorry, this.balanceFloor())).find(Boolean);
-    return way ? `Off balance. Take a load off and put it ${way}` : null;
+    // Weight never stops a truck leaving: only missing or unsupported kit does.
+    return this.trucks.every((truck) => truck.state.metrics().valid);
   }
 
   private tryFinish(): void {
@@ -2092,7 +2074,7 @@ export class ForkliftFrenzy {
       return;
     }
     if (!this.isReadyToSend()) {
-      this.toast(this.leanWords() ?? 'Check the load — it isn’t safe yet.');
+      this.toast('Check the load — it isn’t safe yet.');
       return;
     }
     this.beginFinishClosing();

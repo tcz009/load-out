@@ -96,9 +96,5 @@ export const besides=(p:Pose,from:{x:number;z:number},to:{x:number;z:number})=>(
 const lean=(l:Lorry)=>{const m=l.state.metrics(),W=l.state.W/2,D=l.state.D/2;return {x:(m.centre.x-W)/W,z:(m.centre.z-D)/D};};
 /** 100 with the weight in the middle. A truck loads from one side, so a lean across the bed counts half as much as one towards an end. */
 export const balanceOf=(l:Lorry)=>{if(!l.state.pieces.length)return 100;const q=lean(l);return Math.round(Math.max(0,1-Math.hypot(q.x*.5,q.z))*100);};
-/** Which way to go with a load when the weight is too far off the middle, or null when it is fine. */
-export function leaning(l:Lorry,floor:number):string|null{
- if(balanceOf(l)>=floor)return null;const q=lean(l);return Math.abs(q.z)>=Math.abs(q.x*.5)?q.z>0?'towards the tail':'towards the cab':'further across the bed';
-}
 export {FLEET_BED_TOP};
 export const canTurn=(typeId:string)=>equipmentDef(typeId).rotation!=='none';

@@ -5,7 +5,7 @@ Status: reworked on branch `feature/flatbed`, 30 December 2026. The fifteen shif
 ## The shift, in player terms
 1. Drive the forklift up to a load, square onto its long side, forks down and right in. PICK UP, or just raise the forks.
 2. Raise it over the bed and drive on. A green mark shows where it would stand. SET DOWN there, or drive on and choose another place. Any load can be taken off again.
-3. When everything is on and the weight is in the middle: STRAP & SEND. The straps go on, the board goes up and the shift is saved.
+3. When everything is on: STRAP & SEND. Weight off the middle never stops a lorry. The straps go on, the board goes up and the shift is saved.
 4. Drive the forklift out of the lorry's way. Lee opens the side gate, the lorry drives out, and Lee shuts it and says goodbye.
 
 Tall loads hide the bed, so Terry comes along the side of the lorry and sees the driver in (rule 9).

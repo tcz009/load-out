@@ -74,7 +74,7 @@ export class StadiumPyroScene{
   this.units=new Copies(flame,units);this.world.add(this.units.group);
   for(const t of TASKS.mat){const m=matArt();fiveMats(m.flat,MAT_LONG);this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
   for(const t of TASKS.extinguisher){const root=new T.Group();root.add(extinguisher.clone(true));this.kit.set(t.id,root);this.world.add(root);}
-  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'});this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
+  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'},true);this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
   void this.rig.loadFleetModel().then(()=>{if(!this.dead){this.rig.fleetModel?.setVisible('TailLift',false);this.rig.fleetModel?.setShadows(true,true);}}).catch(()=>{});
   this.ramp=vanRamp(VAN.ramp,deck,1.95);this.setRamp(0);this.world.add(this.ramp);
   this.buildDesk(desk);
