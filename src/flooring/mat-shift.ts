@@ -185,7 +185,7 @@ export class MatShift{
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:5}:s.aboard?p:j.me);
   const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||j.put||this.onSam||(foot?lead.last&&lead.left<1.5:far<(s.aboard?3.4:1.5)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
-  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
+  if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?206:x<450?176:0;this.way.root.style.marginTop=Math.max(0,low-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** Rule 63. Once a shift, as the second load goes over, so there is something to look at. */

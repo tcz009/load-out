@@ -2,6 +2,8 @@
 .mat-run .pt-stock:empty,.mat-run:not([data-mode=drive]) :is(.pt-lift,.pt-trim,.pt-mid [data-pt=creep],.pt-mid [data-pt=horn]){display:none}
 .mat-run .pt-levers{position:relative;min-width:104px;min-height:104px}
 .mat-run .co-act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mat-run .co-act.on{transform:scale(.94);background:#ffe08a!important}
+/* The button is where it is at once. The page rule for people who ask for less movement gives everything a transition of a blink, and for that one frame it stood in its old place, over the due time. */
+.mat-run :is(.co-act,.pt-gauge){transition:none!important}
 .mat-run .co-act i{display:none}
 /* At the wheel the levers keep their place, and getting down is a smaller button over them. */
 .mat-run[data-mode=drive] .co-act{right:0;bottom:calc(100% + 10px);width:132px;height:52px;border-radius:26px!important}
@@ -13,7 +15,3 @@
 @media(max-width:480px){.mat-run .pt-levers,.mat-run .co-act{min-width:94px}.mat-run:not([data-mode=drive]) .pt-levers{min-height:94px}.mat-run .co-act{width:94px;height:94px}}
 @media(max-width:600px) and (min-height:461px){.mat-run .pt-gauge{position:absolute;left:max(9px,env(safe-area-inset-left));bottom:calc(100% + 40px);white-space:nowrap}.mat-run[data-mode=drive] .co-act{right:0;bottom:calc(100% + 66px);width:126px;height:48px}.mat-run .pt-mid{justify-items:center;margin:0 auto}.mat-run .pt-mid div{flex-direction:column-reverse;align-items:center}}
 @media(max-height:460px){.mat-run .pt-gauge{white-space:normal;text-align:right}.mat-run[data-mode=drive] .co-act{right:122px;bottom:0;width:126px;height:52px}.mat-run .pt-mid{bottom:calc(100% + 8px)}.mat-run:not([data-mode=drive]) .co-act{width:98px;height:98px}.mat-run .co-act[data-act=join]{width:108px;height:108px}}
-/* The ? never stands on the line that says what to do and who the player is waiting for: that line starts after it, and on an upright phone, with no room for both, the ? stands under the crew row. */
-.mat-run[data-phase=work]:has(.job-guide-button) .pt-top{left:calc(max(10px,env(safe-area-inset-left)) + 146px)!important}
-@media(max-width:600px) and (min-height:461px){.mat-run[data-phase=work]:has(.job-guide-button) .pt-top{left:10px!important}.mat-run[data-phase=work] .pt-head .job-guide-button{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 134px)}}
-@media(max-width:360px) and (min-height:461px){.mat-run[data-phase=work] .pt-head .job-guide-button{top:max(134px,38vh)}}
