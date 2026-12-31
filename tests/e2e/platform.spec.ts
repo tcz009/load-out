@@ -101,7 +101,7 @@ test.describe('platform, accessibility and offline', () => {
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
-    await expect(page.locator('.mode-card')).toHaveCount(8);
+    await expect(page.locator('#screen-home .workshop-job-card')).toHaveCount(3);
     expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     await context.setOffline(false);
   });
@@ -140,6 +140,12 @@ test.describe('platform, accessibility and offline', () => {
     await page.locator('[data-action="nav-crew"]').click();
     await page.waitForTimeout(250);
     await scan('crew');
+    await page.locator('[data-action="crew-locker"]').click();
+    await page.waitForTimeout(250);
+    await scan('locker');
+    await page.locator('[data-action="nav-workshop"]').click();
+    await page.waitForTimeout(250);
+    await scan('jobs');
   });
 
 

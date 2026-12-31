@@ -32,6 +32,10 @@ const thumb=(typeId:string)=>FESTIVAL_THUMBNAILS[typeId]??KIT_COMPONENT_THUMBNAI
 const vectors=FIELD_LAYOUT.backline.flatMap(group=>group.parts);
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const YARD_X=22,YARD_Z=-24,YARD_EXIT_Z=15;
+/** The cargo grid and the kit in it are drawn in half metres, so this is their real size, on the truck and off it. */
+export const TOUR_TRUCK_SCALE=.5;
+/** One piece of kit at the size it has on the truck, standing on its own feet. */
+function loose(typeId:string){const g=new T.Group(),kit=instantiateEquipment(typeId,true);kit.scale.setScalar(TOUR_TRUCK_SCALE);kit.position.y=EQUIPMENT_BY_ID[typeId].dims[1]*TOUR_TRUCK_SCALE/2;g.add(kit);return g;}
 // Beside the artist's vehicle at the loading bay, clear of its way out.
 const JIM={x:YARD_X+2.6,y:.02,z:YARD_Z+6};
 type TourView='stage'|'yard'|'wide'|'wing'|'brief';
@@ -160,10 +164,12 @@ export class TourDayJob {
   return this.state.phase==='headliner-prep'?'wing':c?.place==='vehicle'||c?.place==='transfer'&&this.state.phase.endsWith('pack')?'yard':'stage';
  }
  private transferPoint(){return v(YARD_X-5,.02,YARD_Z+3);}
+ /** Where the packing plan has this case on the bed. */
+ private onTruck(id:string){const g=this.packed.get(id);if(!g)return v(YARD_X,-GROUND_Y*TOUR_TRUCK_SCALE,YARD_Z-1);const p=g.getWorldPosition(v());p.y-=new T.Box3().setFromObject(g).getSize(v()).y/2;return p;}
  private syncTransfer(){
   const c=this.state.cases.find(c=>c.place==='transfer');
   if(this.transfer&&this.transferId!==c?.id){this.transfer.removeFromParent();this.transfer=undefined;this.transferId='';}
-  if(c&&!this.transfer){this.transfer=instantiateEquipment(c.typeId,true);this.transferId=c.id;this.transfer.position.copy(this.transferPoint());this.world.add(this.transfer);}
+  if(c&&!this.transfer){this.transfer=loose(c.typeId);this.transferId=c.id;this.transfer.position.copy(this.transferPoint());this.world.add(this.transfer);}
  }
  private faultPoint(id:string){return id==='speaker'?v(-3,MAIN.deck+.08,-12):v(8,MAIN.deck+.08,-13);}
  /** The field between acts, the crowd while a band is on. */
@@ -171,7 +177,7 @@ export class TourDayJob {
  private hushAll(){this.sound.hush();this.engine?.stop(false);this.engine=undefined;}
  private async repairVisual(){
   const f=activeFault(this.state);if(!f||this.reduced)return;
-  const start=v(-16,.1,-20),end=this.faultPoint(f.id),g=instantiateEquipment(f.id==='speaker'?'band-wedge-case':'power-cable-reel',true);
+  const start=v(-16,.1,-20),end=this.faultPoint(f.id),g=loose(f.id==='speaker'?'band-wedge-case':'power-cable-reel');
   const old=this.faultKit;this.world.add(g);this.busy=true;this.render();this.focus('stage');
   const started=performance.now();await new Promise<void>(resolve=>{const tick=()=>{
    if(!this.active){resolve();return;}const t=Math.min(1,(performance.now()-started)/1100);
@@ -187,7 +193,7 @@ export class TourDayJob {
    if(fault.id==='speaker'){
     const template=await this.models.model('band-wedge');if(!this.active)return;
     this.faultKit=new T.Group();this.faultKit.add(template.root.clone(true));
-   }else this.faultKit=instantiateEquipment('power-cable-reel',true);
+   }else this.faultKit=loose('power-cable-reel');
    this.faultKit.position.copy(this.faultPoint(fault.id));this.world.add(this.faultKit);
   }
   this.faultMarker.visible=!!fault;if(fault){this.faultMarker.position.copy(this.faultPoint(fault.id)).add(v(0,.8,0));(this.faultMarker.material as T.MeshBasicMaterial).color.set(status==='restored'?0x50ea84:0xff593e);}
@@ -196,8 +202,8 @@ export class TourDayJob {
   if(this.reduced||move.kind!=='case')return;
   const c=before.cases.find(x=>x.id===move.id);if(!c)return;
   const to=this.state.cases.find(x=>x.id===c.id)?.place;if(!to||to===c.place)return;
-  const position=(place:string)=>place==='vehicle'||place==='returned'?v(YARD_X,1,YARD_Z+1):place==='transfer'?this.transferPoint():place==='protected'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
-  const start=position(c.place),end=position(to),g=instantiateEquipment(c.typeId,true);g.position.copy(start);
+  const position=(place:string)=>place==='vehicle'||place==='returned'?this.onTruck(c.id):place==='transfer'?this.transferPoint():place==='protected'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
+  const start=position(c.place),end=position(to),g=loose(c.typeId);g.position.copy(start);
   this.transfer?.removeFromParent();this.transfer=undefined;this.transferId='';
   const packed=this.packed.get(c.id);if(packed)packed.visible=false;
   this.world.add(g);this.busy=true;this.render();
@@ -291,7 +297,7 @@ export class TourDayJob {
    if(this.van){this.van.root.removeFromParent();this.van.dispose();}
    this.packed.clear();const def=vehicleDef(id);
    const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'});this.van=rig;this.vanId=a.id;
-   rig.root.scale.setScalar(.62);rig.root.position.set(YARD_X,-GROUND_Y*.62,YARD_Z);rig.root.rotation.y=Math.PI;
+   rig.root.scale.setScalar(TOUR_TRUCK_SCALE);rig.root.position.set(YARD_X+def.grid[0]/2*TOUR_TRUCK_SCALE,-GROUND_Y*TOUR_TRUCK_SCALE,YARD_Z);rig.root.rotation.y=Math.PI;
    rig.setDoorOpenness(1,true);rig.setCameraSide(1);this.world.add(rig.root);void rig.loadFleetModel().then(()=>{if(this.active)this.dirty=true;}).catch(()=>{});
    for(const row of packingPlan(a.id)){
     const c=this.state.cases.find(x=>x.id===row.caseId)!;const p=row.placement,d=pieceDims(EQUIPMENT_BY_ID[c.typeId],p.up,p.yaw);

@@ -40,6 +40,12 @@ Board minutes are shortened for play.
 - Everybody walks at 1.55 m/s, slower with something in their hands, and turns at 3 radians a second. The clocks are 195, 375 and 585 seconds, longer by the extra walking, so being on time is as hard as it was.
 - When the job is done the DJ claps their way out of the wing to the front of the stage, says their line and gives a thumbs up, then the act have the stage and the card comes up. **GUESS: that a DJ or host brings the act on.**
 
+## Finding the way (31 December 2026)
+- The yellow pointer leads along a way that can be walked: to the next clear corner first, then to the thing itself, with the metres still to walk. It goes round kit, the towers, mic booms at face height and anybody who has stopped. The planner is shared by every job (`src/render/way-ahead.ts`). Pushing a riser still shows the bay or the marks.
+- The label sits above or beside the thing, clear of the player and of the thing (`src/render/way-label.ts`).
+- The back truss stands right back at the drape, z -5.22, so that its tower is out of the way of the old drum riser: at least 13 cm of air. Lamps, beams, cables and shadows hang on the same line and moved with it. The towers are solid for everybody.
+- The camera slides or swings clear when a tower would come between it and the player.
+
 ## Reuse, do not remake
 - Kit: `band-*` models, festival decks, deck trolley and rolling riser from the photo kit.
 - Driving: `src/plant/drive-controls.ts` and the collision maths in `src/plant/forklift-motion.ts`.

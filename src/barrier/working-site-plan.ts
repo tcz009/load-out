@@ -14,14 +14,20 @@ const p=(x:number,z:number):Point=>({x,z});
 const pad=(side:-1|1,z:number):SitePad=>({center:p(side*19.6,z),heading:-side*Math.PI/2,cargo:p(side*16.6,z),waypoint:p(side*24,z)});
 export const TRUCK_DOCK:SitePad={center:p(-34,21.35),heading:Math.PI,cargo:p(-34,16),waypoint:p(-34,24)};
 // Ten folded dollies (indices 0..9), then three standalone gate frames.
-// Local rank 0/1 are the upper pair and 2/3 the lower pair in each fictional rigid.
+// Local rank 0/1 are the pair by the doors and 2/3 the pair behind them. A loaded dolly is 1.7 m tall, so nothing is stacked in the lorry.
 export const TRUCK_BATCHES:number[][]=[[0,3,1,4,2,5,10],[6,8,7,9,11,12]];
+const GATE_FROM=10;
 export const TRUCK_ORDER:number[]=TRUCK_BATCHES.flat();
 export const TOP_STACKS:number[]=TRUCK_BATCHES.flatMap(b=>b.slice(0,2));
 export const BOTTOM_STACKS:number[]=TRUCK_BATCHES.flatMap(b=>b.slice(2,4));
+/** Where each rank stands in the lorry, from the doors in. Two dollies go side by side; a gate carrier is too wide for that. */
+export function truckStand(i:number):Point{
+ const rank=truckRank(i),batch=TRUCK_BATCHES[truckBatchFor(i)],gates=batch.filter(j=>j>=GATE_FROM);
+ return i>=GATE_FROM?{x:-34,z:(gates.length>1?12.4:10.3)-gates.indexOf(i)*2.15}:{x:rank%2===0?-34.64:-33.36,z:16-Math.floor(rank/2)*1.83};
+}
 export function truckBatchFor(i:number){return TRUCK_BATCHES.findIndex(b=>b.includes(i));}
 export function truckRank(i:number){return TRUCK_BATCHES[truckBatchFor(i)]?.indexOf(i)??-1;}
-export function truckPickupPad(i:number):SitePad{const rank=truckRank(i),x=rank===0?-34.83:rank===1?-33.17:-34;return {center:p(x,21.35),heading:Math.PI,cargo:p(x,16),waypoint:p(x,24)};}
+export function truckPickupPad(i:number):SitePad{const rank=truckRank(i),x=rank===0?-34.64:rank===1?-33.36:-34;return {center:p(x,21.35),heading:Math.PI,cargo:p(x,16),waypoint:p(x,24)};}
 export function truckAvailable(s:WorkingState){const batch=TRUCK_BATCHES.find(b=>b.some(i=>s.loads[i]==='truck'));if(!batch)return [];const first=batch.slice(0,2).filter(i=>s.loads[i]==='truck');return first.length?first:batch.filter(i=>s.loads[i]==='truck').slice(0,1);}
 export function outgoingTruckBatch(s:WorkingState){return TRUCK_BATCHES.findIndex(b=>b.some(i=>s.loads[i]!=='returned'));}
 export const DOLLY_STACK_HEIGHT=1.72;

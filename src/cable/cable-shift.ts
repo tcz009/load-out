@@ -41,6 +41,8 @@ const THUMB_SHOT=1.6,WATCH=2.2,PATIENCE=9,COMING_IN=4.5;
 const PEEK=1.8;
 /** The most the forklift is watched setting the pallet down, as the job starts. Any touch ends this as well, and nothing waits for it. */
 const WATCH_DROP=4.6;
+/** START waits this long for the forklift, in seconds. After that the ramps are simply on the grass already. */
+const FORK_WAIT=8;
 /** GUESS: who drives the forklift that brings the ramps. Nobody who is on this job already. */
 const FORK_DRIVER:DriverId='colin';
 /** Where the picture of the gate is taken from: inside, off the public's way. */
@@ -55,7 +57,7 @@ export class CableShift{
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.job=new CableJob(readSave(text));
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus cable-run';this.root.dataset.job='cable-crew';
-  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>BEFORE THE GATES · CABLE CREW</small><h2>Cable Crew</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
+  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Jobs">‹ Back</button><div><small>BEFORE THE GATES · CABLE CREW</small><h2>Cable Crew</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Site'],['sfxVolume','Kit'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.other=new WayMarker(this.root);this.other.root.classList.add('cr-or');this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
@@ -78,9 +80,17 @@ export class CableShift{
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  /** `old` opens the first Cable Crew job, kept until this one is accepted. */
- static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]),s=new CableShift(host,audio,exit,art,{me,mate},old);await s.fetchFork();return s;}
+ static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void,old:(()=>void)|null=null){const [art,me,mate]=await Promise.all([loadCableArt(),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]),s=new CableShift(host,audio,exit,art,{me,mate},old);/* The card is up: every button on it has to work, so nothing here waits for the forklift. START does. */void s.fetchFork();return s;}
  /** Only a job that is about to start needs the forklift. Without it the ramps are simply there already. */
- private async fetchFork(){if(this.fork||!['brief','result'].includes(this.job.s.phase))return;try{const f=await ManualForklift.create(this.audio,RAMP_PALLET.tineAt,RAMP_PALLET.forkTip,FORK_DRIVER);if(this.dead||this.fork){f.dispose();return;}f.root.visible=false;f.setOperatorVisible(true);this.fork=f;this.scene.add(f.root);/* Waiting with the pallet on its forks while the job is read out. */if(this.job.s.phase==='brief')this.begin(this.job.s);}catch{/* no forklift this time */}}
+ private async fetchFork(){
+  if(this.fork||this.fetching||!['brief','result'].includes(this.job.s.phase))return;this.fetching=true;let f:ManualForklift|null=null;
+  try{f=await ManualForklift.create(this.audio,RAMP_PALLET.tineAt,RAMP_PALLET.forkTip,FORK_DRIVER);}catch{/* no forklift this time */}
+  this.fetching=false;if(this.dead){f?.dispose();return;}if(!f){this.go();return;}f.root.visible=false;f.setOperatorVisible(true);this.fork=f;this.scene.add(f.root);/* Waiting with the pallet on its forks while the job is read out. */if(this.job.s.phase==='brief')this.begin(this.job.s);this.go();
+ }
+ private fetching=false;/** seconds since START was pressed with the forklift still on its way, null otherwise */private starting:number|null=null;
+ /** START was pressed and there is nothing more to wait for. */
+ private go(){if(this.starting!==null&&!this.dead){this.starting=null;this.start();}}
+ private start(){const s=this.job.s;this.begin({...freshSave({stars:s.stars,tip:s.tip}),phase:'push'});this.audio.setMusicCue('timed');this.voice.enter('shift-1','gaffer.cable.intro');this.root.focus({preventScroll:true});}
  private forkOn=false;private dropFork(){this.forkOn=false;this.fork?.stop();if(this.fork)this.fork.root.visible=false;}
  /** The machine where the job has it, and the way out open for it. */
  private drive(dt:number){const d=this.job.drop,f=this.fork;if(d&&f){if(!f.root.visible)f.root.visible=true;if(this.active&&!this.forkOn){this.forkOn=true;f.start();}f.sync(d.pose,dt,undefined,d.input);if(this.forkOn)f.sound(dt,d.pose,d.input);}else if(f?.root.visible)this.dropFork();
@@ -97,7 +107,7 @@ export class CableShift{
  private begin(s:CableSave){this.dropFork();this.job=new CableJob(s,!!this.fork);this.keep();this.peek=null;this.watch=this.job.drop&&s.phase==='push'?WATCH_DROP:0;this.restore();if(this.job.drop){this.venue.gate(9,true);this.gateShut=false;}else{this.gateShut=true;if(s.phase!=='push')void this.fetchFork();}}
  private choose(k:string){
   this.audio.play('click');const s=this.job.s;
-  if(k==='start'){this.begin({...freshSave({stars:s.stars,tip:s.tip}),phase:'push'});this.audio.setMusicCue('timed');this.voice.enter('shift-1','gaffer.cable.intro');this.root.focus({preventScroll:true});return;}
+  if(k==='start'){if(this.starting!==null||s.phase!=='brief')return;this.starting=0;if(this.fetching){this.hud();this.root.focus({preventScroll:true});}else this.go();return;}
   if(k==='again'){this.voice.reset();this.audio.setMusicCue('loading');this.begin(freshSave({stars:s.stars,tip:s.tip}));return;}
   if(k==='old'&&this.old){this.keep();this.old();return;}if(k==='leave')this.press('exit','');
  }
@@ -149,8 +159,8 @@ export class CableShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Gates held '+r.late+' s. Tip £'+r.tip:'Covered before the gates. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>No snags, and not a trip hazard in sight.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Cable Crew')+'<button type="button" data-sl="leave">Workshop</button></div>';}
-  else card.innerHTML='<h3>'+SHIFT.name+'</h3><p>Run the signal cable between the stage and front of house, and cover it where the public cross. Gates open in '+Math.round(GUESS.gates/60)+' minutes.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
+  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Gates held '+r.late+' s. Tip £'+r.tip:'Covered before the gates. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>No snags, and not a trip hazard in sight.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button>'+photoButton('Cable Crew')+'<button type="button" data-sl="leave">Jobs</button></div>';}
+  else card.innerHTML='<h3>'+SHIFT.name+'</h3><p>Run the signal cable between the stage and front of house, and cover it where the public cross. Gates open in '+Math.round(GUESS.gates/60)+' minutes.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start"'+(this.starting===null?'>Start':' disabled>Getting the forklift...')+'</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -200,6 +210,7 @@ export class CableShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),j=this.job;this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   if(done)this.ending(total);
+  if(this.starting!==null&&(this.starting+=total)>FORK_WAIT)this.go();
   this.drive(total);this.props.sync(total,j,this.time);this.cast.step(total,j,this.props,this.reduced,this.camera,this.view.clientHeight);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!r;if(r){b.children[0].textContent=r.verb;b.children[1].textContent=r.label;}}
@@ -207,11 +218,9 @@ export class CableShift{
   this.skipper.shown=done&&!this.card;this.root.dataset.ending=this.end.stage;this.lead=this.active?this.ahead.look(j,total):null;this.lead2=this.active?this.ahead2.look(j,total,otherGoal(j)):null;this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:s.cx,z:(PATH.z0+PATH.z1)/2}:s.phase==='brief'?s.trunk:j.me);
   const w=this.view.clientWidth,h=this.view.clientHeight;
   for(const [mark,g] of [[this.way,this.lead],[this.other,this.lead2]] as const){
-   if(!this.active||!g||r||this.watch||g.last&&g.left<1.5){mark.hide();continue;}mark.show(g,g.goal.text+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h);
-   // The crew buttons and Jim's words are in the top corner: the marker drops below them.
-   const [x,y]=mark.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?184:x<450?176:0;/* Sideways the gates clock is on the right, just under the middle. */const up=w>h&&x>w-330&&y>h*.44?h*.44-y:0;let down=up||Math.max(0,low-y);
-   /* Never one on top of the other. */if(mark===this.other&&!this.way.root.hidden){const [x0,y0]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),top=y0+parseFloat(this.way.root.style.marginTop||'0');if(Math.abs(x-x0)<170&&Math.abs(y+down-top)<34)down=top+34-y;}
-   mark.root.style.marginTop=down.toFixed(0)+'px';
+   if(!this.active||!g||r||this.watch||g.last&&g.left<1.5){mark.hide();continue;}/* The crew buttons and Jim's words are in the top corner; sideways the gates clock is on the right, just under the middle. */
+   const clear=w<h?[{x0:0,y0:0,x1:w,y1:168}]:[{x0:0,y0:0,x1:392,y1:162},{x0:w-90,y0:h*.52,x1:w,y1:h}];
+   mark.show(g,g.goal.text+' · '+Math.max(1,Math.round(g.left))+' m',this.camera,w,h,0,{me:j.me,thing:{x:g.goal.x,z:g.goal.z,...(g.goal.text==='Ramps'?{half:.6,top:.9}:{half:.35,top:.35})},last:g.last,clear,...(mark===this.other?{after:this.way}:{})});
   }
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }

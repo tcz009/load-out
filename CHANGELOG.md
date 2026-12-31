@@ -1,6 +1,9 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- Fix: in the forklift cab your head stays in the seat as the forks go up. It used to slide 1.7 m forward, through the wheel and the mast. Upright restock and toilet shifts now sit in the cab too, where they used to hang outside it.
+- Fix: on a slow phone the lorry in Fizzy Pop Run crawled in for minutes after START, as if the button had done nothing. The lorry and the crew now keep to real time.
 - Fix: loading the lorry no longer flashes an empty sky for one frame after a tap, a quality step or a turn of the phone.
+- Fix: turning the phone no longer flashes an empty picture for one frame in Pit Barriers, Fizzy Pop, the Toilets and 19 other jobs.
 - Cable Crew: the blue box is now a proper black flight case with silver edging, ball corners, folding handles, twist latches and castors. The cable still comes out of the top with the lid open. The case is on the Blueprint shelf too.
 - New rigging kit on the Blueprint shelf: a pickle (the small motor control on a lead), a rope with its pulley, a rope and kit bag, a tag line and padding for the edges of a beam. In Truss and Hoists the rigger runs the motors with the pickle in their hand, and the padding is round the roof steel under every strap.
 - New Workshop job, **Chair Clear-up**: the hall has emptied. Set every chair square on its stack with your finger, tip each stack back on the two-wheel stack mover and steer it round to the bay, count them and find the last one. Then swap to the cleaners: rubbish, floor, bin and lights.

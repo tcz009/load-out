@@ -72,7 +72,7 @@ export function createCityVenue(){
  const yard=new T.Group();crew.add(yard);box(yard,road,8.4,.05,56,5.4,.0,-37);for(const x of [.95,9.85])box(yard,kerb,.3,.16,51,x,.04,-39.5);for(let i=0;i<9;i++)box(yard,line,.16,.02,2,5.4,.04,-17-i*4.6);
  for(const x of [1,10])box(yard,steel,.2,2.9,.2,x,1.45,-14);for(const [x,s] of [[1,-1],[10,1]] as const){for(const y of [.25,1.3,2.35])box(yard,steel,.06,.07,4,x+s*.15,y,-16.1);for(let i=0;i<9;i++)box(yard,steel,.035,2.1,.035,x+s*.15,1.3,-14.2-i*.47);}
  // A short plate takes case castors from the lowered lift to the ground.
- {const p=[[4.3,YARD.toe+.02,YARD.lowTop],[5.7,YARD.toe+.02,YARD.lowTop],[5.7,YARD.ramp,YARD.ground],[4.3,YARD.ramp,YARD.ground]].map(([x,z,y])=>[x!,y!,z!]),g=new T.PlaneGeometry(1,1);const a=g.attributes.position as T.BufferAttribute;[p[0]!,p[1]!,p[3]!,p[2]!].forEach((v,i)=>a.setXYZ(i,v[0]!,v[1]!,v[2]!));g.computeVertexNormals();yard.add(new T.Mesh(g,steel));}
+ {const p=[[4.5,YARD.toe+.02,YARD.lowTop],[5.5,YARD.toe+.02,YARD.lowTop],[5.5,YARD.ramp,YARD.ground],[4.5,YARD.ramp,YARD.ground]].map(([x,z,y])=>[x!,y!,z!]),g=new T.PlaneGeometry(1,1);const a=g.attributes.position as T.BufferAttribute;[p[0]!,p[1]!,p[3]!,p[2]!].forEach((v,i)=>a.setXYZ(i,v[0]!,v[1]!,v[2]!));g.computeVertexNormals();yard.add(new T.Mesh(g,steel));}
  // Street lamps, site floodlights and a painted walkway fill the bare apron.
  for(const z of [-20,-29,-38])for(const x of [.4,10.4]){box(yard,dark,.13,5,.13,x,2.5,z);box(yard,warm,.7,.12,.3,x,5,z);}
  for(const x of [-17,14])box(yard,warm,.66,.05,.05,x,4.93,-10.54);
