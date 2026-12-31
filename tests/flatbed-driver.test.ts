@@ -37,6 +37,8 @@ describe('the driver in the Flatbed Challenge',()=>{
   // Seen from above the wheel goes round to the right for a right turn, and the driver looks that way.
   expect(wheel.right).toBeLessThan(-.4);expect(wheel.left).toBeGreaterThan(.4);expect(facing.right).toBeLessThan(facing.left!-.2);
   expect(Math.abs(facing.reverse!-facing.straight!),'looks back').toBeGreaterThan(1.3);
+  // Windows are see-through, so that the driver is seen.
+  body.traverse(o=>{if(o instanceof T.Mesh&&/glass/i.test((o.material as T.Material).name))expect((o.material as T.Material).opacity).toBeLessThan(.4);});
   // Nothing of the driver but the arms from the seat, and all of them again from outside.
   d.inside(true);expect(d.snapshot().bodyVisible).toBe(false);d.inside(false);expect(d.snapshot().bodyVisible).toBe(true);d.dispose();
  },60000);

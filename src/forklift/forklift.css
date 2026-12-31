@@ -262,3 +262,5 @@
 /* Strapped down: only driving clear is left. Skip takes the place of the two big buttons, never on top of a lever. */
 .ff-ui[data-phase="clear"] .ff-action-dock button{visibility:hidden}
 .ff-ui[data-phase="clear"] .end-skip{right:auto;left:50%;transform:translateX(-50%)}
+/* Sideways the spoken line goes above the result card, not across its title. */
+@media (orientation:landscape){.app.overlay-forklift:has(.ff-modal-backdrop) .audio-subtitle-layer{top:4px!important;bottom:auto!important;min-height:0!important;max-height:32px!important}}

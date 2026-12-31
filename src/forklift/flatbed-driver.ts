@@ -12,9 +12,11 @@ export const CAB_UP:Readonly<Record<string,number>>={F25:0,E18:-.10,H30:.04,RT:.
 export type Driving={steer:number;speed:number;throttle:number;lift:number;tilt:number;shift:number};
 /** The approved driver at the real wheel and levers of whichever machine the shift uses. */
 export class FlatbedDriver{
- readonly up:number;readonly controls:F25CabControls;private readonly operator:F25SeatedOperator;
+ private readonly panes:T.Material[]=[];readonly up:number;readonly controls:F25CabControls;private readonly operator:F25SeatedOperator;
  private constructor(body:T.Object3D,model:CrewTemplate,up:number,controls:F25CabControls,cab:T.Group){
   this.up=up;this.controls=controls;this.operator=new F25SeatedOperator(controls);this.operator.wear(FLATBED_DRIVER,model);cab.add(this.operator.root);body.add(cab);
+  // A closed cab has solid windows: see through them, or nobody is seen to be driving.
+  body.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)&&/glass/i.test(o.material.name)){const pane=(o.material as T.Material).clone();pane.transparent=true;pane.opacity=.2;pane.depthWrite=false;o.material=pane;o.castShadow=false;this.panes.push(pane);}});
  }
  /** `body` is the machine's own node. Null, with nothing changed, if it is not a cab we know. */
  static seat(body:T.Object3D,model:CrewTemplate):FlatbedDriver|null{
@@ -35,5 +37,5 @@ export class FlatbedDriver{
  eye(tall:boolean){return {ahead:-.24,left:tall?-.045-.13*this.operator.reachingOut:0,up:1.86+this.up,fov:74+(tall?11*this.operator.reachingOut:0)};}
  snapshot(){return {who:FLATBED_DRIVER,...this.operator.snapshot()};}
  get skin(){return this.operator.driver!.skin;}
- dispose(){this.operator.dispose();}
+ dispose(){this.operator.dispose();for(const p of this.panes)p.dispose();}
 }
