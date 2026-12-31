@@ -63,6 +63,10 @@ How the work is really done, from the owner, who does it for a living. Every job
 66. **Stadium flame units are tall cases on two wheels.** One person to each, tipped back and pushed, and each one sits on a mat of its own. (28 Dec 2026)
 68. **Big wheel at New Year: the small light units go in the pods.** The single lights on low wheeled bases roll along the boarding platform and into the pods, one light to each pod. The long truss rig stays on the bank. (29 Dec 2026)
 76. **The big wheel does not stop.** It keeps creeping, and each light is loaded while its pod moves slowly along the platform. (30 Dec 2026)
+81. **Every pod light has its own pod, and its own number on it.** A big moving light and a strobe strapped to a low wheeled platform with four braked wheels, a label on the board with an arrow and the pod number. There is no push handle: hands go on the light itself. One person pushes one unit along the path, one after another with a gap. (30 Dec 2026, seen in the owner's own film)
+82. **The lorries stand side by side, and the lights ride upright, already built.** One person to a unit on the lorry. They stand in tight blocks facing the same way, by the lorries and again by the platform, with somebody seeing to the cables and somebody watching with a radio. (30 Dec 2026, seen)
+83. **Up to the wheel by hand, on the visitors' own walkway.** One person leans into it on the slope. The units queue nose to tail along the rail and close up at the top, where the straps come off and lie on the board with the cables. (30 Dec 2026, seen)
+84. **Three to put one in a pod.** One in the pod's doorway bends down, takes the front of the board low and walks backwards. Two outside push, bent low, over the yellow strip and the step: about four seconds. The supervisor follows it in, they roll it past the bench to the far end, and the pod moves on all the time. (30 Dec 2026, seen)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)

@@ -5,34 +5,42 @@ import {CrewCast} from '../render/crew-cast';
 import {loadCrewSkin,type CrewSkin,type CrewSkinId,type CrewTemplate} from '../render/crew-skin';
 import type {Actor} from '../site-service/crew-verbs';
 import {headTorch} from './wheelie-art';
-import {BAR,DESK_SPOT,EDGE,PITCH} from './wheelie-plan';
+import {HOLD,LOW,DESK_SPOT,EDGE,PITCH} from './wheelie-plan';
 import type {WheelieShift} from './wheelie-shift';
 /** The people of Big Wheelie as the approved 3D crew, one of each: the player, three on the lights, one
  * inside the pods, one at the doorway, one watching the edge, security. Jim is not here: he comes at the end. */
 export const WHO=['terry','colin','rigger','jake','maya','rosa','sam','lee'] as const satisfies readonly CrewSkinId[];
+/** No hard hats on this job: nothing goes on overhead, and a head torch does for everybody. These would have one. */
+const HATS=new Set<string>(['maya','sam','jake','rigger']);
 /** How far above the head joint each one wears a head torch: over the brim of a hat, or up on the forehead. */
-const LAMP:Record<typeof WHO[number],number>={terry:.25,colin:.33,rigger:.27,jake:.32,maya:.3,rosa:.27,sam:.3,lee:.29};
+const LAMP:Record<typeof WHO[number],number>={terry:.25,colin:.33,rigger:.25,jake:.27,maya:.26,rosa:.27,sam:.25,lee:.29};
 export type WheelieModels=readonly CrewTemplate[];
 /** Nobody near the camera is a stand-in, so without them all the job does not open. */
 export async function loadWheelieCrew():Promise<WheelieModels>{const all=await Promise.all(WHO.map(loadCrewSkin));if(all.some(m=>!m))throw Error('Crew models could not be loaded');return all as CrewTemplate[];}
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),DOWN=V(0,-1,0);
-/** Where a palm goes on a light, seen from the pod end: found on the light itself. */
+/** Where a palm goes on a light, coming from the front end or the back: found on the light itself. */
+/** The light is left turned a little to one side, so the middle of its back is this far across. */
+const TURNED=.09;
 type Palm={at:T.Vector3;palm:T.Vector3};
-function palmOn(unit:T.Object3D,x:number,y:number):Palm{
- unit.updateMatrixWorld(true);const hit=new T.Raycaster(V(x,y,2),V(0,0,-1)).intersectObject(unit,true).find(h=>h.object instanceof T.Mesh);if(!hit)throw Error('Nothing to push on the light at '+x+','+y);
- const n=hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);if(n.z<0)n.negate();return {at:hit.point.clone(),palm:n.negate()};
+function palmOn(unit:T.Object3D,x:number,y:number,end=1):Palm{
+ unit.updateMatrixWorld(true);let hit:T.Intersection|undefined;for(let k=1;k>=.4&&!hit;k-=.1)hit=new T.Raycaster(V(x*k,y,2*end),V(0,0,-end)).intersectObject(unit,true).find(h=>h.object instanceof T.Mesh);if(!hit)throw Error('Nothing to push on the light at '+x+','+y);
+ const n=hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);if(n.z*end<0)n.negate();return {at:hit.point.clone(),palm:n.negate()};
 }
+/** Part of the way from one place on it to another, as a hand slides down from the lamp to the box. */
+const between=(a:Palm,b:Palm,u:number):Palm=>({at:a.at.clone().lerp(b.at,u),palm:a.palm.clone().lerp(b.palm,u).normalize()});
+type Pair=readonly [Palm,Palm];
 export class WheelieCast{
- readonly crew:CrewCast;private readonly skins=new Map<Actor,CrewSkin>();private readonly fronts:Palm[];private turn:number;
+ readonly crew:CrewCast;private readonly skins=new Map<Actor,CrewSkin>();private readonly fronts:Pair;private readonly backs:Pair;/** For one of two, on the left (1) and right (-1) of it: high on the lamp, low on the box. */private readonly high:Record<string,Pair>={};private readonly low:Record<string,Pair>={};private turn:number;
  constructor(private readonly shift:WheelieShift,models:WheelieModels,audio:AudioEngine,unit:T.Object3D,world:T.Object3D){
-  this.crew=new CrewCast(audio);this.fronts=[palmOn(unit,.3,.47),palmOn(unit,-.2,.47)];this.turn=shift.turn;
-  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;this.skins.set(a,skin);this.torch(skin,LAMP[WHO[i]]);});
+  this.crew=new CrewCast(audio);/* Everybody pushing has the light itself (rule 81); whoever draws it in has the front edge of the board. */const pair=(m:number,by:number,y:number,end:number):Pair=>[palmOn(unit,m+by,y,end),palmOn(unit,m-by,y,end)];this.fronts=pair(0,LOW.pull,LOW.board,1);this.backs=pair(TURNED,.115,HOLD.height,-1);
+  for(const n of [-1,1]){this.high[n]=pair(n*.115+TURNED*.5,LOW.hand,HOLD.height,-1);this.low[n]=pair(n*.115,LOW.hand,LOW.height,-1);}this.turn=shift.turn;
+  shift.all.forEach((a,i)=>{world.add(a.root);this.crew.add(WHO[i],a,models[i],i+1);const skin=this.crew.skin(WHO[i])!;if(HATS.has(WHO[i]))skin.root.traverse(o=>{if(/_Kit/.test(o.name))o.traverse(c=>{c.visible=false;});});this.skins.set(a,skin);this.torch(skin,LAMP[WHO[i]]);});
  }
  skin(a:Actor){return this.skins.get(a)!;}
  /** Night work: a lamp on a strap, round the hat or the head, following whatever is really there. */
  private torch(skin:CrewSkin,y:number){
   const root=skin.actor.root;root.updateMatrixWorld(true);const head=skin.root.getObjectByName('head')!,at=head.getWorldPosition(V()).add(V(0,y,0)),N=16,far:number[]=[];
-  for(let i=0;i<N;i++){const f=V(Math.sin(i/N*2*Math.PI),0,Math.cos(i/N*2*Math.PI)).applyQuaternion(root.quaternion),h=new T.Raycaster(at.clone().addScaledVector(f,.8),f.clone().negate(),0,.8).intersectObject(skin.root,true)[0];far.push(h?.8-h.distance:.13);}
+  for(let i=0;i<N;i++){const f=V(Math.sin(i/N*2*Math.PI),0,Math.cos(i/N*2*Math.PI)).applyQuaternion(root.quaternion),h=new T.Raycaster(at.clone().addScaledVector(f,.8),f.clone().negate(),0,.8).intersectObject(skin.root,true).find(h=>h.object.visible);far.push(h?.8-h.distance:.13);}
   const at2=(i:number)=>far[(i+N)%N],reach=far.map((d,i)=>Math.max(d,(at2(i-1)+at2(i+1))/2)+.006),all=new T.Group(),lamp=headTorch();
   const ring=new T.CatmullRomCurve3(reach.map((d,i)=>V(Math.sin(i/N*2*Math.PI)*d,0,Math.cos(i/N*2*Math.PI)*d)),true).getPoints(48),spots:number[]=[],faces:number[]=[];
   ring.forEach((q,i)=>{spots.push(q.x,-.011,q.z,q.x,.011,q.z);if(i<48){const a=i*2;faces.push(a,a+2,a+1,a+1,a+2,a+3);}});
@@ -44,8 +52,7 @@ export class WheelieCast{
  private grips(a:Actor):[Hold,Hold]|null{
   const s=this.shift,t=s.touching(a);if(!t||a.posture.reach<.5)return null;const yaw=a.root.rotation.y,left=V(Math.cos(yaw),0,-Math.sin(yaw)),ahead=V(Math.sin(yaw),0,Math.cos(yaw));
   const sides=(hs:[Hold,Hold]):[Hold,Hold]=>hs[0].at.dot(left)>hs[1].at.dot(left)?[hs[1],hs[0]]:hs;
-  if(t.on==='bar'){const k=s.kit[t.id];k.updateMatrixWorld(true);return sides([-.19,.19].map(x=>({pose:'Grip_Handle' as const,at:k.localToWorld(V(x,BAR.height-.02,-BAR.back)),thumb:k.localToWorld(V(0,BAR.height-.02,-BAR.back)).sub(k.localToWorld(V(x,BAR.height-.02,-BAR.back)))})) as [Hold,Hold]);}
-  if(t.on==='front'){const k=s.kit[t.id];k.updateMatrixWorld(true);return sides(this.fronts.map(p=>({pose:'Flat' as const,at:k.localToWorld(p.at.clone()),palm:p.palm.clone().transformDirection(k.matrixWorld)})) as [Hold,Hold]);}
+  if(t.on==='light'||t.on==='front'){const k=s.kit[t.id];k.updateMatrixWorld(true);const n=t.on==='light'?Math.sign(t.side??0):0,on:Pair=t.on==='front'?this.fronts:n?[between(this.high[n][0],this.low[n][0],t.low??0),between(this.high[n][1],this.low[n][1],t.low??0)]:this.backs;return sides(on.map(p=>({pose:'Flat' as const,at:k.localToWorld(p.at.clone()),palm:p.palm.clone().transformDirection(k.matrixWorld)})) as [Hold,Hold]);}
   if(t.on==='case'){const c=s.spares[t.id];c.updateMatrixWorld(true);return sides([-1,1].map(x=>({pose:'Flat' as const,at:c.localToWorld(V(x*.262,.2,0)),palm:V(-x,0,0).transformDirection(c.matrixWorld)})) as [Hold,Hold]);}
   if(t.on==='plug'){const c=s.spares[t.id];return sides([-.12,.12].map(x=>({pose:'Flat' as const,at:c.position.clone().add(V(x,.452,-.05)),palm:DOWN.clone(),from:ahead.clone().negate()})) as [Hold,Hold]);}
   if(t.on==='desk')return sides([-.14,.14].map(z=>({pose:'Flat' as const,at:V(DESK_SPOT.x+.5,.95,DESK_SPOT.z+z),palm:DOWN.clone(),from:ahead.clone().negate()})) as [Hold,Hold]);

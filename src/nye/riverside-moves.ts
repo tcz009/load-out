@@ -79,7 +79,7 @@ export class RiversideMoves{
   kit.rotation.order='YXZ';kit.position.set(x,(ahead+back)/2||y,z);kit.rotation.set(Math.atan2(back-ahead,.6),yaw,0);
   const [ax,az]=this.behind(kit,h);a.root.position.set(ax,this.ground(ax,az),az);a.root.rotation.y=yaw;this.grip(a,kit,h,1);
  }
- private grip(a:Actor,kit:T.Object3D,h:Handle,reach:number){kit.updateMatrixWorld(true);const k=kit.scale.x;this.verbs.step(a,0,reach,h.height,this.verbs.wrists(a,[kit.localToWorld(V(-h.half/k,h.height/k,-h.back/k)),kit.localToWorld(V(h.half/k,h.height/k,-h.back/k))]));}
+ protected grip(a:Actor,kit:T.Object3D,h:Handle,reach:number){kit.updateMatrixWorld(true);const k=kit.scale.x;this.verbs.step(a,0,reach,h.height,this.verbs.wrists(a,[kit.localToWorld(V(-h.half/k,h.height/k,-h.back/k)),kit.localToWorld(V(h.half/k,h.height/k,-h.back/k))]));}
  *takeHold(a:Actor,kit:T.Object3D,h:Handle):Script{yield* tween(.22,u=>this.grip(a,kit,h,u));}
  *letGo(a:Actor,kit:T.Object3D,h:Handle):Script{yield* tween(.18,u=>this.grip(a,kit,h,1-u));}
  /** Roll along a line, pushing it ahead or drawing it backwards by the same handle. */

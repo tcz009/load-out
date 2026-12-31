@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on c5ccb55c72b2bc13db8bfd468ea693a5f9a5bee2",
+  "baseCommit": "working-tree based on 12e27c4289879a9fdf97304f8c938aac63df7d3b",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3503,6 +3503,8 @@
     ],
     "machine.mast_down": [
       "src/forklift/forklift-frenzy.ts:1951",
+      "src/nye/nye-job.ts:34",
+      "src/nye/nye-job.ts:83",
       "src/ui/audio-mapping.ts:420"
     ],
     "machine.boom_retract": [
@@ -3513,7 +3515,7 @@
       "src/barrier/pit-team-shift.ts:323",
       "src/festival/field-to-festival.ts:203",
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:127",
+      "src/nye/nye-job.ts:128",
       "src/nye/stadium-pyro-job.ts:28",
       "src/refuse/refuse-job.ts:25",
       "src/refuse/refuse-job.ts:97",
@@ -3732,7 +3734,7 @@
     ],
     "kit.roller_shutter": [
       "src/nye/nye-job.ts:34",
-      "src/nye/nye-job.ts:128",
+      "src/nye/nye-job.ts:129",
       "src/ui/app.ts:1161",
       "src/ui/app.ts:1233",
       "src/ui/audio-mapping.ts:434"

@@ -1,27 +1,15 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar,box,castor,lightHead,settle} from './riverside-art';
-import {BAR,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt,ringAt} from './wheelie-plan';
+import {BENCH,HOLD,DESK,DOOR,EDGE,FURNITURE,GAP,OPEN,PITCH,POD,RIM,SILL,UNIT,YELLOW,doorX,isOpen,podAt,ringAt} from './wheelie-plan';
 import {POD_COUNT} from './nye-state';
 /** Original artwork for the Big Wheelie platform: the light units, the pods, the
  * rails and everything round them. No brands, no real place. */
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI;
 const paint=(color:number,metalness=.12,roughness=.62)=>new T.MeshStandardMaterial({color,metalness,roughness});
 const canvas=(w:number,h:number,draw:(x:CanvasRenderingContext2D)=>void)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d')!);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;};
-/** One big round light on a low flat wheeled base, its finned box beside it and a push bar behind. */
-export const LAMP={x:-.17,y:.53,tilt:.62,scale:1.35} as const;
-export function lightUnit():T.Object3D{
- const root=new T.Group(),body=new T.Group(),black=paint(0x171a1f,.45,.5),shell=paint(0x24292f,.4,.34),grey=paint(0x8b949b,.45,.45),steel=paint(0xb4bec5,.75,.3),{w,l}=UNIT;
- box(body,black,w,.075,l,0,.15,0,.02);for(const x of [-w/2+.07,w/2-.07])for(const z of [-l/2+.07,l/2-.07])castor(body,x,z,.052);
- // Finned box.
- box(body,grey,.23,.36,.42,.3,.37,.02,.015);for(let i=0;i<9;i++)box(body,steel,.25,.3,.012,.3,.38,-.15+i*.043);box(body,black,.2,.05,.36,.3,.575,.02,.01);
- // Push bar, back at hand height.
- const {back,height,half}=BAR;for(const x of [-half-.03,half+.03]){bar(body,steel,V(x,.17,-l/2+.05),V(x,height-.05,-back),.017);}bar(body,steel,V(-half-.03,height-.02,-back),V(half+.03,height-.02,-back),.019);bar(body,steel,V(-half-.03,.55,-.355),V(half+.03,.55,-.355),.012);
- bar(body,black,V(.2,.3,.16),V(LAMP.x+.1,.24,.18),.016);
- settle(body);root.add(body);
- const lens=new T.MeshBasicMaterial({color:0xc9d6e2}),{head,yoke}=lightHead(shell,black,lens),k=LAMP.scale;
- head.position.set(LAMP.x,LAMP.y,.04);head.rotation.x=LAMP.tilt;head.scale.setScalar(k);yoke.position.set(LAMP.x,LAMP.y,.04);yoke.scale.setScalar(k);for(const g of [head,yoke])g.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.material!==lens;});root.add(head,yoke);return root;
-}
+/** Where the light comes out of one standing in its pod. */
+export const LAMP={x:0,y:1.09,z:-.15} as const;
 /** A tagged spare case. */
 export function spareCase(tag:string):T.Object3D{
  const g=new T.Group(),dark=paint(0x243044,.35,.45),trim=paint(0xb0bec8,.62,.33);box(g,dark,.5,.42,.36,0,.23,0,.01);for(const y of [.04,.43])for(const z of [-.175,.175])box(g,trim,.52,.035,.03,0,y,z);for(const x of [-.245,.245])for(const z of [-.175,.175])box(g,trim,.03,.42,.03,x,.23,z);settle(g);
@@ -31,7 +19,7 @@ export function spareCase(tag:string):T.Object3D{
 // ---- the wheel --------------------------------------------------------------------
 /** Our own pod: a long glass loaf, end on to the platform. Its doorway is the whole near end, narrower than the
  * middle, and it is measured from the doorstep in: x across, z from the doorstep to the far end. */
-const TALL=2.12,SHAPE:readonly (readonly [number,number,number])[]=[[0,DOOR/2+.05,1.1],[.16,.96,1.2],[.42,1.1,1.27],[.8,POD.half,1.31],[3.3,POD.half,1.31],[3.7,1.08,1.26],[4,.86,1.1],[POD.long,.5,.8]];
+const TALL=2.12,SHAPE:readonly (readonly [number,number,number])[]=[[0,DOOR/2+.05,1.1],[.16,1.05,1.2],[.42,1.26,1.3],[.8,POD.half,1.36],[4.95,POD.half,1.36],[5.4,1.3,1.3],[5.75,1,1.14],[POD.long,.6,.85]];
 const section=(z:number)=>{let i=0;while(i<SHAPE.length-2&&z>SHAPE[i+1][0])i++;const a=SHAPE[i],b=SHAPE[i+1],u=(z-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u] as const;};
 /** A point on the shell: `a` goes round from the right, up over the roof. */
 const onShell=(z:number,a:number,k=1)=>{const [w,h]=section(z),c=Math.cos(a),n=Math.sin(a);return V(Math.sign(c)*Math.abs(c)**.55*w*k,1.02+Math.sign(n)*Math.abs(n)**.55*(n<0?1.19:h)*k,z);};
@@ -45,18 +33,20 @@ function loaf(from:number,to:number,k=1,end=true):T.BufferGeometry{
 export class Pods{
  readonly group=new T.Group();private readonly parts:T.InstancedMesh[]=[];private readonly doors:T.InstancedMesh;private readonly steps:T.InstancedMesh;private readonly glow:T.InstancedMesh;private readonly o=new T.Object3D();private readonly c=new T.Color();readonly numbers:T.Mesh[]=[];
  constructor(plates:{plate(label:string,size:number):T.Mesh},labels:readonly string[]){
-  const cream=paint(0xf0ead9,.2,.42),teal=paint(0x1f6f78,.25,.45),floor=paint(0x59626c,.2,.75),lip=paint(0xf2c51d,.1,.55),glass=new T.MeshStandardMaterial({color:0xa7cfe6,metalness:.1,roughness:.08,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false});
+  const cream=paint(0xf0ead9,.2,.42),teal=paint(0x1f6f78,.25,.45),white=paint(0xf1f3f5,.05,.55),floor=paint(0xaeb6be,.15,.7),lip=paint(0xf2c51d,.1,.55),glass=new T.MeshStandardMaterial({color:0xa7cfe6,metalness:.1,roughness:.08,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false});
   const many=(g:T.BufferGeometry,m:T.Material,n=POD_COUNT)=>{const i=new T.InstancedMesh(g,m,n);i.frustumCulled=false;i.instanceMatrix.setUsage(T.DynamicDrawUsage);this.group.add(i);return i;};
-  this.parts.push(many(loaf(.24,9),glass));const frame=new T.Group();teal.side=T.DoubleSide;frame.add(new T.Mesh(loaf(-9,.24,1,false),teal));
+  this.parts.push(many(loaf(.24,9),glass));const frame=new T.Group();teal.side=T.DoubleSide;frame.add(new T.Mesh(loaf(-9,.24,1,false),teal));white.side=T.DoubleSide;frame.add(new T.Mesh(loaf(.02,.24,.975,false),white));
   // Hoops round the glass, a thick one round the way in, and two long rails.
   const tube=(pts:T.Vector3[],w:number,m:T.Material,closed:boolean,n=44)=>frame.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,closed),n,w,7,closed),m));
-  for(const [z,w] of [[.02,.055],[1.2,.028],[2.3,.028],[3.4,.028]] as const)tube(Array.from({length:28},(_,k)=>onShell(z,k/28*2*PI)),w,cream,true);
+  for(const [z,w] of [[.02,.055],[1.7,.028],[3.3,.028],[4.9,.028]] as const)tube(Array.from({length:28},(_,k)=>onShell(z,k/28*2*PI)),w,cream,true);
   for(const a of [.62,PI-.62])tube(SHAPE.map(q=>onShell(q[0],a)),.024,cream,false,24);
   // The floor, a yellow line where it starts, a grab rail down each side, and the arm up to the wheel.
   const deck=new T.Shape();SHAPE.forEach(([z],i)=>{const x=Math.min(section(z)[0]*.86,section(z)[0]-.08);i?deck.lineTo(x,-z):deck.moveTo(x,-z);});[...SHAPE].reverse().forEach(([z])=>deck.lineTo(-Math.min(section(z)[0]*.86,section(z)[0]-.08),-z));
   const slab=new T.Mesh(new T.ExtrudeGeometry(deck,{depth:.08,bevelEnabled:false}).rotateX(-PI/2),floor);slab.position.y=-.076;frame.add(slab);box(frame,lip,DOOR-.04,.01,.09,0,.006,.07);
-  for(const s of [-1,1]){bar(frame,cream,V(s*1.07,1.02,.9),V(s*1.07,1.02,3.2),.02);for(const z of [.9,2.05,3.2])bar(frame,cream,V(s*1.07,1.02,z),V(s*1.13,.95,z),.014);}
-  box(frame,teal,.5,.12,2.3,0,2.36,2.2,.04);for(const z of [1.5,3])bar(frame,cream,V(0,2.4,z),V(0,3.2,POD.long+.5),.07);
+  for(const s of [-1,1]){const x=s*(POD.half-.11);bar(frame,cream,V(x,1.02,1),V(x,1.02,4.8),.02);for(const z of [1,2.9,4.8])bar(frame,cream,V(x,1.02,z),V(x+s*.06,.95,z),.014);}
+  // The bench down the middle.
+  {const b=BENCH,w=b.x1-b.x0,l=b.z1-b.z0,x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;box(frame,white,w,.09,l,x,b.high-.045,z,.03);for(const n of [-1,1])box(frame,cream,w*.7,b.high-.09,.09,x,(b.high-.09)/2,z+n*(l/2-.16),.02);}
+  box(frame,teal,.5,.12,3.4,0,2.41,2.9,.04);for(const z of [1.7,4.3])bar(frame,cream,V(0,2.4,z),V(0,3.2,POD.long+.5),.07);
   settle(frame);for(const m of frame.children as T.Mesh[]){const i=many(m.geometry,m.material as T.Material);i.receiveShadow=true;this.parts.push(i);}
   this.doors=many(new T.BoxGeometry(DOOR/2-.01,TALL-.1,.03),new T.MeshStandardMaterial({color:0x9fd0ea,metalness:.2,roughness:.1,transparent:true,opacity:.36,depthWrite:false}),POD_COUNT*2);
   // The doorstep: only out while the way in is open. It rides over the drop with its pod.
@@ -129,9 +119,11 @@ export function surroundings():T.Group{
 /** Tape on the ground where it goes, and an arrow the way there. */
 export function guides(){
  const tape=new T.Group(),m=new T.MeshBasicMaterial({color:0xffcf59,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide,toneMapped:false}),parts:T.BufferGeometry[]=[],strip=(w:number,d:number,x:number,z:number)=>parts.push(new T.PlaneGeometry(w,d).rotateX(-PI/2).translate(x,.035,z));
- for(const s of [-1,1]){strip(.07,.92,s*.56,0);strip(1.19,.07,0,s*.46);}tape.add(new T.Mesh(mergeGeometries(parts),m));parts.forEach(p=>p.dispose());
+ {const x=UNIT.w/2+.09,z=UNIT.l/2+.1;for(const s of [-1,1]){strip(.07,z*2,s*x,0);strip(x*2+.07,.07,0,s*z);}}tape.add(new T.Mesh(mergeGeometries(parts),m));parts.forEach(p=>p.dispose());
+ // In a pod whoever pushes cannot see the floor: light standing up from the four corners, and a bar across the far end over the top of the lamp.
+ const posts=new T.Group();{const x=UNIT.w/2+.09,z=UNIT.l/2+.1,up:T.BufferGeometry[]=[];for(const s of [-1,1])for(const t of [-1,1])up.push(new T.BoxGeometry(.035,t>0?1.98:1,.035).translate(s*x,t>0?.99:.5,t*z));up.push(new T.BoxGeometry(x*2+.035,.035,.035).translate(0,1.98,z));posts.add(new T.Mesh(mergeGeometries(up),m));up.forEach(g=>g.dispose());posts.visible=false;tape.add(posts);}
  const feet=new T.Mesh(new T.RingGeometry(.3,.4,32).rotateX(-PI/2).translate(0,.035,0),m),s=new T.Shape([new T.Vector2(-.22,-.27),new T.Vector2(0,.42),new T.Vector2(.22,-.27),new T.Vector2(0,-.13)]),arrow=new T.Mesh(new T.ShapeGeometry(s).rotateX(PI/2),new T.MeshBasicMaterial({color:0x7ee0ff,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
- for(const o of [tape,feet,arrow]){o.visible=false;o.renderOrder=4;}return {tape,feet,arrow,paint:m};
+ for(const o of [tape,feet,arrow]){o.visible=false;o.renderOrder=4;}return {tape,feet,arrow,posts,paint:m};
 }
 /** A little lamp on the front of the hard hat, for night work. */
 export function headTorch():T.Object3D{const g=new T.Group();box(g,paint(0x20262d,.2,.6),.07,.045,.04,0,1.665,.135);const m=new T.Mesh(new T.CircleGeometry(.018,12),new T.MeshStandardMaterial({color:0xfff6dc,emissive:0xfff0c8,emissiveIntensity:1.6}));m.position.set(0,1.665,.157);g.add(m);return g;}
