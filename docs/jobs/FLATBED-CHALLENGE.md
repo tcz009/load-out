@@ -39,7 +39,7 @@ Next move, Whole job (or B) and Crew speed work from start to finish; touching a
 
 `tests/flatbed-yard.test.ts` follows solids over all fifteen shifts, `flatbed-assist.test.ts` plays every shift with a steady and a clumsy driver, `flatbed-away.test.ts` drives every lorry out, and `flatbed-crew.test.ts` has the crew do every shift.
 
-`tests/flatbed-shots.test.ts` holds the camera places of the finish over all fifteen shifts, and `tests/e2e/flatbed-follow.spec.ts` lets go of the controls and checks that the forklift stays in the picture.
+`tests/flatbed-shots.test.ts` holds the camera places of the finish over all fifteen shifts, `tests/e2e/flatbed-all-shifts.spec.ts` has the crew see every shift through in a browser and keeps pictures of it, and `tests/e2e/flatbed-follow.spec.ts` lets go of the controls and checks that the forklift stays in the picture.
 
 The light of the yard itself is still this job's own. `src/render/site-look.ts` takes it over when it joins; the lamps on the machine stay as they are, because they belong to the machine.
 
