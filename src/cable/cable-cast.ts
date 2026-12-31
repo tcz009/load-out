@@ -49,7 +49,7 @@ export class CableCast{
   if(j.mode==='push'){const p=j.pose,t=j.trunk?.speed??0,e=(x:number)=>{const q=at(p,x,-TRUNK.hz);/* Heels of the hands on the end of the lid, where a flight case is pushed from: its handles are for lifting. */return V(q.x,TRUNK.top+.04,q.z);};this.hold(dt,me,j.grip?[e(PUSHER.x*.5+.13),e(PUSHER.x*.5-.13)]:null,.12,j.grip?.09+.1*clamp(t,0,1):0);}
   else if((j.mode==='carry'||j.mode==='slide')&&j.at>=0)carry(me,j.at);
   else if(j.onEnd){/* Down to the end of it, up with it over the shoulder, and down again to lay it on the ground. */const k=j.line!.strain,y=Math.min(props.grip[0].y,props.grip[1].y),/* Knees first, and the end goes down with them. */low=j.mode==='tidy'?2.6:1-smooth(.1,.9,y);this.hold(dt,me,props.grip,Math.max(.1+.3*k,.95*low),Math.max(.05+.2*k,.05+.21*low),true,j.mode==='tidy'?3:1.25);}
-  else if(j.mode==='guide'||j.bending){const b=j.bending,c=s.pieces[b?.piece??j.at],x=b?.x??c.x+j.aside;this.hold(dt,me,[props.cableAt(x,c.z-.2),props.cableAt(x,c.z+.2)],1.5,.2,false,1.6);}
+  else if(j.mode==='guide'||j.bending){const b=j.bending,c=s.pieces[b?.piece??j.at],x=b?.x??c.x+j.aside;this.hold(dt,me,[props.cableAt(x,c.z-.2),props.cableAt(x,c.z+.2)],1.4,.42,false,1.6);}
   else if(j.mode==='lid'){this.hold(dt,me,[props.lidEdge(j.at,-1),props.lidEdge(j.at,1)],/* Over it while it is still up, and down with it. */.95-.45*s.pieces[j.at].open,.28);}
   else if(j.reaching>=0)carry(me,j.reaching);
   else this.hold(dt,me,null,j.working&&j.me.arrived?.5:0,0);
