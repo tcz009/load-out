@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,outOfReach} from './helpers';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 const job=LOGISTICS_JOBS.find(j=>j.id==='shield-stillage')!;
@@ -64,9 +64,5 @@ test('the player drives it down off the lorry, and the assist can finish both st
 test('every crew button takes the finger while the forklift is driven, both ways up',async({page})=>{
  test.setTimeout(180000);const shift=await open(page,'drive');await expect(shift).toHaveAttribute('data-lorry','parked',{timeout:30000});
  await shift.locator('.bl-console [data-bl=delivery][data-value=Rigid]').click();await expect(shift).toHaveAttribute('data-driving','true',{timeout:30000});
- const under=()=>page.evaluate(()=>{const out:string[]=[],all=[...document.querySelectorAll<HTMLButtonElement>('.bl-wheel button,.job-guide-button')].filter(b=>!b.disabled&&b.checkVisibility());
-  for(const b of all){const r=b.getBoundingClientRect();if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)out.push(b.textContent+' off the screen');
-   for(const [x,y] of [[.5,.5],[.1,.5],[.9,.5],[.5,.15],[.5,.85]] as const){const at=document.elementFromPoint(r.x+r.width*x,r.y+r.height*y);if(!at||!b.contains(at)){out.push(b.textContent+' under '+(at?.className||at?.tagName)+' '+[r.left,r.top,r.right,r.bottom].map(Math.round));break;}}}
-  return {out,crew:all.filter(b=>b.closest('.pt-crew')).length};});
- for(const [width,height] of [[390,844],[320,568],[375,667],[844,390],[667,375],[568,320]] as const){await page.setViewportSize({width,height});await expect.poll(under,{message:width+'x'+height,timeout:15000}).toEqual({out:[],crew:3});}
+ for(const [width,height] of [[390,844],[320,568],[375,667],[844,390],[667,375],[568,320]] as const){await page.setViewportSize({width,height});await expect(page.locator('.bl-wheel .pt-crew button')).toHaveCount(3);await expect.poll(()=>outOfReach(page,'.bl-wheel button,.job-guide-button'),{message:width+'x'+height,timeout:15000}).toEqual([]);}
 });
