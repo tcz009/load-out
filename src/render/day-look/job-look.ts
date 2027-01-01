@@ -17,10 +17,12 @@ export async function lookReady():Promise<void>{if(!art)try{const m=await import
 export function makeDayLook(scene:T.Scene,renderer:T.WebGLRenderer,light:SiteLook):DayLook|null{return art?new art.make({kit:[],cases:[],clean:[],leaves:[],tents:[],flags:[],calm:true,ground:[],on:[],still:[],moving:0,scene,renderer,light},art.art,['materials']):null;}
 export type Dress=Partial<Omit<LookScene,'scene'|'renderer'|'light'>>&Pick<LookScene,'still'|'moving'>;
 export class JobLook{
- readonly light:SiteLook;private day:DayLook|null=null;private none:readonly Moving[]=[];
+ readonly light:SiteLook;private day:DayLook|null=null;private none:readonly Moving[]=[];private seen:T.Camera|null=null;
  constructor(private scene:T.Scene,private renderer:T.WebGLRenderer,where:SitePlace,when:SiteTime,more:Pick<SiteLookOptions,'from'|'reach'>={}){this.light=new SiteLook(scene,renderer,{where,when,...more});}
  dress(d:Dress){if(art)this.day=new art.make({kit:[],cases:[],clean:[],leaves:[],tents:[],flags:[],calm:matchMedia('(prefers-reduced-motion:reduce)').matches,ground:[],on:[],...d,scene:this.scene,renderer:this.renderer,light:this.light},art.art,['contact','materials','decals','wind','glow']);}
  /** After the job's own quality check. */
- frame(camera:T.Camera,at:{x:number;z:number},things=this.none){const q=this.renderer.domElement.dataset.quality;this.light.ease(q);this.day?.ease(q);this.light.step(camera,at);this.day?.step(camera,at,things);this.light.render(camera);}
+ frame(camera:T.Camera,at:{x:number;z:number},things=this.none){const q=this.renderer.domElement.dataset.quality;this.light.ease(q);this.day?.ease(q);this.light.step(camera,at);this.day?.step(camera,at,things);this.seen=camera;this.light.render(camera);}
+ /** The last picture once more, for a phone that was turned. */
+ again(){if(this.seen)this.light.render(this.seen);}
  dispose(){this.day?.dispose();this.light.dispose();}
 }

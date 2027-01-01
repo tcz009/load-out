@@ -1,6 +1,7 @@
 import {test,type Page} from '@playwright/test';
-import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync,appendFileSync} from 'node:fs';
 import {seedBarrierPrerequisites} from '../e2e/barrier-career-fixtures';
+import {watchCost} from './cost';
 import {boot,openWorkshopJob,startFirstLevel} from '../e2e/helpers';
 /** Every job at the same phone size, one picture each, tiled with its name: what does not match shows at a glance.
  *
@@ -8,6 +9,7 @@ import {boot,openWorkshopJob,startFirstLevel} from '../e2e/helpers';
  *   SHEET=1 npx playwright test -c tests/look-sheet            tiles whatever has been taken
  *
  * Each is taken upright and then sideways (-wide). ROOT is another checkout to take instead, to put today beside it.
+ * COST=1 writes how long a picture takes in each (best, middle, pictures drawn out of 30) to cost.txt instead. SCALE=2 is the sharpness of a phone.
  * OUT is the folder they go in. ONLY=cable-crew,car-park takes just those. */
 const E=process.env,OUT=E.OUT??'test-results/look-sheet';mkdirSync(OUT,{recursive:true});
 type Job={id:string;go?:(p:Page)=>Promise<unknown>;then?:(p:Page)=>Promise<unknown>;job?:string;/** everything that has to be done before this one */seed?:string;save?:[string,unknown]|null;/** longer, for the lights to go down */wait?:number};
@@ -26,17 +28,18 @@ const LATE:(Job&{job:string;save:[string,unknown]|null})[]=[
  late('own-event-night','own-event',null,{wait:9000,then:async p=>{const r=p.getByTestId('creative-event'),place=async(id:string,x:number,z:number)=>{await r.locator('[data-ce-action=pick][data-id='+id+']').click();for(const [k,v] of [['x',x],['z',z]] as const){await r.locator('[data-ce='+k+']').fill(String(v));await r.locator('[data-ce='+k+']').press('Tab');}await r.locator('[data-ce-action=confirm-target]').click();await p.waitForFunction(()=>document.querySelector('[data-testid=creative-event]')?.getAttribute('data-busy')==='false',undefined,{timeout:60000});};
   await p.waitForFunction(()=>document.querySelector('[data-testid=creative-event]')?.getAttribute('data-ready')==='true',undefined,{timeout:60000});await place('set-lounge',0,-12);await place('set-power',15,0);await place('set-pit',0,-2);await r.locator('[data-ce-action=perspective]').click();await r.locator('[data-ce-action=go]').click();await op(p,'open');}}),
  late('tour-day-night','tour-day',['loadout.full-shift.prototype.v1',Object.values(JSON.parse(readFileSync('tests/fixtures/jim-fullframe-states.json','utf8')) as Record<string,{phase:string}>).find(s=>['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(s.phase))],{wait:9000}),
- ...([['main-stage-build-day','[data-bch=working-site]','working-site'],['artic-unload','[data-artic-job]',''],['ped-entry','[data-ped-specialist]','']] as const).map(([id,card,seed])=>late(id,'barrier-shift',null,{wait:6000,seed:seed||'working-site',then:p=>p.locator(card).first().click({timeout:20000})})),
+ ...([['main-stage-build-day','[data-bch=working-site]','working-site'],['artic-unload','[data-artic-job]','']] as const).map(([id,card,seed])=>late(id,'barrier-shift',null,{wait:6000,seed:seed||'working-site',then:p=>p.locator(card).first().click({timeout:20000})})),
 ];
 const CARD:Record<string,string>={'forklift-frenzy':'.ff-level[data-index="'+(E.LEVEL??0)+'"]','empties':'[data-em-action=start]','plant-yard':'[data-plant-stage=practice]','truss-master':'[data-testid=truss-level-goalpost]','seating-crew':'.se-shift button[data-job]','chippy-crew':'[data-shift=chippy-build]','main-stage-build':'[data-action=open-barrier-shift],.hub-pick,[data-job]'};
 if(!E.SHEET){const ALL:Job[]=E.ASK==='late'?LATE:JOBS,only=E.ONLY?.split(','),from=Number(E.FROM??0),list=only?ALL.filter(j=>only.includes(j.id)):ALL.slice(from,from+Number(E.COUNT??ALL.length));
- for(const j of list)test(j.id,async({page})=>{test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});if(E.HOUR)await page.addInitScript(h=>history.replaceState(null,'','?light='+h),E.HOUR);
+ for(const j of list)test(j.id,async({page})=>{test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});if(E.COST)await watchCost(page);if(E.HOUR)await page.addInitScript(h=>history.replaceState(null,'','?light='+h),E.HOUR);
   try{if(j.go)await j.go(page);else{if(j.seed)await seedBarrierPrerequisites(page,j.seed);await boot(page);if(j.save)await page.evaluate(([k,v])=>localStorage.setItem(k as string,JSON.stringify(v)),j.save);await openWorkshopJob(page,'open-'+(j.job??j.id));await j.then?.(page);}
    /* Past the list of shifts, into the first one. */if(CARD[j.id])await page.locator(CARD[j.id]).first().click({timeout:20000});
    await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].some(c=>c.checkVisibility()&&c.clientWidth>250&&c.clientHeight>200),undefined,{timeout:15000}).catch(()=>{});await page.waitForTimeout(j.wait??3000);
    /* Past the card that says what the job is, where there is one. */const start=page.locator('[data-sl=start]:visible,[data-rs=action]:visible').first();if(await start.count()){await start.click({timeout:1500}).catch(()=>{});await page.waitForTimeout(1500);}
    if(j.wait)await page.locator('canvas:visible').first().scrollIntoViewIfNeeded();
   }catch(e){writeFileSync(OUT+'/'+j.id+'.txt',String(e).slice(0,400));}
+  if(E.COST){appendFileSync(OUT+'/cost.txt',j.id+' '+JSON.stringify([await page.evaluate(()=>(window as any).__cost()),await page.evaluate(()=>(window as any).__cost())])+'\n');return;}
   for(const [end,width,height] of [['',390,844],['-wide',844,390]] as const){if(end){await page.setViewportSize({width,height});await page.waitForTimeout(1800);}await page.screenshot({path:OUT+'/'+j.id+end+'.jpg',type:'jpeg',quality:82,scale:'css'});}});
 }else test('sheet',async({page})=>{
  const order=JOBS.map(j=>j.id),have=readdirSync(OUT).filter(f=>f.endsWith('.jpg')&&order.includes(f.slice(0,-4))).map(f=>f.slice(0,-4)).sort((a,b)=>order.indexOf(a)-order.indexOf(b)),each=Number(E.EACH??16);
