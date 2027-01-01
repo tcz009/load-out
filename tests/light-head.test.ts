@@ -10,8 +10,9 @@ export function fingerprint(root:T.Object3D):string{
  return h.digest('hex').slice(0,24);
 }
 describe('the light head both riverside jobs share',()=>{
- it('leaves the approved long rig exactly as it was, dark and lit',()=>{
-  const rig=lightRig(7.2,9),colour=(p:number,c:T.Color)=>void c.setHSL(p,.8,.5);rig.set(0,0,colour);const dark=fingerprint(rig.root);rig.set(.8,3.7,colour);
+ /** Since 1 January the beams lean out over the water, with every light on the wheel's bank. Stood up straight it is the rig of 29 December to the last number. */
+ it('leaves the approved long rig as it was, dark and lit, but for the lean out over the water',()=>{
+  const rig=lightRig(7.2,9,0),colour=(p:number,c:T.Color)=>void c.setHSL(p,.8,.5);rig.set(0,0,colour);const dark=fingerprint(rig.root);rig.set(.8,3.7,colour);
   expect([dark,fingerprint(rig.root)]).toEqual(['5ac5ffd6f7ac0038ac291465','e3a3b954a048879764ce25a5']);
  });
 });

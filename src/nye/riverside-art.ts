@@ -122,7 +122,7 @@ export function lightHead(shell:T.Material,black:T.Material,lens:T.Material){
 }
 /** The long light rig, facing +z, out over the river. The lights hang their
  * heads while the power is off, and lift and swing once it is on. */
-export function lightRig(length:number,count:number){
+export function lightRig(length:number,count:number,lean=LEAN){
  const root=new T.Group(),body=new T.Group(),black=paint(0x171a1f,.5,.45),frame=paint(0x9aa5ad,.42,.6),shell=paint(0x1c2026,.4,.3),screen=new T.MeshBasicMaterial({color:0x9fd2ff}),y0=.7,y1=1.02,half=length/2,gap=length/count,at=(i:number)=>(i-(count-1)/2)*gap,D=.16;
  // Box truss: four long tubes with a cross in every bay, front, back, top and bottom.
  for(const y of [y0,y1])for(const z of [-D,D])bar(body,black,V(-half,y,z),V(half,y,z),.026);
@@ -149,7 +149,7 @@ export function lightRig(length:number,count:number){
  return {root,/** `level` 0 is off. Leaves the drawing alone while nothing has changed. */
   set(level:number,t:number,colour:(phase:number,target:T.Color,x:number)=>void){
    if(level<.004){if(was===0)return;level=0;}was=level;const up=Math.min(1,level/.3),lift=up*up*(3-2*up);beams.visible=level>.01;(beams.material as T.ShaderMaterial).uniforms.level.value=level;
-   for(let i=0;i<count;i++){const tilt=2.25*(1-lift)+lift*(LEAN+.2*Math.sin(t*.8+i*.6)),sway=lift*(.3*Math.sin(t*.6+i*.5)+(i-(count-1)/2)*.09);
+   for(let i=0;i<count;i++){const tilt=2.25*(1-lift)+lift*(lean+.2*Math.sin(t*.8+i*.6)),sway=lift*(.3*Math.sin(t*.6+i*.5)+(i-(count-1)/2)*.09);
     o.position.set(at(i),pivot,0);o.rotation.set(tilt,0,-sway);o.scale.set(1,1,1);o.updateMatrix();for(const m of heads)m.setMatrixAt(i,o.matrix);
     colour(i/count,col,at(i));beams.setColorAt(i,col);glassMesh.setColorAt(i,col.lerp(dim,1-lift));o.translateY(.27);o.scale.set(1.35,19,1.35);o.updateMatrix();beams.setMatrixAt(i,o.matrix);}
    for(const m of [...heads,beams])m.instanceMatrix.needsUpdate=true;beams.instanceColor!.needsUpdate=true;glassMesh.instanceColor!.needsUpdate=true;}};

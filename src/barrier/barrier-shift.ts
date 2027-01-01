@@ -840,7 +840,7 @@ export class BarrierShift {
  }
  private loadingLogistics=false;
  private async startPedEntry(){if(this.active||this.loadingLogistics||!pedEntryUnlocked(readBarrierProgress()))return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-ped-specialist="'+PED_ENTRY_ID+'"]');if(button)button.disabled=true;
-  try{await preloadPedEntry();if(this.abort.signal.aborted)return;this.active=new PedEntryShift(this.root,this.audio,()=>this.menuBack());this.opened(PED_ENTRY_ID);}
+  try{const people=await preloadPedEntry();if(this.abort.signal.aborted)return;this.active=new PedEntryShift(this.root,this.audio,()=>this.menuBack(),people);this.opened(PED_ENTRY_ID);}
   catch(error){console.warn('Ped entry unavailable',error);const p=document.createElement('p');p.textContent='Unable to load the entry gate artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
   finally{this.loadingLogistics=false;if(button)button.disabled=false;}
  }

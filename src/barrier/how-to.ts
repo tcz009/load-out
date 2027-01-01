@@ -88,7 +88,7 @@ export const HOW_TO_ENTRY:HowTo={
  steps:[
   'Take the delivery.',
   'Pick a barrier and turn it the right way.',
-  'Build three lines of three, then fit the two gates.',
+  'Build three lines of three. The crew then put the two gates together.',
   'Check both lanes are clear, then let people through.',
   'Take it down, last piece first.',
  ],
