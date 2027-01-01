@@ -22,8 +22,11 @@ for(const which of ['round','round-no-kit','tele-kit','kit-ff'] as const)test('h
  for(let i=0;i<count;i++)first[i+1]=first[i]+N[i*nf+nc];
  const from=new Int32Array(count).fill(-1),by=new Int32Array(count).fill(-1),q=[0];from[0]=0;
  for(let k=0;k<q.length;k++){const n=q[k];for(let e=first[n];e<first[n+1];e++){const o=e*ef;if(et[E[o]]==='weak')continue;const to=E[o+2]/nf;if(from[to]<0){from[to]=n;by[to]=e;q.push(to);}}}
- const want=/^(Detached )?<div class="(ff-root|tele-job)|^(Detached )?HTMLDivElement|^ForkliftFrenzy$|^TelehandlerSideJob$/;let shown=0;
- for(let i=0;i<count&&shown<8;i++){const name=S[N[i*nf+nn]];if(from[i]<0||!(/ff-root|tele-job/.test(name)||/^(ForkliftFrenzy|TelehandlerSideJob)$/.test(name)))continue;if(!want.test(name)&&!/Detached/.test(name))continue;shown++;const way:string[]=[];for(let n=i,g=0;n&&g<40;g++){const o=by[n]*ef,t=et[E[o]],key=t==='element'||t==='hidden'?'['+E[o+1]+']':S[E[o+1]];way.push('.'+key.slice(0,60)+' of '+S[N[from[n]*nf+nn]].slice(0,70));n=from[n];}console.log('HELD '+which+' WAY '+name.slice(0,80)+'\n    '+way.join('\n    '));}
+ const NP=M.node_types[0],nt=M.node_fields.indexOf('type');let shown=0;
+ for(let i=0;i<count&&shown<4;i++){if(NP[N[i*nf+nt]]!=='object')continue;const has=new Set<string>();for(let e=first[i];e<first[i+1];e++){const o=e*ef;if(et[E[o]]==='property')has.add(S[E[o+1]]);}
+  if(!has.has('shadowMap')||!has.has('domElement')||!has.has('capabilities'))continue;shown++;const way:string[]=[];for(let n=i,g=0;n&&g<40&&from[n]>=0;g++){const o=by[n]*ef,t=et[E[o]],key=t==='element'||t==='hidden'?'['+E[o+1]+']':S[E[o+1]];way.push('.'+key.slice(0,60)+' ('+t+') of '+S[N[from[n]*nf+nn]].slice(0,110));n=from[n];}
+  console.log('HELD '+which+' DRAWER '+S[N[i*nf+nn]]+(from[i]<0?' not reachable':'')+'\n    '+way.join('\n    '));
+  const into:string[]=[];for(let n=0;n<count&&into.length<30;n++)for(let e=first[n];e<first[n+1];e++){const o=e*ef;if(E[o+2]/nf!==i)continue;const t=et[E[o]];into.push(t+' '+(t==='element'||t==='hidden'?E[o+1]:S[E[o+1]]).toString().slice(0,40)+' of '+S[N[n*nf+nn]].slice(0,70)+(from[n]<0?' (loose)':''));}console.log('HELD '+which+' INTO '+into.join(' | '));}
  // The names may be cut short in a small build: say what is detached at all.
  const d=new Map<string,number>();for(let i=0;i<count;i++){const name=S[N[i*nf+nn]];if(from[i]>=0&&/^Detached/.test(name))d.set(name.slice(0,90),(d.get(name.slice(0,90))??0)+1);}console.log('HELD '+which+' DETACHED '+[...d].slice(0,20).map(([a,b])=>b+' x '+a).join(' | '));
 });
