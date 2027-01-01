@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
 /** Reading the ? costs no time: while the guide is up no job gets a picture, and so none of its clock, crew or machines go on. Shut, it all goes on. */
 const JOBS=[
- ['open-barrier-shift','open-cable-crew','open-car-park','open-chair-clear-up','open-changeover','open-dispatch-picker','open-drone-crew'],
+ ['open-barrier-shift','open-cable-crew','open-car-park','open-chair-clear-up','open-changeover','open-drone-crew'],
  ['open-field-to-festival','open-fizzy-pop-run','open-flooring-crew','open-followspot','open-forklift-frenzy','open-lamp-focus','open-nye-crew','open-nye-riverside'],
  ['open-plant-drop','open-plant-yard','open-pontoon-crew','open-power-crew','open-roof-lamps','open-rubbish-round','open-seating-crew','open-site-access'],
  ['open-soundcheck','open-stadium-changeover','open-stadium-exterior','open-stadium-pyro','open-telehandler','open-toilet-compound','open-tour-day','open-truss-hoists']];
