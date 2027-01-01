@@ -53,7 +53,7 @@ describe('Met barriers, off the side of the stillage and carried in',()=>{
   const back=[...slots.keys()].reverse().map(i=>move(i,true));met.barriers.forEach((b,i)=>[...b.position.toArray(),b.rotation.x,b.rotation.y].forEach((v,k)=>expect(v).toBeCloseTo(home[i][k],5)));
   console.info(count,'out',out.map(t=>t.toFixed(1)).join(' '),'home',back.map(t=>t.toFixed(1)).join(' '),JSON.stringify(at),'near',worst.near.toFixed(2),'grip',error.toFixed(4));
   expect(error).toBeLessThan(.01);expect(people.violations).toBe(0);expect(worst.leg,JSON.stringify(at)).toBeGreaterThan(.075);expect(worst.body,JSON.stringify(at)).toBeGreaterThan(.16);expect(worst.bar,JSON.stringify(at)).toBeGreaterThan(.045);expect(worst.near).toBeGreaterThan(.3);
- },60000);
+ });
 });
 describe('Front of Stage, off the dolly and bolted up',()=>{
  it('bolts only where two sections meet',()=>{expect(FRONT.map((_,i)=>jointEnd(FRONT,i))).toEqual([0,-1,-1,-1]);const all=[...FRONT,...SIDES,...LEFT];expect(boltCount([...FRONT,...SIDES.slice(0,2)])).toBe(4);expect(boltCount(all)).toBe(6);expect(jointEnd(all,8)).toBe(1);});
@@ -73,6 +73,6 @@ describe('Front of Stage, off the dolly and bolted up',()=>{
   const out=slots.map((_,i)=>move(i,false));expect(pit.bolts).toBe(0);expect(pit.tinOnDolly).toBe(false);slots.forEach((s,i)=>expect(pit.sections[i].position.toArray()).toEqual([s.x,0,s.z]));
   const back=[...slots.keys()].reverse().map(i=>move(i,true));expect(pit.bolts).toBe(bolts);expect(pit.tinOnDolly).toBe(true);pit.sections.forEach((g,i)=>[...g.position.toArray(),g.rotation.y].forEach((v,k)=>expect(v).toBeCloseTo(home[i][k],5)));
   console.info(slots.length,'out',out.map(t=>t.toFixed(1)).join(' '),'home',back.map(t=>t.toFixed(1)).join(' '),'longest reach',reach.toFixed(2),bad,'swung',swung.toFixed(2),'m/s, turned',spun.toFixed(0),'degrees a second');expect(people.violations).toBe(0);expect(swung,'metres a second round with a barrier').toBeLessThan(1.8);expect(spun,'degrees a second with a barrier').toBeLessThan(240);expect(reach,bad).toBeLessThan(.9);
- },60000);
+ });
  it('matches the drawings in the shift',()=>{for(const t of ["[-1.5,-.5,.5,1.5].map(x=>slot('mojo',x,-1.4,0,1))","slot('mojo',2.65,.3,-Math.PI/2,1),slot('mojo',2.65,1.3,-Math.PI/2,1)","slot('mojo',2.65,2.3,-Math.PI/2,1),slot('mojo',-2.65,.3,Math.PI/2,1),slot('mojo',-2.65,1.3,Math.PI/2,1)","[2.9,.625,-1.65].map(z=>slot('met',1.45,z,Math.PI/2,2.25)),slot('met',2.575,-2.8,0,2.25)","slot('met',3.7,.625,-Math.PI/2,2.25),slot('met',3.7,2.9,-Math.PI/2,2.25)"])expect(source).toContain(t);expect(PIT_DOLLY.yaw).toBe(-E);});
 });

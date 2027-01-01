@@ -14,7 +14,7 @@ import {SLOW,type Machine,drive,leg,seen,small} from './forklift-driver-model';
 describe('hand driving on a slow picture',()=>{
  it('Pit Team keys from a crooked start in front of the dolly, at any pace',async()=>{
   for(const span of [1/60,.034,.07,.135,.2,.29])for(const late of [0,1])for(const at of [[-8.72,5.069,1.493],[-8.601,4.965,1.998],[-12.5,4.7,1.5]] as const){const r=await leg('collect',true,span,late,at);expect(r.ok,[span,late,at,r.why].join(' ')).toBe(true);}
- },120000);
+ });
  for(const [name,frame,late] of SLOW)it('stadium station deliveries on '+name,()=>{
   let s=initialExterior(),st=new StationDrive(s);const m=st.forklift,view=()=>({fork:m.pose,cargo:st.cargo,bay:bayFor(st.activeTag),approach:approachFor(st.activeTag)});
   const w:Machine={clock:0,look:()=>seen(m,st.cargo,w.clock),frame:(h,t)=>{small(t,dt=>{const a=st.step(s,true,h,dt);if(a)s=exteriorStep(s,a).state;});w.clock+=t;}};
@@ -28,5 +28,5 @@ describe('hand driving on a slow picture',()=>{
    until({lift:-1},()=>!m.carrying&&st.cargo.y===0);by(moves.outOfBay,true,()=>!!st.closing||st.done);until({},()=>st.done);
    if(!n){expect(st.startReturn(s)).toBe(true);until({throttle:-1},()=>!st.returning);}
   }
- },60000);
+ });
 });

@@ -73,4 +73,4 @@ for(const how of ['whole','next','hands','cuts'] as const)it(how+': nobody throu
  for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.PYRO)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s near '+o.near.toFixed(2)+' ('+o.nearAt+') fast '+o.fast.toFixed(2)+' ('+o.fastAt+') kit '+o.kit.toFixed(2)+' ('+o.kitAt+') units '+o.units.toFixed(2)+' ('+o.unitsAt+') mat '+o.mat.toFixed(2)+' ('+o.matAt+') up '+o.up.toFixed(2)+' ('+o.upAt+') solid '+o.solid+' '+o.solidAt+'\n');}
  if(process.env.PYRO)process.stderr.write('> '+how+' total '+total.toFixed(0)+'\n');
  for(const [k,o] of Object.entries(seen)){expect.soft(o.fast,k+' speed '+o.fastAt).toBeLessThan(1.67);expect.soft(o.near,k+' people '+o.nearAt).toBeGreaterThan(.5);expect.soft(o.kit,k+' person in unit '+o.kitAt).toBeGreaterThan(.45);expect.soft(o.units,k+' units '+o.unitsAt).toBeGreaterThan(.55);expect.soft(o.mat,k+' mat '+o.matAt).toBeGreaterThan(.3);expect.soft(o.up,k+' step '+o.upAt).toBeLessThan(.05);expect.soft(o.solid,k+' '+o.solidAt).toBe(0);}
-},120000);
+});

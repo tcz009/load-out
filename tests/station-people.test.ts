@@ -20,7 +20,7 @@ it('the banksmen walk to their mark and keep clear of the plant the whole job',(
  }
  if(process.env.STATION)process.stderr.write('> fast '+fast.toFixed(2)+' near '+near.toFixed(2)+' '+where+' late '+late.toFixed(1)+' clock '+clock.toFixed(0)+'\n');
  expect(s.phase).toBe('complete');expect(fast).toBeLessThan(1.67);expect(near,where).toBeGreaterThan(.5);expect(late).toBe(0);
-},60000);
+});
 it('the little fans on the board walk, and none goes through another',()=>{
  let near=9,fast=0;for(const back of [false,true])for(let t=0;t<30;t+=.05){const at=Array.from({length:FANS},(_,i)=>fanAt(i,t,back)),next=at.map((_,i)=>fanAt(i,t+.05,back));
   at.forEach((p,i)=>{const v=Math.hypot(next[i].x-p.x,next[i].z-p.z)/.05;if(v<50)fast=Math.max(fast,v);at.slice(i+1).forEach(q=>near=Math.min(near,Math.hypot(p.x-q.x,p.z-q.z)));});}

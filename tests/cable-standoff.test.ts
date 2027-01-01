@@ -32,7 +32,7 @@ const PLAYERS:Record<string,(j:CableJob)=>()=>P>={'stands still':()=>still,'push
 describe('Cable Crew: nobody is left standing for good with a ramp',()=>{
  for(const [k,play1] of Object.entries(PLAYERS))for(const fps of [60,12,4])it('the four jams from GitHub, the player '+k+', '+fps+' pictures a second',()=>{
   for(const slot of [0,1,2])for(const [me,mate,h] of JAMS){const j=met(yard('stage',[3]),mate,h,slot,me),had=laid(j);near=9;const t=play(j,40,fps,play1(j),()=>laid(j)>had,k==='pushes at the second person'?12:99);expect(t,k+' at '+me.x+', '+me.z+', going to place '+slot).toBeLessThan(k==='pushes at the second person'?30:18);expect(near).toBeGreaterThan(.1);}
- },60000);
+ });
  for(const [k,play1] of Object.entries(PLAYERS))it('both at the pallet for the last ramp, the player '+k,()=>{
   const j=yard('stage',[0,1,2]);j.s.pieces[2].mate=true;j.me.stop();j.me.x=-.6;j.me.z=25.06;j.me.heading=3.142;Object.assign(j.mate.walk,{x:-.145,z:25.032,heading:-1.45});near=9;
   /* The player presses the button whenever it is there, but for the one who only stands: then the second person has it. */

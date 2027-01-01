@@ -30,5 +30,5 @@ describe('Band Changeover: the truss over the stage',()=>{
    const far=second.step(DT,s,m?.pose??null,[...ground,person('me',me)]);if(o.touch){const h=me.hands(),d=touch(s,o.touch,{x:h.x,z:h.z,moving:!!m&&!m.stopped});if(d.ok)s=d.s;}if(far){const d=touch(s,far);if(d.ok)s=d.s;}
   }
   console.log(p.name+' air: '+[...least].map(([k,v])=>k+' '+v.toFixed(2)).join(', '));expect(s.phase).toBe('result');expect(least.size).toBeGreaterThan(0);for(const [k,v] of least)expect(v,k).toBeGreaterThanOrEqual(.1);
- },120000);
+ });
 });

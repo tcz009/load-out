@@ -54,7 +54,7 @@ describe('crew does it with the cherry picker',()=>{
     if(!seat(m.pose,lamp).ok)continue;if(s.acts[act]==='clamp'){hand!.swing(o.swing.pan,o.swing.tilt);if(hand!.step(dt,o.hold,s,time)){act++;misses.push(hand!.miss);}}else if(o.hold&&(held+=dt)>=ACTS[s.acts[act]].hold){held=0;if(++act>=s.acts.length)done=true;}}
    times.push((lamp?.id??'home')+' '+(time-began).toFixed(0)+'s');expect(done,'finished '+lamp?.id+' at '+JSON.stringify(m.pose)+' '+bad.join()).toBe(true);}
   console.log(s.id,times.join(', '),'total',time.toFixed(0));expect(bad).toEqual([]);expect(cuts).toBe(0);expect(score(s,misses,{...emptyTally(),cuts,time}),times.join()).toMatchObject({stars:3});
- },90000);
+ });
  it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:6,hx:9,hz:.3},{id:'b',x:0,z:-6,hx:9,hz:.3},{id:'c',x:6,z:0,hx:.3,hz:9},{id:'d',x:-6,z:0,hx:.3,hz:9}];expect(findWayNow({x:0,z:14,heading:0},{x:0,z:0,heading:0},s)).toBeNull();},60000);
 });
 describe('nose against the barrier stack on the way to lamp one',()=>{

@@ -27,7 +27,7 @@ it('the browser tests drive the pop at a proper speed and still get in square, h
   }
   console.log('seen every '+(late*.1).toFixed(1)+' s: '+said.join(' | '));
  }
-},60000);
+});
 /** With the last pallet down the driver's work is over: once the machine stands clear of it the game takes it. On a slow
  * machine that was a few centimetres before the end of the way, and the test's thumb went on pushing for good. */
 it('backing off the last pallet ends when the game takes the machine, and only well clear of it',()=>{

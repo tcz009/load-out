@@ -44,5 +44,5 @@ describe('Five people put the peds away',()=>{
   console.log(n+' peds: '+time.toFixed(1)+' s, all five on it '+(busy*DT).toFixed(1)+' s, closest '+least.toFixed(2)+' m, turn '+turn.toFixed(1)+' rad/s, planted foot '+slide.toFixed(2)+' m/s'+slideAt);
   expect(run.done).toBe(true);expect(order).toEqual([...slots.keys()]);expect(shown).toBe(5);expect(people.violations).toBe(0);expect(turn).toBeLessThan(6.5);expect(slide,'a planted foot slides'+slideAt).toBeLessThan(.3);
   for(const s of skins)s.dispose();for(const t of teams)t.dispose();
- },60000);
+ });
 });

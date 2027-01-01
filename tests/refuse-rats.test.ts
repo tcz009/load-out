@@ -36,7 +36,7 @@ describe('site rats on the rubbish round',()=>{
   if(kind==='messy')expect(s.most).toBeGreaterThanOrEqual(4);else expect(s.most).toBeLessThanOrEqual(2);
   // With reduced motion they walk.
   expect(s.fastest).toBeLessThan(calm?1:2.4);
- },40000);
+ });
  it('makes no difference at all to the shift: same clock, stars, events and save',()=>{for(const kind of ['clean','messy','crew'] as const){const {r}=run(2,kind),bare=play(2,KINDS[kind].hands,{input:KINDS[kind].input});expect({state:r.state,seconds:r.seconds,events:r.events,closest:r.closest}).toEqual({state:bare.state,seconds:bare.seconds,events:bare.events,closest:bare.closest});}},60000);
  it('the same shift brings the same rats',()=>{expect(shift(1,'messy').s.track).toBe(run(1,'messy').s.track);expect(run(1,'messy').s.track.length).toBeGreaterThan(200);},40000);
  it('a round left half way comes back with its rats still to come, and one past the bags with none',()=>{

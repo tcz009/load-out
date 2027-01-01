@@ -23,4 +23,4 @@ for(const hands of [true,false])it('the crew finish every kit step on their own,
   while(s.stage===was){for(const t of openTasks(s,scene.claimed))scene.begin(t);scene.time+=STEP;scene.advance(STEP);if(++n>LIMIT)throw Error('Jammed in '+was+' with '+s.done.length+' done');}
  }
  expect([...played]).toContain('check');expect(played.size).toBeGreaterThan(6);
-},20000);
+});

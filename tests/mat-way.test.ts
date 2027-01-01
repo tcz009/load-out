@@ -38,5 +38,5 @@ describe('Flooring Crew: the yellow pointer leads along a way that can be walked
    /* .35 s to see the button and press it, stood still meanwhile. */for(;t<20&&up<.35;t+=D){for(const h of j.crew){h.job='idle';h.rest=9;}const l=p.look(D,j,'hand')!,on=j.ready()?.act==='put',d=gap(l,j.me)||1,k=on?0:Math.min(1,d*1.5+.25);if(on)up+=D;else{if(up)gone++;up=0;}const n=Math.ceil(D*40-1e-6);for(let q=0;q<n;q++)j.step(D/n,{want:{x:(l.x-j.me.x)/d*k,z:(l.z-j.me.z)/d*k}});}
    if(t>=20||gone>1)worst.push([fps,mx,mz,heading,'after',t.toFixed(1),'gone',gone].join(' '));}
   expect(worst).toEqual([]);
- },60000);
+ });
 });

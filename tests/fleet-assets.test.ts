@@ -169,7 +169,7 @@ describe('FleetGlb loader (real GLB parse)', () => {
     for (const name of ['Roof', 'Deck0', 'Door-1', 'Door1', 'Slider1_0', 'Wall-1_0', 'Wall1_1', 'Steer_FrontL']) expect(pv35.node(name), name).not.toBeNull();
     expect(pv35.node('Roof')!.visible).toBe(true);
     pv35.dispose();
-  }, 30000);
+  });
 
   it('recolours only the paint material, preserves vertex colours and supports wireframe', async () => {
     stubGlbFetch();
@@ -189,7 +189,7 @@ describe('FleetGlb loader (real GLB parse)', () => {
     glb.setWireframe(false);
     for (const material of others.values() as Iterable<{ wireframe?: boolean }>) expect(material.wireframe).toBe(false);
     glb.dispose();
-  }, 30000);
+  });
 
   it('rejects a missing or corrupt GLB instead of returning a partial fleet model', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 404 })));

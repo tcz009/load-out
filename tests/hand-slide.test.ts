@@ -58,7 +58,7 @@ describe('two people and a barrier, from the stack to the floor', () => {
   it.each([['The Pit Team', FLOOR_ROUND], ['the quicker walk round of Stage Barriers', FLOOR_ROUND_BRISK]])('%s: a shut fist stays where it is on the bar, no hand jumps, and nobody springs up or drops', (_, round) => {
     const moves = play(round), told = Object.entries(moves).map(([n, w]) => `${n}: off ${(w.off * 1000).toFixed(1)}, slid ${(w.slip * 1000).toFixed(1)}, fastest ${(w.jump * 1000).toFixed(0)} mm a frame (${w.when}), back turned ${w.turn.toFixed(0)} degrees a second, ${(w.turn / FPS).toFixed(1)} in one, head up or down ${w.rise.toFixed(1)} m a second`).join('\n'); if (process.env.SLIDE) console.log(told);
     for (const w of Object.values(moves)) { expect(w.off, 'off the bar\n' + told).toBeLessThan(0.01); expect(w.slip, 'slid in one frame\n' + told).toBeLessThan(0.004); expect(w.jump, 'moved in one frame\n' + told).toBeLessThan(0.1); expect(w.turn, 'the back jerked\n' + told).toBeLessThan(BACK); expect(w.rise, 'sprang up or dropped\n' + told).toBeLessThan(HEAD); }
-  }, 60000);
+  });
 });
 describe('the crew speed buttons', () => {
   const worst = (moves: ReturnType<typeof play>) => Math.max(...Object.values(moves).map((w) => w.off));
