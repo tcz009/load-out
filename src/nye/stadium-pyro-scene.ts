@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {vehicleDef} from '../game/vehicles';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
@@ -59,7 +60,7 @@ export class StadiumPyroScene{
   return new StadiumPyroScene(host,state,onDone,flameCase(),extinguisher,desk);
  }
  private constructor(private readonly host:HTMLElement,state:StadiumPyroState,private readonly onDone:(id:string)=>void,flame:T.Object3D,extinguisher:T.Object3D,desk:T.Group){if(import.meta.env.DEV)(window as any).__sp=this;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D football stadium');host.prepend(this.renderer.domElement);
   this.world.background=this.sky;this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);

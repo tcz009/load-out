@@ -31,6 +31,7 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
 import {markCrew} from '../venues/creative-career';
 import * as THREE from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
@@ -368,7 +369,7 @@ export class ForkliftFrenzy {
     host.appendChild(this.root);
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
     this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;

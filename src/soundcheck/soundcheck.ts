@@ -1,5 +1,6 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WIRELESS_PARTS,SOUNDCHECK_STEPS,wirelessPart } from '../truss/wireless-comms-kit';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
@@ -36,7 +37,7 @@ export class Soundcheck{
   this.root=document.createElement('section');this.root.className='bc-shift wc-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Soundcheck &amp; Comms</h2></div><button data-wc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view wc-view"><div class="wc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="wc-count"></small><p data-testid="wc-message" aria-live="polite"></p></div><div class="wc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.wc-view')!;this.actions=this.root.querySelector('.wc-actions')!;this.plan=this.root.querySelector('.wc-plan')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#26394d');this.scene.add(new T.HemisphereLight(0xe6f6ff,0x748298,2.3));
   const key=new T.DirectionalLight(0xffead4,2.5);key.position.set(-2,3,4);this.scene.add(key);const fill=new T.DirectionalLight(0xd2f2ff,1.6);fill.position.set(3,2,-3);this.scene.add(fill);
   makeBox(this.scene,[8,.05,7],[0,-.03,0],'#334653');

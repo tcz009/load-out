@@ -1,5 +1,6 @@
 import {setHtml} from '../ui/steady-text';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {VehicleRig} from '../render/vehicle-model';
 import {vehicleDef} from '../game/vehicles';
 import {buildForklift,addBox,addCylinder} from '../forklift/forklift-rigs';
@@ -26,7 +27,7 @@ export class ArticUnloadShift {
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private job:ArticJob){
   this.chat=new CrewChat(audio,'artic-unload');
   this.state=readArtic(job);this.root=document.createElement('section');this.root.className='bc-shift bl-shift au-shift';this.root.dataset.artic=job.id;this.root.innerHTML=`<header class="bc-head"><div><small>LOAD OUT / ARTIC LOGISTICS</small><h2>${job.title}</h2></div><button data-au="exit">Shifts</button></header><div class="bl-hud au-hud"></div><div class="bc-view bl-view au-view"><div class="au-cameras"><button data-au="view" data-value="rear">Rear view</button><button data-au="view" data-value="wide">Whole artic</button></div></div><div class="bl-console"><p class="au-machine"></p><p class="bl-brief au-brief" aria-live="polite"></p><div class="bl-controls au-controls"></div><small>Not real loading or machinery training.</small></div>`;
-  this.view=this.root.querySelector('.au-view')!;host.append(this.root);this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.domElement.setAttribute('aria-label','3D artic unloading scene');this.view.prepend(this.renderer.domElement);this.scene.background=new T.Color(job.terrain==='field'?'#8da679':'#9da7b1');this.scene.add(new T.HemisphereLight(0xf5f9ff,0x9ba386,2.4));const sun=new T.DirectionalLight(0xffecd1,2.7);sun.position.set(7,12,9);this.scene.add(sun);
+  this.view=this.root.querySelector('.au-view')!;host.append(this.root);this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.domElement.setAttribute('aria-label','3D artic unloading scene');this.view.prepend(this.renderer.domElement);this.scene.background=new T.Color(job.terrain==='field'?'#8da679':'#9da7b1');this.scene.add(new T.HemisphereLight(0xf5f9ff,0x9ba386,2.4));const sun=new T.DirectionalLight(0xffecd1,2.7);sun.position.set(7,12,9);this.scene.add(sun);
   addBox(this.scene,[36,.12,35],[0,-.075,2],job.terrain==='field'?'#778952':'#767d85');if(job.terrain==='field')for(let z=-8;z<14;z+=1.3)addBox(this.scene,[3.3,.02,1.27],[0,.001,z],'#6c7478');
   for(let i=0;i<job.count;i++){const p=park(i);addBox(this.scene,[1.6,.018,1.8],[p.x,.015,p.z],'#303f49');for(const x of [-.78,.78])addBox(this.scene,[.055,.024,1.8],[p.x+x,.027,p.z],'#f6ce51');}
   addBox(this.scene,[2.3,.02,.34],[0,.018,REAR+1.2],'#f3d268');

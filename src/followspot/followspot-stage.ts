@@ -1,6 +1,7 @@
 import {spotPath,secondaryTarget,type SpotRoutine} from './followspot-routines';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -51,7 +52,7 @@ export class FollowspotStage{
  private readonly stageLook=V(0,4.65,1);private readonly operatorPos=V(0,4.8,31.0);private readonly introPos=V(17,24,36);
  readonly ready:Promise<void>;
  constructor(private canvas:HTMLCanvasElement){
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.0;this.scene.background=new T.Color('#101b33');this.scene.fog=new T.Fog('#14213b',58,102);
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.0;this.scene.background=new T.Color('#101b33');this.scene.fog=new T.Fog('#14213b',58,102);
   this.scene.add(this.stageRoot,this.audience);this.scene.add(new T.HemisphereLight(0x9ebce9,0x303846,.65));
   const ambient=new T.DirectionalLight(0x8097ce,.56);ambient.position.set(-12,22,16);this.scene.add(ambient);
   const key=new T.DirectionalLight(0xe6a778,.38);key.position.set(9,10,8);this.scene.add(key);

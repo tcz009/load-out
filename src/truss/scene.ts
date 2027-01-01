@@ -12,6 +12,7 @@ import {pitVariant} from '../barrier/pit-placement';
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {VenueEffectKit} from '../render/venue-effect-kit';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
 import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, isDrumsheds, isLambdenTheatre, THEATRE_STAGE, type ClubProfile } from './room-blueprint';
@@ -1077,7 +1078,7 @@ export class TrussScene {
 
   constructor(options: TrussSceneOptions) {
     const canvas = options.canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(MAX_DPR, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;

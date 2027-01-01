@@ -7,9 +7,7 @@ import {describe,expect,it} from 'vitest';
  * has its own way round it that is not proved. Once the open branches are joined: one commit, one line in each,
  * `keepPicture(this.renderer);` under the renderer, and the file comes off this list. For Riverside prove as well
  * that its picture is unchanged. */
-const WAITING=`barrier/artic-unload-shift barrier/logistics-shift cable/cable-crew dispatch/receiving flooring/flooring-crew flooring/flooring-route followspot/followspot-stage
- forklift/forklift-frenzy led/led-technician nye/riverside-scene nye/stadium-pyro-scene patch-crew/patch-crew power/power-crew rig-prep/rig-prep seating/seating-crew show-control/show-control
- showroom/kit-showroom showroom/vehicle-showroom site-access/site-access site-service/water-round-shift soundcheck/soundcheck stadium/stadium-changeover-scene telehandler/side-job truss/scene`.split(/\s+/);
+const WAITING=['nye/riverside-scene'];
 /** By reading, these draw again in their own resize. They are safe to move across in the same commit. */
 const REDRAW_THEMSELVES=`barrier/ped-entry-shift barrier/working-site-shift drone/drone-scene empties/empties-scene plant/yard-scene pontoon/pontoon-scene
  site-access/crew-view stadium-exterior/exterior-scene venues/venue-job`.split(/\s+/);

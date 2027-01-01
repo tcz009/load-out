@@ -1,5 +1,6 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { human, pose, type Person } from '../barrier/barrier-shift';
@@ -93,7 +94,7 @@ export class SeatingCrew {
  private start(job:Job){if(job!=='conference'&&!this.unlocked)return;this.clearScene();this.job=job;this.menu.hidden=true;this.view.hidden=this.footer.hidden=false;this.root.querySelector('[data-se-title]')!.textContent=jobs[job].title;
  this.next=0;this.picked=false;this.move=undefined;this.complete=false;this.time=0;this.viewAngle=0;this.warning='';this.slots=[];this.people=[];this.stockChairs=[];
  this.scene=new T.Scene();this.scene.background=new T.Color('#a6b5bd');this.scene.fog=new T.Fog('#a6b5bd',34,75);this.camera=new T.OrthographicCamera(-6,6,5,-5,.1,60);
- this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.view.prepend(this.renderer.domElement);
+ this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.view.prepend(this.renderer.domElement);
  this.scene.add(new T.HemisphereLight(0xeaf5ff,0x9b9387,2.2));const sun=new T.DirectionalLight(0xffe9ca,2.9);sun.position.set(-5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.5,far:32});sun.shadow.normalBias=.02;this.scene.add(sun);
  const scene=this.scene;const ground=job==='grandstand'?'#777e73':'#999d9e';addBox(scene,[35,.14,35],[0,-.09,0],ground,{shadow:false});round(scene,[8.8,.075,8.7],[.3,-.025,-.55],job==='grandstand'?'#6c796b':'#525d6c',.025);for(let i=0;i<10;i++){addBox(scene,[.018,.006,8.4],[-3.9+i*.9,.016,-.55],'#75808a',{shadow:false});addBox(scene,[8.8,.006,.018],[.3,.017,-4.3+i*.85],'#75808a',{shadow:false});}
  addBox(scene,[8,.30,1.8],[.35,.15,-4.12],'#222b3c');addBox(scene,[7.7,.045,1.65],[.35,.32,-4.12],'#454d5e');for(const x of [-3.4,4]){addBox(scene,[.40,2.0,.44],[x,1.30,-4.65],'#202b37');for(let i=0;i<3;i++)addCylinder(scene,.14,.025,[x,.73+i*.48,-4.41],'#566573',{rot:[Math.PI/2,0,0]});}

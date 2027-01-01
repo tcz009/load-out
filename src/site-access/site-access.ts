@@ -5,6 +5,7 @@ import {openPhysicalAccessRound,type PhysicalAccessRound} from './physical-acces
 import {ChippyCrew} from './chippy-crew';
 import './crew-view.css';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SITE_PARTS,SITE_PLAN} from '../truss/site-access-kit';
 import {KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
@@ -24,7 +25,7 @@ class IntroSiteAccess{
   this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift rp-shift sa-shift';
   this.root.innerHTML='<header class="bc-head sa-head"><div><small>LOAD OUT / JOBS</small><h2>Site Access Crew</h2></div><div class="sa-head-actions"><button data-sa="camera">Camera</button><button data-sa="shifts">Shifts</button><button data-sa="exit" aria-label="Back to Home">Back</button></div></header><div class="bc-view rp-view"><div class="rp-plan"><small>SITE ACCESS CREW</small><strong data-sa-plan></strong></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sa-count"></small><p data-testid="sa-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
-  host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
+  host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#79909d');this.scene.add(new T.HemisphereLight(0xf3f4ff,0x729077,2.5));const sun=new T.DirectionalLight(0xffe7bf,3.0);sun.position.set(6,9,5);this.scene.add(sun);const rim=new T.DirectionalLight(0xc8e3ff,1.1);rim.position.set(-5,7,-7);this.scene.add(rim);
   box(this.scene,[18,.09,19],[0,-.07,-1],0x566c4a);box(this.scene,[5.6,.07,15],[0,-.01,-1.6],0x687380);
   for(let z=-8;z<5;z+=.9){box(this.scene,[.09,.012,.42],[-2.65,.033,z],0xe8e5d8);box(this.scene,[.09,.012,.42],[2.65,.033,z],0xe8e5d8);}
