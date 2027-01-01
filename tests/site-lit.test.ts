@@ -2,6 +2,7 @@ import {beforeAll,describe,expect,it,vi} from 'vitest';
 import * as T from 'three';
 vi.mock('../src/site-service/event-yard-wear',()=>({yardSkyTarget:()=>({texture:new T.Texture(),dispose(){}})}));
 vi.mock('../src/render/day-look/job-look',()=>({lookReady:async()=>{},makeDayLook:()=>null}));
+import {pavedColour} from '../src/render/day-look/day-look';
 import {siteLit,type Lit} from '../src/render/day-look/site-lit';
 const pen=():unknown=>new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'||k==='createImageData'?(..._a:unknown[])=>({data:new Uint8ClampedArray(4*256*256)}):()=>{},set:()=>true});
 beforeAll(()=>{vi.stubGlobal('document',{createElement:()=>({width:0,height:0,getContext:pen})});});
@@ -11,6 +12,10 @@ function job(where:'outdoors'|'hall'|'stadium',o?:Lit){
  const r={domElement:{dataset:{} as Record<string,string>},shadowMap:{enabled:false,type:T.BasicShadowMap as T.ShadowMapType,autoUpdate:true,needsUpdate:false},info:{autoReset:true,reset(){},render:{calls:0}},autoClear:true,toneMapping:T.LinearToneMapping as T.ToneMapping,toneMappingExposure:.7,getRenderTarget:()=>null,dispose(){},render(s:unknown){drawn.push({scene:s,tone:this.toneMapping,power:sun.intensity});}};
  sun.position.set(-9,12,4);camera.position.set(0,8,20);camera.lookAt(0,0,0);scene.add(sun,fill);siteLit(r as unknown as T.WebGLRenderer,where,o);return {r,drawn,sun,fill,scene,camera,draw:(s:T.Scene=scene)=>r.render.call(r,s,...([camera] as unknown as []))};
 }
+it('keeps a marked bay apart from the yard it is painted in',()=>{
+ const sum=(c:T.Color)=>c.r+c.g+c.b,yard=new T.Color('#c8c8c0'),light=sum(yard),paved=pavedColour(yard,light),card=pavedColour(new T.Color('#a89c62'),light,true),stock=pavedColour(new T.Color('#8d989a'),light,true);
+ expect(paved.r).toBeCloseTo(paved.b,5);for(const bay of [card,stock])expect(sum(bay)).toBeLessThan(sum(paved)*.65);expect(card.r/card.b).toBeGreaterThan(2);
+});
 describe('the shared light over a job that has its own',()=>{
  it('hands the renderer back as the job had it after every picture, for whatever else is drawn with it',()=>{
   const j=job('outdoors');j.draw();expect(j.drawn.length).toBeGreaterThan(0);expect(j.drawn.at(-1)!.tone).not.toBe(T.LinearToneMapping);
@@ -25,7 +30,7 @@ describe('the shared light over a job that has its own',()=>{
  });
  it('brings a big pale floor down to concrete and plain green down to grass, and leaves small things and dark floors alone',()=>{
   const j=job('outdoors'),add=(color:string,w:number)=>{const m=new T.Mesh(new T.BoxGeometry(w,.1,w),new T.MeshStandardMaterial({color}));j.scene.add(m);m.updateMatrixWorld();return {m,was:m.material};},shade=(m:T.Mesh)=>{const c=(m.material as T.MeshStandardMaterial).color;return c.r*.2126+c.g*.7152+c.b*.0722;};
-  const grass=add('#91a57a',30),slab=add('#c7cfcb',12),box=add('#c7cfcb',2),dark=add('#444444',30);j.draw();expect(shade(slab.m)).toBeCloseTo(.34,2);expect(shade(grass.m)).toBeCloseTo(.21,2);expect([box.m.material,dark.m.material]).toEqual([box.was,dark.was]);
+  const grass=add('#91a57a',30),slab=add('#c7cfcb',12),box=add('#c7cfcb',2),dark=add('#444444',30);j.draw();expect(shade(slab.m)).toBeCloseTo(.25,2);expect(shade(grass.m)).toBeCloseTo(.2,2);expect([box.m.material,dark.m.material]).toEqual([box.was,dark.was]);
   j.r.domElement.dataset.quality='low';j.draw();expect([grass.m.material,slab.m.material]).toEqual([grass.was,slab.was]);
  });
  it('waits for lights that come later, and gives a phone that cannot keep up the job as it was',()=>{
