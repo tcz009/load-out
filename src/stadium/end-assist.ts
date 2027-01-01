@@ -5,7 +5,7 @@ import {pedestrianClear} from '../render/pedestrian-nav';
 import {SHAPE,EndJob,rollClear,setOff,type JobInput} from './end-job';
 import {SEATS_HERE} from './end-bowl';
 import {AHEAD,CARGO,CURTAINS,EMPTY,FLOOR,GUESS,LANE_A,LORRY,LOW,PARK,PIECES,REACH,ROW_Z,SITE,SPOT_Z,TRAVEL,bedSlot,slotX,spotX,stackSpot} from './end-plan';
-import {LORRY_FRONT,homeAt,ontoBed,shuttle,shuttleFrom,type Place} from './end-routes';
+import {LORRY_FRONT,homeAt,lorryEnd,ontoBed,shuttle,shuttleFrom,type Place} from './end-routes';
 /** "Crew does it": the same stick, lever and button as the player, the same
  * lines and the same give and take as the other forklifts, and the one place
  * that knows what ought to happen next. */
@@ -92,7 +92,7 @@ export class EndAssist{
   const m=j.motion,p=m.pose,a=axle(p),d=j.plan,i=d.input(dt,m,j.target(),this.rolling?[]:j.claims(j),j.room(a),this.rolling?()=>true:j.openFor(null),this.rolling?[]:j.queue(null));
   // Each waiting for the other: this one gets right out of it, and starts again.
   if(d.by==='queue'&&d.held>12&&!this.gone&&j.machines.some(o=>o.drive?.by==='queue'&&o.drive.held>9&&gap(axle(o.motion.pose),a)<8)){const out=roll(j);if(out){this.gone=this.rolling=true;j.plan=null;this.queue=[()=>[out],()=>{this.rolling=false;this.wait=6;this.gone=false;return [];}];return STILL;}
-   for(const [x,z,h] of ASIDE){const way=planDrive(j,{x,z,h},true);if(way?.length){this.gone=true;j.plan=null;this.queue=[()=>way,()=>{this.wait=5;this.gone=false;return [];}];return STILL;}}this.gone=true;}
+   /* and not at the lorry's end while one of ours is on its way there: nobody turns in past somebody */const bound=j.machines.some(o=>o.job==='out');for(const [x,z,h] of ASIDE){if(bound&&lorryEnd({x,z}))continue;const way=planDrive(j,{x,z,h},true);if(way?.length){this.gone=true;j.plan=null;this.queue=[()=>way,()=>{this.wait=5;this.gone=false;return [];}];return STILL;}}this.gone=true;}
   // Held up a long time, or hard against something: look for another way, like anybody would.
   const now=[p.x,p.z,p.heading,p.fork].map(v=>v.toFixed(3)).join(),pushing=!d.held&&(Math.abs(i.throttle)>.08||!!i.lift);this.jam=now===this.last&&pushing?this.jam+dt:0;this.last=now;
   if(this.jam>1.5||d.held>(d.by==='person'?14:25)){this.jam=0;j.plan=null;const t=nextTask(j);if(this.key==='park')this.bay=false;else this.build(j,t);if(pushing)this.queue.unshift(()=>[this.straight(j,-1)]);return STILL;}

@@ -19,8 +19,9 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - Forks travel up a bit, loaded or empty, and go down again to go in or to park (rule 70).
 - Nobody stands against a machine the player is turning: they step off and let it round.
 - Nobody can hold the job up for good. Stand where a carried piece has to go and the crew ask; after about four seconds without the stick the player steps aside by themselves. Boxed in at the wheel, or knocking to and fro against another forklift, that forklift rolls back and waits till they are out.
+- A forklift that stops a hand short of the player's parked machine backs off and goes round it. Two people who meet on the way to their pieces and keep stepping the same way: one stands still and lets the other by, the player's mate first.
 - The crew leave the ground beside the player's next piece clear, so there is always room to lift it, and start nothing across the way it has to go. If somebody is still on it when the player lifts, the screen says so.
-- Late costs the tip, never the job. The three crew buttons work from any point, up to 4x, with one known gap: at the end with no crane, a cab left askew right beside our own loaded forklift can leave both waiting for each other for good, and the crew buttons do not free it (2 of 300 test shifts; the cab can still be driven by hand).
+- Late costs the tip, never the job. A mate stood where the player has to take hold moves first. The three crew buttons work from any point, up to 4x. Our own forklift goes round a player who has stopped in its way, always makes room for one shut in against it (and looks for a fresh way from there, on its own side of the rows), backs off and goes in again when it comes in wide of a load, goes in square again after making room, and nobody pulls over at the lorry end while a load is on its way there.
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
 ## Who is in it
@@ -39,3 +40,5 @@ Seven of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`
 
 ## Later slices
 The crane end (rule 59), the health and safety man (rule 63), a music change when the end is clear (rule 64), fork extensions on longer pieces (rule 13), and putting it all back.
+- Making room for the player never skips one of ours on to a move that starts behind it, and a line that is still at its back is never driven: it stands and looks for a new way every two seconds.
+- When the player presses Lift and is told to let the crew by first, the crew really go first: for four seconds nobody keeps the player's way clear.

@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {EndAssist,nextTask} from '../src/stadium/end-assist';
 import {EndPointer} from '../src/stadium/end-way';
 import {EndJob,freshSave} from '../src/stadium/end-job';
+import {pedestrianClear} from '../src/render/pedestrian-nav';
 /* Somebody who only ever walks straight at the yellow pointer when they are on
  * foot, through whole shifts: to the stand, down with a piece, back to the cab.
  * They must never stand still for a second, unless somebody is in the way and
@@ -34,4 +35,9 @@ describe('The no-crane end: the yellow pointer leads along a way that can be wal
  const FROM=[[0,4],[.2,3.6],[-.2,3.6],[0,-3],[.15,-3],[-.15,-3]] as const;
  it('from in front of the forks and from behind the machine to its step',()=>{expect(FROM.map(([x,z])=>back(x,z,false))).toEqual(FROM.map(()=>true));});
  it('the old pointer, straight at the machine, does not',()=>{const o=FROM.map(([x,z])=>back(x,z,true));console.log('end, straight at the machine: '+o.filter(v=>!v).length+' of '+o.length+' stopped');expect(o.filter(v=>!v).length).toBeGreaterThan(3);});
+ it('leads to the step and not into the side of the cab, from wherever they stand round it',()=>{
+  const never:string[]=[];let all=0;for(let dx=-2.4;dx<=2.4;dx+=.6)for(let dz=-2.6;dz<=2.6;dz+=.4){const j=new EndJob({...freshSave(),phase:'work'}),p=Object.assign(j.motion.pose,/* as it was really left */{x:12.49,z:-3.67,heading:.05});j.s.aboard=false;for(const q of j.pairs)q.rest=1e9;Object.assign(j.me,{x:p.x+dx,z:p.z+dz});if(!pedestrianClear(j.me,j.around(j.me)))continue;all++;
+   const e=new EndPointer();let up=false;for(let t=0;t<12&&!up;t+=DT){const l=e.look(DT,j,'fetch',-1),d=l?gap(l,j.me)||1:1;j.step(DT,{drive:STILL,want:l?{x:(l.x-j.me.x)/d,z:(l.z-j.me.z)/d}:{x:0,z:0}});up=j.ready()?.act==='up';}if(!up)never.push(dx.toFixed(1)+','+dz.toFixed(1));}
+  expect(all).toBeGreaterThan(40);expect(never).toEqual([]);
+ },60000);
 });
