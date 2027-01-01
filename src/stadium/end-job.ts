@@ -53,8 +53,8 @@ export const TIME={take:3,put:1.25,strap:3.4} as const;
 export const STANDING=6;
 /** How far from the middle of a piece each of the two stands, and how fast they walk with it. */
 export const END=LONG/2+.42,CARRY_PACE=1.45;
-/** Height the bottom of a piece is carried at, and where hands go on it above that. */
-export const HELD:Readonly<Record<Kind,number>>={seats:.48,decks:.78,frame:.86};
+/** Height the bottom of a piece is carried at: high enough that the shortest arms have it without bending at the knees. */
+export const HELD:Readonly<Record<Kind,number>>={seats:.68,decks:1,frame:.96};
 /** Half as deep as each of them is, front to back. */
 const DEEP:Readonly<Record<Kind,number>>={seats:.34,decks:.5,frame:.2};
 /** Two people and what is between them. The first pair is the player and their mate. */
@@ -430,7 +430,7 @@ export class EndJob{
  private goIn(p:Pair){if(p.last.length&&p.path.length===2&&gap(p.c,p.path[0])<.8&&this.clearOf(p,p.last)&&this.empty(p,p.last)){p.area=[...p.area,...p.last];p.last=[];}}
  private release(p:Pair){p.job='idle';p.to=-1;p.piece=-1;p.path=[];p.area=[];p.last=[];p.want=[];p.give=null;p.t=0;p.rest=0;p.stuck=0;this.looked.delete(p.who[0]);this.looked.delete(p.who[1]);}
  /** One at each end, facing the piece, stepping with it. */
- private formUp(dt:number,p:Pair,goal:Pt,lift=true){p.who.forEach((w,i)=>{const e=i?-p.side:p.side;w.x=p.c.x+e*END;w.z=p.c.z;w.heading=wrapAngle(-e*Math.PI/2);});if(!lift)return;const l=this.s.stillages[p.to],kind=PIECES[p.piece].kind,near=ease(1-(Math.hypot((p.c.x-goal.x)*.6,Math.max(0,p.c.z-goal.z))-.6)/1.1),over=stackSpot(kind,p.index).y+.07,y=HELD[kind]+(over-HELD[kind])*near;p.y+=(y-p.y)*Math.min(1,dt*5);}
+ private formUp(dt:number,p:Pair,goal:Pt,lift=true){p.who.forEach((w,i)=>{const e=i?-p.side:p.side;w.x=p.c.x+e*END;w.z=p.c.z;w.heading=wrapAngle(-e*Math.PI/2);});if(!lift)return;const l=this.s.stillages[p.to],kind=PIECES[p.piece].kind,near=ease(1-(Math.hypot((p.c.x-goal.x)*.6,Math.max(0,p.c.z-goal.z))-.6)/1.1),over=stackSpot(kind,p.index).y+.07,y=HELD[kind]+Math.max(0,over-HELD[kind])*near;p.y+=(y-p.y)*Math.min(1,dt*5);}
  /** Is there room for two people and what they are carrying? */
  fits(p:Pair,c:Pt):boolean{
   const mine=this.around(null,p).filter(o=>Math.abs(o.x-c.x)<4+o.halfX&&Math.abs(o.z-c.z)<4+o.halfZ);for(const e of [-1,1])if(!pedestrianClear({x:c.x+e*END,z:c.z},mine,.24)&&(pedestrianClear({x:p.c.x+e*END,z:p.c.z},mine,.24)||mine.some(o=>o.id==='somebody'&&closer({x:p.c.x+e*END,z:p.c.z},{x:c.x+e*END,z:c.z},o)&&!pedestrianClear({x:c.x+e*END,z:c.z},[o],.24))))return false;
