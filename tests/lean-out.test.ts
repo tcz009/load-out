@@ -46,7 +46,7 @@ describe('the head is never in, or within 10 cm of, anything solid',()=>{
   // `would` counts the times a head that was always out would have been in something. Load first the drives give 64, in
   // reverse over 100: half the smaller one is enough to show that they really do go past things.
   expect(bad).toEqual([]);expect(would,'there was something to keep clear of').toBeGreaterThan(30);expect(out,'and it does go out').toBeGreaterThan(60);
- },120000);
+ });
  for(const turns of [false,true])it('forklift tickets: all three yards'+(turns?', looking down both sides':''),()=>{
   const bad:string[]=[];let out=0;
   for(const [name,c] of Object.entries(FORK_COURSES)){
@@ -55,7 +55,7 @@ describe('the head is never in, or within 10 cm of, anything solid',()=>{
    bad.push(...w.bad);out+=w.out;if(!turns)expect(w.moves,name).toBeLessThanOrEqual(8);
   }
   expect(bad).toEqual([]);expect(out).toBeGreaterThan(10);
- },60000);
+ });
  for(const turns of [false,true])it('stadium end: a whole shift among the other machines'+(turns?', looking down both sides':''),()=>{
   const j=new EndJob({...freshSave(),phase:'work'}),a=new EndAssist(),w=new HeadWatch(j.motion.cargo.hx,turns);let lifts=0,was=false,on=0;
   while(j.s.phase==='work'&&j.s.time<1500){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);if(!j.s.aboard)continue;if(j.motion.carrying&&!was)lifts++;was=j.motion.carrying;if(was)on+=DT;w.step(j.motion.pose,j.nearby(),was,DT,'lift '+lifts+(was?' on':' off'));}

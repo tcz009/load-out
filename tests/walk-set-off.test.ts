@@ -28,7 +28,7 @@ describe('setting off', () => {
       w.dispose(); if (fast > 1.8 || low < tall * LOW) said.push(`turn ${turn}, off after ${wait} pictures, ${walked} m before: head ${fast.toFixed(1)} m/s, down to ${((100 * low) / tall).toFixed(0)}%`);
     }
     expect(said).toEqual([]);
-  }, 120000);
+  });
   it('nudged to and fro by a hair is not turning round', async () => {
     const model = await template('jake'); let most = 0;
     for (let n = 40; n < 130; n += 6) { // wherever in a step it catches them

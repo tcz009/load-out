@@ -28,13 +28,13 @@ test('every pallet is a real drive: 25 to 45 metres with it on, round two bends,
  expect(driven/r.t).toBeGreaterThan(.55);expect(r.t).toBeLessThan(228+120);
  // The yard as it was until 31 December fails the same checks: from the lift straight to a bay eight metres off.
  const old=line({x:0,z:1.23},{x:0,z:9.41},.2);expect(old.reduce((n,p,i)=>i?n+Math.hypot(p.x-old[i-1].x,p.z-old[i-1].z):0,0)).toBeLessThan(LEAST);expect(bends(old)).toBe(0);
-},120000);
+});
 
 test('nobody stands about: something of theirs moves every few seconds, the whole job long',()=>{
  const still:Record<string,number>={},was:Record<string,string>={},longest:Record<string,number>={},when:Record<string,string>={};
  play(f=>{const c=f.yard.crew;if(f.phase==='opening'||f.phase==='bar')return;for(const p of c.people){const k=[p.x,p.z,p.y,p.yaw].map(v=>v.toFixed(3)).join();still[p.id]=k===was[p.id]&&!p.cab?(still[p.id]??0)+DT:0;was[p.id]=k;if(still[p.id]>(longest[p.id]??0)){longest[p.id]=still[p.id];when[p.id]=f.phase+' '+f.yard.index+' at '+f.t.toFixed(0);}}});
  console.log('longest still',longest,when);for(const [id,t] of Object.entries(longest))expect(t,id).toBeLessThan(6.5);
-},120000);
+});
 
 test('no two trips are the same',()=>{
  const said=RUNS.map((r,k)=>{const l=carryLegs(k)[0],end=l.at(-1)!.path;return r.drop.id+(r.van?' van':'')+' '+l.map(s=>(s.reverse?'back ':'in ')+legLength([s]).toFixed(0)).join(' ')+' from '+(end[0].x.toFixed(0)+','+end[0].z.toFixed(0));});
@@ -59,14 +59,14 @@ test('the arrow goes round the bends with the way itself, never through a fence 
   if(bad.length<5)for(const s of FIXED)if(Math.abs(g.x-s.x)<s.hx+.3&&Math.abs(g.z-s.z)<s.hz+.3)bad.push('in '+s.id);
  });
  console.log('arrow shown',shown,'furthest',far.toFixed(1));expect(bad).toEqual([]);expect(shown).toBeGreaterThan(5000);
-},120000);
+});
 
 test('at the crossing people go first, the horn holds them back, and nobody is ever stuck there',()=>{
  const stand=(horn:boolean)=>{const c=new RestockCrew();c.machine={pose:{x:-6,z:TRACK.z,heading:Math.PI/2,speed:0,steer:0,roll:0,fork:.4,tilt:0,shift:0},cargo:null,carrying:false};let over=0,longest=0,waiting=0;for(let t=0;t<90;t+=DT){if(horn&&t%4<DT)c.horn();c.step(DT);if(c.crossing.includes('over'))over++;waiting=c.crossing.includes('waiting')?waiting+DT:0;longest=Math.max(longest,waiting);}return {over,longest};};
  const free=stand(false),held=stand(true);console.log({free,held});expect(free.over).toBeGreaterThan(300);expect(free.longest).toBeLessThan(1);expect(held.over).toBe(0);
  // One of them on it already, and a machine that will not stop: they are blocked, not run down, and carry on after.
  let met=0;const m=new Set<string>();play(f=>{if(f.yard.crew.crossing.includes('over')&&Math.abs(f.yard.motion.pose.x-CROSSING.x)<8)met++;for(const id of machineTouches(f))m.add(id);});console.log('pictures with both there',met);expect([...m]).toEqual([]);expect(met).toBeGreaterThan(60);
-},120000);
+});
 
 /** A person at the sticks: a beat late, a bit rough, not flat out, and their own choice of way. */
 export function hand(way:number,seed:number){

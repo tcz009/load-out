@@ -74,7 +74,7 @@ describe('everybody\'s eyes', () => {
       const f = stareFaults(x, 0.03); if (f.length) out.push(`${n}: ${f.join()}`); skin.dispose(); crew.dispose(); } NEW_EYES.on = false; return out; };
     expect(stuck(false)).toEqual(['terry', 'maya', 'lee', 'sam', 'dj', 'rigger'].map((n) => `${n}: dead stare`)); // painted eyes, until the new look is switched on
     expect(stuck(true)).toEqual(['maya', 'lee', 'sam', 'rigger'].map((n) => `${n}: dead stare`)); // left as approved: nobody could see a difference on them
-  }, 60000);
+  });
   it('put both eyes and the head on whoever is being watched', () => {
     NEW_EYES.on = true; const crew = makeMojoCrew('crew', 1), actor = crew.actors[0], skin = new CrewSkin(actor, all.get('colin')!.template!), inner = skin as unknown as { eyes: { slide: { value: T.Vector2[] } }; lookYaw: number };
     for (const side of [1, -1]) { skin.watch = new T.Vector3(side * 1.5, 1.6, 2); for (let i = 0; i < 6; i++) { actor.pose(0, false, 0, 0); skin.update(1 / 60); } const eyes = (inner.eyes.slide.value[0].x + inner.eyes.slide.value[1].x) / 2, head = inner.lookYaw; expect(eyes * side, 'eyes first').toBeGreaterThan(0.005);

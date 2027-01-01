@@ -10,7 +10,7 @@ test('nobody and nothing goes through anything, and they move at a working pace,
  const eyes=new Eyes(),hit=new Map<string,string>();
  play(f=>{eyes.look(seen(f));for(const id of machineTouches(f))if(!hit.has(id))hit.set(id,f.t.toFixed(1)+' s '+f.phase);});
  console.log('fastest',eyes.top);expect(eyes.wrong).toEqual([]);expect([...hit]).toEqual([]);expect(eyes.jumps).toEqual([]);expect(eyes.top.walk).toBeGreaterThan(1.5);
-},120000);
+});
 
 test('pallet trucks and pallets are wheeled and lifted, never put somewhere',()=>{
  let last:{c:{x:number;z:number;yaw:number}[];p:{x:number;y:number;z:number}[]}|null=null;const top={cart:0,turn:0,pallet:0};
@@ -18,14 +18,14 @@ test('pallet trucks and pallets are wheeled and lifted, never put somewhere',()=
   if(last){now.c.forEach((c,i)=>{const w=last!.c[i],d=c.yaw-w.yaw;top.cart=Math.max(top.cart,Math.hypot(c.x-w.x,c.z-w.z)/DT);top.turn=Math.max(top.turn,Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))/DT);});now.p.forEach((c,i)=>{const w=last!.p[i];top.pallet=Math.max(top.pallet,Math.hypot(c.x-w.x,c.y-w.y,c.z-w.z)/DT);});}
   last=now;});
  console.log('fastest',top);expect(top.cart).toBeLessThan(1.8);expect(top.turn).toBeLessThan(1.5);expect(top.pallet).toBeLessThan(2.4);
-},120000);
+});
 
 test('nobody waits long, and the driver is in the cab before the lorry moves',()=>{
  let moved=false;const {times,waits,yard,t}=play(f=>{const l=f.yard.crew.lorry;if(f.phase==='closing'&&l.offset>.001){moved=true;expect(f.yard.crew.colin.cab).toBe(true);expect(l.doors).toBe(0);expect(l.hinge).toBe(1);}});
  console.log(times,'whole job',t.toFixed(0),'machine waited',waits.map(w=>w.toFixed(1)).join(' '));expect(moved).toBe(true);
  yard.crew.pallets.forEach((p,k)=>{expect(p.where).toBe('store');expect(Math.hypot(p.x-RESTOCK_STORAGE[k][0],p.z-RESTOCK_STORAGE[k][1])).toBeLessThan(.02);expect(p.y).toBeLessThan(.02);});
  expect(times['offered 0']).toBeLessThan(48);for(const w of waits)expect(w).toBeLessThan(10);
-},120000);
+});
 
 /** Swings about every few seconds with nothing on the forks, for the first three and a half minutes. */
 const wildly=(seed:number,phases:readonly string[],until=210)=>{
@@ -51,13 +51,13 @@ test('turned right round in front of the lorry, the crew still take the pallet f
   const y=new RestockYard(),auto=new RestockAssist();Object.assign(y.crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(y.crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});y.crew.colin.cab=true;y.offer(0);Object.assign(y.motion.pose,{x:-.5,z,heading});
   let t=0;while(!y.motion.carrying){t+=DT;if(t>90)throw Error('Never picked up from heading '+heading+', z '+z+', lost '+auto.lost);y.step(auto.next(DT,y,'pickup'),DT);}
  }
-},60000);
+});
 
 test('when there is no way at all the crew say so soon, instead of driving to and fro',()=>{
  const y=new RestockYard(),auto=new RestockAssist();Object.assign(y.crew.lorry,{offset:0,hinge:0,doors:1,lift:LOW_LIFT,here:true});Object.assign(y.crew.pallets[0],{x:0,y:LOW_LIFT,z:PICK_Z,where:'lift'});y.offer(0);
  // Another pallet left right across the only way in.
  Object.assign(y.crew.pallets[1],{x:0,y:0,z:3.2,where:'bay'});let t=0;while(!auto.lost){t+=DT;if(t>110)throw Error('Never said so');y.step(auto.next(DT,y,'pickup'),DT);}expect(y.motion.carrying).toBe(false);
-},60000);
+});
 
 test('the way it used to be drawn is caught by the same checks',()=>{
  // As it was until 30 December: slid from inside the lorry in 4.8 s, then put down on the ground by the lift.

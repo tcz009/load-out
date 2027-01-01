@@ -50,5 +50,5 @@ describe('Chair Clear-up: the yellow pointer leads along a way that can be walke
   Object.assign(h.crew[0].cart,{x:6.61,z:.79,yaw:-1.93,tilt:0});const j=new ChairJob(h),r=j.rigs[1];expect(j.blocks(r,r.cart)).toBe('stack-'+b.id);
   let through='',fast=0,t=0;for(;t<60&&gap(r.cart,CARTS[0])>.6;t+=DT){const was={...r.cart};j.step(DT,{x:0,z:0,act:false});fast=Math.max(fast,gap(was,r.cart)/DT);for(const c of j.h.crew)for(const q of hallSolids(h,s))if((!c.push||q.id!=='trolley-'+(h.crew.indexOf(c)+1))&&!pedestrianClear(c,[q],.24))through||=q.id+' at '+t.toFixed(1);}
   expect(gap(r.cart,CARTS[0]),'home after '+t.toFixed(0)+' s').toBeLessThan(.6);expect(through).toBe('');expect(fast).toBeLessThan(1.8);
- },60000);
+ });
 });

@@ -47,7 +47,7 @@ it('a load left at an angle against the end of the lorry, with somebody stood ri
  /* a shift where the player has the last one on the forks, not one of ours */let j=start(),a=new EndAssist();for(const late of [0,2,3,4,5,6,7,11]){j=start();a=new EndAssist();for(let i=0;i<late*5/DT;i++)j.step(DT,{});while(j.s.phase==='work'&&!(j.out>=5&&j.motion.carrying)&&j.s.time<600){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}if(j.s.phase==='work'&&j.motion.carrying)break;}
  expect(j.s.phase).toBe('work');expect(j.motion.carrying).toBe(true);a.drop(j);Object.assign(j.motion.pose,{x:16.134,z:-12.375,heading:-2.183,speed:0,steer:0,fork:.357});Object.assign(j.mate,{x:15.302,z:-14.173});j.mate.stop();for(let i=0;i<1/DT;i++)j.step(DT,{});
  const b=new EndAssist(),from=j.s.time,s=seen();while(j.s.phase==='work'&&j.s.time<from+90){const o=b.next(DT,j);if(o.press)j.press();j.step(DT,o.input);solid(j,s);}
- expect(j.s.phase).toBe('result');},120000);
+ expect(j.s.phase).toBe('result');});
 it('stood holding a piece for minutes costs nothing, and nobody keeps more ground than they are using',()=>{
  const j=start(),a=new EndAssist();while(j.s.time<200&&!(j.my.job==='carry'&&j.my.c.z<.3)){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
  expect(j.my.job).toBe('carry');let most=0;for(let i=0;i<150/DT;i++){j.step(DT,{});for(const p of j.pairs)most=Math.max(most,p.area.length,p.path.length);}

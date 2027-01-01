@@ -42,5 +42,5 @@ describe('The barriers are carried out and home by one person',()=>{
   const sum=part+': '+time.toFixed(0)+' s, longest '+longest.toFixed(1)+' s, nearest '+least.toFixed(2)+' m, turn '+turn.toFixed(1)+' rad/s, planted foot '+slide.toFixed(2)+' m/s at '+slideAt+', a foot down '+(100*planted/frames).toFixed(0)+'%, hold '+hand.toFixed(3);
   expect(touch,sum).toBe('');expect(people.violations,sum).toBe(0);expect(turn,sum).toBeLessThan(6.1);expect(slide,sum).toBeLessThan(.3);expect(hand,sum).toBeLessThan(.02);expect(planted/frames,'a foot on the ground '+sum).toBeGreaterThan(.9);console.log(sum);
   skin.dispose();team.dispose();
- },60000);
+ });
 });

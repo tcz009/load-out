@@ -40,5 +40,5 @@ describe('The no-crane end: the yellow pointer leads along a way that can be wal
   const never:string[]=[];let all=0;for(let dx=-2.4;dx<=2.4;dx+=.6)for(let dz=-2.6;dz<=2.6;dz+=.4){const j=new EndJob({...freshSave(),phase:'work'}),p=Object.assign(j.motion.pose,/* as it was really left */{x:12.49,z:-3.67,heading:.05});j.s.aboard=false;for(const q of j.pairs)q.rest=1e9;Object.assign(j.me,{x:p.x+dx,z:p.z+dz});if(!pedestrianClear(j.me,j.around(j.me)))continue;all++;
    const e=new EndPointer();let up=false;for(let t=0;t<12&&!up;t+=DT){const l=e.look(DT,j,'fetch',-1),d=l?gap(l,j.me)||1:1;j.step(DT,{drive:STILL,want:l?{x:(l.x-j.me.x)/d,z:(l.z-j.me.z)/d}:{x:0,z:0}});up=j.ready()?.act==='up';}if(!up)never.push(dx.toFixed(1)+','+dz.toFixed(1));}
   expect(all).toBeGreaterThan(40);expect(never).toEqual([]);
- },60000);
+ });
 });

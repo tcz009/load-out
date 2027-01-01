@@ -222,7 +222,7 @@ describe('career enclosed fleet GLB', () => {
       expect(glb.root.parent).toBeNull();
       expect(glb.nodes.size).toBe(0);
     }
-  }, 60000);
+  });
 
   it('drives the supplied GLB doors, camera-side walls, tail lift and wheel spin', async () => {
     stubFleetFetch();
@@ -308,7 +308,7 @@ describe('career enclosed fleet GLB', () => {
       expect(rig.getFleetState().status, vehicle.id).toBe('glb');
       expect(rig.fleetModel!.node('Roof')!.visible, `${vehicle.id} roof`).toBe(false);
     }
-  }, 60000);
+  });
 
   it('keeps the procedural rig and records fallback on 404 and corrupt GLBs', async () => {
     for (const mode of ['404', 'corrupt'] as const) {
@@ -337,7 +337,7 @@ describe('career enclosed fleet GLB', () => {
       expect(rig.root.getObjectByName('vehicle-wall--1')!.visible).toBe(false);
       rig.dispose();
     }
-  }, 30000);
+  });
 
   it('discards a stale load that resolves after dispose and disposes the orphaned GLB', async () => {
     let release!: (response: Response) => void;
@@ -356,7 +356,7 @@ describe('career enclosed fleet GLB', () => {
     expect(rig.root.children.length).toBe(before);
     expect(rig.root.children.some((child) => child.name.startsWith('fleet-glb-'))).toBe(false);
     expect(disposeSpy).toHaveBeenCalled();
-  }, 30000);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -454,7 +454,7 @@ describe('forklift machine fleet GLB', () => {
       expect(glb.nodes.size).toBe(0);
       expect(rig.root.children.length).toBe(proceduralCount);
     }
-  }, 60000);
+  });
 
   it('keeps procedural on failure, refuses T9 in gameplay and ignores unmapped showroom trims', async () => {
     stubFleetFetch('404');
@@ -486,7 +486,7 @@ describe('forklift machine fleet GLB', () => {
     expect(trim.fleet.reason).toMatch(/No fleet mapping/i);
     expect(trim.fleetModel).toBeNull();
     expect(okFetch).not.toHaveBeenCalled();
-  }, 30000);
+  });
 
   it('ignores a load that resolves after the rig was disposed', async () => {
     let release!: (response: Response) => void;
@@ -503,7 +503,7 @@ describe('forklift machine fleet GLB', () => {
     expect(rig.fleet.status).toBe('loading');
     expect(rig.root.children.length).toBe(before);
     expect(disposeSpy).toHaveBeenCalled();
-  }, 30000);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -620,7 +620,7 @@ describe('flatbed fleet GLB', () => {
       expect(glb.nodes.size).toBe(0);
       expect(rig.root.children.length).toBe(proceduralCount);
     }
-  }, 60000);
+  });
 
   it('keeps the SF44 FF010 cargo aligned: main deck for rear rows, raised front deck on the step', async () => {
     stubFleetFetch();
@@ -674,7 +674,7 @@ describe('flatbed fleet GLB', () => {
     expect(fit.cargoPlacement!.pieces).toBe(4);
     expect(fit.cargoPlacement!.supportedPieces).toBe(4);
     rig.dispose();
-  }, 30000);
+  });
 
   it('keeps the procedural flatbed when the GLB is missing or corrupt', async () => {
     for (const mode of ['404', 'corrupt'] as const) {
@@ -695,7 +695,7 @@ describe('flatbed fleet GLB', () => {
       expect(wheel.rotation.x).toBeCloseTo(0.4, 5);
       rig.dispose();
     }
-  }, 30000);
+  });
 
   it('ignores a flatbed load that resolves after switching/dispose', async () => {
     let release!: (response: Response) => void;
@@ -712,5 +712,5 @@ describe('flatbed fleet GLB', () => {
     expect(rig.root.children.length).toBe(before);
     expect(rig.root.children.some((child) => child.name.startsWith('fleet-glb-'))).toBe(false);
     expect(disposeSpy).toHaveBeenCalled();
-  }, 30000);
+  });
 });

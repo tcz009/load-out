@@ -76,7 +76,7 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
    if(!hands)expect(l.reversed,l.id).toBeGreaterThan(l.metres*.35);
    // And check both sides at the very end to get it right.
    if(!hands)expect(l.sides,l.id+' looked down').toHaveLength(2);}if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.filter(u=>!u.set).length+16);else expect(r.state.byHand).toBe(0);
- },60000);
+ });
 });
 describe('Toilet Compound from where the machine is parked',()=>{
  it.each([1,2,3])('shift %i: forks left down or raised first, the first one goes on and is set by hand',async n=>{
@@ -94,7 +94,7 @@ describe('Toilet Compound on a slow machine',()=>{
   let state:ToiletState=startShift(initialToilets(),1);const s=await ToiletScene.create(document.createElement('div'),state,{} as never,CREW_KITS[0]) as any;s.onDrop=(u:any,d:any,by:boolean)=>{state=setDown(state,u,d,by);s.sync(state);};
   void s.crewDrive();while(!state.done.length&&now<60000){now+=1000/fps;vi.advanceTimersByTime(1000/fps);await Promise.resolve();await Promise.resolve();pending.splice(0).forEach(f=>f());}
   s.destroy();real.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();expect(state.done).toHaveLength(1);expect(now/1000).toBeLessThan(38);expect(state.over+state.knocks).toBe(0);
- },30000);
+ });
 });
 describe('Toilet Compound, when it goes wrong',()=>{
  const start=async()=>{vi.useFakeTimers();let state:ToiletState={...startShift(initialToilets(),1)};const s=await ToiletScene.create(document.createElement('div'),state,{} as never,CREW_KITS[0]) as any,events:string[]=[],drops:string[]=[];s.onEvent=(e:string)=>events.push(e);s.onDrop=(u:any,d:any,by:boolean)=>{drops.push(d.result);state=setDown(state,u,d,by);s.sync(state);};
@@ -123,5 +123,5 @@ describe('Toilet Compound: a player all over the place with a toilet on',()=>{
    const g=s.bank.mark;if(s.bank.there&&overlaps(me,{x:g.mark.x,z:g.mark.z,hx:HALF[g.kind as 'wc'],hz:DEEP[g.kind as 'wc'],yaw:g.mark.yaw}))notes.push('on the mark at '+t.toFixed(1));}
   if(process.env.TC_OUT)console.log(n,'banksman out for',(near/30).toFixed(0),'s, nearest',closest.toFixed(1),[...signs].join(),notes.length,notes.slice(0,8));
   vi.useRealTimers();s.destroy();expect(notes.slice(0,8)).toEqual([]);expect(near).toBeGreaterThan(600);expect(signs).toContain('stop');expect(signs.size).toBeGreaterThan(1);
- },60000);
+ });
 });

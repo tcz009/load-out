@@ -38,5 +38,5 @@ describe('Steelshield crew over the whole job',()=>{
  for(const hands of ['drive','watch'] as const)it('nobody walks through anybody, jumps, or goes faster than a walk, with the forklift on '+hands,async()=>{
   const near=await shift(hands);
   expect(near.least,near.where).toBeGreaterThan(.45);/* metres a second at 1x; the bit over a walk is one step on a corner */expect(near.jump/dt,near.jumped).toBeLessThan(SITE_WALK+.25);
- },60000);
+ });
 });

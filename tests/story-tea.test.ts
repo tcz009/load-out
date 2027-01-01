@@ -44,7 +44,7 @@ describe('tea with the crew at the end of the story',()=>{
     out.push(`${who} ${time.toFixed(0)}s in case ${(deep*1000).toFixed(0)} mm (${at}) thigh ${(thigh*1000).toFixed(0)} lowest ${low.toFixed(3)}`);if(thigh>.05)bad.push(out.at(-1)!);if(Math.abs(low-(a.plan.row==='front'?0:SEAT.front))>.03)bad.push(out.at(-1)!);
    }}}
   if(process.env.TEA)console.log(out.join('\n')+'\n'+[...crew.people].map(([w,p])=>'LAP '+w+' thick '+p.thick.toFixed(3)+' '+p.lap?.L.toArray().map(x=>x.toFixed(2)).join()).join('\n'));if(process.env.TEA)console.log(bad.filter(x=>/wrist|hand |fast/.test(x)).join('\n'));expect(bad.slice(0,60)).toEqual([]);cast.dispose();
- },120000);
+ });
  it('hits the mug with the back of Jake\'s hand, at the very moment it goes over, and never goes through it',async()=>{
   const cast=quiet(),crew=new TeaCrew(new T.Scene(),cast,await crewModels()),skin=crew.people.get('jake')!.skin,sam=BEATS[1],knock=BEATS[2],rows:{t:number;off:number;back:number}[]=[],p=V(),n=V();let clock=0;
   for(let t=0;t<2;t+=1/60,clock+=1/60){crew.pose(1/60,sam,t,2,clock,-1);cast.update(1/60);}
@@ -55,7 +55,7 @@ describe('tea with the crew at the end of the story',()=>{
   if(process.env.TEA)console.log(rows.filter((_,i)=>i%2===0||Math.abs(rows[i].t-HIT)<.03).map(r=>`${r.t.toFixed(3)} ${(r.off*1000).toFixed(1)} mm back ${(r.back*1000).toFixed(0)}`).join('\n'));
   const touch=rows.filter(r=>r.t<=HIT+1e-6).at(-1)!;expect(touch.off).toBeLessThan(.006);expect(Math.min(...rows.map(r=>r.off))).toBeGreaterThan(-.002);expect(touch.back).toBeGreaterThan(0);
   expect(rows.find(r=>r.t<HIT-.06&&r.off<.02)).toBeUndefined();cast.dispose();
- },120000);
+ });
  it('keeps the tea in until the mug goes over, then throws it away from the hand and wets the grass from the mouth',()=>{
   const drawn=(t:number)=>teaInTheAir(t).filter(d=>d.r>0);expect(drawn(HIT)).toHaveLength(0);expect(terrysMug(POURED).tip).toBeGreaterThan(.8);let most=0,first=9,last=0;
   for(let t=0;t<2;t+=1/120){const d=drawn(t);if(d.length){first=Math.min(first,t);last=Math.max(last,t);}most=Math.max(most,d.length);for(const q of d){expect(q.y).toBeGreaterThan(0);expect(q.z).toBeGreaterThan(MUG.z-.1);}}
@@ -79,5 +79,5 @@ describe('tea with the crew at the end of the story',()=>{
     if(whole.includes(who)&&!inside)bad.push(`${shot} ${tall?'upright':'sideways'} ${t}: ${who} is not whole ${c.x.toFixed(2)},${c.y.toFixed(2)}`);else if(!inside&&!outside&&!cut.includes(who))bad.push(`${shot} ${tall?'upright':'sideways'} ${t}: ${who} is cut off ${c.x.toFixed(2)},${c.y.toFixed(2)}`);}};
   const all=[...heads.keys()];for(const tall of [true,false]){see('wide',tall,0,all);see('end',tall,0,['jake','terry','jim','dog'],['sam']);see('end',tall,3,all);for(const t of [1.5,1.8,2.1,2.4])see('end',tall,t,['jake','terry','jim','dog'],all);see('sam',tall,1,['sam'],tall?all:[]);see('jake',tall,1,tall?['jake']:['jake','terry'],tall?all:[]);see('terry',tall,1,['terry'],tall?all:[]);see('jim',tall,1,['jim'],tall?all:[]);see('mug',tall,HIT,tall?['jake','terry']:[],tall?all:[]);see('mug',tall,2.3,['jake','terry'],tall?all:[]);}
   expect(bad).toEqual([]);cast.dispose();
- },60000);
+ });
 });

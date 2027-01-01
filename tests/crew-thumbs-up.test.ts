@@ -43,14 +43,14 @@ describe('a thumbs up', () => {
     // Their fist is where their own shoulder says, not at one height for everybody.
     const fist = skin.fist('R', new T.Vector3()), shoulder = at(bone('upper_armR')); expect(shoulder.y - fist.y).toBeGreaterThan(-0.05); expect(shoulder.y - fist.y).toBeLessThan(0.2); expect(fist.z - shoulder.z).toBeGreaterThan(0.15);
     skin.dispose(); crew.dispose();
-  }, 60000);
+  });
   it.each(['maya', 'medic'] as const)('%s: every finger bends at its joints', async (id) => {
     const was = await raw(id); expect(offJoint(was.scene), 'as the file is').toBeGreaterThan(0.03);
     expect(offJoint(readCrewTemplate(was).scene), 'as it is worn').toBeLessThan(0.009);
-  }, 60000);
+  });
   it('measures Jim, whose fingers bend as they should, as right', async () => {
     expect(offJoint((await new GLTFLoader().parseAsync(jimV3WithoutPictures(), '')).scene)).toBeLessThan(0.009);
-  }, 60000);
+  });
   // Maya's file keeps 121 points of finger skin along with the head. Those go with the hand; every other point stays exactly as it was.
   it.each(IDS)('%s: nothing on the head changes', async (id) => {
     const heads = (o: T.Object3D) => skins(o).filter((m) => /_Head/.test(m.name) || /_Head/.test(m.parent?.name ?? '')), was = heads((await raw(id)).scene), now = heads(readCrewTemplate(await raw(id)).scene);
@@ -62,7 +62,7 @@ describe('a thumbs up', () => {
       for (const k of Object.keys(g.attributes)) { const [x, y] = [g.attributes[k], h.attributes[k]]; let off = 0; for (let n = 0; n < x.count; n++) if (!onFinger[n]) for (let c = 0; c < x.itemSize; c++) if (x.getComponent(n, c) !== y.getComponent(n, c)) off++; expect(off, k).toBe(0); }
     });
     expect(fingers).toBe(id === 'maya' ? 121 : 0);
-  }, 60000);
+  });
 });
 describe('hands with nothing in them',()=>{
   // The walk clip on its own rolls the palm up to the sky at the front of every swing.
@@ -71,5 +71,5 @@ describe('hands with nothing in them',()=>{
     for (let n = 0; n < 180; n++) { a.root.position.z += 1.4 / 60; a.pose((n / 60) * 8, true, 0, 0); skin.update(1 / 60); if (n < 60) continue; a.root.updateWorldMatrix(true, true);
       for (const [side, m] of [['L', 1], ['R', -1]] as const) up = Math.max(up, new T.Vector3(-0.762 * m, 0, -0.648).applyQuaternion(skin.root.getObjectByName(`hand${side}`)!.getWorldQuaternion(q)).y); }
     expect(up).toBeLessThan(0.45); skin.dispose(); crew.dispose();
-  }, 60000);
+  });
 });

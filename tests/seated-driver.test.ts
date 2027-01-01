@@ -81,19 +81,19 @@ describe('the driver on the move',()=>{
   for(let i=0;i<900;i++){const t=i/60,steer=Math.sin(t*1.3),back=t>6&&t<10;driver.leanTo(t>11?1:0);const s=t>2&&t<3?{lift:1}:t>3&&t<4?{shift:-1}:t>4&&t<5?{tilt:1}:{};r.step({steer,speed:back?-1:1},{throttle:back?-1:1,...s});r.root.updateMatrixWorld(true);
    head.getWorldPosition(now);if(i>30)quick=Math.max(quick,now.distanceTo(was)*60);was.copy(now);off=Math.max(off,skin.fist('L',V()).distanceTo(r.knob()));if(back)turned=Math.max(turned,Math.abs(facing()-rest));}
   expect(off,'left hand off the knob').toBeLessThan(.025);expect(quick,'metres a second the head moves').toBeLessThan(1.6);expect(turned,'radians round to look back').toBeGreaterThan(1.75);driver.dispose();
- },60000);
+ });
  it('shows only the arms from the seat, in the driver\'s own skin and sleeve, and the whole person from outside',async()=>{
   const {driver}=await f25(),plain=['torso','head'].map(n=>driver.root.getObjectByName('F25_operator_'+n)!),arm=()=>driver.root.getObjectByName('F25_operator_arm_left') as T.SkinnedMesh,before=arm().geometry;
   driver.wear('terry',await model('terry'));const mine=driver.driver!.root;expect(arm().geometry).not.toBe(before);
   driver.setFirstPerson(true);expect([mine.visible,arm().visible]).toEqual([false,true]);driver.setFirstPerson(false);expect([mine.visible,arm().visible]).toEqual([true,false]);
   for(const g of plain)g.traverse(o=>{if(o instanceof T.Mesh)expect(o.visible,'the plain figure is gone').toBe(false);});driver.dispose();
- },30000);
+ });
  it('a crew-driven copy of the truck holds the same knob and lever, and is the light figure when small',async()=>{
   const {controls}=await rig(),d=new CrewForkDriver('terry',await model('terry')),skin=(d as unknown as {operator:F25SeatedOperator}).operator.driver!.skin,held=()=>{for(let i=0;i<200;i++){controls.sync({steer:.4},{...none,lift:1},1/60);d.update({steer:.4,speed:1,lift:1},1/60);}d.root.updateMatrixWorld(true);};held();
   expect(skin.fist('L',V()).distanceTo(controls.wheelKnob().at)).toBeLessThan(.02);expect(skin.fist('R',V()).distanceTo(controls.leverGrip('lift'))).toBeLessThan(.02);
   const cam=new T.PerspectiveCamera(50,.46,.1,200),seen=(far:number,frame:number)=>{cam.position.set(0,1.5,far);cam.lookAt(0,1.5,0);cam.updateMatrixWorld(true);const m=[] as T.Mesh[];skin.root.traverse(o=>{if(o instanceof T.Mesh&&o.visible)m.push(o);});for(const o of m)(o.onBeforeRender as (...a:unknown[])=>void)({info:{render:{frame}},domElement:{height:844}},null,cam);return d.distant;};
   expect(seen(4,1)).toBe(false);expect(seen(40,2)).toBe(true);expect(seen(4,3)).toBe(false);d.dispose();
- },30000);
+ });
  it('nobody who drives is also on foot in the same job',()=>{
   // Flooring: the player drives and then gets down, so it is the same person in the seat and on foot, one at a time.
   expect(FLOORING.me).toBe('rigger');
@@ -108,5 +108,5 @@ describe('the driver on the move',()=>{
   for(let i=0;i<120;i++){at.heading-=.3/60;at.x+=Math.sin(at.heading)/60;at.z+=Math.cos(at.heading)/60;d.follow(at,1/60);}expect(wheel(),'to the right, clockwise from above').toBeLessThan(-.2);
   for(let i=0;i<120;i++){at.fork+=.3/60;d.follow(at,1/60);}expect(Math.abs(wheel())).toBeLessThan(.02);expect(d.joints.lift.rotation.x,'on the lift lever').toBeGreaterThan(.15);
   const was=wheel();at.x+=30;d.follow(at,1/60);expect(Math.abs(wheel()-was)).toBeLessThan(.02);d.dispose();
- },30000);
+ });
 });

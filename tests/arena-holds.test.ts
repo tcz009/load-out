@@ -62,25 +62,25 @@ describe('hands on what they carry',()=>{
  it.each([[.03,1],[.12,1],[.2,0],[.3,0],[.5,0],[.7,0],[.95,0],[.23,1],[.385,1],[.54,1],[.85,1],[1.05,1],[1.1,1],[1.16,1],[1.32,1],[1.47,1],[.95,.5]])('folded section %s m up, end %s',async(y,end)=>{
   const panel=await art('pit-folded');panel.position.y=y;const far=solid(panel),g=[-1,1].map(s=>sectionGrip(V(0,y,0),0,end,s,s<0?.045:-.045));
   const got=await touches(far,i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}));say(y+' '+end,got);if(end%1===0)held(got);
- },60000);
+ });
  it.each([[.68,.03,1],[.68,.5,1],[.68,.95,0],[1.5,.03,1],[1.5,.5,1],[1.5,.95,.5],[1.5,.95,0]])('a folded section %s m wide, %s m up, end %s',async(wide,y,end)=>{
   const panel=await art('pit-folded');panel.scale.x=wide;panel.position.y=y;const g=[-1,1].map(s=>sectionGrip(V(0,y,0),0,end,s,s<0?.045:-.045,halfRim(wide)));
   const got=await touches(solid(panel),i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}));say(wide+' wide '+y+' end '+end,got);
   // KNOWN FAULT, on the clean-up list. One piece only: the festival's end piece (pit-end-left and pit-end-right, 0.68 m), at its near edge. The outer hand of each is 13 mm into its hinge bracket. Everything else keeps 5 mm.
   if(wide===.68&&end===1)for(const t of got){expect(-t.deep,mm(t)).toBeLessThanOrEqual(.014);expect(t.gap,mm(t)).toBeLessThanOrEqual(.014);}else if(end%1===0)held(got);
- },60000);
+ });
  // How far the leaf is up, how far their hands have turned over, and how wide it is.
  it.each([[0,0,1],[.08,0,1],[.17,0,1],[.25,0,1],[.33,0,1],[.42,0,1],[.5,0,1],[.5,.5,1],[.5,1,1],[.65,1,1],[.8,1,1],[1,1,1],[0,0,.68],[.17,0,.68],[.33,0,.68],[.5,0,.68],[1,1,.68],[0,0,1.5],[1,1,1.5]])('the leaf %s up, hands turned %s, %s m wide',async(open,turned,wide)=>{
   // The leaf is measured upright, and their hands are turned back with it.
   const fold=buildMojoFoldMotion(true);fold.setOpen(1);fold.root.scale.x=wide;const l=foldLinkage(open),back=(p:T.Vector3)=>p.set(p.x,p.y-.065,p.z-l.hinge).applyAxisAngle(V(1,0,0),l.angle-Math.PI/2).add(V(0,.065,foldLinkage(1).hinge));const g=[-1,1].map(s=>leafGrip(V(),0,open,turned,s,s<0?.045:-.045,halfRim(wide)));
   const got=await touches(solid(fold.root),i=>({at:g[i].place,yaw:g[i].face,hands:g[i].hands,low:g[i].low,lean:g[i].lean}),sheets(fold.root),back);say('leaf '+open+' '+turned+' '+wide,got);held(got);for(const t of got)expect(t.wrist,mm(t)).toBeLessThan(.9);
- },60000);
+ });
  const upright=async(what:string,far:(p:T.Vector3)=>number,both:readonly ReturnType<typeof uprightOf>[],thin:readonly Sheet[]=[])=>{
   const at=V(0,.1,0);
   // Either of them at either end.
   for(const swap of [1,-1]){const got=await touches(far,i=>{const s=(i?1:-1)*swap,u=both[s<0?0:1],p=uprightPlace(u);return {at:V(s*p.spread,0,p.reach),yaw:Math.PI,hands:uprightHands(u,at,0,s),low:u.low??0,lean:0};},thin);say(what+' '+swap,got);held(got);}};
  it.each(['pit-gate-1m','pit-cable-gate','pit-snake-gate','pit-gate-2m','pit-mega-exit','pit-snake-runner'] as LogisticsKind[])('%s carried upright',async kind=>{
   const gate=await art(kind),both=[-1,1].map(s=>uprightOf(gate,s,kind));gate.position.y=.1;const thin=sheets(gate);expect(thin.length).toBeGreaterThan(0);await upright(kind,solid(gate),both,thin);
- },60000);
+ });
  it('queue posts carried upright',async()=>upright('queue',p=>Math.min(...[-.64,.64].map(x=>Math.hypot(p.x-x,p.z)-.035)),[postOf(-.64),postOf(.64)]),60000);
 });

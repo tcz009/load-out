@@ -24,7 +24,7 @@ describe('the crew of the Flatbed Challenge',()=>{
   const tall=g.trucks.some((t:any)=>t.state.pieces.length)&&signs.size;
   console.log(`CREW shift ${n+1}: ${g.elapsed.toFixed(0)} s, damage ${g.damage}, Terry walked ${walked.toFixed(0)} m, signs ${[...signs].join(' ')||'none needed'}, tries ${g.tries} ${knocks.join(' | ')} ${JSON.stringify(misses)}`);
   expect(g.finishing,`${level.id} ${g.loadedCount()}/${g.requiredCount()} said ${g.said}`).toBe(true);expect(g.damage,knocks.join(' | ')).toBe(0);expect(into,'Terry in something solid from step '+hurt).toBe(0);expect(fast).toBeLessThan(2);void tall;
- },58000);
+ });
 
  it('leaves every place on the bed open: Jim and his tool case are never in the way of a load for the tail',()=>{
   for(const [n,level] of FORKLIFT_LEVELS.entries()){const g=game(n);for(const l of g.lorries())for(const b of g.jimBoxes()){
@@ -42,12 +42,12 @@ describe('the crew of the Flatbed Challenge',()=>{
    const g=yard(n);for(let i=0;i<wait;i++)g.work(tick);g.crewPress('crew-whole');for(let i=0;i<900/tick&&!g.finishing&&g.turn.on;i++)g.work(tick);
    if(!g.finishing||g.damage)stuck.push(`tick ${tick.toFixed(3)} after ${wait}: ${g.loadedCount()}/${g.requiredCount()} at ${g.elapsed.toFixed(0)} s, damage ${g.damage}, ${g.carry?.typeId??'empty'} at ${g.fork.x.toFixed(1)},${g.fork.z.toFixed(1)},${g.fork.heading.toFixed(1)}, Terry ${g.banksman.at.x.toFixed(1)},${g.banksman.at.z.toFixed(1)}, ${g.hands?.part} ${g.hands?.why} said ${g.said}`);}
   expect(stuck).toEqual([]);
- },58000);
+ });
  it('does one move and hands it straight back, live every time',()=>{
   const g=yard(0);const said:string[]=[];
   for(let k=0;k<12&&!g.finishing;k++){const had=!!g.carry,on=g.loadedCount();g.crewPress('crew-next');expect(g.turn.on).toBe(true);for(let i=0;i<120/DT&&g.turn.on&&!g.finishing;i++)g.work(DT);said.push(g.finishing?'send':!had&&g.carry?'fetch':had&&g.loadedCount()>on?'load':'?');}
   expect(said).toEqual(['fetch','load','fetch','load','send']);
- },30000);
+ });
 
  it('turns right for the right-hand arrow and side shifts right too, as seen from behind the machine',()=>{
   // Looking along +z from behind, the right-hand side of the screen is -x.
@@ -63,7 +63,7 @@ describe('the crew of the Flatbed Challenge',()=>{
  it('always says something when there is no way, and the button stays live',()=>{
   const g=yard(0);const free=g.yard.bind(g);g.yard=()=>({...free(),solids:[...free().solids,...[0,1,2,3].map(k=>({x:-8.6+Math.sin(k*Math.PI/2)*3.6,z:-6.4+Math.cos(k*Math.PI/2)*3.6,yaw:k*Math.PI/2,hw:4,hd:.1,y0:0,y1:3,id:'wall'}))]});
   g.crewPress('crew-whole');for(let i=0;i<400/DT&&g.turn.on;i++)g.work(DT);expect(g.turn.on).toBe(false);expect(g.said).toContain('No way round');g.crewPress('crew-next');expect(g.turn.on).toBe(true);
- },40000);
+ });
 
  it('uses the shared buttons, the B key and nobody made of blocks',()=>{
   const src=readFileSync(new URL('../src/forklift/forklift-frenzy.ts',import.meta.url),'utf8');expect(src).toContain('CREW_ROW');expect(src).toContain("key === 'b') this.crewPress('crew-whole')");expect(src).toContain("loadCrewSkin('terry')");expect(src).toContain("loadCrewSkin('lee')");

@@ -34,12 +34,12 @@ describe('Stadium changeover, the end with no crane',()=>{
   expect(j.s.time).toBeLessThan(GUESS.due);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);expect(j.s.time).toBeLessThan(540);
   // Six on the floor, and most of them on the move at any moment.
   expect(j.machines.length+1).toBe(6);expect(seen.moving.reduce((a,b)=>a+b,0)/seen.moving.length).toBeGreaterThan(3);
- },120000);
+ });
  it('comes down in the order of the one table, all along the stand',()=>{
   const j=start(),a=new EndAssist(),came:number[]=[];let was=[...j.s.stand];while(j.left&&j.s.time<600){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);j.s.stand.forEach((on,i)=>{if(was[i]&&!on)came.push(i);});was=[...j.s.stand];}
   expect(came).toHaveLength(PIECES.length-12);for(const bay of [0,1])for(const col of [0,1,2]){const o=came.filter(i=>PIECES[i].bay===bay&&PIECES[i].col===col).map(i=>stepOf(PIECES[i]));expect(o).toEqual([...o].sort((p,q)=>p-q));}
   for(const p of PIECES)expect(STRIP[stepOf(p)]).toEqual({kind:p.kind,row:p.row});
- },120000);
+ });
  it('is saved at any moment and finished from there',()=>{
   const every=process.env.WIDE?13:70,texts:string[]=[],j=start(),a=new EndAssist();while(j.s.phase==='work'&&j.s.time<900){const o=a.next(DT,j);if(o.press)j.press();const w=Math.floor(j.s.time/every);j.step(DT,o.input);if(Math.floor(j.s.time/every)!==w)texts.push(JSON.stringify(j.save()));}
   expect(texts.length).toBeGreaterThan(5);
@@ -55,7 +55,7 @@ describe('Stadium changeover, the end with no crane',()=>{
  it('never gets going on a player parked across a lane, and carries on when they move',()=>{
   const j=start();j.s.aboard=true;Object.assign(j.motion.pose,{x:0,z:-19.7,heading:Math.PI/2});const at={...j.motion.pose};for(let i=0;i<60/DT;i++){j.step(DT,{});if(i%4===0)proper(j,fresh());}
   expect(j.motion.pose.x).toBe(at.x);expect(j.events.some(e=>e.cue==='horn'&&/lane/.test(e.say))).toBe(true);expect(j.bumpLog).toEqual([]);expect(whole(j,1000,false)&&j.s.phase).toBe('result');
- },120000);
+ });
  it('rolls back out of the way when it has stopped right behind a player who is trying to come out',()=>{
   // Nosed in at the stand, and only coming out once somebody is stood across the way.
   let met=0;for(const x of [-4.77,-1.6,1.6]){
@@ -66,7 +66,7 @@ describe('Stadium changeover, the end with no crane',()=>{
    if(hard>.5){met++;expect(out,'still shut in at '+x+' after '+shoved.toFixed(0)+' s').toBe(true);}expect(j.bumpLog).toEqual([]);
   }
   expect(met).toBeGreaterThan(0);
- },120000);
+ });
  it('will not take one that is not strapped, or put it in the wrong row',()=>{
   const j=start(),l=j.s.stillages[0];for(const p of j.pairs)p.rest=1e9;j.s.aboard=true;l.at='forks';l.strapped=true;l.pieces=PIECES.flatMap((p,i)=>p.kind==='seats'&&i<6?[i]:[]);for(const i of l.pieces)j.s.stand[i]=false;
   const wrong=STILLAGES.findIndex(k=>k!=='seats');expect(j.drop(l,{x:slotX(wrong),z:ROW_Z,yaw:0})).toMatch(/row/);expect(j.drop(l,{x:slotX(0),z:ROW_Z,yaw:.3})).toMatch(/Straighten/);expect(j.drop(l,{x:0,z:-7.3,yaw:0})).toMatch(/lanes/);
@@ -83,4 +83,4 @@ describe('forks on the move',()=>{it('carries every load, and drives about empty
  while(j.s.phase==='work'&&j.s.time<900){const o=a.next(1/40,j);if(o.press)j.press();j.step(1/40,o.input);j.events=[];
   for(const [who,m,job] of [...j.machines.map(m=>[m.who,m.motion,m.job] as const),...j.s.aboard?[['you',j.motion,''] as const]:[]]){if(job==='away')continue;const p=m.pose;if(Math.abs(p.speed)<1.2){far.set(m,0);continue;}const d=far.get(m)!+Math.abs(p.speed)/40;far.set(m,d);if(d<3.2)continue;if(p.fork>EMPTY-.03)up++;else low.push(who+' '+j.s.time.toFixed(1)+' '+p.fork.toFixed(2)+' '+m.carrying);}}
  expect(j.s.phase).toBe('result');expect(up).toBeGreaterThan(4000);expect(low.length,low.slice(0,6).join('\n')).toBeLessThan(up*.12);expect(TRAVEL-LOW).toBeCloseTo(.26,6);
-},120000);});
+});});

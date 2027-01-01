@@ -38,7 +38,7 @@ beforeAll(async () => {
     await rig.loadFleetModel();
     beds.push({ rig, lorry: { id: `flatbed ${id}`, root: rig.root, glb: rig.fleetModel!, ground: 0 } });
   }
-}, 90000);
+});
 
 afterAll(() => {
   for (const { rig } of careers) rig.dispose();
