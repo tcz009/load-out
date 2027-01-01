@@ -17,11 +17,11 @@ export function openTasks(s:RiversideState,claimed:readonly string[]=[]):Task[]{
  return left.filter(t=>t.group===first.group&&t.kit===first.kit&&!claimed.includes(t.id));
 }
 /** Everything the crew can get on with at once when the whole job is theirs: each
- * bank has its own pair, so neither waits for the other. Mats still go down before
+ * end has its own pair, so neither waits for the other. Mats still go down before
  * extinguishers and cable before its ramps, wherever the same crew does both. */
 export function crewTasks(s:RiversideState,claimed:readonly string[]=[]):Task[]{
  const stage=stageOf(s);if(!stage)return [];const left=stageTasks(stage).filter(t=>!s.done.includes(t.id));
- return left.filter(t=>!claimed.includes(t.id)&&t.kit===left.find(o=>o.crew===t.crew&&o.bank===t.bank)!.kit);
+ return left.filter(t=>!claimed.includes(t.id)&&t.kit===left.find(o=>o.crew===t.crew&&o.end===t.end)!.kit);
 }
 /** The one numbered piece due next, when the number matters. */
 export const nextTask=(s:RiversideState,claimed:readonly string[]=[])=>openTasks(s,claimed)[0];
@@ -55,6 +55,10 @@ export function validRiverside(x:unknown):x is RiversideState{
  return stage.cues?!s.done.length&&s.cue<stage.cues.length:s.cue===0&&new Set(s.done).size===s.done.length&&s.done.length<ids.length&&s.done.every(id=>ids.includes(id));
 }
 const finished=(x:unknown)=>validRiverside(x)&&x.stage===COMPLETE;
-export function loadRiverside():RiversideState{try{const s=JSON.parse(localStorage.getItem(RIVERSIDE_KEY)??'null');return validRiverside(s)?s:initialRiverside();}catch{return initialRiverside();}}
+/** Until 31 December 2026 half the kit stood over the river. A job saved then opens with
+ * the same pieces done: that bank's fence, cable and ramps are now the east end's. */
+const OLD_PLACE=/^(fence|cable|ramp)-(eye|far)-(west|east)$/;
+const moved=(x:unknown)=>{const s=x as RiversideState|null;return s&&Array.isArray(s.done)?{...s,done:s.done.map(id=>typeof id==='string'?id.replace(OLD_PLACE,(_,kit,bank,side)=>kit+'-'+(bank==='eye'?'west':'east')+'-'+(side==='west'?'a':'b')):id)}:x;};
+export function loadRiverside():RiversideState{try{const s=moved(JSON.parse(localStorage.getItem(RIVERSIDE_KEY)??'null'));return validRiverside(s)?s:initialRiverside();}catch{return initialRiverside();}}
 export function saveRiverside(s:RiversideState){try{retainPreviewCompletion(localStorage,RIVERSIDE_KEY,s.stage===COMPLETE,finished);localStorage.setItem(RIVERSIDE_KEY,JSON.stringify(s));}catch{/* private browsing */}}
 export const isRiversideCompleted=(storage?:Pick<Storage,'getItem'>)=>{try{return hasPreviewCompletion(storage??localStorage,RIVERSIDE_KEY,finished);}catch{return false;}};
