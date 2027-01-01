@@ -11,7 +11,7 @@ test('the last truck away brings the whole crew together for a tea, once, and gi
  const seen:string[]=[],state=()=>page.evaluate(()=>(window as any).__loadout.tourDayJob.getDebugState().tea as {beat:string;at:number;people:number}|undefined);
  const at=[['open',1.6],['open',3],['sam',1.8],['knock',.55],['knock',.95],['knock',2.2],['jake',1.6],['terry',1.8],['jim',1.8],['end',1.6]] as const;
  for(const [beat,when] of at){await expect.poll(async()=>{const s=await state();return s?s.beat===beat&&s.at>=when||['open','sam','knock','jake','terry','jim','end'].indexOf(s.beat)>['open','sam','knock','jake','terry','jim','end'].indexOf(beat):'over';},{timeout:120000,intervals:[40]}).toBe(true);
-  const s=(await state())!;expect(s.people).toBe(11);await info.attach('tea-'+beat+'-'+when+'.jpg',{body:await page.screenshot({type:'jpeg',quality:86}),contentType:'image/jpeg'});seen.push(s.beat);}
+  const s=(await state())!;expect(s.people).toBe(11);if(beat==='jim')await expect(page.locator('#gaffer-subtitle')).toBeVisible();await info.attach('tea-'+beat+'-'+when+'.jpg',{body:await page.screenshot({type:'jpeg',quality:86}),contentType:'image/jpeg'});seen.push(s.beat);}
  expect(seen.length).toBe(at.length);
  // Over by itself: back to the finished card, with a way to see it again.
  await expect(tea(job)).toBeHidden({timeout:60000});await expect(job).not.toHaveAttribute('data-tea',/.+/);await expect(job.locator('[data-tour="story-card"]')).toContainText('Festival story complete');

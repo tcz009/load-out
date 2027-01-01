@@ -98,6 +98,8 @@ export class TourDayJob {
  }
  /** The crew with a tea at the end of the story. It takes the whole screen, and Skip is there from the first moment. */
  private tea:StoryTea|null=null;private teaTurn=0;
+ /** Finished with, and let go once the festival has been drawn again: until then the picture keeper may still draw it, which would put it all back on the card. */
+ private drunk:StoryTea|null=null;
  private async watchTea(){
   if(!this.renderer||this.root.classList.contains('has-tea'))return;const turn=++this.teaTurn;
   clearTimeout(this.voiceTimer);this.audio.stopVoice();this.root.classList.add('has-tea');document.body.classList.add('has-story-tea');this.get('tea').hidden=false;this.get('tea-wait').hidden=false;this.get('tea-dark').style.opacity='1';this.button('tea-skip').focus({preventScroll:true});
@@ -112,7 +114,7 @@ export class TourDayJob {
   for(const r of seen)r.dispose();
  }
  private endTea(){
-  this.teaTurn++;const was=this.tea;this.tea=null;if(was){this.audio.stopVoice();was.dispose();}delete this.root.dataset.tea;this.root.classList.remove('has-tea');document.body.classList.remove('has-story-tea');this.get('tea').hidden=true;this.resize();
+  this.teaTurn++;const was=this.tea;this.tea=null;if(was){this.audio.stopVoice();was.leave();this.drunk=was;}delete this.root.dataset.tea;this.root.classList.remove('has-tea');document.body.classList.remove('has-story-tea');this.get('tea').hidden=true;this.resize();
  }
  private async storyAction(checked?:boolean){
   if(!this.story||!this.ready||this.busy)return;
@@ -410,9 +412,9 @@ export class TourDayJob {
   if(this.selected){const projected=this.marker.position.clone().project(this.camera),target=this.get('target');const x=(projected.x+1)*this.view.clientWidth/2,y=(1-projected.y)*this.view.clientHeight/2;target.style.left=Math.max(44,Math.min(this.view.clientWidth-44,x))+'px';target.style.top=Math.max(55,Math.min(this.view.clientHeight-70,y))+'px';}
   this.showSpeaker(dt);
   if(this.jim?.update(dt,now/1000,this.camera)&&!this.reduced)this.dirty=true;
-  if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;}this.raf=requestAnimationFrame(()=>this.loop());
+  if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;this.drunk?.dispose();this.drunk=null;}this.raf=requestAnimationFrame(()=>this.loop());
  }
  update(_dt:number){/* own renderer loop, compatible with app overlay */}
  getDebugState(){return {tea:this.tea?.state,state:this.state,story:this.story,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
- destroy(){this.active=false;this.endTea();this.engine?.stop(false);this.sound.dispose();clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.active=false;this.endTea();this.drunk?.dispose();this.drunk=null;this.engine?.stop(false);this.sound.dispose();clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
 }

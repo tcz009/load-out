@@ -12,7 +12,7 @@ import {grassTexture,woodland} from '../render/event-scenery';
 import {ModelBuilder} from '../render/model-builder';
 import {SiteJim} from '../render/site-jim';
 import {GROUND_Y,VehicleRig} from '../render/vehicle-model';
-import {yardSky} from '../site-service/event-yard-wear';
+import {yardSkyTarget} from '../site-service/event-yard-wear';
 import {BEATS,CASES,HIT,JIM_AT,LAND,MUG,NEEDED,SEAT,SITTERS,ease,span,terrysMug,type Beat,type Look,type Shot,type Sitter} from './story-tea-plan';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
@@ -121,12 +121,12 @@ type Options={audio:AudioEngine;kit:CrewKitDef;renderer:T.WebGLRenderer;reduced:
 export class StoryTea{
  readonly scene=new T.Scene();readonly camera=new T.PerspectiveCamera(30,1,.1,220);
  private crew!:TeaCrew;private readonly cast:CrewCast;private readonly sound:JobSound;private readonly borrowed=new Set<Owned>();private jim!:SiteJim;private van:VehicleRig|null=null;
- private readonly spare=buildCrewMug(0xf4f2ea);private readonly spill:T.Mesh;private readonly shadows:boolean;
- private index=0;private at=0;private clock=0;private length=0;private asked=false;private clanged=0;private shotAt=0;private dead=false;
+ private readonly spare=buildCrewMug(0xf4f2ea);private readonly spill:T.Mesh;private readonly shadows:boolean;private readonly sky:{texture:T.Texture;dispose():void};
+ private index=0;private at=0;private clock=0;private length=0;private asked=false;private clanged=0;private shotAt=0;private dead=false;private left=false;
  finished=false;/** 0 clear to 1 black. */fade=1;
  private constructor(private readonly o:Options){
   this.cast=new CrewCast(o.audio);this.sound=new JobSound(o.audio);this.shadows=o.renderer.shadowMap.enabled;o.renderer.shadowMap.enabled=true;o.renderer.shadowMap.type=T.PCFShadowMap;
-  const s=this.scene;s.fog=new T.Fog(0xf3c69c,13,58);s.environment=yardSky(o.renderer);s.environmentIntensity=.42;s.add(sky());
+  const s=this.scene;s.fog=new T.Fog(0xf3c69c,13,58);this.sky=yardSkyTarget(o.renderer);s.environment=this.sky.texture;s.environmentIntensity=.42;s.add(sky());
   const sun=new T.DirectionalLight(0xffdcb0,2.9);sun.position.set(-7,7.5,11);sun.target.position.set(.4,.6,0);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-5,right:5,top:4,bottom:-4,near:2,far:28});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.02;s.add(sun,sun.target,new T.HemisphereLight(0xffe6d2,0x77704f,1.25));
   const grass=new T.Mesh(new T.PlaneGeometry(150,120),new T.MeshStandardMaterial({map:grassTexture(41,34,27),roughness:1}));grass.rotation.x=-Math.PI/2;grass.receiveShadow=true;s.add(grass);
   const trees=woodland(64,62,23,undefined,true);trees.group.position.z=-3;s.add(trees.group);
@@ -186,7 +186,7 @@ export class StoryTea{
   switch(s){
    case 'sam':return near('sam',0);case 'jake':return near('jake',.1);case 'terry':return near('terry',-.12);case 'jim':return near('jim',0,1.15);
    case 'mug':return {at:V(1.38,.62,.15),way:V(-.12,.24,1),w:1.75,h:1.7};
-   case 'end':return tall?{at:V(1.75,1.45,0),way:V(-.1,.06,1),w:3.3+.05*d,h:2.4}:{at:V(.25,.95,0),way:V(0,.13,1),w:7.5+.1*d,h:2.5};
+   case 'end':return tall?{at:V(1.95,1.45,0),way:V(-.1,.06,1),w:3.3+.05*d,h:2.4}:{at:V(.25,.95,0),way:V(0,.13,1),w:7.5+.1*d,h:2.5};
    default:return tall?{at:V(-1.35+2.7*ease(d/3.3),1.5,0),way:V(.05,.05,1),w:3.1,h:2.3}:{at:V(.25,.95,0),way:V(0,.13,1),w:7.9-.12*d,h:2.5};
   }
  }
@@ -194,8 +194,10 @@ export class StoryTea{
   const {at,way,w,h}=this.shot(this.beat.shot),t=Math.tan(T.MathUtils.degToRad(this.camera.fov/2)),back=Math.max(h/2/t,w/2/(t*this.camera.aspect));
   this.camera.position.copy(at).addScaledVector(way.normalize(),back);this.camera.position.y=Math.max(.35,this.camera.position.y);this.camera.lookAt(at);this.camera.updateMatrixWorld();
  }
+ /** The renderer as the job had it. */
+ leave(){if(this.left)return;this.left=true;this.o.renderer.shadowMap.enabled=this.shadows;}
  dispose(){
-  if(this.dead)return;this.dead=true;this.finished=true;this.sound.dispose();this.cast.dispose();this.jim?.dispose(this.borrowed);if(this.van){rememberBorrowedResources(this.van.root,this.borrowed);this.van.root.removeFromParent();this.van.dispose();}
-  this.scene.environment?.dispose();disposeSceneResources(this.scene,new Set<Owned>([EQUIPMENT_MATERIAL]));this.borrowed.add(EQUIPMENT_MATERIAL);releaseBorrowedResources(this.borrowed);this.o.renderer.shadowMap.enabled=this.shadows;
+  if(this.dead)return;this.leave();this.dead=true;this.finished=true;this.sound.dispose();this.cast.dispose();this.jim?.dispose(this.borrowed);if(this.van){rememberBorrowedResources(this.van.root,this.borrowed);this.van.root.removeFromParent();this.van.dispose();}
+  this.sky.dispose();disposeSceneResources(this.scene,new Set<Owned>([EQUIPMENT_MATERIAL]));this.borrowed.add(EQUIPMENT_MATERIAL);releaseBorrowedResources(this.borrowed);
  }
 }

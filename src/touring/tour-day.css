@@ -54,5 +54,5 @@
 .tour-tea button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));min-width:76px;min-height:46px;pointer-events:auto;border:1px solid #ffffff66;border-radius:10px;background:#0b1626b8;color:#fff;font-weight:750}
 .tour-job.has-tea .vt-head,.tour-job.has-tea .vt-panel,.tour-job.has-tea .tour-cameras,.tour-job.has-tea .vt-viewtag,.tour-job.has-tea .vt-target{display:none}
 .tour-job.has-tea .tour-body,.tour-job.has-tea .tour-view{position:fixed;inset:0;width:100%;height:100%;min-height:0;max-height:none;margin:0;padding:0;border:0;border-radius:0;display:block}
-body.has-story-tea #gaffer-subtitle:not([data-crew]){visibility:visible!important}
+body.has-vt-job.has-story-tea #gaffer-subtitle:not([data-crew]){visibility:visible!important}
 body.has-story-tea #gaffer-subtitle{top:auto;bottom:calc(var(--app-safe-bottom,0px) + 22px)}
