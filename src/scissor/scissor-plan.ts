@@ -87,6 +87,10 @@ export class Crosser{
  solid():Solid{return {id:'person',x:this.x,z:this.z,hx:PERSON,hz:PERSON,y1:1.85};}
  /** Point `ahead` metres further along the way they are going. */
  ahead(d:number){const u=clamp(this.u+this.dir*d,0,this.length)/this.length,a=this.path.from,b=this.path.to;return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};}
+ /** Where they will be in `t` seconds if nothing stops them: on to the end, a wait there, and back. */
+ at(t:number){let u=this.u,dir=this.dir,left=t-Math.max(0,this.wait);while(left>0){const run=dir>0?this.length-u:u,go=Math.min(run,left*WALK);u+=dir*go;left-=go/WALK;if(left>0){dir=dir>0?-1:1;left-=this.path.wait;}}u/=this.length;const a=this.path.from,b=this.path.to;return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};}
+ /** They look before they set off, and give a machine that is on its way over the time to get across. */
+ stay(seconds:number){if(this.wait>0)this.wait=Math.max(this.wait,seconds);}
  /** `inWay` answers whether the lift is in the way of a person at a point. Returns true when the lift has just cut them up. */
  step(dt:number,inWay:(x:number,z:number,gap:number)=>boolean){
   if(this.wait>0){this.wait-=dt;return false;}

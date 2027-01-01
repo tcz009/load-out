@@ -7,7 +7,7 @@ import {ACTS,BAY,LAMPS,PERSON,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSa
 import {BoomAssist,boomFor,findWayNow} from '../src/boom/boom-assist';
 import {boomRect} from '../src/boom/boom-motion';
 import {followHints} from './roof-hints';
-import {Crosser} from '../src/scissor/scissor-plan';
+import {Crosser,WALK} from '../src/scissor/scissor-plan';
 const go=(m:BoomMotion,s:number,i:Partial<BoomInput>,solids:readonly Solid[]=[],each?:()=>void)=>{for(let t=0;t<s;t+=1/60){m.step(1/60,{throttle:0,steer:0,lift:0,sway:0,push:0,reach:0,...i},solids);each?.();}};
 const kinds=(m:BoomMotion)=>m.events.map(e=>e.kind);
 describe('cherry picker motion',()=>{
@@ -49,7 +49,7 @@ describe('crew does it with the cherry picker',()=>{
   for(let n=0;n<=s.lamps.length;n++){
    const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],hand=lamp?new LampHand(lamp):null,a=new BoomAssist();let act=0,held=0,done=false;const began=time;
    for(let i=0;i<40*200&&!done;i++){const dt=1/40,o=a.next(dt,m,{park,lamp,hand,act:lamp?s.acts[act]:null,shift:s,solids,crosser:c});expect(o.lost,'lost on lamp '+lamp?.id+' '+JSON.stringify(m.pose)).toBe(false);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);
-    if(c&&o.stay&&c.wait>0)c.wait=Math.max(c.wait,.3);if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
+    if(c&&o.stay)c.stay(o.stay);if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
     for(const e of m.events)if(!['landed','top'].includes(e.kind))bad.push(e.kind+' '+e.id+' lamp '+lamp?.id);m.events=[];time+=dt;
     if(!lamp){done=m.folded&&m.stopped&&inBay(m.pose);continue;}
     if(!seat(m.pose,lamp).ok)continue;if(s.acts[act]==='clamp'){hand!.swing(o.swing.pan,o.swing.tilt);if(hand!.step(dt,o.hold,s,time)){act++;misses.push(hand!.miss);}}else if(o.hold&&(held+=dt)>=ACTS[s.acts[act]].hold){held=0;if(++act>=s.acts.length)done=true;}}
@@ -79,6 +79,20 @@ describe('head up against lamp one, too far in',()=>{
  it.each(jams)('the crew get the basket to the lamp from %f, %f',(...q)=>{
   for(const rough of [1,2.5]){const m=under(q),a=new BoomAssist(rough);let t=0;for(;t<20&&!seat(m.pose,lamp).ok;t+=1/40)m.step(1/40,a.next(1/40,m,{park,lamp,hand:new LampHand(lamp,aimAt(lamp)),act:null,shift,solids,crosser:null}).input,solids);expect(seat(m.pose,lamp).ok,'rough '+rough).toBe(true);}
  });
+});
+/** The walker as they are `f` of the way through one round: there, a wait, back, a wait. */
+const midway=(walk:NonNullable<typeof SHIFTS[number]['walk']>,f:number)=>{const c=new Crosser(walk),go=c.length/WALK,all=2*(go+walk.wait);let t=f*all;c.wait=0;if(t<go)c.u=t*WALK;else if((t-=go)<walk.wait){c.u=c.length;c.dir=-1;c.wait=walk.wait-t;}else if((t-=walk.wait)<go){c.u=c.length-t*WALK;c.dir=-1;}else c.wait=go+walk.wait-t;return c;};
+/** Anybody who stands longer than this looks as if the job has stopped, in seconds. */
+const STAND=4;
+for(const s of SHIFTS)it('the crew never stand about in shift '+s.id+', whenever the crew member starts to cross, and never cut them up',()=>{
+ const long:string[]=[];for(const f of s.walk?[0,.05,.12,.25,.37,.5,.62,.75,.87]:[0]){const c=s.walk?midway(s.walk,f):null,m=new BoomMotion(BAY);let time=0,still=0,most=0,where='',cuts=0;
+  for(let n=0;n<=s.lamps.length;n++){const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],hand=lamp?new LampHand(lamp):null,a=new BoomAssist();let act=0,held=0,done=false;
+   for(let i=0;i<40*200&&!done;i++){const dt=1/40,t={park,lamp,hand,act:lamp?s.acts[act]:null,shift:s,solids,crosser:c};let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];if(c?.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;time+=dt;
+    still=m.still&&m.stopped&&o.doing!=='lamp'?still+dt:0;if(still>most){most=still;where='at '+time.toFixed(0)+' s, '+(lamp?'to lamp '+lamp.id:'to the bay');}
+    if(hand){hand.swing(o.swing.pan,o.swing.tilt);const k=s.acts[act];if(k==='clamp'){if(hand.step(dt,o.hold,s,time))act++;}else{hand.step(dt,false,s,time);held=o.hold?held+dt/ACTS[k].hold:0;if(held>=1){held=0;act++;}}done=act>=s.acts.length;}else done=m.folded&&m.stopped&&inBay(m.pose);}
+   if(!done)long.push(f+' never done with '+n);}
+  if(most>STAND||cuts)long.push(f+': '+most.toFixed(1)+' s '+where+', '+cuts+' cut up');}
+ expect(long).toEqual([]);
 });
 /** The browser player reads the machine off the page, to the millimetre. It once stopped 29.9 mm short, took that for in reach, and waited while the job waited for it. */
 it('hands that read a rounded position never let go before the job itself says it is in reach',()=>{

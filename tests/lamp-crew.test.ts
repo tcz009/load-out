@@ -12,11 +12,17 @@ import {overlaps,type Solid} from '../src/plant/forklift-motion';
 import {LampHand,aimAt,found} from '../src/plant/lamp-focus';
 import {TicketCast,halfOf} from '../src/plant/ticket-cast';
 import {LampRig} from '../src/scissor/focus-venue';
-import {Crosser,SHIFTS as FOCUS_SHIFTS} from '../src/scissor/scissor-plan';
+import {Crosser,LAMPS as FOCUS_LAMPS,SHIFTS as FOCUS_SHIFTS,STAGE as FOCUS_STAGE,lampSpot as focusSpot,solidsOf as focusSolids} from '../src/scissor/scissor-plan';
 import {BoomAssist,boomFor} from '../src/boom/boom-assist';
 import {BOOM,BoomMotion,boomRect,parkedPose,type BoomPose} from '../src/boom/boom-motion';
 import {followHints} from './roof-hints';
 import {BAY,LAMPS,PERSON,REACH,SHIFTS,STAGE,guideSolid,lampById,lampSpot,plugAt,plugThumb,seat,solidsOf} from '../src/boom/boom-plan';
+import {ScissorRig} from '../src/scissor/scissor-rig';
+import {ScissorMotion} from '../src/scissor/scissor-motion';
+import {ScissorAssist} from '../src/scissor/scissor-assist';
+import {atLamp as standAt} from '../src/scissor/../plant/ticket-cast';
+import {FREE,FocusCamera,focusShot} from '../src/scissor/focus-view';
+import {overShoulder} from '../src/plant/platform-view';
 import {BanksmanWalk} from '../src/boom/banksman-walk';
 import {AtLevers} from '../src/plant/at-levers';
 import {BoomRig} from '../src/boom/boom-rig';
@@ -161,5 +167,24 @@ describe('the rigger in the basket',()=>{
    for(const act of ['free','hang'] as const){let held=0,spent=0;while(held<1&&spent<12){if(rig.ready)held=Math.min(1,held+dt/1.5);else held=Math.max(0,held-dt*.8);const c=was=carryLamp(act==='free'?1-held:held,rig.frame(),home,Math.PI-aim.pan,aim.tilt,was);lit.aim(aim);lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;lit.pan.updateMatrixWorld(true);rig.work3d={tilt:lit.tilt,yaw:c.yaw,carry:c,plug:null};rig.sync(dt,p,STILL,null,t+=dt,true);s.update(dt);scene.updateMatrixWorld(true);spent+=dt;}if(spent>5)slow.push([dt,x,z,up,act,spent.toFixed(1)].join(' '));}
    end();}
   expect(slow).toEqual([]);
+ });
+});
+describe('the picture on the lift at Lamp Focus',()=>{
+ it('keeps the head and both hands clear of the edges and the buttons, all the way up, at every lamp and down again',async()=>{
+  const out:string[]=[],worst={tall:9,wide:9};let old=9;
+  for(const s of FOCUS_SHIFTS)for(const [n,id] of s.lamps.entries()){
+   const l=FOCUS_LAMPS[id-1],crew=makeMojoCrew('crew',1),rig=await ScissorRig.create(crew.actors[0]),skin=rig.skin=new CrewSkin(crew.actors[0],people.rigger),scene=new T.Scene();scene.add(rig.root);
+   const lit=new LampRig(l,light,new T.Texture(),scene,FOCUS_STAGE),spot=focusSpot(l),solids=focusSolids(s),m=new ScissorMotion(spot.x,spot.z,spot.heading),a=new ScissorAssist(),hand=new LampHand(l),stood=new AtLevers(),look={yaw:0,pitch:0,zoom:1};
+   const cams=([['tall',390,844],['wide',844,390]] as const).map(([k,w,h])=>({k,c:new T.PerspectiveCamera(60,w/h,.08,90),f:new FocusCamera()})),q=V();let t=0,at:ReturnType<typeof standAt>|null=null,done=false,high=false,down=false,on=0;
+   while(t<60&&!down){const p=m.pose,o=done?null:a.next(DT,m,{spot,hand,shift:s,solids,crosser:null});let input=o?o.input:{throttle:0,steer:0,lift:-1};stood.ask(DT,input,m.stopped);if(!stood.there)input={throttle:0,steer:0,lift:0};m.step(DT,input,solids);m.events=[];
+    const near=!done&&o?.doing==='lamp';if(near){high=true;if(on>.3)hand.swing(o!.swing.pan,o!.swing.tilt);if(hand.step(DT,o!.clamp&&on>.3,s,t))done=true;}lit.aim(hand.aim);lit.pan.updateMatrixWorld(true);
+    rig.lampWork=at=near&&!stood.wanted?standAt(lit.tilt,p,Math.PI-hand.aim.pan,at):null;stood.see(skin,!!at,DT);rig.sync(DT,p,input,null,t+=DT,true);skin.update(DT);scene.updateMatrixWorld(true);on=at?.ok&&skin.grips.L.weight>=1&&skin.grips.R.weight>=1?on+DT:0;down=done&&m.lowered;
+    const who=['head','handL','handR'].map((b,i)=>{const w=skin.root.getObjectByName(b)!.getWorldPosition(V());if(!i)w.y+=.16;return w;});
+    for(const {k,c,f} of cams){f.follow(c,focusShot(p,l,'chase',c.aspect,look,who).shot,DT,'chase',false,false);c.updateMatrixWorld(true);if(t<1)continue;const r=FREE[k];for(const [i,w] of who.entries()){/* a hand that holds nothing may swing where it likes */if(i&&skin.grips[i===1?'L':'R'].weight<.5)continue;q.copy(w).project(c);const x=.5+q.x/2,y=.5-q.y/2,room=Math.min(x-r.x0,r.x1-x,y-r.y0,/* upright, the button is on the right; the stick on the left starts lower */(k==='tall'&&x<.7?.78:r.y1)-y);worst[k]=Math.min(worst[k],room);if(room<0)out.push(['shift',s.id,'lamp',id,k,t.toFixed(1)+' s',p.floor.toFixed(1)+' m',['head','left hand','right hand'][i],x.toFixed(2),y.toFixed(2)].join(' '));}
+     // While they point it, the mark is in the picture too.
+     if(on>1){q.set(l.mark.x,FOCUS_STAGE.y,l.mark.z).project(c);if(Math.abs(q.x)>.95||Math.abs(q.y)>.9)out.push(['shift',s.id,'lamp',id,k,'mark',q.x.toFixed(2),q.y.toFixed(2)].join(' '));
+      const b=overShoulder(p,{x:l.mark.x,y:FOCUS_STAGE.y,z:l.mark.z},true,k==='tall'),g=new T.PerspectiveCamera(b.fov,c.aspect,.08,90);g.position.copy(b.eye);g.lookAt(b.target);g.updateMatrixWorld(true);for(const w of who)old=Math.min(old,.5+q.copy(w).project(g).x/2);}}}
+   expect(high&&down,'up, done and down again at lamp '+id+', '+n).toBe(true);skin.dispose();crew.dispose();}
+  say('in the picture',{worst,old,out:out.length},'\n'+out.filter((_,i)=>i%Math.ceil(out.length/30)===0).join('\n'));expect(out).toEqual([]);/* the camera as it was lost them off the left edge */expect(old).toBeLessThan(.03);
  });
 });

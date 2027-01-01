@@ -50,6 +50,7 @@ export class ScissorTicket extends TicketRun{
    this.assist??=new ScissorAssist();const a=this.assist.next(dt,m,{spot:this.spot,hand:this.done?null:this.hand,shift:this.c.shift,solids:floor,crosser:this.crosser}),settle=a.doing==='up'&&m.lowered&&!this.steady.set,doing=settle?'steady':a.doing;
    if(this.turn.over(doing+(this.done?1:0))){this.assist=null;input=STILL;hold=false;this.hud();}
    else{input=settle?STILL:a.input;hold=settle||a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);}
+   if(a.stay)this.crosser?.stay(a.stay);
    if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
   else if(this.part==='lamp'&&this.hand){
    // Up at the lamp the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.

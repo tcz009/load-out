@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {LIFT,ScissorMotion,liftRect,lineUp,roll,type LiftInput} from '../src/scissor/scissor-motion';
 import {Contacts,depths,near,raiseSpeed} from '../src/plant/platform-lift';
 import {CLAMP_TIME,LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,gently,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,underLamp,unlocked} from '../src/scissor/scissor-plan';
+import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,gently,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,underLamp,unlocked,WALK} from '../src/scissor/scissor-plan';
 import {ScissorAssist,findWayNow} from '../src/scissor/scissor-assist';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 const go=(m:ScissorMotion,s:number,i:Partial<LiftInput>,solids:readonly Solid[]=[])=>{for(let t=0;t<s;t+=1/60)m.step(1/60,{throttle:0,steer:0,lift:0,...i},solids);};
@@ -37,7 +37,21 @@ describe('lamp focus save',()=>{
   // A locked shift cannot be opened by an old or edited save, and stars survive a broken one.
   expect(readSave(JSON.stringify({...s,shift:3})).shift).toBe(1);expect(readSave(JSON.stringify({...s,stars:[3,1,0],done:9})).stars).toEqual([3,1,0]);});
 });
+/** The walker as they are `f` of the way through one round: there, a wait, back, a wait. */
+const midway=(walk:NonNullable<typeof SHIFTS[number]['walk']>,f:number)=>{const c=new Crosser(walk),go=c.length/WALK,all=2*(go+walk.wait);let t=f*all;c.wait=0;if(t<go)c.u=t*WALK;else if((t-=go)<walk.wait){c.u=c.length;c.dir=-1;c.wait=walk.wait-t;}else if((t-=walk.wait)<go){c.u=c.length-t*WALK;c.dir=-1;}else c.wait=go+walk.wait-t;return c;};
+/** Anybody who stands longer than this looks as if the job has stopped, in seconds. */
+const STAND=4;
 describe('crew does it',()=>{
+ for(const s of SHIFTS)it('never stands about in shift '+s.id+', whenever the crew member starts to cross, and never cuts them up',()=>{
+  const solids=solidsOf(s),long:string[]=[];for(const f of s.walk?[0,.12,.25,.37,.5,.62,.75,.87]:[0]){const c=s.walk?midway(s.walk,f):null,m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let time=0,still=0,most=0,where='',cuts=0;
+   for(const id of [...s.lamps,0]){const hand=id?new LampHand(lampById(id)):null,t={spot:id?lampSpot(lampById(id)):BAY,hand,shift:s,solids,crosser:c},a=new ScissorAssist();let done=false;
+    for(let i=0;i<40*150&&!done;i++){const dt=1/40;let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];if(c?.step(dt,(x,z,g)=>overlaps(liftRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;time+=dt;
+     still=m.stopped&&o.doing!=='lamp'?still+dt:0;if(still>most){most=still;where='at '+time.toFixed(0)+' s, to '+(id||'the bay');}
+     if(hand){hand.swing(o.swing.pan,o.swing.tilt);done=hand.step(dt,o.clamp,s,time);}else done=m.lowered&&m.stopped&&inBay(m.pose);}
+    if(!done)long.push(f+' never done with '+id);}
+   if(most>STAND||cuts)long.push(f+': '+most.toFixed(1)+' s '+where+', '+cuts+' cut up');}
+  expect(long).toEqual([]);
+ });
  for(const s of SHIFTS)it('finishes shift '+s.id+' by the same controls, clean',()=>{
   const solids=solidsOf(s),m=new ScissorMotion(BAY.x,BAY.z,BAY.heading),c=s.walk?new Crosser(s.walk):null,misses:number[]=[];let time=0,cuts=0;const bad:string[]=[],marks:number[]=[];
   for(const id of [...s.lamps,0]){const hand=id?new LampHand(lampById(id)):null,spot=id?lampSpot(lampById(id)):BAY,a=new ScissorAssist();let done=false;

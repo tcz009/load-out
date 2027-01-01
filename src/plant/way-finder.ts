@@ -59,6 +59,8 @@ export class WayDriver{
  private left(p:Place){const l=this.legs[this.leg],pts=l.points;let n=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z);for(let i=this.at;i+1<pts.length;i++)n+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);return n;}
  /** Places it will be in over the next few metres. */
  coming(metres:number){const pts=this.legs[this.leg]?.points??[];return pts.slice(this.at+1,this.at+2+Math.ceil(metres/this.k.step));}
+ /** Every place still to come, this leg and the ones after it. */
+ get rest():(Place&{gear:1|-1;leg:number})[]{return this.legs.slice(this.leg).flatMap((l,i)=>l.points.slice(i?1:this.at+1).map(q=>({...q,gear:l.gear,leg:this.leg+i})));}
  input(p:Place&{speed:number;steer:number}):LiftInput{
   const k=this.k,last=this.leg===this.legs.length-1;if(this.done||!this.legs.length){this.done=true;return {throttle:0,steer:0,lift:0};}
   const l=this.legs[this.leg],pts=l.points;while(this.at+1<pts.length&&Math.hypot(pts[this.at+1].x-p.x,pts[this.at+1].z-p.z)<=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z))this.at++;
