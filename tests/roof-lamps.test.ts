@@ -3,7 +3,7 @@ import {BOOM,BoomMotion,CLEAR,DOWN,TOP,basketOf,knuckles,partsOf,solve,type Boom
 import {depths} from '../src/plant/platform-lift';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 import {LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {ACTS,BAY,LAMPS,PERSON,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,guideSolid,inBay,lampById,parked,readSave,score,seat,signalFor,solidsOf,unlocked} from '../src/boom/boom-plan';
+import {ACTS,BAY,LAMPS,PERSON,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,gently,guideSolid,inBay,lampById,parked,readSave,score,seat,signalFor,solidsOf,unlocked} from '../src/boom/boom-plan';
 import {BoomAssist,boomFor,findWayNow} from '../src/boom/boom-assist';
 import {boomRect} from '../src/boom/boom-motion';
 import {followHints} from './roof-hints';
@@ -79,6 +79,17 @@ describe('head up against lamp one, too far in',()=>{
  it.each(jams)('the crew get the basket to the lamp from %f, %f',(...q)=>{
   for(const rough of [1,2.5]){const m=under(q),a=new BoomAssist(rough);let t=0;for(;t<20&&!seat(m.pose,lamp).ok;t+=1/40)m.step(1/40,a.next(1/40,m,{park,lamp,hand:new LampHand(lamp,aimAt(lamp)),act:null,shift,solids,crosser:null}).input,solids);expect(seat(m.pose,lamp).ok,'rough '+rough).toBe(true);}
  });
+});
+/** The browser player reads the machine off the page, to the millimetre. It once stopped 29.9 mm short, took that for in reach, and waited while the job waited for it. */
+it('hands that read a rounded position never let go before the job itself says it is in reach',()=>{
+ const stuck:string[]=[];for(const s of SHIFTS)for(const [n,id] of s.lamps.entries())for(const lag of [.1,.3]){const l=lampById(id),park=s.parks[s.from[n]],solids=[...solidsOf(s),guideSolid(park.guide)],m=new BoomMotion(park),seen=new BoomMotion(park),a=new BoomAssist(2.5);let free=0;
+  for(let i=0;i<60/lag&&!seat(m.pose,l).ok;i++){Object.assign(seen.pose,m.pose);for(const k of ['x','z','heading','speed','steer','slew','raise','reach','turn'] as const)seen.pose[k]=Math.round(m.pose[k]*1000)/1000;const o=a.next(lag,seen,{park,lamp:l,hand:null,act:null,shift:s,solids,crosser:null}).input,e=Math.max(.12,Math.min(1,.15/lag)),input={...o,sway:o.sway*e,push:o.push*e,lift:o.lift*e};const idle=[input.throttle,input.steer,input.lift,input.sway,input.push,input.reach].every(v=>Math.abs(v)<.02)&&m.still;free=idle?free+1:0;for(let t=0;t<lag-1e-6;t+=1/60)m.step(1/60,gently(input,seat(m.pose,l)),solids);if(free>20)break;}
+  if(!seat(m.pose,l).ok)stuck.push([s.id,id,lag,JSON.stringify(seat(m.pose,l))].join(' '));
+ }
+ expect(stuck).toEqual([]);
+ // Right on the edge: in, to somebody who reads it off the page, but not to go by.
+ const s=SHIFTS[0],l=lampById(1),park=s.parks[s.from[0]],to=boomFor(park,{...l,z:l.z+.0298})!,m=new BoomMotion(park);Object.assign(m.pose,{slew:to.slew,raise:to.raise,reach:to.reach,turn:Math.PI-park.heading-to.slew});expect(seat(m.pose,l).ok).toBe(true);
+ const moves=(o:BoomInput)=>[o.throttle,o.steer,o.lift,o.sway,o.push,o.reach].some(v=>Math.abs(v)>.02),a=new BoomAssist(2.5);let on=false;for(let i=0;i<400&&!on;i++)on=moves(a.next(1/40,m,{park,lamp:l,hand:null,act:null,shift:s,solids:[],crosser:null}).input);expect(on).toBe(true);
 });
 describe('saves made when the basket still worked lower and further off',()=>{
  // Anywhere that counted as at the lamp then: 55 cm off it, give or take, and 1.30 to 1.86 m under it.

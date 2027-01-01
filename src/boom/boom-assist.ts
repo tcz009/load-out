@@ -29,11 +29,11 @@ const touching=(p:Place,solids:readonly Solid[])=>{const k=boomRect(p);let n=0;f
 type Stage='in'|'height'|'swing'|'out'|'up';
 export class BoomAssist{
  private think:ReturnType<typeof wayFor>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private rolls=0;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private stage:Stage='in';private for='';
- /** `rough` above 1 settles for less exact places: for hands that see a little late */constructor(private rough=1){}
+ /** `rough` above 1 settles for less exact places: for hands that see a little late, and read where it is to the millimetre: they go a centimetre inside the edge, not on to it */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
   const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={doing:'drive',input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:false},p=m.pose,home=!t.park,base:Spot=t.park??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
-  const want=t.lamp?boomFor(p,t.lamp):null,good=!!t.lamp&&seat(p,t.lamp).ok,there=this.parkedOk(p,spot,home)||!!t.lamp&&!m.folded&&!!want||good;
+  const want=t.lamp?boomFor(p,t.lamp):null,good=!!t.lamp&&seat(p,t.lamp,this.rough>1?-.01:0).ok,there=this.parkedOk(p,spot,home)||!!t.lamp&&!m.folded&&!!want||good;
   if(!there||home){if(!m.folded){out.doing='down';out.input={...zero,...this.fold(p)};return out;}}
   if(there&&m.stopped||there&&!m.folded){
    out.doing=home?'home':good?'lamp':'up';if(home)return out;this.think=this.way=null;if(!want){this.lost=out.lost=true;return out;}

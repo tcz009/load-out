@@ -27,6 +27,7 @@ import '../barrier/pit-team-shift.css';
 import '../scissor/lamp-focus-shift.css';
 import './roof-lamps-shift.css';
 import {setHtml} from '../ui/steady-text';
+import {AtLevers} from '../plant/at-levers';
 /** Roof Lamps: the player drives a cherry picker in to a festival stage, takes
  * the basket up to the roof truss and fixes the lamps there by hand. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u,ease=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n);};
@@ -126,6 +127,9 @@ export class RoofLampsShift{
   this.hud();
  }
  // ---- Play -----------------------------------------------------------------
+ private readonly levers=new AtLevers();
+ /** The lamp is off its hook and somebody is holding it. */
+ private get inHands(){return this.seated&&!!this.carry&&(this.act==='hang'||this.act==='free'&&this.held>0);}
  private inWay=(x:number,z:number,gap:number)=>overlaps(boomRect(this.motion.pose),{x,z,hx:PERSON+gap,hz:PERSON+gap,yaw:0});
  private step(dt:number){
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);this.flash=Math.max(0,this.flash-dt);if(this.finale>=0)this.finale+=dt;const p=this.motion.pose;
@@ -145,6 +149,7 @@ export class RoofLampsShift{
    this.hand.swing(raw.steer*.2*dt*on,-raw.throttle*.13*dt*on);input={...STILL,lift:raw.lift,reach:input.reach,creep:raw.creep};
   }else if(this.seated&&hold)input=STILL;
   if(!this.assistOn&&lamp&&!this.motion.folded)input=gently(input,seat(p,lamp));
+  /* with a lamp in both hands nobody drives; from the lamp they step back to the levers first */if(this.inHands&&this.rig.skin)input=STILL;this.levers.ask(dt,input,this.motion.still);if(!this.levers.there)input=STILL;
   this.input=input;this.save.tally.time+=dt;this.motion.step(dt,input,all);
   if(down!==this.motion.folded)this.hud();
   for(const e of this.motion.events){
@@ -284,8 +289,8 @@ export class RoofLampsShift{
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3),/* at the crew's quicker speeds the people keep the job's time */job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);/* the basket goes where the machine has it before anybody reaches from it */this.rig.place(p,this.time);this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
-  const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),way:this.venue.plugPath(id)}:null}:null;
-  this.rig.sync(job,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
+  const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand&&(!this.levers.wanted||this.inHands)?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),way:this.venue.plugPath(id)}:null}:null;
+  this.levers.see(this.rig.skin,!!this.rig.work3d,job);this.rig.sync(job,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
   const c=this.crosser,o=this.crosserActor;o.root.visible=this.carried.visible=!!c&&!result;if(c)this.cast.cross(this.walk,c,this.carried,this.half,job);this.cast.pass(job);
   this.banksman(job);const l=this.lamp,up=this.motion.pose.raise>.02;this.venue.target(this.shift,this.active&&this.motion.folded?this.park:null,l,!this.active||!l||!up||this.close>.7?'off':seat(p,l).ok?'good':'go',this.time,this.reduced);
   this.venue.rings(this.active&&this.seated&&this.act==='clamp'?l:null,this.shift,this.hand?.miss??9,this.time,this.reduced);const b=this.motion.basket;this.venue.follow(result?0:lerp(p.x,b.x,.5),result?-2:lerp(p.z,b.z,.5));

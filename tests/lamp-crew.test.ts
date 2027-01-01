@@ -18,6 +18,7 @@ import {BOOM,BoomMotion,boomRect,parkedPose,type BoomPose} from '../src/boom/boo
 import {followHints} from './roof-hints';
 import {BAY,LAMPS,PERSON,REACH,SHIFTS,STAGE,guideSolid,lampById,lampSpot,plugAt,plugThumb,seat,solidsOf} from '../src/boom/boom-plan';
 import {BanksmanWalk} from '../src/boom/banksman-walk';
+import {AtLevers} from '../src/plant/at-levers';
 import {BoomRig} from '../src/boom/boom-rig';
 import {carryLamp} from '../src/boom/basket-crew';
 /** The finished people of Lamp Focus and Roof Lamps, measured while they do the job. */
@@ -129,6 +130,29 @@ describe('the rigger in the basket',()=>{
   say('carry',all,'\n'+slips.slice(0,30).join('\n'));expect(all.gap).toBeLessThan(.02);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
   // Straight from its hook to the floor, as it was, it goes through the rail.
   let old=9;for(let u=0;u<=1;u+=.02){const k=u*u*(3-2*u),y=.35+(1.55-.35)*k,zz=.1+(.75-.1)*k;old=Math.min(old,Math.hypot(zz-.39,y-1.1)-.02);}expect(old).toBeLessThan(.17);
+ });
+ it('moves nothing until they are back at the levers, and never keeps them from either place',async()=>{
+  const {rig,s,scene,end}=await setup(),l=LAMPS[0],lit=new LampRig(l,light,new T.Texture(),scene,STAGE),p=at(l,0,0,REACH.best),stood=new AtLevers();let t=0;lit.aim(found(l));
+  // One picture: what is asked, what the machine is let do. `held`: it cannot go the way it is asked.
+  const go=(lift:number,held=false)=>{let input={...STILL,lift};stood.ask(DT,input,lift===0||held||!stood.there);if(!stood.there)input={...STILL};const lamp=!stood.wanted;rig.work3d=lamp?{tilt:lit.tilt,yaw:Math.PI-found(l).pan,carry:null,plug:null}:null;stood.see(s,lamp,DT);rig.sync(DT,p,input,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);return input.lift;},
+   x=()=>rig.basket.worldToLocal(s.actor.root.position.clone()).x;
+  for(let i=0;i<240;i++)go(0);expect(rig.ready).toBe(true);const from=x();expect(from).toBeLessThan(.3);
+  // Asked to lower: still, until both hands are on the levers; then it goes, and it takes them no more than a few steps.
+  let wait=0;while(go(-1)===0&&wait<5){wait+=DT;}expect(wait).toBeGreaterThan(.5);expect(wait).toBeLessThan(3);expect(x()).toBeGreaterThan(.38);expect(Math.max(...handsOf(s).gap)).toBeLessThan(.02);for(let i=0;i<60;i++)expect(go(-1)).toBe(-1);
+  // Let go of it: back to the lamp by themselves. A tap on a lever is no trap either.
+  for(let i=0;i<240;i++)go(0);expect(rig.ready).toBe(true);go(-1);for(let i=0;i<300;i++)go(0);expect(rig.ready).toBe(true);
+  // Somebody leans on a lever that can go no further: they do not stand there for ever.
+  for(let i=0;i<480;i++)go(1,true);expect(rig.ready).toBe(true);say('back to the levers',{wait,from});end();
+  // Without a 3D person nobody is waited for.
+  const plain=new AtLevers();plain.see(null,true,DT);plain.ask(DT,{...STILL,lift:1},true);expect(plain.there).toBe(true);
+ });
+ it('hangs the safety strap off the back of the harness, outside the body, upright, turned and bent right down',async()=>{
+  const bad:string[]=[];let worst=9,old=9;const from=V(),q=V(),nq=V(),near=(s:CrewSkin,p:T.Vector3)=>{let best=9,side=0;s.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||/_Far|_Kit/.test(o.name)||/_Far/.test(o.parent?.name??''))return;const at=o.geometry.attributes.position,n=o.geometry.attributes.normal;for(let i=0;i<at.count;i+=2){o.getVertexPosition(i,q);o.localToWorld(q);const d=q.distanceTo(p);if(d<best){best=d;nq.fromBufferAttribute(at,i).addScaledVector(V().fromBufferAttribute(n,i),.02);o.applyBoneTransform(i,nq);o.localToWorld(nq).sub(q);side=Math.sign(nq.dot(p.clone().sub(q)));}}});return best*(side||1);};
+  for(const l of [LAMPS[0],LAMPS[4]])for(const x of [-REACH.across,0,REACH.across]){const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim=found(l),p=at(l,x,0,REACH.best);let t=0,was:ReturnType<typeof carryLamp>|null=null;
+   const look=(what:string)=>{rig.tie();rig.root.updateMatrixWorld(true);const c=rig.strapAt!;for(const u of [.3,.45,.6,.75,.9]){const w=rig.basket.localToWorld(c.getPoint(u)),d=near(s,w);worst=Math.min(worst,d);if(d<.015)bad.push([l.id,x,what,u,d.toFixed(3)].join(' '));}from.copy(c.v0);for(const u of [.3,.5,.7])old=Math.min(old,near(s,rig.basket.localToWorld(from.clone().lerp(c.v3,u))));};
+   const go=(n:number,f:(i:number)=>number|null)=>{for(let i=0;i<n;i++){const h=f(i);lit.pan.position.copy(home);lit.aim(aim);const c=h===null?null:was=carryLamp(h,rig.frame(),home,Math.PI-aim.pan,aim.tilt,was);if(c){lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;}lit.pan.updateMatrixWorld(true);rig.work3d=h===-1?null:{tilt:lit.tilt,yaw:c?.yaw??Math.PI-aim.pan,carry:c,plug:null};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);if(i%15===14)look(h===null?'lamp':'carry '+h.toFixed(2));}};
+   for(let i=0;i<60;i++){rig.work3d=null;rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);}look('levers');go(150,()=>null);go(90,i=>1-i/90);go(90,i=>i/90);end();}
+  say('strap',{worst,old},bad.slice(0,30).join('\n'));expect(bad).toEqual([]);/* as it was, a straight rod went right through them */expect(old).toBeLessThan(-.01);
  });
  it('gets a lamp off and the spare on from anywhere the basket may stop, however slow the pictures come',async()=>{
   const l=LAMPS[5],slow:string[]=[];for(const dt of [DT,.1,.3])for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,0,REACH.short])for(const up of [REACH.high,REACH.best,REACH.low]){

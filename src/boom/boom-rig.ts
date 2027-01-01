@@ -26,6 +26,15 @@ const DRIVER={x:.42,z:-.06},WORKER={x:0,z:.12},BOX=V(.63,1.03,.27),TIE=V(.15,.57
 const LEVERS=V(.63,1.07,.235),STICK={r:.013,low:1.005,long:.12} as const,PUSH=LEVERS.y-STICK.low,STROLL=.8,ROUND=3.6;
 /** A rod from one point to another, both in the parent's frame. */
 function stretch(m:T.Mesh,a:T.Vector3,b:T.Vector3){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,d.divideScalar(l));}
+/** A safety strap with some slack: off the back of the harness the way the back faces, then down to where it is clipped. */
+const STRAP={r:.012,parts:10,out:.26};
+export function strapWay(from:T.Vector3,out:T.Vector3,to:T.Vector3){const a=from.clone().addScaledVector(out,STRAP.out),b=to.clone().lerp(a,.3);b.y-=.1;return new T.CubicBezierCurve3(from,a,b,to);}
+/** Lays a plain cylinder along it, ring by ring. */
+function lay(m:T.Mesh,way:T.CubicBezierCurve3){
+ const p=m.geometry.getAttribute('position') as T.BufferAttribute,n=m.geometry.getAttribute('normal') as T.BufferAttribute,around=p.count/(STRAP.parts+1),x=V(0,0,0),y=V(0,0,0);m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);
+ for(let i=0;i<=STRAP.parts;i++){const u=i/STRAP.parts,c=way.getPoint(u),d=way.getTangent(u);x.set(d.y,-d.x,0);if(x.lengthSq()<1e-4)x.set(0,d.z,-d.y);x.normalize();y.crossVectors(d,x);for(let k=0;k<around;k++){const t=k/(around-1)*Math.PI*2,q=x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y,Math.sin(t)),j=i*around+k;n.setXYZ(j,q.x,q.y,q.z);p.setXYZ(j,c.x+q.x*STRAP.r,c.y+q.y*STRAP.r,c.z+q.z*STRAP.r);}}
+ p.needsUpdate=n.needsUpdate=true;
+}
 /** Take the pieces that `inside` picks out of a mesh; a piece is every triangle that shares corners. */
 function without(m:T.Mesh,inside:(b:T.Box3)=>boolean){
  const g=m.geometry as T.BufferGeometry,p=g.getAttribute('position'),n=g.index?.count??p.count,at=(i:number)=>g.index?g.index.getX(i):i,ids=new Map<string,number>(),id:number[]=[];
@@ -61,7 +70,7 @@ export class BoomRig{
   const rod=(r:number,m:T.Material)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,1,12),m);o.castShadow=true;this.turret.add(o);return o;};for(const x of [-.25,.25])this.rams.push({x,rod:rod(.042,this.steel),sleeve:rod(.07,this.paintless)});
   // Arms held overhead show their ends, so this person gets round shoulders and elbows.
   for(const u of person.uppers)for(const r of [.058,.046]){const m=new T.Mesh(new T.SphereGeometry(r,12,8),u.material);m.castShadow=true;person.root.add(m);this.joints.push({m,arm:u,end:r>.05?-.5:.5});}
-  this.strap=new T.Mesh(new T.CylinderGeometry(.012,.012,1,6),this.web);this.basket.add(this.strap,person.root);
+  this.strap=new T.Mesh(new T.CylinderGeometry(STRAP.r,STRAP.r,1,6),this.web);this.basket.add(this.strap,person.root);
   for(const m of [-1,1]){const s=new T.Mesh(new T.CapsuleGeometry(STICK.r,STICK.long,3,10).translate(0,STICK.long/2,0),this.paintless);s.position.set(LEVERS.x+m*.085,STICK.low,LEVERS.z);s.castShadow=true;this.sticks.push(s);this.basket.add(s);}
  }
  private paintless=new T.MeshStandardMaterial({color:0x39434d,roughness:.55,metalness:.3});
@@ -120,10 +129,14 @@ export class BoomRig{
  }
  /** Just in front of a real person's face, looking this way: nobody looks out through their own hat. */
  eyes(way:number){const h=this.skin?.root.getObjectByName('head');return h?h.getWorldPosition(V(0,0,0)).add(V(Math.sin(way)*.22,.08,Math.cos(way)*.22)):null;}
+ private slack=false;/** the way it hangs now, as the basket sees it */strapAt:T.CubicBezierCurve3|null=null;
  /** Once the body is drawn: the strap runs from the back of their harness to the basket. */
  tie(){
   const s=this.skin;if(!s)return;if(!this.back){const q=V(0,0,0);let best=9;s.root.updateWorldMatrix(true,true);s.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||/_Far|_Kit/.test(o.name)||/_Far/.test(o.parent?.name??''))return;const at=o.geometry.getAttribute('position');for(let i=0;i<at.count;i++){q.fromBufferAttribute(at,i);if(q.z>-.04||Math.abs(q.x)>.04)continue;const d=Math.abs(q.y-1.2)+Math.abs(q.x);if(d<best){best=d;this.back={mesh:o,point:i};}}});}
-  if(!this.back)return;const {mesh,point}=this.back;stretch(this.strap,this.basket.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(point,V(0,0,0)))),TIE);
+  if(!this.back)return;const {mesh,point}=this.back,at=mesh.getVertexPosition(point,V(0,0,0)),out=V(0,0,0).fromBufferAttribute(mesh.geometry.getAttribute('position'),point).addScaledVector(V(0,0,0).fromBufferAttribute(mesh.geometry.getAttribute('normal'),point),.05);mesh.applyBoneTransform(point,out);
+  const from=this.basket.worldToLocal(mesh.localToWorld(at));this.basket.worldToLocal(mesh.localToWorld(out)).sub(from).normalize();
+  if(!this.slack){this.slack=true;this.strap.geometry.dispose();this.strap.geometry=new T.CylinderGeometry(STRAP.r,STRAP.r,1,6,STRAP.parts,true);this.strap.frustumCulled=false;}
+  lay(this.strap,this.strapAt=strapWay(from,out,TIE));
  }
  sound(audio:AudioEngine,dt:number,p:BoomPose){
   this.noise.sync(audio,dt,{speed:p.speed,rise:p.rise,floor:p.raise?9:DOWN});
