@@ -37,6 +37,8 @@ export const underLamp=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s
 export const inBay=(p:{x:number;z:number;heading:number})=>onSpot(p,BAY,BAY_ROOM)||onSpot(p,{...BAY,heading:BAY.heading+Math.PI},BAY_ROOM);
 /** -1 too low, 0 in reach, 1 too high. */
 export const reachSide=(floor:number,l:{y:number})=>floor<l.y-REACH.low?-1:floor>l.y-REACH.high?1:0;
+/** The player's own lever, eased as the platform comes up to a lamp: the height both hands reach from is a hand's width, and a person needs the time to let go in it. */
+export const gently=<I extends {lift:number}>(i:I,p:{x:number;z:number;heading:number;floor:number},s:Spot,l:{y:number}):I=>{if(!i.lift||!onSpot(p,s))return i;const side=reachSide(p.floor,l),off=side<0?l.y-REACH.low-p.floor:p.floor-l.y+REACH.high;return side?off<.35&&i.lift*side<0?{...i,lift:i.lift*.35}:i:{...i,lift:i.lift*.2};};
 // ---- Shifts ---------------------------------------------------------------
 export type BlockKind='case'|'tall'|'truss'|'low'|'sub';
 export type Block={kind:BlockKind;x:number;z:number;yaw?:number};

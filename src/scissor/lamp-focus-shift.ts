@@ -15,7 +15,7 @@ import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view
 import {FocusVenue,loadFocusArt,type FocusArt} from './focus-venue';
 import {ScissorAssist} from './scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from './scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,tooClose,underLamp,unlocked,type FocusSave,type Phase} from './scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,SAVE_KEY,SHIFTS,STAGE,beginShift,gently,inBay,lampById,lampSpot,onSpot,reachSide,readSave,score,solidsOf,tooClose,underLamp,unlocked,type FocusSave,type Phase} from './scissor-plan';
 import {ScissorRig} from './scissor-rig';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -118,6 +118,7 @@ export class LampFocusShift{
    const look=this.controls.look,fov=on?this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight):0;if(!on)hold=false;this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
    if(on)this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};
   }
+  if(!this.assistOn&&this.hand)input=gently(input,this.motion.pose,this.spot,this.hand.lamp);
   this.input=input;this.save.tally.time+=dt;this.motion.step(dt,input,all);
   for(const e of this.motion.events){
    if(e.kind==='raised'){this.save.tally.raised++;this.audio.play('invalid');this.say('Platform is up. Lower right down before you move.');}

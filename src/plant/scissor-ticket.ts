@@ -5,7 +5,7 @@ import {addBox} from '../forklift/forklift-rigs';
 import {FocusVenue,loadFocusArt,type FocusArt} from '../scissor/focus-venue';
 import {ScissorAssist} from '../scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from '../scissor/scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,lampById,lampSpot,onSpot,reachSide,tooClose,underLamp} from '../scissor/scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,gently,lampById,lampSpot,onSpot,reachSide,tooClose,underLamp} from '../scissor/scissor-plan';
 import {ScissorRig} from '../scissor/scissor-rig';
 import {at,overlaps,wrapAngle,type Solid} from './forklift-motion';
 import {LampHand,type Aim} from './lamp-focus';
@@ -55,6 +55,7 @@ export class ScissorTicket extends TicketRun{
    const look=this.controls.look,k=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*k,look.pitch/.003*k);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};}
   // Nobody goes up until it is steady.
   if(!this.done&&m.lowered&&input.lift>.1&&!this.steady.set){if(!this.pulled&&underLamp(p,this.spot))this.fault('early','Hold STEADY first.');else if(!this.pulled)this.say('Get it in the yellow box first.',2);this.pulled=true;input={...input,lift:0};}else if(input.lift<=.1)this.pulled=false;
+  if(!this.turn.on&&!this.done)input=gently(input,p,this.spot,this.lamp);
   this.levers=input;m.step(dt,input,this.crosser?[...floor,this.crosser.solid()]:floor);
   const set=this.steady.set;this.steady.step(dt,p.speed,Math.abs(p.speed)>.03,hold&&this.part==='steady');if(this.steady.set&&!set){void this.host.audio.playYard('kit.butterfly_latch',{volume:.7});this.say('Steady as a rock. Take it up.',2.6);}
   for(const e of m.events){

@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 1d757f641949a4a869f35fdf343d0b38c687fd7d",
+  "baseCommit": "working-tree based on 65383ba689e37e3051381f2471a0f4914dd42b84",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2340,8 +2340,8 @@
       "src/game/chapter-voice.ts:26",
       "src/hoists/truss-shift.ts:186",
       "src/plant/forklift-ticket.ts:134",
-      "src/plant/scissor-ticket.ts:71",
-      "src/scissor/lamp-focus-shift.ts:143",
+      "src/plant/scissor-ticket.ts:72",
+      "src/scissor/lamp-focus-shift.ts:144",
       "src/ui/app.ts:4241",
       "src/ui/audio-mapping.ts:796",
       "src/ui/audio-mapping.ts:830"
@@ -3077,7 +3077,7 @@
     "gaffer.v3.room.preview": [
       "src/boom/roof-lamps-shift.ts:185",
       "src/hoists/truss-shift.ts:177",
-      "src/scissor/lamp-focus-shift.ts:147",
+      "src/scissor/lamp-focus-shift.ts:148",
       "src/truss/truss-master.ts:3046"
     ],
     "gaffer.v3.room.save": [
@@ -3270,8 +3270,8 @@
       "src/game/jim-reactions.ts:7",
       "src/hoists/truss-shift.ts:168",
       "src/plant/forklift-ticket.ts:130",
-      "src/plant/scissor-ticket.ts:65",
-      "src/scissor/lamp-focus-shift.ts:138"
+      "src/plant/scissor-ticket.ts:66",
+      "src/scissor/lamp-focus-shift.ts:139"
     ],
     "gaffer.reaction.pallet": [
       "src/game/jim-reactions.ts:7"
@@ -3714,7 +3714,7 @@
       "src/plant/plant-yard.ts:33",
       "src/plant/platform-sounds.ts:13",
       "src/plant/scissor-ticket.ts:32",
-      "src/plant/scissor-ticket.ts:64",
+      "src/plant/scissor-ticket.ts:65",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:106",
       "src/scissor/lamp-focus-shift.ts:62",
@@ -3818,11 +3818,11 @@
       "src/plant/forklift-ticket.ts:70",
       "src/plant/forklift-ticket.ts:130",
       "src/plant/scissor-ticket.ts:32",
-      "src/plant/scissor-ticket.ts:65",
+      "src/plant/scissor-ticket.ts:66",
       "src/refuse/refuse-job.ts:27",
       "src/refuse/refuse-job.ts:110",
       "src/scissor/lamp-focus-shift.ts:62",
-      "src/scissor/lamp-focus-shift.ts:136",
+      "src/scissor/lamp-focus-shift.ts:137",
       "src/site-service/signal-round-shift.ts:28",
       "src/site-service/signal-round-shift.ts:59",
       "src/toilets/toilet-job.ts:29",
@@ -3869,10 +3869,10 @@
       "src/hoists/truss-shift.ts:77",
       "src/hoists/truss-shift.ts:160",
       "src/plant/scissor-ticket.ts:32",
-      "src/plant/scissor-ticket.ts:63",
+      "src/plant/scissor-ticket.ts:64",
       "src/rig-prep/rig-prep.ts:65",
       "src/scissor/lamp-focus-shift.ts:62",
-      "src/scissor/lamp-focus-shift.ts:136",
+      "src/scissor/lamp-focus-shift.ts:137",
       "src/truss/truss-master.ts:759",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
@@ -4001,9 +4001,9 @@
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:130",
       "src/plant/scissor-ticket.ts:32",
-      "src/plant/scissor-ticket.ts:69",
+      "src/plant/scissor-ticket.ts:70",
       "src/scissor/lamp-focus-shift.ts:62",
-      "src/scissor/lamp-focus-shift.ts:128",
+      "src/scissor/lamp-focus-shift.ts:129",
       "src/site-service/plant-drop-shift.ts:90",
       "src/site-service/plant-drop-shift.ts:235",
       "src/site-service/water-round-shift.ts:43",
@@ -4049,12 +4049,12 @@
       "src/nye/nye-job.ts:113",
       "src/patch-crew/patch-crew.ts:113",
       "src/plant/scissor-ticket.ts:32",
-      "src/plant/scissor-ticket.ts:59",
+      "src/plant/scissor-ticket.ts:60",
       "src/power/power-crew.ts:75",
       "src/power/power-crew.ts:94",
       "src/rig-prep/rig-prep.ts:71",
       "src/scissor/lamp-focus-shift.ts:62",
-      "src/scissor/lamp-focus-shift.ts:142",
+      "src/scissor/lamp-focus-shift.ts:143",
       "src/show-control/show-control.ts:89",
       "src/site-service/car-park-shift.ts:137",
       "src/site-service/car-park-shift.ts:303",
@@ -4261,7 +4261,7 @@
       "src/game/job-sound.ts:36",
       "src/nye/nye-finale-audio.ts:2",
       "src/scissor/lamp-focus-shift.ts:62",
-      "src/scissor/lamp-focus-shift.ts:206",
+      "src/scissor/lamp-focus-shift.ts:207",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:101"
     ],
