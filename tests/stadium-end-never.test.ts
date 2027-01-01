@@ -30,9 +30,16 @@ it('one of ours that comes in wide of a load backs off and has another go, and n
   if(l&&d.step?.kind==='drive'&&d.steps[i+1]&&d.steps[i+1].kind!=='drive'&&!m.motion.carrying&&Math.hypot(m.motion.pose.x-l.x,m.motion.pose.z-l.z)<3.2){shoved=true;for(const o of j.s.stillages)if(o!==l&&o.at==='floor')o.at='gone';Object.assign(m.motion.pose,{x:l.x-2.8,z:l.z-2.04,heading:1.75,speed:0,steer:0});}}
  expect(shoved).toBe(true);const k=m.target,from=t;for(;t<from+90&&!m.motion.carrying;t+=DT)j.step(DT,{});expect(m.motion.carrying,'still at it, forks at '+m.motion.pose.fork.toFixed(2)).toBe(true);expect(m.load).toBe(k);
 });
-it.each([[138,10,'one of ours, just done backing out, once shut them in for good'],[157,14,'nose to nose, one of ours once gave them two metres and came straight back, over and over'],[309,10,'having made room, one of ours once came back in a great loop through the other firm']] as const)('a whole shift by an ordinary player gets to the end: start %i at %i pictures a second, %s',(start,pictures,_was)=>{
- /* on foot at the pointer and then at the wheel */let r=start*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,fps=pictures*(1+(rnd()-.5)*.1);pic.dt=1/fps;
- const j=new EndJob({...freshSave(),phase:'work'}),g=player(j,rnd,[],false,new EndPointer()),k=Math.ceil(40/fps);for(let t=rnd()*2;t>0;t-=DT)j.step(DT,{});
- let was='',since=0;while(j.s.phase==='work'&&j.s.time-since<120){const now=[j.left,j.out,j.s.mine,j.s.aboard,j.s.stillages.map(l=>l.at+l.pieces.length+Number(l.sorted))].join();if(now!==was){was=now;since=j.s.time;}const o=g.next();if(o.done)break;if(o.value.press)j.press();for(let i=0;i<k;i++)j.step(pic.dt/k,{drive:o.value.drive,want:o.value.want});j.events=[];}
+it('a lift starts when the mate is stood right where the player has to be',()=>{
+ const j:any=new EndJob({...freshSave(),phase:'work'});for(let i=0;i<40;i++)j.step(DT,{});
+ const i=j.nearPiece()>=0?j.nearPiece():j.choose(j.my,j.me).piece,[a,b]=j.hold2(i),p=j.my;
+ Object.assign(j.me,{x:(a.x+b.x)/2+.8,z:a.z-1.15});Object.assign(j.mate,{x:b.x-.1,z:b.z-.33});for(const w of p.who)w.stop();
+ j.setOff(p,{...j.choose(p,j.me,(k:number)=>k===i)});expect(p.job).toBe('fetch');p.side=1;/* the player at the right hand end, where the mate is */
+ const dt=1/44;/* at some speeds of the picture the one in front had every turn to look for a way, and the other none */let t=0;for(;t<20&&p.job==='fetch';t+=dt)j.step(dt,{});expect(p.job,'still walking up after '+t.toFixed(0)+' s').not.toBe('fetch');expect(t).toBeLessThan(6);
+});
+it.each([[138,10,'one of ours, just done backing out, once shut them in for good'],[157,14,'nose to nose, one of ours once gave them two metres and came straight back, over and over'],[309,10,'having made room, one of ours once came back in a great loop through the other firm'],[171,4,'asked twice to make room, one of ours once stayed right across the way in to the rows'],[596,7.6,'the mate once stood where the player had to be, and neither moved again']] as const)('a whole shift by an ordinary player gets to the end: start %i at %i pictures a second, %s',(start,pictures,_was)=>{
+ /* on foot at the pointer and then at the wheel; the one with no pointer finds their own way */let r=start*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,fps=pictures*(1+(rnd()-.5)*.1);pic.dt=1/fps;
+ const j=new EndJob({...freshSave(),phase:'work'}),g=player(j,rnd,[],false,start===171?null:new EndPointer()),k=Math.ceil(40/fps);for(let t=rnd()*2;t>0;t-=DT)j.step(DT,{});
+ let was='',since=0;while(j.s.phase==='work'&&j.s.time-since<80){const now=[j.left,j.out,j.s.mine,j.s.aboard,j.s.stillages.map(l=>l.at+l.pieces.length+Number(l.sorted))].join();if(now!==was){was=now;since=j.s.time;}const o=g.next();if(o.done)break;if(o.value.press)j.press();for(let i=0;i<k;i++)j.step(pic.dt/k,{drive:o.value.drive,want:o.value.want});j.events=[];}
  expect(j.s.phase,'at '+j.s.time.toFixed(0)+' s').toBe('result');
 },120000);
