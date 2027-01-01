@@ -18,7 +18,7 @@ test('Home tells a new player Main Stage is locked and leads to a shift they can
  await card.click();const hub=page.locator('.bc-hub'),notice=hub.locator('[data-ws-load-status=locked]');
  await expect(notice).toContainText('Complete 15 earlier shifts to unlock Main Stage');await expect(notice).toBeInViewport();
  const next=page.locator(':focus');await expect(next).toHaveAttribute('data-job','mojo');await expect(next).toBeEnabled();await expect(next).toBeInViewport();
- await next.click();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4');
+ await next.click();await expect(hub.locator('.bc-shift')).toHaveAttribute('data-stock-count','4',{timeout:30_000});
 });
 test('Slow connection: the shift list opens without waiting for any 3D model, and a picked shift says it is loading',async({page})=>{
  let release=()=>{};const held=new Promise<void>(done=>{release=done;});

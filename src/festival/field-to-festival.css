@@ -24,7 +24,7 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 .f2f-panel .f2f-drive[hidden]{display:none}
 .f2f-panel .f2f-drive b{max-width:98px;text-align:left;font-size:10px;line-height:1.2}
 .f2f-panel .f2f-pad,.f2f-panel .f2f-pad>div{display:flex;align-items:center;gap:3px}
-.f2f-panel .f2f-drive .f2f-pad button{min-width:43px;min-height:44px;margin:0;padding:0}
+.f2f-panel .f2f-drive .f2f-pad button{min-width:44px;min-height:44px;margin:0;padding:0}
 /* A persistent preview and a separate scrollable console on handhelds. */
 .f2f-job{display:flex;flex-direction:column;overflow:hidden}
 .f2f-head{width:100%;flex:0 0 auto}
@@ -105,3 +105,6 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 .f2f-panel .f2f-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.f2f-panel .f2f-row .f2f-hint{flex:1}.f2f-panel .f2f-row button{flex:none;margin-left:auto}
 /* On a narrow phone the words go on top, so the stick and a full size pad both fit. */
 @media(max-width:430px){.f2f-panel .f2f-drive{grid-template-columns:auto auto;justify-content:space-around;gap:6px}.f2f-drive-info{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;gap:1px 8px}.f2f-drive-info>*{grid-column:1}.f2f-drive-info button{grid-column:2;grid-row:1/4;min-width:96px}.f2f-stick{width:100px;height:100px}.f2f-stick i{width:40px;height:40px}.f2f-panel .f2f-drive .f2f-pad button{min-width:44px;font-size:18px}}
+/* Sideways the panel is narrow too: a slightly smaller stick in one row, and two rows on the smallest. */
+@media(max-width:950px) and (orientation:landscape) and (max-height:550px){.f2f-panel .f2f-drive{grid-template-columns:minmax(62px,1fr) 86px auto;gap:3px;padding:4px}.f2f-stick{width:84px;height:84px}.f2f-stick i{width:34px;height:34px}}
+@media(max-width:760px) and (orientation:landscape) and (max-height:550px){.f2f-panel .f2f-drive{grid-template-columns:auto auto;justify-content:space-around;gap:6px}.f2f-drive-info{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center;gap:1px 8px}.f2f-drive-info>*{grid-column:1}.f2f-drive-info button{grid-column:2;grid-row:1/4;min-width:96px}.f2f-stick{width:90px;height:90px}.f2f-stick i{width:40px;height:40px}.f2f-panel .f2f-drive .f2f-pad button{min-width:44px;font-size:18px}}
