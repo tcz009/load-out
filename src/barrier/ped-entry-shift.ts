@@ -8,53 +8,40 @@ import {CrewChat} from '../game/crew-chat';
 import {markCrew} from '../venues/creative-career';
 import {entranceMotion,CLOSED_ENTRANCE} from '../festival/entrance-motion';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin,type CrewTemplate} from '../render/crew-skin';
+import {CrewWalk,type Script} from './section-carry';
+import {ENTRY_RACK as RACK,entryCarry,entryStock as stockPos,entryWalk} from './ped-entry-carry';
 import {trainingKitArt} from './training-kit-art';
 import {PedestrianActors} from '../render/pedestrian-actors';
 import {type PedestrianSolid} from '../render/pedestrian-nav';
 import {ENTRY_DEMO_GUESTS,ENTRY_GATE_Z,ENTRY_QUEUE_MARK,ENTRY_ROUTE,PED_ENTRY_DRAWING,initialPedEntry,pedEntryNext,pedEntryReturn,pedEntryStep,pedEntryRailSolid,pedEntryGateSolids,recordPedEntryComplete,type EntryPiece,type EntryLane,type PedEntryState,type PedEntryAction} from './ped-entry-plan';
 
-export const preloadPedEntry=()=>loadKitModels(['entry-lineup-gate']);
+/** One carries everything; the other two have a gate each. */
+const PEOPLE=['terry','lee','maya'] as const;
+export const preloadPedEntry=()=>Promise.all([Promise.all(PEOPLE.map(id=>loadCrewSkin(id).catch(()=>null))),loadKitModels(['entry-lineup-gate'])]).then(([people])=>people);
 const v=(x:number,z:number,y=0)=>new T.Vector3(x,y,z),position=(p:EntryPiece)=>v(p.x,p.z);
-const RACK=v(-4.75,1.8),CREW_REST=v(-6.95,5.35),SHIP_OFFSET=8.5;
+const CREW_REST=v(-6.6,3.9),GATE_POST=[v(-3.0,-4.8),v(3.0,-4.8)],SHIP_OFFSET=8.5;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lerpAngle=(a:number,b:number,t:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
-const stockPos=(p:EntryPiece)=>p.kind==='gate'?v(4.75,p.lane===0?-.2:3.5):v(RACK.x,RACK.z-1.02+PED_ENTRY_DRAWING.indexOf(p)*.255,.03);
-const stockYaw=(p:EntryPiece)=>p.kind==='gate'?Math.PI/2:0;
-const contact=(piece:EntryPiece,at:T.Vector3,yaw:number)=>{const g=piece.kind==='ped'?new T.Vector3(0,0,.70):new T.Vector3(.96,0,0);g.applyAxisAngle(new T.Vector3(0,1,0),yaw);return v(at.x+g.x,at.z+g.z);};
-type Keyframe={at:T.Vector3;yaw:number;grip?:T.Vector3};
-type Carry={piece:EntryPiece;reverse:boolean;target:PedEntryState;route:Keyframe[];leg:number;t:number;approach:boolean};
+type Carry={piece:EntryPiece;reverse:boolean;target:PedEntryState;run:Script};
 type Visitor={lane:EntryLane;index:number;actor:ReturnType<typeof makeMojoCrew>['actors'][number];visible:boolean;done:boolean;leg:number};
-function key(at:T.Vector3,yaw:number,grip?:T.Vector3):Keyframe{return {at,yaw,grip};}
-/** Whole pieces are carried along the imaginary marked access area, never teleported to their slot. */
-function carryRoute(piece:EntryPiece,reverse:boolean):Keyframe[]{
- const from=stockPos(piece),to=position(piece);
- // For the nine Peds, the stock handle is at the rack's open side. Each
- // installed line is approached from the unbuilt (near) end of the drawing.
- let k:Keyframe[];
- if(piece.kind==='ped'){
-  const side=(q:T.Vector3)=>v(q.x+1.67,q.z);
-  const a=v(from.x,5.85),b=v(-3.35,5.85),c=v(piece.x,5.85);
-  k=[key(from,0,side(from)),key(a,0,side(a)),key(b,0,side(b)),key(b,Math.PI/2,v(b.x+.72,b.z)),key(c,Math.PI/2,v(c.x+.72,c.z)),key(to,Math.PI/2,v(to.x+.72,to.z))];
- }else{
-  const a=v(from.x,-7.0),b=v(piece.x,-7.0);
-  k=[key(from,Math.PI/2),key(a,Math.PI/2),key(a,0),key(b,0),key(to,0)];
- }
- return reverse?k.reverse():k;
-}
 function sign(parent:T.Object3D,text:string,width:number,height:number,x:number,y:number,z:number,yaw=0){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d')!;
  ctx.fillStyle='#183147';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f4f6f6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(text.length>12?44:57)+'px sans-serif';ctx.fillText(text,256,64);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const mat=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide});const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat);mesh.position.set(x,y,z);mesh.rotation.y=yaw;parent.add(mesh);return mesh;
 }
 function stockRack(){
- const rack=new T.Group(),color='#52666e';addBox(rack,[2.55,.14,2.68],[0,.08,0],color);
- for(const x of [-1.19,1.19])for(const z of [-1.27,1.27])addBox(rack,[.10,.74,.10],[x,.39,z],color);
- for(const x of [-1.19,1.19])addBox(rack,[.09,.12,2.6],[x,.13,0],color);
+ // Two skids with the floor open between them, so whoever lifts one off stands on the ground, and a back to lean on.
+ const rack=new T.Group(),color='#52666e';for(const x of [-.8,.8])addBox(rack,[.10,.12,2.62],[x,.065,.02],color);
+ addBox(rack,[2.4,.12,.1],[0,.065,-1.27],color);for(const x of [-1.19,1.19])addBox(rack,[.10,.74,.10],[x,.39,-1.27],color);
  addBox(rack,[2.4,.1,.1],[0,.52,-1.27],color);sign(rack,'PED STOCK',1.65,.26,0,.66,-1.28,Math.PI);return rack;
 }
 function stockGate(){
  const original=kitModel('entry-lineup-gate' as KitModelId);if(!original)throw new Error('Entry line-up gate artwork unavailable.');
- const root=new T.Group();root.add(original.clone(true));return root;
+ const root=new T.Group(),art=original.clone(true);art.position.y=.08;root.add(art);
+ // Small castors: one person pushes it in. GUESS, until Tommy says how these come to an entrance.
+ const tyre=new T.CylinderGeometry(.045,.045,.035,14).rotateZ(Math.PI/2),rubber=new T.MeshStandardMaterial({color:0x24282b,roughness:.9});for(const x of [-.44,.5])for(const z of [-1.02,1.02]){const w=new T.Mesh(tyre,rubber);w.position.set(x,.045,z);w.castShadow=true;root.add(w);}
+ return root;
 }
 export class PedEntryShift{
  readonly root:HTMLElement;private state=initialPedEntry();private scene=new T.Scene();private camera=new T.OrthographicCamera(-8,8,8,-8,.1,100);
@@ -64,11 +51,13 @@ export class PedEntryShift{
  private readonly rack=stockRack();private readonly sharedModels:T.Group[]=[];
  private readonly crew=makeMojoCrew('crew',1);private readonly stewards=makeMojoCrew('steward',2);private readonly publicCrew=Array.from({length:3},()=>makeMojoCrew('performer',2));
  private readonly visitors:Visitor[]=[];private readonly pedestrians=new PedestrianActors();
+ private readonly cast:CrewCast;private readonly gait=new CrewWalk();private rest:Script|null=null;
  private guide=new T.Group();private move:Carry|null=null;private selectedBay:string|null=null;private delivery=0;private delivering=false;
  private issue='';private time=0;private demoElapsed=0;private closeView=false;private dead=false;private lastUI='';
  private dragPointer:number|null=null;private readonly ray=new T.Raycaster();private readonly ground=new T.Plane(new T.Vector3(0,1,0),0);private readonly ghost=new T.Mesh(new T.BoxGeometry(1,.9,.12),new T.MeshBasicMaterial({color:0xb0dcce,wireframe:true,transparent:true,opacity:.82}));
  private readonly chat:CrewChat<'ped-entry'>;
- constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
+ constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,people:readonly (CrewTemplate|null)[]=[]){
+  this.cast=new CrewCast(audio);[...this.crew.actors,...this.stewards.actors].forEach((a,i)=>this.cast.add(PEOPLE[i],a,people[i]??null));
   this.chat=new CrewChat(audio,'ped-entry');
   this.root=document.createElement('section');this.root.className='bc-shift pe-shift';this.root.dataset.pedEntry='specialist';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / PED CREW SPECIALIST</small><h2>Festival Entry Lanes</h2></div><button data-pe="exit">Shifts</button></header><div class="bc-view"><div class="bc-hud"><span>1 CREW · SOLO PED JOB</span><button data-pe="camera" aria-pressed="false">Crew view</button></div></div><div class="bc-challenge"><div class="bc-challenge-actions"></div><p class="bc-challenge-message" role="status" aria-live="polite"></p></div><footer class="bc-footer"><div><small data-pe-counter></small><p data-pe-note></p></div></footer>';
@@ -85,12 +74,12 @@ export class PedEntryShift{
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.reset();this.resize();this.audio.requestVoice(['gaffer.barrier.ped_intro'],{force:true});
  }
  private buildScene(){
-  addBox(this.scene,[28,.1,26],[0,-.1,-1],'#91a57a',{rough:.9});
+  addBox(this.scene,[28,.1,34],[0,-.1,-5],'#91a57a',{rough:.9});
   addBox(this.scene,[7.2,.06,17.7],[0,-.045,-2.4],'#c7cfcb',{rough:.93});
   addBox(this.scene,[13.2,.08,1.0],[0,-.025,5.8],'#aab8b6',{rough:.92});
   addBox(this.scene,[13.4,.08,1.35],[0,-.025,-6.8],'#aab8b6',{rough:.92});
   for(const x of [-3.6,3.6])addBox(this.scene,[.065,.015,12.2],[x,.008,-.7],'#e7ece9');
-  for(const x of [-4.75,4.75])addBox(this.scene,[2.68,.035,5.6],[x,-.01,1.65],'#819293');
+  addBox(this.scene,[2.68,.035,5.6],[RACK.x,-.01,1.65],'#819293');addBox(this.scene,[5.2,.035,3.1],[0,-.01,-9.35],'#819293');
   for(const x of [-3.2,3.2])addBox(this.scene,[.18,2.55,.19],[x,1.275,-6.1],'#29414c');
   addBox(this.scene,[6.7,.74,.18],[0,2.28,-6.1],'#203c53');sign(this.scene,'PUBLIC ENTRY',6.35,.66,0,2.28,-5.995);
   for(const [lane,x] of [[0,-1.15],[1,1.15]] as const){
@@ -102,7 +91,7 @@ export class PedEntryShift{
    addBox(this.scene,[1.27,1.55,1.22],[x,.775,-6.92],'#d1d5d1');addBox(this.scene,[1.48,.28,1.43],[x,1.62,-6.92],'#557d8e');
    for(const z of [-4.6,1.68,4.3]){addBox(this.scene,[.10,.7,.10],[x+Math.sign(x)*1.1,.35,z],'#42545e');addBox(this.scene,[.31,.17,.13],[x+Math.sign(x)*1.1,.75,z],'#5a6c72');}
   }
-  this.scene.add(this.rack);sign(this.scene,'GATE STOCK',2.08,.31,4.75,.015,4.95).rotation.x=-Math.PI/2;
+  this.scene.add(this.rack);sign(this.scene,'GATE STOCK',1.5,.24,0,.015,-8.2).rotation.x=-Math.PI/2;
   for(const p of PED_ENTRY_DRAWING){const g=p.kind==='ped'?trainingKitArt('ped',2.26):stockGate();
    if(p.kind==='gate'){this.sharedModels.push(g);const motion=entranceMotion(g);if(!motion.active||!motion.kinds.includes('front')||!motion.kinds.includes('rear'))throw new Error('Missing articulated gate leaves.');this.gates.set(p.lane!,motion);}
    this.models.set(p.id,g);this.scene.add(g);
@@ -111,13 +100,13 @@ export class PedEntryShift{
   this.guide.add(new T.Mesh(new T.BoxGeometry(.10,.035,2.2),new T.MeshBasicMaterial({color:0xc4e1ca})));this.guide.visible=false;this.scene.add(this.guide);
   this.ghost.visible=false;this.scene.add(this.ghost);
   for(const a of this.crew.actors){this.scene.add(a.root);a.root.position.copy(CREW_REST);}
-  for(const [i,a] of this.stewards.actors.entries()){this.scene.add(a.root);a.root.position.copy(v(i===0?-3.0:3.0,-4.8));a.root.rotation.y=i===0?Math.PI/2:-Math.PI/2;a.root.visible=false;}
+  for(const [i,a] of this.stewards.actors.entries()){this.scene.add(a.root);a.root.position.copy(GATE_POST[i]);a.root.rotation.y=i===0?Math.PI/2:-Math.PI/2;}
   const shirts=[0x557391,0xc7a15b,0x4d8b72,0xa85252,0xd28a48,0x8d6699];
   for(const [i,a] of this.publicCrew.flatMap(p=>p.actors).entries()){const lane=(i<3?0:1) as EntryLane;this.scene.add(a.root);a.root.visible=false;a.root.traverse(o=>{if(o instanceof T.Mesh&&o.material instanceof T.MeshStandardMaterial&&o.material.color.getHex()===0x473568)o.material.color.setHex(shirts[i]);});this.visitors.push({lane,index:i%3,actor:a,visible:false,done:false,leg:0});}
  }
  private positionStock(offset:number){
   this.rack.position.copy(v(RACK.x,RACK.z+offset));
-  for(const [id,g] of this.models){const p=PED_ENTRY_DRAWING.find(p=>p.id===id)!;g.position.copy(stockPos(p));g.position.z+=offset;g.rotation.y=stockYaw(p);}
+  for(const [id,g] of this.models){const p=PED_ENTRY_DRAWING.find(p=>p.id===id)!;g.position.copy(stockPos(p));g.position.z+=p.kind==='gate'?-offset:offset;g.rotation.y=0;}
  }
  private click(b:HTMLButtonElement){
   const key=b.dataset.pe;if(key==='exit'){this.onExit();return;}if(key==='camera'){this.closeView=!this.closeView;b.textContent=this.closeView?'Site view':'Crew view';b.setAttribute('aria-pressed',String(this.closeView));this.frame();return;}
@@ -138,39 +127,29 @@ export class PedEntryShift{
   if(drop){const hit=at.distanceTo(position(next))<1.25;this.selectedBay=hit?next.id:'access';this.handle({type:'fit',id:this.selectedBay});}
  }
  private handle(a:PedEntryAction){const result=pedEntryStep(this.state,a);if(result.error){this.issue=result.error;this.audio.play('invalid');this.sync();return;}
-  if(a.type==='fit'||a.type==='return'){const piece=PED_ENTRY_DRAWING.find(p=>p.id===a.id)!;this.selectedBay=null;this.issue='';this.move={piece,reverse:a.type==='return',target:result.state,route:carryRoute(piece,a.type==='return'),leg:0,t:0,approach:true};this.audio.play('pickup');this.sync();return;}
-  this.state=result.state;this.issue='';if(a.type==='cancel')this.selectedBay=null;if(a.type==='inspect'){this.demoElapsed=0;for(const actor of this.stewards.actors)actor.root.visible=true;this.audio.requestVoice(['gaffer.barrier.ped_done'],{force:true});this.chat.at('guests',()=>this.stewards.actors[0].root.visible);}
+  if(a.type==='fit'||a.type==='return'){const piece=PED_ENTRY_DRAWING.find(p=>p.id===a.id)!;this.selectedBay=null;this.issue='';this.move={piece,reverse:a.type==='return',target:result.state,run:this.carry(piece,a.type==='return')};this.rest=null;this.audio.play('pickup');this.sync();return;}
+  this.state=result.state;this.issue='';if(a.type==='cancel')this.selectedBay=null;if(a.type==='inspect'){this.demoElapsed=0;this.audio.requestVoice(['gaffer.barrier.ped_done'],{force:true});this.chat.at('guests',()=>this.state.phase==='demo');}
   this.audio.play('click');this.sync();
  }
  private solids(skip?:EntryPiece):PedestrianSolid[]{
-  const result:PedestrianSolid[]=[{id:'ped-rack',x:RACK.x,z:RACK.z,halfX:1.28,halfZ:1.39}];
+  const z=this.rack.position.z,result:PedestrianSolid[]=[{id:'rack-back',x:RACK.x,z:z-1.27,halfX:1.25,halfZ:.06},...[-.8,.8].map((x,i)=>({id:'rack-skid-'+i,x:RACK.x+x,z:z+.02,halfX:.06,halfZ:1.31})),...GATE_POST.map((p,i)=>({id:'steward-'+i,x:p.x,z:p.z,halfX:.2,halfZ:.2})),
+   ...[-4.7,4.7].map((x,i)=>({id:'kiosk-'+i,x,z:-6.92,halfX:.74,halfZ:.72})),...[-3.2,3.2].map((x,i)=>({id:'arch-'+i,x,z:-6.1,halfX:.1,halfZ:.1}))];
   for(const p of PED_ENTRY_DRAWING){if(p===skip)continue;if(this.state.installed.includes(p.id)){if(p.kind==='ped')result.push(pedEntryRailSolid(p));else result.push(...pedEntryGateSolids(p,this.gatesAngle[p.lane!]));}
-   else if(p.kind==='gate'){const at=this.models.get(p.id)!.position;result.push({id:p.id+'-supply',x:at.x,z:at.z,halfX:1.14,halfZ:.57});}}
+   else{const at=this.models.get(p.id)!.position;result.push(p.kind==='gate'?{id:p.id+'-supply',x:at.x,z:at.z,halfX:.58,halfZ:1.15}:{id:p.id+'-supply',x:at.x,z:at.z,halfX:1.13,halfZ:.05});}}
   return result;
  }
- private placeCrew(goal:T.Vector3,dt:number,solids:PedestrianSolid[],reach:number,face:T.Vector3){const a=this.crew.actors[0],before=a.root.position.clone(),arrived=this.pedestrians.move(a.root,goal,solids,dt*(reduce()?160:9));const d=a.root.position.clone().sub(before);a.root.rotation.y=Math.atan2(face.x-a.root.position.x,face.z-a.root.position.z);a.pose(this.time*13,d.lengthSq()>.00005&&!reduce(),0,reach,.78);return arrived;}
- private advanceCarry(dt:number){
-  const m=this.move!;const model=this.models.get(m.piece.id)!,a=m.route[m.leg],b=m.route[m.leg+1],solids=this.solids(m.piece);
-  const pickup=a.grip??contact(m.piece,a.at,a.yaw);
-  if(m.approach){if(this.placeCrew(pickup,dt,solids,0,a.at))m.approach=false;return;}
-  if(!b){this.state=m.target;this.move=null;this.audio.play(m.reverse?'undo':'place');if(this.state.phase==='complete'){recordPedEntryComplete(this.state);markCrew('Barriers');this.audio.play('complete');}this.sync();return;}
-  const length=Math.max(a.at.distanceTo(b.at),Math.abs(a.yaw-b.yaw)*.75,.08),next=Math.min(1,m.t+dt*(reduce()?110:5.3)/length);
-  const at=a.at.clone().lerp(b.at,next),yaw=lerpAngle(a.yaw,b.yaw,next);
-  const goal=(a.grip??contact(m.piece,a.at,a.yaw)).clone().lerp(b.grip??contact(m.piece,b.at,b.yaw),next);
-  // Carrying artwork stays paired with the solo worker. A blocked game
-  // waypoint waits instead of moving the piece without its carrier.
-  const ok=this.placeCrew(goal,dt,solids,1,at);
-  if(!ok&&this.crew.actors[0].root.position.distanceTo(goal)>.68)return;
-  model.position.copy(at);if(m.piece.kind==='ped')model.position.y=.18*Math.sin(Math.PI*next);model.rotation.y=yaw;m.t=next;
-  if(next===1){model.position.copy(b.at);m.leg++;m.t=0;}
+ private walker(solids:PedestrianSolid[]){const a=this.crew.actors[0];return {actor:a,gait:this.gait,solids,move:(to:T.Vector3,q:readonly PedestrianSolid[],budget:number)=>this.pedestrians.move(a.root,to,q,budget)};}
+ private carry(piece:EntryPiece,home:boolean){return entryCarry({...this.walker(this.solids(piece)),model:this.models.get(piece.id)!,piece,home});}
+ private advanceCrew(dt:number){
+  const q=dt*(reduce()?26:1),m=this.move;this.gait.dt=q;
+  if(!m){this.rest??=entryWalk(this.walker(this.solids()),CREW_REST,Math.PI/2,this.solids());if(this.rest.next(q).done)this.gait.pose(this.crew.actors[0]);return;}
+  if(!m.run.next(q).done)return;
+  this.state=m.target;this.move=null;this.audio.play(m.reverse?'undo':'place');if(this.state.phase==='complete'){recordPedEntryComplete(this.state);markCrew('Barriers');this.audio.play('complete');}this.sync();
  }
  private updateDemo(dt:number){
   const targetAngle=Math.PI/2*.995;
   for(const lane of [0,1] as const){const desired=this.state.open[lane]?targetAngle:0;this.gatesAngle[lane]+=T.MathUtils.clamp(desired-this.gatesAngle[lane],-dt*2.6,dt*2.6);this.gates.get(lane)?.set({front:this.gatesAngle[lane],rear:-this.gatesAngle[lane],rotor:0});
    (this.lamp[lane].material as T.MeshStandardMaterial).color.set(this.state.open[lane]?'#4ad38a':'#e6aa4d');
-   if(this.state.phase==='demo'||this.state.phase==='ready-strike'){
-    const a=this.stewards.actors[lane];a.pose(this.time*5,false,0,this.state.open[lane]?.6:.05,1.03);
-   }
   }
   if(this.state.phase!=='demo')return;
   this.demoElapsed+=dt;const solids=this.solids();
@@ -199,7 +178,7 @@ export class PedEntryShift{
    }
   }
  }
- private reset(){this.chat.reset();this.state=initialPedEntry();this.issue='';this.selectedBay=null;this.move=null;this.delivery=0;this.delivering=false;this.demoElapsed=0;this.gatesAngle[0]=this.gatesAngle[1]=0;this.gates.forEach(g=>g.set(CLOSED_ENTRANCE));this.positionStock(SHIP_OFFSET);this.pedestrians.move(this.crew.actors[0].root,CREW_REST,this.solids(),0,true);this.stewards.actors.forEach(a=>a.root.visible=false);this.visitors.forEach(p=>{p.visible=false;p.done=false;p.leg=0;p.actor.root.visible=false;});this.lastUI='';this.dragPointer=null;this.ghost.visible=false;this.sync();}
+ private reset(){this.chat.reset();this.state=initialPedEntry();this.issue='';this.selectedBay=null;this.move=null;this.delivery=0;this.delivering=false;this.demoElapsed=0;this.gatesAngle[0]=this.gatesAngle[1]=0;this.gates.forEach(g=>g.set(CLOSED_ENTRANCE));this.positionStock(SHIP_OFFSET);this.pedestrians.move(this.crew.actors[0].root,CREW_REST,this.solids(),0,true);this.stewards.actors.forEach(a=>a.pose(0,false,0,0));this.rest=null;this.visitors.forEach(p=>{p.visible=false;p.done=false;p.leg=0;p.actor.root.visible=false;});this.lastUI='';this.dragPointer=null;this.ghost.visible=false;this.sync();}
  private sync(){
   const s=this.state,total=PED_ENTRY_DRAWING.length,next=pedEntryNext(s),ret=pedEntryReturn(s);
   this.root.dataset.phase=this.delivering?'delivery-moving':this.move?'carry':s.phase;this.root.dataset.placed=String(s.installed.length);this.root.dataset.returned=String(s.phase==='strike'||s.phase==='complete'?total-s.installed.length:0);this.root.dataset.gateOpen=s.open.join(',');this.root.dataset.laneCounts=s.admitted.join(',');this.root.dataset.gateArt='articulated-lineup';this.root.dataset.planBay=next?.id??'';this.root.dataset.orientation=s.orientation;
@@ -231,15 +210,14 @@ export class PedEntryShift{
  update(dt:number){
   if(this.dead)return;inSteps(dt,d=>this.advance(d));if(this.dead)return;
   this.root.dataset.gateAngles=this.gatesAngle.map(a=>a.toFixed(3)).join(',');this.root.dataset.guestVisible=String(this.visitors.filter(p=>p.actor.root.visible).length);this.root.dataset.guestInGate=String(this.visitors.filter(p=>p.actor.root.visible&&Math.abs(p.actor.root.position.z-ENTRY_GATE_Z)<1.15).length);this.root.dataset.moving=String(!!this.move);this.pedestrians.publish(this.root);
-  if(this.closeView)this.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.cast.update(dt);if(this.closeView)this.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  private advance(dt:number){
   this.time+=dt;
   if(this.delivering){this.delivery=Math.min(1,this.delivery+dt*(reduce()?8:.85));this.positionStock(SHIP_OFFSET*(1-this.delivery));if(this.delivery===1){this.delivering=false;this.state=pedEntryStep(this.state,{type:'delivery'}).state;this.sync();}}
-  if(this.move)this.advanceCarry(dt);
-  else if(this.state.phase==='build'||this.state.phase==='strike'||this.state.phase==='complete'||this.state.phase==='inspect'||this.state.phase==='demo'||this.state.phase==='ready-strike'){this.placeCrew(CREW_REST,dt,this.solids(),0,CREW_REST.clone().add(v(0,-1)));}
+  this.advanceCrew(dt);
   if(this.state.phase==='demo'||this.state.phase==='ready-strike'){this.updateDemo(dt);if(this.state.phase==='ready-strike')this.sync();}
   return !this.dead;
  }
- destroy(){this.dead=true;this.chat.destroy();this.controller.abort();this.observer.disconnect();this.audio.stopVoice();this.crew.dispose();this.stewards.dispose();this.publicCrew.forEach(c=>c.dispose());this.sharedModels.forEach(g=>g.removeFromParent());document.documentElement.style.removeProperty('--bc-caption-offset');const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();this.scene.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.dead=true;this.chat.destroy();this.controller.abort();this.observer.disconnect();this.audio.stopVoice();this.cast.dispose();this.crew.dispose();this.stewards.dispose();this.publicCrew.forEach(c=>c.dispose());this.sharedModels.forEach(g=>g.removeFromParent());document.documentElement.style.removeProperty('--bc-caption-offset');const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();this.scene.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
