@@ -41,6 +41,8 @@ function loose(typeId:string){const g=new T.Group(),kit=instantiateEquipment(typ
 // Beside the artist's vehicle at the loading bay, clear of its way out.
 const JIM={x:YARD_X+2.6,y:.02,z:YARD_Z+6};
 type TourView='stage'|'yard'|'wide'|'wing'|'brief';
+/** What the four parts of the site are called on their buttons. */
+const RIG_NAMES:Readonly<Record<string,string>>={'set-headline':'The main stage','set-production':'Lights and sound','set-pit':'The pit','set-power':'Power'};
 export class TourDayJob {
  readonly root:HTMLElement;
  private state=loadTour();private story:FestivalStory|null=null;private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
@@ -89,7 +91,7 @@ export class TourDayJob {
   this.hushAll();this.saveCurrent();this.audio.stopVoice();this.speechPhase='';
   if(this.live){this.models.stopShow();this.live=false;this.options.onShow(false);}
   this.story=story?loadFestivalStory():null;this.state=this.story?.tour??loadTour();
-  this.selected=null;this.message=story?'Festival Story preview · progress saves separately from Full Shift.':'Your original Full Shift progress is unchanged.';
+  this.selected=null;this.message=story?'Festival Story saves on its own. Your Full Shift stays as you left it.':'Your original Full Shift progress is unchanged.';
   this.say();void this.refresh();
  }
  private async storyAction(checked?:boolean){
@@ -326,7 +328,7 @@ export class TourDayJob {
   const moves=availableMoves(s);
   const cards=moves.map(m=>{
    const c=s.cases.find(c=>c.id===m.id),item=RIG_ITEMS.find(i=>String(i.key)===m.id);
-   const name=c?label(c.typeId,s.cases.some(o=>o.owner===c.owner&&o.typeId==='band-drum-case'))+' · '+(c.place==='transfer'?(s.phase.endsWith('pack')?'load back into van':'unpack on stage'):s.phase.endsWith('pack')?'pack to handover bay':s.phase==='headliner-prep'?'prepare in wing':'unload to handover bay'):item?item.assetId.replace('set-','').replace(/-/g,' '):'Kit';
+   const name=c?label(c.typeId,s.cases.some(o=>o.owner===c.owner&&o.typeId==='band-drum-case'))+' · '+(c.place==='transfer'?(s.phase.endsWith('pack')?'load back into van':'unpack on stage'):s.phase.endsWith('pack')?'pack to handover bay':s.phase==='headliner-prep'?'prepare in wing':'unload to handover bay'):item?RIG_NAMES[item.assetId]??item.assetId.replace('set-','').replace(/-/g,' '):'Kit';
    const image=c?thumb(c.typeId):'';
    return '<button type="button" data-tour-action="select" data-id="'+esc(m.id??'')+'" aria-pressed="'+String(this.selected?.id===m.id)+'" '+(!this.ready||this.busy?'disabled':'')+'>'+(image?'<img src="'+esc(image)+'" alt="">':'<span class="tour-kit-icon">▦</span>')+'<span>'+esc(name)+'</span></button>';
   }).join('');
