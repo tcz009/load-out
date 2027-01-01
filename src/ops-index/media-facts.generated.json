@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on e1a2ccd4994326e4f1f06dd05eab706260a321f9",
+  "baseCommit": "working-tree based on c5e56b5b0e0379b60610b3197e3f1cc2f50118bf",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3489,14 +3489,14 @@
     ],
     "machine.boom_extend": [
       "src/barrier/working-site-shift.ts:220",
-      "src/boom/boom-rig.ts:129",
+      "src/boom/boom-rig.ts:132",
       "src/boom/roof-lamps-shift.ts:79",
       "src/plant/plant-yard.ts:34",
       "src/telehandler/side-job.ts:117",
       "src/telehandler/side-job.ts:200"
     ],
     "machine.crane_slew": [
-      "src/boom/boom-rig.ts:128",
+      "src/boom/boom-rig.ts:131",
       "src/boom/roof-lamps-shift.ts:79",
       "src/flooring/flooring-crew.ts:112",
       "src/plant/plant-yard.ts:35"
