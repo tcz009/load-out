@@ -31,5 +31,6 @@ test('sideways everybody is in the picture, and Skip works before it has even lo
  await press('story-tea');await expect(job).toHaveAttribute('data-tea','on',{timeout:120000});
  const shot=async(beat:string,at:number)=>{await page.evaluate(({beat,at})=>{const t=(window as any).__loadout.tourDayJob.tea,order=['open','sam','knock','jake','terry','jim','end'];t.start(order.indexOf(beat));for(let i=0;i<at*20;i++)t.update(.05);},{beat,at});await page.waitForTimeout(700);await info.attach('tea-wide-'+beat+'-'+at+'.jpg',{body:await page.screenshot({type:'jpeg',quality:86}),contentType:'image/jpeg'});};
  for(const [beat,at] of [['open',1.5],['sam',1],['knock',.9],['jake',1],['terry',1],['jim',1],['end',1.2],['end',2.6]] as const)await shot(beat,at);
- await job.getByRole('button',{name:'Skip',exact:true}).click();await expect(tea(job)).toBeHidden();
+ // The last look is at the very end of it, so it is over by itself; Skip half way through is another go.
+ await expect(tea(job)).toBeHidden({timeout:60000});await press('story-tea');await expect(job).toHaveAttribute('data-tea','on',{timeout:120000});await job.getByRole('button',{name:'Skip',exact:true}).click({timeout:30000});await expect(tea(job)).toBeHidden();
 });
