@@ -6,7 +6,7 @@ import {ROOM} from '../src/nye/match-moves';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
  * near to whom, how fast anybody goes and what they go through, measured where
  * people are drawn. Only drawing, models and the page are stand-ins. */
-vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};capabilities={getMaxAnisotropy:()=>1};domElement=new FakeEl();setPixelRatio(){}setSize(){}render(){}compile(){}dispose(){}forceContextLoss(){}}};});
+vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};capabilities={getMaxAnisotropy:()=>1};domElement=new FakeEl();setPixelRatio(){}setSize(){}getPixelRatio(){return 1;}getSize(v:{set(x:number,y:number):unknown}){return v.set(1,1);}getRenderTarget(){return null;}getScissorTest(){return false;}render(){}compile(){}dispose(){}forceContextLoss(){}}};});
 vi.mock('../src/plant/native-plant',async load=>({...await load<object>(),loadPlantArt:async()=>new T.Group()}));
 vi.mock('../src/site-service/event-yard-wear',async load=>({...await load<object>(),yardSky:()=>null}));
 vi.mock('../src/nye/riverside-art',async load=>({...await load<object>(),kitArt:async()=>new T.Group()}));
