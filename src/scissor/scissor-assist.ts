@@ -2,7 +2,7 @@ import {overlaps,type Solid} from '../plant/forklift-motion';
 import {WayDriver,findWay as wayFor,findWayNow as wayNow,type Place,type Roller} from '../plant/way-finder';
 import {LIFT,liftRect,lineUp,type LiftInput,type ScissorMotion,type Spot} from './scissor-motion';
 import {aimAt,type FocusRule,type LampHand} from '../plant/lamp-focus';
-import {PERSON,REACH,reachSide} from './scissor-plan';
+import {PERSON,REACH,WALK,reachSide} from './scissor-plan';
 /** "Crew does it": finds a clear way across the real floor and works the same
  * controls the player has, no faster and with no way through anything. */
 /** milliseconds of route finding in one step, so the picture never stutters */
@@ -31,9 +31,10 @@ export class ScissorAssist{
   if(this.lost||there&&!this.way)return out;
   if(!this.way){this.think??=findWay(p,spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(ROLLER,r.value);this.slack=0;}
   out.input=this.way.input(p);if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
-  // Give way: whoever is about to walk through the next two metres goes first.
-  const c=t.crosser;if(c&&out.input.throttle){const man=(q:{x:number;z:number})=>({x:q.x,z:q.z,hx:PERSON,hz:PERSON,yaw:0}),meets=(q:{x:number;z:number;heading:number})=>[0,.5,1,1.5,2,2.5,3,3.6,4.2].some(d=>overlaps(liftRect(q,.3),man(c.ahead(d)))),next=this.way.coming(2);
-   if(next.slice(0,3).some(q=>overlaps(liftRect(q,.2),man(c)))||!c.blocked&&!((c.wait??0)>3.4)&&!meets(p)&&next.some(meets))out.input={...out.input,throttle:0};}
+  // Give way: whoever is about to walk through the next two metres goes first, unless it is well clear before they get there.
+  const c=t.crosser;if(c&&out.input.throttle){const man=(q:{x:number;z:number})=>({x:q.x,z:q.z,hx:PERSON,hz:PERSON,yaw:0}),AHEAD=[0,.5,1,1.5,2,2.5,3,3.6,4.2],meets=(q:{x:number;z:number;heading:number},room:number)=>AHEAD.find(d=>overlaps(liftRect(q,room),man(c.ahead(d)))),next=this.way.coming(2),
+    clear=()=>{const way=this.way!.coming(7),first=Math.min(...next.map(q=>meets(q,.3)??99)),last=way.reduce((n,q,i)=>meets(q,.3)===undefined?n:i,-1),still=Math.abs(p.speed)<.3;return last<way.length-1&&(c.wait??0)+first/WALK>Math.hypot(way[last+1].x-p.x,way[last+1].z-p.z)/LIFT.reverse+(still?1.1:.4);};
+   if(next.slice(0,3).some(q=>overlaps(liftRect(q,.2),man(c)))||!c.blocked&&/* truly in their way already, as they see it: then the quickest help is to get out of it */meets(p,.12)===undefined&&next.some(q=>meets(q,.3)!==undefined)&&!clear())out.input={...out.input,throttle:0};}
   // Stuck against something it did not expect: think again from here.
   this.slack=out.input.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.slack=0;this.tries++;this.way=null;}
   return out;

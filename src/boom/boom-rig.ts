@@ -103,9 +103,9 @@ export class BoomRig{
  private real(s:CrewSkin,dt:number,p:BoomPose,input:BoomInput){
   /* rule 75: they look back over the right shoulder in reverse, down on the wheels and not at a lamp */this.rear.step(dt,p.speed,input.throttle,!this.work3d&&p.raise<.02);
   for(const j of this.joints)j.m.visible=false;
-  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null,w.plug?.way):null;const to=this.at??{...AT_BOX,yaw:AT_BOX.yaw+this.rear.yaw,lean:.04};
+  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;const had=this.at;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null,w.plug?.way):null;const to=this.at??{...AT_BOX,yaw:AT_BOX.yaw+this.rear.yaw,lean:.04};
   // Behind the control box, not through it.
-  const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03||/* hands stay on a lamp that is off its hook, whatever the feet are doing */!!w?.carry&&this.what==='lamp'&&this.on>.3;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
+  const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03||/* hands stay on a lamp that is off its hook, whatever the feet are doing, and on one that turns while they only shift a foot or two with it */this.what==='lamp'&&this.on>.3&&(!!w?.carry||!!w&&!w.plug&&!round&&far<.3&&had?.hold===this.at!.hold);if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
   const by=Math.atan2(Math.sin(to.yaw-f.yaw),Math.cos(to.yaw-f.yaw)),turn=Math.max(-dt*ROUND,Math.min(dt*ROUND,by));f.yaw+=turn;this.stride+=walkPhase(go);
   // A real body plants its own feet in the world, so it stands beside the machine in the scene and is carried from here.
   if(this.root.parent&&a.root.parent!==this.root.parent)this.root.parent.add(a.root);const own=go>dt*.08||Math.abs(turn)>dt*.3;this.still=own?0:this.still+dt;
