@@ -17,7 +17,9 @@ export default defineConfig({
   // One CI-only retry absorbs known slow-software-renderer timing flakes (tests remain strict; local = 0).
   retries: process.env.CI ? 1 : 0,
   timeout: 150_000,
-  expect: { timeout: 8_000 },
+  // A job that opens in two seconds on a phone can take a busy GitHub machine well over
+  // eight. This is only how long a check waits before it gives up, never a speed test.
+  expect: { timeout: process.env.CI ? 30_000 : 8_000 },
   // On CI print each failure as it happens: a job stopped at its time limit
   // would otherwise lose every reason.
   reporter: [[process.env.CI ? 'line' : 'list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],

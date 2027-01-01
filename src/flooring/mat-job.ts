@@ -49,7 +49,7 @@ export type Hand={walk:BookedWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'
 /** How long the crew take over each part of a mat. Steady, so there is always laying left for the player's own hands. */
 /** A site walk for everybody, a bit slower with a mat in the hands, and how fast they come round. */
 const LADEN=.9,TURN=3;
-const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
+export const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
 /** What somebody takes up in front of their own middle. The mat on its edge is as wide as its place and two lips. */
 const MAT_HALF=.63,HELD_TO=.46,DOWN_TO=1.6,/** seconds of the laying before it is flat on the ground */MAT_FALLS=1.7,/** the whole circle it takes to come round with one */ROOM=.8,/** seconds to come round with one and get clear of the pallet */OFF=1.3,/** metres back from a pallet before coming round: a mat held in front would go through the stack */BACK=.42,/** and with nothing */SELF=.3;
 /** metres a second, stepping back with a mat */const PACE_BACK=.6;

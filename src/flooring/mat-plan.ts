@@ -25,8 +25,8 @@ export const slotOf=(k:number)=>({x:TRUCK.x-TRUCK.hx+MAT_CARGO.hz+.02,y:TRUCK.y,
 export const BED_TOP:Support={id:'truck',x:TRUCK.x,z:TRUCK.z,hx:TRUCK.hx,hz:TRUCK.hz,y:TRUCK.y,label:'truck bed'};
 /** Middle of the left and right lanes: a pallet stands in one, the machine passes in the other. */
 export const LANES=[-PITCH,PITCH] as const;
-/** Forks between these, and the machine stopped, and the crew can take mats straight off them. */
-export const HAND_HEIGHT={low:.38,high:1.2} as const;
+/** The forks are kept low, as they were driven: a full pallet then has its top mat at the chest, not over the crew's heads. Forks between these, and the machine stopped, and the crew can take mats straight off them. */
+export const HAND_HEIGHT={low:F25.minTop,high:.42} as const;
 /** Everything solid that never moves, and the only list the scene draws it from. */
 export type Fixed=Solid&{art:'ped'|'bin'|'gate'|'none'};
 const fence=(id:string,x:number,z:number,along:'x'|'z'):Fixed=>({id,art:'ped',x,z,hx:1.14,hz:.06,yaw:along==='x'?0:Math.PI/2,y1:1.1});
@@ -38,6 +38,6 @@ export const SITE:readonly Fixed[]=[
  {id:'the bin',art:'bin',x:-8,z:-15.2,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-8,z:-14.2,hx:.36,hz:.4,y1:1.1},
 ];
 /** The safety man: in through the gap in the fence, and on to the grass beside the road, never on it. `from` and `to`: mats down when they may turn up. `high`: a load above this away from the truck is too high to be moving about with. */
-export const SAFETY={gate:{x:-3.1,z:-22},x:-3.75,ahead:1.6,from:6,to:24,high:HAND_HEIGHT.high+.15,truck:3.4} as const;
+export const SAFETY={gate:{x:-3.1,z:-22},x:-3.75,ahead:1.6,from:6,to:24,high:1.35,truck:3.4} as const;
 /** The first vehicle: a 7.5 tonne truck, in from the back of the yard and up the new road, stopping with every wheel still on the mats. Its speed is in metres a second. GUESS: what it is. */
 export const FIRST={x:0,from:-27,to:END-3,pace:4.6} as const;
