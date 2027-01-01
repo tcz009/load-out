@@ -19,3 +19,12 @@ test('Field longer telehandler journey uses real thumb input, precision, stop an
  expect(Number(await job.getAttribute('data-delivery-distance'))).toBeLessThanOrEqual(1.71);await expect(job).toHaveAttribute('data-field-motion','stopped');await page.screenshot({path:info.outputPath('field-telehandler-landing.png')});
  await place.click();await expect(job).toHaveAttribute('data-step','8');await expect(job.getByTestId('f2f-drive')).toBeHidden();
 });
+test('the drive pad and the stick fit inside the panel on every phone',async({page},info)=>{
+ test.setTimeout(240000);await boot(page);await page.evaluate(()=>localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step:7,mode:'guided',manualSteps:1,crewSteps:6})));await openWorkshopJob(page,'open-field-to-festival');const job=page.getByTestId('field-to-festival');
+ await expect(job).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await job.getByTestId('f2f-next').click();await expect(job.getByTestId('f2f-drive')).toBeVisible({timeout:60000});
+ for(const [width,height] of [[390,844],[430,932],[375,667],[320,568],[844,390],[667,375]] as const){await page.setViewportSize({width,height});await page.waitForTimeout(300);
+  const bad=await job.evaluate(root=>{const drive=root.querySelector<HTMLElement>('[data-testid=f2f-drive]')!;drive.scrollIntoView({block:'nearest'});const p=drive.getBoundingClientRect(),out:string[]=[],all=[...drive.querySelectorAll<HTMLElement>('button,[data-f2f-stick]')].map(e=>({n:e.textContent!.trim()||'stick',r:e.getBoundingClientRect()}));
+   for(const {n,r} of all){if(r.left<p.left-.5||r.right>p.right+.5||r.top<p.top-.5||r.bottom>p.bottom+.5)out.push(n+' outside');if(r.width<43.5||r.height<43.5)out.push(n+' small '+r.width.toFixed(0)+'x'+r.height.toFixed(0));if(r.top<0||r.bottom>innerHeight)out.push(n+' off the screen');}
+   for(let i=0;i<all.length;i++)for(let k=i+1;k<all.length;k++){const a=all[i].r,b=all[k].r;if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)out.push(all[i].n+' over '+all[k].n);}return out;});
+  await page.screenshot({path:info.outputPath('drive-pad-'+width+'.jpg'),type:'jpeg',quality:82});expect(bad,width+'x'+height).toEqual([]);}
+});
