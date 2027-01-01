@@ -33,6 +33,8 @@ Six of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`):
 - The front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage.
 - Two people to a piece, three pairs: the player's and two more. With a third pair of crew the stand came down no sooner, they only waited for each other. Each pair takes a piece no other lift is in the way of, and if it is shut in there for two seconds goes to another one. Six banks, nine decks or twelve frames to a stillage, then strapped.
 - When the last piece is down the two crew pairs walk off up the floor to the end with the crane (`WAY_OFF`): there is nothing more for them here.
+- A lift goes up with both feet still, then they look behind them (`LIFTED`, `LOOK`) and let whoever is passing get by before they back out. Walking while crouched put knees in the floor.
+- A pair gives back the ground it has walked off, and one that only creeps against somebody counts as held up and asks them to move. One of ours is out of a load by distance too, whichever way it has turned (`CLEAR_OF`).
 - Empty stillages wait in front of the stand, and one spare is brought up by forklift.
 - Lane A in front of the stand; behind the rows one lane out and one back, one way. Tape and arrows on the matting.
 - One machine at a time at the lorry. Two lorries of three stillages, side on inside the stadium.
