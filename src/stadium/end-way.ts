@@ -1,6 +1,8 @@
 import {ON_FOOT,WayAhead,type Lead,type Mover} from '../render/way-ahead';
 import {pedestrianClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {PIECES,stackSpot} from './end-plan';
+/** From the middle of the cab to where somebody stands to climb in. */
+const STEP=Math.hypot(1.12,.15);
 import type {EndJob,Pair} from './end-job';
 import type {Task} from './end-assist';
 type Pt={x:number;z:number};
@@ -25,7 +27,7 @@ export class EndPointer{
   const people:PedestrianSolid[]=[],still:PedestrianSolid[]=[];for(const s of j.around(me,undefined,e.key==='cab'?0:undefined))(s.id==='somebody'||s.id==='a lift'?people:still).push(s);
   const pace=(p:Pt,was:Pt|undefined|null)=>was&&dt>0?gap(p,was)/dt:0,movers:Mover[]=people.map((s,i)=>({x:s.x,z:s.z,speed:pace(s,this.seen[i]),half:Math.max(s.halfX,s.halfZ)+.06,solid:[s]})),speed=pace(me,this.me);this.seen=people.map(s=>({x:s.x,z:s.z}));this.me={x:me.x,z:me.z};
   const stands=e.key==='aside'?[{x:e.x,z:e.z}]:(e.key==='cab'?j.steps():[...j.hold2(next)]).filter(q=>pedestrianClear(q,still));
-  return this.lead=this.ahead.look({from:me,speed,mode:j.mode,solids:()=>still,rooms:ON_FOOT,movers},dt,{x:e.x,z:e.z,text:e.key,stands,...(e.key.startsWith('piece')?{within:1}:{})});
+  return this.lead=this.ahead.look({from:me,speed,mode:j.mode,solids:()=>still,rooms:ON_FOOT,movers},dt,{x:e.x,z:e.z,text:e.key,stands,...(e.key.startsWith('piece')?{within:1}:/* as near as its step: any other way in, its own side is in the way */e.key==='cab'?{within:STEP}:{})});
  }
  /** Stood where a lift has got to go: out of its way first, and there till it is by. Straight on would only be nose to nose with it. */
  private aside(dt:number,j:EndJob):Errand|null{

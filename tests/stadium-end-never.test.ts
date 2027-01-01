@@ -23,8 +23,15 @@ it('one of ours with the last place on the lorry goes round a player who has sto
  expect(j.freeBed(),'nowhere for theirs').toBe(-1);const seen={near:9,turn:0,moving:[],log:[],order:0} as any;let t=0;for(;t<90&&j.s.stillages[2].at!=='lorry';t+=DT){j.step(DT,{});solid(j,seen);}
  expect(j.s.stillages[2].at).toBe('lorry');expect(j.bumpLog).toEqual([]);
 });
-it('a whole shift by an ordinary player gets to the end: one of ours, just done backing out, once shut them in for good',()=>{
- /* start 138 of the three hundred, on foot at the pointer and then at the wheel, at ten pictures a second */let r=138*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,fps=10*(1+(rnd()-.5)*.1);pic.dt=1/fps;
+it('one of ours that comes in wide of a load backs off and has another go, and never stands there lifting nothing',()=>{
+ const {j,m}=floor(2,0,{x:-3.56,z:-7.75,heading:-2.42},[0,3]);Object.assign(j.motion.pose,{x:30,z:-3});let shoved=false,t=0;
+ for(;t<200&&!shoved;t+=DT){j.step(DT,{});const d=m.drive,l=m.target>=0?j.s.stillages[m.target]:null,i=d?d.steps.indexOf(d.step):-1;
+  /* Almost there, and it is not where it thinks it is: as it was once left in a real shift, behind the rows and half turned. */
+  if(l&&d.step?.kind==='drive'&&d.steps[i+1]&&d.steps[i+1].kind!=='drive'&&!m.motion.carrying&&Math.hypot(m.motion.pose.x-l.x,m.motion.pose.z-l.z)<3.2){shoved=true;for(const o of j.s.stillages)if(o!==l&&o.at==='floor')o.at='gone';Object.assign(m.motion.pose,{x:l.x-2.8,z:l.z-2.04,heading:1.75,speed:0,steer:0});}}
+ expect(shoved).toBe(true);const k=m.target,from=t;for(;t<from+90&&!m.motion.carrying;t+=DT)j.step(DT,{});expect(m.motion.carrying,'still at it, forks at '+m.motion.pose.fork.toFixed(2)).toBe(true);expect(m.load).toBe(k);
+});
+it.each([[138,10,'one of ours, just done backing out, once shut them in for good'],[157,14,'nose to nose, one of ours once gave them two metres and came straight back, over and over'],[309,10,'having made room, one of ours once came back in a great loop through the other firm']] as const)('a whole shift by an ordinary player gets to the end: start %i at %i pictures a second, %s',(start,pictures,_was)=>{
+ /* on foot at the pointer and then at the wheel */let r=start*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,fps=pictures*(1+(rnd()-.5)*.1);pic.dt=1/fps;
  const j=new EndJob({...freshSave(),phase:'work'}),g=player(j,rnd,[],false,new EndPointer()),k=Math.ceil(40/fps);for(let t=rnd()*2;t>0;t-=DT)j.step(DT,{});
  let was='',since=0;while(j.s.phase==='work'&&j.s.time-since<120){const now=[j.left,j.out,j.s.mine,j.s.aboard,j.s.stillages.map(l=>l.at+l.pieces.length+Number(l.sorted))].join();if(now!==was){was=now;since=j.s.time;}const o=g.next();if(o.done)break;if(o.value.press)j.press();for(let i=0;i<k;i++)j.step(pic.dt/k,{drive:o.value.drive,want:o.value.want});j.events=[];}
  expect(j.s.phase,'at '+j.s.time.toFixed(0)+' s').toBe('result');
