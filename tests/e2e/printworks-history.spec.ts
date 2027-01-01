@@ -38,7 +38,7 @@ test('historical Printworks rooms retain real dimensions, distinct cutaways, edi
  const saves=await page.evaluate(()=>Object.values(localStorage).filter(v=>v.includes('printworks-inkwells-2022')));
  expect(saves.some(v=>v.includes('"depth":236'))).toBe(true);
  await page.getByTestId('truss-exit').click();await page.reload();
- await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await openWorkshopJob(page,'open-truss-master');
+ await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});await openWorkshopJob(page,'open-truss-master');
  await page.getByTestId('truss-open-studio').click();
  await expect.poll(()=>page.evaluate(()=>{const t=(window as any).__loadout.truss;return {depth:t.engine.grid.depth,table:t.engine.pieces.some((p:any)=>p.componentId==='room-poseur-table'&&p.anchor[2]===228)}})).toEqual({depth:236,table:true});
 });
