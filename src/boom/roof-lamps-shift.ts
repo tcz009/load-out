@@ -4,7 +4,7 @@ import type {AudioEngine} from '../game/audio';
 import {JobQuality} from '../render/job-quality';
 import {ChapterVoice} from '../game/chapter-voice';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
-import {CrewWalk,wrists} from '../barrier/section-carry';
+import {CrewWalk} from '../barrier/section-carry';
 import {DriveControls,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
@@ -13,6 +13,10 @@ import {paintedGeometry,paintedMaterial} from '../plant/fuse';
 import {LampHand,type Aim} from '../plant/lamp-focus';
 import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
 import {Crosser} from '../scissor/scissor-plan';
+import {armsFor} from '../plant/banksman';
+import {TicketCast,halfOf,loadTicketCrew,type TicketModels} from '../plant/ticket-cast';
+import {BanksmanWalk} from './banksman-walk';
+import {carryLamp,type Carry} from './basket-crew';
 import {BoomAssist} from './boom-assist';
 import {BOOM,BoomMotion,CLEAR,HOMING,boomRect,lineUp,type BoomInput} from './boom-motion';
 import {ACTS,BAY,FIELD,LAMPS,PERSON,SAVE_KEY,SHIFTS,STAGE,beginShift,guideSolid,inBay,lampById,lampSpot,onPark,readSave,score,seat,signalFor,solidsOf,unlocked,type Act,type Lamp,type Phase,type RoofSave,type Signal} from './boom-plan';
@@ -41,8 +45,8 @@ export class RoofLampsShift{
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;
  private note='';private noteTime=0;private words='';private gauge='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private way:WayMarker;
  /** Seconds into the payoff; below zero when it is not running. */
- private finale=-1;private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private calls=0;private tris=0;private lit=new Map<number,number>();private sky=0;private flash=0;private grip:Grip={at:V(0,0,0),yaw:0};private wave={signal:'on' as Signal,mix:0,turn:0};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:RoofArt,private rig:BoomRig,private crew:ReturnType<typeof makeMojoCrew>,private others:ReturnType<typeof makeMojoCrew>){
+ private finale=-1;private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private calls=0;private tris=0;private lit=new Map<number,number>();private sky=0;private flash=0;private grip:Grip={at:V(0,0,0),yaw:0};private wave={signal:'on' as Signal,side:1,mix:0};private half:T.Vector3;private cast:TicketCast;private carry:Carry|null=null;private readonly guideWalk=new BanksmanWalk();
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:RoofArt,private rig:BoomRig,private crew:ReturnType<typeof makeMojoCrew>,private others:ReturnType<typeof makeMojoCrew>,people:TicketModels){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.save=readSave(text);this.pick=this.save.shift;
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team roof-lamps';this.root.dataset.job='roof-lamps';
@@ -58,8 +62,9 @@ export class RoofLampsShift{
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('roof-lamps',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new RoofVenue(this.scene,art);this.scene.add(rig.root);
   for(const a of [this.crosserActor,this.guideActor])this.scene.add(a.root);
-  const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.scene.add(this.carried);
+  const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.half=halfOf(this.carried);this.scene.add(this.carried);
   for(const a of [...crew.actors,...others.actors])this.trim(a.root.children[0]);
+  this.cast=new TicketCast('roof',[...crew.actors,...others.actors],people,audio);rig.skin=this.cast.skin(0);
   host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // Hand jobs are held, not pressed: finger, mouse, or the space bar.
@@ -73,8 +78,8 @@ export class RoofLampsShift{
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void){
-  // Approved models only. A missing model stops the job; nothing is faked.
-  const crew=makeMojoCrew('crew',2),others=makeMojoCrew('steward',1);const [art,rig]=await Promise.all([loadRoofArt(),BoomRig.create(crew.actors[0])]);return new RoofLampsShift(host,audio,exit,art,rig,crew,others);
+  // Approved kit only: a missing model stops the job. A person who cannot be loaded leaves the plain figure underneath.
+  const crew=makeMojoCrew('crew',2),others=makeMojoCrew('steward',1);const [art,rig,people]=await Promise.all([loadRoofArt(),BoomRig.create(crew.actors[0]),loadTicketCrew('roof')]);return new RoofLampsShift(host,audio,exit,art,rig,crew,others,people);
  }
  private get crosserActor(){return this.crew.actors[1];}private get guideActor(){return this.others.actors[0];}
  /** Eleven parts of a chest and head never move against each other: draw them as one. */
@@ -85,7 +90,7 @@ export class RoofLampsShift{
  private get lamp():Lamp|null{return this.save.phase==='work'?lampById(this.shift.lamps[this.save.done]):null;}
  private get park(){return this.save.phase==='work'?this.shift.parks[this.shift.from[this.save.done]]:null;}
  /** The banksman stays by the last stopping place on the way home. */
- private get post(){return (this.park??this.shift.parks[this.shift.from[this.shift.from.length-1]]).guide;}
+ private get post(){return this.stop.guide;}private get stop(){return this.park??this.shift.parks[this.shift.from[this.shift.from.length-1]];}
  private get act():Act{return this.shift.acts[this.save.act];}
  private keep(){try{this.save.pose=this.motion.save().pose;localStorage.setItem(SAVE_KEY,JSON.stringify(this.save));}catch{/* storage full or private: play on */}}
  private letGo(){this.holding=false;this.pointers.clear();}
@@ -97,7 +102,7 @@ export class RoofLampsShift{
   this.motion.restore(this.save);this.motion.face=Math.PI;this.solids=solidsOf(this.shift);this.venue.show([]);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.turn.off();this.finale=-1;this.seated=false;this.held=0;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.lit.clear();this.cut=true;this.close=0;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.sky=this.dusk();
   // A save made standing in something that has since moved goes back to the bay.
   if(this.active&&!this.motion.clear(this.solids))this.motion=new BoomMotion(BAY);
-  const g=this.post;this.guideActor.root.position.set(g.x,0,g.z);if(this.save.phase==='result'){this.finale=99;this.sky=1;}
+  this.guideWalk.put(this.post,this.motion.pose);if(this.crosser)this.crosserActor.root.rotation.y=this.crosser.heading;if(this.save.phase==='result'){this.finale=99;this.sky=1;}
   this.pick=this.save.shift;this.hud();
  }
  private setPhase(p:Phase){this.save.phase=p;this.keep();this.hud();}
@@ -124,7 +129,7 @@ export class RoofLampsShift{
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);this.flash=Math.max(0,this.flash-dt);if(this.finale>=0)this.finale+=dt;const p=this.motion.pose;
   if(this.crosser&&this.finale<0){if(this.crosser.step(dt,this.inWay)&&this.active){this.save.tally.cuts++;this.yard('machine.lift_stop',.35);this.say('You got in the crew’s way. Give way at the green walkway.',4);this.keep();}}
   if(!this.active){this.motion.step(dt,STILL,this.solids);return;}
-  const lamp=this.lamp,all=[...this.solids,guideSolid(this.post),...this.crosser?[this.crosser.solid()]:[]];
+  const lamp=this.lamp,all=[...this.solids,guideSolid(this.post),...this.guideWalk.walking?[guideSolid(this.guideWalk)]:[],...this.crosser?[this.crosser.solid()]:[]];
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp,this.save.aims[lamp.id]);if(!lamp)this.hand=null;
   const near=!!lamp&&!this.motion.folded&&seat(p,lamp,this.seated?.08:0).ok;
   if(near!==this.seated){this.seated=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(near)this.audio.play('place');else{this.letGo();this.held=0;}this.hud();}
@@ -159,7 +164,7 @@ export class RoofLampsShift{
    if(hold&&!tight&&h.miss>this.shift.ring&&this.noteTime<=0)this.say(was>0?'It has slipped off. Bring the light back to the mark.':'Get the light on the mark first.',1.6);
    if(!tight)return;const m=h.miss,good=m<=this.shift.spot;this.save.aims[lamp.id]={pan:h.aim.pan,tilt:h.aim.tilt};this.save.misses[this.save.done]=Math.round(m*1000)/1000;this.yard('kit.butterfly_latch',.9);if(good)this.voice.react(['placement.perfect']);this.say((good?'Spot on. ':Math.round(m*100)+' cm off, but it will do. ')+rule.done,2.4);
   }else{
-   h.step(dt,false,this.shift,this.time);const was=this.held;this.held=clamp(this.held+(hold?dt/rule.hold:-dt*.8),0,1);if(hold&&this.held>was)noise(this.held);if(this.held<1)return;
+   h.step(dt,false,this.shift,this.time);/* nothing comes off, goes on or clicks in before the hands are on it */if(!this.rig.ready&&act!=='check')hold=false;const was=this.held;this.held=clamp(this.held+(hold?dt/rule.hold:-dt*.8),0,1);if(hold&&this.held>was)noise(this.held);if(this.held<1)return;
    this.yard(act==='check'?'kit.butterfly_latch':'kit.truss_pin_clack',.85);if(act==='plug')this.flash=.5;this.say(rule.done,2.4);
   }
   this.held=0;this.letGo();this.audio.play(act==='check'?'complete':'place');
@@ -224,7 +229,7 @@ export class RoofLampsShift{
   if(this.save.phase==='brief'){const a=this.reduced?.4:this.time*.09;return tall?{eye:V(8.4+Math.sin(a)*1.1,3.2,21.6),target:V(9.2,.2,8),fov:60}:{eye:V(5.6+Math.sin(a)*1.3,3.1,21.4),target:V(10.6,1.7,6),fov:52};}
   const b=this.motion.basket,l=this.lamp,up=ease((p.raise-.02)/(CLEAR+.12));let low:Shot;
   if(this.viewMode==='top'){const f=up>.5?V((b.x+p.x)/2,0,(b.z+p.z)/2):o(0,0,1);return {eye:V(f.x,(tall?21:17)*look.zoom,f.z+.03),target:f,fov:46};}
-  if(this.viewMode==='basket'){const h=b.heading+look.yaw,w=ease(up),q=at(b,.42*(1-w),lerp(.16,.34,w)),f=V(q.x,b.floor+1.74,q.z);low={eye:f,target:V(f.x+Math.sin(h)*4,f.y-(up>.5?.1:.9)-look.pitch*3,f.z+Math.cos(h)*4),fov:tall?74:62};if(!(this.seated&&this.act==='clamp'))return low;}
+  if(this.viewMode==='basket'){const h=b.heading+look.yaw,w=ease(up),q=at(b,.42*(1-w),lerp(.16,.34,w)),f=this.rig.eyes(b.heading)??V(q.x,b.floor+1.74,q.z);low={eye:f,target:V(f.x+Math.sin(h)*4,f.y-(up>.5?.1:.9)-look.pitch*3,f.z+Math.cos(h)*4),fov:tall?74:62};if(!(this.seated&&this.act==='clamp'))return low;}
   else{const d=(tall?9.2:7.6)*look.zoom,h=p.heading+Math.PI+look.yaw+.24,e=clamp(.33+look.pitch,.06,1.35),f=o(0,1.7,0);low={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.5,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,tall?1.1:1.5,tall?2:2.4),fov:tall?60:50};}
   if(!up)return low;
   // Behind the basket as it faces the stage, on the side away from the boom, low enough to see what is over its head.
@@ -256,8 +261,8 @@ export class RoofLampsShift{
    const lit=ids.includes(l.id),now=l.id===lamp?.id,waiting=!lit&&!now&&this.shift.lamps.includes(l.id)&&this.save.phase!=='result',powered=now?done('plug'):!(waiting&&acts.includes('plug'))||waiting&&acts.includes('free');let want=result?lit?cue(i++):0:now&&powered&&done('hang')?this.act==='check'?.55+.45*this.held:this.seated?1:.5:lit?.2:waiting&&!acts.includes('plug')?.4:0;if(!result&&lit&&this.flash>0&&l.id===this.shift.lamps[this.save.done-1])want=this.flash>.9||this.flash<.5?1:.1;
    const was=this.lit.get(l.id)??0,level=Math.abs(want-was)<.004?want:was+(want-was)*Math.min(1,dt*9),rig=this.venue.lamps.get(l.id)!;this.lit.set(l.id,level);rig.level=level;
    // Off its hook it goes down into the basket, and the spare comes up the same way.
-   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;const b=this.motion.basket;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,hung<1?V(b.x-.3,b.floor+.35,b.z-.1):null,now&&this.act==='plug'?this.held:0);
-   const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim,result?1:0);
+   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;const carry=hung<1?carryLamp(hung,this.rig.frame(),this.venue.hook(l.id),Math.PI-(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id)).pan):null;if(now)this.carry=carry;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,carry?.at??null,now&&this.act==='plug'?this.held:0);
+   const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim,result?1:0);if(carry){rig.pan.rotation.y=carry.yaw;rig.pan.updateMatrixWorld(true);}
   }
   if(result){const start=1.9+ids.length*.55;this.venue.wash(still?1:clamp((t-start)/1.6,0,1));if(!this.told.has('band')&&(still||t>1.2)){this.told.add('band');this.root.querySelector('.pt-stock')!.textContent='That night, under your lamps';this.venue.show(ids);}if(!this.told.has('cheer')&&t>start&&t<30){this.told.add('cheer');this.yard('venue.nye_crowd_cheer',.5);this.audio.play('complete');}
    if(!this.told.has('card')&&t>CARD_AT){this.told.add('card');this.hud();}if(this.told.has('band'))this.venue.dance(t,1,still);}
@@ -265,32 +270,33 @@ export class RoofLampsShift{
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  /** The banksman faces the machine and shows which way to bring it. */
  private banksman(dt:number){
-  const a=this.guideActor,p=this.motion.pose,w=this.wave,g=this.post,r=a.root;r.visible=this.finale<1.2;
-  // They walk to the next place while the player is folding down.
-  const dx=g.x-r.position.x,dz=g.z-r.position.z,d=Math.hypot(dx,dz),go=Math.min(d,1.25*dt);if(d>.01){r.position.x+=dx/d*go;r.position.z+=dz/d*go;}const walking=d>.05,face=walking?Math.atan2(dx,dz):Math.atan2(p.x-g.x,p.z-g.z);let turn=face-r.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));r.rotation.y+=turn*Math.min(1,dt*5);
-  const park=this.park,on=!walking&&!!park&&this.active&&this.motion.folded&&Math.hypot(p.x-g.x,p.z-g.z)<16,want=on?signalFor(p,park):w.signal;if(want!==w.signal&&w.mix<.1)w.signal=want;w.mix+=((on&&want===w.signal?1:0)-w.mix)*Math.min(1,dt*7);
-  this.walk.dt=dt;if(w.mix<.01){this.walk.pose(a,0,0,.95);return;}
-  const beat=this.reduced?.5:.5+.5*Math.sin(this.time*5.2);let hands:T.Vector3[];
-  if(w.signal==='stop')hands=[V(-.24,.86,.1),V(.25,1.74,.12)];else if(w.signal==='on')hands=[V(-.2,1.12+.3*beat,.36-.1*beat),V(.2,1.12+.3*beat,.36-.1*beat)];else if(w.signal==='back')hands=[V(-.2,1.28,.24+.18*beat),V(.2,1.28,.24+.18*beat)];
-  else{// An arm straight out to the side the machine has to go, which may be either of theirs.
-   const s=w.signal==='left'?1:-1,way=p.heading,x=Math.cos(way)*s,z=-Math.sin(way)*s,q=r.rotation.y,lx=x*Math.cos(q)-z*Math.sin(q),k=lx<0?-1:1;hands=[V(-.24,.86,.1),V(.24,.86,.1)];hands[k<0?0:1]=V(k*(.5+.12*beat),1.34,.1);}
-  a.pose(0,false,0,w.mix,.95,{hands});
+  const a=this.guideActor,p=this.motion.pose,w=this.wave,g=this.guideWalk,r=a.root;r.visible=this.finale<1.2;
+  // They walk to the next place while the player is folding down, and stop for the machine like anybody else.
+  const stop=this.stop;g.go(stop.guide,stop.by);for(let left=dt;left>1e-6;left-=1/30)g.step(Math.min(left,1/30),p,this.inWay);r.position.set(g.x,0,g.z);r.rotation.y=g.yaw;
+  const park=this.park,on=!g.walking&&!!park&&this.active&&this.motion.folded&&Math.hypot(p.x-g.x,p.z-g.z)<16;let want=w.signal,side=w.side;
+  // An arm straight out to the side the machine has to go, which may be either of theirs; it stays that arm while it is up.
+  if(on){want=signalFor(p,park);if(want!==w.signal||w.mix<.1){const s=want==='left'?1:-1;side=(Math.cos(p.heading)*Math.cos(g.yaw)+Math.sin(p.heading)*Math.sin(g.yaw))*s<0?-1:1;}}
+  if(want!==w.signal&&w.mix<.1){w.signal=want;w.side=side;}else if(w.mix<.1)w.side=side;w.mix=clamp(w.mix+(on&&want===w.signal?4:-4)*dt,0,1);
+  this.walk.dt=dt;const u=ease(w.mix);if(u<.01){this.walk.pose(a,0,0,.95);return;}
+  const beat=this.reduced?0:this.time,hands=w.signal==='back'?[V(-.2,1.28,.33+.07*Math.sin(beat*5.2)),V(.2,1.28,.33+.07*Math.sin(beat*5.2))]:armsFor(w.signal==='on'?'come':w.signal,beat,w.side).map(h=>V(...h));
+  this.walk.pose(a,0,u,.95,hands);
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);this.lights(total);
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3),/* at the crew's quicker speeds the people keep the job's time */job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);/* the basket goes where the machine has it before anybody reaches from it */this.rig.place(p,this.time);this.carry=null;this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
-  this.rig.sync(total,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
-  const c=this.crosser,o=this.crosserActor;o.root.visible=this.carried.visible=!!c&&!result;if(c){o.root.position.set(c.x,0,c.z);let turn=c.heading-o.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.root.rotation.y+=turn*Math.min(1,total*5);const f=o.root.rotation.y,cx=c.x+Math.sin(f)*.42,cz=c.z+Math.cos(f)*.42;this.carried.position.set(cx,.86,cz);this.carried.rotation.y=f;this.walk.dt=total;this.walk.pose(o,0,1,.98);}
-  this.banksman(total);const l=this.lamp,up=this.motion.pose.raise>.02;this.venue.target(this.shift,this.active&&this.motion.folded?this.park:null,l,!this.active||!l||!up||this.close>.7?'off':seat(p,l).ok?'good':'go',this.time,this.reduced);
+  const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,off:this.act==='check',carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),home:this.venue.plugHome(id)}:null}:null;
+  this.rig.sync(job,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
+  const c=this.crosser,o=this.crosserActor;o.root.visible=this.carried.visible=!!c&&!result;if(c)this.cast.cross(this.walk,c,this.carried,this.half,job);this.cast.pass(job);
+  this.banksman(job);const l=this.lamp,up=this.motion.pose.raise>.02;this.venue.target(this.shift,this.active&&this.motion.folded?this.park:null,l,!this.active||!l||!up||this.close>.7?'off':seat(p,l).ok?'good':'go',this.time,this.reduced);
   this.venue.rings(this.active&&this.seated&&this.act==='clamp'?l:null,this.shift,this.hand?.miss??9,this.time,this.reduced);const b=this.motion.basket;this.venue.follow(result?0:lerp(p.x,b.x,.5),result?-2:lerp(p.z,b.z,.5));
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   if(this.held!==this.lastTurn){this.lastTurn=this.held;this.root.querySelector<SVGElement>('.sl-turn')!.style.strokeDashoffset=String(100-this.held*100);}
-  if((this.publish-=total)<=0){this.publish=.05;const d=this.root.dataset;d.boom=[p.x,p.z,p.heading,p.speed,p.steer,p.slew,p.raise,p.reach].map(n=>n.toFixed(3)).join(',');d.basket=[b.x,b.floor,b.z,b.heading,b.r].map(n=>n.toFixed(3)).join(',');d.aim=this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'';d.lamp=String(l?.id??0);d.miss=(this.hand?.miss??0).toFixed(3);d.held=this.held.toFixed(2);d.tally=[this.save.tally.bumps,this.save.tally.touches,this.save.tally.cuts,Math.round(this.save.tally.time)].join(',');d.crew=c?[c.x,c.z,c.walking?1:0].map(n=>n.toFixed(2)).join(','):'';d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}}
-  this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
+  if((this.publish-=total)<=0){this.publish=.05;const d=this.root.dataset;d.boom=[p.x,p.z,p.heading,p.speed,p.steer,p.slew,p.raise,p.reach].map(n=>n.toFixed(3)).join(',');d.basket=[b.x,b.floor,b.z,b.heading,b.r].map(n=>n.toFixed(3)).join(',');d.aim=this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'';d.lamp=String(l?.id??0);d.miss=(this.hand?.miss??0).toFixed(3);d.held=this.held.toFixed(2);d.tally=[this.save.tally.bumps,this.save.tally.touches,this.save.tally.cuts,Math.round(this.save.tally.time)].join(',');d.crew=c?[c.x,c.z,c.walking?1:0].map(n=>n.toFixed(2)).join(','):'';d.guide=[this.guideWalk.x,this.guideWalk.z].map(n=>n.toFixed(2)).join(',');d.calls=String(this.calls);d.tris=String(this.tris);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}}
+  this.frame(total);this.cast.draw(total,this.camera,this.renderer.domElement.height);this.rig.tie();this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.tris=this.renderer.info.render.triangles;this.root.dataset.rendered='true';
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.rig.dispose();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
-  this.carried.removeFromParent();this.venue.dispose();this.crew.dispose();this.others.dispose();this.crewPaint.dispose();this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.carried.removeFromParent();this.cast.dispose();this.venue.dispose();this.crew.dispose();this.others.dispose();this.crewPaint.dispose();this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

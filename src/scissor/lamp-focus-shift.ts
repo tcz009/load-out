@@ -10,6 +10,7 @@ import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
 import {PICTURE} from '../plant/picture-time';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,type Aim} from '../plant/lamp-focus';
+import {TicketCast,atLamp,halfOf,loadTicketCrew,type AtLamp,type TicketModels} from '../plant/ticket-cast';
 import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
 import {FocusVenue,loadFocusArt,type FocusArt} from './focus-venue';
 import {ScissorAssist} from './scissor-assist';
@@ -30,13 +31,13 @@ const clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60
 export class LampFocusShift{
  readonly root:HTMLElement;
  private save:FocusSave;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:ScissorAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
- private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();
+ private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private half:T.Vector3;private cast:TicketCast;private atLamp:AtLamp|null=null;
  private input:LiftInput={throttle:0,steer:0,lift:0};private holding=false;private pointers=new Set<number>();private focusing=false;private clampSound=0;private lastClamp=0;
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private high=0;
  private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private way:WayMarker;
  /** Seconds into the payoff; below zero when it is not running. */
  private finale=-1;private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private calls=0;private lit=new Map<number,number>();private house=1;private grip={at:V(0,0,0),yaw:0};
- private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:FocusArt,private rig:ScissorRig,private crew:ReturnType<typeof makeMojoCrew>){
+ private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:FocusArt,private rig:ScissorRig,private crew:ReturnType<typeof makeMojoCrew>,people:TicketModels){
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.save=readSave(text);this.pick=this.save.shift;
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus';this.root.dataset.job='lamp-focus';
@@ -48,7 +49,7 @@ export class LampFocusShift{
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-mast:not(.pt-trim)')?.setAttribute('aria-label','Platform lever');q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.4;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D venue with a scissor lift, lighting trusses and a stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('lamp-focus',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new FocusVenue(this.scene,art);this.scene.add(rig.root);
-  const other=crew.actors[1];this.scene.add(other.root);const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.scene.add(this.carried);
+  const other=crew.actors[1];this.scene.add(other.root);const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.half=halfOf(this.carried);this.scene.add(this.carried);this.cast=new TicketCast('scissor',crew.actors,people,audio);rig.skin=this.cast.skin(0);
   host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});
   // The clamp is held, not pressed: finger, mouse, or the space bar.
@@ -62,8 +63,8 @@ export class LampFocusShift{
   this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void){
-  // Approved models only. A missing model stops the job; nothing is faked.
-  const crew=makeMojoCrew('crew',2),[art,rig]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0])]);return new LampFocusShift(host,audio,exit,art,rig,crew);
+  // Approved kit only: a missing model stops the job. A person who cannot be loaded leaves the plain figure underneath.
+  const crew=makeMojoCrew('crew',2),[art,rig,people]=await Promise.all([loadFocusArt(),ScissorRig.create(crew.actors[0]),loadTicketCrew('scissor')]);return new LampFocusShift(host,audio,exit,art,rig,crew,people);
  }
  private get shift(){return SHIFTS[this.save.shift-1];}
  private get active(){return (this.save.phase==='work'||this.save.phase==='return')&&!this.dead;}
@@ -76,7 +77,7 @@ export class LampFocusShift{
  private say(t:string,s=3.2){this.note=t;this.noteTime=s;}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  this.motion.restore(this.save);this.solids=solidsOf(this.shift);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.finale=-1;this.focusing=false;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.lit.clear();this.cut=true;this.high=0;this.house=1;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.venue.show([]);
+  this.motion.restore(this.save);this.solids=solidsOf(this.shift);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;if(this.crosser)this.crew.actors[1].root.rotation.y=this.crosser.heading;this.hand=null;this.assist=null;this.finale=-1;this.focusing=false;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.lit.clear();this.cut=true;this.high=0;this.house=1;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.venue.show([]);
   // A save made standing in something that has since moved goes back to the bay.
   if(this.active&&!this.motion.clear(this.solids)){this.motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);}
   if(this.save.phase==='result'){this.finale=99;this.house=0;}
@@ -207,20 +208,20 @@ export class LampFocusShift{
  }
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);/* at the crew's quicker speeds the people keep the job's time */const job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
-  this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);
-  const c=this.crosser,o=this.crew.actors[1];o.root.visible=this.carried.visible=!!c&&!result;if(c){o.root.position.set(c.x,0,c.z);let turn=c.heading-o.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.root.rotation.y+=turn*Math.min(1,total*5);this.walk.dt=total;this.walk.pose(o,0,1,.98);const f=o.root.rotation.y;this.carried.position.set(c.x+Math.sin(f)*.42,.86,c.z+Math.cos(f)*.42);this.carried.rotation.y=f;}
+  this.rig.lampWork=this.atLamp=lamp&&this.hand?atLamp(this.venue.lamps.get(this.hand.lamp.id)!.tilt,p,lamp.yaw,this.atLamp):null;this.rig.sync(job,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=this.crew.actors[0].root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);
+  const c=this.crosser,o=this.crew.actors[1];o.root.visible=this.carried.visible=!!c&&!result;if(c)this.cast.cross(this.walk,c,this.carried,this.half,job);this.cast.pass(job);
   this.venue.target(this.lamp?.id??null,this.shift);if(result&&this.told.has('band'))this.venue.show(LAMPS.filter(l=>this.save.aims[l.id]).map(l=>l.id));
   this.venue.rings(this.active&&this.high>.4?this.lamp:null,this.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(result?0:p.x,result?-5:p.z);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const turn=this.hand?.clamp??0;if(turn!==this.lastClamp){this.lastClamp=turn;this.root.querySelector<SVGElement>('.sl-turn')!.style.strokeDashoffset=String(100-turn*100);}
   if((this.publish-=total)<=0){this.publish=.05;const d=this.root.dataset;d.lift=[p.x,p.z,p.heading,p.floor,p.speed,p.steer].map(n=>n.toFixed(3)).join(',');d.aim=this.hand?this.hand.aim.pan.toFixed(4)+','+this.hand.aim.tilt.toFixed(4):'';d.lamp=String(this.lamp?.id??0);d.miss=(this.hand?.miss??0).toFixed(3);d.clamp=(this.hand?.clamp??0).toFixed(2);d.tally=[this.save.tally.bumps,this.save.tally.cuts,this.save.tally.raised,Math.round(this.save.tally.time)].join(',');d.crew=c?[c.x,c.z,c.walking?1:0].map(n=>n.toFixed(2)).join(','):'';d.calls=String(this.calls);if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}}
-  this.frame(total);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.root.dataset.rendered='true';
+  this.frame(total);this.cast.draw(total,this.camera,this.renderer.domElement.height);this.pointer();this.quality.frame();this.renderer.render(this.scene,this.camera);this.calls=this.renderer.info.render.calls;this.root.dataset.rendered='true';
  }
  destroy(){
   if(this.dead)return;this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.rig.dispose();this.audio.stopAllYard({fade:.15});this.audio.setAmbience(null,{fade:.4});this.audio.setMusicCue('menu');
-  this.carried.removeFromParent();this.venue.dispose();this.crew.dispose();this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.carried.removeFromParent();this.cast.dispose();this.venue.dispose();this.crew.dispose();this.quality.end();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

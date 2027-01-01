@@ -90,11 +90,13 @@ export class Crosser{
   if(this.wait>0){this.wait-=dt;return false;}
   const near=[.2,.5].some(d=>{const p=this.ahead(d);return inWay(p.x,p.z,.12);});this.blocked=near;if(near){const first=!this.cut;this.cut=true;
    // Nobody is left pinned: after a moment they turn and step back out of the way.
-   if((this.stood+=dt)>1.6){this.stood=0;this.dir=this.dir>0?-1:1;}return first;}this.stood=0;
+   if((this.stood+=dt)>1.6){this.stood=0;this.dir=this.dir>0?-1:1;/* round first, then off: nobody walks backwards with a trunk */this.wait=ROUND;}return first;}this.stood=0;
   this.u+=this.dir*WALK*dt;if(this.u>=this.length||this.u<=0){this.u=clamp(this.u,0,this.length);this.dir=this.dir>0?-1:1;this.wait=this.path.wait;this.cut=false;}return false;
  }
 }
 export const WALK=1.15;
+/** Seconds it takes to turn round on the spot. */
+const ROUND=.8;
 // ---- Score ----------------------------------------------------------------
 export type Tally={bumps:number;cuts:number;raised:number;time:number};
 export const emptyTally=():Tally=>({bumps:0,cuts:0,raised:0,time:0});

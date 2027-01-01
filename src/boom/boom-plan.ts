@@ -29,15 +29,19 @@ export const lampById=(id:number)=>LAMPS[id-1];
 export const WASHES:readonly {truss:TrussId;x:number;color:number}[]=([['front',-5.6,0x4d7dff],['front',-.3,0xb060ff],['front',2.2,0xb060ff],['middle',-4.4,0xff7a3c],['middle',-1.5,0x36c6d8],['middle',1.5,0x36c6d8],['back',-3,0xff4f7a],['back',3,0xff4f7a]] as const).map(([truss,x,color])=>({truss,x,color}));
 /** Where the basket has to be for a lamp: square to the stage, just on the field side.
  * GUESS: working height and distance are chosen so that the hands really reach. */
-export const REACH={ahead:.75,low:1.86,best:1.55,high:1.3,across:.42,along:.28,yaw:.3} as const;
+export const REACH={ahead:.55,low:1.86,best:1.55,high:1.3,across:.42,along:.28,yaw:.3} as const;
 export const lampSpot=(l:Lamp):Spot&{floor:number}=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI,floor:l.y-REACH.best});
+/** How far the plug turns over on its way up into the lamp, in radians; where it is, 0 hanging to 1 home; and which way a thumb lies along it. */
+const PLUG_TURN=2.3;
+export function plugAt(l:Lamp,e:number){const turn=PLUG_TURN*e;return {turn,x:l.x-.4+.35*e+Math.sin(turn)*.05,y:TRUSSES[l.truss].bottom-.44+.34*e-Math.cos(turn)*.05,z:l.z+.1*(1-e)};}
+export function plugThumb(turn:number):[number,number,number]{const e=turn/PLUG_TURN,x=Math.sin(turn)*e,y=1-e-Math.cos(turn)*e,n=Math.hypot(x,y)||1;return [x/n,y/n,0];}
 export type Seat={across:number;along:number;up:number;ok:boolean};
 /** How far the basket is from its place at a lamp: + to its own left, + past it, + too high. */
 export function seat(p:BoomPose,l:Lamp,/** a little more room once hands are on it, so it does not flicker */slack=0):Seat{const b=basketOf(p),s=lampSpot(l),e=lineUp(b,s),up=b.floor-s.floor,h=l.y-b.floor;return {across:e.across,along:e.along,up,ok:Math.abs(e.across)<=REACH.across+slack&&Math.abs(e.along)<=REACH.along+slack&&Math.abs(e.yaw)<=REACH.yaw+slack&&h<=REACH.low+slack&&h>=REACH.high-slack};}
 /** GUESS: the machine lives by the site gate, on the end of the trackway. */
 export const BAY:Spot={x:11.6,z:14.6,heading:Math.PI};
 export const BAY_ROOM={across:.6,along:.8,yaw:.4} as const,PARK_ROOM={across:.6,along:.6,yaw:.3} as const;
-export type Park=Spot&{/** either way round will do */both?:boolean;/** where the banksman stands */guide:{x:number;z:number}};
+export type Park=Spot&{/** either way round will do */both?:boolean;/** where the banksman stands */guide:{x:number;z:number};/** corners on their way there from the place before, clear of everything solid and of the machine */by?:readonly {x:number;z:number}[]};
 export const turned=(m:Spot):Spot=>({x:m.x,z:m.z,heading:m.heading+Math.PI});
 export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:number;along:number;yaw:number}=PARK_ROOM)=>{const e=lineUp(p,m);return Math.abs(e.across)<=r.across&&Math.abs(e.along)<=r.along&&Math.abs(e.yaw)<=r.yaw;};
 export const onPark=(p:{x:number;z:number;heading:number},m:Park)=>onSpot(p,m)||!!m.both&&onSpot(p,turned(m));
@@ -69,7 +73,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
  {id:2,name:'Over the front line',brief:'The barrier is in, so park side-on and reach over it. Two dead lamps, one each side of a hanging cable. Mind your tail, and give the crew room.',lamps:[3,4],from:[0,0],parks:[{x:-3,z:3.4,heading:-Math.PI/2,both:true,guide:{x:-8.1,z:5.6}}],acts:['plug','clamp','check'],ring:.6,spot:.22,creep:.012,doors:null,sky:[.15,.3],
   walk:{from:{x:14.4,z:9.3},to:{x:4.2,z:9.3},wait:4,start:0},looms:[{x:-3,z:-.98,low:1.62}],
   blocks:[...row('barrier',-5.72,1,12,1.04),{kind:'sub',x:-4.9,z:-1.35},{kind:'sub',x:-3,z:-1.35},{kind:'sub',x:-1.1,z:-1.35},{kind:'sub',x:3,z:-1.35},{kind:'sub',x:4.9,z:-1.35},{kind:'truss',x:-3.6,z:6.1},{kind:'case',x:-.6,z:6.1},{kind:'case',x:.75,z:6.1},{kind:'gen',x:13.2,z:1.9,yaw:Math.PI/2},{kind:'peds',x:7.6,z:7.3},{kind:'light',x:-9.4,z:8.2,yaw:.5}]},
- {id:3,name:'Under the roof',brief:'Gates open soon and the light is going. Swap two broken lamps: one from the side lane, reaching in under the roof, then one round the front beside the speakers.',lamps:[5,6],from:[0,1],parks:[{x:9.55,z:-3.75,heading:Math.PI,guide:{x:9.6,z:-9.4}},{x:5.4,z:3,heading:Math.PI,guide:{x:1.8,z:1.2}}],acts:['free','hang','plug','clamp','check'],ring:.55,spot:.2,creep:.018,doors:260,sky:[.42,.86],
+ {id:3,name:'Under the roof',brief:'Gates open soon and the light is going. Swap two broken lamps: one from the side lane, reaching in under the roof, then one round the front beside the speakers.',lamps:[5,6],from:[0,1],parks:[{x:9.55,z:-3.75,heading:Math.PI,guide:{x:9.6,z:-9.4}},{x:5.4,z:3,heading:Math.PI,guide:{x:1.8,z:1.2},/* GUESS: round the back of the stage, out of the machine's way */by:[{x:8.4,z:-10.7},{x:-8.8,z:-10.7},{x:-8.8,z:.7}]}],acts:['free','hang','plug','clamp','check'],ring:.55,spot:.2,creep:.018,doors:260,sky:[.42,.86],
   walk:{from:{x:14.4,z:7},to:{x:2.8,z:7},wait:3.2,start:.35},looms:[{x:3.1,z:-1.05,low:1.4}],
   blocks:[{kind:'cabin',x:13.2,z:-4.2},{kind:'gen',x:13.2,z:3.4,yaw:Math.PI/2},{kind:'peds',x:.4,z:7.4},{kind:'peds',x:.4,z:8.5},{kind:'case',x:7.7,z:12.9},{kind:'case',x:7.7,z:11.9},{kind:'truss',x:-4.4,z:4.6,yaw:.2},{kind:'sub',x:-1.2,z:-1.35},{kind:'sub',x:.1,z:-1.35},{kind:'light',x:-9.4,z:6.4,yaw:.5}]},
 ];
