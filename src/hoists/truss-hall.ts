@@ -21,6 +21,7 @@ import {handUp,holdsAt,leversAt,standAt} from './truss-holds';
 import type {AudioEngine} from '../game/audio';
 import type {CrewTemplate} from '../render/crew-skin';
 import {PUSH,setDown} from './truss-push';
+import {LookBack} from '../plant/look-back';
 import {RigArt,looseChain,type ChainEnd} from './truss-rig-art';
 import type {ScissorRig} from '../scissor/scissor-rig';
 /** The hall for Truss and Hoists, drawn from the job and nothing else. Approved
@@ -198,6 +199,7 @@ export class TrussHall{
   const h=job.step?.do==='lamp'?job.light!.hand:null;this.ring.visible=this.bull.visible=!!h&&job.working;if(!h)return;const f=this.plan.focus,l=h.lamp,c=h.miss<=f.spot?0x5df08a:h.miss<=f.ring?0xffce49:0xff8a5c,k=calm?1:1+.03*Math.sin(time*5);for(const [m,r,y] of [[this.ring,f.ring,.02],[this.bull,f.spot,.024]] as const){m.position.set(l.mark.x,y,l.mark.z);m.scale.set(r*k,r*k,1);(m.material as T.MeshBasicMaterial).color.setHex(c);}
  }
  /** Stand somewhere with both hands on something; `floor` for the lift's platform. */
+ private readonly back=new LookBack();
  private stand(a:CrewActor,x:number,z:number,yaw:number,crouch:number,grips:readonly [Hold,Hold]|null,lean:number,asGiven=false,floor?:number,/** walking about on it while it stands still */steps=false){place(this.gait,this.cast.skin(a)!,{x,z,yaw,steps,...floor===undefined?{}:{floor}},crouch,grips,lean,this.gait.dt,asGiven);}
  /** Standing by, arms down. */
  private rest(a:CrewActor,x:number,z:number,yaw:number){this.stand(a,x,z,yaw,0,null,0);}
@@ -206,13 +208,15 @@ export class TrussHall{
   let pickle=false;
   if(s?.do==='rig'||s?.do==='park'){
    const on=standAt(job),busy=job.rigPart==='hands',l=job.lift.pose,w=job.mate,pass=s.do==='rig'&&!busy&&w.pass>0&&w.pass<1&&l.floor<LIFT.down+.05?handUp(job):null;
-   if(pass?.up)this.stand(me,pass.up.stand.x,pass.up.stand.z,pass.up.stand.yaw,0,pass.up.holds,pass.up.lean,true,l.floor,true);else this.stand(me,on.x,on.z,on.yaw,0,busy?holdsAt(job):leversAt(l,this.levers),busy?job.hands!.doing==='over'?.06:.12:.04,true,l.floor);
+   this.back.step(dt,l.speed,this.levers.throttle,!busy&&!pass?.up);
+   if(pass?.up)this.stand(me,pass.up.stand.x,pass.up.stand.z,pass.up.stand.yaw,0,pass.up.holds,pass.up.lean,true,l.floor,true);else this.stand(me,on.x,on.z,on.yaw+this.back.yaw,0,busy?holdsAt(job):leversAt(l,this.levers),busy?job.hands!.doing==='over'?.06:.12:.04,true,l.floor);
    // The other one has the end of the chain in both hands, one over the other, and holds it up to the one on the lift.
    this.stand(mate,w.x,w.z,w.yaw,0,pass?.mate??null,pass?.mate?.06:0,true);
   }else if(this.leave>=0){
    const side=Math.sign(c.x-runMiddle(p))||1,u=clamp((this.leave-.35)/2.45,0,1),to={x:c.x+side*3.3,z:8.3},from={x:c.x,z:c.z+.68},k=u<.2?u*u*2.5:u-.1,q=Math.min(1,k/.9),way=look(from,to);
    const yaw=Math.PI-Math.atan2(Math.sin(Math.PI-way),Math.cos(Math.PI-way))*(1-(1-clamp(this.leave/.6,0,1))**2);this.rest(me,lerp(from.x,to.x,q),lerp(from.z,to.z,q),yaw);{/* job done: the mate turns half towards us, still looking along the truss */const w=watching(p),to=Math.atan2(runMiddle(p)-w.x,1.2)-w.yaw,u=clamp(this.leave/1.4,0,1);this.rest(mate,w.x,w.z,w.yaw+Math.atan2(Math.sin(to),Math.cos(to))*u*u*(3-2*u));}
   }else{const g=onGround(job,this.motorSide);pickle=!!g.me.pickle;for(const [a,q] of [[me,g.me],[mate,g.mate]] as const)this.stand(a,q.x,q.z,q.yaw,q.crouch,q.holds,q.lean,q.asGiven);}
+  {const k=this.cast.skin(me);if(k){k.wheels=!!job.push&&!job.setting;k.watch=s?.do==='rig'||s?.do==='park'?this.back.from(me.root.position,me.root.rotation.y):null;}}
   me.root.visible=!this.gone;{const k=this.cast.skin(me),run=job.rig.hoists.reduce((n,h)=>n+h.speed,0);this.pickle?.sync(dt,pickle&&!!k,k&&pickle?onItsWay(k,'R'):null,Math.abs(run)<.02?0:Math.sign(run));}
   this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i],skin=this.cast.skin(a);a.root.visible=b.visible=!!w&&(!!skin||this.plain);if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));const f=a.root.rotation.y+=turn*Math.min(1,dt*5),h=this.boxHalf,c=carried(o.x,o.z,f,h);if(skin)place(this.gait,skin,{x:o.x,z:o.z,yaw:f},0,c.holds,0,this.gait.dt);else this.gait.pose(a,0,1,.98);b.position.copy(c.mid).setY(c.mid.y-h.y);b.rotation.y=f;});void time;
  }

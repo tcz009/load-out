@@ -36,5 +36,5 @@ describe('straight there and straight back', () => {
   for (const pair of [false, true]) for (const speed of [1, 2, 4]) it(`${pair ? 'a pair with a barrier' : 'one person'}, at ${speed} times`, () => {
     const ways = [walk(speed, pair, 'there'), walk(speed, pair, 'back')], both = walk(speed, pair), most = (k: keyof typeof both) => Math.max(...ways.map((w) => w[k])), say = `there: ${told(ways[0])}\nback on its own: ${told(ways[1])}\nthere and back: ${told(both)}`; if (process.env.SLIDE) console.log((pair ? 'PAIR ' : 'ONE ') + speed + '\n' + say);
     expect(both.behind, say).toBeLessThan(0.45); expect(both.drop, say).toBeLessThan(most('drop') + 0.05); expect(both.rise, say).toBeLessThan(0.6); expect(both.slide, 'no more than walking one way\n' + say).toBeLessThan(most('slide') * 1.05 + 0.02);
-  }, 60000);
+  });
 });

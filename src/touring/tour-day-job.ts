@@ -24,6 +24,7 @@ import {impactSoundForEquipment,kitFamilyOf} from '../ui/audio-mapping';
 import {tourOperationsCue} from '../game/operations-voice';
 import {ACTIVE_CUE,PHASE_CAPTION,requestShiftForecast} from './tour-day-voice';
 import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairStatus,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,shiftForecast,type Move,type TourState} from './tour-day';
+import {StoryTea} from './story-tea';
 import {applyFestivalStory,chapterFor,loadFestivalStory,saveFestivalStory,showFor,storyAdvanceLabel,storyDone,storyLabel,storyMedal,storyStatus,weekendGap,type FestivalStory} from './festival-story';
 import '../venues/venue-job.css';
 import './tour-day.css';
@@ -57,7 +58,7 @@ export class TourDayJob {
  private readonly sound:JobSound;private engine?:MachineSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void;reducedMotion?:boolean;crewKit:CrewKitDef}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
-  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story</button></div><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><details class="vt-manifest"><summary>What goes back</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Made up for play. Not real site instructions.</p><button data-tour-action="restart" data-tour="restart">Start again</button></aside></main>';
+  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div><div class="tour-tea" data-tour="tea" hidden><i data-tour="tea-dark"></i><p data-tour="tea-wait">The kettle’s on…</p><button data-tour-action="tea-skip" data-tour="tea-skip">Skip</button></div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story</button></div><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><details class="vt-manifest"><summary>What goes back</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Made up for play. Not real site instructions.</p><button data-tour-action="restart" data-tour="restart">Start again</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
   this.marker=new T.Mesh(new T.RingGeometry(.7,.98,40),new T.MeshBasicMaterial({color:0xffd45d,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.world.add(this.marker);
   this.faultMarker=new T.Mesh(new T.SphereGeometry(.25,12,8),new T.MeshBasicMaterial({color:0xff593e}));this.faultMarker.position.set(-4,MAIN.deck+.7,-12);this.faultMarker.visible=false;this.world.add(this.faultMarker);
@@ -73,7 +74,7 @@ export class TourDayJob {
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-tour="'+name+'"]')!;}
  private button(name:string){return this.get(name) as HTMLButtonElement;}
- private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
+ private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.tea?.resize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
  private async initialise(){
   try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await afterSceneShell();if(!this.active)return;await this.sync();if(!this.active)return;await afterSceneShell();if(!this.active)return;
    this.jim=new SiteJim(this.world,{...JIM,kit:this.options.crewKit,reducedMotion:this.options.reducedMotion===true||this.reduced,voice:()=>this.audio.getVoicePlaybackState()});
@@ -96,6 +97,26 @@ export class TourDayJob {
   this.selected=null;this.message=story?'Festival Story saves on its own. Your Full Shift stays as you left it.':'Your original Full Shift progress is unchanged.';
   this.say();void this.refresh();
  }
+ /** The crew with a tea at the end of the story. It takes the whole screen, and Skip is there from the first moment. */
+ private tea:StoryTea|null=null;private teaTurn=0;
+ /** Finished with, and let go once the festival has been drawn again: until then the picture keeper may still draw it, which would put it all back on the card. */
+ private drunk:StoryTea|null=null;
+ private async watchTea(){
+  if(!this.renderer||this.root.classList.contains('has-tea'))return;const turn=++this.teaTurn;
+  clearTimeout(this.voiceTimer);this.audio.stopVoice();this.root.classList.add('has-tea');document.body.classList.add('has-story-tea');this.get('tea').hidden=false;this.get('tea-wait').hidden=false;this.get('tea-dark').style.opacity='1';this.button('tea-skip').focus({preventScroll:true});
+  const wanted=()=>this.active&&turn===this.teaTurn;let tea:StoryTea|null=null;
+  try{tea=await StoryTea.create({audio:this.audio,kit:this.options.crewKit,renderer:this.renderer,reduced:this.options.reducedMotion===true||this.reduced},wanted);}catch(e){console.error('The tea at the end would not open',e);}
+  if(!wanted()){tea?.dispose();return;}if(!tea){this.endTea();return;}
+  this.restWorld();this.get('tea-wait').hidden=true;this.tea=tea;this.root.dataset.tea='on';this.resize();this.previousTime=performance.now();
+ }
+ /** While the crew have their tea the festival gives back its place on the graphics card. It is all still here, and goes back up when it is next drawn. */
+ private restWorld(){
+  const seen=new Set<Owned>();this.world.traverse(o=>{if(!(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points))return;seen.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m))if(v instanceof T.Texture&&!v.isRenderTargetTexture)seen.add(v);});
+  for(const r of seen)r.dispose();
+ }
+ private endTea(){
+  this.teaTurn++;const was=this.tea;this.tea=null;if(was){this.audio.stopVoice();was.leave();this.drunk=was;}delete this.root.dataset.tea;this.root.classList.remove('has-tea');document.body.classList.remove('has-story-tea');this.get('tea').hidden=true;this.resize();
+ }
  private async storyAction(checked?:boolean){
   if(!this.story||!this.ready||this.busy)return;
   const next=applyFestivalStory(this.story,checked===undefined?{kind:'next'}:{kind:'handover',checked});
@@ -103,10 +124,11 @@ export class TourDayJob {
  }
  private bind(){this.root.addEventListener('click',e=>{
   const b=(e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-tour-action]');if(!b||b.disabled)return;
-  const action=b.dataset.tourAction;if(action==='exit'){this.options.onExit();return;}if(action==='open-story'||action==='full-shift'){void this.switchMode(action==='open-story');return;}if(!this.control)return;if(action==='wide'||action==='stage'||action==='yard'||action==='wing'){this.focus(action);return;}
+  const action=b.dataset.tourAction;if(action==='exit'){this.options.onExit();return;}if(action==='tea-skip'){this.endTea();return;}if(action==='open-story'||action==='full-shift'){void this.switchMode(action==='open-story');return;}if(!this.control)return;if(action==='wide'||action==='stage'||action==='yard'||action==='wing'){this.focus(action);return;}
   if(!this.ready||this.busy)return;
   if(action==='story-check'||action==='story-rush'){void this.storyAction(action==='story-check');return;}
   if(action==='story-next'){void this.storyAction();return;}
+  if(action==='story-tea'){this.audio.play('click');void this.watchTea();return;}
   if(action==='select'){
    this.selected=availableMoves(this.state).find(m=>m.id===b.dataset.id)??null;
    this.audio.play('select');this.focus(this.selected?.kind==='rig'?'stage':this.selected?.kind==='case'?this.focusForCase(this.selected.id??''): 'stage');this.render();return;
@@ -118,7 +140,7 @@ export class TourDayJob {
   if(action==='advance'){void this.perform({kind:'advance'});return;}
   if(action==='restart'&&!this.story&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.hushAll();this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
  },{signal:this.ac.signal});
- this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}else if(e.key==='Enter'&&this.selected&&e.target===this.renderer.domElement){e.preventDefault();void this.perform(this.selected);}},{signal:this.ac.signal});}
+ this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(this.root.classList.contains('has-tea'))this.endTea();else this.options.onExit();}else if(e.key==='Enter'&&this.selected&&e.target===this.renderer.domElement){e.preventDefault();void this.perform(this.selected);}},{signal:this.ac.signal});}
  private jim:SiteJim|null=null;
  private shownLine='';private greeting=0;private viewBefore:TourView|null=null;
  /** Cut to Jim, boots to hat beside the vehicle, while he talks or waves the shift in and out; then back,
@@ -231,6 +253,7 @@ export class TourDayJob {
   if(result.ok&&move!=='crew'&&move.kind==='case'){await this.moveCaseVisual(move,before);if(!this.active)return;}
   if(result.ok&&move!=='crew'&&move.kind==='repair'){await this.repairVisual();if(!this.active)return;}
   await this.refresh();
+  if(this.active&&this.story&&storyDone(this.story)&&prior==='tour-dispatch'&&this.state.phase!==prior)void this.watchTea();
  }
  private async refresh(){this.busy=true;this.render();try{await this.sync();}catch(e){console.error('Tour preview scene sync failed',e);this.message='Could not render that kit. Your saved kit is unchanged.';}finally{this.busy=false;if(this.active){this.render();this.dirty=true;}}}
  private performancePieces():CreativeItem[]{
@@ -360,7 +383,7 @@ export class TourDayJob {
   this.get('venue').textContent=chapter.name+' · '+current;
   let words='<small>STORY · CHAPTER '+(s.chapter+1)+' OF 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
   if(s.phase==='handover'){words+='<p>'+esc(weekendGap(s)?'The first weekend is finished. The stage, pit and power stay up for the next one. Check it all over before you open again.':'Their cases are all back. The stage, pit and power stay up for the next act.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Check it over · next show</button><button data-tour-action="story-rush">Rush it · lose points</button></div>';}
-  if(s.phase==='chapter-complete')words+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
+  if(s.phase==='chapter-complete')words+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'<button data-tour-action="story-tea">Tea with the crew</button>');
   setHtml(card,words);
   card.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=!this.ready||this.busy);
   this.get('phase').textContent=current;
@@ -383,14 +406,16 @@ export class TourDayJob {
   }
  }
  private loop(){
-  if(!this.active)return;const now=performance.now();if(document.hidden||now-this.previousTime<45){this.raf=requestAnimationFrame(()=>this.loop());return;}const dt=Math.min(.05,(now-this.previousTime)/1000);this.previousTime=now;
+  if(!this.active)return;const now=performance.now();
+  if(this.tea){const dt=Math.min(.1,(now-this.previousTime)/1000),tea=this.tea;this.previousTime=now;if(!document.hidden){tea.update(dt);this.renderer.render(tea.scene,tea.camera);this.get('tea-dark').style.opacity=tea.fade.toFixed(3);this.root.dataset.teaBeat=tea.state.beat;if(tea.finished)this.endTea();}this.raf=requestAnimationFrame(()=>this.loop());return;}
+  if(document.hidden||now-this.previousTime<45){this.raf=requestAnimationFrame(()=>this.loop());return;}const dt=Math.min(.05,(now-this.previousTime)/1000);this.previousTime=now;
   this.control.update();const night=['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(this.state.phase);if(this.ready&&this.terrain.tick(this.world,dt,now/1000,night))this.dirty=true;if(this.live&&this.models.tick(now/1000))this.dirty=true;if(this.van){this.van.setCameraSide(this.camera.position.x-YARD_X);this.van.update(dt);}
   if(this.selected){const projected=this.marker.position.clone().project(this.camera),target=this.get('target');const x=(projected.x+1)*this.view.clientWidth/2,y=(1-projected.y)*this.view.clientHeight/2;target.style.left=Math.max(44,Math.min(this.view.clientWidth-44,x))+'px';target.style.top=Math.max(55,Math.min(this.view.clientHeight-70,y))+'px';}
   this.showSpeaker(dt);
   if(this.jim?.update(dt,now/1000,this.camera)&&!this.reduced)this.dirty=true;
-  if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;}this.raf=requestAnimationFrame(()=>this.loop());
+  if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;this.drunk?.dispose();this.drunk=null;}this.raf=requestAnimationFrame(()=>this.loop());
  }
  update(_dt:number){/* own renderer loop, compatible with app overlay */}
- getDebugState(){return {state:this.state,story:this.story,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
- destroy(){this.active=false;this.engine?.stop(false);this.sound.dispose();clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
+ getDebugState(){return {tea:this.tea?.state,state:this.state,story:this.story,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
+ destroy(){this.active=false;this.endTea();this.drunk?.dispose();this.drunk=null;this.engine?.stop(false);this.sound.dispose();clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.jim?.dispose(this.borrowed);this.jim=null;releaseBorrowedResources(this.borrowed);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
 }

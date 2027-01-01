@@ -29,7 +29,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
 14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
 74. **One hand steers, the other works the levers.** The forklift driver holds the little knob on the steering wheel and drives with that hand, so the other one is free for the levers. (30 Dec 2026)
-75. **The driver looks back when reversing.** (30 Dec 2026)
+75. **The driver looks back when reversing.** On every machine: forklifts, scissor lifts and boom lifts, sitting or standing, and whoever pulls kit on wheels backwards. (30 Dec 2026, every machine 1 Jan 2027)
 70. **Forks up a bit when the forklift is on the move,** then down for picking up, setting down and parking. (29 Dec 2026)
 
 ## Barriers and fencing

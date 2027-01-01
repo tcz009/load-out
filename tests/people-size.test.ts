@@ -49,7 +49,7 @@ describe('everybody is as tall as they really are',()=>{
  for(const id of Object.keys(CREW_SKINS) as CrewSkinId[])it(id,async()=>{
   const crew=makeMojoCrew('crew',1),a=crew.actors[0],skin=new CrewSkin(a,await glb(CREW_SKINS[id]));for(let i=0;i<10;i++){a.pose(0,false,0,0);skin.update(1/30);}
   nearly(span(skin.root,o=>!/_Kit|_Far/.test(o.name+(o.parent?.name??''))).high,TALL[id],id);skin.dispose();crew.dispose();
- },30000);
+ });
  it('the plain crew figure and the older one',()=>{
   const crew=makeMojoCrew('crew',1);nearly(span(crew.actors[0].root,o=>o.name!=='hardhat').tall,PLAIN_CREW,'plain crew');expect(size(crew.actors[0].root)).toEqual([LIFE,LIFE,LIFE]);crew.dispose();
   nearly(span(human('#fff','#fff').root).high,OLD_PLAIN,'human()');
@@ -113,7 +113,7 @@ describe('nobody is shrunk to fit what they are in',()=>{
  it("Jim's own forklift is as wide as the player's",async()=>{
   const scene=new T.Group(),drive=new JimDrive(scene,{x:0,z:0});await vi.waitFor(()=>expect(drive.root.visible).toBe(true),{timeout:8000});const wide=(o:T.Object3D)=>new T.Box3().setFromObject(o).getSize(V()).toArray().sort((a,b)=>a-b);
   const g=await new GLTFLoader().parseAsync(new Uint8Array(truck).buffer,'');expect(size(drive.root)).toEqual([LIFE,LIFE,LIFE]);drive.root.rotation.set(0,0,0);const mine=drive.root.getObjectByName('F25')!;const [a]=wide(mine),[b]=wide(g.scene.getObjectByName('F25')!);expect(a/b).toBeGreaterThan(.99);expect(a/b).toBeLessThan(1.01);
- },20000);
+ });
  it('no job gives a person a size of its own, but for the ones named here',()=>{
   const allowed:Record<string,string>={
    'src/barrier/buggy-driver.ts':'LIFE',

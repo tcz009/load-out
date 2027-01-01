@@ -52,5 +52,5 @@ describe('A line-up gate is put together where it stands',()=>{
   const sum=(home?'apart':'together')+': '+time.toFixed(0)+' s, longest '+longest.toFixed(1)+' s, people '+near.toFixed(2)+' m apart, turn '+turn.toFixed(1)+' rad/s, planted foot '+slide.toFixed(2)+' m/s, hands off the end by '+hold.toFixed(3)+' m';console.log(sum);
   expect(touch).toBe('');expect(people.violations,sum).toBe(0);expect(near,sum).toBeGreaterThan(.45);expect(turn,sum).toBeLessThan(6.1);expect(slide,sum).toBeLessThan(.3);expect(hold,sum).toBeLessThan(.02);
   for(const s of skins)s.dispose();team.dispose();
- },60000);
+ });
 });

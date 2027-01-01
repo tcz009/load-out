@@ -39,7 +39,7 @@ describe('crew does it',()=>{
     if(hand){hand.swing(o.swing.pan,o.swing.tilt);if(hand.step(dt,o.clamp,s,time)){done=true;misses.push(hand.miss);const e=lineUp(m.pose,spot);marks.push(Math.hypot(e.across,e.along));}}else done=m.lowered&&m.stopped&&inBay(m.pose);}
    expect(done,'finished '+id+' at '+JSON.stringify(m.pose)).toBe(true);}
   expect(bad).toEqual([]);expect(cuts).toBe(0);expect(Math.max(...marks)).toBeLessThan(.25);expect(score(s,misses,{...emptyTally(),cuts,time}).stars).toBe(3);
- },60000);
+ });
  it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();},60000);
 });
 describe('shared platform lift parts',()=>{

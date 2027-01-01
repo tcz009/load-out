@@ -40,7 +40,7 @@ describe('the 3D rigger at the beam',()=>{
    if(n%2===0)rows.push(PARTS[did]+' '+u+' '+Object.entries(row).map(([k,v])=>k+' '+v.toFixed(3)).join(' ')+' R '+q.gap[0].toFixed(3)+'/'+deg(q.bend[0]).toFixed(0)+' L '+q.gap[1].toFixed(3)+'/'+deg(q.bend[1]).toFixed(0));}
   console.log(rows.join('\n')+'\n'+JSON.stringify(all));p.end();
   expect(all.gap).toBeLessThan(.012);expect(all.bend).toBeLessThan(45);/* half an arm and half a tube */expect(all.rail).toBeGreaterThan(.055);expect(all.beam).toBeGreaterThan(.035);expect(all.hat).toBeGreaterThan(.03);expect(all.face).toBeGreaterThan(.19);
- },60000);
+ });
  it('takes the chain from the mate over the rail',()=>{
   const p=onLift(),crew=makeMojoCrew('crew',1),mate=new CrewSkin(crew.actors[0],jake),g2=new CrewWalk(),l=p.job.lift.pose,gait=new CrewWalk(),rows:string[]=[],most={rigger:0,jake:0,rail:9,bend:0,jakeBend:0};l.floor=LIFT.down;gait.dt=g2.dt=DT;
   for(let i=0;i<60*5&&p.job.mate.pass<1;i++){p.job.mate.step(DT,l,true);const w=p.job.mate,h=handUp(p.job),s=standAt(p.job);
@@ -51,7 +51,7 @@ describe('the 3D rigger at the beam',()=>{
     if(i%8===0)rows.push(w.pass.toFixed(2)+' hook '+h.hook.toArray().map(n=>n.toFixed(2))+' rigger '+a.gap.map(n=>n.toFixed(3))+' '+a.bend.map(n=>deg(n).toFixed(0))+' arm-rail '+arm.toFixed(3)+' jake '+b.gap.map(n=>n.toFixed(3))+' '+b.bend.map(n=>deg(n).toFixed(0))+' at '+w.x.toFixed(2)+','+w.z.toFixed(2));}}
   console.log(rows.join('\n')+JSON.stringify(most));mate.dispose();crew.dispose();p.end();
   expect(most.rigger).toBeLessThan(.012);expect(most.jake).toBeLessThan(.015);expect(most.bend).toBeLessThan(45);expect(most.jakeBend).toBeLessThan(65);expect(most.rail).toBeGreaterThan(.035);
- },60000);
+ });
 });
 describe('the two of them on the floor',()=>{
  const off=[.01,.01,.01,.01],low=[1.35,1.35,1.35,1.35],work=(id:1|2,step:number,o:object={})=>{const n=SHIFTS[id-1].hoists.length;return new TrussJob({...beginShift(freshSave(),id),phase:'work',step,...'hooks' in o?{hookMiss:off.slice(0,n)}:{},...o,...'hooks' in o?{hooks:low.slice(0,n)}:{}} as TrussSave);},step=(id:1|2,what:string,n=0)=>stepsOf(SHIFTS[id-1]).findIndex(q=>q.do===what)+n;
@@ -67,12 +67,12 @@ describe('the two of them on the floor',()=>{
    if(who==='rigger'&&/hit|struck|clip/.test(name)){placeHammer(j,tool);for(const e of [-.075,.075])for(const [a,b,r] of [['thighL','shinL',.085],['thighR','shinR',.085],['shinL','footL',.065],['shinR','footR',.065]] as const){const at=tool.localToWorld(V(-.3,HAMMER.y,e)),l=new T.Line3(s.root.getObjectByName(a)!.getWorldPosition(V()),s.root.getObjectByName(b)!.getWorldPosition(V())),room=l.closestPointToPoint(at,true,V()).distanceTo(at)-r-.03;if(room<0)bad.push(name+' hammer in '+a+' '+room.toFixed(3));}}
    if(!/push|lower|down|control/.test(name))for(const b of ['hips','shinL','shinR','footL','footR'])if(Math.abs(s.root.getObjectByName(b)!.getWorldPosition(V()).z)<TRUSS.half+.05)bad.push(name+' '+who+' '+b+' in the truss');}}
   console.log(rows.join('\n'));me.dispose();mate.dispose();crew.dispose();expect(bad).toEqual([]);
- },60000);
+ });
  it('carry a box between both hands when they walk through',async()=>{
   const load=async(file:string)=>new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL('../public/'+file,import.meta.url))),''),box=(await load('assets/blueprint-kit/models/signal-audio-trunk.glb')).scene;box.scale.set(.74,.8,.8);const half=new T.Box3().setFromObject(box).getSize(V()).multiplyScalar(.5),bad:string[]=[];
   for(const id of WALKERS){const crew=makeMojoCrew('crew',1),s=new CrewSkin(crew.actors[0],readCrewTemplate(await load(CREW_SKINS[id]))),w=new CrewWalk();w.dt=DT*2;for(let i=0;i<60;i++){const z=i*DT*2*1.1,c=carried(1,z,0,half);place(w,s,{x:1,z,yaw:0},0,c.holds,0,DT*2);s.update(DT*2);if(i<20)continue;s.actor.root.updateWorldMatrix(true,true);const h=handsOf(s),gap=Math.max(...h.gap),bend=deg(Math.max(...h.bend));if(gap>.012||bend>48)bad.push(id+' '+i+' '+gap.toFixed(3)+' '+bend.toFixed(0));}s.dispose();crew.dispose();}
   expect(bad,JSON.stringify(half)).toEqual([]);
- },60000);
+ });
 });
 
 describe('a job asks for one of the shared holds by name',()=>{

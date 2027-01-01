@@ -2,7 +2,7 @@ import {expect,type Page} from '@playwright/test';
 import {AHEAD,CARRY,nextTask,planDrive} from '../../src/flooring/mat-assist';
 import {MatJob,SAVE_KEY,readSave} from '../../src/flooring/mat-job';
 import {F25,axle,forward,wrapAngle,type Pt} from '../../src/plant/forklift-motion';
-import {MAT_CARGO,TRUCK,slotOf,tileSpot} from '../../src/flooring/mat-plan';
+import {HAND_HEIGHT,MAT_CARGO,TRUCK,slotOf,tileSpot} from '../../src/flooring/mat-plan';
 import {pedestrianClear,pedestrianOutside,pedestrianRoute} from '../../src/render/pedestrian-nav';
 /** Plays Flooring Crew with the same stick, lever, keys and button as a person.
  * It looks at what the job has saved and what the screen says, decides what to
@@ -76,7 +76,7 @@ export async function playMats(page:Page,o:{hands:Hands;most:number;/** on foot,
   if(t.do==='bring'||t.do==='home'){
    if(l.y>.6&&l.x>TRUCK.x-TRUCK.hx-.9&&t.do==='bring'){await run({do:'fork',top:TRUCK.y+.24});await straight(-1.6);await run({do:'fork',top:CARRY});await shot('loaded');continue;}
    if(t.do==='bring'){const x=-1.118*(j.s.loads.filter(q=>q.at!=='truck'||q.left<22).length%2?1:-1);if(t.spot){await shot('patch');if(p.fork>.42)await run({do:'fork',top:CARRY});if(Math.abs(p.x-t.spot.x)>.15||Math.abs(p.heading)>.07)await go({x:t.spot.x,z:-2.6,h:0});await into({x:t.spot.x,z:t.spot.z-AHEAD},0,1.6);await run({do:'lift',until:'down'},9000);await shot('set');await straight(-1.4);continue;}
-    if(p.z<-5.6||Math.abs(p.x-x)>.4){await go({x,z:-3.6,h:0});continue;}if(p.fork<.7)await run({do:'fork',top:.9});await shot('hold');await run({do:'wait',ms:400});continue;}
+    if(p.z<-5.6||Math.abs(p.x-x)>.4){await go({x,z:-3.6,h:0});continue;}if(p.fork>HAND_HEIGHT.high)await run({do:'fork',top:CARRY});await shot('hold');await run({do:'wait',ms:400});continue;}
    const k=[1,0].find(n=>!j.s.loads.some(q=>q.at==='truck'&&Math.abs(q.z-slotOf(n).z)<1.24))??0;if(p.fork>.42&&l.y<.6)await run({do:'fork',top:CARRY});
    // Not lined up is not worth driving in from: back out, look again, and count it.
    if(!await go({x:TRUCK.x-TRUCK.hx-3.9,z:slotOf(k).z,h:Math.PI/2})){misses++;continue;}

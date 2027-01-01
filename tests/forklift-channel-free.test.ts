@@ -15,7 +15,7 @@ it('forks in a channel always come out with S, however clumsily they went in',()
   go(LET_GO,.6);if(m.carrying||gets(m,s,0,1)>=.05)continue;touching++;
   if(Math.max(gets(m,s,0,-1),gets(m,s,-1,-1),gets(m,s,1,-1))<.3)held.push([m.pose.x,m.pose.z,m.pose.heading,m.pose.fork,m.pose.shift].map(v=>v.toFixed(3)).join());}
  expect(touching).toBeGreaterThan(300);expect(held).toEqual([]);
-},60000);
+});
 
 const WORLD=[...SITE_SOLIDS,...gateSolid(true),...truckSolids(TRUCK.z)],DECK=[truckSupport(TRUCK.z)];
 /** A drive with every control used at random: in the open, with a load on, or about the yard with everything in it. */

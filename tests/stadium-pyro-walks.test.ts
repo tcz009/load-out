@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {beforeAll,expect,it,vi} from 'vitest';
-import {COMPLETE,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
+import {COMPLETE,aheadOfYours,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
 import {BED,FLAMES,SOLID,VAN,gatherAt} from '../src/nye/stadium-pyro-plan';
 import {ROOM} from '../src/nye/match-moves';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
@@ -14,14 +14,14 @@ vi.mock('../src/nye/stadium-pyro-set',async load=>{const deep=():unknown=>new Pr
 class FakeEl{dataset:Record<string,string>={};style={};width=0;height=0;clientWidth=844;clientHeight=390;setAttribute(){}prepend(){}append(){}remove(){}addEventListener(){}getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){},width:1}),set:()=>true});}}
 beforeAll(()=>{Object.assign(globalThis,{window:{addEventListener(){}},document:{createElement:()=>new FakeEl(),hidden:false},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame:()=>0,cancelAnimationFrame(){}});});
 type Person={root:T.Object3D};
-type Inside={crew:Person[];aside?:{x:number;z:number}[];kit:Map<string,T.Object3D>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,hands?:boolean):void;sync(s:StadiumPyroState):void;advance(dt:number):void;passing?(dt:number):void;claimed:string[];idle:boolean;lineClear:boolean;time:number;leaving?:unknown;fire(c:number):void;letCrew():void;you:unknown;sendVan(s:boolean):Promise<void>;crewOut():void;crewIn():void;standBack():void;radioCheck():void};
+type Inside={crew:Person[];aside?:{x:number;z:number}[];kit:Map<string,T.Object3D>;loaded:Set<Person>;busy:Map<Person,unknown>;begin(t:unknown,hands?:boolean):void;sync(s:StadiumPyroState):void;cut(s:StadiumPyroState):void;advance(dt:number):void;passing?(dt:number):void;claimed:string[];idle:boolean;lineClear:boolean;time:number;leaving?:unknown;fire(c:number):void;letCrew():void;you:unknown;sendVan(s:boolean):Promise<void>;crewOut():void;crewIn():void;standBack():void;radioCheck():void};
 /** One small step, and the longest any stage may take before it counts as jammed. */
 const DT=.025,LONGEST=400;
 type Stage={seconds:number;near:number;nearAt:string;fast:number;fastAt:string;kit:number;kitAt:string;solid:number;solidAt:string;units:number;unitsAt:string;mat:number;matAt:string;up:number;upAt:string};
 /** Whole job; one move at a time; or hands on, each of the player's own pieces given back to the crew at once. */
-type How='whole'|'next'|'hands';
+type How='whole'|'next'|'hands'|'cuts';
 async function shift(how:How,only?:string){
- const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene');let s:StadiumPyroState={...initialStadiumPyro(how==='whole'?0:57),hands:how==='hands'};
+ const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene');let s:StadiumPyroState={...initialStadiumPyro(how==='whole'?0:57),hands:how==='hands'||how==='cuts'};let idle=0;const mine=new Set<string>();
  const scene=await StadiumPyroScene.create(new FakeEl() as never,s,id=>{s=finishTask(s,id,false);scene.sync(s);}) as unknown as Inside;
  const seen:Record<string,Stage>={},was=new Map<number,T.Vector3>();let rest=0,watch=0;const tall:number[]=[];
  const step=()=>{
@@ -40,7 +40,9 @@ async function shift(how:How,only?:string){
  while(s.stage!==COMPLETE){
   const stage=stageOf(s)!;
   if(scene.you)scene.letCrew();
-  if(stage.jobs&&how==='hands'&&!/check|still/.test(stage.id)){const n=nextOff(s,scene.claimed);if(n)scene.begin(n.task,n.yours);}
+  if(stage.jobs&&(how==='hands'||how==='cuts')&&!/check|still/.test(stage.id)){const n=nextOff(s,scene.claimed);if(n){scene.begin(n.task,n.yours);if(n.yours)mine.add(n.task.id);}
+   // As the job does it: three and a half seconds of watching, then straight to the player's own next piece.
+   if(how==='cuts'){for(const id of mine)if(s.done.includes(id)||!stage.jobs.length||!scene.claimed.includes(id))mine.delete(id);const rest=aheadOfYours(s,[...mine]);idle=rest.length>1?idle+DT:0;if(idle>3.5){idle=0;was.clear();s=rest.reduce((s,t)=>finishTask(s,t.id,false),s);scene.cut(s);mine.clear();seen[stage.id].seconds+=1.1;}}}
   else if(stage.jobs){const open=openTasks(s,scene.claimed);for(const t of how==='next'?scene.claimed.length?[]:open.slice(0,1):open)scene.begin(t);}
   else if(stage.called){if(scene.lineClear&&(watch+=DT)>6){watch=0;scene.fire(s.cue);s=pressCue(s);scene.sync(s);}}
   else if(scene.idle&&(rest+=DT)>1.2){rest=0;const id=stage.id,c=s.cue;
@@ -57,12 +59,18 @@ it('nobody holds on to a place in the queue that the next one has taken',async()
  next.root.position.set(VAN.x+2.2,0,-34.4);late.root.position.set(VAN.x+2.2,0,-31.4);const script=scene.lineUp(late,turn);let r=script.next(),t=0;
  for(;t<4&&!r.done;t+=DT)r=script.next(DT);expect(r.done).toBe(false);gate.done();for(;t<14&&!r.done;t+=DT)r=script.next(DT);expect(r.done,'off to the ramp').toBe(true);
 });
+it('a cut leaves everybody where that save would have put them, and the work goes on from there',async()=>{
+ const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene');let s:StadiumPyroState={...initialStadiumPyro(0),hands:true};const open=async(s:StadiumPyroState)=>await StadiumPyroScene.create(new FakeEl() as never,s,id=>{s=finishTask(s,id,false);}) as unknown as Inside;
+ const scene=await open(s);for(const t of openTasks(s).slice(0,3))scene.begin(t);for(let t=0;t<9;t+=DT){scene.time+=DT;scene.advance(DT);}expect(scene.idle).toBe(false);
+ for(const t of openTasks(s).slice(0,4))s=finishTask(s,t.id,false);scene.cut(s);const fresh=await open(s);expect(scene.idle).toBe(true);expect(scene.claimed).toEqual([]);expect(scene.loaded.size).toBe(0);
+ scene.crew.forEach((a,i)=>expect(a.root.position.distanceTo(fresh.crew[i].root.position)).toBeLessThan(.01));for(const [id,k] of scene.kit)expect(k.position.distanceTo(fresh.kit.get(id)!.position),id).toBeLessThan(.01);
+});
 it('somebody fits through between the crew who have gathered',()=>{
  const at=Array.from({length:FLAMES},(_,i)=>gatherAt(i));at.forEach((a,i)=>at.slice(i+1).forEach(b=>expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeGreaterThan(2*ROOM)));
 });
-for(const how of ['whole','next','hands'] as const)it(how+': nobody through anybody or anything, nobody faster than a walk',async()=>{
+for(const how of ['whole','next','hands','cuts'] as const)it(how+': nobody through anybody or anything, nobody faster than a walk',async()=>{
  const seen=await shift(how,process.env.PYRO_TO);let total=0;
  for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.PYRO)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s near '+o.near.toFixed(2)+' ('+o.nearAt+') fast '+o.fast.toFixed(2)+' ('+o.fastAt+') kit '+o.kit.toFixed(2)+' ('+o.kitAt+') units '+o.units.toFixed(2)+' ('+o.unitsAt+') mat '+o.mat.toFixed(2)+' ('+o.matAt+') up '+o.up.toFixed(2)+' ('+o.upAt+') solid '+o.solid+' '+o.solidAt+'\n');}
  if(process.env.PYRO)process.stderr.write('> '+how+' total '+total.toFixed(0)+'\n');
  for(const [k,o] of Object.entries(seen)){expect.soft(o.fast,k+' speed '+o.fastAt).toBeLessThan(1.67);expect.soft(o.near,k+' people '+o.nearAt).toBeGreaterThan(.5);expect.soft(o.kit,k+' person in unit '+o.kitAt).toBeGreaterThan(.45);expect.soft(o.units,k+' units '+o.unitsAt).toBeGreaterThan(.55);expect.soft(o.mat,k+' mat '+o.matAt).toBeGreaterThan(.3);expect.soft(o.up,k+' step '+o.upAt).toBeLessThan(.05);expect.soft(o.solid,k+' '+o.solidAt).toBe(0);}
-},120000);
+});

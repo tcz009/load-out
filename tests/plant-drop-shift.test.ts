@@ -60,7 +60,7 @@ describe('Forklift Pair, played through',()=>{
   }
   if(process.env.PLANT_DROP_SEEDS)writeFileSync(process.env.PLANT_DROP_SEEDS,JSON.stringify(seeds));expect(left).toBe(2);expect(seen).toEqual(['arrive:','open:','unstrap:lower-3','off:lower-3','unstrap:lower-2','off:lower-2','unstrap:neck-1','off:neck-1','swap:lower-3','work:lower-3','work:lower-2','return:','on:neck-1','strap:neck-1','on:lower-2','strap:lower-2','on:lower-3','strap:lower-3','close:','complete:']);
   expect([...lines].filter(l=>/cannot get|Waiting for the ramp|Mind that|in the way/.test(l))).toEqual([]);expect(ridden).toBeGreaterThan(200);expect([...low].slice(0,8)).toEqual([]);expect(near.least,near.where).toBeGreaterThan(.45);console.log('JOB '+(t/60).toFixed(1)+' min at 1x with assist');
- },60000);
+ });
  it('carries on from the very moment each stage begins',async()=>{
   expect(Object.keys(seeds).length).toBeGreaterThan(18);
   for(const [name,save] of Object.entries(seeds)){if(name==='complete')continue;
@@ -68,5 +68,5 @@ describe('Forklift Pair, played through',()=>{
    while(s.root.dataset.task+':'+s.root.dataset.machine===was){s.update(.1);t+=.1;const d=s.root.dataset;told.add(s.prompt);if(t>200)throw new Error('Reopened at '+name+' and never got past it: '+[...told].join(' | '));if(d.driving==='true'){if(!s.assistOn)s.press('assist','');}else if(d.busy==='false')s.press('go','');}
    expect([...told].filter(l=>/ first\.$/.test(l)),name).toEqual([]);s.destroy();
   }
- },60000);
+ });
 });

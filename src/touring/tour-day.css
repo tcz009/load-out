@@ -45,3 +45,14 @@
 .tour-story-handover{display:grid;gap:4px}
 .tour-story-card button{min-height:43px;white-space:normal;border-radius:7px;background:#24465b;color:#f8fbff;border:1px solid #7391a5;font-weight:750;padding:6px}
 .tour-story-card button:first-child{background:#ffd267;color:#102338;border-color:#f3d382}
+
+/* Tea with the crew, at the end of the story: the picture is the whole screen. */
+.tour-job .tour-tea{position:absolute;inset:0;z-index:7;pointer-events:none}
+.tour-tea[hidden],.tour-tea [hidden]{display:none}
+.tour-tea i{position:absolute;inset:0;background:#05080d}
+.tour-tea p{position:absolute;inset:auto 0 50%;margin:0;text-align:center;color:#f5efdd;font-size:18px;font-weight:700}
+.tour-tea button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));min-width:76px;min-height:46px;pointer-events:auto;border:1px solid #ffffff66;border-radius:10px;background:#0b1626b8;color:#fff;font-weight:750}
+.tour-job.has-tea .vt-head,.tour-job.has-tea .vt-panel,.tour-job.has-tea .tour-cameras,.tour-job.has-tea .vt-viewtag,.tour-job.has-tea .vt-target{display:none}
+.tour-job.has-tea .tour-body,.tour-job.has-tea .tour-view{position:fixed;inset:0;width:100%;height:100%;min-height:0;max-height:none;margin:0;padding:0;border:0;border-radius:0;display:block}
+body.has-vt-job.has-story-tea #gaffer-subtitle:not([data-crew]){visibility:visible!important}
+body.has-story-tea #gaffer-subtitle{top:auto;bottom:calc(var(--app-safe-bottom,0px) + 22px)}

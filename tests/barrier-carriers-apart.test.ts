@@ -67,14 +67,19 @@ async function shift(job:LogisticsJob,picture=.025):Promise<Seen>{
  s.turn.press('crew-whole');let t=0;for(;t<4000&&(s.state.phase!=='complete'||s.working);t+=picture){const before=seen.seconds;s.update(picture);if(seen.seconds>before)bent(seen.seconds-before);if(!s.turn.on&&s.state.phase!=='complete')throw new Error('The crew gave up in '+s.state.phase);}
  Object.assign(seen,{clock:t,phase:s.state.phase,mistakes:s.state.mistakes});s.destroy();return seen;
 }
+/** The jobs in three files that run side by side: this one, and -2 and -3, which set the part and load it. Each slow-phone job sits in its own part,
+ * with its ordinary run, so that one is played once and not twice. */
+const SLOW_PHONE=['surge-stillage','arena-cable','festival-drawing-pit'],ALL=LOGISTICS_JOBS.filter(j=>j.id!=='shield-stillage'&&j.id!=='pit-stillage'),REST=ALL.filter(j=>!SLOW_PHONE.includes(j.id));
+const PART=(globalThis as {carriersPart?:number}).carriersPart??0,mine=ALL.filter(j=>(SLOW_PHONE.includes(j.id)?SLOW_PHONE.indexOf(j.id):REST.indexOf(j)%3)===PART);
+const played=new Map<string,Promise<Seen>>(),ordinary=(job:LogisticsJob)=>{let p=played.get(job.id);if(!p)played.set(job.id,p=shift(job));return p;};
 describe('The barrier carriers, whole job by the crew',()=>{
- for(const job of LOGISTICS_JOBS.filter(j=>j.id!=='shield-stillage'&&j.id!=='pit-stillage'))it(job.id+': nobody through anybody, nobody faster than a walk',async()=>{
-  const s=await shift(job);if(process.env.CARRIERS)process.stderr.write('> '+job.id+' '+JSON.stringify(s)+'\n');expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);expect(s.stalls,s.stuck).toBe(0);expect(s.inside,s.through).toBe(0);expect(s.apart).toBeLessThan(2);expect(s.least,s.where).toBeGreaterThan(.45);expect(s.fast,s.fastest).toBeLessThan(SITE_WALK+.25);expect(s.spin,s.spun).toBeLessThan(4.19);
+ for(const job of mine)it(job.id+': nobody through anybody, nobody faster than a walk',async()=>{
+  const s=await ordinary(job);if(process.env.CARRIERS)process.stderr.write('> '+job.id+' '+JSON.stringify(s)+'\n');expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);expect(s.stalls,s.stuck).toBe(0);expect(s.inside,s.through).toBe(0);expect(s.apart).toBeLessThan(2);expect(s.least,s.where).toBeGreaterThan(.45);expect(s.fast,s.fastest).toBeLessThan(SITE_WALK+.25);expect(s.spin,s.spun).toBeLessThan(4.19);
   expect(s.hits).toEqual([]);expect(s.fork,s.forkAt).toBeLessThan(3.6);expect(s.turn).toBeLessThan(2.2);
- },60000);
+ });
  // A slow phone runs the same small steps, only more of them a picture: nobody may spin, rush or pass through anything there either.
- for(const job of LOGISTICS_JOBS.filter(j=>['surge-stillage','arena-cable','festival-drawing-pit'].includes(j.id)))it(job.id+': the same at five pictures a second, and it takes no longer',async()=>{
-  const quick=await shift(job),s=await shift(job,.2);console.log('FIVE A SECOND',job.id,'turns',quick.spin.toFixed(2),s.spin.toFixed(2),'walks',quick.fast.toFixed(2),s.fast.toFixed(2),'takes',quick.clock.toFixed(0),s.clock.toFixed(0),'closest',s.least.toFixed(2));
+ for(const job of mine.filter(j=>SLOW_PHONE.includes(j.id)))it(job.id+': the same at five pictures a second, and it takes no longer',async()=>{
+  const quick=await ordinary(job),s=await shift(job,.2);console.log('FIVE A SECOND',job.id,'turns',quick.spin.toFixed(2),s.spin.toFixed(2),'walks',quick.fast.toFixed(2),s.fast.toFixed(2),'takes',quick.clock.toFixed(0),s.clock.toFixed(0),'closest',s.least.toFixed(2));
   expect(s.phase).toBe('complete');expect(s.mistakes).toBe(0);expect(s.stalls,s.stuck).toBe(0);expect(s.inside,s.through).toBe(0);expect(s.least,s.where).toBeGreaterThan(.45);expect(s.fast,s.fastest).toBeLessThan(SITE_WALK+.25);expect(s.spin,s.spun).toBeLessThan(4.19);expect(s.hits).toEqual([]);expect(s.fork,s.forkAt).toBeLessThan(3.6);expect(s.clock).toBeLessThan(quick.clock*1.05+2);
- },120000);
+ });
 });

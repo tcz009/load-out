@@ -37,7 +37,7 @@ it('keeps both hands on the bar of the pallet truck, boots still on the ground a
  });
  cast!.dispose();say('whole job',worst,'worst hand',where,'looks at hands',held,'at boots',planted);
  expect(held).toBeGreaterThan(5000);expect(planted).toBeGreaterThan(1000);expect(worst.hand).toBeLessThan(.06);expect(worst.slide).toBeLessThan(.12);
-},170000);
+});
 
 /** With the crew speed button at 4, drawn once for every four steps of the job: the worst a hand is off the bar, and in how many looks it is over half a millimetre off. */
 function atFour(body:number){
@@ -54,7 +54,7 @@ it('keeps their hands on the bar at 4 times the speed, and would have caught bod
   * steps); bodies at half the job's speed 5.6 mm and 25 looks; at a quarter 9.5 mm and 176 looks. So 4.7 times as far off at least, and 25 times as often. */
  expect(real.worst).toBeLessThan(.003);expect(real.off).toBeLessThan(4);
  for(const slow of [half,quarter]){expect(slow.worst).toBeGreaterThan(.003);expect(slow.worst).toBeGreaterThan(real.worst*3);expect(slow.off).toBeGreaterThan(real.off*8);}
-},170000);
+});
 
 it('ends with Rosa at the bar: round the stock, a bottle off the counter, their own line and a thumb up',()=>{
  const {yard}=play(()=>{}),crew=yard.crew,cast=new RestockCast(new T.Scene(),new T.Group(),crew,quiet,people);cast.step(DT,16);
@@ -72,7 +72,7 @@ it('ends with Rosa at the bar: round the stock, a bottle off the counter, their 
  // It is this job's own: no other job says it at the end.
  expect(Object.entries(CREW_PLACES).filter(([id,c])=>id!=='restock'&&Object.values((c as {lines:object}).lines).includes('rosa-start'))).toEqual([]);
  expect(worst.turn).toBeLessThan(2.6);expect(worst.pace).toBeLessThan(1.6);expect(worst.hand).toBeLessThan(.07);expect(worst.slide).toBeLessThan(.12);expect(worst.jump).toBeLessThan(2.2);expect(skin.thumbsUp).toBeGreaterThan(.9);expect(BOTTLE.h).toBeLessThan(.3);cast.dispose();
-},60000);
+});
 
 it('moves the mouth of whoever is heard and nobody else: Mick is only on the radio',()=>{
  for(const speaker of ['mick','colin','rosa'] as const){

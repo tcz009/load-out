@@ -150,7 +150,7 @@ describe('Main Stage clear-up',()=>{
   // The two who fit the line at the build use the same list.
   const build=showRunning();build.phase='load-in';build.handover=false;build.stagePedInstalled=[];build.stageEgress=undefined;const l=await open(build);l.auto=true;const through=new Set<string>();
   play(l,k=>{l.stagePeds.crew.forEach((c,i)=>{if(c.root.visible)for(const q of STAGE_DRESSING_SOLIDS)if(!pedestrianClear(c.root.position,[q],.2))through.add(i+' '+q.id);});return k.installed.length===36;},400);expect([...through]).toEqual([]);
- },120000);
+ });
  it.each([['a show closed early, with guests still coming in',20,false],['the Big Job',STAGE_START,true]] as const)('stays safe and quick after %s',async(name,closed,full)=>{
   const start=showRunning();start.stageEgress={start:closed,elapsed:0};const s=await open(start,full);s.auto=true;let clear=0,opened=0,near=99,old:number[]=STAGE_PED_SECTIONS.map(p=>p.id);const inside=new Set<string>();
   const stacked=play(s,l=>{
@@ -159,24 +159,24 @@ describe('Main Stage clear-up',()=>{
    const solids=[...s.pedestrianSolids(),...STAGE_DRESSING_SOLIDS];l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+l.t.toFixed(1));});return l.installed.length===0;},300);
   console.log('AFTER',name,JSON.stringify({clear,opened,stacked,near,recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,6)}));
   expect(near).toBeGreaterThan(10);expect(opened).toBeLessThan(clear+15);expect(stacked-clear).toBeLessThan(BEFORE.clearToStacked*.45);expect([...inside]).toEqual([]);expect(s.root.dataset.pedestrianViolations).toBe('0');expect(s.root.dataset.pedestrianRecoveries).toBe('0');
- },120000);
+ });
  it('loads a save from the middle of the old single-file pick-up and finishes it',async()=>{
   const old=showRunning();old.stageEgress={start:STAGE_START,elapsed:80,clearAt:20.4};old.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id).filter(id=>id>3&&id!==22&&id!==23);
   const s=await open(old);s.auto=true;expect(s.state.stagePedInstalled).toHaveLength(30);
   const opened=play(s,l=>l.s.state.phase==='strike',60);expect(opened).toBeLessThan(40);
   expect(play(s,()=>speedOf(s)>.01,5)).toBeLessThan(2);play(s,l=>l.installed.length===0,120);play(s,l=>l.d.stagePedStack==='returned',240);
- },120000);
+ });
  it('puts a barrier back on the line when the game is closed while it is being carried',async()=>{
   const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};let s=await open(start);s.auto=true;
   play(s,l=>l.crew.filter(c=>c.held!==null).length>=3,60);const left=s.state.stagePedInstalled!.length;s.destroy();
   const again=JSON.parse(saved.get(SITE_KEY)!) as WorkingState;expect(again.stagePedInstalled).toHaveLength(left);
   s=await open(again);s.auto=true;expect(look(s,0).standing).toHaveLength(left);play(s,l=>l.installed.length===0,200);expect((s.stagePeds as any).stackInstances[0].count).toBe(36);
- },120000);
+ });
  it('has the next load waiting for a player at the controls when the roads open',async()=>{
   const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};const s=await open(start);
   play(s,l=>l.s.state.phase==='strike',60);expect(play(s,()=>s.target()!==null,2)).toBeLessThan(.5);
   s.startDrive();expect(play(s,()=>Math.abs(s.speed)>.01,3)).toBeLessThan(1);
- },120000);
+ });
 });
 
 describe('Main Stage: the crew forklift is switched off by the player',()=>{
@@ -231,20 +231,20 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   const s=await inTheLane(left,busy,holder),w=watched(s),before=s.state.stagePedInstalled.length;for(let t=0;t<60&&s.auto&&(t<15||s.state.stagePedInstalled.length);t+=1/fps)w.step(1/fps);console.log('LANE',left,busy,holder,fps,'player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player||w.where.crew);
   console.log('  left',s.state.stagePedInstalled.length,'of',before,'longest anybody was stuck',w.worst.people.toFixed(1),w.where.people);
   expect(s.auto,s.note).toBe(true);/* Not one barrier stays behind. */expect(s.state.stagePedInstalled).toEqual([]);expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect(w.worst.people,w.where.people).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);expect(s.root.dataset.pedestrianViolations??'0').toBe('0');s.destroy();
- },60000);
+ });
  it.each([[1,.2],[2,.33],[3,.45]])('the whole clear-up in uneven pictures, start %i, %f s each: no machine is kept waiting',async(seed,mean)=>{
   const s=await open(showRunning()) as any;s.setFly=()=>{};const next=uneven(seed,mean),w=watched(s);for(let k=0;k<seed*15;k++)s.update(1/30,1/30);s.auto=true;s.pace=4;s.autoStall=0;s.requestEgress();let t=0;while(s.state.phase!=='complete'&&t<900&&(s.auto||s.state.phase==='show')){const raw=next();t+=raw;w.step(raw);}
   console.log('CLEAR-UP',seed,mean,s.state.phase,t.toFixed(0)+' s','player',w.worst.player.toFixed(1),'crew',w.worst.crew.toFixed(1),w.where.player,'##',w.where.crew);
   console.log('  longest anybody was stuck',w.worst.people.toFixed(1),w.where.people);
   expect(s.state.phase).toBe('complete');expect(w.worst.player,w.where.player).toBeLessThan(LONGEST);expect(w.worst.crew,w.where.crew).toBeLessThan(LONGEST);expect(w.worst.people,w.where.people).toBeLessThan(LONGEST);expect([...w.touched]).toEqual([]);s.destroy();
- },60000);
+ });
  it('by hand: people go on with another barrier while the fork stands on their spot',async()=>{
   const s=await inTheLane(36,17,'player'),p=s.state.position;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
   // Right up against the barrier that shuts the bay, and left standing there.
   const last=()=>s.state.stagePedInstalled.length;Object.assign(p,{x:21.28,z:-12.98});s.state.heading=3.77;const before=last();for(let t=0;t<40;t+=.05)s.update(.05,.05);
   console.log('BY HAND left standing',before,'->',last());expect(before-last()).toBeGreaterThan(6);
   s.destroy();
- },60000);
+ });
  it('by hand: no stillage goes down on a barrier that still stands, and the barrier is out soon after the fork backs off',async()=>{
   const s=await inTheLane(18,0,'player'),home=SITE_LOADS[0].pad;s.auto=false;s.pace=1;s.drive=null;s.helperEnabled=s.helperReady=false;Object.assign(s.state.helper.position,{x:-34,z:22.5});
   s.state.loads[1]='yard';s.state.yardOrder=s.state.yardOrder.filter((i:number)=>i!==0).concat(1);s.state.loads[0]='return-forks';s.state.carried=0;s.state.stagePedInstalled=[16];
@@ -253,7 +253,7 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
   let inside=0;for(let k=0;k<400;k++){s.update(.05,.05);const b=STAGE_PED_SECTIONS[16];if(s.stagePeds.crew.some((a:any)=>Math.abs(a.root.position.x-b.x)<b.width/2&&Math.abs(a.root.position.z-b.z)<.31))inside++;}expect(s.state.stagePedInstalled).toEqual([16]);expect(inside).toBe(0);
   Object.assign(s.state.position,{x:-24,z:0});let t=0;for(;t<40&&s.state.stagePedInstalled.length;t+=.05)s.update(.05,.05);console.log('BY HAND barrier under the bay out after',t.toFixed(0));expect(s.state.stagePedInstalled).toEqual([]);
   there();s.startLift(false);expect(s.liftAction).not.toBeNull();s.destroy();
- },60000);
+ });
  it('by hand: a machine that stands crooked by a barrier can always drive away from it, and touches none',async()=>{
   const stuck:string[]=[];let starts=0;
   for(const [load,ids] of [[0,[16]],[1,[22,23,24]]] as const)for(const side of [-.8,-.4,.4,.8])for(const turn of [-.6,-.3,.3,.6])for(const opt of [{},{round:true},{steer:'a'},{round:true,steer:'d'}]){

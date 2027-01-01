@@ -76,7 +76,7 @@ describe('every hold in every hand', () => {
     const model = await person(id), wrong: string[] = [];
     for (const side of ['L', 'R'] as const) for (const name of [...HELD.filter((n) => n !== 'rail' || GATES.includes(id)), ...EMPTY]) { const pose = handPose(handOf(model, side), name); wear(model, side, pose); wrong.push(...faults(model, side, name, pose, id).map((f) => `${side} ${name}: ${f}`)); }
     expect(wrong).toEqual([]);
-  }, 60000);
+  });
 });
 
 describe('what the judge refuses', () => {
@@ -87,7 +87,7 @@ describe('what the judge refuses', () => {
     wear(model, 'R', bar, (q, i) => (i < 12 && i % 3 ? q.multiply(q.clone().slerp(none, 0.5)) : q)); expect(judge()).toMatch(/inside/);
     wear(model, 'R', bar, (q, i) => (i < 12 && i % 3 === 1 ? q.invert() : q)); expect(judge()).toMatch(/backwards/);
     const axes = handAxes('R'); wear(model, 'R', bar, (q, i) => (i === 0 ? new T.Quaternion().setFromAxisAngle(axes.out, 1).multiply(q) : q)); expect(judge()).toMatch(/spread/);
-  }, 60000);
+  });
   it('a bar pinched in the fingertips, or held off the palm', async () => {
     const model = await person('jim'), size = handOf(model, 'R'), bar = handPose(size, 'bar'), up = (y: number, z: number): HandPose => ({ ...bar, thing: { middle: bar.thing!.middle.clone().add(V(0, y, z)), far: (p) => bar.thing!.far(p.clone().sub(V(0, y, z))) } }), judge = (pose: HandPose) => faults(model, 'R', 'bar', pose, 'jim').join('; ');
     // The hold on the sheet that was refused: the bar at the knuckles, the fingers hooked over it.
@@ -95,15 +95,15 @@ describe('what the judge refuses', () => {
     wear(model, 'R', bar); FINGERS.forEach((f, i) => { let before = new T.Quaternion(), sum = 0; hook[i].forEach((a, n) => { sum += a; const now = new T.Quaternion().setFromAxisAngle(pivot, sum).multiply(size.fingers[i].rest[n]); model.getObjectByName(`${f}${n + 1}R`)!.quaternion.copy(before.clone().invert().multiply(now)); before = now; }); });
     const c = bar.thing!.middle; expect(judge(up(0.091 - c.y, 0.046 - c.z))).toMatch(/degrees round it/);
     wear(model, 'R', bar); expect(judge(up(0, 0.02))).toMatch(/off the palm/);
-  }, 60000);
+  });
   // One set of angles for everybody, and everything put at Jim's own fist: how it was.
   it.each(['terry', 'maya', 'colin', 'lee', 'rosa', 'medic'] as const)('%s: the old way of holding a bar', async (id) => {
     const model = await person(id), arm = new JimArm(model, 'R'), now = handPose(handOf(model, 'R'), 'bar'); arm.curl(0.8);
     const shift = now.thing!.middle.clone().sub(V(0, 0.088, 0.034)); expect(faults(model, 'R', 'bar', { ...now, thing: { middle: V(0, 0.088, 0.034), far: (p) => now.thing!.far(p.clone().add(shift)) } }).join('; ')).toMatch(/inside|touch/);
-  }, 60000);
+  });
   it.each(['maya', 'terry'] as const)('%s: the old thumbs up', async (id) => {
     const model = await person(id); new JimArm(model, 'R').curl(1); expect(faults(model, 'R', 'thumb', handPose(handOf(model, 'R'), 'thumb'))).not.toEqual([]);
-  }, 60000);
+  });
 });
 
 it.each(['jim', 'colin'] as const)('%s: goes from one hold to the next without a jump, and the wrist stays whole', async (id) => {
@@ -113,14 +113,14 @@ it.each(['jim', 'colin'] as const)('%s: goes from one hold to the next without a
     const at = hand.getWorldPosition(V()); if (last) { bones.forEach((b, i) => expect(b.quaternion.angleTo(last![i]), `${name} ${b.name}`).toBeLessThan(0.45)); expect(at.distanceTo(was!)).toBeLessThan(0.02); } last = bones.map((b) => b.quaternion.clone()); was = at;
     const fore = model.getObjectByName('forearmR')!.getWorldPosition(V()); expect(at.clone().sub(fore).angleTo(V(0, 1, 0).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()))), `${name} wrist`).toBeLessThan(0.9);
   }
-}, 60000);
+});
 
 it('pointing and the wheel knob stay out of the game until the skin beside the first finger is mended', async () => {
   expect([...NOT_YET].sort()).toEqual(['knob', 'point']);
   const model = await person('jim'), arm = new JimArm(model, 'R'), bones = handBones('R').map((n) => model.getObjectByName(n)!), open = bones.map((b) => b.quaternion.clone()), moved = () => Math.max(...bones.map((b, i) => b.quaternion.angleTo(open[i])));
   for (const name of NOT_YET) { arm.grip(name, 1, 1); bones.forEach((b, i) => expect(b.quaternion.equals(open[i]), name + ' ' + b.name).toBe(true)); }
   arm.grip('bar', 1, 2); expect(moved()).toBeGreaterThan(0.3);
-}, 60000);
+});
 
 describe('people whose own hand does not suit a hold, by name', () => {
   it('the medic keeps the old fist on a tool and a lever, exactly, and nobody else does', async () => {
@@ -130,11 +130,11 @@ describe('people whose own hand does not suit a hold, by name', () => {
       arm.grip(name, 0.7, 1); old.curl(0.7); for (const n of handBones(side)) expect(now.getObjectByName(n)!.quaternion.equals(before.getObjectByName(n)!.quaternion), `${name} ${n}`).toBe(true);
       expect(arm.middle(V()).distanceTo(old.middle(V())), 'middle of the fist').toBeLessThan(1e-9);
     }
-  }, 120000);
+  });
   it('a thumb lies round a mug, it does not stand up beside it', async () => {
     const up = (model: T.Object3D, side: Side) => { model.updateMatrixWorld(true); const hand = model.getObjectByName(`hand${side}`)!, at = [1, 2, 3].map((n) => hand.worldToLocal(model.getObjectByName(`thumb${n}${side}`)!.getWorldPosition(V()))); return Math.min(...[1, 2].map((n) => at[n].clone().sub(at[n - 1]).angleTo(handAxes(side).side) * (180 / Math.PI))); };
     for (const id of PEOPLE) for (const side of ['L', 'R'] as const) { const model = await person(id); wear(model, side, handPose(handOf(model, side), 'mug')); expect(up(model, side), `${id} ${side}`).toBeGreaterThan(50); }
     // The rigger's as it was refused on 30 December, shaped like everybody else's.
     const model = await person('rigger'), size = { ...handOf(model, 'R'), who: 'Anybody' }; wear(model, 'R', handPose(size, 'mug')); expect(up(model, 'R')).toBeLessThan(25);
-  }, 120000);
+  });
 });

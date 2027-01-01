@@ -20,5 +20,5 @@ describe('signals to the driver',()=>{
    if(from===to){const [r,l]=['R','L'].map(k=>bone('hand'+k)),[sr,sl]=['R','L'].map(k=>s.root.getObjectByName('forearm'+k)!.parent!).map(o=>a.root.worldToLocal(o.getWorldPosition(V()))),want=armsFor(to,time,to==='left'?1:-1),f=(v:T.Vector3)=>v.toArray().map(n=>n.toFixed(2)).join();rows.push(to+' R '+f(r)+' want '+want[0].map(n=>n.toFixed(2))+' L '+f(l)+' want '+want[1].map(n=>n.toFixed(2))+' shoulders '+f(sr)+' '+f(sl)+' hips '+(bone('hips').y-stood).toFixed(3));}}
   if(process.env.SIGNALS)process.stderr.write('> '+who+' hips move '+sunk.toFixed(3)+' at '+worst+' sink or fold '+folded.toFixed(3)+'\n'+rows.map(r=>'>   '+r).join('\n')+'\n');s.dispose();crew.dispose();
   expect(sunk,worst).toBeLessThan(.02);expect(folded).toBeLessThan(.02);expect(unread).toEqual([]);
- },60000);
+ });
 });

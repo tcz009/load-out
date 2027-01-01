@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {yardSky} from '../site-service/event-yard-wear';
+import {yardSkyTarget} from '../site-service/event-yard-wear';
 import {drawPeopleApart,type Pen} from './people-light';
 /** One look for the whole game. A job says when and where it is, and gets its
  * light from here: tone mapping, exposure, sun, sky fill, what shiny things
@@ -53,14 +53,14 @@ const GRADE='vec3 CustomToneMapping( vec3 color ) {vec3 c=ACESFilmicToneMapping(
 const PLAIN='vec3 CustomToneMapping( vec3 color ) { return color; }';
 export type SiteLookOptions={when:SiteTime;where:SitePlace;/** the job's own sun and fill, when it already has them; otherwise they are made here */sun?:T.DirectionalLight;fill?:T.HemisphereLight;/** the job's own sky, hidden while this one shows */sky?:T.Object3D;/** a different side for the sun, for a job that is built round it */from?:readonly [number,number,number];steps?:Iterable<LightStep>;/** metres of shadow either side of the middle, for a job seen from further off */reach?:number;/** anybody who does not go by one of the names in people-light.ts */people?:()=>Iterable<T.Object3D>;/** the job's own plain backdrop, when it is not a place at all but a bench to work at */plain?:boolean;/** how far off the haze starts and ends, for a job seen from further away than most */haze?:readonly [number,number]};
 export class SiteLook{
- readonly light:SiteLight;readonly sun:T.DirectionalLight;readonly fill:T.HemisphereLight;/** towards the sun */readonly dir:T.Vector3;private root=new T.Group();private env:T.Texture;private dome:T.Mesh;private clouds:T.Mesh|null=null;private want:Set<LightStep>;private low=false;private made:boolean;
+ readonly light:SiteLight;readonly sun:T.DirectionalLight;readonly fill:T.HemisphereLight;/** towards the sun */readonly dir:T.Vector3;private root=new T.Group();private env:T.Texture;private reflected:T.WebGLRenderTarget;private dome:T.Mesh;private clouds:T.Mesh|null=null;private want:Set<LightStep>;private low=false;private made:boolean;
  private before;private now:{sun:T.Color;power:number;sky:T.Color;ground:T.Color;fill:number;reflect:number;air:T.Color};private back=new T.Color();private haze=new T.Fog(0);private at=0;private side=V();private up=V();private ahead=V();private mid=V();
  constructor(private scene:T.Scene,private renderer:T.WebGLRenderer,private o:SiteLookOptions){
   const l=this.light=SITE_LIGHTS[o.where][o.when];this.now={sun:new T.Color(l.sun.color),power:l.sun.power,sky:new T.Color(l.fill.sky),ground:new T.Color(l.fill.ground),fill:l.fill.power,reflect:l.reflect,air:new T.Color(l.air.color)};this.want=new Set(o.steps??LIGHT_STEPS);this.dir=V(...(o.from??l.sun.from)).normalize();this.made=!o.sun;
   this.sun=o.sun??new T.DirectionalLight();this.fill=o.fill??new T.HemisphereLight();if(!o.sun){this.sun.castShadow=true;this.sun.shadow.camera.near=1;this.root.add(this.sun,this.sun.target);renderer.shadowMap.enabled=true;}if(!o.fill)this.root.add(this.fill);
   const s=this.sun.shadow,c=s.camera;this.before={sun:this.sun.color.clone(),power:this.sun.intensity,sky:this.fill.color.clone(),ground:this.fill.groundColor.clone(),fill:this.fill.intensity,tone:renderer.toneMapping,exposure:renderer.toneMappingExposure,type:renderer.shadowMap.type,box:[c.left,c.right,c.top,c.bottom],far:c.far,size:s.mapSize.x,bias:s.normalBias,soft:s.radius,env:scene.environment,reflect:scene.environmentIntensity,fog:scene.fog,back:scene.background};
   this.side.crossVectors(V(0,1,0),this.dir).normalize();this.up.crossVectors(this.dir,this.side).normalize();
-  this.env=yardSky(renderer,{...l.sky,sun:this.dir});const map=new T.CanvasTexture(paintSky(l));map.colorSpace=T.SRGBColorSpace;
+  this.reflected=yardSkyTarget(renderer,{...l.sky,sun:this.dir});this.env=this.reflected.texture;const map=new T.CanvasTexture(paintSky(l));map.colorSpace=T.SRGBColorSpace;
   this.dome=new T.Mesh(new T.SphereGeometry(92,40,20),new T.MeshBasicMaterial({map,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));this.dome.renderOrder=-5;if(l.clouds)this.dome.add(this.clouds=cloudMesh());this.root.add(this.dome);scene.add(this.root);this.wear();
  }
  set(steps:Iterable<LightStep>){this.want=new Set(steps);this.wear();}
@@ -97,5 +97,5 @@ export class SiteLook{
  render(camera:T.Camera,pen:Pen=this.renderer){const {o,scene}=this;if(this.light.ownFaces&&(this.has('sky')||this.has('grade')))drawPeopleApart(pen,scene,camera,this.sun,this.fill,o.people?.(),undefined,this.faces());else pen.render(scene,camera);}
  /** People lose as much light as the place has. */
  private faces(){const l=this.light,n=this.now,m=this.lamps;return this.at?{sun:m.sun*n.power/l.sun.power,fill:m.fill*n.fill/l.fill.power,tint:m.tint??n.sky.getHex()}:m;}
- dispose(){this.want.clear();this.wear();this.env.dispose();for(const d of [this.dome,this.clouds]){if(!d)continue;const m=d.material as T.MeshBasicMaterial;m.map?.dispose();m.dispose();d.geometry.dispose();}if(this.made)this.sun.shadow.dispose();this.root.removeFromParent();}
+ dispose(){this.want.clear();this.wear();this.reflected.dispose();for(const d of [this.dome,this.clouds]){if(!d)continue;const m=d.material as T.MeshBasicMaterial;m.map?.dispose();m.dispose();d.geometry.dispose();}if(this.made)this.sun.shadow.dispose();this.root.removeFromParent();}
 }

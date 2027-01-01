@@ -28,7 +28,7 @@ it('no prop, wall or tree comes between the camera and the job from any view',()
  const solid:T.Object3D[]=[props];yard.traverse(o=>{if(o instanceof T.Mesh)solid.push(o);});
  for(const {eye} of cameras().filter((_,i)=>i%3===0))for(const t of targets){const d=t.clone().sub(eye);ray.set(eye,d.clone().normalize());ray.far=d.length()-.06;const hit=ray.intersectObjects(solid,false).concat(ray.intersectObject(props,true))[0];rays++;if(hit)throw Error('Hidden behind '+(hit.object.parent?.name||'scenery')+' from '+eye.toArray());}
  expect(rays).toBeGreaterThan(500);
-},60000);
+});
 it('the dark raised mast is seen against pale wall, cabin or paving, never against a tree or the van',()=>{
  const names=new Map<T.Object3D,string>(),solid:T.Object3D[]=[];yard.traverse(o=>{if(o instanceof T.Mesh){solid.push(o);names.set(o,o instanceof T.InstancedMesh?'tree':o.parent?.name.startsWith('Venue')?'service building':'ground');}});props.traverse(o=>{if(o instanceof T.Mesh){solid.push(o);let q:T.Object3D|null=o;while(q&&!SIGNAL_DRESSING.some(d=>d[0]===q!.name))q=q.parent;names.set(o,q?.name??'?');}});
  const ray=new T.Raycaster(),seen:Record<string,string[]>={};
@@ -60,7 +60,7 @@ it('the scenery is light enough for a phone and every surface has a real texture
 });
 it('a prop that cannot load is left out and the rest of the yard still arrives',async()=>{
  const warn=console.warn;console.warn=()=>{};try{const some=await loadSignalDressing(async u=>{if(u.includes('transit'))throw Error('offline');return load(u);});expect(some.children.map(o=>o.name)).toEqual(SIGNAL_DRESSING.map(d=>d[0]).filter(n=>n!=='van'));const none=await loadSignalDressing(async()=>{throw Error('offline');});expect(none.children).toHaveLength(0);}finally{console.warn=warn;}
-},30000);
+});
 it('the cabin door step and the cab of the white van face the job',()=>{
  const at=(id:string)=>props.children.find(o=>o.name===id)!,reach=(id:string,y0:number,y1:number)=>{let lo=Infinity,hi=-Infinity;const v=V();at(id).traverse(o=>{if(!(o instanceof T.Mesh))return;const p=o.geometry.attributes.position as T.BufferAttribute;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.y>=y0&&v.y<=y1){lo=Math.min(lo,v.z);hi=Math.max(hi,v.z);}}});return {lo,hi};};
  const step=reach('cabin',.15,.3),wall=reach('cabin',1.2,2.8);expect(step.hi).toBeGreaterThan(wall.hi+.2);

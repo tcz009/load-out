@@ -60,7 +60,7 @@ export class MatAssist{
   const l=j.s.loads[t.k],Q=Math.PI/2,bed=(z:number)=>({stage:{x:TRUCK.x-TRUCK.hx-3.9,z,h:Q},mark:{x:slotOf(0).x-AHEAD,z}});this.queue=[()=>this.prelude(j)];this.run=null;
   if(t.do==='fetch'){const b=bed(l.z);this.queue.push(()=>this.to(j,b.stage),()=>[{kind:'fork',top:l.y+MAT_CARGO.slab-.012},this.into(j,b.mark,Q,.8),{kind:'pick'}]);}
   if(t.do==='bring'){
-   if(!t.spot){const x=laneFor(j);this.queue.push(()=>this.to(j,{x,z:-3.6,h:0}),()=>[this.into(j,{x,z:-3.35},0,.8),{kind:'fork',top:.9}]);}
+   if(!t.spot){const x=laneFor(j);this.queue.push(()=>this.to(j,{x,z:-3.6,h:0}),()=>[this.into(j,{x,z:-3.35},0,.8),{kind:'fork',top:CARRY}]);}
    else{const q=t.spot;this.queue.push(()=>Math.abs(axle(j.motion.pose).x-q.x)<.12&&Math.abs(wrapAngle(j.motion.pose.heading))<.06&&axle(j.motion.pose).z<q.z-AHEAD-.5?[]:this.to(j,{x:q.x,z:Math.min(-2.4,q.z-AHEAD-1),h:0}),()=>[this.into(j,{x:q.x,z:q.z-AHEAD},0,2),{kind:'drop'}]);}
   }
   if(t.do==='empty'){const n=Math.round(-l.yaw/Math.PI)*Math.PI+l.yaw,h=wrapAngle(n),f=forward(h);this.queue.push(()=>this.to(j,{x:l.x-f.x*(AHEAD+3.1),z:l.z-f.z*(AHEAD+3.1),h}),()=>[{kind:'fork',top:Math.max(F25.minTop,l.y+MAT_CARGO.slab-.012)},this.into(j,{x:l.x-f.x*AHEAD,z:l.z-f.z*AHEAD},h,.8),{kind:'pick'}]);}

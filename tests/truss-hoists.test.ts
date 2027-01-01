@@ -67,7 +67,7 @@ describe('crew does it',()=>{
   const j=new TrussJob(at(s.id)),a=new TrussAssist(),bad:string[]=[],when:Record<string,number>={};
   for(let i=0;i<40*600&&j.working;i++){const dt=1/40;j.update(dt,a.next(dt,j));for(const e of j.events){if(['bump','cut','under','touch','tilt'].includes(e.kind)||e.kind==='pin'&&(e.what==='glance'||e.what==='refused'))bad.push(JSON.stringify(e)+' '+j.step?.do);if(e.kind==='step')when[e.done.do]=Math.round(j.time);}j.events=[];}
   expect(j.save.phase,'stuck at '+JSON.stringify([j.step,j.push?.pose,j.rig.hoists.map(h=>h.hook),when])).toBe('result');expect(bad).toEqual([]);expect(j.result(),JSON.stringify(when)).toMatchObject({stars:3});expect(j.result().total).toBeGreaterThan(93);
- },90000);
+ });
  // Places the browser player really got stuck in on a slow machine: nose against the hoists or the run. The trolley has to come back out.
  for(const [id,x,z,heading] of [[1,1.355,.336,-2.454],[1,1.461,-.025,-2.564],[2,1.993,-.405,-1.545],[2,5.152,-1.511,-2.123],[3,6.903,1.206,-2.154],[3,12.209,-.294,-2.307]] as const)it('gets the trolley out again when it is taken over jammed, shift '+id+' at '+x,()=>{
   const j=new TrussJob(at(id,3)),a=new TrussAssist();Object.assign(j.push!.pose,{x,z,heading});

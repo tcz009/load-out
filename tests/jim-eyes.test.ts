@@ -49,7 +49,7 @@ describe('Jim and his eyes', () => {
     expect(widest).toBeGreaterThan(0.1);
     expect(widest).toBeLessThan(0.45);
     rig.dispose();
-  }, 20000);
+  });
 
   it('sit where Tommy chose while he looks at you, and as made when he is turned away', async () => {
     const rig = new GafferRig(CREW_KITS[0], { seed: 5, wallClock: false }), site = new THREE.Group().add(rig.root), camera = new THREE.PerspectiveCamera();
@@ -66,5 +66,5 @@ describe('Jim and his eyes', () => {
     const turn = (round: number) => { const was: number[] = []; for (let i = 0; i < 90; i += 1) { draw(round); was.push(now()); } return was; };
     for (const [round, whole] of [[0, 0.152], [2, 0.152]] as const) { const path = turn(round), steps = path.slice(1).map((v, i) => Math.abs(v - path[i])); expect(Math.max(...steps) / whole, 'most in one picture').toBeLessThan(0.15); const from = path[0], to = path[89], half = path.findIndex((v) => Math.abs(v - from) > Math.abs(to - from) * 0.9); expect(half, 'pictures until nearly there').toBeGreaterThan(8); expect(half).toBeLessThan(40); console.info(`eyes ${round ? 'away from' : 'towards'} the player: at most ${Math.round((Math.max(...steps) / whole) * 100)} of 100 of the way in one picture, nine tenths after ${half} pictures of 60 a second`); }
     rig.dispose();
-  }, 20000);
+  });
 });

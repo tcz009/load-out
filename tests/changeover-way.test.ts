@@ -48,6 +48,6 @@ describe('Band Changeover: the yellow pointer leads along a way that can be walk
  for(const keys of [false,true])for(const id of [1,2,3] as const)it('shift '+id+', empty handed and carrying, '+(keys?'holding W':'on the stick'),()=>{
   const runs=RUNS.map(([seed,share])=>shift(id,seed,share,false,keys)),legs=runs.flatMap(r=>r.legs);console.log('shift '+id+(keys?' W':'')+': '+legs.length+' legs, '+legs.filter(l=>l.stuck).length+' stopped, '+legs.filter(l=>l.hands!=='empty').length+' of them carrying, to and fro '+legs.reduce((n,l)=>n+l.swaps,0)+', planned '+Math.max(...runs.map(r=>r.plans)).toFixed(1)+' times a second; nearest a face comes to a mic boom '+Math.min(...runs.map(r=>r.face.g)).toFixed(2)+' m');
   for(const r of runs){expect(r.phase).toBe('result');expect(r.plans).toBeLessThan(6);expect(r.face.g,JSON.stringify(r.face)).toBeGreaterThan(.05);}expect(legs.some(l=>l.hands==='empty')).toBe(true);expect(legs.some(l=>l.hands!=='empty')).toBe(true);expect(legs.filter(l=>l.stuck)).toEqual([]);/* Once is a way round the mate, who has stopped right on it. Twice would be dithering. */expect(legs.filter(l=>l.swaps>1)).toEqual([]);
- },120000);
+ });
  it('the old pointer, straight at the thing, does not',()=>{const legs=RUNS.flatMap(([seed,share])=>shift(3,seed,share,true).legs),stuck=legs.filter(l=>l.stuck);console.log('straight, shift 3: '+stuck.length+' of '+legs.length+' stopped');expect(stuck.length).toBeGreaterThan(5);},120000);
 });

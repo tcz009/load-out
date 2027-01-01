@@ -39,7 +39,7 @@ describe('chair clear-up',()=>{
     for(const g of j.rigs)if(j.pushes(g)&&j.blocks(g,g.cart,g.cart.tilt,undefined,.265))pushedInto++;}}
    expect({shift:shift.id,bad,pushedInto}).toEqual({shift:shift.id,bad:0,pushedInto:0});expect(moved).toBeGreaterThan(150);
   }
- },120000);
+ });
  /** A hall with a full stack on the mover, balanced on its wheels. */
  const loaded=(lean=0)=>{const s=SHIFTS[0],h=newHall(s);h.stage='chairs';h.litter=[];h.chairs.slice(0,8).forEach(c=>{c.at='stack';});h.chairs.slice(8,23).forEach((c,i)=>{c.x=-5.4+i*.7;c.z=i<4||i>10?-4.2:-3.4;c.yaw=0;});h.stacks=[{slot:'trolley-0',items:Array.from({length:8},(_,i)=>({id:i+1,dx:i===3?lean:0,dz:0}))}];h.trolley={x:0,z:2.4,yaw:0,tilt:MOVER.balance};h.push='trolley';Object.assign(h.me,handleOf(h.trolley));return new ChairJob(h);};
  /** A hall with one full stack on its tape and the player holding the empty mover, arms in under it. */
@@ -107,7 +107,7 @@ describe('chair clear-up',()=>{
  it('a shift can be left and picked up again at any moment',()=>{
   const shift=SHIFTS[1];let j=new ChairJob(newHall(shift)),hand=new ChairHand(),t=0,saves=0;while(!j.done&&t<900){j.step(1/40,hand.next(1/40,j));t+=1/40;if(Math.floor(t/7)>saves){saves++;const text=JSON.stringify({...freshSave(2,[3,0,0]),phase:'work',hall:j.h}),back=readSave(text);expect(back.phase).toBe('work');expect(back.hall).toEqual(JSON.parse(JSON.stringify(j.h)));j=new ChairJob(back.hall);hand=new ChairHand();}}
   expect(j.done).toBe(true);expect(saves).toBeGreaterThan(30);
- },120000);
+ });
  it('a shift saved with fewer of the crew on it opens where it was, with the others walked in',()=>{
   for(const [n,had] of [[0,0],[1,1]] as const){const s=SHIFTS[n],j=new ChairJob(newHall(s)),hand=new ChairHand();for(let i=0;i<60*3;i++)j.step(1/60,hand.next(1/60,j));const h=JSON.parse(JSON.stringify(j.h));for(const c of h.chairs)if(/^crew-/.test(c.at))c.at='floor';h.crew=h.crew.slice(0,had).map((c:object)=>({...c,hand:0}));
    const back=readSave(JSON.stringify({...freshSave(s.id as 1|2,[3,0,0]),phase:'work',hall:h}));expect(back.phase).toBe('work');expect(back.hall.crew).toHaveLength(s.crew);expect(back.hall.me).toEqual(h.me);const k=new ChairJob(back.hall),again=new ChairHand();for(let t=0;t<700&&!k.done;t+=1/40)k.step(1/40,again.next(1/40,k));expect(k.done).toBe(true);}
@@ -115,7 +115,7 @@ describe('chair clear-up',()=>{
  it('nobody waits for ever on one of the crew who has got their empty mover boxed in',()=>{
   // A player who decides ten or five times a second leaves the crew in different places from one who never blinks.
   for(const every of [6,12]){const j=new ChairJob(newHall(SHIFTS[2])),hand=new ChairHand();let i:Input={x:0,z:0,act:false};for(let n=0;n<60*700&&!j.done;n++){if(n%every===0)i=hand.next(every/60,j);j.step(1/60,i);if(i.letGo)i={...i,letGo:false};j.events=[];}expect(j.done,'every '+every+' steps, at '+j.h.stage).toBe(true);}
- },120000);
+ });
  it.each([['never lets go of a mover',(w:Stuck)=>{w.push={next:()=>({x:0,z:0,act:false})};}],['never gets anywhere on foot',(w:Stuck)=>{w.walker={step:(p:object)=>({...p})};}]] as const)('the job still gets done when one of the crew %s',(_,jam)=>{
   for(const s of SHIFTS.slice(1)){/* A quick player takes every stack themselves, so this one looks the other way until a mate has had to take one. */let had=0;for(let who=0;who<s.crew;who++){const j=new ChairJob(newHall(s)),hand=new ChairHand(),w=(j as unknown as {workers:Stuck[]}).workers[who];let t=0,given=0;for(;t<1500&&!j.done;t+=1/60){jam(w);const i=hand.next(1/60,j);j.step(1/60,_.includes('mover')&&!given&&t>20&&t<200&&!j.h.push?{x:0,z:0,act:false}:i);given=Math.max(given,Number(j.h.crew[who].push));j.events=[];}had+=given;expect(j.done,'shift '+s.id+', crew '+who+', at '+j.h.stage).toBe(true);}console.log('shift '+s.id+': '+had+' of '+s.crew+' held on to a mover');if(_.includes('mover'))expect(had,'shift '+s.id+': nobody ever had a mover').toBeGreaterThan(0);}
  },240000);

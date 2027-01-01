@@ -37,5 +37,5 @@ describe('flat ground near the lorry',()=>{
  it('gives exactly the measured answer wherever the quick check is used',()=>{
   const surfaces=surfacesFor('neckOpen');
   for(let x=-6;x<=6;x+=.75)for(let z=-24;z<2;z+=1.3)for(const heading of [0,.8,1.571,2.9,4.4]){const t=lorryTerrain(()=>({lorry:{x:0,z:0,heading:0},state:'neckOpen'})).rest({x,z,heading,speed:0,steer:0,roll:0,fork:.18,tilt:0,shift:0}),r=restMachine(surfaces,MACHINES.F25,{x,z,heading});expect(Math.abs(t.y-r.y)+Math.abs(t.pitch-r.pitch)+Math.abs(t.roll-r.roll),[x,z,heading].join()).toBeLessThan(1e-9);}
- },30000);
+ });
 });

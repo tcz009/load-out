@@ -82,5 +82,5 @@ describe('Lambden Palace, the room',()=>{
   // And straight at the old gap: between the cornice and the ceiling, either side of the lamb.
   for(const x of [1,3,4.5,8.5,10,12])for(const y of [9.5,10,10.6]){const from=new THREE.Vector3(6.5,1.7,20);ray.set(from,new THREE.Vector3(x,y,8).sub(from).normalize());if(!ray.intersectObject(house,true).length)sky.push(`gap ${x},${y}`);}
   expect(sky).toEqual([]);
- },30000);
+ });
 });

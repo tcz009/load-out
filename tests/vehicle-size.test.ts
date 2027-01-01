@@ -32,13 +32,13 @@ describe('every truck is as wide as a real one',()=>{
   const middle=def.grid[2]*scale/2,b=box(rig.fleetModel!.root,p=>Math.abs(p.z-middle)<middle*.6),wide=b.max.x-b.min.x;
   expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeGreaterThan(REAL[kind][0]);expect(wide,job+' is '+wide.toFixed(2)+' m wide').toBeLessThan(REAL[kind][1]);
   expect(Math.abs(box(rig.fleetModel!.root).min.y),'stands on the ground').toBeLessThan(.03);rig.dispose();
- },60000);
+ });
  for(const [name,t] of Object.entries(TRUCKS))it('flooring, '+name,async()=>{
   const f=await loadFleetGlb(t.model);if(t.model==='BX75')f.rotate('LiftHinge','x',Math.PI*.49);const all=box(f.root),s=t.wide/(all.max.x-all.min.x),bed=box(f.root,p=>p.z<-1.5&&p.z>-4),wide=(bed.max.x-bed.min.x)*s;
   expect(wide,wide.toFixed(2)+' m').toBeGreaterThan(REAL.lorry[0]);expect(wide).toBeLessThan(REAL.lorry[1]);
   if(name==='arriving')expect((all.max.y-all.min.y)*s+.1,'goes under the sign').toBeLessThan(GATE.road-.33-.35-.2);
   else expect(CRANE.top,'the crane stands higher than the bed').toBeGreaterThan((bed.max.y-bed.min.y)*s);f.dispose();
- },60000);
+ });
  it('the two flooring trucks pass each other, and the stack of mats',()=>{
   const a=TRUCKS.arriving,p=TRUCKS.parked;expect(a.x-a.wide/2-(p.x+p.wide/2)).toBeGreaterThan(1);expect(p.x-p.wide/2,'inside the fence').toBeGreaterThan(-5.4);
  });
@@ -54,7 +54,7 @@ describe('what goes with them still fits',()=>{
   for(const camera of [1,-1]){for(const rig of rigs)rig.setCameraSide(camera);
    expect(blue(mended,camera),'side cut away').toBe(0);expect(blue(mended,-camera),'side still there').toBe(blue(old,-camera));if(model!=='transit')expect(blue(old,camera),'they did hang there').toBeGreaterThan(0);}
   for(const rig of rigs)rig.dispose();
- },60000);
+ });
  it('all the pyro kit stands on the bed of the smaller van, between its wheel arches and clear of the next piece',async()=>{
   const def=vehicleDef(PYRO_VAN.model),long=def.grid[2]*PYRO_VAN.scale,half={flame:[.23,.19],mat:[.62,.15],extinguisher:[.1,.1]} as Record<string,number[]>;
   const rig=new VehicleRig(def,{primary:'#ffffff',stripe:'#000000'});rig.root.scale.setScalar(PYRO_VAN.scale);rig.root.position.set(-def.grid[0]/2*PYRO_VAN.scale,-GROUND_Y*PYRO_VAN.scale,-long);await rig.loadFleetModel();

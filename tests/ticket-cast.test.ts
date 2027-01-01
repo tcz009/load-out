@@ -24,7 +24,7 @@ describe('the one who walks through',()=>{
   const half=halfOf(trunk),crew=makeMojoCrew('crew',1),s=new CrewSkin(crew.actors[0],jake),w=new CrewWalk(),most={gap:0,bend:0,deep:9,off:0};w.dt=DT;let x=0,z=0,yaw=0;
   for(let i=0;i<300;i++){if(i>120&&i<166)yaw+=DT*4.1;else{x+=Math.sin(yaw)*DT*1.1;z+=Math.cos(yaw)*DT*1.1;}place(w,s,{x,z,yaw},0,trunkHeld(x,z,yaw,half).holds,0,DT);s.update(DT);if(i<30)continue;s.actor.root.updateWorldMatrix(true,true);const h=handsOf(s);most.gap=Math.max(most.gap,...h.gap);most.bend=Math.max(most.bend,...h.bend.map(deg));if(i%15)continue;const c=trunkHeld(x,z,yaw,half);for(const side of ['L','R']){let near=9;s.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||/_Far|_Kit/.test(o.name))return;const {skinIndex:j,skinWeight:k}=o.geometry.attributes,part=o.skeleton.bones.map(b=>new RegExp('^(hand|(index|middle|ring|pinky|thumb)[123])'+side+'$').test(b.name)),q=V();for(let n=0;n<j.count;n++)if(part[j.getX(n)]&&k.getX(n)>.5){o.localToWorld(o.getVertexPosition(n,q)).sub(c.mid).applyAxisAngle(V(0,1,0),-yaw);const dx=Math.abs(q.x)-half.x,dy=Math.max(-half.y+.036-q.y,q.y-half.y),dz=Math.abs(q.z)-half.z,m=Math.max(dx,dy,dz);near=Math.min(near,m<0?m:Math.hypot(Math.max(dx,0),Math.max(dy,0),Math.max(dz,0)));}});most.deep=Math.min(most.deep,near);most.off=Math.max(most.off,near);}}
   s.dispose();crew.dispose();process.stderr.write('trunk '+JSON.stringify(most)+'\n');expect(most.gap).toBeLessThan(.015);expect(most.bend).toBeLessThan(45);expect(most.deep).toBeGreaterThan(-.005);expect(most.off).toBeLessThan(.02);
- },60000);
+ });
 });
 describe('the rigger on the scissor lift',()=>{
  it('has both hands on the levers, then on the lamp wherever it can be reached from, and never through the rail',async()=>{
@@ -42,5 +42,5 @@ describe('the rigger on the scissor lift',()=>{
    const rail=p.floor+LIFT.rail;for(const k of ['L','R'])if(!(rig.lampWork as AtLamp).rail[k==='R'?0:1]){const a=s.root.getObjectByName('forearm'+k)!.getWorldPosition(V()),b=s.root.getObjectByName('hand'+k)!.getWorldPosition(V());for(let u=0;u<=1;u+=.1){const q=rig.platform.worldToLocal(a.clone().lerp(b,u));if(Math.hypot(q.z-(LIFT.long-.045),q.y-(rail-p.floor-.03))<.055)bad.push('arm in the rail '+rows.at(-1));}}
   }
   process.stderr.write(rows.join('\n')+'\nfastest '+moved.toFixed(2)+' skin deepest '+deep.toFixed(3)+' furthest off '+off.toFixed(3)+' hands on the rail '+railed+'\n');s.dispose();crew.dispose();expect(bad).toEqual([]);expect(moved).toBeLessThan(.85);expect(feet).toBeLessThan(.001);expect(deep).toBeGreaterThan(-.005);expect(off).toBeLessThan(.02);expect(railed).toBeLessThan(12);
- },120000);
+ });
 });
