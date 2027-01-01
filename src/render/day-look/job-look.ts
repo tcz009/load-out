@@ -13,6 +13,8 @@ export function shadeOf(solids:Iterable<Stands>):Moving[]{const out:Moving[]=[];
 let art:{make:typeof DayLook;art:LookArt}|null=null;
 /** If the pictures will not come the job still has the right light, on the ground it always had. */
 export async function lookReady():Promise<void>{if(!art)try{const m=await import('./day-look');art={make:m.DayLook,art:await m.loadLookArt()};}catch{/* asked for again by the next job */}}
+/** Just the shared grass and tarmac, for a job lit by siteLit. */
+export function makeDayLook(scene:T.Scene,renderer:T.WebGLRenderer,light:SiteLook):DayLook|null{return art?new art.make({kit:[],cases:[],clean:[],leaves:[],tents:[],flags:[],calm:true,ground:[],on:[],still:[],moving:0,scene,renderer,light},art.art,['materials']):null;}
 export type Dress=Partial<Omit<LookScene,'scene'|'renderer'|'light'>>&Pick<LookScene,'still'|'moving'>;
 export class JobLook{
  readonly light:SiteLook;private day:DayLook|null=null;private none:readonly Moving[]=[];

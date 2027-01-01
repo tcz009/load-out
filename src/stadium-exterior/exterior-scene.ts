@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import type {ForkInput} from '../plant/forklift-motion';
@@ -40,6 +41,7 @@ export class ExteriorScene{
  private readonly proper=new ProperCrew([['colin',this.crewPerson],['lee',this.arenaPerson]]);
  private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
  constructor(){
+  siteLit(this.renderer,'stadium',{throws:true});
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));this.renderer.setClearColor(0x253e55);this.renderer.outputColorSpace=T.SRGBColorSpace;this.root.append(this.renderer.domElement);
   this.renderer.domElement.setAttribute('aria-label','The stadium and the station');

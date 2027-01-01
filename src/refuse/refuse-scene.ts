@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {STRIDE,walkPhase} from '../barrier/mojo-motion';
@@ -56,7 +57,7 @@ export class RefuseScene{
  static async create(host:HTMLElement,state:RefuseState,audio:AudioEngine):Promise<RefuseScene>{const sim=new RefuseSim(state),[art,me,mate]=await Promise.all([loadRefuseArt(sim.plan.things),loadCrewSkin(WHO.me),loadCrewSkin(WHO.mate)]);return new RefuseScene(host,sim,art,audio,me,mate);}
  private constructor(private readonly host:HTMLElement,sim:RefuseSim,private readonly art:RefuseArt,audio:AudioEngine,me:CrewTemplate|null,mate:CrewTemplate|null){if(import.meta.env.DEV)(window as any).__rr=this;
   this.sim=sim;const p=sim.plan,light=SKY[p.n-1];
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>[0,.3,.62][this.sim.plan.n-1]});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D festival site with bins, cleaners and a dustbin lorry');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(light.sky);this.world.fog=new T.Fog(light.sky,50,125);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=light.env;
   this.sun=new T.DirectionalLight(light.sun,light.power);this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,new T.HemisphereLight(0xe3efff,0x7c8460,light.fill));

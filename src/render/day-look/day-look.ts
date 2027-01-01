@@ -40,14 +40,14 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const NOISE='float lookHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat lookNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lookHash(i),lookHash(i+vec2(1.,0.)),f.x),mix(lookHash(i+vec2(0.,1.)),lookHash(i+vec2(1.,1.)),f.x),f.y);}';
 /** Ground seen from above: two copies of the picture at different sizes and turns, mixed by noise so that no repeat shows. */
 function groundMaterial(map:T.Texture,bumps:T.Texture,size:number,field:boolean,edge:number,was:T.Color|null){
- /* A darker lane stays darker than the yard it runs through. */const k=(was&&!field?Math.min(1,(was.r+was.g+was.b)/.84):1)*(edge>0?1:/* a whole yard of it, in full sun, wants to be a shade darker than a path */.8);
+ /* A darker lane stays darker than the yard it runs through. */const k=(was&&!field?Math.min(1,(was.r+was.g+was.b)/.84):1)*(edge>0?1:/* a whole yard of it, in full sun, wants to be a shade darker than a path */.68);
  const m=new T.MeshStandardMaterial({/* grass a little greener than its picture, to stand up to the warm sun */color:field?0xecfff4:new T.Color(k,k,k),roughness:.95,metalness:0,transparent:edge>0});m.customProgramCacheKey=()=>'look-ground-'+field+(edge>0);
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{lookMap:{value:map},lookBumps:{value:bumps},lookSize:{value:1/size},lookEdge:{value:edge}});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vLook;varying vec2 vLookUv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=(modelMatrix*vec4(position,1.)).xz;vLookUv=uv;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vLook;varying vec2 vLookUv;uniform sampler2D lookMap;uniform sampler2D lookBumps;uniform float lookSize;uniform float lookEdge;\n'+NOISE)
    .replace('#include <map_fragment>','vec2 lookA=vLook*lookSize,lookB=mat2(.83,.56,-.56,.83)*vLook*lookSize*.47+.31;float lookBig=lookNoise(vLook*.16),lookMid=lookNoise(vLook*.9+7.),lookOld=smoothstep(.55,.95,lookNoise(vLook*.55+31.)*.6+lookNoise(vLook*2.3)*.4);vec3 lookC=mix(texture2D(lookMap,lookA).rgb,texture2D(lookMap,lookB).rgb,smoothstep(.3,.7,lookMid*.45+lookBig*.55));diffuseColor.rgb*=lookC*mix(.82,1.12,lookBig)*mix(.94,1.05,lookMid);'
     +(!field?'diffuseColor.rgb*=1.-.12*lookOld;'+(edge>0?'float lookIn=min(vLookUv.y,1.-vLookUv.y)*lookEdge;diffuseColor.a*=smoothstep(.02,.14,lookIn-.16*lookNoise(vLook*5.)-.1*lookMid);':''):'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.12,1.05),lookOld*.55);'))
-   .replace('#include <roughnessmap_fragment>','vec3 lookG=texture2D(lookBumps,lookA).rgb;float roughnessFactor=lookG.b;')
+   .replace('#include <roughnessmap_fragment>','vec3 lookG=texture2D(lookBumps,lookA).rgb;float roughnessFactor='+(!field&&!edge?'mix(.9,1.,lookG.b)'/* or it glares white looking towards the sun */:'lookG.b')+';')
    .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(lookG.r*2.-1.,1.,lookG.g*2.-1.,0.)).xyz);');};
  return m;
 }

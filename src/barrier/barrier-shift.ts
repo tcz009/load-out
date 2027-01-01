@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {inSteps,pictureTime} from '../plant/picture-time';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
@@ -199,7 +200,7 @@ class BarrierJob {
   this.comms=this.root.querySelector('[data-testid="barrier-comms"]')!;
   this.challengeControls=this.root.querySelector('.bc-challenge-actions')!;this.challengeMessage=this.root.querySelector('.bc-challenge-message')!;
   this.root.querySelector<HTMLElement>('.bc-challenge')!.hidden=!job.level;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');
   this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D '+job.kit+' · '+job.title);

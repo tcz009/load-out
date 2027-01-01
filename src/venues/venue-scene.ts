@@ -25,6 +25,7 @@ const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const url=(id:string)=>FESTIVAL_MODEL_URLS[id]??(KIT_MODEL_URLS as Record<string,string>)[id]??ROOT+'assets/festival-kit/models/'+id+'.glb';
 function texture(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d')!);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 export class VenueScene{
+ /** 0 by day, 1 once it is dark. */dusk=0;
  readonly group=new T.Group();readonly crowd=new T.Group();private readonly materials=new Map<string,T.MeshStandardMaterial>();
  private readonly templates=new Map<string,Template>();private readonly inst:{p:Part[];t:Template;meshes:T.InstancedMesh[]}[]=[];private readonly dummy=new T.Object3D();
  private readonly shared=new Set<T.BufferGeometry|T.Material|T.Texture>();private readonly owned=new Set<{dispose():void}>();
@@ -229,7 +230,7 @@ export class VenueScene{
   if(this.show!==finished){this.show=finished;this.showAge=0;this.pools.forEach(p=>p.visible=finished);this.glows.forEach(g=>g.visible=finished);this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
   if(this.reduced&&finished&&this.showAge>0&&!change)return false;
   const night=finished&&this.spec.family!=='expo',cue=showCue(finished?(this.showAge+=dt):0,this.reduced),dusk=night?cue.dusk:0,power=finished?cue.power:0;
-  this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
+  this.dusk=dusk;this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);
   if(this.sky)this.sky.mat.opacity=dusk*.82;this.audience?.reveal(finished?cue.audience:0);this.screens.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=finished?cue.screen:0);
   this.staticLights.forEach(l=>l.intensity=(this.spec.family==='expo'?15:84)*power);this.boothWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);this.pools.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.56*power);this.glows.forEach(g=>g.material.opacity=.78*power);

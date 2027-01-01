@@ -9,7 +9,8 @@ export const PEOPLE_LIGHT:PeopleLight={sun:{color:0xfff1d8,power:2.5},fill:{sky:
 /** Everybody goes by one of these names: the finished 3D people, Jim, the plain figures, the seated operator and the crowd. */
 const NAMES=/^(crew-skin|crew-figure|jim-v3-rig|jim_v3|crowd|seated-driver-.*|F25_seated_game_operator)$/;
 const PEOPLE=1<<29,CLEAR=1<<30,ALL=1|PEOPLE|CLEAR;
-type Pen=Pick<T.WebGLRenderer,'render'|'autoClear'|'toneMapping'|'toneMappingExposure'>&{shadowMap:{autoUpdate:boolean};info:{autoReset:boolean;reset():void}};
+/** What it draws with. */
+export type Pen=Pick<T.WebGLRenderer,'render'|'autoClear'|'toneMapping'|'toneMappingExposure'>&{shadowMap:{autoUpdate:boolean};info:{autoReset:boolean;reset():void}};
 const seen=(o:T.Object3D)=>{const m=(o as T.Mesh).material;return !!m&&(Array.isArray(m)?m.some(x=>x.transparent):m.transparent);};
 export function drawPeopleApart(r:Pen,scene:T.Scene,camera:T.Camera,sun:T.DirectionalLight,fill:T.HemisphereLight,people:Iterable<T.Object3D>=[],p:PeopleLight=PEOPLE_LIGHT,/** the lamps turned down: how much of the sun and of the fill is left, and a colour the fill has taken on */house?:{sun:number;fill:number;tint:number|null}):void{
  const back:[T.Object3D,number][]=[],mine=camera.layers.mask,to=(o:T.Object3D,mask:number)=>{back.push([o,o.layers.mask]);o.layers.mask=mask;},shows=(o:T.Object3D)=>(o.layers.mask&mine)!==0;let clear=0,some=false;

@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import './crew-view.css';
 
@@ -21,7 +22,7 @@ export class CrewView{
   this.sceneWidth=opts.width;this.sceneHeight=opts.height;this.mapView=!!opts.mapView;this.root=document.createElement('section');this.root.className='bc-shift rp-shift sc-shift '+opts.className;
   this.root.innerHTML='<header class="bc-head sc-head"><div><small>LOAD OUT / '+opts.department+'</small><h2>'+opts.title+'</h2></div><div class="sc-head-actions"><button type="button" data-sc="camera" aria-label="Change camera">View</button><button type="button" data-sc="shifts">Shifts</button><button type="button" data-sc="exit" aria-label="Back to Home">Back</button></div></header><div class="bc-view rp-view sc-view"><div class="rp-plan"><small data-sc-rank></small><strong data-sc-plan></strong></div></div><footer class="bc-footer sc-footer"><div class="bc-brief"><small data-sc-count></small><p data-sc-message aria-live="polite"></p></div><div class="sc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.sc-view')!;this.actions=this.root.querySelector('.sc-actions')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.domElement.setAttribute('aria-label',opts.title+' 3D gameplay');this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.domElement.setAttribute('aria-label',opts.title+' 3D gameplay');this.view.prepend(this.renderer.domElement);
   this.scene.add(new T.HemisphereLight(0xf0f5ff,0x8c8f81,2.6));const sun=new T.DirectionalLight(0xffebd7,2.6);sun.position.set(4,15,6);this.scene.add(sun);const rim=new T.DirectionalLight(0xcadfff,1.8);rim.position.set(-4,8,-6);this.scene.add(rim);
   this.root.addEventListener('click',e=>{const action=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-sc]')?.dataset.sc;if(action==='exit')opts.exit();if(action==='shifts')opts.back();if(action==='camera'){this.turn=!this.turn;this.resize();}},{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();opts.exit();}},{signal:this.abort.signal});

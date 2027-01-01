@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
 import { OpeningLine } from './opening-line';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
@@ -369,7 +370,7 @@ export class ForkliftFrenzy {
     host.appendChild(this.root);
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
     this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });keepPicture(this.renderer);
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });siteLit(this.renderer,'outdoors',{hour:()=>this.level?.environment==='night_floodlights'?1:0});keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;

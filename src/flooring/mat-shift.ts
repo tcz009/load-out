@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {howToStepsHtml} from '../ui/how-to';
 import {HOW_TO_FLOORING} from './how-to';
 import {crosses} from '../plant/in-the-way';
@@ -52,7 +53,7 @@ export class MatShift{
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D yard at the edge of a grass field, a flatbed truck with pallets of mats, and a matting road being laid');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D yard at the edge of a grass field, a flatbed truck with pallets of mats, and a matting road being laid');this.view.append(this.renderer.domElement);
   this.stock=new Stock(loaded.art);this.truck=loaded.truck;this.venue=new MatVenue(this.scene,this.stock,loaded.truck);this.cast=new MatCast(this.scene,this.stock,this.venue,audio,people);this.scene.add(fork.root);this.first=new FirstVehicle(loaded.first,this.scene,audio,this.voice,this.reduced,loaded.colin);
   this.safety=new SafetyMan(this.scene,audio,SAFETY.gate,tidy=>{const said=!!this.voice.react([crewLineAt('flooring-crew',tidy?'safety-nod':'safety-word')],{ending:true});if(said&&!tidy)this.say(this.fault,5);return said;},()=>void this.renderer.compileAsync(this.scene,this.camera).then(()=>{if(!this.dead)this.safety.warm(()=>this.renderer.render(this.scene,this.camera));}));
   // The outline a mat or a pallet goes into: four thin bars, stretched to fit.

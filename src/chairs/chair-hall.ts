@@ -227,7 +227,7 @@ export class ChairHall{
  }
  /** Working light by banks: 1 on, 0 off. */
  lights(banks:readonly number[]){this.bank=[...banks];this.house(banks.reduce((n,b)=>n+b,0)/3);const c=new T.Color();for(let i=0;i<TUBES;i++)this.tubes.setColorAt(i,c.setScalar(.03+.97*this.bank[Math.min(2,Math.floor(i/4))]));if(this.tubes.instanceColor)this.tubes.instanceColor.needsUpdate=true;(this.lamp.material as T.MeshBasicMaterial).color.set(this.bank[0]>.5?0x58e07f:0xff6a4a);}
- private house(k:number){this.hemi.intensity=.3+2.5*k;this.sun.intensity=.03+3*k;this.sky.setRGB(.012+.03*k,.016+.036*k,.026+.044*k);}
+ /** How far up the hall lights are. */lit=1;private house(k:number){this.lit=k;this.hemi.intensity=.3+2.5*k;this.sun.intensity=.03+3*k;this.sky.setRGB(.012+.03*k,.016+.036*k,.026+.044*k);}
  /** Call before each picture: the door wall's kit is left out when the camera is outside it. */
  seenFrom(z:number){this.near.visible=z<HALL.z1-.3;}
  follow(x:number,z:number){this.sun.target.position.set(x,0,z);this.sun.position.set(x+4.2,13,z+4.6);}
