@@ -87,7 +87,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'tutorial.balance': {
     status: 'triggered',
-    trigger: 'app.ts tickTutorialCues — tutorial with moves placed and balance meter below 80',
+    trigger: 'app.ts afterStateChange — once per run, only on a tight-balance job, while the balance is below its star target',
   },
   'tutorial.weight': {
     status: 'unused',
@@ -132,10 +132,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
     status: 'triggered',
     trigger: 'forklift-frenzy.ts pickupCargo — pick-up attempted while too far from the nearest pallet',
   },
-  'forklift.centre': {
-    status: 'triggered',
-    trigger: 'forklift-frenzy.ts tryRelease — load placed but truck balance is below the level floor',
-  },
+  'forklift.centre': { status: 'unused', reason: 'It was the nudge for a lopsided flatbed. Weight no longer matters in the load game, and the line would be untrue for a load that is fine.' },
   'forklift.clean': {
     status: 'triggered',
     trigger: 'forklift-frenzy.ts completeLevel via forkliftCompletionCues — zero-damage shift (exclusive clean pool)',
@@ -150,7 +147,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'forklift.flatbed': {
     status: 'triggered',
-    trigger: 'forklift-frenzy.ts tryRelease — release attempted too far from the flatbed',
+    trigger: 'forklift-frenzy.ts tryRelease — load put down on the ground, away from any lorry',
   },
   'forklift.gap': {
     status: 'triggered',
@@ -158,7 +155,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'forklift.delivery': {
     status: 'triggered',
-    trigger: 'forklift-frenzy.ts tryRelease — pallet successfully loaded with acceptable balance',
+    trigger: 'forklift-frenzy.ts tryRelease — pallet successfully loaded',
   },
   'telehandler.start': { status: 'triggered', trigger: 'Telehandler side job starts after loading the workshop scene.' },
   'telehandler.reach': { status: 'triggered', trigger: 'Telehandler side job first raises the loaded boom clear for the reach.' },
@@ -180,10 +177,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
   },
   'truck.curtain': { status: 'unused', reason: 'No curtain-side career truck exists (transit/luton/rigid7_5/rigid18/artic44 are van/luton/rigid/artic; curtain18 is showroom-only).' },
   'truck.wheels': { status: 'unused', reason: 'The load bed model has no wheel arches, so there is no wheel-arch collision or space state to warn about.' },
-  'truck.balance': {
-    status: 'triggered',
-    trigger: 'app.ts afterStateChange — after moves placed, live metrics.balance is below 80',
-  },
+  'truck.balance': { status: 'unused', reason: 'Weight is only a small bonus now, so Jim does not ask the player to shift the load. A tight-balance job uses tutorial.balance once instead.' },
   'truck.gap': {
     status: 'triggered',
     trigger: 'app.ts placementCues — a cable_trunk was just placed in the load bed',
@@ -314,11 +308,7 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
     status: 'triggered',
     trigger: 'app.ts undo — non-tutorial undo (cooldown applies)',
   },
-  'mistake.close': {
-    status: 'triggered',
-    trigger:
-      'app.ts invalidMove — balance-off Send refusal while the load is within BALANCE_CLOSE_MARGIN (8 points) below the level’s balanceMin; balanceMin is 25–75 so the near-miss window exists on every level (the old fixed >=70 check only overlapped the two 75 levels)',
-  },
+  'mistake.close': { status: 'unused', reason: 'It was the near miss for a Send refused over balance. Weight never refuses a send any more, so there is no near miss to call.' },
   'mistake.floor': {
     status: 'triggered',
     trigger: 'app.ts finishPointer — a dragged case is released over the canvas but outside the load bed',

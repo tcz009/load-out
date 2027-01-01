@@ -26,8 +26,8 @@ for(const entry of all){
   groups.get(project).push(entry);
 }
 assert.equal(groups.size,2,'both browser projects must be present');
-// Real seconds per test on GitHub (full run 52809781549, and picked runs of
-// 29-30 December 2026 for what it had not reached), keyed by project, file and
+// Real seconds per test on GitHub (full run 53109913335 of 1 January 2027,
+// and older runs for what it had not reached), keyed by project, file and
 // title: line numbers are stripped so edits keep the same time.
 // Only the sharing out uses this. Every discovered test is still mandatory.
 const measured=JSON.parse(readFileSync(new URL('./ci-duration-baseline.json',import.meta.url),'utf8'));

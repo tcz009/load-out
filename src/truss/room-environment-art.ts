@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import type { ClubProfile } from './room-blueprint';
 
-type SurfaceKind='carpet'|'wallpaper'|'concrete'|'brick'|'panel'|'theatre'|'acoustic'|'metal'|'wood';
+type SurfaceKind='carpet'|'wallpaper'|'concrete'|'brick'|'panel'|'theatre'|'acoustic'|'metal'|'wood'|'plaster'|'honeybrick'|'glazed';
+export type TheatreSkin='plaster'|'honeybrick'|'glazed'|'wood';
 
 const S=256;
 const rgb=(v:string):[number,number,number]=>[parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)];
@@ -19,8 +20,8 @@ function tile(kind:SurfaceKind):HTMLCanvasElement{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=S;
  const ctx=canvas.getContext('2d');
  if(!ctx)return canvas;
- const seed={carpet:19,wallpaper:79,concrete:223,brick:119,panel:45,theatre:305,acoustic:937,metal:63,wood:729}[kind];
- const random=rng(seed),base=rgb({carpet:'667784',wallpaper:'d3c4a9',concrete:'4f5358',brick:'6b3932',panel:'645e58',theatre:'68252e',acoustic:'282c34',metal:'4a515c',wood:'584638'}[kind]);
+ const seed={carpet:19,wallpaper:79,concrete:223,brick:119,panel:45,theatre:305,acoustic:937,metal:63,wood:729,plaster:166,honeybrick:167,glazed:168}[kind];
+ const random=rng(seed),base=rgb({carpet:'667784',wallpaper:'d3c4a9',concrete:'4f5358',brick:'6b3932',panel:'645e58',theatre:'68252e',acoustic:'282c34',metal:'4a515c',wood:'584638',plaster:'d2a565',honeybrick:'c78c47',glazed:'14665f'}[kind]);
  // Seamless coarse and fine micro-variation (wrap noise lattice).
  const n=8,field=Array.from({length:n*n},()=>random()-.5);
  const sample=(x:number,y:number)=>{const ix=x*n/S,iy=y*n/S,i=Math.floor(ix),j=Math.floor(iy),u=ix-i,v=iy-j;
@@ -47,6 +48,17 @@ function tile(kind:SurfaceKind):HTMLCanvasElement{
     ctx.fillStyle='rgba(35,21,19,.36)';ctx.fillRect(x+cw-1,y+1,1,rh-2);
    }
    ctx.fillStyle='rgba(35,30,30,.66)';ctx.fillRect(0,y,S,1.3);
+  }
+ }else if(kind==='honeybrick'||kind==='glazed'){
+  // Warm brick, or bevelled teal tiles that catch the light along the top.
+  const glazed=kind==='glazed',rows=glazed?8:18,cols=glazed?4:6,cw=S/cols,rh=S/rows,joint=glazed?1.6:1.8;
+  for(let j=0;j<rows;j++)for(let i=-1;i<cols;i++){
+   const x=i*cw+(j%2)*cw/2,y=j*rh,shade=random()-.5;
+   const paint=(style:string,dx:number,dy:number,w:number,h:number)=>{ctx.fillStyle=style;for(const o of [0,S])ctx.fillRect(x+dx+(x<0?o:0),y+dy,w,h);};
+   paint(shade<0?`rgba(${glazed?'3,40,42':'92,48,14'},${-shade*.62})`:`rgba(${glazed?'70,190,176':'250,202,128'},${shade*.4})`,0,0,cw,rh);
+   paint(glazed?'rgba(178,235,222,.34)':'rgba(255,226,170,.26)',joint,joint,cw-joint*2,glazed?2:1);
+   paint('rgba(24,16,12,.26)',joint,rh-joint-1.4,cw-joint*2,1.4);
+   paint(glazed?'rgba(186,176,142,.62)':'rgba(120,92,62,.72)',0,0,cw,joint*.8);paint(glazed?'rgba(186,176,142,.62)':'rgba(120,92,62,.72)',0,0,joint*.8,rh);
   }
  }else if(kind==='concrete'){
   // Expansion seams and a softened concrete texture, no marks showing invented layout.
@@ -83,9 +95,9 @@ function tile(kind:SurfaceKind):HTMLCanvasElement{
  return canvas;
 }
 function surfaceKind(profile:ClubProfile|undefined,floor:boolean):SurfaceKind{
- if(floor)return (profile==='theatre'||profile==='koko-theatre')?'wood':profile?'concrete':'carpet';
+ if(floor)return (profile==='theatre'||profile==='lambden-theatre')?'wood':profile?'concrete':'carpet';
  if(profile==='retro'||profile==='bagleys-main'||profile==='bagleys-gold')return 'brick';
- if(profile==='theatre'||profile==='koko-theatre')return 'theatre';
+ if(profile==='theatre'||profile==='lambden-theatre')return 'plaster';
  if(profile==='box')return 'acoustic';
  if(profile==='historic-press'||profile==='inkwells')return 'concrete';
  return profile?'metal':'wallpaper';
@@ -95,8 +107,15 @@ function surfaceKind(profile:ClubProfile|undefined,floor:boolean):SurfaceKind{
 export function roomSurfaceMaterial(profile:ClubProfile|undefined,floor:boolean,width:number,height:number):THREE.MeshStandardMaterial{
  const kind=surfaceKind(profile,floor),map=new THREE.CanvasTexture(tile(kind));
  map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
- const scale=kind==='brick'?1.5:kind==='carpet'?2.8:kind==='wallpaper'?1.8:kind==='concrete'?3.6:kind==='theatre'?1.4:kind==='metal'?2.4:kind==='wood'?2.5:1.6;
+ const scale=kind==='brick'?1.5:kind==='carpet'?2.8:kind==='wallpaper'?1.8:kind==='concrete'?3.6:kind==='theatre'?1.4:kind==='metal'?2.4:kind==='wood'?2.5:kind==='plaster'?2.6:1.6;
  map.repeat.set(Math.max(.5,width/scale),Math.max(.5,height/scale));
  map.anisotropy=2;
  return new THREE.MeshStandardMaterial({map,roughness:floor?(kind==='wood'?.68:profile?.84:.93):kind==='metal'?.58:.86,metalness:kind==='metal'?.18:0,color:!floor&&profile==='bagleys-main'?0xb099c9:!floor&&profile==='bagleys-gold'?0xe6b476:0xffffff});
+}
+
+/** Repeating finish for the made-up theatre's own fittings. Null where nothing can be drawn (unit tests). */
+export function theatreSkin(kind:TheatreSkin):THREE.Texture|null{
+ if(typeof document==='undefined')return null;
+ const map=new THREE.CanvasTexture(tile(kind));map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;
+ return map;
 }

@@ -185,6 +185,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .toEqual({ requested: 'menu', playing: 'menu', source: 'pack' });
 
     // Get Out countdown → Drum & Bass timed bed.
+    await page.locator('[data-action="nav-workshop"]').click();
     await page.locator('[data-action="open-mode"][data-mode="getout"]').click();
     await page.locator('[data-action="pick-level"][data-level-id="L001"]').click();
     await page.locator('[data-action="confirm-start"]').click();
@@ -888,6 +889,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await page.evaluate(() => {
       const app = (window as any).__loadout;
       app.tutorial.active = false;
+      // Without the tutorial Jim is free to tell a joke, and one started between the wait and the reading below.
+      app.save.settings.banterFrequency = 'quiet';
       app.audio.stopVoice();
     });
     await waitForVoiceIdle(page, 10_000);

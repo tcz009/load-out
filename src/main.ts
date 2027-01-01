@@ -1,6 +1,9 @@
 import './style.css';
+import './ui/menu.css';
 import { LoadOutApp } from './ui/app';
 import { installBuildUpdate } from './ui/build-update';
+import { actionAt } from './ui/addresses';
+import { letGoOnTurn } from './ui/let-go';
 
 declare global {
   interface Window {
@@ -103,6 +106,8 @@ if (typeof document !== 'undefined') {
 
 try {
   if (!appRoot) throw new Error('Missing #app root');
+  // First of all listeners: a finger it has let go of must reach nothing else.
+  letGoOnTurn();
   const app = new LoadOutApp(appRoot);
   // Dispatch jobs load their actual manifest models before entering or resuming. Home does not start unrelated GLB requests.
   window.__loadout = app;
@@ -116,13 +121,10 @@ try {
 
   const openPreviewJob = (): void => {
     if (appRoot.inert) return;
-    if (location.hash === '#my-first-rig' || location.hash === '#my-first-stage') { const stage = location.hash === '#my-first-stage'; history.replaceState(history.state, '', location.pathname + location.search); void (stage ? app.openFirstStage() : app.openFirstRig()); return; }
-    const action = location.hash === '#barrier-crew' ? 'open-barrier-shift' : location.hash === '#cable-crew' ? 'open-cable-crew' : location.hash === '#led-technician' ? 'open-led-technician' : null;
+    const action = actionAt(location.hash);
     if (!action) return;
-    const button = appRoot.querySelector<HTMLButtonElement>('[data-action="'+action+'"]');
-    if (!button) return;
     history.replaceState(history.state, '', location.pathname + location.search);
-    button.click();
+    app.openByName(action);
   };
   window.addEventListener('hashchange', openPreviewJob);
   openPreviewJob();

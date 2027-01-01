@@ -1,5 +1,6 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { human,pose } from '../barrier/barrier-shift';
 import { FirstCrew,type FirstModels } from './first-crew';
 import { addBox,addCylinder } from '../forklift/forklift-rigs';
@@ -21,7 +22,7 @@ export class AdvancedFlooringRoute{
   this.root=document.createElement('section');this.root.className='floor-route';this.root.dataset.route=contract.id;
   this.root.innerHTML='<header class="route-brief"><div><small>FLOORING CREW · ADVANCED CONTRACT</small><h3>'+contract.title+'</h3><p>'+contract.caption+'</p></div><button data-route-action="exit">Shifts</button></header><div class="route-scene" aria-label="3D festival site route preview"></div><div class="route-planner"><div class="route-meta"><strong data-route-stock></strong><small data-route-checkpoints></small></div><div class="route-grid" aria-label="Site plan"></div><p class="route-legend"><span>▣ Fenced</span><span>● Checkpoint</span><span>■ Planned</span></p></div><div class="route-footer"><p data-route-message aria-live="polite"></p><div class="route-buttons"><button data-route-action="undo">Undo tile</button><button data-route-action="reset">Reset</button><button data-route-action="submit">Build route</button><button data-route-action="open" hidden>Open route</button><button data-route-action="again" hidden>Play again</button></div></div>';
   host.append(this.root);this.view=this.root.querySelector('.route-scene')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.append(this.renderer.domElement);
   const scene=this.scene;scene.background=new T.Color('#88a3bb');scene.fog=new T.Fog('#88a3bb',20,48);scene.add(new T.HemisphereLight(0xe8f5ff,0x9d805f,2.1));const sun=new T.DirectionalLight(0xffecd3,2.5);sun.position.set(-5,10,7);scene.add(sun);
   const turf=document.createElement('canvas');turf.width=turf.height=256;const g=turf.getContext('2d')!;
   g.fillStyle='#718954';g.fillRect(0,0,256,256);let seed=813;const random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);

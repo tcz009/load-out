@@ -91,9 +91,9 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
       await page.evaluate(() => {
         const ff = (window as any).__loadout.forklift;
         const cargo = ff.cargos.find((c: any) => c.state === 'yard');
-        ff.fork.x = cargo.origin[0] - 1.45;
-        ff.fork.z = cargo.origin[1];
-        ff.fork.heading = Math.PI / 2;
+        ff.fork.x = cargo.origin[0];
+        ff.fork.z = cargo.origin[1] - ff.getDebugState().machine.face - 0.3;
+        ff.fork.heading = 0;
         ff.fork.speed = 0;
         ff.fork.steer = 0;
         ff.fork.lift = 0;
@@ -106,19 +106,21 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
         const ff = (window as any).__loadout.forklift;
         const cargo = ff.carry;
         const truck = ff.trucks[cargo.truck];
-        ff.fork.x = truck.x - truck.state.W * 0.25 - 1.1;
+        ff.fork.x = truck.x - truck.state.W * 0.25 - 0.2 - ff.getDebugState().machine.face;
         ff.fork.z = 0;
         ff.fork.heading = Math.PI / 2;
         ff.fork.speed = 0;
-        ff.fork.lift = 0;
+        ff.fork.lift = 0.7;
       });
       await page.waitForTimeout(150);
       await page.locator('[data-ff="primary"]').click();
-      await page.waitForTimeout(180);
+      await expect.poll(async () => page.evaluate(() => Boolean((window as any).__loadout.forklift.carry)), { timeout: 15_000 }).toBe(false);
     }
     expect(await page.evaluate(() => (window as any).__loadout.forklift.loadedCount())).toBe(2);
     await expect(page.locator('[data-ff="send"]')).toBeEnabled();
     await page.locator('[data-ff="send"]').click();
+    // Straps, the lorry going and the gate, or straight on to the score.
+    await page.locator('.end-skip').click();
     await expect(page.locator('.ff-win')).toBeVisible();
     await expect(page.locator('.ff-stars')).toHaveText('★★★');
     await expect(page.locator('.ff-win')).toContainText('Next shift');
@@ -139,7 +141,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-workshop')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().music.requestedCue)).toBe('menu');
-    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 15 shifts done');
+    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 of 15 shifts done');
     expect(errors).toEqual([]);
   });
 });

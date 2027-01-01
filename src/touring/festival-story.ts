@@ -23,7 +23,7 @@ export const weekendGap=(s:FestivalStory)=>s.chapter===1&&s.showIndex===2&&s.pha
 export const storyReputation=(s:FestivalStory)=>s.results.reduce((n,r)=>n+(r.score>=90?3:r.score>=65?2:1),0);
 export const storyDone=(s:FestivalStory)=>s.chapter===STORY_CHAPTERS.length-1&&s.phase==='chapter-complete';
 export const storyMedal=(score:number)=>score>=90?'Gold':score>=65?'Silver':'Bronze';
-export const storyLabel=(s:FestivalStory)=>s.phase==='build'?'AV build day':s.phase==='strike'?'Final strike & return':s.phase==='chapter-complete'?'Chapter complete':s.phase==='handover'?(weekendGap(s)?'Between weekends · retained site':'Overnight handover · retained site'):showFor(s).label;
+export const storyLabel=(s:FestivalStory)=>s.phase==='build'?'AV build day':s.phase==='strike'?'Final strike & return':s.phase==='chapter-complete'?'Chapter complete':s.phase==='handover'?(weekendGap(s)?'Between weekends · the site stays up':'Overnight · the site stays up'):showFor(s).label;
 function launchShow(s:FestivalStory,penalty=0):FestivalStory{
  const actor=showFor(s).act;
  // Preserve the actual built rig, while starting a fresh tagged artist manifest.
@@ -50,20 +50,20 @@ export function storyAdvanceLabel(s:FestivalStory):string|undefined{
 export function applyFestivalStory(s:FestivalStory,command:StoryCommand):StoryResult{
  if(command.kind==='next'){
   if(s.phase!=='chapter-complete'||storyDone(s))return fail(s,'Finish this chapter first.');
-  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Squirrel Park build day. Set the infrastructure once for both weekends.');
+  return accept({...s,chapter:s.chapter+1,showIndex:0,phase:'build',tour:createTour(s.chapter+1),handoverPenalty:0},command,'Squirrel Park build day. Build it once, it stays up for both weekends.');
  }
  if(command.kind==='handover'){
   if(s.phase!=='handover')return fail(s,'No overnight handover is waiting.');
   // A checked handover keeps the score. Rushing creates a visible service
   // penalty for the next programme; it is a fictional game choice only.
   const next=launchShow({...s,showIndex:s.showIndex+1,results:[...s.results,{chapter:s.chapter,day:s.showIndex,kind:'handover',score:command.checked?100:65,returned:0,manual:0}]},command.checked?0:15);
-  return accept(next,command,command.checked?'Retained AV, pit and power checked. Next programme arrives.':'The handover was rushed. Next-show score starts with a 15-point penalty.');
+  return accept(next,command,command.checked?'Stage, pit and power checked. The next act is on its way.':'The handover was rushed. Next-show score starts with a 15-point penalty.');
  }
  if(s.phase==='handover'||s.phase==='chapter-complete')return fail(s,'Use the next chapter or handover action.');
  const m=command.move,t=s.tour;
  if(m!=='crew'&&m.kind==='advance'&&canAdvance(t)){
   if(s.phase==='build'&&t.phase==='rig'){
-   return accept(launchShow({...s,results:[...s.results,result(s,'build')]}),command,'AV build signed off. Infrastructure remains installed for all show days.');
+   return accept(launchShow({...s,results:[...s.results,result(s,'build')]}),command,'Build signed off. It all stays up for every show day.');
   }
   // The closing programme uses the original headliner prepare/reveal/pack
   // lifecycle but skips the unrelated smaller artists in the Full Shift.
@@ -79,7 +79,7 @@ export function applyFestivalStory(s:FestivalStory,command:StoryCommand):StoryRe
     return accept({...completed,phase:'strike',tour:{...createTour(s.chapter),phase:'rig-strike',rig:t.rig.slice()}},command,storyMedal(record.score)+' closing show. All artist kit returned; time for the final production strike.');
    }
    const dispatched={...t,sentArtists:[...t.sentArtists,actor.id]};
-   return accept({...completed,phase:'handover',tour:dispatched},command,storyMedal(record.score)+' show. All the act’s kit is back. Infrastructure stays installed.');
+   return accept({...completed,phase:'handover',tour:dispatched},command,storyMedal(record.score)+' show. All the act’s kit is back. The stage stays up.');
   }
   if(s.phase==='strike'&&t.phase==='tour-dispatch'){
    const next=applyTourMove(t,m);if(!next.ok)return fail(s,next.message);

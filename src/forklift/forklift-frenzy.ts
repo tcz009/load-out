@@ -1,16 +1,37 @@
 import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
+import { OpeningLine } from './opening-line';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
 import {leverValue,placeStick,showLever} from '../plant/drive-controls';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
+import { loadJimV3 } from '../render/jim-v3';
 import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
+import {CONES,EDGES,FORKS_DOWN,KERB,SHIFT_M,hits,loadBox,loadCaught,machineBoxes,machineOf,pastIt,pocket,yardRow,wrap,type Box,type Lying,type Pose,type Seat} from './flatbed-yard';
+import {Loader,type Yard} from './flatbed-loader';
+import {inTheWay} from './flatbed-pack';
+import type {Yaw} from '../game/types';
+import {Banksman,TALL,type Work} from './flatbed-banksman';
+import {atGate,GATE_TURN,GateMan} from './gate-man';
+import {CREW_ROW,CrewTurn} from '../plant/crew-turn';
+import {signWord} from '../plant/banksman';
+import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {CrewCast} from '../render/crew-cast';
+import {loadCrewSkin} from '../render/crew-skin';
+import {CAB_UP,FLATBED_DRIVER,FlatbedDriver} from './flatbed-driver';
+import {leavingShot,looksAlong,strapsShot,whole,type Shot,type Subject} from './flatbed-shots';
+import {MachineLamps} from './machine-lamps';
+import {sizeOf} from './flatbed-away';
+import {GateDrawn,SendOff,StrapsDrawn,strapsFor} from './flatbed-send-off';
+import {SkipEnding} from '../ui/skip-ending';
+import {forkReach,FLEET_BED_TOP,aimedAt,balanceOf,bedLine,bedPlace,helped,loadLine,lorryBoxes,overBed,pickState,besides,setDownAt,steerFor,type Line,type Lorry,type PickState,type SetDownTry} from './flatbed-load';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
 import {markCrew} from '../venues/creative-career';
 import * as THREE from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
@@ -60,8 +81,24 @@ import {
   type ForkliftLevel,
   type ForkliftSpec,
 } from './forklift-data';
+import '../plant/banksman.css';
 import './forklift.css';
 
+/** What is still wrong with the forks, in the order a driver puts it right. */
+const PICK_WORDS: Record<PickState, string> = {
+  ready: 'Lined up. Tap PICK UP or raise the forks',
+  high: 'Lower the forks to the pallet',
+  low: 'Raise the forks to the load',
+  square: 'Square up: face the long side of the load',
+  across: 'A bit to one side. Back up and line up, or use SIDE SHIFT',
+  in: 'Drive the forks further in',
+  off: 'Drive up to the long side of a load',
+};
+const JIM_ROOM = 0.55;
+/** Keys that take the machine back from the crew. */
+const DRIVING = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'r', 'f', 't', 'g', 'z', 'c']);
+/** Where every shift starts, clear of the stock and of the lorry's way out. */
+const START = { x: -8.6, z: -6.4, heading: Math.PI / 2 };
 const SAVE_KEY = 'loadout.forklift.v1';
 const UP = 1 as const;
 const ZERO = 0 as const;
@@ -136,6 +173,8 @@ interface CargoEntity {
   group: THREE.Group;
   state: 'yard' | 'carried' | 'loaded';
   origin: [number, number];
+  /** how it stands in the yard */
+  yaw: number;
 }
 
 interface RuntimeTruck {
@@ -180,7 +219,28 @@ export class ForkliftFrenzy {
   private envAnimated: { obj: THREE.Object3D; axis: 'y' | 'z'; phase: number; amp: number; base: number }[] = [];
   private mode: 'hub' | 'play' | 'result' = 'hub';
   /** True after a valid Strap & Send while the loading board closes. */
+  /** The load is safe and strapping up: the clock has stopped and the result is saved. */
   private finishing = false;
+  private sendOff: SendOff | null = null;
+  private gate: GateDrawn | null = null;
+  private straps: StrapsDrawn[] = [];
+  private skipper: SkipEnding | null = null;
+  /** Who has the forklift: the player, or the crew for one move or all of it. */
+  private readonly turn = new CrewTurn();
+  private hands: Loader | null = null;
+  private tries = 0;
+  /** Seconds the player has had it, for a shift against the clock. */
+  private own = 0;
+  /** Terry, who sees the driver in when a tall load hides the bed, and Lee on the gate. */
+  /** Who is at the wheel, and where the machine was when the picture was last taken from the seat. */
+  private driver: FlatbedDriver | null = null;
+  private cabAt: { x: number; z: number; heading: number } | null = null;
+  private banksman: Banksman | null = null;
+  private terry: { crew: ReturnType<typeof makeMojoCrew>; cast: CrewCast } | null = null;
+  private lee: GateMan | null = null;
+  private result: { stars: number; score: number; cues: () => void } | null = null;
+  /** The player only has the machine back during the finish to drive it out of the lorry's way. */
+  private get handsOffNow(): boolean { return this.finishing && this.sendOff?.stage !== 'clear'; }
   private level: ForkliftLevel = FORKLIFT_LEVELS[0];
   private levelIndex = 0;
   private spec: ForkliftSpec = FORKLIFTS[0];
@@ -188,15 +248,24 @@ export class ForkliftFrenzy {
   private trucks: RuntimeTruck[] = [];
   private cargos: CargoEntity[] = [];
   private carry: CargoEntity | null = null;
+  /** How the load on the forks lies on them. */
+  private seat: Seat | null = null;
+  /** The player asked for the load to go down: the forks lower until it stands. */
+  private lowering = false;
+  /** Seconds the lever has been held down on a load that already stands. */
+  private resting = 0;
+  /** How far below the forks a load just taken still is, while they take the weight. */
+  private slack = 0;
+  /** Loads settling the last few inches into place. */
+  private settling: { group: THREE.Group; from: THREE.Vector3; turn: THREE.Quaternion; to: THREE.Vector3; end: THREE.Quaternion; t: number }[] = [];
   private carriedTargetTruck = -1;
   private ghost: THREE.Group | null = null;
   private jim: SiteJim | null = null;
   private jimSpot: Spot = { x: 0, z: 0 };
   /** On some shifts he has a truck of his own to move. */
   private jimDrive: JimDrive | null = null;
-  /** How far the follow view has turned to watch him, 0 to 1, and how long the controls have been left alone. */
-  private watching = 0;
-  private handsOff = 0;
+  /** Where the finish is being watched from. */
+  private stand: { off: SendOff; stage: string; next: number; tall: boolean; eye: THREE.Vector3 } | null = null;
   private readonly crewKit: CrewKitDef;
   /** Seconds of opening brief left; the clock waits for it unless you drive off. */
   private briefing = 0;
@@ -296,11 +365,11 @@ export class ForkliftFrenzy {
     this.root = document.createElement('div');
     this.root.className = 'ff-root';
     this.root.dataset.mode = 'hub';
-    this.root.innerHTML = `<canvas class="ff-canvas" aria-label="Forklift Frenzy driving view"></canvas><div class="ff-ui"></div>`;
+    this.root.innerHTML = `<canvas class="ff-canvas" aria-label="Forklift Frenzy driving view"></canvas><p class="ff-warming" role="status"></p><div class="ff-ui"></div>`;
     host.appendChild(this.root);
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
     this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -350,6 +419,8 @@ export class ForkliftFrenzy {
       controls:{mode:this.driveButtons?'buttons':'stick',throttle:this.input.throttle,steer:this.input.steer,lift:this.input.lift,tilt:this.input.tilt,shift:this.input.shift,activePointer:this.joystick.pointer!==null,held:[...this.held]},
       pickupReady: this.pickupAlignment() === 'ready',
       fork: { ...this.fork },
+      driver: this.driver?.snapshot() ?? null,
+      machine: { ...machineOf(this.spec.id) },
       cargoArt:this.cargos.map(c=>({id:c.loadId,art:c.visual.artState})),
       dropsides: this.trucks.map((truck) => ({ truckId: truck.spec.id, ...truck.rig.getDropsideState() })),
       fleet: {
@@ -417,21 +488,15 @@ export class ForkliftFrenzy {
     if (this.finishing) {
       this.celebrationTime += step;
       this.beaconClock += step;
-      this.updateCamera(step);
+      this.stepSendOff(step);
       this.renderer.render(this.scene, this.camera);
-      if (this.dropsidesClosed()) {
-        this.finishing = false;
-        this.completeLevel();
-      }
       return;
     }
     if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
-    // Briefing is free while stationary, but real driving always advances time.
-    if (this.briefing <= 0 || this.introDriving) this.elapsed += step;
+    if (this.turn.on) this.introDriving = true;
     this.briefing = Math.max(0, this.briefing - step);
     this.celebrationTime += step;
     this.beaconClock += step;
-    this.hitCooldown = Math.max(0, this.hitCooldown - step);
     this.toastTimer = Math.max(0, this.toastTimer - step);
     this.gafferTimer = Math.max(0, this.gafferTimer - step);
     for (const item of this.envAnimated) {
@@ -439,19 +504,147 @@ export class ForkliftFrenzy {
       if (item.axis === 'y') item.obj.rotation.y = item.base + v;
       else item.obj.rotation.z = item.base + v;
     }
-    this.readInputs();
-    this.stepForklift(step);
-    this.updateForkRig(step);
-    this.updateCarried();
+    if (this.hands) this.hands.spare = 6;
+    // Terry's hands and feet keep the job's time, so they stay together when the crew work at 2x and 4x.
+    const job=this.turn.run(step, (dt) => this.work(dt));
+    this.drawTerry(job);
     this.updatePickupGuide();
     this.updateGhost();
+    this.lookForRoom();
     this.updateCamera(step);
     this.updateYardAudio(step);
     this.updateHud();
+    this.ui.dataset.rendered = 'true';
     this.tickConfetti(step);
-    if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
+    if (this.level.timeLimit && this.own >= this.level.timeLimit) this.failRun();
     if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
+    if (this.opening.due()) { this.root.dataset.drawn = 'true'; this.sayOpening(); }
+    if (this.warming) return;
     this.renderer.render(this.scene, this.camera);
+    this.opening.drew();
+  }
+
+  /** One small step of the yard: whoever has the machine drives it. False once the lorry is being sent. */
+  private work(dt: number): boolean {
+    // Briefing is free while stationary, but real driving always advances time.
+    if ((this.briefing <= 0 || this.introDriving) && !this.warming) { this.elapsed += dt; if (!this.turn.on) this.own += dt; }
+    this.hitCooldown = Math.max(0, this.hitCooldown - dt);
+    this.takeHands(dt);
+    if (this.finishing) return false;
+    this.stepForklift(dt);
+    this.updateForkRig(dt);
+    this.slack = Math.max(0, this.slack - dt * 1.1);
+    this.updateCarried();
+    this.updateSettling(dt);
+    this.banksman?.step(dt, this.approaching());
+    return true;
+  }
+
+  // ----- The crew, and the three buttons that ask them -------------------------
+
+  private crewPress(k: string): void {
+    if (this.mode !== 'play' || this.destroyed || this.manualPause || this.paused || this.handsOffNow) return;
+    const changed = this.turn.press(k);
+    if (changed === null) return;
+    if (changed) {
+      this.clearInputs();
+      this.tries = 0;
+      this.hands = this.turn.on ? this.newHands() : null;
+    }
+    this.updateHud();
+  }
+
+  private newHands(): Loader {
+    const hands = new Loader(Math.floor(this.elapsed * 60) + this.tries * 101 + 1, 7).begin(this.yard());
+    if (this.finishing) hands.leave({ x: START.x, z: START.z, heading: START.heading });
+    return hands;
+  }
+
+  /** The player has touched something: it is theirs at once. */
+  private yours(): void {
+    if (!this.turn.on) return;
+    this.turn.off();
+    this.hands = null;
+    this.updateHud();
+  }
+
+  private crewsPress = false;
+  /** What stops the forks going up or down. */
+  private heldUp: { part: string; id: string } | null = null;
+  private takeHands(dt: number): void {
+    this.readInputs();
+    if (this.turn.on && Object.values(this.input).some((v) => typeof v === 'number' && Math.abs(v) > 0.02)) this.yours();
+    if (!this.turn.on) return;
+    const hands = this.hands ??= this.newHands();
+    const ready = !this.finishing && !this.carry && this.isReadyToSend();
+    if (this.turn.over(this.finishing ? 'clear' : ready ? 'send' : this.carry ? `on ${this.carry.uid}` : `fetch ${this.loadedCount()}`)) {
+      this.hands = null;
+      return;
+    }
+    if (ready) { this.tryFinish(); this.hands = null; return; }
+    const fk = this.fork, want = hands.step(this.yard(), dt);
+    // A load on its way down is left alone; crooked forks are put straight before they are used.
+    if (this.lowering) Object.assign(want, { throttle: 0, lift: 0 });
+    const straight = (v: number): number => (Math.abs(v) > 0.03 ? -Math.sign(v) : 0);
+    Object.assign(this.input, { throttle: want.throttle, steer: -want.steer, lift: want.lift, tilt: straight(fk.tilt), shift: this.carry ? 0 : -straight(fk.shift) });
+    if (want.press) {
+      const had = this.carry;
+      this.crewsPress = true;
+      this.primaryAction();
+      this.crewsPress = false;
+      if (!had && this.carry) hands.taken();
+    }
+    if (!hands.lost) return;
+    // Another go with fresh eyes, and if that is no good the player is told what will help.
+    if (++this.tries < 4) { this.hands = this.newHands(); return; }
+    this.yours();
+    this.toast('No way round from here. Drive into the open, then press the crew button again.');
+  }
+
+  /** What the banksman can see of the machine and its load. */
+  private approaching(): Work {
+    const pose = this.pose(), base = { machine: machineOf(this.spec.id), pose, speed: this.fork.speed, steer: this.fork.steer, forks: this.forkHeight(), seat: this.seat };
+    const none: Work = { ...base, lorry: null, index: 0, z: 0, half: 0, need: null };
+    if (!this.carry || !this.seat || this.seat.height < TALL || this.finishing) return none;
+    const index = this.carry.truck, line = this.assistLine(), load = this.carriedBox()!;
+    if (!line || Math.abs(wrap(line.heading - pose.heading)) > 1.1) return none;
+    const spot = this.spot(), left = this.assistGap(line), place = spot && 'place' in spot.put ? spot.put.place : null;
+    if (left > 8 || left < -1.5) return none;
+    const half = Math.abs(Math.sin(load.yaw)) * load.hw + Math.abs(Math.cos(load.yaw)) * load.hd;
+    return { ...base, lorry: this.lorries()[index]!, index, z: place ? place.z : line.z, half, need: { left, ask: place ? 0 : this.fork.steer - steerFor(pose, line), speed: this.fork.speed, on: !!place } };
+  }
+
+  private drawTerry(job: number): void {
+    if (!this.terry || !this.banksman) return;
+    this.banksman.pose(this.terry.crew.actors[0]!, this.beaconClock, THREE.Vector3, this.gafferReducedMotion);
+    this.terry.cast.update(job, this.camera, this.renderer.domElement.height);
+  }
+
+  /** Somebody at the wheel, once the machine and the person are both here. */
+  private seatDriver(rig: ForkliftRig): Promise<void> {
+    return Promise.all([loadCrewSkin(FLATBED_DRIVER), rig.loadFleetModel()]).then(([model]) => {
+      const body = rig.fleet.code ? rig.fleetModel?.node(rig.fleet.code) : null;
+      if (!this.destroyed && this.rig === rig && model && body) this.driver = FlatbedDriver.seat(body, model);
+    });
+  }
+
+  /** Terry and Lee, once their models are here. Without them the job runs just the same. */
+  private bringCrew(): Promise<void> {
+    const level = this.trucks;
+    return Promise.all([loadCrewSkin('terry'), loadCrewSkin('lee')]).then(([terry, lee]) => {
+      if (this.destroyed || this.trucks !== level) return;
+      if (terry) {
+        const crew = makeMojoCrew('crew', 1), cast = new CrewCast(this.audio);
+        cast.add('terry', crew.actors[0]!, terry);
+        this.scene.add(crew.actors[0]!.root);
+        this.terry = { crew, cast };
+        this.banksman = new Banksman(this.lorries());
+      }
+      if (lee && this.gate && this.sendOff?.stage === 'straps' && !this.finishing) {
+        this.lee = new GateMan(lee, this.scene, this.gate, this.audio, (events) => this.audio.requestVoice(events), this.gafferReducedMotion);
+        this.sendOff.hold = { ...GATE_TURN };
+      }
+    });
   }
 
   private bindEvents(): void {
@@ -516,7 +709,7 @@ export class ForkliftFrenzy {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (this.mode !== 'play' || this.destroyed || this.finishing) return;
+    if (this.mode !== 'play' || this.destroyed || this.handsOffNow) return;
     const target = event.target as HTMLElement | null;
     if (target?.matches('input, textarea, select')) return;
     const key = event.key.toLowerCase();
@@ -527,6 +720,7 @@ export class ForkliftFrenzy {
     const heldControl=target?.closest<HTMLElement>('[data-ff-hold]');
     if(heldControl&&(key===' '||key==='enter')){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat){const action=heldControl.dataset.ffHold!;this.heldKeyboard.set(key,action);this.held.add(action);heldControl.classList.add('is-held');}return;}
     this.keys.add(key);
+    if (DRIVING.has(key)) this.yours();
     if (event.repeat) return;
     if (key === 'v') this.cycleCamera();
     if (key === 'x') this.toggleForkView();
@@ -536,7 +730,8 @@ export class ForkliftFrenzy {
     if (key === 'e') this.toggleCreep();
     if (key === 'h') this.horn();
     if (key === ' ' || key === 'enter') this.primaryAction();
-    if (key === 'b') this.toggleAssist();
+    if (key === 'n') this.toggleAssist();
+    if (key === 'b') this.crewPress('crew-whole');
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
@@ -544,6 +739,8 @@ export class ForkliftFrenzy {
   };
 
   private onUiClick = (event: MouseEvent): void => {
+    const crew = (event.target as Element | null)?.closest<HTMLElement>('[data-pt^=crew-]');
+    if (crew) { this.crewPress(crew.dataset.pt!); return; }
     const el = (event.target as Element | null)?.closest<HTMLElement>('[data-ff]');
     if (!el) return;
     const action = el.dataset.ff;
@@ -573,6 +770,7 @@ export class ForkliftFrenzy {
     } else if (action === 'primary') {
       this.primaryAction();
     } else if (action === 'send') {
+      this.yours();
       this.tryFinish();
     } else if (action === 'retry') {
       this.startLevel(this.levelIndex);
@@ -582,7 +780,7 @@ export class ForkliftFrenzy {
   };
 
   private onUiPointerDown = (event: PointerEvent): void => {
-    if (this.mode !== 'play'||this.manualPause||this.paused||this.finishing||(event.pointerType==='mouse'&&event.button!==0)) return;
+    if (this.mode !== 'play'||this.manualPause||this.paused||this.handsOffNow||(event.pointerType==='mouse'&&event.button!==0)) return;
     const target = (event.target as Element | null)?.closest<HTMLElement>('[data-ff-hold]');
     if (target) {
       event.preventDefault();
@@ -645,7 +843,7 @@ export class ForkliftFrenzy {
   };
 
   private onCanvasPointerDown = (event: PointerEvent): void => {
-    if (this.mode !== 'play' || this.finishing || this.manualPause || this.paused) return;
+    if (this.mode !== 'play' || this.handsOffNow || this.manualPause || this.paused) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const stick=this.nearStick(event);if(stick){this.takeStick(stick,event);return;}
     if (this.cameraMode === 'cab' || this.cameraMode === 'forks') return;
@@ -684,10 +882,10 @@ export class ForkliftFrenzy {
   }
 
   private onCameraWheel=(event:WheelEvent):void=>{
-    if(this.mode!=='play'||this.finishing)return;event.preventDefault();this.zoomOrbit(Math.exp(THREE.MathUtils.clamp(event.deltaY,-180,180)*.0022));
+    if(this.mode!=='play'||this.handsOffNow)return;event.preventDefault();this.zoomOrbit(Math.exp(THREE.MathUtils.clamp(event.deltaY,-180,180)*.0022));
   };
   private zoomOrbit(factor:number):void{
-    if(this.mode!=='play'||this.finishing)return;
+    if(this.mode!=='play'||this.handsOffNow)return;
     if(this.cameraMode!=='orbit')this.captureOrbitFromCamera();
     this.orbitDistance=THREE.MathUtils.clamp(this.orbitDistance*factor,3.5,16);this.updateHud();
   }
@@ -749,7 +947,7 @@ export class ForkliftFrenzy {
   // ----- Hub and game UI --------------------------------------------------------
 
   private togglePause():void{
-    if(this.mode!=='play'||this.finishing||this.destroyed)return;
+    if(this.mode!=='play'||this.handsOffNow||this.destroyed)return;
     this.manualPause=!this.manualPause;this.clearInputs();this.root.dataset.paused=String(this.manualPause);
     if(this.manualPause){this.reactionIdle=0;this.stopForkliftAudio({withStopSound:false});this.audio.stopVoice();this.ui.insertAdjacentHTML('beforeend',`<div class="ff-modal-backdrop ff-pause"><section class="ff-modal" role="dialog" aria-modal="true" aria-label="Shift paused"><p class="ff-kicker">SHIFT PAUSED</p><h2>Tea break?</h2><p>The clock and forklift are stopped. Your current load stays in place.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Restart</button><button class="ff-primary" data-ff="resume">Resume shift</button></div></section></div>`);this.ui.querySelector<HTMLElement>('[data-ff=resume]')?.focus();}
     else{this.ui.querySelector('.ff-pause')?.remove();this.lastTime=performance.now();this.startForkliftAudio();this.ui.querySelector<HTMLElement>('[data-ff=pause]')?.focus();}
@@ -774,20 +972,20 @@ export class ForkliftFrenzy {
           <p class="ff-lede">${FORKLIFT_LEVELS.length} shifts across indoor and outdoor yards. Drive, lift, line it up and stack it lovely. The Gaffer's got the tea on.</p>
           <div class="ff-star-total">★ <strong>${forkliftStars()}</strong> <span>/ ${FORKLIFT_LEVELS.length*3} forklift stars</span></div>
         </section>
-        <section class="ff-fleet">
-          <h2>THE FLEET</h2>
-          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
-        </section>
         <section>
           <h2>01–10 · FOUNDATION SHIFTS</h2>
           <div class="ff-level-grid">${FORKLIFT_LEVELS.slice(0,10).map((level,index)=>this.levelCard(level,index)).join('')}</div>
           <h2>11–15 · ROUGH-TERRAIN CHALLENGES</h2><p class="ff-terrain-intro">Mud, gravel, a protected crossing, a two-truck finale and cable-ramp recovery. Complete shift 10 to unlock the new challenges.</p><div class="ff-level-grid">${FORKLIFT_LEVELS.slice(10).map((level,index)=>this.levelCard(level,index+10)).join('')}</div>
         </section>
+        <section class="ff-fleet">
+          <h2>THE FLEET</h2>
+          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
+        </section>
         <details class="ff-how">
           <summary>HOW TO DRIVE LIKE A PRO</summary>
           <p><b>Drive:</b> left thumb joystick: touch anywhere and drag up/down to drive, left/right to steer together. Small movement means slow travel. Alternatively tap BUTTONS for hold-to-drive arrows, or use WASD / arrows. The rear wheels steer — swing wide and take it easy.</p>
           <p><b>Forks:</b> push the LIFT lever up or down with your right thumb: a little for slow, all the way for full speed, let go to stop. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
-          <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
+          <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, raise the load over the bed, pick your spot and tap <b>PUT DOWN HERE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
           <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer. Tap FREE CAM, drag to look, pinch or use + / − to zoom; tap VIEW to return to FOLLOW. FORK VIEW gives a close-up of your forks. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · M free camera · P pause · B assist.</p>
         </details>
@@ -817,6 +1015,28 @@ export class ForkliftFrenzy {
     </button>`;
   }
 
+  private readonly opening = new OpeningLine();
+  /** The yard is being made ready behind the words: nothing is drawn and the clock waits. */
+  private warming = false;
+  private warmTurn = 0;
+  private arrivals: Promise<unknown>[] = [];
+
+  /** Waits for the real machines, the kit and Jim, then has every shader built off to one side, so the first picture is
+   * the finished one and never holds the page still. A slow or missing file only costs its own few seconds. */
+  private async warmUp(): Promise<void> {
+    const turn = this.warmTurn, scene = this.scene, stale = () => this.destroyed || turn !== this.warmTurn;
+    const within = (ms: number, work: Promise<unknown>) => Promise.race([work.catch(() => undefined), new Promise((done) => setTimeout(done, ms))]);
+    this.warming = true; this.root.dataset.warming = 'true';
+    this.root.querySelector('.ff-warming')!.textContent = 'Getting the yard ready…';
+    await within(6000, Promise.all([...this.arrivals, loadJimV3()]));
+    await new Promise((done) => setTimeout(done, 60)); // Jim steps in a moment after his model does
+    if (stale()) return;
+    await within(8000, this.renderer.compileAsync(scene, this.camera));
+    if (stale()) return;
+    this.warming = false; delete this.root.dataset.warming;
+    this.root.querySelector('.ff-warming')!.textContent = '';
+  }
+
   private startLevel(index: number): void {
     this.clearLevel();
     this.levelIndex = Math.max(0, Math.min(FORKLIFT_LEVELS.length - 1, index));
@@ -825,6 +1045,7 @@ export class ForkliftFrenzy {
     this.mode = 'play';
     this.manualPause=false;this.root.dataset.paused='false';
     this.finishing = false;
+    this.result = null;
     this.elapsed = 0;
     this.introDriving=false;
     this.damage = 0;
@@ -844,7 +1065,7 @@ export class ForkliftFrenzy {
     this.gafferTimer = 0;
     this.toastText = '';
     this.toastTimer = 0;
-    this.fork = { x: -8.6, z: -6.4, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
+    this.fork = { ...START, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
     this.clearInputs();
     this.lastTime = performance.now();
     this.buildLevelWorld();
@@ -865,18 +1086,29 @@ export class ForkliftFrenzy {
     // Moving to a new shift cuts off the previous shift’s result call.
     this.briefing = this.gafferReducedMotion ? 0 : 3.4;
     this.chat.reset();
+    // Jim waits for a picture that moves: opening a level can hold a slow phone still for seconds.
+    this.opening.arm(); delete this.root.dataset.drawn;
+    this.updateHud();
+  }
+
+  /** Jim’s first words, once the player can see the yard he is talking about. */
+  private sayOpening(): void {
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
       // could not be started (invalid id / busy engine) instead of a silent start.
       this.say('Right, crew. Load it, stack it, strap it, send it.', 'welcome');
     }
-    this.updateHud();
   }
 
   private clearLevel(): void {
+    for (const straps of this.straps) straps.dispose();
+    this.turn.off();this.hands=null;this.own=0;this.banksman=null;this.terry?.cast.dispose();this.terry?.crew.dispose();this.terry=null;this.lee?.dispose();this.lee=null;
+    this.straps = [];this.gate?.dispose();this.gate = null;this.sendOff = null;this.skipper = null;
+    this.opening.disarm();
+    this.warmTurn += 1; this.warming = false; this.arrivals = [];
     this.jim?.dispose(this.borrowed);this.jim=null;
-    this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
+    this.jimDrive?.dispose();this.jimDrive=null;this.stand=null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -884,9 +1116,12 @@ export class ForkliftFrenzy {
     }
     this.hydraulicsHeld = false;
     for (const cargo of this.cargos){for(const r of cargo.visual.borrowed)this.borrowed.add(r);cargo.visual.disposeArt();cargo.group.removeFromParent();}
-    this.cargos = [];this.carry=null;
+    this.cargos = [];this.carry=null;this.seat=null;this.socketMark=null;this.lowering=false;this.resting=0;this.slack=0;this.settling=[];this.changed();
     // Dispose the fleet GLBs (and invalidate any in-flight loads) on level
     // switch, return to the garage and overlay teardown.
+    this.driver?.dispose();
+    this.driver = null;
+    this.cabAt = null;
     this.rig?.dispose();
     this.rig = null;
     this.guide = null;
@@ -934,8 +1169,11 @@ export class ForkliftFrenzy {
       // SF44's raised front deck only exists once its GLB fit is active. Cargo
       // released while the GLB is still in flight was seated from the
       // procedural flat deck (BED_TOP); re-seat it when the fitted model lands.
-      void rig.loadFleetModel().then(() => this.reseatTruckCargo(rig));
+      this.arrivals.push(rig.loadFleetModel().then(() => this.reseatTruckCargo(rig)));
     });
+    this.sendOff = new SendOff(this.trucks.map((truck) => ({ x: truck.x, size: sizeOf(truck.spec.grid) })));
+    this.gate = new GateDrawn(this.world, this.sendOff.gate, env.secondary);
+    this.changed();
     this.spawnCargo();
     this.rig = buildForklift(this.spec);
     this.scene.add(this.rig.root);
@@ -950,8 +1188,10 @@ export class ForkliftFrenzy {
       }
     }
     this.rig.root.add(this.guide);
-    void this.rig.loadFleetModel();
+    if (this.level.environment === 'night_floodlights') this.rig.root.add(new MachineLamps(CAB_UP[this.rig.fleet.code ?? ''] ?? 0).root);
+    this.arrivals.push(this.rig.loadFleetModel(), this.seatDriver(this.rig), this.bringCrew());
     this.buildGaffer();
+    void this.warmUp();
   }
 
   private buildEnvironment(env: { sky: string; ground: string; pad: string; accent: string; secondary: string }): void {
@@ -978,21 +1218,20 @@ export class ForkliftFrenzy {
     for (let x = -12.8; x <= 13; x += 1.5) addBox(this.world, [0.08, 0.02, 0.08], [x, 0.06, 8.9], '#ffdc5d', { shadow: false });
 
     const border = '#ffd94e';
-    for (const x of [-13.8, 14.1]) addBox(this.world, [0.16, 0.42, 19.8], [x, 0.21, 0.4], env.secondary);
+    addBox(this.world, [0.16, 0.42, 19.8], [-13.8, 0.21, 0.4], env.secondary);
     for (const z of [-9.3, 10.1]) addBox(this.world, [28.1, 0.42, 0.16], [0.15, 0.21, z], border);
 
     // Common animated bunting. Tiny planes keep the draw count modest.
     for (let i = 0; i < 18; i += 1) {
-      const f = addBox(this.world, [0.23, 0.29, 0.025], [-12 + i * 1.35, 2.65 + Math.sin(i) * 0.16, 9.6], i % 2 ? env.accent : env.secondary, { shadow: false });
+      const f = addBox(this.world, [0.23, 0.29, 0.025], [-12 + i * 1.35, 2.65 + Math.sin(i) * 0.16, 10.45], i % 2 ? env.accent : env.secondary, { shadow: false });
       this.envAnimated.push({ obj: f, axis: 'z', phase: i * 0.6, amp: 0.28, base: 0 });
     }
-    for (const x of [-12.8, -3.5, 14]) for (const z of [9.3, 10.3]) {
+    for (const x of [-12.8, -3.5, 11.4]) for (const z of [10.45, 11.1]) {
       addCylinder(this.world, 0.035, 3.4, [x, 1.7, z], '#8e9cae', { metal: 0.2, seg: 6 });
     }
 
-    // Traffic cones at the edge of the operating zone. These are visual only; the operating lane stays clear.
-    const cones: [number, number][] = [[-3.1, -7.5], [-3.1, 7.5], [-12.9, -8.2], [13.1, 8.8], [13.1, -8.2]];
-    for (const [x, z] of cones) {
+    // Traffic cones by the kerb, out of the driving lane.
+    for (const [x, z] of CONES) {
       addBox(this.world, [0.4, 0.05, 0.4], [x, 0.08, z], '#ed6a2a', { rough: 0.7 });
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.52, 8), mat('#ff7a23', 0.6));
       cone.position.set(x, 0.34, z);
@@ -1005,7 +1244,7 @@ export class ForkliftFrenzy {
       addBox(this.world, [30, 0.6, 0.12], [0, 0.8, 11.9], '#3777af');
       for (let i = 0; i < 5; i += 1) addBox(this.world, [2.8, 1.55, 0.1], [-10 + i * 5, 3.15, 11.85], '#a8dff2', { rough: 0.2 });
       addBox(this.world, [7, 2.1, 0.22], [-8, 2.0, 11.6], '#8c99a7', { metal: 0.15 });
-      for (let i = 0; i < 4; i += 1) addBox(this.world, [0.55, 5, 0.55], [10.6, 2.5, 7 + i * 0.8], '#e95b3c', { metal: 0.1 });
+      for (let i = 0; i < 4; i += 1) addBox(this.world, [0.55, 5, 0.55], [10.6 + i * 0.8, 2.5, 11.3], '#e95b3c', { metal: 0.1 });
     } else if (this.level.environment === 'equipment_yard') {
       for (let i = 0; i < 4; i += 1) {
         addBox(this.world, [2.4, 1.2 + i * 0.2, 1.1], [-11.5 + i * 2.6, 0.6, 12], ['#367dce', '#f2b83e', '#3a9e76', '#e6654e'][i]);
@@ -1050,28 +1289,24 @@ export class ForkliftFrenzy {
 
   private spawnCargo(): void {
     let index = 0;
+    const row = yardRow(this.level, this.trucks.map((truck) => truck.x));
     this.level.trucks.forEach((truck, truckIndex) => {
       for (const entry of truck.cargo) {
         const load = FORKLIFT_LOADS[entry.loadId];
         if (!load) continue;
         for (let k = 0; k < entry.count; k += 1) {
-          // Oversize outdoor carriers need wider, separated pickup bays.
-          const outdoor = this.level.id >= 'FF011';
-          const columns = outdoor ? 3 : 4;
-          const col = index % columns;
-          const row = Math.floor(index / columns);
-          const x = outdoor ? -11.2 + col * 3.8 : -10.5 + col * 2.1;
-          const z = outdoor ? -6.2 + row * 3.25 : -5.5 + row * 2.2;
+          const { x, z, yaw } = row[index]!;
           const visual = buildCargoVisual(load);
           visual.group.position.set(x, (visual.dims[1] * CELL) / 2, z);
+          visual.group.rotation.y = yaw;
           visual.group.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.castShadow = true;
               child.receiveShadow = true;
             }
           });
-          this.scene.add(visual.group);void visual.loadArt();
-          this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z] });
+          this.scene.add(visual.group);this.arrivals.push(visual.loadArt());
+          this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z], yaw });
           index += 1;
         }
       }
@@ -1118,6 +1353,7 @@ export class ForkliftFrenzy {
         <button class="ff-icon-btn" data-ff="camera" id="ff-camera" aria-label="Switch camera">VIEW <small>ISO</small></button>
       </header>
       <button type="button" class="ff-timer ff-pause-btn" data-ff="pause" aria-label="Pause shift"><span aria-hidden="true">Ⅱ</span> <span id="ff-time">0:00</span><small id="ff-par">par ${Math.floor(this.level.parTime / 60)}:${String(this.level.parTime % 60).padStart(2, '0')}</small></button>
+      <div class="ff-crew">${CREW_ROW}</div><div class="ff-sign" id="ff-sign" aria-live="polite"></div>
       <aside class="ff-objective" id="ff-objective">
         <div class="ff-objective-head"><strong>LOAD THE FLATBED</strong><span id="ff-count">0 / ${this.requiredCount()}</span></div>
         ${objective}
@@ -1135,7 +1371,7 @@ export class ForkliftFrenzy {
           <div class="ff-drive-tools"><button class="ff-icon-btn ff-creep" data-ff="creep" id="ff-creep" aria-label="Creep speed" aria-pressed="false">PRECISION<small>OFF</small></button><button class="ff-icon-btn" data-ff="drive-controls" aria-label="Switch stick or direction buttons" aria-pressed="false">BUTTONS</button></div>
         </div>
         <div class="ff-hydraulics" role="group" aria-label="Separate mast controls"><div class="ff-rockers">
-          <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀</button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶</button></div>
+          <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀<small>BACK</small></button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶<small>FWD</small></button></div>
           <div class="ff-hold-row"><span>SIDE SHIFT</span><button data-ff-hold="shift-left" aria-label="Side shift left">←</button><button data-ff-hold="shift-right" aria-label="Side shift right">→</button></div></div>
           <div class="pt-mast pt-lift" role="group" aria-label="Fork lift lever. Slide up to raise, down to lower; further is faster"><button data-ff-hold="lift-up" aria-label="Raise forks">▲<small>LIFT</small></button><button data-ff-hold="lift-down" aria-label="Lower forks">▼<small>LOWER</small></button><b class="pt-lever-knob" aria-hidden="true"></b></div>
         </div>
@@ -1170,10 +1406,7 @@ export class ForkliftFrenzy {
     const seconds = Math.floor(this.elapsed);
     text('ff-time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
     text('ff-count', `${this.loadedCount()} / ${this.requiredCount()}`);
-    const balance = document.getElementById('ff-balance');
-    const metrics = this.truckMetrics();
-    text('ff-balance', String(metrics.minBalance));
-    if (balance) balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
+    text('ff-balance', String(this.truckMetrics().minBalance));
     text('ff-damage', String(this.damage));
     const surface=surfaceAt(this.level.terrain,this.fork.x,this.fork.z);this.root.dataset.surface=surface;if(this.level.terrain)text('ff-surface',SURFACE_LABEL[surface]);
     // Only rewrite text nodes when their value changes. Replacing a button's
@@ -1217,31 +1450,70 @@ export class ForkliftFrenzy {
     // caption slot only while it actually holds static guidance (no empty bar).
     const captionBar = document.getElementById('ff-caption');
     if (captionBar) captionBar.style.display = this.gafferTimer > 0 && this.gafferText ? '' : 'none';
+    // Nothing to press while the straps go on and the lorry leaves.
+    this.ui.toggleAttribute('data-watch', this.handsOffNow);
+    this.ui.dataset.phase = this.finishing ? this.sendOff?.stage ?? '' : this.mode;
     text('ff-prompt', this.promptText());
-    text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP');
+    this.turn.draw(this.ui);
+    const word = signWord(this.banksman?.sign ?? null), sign = document.getElementById('ff-sign');
+    if (sign && sign.dataset.said !== word) { sign.dataset.said = word; sign.innerHTML = word; }
+    text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'SET DOWN' : 'PUT DOWN HERE') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
     if (send) {
-      const ready = this.isReadyToSend();
+      const ready = !this.finishing && this.isReadyToSend();
       if (send.disabled === ready) send.disabled = !ready;
       send.classList.toggle('is-ready', ready);
     }
   }
 
+  /** What the player is told when a load on a lorry leaves no room for one still to come. Worked out a little at a time, once for each way the lorries stand. */
+  private room: { key: string; work: ReturnType<typeof inTheWay> | null; truck: number; found: { move: string; of: string } | null } = { key: '', work: null, truck: 0, found: null };
+  private lookForRoom(spare = 2): void {
+    if (this.turn.on || this.finishing) return;
+    const lorries = this.lorries(), key = `${this.level.id} ${this.carry?.uid ?? ''} ${lorries.map((l) => l.state.pieces.map((p) => `${p.uid}@${p.pos}`).join()).join('|')}`, room = this.room;
+    const start = (truck: number) => {
+      const quarter = (yaw: number) => ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4 as Yaw, lorry = lorries[truck], free = new Set(this.loose().map((b) => b.id));
+      room.truck = truck;
+      room.work = lorry ? inTheWay(lorry, this.cargos.filter((c) => c.truck === truck && c.state !== 'loaded').map((c) => ({ uid: c.uid, typeId: c.typeId, yaw: quarter(c.yaw + Math.PI / 2) })),
+        lorry.state.pieces.filter((p) => free.has(p.uid)).map((p) => ({ uid: p.uid, typeId: p.typeId, yaw: p.yaw }))) : null;
+    };
+    if (room.key !== key) { room.key = key; room.found = null; start(0); }
+    const from = performance.now();
+    while (room.work) {
+      const next = room.work.next();
+      if (next.done) { room.found = next.value; if (next.value) room.work = null; else start(room.truck + 1); }
+      if (performance.now() - from >= spare) break;
+    }
+  }
+
+  /** The hint for it, or null when all is well or the player is already at that load. */
+  private roomWords(): string | null {
+    const found = this.room.found, name = (uid: string) => this.cargos.find((c) => c.uid === uid)?.label.split(' · ')[0] ?? 'that load';
+    if (!found) return null;
+    if (this.carry) return this.carry.uid === found.of ? `Put this down: ${name(found.move)} has to move first` : null;
+    return this.aimed()?.id === found.move ? null : `Move ${name(found.move)} first: no room for ${name(found.of)}`;
+  }
+
   private promptText(): string {
     if (this.mode !== 'play') return '';
+    if (this.turn.on && !this.handsOffNow) return this.finishing ? 'Crew: driving clear of the lorry' : this.hands?.part === 'think' ? 'Crew: working out the way round' : this.carry ? `Crew: loading ${this.carry.label}` : 'Crew: going for the next load';
+    if (this.finishing) return this.sendOff?.stage === 'clear' ? this.sendOff.blockedBy(this.machineShapes()) ? 'Strapped down. Drive the forklift out of the lorry’s way' : 'Hold on, the gate is opening' : '';
+    const room = this.roomWords();
+    if (room && !this.lowering) return room;
     if (this.carry) {
-      if (this.carriedTargetTruck >= 0) return `Release ${this.carry.label} onto ${FLATBEDS[this.level.trucks[this.carriedTargetTruck].flatbedId].short} — heavy low, stackers high`;
-      return 'Drive to the flatbed and watch for the green placement preview';
+      const spot = this.spot(), name = this.trucks.length > 1 ? `lorry ${String.fromCharCode(65 + this.carry.truck)}` : 'the lorry';
+      if (this.lowering) return 'Going down';
+      if (spot && 'place' in spot.put) return 'Tap SET DOWN for the green mark, or drive on';
+      if (spot && 'why' in spot.put) return spot.put.why;
+      const lorry = this.lorries()[this.carry.truck]!;
+      if (this.forkHeight() < FLEET_BED_TOP && Math.abs(lorry.x - this.fork.x) < 6.5) return 'Hold LIFT until the load is above the bed';
+      return `Drive to ${name}. You choose where on the bed it goes`;
     }
-    if (this.cameraMode === 'forks') {
-      const state = this.pickupAlignment();
-      if (state === 'ready') return 'Lined up. Tap PICK UP';
-      if (state === 'high') return 'Lower the forks to the pallet';
-      return 'Creep up and line the guides up with the pallet';
-    }
-    const target = this.nearestYardCargo();
-    if (target && Math.hypot(target.origin[0] - this.fork.x, target.origin[1] - this.fork.z) < 3.5) return `Line up with ${target.label} and tap PICK UP`;
-    return 'Use the joystick to drive. Find a pallet on the left.';
+    const load = this.aimed();
+    if (!load) return this.cameraMode === 'forks' ? 'Creep up and line the guides up with the pallet' : this.loadedCount() === this.requiredCount() ? 'All loaded. Tap STRAP & SEND' : 'Use the joystick to drive. Find a load in the row on the left.';
+    const state = this.stateFor(load);
+    if (this.cameraMode === 'forks' && state !== 'ready' && state !== 'high' && state !== 'low') return 'Creep up and line the guides up with the pallet';
+    return state === 'off' ? `Drive up to ${this.cargos.find((c) => c.uid === load.id)!.label}` : PICK_WORDS[state];
   }
 
   // ----- Input, physics and rig animation --------------------------------------
@@ -1254,47 +1526,99 @@ export class ForkliftFrenzy {
     this.input.throttle=THREE.MathUtils.clamp(forward+this.joystick.throttle,-1,1);
     this.input.steer=THREE.MathUtils.clamp(steer+this.joystick.steer,-1,1);
     this.input.lift = THREE.MathUtils.clamp((hold('lift-up') || keys.has('r') ? 1 : 0) - (hold('lift-down') || keys.has('f') ? 1 : 0) + this.lever.value, -1, 1);
-    this.input.tilt = (hold('tilt-forward') || keys.has('g') ? 1 : 0) - (hold('tilt-back') || keys.has('t') ? 1 : 0);
+    // The mast counts leaning back as more.
+    this.input.tilt = (hold('tilt-back') || keys.has('t') ? 1 : 0) - (hold('tilt-forward') || keys.has('g') ? 1 : 0);
     this.input.shift = (hold('shift-right') || keys.has('c') ? 1 : 0) - (hold('shift-left') || keys.has('z') ? 1 : 0);
   }
 
+  /** Height of the top of the forks. */
+  private forkHeight(lift = this.fork.lift): number {
+    return FORKS_DOWN + lift * (this.rig?.liftTravel ?? 2.25);
+  }
+
+  private lorries(): Lorry[] {
+    return this.trucks.map((truck) => ({ x: truck.x, state: truck.state, deck: (z, depth) => truck.rig.deckSurfaceY(z, depth), forks: forkReach(machineOf(this.spec.id)), ...(truck.rig.getDropsideState().supported ? { board: truck.rig.getDropsideState().outerM } : {}) }));
+  }
+
+  /** Everything a machine and its load have to keep out of: the stock, the lorries and what is on them, the kerbs and the cones. */
+  private solids(): Box[] {
+    return this.shapes ??= [...EDGES, ...(this.gate ? [this.gate.solid] : []), ...this.lorries().flatMap(lorryBoxes), ...(this.banksman ? [this.banksman.box] : []), ...this.cargos.filter((cargo) => cargo.state === 'yard').map((cargo) => loadBox(cargo.uid, cargo.typeId, this.lying(cargo)))];
+  }
+
+  /** Worked out once a step, and again when a load changes hands. */
+  private shapes: Box[] | null = null;
+  private free: Box[] | null = null;
+  private changed(): void {
+    this.shapes = this.free = null;
+  }
+
+  private lying(cargo: CargoEntity): Lying {
+    return { x: cargo.origin[0], z: cargo.origin[1], yaw: cargo.yaw };
+  }
+
   private stepForklift(dt: number): void {
+    this.changed();
     const fk = this.fork;
     const creep = this.isCreeping();
+    const line = this.autoAssist && this.input.throttle > 0.05 && fk.speed > 0.05 ? this.assistLine() : null;
     const grip=surfaceGrip(surfaceAt(this.level.terrain,fk.x,fk.z),!!this.carry);
-    fk.steer += (this.input.steer * (creep ? 0.65 : 1) - fk.steer) * Math.min(1, dt * 7.5);
-    const forwardLimit=(creep?Math.min(1.25,this.spec.maxSpeed):this.spec.maxSpeed)*grip.speed;
+    // The stick counts to the right, as on the screen; the machine counts its turn to the left.
+    const asked = -this.input.steer, steer = line ? helped(asked, steerFor(this.pose(), line)) : asked;
+    fk.steer += (steer * (creep ? 0.65 : 1) - fk.steer) * Math.min(1, dt * 7.5);
+    // With the help on, the last metre is taken steadily.
+    const forwardLimit=Math.min(line&&this.assistGap(line)<1.3?1.5:Infinity,(creep?Math.min(1.25,this.spec.maxSpeed):this.spec.maxSpeed)*grip.speed);
     const reverseLimit=(creep?Math.min(.95,this.spec.reverseSpeed):this.spec.reverseSpeed)*grip.speed;
     fk.speed=proportionalDriveSpeed(fk.speed,this.input.throttle,dt,this.spec.acceleration*grip.accel*(creep?.6:1),this.spec.brake,forwardLimit,reverseLimit,creep);
+    const before: Pose = { x: fk.x, z: fk.z, heading: fk.heading, shift: fk.shift };
     if (Math.abs(fk.speed) > 0.02) {
       fk.heading += (fk.speed / this.spec.wheelbase) * Math.tan(fk.steer * 0.58) * grip.steer * dt;
     }
-    const nx = fk.x + Math.sin(fk.heading) * fk.speed * dt;
-    const nz = fk.z + Math.cos(fk.heading) * fk.speed * dt;
-    let lorryContact = false;
-    let blocked = nx < BAY.minX || nx > BAY.maxX || nz < BAY.minZ || nz > BAY.maxZ;
-    if (!blocked) {
-      for (const truck of this.trucks) {
-        const hw = (truck.spec.grid[0] * CELL) / 2 + 0.58;
-        const halfLen = (truck.spec.grid[2] * CELL) / 2;
-        const dropside = truck.rig.getDropsideState();
-        const leftHw = dropside.supported && dropside.side === 'left' ? dropside.blockHalfWidthM : hw;
-        const rightHw = hw;
-        if (nx > truck.x - leftHw && nx < truck.x + rightHw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
-          blocked = true;
-          lorryContact = true;
-          break;
+    const machine = machineOf(this.spec.id), forks = this.forkHeight(), solids = this.solids();
+    const along = (heading: number): Pose => ({ x: fk.x + Math.sin(heading) * fk.speed * dt, z: fk.z + Math.cos(heading) * fk.speed * dt, heading, shift: fk.shift });
+    const strikes = (next: Pose) => hits(machine, { pose: before, forks }, { pose: next, forks }, this.seat, solids);
+    let struck = strikes(along(fk.heading));
+    // No room to turn there, but there may be to go straight.
+    if (struck && fk.heading !== before.heading && !strikes(along(before.heading))) {
+      struck = null;
+      fk.heading = before.heading;
+    }
+    // Going on beside another load or the cab it slides along it on the forks, the way they do. The machine eases up while it does.
+    if (struck?.part === 'load' && Math.abs(fk.speed) < 2.4 && (struck.id === 'cab' || this.cargos.some((cargo) => cargo.uid === struck!.id && cargo.state === 'loaded'))) {
+      const seat = this.seat!, to = along(fk.heading), square = wrap(Math.round((fk.heading + seat.yaw) / (Math.PI / 2)) * (Math.PI / 2) - fk.heading - seat.yaw);
+      const clear = (across: number, yaw: number) => ({ ...seat, across: seat.across + across, yaw: seat.yaw + yaw });
+      // A gap can be exactly as wide as the load, so it goes over by just what it takes to pass, not by a round number.
+      const held = loadCaught(machine, before, to, forks, seat, clear(0, square), solids), past = held ? pastIt(machineBoxes(machine, to, forks, clear(0, square))[2]!, held, to.heading).filter((m) => Math.abs(m) < 0.35).sort((a, b) => Math.abs(a) - Math.abs(b)) : [];
+      for (const across of [0, ...past, 0.05, -0.05, 0.1, -0.1, 0.16, -0.16, 0.22, -0.22, 0.3, -0.3]) {
+        if (Math.abs(seat.across + across) > 0.5 || loadCaught(machine, before, to, forks, seat, clear(across, square), solids)) continue;
+        const part = Math.min(1, dt / Math.max(dt, Math.abs(across) / 0.6, Math.abs(square) / 0.9));
+        // Over and round together, or one before the other. A corner may rub a centimetre on the way, as one goes ahead while a crooked load comes square: it ends up clear.
+        const next = [clear(across * part, square * part), clear(across * part, 0), clear(0, square * part)].find((held) => (held.across !== seat.across || held.yaw !== seat.yaw || (!across && !square)) && !loadCaught(machine, before, before, forks, seat, held, solids, 0.014));
+        if (!next) continue;
+        const go = !loadCaught(machine, before, to, forks, seat, next, solids) && !hits(machine, { pose: before, forks }, { pose: to, forks }, next, solids);
+        this.seat = next;
+        fk.speed = Math.max(-0.7, Math.min(0.7, fk.speed));
+        if (!go) {
+          fk.heading = before.heading;
+          return this.afterDriving(dt, line);
         }
+        struck = null;
+        break;
       }
     }
+    const { x: nx, z: nz } = along(fk.heading);
+    const blocked = !!struck, lorryContact = !!struck && ['bed', 'cab', ...this.cargos.filter((cargo) => cargo.state === 'loaded').map((cargo) => cargo.uid)].includes(struck.id);
+    if (lorryContact && struck!.id === 'bed' && struck!.part !== 'body') this.toast(this.carry ? 'Raise the load above the bed first.' : 'Raise the forks above the bed first.');
     if (blocked) {
+      // Stopped dead: it does not turn on the spot either.
+      if (struck) fk.heading = before.heading;
       if (Math.abs(fk.speed)>.05&&Math.abs(this.input.throttle)>.05)this.easterUnsafeContact=true;
-      if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
+      if (struck?.id === 'banksman') this.toast('Whoa! Mind Terry.');
+      else if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
         void this.audio.playYard('machine.tyre_squeak', { volume: 0.85, fallback: yardFallback('machine.tyre_squeak') });
         if (this.carry) this.playCargoImpact(this.carry.typeId, 0.9);
-        this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
+        this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : lorryContact ? 'Easy, sunshine! Watch the truck.' : struck?.id.startsWith('ff-cargo') ? 'Easy, sunshine! Mind the stock.' : 'Easy, sunshine! Mind the edge.');
         if (!this.reactions.impact(frenzyImpactKind(lorryContact,this.carry),this.elapsed,events=>this.sayCues([...events]))) this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
@@ -1308,10 +1632,30 @@ export class ForkliftFrenzy {
       fk.z = nz;
       fk.roll += (fk.speed / this.rig!.wheelRadius) * dt;
     }
-    const liftInput = this.input.lift > 0 && this.dropsideLocksLift() ? 0 : this.input.lift;
-    fk.lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt));
+    this.afterDriving(dt, line);
+  }
+
+  /** The lift, the tilt and the side shift. */
+  private afterDriving(dt: number, line: Line | null): void {
+    const fk = this.fork, machine = machineOf(this.spec.id);
+    if (this.lowering && (Math.abs(this.input.throttle) > 0.2 || this.input.lift > 0)) this.lowering = false;
+    const wanted = this.lowering ? -1 : this.input.lift, liftInput = wanted > 0 && this.dropsideLocksLift() ? 0 : wanted;
+    // Raising the forks under a load they are right under picks it up.
+    if (liftInput > 0 && !this.carry && fk.speed < 0.3) {
+      const load = this.aimed();
+      if (load && this.stateFor(load) === 'ready') this.take(load);
+    }
+    const from = fk.lift, lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt)), here: Pose = { x: fk.x, z: fk.z, heading: fk.heading, shift: fk.shift };
+    this.heldUp = hits(machine, { pose: here, forks: this.forkHeight() }, { pose: here, forks: this.forkHeight(lift) }, this.seat, this.solids());
+    if (!this.heldUp) fk.lift = lift;
+    if (this.carry && liftInput < 0) this.settleDown(dt, from);
+    else this.resting = 0;
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
-    fk.shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2));
+    // The side shift only helps while the machine is rolling up to its place.
+    // The same on the way down, once the player has asked for it.
+    const nudge = !this.input.shift && (line ? this.assistGap(line) < 1.6 : this.autoAssist && this.lowering && this.carriedTargetTruck >= 0) ? THREE.MathUtils.clamp(this.aside() * 8, -1, 1) : 0;
+    const shift = Math.max(-1, Math.min(1, fk.shift + (-this.input.shift || nudge) * dt * 1.2)), up = this.forkHeight();
+    if (!hits(machine, { pose: { ...here, shift: fk.shift }, forks: up }, { pose: { ...here, shift }, forks: up }, this.seat, this.solids())) fk.shift = shift;
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
     this.reactionIdle = Math.abs(fk.speed)<.05 && Math.abs(this.input.throttle)<.05 && Math.abs(this.input.steer)<.05 && !this.input.lift && !this.input.tilt && !this.input.shift ? this.reactionIdle+dt : 0;
   }
@@ -1323,7 +1667,8 @@ export class ForkliftFrenzy {
     rig.root.position.set(fk.x, 0, fk.z);
     rig.root.rotation.y = fk.heading;
     for (const wheel of rig.wheels) {
-      wheel.pivot.rotation.y = wheel.rear ? fk.steer * 0.52 : 0;
+      // It steers at the back: the tail goes out, so the back wheels turn away from the bend.
+      wheel.pivot.rotation.y = wheel.rear ? -fk.steer * 0.52 : 0;
       wheel.spin.rotation.x = fk.roll * (wheel.rear ? 1 : 1.05);
     }
     rig.mastPivot.rotation.x = -fk.tilt * 0.24;
@@ -1336,7 +1681,9 @@ export class ForkliftFrenzy {
       chain.scale.y = length;
       chain.position.y = rig.carriage.position.y + length / 2;
     }
-    rig.syncFleet({ steer: fk.steer, roll: fk.roll, lift: fk.lift, tilt: fk.tilt, shift: fk.shift });
+    rig.syncFleet({ steer: -fk.steer, roll: fk.roll, lift: fk.lift, tilt: fk.tilt, shift: fk.shift });
+    const { throttle, lift, tilt, shift } = this.input;
+    this.driver?.sync({ steer: -fk.steer, speed: fk.speed, throttle, lift: this.lowering ? -1 : lift, tilt, shift }, dt);
     this.beaconClock += dt;
     const glow = this.paused ? 0.15 : 0.5 + Math.max(0, Math.sin(this.beaconClock * 9)) * 1.2;
     rig.setBeaconGlow(glow);
@@ -1354,16 +1701,27 @@ export class ForkliftFrenzy {
       if (cargo.group.parent !== socket) {
         cargo.group.removeFromParent();
         socket.add(cargo.group);
-        cargo.group.position.set(0, (cargo.visual.dims[1] * CELL) / 2, 0);
-        cargo.group.rotation.set(0, 0, 0);
       }
+      cargo.group.position.set(this.seat!.across, (cargo.visual.dims[1] * CELL) / 2 - this.slack, this.seat!.ahead - this.socketAhead(socket));
+      cargo.group.rotation.set(0, this.seat!.yaw, 0);
       return;
     }
-    // The pallet sits on the fork tips; keeping it a child of the root makes it follow the steer and tilt.
-    const fk = this.fork;
-    cargo.group.position.set(fk.shift * 0.3, 0.35 + fk.lift * this.rig.liftTravel + 0.18, this.spec.wheelbase / 2 + 0.63 + this.spec.forkLength * 0.45);
-    cargo.group.rotation.set(-fk.tilt * 0.24, 0, 0);
+    // Until the drawn machine is in, a child of the root follows the steer and tilt just as well.
+    const fk = this.fork, seat = this.seat!;
+    cargo.group.position.set(seat.across + fk.shift * 0.3, this.forkHeight() + (cargo.visual.dims[1] * CELL) / 2 - this.slack, seat.ahead);
+    cargo.group.rotation.set(-fk.tilt * 0.24, seat.yaw, 0);
   }
+
+  /** How far the drawn forks' own mark is ahead of the middle of the machine. */
+  private socketAhead(socket: THREE.Object3D): number {
+    if (this.socketMark?.socket !== socket) {
+      const v = new THREE.Vector3();
+      this.rig!.root.updateWorldMatrix(true, true);
+      this.socketMark = { socket, ahead: this.rig!.root.worldToLocal(socket.getWorldPosition(v)).z };
+    }
+    return this.socketMark.ahead;
+  }
+  private socketMark: { socket: THREE.Object3D; ahead: number } | null = null;
 
   /**
    * Re-seat cargo already placed on a flatbed after its asynchronous GLB fit
@@ -1386,48 +1744,105 @@ export class ForkliftFrenzy {
     }
   }
 
-  private nearestYardCargo(): CargoEntity | null {
-    let best: CargoEntity | null = null;
-    let bestDistance = Infinity;
-    for (const cargo of this.cargos) {
-      if (cargo.state !== 'yard') continue;
-      const distance = Math.hypot(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = cargo;
-      }
-    }
-    return bestDistance < 4 ? best : null;
+  private pose(): Pose {
+    return { x: this.fork.x, z: this.fork.z, heading: this.fork.heading, shift: this.fork.shift };
   }
 
-  private nearestTruck(): { index: number; distance: number } | null {
-    let best: { index: number; distance: number } | null = null;
-    for (const [index, truck] of this.trucks.entries()) {
-      const halfW = (truck.spec.grid[0] * CELL) / 2;
-      const halfD = (truck.spec.grid[2] * CELL) / 2;
-      const dx = Math.max(0, Math.abs(this.fork.x - truck.x) - halfW);
-      const dz = Math.max(0, Math.abs(this.fork.z - truck.z) - halfD);
-      const distance = Math.hypot(dx, dz);
-      if (!best || distance < best.distance) best = { index, distance };
-    }
-    return best;
+  /** Every load that can be picked up now, in the yard or off a lorry. */
+  private loose(): Box[] {
+    if (this.free) return this.free;
+    const onTop = (uid: string, state: CargoState): boolean => {
+      const piece = state.pieces.find((p) => p.uid === uid)!, [w, h, d] = state.dimsOfPiece(piece), y = piece.pos[1] + h;
+      if (y >= state.H) return false;
+      for (let x = piece.pos[0]; x < piece.pos[0] + w; x += 1) for (let z = piece.pos[2]; z < piece.pos[2] + d; z += 1) if (state.getCell(x, y, z)) return true;
+      return false;
+    };
+    const free = new Set(this.cargos.filter((c) => c.state === 'yard' || (c.state === 'loaded' && !onTop(c.uid, this.trucks[c.truck]!.state))).map((c) => c.uid));
+    return this.free = this.solids().filter((box) => free.has(box.id));
   }
 
-  private pickupAlignment(cargo = this.nearestYardCargo()): 'ready' | 'high' | 'off' {
-    if (!cargo || this.carry) return 'off';
-    const fk = this.fork;
-    const dx = cargo.origin[0] - fk.x;
-    const dz = cargo.origin[1] - fk.z;
-    const forward = dx * Math.sin(fk.heading) + dz * Math.cos(fk.heading);
-    const lateral = dx * Math.cos(fk.heading) - dz * Math.sin(fk.heading) - fk.shift * 0.3;
-    const forkBase = this.rig?.mastPivot.position.z ?? this.spec.wheelbase / 2 + 0.47;
-    if (forward < forkBase - 0.1 || forward > forkBase + this.spec.forkLength + 0.25 || Math.abs(lateral) > 0.24 || Math.abs(fk.tilt) > 0.35) return 'off';
-    return fk.lift <= 0.13 ? 'ready' : 'high';
+  /** Jim and his case, with the room everybody gives them. */
+  private jimBoxes(): Box[] {
+    return [this.jimDrive?.away ? this.jim!.at : this.jimSpot, this.jim?.caseSpot, ...(this.jimDrive?.path ?? [])].flatMap((at) => (at ? [{ x: at.x, z: at.z, yaw: 0, hw: JIM_ROOM, hd: JIM_ROOM, y0: 0, y1: 1.8, id: 'jim' }] : []));
+  }
+
+  /** The yard as whoever is driving sees it. */
+  private yard(): Yard {
+    const free = new Set(this.loose().map((box) => box.id)), boxes = new Map(this.solids().map((box) => [box.id, box]));
+    return {
+      pose: this.pose(), speed: this.fork.speed, forks: this.forkHeight(), machine: machineOf(this.spec.id), seat: this.seat,
+      carry: this.carry, lowering: this.lowering, solids: [...this.solids(), ...this.jimBoxes()], lorries: this.lorries(), /* only for a tidy look: weight never stops a lorry */ floor: this.level.balanceMin ?? 20,
+      stock: this.cargos.filter((cargo) => cargo !== this.carry).map((cargo) => ({ uid: cargo.uid, typeId: cargo.typeId, truck: cargo.truck, box: boxes.get(cargo.uid)!, on: cargo.state === 'loaded', free: free.has(cargo.uid) })),
+      turn: (this.spec.wheelbase / Math.tan(0.58)) * 1.12,
+    };
+  }
+
+  /** The load the forks are being driven at. */
+  private aimed(): Box | null {
+    return this.carry ? null : aimedAt(machineOf(this.spec.id), this.pose(), this.forkHeight(), this.loose());
+  }
+
+  private stateFor(load: Box | null): PickState {
+    if (!load || this.carry) return 'off';
+    const state = pickState(machineOf(this.spec.id), this.pose(), this.forkHeight(), load);
+    return state === 'ready' && Math.abs(this.fork.tilt) > 0.35 ? 'square' : state;
+  }
+
+  private pickupAlignment(): 'ready' | 'high' | 'off' {
+    const state = this.stateFor(this.aimed());
+    return state === 'ready' ? 'ready' : state === 'high' ? 'high' : 'off';
+  }
+
+  /** The load on the forks as a shape in the yard. */
+  private carriedBox(): Box | null {
+    return this.seat ? machineBoxes(machineOf(this.spec.id), this.pose(), this.forkHeight(), this.seat)[2]! : null;
+  }
+
+  /** Where the load would stand if it went down now, on which lorry, or why it cannot. */
+  private spot(): { index: number; put: SetDownTry } | null {
+    const load = this.carriedBox();
+    if (!load || !this.carry) return null;
+    const index = this.lorries().findIndex((lorry) => overBed(lorry, load));
+    if (index < 0) return null;
+    if (index !== this.carry.truck) return { index, put: { why: `That one goes on lorry ${String.fromCharCode(65 + this.carry.truck)}.` } };
+    return { index, put: setDownAt(this.lorries()[index]!, this.carry.typeId, load, this.forkHeight()) };
+  }
+
+  /** What the help steers for: in line with the load ahead, or square onto the bed where the player is heading. */
+  private assistLine(): Line | null {
+    if (!this.carry) {
+      const load = this.aimed();
+      return load && this.fork.lift < 0.95 ? loadLine(this.pose(), load) : null;
+    }
+    const lorry = this.lorries()[this.carry.truck]!, load = this.carriedBox()!, spot = this.spot();
+    return bedLine(lorry, this.pose(), load, spot && 'place' in spot.put ? spot.put.place : null);
+  }
+
+  /** How far the forks, or the load on them, are to one side of where they are going. */
+  private aside(): number {
+    const p = this.pose();
+    if (!this.carry) {
+      const load = this.aimed();
+      return load ? besides(p, p, load) - p.shift * SHIFT_M : 0;
+    }
+    const spot = this.spot();
+    return spot && 'place' in spot.put ? besides(p, this.carriedBox()!, spot.put.place) : 0;
+  }
+
+  /** Metres still to roll to the load or the bed. */
+  private assistGap(line: Line): number {
+    const p = this.pose(), along = (line.x - p.x) * Math.sin(line.heading) + (line.z - p.z) * Math.cos(line.heading), face = machineOf(this.spec.id).face;
+    if (!this.carry) {
+      const load = this.aimed();
+      return load ? along - face - Math.min(load.hw, load.hd) : Infinity;
+    }
+    const truck = this.trucks[this.carry.truck]!;
+    return along - face - (Math.abs(Math.sin(line.heading)) > 0.7 ? truck.state.W : truck.state.D) * CELL / 2;
   }
 
   private updatePickupGuide(): void {
     if (!this.guide || !this.rig) return;
-    this.guide.visible = this.cameraMode === 'forks' && !this.carry;
+    this.guide.visible = !this.carry && !this.finishing && (this.cameraMode === 'forks' || (this.autoAssist && this.aimed() !== null));
     if (!this.guide.visible) return;
     const fk = this.fork;
     this.guide.position.set(fk.shift * 0.3, 0.10, this.rig.mastPivot.position.z + 0.2 + this.spec.forkLength);
@@ -1436,40 +1851,41 @@ export class ForkliftFrenzy {
 
   private pickupCargo(): void {
     if (this.carry) return;
-    const cargo = this.nearestYardCargo();
-    if (!cargo) {
-      this.toast('No pallet close by. Drive nearer.');
+    const load = this.aimed();
+    if (!load) {
+      this.toast('Drive up to a load with the forks facing its long side.');
       this.sayCues(['forklift.miss']);
       return;
     }
-    const dist = Math.hypot(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
-    if (this.fork.lift > 0.42) {
-      this.toast('Lower the forks before picking up.');
+    const state = this.stateFor(load);
+    if (state === 'ready') {
+      this.take(load);
       return;
     }
-    if (this.cameraMode !== 'forks' && dist > (this.autoAssist ? 3.4 : 1.35)) {
-      this.toast('Too far away. Line up with the pallet.');
-      this.sayCues(['forklift.align']);
+    this.toast(PICK_WORDS[state]);
+    this.sayCues(['forklift.align']);
+  }
+
+  /** The forks take this load just as it lies on them. Nothing else moves. */
+  private take(load: Box): void {
+    const cargo = this.cargos.find((c) => c.uid === load.id)!, machine = machineOf(this.spec.id), way = pocket(this.pose(), this.forkHeight(), load)!;
+    if (cargo.state === 'loaded' && !this.trucks[cargo.truck]!.state.remove(cargo.uid)) {
+      this.toast('Take the one on top off first.');
       return;
     }
-    if (this.cameraMode === 'forks' && this.pickupAlignment(cargo) !== 'ready') {
-      this.toast(this.pickupAlignment(cargo) === 'high' ? 'Lower the forks before picking up.' : 'Line up until the guides turn green.');
-      return;
-    }
-    if (this.autoAssist && this.cameraMode !== 'forks') {
-      const heading = Math.atan2(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
-      this.fork.heading = heading;
-      this.fork.x = cargo.origin[0] - Math.sin(heading) * 1.45;
-      this.fork.z = cargo.origin[1] - Math.cos(heading) * 1.45;
-      this.fork.steer = 0;
-      this.fork.speed = 0;
-    }
+    this.settling = this.settling.filter((s) => s.group !== cargo.group);
+    this.seat = { ahead: Math.max(way.near, machine.face) + way.half, across: way.across, yaw: wrap(load.yaw - this.fork.heading), hw: load.hw, hd: load.hd, height: load.y1 - load.y0 };
+    this.slack = this.forkHeight() - load.y0;
+    this.fork.speed = 0;
     cargo.state = 'carried';
+    this.changed();
     cargo.group.removeFromParent();
     this.rig!.root.add(cargo.group);
-    cargo.group.rotation.set(0, 0, 0);
     this.carry = cargo;
     this.carriedTargetTruck = -1;
+    this.lowering = false;
+    this.resting = 0;
+    this.updateCarried();
     void this.audio.playYard('machine.forks_in', { volume: 0.95, fallback: 'pickup' });
     this.haptic(12);
     this.toast(`Forked ${cargo.label}.`);
@@ -1478,63 +1894,111 @@ export class ForkliftFrenzy {
   }
 
   private tryRelease(): void {
-    const cargo = this.carry;
-    if (!cargo) return;
-    const nearest = this.nearestTruck();
-    if (!nearest || nearest.distance > 2.1) {
-      this.toast('Drive closer to the flatbed to release.');
-      this.sayCues(['forklift.flatbed']);
-      return;
-    }
-    if (this.fork.lift > 0.9) {
-      this.toast('A bit high — lower the forks before releasing.');
-      return;
-    }
-    const truck = this.trucks[nearest.index]!;
-    const suggestion = truck.state.findBestPlacement(cargo.typeId);
-    if (!suggestion) {
-      this.toast('No room on that flatbed. Try the other lorry or rearrange.');
+    if (!this.carry) return;
+    const spot = this.spot();
+    if (spot && 'why' in spot.put) {
+      this.toast(spot.put.why);
       this.sayCues(['forklift.gap']);
       return;
     }
-    const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos: suggestion.pos, up: suggestion.up, yaw: suggestion.yaw });
-    if (!result.ok) {
-      this.toast(result.reason);
+    if (!spot) this.sayCues(['forklift.flatbed']);
+    // The forks go down with it, and let go once it stands.
+    this.lowering = true;
+  }
+
+  /** Lowering a load: once it stands, let go of it. */
+  private settleDown(dt: number, before: number): void {
+    const spot = this.spot(), base = spot ? ('place' in spot.put ? spot.put.place.base : null) : 0;
+    if (base === null) {
+      this.lowering = false;
       return;
     }
-    const dims = truck.state.dimsOf(cargo.typeId, suggestion.up, suggestion.yaw);
-    const wx = truck.x + (suggestion.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
-    const wz = truck.z + (suggestion.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
-    const wy = truck.rig.deckSurfaceY(wz - truck.z, dims[2] * CELL) + (suggestion.pos[1] + dims[1] / 2) * CELL;
+    if (this.forkHeight() - base > (spot ? 0.1 : FORKS_DOWN + 0.02)) {
+      // Something else holds it up.
+      this.resting = this.fork.lift === before ? this.resting + dt : 0;
+      if (this.resting > 0.5) {
+        this.lowering = false;
+        this.toast(this.heldUp?.part === 'forks' ? 'The fork tips are resting on the next load. Back up a little.' : 'It is resting on the load beside it. Back up or side shift a little.');
+      }
+      return;
+    }
+    // Held on the lever it takes a moment, so that touching down is not letting go.
+    if (!this.lowering && (this.resting += dt) < 0.3) return;
+    this.setDown(spot);
+  }
+
+  private setDown(spot: ReturnType<ForkliftFrenzy['spot']>): void {
+    const cargo = this.carry!, load = this.carriedBox()!;
+    this.rig!.root.updateWorldMatrix(true, true);
+    const from = cargo.group.getWorldPosition(new THREE.Vector3()), turn = cargo.group.getWorldQuaternion(new THREE.Quaternion());
+    const to = new THREE.Vector3(load.x, (load.y1 - load.y0) / 2, load.z), end = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), load.yaw);
+    if (spot && 'place' in spot.put) {
+      const truck = this.trucks[spot.index]!, { pos, yaw } = spot.put.place;
+      const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos, up: 1, yaw });
+      if (!result.ok) {
+        this.lowering = false;
+        this.toast(result.reason);
+        return;
+      }
+      const at = bedPlace(this.lorries()[spot.index]!, pos, truck.state.dimsOf(cargo.typeId, 1, yaw));
+      to.set(at.x, at.y, at.z);
+      const q = orientationQuaternion(1, yaw);
+      end.set(q[0], q[1], q[2], q[3]);
+      cargo.state = 'loaded';
+    } else {
+      cargo.state = 'yard';
+      cargo.origin = [load.x, load.z];
+      cargo.yaw = load.yaw;
+    }
+    this.changed();
     cargo.group.removeFromParent();
-    cargo.group.position.set(wx, wy, wz);
-    const q = orientationQuaternion(suggestion.up, suggestion.yaw);
-    cargo.group.quaternion.set(q[0], q[1], q[2], q[3]);
     this.scene.add(cargo.group);
-    cargo.state = 'loaded';
+    cargo.group.position.copy(from);
+    cargo.group.quaternion.copy(turn);
+    this.settling.push({ group: cargo.group, from, turn, to, end, t: 0 });
     this.carry = null;
+    this.seat = null;
+    this.lowering = false;
+    this.resting = 0;
     this.carriedTargetTruck = -1;
     void this.audio.playYard('machine.forks_out', { volume: 0.9, fallback: 'place' });
     this.playCargoImpact(cargo.typeId, 0.55);
     this.haptic(18);
-    this.toast(`${cargo.label} loaded.`);
-    const m = truck.state.metrics();
+    if (cargo.state === 'yard') {
+      this.toast(`${cargo.label} put down. Back out straight.`);
+      this.updateHud();
+      return;
+    }
+    const truck = this.trucks[cargo.truck]!;
+    this.toast(`${cargo.label} loaded. Back out straight.`);
     const remaining = this.requiredCount() - this.loadedCount();
     const readyNow = this.isReadyToSend();
-    const cueEligible: string[] = [];
-    if (m.balance < this.balanceFloor()) cueEligible.push('forklift.centre');
-    else cueEligible.push('forklift.delivery');
+    const cueEligible: string[] = ['forklift.delivery'];
     if (remaining === 1) cueEligible.push('shift.lastCase');
     if (readyNow) cueEligible.push('shift.straps');
-    if (readyNow || remaining===1 || m.balance < this.balanceFloor() || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
+    if (readyNow || remaining===1 || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
     this.updateHud();
     if (readyNow) {
       this.toast('All loaded! Tap STRAP & SEND.');
+    } else if (!truck.state.metrics().valid) {
+      this.toast(truck.state.metrics().failure ?? 'Check the load.');
     }
+  }
+
+  /** The last few inches down and square, over a quarter of a second. */
+  private updateSettling(dt: number): void {
+    for (const s of this.settling) {
+      s.t = Math.min(1, s.t + dt / 0.28);
+      const e = s.t * s.t * (3 - 2 * s.t);
+      s.group.position.lerpVectors(s.from, s.to, e);
+      s.group.quaternion.slerpQuaternions(s.turn, s.end, e);
+    }
+    this.settling = this.settling.filter((s) => s.t < 1);
   }
 
   private primaryAction(): void {
     if (this.mode !== 'play' || this.finishing) return;
+    if (this.turn.on && !this.crewsPress) this.yours();
     if (this.carry) this.tryRelease();
     else this.pickupCargo();
   }
@@ -1605,10 +2069,6 @@ export class ForkliftFrenzy {
 
   // ----- Load verification, camera, feedback ------------------------------------
 
-  private balanceFloor(): number {
-    return this.level.balanceMin ?? 20;
-  }
-
   private dropsideLocksLift(): boolean {
     return this.trucks.some((truck) => {
       const dropside = truck.rig.getDropsideState();
@@ -1628,14 +2088,13 @@ export class ForkliftFrenzy {
   }
 
   private truckMetrics(): { minBalance: number } {
-    const loaded = this.trucks.filter((truck) => truck.state.pieces.length > 0);
-    return { minBalance: loaded.length ? Math.min(...loaded.map((truck) => truck.state.metrics().balance)) : 100 };
+    return { minBalance: Math.min(100, ...this.lorries().map(balanceOf)) };
   }
 
   private isReadyToSend(): boolean {
     if (this.loadedCount() < this.requiredCount()) return false;
-    if (this.trucks.some((truck) => !truck.state.metrics().valid)) return false;
-    return this.truckMetrics().minBalance >= this.balanceFloor();
+    // Weight never stops a truck leaving: only missing or unsupported kit does.
+    return this.trucks.every((truck) => truck.state.metrics().valid);
   }
 
   private tryFinish(): void {
@@ -1649,7 +2108,7 @@ export class ForkliftFrenzy {
       return;
     }
     if (!this.isReadyToSend()) {
-      this.toast('Check the load — it isn’t safe or balanced yet.');
+      this.toast('Check the load — it isn’t safe yet.');
       return;
     }
     this.beginFinishClosing();
@@ -1658,10 +2117,114 @@ export class ForkliftFrenzy {
   /** Strap & Send is accepted: hinge the loading board up before the result sheet. */
   private beginFinishClosing(): void {
     this.finishing = true;
+    this.toastTimer = 0;
     this.clearInputs();
     this.fork.speed = 0;
     this.fork.steer = 0;
     for (const truck of this.trucks) truck.rig.setDropsideOpen(false);
+    this.result = this.award();
+    // A load still coming to rest is put to rest first: from here it is measured from the lorry, not from the yard.
+    this.updateSettling(1);
+    for (const truck of this.trucks) this.strapDown(truck);
+    void this.audio.playYard('kit.ratchet', { volume: 0.85 });
+    this.skipper = new SkipEnding(this.ui, () => { this.sendOff?.skip(); this.lee?.skip(); this.moveLorries(); });
+    this.skipper.shown = true;
+  }
+
+  /** From here the loads are part of the lorry. */
+  private strapDown(truck: RuntimeTruck): void {
+    const lorry = this.lorries()[this.trucks.indexOf(truck)]!, on = this.cargos.filter((cargo) => cargo.state === 'loaded' && this.trucks[cargo.truck] === truck);
+    const boxes = this.solids().filter((box) => on.some((cargo) => cargo.uid === box.id)).map((box) => ({ ...box, x: box.x - truck.x, z: box.z - truck.z, ...(Math.abs(Math.sin(box.yaw)) > 0.5 ? { yaw: 0, hw: box.hd, hd: box.hw } : {}) }));
+    this.straps.push(new StrapsDrawn(truck.rig.root, strapsFor(boxes, sizeOf(truck.spec.grid).w, (z) => lorry.deck(z, 0.1))));
+    truck.rig.root.updateWorldMatrix(true, true);
+    for (const cargo of on) truck.rig.root.attach(cargo.group);
+  }
+
+  private machineShapes(): Box[] {
+    return machineBoxes(machineOf(this.spec.id), this.pose(), this.forkHeight(), this.seat);
+  }
+
+  /** The boards are up, the straps go on, the gate opens, and the lorry leaves once the forklift is out of its way. */
+  private stepSendOff(dt: number): void {
+    const off = this.sendOff!, was = off.stage, lorry = off.next;
+    if (off.stage !== 'straps' || this.dropsidesClosed()) off.step(dt, this.machineShapes());
+    for (const straps of this.straps) straps.pull(off.tight);
+    this.gate?.set(off.open);
+    this.moveLorries();
+    if (this.hands) this.hands.spare = 6;
+    const job=this.turn.run(dt, (part) => {
+      if (this.handsOffNow) Object.assign(this.input, { throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 });
+      else this.takeHands(part);
+      this.stepForklift(part);
+      this.updateForkRig(part);
+      this.updateSettling(part);
+      this.banksman?.step(part, this.approaching());
+    });
+    this.drawTerry(job);
+    if (off.stage === 'shut') this.lee?.shut();
+    this.lee?.update(dt, this.camera, this.renderer.domElement.height, off.open, true);
+    this.updatePickupGuide();
+    this.updateGhost();
+    this.updateYardAudio(dt);
+    if (was !== off.stage || lorry !== off.next) {
+      this.changed();
+      if (this.handsOffNow) { this.clearInputs(); this.hands = null; if (!this.turn.whole) this.turn.off(); }
+      if (off.stage === 'leaving') {
+        void this.audio.playYard('machine.air_brake', { volume: 0.7 });
+        void this.audio.playYard('machine.diesel_pull', { volume: 0.8 });
+      }
+    }
+    this.updateCamera(dt);
+    this.updateHud();
+    if (off.stage !== 'done' || (this.lee && !this.lee.done)) return;
+    this.finishing = false;
+    if (this.skipper) this.skipper.shown = false;
+    this.showResult();
+  }
+
+  private moveLorries(): void {
+    this.sendOff?.away.forEach((away, index) => {
+      const truck = this.trucks[index];
+      if (!truck || !away.along) return;
+      const at = away.at;
+      truck.rig.root.position.set(at.x, 0, at.z);
+      truck.rig.root.rotation.y = at.yaw;
+      truck.rig.setWheelTravel(at.gone);
+      truck.rig.root.visible = !away.gone;
+    });
+  }
+
+  /** Where the finish is watched from, or null while the player has the machine. */
+  private sendOffShot(): { eye: THREE.Vector3; look: THREE.Vector3; fov: number } | null {
+    const off = this.sendOff;
+    if (!this.finishing || !off || off.stage === 'clear') return null;
+    const tall = this.camera.aspect < 1, truck = this.trucks[off.next]!, at = off.away[off.next]!.at;
+    if (off.stage === 'straps') return this.everybodyWhole(strapsShot(truck.x, sizeOf(truck.spec.grid).d, tall, this.fork.z));
+    if (off.stage === 'leaving') return this.everybodyWhole(leavingShot(truck.x, at, tall), looksAlong(off.away[off.next]!.line, KERB.x1));
+    // The gate is shut: close up on Lee, over the top rail, for the goodbye.
+    if (this.lee && this.lee.turn.here) {
+      const { x, z } = this.lee.at;
+      return { eye: new THREE.Vector3(x - (tall ? 3.4 : 3), 1.75, z - 0.9), look: new THREE.Vector3(x, tall ? 1.15 : 1.3, z), fov: tall ? 50 : 40 };
+    }
+    // With Lee while the gate comes across, and a bit of the gap ahead.
+    const mid = (off.gate[0] + off.gate[1]) / 2 * 0.25 + (this.lee?.at.z ?? (off.gate[0] + off.gate[1]) / 2) * 0.75;
+    return { eye: new THREE.Vector3(6.5, tall ? 4.4 : 3.2, off.gate[0] - 5), look: new THREE.Vector3(15, 1.2, mid), fov: tall ? 56 : 44 };
+  }
+
+  private sendOffSubject(index: number): Subject {
+    const truck = this.trucks[index]!, { w, d } = sizeOf(truck.spec.grid);
+    return { bed: { x: truck.x, z: 0, hw: w, hd: d }, machine: { x: this.fork.x, z: this.fork.z } };
+  }
+
+  /** Jim, Terry and Lee are in the picture from head to foot or not at all. Settled once for each part of the finish. */
+  private everybodyWhole(shot: Shot, looks: readonly Shot['look'][] = [shot.look]) {
+    const off = this.sendOff!, { stage, next } = off, tall = this.camera.aspect < 1, was = this.stand;
+    if (was?.off !== off || was.stage !== stage || was.next !== next || was.tall !== tall) {
+      const people = [this.jim?.at ?? this.jimSpot, this.lee?.at, this.lee && this.gate ? atGate(this.gate, 1) : null, this.banksman?.at, this.banksman?.home(next)].filter((p) => p != null);
+      const { x, y, z } = whole(shot, looks, this.camera.aspect, people, this.sendOffSubject(next));
+      this.stand = { off, stage, next, tall, eye: new THREE.Vector3(x, y, z) };
+    }
+    return { eye: this.stand!.eye.clone(), look: new THREE.Vector3(shot.look.x, shot.look.y, shot.look.z), fov: shot.fov };
   }
 
   private failRun(): void {
@@ -1673,11 +2236,9 @@ export class ForkliftFrenzy {
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal" role="dialog" aria-modal="true"><p class="ff-kicker">TIME’S UP</p><h2>The clock got you.</h2><p>The truck’s still waiting. Have another crack.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Back to garage</button><button class="ff-primary" data-ff="retry">Try again</button></div></section></div>`);
   }
 
-  private completeLevel(): void {
+  /** Saved the moment the load is strapped, so nobody loses a shift by leaving during the finish. */
+  private award(): NonNullable<ForkliftFrenzy['result']> {
     markCrew('Forklift');
-    this.mode = 'result';
-    this.clearInputs();
-    this.stopForkliftAudio({ withStopSound: true });
     const prev = this.progress.stars[this.level.id] ?? 0;
     const previousBest = this.progress.bestScore[this.level.id] ?? 0;
     const previousPlays = Object.values(this.progress.plays).reduce((sum, count) => sum + count, 0);
@@ -1687,16 +2248,26 @@ export class ForkliftFrenzy {
     this.progress.bestScore[this.level.id] = Math.max(this.progress.bestScore[this.level.id] ?? 0, score);
     this.progress.plays[this.level.id] = (this.progress.plays[this.level.id] ?? 0) + 1;
     writeForkliftProgress(this.progress);
-    this.audio.play('complete');
-    this.audio.play('star');
-    this.launchConfetti();
-    if(!this.reactions.plantPraise(this.damage===0&&!this.easterUnsafeContact,this.elapsed,events=>this.sayCues([...events]))&&!this.reactions.completed(this.damage===0,this.elapsed,events=>this.sayCues([...events]))) this.sayCues(forkliftCompletionCues({
+    const cues = () => { if(!this.reactions.plantPraise(this.damage===0&&!this.easterUnsafeContact,this.elapsed,events=>this.sayCues([...events]))&&!this.reactions.completed(this.damage===0,this.elapsed,events=>this.sayCues([...events]))) this.sayCues(forkliftCompletionCues({
       clean: this.damage === 0,
       stars,
       first: previousPlays === 0,
       newBest: previousBest > 0 && score > previousBest,
       fast: this.elapsed <= this.level.parTime * 0.6,
-    }), { force: true });
+    }), { force: true }); };
+    return { stars, score, cues };
+  }
+
+  private showResult(): void {
+    const { stars, score, cues } = this.result!;
+    this.mode = 'result';
+    this.ui.dataset.phase = 'result';
+    this.clearInputs();
+    this.stopForkliftAudio({ withStopSound: true });
+    this.audio.play('complete');
+    this.audio.play('star');
+    this.launchConfetti();
+    cues();
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
 
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
@@ -1709,7 +2280,7 @@ export class ForkliftFrenzy {
 
   private launchConfetti(): void {
     for (let i = 0; i < 46; i += 1) {
-      const mesh = addBox(this.scene, [0.13, 0.2, 0.025], [this.fork.x + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 3, this.fork.z + (Math.random() - 0.5) * 4], ['#ffd83d', '#ff5e9f', '#3bdcff', '#58e07f', '#ff9142'][i % 5], { shadow: false });
+      const mesh = addBox(this.scene, [0.13, 0.2, 0.025], [(this.camPos.x + this.camLook.x) / 2 + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 3, (this.camPos.z + this.camLook.z) / 2 + (Math.random() - 0.5) * 4], ['#ffd83d', '#ff5e9f', '#3bdcff', '#58e07f', '#ff9142'][i % 5], { shadow: false });
       this.confetti.push({ mesh, vx: (Math.random() - 0.5) * 2.8, vy: 1 + Math.random() * 2.4, vz: (Math.random() - 0.5) * 2.8, spin: Math.random() * 4 });
     }
   }
@@ -1728,15 +2299,10 @@ export class ForkliftFrenzy {
   }
 
   private updateGhost(): void {
-    const truckNow = this.carry ? this.nearestTruck() : null;
-    const cargo = this.carry;
-    const canPlace = cargo && truckNow && truckNow.distance <= 2.1 && this.fork.lift <= 0.9
-      ? this.trucks[truckNow.index]!.state.findBestPlacement(cargo.typeId)
-      : null;
-    this.carriedTargetTruck = canPlace ? truckNow!.index : -1;
-    if (canPlace && cargo && truckNow) {
-      const truck = this.trucks[truckNow.index]!;
-      const dims = truck.state.dimsOf(cargo.typeId, canPlace.up, canPlace.yaw);
+    const cargo = this.carry, spot = cargo ? this.spot() : null, place = spot && 'place' in spot.put ? spot.put.place : null;
+    this.carriedTargetTruck = place ? spot!.index : -1;
+    if (place && cargo) {
+      const truck = this.trucks[spot!.index]!, dims = truck.state.dimsOf(cargo.typeId, 1, place.yaw);
       if (!this.ghost) {
         const group = new THREE.Group();
         const box = new THREE.Mesh(
@@ -1749,23 +2315,15 @@ export class ForkliftFrenzy {
         this.ghost = group;
       }
       this.ghost.visible = true;
-      const x = truck.x + (canPlace.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
-      const z = truck.z + (canPlace.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
-      const deckY = truck.rig.deckSurfaceY(z - truck.z, dims[2] * CELL);
-      this.ghost.position.set(x, deckY + (canPlace.pos[1] + dims[1] / 2) * CELL, z);
+      this.ghost.position.set(place.x, place.y, place.z);
       this.ghost.scale.set(dims[0] * CELL, dims[1] * CELL, dims[2] * CELL);
-      this.ghost.rotation.y = (canPlace.yaw * Math.PI) / 2;
+      this.ghost.rotation.y = 0;
     } else if (this.ghost) {
       this.ghost.visible = false;
     }
   }
 
   private updateCamera(dt: number): void {
-    // While his hands are off the controls the player watches Jim take his truck round; touching anything ends it.
-    const { throttle, steer, lift, tilt, shift } = this.input;
-    this.handsOff = throttle || steer || lift || tilt || shift || this.joystick.pointer !== null ? 0 : this.handsOff + dt;
-    const watch = this.jimDrive?.away && this.handsOff > 1.2 && this.mode === 'play' && !this.finishing;
-    this.watching = THREE.MathUtils.clamp(this.watching + (watch ? dt / 1.8 : -dt / 0.4), 0, 1);
     const fk = this.fork;
     const forward = new THREE.Vector3(Math.sin(fk.heading), 0, Math.cos(fk.heading));
     const pos = new THREE.Vector3(fk.x, 0, fk.z);
@@ -1786,11 +2344,11 @@ export class ForkliftFrenzy {
       goalPos.y = closeUp ? 4.2 : 5.2;
       goalLook = pos.clone().addScaledVector(forward, closeUp ? 1.7 : 2.3).setY(1.2);
       goalFov = closeUp ? 42 : 49;
-      if (this.watching > 0 && this.jim) {
-        const { x, z } = this.jim.at, w = THREE.MathUtils.smootherstep(this.watching, 0, 1);
-        goalLook.lerp(new THREE.Vector3(x, 0.5, z), w);
-        const near = THREE.MathUtils.radToDeg(2 * Math.atan(4.4 / Math.hypot(x - goalPos.x, z - goalPos.z)));
-        goalFov += (THREE.MathUtils.clamp(near, 16, goalFov) - goalFov) * w;
+      // The cab hides what is right in front of it, so lining up is seen from a little to the left and higher.
+      const aiming = this.carry ? this.carriedTargetTruck >= 0 : this.aimed() !== null;
+      if (aiming) {
+        goalPos.addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), 2.6).y += 0.9;
+        goalLook.addScaledVector(forward, 0.8);
       }
     } else if (this.cameraMode === 'forks') {
       const side = new THREE.Vector3(forward.z, 0, -forward.x);
@@ -1801,9 +2359,12 @@ export class ForkliftFrenzy {
       goalLook.y = 0.30 + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.5;
       goalFov = 66;
     } else if (this.cameraMode === 'cab') {
-      goalPos = pos.clone().addScaledVector(forward, 0.14).setY(1.72);
-      goalLook = pos.clone().addScaledVector(forward, 8).setY(0.85);
-      goalFov = 55;
+      // From the driver's own eyes: the hands on the knob and the lever below, the forks and the way ahead in front. It looks up with the load,
+      // and lower on an upright screen, where the hands would be behind the stick and the lift lever.
+      const tall = this.camera.aspect < 1, eye = this.driver?.eye(tall) ?? { ahead: 0.14, left: 0, up: 1.72, fov: 62 };
+      goalPos = pos.clone().addScaledVector(forward, eye.ahead).addScaledVector(new THREE.Vector3(forward.z, 0, -forward.x), eye.left).setY(eye.up);
+      goalLook = pos.clone().addScaledVector(forward, 3).setY(eye.up - (tall ? 1.7 : 1.16) + fk.lift * (this.rig?.liftTravel ?? 1.6) * 0.45);
+      goalFov = eye.fov;
     } else if (this.cameraMode === 'orbit') {
       const target = this.orbitTarget();
       const horizontal = Math.cos(this.orbitPitch) * this.orbitDistance;
@@ -1820,16 +2381,27 @@ export class ForkliftFrenzy {
       goalLook = pos.clone().setY(0.3);
       goalFov = closeUp ? 34 : 43;
     }
-    const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * 6.5);
+    const shot = this.sendOffShot();
+    if (shot) { goalPos = shot.eye; goalLook = shot.look; goalFov = shot.fov; }
+    // The driver's eyes ride with the machine: it never drives out from under them.
+    const seated = this.cameraMode === 'cab' && !shot, was = this.cabAt;
+    this.cabAt = seated ? { x: fk.x, z: fk.z, heading: fk.heading } : null;
+    if (seated && was) for (const at of [this.camPos, this.camLook]) {
+      const turn = fk.heading - was.heading, c = Math.cos(turn), s = Math.sin(turn), x = at.x - was.x, z = at.z - was.z;
+      at.x = fk.x + x * c + z * s;
+      at.z = fk.z + z * c - x * s;
+    }
+    const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * (shot ? 2.6 : 6.5));
     this.camPos.lerp(goalPos, easing);
     this.camLook.lerp(goalLook, easing);
     // Follow cameras must stay on the yard side of the scenery even while
     // damping a turn. Obey the same perimeter used by the driving collision.
-    if (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit') {
+    if (!shot && (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit')) {
       this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, BAY.minX + 0.23, BAY.maxX - 0.23);
       this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, BAY.minZ + 0.23, BAY.maxZ - 0.23);
       if(this.cameraMode==='follow'||this.cameraMode==='orbit'){const horizontal=Math.hypot(this.camPos.x-pos.x,this.camPos.z-pos.z);if(horizontal<2.65)this.camPos.y=Math.max(this.camPos.y,1.2+Math.sqrt(Math.max(0,3.5*3.5-horizontal*horizontal)));}
     }
+    this.driver?.inside(seated && this.camPos.distanceTo(goalPos) < 0.8);
     this.cameraFov += (goalFov - this.cameraFov) * easing;
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
@@ -1995,7 +2567,7 @@ export class ForkliftFrenzy {
     }
     const delivery = this.reactions.easterIdle({
       idleSeconds:this.reactionIdle,safe:!this.carry&&this.fork.lift<=.1&&this.damage===0&&!this.easterUnsafeContact&&this.briefing<=0,
-      workAvailable:!!this.nearestYardCargo()&&!this.isReadyToSend(),paused:this.paused||this.manualPause,
+      workAvailable:!this.isReadyToSend(),paused:this.paused||this.manualPause,
       timed:!!this.level.timeLimit,
     },this.elapsed,events=>this.sayCues([...events]))??this.sayCues(pool);
     if (delivery) {

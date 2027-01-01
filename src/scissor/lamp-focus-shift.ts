@@ -8,6 +8,7 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk} from '../barrier/section-carry';
 import {DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,type Aim} from '../plant/lamp-focus';
 import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
@@ -19,6 +20,7 @@ import {ScissorRig} from './scissor-rig';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
 import './lamp-focus-shift.css';
+import {setHtml} from '../ui/steady-text';
 /** Lamp Focus: lights-up day. The player drives the scissor lift across a busy
  * hall, goes up beside each lamp, swings it on to its mark and clamps it. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -39,7 +41,7 @@ export class LampFocusShift{
   let text:string|null=null;try{text=localStorage.getItem(SAVE_KEY);}catch{/* private browsing */}this.save=readSave(text);this.pick=this.save.shift;
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team lamp-focus';this.root.dataset.job='lamp-focus';
-  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>LIGHTS-UP DAY · SCISSOR LIFT</small><h2>Lamp Focus</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
+  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Jobs">‹ Back</button><div><small>LIGHTS-UP DAY · SCISSOR LIFT</small><h2>Lamp Focus</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
    +'<button type="button" class="sl-clamp" data-sl="clamp" aria-label="Hold to tighten the clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>CLAMP</b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card" hidden></div>';
@@ -168,8 +170,8 @@ export class LampFocusShift{
   q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||result&&this.finale>CLOSE_UP;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?this.save.phase:'';if(!show)return;
   const s=this.shift;
-  if(result){const r=score(s,this.save.misses,this.save.tally),next=this.save.shift<3;card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every lamp on its mark and not a scratch.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Lamp Focus')+'<button type="button" data-sl="leave">Workshop</button></div>';}
-  else card.innerHTML='<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+s.name+'</h3><p>'+s.brief+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
+  if(result){const r=score(s,this.save.misses,this.save.tally),next=this.save.shift<3;setHtml(card,'<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every lamp on its mark and not a scratch.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Lamp Focus')+'<button type="button" data-sl="leave">Jobs</button></div>');}
+  else setHtml(card,'<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div><h3>'+s.name+'</h3><p>'+s.brief+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>');
  }
  // ---- Picture --------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -207,7 +209,7 @@ export class LampFocusShift{
  }
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
   this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);

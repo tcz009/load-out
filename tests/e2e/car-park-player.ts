@@ -47,7 +47,7 @@ class Eyes{
 }
 export type CarParkTell=(moment:string,data:Data)=>Promise<void>;
 /** From where the job stands until `stop` says so, or until it is done. */
-export async function playCarPark(page:Page,on:HandsOn='mixed',tell:CarParkTell=async()=>{},stop:(d:Data)=>boolean=()=>false){
+export async function playCarPark(page:Page,on:HandsOn='mixed',tell:CarParkTell=async()=>{},stop:(d:Data)=>boolean=()=>false,/** on foot, walk at the yellow pointer and nowhere else */pointer=false){
  const root=page.locator(JOB),told=new Set<string>(),say=async(k:string,d:Data)=>{if(!told.has(k)){told.add(k);await tell(k,d);}};const mine:HandsOn=on==='keys'?'keys':'mixed',keyed=(h:Held):Held=>on!=='keys'?h:{throttle:Math.abs(h.throttle)>.35?Math.sign(h.throttle):0,steer:Math.abs(h.steer)>(d0?.wave?.2:.35)?Math.sign(h.steer):0,lift:h.lift};let d0:Data|null=null,seen='',since=0,stage='',begun=0,part='',hands=await Hands.on(page,JOB,mine),eyes:Eyes|null=null,car='',route:{x:number;z:number}[]=[],goal='',moved=0,was={x:0,z:0},side=0;
  /** The lever on the screen, held until the arm is there. */
  const slide=async(way:string)=>{const was=await root.getAttribute('data-phase'),b=(await root.locator('[data-pt-hold='+way+']').boundingBox())!;await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();try{await expect(root).not.toHaveAttribute('data-phase',was!,{timeout:90_000});}finally{await page.mouse.up();}};
@@ -76,7 +76,7 @@ export async function playCarPark(page:Page,on:HandsOn='mixed',tell:CarParkTell=
   if(goal!==to.id||s.clock-moved>1.2){route=wayTo(d,me,to).slice(1);if(goal===to.id)side=side>0?-1:1;else side=0;goal=to.id;moved=s.clock;was=me;}
   if(Math.hypot(was.x-x,was.z-z)>.35){moved=s.clock;was=me;}
   while(route.length>1&&Math.hypot(route[0].x-x,route[0].z-z)<.3)route.shift();
-  const next=route[0]??to,way=Math.atan2(next.x-x,next.z-z)-Number(d.sight)+(side&&s.clock-moved<.5&&Math.hypot(was.x-x,was.z-z)<.2?side*.9:0),push=Math.min(1,.45+far*.3);
+  const led=pointer&&d.lead?d.lead.split(',').map(Number):null,next=led?{x:led[0],z:led[1]}:route[0]??to;if(led)side=0;const way=Math.atan2(next.x-x,next.z-z)-Number(d.sight)+(side&&s.clock-moved<.5&&Math.hypot(was.x-x,was.z-z)<.2?side*.9:0),push=Math.min(1,.45+far*.3);
   await hands.hold(keyed({throttle:Math.cos(way)*push,steer:-Math.sin(way)*push,lift:0}));
  }}finally{await hands.letGo();}
 }

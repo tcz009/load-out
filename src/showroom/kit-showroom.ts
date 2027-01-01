@@ -1,6 +1,7 @@
 import {entranceMotion,CLOSED_ENTRANCE,type EntrancePose,type EntrancePivot} from '../festival/entrance-motion';
 import { DISPATCH_JOBS } from '../game/levels/dispatch-jobs';
 import * as THREE from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -36,6 +37,7 @@ export class KitShowroom {
   private family:HTMLSelectElement;
   private query:HTMLInputElement;
   constructor(host:HTMLElement,private options:{onExit:()=>void}){
+    keepPicture(this.renderer);
     this.root.className='ks-root';
     this.root.innerHTML=`<header class="ks-head"><div><small>COCKNEY ENTERTAINMENT · LOAD OUT</small><h1>Kit Showroom</h1><p>Every piece. Every angle.</p></div><button type="button" data-ks="exit">← Back</button></header>
       <div class="ks-tabs" aria-label="Kit categories">${Object.entries(kindNames).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k==='all'}">${v} <b>${this.items.filter(i=>k==='all'||k===i.kind).length}</b></button>`).join('')}</div>

@@ -34,9 +34,10 @@ describe('LevelSession', () => {
     expect(session.status).toBe('complete');
     expect(session.result?.secured).toBe(true);
     expect(session.result?.score).toBeGreaterThan(0);
-    expect(session.result?.stackSense).toBeGreaterThanOrEqual(0);
-    expect(session.result?.stackSense).toBeLessThanOrEqual(100);
-    expect(session.result?.tidyBonus).toBe(Math.round((session.result?.stackSense ?? 0) * 1.2));
+    // The job's own plan always counts as fully tidy.
+    expect(session.result?.tidyPct).toBe(100);
+    expect(session.result?.tidyBonus).toBe(520);
+    expect(session.result?.weightBonus).toBe(session.metrics().balance * 2);
   });
 
   it('auto-assists a deck flat and Flip cycles upside down then on edge', () => {

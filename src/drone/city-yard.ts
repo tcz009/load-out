@@ -5,11 +5,14 @@ import * as T from 'three';
 import type {VehicleRig} from '../render/vehicle-model';
 
 export type Spot={kind:'deck'|'staged'|'bay';x:number;y:number;z:number};
-/** Measured on the fitted Luton model, in yard metres. */
-export const YARD={deck:1.1,sill:.85,toe:3.64,ramp:4.5,low:-.9,lowTop:.198,ground:.032,pad:.082,aisle:5,onLift:2.25,off:5.5,corridor:1.15,north:-1.2,south:6.3} as const;
+/** The Luton is drawn on a grid of half metres: at half size its box is 2 m wide and 3.5 m long, like a real one. */
+export const VAN={x:4,z:-3,scale:.5} as const;
+/** The longest side of a large case, in metres. */export const CASE_LONG=1;
+/** Measured on the fitted Luton model, in yard metres. `low` is in the van's own half metres. */
+export const YARD={deck:.55,sill:.675,toe:2.07,ramp:2.5,low:-.9,lowTop:.099,ground:.032,pad:.082,aisle:5,onLift:1.375,off:3.2,corridor:1.15,north:-1.2,south:6.3} as const;
 /** Half size of the largest case. Every case keeps its long side along the van. */
-export const CASE_HALF={x:.505,z:.9} as const;
-export const deckSpot=(i:number):Spot=>({kind:'deck',x:i%2?6.4:3.6,y:YARD.deck,z:-5.5+Math.floor(i/2)*2.1});
+export const CASE_HALF={x:.281,z:.5} as const;
+export const deckSpot=(i:number):Spot=>({kind:'deck',x:i%2?5.66:4.34,y:YARD.deck,z:VAN.z+.6+Math.floor(i/2)*1.08});
 export const stagedSpot=(i:number):Spot=>({kind:'staged',x:-8.4+i*1.5,y:YARD.ground,z:-3.05});
 export const baySpot=(bay:number):Spot=>({kind:'bay',x:-7.5+(bay%3)*3.1,y:YARD.pad,z:.65+Math.floor(bay/3)*3.5});
 
@@ -57,12 +60,12 @@ export class CityYard{
  settle(){if(!this.job&&!this.queue.length)return;this.queue=[];this.job=null;this.at=this.goal.map(g=>({...g}));this.cases.forEach((c,i)=>this.rest(c,this.at[i]!));this.van.setTailLiftTarget(YARD.low,true);}
  private rest(c:T.Object3D,s:Spot){c.position.set(s.x,s.y,s.z);c.rotation.set(0,Math.PI/2,0);}
  private support(x:number,z:number,top:number){
-  if(x>2.9&&x<7.1){if(z<YARD.sill)return YARD.deck;if(z<=YARD.toe)return top;if(z<YARD.ramp)return T.MathUtils.mapLinear(z,YARD.toe,YARD.ramp,YARD.lowTop,YARD.ground);}
+  if(x>3.95&&x<6.05){if(z<YARD.sill)return YARD.deck;if(z<=YARD.toe)return top;if(z<YARD.ramp)return T.MathUtils.mapLinear(z,YARD.toe,YARD.ramp,YARD.lowTop,YARD.ground);}
   for(let b=0;b<6;b++){const s=baySpot(b);if(Math.abs(x-s.x)<1.35&&Math.abs(z-s.z-.35)<1.4)return YARD.pad;}
   return YARD.ground;
  }
  /** Sits the case on whatever is under its front and rear castors. */
- private seat(c:T.Object3D,top:number){const h=.72,front=this.support(c.position.x,c.position.z+h,top),rear=this.support(c.position.x,c.position.z-h,top);c.position.y=(front+rear)/2;c.rotation.set(0,Math.PI/2,0);c.rotateOnWorldAxis(this.v.set(1,0,0),Math.atan2(rear-front,2*h));}
+ private seat(c:T.Object3D,top:number){const h=.4,front=this.support(c.position.x,c.position.z+h,top),rear=this.support(c.position.x,c.position.z-h,top);c.position.y=(front+rear)/2;c.rotation.set(0,Math.PI/2,0);c.rotateOnWorldAxis(this.v.set(1,0,0),Math.atan2(rear-front,2*h));}
  /** Advances the yard and returns true when the picture changed. */
  tick(dt:number):boolean{
   if(!this.busy)return false;

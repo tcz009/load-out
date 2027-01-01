@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openLocker} from './helpers';
 import {finishStrike,ledgerState,operation,operateAndStrike} from './creative-show-helpers';
 import {CORE_DEPARTMENTS} from '../../src/venues/creative-career';
 test.use({serviceWorkers:'block'});
@@ -34,11 +34,11 @@ test('starter park career earns one settlement after strike, ledger persists and
  await place('set-lounge',0,-12);await action('focus').click();await root.locator('.ce-view canvas').click();await expect(root.locator('.ce-selected')).toBeVisible();await expect(field('selected')).toContainText('Live lounge');await action('cancel-view').click();await place('set-power',15,0);await place('set-pit',0,-2);
  const before=await ledgerState(page);
  const go=await action('go').boundingBox();expect(go!.y+go!.height).toBeLessThanOrEqual(568);await action('go').click();
- await expect(root).toHaveAttribute('data-running','true');await expect(root).toHaveAttribute('data-show-phase','live');await expect(field('live-note')).toContainText('Complete show operations and return kit for your settlement');await expect(action('stop')).toBeDisabled();
+ await expect(root).toHaveAttribute('data-running','true');await expect(root).toHaveAttribute('data-show-phase','live');await expect(field('live-note')).toContainText('Run the show, then pack the kit away');await expect(action('stop')).toBeDisabled();
  expect(await ledgerState(page)).toEqual(before);
  for(const id of ['open','hold','changeover','close'])await operation(root,id).click();
  await expect(root).toHaveAttribute('data-show-phase','strike');await expect(action('stop')).toBeDisabled();expect(await ledgerState(page)).toEqual(before);
- await finishStrike(root);await expect(root).toHaveAttribute('data-installed','0');await expect(field('live-note')).toContainText('Career settlement recorded once per project');
+ await finishStrike(root);await expect(root).toHaveAttribute('data-installed','0');await expect(field('live-note')).toContainText('Your pay is in');
  const paid=await ledgerState(page);expect(paid.results).toHaveLength(1);expect(paid.results[0]).toMatchObject({plays:1,career:true,family:'park'});
  expect(paid.rewarded).toEqual([]);expect(paid.settlements).toHaveLength(1);
  const receipt=paid.settlements[0].receipt;expect(paid.settlements[0]).toMatchObject({projectId:paid.results[0].projectId,family:'park'});
@@ -47,5 +47,5 @@ test('starter park career earns one settlement after strike, ledger persists and
  await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(root).toHaveAttribute('data-show-phase','complete');expect(await ledgerState(page)).toEqual(paid);
  await action('stop').click();await action('go').click();await expect(root).toHaveAttribute('data-running','true');expect(await ledgerState(page)).toEqual(paid);
  await operateAndStrike(root);await expect(root).toHaveAttribute('data-installed','0');expect(await ledgerState(page)).toEqual(paid);
- await action('exit').click();await page.locator('[data-action="nav-crew"]').click();await expect(page.locator('.event-ledger')).toContainText(receipt.net.toLocaleString('en-GB')+' bonus cr');await expect(page.locator('.event-ledger')).toContainText('1 show(s)');
+ await action('exit').click();await openLocker(page);await expect(page.locator('.event-ledger')).toContainText(receipt.net.toLocaleString('en-GB')+' bonus cr');await expect(page.locator('.event-ledger')).toContainText('1 show(s)');
 });

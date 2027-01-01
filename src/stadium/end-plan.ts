@@ -8,7 +8,7 @@ export type Kind='seats'|'decks'|'frame';
 export const GUESS={
  /** what goes on one stillage before it is strapped */cap:{seats:6,decks:9,frame:12} as Readonly<Record<Kind,number>>,
  /** metres further they will walk for each piece already on it: one gets full before the next is begun, so there is something to drive sooner */fill:2,
- /** pairs working beside the player and their mate */pairs:3,
+ /** pairs carrying beside the player and their mate: a third is only in the way of the other two, and the stand comes down no sooner */pairs:2,
  /** the front row is already off when the player starts: its seats strapped and in their row, its decks on a stillage */begun:true,
  /** pieces the player is asked to carry before the cab */hands:3,
  /** forklifts of the other firm on the same floor, besides the player's and two of ours */others:3,
@@ -67,11 +67,14 @@ export const LORRY={x:20.6,z:-14.6,...BED} as const,LORRY_LOADS=3,LORRIES=2;
 export const bedSlot=(k:number)=>({x:LORRY.x+(k-1)*2.6,y:LORRY.y,z:LORRY.z+BED.hz-CARGO.hz-.02});
 export const BED_TOP:Support={id:'lorry',x:LORRY.x,z:LORRY.z,hx:BED.hx,hz:BED.hz,y:BED.y,label:'lorry bed'};
 export const lorrySolids=(dx=0):Solid[]=>[{id:'the lorry',x:LORRY.x+dx,z:LORRY.z,hx:BED.hx+.1,hz:BED.hz,y0:0,y1:BED.y},{id:'the lorry',x:LORRY.x+5.35+dx,z:LORRY.z,hx:1.2,hz:1.45,y0:0,y1:3}];
+/** The same lorry for anybody on foot: as wide as it is drawn, with its wheels, bed and lights, measured in the scene
+ * between shin and head height. The forklifts keep the outline above, so that they can come in close to load. */
+export const lorryOnFoot=(dx=0):Solid[]=>[{id:'the lorry',x:20.55+dx,z:LORRY.z,hx:4.22,hz:1.32,y0:0,y1:BED.y},lorrySolids(dx)[1]];
 /** The other firm's own block of stillages, fetched a column at a time from the front. */
 export const BLOCK={cols:7,deep:4,z:-32.2,step:1.95} as const,BLOCK_LOADS=BLOCK.cols*BLOCK.deep;
 export const blockSpot=(i:number)=>({x:((i%BLOCK.cols)-(BLOCK.cols-1)/2)*PITCH,z:BLOCK.z-Math.floor(i/BLOCK.cols)*BLOCK.step});
 /** Past here nothing on the floor can be seen. The other firm's lorries are outside. */
-export const TUNNEL={mouth:43.5,out:52,back:56,z0:-30.4,z1:-17.5} as const;
+export const TUNNEL={mouth:43.5,out:52,back:56,z0:-30.4,z1:-17.5,/** the lorry's own way out, beside it */lorry0:-16.9,lorry1:-12.2,/** the dark strips across both */curtain:48.1,/** how far the walls go */end:57.5} as const;
 export const FLOOR={x0:-24,x1:60,z0:-40,z1:9.2} as const;
 /** Our second machine's place when there is nothing to fetch, and the player's at the start. */
 export const BAY={x:slotX(STILLAGES.length)} as const,PARK={x:12.6,z:-2.8} as const;
@@ -79,11 +82,15 @@ export const BAY={x:slotX(STILLAGES.length)} as const,PARK={x:12.6,z:-2.8} as co
 export const LOADER:Pt={x:14.9,z:-13.6};
 /** The bin one of the crew wheels off at the end, and where they stand to take hold of it. */
 export const BIN:Pt={x:-9.6,z:6.6},BIN_STAND:Pt={x:BIN.x-.8,z:BIN.z};
+/** The three walls of the two ways out, near side and far side of each. The scene draws them from here too. */
+export const TUNNEL_WALLS:readonly (readonly [number,number])[]=[[TUNNEL.z0-1.2,TUNNEL.z0],[TUNNEL.z1,TUNNEL.lorry0],[TUNNEL.lorry1,TUNNEL.lorry1+1.2]];
+/** The strips across the ways out. The working forklifts and the lorry go through; the player's floor stops there. */
+export const CURTAINS:readonly Solid[]=[[TUNNEL.z0,TUNNEL.z1],[TUNNEL.lorry0,TUNNEL.lorry1]].map(([a,b])=>({id:'the way out',x:TUNNEL.curtain,z:(a+b)/2,hx:.08,hz:(b-a)/2,y1:5}));
 /** Solid and never moves. The only list the scene draws it from. */
 export type Fixed=Solid&{art:'wall'|'bin'|'ped'|'none'};
 export const SITE:readonly Fixed[]=[
  {id:'the wall',art:'wall',x:0,z:9.5,hx:20,hz:.3,y1:1.2},
- {id:'the tunnel wall',art:'none',x:50,z:-17.2,hx:7,hz:.3,y1:5},{id:'the tunnel wall',art:'none',x:50,z:-30.8,hx:7,hz:.4,y1:5},
+ ...TUNNEL_WALLS.map(([z0,z1])=>({id:'the tunnel wall',art:'none' as const,x:(TUNNEL.mouth+TUNNEL.end)/2,z:(z0+z1)/2,hx:(TUNNEL.end-TUNNEL.mouth)/2,hz:(z1-z0)/2,y1:5})),
  ...[-13.4,13.6].flatMap(x=>[6.4,4].map(z=>({id:'the barrier',art:'ped' as const,x,z,hx:.3,hz:1.16,y1:1.1}))),
  {id:'the bin',art:'bin',x:BIN.x,z:BIN.z,hx:.36,hz:.4,y1:1.1},{id:'the bin',art:'bin',x:-9.6,z:5.6,hx:.36,hz:.4,y1:1.1},
 ];

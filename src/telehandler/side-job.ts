@@ -4,6 +4,7 @@ import type {AudioEngine,VoiceDelivery} from '../game/audio';
 import {JobSound,MachineSound} from '../game/job-sound';
 
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
@@ -15,6 +16,7 @@ import {PALLET,T9,forkHeight,forkPoint,type Load} from './tele-motion';
 import {cabEye,createCab} from './cab';
 import {BOOM_PAD,DriveControls,NEW_SHOT,driveGauge} from '../plant/drive-controls';
 import {at} from '../plant/forklift-motion';
+import {PICTURE} from '../plant/picture-time';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import '../barrier/barrier-shift.css';
@@ -83,12 +85,12 @@ export class TelehandlerSideJob {
     this.sound=new JobSound(options.audio);this.engine=new MachineSound(options.audio);this.placeBed();
     this.root=document.createElement('section');
     this.root.className='tele-job bc-shift pit-team';
-    this.root.innerHTML='<div class="pt-view" data-tel-field></div><header class="pt-head"><button type="button" data-tel-action="exit" aria-label="Back to Workshop">‹ Back</button><div><small>TELEHANDLER CREW</small><h2 data-tel-title></h2></div><button type="button" data-tel-action="pause" aria-label="Pause telehandler">Ⅱ</button><button type="button" data-pt="view" aria-label="Change view">VIEW</button></header>'
+    this.root.innerHTML='<div class="pt-view" data-tel-field></div><header class="pt-head"><button type="button" data-tel-action="exit" aria-label="Back to Jobs">‹ Back</button><div><small>TELEHANDLER CREW</small><h2 data-tel-title></h2></div><button type="button" data-tel-action="pause" aria-label="Pause telehandler">Ⅱ</button><button type="button" data-pt="view" aria-label="Change view">VIEW</button></header>'
      +'<div class="pt-top"><p class="pt-step" data-tel-guide aria-live="polite"></p><p class="tele-manifest" data-tel-manifest hidden></p></div>'+PAD
      +'<div class="pt-actions" data-tel-handover hidden><button type="button" class="main" data-tel-action="confirm">Confirm handover</button></div>'
      +'<div class="tele-card" data-tel-card><label data-tel-chooser>Shift <select data-tel-scenario aria-label="Telehandler challenge"></select></label><p class="tele-tally" data-tel-progress></p><h3 data-tel-heading></h3><p data-tel-text></p><div><button type="button" class="main" data-tel-action="go"></button><button type="button" data-tel-action="restart" hidden>Restart</button><button type="button" data-tel-action="next" hidden>Next shift</button></div></div>';
     this.viewBox=this.field('[data-tel-field]');
-    this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+    this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});keepPicture(this.renderer);
     this.renderer.domElement.setAttribute('aria-label','3D telehandler yard');
     this.viewBox.prepend(this.renderer.domElement);
     this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.shadowMap.enabled=window.innerWidth>=900&&window.devicePixelRatio<2;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -447,7 +449,7 @@ export class TelehandlerSideJob {
   update(dt:number,raw=dt){
     if(this.done||document.hidden||!Number.isFinite(raw)){this.idleSeconds=0;return;}
     // Whole seconds of play on a slow phone: the frame is cut into short steps, never thrown away.
-    const total=clamp(raw,0,.3);let left=total;while(this.active&&left>1e-5){const d=Math.min(1/40,left),i=this.controls.read();this.elapsed+=d;this.shift.step(d,i);this.settle();left-=d;}
+    const total=clamp(raw,0,this.active?PICTURE.machine:.3);let left=total;while(this.active&&left>1e-5){const d=Math.min(1/40,left),i=this.controls.read();this.elapsed+=d;this.shift.step(d,i);this.settle();left-=d;}
     this.soundTick(total);const s=this.shift,paused=this.card==='pause';
     this.talk(total);
     if(this.scenario.surface==='foh'&&!paused){

@@ -1,0 +1,374 @@
+/*
+ * The menus: one set of colours, sizes and parts for every screen and dialog.
+ * Navy site at night, yellow for the one thing to press, white words, real pictures.
+ */
+:root {
+  --night: #061332; --navy: #0d1a39; --panel: #152c55; --panel-up: #20407a; --line: #46649a; --edge: #040c22;
+  --go: #9be0b1; --stop: #ff8d92; --soft: #c9d9f1; --yellow-edge: #a87400;
+  --card: 16px; --button: 12px;
+  /* Two floodlights over the site. The same light falls behind the top of every screen and every dialog. */
+  --flood:
+    conic-gradient(from 96deg at 0 0, transparent, rgba(255, 232, 170, .3) 14deg, rgba(255, 232, 170, .1) 24deg, transparent 40deg),
+    conic-gradient(from 224deg at 100% 0, transparent, rgba(255, 232, 170, .1) 16deg, rgba(255, 232, 170, .3) 26deg, transparent 40deg),
+    radial-gradient(120% 100% at 50% 0, rgba(255, 201, 92, .3), transparent 72%);
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ----- The page ----- */
+.menu-layer { display: flex; flex-direction: column; background: var(--flood) no-repeat 0 100px / 100% 340px, var(--night); color: #fff; font-size: 14px; line-height: 19px; font-weight: 700; }
+.app[data-screen='home']:not(.no-live-truck) .menu-layer { background: transparent; }
+.app.no-live-truck .canvas-wrap { visibility: hidden; }
+.menu-content { flex: 1; padding-bottom: 0; }
+.menu-layer .screen { width: min(1120px, 100%); margin: 0 auto; padding: 16px max(16px, var(--app-safe-right)) 24px max(16px, var(--app-safe-left)); }
+.menu-title { margin: 0 0 12px; font-size: 28px; line-height: 30px; font-weight: 900; }
+.menu-lead { margin: 0 0 12px; color: var(--soft); max-width: 60ch; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 16px; }
+.menu-head h2, .menu-layer .section-heading h2 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 900; color: #fff; }
+.menu-head > span { color: var(--soft); }
+.menu-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(1120px, 100%); margin: 0 auto; padding: 8px max(16px, var(--app-safe-right)) max(20px, var(--app-safe-bottom)) max(16px, var(--app-safe-left)); color: var(--soft); font-size: 12px; line-height: 15px; }
+.build-status { display: inline-flex; align-items: center; gap: 8px; }
+.version-pill { font-size: 12px; font-weight: 800; white-space: nowrap; }
+.beta-tag { color: var(--yellow); font-size: 12px; font-weight: 900; }
+
+/* ----- Logo, Help and the five tabs ----- */
+.menu-chrome { position: sticky; top: 0; z-index: 20; background: var(--navy); box-shadow: 0 3px 0 var(--edge); }
+.menu-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(4px + var(--app-safe-top)) max(16px, var(--app-safe-right)) 0 max(16px, var(--app-safe-left)); background: var(--navy); }
+.menu-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.menu-brand .studio-mark { width: 36px; height: 36px; object-fit: contain; }
+.menu-wordmark { display: block; width: auto; height: 36px; }
+.menu-header-actions { display: flex; flex: none; }
+.menu-help-button { min-width: 56px; min-height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: var(--button); background: var(--panel); color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
+.menu-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 max(8px, var(--app-safe-right)) 0 max(8px, var(--app-safe-left)); }
+.nav-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 50px; padding: 4px 0 7px; border: 0; background: transparent; color: var(--soft); font-size: 12px; line-height: 15px; font-weight: 900; cursor: pointer; }
+.nav-item svg { width: 20px; height: 20px; }
+.nav-item.is-active { color: #fff; }
+.nav-item.is-active svg { color: var(--yellow); }
+.nav-item.is-active::after { content: ''; position: absolute; inset: auto 18% 0; height: 4px; border-radius: 4px 4px 0 0; background: var(--yellow); }
+
+/* ----- Buttons: yellow for the main thing, navy for everything else ----- */
+.primary-button, .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 10px 18px; border-radius: var(--button); font-size: 16px; line-height: 19px; font-weight: 900; text-align: center; cursor: pointer; }
+.primary-button { min-height: 56px; border: 0; background: var(--yellow); color: var(--ink); box-shadow: 0 4px 0 var(--yellow-edge); }
+.secondary-button { border: 2px solid var(--line); background: var(--panel); color: #fff; box-shadow: 0 4px 0 var(--edge); }
+.is-wide { width: 100%; margin-top: 20px; }
+.text-button { min-height: 44px; padding: 0 8px; margin-right: -8px; border: 0; background: none; color: var(--yellow); font-size: 14px; font-weight: 900; cursor: pointer; }
+.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.chips.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
+.chip { min-height: 44px; padding: 0 4px; border: 2px solid var(--line); border-radius: var(--button); background: var(--panel); color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--yellow); background: var(--yellow); color: var(--ink); }
+
+/* Everything you can press goes down under your thumb and comes back up. */
+.menu-layer :is(.lorry-card, .resume-card, .career-line, .workshop-job-card, .big-card, .crew-card, .mode-card, .career-dispatch-card, .next-job, .livery-card, .kit-card, .chip, .menu-help-button), :is(.primary-button, .secondary-button) { transition: transform 120ms cubic-bezier(.2, .8, .3, 1), box-shadow 120ms; }
+.menu-layer :is(.lorry-card, .resume-card, .career-line, .workshop-job-card, .big-card, .crew-card, .mode-card, .career-dispatch-card, .next-job, .livery-card, .kit-card, .chip, .menu-help-button):active, :is(.primary-button, .secondary-button):active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
+@media (hover: hover) { .menu-layer :is(.workshop-job-card, .big-card, .crew-card, .mode-card, .career-line, .chip[aria-pressed='false'], .menu-help-button):hover, .secondary-button:hover { background: var(--panel-up); } }
+.app.reduce-motion :is(button, .modal-card) { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .menu-layer button, .modal-card, .modal-card button { transition: none; animation: none; } }
+
+/* ----- Home ----- */
+.lorry-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; width: 100%; margin-top: 28px; padding: 4px 4px 14px; border: 0; border-radius: var(--card); background: var(--yellow); color: var(--ink); text-align: left; box-shadow: 0 4px 0 var(--yellow-edge); cursor: pointer; }
+.lorry-card-pic { grid-column: 1 / -1; height: clamp(150px, 24svh, 208px); overflow: hidden; border-radius: 13px 13px 0 0; background: var(--navy); }
+.lorry-card-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 55%; }
+.lorry-card-jim { position: absolute; right: -4px; top: -26px; width: auto; height: calc(clamp(150px, 24svh, 208px) + 26px); pointer-events: none; }
+.lorry-card-copy { display: grid; gap: 2px; min-width: 0; padding: 10px 0 0 12px; }
+.lorry-card-copy small { font-size: 13px; line-height: 17px; }
+.locker-section .eyebrow { font-size: 12px; line-height: 16px; }
+.lorry-card-copy strong { font-size: 20px; line-height: 24px; font-weight: 900; }
+.lorry-card-go { min-width: 96px; margin: 10px 10px 0 0; padding: 18px 16px; border-radius: var(--button); background: var(--ink); color: #fff; font-size: 18px; line-height: 20px; font-weight: 900; text-align: center; }
+.resume-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 2px solid var(--go); border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.resume-card span { display: grid; }
+.resume-card strong { font-size: 16px; line-height: 19px; font-weight: 900; }
+.resume-card small { color: var(--soft); font-size: 14px; line-height: 19px; }
+.resume-card b { flex: none; color: var(--go); font-weight: 900; }
+.lorry-card + .resume-card { margin-top: 16px; }
+.career-line { display: block; width: 100%; margin-top: 20px; padding: 0; border: 0; border-radius: var(--card); background: none; color: inherit; text-align: left; font: inherit; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.rank-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; margin: 0; padding: 12px 14px 14px; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; }
+.rank-strip span { display: grid; }
+.rank-strip .rank-copy strong { font-size: 16px; line-height: 19px; font-weight: 900; }
+.rank-strip small { margin: 0; color: var(--soft); font-size: 14px; line-height: 19px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.rank-total { text-align: center; }
+.rank-total strong { color: var(--yellow); font-size: 20px; line-height: 22px; font-weight: 900; }
+.menu-bar { display: block; grid-column: 1 / -1; height: 10px; overflow: hidden; border-radius: 5px; background: var(--edge); }
+.menu-bar i { display: block; height: 100%; border-radius: 5px; background: var(--go); }
+.big-cards { display: grid; gap: 12px; }
+.big-card { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: stretch; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.big-card-art { position: relative; min-height: 104px; }
+.big-card-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.big-card-copy { display: grid; align-content: center; gap: 3px; padding: 10px 14px; }
+.big-card strong { font-size: 16px; line-height: 19px; font-weight: 900; }
+.big-card small { color: var(--soft); font-size: 14px; line-height: 19px; }
+.big-card b { color: var(--yellow); font-weight: 900; }
+
+/* ----- Job cards ----- */
+.job-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.job-tile { position: relative; display: grid; min-width: 0; }
+/* A small pill to look at, a full 44 px to touch: the see-through border is part of the button. */
+.how-to { position: absolute; top: 0; right: 0; min-height: 44px; min-width: 44px; padding: 0 9px; border: 8px solid transparent; border-radius: 22px; background: rgba(13, 26, 57, .92) padding-box; box-shadow: none; color: #fff; font-size: 12px; line-height: 28px; font-weight: 900; cursor: pointer; }
+.big-card + .how-to { right: auto; left: 0; }
+.is-today .job-tile:first-child .how-to { right: 50%; }
+.workshop-job-card { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.workshop-job-art { display: grid; place-items: center; width: 100%; aspect-ratio: 8 / 5; overflow: hidden; background: var(--panel-up); color: var(--soft); }
+.workshop-job-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.workshop-job-art.is-scene img { object-fit: cover; }
+.workshop-job-art svg { width: 44px; height: 44px; }
+.workshop-job-copy { display: grid; gap: 2px; padding: 8px 12px 12px; }
+.workshop-job-copy strong { font-size: 16px; line-height: 19px; font-weight: 900; }
+.workshop-job-copy small { color: var(--soft); font-size: 14px; line-height: 18px; }
+.workshop-job-copy .workshop-completion { color: var(--go); font-weight: 900; }
+.is-today .job-tile:first-child { grid-column: 1 / -1; }
+.is-today .job-tile:first-child .workshop-job-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.job-section .menu-lead { margin-bottom: 10px; }
+.job-section .menu-head { margin-top: 12px; }
+.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.mode-card { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 10px; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.mode-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--mode-color); color: var(--mode-ink); font-size: 20px; font-weight: 900; }
+.mode-copy { display: grid; min-width: 0; }
+.mode-copy strong { font-size: 14px; line-height: 17px; font-weight: 900; }
+.mode-copy small { color: var(--soft); font-size: 12px; line-height: 15px; }
+
+/* ----- The crew wall ----- */
+.crew-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.crew-card { display: flex; flex-direction: column; min-width: 0; padding: 0 0 10px; overflow: hidden; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: center; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.crew-face { display: block; overflow: hidden; background: radial-gradient(90% 80% at 50% 0, #ffd98a, #6f8fc4 60%, #35568f); }
+.crew-face img { display: block; width: 100%; height: auto; }
+.crew-card strong { padding: 8px 4px 0; font-size: 16px; line-height: 19px; font-weight: 900; }
+.crew-card small { padding: 0 4px; color: var(--soft); font-size: 12px; line-height: 15px; }
+.is-unmet .crew-face { background: radial-gradient(90% 80% at 50% 0, #35568f, var(--panel-up)); }
+.is-unmet .crew-face img { filter: brightness(0) opacity(.72); }
+.crew-card.is-unmet strong { font-size: 14px; color: var(--soft); }
+.modal-card.crew-modal { padding: 0 0 max(20px, var(--app-safe-bottom)); }
+.crew-big .crew-face img { width: min(100%, 380px); margin: 0 auto; }
+.crew-big-copy { padding: 16px 20px 0; }
+.crew-role { margin: 0; color: var(--soft); }
+.crew-line { margin: 10px 0 16px; font-size: 16px; line-height: 22px; }
+
+/* ----- Career ----- */
+.career-dispatch { padding: 0; border: 0; background: none; box-shadow: none; }
+.menu-head > .career-earned { color: var(--go); }
+.career-road { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.career-step { display: grid; align-content: start; gap: 10px; padding: 14px; border-radius: var(--card); background: var(--panel); box-shadow: 0 4px 0 var(--edge); }
+.career-step-head { display: flex; justify-content: space-between; gap: 12px; }
+.career-step h3 { margin: 0; font-size: 16px; line-height: 19px; font-weight: 900; }
+.career-step p { margin: 0; color: var(--soft); }
+.career-step-head span { color: var(--soft); }
+.career-step.is-done .career-step-head span { color: var(--go); }
+.career-dispatch-card { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 10px 14px; border: 2px solid var(--line); border-radius: var(--button); background: var(--navy); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.career-dispatch-card strong { font-size: 16px; line-height: 19px; font-weight: 900; }
+.career-dispatch-card small { color: var(--soft); font-size: 14px; line-height: 19px; }
+.career-dispatch-card em { color: var(--go); font-style: normal; }
+.career-dispatch-card.crew-route { border-color: var(--yellow); background: var(--yellow); color: var(--ink); box-shadow: 0 4px 0 var(--yellow-edge); }
+.career-dispatch-card.crew-route small { color: var(--ink); }
+.career-all-shifts summary { min-height: 44px; padding: 12px 0; color: var(--yellow); font-weight: 900; cursor: pointer; }
+.career-all-shifts > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.career-all-shifts button { min-height: 44px; padding: 4px 10px; border: 2px solid var(--line); border-radius: var(--button); background: var(--navy); color: #fff; font-size: 14px; font-weight: 800; text-align: left; cursor: pointer; }
+.career-venue-card { display: grid; gap: 10px; }
+.career-venues { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--soft); text-transform: capitalize; }
+.career-venues .is-ready { color: var(--go); }
+.career-zero { margin: 12px 0 0; color: var(--soft); font-size: 12px; line-height: 16px; }
+.chapter-list { display: grid; gap: 12px; }
+.chapter, .split-load-section { overflow: hidden; border-radius: var(--card); background: var(--panel); color: #fff; box-shadow: 0 4px 0 var(--edge); }
+.chapter summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; list-style: none; cursor: pointer; }
+.chapter summary::-webkit-details-marker { display: none; }
+.chapter summary::after { content: '+'; color: var(--yellow); font-size: 22px; font-weight: 900; }
+.chapter[open] summary::after { content: '−'; }
+.chapter-num { display: none; }
+.chapter-copy { flex: 1; min-width: 0; }
+.chapter-copy strong { display: block; font-size: 16px; line-height: 19px; font-weight: 900; }
+.chapter-copy small, .chapter-count { margin: 0; color: var(--soft); font-size: 14px; font-weight: 700; }
+.level-list { padding: 0 6px 6px; border: 0; }
+.level-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px; border: 0; border-top: 1px solid var(--panel-up); border-radius: 0; background: transparent; color: #fff; text-align: left; cursor: pointer; }
+.level-row + .level-row { border-top-color: var(--panel-up); }
+.level-row.is-next { border-radius: var(--button); background: var(--yellow); box-shadow: none; color: var(--ink); }
+.level-row.is-next :is(.level-num, small, .star-off) { color: var(--ink) !important; }
+.level-row.is-locked { background: transparent; }
+.level-row.is-locked .level-main :is(strong, small) { color: #a9bddd; }
+.level-num { flex: none; width: 34px; color: var(--soft); font-size: 14px; font-weight: 900; }
+.level-main { flex: 1; min-width: 0; }
+.level-main strong { display: block; font-size: 14px; line-height: 18px; font-weight: 900; }
+.level-main small { display: block; margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; font-weight: 700; }
+.boss-tag { padding: 1px 6px; font-size: 12px; letter-spacing: 0; }
+.star-row .star-off { color: #6a82ad; }
+.split-load-section { margin-top: 16px; padding: 14px 8px 8px; border: 0; }
+.split-load-section .section-heading, .split-load-intro { margin: 0 6px 8px; color: var(--soft); font-size: 14px; }
+.split-load-section .section-heading h2 { color: #fff; }
+
+/* ----- Locker and settings ----- */
+/* Room under the last card: a voice sample's caption sits at the bottom of the screen. */
+.menu-layer #screen-settings { padding-bottom: calc(var(--app-safe-bottom) + 112px); }
+.menu-layer .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.menu-layer .tiny-note, .menu-layer .page-footnote { margin: 8px 0 0; color: var(--soft); font-size: 12px; line-height: 16px; text-align: left; }
+.locker-section { margin-top: 24px; }
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; }
+.stat-card, .vehicle-card, .livery-card, .kit-card, .achievement { border-radius: var(--card); background: var(--panel); color: #fff; box-shadow: 0 4px 0 var(--edge); }
+.stat-card { padding: 12px 14px; }
+.stat-card::before { content: none; }
+.stat-card strong { color: var(--yellow); font-size: 20px; line-height: 24px; font-weight: 900; }
+.stat-card small, .vehicle-card-copy :is(p, .eyebrow), .livery-copy small, .kit-copy small, .achievement-copy small, .achievement:not(.is-unlocked) .achievement-copy small { margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.vehicle-card.is-locked, .achievement:not(.is-unlocked) { background: var(--navy); color: #fff; }
+.vehicle-card-copy h3 { font-size: 16px; line-height: 19px; }
+.vehicle-specs { padding: 0; background: none; color: var(--soft); font-size: 12px; font-weight: 700; }
+.vehicle-preview { min-height: 72px; background: linear-gradient(#bcd6f5, #7f9cc9); }
+.livery-card, .kit-card { min-height: 60px; border: 3px solid transparent; }
+.livery-card.is-selected, .kit-card.is-selected { border-color: var(--yellow); box-shadow: 0 4px 0 var(--edge); }
+.livery-card.is-locked, .kit-card.is-locked { opacity: 1; filter: none; background: var(--navy); }
+.livery-copy strong, .kit-copy strong, .achievement-copy strong { font-size: 14px; line-height: 17px; }
+.select-mark { color: var(--yellow); }
+.achievement-icon, .achievement:not(.is-unlocked) .achievement-icon { background: var(--panel-up); color: var(--yellow); }
+.training-chip, .plant-ticket-chip { border-color: var(--line); background: var(--panel); color: var(--soft); font-size: 12px; }
+.training-chip.done, .plant-ticket-chip.done { border-color: var(--go); background: var(--panel); color: var(--go); }
+.event-ledger-line { border-radius: var(--button); background: var(--panel); color: #fff; }
+.event-ledger-line small { color: var(--soft); font-size: 12px; }
+.locker-showroom-link, .crew-qualification .secondary-button { width: 100%; margin: 12px 0 0; }
+.settings-card { margin: 0 0 16px; padding: 14px 16px; border-radius: var(--card); background: var(--panel); color: #fff; box-shadow: 0 4px 0 var(--edge); }
+.settings-card h2 { margin: 0 0 6px; font-size: 20px; line-height: 24px; font-weight: 900; }
+.settings-card p, .settings-card .tiny-note, .install-copy p, .settings-card .card-note { margin: 0 0 10px; padding: 0; background: none; color: var(--soft); font-size: 14px; line-height: 19px; }
+.settings-card .tiny-note { font-size: 12px; line-height: 16px; }
+.settings-card strong { color: #fff; }
+.settings-card a { color: var(--yellow); }
+.setting-row { min-height: 60px; padding: 8px 0; }
+.setting-row + .setting-row { border-top: 1px solid var(--panel-up); }
+.setting-copy strong { font-size: 16px; line-height: 19px; }
+.setting-copy small { margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; }
+.range-wrap input[type='range'] { height: 44px; accent-color: var(--yellow); }
+.range-wrap output { flex-basis: 40px; color: #fff; font-size: 14px; }
+.switch { width: 56px; height: 44px; }
+.switch-track { inset: 6px 0; background: #6a82ad; }
+.switch-track::after { top: 4px; left: 4px; }
+.switch input:checked + .switch-track { background: #3f9b5d; }
+.switch input:checked + .switch-track::after { transform: translateX(24px); }
+.setting-select { min-height: 44px; border: 2px solid var(--line); border-radius: var(--button); background: var(--navy); color: #fff; font-size: 14px; }
+.quality-group { gap: 8px; }
+.quality-button { min-height: 44px; border: 2px solid var(--line); border-radius: var(--button); background: var(--navy); color: #fff; font-size: 14px; }
+.quality-button.is-selected { border-color: var(--yellow); background: var(--yellow); color: var(--ink); box-shadow: none; }
+.settings-card .safety-note { color: var(--yellow) !important; }
+.settings-card .version-pill, .settings-card .beta-tag { padding: 0; border: 0; background: none; }
+.settings-card .version-pill { color: #fff; } .settings-card .beta-tag { color: var(--yellow); }
+.danger-button { border-color: var(--stop); color: var(--stop); }
+
+/* ----- Dialogs ----- */
+.modal-card { padding: 24px 20px calc(20px + var(--app-safe-bottom)); border-radius: 24px 24px 0 0; background: var(--flood) no-repeat 0 0 / 100% 260px, var(--navy); color: #fff; font-size: 14px; line-height: 19px; font-weight: 700; }
+.modal-x { top: 10px; right: 10px; z-index: 3; width: 44px; height: 44px; border: 2px solid var(--line); background: var(--navy); color: #fff; }
+.modal-title { margin: 0 0 6px; padding-right: 48px; font-size: 28px; line-height: 30px; font-weight: 900; letter-spacing: -.01em; }
+.modal-kicker { margin: 0 0 4px; color: var(--yellow); font-size: 14px; line-height: 19px; font-weight: 900; letter-spacing: 0; }
+.modal-client { margin: 0 0 10px; color: var(--yellow); font-size: 14px; line-height: 19px; letter-spacing: 0; text-transform: none; }
+.modal-brief, .modal-card :is(.card-note, .empty-note) { margin: 0 0 14px; padding: 0; background: none; color: var(--soft); font-size: 14px; line-height: 20px; }
+.modal-actions { gap: 12px; }
+.modal-actions > .modal-brief { margin: 0; }
+.modal-card :is(.festival-note, .twist-note, .split-brief-note, .help-hint-rule, .crew-notes, .brief-goals, .help-steps li, .empty-state, .gaffer-quote, .festival-summary, .result-banner, .result-stats > div) { border: 0; border-radius: var(--button); background: var(--panel); color: #fff; font-size: 14px; line-height: 20px; }
+.modal-card .gaffer-quote { padding: 0; background: none; color: var(--soft); }
+.modal-card :is(.twist-note, .split-brief-note) strong { color: var(--yellow); font-size: 14px; letter-spacing: 0; }
+.modal-card :is(.help-hint-rule, .crew-notes) b, .help-steps strong { color: var(--yellow); font-size: 14px; }
+.crew-notes h3 { color: #fff; font-size: 16px; letter-spacing: 0; text-transform: none; }
+.crew-notes li::marker { color: var(--yellow); }
+.help-steps li > b { background: var(--yellow); color: var(--ink); }
+.brief-goals b { min-width: 44px; color: var(--yellow); }
+.brief-hint-note { margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; }
+.brief-section-head, .brief-section-head span:last-child, .brief-optional-head { color: var(--soft); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.brief-section-head > span:first-child { color: #fff; font-size: 16px; font-weight: 900; }
+.brief-kit, .picker-row, .festival-card { border: 0; border-radius: var(--button); background: var(--panel); color: #fff; box-shadow: none; }
+.brief-thumb { background: #dfeaff; }
+.brief-kit-copy strong, .picker-copy strong, .festival-copy strong { font-size: 14px; line-height: 17px; }
+.brief-kit-copy small, .picker-copy small, .festival-copy small, .festival-copy .eyebrow { margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+.brief-kit-count, .festival-stars { color: var(--yellow); font-size: 14px; }
+.new-label { background: var(--yellow); color: var(--ink); font-size: 12px; letter-spacing: 0; }
+.new-kit-pill { background: var(--panel); color: #fff; font-size: 12px; }
+.picker-row { min-height: 56px; padding: 8px 12px; }
+.picker-num { background: var(--navy); color: var(--yellow); font-size: 14px; }
+.result-stats strong { color: #fff; }
+.result-stats small { color: var(--soft); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.result-banner strong { font-size: 14px; line-height: 17px; }
+.result-banner small { color: var(--soft); font-size: 12px; opacity: 1; }
+.result-banner .banner-icon { background: var(--yellow); color: var(--ink); }
+.brief-pic { margin: -24px -20px 14px; height: clamp(130px, 24svh, 210px); overflow: hidden; border-radius: 24px 24px 0 0; }
+.brief-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.brief-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.brief-facts li { padding: 8px 10px; border-radius: var(--button); background: var(--panel); color: var(--soft); font-size: 12px; line-height: 16px; }
+.brief-facts strong { display: block; color: #fff; font-size: 16px; line-height: 19px; font-weight: 900; }
+.brief-main { margin-bottom: 14px; }
+.brief-main .modal-actions .primary-button { flex: 2; }
+
+/* ----- How to: the same guide from a card and from inside the job ----- */
+dialog.job-guide { position: fixed; inset: auto 0 0; width: min(650px, 100%); max-width: none; max-height: 90dvh; margin: 0 auto; border: 0; }
+dialog.job-guide::backdrop { background: rgba(3, 10, 29, .72); }
+.job-guide-film { margin: 0 0 16px; color: var(--soft); }
+.job-guide-film video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--button); background: var(--edge); }
+.job-guide-film strong { display: block; color: #fff; }
+.job-guide-button { flex: none !important; width: var(--guide-size) !important; min-width: var(--guide-size) !important; height: var(--guide-size) !important; min-height: var(--guide-size); margin: 0 !important; padding: 0 !important; border: 2px solid var(--line) !important; border-radius: var(--button) !important; background: var(--navy) !important; color: #fff !important; font-size: 20px !important; font-weight: 900 !important; line-height: 1 !important; pointer-events: auto; cursor: pointer; }
+/* The ? takes its own room in the row: whatever a job lays beside its Back button starts this much further along. */
+:root { --guide-size: 44px; }
+[role=dialog]:has(header .job-guide-button) { --guide: calc(var(--guide-size) + 10px); }
+/* Sideways, the stillage jobs lay the crew row along the top, so the ? stands left of the title instead of under that row. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .bl-shift[data-logistics] .bc-head .job-guide-button { order: -1; }
+  .bl-shift[data-logistics]:not([data-driving=true], [data-phase=complete]) .bc-head:has(.job-guide-button) > div { margin-right: auto; max-width: calc(100% - var(--crew-row) - 152px); }
+}
+
+/* ----- The front page of the free demo, which keeps the live lorry ----- */
+.home-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 12px; margin: 0 -4px; }
+.hero-logo-art { margin: 0; }
+.hero-logo-art img { display: block; width: 100%; height: auto; }
+.hero-tagline { margin: 8px 0 0; color: #fff; font-size: 12px; line-height: 16px; font-weight: 900; text-wrap: balance; }
+.home-scene-gap { height: clamp(100px, 18svh, 180px); border-radius: var(--card); }
+.app:has(.home-hero)[data-screen='home'] .menu-wordmark { display: none; }
+.app:has(.home-hero)[data-screen='home'] .menu-layer { background: transparent; }
+.home-sheet { display: grid; gap: 12px; margin-top: 16px; }
+.sheet-grip { display: none; }
+.next-job { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; margin: 0; padding: 12px 14px; border: 0; border-radius: var(--card); background: var(--panel); color: #fff; text-align: left; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.next-job:first-of-type { background: var(--yellow); color: var(--ink); box-shadow: 0 4px 0 var(--yellow-edge); }
+.next-job-copy { display: grid; min-width: 0; }
+.next-job strong { font-size: 16px; line-height: 20px; font-weight: 900; }
+.next-job :is(small, .eyebrow) { color: inherit; font-size: 12px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+.next-job-go { flex: none; font-weight: 900; }
+.home-footnote { margin: 0; color: var(--soft); font-size: 12px; line-height: 16px; }
+
+/* ----- Small phones ----- */
+@media (max-width: 359px) {
+  .lorry-card-pic { height: 118px; } .lorry-card-jim { height: 144px; }
+  .lorry-card-go { min-width: 80px; padding: 16px 10px; }
+  .crew-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-layer .screen { padding-inline: 12px; }
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  .home-resume + .lorry-card .lorry-card-pic { height: clamp(96px, 20svh, 180px); }
+  .home-resume + .lorry-card .lorry-card-jim { height: calc(clamp(96px, 20svh, 180px) + 26px); }
+}
+
+/* ----- Sideways and wide: logo, tabs and Help in one row; pictures beside words ----- */
+@media (min-width: 640px) and (orientation: landscape), (min-width: 760px) {
+  .menu-layer { background-position: 0 56px; }
+  .menu-chrome { display: flex; align-items: center; gap: 16px; padding: var(--app-safe-top) max(16px, var(--app-safe-right)) 0 max(16px, var(--app-safe-left)); }
+  .menu-top { display: contents; }
+  .menu-header-actions { order: 3; }
+  .menu-nav { flex: 1; max-width: 640px; margin: 0 auto; padding: 0; }
+  .nav-item { flex-direction: row; gap: 6px; min-height: 56px; font-size: 14px; }
+  .lorry-card { grid-template-columns: 56% minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 4px; }
+  .lorry-card-pic { grid-column: 1; grid-row: 1 / 3; height: clamp(180px, 52svh, 320px); border-radius: 13px 0 0 13px; }
+  .lorry-card-jim { right: calc(44% - 8px); height: calc(clamp(180px, 52svh, 320px) + 26px); }
+  .lorry-card-copy { align-self: end; padding: 0 12px 0 14px; }
+  .lorry-card-copy strong { font-size: 28px; line-height: 30px; }
+  .lorry-card-go { align-self: start; justify-self: start; min-width: 160px; margin: 14px; }
+  .job-grid.is-today { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .is-today .job-tile:first-child { grid-column: auto; }
+  .is-today .job-tile:first-child .how-to { right: 0; }
+  .is-today .job-tile:first-child .workshop-job-card { display: flex; align-items: stretch; }
+  .job-grid, .mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chips { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .chips.is-two { width: 360px; }
+  .big-cards { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .crew-wall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .career-road { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #screen-settings:not([hidden]) { display: block; columns: 2; column-gap: 16px; }
+  #screen-settings > :is(.menu-title, .menu-lead) { column-span: all; }
+  .settings-card { break-inside: avoid; }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .modal-card { width: min(820px, 100%); padding: 18px 20px; border-radius: 20px; }
+  .brief-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; }
+  .brief-pic { height: auto; min-height: 240px; margin: -18px 0 0 -20px; border-radius: 20px 0 0; }
+  dialog.job-guide { inset: 0; margin: auto; }
+  .job-guide-film video { width: auto; height: 44svh; max-width: 100%; }
+  .crew-big { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .crew-big .crew-face img { width: auto; height: min(300px, 74svh); }
+  .modal-card.crew-modal { padding: 0; }
+  .crew-big-copy { align-self: center; }
+  .brief-facts { gap: 6px; margin-bottom: 12px; }
+}

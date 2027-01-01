@@ -1,4 +1,4 @@
-import {groupForAction,LED_JOBS} from '../../src/ui/workshop-menu';
+import {groupForAction} from '../../src/ui/workshop-menu';
 import { expect, type Page } from '@playwright/test';
 
 export async function boot(page: Page): Promise<void> {
@@ -71,12 +71,13 @@ export async function solveAllPending(page: Page): Promise<void> {
 export async function workshopJob(page: Page, action:string) {
   const target=page.locator('#screen-workshop [data-action="'+action+'"]');
   if(await target.isVisible())return target;
-  const group=groupForAction(action);if(!group)throw new Error('Unknown Workshop action '+action);
+  const group=groupForAction(action);if(!group)throw new Error('Unknown Jobs action '+action);
   await page.locator('[data-action="nav-workshop"]').first().click();
   await page.locator('#screen-workshop [data-action="workshop-group"][data-group="'+group+'"]').click();
-  if(LED_JOBS.some(j=>j.action===action))await page.locator('#screen-workshop [data-action="open-led-menu"]').click();
   await expect(target).toBeVisible();return target;
 }
+/** The locker is the Crew tab's second page; the wall of faces is the first. */
+export async function openLocker(page: Page){await page.locator('[data-action="nav-crew"]').click();await page.locator('[data-action="crew-locker"]').click();}
 export async function openWorkshopJob(page: Page,action:string){await (await workshopJob(page,action)).click();}
 
 /** Standard PED direct-stock candidate: follow the player's explicit assisted
@@ -107,3 +108,9 @@ export async function putPedsAway(shift:import('@playwright/test').Locator,count
   await shift.getByRole('button',{name:'Put the peds away',exact:true}).click();await expect(shift).toHaveAttribute('data-crew-count','5',{timeout:60000});
   await expect(shift).toHaveAttribute('data-ped-stock-count',String(count),{timeout:300000});await expect(shift).toHaveAttribute('data-placed','0');
 }
+/** The buttons a finger cannot land on: off the screen, or something lies on part of them. Each is tried in the middle and towards every side. */
+export const outOfReach=(page:Page,buttons:string)=>page.evaluate(q=>{const out:string[]=[];
+ for(const b of [...document.querySelectorAll<HTMLButtonElement>(q)].filter(e=>!e.disabled&&e.checkVisibility({visibilityProperty:true}))){const r=b.getBoundingClientRect(),name=(b.getAttribute('aria-label')??b.textContent??'').trim().slice(0,30),box=[r.left,r.top,r.right,r.bottom].map(Math.round);
+  if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight){out.push(name+' off the screen '+box);continue;}
+  for(const [x,y] of [[.5,.5],[.1,.5],[.9,.5],[.5,.15],[.5,.85]] as const){const at=document.elementFromPoint(r.x+r.width*x,r.y+r.height*y);if(!at||!b.contains(at)){out.push(name+' '+box+' under '+(at?.className||at?.tagName));break;}}}
+ return out;},buttons);

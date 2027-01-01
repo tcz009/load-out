@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {disposeSceneResources} from '../render/dispose-scene';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {type DeliveryReceipt,deliveryBatches,deliveredStock,writeDelivery} from '../game/dispatch-receiving';
@@ -25,7 +26,7 @@ export class DeliveryReceiving{
   this.root=document.createElement('section');this.root.className='bc-shift rp-shift delivery-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / VENUE RECEIVING</small><h2></h2></div><button data-dr="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"><small>CHECK DELIVERED STOCK</small><strong data-dr-plan></strong><div style="margin-top:5px;color:#aac9e8;font-size:.76rem">CARRIER &nbsp; → &nbsp; EXPECTED KIT PREVIEW</div></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="delivery-count"></small><p data-testid="delivery-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   this.root.querySelector('h2')!.textContent=this.level.title;host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);this.scene.background=new T.Color('#34495b');this.scene.add(new T.HemisphereLight(0xeaf3ff,0x738a98,2.6));const l=new T.DirectionalLight(0xffedce,3);l.position.set(-4,6,5);this.scene.add(l);const r=new T.DirectionalLight(0xc5dfff,1.5);r.position.set(5,4,-4);this.scene.add(r);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);this.scene.background=new T.Color('#34495b');this.scene.add(new T.HemisphereLight(0xeaf3ff,0x738a98,2.6));const l=new T.DirectionalLight(0xffedce,3);l.position.set(-4,6,5);this.scene.add(l);const r=new T.DirectionalLight(0xc5dfff,1.5);r.position.set(5,4,-4);this.scene.add(r);
   box(this.scene,[10,.08,8],[0,-.04,0],0x45596a);for(const x of [-1.45,1.45]){box(this.scene,[2.5,.08,2.4],[x,.49,0],0x233a4c);for(const side of [-1,1])box(this.scene,[2.4,.022,.036],[x,.543,side*1.11],x<0?0x9fbad2:0xe6c34e);for(const z of [-.98,.98])for(const dx of [-1.05,1.05])box(this.scene,[.10,.48,.10],[x+dx,.24,z],0x768a9b);}
   this.scene.add(this.display,this.incoming);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-dr]');if(!b||b.disabled)return;const a=b.dataset.dr;

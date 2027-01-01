@@ -13,3 +13,11 @@ for(const [w,h] of [[390,844],[844,390]] as const)test('Toilet Compound: one cre
  root=await open(page,'clips');await expect(view).toHaveAttribute('data-people','5',{timeout:90000});await expect.poll(async()=>Number(await root.getAttribute('data-done')),late).toBeGreaterThan(0);await shot('toilets-clips');await leave(root);
  root=await open(page,'hand-over');await expect(view).toHaveAttribute('data-people','5',{timeout:90000});await shot('toilets-hand-over');await expect(root).toHaveAttribute('data-stage','complete',late);expect(errors).toEqual([]);
 });
+for(const [w,h] of [[390,844],[375,667],[360,640],[320,568],[844,390],[667,375],[568,320]] as const)test('Toilet Compound: the longest advice stays clear of the drive stick, '+w+' by '+h,async({page},info)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:w,height:h});await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=await open(page,'place',{hands:true});
+ await expect(root).toHaveAttribute('data-mode','drive',{timeout:30000});await page.evaluate(()=>{const job=(window as any).__loadout.nyeJob;job.tell('Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');job.render();});
+ await expect(root.locator('.rv-message')).toContainText('Turn round and reverse');await page.waitForTimeout(400);await info.attach('advice '+w,{body:await page.screenshot(),contentType:'image/png'});
+ const over=()=>root.evaluate(e=>{e.querySelector('[data-rv-text=step]')!.textContent='SHIFT 3 · STEP 10 OF 10';const box=(x:Element)=>x.getBoundingClientRect(),there=[...e.querySelectorAll('.pt-stick,.pt-drive button,.tc-read,.vt-head button')].filter(x=>x.checkVisibility());return [...e.querySelectorAll<HTMLElement>('.rv-steps,.rv-panel>:not(.rv-controls),.rv-panel button')].filter(x=>x.checkVisibility()&&box(x).height>0).flatMap(x=>there.filter(t=>{const r=box(x),s=box(t);return r.left<s.right-1&&s.left<r.right-1&&r.top<s.bottom-1&&s.top<r.bottom-1;}).map(t=>(x.className||x.textContent)+' over '+(t.className||t.textContent)));});
+ expect(await over(),'with the advice up').toEqual([]);
+ await expect(root.locator('.rv-message')).toBeEmpty({timeout:30000});await expect(root.locator('.rv-jim')).toBeVisible();expect(await over(),'with what Jim says up').toEqual([]);
+});

@@ -30,12 +30,14 @@ export const WAVE_GLSL=`uniform vec3 waveTurn[${TURN.length}];uniform float wave
 export type WaveSpan={foot:number;top:number;left:number;right:number;gain?:number};
 export class ColourWave{
  readonly uniforms={waveTurn:{value:TURN.map(c=>new T.Vector3(...c))},waveAt:{value:0},waveK:{value:0}};
- private turns=0;private k=0;private readonly rate:number;private readonly tmp=new T.Color();/** Off, it never takes hold of anything, for laying a picture beside one from before. */readonly on:boolean;
- constructor({speed=1,calm=wantsCalm(),on=true}:{speed?:number;calm?:boolean;on?:boolean}={}){this.on=on;this.rate=Math.max(0,Math.min(WAVE.speed,speed))/WAVE.turn/(calm?WAVE.calm:1);}
+ private turns=0;/** whole turns so far, up to four */private whole=0;private k=0;/** Somebody asked for less motion. */readonly calm:boolean;private readonly rate:number;private readonly tmp=new T.Color();/** Off, it never takes hold of anything, for laying a picture beside one from before. */readonly on:boolean;
+ constructor({speed=1,calm=wantsCalm(),on=true}:{speed?:number;calm?:boolean;on?:boolean}={}){this.on=on;this.calm=calm;this.rate=Math.max(0,Math.min(WAVE.speed,speed))/WAVE.turn/(calm?WAVE.calm:1);}
  /** How strong it is now, 0 to 1. */
  get strength(){return this.k;}
+ /** Turns made, 0 to 4 and round again, for anything that keeps time with it. */
+ get clock(){return this.whole+this.turns;}
  /** `strength` is where it should get to. It goes there steadily, however suddenly it is asked. */
- step(dt:number,strength:number){this.turns=(this.turns+dt*this.rate)%1;this.k=ease(this.k,this.on?strength:0,dt);this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
+ step(dt:number,strength:number){const t=this.turns+dt*this.rate;this.whole=(this.whole+Math.floor(t))%4;this.turns=t%1;this.k=ease(this.k,this.on?strength:0,dt);this.uniforms.waveAt.value=this.turns;this.uniforms.waveK.value=this.k;}
  colour(height:number,side:number,out:T.Color){return waveColour(this.turns,height,side,out);}
  /** Its own colour, taken over by the wave as far as the wave is strong, or by a strength of its own. */
  mix(own:T.Color,height:number,side:number,out:T.Color,strength=this.k){this.colour(height,side,this.tmp);return out.copy(own).lerp(this.tmp,this.on?strength:0);}

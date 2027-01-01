@@ -15,6 +15,7 @@ import {compactPlantProp,loadPlantArt,disposePlantTree} from '../plant/native-pl
 import {NativeRigid} from '../plant/native-rigid';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {F25,ForkliftAssist,ForkliftMotion,CHANNEL,STILLAGE,at,axle,missedChannels,type ForkInput,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {CROWD_IN,CROWD_OUT,PitAudience} from './pit-audience';
@@ -643,7 +644,7 @@ export class PitTeamShift{
    if(s.phase==='strike')html=B('strike',s.active?'Carry '+s.active+' back':'Unbolt and carry '+s.installed.at(-1),'',true);
    if(s.phase==='complete')html=B('reset','Play again')+B('exit','Back to shifts','',true);
   }
-  const el=q('.pt-actions');if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
+  const el=q('.pt-actions');setHtml(el,html);el.hidden=!html||this.busy;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
  }
  private orbit(center:T.Vector3,dist:number,side=.42,above=.42){const a=this.camera.aspect,d=dist*this.look.zoom*(a<1?1.28:1),yaw=side+this.look.yaw,pitch=clamp(above+this.look.pitch,.12,1.3);return {eye:center.clone().add(V(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d)),target:center,fov:46};}
  /** How far the operator leans out to see past the load. It follows the tines
@@ -675,7 +676,7 @@ export class PitTeamShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;
   // Real time on slow frames too: physics takes several small steps, never slow motion.
-  const total=clamp(raw,0,.3),job=this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
+  const total=clamp(raw,0,this.driving&&!this.assistOn&&!this.busy?PICTURE.machine:.3),job=this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
   const p=this.motion.pose,s=this.stillage;this.fork.sync(p,total,undefined,this.driving&&!this.shot?this.input:{throttle:0,steer:0,lift:0});this.fork.sound(total,p,this.input);
   this.stillageArt.position.set(s.x,s.y,s.z);this.stillageArt.rotation.set(-(s.pitch??0),s.yaw,0,'YXZ');this.stillageArt.visible=this.state.phase!=='complete';this.rigid.root.visible=this.truckHere;if(!this.truckHere)this.driver.actors[0].root.visible=false;
   this.gates.forEach((g,i)=>{g.rotation.y=(i?1:-1)*this.gateOpen*Math.PI/2;});

@@ -36,9 +36,9 @@ export function strapWay(h:RigHands,/** nothing may hang further out than this: 
  return ends(near({x:0,y:PIN_Y}),[A,B,C,D],far({x:0,y:PIN_Y}));
 }
 /** A flat strap along a way in the x-y plane, its width along z. */
-function ribbon(w:Q[],g=new T.BufferGeometry()){
+export function ribbon(w:Q[],g=new T.BufferGeometry()){
  const p:number[]=[],n:number[]=[],ix:number[]=[],t=STRAP.thick/2,b=STRAP.wide/2,N=w.map((q,i)=>{const a=w[Math.max(0,i-1)],c=w[Math.min(w.length-1,i+1)],l=Math.hypot(c.x-a.x,c.y-a.y)||1;return {x:-(c.y-a.y)/l,y:(c.x-a.x)/l};});
- const strip=(s1:number,z1:number,s2:number,z2:number,nz:number,out:number)=>{const base=p.length/3;w.forEach((q,i)=>{for(const [s,z] of [[s1,z1],[s2,z2]]){p.push(q.x+N[i].x*s,q.y+N[i].y*s,q.z+z);n.push(N[i].x*out,N[i].y*out,nz);}if(i){const k=base+i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}});};
+ const strip=(s1:number,z1:number,s2:number,z2:number,nz:number,out:number)=>{const base=p.length/3;w.forEach((q,i)=>{for(const [s,z] of [[s1,z1],[s2,z2]]){p.push(q.x+N[i].x*s,q.y+N[i].y*s,q.z+z);n.push(N[i].x*out,N[i].y*out,nz);}if(i){const k=base+i*2;ix.push(k-2,k,k-1,k-1,k,k+1);}});};
  strip(t,b,t,-b,0,1);strip(-t,-b,-t,b,0,-1);strip(-t,b,t,b,1,0);strip(t,-b,-t,-b,-1,0);
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);g.computeBoundingSphere();return g;
 }
@@ -78,7 +78,7 @@ export class RigArt{
   const p=job.plan,s=job.step,pose=job.lift.pose,h=job.hands,now=s?.do==='rig'?s.hoist:-1,stage=job.rigPart,working=stage==='hands'||!!h&&h.did>0&&!h.done,m=new T.Matrix4(),q=new T.Quaternion(),one=V(1,1,1),flat=new T.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI/2);
   this.lift.sync(dt,pose,{...input},null,time,calm||working);this.lift.root.updateMatrixWorld(true);
   this.stop.visible=job.working&&stage==='drive';this.bay.visible=job.working&&s?.do==='park';if(now>=0){const k=markOf(p.hoists[now]);this.stop.position.set(k.x,0,k.z);this.stop.rotation.y=k.heading;}this.bay.position.set(p.bay.x,0,p.bay.z);this.bay.rotation.y=p.bay.heading;
-  this.coils.forEach((c,i)=>{c.visible=job.rigging&&i<(now<0?0:RIGGED-now-(working||stage==='down'?1:0));});
+  this.coils.forEach((c,i)=>{c.visible=job.rigging&&i<(now<0?0:job.count('rig')-job.done('rig')-(working||stage==='down'?1:0));});
   // GUESS: the padding is round the steel at every point before the job starts, so that no strap ever bears on a bare edge.
   p.hoists.forEach((x,i)=>this.pads.setMatrixAt(i,m.makeTranslation(x,BEAMS.y,0)));this.pads.count=p.hoists.length;this.pads.instanceMatrix.needsUpdate=true;
   if(h?.doing!=='hook'||!working)this.grab=0;let ns=0,nb=0,np=0,nh=0;const ends=p.hoists.map((x,i):ChainEnd=>{

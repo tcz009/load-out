@@ -13,6 +13,7 @@ import {JobLook,lookReady} from '../render/day-look/job-look';
 import type {Moving} from '../render/day-look/day-look';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
 import {ForkliftAssist,ForkliftMotion,STILLAGE,at,axle,line,missedChannels,route,stillageSolids,type ForkInput,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native-plant';
@@ -58,7 +59,7 @@ export class PlantDropShift{
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private lorry:LowLoader,forks:[ManualForklift,ManualForklift],private scissor:T.Object3D,art:{gas:T.Group;cage:T.Group;bottle:T.Group;strap:T.Group}){
   this.state=readPair();const venue=logisticsBarrierVenue('arena-dolly');
   this.root=document.createElement('section');this.root.className='bc-shift pit-team plant-drop';this.root.dataset.job='forklift-pair';
-  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>SITE SERVICES · PLANT DROP</small><h2>Forklift Pair</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
+  this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Jobs">‹ Back</button><div><small>SITE SERVICES · PLANT DROP</small><h2>Forklift Pair</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()+'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
@@ -387,7 +388,7 @@ export class PlantDropShift{
   q('[data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));d.assist=String(this.assistOn);d.crew=String(t.id!=='complete');this.turn.draw(this.root,this.busy);
   const c=stock(s);q('.pt-stock').textContent='Machines on lorry '+y.machines.filter(m=>m.place==='deck').length+'/'+c.machines+' · straps on '+Object.values(y.straps).filter(v=>v==='fitted').length+'/'+c.straps+' · full gas '+c.full+'/'+c.bottles+' · loads at stage '+s.loads.filter(l=>l.at==='stage').length+'/2';d.stock=String(c.right);
   const name=t.machine?MACHINE_NAME[t.machine]:'';const go=({open:'Ramps down',unstrap:'Straps off the '+name,off:t.machine===SCISSOR?'Scissor lift off':'Drive the '+name+' off',swap:({'hose-off':'Hose off, cradle out','swing-out':'Cradle out','take-empty':'Empty bottle to the cage','store-empty':'Empty bottle to the cage','take-full':'Bring a full bottle','fit-full':'Fit the full bottle','swing-in':'Swing in and connect','hose-on':'Connect the hose'} as Record<string,string>)[nextSwap(s)??''],work:'Drive the '+name,return:'Send the plant home',on:t.machine===SCISSOR?'Scissor lift on':'Drive the '+name+' on',strap:'Tie down the '+name,close:'Close up and send it'} as Record<string,string|undefined>)[t.id];
-  const html=t.id==='complete'?B('reset','Play again')+B('exit','Back to workshop',true)+photoButton('Plant Drop'):go?B('go',go,true):'',el=q('.pt-actions');if(el.innerHTML!==html)el.innerHTML=html;el.hidden=!html||this.busy||!!this.at;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
+  const html=t.id==='complete'?B('reset','Play again')+B('exit','Back to Jobs',true)+photoButton('Plant Drop'):go?B('go',go,true):'',el=q('.pt-actions');setHtml(el,html);el.hidden=!html||this.busy||!!this.at;if(this.byKey&&!el.hidden&&document.activeElement===document.body)el.querySelector('button')?.focus({preventScroll:true});
  }
  private orbit(center:T.Vector3,dist:number,side=.42,above=.42){const a=this.camera.aspect,d=dist*this.look.zoom*(a<1?1.3:1),yaw=side+this.look.yaw,pitch=clamp(above+this.look.pitch,.12,1.3);return {eye:center.clone().add(V(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d)),target:center,fov:46};}
  private idle(){const t=task(this.state);if(t.id==='swap'||t.id==='work'&&t.machine===GAS)return this.orbit(V(6.4,1,-24),8.5,-Math.PI*.62,.42);if(t.id==='work'||t.id==='return')return this.orbit(V(4,1,-25),14,-Math.PI*.75,.5);if(t.id==='complete')return this.orbit(V(0,1,-22),17,Math.PI+.7,.45);const z=t.machine?deckPlace(t.machine).z:-13.5;return this.orbit(V(0,1.3,Math.min(z,-8)),9.6,Math.PI+.8,.4);}
@@ -409,7 +410,7 @@ export class PlantDropShift{
   this.crewWork();if(this.at){this.drive(dt);if((this.kept-=dt)<=0){this.kept=1;this.keep();}}this.noteTime=Math.max(0,this.noteTime-dt);
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.at&&!this.assistOn&&!this.busy?PICTURE.machine:.3);this.turn.run(total,d=>{this.step(d);return !this.dead;},()=>this.busy);if(this.dead)return;
   this.lorry.z=this.lorryZ;this.lorry.root.visible=this.state.yard.lorry!=='gone';
   for(const k of FORKS){const t=this.trucks[k],deck=this.place(k)==='deck';t.art.sync(t.motion.pose,this.at===k?total:0,t.motion.lie,this.at===k?this.input:undefined);if(deck)t.art.root.position.z+=this.lorryZ;t.art.root.visible=!(deck&&!this.lorry.root.visible);if(this.at===k)t.art.sound(total,t.motion.pose,this.input);}
   {const deck=this.place(SCISSOR)==='deck',p=this.lift,r=this.state.yard.lorry==='gone'||Math.abs(p.x)>3||p.z<-19.5?{y:0,pitch:0,roll:0}:restMachine(surfacesFor(this.lorry.state),MACHINES['site-scissor-lift'],p),o=this.scissor;o.position.set(p.x,r.y,p.z+(deck?this.lorryZ:0));o.rotation.set(-r.pitch,p.heading,r.roll,'YXZ');o.visible=!(deck&&!this.lorry.root.visible);

@@ -1,5 +1,6 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { instantiateEquipment } from '../render/equipment-models';
 import { kitModel,loadKitModels } from '../truss/kit-models';
@@ -48,10 +49,10 @@ export class CableCrew {
  private pins:{el:HTMLButtonElement;pos:T.Vector3}[]=[];
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
   this.root=document.createElement('section');this.root.className='bc-shift cc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Cable Crew · Power Up</h2></div><button data-cc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view cc-view"><div class="cc-pins"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="cable-count" aria-live="polite"></small><p data-testid="cable-comms" aria-live="polite"></p></div><div class="cc-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Cable Crew · Power Up</h2></div><button data-cc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view cc-view"><div class="cc-pins"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="cable-count" aria-live="polite"></small><p data-testid="cable-comms" aria-live="polite"></p></div><div class="cc-actions"></div></footer>';
   host.append(this.root);
   this.view=this.root.querySelector('.cc-view')!;this.controls=this.root.querySelector('.cc-actions')!;this.markerRoot=this.root.querySelector('.cc-pins')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D stage, front of house, cable path and pedestrian crossing');this.view.prepend(this.renderer.domElement);
   this.cam.position.set(6,11,13);this.cam.lookAt(0,.65,-.25);
   this.scene.background=new T.Color('#76877a');this.scene.add(new T.HemisphereLight(0xe6f3ff,0xb4a376,1.75));

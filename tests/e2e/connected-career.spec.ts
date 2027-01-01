@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {boot} from './helpers';
+import {boot,openLocker} from './helpers';
 import {begin,courseFor,step,type Stage} from '../../src/plant/training';
 import {solveGoal} from '../plant-course-replay';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
@@ -30,7 +30,7 @@ test('Career dispatch launches real graded shift and game tickets, saves rewards
  await page.screenshot({path:info.outputPath('first-clear-game-ticket.png')});
  await plant.locator('[data-plant-ui=hub]').click();await plant.locator('[data-plant-ui=exit]').click();
  await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','250');
- await page.locator('[data-action=nav-crew]').click();await expect(page.locator('.career-shift-ledger [data-career-earned]')).toHaveAttribute('data-career-earned','250');
+ await openLocker(page);await expect(page.locator('.career-shift-ledger [data-career-earned]')).toHaveAttribute('data-career-earned','250');
  await expect(page.locator('.career-shift-ledger')).toContainText('Working at height · Ticket');
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);await page.locator('[data-action=nav-career]').click();await expect(board.locator('[data-career-earned]')).toHaveAttribute('data-career-earned','250');
  // Give this isolated browser the earlier core qualifications and stars, but

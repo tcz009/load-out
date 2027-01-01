@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {vehicleDef} from '../game/vehicles';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
@@ -48,7 +49,7 @@ export class StadiumPyroScene{
  private readonly rig:VehicleRig;private readonly ramp:T.Object3D;private readonly home:T.Vector3;
  private readonly sun=new T.DirectionalLight(0xffe4c4,2.2);private readonly fill=new T.HemisphereLight(0xc2d2f2,0x4b5148,1.5);private readonly glow=new T.PointLight(0xff8a2c,0,95,1.25);
  private readonly dusk=new T.Color(0x6f86b4);private readonly night=new T.Color(0x060a18);private readonly sky=new T.Color(0x6f86b4);
- private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
+ private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;
  private eyeAt=V(20,14,-12);private lookAt=V(20,0,-36);private framed=false;private overview=false;private look=0;private dark=0;private readonly fired:{cue:number;at:number;power:number}[]=[];private lead?:Actor;private cheer=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;onGoal?:()=>void;onHands?:(event:HandsEvent)=>void;
@@ -59,7 +60,7 @@ export class StadiumPyroScene{
   return new StadiumPyroScene(host,state,onDone,flameCase(),extinguisher,desk);
  }
  private constructor(private readonly host:HTMLElement,state:StadiumPyroState,private readonly onDone:(id:string)=>void,flame:T.Object3D,extinguisher:T.Object3D,desk:T.Group){if(import.meta.env.DEV)(window as any).__sp=this;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
   this.renderer.domElement.setAttribute('aria-label','3D football stadium');host.prepend(this.renderer.domElement);
   this.world.background=this.sky;this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
@@ -74,13 +75,13 @@ export class StadiumPyroScene{
   this.units=new Copies(flame,units);this.world.add(this.units.group);
   for(const t of TASKS.mat){const m=matArt();fiveMats(m.flat,MAT_LONG);this.mats.set(t.id,m);this.kit.set(t.id,m.root);this.world.add(m.root);}
   for(const t of TASKS.extinguisher){const root=new T.Group();root.add(extinguisher.clone(true));this.kit.set(t.id,root);this.world.add(root);}
-  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'});this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
+  const def=vehicleDef(VAN.model);this.rig=new VehicleRig(def,{primary:'#f3f5f7',stripe:'#d8452e'},true);this.rig.root.scale.setScalar(VAN.scale);this.home=V(VAN.x-def.grid[0]/2*VAN.scale,-GROUND_Y*VAN.scale,VAN.tail-def.grid[2]*VAN.scale);this.rig.root.position.copy(this.home);this.rig.setCameraSide(-1);this.rig.setDoorOpenness(1,true);this.world.add(this.rig.root);
   void this.rig.loadFleetModel().then(()=>{if(!this.dead){this.rig.fleetModel?.setVisible('TailLift',false);this.rig.fleetModel?.setShadows(true,true);}}).catch(()=>{});
   this.ramp=vanRamp(VAN.ramp,deck,1.95);this.setRamp(0);this.world.add(this.ramp);
   this.buildDesk(desk);
   const places=Array.from({length:FLAMES},(_,i)=>V(flameX(i+1),NOZZLE.y,LINE_Z+NOZZLE.z));this.jets=flameJets(places,1.45);this.embers=flameJets(places,.2);this.world.add(this.jets.mesh,this.embers.mesh);
   this.buildTape();this.sync(state);
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private buildDesk(desk:T.Group){
   compactPlantProp(desk,true);const b=new T.Box3().setFromObject(desk),s=b.getSize(V(0,0,0)),k=s.x?1.3/Math.max(s.x,s.z):1,table=new T.Group(),steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});
@@ -151,8 +152,10 @@ export class StadiumPyroScene{
   // Straight in when the ramp is free, on the near side of anyone still queueing.
   if(x<26&&this.gate.open(turn)){yield* this.moves.walk(a,[...(front?[[x,OVER_Z]]:[[x,-28.9],[26.3,-28.9]]) as Point[],[front?25.9:26.3,OVER_Z],[25.9,-33.8]],null,2.9);return;}
   if(x<26){yield* wait(this.gate.ahead(turn)*.8);yield* this.moves.walk(a,[...(front?[[x,OVER_Z],[26.8,OVER_Z]]:[[x,-28.9],[27.4,-28.9]]) as Point[],[29.2,-31.4]],null,2.8);}
-  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.moves.walk(a,[[VAN.x+2.2,-35.35+n*.95]],PI);while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
+  while(!this.gate.open(turn)){const n=this.gate.ahead(turn);if(n>3){yield;this.verbs.step(a);continue;}yield* this.whileStill(()=>this.gate.ahead(turn)===n,this.moves.walk(a,[[VAN.x+2.2,-35.35+n*.95]],PI));while(!this.gate.open(turn)&&this.gate.ahead(turn)===n){yield;this.verbs.step(a);}}
  }
+ /** Goes on only while it still makes sense: the place in the line belongs to the next one as soon as the line moves up. */
+ private *whileStill(so:()=>boolean,script:Script):Script{let r=script.next();while(!r.done&&so()){const dt=yield;r=script.next(dt);}}
  private *toWait(a:Actor,n:number,from:'bay'|'pitch'):Script{const [x,z]=waitAt(n),wall:Point=[AISLE.down,BACK_Z];yield* this.moves.walk(a,z<-30.5?[wall,[x,BACK_Z],[x,z]]:[...(from==='bay'?[wall]:[]),[17,-28.9],[x,-28.9],[x,z]],PI,2.5);}
  private *hold(a:Actor,kit:T.Object3D):Script{this.loaded.add(a);yield* this.moves.takeHold(a,kit,HOLD);}
  private *drop(a:Actor,kit:T.Object3D):Script{yield* this.moves.letGo(a,kit,HOLD);this.loaded.delete(a);}
@@ -441,7 +444,9 @@ export class StadiumPyroScene{
  way():{x:number;y:number}|null{return this.onScreen(V(SEAT.x+.6,1.2,-32));}
  private onScreen(p:T.Vector3){p.project(this.camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)return null;return {x:(p.x+1)/2*this.host.clientWidth,y:(1-p.y)/2*this.host.clientHeight};}
  private flameLevel(i:number):number{let v=0;for(const f of this.fired)v=Math.max(v,f.power*flamePattern(f.cue,this.time-f.at,i,FLAMES));return v;}
- private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
+ private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
  /** Everybody's work, one step on. */
  private advance(dt:number){
   this.verbs.tick(dt);this.moves.watch(dt);this.dispatch();for(const [a,g] of [...this.busy])if(g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);

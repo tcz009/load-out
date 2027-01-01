@@ -1,5 +1,6 @@
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PATCH_PLAN,SIGNAL_LEADS,signalLead } from '../truss/signal-cable-kit';
 import { CONTROL_RACKS,CONTROL_UNITS,controlSlots } from '../truss/show-control-kit';
@@ -35,9 +36,9 @@ export class PatchCrew {
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private logo:T.Texture){
   this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift pc-shift';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Patch Crew</h2></div><button data-pc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view pc-view"><div class="pc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="pc-count"></small><p data-testid="pc-message" aria-live="polite"></p></div><div class="pc-actions"></div></footer>';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Patch Crew</h2></div><button data-pc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view pc-view"><div class="pc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="pc-count"></small><p data-testid="pc-message" aria-live="polite"></p></div><div class="pc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.pc-view')!;this.plan=this.root.querySelector('.pc-plan')!;this.actions=this.root.querySelector('.pc-actions')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#25384c');this.scene.add(new T.HemisphereLight(0xe1f5ff,0x71839b,2.3));
   const sun=new T.DirectionalLight(0xffecd5,2.6);sun.position.set(-3,4,6);this.scene.add(sun);const rim=new T.DirectionalLight(0xb6dfff,1.6);rim.position.set(3,2,-3);this.scene.add(rim);
   makeBox(this.scene,[12,.05,8],[0,-.028,0],'#344755');

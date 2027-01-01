@@ -3,7 +3,7 @@ import {LampHand,aimAt} from '../plant/lamp-focus';
 import {Crosser,PERSON} from '../scissor/scissor-plan';
 import {LIFT,ScissorMotion,liftRect} from '../scissor/scissor-motion';
 import {HoistRig} from './hoist-motion';
-import {BEAMS,HALL,LIFT_TOP,REST,RIGGED,RIG_PARTS,SHIFTS,WORK,controlAt,lampAt,overhead,runEnd,score,solidsOf,stepsOf,trolleyStart,lengthAt,underRun,type ShiftPlan,type Step,type TrussSave} from './truss-plan';
+import {BEAMS,HALL,LIFT_TOP,REST,RIG_PARTS,SHIFTS,WORK,chainsOf,controlAt,lampAt,overhead,runEnd,score,solidsOf,stepsOf,trolleyStart,lengthAt,underRun,type ShiftPlan,type Step,type TrussSave} from './truss-plan';
 import {PinHand,SlideHand,type PinEvent} from './truss-hands';
 import {ABOARD,MATE,RigHands,RigMate,atBeam,inParking,markOf,onMark,type RigEvent} from './truss-rigging';
 import {PushMotion,docked} from './truss-push';
@@ -33,7 +33,7 @@ export class TrussJob{
  readonly walkers:{who:Crosser;during:'lay'|'fly'}[];private fixed:Solid[]=[];private above:Solid[];
  constructor(readonly save:TrussSave,/** one of the shifts, unless it is a bar the player drew */plan:ShiftPlan=SHIFTS[save.shift-1]){
   this.plan=plan;this.steps=stepsOf(this.plan);const p=this.plan;this.above=overhead(p);
-  this.lift=new ScissorMotion(p.bay.x,p.bay.z,p.bay.heading,LIFT_TOP,ABOARD);this.lift.restore(save.rig);this.mate=new RigMate(p.hoists[Math.min(RIGGED-1,save.step)]);if(this.lift.pose.floor>LIFT.down+LIFT.travel)this.mate.pass=1;
+  this.lift=new ScissorMotion(p.bay.x,p.bay.z,p.bay.heading,LIFT_TOP,ABOARD);this.lift.restore(save.rig);const chains=chainsOf(p);this.mate=new RigMate(p.hoists[chains[Math.min(chains.length-1,save.step)]]);if(this.lift.pose.floor>LIFT.down+LIFT.travel)this.mate.pass=1;
   this.rig=new HoistRig(p.x0,runEnd(p),p.hoists,p.rates,p.slack,BEAMS.y-1.15,save.hooks.length?save.hooks:undefined);
   this.walkers=p.walks.map(w=>({who:new Crosser(w.path),during:w.during}));this.begin();
  }
@@ -49,7 +49,7 @@ export class TrussJob{
   return !this.lift.lowered||Math.abs(p.speed)<.03?'up':'drive';
  }
  /** This hoist's chain hangs from the beam. The crew's are up before the shift. */
- chainUp(i:number){const s=this.step;return i>=RIGGED||!this.rigging||s?.do==='park'||s?.do==='rig'&&(i<s.hoist||i===s.hoist&&!!this.hands?.done);}
+ chainUp(i:number){const s=this.step;return !chainsOf(this.plan).includes(i)||!this.rigging||s?.do==='park'||s?.do==='rig'&&(i<s.hoist||i===s.hoist&&!!this.hands?.done);}
  /** What the lift can meet: everything on the floor but the truss, the roof steel, the red pipe and the crew member. */
  get liftSolids():Solid[]{return [...this.lifted,this.mate.solid];}
  done(k:Step['do']){return this.steps.slice(0,this.save.step).filter(s=>s.do===k).length;}

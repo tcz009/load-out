@@ -5,6 +5,7 @@ import {openPhysicalAccessRound,type PhysicalAccessRound} from './physical-acces
 import {ChippyCrew} from './chippy-crew';
 import './crew-view.css';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SITE_PARTS,SITE_PLAN} from '../truss/site-access-kit';
 import {KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
@@ -23,8 +24,8 @@ class IntroSiteAccess{
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private more:()=>void){
   this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift rp-shift sa-shift';
-  this.root.innerHTML='<header class="bc-head sa-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Site Access Crew</h2></div><div class="sa-head-actions"><button data-sa="camera">Camera</button><button data-sa="shifts">Shifts</button><button data-sa="exit" aria-label="Back to Home">Back</button></div></header><div class="bc-view rp-view"><div class="rp-plan"><small>SITE ACCESS CREW</small><strong data-sa-plan></strong></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sa-count"></small><p data-testid="sa-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
-  host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
+  this.root.innerHTML='<header class="bc-head sa-head"><div><small>LOAD OUT / JOBS</small><h2>Site Access Crew</h2></div><div class="sa-head-actions"><button data-sa="camera">Camera</button><button data-sa="shifts">Shifts</button><button data-sa="exit" aria-label="Back to Home">Back</button></div></header><div class="bc-view rp-view"><div class="rp-plan"><small>SITE ACCESS CREW</small><strong data-sa-plan></strong></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sa-count"></small><p data-testid="sa-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
+  host.append(this.root);this.view=this.root.querySelector('.bc-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#79909d');this.scene.add(new T.HemisphereLight(0xf3f4ff,0x729077,2.5));const sun=new T.DirectionalLight(0xffe7bf,3.0);sun.position.set(6,9,5);this.scene.add(sun);const rim=new T.DirectionalLight(0xc8e3ff,1.1);rim.position.set(-5,7,-7);this.scene.add(rim);
   box(this.scene,[18,.09,19],[0,-.07,-1],0x566c4a);box(this.scene,[5.6,.07,15],[0,-.01,-1.6],0x687380);
   for(let z=-8;z<5;z+=.9){box(this.scene,[.09,.012,.42],[-2.65,.033,z],0xe8e5d8);box(this.scene,[.09,.012,.42],[2.65,.033,z],0xe8e5d8);}
@@ -93,14 +94,14 @@ export class SiteAccess{
  readonly root:HTMLElement;private menu:HTMLElement;private active:ActiveShift|null=null;private opening=false;private destroyed=false;private request=0;private abort=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private mode:'site'|'chippy'){
   this.root=document.createElement('section');this.root.className='bc-hub site-shift-hub';this.menu=document.createElement('div');this.menu.className='bc-hub-menu';this.root.append(this.menu);host.append(this.root);
-  this.menu.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||b.disabled)return;const action=b.dataset.shifts;if(action==='exit'){this.exit();return;}if(action==='physical-delivery'){void this.start('delivery',false,true);return;}if(action==='site'||action==='chippy'){this.mode=action;this.renderMenu();return;}const id=b.dataset.shift as SiteShiftId;if(id)void this.start(id);},{signal:this.abort.signal});
+  this.menu.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||b.disabled)return;const action=b.dataset.shifts;if(action==='exit'){this.exit();return;}if(action==='physical-delivery'){void this.start('delivery',false,true);return;}if(action==='site'||action==='chippy'){/* Whatever was still loading is not wanted any more. */this.request++;this.opening=false;this.mode=action;this.renderMenu();return;}const id=b.dataset.shift as SiteShiftId;if(id)void this.start(id);},{signal:this.abort.signal});
   this.menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
   this.renderMenu();
  }
  private renderMenu(){
   const results=readSiteShifts(),trained=readTraining().includes('Site access');
   const jobs=SITE_SHIFTS.filter(j=>this.mode==='site'?!j.id.startsWith('chippy'):j.id.startsWith('chippy'));
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>'+(this.mode==='site'?'Site Access Crew':'Chippy Crew')+'</h2></div><button type="button" data-shifts="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>Earn a clear result to unlock harder jobs. These are not real qualifications.</p><div class="bc-hub-grid">'+jobs.map(j=>{const allowed=siteShiftAvailable(j.id,results,trained);const stars=results[j.id]??(j.id==='induction'&&trained?3:0);return '<button type="button" data-shift="'+j.id+'"'+(!allowed?' disabled':'')+'><div class="bc-job-copy"><small>'+j.rank+(stars?' · '+'★'.repeat(stars):'')+(!allowed?' · LOCKED':'')+'</small><strong>'+j.title+'</strong><span>'+j.detail+(!allowed?' Finish the previous shift first.':'')+'</span></div></button>';}).join('')+'</div><p><button type="button" data-shifts="'+(this.mode==='site'?'chippy':'site')+'">'+(this.mode==='site'?'Chippy Crew →':'← Site Access Crew')+'</button></p>'+(this.mode==='site'&&siteShiftAvailable('delivery',results,trained)?'<p><button type="button" data-shifts="physical-delivery">3D Delivery Round (pilot)</button></p>':'')+'<p data-sa-loadstatus aria-live="polite"></p></div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>'+(this.mode==='site'?'Site Access Crew':'Chippy Crew')+'</h2></div><button type="button" data-shifts="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>Earn a clear result to unlock harder jobs. These are not real qualifications.</p><div class="bc-hub-grid">'+jobs.map(j=>{const allowed=siteShiftAvailable(j.id,results,trained);const stars=results[j.id]??(j.id==='induction'&&trained?3:0);return '<button type="button" data-shift="'+j.id+'"'+(!allowed?' disabled':'')+'><div class="bc-job-copy"><small>'+j.rank+(stars?' · '+'★'.repeat(stars):'')+(!allowed?' · LOCKED':'')+'</small><strong>'+j.title+'</strong><span>'+j.detail+(!allowed?' Finish the previous shift first.':'')+'</span></div></button>';}).join('')+'</div><p><button type="button" data-shifts="'+(this.mode==='site'?'chippy':'site')+'">'+(this.mode==='site'?'Chippy Crew →':'← Site Access Crew')+'</button></p>'+(this.mode==='site'&&siteShiftAvailable('delivery',results,trained)?'<p><button type="button" data-shifts="physical-delivery">3D Delivery Round (pilot)</button></p>':'')+'<p data-sa-loadstatus aria-live="polite"></p></div>';
  }
  private back(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();this.menu.querySelector<HTMLElement>('button[data-shift]:not([disabled])')?.focus({preventScroll:true});}
  async start(id:SiteShiftId,throwOnError=false,physical=false){
@@ -126,6 +127,6 @@ export class SiteAccess{
 }
 export async function openSiteAccess(host:HTMLElement,audio:AudioEngine,exit:()=>void,mode:'site'|'chippy'='site'){
  const workshop=new SiteAccess(host,audio,exit,mode);
- if(mode==='site'&&!readSiteShifts().induction&&!readTraining().includes('Site access')){try{await workshop.start('induction',true);}catch(e){workshop.destroy();throw e;}}
+ if(mode==='site'&&!readSiteShifts().induction&&!readTraining().includes('Site access'))/* The menu is up already, so nothing here waits for the models: every button on it has to work. */void workshop.start('induction');
  return workshop;
 }

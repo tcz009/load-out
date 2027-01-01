@@ -1,8 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {TrussAssist} from '../src/hoists/truss-assist';
 import {TrussJob} from '../src/hoists/truss-job';
+import {markOf} from '../src/hoists/truss-rigging';
 import {OWN_KEY,beginOwn,crewCounts,handBack,noteCrew,planOf,readOwn,stampOf,tryBar,type OwnBar} from '../src/hoists/own-bar';
-import {BLOCK_SIZE,MOTOR_WAIT,SAVE_KEY,SHIFTS,WORK,lampAt,stepsOf,type TrussSave} from '../src/hoists/truss-plan';
+import {BLOCK_SIZE,MOTOR_WAIT,SAVE_KEY,SHIFTS,WORK,lampAt,stepsOf,toDo,type TrussSave} from '../src/hoists/truss-plan';
 import {AIM_LIMIT,aimAt,landing} from '../src/plant/lamp-focus';
 import {BAR,POOL,across,barInit,redraw,type FlownLamp,type Spot} from '../src/truss/flown-bar';
 import {createDesign,validateDesign,type DesignDef} from '../src/truss/studio';
@@ -17,8 +18,12 @@ describe('a drawn bar as a job for the hall',()=>{
  const d=createDesign({id:'mine',...tryBar()}),p=planOf(d),steps=stepsOf(p);
  it('is shift two with the player\'s own lights and only the four pins of what they wheel in',()=>{expect(validateDesign(d).errors).toEqual([]);expect(p).toMatchObject({id:2,name:'My First Rig',lengths:SHIFTS[1].lengths,hoists:SHIFTS[1].hoists,lay:[4,5]});expect(p.pins.map(q=>q.joint)).toEqual([3,3,4,4]);expect(p.lamps.map(l=>l.x+8.5)).toEqual([4,7,13]);expect(new Set(p.lamps.map(l=>l.colour)).size).toBe(3);expect(SHIFTS[1].pins).toHaveLength(6);expect(SHIFTS.every(s=>s.lamps.every(l=>l.colour===undefined))).toBe(true);expect(OWN_KEY).not.toBe(SAVE_KEY);});
  it('comes back to every step it is left at',()=>{for(let s=0;s<=steps.length;s++){const o=at(d,s,s===steps.length?'result':'work');expect(readOwn(JSON.stringify(o),d),'step '+s).toEqual(o);new TrussJob(o.run,p);}});
+ it('has two chains up when it begins: the player hangs only the one between them',()=>{expect(steps.filter(s=>s.do==='rig')).toEqual([{do:'rig',hoist:1}]);expect(toDo(p)[0]).toContain('Two motor chains are up already');
+  const j=new TrussJob(at(d,0).run,p);expect([0,1,2].map(i=>j.chainUp(i))).toEqual([true,false,true]);expect(j.mark.x).toBeCloseTo(markOf(p.hoists[1]).x);expect(Math.abs(j.mate.x-p.hoists[1])).toBeLessThan(2);for(const s of SHIFTS)expect(stepsOf(s).filter(q=>q.do==='rig')).toHaveLength(2);});
+ it('takes up a bar half hung when both chains were the player\'s, at the same piece of work',()=>{for(let s=0;s<=steps.length;s++){const o=at(d,s,s===steps.length?'result':'work'),old={...o,v:1,crewDid:s?[s]:[],run:{...o.run,step:s+1}};expect(readOwn(JSON.stringify(old),d),'step '+s).toEqual({...o,crewDid:s&&s<=steps.length?[s-1]:[]});}
+  const o=at(d,0);expect(readOwn(JSON.stringify({...o,v:1,run:{...o.run,rig:{...o.run.rig,did:3}}}),d)).toEqual(o);});
  it('does not take up another bar\'s work, or nonsense',()=>{const o=at(d,6),t=JSON.stringify(o);expect(readOwn(t,{...d,id:'else'})).toBe('other');expect(readOwn(t,redraw(d,d.flown!.lamps.map((l,i)=>i?l:{...l,target:{x:-3,z:0}})))).toBe('other');expect(readOwn(t,redraw({...d,name:'New name'},d.flown!.lamps.map(l=>({...l,colour:2}))))).toEqual(o);
-  for(const bad of [null,'','{','[]','{}',JSON.stringify({...o,v:2}),JSON.stringify({...o,crewDid:[99]}),JSON.stringify({...o,crewDid:'x'}),JSON.stringify({...o,run:{...o.run,step:77}}),JSON.stringify({...o,run:null})])expect(readOwn(bad,d),String(bad)).toBeNull();});
+  for(const bad of [null,'','{','[]','{}',JSON.stringify({...o,v:3}),JSON.stringify({...o,crewDid:[99]}),JSON.stringify({...o,crewDid:'x'}),JSON.stringify({...o,run:{...o.run,step:77}}),JSON.stringify({...o,run:null})])expect(readOwn(bad,d),String(bad)).toBeNull();});
  it('leaves the stamp to whoever points the lights and flies it, and to nobody for the rest',()=>{expect(steps.map((s,i)=>crewCounts(p,i,true)?s.do:'').filter(Boolean)).toEqual(['lamp','lamp','lamp','fly']);expect(steps.some((s,i)=>s.do==='lamp'&&crewCounts(p,i,false))).toBe(false);
   const o=at(d,steps.length,'result'),mine=handBack(d,o,7);expect(mine.flown!.built).toMatchObject({mine:true,stars:3,at:7});expect(stampOf(mine.flown)).toBe('Hung by you');noteCrew(o,steps.length-1);expect(stampOf(handBack(d,o).flown)).toBe('Hung with the crew');expect(handBack(d,at(d,3))).toBe(d);expect(d.flown!.built).toBeUndefined();});
 });

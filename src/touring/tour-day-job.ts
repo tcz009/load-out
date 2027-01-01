@@ -3,6 +3,7 @@ import {releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import type {CrewKitDef} from '../game/progression';
 import {afterSceneShell} from '../render/scene-performance';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CreativeScene} from '../venues/creative-scene';
 import {VenueScene} from '../venues/venue-scene';
@@ -25,16 +26,24 @@ import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairS
 import {applyFestivalStory,chapterFor,loadFestivalStory,saveFestivalStory,showFor,storyAdvanceLabel,storyDone,storyLabel,storyMedal,storyStatus,weekendGap,type FestivalStory} from './festival-story';
 import '../venues/venue-job.css';
 import './tour-day.css';
+import {setHtml} from '../ui/steady-text';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
-const label=(typeId:string)=>EQUIPMENT_BY_ID[typeId]?.name??typeId;
+/** The one trunk carries stands as well: only an act with a kit has drums in it. */
+const label=(typeId:string,drums=true)=>!drums&&typeId==='band-hardware-case'?'Stands trunk':EQUIPMENT_BY_ID[typeId]?.name??typeId;
 const thumb=(typeId:string)=>FESTIVAL_THUMBNAILS[typeId]??KIT_COMPONENT_THUMBNAILS[typeId]??'';
 const vectors=FIELD_LAYOUT.backline.flatMap(group=>group.parts);
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const YARD_X=22,YARD_Z=-24,YARD_EXIT_Z=15;
+/** The cargo grid and the kit in it are drawn in half metres, so this is their real size, on the truck and off it. */
+export const TOUR_TRUCK_SCALE=.5;
+/** One piece of kit at the size it has on the truck, standing on its own feet. */
+function loose(typeId:string){const g=new T.Group(),kit=instantiateEquipment(typeId,true);kit.scale.setScalar(TOUR_TRUCK_SCALE);kit.position.y=EQUIPMENT_BY_ID[typeId].dims[1]*TOUR_TRUCK_SCALE/2;g.add(kit);return g;}
 // Beside the artist's vehicle at the loading bay, clear of its way out.
 const JIM={x:YARD_X+2.6,y:.02,z:YARD_Z+6};
 type TourView='stage'|'yard'|'wide'|'wing'|'brief';
+/** What the four parts of the site are called on their buttons. */
+const RIG_NAMES:Readonly<Record<string,string>>={'set-headline':'The main stage','set-production':'Lights and sound','set-pit':'The pit','set-power':'Power'};
 export class TourDayJob {
  readonly root:HTMLElement;
  private state=loadTour();private story:FestivalStory|null=null;private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
@@ -47,14 +56,14 @@ export class TourDayJob {
  private readonly sound:JobSound;private engine?:MachineSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void;reducedMotion?:boolean;crewKit:CrewKitDef}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
-  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story · Muddy Bottom &amp; Squirrel Park</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>What goes back</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Made up for play. Not real site instructions.</p><button data-tour-action="restart" data-tour="restart">Restart this preview</button></aside></main>';
+  this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story</button></div><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><details class="vt-manifest"><summary>What goes back</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Made up for play. Not real site instructions.</p><button data-tour-action="restart" data-tour="restart">Start again</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
   this.marker=new T.Mesh(new T.RingGeometry(.7,.98,40),new T.MeshBasicMaterial({color:0xffd45d,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.world.add(this.marker);
   this.faultMarker=new T.Mesh(new T.SphereGeometry(.25,12,8),new T.MeshBasicMaterial({color:0xff593e}));this.faultMarker.position.set(-4,MAIN.deck+.7,-12);this.faultMarker.visible=false;this.world.add(this.faultMarker);
   this.bind();this.render();void afterSceneShell().then(()=>{if(!this.active)return;try{this.startScene();}catch(error){console.error('Tour renderer failed',error);this.get('scene-loading').textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
  }
  private startScene(){
-  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);this.control.addEventListener('start',()=>{this.viewBefore=null;});
   const spec={...seedVenue(197993,'field'),tasks:[]};this.terrain=new VenueScene(spec,true);this.world.add(this.models.group);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();this.focus('wide');
@@ -83,7 +92,7 @@ export class TourDayJob {
   this.hushAll();this.saveCurrent();this.audio.stopVoice();this.speechPhase='';
   if(this.live){this.models.stopShow();this.live=false;this.options.onShow(false);}
   this.story=story?loadFestivalStory():null;this.state=this.story?.tour??loadTour();
-  this.selected=null;this.message=story?'Festival Story preview · progress saves separately from Full Shift.':'Your original Full Shift progress is unchanged.';
+  this.selected=null;this.message=story?'Festival Story saves on its own. Your Full Shift stays as you left it.':'Your original Full Shift progress is unchanged.';
   this.say();void this.refresh();
  }
  private async storyAction(checked?:boolean){
@@ -160,10 +169,12 @@ export class TourDayJob {
   return this.state.phase==='headliner-prep'?'wing':c?.place==='vehicle'||c?.place==='transfer'&&this.state.phase.endsWith('pack')?'yard':'stage';
  }
  private transferPoint(){return v(YARD_X-5,.02,YARD_Z+3);}
+ /** Where the packing plan has this case on the bed. */
+ private onTruck(id:string){const g=this.packed.get(id);if(!g)return v(YARD_X,-GROUND_Y*TOUR_TRUCK_SCALE,YARD_Z-1);const p=g.getWorldPosition(v());p.y-=new T.Box3().setFromObject(g).getSize(v()).y/2;return p;}
  private syncTransfer(){
   const c=this.state.cases.find(c=>c.place==='transfer');
   if(this.transfer&&this.transferId!==c?.id){this.transfer.removeFromParent();this.transfer=undefined;this.transferId='';}
-  if(c&&!this.transfer){this.transfer=instantiateEquipment(c.typeId,true);this.transferId=c.id;this.transfer.position.copy(this.transferPoint());this.world.add(this.transfer);}
+  if(c&&!this.transfer){this.transfer=loose(c.typeId);this.transferId=c.id;this.transfer.position.copy(this.transferPoint());this.world.add(this.transfer);}
  }
  private faultPoint(id:string){return id==='speaker'?v(-3,MAIN.deck+.08,-12):v(8,MAIN.deck+.08,-13);}
  /** The field between acts, the crowd while a band is on. */
@@ -171,7 +182,7 @@ export class TourDayJob {
  private hushAll(){this.sound.hush();this.engine?.stop(false);this.engine=undefined;}
  private async repairVisual(){
   const f=activeFault(this.state);if(!f||this.reduced)return;
-  const start=v(-16,.1,-20),end=this.faultPoint(f.id),g=instantiateEquipment(f.id==='speaker'?'band-wedge-case':'power-cable-reel',true);
+  const start=v(-16,.1,-20),end=this.faultPoint(f.id),g=loose(f.id==='speaker'?'band-wedge-case':'power-cable-reel');
   const old=this.faultKit;this.world.add(g);this.busy=true;this.render();this.focus('stage');
   const started=performance.now();await new Promise<void>(resolve=>{const tick=()=>{
    if(!this.active){resolve();return;}const t=Math.min(1,(performance.now()-started)/1100);
@@ -187,7 +198,7 @@ export class TourDayJob {
    if(fault.id==='speaker'){
     const template=await this.models.model('band-wedge');if(!this.active)return;
     this.faultKit=new T.Group();this.faultKit.add(template.root.clone(true));
-   }else this.faultKit=instantiateEquipment('power-cable-reel',true);
+   }else this.faultKit=loose('power-cable-reel');
    this.faultKit.position.copy(this.faultPoint(fault.id));this.world.add(this.faultKit);
   }
   this.faultMarker.visible=!!fault;if(fault){this.faultMarker.position.copy(this.faultPoint(fault.id)).add(v(0,.8,0));(this.faultMarker.material as T.MeshBasicMaterial).color.set(status==='restored'?0x50ea84:0xff593e);}
@@ -196,8 +207,8 @@ export class TourDayJob {
   if(this.reduced||move.kind!=='case')return;
   const c=before.cases.find(x=>x.id===move.id);if(!c)return;
   const to=this.state.cases.find(x=>x.id===c.id)?.place;if(!to||to===c.place)return;
-  const position=(place:string)=>place==='vehicle'||place==='returned'?v(YARD_X,1,YARD_Z+1):place==='transfer'?this.transferPoint():place==='protected'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
-  const start=position(c.place),end=position(to),g=instantiateEquipment(c.typeId,true);g.position.copy(start);
+  const position=(place:string)=>place==='vehicle'||place==='returned'?this.onTruck(c.id):place==='transfer'?this.transferPoint():place==='protected'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
+  const start=position(c.place),end=position(to),g=loose(c.typeId);g.position.copy(start);
   this.transfer?.removeFromParent();this.transfer=undefined;this.transferId='';
   const packed=this.packed.get(c.id);if(packed)packed.visible=false;
   this.world.add(g);this.busy=true;this.render();
@@ -290,8 +301,8 @@ export class TourDayJob {
   if(fresh){
    if(this.van){this.van.root.removeFromParent();this.van.dispose();}
    this.packed.clear();const def=vehicleDef(id);
-   const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'});this.van=rig;this.vanId=a.id;
-   rig.root.scale.setScalar(.62);rig.root.position.set(YARD_X,-GROUND_Y*.62,YARD_Z);rig.root.rotation.y=Math.PI;
+   const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'},true);this.van=rig;this.vanId=a.id;
+   rig.root.scale.setScalar(TOUR_TRUCK_SCALE);rig.root.position.set(YARD_X+def.grid[0]/2*TOUR_TRUCK_SCALE,-GROUND_Y*TOUR_TRUCK_SCALE,YARD_Z);rig.root.rotation.y=Math.PI;
    rig.setDoorOpenness(1,true);rig.setCameraSide(1);this.world.add(rig.root);void rig.loadFleetModel().then(()=>{if(this.active)this.dirty=true;}).catch(()=>{});
    for(const row of packingPlan(a.id)){
     const c=this.state.cases.find(x=>x.id===row.caseId)!;const p=row.placement,d=pieceDims(EQUIPMENT_BY_ID[c.typeId],p.up,p.yaw);
@@ -308,20 +319,21 @@ export class TourDayJob {
   this.get('phase').textContent=phaseLabel(s);this.get('title').textContent=s.phase.startsWith('minor-')?a.name:s.phase.startsWith('headliner-')?'Headliner':s.phase==='complete'?'Truck sent. Lovely jubbly!':'Festival production';
   const manifest=counts(s,a.id),rigTotal=Object.values(rigManifest()).reduce((x,y)=>x+y,0);
   this.get('incident').hidden=!activeFault(s);const fault=activeFault(s),status=repairStatus(s);
-  this.get('incident').innerHTML=fault?'<small>LIVE SHOW · SOMETHING’S WRONG</small><strong>'+esc(fault.title)+'</strong><p>'+esc(status==='reported'?fault.report:status==='diagnosed'?fault.diagnosis:'Cue restored. The rest of the show remained unaffected.')+'</p>'+(status==='reported'?'<button data-tour-action="diagnose">Look for the fault</button>':status==='diagnosed'?fault.options.map(o=>'<button data-tour-action="repair" data-id="'+esc(o.id)+'">'+esc(o.label)+'</button>').join(''):'<span class="tour-repaired">● RESTORED</span>'):'';
+  setHtml(this.get('incident'),fault?'<small>LIVE SHOW · SOMETHING’S WRONG</small><strong>'+esc(fault.title)+'</strong><p>'+esc(status==='reported'?fault.report:status==='diagnosed'?fault.diagnosis:'Cue restored. The rest of the show remained unaffected.')+'</p>'+(status==='reported'?'<button data-tour-action="diagnose">Look for the fault</button>':status==='diagnosed'?fault.options.map(o=>'<button data-tour-action="repair" data-id="'+esc(o.id)+'">'+esc(o.label)+'</button>').join(''):'<span class="tour-repaired">● RESTORED</span>'):'');
   this.get('incident').querySelectorAll('button').forEach(b=>b.disabled=!this.ready||this.busy);
-  this.get('note').textContent=s.phase==='complete'?'Every artist’s cases and all planned production are accounted for. Continue to the next venue.':fault?(status==='restored'?'Show cue restored. Finish the act when ready.':'Read the fault and choose the right spare.'):'Select a marked case or rig group. Check the handover bay before moving it to its next location. Crew assistance is optional.';
+  this.get('note').textContent=s.phase==='complete'?'Every artist’s cases and all planned production are accounted for. Continue to the next venue.':fault?(status==='restored'?'Show cue restored. Finish the act when ready.':'Read the fault and choose the right spare.'):'Pick a piece and move it yourself, or let the crew do the lot.';
   this.get('timetable').innerHTML=[...MINOR_ACTS,HEADLINER].map(act=>'<span class="'+(s.completedActs.includes(act.id)?'done':act.id===a.id?'current':'')+'">'+esc(act.headline?'HEADLINER':act.name)+'</span>').join('');
   this.get('counts').innerHTML='<div><small>VEHICLE</small><strong>'+manifest.vehicle+'</strong></div><div><small>PREPARED</small><strong>'+manifest.protected+'</strong></div><div><small>ON STAGE</small><strong>'+manifest.stage+'</strong></div><div><small>RETURNED</small><strong>'+manifest.returned+'/'+manifest.total+'</strong></div>';
   const delta=shiftForecast(s);this.get('forecast').textContent='TIME CHECK · '+(delta===0?'ON TIME':Math.abs(delta)+' MIN '+(delta<0?'AHEAD':'BEHIND'));
   this.get('message').textContent=this.message;
   const moves=availableMoves(s);
-  this.get('choices').innerHTML=moves.map(m=>{
+  const cards=moves.map(m=>{
    const c=s.cases.find(c=>c.id===m.id),item=RIG_ITEMS.find(i=>String(i.key)===m.id);
-   const name=c?label(c.typeId)+' · '+(c.place==='transfer'?(s.phase.endsWith('pack')?'load back into van':'unpack on stage'):s.phase.endsWith('pack')?'pack to handover bay':s.phase==='headliner-prep'?'prepare in wing':'unload to handover bay'):item?item.assetId.replace('set-','').replace(/-/g,' '):'Kit';
+   const name=c?label(c.typeId,s.cases.some(o=>o.owner===c.owner&&o.typeId==='band-drum-case'))+' · '+(c.place==='transfer'?(s.phase.endsWith('pack')?'load back into van':'unpack on stage'):s.phase.endsWith('pack')?'pack to handover bay':s.phase==='headliner-prep'?'prepare in wing':'unload to handover bay'):item?RIG_NAMES[item.assetId]??item.assetId.replace('set-','').replace(/-/g,' '):'Kit';
    const image=c?thumb(c.typeId):'';
    return '<button type="button" data-tour-action="select" data-id="'+esc(m.id??'')+'" aria-pressed="'+String(this.selected?.id===m.id)+'" '+(!this.ready||this.busy?'disabled':'')+'>'+(image?'<img src="'+esc(image)+'" alt="">':'<span class="tour-kit-icon">▦</span>')+'<span>'+esc(name)+'</span></button>';
   }).join('');
+  setHtml(this.get('choices'),cards);
   this.button('crew').hidden=!moves.length;this.button('manual').hidden=!moves.length;
   this.button('crew').disabled=!this.ready||this.busy||!moves.length;
   this.button('manual').disabled=!this.ready||this.busy||!this.selected;
@@ -345,25 +357,26 @@ export class TourDayJob {
   const chapter=chapterFor(s),status=storyStatus(s),current=s.phase==='show'?showFor(s).label:storyLabel(s);
   this.root.dataset.storyPhase=s.phase;this.root.dataset.storyChapter=chapter.id;this.root.dataset.storyShow=String(s.showIndex+1);
   this.get('venue').textContent=chapter.name+' · '+current;
-  card.innerHTML='<small>STORY MODE · LOCAL PREVIEW · '+(s.chapter+1)+' / 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
-  if(s.phase==='handover'){card.innerHTML+='<p>'+esc(weekendGap(s)?'The first weekend is finished. Keep the entire AV, pit and power build ready for the next weekend. Check the retained site before reopening.':'Artist’s cases returned. Keep the AV, pit and power built for the next programme.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Checked handover · next show</button><button data-tour-action="story-rush">Rush transfer · score penalty</button></div>';}
-  if(s.phase==='chapter-complete')card.innerHTML+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
+  let words='<small>STORY · CHAPTER '+(s.chapter+1)+' OF 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
+  if(s.phase==='handover'){words+='<p>'+esc(weekendGap(s)?'The first weekend is finished. The stage, pit and power stay up for the next one. Check it all over before you open again.':'Their cases are all back. The stage, pit and power stay up for the next act.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Check it over · next show</button><button data-tour-action="story-rush">Rush it · lose points</button></div>';}
+  if(s.phase==='chapter-complete')words+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Muddy Bottom production returned. Squirrel Park Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Squirrel Park Live</button>':'');
+  setHtml(card,words);
   card.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=!this.ready||this.busy);
   this.get('phase').textContent=current;
   const labels=chapter.shows.map((show,i)=>'<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='show'&&r.day===i)?'done':i===s.showIndex&&s.phase==='show'?'current':'')+'">'+esc(show.label)+'</span>');
-  this.get('timetable').innerHTML=['<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='build')?'done':s.phase==='build'?'current':'')+'">AV BUILD</span>',...labels,'<span class="'+(s.phase==='chapter-complete'?'done':s.phase==='strike'?'current':'')+'">FINAL STRIKE</span>'].join('');
+  this.get('timetable').innerHTML=['<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='build')?'done':s.phase==='build'?'current':'')+'">BUILD DAY</span>',...labels,'<span class="'+(s.phase==='chapter-complete'?'done':s.phase==='strike'?'current':'')+'">PACK DOWN</span>'].join('');
   if(s.phase==='build'||s.phase==='strike'||s.phase==='chapter-complete'){
    const built=s.tour.rig.filter(n=>n===1).length,returned=s.tour.rig.filter(n=>n===2).length;
    this.get('counts').innerHTML='<div><small>GROUPS BUILT</small><strong>'+built+'/4</strong></div><div><small>GROUPS RETURNED</small><strong>'+returned+'/4</strong></div><div><small>SHOWS DONE</small><strong>'+status.shows+'/'+status.showCount+'</strong></div><div><small>CASES RETURNED</small><strong>'+status.returned+'</strong></div>';
    this.get('title').textContent=s.phase==='build'?'Build the AV site':s.phase==='strike'?'Return every rig group':'Chapter complete';
    this.get('manifest').innerHTML='<p>Rig groups installed '+built+'/4 · returned '+returned+'/4.</p><p>'+status.returned+' checked artist cases returned across '+status.shows+' shows.</p>';
-   this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Return the four retained production groups, then send the truck.':'Your local story result and reputation are saved. Full Shift and career wallet remain separate.';
+   this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Get the last four loads down, then send the truck.':'Saved. Your story reputation is kept apart from your career money.';
   }
   if(s.phase==='handover'||s.phase==='chapter-complete'){
-   this.get('choices').innerHTML='';this.get('incident').hidden=true;
+   setHtml(this.get('choices'),'');this.get('incident').hidden=true;
    for(const id of ['crew','manual','advance'])this.button(id).hidden=true;
-   this.get('title').textContent=s.phase==='handover'?'Next programme · site retained':'Chapter complete';
-   this.get('note').textContent=s.phase==='handover'?'Select the checked or rushed handover in the story card.':'Choose the next chapter when available.';
+   this.get('title').textContent=s.phase==='handover'?'Done for the night':'Chapter complete';
+   this.get('note').textContent=s.phase==='handover'?'Check the site over, or rush it and lose points.':storyDone(s)?'That’s the lot. Every show done, everything back on the trucks. Saved.':'Saved. Squirrel Park Live is next, whenever you’re ready.';
   }else{
    this.button('advance').hidden=false;const label=storyAdvanceLabel(s);if(label)this.button('advance').textContent=label;
   }

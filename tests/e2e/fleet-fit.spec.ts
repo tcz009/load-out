@@ -218,9 +218,8 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
         }
       }
 
-      // Collision behaviour is unchanged: the forklift is still blocked exactly at
-      // x = truck.x ± (gridW/2 + 0.58), z ∈ [-gridL/2 - 0.55, gridL/2 + 3.15].
-      // Drive stepForklift with deterministic positions and check both sides of the boundary.
+      // The lorry is solid where it is drawn: with the forks up, the face of the machine stops at the
+      // edge of the bed and the fork tips stop at the front of the cab.
       const probe = await page.evaluate(() => {
         const ff = (window as any).__loadout.forklift;
         const truck = ff.trucks[0];
@@ -228,25 +227,27 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
         const L = truck.spec.grid[2] * 0.5;
         const tx = truck.x;
         const tz = truck.z;
+        const { face, tip } = ff.getDebugState().machine;
         const run = (x: number, z: number, heading: number) => {
           ff.fork.x = x;
           ff.fork.z = z;
           ff.fork.heading = heading;
           ff.fork.speed = 1.2;
           ff.fork.steer = 0;
+          ff.fork.lift = 0.7;
+          ff.fork.shift = 0;
           ff.input.throttle = 1;
           ff.input.steer = 0;
           ff.stepForklift(0.05);
           return { startX: x, startZ: z, x: ff.fork.x, z: ff.fork.z, speed: ff.fork.speed };
         };
         return {
-          // approaching from outside the old rectangle: one step still moves
-          rearOutside: run(tx, tz - L / 2 - 0.7, 0),
-          sideOutside: run(tx + W / 2 + 0.58 + 0.2, tz, -Math.PI / 2),
-          // one step would cross into the old rectangle: blocked, position frozen, speed zeroed
-          rearBlocked: run(tx, tz - L / 2 - 0.6, 0),
-          sideBlocked: run(tx + W / 2 + 0.58 + 0.03, tz, -Math.PI / 2),
-          frontBlocked: run(tx, tz + L / 2 + 3.15 + 0.03, Math.PI),
+          rearOutside: run(tx, tz - L / 2 - 0.15 - face - 0.2, 0),
+          sideOutside: run(tx + W / 2 + face + 0.2, tz, -Math.PI / 2),
+          // one step more would be inside: blocked, position frozen, speed zeroed
+          rearBlocked: run(tx, tz - L / 2 - 0.15 - face - 0.03, 0),
+          sideBlocked: run(tx + W / 2 + face + 0.03, tz, -Math.PI / 2),
+          frontBlocked: run(tx, tz + L / 2 + 3.15 + tip + 0.03, Math.PI),
         };
       });
       expect(probe.rearOutside.speed).toBeGreaterThan(0);
@@ -292,7 +293,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     }, undefined, { timeout: 30_000 });
     expect(stepframeRequests).toBeGreaterThanOrEqual(1);
 
-    // Place all 10 FF010 pieces with the same CargoState + surface maths tryRelease
+    // Place all 4 FF010 pieces with the same CargoState + surface maths tryRelease
     // uses, while the GLB is still in flight: the front-row deck legs are seated
     // flat at BED_TOP because deckSurfaceY() only knows the raised deck after fit.
     const before = await page.evaluate(() => {
@@ -302,7 +303,8 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
       const placed: { uid: string; loadId: string; y: number; z: number; cellsZ: [number, number] }[] = [];
       for (const cargo of ff.cargos) {
         if (cargo.truck !== 0 || cargo.state !== 'yard') continue;
-        const place = truck.state.findBestPlacement(cargo.typeId);
+        // The deck legs go on the raised front.
+        const place = cargo.loadId === 'deck_legs' ? { pos: [0, 0, 18], up: 1, yaw: 0 } : truck.state.findBestPlacement(cargo.typeId);
         if (!place) continue;
         const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos: place.pos, up: place.up, yaw: place.yaw });
         if (!result.ok) continue;
@@ -322,7 +324,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
       return { status: truck.rig.fleet.status, placed, deckAtFront: truck.rig.deckSurfaceY(4.25, 0.5) };
     });
     expect(before.status).not.toBe('glb');
-    expect(before.placed).toHaveLength(10);
+    expect(before.placed).toHaveLength(4);
     expect(before.deckAtFront).toBe(1.07);
     const frontRow = before.placed.filter((piece) => piece.cellsZ[0] >= 16);
     expect(frontRow).toHaveLength(1);
@@ -350,7 +352,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     expect(after.upper.startZ).toBeCloseTo(3.0, 3);
     expect(after.upper.y).toBeCloseTo(1.476, 2);
     expect(after.deckAtFront).toBeCloseTo(after.upper.y, 3);
-    expect(after.cargos).toHaveLength(10);
+    expect(after.cargos).toHaveLength(4);
     for (const cargo of after.cargos) {
       const original = before.placed.find((piece) => piece.uid === cargo.uid)!;
       const expectedDeck = cargo.z > after.upper.startZ ? after.upper.y : 1.07;

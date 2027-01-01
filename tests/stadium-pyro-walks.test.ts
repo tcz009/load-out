@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {beforeAll,expect,it,vi} from 'vitest';
 import {COMPLETE,finishTask,initialStadiumPyro,nextOff,openTasks,pressCue,stageOf,type StadiumPyroState} from '../src/nye/stadium-pyro-state';
-import {SOLID,VAN} from '../src/nye/stadium-pyro-plan';
+import {BED,FLAMES,SOLID,VAN,gatherAt} from '../src/nye/stadium-pyro-plan';
+import {ROOM} from '../src/nye/match-moves';
 /** The whole of Stadium Pyro by the crew through the real scene: who comes how
  * near to whom, how fast anybody goes and what they go through, measured where
  * people are drawn. Only drawing, models and the page are stand-ins. */
-vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};capabilities={getMaxAnisotropy:()=>1};domElement=new FakeEl();setPixelRatio(){}setSize(){}render(){}compile(){}dispose(){}forceContextLoss(){}}};});
+vi.mock('three',async load=>{const real=await load<typeof import('three')>();return {...real,WebGLRenderer:class{shadowMap={};capabilities={getMaxAnisotropy:()=>1};domElement=new FakeEl();setPixelRatio(){}setSize(){}getPixelRatio(){return 1;}getSize(v:{set(x:number,y:number):unknown}){return v.set(1,1);}getRenderTarget(){return null;}getScissorTest(){return false;}render(){}compile(){}dispose(){}forceContextLoss(){}}};});
 vi.mock('../src/plant/native-plant',async load=>({...await load<object>(),loadPlantArt:async()=>new T.Group()}));
 vi.mock('../src/site-service/event-yard-wear',async load=>({...await load<object>(),yardSky:()=>null}));
 vi.mock('../src/nye/riverside-art',async load=>({...await load<object>(),kitArt:async()=>new T.Group()}));
@@ -30,7 +31,7 @@ async function shift(how:How,only?:string){
    at.slice(i+1).forEach((q,j)=>{if(!q)return;const d=p.distanceTo(q);if(d<o.near){o.near=d;o.nearAt=(i+1)+'+'+(i+j+2)+' at '+say(p);}});
    // The van's own ramp and deck are walked on; everything else is solid.
    if(SOLID.slice(0,6).some((b,k)=>k!==2&&p.x>b.x0-.1&&p.x<b.x1+.1&&p.z>b.z0-.1&&p.z<b.z1+.1)&&!o.solid++)o.solidAt=(i+1)+' at '+say(p);
-   if(p.z<VAN.tail&&p.z>VAN.tail-VAN.body&&Math.abs(p.x-VAN.x)>1.05&&Math.abs(p.x-VAN.x)<VAN.half&&!o.solid++)o.solidAt='van side '+(i+1)+' at '+say(p);
+   if(p.z<VAN.tail&&p.z>VAN.tail-VAN.body&&Math.abs(p.x-VAN.x)>BED&&Math.abs(p.x-VAN.x)<VAN.half&&!o.solid++)o.solidAt='van side '+(i+1)+' at '+say(p);
    // A rolled mat across somebody's arms, against everybody else on the ground.
    for(const [id,k] of scene.kit)if(id.startsWith('mat')&&k.position.y>.5&&high[i]<.05&&k.position.z>-35.9){const own=Math.min(...at.map(q=>q?q.distanceTo(new T.Vector3(k.position.x,0,k.position.z)):9)),dx=p.x-k.position.x,dz=p.z-k.position.z,c=Math.cos(k.rotation.y),n=Math.sin(k.rotation.y);if(Math.hypot(dx,dz)<=own+1e-6)continue;const along=Math.max(-.62,Math.min(.62,dx*c-dz*n)),d=Math.hypot(dx-along*c,dz+along*n);if(d<o.mat){o.mat=d;o.matAt=(i+1)+' and '+id+' at '+say(p);}}
    for(const [id,k] of scene.kit){if(!id.startsWith('flame'))continue;if(Math.abs(k.position.y-scene.crew[i].root.position.y)>.6||p.z<-38)continue;const d=Math.hypot(k.position.x-p.x,k.position.z-p.z);if(d<o.kit){o.kit=d;o.kitAt=(i+1)+' and '+id+' at '+say(p);}}});
@@ -49,6 +50,16 @@ async function shift(how:How,only?:string){
  }
  return seen;
 }
+it('nobody holds on to a place in the queue that the next one has taken',async()=>{
+ const {StadiumPyroScene}=await import('../src/nye/stadium-pyro-scene'),scene=await StadiumPyroScene.create(new FakeEl() as never,initialStadiumPyro(0),()=>{}) as unknown as {crew:Person[];gate:{ticket():number;done():void};lineUp(a:Person,turn:number):Generator<void,void,number>};
+ const late=scene.crew[9],next=scene.crew[6],gate=scene.gate;gate.ticket();const turn=gate.ticket();
+ // The next one already stands where the late one is going; then the line moves up and it is the late one's turn.
+ next.root.position.set(VAN.x+2.2,0,-34.4);late.root.position.set(VAN.x+2.2,0,-31.4);const script=scene.lineUp(late,turn);let r=script.next(),t=0;
+ for(;t<4&&!r.done;t+=DT)r=script.next(DT);expect(r.done).toBe(false);gate.done();for(;t<14&&!r.done;t+=DT)r=script.next(DT);expect(r.done,'off to the ramp').toBe(true);
+});
+it('somebody fits through between the crew who have gathered',()=>{
+ const at=Array.from({length:FLAMES},(_,i)=>gatherAt(i));at.forEach((a,i)=>at.slice(i+1).forEach(b=>expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeGreaterThan(2*ROOM)));
+});
 for(const how of ['whole','next','hands'] as const)it(how+': nobody through anybody or anything, nobody faster than a walk',async()=>{
  const seen=await shift(how,process.env.PYRO_TO);let total=0;
  for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.PYRO)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s near '+o.near.toFixed(2)+' ('+o.nearAt+') fast '+o.fast.toFixed(2)+' ('+o.fastAt+') kit '+o.kit.toFixed(2)+' ('+o.kitAt+') units '+o.units.toFixed(2)+' ('+o.unitsAt+') mat '+o.mat.toFixed(2)+' ('+o.matAt+') up '+o.up.toFixed(2)+' ('+o.upAt+') solid '+o.solid+' '+o.solidAt+'\n');}

@@ -1,3 +1,4 @@
+import { pictureTime } from '../plant/picture-time';
 import type {DesignDef} from '../truss/studio';
 import type {WaterRoundShift} from '../site-service/water-round-shift';
 import type {SignalRoundShift} from '../site-service/signal-round-shift';
@@ -20,11 +21,16 @@ import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
-import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,jobSections,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {WORKSHOP_GROUPS,groupForAction,groupJobs,jobNote,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {addGuideButton,howToHtml,LORRY_GUIDE,openJobGuide} from './job-guide';
+import {loadingGuideHtml} from './loading-guide';
+import {onSiteToday} from './on-site-today';
+import {crewPersonHtml,crewWallHtml,wallPerson} from './crew-wall';
+import {crewMet} from '../game/crew-met';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import {FIELD_TASK_COUNT,readFieldRun} from '../festival/festival-progress';
-import {flagshipCardHtml, newYearCardHtml} from './flagship-card';
+import {bigCardHtml,flagshipCardHtml, newYearCardHtml} from './flagship-card';
 import {completedShowFamilies,credits,readEventLedger} from '../venues/creative-results';
 import {creativeCareer,careerPathText,readTraining,DEPARTMENTS} from '../venues/creative-career';
 import {TICKETS,readPlantProgress,type TicketId,type Stage} from '../plant/training';
@@ -86,7 +92,6 @@ import {
   impactSoundForEquipment,
   impactVolume,
   isLongKit,
-  isNearBalanceMiss,
   isOptionalCueEvent,
   isWheeledKit,
   longestFilledRow,
@@ -151,7 +156,7 @@ import {
   type Settings,
   type StorageLike,
 } from '../game/save';
-import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
+import { LevelSession, TIDY_TARGET, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
 import { readShift, writeShift } from '../game/shift-storage';
 import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
 import { setJobQuality } from '../render/job-quality';
@@ -181,6 +186,7 @@ type ModalKind =
   | 'failed'
   | 'confirm-reset'
   | 'help'
+  | 'crew-person'
   | 'tetris-brief'
   | 'stage-complete';
 type PlaySession = LevelSession | TetrisSession;
@@ -224,7 +230,7 @@ const MODE_META: Record<GameMode, ModeMeta> = {
     icon: '⏱',
     color: '#ff536f',
     ink: '#ffffff',
-    description: 'A countdown shift. Load it, balance it and strap it before the clock runs out.',
+    description: 'A countdown shift. Load it and strap it before the clock runs out.',
   },
   tetris: {
     label: 'Load of Blocks',
@@ -292,7 +298,7 @@ interface RunResultLike {
 interface ResultContext {
   mode: GameMode;
   level: LevelDef;
-  result: RunResultLike & { balance?: number; volumePct?: number; stackSense?: number; tidyBonus?: number; hints?: number; items?: number; tetrisItems?: number; waves?: number };
+  result: RunResultLike & { balance?: number; volumePct?: number; tidyPct?: number; tidyBonus?: number; weightBonus?: number; hints?: number; items?: number; tetrisItems?: number; waves?: number };
   outcome: RecordOutcome | null;
   newAchievements: AchievementDef[];
   rankUp: ReturnType<typeof currentRank> | null;
@@ -403,6 +409,8 @@ function levelIconBadge(level: LevelDef): string {
 
 /** Longest the results wait for Jim's last line; the longest recording is 3.6 s. */
 const RESULT_LINE_MAX_MS = 5000;
+/** How long Jim may finish what he is saying before he sends the lorry off. */
+const DISPATCH_HOLD_MS = 1500;
 /** Longest the last line waits for Jim to arrive, on a device too slow to walk him there in time. */
 const JIM_ARRIVES_MAX_MS = 12000;
 
@@ -456,6 +464,8 @@ export class LoadOutApp {
   private castorMoveAt = 0;
   private castorSpeed = 0;
   private castorLastPointer: { x: number; y: number; t: number } | null = null;
+  /** Where the held case was when this drag began: a cancelled drag puts it back. */
+  private dragFrom: [number, number, number] | null = null;
   private rotateStreak = 0;
   private lastPlacementAt = 0;
   private lastImpactAt = 0;
@@ -516,7 +526,9 @@ export class LoadOutApp {
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
   private workshopGroup: WorkshopGroupId | null = null;
-  private workshopLed = false;
+  private crewLocker = false;
+  private warmFrames = 30;
+  private removeGuideButton = (): void => {};
 
   private screen: Screen = 'home';
   private parked: ParkedShift | null = null;
@@ -640,13 +652,13 @@ export class LoadOutApp {
       <div class="menu-layer" id="menu-layer">
         <div class="menu-chrome">
           <header class="menu-top">
-            <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
+            <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><img class="menu-wordmark" src="${assetUrl('brand.logo.wordmark')}" alt="Load Out" width="960" height="300" decoding="async"></div>
+            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">Help</button></div>
           </header>
           <nav class="menu-nav" aria-label="Main navigation">
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
             <button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>
-            <button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Workshop</span></button>
+            <button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Jobs</span></button>
             <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>
             <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">${menuIcon('settings')}<span>Settings</span></button>
           </nav>
@@ -654,10 +666,11 @@ export class LoadOutApp {
         <main class="menu-content" id="menu-content" aria-label="Game menu">
           <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
           <section class="screen" id="screen-career" aria-label="Career" hidden></section>
-          <section class="screen screen-workshop" id="screen-workshop" aria-label="Crew workshop" hidden></section>
-          <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
+          <section class="screen screen-workshop" id="screen-workshop" aria-label="Jobs" hidden></section>
+          <section class="screen" id="screen-crew" aria-label="Crew" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
         </main>
+        <footer class="menu-foot"><span>A Cockney Entertainment game</span><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></footer>
       </div>
 
       <header class="hud" id="hud" hidden>
@@ -689,11 +702,11 @@ export class LoadOutApp {
         </div>
         <div class="fleet-tabs" id="fleet-tabs" role="group" aria-label="Vehicles" hidden></div>
         <div class="dock-topline">
-          <span id="dock-title">MANIFEST</span>
+          <span id="dock-title">LOAD LIST</span>
           <span id="dock-progress">0 / 0 loaded</span>
         </div>
         <div class="manifest-tray" id="manifest-tray" hidden></div>
-        <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Equipment manifest"></div>
+        <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Load list"></div>
         <div class="dock-meters">
           <div class="meter">
             <span class="meter-label">Balance</span>
@@ -1327,6 +1340,13 @@ export class LoadOutApp {
 
   // ----- Menu screens ----------------------------------------------------------
 
+  /** Shows one kind of job, or all of them, and keeps the keyboard on the button that was pressed. */
+  private showJobs(group: WorkshopGroupId | null, from?: HTMLElement): void {
+    this.workshopGroup = group;
+    this.showScreen('workshop');
+    if (from) this.byId('screen-workshop').querySelector<HTMLElement>('.chip[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
   private updateNav(active: MenuScreen | 'game'): void {
     for (const button of this.appEl.querySelectorAll<HTMLButtonElement>('.nav-item')) {
       const isActive = button.dataset.nav === active;
@@ -1386,16 +1406,7 @@ export class LoadOutApp {
     const from = rank.minStars;
     const to = next?.minStars ?? Math.max(stars, 300);
     const pct = clamp(((stars - from) / Math.max(1, to - from)) * 100, 4, 100);
-    return `<div class="rank-strip">
-      <div class="rank-symbol"><span>${rank.index + 1}</span></div>
-      <div class="rank-copy">
-        <span class="eyebrow">YOUR RANK</span>
-        <strong>${esc(rank.name)}</strong>
-        <div class="rank-track"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <small>${next ? `${Math.max(0, next.minStars - stars)} more stars to ${esc(next.name)}` : 'Top of the tree. The Gaffer nods.'}</small>
-      </div>
-      <div class="rank-total"><strong>${stars}</strong><small>stars</small></div>
-    </div>`;
+    return `<span class="rank-strip"><span class="rank-copy"><strong>${esc(rank.name)}</strong><small>${next ? `${Math.max(0, next.minStars - stars)} more star${next.minStars - stars === 1 ? '' : 's'} to ${esc(next.name)}` : 'Top of the tree. The Gaffer nods.'}</small></span><span class="rank-total"><strong>${stars}</strong><small>star${stars === 1 ? '' : 's'}</small></span><span class="menu-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span></span>`;
   }
 
   private modeCardsHtml(): string {
@@ -1404,16 +1415,15 @@ export class LoadOutApp {
     return MODE_ORDER.map((id) => {
       const meta = MODE_META[id];
       let metaLabel = '';
-      if (id === 'career') metaLabel = `${unlockedLevelNumber(this.save)} / 100`;
+      if (id === 'career') metaLabel = `Load ${unlockedLevelNumber(this.save)} of 100`;
       else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
-      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest} · ${this.save.stars.TETRIS??0}★`;
+      else if (id === 'tetris') metaLabel = this.save.stats.tetrisBest ? `Best ${this.save.stats.tetrisBest}` : 'Play';
       else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
-      else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Job 060';
+      else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Opens at load 60';
       else metaLabel = 'Play';
       return `<button type="button" class="mode-card" data-action="open-mode" data-mode="${id}" style="--mode-color:${meta.color};--mode-ink:${meta.ink}">
         <span class="mode-icon" aria-hidden="true">${meta.icon}</span>
-        <span class="mode-copy"><strong>${esc(meta.label)}</strong><small>${esc(meta.cardText)}</small></span>
-        <span class="mode-side">${esc(metaLabel)}</span>
+        <span class="mode-copy"><strong>${esc(meta.label)}</strong><small>${esc(metaLabel)}</small></span>
       </button>`;
     }).join('');
   }
@@ -1438,47 +1448,25 @@ export class LoadOutApp {
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
     const vehicle = vehicleDef(nextLevel.vehicleId);
-    const location = locationDef(nextLevel.location);
-    const field=readFieldRun();const feature=newYearCardHtml(new Date())+flagshipCardHtml(field.step,FIELD_TASK_COUNT);
     // Somebody who has never finished a job gets one clear place to start.
-    const newcomer=!this.parked&&this.save.stats.jobsCompleted===0&&nextNumber===1;
-    const nextJob=`<button type="button" class="next-job${!this.parked&&!newcomer?' home-loading-secondary':''}" data-action="open-next">
-          <span class="next-job-copy">
-            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : newcomer ? 'START HERE · JOB 001' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
-            <strong>${esc(nextLevel.title)}</strong>
-            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
-          </span>
-          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
-        </button>`;
-    const mainStage=`<button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
-          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
-        </button>`;
+    const newcomer = !this.parked && this.save.stats.jobsCompleted === 0 && nextNumber === 1;
+    const today = onSiteToday(new Date()).flatMap((action) => WORKSHOP_GROUPS.flatMap((group) => group.jobs.filter((job) => job.action === action)));
+    const delivery = readDelivery() ? `<button type="button" class="resume-card" data-action="resume-delivery"><span><strong>Resume delivery</strong><small>Finish checking your delivered kit</small></span><b>Carry on</b></button>` : '';
     screen.innerHTML = `
-      <div class="home-hero">
-        <div class="home-hero-copy">
-          <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
-          <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
-        </div>
-        <div class="home-scene-gap" aria-hidden="true"></div>
-      </div>
-      <div class="home-sheet">
-        <div class="sheet-grip" aria-hidden="true"></div>
-        ${this.parked ? `<button type="button" class="next-job home-resume" data-action="resume-shift">
-          <span class="next-job-copy"><span class="eyebrow">SHIFT IN PROGRESS</span><strong>Resume shift</strong>
-          <small>${esc(this.parked.session.level.title)} · ${esc(MODE_META[this.parked.session.mode].label)}</small></span>
-          <span class="next-job-go">Back to the load <span aria-hidden="true">→</span></span>
-        </button>` : ''}
-        ${this.parked||newcomer?nextJob+feature:feature+nextJob}
-        ${this.rankStripHtml()}
-        ${newcomer?'':mainStage}
-        ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
-        <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
-        <div class="department-grid home-department-grid">${this.departmentCardsHtml()}</div>
-        ${newcomer?mainStage:''}
-        <div class="section-heading home-mode-heading"><div><span class="eyebrow">LOADING CHALLENGES</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} modes</span></div>
-        <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
-        <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
-      </div>`;
+      <h1 class="sr-only">Load Out, Event Crew Simulator</h1>
+      ${this.parked ? `<button type="button" class="resume-card home-resume" data-action="resume-shift"><span><strong>Resume shift</strong><small>${esc(this.parked.session.level.title)}, ${esc(MODE_META[this.parked.session.mode].label)}</small></span><b>Carry on</b></button>` : ''}
+      <button type="button" class="lorry-card${this.parked ? ' is-second' : ''}" data-action="open-next">
+        <span class="lorry-card-pic" aria-hidden="true"><img src="${assetUrl('ui.home.lorry')}" width="1200" height="750" alt="" decoding="async" fetchpriority="high"></span>
+        <img class="lorry-card-jim" src="${assetUrl('ui.home.jim')}" width="700" height="780" alt="" aria-hidden="true" decoding="async">
+        <span class="lorry-card-copy"><strong>${esc(nextLevel.title)}</strong><small>${allDone ? 'All 100 loads done. Go again for more stars' : `${newcomer ? 'Start here. ' : ''}Load ${nextNumber} of 100. ${manifestText(nextLevel)}, one ${esc(vehicle.short)}`}</small></span>
+        <span class="lorry-card-go">Play</span>
+      </button>
+      ${delivery}
+      <div class="menu-head"><h2>On site today</h2><button type="button" class="text-button" data-action="all-jobs">All jobs</button></div>
+      <div class="job-grid is-today">${today.map((job) => this.workshopJobHtml(job)).join('')}</div>
+      <button type="button" class="career-line" data-action="my-career">${this.rankStripHtml()}</button>
+      <div class="menu-head"><h2>Big builds</h2></div>
+      <div class="big-cards">${newYearCardHtml(new Date())}${flagshipCardHtml(readFieldRun().step, FIELD_TASK_COUNT)}${bigCardHtml({ action: 'open-main-stage-build', picture: assetUrl('ui.job.main-stage-build'), title: 'Main Stage Full Barrier Build', detail: '93 barriers and two forklifts. Drive it, or let the crew take over.', detailData: 'data-main-stage-note', go: 'Open', goData: 'data-main-stage-go' })}</div>`;
     void this.showMainStageProgress();
   }
 
@@ -1494,40 +1482,43 @@ export class LoadOutApp {
       const ready = status.available.includes('working-site');
       card.dataset.mainStage = ready ? 'ready' : 'locked';
       if (!ready) note.textContent = `Unlocks after ${missing} more Barrier Crew shift${missing === 1 ? '' : 's'}`;
-      go.textContent = ready ? 'Start →' : 'Next shift →';
+      go.textContent = ready ? 'Start' : 'Next shift';
     } catch (error) {
       console.warn('Main Stage progress is unavailable', error);
     }
   }
 
-  private departmentCardsHtml(): string {
-    return WORKSHOP_GROUPS.map(g=>`<button type="button" class="department-card" data-action="workshop-group" data-group="${g.id}" style="--department-accent:${g.accent}"><span class="department-icon">${menuIcon(g.icon)}</span><span class="department-copy"><strong>${esc(g.title)}</strong><small>${esc(g.caption)}</small></span><span class="department-count" aria-hidden="true">${g.jobs.length+(g.id==='production'?LED_JOBS.length:0)} ›</span></button>`).join('');
-  }
-
-  private workshopJobHtml(j:MenuJob,accent:string):string {
-    let description=j.description;
-    if(j.action==='open-forklift-frenzy')description=`${forkliftLevelsDone()} / ${forkliftLevelCount()} shifts done · ${forkliftStars()} ★`;
-    if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
-    if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
-    const completed=isSupportJob(j.action)?readSupportCompletions(this.storage)[j.action]??0:0;
+  private workshopJobHtml(j: MenuJob): string {
+    let note = jobNote(j);
+    if (j.action === 'open-forklift-frenzy' && forkliftLevelsDone()) note = `${forkliftLevelsDone()} of ${forkliftLevelCount()} shifts done, ${forkliftStars()} ★`;
+    if (j.action === 'open-truss-master') { const truss = this.readTrussHomeSummary(); if (truss.done) note = `${truss.done} of ${V2_META.trussLevels} builds done, ${truss.stars} ★`; }
+    const completed = isSupportJob(j.action) ? readSupportCompletions(this.storage)[j.action] ?? 0 : 0;
     // A photograph of the job itself first, then its kit, then the plain icon.
-    const scene=`ui.job.${j.action.replace('open-','')}`,photo=hasAsset(scene);
-    const picture=photo?assetUrl(scene):j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
-    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art${photo?' is-scene':''}">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
+    const scene = `ui.job.${j.action.replace('open-', '')}`, photo = hasAsset(scene);
+    const picture = photo ? assetUrl(scene) : j.image ? (KIT_COMPONENT_THUMBNAILS[j.image] ?? FESTIVAL_THUMBNAILS[j.image]) : undefined;
+    return `<div class="job-tile"><button type="button" class="workshop-job-card" data-action="${esc(j.action)}"><span class="workshop-job-art${photo ? ' is-scene' : ''}">${picture ? `<img src="${esc(picture)}" width="480" height="300" alt="" loading="lazy" decoding="async">` : menuIcon(j.icon)}</span><span class="workshop-job-copy"><strong>${esc(j.title)}</strong><small>${esc(note)}</small>${completed ? `<small class="workshop-completion" data-support-completed="${completed}">✓ Done${completed > 1 ? ` ${completed} times` : ''}</small>` : ''}</span></button>${howToHtml(j.action, esc(j.title))}</div>`;
   }
 
   private renderWorkshopScreen(): void {
-    const screen=this.byId('screen-workshop');
-    const group=WORKSHOP_GROUPS.find(g=>g.id===this.workshopGroup);
-    if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><button type="button" class="ops-index-entry secondary-button" data-action="open-operations-index"><span><strong>Operations Manual</strong><small>Game inventory, jobs, earnings, voices, sound effects, films and connections</small></span><span aria-hidden="true">›</span></button><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
-    const led=this.workshopLed&&group.id==='production';
-    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?[{title:'',jobs:LED_JOBS}]:jobSections(group)).map(s=>(s.title?`<h2 class="workshop-section">${esc(s.title)}</h2>`:'')+s.jobs.map(j=>this.workshopJobHtml(j,group.accent)).join('')).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
+    const only = this.workshopGroup;
+    const chip = (id: WorkshopGroupId | null, label: string): string => `<button type="button" class="chip" data-action="${id ? 'workshop-group' : 'workshop-overview'}"${id ? ` data-group="${id}"` : ''} aria-pressed="${id === only}">${esc(label)}</button>`;
+    const sections = WORKSHOP_GROUPS.filter((g) => !only || g.id === only).map((g) => {
+      const jobs = groupJobs(g), shown = only ? jobs : jobs.slice(0, 4);
+      return `<section class="job-section" aria-label="${esc(g.title)}"><div class="menu-head"><h2>${esc(g.title)}</h2>${shown.length < jobs.length ? `<button type="button" class="text-button" data-action="all-of-group" data-group-id="${g.id}">All ${jobs.length}<span class="sr-only"> ${esc(g.chip)} jobs</span></button>` : ''}</div>
+        <p class="menu-lead">${esc(g.caption)}</p>
+        ${g.id === 'lorry' ? `<div class="mode-grid">${this.modeCardsHtml()}</div>` : ''}
+        <div class="job-grid">${shown.map((j) => this.workshopJobHtml(j)).join('')}</div>
+        ${g.id === 'lorry' && readDelivery() ? '<button type="button" class="secondary-button is-wide" data-action="resume-delivery-workshop">Resume delivery</button>' : ''}</section>`;
+    }).join('');
+    this.byId('screen-workshop').innerHTML = `<h1 class="menu-title">Jobs</h1>
+      <div class="chips" role="group" aria-label="Show">${chip(null, 'All')}${WORKSHOP_GROUPS.map((g) => chip(g.id, g.chip)).join('')}</div>
+      ${sections}
+      ${only ? '' : `<button type="button" class="secondary-button is-wide" data-action="open-operations-index">Operations Manual: every job, voice and piece of kit</button>`}`;
   }
 
   private renderCareerScreen(): void {
     const screen = this.byId('screen-career');
     const nextNumber = unlockedLevelNumber(this.save);
-    const plantProgress=readPlantProgress();
     const chapters = CAREER_CHAPTERS.map((name, chapterIndex) => {
       const levels = CAREER_LEVELS.slice(chapterIndex * 10, chapterIndex * 10 + 10);
       const unlockedHere = levels.filter((level) => isLevelUnlocked(this.save, level)).length;
@@ -1566,22 +1557,17 @@ export class LoadOutApp {
       </button>`;
     }).join('');
     const splitSection = `<section class="split-load-section" aria-label="Split Load jobs">
-      <div class="section-heading"><div><span class="eyebrow">LATE-GAME FLEET</span><h2>Split Load</h2></div><span class="tiny-note">${splitBaseUnlocked ? 'Two vehicles · one manifest' : 'Clear Job 060 to open'}</span></div>
-      <p class="split-load-intro">One manifest, two vehicles. Switch tabs, split the kit and make both loads pass.</p>
+      <div class="section-heading"><h2>Split Load</h2><span class="tiny-note">${splitBaseUnlocked ? 'Two vehicles · one load list' : 'Clear Job 060 to open'}</span></div>
+      <p class="split-load-intro">One load list, two vehicles. Switch tabs, split the kit and make both loads pass.</p>
       <div class="level-list split-load-list">${splitRows}</div>
     </section>`;
     screen.innerHTML = `
-      <div class="page-head">
-        <p class="eyebrow">CAREER MODE</p>
-        <h1>Shift by shift.<br>Up the ladder.</h1>
-        <p>Ten venues, one hundred jobs and seven ranks between you and the big chair. New kit turns up as you go.</p>
-      </div>
+      <h1 class="menu-title">Career</h1>
       ${this.rankStripHtml()}
       ${this.careerDispatch()}
-      <button type="button" class="next-job" data-action="open-plant-yard"><span class="next-job-copy"><span class="eyebrow">CAREER TICKETS · ${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span><strong>Plant training yard</strong><small>Practical assessments · unlock advanced crew shifts</small></span><span class="next-job-go">Train →</span></button>
+      <div class="menu-head"><h2>The 100 loads</h2><span>${CAREER_LEVELS.filter((level) => (this.save.stars[level.id] ?? 0) > 0).length} done</span></div>
       <div class="chapter-list">${chapters}</div>
-      ${splitSection}
-      <p class="page-footnote">Every career job has a stored solution that is replayed through the live rules before release.</p>`;
+      ${splitSection}`;
   }
 
   private careerDispatch(){
@@ -1596,6 +1582,9 @@ export class LoadOutApp {
 
   private renderCrewScreen(): void {
     const screen = this.byId('screen-crew');
+    const tab = (locker: boolean, label: string): string => `<button type="button" class="chip" data-action="${locker ? 'crew-locker' : 'crew-wall'}" aria-pressed="${locker === this.crewLocker}">${label}</button>`;
+    const head = `<h1 class="menu-title">Crew</h1><div class="chips is-two" role="group" aria-label="Show">${tab(false, 'The crew')}${tab(true, 'Your locker')}</div>`;
+    if (!this.crewLocker) { screen.innerHTML = head + crewWallHtml(crewMet()); return; }
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
     const ledger=readEventLedger(),careerAwards=readCareerAwards();const qualification=creativeCareer(totalStars(this.save),readTraining(),credits(ledger)+careerAwardCredits(careerAwards),completedShowFamilies(ledger));
@@ -1608,7 +1597,7 @@ export class LoadOutApp {
           <img src="${PUBLIC_BASE_URL}assets/fleet-previews/${esc(vehicle.id)}.webp" alt="" width="352" height="216" loading="lazy" decoding="async" />
         </div>
         <div class="vehicle-card-copy">
-          <span class="eyebrow">${unlocked ? (vehicle.unlockLevel === 1 ? 'STARTER MOTOR' : 'UNLOCKED') : `UNLOCK AT JOB ${vehicle.unlockLevel}`}</span>
+          <span class="eyebrow">${unlocked ? (vehicle.unlockLevel === 1 ? 'Yours from the start' : 'Unlocked') : `Opens at load ${vehicle.unlockLevel}`}</span>
           <h3>${esc(vehicle.name)}</h3>
           <p>${esc(vehicle.tagline)}</p>
           <span class="vehicle-specs">Cargo ${vehicle.grid[0]} × ${vehicle.grid[1]} × ${vehicle.grid[2]} · ${vehicle.payloadKg.toLocaleString('en-GB')} kg</span>
@@ -1639,12 +1628,8 @@ export class LoadOutApp {
         <span class="achievement-copy"><strong>${esc(item.name)}</strong><small>${esc(item.description)}</small></span>
       </div>`;
     }).join('');
-    screen.innerHTML = `
-      <div class="page-head crew-page-head">
-        <p class="eyebrow">COCKNEY ENTERTAINMENT</p>
-        <h1>Crew locker</h1>
-        <p>Track your rank, unlock motors and kit out the Gaffer.</p>
-      </div>
+    screen.innerHTML = `${head}
+      <h2 class="menu-title">Crew locker</h2>
       ${this.rankStripHtml()}
       <div class="stats-grid">
         ${this.statCard('Jobs completed', String(this.save.stats.jobsCompleted), '#ffd43b')}
@@ -1652,25 +1637,25 @@ export class LoadOutApp {
         ${this.statCard('Load of Blocks best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
-      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
-      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">PLANT TRAINING YARD</span><h2>Game tickets</h2></div><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every game-only ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to Plant Training Yard →</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><h2>Crew qualifications</h2><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Jobs</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><h2>Game tickets</h2><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to the training yard</button></section>
       ${careerAwardLedgerHtml(careerAwards)}
-      <section class="locker-section event-ledger"><div class="section-heading"><div><span class="eyebrow">EVENT COMPLETIONS</span><h2>Your event ledger</h2></div><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)${r.festivalHost?' · 🏅 Festival Host':''}${(()=>{const receipt=ledger.settlements?.find(s=>s.projectId===r.projectId)?.receipt;return receipt?' · '+receipt.score+'/100 · '+(receipt.net>=0?'Profit ':'Loss ')+Math.abs(receipt.net).toLocaleString('en-GB')+' cr'+(receipt.metBrief?'':' · Brief missed'):r.rating?' · '+r.rating.score+'/100':'';})()}</small></div>`).join(''):'<p class="page-footnote">Finish your first show and return all hire kit to record the result. Career projects settle once; successful profitable briefs earn hire credits.</p>'}</section>
+      <section class="locker-section event-ledger"><div class="section-heading"><h2>Your event ledger</h2><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)${r.festivalHost?' · 🏅 Festival Host':''}${(()=>{const receipt=ledger.settlements?.find(s=>s.projectId===r.projectId)?.receipt;return receipt?' · '+receipt.score+'/100 · '+(receipt.net>=0?'Profit ':'Loss ')+Math.abs(receipt.net).toLocaleString('en-GB')+' cr'+(receipt.metBrief?'':' · Brief missed'):r.rating?' · '+r.rating.score+'/100':'';})()}</small></div>`).join(''):'<p class="page-footnote">Finish your first show and return all hire kit to record the result. Career projects settle once; successful profitable briefs earn hire credits.</p>'}</section>
       <section class="locker-section">
-        <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
+        <div class="section-heading"><h2>The fleet</h2><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
-        <button type="button" class="secondary-button locker-showroom-link" data-action="workshop-group" data-group="showrooms">Open fleet &amp; kit showrooms →</button>
+        <button type="button" class="secondary-button locker-showroom-link" data-action="workshop-group" data-group="showrooms">Open the showrooms</button>
       </section>
       <section class="locker-section">
-        <div class="section-heading"><div><span class="eyebrow">PAINT SHOP</span><h2>Liveries</h2></div><span class="tiny-note">${unlockedLiveries(this.save).length} / ${LIVERIES.length} unlocked</span></div>
+        <div class="section-heading"><h2>Liveries</h2><span class="tiny-note">${unlockedLiveries(this.save).length} / ${LIVERIES.length} unlocked</span></div>
         <div class="livery-grid">${liveries}</div>
       </section>
       <section class="locker-section">
-        <div class="section-heading"><div><span class="eyebrow">THE GAFFER'S WARDROBE</span><h2>Crew kit</h2></div><span class="tiny-note">${unlockedCrewKits(this.save).length} / ${CREW_KITS.length} unlocked</span></div>
+        <div class="section-heading"><h2>Crew kit</h2><span class="tiny-note">${unlockedCrewKits(this.save).length} / ${CREW_KITS.length} unlocked</span></div>
         <div class="kit-grid">${kits}</div>
       </section>
       <section class="locker-section">
-        <div class="section-heading"><div><span class="eyebrow">CREW LEGENDS</span><h2>Achievements</h2></div><span class="tiny-note">${Object.keys(this.save.achievements).length} / ${achievementCount()} unlocked</span></div>
+        <div class="section-heading"><h2>Achievements</h2><span class="tiny-note">${Object.keys(this.save.achievements).length} / ${achievementCount()} unlocked</span></div>
         <div class="achievement-grid">${achievements}</div>
       </section>
       <p class="page-footnote">Selected livery: <strong>${esc(livery.name)}</strong> · Gaffer gear: <strong>${esc(kit.name)}</strong></p>`;
@@ -1722,11 +1707,8 @@ export class LoadOutApp {
       ? `<button type="button" class="primary-button" data-action="install-app">Install LOAD OUT</button><p>Adds the full game to your home screen for quick, full-screen access.</p>`
       : `<p><strong>On iPhone:</strong> tap Share, then <em>Add to Home Screen</em>.</p><p><strong>On Android/desktop:</strong> use your browser’s Install app button.</p>`;
     screen.innerHTML = `
-      <div class="page-head">
-        <p class="eyebrow">SETTINGS</p>
-        <h1>Your shift,<br>your way.</h1>
-        <p>Audio, comfort and performance. Every change is saved automatically on this device.</p>
-      </div>
+      <h1 class="menu-title">Settings</h1>
+      <p class="menu-lead">Every change is saved straight away on this phone or computer.</p>
       <section class="settings-card">
         <h2>Sound</h2>
         <p class="card-note">Mix the shift: music, machinery, venue and the Gaffer. <strong>Mute all</strong> silences everything without losing your slider positions.</p>
@@ -1772,7 +1754,7 @@ export class LoadOutApp {
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
-        <p>Progress, stars, achievements and settings live in this browser. Resetting the loading career does not erase separate Workshop or Own Your Event saves. Clearing site data removes all local saves.</p>
+        <p>Progress, stars, achievements and settings live in this browser. Resetting the loading career does not erase separate job or Own Your Event saves. Clearing site data removes all local saves.</p>
         <button type="button" class="secondary-button danger-button" data-action="ask-reset">Reset loading career progress</button>
       </section>`;
   }
@@ -1866,7 +1848,7 @@ export class LoadOutApp {
       case 'wrong_truck':
         return 'Wrong motor: the truck that turned up is smaller than the job expected. It is still solvable.';
       case 'tight_balance':
-        return 'Tight balance: this shift asks for a more precise centre of gravity than usual.';
+        return `Tight balance: keep the weight near the middle. The second star needs a balance of ${starBalanceTarget(level)} or more. The truck can leave either way.`;
       case 'fragile_run':
         return 'Fragile run: lighting cases can stack on their wheels if there’s room. Never stack on a case that’s tipped or upside down.';
       default:
@@ -1890,49 +1872,48 @@ export class LoadOutApp {
       mode === 'perfect'
         ? `Pack the bonus kit and reach ${level.perfectTarget ?? 0}% space`
         : isGetOut
-          ? `Beat ${fmtClock(level.parTime)} with a ${balanceTarget}+ balance`
-          : `Beat the ${fmtClock(level.parTime)} par time with a ${balanceTarget}+ balance`;
+          ? `Beat ${fmtClock(level.parTime)} with a tidy load`
+          : `Beat the ${fmtClock(level.parTime)} par time with a tidy load`;
     const festivalNote = festival ? `<p class="festival-note"><strong>Truck ${festival.index + 1} of ${festival.jobs.length}</strong> · ${esc(festival.name)}</p>` : '';
     const footerButtons = mode === 'festival' ? 'Load this truck' : 'Start shift';
     const primaryAction = 'confirm-start';
     const twist = this.twistCopy(level);
-    const timeMeta = isGetOut ? `<span class="meta-pill"><span aria-hidden="true">⏱</span>${fmtClock(level.timeLimit)} limit</span>` : `<span class="meta-pill"><span aria-hidden="true">⏱</span>Par ${fmtClock(level.parTime)}</span>`;
     const kitHtml = newKit.length
       ? `<div class="brief-new"><span class="new-label">NEW KIT</span>${newKit.map((def) => `<span class="new-kit-pill">${this.thumbHtml(def.id, 'mini-thumb')}${esc(def.short)}</span>`).join('')}</div>`
       : '';
     const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
     const splitNote = level.vehicleIds
-      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one manifest. Pick a vehicle tab, split the kit and send both when their meters are happy.</span></div>`
+      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one load list. Pick a vehicle tab, split the kit and send both when everything is in.</span></div>`
       : '';
     const html = `
+      <div class="brief-main">
+      <div class="brief-pic" aria-hidden="true"><img src="${assetUrl('ui.home.lorry')}" width="1200" height="750" alt="" decoding="async"></div>
+      <div class="brief-copy">
       ${this.closeButtonHtml()}
-      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}${level.id.startsWith('S') ? ` · SPLIT LOAD ${level.id.slice(1)}` : ''}${isChapterBoss(level) ? ' · CHAPTER BOSS' : ''}</p>
       <h2 class="modal-title">${esc(level.title)}</h2>
-      <p class="modal-client">${esc(level.client)}</p>
+      <p class="modal-client">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? `, load ${level.number} of 100` : ''}${level.id.startsWith('S') ? `, split load ${level.id.slice(1)}` : ''}${isChapterBoss(level) ? '. Chapter boss' : ''}. ${esc(level.client)}</p>
       ${festivalNote}
       <p class="modal-brief">${esc(level.brief)}</p>
-      <div class="meta-pills">
-        <span class="meta-pill"><span aria-hidden="true">⌖</span>${esc(loc.name)}</span>
-        <span class="meta-pill"><span aria-hidden="true">🚚</span>${esc(vehicleLabel)}</span>
-        <span class="meta-pill"><span aria-hidden="true">▣</span>${manifestText(level)}</span>
-        ${timeMeta}
+      <ul class="brief-facts"><li><strong>${manifestText(level)}</strong> to load</li><li><strong>${esc(vehicleLabel)}</strong> at ${esc(loc.name)}</li><li><strong>${fmtClock(isGetOut ? level.timeLimit : level.parTime)}</strong> ${isGetOut ? 'limit' : 'to beat'}</li></ul>
+      <div class="modal-actions">
+        <button type="button" class="primary-button" data-action="${primaryAction}" data-autofocus>${footerButtons}</button>
+        <button type="button" class="secondary-button" data-action="close-modal">Not yet</button>
+        ${howToHtml(LORRY_GUIDE, 'load a lorry', 'secondary-button')}
+      </div>
+      </div>
       </div>
       ${message}
       ${splitNote}
       ${kitHtml}
-      <div class="brief-section-head"><span>${optional.length ? 'REQUIRED KIT' : 'MANIFEST'}</span><span>${level.manifest.reduce((sum, entry) => sum + entry.count, 0)} items</span></div>
+      <div class="brief-section-head"><span>${optional.length ? 'Required kit' : 'What goes in'}</span><span>${level.manifest.reduce((sum, entry) => sum + entry.count, 0)} items</span></div>
       ${this.manifestPreviewHtml(level.manifest, 'Required kit')}
-      ${optional.length ? `<div class="brief-section-head brief-optional-head"><span>BONUS KIT</span><span>Optional · raises space utilisation</span></div>${this.manifestPreviewHtml(optional, 'Bonus kit')}` : ''}
+      ${optional.length ? `<div class="brief-section-head brief-optional-head"><span>Bonus kit</span><span>Optional · raises space utilisation</span></div>${this.manifestPreviewHtml(optional, 'Bonus kit')}` : ''}
       <div class="brief-goals">
         <span><b>★</b> Load all the kit</span>
-        <span><b>★★</b> Finish with balance ${balanceTarget}+</span>
+        <span><b>★★</b> Pack it tidy: ${TIDY_TARGET}% or more${balanceTarget === null ? '' : `, with balance ${balanceTarget}+`}</span>
         <span><b>★★★</b> ${esc(goalThree)} · no placement hints</span>
       </div>
-      <p class="brief-hint-note">First Hint press gives a free nudge. A second press shows a placement, marks the run Assisted, and caps it at two stars.</p>
-      <div class="modal-actions">
-        <button type="button" class="secondary-button" data-action="close-modal">Not yet</button>
-        <button type="button" class="primary-button" data-action="${primaryAction}" data-autofocus>${footerButtons} <span aria-hidden="true">→</span></button>
-      </div>`;
+      <p class="brief-hint-note">First Hint press gives a free nudge. A second press shows a placement, marks the run Assisted, and caps it at two stars.</p>`;
     this.showModal(html, 'brief', { dismissible: true, dismissBehavior: 'close', className: 'sheet-modal' });
   }
 
@@ -2041,26 +2022,7 @@ export class LoadOutApp {
       </div>
       ${this.screen!=='game'?'<button type="button" class="secondary-button" data-action="open-operations-index">Open Operations Manual · complete game index →</button>':''}
       <div data-help-written>
-      <ol class="help-steps">
-        <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
-        <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes. Wheeled cases and decks get Flip: cases cycle side, wheels-down locked and wheels-up; decks cycle flat, upside down and on edge. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
-        <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
-      </ol>
-      <p class="help-hint-rule"><b>Hints:</b> your first press gives a free nudge about which kit is next. Press again to show a placement — that marks the run <b>Assisted</b> and caps it at two stars. Three stars needs no placement hints.</p>
-      <section class="crew-notes" aria-label="Crew know-how">
-        <h3>Crew know-how</h3>
-        <ul>
-          <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
-          <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing the rear doors. Use Flip (T).</li>
-          <li><b>Crew tags.</b> Handbags are the small cases, stackers are lighter top cases, flippers are heavy wheeled bases, and padded speakers travel in their bags.</li>
-          <li><b>Decks travel bare.</b> Steeldeck and Alideck have no legs attached — the legs are packed separately. Flip decks flat, upside down or on edge. Steel is a lot heavier than aluminium: use steel low, Ali high.</li>
-          <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
-          <li><b>Tidy stack.</b> Heavy low, stackers high. The TIDY % above the manifest counts how often the kit on top is no heavier than what is below — and it adds to your score.</li>
-          <li><b>Chapter bosses.</b> Every tenth job has a twist. Tight-balance bosses ask for a 90+ balance for their top rating; surprise bosses hold one item back until halfway through the load.</li>
-        </ul>
-      </section>
-      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      ${loadingGuideHtml()}
       </div>
       ${helpVideoLibraryHtml()}
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
@@ -2197,7 +2159,7 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">RESET SAVE</p>
       <h2 class="modal-title">Start from Newbie again?</h2>
-      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results, unlocked cosmetics and loading settings on this device. Workshop and Own Your Event saves are kept. This cannot be undone.</p>
+      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results, unlocked cosmetics and loading settings on this device. Jobs and Own Your Event saves are kept. This cannot be undone.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my progress</button>
         <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset loading career</button>
@@ -2476,7 +2438,7 @@ export class LoadOutApp {
     this.subtitles?.settle();
     this.overlayReturnAction = returnAction;
     this.overlayReturnScreen=this.screen==='game'?'workshop':this.screen;
-    if(this.overlayReturnScreen==='workshop'){this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;this.workshopLed=LED_JOBS.some(j=>j.action===returnAction);}
+    if(this.overlayReturnScreen==='workshop')this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;
     const bed = bedForJob(returnAction);
     if (bed) this.audio.setAmbience(bed, JOB_BED);
     if (!root) return;
@@ -2484,10 +2446,14 @@ export class LoadOutApp {
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', label);
     if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
+    this.removeGuideButton = addGuideButton(root, returnAction);
     root.focus({ preventScroll: true });
   }
 
   private deactivateOverlay(): void {
+    this.removeGuideButton();
+    // What takes it away knows the whole job: kept, it would hold a closed job and its picture in memory.
+    this.removeGuideButton = (): void => {};
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
     this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler', 'overlay-followspot');
@@ -2510,7 +2476,7 @@ export class LoadOutApp {
       const {OperationsIndex,allowedOpsAction}=await import('../ops-index/operations-index');
       if(this.screen!==origin||this.appEl.classList.contains('has-overlay'))return;
       const close=()=>{this.operationsIndex?.destroy();this.operationsIndex=null;this.deactivateOverlay();};
-      const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.handleAction(action,document.createElement('button'),new MouseEvent('click')));};
+      const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.openByName(action));};
       this.operationsIndex=new OperationsIndex(this.appEl,{onExit:close,onAction:navigate,onGuide:id=>{close();window.requestAnimationFrame(()=>{this.openHelp();this.switchHelpMode('videos');if(id)this.selectHelpVideo(id);});},
         onAudio:active=>{if(active){this.clearPendingCues();this.audio.stopVoice();this.audio.setSettings({...this.audioPreferences(),muteAll:true});}else this.audio.setSettings(this.audioPreferences());},
         audioVolume:kind=>{const p=this.audioPreferences();return p.muteAll?0:p.masterVolume*(kind==='voice'?p.voiceVolume:p.sfxVolume);}
@@ -2558,12 +2524,12 @@ export class LoadOutApp {
     }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   /** The player's own bar in the hall. A plain way in, with a fixed bar, until there is a screen to draw one on. */
-  async openFirstRig():Promise<void>{
+  private async openFirstRig():Promise<void>{
     const [{createDesign,loadDesigns,saveDesigns,upsertDesign},{TRY_ID,tryBar}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),keep=(d:DesignDef)=>{saveDesigns(upsertDesign(loadDesigns(),d));};
     let design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown);if(!design){design=createDesign({id:TRY_ID,...tryBar()});keep(design);}await this.openTrussHoists({design,done:keep,show:()=>void this.openFirstStage()});
   }
   /** That same bar, over the practice stage. */
-  async openFirstStage():Promise<void>{
+  private async openFirstStage():Promise<void>{
     const [{loadDesigns},{TRY_ID}]=await Promise.all([import('../truss/studio'),import('../hoists/own-bar')]),design=loadDesigns().find(d=>d.id===TRY_ID&&d.flown?.built);if(!design){this.toast('Hang your bar in the hall first.');return;}
     await this.openVenueTakeover(undefined,undefined,true,undefined,undefined,design);
   }
@@ -2573,7 +2539,7 @@ export class LoadOutApp {
     try{
       const {TrussHoistsShift}=await import('../hoists/truss-shift');
       this.trussHoists=await TrussHoistsShift.create(this.appEl,this.audio,()=>{this.trussHoists?.destroy();this.trussHoists=null;this.deactivateOverlay();},mine);
-      this.activateOverlay(this.trussHoists.root,'Truss and Hoists','open-truss-hoists');
+      this.activateOverlay(this.trussHoists.root,mine?'My First Rig':'Truss and Hoists',mine?'open-first-rig':'open-truss-hoists');
     }catch(error){console.error('Truss and Hoists could not open',error);this.toast('Truss and Hoists could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
@@ -2789,7 +2755,7 @@ export class LoadOutApp {
   private async openDelivery(receipt:DeliveryReceipt):Promise<void>{
     if(this.receivingJob||this.overlayOpening)return;
     const origin=this.screen;this.overlayOpening='receiving';this.audio.stopVoice();
-    if(origin==='game'){this.goHome();this.workshopGroup='logistics';this.workshopLed=false;this.showScreen('workshop');}else this.closeModalInternal();
+    if(origin==='game'){this.goHome();this.workshopGroup='lorry';this.showScreen('workshop');}else this.closeModalInternal();
     try{const {DeliveryReceiving}=await import('../dispatch/receiving');
       const close=()=>{this.receivingJob?.destroy();this.receivingJob=null;this.deactivateOverlay();};
       this.receivingJob=new DeliveryReceiving(this.appEl,receipt,this.audio,close,(stock,name)=>{close();void this.openTrussMaster({stock,name});});
@@ -2903,6 +2869,17 @@ export class LoadOutApp {
       if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint,firstStage});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
       this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  /** The living festival runs inside the player's own event once its gates are open, so this goes there and straight to it. */
+  private async openLivingFestival(): Promise<void> {
+    await this.openVenueTakeover(undefined, undefined, true, 'open-living-festival');
+    const job = this.venueJob;
+    for (let i = 0; i < 240 && this.venueJob === job && job?.root.dataset.ready !== 'true'; i += 1) await new Promise((done) => setTimeout(done, 250));
+    if (!job || this.venueJob !== job) return;
+    const panel = job.root.querySelector<HTMLElement>('.ce-living');
+    if (panel && !panel.hidden) panel.scrollIntoView({ block: 'start' });
+    else this.toast('Build your event and open the gates. Your festival comes to life from there.', 9000);
   }
 
   private async openPontoonCrew(): Promise<void> {
@@ -3141,7 +3118,7 @@ export class LoadOutApp {
     }
     this.byId('hud-mode').textContent = label;
     this.byId('hud-title').textContent = level.title;
-    this.byId('dock-title').textContent = this.isTetrisMode ? 'INCOMING QUEUE' : 'MANIFEST';
+    this.byId('dock-title').textContent = this.isTetrisMode ? 'INCOMING QUEUE' : 'LOAD LIST';
     this.updateHudClock(true);
   }
 
@@ -3272,10 +3249,10 @@ export class LoadOutApp {
       progressText = '';
       progressPct = 0;
     }
-    if (session) progressText += ` · Tidy ${metrics.stackSense}%`;
+    if (session) progressText += ` · Tidy ${session.tidyPct()}%`;
     this.byId('dock-progress').textContent = progressText;
     this.byId('dock-progress').title = session
-      ? 'Stack sense: share of stacked kit that is no heavier than the kit below. Heavy low, stackers high.'
+      ? `How much of the kit is packed snug. Start at the cab and leave no gaps. ${TIDY_TARGET}% or more earns the second star.`
       : '';
     this.byId('hud-progress-fill').style.width = `${clamp(progressPct, 0, 100)}%`;
     this.byId('balance-fill').style.width = `${clamp(metrics.balance, 0, 100)}%`;
@@ -3290,10 +3267,12 @@ export class LoadOutApp {
     if (fullTarget !== undefined) targetMark.style.left = `${clamp(fullTarget, 0, 100)}%`;
     if (fullTarget === undefined) spaceMeter.removeAttribute('aria-label');
     else spaceMeter.setAttribute('aria-label', `Space used ${metrics.volumePct}%. Full-load target ${fullTarget}%.`);
-    const balanceEnough = isTetris || metrics.balance >= (session ? starBalanceTarget(session.level) : 80);
-    this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
-    this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);
-    this.byId('balance-value').classList.toggle('is-bad-text', !balanceEnough);
+    // Weight is only a small bonus, so the meter never turns red except where balance is the job's twist.
+    const balanceTarget = session ? starBalanceTarget(session.level) : null;
+    const balanceShort = balanceTarget !== null && metrics.balance < balanceTarget;
+    this.byId('balance-fill').classList.toggle('is-good', isTetris || metrics.balance >= (balanceTarget ?? 80));
+    this.byId('balance-fill').classList.toggle('is-bad', balanceShort);
+    this.byId('balance-value').classList.toggle('is-bad-text', balanceShort);
 
     const hasSelection = Boolean(play.selected);
     const def = hasSelection ? equipmentDef(play.selected!.typeId) : null;
@@ -3327,7 +3306,7 @@ export class LoadOutApp {
       } else if (this.tutorial.active && !session.requiredComplete()) {
         this.byId('dock-coach').textContent = 'Tap a kit to keep loading. Rotate or tip when needed.';
       } else if (this.tutorial.active) {
-        this.byId('dock-coach').textContent = 'Tap Strap & Send when the load is complete and balanced.';
+        this.byId('dock-coach').textContent = 'Tap Strap & Send when everything is in.';
       } else {
         this.byId('dock-coach').textContent = 'Tap kit to preview · drag to move · tap truck to drop · tap placed kit to move it.';
       }
@@ -3480,7 +3459,8 @@ export class LoadOutApp {
     }
     if (session.status === 'playing' && session.moves > 0) {
       const metrics = session.metrics();
-      if (metrics.balance < 80) this.requestCues(['truck.balance']);
+      // Jim only mentions weight where it is the twist, and only once.
+      if (metrics.balance < (starBalanceTarget(session.level) ?? 0)) this.requestCues(['tutorial.balance']);
       if (longestFilledRow(session.state) >= 4) this.requestCues(['truck.row']);
     }
   }
@@ -3512,6 +3492,9 @@ export class LoadOutApp {
     this.handleAction(action, actionEl, event);
   };
 
+  /** Opens a job by its name, from an address or another page: never by looking for its card, which may not be drawn. */
+  openByName(action: string): void { this.handleAction(action, document.createElement('button'), new MouseEvent('click')); }
+
   private handleAction(action: string, el: HTMLElement, event: MouseEvent): void {
     if (this.overlayOwnsShell()) return;
     const dataset = el.dataset;
@@ -3522,16 +3505,44 @@ export class LoadOutApp {
       case 'nav-career':
         this.showScreen('career');
         return;
-      case 'nav-workshop':
-      case 'workshop-overview':
-        this.workshopGroup=null;this.workshopLed=false;this.showScreen('workshop');return;
-      case 'workshop-group':
-        if(WORKSHOP_GROUPS.some(g=>g.id===dataset.group)){this.workshopGroup=dataset.group as WorkshopGroupId;this.workshopLed=false;this.showScreen('workshop');}return;
-      case 'open-led-menu':
-        this.workshopGroup='production';this.workshopLed=true;this.showScreen('workshop');return;
-      case 'nav-crew':
-        this.showScreen('crew');
+      case 'job-guide':
+        openJobGuide(dataset.guide);
         return;
+      case 'my-career':
+        this.showScreen('career');
+        return;
+      case 'nav-workshop':
+      case 'all-jobs':
+        this.showJobs(null);
+        return;
+      case 'workshop-overview':
+        this.showJobs(null, el);
+        return;
+      case 'workshop-group':
+      case 'all-of-group': {
+        const group = WORKSHOP_GROUPS.find((g) => g.id === (dataset.group ?? dataset.groupId));
+        if (group) this.showJobs(group.id, el);
+        return;
+      }
+      case 'open-led-menu':
+        this.showJobs('production');
+        return;
+      case 'nav-crew':
+      case 'crew-wall':
+      case 'crew-locker':
+        this.crewLocker = action === 'crew-locker';
+        this.showScreen('crew');
+        if (action !== 'nav-crew') this.byId('screen-crew').querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+        return;
+      case 'crew-person':
+      case 'crew-speak': {
+        const person = wallPerson(dataset.person);
+        if (!person) return;
+        const known = person.id === 'jim' || crewMet().has(person.id);
+        if (action === 'crew-person') this.showModal(this.closeButtonHtml() + crewPersonHtml(person, known), 'crew-person', { className: 'crew-modal' });
+        if (known) { if (person.id === 'jim') this.audio.auditionGaffer(person.line); else this.audio.playCrewLine(person.line); }
+        return;
+      }
       case 'nav-settings':
         this.showScreen('settings');
         return;
@@ -3568,6 +3579,10 @@ export class LoadOutApp {
       case 'open-changeover':
         void this.openChangeover();
         return;
+      case 'open-first-rig':
+        void this.openFirstRig();return;
+      case 'open-first-stage':
+        void this.openFirstStage();return;
       case 'open-truss-hoists':
         void this.openTrussHoists();
         break;
@@ -3645,6 +3660,8 @@ export class LoadOutApp {
         return;
       case 'open-own-event':
         void this.openVenueTakeover(undefined,undefined,true);return;
+      case 'open-living-festival':
+        void this.openLivingFestival();return;
       case 'open-exhibition-contracts':
         void this.openVenueTakeover(undefined,'expo',true,'open-exhibition-contracts');return;
       case 'open-exhibition-crew':
@@ -4249,12 +4266,6 @@ export class LoadOutApp {
     if (r.includes('too much stacked') || r.includes('cannot take that much')) eligible.push('mistake.wrong');
     if (r.includes('already occupied') && play.metrics().volumePct >= 70) eligible.push('mistake.full');
     if (r.includes('wheels-up') || r.includes('on its side') || r.includes('is fragile')) eligible.push('mistake.wrong');
-    if (r.includes('off balance')) {
-      // Near miss: balance is below the level's floor but within 8 points of it
-      // (the old fixed >=70 threshold was unreachable on normal levels).
-      const balance = play.metrics().balance;
-      eligible.push(isNearBalanceMiss(balance, play.level.balanceMin) ? 'mistake.close' : 'truck.balance');
-    }
     if (r.includes('not safe') || r.includes('not ready')) eligible.push('mistake.blocked');
     if (eligible.length > 0) this.requestCues(eligible);
     else this.say('invalid', { duration: 3400 });
@@ -4290,10 +4301,9 @@ export class LoadOutApp {
     // Keep the recorded ratchet, but finish its short contact before the doors.
     void this.audio.playYard('kit.ratchet',{volume:0.9,maxDuration:0.5,fallback:'strap'});
     this.logAudio('yard', 'kit.ratchet');
-    // Send-off line at the doors; the reward cue is queued behind it if it starts.
-    this.requestCues(['truck.dispatch']);
+    // Send-off line at the doors; the reward cue is queued behind it.
     // Jim says it himself beside the truck: no second Jim in the comms strip.
-    this.dispatchLineDone = this.waitForDispatchLine();
+    this.dispatchLineDone = this.sayDispatchLine();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -4313,6 +4323,25 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, timing.completeMs);
+  }
+
+  /**
+   * Jim always sends the lorry off. Somebody quick on the button often catches him in the middle of a word about
+   * the last case: he finishes that, for a moment at most, and then says it. The results wait for him.
+   */
+  private sayDispatchLine(): Promise<void> {
+    const still = this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.requestCues(['truck.dispatch'], still ? { force: true } : {}) || !this.audio.getAudioDebugState().voice.busy) return this.waitForDispatchLine();
+    const token = this.play, started = performance.now();
+    return new Promise<void>((resolve) => {
+      const timer = window.setInterval(() => {
+        const mine = this.play === token, late = performance.now() - started >= DISPATCH_HOLD_MS;
+        if (mine && !this.requestCues(['truck.dispatch'], late ? { force: true } : {}) && !late && this.audio.getAudioDebugState().voice.busy) return;
+        window.clearInterval(timer);
+        if (mine) void this.waitForDispatchLine().then(resolve);
+        else resolve();
+      }, 100);
+    });
   }
 
   /** Let Jim finish his dispatch line beside the truck before the result sheet covers him. */
@@ -4508,7 +4537,7 @@ export class LoadOutApp {
       : ctx.level.id.startsWith('S') ? ` · SPLIT LOAD ${ctx.level.id.slice(1)}` : '';
     const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded · ${(ctx.outcome?.newStars??0)}★ best` : `${meta.label}${levelTag}`;
     const quoteKey: GafferKey = ctx.mode === 'tetris' && ctx.result.stars === 0 ? 'tetrisStuck' : ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
-    const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
+    const quote = gafferLine(quoteKey, this.save.settings.familyFriendly, (ctx.result.balance ?? 0) >= 80);
     const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
     const waves = ctx.mode === 'tetris' ? ctx.tetrisWaves ?? 0 : undefined;
     const stats = ctx.mode === 'tetris'
@@ -4568,10 +4597,10 @@ export class LoadOutApp {
         bits.push(`<div class="result-banner rating-banner is-clean"><span class="banner-icon" aria-hidden="true">✓</span><span><strong>Clean load</strong><small>No placement hints — three stars earned.</small></span></div>`);
       }
     }
-    if (ctx.mode !== 'tetris' && ctx.result.stackSense !== undefined) {
-      const pct = ctx.result.stackSense;
+    if (ctx.mode !== 'tetris' && ctx.result.tidyPct !== undefined) {
+      const pct = ctx.result.tidyPct;
       const bonus = ctx.result.tidyBonus ?? 0;
-      bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Stack sense ${pct}%</strong><small>${pct === 100 ? 'Heavy low, stackers high — tidy.' : 'Heavy low, stackers high — the crew way.'} · +${bonus} score</small></span></div>`);
+      bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Tidy load ${pct}%</strong><small>${pct >= TIDY_TARGET ? 'Packed snug, the crew way.' : `Pack tighter from the cab: ${TIDY_TARGET}% earns the second star.`} +${bonus} score · weight +${ctx.result.weightBonus ?? 0}</small></span></div>`);
     }
     if (ctx.rankUp) bits.push(`<div class="result-banner rank-up"><span class="banner-icon" aria-hidden="true">▲</span><span><strong>New rank: ${esc(ctx.rankUp.name)}</strong><small>${esc(ctx.rankUp.blurb ?? '')}</small></span></div>`);
     for (const achievement of ctx.newAchievements.slice(0, 1)) {
@@ -4804,6 +4833,7 @@ export class LoadOutApp {
     this.orbitMoved = false;
     if (this.play.selected) {
       this.gesture = 'item';
+      this.dragFrom = this.play.selected.pos ? [...this.play.selected.pos] : null;
       this.castorLastPointer = { x: event.clientX, y: event.clientY, t: performance.now() };
       this.placementFromPointer(event.clientX, event.clientY);
     } else {
@@ -4882,6 +4912,11 @@ export class LoadOutApp {
       // Release/cancel always ends the roll, whether it lands, misses or is cancelled.
       this.stopCastorLoop(0.07);
       this.castorLastPointer = null;
+      if (cancelled && this.play?.selected && this.play.status === 'playing') {
+        if (this.dragFrom) this.play.moveGhost(this.dragFrom);
+        else this.play.selected.pos = null;
+        this.syncGhostFromSession();
+      }
     }
     if (cancelled || !this.play || this.play.status !== 'playing') return;
     if (gesture === 'item') {
@@ -4993,8 +5028,10 @@ export class LoadOutApp {
   private layoutStage(): void {
     if (this.appEl.classList.contains('has-overlay')) return;
     const wrap = this.byId('canvas-wrap');
+    const room = this.screen === 'home' ? this.byId('screen-home').querySelector('.home-scene-gap') : null;
+    this.appEl.classList.toggle('no-live-truck', this.screen !== 'game' && !room);
     if (this.screen === 'home') {
-      const slot = this.byId('screen-home').querySelector('.home-scene-gap')?.getBoundingClientRect();
+      const slot = room?.getBoundingClientRect();
       if (slot && slot.width > 0 && slot.height > 0) {
         const app = this.appEl.getBoundingClientRect();
         wrap.style.top = `${slot.top - app.top}px`;
@@ -5044,11 +5081,13 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
+      // Crew, lorries and waits run on the real clock; see src/plant/picture-time.ts.
+      const real = pictureTime(rawDt);
       // Screen ownership, not a manually maintained list of overlay instances.
       // Field to Festival owns its own rAF; Operations Manual needs no scene render.
       if (this.appEl.classList.contains('has-overlay')) {
         this.telehandler?.update(dt, rawDt);
-        this.followspot?.update(dt);
+        this.followspot?.update(real);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
@@ -5063,17 +5102,17 @@ export class LoadOutApp {
         this.sortCageRoundShift?.update(dt,rawDt);
         this.yellowFoldingShift?.update(dt,rawDt);
         this.redCanShift?.update(dt,rawDt);
-        this.cableCrew?.update(dt, rawDt);
-        this.receivingJob?.update(dt);
-        this.siteAccessJob?.update(dt);
-        this.rigPrepJob?.update(dt);
-        this.patchCrewJob?.update(dt);
+        this.cableCrew?.update(real, rawDt);
+        this.receivingJob?.update(real);
+        this.siteAccessJob?.update(real);
+        this.rigPrepJob?.update(real);
+        this.patchCrewJob?.update(real);
         this.soundcheckJob?.update(dt);
-        this.showControlJob?.update(dt);
-        this.ledTechnician?.update(dt);
-        this.seatingCrew?.update(dt);
+        this.showControlJob?.update(real);
+        this.ledTechnician?.update(real);
+        this.seatingCrew?.update(real);
         this.flooringCrew?.update(dt, rawDt);
-        this.powerCrew?.update(dt);
+        this.powerCrew?.update(real);
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);
@@ -5090,6 +5129,13 @@ export class LoadOutApp {
           this.updateClockSafely(dt);
         }
       }
+      // The menus draw the live truck only where a screen leaves room for it. A few frames at the start still go through,
+      // so the first load does not pay for the shaders.
+      if (this.appEl.classList.contains('no-live-truck') && this.warmFrames <= 0) {
+        this.rafHandle = window.requestAnimationFrame(frame);
+        return;
+      }
+      this.warmFrames -= 1;
       this.scene.update(dt, this.timeSec, rawDt);
       this.tickJimEntrance(dt);
       this.scene.render();
@@ -5184,7 +5230,6 @@ export class LoadOutApp {
       else this.requestCues(['tutorial.drag', 'tutorial.snap']);
     }
     if (play.moves === 0 && play.hints === 0 && elapsed > 16) this.requestCues(['tutorial.hint']);
-    if (play.moves > 0 && play.metrics().balance < 80) this.requestCues(['tutorial.balance']);
   }
 
   /** One word from the site crew half way through a load, when nothing is pressing. */

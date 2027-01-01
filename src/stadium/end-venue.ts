@@ -5,8 +5,9 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {BIN,CARGO,LANE_A,LANE_B,LANE_W,LORRY,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,TUNNEL,WEST,slotX,spotX} from './end-plan';
-import {bowlPoint,buildStadiumBowl} from './stadium-bowl';
+import {BIN,CARGO,LANE_A,LANE_B,LANE_W,LORRY,ROW_Z,SITE,SPOTS,SPOT_Z,STILLAGES,TUNNEL,TUNNEL_WALLS,WEST,slotX,spotX} from './end-plan';
+import {BOWL,BOWL_PLAN} from './end-bowl';
+import {buildStadiumBowl} from './stadium-bowl';
 /** The end of a made-up stadium: fixed seats round matting that covers the
  * grass, the way out at one side, and the lorry. Everything solid down on the
  * floor is drawn from the plan's own list. */
@@ -16,8 +17,6 @@ export type EndArtId=keyof typeof URLS;export type EndArt=Record<EndArtId,T.Grou
 export type Loaded={art:EndArt;lorry:FleetGlb};
 /** One missing model stops the job, and nothing is faked. */
 export async function loadEndArt():Promise<Loaded>{const ids=Object.keys(URLS) as EndArtId[],[lorry,...list]=await Promise.all([loadFleetGlb('FB26'),...ids.map(id=>loadPlantArt(URLS[id]))] as const);return {lorry,art:Object.fromEntries(ids.map((id,i)=>[id,list[i]])) as EndArt};}
-/** The bowl's own shape, stretched until the floor fits inside it, its long way down the pitch. */
-const BOWL={x:-4.2,z:-60.2,across:1.9,up:1.55} as const;
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const mats=()=>{
  // Grey locked tiles, 1.22 m, with the raised tread and a fastener at the corners: four by four in one picture.
@@ -43,8 +42,7 @@ export class EndVenue{
  /** The fixed seats. Low in front of the wall behind the stand, with the big side and far end up to the roof. */
  private bowl(){
   const g=new T.Group();g.position.set(BOWL.x,0,BOWL.z);g.rotation.y=Math.PI/2;g.scale.set(BOWL.across,BOWL.up,BOWL.across);
-  const at=(i:number)=>{const q=bowlPoint((i+.5)/144,27);return {x:BOWL.x+q.z*BOWL.across,z:BOWL.z-q.x*BOWL.across};},way=(i:number)=>{const q=at(i);return q.x>30&&q.z>TUNNEL.z0-1.4&&q.z<-9.5;};
-  buildStadiumBowl(g,{grounds:false,open:way,far:i=>!way(i),high:i=>{const q=at(i);return !way(i)&&q.z<4&&Math.abs(q.z-(-20))>13;},wall:i=>!way(i)&&at(i).z<4});g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});this.root.add(g);
+  buildStadiumBowl(g,BOWL_PLAN);g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});this.root.add(g);
   const wall=SITE.find(s=>s.art==='wall')!,m=new T.Mesh(new T.BoxGeometry(wall.hx*2,wall.y1!,wall.hz*2),new T.MeshStandardMaterial({color:0x2c4a6b,roughness:.8}));m.position.set(wall.x,wall.y1!/2,wall.z);m.castShadow=m.receiveShadow=true;this.still.add(m);
  }
  /** GUESS: tape on the matting. A box for each place in the rows and each filling place, and arrows for the one-way round. */
@@ -57,11 +55,11 @@ export class EndVenue{
  }
  /** Out under the seats: one mouth for the forklifts, one for the lorry, each with a dark strip curtain. */
  private wayOut(){
-  const wall=new T.MeshStandardMaterial({color:0x8d99a3,roughness:.9}),box=(x0:number,x1:number,y0:number,y1:number,z0:number,z1:number,m:T.Material=wall)=>{const o=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);this.still.add(o);return o;},H=4.9,{mouth:M,z0,z1}=TUNNEL,L0=-16.9,L1=-12.2;
-  box(M,M+14,0,H+3,z0-1.2,z0);box(M,M+14,0,H+3,z1,L0);box(M,M+14,0,H+3,L1,L1+1.2);box(M,M+14,H,H+3,z0,L1);
+  const wall=new T.MeshStandardMaterial({color:0x8d99a3,roughness:.9}),box=(x0:number,x1:number,y0:number,y1:number,z0:number,z1:number,m:T.Material=wall)=>{const o=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);this.still.add(o);return o;},H=4.9,{mouth:M,z0,z1,lorry0:L0,lorry1:L1}=TUNNEL;
+  for(const [a,b] of TUNNEL_WALLS)box(M,TUNNEL.end,0,H+3,a,b);box(M,TUNNEL.end,H,H+3,z0,L1);
   const sign=new T.MeshStandardMaterial({color:0x24486e,roughness:.7});box(M-.06,M,H+.4,H+2.2,z0+1,L1-1,sign);
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d')!;x.fillStyle='#0b0f14';x.fillRect(0,0,256,64);for(let i=0;i<32;i++){x.fillStyle=i%2?'#141a21':'#0d1218';x.fillRect(i*8,0,7,64);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;
-  for(const [a,b] of [[z0,z1],[L0,L1]]){const m=t.clone();m.repeat.set((b-a)/5,1);const p=new T.Mesh(new T.PlaneGeometry(b-a,H),new T.MeshBasicMaterial({map:m,side:T.DoubleSide}));p.rotation.y=-Math.PI/2;p.position.set(M+4.6,H/2,(a+b)/2);this.root.add(p);}t.dispose();
+  for(const [a,b] of [[z0,z1],[L0,L1]]){const m=t.clone();m.repeat.set((b-a)/5,1);const p=new T.Mesh(new T.PlaneGeometry(b-a,H),new T.MeshBasicMaterial({map:m,side:T.DoubleSide}));p.rotation.y=-Math.PI/2;p.position.set(TUNNEL.curtain,H/2,(a+b)/2);this.root.add(p);}t.dispose();
  }
  /** How far the lorry has gone, 0 to 1. */
  move(away:number){const d=away*46;this.lorry.root.position.set(LORRY.x+4.201+d,0,LORRY.z);this.lorry.root.visible=away<1;if(d!==this.rolled){this.rolled=d;this.lorry.rollWheels(d);}}

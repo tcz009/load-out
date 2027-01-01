@@ -7,6 +7,7 @@ import {AHEAD,CARGO,GUESS,PIECES,LANE_A,LORRY,LOW,PARK,TRAVEL,ROW_Z,SPOT_Z,bedSl
 import {F25,axle,forward,wrapAngle,type Pt} from '../src/plant/forklift-motion';
 import {pedestrianClear,pedestrianRoute} from '../src/render/pedestrian-nav';
 import {solid} from './stadium-end-solid';
+import {Held} from './stadium-end-held';
 import {LORRY_FRONT} from '../src/stadium/end-routes';
 const DT=1/40,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 /** Not the crew's own driving: an ordinary player with a stick, who plans round what they can
@@ -49,11 +50,11 @@ function* player(j:EndJob,rnd:()=>number,log:string[],/** stops to look at their
   if(!j.lorryHere){yield* wait(.6);continue;}const bed=j.freeBed();if(bed<0){yield* wait(.4);continue;}const b=bedSlot(bed),hold=Math.max(0,m.save().hold.z-AHEAD-.78),front=LORRY_FRONT+hold+.25;if(!(yield* go({x:b.x,z:front,h:Math.PI})))continue;yield* fork(LORRY.y+CARGO.slab+.1);yield* into({x:b.x,z:b.z+AHEAD+hold},Math.PI);yield* lift(false);note('lorry '+!j.held);yield* into({x:b.x,z:front},Math.PI);yield* fork(LOW);
  }
 }
-it('is finished by players of every pace, in about eight minutes, and nothing goes through anything',()=>{
+it('is finished by players of every pace, in about nine minutes, and nothing goes through anything',()=>{
  for(let seed=1;seed<=(process.env.WIDE?20:3);seed++){
-  let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=new EndJob({...freshSave(),phase:'work'}),log:string[]=[],g=player(j,rnd,log),seen={near:9};let n=0;
-  while(j.s.phase==='work'&&j.s.time<800){const o=g.next();if(o.done)break;if(o.value.press)j.press();j.step(DT,{drive:o.value.drive,want:o.value.want});j.events=[];if(++n%4===0)solid(j,seen,/* setting down back to back at two stillages side by side */.35);}
-  expect(j.s.time,'about eight minutes by hand, seed '+seed).toBeLessThan(500);expect(j.s.bumps,'seed '+seed).toBeLessThan(9);expect(j.s.phase,'seed '+seed+'\n'+log.slice(-12).join('\n')).toBe('result');expect(j.bumpLog,'seed '+seed).toEqual([]);expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);
+  let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=new EndJob({...freshSave(),phase:'work'}),log:string[]=[],g=player(j,rnd,log),seen={near:9},held=new Held();let n=0;
+  while(j.s.phase==='work'&&j.s.time<800){const o=g.next();if(o.done)break;if(o.value.press)j.press();j.step(DT,{drive:o.value.drive,want:o.value.want});j.events=[];held.look(DT,j,o.value);if(++n%4===0)solid(j,seen,/* setting down back to back at two stillages side by side */.35);}
+  /* a design figure, not a guard: two crew pairs on foot instead of three take longer, in return for nobody ever being stuck and hardly any waiting */expect(j.s.time,'about nine minutes by hand, seed '+seed).toBeLessThan(540);/* so the longer time cannot hide waiting: with a piece or at the wheel 3 s, on foot or with their hands on one 5 s */for(const [kind,most] of [['piece',3],['wheel',3],['foot',5],['lift',5]] as const)expect(held.longest[kind],'seed '+seed+' held '+kind+' at '+held.where[kind]).toBeLessThanOrEqual(most);expect(j.s.bumps,'seed '+seed).toBeLessThan(9);expect(j.s.phase,'seed '+seed+'\n'+log.slice(-12).join('\n')).toBe('result');expect(j.bumpLog,'seed '+seed).toEqual([]);expect(j.s.stillages.reduce((n,l)=>n+l.pieces.length,0)).toBe(PIECES.length);expect(j.s.mine).toBeGreaterThanOrEqual(GUESS.hands);expect(j.s.runs).toBeGreaterThan(2);
  }
 },600000);
 

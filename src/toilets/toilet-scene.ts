@@ -1,4 +1,5 @@
 import {crosses} from '../plant/in-the-way';
+import {PICTURE} from '../plant/picture-time';
 import {shutter} from '../render/shutter';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -15,12 +16,14 @@ import {clipBag} from './clip-bag';
 import {ReverseView,cannotSeePast} from '../plant/reverse-view';
 import {LeanOut,checkBoth,sideGaps} from '../plant/lean-out';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
+import {uprightSeat} from '../plant/seat-eye';
 import {disposePlantTree} from '../plant/native-plant';
 import {woodland} from '../render/event-scenery';
 import {CrewVerbs,V,clamp,lerp,spin,tween,wait,type Actor,type Script} from '../site-service/crew-verbs';
 import {yardSky} from '../site-service/event-yard-wear';
 import {Copies,Squad} from '../nye/crew-instancing';
 import {Passing} from '../nye/passing';
+import {keepPicture} from '../render/keep-picture';
 import {drive,fit,guide,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from '../nye/hand-drive';
 import {RiversideMoves,type Block} from '../nye/riverside-moves';
 import {TOILET_CLOTHES,dress,dressDriver,loadToiletArt,sprayMarks,type ToiletArt} from './toilet-art';
@@ -60,7 +63,7 @@ export class ToiletScene{
  readonly motion:ForkliftMotion;view:ForkView='chase';look={yaw:0,pitch:0,zoom:1};input:ForkInput=IDLE;sway:Sway=STILL;private carryView=0;private target:Live|null=null;private auto:{assist:ForkliftAssist;live:Live|null;mark:Unit|null;/** what comes after it, each worked out when they get there */legs:(()=>AssistStep[]|null)[];lost:number}|null=null;private was='steady';/** Metres to the mark, and which way. */ readout={text:'',hint:'',ok:false,hot:false};
  /** Looking the way it travels with a tall one on. */readonly back=new ReverseView();/** Head out of the side going forwards with it. */readonly out=new LeanOut();private lastBit=0;private glance=0;
  /** What the banksman shows now, if anything, and what the machine needs. */sign:Sign|null=null;private need:Approach|null=null;private bank:{actor:Actor|null;mark:Unit;/** how long another mark has been nearer */other:number;stand:Stand|null;at:Point|null;there:boolean}|null=null;private framing=1;private pan=0;
- private readonly queue:{task:Task;hands:boolean;who:Actor}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private readonly faces:CrewCast;private readonly bags:{root:T.Group;on:Actor|null}[]=[];private knockAt=-9;
+ private readonly queue:{task:Task;hands:boolean;who:Actor}[]=[];private readonly working=new Set<string>();private state!:ToiletState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;private newSize=false;private readonly faces:CrewCast;private readonly bags:{root:T.Group;on:Actor|null}[]=[];private knockAt=-9;
  private eyeAt=V(-8,9,-28);private lookAt=V(0,0,-8);private framed=false;private overview=false;private orbitBy=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  /** The stick on foot, as the job reads it, and what it moves. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;
@@ -68,7 +71,7 @@ export class ToiletScene{
  static async create(host:HTMLElement,state:ToiletState,audio:AudioEngine,kit:CrewKitDef){const site=isPast(state,'place')&&state.stage!=='pull-out',first:CrewSkinId[]=site?[WHO.me,WHO.mate]:[WHO.banksman],[art,fork,...models]=await Promise.all([loadToiletArt(planOf(state)),ManualForklift.create(audio,LOADS.wc.tineAt,undefined,'terry'),...first.map(w=>loadCrewSkin(w))]);return new ToiletScene(host,state,art,fork,audio,kit,new Map(first.map((w,i)=>[w,models[i]])));}
  private constructor(private readonly host:HTMLElement,state:ToiletState,art:ToiletArt,readonly fork:ManualForklift,private readonly audio:AudioEngine,private readonly kit:CrewKitDef,ready:ReadonlyMap<CrewSkinId,CrewTemplate|null>){if(import.meta.env.DEV)(window as any).__tc=this;
   const p=this.plan=planOf(state);this.store=storeOf(p);
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;keepPicture(this.renderer,()=>this.passing.shown(()=>this.render()));
   this.renderer.domElement.setAttribute('aria-label','3D toilet compound on a festival field');host.prepend(this.renderer.domElement);
   this.world.background=new T.Color(0xb9d3e4);this.world.fog=new T.Fog(0xb9d3e4,48,120);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.45;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,new T.HemisphereLight(0xe3efff,0x7c8460,1.35));
@@ -96,7 +99,7 @@ export class ToiletScene{
   const pipe=new T.MeshStandardMaterial({color:0x2d6fb0,roughness:.55});for(const s of p.ibc){const start:Point=[s.x+Math.sin(s.yaw)*.6,s.z+Math.cos(s.yaw)*.6],mesh=new T.Mesh(new T.BufferGeometry(),pipe);mesh.castShadow=true;mesh.frustumCulled=false;this.world.add(mesh);this.hoses.push({path:[start],mesh,end:V(start[0],.2,start[1])});}
   this.driver.add(art.driver);this.driver.visible=false;this.world.add(this.driver);this.marks=sprayMarks(p);this.world.add(this.marks);
   this.arrow=this.buildTape();const h=homeFor(p.units[0]);this.motion=new ForkliftMotion(p.park.x,p.park.z,p.park.yaw,LOADS.wc);this.motion.pose.fork=h.fork;this.world.add(fork.root);
-  this.sync(state,true);this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+  this.sync(state,true);this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
  /** The line the delivery stands on. */
@@ -282,7 +285,7 @@ export class ToiletScene{
     // The crew's driver looks down one side, then the other, on the last bit.
     if(near){const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.out.side=-this.out.side as 1|-1;}}
   }
-  this.fork.leanDriver?.(ahead&&(!this.auto||near)?this.out.side:0);
+  this.fork.leanDriver?.(ahead&&(!this.auto||near)?this.out.to:0);
  }
  /** The player looks down this side: 1 left, -1 right. */
  leanTo(side:1|-1){if(this.motion.carrying&&!this.back.on&&!this.auto)this.out.pick(side);}
@@ -586,8 +589,9 @@ export class ToiletScene{
   if(!this.overview&&(this.state.stage==='place'||this.state.stage==='pull-out')){
    const p=this.motion.pose,wide=this.upright?1.35:1;this.back.look(dt,this.reduced);const turn=this.view==='chase'||this.view==='cab'?this.back.turn:0,cab=this.view==='cab';
    // In the cab one drag to a side puts the head out of that side.
-   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
-   if(this.upright&&this.carryView<1&&(this.view==='cab'||this.view==='forks')){const cab=this.view==='cab',s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(cab?at(.5,-.94,1.98):at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+(cab?.38:.12)),mix);c.fov=lerp(c.fov,76,mix);}
+   if(cab&&this.motion.carrying&&!this.back.on&&!this.auto)this.look.yaw=this.out.drag(this.look.yaw)?0:this.out.hold(this.look.yaw);this.out.look(p,this.motion.cargo.hx,this.solids(this.onForks??null),dt);this.out.step(dt,this.reduced);const look={...this.look,zoom:this.look.zoom*this.framing},c=this.fork.view(this.view,p,look,this.carryView,wide,turn,{lean:this.out.lean,half:this.motion.cargo.hx,glance:this.glance});this.glanceAt(c,dt,turn);this.frameMate(c,dt,turn);
+   if(this.upright&&cab)uprightSeat(c,(1-this.carryView)*(1-turn));
+   if(this.upright&&this.carryView<1&&this.view==='forks'){const s=Math.sin(p.heading),q=Math.cos(p.heading),at=(ahead:number,left:number,y:number)=>V(p.x+s*ahead+q*left,y,p.z+q*ahead-s*left),mix=1-this.carryView;c.eye.lerp(at(-.42,-2.32+p.shift,p.fork+1.13),mix);c.target.lerp(at(2.1,p.shift-.22,p.fork+.12),mix);c.fov=lerp(c.fov,76,mix);}
    // Chase: a touch higher and wider once two metres of toilet are up front.
    if(this.view==='chase'){c.eye.y+=this.carryView*(this.upright?1.1:.7);c.fov+=this.upright?6:0;}
    if(this.view==='chase')this.lookOver(c.eye,p,dt,turn);
@@ -624,7 +628,9 @@ export class ToiletScene{
  }
  private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){
-  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(this.driving&&!this.auto?PICTURE.machine:PICTURE.longest,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // With the next picture, once: inside the observer itself Safari complains when the phone is turned.
+  if(this.newSize){this.newSize=false;this.resize();}
   // Real time on slow pictures too: several small steps, never slow motion.
   const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05));for(let i=0;i<n;i++){this.time+=run/n;this.advance(run/n);}this.draw(gone);
  }

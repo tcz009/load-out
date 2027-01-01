@@ -14,7 +14,7 @@ test.describe('v2.1 Fleet Showroom', () => {
     await boot(page);
 
     // The Home wordmark is a replaceable asset resolved through the registry.
-    const wordmark = page.locator('.hero-logo-art img');
+    const wordmark = page.locator('.menu-wordmark');
     await expect(wordmark).toHaveAttribute('src', /assets\/brand\/load-out-wordmark\.(?:svg|webp)(?:\?|$)/);
     await expect.poll(async () => wordmark.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
 

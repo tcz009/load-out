@@ -48,8 +48,11 @@ test('manual empty collection still requires player pickup and route/drop comman
  // Disable while a real rack is on its forks. Both failing CI traces
  // ended with the helper idling at (-24,-24.20) and the player's loaded
  // machine held at (-24,-21.674). Do not skip or teleport either trip.
- await expect(s).toHaveAttribute('data-stage-ped-stack','forks',{timeout:90000});
- await b('helper').click();await expect(b('helper')).toHaveAttribute('aria-pressed','false');await expect(s).toHaveAttribute('data-auto','false');
+ // Off in the very moment the rack is on them: the crew keep real time on a slow
+ // machine too, and a click a few seconds later finds them on their next carrier.
+ await s.evaluate(el=>new Promise<void>((done,late)=>{const off=()=>{if((el as HTMLElement).dataset.stagePedStack!=='forks')return false;(el.querySelector('[data-ws=helper]') as HTMLElement).click();return true;};if(off())return done();
+  const timer=setTimeout(()=>{seen.disconnect();late(new Error('no rack on the forks'));},90000),seen=new MutationObserver(()=>{if(off()){clearTimeout(timer);seen.disconnect();done();}});seen.observe(el,{attributes:true,attributeFilter:['data-stage-ped-stack']});}));
+ await expect(b('helper')).toHaveAttribute('aria-pressed','false');await expect(s).toHaveAttribute('data-auto','false');
  const helperBefore=Number(await s.getAttribute('data-helper-empty-jobs'));
  await s.locator('[data-ws-select]').selectOption('0');
  await expect(b('pickup')).toBeEnabled();await expect(s).toHaveAttribute('data-carried','-1');

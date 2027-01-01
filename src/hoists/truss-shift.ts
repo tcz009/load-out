@@ -7,7 +7,7 @@ import {loadCrewSkin} from '../render/crew-skin';
 import {WALKERS,handsOf,loadTrussCrew,type TrussModels} from './truss-cast';
 import {RiggerDown,SET_OFF} from './rigger-down';
 import {DriveControls,NEW_SHOT,placeSoundPanel,showLever} from '../plant/drive-controls';
-import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';import {PICTURE} from '../plant/picture-time';
 import {at} from '../plant/forklift-motion';
 import {WayMarker,blendShot,type Shot} from '../plant/platform-view';
 import {JobQuality} from '../render/job-quality';
@@ -28,6 +28,7 @@ import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
 import '../scissor/lamp-focus-shift.css';
 import './truss-shift.css';
+import {setHtml} from '../ui/steady-text';
 /** Truss and Hoists: the player wheels truss in, pins it, puts the hoists on,
  * hangs and points the lights while it is low, and flies it level to its line. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -47,7 +48,7 @@ export class TrussHoistsShift{
   this.reduced=host.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   this.root=document.createElement('section');this.root.className='bc-shift pit-team truss-hoists';this.root.dataset.job='truss-hoists';this.root.tabIndex=-1;
   const ring='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/>';
-  this.root.innerHTML='<div class="pt-view"></div><div class="th-split" aria-hidden="true"><i></i><b>LEFT END</b><b>RIGHT END</b></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>LOAD-IN · RIGGING</small><h2>Truss and Hoists</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
+  this.root.innerHTML='<div class="pt-view"></div><div class="th-split" aria-hidden="true"><i></i><b>LEFT END</b><b>RIGHT END</b></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to Jobs">‹ Back</button><div><small>LOAD-IN · RIGGING</small><h2>'+(mine?esc(mine.design.name):'Truss and Hoists')+'</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad()
    +'<button type="button" class="sl-clamp th-hold" data-hand="hold" aria-label="Hold to tighten" hidden>'+ring+'<circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>HOLD</b><small>TIGHT<kbd>SPACE</kbd></small></button>'
@@ -108,7 +109,7 @@ export class TrussHoistsShift{
   if(this.bar&&k==='again'){this.voice.reset();this.audio.setMusicCue('loading');this.bar=beginOwn(this.mine!.design);this.save=this.bar.run;this.keep();this.restore();return;}
   if(k==='shift'){if((n===1||n===2||n===3)&&unlocked(this.save,n)&&this.save.shift!==n){this.save=beginShift(this.save,n);this.keep();this.restore();}return;}
   if(k==='start'){
-   this.setPhase('work');this.cut=true;this.voice.enter('shift-'+this.save.shift,'truss.start');this.root.focus({preventScroll:true});return;
+   this.setPhase('work');this.cut=true;this.voice.enter('shift-'+this.save.shift,'truss.start');if(this.plan.chains)this.say('Two are up already. You do the last one.',6);this.root.focus({preventScroll:true});return;
   }
   if(k==='again'||k==='next'){const id=(k==='next'?this.save.shift+1:this.save.shift) as 1|2|3;this.voice.reset();this.audio.setMusicCue('loading');this.save=beginShift(this.save,id);this.keep();this.restore();return;}
   if(k==='leave')this.press('exit','');
@@ -195,7 +196,7 @@ export class TrussHoistsShift{
    if(j.rigPart==='down')return 'Hoist '+n+' is hanging. Lower right down.';
    if(j.rigPart==='up')return j.lift.lowered?j.mate.pass<1?j.mate.pass>0?'Hold on. They are handing you the end of the chain.':'Stop there.':'Lined up. Take the platform right up to the beam.':'Up to the beam.';
    if(!j.lift.lowered)return 'Lower right down before you move.';const e=lineUp(p,m),far=Math.hypot(e.across,e.along);if(far<1.7)return Math.abs(e.yaw)>.2?'Turn it straight, nose to the beam.':Math.abs(e.across)>.3?'A bit too far '+(e.across>0?'left':'right')+' of the box.':e.along<0?'Forward a little.':'Back a little.';
-   return first&&!s.hoist?'Drive the lift to the yellow box under the beam.':'Hoist '+n+'. Lift to the yellow box'+(s.hoist?', straight back.':'.');
+   return first&&!s.hoist?'Drive the lift to the yellow box under the beam.':'Hoist '+n+'. Lift to the yellow box'+(j.done('rig')?', straight back.':'.');
   }
   if(s.do==='park')return !j.lift.lowered?'Lower right down before you move.':inParking(j.lift.pose,this.plan.bay)?'Stop there.':'Park the lift in the green box, out of the way.';
   if(s.do==='lay'){
@@ -213,7 +214,7 @@ export class TrussHoistsShift{
   return Math.abs(lean)>t.level?(lean>0?'Right':'Left')+' end is a touch high.':r.moving?'On the line. Let go and look.':'Hold it there. Look: level, clear, nothing caught.';
  }
  private readout(){
-  const j=this.job,s=j.step;if(!s)return '';const out:string[]=[];if(j.rigging){const v=j.lift.pose.speed;out.push(j.rigPart==='hands'?'AT THE BEAM':j.lift.lowered?(v>.03?'FWD ':v<-.03?'REV ':'STOP ')+Math.abs(v).toFixed(1)+' m/s':'PLATFORM '+j.lift.pose.floor.toFixed(1)+' m');if(s.do==='rig')out.push('HOIST '+(s.hoist+1)+'/'+j.count('rig'));}else if(s.do==='lay'){const v=j.push!.pose.speed;out.push((v>.03?'FWD ':v<-.03?'BACK ':'STOP ')+Math.abs(v).toFixed(1)+' m/s');}
+  const j=this.job,s=j.step;if(!s)return '';const out:string[]=[];if(j.rigging){const v=j.lift.pose.speed;out.push(j.rigPart==='hands'?'AT THE BEAM':j.lift.lowered?(v>.03?'FWD ':v<-.03?'REV ':'STOP ')+Math.abs(v).toFixed(1)+' m/s':'PLATFORM '+j.lift.pose.floor.toFixed(1)+' m');if(s.do==='rig')out.push('HOIST '+(s.hoist+1)+'/'+(this.plan.chains?this.plan.hoists.length:j.count('rig')));}else if(s.do==='lay'){const v=j.push!.pose.speed;out.push((v>.03?'FWD ':v<-.03?'BACK ':'STOP ')+Math.abs(v).toFixed(1)+' m/s');}
   else if(s.do==='pin')out.push('PIN '+Math.round(Math.max(0,j.pin!.depth)*100)+'% IN');else if(s.do==='hook')out.push(Math.round(j.hook!.miss*100)+' cm OFF');else if(s.do==='lamp')out.push(Math.round((j.light!.hand?.miss??j.light!.slide.miss)*100)+' cm OFF');
   else if(j.hoisting)out.push(j.rig.height(j.rig.middle).toFixed(2)+' m','LINE '+j.target.at.toFixed(2)+' m');if(this.assistOn)out.push('CREW');return out.map(t=>'<span>'+t+'</span>').join(' ');
  }
@@ -229,8 +230,8 @@ export class TrussHoistsShift{
   if(pin){const w=pin.rule.sweet*200;q<HTMLElement>('.th-sweet').style.cssText='stroke-dasharray:'+w+' '+(100-w)+';stroke-dashoffset:'+w/2;}
   q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),result=this.save.phase==='result',show=this.save.phase==='brief'||this.ended;card.hidden=!show;q('.pt-step').hidden=!a;d.card=show?this.save.phase:'';if(!show)return;const p=this.plan;
-  if(result){const r=this.job.result(),next=!this.bar&&this.save.shift<3;card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p>'+(this.bar?'<p class="th-stamp">'+esc(this.plan.name)+' · '+stampOf(this.mine!.design.flown)+'</p>':'')+'<h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every pin home, dead level and nobody under it.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+(this.bar?'<button type="button" class="main th-show" data-sl="show">See it at the show</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Truss and Hoists')+'<button type="button" data-sl="leave">Workshop</button></div>';}
-  else card.innerHTML=(this.bar?this.asks?'<p class="th-asks">You have another bar half hung. Start puts that one away.</p>':'':'<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div>')+'<h3>'+esc(p.name)+'</h3><p>'+p.brief+'</p>'+drawingOf(p)+'<ol class="th-todo">'+toDo(p).map(t=>'<li>'+t+'</li>').join('')+'</ol><div><button type="button" class="main" data-sl="start">Start</button></div>';
+  if(result){const r=this.job.result(),next=!this.bar&&this.save.shift<3;setHtml(card,'<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p>'+(this.bar?'<p class="th-stamp">'+esc(this.plan.name)+' · '+stampOf(this.mine!.design.flown)+'</p>':'')+'<h3>'+r.total+' points</h3><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+l.points+'</b></li>').join(''):'<li><span>Every pin home, dead level and nobody under it.</span></li>')+'</ul><div>'+(next?'<button type="button" class="main" data-sl="next">Shift '+(this.save.shift+1)+'</button>':'')+(this.bar?'<button type="button" class="main th-show" data-sl="show">See it at the show</button>':'')+'<button type="button" data-sl="again">Do it again</button>'+photoButton('Truss and Hoists')+'<button type="button" data-sl="leave">Jobs</button></div>');}
+  else setHtml(card,(this.bar?this.asks?'<p class="th-asks">You have another bar half hung. Start puts that one away.</p>':'':'<div class="sl-tabs" role="group" aria-label="Shift">'+SHIFTS.map(o=>{const open=unlocked(this.save,o.id);return '<button type="button" data-sl="shift" data-value="'+o.id+'" aria-pressed="'+(o.id===this.pick)+'"'+(open?'':' disabled')+' aria-label="Shift '+o.id+', '+(open?this.save.stars[o.id-1]+' of 3 stars':'finish shift '+(o.id-1)+' first')+'">Shift '+o.id+'<small>'+(open?STARS(this.save.stars[o.id-1]):'Locked')+'</small></button>';}).join('')+'</div>')+'<h3>'+esc(p.name)+'</h3><p>'+p.brief+'</p>'+drawingOf(p)+'<ol class="th-todo">'+toDo(p).map(t=>'<li>'+t+'</li>').join('')+'</ol><div><button type="button" class="main" data-sl="start">Start</button></div>');
  }
  // ---- Picture --------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.cut=true;}
@@ -241,11 +242,7 @@ export class TrussHoistsShift{
   const back=(w:number,fov:number)=>w/2/(Math.tan(fov*Math.PI/360)*aspect);
   if(this.save.phase==='brief'){const a=this.reduced?.3:this.time*.08;return tall?{eye:V(x0-3.4+Math.sin(a)*.8,3.3,6.2),target:V(mid-len*.12,-.6,-.4),fov:62}:{eye:V(x0-2.6+Math.sin(a)*1.4,3.4,8.2),target:V(mid+len*.16,1.2,-1.6),fov:50};}
   if(this.rigger?.on)return this.rigger.shot(aspect<1);
-  if((!s||this.save.phase==='result')&&p.lamps.length){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
-  if(!s||this.save.phase==='result'){
-   const y=j.rig.height(mid),u=this.reduced?.6:clamp(this.finale/8,0,1),fov=tall?66:54;if(tall)return {eye:V(x0-2.4-u*.8,1.75,5.6+u*1.4),target:V(mid-len*.18,y*.62,0),fov};
-   return {eye:V(mid+(this.reduced?0:Math.sin(this.finale*.14)*1.4),1.9,Math.min(15,back(len*.92,fov))),target:V(mid,y*.52,0),fov};
-  }
+  if(!s||this.save.phase==='result'){const y=j.rig.height(mid),key=[y.toFixed(3),aspect.toFixed(3),!!this.rigger,this.save.lamps.map(l=>l.x+','+l.aim.pan+','+l.aim.tilt)].join();if(this.last?.key!==key)this.last={key,shot:resultShot(p,this.save.lamps,y,this.rigger?this.rigger.stops:null,aspect)};const s=this.last.shot;return {eye:s.eye.clone(),target:s.target.clone(),fov:s.fov};}
   if(j.rigging){
    const q=j.lift.pose,o=(x:number,y:number,z:number)=>{const n=at(q,x,z);return V(n.x,y,n.z);},mark=s.do==='rig'?p.hoists[s.hoist]:q.x-2,wide=tall?1:.8;
    if(j.rigPart==='hands'){
@@ -308,7 +305,7 @@ export class TrussHoistsShift{
   set('roll','kit.castors_smooth',roll,.55,.75+roll*.4);set('motor','machine.winch',lift,.55,(down?.78:.9)+lift*.18);set('chain','kit.chain_run',lift,.28,.9+lift*.2);
  }
  update(_dt:number,raw=_dt){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.lifting&&!this.assistOn?PICTURE.machine:.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const j=this.job,s=j.step,result=this.save.phase==='result';this.heard=total;this.hall.levers={throttle:this.input.throttle,steer:this.input.steer,lift:this.input.all};const down=this.rigger?.turn.stage??'staying';this.hall.leave=result?this.finale:-1;this.hall.gone=result&&down!=='waiting';this.hall.sync(result?total:gone,j,this.time,this.reduced);this.hall.cast.update(total,this.camera,this.view.clientHeight,result?total:gone);this.rigger?.update(total,this.camera,this.view.clientHeight);this.skipper.shown=result&&!this.ended;this.root.dataset.ending=this.rigger?.turn.stage??'';this.lights(total);this.sound();
   const p=j.push?.pose,f=j.rigging&&this.save.phase!=='brief'?j.lift.pose:s?.do==='lay'&&p?p:s?.do==='pin'?{x:jointAt(this.plan,s.joint),z:0}:s?.do==='hook'?{x:j.hook!.at,z:0}:s?.do==='lamp'?{x:j.light!.slide.at,z:0}:s?.do==='cable'?{x:j.cable!.at,z:0}:{x:runMiddle(this.plan),z:0};this.hall.follow(f.x,f.z);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);

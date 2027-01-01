@@ -4,6 +4,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {BANKSMAN,approach,nextSign,signWord,type Approach,type Sign} from '../plant/banksman';
 import {DriveControls,NEW_SHOT,driveGauge,placeSoundPanel} from '../plant/drive-controls';
 import {CREW_ROW,CrewTurn,crewPad} from '../plant/crew-turn';
+import {PICTURE} from '../plant/picture-time';
 import {wrapAngle,type ForkInput} from '../plant/forklift-motion';
 import {LeanOut,checkBoth,sideGaps} from '../plant/lean-out';
 import {ManualForklift,type ForkView} from '../plant/manual-forklift';
@@ -13,6 +14,7 @@ import {JobQuality} from '../render/job-quality';
 import type {FleetGlb} from '../render/fleet-glb';
 import {Stock,V} from '../changeover/changeover-venue';
 import {EndAssist,moveOf,nextTask,type Task} from './end-assist';
+import {EndPointer} from './end-way';
 import {CREW,EndCast,type Crew} from './end-cast';
 import {BinFinish,BIN_AT,BIN_YAW} from './end-finish';
 import {loadCrewSkin} from '../render/crew-skin';
@@ -26,6 +28,7 @@ import '../scissor/lamp-focus-shift.css';
 import '../changeover/changeover-shift.css';
 import '../plant/banksman.css';
 import './end-shift.css';
+import {setHtml} from '../ui/steady-text';
 /** Stadium changeover, the end with no crane, by hand: a stand taken down with
  * a mate, and run out on forklifts across a floor full of them. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -83,7 +86,7 @@ export class EndShift{
   this.showing+=dt;const j=this.job,f=this.finish;if(!f){if(this.showing>EMPTY_FLOOR&&(j.atBin||this.showing>WAIT_MATE)){if(j.atBin&&this.cast.skin('jake')){this.finish=new BinFinish(this.cast.mate,this.venue.bin,()=>this.cast.skin('jake'),this.audio,this.voice,this.reduced);this.finish.turn.start();this.cast.rolling=j.rolling=true;this.cut=true;}else if(!this.card){this.card=true;this.hud();}}return;}
   f.turn.update(dt);if(f.turn.stage!=='talking')this.cast.feel('jake','finish');const p=this.cast.mate.root;j.mate.x=p.position.x;j.mate.z=p.position.z;j.mate.heading=p.rotation.y;if(f.done&&!this.card){this.card=true;this.hud();}
  }
- private restore(){this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
+ private restore(){this.leading.reset();this.noFinish();this.letGo();this.turn.off();this.controls.clear();this.controls.resetLook();this.back.reset();this.lean.rest();this.need=null;this.sign=null;this.cut=true;this.actKey='';this.note='';this.showing=0;this.taskIn=0;this.card=this.job.s.phase==='result';this.yaw=this.aim();this.carryView=this.job.held?1:0;this.sit();this.hud();}
  /** In the seat with the engine running, or not. */
  private sit(){const on=this.active&&this.job.s.aboard;this.fork.seat(on);if(on)this.fork.start();else this.fork.stop();}
  private begin(s:EndSave){this.job=new EndJob(s);this.keep();this.restore();}
@@ -126,8 +129,10 @@ export class EndShift{
   this.back.drive(dt,p.speed,tall&&(this.viewMode==='chase'||this.viewMode==='cab'),this.assistOn?0:steer,!!this.need&&Math.abs(this.need.turn)<1.2&&this.need.left<BANKSMAN.from);
   const near=!!this.need?.near&&Math.abs(this.need.turn)<1.2,ahead=tall&&!this.back.on&&p.speed>-.05;if(!l||this.back.on){this.lean.rest();this.lastBit=0;}
   else if(tall){const gaps=()=>sideGaps(p,m.cargo,AHEAD,j.nearby());if(!this.assistOn)this.lean.offer(near?2:1,gaps());else if(!near)this.lastBit=0;else{if(!this.lastBit)this.lean.offer(1,gaps());const was=this.lastBit;this.lastBit+=dt;if(checkBoth(was,1)!==checkBoth(this.lastBit,1))this.lean.side=-this.lean.side as 1|-1;}}
-  this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.side:0);
+  this.fork.leanDriver(ahead&&(!this.assistOn||near)?this.lean.to:0);
  }
+ /** On foot, the way to what is wanted next. */
+ private readonly leading=new EndPointer();
  // ---- What the player is told ------------------------------------------------
  private goal():{x:number;z:number;y:number;text:string}|null{
   const j=this.job,s=j.s,t=this.task,l=s.stillages[t.k];
@@ -161,8 +166,8 @@ export class EndShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Stage crew held '+r.late+' s. Tip £'+r.tip:'End clear in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Nobody left standing, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="leave">Stadium</button><button type="button" data-sl="again">Do it again</button></div>';}
-  else card.innerHTML='<h3>The end with no crane</h3><p>This stand comes down by hand. Take the rows apart with your mate, stack them on the stillages, then run them to their rows and out to the lorry. Mind the other forklifts. Stage crew are here in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>';
+  if(s.phase==='result'){const r=score(s);setHtml(card,'<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'Stage crew held '+r.late+' s. Tip £'+r.tip:'End clear in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Nobody left standing, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="leave">Stadium</button><button type="button" data-sl="again">Do it again</button></div>');}
+  else setHtml(card,'<h3>The end with no crane</h3><p>This stand comes down by hand. Take the rows apart with your mate, stack them on the stillages, then run them to their rows and out to the lorry. Mind the other forklifts. Stage crew are here in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button></div>');
  }
  // ---- Picture ----------------------------------------------------------------
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
@@ -185,12 +190,12 @@ export class EndShift{
   const apart=g?Math.hypot(p.x-g.x,p.z-g.z):0,d=((tall?6.4:5.4)+apart*.45)*look.zoom,h=yaw+Math.PI+look.yaw+.12,e=clamp((tall?.62:.5)+look.pitch,.08,1.35);return {eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.3,f.z+Math.cos(h)*d*Math.cos(e)),target:V(f.x+Math.sin(yaw)*.6,tall?.35:.75,f.z+Math.cos(yaw)*.6),fov:tall?60:52};
  }
  private frame(dt:number){
-  this.back.look(dt,this.reduced);this.lean.step(dt,this.reduced);
+  const j=this.job;this.back.look(dt,this.reduced);this.lean.look(j.motion.pose,j.motion.cargo.hx,j.nearby(),dt);this.lean.step(dt,this.reduced);
   const v=this.shot(dt),e=v.eye,cab=this.active&&this.job.s.aboard&&this.viewMode!=='chase';if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);const k=this.cut||cab||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.job.s.aboard?9:5));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.up.set(0,1,0);if(this.viewMode==='top'&&this.active){const y=this.job.s.aboard?this.job.motion.pose.heading:this.yaw;this.camera.up.set(Math.sin(y),.02,Math.cos(y)).normalize();}
   this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private hints(){
-  const j=this.job,s=j.s,on=this.active,g=on?this.goal():null,t=this.task,m=this.frameMark,carry=on&&j.mode==='carry';this.arrow.visible=!!g&&!carry;if(g&&this.arrow.visible){this.arrow.position.set(g.x,g.y+(this.reduced?0:.08*Math.sin(this.time*4)),g.z);this.arrow.rotation.y=this.time;}
+  const j=this.job,s=j.s,on=this.active,g=on?this.goal():null,t=this.task,m=this.frameMark,carry=on&&j.mode==='carry';this.arrow.visible=!!g&&!carry&&this.leading.errand?.key!=='aside';if(g&&this.arrow.visible){this.arrow.position.set(g.x,g.y+(this.reduced?0:.08*Math.sin(this.time*4)),g.z);this.arrow.rotation.y=this.time;}
   let ok=true,at:[number,number,number,number,number]|null=null;
   if(carry){const l=s.stillages[j.my.to],o=stackSpot(l.kind,j.my.index),e=j.miss!,deep={seats:.6,decks:1.04,frame:.34}[l.kind];ok=Math.hypot(e.x,e.z)<.17;at=[l.x,l.y+o.y+.02,l.z+o.z,2.1,deep];}
   else if(on&&s.aboard&&t.do==='row'&&j.dock>=0&&j.held){at=[slotX(j.dock),.014,ROW_Z,CARGO.hx*2+.12,CARGO.hz*2+.12];ok=!!this.need?.on;}
@@ -199,21 +204,21 @@ export class EndShift{
   m.visible=!!at;if(at){m.position.set(at[0],at[1],at[2]);m.scale.set(at[3],1,at[4]);this.paint.color.setHex(ok?0x5df08a:0xffce49);}
  }
  private update(raw:number){
-  if(this.dead||document.hidden||!Number.isFinite(raw))return;if(raw>0){this.frames.push(raw);if(this.frames.length>120)this.frames.shift();}const total=clamp(raw,0,.3),j=this.job,gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
+  if(this.dead||document.hidden||!Number.isFinite(raw))return;if(raw>0){this.frames.push(raw);if(this.frames.length>120)this.frames.shift();}const j=this.job,total=clamp(raw,0,j.mode==='drive'&&!this.assistOn?PICTURE.machine:.3),gone=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;const s=j.s,done=s.phase==='result';
   this.skipper.shown=done&&!this.card;
   const p=j.motion.pose;this.fork.sync(p,total,undefined,this.input);this.cast.step(done?total:gone,j,this.time,this.sign,this.camera.position);if(done)this.ending(total);this.cast.dress(total,this.camera,this.view.clientHeight,done?total:gone);
   const words=(this.active&&s.aboard&&this.sign?signWord(this.sign):'')+(this.noteTime>0?this.note:this.guide());if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.innerHTML=words;}if(this.soundOpen)placeSoundPanel(this.root);if(this.root.dataset.mode!==j.mode)this.hud();
   const r=this.active&&!this.assistOn?j.ready():null,key=r?r.verb+'|'+r.label:'',b=this.root.querySelector<HTMLElement>('.co-act')!;if(key!==this.actKey){this.actKey=key;b.hidden=!r;if(r){b.dataset.act=r.act;b.children[1].textContent=r.verb;b.children[2].textContent=r.label;}}
   if((this.publish-=total)<=0){this.publish=.05;this.tell();}
   this.hints();this.frame(total);this.venue.step(this.camera.position,done?{x:0,z:0}:s.aboard?{x:p.x+Math.sin(p.heading)*3,z:p.z+Math.cos(p.heading)*3}:{x:j.me.x,z:Math.min(j.me.z,FRONT-1)});
-  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;if(!this.active||!g||far<(s.aboard?4.5:2.2))this.way.hide();else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
+  const g=this.goal(),w=this.view.clientWidth,h=this.view.clientHeight,at=s.aboard?p:j.me,far=g?Math.hypot(g.x-at.x,g.z-at.z):0;const lead=this.leading.look(total,j,this.task.do,j.mode==='walk'?this.next():-1),e=this.leading.errand,foot=!s.aboard&&lead&&e;if(!this.active||!g||(foot?lead.left<(e.key==='cab'?.9:e.key==='aside'?.35:2.2)&&(lead.last||e.key==='cab'):far<(s.aboard?4.5:2.2)))this.way.hide();else if(foot)this.way.show({x:lead.x,z:lead.z,y:lead.last?e.y:.4},e.text+' · '+Math.max(1,Math.round(lead.left))+' m',this.camera,w,h,0,{me:j.mode==='carry'?j.my.c:j.me,thing:e,last:lead.last});else this.way.show(g,g.text+' · '+Math.round(far)+' m',this.camera,w,h);
   if(!this.way.root.hidden){const [x,y]=this.way.root.style.transform.match(/-?[\d.]+/g)!.map(Number),low=w<h?200:176,b=this.line,half=this.way.root.offsetWidth/2+4;let to=Math.max(low,y);/* Under the crew row, and never behind the line of figures. */if(b&&x+half>b.left&&x-half<b.right&&to+18>b.top&&to-18<b.bottom)to=b.top-18;this.way.root.style.marginTop=(to-y).toFixed(0)+'px';}
   this.quality.frame();this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  /** What the scene says about itself, for tests and for screen readers' tools. */
  private tell(){
   const d=this.root.dataset,j=this.job,s=j.s,f=(...n:number[])=>n.map(v=>v.toFixed(3)).join(','),p=j.motion.pose,g=this.goal();d.aboard=String(s.aboard);d.fork=f(p.x,p.z,p.heading,p.fork,p.speed);d.me=f(j.me.x,j.me.z,j.me.heading);d.load=f(j.my.c.x,j.my.c.z,0);d.path=j.mode==='carry'?j.my.path.map(q=>f(q.x,q.z)).join(' '):'';d.next=String(j.mode==='walk'?this.next():-1);d.yaw=(this.yaw+this.controls.look.yaw).toFixed(3);d.pairs=j.pairs.map(q=>q.job+':'+q.piece+':'+q.to+':'+q.index+'@'+f(q.c.x,q.c.z,q.y)+'@'+q.who.map(w=>f(w.x,w.z)).join('/')).join(' ');d.machines=j.machines.map(m=>m.job+':'+m.load+':'+m.target+':'+m.to+'@'+f(m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading,m.motion.pose.fork)+'@'+Number(m.motion.carrying)).join(' ');d.loads=s.stillages.map(l=>(l.at==='forks'&&l!==j.held?'theirs':l.at)+':'+l.pieces.length+':'+Number(l.strapped)+Number(l.sorted)+'@'+f(l.x,l.y,l.z,l.yaw)).join(' ');
-  d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
+  d.left=String(j.left);d.out=String(j.out);d.mine=s.mine+'/'+s.clean;d.time=s.time.toFixed(1);d.short=s.short.toFixed(1);d.bumps=String(s.bumps);d.move=moveOf(j);d.task=this.task.do+this.task.k;d.dock=j.dock+','+j.freeBed();d.lead=!s.aboard&&this.leading.lead?f(this.leading.lead.x,this.leading.lead.z):'';d.goal=g?f(g.x,g.z):'';d.ready=j.ready()?.act??'';d.back=String(this.back.on);d.sense=String((this.viewMode==='chase'||this.viewMode==='cab')?this.back.sense:1);d.sign=this.sign??'';d.lorry=(j.lorryHere?'here':'away')+j.away.toFixed(2);d.moving=String(j.machines.filter(m=>m.job!=='away'&&Math.abs(m.motion.pose.speed)>.05).length);
   const n=this.frames.length;if(n>30){const o=[...this.frames].sort((a,b)=>a-b);d.fps=(n/this.frames.reduce((a,b)=>a+b,0)).toFixed(1);d.slow=(o[Math.floor(n*.95)]*1000).toFixed(1);}d.ending=this.finish?.turn.stage??'';d.calls=String(this.renderer.info.render.calls);d.tris=String(this.renderer.info.render.triangles);
   if(this.active){const r=this.readout();if(r!==this.gauge){this.gauge=r;const e=this.root.querySelector('.pt-gauge')!;e.innerHTML=r;const b=e.getBoundingClientRect(),v=this.view.getBoundingClientRect();this.line=b.width?{left:b.left-v.left,right:b.right-v.left,top:b.top-v.top,bottom:b.bottom-v.top}:null;}}
  }

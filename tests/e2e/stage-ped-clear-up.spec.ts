@@ -20,3 +20,17 @@ test('five people take the Ped line down as the crowd leaves and the forklifts g
  expect(rows.some(r=>r.people>0&&r.moving),'no machine moves among the public').toBe(false);
  await expect(s).toHaveAttribute('data-stage-ped-installed','0',{timeout:400000});await expect(s).toHaveAttribute('data-pedestrian-violations','0');
 });
+test('by hand: a stillage is not set down on a barrier that still stands; back off, the crew take it out, drive in again',async({page},info)=>{
+ test.setTimeout(300000);await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});
+ // The player has come into the first bay a little crooked, forks over barrier 16.
+ const state=initialSite();state.phase='strike';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);state.loads=SITE_LOADS.map((_,i)=>i?'yard':'return-forks');state.yardOrder=SITE_LOADS.map((_,i)=>i).slice(1);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.carried=0;state.position={x:-20.6,z:-13.4};state.heading=Math.PI/2+.3;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedInstalled=[16];state.stagePedStack='site';
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const s=page.locator('.ws-shift'),x=async()=>Number(await s.getAttribute('data-x')),drop=s.locator('[data-ws=drop]');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await s.locator('[data-ws=helper]').click();
+ await expect(drop).toBeEnabled();await drop.click();await expect(s).toContainText('Back off a little. The Ped crew need room to take out the barrier here.');await page.screenshot({path:info.outputPath('barrier-under-the-bay.png')});
+ await expect(s).toHaveAttribute('data-carried','0');await expect(s).toHaveAttribute('data-stage-ped-installed','1');
+ await page.keyboard.down('s');try{await expect.poll(x,{timeout:30000,intervals:[50]}).toBeLessThan(-23);}finally{await page.keyboard.up('s');}
+ await expect(s).toHaveAttribute('data-stage-ped-installed','0',{timeout:90000});await page.screenshot({path:info.outputPath('barrier-taken-out.png')});
+ await page.keyboard.down('w');try{await expect.poll(x,{timeout:30000,intervals:[30]}).toBeGreaterThan(-20.6);}finally{await page.keyboard.up('w');}
+ await expect(drop).toBeEnabled({timeout:15000});await drop.click();await expect(s).toHaveAttribute('data-carried','-1',{timeout:20000});await expect(s).toHaveAttribute('data-auto','false');
+});

@@ -7,7 +7,7 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import {audienceMesh,type AudiencePosition} from '../render/event-scenery';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {ENDS,LEAF,PATH,RING,SITE,type Art,type EndId} from './cable-plan';
+import {ENDS,LEAF,PATH,RING,ROAD,SITE,type Art,type EndId} from './cable-plan';
 /** The field between front of house and the stage, an hour before the gates.
  * Approved kit art only, and everything solid is drawn from the plan's own list. */
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb'),fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
@@ -30,7 +30,7 @@ export class CableVenue{
   this.sky=new T.Mesh(dome,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));this.sky.renderOrder=-5;this.root.add(this.sky);
   const still=new T.Group(),put=(...a:Parameters<CableStock['put']>)=>{const g=stock.put(...a);still.add(g);return g;},box=(s:[number,number,number],q:[number,number,number],col:string,o={})=>addBox(still,s,q,col,o);
   const flat=(w:number,d:number,x:number,y:number,z:number,kind:'grass'|'track',rx:number,ry:number)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:0xffffff}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;dressSurface(m,kind,rx,ry);this.root.add(m);return m;};
-  this.grass=flat(150,130,0,0,16,'grass',34,30);this.path=flat(90,PATH.z1-PATH.z0+.3,2,.006,(PATH.z0+PATH.z1)/2,'track',34,2);
+  this.grass=flat(150,130,0,0,16,'grass',34,30);this.path=flat(90,ROAD.z1-ROAD.z0,2,ROAD.y,(ROAD.z0+ROAD.z1)/2,'track',34,2);
   // ---- everything solid, from the plan
   for(const s of SITE){const wide=WIDE[s.art],sx=wide?s.hx*2/wide:1;if(s.art==='gate'){const i=Number(s.id.slice(-1)),d=i?1:-1,hinge=new T.Group(),g=stock.put('gate',-d*s.hx,0,0);g.scale.x=sx;/* Each leaf swings in from its own outside post. */hinge.position.set(s.x,0,s.z+d*s.hx);hinge.rotation.y=s.yaw;hinge.add(g);this.root.add(hinge);this.gates.push({o:hinge,yaw:s.yaw,way:d,out:s.id.startsWith('gate-out')});continue;}/* The pallet of ramps moves, so it is drawn with the kit. */if(s.art==='stack')continue;
    const g=put(s.art,s.x,0,s.z,s.yaw);g.scale.x=sx;}

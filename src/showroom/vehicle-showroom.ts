@@ -20,6 +20,7 @@
  * not wired into Forklift Frenzy physics, collision or saves.
  */
 import * as THREE from 'three';
+import {keepPicture} from '../render/keep-picture';
 import type { AudioEngine } from '../game/audio';
 import './showroom.css';
 import {
@@ -541,7 +542,7 @@ export class VehicleShowroom {
         alpha: false,
         powerPreference: 'high-performance',
         preserveDrawingBuffer: true,
-      });
+      });keepPicture(this.renderer);
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'WebGL renderer could not be created';
       this.renderer = null;

@@ -1,9 +1,10 @@
 import * as T from 'three';
+import {nextPicture} from './hold-pictures';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Let the job header, live brief and cancel affordance paint before creating GL. */
 export function afterSceneShell():Promise<void>{
- return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(resolve,0))));
+ return new Promise(resolve=>nextPicture(()=>nextPicture(()=>setTimeout(resolve,0))));
 }
 
 export function sceneLoading(host:HTMLElement){
