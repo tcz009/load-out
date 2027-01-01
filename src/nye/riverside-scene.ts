@@ -18,32 +18,32 @@ import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,flamePattern,head
 import {Track,Turnstile,VAN_BLOCKS,aroundBlocks,deckOf,groundAt,type Block} from './riverside-moves';
 import {MatchMoves} from './match-moves';
 import {SITE_WALK} from '../render/pedestrian-actors';
-import {ALL_TASKS,CLEAR,CONSOLE,FEED_X,FEED_Z,FENCE,GROUND,LANES,RAMP,RIG,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,inward,riverYaw,stageTasks,vanFor,vanSlot,type Bank,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
+import {ALL_TASKS,CLEAR,CONSOLE,FEED_FAR,FEED_X,FEED_Z,FENCE,GROUND,LANES,PUBLIC,RAMP,RIG,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,stageTasks,vanFor,vanSlot,type End,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
 import {isOut,openTasks,stageOf,type RiversideState} from './riverside-state';
 /** The riverside in 3D. The saved job decides where kit belongs; this moves it
  * there in somebody's hands, and frames whatever the player is working on. */
-type Pool=Bank|'pyro';
+type Pool=End|'pyro';const POOLS=['west','east','pyro'] as const;
 /** Half the size of a lighting dolly on the ground. */
 const DOLLY=.45;/** How far from the edge of a mat somebody kneels to roll it. */const KNEEL=.4;
-/** What nobody walks through: vans with their ramps, the feet of the wheel, the supply boxes and the fence round the light rig. */
+/** What nobody walks through: vans with their ramps, the feet of the wheel, the supply boxes, the show desk and the fence round the light rig. */
 const BODY=6.1,SOLID:readonly Block[]=[...VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*RAMP;return {x0:Math.min(a,b),x1:Math.max(a,b),z0:v.z-1.1,z1:v.z+1.1};}),...[-4.6,4.6].map(x=>({x0:x-.55,x1:x+.55,z0:-6.15,z1:-5.05})),
- ...(['eye','far'] as const).flatMap(b=>[-1,1].map(s=>{const z=FEED_Z[b]-inward(b)*.55;return {x0:s*FEED_X-.3,x1:s*FEED_X+.3,z0:z-.3,z1:z+.3};})),{x0:RIG.x-RIG.fence.panels/2*FENCE.pitch,x1:RIG.x+RIG.fence.panels/2*FENCE.pitch,z0:GROUND.far.edge,z1:RIG.fence.front},/* where mats and extinguishers are put down */{x0:5,x1:7.62,z0:-4.9,z1:-3.4}];
+ ...[-FEED_FAR,-FEED_X,FEED_X,FEED_FAR].map(x=>({x0:x-.3,x1:x+.3,z0:FEED_Z-.85,z1:FEED_Z-.25})),{x0:RIG.x-RIG.fence.panels/2*FENCE.pitch,x1:RIG.x+RIG.fence.panels/2*FENCE.pitch,z0:RIG.fence.front,z1:GROUND.edge},{x0:CONSOLE.x-.8,x1:CONSOLE.x+.8,z0:CONSOLE.z-1.05,z1:CONSOLE.z+.42},/* where mats and extinguishers are put down */{x0:5,x1:7.62,z0:-4.9,z1:-3.4}];
 /** The same with room for shoulders, for planning a way round. */
-const ROUND:readonly Block[]=[...VAN_BLOCKS,...[/* the pile, the foot of the wheel and the supply box either side of it, as one */{x0:4.05,x1:FEED_X+.3,z0:-5.96,z1:-3.4},...SOLID.slice(VANS.length,-1).filter(b=>b.x0<4||b.z0>0)].map(b=>({x0:b.x0-.42,x1:b.x1+.42,z0:b.z0-.42,z1:b.z1+.42}))];
+const ROUND:readonly Block[]=[...VAN_BLOCKS,...[/* the pile, the foot of the wheel and the supply box either side of it, as one */{x0:4.05,x1:FEED_X+.3,z0:-5.96,z1:-3.4},...SOLID.slice(VANS.length,-1).filter(b=>b.x0<4||b.x0>9)].map(b=>({x0:b.x0-.42,x1:b.x1+.42,z0:b.z0-.42,z1:b.z1+.42}))];
 /** Going round one thing can lead into the next, so look again until the way is clear. */
 const around=(c:readonly Point[]):Point[]=>{let way=[...c];for(let i=0;i<4;i++){const next=aroundBlocks(way,ROUND);if(next.length===way.length)break;way=next;}return way;};
-const poolOf=(t:Task):Pool=>t.crew==='pyro'?'pyro':t.bank;
+const poolOf=(t:Task):Pool=>t.crew==='pyro'?'pyro':t.end;
 /** Where a crew walks along behind its own waiting line. */
-const AISLE:Record<Pool,number>={eye:-2.1,far:28.1,pyro:-2.35};
+const AISLE:Record<Pool,number>={west:-2.1,east:-2.1,pyro:-2.35};
 const PI=Math.PI,DOWN=.05,RAMP_SCALE=1.55;
 type Loose={root:T.Object3D;roll?:T.Object3D;flat?:T.Object3D};
 type Cable={tube:T.Mesh;coil:T.Object3D;track:Track;full:number};
-type FenceRun={busy?:Actor;/** which panel is next at the stack */due?:number;panels:T.Object3D[];clips:T.Object3D[];side:number;n:number;z:number};
+type FenceRun={busy?:Actor;/** which panel is next at the stack */due?:number;panels:T.Object3D[];clips:T.Object3D[];side:number;/** middle of its gate */gate:number};
 const quiet=(o:T.Object3D)=>{o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=false;});return o;};
 const shade=(o:T.Object3D)=>{o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});return o;};
 class CableLine extends T.Curve<T.Vector3>{constructor(private readonly track:Track){super();}override getPoint(u:number,out=V(0,0,0)){const p=this.track.at(u*this.track.length);return out.set(p.x,.032,p.z);}override getPointAt(u:number,out?:T.Vector3){return this.getPoint(u,out);}}
-
-const focusZ=(pts:readonly T.Vector3[])=>pts.reduce((n,p)=>n+p.z,0)/pts.length;
+/** How far in front of the fence its crew walk: behind the vans, and clear of them. */
+const BEHIND=1.1;
 
 export class RiversideScene{
  readonly world=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(42,1,.2,260);
@@ -68,7 +68,7 @@ export class RiversideScene{
   this.world.background=new T.Color(0x060a16);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
   this.finale=new NyeFinale(phone,this.wave);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
-  this.buildGround();this.rig.root.position.set(RIG.x,0,RIG.z);this.world.add(this.rig.root);
+  this.buildGround();this.buildPublic();this.rig.root.position.set(RIG.x,0,RIG.z);this.world.add(this.rig.root);
   this.plates=new NumberPlates([...TASKS.flame.map(t=>t.label),...TASKS.dolly.map(t=>t.label)].filter((x,i,a)=>a.indexOf(x)===i));
   for(const t of [...TASKS.dolly,...TASKS.flame]){const root=art[t.kit as 'dolly'|'flame'].clone(true),h=HANDLES[t.kit as 'dolly'|'flame'],size=t.kit==='dolly'?.3:.2;
    const back=this.plates.plate(t.label,size);back.rotation.y=PI;back.position.set(0,t.kit==='dolly'?.72:.74,-h.back-.03);const nose=this.plates.plate(t.label,size);nose.position.set(0,t.kit==='dolly'?.33:.34,t.kit==='dolly'?.47:.205);root.add(back,nose);this.loose.set(t.id,{root});this.world.add(root);}
@@ -77,47 +77,50 @@ export class RiversideScene{
   for(const t of [...TASKS.extinguisher,...TASKS.ramp]){const root=new T.Group();root.add((t.kit==='ramp'?cr:art.extinguisher).clone(true));this.loose.set(t.id,{root});this.world.add(root);}
   this.buildFences();this.buildCables();this.buildVans();
   const pair=(role:'crew'|'effects',count:1|2=2)=>{const c=makeMojoCrew(role,count);this.crews.push(c);if(role==='effects')for(const a of c.actors)a.root.children[0].add(headset());for(const a of c.actors)this.world.add(a.root);return c.actors;};
-  this.pools={eye:pair('crew'),far:pair('crew'),pyro:[...pair('effects'),...pair('effects')]};[this.operator]=pair('effects',1);
+  this.pools={west:pair('crew'),east:pair('crew'),pyro:[...pair('effects'),...pair('effects')]};[this.operator]=pair('effects',1);
   const units=[...TASKS.dolly,...TASKS.flame].map(t=>this.loose.get(t.id)!.root),wide=new Set(TASKS.dolly.map(t=>this.loose.get(t.id)!.root));
   this.moves=new MatchMoves(this.verbs,Object.values(this.pools).flat(),this.loaded,{ground:groundAt,around},{units:()=>units,half:o=>wide.has(o)?DOLLY:.27,wide:a=>this.matHands.has(a),walls:SOLID});
-  compactPlantProp(desk,true);const db=new T.Box3().setFromObject(desk),ds=db.getSize(V(0,0,0)),dk=ds.x?1.3/Math.max(ds.x,ds.z):1,table=new T.Group();desk.scale.setScalar(dk);desk.position.set(-(db.min.x+db.max.x)/2*dk,.76-db.min.y*dk,-(db.min.z+db.max.z)/2*dk);table.add(desk);const steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});box(table,steel,1.5,.05,.8,0,.73,0);for(const x of [-.66,.66])for(const z of [-.32,.32])box(table,steel,.05,.72,.05,x,.36,z);table.position.set(CONSOLE.x,0,CONSOLE.z);shade(table);this.world.add(table);
-  this.operator.root.position.set(CONSOLE.x,0,CONSOLE.z+.72);this.operator.root.rotation.y=PI;this.operator.pose(0,false,0,.75,.84);
+  compactPlantProp(desk,true);const db=new T.Box3().setFromObject(desk),ds=db.getSize(V(0,0,0)),dk=ds.x?1.3/Math.max(ds.x,ds.z):1,table=new T.Group();desk.scale.setScalar(dk);desk.position.set(-(db.min.x+db.max.x)/2*dk,.76-db.min.y*dk,-(db.min.z+db.max.z)/2*dk);table.add(desk);const steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});box(table,steel,1.5,.05,.8,0,.73,0);for(const x of [-.66,.66])for(const z of [-.32,.32])box(table,steel,.05,.72,.05,x,.36,z);table.position.set(CONSOLE.x,0,CONSOLE.z);table.rotation.y=PI;shade(table);this.world.add(table);
+  this.operator.root.position.set(CONSOLE.x,0,CONSOLE.z-.72);this.operator.root.rotation.y=0;this.operator.pose(0,false,0,.75,.84);
   this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
-  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
-  this.sync(state);for(const p of ['eye','far','pyro'] as const)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i],p));
+  const deep=phone?3:4,across=phone?24:30,people=Array.from({length:deep*across},(_,i)=>{const row=Math.floor(i/across);return {position:V((i%across-(across-1)/2)*PUBLIC.pitch+(row%2)*.5+Math.sin(i*7.1)*.2,0,PUBLIC.front+row*PUBLIC.row+Math.cos(i*3.7)*.18),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31,'default',[.88,.24]);this.world.add(this.crowd.group);
+  this.sync(state);for(const p of POOLS)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i]));
   this.observer=new ResizeObserver(()=>{this.newSize=true;});this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
  }
  // ---- set ----------------------------------------------------------------
  private buildGround(){
   const pave=(w:number,d:number,x:number,z:number,tint:string,kind:'track'|'deck'='track',tile=4)=>{const m=addBox(this.world,[w,.06,d],[x,-.03,z],'#ffffff');dressSurface(m,kind,w/tile,d/tile);(m.material as T.MeshStandardMaterial).color.set(tint);m.castShadow=false;m.receiveShadow=true;return m;};
-  const {eye,far}=GROUND;pave(124,eye.edge-eye.back,0,(eye.edge+eye.back)/2,'#a7a6a4');pave(124,40,0,far.edge+20,'#a19f9b');
+  const {edge,back,far}=GROUND;pave(124,edge-back,0,(edge+back)/2,'#a7a6a4');pave(124,40,0,far+20,'#a19f9b');
   const dark=addBox(this.world,[150,.05,26],[0,-.2,-20],'#10151f');dark.castShadow=false;
   const g=new T.Group(),stone=new T.MeshStandardMaterial({color:0x8b8378,roughness:.9}),iron=new T.MeshStandardMaterial({color:0x2b3540,metalness:.4,roughness:.5}),lamp=new T.MeshBasicMaterial({color:0xffcf8a}),railing=this.wave.light(iron.clone(),{foot:0,top:27,left:-13.4,right:13.4,gain:.3});
-  box(g,stone,124,1.1,.45,0,-.42,far.edge+.05);for(let i=0;i<40;i++){const x=-61+i*3.12;bar(g,railing,V(x,0,far.edge+.2),V(x,1.02,far.edge+.2),.03);if(i%3===1){bar(g,iron,V(x,0,far.edge+.75),V(x,3.1,far.edge+.75),.045);const o=new T.Mesh(new T.SphereGeometry(.17,14,10),lamp);o.position.set(x,3.2,far.edge+.75);g.add(o);}}
-  for(const y of [.5,1.02])bar(g,railing,V(-61,y,far.edge+.2),V(61,y,far.edge+.2),.024);
+  box(g,stone,124,1.1,.45,0,-.42,far+.05);for(let i=0;i<40;i++){const x=-61+i*3.12;bar(g,railing,V(x,0,far+.2),V(x,1.02,far+.2),.03);if(i%3===1){bar(g,iron,V(x,0,far+.75),V(x,3.1,far+.75),.045);const o=new T.Mesh(new T.SphereGeometry(.17,14,10),lamp);o.position.set(x,3.2,far+.75);g.add(o);}}
+  for(const y of [.5,1.02])bar(g,railing,V(-61,y,far+.2),V(61,y,far+.2),.024);
   compactPlantProp(g,true);shade(g);this.world.add(g);
+ }
+ /** Over the river: a crowd line along the water, and everybody stands behind it. */
+ private buildPublic(){
+  const o=new T.Object3D(),{line,barrier,barriers}=PUBLIC,at=Array.from({length:barriers},(_,i)=>{o.position.set((i-(barriers-1)/2)*barrier,0,line);o.updateMatrix();return o.matrix.clone();}),art=trainingKitArt('ped',barrier-.03);compactPlantProp(art,true);
+  for(const m of art.children as T.Mesh[]){const i=new T.InstancedMesh(m.geometry,m.material as T.Material,at.length);at.forEach((x,k)=>i.setMatrixAt(k,x));i.receiveShadow=true;i.computeBoundingSphere();this.world.add(i);}
  }
  private buildFences(){
   const panel=trainingKitArt('heras',FENCE.pitch-.04),foot=trainingKitArt('foot',.7),clip=new T.MeshStandardMaterial({color:0x6d7880,metalness:.6,roughness:.4}),fixed:T.Matrix4[]=[],feet:T.Matrix4[]=[],o=new T.Object3D();
   const put=(list:T.Matrix4[],x:number,z:number,yaw:number,k=1,y=0)=>{o.position.set(x,y,z);o.rotation.set(0,yaw,0);o.scale.set(k,1,1);o.updateMatrix();list.push(o.matrix.clone());};
-  for(const bank of ['eye','far'] as const){const z=FENCE[bank],n=inward(bank);
-   for(const s of [-1,1]){
-    for(let i=0;i<=6;i++)put(feet,s*(FENCE.gate/2+FENCE.pitch*i),z,PI/2);
-    for(let i=FENCE.mine;i<6;i++)put(fixed,s*(FENCE.gate/2+FENCE.pitch*(i+.5)),z,0,1,.075);
-    const end=(bank==='eye'?GROUND.eye.edge:GROUND.far.edge)-n*.35,l=(end-z)/4;for(let i=0;i<4;i++){put(fixed,s*FENCE.length,z+l*(i+.5),PI/2,Math.abs(l)/FENCE.pitch,.075);put(feet,s*FENCE.length,z+l*(i+1),0);}
-   }
-   TASKS.fence.filter(t=>t.bank===bank).forEach(t=>{const side=Math.sign(t.x),panels=Array.from({length:FENCE.mine},()=>{const p=panel.clone(true);shade(p);this.world.add(p);return p;}),clips=Array.from({length:FENCE.mine},(_,i)=>{const c=box(this.world,clip,.17,.07,.09,side*(FENCE.gate/2+FENCE.pitch*(i+1)),1.42,z+n*.03,.012);return c;});this.fences.set(t.id,{panels,clips,side,n,z});});
-  }
-  // Public side of the light rig: panels along the front, one down each end to the railing.
-  const {front,panels}=RIG.fence,side=GROUND.far.edge+.35,deep=front-side;for(let i=0;i<panels;i++)put(fixed,RIG.x+(i-(panels-1)/2)*FENCE.pitch,front,0,1,.075);
-  for(let i=0;i<=panels;i++)put(feet,RIG.x+(i-panels/2)*FENCE.pitch,front,PI/2);for(const s of [-1,1]){const x=RIG.x+s*panels/2*FENCE.pitch;put(fixed,x,side+deep/2,PI/2,deep/FENCE.pitch,.075);put(feet,x,side+.12,0);}
+  const {z,gates,gate,pitch,mine,tower}=FENCE,reach=gate/2+pitch*mine,/** the day crew's panels, from one place to another along the back */along=(from:number,to:number)=>{const n=Math.ceil(Math.abs(to-from)/pitch-1e-6),l=(to-from)/n;for(let i=0;i<n;i++){put(fixed,from+l*(i+.5),z,0,Math.abs(l)/pitch,.075);put(feet,from+l*(i+1),z,PI/2);}};
+  along(gates.west-reach,tower);along(gates.east+reach,GROUND.east);
+  // Down to the river at each end. The west side starts at the front of the clock tower.
+  for(const [x,from] of [[GROUND.west,-5],[GROUND.east,z]] as const){const l=(GROUND.edge-.35-from)/4;for(let i=0;i<4;i++){put(fixed,x,from+l*(i+.5),PI/2,l/pitch,.075);put(feet,x,from+l*(i+1),0);}}
+  for(const t of TASKS.fence){const mid=gates[t.end],side=Math.sign(t.x-mid);for(let i=0;i<=mine;i++)if(i<mine||t.x!==gates.east-gate/2-pitch*1.5)put(feet,mid+side*(gate/2+pitch*i),z,PI/2);
+   const panels=Array.from({length:mine},()=>{const p=panel.clone(true);shade(p);this.world.add(p);return p;}),clips=Array.from({length:mine},(_,i)=>box(this.world,clip,.17,.07,.09,mid+side*(gate/2+pitch*(i+1)),1.42,z+.03,.012));this.fences.set(t.id,{panels,clips,side,gate:mid});}
+  // Land side of the light rig: panels along the back, one down each end to the railing.
+  const {front,panels}=RIG.fence,edge=GROUND.edge-.35,deep=edge-front;for(let i=0;i<panels;i++)put(fixed,RIG.x+(i-(panels-1)/2)*pitch,front,0,1,.075);
+  for(let i=0;i<=panels;i++)put(feet,RIG.x+(i-panels/2)*pitch,front,PI/2);for(const s of [-1,1]){const x=RIG.x+s*panels/2*pitch;put(fixed,x,front+deep/2,PI/2,deep/pitch,.075);put(feet,x,edge-.12,0);}
   for(const [art,list] of [[panel,fixed],[foot,feet]] as const)for(const m of art.children as T.Mesh[]){const i=new T.InstancedMesh(m.geometry,m.material as T.Material,list.length);list.forEach((x,k)=>i.setMatrixAt(k,x));i.castShadow=art===panel;i.receiveShadow=true;i.computeBoundingSphere();this.world.add(i);}
  }
  private buildCables(){
   const rubber=new T.MeshStandardMaterial({color:0x24282d,roughness:.7}),feed=distro();compactPlantProp(feed,true);shade(feed);
-  for(const t of TASKS.cable){const s=Math.sign(t.x) as -1|1,track=new Track(cablePath(t.bank,s),.45),geo=new T.TubeGeometry(new CableLine(track),90,.026,7,false),tube=new T.Mesh(geo,rubber),coil=new T.Group();tube.castShadow=tube.receiveShadow=true;
+  for(const t of TASKS.cable){const track=new Track(cablePath(t),.45),geo=new T.TubeGeometry(new CableLine(track),90,.026,7,false),tube=new T.Mesh(geo,rubber),coil=new T.Group();tube.castShadow=tube.receiveShadow=true;
    for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.2-.012*i,.024,7,28),rubber);r.rotation.x=PI/2;r.position.y=(i-1.5)*.045;coil.add(r);}shade(coil);this.world.add(tube,coil);this.cables.set(t.id,{tube,coil,track,full:geo.index!.count});
-   const box=feed.clone(true);box.position.set(s*FEED_X,0,FEED_Z[t.bank]-inward(t.bank)*.55);box.rotation.y=riverYaw(t.bank);this.world.add(box);}
+   const box=feed.clone(true);box.position.set(cablePath(t)[0][0],0,FEED_Z-.55);this.world.add(box);}
  }
  private buildVans(){
   for(const v of VANS){const def=vehicleDef(v.model),rig=new VehicleRig(def,v.crew==='pyro'?{primary:'#f3f5f7',stripe:'#d8452e'}:{primary:'#f3f5f7',stripe:'#2f6fb1'}),yaw=v.out*PI/2;
@@ -126,7 +129,7 @@ export class RiversideScene{
    const deck=deckOf(v),ramp=vanRamp(RAMP,deck,1.78);ramp.position.set(v.x+v.out*RAMP/2,deck/2-.022,v.z);ramp.rotation.z=-v.out*Math.atan2(deck,RAMP);this.world.add(ramp);this.vans.set(v.id,{rig,ramp,home});this.gates.set(v.id,new Turnstile());}
  }
  // ---- where kit rests ----------------------------------------------------
- private stand(a:Actor,p:Point,pool:Pool){a.root.position.set(p[0],0,p[1]);a.root.rotation.y=pool==='far'?PI:0;this.verbs.step(a);}
+ private stand(a:Actor,p:Point){a.root.position.set(p[0],0,p[1]);a.root.rotation.y=0;this.verbs.step(a);}
  private stowed(t:Task){const v=vanFor(t),s=vanSlot(t);return {x:v.x-v.out*s.deep,z:v.z+s.across,yaw:-v.out*PI/2,y:deckOf(v)};}
  private rest(t:Task,out:boolean){
   const p=this.loose.get(t.id);
@@ -139,8 +142,8 @@ export class RiversideScene{
  private layMat(p:Loose,t:Task,u:number){const {length:l,roll:r}=MAT_SIZE,h=homeOf(t);p.flat!.visible=u>0;p.roll!.visible=u<1;p.root.rotation.set(0,0,0);if(u===0){p.root.position.set(h[0],r,h[1]);p.roll!.position.set(0,0,0);p.roll!.rotation.y=0;p.roll!.scale.setScalar(1);return;}
   const k=Math.max(.3,Math.sqrt(1-u*.92));p.root.position.set(t.x-l/2,0,t.z);p.flat!.scale.x=u;p.roll!.rotation.y=PI/2;p.roll!.scale.set(1,k,k);p.roll!.position.set(u*l,r*k,0);}
  private showCable(c:Cable,u:number){const step=42;c.tube.visible=u>.004;c.tube.geometry.setDrawRange(0,Math.floor(c.full*u/step)*step);c.coil.visible=u<.999;const p=c.track.at(0);c.coil.position.set(p.x+.55,.1,p.z);c.coil.rotation.set(0,0,0);c.coil.scale.setScalar(1);}
- private stackAt=(f:FenceRun,i:number)=>({x:f.side*(FENCE.gate/2+FENCE.pitch*.5),z:f.z+f.n*(.5+.1*i)});
- private slotAt=(f:FenceRun,i:number)=>({x:f.side*(FENCE.gate/2+FENCE.pitch*(i+.5)),z:f.z});
+ private stackAt=(f:FenceRun,i:number)=>({x:f.gate+f.side*(FENCE.gate/2+FENCE.pitch*.5),z:FENCE.z+.5+.1*i});
+ private slotAt=(f:FenceRun,i:number)=>({x:f.gate+f.side*(FENCE.gate/2+FENCE.pitch*(i+.5)),z:FENCE.z});
  private restPanel(f:FenceRun,i:number,out:boolean){const at=out?this.slotAt(f,i):this.stackAt(f,i);f.panels[i].position.set(at.x,out?.075:.02,at.z);f.panels[i].rotation.set(0,0,0);}
  /** Everything not in somebody's hands stands where the saved job says. */
  sync(s:RiversideState){
@@ -182,7 +185,7 @@ export class RiversideScene{
  private wayBack(v:Van,a:Actor):Point[]{const {x,z}=a.root.position;if(v.id==='pyro')return z<-2.6&&x<8.8?[[x,AISLE.pyro]]:z>.3?[[x,LANES.pyro.back],...this.lanePath(v,'back',x)]:x<7.5&&z>-2.6?[[6.5,-2.35],[9.1,-2.35]]:[];return Math.abs(z-v.z)>2?[[x,LANES[v.id as keyof typeof LANES].back],...this.lanePath(v,'back',x)]:[];}
  private *homeward(t:Task,a:Actor):Script{const pool=poolOf(t),p=WAIT[pool][this.pools[pool].indexOf(a)],at=a.root.position;if(Math.hypot(at.x-p[0],at.z-p[1])<.05)return;
   const via:Point[]=t.kit==='dolly'||t.kit==='flame'||pool==='pyro'?this.wayBack(vanFor(t),a):t.kit==='fence'?[]:[[at.x,AISLE[pool]]];
-  yield* this.moves.walk(a,[...via,[p[0],AISLE[pool]],p],pool==='far'?PI:0,2.5);}
+  yield* this.moves.walk(a,[...via,[p[0],AISLE[pool]],p],0,2.5);}
  /** Corners between a van and the lane, avoiding its cables and the Eye. */
  private lanePath(v:Van,way:'out'|'back',_x:number):Point[]{
   if(v.id==='pyro')return way==='out'?[[9.4,-1.6],[7.3,-1.6],[7.3,LANES.pyro.out]]:[[6.5,LANES.pyro.back],[6.5,-2.35],[9.1,-2.35]];
@@ -208,10 +211,10 @@ export class RiversideScene{
   g.set(n,null);yield* this.moves.letGo(a,kit,h);kit.position.y=at.y;kit.rotation.x=0;this.loaded.delete(a);this.finish(t);yield* this.moves.walk(a,[[foot,at.z]],null,2.2);g.done();
  }
  private *carry(t:Task,out:boolean,a:Actor):Script{
-  const p=this.loose.get(t.id)!,home=homeOf(t),mat=t.kit==='mat',{length:l,roll:r}=MAT_SIZE,h=mat?.98:t.kit==='ramp'?.8:.62,turn=t.kit==='ramp'?PI/2:mat?PI:0,pyro=t.crew==='pyro',side=mat?1.35:-.9,lane=(x:number):Point[]=>pyro?[[7.3,-2],[7.3,side],[x,side]]:[],pile=t.kit+t.bank;
+  const p=this.loose.get(t.id)!,home=homeOf(t),mat=t.kit==='mat',{length:l,roll:r}=MAT_SIZE,h=mat?.98:t.kit==='ramp'?.8:.62,turn=t.kit==='ramp'?PI/2:mat?PI:0,pyro=t.crew==='pyro',side=mat?1.35:-.9,lane=(x:number):Point[]=>pyro?[[7.3,-2],[7.3,side],[x,side]]:[],pile=t.kit+t.end;
   const spot:Point=mat?[t.x-l/2,t.z]:[t.x,t.z],stand=(x:number,z:number,yaw:number):Point=>[x-Math.sin(yaw)*KNEEL,z-Math.cos(yaw)*KNEEL];
   // Face the river side of the piece at its home, and set down walking forwards.
-  const face=mat?PI/2:pyro?0:Math.sign(t.x)>0?-PI/2:PI/2,at:Point=out?home:spot,to:Point=out?spot:home,from=out?PI:face,away=out?face:PI;
+  const face=mat?PI/2:pyro?0:home[0]>t.x?-PI/2:PI/2,at:Point=out?home:spot,to:Point=out?spot:home,from=out?PI:face,away=out?face:PI;
   if(!out&&mat){const end=t.x+l/2+KNEEL;yield* this.moves.walk(a,[...lane(end)]);while(this.rolledUpBy(t)){yield;this.verbs.step(a);}yield* this.moves.walk(a,[[end,t.z]],-PI/2);yield* this.unroll(a,p,t,1,0);p.flat!.visible=false;p.root.rotation.set(0,0,0);p.root.position.set(spot[0],r,spot[1]);p.roll!.position.set(0,0,0);p.roll!.scale.setScalar(1);p.roll!.rotation.y=0;p.root.rotation.y=PI/2;}
   else{if(out)yield* this.atPile(pile,a,()=>this.verbs.step(a));yield* this.moves.walk(a,[...(out?[...this.wayBack(vanFor(t),a),[at[0],AISLE[poolOf(t)]] as Point]:lane(at[0])),stand(at[0],at[1],from)],from);}
   this.loaded.add(a);if(mat)this.matHands.add(a);yield* this.moves.pickUp(a,p.root,h,turn);const hold=()=>this.moves.carryStep(a,p.root,h,turn),end=stand(to[0],to[1],away),way=lane(out?end[0]:a.root.position.x);
@@ -232,32 +235,32 @@ export class RiversideScene{
   // On their knees at a walk, waiting for anybody still at the end of it.
   while(far<l){const dt=yield,on=Math.min(l,far+1.5*dt*Math.min(1,.3+far*1.5,.3+(l-far)*1.5)),x0=t.x-l/2,at=x0+lerp(from,to,on/l)*l-dir*KNEEL;if(!this.moves.free(a,at,t.z)){this.verbs.step(a,.95,1,.3);continue;}far=on;const k=Math.max(.002,lerp(from,to,far/l));a.root.rotation.y=spin(a.root.rotation.y,dir*PI/2,Math.min(1,dt*9));this.layMat(p,t,k);const x=t.x-l/2+k*l;a.root.position.set(x-dir*KNEEL,0,t.z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,t.z-.2),V(x-dir*.1,y,t.z+.2)]));}yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));}
  private *cableRun(t:Task,out:boolean,a:Actor):Script{
-  const c=this.cables.get(t.id)!,L=c.track.length,p0=c.track.at(0),p1=c.track.at(L);
+  const c=this.cables.get(t.id)!,L=c.track.length,p0=c.track.at(0),p1=c.track.at(L),on=Math.sign(p1.x-p0.x);
   const hold=(k:number)=>{const f=a.root.rotation.y;c.coil.visible=true;c.coil.scale.setScalar(k);c.coil.position.set(a.root.position.x+Math.sin(f)*.36,.92,a.root.position.z+Math.cos(f)*.36);c.coil.rotation.set(0,0,0);const y=f,s=V(Math.cos(y)*.17,0,-Math.sin(y)*.17);this.verbs.step(a,0,1,.9,this.verbs.wrists(a,[c.coil.position.clone().sub(s),c.coil.position.clone().add(s)]));};
   const lay=(u:number)=>{c.tube.visible=u>.004;c.tube.geometry.setDrawRange(0,Math.floor(c.full*u/42)*42);};
-  if(out){yield* this.moves.walk(a,[[p0.x,AISLE[t.bank]],[p0.x,p0.z]],p0.yaw);yield* this.moves.pickUp(a,c.coil,.92);yield* this.along(a,c.track,0,1,u=>{lay(u);hold(1-.55*u);});c.coil.visible=false;lay(1);yield* this.verbs.work(a,()=>V(p1.x+Math.sin(p1.yaw)*.4,.25,p1.z),.5,{crouch:.7});}
-  else{yield* this.moves.walk(a,[[p1.x-Math.sign(t.x)*2,LANES[t.bank==='eye'?'eye-lights':'far-lights'].out+0],[p1.x,p1.z]],p1.yaw+PI);yield* this.verbs.work(a,()=>V(p1.x-Math.sign(t.x)*.4,.12,p1.z),.4,{crouch:.8});yield* this.along(a,c.track,1,0,u=>{lay(u);hold(1-.55*u);});lay(0);yield* this.moves.setDown(a,c.coil,V(p0.x+.55,.1,p0.z),0);this.showCable(c,0);}
+  if(out){yield* this.moves.walk(a,[[p0.x,AISLE[t.end]],[p0.x,p0.z]],p0.yaw);yield* this.moves.pickUp(a,c.coil,.92);yield* this.along(a,c.track,0,1,u=>{lay(u);hold(1-.55*u);});c.coil.visible=false;lay(1);yield* this.verbs.work(a,()=>V(p1.x+Math.sin(p1.yaw)*.4,.25,p1.z),.5,{crouch:.7});}
+  else{yield* this.moves.walk(a,[[p1.x-on*2,LANES['west-lights'].out],[p1.x,p1.z]],p1.yaw+PI);yield* this.verbs.work(a,()=>V(p1.x-on*.4,.12,p1.z),.4,{crouch:.8});yield* this.along(a,c.track,1,0,u=>{lay(u);hold(1-.55*u);});lay(0);yield* this.moves.setDown(a,c.coil,V(p0.x+.55,.1,p0.z),0);this.showCable(c,0);}
  }
  private *along(a:Actor,track:Track,from:number,to:number,each:(u:number)=>void):Script{const L=track.length,back=to<from;let far=0;while(far<L){const dt=yield,on=Math.min(L,far+SITE_WALK*dt*Math.min(1,.4+far*2)),u=lerp(from,to,on/L),q=track.at(u*L);if(this.moves.free(a,q.x,q.z)){far=on;a.root.position.set(q.x,0,q.z);a.root.rotation.y=spin(a.root.rotation.y,q.yaw+(back?PI:0),Math.min(1,dt*9));}each(lerp(from,to,far/L));}}
  private *fenceRun(t:Task,out:boolean,crew:Actor[]):Script{
   const f=this.fences.get(t.id)!,on=.42,by=out?-1:1,face=(s:number)=>s*PI/2;
-  const grip=(a:Actor,p:T.Object3D,reach:number,crouch=0)=>{const y=a.root.rotation.y,fx=Math.sin(y),z=p.position.z+f.n*.045;this.verbs.step(a,crouch,reach,1,this.verbs.wrists(a,[V(a.root.position.x+fx*.3,1.02+p.position.y-crouch*.2,z),V(a.root.position.x-fx*.12,1.02+p.position.y-crouch*.2,z)]));};
+  const grip=(a:Actor,p:T.Object3D,reach:number,crouch=0)=>{const y=a.root.rotation.y,fx=Math.sin(y),z=p.position.z+.045;this.verbs.step(a,crouch,reach,1,this.verbs.wrists(a,[V(a.root.position.x+fx*.3,1.02+p.position.y-crouch*.2,z),V(a.root.position.x-fx*.12,1.02+p.position.y-crouch*.2,z)]));};
   const one=(a:Actor,i:number,delay:number)=>function*(this:RiversideScene):Script{
-   yield* wait(delay);const p=f.panels[i],s=this.stackAt(f,i),q=this.slotAt(f,i),from=out?s:q,to=out?q:s,yaw=face(out?f.side:-f.side),lane=f.z+f.n*1.3;
+   yield* wait(delay);const p=f.panels[i],s=this.stackAt(f,i),q=this.slotAt(f,i),from=out?s:q,to=out?q:s,yaw=face(out?f.side:-f.side),lane=FENCE.z+BEHIND;
    // One pair of hands at the stack at a time.
    const stack=function*(idle:()=>void):Script{while(f.busy&&f.busy!==a||f.due!==i){yield;idle();}f.busy=a;};if(out)yield* stack(()=>this.verbs.step(a));
-   yield* this.moves.walk(a,[[from.x,lane],[from.x,from.z+f.n*on]],yaw);this.loaded.add(a);yield* tween(.25,u=>grip(a,p,u));const low=p.position.y;yield* tween(.25,u=>{p.position.y=lerp(low,.16,u);grip(a,p,1);});
-   const bring=()=>{a.root.rotation.y=yaw;p.position.set(a.root.position.x,.16,a.root.position.z-f.n*on);grip(a,p,1);},half:Point=[out?lerp(from.x,to.x,.5):i?to.x+f.side*1.9:to.x,(from.z+to.z)/2+f.n*on];
-   yield* this.moves.walk(a,[half],null,1.75,bring);if(out){f.busy=undefined;f.due=i+by;}else yield* stack(bring);yield* this.moves.walk(a,[[to.x,to.z+f.n*on]],null,1.75,bring);
+   yield* this.moves.walk(a,[[from.x,lane],[from.x,from.z+on]],yaw);this.loaded.add(a);yield* tween(.25,u=>grip(a,p,u));const low=p.position.y;yield* tween(.25,u=>{p.position.y=lerp(low,.16,u);grip(a,p,1);});
+   const bring=()=>{a.root.rotation.y=yaw;p.position.set(a.root.position.x,.16,a.root.position.z-on);grip(a,p,1);},half:Point=[out?lerp(from.x,to.x,.5):i?to.x+f.side*1.9:to.x,(from.z+to.z)/2+on];
+   yield* this.moves.walk(a,[half],null,1.75,bring);if(out){f.busy=undefined;f.due=i+by;}else yield* stack(bring);yield* this.moves.walk(a,[[to.x,to.z+on]],null,1.75,bring);
    const end=out?.075:.02;yield* tween(.3,u=>{p.position.set(to.x,lerp(.16,end,u),to.z);grip(a,p,1);});yield* tween(.2,u=>grip(a,p,1-u));this.loaded.delete(a);this.restPanel(f,i,out);if(!out){yield* this.moves.walk(a,[[to.x-f.side*(.6+.6*crew.indexOf(a)),lane]]);f.busy=undefined;f.due=i+by;}
   }.call(this);
-  const clip=(a:Actor,i:number)=>function*(this:RiversideScene):Script{const x=f.side*(FENCE.gate/2+FENCE.pitch*(i+1));yield* this.moves.walk(a,[[x,f.z+f.n*1.2],[x,f.z+f.n*.52]],f.n>0?PI:0,2);yield* this.verbs.work(a,()=>V(x,1.42,f.z+f.n*.1),.6,{crouch:0,spread:.07,turn:.05});f.clips[i].visible=out;}.call(this);
+  const clip=(a:Actor,i:number)=>function*(this:RiversideScene):Script{const x=f.gate+f.side*(FENCE.gate/2+FENCE.pitch*(i+1)),z=FENCE.z;yield* this.moves.walk(a,[[x,z+BEHIND],[x,z+.52]],PI,2);yield* this.verbs.work(a,()=>V(x,1.42,z+.1),.6,{crouch:0,spread:.07,turn:.05});f.clips[i].visible=out;}.call(this);
   f.due=out?FENCE.mine-1:0;const [a,b]=crew,seq=function*(...g:Script[]):Script{for(const s of g)yield* s;};
   if(out){yield* all(seq(one(a,2,0),one(a,0,0)),one(b,1,1.3));yield* all(clip(a,2),seq(clip(b,1),clip(b,0)));}
   else{yield* all(clip(a,2),seq(clip(b,1),clip(b,0)));yield* all(seq(one(a,0,0),one(a,2,.6)),one(b,1,1.1));}
  }
  /** Every crew walks back from the line to its safe place, or returns to work. */
- async clearCrews(clear:boolean){for(const pool of ['eye','far','pyro'] as const)this.pools[pool].forEach((a,i)=>{if(this.busy.has(a)&&!this.strolling.has(a))return;this.strolling.delete(a);const to=(clear?CLEAR:WAIT)[pool][i];this.busy.set(a,this.moves.walk(a,pool==='pyro'?clear?[[a.root.position.x,AISLE.pyro],[9.3,AISLE.pyro],[9.3,-6.1],[to[0],-6.1],to]:[[a.root.position.x,-6.1],[9.3,-6.1],[9.3,AISLE.pyro],[to[0],AISLE.pyro],to]:[[a.root.position.x,AISLE[pool]],[to[0],AISLE[pool]],to],pool==='far'?PI:0));});}
+ async clearCrews(clear:boolean){for(const pool of POOLS)this.pools[pool].forEach((a,i)=>{if(this.busy.has(a)&&!this.strolling.has(a))return;this.strolling.delete(a);const to=(clear?CLEAR:WAIT)[pool][i];this.busy.set(a,this.moves.walk(a,pool==='pyro'?clear?[[a.root.position.x,AISLE.pyro],[9.3,AISLE.pyro],[9.3,-6.1],[to[0],-6.1],to]:[[a.root.position.x,-6.1],[9.3,-6.1],[9.3,AISLE.pyro],[to[0],AISLE.pyro],to]:[[a.root.position.x,AISLE[pool]],[to[0],AISLE[pool]],to],0));});}
  radioCheck(){for(const a of this.pools.pyro){if(this.busy.has(a))continue;const verbs=this.verbs;this.busy.set(a,(function*():Script{const ear=():T.Vector3[]=>[V(-.15,1.0,.2),V(.17,1.5,.1)];yield* tween(.3,u=>verbs.step(a,0,u,.9,ear()));yield* wait(1.2);yield* tween(.3,u=>verbs.step(a,0,1-u,.9,ear()));})());}}
  fire(cue:number){this.fired.push({cue,at:this.time});}
  async sendVans(){
@@ -280,26 +283,26 @@ export class RiversideScene{
    add(-7.6,2.7,3);add(7.6,2.7,3);return {pts,dir:V(this.camera.aspect<1.2?.8:.2,.4,1),fill:.9};
   }
   if(stage?.called&&!this.overview){pts.push(V(-8.4,0,3),V(8.4,0,3),V(0,13,0));return {pts,dir:V(.08,.12,1),fill:.95};}
-  if(look==='show'){pts.push(V(-13,1,0),V(13,1,0),V(0,28.5,0),V(-9,0,20),V(9,0,20));return {pts,dir:V(.1,.2,1),fill:.95};}
-  if(look==='river'){add(-14,2,2);add(14,2,2);add(-13,30,2);add(13,30,2);return {pts,dir:V(.12,.5,1),fill:.9};}
+  if(look==='show'){const near=stage?.id==='show'?PUBLIC.front:20;/* down to the crowd line once they are in */pts.push(V(-13,1,0),V(13,1,0),V(0,28.5,0),V(-9,0,near),V(9,0,near));return {pts,dir:V(.1,.2,1),fill:.95};}
+  if(look==='river'){add(-20,2.7,2);add(27,2.7,2);add(-15,-5,2);add(32,-5,2);/* upright, from along the bank, which brings the whole length of it in */return {pts,dir:this.camera.aspect<1.2?V(1.15,.62,1):V(.12,.5,1),fill:.9};}
   const claimed=this.claimed,open=openTasks(this.state,claimed),group=open.length?stageTasks(stage!).filter(t=>t.group===open[0].group&&t.kit===open[0].kit):ALL_TASKS.filter(t=>claimed.includes(t.id));
   // Nothing left to tap: go with somebody who has kit in their hands, then the next.
   if(!open.length&&this.busy.size){
-   if(!this.lead||!this.loaded.has(this.lead)){const was=this.lead,at=[...this.busy.keys()],same=(a:Actor)=>!was||this.poolFor(a)===this.poolFor(was);/* stay on the bank being watched while it has work */if(!was||!at.some(a=>same(a)&&!this.strolling.has(a)&&!this.loaded.has(a))||at.some(a=>same(a)&&this.loaded.has(a)))this.lead=at.find(a=>same(a)&&this.loaded.has(a))??at.find(a=>this.loaded.has(a))??(this.lead&&this.busy.has(this.lead)?this.lead:at[0]);else if(!this.busy.has(was))this.lead=at.find(same);}
-   const p=this.lead!.root.position;add(p.x,p.z,2,this.camera.aspect<1.2?1.9:3.4);return {pts,dir:V(.06,p.z>15?.44:.5,1),fill:.86};
+   if(!this.lead||!this.loaded.has(this.lead)){const was=this.lead,at=[...this.busy.keys()],same=(a:Actor)=>!was||this.poolFor(a)===this.poolFor(was);/* stay at the end being watched while it has work */if(!was||!at.some(a=>same(a)&&!this.strolling.has(a)&&!this.loaded.has(a))||at.some(a=>same(a)&&this.loaded.has(a)))this.lead=at.find(a=>same(a)&&this.loaded.has(a))??at.find(a=>this.loaded.has(a))??(this.lead&&this.busy.has(this.lead)?this.lead:at[0]);else if(!this.busy.has(was))this.lead=at.find(same);}
+   const p=this.lead!.root.position;add(p.x,p.z,2,this.camera.aspect<1.2?1.9:3.4);return {pts,dir:V(.06,.5,1),fill:.86};
   }
-  for(const t of group){const home=t.kit==='fence'?this.fences.get(t.id)!:null;add(t.x,t.z,t.kit==='fence'?2:1.2,t.kit==='fence'?4.4:t.kit==='cable'?3.6:.8);if(home&&!home.clips.length)add(0,home.z);}
+  for(const t of group){const home=t.kit==='fence'?this.fences.get(t.id)!:null;add(t.x,t.z,t.kit==='fence'?2:1.2,t.kit==='fence'?4.4:t.kit==='cable'?3.6:.8);if(home&&!home.clips.length)add(home.gate,FENCE.z);}
   // A narrow screen stays on the marks while there are any, so they never crowd.
   if(this.camera.aspect>1.2)for(const [a] of this.busy)if(!group.length||poolOf(group[0])===this.poolFor(a))add(a.root.position.x,a.root.position.z,1.9,.6);
   if(this.camera.aspect>1.2&&!this.busy.size&&group.length){const t=group[0],w=WAIT[poolOf(t)][0];add(w[0],w[1],1.9,.6);if(t.kit==='dolly'||t.kit==='flame'){const v=vanFor(t);add(v.x-v.out,v.z,1.9,.6);}}
-  const bank=group[0]?.bank??'eye';return {pts,dir:bank==='eye'?V(.06,.56,1):V(.05,.62,1),fill:.86};
+  return {pts,dir:V(.06,.56,1),fill:.86};
  }
  /** Upright phones look along the bank, which brings a long line in close. */
  private get lookingAtWork(){return !this.overview&&stageOf(this.state)?.look==='work';}
  private lead?:Actor;
- private poolFor(a:Actor):Pool{return (['eye','far','pyro'] as const).find(p=>this.pools[p].includes(a))!;}
+ private poolFor(a:Actor):Pool{return POOLS.find(p=>this.pools[p].includes(a))!;}
  private view(dt:number){
-  const {pts,dir,fill}=this.frame();if(!pts.length)return;dir.normalize().applyAxisAngle(V(0,1,0),this.look+(this.camera.aspect<1.2&&this.lookingAtWork?(focusZ(pts)>15?.42:.72):0));const right=V(dir.z,0,-dir.x).normalize(),up=dir.clone().cross(right),b=new T.Box3().setFromPoints(pts),focus=b.getCenter(V(0,0,0)),tv=Math.tan(this.camera.fov*PI/360)*fill,th=tv*this.camera.aspect;
+  const {pts,dir,fill}=this.frame();if(!pts.length)return;dir.normalize().applyAxisAngle(V(0,1,0),this.look+(this.camera.aspect<1.2&&this.lookingAtWork?.72:0));const right=V(dir.z,0,-dir.x).normalize(),up=dir.clone().cross(right),b=new T.Box3().setFromPoints(pts),focus=b.getCenter(V(0,0,0)),tv=Math.tan(this.camera.fov*PI/360)*fill,th=tv*this.camera.aspect;
   let far=9;for(const p of pts){const q=p.clone().sub(focus),z=q.dot(dir);far=Math.max(far,z+Math.abs(q.dot(right))/th,z+Math.abs(q.dot(up))/tv);}
   // Upright, the work sits low in the picture with the site rising behind it.
   if(this.camera.aspect<1.2&&this.lookingAtWork)focus.addScaledVector(up,far*tv*.3);

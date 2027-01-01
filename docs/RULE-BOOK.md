@@ -68,6 +68,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 83. **Up to the wheel by hand, on the visitors' own walkway.** One person leans into it on the slope. The units queue nose to tail along the rail and close up at the top, where the straps come off and lie on the board with the cables. (30 Dec 2026, seen)
 84. **Three to put one in a pod.** One in the pod's doorway bends down, takes the front of the board low and walks backwards. Two outside push, bent low, over the yellow strip and the step: about four seconds. The supervisor follows it in, they roll it past the bench to the far end, and the pod moves on all the time. (30 Dec 2026, seen)
 86. **The riverside show runs on one colour wave.** The big wheel, the rails, the water by the banks and all the beams take their colour from the same slow sweep, about three seconds a turn. The flames stay the brightest thing and keep their own colour. This look is approved: change nothing in it without asking. (31 Dec 2026)
+87. **Every light stands on the wheel's bank.** Lights, flames, cable, vans and crew are all on the big wheel's side of the river, either end of the wheel. The public watch from the other side. The big wheel has 32 pods. (31 Dec 2026)
 
 ## Rubbish and cleaning
 33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
