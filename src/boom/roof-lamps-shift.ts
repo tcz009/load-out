@@ -19,7 +19,7 @@ import {BanksmanWalk} from './banksman-walk';
 import {carryLamp,type Carry} from './basket-crew';
 import {BoomAssist} from './boom-assist';
 import {BOOM,BoomMotion,CLEAR,HOMING,boomRect,lineUp,type BoomInput} from './boom-motion';
-import {ACTS,BAY,FIELD,LAMPS,PERSON,SAVE_KEY,SHIFTS,STAGE,beginShift,guideSolid,inBay,lampById,lampSpot,onPark,readSave,score,seat,signalFor,solidsOf,unlocked,type Act,type Lamp,type Phase,type RoofSave,type Signal} from './boom-plan';
+import {ACTS,BAY,FIELD,LAMPS,PERSON,SAVE_KEY,SHIFTS,STAGE,beginShift,gently,guideSolid,inBay,lampById,lampHint,lampSpot,onPark,readSave,score,seat,signalFor,solidsOf,unlocked,type Act,type Lamp,type Phase,type RoofSave,type Signal} from './boom-plan';
 import {BoomRig,type Grip} from './boom-rig';
 import {RoofVenue,loadRoofArt,type RoofArt} from './boom-venue';
 import '../barrier/barrier-shift.css';
@@ -133,17 +133,18 @@ export class RoofLampsShift{
   if(!this.active){this.motion.step(dt,STILL,this.solids);return;}
   const lamp=this.lamp,all=[...this.solids,guideSolid(this.post),...this.guideWalk.walking?[guideSolid(this.guideWalk)]:[],...this.crosser?[this.crosser.solid()]:[]];
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp,this.save.aims[lamp.id]);if(!lamp)this.hand=null;
-  const near=!!lamp&&!this.motion.folded&&seat(p,lamp,this.seated?.08:0).ok;
+  const near=!!lamp&&!this.motion.folded&&seat(p,lamp,this.seated?.02:0).ok;
   if(near!==this.seated){this.seated=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(near)this.audio.play('place');else{this.letGo();this.held=0;}this.hud();}
   const raw=this.controls.read(),down=this.motion.folded,aiming=this.seated&&this.act==='clamp';let input:BoomInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep,sway:raw.steer,push:raw.throttle,reach:-(raw.tilt??0)},hold=this.holding||this.pointers.size>0;
   if(this.assistOn){
-   this.assist??=new BoomAssist();const a=this.assist.next(dt,this.motion,{park:this.park,lamp,hand:this.hand,act:lamp?this.act:null,shift:this.shift,solids:[...this.solids,guideSolid(this.post)],crosser:this.crosser});if(this.turn.over(a.doing+this.save.done+(a.doing==='lamp'?this.act:''))){this.assist=null;input=STILL;hold=false;this.hud();}else{input=a.input;hold=a.hold;this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.stay&&this.crosser&&this.crosser.wait>0)this.crosser.wait=Math.max(this.crosser.wait,.3);
+   this.assist??=new BoomAssist();const a=this.assist.next(dt,this.motion,{park:this.park,lamp,hand:this.hand,act:lamp?this.act:null,shift:this.shift,solids:[...this.solids,guideSolid(this.post)],crosser:this.crosser});if(this.turn.over(a.doing+this.save.done+(a.doing==='lamp'?this.act:''))){this.assist=null;input=STILL;hold=false;this.hud();}else{input=a.input;hold=a.hold;if(this.rig.ready)this.hand?.swing(a.swing.pan,a.swing.tilt);else if(aiming)hold=false;}if(a.stay&&this.crosser&&this.crosser.wait>0)this.crosser.wait=Math.max(this.crosser.wait,.3);
    if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}
   }else if(aiming&&this.hand){
    // Pointing the lamp, the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
-   const look=this.controls.look,fov=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
-   this.hand.swing(raw.steer*.2*dt,-raw.throttle*.13*dt);input={...STILL,lift:raw.lift,reach:input.reach,creep:raw.creep};
+   const look=this.controls.look,fov=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight),on=this.rig.ready?1:0;/* it only moves in two hands */if(!on)hold=false;this.hand.swing(-look.yaw/.006*fov*on,look.pitch/.003*fov*on);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
+   this.hand.swing(raw.steer*.2*dt*on,-raw.throttle*.13*dt*on);input={...STILL,lift:raw.lift,reach:input.reach,creep:raw.creep};
   }else if(this.seated&&hold)input=STILL;
+  if(!this.assistOn&&lamp&&!this.motion.folded)input=gently(input,seat(p,lamp));
   this.input=input;this.save.tally.time+=dt;this.motion.step(dt,input,all);
   if(down!==this.motion.folded)this.hud();
   for(const e of this.motion.events){
@@ -166,7 +167,7 @@ export class RoofLampsShift{
    if(hold&&!tight&&h.miss>this.shift.ring&&this.noteTime<=0)this.say(was>0?'It has slipped off. Bring the light back to the mark.':'Get the light on the mark first.',1.6);
    if(!tight)return;const m=h.miss,good=m<=this.shift.spot;this.save.aims[lamp.id]={pan:h.aim.pan,tilt:h.aim.tilt};this.save.misses[this.save.done]=Math.round(m*1000)/1000;this.yard('kit.butterfly_latch',.9);if(good)this.voice.react(['placement.perfect']);this.say((good?'Spot on. ':Math.round(m*100)+' cm off, but it will do. ')+rule.done,2.4);
   }else{
-   h.step(dt,false,this.shift,this.time);/* nothing comes off, goes on or clicks in before the hands are on it */if(!this.rig.ready&&act!=='check')hold=false;const was=this.held;this.held=clamp(this.held+(hold?dt/rule.hold:-dt*.8),0,1);if(hold&&this.held>was)noise(this.held);if(this.held<1)return;
+   h.step(dt,false,this.shift,this.time);/* nothing comes off, goes on or clicks in before the hands are on it */if(!this.rig.ready)hold=false;const was=this.held;this.held=clamp(this.held+(hold?dt/rule.hold:-dt*.8),0,1);if(hold&&this.held>was)noise(this.held);if(this.held<1)return;
    this.yard(act==='check'?'kit.butterfly_latch':'kit.truss_pin_clack',.85);if(act==='plug')this.flash=.5;this.say(rule.done,2.4);
   }
   this.held=0;this.letGo();this.audio.play(act==='check'?'complete':'place');
@@ -197,12 +198,7 @@ export class RoofLampsShift{
   }
   if(!there&&!this.reachable())return 'Too far from lamp '+l.id+'. '+comeDown();
   if(p.raise<CLEAR+.02)return 'Keep going up, clear of the wheels.';
-  // One thing at a time, the biggest first. The stick is as the driver sees it, facing the stage.
-  const s=seat(p,l),low=s.up<-.7,far=Math.abs(s.across)>.42,back=s.along<-.28;
-  if(low&&(far||back)&&m.basket.floor<3.3)return 'Up you go. Lamp '+l.id+' is over the yellow frame.';
-  if(far)return 'Stick '+(s.across>0?'right':'left')+' to bring the basket round to the frame.';
-  if(back)return 'Stick up to bring it in to the frame.';if(s.along>(s.up<-.2?.2:.28))return 'Too close, you are under the lamp. Stick down a touch.';
-  return s.up<0?'Up a bit more, until the lamp is in reach.':'Too high. Come down to the lamp.';
+  return lampHint(seat(p,l),l.id,m.basket.floor);
  }
  private reachable(){const l=this.lamp,p=this.motion.pose;if(!l)return true;const s=lampSpot(l);return Math.hypot(s.x-p.x,s.z+BOOM.mount-p.z)<BOOM.limit-.05;}
  private readout(){
@@ -256,7 +252,7 @@ export class RoofLampsShift{
  /** Light in the sky: it goes a little with every lamp, and with the clock on the last shift. */
  private dusk(){const [a,b]=this.shift.sky,u=this.shift.doors===null?this.save.done/this.shift.lamps.length:clamp(this.save.tally.time/this.shift.doors,0,1);return lerp(a,b,u);}
  private lights(dt:number){
-  this.carry=null;
+  const held=this.carry;this.carry=null;
   const still=this.reduced,result=this.save.phase==='result',t=this.finale,ids=LAMPS.filter(l=>this.save.aims[l.id]&&!(this.lamp?.id===l.id)).map(l=>l.id);
   const sky=result?1:this.dusk();this.sky+=(sky-this.sky)*(this.cut||still?1:Math.min(1,dt*(result?1.5:.6)));this.venue.light(this.sky);
   const cue=(n:number)=>still?1:clamp((t-1.9-n*.55)/.35,0,1),lamp=this.lamp,acts=this.shift.acts,done=(a:Act)=>acts.indexOf(a)<0||this.save.act>acts.indexOf(a);let i=0;
@@ -264,7 +260,7 @@ export class RoofLampsShift{
    const lit=ids.includes(l.id),now=l.id===lamp?.id,waiting=!lit&&!now&&this.shift.lamps.includes(l.id)&&this.save.phase!=='result',powered=now?done('plug'):!(waiting&&acts.includes('plug'))||waiting&&acts.includes('free');let want=result?lit?cue(i++):0:now&&powered&&done('hang')?this.act==='check'?.55+.45*this.held:this.seated?1:.5:lit?.2:waiting&&!acts.includes('plug')?.4:0;if(!result&&lit&&this.flash>0&&l.id===this.shift.lamps[this.save.done-1])want=this.flash>.9||this.flash<.5?1:.1;
    const was=this.lit.get(l.id)??0,level=Math.abs(want-was)<.004?want:was+(want-was)*Math.min(1,dt*9),rig=this.venue.lamps.get(l.id)!;this.lit.set(l.id,level);rig.level=level;
    // Off its hook it goes down into the basket, and the spare comes up the same way.
-   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;/* from before it comes off until it is back on they stand as for carrying it, so taking hold never starts twice */const carry=now&&(this.act==='free'||this.act==='hang')?carryLamp(hung,this.rig.frame(),this.venue.hook(l.id),Math.PI-(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id)).pan):null;if(now)this.carry=carry;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,carry?.at??null,now&&this.act==='plug'?this.held:0);
+   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;/* from before it comes off until it is back on they stand as for carrying it, so taking hold never starts twice */const turned=this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id),carry=now&&(this.act==='free'||this.act==='hang')?carryLamp(hung,this.rig.frame(),this.venue.hook(l.id),Math.PI-turned.pan,turned.tilt,held):null;if(now)this.carry=carry;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,carry?.at??null,now&&this.act==='plug'?this.held:0);
    const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim,result?1:0);if(carry){rig.pan.rotation.y=carry.yaw;rig.pan.updateMatrixWorld(true);}
   }
   if(result){const start=1.9+ids.length*.55;this.venue.wash(still?1:clamp((t-start)/1.6,0,1));if(!this.told.has('band')&&(still||t>1.2)){this.told.add('band');this.root.querySelector('.pt-stock')!.textContent='That night, under your lamps';this.venue.show(ids);}if(!this.told.has('cheer')&&t>start&&t<30){this.told.add('cheer');this.yard('venue.nye_crowd_cheer',.5);this.audio.play('complete');}
@@ -288,7 +284,7 @@ export class RoofLampsShift{
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3),/* at the crew's quicker speeds the people keep the job's time */job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);/* the basket goes where the machine has it before anybody reaches from it */this.rig.place(p,this.time);this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
-  const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,off:this.act==='check',carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),home:this.venue.plugHome(id)}:null}:null;
+  const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),way:this.venue.plugPath(id)}:null}:null;
   this.rig.sync(job,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
   const c=this.crosser,o=this.crosserActor;o.root.visible=this.carried.visible=!!c&&!result;if(c)this.cast.cross(this.walk,c,this.carried,this.half,job);this.cast.pass(job);
   this.banksman(job);const l=this.lamp,up=this.motion.pose.raise>.02;this.venue.target(this.shift,this.active&&this.motion.folded?this.park:null,l,!this.active||!l||!up||this.close>.7?'off':seat(p,l).ok?'good':'go',this.time,this.reduced);

@@ -31,7 +31,7 @@ const clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60
 export class LampFocusShift{
  readonly root:HTMLElement;
  private save:FocusSave;private motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);private crosser:Crosser|null=null;private solids:Solid[]=[];private hand:LampHand|null=null;private assist:ScissorAssist|null=null;private turn=new CrewTurn();private get assistOn(){return this.turn.on;}
- private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private half:T.Vector3;private cast:TicketCast;private atLamp:AtLamp|null=null;
+ private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();private half:T.Vector3;private cast:TicketCast;/** seconds both hands have been on the lamp */private handsOn=0;private atLamp:AtLamp|null=null;
  private input:LiftInput={throttle:0,steer:0,lift:0};private holding=false;private pointers=new Set<number>();private focusing=false;private clampSound=0;private lastClamp=0;
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private high=0;
  private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private way:WayMarker;
@@ -111,12 +111,12 @@ export class LampFocusShift{
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp);if(!lamp)this.hand=null;
   const near=!!lamp&&!this.motion.lowered&&underLamp(p,this.spot)&&reachSide(p.floor,lamp)===0;
   if(near!==this.focusing){this.focusing=near;this.controls.look={yaw:0,pitch:0,zoom:1};if(!near)this.letGo();this.hud();}
-  const raw=this.controls.read();let input:LiftInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep},hold=this.holding||this.pointers.size>0;
-  if(this.assistOn){this.assist??=new ScissorAssist();const a=this.assist.next(dt,this.motion,{spot:this.spot,hand:this.hand,shift:this.shift,solids:this.solids,crosser:this.crosser});if(this.turn.over(a.doing+this.save.done)){this.assist=null;input={throttle:0,steer:0,lift:0};hold=false;this.hud();}else{input=a.input;hold=a.clamp;this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
+  const raw=this.controls.read();let input:LiftInput={throttle:raw.throttle,steer:raw.steer,lift:raw.lift,creep:raw.creep},hold=this.holding||this.pointers.size>0;/* the lamp only moves in two hands */const on=this.handsOn>.3;
+  if(this.assistOn){this.assist??=new ScissorAssist();const a=this.assist.next(dt,this.motion,{spot:this.spot,hand:this.hand,shift:this.shift,solids:this.solids,crosser:this.crosser});if(this.turn.over(a.doing+this.save.done)){this.assist=null;input={throttle:0,steer:0,lift:0};hold=false;this.hud();}else{input=a.input;hold=a.clamp&&on;if(on)this.hand?.swing(a.swing.pan,a.swing.tilt);}if(a.lost){this.turn.off();this.assist=null;this.say('The crew cannot find a clear way from here. Move it out a little and ask again.',5);this.hud();}}
   else if(this.focusing&&this.hand){
    // Up at the lamp the whole screen is the lamp: it follows the finger, and the stick is for the last few centimetres.
-   const look=this.controls.look,fov=this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight);this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
-   this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};
+   const look=this.controls.look,fov=on?this.camera.fov*Math.PI/180/Math.max(200,this.view.clientHeight):0;if(!on)hold=false;this.hand.swing(-look.yaw/.006*fov,look.pitch/.003*fov);this.controls.look={yaw:0,pitch:0,zoom:look.zoom};
+   if(on)this.hand.swing(input.steer*.2*dt,-input.throttle*.13*dt);input={...input,throttle:0,steer:0};
   }
   this.input=input;this.save.tally.time+=dt;this.motion.step(dt,input,all);
   for(const e of this.motion.events){
@@ -211,7 +211,7 @@ export class LampFocusShift{
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3);/* at the crew's quicker speeds the people keep the job's time */const job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
-  this.rig.lampWork=this.atLamp=lamp&&this.hand?atLamp(this.venue.lamps.get(this.hand.lamp.id)!.tilt,p,lamp.yaw,this.atLamp):null;this.rig.sync(job,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=this.crew.actors[0].root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);
+  this.rig.lampWork=this.atLamp=lamp&&this.hand?atLamp(this.venue.lamps.get(this.hand.lamp.id)!.tilt,p,lamp.yaw,this.atLamp):null;this.rig.sync(job,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);const me=this.rig.skin,at=this.atLamp;/* without a 3D person nobody is waited for */this.handsOn=!me?1:at?.ok&&(['L','R'] as const).every(k=>me.grips[k].weight>=1)?this.handsOn+job:0;if(!at&&me)this.handsOn=0;this.rig.root.visible=this.crew.actors[0].root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);
   const c=this.crosser,o=this.crew.actors[1];o.root.visible=this.carried.visible=!!c&&!result;if(c)this.cast.cross(this.walk,c,this.carried,this.half,job);this.cast.pass(job);
   this.venue.target(this.lamp?.id??null,this.shift);if(result&&this.told.has('band'))this.venue.show(LAMPS.filter(l=>this.save.aims[l.id]).map(l=>l.id));
   this.venue.rings(this.active&&this.high>.4?this.lamp:null,this.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(result?0:p.x,result?-5:p.z);

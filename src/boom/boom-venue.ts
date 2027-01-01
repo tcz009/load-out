@@ -86,7 +86,7 @@ export class RoofVenue{
  /** The lamp's own power lead, in and out, and the safety wire over the truss. */
  private cables(l:Lamp){
   const y=TRUSSES[l.truss].bottom,black=new T.MeshStandardMaterial({color:0x14171b,roughness:.7}),wire=new T.MeshStandardMaterial({color:0xd5dbe0,roughness:.35,metalness:.4}),tube=(pts:T.Vector3[],r:number,m:T.Material)=>{const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,r,6),m);this.root.add(o);return o;};
-  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z-.01),V(l.x-.16,y-.2,l.z-.02),V(l.x-.05,y-.1,l.z)],.013,black),loose=new T.Group(),line=tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.05),V(l.x-.4,y-.44,l.z+.1)],.013,black),shape=(m:T.Mesh):Shape=>({p:(m.geometry.getAttribute('position').array as Float32Array).slice(),n:(m.geometry.getAttribute('normal').array as Float32Array).slice()});line.frustumCulled=false;loose.add(line);const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));this.seat(l,end,0);loose.add(end);this.root.add(loose);
+  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z+.03),V(l.x-.27,y-.27,l.z+.07),V(l.x-.16,y-.24,l.z+.08)],.013,black),loose=new T.Group(),line=tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.07),V(l.x-.4,y-.35,l.z+.14)],.013,black),shape=(m:T.Mesh):Shape=>({p:(m.geometry.getAttribute('position').array as Float32Array).slice(),n:(m.geometry.getAttribute('normal').array as Float32Array).slice()});line.frustumCulled=false;loose.add(line);const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));this.seat(l,end,0);loose.add(end);this.root.add(loose);
   const bond=tube([V(l.x+.03,y-.06,l.z),V(l.x+.12,y-.02,l.z+.03),V(l.x+.13,y+.1,l.z+.02),V(l.x+.05,y+.14,l.z)],.006,wire);this.wires.set(l.id,{plugged,loose,bond,end,hang:shape(line),home:shape(plugged),wire:line,at:0});this.homes.set(l.id,this.lamps.get(l.id)!.pan.position.clone());
  }
  /** How a lamp looks: `hung` 0 is off the truss, stood in the basket, 1 is on its hook; `from` is where it is while it is off; `power` says whether its lead is in. */
@@ -103,7 +103,7 @@ export class RoofVenue{
  private seat(l:Lamp,end:T.Object3D,e:number){const q=plugAt(l,e);end.rotation.z=q.turn;end.position.set(q.x,q.y,q.z);}
  /** Where a hand holds the loose plug. */
  plug(id:number){return this.wires.get(id)!.end.position;}
- plugHome(id:number){const q=plugAt(lampById(id),1);return V(q.x,q.y,q.z);}
+ plugPath(id:number){const l=lampById(id);return [0,.5,1].map(e=>{const q=plugAt(l,e);return V(q.x,q.y,q.z);});}
  /** And which way a thumb lies along it: up while it hangs, towards the lamp once it is home. */
  plugWay(id:number){return V(...plugThumb(this.wires.get(id)!.end.rotation.z));}
  /** A front tower that stands between the player and the basket goes see-through; it can still be touched. */

@@ -66,3 +66,13 @@ it('has a clear way up to every lamp from anywhere that counts as lined up',()=>
    expect({id,x,z,yaw,met:m.events.map(e=>e.id)}).toEqual({id,x,z,yaw,met:[]});}
   expect(tried).toBeGreaterThan(100);}
 });
+
+/** Saves made when the platform still worked lower: 1.38 to 1.78 m under the lamp, up to 30 cm to either side. */
+it('loads a save from the old, lower platform, and it only has to go up a bit',()=>{
+ for(const shift of SHIFTS)for(const [n,id] of shift.lamps.entries())for(const x of [0,.29])for(const under of [1.55,1.65,1.77]){const l=lampById(id),q=lampSpot(l),solids=solidsOf(shift),why=[id,x,under].join(' ');
+  const s=readSave(JSON.stringify({...freshSave(),shift:shift.id,phase:'work',done:n,misses:shift.lamps.slice(0,n).map(()=>.1),aims:Object.fromEntries(shift.lamps.slice(0,n+1).map(i=>[i,aimAt(lampById(i))])),stars:[2,2,0],pose:{...parked(),x:q.x+x,z:q.z,heading:q.heading,floor:l.y-under}}));
+  expect({done:s.done,phase:s.phase},why).toEqual({done:n,phase:'work'});const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);m.restore(s);expect(reachSide(m.pose.floor,l),why).toBe(-1);
+  // By hand from straight under it; from further out than now counts, the crew show it is still a way on.
+  if(!x){for(let i=0;i<200&&reachSide(m.pose.floor,l)<0;i++)m.step(1/60,{throttle:0,steer:0,lift:.5},solids);expect(underLamp(m.pose,q)&&!reachSide(m.pose.floor,l),why).toBe(true);}
+  const c=new ScissorMotion(BAY.x,BAY.z,BAY.heading),a=new ScissorAssist();c.restore(s);let ok=false;for(let t=0;t<120&&!ok;t+=1/40){const o=a.next(1/40,c,{spot:q,hand:new LampHand(l,aimAt(l)),shift,solids,crosser:null});c.step(1/40,o.input,solids);ok=o.doing==='lamp';}expect(ok,'crew '+why).toBe(true);}
+},60000);

@@ -9,13 +9,14 @@ import type {AudioEngine} from '../src/game/audio';
 import {CREW_SKINS,CrewSkin,readCrewTemplate,type CrewSkinId,type CrewTemplate} from '../src/render/crew-skin';
 import {handsOf} from '../src/hoists/truss-cast';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
-import {aimAt,found} from '../src/plant/lamp-focus';
+import {LampHand,aimAt,found} from '../src/plant/lamp-focus';
 import {TicketCast,halfOf} from '../src/plant/ticket-cast';
 import {LampRig} from '../src/scissor/focus-venue';
 import {Crosser,SHIFTS as FOCUS_SHIFTS} from '../src/scissor/scissor-plan';
 import {BoomAssist,boomFor} from '../src/boom/boom-assist';
 import {BOOM,BoomMotion,boomRect,parkedPose,type BoomPose} from '../src/boom/boom-motion';
-import {BAY,LAMPS,PERSON,REACH,SHIFTS,STAGE,guideSolid,lampById,lampSpot,plugAt,plugThumb,solidsOf} from '../src/boom/boom-plan';
+import {followHints} from './roof-hints';
+import {BAY,LAMPS,PERSON,REACH,SHIFTS,STAGE,guideSolid,lampById,lampSpot,plugAt,plugThumb,seat,solidsOf} from '../src/boom/boom-plan';
 import {BanksmanWalk} from '../src/boom/banksman-walk';
 import {BoomRig} from '../src/boom/boom-rig';
 import {carryLamp} from '../src/boom/basket-crew';
@@ -77,36 +78,55 @@ describe('the rigger in the basket',()=>{
   const ahead=go(2,1),back=go(3,-1),looking=!!s.watch;go(.3,0);const held=go(.1,0);go(1.2,0);const rest=s.watch,after=go(2,1);
   say('looks back',{ahead,back,held,after,gap});end();expect(Math.abs(ahead)).toBeLessThan(20);expect(looking).toBe(true);expect(back).toBeLessThan(-75);expect(held).toBeLessThan(-70);expect(rest).toBeNull();expect(Math.abs(after)).toBeLessThan(20);expect(gap).toBeLessThan(.02);
  },60000);
- it('has both hands on the lamp wherever the basket may stop, and never goes through the rail',async()=>{
-  const {rig,s,scene,end}=await setup(),bad:string[]=[];let gap=0,bend=0,deep=9,off=0,railed=0,n=0,t=0;
-  for(const lamp of [LAMPS[0],LAMPS[1],LAMPS[4]]){const lit=new LampRig(lamp,light,new T.Texture(),scene,STAGE);for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,-.1,0,.15,REACH.along])for(const up of [REACH.high,REACH.best,REACH.low])for(const yaw of [-REACH.yaw,0,REACH.yaw])for(const aim of [aimAt(lamp),found(lamp)]){
-   lit.aim(aim);const p=at(lamp,x,z,up,yaw),name=[x,z,up,yaw,aim.pan.toFixed(2)].join(' ');n++;
-   for(let i=0;i<110;i++){rig.work3d={tilt:lit.tilt,yaw:Math.PI-aim.pan,off:false,carry:null,plug:null};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);}scene.updateMatrixWorld(true);
-   const h=handsOf(s),b=rig.frame(),g=Math.max(...h.gap),on=s.grips.L.weight>=1&&s.grips.R.weight>=1,w=Math.max(...h.bend.map(deg));gap=Math.max(gap,g);bend=Math.max(bend,w);if(!on||g>.02||w>52)bad.push(name+' gap '+h.gap.map(v=>v.toFixed(3))+' bend '+w.toFixed(0)+' on '+on);
-   for(const side of ['L','R']){const near=skinOf(s,side,q=>{lit.tilt.worldToLocal(q);return q.z>-.23&&q.z<.157?(Math.hypot(q.x,q.y)-.097)*1.15:9;});{if(s.grips[side as 'L'].at.y<1.02){railed++;continue;}if(near<-.018)bad.push(name+' '+side+' in the lamp '+near.toFixed(3));deep=Math.min(deep,near);off=Math.max(off,near);}
-    const a=s.root.getObjectByName('forearm'+side)!.getWorldPosition(V()),c=s.root.getObjectByName('hand'+side)!.getWorldPosition(V());if(near<.1)for(let u=0;u<=1;u+=.1){const q=rig.basket.worldToLocal(a.clone().lerp(c,u));if(Math.hypot(q.z-.39,q.y-1.1)<.05)bad.push('arm in the rail '+name);}}
-   const belly=rig.basket.worldToLocal(s.root.getObjectByName('hips')!.getWorldPosition(V()));if(belly.z>.26)bad.push('body in the rail '+name+' '+belly.z.toFixed(2));}}
-  say('lamp',{n,gap,bend,deep,off,railed},'\n'+bad.join('\n'));end();expect(bad).toEqual([]);expect(deep).toBeGreaterThan(-.018);expect(off).toBeLessThan(.02);expect(railed).toBeLessThan(n*2*.4);
- },180000);
+ /** Hands, arms and body at a lamp: what is wrong, and the worst of each. */
+ const look=(rig:BoomRig,s:CrewSkin,lit:LampRig,plug:boolean,most:{gap:number;bend:number;deep:number;off:number;arm:number})=>{
+  const bad:string[]=[],h=handsOf(s),on=s.grips.L.weight>=1&&s.grips.R.weight>=1,g=Math.max(...h.gap),w=Math.max(...h.bend.map(deg));most.gap=Math.max(most.gap,g);most.bend=Math.max(most.bend,w);if(!on||!rig.ready)bad.push('hands not on it');if(g>.02)bad.push('gap '+h.gap.map(v=>v.toFixed(3)));if(w>52)bad.push('bend '+h.bend.map(b=>deg(b).toFixed(0)));
+  for(const side of plug?['R']:['L','R']){const near=skinOf(s,side,q=>{lit.tilt.worldToLocal(q);return q.z>-.23&&q.z<.157?(Math.hypot(q.x,q.y)-.097)*1.15:9;});if(near<-.018)bad.push(side+' in the lamp '+near.toFixed(3));if(near>.02)bad.push(side+' off the lamp '+near.toFixed(3));most.deep=Math.min(most.deep,near);most.off=Math.max(most.off,near);}
+  for(const side of ['L','R']){const bone=(n:string)=>s.root.getObjectByName(n+side)!.getWorldPosition(V()),a=bone('forearm'),c=bone('hand');most.arm=Math.max(most.arm,bone('upper_arm').distanceTo(a)+a.distanceTo(c));for(let u=0;u<=1;u+=.1){const q=rig.basket.worldToLocal(a.clone().lerp(c,u));if(Math.hypot(q.z-.39,q.y-1.1)<.05)bad.push('arm in the rail');}}
+  const in3=(n:string)=>rig.basket.worldToLocal(s.root.getObjectByName(n)!.getWorldPosition(V())),belly=in3('hips'),feet=rig.basket.worldToLocal(s.actor.root.position.clone());if(belly.z>.26)bad.push('body in the rail '+belly.z.toFixed(2));if(Math.abs(feet.x)>.52||feet.z>.24||feet.z<-.22||feet.x>.24&&feet.z>0)bad.push('feet off the free floor');
+  const hat=s.root.getObjectByName('head')!.getWorldPosition(V());hat.y+=.1;const e=lit.tilt.worldToLocal(hat),away=Math.hypot(e.x,e.y,Math.max(0,-.2-e.z,e.z-.16));if(away<.2)bad.push('head in the lamp '+away.toFixed(2));return [...new Set(bad)];};
+ const PLUG=(l:typeof LAMPS[number],e:number)=>{const at=(n:number)=>{const q=plugAt(l,n);return V(q.x,q.y,q.z);};return {at:at(e),thumb:V(...plugThumb(plugAt(l,e).turn)),way:[at(0),at(.5),at(1)]};};
+ it('has both hands on the lamp wherever the basket may stop, and the plug in the left one: nobody is left holding the rail',async()=>{
+  const {rig,s,scene,end}=await setup(),bad:string[]=[],most={gap:0,bend:0,deep:9,off:0,arm:0},plugged={gap:0,bend:0,deep:9,off:0,arm:0};let n=0,t=0;const edge=.019;
+  for(const lamp of [LAMPS[0],LAMPS[1],LAMPS[4]]){const lit=new LampRig(lamp,light,new T.Texture(),scene,STAGE);for(const x of [-REACH.across-edge,0,REACH.across+edge])for(const z of [-REACH.along-edge,-.05,0,.03,REACH.short+edge])for(const up of [REACH.high-edge,REACH.best,REACH.low+edge])for(const yaw of [-REACH.yaw,0,REACH.yaw])for(const aim of [found(lamp),aimAt(lamp)]){
+   lit.aim(aim);const p=at(lamp,x,z,up,yaw),name=[lamp.id,x,z,up.toFixed(2),yaw,aim.pan.toFixed(2)].join(' '),run=(k:number,plug:ReturnType<typeof PLUG>|null)=>{for(let i=0;i<k;i++){rig.work3d={tilt:lit.tilt,yaw:Math.PI-aim.pan,carry:null,plug};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);}scene.updateMatrixWorld(true);};n++;
+   run(130,null);for(const b of look(rig,s,lit,false,most))bad.push(name+' '+b);if(aim.pan!==found(lamp).pan)continue;
+   for(const e of [0,.5,1]){run(e?45:110,PLUG(lamp,e));for(const b of look(rig,s,lit,true,plugged))bad.push(name+' plug '+e+' '+b);}}}
+  say('lamp',{n,...most},'plug',plugged,bad.length,'\n'+bad.slice(0,40).join('\n'));end();expect(n).toBe(810);expect(bad).toEqual([]);
+ },400000);
+ it('reaches from where the crew really stop for every lamp of every shift, and from where a player stops who only follows the hints',async()=>{
+  const {rig,s,scene,end}=await setup(),bad:string[]=[],most={gap:0,bend:0,deep:9,off:0,arm:0},where:string[]=[];let t=0;
+  for(const shift of SHIFTS)for(const [i,id] of shift.lamps.entries())for(const who of ['crew','player'] as const){
+   const l=lampById(id),park=shift.parks[shift.from[i]],solids=solidsOf(shift),m=new BoomMotion(park),a=new BoomAssist();let ok=0,spent=0,touched=0;const words=new Set<string>();
+   if(who==='player'){const h=followHints(m,l,solids);ok=h.there?.9:0;spent=h.time;touched=h.touched;h.words.forEach(w=>words.add(w));}
+   else for(;spent<90&&ok<.3;spent+=DT){const now=seat(m.pose,l);let input={...STILL};
+    {const o=a.next(DT,m,{park,lamp:l,hand:new LampHand(l),act:shift.acts[0],shift,solids,crosser:null});input=o.input;ok=o.hold||o.doing==='lamp'&&m.still?ok+DT:0;}
+    m.step(DT,input,solids);touched+=m.events.filter(e=>e.kind==='touch'||e.kind==='bump').length;m.events=[];}
+   if(touched)bad.push(who+' shift '+shift.id+' lamp '+id+' touched '+touched);
+   const q=seat(m.pose,l,.02),name=[who,'shift',shift.id,'lamp',id].join(' ');where.push(name+' '+[q.across,q.along,REACH.best-q.up].map(v=>v.toFixed(2)).join(' ')+' '+spent.toFixed(0)+'s');if(!q.ok||ok<.3){bad.push(name+' never got there: '+[...words].join(' / '));continue;}
+   const lit=new LampRig(l,light,new T.Texture(),scene,STAGE),from=found(l),to=aimAt(l);let steps=0,was=false;
+   for(let u=0,late=0;u<1&&late<900;late++){if(rig.ready)u=Math.min(1,u+1/240);const aim={pan:from.pan+(to.pan-from.pan)*Math.max(0,u*1.6-.6),tilt:from.tilt+(to.tilt-from.tilt)*Math.max(0,u*1.6-.6)};lit.aim(aim);rig.work3d={tilt:lit.tilt,yaw:Math.PI-aim.pan,carry:null,plug:null};rig.sync(DT,m.pose,STILL,null,t+=DT,true);s.update(DT);if(was&&!rig.ready)steps++;was=rig.ready;}
+   where.push('   steps again while it turns: '+steps);if(steps>2)bad.push(name+' shuffles '+steps);for(let k=0;k<90;k++){rig.sync(DT,m.pose,STILL,null,t+=DT,true);s.update(DT);}scene.updateMatrixWorld(true);for(const b of look(rig,s,lit,false,most))bad.push(name+' '+b);if(shift.acts.includes('plug'))for(const e of [0,1]){for(let k=0;k<110;k++){rig.work3d={tilt:lit.tilt,yaw:Math.PI-to.pan,carry:null,plug:PLUG(l,e)};rig.sync(DT,m.pose,STILL,null,t+=DT,true);s.update(DT);}scene.updateMatrixWorld(true);for(const b of look(rig,s,lit,true,most))bad.push(name+' plug '+b);}}
+  say('stops',most,'\n'+where.join('\n')+'\n'+[...new Set(bad)].slice(0,30).join('\n'));end();expect([...new Set(bad)]).toEqual([]);
+ },300000);
  it('takes a broken lamp down and hangs the spare in both hands, over the rail, without a jerk; then plugs it in',async()=>{
-  const all={gap:0,/* the furthest the basket may stop: fingertips only */corner:0,turn:0,head:0,low:9,rail:9,plug:0};
-  for(const l of [LAMPS[4],LAMPS[5]])for(const [x,z] of [[0,0],[.3,-.2],[-.3,.2],[.42,.28],[-.42,-.28]]){
-   const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim={pan:.2,tilt:.8},p=at(l,x,z,REACH.best),see=new Watch();let t=0;
-   const run=(secs:number,hung:(u:number)=>number,plug=false)=>{for(let i=0;i<secs*60;i++){const h=hung((i+1)/(secs*60));lit.pan.position.copy(home);lit.aim(aim);const carry=h<1?carryLamp(h,rig.frame(),home,Math.PI-aim.pan):null;if(carry){lit.pan.position.copy(carry.at);lit.pan.rotation.y=carry.yaw;lit.pan.updateMatrixWorld(true);}
-     const q=plugAt(l,(i+1)/(secs*60)),at=V(q.x,q.y,q.z);
-     rig.work3d={tilt:lit.tilt,yaw:carry?.yaw??Math.PI-aim.pan,off:false,carry,plug:plug?{at,thumb:V(...plugThumb(q.turn)),home:V(plugAt(l,1).x,plugAt(l,1).y,plugAt(l,1).z)}:null};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);if(t<2)continue;see.see(s);
-     if(rig.ready&&!plug){const g=Math.max(...handsOf(s).gap);if(x===.42)all.corner=Math.max(all.corner,g);else all.gap=Math.max(all.gap,g);}if(plug&&i>30)all.plug=Math.max(all.plug,...handsOf(s).gap);
-     if(carry){const q=rig.basket.worldToLocal(carry.at.clone());all.low=Math.min(all.low,q.y);/* clear of the top rail and the end and back of the basket */all.rail=Math.min(all.rail,Math.hypot(q.z-.39,q.y-1.1)-.02,...q.y<1.35?[.37-q.z,q.z+.37,q.x+.86]:[9]);}}};
-   run(2.2,()=>1);run(1.5,u=>1-u);run(.5,()=>0);run(1.6,u=>u);run(.5,()=>1);run(1.2,()=>1,true);all.turn=Math.max(all.turn,see.turn);all.head=Math.max(all.head,see.head);end();}
-  say('carry',all);expect(all.gap).toBeLessThan(.02);expect(all.corner).toBeLessThan(.1);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
+  const slips:string[]=[],all={gap:0,turn:0,head:0,low:9,rail:9,plug:0};
+  for(const l of [LAMPS[4],LAMPS[5]])for(const [x,z,up] of [[0,0,REACH.best],...[-1,1].flatMap(i=>[-1,1].flatMap(k=>[REACH.high,REACH.low].map(y=>[i*REACH.across,k<0?-REACH.along:REACH.short,y])))]){
+   const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim={pan:.2,tilt:.8},p=at(l,x,z,up),see=new Watch();let t=0,was:ReturnType<typeof carryLamp>|null=null;
+   let lead=0,wired=0;const run=(secs:number,hung:(u:number)=>number,plug=false)=>{for(let i=0;i<secs*60;i++){const h=hung((i+1)/(secs*60));lit.pan.position.copy(home);lit.aim(aim);const carry=h<1?carryLamp(h,rig.frame(),home,Math.PI-aim.pan,aim.tilt,was):null;was=carry;if(carry){lit.pan.position.copy(carry.at);lit.pan.rotation.y=carry.yaw;lit.pan.updateMatrixWorld(true);}
+     rig.work3d={tilt:lit.tilt,yaw:carry?.yaw??Math.PI-aim.pan,carry,plug:plug?PLUG(l,rig.ready?Math.min(1,lead+=1/50):lead):null};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);if(t<2)continue;const fast=see.head;see.see(s);if(see.head>fast&&see.head>1.7)slips.push([l.id,x,z,up,plug?'plug':'hung',h.toFixed(2),'head',see.head.toFixed(2)].join(' '));
+     if(rig.ready){const g=Math.max(...handsOf(s).gap);if(plug){all.plug=Math.max(all.plug,g);wired=Math.min(1,lead);}else{if(g>.02)slips.push([l.id,x,z,up,'hung',h.toFixed(2),g.toFixed(3)].join(' '));all.gap=Math.max(all.gap,g);}}
+     if(carry){const q=rig.basket.worldToLocal(carry.at.clone());all.low=Math.min(all.low,q.y);/* clear of the top rail and the end and back of the basket */all.rail=Math.min(all.rail,Math.hypot(q.z-.39,q.y-1.1)-.02,...q.y<1.24?[.37-q.z,q.z+.37,q.x+.86]:[9]);}}};
+   run(2.2,()=>1);run(1.5,u=>1-u);run(.5,()=>0);run(1.6,u=>u);run(.5,()=>1);run(3,()=>1,true);expect(wired,'plugged '+[x,z,up]).toBe(1);all.turn=Math.max(all.turn,see.turn);all.head=Math.max(all.head,see.head);end();}
+  say('carry',all,'\n'+slips.slice(0,30).join('\n'));expect(all.gap).toBeLessThan(.02);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
   // Straight from its hook to the floor, as it was, it goes through the rail.
   let old=9;for(let u=0;u<=1;u+=.02){const k=u*u*(3-2*u),y=.35+(1.55-.35)*k,zz=.1+(.75-.1)*k;old=Math.min(old,Math.hypot(zz-.39,y-1.1)-.02);}expect(old).toBeLessThan(.17);
  },180000);
  it('gets a lamp off and the spare on from anywhere the basket may stop, however slow the pictures come',async()=>{
-  const l=LAMPS[5],slow:string[]=[];for(const dt of [DT,.1,.3])for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,0,REACH.along])for(const up of [REACH.high,REACH.best,REACH.low]){
-   const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim=found(l),p=at(l,x,z,up);let t=0;
+  const l=LAMPS[5],slow:string[]=[];for(const dt of [DT,.1,.3])for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,0,REACH.short])for(const up of [REACH.high,REACH.best,REACH.low]){
+   const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim=found(l),p=at(l,x,z,up);let t=0,was:ReturnType<typeof carryLamp>|null=null;
    // As the job does it: it only goes on while the hands are there, and slips back when they are not.
-   for(const act of ['free','hang'] as const){let held=0,spent=0;while(held<1&&spent<12){if(rig.ready)held=Math.min(1,held+dt/1.5);else held=Math.max(0,held-dt*.8);const c=carryLamp(act==='free'?1-held:held,rig.frame(),home,Math.PI-aim.pan);lit.aim(aim);lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;lit.pan.updateMatrixWorld(true);rig.work3d={tilt:lit.tilt,yaw:c.yaw,off:false,carry:c,plug:null};rig.sync(dt,p,STILL,null,t+=dt,true);s.update(dt);scene.updateMatrixWorld(true);spent+=dt;}if(spent>5)slow.push([dt,x,z,up,act,spent.toFixed(1)].join(' '));}
+   for(const act of ['free','hang'] as const){let held=0,spent=0;while(held<1&&spent<12){if(rig.ready)held=Math.min(1,held+dt/1.5);else held=Math.max(0,held-dt*.8);const c=was=carryLamp(act==='free'?1-held:held,rig.frame(),home,Math.PI-aim.pan,aim.tilt,was);lit.aim(aim);lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;lit.pan.updateMatrixWorld(true);rig.work3d={tilt:lit.tilt,yaw:c.yaw,carry:c,plug:null};rig.sync(dt,p,STILL,null,t+=dt,true);s.update(dt);scene.updateMatrixWorld(true);spent+=dt;}if(spent>5)slow.push([dt,x,z,up,act,spent.toFixed(1)].join(' '));}
    end();}
   expect(slow).toEqual([]);
  },120000);

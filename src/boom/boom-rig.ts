@@ -8,9 +8,10 @@ import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native
 import {PlatformSounds} from '../plant/platform-sounds';
 import {takeHold,type Hold} from '../hoists/truss-cast';
 import {LookBack} from '../plant/look-back';
-import {atLamp,railHolds,type AtLamp,type Frame} from '../plant/ticket-cast';
+import {forearm} from '../plant/lamp-stand';
+import {atLamp,type AtLamp,type Frame} from '../plant/ticket-cast';
 import type {CrewSkin} from '../render/crew-skin';
-import {AT_BOX,BASKET,RAIL_Z,toPlug,DECK,type Carry} from './basket-crew';
+import {AT_BOX,BASKET,DECK,type Carry} from './basket-crew';
 import {BOOM,DOWN,knuckles,type BoomInput,type BoomPose} from './boom-motion';
 /** The supplied boom lift with every joint working: wheels roll and steer, the
  * turntable swings, both arms fold on their pins, the boom slides out, and the
@@ -34,7 +35,7 @@ function without(m:T.Mesh,inside:(b:T.Box3)=>boolean){
  const drop=new Set([...boxes].filter(([,b])=>inside(b)).map(([c])=>c)),keep:number[]=[];for(let i=0;i<n;i+=3)if(!drop.has(top(id[at(i)])))keep.push(at(i),at(i+1),at(i+2));m.geometry=g.clone();m.geometry.setIndex(keep);return drop.size;
 }
 /** What a real person in the basket has to do with a lamp. */
-export type LampWork={/** the part of it that tilts */tilt:T.Object3D;/** the way it points */yaw:number;/** the desk has it: hands off, and on the rail */off:boolean;/** it is off its hook and in their hands */carry:Carry|null;/** the loose plug, and the way the thumb lies along it */plug:{at:T.Vector3;thumb:T.Vector3;/** where it goes in */home:T.Vector3}|null};
+export type LampWork={/** the part of it that tilts */tilt:T.Object3D;/** the way it points */yaw:number;/** it is off its hook and in their hands */carry:Carry|null;/** the loose plug, and the way the thumb lies along it */plug:{at:T.Vector3;thumb:T.Vector3;/** the way it goes, from hanging to home */way:readonly T.Vector3[]}|null};
 export type Grip={at:T.Vector3;yaw:number;/** where a loose plug is, while it is in a hand */plug?:T.Vector3|null};
 export class BoomRig{
  readonly root=new T.Group();/** what the person stands in */readonly basket=new T.Group();
@@ -95,14 +96,14 @@ export class BoomRig{
   stretch(this.strap,V(this.feet.x,1.02,this.feet.z-.13),TIE);
  }
  /** Both hands have had hold of what they are working on for a moment. Always so for the plain figure. */
- get ready(){return !this.skin||this.on>.3;}
+ get ready(){return !this.skin||!!this.at&&this.on>.3;}
  /** The basket, as somebody stood in it sees it. */
  frame():Frame{this.root.updateMatrixWorld(true);const o=this.basket.getWorldPosition(V(0,0,0)),f=V(0,0,1).transformDirection(this.basket.matrixWorld);return {x:o.x,z:o.z,heading:Math.atan2(f.x,f.z),floor:o.y+DECK};}
  /** At the control box, or over at the lamp. They walk between the two, and a hand only takes hold once the feet are there. */
  private real(s:CrewSkin,dt:number,p:BoomPose,input:BoomInput){
   /* rule 75: they look back over the right shoulder in reverse, down on the wheels and not at a lamp */this.rear.step(dt,p.speed,input.throttle,!this.work3d&&p.raise<.02);
   for(const j of this.joints)j.m.visible=false;
-  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null):null;const /* both hands on the rail: half a step back from it */plug=w?.plug&&this.at?toPlug(this.at,this.basket.worldToLocal(w.plug.home.clone())):null,rail=!!this.at&&!plug&&(!!w?.off||!!w?.plug||this.at.rail[0]&&this.at.rail[1]),to=this.at?{...this.at,...rail?{z:RAIL_Z,yaw:Math.max(-.3,Math.min(.3,this.at.yaw)),lean:.06}:{},...plug??{}}:{...AT_BOX,yaw:AT_BOX.yaw+this.rear.yaw,lean:.04};
+  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null,w.plug?.way):null;const to=this.at??{...AT_BOX,yaw:AT_BOX.yaw+this.rear.yaw,lean:.04};
   // Behind the control box, not through it.
   const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03||/* hands stay on a lamp that is off its hook, whatever the feet are doing */!!w?.carry&&this.what==='lamp'&&this.on>.3;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
   const by=Math.atan2(Math.sin(to.yaw-f.yaw),Math.cos(to.yaw-f.yaw)),turn=Math.max(-dt*ROUND,Math.min(dt*ROUND,by));f.yaw+=turn;this.stride+=walkPhase(go);
@@ -111,10 +112,10 @@ export class BoomRig{
   const spin=Math.abs(Math.atan2(Math.sin(b.heading-this.wasYaw),Math.cos(b.heading-this.wasYaw)));s.riding=this.still>.6||Math.abs(p.speed)>.02||spin>dt*.05;if(!s.riding)s.carried(b.x-this.was.x,b.z-this.was.z);this.was.set(b.x,0,b.z);this.wasYaw=b.heading;
   a.root.position.set(f.x,DECK,f.z).applyMatrix4(cage);a.root.rotation.y=b.heading+f.yaw;s.watch=this.rear.from(a.root.position,a.root.rotation.y);a.root.updateWorldMatrix(true,false);
   const lever=(i:0|1):Hold=>{const k=this.sticks[i],along=V(0,1,0).applyEuler(k.rotation);return {pose:'Grip_Handle',hold:'lever',at:k.position.clone().addScaledVector(along,PUSH).applyMatrix4(cage),thumb:along.transformDirection(cage),from:V(0,.15,-1).transformDirection(cage)};};
-  let holds:[Hold,Hold]|null=null;if(near){holds=this.at?this.at.holds:[lever(0),lever(1)];if(rail)holds=railHolds(b,f.x,BASKET);
+  let holds:[Hold,Hold]|null=null;if(near&&(!this.at||this.at.ok)){holds=this.at?this.at.holds:[lever(0),lever(1)];
    // The plug hangs to the left of the lamp, so it is the left hand's.
-   if(w?.plug&&plug)holds=[holds[0],{pose:'Grip_Pin',at:w.plug.at,thumb:w.plug.thumb,from:V(-.1,-.5,-.85).transformDirection(cage)}];}
-  takeHold(s,holds,dt);const what=!this.at?'':rail?'rail':plug?'plug':'lamp';this.on=holds&&what===this.what?this.on+dt:0;this.what=what;
+   if(w?.plug){const {from,elbow}=forearm(a.root,this.at!.lean,1,w.plug.at),d=from.dot(w.plug.thumb);/* a fist lies a little across it where the wrist would bend too far */holds=[holds[0],{pose:'Grip_Pin',at:w.plug.at,thumb:w.plug.thumb.clone().addScaledVector(from,-Math.sign(d)*Math.max(.35*Math.abs(d),Math.abs(d)-.55)).normalize(),from,elbow}];}}
+  takeHold(s,holds,dt);const what=!this.at?'':w?.plug?'plug':'lamp';this.on=holds&&what===this.what?this.on+dt:0;this.what=what;
   a.pose(this.stride,go>dt*.08,w?.carry?.crouch??0,holds?1:0,1,{gait:{x:0,z:STRIDE*.4},lean:this.over+=Math.max(-dt*.5,Math.min(dt*.5,to.lean-this.over)),...holds?{hands:(['R','L'] as const).map(k=>{const h=s.grips[k];return h.at.clone().addScaledVector(h.fingers??V(0,0,0),-.11);})}:{}});
  }
  /** Just in front of a real person's face, looking this way: nobody looks out through their own hat. */

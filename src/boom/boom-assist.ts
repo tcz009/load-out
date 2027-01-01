@@ -3,7 +3,7 @@ import {aimAt,type LampHand} from '../plant/lamp-focus';
 import {WayDriver,findWay as wayFor,findWayNow as wayNow,rollBy,type Place,type Roller} from '../plant/way-finder';
 import {BOOM,CLEAR,FOLDED,HOMING,basketOf,boomRect,lineUp,solve,type BoomInput,type BoomMotion,type BoomPose,type Spot} from './boom-motion';
 import type {Crosser} from '../scissor/scissor-plan';
-import {BAY,PERSON,lampSpot,seat,turned,type Act,type Lamp,type Park,type ShiftPlan} from './boom-plan';
+import {REACH,BAY,PERSON,lampSpot,seat,turned,type Act,type Lamp,type Park,type ShiftPlan} from './boom-plan';
 /** "Crew does it": finds a way across the real field, then takes the boom in
  * easy stages - in, up, round, out - with the same controls the player has. */
 const THINK=4,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
@@ -23,7 +23,7 @@ export type AssistTask={park:Park|null;lamp:Lamp|null;hand:LampHand|null;act:Act
 /** What the crew are on: one of these is one "next move". */export type Doing='drive'|'up'|'lamp'|'down'|'home';
 export type AssistOut={doing:Doing;input:BoomInput;swing:{pan:number;tilt:number};hold:boolean;thinking:boolean;lost:boolean;/** whoever is crossing is asked to wait where they are */stay:boolean};
 /** How far under its place the basket travels, so nobody's hard hat meets the roof. */
-const UNDER=.6;
+const UNDER=2.15-REACH.best;
 /** How many things the plain box round the folded machine lies on. */
 const touching=(p:Place,solids:readonly Solid[])=>{const k=boomRect(p);let n=0;for(const q of solids)if((q.y0??0)<ROLLER.tall&&overlaps(k,{x:q.x,z:q.z,hx:q.hx,hz:q.hz,yaw:q.yaw??0}))n++;return n;};
 type Stage='in'|'height'|'swing'|'out'|'up';
@@ -38,7 +38,7 @@ export class BoomAssist{
   if(there&&m.stopped||there&&!m.folded){
    out.doing=home?'home':good?'lamp':'up';if(home)return out;this.think=this.way=null;if(!want){this.lost=out.lost=true;return out;}
    const key='lamp'+t.lamp!.id;if(this.for!==key){this.for=key;this.stage=good?'up':'in';}
-   const near=this.reach(p,want);if(near){out.input={...zero,...near};if(!good)return out;}
+   const near=this.reach(p,want,good);if(near){out.input={...zero,...near};if(!good)return out;}
    if(!m.still||!good||!t.act)return out;if(t.act!=='clamp'){out.hold=true;return out;}
    const h=t.hand;if(!h)return out;const a=aimAt(h.lamp),lim=.24*dt,miss=h.miss;
    out.swing={pan:clamp(a.pan-h.want.pan,-lim,lim),tilt:clamp(a.tilt-h.want.tilt,-lim,lim)};out.hold=miss<t.shift.spot*.7||h.clamp>0&&miss<t.shift.ring;return out;
@@ -65,12 +65,12 @@ export class BoomAssist{
   return {lift:-1};
  }
  /** One stage at a time towards a place; null once it is there. */
- private reach(p:BoomPose,w:Aim3):Partial<BoomInput>|null{
+ private reach(p:BoomPose,w:Aim3,/** both hands get there from here */good:boolean):Partial<BoomInput>|null{
   const k=this.rough,b=basketOf(p),ds=wrapAngle(w.slew-p.slew),dr=w.r-b.r,dy=w.floor-b.floor,low=w.floor-UNDER,round=clamp(ds*w.r*1.7,-1,1),go=(n:number)=>clamp(n*2.2,-1,1);
   if(this.stage==='in'){if(p.raise<CLEAR+.03)return {lift:1};if(p.reach>.1&&Math.abs(ds)>.05)return {reach:-1};this.stage='height';}
   if(this.stage==='height'){if(Math.abs(low-b.floor)>.06*k)return {lift:clamp((low-b.floor)*2,-1,1)};this.stage='swing';}
   if(this.stage==='swing'){if(Math.abs(ds)>.012*k||Math.abs(p.round)>.03*k)return levers(p,0,round,0);this.stage='out';}
   if(this.stage==='out'){if(Math.abs(dr)>.05*k)return levers(p,go(dr),clamp(round,-.3,.3),clamp((low-b.floor)*2,-.4,.4));this.stage='up';}
-  if(Math.abs(dy)<.05*k&&Math.abs(dr)<.06*k&&Math.abs(ds)*w.r<.06*k)return null;return levers(p,go(dr),clamp(round,-.4,.4),clamp(dy*2.2,-1,1));
+  if(good&&Math.abs(dy)<.05*k&&Math.abs(dr)<.06*k&&Math.abs(ds)*w.r<.06*k)return null;return levers(p,go(dr),clamp(round,-.4,.4),clamp(dy*2.2,-1,1));
  }
 }

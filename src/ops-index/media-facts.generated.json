@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on e148bc4727a0794717be75652d35c06ed1e14ae6",
+  "baseCommit": "working-tree based on 7ab51635bc40c4c2af2686da874041fc8ff218de",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2327,7 +2327,7 @@
       "src/ui/app.ts:4262"
     ],
     "placement.perfect": [
-      "src/boom/roof-lamps-shift.ts:167",
+      "src/boom/roof-lamps-shift.ts:168",
       "src/chairs/chair-clear-up-shift.ts:142",
       "src/changeover/changeover-shift.ts:147",
       "src/game/chapter-voice.ts:16",
@@ -3069,7 +3069,7 @@
       "src/truss/truss-master.ts:3189"
     ],
     "gaffer.v3.room.preview": [
-      "src/boom/roof-lamps-shift.ts:184",
+      "src/boom/roof-lamps-shift.ts:185",
       "src/hoists/truss-shift.ts:177",
       "src/scissor/lamp-focus-shift.ts:147",
       "src/truss/truss-master.ts:3046"
@@ -3243,7 +3243,7 @@
       "src/game/jim-reactions.ts:9"
     ],
     "gaffer.reaction.watch_kit": [
-      "src/boom/roof-lamps-shift.ts:180",
+      "src/boom/roof-lamps-shift.ts:181",
       "src/game/jim-reactions.ts:6",
       "src/game/jim-reactions.ts:9"
     ],
@@ -3259,7 +3259,7 @@
       "src/game/jim-reactions.ts:6"
     ],
     "gaffer.reaction.cases": [
-      "src/boom/roof-lamps-shift.ts:180",
+      "src/boom/roof-lamps-shift.ts:181",
       "src/changeover/changeover-shift.ts:172",
       "src/game/jim-reactions.ts:7",
       "src/hoists/truss-shift.ts:168",
@@ -3489,14 +3489,14 @@
     ],
     "machine.boom_extend": [
       "src/barrier/working-site-shift.ts:220",
-      "src/boom/boom-rig.ts:131",
+      "src/boom/boom-rig.ts:132",
       "src/boom/roof-lamps-shift.ts:79",
       "src/plant/plant-yard.ts:34",
       "src/telehandler/side-job.ts:117",
       "src/telehandler/side-job.ts:200"
     ],
     "machine.crane_slew": [
-      "src/boom/boom-rig.ts:130",
+      "src/boom/boom-rig.ts:131",
       "src/boom/roof-lamps-shift.ts:79",
       "src/flooring/flooring-crew.ts:112",
       "src/plant/plant-yard.ts:35"
@@ -3796,7 +3796,7 @@
       "src/barrier/pit-section-crew.ts:166",
       "src/barrier/pit-team-shift.ts:480",
       "src/boom/roof-lamps-shift.ts:79",
-      "src/boom/roof-lamps-shift.ts:178",
+      "src/boom/roof-lamps-shift.ts:179",
       "src/cable/cable-shift.ts:51",
       "src/cable/cable-shift.ts:80",
       "src/changeover/changeover-shift.ts:48",
@@ -3858,7 +3858,7 @@
     ],
     "kit.truss_1": [
       "src/boom/roof-lamps-shift.ts:79",
-      "src/boom/roof-lamps-shift.ts:178",
+      "src/boom/roof-lamps-shift.ts:179",
       "src/hoists/truss-shift.ts:77",
       "src/hoists/truss-shift.ts:160",
       "src/plant/scissor-ticket.ts:32",
@@ -3982,7 +3982,7 @@
       "src/barrier/pit-team-shift.ts:164",
       "src/barrier/pit-team-shift.ts:465",
       "src/boom/roof-lamps-shift.ts:79",
-      "src/boom/roof-lamps-shift.ts:163",
+      "src/boom/roof-lamps-shift.ts:164",
       "src/changeover/changeover-shift.ts:48",
       "src/changeover/changeover-shift.ts:80",
       "src/flooring/mat-shift.ts:39",
@@ -4027,7 +4027,7 @@
       "src/barrier/pit-team-shift.ts:164",
       "src/barrier/pit-team-shift.ts:476",
       "src/boom/roof-lamps-shift.ts:79",
-      "src/boom/roof-lamps-shift.ts:167",
+      "src/boom/roof-lamps-shift.ts:168",
       "src/cable/cable-shift.ts:51",
       "src/cable/cable-shift.ts:80",
       "src/chairs/chair-clear-up-shift.ts:76",
@@ -4202,7 +4202,7 @@
     ],
     "venue.festival": [
       "src/barrier/pit-team-shift.ts:487",
-      "src/boom/roof-lamps-shift.ts:184",
+      "src/boom/roof-lamps-shift.ts:185",
       "src/cable/cable-shift.ts:80",
       "src/changeover/changeover-shift.ts:80",
       "src/drone/drone-job.ts:32",
@@ -4246,7 +4246,7 @@
       "src/barrier/pit-team-shift.ts:499",
       "src/barrier/working-site-shift.ts:243",
       "src/boom/roof-lamps-shift.ts:79",
-      "src/boom/roof-lamps-shift.ts:270",
+      "src/boom/roof-lamps-shift.ts:266",
       "src/cable/cable-shift.ts:80",
       "src/cable/cable-shift.ts:203",
       "src/changeover/changeover-shift.ts:80",

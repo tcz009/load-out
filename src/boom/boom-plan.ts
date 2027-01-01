@@ -28,16 +28,30 @@ export const lampById=(id:number)=>LAMPS[id-1];
 /** Colour washes already up there: nobody touches them, but they are in the way. */
 export const WASHES:readonly {truss:TrussId;x:number;color:number}[]=([['front',-5.6,0x4d7dff],['front',-.3,0xb060ff],['front',2.2,0xb060ff],['middle',-4.4,0xff7a3c],['middle',-1.5,0x36c6d8],['middle',1.5,0x36c6d8],['back',-3,0xff4f7a],['back',3,0xff4f7a]] as const).map(([truss,x,color])=>({truss,x,color}));
 /** Where the basket has to be for a lamp: square to the stage, just on the field side.
- * GUESS: working height and distance are chosen so that the hands really reach. */
-export const REACH={ahead:.55,low:1.86,best:1.55,high:1.3,across:.42,along:.28,yaw:.3} as const;
+ * Both hands of the finished 3D rigger reach the lamp, and the left one its plug, from anywhere in here: they step about in the basket, but nobody is taller than they are. */
+export const REACH={ahead:.57,low:1.46,best:1.4,/** any higher and the basket's own rail is up against the lamp */high:1.36,across:.38,/** too near: any nearer and the hard hat is under the lamp; and too far off */along:.09,short:.03,yaw:.2} as const;
 export const lampSpot=(l:Lamp):Spot&{floor:number}=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI,floor:l.y-REACH.best});
 /** How far the plug turns over on its way up into the lamp, in radians; where it is, 0 hanging to 1 home; and which way a thumb lies along it. */
-const PLUG_TURN=2.3;
-export function plugAt(l:Lamp,e:number){const turn=PLUG_TURN*e;return {turn,x:l.x-.4+.35*e+Math.sin(turn)*.05,y:TRUSSES[l.truss].bottom-.44+.34*e-Math.cos(turn)*.05,z:l.z+.1*(1-e)};}
+const PLUG_TURN=Math.PI/2;
+export function plugAt(l:Lamp,e:number){const turn=PLUG_TURN*e;return {turn,x:l.x-.4+.23*e+Math.sin(turn)*.05,y:TRUSSES[l.truss].bottom-.35+.11*e-Math.cos(turn)*.05,/* its socket is at the back of the lamp, where the rigger is */z:l.z+.08+.06*(1-e)};}
 export function plugThumb(turn:number):[number,number,number]{const e=turn/PLUG_TURN,x=Math.sin(turn)*e,y=1-e-Math.cos(turn)*e,n=Math.hypot(x,y)||1;return [x/n,y/n,0];}
 export type Seat={across:number;along:number;up:number;ok:boolean};
 /** How far the basket is from its place at a lamp: + to its own left, + past it, + too high. */
-export function seat(p:BoomPose,l:Lamp,/** a little more room once hands are on it, so it does not flicker */slack=0):Seat{const b=basketOf(p),s=lampSpot(l),e=lineUp(b,s),up=b.floor-s.floor,h=l.y-b.floor;return {across:e.across,along:e.along,up,ok:Math.abs(e.across)<=REACH.across+slack&&Math.abs(e.along)<=REACH.along+slack&&Math.abs(e.yaw)<=REACH.yaw+slack&&h<=REACH.low+slack&&h>=REACH.high-slack};}
+export function seat(p:BoomPose,l:Lamp,/** a little more room once hands are on it, so it does not flicker */slack=0):Seat{const b=basketOf(p),s=lampSpot(l),e=lineUp(b,s),up=b.floor-s.floor,h=l.y-b.floor;return {across:e.across,along:e.along,up,ok:Math.abs(e.across)<=REACH.across+slack&&e.along<=REACH.along+slack&&e.along>=-REACH.short-slack&&Math.abs(e.yaw)<=REACH.yaw+slack&&h<=REACH.low+slack&&h>=REACH.high-slack};}
+/** The last bit up to a lamp goes at CREEP pace, for as long as the player pushes, and slower still once it is in reach: the rail meets it just after. */
+export const gently=<I extends {lift:number}>(i:I,s:Seat):I&{creep?:boolean}=>Math.abs(s.across)<REACH.across+.3&&s.along>-.45&&s.up>-.5?{...i,creep:true,lift:i.lift*(s.ok?.5:1)}:i;
+/** What the player is told on the way up to a lamp: one thing at a time, the biggest first. The stick is as the driver sees it, facing the stage. */
+export function lampHint(s:Seat,id:number,floor:number):string{
+ const low=s.up<-.7,far=Math.abs(s.across)>REACH.across,back=s.along<-REACH.short;
+ if(low&&(far||back)&&floor<3.3)return 'Up you go. Lamp '+id+' is over the yellow frame.';
+ // A long way back comes first: with the boom right in, straight across would only push it into its own machine.
+ if(s.along<-1.5)return 'Stick up to bring it in to the frame.';
+ if(far)return 'Stick '+(s.across>0?'right':'left')+' to bring the basket round to the frame.';
+ // The rail is against the lamp up there, so it will not come in any further.
+ if(s.up>REACH.best-REACH.high)return 'Too high. Come down to the lamp.';
+ if(back)return 'Stick up to bring it in to the frame.';if(s.along>(s.up<-.07?.04:REACH.along))return 'Too close, you are under the lamp. Stick down a touch.';
+ return s.up<0?'Up a bit more, until the lamp is in reach.':'Too high. Come down to the lamp.';
+}
 /** GUESS: the machine lives by the site gate, on the end of the trackway. */
 export const BAY:Spot={x:11.6,z:14.6,heading:Math.PI};
 export const BAY_ROOM={across:.6,along:.8,yaw:.4} as const,PARK_ROOM={across:.6,along:.6,yaw:.3} as const;

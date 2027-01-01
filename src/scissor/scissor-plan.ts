@@ -22,15 +22,15 @@ export const LAMPS:readonly Lamp[]=[
 export const lampById=(id:number)=>LAMPS[id-1];
 /** Colour washes already hung on the trusses: nobody touches them, but they are up there. */
 export const WASHES:readonly {truss:TrussId;x:number;color:number}[]=([['A',-4.9,0x4d7dff],['A',-.9,0xb060ff],['A',.9,0xb060ff],['A',4.9,0x4d7dff],['B',-5,0xff7a3c],['B',5,0xff7a3c],['C',-3.6,0x36c6d8],['C',5.4,0x36c6d8]] as const).map(([truss,x,color])=>({truss,x,color}));
-/** GUESS: the lift stands square to the stage, just behind the lamp. */
-export const REACH={ahead:.75,low:1.78,best:1.55,high:1.38,across:.3,along:.3,yaw:.25} as const;
+/** GUESS: the lift stands square to the stage, just behind the lamp. Both hands of the finished 3D rigger reach it from anywhere in here. */
+export const REACH={ahead:.75,low:1.54,best:1.47,high:1.4,across:.28,along:.3,yaw:.25} as const;
 export const lampSpot=(l:Lamp):Spot=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI});
 /** GUESS: the lift lives on charge by the wall. */
 export const BAY:Spot={x:9.35,z:6,heading:-Math.PI/2};
 export const BAY_ROOM={across:.45,along:.55,yaw:.4} as const;
 export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:number;along:number;yaw:number}=REACH)=>{const e=lineUp(p,m);return Math.abs(e.across)<=r.across&&Math.abs(e.along)<=r.along&&Math.abs(e.yaw)<=r.yaw;};
 /** On the spot, and with a clear way up: any closer and the guard rail comes up under the lamp. */
-export const LAMP_ROOM=.185;
+export const LAMP_ROOM=.16;
 export const tooClose=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&s.z-p.z>LAMP_ROOM;
 export const underLamp=(p:{x:number;z:number;heading:number},s:Spot)=>onSpot(p,s)&&!tooClose(p,s);
 /** Home on charge, either way round. */
