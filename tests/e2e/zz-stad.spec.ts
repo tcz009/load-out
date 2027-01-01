@@ -29,3 +29,5 @@ for(const [name,sha,flags] of STATES)for(const part of [37,38,39,40,41,42,43,44,
 
 test('stadium probe',async({},info)=>{test.skip(!info.project.name.includes('chromium'));test.setTimeout(2400000);
  for(const sha of ['c4b0f897f4934fbeb4597b23576c2ed428d629f2'])for(const [n,PTR] of [476,980,705,171,196,596,97,107,117,1440,1492,1503,1523,1699,1737].flatMap(n=>[[n,'1'],[n,'0']] as const)){const o=await all(build(sha),n,n,{PTR,FL:'',WHERE:'1',LAST:'',T0:'1e9',T1:'0'});for(const m of o.matchAll(/^(?:END| +\d+ (?:STUCK|WHEEL|TOUCH|TRACE)) .*$/gm))console.log('SUM probe '+sha.slice(0,4)+' '+m[0].slice(0,2600));}});
+
+test('stadium jam 1699',async({},info)=>{test.skip(!info.project.name.includes('chromium'));test.setTimeout(900000);await all(build('c4b0f897f4934fbeb4597b23576c2ed428d629f2'),1699,1699,{PTR:'1',FL:'',WHERE:'1',LAST:'',T0:'1e9',T1:'0',SNAP:'1'});});
