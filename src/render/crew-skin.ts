@@ -207,6 +207,10 @@ export class CrewSkin {
   private fresh = false;
   /** Somebody or something in the world to look at: the head turns to it. With the new eyes (eye-aim.ts) the eyes go to it first; anybody else's stay as they were approved. */
   watch: THREE.Vector3 | null = null;
+  /** They have hold of something on wheels. Pulled backwards, they look over their shoulder at where they are going (rule 75). Jobs set it while the hands are on it. */
+  wheels = false;
+  /** Seconds they have been going backwards with it, and seconds left of looking once they stop. */
+  private backing = 0; private lookOn = 0;
   private lamps: { sky: THREE.HemisphereLight | null; sun: THREE.DirectionalLight | null } | null = null;
   private readonly feet: Record<Side, Foot>;
   private readonly targets: Record<Side, FootTarget>;
@@ -345,6 +349,9 @@ export class CrewSkin {
     this.stood = !on;
     const forward = this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw);
     this.going = dt > 0 ? THREE.MathUtils.damp(this.going, on ? 1 : 0, on ? 9 : 7, dt) : this.going;
+    // A nudge to line it up is not reversing: it takes a quarter of a second of it.
+    this.backing = this.wheels && on && this.speed > 0.12 && forward < -0.5 ? this.backing + dt : 0;
+    this.lookOn = !this.wheels || (on && forward > 0.5 && this.speed > 0.12) ? 0 : this.backing > 0.25 ? 0.6 : Math.max(0, this.lookOn - dt);
     const stride = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.1, 0.35, 1);
 
     // Jim's standing and walking carry the body; put back what the last frame laid on top before they run.
@@ -690,7 +697,8 @@ export class CrewSkin {
     this.lookWait -= dt;
     if (this.lookWait <= 0) { this.lookWait = 1.4 + this.chance() * 3; this.lookGoal = (this.chance() - 0.5) * (this.grip > 0.2 ? 0.2 : 0.8); }
     if (this.watch) { const to = this.root.worldToLocal(V1.copy(this.watch)); this.lookGoal = clamp(Math.atan2(to.x, to.z), -1, 1); }
-    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !this.watch ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), 4, dt) : this.lookYaw;
+    if (this.lookOn > 0 && !this.watch) { this.lookGoal = -1.25; this.lookWait = 0.2; }
+    this.lookYaw = dt > 0 ? THREE.MathUtils.damp(this.lookYaw, (this.talking && !this.watch && !(this.lookOn > 0) ? clamp(this.lookGoal, -0.07, 0.07) : this.lookGoal) * (1 - 0.7 * stride), this.lookOn > 0 ? 3 : 4, dt) : this.lookYaw;
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
   }
 

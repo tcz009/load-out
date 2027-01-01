@@ -6,7 +6,7 @@ export const HOW_TO_FLOORING:HowTo={
  from:'Full pallets of mats come on the truck, on hard ground.',
  steps:[
   'Forklift a pallet to the edge of the grass.',
-  'Hold it up and still while the crew take mats off it.',
+  'Keep it low and hold still while the crew take the first mats off.',
   'Set it down on the laid part and fetch the next.',
   'Get down and lay mats. Turn the key to lock each one, and let go on green.',
   'Take the empties back to the truck.',

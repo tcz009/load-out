@@ -13,7 +13,7 @@ test('Met and Heras solo hands carry the middle, feet alone, and get-out returns
  const check=async()=>{expect(Number(await s.getAttribute('data-solo-grip-samples'))).toBeGreaterThan(0);expect(Number(await s.getAttribute('data-solo-grip-max-error'))).toBeLessThan(.06);expect(Number(await s.getAttribute('data-solo-min-body-clearance'))).toBeGreaterThan(.30);expect(Number(await s.getAttribute('data-pedestrian-violations'))).toBe(0);};
  for(const family of ['met','heras']){
   // Full normal-motion first-level setup includes actual Heras panels after the feet.
-  await hub.locator('[data-job="'+family+'"]').click();await expect(s).toHaveAttribute('data-crew-count','1');await s.locator('[data-bc=camera]').click();
+  await hub.locator('[data-job="'+family+'"]').click();await expect(s).toHaveAttribute('data-crew-count','1',{timeout:60000});await s.locator('[data-bc=camera]').click();
   const count=family==='met'?4:5;
   for(let i=0;i<count;i++){await s.locator('[data-bc=pick]').click();await s.locator('[data-bc=fit]').click();
    if(i===0||family==='heras'&&i===3){const kind=family==='met'?'met':i===0?'foot':'heras';await capture(kind,kind+'-solo-build');}

@@ -1,3 +1,4 @@
+import {LookBack} from '../plant/look-back';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {wrists,type CrewActor} from '../barrier/section-carry';
@@ -19,7 +20,7 @@ const DRIVER={x:.3,z:.44},BOX=V(.35,.93,.78);
 const LEVERS=V(.35,1.05,.80),STICK={r:.013,low:.985,long:.12} as const,push=LEVERS.y-STICK.low,STROLL=.8,BESIDE=.6;
 export class ScissorRig{
  readonly root=new T.Group();/** everything that goes up */readonly platform=new T.Group();
- /** the two levers on the box: steer and drive */private sticks:T.Mesh[]=[];private wheels:T.Group[]=[];private arms:T.InstancedMesh;private pins:T.InstancedMesh;private shadow:T.Mesh;private feet=V(DRIVER.x,0,DRIVER.z);private readonly stand={x:DRIVER.x as number,z:DRIVER.z as number,yaw:0};private still=9;private step=0;private work=0;private grip=0;
+ /** the two levers on the box: steer and drive */private sticks:T.Mesh[]=[];private wheels:T.Group[]=[];private arms:T.InstancedMesh;private pins:T.InstancedMesh;private shadow:T.Mesh;private feet=V(DRIVER.x,0,DRIVER.z);private readonly stand={x:DRIVER.x as number,z:DRIVER.z as number,yaw:0};private still=9;private back=new LookBack();private step=0;private work=0;private grip=0;
  /** The approved 3D person on the platform, when the job has one; and where they stand on it at the lamp with their hands on it, right one first, in the world. */
  skin:CrewSkin|null=null;lampWork:{x:number;z:number;yaw:number;lean:number;holds:[Hold,Hold]}|null=null;
  private noise=new PlatformSounds(LIFT);private sway=0;
@@ -63,7 +64,7 @@ export class ScissorRig{
  }
  /** At the control box, or over at the lamp. They walk between the two, and a hand only takes hold once the feet are there. */
  private real(s:CrewSkin,a:CrewActor,dt:number,p:LiftPose,input:LiftInput){
-  const w=this.lampWork,to=w??{...DRIVER,yaw:0},f=this.stand;
+  const w=this.lampWork;this.back.step(dt,p.speed,input.throttle,!w);const to=w??{...DRIVER,yaw:this.back.yaw},f=this.stand;s.watch=this.back.from(a.root.position,p.heading+f.yaw);
   // Round the control box, not through it: across the platform behind it, then up to the rail.
   const round=Math.max(f.z,to.z)>BESIDE+.001&&Math.abs(to.x-f.x)>.03,via=round?f.z>BESIDE+.001?{x:f.x,z:DRIVER.z}:{x:to.x,z:Math.min(to.z,BESIDE)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
   let by=to.yaw-f.yaw;by=Math.atan2(Math.sin(by),Math.cos(by));f.yaw+=Math.max(-dt*2.6,Math.min(dt*2.6,by));this.step+=walkPhase(go);
