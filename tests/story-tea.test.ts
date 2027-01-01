@@ -1,11 +1,13 @@
 import {describe,expect,it} from 'vitest';
 import * as T from 'three';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CREW_SKINS,type CrewSkin,readCrewTemplate} from '../src/render/crew-skin';
 import {TeaCrew} from '../src/touring/story-tea';
 import {BEATS,CASES,HIT,LAND,MUG,NEEDED,SEAT,SITTERS,terrysMug} from '../src/touring/story-tea-plan';
 import {CREW_VOICE_LINES} from '../src/game/crew-speakers';
+import {FESTIVAL_STORY_KEY,applyFestivalStory,restoreFestivalStory,storyDone} from '../src/touring/festival-story';
+import {lastButton} from './story-last-button';
 import {jimV3WithoutPictures} from './jim-v3-fixture';
 import {CrewCast} from '../src/render/crew-cast';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -14,6 +16,10 @@ describe('tea with the crew at the end of the story',()=>{
   expect(new Set(SITTERS.map(s=>s.who)).size).toBe(Object.keys(CREW_SKINS).length);for(const who of NEEDED)expect(SITTERS.some(s=>s.who===who)).toBe(true);
   let all=0;for(const b of BEATS){const line=b.line&&b.by!=='jim'?CREW_VOICE_LINES[b.line]:null;if(b.line&&b.by!=='jim')expect(line?.file,b.line).toBeTruthy();all+=b.line?b.lead+(b.by==='jim'?3.44:line!.seconds!)+b.tail:b.alone;}
   expect(all).toBeGreaterThan(18);expect(all).toBeLessThan(29);expect(BEATS.filter(b=>b.line).at(-1)!.by).toBe('jim');
+ });
+ it('comes one button after the saved story the browser tests open with',()=>{
+  const file='tests/e2e/story-last-button.json',text=JSON.stringify({schema:1,commands:lastButton().commands});if(process.env.STORY_SEED)writeFileSync(file,text);expect(readFileSync(file,'utf8')).toBe(text);
+  const s=restoreFestivalStory(JSON.parse(text));expect(FESTIVAL_STORY_KEY).toBe('loadout.festival-story.v1');expect(storyDone(s)).toBe(false);expect(s.tour.phase).toBe('tour-dispatch');expect(storyDone(applyFestivalStory(s,{kind:'tour',move:{kind:'advance'}}).state)).toBe(true);
  });
  it('keeps the mug still until it is hit, then over the edge and on to the grass, never through either',()=>{
   const still=terrysMug(0);expect(terrysMug(HIT)).toEqual(still);let last=still;
