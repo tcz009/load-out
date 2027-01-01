@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
+import { releaseBorrowedResources, rememberBorrowedResources, type Owned } from './dispose-scene';
 import type { makeMojoCrew, Rail } from '../barrier/mojo-crew-actor';
 import { mendHands } from './crew-hands';
 import { blinkAmountAt, mulberry32 } from './gaffer-animation';
@@ -692,9 +693,12 @@ export class CrewSkin {
     this.head.quaternion.multiply(Q.setFromAxisAngle(UP, this.lookYaw)).multiply(Q.setFromEuler(EULER.set(this.nod.x, this.nod.y, this.nod.z)));
   }
 
+  /** The shared picture his moving eyes are taken from, when they are painted ones. */
+  private eyeCopy: THREE.Texture | null = null;
   /** What this person's eyes are like, read once from their own model. Painted eyes come back as a copy that can move, if the new eyes are switched on. */
   private lookOver(mesh: THREE.Mesh): PaintedFace | null {
     if (!(mesh instanceof THREE.SkinnedMesh)) return null; const source = mesh.material as THREE.MeshStandardMaterial, painted = (this.fresh ||= NEW_EYES.on && EASED.includes(source.name)) ? paintedEyes(mesh, source) : null, eyes = painted?.eyes ?? (source.userData.live as LiveFace | undefined)?.eyes; if (!eyes) return null;
+    if (painted) this.eyeCopy = painted.copy;
     const i = mesh.skeleton.bones.findIndex((b) => b.name === 'head'), middle = new THREE.Vector3((eyes[0][2] + eyes[1][2]) / 2, (eyes[0][3] + eyes[1][3]) / 2, 0.11), inward = eyes.map((e) => (Math.abs(e[2]) - Math.abs(e[0])) / e[4]) as [number, number];
     this.made = { inward, half: (eyes[0][4] + eyes[1][4]) / 2, tall: (eyes[0][5] + eyes[1][5]) / 2, skeleton: mesh.skeleton, middle: middle.applyMatrix4(mesh.skeleton.boneInverses[i]), ahead: new THREE.Quaternion().setFromRotationMatrix(mesh.skeleton.boneInverses[i]).invert() };
     return painted;
@@ -738,11 +742,13 @@ export class CrewSkin {
     this.studio.rim.value.setRGB(0.95 - 0.35 * day, 1.15 - 0.45 * day, 1.6 - 0.7 * day);
   }
 
-  /** Geometry and pictures are shared with the next job; only what is his own goes. */
+  /** The model is shared with the next job and stays in memory. The renderer's copies of it go: it has put its name down on every shape
+   * and picture it drew, and until those are let go of, a closed job's renderer is kept for as long as the model is. */
   dispose(): void {
     this.mixer.stopAllAction(); this.actor.wear(null); this.root.removeFromParent();
     this.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
-    for (const m of this.materials) m.dispose();
+    const drawn = new Set<Owned>(this.materials); rememberBorrowedResources(this.root, drawn); if (this.eyeCopy) drawn.add(this.eyeCopy);
+    releaseBorrowedResources(drawn);
   }
 }
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3();
