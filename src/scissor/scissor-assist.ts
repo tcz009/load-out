@@ -2,7 +2,7 @@ import {overlaps,type Solid} from '../plant/forklift-motion';
 import {WayDriver,findWay as wayFor,findWayNow as wayNow,type Place,type Roller} from '../plant/way-finder';
 import {LIFT,liftRect,lineUp,type LiftInput,type ScissorMotion,type Spot} from './scissor-motion';
 import {aimAt,type FocusRule,type LampHand} from '../plant/lamp-focus';
-import {PERSON,REACH,WALK,reachSide} from './scissor-plan';
+import {LAMP_ROOM,PERSON,REACH,WALK,reachSide} from './scissor-plan';
 /** "Crew does it": finds a clear way across the real floor and works the same
  * controls the player has, no faster and with no way through anything. */
 /** milliseconds of route finding in one step, so the picture never stutters */
@@ -20,7 +20,7 @@ export class ScissorAssist{
  private think:ReturnType<typeof findWay>|null=null;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;
  private drop(){this.think=null;this.way=null;}
  next(dt:number,m:ScissorMotion,t:AssistTask):AssistOut{
-  const out:AssistOut={doing:'drive',input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,home=!t.hand,spot=home&&!t.stop&&Math.abs(lineUp(p,t.spot).yaw)>Math.PI/2?turned(t.spot):t.spot,e=lineUp(p,spot),there=t.stop?Math.abs(e.across)<=t.stop.across&&Math.abs(e.along)<=t.stop.along&&Math.abs(e.yaw)<=t.stop.yaw:Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.7);
+  const out:AssistOut={doing:'drive',input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,home=!t.hand,spot=home&&!t.stop&&Math.abs(lineUp(p,t.spot).yaw)>Math.PI/2?turned(t.spot):t.spot,e=lineUp(p,spot),there=t.stop?Math.abs(e.across)<=t.stop.across&&Math.abs(e.along)<=t.stop.along&&Math.abs(e.yaw)<=t.stop.yaw:Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&(home||spot.z-p.z<LAMP_ROOM-.01)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.7);
   if(!there&&!m.lowered){out.doing='down';out.input.lift=-1;return out;}
   if(there&&m.stopped||there&&!m.lowered){this.drop();
    if(!t.hand){out.doing=m.lowered?'home':'down';if(!m.lowered)out.input.lift=-1;return out;}
