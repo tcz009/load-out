@@ -118,13 +118,19 @@ export class StadiumPyroScene{
   if(was===s.stage)return;
   const i=stageAt(s.stage),after=(id:string)=>i<0||i>=stageAt(id);this.look=0;this.overview=false;
   if(was===undefined){
-   this.crew.forEach((a,k)=>{const p=this.post(k+1);a.root.visible=!p.away;this.verbs.place(a,p.at[0],p.at[1],p.face);});
+   this.posts();
    if(after('stand-by'))s.stage==='stand-by'&&s.cue===0?this.ground.crowd.empty():this.ground.crowd.fill();
    if(after('hold')&&!after('check'))this.match.walkOut(60);else if(s.stage==='walk-out'&&s.cue)this.match.walkOut(5+s.cue*6);
    this.dark=after('stand-by')?1:0;if(s.stage===COMPLETE)this.vanGone();if(s.stage===COMPLETE&&s.ending==='football')this.takeSeat(true);
   }
   if(s.stage==='wheel-out'&&was!==undefined)this.toUnits();
   if(after('check'))this.match.play();
+ }
+ private posts(){this.crew.forEach((a,k)=>{const p=this.post(k+1);a.root.visible=!p.away;this.verbs.place(a,p.at[0],p.at[1],p.face);});}
+ /** Straight to a later moment of the shift, as if the save had been opened there. Only ever in the dark. */
+ cut(s:StadiumPyroState){
+  for(const g of [this.gate,this.crossing,this.round])g.clear();for(const c of [this.busy,this.working,this.loaded,this.matHands])c.clear();this.queue.length=0;this.stacking=null;this.leaving=undefined;this.you=null;this.easy=false;
+  this.sync(s);this.busy.clear();this.posts();if(s.stage===COMPLETE)this.vanGone();this.framed=false;
  }
  /** Nobody left out by the units: the first cue waits for this. */
  get lineClear():boolean{return this.crew.every(a=>!a.root.visible||!this.busy.has(a)||a.root.position.z<-31.5);}

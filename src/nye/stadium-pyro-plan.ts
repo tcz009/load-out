@@ -36,7 +36,7 @@ export const goesLeft=(n:number)=>n<=YOU;
 export const flameX=(n:number)=>(n-8)*FLAME_PITCH;
 /** What the player does with their own two hands at each stage, by task id. The
  * crew get on with the rest round them; anything not yet started can be taken too. */
-export const YOURS:Readonly<Record<string,readonly string[]>>={setup:['flame-13','flame-08','flame-03'],mats:['mat-3'],'push-on':['flame-08'],'wheel-out':['flame-08'],'mats-out':['mat-3'],load:['mat-2','flame-03','flame-08','flame-13']};
+export const YOURS:Readonly<Record<string,readonly string[]>>={setup:['flame-13','flame-08'],mats:['mat-1'],'push-on':['flame-08'],'wheel-out':['flame-08'],'mats-out':['mat-3'],load:['mat-2','flame-08','flame-13']};
 /** How many pieces the crew have on the go at once while the player works. */
 export const ON_THE_GO:Readonly<Record<string,number>>={load:4,'push-on':15,'wheel-out':15,'mats-out':6};
 /** Seconds to get round the ones still alight before the others run on to help. */

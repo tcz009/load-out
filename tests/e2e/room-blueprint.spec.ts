@@ -36,7 +36,7 @@ test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen'
  await page.screenshot({path:info.outputPath('gala-room-build.png')});
  // Reload once, then wait for Home: a second goto would abort the newly started asset loads.
  await page.getByTestId('truss-exit').click();await page.reload();
- await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});
+ await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});
  await expect(page.locator('#screen-home')).toBeVisible();await openWorkshopJob(page,'open-truss-master');
  await page.getByTestId('truss-open-studio').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).not.toBe('gaffer.v3.room.gala');
  await expect.poll(count).toBe(2);

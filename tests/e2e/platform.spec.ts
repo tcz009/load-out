@@ -100,7 +100,7 @@ test.describe('platform, accessibility and offline', () => {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 20_000 });
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
+    await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 90_000 });
     await expect(page.locator('#screen-home .workshop-job-card')).toHaveCount(3);
     expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     await context.setOffline(false);

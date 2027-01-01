@@ -185,6 +185,7 @@ export class ChairHall{
  // ---- people
  private mine=new Hold();private theirs=[new Hold(),new Hold()];
  private local(a:CrewActor,p:T.Vector3){const y=a.root.rotation.y,c=Math.cos(y),n=Math.sin(y),q=p.clone().sub(a.root.position);return V(q.x*c-q.z*n,q.y,q.x*n+q.z*c);}
+ private pulls(a:CrewActor,on:boolean){for(const t of ['chairs','cleaners'] as const){const i=this.teams[t].indexOf(a),k=i<0?null:this.faces.skin(WHO[t][i]);if(k)k.wheels=on;}}
  private stand(a:CrewActor,p:Pose){a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.yaw;}
  private people(dt:number,j:ChairJob,time:number){
   const h=j.h;this.on=crewOf(h.stage,j.shift,j.o);for(const t of ['chairs','cleaners'] as const)this.teams[t].forEach((m,i)=>m.root.visible=t===this.on&&i<=h.crew.length);
@@ -204,8 +205,8 @@ export class ChairHall{
   }else if(h.sack)hands=[V(-.3,.8,.16),V(.24,.84,.04)];
   // Just let go: the hands come off the chair, they do not jump away from it.
   if(!hands){const off=mine.let(dt);if(off){hands=off;grab=mine.on;lean=mine.lean;crouch=mine.crouch;}}
-  this.gait.pose(a,crouch,hands?grab:0,.95,hands,lean);
-  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);const at=c.push?i+1:j.rigs.findIndex(r=>r.aside?.who===i);if(at>=0)this.gait.pose(m,0,j.rigs[at].join,.95,this.onHandle(j,at,m),.1);else this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
+  this.pulls(a,!!h.push);this.gait.pose(a,crouch,hands?grab:0,.95,hands,lean);
+  h.crew.forEach((c,i)=>{const m=this.mates[i];this.stand(m,c);this.pulls(m,!!c.push);const b=this.theirs[i],l=c.hand?look(c.hand):undefined,hold=l?b.hold(dt,m,l.at,l.q):b.let(dt);const at=c.push?i+1:j.rigs.findIndex(r=>r.aside?.who===i);if(at>=0)this.gait.pose(m,0,j.rigs[at].join,.95,this.onHandle(j,at,m),.1);else this.gait.pose(m,b.crouch,hold?b.on:0,.95,hold,b.lean);});
   // The sack hangs from the left hand, and goes up over the bin to be emptied.
   const full=h.sack/8;this.sack.visible=h.stage==='litter'&&h.sack>0;if(this.sack.visible){const w=a.hands[0].position.x<a.hands[1].position.x?a.hands[0]:a.hands[1],q=a.root.localToWorld(w.position.clone());if(o?.id==='tip'&&j.held>0){const t=V(h.bin.x,1.5,h.bin.z);q.lerp(t,ease(j.held*1.3));}this.sack.position.copy(q);this.sack.rotation.set(o?.id==='tip'?ease(j.held*1.4)*2.4:0,h.me.yaw,0);this.sack.scale.set(.62+.75*full,.7+.62*full,.62+.75*full);}
  }
