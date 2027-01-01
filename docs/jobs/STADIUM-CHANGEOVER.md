@@ -40,3 +40,5 @@ Seven of the approved 3D crew, nobody twice (`CREW` in `src/stadium/end-cast.ts`
 
 ## Later slices
 The crane end (rule 59), the health and safety man (rule 63), a music change when the end is clear (rule 64), fork extensions on longer pieces (rule 13), and putting it all back.
+- Making room for the player never skips one of ours on to a move that starts behind it, and a line that is still at its back is never driven: it stands and looks for a new way every two seconds.
+- When the player presses Lift and is told to let the crew by first, the crew really go first: for four seconds nobody keeps the player's way clear.
