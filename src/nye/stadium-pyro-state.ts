@@ -34,6 +34,12 @@ export function pickMark(s:StadiumPyroState,id:string,claimed:readonly string[]=
 export function nextOff(s:StadiumPyroState,claimed:readonly string[]=[]):{task:Task;yours:boolean}|null{
  const t=freeTask(s,claimed);return t&&claimed.length<(ON_THE_GO[s.stage]??3)?{task:t,yours:(YOURS[s.stage]??[]).includes(t.id)}:null;
 }
+/** Hands-on: what the crew still have to do before the player's own next piece, or before the next job when theirs are all done.
+ * Nothing while the player has one on the go. */
+export function aheadOfYours(s:StadiumPyroState,mine:readonly string[]):Task[]{
+ const yours=YOURS[s.stage];if(!yours||mine.length)return [];const left=tasksNow(s).filter(t=>!s.done.includes(t.id)),k=left.findIndex(t=>yours.includes(t.id));
+ return k<0?left:left.slice(0,k);
+}
 /** First piece nobody has started: the one the player can take over. */
 export const freeTask=(s:StadiumPyroState,claimed:readonly string[]=[])=>tasksNow(s).find(t=>!s.done.includes(t.id)&&!claimed.includes(t.id));
 const onward=(s:StadiumPyroState):StadiumPyroState=>({...s,stage:STAGES[stageAt(s.stage)+1]?.id??COMPLETE,done:[],cue:0});

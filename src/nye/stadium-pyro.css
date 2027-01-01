@@ -12,3 +12,8 @@
 /* The lowest phones on their side: the controls and the crew's buttons come before the title and the step bar. */
 @media(max-height:360px){.sp-panel>:is(h3,.rv-steps){display:none}}
 @media(max-width:760px){.sp-job .rv-controls[data-kind=end]{grid-template-columns:1.4fr 1fr}.sp-job .rv-score{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px}.sp-job .rv-score span{padding:5px 3px;font-size:11px;text-align:center}.sp-job .rv-score b{font-size:20px}}
+
+/* The cut between the player's own pieces. */
+.sp-job .sp-cut{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:24px;text-align:center;background:#05080d;color:#fff;font-size:1.15rem;font-weight:700;opacity:0;pointer-events:none;transition:opacity .35s}
+.sp-job .sp-cut.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.sp-job .sp-cut{transition:none}}

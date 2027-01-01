@@ -100,7 +100,7 @@ export class RefuseScene{
  // ---- people --------------------------------------------------------------------
  /** Poses somebody from how far they really moved, so the standing foot stays put. */
  private person(a:Agent,dt:number){
-  const actor=this.actors.get(a)!,w=this.walks.get(a)!,r=actor.root;r.visible=!a.gone;r.position.set(a.x,a.aboard??0,a.z);r.rotation.y=a.yaw;
+  const actor=this.actors.get(a)!,w=this.walks.get(a)!,r=actor.root;r.visible=!a.gone;r.position.set(a.x,a.aboard??0,a.z);r.rotation.y=a.yaw;{const who=this.finished.get(a),k=who?this.people.skin(who):null;if(k)k.wheels=a.act.kind==='push'&&!!a.with;}
   let mx=a.x-w.x,mz=a.z-w.z,d=Math.hypot(mx,mz);w.x=a.x;w.z=a.z;if(d>.5)d=0;const on=d>1e-5&&dt>0;if(!on)mx=mz=0;w.phase+=walkPhase(d);if(a.gone)return;
   const c=Math.cos(a.yaw),n=Math.sin(a.yaw),k=Math.min(1,dt*9),gx=on?(mx*c-mz*n)/d*STRIDE:0,gz=on?(mx*n+mz*c)/d*STRIDE:0;w.dx+=(gx-w.dx)*k;w.dz+=(gz-w.dz)*k;
   const walking=on||Math.hypot(w.dx,w.dz)>.02,natural=[-1,1].map(s=>{const h=actorLimbPose(s as -1|1,w.phase,walking).hand;return V(h[0],h[1],h[2]);}),want=this.hands(a),ease=Math.min(1,dt*10);
