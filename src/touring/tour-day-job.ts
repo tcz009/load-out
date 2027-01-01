@@ -372,7 +372,7 @@ export class TourDayJob {
    setHtml(this.get('choices'),'');this.get('incident').hidden=true;
    for(const id of ['crew','manual','advance'])this.button(id).hidden=true;
    this.get('title').textContent=s.phase==='handover'?'Done for the night':'Chapter complete';
-   this.get('note').textContent=s.phase==='handover'?'Check the site over, or rush it and lose points.':'Choose the next chapter when available.';
+   this.get('note').textContent=s.phase==='handover'?'Check the site over, or rush it and lose points.':storyDone(s)?'That’s the lot. Every show done, everything back on the trucks. Saved.':'Saved. Squirrel Park Live is next, whenever you’re ready.';
   }else{
    this.button('advance').hidden=false;const label=storyAdvanceLabel(s);if(label)this.button('advance').textContent=label;
   }

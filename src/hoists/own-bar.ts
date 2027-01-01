@@ -17,7 +17,7 @@ export function planOf(d:Pick<DesignDef,'name'|'flown'>):ShiftPlan{
   const x=HALL_LEFT+l.at,cross=crossOf(l.at,l.target),side=cross.x>x?-1:1;
   return {x,off:LEFT_AT[l.at]??.7,mark:{x:round(cross.x),z:round(cross.z)},/* found pointing back towards the middle, never already on its cross */found:{pan:side*[.34,.4,.36][i%3],tilt:[.12,-.08,.1][i%3]},slip:0,colour:COLOURS[l.colour].hex};
  });
- return {...base,name:d.name,brief:'This is the bar you drew. Hang each light in its place, point it at its cross, then lift it.',/* the crew have the two outside ones up, so the player sees how it should look and hangs the one between them */chains:[1],pins:base.pins.filter(p=>p.joint>2),lamps};
+ return {...base,name:d.name,brief:'This one’s your own bar. Hang each light in its place, point it at its cross, then lift it.',/* the crew have the two outside ones up, so the player sees how it should look and hangs the one between them */chains:[1],pins:base.pins.filter(p=>p.joint>2),lamps};
 }
 const fresh=():TrussSave=>beginShift({...freshSave(),stars:[0,0,0]},2);
 export const beginOwn=(d:DesignDef):OwnBar=>({v:2,designId:d.id,print:printOf(d),crewDid:[],run:fresh()});
