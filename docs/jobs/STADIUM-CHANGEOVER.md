@@ -20,7 +20,7 @@ KNOWN means the owner said so. **GUESS** must be confirmed before it is fixed in
 - Nobody stands against a machine the player is turning: they step off and let it round.
 - Nobody can hold the job up for good. Stand where a carried piece has to go and the crew ask; after about four seconds without the stick the player steps aside by themselves. Boxed in at the wheel, or knocking to and fro against another forklift, that forklift rolls back and waits till they are out.
 - The crew leave the ground beside the player's next piece clear, so there is always room to lift it, and start nothing across the way it has to go. If somebody is still on it when the player lifts, the screen says so.
-- Late costs the tip, never the job. The three crew buttons work from any point, up to 4x, with one known gap: at the end with no crane, a cab left askew right beside our own loaded forklift can leave both waiting for each other for good, and the crew buttons do not free it (2 of 300 test shifts; the cab can still be driven by hand).
+- Late costs the tip, never the job. The three crew buttons work from any point, up to 4x. Our own forklift goes round a player who has stopped in its way, always makes room for one shut in against it, and nobody pulls over at the lorry end while a load is on its way there.
 - When that end is clear, the player's mate rolls up with the wheelie bin and has a word, then the points (rule 62).
 
 ## Who is in it
