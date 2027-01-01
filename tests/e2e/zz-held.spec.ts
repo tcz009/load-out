@@ -1,16 +1,21 @@
 import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 /** Proof only, never joined: what still holds a job that has been left. */
-for(const which of ['tele','ff','ff-hub','both'] as const)test('held '+which,async({page,browserName})=>{
+for(const which of ['round','round-no-kit','tele-kit','kit-ff'] as const)test('held '+which,async({page,browserName})=>{
  test.skip(browserName!=='chromium');test.setTimeout(240000);
  await page.addInitScript(()=>{(window as any).__own=[];});
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const cdp=await page.context().newCDPSession(page);
  const keep=(field:string,sel:string)=>page.evaluate(({field,sel})=>{const a=(window as any).__loadout,o=(window as any).__own;if(a?.[field]){o.push([field,new WeakRef(a[field])]);if(a[field].renderer)o.push([field+'.renderer',new WeakRef(a[field].renderer)]);}const el=document.querySelector(sel);if(el)o.push([sel,new WeakRef(el)]);},{field,sel});
- if(which==='tele'||which==='both'){await openWorkshopJob(page,'open-telehandler');const t=page.locator('.tele-job');await expect(t).toHaveAttribute('data-ready','true',{timeout:45000});await keep('telehandler','.tele-job');await t.locator('[data-tel-scenario]').selectOption('TH006');await t.locator('[data-tel-action=exit]').click();await expect(t).toHaveCount(0);}
- if(which!=='tele'){await openWorkshopJob(page,'open-forklift-frenzy');const f=page.locator('.ff-root');await keep('forklift','.ff-root');
-  if(which!=='ff-hub'){await f.locator('[data-ff=level][data-index="0"]').click();await expect(f).toHaveAttribute('data-mode','play');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift?.getDebugState().fleet.forklift?.status),{timeout:45000}).toBe('glb');await f.locator('[data-ff=pause]').click();await f.locator('.ff-pause [data-ff=hub]').click();}
+ let left:string[]=[];
+ for(let round=1;round<=3;round++){
+ if(which!=='kit-ff'){await openWorkshopJob(page,'open-telehandler');const t=page.locator('.tele-job');await expect(t).toHaveAttribute('data-ready','true',{timeout:45000});await keep('telehandler','.tele-job');await t.locator('[data-tel-scenario]').selectOption('TH006');await t.locator('[data-tel-action=exit]').click();await expect(t).toHaveCount(0);}
+ if(which!=='round-no-kit'){await openWorkshopJob(page,'open-kit-showroom');const kit=page.locator('.ks-root');await expect(kit).toBeVisible({timeout:45000});await kit.getByRole('button',{name:/Back/}).click();await expect(kit).toHaveCount(0);}
+ if(which!=='tele-kit'){await openWorkshopJob(page,'open-forklift-frenzy');const f=page.locator('.ff-root');await keep('forklift','.ff-root');
+  {await f.locator('[data-ff=level][data-index="0"]').click();await expect(f).toHaveAttribute('data-mode','play');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift?.getDebugState().fleet.forklift?.status),{timeout:45000}).toBe('glb');await f.locator('[data-ff=pause]').click();await f.locator('.ff-pause [data-ff=hub]').click();}
   await f.locator('[data-ff=exit]').click();await expect(f).toHaveCount(0);}
- let left:string[]=[];for(let i=0;i<12;i++){await page.waitForTimeout(1000);await cdp.send('HeapProfiler.collectGarbage');left=await page.evaluate(()=>(window as any).__own.filter((x:any)=>x[1].deref()).map((x:any)=>x[0]));if(!left.length)break;}
+  for(let i=0;i<12;i++){await page.waitForTimeout(1000);await cdp.send('HeapProfiler.collectGarbage');left=await page.evaluate(()=>(window as any).__own.filter((x:any)=>x[1].deref()).map((x:any)=>x[0]));if(!left.length)break;}
+  console.log('HELD '+which+' round '+round+' left: '+(left.join(', ')||'nothing'));if(left.length)break;
+ }
  console.log('HELD '+which+' left: '+(left.join(', ')||'nothing'));if(!left.length)return;
  const parts:string[]=[];cdp.on('HeapProfiler.addHeapSnapshotChunk',e=>parts.push(e.chunk));await cdp.send('HeapProfiler.takeHeapSnapshot',{reportProgress:false});
  const h=JSON.parse(parts.join('')),M=h.snapshot.meta,N=h.nodes,E=h.edges,S=h.strings,nf=M.node_fields.length,ef=M.edge_fields.length,nn=M.node_fields.indexOf('name'),nc=M.node_fields.indexOf('edge_count'),et=M.edge_types[0],count=N.length/nf,first=new Uint32Array(count+1);
