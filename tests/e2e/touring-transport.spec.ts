@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 test.use({serviceWorkers:'block'});
 test('touring coach and loading pad are separate ordered props and persist after reopening',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});
@@ -8,7 +8,7 @@ test('touring coach and loading pad are separate ordered props and persist after
  await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:false,banterFrequency:'off'});a.stopVoice();});
  await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await root.locator('[data-ce-action=instant]').click();
+ await openSetup(page);await root.locator('[data-ce-action=instant]').click();
  const pick=async(id:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(id);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');};
  const place=async(id:string,x:number,z:number,n:number)=>{await pick(id,x,z);await root.locator('[data-ce-action=confirm-target]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(root).toHaveAttribute('data-items',String(n));};
  await place('touring-sleeper-coach',-8,0,1);

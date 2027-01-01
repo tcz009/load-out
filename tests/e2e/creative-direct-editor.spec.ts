@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 test.use({serviceWorkers:'block'});
 test('direct editor previews, drags, rotates, rejects invalid, restores edits, and saves',async({page,browserName},info)=>{
  test.setTimeout(180000);
@@ -8,7 +8,7 @@ test('direct editor previews, drags, rotates, rejects invalid, restores edits, a
  const root=page.getByTestId('creative-event'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')),field=(name:string)=>root.locator('[data-ce="'+name+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await action('instant').click();
+ await openSetup(page);await action('instant').click();
  await action('overhead').click();
  await action('pick','set-power').click();
  await expect(root).toHaveAttribute('data-preview','true',{timeout:30000});

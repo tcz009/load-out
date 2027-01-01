@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {boot,openLocker} from './helpers';
+import {boot,openLocker,openSetup} from './helpers';
 import {begin,courseFor,step,type Stage} from '../../src/plant/training';
 import {solveGoal} from '../plant-course-replay';
 test.use({serviceWorkers:'block',reducedMotion:'reduce'});
@@ -38,7 +38,7 @@ test('Career dispatch launches real graded shift and game tickets, saves rewards
  // opens its career gate and receives exactly those 250 additional hire credits.
  await page.addInitScript(()=>{const raw=JSON.parse(localStorage.getItem('loadout.save.v1')||'{}');localStorage.setItem('loadout.save.v1',JSON.stringify({...raw,version:1,stars:{L001:3}}));const trained=JSON.parse(localStorage.getItem('loadout.event-builder.training.v1')||'[]');localStorage.setItem('loadout.event-builder.training.v1',JSON.stringify([...new Set([...trained,'Forklift','Truss construction','Barriers','Power'])]));});
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);await page.locator('[data-action=nav-career]').click();await board.locator('.career-venue-card [data-action=open-own-event]').click();
- const event=page.locator('[data-testid=creative-event]');await expect(event).toHaveAttribute('data-ready','true',{timeout:60000});await event.locator('[data-ce-action=career]').click();
+ const event=page.locator('[data-testid=creative-event]');await expect(event).toHaveAttribute('data-ready','true',{timeout:60000});await openSetup(page);await event.locator('[data-ce-action=career]').click();
  await expect(event.locator('[data-ce=budget]')).toHaveText('18,700 cr');await page.screenshot({path:info.outputPath('career-hire-budget.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

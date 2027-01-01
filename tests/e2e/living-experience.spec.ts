@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {operation,finishStrike,ledgerState} from './creative-show-helpers';
 test.use({serviceWorkers:'block'});
 test('new festival visitor needs visit installed sites, pause and resume without career payout',async({page},info)=>{
@@ -7,7 +7,7 @@ test('new festival visitor needs visit installed sites, pause and resume without
  await page.emulateMedia({reducedMotion:'reduce'});
  await boot(page);await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(a:string)=>root.locator('[data-ce="'+a+'"]');
- await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await action('instant').click();
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await openSetup(page);await action('instant').click();
  const place=async(id:string,x:number,z:number,query='')=>{await field('search').fill(query);await root.locator('[data-ce-action=pick][data-id="'+id+'"]').click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:30000});};
  await place('set-lounge',0,-12);await place('set-power',15,0);await place('set-pit',0,-2);
  await place('festival-burger-van',8,8,'burger food van');await place('seating-folding-chair',-8,8,'folding chair');await place('welfare-portable-wc',-14,-4,'portable event toilet');

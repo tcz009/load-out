@@ -1,5 +1,5 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
-import {applyPlacementHint,boot,debugState,openWorkshopJob,startFirstLevel} from './helpers';
+import {applyPlacementHint,boot,debugState,openWorkshopJob,startFirstLevel,openSetup} from './helpers';
 import {byHand} from './wheelie-player';
 import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {BARRIER_PROGRESS_KEY} from '../../src/barrier/barrier-progression';
@@ -122,7 +122,7 @@ test('Rubbish Round and Pit Team: the driving buttons keep their width and their
 });
 test('Own event: turning the phone puts the dragged item back where it was',async({page})=>{
  test.setTimeout(240000);const bad=errors(page);await page.emulateMedia({reducedMotion:'reduce'});await glass(page);await boot(page);await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event'),act=(n:string,id?:string)=>root.locator('[data-ce-action="'+n+'"]'+(id?'[data-id="'+id+'"]':'')),field=(n:string)=>root.locator('[data-ce="'+n+'"]');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
- if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await act('instant').click();await act('overhead').click();await act('pick','set-power').click();await expect(root).toHaveAttribute('data-preview','true',{timeout:30000});
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await openSetup(page);await act('instant').click();await act('overhead').click();await act('pick','set-power').click();await expect(root).toHaveAttribute('data-preview','true',{timeout:30000});
  const at=async()=>(await field('x').inputValue())+' '+(await field('z').inputValue()),was=await at(),canvas=root.locator('canvas').first();
  for(const to of [SIDE,UP]){await canvas.scrollIntoViewIfNeeded();const f=finger(page),b=(await canvas.boundingBox())!,x=b.x+b.width*.5,y=b.y+b.height*.41;await f.down(x,y);for(let i=1;i<=4;i++)await f.move(x+b.width*.05*i,y+b.height*.02*i);await expect.poll(at).not.toBe(was);await page.setViewportSize(to);await expect.poll(at).toBe(was);await fits(canvas);await f.move(x,y);await f.up(x,y);await page.waitForTimeout(400);expect(await at()).toBe(was);await expect(root).toHaveAttribute('data-preview','true');}
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')??'{}').items??[])).toEqual([]);expect(bad).toEqual([]);

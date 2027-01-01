@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {operation,finishStrike,ledgerState} from './creative-show-helpers';
 test.use({serviceWorkers:'block'});
 test('manager shift dispatches six named crew, resumes and completes the real event',async({page},info)=>{
@@ -7,7 +7,7 @@ test('manager shift dispatches six named crew, resumes and completes the real ev
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(a:string)=>root.locator('[data-ce="'+a+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});
- if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await action('instant').click();
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await openSetup(page);await action('instant').click();
  const place=async(id:string,x:number,z:number,query='')=>{await field('search').fill(query);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
  await place('set-lounge',0,-12);await place('set-power',15,0);await place('set-pit',0,-2);await place('festival-burger-van',10,10,'burger food van');await place('crew-security-cabin',-10,10,'security gatehouse');await place('medical-tent',-16,-8,'medical welfare tent');
  await expect(root).toHaveAttribute('data-items','6');await action('go').click();await operation(root,'open').click();

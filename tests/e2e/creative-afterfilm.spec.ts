@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {stat} from 'node:fs/promises';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 import {operateAndStrike,ledgerState} from './creative-show-helpers';
 test.use({serviceWorkers:'block',acceptDownloads:true});
 test('Director previews a configured route, exports real completed event film and restores strike save',async({page},info)=>{
@@ -10,7 +10,7 @@ test('Director previews a configured route, exports real completed event film an
  const root=page.getByTestId('creative-event'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')),field=(name:string)=>root.locator('[data-ce="'+name+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
- await action('instant').click();
+ await openSetup(page);await action('instant').click();
  const place=async(id:string,x:number,z:number)=>{await action('pick',id).click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});};
  await place('set-lounge',0,-12);await place('set-power',15,0);await place('set-pit',0,-2);
  await action('go').click();await operateAndStrike(root);await expect(root).toHaveAttribute('data-show-phase','complete');await expect(root).toHaveAttribute('data-installed','0');
