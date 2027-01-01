@@ -1,5 +1,5 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,openSetup} from './helpers';
 
 test.use({serviceWorkers:'block'});
 
@@ -45,7 +45,9 @@ test('Own Your Event preserves preview and scrollable controls on narrow portrai
   const shown=await root.evaluate(e=>[...e.querySelectorAll<HTMLElement>('button,select,input,summary')].filter(b=>{const r=b.getBoundingClientRect();return b.checkVisibility()&&r.width>0&&r.bottom>0&&r.top<innerHeight;}).filter(b=>!b.closest('.ce-management,.ce-starters,.ce-milestones')&&(!b.closest('.ce-build')||b.getBoundingClientRect().top<b.closest('.ce-build')!.getBoundingClientRect().bottom)).map(b=>b.textContent!.trim().slice(0,30)));
   expect(shown.length,size.width+'x'+size.height+': '+shown.join(', ')).toBeLessThanOrEqual(16);
   await expect(root.locator('[data-ce-action=undo]')).toBeHidden();await expect(root.locator('[data-ce-action=focus]')).toBeHidden();await expect(root.locator('[data-ce-action=career]')).toBeHidden();
-  await root.locator('[data-ce-action=nav-manage]').click();await expect(root.locator('[data-ce-action=nav-build]')).not.toHaveAttribute('hidden');await root.locator('[data-ce-action=nav-build]').click();await expect(root.locator('[data-ce-action=nav-manage]')).toBeVisible();}
+  await root.locator('[data-ce-action=nav-manage]').click();await expect(root.locator('[data-ce-action=nav-build]')).not.toHaveAttribute('hidden');await expect(root.locator('[data-ce-action=nav-build]')).toBeInViewport({ratio:.9});await root.locator('[data-ce-action=nav-build]').click();await expect(root.locator('[data-ce-action=nav-manage]')).toBeVisible();
+  // The bottom row stays on the phone with the choices open.
+  await openSetup(page);const go=await root.locator('[data-ce-action=go]').boundingBox();expect(go!.y+go!.height,size.width+'x'+size.height).toBeLessThanOrEqual(size.height);await root.locator('.ce-setup>summary').click();}
  // With something built, every way to look at it is there, and the way back.
  await root.locator('[data-ce-action=guide]').click();await root.locator('[data-ce-action=confirm-target]').click();await expect(root).toHaveAttribute('data-items','1',{timeout:60000});await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});await expect(root.locator('[data-ce-action=undo]')).toBeVisible();
  for(const size of sizes){

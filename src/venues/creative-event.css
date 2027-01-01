@@ -336,6 +336,8 @@
 .ce-job .ce-work-nav{grid-template-columns:1fr}
 .ce-job .ce-work-nav button{min-height:44px}
 .ce-setup{flex-shrink:0;border:1px solid #496783;border-radius:8px;padding:0 8px;margin:6px 0;background:#11243a}
+/* Open on a small phone it gives way before the bottom row does. */
+.ce-job .ce-setup[open]{flex-shrink:1;min-height:60px;overflow:auto}
 .ce-setup>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:#d1e6f8;font-size:13px;font-weight:700;list-style:none}
 .ce-setup>summary::-webkit-details-marker{display:none}
 .ce-setup>summary::after{content:'Change';color:#ffd360;font-size:12px}
@@ -344,5 +346,12 @@
 .ce-job[data-running=true] .ce-setup{display:none}
 @media(max-height:480px) and (orientation:landscape){.ce-job .ce-stat strong{font-size:13px;white-space:nowrap}.ce-job .ce-stat span{padding-block:3px}.ce-job .ce-setup{margin:3px 0}.ce-job .ce-status{padding-block:2px;margin-block:2px;font-size:11px}
  /* Sideways there is no room for a list in a list: the whole panel scrolls, and the bottom row stays. */
- .ce-job .ce-panel{display:block;overflow:auto;padding-bottom:0}.ce-job .ce-build{overflow:visible;height:auto;max-height:none;flex:none}.ce-job .ce-palette{max-height:none}.ce-job .ce-work-nav{position:static}.ce-job .ce-footer{position:sticky;bottom:0;z-index:3;background:#14263b;padding-bottom:5px}.ce-job .ce-management{scroll-margin-top:4px}}
+ .ce-job .ce-panel{display:block;overflow:auto;padding-bottom:0}.ce-job .ce-build{overflow:visible;height:auto;max-height:none;flex:none}.ce-job .ce-palette{max-height:none}.ce-job .ce-work-nav{position:static}.ce-job .ce-footer{position:sticky;bottom:0;z-index:3;background:#14263b;padding-bottom:5px}
+}
 @media(max-width:360px){.ce-job .ce-setup{margin:3px 0}.ce-job .ce-work-nav{margin:0}}
+/* Down at the site office the way back stays in reach; it would scroll out from under the thumb otherwise. */
+.ce-job .ce-work-nav:has([data-ce-action=nav-manage][hidden]){position:sticky;top:0;z-index:3}
+/* What is scrolled to stops clear of the way back above it and, sideways, of the bottom row. */
+.ce-job .ce-build,.ce-job .ce-panel{scroll-padding:52px 0 4px}
+.ce-job .ce-build button{scroll-margin:0}
+@media(max-height:480px) and (orientation:landscape){.ce-job .ce-panel{scroll-padding-bottom:58px}}

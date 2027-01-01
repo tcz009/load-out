@@ -38,7 +38,7 @@ export class StadiumPyroJob{
   host.append(this.root);document.body.classList.add('has-vt-job');
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([NYE_CROWD,LOOP.rolling,LOOP.hiss]).catch(()=>{});
   this.black.className='sp-cut';this.black.setAttribute('role','status');this.view().append(this.black);
-  const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you&&!this.busy);
+  const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,/* from the moment it is theirs, even while the light is still coming back */()=>!!this.scene?.you);
   this.crew=new CrewShiftTurn({root:this.root,audio,render:()=>this.render(),move:()=>this.state.stage+this.state.cue+'/'+this.state.done.length,go:()=>this.sinceGo(),cue:()=>this.press(this.state.cue),
    showing:()=>!!stageOf(this.state)?.called,state:()=>{const s=stageOf(this.state);return !s?'done':this.busy||!this.scene?'wait':s.called?'desk':s.cues?'button':'kit';},/* a piece in the player’s own hands does not keep them from handing it over */moving:()=>!!this.scene&&!this.scene.idle&&!this.scene.you,
    kit:all=>{const scene=this.scene!;if(scene.you){scene.letCrew();this.byHand.clear();return;}const open=openTasks(this.state,this.claimed());for(const t of all?open:this.claimed().length?[]:open.slice(0,1))scene.begin(t);}},this.ac.signal);
