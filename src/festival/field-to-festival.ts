@@ -360,7 +360,7 @@ export class FieldToFestivalJob {
     const row=this.root.querySelector<HTMLElement>('.f2f-row')!,restart=row.querySelector<HTMLButtonElement>('[data-f2f="restart"]')!;
     restart.textContent=this.finished?'Replay this festival':'Restart';
     if(this.finished&&row.previousElementSibling!==result)result.after(row);
-    else if(!this.finished&&row.previousElementSibling===result)this.root.querySelector('.f2f-hint')!.before(row);
+    else if(!this.finished&&row.previousElementSibling===result)this.root.querySelector('.f2f-panel>details')!.before(row);
     this.root.dataset.stage=this.finished?'show':task?.group.id??'done';this.root.dataset.finished=String(this.finished);this.root.dataset.step=String(this.step);this.root.dataset.assist=String(!!this.assistGroup);
   }
   private updateShowCardButton(){
