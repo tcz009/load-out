@@ -55,6 +55,15 @@ it.each([[0,0,0],[-.3,.15,-.06],[.3,.15,0]] as const)('one of ours that stops a 
  m.drive=setOff(m.who,[{kind:'drive',path,speed:1},...end.slice(up)],m.motion.pose,true,'out');
  let t=0;for(;t<90&&l.at==='forks';t+=DT)j.step(DT,{});expect(l.at,'still at '+[m.motion.pose.x,m.motion.pose.z].map((v:number)=>v.toFixed(2)).join()).toBe('lorry');expect(j.bumpLog.filter((b:string)=>/ you /.test(b))).toEqual([]);
 });
+it.each([[61.4,.45,0,0],[61.4,.45,0,.12],[40,.45,.02,.12]] as const)('two people who meet on the way to their pieces do not step the same way for ever, at %f pictures a second, %f apart, %f, %f',(fps,gapx,jz,ph)=>{const DT=1/fps,jx=0;
+ const j:any=new EndJob({...freshSave(),phase:'work'}),s=j.s;s.stand.fill(false);[7,17,24,25,26,33,35,39,40,41,45,46,47].forEach(i=>s.stand[i]=true);s.aboard=false;Object.assign(j.motion.pose,{x:12.6,z:-3.68,heading:.08,speed:0});
+ ([['lorry',23.2,-14.32],['floor',4.8,-1.2],['floor',-4.8,-1.2],['lorry',20.6,-14.29],['floor',8,-1.2],['floor',1.6,-1.2]] as const).forEach(([at,x,z],i)=>Object.assign(s.stillages[i],{at,x,z,yaw:0}));
+ const k=[6,5,5,9,4,6];s.stillages.forEach((l:any,i:number)=>{l.pieces=Array.from({length:k[i]},(_,q)=>q);l.strapped=l.sorted=l.at==='lorry';if(l.at==='lorry')l.lorry=0;});
+ const put=(p:any,piece:number,to:number,a:number[],b:number[],side:number)=>{const w=j.way(piece,to,5);j.setOff(p,{piece,to,index:5,path:w.path,area:w.area});Object.assign(p.who[0],{x:a[0],z:a[1]});Object.assign(p.who[1],{x:b[0],z:b[1]});p.side=side;p.who.forEach((q:any)=>q.stop());p.stuck=ph;};
+ put(j.pairs[0],17,1,[6.42,5.98],[3.37+jx,5.96],1);put(j.pairs[1],24,4,[-6.42,5.98],[-5.18,5.98],-1);put(j.pairs[2],33,4,[1.18,5.98],[3.37+jx+gapx,5.94+jz],-1);
+ const a=j.pairs[0].who[1];let t=0;for(;t<12&&j.pairs[0].job==='fetch'&&Math.hypot(a.x-5.18,a.z-5.98)>.1;t+=DT)j.step(DT,{});
+ expect(Math.hypot(a.x-5.18,a.z-5.98),'the mate never got to the other end').toBeLessThan(.11);expect(t).toBeLessThan(7);
+});
 it.each([[138,10,'one of ours, just done backing out, once shut them in for good'],[157,14,'nose to nose, one of ours once gave them two metres and came straight back, over and over'],[309,10,'having made room, one of ours once came back in a great loop through the other firm'],[171,4,'asked twice to make room, one of ours once stayed right across the way in to the rows'],[596,7.6,'the mate once stood where the player had to be, and neither moved again'],[705,10,'having made room, one of ours once sat there its full time, still in the way, before it made more']] as const)('a whole shift by an ordinary player gets to the end: start %i at %i pictures a second, %s',(start,pictures,_was)=>{
  /* on foot at the pointer and then at the wheel; the one with no pointer finds their own way */let r=start*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,fps=pictures*(1+(rnd()-.5)*.1);pic.dt=1/fps;
  const j=new EndJob({...freshSave(),phase:'work'}),g=player(j,rnd,[],false,start===171?null:new EndPointer()),k=Math.ceil(40/fps);for(let t=rnd()*2;t>0;t-=DT)j.step(DT,{});
