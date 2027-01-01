@@ -157,11 +157,37 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The game on its own for picked runs, so nobody waits for every unit test before
+  # the first browser starts. The unit tests still all run beside it, and a picked
+  # run is only green when they pass too.
+  picked-build:
+    name: "Build for the picked tests"
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Production build
+        run: npm run build
+      - name: Upload built app for the browser tiers
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-dist-picked
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
   # A few named test files in both browsers, for work in progress. Never part of
   # the release proof.
   picked:
     name: "Picked tests (${{ matrix.project }})"
-    needs: [fast, browser-cache]
+    needs: [picked-build, browser-cache]
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked' }}
     runs-on: ubuntu-24.04
     container:
@@ -188,7 +214,7 @@ jobs:
       - name: Download the shared production build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: app-dist
+          name: app-dist-picked
           path: dist
       - name: Run the picked tests
         shell: bash
