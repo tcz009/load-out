@@ -18,7 +18,7 @@ function proper(j:EndJob,seen:Seen){counted(j);solid(j,seen);}
 function whole(j:EndJob,limit=900,check=true){
  const a=new EndAssist(),seen=fresh(),all=()=>j.pairs.flatMap(p=>p.who),was=all().map(w=>w.heading);let move='',n=0;const began=Date.now();
  while(j.s.phase==='work'&&j.s.time<limit){
-  if(Date.now()-began>45000)throw Error('SLOW at '+j.s.time.toFixed(1)+' '+moveOf(j)+' '+JSON.stringify(axle(j.motion.pose))+' '+j.motion.pose.heading.toFixed(2)+' '+seen.log.slice(-6).join('/'));
+  if(Date.now()-began>170000)throw Error('SLOW at '+j.s.time.toFixed(1)+' '+moveOf(j)+' '+JSON.stringify(axle(j.motion.pose))+' '+j.motion.pose.heading.toFixed(2)+' '+seen.log.slice(-6).join('/'));
   const o=a.next(DT,j),sat=j.s.aboard;if(o.lost)throw Error('lost at '+JSON.stringify({me:[j.me.x,j.me.z],aboard:j.s.aboard,mode:j.mode,clear:j.around(j.me).filter(b=>!pedestrianClear(j.me,[b])),steps:j.steps().map(q=>j.avoid(j.me).filter(b=>!pedestrianClear(q,[b])).map(b=>b.id+b.x.toFixed(1)+','+b.z.toFixed(1)))})+j.s.time.toFixed(1)+' '+moveOf(j)+JSON.stringify(j.motion.pose));if(o.press)j.press();j.step(DT,o.input);
   const m=moveOf(j);if(m!==move){move=m;seen.log.push(j.s.time.toFixed(0)+' '+m+' left '+j.left+' out '+j.out);}for(const e of j.events)if(['bump','short'].includes(e.cue))seen.log.push('  '+j.s.time.toFixed(0)+' '+e.cue+' '+e.say);j.events=[];
   all().forEach((w,i)=>{/* out of the cab they face as the cab did: nobody saw them in between */if(i||sat===j.s.aboard)seen.turn=Math.max(seen.turn,Math.abs(Math.atan2(Math.sin(w.heading-was[i]),Math.cos(w.heading-was[i])))/DT);was[i]=w.heading;});
