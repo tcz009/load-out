@@ -57,3 +57,12 @@ it('a piece brought in a hand out of line catches the corner of the stillage, an
  const j=start(),a=new EndAssist();while(j.s.time<200&&!(j.my.job==='carry'&&j.my.c.z<1)){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
  for(const off of [.14,-.14]){const l=j.s.stillages[j.my.to];j.my.c={x:l.x+off,z:l.z+1.2};const goal=l.z+stackSpot(l.kind,j.my.index).z;let set=false;for(let i=0;i<12/DT&&!set;i++){j.step(DT,{want:{x:0,z:j.my.c.z>goal+.04?-1:0}});set=j.ready()?.act==='set';}expect(set,'out by '+off+' '+JSON.stringify([j.my.c,l.x,goal,j.ready()])).toBe(true);}
 });
+it('one of ours that has turned away from what it set down is not still in it',()=>{
+ for(const turned of [0,Math.PI/2,-Math.PI/2,Math.PI]){
+  const j=start(),m=j.machines[0],l=j.s.stillages[0];m.left=0;m.job='idle';m.drive=null;m.load=m.target=-1;
+  /* eight metres off, whichever way round: along the forks it can still read as home */Object.assign(m.motion.pose,{x:l.x,z:l.z-8,heading:turned,speed:0,steer:0});
+  if(turned)expect(m.motion.entry(l).inserted,'the reading that was trusted').toBeGreaterThan(-.2);
+  j.step(DT,{});expect(m.left,'turned '+turned.toFixed(1)).toBe(-1);
+ }
+ /* and right up against it, it is */const j=start(),m=j.machines[0],l=j.s.stillages[0];m.left=0;m.job='idle';m.drive=null;m.load=m.target=-1;Object.assign(m.motion.pose,{x:l.x,z:l.z-2.2,heading:0,speed:0,steer:0});j.step(DT,{});expect(m.left).toBe(0);
+});
