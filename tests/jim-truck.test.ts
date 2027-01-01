@@ -75,7 +75,7 @@ describe('Jim and his forklift', () => {
     expect(hands).toBeLessThan(0.33);
     // 3.5 m/s is 58 mm a frame; a dropped or snapped joint would show far above that.
     for (const [bone, far] of jump) expect(far, bone).toBeLessThan(/hand|foot/.test(bone) ? 0.12 : 0.075);
-  }, 60000);
+  });
 
   it('goes on some shifts only, never one with his tea, and always starts behind the first lorry', () => {
     const shifts = FORKLIFT_LEVELS.filter((level) => driveShift(level.number));

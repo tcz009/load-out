@@ -19,7 +19,7 @@ describe('the driver in the Flatbed Challenge',()=>{
   for(const right of [1,-1]){const g=game(0);g.autoAssist=false;const was=g.fork.heading;for(let i=0;i<60;i++)tick(g,{throttle:1,steer:-right});for(let i=0;i<60;i++)d.sync({...still,steer:-g.fork.steer,speed:g.fork.speed},1/60);
    const turned=g.fork.heading-was;expect(Math.abs(turned)).toBeGreaterThan(.1);expect(Math.sign(d.snapshot().wheel),right>0?'to the right':'to the left').toBe(Math.sign(turned));}
   d.dispose();
- },60000);
+ });
  it('knows the cab of every machine a shift uses',()=>{for(const l of FORKLIFT_LEVELS)expect(CAB_UP,l.id).toHaveProperty(FORKLIFT_FLEET_MODEL[l.forkliftId]!);});
  for(const code of Object.keys(CAB_UP))it(code+': one hand on the knob, the other on the lever in use, head under the roof, looking back in reverse',async()=>{
   const body=await glb(code),up=CAB_UP[code]!,d=FlatbedDriver.seat(body,await model())!;expect(d,'seated').not.toBeNull();const bad:string[]=[],p=V(),facing:Record<string,number>={},wheel:Record<string,number>={};
@@ -41,5 +41,5 @@ describe('the driver in the Flatbed Challenge',()=>{
   body.traverse(o=>{if(o instanceof T.Mesh&&/glass/i.test((o.material as T.Material).name))expect((o.material as T.Material).opacity).toBeLessThan(.4);});
   // Nothing of the driver but the arms from the seat, and all of them again from outside.
   d.inside(true);expect(d.snapshot().bodyVisible).toBe(false);d.inside(false);expect(d.snapshot().bodyVisible).toBe(true);d.dispose();
- },60000);
+ });
 });

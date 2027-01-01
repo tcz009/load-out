@@ -63,6 +63,6 @@ describe('crew does it',()=>{
    for(const q of j.liftSolids)if((q.y0??0)<j.lift.pose.floor+LIFT.rail&&overlaps(liftRect(j.lift.pose),{...q,yaw:q.yaw??0}))bad.push('through '+q.id);
    for(const e of j.events)if(['bump','over','raised'].includes(e.kind))bad.push(JSON.stringify(e));j.events=[];}
   console.log('shift '+s.id+': '+when.join(' | ')+' | end '+j.time.toFixed(1));expect(j.save.step,JSON.stringify([j.lift.pose,when])).toBe(3);expect(bad).toEqual([]);expect(j.save.tally.bumps+j.save.tally.raised).toBe(0);if(s.id===1){expect(j.time).toBeGreaterThan(60);expect(j.time).toBeLessThan(125);}
- },60000);
+ });
  it('takes over from wherever the player left it',()=>{for(const [x,z,h,f] of [[-2.2,.5,-1.2,1.19],[-1.9,0,-Math.PI/2,4],[3,2.5,.4,1.19],[-6.6,1.5,2.4,1.19],[-2.225,0,-Math.PI/2,6.4]]){const j=new TrussJob(work(1)),a=new TrussAssist();Object.assign(j.lift.pose,{x,z,heading:h,floor:f});for(let i=0;i<40*160&&j.save.step<1;i++)j.update(1/40,a.next(1/40,j));expect(j.save.step,JSON.stringify([x,z,h,f,j.lift.pose,j.rigPart])).toBe(1);}},60000);
 });

@@ -153,4 +153,4 @@ for(const [name,aspect] of [['upright',390/844],['sideways',844/390]] as const)f
   none++;gap+=DT*4;if(gap>worst){worst=gap;where=[p.x,p.z,p.heading,p.speed].map(v=>v.toFixed(2)).join();}
  });
  console.log(name,view,'nothing to go by',none,'of',all,'longest',worst.toFixed(2),'s at',where,dropFor(0).id);expect(all).toBeGreaterThan(400);expect(none).toBe(0);expect(wrong,'arrow telling them to come back while they still have to back up').toBe(0);
-},120000);
+});

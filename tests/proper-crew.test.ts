@@ -23,13 +23,13 @@ describe('the finished crew in the older jobs',()=>{
   plain.root.visible=false;crew.update(1/60);expect(a.root.visible).toBe(false);plain.root.visible=true;
   crew.aside();expect(seen(plain.root)).toBeGreaterThan(0);expect(a.root.parent).toBeNull();crew.update(1/60);expect(seen(plain.root)).toBe(0);
   crew.dispose();expect(seen(plain.root)).toBeGreaterThan(0);expect(scene.children).toEqual([plain.root]);
- },30000);
+ });
  it('bends down to what lies low and holds it at its own height',async()=>{
   const scene=new T.Scene(),plain=human('#fff','#fff',true);scene.add(plain.root);const crew=new ProperCrew([['colin',plain]],undefined,glb);await crew.ready;const a=crew.actor('colin')!,palms=()=>{a.root.updateWorldMatrix(true,true);return a.hands.map(h=>h.getWorldPosition(new T.Vector3()).y);};
   const go=(grip:number,crouch:number,carrying=true)=>{for(let i=0;i<90;i++){pose(plain,0,carrying);crew.hold(plain,grip,crouch);crew.update(1/60);}};
   go(.73,0);for(const y of palms())expect(Math.abs(y-.73)).toBeLessThan(.06);expect(a.posture.low).toBeLessThan(.01);go(.3,1);for(const y of palms())expect(Math.abs(y-.3)).toBeLessThan(.12);expect(a.posture.low).toBeGreaterThan(.2);
   go(.98,1,false);expect(a.posture.low,'stands up again with empty hands').toBeLessThan(.01);crew.dispose();
- },30000);
+ });
  it('leaves the plain figure when a model cannot be had',async()=>{
   const scene=new T.Scene(),plain=human('#fff','#fff',true);scene.add(plain.root);const crew=new ProperCrew([['lee',plain]],undefined,async()=>null);await crew.ready;crew.update(1/60);expect(crew.count).toBe(0);expect(seen(plain.root)).toBeGreaterThan(0);crew.dispose();
  });

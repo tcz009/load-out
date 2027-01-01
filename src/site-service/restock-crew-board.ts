@@ -45,7 +45,9 @@ export function restockPalletChecked(room:Stockroom,index:number){
 /** This is the existing game contact clearance threshold, not an operating
  * rule for real forklifts. A checked ledger alone cannot free the F25. */
 export function restockForkClear(room:Stockroom,index:number,inserted:number,distance:number,speed:number,carrying:boolean){
- return !carrying&&inserted<-.2&&distance>3.45&&Math.abs(speed)<.0001&&restockPalletChecked(room,index);
+ // `inserted` is measured straight ahead, so a machine that has turned side on or away still reads as in it. Past this far no part of the
+ // forks can reach the pallet, whichever way the machine points: tips 2.69 m out, a pallet's corner .78 m.
+ return !carrying&&(inserted<-.2&&distance>3.45||distance>3.75)&&Math.abs(speed)<.0001&&restockPalletChecked(room,index);
 }
 /** On its spot and square to the row, whichever end was taken hold of. */
 export function restockStoredPose(index:number,pose:Pick<StillagePose,'x'|'y'|'z'|'yaw'>){

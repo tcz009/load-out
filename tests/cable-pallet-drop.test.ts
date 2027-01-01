@@ -38,15 +38,15 @@ describe('Cable Crew: a forklift brings the ramps on a pallet (rule 77)',()=>{
   const bare=wheel(hands,false).t,say:string[]=[],all=[0,1,2,3,4,5,6,7,8,9,10,12,14].map(wait=>({wait,...wheel(hands,true,wait,wait===0)}));for(const r of all)say.push(r.wait+' s: '+r.t.toFixed(1)+' (stood '+r.most.toFixed(1)+')');
   console.log('trunk to front of house by '+hands+', '+bare.toFixed(1)+' s without a forklift; with one, setting off after '+say.join(', '));
   for(const r of all){expect(r.home,'set off after '+r.wait+' s').toBe(true);expect(r.touch,'touched, '+r.wait+' s').toBe(false);expect(r.t-bare,'set off after '+r.wait+' s').toBeLessThan(r.wait<3?1:9);}
- },60000);
+ });
  it('one of them has the lane at a time: a trunk that turns round and comes back waits for the forklift to be out, not for ever',()=>{
   // From just past the end of the lane, facing back down it: the forklift has been let go, and then they come after all.
   const up={x:3.4,z:27.1,heading:Math.PI},bare=wheel('touch',false,0,false,up);let stood=0;for(const wait of [0,1,2,3,4,5,6,7,8]){const r=wheel('touch',true,wait,false,up);stood=Math.max(stood,r.most);console.log('changed their mind, '+wait+' s: '+r.t.toFixed(1)+' s, '+bare.t.toFixed(1)+' s without; stood '+r.most.toFixed(1)+' s');expect(r.home,wait+' s').toBe(true);expect(r.touch,wait+' s').toBe(false);expect(r.most,wait+' s').toBeLessThan(8);}
   expect(stood,'nobody had to wait, so this proves nothing').toBeGreaterThan(.3);
- },60000);
+ });
  for(const speed of [1,2,3,4])it('from front of house the crew finish the job alone at '+speed+' times',()=>{
   const {j}=wheel('touch',true,0,false,null,true),a=new CableAssist();for(let i=0;i<600&&j.s.phase==='push';i++){j.step(DT);if(i>60&&i%30===0)j.press();}expect(j.s.phase).toBe('work');expect(j.s.start).toBe('foh');
   const dt=DT*speed;let t=0;for(;t<200&&j.s.phase!=='result';t+=dt){const o=a.next(dt,j);if(o.press)j.press();j.step(dt,o.input);j.events=[];}console.log('crew alone from front of house at '+speed+' times: '+t.toFixed(0)+' s');expect(j.s.phase).toBe('result');expect(j.drop).toBeNull();
- },60000);
+ });
  it('a save opened again has the pallet down and no forklift',()=>{const j=start();for(let i=0;i<60;i++)j.step(DT);const k=new CableJob(readSave(JSON.stringify(j.s)));expect(k.drop).toBeNull();expect(k.source()).not.toBeNull();});
 });

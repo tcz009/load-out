@@ -57,4 +57,4 @@ for(const how of ['whole job','next move','every mark'] as const)it(how+': nobod
  for(const [k,o] of Object.entries(seen)){total+=o.seconds;if(process.env.RIVER)process.stderr.write('> '+k+' '+o.seconds.toFixed(0)+'s fast '+o.fast.toFixed(2)+' ('+o.fastAt+') '+kinds.map(([n])=>n+' '+o[n].v.toFixed(2)+' ('+o[n].at+')').join(' ')+' solid '+o.solid+'\n');}
  if(process.env.RIVER)process.stderr.write('> '+how+' total '+total.toFixed(0)+'\n');
  for(const [k,o] of Object.entries(seen)){expect.soft(o.fast,k+' speed '+o.fastAt).toBeLessThan(1.67);for(const [n,least] of kinds)expect.soft(o[n].v,k+' '+n+' '+o[n].at).toBeGreaterThan(least);expect.soft(o.solid,k).toBe('');}
-},120000);
+});

@@ -21,5 +21,5 @@ it('the crew drive all ten loads in and all ten back without a touch',()=>{
  }
  expect(bumps).toEqual([]);expect(s.phase).toBe('complete');expect(s.returned).toHaveLength(BATCHES.length);expect(s.mistakes).toBe(0);expect(scoreExterior(s)).toBe(100);
  console.log('crew minutes at 1x: '+(clock/60).toFixed(1)+', moves: '+moves);
-},60000);
+});
 let parked:ReturnType<typeof parkStation>;

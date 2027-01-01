@@ -73,7 +73,7 @@ beforeAll(async () => {
     await rig.loadFleetModel();
     flatbeds.push({ key, spec, rig, fit: rig.getFitReport()! });
   }
-}, 90000);
+});
 
 afterAll(() => {
   for (const item of career) item.rig.dispose();
@@ -240,7 +240,7 @@ describe('career enclosed bay fit', () => {
       expect(oldWheelBottom).toBeLessThan(-1.6);
       expect(fit.wheelContact.every((contact) => contact.bottomY > -1.12)).toBe(true);
     }
-  }, 60000);
+  });
 
   it('keeps closed doors outside the cargo bay and hides every leaf when loading', () => {
     for (const { vehicle, rig, fit } of career) {
@@ -322,7 +322,7 @@ describe('career enclosed bay fit', () => {
     expect(glb.node('Door1')!.visible).toBe(false);
     expect(glb.node('Door-1')!.visible).toBe(false);
     rig.dispose();
-  }, 30000);
+  });
 
   it('reports no fit while a GLB has not loaded and after dispose', async () => {
     const vehicle = VEHICLES[0]!;
@@ -338,7 +338,7 @@ describe('career enclosed bay fit', () => {
     expect(failed.getFitReport()).toBeNull();
     failed.dispose();
     stubFleetFetch();
-  }, 30000);
+  });
 });
 
 describe('flatbed cargo-grid fit', () => {
@@ -422,7 +422,7 @@ describe('flatbed cargo-grid fit', () => {
         expect(rig.deckSurfaceY(z, CELL)).toBeCloseTo(expected, 3);
       }
     }
-  }, 60000);
+  });
 
   it('supports cargo placed in every corner cell and on both sides of the SF44 step', () => {
     const typeId = 'flight_small'; // 1 × 1 × 1 cell, yaw-rotatable, 14 kg
@@ -466,7 +466,7 @@ describe('flatbed cargo-grid fit', () => {
       expect(placed).toBe(cells.length);
       expect(state.metrics().valid, `${key} edge-load validity`).toBe(true);
     }
-  }, 60000);
+  });
 
   it('keeps the SF44 two-level deck aligned to the cargo-cell boundary at z = +3.0', () => {
     const { rig, fit } = flatbeds.find((item) => item.key === 'stepframe')!;
@@ -542,7 +542,7 @@ describe('flatbed cargo-grid fit', () => {
     expect(world.min.x).toBeCloseTo(6.4 - 2.177, 1);
     expect(world.max.x - world.min.x).toBeCloseTo(fit.bounds!.max[0] - fit.bounds!.min[0], 2);
     rig.dispose();
-  }, 30000);
+  });
 
   it('exposes fit reports without disturbing fallback behaviour', async () => {
     const spec = FLATBEDS.rigid26!;
@@ -561,5 +561,5 @@ describe('flatbed cargo-grid fit', () => {
     copy.checks.length = 0;
     expect(loaded.rig.getFitReport()!.ok).toBe(true);
     expect(loaded.rig.getFitReport()!.checks.length).toBeGreaterThan(5);
-  }, 30000);
+  });
 });

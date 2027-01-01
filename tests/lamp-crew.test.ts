@@ -38,7 +38,7 @@ describe('the one who walks across with a trunk',()=>{
    for(let i=0;i<60*26;i++){c.step(DT,inWay);if(c.dir!==dir){dir=c.dir;turned++;}cast.cross(w,c,trunk,half,DT);cast.pass(DT);cast.draw(DT,eye,0);s.actor.root.updateWorldMatrix(true,true);if(i<30)continue;see.see(s);gap=Math.max(gap,...handsOf(s).gap);}
    say('crosser',job,machine,{turn:see.turn,head:see.head,away:see.away,gap,turned});cast.dispose();crew.dispose();
    expect(turned).toBeGreaterThan(0);/* as it was, a half turn eased with nothing to hold it back: far too fast */expect(deg(Math.PI*Math.min(1,DT*5))/DT).toBeGreaterThan(240);expect(see.turn).toBeLessThanOrEqual(240);expect(see.head).toBeLessThan(1.8);expect(see.away).toBeLessThan(35);expect(gap).toBeLessThan(.02);}
- },120000);
+ });
 });
 describe('the banksman',()=>{
  const inside=(x:number,z:number,solids:readonly Solid[])=>solids.filter(q=>(q.y0??0)<1.9&&overlaps({x,z,hx:PERSON,hz:PERSON,yaw:0},{...q,yaw:q.yaw??0})).map(q=>q.id);
@@ -55,7 +55,7 @@ describe('the banksman',()=>{
   say('banksman',{there,parked,near,turn:see.turn,head:see.head,away:see.away},[...hit]);skin.dispose();crew.dispose();
   expect([...hit]).toEqual([]);expect(there).toBeGreaterThan(0);expect(there).toBeLessThan(parked);expect(see.turn).toBeLessThanOrEqual(240);expect(see.head).toBeLessThan(1.8);expect(see.away).toBeLessThan(70);
   expect(Math.hypot(g.x-to.guide.x,g.z-to.guide.z)).toBeLessThan(.02);
- },120000);
+ });
  it('stops for a machine in their way',()=>{const g=new BanksmanWalk();g.put({x:0,z:0},{x:0,z:5});g.go({x:0,z:6});for(let i=0;i<600;i++)g.step(DT,{x:0,z:9},(_x,z,gap)=>z>3-gap);expect(g.z).toBeLessThan(2.95);expect(g.walking).toBe(true);for(let i=0;i<600;i++)g.step(DT,{x:0,z:9});expect(g.walking).toBe(false);});
 });
 describe('the rigger in the basket',()=>{
@@ -69,7 +69,7 @@ describe('the rigger in the basket',()=>{
   for(let i=0;i<420;i++){const drive=i<200,input={...STILL,throttle:drive?1:0,steer:drive?Math.sin(i/20):0,lift:drive?0:1};if(drive){p.speed=1.8;p.z+=1.8*DT;p.heading+=Math.sin(i/20)*.3*DT;}else{p.speed=0;p.raise=Math.min(1,p.raise+DT*.16);p.rise=.7;}
    rig.sync(DT,p,input,null,i*DT,true);s.update(DT);rig.tie();scene.updateMatrixWorld(true);if(i<40)continue;gap=Math.max(gap,...handsOf(s).gap);const q=rig.basket.worldToLocal(s.actor.root.position.clone());foot=Math.max(foot,Math.abs(q.y-.11));if(!Number.isNaN(was.x))most=Math.max(most,q.distanceTo(was)/DT);was.copy(q);}
   const near=['L','R'].map(k=>skinOf(s,k,q=>Math.min(...[.545,.715].map(x=>{const l=rig.basket.worldToLocal(q.clone());return Math.hypot(l.x-x,l.z-.235)-.013;}))));/* none of the plain figure shows */const mine=new Set<T.Object3D>();s.root.traverse(o=>mine.add(o));const plain:string[]=[];s.actor.root.traverseVisible(o=>{if(o instanceof T.Mesh&&!mine.has(o))plain.push(o.geometry.type);});expect(plain).toEqual([]);say('levers',{gap,foot,most,near});end();expect(gap).toBeLessThan(.02);expect(foot).toBeLessThan(.002);expect(most).toBeLessThan(.05);for(const n of near){expect(n).toBeGreaterThan(-.012);expect(n).toBeLessThan(.012);}
- },60000);
+ });
  it('looks back over the right shoulder in reverse, and ahead again when it drives on',async()=>{
   const {rig,s,scene,end}=await setup(),p=parkedPose({x:0,z:0,heading:.4}),head=s.root.getObjectByName('head')!;let t=0,gap=0;
   // Which way the face points, off the nose of the machine: + is to the left.
@@ -77,7 +77,7 @@ describe('the rigger in the basket',()=>{
   const go=(secs:number,throttle:number)=>{for(let i=0;i<secs*60;i++){p.speed+=(throttle*1.4-p.speed)*.1;if(Math.abs(p.speed)<.01)p.speed=0;p.x+=Math.sin(p.heading)*p.speed*DT;p.z+=Math.cos(p.heading)*p.speed*DT;rig.sync(DT,p,{...STILL,throttle},null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);if(t>1)gap=Math.max(gap,...handsOf(s).gap);}return way();};
   const ahead=go(2,1),back=go(3,-1),looking=!!s.watch;go(.3,0);const held=go(.1,0);go(1.2,0);const rest=s.watch,after=go(2,1);
   say('looks back',{ahead,back,held,after,gap});end();expect(Math.abs(ahead)).toBeLessThan(20);expect(looking).toBe(true);expect(back).toBeLessThan(-75);expect(held).toBeLessThan(-70);expect(rest).toBeNull();expect(Math.abs(after)).toBeLessThan(20);expect(gap).toBeLessThan(.02);
- },60000);
+ });
  /** Hands, arms and body at a lamp: what is wrong, and the worst of each. */
  const look=(rig:BoomRig,s:CrewSkin,lit:LampRig,plug:boolean,most:{gap:number;bend:number;deep:number;off:number;arm:number})=>{
   const bad:string[]=[],h=handsOf(s),on=s.grips.L.weight>=1&&s.grips.R.weight>=1,g=Math.max(...h.gap),w=Math.max(...h.bend.map(deg));most.gap=Math.max(most.gap,g);most.bend=Math.max(most.bend,w);if(!on||!rig.ready)bad.push('hands not on it');if(g>.02)bad.push('gap '+h.gap.map(v=>v.toFixed(3)));if(w>52)bad.push('bend '+h.bend.map(b=>deg(b).toFixed(0)));
@@ -116,7 +116,7 @@ describe('the rigger in the basket',()=>{
    while(t<1.5)step(false);const a=t;while(!rig.ready&&t<9)step(true);all.to=Math.max(all.to,t-a);if(!rig.ready)bad.push(name+' never at the lamp');for(let i=0;i<60;i++)step(true);const b=t;do step(false);while(!on()&&t<16);all.back=Math.max(all.back,t-b);if(!on())bad.push(name+' never back at the levers');for(let i=0;i<60;i++)step(false);
    all.turn=Math.max(all.turn,see.turn);all.head=Math.max(all.head,see.head);end();}
   say('walk',all,[...new Set(bad)].slice(0,12).join('\n'));expect([...new Set(bad)]).toEqual([]);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.to).toBeLessThan(4);expect(all.back).toBeLessThan(4);
- },120000);
+ });
  it('takes a broken lamp down and hangs the spare in both hands, over the rail, without a jerk; then plugs it in',async()=>{
   const slips:string[]=[],all={gap:0,turn:0,head:0,low:9,rail:9,plug:0};
   for(const l of [LAMPS[4],LAMPS[5]])for(const [x,z,up] of [[0,0,REACH.best],...[-1,1].flatMap(i=>[-1,1].flatMap(k=>[REACH.high,REACH.low].map(y=>[i*REACH.across,k<0?-REACH.along:REACH.short,y])))]){
@@ -129,7 +129,7 @@ describe('the rigger in the basket',()=>{
   say('carry',all,'\n'+slips.slice(0,30).join('\n'));expect(all.gap).toBeLessThan(.02);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
   // Straight from its hook to the floor, as it was, it goes through the rail.
   let old=9;for(let u=0;u<=1;u+=.02){const k=u*u*(3-2*u),y=.35+(1.55-.35)*k,zz=.1+(.75-.1)*k;old=Math.min(old,Math.hypot(zz-.39,y-1.1)-.02);}expect(old).toBeLessThan(.17);
- },180000);
+ });
  it('gets a lamp off and the spare on from anywhere the basket may stop, however slow the pictures come',async()=>{
   const l=LAMPS[5],slow:string[]=[];for(const dt of [DT,.1,.3])for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,0,REACH.short])for(const up of [REACH.high,REACH.best,REACH.low]){
    const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim=found(l),p=at(l,x,z,up);let t=0,was:ReturnType<typeof carryLamp>|null=null;
@@ -137,5 +137,5 @@ describe('the rigger in the basket',()=>{
    for(const act of ['free','hang'] as const){let held=0,spent=0;while(held<1&&spent<12){if(rig.ready)held=Math.min(1,held+dt/1.5);else held=Math.max(0,held-dt*.8);const c=was=carryLamp(act==='free'?1-held:held,rig.frame(),home,Math.PI-aim.pan,aim.tilt,was);lit.aim(aim);lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;lit.pan.updateMatrixWorld(true);rig.work3d={tilt:lit.tilt,yaw:c.yaw,carry:c,plug:null};rig.sync(dt,p,STILL,null,t+=dt,true);s.update(dt);scene.updateMatrixWorld(true);spent+=dt;}if(spent>5)slow.push([dt,x,z,up,act,spent.toFixed(1)].join(' '));}
    end();}
   expect(slow).toEqual([]);
- },120000);
+ });
 });

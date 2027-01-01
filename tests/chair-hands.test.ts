@@ -50,5 +50,5 @@ describe('hands on the chairs',()=>{
    expect(wheel.n).toBeGreaterThan(400);crewWheel+=wheel.crew;expect(wheel.gap).toBeLessThan(.03);expect(wheel.arm).toBeLessThan(ARM+.03);expect(wheel.clear).toBeGreaterThan(.2);}
   // Who takes which stack falls out differently each time, but over the three shifts the rest of the crew wheel plenty.
   expect(crewWheel).toBeGreaterThan(1000);
- },60000);
+ });
 });

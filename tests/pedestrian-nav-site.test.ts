@@ -14,7 +14,7 @@ describe('Main Stage strike route searches',()=>{
   it.each(recorded)('$name is found without stalling the game',({from,goal,solids})=>{
     expect(solids.length).toBeGreaterThan(300);
     expect(fastest(()=>pedestrianRoute(from,goal,solids))).toBeLessThan(120);
-  },20000);
+  });
   it('still walks the cable crew all the way round instead of through the barrier',()=>{
     const {from,goal,solids}=named('round the front barrier'),route=pedestrianRoute(from,goal,solids)!;
     expect(pedestrianRouteLength(route)).toBeCloseTo(68.08,1);

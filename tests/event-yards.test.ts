@@ -34,7 +34,7 @@ describe.each(Object.entries(jobs))('%s yard',(name,j)=>{
  });
  it('never puts scenery between the camera and the job',()=>{
   const ray=new T.Raycaster(),list=solid();let n=0;for(const eye of views(j))for(const x of [W.x0,(W.x0+W.x1)/2,W.x1])for(const z of [W.z0,(W.z0+W.z1)/2,W.z1])for(const y of [.05,1,2.2]){const d=V(x,y,z).sub(eye);ray.set(eye,d.clone().normalize());ray.near=0;ray.far=d.length()-.06;const hit=ray.intersectObjects(list,false)[0];n++;if(hit)throw Error(named(hit.object)+' hides the job');}expect(n).toBeGreaterThan(300);
- },30000);
+ });
  it('never sets a white helmet against the white van',()=>{
   const ray=new T.Raycaster(),list=solid(),behind:Record<string,number>={};for(const eye of views(j))for(const c of j.crew)for(const y of [1.6,1.75]){const d=V(c.x,y,c.z).sub(eye);ray.set(eye,d.clone().normalize());ray.near=d.length()+.3;ray.far=80;const hit=ray.intersectObjects(list,false)[0],what=hit?named(hit.object):'sky';behind[what]=(behind[what]??0)+1;}
   console.log('BEHIND THE HELMET',name,JSON.stringify(behind));expect(behind.van??0).toBe(0);
@@ -62,7 +62,7 @@ describe.each(Object.entries(jobs))('%s yard',(name,j)=>{
   console.log('YARD COST',name,JSON.stringify({draws,tris:Math.round(tris),downloadKB:Math.round(bytes/1024)}));expect(draws).toBeLessThan(110);expect(tris).toBeLessThan(140000);expect(bytes).toBeLessThan(1.4e6);
   const scene=new T.Scene();yardLight(scene,j.yard.light);const sun=scene.children.find(o=>o instanceof T.DirectionalLight) as T.DirectionalLight;for(const x of [W.x0,W.x1])for(const z of [W.z0,W.z1]){sun.shadow.updateMatrices(sun);sun.updateMatrixWorld();sun.target.updateMatrixWorld();sun.shadow.updateMatrices(sun);const p=V(x,0,z).applyMatrix4(sun.shadow.camera.matrixWorldInverse);expect(Math.max(Math.abs(p.x),Math.abs(p.y)),'shadows reach the whole job').toBeLessThan(j.yard.light.reach);}
   const warn=console.warn;console.warn=()=>{};try{const some=await loadYardDressing(j.yard,async u=>{if(u===YARD_PROP_URLS.barrier)throw Error('offline');return load(u);});expect(some.children.map(o=>o.name)).toEqual(j.yard.props.map(p=>p[0]).filter(n=>n!=='barrier'));}finally{console.warn=warn;}
- },30000);
+ });
 });
 it('Folding Kit keeps its own workshop sign, in full view on a phone',()=>{
  const words:string[]=[];Object.assign(globalThis,{document:{createElement:()=>({getContext:()=>new Proxy({},{get:(_,k)=>(...a:unknown[])=>{if(k==='fillText')words.push(String(a[0]));return {addColorStop(){}};},set:()=>true})})}});

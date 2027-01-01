@@ -23,11 +23,11 @@ describe('Flooring Crew: nobody and no mat through anybody',()=>{
   const j=new MatJob(work()),a=new MatAssist(),c=new Clash(),s=new Standing(),next=frames(fps,seed);
   while(j.s.phase==='work'&&j.s.time<GUESS.due)for(let left=next();left>1e-6&&j.s.phase==='work';){const dt=Math.min(left,STEP);left-=dt;const o=a.next(dt,j);if(o.press)j.press();j.step(dt,o.input);c.at(dt,j);s.at(dt,j);j.events=[];}
   expect(j.s.phase).toBe('result');expect(j.laid).toBe(TILES);expect(c.total,JSON.stringify(c.secs)).toBe(0);expect(j.s.time)/* 410.4 s is the slowest of these four; 24 seeds average 392 s */.toBeLessThan(412);
- },60000);
+ });
  it.each([[60,8],[15,3],[4,10]])('a player does it by hand at about %i pictures a second',async(fps,seed)=>{
   const c=new Clash();let was=0,last=[0,0,0],still=0,longest=0;const p=matPage(work(),fps,seed,j=>{const dt=j.s.time-was,m=j.me,now=[m.x,m.z,m.heading];c.at(dt,j);was=j.s.time;still=!j.s.aboard&&!j.put&&Math.hypot(now[0]-last[0],now[1]-last[1])<.1*dt&&Math.abs(now[2]-last[2])<.1*dt?still+dt:0;longest=Math.max(longest,still);last=now;});await p.play(playMats(p.page,{hands:'keys',most:1700000}));
   expect(p.job.s.phase).toBe('result');expect(c.total,JSON.stringify(c.secs)).toBe(0);expect(longest,'the player stood waiting')/* near the end there is one place left to lay and a mate is still on the mat before it: 5.2 s is the longest of 100 runs, the mean 3 */.toBeLessThan(5.5);
- },90000);
+ });
  /** The player on foot with one of the crew knelt at a connector two metres in front of them. */
  const meet=(off:number,face:number,mat:boolean)=>{const s=work();s.aboard=false;s.tiles=s.tiles.map((_,i)=>i<48?3:0);s.fork.pose={...s.fork.pose,x:-3,z:-9};const j=new MatJob(s),[h,o]=j.crew;Object.assign(j.me,{x:off,z:4,heading:0});Object.assign(h.walk,{x:0,z:6,heading:face});Object.assign(o.walk,{x:3.2,z:-3});h.job=o.job='join';h.tile=20;o.tile=0;s.tiles[20]=s.tiles[0]=2;if(mat)j.hands=TILES;return {j,h,o};};
  it.each([[60],[8]])('walks past the free side of somebody, and stops only square on, at %i pictures a second',fps=>{

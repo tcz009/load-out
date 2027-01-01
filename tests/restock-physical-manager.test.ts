@@ -37,8 +37,10 @@ describe('managed physical Restock packages retain actual stock identities',()=>
    }
    const dropped=finish(room,work.id!);expect(dropped.refused).toBeNull();expect(board.finishOperation(op)).toBe(true);room=dropped.room;expect(restockPalletChecked(room,i)).toBe(true);expect(tally(room).pop).toBe(96);
    // A logical drop is not safe handover: the actual player must withdraw.
-   for(const [inserted,distance,speed,carrying] of [[-.1,4,0,false],[-.3,3.3,0,false],[-.3,4,.002,false],[-.3,4,0,true]] as const)expect(restockForkClear(room,i,inserted,distance,speed,carrying)).toBe(false);
-   expect(board.complete(fork,restockForkClear(room,i,-.1,4,0,false))).toBe(false);expect(board.reserve(barTask,RESTOCK_CREW.bar.id).refusal).toMatch(/reserved/i);expect(board.snapshot().claims).toContain('restock:vehicle:F25');
+   for(const [inserted,distance,speed,carrying] of [[-.1,3.5,0,false],[-.3,3.3,0,false],[.02,8.05,.002,false],[.02,8.05,0,true],[-.3,4,.002,false],[-.3,4,0,true]] as const)expect(restockForkClear(room,i,inserted,distance,speed,carrying)).toBe(false);
+   expect(board.complete(fork,restockForkClear(room,i,-.1,3.5,0,false))).toBe(false);expect(board.reserve(barTask,RESTOCK_CREW.bar.id).refusal).toMatch(/reserved/i);expect(board.snapshot().claims).toContain('restock:vehicle:F25');
+   // 1 January, in a test: backed right out and turned side on, 8 m away, and still told to reverse clear.
+   expect(restockForkClear(room,i,.02,8.05,0,false)).toBe(true);
    expect(board.complete(fork,restockForkClear(room,i,-.3,4,0,false))).toBe(true);expect(board.snapshot().claims).not.toContain('restock:vehicle:F25');
    const bar=reserve(board,barTask,RESTOCK_CREW.bar.id),transfer=operation(board,bar,'store-'+id,restockBarKeys(i));expect(board.arrive(transfer)).toBe(true);expect(board.snapshot().claims).toContain('restock:pallet:'+id);expect(board.snapshot().claims).toContain('restock:pallet-jack');
    const [sx,sz]=RESTOCK_STORAGE[i],at={x:sx,y:0,z:sz,yaw:Math.PI*1.5};for(const off of [{x:0},{y:.1},{z:sz+.2},{yaw:.4}])expect(restockStoredPose(i,{...at,...off})).toBe(false);expect(board.complete(bar,false)).toBe(false);

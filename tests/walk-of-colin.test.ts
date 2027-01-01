@@ -27,7 +27,7 @@ describe('a step made to short legs', () => {
     if (process.env.SLIDE) console.log('Colin, lowest', (100 * low).toFixed(1), '%, fastest fall', (100 * fall).toFixed(1), 'cm in 0.08 s');
     // As measured on 31 December 2026: 86.7% and 7.5 cm. With everybody's step it was 71.2% and 9.4 cm. Neither may get worse.
     expect(low).toBeGreaterThan(0.866); expect(fall).toBeLessThan(0.0755);
-  }, 60000);
+  });
   it('nobody else has it: they walk the same with it and without it, to the last figure', async () => {
     expect(Object.keys(SHORT_LEGS)).toEqual(['Colin']); const own = SHORT_LEGS.Colin;
     for (const who of Object.keys(CREW_SKINS) as CrewSkinId[]) {
@@ -35,5 +35,5 @@ describe('a step made to short legs', () => {
       try { delete SHORT_LEGS.Colin; without = ways(); } finally { SHORT_LEGS.Colin = own; }
       if (who === 'colin') expect(now, who).not.toEqual(without); else expect(now, who).toEqual(without);
     }
-  }, 120000);
+  });
 });

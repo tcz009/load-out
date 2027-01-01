@@ -34,7 +34,7 @@ describe('Flooring Crew, by hand',()=>{
   const every=process.env.WIDE?11:45,texts:string[]=[],j=start(),a=new MatAssist();while(j.s.phase==='work'&&j.s.time<500){const o=a.next(DT,j);if(o.press)j.press();const was=Math.floor(j.s.time/every);j.step(DT,o.input);j.events=[];if(Math.floor(j.s.time/every)!==was)texts.push(JSON.stringify(j.save()));}
   expect(texts.length).toBeGreaterThan(process.env.WIDE?14:3);
   for(const t of texts){const s=readSave(t);expect(s.phase).toBe('work');const k=new MatJob(s),at=s.time,seen=whole(k,at+500);if(process.env.SHOW&&k.s.phase!=='result')console.log(at,seen.log.join('\n'));expect(k.s.phase,'from '+at.toFixed(0)).toBe('result');}
- },120000);
+ });
  it('can be taken over from a player who has left the machine anywhere',()=>{
   for(let seed=1;seed<=(process.env.WIDE?10:3);seed++){
    let r=seed*7919;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,j=start(),a=new MatAssist(),until=15+seed*17;while(j.s.time<until&&j.s.phase==='work'){const o=a.next(DT,j);if(o.press)j.press();j.step(DT,o.input);}
@@ -42,7 +42,7 @@ describe('Flooring Crew, by hand',()=>{
    let d={throttle:0,steer:0,lift:0},w={x:0,z:0};for(let i=0;i<15/DT;i++){if(i%30===0){d={throttle:rnd()*2-1,steer:rnd()*2-1,lift:rnd()>.7?rnd()*2-1:0};w={x:rnd()*2-1,z:rnd()*2-1};if(rnd()>.8)j.press();}j.step(DT,{drive:d,want:w,hold:rnd()>.5});proper(j,{idle:0,near:9,turn:0,log:[]});}
    const at=j.s.time,seen=whole(j,at+600);if(process.env.SHOW&&j.s.phase!=='result')console.log(seed,at,seen.log.join('\n'));expect(j.s.phase,'seed '+seed).toBe('result');
   }
- },120000);
+ });
  it('refuses to put a pallet or a wheel on soft ground',()=>{
   const j=start();const l=j.s.loads[1];l.at='forks';j.motion.restore({pose:{...j.motion.pose,x:0,z:-1.2,heading:0,fork:.5},hold:{x:0,z:REACH,yaw:0},carrying:true,trimmed:false});Object.assign(l,j.motion.carried());const p=j.motion.pose;
   for(let i=0;i<200;i++)j.step(DT,{drive:{throttle:0,steer:0,lift:-1}});expect(j.motion.carrying).toBe(true);expect(j.events.some(e=>e.cue==='no'&&/grass/.test(e.say))).toBe(true);

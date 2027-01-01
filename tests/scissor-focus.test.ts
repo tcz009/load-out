@@ -40,8 +40,8 @@ describe('crew does it',()=>{
     if(hand){hand.swing(o.swing.pan,o.swing.tilt);if(hand.step(dt,o.clamp,s,time)){done=true;misses.push(hand.miss);const e=lineUp(m.pose,spot);marks.push(Math.hypot(e.across,e.along));}}else done=m.lowered&&m.stopped&&inBay(m.pose);}
    expect(done,'finished '+id+' at '+JSON.stringify(m.pose)).toBe(true);}
   expect(bad).toEqual([]);expect(cuts).toBe(0);expect(Math.max(...marks)).toBeLessThan(.25);expect(score(s,misses,{...emptyTally(),cuts,time}).stars).toBe(3);
- },60000);
- it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();},60000);
+ });
+ it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();});
 });
 describe('shared platform lift parts',()=>{
  const low={id:'case',x:0,z:0,hx:.5,hz:.5,y0:0,y1:1},steel={id:'truss',x:0,z:0,hx:2,hz:.2,y0:4,y1:4.6},rect={x:0,z:0,hx:.4,hz:.4,yaw:0};
@@ -76,4 +76,4 @@ it('loads a save from the old, lower platform, and it only has to go up a bit',(
   // By hand from straight under it; from further out than now counts, the crew show it is still a way on.
   if(!x){for(let i=0;i<200&&reachSide(m.pose.floor,l)<0;i++)m.step(1/60,{throttle:0,steer:0,lift:.5},solids);expect(underLamp(m.pose,q)&&!reachSide(m.pose.floor,l),why).toBe(true);}
   const c=new ScissorMotion(BAY.x,BAY.z,BAY.heading),a=new ScissorAssist();c.restore(s);let ok=false;for(let t=0;t<120&&!ok;t+=1/40){const o=a.next(1/40,c,{spot:q,hand:new LampHand(l,aimAt(l)),shift,solids,crosser:null});c.step(1/40,o.input,solids);ok=o.doing==='lamp';}expect(ok,'crew '+why).toBe(true);}
-},60000);
+});

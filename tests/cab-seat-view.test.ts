@@ -57,5 +57,5 @@ describe('the fork tips from the seat',()=>{
   }
   if(process.env.TIPS)writeFileSync(process.env.TIPS,lines.join('\n')+'\n');
   for(const l of lines){if(+l.match(/forks ([\d.]+)/)![1]>.65)continue;const [a,b]=[...l.matchAll(/(\d+)%/g)].map(m=>+m[1]);expect(Math.max(a,b),l).toBeGreaterThan(20);}
- },60000);
+ });
 });

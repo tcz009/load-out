@@ -38,4 +38,4 @@ it('nobody stands with a trainer in the metal, theirs or next door, at any of th
  SLOTS.forEach((_,i)=>move(i,false));[...SLOTS.keys()].reverse().forEach(i=>move(i,true));
  const all=[...touch.values()].reduce((n,t)=>n+t.s,0),bad=[...touch].filter(([,t])=>t.s>BRUSH||t.deep>DEEP).map(([k,t])=>`${k}: ${t.s.toFixed(2)} s, ${(t.deep*1000).toFixed(0)} mm`);if(process.env.TOES)console.info(all.toFixed(1)+' s in all',[...touch].map(([k,t])=>`${k} ${t.s.toFixed(2)} s ${(t.deep*1000).toFixed(0)} mm`).join('; '));
  expect(looks).toBeGreaterThan(500);expect(bad).toEqual([]);expect(all,'seconds in all').toBeLessThan(ALL);skins.forEach(s=>s.dispose());crew.dispose();
-},120000);
+});

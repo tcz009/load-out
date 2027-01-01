@@ -32,7 +32,7 @@ describe('Pit Team forklift',()=>{
    for(let t=0;t<90&&!m.carrying;t+=dt){const r=m.step(a.input(m,s,dt),dt,solids,[],s);s=r.stillage!;expect(r.event,label+' '+m.bump).not.toBe('bump');}
    expect(m.carrying,label).toBe(true);
   }
- },20000);
+ });
  // The machine stops hard against a dolly it is crooked to, and pushing never
  // helps. Backing off with S and coming in again must always free it, with the
  // plain on and off of W A S D and a person's reaction time.
@@ -54,14 +54,14 @@ describe('Pit Team forklift',()=>{
    }
    expect(g.carrying,label+' picked up').toBe(true);
   }
- },20000);
+ });
  it('all four drives run one after another from wherever the last one really left things',()=>{
   const m=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);let s:StillagePose={...LEG_START.unload};
   for(const leg of ['unload','collect','bring','load'] as const){const truck=leg==='unload'||leg==='load',solids=[...SITE_SOLIDS,...gateSolid(true),...truck?truckSolids(TRUCK.z):[]],supports=truck?[truckSupport(TRUCK.z)]:[];
    for(const part of ['fetch','deliver','park'] as const){if(leg==='load'&&part==='park')continue;const a=new ForkliftAssist(assistPlan(leg,part,s,axle(m.pose)));
     for(let t=0;t<140&&!a.done&&!(part==='fetch'&&m.carrying);t+=dt){const r=m.step(a.input(m,s,dt),dt,solids,supports,s);s=r.stillage!;expect(r.event,leg+' '+part+' '+m.bump).not.toBe('bump');}}
    expect(delivered(leg,s,m.carrying),leg).toBe(true);}
- },20000);
+ });
  it('Assist raises the load clear of the floor or deck before it moves off, on every drive',()=>{
   for(const leg of ['unload','collect','bring','load'] as const){const truck=leg==='unload'||leg==='load',solids=[...SITE_SOLIDS,...gateSolid(true),...truck?truckSolids(TRUCK.z):[]],supports=truck?[truckSupport(TRUCK.z)]:[],m=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);let s:StillagePose={...LEG_START[leg]},moved=0;const floor=s.y;
    for(const part of ['fetch','deliver'] as const){let a=new ForkliftAssist(assistPlan(leg,part,s,axle(m.pose)));
