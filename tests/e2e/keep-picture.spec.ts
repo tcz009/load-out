@@ -6,7 +6,8 @@ const watch=(page:Page)=>page.addInitScript(()=>{
  const log=(window as any).__blank={frames:0,shown:0,drawn:()=>[...document.querySelectorAll('canvas')].some(c=>c.offsetParent&&c.clientWidth>120&&drawn.has(c)&&c.closest('#screen-home')===null)},wiped=new Set<HTMLCanvasElement>(),drawn=new WeakSet<object>();
  for(const side of ['width','height'] as const){const p=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,side)!;
   Object.defineProperty(HTMLCanvasElement.prototype,side,{...p,set(this:HTMLCanvasElement,v:number){p.set!.call(this,v);if(this.isConnected&&drawn.has(this))wiped.add(this);}});}
- const draw=WebGL2RenderingContext.prototype.drawElements;WebGL2RenderingContext.prototype.drawElements=function(...a){drawn.add(this.canvas);wiped.delete(this.canvas as HTMLCanvasElement);return draw.apply(this,a);};
+ // Every way of drawing: a model without an index, or many of one, goes by another call.
+ const gl=WebGL2RenderingContext.prototype as any;for(const call of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const draw=gl[call];gl[call]=function(...a:unknown[]){drawn.add(this.canvas);wiped.delete(this.canvas);return draw.apply(this,a);};}
  // A message sent from a frame arrives once that frame is finished.
  const after=new MessageChannel();after.port1.onmessage=()=>{log.frames++;if([...wiped].some(c=>c.isConnected&&c.offsetParent))log.shown++;};
  const tick=()=>{after.port2.postMessage(0);requestAnimationFrame(tick);};requestAnimationFrame(tick);
