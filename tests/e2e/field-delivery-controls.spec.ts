@@ -26,5 +26,5 @@ test('the drive pad and the stick fit inside the panel on every phone',async({pa
   const bad=await job.evaluate(root=>{const drive=root.querySelector<HTMLElement>('[data-testid=f2f-drive]')!;drive.scrollIntoView({block:'nearest'});const p=drive.getBoundingClientRect(),out:string[]=[],all=[...drive.querySelectorAll<HTMLElement>('button,[data-f2f-stick]')].map(e=>({n:e.textContent!.trim()||'stick',r:e.getBoundingClientRect()}));
    for(const {n,r} of all){if(r.left<p.left-.5||r.right>p.right+.5||r.top<p.top-.5||r.bottom>p.bottom+.5)out.push(n+' outside');if(r.width<43.5||r.height<43.5)out.push(n+' small '+r.width.toFixed(0)+'x'+r.height.toFixed(0));if(r.top<0||r.bottom>innerHeight)out.push(n+' off the screen');}
    for(let i=0;i<all.length;i++)for(let k=i+1;k<all.length;k++){const a=all[i].r,b=all[k].r;if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)out.push(all[i].n+' over '+all[k].n);}return out;});
-  await page.screenshot({path:info.outputPath('drive-pad-'+width+'.jpg'),type:'jpeg',quality:82});expect(bad,width+'x'+height).toEqual([]);}
+  await info.attach('drive-pad-'+width+'.jpg',{body:await page.screenshot({type:'jpeg',quality:82}),contentType:'image/jpeg'});expect(bad,width+'x'+height).toEqual([]);}
 });
