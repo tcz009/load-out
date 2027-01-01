@@ -30,6 +30,16 @@ it('one of ours that comes in wide of a load backs off and has another go, and n
   if(l&&d.step?.kind==='drive'&&d.steps[i+1]&&d.steps[i+1].kind!=='drive'&&!m.motion.carrying&&Math.hypot(m.motion.pose.x-l.x,m.motion.pose.z-l.z)<3.2){shoved=true;for(const o of j.s.stillages)if(o!==l&&o.at==='floor')o.at='gone';Object.assign(m.motion.pose,{x:l.x-2.8,z:l.z-2.04,heading:1.75,speed:0,steer:0});}}
  expect(shoved).toBe(true);const k=m.target,from=t;for(;t<from+90&&!m.motion.carrying;t+=DT)j.step(DT,{});expect(m.motion.carrying,'still at it, forks at '+m.motion.pose.fork.toFixed(2)).toBe(true);expect(m.load).toBe(k);
 });
+it('one of ours that has rolled right up beside a load to let the player by still goes in to it square',()=>{
+ const {j,m}=floor(2,0,{x:-3.56,z:-7.75,heading:-2.42},[0,3]),l=j.s.stillages[2],at={x:4.8,z:-12-AHEAD};/* as it stood in the shift where it never got in: 3.6 along, half turned, its load 4 m off */
+ Object.assign(j.motion.pose,{x:.39,z:-9.27,heading:.71,speed:0,steer:0});for(const o of j.s.stillages)if(o!==l)o.at='gone';Object.assign(l,{at:'floor',x:at.x,z:at.z,yaw:0});
+ Object.assign(m.motion.pose,{x:3.61,z:-7.87,heading:2.48,speed:0,steer:0,fork:.12});m.motion.carrying=false;m.motion.hold=null;m.load=-1;m.target=2;m.job='out';
+ const line=[...Array.from({length:12},(_,k)=>({x:3.9+.9*Math.sin(k*Math.PI/22),z:-8.3-k*.2})),...Array.from({length:7},(_,k)=>({x:4.8,z:-10.8-k*.2}))];
+ m.drive=setOff(m.who,[{kind:'drive',path:line,speed:1},{kind:'pick'},{kind:'fork',top:TRAVEL},...toLorry({x:4.8,z:-12},{x:6,z:LANE_A},bedSlot(0),true)],m.motion.pose,false,'out');m.drive.held=2;
+ Object.defineProperty(j,'pinned',{configurable:true,get:()=>true});j.letOut(m);expect(m.off,'makes room').toBeTruthy();Object.defineProperty(j,'pinned',{configurable:true,get:()=>false});
+ let t=0;for(;t<90&&!m.motion.carrying;t+=DT){if(!m.off)Object.assign(j.motion.pose,{x:-8,z:-3});j.step(DT,{});}
+ expect(m.motion.carrying,'still at it at '+[m.motion.pose.x,m.motion.pose.z,m.motion.pose.heading].map((v:number)=>v.toFixed(2)).join()+' against '+m.motion.bump).toBe(true);expect(j.bumpLog).toEqual([]);
+});
 it('a lift starts when the mate is stood right where the player has to be',()=>{
  const j:any=new EndJob({...freshSave(),phase:'work'});for(let i=0;i<40;i++)j.step(DT,{});
  const i=j.nearPiece()>=0?j.nearPiece():j.choose(j.my,j.me).piece,[a,b]=j.hold2(i),p=j.my;
