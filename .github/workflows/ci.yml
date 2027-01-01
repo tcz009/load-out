@@ -214,7 +214,7 @@ jobs:
   # the work distribution is parallel. Every test runs on a release candidate.
   # A fast-forward to the identical proven SHA avoids duplicate browser runs.
   full:
-    name: "Full regression (shard ${{ matrix.shard }}/20)"
+    name: "Full regression (shard ${{ matrix.shard }}/28)"
     needs: [fast, browser-cache, candidate-proof]
     if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full')) }}
     runs-on: ubuntu-24.04
@@ -227,7 +227,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
     env:
       PLAYWRIGHT_PREBUILT: "1"
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
@@ -249,7 +249,7 @@ jobs:
         with:
           name: ci-test-lists
           path: .ci-shards
-      - name: Run full regression shard ${{ matrix.shard }}/20
+      - name: Run full regression shard ${{ matrix.shard }}/28
         run: npm run test:e2e -- --test-list .ci-shards/shard-${{ matrix.shard }}.txt
       - name: Upload Playwright report
         if: always()

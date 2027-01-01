@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const FULL_SHARDS=20;
+export const FULL_SHARDS=28;
 export const requiredJobs=[
   'Fast checks + production build','Prepare Playwright browser cache',
   ...Array.from({length:FULL_SHARDS},(_,i)=>`Full regression (shard ${i+1}/${FULL_SHARDS})`),
