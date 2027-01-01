@@ -225,7 +225,7 @@ export class EndJob{
    if(m.load>=0&&r.stillage)Object.assign(this.s.stillages[m.load],{x:r.stillage.x,y:r.stillage.y,z:r.stillage.z,yaw:r.stillage.yaw});
    if(r.event==='drop'&&m.load>=0){const q=this.s.stillages[m.load];q.at=m.job==='out'?'lorry':'floor';if(m.job==='out')q.lorry=this.s.lorry;if(m.job==='run')q.sorted=true;m.left=m.load;m.load=-1;m.target=-1;this.say('knock','',p);}
    // Not quite in line with it: straight back out, and have another go at it from there.
-   if(d&&m.motion.bump&&go.throttle&&Math.abs(p.speed)<.03){m.stuck+=dt;if(m.stuck>.8&&d.step){m.stuck=0;const at=d.steps.indexOf(d.step),f=forward(p.heading),a=axle(p),back:Pt[]=[0,.5,1,1.5,2,2.5,3].map(k=>({x:a.x-f.x*k,z:a.z-f.z*k})),s=d.step;m.drive=setOff(m.who,this.runUp(m)??(s.kind==='drive'&&!s.reverse?[{kind:'drive',path:back,reverse:true,speed:1},{kind:'drive',path:tail(s.path,3),speed:1},...d.steps.slice(at+1)]:d.steps.slice(at)),p,m.motion.carrying,m.job);}}else if(!go.throttle||Math.abs(p.speed)>.1)m.stuck=0;
+   if(d&&m.motion.bump&&go.throttle&&Math.abs(p.speed)<.03){m.stuck+=dt;if(m.stuck>.8&&d.step){m.stuck=0;const at=d.steps.indexOf(d.step),f=forward(p.heading),a=axle(p),back:Pt[]=[0,.5,1,1.5,2,2.5,3].map(k=>({x:a.x-f.x*k,z:a.z-f.z*k})),s=d.step;m.drive=setOff(m.who,this.runUp(m)??(m.motion.bump==='you'?this.roundMe(m,1.4):null)??(s.kind==='drive'&&!s.reverse?[{kind:'drive',path:back,reverse:true,speed:1},{kind:'drive',path:tail(s.path,3),speed:1},...d.steps.slice(at+1)]:d.steps.slice(at)),p,m.motion.carrying,m.job);}}else if(!go.throttle||Math.abs(p.speed)>.1)m.stuck=0;
    if(r.event==='bump'){m.lie++;this.bumpLog.push(this.s.time.toFixed(1)+' '+m.who+' '+m.motion.bump+' '+JSON.stringify(axle(p)));}
    if(d?.done)this.finish(m);
   }
@@ -239,8 +239,8 @@ export class EndJob{
   return way&&[...way,{kind:'drive',path:line(to,end,.2),speed:1},...d.steps.slice(d.steps.indexOf(s)+1)];
  }
  /** The shared way-finder, for one of the working machines: round everything that is standing there now. */
- private wayFor(m:Machine,to:{x:number;z:number;h:number},/** look less hard, so a phone never stops to think: there is another try in a moment */quick=false):AssistStep[]|null{
-  const p=m.motion.pose,a=axle(p),load=m.load>=0?this.s.stillages[m.load]:null,solids=[...SITE,...SEATS_HERE,...this.stand(),...this.lorry(),...this.loads(load),...this.machines.filter(o=>o!==m).flatMap(o=>this.onForks(o)),...this.footprint(),...this.people().map(w=>rect(w.x,w.z,.3,.3))].map(o=>({id:'',...o}) as Solid);return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m.motion.carrying?CARGO.hx:.45,front:m.motion.carrying?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_p,q)=>q.x>FLOOR.x0+2&&q.x<36&&q.z>-29.4&&q.z<4,haste:quick?2.4:1.6,tries:quick?1500:7000});
+ private wayFor(m:Machine,to:{x:number;z:number;h:number},/** look less hard, so a phone never stops to think: there is another try in a moment */quick=false,a:Pt=axle(m.motion.pose)):AssistStep[]|null{
+  const p=m.motion.pose,load=m.load>=0?this.s.stillages[m.load]:null,solids=[...SITE,...SEATS_HERE,...this.stand(),...this.lorry(),...this.loads(load),...this.machines.filter(o=>o!==m).flatMap(o=>this.onForks(o)),...this.footprint(),...this.people().map(w=>rect(w.x,w.z,.3,.3))].map(o=>({id:'',...o}) as Solid);return driveWay({x:a.x,z:a.z,h:p.heading},to,{solids,hx:m.motion.carrying?CARGO.hx:.45,front:m.motion.carrying?AHEAD+F25.frontAxle+CARGO.hz:F25.tip,ok:(_p,q)=>q.x>FLOOR.x0+2&&q.x<36&&q.z>-29.4&&q.z<4,haste:quick?2.4:1.6,tries:quick?1500:7000});
  }
  /** The player is trying to come out and this one is stood in the way: it rolls straight back where it came from, and carries on once they are by. */
  /** The player's forks are in something: straight back is the only way out. */
@@ -260,10 +260,14 @@ export class EndJob{
  /** The player has stopped in its way and may well be waiting for it: a load on and no gap left on the lorry but the one it is bound for. Like any driver it goes round. */
  private goRoundMe(dt:number,m:Machine){
   this.look-=dt;const d=m.drive,s=d?.step;if(!d||s?.kind!=='drive'||m.off||m.kept||m.firm!=='ours'||this.plan||d.by!=='person'||d.held<5||this.still<4||this.look>0||this.nosedIn||gap(axle(m.motion.pose),axle(this.motion.pose))>7)return;
-  this.look=4;const from=d.steps.indexOf(s);let k=from;while(d.steps[k+1]?.kind==='drive')k++;const last=d.steps[k];if(last.kind!=='drive'||last.path.length<2)return;
+  this.look=4;const way=this.roundMe(m);if(way)m.round=m.drive=setOff(m.who,way,m.motion.pose,m.motion.carrying,m.job);
+ }
+ /** What it was doing, by a way clear of the player's machine where it stands now. */
+ private roundMe(m:Machine,/** up against it: this far straight back first, or the first turn only touches it again */off=0):AssistStep[]|null{
+  const d=m.drive,s=d?.step;if(!d||s?.kind!=='drive')return null;let k=d.steps.indexOf(s);while(d.steps[k+1]?.kind==='drive')k++;const last=d.steps[k];if(last.kind!=='drive'||last.path.length<2)return null;
   // Where this run of driving ends, and nose in to a stillage three metres short of it, to go in square.
-  const e=last.path[last.path.length-1],b=[...last.path].reverse().find(q=>gap(q,e)>.3);if(!b)return;const h=Math.atan2(e.x-b.x,e.z-b.z)+(last.reverse?Math.PI:0),f=forward(h),short=last.reverse?0:3,to={x:e.x-f.x*short,z:e.z-f.z*short,h:wrapAngle(h)},way=this.wayFor(m,to,true);
-  if(way)m.round=m.drive=setOff(m.who,[...way,...short?[{kind:'drive' as const,path:line(to,e,.2),speed:1}]:[],...d.steps.slice(k+1)],m.motion.pose,m.motion.carrying,m.job);
+  const e=last.path[last.path.length-1],b=[...last.path].reverse().find(q=>gap(q,e)>.3);if(!b)return null;const h=Math.atan2(e.x-b.x,e.z-b.z)+(last.reverse?Math.PI:0),f=forward(h),short=last.reverse?0:3,to={x:e.x-f.x*short,z:e.z-f.z*short,h:wrapAngle(h)},a=axle(m.motion.pose),n=forward(m.motion.pose.heading),from={x:a.x-n.x*off,z:a.z-n.z*off},way=this.wayFor(m,to,true,from);
+  return way&&[...off?[{kind:'drive' as const,path:line(a,from,.2),reverse:true,speed:1}]:[],...way,...short?[{kind:'drive' as const,path:line(to,e,.2),speed:1}]:[],...d.steps.slice(k+1)];
  }
  private finish(m:Machine){
   // Set down outside, where their own lorries are, and back in for the next.
