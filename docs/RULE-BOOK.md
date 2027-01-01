@@ -119,6 +119,9 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Pontoons
 47. **Pontoons are built on the water, in sections.** The crew carry each section in, put it in the water, then clip it to the last one. No crane. (28 Dec 2026)
 
+## Public entry
+89. **Line-up gates are put together at the entrance by the crew.** They do not arrive finished. Which parts they come in, and how many people it takes, is the game's guess. (1 Jan 2027)
+
 ## Still to ask the owner
 - Lorry stacking: which heavy cases does the game refuse to stack that really do stack? (the owner will name them while playing)
 Guesses in the game until answered:
