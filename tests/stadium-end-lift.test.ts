@@ -16,7 +16,7 @@ it('lets the player in from beside the cab, up against its corner as well',()=>{
  const j=new EndJob({...freshSave(),phase:'work'}),p=j.motion.pose,step=j.steps()[0];Object.assign(j.me,{x:step.x+(step.x>p.x?-.1:.1),z:step.z+Math.cos(p.heading)*.95});
  expect(j.nearPiece()).toBe(-1);expect(j.ready()?.act).toBe('up');
 });
-it('has somebody for everybody in the job, and nobody over',()=>expect(CREW.length).toBe(new EndJob(freshSave()).pairs.length*2+1));
+it('has somebody for everybody in the job, and nobody over',()=>expect(CREW.length).toBe(new EndJob(freshSave()).pairs.length*2));
 it('has the crew go round a player who keeps leaning on what they carry',()=>{
  let met=0,round=0,pace=0,turn=0;const tight:string[]=[];for(const at of [5,7,14,16,22,24,30,32,38,40,46,48,54,56]){const j=new EndJob({...freshSave(),phase:'work'}),seen={near:9};while(j.s.time<at)j.step(1/40,{});
   const p=j.pairs.slice(1).find(q=>q.job==='carry'&&q.path.length>1&&q.c.z>2);if(!p)continue;const piece=p.piece,q=p.path[0],d=Math.hypot(q.x-p.c.x,q.z-p.c.z)||1,me={x:p.c.x+(q.x-p.c.x)/d*2.1,z:p.c.z+(q.z-p.c.z)/d*1.1};if(!pedestrianClear(me,j.around(j.me)))continue;Object.assign(j.me,me);j.me.stop();met++;

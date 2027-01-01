@@ -51,7 +51,7 @@ export function loadCrewSkin(id: CrewSkinId): Promise<CrewTemplate | null> {
 const STEP = { most: 0.62, least: 0.26, base: 0.27, perSpeed: 0.23, aside: 0.3 };
 /** Colin's legs are short for the step everybody takes: in a corner the hips sank to 71% of their height. This step is made to the legs, and a boot left too far
  * off does not wait its turn. Colin alone: on Lee and Rosa the same drops an ordinary corner faster than today. Tested in walk-of-colin.test.ts. */
-export const SHORT_LEGS: Record<string, { step: number; far: number; hurry: number }> = { Colin: { step: 0.4, far: 0.45, hurry: 1.2 } };
+export const SHORT_LEGS: Record<string, { step: number; far: number; hurry: number }> = { Colin: { step: 0.6, far: 0.45, hurry: 1.2 } };
 const SETTLE_SECONDS = 0.3;
 /** A boot this far off its place, or turned this far, is picked up and put right. */
 const OFF = 0.07, TWISTED = 0.5;
@@ -83,6 +83,8 @@ export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
 
 /** Bent down, a soft sole may show this much under the floor, metres. */
 const GIVE = 0.003;
+/** Upright and on the move, a toe cap may press this far in as the heel comes up, and no further. */
+const TRODDEN = 0.01;
 /** How high up a boot its underside is measured: a toe cap turns up a good way, and comes down first when the heel lifts. And the longest sole that rolls as Jim's does. */
 const TOE_CAP = 0.06, LONG_SOLE = 0.23;
 interface WholeBoot { sole: Record<Side, BootSole>; /** How much less a long boot rolls over its toes. */ roll: number }
@@ -515,7 +517,7 @@ export class CrewSkin {
       const boot = this.actor.boots[s === 'L' ? 1 : 0].position, c = Math.cos(yaw), n = Math.sin(yaw), bx = boot.x, bz = boot.z + this.home[s].z;
       x = f.x = this.last.x + bx * c + bz * n; z = f.z = this.last.z - bx * n + bz * c; turn = f.yaw = yaw; lift = boot.y;
     } else {
-      const c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1), heel = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.2, 0, 1) * lerp(1, this.boot.roll, this.bent);
+      const c = THREE.MathUtils.euclideanModulo(this.phase + (s === 'L' ? 0 : 0.5), 1), heel = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.2, 0, 1) * lerp(1, this.boot.roll, this.whole);
       if (heel > 0.01 && (f.down ? c < TOE_OFF : c >= TOE_OFF)) {
         const k = c * SAMPLES, lo = Math.min(SAMPLES - 1, Math.floor(k)), a = g.cycle[lo], b = g.cycle[lo + 1];
         out.turn.slerp(Q.copy(a.turn).slerp(b.turn, k - lo), heel); out.toe.slerp(Q.copy(a.toe).slerp(b.toe, k - lo), heel);
@@ -526,7 +528,7 @@ export class CrewSkin {
     }
     out.turn.multiply(g.stand.turn);
     const low = -soleBottom(g.sole, out.turn, Q.copy(out.turn).multiply(out.toe));
-    const clear = this.bent > 0 ? Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - GIVE - low - lift) * this.bent : 0;
+    const clear = Math.max(0, -soleBottom(this.boot.sole[s], out.turn, Q) - lerp(TRODDEN, GIVE, this.whole) - low - lift);
     out.at.set(x + Math.sin(turn) * along * size, ground + low + lift + clear, z + Math.cos(turn) * along * size);
     out.turn.premultiply(Q.setFromAxisAngle(UP, turn));
     if (this.over) { const o = this.over[s]; out.at.set(o.x, o.y + low, o.z); out.planted = false; }
@@ -540,6 +542,8 @@ export class CrewSkin {
   private back(sink: number, fold: number): number { return sink * 0.25 + Math.sin(Math.min(fold, 1.2)) * 0.1; }
   /** 0 upright, 1 bent down: only then are the boots held clear by their whole underside. */
   private get bent(): number { return THREE.MathUtils.smoothstep(this.sink, 0.02, 0.05); }
+  /** The same for a boot whose toe cap the walk never knew about, in every step: Colin's went 19 cm into the floor each time the heel came up. */
+  private get whole(): number { return this.boot.roll < 1 ? 1 : this.bent; }
   /** Reaching across a counter with one hand is a lean, not a squat. */
   private get dip(): number { return this.actor.posture.one ? SINK * 0.15 : SINK; }
   /** How far short his hands would be if he went this low. */
