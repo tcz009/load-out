@@ -38,6 +38,6 @@ describe('tea with the crew at the end of the story',()=>{
     s.root.traverse(o=>{if(!(o instanceof T.SkinnedMesh)||/_Far/.test(o.name+o.parent?.name))return;const n=o.geometry.getAttribute('position').count;const si=o.geometry.getAttribute('skinIndex'),sw=o.geometry.getAttribute('skinWeight');for(let v=0;v<n;v+=2){o.getVertexPosition(v,p);o.localToWorld(p);low=Math.min(low,p.y);const d=Math.min(seat-p.y,edge-p.z);let leg=0;for(let q=0;q<4;q++)if(/thigh/.test(o.skeleton.bones[si.getComponent(v,q)].name))leg+=sw.getComponent(v,q);if(leg>.6)thigh=Math.max(thigh,d);if(p.z>(a.plan.row==='front'?CASES.join:CASES.back)&&d>deep){deep=d;at=p.toArray().map(x=>x.toFixed(2)).join();}}});
     out.push(`${who} ${time.toFixed(0)}s in case ${(deep*1000).toFixed(0)} mm (${at}) thigh ${(thigh*1000).toFixed(0)} lowest ${low.toFixed(3)}`);if(thigh>.05)bad.push(out.at(-1)!);if(Math.abs(low-(a.plan.row==='front'?0:SEAT.front))>.03)bad.push(out.at(-1)!);
    }}}
-  if(process.env.TEA)console.log(out.join('\n'));if(process.env.TEA)console.log(bad.filter(x=>/wrist|hand |fast/.test(x)).join('\n'));expect(bad.slice(0,60)).toEqual([]);cast.dispose();
+  if(process.env.TEA)console.log(out.join('\n')+'\n'+[...crew.people].map(([w,p])=>'LAP '+w+' thick '+p.thick.toFixed(3)+' '+p.lap?.L.toArray().map(x=>x.toFixed(2)).join()).join('\n'));if(process.env.TEA)console.log(bad.filter(x=>/wrist|hand |fast/.test(x)).join('\n'));expect(bad.slice(0,60)).toEqual([]);cast.dispose();
  },120000);
 });

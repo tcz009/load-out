@@ -104,7 +104,12 @@ export class TourDayJob {
   const wanted=()=>this.active&&turn===this.teaTurn;let tea:StoryTea|null=null;
   try{tea=await StoryTea.create({audio:this.audio,kit:this.options.crewKit,renderer:this.renderer,reduced:this.options.reducedMotion===true||this.reduced},wanted);}catch(e){console.error('The tea at the end would not open',e);}
   if(!wanted()){tea?.dispose();return;}if(!tea){this.endTea();return;}
-  this.get('tea-wait').hidden=true;this.tea=tea;this.root.dataset.tea='on';this.resize();this.previousTime=performance.now();
+  this.restWorld();this.get('tea-wait').hidden=true;this.tea=tea;this.root.dataset.tea='on';this.resize();this.previousTime=performance.now();
+ }
+ /** While the crew have their tea the festival gives back its place on the graphics card. It is all still here, and goes back up when it is next drawn. */
+ private restWorld(){
+  const seen=new Set<Owned>();this.world.traverse(o=>{if(!(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points))return;seen.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m))if(v instanceof T.Texture&&!v.isRenderTargetTexture)seen.add(v);});
+  for(const r of seen)r.dispose();
  }
  private endTea(){
   this.teaTurn++;const was=this.tea;this.tea=null;if(was){this.audio.stopVoice();was.dispose();}delete this.root.dataset.tea;this.root.classList.remove('has-tea');document.body.classList.remove('has-story-tea');this.get('tea').hidden=true;this.resize();

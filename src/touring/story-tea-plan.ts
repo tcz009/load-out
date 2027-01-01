@@ -13,9 +13,9 @@ export const SITTERS:readonly Sitter[]=[
  {who:'rosa',x:-1.85,row:'front',yaw:.16,mug:0xc8452f},{who:'maya',x:-.95,row:'front',yaw:.08,mug:0x2f6a55},{who:'sam',x:-.05,row:'front',yaw:0,mug:0xf4f2ea},{who:'jake',x:.88,row:'front',yaw:-.04,mug:0xd39a2f},{who:'terry',x:1.9,row:'front',yaw:-.16,mug:null},
  {who:'colin',x:-2.15,row:'back',yaw:.16,mug:0xf4f2ea},{who:'dj',x:-1.35,row:'back',yaw:.1,mug:0x6a4a8c},{who:'rigger',x:-.5,row:'back',yaw:.04,mug:0x345b86},{who:'medic',x:.38,row:'back',yaw:-.02,mug:0x2f6a55},{who:'sound',x:1.3,row:'back',yaw:-.08,mug:0xc8452f},{who:'lee',x:2.18,row:'back',yaw:-.16,mug:0x345b86},
 ];
-export const JIM_AT={x:3.3,z:.35,yaw:-.28} as const;
+export const JIM_AT={x:3.12,z:.3,yaw:-.28} as const;
 /** Terry's mug: where it stands, where it lands, and how it gets there from the moment Jake's hand meets it. */
-export const MUG={r:.041,h:.098,x:1.34,z:.1} as const;
+export const MUG={r:.041,h:.112,x:1.34,z:.1} as const;
 export const HIT=.5,LAND=.36;
 const clamp=(v:number,a=0,b=1)=>Math.min(b,Math.max(a,v));
 export const ease=(v:number)=>{const k=clamp(v);return k*k*k*(k*(6*k-15)+10);};
@@ -39,7 +39,7 @@ export const BEATS:readonly Beat[]=[
  {id:'jake',shot:'jake',look:'jake',line:'jake-careful',lead:.25,tail:.35,alone:2.2},
  {id:'terry',shot:'terry',look:'terry',line:'terry-waiting',lead:.2,tail:.35,alone:2.2},
  {id:'jim',shot:'jim',look:'jim',line:'gaffer.reaction.teabreak',by:'jim',lead:.35,tail:.5,alone:2.4},
- {id:'end',shot:'end',look:'jake',lead:0,tail:0,alone:3},
+ {id:'end',shot:'end',look:'jake',lead:0,tail:0,alone:3.8},
 ];
 /** Who has to be there for it to make sense. */
 export const NEEDED:readonly CrewSkinId[]=['sam','jake','terry'];
