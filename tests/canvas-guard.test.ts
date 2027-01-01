@@ -11,8 +11,8 @@ const WAITING=`barrier/artic-unload-shift barrier/logistics-shift cable/cable-cr
  forklift/forklift-frenzy led/led-technician nye/riverside-scene nye/stadium-pyro-scene patch-crew/patch-crew power/power-crew rig-prep/rig-prep seating/seating-crew show-control/show-control
  showroom/kit-showroom showroom/vehicle-showroom site-access/site-access site-service/water-round-shift soundcheck/soundcheck stadium/stadium-changeover-scene telehandler/side-job truss/scene`.split(/\s+/);
 /** By reading, these draw again in their own resize. They are safe to move across in the same commit. */
-const REDRAW_THEMSELVES=`barrier/ped-entry-shift barrier/working-site-shift drone/drone-scene empties/empties-scene festival/field-to-festival plant/yard-scene pontoon/pontoon-scene
- site-access/crew-view stadium-exterior/exterior-scene touring/tour-day-job venues/venue-job`.split(/\s+/);
+const REDRAW_THEMSELVES=`barrier/ped-entry-shift barrier/working-site-shift drone/drone-scene empties/empties-scene plant/yard-scene pontoon/pontoon-scene
+ site-access/crew-view stadium-exterior/exterior-scene venues/venue-job`.split(/\s+/);
 /** The lorry game has the same rule in its own fitCanvas, with its own test. The other two make still pictures only. */
 const OTHER=['led/led-rigging-art','render/scene-controller','showroom/kit-thumbnail-render'];
 

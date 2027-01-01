@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on b016a5f960a48f7b801d6bf79d330f38b3079ca7",
+  "baseCommit": "working-tree based on e48be5c45d769483050c4ad16dd5bae4a744b2b4",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2855,13 +2855,13 @@
       "src/led/led-technician.ts:383"
     ],
     "gaffer.festival.briefing": [
-      "src/festival/field-to-festival.ts:89"
+      "src/festival/field-to-festival.ts:90"
     ],
     "gaffer.festival.plan": [
       "src/barrier/barrier-shift.ts:346",
       "src/barrier/barrier-shift.ts:438",
-      "src/festival/field-to-festival.ts:89",
-      "src/festival/field-to-festival.ts:287"
+      "src/festival/field-to-festival.ts:90",
+      "src/festival/field-to-festival.ts:288"
     ],
     "gaffer.festival.ground": [
       "src/venues/venue-job.ts:21",
@@ -2912,15 +2912,15 @@
     ],
     "gaffer.festival.mojo_complete": [],
     "gaffer.festival.show": [
-      "src/festival/field-to-festival.ts:208",
-      "src/festival/field-to-festival.ts:294"
+      "src/festival/field-to-festival.ts:209",
+      "src/festival/field-to-festival.ts:295"
     ],
     "gaffer.festival.complete": [
-      "src/festival/field-to-festival.ts:212",
-      "src/festival/field-to-festival.ts:213"
+      "src/festival/field-to-festival.ts:213",
+      "src/festival/field-to-festival.ts:214"
     ],
     "gaffer.festival.resume": [
-      "src/festival/field-to-festival.ts:90"
+      "src/festival/field-to-festival.ts:91"
     ],
     "gaffer.festival.invalid": [],
     "gaffer.festival.banter": [],
@@ -2985,7 +2985,7 @@
     ],
     "gaffer.v3.shift.early": [
       "src/barrier/working-site-shift.ts:243",
-      "src/touring/tour-day-job.ts:149",
+      "src/touring/tour-day-job.ts:150",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3431,7 +3431,7 @@
       "src/ui/audio-mapping.ts:346"
     ],
     "machine.ignition": [
-      "src/festival/field-to-festival.ts:295",
+      "src/festival/field-to-festival.ts:296",
       "src/forklift/forklift-frenzy.ts:2431",
       "src/forklift/forklift-frenzy.ts:2435",
       "src/game/job-sound.ts:83",
@@ -3536,7 +3536,7 @@
     "machine.air_brake": [
       "src/barrier/pit-team-shift.ts:164",
       "src/barrier/pit-team-shift.ts:324",
-      "src/festival/field-to-festival.ts:206",
+      "src/festival/field-to-festival.ts:207",
       "src/forklift/forklift-frenzy.ts:2172",
       "src/nye/nye-job.ts:34",
       "src/nye/nye-job.ts:132",
@@ -3548,7 +3548,7 @@
       "src/site-service/restock-shift.ts:242",
       "src/stadium/end-shift.ts:38",
       "src/stadium/end-shift.ts:71",
-      "src/touring/tour-day-job.ts:293",
+      "src/touring/tour-day-job.ts:294",
       "src/ui/app.ts:1195",
       "src/ui/audio-mapping.ts:428",
       "src/venues/creative-delivery-sound.ts:34"
@@ -3640,7 +3640,7 @@
       "src/barrier/ped-direct-stock-scene.ts:115",
       "src/barrier/pit-team-shift.ts:164",
       "src/barrier/pit-team-shift.ts:585",
-      "src/festival/field-to-festival.ts:236",
+      "src/festival/field-to-festival.ts:237",
       "src/flooring/mat-shift.ts:39",
       "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:1888",
@@ -3664,7 +3664,7 @@
       "src/barrier/ped-direct-stock-scene.ts:111",
       "src/barrier/pit-team-shift.ts:164",
       "src/barrier/pit-team-shift.ts:586",
-      "src/festival/field-to-festival.ts:271",
+      "src/festival/field-to-festival.ts:272",
       "src/flooring/mat-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:1963",
       "src/forklift/forklift-frenzy.ts:2431",
@@ -3820,7 +3820,7 @@
       "src/site-service/signal-round-shift.ts:59",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:108",
-      "src/touring/tour-day-job.ts:216",
+      "src/touring/tour-day-job.ts:217",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.flight_case_2": [
@@ -4034,7 +4034,7 @@
       "src/chairs/chair-clear-up-shift.ts:169",
       "src/changeover/changeover-shift.ts:48",
       "src/changeover/changeover-shift.ts:80",
-      "src/festival/field-to-festival.ts:228",
+      "src/festival/field-to-festival.ts:229",
       "src/hoists/truss-shift.ts:77",
       "src/hoists/truss-shift.ts:98",
       "src/led/led-technician.ts:263",
@@ -4138,8 +4138,8 @@
       "src/site-service/restock-shift.ts:253",
       "src/site-service/sort-cage-round-shift.ts:34",
       "src/site-service/sort-cage-round-shift.ts:58",
-      "src/touring/tour-day-job.ts:282",
-      "src/touring/tour-day-job.ts:293",
+      "src/touring/tour-day-job.ts:283",
+      "src/touring/tour-day-job.ts:294",
       "src/ui/audio-mapping.ts:386",
       "src/ui/audio-mapping.ts:435"
     ],
@@ -4174,7 +4174,7 @@
       "src/boom/roof-lamps-shift.ts:72",
       "src/boom/roof-lamps-shift.ts:108",
       "src/chairs/chair-clear-up-shift.ts:76",
-      "src/festival/field-to-festival.ts:205",
+      "src/festival/field-to-festival.ts:206",
       "src/plant/forklift-ticket.ts:70",
       "src/power/power-crew.ts:41",
       "src/power/power-crew.ts:94",
@@ -4187,7 +4187,7 @@
       "src/site-service/water-round-shift.ts:42",
       "src/site-service/yellow-folding-shift.ts:76",
       "src/telehandler/side-job.ts:27",
-      "src/touring/tour-day-job.ts:180",
+      "src/touring/tour-day-job.ts:181",
       "src/ui/audio-mapping.ts:63",
       "src/ui/audio-mapping.ts:90",
       "src/venues/creative-event.ts:54",
@@ -4206,13 +4206,13 @@
       "src/cable/cable-shift.ts:80",
       "src/changeover/changeover-shift.ts:80",
       "src/drone/drone-job.ts:32",
-      "src/festival/field-to-festival.ts:205",
+      "src/festival/field-to-festival.ts:206",
       "src/flooring/mat-shift.ts:68",
       "src/pontoon/pontoon-job.ts:35",
       "src/power/power-crew.ts:93",
       "src/refuse/refuse-job.ts:60",
       "src/toilets/toilet-job.ts:36",
-      "src/touring/tour-day-job.ts:180",
+      "src/touring/tour-day-job.ts:181",
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",
       "src/venues/creative-event.ts:54",

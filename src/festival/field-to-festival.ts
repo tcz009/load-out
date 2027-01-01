@@ -6,6 +6,7 @@ import {captureFieldShowCard} from './field-show-card';
 import {fieldVehicleFinish,fieldVehicleContact} from './field-material-finish';
 import './field-to-festival.css';
 import * as T from 'three';
+import {keepPicture} from '../render/keep-picture';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { AudioEngine } from '../game/audio';
 import {kitFamilyOf} from '../ui/audio-mapping';
@@ -91,7 +92,7 @@ export class FieldToFestivalJob {
   }
   private async init(){
     try{
-      this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;
+      this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;
       this.renderer.shadowMap.enabled=!matchMedia('(max-width:760px)').matches;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
       this.viewEl.append(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Field to Festival 3D scene');this.renderer.domElement.setAttribute('data-testid','field-to-festival-canvas');
       this.scene.add(this.world);this.camera.position.set(...SITE_CAMERA);this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.target.set(...SITE_FOCUS);this.controls.enableDamping=true;this.controls.maxPolarAngle=Math.PI*.47;this.controls.minDistance=7;this.controls.maxDistance=240;this.controls.update();this.controls.addEventListener('start',()=>{this.cameraMove=undefined;this.finaleAt=0;if(this.machineView==='forks'||this.machineView==='free')this.machineView='manual';this.dirty=true;});this.controls.addEventListener('change',()=>{this.dirty=true;});
