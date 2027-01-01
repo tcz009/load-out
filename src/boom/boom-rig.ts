@@ -32,6 +32,8 @@ function without(m:T.Mesh,inside:(b:T.Box3)=>boolean){
  const boxes=new Map<number,T.Box3>();for(let i=0;i<p.count;i++){const c=top(id[i]);if(!boxes.has(c))boxes.set(c,new T.Box3());boxes.get(c)!.expandByPoint(V(p.getX(i),p.getY(i),p.getZ(i)));}
  const drop=new Set([...boxes].filter(([,b])=>inside(b)).map(([c])=>c)),keep:number[]=[];for(let i=0;i<n;i+=3)if(!drop.has(top(id[at(i)])))keep.push(at(i),at(i+1),at(i+2));m.geometry=g.clone();m.geometry.setIndex(keep);return drop.size;
 }
+/** Rule 75: in reverse they turn from the hips and look over the right shoulder, and keep looking this long after it stops. As on the scissor lift. */
+const BACK_LOOK={yaw:-.55,wait:.6} as const;
 /** What a real person in the basket has to do with a lamp. */
 export type LampWork={/** the part of it that tilts */tilt:T.Object3D;/** the way it points */yaw:number;/** the desk has it: hands off, and on the rail */off:boolean;/** it is off its hook and in their hands */carry:Carry|null;/** the loose plug, and the way the thumb lies along it */plug:{at:T.Vector3;thumb:T.Vector3;/** where it goes in */home:T.Vector3}|null};
 export type Grip={at:T.Vector3;yaw:number;/** where a loose plug is, while it is in a hand */plug?:T.Vector3|null};
@@ -39,7 +41,7 @@ export class BoomRig{
  readonly root=new T.Group();/** what the person stands in */readonly basket=new T.Group();
  private turret=new T.Group();private lower=new T.Group();private upper=new T.Group();private jib=new T.Group();private wheels:T.Object3D[]=[];private slides:T.Mesh[]=[];private rams:{rod:T.Mesh;sleeve:T.Mesh;x:number}[]=[];private strap:T.Mesh;private joints:{m:T.Mesh;arm:T.Mesh;end:number}[]=[];private lead=0;private plug=V(0,0,0);
  private paint=paintedMaterial();private steel=new T.MeshStandardMaterial({color:0xc3ccd4,roughness:.34,metalness:.35});private web=new T.MeshStandardMaterial({color:0xff8a2b,roughness:.8});
- /** The approved 3D person in the basket, when the job has one, and the lamp they are at. */skin:CrewSkin|null=null;work3d:LampWork|null=null;private sticks:T.Mesh[]=[];private readonly stand={x:AT_BOX.x as number,z:AT_BOX.z as number,yaw:AT_BOX.yaw as number};private still=9;private was=V(0,0,0);private wasYaw=0;private at:AtLamp|null=null;private on=0;private over=0;private what='';private back:{mesh:T.SkinnedMesh;point:number}|null=null;
+ /** The approved 3D person in the basket, when the job has one, and the lamp they are at. */skin:CrewSkin|null=null;work3d:LampWork|null=null;private sticks:T.Mesh[]=[];private readonly stand={x:AT_BOX.x as number,z:AT_BOX.z as number,yaw:AT_BOX.yaw as number};private still=9;private behind=0;private was=V(0,0,0);private wasYaw=0;private at:AtLamp|null=null;private on=0;private over=0;private what='';private back:{mesh:T.SkinnedMesh;point:number}|null=null;
  private feet=V(DRIVER.x,0,DRIVER.z);private stride=0;private work=0;private grip=0;private sway=0;private noise=new PlatformSounds({forward:BOOM.forward,up:BOOM.up,down:DOWN});private swing:ReturnType<AudioEngine['startYardLoop']>|null=null;private slide:ReturnType<AudioEngine['startYardLoop']>|null=null;
  private constructor(private model:T.Group,readonly person:CrewActor){
   const find=(n:string)=>{const o=model.getObjectByName(n);if(!o)throw Error('Cherry picker part not found in the approved model: '+n);return o;};
@@ -80,7 +82,7 @@ export class BoomRig{
   const out=Math.max(0,k.pin.r-2)/3.4,busy=Math.min(1,Math.abs(p.rise)+Math.abs(p.out)+Math.abs(p.slide)+Math.abs(p.round)*3);this.sway+=((reduced?0:out*(.3+busy))-this.sway)*Math.min(1,dt*3);
   this.place(p,time);
   this.sticks[0].rotation.set(0,0,Math.atan2(Math.max(-1,Math.min(1,input.steer||input.sway))*.02,PUSH));this.sticks[1].rotation.set(Math.atan2(Math.max(-1,Math.min(1,input.throttle||input.push||input.lift))*.02,PUSH),0,0);
-  if(this.skin){this.real(this.skin,dt,p);return;}
+  if(this.skin){this.real(this.skin,dt,p,input);return;}
   // The person walks between the controls and the work.
   const up=p.raise>.12;this.work+=((up?1:0)-this.work)*Math.min(1,dt*3);const w=smooth(this.work),x=DRIVER.x+(WORKER.x-DRIVER.x)*w,z=DRIVER.z+(WORKER.z-DRIVER.z)*w,go=Math.hypot(x-this.feet.x,z-this.feet.z);this.stride+=walkPhase(go);this.feet.set(x,.05,z);
   const a=this.person;a.root.position.copy(this.feet);this.grip+=((lamp?1:0)-this.grip)*Math.min(1,dt*5);const moving=go>dt*.08,levers=[V(BOX.x+.05,BOX.y,BOX.z+input.throttle*.02),V(BOX.x-.09+input.steer*-.02,BOX.y,BOX.z)];
@@ -98,9 +100,10 @@ export class BoomRig{
  /** The basket, as somebody stood in it sees it. */
  frame():Frame{this.root.updateMatrixWorld(true);const o=this.basket.getWorldPosition(V(0,0,0)),f=V(0,0,1).transformDirection(this.basket.matrixWorld);return {x:o.x,z:o.z,heading:Math.atan2(f.x,f.z),floor:o.y+DECK};}
  /** At the control box, or over at the lamp. They walk between the two, and a hand only takes hold once the feet are there. */
- private real(s:CrewSkin,dt:number,p:BoomPose){
+ private real(s:CrewSkin,dt:number,p:BoomPose,input:BoomInput){
+  this.behind=p.raise>.02?0:p.speed<-.04||input.throttle<-.05?BACK_LOOK.wait:p.speed>.04?0:Math.max(0,this.behind-dt);const back=!this.work3d&&this.behind>0;s.watch=back?(s.watch??V(0,0,0)).set(-3,1.2,-7).applyMatrix4(this.root.matrixWorld):null;
   for(const j of this.joints)j.m.visible=false;
-  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null):null;const /* both hands on the rail: half a step back from it */plug=w?.plug&&this.at?toPlug(this.at,this.basket.worldToLocal(w.plug.home.clone())):null,rail=!!this.at&&!plug&&(!!w?.off||!!w?.plug||this.at.rail[0]&&this.at.rail[1]),to=this.at?{...this.at,...rail?{z:RAIL_Z,yaw:Math.max(-.3,Math.min(.3,this.at.yaw)),lean:.06}:{},...plug??{}}:{...AT_BOX,lean:.04};
+  const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null):null;const /* both hands on the rail: half a step back from it */plug=w?.plug&&this.at?toPlug(this.at,this.basket.worldToLocal(w.plug.home.clone())):null,rail=!!this.at&&!plug&&(!!w?.off||!!w?.plug||this.at.rail[0]&&this.at.rail[1]),to=this.at?{...this.at,...rail?{z:RAIL_Z,yaw:Math.max(-.3,Math.min(.3,this.at.yaw)),lean:.06}:{},...plug??{}}:{...AT_BOX,yaw:back?BACK_LOOK.yaw:AT_BOX.yaw,lean:.04};
   // Behind the control box, not through it.
   const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03||/* hands stay on a lamp that is off its hook, whatever the feet are doing */!!w?.carry&&this.what==='lamp'&&this.on>.3;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
   const by=Math.atan2(Math.sin(to.yaw-f.yaw),Math.cos(to.yaw-f.yaw)),turn=Math.max(-dt*ROUND,Math.min(dt*ROUND,by));f.yaw+=turn;this.stride+=walkPhase(go);
