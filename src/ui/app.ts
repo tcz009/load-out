@@ -2452,6 +2452,8 @@ export class LoadOutApp {
 
   private deactivateOverlay(): void {
     this.removeGuideButton();
+    // What takes it away knows the whole job: kept, it would hold a closed job and its picture in memory.
+    this.removeGuideButton = (): void => {};
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
     this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler', 'overlay-followspot');
