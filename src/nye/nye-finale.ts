@@ -1,6 +1,7 @@
 /** Scenic London-inspired game artwork. Decorative particles only; no real pyrotechnic or event operating data. */
 import * as T from 'three';
 import {batchStaticMeshes} from '../render/scene-performance';
+import {BAR_WATER,type BankBars} from './bank-bars';
 import {WAVE_GLSL,type ColourWave} from '../render/colour-wave';
 export const EYE_RADIUS=13.4,EYE_CENTRE=15.6;
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -85,7 +86,7 @@ export class NyeFinale{
  private readonly trailPos:Float32Array;private readonly trailTint:Float32Array;private readonly trailAlpha:Float32Array;
  private readonly water:T.ShaderMaterial;private readonly a=v();private readonly b=v();
  /** With a `wave`, the Wheel's lights, the river and the rail along the bank take their colour from it. */
- constructor(mobile:boolean,private readonly wave?:ColourWave){
+ constructor(mobile:boolean,private readonly wave?:ColourWave,/** the light bars along its wall */private readonly bars?:BankBars){
   this.mobile=mobile;this.group.visible=false;
   const cap=mobile?760:1500;this.spark=points(cap);this.halo=points(24);this.rim=points(192+32);
   this.trailPos=new Float32Array(cap*4*3);this.trailTint=new Float32Array(cap*4*3);this.trailAlpha=new Float32Array(cap*4);
@@ -94,8 +95,8 @@ export class NyeFinale{
   this.trailGeo.setAttribute('aAlpha',new T.BufferAttribute(this.trailAlpha,1).setUsage(T.DynamicDrawUsage));
   this.trailMesh=new T.LineSegments(this.trailGeo,new T.ShaderMaterial({vertexShader:trailVertex,fragmentShader:trailFragment,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));this.trailMesh.frustumCulled=false;this.trailMesh.renderOrder=3;
   this.group.add(this.spark.mesh,this.halo.mesh,this.rim.mesh,this.trailMesh);
-  this.water=new T.ShaderMaterial({uniforms:{time:{value:0},...wave?.uniforms},vertexShader:'varying vec3 p; void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`
-  uniform float time;varying vec3 p;${wave?WAVE_GLSL:''}
+  this.water=new T.ShaderMaterial({uniforms:{time:{value:0},...wave?.uniforms,...bars?.uniforms},vertexShader:'varying vec3 p; void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`
+  uniform float time;varying vec3 p;${wave?WAVE_GLSL:''}${bars?BAR_WATER.head:''}
   float column(float x,float centre,float width){return exp(-pow((x-centre)/width,2.0));}
   void main(){float x=p.x,z=p.z;float ripple=sin(z*17.+sin(x*.43+time*.65)*4.+time*1.7)*.48+sin(z*31.-x*.68-time)*.25+sin(x*2.9+z*8.4+time*.8)*.27;float streak=pow(max(0.,ripple*.5+.51),3.);
     float sw=sin(z*.65+time*.9)*1.55+sin(z*2.7+x*.34)*.64;
@@ -105,7 +106,7 @@ export class NyeFinale{
     /* a broad smooth pool by each wall, and the Wheel's own streaks */vec3 lit=waveColour(0.,x/27.+.5);wave=mix(wave,lit*.9,waveK);
     c+=lit*waveK*(.85+.15*ripple)*.2*(exp(-max(0.,z-4.2)*.3-pow(x/15.,2.))+.8*exp(-max(0.,21.-z)*.3-pow(x/17.,2.)));`:''}
     c+=bank*(eye*wave*1.45+gold*vec3(1.,.61,.16)*.95+bridge*vec3(.85,.50,.14)*.35)*streak;
-    c+=vec3(.10,.19,.36)*column(x+sw,23.,7.)*streak*.35;
+    c+=vec3(.10,.19,.36)*column(x+sw,23.,7.)*streak*.35;${bars?BAR_WATER.body:''}
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
   }`});
@@ -154,7 +155,7 @@ export class NyeFinale{
  }
  private write(p:ReturnType<typeof points>,i:number,pos:T.Vector3,c:T.Color,size:number,alpha:number){p.pos.set([pos.x,pos.y,pos.z],i*3);p.tint.set([c.r,c.g,c.b],i*3);p.size[i]=size;p.alpha[i]=alpha;}
  private trail(i:number,pos:T.Vector3,c:T.Color,alpha:number){this.trailPos.set([pos.x,pos.y,pos.z],i*3);this.trailTint.set([c.r,c.g,c.b],i*3);this.trailAlpha[i]=alpha;}
- private paint(t:number,p:number,c:T.Color){if(this.wave?.on)this.wave.mix(WHEEL_REST,...wheelPlace(p),c);else eyeShowColour(t,p,c);}
+ private paint(t:number,p:number,c:T.Color){if(this.wave?.on){this.wave.mix(WHEEL_REST,...wheelPlace(p),c);this.bars?.wheel(EYE_RADIUS*Math.sin(p*Math.PI*2),c);}else eyeShowColour(t,p,c);}
  private flush(p:ReturnType<typeof points>,n:number){p.geo.setDrawRange(0,n);for(const a of Object.values(p.geo.attributes))a.needsUpdate=true;}
  /** `sky` false keeps the river, city and Eye lit with no bursts overhead. */
  update(t:number,fault:number|null=null,sky=true){
