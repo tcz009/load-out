@@ -163,6 +163,7 @@ export interface Sat {
   /** Middle between the two hip joints. */ hips: THREE.Vector3;
   /** The back: forward, round to their left, and over to their right shoulder's side. */ on: number; round: number; over: number;
   /** The face against the chest: round to their left, down, and over. */ neck: number; nod: number; tilt: number;
+  /** Eyes only, round to their left, when they look somewhere the head does not. */ eyes?: number;
   /** How far the small of the back sinks into the seat and the chest comes over it. */ slouch: number;
   /** Where each sole is, middle under the ankle, how far its toes are up and how far they point out. */ feet: Record<Side, { at: THREE.Vector3; up: number; out: number }>;
 }
@@ -380,7 +381,7 @@ export class CrewSkin {
 
   /** The seated body: legs bent to the boots, back and face as asked, a fist on each thing it holds, and only the breath of standing left. */
   private sit(dt: number, s: Sat): void {
-    this.lookYaw = 0; this.lookGoal = this.fresh ? clamp(s.neck, -1, 1) * 0.3 : 0; // no old glance left over from walking; looking back, the eyes lead the head
+    this.lookYaw = 0; this.lookGoal = s.eyes ?? (this.fresh ? clamp(s.neck, -1, 1) * 0.3 : 0); // no old glance left over from walking; looking back, the eyes lead the head
     this.bones.forEach((b, i) => b.quaternion.copy(this.clip[i])); if (this.time > dt) this.hips.position.copy(this.hipClip);
     this.idle.setEffectiveWeight(1); this.stride.setEffectiveWeight(0); this.mixer.update(dt);
     this.bones.forEach((b, i) => this.clip[i].copy(b.quaternion)); this.hipClip.copy(this.hips.position);

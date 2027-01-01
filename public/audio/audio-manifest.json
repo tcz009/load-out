@@ -76,11 +76,11 @@
       "directory": "public/audio/packs/crew",
       "manifest": null,
       "counts": {
-        "lines": 84,
-        "audioFiles": 84
+        "lines": 86,
+        "audioFiles": 86
       },
-      "audioCount": 84,
-      "treeSha256": "4fbb5c197c0b60c208693a33fa5ce0a0eb9d1bc95e339f00969cf6504e8b808a",
+      "audioCount": 86,
+      "treeSha256": "7273c34031109fd956bf09a73bd649c08127e51ce2b00f6f7d7f53e73ca1ded2",
       "license": "Made for LOAD OUT on our own home server with local software and approved by the owner on 28 December 2026. No paid or online voice service. Jim is not in this pack."
     }
   ],
