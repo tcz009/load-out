@@ -2,6 +2,7 @@ import { HELP_VIDEOS, helpVideoUrl } from './help-videos';
 import { HOW_TO_TEXTS } from './how-to';
 import { loadingGuideHtml } from './loading-guide';
 import { LED_JOBS, WORKSHOP_GROUPS } from './workshop-menu';
+import { holdPictures } from '../render/hold-pictures';
 
 /**
  * The "How to" for one job: a few short steps, its film if it has one. The same guide opens from the job's card and
@@ -67,6 +68,8 @@ export function openJobGuide(action: string | null | undefined): void {
   dialog.addEventListener('close', () => { dialog.remove(); if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true }); });
   document.body.append(dialog);
   dialog.showModal();
+  // Reading costs nothing: the job and its clock stand still until the guide is shut.
+  dialog.addEventListener('close', holdPictures(), { once: true });
   dialog.scrollTop = 0; // a guide always opens at its title
 }
 

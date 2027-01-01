@@ -1,3 +1,4 @@
+import {nextPicture} from '../render/hold-pictures';
 import * as T from 'three';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {CLEANING_MODEL_URLS} from './cleaning-kit';
@@ -18,7 +19,7 @@ export class FieldLife{
  static async open(reduced:boolean,wanted:()=>boolean):Promise<FieldLife|undefined>{
   // Reduced motion gets the settled evening: guests inside, the limousine parked.
   const state=openFieldLife(),end=reduced?fieldLifeSettled(state):FIELD_WARM/STEP_SECONDS;
-  while(state.ticks<end){const until=performance.now()+(reduced?14:6);while(state.ticks<end&&performance.now()<until)stepLiving(state);await new Promise(r=>requestAnimationFrame(r));if(!wanted())return;}
+  while(state.ticks<end){const until=performance.now()+(reduced?14:6);while(state.ticks<end&&performance.now()<until)stepLiving(state);await new Promise(r=>nextPicture(r));if(!wanted())return;}
   if(!reduced)messVillage(state);
   return new FieldLife(state,reduced);
  }
