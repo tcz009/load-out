@@ -254,6 +254,7 @@ export class RoofLampsShift{
  /** Light in the sky: it goes a little with every lamp, and with the clock on the last shift. */
  private dusk(){const [a,b]=this.shift.sky,u=this.shift.doors===null?this.save.done/this.shift.lamps.length:clamp(this.save.tally.time/this.shift.doors,0,1);return lerp(a,b,u);}
  private lights(dt:number){
+  this.carry=null;
   const still=this.reduced,result=this.save.phase==='result',t=this.finale,ids=LAMPS.filter(l=>this.save.aims[l.id]&&!(this.lamp?.id===l.id)).map(l=>l.id);
   const sky=result?1:this.dusk();this.sky+=(sky-this.sky)*(this.cut||still?1:Math.min(1,dt*(result?1.5:.6)));this.venue.light(this.sky);
   const cue=(n:number)=>still?1:clamp((t-1.9-n*.55)/.35,0,1),lamp=this.lamp,acts=this.shift.acts,done=(a:Act)=>acts.indexOf(a)<0||this.save.act>acts.indexOf(a);let i=0;
@@ -283,7 +284,7 @@ export class RoofLampsShift{
  }
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,this.active&&!this.assistOn?PICTURE.machine:.3),/* at the crew's quicker speeds the people keep the job's time */job=this.turn.run(total,d=>{this.step(d);return !this.dead;});if(this.dead)return;
-  const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);/* the basket goes where the machine has it before anybody reaches from it */this.rig.place(p,this.time);this.carry=null;this.lights(total);
+  const p=this.motion.pose,result=this.save.phase==='result';this.close=clamp(this.close+(this.seated?1:-1.4)*total*1.5,0,1);/* the basket goes where the machine has it before anybody reaches from it */this.rig.place(p,this.time);this.lights(total);
   let lamp:Grip|null=null;if(this.seated&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;this.grip.plug=this.act==='plug'?this.venue.plug(this.hand.lamp.id):null;lamp=this.act==='check'?null:this.grip;}
   const id=this.hand?.lamp.id??0;this.rig.work3d=this.seated&&this.hand?{tilt:this.venue.lamps.get(id)!.tilt,yaw:this.carry?.yaw??this.grip.yaw,off:this.act==='check',carry:this.carry,plug:this.act==='plug'?{at:this.venue.plug(id),thumb:this.venue.plugWay(id),home:this.venue.plugHome(id)}:null}:null;
   this.rig.sync(job,p,this.active?this.input:STILL,lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
