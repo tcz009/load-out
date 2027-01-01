@@ -9,7 +9,7 @@ import {pedestrianClear} from '../src/render/pedestrian-nav';
  * the job itself is holding them there. */
 type Pt={x:number;z:number};
 const gap=(a:Pt,b:Pt)=>Math.hypot(a.x-b.x,a.z-b.z),DT=1/40,SECOND=40,STILL={throttle:0,steer:0,lift:0};
-type Leg={key:string;t:number;stuck:string;/** seconds behind another lift that is setting down first */queue:number};
+type Leg={key:string;t:number;stuck:string;/** seconds behind another lift that is setting down first */queue:number;/** stops of a second, one straight after another */held?:number;last?:number};
 function shift(seed:number,straight:boolean){
  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32;},j=new EndJob({...freshSave(),phase:'work'}),p=new EndPointer(),legs:Leg[]=[],a=new EndAssist();let been:Pt[]=[],leg:Leg|null=null,t=0,idle=0,way=0,was=j.s.aboard;
  for(;j.s.phase==='work'&&t<2400;t+=DT){
@@ -22,6 +22,7 @@ function shift(seed:number,straight:boolean){
   const e=j.miss;if(j.ready()?.act===want&&(want!=='set'||e&&Math.hypot(e.x,e.z)<.3)){j.press();been=[];j.step(DT,{drive:STILL,want:{x:0,z:0}});continue;}
   const to=straight?on:lead,d=gap(to,who)||1,k=Math.min(1,d*2+.25);leg.t+=DT;been.push({x:who.x,z:who.z});const old=been[been.length-1-SECOND];
   if(old&&gap(old,who)<.08&&(/* Behind another lift, or while two of them carry a piece past: there is nowhere to go until they are by. */j.mode==='carry'&&j.pairs.some(q=>q!==j.my&&[q.c,...q.who].some(w=>Math.abs(w.x-j.my.c.x)<1.9&&Math.abs(w.z-j.my.c.z)<1.1))||on.key==='aside'&&j.pairs.some(q=>q!==j.my&&q.job==='carry'&&gap(q.c,j.me)<2.4))){leg.queue+=DT;been.shift();}
+  else if(old&&gap(old,who)<.08&&(leg.held=t-(leg.last??-9)<1.2?leg.held!+1:1,leg.last=t,been=[],leg.held<2)){/* somebody crossing in front: a second, and on */}
   else if(old&&gap(old,who)<.08){leg.stuck=on.key+' '+who.x.toFixed(2)+','+who.z.toFixed(2)+' to '+to.x.toFixed(2)+','+to.z.toFixed(2)+' at '+t.toFixed(0)+' by '+j.around(j.mode==='carry'?null:j.me,j.mode==='carry'?j.my:undefined).filter(s=>Math.hypot(s.x-who.x,s.z-who.z)<2.2).map(s=>s.id).join();been=[];if(legs.filter(l=>l.stuck).length>25)break;if(straight&&j.mode==='walk'){const q=lead;Object.assign(j.me,{x:q.x,z:q.z});}}
   j.step(DT,{drive:STILL,want:{x:(to.x-who.x)/d*k,z:(to.z-who.z)/d*k}});
  }
