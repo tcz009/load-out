@@ -21,7 +21,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 /** The fist closes on a ball, not on itself, and the fingers stay clear of the stem under it. */const CURL={L:.78,R:.62};
 /** The ball sits this far under the middle of a fist that comes down on it. */const UNDER=.012;
 /** A figure that nothing walks: only somewhere for the person to be. */
-const place=()=>{const root=new T.Group();return {root,hands:[],boots:[],uppers:[],shoulders:[],pose(){},posture:{walking:false,strides:false,reach:0,low:0,bend:0,clap:0,one:false,rail:null},wear(o:T.Object3D|null){if(o)root.add(o);}} as unknown as CrewActor;};
+export const place=()=>{const root=new T.Group();return {root,hands:[],boots:[],uppers:[],shoulders:[],pose(){},posture:{walking:false,strides:false,reach:0,low:0,bend:0,clap:0,one:false,rail:null},wear(o:T.Object3D|null){if(o)root.add(o);}} as unknown as CrewActor;};
 export class SeatedDriver{
  readonly skin:CrewSkin;readonly root:T.Object3D;private readonly sat:Sat;private seen=-1;private set=false;private readonly elbows={L:V(.3,1.4,0),R:V(-.3,1.4,0)};
  constructor(readonly who:CrewSkinId,model:CrewTemplate,private readonly cab:Cab,seed=7){

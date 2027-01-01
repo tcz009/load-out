@@ -15,6 +15,7 @@ const SHUT = [LEAD + PRESS, LEAD, 0.014, -0.018];
 export const MOODS = {
   hello: { smile: 0.2, brow: 0.08, wide: 0, chin: 0, punch: 1 }, start: { smile: 0.12, brow: 0.1, wide: 0, chin: 0, punch: 1.1 }, 'well-done': { smile: 0.42, brow: 0.2, wide: 0, chin: -0.03, punch: 0.9 },
   careful: { smile: 0, brow: 0.95, wide: 1, chin: -0.07, punch: 1.6 }, waiting: { smile: 0.05, brow: 0, wide: 0, chin: 0.03, punch: 0.8 }, finish: { smile: 0.4, brow: 0.25, wide: 0, chin: -0.02, punch: 1.1 },
+  safe: { smile: 0.4, brow: 0.25, wide: 0, chin: -0.02, punch: 1.1 }, /** Not amused at all: the smile of an ee is taken off too. */ spilt: { smile: -0.3, brow: -0.5, wide: 0, chin: 0, punch: 1, squint: 0.2, tight: 0.6 }, /** Somebody else's crash: eyes screwed up, nothing else. */ wince: { smile: -0.1, brow: 0, wide: 0, chin: 0.04, punch: 1, squint: 0.72 },
 } as const;
 /** Seconds a nod or a shake of the head takes. */
 const GESTURE = 1.5;
@@ -24,7 +25,7 @@ const CALM = { smile: 0.16, brow: 0, wide: 0, chin: 0, punch: 1 };
 /** Talking for a finished crew person: Jim's mouth plan, jaw easing and brow beats, on their own face. Call before the skin's update. */
 export class CrewTalk {
   private plan: VisemePlan | null = null;
-  private jaw = 0; private wide = 0; private round = 0; private loud = 0; private wait = 0; private beats = 0; private brow = 0; private nod = 0; private blink = 0; private ask = 0; private clock = 0;
+  private jaw = 0; private wide = 0; private round = 0; private loud = 0; private wait = 0; private beats = 0; private brow = 0; private nod = 0; private blink = 0; private ask = 0; private clock = 0; private squint = 0; private tight = 0;
   private mood: { smile: number; brow: number; wide: number; chin: number; punch: number } = CALM; private readonly held = { ...CALM };
   constructor(private readonly skin: CrewSkin) {}
 
@@ -55,8 +56,8 @@ export class CrewTalk {
     const end = seg ? plan!.segments.find((s) => s.kind === 'pause' && s.end > time) : null; this.ask = damp(this.ask, end?.text.includes('?') && end.start - time < 0.6 ? 1 : 0, dt, 7);
     const h = this.held, m = this.mood, quick = m.wide > h.wide ? 16 : 6; for (const k of ['smile', 'brow', 'wide', 'chin', 'punch'] as const) h[k] = damp(h[k], m[k], dt, quick);
     const s = this.skin, sway = talking ? 1 : 0.4, t = this.clock;
-    s.mouth.open = this.jaw < 0.004 ? 0 : this.jaw; s.mouth.narrow = this.round; s.mouth.smile = clamp(h.smile + this.wide * 0.28 * (1 - h.wide) - this.round * 0.4, 0, 1);
-    s.stare = h.wide; s.brow = clamp(h.brow + this.brow * 0.38 + this.ask * 0.5, 0, 1); s.wink = blinkCurve(1 - this.blink / 0.17); s.talking = talking;
+    s.mouth.open = this.jaw < 0.004 ? 0 : this.jaw; s.mouth.narrow = clamp(this.round + this.tight, 0, 1); s.mouth.smile = clamp(h.smile + this.wide * 0.28 * (1 - h.wide) - this.round * 0.4, 0, 1);
+    s.stare = h.wide; s.brow = clamp(h.brow + this.brow * 0.38 + this.ask * 0.5, 0, 1); this.tight = damp(this.tight, (m as { tight?: number }).tight ?? 0, dt, 8); this.squint = damp(this.squint, (m as { squint?: number }).squint ?? 0, dt, 14); s.wink = Math.max(blinkCurve(1 - this.blink / 0.17), this.squint < 0.01 ? 0 : this.squint); s.talking = talking;
     s.nod.set(h.chin + this.nod * 0.055 * h.punch - this.ask * 0.05 + 0.018 * Math.sin(t * 1.9) * sway, 0.05 * Math.sin(t * 0.83 + 1) * sway, 0.03 * Math.sin(t * 1.27) * sway + this.ask * 0.05);
     if (this.sign) { this.signed += dt; const u = this.signed / GESTURE; if (u >= 1) this.sign = null; else { const w = Math.sin(u * Math.PI * 4) * Math.sin(u * Math.PI); if (this.sign === 'yes') s.nod.x += 0.2 * w; else s.nod.y += 0.24 * w; } }
   }

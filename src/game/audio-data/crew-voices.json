@@ -586,5 +586,19 @@
   "file": "sound-finish.m4a",
   "seconds": 2.56,
   "sha256": "65a105cbf1ec3d04cc5ffa7444b1379f2372fa6d09be166574c75cd2a23abc43"
+ },
+ "terry-spilt": {
+  "person": "terry",
+  "words": "That's two today!",
+  "file": "terry-spilt.m4a",
+  "seconds": 1.54,
+  "sha256": "6b7f615a9088e597b9074ded2b084a02babb1827001ccf2b536e545180009ed9"
+ },
+ "sam-safe": {
+  "person": "sam",
+  "words": "No accidents all day!",
+  "file": "sam-safe.m4a",
+  "seconds": 1.92,
+  "sha256": "619d64e48bfd73871bad835f3e2aec2449f6536227605dd70dacdf04833f166e"
  }
 }
