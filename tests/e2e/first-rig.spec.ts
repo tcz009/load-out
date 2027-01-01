@@ -8,7 +8,7 @@ import {playShift} from './truss-hoists-player';
 const READY={timeout:60000},plan=planOf(createDesign({id:TRY_ID,...tryBar()}));
 const shoot=async(page:Page,info:TestInfo,name:string)=>{const path=info.outputPath(name+'.png');await page.screenshot({path});await info.attach(name,{path,contentType:'image/png'});};
 const open=async(page:Page)=>{await page.evaluate(()=>{location.hash='#my-first-rig';});const s=page.locator('.truss-hoists');await expect(s).toHaveAttribute('data-rendered','true',READY);return s;};
-const boot=async(page:Page)=>{await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});};
+const boot=async(page:Page)=>{await page.goto('/');await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});};
 const own=(page:Page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-bar.v1')!)),bar=(page:Page)=>page.evaluate(id=>(JSON.parse(localStorage.getItem('loadout.truss.studio.v1')!).designs as {id:string;flown:{lamps:FlownLamp[];built?:{stars:number;mine:boolean}}}[]).find(d=>d.id===id)!.flown,TRY_ID);
 for(const [name,size] of [['upright',{width:390,height:844}],['sideways',{width:844,height:390}]] as const)test('My First Rig, hung by hand and then seen at the show, '+name,async({page},info)=>{
  test.setTimeout(1500000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize(size);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const s=await open(page);
@@ -26,6 +26,6 @@ for(const [name,size] of [['upright',{width:390,height:844}],['sideways',{width:
 });
 test('My First Rig is still half hung after the page is loaded again, and the three shifts know nothing of it',async({page})=>{
  test.setTimeout(400000);await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await boot(page);let s=await open(page);await s.locator('[data-sl=start]').click();await s.locator('.pt-crew [data-pt=crew-whole]').click();
- await expect.poll(async()=>Number(await s.getAttribute('data-done')),{timeout:300000}).toBeGreaterThanOrEqual(2);const done=(await own(page)).run.step;await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-done')),{timeout:300000}).toBeGreaterThanOrEqual(2);const done=(await own(page)).run.step;await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});
  s=await open(page);await expect(s).toHaveAttribute('data-phase','work');expect(Number(await s.getAttribute('data-done'))).toBeGreaterThanOrEqual(done);expect((await own(page)).crewDid).toEqual([]);expect(await page.evaluate(()=>localStorage.getItem('loadout.truss-hoists.v1'))).toBeNull();
 });

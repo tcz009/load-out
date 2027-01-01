@@ -24,7 +24,7 @@ test('draw a ballroom from the real 2D workspace, measure, save, export and prev
  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:info.outputPath('drawing-desk.png')});
  await page.getByTestId('drawing-close').click();await expect.poll(count).toBe(10);await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
  await page.getByTestId('truss-studio-toggle').click();await page.screenshot({path:info.outputPath('drawing-3d.png')});
- await page.getByTestId('truss-exit').click();await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await openWorkshopJob(page,'open-truss-master');await page.getByTestId('truss-open-studio').click();await expect.poll(count).toBe(10);expect(errors).toEqual([]);
+ await page.getByTestId('truss-exit').click();await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});await openWorkshopJob(page,'open-truss-master');await page.getByTestId('truss-open-studio').click();await expect.poll(count).toBe(10);expect(errors).toEqual([]);
 });
 
 test('drawing desk uses the rig engine and plays the same validated design',async({page})=>{

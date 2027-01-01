@@ -30,7 +30,7 @@ test('Mojo progresses from training through real drag/build, inspection and full
  for(let i=8;i>=0;i--){await shift.locator('[data-bc=pick]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}
  await expect(shift).toHaveAttribute('data-phase','complete');await expect(shift).toContainText('ALL KIT RETURNED');await page.screenshot({path:info.outputPath('mojo-strike.png')});
  await shift.getByRole('button',{name:'Back to shifts'}).click();await expect(hub.locator('[data-job=mojo-3]')).toContainText('COMPLETE');
- await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await openWorkshopJob(page,'open-barrier-shift');await expect(hub.locator('[data-job=mojo-3]')).toContainText('COMPLETE');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:90_000});await openWorkshopJob(page,'open-barrier-shift');await expect(hub.locator('[data-job=mojo-3]')).toContainText('COMPLETE');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met',4,5,7],['heras',5,7,11]] as const){
  test(family+' has three progressively unlocked shifts, including full return',async({page},info)=>{

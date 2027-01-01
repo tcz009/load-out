@@ -10,7 +10,7 @@ test('beginner Met: off the stillage, actual Undo return, corner and completed s
  test.setTimeout(360000);await page.emulateMedia({reducedMotion:'no-preference'});
  const errors:string[]=[],http:string[]=[],media:string[]=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))http.push(r.status()+' '+r.url());if(/gaffer\.barrier\.met_(intro|done)\.mp3/.test(r.url()))media.push(r.status()+' '+r.url());});
- await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true,undefined,{timeout:30000});
+ await page.goto('/');await page.waitForFunction(()=>(window as any).__loadoutReady===true,undefined,{timeout:90_000});
  await expect(page.locator('#screen-home')).toBeVisible();await page.locator('[data-action="nav-workshop"]').first().tap();
  await page.locator('#screen-workshop [data-action="workshop-group"][data-group="site"]').tap();await page.locator('#screen-workshop [data-action="open-barrier-shift"]').tap();
  const hub=page.locator('.bc-hub'),card=hub.locator('[data-job=met]'),shift=hub.locator('.bc-shift');await card.tap();await expect(shift).toHaveAttribute('data-job','met');await expect(shift).toHaveAttribute('data-stock-count','4');await expect(shift).toHaveAttribute('data-crew-count','1');

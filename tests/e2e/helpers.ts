@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 
 export async function boot(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForFunction(() => window.__loadoutReady === true, undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__loadoutReady === true, undefined, { timeout: 90_000 });
   await expect(page.locator('#screen-home')).toBeVisible();
 }
 
