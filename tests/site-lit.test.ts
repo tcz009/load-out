@@ -23,6 +23,11 @@ describe('the shared light over a job that has its own',()=>{
  it('gets darker as the job goes on into the night, and comes back',()=>{
   let hour=0;const j=job('outdoors',{hour:()=>hour}),at=(h:number)=>{hour=h;j.draw();return j.sun.intensity;},day=at(0);expect(at(1)).toBeLessThan(day*.6);expect(at(0)).toBeCloseTo(day,5);
  });
+ it('brings a big pale floor down to concrete and plain green down to grass, and leaves small things and dark floors alone',()=>{
+  const j=job('outdoors'),add=(color:string,w:number)=>{const m=new T.Mesh(new T.BoxGeometry(w,.1,w),new T.MeshStandardMaterial({color}));j.scene.add(m);m.updateMatrixWorld();return {m,was:m.material};},shade=(m:T.Mesh)=>{const c=(m.material as T.MeshStandardMaterial).color;return c.r*.2126+c.g*.7152+c.b*.0722;};
+  const grass=add('#91a57a',30),slab=add('#c7cfcb',12),box=add('#c7cfcb',2),dark=add('#444444',30);j.draw();expect(shade(slab.m)).toBeCloseTo(.34,2);expect(shade(grass.m)).toBeCloseTo(.21,2);expect([box.m.material,dark.m.material]).toEqual([box.was,dark.was]);
+  j.r.domElement.dataset.quality='low';j.draw();expect([grass.m.material,slab.m.material]).toEqual([grass.was,slab.was]);
+ });
  it('waits for lights that come later, and gives a phone that cannot keep up the job as it was',()=>{
   const j=job('outdoors');j.scene.remove(j.sun);j.draw();expect(j.drawn.at(-1)!.tone).toBe(T.LinearToneMapping);j.scene.add(j.sun);j.draw();expect(j.drawn.at(-1)!.tone).not.toBe(T.LinearToneMapping);
   j.r.domElement.dataset.quality='low';j.draw();expect(j.sun.castShadow).toBe(false);
