@@ -65,6 +65,8 @@ export class RoofLampsShift{
   const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.half=halfOf(this.carried);this.scene.add(this.carried);
   for(const a of [...crew.actors,...others.actors])this.trim(a.root.children[0]);
   this.cast=new TicketCast('roof',[...crew.actors,...others.actors],people,audio);rig.skin=this.cast.skin(0);
+  // The joined-up plain body is a new piece, so the one who wears a real one has to be told about it.
+  ([...crew.actors,...others.actors]).forEach((a,i)=>{if(this.cast.skin(i as 0|1|2))a.root.children[0].visible=false;});
   host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});
   // Hand jobs are held, not pressed: finger, mouse, or the space bar.
@@ -262,7 +264,7 @@ export class RoofLampsShift{
    const lit=ids.includes(l.id),now=l.id===lamp?.id,waiting=!lit&&!now&&this.shift.lamps.includes(l.id)&&this.save.phase!=='result',powered=now?done('plug'):!(waiting&&acts.includes('plug'))||waiting&&acts.includes('free');let want=result?lit?cue(i++):0:now&&powered&&done('hang')?this.act==='check'?.55+.45*this.held:this.seated?1:.5:lit?.2:waiting&&!acts.includes('plug')?.4:0;if(!result&&lit&&this.flash>0&&l.id===this.shift.lamps[this.save.done-1])want=this.flash>.9||this.flash<.5?1:.1;
    const was=this.lit.get(l.id)??0,level=Math.abs(want-was)<.004?want:was+(want-was)*Math.min(1,dt*9),rig=this.venue.lamps.get(l.id)!;this.lit.set(l.id,level);rig.level=level;
    // Off its hook it goes down into the basket, and the spare comes up the same way.
-   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;const carry=hung<1?carryLamp(hung,this.rig.frame(),this.venue.hook(l.id),Math.PI-(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id)).pan):null;if(now)this.carry=carry;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,carry?.at??null,now&&this.act==='plug'?this.held:0);
+   let hung=1;if(now&&acts.includes('free'))hung=this.act==='free'?1-this.held:this.act==='hang'?this.held:1;/* from before it comes off until it is back on they stand as for carrying it, so taking hold never starts twice */const carry=now&&(this.act==='free'||this.act==='hang')?carryLamp(hung,this.rig.frame(),this.venue.hook(l.id),Math.PI-(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id)).pan):null;if(now)this.carry=carry;this.venue.fit(l.id,hung,now&&acts.includes('free')&&this.act==='free'?this.held<.25:powered,carry?.at??null,now&&this.act==='plug'?this.held:0);
    const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim,result?1:0);if(carry){rig.pan.rotation.y=carry.yaw;rig.pan.updateMatrixWorld(true);}
   }
   if(result){const start=1.9+ids.length*.55;this.venue.wash(still?1:clamp((t-start)/1.6,0,1));if(!this.told.has('band')&&(still||t>1.2)){this.told.add('band');this.root.querySelector('.pt-stock')!.textContent='That night, under your lamps';this.venue.show(ids);}if(!this.told.has('cheer')&&t>start&&t<30){this.told.add('cheer');this.yard('venue.nye_crowd_cheer',.5);this.audio.play('complete');}

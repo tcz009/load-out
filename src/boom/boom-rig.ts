@@ -99,9 +99,10 @@ export class BoomRig{
  frame():Frame{this.root.updateMatrixWorld(true);const o=this.basket.getWorldPosition(V(0,0,0)),f=V(0,0,1).transformDirection(this.basket.matrixWorld);return {x:o.x,z:o.z,heading:Math.atan2(f.x,f.z),floor:o.y+DECK};}
  /** At the control box, or over at the lamp. They walk between the two, and a hand only takes hold once the feet are there. */
  private real(s:CrewSkin,dt:number,p:BoomPose){
+  for(const j of this.joints)j.m.visible=false;
   const a=this.person,w=this.work3d,b=this.frame(),f=this.stand,cage=this.basket.matrixWorld;this.at=w?atLamp(w.tilt,b,w.yaw,this.at,BASKET,w.carry?.stand??null):null;const /* both hands on the rail: half a step back from it */plug=w?.plug&&this.at?toPlug(this.at,this.basket.worldToLocal(w.plug.home.clone())):null,rail=!!this.at&&!plug&&(!!w?.off||!!w?.plug||this.at.rail[0]&&this.at.rail[1]),to=this.at?{...this.at,...rail?{z:RAIL_Z,yaw:Math.max(-.3,Math.min(.3,this.at.yaw)),lean:.06}:{},...plug??{}}:{...AT_BOX,lean:.04};
   // Behind the control box, not through it.
-  const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
+  const round=!w?.carry&&Math.max(f.x,to.x)>.3&&Math.max(f.z,to.z)>.03&&Math.abs(to.x-f.x)>.03,via=round?f.z>.03?{x:f.x,z:AT_BOX.z}:{x:to.x,z:Math.min(to.z,0)}:to,dx=via.x-f.x,dz=via.z-f.z,far=Math.hypot(dx,dz),go=Math.min(far,dt*STROLL),near=!round&&far-go<.03||/* hands stay on a lamp that is off its hook, whatever the feet are doing */!!w?.carry&&this.what==='lamp'&&this.on>.3;if(far>1e-6){f.x+=dx/far*go;f.z+=dz/far*go;}
   const by=Math.atan2(Math.sin(to.yaw-f.yaw),Math.cos(to.yaw-f.yaw)),turn=Math.max(-dt*ROUND,Math.min(dt*ROUND,by));f.yaw+=turn;this.stride+=walkPhase(go);
   // A real body plants its own feet in the world, so it stands beside the machine in the scene and is carried from here.
   if(this.root.parent&&a.root.parent!==this.root.parent)this.root.parent.add(a.root);const own=go>dt*.08||Math.abs(turn)>dt*.3;this.still=own?0:this.still+dt;

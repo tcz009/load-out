@@ -75,6 +75,6 @@ export function atLamp(tilt:T.Object3D,p:Frame,yaw:number,was:AtLamp|null=null,r
  let short=0,x=at.x;const arms=[0,0],rail=[false,false] as [boolean,boolean],bar=railHolds(p,at.x,room),holds=two.map((q,i):Hold=>{const m=i?1:-1,arm=q.at.clone().sub(from).addScaledVector(body,-m*SHOULDER.x);short=Math.max(short,arm.length()-LIFT_ROOM.arm);arms[i]=arm.length();rail[i]=!carry&&arm.length()>room.arm-(was?.rail[i]?.03:0);
   if(rail[i]&&!room.tight)return bar[i];
   return {...onSkin('flat',i===0,q.at,q.palm,arm),elbow:V(0,-1,0).addScaledVector(across,-m*.5)};}) as [Hold,Hold];
- if(aside||room.tight&&(rail[0]||rail[1]||Math.max(...arms)+.3*Math.abs(arms[0]-arms[1])>room.arm+(was?.rail[0]?-.03:.005))){rail.fill(true);/* a low one hangs over the rail: room for it */const lx=(mid.x-p.x)*c-(mid.z-p.z)*s;if(mid.y-p.floor<1.4)x=T.MathUtils.clamp(x+(x<lx?-.26:.26),-room.x,room.x);holds.splice(0,2,...railHolds(p,x,room));}
+ if(aside||room.tight&&!carry&&(rail[0]||rail[1]||Math.max(...arms)+.3*Math.abs(arms[0]-arms[1])>room.arm+(was?.rail[0]?-.03:.005))){rail.fill(true);/* a low one hangs over the rail: room for it */const lx=(mid.x-p.x)*c-(mid.z-p.z)*s;if(mid.y-p.floor<1.4)x=T.MathUtils.clamp(x+(x<lx?-.26:.26),-room.x,room.x);holds.splice(0,2,...railHolds(p,x,room));}
  return {aside,x,z:at.z,yaw:look,lean:.1+.2*high+Math.min(room.over,short*1.6),front,rail,holds};
 }

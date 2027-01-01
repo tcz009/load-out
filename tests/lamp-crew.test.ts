@@ -67,7 +67,7 @@ describe('the rigger in the basket',()=>{
   const {rig,s,scene,end}=await setup(),p=parkedPose({x:0,z:0,heading:0});let gap=0,foot=0,most=0;const was=V(NaN);
   for(let i=0;i<420;i++){const drive=i<200,input={...STILL,throttle:drive?1:0,steer:drive?Math.sin(i/20):0,lift:drive?0:1};if(drive){p.speed=1.8;p.z+=1.8*DT;p.heading+=Math.sin(i/20)*.3*DT;}else{p.speed=0;p.raise=Math.min(1,p.raise+DT*.16);p.rise=.7;}
    rig.sync(DT,p,input,null,i*DT,true);s.update(DT);rig.tie();scene.updateMatrixWorld(true);if(i<40)continue;gap=Math.max(gap,...handsOf(s).gap);const q=rig.basket.worldToLocal(s.actor.root.position.clone());foot=Math.max(foot,Math.abs(q.y-.11));if(!Number.isNaN(was.x))most=Math.max(most,q.distanceTo(was)/DT);was.copy(q);}
-  const near=['L','R'].map(k=>skinOf(s,k,q=>Math.min(...[.545,.715].map(x=>{const l=rig.basket.worldToLocal(q.clone());return Math.hypot(l.x-x,l.z-.235)-.013;}))));say('levers',{gap,foot,most,near});end();expect(gap).toBeLessThan(.02);expect(foot).toBeLessThan(.002);expect(most).toBeLessThan(.05);for(const n of near){expect(n).toBeGreaterThan(-.012);expect(n).toBeLessThan(.012);}
+  const near=['L','R'].map(k=>skinOf(s,k,q=>Math.min(...[.545,.715].map(x=>{const l=rig.basket.worldToLocal(q.clone());return Math.hypot(l.x-x,l.z-.235)-.013;}))));/* none of the plain figure shows */const mine=new Set<T.Object3D>();s.root.traverse(o=>mine.add(o));const plain:string[]=[];s.actor.root.traverseVisible(o=>{if(o instanceof T.Mesh&&!mine.has(o))plain.push(o.geometry.type);});expect(plain).toEqual([]);say('levers',{gap,foot,most,near});end();expect(gap).toBeLessThan(.02);expect(foot).toBeLessThan(.002);expect(most).toBeLessThan(.05);for(const n of near){expect(n).toBeGreaterThan(-.012);expect(n).toBeLessThan(.012);}
  },60000);
  it('has both hands on the lamp wherever the basket may stop, and never goes through the rail',async()=>{
   const {rig,s,scene,end}=await setup(),bad:string[]=[];let gap=0,bend=0,deep=9,off=0,railed=0,n=0,t=0;
@@ -81,17 +81,25 @@ describe('the rigger in the basket',()=>{
   say('lamp',{n,gap,bend,deep,off,railed},'\n'+bad.join('\n'));end();expect(bad).toEqual([]);expect(deep).toBeGreaterThan(-.018);expect(off).toBeLessThan(.02);expect(railed).toBeLessThan(n*2*.4);
  },180000);
  it('takes a broken lamp down and hangs the spare in both hands, over the rail, without a jerk; then plugs it in',async()=>{
-  const all={gap:0,turn:0,head:0,low:9,rail:9,plug:0};
+  const all={gap:0,/* the furthest the basket may stop: fingertips only */corner:0,turn:0,head:0,low:9,rail:9,plug:0};
   for(const l of [LAMPS[4],LAMPS[5]])for(const [x,z] of [[0,0],[.3,-.2],[-.3,.2],[.42,.28],[-.42,-.28]]){
    const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim={pan:.2,tilt:.8},p=at(l,x,z,REACH.best),see=new Watch();let t=0;
    const run=(secs:number,hung:(u:number)=>number,plug=false)=>{for(let i=0;i<secs*60;i++){const h=hung((i+1)/(secs*60));lit.pan.position.copy(home);lit.aim(aim);const carry=h<1?carryLamp(h,rig.frame(),home,Math.PI-aim.pan):null;if(carry){lit.pan.position.copy(carry.at);lit.pan.rotation.y=carry.yaw;lit.pan.updateMatrixWorld(true);}
      const q=plugAt(l,(i+1)/(secs*60)),at=V(q.x,q.y,q.z);
      rig.work3d={tilt:lit.tilt,yaw:carry?.yaw??Math.PI-aim.pan,off:false,carry,plug:plug?{at,thumb:V(...plugThumb(q.turn)),home:V(plugAt(l,1).x,plugAt(l,1).y,plugAt(l,1).z)}:null};rig.sync(DT,p,STILL,null,t+=DT,true);s.update(DT);scene.updateMatrixWorld(true);if(t<2)continue;see.see(s);
-     if(rig.ready&&!plug)all.gap=Math.max(all.gap,...handsOf(s).gap);if(plug&&i>30)all.plug=Math.max(all.plug,...handsOf(s).gap);
+     if(rig.ready&&!plug){const g=Math.max(...handsOf(s).gap);if(x===.42)all.corner=Math.max(all.corner,g);else all.gap=Math.max(all.gap,g);}if(plug&&i>30)all.plug=Math.max(all.plug,...handsOf(s).gap);
      if(carry){const q=rig.basket.worldToLocal(carry.at.clone());all.low=Math.min(all.low,q.y);/* clear of the top rail and the end and back of the basket */all.rail=Math.min(all.rail,Math.hypot(q.z-.39,q.y-1.1)-.02,...q.y<1.35?[.37-q.z,q.z+.37,q.x+.86]:[9]);}}};
    run(2.2,()=>1);run(1.5,u=>1-u);run(.5,()=>0);run(1.6,u=>u);run(.5,()=>1);run(1.2,()=>1,true);all.turn=Math.max(all.turn,see.turn);all.head=Math.max(all.head,see.head);end();}
-  say('carry',all);expect(all.gap).toBeLessThan(.02);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
+  say('carry',all);expect(all.gap).toBeLessThan(.02);expect(all.corner).toBeLessThan(.1);expect(all.plug).toBeLessThan(.02);expect(all.turn).toBeLessThanOrEqual(240);expect(all.head).toBeLessThan(1.8);expect(all.low).toBeGreaterThan(.3);expect(all.rail).toBeGreaterThan(.17);
   // Straight from its hook to the floor, as it was, it goes through the rail.
   let old=9;for(let u=0;u<=1;u+=.02){const k=u*u*(3-2*u),y=.35+(1.55-.35)*k,zz=.1+(.75-.1)*k;old=Math.min(old,Math.hypot(zz-.39,y-1.1)-.02);}expect(old).toBeLessThan(.17);
  },180000);
+ it('gets a lamp off and the spare on from anywhere the basket may stop, however slow the pictures come',async()=>{
+  const l=LAMPS[5],slow:string[]=[];for(const dt of [DT,.1,.3])for(const x of [-REACH.across,0,REACH.across])for(const z of [-REACH.along,0,REACH.along])for(const up of [REACH.high,REACH.best,REACH.low]){
+   const {rig,s,scene,end}=await setup(),lit=new LampRig(l,light,new T.Texture(),scene,STAGE),home=lit.pan.position.clone(),aim=found(l),p=at(l,x,z,up);let t=0;
+   // As the job does it: it only goes on while the hands are there, and slips back when they are not.
+   for(const act of ['free','hang'] as const){let held=0,spent=0;while(held<1&&spent<12){if(rig.ready)held=Math.min(1,held+dt/1.5);else held=Math.max(0,held-dt*.8);const c=carryLamp(act==='free'?1-held:held,rig.frame(),home,Math.PI-aim.pan);lit.aim(aim);lit.pan.position.copy(c.at);lit.pan.rotation.y=c.yaw;lit.pan.updateMatrixWorld(true);rig.work3d={tilt:lit.tilt,yaw:c.yaw,off:false,carry:c,plug:null};rig.sync(dt,p,STILL,null,t+=dt,true);s.update(dt);scene.updateMatrixWorld(true);spent+=dt;}if(spent>5)slow.push([dt,x,z,up,act,spent.toFixed(1)].join(' '));}
+   end();}
+  expect(slow).toEqual([]);
+ },120000);
 });
