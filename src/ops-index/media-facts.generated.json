@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on dcecf42a33a52c3b7738104a49d65c1e39d42ce0",
+  "baseCommit": "working-tree based on 30659b90880a890dd52f7577ac4897cfb5b15fd3",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2985,7 +2985,7 @@
     ],
     "gaffer.v3.shift.early": [
       "src/barrier/working-site-shift.ts:243",
-      "src/touring/tour-day-job.ts:146",
+      "src/touring/tour-day-job.ts:147",
       "src/touring/tour-day-voice.ts · requestShiftForecast",
       "src/touring/tour-day-job.ts · shift forecast"
     ],
@@ -3548,7 +3548,7 @@
       "src/site-service/restock-shift.ts:242",
       "src/stadium/end-shift.ts:38",
       "src/stadium/end-shift.ts:71",
-      "src/touring/tour-day-job.ts:290",
+      "src/touring/tour-day-job.ts:291",
       "src/ui/app.ts:1195",
       "src/ui/audio-mapping.ts:428",
       "src/venues/creative-delivery-sound.ts:34"
@@ -3820,7 +3820,7 @@
       "src/site-service/signal-round-shift.ts:59",
       "src/toilets/toilet-job.ts:29",
       "src/toilets/toilet-job.ts:108",
-      "src/touring/tour-day-job.ts:213",
+      "src/touring/tour-day-job.ts:214",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.flight_case_2": [
@@ -4138,8 +4138,8 @@
       "src/site-service/restock-shift.ts:253",
       "src/site-service/sort-cage-round-shift.ts:34",
       "src/site-service/sort-cage-round-shift.ts:58",
-      "src/touring/tour-day-job.ts:279",
-      "src/touring/tour-day-job.ts:290",
+      "src/touring/tour-day-job.ts:280",
+      "src/touring/tour-day-job.ts:291",
       "src/ui/audio-mapping.ts:386",
       "src/ui/audio-mapping.ts:435"
     ],
@@ -4187,7 +4187,7 @@
       "src/site-service/water-round-shift.ts:42",
       "src/site-service/yellow-folding-shift.ts:76",
       "src/telehandler/side-job.ts:27",
-      "src/touring/tour-day-job.ts:177",
+      "src/touring/tour-day-job.ts:178",
       "src/ui/audio-mapping.ts:63",
       "src/ui/audio-mapping.ts:90",
       "src/venues/creative-event.ts:54",
@@ -4212,7 +4212,7 @@
       "src/power/power-crew.ts:93",
       "src/refuse/refuse-job.ts:60",
       "src/toilets/toilet-job.ts:36",
-      "src/touring/tour-day-job.ts:177",
+      "src/touring/tour-day-job.ts:178",
       "src/ui/audio-mapping.ts:66",
       "src/ui/audio-mapping.ts:69",
       "src/venues/creative-event.ts:54",

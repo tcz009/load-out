@@ -69,7 +69,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-own-event','Own Your Event','CREATIVE MODE','Choose a site · hire kit · build and power up your own event','play'),
   job('open-living-festival','Living Festival','PRACTICE','Open the gates on your own event, then watch the crew and guests and send your team where they are needed','crew'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
-  job('open-tour-day','The Full Shift','TOURING CAREER','Full Shift or Festival Story · Muddy Bottom & Squirrel Park','events'),
+  job('open-tour-day','The Full Shift','STORY MODE','Festival Story: two sites, nine shows. Or one Full Shift','events'),
   job('open-nye-crew','Big Wheelie NYE','LIGHTING CAREER','Night job · ten lights to push into the moving pods, midnight, and home','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER','Three shifts · floating platform · riverside show · strike','events'),
