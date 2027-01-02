@@ -1,0 +1,19 @@
+import * as T from 'three';
+import {expect} from 'vitest';
+import {meets,type Block} from '../src/site-service/crew-view';
+import type {CrewSkin} from '../src/render/crew-skin';
+/** What a small job's Crew view really shows of somebody, a step at a time. */
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+export class ViewWatch{
+ private n=0;private clear=0;private face=0;private was=NaN;/** smallest and biggest an upright person was, as a share of the picture */least=9;most=0;/** lowest and highest their boots stood, -1 is the bottom edge */boots=[9,-9];/** how far past the edge a hand, the head or the work was */out=-9;/** degrees a second round them */swing=0;notes:Record<string,string>={};lost:string[]=[];
+ see(dt:number,camera:T.PerspectiveCamera,s:CrewSkin,work:readonly T.Vector3[],blocks:readonly Block[],note:string){
+  camera.updateMatrixWorld(true);const r=s.actor.root,bone=(b:string,up=0)=>s.root.getObjectByName(b)!.localToWorld(V(0,up,0)),to=(p:T.Vector3)=>p.clone().project(camera),at=r.position,tall=(to(V(at.x,1.8,at.z)).y-to(V(at.x,0,at.z)).y)/2,boots=to(V(at.x,0,at.z)).y;
+  this.n++;if(tall<this.least){this.least=tall;this.notes.least=note;}if(tall>this.most){this.most=tall;this.notes.most=note;}this.boots=[Math.min(boots,this.boots[0]),Math.max(boots,this.boots[1])];
+  for(const [name,p] of [['head',bone('head',.2)],['left hand',s.fist('L',V())],['right hand',s.fist('R',V())],...work.map((p,i)=>['work '+i,p] as const)] as [string,T.Vector3][]){const q=to(p),o=Math.max(Math.abs(q.x),Math.abs(q.y))-1;if(o>this.out){this.out=o;this.notes.out=name+' '+note;}}
+  const head=bone('head',.1),hid=blocks.some(k=>meets(camera.position,head,k,-.05)&&!meets(head,head,k));if(hid){if(this.lost[this.lost.length-1]!==note)this.lost.push(note);}else this.clear++;
+  const side=Math.atan2(camera.position.x-at.x,camera.position.z-at.z);if(!hid&&Math.abs(wrap(side-r.rotation.y))<1.75)this.face++;if(!Number.isNaN(this.was)){const w=Math.abs(wrap(side-this.was))*180/Math.PI/dt;if(w>this.swing){this.swing=w;this.notes.swing=note;}}this.was=side;
+ }
+ get all(){const f=(n:number)=>+n.toFixed(3);return {least:f(this.least),most:f(this.most),boots:this.boots.map(f),out:f(this.out),clear:f(this.clear/this.n),face:f(this.face/this.n),swing:f(this.swing),notes:this.notes,lost:this.lost.slice(0,8)};}
+}
+/** Close enough to see who it is, all of them and the work in the picture, no empty ground under them, and nothing in front of their head. */
+export function goodView(v:ViewWatch,face=.25){const a=v.all,say=JSON.stringify(a);expect(a.least,say).toBeGreaterThan(.33);expect(a.most,say).toBeLessThan(.41);expect(a.boots[0],say).toBeGreaterThan(-.86);expect(a.boots[1],say).toBeLessThan(-.6);expect(a.out,say).toBeLessThan(-.03);expect(a.clear,say).toBeGreaterThan(.97);expect(a.face,say).toBeGreaterThan(face);expect(a.swing,say).toBeLessThan(65);}
