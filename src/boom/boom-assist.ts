@@ -72,7 +72,7 @@ export class BoomAssist{
  }
  /** Looks for the way a little at a time, so the picture never stutters. It keeps clear of both ends of a walkway: somebody waits there, and it would have to wait for them. */
  private plan(p:BoomPose,spot:Spot,t:AssistTask,/** down and ready: the best way so far will do */folded=false){
-  const c=t.crosser;this.think??=quicker(c?{...ROLLER,wary:q=>onWalk(q,c)?1:0}:ROLLER,{x:p.x,z:p.z,heading:p.heading},!t.park||t.park.both?[spot,turned(spot)]:[spot],[...t.solids,...c?[c.path.from,c.path.to].map(q=>({x:q.x,z:q.z,hx:PERSON+.3,hz:PERSON+.3})):[]],[.22,.12,.05][Math.min(2,this.tries)]);const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done&&!(r.value&&folded))return;this.think=null;
+  const c=t.crosser;this.think??=quicker(c?{...ROLLER,wary:q=>onWalk(q,c)?1:0}:ROLLER,{x:p.x,z:p.z,heading:p.heading},!t.park||t.park.both?[spot,turned(spot)]:[spot],[...t.solids,...c?[c.path.from,c.path.to].map(q=>({id:'walkway',x:q.x,z:q.z,hx:PERSON+.3,hz:PERSON+.3})):[]],[.22,.12,.05][Math.min(2,this.tries)]);const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done&&!(r.value&&folded))return;this.think=null;
   if(!r.value){if(++this.tries>3)this.lost=true;return;}this.way=new WayDriver(ROLLER,r.value);this.slack=0;
  }
  /** Over the front and on the way in: away in a few seconds. */
