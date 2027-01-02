@@ -23,7 +23,7 @@ describe('the crew data file', () => {
       expect(hash(readFileSync(join(CLIPS, line.file))), id).toBe(line.sha256);
       expect(line.seconds, id).toBeGreaterThan(0.3);
     }
-    const clips = existsSync(CLIPS) ? readdirSync(CLIPS) : [];
+    const clips = existsSync(CLIPS) ? readdirSync(CLIPS).filter((f) => !f.startsWith('._')) : []; // not the Mac's own side files on an exFAT disk
     expect(clips.sort()).toEqual(lines.flatMap(([, line]) => line.file ?? []).sort());
     expect(clips.reduce((sum, file) => sum + statSync(join(CLIPS, file)).size, 0)).toBeLessThan(6_000_000);
   });
