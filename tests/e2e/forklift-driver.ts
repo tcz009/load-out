@@ -42,9 +42,11 @@ export class SteadyDriver{
   const all=this.assist.steps,s=this.assist.step;if(s?.kind!=='drive'||s.reverse)return null;
   let i=0;for(let k=0,near=Infinity;k<s.path.length;k++){const d=Math.hypot(s.path[k].x-from.x,s.path[k].z-from.z);if(d<near){near=d;i=k;}}
   // Further out each time, for a longer run to straighten up in.
-  for(let gone=0;i>0&&gone<times*1.2;i--)gone+=Math.hypot(s.path[i].x-s.path[i-1].x,s.path[i].z-s.path[i-1].z);
-  const p=s.path[i],back=line(from,p);if(Math.hypot(p.x-from.x,p.z-from.z)<.4)return null;
-  const rest=[{kind:'drive',path:back,reverse:true,speed:.8} as AssistStep,{...s,path:s.path.slice(i)},...all.slice(all.indexOf(s)+1)];
+  let gone=0;for(;i>0&&gone<times*1.2;i--)gone+=Math.hypot(s.path[i].x-s.path[i-1].x,s.path[i].z-s.path[i-1].z);
+  // A last approach can be shorter than that: then on back along the same straight line.
+  const a=s.path[0],b=s.path[1]??a,l=Math.hypot(b.x-a.x,b.z-a.z),more=i===0&&l>.01?Math.min(times*1.2,2.6)-gone:0,lead=more>.1?line({x:a.x-(b.x-a.x)/l*more,z:a.z-(b.z-a.z)/l*more},a):[];
+  const path=[...lead,...s.path.slice(i)],p=path[0],back=line(from,p);if(Math.hypot(p.x-from.x,p.z-from.z)<.4)return null;
+  const rest=[{kind:'drive',path:back,reverse:true,speed:.8} as AssistStep,{...s,path},...all.slice(all.indexOf(s)+1)];
   return new SteadyDriver(rest,this.keys,this.m.cargo).after(this);
  }
  /** Every move made, and still not quite where it should be: the last approach once more, forks up as they were for it. */

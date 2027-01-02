@@ -1,5 +1,6 @@
 /* Lamp Focus: only what this job adds to the shared driving layout. */
-.lamp-focus .pt-trim,.lamp-focus .pt-stock:empty{display:none}
+/* The cherry picker ticket wears both names, and needs its boom buttons. */
+.lamp-focus:not(.roof-lamps) .pt-trim,.lamp-focus .pt-stock:empty{display:none}
 .sl-clamp{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 172px);width:92px;height:92px;padding:0!important;border-radius:50%!important;background:#142541e0!important;display:grid;place-content:center;justify-items:center;touch-action:none!important}
 .sl-clamp b{font-size:.86rem;letter-spacing:.03em}.sl-clamp small{font-size:.66rem;color:#ffe0a2}
 .sl-clamp svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}

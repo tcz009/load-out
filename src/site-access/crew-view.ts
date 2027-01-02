@@ -1,3 +1,4 @@
+import '../barrier/barrier-shift.css';
 import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import './crew-view.css';

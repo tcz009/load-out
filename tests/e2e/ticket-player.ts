@@ -40,7 +40,7 @@ async function driveFork(page:Page,stage:Stage,on:On,tell:Tell){
   // Every move made and still not there: back off a little and come in again.
   else if(s.clock-idle>1.5){if(++tries>5)throw new Error('Stuck: '+JSON.stringify(d));driver=driver!.redo(axle({x,z,heading} as ForkPose))??new SteadyDriver(forkSteps(c,now),on==='keys',c.cargo).after(driver);idle=s.clock;}
   // Pushing and going nowhere, nose against something: back off and come in again, as anybody would.
-  if(Math.abs(speed)>.04||driver!.step?.kind!=='drive'||d.crew&&going===false&&at.carrying)moved=s.clock;else if(s.clock-moved>3){if(++tries>5)throw new Error('Jammed: '+JSON.stringify(d));driver=driver!.redo(axle({x,z,heading} as ForkPose))??driver;moved=s.clock;}
+  if(Math.abs(speed)>.04||driver!.step?.kind!=='drive'||d.crew&&going===false&&at.carrying)moved=s.clock;else if(s.clock-moved>3){if(++tries>5)throw new Error('Jammed: '+JSON.stringify(d));driver=driver!.redo(axle({x,z,heading} as ForkPose))??driver!.again(axle({x,z,heading} as ForkPose),tries)??driver;moved=s.clock;}
   driver!.span=hands.span;driver!.delay=hands.delay;let wait=false;const step=driver!.step;
   if(d.crew&&at.carrying&&step?.kind==='drive'&&Math.abs(Math.sin(heading))>.5&&c.walk){const [cx,cz,dir,left]=d.crew.split(',').map(Number),way=Math.sign(Math.sin(heading))*(step.reverse?-1:1),go=(cx-x)*way-(step.reverse?2.1:HOME+CASES.hz+.3)-hands.delay;if(go>=1.7)going=false;wait=go<1.7&&!going&&!mayCross({x:cx,z:cz,dir:dir as 1|-1,wait:left,path:c.walk},go,7,1.2);// Seen a gap and set off: nobody dithers half way.
    if(go<1.7&&!wait)going=true;if(wait)await say('wait');}

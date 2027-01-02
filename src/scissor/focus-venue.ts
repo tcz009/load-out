@@ -63,6 +63,13 @@ export class LampRig{
 /** A round beam with a clean edge: a focused lamp, not a glow. */
 export function discTexture(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d')!,f=g.createRadialGradient(64,64,0,64,64,63);f.addColorStop(0,'rgba(255,255,255,.95)');f.addColorStop(.6,'rgba(255,255,255,.72)');f.addColorStop(.78,'rgba(255,255,255,.5)');f.addColorStop(.9,'rgba(255,255,255,.08)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
 export function words(text:string,color:string,w=256,h=128,size=92){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d')!;g.fillStyle=color;g.font='800 '+size+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4,w-12);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+/** Every box comes with its own pot of paint. The colour goes on the box itself instead, so that all with the same finish can share one pot and be drawn in one go. */
+function onePaint(g:T.Object3D){
+ const pots=new Map<string,T.MeshStandardMaterial>();
+ g.traverse(o=>{if(!(o instanceof T.Mesh)||!(o.material instanceof T.MeshStandardMaterial)||o.material.type!=='MeshStandardMaterial')return;const m=o.material,was=o.geometry as T.BufferGeometry;if(m.vertexColors||was.getAttribute('color')||Object.values(m).some(v=>v instanceof T.Texture))return;
+  const key=[m.roughness,m.metalness,m.emissive.getHex(),m.emissiveIntensity,m.transparent,m.opacity,m.side,m.flatShading,m.envMapIntensity,m.depthWrite].join();let pot=pots.get(key);if(!pot){pot=m.clone();pot.color.set(0xffffff);pot.vertexColors=true;pots.set(key,pot);}
+  const n=was.getAttribute('position').count,c=new Float32Array(n*3);for(let i=0;i<n;i++)m.color.toArray(c,i*3);o.geometry=was.clone().setAttribute('color',new T.BufferAttribute(c,3));o.material=pot;});
+}
 export class FocusVenue{
  readonly root=new T.Group();readonly lamps=new Map<number,LampRig>();readonly band=new T.Group();
  private hemi=new T.HemisphereLight(0xe3ecf8,0x59564f,1);readonly sun=new T.DirectionalLight(0xfff0d6,1);private sky=new T.Color();private blocks=new Map<BlockKind,T.InstancedMesh[]>();private walk=new T.Group();private spots=new Map<number,T.Group>();private marks=new Map<number,T.Group>();private bay=new T.Group();
@@ -96,7 +103,7 @@ export class FocusVenue{
   this.tubes=new T.MeshBasicMaterial({color:0xffffff});const tube=new T.InstancedMesh(new T.BoxGeometry(.18,.05,1.7),this.tubes,12),mm=new T.Matrix4();for(let i=0;i<12;i++){mm.makeTranslation([-7.2,0,7.2][i%3],HALL.h-.75,-6.5+Math.floor(i/3)*6.6);tube.setMatrixAt(i,mm);}this.root.add(tube);
   // ---- painted floor
   this.frame(this.bay,BAY.x,BAY.z,2.75,1.75,'#47d07c');fixed.add(this.bay);
-  this.root.add(fixed);compactPlantProp(fixed,true);fixed.traverse(o=>{if(o instanceof T.Mesh)o.receiveShadow=o.castShadow=true;});
+  this.root.add(fixed);onePaint(fixed);compactPlantProp(fixed,true);fixed.traverse(o=>{if(o instanceof T.Mesh)o.receiveShadow=o.castShadow=true;});
   // ---- lamps, their floor spots and stage marks
   for(const l of LAMPS){
    this.lamps.set(l.id,new LampRig(l,art.lamp,disc,this.root));

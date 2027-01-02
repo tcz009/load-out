@@ -31,7 +31,12 @@ export async function teleHands(page:Page,root:string,touch=false){
  };
  const rest=async()=>{await push(0,0);await lever(2,'.pt-lift:not(.pt-reach)','r','f',0);await lever(3,'.pt-reach','c','z',0);};
  const letGo=async()=>{await (fingers?fingers.all():held?page.mouse.up():Promise.resolve()).catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});};
- return {push,lever,rest,letGo,key};
+ /** The one button that is held, or the space bar. Not on the screen yet: looked for again next time. The same hands as the levers, or a finger lifted by one pair would lift the other's too. */
+ let gripped=false;const grip=async(want:boolean)=>{
+  if(!fingers){await key(' ',want);return;}if(want===gripped)return;if(!want){gripped=false;await fingers.lift(9);return;}
+  const b=await page.locator(root+' .sl-clamp').boundingBox();if(!b)return;gripped=true;await fingers.put(9,{x:b.x+b.width/2,y:b.y+b.height/2});
+ };
+ return {push,lever,rest,letGo,key,grip};
 }
 export type Beat='line up'|'forks in'|'pickup'|'carry'|'raise'|'reach'|'landed'|'out'|'home'|'handover'|'finish';
 /** Plays the shift that is open to its end through the player's own controls.

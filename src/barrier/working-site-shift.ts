@@ -1,3 +1,4 @@
+import './barrier-shift.css';
 import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import {inPedCrewsWay} from './stage-ped-recovery';

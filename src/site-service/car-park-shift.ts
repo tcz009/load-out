@@ -1,3 +1,4 @@
+import '../barrier/barrier-shift.css';
 import {pictureTime} from '../plant/picture-time';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';

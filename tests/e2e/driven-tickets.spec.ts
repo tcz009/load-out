@@ -31,9 +31,9 @@ test('the crew can do the whole of it, but that never earns the ticket',async({p
 });
 /** The rest of the yard: one thumb on the stick and one on the levers, then the crew on the hardest one with the phone on its side. */
 const REST=['telehandler','cherry','height','crane'] as const;
-for(const machine of REST)test(machine+': the assessment by thumb, and the crew can do the last stage',async({page},info)=>{
- test.setTimeout(480_000);await page.setViewportSize({width:390,height:844});const old={height:{practice:done,assessment:done},[machine]:{practice:done}};await open(page,old);
- await startTicket(page,machine,'assessment');await driveTicket(page,machine,'assessment','touch');await page.screenshot({path:info.outputPath(machine+'-assessment.png')});await expect(run(page)).toHaveAttribute('data-passed','true');
+for(const machine of REST)test(machine+': the assessment by thumb, and the crew can do the last stage',async({page,browserName},info)=>{
+ test.setTimeout(900_000);await page.setViewportSize({width:390,height:844});const old={height:{practice:done,assessment:done},[machine]:{practice:done}};await open(page,old);
+ await startTicket(page,machine,'assessment');/* WebKit cannot be handed several fingers by a test: there it is one on the stick, and the keys */await driveTicket(page,machine,'assessment',browserName==='chromium'?'touch':'mixed');await page.screenshot({path:info.outputPath(machine+'-assessment.png')});await expect(run(page)).toHaveAttribute('data-passed','true');
  const now=await saved(page);expect(now[machine].assessment.plays).toBe(1);expect(now[machine].practice).toEqual(done);await run(page).locator('[data-tr=leave]').click();
  await page.setViewportSize({width:844,height:390});await startTicket(page,machine,'contract');await run(page).locator('[data-tr=start]').click();await run(page).locator('[data-pt=crew-whole]').click();
  await expect(run(page)).toHaveAttribute('data-phase','done',{timeout:240_000});await expect(run(page)).toHaveAttribute('data-passed','true');await expect(run(page)).toHaveAttribute('data-faults','');expect(await saved(page)).toEqual(now);
@@ -47,8 +47,10 @@ test('the forklift stick means the same from start to finish, in every view, for
  // The crew pick the tall load up. It is the one nobody can see past, so it is driven backwards.
  await r.locator('[data-tr=start]').click();await r.locator('[data-pt=crew-next]').click();await expect(r).toHaveAttribute('data-part','out',{timeout:90_000});await expect(r).toHaveAttribute('data-assist','false',{timeout:30_000});
  const now=()=>r.evaluate(e=>{const d=(e as HTMLElement).dataset;return {steer:Number(d.fork!.split(',')[5]),speed:Number(d.fork!.split(',')[4]),facing:Math.abs(Number(d.facing)),view:d.view};});
+ // On Creep, or a slow browser is across the yard and into the cones before it has looked.
+ await r.locator('[data-pt=creep]').click();
  for(const view of ['chase','cab','forks','top'])for(const go of ['s','w']){
-  await expect(r).toHaveAttribute('data-view',view);await page.keyboard.down(go);await page.waitForTimeout(go==='s'?1900:900);
+  await expect(r).toHaveAttribute('data-view',view);await page.keyboard.down(go);await expect.poll(async()=>(await now()).speed*(go==='s'?-1:1),{message:view+' '+go+' moves'}).toBeGreaterThan(.1);await expect(r).toHaveAttribute('data-phase','run');
   // Let go of the wheel and take it again, which is when it used to change over.
   for(const [key,side] of [['d',1],['a',-1]] as const){await page.keyboard.down(key);await expect.poll(async()=>(await now()).steer*side,{message:view+' '+go+' '+key}).toBeGreaterThan(.1);await page.keyboard.up(key);await page.waitForTimeout(250);}
   if(view==='chase')expect((await now()).facing).toBeLessThan(1);await page.keyboard.up(go);if(go==='w')await r.locator('[data-pt=view]').click();

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
-import {loadPlantArt,PLANT_NATIVE_ASSETS} from '../plant/native-plant';
+import {compactPlantProp,loadPlantArt,PLANT_NATIVE_ASSETS} from '../plant/native-plant';
 import {CASTORS,RUNGS,TOWER,type TowerMotion} from './tower-motion';
 /** The mobile tower as drawn: its own model, wound out a little taller for the
  * lamp, one end open to walk in by, rungs at the other, a hatch in its deck and
@@ -18,7 +18,7 @@ export class TowerRig{
  readonly root=new T.Group();readonly hatch=new T.Group();private readonly brakes:{pedal:T.Group;paint:T.MeshStandardMaterial}[]=[];private readonly down=[0,0,0,0];
  static async create(){return new TowerRig(await loadPlantArt(PLANT_NATIVE_ASSETS.height));}
  private constructor(model:T.Group){
-  model.updateMatrixWorld(true);const meshes:T.Mesh[]=[];model.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o);});let frame:T.Material|null=null,deck:T.Material|null=null;
+  model.updateMatrixWorld(true);const meshes:T.Mesh[]=[];model.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o);});let frame:T.Material|null=null,deck:T.Material|null=null;/** all that never moves on it: drawn in one go for each colour */const fixed=new T.Group();this.root.add(fixed);
   for(const m of meshes){
    const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.computeBoundingBox();const b=g.boundingBox!;
    if(b.max.y>RAW.castors){
@@ -28,14 +28,14 @@ export class TowerRig{
       /* nothing across the end they walk in by, and no brace in front of the rungs at the other */if(end&&low&&s.x>.3&&(end<0||s.y>.3))continue;keep.push(...t.tris);}g.setIndex(keep);}
     g.translate(0,-TOWER.foot,0).scale(1,TOWER.tall,1).translate(0,TOWER.foot,0);g.computeVertexNormals();
    }
-   this.root.add(new T.Mesh(g,m.material));
+   fixed.add(new T.Mesh(g,m.material));
   }
   if(!frame||!deck)throw Error('The tower model has no frame or deck');
   const plank=(to:T.Group,x0:number,x1:number,z0:number,z1:number)=>{const m=new T.Mesh(new T.BoxGeometry(x1-x0,.06,z1-z0),deck!);m.position.set((x0+x1)/2,-.03,(z0+z1)/2);to.add(m);return m;},floor=new T.Group();floor.position.y=TOWER.deck;
-  plank(floor,-.62,.62,-.88,HATCH.z0);plank(floor,-.62,-HATCH.x,HATCH.z0,.88);plank(floor,HATCH.x,.62,HATCH.z0,.88);this.root.add(floor);
+  plank(floor,-.62,.62,-.88,HATCH.z0);plank(floor,-.62,-HATCH.x,HATCH.z0,.88);plank(floor,HATCH.x,.62,HATCH.z0,.88);fixed.add(floor);
   this.hatch.position.set(-HATCH.x,TOWER.deck,0);plank(this.hatch,.006,HATCH.x*2-.006,HATCH.z0+.006,HATCH.z1);const ring=addBox(this.hatch,[.12,.012,.03],[HATCH.x*2-.1,.008,(HATCH.z0+HATCH.z1)/2],'#20252b');ring.castShadow=false;this.root.add(this.hatch);
   // The lowest rung is ours: the model's first one is a big step up.
-  const rung=new T.Mesh(new T.CylinderGeometry(BAR,BAR,1.28,10).rotateZ(Math.PI/2),frame);rung.position.set(0,RUNGS[1]-BAR,.9);this.root.add(rung);
+  const rung=new T.Mesh(new T.CylinderGeometry(BAR,BAR,1.28,10).rotateZ(Math.PI/2),frame);rung.position.set(0,RUNGS[1]-BAR,.9);fixed.add(rung);compactPlantProp(fixed,true);
   for(const c of CASTORS){const pedal=new T.Group(),paint=new T.MeshStandardMaterial({color:0xc23a2b,roughness:.6}),out=Math.sign(c.x);pedal.position.set(c.x+out*.035,.15,c.z);const m=new T.Mesh(new T.BoxGeometry(.13,.02,.075),paint);m.position.x=out*.06;pedal.add(m);this.root.add(pedal);this.brakes.push({pedal,paint});}
   this.root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});
  }

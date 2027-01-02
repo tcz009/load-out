@@ -16,3 +16,5 @@
 body:has(.ticket-run.pit-team.bc-shift.tele-job) #gaffer-subtitle{display:none!important}
 /* Sideways the errors stay on the same line as the speed. */
 @media(max-height:460px){.ticket-run .pt-gauge{white-space:nowrap}}
+/* The telehandler has two buttons where the others keep their gauge: sideways it sits over its levers. */
+@media(max-height:460px){.ticket-run.tele-job .pt-gauge{left:auto;right:max(14px,env(safe-area-inset-right));transform:none;bottom:calc(env(safe-area-inset-bottom) + 152px)}}

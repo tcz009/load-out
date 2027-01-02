@@ -10,13 +10,14 @@ import type {Spot} from '../../src/plant/platform-lift';
 export type Beat='drive'|'parked'|'raise'|'up'|'seated'|'act'|'mark'|'done'|'lower'|'home'|'finale';
 /** Two thumbs on a phone, or a mouse and the keyboard where a browser cannot be sent real touches. */
 export class Thumbs{
- private cdp:Promise<CDPSession>|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';private moves=new OnTheWay();/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;
+ private cdp:Promise<CDPSession>|null=null;private down=new Map<number,{x:number;y:number}>();private keys=new Set<string>();private box=new Map<string,{x:number;y:number;width:number;height:number}>();private mouse='';readonly moves=new OnTheWay();/** the browser is slow, so a tap on a key is too coarse to place a basket with */slow=false;/** driving: a place the thumb has already left is never sent late, as a real one only ever is where it is */fresh=false;
  constructor(private page:Page,private touch:boolean){}
  private async at(sel:string){let b=this.box.get(sel);if(!b){b=(await this.page.locator('.roof-lamps '+sel).boundingBox())??undefined;if(!b)throw Error('Not on screen: '+sel);this.box.set(sel,b);}return b;}
  /** After the layout changes, look again. */
  forget(){this.box.clear();}
  private async finger(id:number,to:{x:number;y:number}|null){
   const cdp=await(this.cdp??=this.page.context().newCDPSession(this.page)),was=this.down.has(id);if(!to&&!was)return;if(to)this.down.set(id,to);else this.down.delete(id);
+  if(this.fresh&&this.slow&&to&&was&&id<3&&this.moves.busy)return;
   const points=[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12})),type=to&&!was?'touchStart' as const:this.down.size?'touchMove' as const:'touchEnd' as const;
   const go=()=>cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type,touchPoints:points});await this.moves.send(go);
  }
@@ -49,9 +50,9 @@ export type OneLamp={shift:ShiftPlan;home:Spot;cones:readonly Solid[]};
  * reads only what the scene publishes about itself and never presses "Crew does it". */
 export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:number,act:string)=>Promise<void>;limit?:number;ticket?:OneLamp}={}){
  const job=page.locator('.roof-lamps'),read=()=>look(page,'.roof-lamps'),end=Date.now()+(o.limit??420000),hands=new Thumbs(page,!!o.touch);
- const m=new BoomMotion(BAY);let brain=new BoomAssist(2.5),task='',lag=0,last=Date.now(),still='',since=last,up='',old:{slew:number;floor:number;r:number}|null=null;let cross:Crosser|null=null,crossFor='';const said=new Set<string>(),tell=async(b:Beat,l:number,a='')=>{if(o.on&&!said.has(b+l+a)){said.add(b+l+a);if(hands.slow&&b!=='act')await hands.letGo();await o.on(b,l,a);last=Date.now();}};
+ const m=new BoomMotion(BAY);let brain=new BoomAssist(2.5),task='',lag=0,last=Date.now(),still='',since=last,up='',old:{slew:number;floor:number;r:number}|null=null;/** what the thumbs asked for, so that a slow browser can be driven by where the machine will be when the next move lands */const asked:{at:number;steer:number;throttle:number;lift:number}[]=[],ahead=new BoomMotion(BAY);let pace=1,clock=-1;let cross:Crosser|null=null,crossFor='';const said=new Set<string>(),tell=async(b:Beat,l:number,a='')=>{if(o.on&&!said.has(b+l+a)){said.add(b+l+a);if(hands.slow&&b!=='act')await hands.letGo();await o.on(b,l,a);last=Date.now();}};
  try{while(Date.now()<end){
-  const s=await read(),now=Date.now(),gone=Math.max(.001,(now-last)/1000),dt=Math.min(2,gone);/* true time, or a slow browser waits ten times too long before it thinks again */last=now;lag+=(Math.min(2,gone)-lag)*.2;hands.slow=lag>.2;if(s.phase===(o.ticket?'done':'result')){await hands.letGo();await tell('finale',0);return;}
+  const s=await read(),now=Date.now(),gone=Math.max(.001,(now-last)/1000),dt=Math.min(2,gone);/* true time, or a slow browser waits ten times too long before it thinks again */last=now;lag+=(Math.min(2,gone)-lag)*.2;hands.slow=lag>.2;hands.fresh=!!o.ticket&&s.up!=='true';if(s.phase===(o.ticket?'done':'result')){await hands.letGo();await tell('finale',0);return;}
   const shift=o.ticket?.shift??SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,park=lamp?shift.parks[shift.from[Number(s.done??0)]]:null;if(s.phase+id!==task){task=s.phase+id;brain=new BoomAssist(2.5);}
   if(up!==s.up+s.focus){up=s.up+s.focus;hands.forget();}
   const [x,z,heading,speed,steer,slew,raise,reach]=s.boom.split(',').map(Number);Object.assign(m.pose,{x,z,heading,speed,steer,slew,raise,reach,turn:0});const b=basketOf(m.pose),[bx,floor,bz,bh]=s.basket.split(',').map(Number);m.pose.turn=Math.atan2(Math.sin(bh-heading-slew),Math.cos(bh-heading-slew));Object.assign(m.pose,old?{round:(slew-old.slew)/gone,rise:(floor-old.floor)/gone,out:(b.r-old.r)/gone}:{});old={slew,floor,r:b.r};void bx;void bz;
@@ -74,11 +75,15 @@ export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:
    await hands.hold(false);last=Date.now();old=null;continue;
   }
   const post=(park??shift.parks[shift.from[shift.from.length-1]]).guide,todo={park,lamp,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,act:null,shift,solids:[...solidsOf(shift),guideSolid(post),...o.ticket?.cones??[]],crosser:cross,...o.ticket?{home:o.ticket.home}:{}};let out=brain.next(dt,m,todo);
+  // Steering by a picture a second old swings from lock to lock: so think on to where it is by the time this move lands.
+  if(o.ticket){const t=Number(s.clock);if(clock>=0&&gone>.05)pace+=(Math.min(1.2,(t-clock)/gone)-pace)*.2;clock=t;
+   if(hands.slow&&s.up!=='true'){const late=Math.min(2.5,hands.moves.trip);Object.assign(ahead.pose,m.pose);for(let q=0;q<late;q+=.04){const at=now/1000+q-late,h=[...asked].reverse().find(a=>a.at<=at);ahead.step(.04*pace,{throttle:h?.throttle??0,steer:h?.steer??0,lift:h?.lift??0,sway:0,push:0,reach:0},[]);}Object.assign(m.pose,ahead.pose);}}
   // The way is worked out in one go, however seldom a slow browser lets us look.
   while(out.thinking)out=brain.next(0,m,todo);
   // Tired of shuffling is not the same as no way: only a fresh look from here that finds none is a fault.
   if(out.lost){brain=new BoomAssist(2.5);out=brain.next(0,m,todo);while(out.thinking)out=brain.next(0,m,todo);}if(out.lost)throw new Error('No way: '+JSON.stringify(s));
   const i=out.input,high=s.up==='true',ease=high?Math.max(.12,Math.min(1,.15/lag)):Math.max(.35,Math.min(1,.4/lag));let a=high?i.sway*ease:i.steer,f=(high?i.push:i.throttle)*ease,l=i.lift*(lamp?ease:1);
+  asked.push({at:Date.now()/1000,steer:high?0:a,throttle:high?0:f,lift:l});if(asked.length>60)asked.shift();
   // What is seen late is done gently; and one mouse does the bigger of the two moves first.
   if(high&&!o.touch&&hands.slow&&Math.abs(l)>.02&&Math.hypot(a,f)>.02){if(Math.abs(l)>=Math.hypot(a,f))a=f=0;else l=0;}// Each touch waits for a picture, so all fingers of one look go off together.
   if(o.touch)await Promise.all([hands.lift(l),hands.reach(i.reach),hands.stick(a,f)]);else{await hands.lift(l);await hands.reach(i.reach);await hands.stick(a,f);}

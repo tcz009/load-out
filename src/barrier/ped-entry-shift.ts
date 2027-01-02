@@ -1,3 +1,4 @@
+import './barrier-shift.css';
 import {siteLit} from '../render/day-look/site-lit';
 import {inSteps} from '../plant/picture-time';
 import * as T from 'three';

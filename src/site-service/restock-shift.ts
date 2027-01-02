@@ -1,3 +1,4 @@
+import '../barrier/barrier-shift.css';
 import {pictureTime} from '../plant/picture-time';
 import * as T from 'three';
 import {loadPlantArt,disposePlantTree} from '../plant/native-plant';

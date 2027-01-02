@@ -1,3 +1,4 @@
+import './barrier-shift.css';
 import {siteLit} from '../render/day-look/site-lit';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
