@@ -36,6 +36,8 @@ test('Main Stage: a press that outlasts a refresh still counts',async({page})=>{
  // The words are refreshed every 0.22 s of show time.
  const wait=async()=>{const from=await shown();await expect.poll(shown,{timeout:60000}).toBeGreaterThan(from+.7);};
  await expect(button('crewcam')).toHaveText('Crew');
+ // Upright the views sit behind one button.
+ if(await button('views').isVisible())await button('views').click();
  await slowPress(page,button('crewcam'),wait);await expect(button('crewcam')).toHaveText('Chase');
  expect(await needlessSwaps(page,shift,wait)).toEqual([]);
  await slowPress(page,button('strike'),wait);await expect(shift).toHaveAttribute('data-egress-state',/clearing|sweeping/);
