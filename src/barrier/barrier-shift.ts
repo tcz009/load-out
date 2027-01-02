@@ -1,3 +1,4 @@
+import {onResize} from '../render/on-resize';
 import {siteLit} from '../render/day-look/site-lit';
 import {inSteps,pictureTime} from '../plant/picture-time';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -308,7 +309,7 @@ class BarrierJob {
   for(const x of [-.29,.29])addBox(this.guide,[.052,.027,2.16],[x,.041,0],'#fff1a3',{shadow:false});
   this.guests=new CrowdFigures(job.id==='mojo'?12:6,i=>i);this.scene.add(this.guests.root);if(job.id==='mojo')this.show=new StageShow(this.scene,light,STAGE_LAMPS);
   for(let i=0;i<(job.id==='mojo'?12:6);i++)this.visitors.push({root:new T.Group(),figure:crowdFigure(i)});
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.observer.observe(this.root.querySelector('.bc-footer')!);this.observer.observe(this.root.querySelector('.bc-challenge')!);this.resize();
+  this.observer=onResize(()=>this.resize());this.observer.observe(this.view);this.observer.observe(this.root.querySelector('.bc-footer')!);this.observer.observe(this.root.querySelector('.bc-challenge')!);this.resize();
   this.root.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-bc]');if(!b||b.disabled)return;
    if(b===this.exit){this.onExit();return;}

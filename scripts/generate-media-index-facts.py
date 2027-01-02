@@ -63,7 +63,7 @@ def read_json(name: str):
 
 def scan_source():
     rows = {}
-    for p in sorted((ROOT / "src").rglob("*.ts")):
+    for p in sorted(q for q in (ROOT / "src").rglob("*.ts") if not q.name.startswith("._")):
         name = app_path(p)
         if (name in EXCLUDED or "/dev/" in name or "/ops-index/" in name
                 or ".generated." in name):
@@ -140,7 +140,7 @@ def media_facts(old: dict, refresh: bool) -> dict:
     public = ROOT / "public"
     if not public.is_dir():
         raise SystemExit("A full checkout with public/ is required to regenerate media facts.")
-    files = sorted((p for p in public.rglob("*") if p.is_file() and p.suffix.lower() in MEDIA_SUFFIXES),
+    files = sorted((p for p in public.rglob("*") if not p.name.startswith("._") and p.is_file() and p.suffix.lower() in MEDIA_SUFFIXES),
                    key=app_path)
     if not files:
         raise SystemExit("No app runtime media found; refusing to write an empty inventory.")
