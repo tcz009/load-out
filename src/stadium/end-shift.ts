@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice} from '../game/chapter-voice';
@@ -56,7 +57,7 @@ export class EndShift{
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>this.enough());
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or walk. Drag from where you touch. Keyboard W A S D');
   const act=document.createElement('button');act.type='button';act.className='co-act';act.dataset.pt='act';act.hidden=true;act.innerHTML='<i aria-hidden="true"></i><b></b><small></small>';q('.pt-levers').append(act);
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D stadium floor covered in matting: a temporary stand being taken down, stillages in rows, forklifts at work and a lorry');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'stadium');this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D stadium floor covered in matting: a temporary stand being taken down, stillages in rows, forklifts at work and a lorry');this.view.append(this.renderer.domElement);
   this.stock=new Stock(loaded.art);this.lorry=loaded.lorry;this.venue=new EndVenue(this.scene,this.stock,loaded.lorry);this.cast=new EndCast(this.scene,this.stock,this.venue,fork,this.job.pairs.length*2,audio,crew);this.scene.add(fork.root);
   // The outline a piece or a stillage goes into: four thin bars, stretched to fit.
   this.paint=new T.MeshBasicMaterial({color:0x5df08a,transparent:true,opacity:.92,depthWrite:false,depthTest:false,toneMapped:false});this.frameMark=new T.Group();for(const [w,d,x,z] of [[1,.05,0,-.475],[1,.05,0,.475],[.05,1,-.475,0],[.05,1,.475,0]]){const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),this.paint);m.position.set(x,0,z);m.renderOrder=6;this.frameMark.add(m);}

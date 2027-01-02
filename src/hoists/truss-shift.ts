@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -56,7 +57,7 @@ export class TrussHoistsShift{
    +'<button type="button" class="sl-clamp th-clip" data-hand="clip" aria-label="Put the safety clip on" hidden><b>CLIP</b><small>ON<kbd>C</kbd></small></button><div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));this.skipper=new SkipEnding(this.root,()=>{this.rigger?.turn.skip();this.cut=true;});
   const all=q('.pt-lift');q('[data-pt=horn]').firstChild!.textContent='Stand clear!';q('[data-pt=creep]').firstChild!.textContent='Slow';
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.info.autoReset=false;this.renderer.domElement.setAttribute('aria-label','3D hall with a lighting truss on chain hoists');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'hall',{house:()=>this.hall.lit});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.info.autoReset=false;this.renderer.domElement.setAttribute('aria-label','3D hall with a lighting truss on chain hoists');this.view.append(this.renderer.domElement);
   this.hall=new TrussHall(this.scene,art,lift,models,audio);this.quality=new JobQuality('truss-hoists',this.renderer,this.scene,1.5,()=>this.resize());host.append(this.root);const signal=this.abort.signal;
   this.levers=new HoistLevers(()=>this.manual(),signal);q('.pt-drive').append(this.levers.root);all.addEventListener('pointerdown',()=>this.levers.pick(0),{signal});
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:(k,v)=>this.press(k,v),escape:()=>this.press(this.soundOpen?'sound':'exit',''),leaving:()=>{this.letGo();this.keep();}});

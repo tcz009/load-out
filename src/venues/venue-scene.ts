@@ -4,7 +4,7 @@ import * as T from 'three';
 import {batchStaticMeshes} from '../render/scene-performance';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
+import {grassTexture,woodland,nightSky,audienceMesh,seenWhole,easeReveal} from '../render/event-scenery';
 import {showCue,SHOW_COLORS,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {fitRigArt,kitModel} from '../truss/kit-models';
@@ -25,6 +25,7 @@ const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 const url=(id:string)=>FESTIVAL_MODEL_URLS[id]??(KIT_MODEL_URLS as Record<string,string>)[id]??ROOT+'assets/festival-kit/models/'+id+'.glb';
 function texture(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d')!);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 export class VenueScene{
+ /** 0 by day, 1 once it is dark. */dusk=0;
  readonly group=new T.Group();readonly crowd=new T.Group();private readonly materials=new Map<string,T.MeshStandardMaterial>();
  private readonly templates=new Map<string,Template>();private readonly inst:{p:Part[];t:Template;meshes:T.InstancedMesh[]}[]=[];private readonly dummy=new T.Object3D();
  private readonly shared=new Set<T.BufferGeometry|T.Material|T.Texture>();private readonly owned=new Set<{dispose():void}>();
@@ -195,7 +196,7 @@ export class VenueScene{
  private openVenue(){const {width:w,length:d}=this.spec;const lane=d/2+2.2,trees=woodland(w,d,this.spec.seed,this.spec.serviceStart,false,this.creative?(_x,z)=>Math.abs(Math.abs(z)-lane)<3.4:undefined);this.group.add(trees.group);trees.owned.forEach(o=>this.owned.add(o));for(const side of [-1,1])this.box(this.group,[w+(this.creative?60:10),.025,2.5],[0,.006,side*(d/2+2.2)],'#92967c');}
  private createExpoSigns(){const bays=expoBays(this.spec.seed);for(const [i,t] of this.spec.tasks.entries()){if(!t.id.endsWith('-fascia'))continue;const bay=bays.find(b=>b.id===Number(t.id.split('-')[1]));if(!bay)continue;const mesh=this.sign('STAND '+String(bay.id).padStart(2,'0'),3.6,.31,[bay.x,2.76,bay.z+2.07],0);mesh.visible=false;this.expoSigns.push({mesh,step:i+1});}}
  private createFoh(){const [x,,z]=this.spec.foh,yaw=this.spec.stageYaw;this.box(this.fohPlatform,[5.0,.18,3.1],[x,.1,z],'#23374c',yaw);this.box(this.fohPlatform,[4.9,.11,.75],[x,.7,z],'#2f455b',yaw);for(const side of [-1,1])this.box(this.fohPlatform,[.10,.50,.10],[x+Math.cos(yaw)*side*2,.39,z-Math.sin(yaw)*side*2],'#6d8797');this.fohPlatform.visible=false;this.group.add(this.fohPlatform);}
- private createCrowd(){this.audience=audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed);this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
+ private createCrowd(){this.audience=seenWhole(audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed));this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
  private createNightShow(){
   if(this.spec.family==='expo'){
    const logo=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');logo.colorSpace=T.SRGBColorSpace;this.owned.add(logo);
@@ -229,7 +230,7 @@ export class VenueScene{
   if(this.show!==finished){this.show=finished;this.showAge=0;this.pools.forEach(p=>p.visible=finished);this.glows.forEach(g=>g.visible=finished);this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
   if(this.reduced&&finished&&this.showAge>0&&!change)return false;
   const night=finished&&this.spec.family!=='expo',cue=showCue(finished?(this.showAge+=dt):0,this.reduced),dusk=night?cue.dusk:0,power=finished?cue.power:0;
-  this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
+  this.dusk=dusk;this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);
   if(this.sky)this.sky.mat.opacity=dusk*.82;this.audience?.reveal(finished?cue.audience:0);this.screens.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=finished?cue.screen:0);
   this.staticLights.forEach(l=>l.intensity=(this.spec.family==='expo'?15:84)*power);this.boothWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);this.pools.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.56*power);this.glows.forEach(g=>g.material.opacity=.78*power);

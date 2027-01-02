@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {inSteps} from '../plant/picture-time';
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
@@ -60,7 +61,7 @@ export class PedEntryShift{
   this.root=document.createElement('section');this.root.className='bc-shift pe-shift';this.root.dataset.pedEntry='specialist';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / PED CREW SPECIALIST</small><h2>Festival Entry Lanes</h2></div><button data-pe="exit">Shifts</button></header><div class="bc-view"><div class="bc-hud"><span>2 CREW · PUBLIC ENTRY</span><button data-pe="camera" aria-pressed="false">Crew view</button></div></div><div class="bc-challenge"><div class="bc-challenge-actions"></div><p class="bc-challenge-message" role="status" aria-live="polite"></p></div><footer class="bc-footer"><div><small data-pe-counter></small><p data-pe-note></p></div></footer>';
   this.view=this.root.querySelector('.bc-view')!;this.action=this.root.querySelector('.bc-challenge-actions')!;this.counter=this.root.querySelector('[data-pe-counter]')!;this.note=this.root.querySelector('[data-pe-note]')!;this.status=this.root.querySelector('.bc-challenge-message')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D public entry queue drawing and actual line-up gates');this.view.prepend(this.renderer.domElement);host.append(this.root);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D public entry queue drawing and actual line-up gates');this.view.prepend(this.renderer.domElement);host.append(this.root);
   this.scene.background=new T.Color(0xa3b78b);this.scene.add(new T.HemisphereLight(0xe9f4fb,0x77855b,2.6));const sun=new T.DirectionalLight(0xfff2dc,2.25);sun.position.set(-9,17,-8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.5,far:45});sun.shadow.normalBias=.025;this.scene.add(sun);
   this.buildScene();
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-pe]');if(b&&!b.disabled)this.click(b);},{signal:this.controller.signal});

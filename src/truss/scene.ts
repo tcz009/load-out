@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import { ROOM_GUEST, roomGuestSize } from './room-crowd';
 import {buildDrumsheds,drumshedsDimensions,type DrumshedsId} from './drumsheds-art';
 import {pitVariant} from '../barrier/pit-placement';
@@ -1078,7 +1079,7 @@ export class TrussScene {
 
   constructor(options: TrussSceneOptions) {
     const canvas = options.canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });keepPicture(this.renderer);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });siteLit(this.renderer,'hall',{plain:true,throws:true});keepPicture(this.renderer);
     this.renderer.setPixelRatio(Math.min(MAX_DPR, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;

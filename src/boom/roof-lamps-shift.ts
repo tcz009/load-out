@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {photoButton} from '../ui/shift-photo';
 import * as T from 'three';
 import type {AudioEngine} from '../game/audio';
@@ -60,7 +61,7 @@ export class RoofLampsShift{
   // The two mast buttons of the shared pad slide the boom here.
   for(const [k,sign,name,label] of [['tilt-back','⇤','BOOM IN','Slide the boom in'],['tilt-forward','⇥','BOOM OUT','Slide the boom out']] as const){const b=q('[data-pt-hold='+k+']');b.setAttribute('aria-label',label);b.firstChild!.textContent=sign;b.querySelector('small')!.firstChild!.textContent=name;}
   
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('roof-lamps',this.renderer,this.scene,1.5,()=>this.resize());
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.venue?.level??0});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D festival field with a cherry picker and a roofed stage');this.view.append(this.renderer.domElement);this.quality=new JobQuality('roof-lamps',this.renderer,this.scene,1.5,()=>this.resize());
   this.venue=new RoofVenue(this.scene,art);this.scene.add(rig.root);
   for(const a of [this.crosserActor,this.guideActor])this.scene.add(a.root);
   const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.half=halfOf(this.carried);this.scene.add(this.carried);
