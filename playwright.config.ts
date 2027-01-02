@@ -8,7 +8,9 @@ const WEB_SERVER_COMMAND = PREBUILT ? PREVIEW : `./node_modules/.bin/vite build 
 // GitHub's machines have no graphics card. Chromium's own software renderer draws a
 // crew job at 2 to 3 pictures a second there; Mesa's, which WebKit already uses on
 // the same machines, draws the very same picture at 6. Only on GitHub.
-const CHROMIUM_ARGS = process.env.CI ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist'] : [];
+// GitHub's Apple machines do have one: use it, in the full browser (the small headless one draws without it).
+const CI_MAC = !!process.env.CI && process.platform === 'darwin';
+const CHROMIUM_ARGS = CI_MAC ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : process.env.CI ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist'] : [];
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -37,7 +39,7 @@ export default defineConfig({
   projects: [
     {
       name: 'iphone-chromium',
-      use: { browserName: 'chromium', launchOptions: { args: CHROMIUM_ARGS }, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+      use: { browserName: 'chromium', ...(CI_MAC ? { channel: 'chromium' } : {}), launchOptions: { args: CHROMIUM_ARGS }, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
     },
     {
       name: 'iphone-webkit',

@@ -12,7 +12,7 @@ on:
         required: true
         default: full
         type: choice
-        options: [full, targeted, picked, fast]
+        options: [full, targeted, picked, picked-mac, fast]
       specs:
         description: "Tier picked: browser test files, separated by spaces"
         required: false
@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   # Picked runs stand alone: several can run at once, beside a full run.
-  group: ci-${{ github.ref }}${{ inputs.tier == 'picked' && format('-{0}', github.run_id) || '' }}
+  group: ci-${{ github.ref }}${{ startsWith(inputs.tier, 'picked') && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -162,7 +162,7 @@ jobs:
   # run is only green when they pass too.
   picked-build:
     name: "Build for the picked tests"
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(inputs.tier, 'picked') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -182,6 +182,53 @@ jobs:
           path: dist
           retention-days: 1
           if-no-files-found: error
+
+  # The same picked tests on GitHub's Apple machines, which have a real graphics
+  # card. Free only while the repository is public. Never part of the release proof.
+  picked-mac:
+    name: "Picked tests on a Mac (${{ matrix.project }})"
+    needs: picked-build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'picked-mac' }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [iphone-chromium, iphone-webkit]
+    env:
+      PLAYWRIGHT_PREBUILT: "1"
+      SPECS: ${{ inputs.specs }}
+      MATCH: ${{ inputs.match }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install the browser
+        run: npx playwright install "$([ "${{ matrix.project }}" = iphone-webkit ] && echo webkit || echo chromium)"
+      - name: Download the production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: app-dist-picked
+          path: dist
+      - name: Say what draws the pictures, and stop if it is not the graphics card
+        run: node scripts/ci-graphics-card.mjs "${{ matrix.project }}"
+      - name: Play the picked tests
+        shell: bash
+        run: |
+          files=(); for s in $SPECS; do files+=("tests/e2e/$s"); done
+          npm run test:e2e -- --project "${{ matrix.project }}" -g "$MATCH" --pass-with-no-tests "${files[@]}"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-picked-mac-${{ matrix.project }}
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 14
 
   # A few named test files in both browsers, for work in progress. Never part of
   # the release proof.
