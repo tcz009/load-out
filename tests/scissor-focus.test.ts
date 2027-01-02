@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {LIFT,ScissorMotion,liftRect,lineUp,roll,type LiftInput} from '../src/scissor/scissor-motion';
 import {Contacts,depths,near,raiseSpeed} from '../src/plant/platform-lift';
 import {CLAMP_TIME,LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,underLamp,unlocked} from '../src/scissor/scissor-plan';
+import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,gently,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,underLamp,unlocked,WALK} from '../src/scissor/scissor-plan';
 import {ScissorAssist,findWayNow} from '../src/scissor/scissor-assist';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 const go=(m:ScissorMotion,s:number,i:Partial<LiftInput>,solids:readonly Solid[]=[])=>{for(let t=0;t<s;t+=1/60)m.step(1/60,{throttle:0,steer:0,lift:0,...i},solids);};
@@ -22,6 +22,13 @@ describe('lamp focus plan',()=>{
  it('needs the aim on the mark before the clamp will bite, then holds it for good',()=>{const l=lampById(1),h=new LampHand(l),s=SHIFTS[0];for(let i=0;i<200;i++)expect(h.step(1/60,true,s,i/60)).toBe(false);expect(h.clamp).toBe(0);const a=aimAt(l);h.swing(a.pan-h.want.pan,a.tilt-h.want.tilt);for(let i=0;i<120;i++)h.step(1/60,false,s,0);expect(h.miss).toBeLessThan(.05);let done=0;for(let i=0;i<60*(CLAMP_TIME+.3);i++)if(h.step(1/60,true,s,0))done++;expect(done).toBe(1);const kept={...h.aim};h.swing(.5,.2);h.step(1/60,false,s,0);expect(h.aim).toEqual(kept);});
  it('creeps while tightening in the later shifts, so it wants a nudge',()=>{const l=lampById(5),h=new LampHand(l,aimAt(l));let n=0;while(!h.step(1/60,true,SHIFTS[2],n/60)&&n<600)n++;expect(h.clamp).toBe(1);expect(h.miss).toBeGreaterThan(SHIFTS[2].spot);});
  it('makes the crew stop rather than walk into the lift, and lets nobody be pinned',()=>{const c=new Crosser(SHIFTS[1].walk!),m=new ScissorMotion(1.35,6,0),inWay=(x:number,z:number,g:number)=>overlaps(liftRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0});let cuts=0;for(let i=0;i<60*20;i++){if(c.step(1/60,inWay))cuts++;expect(overlaps(liftRect(m.pose),{x:c.x,z:c.z,hx:PERSON,hz:PERSON,yaw:0})).toBe(false);}expect(cuts).toBeGreaterThan(0);const had=cuts;m.pose.x=-4;for(let i=0;i<60*8;i++)if(c.step(1/60,inWay))cuts++;expect(cuts).toBe(had);});
+ it('lets a person with ordinary hands stop where both hands reach the lamp, going up or coming back down',()=>{
+  const stop=(l:typeof LAMPS[number],from:number,late:number,ease:boolean)=>{const q=lampSpot(l),m=new ScissorMotion(q.x,q.z,q.heading);m.pose.floor=from;const dir=from<l.y-REACH.best?1:-1;let seen=-1;for(let t=0;t<20;t+=1/60){if(seen<0&&reachSide(m.pose.floor,l)===0)seen=t;const i:LiftInput={throttle:0,steer:0,lift:seen>=0&&t-seen>=late?0:dir};m.step(1/60,ease?gently(i,m.pose,q,l):i,[]);if(seen>=0&&t-seen>late+1)break;}return reachSide(m.pose.floor,l);};
+  let missed=0;for(const l of LAMPS)for(const late of [0,.25,.35,.5])for(const from of [LIFT.down,l.y-REACH.low-.1,l.y-REACH.high+.1]){expect(stop(l,from,late,true),[l.id,late,from].join(' ')).toBe(0);if(stop(l,from,late,false))missed++;}expect(missed).toBeGreaterThan(20);
+ });
+ it('never thinks it is there while the game still says it is too close',()=>{
+  const stuck:string[]=[];for(const s of SHIFTS)for(const id of s.lamps)for(let near=.1;near<.3;near+=.01)for(const x of [-.1,0,.1]){const l=lampById(id),q=lampSpot(l),solids=solidsOf(s),m=new ScissorMotion(q.x+x,q.z-near,q.heading),a=new ScissorAssist(),t={spot:q,hand:new LampHand(l),shift:s,solids,crosser:null};let up=false;for(let i=0;i<40*40&&!up;i++){let o=a.next(1/40,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);m.step(1/40,o.input,solids);up=!m.lowered&&reachSide(m.pose.floor,l)===0&&Math.abs(m.pose.rise)<.02;}if(!up||!underLamp(m.pose,q))stuck.push([id,x,near.toFixed(2),'ends',(q.z-m.pose.z).toFixed(3),up].join(' '));}expect(stuck).toEqual([]);});
+ it('waits for somebody on their way when it has stopped just short of the walkway, and does not push on in front of them',()=>{const s=SHIFTS[2],solids=solidsOf(s),cut:string[]=[];for(let x=3.4;x<3.71;x+=.02)for(const back of [.4,.8,1.2,2]){const m=new ScissorMotion(x,5.63,-1.6),c=new Crosser(s.walk!),a=new ScissorAssist();c.u=c.length-back;c.dir=-1;c.wait=0;let home=false;for(let i=0;i<40*40&&!home;i++){let o=a.next(1/40,m,{spot:BAY,hand:null,shift:s,solids,crosser:c});for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,{spot:BAY,hand:null,shift:s,solids,crosser:c});m.step(1/40,o.input,[...solids,c.solid()]);if(c.step(1/40,(px,pz,g)=>overlaps(liftRect(m.pose),{x:px,z:pz,hx:PERSON+g,hz:PERSON+g,yaw:0})))cut.push(x.toFixed(2)+' from '+back);home=m.lowered&&m.stopped&&inBay(m.pose);}if(!home)cut.push(x.toFixed(2)+' never home');}expect(cut).toEqual([]);});
  it('scores accuracy, clean driving, giving way and the clock',()=>{const s=SHIFTS[2];expect(score(s,[.1,.12],emptyTally())).toMatchObject({total:100,stars:3,lines:[]});const bad=score(s,[.4,.5],{bumps:3,cuts:2,raised:1,time:s.doors!+20});expect(bad.stars).toBe(1);expect(bad.lines).toHaveLength(6);expect(score(s,[.1,.1],{...emptyTally(),time:s.doors!+1}).stars).toBeLessThan(3);expect(score(SHIFTS[0],[.1,.1],{...emptyTally(),time:9999}).stars).toBe(3);});
 });
 describe('lamp focus save',()=>{
@@ -30,7 +37,21 @@ describe('lamp focus save',()=>{
   // A locked shift cannot be opened by an old or edited save, and stars survive a broken one.
   expect(readSave(JSON.stringify({...s,shift:3})).shift).toBe(1);expect(readSave(JSON.stringify({...s,stars:[3,1,0],done:9})).stars).toEqual([3,1,0]);});
 });
+/** The walker as they are `f` of the way through one round: there, a wait, back, a wait. */
+const midway=(walk:NonNullable<typeof SHIFTS[number]['walk']>,f:number)=>{const c=new Crosser(walk),go=c.length/WALK,all=2*(go+walk.wait);let t=f*all;c.wait=0;if(t<go)c.u=t*WALK;else if((t-=go)<walk.wait){c.u=c.length;c.dir=-1;c.wait=walk.wait-t;}else if((t-=walk.wait)<go){c.u=c.length-t*WALK;c.dir=-1;}else c.wait=go+walk.wait-t;return c;};
+/** Anybody who stands longer than this looks as if the job has stopped, in seconds. */
+const STAND=4;
 describe('crew does it',()=>{
+ for(const s of SHIFTS)it('never stands about in shift '+s.id+', whenever the crew member starts to cross, and never cuts them up',()=>{
+  const solids=solidsOf(s),long:string[]=[];for(const f of s.walk?[0,.12,.25,.37,.5,.62,.75,.87]:[0]){const c=s.walk?midway(s.walk,f):null,m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let time=0,still=0,most=0,where='',cuts=0;
+   for(const id of [...s.lamps,0]){const hand=id?new LampHand(lampById(id)):null,t={spot:id?lampSpot(lampById(id)):BAY,hand,shift:s,solids,crosser:c},a=new ScissorAssist();let done=false;
+    for(let i=0;i<40*150&&!done;i++){const dt=1/40;let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];if(c?.step(dt,(x,z,g)=>overlaps(liftRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;time+=dt;
+     still=m.stopped&&o.doing!=='lamp'?still+dt:0;if(still>most){most=still;where='at '+time.toFixed(0)+' s, to '+(id||'the bay');}
+     if(hand){hand.swing(o.swing.pan,o.swing.tilt);done=hand.step(dt,o.clamp,s,time);}else done=m.lowered&&m.stopped&&inBay(m.pose);}
+    if(!done)long.push(f+' never done with '+id);}
+   if(most>STAND||cuts)long.push(f+': '+most.toFixed(1)+' s '+where+', '+cuts+' cut up');}
+  expect(long).toEqual([]);
+ });
  for(const s of SHIFTS)it('finishes shift '+s.id+' by the same controls, clean',()=>{
   const solids=solidsOf(s),m=new ScissorMotion(BAY.x,BAY.z,BAY.heading),c=s.walk?new Crosser(s.walk):null,misses:number[]=[];let time=0,cuts=0;const bad:string[]=[],marks:number[]=[];
   for(const id of [...s.lamps,0]){const hand=id?new LampHand(lampById(id)):null,spot=id?lampSpot(lampById(id)):BAY,a=new ScissorAssist();let done=false;
@@ -40,7 +61,7 @@ describe('crew does it',()=>{
    expect(done,'finished '+id+' at '+JSON.stringify(m.pose)).toBe(true);}
   expect(bad).toEqual([]);expect(cuts).toBe(0);expect(Math.max(...marks)).toBeLessThan(.25);expect(score(s,misses,{...emptyTally(),cuts,time}).stars).toBe(3);
  });
- it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();},60000);
+ it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();});
 });
 describe('shared platform lift parts',()=>{
  const low={id:'case',x:0,z:0,hx:.5,hz:.5,y0:0,y1:1},steel={id:'truss',x:0,z:0,hx:2,hz:.2,y0:4,y1:4.6},rect={x:0,z:0,hx:.4,hz:.4,yaw:0};
@@ -65,4 +86,14 @@ it('has a clear way up to every lamp from anywhere that counts as lined up',()=>
    for(let i=0;i<900&&reachSide(m.pose.floor,l)<0;i++)m.step(1/30,{throttle:0,steer:0,lift:1},solids);
    expect({id,x,z,yaw,met:m.events.map(e=>e.id)}).toEqual({id,x,z,yaw,met:[]});}
   expect(tried).toBeGreaterThan(100);}
+});
+
+/** Saves made when the platform still worked lower: 1.38 to 1.78 m under the lamp, up to 30 cm to either side. */
+it('loads a save from the old, lower platform, and it only has to go up a bit',()=>{
+ for(const shift of SHIFTS)for(const [n,id] of shift.lamps.entries())for(const x of [0,.29])for(const under of [1.55,1.65,1.77]){const l=lampById(id),q=lampSpot(l),solids=solidsOf(shift),why=[id,x,under].join(' ');
+  const s=readSave(JSON.stringify({...freshSave(),shift:shift.id,phase:'work',done:n,misses:shift.lamps.slice(0,n).map(()=>.1),aims:Object.fromEntries(shift.lamps.slice(0,n+1).map(i=>[i,aimAt(lampById(i))])),stars:[2,2,0],pose:{...parked(),x:q.x+x,z:q.z,heading:q.heading,floor:l.y-under}}));
+  expect({done:s.done,phase:s.phase},why).toEqual({done:n,phase:'work'});const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);m.restore(s);expect(reachSide(m.pose.floor,l),why).toBe(-1);
+  // By hand from straight under it; from further out than now counts, the crew show it is still a way on.
+  if(!x){for(let i=0;i<200&&reachSide(m.pose.floor,l)<0;i++)m.step(1/60,{throttle:0,steer:0,lift:.5},solids);expect(underLamp(m.pose,q)&&!reachSide(m.pose.floor,l),why).toBe(true);}
+  const c=new ScissorMotion(BAY.x,BAY.z,BAY.heading),a=new ScissorAssist();c.restore(s);let ok=false;for(let t=0;t<120&&!ok;t+=1/40){const o=a.next(1/40,c,{spot:q,hand:new LampHand(l,aimAt(l)),shift,solids,crosser:null});c.step(1/40,o.input,solids);ok=o.doing==='lamp';}expect(ok,'crew '+why).toBe(true);}
 });
