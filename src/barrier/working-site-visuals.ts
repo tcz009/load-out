@@ -195,7 +195,7 @@ export function siteSurface(kind:'grass'|'track'|'deck') {
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
 }
 export function dressSurface(mesh:T.Mesh,kind:'grass'|'track'|'deck',repeatX:number,repeatY:number){
- const t=siteSurface(kind);t.repeat.set(repeatX,repeatY);const mat=(mesh.material as T.MeshStandardMaterial).clone();mesh.material=mat;
+ const t=siteSurface(kind);t.repeat.set(repeatX,repeatY);const mat=(mesh.material as T.MeshStandardMaterial).clone();mesh.material=mat;/* for the shared look, which finds the ground by this */mesh.userData.ground=kind;
  mat.color.set(0xffffff);mat.map=t;mat.roughness=kind==='deck'?.83:.98;mat.needsUpdate=true;
 }
 /** Broadleaf trees along the outer perimeter, with layered foliage and actual trunks. */

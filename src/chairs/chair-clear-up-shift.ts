@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {shutter} from '../render/shutter';
 import {photoButton} from '../ui/shift-photo';
 import {setHtml,setText} from '../ui/steady-text';
@@ -58,7 +59,7 @@ export class ChairClearUpShift{
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
   q('.pt-stick').setAttribute('aria-label','Walk, and steer whatever you are pushing. Drag from where you touch. Keyboard W A S D');
   (q('[data-pt=horn]').firstChild as Text).data='Let go';
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.16;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D hall after an event, full of chairs');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'hall',{house:()=>this.hall.lit});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.16;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D hall after an event, full of chairs');this.view.append(this.renderer.domElement);
   this.sky=yardSky(this.renderer);this.scene.environment=this.sky;this.scene.environmentIntensity=.42;this.quality=new JobQuality('chair-clear-up',this.renderer,this.scene,1.5,()=>this.resize());
   this.hall=new ChairHall(this.scene,art,audio,who=>{if(!this.dead)void this.renderer.compileAsync(this.scene,this.camera).then(()=>this.drawOnce(who));});this.skipper=new SkipEnding(this.root,()=>{this.end?.skip();this.over();});host.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.active,manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press(this.soundOpen?'sound':'exit'),leaving:()=>{this.letGo();this.keep();}});

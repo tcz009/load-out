@@ -1,3 +1,4 @@
+import type {SiteLook} from '../render/site-look';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {addBox} from '../forklift/forklift-rigs';
@@ -66,8 +67,9 @@ export class FocusVenue{
  readonly root=new T.Group();readonly lamps=new Map<number,LampRig>();readonly band=new T.Group();
  private hemi=new T.HemisphereLight(0xe3ecf8,0x59564f,1);readonly sun=new T.DirectionalLight(0xfff0d6,1);private sky=new T.Color();private blocks=new Map<BlockKind,T.InstancedMesh[]>();private walk=new T.Group();private spots=new Map<number,T.Group>();private marks=new Map<number,T.Group>();private bay=new T.Group();
  private ring:T.Mesh;private bull:T.Mesh;private washes:{cone:T.Mesh;pool:T.Mesh}[]=[];private tubes:T.MeshBasicMaterial;private players=[makeMojoCrew('performer',2),makeMojoCrew('performer',2),makeMojoCrew('performer',2)];private worklight=1;private textures:T.Texture[]=[];private sides:T.Group[]=[];private crowd:T.InstancedMesh[]=[];private heads:{x:number;z:number;y:number;at:number;turn:number;set:number;i:number}[]=[];
- constructor(private scene:T.Scene,private art:FocusArt){
-  scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;scene.fog=new T.Fog(0x141a22,26,60);
+ /** With a look the hall is lit by that; without one it has its own lamps. */
+ constructor(private scene:T.Scene,private art:FocusArt,private look:SiteLook|null=null){
+  scene.add(this.root);if(!look){scene.add(this.hemi,this.sun,this.sun.target);scene.background=this.sky;scene.fog=new T.Fog(0x141a22,26,60);}
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:26});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;
   const disc=discTexture();this.textures.push(disc);const fixed=new T.Group();
   const w=HALL.x1-HALL.x0,d=HALL.z1-HALL.z0,cz=(HALL.z0+HALL.z1)/2,plane=(pw:number,ph:number,floor:boolean)=>{const m=new T.Mesh(new T.PlaneGeometry(pw,ph),roomSurfaceMaterial('industrial',floor,pw,ph));m.receiveShadow=true;this.root.add(m);return m;};
@@ -143,10 +145,11 @@ export class FocusVenue{
  /** Rings round the mark while a lamp is in hand: green once the beam is close enough. */
  rings(l:Lamp|null,shift:ShiftPlan,miss:number,time:number,still:boolean){this.ring.visible=this.bull.visible=!!l;if(!l)return;const good=miss<=shift.spot,ok=miss<=shift.ring,c=good?0x5df08a:ok?0xffce49:0xff8a5c;for(const [m,r,y] of [[this.ring,shift.ring,.02],[this.bull,shift.spot,.024]] as const){m.position.set(l.mark.x,l.deck+y,l.mark.z);const k=still?1:1+.03*Math.sin(time*5);m.scale.set(r*k,r*k,1);(m.material as T.MeshBasicMaterial).color.set(c);}}
  /** House lights: 1 working light, 0 show dark. */
- house(level:number){this.worklight=level;const k=clamp(level,0,1);this.hemi.intensity=.42+2.5*k;this.sun.intensity=.02+2.5*k;this.sky.setRGB(.012+.03*k,.016+.04*k,.026+.05*k);(this.scene.fog as T.Fog).color.copy(this.sky);this.tubes.color.setScalar(.004+.996*k*k);this.sun.shadow.autoUpdate=k>.2;}
+ house(level:number){this.worklight=level;const k=clamp(level,0,1);if(this.look){this.look.house(k,this.washed?0x9fb4ff:null);this.look.sun.shadow.autoUpdate=k>.2;this.tubes.color.setScalar(.004+.996*k*k);return;}this.hemi.intensity=.42+2.5*k;this.sun.intensity=.02+2.5*k;this.sky.setRGB(.012+.03*k,.016+.04*k,.026+.05*k);(this.scene.fog as T.Fog).color.copy(this.sky);this.tubes.color.setScalar(.004+.996*k*k);this.sun.shadow.autoUpdate=k>.2;}
  get light(){return this.worklight;}
  /** Colour washes, one after another across the rig. */
- wash(level:number){this.washes.forEach((w,i)=>{const o=clamp(level*this.washes.length*.6-i*.6,0,1);w.cone.visible=o>.01;glow(w.cone,.52*o);w.pool.visible=o>.01;(w.pool.material as T.MeshBasicMaterial).opacity=.34*o;});this.hemi.color.setHex(level>.05?0x9fb4ff:0xe3ecf8);}
+ private washed=false;
+ wash(level:number){this.washed=level>.05;this.washes.forEach((w,i)=>{const o=clamp(level*this.washes.length*.6-i*.6,0,1);w.cone.visible=o>.01;glow(w.cone,.52*o);w.pool.visible=o>.01;(w.pool.material as T.MeshBasicMaterial).opacity=.34*o;});this.hemi.color.setHex(level>.05?0x9fb4ff:0xe3ecf8);}
  /** Bring on the players whose lamps are focused. */
  show(ids:readonly number[]){for(const m of this.crowd)m.visible=ids.length>0;if(ids.length)for(const list of this.blocks.values())for(const m of list)m.visible=false;if(ids.length)this.walk.visible=false;this.band.visible=ids.length>0;for(const l of LAMPS){const g=this.band.getObjectByName('act-'+l.id);if(g)g.visible=ids.includes(l.id);}for(const g of this.marks.values())g.visible=ids.length===0;for(const g of this.spots.values())g.visible=false;}
  dance(time:number,level:number){this.bounce(time,level);this.players.flatMap(p=>p.actors).forEach((a,i)=>{const l=LAMPS[i];if(l.id===6)return;const base=STAGE.y;a.root.position.y=base+Math.abs(Math.sin(time*3.6+i))*.025*level;a.root.rotation.y=Math.sin(time*.9+i*1.7)*.18*level;});}

@@ -1,3 +1,4 @@
+import {JobLook,lookReady,shadeOf} from '../render/day-look/job-look';
 import {pictureTime} from '../plant/picture-time';
 import {setHtml} from '../ui/steady-text';
 import {photoButton} from '../ui/shift-photo';
@@ -37,7 +38,7 @@ import {SteelshieldScene} from './steelshield-scene';
 import {CrewTurn} from '../plant/crew-turn';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 
-export const preloadLogistics=(job?:LogisticsJob)=>loadKitModels(job?.mode?[...new Set(job.slots.map(s=>LOGISTICS_MODELS[s.kind])),'stage-hardware-tin',...(job.mode==='arena'?['pit-dolly-empty','pit-folded']:[])]:[...LOGISTICS_KIT.map(p=>p.id),'pit-straight-1m','pit-dolly-empty','pit-folded']);
+export const preloadLogistics=async(job?:LogisticsJob)=>{await Promise.all([lookReady(),loadKitModels(job?.mode?[...new Set(job.slots.map(s=>LOGISTICS_MODELS[s.kind])),'stage-hardware-tin',...(job.mode==='arena'?['pit-dolly-empty','pit-folded']:[])]:[...LOGISTICS_KIT.map(p=>p.id),'pit-straight-1m','pit-dolly-empty','pit-folded'])]);};
 const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
 /** How much further than a comfortable hold they can still reach, bending forward. */
 const ARMS=.3;
@@ -172,12 +173,9 @@ export class LogisticsShift {
   this.root=document.createElement('section');this.root.className='bc-shift bl-shift';this.root.dataset.logistics=job.id;this.root.dataset.family=job.mode??'legacy';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / '+venue.name+'</small><h2>'+job.title+'</h2></div><button type="button" data-bl="exit">Shifts</button></header><div class="bl-hud" aria-live="polite"></div><div class="bc-view bl-view"><div class="bl-plan" aria-label="Drawing"></div></div><div class="bl-console"><div class="pt-crew"></div><p class="bl-brief" aria-live="polite"></p><p class="bl-voice" aria-live="polite" hidden></p><div class="bl-controls"></div><small>Made up for play. Not real site instructions.</small></div>';
   this.view=this.root.querySelector('.bl-view')!;this.hud=this.root.querySelector('.bl-hud')!;this.brief=this.root.querySelector('.bl-brief')!;this.controls=this.root.querySelector('.bl-controls')!;this.plan=this.root.querySelector('.bl-plan')!;this.chat=new CrewChat(audio,'logistics');this.voice=new ChapterVoice(this.audio,this.root.querySelector<HTMLElement>('.bl-voice')!);
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.34;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D delivery and build area');this.view.prepend(this.renderer.domElement);host.append(this.root);
-  this.scene.background=new T.Color(venue.sky);this.scene.add(new T.HemisphereLight(0xd9ebff,0xb5aa7e,2.2));
-  const sun=new T.DirectionalLight(0xfff3dc,2.4);sun.position.set(-5,12,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:40});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;this.scene.add(sun);
-  addBox(this.scene,[34,.12,28],[0,-.085,0],venue.ground);
-  addBox(this.scene,[4.1,.025,14],[-3.9,-.004,.2],venue.lane);
-  addBox(this.scene,[12,.025,6],[1,-.001,-.45],'#a7a99f');
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer,()=>this.site3d?.again());this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.domElement.setAttribute('aria-label','3D delivery and build area');this.view.prepend(this.renderer.domElement);host.append(this.root);
+  /* The camera looks in from the front, at a wall behind, so the sun is over the driver's shoulder. */const indoors=venue.profile==='reception';this.site3d=new JobLook(this.scene,this.renderer,indoors?'hall':'outdoors','day',{from:[-5,12,9]});
+  /* The ground runs out into the haze, or its edge shows against a bright sky. */const under=[addBox(this.scene,[180,.12,180],[0,-.085,0],venue.ground),addBox(this.scene,[4.1,.025,14],[-3.9,-.004,.2],venue.lane),addBox(this.scene,[12,.025,6],[1,-.001,-.45],'#a7a99f')];if(!indoors)under.forEach((m,i)=>{m.userData.ground=!i&&venue.profile==='festival'?'grass':'track';});
   for(const z of [-4.1,3.1])addBox(this.scene,[11,.018,.05],[1,.027,z],'#fff0a8');
   for(const x of [-5.9,-1.85])addBox(this.scene,[.05,.018,14],[x,.029,.2],'#e9e4ce');
   for(let n=0;n<10;n++)addBox(this.scene,[.055,.024,.38],[-5.92,.035,n*1.1-4.8],'#e6c06b');
@@ -287,6 +285,7 @@ export class LogisticsShift {
    if(action)this.act(action);
   },{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
+  this.site3d.dress({still:[],moving:24});
   this.resize();this.sync();
  }
  private gateCarrier(){const g=new T.Group(),w=this.job.id==='arena-mega-exit'?4.6:2.35,d=Math.max(2.45,gateCargo(this.job).length*1.3);addBox(g,[w,.15,d],[0,.10,0],'#788989',{metal:.6});for(const x of [-w/2+.075,w/2-.075]){addBox(g,[.12,.75,d],[x,.48,0],'#a4afb0',{metal:.7});for(const z of [-d/2+.08,d/2-.08])addBox(g,[.12,.8,.12],[x,.50,z],'#66757d',{metal:.7});}for(const z of [-d/2+.18,d/2-.18])addBox(g,[w,.12,.11],[0,.08,z],'#3a494e',{metal:.6});return g;}
@@ -675,8 +674,13 @@ export class LogisticsShift {
   if(this.proper){const dots=this.renderer.domElement.height;this.proper.update(dt,this.camera,dots);const n=this.proper.count;this.root.dataset.people3d=String(n);/* they breathe and look about */if(n&&this.pair.some(p=>p.root.visible))this.moving=true;}
   this.nativeTruck?.update(dt);this.moving||=motionActive||!!this.leaving||gateMoving||publicOpen;
  }
+ private readonly site3d:JobLook;
+ /** Where the picture is looking, for the shadows. */
+ private middle(){return this.steel?.camera?.position??this.baseCameraTarget;}
+ /** What stands on the ground, for the soft shade under it. */
+ private standing(){return shadeOf([...this.pedestrianSolids().filter(q=>q.id!=='game-forks').map(q=>({...q,y0:q.id==='delivery-rack'?this.rack.position.y:0})),...this.pair.filter(p=>p.root.visible).map(p=>({x:p.root.position.x,z:p.root.position.z,hx:.24,hz:.2,yaw:p.root.rotation.y}))]);}
  private paint(){
-  if(this.redraw||shutter.asked||(this.moving&&this.renderClock>=1/30)){this.renderClock=0;this.redraw=false;shutter.ready(this.renderer.domElement);this.renderer.render(this.scene,this.steel?.camera??this.camera);this.root.dataset.rendered='true';if(inventoryAuditEnabled&&this.steel)publishPitAudit(this.root,this.scene,{truck:this.steel.lorry,machine:this.steel.siteRoot,carrier:this.steel.stillages[0],payload:this.job.slots.filter(q=>!this.state.placed.includes(q.id)).map(q=>this.pieces.get(q.id)!),installed:this.state.placed.map(id=>this.pieces.get(id)!)});else if(inventoryAuditEnabled)publishInventoryAudit(this.root,this.scene,{truck:this.truck,machine:this.fork.root,carrier:this.rack,payload:this.payload,gateCarrier:this.gateRack,gatePayload:[...this.gatePayload.values()],installed:[...this.pieces.values()],truckState:this.nativeTruck?.getFleetState()??null,machineState:this.fork.fleet,truckFit:this.nativeTruck?.getFitReport()??null});}
+  if(this.redraw||shutter.asked||(this.moving&&this.renderClock>=1/30)){this.renderClock=0;this.redraw=false;shutter.ready(this.renderer.domElement);this.site3d.frame(this.steel?.camera??this.camera,this.middle(),this.standing());this.root.dataset.rendered='true';if(inventoryAuditEnabled&&this.steel)publishPitAudit(this.root,this.scene,{truck:this.steel.lorry,machine:this.steel.siteRoot,carrier:this.steel.stillages[0],payload:this.job.slots.filter(q=>!this.state.placed.includes(q.id)).map(q=>this.pieces.get(q.id)!),installed:this.state.placed.map(id=>this.pieces.get(id)!)});else if(inventoryAuditEnabled)publishInventoryAudit(this.root,this.scene,{truck:this.truck,machine:this.fork.root,carrier:this.rack,payload:this.payload,gateCarrier:this.gateRack,gatePayload:[...this.gatePayload.values()],installed:[...this.pieces.values()],truckState:this.nativeTruck?.getFleetState()??null,machineState:this.fork.fleet,truckFit:this.nativeTruck?.getFitReport()??null});}
  }
  destroy(){
   this.steel?.dispose();
@@ -687,6 +691,6 @@ export class LogisticsShift {
   for(const c of this.carryQueueCaps)(c.material as T.MeshStandardMaterial).dispose();
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m instanceof T.MeshBasicMaterial&&m.map){m.map.dispose();m.dispose();}}});
   const venueMaterials=new Set<T.Material>();this.venueSet.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)venueMaterials.add(m);}});for(const m of venueMaterials)m.dispose();
-  this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
+  this.site3d.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

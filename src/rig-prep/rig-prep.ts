@@ -1,3 +1,4 @@
+import {siteLit} from '../render/day-look/site-lit';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import {keepPicture} from '../render/keep-picture';
@@ -30,7 +31,7 @@ export class RigPrep{
   this.sound=new JobSound(audio);this.root=document.createElement('section');this.root.className='bc-shift rp-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / JOBS</small><h2>Rigging Prep</h2></div><button data-rp="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="rp-count"></small><p data-testid="rp-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.rp-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.plan=this.root.querySelector('.rp-plan')!;
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'hall',{plain:true,throws:true});keepPicture(this.renderer);this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
   this.scene.background=new T.Color('#2b3d50');this.scene.add(new T.HemisphereLight(0xf0f5ff,0x8299a8,2.5));
   const key=new T.DirectionalLight(0xffedce,2.9);key.position.set(-2,5,4);this.scene.add(key);const rim=new T.DirectionalLight(0xc6e6ff,1.6);rim.position.set(4,3,-2);this.scene.add(rim);
   floor(this.scene,[12,.05,8],[0,-.028,0],'#384b5a');

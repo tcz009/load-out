@@ -221,7 +221,7 @@ export class TrussHall{
   this.others.forEach((a,i)=>{const list=job.walkers.filter(w=>w.during==='lay'?s?.do==='lay':s?.do!=='lay'),w=list[i],b=this.boxes[i],skin=this.cast.skin(a);a.root.visible=b.visible=!!w&&(!!skin||this.plain);if(!w)return;const o=w.who;a.root.position.set(o.x,0,o.z);let turn=o.heading-a.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));const f=a.root.rotation.y+=turn*Math.min(1,dt*5),h=this.boxHalf,c=carried(o.x,o.z,f,h);if(skin)place(this.gait,skin,{x:o.x,z:o.z,yaw:f},0,c.holds,0,this.gait.dt);else this.gait.pose(a,0,1,.98);b.position.copy(c.mid).setY(c.mid.y-h.y);b.rotation.y=f;});void time;
  }
  /** Working light 1, show dark 0. */
- house(level:number){this.level=level;const k=clamp(level,0,1);this.hemi.intensity=.34+2.35*k;this.sun.intensity=.04+2.5*k;this.sky.setRGB(.012+.03*k,.016+.036*k,.024+.044*k);this.bays.color.setScalar(.02+.98*k*k);}
+ /** How far up the hall lights are. */lit=1;house(level:number){this.level=level;this.lit=clamp(level,0,1);const k=clamp(level,0,1);this.hemi.intensity=.34+2.35*k;this.sun.intensity=.04+2.5*k;this.sky.setRGB(.012+.03*k,.016+.036*k,.024+.044*k);this.bays.color.setScalar(.02+.98*k*k);}
  get light(){return this.level;}
  beams(level:(i:number)=>number,open:number){this.lamps.forEach((l,i)=>{l.level=level(i);if(open)l.aim(this.aimOf(i),open);});}
  aimOf(i:number){const l=this.lamps[i];return {pan:Math.PI-l.pan.rotation.y,tilt:l.tilt.rotation.x};}

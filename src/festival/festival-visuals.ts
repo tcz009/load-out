@@ -80,6 +80,7 @@ function loadTemplate(id:string):Promise<Template>{
 }
 type Sign={o:T.Mesh;step:number};
 export class FestivalVisuals{
+ /** 0 by day, 1 once it is dark. */dusk=0;
  readonly group=new T.Group();readonly crowd=new T.Group();
  private templates=new Map<string,Template>();private hardwarePreview?:T.Group;private instances:Inst[]=[];private fairRides:{object:T.Group;part:TimedPart;template:Template;motion:ReturnType<typeof fairgroundMotion>}[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
  private fx?:ShowFx;private bulbs:T.Mesh[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
@@ -267,13 +268,13 @@ export class FestivalVisuals{
    this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;
    if(this.sky)this.sky.points.visible=finished;
   }
-  if(!finished){if(this.hemi)this.hemi.intensity=DAYLIGHT.hemi;if(this.sun)this.sun.intensity=DAYLIGHT.sun;if(this.rim)this.rim.intensity=DAYLIGHT.rim;scene.environmentIntensity=DAYLIGHT.environment;for(const l of this.lights)l.intensity=0;}
+  if(!finished){this.dusk=0;if(this.hemi)this.hemi.intensity=DAYLIGHT.hemi;if(this.sun)this.sun.intensity=DAYLIGHT.sun;if(this.rim)this.rim.intensity=DAYLIGHT.rim;scene.environmentIntensity=DAYLIGHT.environment;for(const l of this.lights)l.intensity=0;}
   if(finished){
    if(this.reduced&&this.showAge>0&&!changed)return false;
    // The audience arrives, dusk settles, LED wall powers up then the
    // festival lights sweep. The winning layout remains unchanged.
    this.showAge+=dt;if(!this.reduced)for(const ride of this.fairRides)if(ride.object.visible&&ride.motion.active)ride.motion.update(this.showAge);const age=this.showAge,{dusk,power,beam:beams,audience,screen}=showCue(age,this.reduced),motion=this.reduced?0:t;
-   this.twilight.copy(this.day).lerp(this.night,dusk);this.fogNight.color.copy(this.twilight);
+   this.dusk=dusk;this.twilight.copy(this.day).lerp(this.night,dusk);this.fogNight.color.copy(this.twilight);
    if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi*1.04,dusk);if(this.sun)this.sun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim*1.16,dusk);
    scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment*1.38,dusk);this.audience?.reveal(audience);
    if(this.sky)this.sky.mat.opacity=dusk*.82;

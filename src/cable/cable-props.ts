@@ -76,6 +76,9 @@ export class CableProps{
  /** The drawn cable where it passes this z, nearest this x: where a hand takes hold of it. */
  cableAt(x:number,z:number){const q=this.path;let best:T.Vector3|null=null,d=1.3;for(let i=0;i+1<q.length;i++){const a=q[i],b=q[i+1];if((a.z-z)*(b.z-z)>0||a.z===b.z)continue;const p=a.clone().lerp(b,(z-a.z)/(b.z-a.z)),e=Math.abs(p.x-x);if(e<d){d=e;best=p;}}return best??V(x,CABLE.r,z);}
  lidEdge(i:number,side:number){const r=this.ramps[i],y=.02+.02,p=V(side*.24,y,.31);r.lid.updateWorldMatrix(true,false);return r.lid.localToWorld(p);}
+ /** The case, and where each ramp piece is drawn. */
+ get caseRoot():T.Object3D{return this.trunk.root;}
+ get rampRoots():readonly T.Object3D[]{return this.ramps.map(r=>r.root);}
  /** Where the cable lies: on the grass, on the road, over a ramp, or on the bed of one it is in. As the lid comes down over it, it goes down with it. */
  private bed(p:{x:number;z:number},pieces:readonly Piece[]){const c=pieces.find(q=>q.in&&q.at==='laid'&&Math.abs(p.z-q.z)<PIECE.len/2&&Math.abs(p.x-q.x)<.1);return c?SHUT_IN+(BED+CABLE.r-SHUT_IN)*smooth(.1,.45,c.open):Math.max(groundAt(p.x,p.z,pieces),ROAD.y*smooth(-.45,-.15,Math.min(p.z-ROAD.z0,ROAD.z1-p.z)))+CABLE.r;}
  private lidded(x:number,z:number,pieces:readonly Piece[]){return pieces.some(c=>c.in&&c.at==='laid'&&c.open<.1&&Math.abs(z-c.z)<PIECE.len/2&&Math.abs(x-c.x)<.1);}
