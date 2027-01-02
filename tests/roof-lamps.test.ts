@@ -3,10 +3,11 @@ import {BOOM,BoomMotion,CLEAR,DOWN,TOP,basketOf,knuckles,partsOf,solve,type Boom
 import {depths} from '../src/plant/platform-lift';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 import {LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {ACTS,BAY,LAMPS,PERSON,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,guideSolid,inBay,lampById,parked,readSave,score,seat,signalFor,solidsOf,unlocked} from '../src/boom/boom-plan';
+import {ACTS,BAY,LAMPS,PERSON,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,gently,guideSolid,inBay,lampById,parked,readSave,score,seat,signalFor,solidsOf,unlocked} from '../src/boom/boom-plan';
 import {BoomAssist,boomFor,findWayNow} from '../src/boom/boom-assist';
 import {boomRect} from '../src/boom/boom-motion';
-import {Crosser} from '../src/scissor/scissor-plan';
+import {followHints} from './roof-hints';
+import {Crosser,WALK} from '../src/scissor/scissor-plan';
 const go=(m:BoomMotion,s:number,i:Partial<BoomInput>,solids:readonly Solid[]=[],each?:()=>void)=>{for(let t=0;t<s;t+=1/60){m.step(1/60,{throttle:0,steer:0,lift:0,sway:0,push:0,reach:0,...i},solids);each?.();}};
 const kinds=(m:BoomMotion)=>m.events.map(e=>e.kind);
 describe('cherry picker motion',()=>{
@@ -48,14 +49,14 @@ describe('crew does it with the cherry picker',()=>{
   for(let n=0;n<=s.lamps.length;n++){
    const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],hand=lamp?new LampHand(lamp):null,a=new BoomAssist();let act=0,held=0,done=false;const began=time;
    for(let i=0;i<40*200&&!done;i++){const dt=1/40,o=a.next(dt,m,{park,lamp,hand,act:lamp?s.acts[act]:null,shift:s,solids,crosser:c});expect(o.lost,'lost on lamp '+lamp?.id+' '+JSON.stringify(m.pose)).toBe(false);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);
-    if(c&&o.stay&&c.wait>0)c.wait=Math.max(c.wait,.3);if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
+    if(c&&o.stay)c.stay(o.stay);if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
     for(const e of m.events)if(!['landed','top'].includes(e.kind))bad.push(e.kind+' '+e.id+' lamp '+lamp?.id);m.events=[];time+=dt;
     if(!lamp){done=m.folded&&m.stopped&&inBay(m.pose);continue;}
     if(!seat(m.pose,lamp).ok)continue;if(s.acts[act]==='clamp'){hand!.swing(o.swing.pan,o.swing.tilt);if(hand!.step(dt,o.hold,s,time)){act++;misses.push(hand!.miss);}}else if(o.hold&&(held+=dt)>=ACTS[s.acts[act]].hold){held=0;if(++act>=s.acts.length)done=true;}}
    times.push((lamp?.id??'home')+' '+(time-began).toFixed(0)+'s');expect(done,'finished '+lamp?.id+' at '+JSON.stringify(m.pose)+' '+bad.join()).toBe(true);}
   console.log(s.id,times.join(', '),'total',time.toFixed(0));expect(bad).toEqual([]);expect(cuts).toBe(0);expect(score(s,misses,{...emptyTally(),cuts,time}),times.join()).toMatchObject({stars:3});
  });
- it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:6,hx:9,hz:.3},{id:'b',x:0,z:-6,hx:9,hz:.3},{id:'c',x:6,z:0,hx:.3,hz:9},{id:'d',x:-6,z:0,hx:.3,hz:9}];expect(findWayNow({x:0,z:14,heading:0},{x:0,z:0,heading:0},s)).toBeNull();},60000);
+ it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:6,hx:9,hz:.3},{id:'b',x:0,z:-6,hx:9,hz:.3},{id:'c',x:6,z:0,hx:.3,hz:9},{id:'d',x:-6,z:0,hx:.3,hz:9}];expect(findWayNow({x:0,z:14,heading:0},{x:0,z:0,heading:0},s)).toBeNull();});
 });
 describe('nose against the barrier stack on the way to lamp one',()=>{
  const shift=SHIFTS[0],park=shift.parks[shift.from[0]],lamp=lampById(1),solids=[...solidsOf(shift),guideSolid(park.guide)];
@@ -77,5 +78,55 @@ describe('head up against lamp one, too far in',()=>{
  });
  it.each(jams)('the crew get the basket to the lamp from %f, %f',(...q)=>{
   for(const rough of [1,2.5]){const m=under(q),a=new BoomAssist(rough);let t=0;for(;t<20&&!seat(m.pose,lamp).ok;t+=1/40)m.step(1/40,a.next(1/40,m,{park,lamp,hand:new LampHand(lamp,aimAt(lamp)),act:null,shift,solids,crosser:null}).input,solids);expect(seat(m.pose,lamp).ok,'rough '+rough).toBe(true);}
+ });
+});
+/** The walker as they are `f` of the way through one round: there, a wait, back, a wait. */
+const midway=(walk:NonNullable<typeof SHIFTS[number]['walk']>,f:number)=>{const c=new Crosser(walk),go=c.length/WALK,all=2*(go+walk.wait);let t=f*all;c.wait=0;if(t<go)c.u=t*WALK;else if((t-=go)<walk.wait){c.u=c.length;c.dir=-1;c.wait=walk.wait-t;}else if((t-=walk.wait)<go){c.u=c.length-t*WALK;c.dir=-1;}else c.wait=go+walk.wait-t;return c;};
+/** Anybody who stands longer than this looks as if the job has stopped, in seconds. */
+const STAND=4;
+for(const s of SHIFTS)it('the crew never stand about in shift '+s.id+', whenever the crew member starts to cross, and never cut them up',()=>{
+ const long:string[]=[];for(const f of s.walk?[0,.05,.12,.25,.37,.5,.62,.75,.87]:[0]){const c=s.walk?midway(s.walk,f):null,m=new BoomMotion(BAY);let time=0,still=0,most=0,where='',cuts=0;
+  for(let n=0;n<=s.lamps.length;n++){const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],hand=lamp?new LampHand(lamp):null,a=new BoomAssist();let act=0,held=0,done=false;
+   for(let i=0;i<40*200&&!done;i++){const dt=1/40,t={park,lamp,hand,act:lamp?s.acts[act]:null,shift:s,solids,crosser:c};let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];if(c?.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;time+=dt;
+    still=m.still&&m.stopped&&o.doing!=='lamp'?still+dt:0;if(still>most){most=still;where='at '+time.toFixed(0)+' s, '+(lamp?'to lamp '+lamp.id:'to the bay');}
+    if(hand){hand.swing(o.swing.pan,o.swing.tilt);const k=s.acts[act];if(k==='clamp'){if(hand.step(dt,o.hold,s,time))act++;}else{hand.step(dt,false,s,time);held=o.hold?held+dt/ACTS[k].hold:0;if(held>=1){held=0;act++;}}done=act>=s.acts.length;}else done=m.folded&&m.stopped&&inBay(m.pose);}
+   if(!done)long.push(f+' never done with '+n);}
+  if(most>STAND||cuts)long.push(f+': '+most.toFixed(1)+' s '+where+', '+cuts+' cut up');}
+ expect(long).toEqual([]);
+});
+/** The crew once shuffled in and out of the bay for twelve seconds: five runs to get home, a metre at a time. */
+it('the crew put the machine away, and on every mark, in one run with one correction at the most',()=>{
+ const bad:string[]=[];for(const s of SHIFTS)for(const f of s.walk?[0,.25,.5,.75]:[0]){const c=s.walk?midway(s.walk,f):null,m=new BoomMotion(BAY);
+  for(let n=0;n<=s.lamps.length;n++){const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],a=new BoomAssist();let done=false,way=0,turns=0,driven=0,time=0;
+   for(let i=0;i<40*120&&!done;i++){const dt=1/40,t={park,lamp,hand:null,act:null,shift:s,solids,crosser:c};let o=a.next(dt,m,t);for(let k=0;k<4000&&o.thinking;k++)o=a.next(0,m,t);if(o.stay)c?.stay(o.stay);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);m.events=[];c?.step(dt,()=>false);
+    const v=m.pose.speed;if(Math.abs(v)>.03){if(way&&Math.sign(v)!==way)turns++;way=Math.sign(v);}if(m.folded&&!lamp){time+=dt;driven+=Math.abs(v)*dt;}done=lamp?o.doing==='lamp':m.folded&&m.stopped&&inBay(m.pose);}
+   if(!done||turns>1||!lamp&&time>driven/1.3*1.35+10)bad.push('shift '+s.id+' from '+f+', '+(lamp?'to lamp '+lamp.id:'home')+': '+turns+' changes of direction, '+driven.toFixed(0)+' m in '+time.toFixed(0)+' s'+(done?'':', never there'));}}
+ expect(bad).toEqual([]);
+});
+/** The browser player reads the machine off the page, to the millimetre. It once stopped 29.9 mm short, took that for in reach, and waited while the job waited for it. */
+it('hands that read a rounded position never let go before the job itself says it is in reach',()=>{
+ const stuck:string[]=[];for(const s of SHIFTS)for(const [n,id] of s.lamps.entries())for(const lag of [.1,.3]){const l=lampById(id),park=s.parks[s.from[n]],solids=[...solidsOf(s),guideSolid(park.guide)],m=new BoomMotion(park),seen=new BoomMotion(park),a=new BoomAssist(2.5);let free=0;
+  for(let i=0;i<60/lag&&!seat(m.pose,l).ok;i++){Object.assign(seen.pose,m.pose);for(const k of ['x','z','heading','speed','steer','slew','raise','reach','turn'] as const)seen.pose[k]=Math.round(m.pose[k]*1000)/1000;const o=a.next(lag,seen,{park,lamp:l,hand:null,act:null,shift:s,solids,crosser:null}).input,e=Math.max(.12,Math.min(1,.15/lag)),input={...o,sway:o.sway*e,push:o.push*e,lift:o.lift*e};const idle=[input.throttle,input.steer,input.lift,input.sway,input.push,input.reach].every(v=>Math.abs(v)<.02)&&m.still;free=idle?free+1:0;for(let t=0;t<lag-1e-6;t+=1/60)m.step(1/60,gently(input,seat(m.pose,l)),solids);if(free>20)break;}
+  if(!seat(m.pose,l).ok)stuck.push([s.id,id,lag,JSON.stringify(seat(m.pose,l))].join(' '));
+ }
+ expect(stuck).toEqual([]);
+ // Right on the edge: in, to somebody who reads it off the page, but not to go by.
+ const s=SHIFTS[0],l=lampById(1),park=s.parks[s.from[0]],to=boomFor(park,{...l,z:l.z+.0298})!,m=new BoomMotion(park);Object.assign(m.pose,{slew:to.slew,raise:to.raise,reach:to.reach,turn:Math.PI-park.heading-to.slew});expect(seat(m.pose,l).ok).toBe(true);
+ const moves=(o:BoomInput)=>[o.throttle,o.steer,o.lift,o.sway,o.push,o.reach].some(v=>Math.abs(v)>.02),a=new BoomAssist(2.5);let on=false;for(let i=0;i<400&&!on;i++)on=moves(a.next(1/40,m,{park,lamp:l,hand:null,act:null,shift:s,solids:[],crosser:null}).input);expect(on).toBe(true);
+});
+describe('saves made when the basket still worked lower and further off',()=>{
+ // Anywhere that counted as at the lamp then: 55 cm off it, give or take, and 1.30 to 1.86 m under it.
+ for(const shift of SHIFTS)it('shift '+shift.id+' loads at every step, says what to do and carries on',()=>{
+  const said=new Set<string>();let tried=0;
+  for(const [n,id] of shift.lamps.entries()){const l=lampById(id),k=shift.parks[shift.from[n]],solids=[...solidsOf(shift),guideSolid(k.guide)];
+   for(const act of shift.acts.keys())for(const [x,z,under] of [[0,0,1.55],[0,-.28,1.86],[.42,0,1.8],[-.42,-.28,1.5],[.2,.1,1.7]]){
+    const to=boomFor(k,{...l,x:l.x+x,z:l.z-.02-z,y:l.y-under+1.4});if(!to)continue;const pose={...parked(),x:k.x,z:k.z,heading:k.heading,slew:to.slew,raise:to.raise,reach:to.reach,turn:Math.PI-k.heading-to.slew};pose.turn=Math.atan2(Math.sin(pose.turn),Math.cos(pose.turn));
+    if(depths(partsOf({...new BoomMotion(k).pose,...pose}),solids).size)continue;tried++;
+    const aims=Object.fromEntries(shift.lamps.slice(0,n+1).map(i=>[i,aimAt(lampById(i))])),old={...freshSave(),shift:shift.id,phase:'work' as const,done:n,act,misses:shift.lamps.slice(0,n).map(()=>.1),aims,pose,stars:[2,2,0]};
+    const s=readSave(JSON.stringify(old)),why=[id,act,x,z,under].join(' ');expect({done:s.done,act:s.act,phase:s.phase},why).toEqual({done:n,act,phase:'work'});
+    const m=new BoomMotion(BAY);m.restore(s);m.face=Math.PI;expect(m.basket.floor,why).toBeCloseTo(l.y-under,1);
+    const h=followHints(m,l,solids,40);expect(h.there,why+': '+h.words.join(' / ')).toBe(true);if(h.first)said.add(h.first);
+    const c=new BoomMotion(BAY),a=new BoomAssist();c.restore(s);c.face=Math.PI;let t=0;for(;t<40&&!seat(c.pose,l).ok;t+=1/40)c.step(1/40,a.next(1/40,c,{park:k,lamp:l,hand:new LampHand(l,aimAt(l)),act:null,shift,solids,crosser:null}).input,solids);expect(seat(c.pose,l).ok,'crew '+why).toBe(true);}}
+  console.log('old saves, shift',shift.id,tried,[...said]);expect(tried).toBeGreaterThan(8);expect([...said]).toContain('Up a bit more, until the lamp is in reach.');
  });
 });

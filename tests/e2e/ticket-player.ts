@@ -7,7 +7,7 @@ import {CASES,FORK_COURSES,LIFT_COURSES,LIFT_HOME,coneSolid,forkSteps,hallSolids
 import type {Stage} from '../../src/plant/training';
 import {ScissorAssist} from '../../src/scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect} from '../../src/scissor/scissor-motion';
-import {Crosser,lampById,lampSpot,type Walkway} from '../../src/scissor/scissor-plan';
+import {Crosser,lampById,lampSpot,reachSide,type Walkway} from '../../src/scissor/scissor-plan';
 /** Plays the two driven tickets with real hands: the stick or W A S D, R and F,
  * the space bar, and a drag across the picture for the lamp. It reads only what
  * the scene says about itself and never asks the crew. */
@@ -50,7 +50,8 @@ async function driveLift(page:Page,stage:Stage,on:On,tell:Tell){
    const s=await hands.look(),d=s.data;part=d.part;if(d.crew){const [cx,cz]=d.crew.split(',').map(Number),q=d.lift.split(',').map(Number);if(overlaps({x:cx,z:cz,hx:.2,hz:.2,yaw:0},liftRect({x:q[0],z:q[1],heading:q[2]})))throw new Error('Somebody is inside the lift: '+JSON.stringify(d));}if(d.phase!=='run'||part==='lamp'||part==='steady'&&Math.abs(Number(d.lift.split(',')[4]))<.02)break;await say(part);const [x,z,heading,floor,speed,steer]=d.lift.split(',').map(Number);Object.assign(m.pose,{x,z,heading,floor,speed,steer,rise:0});
    // The screen says stop there: take the hands off and let it stop.
    if(part==='steady'||part==='home'&&liftParked(c,m.pose)){await hands.hold({throttle:0,steer:0,lift:0});continue;}
-   if(part==='up'){await hands.hold({throttle:0,steer:0,lift:1});continue;}
+   // Up until it is in reach; gone past it, the screen says come down to it.
+   if(part==='up'){await hands.hold({throttle:0,steer:0,lift:reachSide(floor,lamp)>0?-1:1});continue;}
    if((d.lamp==='0')!==home){home=true;brain=new ScissorAssist();}const w=d.crew?d.crew.split(',').map(Number):null,todo={spot:home?c.park:lampSpot(lamp),hand:home?null:new LampHand(lamp,aimAt(lamp)),shift:c.shift,solids,crosser:w?walker(c.shift.walk!,w):null};
    let out=brain.next(last<0?.02:Math.min(.3,s.clock-last),m,todo);last=s.clock;while(out.thinking)out=brain.next(0,m,todo);if(out.lost)throw new Error('No way: '+JSON.stringify(d));
    await hands.hold({throttle:tap(on,out.input.throttle*(on==='keys'?.7:1),s.clock),steer:on==='keys'?nudge(out.input.steer,steer/LIFT.maxSteer):out.input.steer,lift:Math.abs(out.input.lift)>.12?Math.sign(out.input.lift):0});

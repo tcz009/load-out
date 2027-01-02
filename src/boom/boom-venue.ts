@@ -10,7 +10,7 @@ import {raverCrowd} from '../render/raver-crowd';
 import {LampRig,beamMaterial,discTexture,glow,words} from '../scissor/focus-venue';
 import {blueprintKitAsset} from '../truss/kit-bench';
 import {BOOM} from './boom-motion';
-import {BALLAST,BAY,BOX,FIELD,LAMPS,PA,ROOF,STAGE,STEPS,TOWER,TRUSSES,WASHES,lampSpot,type BlockKind,type Lamp,type Park,type ShiftPlan} from './boom-plan';
+import {BALLAST,BAY,BOX,FIELD,LAMPS,PA,ROOF,STAGE,STEPS,TOWER,TRUSSES,WASHES,lampById,lampSpot,plugAt,plugThumb,type BlockKind,type Lamp,type Park,type ShiftPlan} from './boom-plan';
 /** The field, the stage and its roof for Roof Lamps: approved kit art only,
  * fused or instanced so a phone can carry it. Footprints come from boom-plan. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -86,11 +86,13 @@ export class RoofVenue{
  /** The lamp's own power lead, in and out, and the safety wire over the truss. */
  private cables(l:Lamp){
   const y=TRUSSES[l.truss].bottom,black=new T.MeshStandardMaterial({color:0x14171b,roughness:.7}),wire=new T.MeshStandardMaterial({color:0xd5dbe0,roughness:.35,metalness:.4}),tube=(pts:T.Vector3[],r:number,m:T.Material)=>{const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,r,6),m);this.root.add(o);return o;};
-  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z-.01),V(l.x-.16,y-.2,l.z-.02),V(l.x-.05,y-.1,l.z)],.013,black),loose=new T.Group(),line=tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.05),V(l.x-.4,y-.44,l.z+.1)],.013,black),shape=(m:T.Mesh):Shape=>({p:(m.geometry.getAttribute('position').array as Float32Array).slice(),n:(m.geometry.getAttribute('normal').array as Float32Array).slice()});line.frustumCulled=false;loose.add(line);const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));this.seat(l,end,0);loose.add(end);this.root.add(loose);
+  const plugged=tube([V(l.x-.42,y+.02,l.z),V(l.x-.33,y-.16,l.z+.03),V(l.x-.27,y-.27,l.z+.07),V(l.x-.16,y-.24,l.z+.08)],.013,black),loose=new T.Group(),line=tube([V(l.x-.42,y+.02,l.z),V(l.x-.44,y-.22,l.z+.07),V(l.x-.4,y-.35,l.z+.14)],.013,black),shape=(m:T.Mesh):Shape=>({p:(m.geometry.getAttribute('position').array as Float32Array).slice(),n:(m.geometry.getAttribute('normal').array as Float32Array).slice()});line.frustumCulled=false;loose.add(line);const end=new T.Mesh(new T.CylinderGeometry(.026,.022,.1,10),new T.MeshStandardMaterial({color:0x2f8fe0,roughness:.5}));this.seat(l,end,0);loose.add(end);this.root.add(loose);
   const bond=tube([V(l.x+.03,y-.06,l.z),V(l.x+.12,y-.02,l.z+.03),V(l.x+.13,y+.1,l.z+.02),V(l.x+.05,y+.14,l.z)],.006,wire);this.wires.set(l.id,{plugged,loose,bond,end,hang:shape(line),home:shape(plugged),wire:line,at:0});this.homes.set(l.id,this.lamps.get(l.id)!.pan.position.clone());
  }
- /** How a lamp looks: `hung` 0 is off the truss (and out of sight), 1 is on its hook; `power` says whether its lead is in. */
- fit(id:number,hung:number,power:boolean,from:T.Vector3|null,lead=0){this.bring(this.lamps.get(id)!.lamp as Lamp,lead);const l=this.lamps.get(id)!,w=this.wires.get(id)!;l.pan.visible=hung>.02;w.plugged.visible=hung>=1&&power;w.loose.visible=!(hung>=1&&power);w.bond.visible=hung>=1;const h=this.homes.get(id)!;if(from&&hung<1)l.pan.position.copy(from).lerp(h,hung*hung*(3-2*hung));else l.pan.position.copy(h);}
+ /** How a lamp looks: `hung` 0 is off the truss, stood in the basket, 1 is on its hook; `from` is where it is while it is off; `power` says whether its lead is in. */
+ fit(id:number,hung:number,power:boolean,from:T.Vector3|null,lead=0){this.bring(this.lamps.get(id)!.lamp as Lamp,lead);const l=this.lamps.get(id)!,w=this.wires.get(id)!;l.pan.visible=!!from||hung>.02;w.plugged.visible=hung>=1&&power;w.loose.visible=!(hung>=1&&power);w.bond.visible=hung>=1;const h=this.homes.get(id)!;l.pan.position.copy(from&&hung<1?from:h);}
+ /** Its hook, where it hangs. */
+ hook(id:number){return this.homes.get(id)!;}
  /** Bring the loose lead up to the lamp: `n` 0 hangs free, 1 is home. */
  private bring(l:Lamp,n:number){
   const w=this.wires.get(l.id)!,e=n*n*(3-2*n);if(e===w.at)return;w.at=e;
@@ -98,9 +100,12 @@ export class RoofVenue{
   this.seat(l,w.end,e);
  }
  /** The plug sits on the end of its lead and turns up into the lamp. */
- private seat(l:Lamp,end:T.Object3D,e:number){const y=TRUSSES[l.truss].bottom,turn=2.3*e;end.rotation.z=turn;end.position.set(l.x-.4+.35*e+Math.sin(turn)*.05,y-.44+.34*e-Math.cos(turn)*.05,l.z+.1*(1-e));}
+ private seat(l:Lamp,end:T.Object3D,e:number){const q=plugAt(l,e);end.rotation.z=q.turn;end.position.set(q.x,q.y,q.z);}
  /** Where a hand holds the loose plug. */
  plug(id:number){return this.wires.get(id)!.end.position;}
+ plugPath(id:number){const l=lampById(id);return [0,.5,1].map(e=>{const q=plugAt(l,e);return V(q.x,q.y,q.z);});}
+ /** And which way a thumb lies along it: up while it hangs, towards the lamp once it is home. */
+ plugWay(id:number){return V(...plugThumb(this.wires.get(id)!.end.rotation.z));}
  /** A front tower that stands between the player and the basket goes see-through; it can still be touched. */
  see(side:0|1,clear:boolean,dt:number){const w=this.wings[side],m=w.group.children[0] as T.Mesh;w.show+=((clear?.13:1)-w.show)*Math.min(1,dt*7);const solid=w.show>.97;m.material=solid?this.paint:w.paint;w.paint.opacity=w.show;m.renderOrder=solid?0:8;}
  /** The roof comes off for the view from above. */
