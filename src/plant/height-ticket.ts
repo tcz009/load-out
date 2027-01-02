@@ -68,7 +68,7 @@ export class HeightTicket extends TicketRun{
  private rest(id:number){let a=this.rests.get(id);if(!a){const l=lampById(id),q=aimAt(l);a=id===this.job.c.lamp?{pan:q.pan+.12,tilt:Math.min(1.1,q.tilt+.3)}:q;this.rests.set(id,a);}return a;}
  protected draw(dt:number){
   const j=this.job,m=j.m,p=m.pose,run=this.phase==='run',won=this.phase==='done'&&this.passed&&this.after>.9;this.rig.pose(m,dt);
-  const want=won?.12:run&&j.part==='work'?.55:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
+  const want=won?.12:run&&j.part==='work'?.55:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.worklight=this.house);
   for(const l of LAMPS){const mine=l.id===j.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?won?1:j.done?.3:j.part==='work'?.35:0:0;const a=this.rest(l.id),b=aimAt(l),u=mine?smooth(j.work):0;rig.aim({pan:lerp(a.pan,b.pan,u),tilt:lerp(a.tilt,b.tilt,u)},won&&mine?1:0);}
   const tilt=this.venue.lamps.get(j.c.lamp)!.tilt;tilt.updateWorldMatrix(true,false);this.at=m.atop&&!j.done&&this.gone!=='down'?atLamp(tilt,{x:p.x,z:p.z,heading:p.heading,floor:TOWER.deck},PI-aimAt(this.lamp).pan,this.at,ROOM):null;
   this.climber?.pose(m,dt,run?this.input.throttle:0,this.at,this.jump);this.jump=false;this.cast.draw(dt,this.camera,this.renderer.domElement.height);

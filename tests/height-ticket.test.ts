@@ -24,6 +24,10 @@ describe('working at height ticket',()=>{
   const c=HEIGHT_COURSES[stage];
   it(stage+': starts, stands and finishes clear of everything, with the lamp in reach of both hands',()=>{for(const p of [c.start,c.park,towerSpot(c)])for(const s of [...heightSolids(c),...c.cones.map(coneSolid)])expect((s.y0??0)<TOWER.top&&overlaps(pushedRect(p),{x:s.x,z:s.z,hx:s.hx,hz:s.hz,yaw:s.yaw??0}),s.id+' '+JSON.stringify(p)).toBe(false);const up=lampById(c.lamp).y-TOWER.deck;expect(up).toBeGreaterThan(1.4);expect(up).toBeLessThan(1.54);});
   it(stage+': the crew do it cleanly in under 90 seconds',()=>{const r=crew(newHeightJob(stage));expect(r.hits).toEqual([]);expect(r.ok).toBe(true);if(process.env.TELL)process.stderr.write(stage+' '+r.time.toFixed(0)+'\n');expect(r.time).toBeLessThan(90);});
+  it(stage+': a slow thumb still gets between the cones without touching one',()=>{
+   // Up to a third of a second behind what they see, and a wobble on the stick.
+   for(const late of [0,4,8,13]){const j=newHeightJob(stage),b=new HeightCrew(),asked:TowerInput[]=[],hit:string[]=[];let t=0;for(;t<150&&j.part!=='done';t+=DT){const o=b.next(DT,j,1e9).input;asked.push({...o,steer:Math.max(-1,Math.min(1,o.steer+(o.throttle?.15*Math.sin(t*2.3):0)))});runHeight(j,DT,asked[asked.length-1-late]??idle);for(const e of j.told.splice(0))if(e.kind==='cone')hit.push(e.id+' '+t.toFixed(0)+' '+j.part);}expect(hit,late+' late').toEqual([]);expect(j.part,late+' late').toBe('done');}
+  });
   it(stage+': the crew finish it from wherever it has been left',()=>{
    let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
    for(let n=0;n<8;n++){const j=newHeightJob(stage),b=new HeightCrew(),stop=1+rnd()*50;for(let t=0;t<stop&&j.part!=='done';t+=DT)runHeight(j,DT,b.next(DT,j,1e9).input);for(let k=0;k<4;k++){const i={throttle:rnd()*2-1,steer:rnd()*2-1,climb:rnd()<.4?rnd()*2-1:0,hold:rnd()<.3};for(let t=0;t<1.6;t+=DT)runHeight(j,DT,i);}for(let t=0;t<1.5;t+=DT)runHeight(j,DT,idle);j.told=[];const r=crew(j);expect(r.ok,'try '+n+' from '+stop.toFixed(0)+' '+r.hits.join()).toBe(true);}

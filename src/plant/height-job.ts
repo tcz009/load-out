@@ -11,9 +11,9 @@ import type {Stage} from './training';
 export type HeightCourse={shift:ShiftPlan;lamp:number;start:Spot;park:Spot;cones:readonly Pt[]};
 const PI=Math.PI,gate=(x:number,z:number,half:number):Pt[]=>[{x,z:z-half},{x,z:z+half}],hall=(blocks:readonly Block[],lamp:number,walk:Walkway|null):ShiftPlan=>({id:1,name:'',brief:'',lamps:[lamp],blocks,walk,doors:null,ring:.5,spot:.2,creep:0});
 export const HEIGHT_COURSES:Record<Stage,HeightCourse>={
- practice:{shift:hall(SHIFTS[0].blocks,1,null),lamp:1,start:{x:6.4,z:6,heading:-2.3},park:{x:3.4,z:5.6,heading:PI},cones:gate(4.4,4.3,1.35)},
- assessment:{shift:hall(SHIFTS[0].blocks.filter(b=>b.x>-7),2,{from:{x:1.35,z:3.4},to:{x:1.35,z:10},wait:4,start:.3}),lamp:2,start:{x:7.4,z:6,heading:-PI/2},park:{x:-3.6,z:5.8,heading:PI},cones:[...gate(5,5.7,1.3),...gate(-.9,4.6,1.3)]},
- contract:{shift:hall(SHIFTS[1].blocks,2,{from:{x:1.35,z:3.4},to:{x:1.35,z:12.4},wait:3,start:.3}),lamp:2,start:{x:7.6,z:6.2,heading:-PI/2},park:{x:-4.1,z:6.2,heading:PI},cones:gate(-.9,4.6,1.15)},
+ practice:{shift:hall(SHIFTS[0].blocks,1,null),lamp:1,start:{x:6.4,z:6,heading:-2.3},park:{x:3.4,z:5.6,heading:PI},cones:gate(4.4,4.3,1.65)},
+ assessment:{shift:hall(SHIFTS[0].blocks.filter(b=>b.x>-7),2,{from:{x:1.35,z:3.4},to:{x:1.35,z:10},wait:4,start:.3}),lamp:2,start:{x:7.4,z:6,heading:-PI/2},park:{x:-3.6,z:5.8,heading:PI},cones:[...gate(5,5.7,1.5),...gate(-.9,4.6,1.5)]},
+ contract:{shift:hall(SHIFTS[1].blocks,2,{from:{x:1.35,z:3.4},to:{x:1.35,z:12.4},wait:3,start:.3}),lamp:2,start:{x:7.6,z:6.2,heading:-PI/2},park:{x:-4.1,z:6.2,heading:PI},cones:gate(-.9,4.6,1.35)},
 };
 /** Square to the stage, just behind the lamp. */
 export const towerSpot=(c:HeightCourse):Spot=>{const l=lampById(c.lamp);return {x:l.x,z:l.z+.75,heading:PI};};
@@ -51,6 +51,6 @@ export class HeightCrew{
   if(j.part==='work')return {input:{...o,hold:true},lost:false};
   if(j.part==='climb')return {input:{...o,climb:1},lost:false};if(j.part==='down')return {input:{...o,climb:-1},lost:false};if(j.part==='done')return {input:o,lost:false};
   const x=j.cross,near=x&&Math.hypot(x.x-m.pose.x,x.z-m.pose.z)<3.4,ahead=near&&((x.x-m.pose.x)*Math.sin(m.pose.heading)+(x.z-m.pose.z)*Math.cos(m.pose.heading))>.2;if(x&&!x.walking)x.stay(1);
-  const i=this.push.next(dt,m,j.done?c.park:towerSpot(c),[...j.fixed,...j.cones],budget);if(ahead&&x.walking)return {input:o,lost:this.push.lost};return {input:{...o,...i},lost:this.push.lost};
+  /* and room is left where somebody stands waiting to cross */const stand=x?[x.path.from,x.path.to].map(q=>({...x.solid(),...q})).filter(q=>!overlaps(pushedRect(m.pose),{...q,yaw:0})):[],i=this.push.next(dt,m,j.done?c.park:towerSpot(c),[...j.fixed,...j.cones,...stand],budget);if(ahead&&x.walking)return {input:o,lost:this.push.lost};return {input:{...o,...i},lost:this.push.lost};
  }
 }

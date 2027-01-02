@@ -48,6 +48,8 @@ export abstract class TicketRun{
  protected phase:'brief'|'run'|'done'='brief';protected faults:Fault[]=[];/** the crew drove some of it */protected helped=false;/** seconds since the picture opened, and seconds driven */protected time=0;protected clock=0;/** seconds since it ended */protected after=0;protected passed=false;
  protected cut=true;protected viewAt=0;protected holding=false;protected pointers=new Set<number>();protected readonly reduced:boolean;protected dead=false;
  protected abstract readonly views:readonly string[];
+ /** Indoors: the lamps in the roof, 1 for work and 0 for the show. */
+ protected worklight=1;
  private readonly quality:JobQuality;private readonly abort=new AbortController();private readonly observer:ResizeObserver;private raf=0;private last=0;private eye=V(0,6,-8);private target=V(0,1,0);private wantedEye=V(0,0,0);private wantedTarget=V(0,0,0);private note='';private noteTime=0;private bad=false;private words='';private gaugeWas='';private soundOpen=false;private card=false;private result:ReturnType<TicketHost['record']>|null=null;private holdWas='';private raised=0;
  constructor(container:HTMLElement,protected readonly host:TicketHost,protected readonly machine:Driven,exposure:number,/** the levers this machine has */pad=DRIVE_PAD){
   const {audio,course}=host;this.reduced=host.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,7 +59,7 @@ export abstract class TicketRun{
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p>'+CREW_ROW+'<p class="tr-sign" hidden></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+crewPad(pad)
    +'<button type="button" class="sl-clamp" data-tr-hold aria-label="Hold" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b></b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card tr-card" hidden></div>';
   this.view=this.q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,this.q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+NAMES[machine]);this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});const hall=machine==='scissor'||machine==='height';siteLit(this.renderer,hall?'hall':'outdoors',{throws:true,...hall?{house:()=>this.worklight}:{}});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:exposure});this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D training yard with a '+NAMES[machine]);this.view.append(this.renderer.domElement);
   this.quality=new JobQuality('ticket-'+machine,this.renderer,this.scene,1.5,()=>this.resize());
   container.append(this.root);const signal=this.abort.signal;
   this.controls=new DriveControls(this.root,this.view,this.renderer.domElement,signal,{driving:()=>this.phase==='run',manual:()=>this.manual(),press:k=>this.press(k),escape:()=>this.press('exit'),leaving:()=>this.letGo()});

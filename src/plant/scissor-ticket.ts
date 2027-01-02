@@ -95,7 +95,7 @@ export class ScissorTicket extends TicketRun{
  private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
  protected draw(dt:number){
   const p=this.motion.pose,run=this.phase==='run',won=this.phase==='done'&&this.passed&&this.after>.9,lit=this.part==='lamp'||won;
-  const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.house);
+  const want=won?.12:this.part==='lamp'&&run?.3:run&&this.high>.5?.6:1;this.house+=(want-this.house)*Math.min(1,dt*3);this.venue.house(this.worklight=this.house);
   for(const l of LAMPS){const mine=l.id===this.c.lamp,rig=this.venue.lamps.get(l.id)!;rig.level=mine?lit?1:this.done?.22:0:0;rig.aim(mine?this.aim??this.hand?.aim??this.rest(l.id):this.rest(l.id),won&&mine?1:0);}
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(run&&this.part==='lamp'&&this.hand){this.venue.lamps.get(this.c.lamp)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
   this.rig.lampWork=this.atLamp=lamp&&!this.stood.wanted?atLamp(this.venue.lamps.get(this.c.lamp)!.tilt,p,lamp.yaw,this.atLamp):null;this.stood.see(this.rig.skin,!!this.atLamp,dt);this.rig.sync(dt,p,run?this.levers:STILL,lamp,this.time,this.reduced);this.cast.draw(dt,this.camera,this.renderer.domElement.height);if(run)this.rig.sound(this.host.audio,dt,p);
