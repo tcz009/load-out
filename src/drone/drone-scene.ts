@@ -13,6 +13,7 @@ import {CASE_LONG,CityYard,VAN,baySpot,deckSpot,stagedSpot,type Spot} from './ci
 import {ShowFx} from '../fx/show-fx';
 import {fxQuality} from '../fx/fx-core';
 import {DRONE_SHOW} from '../fx/drone-show';
+import {frameTo,watchView} from '../venues/clear-view';
 const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -20,7 +21,7 @@ const COLORS=[0xffd26a,0x4ee8fa,0xf784cf];
 export type DroneView='crew'|'show';
 export class DroneScene{
  private world=new T.Scene();private camera=new T.PerspectiveCamera(46,1,.1,140);
- private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:ResizeObserver;
+ private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:{disconnect():void};
  private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
  private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private lastFrame=0;private raf=0;private dirty=true;
  private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
@@ -58,7 +59,7 @@ export class DroneScene{
       #include <colorspace_fragment>
     }`
   });this.points=new T.Points(geo,pointMaterial);this.points.frustumCulled=false;this.show.add(this.points);
-  this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('crew');this.raf=requestAnimationFrame(()=>this.loop());
+  this.ro=watchView(host,()=>this.resize(),()=>{frameTo(this.camera,host);this.dirty=true;});this.resize();this.focus('crew');this.raf=requestAnimationFrame(()=>this.loop());
   void this.loadCases();
  }
  private buildWork(){
@@ -119,7 +120,7 @@ export class DroneScene{
   const festoon=new T.MeshBasicMaterial({color:0xffd38b});for(let i=0;i<22;i++){for(const x of [-10.3,10.3])box(this.show,festoon,.09,.10,.09,x,.95,-4+i*.63);}
   const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x6782a8,size:.07,transparent:true,opacity:.55})));
  }
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=(this.city?.55:1)*Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);frameTo(this.camera,this.host);(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=(this.city?.55:1)*Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
  focus(view:DroneView){this.view=view;const city=this.city;this.venue.crew.visible=city&&view==='crew';this.venue.show.visible=city&&view==='show';this.gate.visible=!city;for(const l of this.lamps)l.visible=!city;this.world.fog=city&&view==='crew'?this.fog:null;this.camera.fov=city?CITY_CAMERA[view].fov:46;this.camera.updateProjectionMatrix();
   this.work.visible=view==='crew';this.show.visible=view==='show';this.host.dataset.view=view;this.world.background=view==='show'?this.night:this.day;this.sun.intensity=view==='show'?1.05:2.6;this.hemi.intensity=view==='show'?1.22:1.6;this.renderer.shadowMap.enabled=view==='crew';
   if(view==='show'){this.camera.position.set(0,8,31.5);this.orbit.target.set(0,10.5,-9);this.orbit.maxPolarAngle=Math.PI*.57;}else{this.camera.position.set(16,13,18);this.orbit.target.set(-1,0,0);this.orbit.maxPolarAngle=Math.PI*.49;}

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob,details} from './helpers';
 import {byHand,put,saved} from './wheelie-player';
 test.use({serviceWorkers:'block'});
 test('Big Wheelie shifts: split trucks, a dark pod put right with the right spare, and each shift kept',async({page},info)=>{
@@ -20,7 +20,7 @@ test('Pontoon variants use actual alternate plan and return tagged batches',asyn
  const root=page.getByTestId('pontoon-job'),view=root.locator('.pontoon-view'),selector=root.getByLabel('Pontoon shift'),a=(name:string,id?:number)=>root.locator('[data-pontoon-action="'+name+'"]'+(id===undefined?'':'[data-id="'+id+'"]'));
  await expect(selector).toBeEnabled({timeout:60000});
  for(const variant of ['single-quay','night-turnaround'] as const){
-  await selector.selectOption(variant);const night=variant==='night-turnaround',n=night?4:3,order=night?[1,3,5,0,2,4]:[0,1,2,3,4,5];
+  await details(root);await selector.selectOption(variant);const night=variant==='night-turnaround',n=night?4:3,order=night?[1,3,5,0,2,4]:[0,1,2,3,4,5];
   await a('unload',1).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Wrong load');for(let i=0;i<n;i++)await a('unload',i).click();
   await expect(view).toHaveAttribute('data-layout',variant);await a('place',night?0:3).click();await expect(root.locator('[data-pontoon=message]')).toContainText('Not connected');
   await page.screenshot({path:info.outputPath(variant+'-plan.png')});

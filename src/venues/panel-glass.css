@@ -1,0 +1,70 @@
+/* The picture is the whole screen and the controls stand on it (panel-glass.ts). Only in live play: a briefing, a result or a
+   list of shifts keeps its solid panel. The dressing itself is the forklift jobs' own (glass-controls.css). */
+.glass-more{display:none}
+.glass-panel[data-live=true]{padding:0;overflow:hidden;--l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--b:max(8px,env(safe-area-inset-bottom));--side:min(300px,46vw)}
+.glass-panel[data-live=true] .vt-body.vt-body.vt-body{position:absolute;inset:0;display:block;max-width:none;margin:0;overflow:visible}
+.glass-panel[data-live=true] .vt-view.vt-view.vt-view{position:absolute;inset:0;z-index:0;width:auto;height:auto;min-height:0;max-height:none;border:0;border-radius:0}
+.glass-panel[data-live=true] .vt-viewtag{display:none}
+/* The top row. */
+.glass-panel[data-live=true] .vt-head.vt-head{position:absolute;z-index:5;inset:0 0 auto;max-width:none;margin:0;gap:4px;justify-content:flex-start;align-items:flex-start;padding:max(6px,env(safe-area-inset-top)) var(--r) 0 var(--l);pointer-events:none}
+.glass-panel[data-live=true]:not([data-sheet=true]) .vt-head>div{display:none}
+.glass-panel[data-live=true] .vt-head>button{flex:none;min-width:44px;white-space:nowrap;pointer-events:auto}
+.glass-panel[data-live=true] .vt-head>button:last-child{margin-left:auto!important}
+.glass-panel[data-live=true] .glass-more{display:block}.glass-panel.glass-folds[data-live=true]:not([data-sheet=true]) .vt-head>.glass-crew.glass-crew{display:block}
+.glass-panel[data-live=true] .glass-more[aria-expanded=true]{background:#ffce49d9;background-clip:padding-box;color:#142038;text-shadow:none}
+/* The camera buttons. */
+.glass-panel[data-live=true] :is(.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools){position:absolute;z-index:4;inset:var(--row-t,54px) var(--r) auto var(--l);display:flex;gap:4px;width:auto;max-width:none;pointer-events:none}
+.glass-panel[data-live=true] :is(.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools) button{flex:1 1 0;min-width:44px;min-height:44px;padding:2px;font-size:12px;line-height:1.1;pointer-events:auto}
+.glass-panel[data-live=true] .rv-look.rv-look{top:var(--row-t,54px);right:var(--r);z-index:4}
+@media(orientation:landscape){
+ .glass-panel[data-live=true] :is(.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools){top:max(6px,env(safe-area-inset-top));left:var(--row-l,160px);right:var(--row-r,110px);justify-content:center}
+ .glass-panel[data-live=true] :is(.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools) button{max-width:130px}
+ .glass-panel[data-live=true] .rv-look.rv-look{top:max(6px,env(safe-area-inset-top));right:var(--row-r,110px)}
+}
+/* The panel lets the picture through: new words at the top, what you press at the bottom. Sideways it is the right hand side. */
+.glass-panel[data-live=true]:not([data-sheet=true]) .vt-panel.vt-panel.vt-panel{position:absolute;z-index:3;inset:var(--under,104px) 0 0;display:flex;flex-direction:column;gap:5px;box-sizing:border-box;min-height:0;max-height:none;padding:2px var(--r) var(--b) var(--l);overflow:visible;background:none;border:0;border-radius:0;pointer-events:none}
+@media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) .vt-panel.vt-panel.vt-panel{left:auto;width:calc(var(--side) + var(--r));padding-left:0}}
+.glass-panel[data-live=true]:not([data-sheet=true]) .vt-panel:before{content:"";order:3;flex:1 1 0}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass]{flex-shrink:0}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=more],.glass-panel[data-live=true] [data-glass][hidden],.glass-panel[data-live=true] [data-glass=note]:empty{display:none!important}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=words]{order:1;margin:0;padding:4px 9px;border-left:0;border-radius:9px;background:#0d1a3399;color:#fff;text-shadow:var(--dark)}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=words] :is(h3,p,small,span){color:inherit}
+.glass-panel[data-live=true]:not([data-sheet=true]) :is(h3[data-glass=words],[data-glass=words] h3){font-size:15px;line-height:1.2}
+.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]:not(h3,:has(h3)),.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]>:not(h3){display:none}
+.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] [data-glass=words]{padding-block:0;background:none}
+.glass-panel[data-live=true]:not([data-sheet=true])[data-words=small] :is(h3[data-glass=words],[data-glass=words] h3){font-size:12.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=crew]{order:2}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=note]{order:4;margin:0;padding:6px 10px;min-height:0;border-radius:9px;background:#0b1a2df2}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]{order:5;flex:0 1 auto;min-height:0;max-height:34svh;margin:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto}
+@media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]{max-height:none}}
+.glass-panel[data-live=true] .pt-crew button{pointer-events:auto}
+/* Words that go with what you press: a soft plate of their own. */
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play] :is(p,small,.rv-next,.rv-count,.sp-info,.sp-what):not(button *){text-shadow:var(--dark)}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play] :is(.rv-next,.sp-info){background:#0d1a3373;border-radius:9px;padding:5px 9px}
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]>:is(p,small){padding:2px 8px;border-radius:7px;background:#0d1a3373;color:#fff}
+/* Buttons: see-through with a clear edge. The one big "do it now" keeps its colour, and so does a warning: their own rules are stronger. */
+section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) button:where(:not(.vt-target,.rv-mark,.glass-more[aria-expanded=true])),section.glass-panel:where([data-live=true]:not([data-sheet=true])) :where([data-glass=play],[data-glass=crew]) button:where(:not(.rv-desk button,.sp-spray,.tour-live-incident button)){border:1.5px solid var(--edge);background:#0d1a3399;color:#fff;text-shadow:var(--dark);transition:opacity var(--fade)}
+section.glass-panel:where([data-live=true]) :where(.vt-head,.vt-view,.vt-views) button:where(:not(.vt-target,.rv-mark,.glass-more[aria-expanded=true])){background:#0d1a3366}
+.glass-panel[data-live=true] .vt-head .job-guide-button.job-guide-button{background:#0d1a3366!important;border:1.5px solid var(--edge)!important;text-shadow:var(--dark);transition:opacity var(--fade)}
+.glass-panel[data-live=true][data-awake=false] :is(.vt-head,.drone-views,.pontoon-views,.stadium-views,.tour-cameras,.vt-views,.ce-tools) button:not(:focus-visible),.glass-panel[data-live=true][data-awake=false] .rv-look:not(:focus-visible){opacity:.32}
+/* On foot: push with the left thumb, the rest under the right one. */
+.glass-panel[data-live=true]:not([data-sheet=true]) [data-glass=play]:has(.sp-hands){max-height:none;overflow:visible;pointer-events:none}.glass-panel[data-live=true]:not([data-sheet=true]) .sp-hands{align-items:flex-end;justify-content:space-between;pointer-events:none}.glass-panel[data-live=true] .sp-hands :is(.sp-stick,button){pointer-events:auto}
+.glass-panel[data-live=true]:not([data-sheet=true]) .sp-side{flex:0 1 190px}
+@media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) .sp-hands{justify-content:flex-end}.glass-panel[data-live=true]:not([data-sheet=true]) .sp-stick{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}.glass-panel[data-live=true]:has(.sp-stick){--side:min(190px,34vw)}}
+/* The crew's three buttons fold behind Crew, and stay out while the crew have the job. */
+.glass-panel[data-live=true]:not([data-sheet=true],[data-crew-open=true],[data-hands=watch]) :is(.pt-crew,.rv-controls>.crew-bar){display:none!important}
+/* Long lists roll inside one frame, not two. */
+.glass-panel[data-live=true]:not([data-sheet=true]) :is(.stadium-stock,.tour-choices){max-height:none}
+.glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices{max-height:22svh}
+@media(orientation:landscape){.glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices{max-height:none}}
+.glass-panel[data-live=true]:not([data-sheet=true]) :is(.stadium-pitch,.stadium-hands,.ce-show-ops){margin:0;background:#0d1a3373;border-color:#ffffff40;text-shadow:var(--dark)}
+.glass-panel[data-live=true]:not([data-sheet=true]) .vt-drive{background:none;border:0;padding:0;align-items:flex-end;pointer-events:none}.glass-panel[data-live=true]:not([data-sheet=true]) .vt-drive-text{padding:5px 9px;border-radius:9px;background:#0d1a3373;text-shadow:var(--dark)}.glass-panel[data-live=true] .vt-dpad{pointer-events:auto}
+.glass-panel[data-live=true]:not([data-sheet=true]) .vt-choices:empty,.glass-panel[data-live=true]:not([data-sheet=true]) .tour-choices:empty{display:none}
+/* Own Your Event: only the call to make next. */
+.glass-panel[data-live=true]:not([data-sheet=true]) .ce-live{padding:0;background:none;border:0}.glass-panel[data-live=true]:not([data-sheet=true]) .ce-live>:not(.ce-show-ops),.glass-panel[data-live=true]:not([data-sheet=true]) .ce-show-ops>:not(strong,small,[data-ce=show-actions]){display:none!important}
+/* Details: the whole panel, solid, over the picture. */
+.glass-panel[data-live=true][data-sheet=true] .vt-head.vt-head{background:#0b182bf2;padding-bottom:6px;align-items:center}.glass-panel[data-sheet=true] .vt-head>div{flex:1 1 0;min-width:0;order:-1}.glass-panel[data-live=true][data-sheet=true] .vt-head :is(h2,p){font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.glass-panel[data-live=true][data-sheet=true] .vt-head :is(p,small){font-size:10px}
+.glass-panel[data-live=true][data-sheet=true] .vt-panel.vt-panel.vt-panel{position:absolute;z-index:4;inset:auto var(--r) var(--b) var(--l);box-sizing:border-box;min-height:0;max-height:min(58svh,calc(100svh - var(--under,104px) - 12px));overflow:auto;overscroll-behavior:contain}.glass-panel[data-live=true][data-sheet=true] .vt-panel>*{flex-shrink:0}.glass-panel[data-live=true][data-sheet=true] .vt-panel.vt-panel>footer{position:static}
+@media(orientation:landscape){.glass-panel[data-live=true][data-sheet=true] .vt-panel.vt-panel.vt-panel{top:var(--under,60px);left:auto;width:min(360px,56vw);max-height:none}}
+/* Somebody who asked their phone for more contrast gets solid controls that stay. */
+@media(prefers-contrast:more){section.glass-panel[data-live=true] :is(.vt-head,.vt-view,.vt-views,[data-glass=play],[data-glass=crew]) button:not(.rv-mark,.vt-target,.rv-main,.sp-take,.sp-spray,.drone-primary,.pontoon-primary,.rv-desk button,[data-stadium]){background:#0d1a33!important;color:#fff!important}.glass-panel[data-live=true]:not([data-sheet=true]) :is([data-glass=words],.rv-next,.sp-info,.vt-drive-text,.stadium-pitch,.stadium-hands,.ce-show-ops){background:#0d1a33e6!important}.glass-panel[data-live=true][data-awake=false] button{opacity:1!important}}

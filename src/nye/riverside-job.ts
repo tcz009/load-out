@@ -11,6 +11,7 @@ import {COMPLETE,crewTasks,finishTask,initialRiverside,loadRiverside,nextTask,op
 import '../venues/venue-job.css';
 import './riverside.css';
 import {CrewShiftTurn} from './crew-shift';
+import {PanelGlass} from '../venues/panel-glass';
 /** The riverside shift's screen: numbered marks over the 3D bank while kit moves,
  * and Jim on the comms calling a made-up show desk at midnight. Game cues only. */
 const NAMES:Record<Kit,string>={fence:'FENCE RUN',dolly:'LIGHTING DOLLY',cable:'CABLE RUN',ramp:'CABLE RAMP',mat:'MAT',extinguisher:'EXTINGUISHER',flame:'FLAME UNIT'};
@@ -25,7 +26,7 @@ export class RiversideJob{
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job';this.root.dataset.testid='riverside-job';
   this.root.innerHTML='<header class="vt-head"><div><small>NEW YEAR’S EVE · RIVERSIDE</small><h2>Pyro Crew &amp; lights</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole site</button></div><aside class="vt-panel rv-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="pt-crew"></div><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');
+  host.append(this.root);document.body.classList.add('has-vt-job');new PanelGlass(this.root,{live:d=>!!d.stage&&d.stage!=='complete',play:'.rv-controls',words:'.rv-steps,h3,p[data-rv-text=brief],.rv-jim',notes:'.rv-message',crew:true},this.ac.signal);
   // The line on screen is always shown, so the shared subtitle has nothing to add.
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});this.chat=new CrewChat(audio,'riverside');this.finale=new NyeFinaleAudio(audio);
   const on={signal:this.ac.signal};

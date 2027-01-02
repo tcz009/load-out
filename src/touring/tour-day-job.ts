@@ -29,6 +29,8 @@ import {applyFestivalStory,chapterFor,loadFestivalStory,saveFestivalStory,showFo
 import '../venues/venue-job.css';
 import './tour-day.css';
 import {setHtml} from '../ui/steady-text';
+import {clearOf,frameTo,watchView} from '../venues/clear-view';
+import {PanelGlass} from '../venues/panel-glass';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 /** The one trunk carries stands as well: only an act with a kit has drums in it. */
@@ -50,7 +52,7 @@ export class TourDayJob {
  readonly root:HTMLElement;
  private state=loadTour();private story:FestivalStory|null=null;private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
  private renderer!:T.WebGLRenderer;private control!:OrbitControls;private models=new CreativeScene();private terrain!:VenueScene;
- private venueDraft=newDraft('field',197993,true);private view:HTMLElement;private observer!:ResizeObserver;private raf=0;
+ private venueDraft=newDraft('field',197993,true);private view:HTMLElement;private observer!:{disconnect():void};private raf=0;
  private active=true;private ready=false;private busy=false;private selected:Move|null=null;private note='';private message='';private dirty=true;
  private currentItems=new Map<number,CreativeItem>();private van?:VehicleRig;private vanId='';private packed=new Map<string,T.Group>();
  private marker:T.Mesh;private transfer?:T.Group;private transferId='';private faultMarker:T.Mesh;private faultKit?:T.Group;private visibleFault='';private ac=new AbortController();private live=false;private speechPhase='';private voiceTimer=0;
@@ -60,6 +62,7 @@ export class TourDayJob {
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
   this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div><div class="tour-tea" data-tour="tea" hidden><i data-tour="tea-dark"></i><p data-tour="tea-wait">The kettle’s on…</p><button data-tour-action="tea-skip" data-tour="tea-skip">Skip</button></div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story</button></div><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><details class="vt-manifest"><summary>What goes back</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Made up for play. Not real site instructions.</p><button data-tour-action="restart" data-tour="restart">Start again</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
+  new PanelGlass(this.root,{live:d=>!!d.phase&&d.phase!=='complete'&&d.tea!=='on'&&!['handover','chapter-complete'].includes(d.storyPhase??''),play:'.tour-live-incident,.tour-choices,.tour-actions',words:'.tour-brief,.vt-comms',notes:'.tour-message',brief:true},this.ac.signal);
   this.marker=new T.Mesh(new T.RingGeometry(.7,.98,40),new T.MeshBasicMaterial({color:0xffd45d,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.world.add(this.marker);
   this.faultMarker=new T.Mesh(new T.SphereGeometry(.25,12,8),new T.MeshBasicMaterial({color:0xff593e}));this.faultMarker.position.set(-4,MAIN.deck+.7,-12);this.faultMarker.visible=false;this.world.add(this.faultMarker);
   this.bind();this.render();void afterSceneShell().then(()=>{if(!this.active)return;try{this.startScene();}catch(error){console.error('Tour renderer failed',error);this.get('scene-loading').textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
@@ -68,13 +71,13 @@ export class TourDayJob {
   this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{throws:true,only:s=>s===this.world,hour:()=>this.terrain?.dusk??0});keepPicture(this.renderer);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);this.control.addEventListener('start',()=>{this.viewBefore=null;});
   const spec={...seedVenue(197993,'field'),tasks:[]};this.terrain=new VenueScene(spec,true);this.world.add(this.models.group);
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();this.focus('wide');
+  this.observer=watchView(this.view,()=>this.resize(),()=>{frameTo(this.camera,this.view);this.dirty=true;});this.resize();this.focus('wide');
   // Do not draw an empty terrain or half-built kit while startup is in flight.
   void this.initialise();
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-tour="'+name+'"]')!;}
  private button(name:string){return this.get(name) as HTMLButtonElement;}
- private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.tea?.resize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
+ private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.tea?.resize(w,h);frameTo(this.camera,this.view);this.renderer.setSize(w,h,false);this.dirty=true;}
  private async initialise(){
   try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await afterSceneShell();if(!this.active)return;await this.sync();if(!this.active)return;await afterSceneShell();if(!this.active)return;
    this.jim=new SiteJim(this.world,{...JIM,kit:this.options.crewKit,reducedMotion:this.options.reducedMotion===true||this.reduced,voice:()=>this.audio.getVoicePlaybackState()});
@@ -410,7 +413,7 @@ export class TourDayJob {
   if(this.tea){const dt=Math.min(.1,(now-this.previousTime)/1000),tea=this.tea;this.previousTime=now;if(!document.hidden){tea.update(dt);this.renderer.render(tea.scene,tea.camera);this.get('tea-dark').style.opacity=tea.fade.toFixed(3);this.root.dataset.teaBeat=tea.state.beat;if(tea.finished)this.endTea();}this.raf=requestAnimationFrame(()=>this.loop());return;}
   if(document.hidden||now-this.previousTime<45){this.raf=requestAnimationFrame(()=>this.loop());return;}const dt=Math.min(.05,(now-this.previousTime)/1000);this.previousTime=now;
   this.control.update();const night=['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(this.state.phase);if(this.ready&&this.terrain.tick(this.world,dt,now/1000,night))this.dirty=true;if(this.live&&this.models.tick(now/1000))this.dirty=true;if(this.van){this.van.setCameraSide(this.camera.position.x-YARD_X);this.van.update(dt);}
-  if(this.selected){const projected=this.marker.position.clone().project(this.camera),target=this.get('target');const x=(projected.x+1)*this.view.clientWidth/2,y=(1-projected.y)*this.view.clientHeight/2;target.style.left=Math.max(44,Math.min(this.view.clientWidth-44,x))+'px';target.style.top=Math.max(55,Math.min(this.view.clientHeight-70,y))+'px';}
+  if(this.selected){const projected=this.marker.position.clone().project(this.camera),target=this.get('target');const x=(projected.x+1)*this.view.clientWidth/2,y=(1-projected.y)*this.view.clientHeight/2;const c=clearOf(this.view);target.style.left=Math.max(c.x+60,Math.min(c.x+c.w-60,x))+'px';target.style.top=Math.max(c.y+28,Math.min(c.y+c.h-28,y))+'px';}
   this.showSpeaker(dt);
   if(this.jim?.update(dt,now/1000,this.camera)&&!this.reduced)this.dirty=true;
   if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;this.drunk?.dispose();this.drunk=null;}this.raf=requestAnimationFrame(()=>this.loop());

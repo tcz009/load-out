@@ -5,7 +5,7 @@ import {initialPontoon} from '../../src/pontoon/pontoon-state';
 import {STADIUM_KEY,initialStadium,movePitch,pitchAction} from '../../src/stadium/stadium-changeover-state';
 /* Tommy, 2 January: "We wanna see as much of the screen as possible". The jobs that had their controls in a panel beside the
  * picture: while you work the picture is the whole screen and the controls stand on it. A picture of every moment is kept. */
-const BEFORE=true,SIZES=[[390,844],[844,390],[320,568],[667,375],[568,320]] as const,LONG={timeout:120000};
+const BEFORE=false,SIZES=[[390,844],[844,390],[320,568],[667,375],[568,320]] as const,LONG={timeout:120000};
 type Moment={name:string;save?:[string,object][];go?(s:Locator,p:Page):Promise<unknown>;/** the panel stays as it was */solid?:boolean};
 type Job={name:string;open:string;root:string;ready:string;moments:Moment[]};
 const pitch=()=>{let s=initialStadium();for(let i=0;i<20;i++){const p=pitchAction(s);if(!p)break;s=movePitch(s,p.id);}return s;};
