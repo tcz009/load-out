@@ -1,7 +1,7 @@
 import {CRANE,under} from '../crane/crane-motion';
 import {craneTarget,type CraneJob} from './crane-job';
 /** The picture on the crane ticket, as plain numbers so it can be measured. It
- * looks out along the boom, so right is always right and up is always further
+ * looks out past the boom, so right is always right and up is always further
  * out, from high on the side the hook is going to: the boom stays at the edge,
  * and the hook, what is on it and where it goes are all in front of you. */
 export type P3={x:number;y:number;z:number};export type View={eye:P3;target:P3;fov:number};
@@ -10,16 +10,22 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const along=(slew:number,p:{x:number;z:number})=>{const s=Math.sin(slew),c=Math.cos(slew),x=p.x,z=p.z-CRANE.slewZ;return {out:x*s+z*c,right:-x*c+z*s};};
 /** Where the hook is off to. */
 export const craneAim=(j:CraneJob):P3=>{const t=craneTarget(j);if(t)return {...t,y:j.part==='hook'?.3:j.c.mark.y};const u=under(j.c.start.slew,j.c.start.r);return {...u,y:j.part==='home'?3.6:1};};
-/** Which side to stand: -1 left, 1 right. It keeps its side until there is a good reason to change. */
-export const craneSide=(j:CraneJob,was:number)=>{/* on the way home it stays where it is: to change over is to look through the boom */if(j.part==='home'&&was)return was;const q=along(j.m.pose.slew,craneAim(j));return q.right>1?1:q.right<-1?-1:was||1;};
+/** Which side to stand: -1 left, 1 right, always the side the hook is off to. It keeps its side until there is a good reason to change. */
+export const craneSide=(j:CraneJob,was:number)=>{const q=along(j.m.pose.slew,craneAim(j));return q.right>1?1:q.right<-1?-1:was||1;};
+/** What the picture has free between the buttons, the stick and the levers: -1 to 1, left to right and bottom to top. */
+export const CRANE_FREE={tall:{l:-.8,r:.8,b:-.56,t:.42},wide:{l:-.5,r:.42,b:-.72,t:.36}} as const;
+/** Turned this far back to the boom, looking down this far upright and sideways, and no more than this much of the swing at once. */
+const VIEW={turn:.35,down:[.9,.7],ahead:1.35} as const;
+/** No further round than this is looked at in one go, or the crane would fill the picture. */
+function ahead(j:CraneJob,t:P3):P3{const m=j.m,u=Math.atan2(t.x,t.z-CRANE.slewZ),d=Math.atan2(Math.sin(u-m.pose.slew),Math.cos(u-m.pose.slew)),most=j.part==='home'?.5:VIEW.ahead;if(Math.abs(d)<=most)return t;const q=under(m.pose.slew+Math.sign(d)*most,Math.hypot(t.x,t.z-CRANE.slewZ));return {...q,y:t.y};}
 export function craneView(j:CraneJob,wide:number,/** width over height */aspect:number,zoom=1):View{
- const m=j.m,slew=m.pose.slew,s=Math.sin(slew),c=Math.cos(slew),at=(out:number,right:number,y:number):P3=>({x:s*out-c*right,y,z:CRANE.slewZ+c*out+s*right}),tall=aspect<.8,fov=tall?66:50,half=Math.tan(fov*Math.PI/360);
- const t=craneAim(j),a=along(slew,m.hook),b=along(slew,t),low=m.hooked?m.load.y:m.pose.h;
+ const m=j.m,tall=aspect<.8,fov=tall?66:50,half=Math.tan(fov*Math.PI/360),t=ahead(j,craneAim(j)),hook={...m.hook,y:m.pose.h},see:P3[]=[hook,t];
+ if(j.part!=='home'){const l=m.load,c=Math.cos(l.yaw),s=Math.sin(l.yaw),near=ahead(j,l);if(m.hooked||near===(l as P3))for(const e of [-1,1])see.push({x:l.x+c*e,y:l.y+.2,z:l.z-s*e});}
  // Coming in to the mark, the one giving the signals is in the picture as well.
- const g=along(slew,j.c.mate),near=j.part==='carry'?clamp((5.4-Math.hypot(t.x-m.hook.x,t.z-m.hook.z))/1.6,0,1):0,into=(p:{out:number;right:number},q:{out:number;right:number})=>({out:q.out+(p.out-q.out)*near,right:q.right+(p.right-q.right)*near}),e=into(g,b);
- const r0=Math.min(a.right,b.right,e.right),r1=Math.max(a.right,b.right,e.right),o0=Math.min(a.out,b.out,e.out),o1=Math.max(a.out,b.out,e.out),mid={out:(o0+o1)/2,right:(r0+r1)/2,y:(low+t.y)/2};
- const far=Math.max((r1-r0)/2+(tall?1.15:1.9),0)/(half*aspect*(tall?.94:.62)),deep=((o1-o0)/2+Math.abs(low-t.y)/2+1.3)/(half*(tall?.52:.5)),d=clamp(Math.max(far,deep),tall?7.2:6.4,17)*zoom,/* the higher the hook, the nearer it is to the boom: look from lower and from further to the side */high=Math.max(0,m.pose.h-2.2),down=(tall?.92:.8)-high*.15;
- // Nearly over it, the eye still keeps off the line of the boom.
- const off=wide*Math.max(0,2.3+high-Math.abs(mid.right)*Math.sign(mid.right*wide||1)),eye=at(mid.out-Math.cos(down)*d,mid.right+off,mid.y+Math.sin(down)*d);
- return {eye,target:at(mid.out-(tall?.35:.5),mid.right,mid.y-.2),fov};
+ if(j.part==='carry'){const k=clamp((5.4-Math.hypot(t.x-hook.x,t.z-hook.z))/1.6,0,1);for(const y of [.1,1.8])see.push({x:t.x+(j.c.mate.x-t.x)*k,y:t.y+(y-t.y)*k,z:t.z+(j.c.mate.z-t.z)*k});}
+ // It looks out past the boom from the side the hook is going to, and stands just far enough back for all of that to be clear of the buttons.
+ const way=m.pose.slew+wide*VIEW.turn,down=VIEW.down[tall?0:1],sw=Math.sin(way),cw=Math.cos(way),f={x:sw*Math.cos(down),y:-Math.sin(down),z:cw*Math.cos(down)},r={x:-cw,y:0,z:sw},u={x:sw*Math.sin(down),y:Math.cos(down),z:cw*Math.sin(down)},dot=(a:P3,b:P3)=>a.x*b.x+a.y*b.y+a.z*b.z;
+ const free=CRANE_FREE[tall?'tall':'wide'],tx=half*aspect,far=see.map(p=>dot(p,f)),fit=(axis:P3,lo:number,hi:number)=>{const v=see.map(p=>dot(p,axis)),low=Math.min(...v.map((n,i)=>n-lo*far[i])),top=Math.max(...v.map((n,i)=>n-hi*far[i]));return {z:(low-top)/(hi-lo),at:(z:number)=>((low+lo*z)+(top+hi*z))/2};};
+ const X=fit(r,free.l*tx,free.r*tx),Y=fit(u,free.b*half,free.t*half),z=Math.min(X.z,Y.z,Math.min(...far)-(tall?5.6:5))-(zoom-1)*8,x=X.at(z),y=Y.at(z),eye={x:r.x*x+u.x*y+f.x*z,y:u.y*y+f.y*z,z:r.z*x+u.z*y+f.z*z};
+ return {eye,target:{x:eye.x+f.x*9,y:eye.y+f.y*9,z:eye.z+f.z*9},fov};
 }

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {describe,expect,it} from 'vitest';
 import {CRANE} from '../src/crane/crane-motion';
 import {craneMove,newCraneJob,runCrane,type CraneJob} from '../src/plant/crane-job';
-import {craneSide,craneView,type P3,type View} from '../src/plant/crane-view';
+import {CRANE_FREE,craneSide,craneView,type P3,type View} from '../src/plant/crane-view';
 import {STAGES,type Stage} from '../src/plant/training';
 /** The crane's picture, measured all the way through each lift the way it is drawn: eased, at thirty a second. */
 const V=(p:P3)=>new T.Vector3(p.x,p.y,p.z),DT=1/30;
@@ -19,13 +19,13 @@ function watch(stage:Stage,aspect:number,view:(j:CraneJob,wide:number)=>View){
   const cam=new T.PerspectiveCamera(v.fov,aspect,.1,200);cam.position.copy(eye);cam.lookAt(to);cam.updateMatrixWorld();
   const l=j.m.load,m=j.c.mark,see:[string,P3][]=[['hook',{...j.m.hook,y:j.m.pose.h}]];if(j.part!=='home')see.push(['load',{x:l.x,y:l.y+.3,z:l.z}]);if(j.part==='lift'||j.part==='carry')see.push(['mark',{x:m.x,y:m.y+.05,z:m.z}]);
   if(j.part==='carry'&&Math.hypot(m.x-l.x,m.z-l.z)<3.4)see.push(['banksman',{x:j.c.mate.x,y:1.4,z:j.c.mate.z}]);
-  const b=boom(j);for(const [name,p] of see){const u=V(p).project(cam),why=hidden(eye,V(p),b)||(Math.abs(u.x)>.97||u.y>.7||u.y<-.88?'off the picture':'');for(const r of ['behind the boom','behind the cab','off the picture']){const key=name+' '+r,n=why===r?(now.get(key)??0)+DT:0;now.set(key,n);if(n>.01)worst[key]=Math.max(worst[key]??0,n);}}
+  const b=boom(j);for(const [name,p] of see){const u=V(p).project(cam),free=CRANE_FREE[aspect<.8?'tall':'wide'],why=hidden(eye,V(p),b)||(u.x<free.l-.1||u.x>free.r+.1||u.y>free.t+.1||u.y<free.b-.1?'under the buttons':'');for(const r of ['behind the boom','behind the cab','under the buttons']){const key=name+' '+r,n=why===r?(now.get(key)??0)+DT:0;now.set(key,n);if(n>.01)worst[key]=Math.max(worst[key]??0,n);}}
  }
  expect(j.part).toBe('done');return worst;
 }
 const SHAPES:[string,number][]=[['upright',390/844],['small upright',320/568],['sideways',844/390],['small sideways',568/320]];
 describe('the crane picture',()=>{
- for(const stage of STAGES)for(const [name,aspect] of SHAPES)it(stage+', '+name+': the hook, the load, the mark and the banksman are in clear sight all the way',()=>{
+ for(const stage of STAGES)for(const [name,aspect] of SHAPES)it(stage+', '+name+': the hook, the load, the mark and the banksman are in clear sight and clear of the buttons all the way',()=>{
   // Less than six tenths is the picture going from one side to the other.
   for(const [what,long] of Object.entries(watch(stage,aspect,(j,wide)=>craneView(j,wide,aspect))))expect(long,what).toBeLessThan(.6);
  });

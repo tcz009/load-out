@@ -20,11 +20,11 @@ const course=(from:[number,number],to:[number,number],y:number,blocks:readonly (
   blocks:blocks.map(([kind,deg,r])=>({kind,...spot(deg,r),yaw:deg*D+(kind==='barrier'?Math.PI/2:0)})),high,mate:spot(mate,10)};
 };
 export const CRANE_COURSES:Record<Stage,CraneCourse>={
- practice:course([62,6.3],[134,6.3],0,[['barrier',98,5],['barrier',98,7.25]],1.7,134),
+ practice:course([60,6.3],[122,6.3],0,[['barrier',91,5],['barrier',91,7.25]],1.7,122),
  // The other way round, and something taller to go over.
- assessment:course([-64,6.6],[-140,5.9],0,[['cases',-100,5.4],['cases',-103,6.9]],2.7,-140),
+ assessment:course([-58,6.6],[-124,5.9],0,[['cases',-90,5.4],['cases',-93,6.9]],2.7,-124),
  // Up on to a deck, past two stacks.
- contract:course([136,6.1],[48,6.4],1.1,[['cases',104,5.4],['cases',101,6.9],['barrier',80,6.2]],2.7,48),
+ contract:course([54,6.1],[126,6.4],1.1,[['cases',80,5.4],['cases',83,6.9],['barrier',99,6.2]],2.7,126),
 };
 const BARRIER={hx:1.15,hz:.12,h:1.1} as const;
 /** Everything that stands still, at the size it is drawn. The crane's own cab and deck are in it too: the load must not go through them. */
