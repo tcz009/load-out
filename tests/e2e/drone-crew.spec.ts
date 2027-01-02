@@ -43,3 +43,14 @@ test('alternate virtual entertainment contracts preserve original progress and s
  await choose(0);await expect(action('select')).toHaveCount(5);
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
 });
+test('City Celebration: Terry and Maya stand by while the cases roll, upright and sideways',async({page},info)=>{
+ test.setTimeout(300000);await boot(page);await openWorkshopJob(page,'open-drone-crew');
+ const root=page.getByTestId('drone-job'),view=root.locator('.drone-view'),action=(a:string)=>root.locator('[data-drone-action="'+a+'"]');
+ await expect(view).toHaveAttribute('data-kit','glb',{timeout:60000});await expect(view).not.toHaveAttribute('data-crew3d');// nobody is fetched for the other shows
+ await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:'City Celebration'}).click();await expect(root).toHaveAttribute('data-variant','celebration');
+ await expect(view).toHaveAttribute('data-crew3d','terry,maya',{timeout:60000});
+ const pictures=async(name:string)=>{for(const [w,h] of [[390,844],[844,390]] as const){await page.setViewportSize({width:w,height:h});await page.waitForTimeout(600);await info.attach('drone-'+name+'-'+w+'x'+h,{body:await page.screenshot(),contentType:'image/png'});}await page.setViewportSize({width:390,height:844});};
+ await pictures('stand-by');await action('select').first().click();await action('place').click();await page.waitForTimeout(2500);await pictures('case-rolling');
+ // Close to them. The event is made in the page, because the iPhone browser has no mouse wheel to turn.
+ await view.locator('canvas').evaluate(c=>{const b=c.getBoundingClientRect();for(let i=0;i<12;i++)c.dispatchEvent(new WheelEvent('wheel',{deltaY:-240,clientX:b.x+b.width/2,clientY:b.y+b.height/2,bubbles:true,cancelable:true}));});await page.waitForTimeout(800);await pictures('near');
+});

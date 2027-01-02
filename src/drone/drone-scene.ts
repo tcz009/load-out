@@ -1,5 +1,6 @@
 import {siteLit} from '../render/day-look/site-lit';
 import * as T from 'three';
+import {YardCrew} from './yard-crew';
 import {batchStaticMeshes} from '../render/scene-performance';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -26,12 +27,12 @@ export class DroneScene{
  private points:T.Points;private fx?:ShowFx;private fxTime=0;private fxPower=0;private positions=new Float32Array(MAX_ART_POINTS*3);private pointColors=new Float32Array(MAX_ART_POINTS*3);
  private lastState:DroneState|null=null;
  // City Celebration only: night venue, framing, rolling cases and the send-off.
- private city=false;private view:DroneView='crew';private venue=createCityVenue();private gate=new T.Group();private lamps:T.PointLight[]=[];private yard!:CityYard;private artCue=-1;private artAge=9;private fog=new T.Fog(CITY_SKY,40,78);private sky=new T.Color(CITY_SKY);
+ private city=false;private view:DroneView='crew';private venue=createCityVenue();private crew=new YardCrew(this.venue.people,()=>{this.host.dataset.crew3d=this.crew.here.join();this.renderer.shadowMap.needsUpdate=true;this.dirty=true;});private gate=new T.Group();private lamps:T.PointLight[]=[];private yard!:CityYard;private artCue=-1;private artAge=9;private fog=new T.Fog(CITY_SKY,40,78);private sky=new T.Color(CITY_SKY);
  private day=new T.Color(0x8cabc7);private night=new T.Color(0x060c1d);
  /** Called on every drawn step with what the City yard is really doing. */
  onYard?:(motion:CityYard['motion'],settled:number)=>void;
  constructor(private host:HTMLElement){
-  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.view==='show'?1:this.city?.85:0/* the city job is all at night, its yard under lamps */});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
   this.renderer.domElement.setAttribute('aria-label','3D drone show and crew bay');host.prepend(this.renderer.domElement);
   this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show,this.venue.crew,this.venue.show);
@@ -125,7 +126,7 @@ export class DroneScene{
   if(city){const c=CITY_CAMERA[view];this.camera.position.set(...c.at);this.orbit.target.set(...c.look);if(view==='crew'){this.world.background=this.sky;this.sun.intensity=1.75;this.hemi.intensity=.95;}else this.hemi.intensity=.95;}
   this.orbit.update();this.dirty=true;
  }
- sync(s:DroneState,selected=-1){const last=this.lastState,first=last===null,city=s.variant==='celebration',changed=city!==this.city;this.lastState=s;if(changed){this.city=city;this.artCue=-1;this.resize();this.focus(this.view);}
+ sync(s:DroneState,selected=-1){const last=this.lastState,first=last===null,city=s.variant==='celebration',changed=city!==this.city;this.lastState=s;if(city)void this.crew.fetch();if(changed){this.city=city;this.artCue=-1;this.resize();this.focus(this.view);}
   // A send-off needs this same City shift to have just been sent, and nothing else.
   const sent=city&&!first&&last.variant==='celebration'&&last.phase==='dispatch'&&s.phase==='complete'&&s.sent;
   if(city)this.syncCity(s,last,changed||first,sent);else if(changed)this.leaveCity();
@@ -153,7 +154,7 @@ export class DroneScene{
  private playCity(dt:number){
   if(this.view==='show')this.yard.settle();
   let moved=this.yard.tick(dt);if(moved)this.renderer.shadowMap.needsUpdate=true;
-  if(this.view==='crew'&&!this.reduced){this.venue.pose(performance.now()/1000);moved=true;}
+  if(this.view==='crew'){if(!this.reduced){this.venue.pose(performance.now()/1000);moved=true;}const on=this.yard.active;if(this.crew.update(dt,this.reduced,this.yard.sendOff==='drive'?this.van.root.position:this.cases[on]?.position??null,this.camera,this.renderer.domElement?.height))moved=true;}
   if(this.live&&this.artAge<1){this.artAge+=dt;moved=true;}
   return moved;
  }
@@ -198,5 +199,5 @@ export class DroneScene{
  }
  private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;const dt=Math.min(.1,(now-this.lastFrame)/1000);this.lastFrame=now;this.orbit.update();if(this.city){if(this.playCity(dt))this.dirty=true;this.onYard?.(this.yard.motion,this.yard.active);}else for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=.96+.04*Math.sin(performance.now()/550);this.dirty=true;}if(this.city)(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=T.MathUtils.smoothstep(this.artAge,0,.9)*(this.reduced?1:.96+.04*Math.sin(now/550));this.playFx(dt);if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
  private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
- destroy(){this.active=false;cancelAnimationFrame(this.raf);this.fx?.dispose();this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+ destroy(){this.active=false;cancelAnimationFrame(this.raf);this.fx?.dispose();this.crew.dispose();this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

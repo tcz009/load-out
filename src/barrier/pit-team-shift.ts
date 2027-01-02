@@ -139,7 +139,7 @@ export class PitTeamShift{
    +crewPad()
    +'<div class="pt-actions"></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors');this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D loading yard and pit');this.view.append(this.renderer.domElement);this.quality=new JobQuality('pit-team',this.renderer,this.scene,1.5,()=>this.resize());
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});siteLit(this.renderer,'outdoors',{hour:()=>this.evening*.85});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.42;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D loading yard and pit');this.view.append(this.renderer.domElement);this.quality=new JobQuality('pit-team',this.renderer,this.scene,1.5,()=>this.resize());
   this.scene.background=new T.Color(venue.sky);this.scene.fog=new T.Fog(venue.sky,45,110);this.scene.add(this.hemi,this.sun,this.sun.target);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.normalBias=.03;
   this.venueSet=buildBarrierVenue(venue,'logistics');this.venueSet.position.set(1.4,0,-11.5);this.scene.add(this.venueSet);

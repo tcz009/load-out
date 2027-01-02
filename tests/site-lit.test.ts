@@ -1,3 +1,4 @@
+import {readFileSync,readdirSync} from 'node:fs';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import * as T from 'three';
 vi.mock('../src/site-service/event-yard-wear',()=>({yardSkyTarget:()=>({texture:new T.Texture(),dispose(){}})}));
@@ -37,4 +38,14 @@ describe('the shared light over a job that has its own',()=>{
   const j=job('outdoors');j.scene.remove(j.sun);j.draw();expect(j.drawn.at(-1)!.tone).toBe(T.LinearToneMapping);j.scene.add(j.sun);j.draw();expect(j.drawn.at(-1)!.tone).not.toBe(T.LinearToneMapping);
   j.r.domElement.dataset.quality='low';j.draw();expect(j.sun.castShadow).toBe(false);
  });
+});
+it('goes from sunset to night through blue, never through brown',()=>{
+ let at=0;const j=job('outdoors',{hour:()=>at});
+ for(at=.72;at<=1;at+=.04){j.draw(j.scene);const c=j.scene.background as T.Color;expect(c.b,'at '+at.toFixed(2)).toBeGreaterThan(c.r);}
+});
+it('is told the hour by every job outdoors that gets dark, or its night show is played in broad daylight',()=>{
+ const files=(readdirSync('src',{recursive:true}) as string[]).filter(f=>f.endsWith('.ts')&&!/(^|\/)\._/.test(f)&&!f.includes('day-look')),silent:string[]=[];let seen=0;
+ for(const f of files){const t=readFileSync(`src/${f}`,'utf8'),call=t.split('\n').find(l=>/siteLit\(this\.renderer,\s*(?!'hall')/.test(l));if(!call)continue;seen++;
+  if(!/siteLit\([^;]*hour:/.test(call)&&/\b(night|evening|dusk|floodlit)\b/i.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,'').replace(/siteLit\([^;]*;/,'')))silent.push(f);}
+ expect(seen).toBeGreaterThan(20);expect(silent).toEqual([]);
 });

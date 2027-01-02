@@ -9,7 +9,7 @@ import {loadCrewSkin,type CrewSkinId,type CrewTemplate} from './crew-skin';
 
 type Voice=Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>;
 /** For jobs without crew speech. */
-const SILENT:Voice={getCrewPlaybackState:()=>null,readCrewClip:async()=>null} as unknown as Voice;
+export const SILENT:Voice={getCrewPlaybackState:()=>null,readCrewClip:async()=>null} as unknown as Voice;
 /** What `pose()` in barrier-shift.ts sets the arms to when somebody carries or pushes. */
 const CARRYING=-1.05;
 /** The push bar of a dolly or a trailer, metres up. */

@@ -21,6 +21,8 @@ export const SITE_LIGHTS:Readonly<Record<SitePlace,Readonly<Record<SiteTime,Site
  const bowl=(l:SiteLight):SiteLight=>({...l,air:{...l.air,near:70,far:230}});
  return {outdoors:{day:DAY,dusk,night},hall:{day:hall,dusk:hall,night:hall},stadium:{day:bowl(DAY),dusk:bowl(dusk),night:bowl(night)}};
 })();
+/** Orange does not turn straight into black: after the sun has gone the sky is violet and deep blue. Without this, half way to night is brown. */
+const LATE={at:.75,air:0x4f5688,top:0x26356a} as const;
 export const LIGHT_STEPS=['sky','shadows','grade'] as const;export type LightStep=(typeof LIGHT_STEPS)[number];
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),FAR=20;
 const SHADOW={type:T.PCFShadowMap,half:13,size:2048,soft:1.8,ahead:6,bias:.022} as const;
@@ -87,8 +89,8 @@ export class SiteLook{
  /** Somewhere that goes on into the evening: 0 is day, a half is dusk and 1 is night. */
  hour(at:number){const k=Math.max(0,Math.min(1,at));if(Math.abs(k-this.at)<(k===0||k===1?1e-6:.004))return;this.at=k;
   const all=SITE_LIGHTS[this.o.where],[a,b,t]=k<.5?[all.day,all.dusk,k*2]:[all.dusk,all.night,k*2-1],n=this.now,c=new T.Color(),mix=(to:T.Color,p:number,q:number)=>to.set(p).lerp(c.set(q),t),num=(p:number,q:number)=>p+(q-p)*t;
-  mix(n.sun,a.sun.color,b.sun.color);n.power=num(a.sun.power,b.sun.power);mix(n.sky,a.fill.sky,b.fill.sky);mix(n.ground,a.fill.ground,b.fill.ground);n.fill=num(a.fill.power,b.fill.power);n.reflect=num(a.reflect,b.reflect);mix(n.air,a.air.color,b.air.color);
-  const map=(this.dome.material as T.MeshBasicMaterial).map!;paintSky(a,map.image as HTMLCanvasElement,b,t);map.needsUpdate=true;if(this.clouds){const m=this.clouds.material as T.MeshBasicMaterial;m.color.setRGB(num(a===all.day?1:1,a===all.day?1:.1),num(a===all.day?1:.74,a===all.day?.74:.13),num(a===all.day?1:.68,a===all.day?.68:.22));m.opacity=num(a===all.day?1:.8,a===all.day?.8:.12);}this.lay();}
+  mix(n.sun,a.sun.color,b.sun.color);n.power=num(a.sun.power,b.sun.power);mix(n.sky,a.fill.sky,b.fill.sky);mix(n.ground,a.fill.ground,b.fill.ground);n.fill=num(a.fill.power,b.fill.power);n.reflect=num(a.reflect,b.reflect);const late:SiteLight={...all.dusk,air:{...all.dusk.air,color:LATE.air},sky:{...all.dusk.sky,top:LATE.top}},[from,to,u]=k<=.5?[a,b,t]:k<LATE.at?[all.dusk,late,(k-.5)/(LATE.at-.5)]:[late,all.night,(k-LATE.at)/(1-LATE.at)];n.air.set(from.air.color).lerp(c.set(to.air.color),u);
+  const map=(this.dome.material as T.MeshBasicMaterial).map!;paintSky(from,map.image as HTMLCanvasElement,to,u);map.needsUpdate=true;if(this.clouds){const m=this.clouds.material as T.MeshBasicMaterial;m.color.setRGB(num(a===all.day?1:1,a===all.day?1:.1),num(a===all.day?1:.74,a===all.day?.74:.13),num(a===all.day?1:.68,a===all.day?.68:.22));m.opacity=num(a===all.day?1:.8,a===all.day?.8:.12);}this.lay();}
  /** Puts the light of the hour on the scene. A job that turns its own lights up and down as it goes calls for it every frame. */
  lay(){if(!this.has('sky'))return;const {scene,sun,fill,now:n,lamps:m}=this;sun.color.copy(n.sun);sun.intensity=n.power*m.sun;fill.color.copy(n.sky);if(m.tint!==null)fill.color.set(m.tint);fill.groundColor.copy(n.ground);fill.intensity=n.fill*m.fill*(this.low?1.3:1)*/* A bench stands in front of a dark wall, with no floor to throw light back up. */(this.o.plain?1.4:1);scene.environmentIntensity=n.reflect*m.level;if(this.o.plain)return;const air=.33+.67*m.level;this.back.copy(n.air).multiplyScalar(air);this.haze.color.copy(this.back);}
  /** The camera settings by themselves, for a job that shares its renderer with something else. */

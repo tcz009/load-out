@@ -254,7 +254,7 @@ describe('Main Stage clear-up: machines and people let each other go',()=>{
  });
  it('shows the stage and the crowd while the machines are parked, until the player picks a view or the get-out begins',async()=>{
   const s=await open(showRunning()) as any;s.setFly=()=>{};const away=()=>Math.hypot(s.camera.position.x-s.state.position.x,s.camera.position.z-s.state.position.z),run=(n:number)=>{for(let i=0;i<n;i++)s.update(1/30,1/30);};
-  s.djClose=0;run(60);expect(s.watching).toBe(true);expect(away()).toBeGreaterThan(20);
+  s.djClose=0;run(60);expect(s.watching).toBe(true);expect(away()).toBeGreaterThan(20);expect(s.dusk).toBeCloseTo(.75);/* a night show, and the diesel lamps mean something */
   s.ownView=true;run(90);expect(s.watching).toBe(false);if(!s.djShot&&!s.watchShot)expect(away()).toBeLessThan(13);
   s.ownView=false;s.state.phase='strike';run(90);expect(s.watching).toBe(false);expect(away()).toBeLessThan(13);s.destroy();
  });
