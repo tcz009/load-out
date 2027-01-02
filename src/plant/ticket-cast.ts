@@ -8,7 +8,7 @@ import type {CrewWalk} from '../barrier/section-carry';
 /** The people of the two driven tickets and the two lamp jobs as the approved 3D crew, nobody twice: Terry drives the forklift and Maya
  * sees it in; the rigger is up on the scissor lift (ticket and Lamp Focus) and in the cherry picker's basket (Roof Lamps), where Colin is
  * the banksman; Jake walks through with a trunk in all of them. */
-export const TICKET_CREW={forklift:['maya','jake'],scissor:['rigger','jake'],roof:['rigger','jake','colin'],telehandler:['maya']} as const satisfies Record<string,readonly CrewSkinId[]>;
+export const TICKET_CREW={forklift:['maya','jake'],scissor:['rigger','jake'],roof:['rigger','jake','colin'],telehandler:['maya'],height:['rigger','jake']} as const satisfies Record<string,readonly CrewSkinId[]>;
 /** How fast somebody with a trunk turns round, in radians a second. */
 export const ABOUT_TURN=4.1;
 export type TicketModels=readonly (CrewTemplate|null)[];
