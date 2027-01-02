@@ -61,7 +61,7 @@ jobs:
   fast:
     name: "Fast checks + production build"
     runs-on: ubuntu-latest
-    timeout-minutes: 40 # over 3,200 tests: 14 minutes on a normal machine, 27 seen on one running at half speed
+    timeout-minutes: 60 # over 3,800 tests: 22 minutes on a normal machine, 39 seen on one running at half speed (2 January)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
