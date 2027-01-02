@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite} from '../../src/barrier/working-site-plan';
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK} from '../../src/barrier/stage-ped-plan';
 /** Everything drawn over the site, and how much of the picture is left free. */
@@ -33,4 +34,22 @@ test('Main Stage held sideways: the site stays in view and the spoken line cover
   expect(l.controls.flatMap((w,i)=>l.controls.slice(i+1).filter(v=>hit(w,v)).map(v=>w.name+' over '+v.name)),at).toEqual([]);
   expect(l.free,at+': picture left free').toBeGreaterThan(auto?.6:.45);
  }
+});
+/** Tommy, 1 January: the words and buttons covered the job. Upright, the site fills the phone as it does sideways. */
+test('Main Stage held upright: the site fills the phone and the controls stand small on it',async({page},info)=>{
+ test.setTimeout(240000);await page.setViewportSize({width:390,height:844});await seedBarrierPrerequisites(page,'working-site');await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
+ const views=s.locator('[data-ws=views]');
+ for(const [width,height] of [[320,568],[375,667],[390,844]])for(const auto of [false,true]){
+  await page.setViewportSize({width,height});if((await s.getAttribute('data-auto')==='true')!==auto)await s.locator('[data-ws=auto]').click();await page.waitForTimeout(650);
+  const l=await layout(page),at=`${width}x${height} ${auto?'Full Auto':'by hand'}`;await info.attach('main-stage-upright-'+at.replace(/ /g,'-'),{body:await page.screenshot(),contentType:'image/png'});
+  const hit=(a:typeof l.words[number],b:typeof a)=>a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1;
+  expect(l.controls.filter(c=>c.x<-1||c.y<-1||c.r>l.width+1||c.b>l.height+1).map(c=>c.name),at+': off the screen').toEqual([]);
+  expect(l.words.flatMap(w=>l.controls.filter(c=>hit(w,c)).map(c=>w.name+' over '+c.name)),at).toEqual([]);
+  expect(l.controls.flatMap((w,i)=>l.controls.slice(i+1).filter(v=>hit(w,v)).map(v=>w.name+' over '+v.name)),at).toEqual([]);
+  expect(l.controls.filter(c=>!['ws-map','ws-stick'].some(n=>c.name.includes(n))&&c.b-c.y<41).map(c=>c.name),at+': too small for a thumb').toEqual([]);
+  expect(l.free,at+': picture left free').toBeGreaterThan(auto?.7:height<600?.34:.5);
+ }
+ await s.locator('.job-guide-button').click();await expect(page.locator('.job-guide')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.job-guide')).toBeHidden();
+ // The views open from one button, and choosing one puts them away again.
+ await views.click();await expect(s.locator('.ws-camera [data-ws=crewcam]')).toBeVisible();await s.locator('.ws-camera [data-ws=crewcam]').click();await expect(s.locator('.ws-camera [data-ws=crewcam]')).toBeHidden();await expect(views).toBeVisible();
 });

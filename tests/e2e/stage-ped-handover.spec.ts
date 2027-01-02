@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {pickView} from './ws-views';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite} from '../../src/barrier/working-site-plan';
 import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK} from '../../src/barrier/stage-ped-plan';
 import {openWorkshopJob} from './helpers';
@@ -16,7 +17,7 @@ test('Main Mojo cannot handover before real stock delivery, backstage park and a
  const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s.locator('[data-ws=show]')).toBeDisabled();
  await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect.poll(()=>page.evaluate(()=>(window as any).pedStackHistory.includes('forks')),{timeout:60000}).toBe(true);
  await expect(s).toHaveAttribute('data-stage-ped-stack','site',{timeout:60000});expect(await page.evaluate(()=>(window as any).pedStackHistory)).toEqual(expect.arrayContaining(['stock','forks','site']));
- await s.locator('[data-ws=camera]').click();await page.screenshot({path:info.outputPath('ped-stack-actual-delivery.png')});
+ await pickView(s,'camera');await page.screenshot({path:info.outputPath('ped-stack-actual-delivery.png')});
  await expect.poll(async()=>Number(await s.getAttribute('data-stage-ped-installed')),{timeout:180000}).toBeGreaterThan(0);
  await expect(s).toHaveAttribute('data-show-plant-parked','true',{timeout:180000});
  await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length),{timeout:180000});
@@ -42,7 +43,7 @@ test('saved post-cleaning get-out resumes solo Ped recovery before moving plant 
  const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-public-count','0');
  // The show phase ends by itself after some 25 s, once the crossings are out, so read what the page began with instead of looking now.
  const first=(await page.evaluate(()=>(window as any).pedReverseHistory)).find((r:any)=>r.phase&&r.count!==null&&r.parked!==null);expect(first?.phase).toBe('show');expect(first?.parked).toBe('true');
- await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await s.getAttribute('data-stage-ped-installed')),{timeout:120000}).toBeLessThan(STAGE_PED_SECTIONS.length);await s.locator('[data-ws=crewcam]').click();await page.screenshot({path:info.outputPath('solo-Ped-recovery-before-strike.png')});
+ await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await s.getAttribute('data-stage-ped-installed')),{timeout:120000}).toBeLessThan(STAGE_PED_SECTIONS.length);await pickView(s,'crewcam');await page.screenshot({path:info.outputPath('solo-Ped-recovery-before-strike.png')});
  await expect(s).toHaveAttribute('data-phase','strike',{timeout:180000});await expect(s).toHaveAttribute('data-stage-ped-installed','0',{timeout:180000});await expect(s).toHaveAttribute('data-stage-ped-stack','returned',{timeout:180000});
  const history=await page.evaluate(()=>(window as any).pedReverseHistory);expect(history.some((r:any)=>r.phase==='show'&&r.count!=='36'&&r.parked==='true')).toBe(true);// The roads open once the crossing sections are out; the side runs carry on beside the plant.
  const opened=history.find((r:any)=>r.phase==='strike');expect(opened?.final,'no barrier stands across a road once it opens').toBe('0');expect(history.some((r:any)=>r.stack==='return-forks')).toBe(true);await page.screenshot({path:info.outputPath('recovered-rack-before-continued-strike.png')});
@@ -55,7 +56,7 @@ test('fresh Main Mojo Full Auto builds the entire real site before public admiss
  await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
  await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect(s).toHaveAttribute('data-phase','show',{timeout:720000});
  await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length));await expect(s).toHaveAttribute('data-buggies-parked','4');await expect(s).toHaveAttribute('data-show-plant-parked','true');await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');
- await s.locator('[data-ws=camera]').click();await page.screenshot({path:info.outputPath('fresh-entire-site-ready-for-show.png')});
+ await pickView(s,'camera');await page.screenshot({path:info.outputPath('fresh-entire-site-ready-for-show.png')});
  await expect(s).toHaveAttribute('data-auto','false');await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:180000});await page.screenshot({path:info.outputPath('fresh-show-admitted-guests.png')});
  await s.locator('[data-ws=strike]').click();await expect(s).toHaveAttribute('data-phase','strike',{timeout:300000});await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-stage-ped-final','0');
  await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect(s).toHaveAttribute('data-stage-ped-stack','returned',{timeout:180000});await expect(s).toHaveAttribute('data-phase','complete',{timeout:480000});await expect(s).toHaveAttribute('data-tower-crew-phase','returned',{timeout:240000});await expect(s).toHaveAttribute('data-auto','false',{timeout:60000});await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');await expect(s).toHaveAttribute('data-buggies-parked','0');await expect(s).toHaveAttribute('data-fitted','0');await page.screenshot({path:info.outputPath('fresh-entire-shift-returned.png')});

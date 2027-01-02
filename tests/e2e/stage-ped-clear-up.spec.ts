@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {pickView} from './ws-views';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite} from '../../src/barrier/working-site-plan';
 import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK} from '../../src/barrier/stage-ped-plan';
 import {FESTIVAL_ADMISSION_SECS} from '../../src/barrier/working-site-visuals';
@@ -8,10 +9,10 @@ test('five people take the Ped line down as the crowd leaves and the forklifts g
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));type Row={phase:string;people:number;left:number;carrying:number;moving:boolean;elapsed:number};const rows:Row[]=[];(window as unknown as {pedRows:Row[]}).pedRows=rows;
   new MutationObserver(()=>{const d=(document.querySelector('.ws-shift') as HTMLElement|null)?.dataset;if(!d?.stagePedWorkers)return;const row={phase:d.phase??'',people:Number(d.publicCount),left:Number(d.stagePedInstalled),carrying:(d.stagePedWorkers.match(/"gripped":true/g)??[]).length,moving:d.driving==='true'||d.helperDriving==='true',elapsed:Number(d.egressElapsed??0)};if(JSON.stringify(rows.at(-1))!==JSON.stringify(row))rows.push(row);}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','data-public-count','data-stage-ped-installed','data-stage-ped-workers','data-driving','data-helper-driving']});},{key:SITE_KEY,state});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
- const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=crewcam]').click();
+ const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await s.locator('[data-ws=auto]').click();await pickView(s,'crewcam');
  await expect.poll(async()=>(await s.getAttribute('data-stage-ped-workers')??'').match(/"gripped":true/g)?.length??0,{timeout:180000,intervals:[60]}).toBeGreaterThanOrEqual(3);
  await page.screenshot({path:info.outputPath('five-on-the-ped-pick-up.png')});
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:400000});await s.locator('[data-ws=crewcam]').click();
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:400000});await pickView(s,'crewcam');
  await expect.poll(async()=>await s.getAttribute('data-driving')==='true'||await s.getAttribute('data-helper-driving')==='true',{timeout:60000,intervals:[60]}).toBe(true);
  await page.screenshot({path:info.outputPath('forklift-away-as-roads-open.png')});
  const rows=await page.evaluate(()=>(window as unknown as {pedRows:{phase:string;people:number;left:number;carrying:number;moving:boolean}[]}).pedRows);

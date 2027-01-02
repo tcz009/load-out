@@ -2446,7 +2446,8 @@ export class LoadOutApp {
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', label);
     if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
-    this.removeGuideButton = addGuideButton(root, returnAction);
+    // Straight in from Home it is still a Barrier Crew job, with the same how-to.
+    this.removeGuideButton = addGuideButton(root, returnAction === 'open-main-stage-build' ? 'open-barrier-shift' : returnAction);
     root.focus({ preventScroll: true });
   }
 
