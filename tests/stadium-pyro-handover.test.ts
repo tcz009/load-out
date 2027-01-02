@@ -32,8 +32,9 @@ async function handOver(stage:string,id:string,way:Way,dawdle:number,after:numbe
   if(still>STUCK)return {jam:true,close:near<was0-.02,at:where(),near,clock};if(s.done.includes(id)&&gone&&still>0&&stage!=='push-on'&&stage!=='wheel-out'&&clock>90)break;}
  return {jam:false,close:near<was0-.02,at:'',near,clock};
 }
+/** Push-on, where most of them locked up, is tried from every moment; the rest from half of them. PYRO=1 tries all 200. */
 const MOMENTS:[string,string][]=[['push-on','flame-08'],['wheel-out','flame-08'],['setup','flame-13'],['setup','flame-08'],['mats','mat-1'],['mats-out','mat-3'],['load','mat-2'],['load','flame-08'],['load','flame-13']];
 for(const [stage,id] of MOMENTS)it(stage+' '+id+': however the player leaves it, the crew get it done',async()=>{
- const bad:string[]=[];let n=0,slow=0,near=9;for(const way of ['arrow','left','right','back'] as const)for(const dawdle of way==='arrow'?[0,6]:[0])for(const after of [1,3,5,8,12,20]){if(after<=dawdle)continue;const r=await handOver(stage,id,way,dawdle,after);if(!r)continue;n++;slow=Math.max(slow,r.clock);near=Math.min(near,r.near);if(r.jam||r.close)bad.push(way+' waits '+dawdle+' let go after '+after+(r.jam?' JAM ':' near ')+r.near.toFixed(2)+(process.env.PYRO?' '+r.at:''));}
+ const bad:string[]=[];let n=0,slow=0,near=9;for(const way of ['arrow','left','right','back'] as const)for(const dawdle of way==='arrow'?[0,6]:[0])for(const after of stage==='push-on'||process.env.PYRO?[1,3,5,8,12,20]:[1,5,12]){if(after<=dawdle)continue;const r=await handOver(stage,id,way,dawdle,after);if(!r)continue;n++;slow=Math.max(slow,r.clock);near=Math.min(near,r.near);if(r.jam||r.close)bad.push(way+' waits '+dawdle+' let go after '+after+(r.jam?' JAM ':' near ')+r.near.toFixed(2)+(process.env.PYRO?' '+r.at:''));}
  if(process.env.PYRO)process.stderr.write('> '+stage+' '+id+' tried '+n+' slowest '+slow.toFixed(0)+' near '+near.toFixed(2)+'\n'+bad.map(b=>'  '+b+'\n').join(''));expect(bad).toEqual([]);
 },180000);
